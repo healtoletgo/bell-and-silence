@@ -60,76 +60,92 @@ input[type=range] { accent-color: var(--accent); }
   .bells button { flex: none; }
 }
 
-/* ---------- the workshop: a sheet ---------- */
+/* ---------- the workshop: a quiet bench ---------- */
 .workshop { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
-.workshop .inner { max-width: 1180px; margin: 0 auto; padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(40px + env(safe-area-inset-bottom, 0px));
+.workshop .inner { max-width: 1080px; margin: 0 auto; padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(48px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.whead { display: flex; align-items: baseline; gap: 16px; padding-bottom: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; padding-top: 4px; }
-.whead h2 { font-size: 30px; }
+.whead { display: flex; align-items: baseline; gap: 18px; padding: 6px 0 10px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.whead h2 { font-size: 34px; font-weight: 400; }
 .whead .spacer { flex: 1; }
-.wgrid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px; align-items: start; }
-@media (max-width: 900px) { .wgrid { grid-template-columns: minmax(0, 1fr); } }
-.wcol { min-width: 0; display: flex; flex-direction: column; gap: 26px; }
-.wsec h3 { font-size: 22px; margin-bottom: 8px; }
-.wsec > p.hint, .hint { color: var(--muted); font-size: 13px; margin: 0 0 8px; max-width: 70ch; }
-.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 5px 11px; cursor: pointer; }
-.btn:hover { border-color: var(--muted); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn.small { padding: 3px 9px; font-size: 13px; }
-.btn:disabled { opacity: .45; cursor: default; }
-.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lede { font-family: var(--f-display); font-size: 21px; line-height: 1.4; color: var(--ink); max-width: 52ch; margin: 2px 0 30px; }
+.wgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 56px; align-items: start; }
+@media (max-width: 900px) { .wgrid { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+.wcol { min-width: 0; display: flex; flex-direction: column; gap: 40px; }
+.wsec h3 { font-size: 25px; font-weight: 400; margin-bottom: 4px; }
+.hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; max-width: 62ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; margin: 2px 0 10px; }
+.quiet.strong { color: var(--ink); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
+.quiet.strong:hover { text-decoration: none; color: var(--accent); }
+label.quiet { display: inline-block; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-details.sec { border-top: 1px solid var(--line); padding: 2px 0 8px; }
-details.sec summary { cursor: pointer; padding: 8px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+/* sliders: a thin line and a small bead */
+.workshop input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; height: 20px; }
+.workshop input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--line); }
+.workshop input[type=range]::-moz-range-track { height: 1px; background: var(--line); }
+.workshop input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); margin-top: -5px; border: 0; }
+.workshop input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 0; }
+.workshop input[type=range]:disabled { opacity: .35; }
+
+details.sec { padding: 0 0 10px; }
+details.sec summary { cursor: pointer; padding: 10px 0 4px; list-style: none; display: flex; justify-content: space-between; align-items: baseline; }
 details.sec summary::-webkit-details-marker { display: none; }
+details.sec summary .label { font-family: var(--f-display); font-style: italic; font-size: 18px; letter-spacing: 0; color: var(--muted); font-weight: 400; }
 details.sec summary::after { content: "+"; color: var(--muted); }
 details.sec[open] summary::after { content: "−"; }
-.ctl { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 4px 0; }
-.ctl label { font-weight: 500; }
-.ctl output { color: var(--muted); font-size: 13px; }
-.ctl input[type=range] { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; }
-.ctl select { grid-column: 1 / -1; }
-.ctl.changed label::after { content: " •"; color: var(--accent); }
-select { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 4px 6px; }
+.ctl { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 6px 0 0; align-items: baseline; }
+.ctl label { font-size: 14px; }
+.ctl output { color: var(--muted); font-family: var(--f-display); font-style: italic; font-size: 16px; }
+.ctl input[type=range] { grid-column: 1 / -1; width: 100%; margin: 0; }
+.ctl select { grid-column: 1 / -1; margin-top: 4px; }
+.ctl.changed label::after { content: " ·"; color: var(--accent); font-weight: 700; }
+select { border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 3px 0; }
 .disabled-note { color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
-.size { gap: 6px; margin: 2px 0 6px; }
+.size { gap: 18px; margin: 0 0 4px; }
+.size button { background: none; border: 0; padding: 2px 0; color: var(--muted); cursor: pointer; }
+.size button:hover { color: var(--ink); }
 
-.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.slot { padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; cursor: pointer; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.slot { padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; cursor: pointer; border-radius: 10px; background: var(--surface); border: 1px solid transparent; }
 .slot.active { border-color: var(--accent); }
-.slot .tag { font-family: var(--f-display); font-size: 20px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); }
-.slot.active .tag { background: var(--accent); color: var(--accent-ink); }
-.slot input.name { min-width: 0; border: 1px solid transparent; background: none; font-weight: 600; padding: 2px 4px; border-radius: 3px; }
-.slot input.name:hover, .slot input.name:focus { border-color: var(--line); background: var(--bg); }
-.slot .meta { grid-column: 2 / 4; color: var(--muted); font-size: 13px; padding-left: 4px; }
+.slot input.name { min-width: 0; border: 0; border-bottom: 1px solid transparent; background: none; font-family: var(--f-display); font-size: 21px; padding: 0; }
+.slot input.name:focus { border-bottom-color: var(--line); }
+.slot .meta { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
 @media (max-width: 560px) { .slots { grid-template-columns: 1fr; } }
-.playrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
-.playrow label { display: flex; gap: 5px; align-items: center; color: var(--muted); }
+.playrow { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin-top: 12px; }
+.playrow label { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+input[type=checkbox] { accent-color: var(--accent); }
 
-.saved ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.saved li { display: flex; gap: 4px; align-items: center; }
-.saved li button.open { flex: 1; text-align: left; background: none; border: 0; padding: 6px 8px; border-radius: var(--r); cursor: pointer; }
-.saved li button.open:hover { background: var(--surface); }
-.saved li button.del { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 6px 8px; }
-.saved .empty { color: var(--muted); font-size: 13px; padding: 4px 0; }
+.saved ol { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; }
+.saved li { display: flex; gap: 4px; align-items: baseline; }
+.saved li button.open { flex: 1; text-align: left; background: none; border: 0; padding: 4px 0; cursor: pointer; font-family: var(--f-display); font-size: 19px; }
+.saved li button.open:hover { color: var(--accent); }
+.saved li button.del { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 6px; }
+.saved .empty { color: var(--muted); font-size: 14px; padding: 0 0 6px; }
 
-.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 14px; margin-bottom: 10px; }
-.facts div { display: flex; flex-direction: column; }
-details.look { border-top: 1px solid var(--line); }
-details.look summary { cursor: pointer; padding: 8px 0; list-style: none; display: flex; gap: 10px; align-items: baseline; }
-details.look summary::-webkit-details-marker { display: none; }
-details.look summary h4 { margin: 0; font-weight: 600; font-size: 14px; }
-.scope canvas { width: 100%; display: block; background: var(--scope); border-radius: var(--r); border: 1px solid var(--line); touch-action: pan-y; }
-.wave2 { display: grid; grid-template-columns: 3fr 1fr; gap: 8px; }
-.tools { margin-left: auto; }
-
-.export { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scope canvas { width: 100%; display: block; touch-action: pan-y; }
+.export { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .export .full { grid-column: 1 / -1; }
 .export label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
 .export label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
-.export input[type=text], .export input[type=number] { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 4px 6px; min-width: 0; }
+.export input[type=text], .export input[type=number] { border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 4px 0; min-width: 0; font-size: 15px; color: var(--ink); }
+details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0 10px; }
 
+/* the bench: numbers, kept closed */
+details.bench { margin-top: 56px; border-top: 1px solid var(--line); }
+details.bench > summary { cursor: pointer; list-style: none; display: flex; gap: 14px; align-items: baseline; padding: 16px 0; flex-wrap: wrap; }
+details.bench > summary::-webkit-details-marker { display: none; }
+details.bench > summary h3 { font-size: 22px; font-weight: 400; }
+.benchbody { display: flex; flex-direction: column; gap: 22px; }
+.benchbody h4 { margin: 0 0 4px; font-weight: 600; font-size: 14px; }
+.benchbody label.check { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 14px; }
+.facts div { display: flex; flex-direction: column; }
+.wave2 { display: grid; grid-template-columns: 3fr 1fr; gap: 8px; }
+.wave2 canvas { background: var(--scope); border-radius: var(--r); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 3px 9px; cursor: pointer; font-size: 13px; }
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .tablewrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 13px; }
@@ -174,72 +190,88 @@ td.acts { display: flex; gap: 3px; }
 <section class="workshop" id="workshop" hidden aria-label="Workshop">
   <div class="inner">
     <header class="whead">
-      <h2>Workshop</h2><span class="hint" style="margin:0">Shape, compare, look inside and export.</span>
+      <h2>Workshop</h2>
       <span class="spacer"></span>
-      <button class="btn small" id="wsStrike" title="Strike (Space)">Strike</button>
-      <button class="btn small" id="workshopClose">Close</button>
+      <button class="quiet" id="wsStrike" title="Strike (Space)">Strike</button>
+      <button class="quiet" id="workshopClose">Close</button>
     </header>
+    <p class="lede" id="facts"></p>
     <div class="wgrid">
       <div class="wcol">
         <section class="wsec" aria-label="Shape">
-          <div class="row" style="justify-content:space-between"><h3>Shape</h3>
-            <div class="row"><button class="btn small" id="vary" title="A related bell, from a seed">Vary</button><button class="btn small" id="reset" title="Return every characteristic to the bell as built">Reset</button></div></div>
+          <h3>Shape</h3>
+          <div class="actions"><button class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button><button class="quiet" id="reset" title="Return every characteristic to the bell as built">Return to as built</button></div>
           <div id="controls"></div>
+        </section>
+      </div>
+      <div class="wcol">
+        <section class="wsec scope" aria-label="Partials">
+          <h3>Partials</h3>
+          <p class="hint">Each line is one partial; taller is stronger. The faint curve is what the mallet lets through.</p>
+          <canvas id="spectrum" height="190" tabindex="0" aria-label="The bell's partials"></canvas>
+        </section>
+        <section class="wsec scope" aria-label="The ring">
+          <h3>The ring</h3>
+          <p class="hint">The sound fading after a strike, and each partial fading on its own.</p>
+          <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
+        </section>
+        <section class="wsec" aria-label="Compare">
+          <h3>Compare</h3>
+          <p class="hint">Keep two bells side by side and listen to each in turn.</p>
+          <div class="slots">
+            <div class="slot" id="slotA" data-slot="A"><input class="name" id="nameA" aria-label="Name of the first bell"><button class="quiet" data-strike="A" title="Strike (A)">Strike</button><span class="meta" id="metaA"></span></div>
+            <div class="slot" id="slotB" data-slot="B"><input class="name" id="nameB" aria-label="Name of the second bell"><button class="quiet" data-strike="B" title="Strike (B)">Strike</button><span class="meta" id="metaB"></span></div>
+          </div>
+          <div class="playrow">
+            <button class="quiet" id="copyAB">Copy left to right</button>
+            <button class="quiet" id="copyBA">Copy right to left</button>
+            <label for="match"><input type="checkbox" id="match"> Even out loudness</label>
+            <label for="overlap"><input type="checkbox" id="overlap"> Let strikes overlap</label>
+          </div>
         </section>
         <section class="wsec saved" aria-label="Kept bells">
           <h3>Kept bells</h3>
           <ol id="savedList"></ol>
-          <div class="row" style="margin-top:8px"><button class="btn small primary" id="keep" title="Keep this bell, with its shape, in this browser">Keep this bell</button><label class="btn small" for="importFile">Import .json</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+          <div class="actions"><button class="quiet strong" id="keep" title="Keep this bell, with its shape, in this browser">Keep this bell</button><label class="quiet" for="importFile">Bring in a bell file</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
         </section>
-        <section class="wsec" aria-label="Export">
-          <h3>Export</h3>
+        <section class="wsec" aria-label="Recording">
+          <h3>Recording</h3>
+          <p class="hint">A recording of one strike, ringing out to silence, with the bell file beside it.</p>
           <div class="export">
-            <label class="full" for="exName">File name<input id="exName" type="text"></label>
-            <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>
-            <label for="exBits">Format<select id="exBits"><option value="16">16-bit PCM</option><option value="24" selected>24-bit PCM</option><option value="32">32-bit float</option></select></label>
-            <label for="exCh">Channels<select id="exCh"><option value="2">Stereo</option><option value="1">Mono</option></select></label>
-            <label for="exLevel">Level<select id="exLevel"><option value="peak">Peak to −3 dBFS</option><option value="preserve">Preserve level</option><option value="fixed">Fixed gain</option></select></label>
-            <label for="exGain" id="exGainWrap" hidden>Fixed gain (dB)<input id="exGain" type="number" value="0" step="0.5"></label>
-            <label for="exMax">Max length (s)<input id="exMax" type="number" value="120" min="1" max="600"></label>
-            <label class="check full" for="exRoom"><input id="exRoom" type="checkbox" checked> Include room</label>
-            <label class="check full" for="exRes"><input id="exRes" type="checkbox" checked> Include clack</label>
-            <div class="full num" id="exInfo" style="color:var(--muted)"></div>
-            <div class="full row"><button class="btn primary" id="exportWav">Export .wav + .json</button><button class="btn" id="exportJson">Bell .json</button></div>
+            <label class="full" for="exName">Name<input id="exName" type="text"></label>
+            <div class="full actions"><button class="quiet strong" id="exportWav">Make a recording</button><button class="quiet" id="exportJson">Save the bell file only</button><span id="exInfo" style="color:var(--muted);font-size:14px"></span></div>
+            <details class="full more"><summary>Recording options</summary>
+              <div class="export">
+                <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>
+                <label for="exBits">Format<select id="exBits"><option value="16">16-bit</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label>
+                <label for="exCh">Channels<select id="exCh"><option value="2">Stereo</option><option value="1">Mono</option></select></label>
+                <label for="exLevel">Level<select id="exLevel"><option value="peak">Bring the peak to −3 dB</option><option value="preserve">As heard</option><option value="fixed">Fixed gain</option></select></label>
+                <label for="exGain" id="exGainWrap" hidden>Fixed gain (dB)<input id="exGain" type="number" value="0" step="0.5"></label>
+                <label for="exMax">Longest (s)<input id="exMax" type="number" value="120" min="1" max="600"></label>
+                <label class="check full" for="exRoom"><input id="exRoom" type="checkbox" checked> Include the room</label>
+                <label class="check full" for="exRes"><input id="exRes" type="checkbox" checked> Include the clack</label>
+              </div>
+            </details>
           </div>
-        </section>
-      </div>
-      <div class="wcol">
-        <section class="wsec" aria-label="Compare">
-          <h3>Compare</h3>
-          <div class="slots">
-            <div class="slot" id="slotA" data-slot="A"><span class="tag">A</span><input class="name" id="nameA" aria-label="Name of bell A"><button class="btn small" data-strike="A">Strike A</button><span class="meta" id="metaA"></span></div>
-            <div class="slot" id="slotB" data-slot="B"><span class="tag">B</span><input class="name" id="nameB" aria-label="Name of bell B"><button class="btn small" data-strike="B">Strike B</button><span class="meta" id="metaB"></span></div>
-          </div>
-          <div class="playrow">
-            <button class="btn small" id="copyAB">Copy A → B</button>
-            <button class="btn small" id="copyBA">Copy B → A</button>
-            <label for="match"><input type="checkbox" id="match"> Match loudness</label>
-            <label for="overlap"><input type="checkbox" id="overlap"> Let strikes overlap</label>
-          </div>
-        </section>
-        <section class="wsec" aria-label="Look">
-          <h3>Look</h3>
-          <div class="facts" id="facts"></div>
-          <details class="look scope" open><summary><h4>Spectrum</h4><span class="hint" style="margin:0">Each line is one mode, height = level after the mallet. Dashed: the mallet's response. Hold Ctrl or ⌘ and scroll to zoom; drag to pan; double-click to reset.</span></summary>
-            <canvas id="spectrum" height="210" tabindex="0"></canvas></details>
-          <details class="look scope" open><summary><h4>Decay</h4><span class="hint" style="margin:0">Filled: rendered envelope. Lines: each mode's own decay. Dotted: render cut-off.</span><span class="tools"><button class="btn small" id="decayScale" aria-pressed="true">dB</button></span></summary>
-            <canvas id="decay" height="190"></canvas></details>
-          <details class="look scope"><summary><h4>Waveform</h4><span class="hint" id="waveHint" style="margin:0">Whole sound, and the first 40 ms.</span></summary>
-            <div class="wave2"><canvas id="wave" height="120"></canvas><canvas id="onset" height="120"></canvas></div></details>
-        </section>
-        <section class="wsec" aria-label="Modes">
-          <div class="row" style="justify-content:space-between"><h3>Modes</h3><span id="modeCount" class="num" style="color:var(--muted)"></span></div>
-          <div class="row" style="margin-bottom:8px"><button class="btn small" id="addMode">Add mode</button><span class="spacer" style="flex:1"></span><span class="label">Hear without</span><div class="chips" id="ablate"></div></div>
-          <div class="tablewrap"><table id="modeTable"><thead></thead><tbody></tbody></table></div>
-          <p class="hint" style="margin-top:8px">Edits change the bell itself; Shape is applied on top. S solos and M mutes a mode while you listen; neither is kept or exported.</p>
         </section>
       </div>
     </div>
+
+    <details class="bench" id="bench">
+      <summary><h3>Measurements and modes</h3><span class="hint" style="margin:0">The numbers behind the bell, for close work.</span></summary>
+      <div class="benchbody">
+        <label class="check" for="scales"><input type="checkbox" id="scales"> Show scales on the pictures</label>
+        <div class="facts" id="numbers"></div>
+        <div class="scope"><h4>Waveform</h4><p class="hint" id="waveHint">The whole sound, and its first 40 ms.</p>
+          <div class="wave2"><canvas id="wave" height="110"></canvas><canvas id="onset" height="110"></canvas></div></div>
+        <div>
+          <div class="row" style="justify-content:space-between"><h4>Modes</h4><span id="modeCount" class="num" style="color:var(--muted)"></span></div>
+          <div class="row" style="margin:6px 0 8px"><button class="btn small" id="addMode">Add mode</button><span class="spacer" style="flex:1"></span><span class="label">Hear without</span><div class="chips" id="ablate"></div></div>
+          <div class="tablewrap"><table id="modeTable"><thead></thead><tbody></tbody></table></div>
+          <p class="hint" style="margin-top:8px">Edits change the bell itself; Shape is applied on top. S solos and M mutes a mode while you listen; neither is kept or recorded.</p>
+        </div>
+      </div>
+    </details>
   </div>
 </section>
 <div class="toast" id="toast" role="status"></div>

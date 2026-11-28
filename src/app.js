@@ -17,7 +17,7 @@
     selected: null,        // mode id
     sort: 'frequency',
     varySeed: 1,
-    decayDb: true,
+    scales: false,       // axes and dB scales on the pictures
   };
   const patch = () => state.slots[state.active];
   const audition = () => state.audition[state.active];
@@ -42,7 +42,7 @@
 
   const pct = (v) => (v * 100).toFixed(0) + ' %';
   const CONTROLS = [
-    { sec: 'Bell', key: 'pitch', label: 'Pitch', min: -24, max: 24, step: 0.1, rel: 'semitones', fmt: (v) => `${noteName(v)} · ${fmtHz(v)}` },
+    { sec: 'Bell', key: 'pitch', label: 'Pitch', min: -24, max: 24, step: 0.1, rel: 'semitones', fmt: (v) => noteName(v) },
     { sec: 'Bell', key: 'ring', label: 'Ring', min: 0.3, max: 120, log: true, fmt: (v) => fmtS(v), hint: 'How long the strike note sounds (to −60 dB)' },
     { sec: 'Bell', key: 'highsRing', label: 'Highs ring', min: 0.1, max: 60, log: true, fmt: (v) => fmtS(v), hint: 'How long the partials two octaves up last. Left alone, it follows Ring.' },
     { sec: 'Bell', key: 'brightness', label: 'Brightness', min: -24, max: 6, step: 0.25, fmt: (v) => brightWord(v), hint: 'Dark to brilliant: how strong the upper partials are, before the mallet' },
@@ -59,6 +59,7 @@
     { sec: 'Expert', key: 'shapeExponent', label: 'Pulse shape (sinᵖ)', mallet: true, min: 1, max: 4, step: 0.1, fmt: (v) => 'p = ' + v.toFixed(1), hint: 'p = 1 half-sine, p = 2 raised cosine' },
   ];
   const SEC_OPEN = { Bell: true, Shimmer: true, Strike: true, Space: false, Expert: false };
+  const SEC_TITLE = { Bell: 'The bell', Shimmer: 'Shimmer', Strike: 'The strike', Space: 'The space around it', Expert: 'Fine points' };
   let measured = null;   // E.measure of the active bell
   // the control's actual value, in its own units
   function valueOf(c, p) {
@@ -87,7 +88,7 @@
       if (!secs[c.sec]) {
         const d = document.createElement('details');
         d.className = 'panel sec'; d.open = SEC_OPEN[c.sec];
-        d.innerHTML = `<summary><span class="label">${c.sec}</span></summary>`;
+        d.innerHTML = `<summary><span class="label">${SEC_TITLE[c.sec]}</span></summary>`;
         if (c.sec === 'Bell') d.insertAdjacentHTML('beforeend', '<div class="row size"><button class="btn small" id="smaller" title="A smaller bell: higher, shorter ring, harder strike">Smaller</button><button class="btn small" id="larger" title="A larger bell: lower, longer ring, softer strike">Larger</button></div>');
         if (c.sec === 'Strike') d.insertAdjacentHTML('beforeend', '<p class="disabled-note" id="malletNote" hidden>This bell is a recorded strike: its mallet is already in the sound, so force and hardness are off.</p>');
         root.appendChild(d); secs[c.sec] = d;
@@ -385,7 +386,7 @@
       $('slot' + s).classList.toggle('active', s === state.active);
       const n = $('name' + s);
       if (document.activeElement !== n) n.value = p.bell.name;
-      $('meta' + s).textContent = `${p.bell.metadata.family || 'Bell'} · ${fmtHz(p.bell.metadata.anchorFrequencyHz || p.bell.modes[0].frequencyHz)} · ${p.bell.modes.length} modes`;
+      { const mm = E.measure(p.bell); $('meta' + s).textContent = `${p.bell.metadata.family || 'Bell'} · ${noteName(p.shaping.pitch || mm.anchor).split(' ')[0]} · rings ${fmtS(p.shaping.ring || mm.ring)}`; }
     }
     const p = patch(), m = E.measure(p.bell);
     $('bellName').textContent = p.bell.name;
@@ -415,7 +416,7 @@
   function updateFacts() {
     const p = patch(), plan = viewPlan;
     $('bellNotes').textContent = p.bell.metadata.notes || '';
-    const f = $('facts'); f.textContent = '';
+    const f = $('numbers'); f.textContent = '';
     if (!plan) return;
     const longest = plan.modeCount ? Math.max(...plan.t60) : 0;
     const items = [
@@ -427,6 +428,12 @@
       ['Playback', ctx ? ctx.sampleRate + ' Hz' : 'not started'],
     ];
     for (const [k, v] of items) { const d = document.createElement('div'); d.innerHTML = `<span class="label"></span><span class="num"></span>`; d.children[0].textContent = k; d.children[1].textContent = v; f.appendChild(d); }
+    // the same facts, said plainly
+    const m = E.measure(p.bell), ring = p.shaping.ring || m.ring, groups = new Set(plan.groups).size;
+    const kind = p.bell.semantics.kind === 'impulse-response' ? (p.bell.metadata.family || 'bell').toLowerCase() : 'recorded strike';
+    const len = plan.length / plan.sampleRate;
+    const about = len >= 90 ? `about ${Math.round(len / 60)} minutes` : len >= 50 ? 'about a minute' : `about ${Math.round(len)} seconds`;
+    $('facts').textContent = `${p.bell.name} is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind} at ${noteName(plan.anchor).split(' ')[0]}, with ${groups} partial${groups === 1 ? '' : 's'}. Its main note rings for ${fmtS(ring).replace(' s', ' seconds')}, and the whole sound lasts ${about}.`;
     const w = plan.warnings.slice();
     const env = p.bell.metadata.acousticEnvironment;
     if ((p.shaping.room || 'dry') !== 'dry' && (env === 'embedded' || env === 'unknown')) w.push('This bell may already contain its recording room; adding a room doubles it.');
@@ -522,7 +529,7 @@
     const room = $('exRoom').checked && (p.shaping.room || 'dry') !== 'dry' ? E.ROOMS[p.shaping.room].t60 * 1.1 : 0;
     const secs = plan.length / rate + room;
     const mb = secs * rate * ch * bits / 8 / 1e6;
-    $('exInfo').textContent = `${secs.toFixed(1)} s · ≈ ${mb.toFixed(1)} MB${plan.truncated ? ' · tail cut at max length' : ''}`;
+    $('exInfo').textContent = `${secs >= 50 && secs < 90 ? 'about a minute' : secs >= 90 ? 'about ' + Math.round(secs / 60) + ' minutes' : 'about ' + Math.round(secs) + ' seconds'}, ${mb < 1 ? 'under 1 MB' : 'about ' + Math.round(mb) + ' MB'}${plan.truncated ? ', the very end cut short' : ''}`; $('exInfo').title = `${secs.toFixed(1)} s · ${mb.toFixed(1)} MB`;
   }
   async function exportWav() {
     const p = clone(patch());
@@ -749,16 +756,18 @@ const workshopOpen = () => !$('workshop').hidden;
     syncAblate();
     if (!workshopOpen()) return;
     const cv = $('spectrum'), { g, w, h } = prep(cv), plan = viewPlan;
-    const padL = 34, padB = 18, padT = 8, W = w - padL - 8, H = h - padB - padT;
+    const sc = state.scales;
+    const padL = sc ? 34 : 8, padB = 18, padT = 16, W = w - padL - 8, H = h - padB - padT;
     const [lo, hi] = specRange(plan);
     const X = (f) => padL + W * Math.log(f / lo) / Math.log(hi / lo);
     const top = plan && plan.modeCount ? Math.max(...plan.effMag) : 1;
     const dbMin = -72, Y = (db) => padT + H * Math.min(1, Math.max(0, db / dbMin));
     g.clearRect(0, 0, w, h);
     g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.lineWidth = 1;
-    for (let db = 0; db >= dbMin; db -= 12) { g.beginPath(); g.moveTo(padL, Y(db) + 0.5); g.lineTo(w - 8, Y(db) + 0.5); g.stroke(); g.textAlign = 'right'; g.fillText(minus(db), padL - 5, Y(db)); }
+    if (sc) for (let db = 0; db >= dbMin; db -= 12) { g.beginPath(); g.moveTo(padL, Y(db) + 0.5); g.lineTo(w - 8, Y(db) + 0.5); g.stroke(); g.textAlign = 'right'; g.fillText(minus(db), padL - 5, Y(db)); }
     g.textAlign = 'center';
-    for (const d of [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
+    if (!sc) { g.beginPath(); g.moveTo(padL, padT + H + 0.5); g.lineTo(w - 8, padT + H + 0.5); g.stroke(); }
+    if (sc) for (const d of [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
       if (d < lo || d > hi) continue;
       g.beginPath(); g.moveTo(X(d) + 0.5, padT); g.lineTo(X(d) + 0.5, padT + H); g.stroke();
       g.fillText(d >= 1000 ? d / 1000 + 'k' : String(d), X(d), h - 8);
@@ -787,7 +796,7 @@ const workshopOpen = () => !$('workshop').hidden;
       g.lineWidth = isSel ? 2.5 : 1.5;
       g.beginPath(); g.moveTo(x, padT + H); g.lineTo(x, Y(db)); g.stroke();
       g.beginPath(); g.arc(x, Y(db), isSel ? 3.5 : 2.2, 0, 7); g.fillStyle = g.strokeStyle; g.fill();
-      if (labelled.has(i) || isSel) { g.fillStyle = css('--ink'); g.textAlign = 'left'; g.fillText(fmtHz(f), Math.min(x + 4, w - 60), Y(db) - 6); }
+      if (labelled.has(i) || isSel) { g.fillStyle = css('--ink'); g.textAlign = 'left'; g.fillText(sc ? fmtHz(f) : noteName(f).split(' ')[0], Math.min(x + 4, w - 60), Y(db) - 6); }
     }
     g.globalAlpha = 1; g.lineWidth = 1;
   }
@@ -843,18 +852,17 @@ const workshopOpen = () => !$('workshop').hidden;
   }
   function drawDecay() {
     if (!workshopOpen()) return;
-    const cv = $('decay'), { g, w, h } = prep(cv), plan = viewPlan;
-    const padL = 34, padB = 18, padT = 8, W = w - padL - 8, H = h - padB - padT;
+    const cv = $('decay'), { g, w, h } = prep(cv), plan = viewPlan, sc = state.scales;
+    const padL = sc ? 34 : 8, padB = 18, padT = 8, W = w - padL - 8, H = h - padB - padT;
     g.clearRect(0, 0, w, h);
     if (!plan) return;
     const dur = plan.length / plan.sampleRate;
     const ref = plan.peakBound || 1;
     const dbMin = -96;
-    const Y = state.decayDb ? (a) => padT + H * Math.min(1, Math.max(0, E.linToDb(a / ref) / dbMin)) : (a) => padT + H * (1 - Math.min(1, a / ref));
+    const Y = (a) => padT + H * Math.min(1, Math.max(0, E.linToDb(a / ref) / dbMin));
     const X = (t) => padL + W * t / dur;
     g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.lineWidth = 1;
-    if (state.decayDb) for (let db = 0; db >= dbMin; db -= 24) { const y = Y(ref * E.dbToLin(db)); g.beginPath(); g.moveTo(padL, y + 0.5); g.lineTo(w - 8, y + 0.5); g.stroke(); g.textAlign = 'right'; g.fillText(minus(db), padL - 5, y); }
-    else for (const f of [0, 0.25, 0.5, 0.75, 1]) { const y = Y(ref * f); g.beginPath(); g.moveTo(padL, y + 0.5); g.lineTo(w - 8, y + 0.5); g.stroke(); g.textAlign = 'right'; g.fillText(f.toFixed(2), padL - 5, y); }
+    if (sc) for (let db = 0; db >= dbMin; db -= 24) { const y = Y(ref * E.dbToLin(db)); g.beginPath(); g.moveTo(padL, y + 0.5); g.lineTo(w - 8, y + 0.5); g.stroke(); g.textAlign = 'right'; g.fillText(minus(db), padL - 5, y); }
     const step = dur > 60 ? 15 : dur > 20 ? 5 : dur > 6 ? 2 : dur > 2 ? 0.5 : 0.1;
     g.textAlign = 'center';
     for (let t = 0; t <= dur + 1e-9; t += step) g.fillText(t.toFixed(step < 1 ? 1 : 0) + 's', X(t), h - 8);
@@ -878,7 +886,7 @@ const workshopOpen = () => !$('workshop').hidden;
       g.stroke();
     }
     g.globalAlpha = 1;
-    if (state.decayDb) { g.setLineDash([2, 3]); g.strokeStyle = css('--muted'); const y = Y(ref * E.dbToLin(-90)); g.beginPath(); g.moveTo(padL, y); g.lineTo(w - 8, y); g.stroke(); g.setLineDash([]); }
+    if (sc) { g.setLineDash([2, 3]); g.strokeStyle = css('--muted'); const y = Y(ref * E.dbToLin(-90)); g.beginPath(); g.moveTo(padL, y); g.lineTo(w - 8, y); g.stroke(); g.setLineDash([]); }
     drawCursor(g, X, padT, H, plan);
   }
 
@@ -1071,7 +1079,8 @@ const workshopOpen = () => !$('workshop').hidden;
     $('exportWav').addEventListener('click', exportWav);
     $('exportJson').addEventListener('click', () => { const p = patch(); saveFile(slug(p.bell.name) + '.json', new Blob([patchJson(p)], { type: 'application/json' })); });
     ['exRate', 'exBits', 'exCh', 'exLevel', 'exMax', 'exRoom'].forEach((id) => $(id).addEventListener('change', syncExport));
-    $('decayScale').addEventListener('click', () => { state.decayDb = !state.decayDb; $('decayScale').setAttribute('aria-pressed', state.decayDb); $('decayScale').textContent = state.decayDb ? 'dB' : 'linear'; drawDecay(); });
+    $('scales').addEventListener('change', (e) => { state.scales = e.target.checked; drawSpectrum(); drawDecay(); });
+    $('bench').addEventListener('toggle', () => { drawWave(); });
     $('modeTable').addEventListener('click', onTable);
     $('modeTable').addEventListener('change', onTableEdit);
     $('addMode').addEventListener('click', addMode);

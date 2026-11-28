@@ -29,17 +29,18 @@ The page opens as one bell: its name, a line about it, and a round disc to strik
   (Earth, Presence, Stillness, Mountain, Awakening, Breath, Sanctuary, Moonwater, and any you
   have kept).
 - **Hush** lets the sound fade over two seconds.
-- The **Workshop** holds everything else:
+- The **Workshop** holds everything else, in plain words first:
   - **Shape**: the bell in its own terms (pitch, ring, highs ring, brightness, fullness,
     imperfection, shimmer, shimmer depth, force, hardness, clack, width, room), with Larger,
-    Smaller, Vary and Reset. Each control shows the bell's real value, such as "rings 34 s".
-    Double-click a control to return it to the bell as built.
-  - **Compare** two bells in slots A and B.
-  - **Kept bells**, which keeps bells in your browser, and import.
-  - **Look**: the spectrum, decay and waveform.
-  - **Modes**: every resonance, to edit, split, solo or mute, and "hear without" to switch
-    off one mechanism at a time.
-  - **Export**, which writes a WAV together with the bell as JSON.
+    Smaller, "Make a related bell" and "Return to as built". Each control shows the bell's
+    real value, such as "rings 34 s". Double-click a control to return it to the bell as built.
+  - **Partials** and **The ring**: pictures of the bell's partials and of how it fades.
+  - **Compare** two bells side by side.
+  - **Kept bells**, kept in your browser, and bringing in a bell file.
+  - **Recording**: a WAV of one strike, with the bell file beside it.
+  - **Measurements and modes**, closed by default: the numbers, scales on the pictures, the
+    waveform, and every mode, to edit, split, solo or mute, with "hear without" to switch off
+    one mechanism at a time.
 
 Keys: Space strikes, Esc hushes, A and B strike each slot.
 
