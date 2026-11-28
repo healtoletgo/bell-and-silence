@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 test('every id the app uses exists in the page', () => {
-  const app = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+  const app = ['app.js', 'studio.js'].map((f) => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
   const page = fs.readFileSync(path.join(__dirname, '../src/page.html'), 'utf8');
   const used = new Set([...app.matchAll(/\$\('([A-Za-z][\w-]*)'\)/g)].map((m) => m[1]));
   for (const s of ['A', 'B']) for (const pre of ['slot', 'name', 'meta']) used.add(pre + s);   // built as $(pre + s)

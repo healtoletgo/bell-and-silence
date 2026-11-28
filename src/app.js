@@ -256,7 +256,7 @@
   const keyOf = (p, aud, rate) => JSON.stringify([p.bell, p.shaping, p.mallet && Object.assign({}, p.mallet, { strengthDb: 0 }), aud.muted, aud.solo, aud.ablate, rate]);
   function remember(key, j) {
     cache.delete(key); cache.set(key, { L: j.L, R: j.R, rate: j.rate });
-    while (cache.size > 4) cache.delete(cache.keys().next().value);
+    while (cache.size > 24) cache.delete(cache.keys().next().value);
   }
 
   // voices
@@ -278,16 +278,16 @@
       voices.delete(v);
     }
   }
-  function makeVoice(p, plan) {
+  function makeVoice(p, plan, opts = {}) {
     const v = { sources: [], stopped: false, gain: ctx.createGain(), t0: ctx.currentTime + 0.06 };
     // plan is at unit force; matching evens out bells, then force applies on top
     let g = forceGain(p);
-    if ($('match').checked && plan.rmsEstimate > 0) g *= Math.min(8, 0.05 / plan.rmsEstimate);
+    if (!opts.plain && $('match').checked && plan.rmsEstimate > 0) g *= Math.min(8, 0.05 / plan.rmsEstimate);
     v.gain.gain.value = g;
     const dry = ctx.createGain(); dry.gain.value = 1;
     v.gain.connect(dry); dry.connect(master);
-    v.slot = state.active;
-    const roomName = audition().ablate.includes('room') ? 'dry' : (p.shaping.room || 'dry');
+    v.slot = opts.plain ? null : state.active;
+    const roomName = !opts.plain && audition().ablate.includes('room') ? 'dry' : (p.shaping.room || 'dry');
     const ir = roomName !== 'dry' ? roomBuffer(roomName, ctx.sampleRate) : null;
     if (ir) {
       const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = ir;
@@ -443,7 +443,13 @@
 
   // ---------------- library ----------------
   const STORE = 'bellsynth.library.v1';
-  function loadSaved() { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (_) { return []; } }
+  // Kept bells live wherever the host keeps objects (the score catalog); this file only views them.
+  let library = {
+    list: () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (_) { return []; } },
+    keep: (p) => { const l = library.list().filter((x) => x.bell.id !== p.bell.id); l.unshift(p); return storeSaved(l); },
+    remove: (p) => { storeSaved(library.list().filter((x) => x.bell.id !== p.bell.id)); },
+  };
+  const loadSaved = () => library.list();
   function storeSaved(list) { try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (_) { toast('This browser would not keep the library; export to a file instead.'); return false; } }
   function syncLibrary() {
     const cur = patch().bell.id;
@@ -466,7 +472,7 @@
       btn.className = 'open'; btn.textContent = p.bell.name;
       btn.addEventListener('click', () => setPatch(p));
       del.className = 'del'; del.textContent = '×'; del.title = 'Remove from kept bells'; del.setAttribute('aria-label', 'Remove ' + p.bell.name);
-      del.addEventListener('click', () => { const l = loadSaved(); l.splice(i, 1); storeSaved(l); syncLibrary(); toast('Removed ' + p.bell.name); });
+      del.addEventListener('click', () => { library.remove(p); syncLibrary(); toast('Removed ' + p.bell.name); });
       li.append(btn, del); sl.appendChild(li);
     });
   }
@@ -477,9 +483,7 @@
       p.bell.metadata.source = Object.assign({}, p.bell.metadata.source, { kind: p.bell.metadata.source ? p.bell.metadata.source.kind : 'procedural' });
       state.slots[state.active].bell = clone(p.bell);
     }
-    const list = loadSaved().filter((x) => x.bell.id !== p.bell.id);
-    list.unshift({ bell: p.bell, shaping: p.shaping, mallet: p.mallet });
-    if (storeSaved(list)) toast('Kept ' + p.bell.name);
+    if (library.keep({ bell: p.bell, shaping: p.shaping, mallet: p.mallet })) toast('Kept ' + p.bell.name);
     syncLibrary();
   }
 
@@ -1042,14 +1046,75 @@ const workshopOpen = () => !$('workshop').hidden;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
 
   // ---------------- wiring ----------------
+  // ---------------- the room and the Workshop as overlays, for the score app ----------------
+  let openWorkshop = null, workshopDone = null, roomDone = null;
+  // mode 'player': one bell to strike (name, disc, X). mode 'room': the instrument, with mallets, bells and the Workshop.
+  function openRoom(p, mode, done) {
+    if (p) setPatch(p, 'A');
+    if (state.active !== 'A') setActive('A');
+    $('room').classList.toggle('player', mode === 'player');
+    $('room').hidden = false; document.body.style.overflow = 'hidden';
+    roomDone = done || null;
+    requestAnimationFrame(() => { drawPad(); $('padCanvas').focus({ preventScroll: true }); });
+  }
+  function closeRoom() {
+    hush();
+    $('room').hidden = true; document.body.style.overflow = '';
+    const done = roomDone; roomDone = null;
+    if (done) done(clone(patch()));
+  }
+  // renders made ahead, then struck on the audio clock
+  function prepare(p) {
+    ensureAudio();
+    const aud = emptyAudition(), key = keyOf(p, aud, ctx.sampleRate);
+    const hit = cache.get(key);
+    if (hit) return Promise.resolve(hit);
+    const j = render(atUnitForce(p), ctx.sampleRate, aud, { firstChunk: 96000, chunk: 192000 });
+    return j.promise.then((r) => { remember(key, r); return cache.get(key); });
+  }
+  function strikeAt(p, when) {
+    ensureAudio();
+    const hit = cache.get(keyOf(p, emptyAudition(), ctx.sampleRate));
+    if (!hit) return null;
+    let plan;
+    try { plan = E.compile(atUnitForce(p), ctx.sampleRate, emptyAudition()); } catch (_) { return null; }
+    const v = makeVoice(p, plan, { plain: true });
+    v.t0 = Math.max(ctx.currentTime, when);
+    schedule(v, hit.L, hit.R, 0); v.done = true;
+    return v;
+  }
+  function level() {
+    if (!analyser) return 0;
+    analyser.getFloatTimeDomainData(levelBuf); let e = 0; for (const x of levelBuf) e += x * x;
+    return Math.sqrt(e / levelBuf.length);
+  }
+  window.Bells = {
+    openPlayer: (p, done) => openRoom(p, 'player', done),
+    openRoom: () => openRoom(null, 'room'),
+    workshop: (p, done) => { setPatch(p, 'A'); setActive('A'); workshopDone = done; openWorkshop(true); },
+    setLibrary: (lib) => { library = lib; syncLibrary(); },
+    prepare, strikeAt, level, hush, stopAll,
+    audio: () => ensureAudio(),
+    now: () => (ctx ? ctx.currentTime : 0),
+    measure: (bell) => E.measure(bell),
+    noteName, dynamic, malletName, fmtS, MALLETS: P.MALLETS,
+    toast,
+  };
+
   function init() {
     buildControls(); buildAblate(); bindSpectrum();
     bindPad(); buildMallets();
-    const openWorkshop = (open) => {
+    openWorkshop = (open) => {
       $('workshop').hidden = !open;
-      document.body.style.overflow = open ? 'hidden' : '';
-      if (open) { drawSpectrum(); drawDecay(); drawWave(); $('workshopClose').focus(); } else $('workshopOpen').focus();
+      document.body.style.overflow = open || !$('room').hidden ? 'hidden' : '';
+      if (open) { drawSpectrum(); drawDecay(); drawWave(); $('workshopClose').focus(); }
+      else {
+        if (!$('room').hidden) $('workshopOpen').focus();
+        const done = workshopDone; workshopDone = null;
+        if (done) done(clone(patch()));
+      }
     };
+    $('roomClose').addEventListener('click', closeRoom);
     $('workshopOpen').addEventListener('click', () => openWorkshop(true));
     $('workshopClose').addEventListener('click', () => openWorkshop(false));
     $('wsStrike').addEventListener('click', () => strike());
@@ -1086,6 +1151,9 @@ const workshopOpen = () => !$('workshop').hidden;
     $('addMode').addEventListener('click', addMode);
     document.addEventListener('keydown', (e) => {
       if (e.target.closest('input,select,textarea')) return;
+      if ($('room').hidden && $('workshop').hidden) return;      // the bells only listen while open
+      if (e.code === 'Escape' && !$('workshop').hidden) { $('workshopClose').click(); return; }
+      if (e.code === 'Escape' && !$('room').hidden) { closeRoom(); return; }
       if (e.code === 'Space') { e.preventDefault(); strike(); }
       if (e.code === 'Escape') hush();
       if (e.key === 'a' || e.key === 'A') strike('A');

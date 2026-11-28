@@ -10,6 +10,24 @@ renderer plays every bell, and different bells are different sets of modes.
 It is an experimental instrument rather than a finished timer. The point is to explore which
 bells are beautiful enough to sit with.
 
+## Bell & Silence
+
+The page opens on **Bell & Silence**, a meditation app built on these bells. A practice is a
+score: a thin line of bells, silences, texts, images and sounds, with braces around the parts
+that repeat.
+
+- **Open** a practice, set its length at the top, and press play. Silences marked to fill the
+  time stretch or shrink so the closing bell lands at the end. Repeats run as many whole times
+  as fit.
+- **Add** pieces with +: tap one to add it, or drag it into place, including inside a brace.
+- **Tap** anything to change it. Every piece is based on a catalog entry and remembers what you
+  changed; Restore undoes one change. Drag a piece to move it, or onto the trash to remove it.
+- **Keep** saves any piece, or the whole practice, to the catalog.
+- **Bells** opens the bell instrument and its Workshop, as before.
+
+`src/score.js` is the model: prototype objects with live inheritance, and the time layout.
+`src/catalog.js` holds the built-in pieces, and `src/studio.js` is the editor and the player.
+
 ## Playing it
 
 Bellsynth is a single HTML page with no server and no dependencies. Build it, then open the page:

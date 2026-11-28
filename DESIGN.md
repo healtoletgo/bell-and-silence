@@ -187,3 +187,231 @@ hardness and force sliders stay in the Workshop. A custom contact time marks no 
 - Second paths: the mallet row and the hardness slider both write contact time (one value, two
   views). The disc's tap force is transient, as the v2 pad's was.
 - Holes: the disc carries force only; hardness is chosen beforehand, as with a real mallet.
+
+---
+
+# v4: scores (a meditation app built on the bells)
+
+The full brief is the "Meditation Score Application" spec (pasted 2026-11-28). This section
+records only how it maps onto Bellsynth and how each of its open questions (§27) is decided.
+Where the reference mockup disagrees with the spec (drag handles, "0 s" beside bells), the spec
+wins.
+
+## Kernel
+
+One kind of value: an **object** `{id, proto, own}`. `proto` is another object's id; it is null
+only for the six roots. `own` maps property names to local values. Everything else derives from
+the operations below; nothing else changes the store.
+
+- **resolve(o, key)**: `own[key]`, or else `resolve(proto, key)`. Live, with nothing pinned.
+- **set(o, key, v)**: writes `own[key]`, always, even when v equals the inherited value.
+- **restore(o, key)**: deletes `own[key]`. It is the only way to inherit again. "Modified"
+  means `own` has keys.
+- **rebase(o, p)**: `proto = p`, `own = {}`. Nothing carries over, including the name and the
+  contents.
+- **instantiate(p)**: a new `{proto: p, own: {}}`. The name is never copied.
+- **range(o)** and **layout(o, length, draw)**: the time model below.
+
+The derived forms:
+- **insert, remove, move**: `set(score, 'contents', newList)`.
+- **Keep** marks an object as a catalog prototype and gives it a name.
+- **Remove from catalog** rebases each derivative onto the removed object's proto and merges the
+  removed object's `own` beneath each derivative's `own`. Effective values don't change.
+  Built-ins have no Remove.
+
+**Kinds are the six roots.** An object's kind is the root at the end of its chain: bell,
+silence, text, image, sound, score. Nothing else decides a kind; "random quote", "repeat" and
+"three chimes" are ordinary prototypes of these kinds. Each kind's property list is declared
+once, in code, beside its root.
+
+| kind | properties (beyond name, icon) | length on the timeline |
+|---|---|---|
+| bell | the acoustic bell (modes), every characteristic, mallet (force, hardness) | 0: a strike is an instant; its sound rings on over what follows |
+| silence | length: a random range *a*–*b* (*a* = *b* is exact), or **fill** | as set |
+| text | texts (a list; several means one chosen at random each time), length | its length |
+| image | images (a list, chosen the same way), length | its length |
+| sound | sounds (a list of audio files, chosen the same way) | the chosen file's length |
+| score | contents (an ordered list of objects), repeat (none, up to *n*, or as many as fit), length (used when it is played on its own) | from its contents |
+
+- **Length** is the one word for time span on every kind.
+- **Force is the volume.** A mallet's force is a pure gain in this engine, so there is no second
+  volume property.
+- **A list's size is the randomness.** One entry is fixed, several are random. There is no flag.
+- **Random range and fill stay separate settings,** as the spec requires. A range is drawn by
+  chance; a fill is sized by the time available.
+
+## Composition: every child is its parent's own instance
+
+- **Inserting** a catalog object always places `instantiate(it)`. Nothing in a list is ever a
+  catalog prototype itself.
+- **contents is one atomic value.** An instance shares its prototype's list until its first
+  edit. That edit **localizes** the list: the instance gets a copy of the inherited children,
+  their subtrees included. Each copy derives from the same catalog prototype as its original and
+  carries the same own values. From then on the list is the instance's own, and live
+  inheritance of the list stops for that instance (each copied child still inherits live from
+  its catalog prototype).
+- **Editing a child** reached through an inherited list localizes each score on the path first,
+  from the working root down. No object a prototype holds is ever written, and nothing in a
+  working tree is shared with one. Path steps are list indices, because one object can appear
+  twice.
+- **Modified:** a list that is only a copy of the inherited one counts as unmodified.
+- **"Based on"** is the object's proto, which is always a catalog prototype (or a root, shown
+  as nothing). The selector lists the catalog prototypes of that kind.
+- **Keep** turns the working object into the catalog prototype. The editor then continues on a
+  fresh `instantiate` of it, so nothing the catalog holds stays editable through the working
+  tree.
+- **No cycles.** An edit that would make a score contain itself is refused with a toast, whether
+  it comes through contents (insert, drag into a brace) or through proto (Based on). range and
+  layout can therefore always terminate.
+
+## Time (decided here; spec §27.1–27.5 left it open)
+
+`range(o)` → `{min, max}` intrinsic timeline length, where max may be ∞.
+
+- **Required time** is the sum of everything inelastic. The editor counts a random range at its
+  maximum, so a length that "fits" fits every draw (§14.3). Play is enabled only then.
+  Otherwise the header says "needs at least 12 min", and nothing is ever shortened.
+- **Slack** = allocated − required. It is poured in score order into the elastic items:
+  - **Repeats are greedy.** Each takes as many whole iterations as fit, up to its limit. An
+    earlier repeat can starve a later one; that is intended.
+  - **Fills share equally** what the repeats leave.
+  - **End anchoring:** whatever is still left becomes an implicit fill immediately before the
+    contiguous inelastic tail. One rule covers it: closing content always ends at the end.
+  - A nested non-repeating score containing elastic items counts as one fill, and lays out
+    what it receives by the same rules.
+- **An iteration** of a repeat has a fixed length:
+  - fills inside it take nothing
+  - a bounded inner repeat runs to its limit
+  - an unbounded inner repeat runs once
+
+  So a repeat that contains a fill is only a repeat, and nested "as many as fit" is defined. An
+  iteration of zero length runs its limit, or once if the limit is "as many as fit".
+- **Draws:** mandatory random lengths are drawn once when Play starts. Each repeat iteration
+  draws its own randoms, and starts only if its drawn length fits in the slack still unspent
+  (the tail is already excluded from slack).
+- **In the editor**, timestamps that depend on an undrawn value are not shown. The tail's
+  timestamps, measured back from the end, always are.
+- **Length when played alone:** a score uses its length property (inherited, so a practice can
+  default to 20 min). Inside another score, the parent's allocation decides instead.
+  - The header edits the working root's length, and appears only if the score is elastic.
+  - Any other object played alone takes its max if finite, otherwise its min.
+
+## Playback
+
+Pressing Play resolves a snapshot (§27.12): edits during a session never reach it. The score
+becomes a flat list of events:
+
+- strike a bell at *t*
+- show a text or image from *t* for *d*
+- play a sound at *t*
+
+Bells are rendered ahead of time by the existing worker and scheduled on the audio clock. The
+player is a full-screen overlay showing:
+
+- the name
+- a quiet ring that fills over the duration
+- the glow from the strike disc when a bell sounds
+- texts and images, centred while they show
+
+**X hushes and closes.** There is no pause and no graceful ending in this round (§27.11).
+Playing any single object uses the same player: a bell opens the strike disc (tap to strike
+again), a silence plays its length, and a text, image or sound presents itself.
+
+## Editor
+
+- **Header:** the name, the duration (directly editable, only when elastic), and Play.
+- **Score notation, portrait:**
+  - one thin line, timestamps to the left, annotations to the right
+  - bells as bell glyphs on the line, text as a quote mark, image as a frame, sound as a wave
+  - silence is the line itself with its length beside it
+  - fill is three dots on the line with its allocated length
+  - a nested score is a brace, with "5×" to its left when it repeats
+  - nothing else: no handles, no menus, no row of buttons
+- **Landscape** is the same notation rotated, with the catalog and sheet on the right.
+- **Catalog:** hidden. A round + at the bottom right opens it, as a horizontal strip in portrait
+  or a vertical one on the right in landscape. Its entries are prototypes:
+  - bells (the built-ins and every kept bell)
+  - silences (5 min, 2–5 min, fill)
+  - scores (Three chimes; Reminders, up to 5×: 4 min then a bell; Random reminders; Closing)
+  - texts (Instruction, Reflection, Quote)
+  - images (Horizon set)
+  - sound (empty, to fill)
+  - your kept objects
+
+  **Tap** adds to the selected score, before its last bell, or at its end if it has none.
+  **Drag** places precisely, including into braces.
+- **Selection** is separate from the sheet (§27.9). Tapping selects and opens the sheet.
+  Closing the sheet leaves the selection, so + then adds inside it. Tapping empty space clears
+  it.
+- **Drag** any item, including a brace with its contents. A trash target appears only while
+  dragging.
+- **Sheet** (bottom in portrait, right in landscape; it covers the catalog):
+  1. **Based on**: the same-kind prototypes
+  2. **Name**: blank shows the derived name
+  3. the kind's properties, each marked • when customized, with **Restore** to inherit again
+  4. actions: **Play**, **Duplicate**, **Delete**, **Keep**, and for a bell **Shape in the
+     Workshop**, which opens the existing Workshop on the effective bell and writes its changes
+     back as overrides when it closes
+- **Derived names:** an unmodified instance shows its prototype's name. A modified one shows
+  "Name · " plus a word for a single change (Soft/Firm for force, Deep/High for pitch, the
+  length for a silence, "6×" for a repeat), or "Name · changed" for several.
+- **Undo** (Ctrl/⌘-Z, and Undo in the toast after Delete or Based on) steps back through
+  snapshots of the working tree.
+
+## Opening, keeping, persistence
+
+- **Home** lists the score prototypes: the built-ins and anything kept. Opening one creates an
+  anonymous working instance (§11.2) and enters its editor.
+- **The last working instance is remembered** across launches, and offered on Home as
+  "Continue".
+- **Keep** always makes a new named prototype.
+- **Editing a kept prototype itself** is done by opening it: the Based on row has **Open ‹name›**
+  for kept prototypes. Edits there are live for every derivative. This is the one way to change
+  a shared prototype on purpose, so there is no separate Update.
+- **Built-ins are never changed.**
+- **Undo** (Ctrl/⌘-Z, and Undo in the toast after Delete or Based on) steps back through
+  snapshots of the whole store.
+- **Storage:** objects are kept in localStorage (`bellsynth.objects.v1`), and image and sound
+  files in IndexedDB. v3 kept bells migrate into bell prototypes.
+
+## Language check
+- **Words:**
+  - **Length**: a time span, on every kind, replacing "duration" and "shows for". "Timeline" is
+    the internal word for score time.
+  - **Based on**: the prototype selector.
+  - **Restore**: removes one override. The Workshop's "Return to as built" becomes Restore too.
+  - **Keep**: makes a new prototype, now for every kind.
+  - **Remove from catalog**: retires a kept prototype. It is distinct from **Delete**, which
+    removes an object from a score.
+  - **Fill**: elastic silence.
+  - **Up to n times / As many as fit**: the two forms of repeat.
+  - **Hush**: unchanged.
+  - "Score" names the kind only.
+- **Kinds:** six, all with the same verbs: add, select, Based on, set, Restore, rename, move,
+  Duplicate, Delete, Play, Keep. The bell's Workshop is a specialised property editor, not a
+  verb.
+- **Kernel:** resolve, set, restore, rebase, instantiate, range, layout. insert, remove, move,
+  localize, Keep and Remove from catalog derive from them.
+- **Second paths:** force is the volume. Tap-to-add and drag both call insert. The sheet's
+  Delete and the trash target both call remove.
+- **Holes:**
+  - Sound has no built-in content.
+  - There is no pause and no graceful early ending.
+  - Fills share equally, with no weights.
+  - A score cannot scale its children's force, so there is no score-level volume.
+
+## Brand (Bell & Silence identity sheet)
+- **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
+  gilded dot above the letter-spaced wordmark, with the gilded "&".
+- **Palette:** forest #3F533A, sage #7A8F63, leaf #B5C391, gilded, plum #735A72, sand #F3EEE4,
+  cloud #FBF9F4.
+  - Light uses cloud and sand, forest buttons, a sage line and gilded bells.
+  - Dark uses a deep forest ground, sand ink and leaf buttons.
+- **Type:** Montserrat for the UI, and Lato for accents (italic notes, texts in the player). The
+  Workshop keeps its mono for numbers.
+- **Motifs:**
+  - Rolling hills behind Home and in the player.
+  - Sound arcs: what a bell sends up from the sun when it strikes.
+  - The sun on the horizon: the player's clock. It crosses its arc over the practice and sets
+    behind the hills at the end.
+- **The score line** begins at the first event and ends at the last, never beyond.
