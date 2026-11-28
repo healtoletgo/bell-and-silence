@@ -1,6 +1,8 @@
 # Bell & Silence
 
-**Meditation timer.** A practice is a score: a thin line of bells and silences, with texts,
+**Meditation timer.** Open it at **https://shawn-vincent.github.io/bell-and-silence/**.
+
+A practice is a score: a thin line of bells and silences, with texts,
 images and sounds where you want them. Open one, choose how long, and press play.
 
 Every bell is synthesized in the browser from its resonances. There are no recordings: each
@@ -41,6 +43,9 @@ Bell & Silence is a single HTML page with no server and no dependencies.
 ./build.sh                  # writes dist/bell-and-silence.html
 open dist/bell-and-silence.html
 ```
+
+Every push to main runs the tests, builds the page and publishes it to GitHub Pages
+(`.github/workflows/pages.yml`).
 
 On iPhone and iPad, bells play with the silent switch on: the page asks for the playback audio
 session.
