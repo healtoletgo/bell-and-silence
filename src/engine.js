@@ -541,7 +541,7 @@
       residual: t.clack ? Object.assign({ kind: 'filtered-noise', seed: t.seed + '/residual' }, t.clack) : undefined,
       metadata: {
         family: t.family, anchorFrequencyHz: t.pitch, instrumentSeed: t.seed,
-        source: { kind: 'procedural', author: 'Bellsynth', license: 'CC0-1.0' },
+        source: { kind: 'procedural', author: 'Bellsynth', license: 'Peer Production License' },
         acousticEnvironment: 'dry',
         notes: t.notes,
       },
