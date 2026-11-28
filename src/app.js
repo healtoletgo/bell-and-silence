@@ -1094,8 +1094,29 @@ const workshopOpen = () => !$('workshop').hidden;
     analyser.getFloatTimeDomainData(levelBuf); let e = 0; for (const x of levelBuf) e += x * x;
     return Math.sqrt(e / levelBuf.length);
   }
-  const unlock = () => { ensureAudio(); };
-  ['pointerdown', 'touchend', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));
+  // The silent switch mutes Web Audio ("ambient") but not media elements ("playback"). A silent
+  // <audio> looping from the first touch moves the whole page to the playback session, so bells
+  // sound with the switch on silent. It pauses while the page is hidden.
+  let keepAlive = null;
+  function silentWav() {
+    const rate = 8000, n = rate / 2, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function holdPlaybackSession() {
+    if (!keepAlive) {
+      keepAlive = document.createElement('audio');
+      keepAlive.src = silentWav(); keepAlive.loop = true; keepAlive.preload = 'auto';
+      keepAlive.setAttribute('playsinline', ''); keepAlive.setAttribute('x-webkit-airplay', 'deny');
+      document.body.appendChild(keepAlive); keepAlive.hidden = true;
+    }
+    if (keepAlive.paused && document.visibilityState === 'visible') keepAlive.play().catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (keepAlive && document.visibilityState === 'hidden' && !document.querySelector('#player:not([hidden])')) keepAlive.pause(); });
+  const unlock = () => { ensureAudio(); holdPlaybackSession(); };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));
   window.Bells = {
     openPlayer: (p, done) => openRoom(p, 'player', done),
     openRoom: () => openRoom(null, 'room'),
