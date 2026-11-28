@@ -1,0 +1,239 @@
+<title>Bellsynth</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: acoustic bench. Library | strike pad + scopes | shaping, with the mode table below. */
+:root {
+  --bg: #eceeed; --surface: #f7f8f7; --sunk: #e2e6e4; --ink: #1b2220; --muted: #5d6965; --line: #cfd6d3;
+  --accent: #96661c; --accent-ink: #fff8ec; --verdigris: #2c776d; --warn: #a3451f; --scope: #fbfcfb;
+  --f-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --f-body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111614; --surface: #181e1c; --sunk: #0d1110; --ink: #e2e8e5; --muted: #8f9d97; --line: #2a3330;
+  --accent: #d9a650; --accent-ink: #1a1408; --verdigris: #5db5a8; --warn: #e47e55; --scope: #0f1312; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111614; --surface: #181e1c; --sunk: #0d1110; --ink: #e2e8e5; --muted: #8f9d97; --line: #2a3330;
+  --accent: #d9a650; --accent-ink: #1a1408; --verdigris: #5db5a8; --warn: #e47e55; --scope: #0f1312; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 13px/1.45 var(--f-body); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; margin: 0; text-wrap: balance; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 12px; }
+.label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+.app { padding-block: 12px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 14px; grid-template-columns: 210px minmax(0, 1fr) 300px; grid-template-areas: "top top top" "lib main shape" "modes modes modes"; max-width: 1500px; margin: 0 auto; }
+.top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.top h1 { font-size: 20px; letter-spacing: -.01em; }
+.top h1 span { color: var(--accent); }
+.top .sub { color: var(--muted); }
+.top .spacer { flex: 1; }
+.lib { grid-area: lib; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.shape { grid-area: shape; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.modes { grid-area: modes; min-width: 0; }
+@media (max-width: 1100px) { .app { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "top top" "main main" "lib shape" "modes modes"; } }
+@media (max-width: 700px) { .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "shape" "lib" "modes"; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 6px 11px; cursor: pointer; font-weight: 500; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.small { padding: 3px 8px; font-size: 12px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* library */
+.lib h2 { font-size: 13px; }
+.lib ol { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lib li button { width: 100%; text-align: left; border: 0; background: none; padding: 7px 9px; border-radius: var(--r); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 0 6px; }
+.lib li button:hover { background: var(--sunk); }
+.lib li button.on { background: var(--sunk); box-shadow: inset 2px 0 0 var(--accent); }
+.lib .n { font-weight: 600; }
+.lib .f { color: var(--muted); font-size: 12px; grid-column: 1 / -1; }
+.lib .hz { color: var(--muted); }
+.lib .empty { color: var(--muted); font-size: 12px; padding: 4px 9px; }
+.lib .saved li { display: flex; gap: 2px; }
+.lib .saved li button.del { width: auto; color: var(--muted); padding: 7px; }
+
+/* slots + pad */
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.slot { padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; cursor: pointer; }
+.slot.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.slot .tag { font-family: var(--f-display); font-weight: 600; font-size: 18px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); }
+.slot.active .tag { background: var(--accent); color: var(--accent-ink); }
+.slot input.name { min-width: 0; border: 1px solid transparent; background: none; font-weight: 600; padding: 2px 4px; border-radius: 4px; }
+.slot input.name:hover, .slot input.name:focus { border-color: var(--line); background: var(--bg); }
+.slot .meta { grid-column: 2 / 4; color: var(--muted); font-size: 12px; padding-left: 4px; }
+@media (max-width: 520px) { .slots { grid-template-columns: 1fr; } }
+
+.bench { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; align-items: stretch; }
+@media (max-width: 520px) { .bench { grid-template-columns: 1fr; } }
+.pad { position: relative; aspect-ratio: 1; max-width: 100%; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: transparent; }
+.pad canvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
+.pad .word { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--f-display); font-weight: 600; font-size: 17px; letter-spacing: .04em; pointer-events: none; }
+.pad .word small { display: block; font-family: var(--f-mono); font-weight: 400; font-size: 10px; letter-spacing: .02em; color: var(--muted); text-align: center; margin-top: 2px; }
+.notes { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.notes p { margin: 0; max-width: 62ch; }
+.notes .warn { color: var(--warn); }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 14px; }
+.facts div { display: flex; flex-direction: column; }
+.playrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.playrow label { display: flex; gap: 5px; align-items: center; color: var(--muted); }
+
+/* scopes */
+.scope { padding: 8px 10px 10px; }
+.scope header { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-bottom: 4px; }
+.scope h3 { font-size: 13px; }
+.scope .hint { color: var(--muted); font-size: 11.5px; }
+.scope .tools { margin-left: auto; display: flex; gap: 4px; }
+.scope canvas { width: 100%; display: block; background: var(--scope); border-radius: 4px; border: 1px solid var(--line); touch-action: none; }
+.wave2 { display: grid; grid-template-columns: 3fr 1fr; gap: 8px; }
+
+/* shaping */
+.shape h2 { font-size: 15px; }
+details.sec { padding: 4px 12px 10px; }
+details.sec summary { cursor: pointer; padding: 6px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.sec summary::-webkit-details-marker { display: none; }
+details.sec summary::after { content: "+"; color: var(--muted); font-family: var(--f-mono); }
+details.sec[open] summary::after { content: "−"; }
+.ctl { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 4px 0; }
+.ctl label { font-weight: 500; }
+.ctl output { color: var(--muted); }
+.ctl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
+.ctl select { grid-column: 1 / -1; }
+.ctl.changed label::after { content: " •"; color: var(--accent); }
+select { border: 1px solid var(--line); background: var(--bg); border-radius: 4px; padding: 4px 6px; }
+.disabled-note { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
+.export { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.export .full { grid-column: 1 / -1; }
+.export label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.export label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+.export input[type=text], .export input[type=number] { border: 1px solid var(--line); background: var(--bg); border-radius: 4px; padding: 4px 6px; min-width: 0; }
+
+/* modes table */
+.modes .panel { padding: 10px 12px; }
+.modes header { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+.modes h2 { font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 820px; }
+th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; font-size: 11px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; user-select: none; }
+th.sorted::after { content: " ↓"; }
+tr.sel td { background: var(--sunk); }
+tr.off td { opacity: .45; }
+td input { width: 88px; border: 1px solid transparent; background: none; border-radius: 3px; padding: 2px 4px; }
+td input:hover, td input:focus { border-color: var(--line); background: var(--bg); }
+td .grp { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+td.acts { display: flex; gap: 3px; }
+.origin { font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); }
+.origin.measured { color: var(--verdigris); border-color: var(--verdigris); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: var(--r); opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); }
+.toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>Bell<span>synth</span></h1>
+    <span class="sub">Modal struck-bell instrument · every sound is a sum of damped resonances</span>
+    <span class="spacer"></span>
+    <label class="row" for="master"><span class="label">Volume</span>
+      <input id="master" type="range" min="-48" max="0" step="1" value="-18"><output id="masterOut" class="num">−18 dB</output></label>
+    <button class="btn" id="stop" title="Stop (Esc)">Stop</button>
+  </header>
+
+  <nav class="lib" aria-label="Library">
+    <section class="panel" style="padding:10px 6px">
+      <h2 style="padding:0 9px">Built in</h2>
+      <ol id="builtIn"></ol>
+    </section>
+    <section class="panel saved" style="padding:10px 6px">
+      <h2 style="padding:0 9px">Saved</h2>
+      <ol id="savedList"></ol>
+      <div class="row" style="padding:8px 9px 0">
+        <label class="btn small" for="importFile">Import .json</label>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+  </nav>
+
+  <main class="main">
+    <div class="slots">
+      <div class="panel slot" id="slotA" data-slot="A"><span class="tag">A</span><input class="name" id="nameA" aria-label="Name of bell A"><button class="btn small" data-strike="A">Strike A</button><span class="meta" id="metaA"></span></div>
+      <div class="panel slot" id="slotB" data-slot="B"><span class="tag">B</span><input class="name" id="nameB" aria-label="Name of bell B"><button class="btn small" data-strike="B">Strike B</button><span class="meta" id="metaB"></span></div>
+    </div>
+
+    <div class="bench">
+      <button class="pad" id="pad" aria-label="Strike the active bell (Space)"><canvas id="padCanvas" width="380" height="380"></canvas><span class="word"><span>Strike<small id="padSub">space</small></span></span></button>
+      <div class="panel notes">
+        <p id="bellNotes"></p>
+        <div class="facts" id="facts"></div>
+        <p id="warnings" class="warn" hidden></p>
+        <div class="playrow">
+          <button class="btn small" id="copyAB">Copy A → B</button>
+          <button class="btn small" id="copyBA">Copy B → A</button>
+          <label for="match"><input type="checkbox" id="match"> Match loudness</label>
+          <label for="overlap"><input type="checkbox" id="overlap"> Let strikes overlap</label>
+        </div>
+      </div>
+    </div>
+
+    <section class="panel scope">
+      <header><h3>Spectrum</h3><span class="hint">Each line is one mode, height = level after the mallet. Dashed: the mallet's response. Scroll to zoom, drag to pan, double-click to reset.</span></header>
+      <canvas id="spectrum" height="210"></canvas>
+    </section>
+    <section class="panel scope">
+      <header><h3>Decay</h3><span class="hint">Filled: rendered envelope. Lines: each mode's own decay. Dotted: render cut-off.</span>
+        <div class="tools"><button class="btn small" id="decayScale" aria-pressed="true">dB</button></div></header>
+      <canvas id="decay" height="190"></canvas>
+    </section>
+    <section class="panel scope">
+      <header><h3>Waveform</h3><span class="hint" id="waveHint">Whole sound, and the first 40 ms.</span></header>
+      <div class="wave2"><canvas id="wave" height="120"></canvas><canvas id="onset" height="120"></canvas></div>
+    </section>
+  </main>
+
+  <aside class="shape" aria-label="Shaping">
+    <div class="row" style="justify-content:space-between"><h2>Shaping</h2>
+      <div class="row"><button class="btn small" id="vary" title="A related bell: same family, seeded new detail">Vary</button><button class="btn small" id="reset">Reset</button><button class="btn small" id="save">Save</button></div></div>
+    <div id="controls"></div>
+    <section class="panel export" aria-label="Export">
+      <h3 class="full" style="font-size:13px">Export</h3>
+      <label class="full" for="exName">File name<input id="exName" type="text"></label>
+      <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>
+      <label for="exBits">Format<select id="exBits"><option value="16">16-bit PCM</option><option value="24" selected>24-bit PCM</option><option value="32">32-bit float</option></select></label>
+      <label for="exCh">Channels<select id="exCh"><option value="2">Stereo</option><option value="1">Mono</option></select></label>
+      <label for="exLevel">Level<select id="exLevel"><option value="peak">Peak to −3 dBFS</option><option value="preserve">Preserve level</option><option value="fixed">Fixed gain</option></select></label>
+      <label for="exGain" id="exGainWrap" hidden>Fixed gain (dB)<input id="exGain" type="number" value="0" step="0.5"></label>
+      <label for="exMax">Max length (s)<input id="exMax" type="number" value="120" min="1" max="600"></label>
+      <label class="check full" for="exRoom"><input id="exRoom" type="checkbox" checked> Include room</label>
+      <label class="check full" for="exRes"><input id="exRes" type="checkbox" checked> Include residual</label>
+      <div class="full num" id="exInfo" style="color:var(--muted)"></div>
+      <div class="full row"><button class="btn primary" id="exportWav">Export .wav + .json</button><button class="btn" id="exportJson">Bell .json</button></div>
+    </section>
+  </aside>
+
+  <section class="modes" aria-label="Modes">
+    <div class="panel">
+      <header>
+        <h2>Modes</h2><span id="modeCount" class="num" style="color:var(--muted)"></span>
+        <button class="btn small" id="addMode">Add mode</button>
+        <span class="spacer" style="flex:1"></span>
+        <span class="label">Ablate</span>
+        <div class="chips" id="ablate"></div>
+      </header>
+      <div class="tablewrap"><table id="modeTable"><thead></thead><tbody></tbody></table></div>
+      <p class="disabled-note">Edits change the bell itself; Shaping is applied on top. S solos and M mutes a mode while you listen; neither is saved or exported.</p>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
