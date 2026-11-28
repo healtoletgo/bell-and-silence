@@ -66,3 +66,83 @@ AudioBufferSourceNode → room (ConvolverNode, procedural IR, dry/wet) → maste
   Mallet contact is the only spectral effect of a strike; no separate brightness filter.
 - Holes: groups can't be edited as a unit in v1 (only via beat rate/depth); strike
   position, rebounds, trajectories not modelled.
+
+---
+
+# v2 — bell characteristics and the strike pad
+
+## Characteristics
+
+Shaping becomes a record of **characteristics**: words a bell maker or listener uses.
+`null` always means "as the bell is built" (one spelling for every word). Characteristics with a
+natural absolute value are stored as **targets** ("this bell rings 20 s"); the rest are relative.
+Baselines are measured once from the bell's own modes, and each compile step is a pure function
+of (modes, shaping, baselines). A target is exact while the relative amounts are `null`.
+`highsRing` left `null` keeps the decay shape, so it follows `ring`. `shimmerDepth` stores d only;
+shimmer and depth are disabled when no group beats (baseline 0 or absent) and scale every group. Baselines are **measured from the modes**
+at compile time (never stored beside them, so editing modes can't drift from a copy).
+The same words are the template fields the built-in bells are written in.
+
+| Word | Stored | Baseline measured from modes | Compile | Shown as |
+|---|---|---|---|---|
+| pitch | target Hz | anchor | f × target/anchor; decay untouched | note name + Hz |
+| ring | target s | mean T60 of the anchor group | all T60 × target/baseline | seconds |
+| highs ring | target s | T60 two octaves above anchor, from a fit of log T60 against octaves over groups | T60 × (f/anchor)^-(α_t − α_0), α = log(ring/highs)/log 4 | seconds |
+| brightness | target slope | fit of group level against octaves | gain dB = (target − baseline) × octaves | word (dark … brilliant) |
+| fullness | relative, 0 = as built | — | weak modes pulled toward the strongest (old richness), now before brightness | % |
+| shimmer | target Hz | beat Hz of the lowest group with more than one member | all group offsets × target/baseline | Hz (and beat period) |
+| shimmer depth | target 0–1 | beat depth of that group, d = 2r/(1+r), r = weaker/stronger | non-primary members × r_t/r_0, capped so r ≤ 1 (primary stays primary) | % |
+| imperfection | relative cents | — | seeded detune per group (old irregularity) | cents |
+| width | relative | — | side × width | % |
+| clack | relative dB | — | residual level | off / dB |
+| room, room amount | as before | | | |
+
+Removed: pitchPolicy (pitch never changes decay; a bigger bell is the **Larger** verb),
+tiltDbPerOctave, richness, sustain, dampingSlope, beatRate, beatDepthDb, irregularityCents,
+residualDb, and template fields t60, alpha, beta, ampsDb-as-tilt, splits-in-Hz-only,
+memberDropDb, jitterCents, stereoSpread, level.
+
+**Larger / Smaller** are verbs (patch → patch), not a stored value: one step sets
+pitch ÷ 1.06 and ring × 1.06, scales highs ring only if it is set (otherwise it follows ring),
+and scales mallet contact × 1.06 when the bell has a mallet. The person sees the sliders move.
+
+Removed controls and their reach in v2: pitchPolicy temporal → Larger; constant-Q → pitch plus
+ring; memberDropDb → shimmer depth; level → force; Hz-only splits → shimmer or the mode table;
+richness → fullness, now applied before brightness (a deliberate small change in sound).
+Fixed while building: compile's group lookup missed the working modes' group, so v1's beat rate
+and beat depth did nothing.
+
+## Mallet
+
+The mallet record keeps its true quantities, so no expressive power is lost:
+- **force**: strength in dB, shown as a dynamic (ppp −30 … fff +6).
+- **hardness**: contact time, on a log slider, soft (25 ms) to hard (0.1 ms), shown as the
+  nearest mallet name (padded, felt, leather, soft wood, hard wood, metal).
+- **pulse shape** p: expert section only.
+
+## Strike pad
+
+The pad is a 2D surface over the two mallet values: horizontal = hardness (log contact time,
+soft left, hard right), vertical = force (quiet bottom, loud top).
+- **Tap** strikes with the mallet at that point for this one sound (a transient mallet, like
+  audition: never stored). Strike stays an effect; it never changes the patch.
+- **Drag the ring** (or arrow keys) edits the patch's mallet; the sliders follow. Tapping the ring
+  strikes with the stored mallet, as Space does.
+- Strike-response bells have no mallet: the pad only plays.
+
+Rendering is linear in force, so the render cache ignores force and applies it as gain at
+playback; hardness is quantised to 1/48 of the slider so repeated taps hit the cache.
+
+## Language check
+
+- Words: pitch, ring, highs ring, brightness, fullness, shimmer, shimmer depth, imperfection,
+  width, clack, room, force, hardness, pulse shape, larger, smaller. Each replaces one or more
+  old words (table above); none has two jobs. "Shaping" stays as the record's name.
+- Kinds: unchanged (bell, mode, group, mallet, shaping, patch, plan, audition).
+- Kernel: compile still folds fixed steps over modes; each step now reads a target and a
+  measured baseline. Template and controls share one vocabulary.
+- Second paths: pad and sliders both write the mallet (one value, two views). Larger/Smaller
+  write other characteristics; they hold no state.
+- Holes: fullness, imperfection, width and clack are relative (no natural absolute value).
+  Shimmer and shimmer depth are disabled on bells with no multi-member group; highs ring on
+  bells with one group.

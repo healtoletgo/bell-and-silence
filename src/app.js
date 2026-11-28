@@ -22,44 +22,62 @@
   const patch = () => state.slots[state.active];
   const audition = () => state.audition[state.active];
 
-  // ---------------- controls (shaping + mallet) ----------------
+  // ---------------- controls: bell characteristics + mallet ----------------
+  // Each control shows the bell's actual value: its target, or what the bell measures as built.
+  const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  function noteName(f) {
+    const m = 69 + 12 * Math.log2(f / 440), n = Math.round(m), c = Math.round((m - n) * 100);
+    return `${NOTE[((n % 12) + 12) % 12]}${Math.floor(n / 12) - 1}${Math.abs(c) >= 5 ? ' ' + (c > 0 ? '+' : '−') + Math.abs(c) + '¢' : ''}`;
+  }
+  const BRIGHT = [[-12, 'dark'], [-8, 'mellow'], [-5, 'warm'], [-2, 'clear'], [1, 'bright'], [Infinity, 'brilliant']];
+  const brightWord = (s) => BRIGHT.find(([t]) => s < t)[1];
+  const DYN = [[-27, 'ppp'], [-21, 'pp'], [-15, 'p'], [-9, 'mp'], [-3, 'mf'], [1.5, 'f'], [4.5, 'ff'], [Infinity, 'fff']];
+  const dynamic = (db) => DYN.find(([t]) => db <= t)[1];
+  const malletName = (c) => Object.values(P.MALLETS).reduce((a, m) => (Math.abs(Math.log(m.contactDurationSeconds / c)) < Math.abs(Math.log(a.contactDurationSeconds / c)) ? m : a)).label.toLowerCase();
+  const fmtMs = (c) => (c * 1000).toFixed(c < 0.001 ? 2 : 1) + ' ms';
+  // hardness slider: 0 = very soft (25 ms contact) … 1000 = metal (0.1 ms)
+  const SOFT = 0.025, HARD = 0.0001;
+  const hardnessToContact = (x) => SOFT * Math.pow(HARD / SOFT, x / 1000);
+  const contactToHardness = (c) => 1000 * Math.log(c / SOFT) / Math.log(HARD / SOFT);
+
+  const pct = (v) => (v * 100).toFixed(0) + ' %';
   const CONTROLS = [
-    { sec: 'Pitch', key: 'pitchSemitones', label: 'Pitch', min: -24, max: 24, step: 0.1, fmt: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' st' },
-    { sec: 'Pitch', key: 'pitchPolicy', label: 'When retuning', options: [['retune', 'Keep decay times'], ['constant-q', 'Constant Q (decay scales)'], ['temporal', 'Scale all time (decay, mallet, residual)']] },
-    { sec: 'Pitch', key: 'irregularityCents', label: 'Irregularity', min: 0, max: 60, step: 1, fmt: (v) => v.toFixed(0) + ' cents' },
-    { sec: 'Spectrum', key: 'tiltDbPerOctave', label: 'Spectral balance', min: -12, max: 6, step: 0.5, fmt: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB/oct' },
-    { sec: 'Spectrum', key: 'richness', label: 'Modal richness', min: -1, max: 0.9, step: 0.05, fmt: (v) => (v > 0 ? '+' : '') + (v * 100).toFixed(0) + ' %' },
-    { sec: 'Decay', key: 'sustain', label: 'Sustain', min: 0.1, max: 6, log: true, fmt: (v) => '× ' + v.toFixed(2) },
-    { sec: 'Decay', key: 'dampingSlope', label: 'Differential damping', min: -1, max: 1.5, step: 0.05, fmt: (v) => (v > 0 ? '+' : '') + v.toFixed(2) },
-    { sec: 'Beating', key: 'beatRate', label: 'Beating rate', min: 0.1, max: 8, log: true, fmt: (v) => '× ' + v.toFixed(2) },
-    { sec: 'Beating', key: 'beatDepthDb', label: 'Beating strength', min: -24, max: 6, step: 0.5, fmt: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB' },
-    { sec: 'Mallet', key: 'malletPreset', label: 'Mallet', mallet: true, options: [['', 'Custom']].concat(Object.entries(P.MALLETS).map(([k, m]) => [k, m.label])) },
-    { sec: 'Mallet', key: 'strengthDb', label: 'Strike strength', mallet: true, min: -30, max: 6, step: 0.5, fmt: (v) => (v > 0 ? '+' : '') + v.toFixed(1) + ' dB' },
-    { sec: 'Mallet', key: 'contactDurationSeconds', label: 'Contact time', mallet: true, min: 0.00005, max: 0.03, log: true, fmt: (v) => (v * 1000).toFixed(v < 0.001 ? 2 : 1) + ' ms' },
-    { sec: 'Mallet', key: 'shapeExponent', label: 'Pulse shape (sinᵖ)', mallet: true, min: 1, max: 4, step: 0.1, fmt: (v) => 'p = ' + v.toFixed(1) },
-    { sec: 'Space', key: 'residualDb', label: 'Residual texture', min: -60, max: 12, step: 1, fmt: (v) => (v <= -60 ? 'off' : (v > 0 ? '+' : '') + v.toFixed(0) + ' dB') },
-    { sec: 'Space', key: 'width', label: 'Stereo width', min: 0, max: 2.5, step: 0.05, fmt: (v) => (v * 100).toFixed(0) + ' %' },
+    { sec: 'Bell', key: 'pitch', label: 'Pitch', min: -24, max: 24, step: 0.1, rel: 'semitones', fmt: (v) => `${noteName(v)} · ${fmtHz(v)}` },
+    { sec: 'Bell', key: 'ring', label: 'Ring', min: 0.3, max: 120, log: true, fmt: (v) => fmtS(v), hint: 'How long the strike note sounds (to −60 dB)' },
+    { sec: 'Bell', key: 'highsRing', label: 'Highs ring', min: 0.1, max: 60, log: true, fmt: (v) => fmtS(v), hint: 'How long the partials two octaves up last. Left alone, it follows Ring.' },
+    { sec: 'Bell', key: 'brightness', label: 'Brightness', min: -24, max: 6, step: 0.25, fmt: (v) => brightWord(v), hint: 'Dark to brilliant: how strong the upper partials are, before the mallet' },
+    { sec: 'Bell', key: 'fullness', label: 'Fullness', min: -1, max: 0.9, step: 0.05, rel: 0, fmt: (v) => (v === 0 ? 'as built' : (v > 0 ? 'fuller ' : 'purer ') + pct(Math.abs(v))), hint: 'Brings the weak partials forward, or lets the strongest stand alone' },
+    { sec: 'Bell', key: 'imperfection', label: 'Imperfection', min: 0, max: 60, step: 1, rel: 0, fmt: (v) => (v ? v.toFixed(0) + ' cents' : 'as built'), hint: 'Detunes each partial a little, as casting would' },
+    { sec: 'Shimmer', key: 'shimmer', label: 'Shimmer', min: 0.02, max: 20, log: true, fmt: (v) => `${v < 1 ? v.toFixed(2) : v.toFixed(1)} Hz · beats every ${fmtS(1 / v)}`, hint: 'Beat rate of the lowest beating partial; the others keep their proportions' },
+    { sec: 'Shimmer', key: 'shimmerDepth', label: 'Shimmer depth', min: 0, max: 1, step: 0.01, fmt: (v) => pct(v), hint: 'How deeply the beats swell and fade' },
+    { sec: 'Strike', key: 'strengthDb', label: 'Force', mallet: true, min: -30, max: 6, step: 0.5, fmt: (v) => dynamic(v), hint: 'How hard the bell is struck' },
+    { sec: 'Strike', key: 'contactDurationSeconds', label: 'Hardness', mallet: true, hardness: true, fmt: (v) => `${malletName(v)} · ${fmtMs(v)}`, hint: 'Soft mallets touch longer and quiet the highs' },
+    { sec: 'Space', key: 'clack', label: 'Clack', min: -60, max: 12, step: 1, rel: 0, fmt: (v) => (v <= -60 ? 'off' : v === 0 ? 'as built' : (v > 0 ? '+' : '') + v.toFixed(0) + ' dB'), hint: 'The noise of the strike itself' },
+    { sec: 'Space', key: 'width', label: 'Width', min: 0, max: 2.5, step: 0.05, rel: 1, fmt: (v) => (v === 1 ? 'as built' : pct(v)) },
     { sec: 'Space', key: 'room', label: 'Room', options: [['dry', 'Dry'], ['small', 'Small room'], ['hall', 'Meditation hall'], ['temple', 'Temple']] },
-    { sec: 'Space', key: 'roomAmount', label: 'Room amount', min: 0, max: 1, step: 0.01, fmt: (v) => (v * 100).toFixed(0) + ' %' },
+    { sec: 'Space', key: 'roomAmount', label: 'Room amount', min: 0, max: 1, step: 0.01, fmt: (v) => pct(v) },
+    { sec: 'Expert', key: 'shapeExponent', label: 'Pulse shape (sinᵖ)', mallet: true, min: 1, max: 4, step: 0.1, fmt: (v) => 'p = ' + v.toFixed(1), hint: 'p = 1 half-sine, p = 2 raised cosine' },
   ];
-  const SEC_OPEN = { Pitch: true, Spectrum: true, Decay: true, Beating: true, Mallet: true, Space: false };
-  const toSlider = (c, v) => (c.log ? 1000 * Math.log(v / c.min) / Math.log(c.max / c.min) : v);
-  const fromSlider = (c, x) => (c.log ? c.min * Math.pow(c.max / c.min, x / 1000) : Number(x));
-  const malletPresetOf = (m) => {
-    if (!m) return '';
-    for (const [k, p] of Object.entries(P.MALLETS)) if (Math.abs(p.contactDurationSeconds - m.contactDurationSeconds) < 1e-9 && p.shapeExponent === m.shapeExponent) return k;
-    return '';
-  };
-  const builtInOf = (p) => P.BUILT_IN.find((b) => b.bell.id === p.bell.id.split('~')[0]);
+  const SEC_OPEN = { Bell: true, Shimmer: true, Strike: true, Space: false, Expert: false };
+  let measured = null;   // E.measure of the active bell
+  // the control's actual value, in its own units
   function valueOf(c, p) {
-    if (c.key === 'malletPreset') return malletPresetOf(p.mallet);
     if (c.mallet) return p.mallet ? p.mallet[c.key] : null;
-    return p.shaping[c.key] != null ? p.shaping[c.key] : E.DEFAULT_SHAPING[c.key];
+    const v = p.shaping[c.key];
+    if (v != null) return v;
+    if (c.rel != null && c.rel !== 'semitones') return c.rel;
+    if (c.key === 'pitch') return measured.anchor;
+    if (c.key === 'room') return 'dry';
+    if (c.key === 'roomAmount') return E.DEFAULT_SHAPING.roomAmount;
+    // left alone, highs ring follows ring
+    if (c.key === 'highsRing' && measured.highsRing != null && p.shaping.ring != null) return measured.highsRing * p.shaping.ring / measured.ring;
+    return measured[c.key];
   }
-  function defaultOf(c, p) {
-    if (c.mallet) { const b = builtInOf(p); return b && b.mallet ? b.mallet[c.key] : ({ strengthDb: 0, contactDurationSeconds: 0.003, shapeExponent: 2 })[c.key]; }
-    return E.DEFAULT_SHAPING[c.key];
-  }
+  const available = (c, p) => (c.mallet ? !!p.mallet : c.options || c.rel != null || c.key === 'roomAmount' || measured[c.key] != null);
+  const isSet = (c, p) => (c.mallet ? (() => { const b = builtInOf(p); return b && b.mallet && p.mallet && Math.abs(b.mallet[c.key] - p.mallet[c.key]) > 1e-12; })() : p.shaping[c.key] != null);
+  const toSlider = (c, v) => (c.hardness ? contactToHardness(v) : c.rel === 'semitones' ? 12 * Math.log2(v / measured.anchor) : c.log ? 1000 * Math.log(v / c.min) / Math.log(c.max / c.min) : v);
+  const fromSlider = (c, x) => (c.hardness ? hardnessToContact(Number(x)) : c.rel === 'semitones' ? measured.anchor * Math.pow(2, Number(x) / 12) : c.log ? c.min * Math.pow(c.max / c.min, x / 1000) : Number(x));
+  const builtInOf = (p) => P.BUILT_IN.find((b) => b.bell.id === p.bell.id.split('~')[0]);
 
   function buildControls() {
     const root = $('controls');
@@ -70,55 +88,74 @@
         const d = document.createElement('details');
         d.className = 'panel sec'; d.open = SEC_OPEN[c.sec];
         d.innerHTML = `<summary><span class="label">${c.sec}</span></summary>`;
-        if (c.sec === 'Mallet') d.insertAdjacentHTML('beforeend', '<p class="disabled-note" id="malletNote" hidden>This bell is a recorded strike: its mallet is already in the sound, so mallet controls are off.</p>');
+        if (c.sec === 'Bell') d.insertAdjacentHTML('beforeend', '<div class="row size"><button class="btn small" id="smaller" title="A smaller bell: higher, shorter ring, harder strike">Smaller</button><button class="btn small" id="larger" title="A larger bell: lower, longer ring, softer strike">Larger</button></div>');
+        if (c.sec === 'Strike') d.insertAdjacentHTML('beforeend', '<p class="disabled-note" id="malletNote" hidden>This bell is a recorded strike: its mallet is already in the sound, so force and hardness are off.</p>');
         root.appendChild(d); secs[c.sec] = d;
       }
       const w = document.createElement('div');
       w.className = 'ctl'; w.dataset.key = c.key;
+      if (c.hint) w.title = c.hint;
       const id = 'c_' + c.key;
       if (c.options) {
         w.innerHTML = `<label for="${id}">${c.label}</label><output></output><select id="${id}">${c.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
         w.querySelector('select').addEventListener('change', (e) => setControl(c, e.target.value));
       } else {
-        w.innerHTML = `<label for="${id}">${c.label}</label><output class="num"></output><input id="${id}" type="range" min="${c.log ? 0 : c.min}" max="${c.log ? 1000 : c.max}" step="${c.log ? 1 : c.step}">`;
+        const [lo, hi, st] = c.hardness || c.log ? [0, 1000, 1] : [c.min, c.max, c.step];
+        w.innerHTML = `<label for="${id}">${c.label}</label><output></output><input id="${id}" type="range" min="${lo}" max="${hi}" step="${st}">`;
         const inp = w.querySelector('input');
         inp.addEventListener('input', () => setControl(c, fromSlider(c, inp.value), true));
-        inp.addEventListener('dblclick', () => setControl(c, defaultOf(c, patch())));
-        inp.title = 'Double-click to reset';
+        inp.addEventListener('change', () => changed());
+        inp.addEventListener('dblclick', () => resetControl(c));
       }
       secs[c.sec].appendChild(w);
     }
+    $('larger').addEventListener('click', () => resize(1.06));
+    $('smaller').addEventListener('click', () => resize(1 / 1.06));
   }
   function syncControls() {
     const p = patch();
+    measured = E.measure(p.bell);
     for (const c of CONTROLS) {
       const w = document.querySelector(`.ctl[data-key="${c.key}"]`);
-      const v = valueOf(c, p);
-      const off = c.mallet && !p.mallet;
+      const ok = available(c, p), v = ok ? valueOf(c, p) : null;
       const el = w.querySelector('input,select');
-      el.disabled = off;
-      if (c.options) el.value = v == null ? '' : v;
+      el.disabled = !ok;
+      if (c.options) el.value = v;
       else if (v != null) { el.value = toSlider(c, v); w.querySelector('output').textContent = minus(c.fmt(v)); }
-      else w.querySelector('output').textContent = '—';
-      const d = defaultOf(c, p);
-      w.classList.toggle('changed', c.key !== 'malletPreset' && v != null && d != null && (typeof v === 'number' ? Math.abs(v - d) > 1e-9 : v !== d));
+      else w.querySelector('output').textContent = c.key.startsWith('shimmer') ? 'no beating partials' : '—';
+      w.classList.toggle('changed', ok && isSet(c, p));
     }
     $('malletNote').hidden = !!p.mallet;
+    $('larger').disabled = $('smaller').disabled = false;
+    drawPad();
   }
   function setControl(c, v, live) {
     const p = patch();
-    if (c.key === 'malletPreset') {
-      if (!v) return;
-      const m = P.MALLETS[v];
-      p.mallet = Object.assign({}, p.mallet, { contactDurationSeconds: m.contactDurationSeconds, shapeExponent: m.shapeExponent });
-    } else if (c.mallet) {
-      if (!p.mallet) return;
-      p.mallet = Object.assign({}, p.mallet, { [c.key]: v });
-    } else {
-      p.shaping = Object.assign({}, p.shaping, { [c.key]: v });
-    }
-    changed({ controls: !live });
-    if (live) syncControls();
+    if (c.mallet) { if (!p.mallet) return; p.mallet = Object.assign({}, p.mallet, { [c.key]: v }); }
+    else p.shaping = Object.assign({}, p.shaping, { [c.key]: v });
+    if (live) { syncControls(); liveChanged(); } else changed();
+  }
+  function resetControl(c) {
+    const p = patch();
+    if (c.mallet) { const b = builtInOf(p); if (b && p.mallet) p.mallet = Object.assign({}, p.mallet, { [c.key]: b.mallet[c.key] }); }
+    else { const s = Object.assign({}, p.shaping); delete s[c.key]; p.shaping = s; }
+    changed();
+  }
+  // Larger / Smaller: a verb on the patch. Lower pitch, longer ring, softer strike.
+  function resize(k) {
+    const p = patch(), m = E.measure(p.bell), s = Object.assign({}, p.shaping);
+    s.pitch = (s.pitch || m.anchor) / k;
+    s.ring = (s.ring || m.ring) * k;
+    if (s.highsRing != null) s.highsRing *= k;
+    p.shaping = s;
+    if (p.mallet) p.mallet = Object.assign({}, p.mallet, { contactDurationSeconds: p.mallet.contactDurationSeconds * k });
+    changed();
+  }
+  // only the characteristic keys survive; anything older is dropped
+  function cleanShaping(sh) {
+    const out = {};
+    for (const k of Object.keys(E.DEFAULT_SHAPING)) if (sh && sh[k] != null && typeof sh[k] === typeof (E.DEFAULT_SHAPING[k] == null ? 0 : E.DEFAULT_SHAPING[k])) out[k] = sh[k];
+    return out;
   }
 
   // ---------------- audio ----------------
@@ -212,7 +249,10 @@
 
   // cache of complete renders, keyed by everything that changes the sound
   const cache = new Map();
-  const keyOf = (p, aud, rate) => JSON.stringify([p.bell, p.shaping, p.mallet, aud.muted, aud.solo, aud.ablate, rate]);
+  // Rendering is linear in force, so renders are made at 0 dB and force is applied as gain.
+  const atUnitForce = (p) => (p.mallet ? Object.assign({}, p, { mallet: Object.assign({}, p.mallet, { strengthDb: 0 }) }) : p);
+  const forceGain = (p) => (p.mallet ? E.dbToLin(p.mallet.strengthDb) : 1);
+  const keyOf = (p, aud, rate) => JSON.stringify([p.bell, p.shaping, p.mallet && Object.assign({}, p.mallet, { strengthDb: 0 }), aud.muted, aud.solo, aud.ablate, rate]);
   function remember(key, j) {
     cache.delete(key); cache.set(key, { L: j.L, R: j.R, rate: j.rate });
     while (cache.size > 4) cache.delete(cache.keys().next().value);
@@ -237,8 +277,9 @@
   }
   function makeVoice(p, plan) {
     const v = { sources: [], stopped: false, gain: ctx.createGain(), t0: ctx.currentTime + 0.06 };
-    let g = 1;
-    if ($('match').checked && plan.rmsEstimate > 0) g = Math.min(8, 0.05 / plan.rmsEstimate);
+    // plan is at unit force; matching evens out bells, then force applies on top
+    let g = forceGain(p);
+    if ($('match').checked && plan.rmsEstimate > 0) g *= Math.min(8, 0.05 / plan.rmsEstimate);
     v.gain.gain.value = g;
     const dry = ctx.createGain(); dry.gain.value = 1;
     v.gain.connect(dry); dry.connect(master);
@@ -266,24 +307,26 @@
     s.onended = () => { v.sources = v.sources.filter((x) => x !== s); if (!v.sources.length && v.done) voices.delete(v); };
   }
 
-  function strike(slot) {
+  // strike: an effect. `touch` is a mallet for this one sound (from the pad), never stored.
+  function strike(slot, touch) {
     ensureAudio();
     if (slot && slot !== state.active) setActive(slot);
-    const p = patch(), aud = audition();
+    const stored = patch(), aud = audition();
+    const p = touch && stored.mallet ? Object.assign({}, stored, { mallet: Object.assign({}, stored.mallet, touch) }) : stored;
     if (!$('overlap').checked) stopAll(0.04);
-    const plan = compileView(p, ctx.sampleRate);
+    const plan = compileView(atUnitForce(p), ctx.sampleRate);
     if (!plan) return;
     const v = makeVoice(p, plan);
     const key = keyOf(p, aud, ctx.sampleRate);
     const hit = cache.get(key);
-    ringPad();
+    ringPad(touch);
     if (hit) { schedule(v, hit.L, hit.R, 0); v.done = true; return; }
     if (prefetchJob) { cancel(prefetchJob); prefetchJob = null; }
-    v.job = render(p, ctx.sampleRate, aud, {
+    v.job = render(atUnitForce(p), ctx.sampleRate, aud, {
       firstChunk: 2048, chunk: 24000,
       onChunk: (j, m) => schedule(v, m.L, m.R, m.offset),
     });
-    v.job.promise.then((j) => { v.done = true; remember(key, j); if (p === patch()) showRender(j); }).catch(() => {});
+    v.job.promise.then((j) => { v.done = true; remember(key, j); if (!touch && p === patch()) showRender(j); }).catch(() => {});
   }
 
   // keep the views current without striking: render quietly after edits
@@ -296,7 +339,7 @@
       const hit = cache.get(key);
       if (hit) { showRender(hit); return; }
       if (prefetchJob) cancel(prefetchJob);
-      const j = prefetchJob = render(p, rate, aud, { firstChunk: 96000, chunk: 192000 });
+      const j = prefetchJob = render(atUnitForce(p), rate, aud, { firstChunk: 96000, chunk: 192000 });
       j.promise.then((r) => { remember(key, r); if (prefetchJob === j) { prefetchJob = null; showRender(r); } }).catch(() => {});
     }, 200);
   }
@@ -319,13 +362,15 @@
     if (state.selected && !ids.has(state.selected)) state.selected = null;
     viewPlan = compileView(p, ctx ? ctx.sampleRate : 48000);
     viewPCM = null;
-    if (opts.controls !== false) syncControls();
+    if (opts.controls !== false) syncControls(); else drawPad();
     syncSlots(); updateFacts(); renderTable(); drawSpectrum(); drawDecay(); drawWave(); syncLibrary(); syncExport();
     prefetch();
   }
+  function liveChanged() { changed({ controls: false }); }
   function setActive(slot) { state.active = slot; state.selected = null; changed(); }
   function setPatch(p, slot = state.active) {
     state.slots[slot] = clone(p);
+    state.slots[slot].shaping = cleanShaping(p.shaping);
     state.audition[slot] = emptyAudition();
     if (slot === state.active) changed(); else syncSlots();
   }
@@ -340,7 +385,6 @@
       if (document.activeElement !== n) n.value = p.bell.name;
       $('meta' + s).textContent = `${p.bell.metadata.family || 'Bell'} · ${fmtHz(p.bell.metadata.anchorFrequencyHz || p.bell.modes[0].frequencyHz)} · ${p.bell.modes.length} modes`;
     }
-    $('padSub').textContent = 'bell ' + state.active + ' · space';
   }
   function updateFacts() {
     const p = patch(), plan = viewPlan;
@@ -424,7 +468,7 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const patchJson = (p) => JSON.stringify({ format: 'bellsynth-patch', formatVersion: 1, bell: p.bell, shaping: p.shaping, mallet: p.mallet }, null, 2);
+  const patchJson = (p) => JSON.stringify({ format: 'bellsynth-patch', formatVersion: 2, bell: p.bell, shaping: p.shaping, mallet: p.mallet }, null, 2);
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bell';
 
   function importFile(file) {
@@ -433,8 +477,8 @@
       try {
         const doc = JSON.parse(fr.result);
         let p;
-        if (doc.format === 'bellsynth-patch') p = { bell: doc.bell, shaping: Object.assign({}, E.DEFAULT_SHAPING, doc.shaping), mallet: doc.mallet || null };
-        else if (doc.modes && doc.semantics) p = { bell: doc, shaping: Object.assign({}, E.DEFAULT_SHAPING), mallet: doc.semantics.kind === 'impulse-response' ? { strengthDb: 0, contactDurationSeconds: 0.003, shapeExponent: 2 } : null };
+        if (doc.format === 'bellsynth-patch') p = { bell: doc.bell, shaping: cleanShaping(doc.shaping), mallet: doc.mallet || null };
+        else if (doc.modes && doc.semantics) p = { bell: doc, shaping: {}, mallet: doc.semantics.kind === 'impulse-response' ? Object.assign({}, P.DEFAULT_MALLET) : null };
         else throw new Error('Not a bell or a Bellsynth patch');
         const errs = E.validateBell(p.bell);
         if (errs.length) throw new Error(errs.slice(0, 3).join('; '));
@@ -849,26 +893,108 @@
     g.strokeStyle = css('--ink'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + 0.5, top); g.lineTo(X(t) + 0.5, top + H); g.stroke();
   }
 
-  // strike pad: rings that follow the live output level
-  let ripples = [];
-  function ringPad() { ripples.push({ t: performance.now() }); }
+  // ---------------- strike pad ----------------
+  // A 2D surface over the mallet: left→right soft→hard, bottom→top quiet→loud.
+  // Tap: strike with that mallet for this sound only. Drag the ring: change the bell's mallet.
+  const FMIN = -30, FMAX = 6, PAD_M = 0.09;   // margin as a fraction of the side
+  let ripples = [], lastTouch = null, padDrag = null;
+  const padGeom = () => { const cv = $('padCanvas'); const r = cv.getBoundingClientRect(); return { r, m: r.width * PAD_M, w: r.width * (1 - 2 * PAD_M), h: r.height * (1 - 2 * PAD_M) }; };
+  const toPad = (mallet, gm) => ({ x: gm.m + gm.w * contactToHardness(mallet.contactDurationSeconds) / 1000, y: gm.m + gm.h * (1 - (mallet.strengthDb - FMIN) / (FMAX - FMIN)) });
+  function fromPad(ev, gm, quantise) {
+    const u = Math.min(1, Math.max(0, (ev.clientX - gm.r.left - gm.m) / gm.w));
+    const v = Math.min(1, Math.max(0, (ev.clientY - gm.r.top - gm.m) / gm.h));
+    const hx = quantise ? Math.round(u * 48) / 48 : u;   // 48 hardness steps so repeated taps reuse renders
+    return { contactDurationSeconds: hardnessToContact(hx * 1000), strengthDb: Math.round((FMAX - (FMAX - FMIN) * v) * 2) / 2 };
+  }
+  function ringPad(touch) { ripples.push({ t: performance.now(), at: touch || (patch().mallet ? { contactDurationSeconds: patch().mallet.contactDurationSeconds, strengthDb: patch().mallet.strengthDb } : null) }); if (touch) lastTouch = touch; }
   const levelBuf = new Float32Array(1024);
   function drawPad() {
-    const cv = $('padCanvas'), g = cv.getContext('2d'), s = cv.width, c = s / 2;
+    const cv = $('padCanvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1), side = cv.clientWidth;
+    if (!side) return;
+    if (cv.width !== Math.round(side * dpr)) { cv.width = cv.height = Math.round(side * dpr); }
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const p = patch(), mallet = p.mallet;
+    const gm = { m: side * PAD_M, w: side * (1 - 2 * PAD_M), h: side * (1 - 2 * PAD_M) };
     let level = 0;
     if (analyser) { analyser.getFloatTimeDomainData(levelBuf); let e = 0; for (const v of levelBuf) e += v * v; level = Math.sqrt(e / levelBuf.length); }
     const glow = Math.min(1, Math.max(0, (E.linToDb(level / Math.max(E.dbToLin(Number($('master').value)), 1e-6)) + 60) / 50));
-    g.clearRect(0, 0, s, s);
-    const grad = g.createRadialGradient(c * 0.8, c * 0.7, s * 0.05, c, c, c);
-    grad.addColorStop(0, css('--surface')); grad.addColorStop(1, css('--sunk'));
-    g.fillStyle = grad; g.beginPath(); g.arc(c, c, c - 2, 0, 7); g.fill();
+    g.clearRect(0, 0, side, side);
+    // ground: brighter toward loud and hard
+    const grad = g.createLinearGradient(gm.m, gm.m + gm.h, gm.m + gm.w, gm.m);
+    grad.addColorStop(0, css('--sunk')); grad.addColorStop(1, css('--surface'));
+    g.fillStyle = grad; g.beginPath(); g.roundRect(1, 1, side - 2, side - 2, 14); g.fill();
+    g.strokeStyle = css('--line'); g.lineWidth = 1; g.stroke();
+    g.font = '10.5px ' + css('--f-mono'); g.textBaseline = 'middle'; g.fillStyle = css('--muted');
+    if (mallet) {
+      // grid: dynamics across, mallets along
+      g.globalAlpha = 0.6;
+      for (const [db, name] of [[-24, 'pp'], [-12, 'mp'], [0, 'f'], [4.5, 'ff']]) {
+        const y = gm.m + gm.h * (1 - (db - FMIN) / (FMAX - FMIN));
+        g.beginPath(); g.moveTo(gm.m, y + 0.5); g.lineTo(gm.m + gm.w, y + 0.5); g.stroke();
+        g.textAlign = 'right'; g.fillText(name, gm.m - 5, y);
+      }
+      for (const m of Object.values(P.MALLETS)) {
+        const x = gm.m + gm.w * contactToHardness(m.contactDurationSeconds) / 1000;
+        g.beginPath(); g.moveTo(x + 0.5, gm.m); g.lineTo(x + 0.5, gm.m + gm.h); g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.textAlign = 'left'; g.fillText('soft', gm.m, side - gm.m / 2);
+      g.textAlign = 'right'; g.fillText('hard', gm.m + gm.w, side - gm.m / 2);
+      g.textAlign = 'center'; g.fillText('mallet', side / 2, side - gm.m / 2);
+    } else {
+      g.textAlign = 'center'; g.fillText('recorded strike · tap to play', side / 2, side - gm.m / 2);
+    }
+    // ripples from each strike
+    const now = performance.now(), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ripples = ripples.filter((r) => now - r.t < 1800);
     g.strokeStyle = css('--accent');
-    for (let k = 0; k < 4; k++) { g.globalAlpha = 0.15 + 0.6 * glow * (1 - k / 4); g.lineWidth = 1.5; g.beginPath(); g.arc(c, c, c * (0.38 + k * 0.14) * (1 + 0.02 * glow * Math.sin(performance.now() / 300 + k)), 0, 7); g.stroke(); }
-    const now = performance.now();
-    ripples = ripples.filter((r) => now - r.t < 1600);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) for (const r of ripples) { const u = (now - r.t) / 1600; g.globalAlpha = (1 - u) * 0.7; g.lineWidth = 2; g.beginPath(); g.arc(c, c, c * (0.3 + 0.68 * u), 0, 7); g.stroke(); }
+    for (const r of ripples) {
+      const at = r.at && mallet ? toPad(r.at, gm) : { x: side / 2, y: side / 2 };
+      const u = still ? 0.3 : (now - r.t) / 1800;
+      g.globalAlpha = (1 - u) * 0.8; g.lineWidth = 2;
+      for (const k of [0, 0.18]) { const uu = Math.max(0, u - k); g.beginPath(); g.arc(at.x, at.y, 6 + side * 0.45 * uu, 0, 7); g.stroke(); }
+    }
     g.globalAlpha = 1;
-    g.lineWidth = 3; g.strokeStyle = css('--line'); g.beginPath(); g.arc(c, c, c - 2, 0, 7); g.stroke();
+    // last tap: a small dot; the bell's own mallet: the ring you drag
+    if (mallet && lastTouch) { const q = toPad(lastTouch, gm); g.fillStyle = css('--muted'); g.beginPath(); g.arc(q.x, q.y, 3, 0, 7); g.fill(); }
+    if (mallet) {
+      const q = toPad(mallet, gm);
+      g.fillStyle = css('--accent'); g.globalAlpha = 0.18 + 0.5 * glow; g.beginPath(); g.arc(q.x, q.y, 16 + 10 * glow, 0, 7); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = css('--accent'); g.lineWidth = 2.5; g.beginPath(); g.arc(q.x, q.y, 10, 0, 7); g.stroke();
+      g.fillStyle = css('--ink'); g.textAlign = q.x > side * 0.65 ? 'right' : 'left';
+      g.fillText(`${dynamic(mallet.strengthDb)} · ${malletName(mallet.contactDurationSeconds)}`, q.x + (q.x > side * 0.65 ? -16 : 16), q.y - 14);
+    }
+  }
+  function bindPad() {
+    const cv = $('padCanvas');
+    cv.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      cv.focus({ preventScroll: true });
+      const p = patch(), gm = padGeom();
+      if (p.mallet) {
+        const q = toPad(p.mallet, gm), dx = ev.clientX - gm.r.left - q.x, dy = ev.clientY - gm.r.top - q.y;
+        if (Math.hypot(dx, dy) < 20) { padDrag = { id: ev.pointerId, moved: false }; cv.setPointerCapture(ev.pointerId); return; }
+        strike(null, fromPad(ev, gm, true));
+      } else strike();
+    });
+    cv.addEventListener('pointermove', (ev) => {
+      if (!padDrag || ev.pointerId !== padDrag.id) return;
+      const p = patch(), t = fromPad(ev, padGeom(), false);
+      p.mallet = Object.assign({}, p.mallet, t); padDrag.moved = true;
+      syncControls();
+    });
+    const end = () => { if (padDrag) { const moved = padDrag.moved; padDrag = null; if (moved) changed(); else strike(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('keydown', (ev) => {
+      const p = patch(); if (!p.mallet) return;
+      const step = { ArrowUp: [0, 1.5], ArrowDown: [0, -1.5], ArrowRight: [1000 / 48, 0], ArrowLeft: [-1000 / 48, 0] }[ev.key];
+      if (!step) return;
+      ev.preventDefault();
+      const h = Math.min(1000, Math.max(0, contactToHardness(p.mallet.contactDurationSeconds) + step[0]));
+      p.mallet = Object.assign({}, p.mallet, { contactDurationSeconds: hardnessToContact(h), strengthDb: Math.min(FMAX, Math.max(FMIN, p.mallet.strengthDb + step[1])) });
+      changed();
+    });
   }
   let lastCursorDraw = 0;
   function frame(now) {
@@ -884,7 +1010,7 @@
   // ---------------- wiring ----------------
   function init() {
     buildControls(); buildAblate(); bindSpectrum();
-    $('pad').addEventListener('click', () => strike());
+    bindPad();
     document.querySelectorAll('[data-strike]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); strike(b.dataset.strike); }));
     document.querySelectorAll('.slot').forEach((el) => el.addEventListener('click', (e) => { if (!e.target.closest('input,button')) setActive(el.dataset.slot); }));
     for (const s of ['A', 'B']) {
@@ -901,7 +1027,7 @@
     });
     $('reset').addEventListener('click', () => {
       const p = patch(), b = builtInOf(p);
-      p.shaping = Object.assign({}, E.DEFAULT_SHAPING);
+      p.shaping = {};
       if (b && p.mallet) p.mallet = Object.assign({}, b.mallet);
       changed(); toast('Shaping reset');
     });

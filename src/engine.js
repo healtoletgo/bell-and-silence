@@ -83,9 +83,9 @@
   // ---------- mallet (spec 10 StrikeDescription) ----------
   // Pulse shape is sin^p(pi t / T); p=1 half-sine, p=2 raised cosine. Sample-centred,
   // normalised so the samples sum to the mallet's linear strength.
-  function malletPulse(mallet, sampleRate, timeScale = 1) {
+  function malletPulse(mallet, sampleRate) {
     const strength = dbToLin(mallet.strengthDb);
-    const T = mallet.contactDurationSeconds * timeScale;
+    const T = mallet.contactDurationSeconds;
     const N = Math.round(T * sampleRate);
     if (!(N > 1)) return Float64Array.of(strength);
     const p = mallet.shapeExponent || 1;
@@ -96,22 +96,69 @@
     return x;
   }
 
-  // ---------- shaping ----------
+  // ---------- shaping: bell characteristics ----------
+  // null always means "as the bell is built". pitch, ring, highsRing, brightness, shimmer and
+  // shimmerDepth are absolute targets; the others are relative amounts. Baselines are measured
+  // once from the bell's own modes; a target is exact while the relative amounts are null.
+  // highsRing null keeps the decay shape, so it follows ring.
   const DEFAULT_SHAPING = Object.freeze({
-    pitchSemitones: 0,
-    pitchPolicy: 'retune',       // retune | constant-q | temporal
-    tiltDbPerOctave: 0,
-    richness: 0,                 // -1..0.9; >0 lifts weak modes toward the strongest
-    sustain: 1,                  // T60 multiplier
-    dampingSlope: 0,             // added exponent: T60 *= (f/anchor)^-slope
-    beatRate: 1,                 // multiplier on offsets inside each group
-    beatDepthDb: 0,              // gain on the non-primary members of each group
-    irregularityCents: 0,        // seeded detune per group
-    width: 1,                    // stereo side multiplier
-    residualDb: 0,
-    room: 'dry',                 // dry | small | hall | temple
+    pitch: null,          // target strike note, Hz
+    ring: null,           // target T60 of the strike note's group, s
+    highsRing: null,      // target T60 two octaves above the strike note, s
+    brightness: null,     // target level slope across the partials, dB per octave
+    fullness: null,       // -1..0.9: weak partials pulled toward the strongest
+    shimmer: null,        // target beat rate of the lowest beating group, Hz
+    shimmerDepth: null,   // target beat depth of that group, 0..1
+    imperfection: null,   // seeded detune per group, cents (3 sigma)
+    width: null,          // stereo spread relative to the bell, 1 = as built
+    clack: null,          // strike noise relative to the bell, dB (-60 = off)
+    room: 'dry',          // dry | small | hall | temple
     roomAmount: 0.35,
   });
+
+  // A bell's characteristics, measured from its modes. Never stored beside them.
+  function measure(bell) {
+    const mags = bell.modes.map((m) => m.channelCoefficients.reduce((a, c) => a + cxMag(c), 0) / m.channelCoefficients.length);
+    const groups = [];
+    for (const idx of groupsOf(bell.modes).values()) {
+      const f = idx.reduce((a, i) => a + bell.modes[i].frequencyHz, 0) / idx.length;
+      const t60 = idx.reduce((a, i) => a + bell.modes[i].decayT60Seconds, 0) / idx.length;
+      const mag = idx.reduce((a, i) => a + mags[i], 0);
+      const members = idx.map((i) => ({ f: bell.modes[i].frequencyHz, mag: mags[i] })).sort((x, y) => y.mag - x.mag);
+      groups.push({ f, t60, level: linToDb(mag), members });
+    }
+    groups.sort((x, y) => x.f - y.f);
+    const strongest = groups.reduce((a, g) => (g.level > a.level ? g : a), groups[0]);
+    const anchor = bell.metadata.anchorFrequencyHz || strongest.f;
+    const home = groups.reduce((a, g) => (Math.abs(Math.log(g.f / anchor)) < Math.abs(Math.log(a.f / anchor)) ? g : a), groups[0]);
+    const fit = (ys) => { // least-squares slope of y against octaves above the anchor
+      const xs = groups.map((g) => Math.log2(g.f / anchor));
+      const mx = xs.reduce((a, x) => a + x, 0) / xs.length, my = ys.reduce((a, y) => a + y, 0) / ys.length;
+      let num = 0, den = 0;
+      xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) * (x - mx); });
+      return den > 1e-9 ? num / den : null;
+    };
+    const slopeT = groups.length > 1 ? fit(groups.map((g) => Math.log2(g.t60))) : null;
+    const alpha = slopeT == null ? 0 : -slopeT / 1;   // T60 ∝ (f/anchor)^-alpha
+    const beating = groups.find((g) => g.members.length > 1);
+    let shimmer = null, shimmerDepth = null;
+    if (beating) {
+      const fs = beating.members.map((m) => m.f);
+      shimmer = Math.max(...fs) - Math.min(...fs);
+      if (!(shimmer > 0)) shimmer = null;
+      const r = beating.members[1].mag / beating.members[0].mag;
+      shimmerDepth = 2 * r / (1 + r);
+    }
+    return {
+      anchor, groupCount: groups.length,
+      ring: home.t60,
+      alpha,
+      highsRing: slopeT == null ? null : home.t60 * Math.pow(4, -alpha),
+      brightness: groups.length > 1 ? fit(groups.map((g) => g.level)) : null,
+      shimmer, shimmerDepth,
+    };
+  }
+  const depthToRatio = (d) => Math.min(1, Math.max(1e-4, d / (2 - d)));
 
   const DEFAULT_AUDITION = Object.freeze({ muted: [], solo: [], ablate: [] });
   // ablate words: splitting, upper, residual, room, excitation, stereo
@@ -119,7 +166,7 @@
   function groupsOf(modes) {
     const groups = new Map();
     modes.forEach((m, i) => {
-      const g = (m.metadata && m.metadata.groupId) || m.id;
+      const g = m.group || (m.metadata && m.metadata.groupId) || m.id;  // compile's working modes carry .group
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(i);
     });
@@ -127,14 +174,16 @@
   }
 
   // ---------- compile (spec 14.2: fixed order) ----------
-  // patch = {bell, shaping, mallet}; mallet is null for strike-response bells. Returns a plan: flat arrays the renderer reads.
+  // patch = {bell, shaping, mallet}; mallet is null for strike-response bells. Returns a plan:
+  // flat arrays the renderer reads. Each step reads a target and the bell's measured baseline.
   function compile(patch, sampleRate, audition = DEFAULT_AUDITION) {
     const bell = patch.bell;
     const errors = validateBell(bell);
     if (errors.length) throw new Error('Invalid bell: ' + errors.join('; '));
-    const s = Object.assign({}, DEFAULT_SHAPING, patch.shaping);
+    const s = {};
+    for (const key of Object.keys(DEFAULT_SHAPING)) s[key] = patch.shaping && patch.shaping[key] != null ? patch.shaping[key] : DEFAULT_SHAPING[key];
     const ablate = new Set(audition.ablate || []);
-    const anchor0 = bell.metadata.anchorFrequencyHz || bell.modes.reduce((a, m) => Math.min(a, m.frequencyHz), Infinity);
+    const base = measure(bell);
     const seed = bell.metadata.instrumentSeed || bell.id;
     const warnings = [];
 
@@ -149,26 +198,22 @@
       label: (m.metadata && m.metadata.label) || '',
     }));
 
-    // 1. structural: seeded irregularity, one offset per group (keeps beating intact)
-    if (s.irregularityCents > 0) {
+    // 1. imperfection: seeded detune, one offset per group (keeps beating intact)
+    if (s.imperfection) {
       const byGroup = new Map();
       for (const m of modes) {
         if (!byGroup.has(m.group)) byGroup.set(m.group, rng(seed + '/irregularity/' + m.group).normal() / 3);
-        m.f *= Math.pow(2, byGroup.get(m.group) * s.irregularityCents / 1200);
+        m.f *= Math.pow(2, byGroup.get(m.group) * s.imperfection / 1200);
       }
     }
 
-    // 2. pitch
-    const k = Math.pow(2, s.pitchSemitones / 12);
-    const anchor = anchor0 * k;
-    const timeScale = s.pitchPolicy === 'temporal' ? 1 / k : 1;
-    for (const m of modes) {
-      m.f *= k;
-      if (s.pitchPolicy === 'constant-q' || s.pitchPolicy === 'temporal') m.t60 /= k;
-    }
+    // 2. pitch: retune only; decay is a separate characteristic
+    const k = s.pitch ? s.pitch / base.anchor : 1;
+    const anchor = base.anchor * k;
+    for (const m of modes) m.f *= k;
 
-    // 3. splitting: scale offsets about each group's centre
-    const rate = ablate.has('splitting') ? 0 : s.beatRate;
+    // 3. shimmer: scale the offsets inside every group about its centre
+    const rate = ablate.has('splitting') ? 0 : s.shimmer != null && base.shimmer > 0 ? s.shimmer / base.shimmer : 1;
     const groups = groupsOf(modes);
     for (const idx of groups.values()) {
       if (idx.length < 2) continue;
@@ -186,27 +231,34 @@
       modes = merged;
     }
 
-    // 4. spectrum: tilt, richness, beat depth (all in dB on the complex coefficient)
+    // 4. levels: fullness, then brightness, then shimmer depth (all in dB on the coefficient)
     const magDb = modes.map((m) => linToDb(m.c.reduce((a, c) => a + cxMag(c), 0) / m.c.length));
-    const gainDb = modes.map((m) => s.tiltDbPerOctave * Math.log2(m.f / anchor));
-    if (s.richness !== 0) {
-      const top = Math.max(...magDb.map((d, i) => d + gainDb[i]));
-      modes.forEach((m, i) => {
-        const d = magDb[i] + gainDb[i];
-        gainDb[i] += (top - d) * s.richness;
-      });
+    const gainDb = modes.map(() => 0);
+    if (s.fullness) {
+      const top = Math.max(...magDb);
+      modes.forEach((m, i) => { gainDb[i] += (top - magDb[i]) * s.fullness; });
     }
-    if (s.beatDepthDb !== 0) {
+    if (s.brightness != null && base.brightness != null) {
+      const tilt = s.brightness - base.brightness;
+      modes.forEach((m, i) => { gainDb[i] += tilt * Math.log2(m.f / anchor); });
+    }
+    if (s.shimmerDepth != null && base.shimmerDepth > 0) {
+      const g = linToDb(depthToRatio(s.shimmerDepth) / depthToRatio(base.shimmerDepth));
       for (const idx of groupsOf(modes).values()) {
         if (idx.length < 2) continue;
         const primary = idx.reduce((b, i) => (magDb[i] > magDb[b] ? i : b), idx[0]);
-        for (const i of idx) if (i !== primary) gainDb[i] += s.beatDepthDb;
+        const cap = magDb[primary] + gainDb[primary];
+        for (const i of idx) if (i !== primary) gainDb[i] = Math.min(cap - magDb[i], gainDb[i] + g);
       }
     }
     modes.forEach((m, i) => { const g = dbToLin(gainDb[i]); m.c = m.c.map((c) => cxScale(c, g)); });
 
-    // 5. damping
-    for (const m of modes) m.t60 *= s.sustain * Math.pow(m.f / anchor, -s.dampingSlope);
+    // 5. ring and highs ring
+    const ringK = s.ring ? s.ring / base.ring : 1;
+    const ringNow = base.ring * ringK;
+    let dAlpha = 0;
+    if (s.highsRing && base.highsRing != null) dAlpha = Math.log(ringNow / s.highsRing) / Math.log(4) - base.alpha;
+    for (const m of modes) m.t60 *= ringK * Math.pow(m.f / anchor, -dAlpha);
 
     // 6. mallet: impulse-response bells take the pulse; strike-response bells already carry
     // their strike, so they reproduce directly (s0 = 1) and a mallet is never applied twice.
@@ -217,7 +269,7 @@
     if (impulse) {
       pulse = ablate.has('excitation')
         ? Float64Array.of(dbToLin(patch.mallet.strengthDb))
-        : malletPulse(patch.mallet, sampleRate, timeScale);
+        : malletPulse(patch.mallet, sampleRate);
     } else {
       pulse = Float64Array.of(1);
     }
@@ -225,7 +277,7 @@
     // 7. stereo width (mid/side on the coefficients)
     const channels = bell.channelCount;
     if (channels === 2) {
-      const w = ablate.has('stereo') ? 0 : s.width;
+      const w = ablate.has('stereo') ? 0 : s.width == null ? 1 : s.width;
       for (const m of modes) {
         const [L, R] = m.c;
         const mid = { re: (L.re + R.re) / 2, im: (L.im + R.im) / 2 };
@@ -286,9 +338,10 @@
     });
 
     // residual (spec 16): seeded filtered noise
-    if (bell.residual && !ablate.has('residual') && s.residualDb > -60) {
+    const clack = s.clack == null ? 0 : s.clack;
+    if (bell.residual && !ablate.has('residual') && clack > -60) {
       const level = impulse ? dbToLin(patch.mallet.strengthDb) : 1;
-      plan.residual = renderResidual(bell.residual, sampleRate, channels, dbToLin(s.residualDb) * level, s.pitchPolicy === 'temporal' ? k : 1);
+      plan.residual = renderResidual(bell.residual, sampleRate, channels, dbToLin(clack) * level, 1);
     }
 
     // duration (spec 18): conservative per-mode bound, threshold relative to peak bound
@@ -435,23 +488,32 @@
   }
 
   // ---------- generation (spec 12) ----------
-  // A template lists resonances relative to the anchor; each may split into a cluster.
+  // A template is written in the same characteristic words as shaping, plus the partial
+  // table (the expert layer): ratios to the strike note, levels in dB, and beats.
+  //   pitch        strike note, Hz
+  //   partials     [ratio, levelDb, beat] per group; beat is Hz (a doublet), [offsets] or 0
+  //   ring         T60 of the strike note, s
+  //   highsRing    T60 two octaves up, s
+  //   shimmerDepth how deep each group beats, 0..1 (second member against the first)
+  //   imperfection detune of each group, cents (3 sigma)
+  //   width        stereo spread, 1 = moderate
+  //   clack        the strike-noise residual (filtered noise)
   // The generator returns an explicit bell; it never renders.
   function generateBell(t) {
     const rnd = rng(t.seed);
     const modes = [];
-    const spread = t.stereoSpread == null ? 0.25 : t.stereoSpread;
-    t.ratios.forEach((ratio, k) => {
+    const spread = 0.25 * (t.width == null ? 1 : t.width);
+    const alpha = Math.log(t.ring / t.highsRing) / Math.log(4);
+    const memberDropDb = -linToDb(depthToRatio(t.shimmerDepth == null ? 0.914 : t.shimmerDepth));
+    const sigma = (t.imperfection == null ? 6 : t.imperfection) / 3;
+    t.partials.forEach(([ratio, levelDb, beat, label], k) => {
       const groupId = 'g' + (k + 1);
-      const jitter = rnd.normal() * (t.jitterCents || 2);
-      const centre = t.anchor * ratio * Math.pow(2, jitter / 1200);
-      const ampDb = t.ampsDb[k] - (t.beta || 0) * 20 * Math.log10(ratio);
-      const t60 = t.t60 * Math.pow(ratio, -t.alpha);
-      const split = t.splits ? t.splits[k] : 0;
-      const offsets = Array.isArray(split) ? split : split ? [-split / 2, split / 2] : [0];
+      const centre = t.pitch * ratio * Math.pow(2, rnd.normal() * sigma / 1200);
+      const t60 = t.ring * Math.pow(ratio, -alpha);
+      const offsets = Array.isArray(beat) ? beat : beat ? [-beat / 2, beat / 2] : [0];
       const pan = rnd.signed() * spread;                 // group radiates slightly to one side
       offsets.forEach((off, j) => {
-        const memberDb = ampDb + (j === 0 ? 0 : -(t.memberDropDb == null ? 1.5 : t.memberDropDb) + rnd.signed());
+        const memberDb = levelDb + (j === 0 ? 0 : -memberDropDb + rnd.signed());
         const mag = dbToLin(memberDb);
         // doublet members are near-orthogonal spatial modes: they lean to opposite sides
         const lean = offsets.length > 1 ? (j % 2 ? -1 : 1) * spread * 0.6 : 0;
@@ -463,22 +525,22 @@
           frequencyHz: centre + off,
           decayT60Seconds: t60 * (1 + rnd.signed() * 0.08),
           channelCoefficients: [cxPolar(mag * Math.sqrt(1 - p), phase + dphi), cxPolar(mag * Math.sqrt(1 + p), phase - dphi)],
-          metadata: { groupId, origin: 'generated', label: t.labels ? t.labels[k] : undefined },
+          metadata: { groupId, origin: 'generated', label },
         });
       });
     });
+    // fixed level: every bell sums to 0.5 at the strike; loudness lives in the mallet's force
     const sum = modes.reduce((a, m) => a + (cxMag(m.channelCoefficients[0]) + cxMag(m.channelCoefficients[1])) / 2, 0);
-    const norm = (t.level || 0.5) / sum;
-    for (const m of modes) m.channelCoefficients = m.channelCoefficients.map((c) => cxScale(c, norm));
+    for (const m of modes) m.channelCoefficients = m.channelCoefficients.map((c) => cxScale(c, 0.5 / sum));
     return {
       schemaVersion: SCHEMA_VERSION,
       id: t.id, name: t.name,
       semantics: { kind: 'impulse-response', excitationConvention: 'unit-discrete-impulse' },
       channelCount: 2,
       modes,
-      residual: t.residual ? Object.assign({ kind: 'filtered-noise', seed: t.seed + '/residual' }, t.residual) : undefined,
+      residual: t.clack ? Object.assign({ kind: 'filtered-noise', seed: t.seed + '/residual' }, t.clack) : undefined,
       metadata: {
-        family: t.family, anchorFrequencyHz: t.anchor, instrumentSeed: t.seed,
+        family: t.family, anchorFrequencyHz: t.pitch, instrumentSeed: t.seed,
         source: { kind: 'procedural', author: 'Bellsynth', license: 'CC0-1.0' },
         acousticEnvironment: 'dry',
         notes: t.notes,
@@ -645,7 +707,7 @@
   const api = {
     SCHEMA_VERSION, DEFAULT_SHAPING, DEFAULT_AUDITION, ROOMS,
     gammaFromT60, t60FromGamma, dbToLin, linToDb, cx, cxPolar, cxMag, cxPhase, cxScale, cxMul,
-    rng, hashString, validateBell, malletPulse, compile, groupsOf,
+    rng, hashString, validateBell, malletPulse, compile, groupsOf, measure, depthToRatio,
     renderReference, createRenderer, renderAll, generateBell, varyBell, roomImpulse,
     encodeWav, parseWav, zip, crc32,
   };

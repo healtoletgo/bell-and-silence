@@ -130,8 +130,8 @@ test('27.8 modes near and above Nyquist are reported, not folded', () => {
 
 test('27.9 compile depends on the final settings only', () => {
   const p = P.BUILT_IN[0];
-  const s1 = { pitchSemitones: 3, tiltDbPerOctave: -2, sustain: 1.5, beatRate: 2 };
-  const s2 = {}; s2.beatRate = 1.1; s2.sustain = 0.4; s2.beatRate = 2; s2.tiltDbPerOctave = -2; s2.sustain = 1.5; s2.pitchSemitones = 3;
+  const s1 = { pitch: 180, brightness: -3, ring: 20, shimmer: 0.8 };
+  const s2 = {}; s2.shimmer = 1.1; s2.ring = 9; s2.shimmer = 0.8; s2.brightness = -3; s2.ring = 20; s2.pitch = 180;
   const a = E.compile(Object.assign({}, p, { shaping: s1 }), 48000);
   const b = E.compile(Object.assign({}, p, { shaping: s2 }), 48000);
   assert.deepEqual(Array.from(a.freq), Array.from(b.freq));
@@ -147,7 +147,7 @@ test('27.10 seeds are deterministic; irregularity keeps groups intact', () => {
   assert.notDeepEqual(v1.modes[0].frequencyHz, v3.modes[0].frequencyHz);
   const p = P.BUILT_IN[0];
   const base = E.compile(p, 48000);
-  const irr = E.compile(Object.assign({}, p, { shaping: { irregularityCents: 30 } }), 48000);
+  const irr = E.compile(Object.assign({}, p, { shaping: { imperfection: 30 } }), 48000);
   // members of group g1 keep the same separation ratio
   const sep = (pl) => pl.freq[1] / pl.freq[0];
   assert.ok(Math.abs(sep(base) - sep(irr)) < 1e-12);
@@ -199,4 +199,48 @@ test('render speed: the longest built-in bell renders well faster than real time
   const ms = performance.now() - t0;
   const secs = plan.length / 48000;
   assert.ok(ms < secs * 1000 / 20, `${ms.toFixed(0)} ms for ${secs.toFixed(1)} s`);
+});
+
+test('built-in bells still sound as in v1 (characteristic rewrite is a regression-free migration)', () => {
+  const old = require('./fixtures/v1-plans.json');
+  for (const p of P.BUILT_IN) {
+    const pl = E.compile(p, 48000), o = old[p.bell.id];
+    const sum = (a) => a.reduce((x, y) => x + y, 0);
+    pl.freq.forEach((f, i) => {
+      assert.ok(Math.abs(f / o.freq[i] - 1) < 1e-9);
+      assert.ok(Math.abs(pl.t60[i] / o.t60[i] - 1) < 0.03, p.bell.id + ' t60');
+      const a = Math.hypot(pl.gain[0][i], pl.gain[1][i]) * sum(pl.pulse), b = Math.hypot(o.g[0][i], o.g[1][i]) * sum(o.pulse);
+      assert.ok(Math.abs(a / b - 1) < 0.01, p.bell.id + ' level');
+    });
+  }
+});
+
+test('null means as built, for every characteristic', () => {
+  const p = P.BUILT_IN[3];
+  const allNull = Object.fromEntries(Object.keys(E.DEFAULT_SHAPING).map((k) => [k, null]));
+  const a = E.compile(Object.assign({}, p, { shaping: {} }), 48000), b = E.compile(Object.assign({}, p, { shaping: allNull }), 48000);
+  assert.deepEqual(Array.from(a.freq), Array.from(b.freq));
+  assert.deepEqual(Array.from(a.t60), Array.from(b.t60));
+  assert.deepEqual(Array.from(a.gain[0]), Array.from(b.gain[0]));
+});
+
+test('targets land: pitch, ring, highs ring, brightness, shimmer, shimmer depth', () => {
+  const p = P.BUILT_IN[0];
+  const shaped = (shaping) => {
+    const pl = E.compile(Object.assign({}, p, { shaping }), 48000);
+    // rebuild a bell from the plan's modes and measure it
+    const modes = pl.ids.map((id, i) => ({ id, frequencyHz: pl.freq[i], decayT60Seconds: pl.t60[i],
+      channelCoefficients: [{ re: pl.gain[0][i], im: pl.gain[1][i] }, { re: pl.gain[2][i], im: pl.gain[3][i] }], metadata: { groupId: pl.groups[i] } }));
+    return E.measure(Object.assign({}, p.bell, { modes, metadata: Object.assign({}, p.bell.metadata, { anchorFrequencyHz: pl.anchor }) }));
+  };
+  const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b}`);
+  near(shaped({ pitch: 200 }).anchor, 200, 1e-9, 'pitch');
+  near(shaped({ ring: 12 }).ring, 12, 1e-9, 'ring');
+  near(shaped({ highsRing: 3 }).highsRing, 3, 0.01, 'highs ring'); // members sit a fraction of a Hz off their group centre
+  near(shaped({ ring: 12 }).highsRing / 12, E.measure(p.bell).highsRing / E.measure(p.bell).ring, 1e-9, 'highs ring follows ring when null');
+  near(shaped({ brightness: -2 }).brightness, -2, 0.01, 'brightness');
+  near(shaped({ shimmer: 1.2 }).shimmer, 1.2, 1e-9, 'shimmer');
+  near(shaped({ shimmerDepth: 0.5 }).shimmerDepth, 0.5, 1e-9, 'shimmer depth');
+  // depth is capped at 1: the primary member stays primary
+  near(shaped({ shimmerDepth: 1 }).shimmerDepth, 1, 1e-9, 'depth cap');
 });
