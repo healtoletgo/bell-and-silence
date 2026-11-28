@@ -261,6 +261,8 @@
   // voices
   const voices = new Set();
   let lastVoice = null;
+  // Hush: the one way sound ends early, a 2 s fade. New strikes start fresh voices.
+  const hush = () => stopAll(2);
   function stopAll(fade = 0.03) {
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -308,7 +310,7 @@
   }
 
   // strike: an effect. `touch` is a mallet for this one sound (from the pad), never stored.
-  function strike(slot, touch) {
+  function strike(slot, touch, at) {
     ensureAudio();
     if (slot && slot !== state.active) setActive(slot);
     const stored = patch(), aud = audition();
@@ -319,7 +321,7 @@
     const v = makeVoice(p, plan);
     const key = keyOf(p, aud, ctx.sampleRate);
     const hit = cache.get(key);
-    ringPad(touch);
+    ringPad(touch, at);
     if (hit) { schedule(v, hit.L, hit.R, 0); v.done = true; return; }
     if (prefetchJob) { cancel(prefetchJob); prefetchJob = null; }
     v.job = render(atUnitForce(p), ctx.sampleRate, aud, {
@@ -385,6 +387,30 @@
       if (document.activeElement !== n) n.value = p.bell.name;
       $('meta' + s).textContent = `${p.bell.metadata.family || 'Bell'} · ${fmtHz(p.bell.metadata.anchorFrequencyHz || p.bell.modes[0].frequencyHz)} · ${p.bell.modes.length} modes`;
     }
+    const p = patch(), m = E.measure(p.bell);
+    $('bellName').textContent = p.bell.name;
+    const pitch = p.shaping.pitch || m.anchor, ring = p.shaping.ring || m.ring;
+    $('bellNote').textContent = `${noteName(pitch)} · rings ${fmtS(ring)}`;
+    syncMallets();
+  }
+  // the mallet row: a view over the stored contact time, highlighting the nearest named mallet
+  const MALLET_ORDER = Object.entries(P.MALLETS).sort((a, b) => b[1].contactDurationSeconds - a[1].contactDurationSeconds);
+  function buildMallets() {
+    const row = $('mallets');
+    for (const [k, m] of MALLET_ORDER) {
+      const b = document.createElement('button'); b.textContent = m.label.toLowerCase(); b.dataset.k = k;
+      b.title = `${m.label} mallet (${fmtMs(m.contactDurationSeconds)} contact)`;
+      b.addEventListener('click', () => {
+        const p = patch(); if (!p.mallet) return;
+        p.mallet = Object.assign({}, p.mallet, { contactDurationSeconds: m.contactDurationSeconds, shapeExponent: m.shapeExponent });
+        changed();
+      });
+      row.appendChild(b);
+    }
+  }
+  function syncMallets() {
+    const p = patch(), near = p.mallet ? malletName(p.mallet.contactDurationSeconds) : null;
+    for (const b of $('mallets').children) { b.disabled = !p.mallet; b.setAttribute('aria-pressed', near === b.textContent); }
   }
   function updateFacts() {
     const p = patch(), plan = viewPlan;
@@ -414,34 +440,30 @@
   function storeSaved(list) { try { localStorage.setItem(STORE, JSON.stringify(list)); return true; } catch (_) { toast('This browser would not keep the library; export to a file instead.'); return false; } }
   function syncLibrary() {
     const cur = patch().bell.id;
-    const ol = $('builtIn'); ol.textContent = '';
-    for (const b of P.BUILT_IN) {
-      const li = document.createElement('li'), btn = document.createElement('button');
-      btn.innerHTML = '<span class="n"></span><span class="hz num"></span><span class="f"></span>';
-      btn.children[0].textContent = b.bell.name;
-      btn.children[1].textContent = fmtHz(b.bell.metadata.anchorFrequencyHz);
-      btn.children[2].textContent = b.bell.metadata.family;
-      btn.classList.toggle('on', cur === b.bell.id);
-      btn.addEventListener('click', () => { setPatch(b); });
-      btn.addEventListener('dblclick', () => strike());
-      li.appendChild(btn); ol.appendChild(li);
-    }
-    const saved = loadSaved(), sl = $('savedList'); sl.textContent = '';
-    if (!saved.length) sl.innerHTML = '<li class="empty">Nothing saved yet. Save keeps the active bell with its shaping in this browser.</li>';
+    const row = $('bells'); row.textContent = '';
+    const saved = loadSaved();
+    const add = (p, kept) => {
+      const btn = document.createElement('button');
+      btn.textContent = p.bell.name; if (kept) btn.className = 'kept';
+      btn.title = (p.bell.metadata.family || '') + (kept ? ' · kept' : '');
+      btn.setAttribute('aria-pressed', cur === p.bell.id);
+      btn.addEventListener('click', () => setPatch(p));
+      row.appendChild(btn);
+    };
+    P.BUILT_IN.forEach((b) => add(b, false));
+    saved.forEach((p) => add(p, true));
+    const sl = $('savedList'); sl.textContent = '';
+    if (!saved.length) sl.innerHTML = '<li class="empty">No kept bells yet. Keep saves this bell, with its shape, in this browser.</li>';
     saved.forEach((p, i) => {
       const li = document.createElement('li'), btn = document.createElement('button'), del = document.createElement('button');
-      btn.innerHTML = '<span class="n"></span><span class="hz num"></span><span class="f"></span>';
-      btn.children[0].textContent = p.bell.name;
-      btn.children[1].textContent = fmtHz(p.bell.metadata.anchorFrequencyHz || p.bell.modes[0].frequencyHz);
-      btn.children[2].textContent = p.bell.metadata.family || '';
-      btn.classList.toggle('on', cur === p.bell.id);
+      btn.className = 'open'; btn.textContent = p.bell.name;
       btn.addEventListener('click', () => setPatch(p));
-      del.className = 'del'; del.textContent = '×'; del.title = 'Remove from saved'; del.setAttribute('aria-label', 'Remove ' + p.bell.name);
+      del.className = 'del'; del.textContent = '×'; del.title = 'Remove from kept bells'; del.setAttribute('aria-label', 'Remove ' + p.bell.name);
       del.addEventListener('click', () => { const l = loadSaved(); l.splice(i, 1); storeSaved(l); syncLibrary(); toast('Removed ' + p.bell.name); });
       li.append(btn, del); sl.appendChild(li);
     });
   }
-  function save() {
+  function keep() {
     const p = clone(patch());
     if (!p.bell.id.startsWith('user-')) {
       p.bell.id = 'user-' + Date.now().toString(36);
@@ -450,7 +472,7 @@
     }
     const list = loadSaved().filter((x) => x.bell.id !== p.bell.id);
     list.unshift({ bell: p.bell, shaping: p.shaping, mallet: p.mallet });
-    if (storeSaved(list)) toast('Saved ' + p.bell.name);
+    if (storeSaved(list)) toast('Kept ' + p.bell.name);
     syncLibrary();
   }
 
@@ -722,8 +744,10 @@
     for (let n = 0; n < pulse.length; n++) { const a = -2 * Math.PI * f * n / fs; re += pulse[n] * Math.cos(a); im += pulse[n] * Math.sin(a); }
     return E.linToDb(Math.hypot(re, im));
   }
+const workshopOpen = () => !$('workshop').hidden;
   function drawSpectrum() {
     syncAblate();
+    if (!workshopOpen()) return;
     const cv = $('spectrum'), { g, w, h } = prep(cv), plan = viewPlan;
     const padL = 34, padB = 18, padT = 8, W = w - padL - 8, H = h - padB - padT;
     const [lo, hi] = specRange(plan);
@@ -779,6 +803,7 @@
     const cv = $('spectrum');
     let drag = null;
     cv.addEventListener('wheel', (ev) => {
+      if (!(ev.ctrlKey || ev.metaKey)) return;   // plain scrolling scrolls the page
       ev.preventDefault();
       const [lo, hi] = specRange(viewPlan), r = cv.getBoundingClientRect(), padL = 34, W = cv.clientWidth - padL - 8;
       const u = Math.min(1, Math.max(0, (ev.clientX - r.left - padL) / W));
@@ -817,6 +842,7 @@
     return env;
   }
   function drawDecay() {
+    if (!workshopOpen()) return;
     const cv = $('decay'), { g, w, h } = prep(cv), plan = viewPlan;
     const padL = 34, padB = 18, padT = 8, W = w - padL - 8, H = h - padB - padT;
     g.clearRect(0, 0, w, h);
@@ -859,6 +885,7 @@
   // waveform
   let waveCache = null;
   function drawWave() {
+    if (!workshopOpen()) return;
     for (const id of ['wave', 'onset']) {
       const cv = $(id), { g, w, h } = prep(cv);
       g.clearRect(0, 0, w, h);
@@ -893,20 +920,20 @@
     g.strokeStyle = css('--ink'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(t) + 0.5, top); g.lineTo(X(t) + 0.5, top + H); g.stroke();
   }
 
-  // ---------------- strike pad ----------------
-  // A 2D surface over the mallet: left→right soft→hard, bottom→top quiet→loud.
-  // Tap: strike with that mallet for this sound only. Drag the ring: change the bell's mallet.
-  const FMIN = -30, FMAX = 6, PAD_M = 0.09;   // margin as a fraction of the side
-  let ripples = [], lastTouch = null, padDrag = null;
-  const padGeom = () => { const cv = $('padCanvas'); const r = cv.getBoundingClientRect(); return { r, m: r.width * PAD_M, w: r.width * (1 - 2 * PAD_M), h: r.height * (1 - 2 * PAD_M) }; };
-  const toPad = (mallet, gm) => ({ x: gm.m + gm.w * contactToHardness(mallet.contactDurationSeconds) / 1000, y: gm.m + gm.h * (1 - (mallet.strengthDb - FMIN) / (FMAX - FMIN)) });
-  function fromPad(ev, gm, quantise) {
-    const u = Math.min(1, Math.max(0, (ev.clientX - gm.r.left - gm.m) / gm.w));
-    const v = Math.min(1, Math.max(0, (ev.clientY - gm.r.top - gm.m) / gm.h));
-    const hx = quantise ? Math.round(u * 48) / 48 : u;   // 48 hardness steps so repeated taps reuse renders
-    return { contactDurationSeconds: hardnessToContact(hx * 1000), strengthDb: Math.round((FMAX - (FMAX - FMIN) * v) * 2) / 2 };
+  // ---------------- strike disc ----------------
+  // Tap: strike, firmer toward the rim (force for this sound only). Drag: set the bell's usual
+  // force, drawn as a faint ring; Space and Enter strike with it. The glow follows the real
+  // output level; a thin arc around the rim fills over the bell's length.
+  const FMIN = -24, FMAX = 6;
+  const forceAt = (u) => Math.round((FMIN + (FMAX - FMIN) * Math.min(1, Math.max(0, u))) * 2) / 2;
+  const radiusOf = (db) => Math.min(1, Math.max(0, (db - FMIN) / (FMAX - FMIN)));
+  let ripples = [], discDrag = null, peakLevel = 1e-9, smooth = 0;
+  function discPoint(ev) {
+    const r = $('padCanvas').getBoundingClientRect(), R = r.width / 2 - 6;
+    const x = ev.clientX - r.left - r.width / 2, y = ev.clientY - r.top - r.height / 2;
+    return { x, y, u: Math.hypot(x, y) / R, inside: Math.hypot(x, y) <= R + 4 };
   }
-  function ringPad(touch) { ripples.push({ t: performance.now(), at: touch || (patch().mallet ? { contactDurationSeconds: patch().mallet.contactDurationSeconds, strengthDb: patch().mallet.strengthDb } : null) }); if (touch) lastTouch = touch; }
+  function ringPad(touch, at) { ripples.push({ t: performance.now(), at: at || null }); peakLevel = 1e-9; }
   const levelBuf = new Float32Array(1024);
   function drawPad() {
     const cv = $('padCanvas');
@@ -914,92 +941,91 @@
     if (!side) return;
     if (cv.width !== Math.round(side * dpr)) { cv.width = cv.height = Math.round(side * dpr); }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const p = patch(), mallet = p.mallet;
-    const gm = { m: side * PAD_M, w: side * (1 - 2 * PAD_M), h: side * (1 - 2 * PAD_M) };
+    const c = side / 2, R = c - 6, p = patch();
     let level = 0;
     if (analyser) { analyser.getFloatTimeDomainData(levelBuf); let e = 0; for (const v of levelBuf) e += v * v; level = Math.sqrt(e / levelBuf.length); }
-    const glow = Math.min(1, Math.max(0, (E.linToDb(level / Math.max(E.dbToLin(Number($('master').value)), 1e-6)) + 60) / 50));
+    peakLevel = Math.max(peakLevel, level);
+    const target = level > 1e-7 ? Math.min(1, Math.max(0, (E.linToDb(level / peakLevel) + 60) / 60)) : 0;
+    smooth += (target - smooth) * 0.25;
     g.clearRect(0, 0, side, side);
-    // ground: brighter toward loud and hard
-    const grad = g.createLinearGradient(gm.m, gm.m + gm.h, gm.m + gm.w, gm.m);
-    grad.addColorStop(0, css('--sunk')); grad.addColorStop(1, css('--surface'));
-    g.fillStyle = grad; g.beginPath(); g.roundRect(1, 1, side - 2, side - 2, 14); g.fill();
-    g.strokeStyle = css('--line'); g.lineWidth = 1; g.stroke();
-    g.font = '10.5px ' + css('--f-mono'); g.textBaseline = 'middle'; g.fillStyle = css('--muted');
-    if (mallet) {
-      // grid: dynamics across, mallets along
-      g.globalAlpha = 0.6;
-      for (const [db, name] of [[-24, 'pp'], [-12, 'mp'], [0, 'f'], [4.5, 'ff']]) {
-        const y = gm.m + gm.h * (1 - (db - FMIN) / (FMAX - FMIN));
-        g.beginPath(); g.moveTo(gm.m, y + 0.5); g.lineTo(gm.m + gm.w, y + 0.5); g.stroke();
-        g.textAlign = 'right'; g.fillText(name, gm.m - 5, y);
-      }
-      for (const m of Object.values(P.MALLETS)) {
-        const x = gm.m + gm.w * contactToHardness(m.contactDurationSeconds) / 1000;
-        g.beginPath(); g.moveTo(x + 0.5, gm.m); g.lineTo(x + 0.5, gm.m + gm.h); g.stroke();
-      }
-      g.globalAlpha = 1;
-      g.textAlign = 'left'; g.fillText('soft', gm.m, side - gm.m / 2);
-      g.textAlign = 'right'; g.fillText('hard', gm.m + gm.w, side - gm.m / 2);
-      g.textAlign = 'center'; g.fillText('mallet', side / 2, side - gm.m / 2);
-    } else {
-      g.textAlign = 'center'; g.fillText('recorded strike · tap to play', side / 2, side - gm.m / 2);
+    // the bronze face
+    const face = g.createRadialGradient(c * 0.82, c * 0.72, R * 0.05, c, c, R);
+    face.addColorStop(0, css('--surface')); face.addColorStop(1, css('--sunk'));
+    g.fillStyle = face; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();
+    // glow: the real sound, dimming along its decay
+    if (smooth > 0.002) {
+      const glow = g.createRadialGradient(c, c, 0, c, c, R);
+      glow.addColorStop(0, css('--accent')); glow.addColorStop(1, 'transparent');
+      g.globalAlpha = 0.5 * smooth * smooth; g.fillStyle = glow; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill(); g.globalAlpha = 1;
     }
+    // faint tool marks: concentric turning lines, as on a lathe-finished bowl
+    g.strokeStyle = css('--accent'); g.lineWidth = 1;
+    for (let k = 1; k <= 3; k++) { g.globalAlpha = 0.07; g.beginPath(); g.arc(c, c, R * k / 4, 0, 7); g.stroke(); }
+    // the usual force
+    if (p.mallet) { g.globalAlpha = discDrag && discDrag.moved ? 0.8 : 0.28; g.setLineDash([2, 5]); g.beginPath(); g.arc(c, c, Math.max(3, R * radiusOf(p.mallet.strengthDb)), 0, 7); g.stroke(); g.setLineDash([]); }
+    g.globalAlpha = 1;
+    // rim
+    g.strokeStyle = css('--accent'); g.globalAlpha = 0.35 + 0.4 * smooth; g.lineWidth = 1.5; g.beginPath(); g.arc(c, c, R, 0, 7); g.stroke(); g.globalAlpha = 1;
     // ripples from each strike
     const now = performance.now(), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    ripples = ripples.filter((r) => now - r.t < 1800);
-    g.strokeStyle = css('--accent');
-    for (const r of ripples) {
-      const at = r.at && mallet ? toPad(r.at, gm) : { x: side / 2, y: side / 2 };
-      const u = still ? 0.3 : (now - r.t) / 1800;
-      g.globalAlpha = (1 - u) * 0.8; g.lineWidth = 2;
-      for (const k of [0, 0.18]) { const uu = Math.max(0, u - k); g.beginPath(); g.arc(at.x, at.y, 6 + side * 0.45 * uu, 0, 7); g.stroke(); }
+    ripples = ripples.filter((r) => now - r.t < 3200);
+    if (!still) for (const r of ripples) {
+      const u = (now - r.t) / 3200, at = r.at || { x: 0, y: 0 };
+      g.save(); g.beginPath(); g.arc(c, c, R, 0, 7); g.clip();
+      g.strokeStyle = css('--accent'); g.lineWidth = 1.2;
+      for (const k of [0, 0.12, 0.24]) { const uu = u - k; if (uu <= 0) continue; g.globalAlpha = (1 - uu) * 0.45; g.beginPath(); g.arc(c + at.x, c + at.y, R * 1.6 * Math.sqrt(uu), 0, 7); g.stroke(); }
+      g.restore();
     }
     g.globalAlpha = 1;
-    // last tap: a small dot; the bell's own mallet: the ring you drag
-    if (mallet && lastTouch) { const q = toPad(lastTouch, gm); g.fillStyle = css('--muted'); g.beginPath(); g.arc(q.x, q.y, 3, 0, 7); g.fill(); }
-    if (mallet) {
-      const q = toPad(mallet, gm);
-      g.fillStyle = css('--accent'); g.globalAlpha = 0.18 + 0.5 * glow; g.beginPath(); g.arc(q.x, q.y, 16 + 10 * glow, 0, 7); g.fill(); g.globalAlpha = 1;
-      g.strokeStyle = css('--accent'); g.lineWidth = 2.5; g.beginPath(); g.arc(q.x, q.y, 10, 0, 7); g.stroke();
-      g.fillStyle = css('--ink'); g.textAlign = q.x > side * 0.65 ? 'right' : 'left';
-      g.fillText(`${dynamic(mallet.strengthDb)} · ${malletName(mallet.contactDurationSeconds)}`, q.x + (q.x > side * 0.65 ? -16 : 16), q.y - 14);
-    }
+    // the ring is the clock: an arc around the rim over the bell's length
+    const v = lastVoice, t = ctx && v && !v.stopped ? ctx.currentTime - v.t0 : -1;
+    const ringing = v && t >= 0 && t <= v.length && v.slot === state.active;
+    if (ringing) {
+      g.strokeStyle = css('--accent'); g.globalAlpha = 0.6; g.lineWidth = 2;
+      g.beginPath(); g.arc(c, c, R + 3, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * t / v.length); g.stroke(); g.globalAlpha = 1;
+      const s = Math.floor(t);
+      $('timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    } else if ($('timer').textContent) $('timer').textContent = '';
   }
   function bindPad() {
     const cv = $('padCanvas');
     cv.addEventListener('pointerdown', (ev) => {
-      ev.preventDefault();
-      cv.focus({ preventScroll: true });
-      const p = patch(), gm = padGeom();
-      if (p.mallet) {
-        const q = toPad(p.mallet, gm), dx = ev.clientX - gm.r.left - q.x, dy = ev.clientY - gm.r.top - q.y;
-        if (Math.hypot(dx, dy) < 20) { padDrag = { id: ev.pointerId, moved: false }; cv.setPointerCapture(ev.pointerId); return; }
-        strike(null, fromPad(ev, gm, true));
-      } else strike();
+      const pt = discPoint(ev); if (!pt.inside) return;
+      ev.preventDefault(); cv.focus({ preventScroll: true }); cv.setPointerCapture(ev.pointerId);
+      discDrag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, moved: false, pt };
     });
     cv.addEventListener('pointermove', (ev) => {
-      if (!padDrag || ev.pointerId !== padDrag.id) return;
-      const p = patch(), t = fromPad(ev, padGeom(), false);
-      p.mallet = Object.assign({}, p.mallet, t); padDrag.moved = true;
+      if (!discDrag || ev.pointerId !== discDrag.id) return;
+      if (!discDrag.moved && Math.hypot(ev.clientX - discDrag.x, ev.clientY - discDrag.y) < 6) return;
+      const p = patch(); if (!p.mallet) return;
+      discDrag.moved = true;
+      p.mallet = Object.assign({}, p.mallet, { strengthDb: forceAt(discPoint(ev).u) });
       syncControls();
     });
-    const end = () => { if (padDrag) { const moved = padDrag.moved; padDrag = null; if (moved) changed(); else strike(); } };
+    const end = (ev) => {
+      if (!discDrag) return;
+      const d = discDrag; discDrag = null;
+      if (d.moved) { changed(); return; }
+      if (ev.type === 'pointercancel') return;
+      const p = patch();
+      if (p.mallet) strike(null, { strengthDb: forceAt(d.pt.u) }, { x: d.pt.x, y: d.pt.y });
+      else strike();
+    };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     cv.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); strike(); return; }
       const p = patch(); if (!p.mallet) return;
-      const step = { ArrowUp: [0, 1.5], ArrowDown: [0, -1.5], ArrowRight: [1000 / 48, 0], ArrowLeft: [-1000 / 48, 0] }[ev.key];
+      const step = { ArrowUp: 1.5, ArrowDown: -1.5 }[ev.key];
       if (!step) return;
       ev.preventDefault();
-      const h = Math.min(1000, Math.max(0, contactToHardness(p.mallet.contactDurationSeconds) + step[0]));
-      p.mallet = Object.assign({}, p.mallet, { contactDurationSeconds: hardnessToContact(h), strengthDb: Math.min(FMAX, Math.max(FMIN, p.mallet.strengthDb + step[1])) });
+      p.mallet = Object.assign({}, p.mallet, { strengthDb: Math.min(FMAX, Math.max(FMIN, p.mallet.strengthDb + step)) });
       changed();
     });
   }
   let lastCursorDraw = 0;
   function frame(now) {
     drawPad();
-    if (lastVoice && !lastVoice.stopped && now - lastCursorDraw > 66) { lastCursorDraw = now; drawDecay(); drawWave(); }
+    if (workshopOpen() && lastVoice && !lastVoice.stopped && now - lastCursorDraw > 66) { lastCursorDraw = now; drawDecay(); drawWave(); }
     requestAnimationFrame(frame);
   }
 
@@ -1010,14 +1036,23 @@
   // ---------------- wiring ----------------
   function init() {
     buildControls(); buildAblate(); bindSpectrum();
-    bindPad();
+    bindPad(); buildMallets();
+    const openWorkshop = (open) => {
+      $('workshop').hidden = !open;
+      document.body.style.overflow = open ? 'hidden' : '';
+      if (open) { drawSpectrum(); drawDecay(); drawWave(); $('workshopClose').focus(); } else $('workshopOpen').focus();
+    };
+    $('workshopOpen').addEventListener('click', () => openWorkshop(true));
+    $('workshopClose').addEventListener('click', () => openWorkshop(false));
+    $('wsStrike').addEventListener('click', () => strike());
+    document.querySelectorAll('details.look').forEach((d) => d.addEventListener('toggle', () => { drawSpectrum(); drawDecay(); drawWave(); }));
     document.querySelectorAll('[data-strike]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); strike(b.dataset.strike); }));
     document.querySelectorAll('.slot').forEach((el) => el.addEventListener('click', (e) => { if (!e.target.closest('input,button')) setActive(el.dataset.slot); }));
     for (const s of ['A', 'B']) {
       $('name' + s).addEventListener('focus', () => { if (state.active !== s) setActive(s); });
       $('name' + s).addEventListener('change', (e) => { const p = state.slots[s]; p.bell = Object.assign({}, p.bell, { name: e.target.value.trim() || p.bell.name }); changed(); });
     }
-    $('stop').addEventListener('click', () => stopAll());
+    $('hush').addEventListener('click', () => hush());
     $('master').addEventListener('input', setMaster);
     $('copyAB').addEventListener('click', () => { setPatch(state.slots.A, 'B'); toast('Copied A to B'); });
     $('copyBA').addEventListener('click', () => { setPatch(state.slots.B, 'A'); toast('Copied B to A'); });
@@ -1029,9 +1064,9 @@
       const p = patch(), b = builtInOf(p);
       p.shaping = {};
       if (b && p.mallet) p.mallet = Object.assign({}, b.mallet);
-      changed(); toast('Shaping reset');
+      changed(); toast('Shape reset');
     });
-    $('save').addEventListener('click', save);
+    $('keep').addEventListener('click', keep);
     $('importFile').addEventListener('change', (e) => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; });
     $('exportWav').addEventListener('click', exportWav);
     $('exportJson').addEventListener('click', () => { const p = patch(); saveFile(slug(p.bell.name) + '.json', new Blob([patchJson(p)], { type: 'application/json' })); });
@@ -1043,7 +1078,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.target.closest('input,select,textarea')) return;
       if (e.code === 'Space') { e.preventDefault(); strike(); }
-      if (e.code === 'Escape') stopAll();
+      if (e.code === 'Escape') hush();
       if (e.key === 'a' || e.key === 'A') strike('A');
       if (e.key === 'b' || e.key === 'B') strike('B');
     });

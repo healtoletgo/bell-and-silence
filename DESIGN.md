@@ -146,3 +146,44 @@ playback; hardness is quantised to 1/48 of the slider so repeated taps hit the c
 - Holes: fullness, imperfection, width and clack are relative (no natural absolute value).
   Shimmer and shimmer depth are disabled on bells with no multi-member group; highs ring on
   bells with one group.
+
+---
+
+# v3: the bell is the page (meditation, not a synth)
+
+## At rest
+One centred column: the bell's name, its one-line description, a large round **strike disc**,
+a row of **mallets**, a row of **bells**, and a door to the **Workshop**. No plots, no numbers
+beyond the note and the ring time. Dark first.
+
+## The strike disc
+- Tap: strike. Distance from the centre sets **force** for that one sound (centre soft, rim
+  firm), with the bell's chosen mallet. Transient, never stored (as in v2).
+- Space / Enter / tapping the exact centre ring: strike with the stored force.
+- The disc glows with the **real output level**, read from the audio graph, relative to the
+  strike's peak over 60 dB. Beating, overlaps and the room show truthfully; nothing is animated
+  from a number. A thin arc around the rim fills over the bell's length: the ring is the clock.
+  A quiet timer shows only while it rings.
+- Reduced motion: no ripples; the glow still follows the level.
+
+## The mallet row
+Felt · leather · soft wood · hard wood · metal (and padded). Choosing one sets the stored
+mallet's contact time: a patch → patch verb (the same edit the hardness slider makes). The exact
+hardness and force sliders stay in the Workshop. A custom contact time marks no mallet.
+
+## Words
+- **Hush** replaces Stop: fades every voice over 2 s. Esc hushes.
+- **Keep** replaces Save: keeps the bell, with its shaping, in this browser.
+- **Workshop**: a place, not a kind: a full-screen sheet holding Shape (all characteristic
+  sliders, Smaller/Larger, Vary, Reset, Keep), Compare (A/B, copy, match loudness, overlap),
+  Library (kept bells, import), Look (facts, spectrum, decay, waveform), Modes (the table and
+  ablations), Export. Every v2 element keeps its id, so nothing is lost.
+- Plots respond to the wheel only while focused (click) or with Ctrl/Cmd held.
+
+## Language check
+- Words: hush (was stop), keep (was save), workshop (a place), mallet row (a view over the
+  mallet's contact time). One word each; Stop and Save are gone everywhere.
+- Kinds: unchanged.
+- Second paths: the mallet row and the hardness slider both write contact time (one value, two
+  views). The disc's tap force is transient, as the v2 pad's was.
+- Holes: the disc carries force only; hardness is chosen beforehand, as with a real mallet.

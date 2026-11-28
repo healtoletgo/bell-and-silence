@@ -19,23 +19,29 @@ Bellsynth is a single HTML page with no server and no dependencies. Build it, th
 open dist/bellsynth.html
 ```
 
-- Pick a bell from the library: Earth, Presence, Stillness, Mountain, Awakening, Breath,
-  Sanctuary or Moonwater.
-- **Strike pad.** Tap anywhere to strike: left to right runs from a soft mallet to a hard one,
-  bottom to top from quiet to loud. Drag the ring to set the bell's own mallet, which is the
-  one that Space and export use.
-- **Shape the bell** in its own terms: pitch, ring, highs ring, brightness, fullness,
-  imperfection, shimmer, shimmer depth, force, hardness, clack, width and room. Each control
-  shows the bell's real value, such as "rings 34 s" or "beats every 2.9 s". Double-click a
-  control to return it to the bell as built. **Larger** and **Smaller** resize the whole bell.
-- **Modes.** The table below lists every resonance, so you can edit, split, solo or mute it.
-  The spectrum, decay and waveform views follow your edits.
-- **Compare** two bells in slots A and B. **Vary** makes a related bell from a seed. **Save**
-  keeps the bell in your browser. **Export** writes a WAV, together with the bell as JSON.
-- **Ablate** lets you hear a bell without one of its mechanisms (splitting, upper modes, the
-  mallet, residual, stereo, room), so you can tell what each one adds.
+The page opens as one bell: its name, a line about it, and a round disc to strike.
 
-Keys: Space strikes, Esc stops, A and B strike each slot.
+- **Strike** by tapping the disc. Tap nearer the rim to strike more firmly. Drag across the disc
+  to set the bell's usual force, shown as a faint ring; Space strikes with it. While the bell
+  rings, the disc glows with the real sound and dims as the sound fades, and a thin arc around
+  the rim fills over the length of the ring.
+- **Choose a mallet** (padded, felt, leather, soft wood, hard wood, metal) and a **bell**
+  (Earth, Presence, Stillness, Mountain, Awakening, Breath, Sanctuary, Moonwater, and any you
+  have kept).
+- **Hush** lets the sound fade over two seconds.
+- The **Workshop** holds everything else:
+  - **Shape**: the bell in its own terms (pitch, ring, highs ring, brightness, fullness,
+    imperfection, shimmer, shimmer depth, force, hardness, clack, width, room), with Larger,
+    Smaller, Vary and Reset. Each control shows the bell's real value, such as "rings 34 s".
+    Double-click a control to return it to the bell as built.
+  - **Compare** two bells in slots A and B.
+  - **Kept bells**, which keeps bells in your browser, and import.
+  - **Look**: the spectrum, decay and waveform.
+  - **Modes**: every resonance, to edit, split, solo or mute, and "hear without" to switch
+    off one mechanism at a time.
+  - **Export**, which writes a WAV together with the bell as JSON.
+
+Keys: Space strikes, Esc hushes, A and B strike each slot.
 
 ## How it works
 

@@ -10,7 +10,7 @@
     softwood: { label: 'Soft wood', contactDurationSeconds: 0.0025, shapeExponent: 2 },
     leather: { label: 'Leather', contactDurationSeconds: 0.004, shapeExponent: 2 },
     felt: { label: 'Felt', contactDurationSeconds: 0.008, shapeExponent: 2 },
-    padded: { label: 'Very soft padded', contactDurationSeconds: 0.016, shapeExponent: 2.5 },
+    padded: { label: 'Padded', contactDurationSeconds: 0.016, shapeExponent: 2.5 },
   };
 
   // Partials: [ratio to the strike note, level dB, beat Hz or [offsets], label].
