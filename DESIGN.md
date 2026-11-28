@@ -1,4 +1,4 @@
-# Bellsynth v1 — design
+# Bell & Silence: design
 
 A single-page browser instrument (a claude.ai artifact) implementing the UMAR spec's
 Phases 1–2 and part of 3: modal renderer, eight presets, shaping controls, modal

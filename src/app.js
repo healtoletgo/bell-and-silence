@@ -1,4 +1,4 @@
-// Bellsynth UI. Reads BellEngine and BellPresets; owns playback, views and the library.
+// The bell instrument and its Workshop (Bell & Silence). Reads BellEngine and BellPresets; owns playback, views and the library.
 (function () {
   'use strict';
   const E = window.BellEngine, P = window.BellPresets;
@@ -162,17 +162,23 @@
   // ---------------- audio ----------------
   let ctx = null, master = null, analyser = null;
   const irCache = new Map();
+  // iOS (every browser there is WebKit): Web Audio is silenced by the ring/silent switch unless the
+  // page asks for the playback session, and a context starts suspended (or 'interrupted') until a
+  // touch resumes it and something actually plays.
   function ensureAudio() {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') { try { navigator.audioSession.type = 'playback'; } catch (_) { /* older WebKit */ } }
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       ctx = new AC({ latencyHint: 'interactive' });
+      const blip = ctx.createBuffer(1, 1, ctx.sampleRate), src = ctx.createBufferSource();
+      src.buffer = blip; src.connect(ctx.destination); src.start(0);
       master = ctx.createGain();
       analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
       master.connect(analyser); analyser.connect(ctx.destination);
       setMaster();
       updateFacts();
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
   function setMaster() {
@@ -1088,6 +1094,8 @@ const workshopOpen = () => !$('workshop').hidden;
     analyser.getFloatTimeDomainData(levelBuf); let e = 0; for (const x of levelBuf) e += x * x;
     return Math.sqrt(e / levelBuf.length);
   }
+  const unlock = () => { ensureAudio(); };
+  ['pointerdown', 'touchend', 'keydown'].forEach((t) => window.addEventListener(t, unlock, { capture: true, passive: true }));
   window.Bells = {
     openPlayer: (p, done) => openRoom(p, 'player', done),
     openRoom: () => openRoom(null, 'room'),

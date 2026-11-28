@@ -1,81 +1,71 @@
-# Bellsynth
+# Bell & Silence
 
-Struck bells for meditation, synthesized in the browser.
+**Meditation timer.** A practice is a score: a thin line of bells and silences, with texts,
+images and sounds where you want them. Open one, choose how long, and press play.
 
-Every sound Bellsynth makes is a sum of damped resonances, the modes of a bell. Each mode has a
-frequency, a ring time and a level, and nearby pairs of modes beat against each other the way a
-real bowl shimmers. There are no samples and no oscillators pretending to be bells: one modal
-renderer plays every bell, and different bells are different sets of modes.
+Every bell is synthesized in the browser from its resonances. There are no recordings: each
+bell is a set of damped modes that beat against each other the way a real bowl shimmers, and
+one renderer plays them all.
 
-It is an experimental instrument rather than a finished timer. The point is to explore which
-bells are beautiful enough to sit with.
+## Practising
 
-## Bell & Silence
+- **Open** a practice: Sit, Morning sit, Guided sit, Open eyes, or one you kept. Set its length
+  at the top and press play.
+- **Time bends around the bells.**
+  - A silence set to *fill the time* stretches or shrinks, so the closing bell always lands at
+    the end.
+  - Reminders in a brace repeat as many whole times as fit, up to their count (5× means up to
+    five).
+  - A silence of *2–5 min* is chosen by chance each time.
+- **Playing** shows a quiet sky. The sun crosses it over the length of the practice and sets
+  behind the hills at the end. When a bell strikes, sound arcs rise from the sun. Close with ×.
 
-The page opens on **Bell & Silence**, a meditation app built on these bells. A practice is a
-score: a thin line of bells, silences, texts, images and sounds, with braces around the parts
-that repeat.
+## Composing
 
-- **Open** a practice, set its length at the top, and press play. Silences marked to fill the
-  time stretch or shrink so the closing bell lands at the end. Repeats run as many whole times
-  as fit.
-- **Add** pieces with +: tap one to add it, or drag it into place, including inside a brace.
-- **Tap** anything to change it. Every piece is based on a catalog entry and remembers what you
-  changed; Restore undoes one change. Drag a piece to move it, or onto the trash to remove it.
-- **Keep** saves any piece, or the whole practice, to the catalog.
-- **Bells** opens the bell instrument and its Workshop, as before.
+- **Add** with +: tap a piece to add it before the closing bell, or drag it to the exact place,
+  including inside a brace.
+- **Tap** any piece to change it. Every piece is *based on* one in the catalog and remembers
+  only what you changed: a • marks a change, and Restore takes it back. Choose another *Based
+  on* to start that piece afresh.
+- **Move** a piece by dragging it. Drag it onto the trash to remove it.
+- **Keep** saves any piece, or the whole practice, to the catalog, so other practices can use
+  it.
+- **Bells** opens the bell instrument: strike a bell on its disc, choose a mallet, and shape
+  it in the Workshop (pitch, ring, brightness, shimmer, the room, and every partial).
 
-`src/score.js` is the model: prototype objects with live inheritance, and the time layout.
-`src/catalog.js` holds the built-in pieces, and `src/studio.js` is the editor and the player.
+## Running it
 
-## Playing it
-
-Bellsynth is a single HTML page with no server and no dependencies. Build it, then open the page:
+Bell & Silence is a single HTML page with no server and no dependencies.
 
 ```sh
-./build.sh          # writes dist/bellsynth.html
-open dist/bellsynth.html
+./build.sh                  # writes dist/bell-and-silence.html
+open dist/bell-and-silence.html
 ```
 
-The page opens as one bell: its name, a line about it, and a round disc to strike.
+On iPhone and iPad, bells play with the silent switch on: the page asks for the playback audio
+session.
 
-- **Strike** by tapping the disc. Tap nearer the rim to strike more firmly. Drag across the disc
-  to set the bell's usual force, shown as a faint ring; Space strikes with it. While the bell
-  rings, the disc glows with the real sound and dims as the sound fades, and a thin arc around
-  the rim fills over the length of the ring.
-- **Choose a mallet** (padded, felt, leather, soft wood, hard wood, metal) and a **bell**
-  (Earth, Presence, Stillness, Mountain, Awakening, Breath, Sanctuary, Moonwater, and any you
-  have kept).
-- **Hush** lets the sound fade over two seconds.
-- The **Workshop** holds everything else, in plain words first:
-  - **Shape**: the bell in its own terms (pitch, ring, highs ring, brightness, fullness,
-    imperfection, shimmer, shimmer depth, force, hardness, clack, width, room), with Larger,
-    Smaller, "Make a related bell" and "Return to as built". Each control shows the bell's
-    real value, such as "rings 34 s". Double-click a control to return it to the bell as built.
-  - **Partials** and **The ring**: pictures of the bell's partials and of how it fades.
-  - **Compare** two bells side by side.
-  - **Kept bells**, kept in your browser, and bringing in a bell file.
-  - **Recording**: a WAV of one strike, with the bell file beside it.
-  - **Measurements and modes**, closed by default: the numbers, scales on the pictures, the
-    waveform, and every mode, to edit, split, solo or mute, with "hear without" to switch off
-    one mechanism at a time.
+## How it is made
 
-Keys: Space strikes, Esc hushes, A and B strike each slot.
-
-## How it works
-
-- `src/engine.js`: the bell model, measurement, compile, the renderer, generation, the room
-  impulse response, and the WAV and zip writers. It has no DOM, and it runs in the page, in a
-  Worker and under node.
-- `src/presets.js`: the eight built-in bells, written in the same characteristic words as the
-  controls.
-- `src/app.js` and `src/page.html`: the instrument.
-- `DESIGN.md`: the kinds, words and verbs, and the reasons for them.
-
-A bell is compiled into a plan, and the plan is rendered with one recursive complex oscillator
-per mode. The two stereo channels share each mode's state, and the mallet's pulse is injected
-into it. Characteristics are targets measured against the bell's own modes: a shaped bell that
-"rings 20 s" stays at 20 s after you edit its modes.
+- `src/score.js`: the model.
+  - Every piece is an object with a prototype. Properties inherit live, a local change
+    overrides one property, and Restore removes the override.
+  - A score is an object whose contents are a list of objects; repetition is one of its
+    properties.
+  - Time is laid out like a page:
+    1. Mandatory content is placed first.
+    2. Repeats take whole iterations that fit.
+    3. Fills share the rest.
+    4. The closing content is anchored to the end.
+- `src/catalog.js`: the built-in bells, silences, texts, images and practices.
+- `src/studio.js`: the home page, the score editor, the catalog, the property sheet and the
+  player.
+- `src/engine.js`: the bell engine. It covers measurement, compilation, a modal renderer (one
+  recursive complex oscillator per mode), bell generation, room impulses, and the WAV writer.
+  It has no DOM, and it runs in the page, in a Worker and under node.
+- `src/presets.js` and `src/app.js`: the built-in bells, and the bell instrument with its
+  Workshop.
+- `DESIGN.md`: the words, kinds and rules, and the reasons for them, including the brand.
 
 ## Tests
 
@@ -83,18 +73,24 @@ into it. Characteristics are targets measured against the bell's own modes: a sh
 node --test tests/*.test.js
 ```
 
-The tests check the renderer against the analytical solution, damping, beating, excitation as
-convolution, long-decay stability, stereo, Nyquist handling, determinism, WAV round trips and
-the characteristic targets. A regression test holds the built-in bells to their original sound.
-The suite runs in about 0.2 seconds.
+The suite runs in about half a second. It covers:
+- **The engine:** the analytical solution, damping, beating, convolution, long-decay
+  stability, stereo, Nyquist handling, determinism, and WAV round trips.
+- **The bells:** a regression test that holds the built-in bells to their original sound.
+- **The score model:**
+  - live inheritance, Restore and Based on
+  - copying an inherited list on its first edit
+  - cycles
+  - the spec's 30-minute example (bells at 0:00, 6:30, 10:30, 14:30, 18:30, 22:30 and 30:00)
+  - end anchoring, random lengths, and repeats inside repeats
 
-## Status
+## Brand
 
-The first milestone is in place. Recording analysis, which turns a real bell recording into
-editable modes, is next.
+Forest, sage, leaf, gilded, plum, sand and cloud. Montserrat, with Lato for accents. The mark
+is two leaves under a gilded sun.
 
 ## License
 
-Bellsynth is released under the [Peer Production License](LICENSE), a copyfarleft licence.
-Commons-based and non-profit use is free. Commercial use is allowed for worker-owned
+Bell & Silence is released under the [Peer Production License](LICENSE), a copyfarleft
+licence. Commons-based and non-profit use is free. Commercial use is allowed for worker-owned
 businesses and collectives, and others need permission.
