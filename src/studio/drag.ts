@@ -1,36 +1,126 @@
 // Drag and drop: one pointer protocol for score items and catalog cards. A tap selects (or adds);
-// moving drags. Dropping on the notation places; dropping on the trash removes.
-import { $, el } from '../dom.ts';
+// moving drags the widget itself, and the score shows, pale, what a drop there would make.
+// Dropping on the notation places; dropping on the trash deletes.
+import { $ } from '../dom.ts';
+import * as K from '../score/index.ts';
 import { addFromCatalog, deleteAt, moveTo } from './edit.ts';
-import { type Drop, landscape } from './notation.ts';
-import { ui } from './ui.ts';
+import { type Drop, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
+import { preview, root, S } from './store.ts';
+import { type Geometry, render, ui } from './ui.ts';
 
 /** What is dragged: an object in the score (by path), or a catalog prototype. */
 export type Source = { path: number[] } | { proto: string };
 interface Drag {
   source: Source;
   ghost: HTMLElement;
+  /** where in the widget it was picked up */
+  off: { x: number; y: number };
+  /** the score as it was: drops are found against it, whatever the preview shows */
+  base: Geometry;
   drop: Drop | null;
   overTrash: boolean;
+  /** what the notation shows now: '' the score as it is, 'trash', or a drop's key */
+  shown: string;
 }
 let drag: Drag | null = null;
 const startsWith = (a: readonly number[], prefix: readonly number[]): boolean =>
   a.length >= prefix.length && prefix.every((v, i) => a[i] === v);
 
-function startDrag(source: Source, ev: PointerEvent, glyph: Element): void {
-  const ghost = glyph.cloneNode(true);
-  if (!(ghost instanceof HTMLElement)) return;
+/** Pale every widget of the object at `path` (a score's items too). */
+function pale(path: readonly number[]): void {
+  for (const n of $('notation').querySelectorAll<HTMLElement>('[data-path]'))
+    if (startsWith(pathOf(n), path)) n.classList.add('preview');
+}
+
+/** The widget to carry: the row or card itself; a score's box, at most a handful in size, with its name. */
+function ghostOf(source: Source, node: HTMLElement): { ghost: HTMLElement; rect: DOMRect } {
+  let w = node;
+  if ('path' in source && !node.classList.contains('nrow')) {
+    const b = $('notation').querySelector<HTMLElement>(`.scorebox[data-path="${node.dataset['path'] ?? ''}"]`);
+    if (b) w = b;
+  }
+  const rect = w.getBoundingClientRect();
+  const ghost = w.cloneNode(true) as HTMLElement;
+  ghost.classList.remove('sel', 'preview');
   ghost.classList.add('ghost');
+  delete ghost.dataset['path'];
+  ghost.removeAttribute('title');
+  ghost.style.transform = 'none';
+  if (w.classList.contains('scorebox')) {
+    ghost.textContent = w.title;
+    ghost.classList.add('ghostbox');
+    ghost.style.width = `${Math.min(rect.width, 260)}px`;
+    ghost.style.height = `${Math.min(rect.height, 140)}px`;
+  } else {
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+  }
+  return { ghost, rect };
+}
+
+function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
+  // the press moves to the page: the widget it began on is redrawn (or slides away) while it moves
+  try {
+    document.documentElement.setPointerCapture(ev.pointerId);
+  } catch {
+    // fine: the window still hears the pointer
+  }
+  if ('proto' in source && ui.panel === 'catalog') {
+    // the catalog gets out of the way
+    ui.panel = 'none';
+    render();
+  }
+  const { ghost, rect } = ghostOf(source, node);
   document.body.appendChild(ghost);
-  drag = { source, ghost, drop: null, overTrash: false };
+  const w = Number.parseFloat(ghost.style.width);
+  const h = Number.parseFloat(ghost.style.height);
+  drag = {
+    source,
+    ghost,
+    off: { x: Math.min(ev.clientX - rect.left, w - 10), y: Math.min(ev.clientY - rect.top, h - 10) },
+    base: ui.geometry,
+    drop: null,
+    overTrash: false,
+    shown: '',
+  };
   if ('path' in source) $('trash').hidden = false;
   moveDrag(ev);
 }
+
+/** Draw the notation for what the drag would do now: the result of the drop, pale where the object lands. */
+function show(d: Drag): void {
+  const sel = ui.sel;
+  ui.sel = null;
+  const src = d.source;
+  const drop = d.drop;
+  const ok =
+    !!drop &&
+    preview(
+      () =>
+        'proto' in src
+          ? K.insert(S, root(), drop.score, drop.index, src.proto)
+          : K.move(S, root(), src.path, drop.score, drop.index),
+      (at) => {
+        renderHeader();
+        renderNotation();
+        if (at.path) pale(at.path);
+      },
+    );
+  if (!ok) {
+    // a refused drop is no drop
+    d.drop = null;
+    renderHeader();
+    renderNotation();
+    if (d.overTrash && 'path' in src) pale(src.path);
+  }
+  ui.sel = sel;
+}
+
 function moveDrag(ev: PointerEvent): void {
   const d = drag;
   if (!d) return;
-  d.ghost.style.left = `${ev.clientX}px`;
-  d.ghost.style.top = `${ev.clientY}px`;
+  d.ghost.style.left = `${ev.clientX - d.off.x}px`;
+  d.ghost.style.top = `${ev.clientY - d.off.y}px`;
   const tr = $('trash').getBoundingClientRect();
   const fromScore = 'path' in d.source ? d.source.path : null;
   d.overTrash =
@@ -40,9 +130,8 @@ function moveDrag(ev: PointerEvent): void {
     ev.clientY >= tr.top - 10 &&
     ev.clientY <= tr.bottom + 10;
   $('trash').classList.toggle('over', d.overTrash);
-  const { drops, ...geom } = ui.geometry;
-  const notation = $('notation');
-  const box = notation.getBoundingClientRect();
+  const { drops, ...geom } = d.base;
+  const box = $('notation').getBoundingClientRect();
   const mainP = geom.land ? ev.clientX - box.left : ev.clientY - box.top;
   const crossP = geom.land ? ev.clientY - box.top : ev.clientX - box.left;
   const inside =
@@ -54,36 +143,18 @@ function moveDrag(ev: PointerEvent): void {
   if (inside && !d.overTrash && drops.length) {
     const bd = Math.min(...drops.map((x) => Math.abs(x.main - mainP)));
     const near = drops.filter((x) => Math.abs(x.main - mainP) <= bd + 14);
-    // beside the braces means inside; beyond the line means outside
-    const deep = geom.land ? crossP > geom.axis + 20 : crossP < geom.axis - 12;
+    // toward the boxes' side means inside; beyond the line means outside
+    const deep = crossP < geom.axis - 12;
     for (const x of near) if (!best || (deep ? x.depth > best.depth : x.depth < best.depth)) best = x;
     // never into itself
     if (fromScore && best && startsWith(best.score, fromScore)) best = null;
   }
   d.drop = best;
-  let mark = notation.querySelector<HTMLElement>('.dropmark');
-  if (best) {
-    if (!mark) {
-      mark = el('div', 'dropmark');
-      notation.appendChild(mark);
-    }
-    const len = 70;
-    const c = geom.axis;
-    if (geom.land)
-      Object.assign(mark.style, {
-        left: `${best.main - 2}px`,
-        top: `${c - len / 2}px`,
-        width: '4px',
-        height: `${len}px`,
-      });
-    else
-      Object.assign(mark.style, {
-        top: `${best.main - 2}px`,
-        left: `${c - len / 2 - best.depth * 8}px`,
-        height: '4px',
-        width: `${len}px`,
-      });
-  } else mark?.remove();
+  const key = d.overTrash ? 'trash' : best ? `${best.score.join('.')}:${best.index}` : '';
+  if (key !== d.shown) {
+    d.shown = key;
+    show(d);
+  }
 }
 function endDrag(): void {
   const d = drag;
@@ -92,19 +163,13 @@ function endDrag(): void {
   d.ghost.remove();
   $('trash').hidden = true;
   $('trash').classList.remove('over');
-  $('notation').querySelector('.dropmark')?.remove();
   const src = d.source;
-  if ('path' in src && d.overTrash) {
-    deleteAt(src.path);
-    return;
-  }
   const drop = d.drop;
-  if (!drop) return;
-  if ('proto' in src) {
-    addFromCatalog(src.proto, drop.score, drop.index);
-    return;
-  }
-  moveTo(src.path, drop.score, drop.index);
+  if ('path' in src && d.overTrash) deleteAt(src.path);
+  else if (drop && 'proto' in src) addFromCatalog(src.proto, drop.score, drop.index);
+  else if (drop && 'path' in src) moveTo(src.path, drop.score, drop.index);
+  // whatever happened, draw the score as it now is
+  render();
 }
 
 /** Bind the pointer protocol to a container; `sourceOf` finds what a press is on. */
@@ -141,12 +206,7 @@ export function bindPointer(
           }
         }
         dragging = true;
-        try {
-          t.node.setPointerCapture(e.pointerId);
-        } catch {
-          // fine
-        }
-        startDrag(t.source, e, t.node.querySelector('.glyph') ?? t.node);
+        startDrag(t.source, e, t.node);
       }
       moveDrag(e);
       e.preventDefault();

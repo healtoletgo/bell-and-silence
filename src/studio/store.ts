@@ -166,6 +166,21 @@ export function layoutError(id: string): string | null {
     return err instanceof Error ? err.message : String(err);
   }
 }
+/** Try an edit, let `draw` show the result, then put everything back: the drop preview. False when refused. */
+export function preview(fn: () => K.At, draw: (at: K.At) => void): boolean {
+  const before = snap();
+  try {
+    const at = fn();
+    doc.root = at.root;
+    if (doc.root && K.hasCycle(S, doc.root)) return false;
+    draw(at);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    restoreSnap(before);
+  }
+}
 /** Snapshot, change, refuse cycles and unplayable scores, keep, redraw; `label` offers Undo. */
 export function mutate<T>(fn: () => T, label?: string): T | undefined {
   const before = snap();

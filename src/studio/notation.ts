@@ -8,10 +8,8 @@ import { type Geometry, ui } from './ui.ts';
 
 // ---------- glyphs ----------
 const G: Readonly<Record<string, string>> = {
-  bell: '<path d="M6 17h12M8 17V11a4 4 0 0 1 8 0v6M12 5v2M11 20h2" />',
-  bowl: '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3" />',
-  tingsha: '<circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/><path d="M7 10C8 5 16 5 17 10" />',
-  chime: '<path d="M4 4h16M7 4v12M12 4v9M17 4v14" /><circle cx="12" cy="18" r="2"/>',
+  // every bell, whatever its family, is drawn as one abstract bowl and striker
+  bell: '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3" />',
   text: '<path d="M7 7c-2 1-3 3-3 6h4v-4H5.5M17 7c-2 1-3 3-3 6h4v-4h-2.5" />',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5" />',
   sound: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />',
@@ -26,7 +24,7 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const k = K.kindOf(S, id);
   if (k !== 'bell') g.classList.add('media');
   if (modified) g.classList.add('mod');
-  g.innerHTML = glyphSvg(K.resolve(S, id, 'icon') ?? k ?? 'score');
+  g.innerHTML = glyphSvg(k === 'bell' ? 'bell' : (K.resolve(S, id, 'icon') ?? k ?? 'score'));
   return g;
 }
 

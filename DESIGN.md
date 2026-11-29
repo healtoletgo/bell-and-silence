@@ -540,6 +540,11 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **Sheets** are one component: a header (glyph if any, title, × to close) and a body. The
   catalog is a sheet titled "Add to the score"; + only opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
+- **Dragging** carries the widget itself (a row with its name, a catalog card, a score's box
+  with its name). The score shows, pale, what dropping there would make: the real result, laid
+  out, times and all; a drop the score would refuse shows nothing and does nothing. Dragging from
+  the catalog closes it.
+- **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
   the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this

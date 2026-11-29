@@ -1263,18 +1263,25 @@ td.acts {
   font-size: 17px;
   white-space: nowrap;
 }
-.dropmark {
-  position: absolute;
-  background: var(--sage);
-  border-radius: 2px;
-  pointer-events: none;
+.notation .preview {
+  opacity: 0.4;
 }
 .ghost {
   position: fixed;
   z-index: 40;
+  margin: 0;
   pointer-events: none;
-  opacity: 0.9;
-  transform: translate(-50%, -50%);
+  opacity: 0.92;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18));
+}
+.ghost.ghostbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  color: var(--ink);
+  font-size: 16px;
+  background: color-mix(in srgb, var(--leaf) 45%, var(--bg));
 }
 .fab {
   position: fixed;

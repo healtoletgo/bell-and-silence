@@ -6,15 +6,10 @@ import { get, obj, resolve, restore, same, set } from './model.ts';
 import { derivedName, displayName } from './names.ts';
 import type { Own, PropKey, Store } from './types.ts';
 
-/** The icon for a bell's family. */
-const glyph = (family: string): string =>
-  /bowl/i.test(family) ? 'bowl' : /tingsha/i.test(family) ? 'tingsha' : /chime/i.test(family) ? 'chime' : 'bell';
-
 /** The values a bell object keeps for a patch: its bell (unnamed), its shaping and its mallet. */
 export function ownOfPatch(p: Patch, name: string): Own {
   const own: Own = {
     name,
-    icon: glyph(p.bell.metadata.family ?? ''),
     bell: { ...structuredClone(p.bell), name: '' },
   };
   if (p.bell.metadata.notes) own.notes = p.bell.metadata.notes;
