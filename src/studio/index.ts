@@ -11,7 +11,7 @@ import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './no
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
 import { baseOf, bellCatalog, doc, doUndo, draftOf, isDraft, mutate, root, S, wasDamaged } from './store.ts';
-import { setRender, ui } from './ui.ts';
+import { setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
 /** Home is the catalog's practices, pieces and bells: a tap opens one (a bell on the bell screen). */
@@ -58,6 +58,9 @@ function render(): void {
     render();
     return;
   }
+  // the panel's room first, so the score is laid out in the room it has
+  const paneled = ui.panel === 'catalog' || sheetOpen();
+  $('editor').classList.toggle('paneled', paneled);
   try {
     renderHeader();
     ui.geometry = renderNotation();
@@ -71,7 +74,13 @@ function render(): void {
   }
   renderCatalog();
   renderSheet();
+  fitPanel();
   $('plus').setAttribute('aria-expanded', String(ui.panel === 'catalog'));
+}
+/** Upright, the open panel's height is the room it takes from the bottom of the score. */
+function fitPanel(): void {
+  const open = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
+  $('editor').style.setProperty('--panel-h', `${open?.offsetHeight ?? 0}px`);
 }
 function select(path: number[]): void {
   if (ui.sel?.join('.') !== path.join('.')) ui.moreOpen = false;
@@ -79,18 +88,14 @@ function select(path: number[]): void {
   ui.panel = 'sheet';
   ui.keeping = false;
   render();
-  revealAbove(path);
+  reveal(path);
 }
-/** Upright, the sheet covers the score's lower part: scroll the selection up into what shows. */
-function revealAbove(path: number[]): void {
-  if (landscape.matches || !path.length) return;
+/** Scroll the selection into what shows of the score, now that the panel has taken its room. */
+function reveal(path: number[]): void {
+  if (!path.length) return;
   requestAnimationFrame(() => {
     const node = document.querySelector(`#canvas [data-path="${path.join('.')}"]`);
-    // where the sheet will rest, not where it is while it slides in
-    const top = window.innerHeight - $('sheet').offsetHeight;
-    if (!node) return;
-    const r = node.getBoundingClientRect();
-    if (r.bottom > top - 16) $('canvas').scrollBy({ top: r.bottom - top + 48, behavior: 'smooth' });
+    node?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   });
 }
 function clearSel(): void {
@@ -203,6 +208,10 @@ export function installStudio(): void {
     lastWidth = w;
     render();
   }).observe($('canvas'));
+  // a sheet grows and shrinks (More opened, a list longer): its room follows
+  const panels = new ResizeObserver(fitPanel);
+  panels.observe($('sheet'));
+  panels.observe($('catalog'));
   render();
   if (wasDamaged()) toast('Some kept scores could not be read. A copy of everything was kept in this browser.');
 }

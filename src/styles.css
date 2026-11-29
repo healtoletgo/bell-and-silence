@@ -1108,15 +1108,20 @@ td.acts {
   overflow: hidden auto;
   touch-action: pan-y;
   overscroll-behavior: contain;
-  /* room to lift the last row above a sheet (at most 62vh) */
-  padding-bottom: 64vh;
+}
+/* an open panel takes its room from the score, never covers it: the score is centred in what
+   is left, and all of it scrolls into view (--panel-h is the open sheet's height, upright) */
+.editor.paneled .canvas {
+  margin-bottom: var(--panel-h, 0px);
 }
 @media (orientation: landscape) {
   .canvas {
     overflow: auto hidden;
     touch-action: pan-x;
-    padding-bottom: 0;
-    padding-right: min(420px, 46vw);
+  }
+  .editor.paneled .canvas {
+    margin-bottom: 0;
+    margin-right: min(400px, 44vw);
   }
   .scorebox {
     touch-action: pan-x;
