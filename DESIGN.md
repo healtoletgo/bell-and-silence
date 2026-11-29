@@ -508,6 +508,10 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   hush and "complete" keep their meanings.
 - Pause is disabled while preparing and once the practice is complete. `hush` cancels a strike
   not yet sounded outright (so a bell due during Pause's fade is not heard faintly, then again).
+- **Notation:** landscape (any width) runs the score across; portrait runs it down. The canvas
+  scrolls along the score only, and the notation fits the other axis. Every bell, text, image and
+  sound shows its name beside it (under it, across), with its length under that; a silence or fill
+  is its length, with a name only when it has its own.
 - Holes, named: a closing that holds an unknown-length item has no `closingAt` (End is disabled);
   no unbounded play; End finishes the whole practice, not a nested score; the strike
   disc has no timeline, so no Pause or End; no lock-screen controls.
