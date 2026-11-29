@@ -551,6 +551,11 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   breaths, A bell sometime) are building blocks in the catalog. Retired built-ins (Reminders,
   Random reminders, Guided sit) stay defined, unlisted, so scores saved from them still open.
   The changed mark shows only your changes, never a built-in's own parts.
+- **The catalog** is in sections, one per kind, labelled with the kind's plural. A nested score's
+  box shows its plain name in its far corner. A silence's sheet is titled as the timeline shows
+  it (its own name, else its length); a silence that fills has the three-dot glyph. A sheet's
+  actions stay pinned at its foot. Messages name the thing: "Deleted Earth.". Repeat choices:
+  No repeat / Up to… / As many as fit. Lengths past an hour read in hours (2 h, 1:05:00).
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
   the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this

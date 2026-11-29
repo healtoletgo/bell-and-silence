@@ -15,6 +15,8 @@ const G: Readonly<Record<string, string>> = {
   sound: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />',
   score: '<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M12 7h7M12 12h7M12 17h7" />',
   silence: '<path d="M12 4v16" />',
+  // a silence that fills: three dots, as on the timeline
+  fill: '<circle cx="12" cy="6" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18" r="1.4" fill="currentColor"/>',
 };
 const glyphSvg = (name: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
@@ -24,7 +26,13 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const k = K.kindOf(S, id);
   if (k !== 'bell') g.classList.add('media');
   if (modified) g.classList.add('mod');
-  g.innerHTML = glyphSvg(k === 'bell' ? 'bell' : (K.resolve(S, id, 'icon') ?? k ?? 'score'));
+  const name =
+    k === 'bell'
+      ? 'bell'
+      : k === 'silence' && K.resolve(S, id, 'length') === 'fill'
+        ? 'fill'
+        : (K.resolve(S, id, 'icon') ?? k ?? 'score');
+  g.innerHTML = glyphSvg(name);
   return g;
 }
 
@@ -33,6 +41,12 @@ export const landscape = window.matchMedia('(orientation: landscape)');
 
 // ---------- the header ----------
 let lastLayout: Layout | null = null;
+/** The laid-out item at a path in the score on screen, if there is one. */
+export function laidOut(path: readonly number[]): Item | null {
+  let it: Item | undefined = lastLayout?.item;
+  for (const i of path) it = it?.children?.[i];
+  return it ?? null;
+}
 export function renderHeader(): void {
   const r = root();
   const L = K.layout(S, r, lengthOf(r));
@@ -387,6 +401,11 @@ export function renderNotation(): Geometry {
     Object.assign(back.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${z.x - a.x}px`, height: `${z.y - a.y}px` });
     backs.push(back);
     if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t);
+    // its name, quietly, in its far corner
+    // its plain name: the repeat is on the arrow, so no change words here
+    const nm = el('div', 'boxname', K.resolve(S, b.it.id, 'name') || K.displayName(S, b.it.id));
+    if (land) place(nm, m2 - 12, c1 + 8, 'translate(-100%, 0)');
+    else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     const rep = K.repeatOf(S, b.it.id);
     if (rep == null) {
       if (changedHere(b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);

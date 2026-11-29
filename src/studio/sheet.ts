@@ -9,7 +9,7 @@ import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } fr
 import * as K from '../score/index.ts';
 import { addFromCatalog, deleteAt, duplicateAt, keepAt, openKept } from './edit.ts';
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
-import { glyphEl } from './notation.ts';
+import { glyphEl, laidOut } from './notation.ts';
 import { playObject } from './player.ts';
 import { doc, lengthOf, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
@@ -37,17 +37,23 @@ export function renderCatalog(): void {
   cat.prepend(sheetHead(null, 'Add to the score'));
   const strip = $('strip');
   strip.textContent = '';
-  catalogIds().forEach((group, gi) => {
-    if (gi) strip.appendChild(el('span', 'sep'));
+  // one section per kind, labelled with the kind's plural
+  for (const group of catalogIds()) {
+    const k = group[0] ? K.kindOf(S, group[0]) : null;
+    const sec = el('div', 'cgroup');
+    sec.appendChild(el('span', 'clabel', k ? K.KIND[k].plural : ''));
+    const row = el('div', 'crow');
     for (const id of group) {
       const c = el('button', `card${S.user[id] ? ' kept' : ''}`);
       c.type = 'button';
       c.dataset['proto'] = id;
       c.append(glyphEl(id), el('span', null, K.displayName(S, id)));
       c.title = 'Tap to add; drag to place';
-      strip.appendChild(c);
+      row.appendChild(c);
     }
-  });
+    sec.appendChild(row);
+    strip.appendChild(sec);
+  }
 }
 export { addFromCatalog };
 
@@ -91,6 +97,14 @@ function sheetHead(glyph: Node | null, title: string): HTMLElement {
   return head;
 }
 
+/** A sheet's title is what the timeline calls the thing: a silence by its own name, else its length. */
+function sheetTitle(id: string, kind: Kind, path: readonly number[]): string {
+  if (kind !== 'silence' || K.obj(S, id).own.name) return K.displayName(S, id);
+  const it = laidOut(path);
+  if (it?.lenRange && it.known === false) return K.fmtRange(it.lenRange);
+  return it ? K.fmtLen(it.len) : K.displayName(S, id);
+}
+
 export function renderSheet(): void {
   const sh = $('sheet');
   slide(sh, sheetOpen());
@@ -106,7 +120,7 @@ export function renderSheet(): void {
   }
   const scroll = sh.scrollTop;
   sh.textContent = '';
-  const head = sheetHead(glyphEl(id), K.displayName(S, id));
+  const head = sheetHead(glyphEl(id), sheetTitle(id, kind, path));
   sh.appendChild(head);
   const own = () => K.obj(S, id).own;
   const c: Ctx = {
@@ -240,7 +254,7 @@ function actions(c: Ctx): void {
     act('Duplicate', () => duplicateAt(c.path));
     act('Delete', () => deleteAt(c.path), 'danger');
   }
-  act('Keep', () => {
+  act('Keep in the catalog', () => {
     ui.keeping = !ui.keeping;
     render();
   });
@@ -584,7 +598,7 @@ function repeatEditor(c: Ctx): void {
   body.appendChild(
     seg(
       [
-        ['Once', 'once'],
+        ['No repeat', 'once'],
         ['Up to…', 'upto'],
         ['As many as fit', 'all'],
       ],

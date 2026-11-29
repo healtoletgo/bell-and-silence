@@ -63,11 +63,16 @@ export function addFromCatalog(protoId: string, scorePath?: number[], index?: nu
     render();
   }
 }
+/** The name of what is at a path, for a message about it. */
+const nameAt = (path: number[]): string => {
+  const id = K.at(S, root(), path);
+  return id ? K.displayName(S, id) : 'it';
+};
 export const deleteAt = (path: number[]): void => {
-  edit(() => K.remove(S, root(), path), 'Deleted.');
+  edit(() => K.remove(S, root(), path), `Deleted ${nameAt(path)}.`);
 };
 export const duplicateAt = (path: number[]): void => {
-  edit(() => K.duplicateAt(S, root(), path), 'Duplicated.');
+  edit(() => K.duplicateAt(S, root(), path), `Duplicated ${nameAt(path)}.`);
 };
 export function keepAt(path: number[], name: string): void {
   if (edit(() => K.keepAt(S, root(), path, name), `Kept ${name}. It is in the catalog now.`)) {

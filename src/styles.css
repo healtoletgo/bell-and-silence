@@ -995,6 +995,10 @@ td.acts {
 .practices button:hover .pname {
   color: var(--accent);
 }
+.homenote #openBells {
+  font-size: 17px;
+  color: var(--ink);
+}
 .homenote {
   color: var(--muted);
   font-size: 14px;
@@ -1399,11 +1403,33 @@ body.dragging {
 .card:hover .glyph {
   box-shadow: 0 0 0 1px var(--accent);
 }
-.sep {
+.cgroup {
   flex: none;
-  width: 1px;
-  background: var(--line);
-  margin: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cgroup + .cgroup {
+  margin-left: 14px;
+}
+.clabel {
+  font-family: var(--f-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-left: 6px;
+}
+.crow {
+  display: flex;
+  gap: 6px;
+}
+.boxname {
+  position: absolute;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .sheet {
   left: 0;
@@ -1587,6 +1613,12 @@ body.dragging {
   gap: 6px 20px;
   padding: 14px 0 4px;
   border-top: 1px solid var(--line);
+  /* the actions stay in reach, however long the sheet */
+  position: sticky;
+  bottom: calc(-24px - env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
 }
 .actions2 .danger {
   color: var(--warn);
@@ -1611,16 +1643,32 @@ body.dragging {
   .sheet {
     transform: translateX(100%);
   }
+  /* across, the brand is smaller so the practices show */
+  .hhead {
+    margin: 4px 0 14px;
+  }
+  .logo {
+    gap: 8px;
+  }
+  .logo svg {
+    width: 54px;
+    height: 39px;
+  }
   /* the catalog's cards wrap in rows down the side sheet */
   .strip {
     flex-wrap: wrap;
     overflow: visible;
     touch-action: pan-y;
   }
-  .sep {
+  .cgroup {
     flex-basis: 100%;
-    height: 1px;
-    margin: 6px 0;
+    margin-bottom: 6px;
+  }
+  .cgroup + .cgroup {
+    margin-left: 0;
+  }
+  .crow {
+    flex-wrap: wrap;
   }
   .sheet {
     top: 0;
