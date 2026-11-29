@@ -1,0 +1,237 @@
+// The body (src/physio): breath, the heart coupled to it, and determinism.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { rng } from '../src/engine/math.ts';
+import { Body, DT, rmssd, type Settings, type Shape } from '../src/physio/engine.ts';
+
+/** A body told from the start, so its first breath and its heart's first calibration are as told. */
+const body = (seed: number, given: Partial<Settings> = {}): Body => new Body(seed, { given });
+interface Edit {
+  t: number;
+  fn: (b: Body) => void;
+}
+/** Advance in chunks, applying timed changes at the same simulation step whatever the chunk size. */
+function drive(b: Body, T: number, chunk: number, script: Edit[] = [], each?: (b: Body) => void): void {
+  const s = script.slice();
+  let t = 0;
+  while (t < T) {
+    t = Math.min(T, t + chunk);
+    for (let e = s[0]; e && e.t <= t; e = s[0]) {
+      b.advanceTo(e.t, each);
+      s.shift();
+      e.fn(b);
+    }
+    b.advanceTo(t, each);
+  }
+}
+const breaths = (b: Body) => b.drain().filter((e) => !e.type.startsWith('heart'));
+
+test('integrated airflow equals the change in expansion', () => {
+  const b = body(7);
+  let acc = 0;
+  let err = 0;
+  b.advanceTo(180, (b) => {
+    acc += b.airflow * DT;
+    err = Math.max(err, Math.abs(acc - b.expansion));
+  });
+  assert.ok(err < 0.01, `largest error ${err}`);
+});
+
+test('a full hold keeps the expansion with no airflow; an empty hold rests at 0', () => {
+  const b = body(7, { timing: [4, 4, 4, 4], depth: 0.65 });
+  let seen = 0;
+  b.advanceTo(64, (b) => {
+    if (b.phase === 'holdFull') {
+      seen++;
+      assert.equal(b.airflow, 0);
+      assert.ok(Math.abs(b.expansion - 0.65) < 1e-12, `expansion ${b.expansion}`);
+    }
+    if (b.phase === 'holdEmpty') {
+      seen++;
+      assert.equal(b.airflow, 0);
+      assert.equal(b.expansion, 0);
+    }
+    assert.equal(b.frame().breath.holding, b.phase === 'holdFull' || b.phase === 'holdEmpty');
+  });
+  assert.ok(seen > 2000, `${seen} steps of hold`);
+});
+
+test('zero-length holds leave no gap and no hold events', () => {
+  const b = body(7, { timing: [5, 0, 5, 0] });
+  let last = b.expansion;
+  let jump = 0;
+  b.advanceTo(60, (b) => {
+    jump = Math.max(jump, Math.abs(b.expansion - last));
+    last = b.expansion;
+    assert.ok(Number.isFinite(b.expansion + b.airflow));
+  });
+  assert.ok(jump < 0.01, `largest step ${jump}`);
+  assert.deepEqual(
+    breaths(b).filter((e) => e.type.startsWith('hold')),
+    [],
+  );
+});
+
+test('a set timing is kept exactly, and the heart beats through the holds', () => {
+  const b = body(7, { timing: [4, 7, 8, 0] });
+  b.advanceTo(100);
+  const all = b.drain();
+  const ev = all.filter((e) => !e.type.startsWith('heart'));
+  const want: Record<string, number> = { inhaleStart: 4, holdFullStart: 7, exhaleStart: 8 };
+  ev.slice(0, -1).forEach((e, i) => {
+    const next = ev[i + 1];
+    assert.ok(next && Math.abs(next.t - e.t - (want[e.type] ?? Number.NaN)) < 1e-9, `${e.type} at ${e.t}`);
+  });
+  const s1 = all.filter((e) => e.type === 'heartS1');
+  const holds = ev.filter((e) => e.type === 'holdFullStart' && e.t + 7 < 100);
+  assert.ok(holds.length >= 4);
+  for (const h of holds) {
+    const beats = s1.filter((x) => x.t >= h.t && x.t < h.t + 7).length;
+    assert.ok(beats >= 5, `${beats} beats in the hold at ${h.t}`);
+  }
+});
+
+test('a pattern takes over at the next breath, and the expansion never jumps', () => {
+  const b = new Body(7);
+  let last = b.expansion;
+  let jump = 0;
+  const each = (b: Body): void => {
+    jump = Math.max(jump, Math.abs(b.expansion - last));
+    last = b.expansion;
+  };
+  drive(
+    b,
+    120,
+    1 / 60,
+    [
+      { t: 11.3, fn: (b) => b.setPattern({ inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 }) },
+      { t: 47.7, fn: (b) => b.setPattern({ inhale: 2, holdIn: 0, exhale: 9, holdOut: 0 }) },
+      { t: 80.1, fn: (b) => b.setPattern(null) },
+    ],
+    each,
+  );
+  assert.ok(jump < 0.01, `largest step ${jump}`);
+  const ev = breaths(b);
+  const box = ev.filter((e) => e.t > 20 && e.t < 44 && e.type === 'holdEmptyStart');
+  assert.ok(box.length >= 1, 'the box pattern holds empty');
+  // a pattern outside what a body can do is held to it, not refused
+  b.setPattern({ inhale: 0, holdIn: -1, exhale: 100, holdOut: Number.NaN });
+  b.advanceTo(240);
+  assert.ok(Number.isFinite(b.expansion));
+});
+
+test('a fixed rate with no variability', () => {
+  const b = body(7, { meanRate: 60, rmssd: 0 });
+  b.advanceTo(120);
+  const a = b.intervals.map((x) => x.ms);
+  assert.ok(rmssd(a) < 0.01, `RMSSD ${rmssd(a)}`);
+  assert.ok(Math.abs((a[5] ?? 0) - 1000) < 0.01, `interval ${a[5]}`);
+});
+
+test('the heart rate follows the breath that was generated: faster in, slower out', () => {
+  const b = body(7, { timing: [5, 0, 5, 0], coherence: 1, rmssd: 50 });
+  const sum = { inhale: 0, exhale: 0 };
+  const count = { inhale: 0, exhale: 0 };
+  b.advanceTo(200, (b) => {
+    if (b.t < 20 || (b.phase !== 'inhale' && b.phase !== 'exhale')) return;
+    sum[b.phase] += 60000 / b.intervalMs;
+    count[b.phase]++;
+  });
+  const [i, e] = [sum.inhale / count.inhale, sum.exhale / count.exhale];
+  assert.ok(i > e + 1, `inhale ${i} bpm, exhale ${e} bpm`);
+});
+
+test('rate, RMSSD and coherence can be set independently', () => {
+  for (const [meanRate, target, coherence] of [
+    [55, 15, 0.1],
+    [55, 70, 0.9],
+    [95, 60, 0.9],
+    [95, 15, 0.1],
+    [70, 60, 0.1],
+  ] as const) {
+    const b = body(11, { meanRate, rmssd: target, coherence });
+    b.advanceTo(300);
+    const a = b.intervals.filter((x) => x.t > 20).map((x) => x.ms);
+    const rate = 60000 / (a.reduce((x, y) => x + y, 0) / a.length);
+    const got = rmssd(a);
+    const row = `${meanRate}/${target}/${coherence} gave ${rate.toFixed(1)}/${got.toFixed(1)}`;
+    assert.ok(Math.abs(rate - meanRate) <= 3, row);
+    assert.ok(Math.abs(got - target) <= 0.25 * target, row);
+  }
+});
+
+test('1,200 rate edits a minute lose, double or reorder no beat', () => {
+  const r = rng(3, 'edits');
+  const script: Edit[] = [];
+  for (let t = 0.05; t < 60; t += 0.05) {
+    const v = 45 + 80 * r();
+    script.push({ t, fn: (b) => b.set({ meanRate: v }) });
+  }
+  const b = new Body(7);
+  drive(b, 60, 1 / 60, script);
+  const ev = b.drain();
+  assert.ok(
+    ev.every((e, i) => i === 0 || e.t >= (ev[i - 1]?.t ?? 0)),
+    'events in time order',
+  );
+  const hearts = ev.filter((e) => e.type.startsWith('heart'));
+  // first and second sounds alternate: none lost, doubled or out of place
+  hearts.forEach((e, i) => {
+    assert.equal(e.type, i % 2 ? 'heartS2' : 'heartS1', `sound ${i} at ${e.t}`);
+    assert.ok(e.strength !== undefined && e.strength > 0 && e.strength <= 1);
+  });
+  const s1 = hearts.filter((e) => e.type === 'heartS1');
+  assert.ok(s1.length > 40, `${s1.length} beats`);
+  s1.slice(1).forEach((e, i) => {
+    const ms = (e.t - (s1[i]?.t ?? 0)) * 1000;
+    assert.ok(ms >= 429 && ms <= 1581, `interval ${ms} ms`);
+  });
+});
+
+test('the same seed and edits give the same body at 30 or 60 frames a second', () => {
+  const signature = (seed: number, chunk: number): number => {
+    const b = new Body(seed);
+    let h = 0;
+    drive(
+      b,
+      90,
+      chunk,
+      [
+        { t: 10, fn: (b) => b.set({ arousal: 0.7 }) },
+        { t: 30, fn: (b) => b.setPattern({ inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 }) },
+        { t: 60, fn: (b) => b.set({ rmssd: 20 }) },
+      ],
+      (b) => {
+        h = (Math.imul(h, 31) + Math.round(b.expansion * 1e9) + Math.round(b.intervalMs * 1e6)) | 0;
+      },
+    );
+    for (const x of b.intervals) h = (Math.imul(h, 31) + Math.round(x.t * 1e9)) | 0;
+    return h;
+  };
+  assert.equal(signature(5, 1 / 60), signature(5, 1 / 30));
+  assert.notEqual(signature(5, 1 / 60), signature(6, 1 / 60));
+});
+
+test('values are typed: one outside its range is refused, and nothing is set', () => {
+  const b = new Body(7);
+  assert.throws(() => b.set({ inhaleShape: 'huge' as Shape }), RangeError);
+  assert.throws(() => b.set({ coherence: 0.5, meanRate: 400 }), RangeError);
+  assert.throws(() => b.set({ timing: [4, 0, 0.1, 0] }), RangeError);
+  const twin = new Body(7);
+  b.advanceTo(30);
+  twin.advanceTo(30);
+  assert.deepEqual(b.frame(), twin.frame());
+});
+
+test('a level glides to where it is set; the frame stays within its bounds', () => {
+  const b = new Body(7);
+  assert.equal(b.levels.arousal, 0.25);
+  b.set({ arousal: 0.9 });
+  b.advanceTo(5, (b) => {
+    const f = b.frame();
+    assert.ok(f.breath.expansion >= 0 && f.breath.expansion <= 1);
+    assert.ok(f.heart.pulse >= 0 && f.heart.pulse <= 1);
+    assert.ok(f.heart.rate > 37 && f.heart.rate < 140);
+  });
+  assert.ok(b.levels.arousal > 0.25 && b.levels.arousal < 0.9, `arousal ${b.levels.arousal}`);
+});

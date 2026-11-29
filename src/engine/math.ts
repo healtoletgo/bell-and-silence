@@ -1,4 +1,4 @@
-// Complex numbers, decibels, damping and a seeded random source.
+// Complex numbers, decibels, damping, clamping and a seeded random source (shared with src/physio).
 import type { Complex } from './types.ts';
 
 const LN1000 = Math.log(1000);
@@ -17,6 +17,8 @@ export const cxMul = (a: Complex, b: Complex): Complex => ({
 export const cxAdd = (a: Complex, b: Complex): Complex => ({ re: a.re + b.re, im: a.im + b.im });
 export const dbToLin = (db: number): number => 10 ** (db / 20);
 export const linToDb = (x: number): number => 20 * Math.log10(Math.max(x, 1e-12));
+/** x held within lo..hi. */
+export const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(x, hi));
 
 /** The value at i, which the caller knows is there. */
 export function at<T>(xs: ArrayLike<T>, i: number): T {
@@ -46,8 +48,9 @@ export interface Random {
   normal(): number;
 }
 
-export function rng(seed: string | number): Random {
-  let a = hashString(String(seed)) >>> 0;
+/** A random source for a seed; a named `stream` of it is independent of its other streams. */
+export function rng(seed: string | number, stream?: string): Random {
+  let a = hashString(stream === undefined ? String(seed) : `${seed}/${stream}`) >>> 0;
   const next = (): number => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
