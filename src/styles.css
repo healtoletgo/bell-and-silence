@@ -1269,9 +1269,13 @@ body.dragging {
   filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
   transition: opacity 0.12s ease;
 }
-/* over a place, the object stands in the score itself; the carried copy steps aside */
-.ghost.snapped {
-  opacity: 0;
+/* where the carried object would land: a gap it fills */
+.notation .hole {
+  visibility: hidden;
+}
+/* off the timeline it floats, lifted; on it, it rides the line */
+.ghost:not(.riding) {
+  scale: 1.04;
 }
 /* the selected object is its own handle */
 .notation .sel[data-path] {

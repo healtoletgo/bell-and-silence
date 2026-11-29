@@ -403,7 +403,11 @@ export function renderNotation(): Geometry {
       // down, its length starts where item names do (axis + 39: half a glyph and the name's gap)
       // across, its length on the names' line (glyph's half, 23, and their gap, 8), centred under it
       n.style.padding = land ? '31px 4px 4px' : '10px 10px 10px 49px';
-      if (land) ann.style.textAlign = 'center';
+      if (land) {
+        ann.style.textAlign = 'center';
+        n.style.justifyContent = 'center';
+        n.style.alignItems = 'flex-start';
+      }
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
@@ -418,7 +422,11 @@ export function renderNotation(): Geometry {
       ownName(ann, r);
       n.appendChild(ann);
       n.style.padding = land ? '31px 4px 4px' : '10px 10px 10px 49px';
-      if (land) ann.style.textAlign = 'center';
+      if (land) {
+        ann.style.textAlign = 'center';
+        n.style.justifyContent = 'center';
+        n.style.alignItems = 'flex-start';
+      }
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };

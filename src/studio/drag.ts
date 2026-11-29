@@ -1,7 +1,8 @@
 // Drag and drop: one pointer protocol for score items and catalog rows. A tap selects (or adds);
 // moving a selected item (or its grip), or a catalog row, lifts the widget, as a browser tab is
-// dragged: over a place, the score makes room and the object stands there, the others sliding
-// aside; anywhere else it floats over the page, and its old place shows pale.
+// dragged: it stays under the pointer. Near the timeline it slides along it, and the score opens a
+// gap where it would land, the others sliding aside; pulled away, it floats over the page, and
+// its old place shows pale (a drop there changes nothing).
 // Dropping on the notation places; dropping on the trash deletes.
 import { $ } from '../dom.ts';
 import * as K from '../score/index.ts';
@@ -25,6 +26,8 @@ interface Drag {
   overTrash: boolean;
   /** what the notation shows now: '' the score as it is, 'trash', or a drop's key */
   shown: string;
+  /** where on the cross axis the widget rides while it is on the timeline (its own place); null to float */
+  rail: number | null;
 }
 let drag: Drag | null = null;
 const startsWith = (a: readonly number[], prefix: readonly number[]): boolean =>
@@ -90,6 +93,7 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
     drop: null,
     overTrash: false,
     shown: '',
+    rail: 'path' in source ? (ui.geometry.land ? rect.top : rect.left) : null,
   };
   if ('path' in source) {
     $('trash').hidden = false;
@@ -115,6 +119,11 @@ function hold(node: HTMLElement): void {
   holder.appendChild(node);
 }
 
+/** Leave a gap where the object at `path` would stand: the carried widget fills it. */
+function hole(path: readonly number[]): void {
+  for (const n of $('notation').querySelectorAll<HTMLElement>('[data-path]'))
+    if (startsWith(pathOf(n), path)) n.classList.add('hole');
+}
 /** Highlight the widgets of the object at exactly `path`: the one being dragged. */
 function mark(path: readonly number[]): void {
   const key = path.join('.');
@@ -150,16 +159,15 @@ function show(d: Drag): void {
       (at) => {
         renderHeader();
         renderNotation();
-        if (at.path) mark(at.path);
+        if (at.path) hole(at.path);
       },
     );
   if (!ok && !here) d.drop = null;
   if (!ok) {
     renderHeader();
     renderNotation();
-    if ('path' in src) (here ? mark : pale)(src.path);
+    if ('path' in src) (here ? hole : pale)(src.path);
   }
-  d.ghost.classList.toggle('snapped', ok || here);
   hold(d.node);
   ui.sel = sel;
 }
@@ -167,8 +175,6 @@ function show(d: Drag): void {
 function moveDrag(ev: PointerEvent): void {
   const d = drag;
   if (!d) return;
-  d.ghost.style.left = `${ev.clientX - d.off.x}px`;
-  d.ghost.style.top = `${ev.clientY - d.off.y}px`;
   const tr = $('trash').getBoundingClientRect();
   const fromScore = 'path' in d.source ? d.source.path : null;
   d.overTrash =
@@ -182,11 +188,13 @@ function moveDrag(ev: PointerEvent): void {
   const box = $('notation').getBoundingClientRect();
   const mainP = geom.land ? ev.clientX - box.left : ev.clientY - box.top;
   const crossP = geom.land ? ev.clientY - box.top : ev.clientX - box.left;
+  // near the timeline: across, within its band (a tab pulled off its strip floats); down, over the score
   const inside =
     ev.clientX >= box.left - 40 &&
     ev.clientX <= box.right + 40 &&
     ev.clientY >= box.top - 40 &&
-    ev.clientY <= box.bottom + 40;
+    ev.clientY <= box.bottom + 40 &&
+    (!geom.land || Math.abs(crossP - geom.axis) < 110);
   let best: Drop | null = null;
   if (inside && !d.overTrash && drops.length) {
     const bd = Math.min(...drops.map((x) => Math.abs(x.main - mainP)));
@@ -203,6 +211,11 @@ function moveDrag(ev: PointerEvent): void {
     d.shown = key;
     show(d);
   }
+  // the widget follows the pointer; on the timeline it rides it, as a tab rides its strip
+  const rail = d.drop ? d.rail : null;
+  d.ghost.style.left = `${geom.land || rail == null ? ev.clientX - d.off.x : rail}px`;
+  d.ghost.style.top = `${!geom.land || rail == null ? ev.clientY - d.off.y : rail}px`;
+  d.ghost.classList.toggle('riding', rail != null);
 }
 /** End the drag: `apply` makes the drop (or the delete); otherwise nothing changes. Safe to call twice. */
 function endDrag(apply: boolean): void {
