@@ -1,5 +1,5 @@
 // Validation (spec 7.2): what a bell must be before it is compiled. Reads untrusted input.
-import { clamp01 } from '../num.ts';
+import { clamp01 } from './math.ts';
 import { SHAPING_KEYS } from './measure.ts';
 import { ROOMS } from './room.ts';
 import type { Bell, RoomName, Shaping, ShapingKey } from './types.ts';

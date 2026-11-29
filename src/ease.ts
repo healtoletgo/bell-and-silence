@@ -2,7 +2,7 @@
 // critically damped spring. A new target takes over from where the value is and how fast it is
 // already moving, so retargeting never jumps and never snaps back. Pure: no DOM.
 
-import { clamp01 } from './num.ts';
+import { clamp01 } from './engine/math.ts';
 
 /** A value on its way to a target. */
 export interface Eased {

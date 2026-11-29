@@ -5,7 +5,7 @@
 // the aim. Everything eases, so nothing flips or flickers: the halo strengthens before the colour
 // crosses from light to dark, holds through the crossing, and lets go after.
 
-import { type Eased, eased, toward } from './ease.ts';
+import { type Eased, eased, toward } from '../ease.ts';
 import { contrast, css, luminance, mix, type RGB, rgb } from './sky.ts';
 
 export const LIGHT: RGB = rgb('#f7f2e6');

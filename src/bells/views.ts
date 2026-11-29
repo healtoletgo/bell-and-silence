@@ -17,7 +17,7 @@ import {
   type Mode,
   type Plan,
 } from '../engine/index.ts';
-import { clamp01 } from '../num.ts';
+import { clamp01 } from '../engine/math.ts';
 import { started } from './audio.ts';
 import { about, fmtHz, fmtS, minus, noteOnly } from './format.ts';
 import { latestVoice, type Pcm } from './play.ts';

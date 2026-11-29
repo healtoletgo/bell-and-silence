@@ -19,6 +19,8 @@ export const dbToLin = (db: number): number => 10 ** (db / 20);
 export const linToDb = (x: number): number => 20 * Math.log10(Math.max(x, 1e-12));
 /** x held within lo..hi. */
 export const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(x, hi));
+/** x held to 0..1. */
+export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /** The value at i, which the caller knows is there. */
 export function at<T>(xs: ArrayLike<T>, i: number): T {

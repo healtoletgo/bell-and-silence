@@ -4,7 +4,7 @@
 
 import { $, cssVar, ctx2d, reducedMotion } from '../dom.ts';
 import type { Mallet } from '../engine/index.ts';
-import { clamp, clamp01 } from '../num.ts';
+import { clamp, clamp01 } from '../engine/math.ts';
 import { ensureAudio, meter, meterStep, sampleRate, started } from './audio.ts';
 import { syncControls } from './controls.ts';
 import {

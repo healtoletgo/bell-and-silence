@@ -5,7 +5,7 @@
 // and a faint, broken reflection of the words (DESIGN.md, Living world).
 
 import { cssVar } from '../../dom.ts';
-import { clamp01 } from '../../num.ts';
+import { clamp01 } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { drawPath, drawSky, drawStars, drawSun, STARS, type Sun, sunAt } from './day.ts';

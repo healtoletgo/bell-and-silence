@@ -2,7 +2,7 @@
 // Web Audio is silenced by the ring/silent switch and a context starts suspended until a touch.
 import { type Eased, eased, toward } from '../ease.ts';
 import { DEFAULT_SHAPING, dbToLin, linToDb, type Patch, type RoomName, roomImpulse } from '../engine/index.ts';
-import { clamp01 } from '../num.ts';
+import { clamp01 } from '../engine/math.ts';
 
 interface Audio {
   ctx: AudioContext;

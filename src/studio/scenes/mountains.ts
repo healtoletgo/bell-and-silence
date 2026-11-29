@@ -3,7 +3,7 @@
 // bell sends a soft wave of light out across the peaks, and the heart glows faintly in the far mist.
 
 import { cssVar } from '../../dom.ts';
-import { clamp01 } from '../../num.ts';
+import { clamp01 } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb, skyAt } from '../sky.ts';
 import { DAY, drawPath, drawSky, drawStars, drawSun, sunAt } from './day.ts';

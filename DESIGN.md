@@ -737,7 +737,7 @@ already scaled by how present breathing is; `holding`), `heart` (`pulse` 0..1; r
 draw it.
 
 ### 4. Continuity: one easing primitive
-`src/studio/ease.ts` (and the physio body's glides use the same idea): a critically damped spring `{value, velocity}` with `toward(target, dt,
+`src/ease.ts` (below the bell room and the studio; the physio body's glides use the same idea): a critically damped spring `{value, velocity}` with `toward(target, dt,
 seconds)`. Retargeting keeps velocity, so nothing jumps. Everything visual that changes goes
 through it: scene opacities (emergence from black 8 s, crossfade 8 s, final dissolve 12 s), text
 ink and shadow, breathing amplitude, pause (motion settles over ~1 s; the clock stops at once).
@@ -784,5 +784,13 @@ says it is the listener's own heart.
 - Second paths: removed: text and image sharing one slot (each kind now its own layer). Avoided:
   an "image type" property beside the choice; a "disable breathing" verb beside `breath:none`; an
   implicit default object in the editor beside choosing Rolling hills.
+- Built beyond the design, kept: **session** (three toggles in the player's session panel, never saved:
+  Breathing, Breath sound, Heartbeat; they replace the design's "choose a pattern for this session":
+  the pattern is the practice's, the toggles only say what is shown or heard); `Signals.breath.presence`
+  (how present breathing is, 0..1, eased: scenes that do not breathe draw the breathing picture by it);
+  **Meter** (the sound's level as an eased glow, one for the bells' disc and one for the player);
+  `reducedMotion()` (src/dom.ts, the one check); `clamp`, `clamp01`, `rng(seed, stream)` (src/engine/math.ts,
+  shared with src/physio); scenes Mountains, Meadow, Space, Earth (catalog names, `scene:` srcs);
+  the breathing pictures (src/studio/breathviz.ts); video as an image's file.
 - Holes: closed: images as environments; breathing; continuous contrast. Open: heartbeat, video,
   per-image settings, application-level breathing preferences.

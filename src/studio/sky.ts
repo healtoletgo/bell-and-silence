@@ -2,7 +2,7 @@
 // sun and the words on it. Night, the golden hours and the day (the theme's own colours) blend by
 // the sun's height. Pure: no DOM.
 
-import { clamp01 } from '../num.ts';
+import { clamp01 } from '../engine/math.ts';
 
 export type RGB = readonly [number, number, number];
 export function rgb(hex: string): RGB {
