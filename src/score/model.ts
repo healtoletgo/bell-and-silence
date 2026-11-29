@@ -64,6 +64,14 @@ export function set<K extends PropKey>(S: Store, id: string, key: K, v: Props[K]
 export function restore(S: Store, id: string, key: PropKey): void {
   delete writable(S, id).own[key];
 }
+/** Restore everything: back to its prototype as built. One of yours keeps its name (it is still yours). */
+export function restoreAll(S: Store, id: string): void {
+  const o = writable(S, id);
+  o.own = o.catalog && o.own.name ? { name: o.own.name } : {};
+}
+/** What Restore would undo: its changes, a name of yours not counted. */
+export const restorable = (S: Store, id: string): boolean =>
+  changedKeys(S, id).some((k) => k !== 'name' || !obj(S, id).catalog);
 /** Start an object afresh on another prototype of its own kind; nothing else decides a kind. */
 export function rebase(S: Store, id: string, protoId: string): void {
   const o = writable(S, id);

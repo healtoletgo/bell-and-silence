@@ -9,7 +9,16 @@ import { type IconName, iconButton } from '../icons.ts';
 import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { renderList } from './catalog.ts';
-import { addFromCatalog, deleteAt, deleteRoot, duplicateAt, duplicateRoot, openKept, saveAt } from './edit.ts';
+import {
+  addFromCatalog,
+  deleteAt,
+  deleteRoot,
+  duplicateAt,
+  duplicateRoot,
+  openKept,
+  restoreAll,
+  saveAt,
+} from './edit.ts';
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
@@ -304,8 +313,9 @@ function actions(c: Ctx): void {
     );
     acts.appendChild(ws);
   }
-  // the open score is one of yours (Duplicate, Delete; its changes save as they are made) or a
-  // draft (Save asks for a name; Delete drops its changes); inside, Duplicate, Save and Delete
+  // the open score is one of yours (Duplicate, Restore, Delete; its changes save as they are
+  // made) or a draft (Save asks for a name; Restore drops its changes); inside, Duplicate, Save,
+  // Restore and Delete
   const draft = c.isRoot && isDraft(c.id);
   const yours = c.isRoot && !draft;
   if (!c.isRoot) act('copy', 'Duplicate', () => duplicateAt(c.path));
@@ -315,10 +325,14 @@ function actions(c: Ctx): void {
       ui.keeping = !ui.keeping;
       render();
     });
-  if (!c.isRoot || yours || (draft && K.isModified(S, c.id))) {
+  // Restore, the whole of it: back to what it is based on, as built (with Undo)
+  const base = K.obj(S, c.id).proto;
+  if (base && K.restorable(S, c.id))
+    act('undo', `Restore: back to ${K.displayName(S, base)} as built`, () => restoreAll(c.path));
+  if (!c.isRoot || yours) {
     const del = el('button', 'quiet danger', 'Delete');
     del.type = 'button';
-    del.title = draft ? 'Delete your changes' : yours ? `Delete ${K.displayName(S, c.id)}` : 'Take it out';
+    del.title = yours ? `Delete ${K.displayName(S, c.id)}` : 'Take it out';
     del.addEventListener('click', () => (c.isRoot ? deleteRoot() : deleteAt(c.path)));
     acts.append(el('span', 'spacer'), del);
   }

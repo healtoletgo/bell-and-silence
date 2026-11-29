@@ -452,6 +452,22 @@ test('saving a draft makes it yours, itself; names are unique in a kind', () => 
   assert.ok(K.isCatalog(S, copy));
 });
 
+test('Restore, the whole of it: back to its prototype as built; yours keep their name', () => {
+  const S = fresh();
+  const d = K.instantiate(S, 'score:reminders');
+  K.set(S, d, 'repeat', 3);
+  assert.ok(K.restorable(S, d));
+  K.restoreAll(S, d);
+  assert.equal(K.isModified(S, d), false);
+  const mine = K.instantiate(S, 'score:reminders');
+  K.saveAt(S, mine, [], 'Mine');
+  assert.equal(K.restorable(S, mine), false, 'a name of yours is not a change to restore');
+  K.set(S, mine, 'repeat', 3);
+  K.restoreAll(S, mine);
+  assert.equal(K.displayName(S, mine), 'Mine');
+  assert.equal(K.restorable(S, mine), false);
+});
+
 test('an unchanged draft is not kept; a changed one is', () => {
   const S = fresh();
   const a = K.instantiate(S, 'score:reminders');

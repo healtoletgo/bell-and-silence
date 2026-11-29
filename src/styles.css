@@ -1065,6 +1065,10 @@ td.acts {
   font-size: var(--t-small);
   cursor: pointer;
 }
+.lengthrow .savebtn.quiet {
+  border-color: var(--line);
+  color: var(--muted);
+}
 .lengthrow .savebtn:hover {
   background: color-mix(in srgb, var(--sage) 12%, transparent);
 }

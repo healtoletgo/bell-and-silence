@@ -98,6 +98,11 @@ export function saveAt(path: number[], name: string): void {
     render();
   }
 }
+/** Restore the whole of it (the open score, or something in it) to what it is based on, as built. */
+export function restoreAll(path: number[]): void {
+  const base = K.obj(S, K.at(S, root(), path) ?? root()).proto;
+  mutate(() => K.restoreAll(S, K.reach(S, root(), path)), `Restored to ${base ? K.displayName(S, base) : 'as built'}.`);
+}
 /** Leave the editor for Home. */
 function home(): void {
   ui.view = 'home';
@@ -105,20 +110,15 @@ function home(): void {
   ui.panel = 'none';
   render();
 }
-/** Delete the open score: a draft's changes, or one of yours (scores using it keep a copy of it). */
+/** Delete the open score, one of yours (scores using it keep a copy of it). */
 export function deleteRoot(): void {
   const id = root();
   const name = K.displayName(S, id);
-  const draft = isDraft(id);
-  const done = mutate(
-    () => {
-      if (draft) delete S.user[id];
-      else K.removeFromCatalog(S, id);
-      doc.root = null;
-      return true;
-    },
-    draft ? `Deleted your changes to ${name}.` : `Deleted ${name}.`,
-  );
+  const done = mutate(() => {
+    K.removeFromCatalog(S, id);
+    doc.root = null;
+    return true;
+  }, `Deleted ${name}.`);
   if (done) home();
 }
 /** Duplicate the open score (one of yours) and open the copy. */

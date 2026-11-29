@@ -80,6 +80,7 @@ export function renderHeader(): void {
     title.appendChild(dot);
   }
   $('save').hidden = !changed;
+  $('restore').hidden = !changed;
   $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
   const inp = $('lengthIn');
   // a piece has no allotment of its own: it shows how long it is, and is not given a length here

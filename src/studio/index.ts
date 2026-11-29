@@ -6,7 +6,7 @@ import { paintIcons } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, openEditor, openScore } from './edit.ts';
+import { deleteAt, openEditor, openScore, restoreAll } from './edit.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
@@ -124,6 +124,8 @@ export function installStudio(): void {
     mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
   });
   $('play').addEventListener('click', () => playObject(root()));
+  // a draft's Restore: its changes go, with Undo
+  $('restore').addEventListener('click', () => restoreAll([]));
   // a draft's Save: its sheet, asking for the name
   $('save').addEventListener('click', () => {
     ui.sel = [];

@@ -381,8 +381,10 @@ again), a silence plays its length, and a text, image or sound presents itself.
   - **Based on**: the prototype selector.
   - **Restore**: removes one override. The Workshop's "Return to as built" becomes Restore too.
   - **Save**: makes it yours, under a name, for every kind.
+  - **Restore**: one property (its ↺), or the whole of something (the sheet's ↺; a draft's
+    header): back to what it is based on, as built. One of yours keeps its name. With Undo.
   - **Delete**: takes something out of a score; on one of yours, deletes it (what is based on it
-    keeps a copy); on a draft, deletes its changes. Always with Undo.
+    keeps a copy). Always with Undo.
   - **Fill**: elastic silence.
   - **Up to n times / As many as fit**: the two forms of repeat.
   - **Hush**: unchanged.
@@ -631,7 +633,7 @@ A practice, a piece or a bell is one of three things.
 | | What it is | Opening it | Changing it | Its header |
 |---|---|---|---|---|
 | **Built-in** | shipped; never changed | opens its draft (the one there is, or a new one) | never in place | — |
-| **Draft** | changes to a built-in, not saved yet; one per built-in | resumes it | changes the draft | the built-in's name, the dot, and **Save** |
+| **Draft** | changes to a built-in, not saved yet; one per built-in | resumes it | changes the draft | the built-in's name, the dot, **Restore** and **Save** |
 | **Yours** | named by you, saved | opens itself | in place, saved as you go, with Undo | its name, no dot |
 
 - **Save** asks for a name, offering the first free one ("Sit 2"); a taken name is refused and
@@ -639,8 +641,8 @@ A practice, a piece or a bell is one of three things.
 - **Names are unique within a kind** (scores, bells, texts...), built-ins included, compared
   without case or outer spaces. Save, Rename and Duplicate all hold to it.
 - **Yours** have **Rename** (the Name row, first in the sheet), **Duplicate** (a new one of yours,
-  next free name) and **Delete**. A draft has **Save** and **Delete** (its changes). A built-in
-  has nothing to delete.
+  next free name), **Restore** (back to what it was saved from) and **Delete**. A draft has
+  **Save** and **Restore** (its changes go). A built-in has nothing to restore or delete.
 - **New practice** and **New piece** on Home open a draft of an empty one ("My practice", "My
   piece"); texts and images start from a template in the + sheet ("Your own text", "Your own
   image"); a bell starts from any bell, saved in the Workshop.
@@ -650,7 +652,8 @@ A practice, a piece or a bell is one of three things.
 
 Language check: words: **Save** replaces Keep (one meaning: make it yours under a name);
 **Export** takes Save's old file meaning; **Delete** gains "one of yours" and "a draft's changes",
-all "gone, with Undo"; Remove from the catalog, Keep in the catalog, "· kept" retire. Kinds: score
+all "gone, with Undo" (a draft's changes going is **Restore**, the word for "back to as built",
+now for a whole object as for one property); Remove from the catalog, Keep in the catalog, "· kept" retire. Kinds: score
 and bell; text, image and sound save the same way. Second paths removed: open-as-copy versus
 open-itself, Keep's root swap, Keep-as-copy, `doc.direct`. Holes closed: name uniqueness;
 Rename, Duplicate and Delete for an open score; new practice and piece from nothing.

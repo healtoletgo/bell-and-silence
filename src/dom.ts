@@ -15,6 +15,7 @@ export const IDS = {
   scoreName: 'button',
   lengthIn: 'input',
   save: 'button',
+  restore: 'button',
   lengthFixed: 'span',
   needs: 'span',
   play: 'button',
