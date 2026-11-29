@@ -34,7 +34,9 @@ function renderHome(): void {
     Object.values(objs)
       .filter((o) => o.catalog && K.kindOf(S, o.id) === 'score')
       .map((o) => o.id);
-  for (const id of scores(S.user).concat(scores(S.builtin)))
+  // built-in pieces (scores with no length of their own) are building blocks in the catalog, not practices
+  const practice = (id: string): boolean => !!S.user[id] || K.obj(S, id).own.length !== undefined;
+  for (const id of scores(S.user).concat(scores(S.builtin)).filter(practice))
     row(id, S.user[id] ? 'kept' : null, () => openEditor(K.instantiate(S, id)));
 }
 

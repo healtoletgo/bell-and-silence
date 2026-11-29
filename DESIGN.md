@@ -545,6 +545,12 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   out, times and all; a drop the score would refuse shows nothing and does nothing. Dragging from
   the catalog closes it.
 - **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
+- **The built-in practices** are for real use: Sit, Short reset, Sit with a halfway bell, Body
+  scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing. Home lists practices
+  (scores with a length of their own); pieces (Opening bells, Settling in, Focus and rest, Slow
+  breaths, A bell sometime) are building blocks in the catalog. Retired built-ins (Reminders,
+  Random reminders, Guided sit) stay defined, unlisted, so scores saved from them still open.
+  The changed mark shows only your changes, never a built-in's own parts.
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
   the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this

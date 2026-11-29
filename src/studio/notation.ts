@@ -98,6 +98,9 @@ function nameWidth(name: string): number {
 /** The timeline's ink: solid, so where strokes meet there is no darker seam. */
 const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
 
+/** Changed by you: a built-in practice's own parts (its soft bells, its lines) are as it was written. */
+const changedHere = (id: string): boolean => !S.builtin[id] && K.isModified(S, id);
+
 /** Draw the notation; returns where things can be dropped on it. */
 export function renderNotation(): Geometry {
   const L = lastLayout;
@@ -254,7 +257,7 @@ export function renderNotation(): Geometry {
       }
       if (!r.inRep) stamp(mid, r.it.t);
       const n = node(r.it, sel);
-      const mod = K.isModified(S, r.it.id);
+      const mod = changedHere(r.it.id);
       n.appendChild(glyphEl(r.it.id, mod));
       // its name beside it (what changed is in the name), and the length under it when it has one
       const ann = el('span', 'ann');
@@ -386,7 +389,7 @@ export function renderNotation(): Geometry {
     if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t);
     const rep = K.repeatOf(S, b.it.id);
     if (rep == null) {
-      if (K.isModified(S, b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);
+      if (changedHere(b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);
       continue;
     }
     arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);

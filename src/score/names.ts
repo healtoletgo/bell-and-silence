@@ -6,15 +6,25 @@ import type { PropKey, Range, Store } from './types.ts';
 export function fmtLen(sec: number): string {
   if (sec === Number.POSITIVE_INFINITY) return '';
   if (sec < 60) return `${Math.round(sec)} s`;
+  // an hour or more reads in hours and minutes: 2 h, 1 h 30 min
+  if (sec >= 3600) {
+    const all = Math.round(sec / 60);
+    const h = Math.floor(all / 60);
+    const mm = all - h * 60;
+    return mm ? `${h} h ${mm} min` : `${h} h`;
+  }
   const m = Math.floor(sec / 60);
   const s = Math.round(sec - m * 60);
   if (!s) return `${m} min`;
   return s === 60 ? `${m + 1} min` : `${m} min ${s} s`;
 }
-/** A time on the clock: 4:05. */
+/** A time on the clock: 4:05, or 1:05:00 past an hour. */
 export function fmtClock(t: number): string {
   const s = Math.round(t);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const ss = String(s % 60).padStart(2, '0');
+  // past an hour: 1:05:00
+  if (s >= 3600) return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${ss}`;
+  return `${Math.floor(s / 60)}:${ss}`;
 }
 export function fmtRange(r: Range): string {
   if (r.min === r.max) return fmtLen(r.min);

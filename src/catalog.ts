@@ -8,6 +8,11 @@ const add = (o: Obj): string => {
   return o.id;
 };
 const proto = (id: string, protoId: string, own: Own): string => add({ id, proto: protoId, own, catalog: true });
+/** A built-in no longer offered: kept, unlisted, so scores saved from it still resolve. */
+const retire = (id: string): void => {
+  const o = objs.find((x) => x.id === id);
+  if (o) delete o.catalog;
+};
 // children of built-in scores belong to their score; they are built-ins, never catalog entries
 let n = 0;
 const child = (protoId: string, own: Own = {}): string => add({ id: `c:${(n++).toString(36)}`, proto: protoId, own });
@@ -32,14 +37,35 @@ for (const k of KINDS) add({ id: k, proto: null, own: structuredClone(KIND[k].de
 for (const p of BUILT_IN) proto(`bell:${p.bell.id}`, 'bell', ownOfPatch(p, p.bell.name));
 
 // ---------- silences ----------
+proto('silence:30s', 'silence', { name: 'Half a minute', length: S(30) });
 proto('silence:1', 'silence', { name: 'One minute', length: S(60) });
 proto('silence:5', 'silence', { name: 'Five minutes', length: S(300) });
+proto('silence:10', 'silence', { name: 'Ten minutes', length: S(600) });
 proto('silence:2-5', 'silence', { name: 'Two to five minutes', length: { min: 120, max: 300 } });
 proto('silence:fill', 'silence', { name: 'Fill', length: 'fill' });
 
 // ---------- texts (instructions and reflections are original; quotes are public domain) ----------
+proto('text:settling', 'text', {
+  name: 'Settling',
+  length: S(20),
+  choices: [
+    'Find a way of sitting that is upright and at ease.',
+    'Let the eyes close, or rest the gaze softly on the floor.',
+    'Feel where the body meets the seat, and let it be held.',
+    'Notice the breath, just as it is. There is nothing to change.',
+  ],
+});
+proto('text:metta', 'text', {
+  name: 'Kindness',
+  length: S(30),
+  choices: [
+    'May you be safe. May you be well. May you be at ease.',
+    'May I meet this moment with kindness.',
+    'May all beings be free from fear.',
+  ],
+});
 proto('text:instruction', 'text', {
-  name: 'Instruction',
+  name: 'Returning',
   length: S(20),
   choices: [
     'Let the breath breathe itself.',
@@ -112,41 +138,177 @@ proto('image:horizons', 'image', {
 proto('sound:yours', 'sound', { name: 'Sound', choices: [] });
 
 // ---------- scores ----------
-const four: Kid = ['silence', { length: S(4) }];
-// pieces first (practices refer to them), then practices
-score('score:three-chimes', 'Three chimes', ['bell:breath', four, 'bell:breath', four, 'bell:breath']);
+// pieces first (practices refer to them), then practices. A child is a prototype id, or one with
+// values of its own: a silence with its length, a text with its one line.
+const soft = (bell: string, force = -12): Kid => [bell, { force }];
+const wait = (sec: number, name?: string): Kid => ['silence', { length: S(sec), ...(name ? { name } : {}) }];
+const say = (name: string, line: string, sec = 20): Kid => ['text', { name, length: S(sec), choices: [line] }];
+
+// three bells to open, each given room to ring
+score('score:three-chimes', 'Opening bells', ['bell:earth', wait(6), 'bell:earth', wait(6), 'bell:earth']);
+score('score:settling', 'Settling in', [
+  say('Posture', 'Find a way of sitting that is upright and at ease.'),
+  wait(10),
+  say('Eyes', 'Let the eyes close, or rest the gaze softly on the floor.', 15),
+  wait(10),
+  say('Breath', 'Notice the breath, just as it is. There is nothing to change.'),
+  wait(20),
+]);
+score('score:slow-breaths', 'Slow breaths', [
+  say('In', 'Breathe in… two, three, four.', 4),
+  say('Out', 'And out… two, three, four, five, six.', 6),
+]);
+score('score:random-bell', 'A bell, sometime', [
+  ['silence', { length: { min: 15 * 60, max: 45 * 60 } }],
+  soft('bell:breath'),
+]);
+score('score:focus-round', 'Focus and rest', [
+  'bell:awakening',
+  wait(25 * 60, 'Focus'),
+  soft('bell:breath'),
+  wait(5 * 60, 'Rest'),
+]);
+
+score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
+score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { length: S(5 * 60) });
+score(
+  'score:morning',
+  'Sit with a halfway bell',
+  ['score:three-chimes', 'silence:fill', soft('bell:breath'), 'silence:fill', 'bell:earth'],
+  {
+    length: S(30 * 60),
+  },
+);
+score(
+  'score:body-scan',
+  'Body scan',
+  [
+    soft('bell:presence'),
+    'score:settling',
+    say(
+      'Head and face',
+      'Bring attention to the top of the head, then the face. Let the forehead, eyes and jaw soften.',
+    ),
+    wait(70),
+    say('Neck and shoulders', 'Move to the neck and shoulders. Notice any holding, and let it be there, or let it go.'),
+    wait(70),
+    say('Arms and hands', 'Feel down through the arms to the hands. Sense the fingers, and the air on the skin.'),
+    wait(70),
+    say('Chest', 'Rest in the chest. Feel it rise and fall with each breath.'),
+    wait(70),
+    say('Belly', 'Let the belly be soft. Notice the breath moving here too.'),
+    wait(70),
+    say('Back', 'Sense the whole back, from the shoulders to the base of the spine.'),
+    wait(70),
+    say('Hips and legs', 'Move through the hips and down the legs, slowly, noticing whatever is there.'),
+    wait(70),
+    say('Feet', 'Arrive at the feet: the heels, the soles, the toes, the contact with the floor.'),
+    wait(70),
+    say('Whole body', 'Now hold the whole body in awareness at once, breathing.'),
+    'silence:fill',
+    'bell:presence',
+  ],
+  { length: S(20 * 60) },
+);
+score(
+  'score:metta',
+  'Loving-kindness',
+  [
+    soft('bell:sanctuary'),
+    'score:settling',
+    say('Yourself', 'Begin with yourself. May I be safe. May I be well. May I be at ease.', 30),
+    wait(120),
+    say(
+      'Someone you love',
+      'Bring to mind someone you love. May you be safe. May you be well. May you be at ease.',
+      30,
+    ),
+    wait(120),
+    say(
+      'Someone neutral',
+      'Someone you barely know: a neighbour, a stranger. May you be safe, and well, and at ease.',
+      30,
+    ),
+    wait(120),
+    say(
+      'Someone difficult',
+      'Someone you find difficult, as far as feels right today. May you, too, be safe and well.',
+      30,
+    ),
+    wait(120),
+    say('All beings', 'Let it widen to everyone, everywhere. May all beings be safe. May all beings be at ease.', 30),
+    'silence:fill',
+    'bell:sanctuary',
+  ],
+  { length: S(15 * 60) },
+);
+score(
+  'score:mindful-bell',
+  'Mindfulness bell',
+  // as many randomly spaced bells as fit, and quiet for whatever is left
+  [['score:random-bell', { repeat: 'all' }], 'silence:fill'],
+  { length: S(2 * 60 * 60) },
+);
+score('score:work-rest', 'Work and rest', [['score:focus-round', { repeat: 4 }], 'bell:awakening'], {
+  length: S(4 * 30 * 60),
+});
+score(
+  'score:wind-down',
+  'Wind-down',
+  [
+    soft('bell:moonwater', -18),
+    say('Arrive', 'Lie down, or sit back. Let the day be over for now.'),
+    wait(10),
+    say('Slow breathing', 'Breathe in gently for a count of four, and out for a count of six.'),
+    ['score:slow-breaths', { repeat: 12 }],
+    say('Let go', 'Now let the breath find its own pace. Nothing more to do.'),
+    'silence:fill',
+    soft('bell:moonwater', -18),
+  ],
+  { length: S(15 * 60) },
+);
+score(
+  'score:open-eyes',
+  'Gazing',
+  [
+    'bell:stillness',
+    say('Gaze', 'Rest your eyes on the picture. When the mind wanders, come back to it.'),
+    'image:horizons',
+    'silence:fill',
+    'bell:stillness',
+  ],
+  { length: S(10 * 60) },
+);
+
+// earlier practices, kept so scores saved from them still open
 score('score:reminders', 'Reminders', [['silence', { length: S(240) }], 'bell:breath'], { repeat: 5 });
 score('score:random-reminders', 'Random reminders', ['silence:2-5', ['bell:breath', { force: -12 }]], {
   repeat: 'all',
 });
-score('score:sit', 'Sit', ['bell:earth', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
-score(
-  'score:morning',
-  'Morning sit',
-  ['bell:earth', 'silence:5', ['score:reminders', {}], 'silence:fill', 'bell:earth'],
-  { length: S(30 * 60) },
-);
 score(
   'score:guided',
   'Guided sit',
   ['bell:presence', 'text:instruction', 'silence:fill', 'text:reflection', 'silence:1', 'score:three-chimes'],
   { length: S(15 * 60) },
 );
-score(
-  'score:open-eyes',
-  'Open eyes',
-  ['bell:stillness', 'image:horizons', 'silence:fill', 'text:quote', 'bell:stillness'],
-  { length: S(10 * 60) },
-);
+for (const id of ['score:reminders', 'score:random-reminders', 'score:guided']) retire(id);
+
 // the catalog lists practices first, then pieces
 const order = [
   'score:sit',
+  'score:reset',
   'score:morning',
-  'score:guided',
+  'score:body-scan',
+  'score:metta',
+  'score:mindful-bell',
+  'score:work-rest',
+  'score:wind-down',
   'score:open-eyes',
   'score:three-chimes',
-  'score:reminders',
-  'score:random-reminders',
+  'score:settling',
+  'score:focus-round',
+  'score:slow-breaths',
+  'score:random-bell',
 ];
 const rank = (id: string): number => order.indexOf(id) + 1;
 objs.sort((a, b) => rank(a.id) - rank(b.id));
