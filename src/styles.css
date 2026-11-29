@@ -148,6 +148,10 @@ input[type="range"] {
 }
 
 /* ---------- the room: an overlay to strike one bell, or the whole instrument ---------- */
+.room:focus,
+.workshop:focus {
+  outline: none;
+}
 .room[hidden] {
   display: none !important;
 }

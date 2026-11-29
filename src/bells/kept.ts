@@ -56,7 +56,7 @@ export function syncKept(): void {
     open.addEventListener('click', () => load(e));
     const del = el('button', 'del', '×');
     del.type = 'button';
-    del.title = 'Remove from the catalog';
+    del.title = `Remove ${e.patch.bell.name}`;
     del.setAttribute('aria-label', `Remove ${e.patch.bell.name}`);
     del.addEventListener('click', () => {
       catalog.remove(e.id);

@@ -50,10 +50,11 @@ function setWorkshop(open: boolean): void {
   lockScroll();
   if (open) {
     redrawPictures();
-    $('workshopClose').focus();
+    // focus the screen, not a button on it: Space then strikes rather than pressing the button
+    $('workshop').focus();
     return;
   }
-  if (!$('room').hidden) $('workshopOpen').focus();
+  if (!$('room').hidden) $('room').focus();
   const done = workshopDone;
   workshopDone = null;
   // whoever opened it gave it slot A, and gets slot A back, whichever slot was struck last

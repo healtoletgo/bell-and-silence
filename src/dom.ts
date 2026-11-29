@@ -123,7 +123,6 @@ export function closest<E extends Element = HTMLElement>(target: EventTarget | n
   return target instanceof Element ? target.closest<E>(selector as 'div') : null;
 }
 
-/** A CSS custom property's value. */
 /** Why something failed, for "Could not ‹act›: ‹reason›." (no trailing period of its own). */
 export const reason = (e: unknown): string =>
   (e instanceof Error
@@ -138,6 +137,9 @@ export const KEY_OWNERS = 'button,a,summary,input,select,textarea';
 export function blurTarget(e: KeyboardEvent): void {
   if (e.target instanceof HTMLElement) e.target.blur();
 }
+/** A message as a sentence: a capital and a period. */
+export const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.+$/, '')}.`;
+/** A CSS custom property's value. */
 export const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 

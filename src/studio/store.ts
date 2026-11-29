@@ -2,7 +2,7 @@
 // through mutate(). Saved objects are read through the property table and migrated once.
 import type { BellCatalog, CatalogEntry } from '../bells/index.ts';
 import { builtins } from '../catalog.ts';
-import { toast } from '../dom.ts';
+import { reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import type { Obj, Own, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -179,11 +179,11 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
   try {
     out = fn();
   } catch (err) {
-    return refuse(err instanceof Error ? err.message : String(err));
+    return refuse(sentence(reason(err)));
   }
   if (doc.root && K.hasCycle(S, doc.root)) return refuse('That would put a score inside itself.');
   const unplayable = doc.root && K.kindOf(S, doc.root) === 'score' ? layoutError(doc.root) : null;
-  if (unplayable) return refuse(`That would make a score that cannot be laid out: ${unplayable}`);
+  if (unplayable) return refuse(`That would make a score that cannot be laid out: ${reason(unplayable)}.`);
   if (snap() === before) {
     // nothing changed: nothing to undo
     render();

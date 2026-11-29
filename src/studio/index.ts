@@ -137,7 +137,7 @@ export function installStudio(): void {
       return;
     }
     if (ui.view !== 'editor' || B.instrumentOpen() || playerOpen()) return;
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !closest(e.target, 'input,textarea')) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !closest(e.target, 'input,select,textarea')) {
       e.preventDefault();
       doUndo();
       return;
