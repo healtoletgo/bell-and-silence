@@ -28,6 +28,8 @@ interface Drag {
   shown: string;
   /** where on the cross axis the widget rides while it is on the timeline (its own place); null to float */
   rail: number | null;
+  /** where the score was on screen when the drag began: it is held there, so drops stay put */
+  at: DOMRect;
 }
 let drag: Drag | null = null;
 const startsWith = (a: readonly number[], prefix: readonly number[]): boolean =>
@@ -94,6 +96,7 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
     overTrash: false,
     shown: '',
     rail: 'path' in source ? (ui.geometry.land ? rect.top : rect.left) : null,
+    at: $('notation').getBoundingClientRect(),
   };
   if ('path' in source) {
     $('trash').hidden = false;
@@ -176,8 +179,19 @@ function show(d: Drag): void {
     renderNotation();
     if ('path' in src) (here ? hole : pale)(src.path);
   }
+  pin(d);
   hold(d.node);
   ui.sel = sel;
+}
+/**
+ * Hold the score where it was when the drag began. A gap makes it longer, and a centred score
+ * would move under the pointer (and the drops with it); this way it only grows past its end.
+ */
+function pin(d: Drag): void {
+  const box = $('notation');
+  box.style.translate = '';
+  const now = box.getBoundingClientRect();
+  box.style.translate = `${d.at.left - now.left}px ${d.at.top - now.top}px`;
 }
 
 function moveDrag(ev: PointerEvent): void {
@@ -193,7 +207,7 @@ function moveDrag(ev: PointerEvent): void {
     ev.clientY <= tr.bottom + 10;
   $('trash').classList.toggle('over', d.overTrash);
   const { drops, ...geom } = d.base;
-  const box = $('notation').getBoundingClientRect();
+  const box = d.at;
   const mainP = geom.land ? ev.clientX - box.left : ev.clientY - box.top;
   const crossP = geom.land ? ev.clientY - box.top : ev.clientX - box.left;
   // near the timeline: across, within its band (a tab pulled off its strip floats); down, over the score
@@ -233,6 +247,7 @@ function endDrag(apply: boolean): void {
   for (const g of document.querySelectorAll('.ghost')) g.remove();
   document.getElementById('dragHolder')?.replaceChildren();
   document.body.classList.remove('dragging');
+  $('notation').style.translate = '';
   $('trash').hidden = true;
   $('trash').classList.remove('over');
   if (!d) return;
