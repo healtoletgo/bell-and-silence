@@ -50,7 +50,7 @@ export interface ListOptions {
   tap: (id: string) => void;
   /** only rows whose name or notes contain this (any case) */
   query?: string;
-  /** ids never listed here (a score and what it is made from, in its own catalog) */
+  /** ids never listed here (in the + sheet: the open score and what it is based on) */
   exclude?: ReadonlySet<string>;
   /** rows carry data-proto, so they can be dragged into a score */
   draggable?: boolean;
@@ -91,6 +91,6 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   b.append(glyphEl(id), text);
   const len = lenText(id);
   if (len) b.appendChild(el('span', 'clen', len));
-  if (!o.draggable) b.addEventListener('click', () => o.tap(id));
+  b.addEventListener('click', () => o.tap(id));
   return b;
 }

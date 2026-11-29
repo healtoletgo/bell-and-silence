@@ -6,7 +6,7 @@ import { paintIcons } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { addFromCatalog, deleteAt, openEditor } from './edit.ts';
+import { deleteAt, openEditor } from './edit.ts';
 import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
@@ -123,9 +123,8 @@ export function installStudio(): void {
       const proto = n?.dataset['proto'];
       return n && proto ? { node: n, source: { proto } } : null;
     },
-    (src) => {
-      if ('proto' in src) addFromCatalog(src.proto);
-    },
+    // a tap on a row is its own click (see renderList)
+    () => {},
   );
   document.addEventListener('keydown', (e) => {
     if (playerOpen() && e.key === 'Escape') {

@@ -233,6 +233,13 @@ function endDrag(apply: boolean): void {
   if (apply && 'path' in src && d.overTrash) deleteAt(src.path);
   else if (apply && drop && 'proto' in src) addFromCatalog(src.proto, drop.score, drop.index);
   else if (apply && drop && 'path' in src) moveTo(src.path, drop.score, drop.index);
+  // the click that follows a drag's lift is not a tap
+  const swallow = (e: Event): void => {
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
   // whatever happened, draw the score as it now is
   render();
 }

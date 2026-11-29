@@ -51,7 +51,7 @@ export function renderCatalog(): void {
 export function renderCatalogList(): void {
   renderList($('clist'), {
     sections: ADD_SECTIONS,
-    tap: () => {},
+    tap: (id) => addFromCatalog(id),
     query: $('csearch').value,
     exclude: lineage(root()),
     draggable: true,
@@ -276,11 +276,15 @@ function actions(c: Ctx): void {
   };
   if (c.kind === 'bell') {
     const at = c.path.slice();
-    act('shape', 'Shape in the Workshop', () =>
+    const ws = el('button', 'quiet', 'Workshop');
+    ws.type = 'button';
+    ws.title = 'Shape this bell in the Workshop';
+    ws.addEventListener('click', () =>
       B.workshop(K.patchOf(S, c.id), K.basePatchOf(S, c.id), (p) =>
         mutate(() => K.applyPatch(S, K.reach(S, root(), at), p)),
       ),
     );
+    acts.appendChild(ws);
   }
   if (!c.isRoot) act('copy', 'Duplicate', () => duplicateAt(c.path));
   act('keep', 'Keep in the catalog', () => {
@@ -364,14 +368,27 @@ function lenStep(v: number, up: boolean): number {
   // stepping down from a boundary uses the smaller step
   return step(up ? v : Math.max(0, v - 1));
 }
-/** − value +: a length that steps, and can be typed. */
-function lenStepper(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLDivElement {
+/** − value +: the one stepper, for lengths and repeat counts; `down` is null at the bottom. */
+function stepper(
+  value: HTMLElement,
+  down: (() => void) | null,
+  up: () => void,
+  words: readonly [string, string],
+): HTMLDivElement {
   const d = el('div', 'stepper');
-  const minus = iconButton('minus', `Shorter`, () => onSet(Math.max(5, seconds - lenStep(seconds, false))));
-  const plus = iconButton('plus', `Longer`, () => onSet(seconds + lenStep(seconds, true)));
-  minus.disabled = seconds <= 5;
-  d.append(minus, timeInput(seconds, onSet, label), plus);
+  const minus = iconButton('minus', words[0], () => down?.());
+  minus.disabled = !down;
+  d.append(minus, value, iconButton('plus', words[1], up));
   return d;
+}
+/** A length that steps, and can be typed. */
+function lenStepper(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLDivElement {
+  return stepper(
+    timeInput(seconds, onSet, label),
+    seconds > 5 ? () => onSet(Math.max(5, seconds - lenStep(seconds, false))) : null,
+    () => onSet(seconds + lenStep(seconds, true)),
+    ['Shorter', 'Longer'],
+  );
 }
 function slider(
   min: number,
@@ -477,7 +494,7 @@ function ringEditor(c: Ctx): void {
 }
 /** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
 function lengthEditor(c: Ctx): void {
-  // the root's length is in the header; a score's form (practice or piece) is chosen here too
+  // the root's length is in the header; only a root score's form (exactly or fill) is chosen here
   if (c.isRoot && c.kind !== 'score') return;
   const forms = K.KIND[c.kind].lengths;
   const len = K.resolve(S, c.id, 'length');
@@ -485,10 +502,7 @@ function lengthEditor(c: Ctx): void {
   const form = K.formOf(len);
   const body = el('div');
   const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));
-  const LABEL: Record<LengthForm, string> =
-    c.kind === 'score'
-      ? { exact: 'A practice', between: 'Between', fill: 'A piece' }
-      : { exact: 'Exactly', between: 'Between', fill: 'Fill' };
+  const LABEL: Record<LengthForm, string> = { exact: 'Exactly', between: 'Between', fill: 'Fill' };
   if (forms.length > 1)
     body.appendChild(
       seg(
@@ -514,14 +528,14 @@ function lengthEditor(c: Ctx): void {
         'span',
         'hint',
         c.kind === 'score'
-          ? 'Goes inside other scores, taking the time its place gives it.'
+          ? 'Takes the time its place gives it: a piece, listed under Pieces.'
           : 'Takes whatever time is left.',
       ),
     );
-  else if (c.isRoot) row.appendChild(el('span', 'hint', 'Played whole, for the length at the top.'));
   else if (form === 'exact') {
-    row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: v })));
-    if (c.kind === 'score') row.appendChild(el('span', 'hint', 'when played on its own'));
+    // the root's own length is the header's
+    if (!c.isRoot) row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: v })));
+    if (c.kind === 'score') row.appendChild(el('span', 'hint', 'Played whole: a practice, listed under Practices.'));
   } else {
     row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));
     row.appendChild(el('span', null, 'to'));
@@ -529,7 +543,7 @@ function lengthEditor(c: Ctx): void {
     row.appendChild(el('span', 'hint', 'chosen by chance each time'));
   }
   body.appendChild(row);
-  c.row(c.kind === 'score' ? 'Kind' : 'Length', ['length'], body);
+  c.row('Length', ['length'], body);
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
 function choicesEditor(c: Ctx): void {
@@ -643,15 +657,12 @@ function repeatEditor(c: Ctx): void {
   // a count that steps (1× is no repeat, written as none), or as many as fit
   const n = typeof rep === 'number' ? rep : 1;
   if (rep !== 'all') {
-    const d = el('div', 'stepper');
-    const minus = iconButton('minus', 'Fewer times', () => set(n - 1 <= 1 ? null : n - 1));
-    minus.disabled = n <= 1;
-    d.append(
-      minus,
-      el('span', 'count', `${n}×`),
-      iconButton('plus', 'More times', () => set(n + 1)),
+    body.appendChild(
+      stepper(el('span', 'count', `${n}×`), n > 1 ? () => set(n - 1 <= 1 ? null : n - 1) : null, () => set(n + 1), [
+        'Fewer times',
+        'More times',
+      ]),
     );
-    body.appendChild(d);
   }
   const fit = el('label', 'switch');
   const box = el('input');

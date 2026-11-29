@@ -226,6 +226,14 @@ function renderControls(): void {
   if (end.disabled !== (!p || !canEnd(p))) end.disabled = !end.disabled;
 }
 
+/** Under the title: the next bell and when it sounds ("Next: Earth · 4:12"); nothing after the last. */
+function renderNext(p: Playing, pos: number): void {
+  const ev = p.L.events.find((e) => e.kind === 'bell' && e.t > pos + 0.05);
+  const text = ev ? `Next: ${K.displayName(S, ev.id)} · ${K.fmtClock(ev.t)}` : '';
+  const n = $('pNext');
+  // only when it changes (this runs every frame)
+  if (n.textContent !== text) n.textContent = text;
+}
 /** The text or image whose span holds the position (shown at least a second). */
 function mediaAt(p: Playing, pos: number): number {
   let found = -1;
@@ -287,6 +295,7 @@ function drawPlayer(nowMs: number): void {
   }
   const showing = mediaAt(p, t);
   if (showing !== p.showing) showMedia(p, showing);
+  renderNext(p, t);
   // the controls change as the position passes the closing and the end
   renderControls();
   const u = total > 0 ? Math.min(1, t / total) : 0;

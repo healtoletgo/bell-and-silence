@@ -1529,6 +1529,24 @@ body.dragging {
 }
 
 @media (orientation: landscape) {
+  /* across, the header is one line: Back, the title with its length beside it, Play */
+  .ehead {
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+    padding-bottom: 0;
+  }
+  .etitle {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .scorename {
+    font-size: 28px;
+  }
+  .lengthrow {
+    font-size: 20px;
+    min-height: 0;
+  }
   /* across, the sheets run the full height at the right, over the header */
   .catalog,
   .sheet {
@@ -1969,4 +1987,45 @@ body.dragging {
   border-radius: 50%;
   background: var(--sage);
   border: 2px solid var(--surface);
+}
+
+/* under the player's title: the next bell and its time */
+.player .pnext {
+  position: absolute;
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: none;
+  z-index: 3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* across, the bell screen is two columns: the disc on the left, everything else on the right */
+@media (orientation: landscape) and (max-height: 640px) {
+  .roominner {
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 28px;
+    row-gap: 10px;
+    align-items: center;
+    justify-items: center;
+    padding-block: 8px 20px;
+  }
+  .roominner > * {
+    grid-column: 2;
+  }
+  .roominner > .disc {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    width: min(calc(100vh - 40px), 44vw);
+    align-self: start;
+  }
+  #bellName {
+    font-size: 40px;
+    margin-top: 0;
+  }
 }

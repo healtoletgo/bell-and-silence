@@ -327,7 +327,9 @@ again), a silence plays its length, and a text, image or sound presents itself.
   - fill is three dots on the line with its allocated length
   - a nested score is a brace, with "5×" to its left when it repeats
   - nothing else: no handles, no menus, no row of buttons
-- **Landscape** is the same notation rotated, with the catalog and sheet on the right.
+- **Landscape** is the same notation rotated, with the catalog and sheet on the right. Its editor
+  header is one line (Back, title and length, Play); the bell screen is two columns, the disc
+  on the left. The player shows the next bell and its time under the title.
 - **Catalog:** hidden. A round + at the bottom right opens it, as a horizontal strip in portrait
   or a vertical one on the right in landscape. Its entries are prototypes:
   - bells (the built-ins and every kept bell)

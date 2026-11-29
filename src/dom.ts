@@ -5,6 +5,7 @@ export const IDS = {
   // studio
   home: 'section',
   continue: 'button',
+  pNext: 'div',
   homeList: 'div',
   ctop: 'div',
   csearch: 'input',
