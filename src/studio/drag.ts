@@ -74,6 +74,9 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
   document.body.appendChild(ghost);
   const w = Number.parseFloat(ghost.style.width);
   const h = Number.parseFloat(ghost.style.height);
+  // no text selection while the widget moves, anywhere on the page
+  document.body.classList.add('dragging');
+  window.getSelection()?.removeAllRanges();
   drag = {
     source,
     ghost,
@@ -161,6 +164,7 @@ function endDrag(): void {
   if (!d) return;
   drag = null;
   d.ghost.remove();
+  document.body.classList.remove('dragging');
   $('trash').hidden = true;
   $('trash').classList.remove('over');
   const src = d.source;
