@@ -506,7 +506,10 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   closing or it has begun. Close still leaves at once, without the closing.
 - Words: **Pause** / **Resume** (one action and its undo), **End** (go to the closing). Close,
   hush and "complete" keep their meanings.
-- Holes, named: no unbounded play; End finishes the whole practice, not a nested score; the strike
+- Pause is disabled while preparing and once the practice is complete. `hush` cancels a strike
+  not yet sounded outright (so a bell due during Pause's fade is not heard faintly, then again).
+- Holes, named: a closing that holds an unknown-length item has no `closingAt` (End is disabled);
+  no unbounded play; End finishes the whole practice, not a nested score; the strike
   disc has no timeline, so no Pause or End; no lock-screen controls.
 
 ## Brand (Bell & Silence identity sheet)

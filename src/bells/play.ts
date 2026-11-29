@@ -180,12 +180,29 @@ const voices = new Set<Voice>();
 let lastVoice: Voice | null = null;
 export const latestVoice = (): Voice | null => lastVoice;
 
-/** Hush: the one way sound ends early. A 2 s fade by default; a new strike that must not overlap uses a short one. */
+/**
+ * Hush: the one way sound ends early. What sounds fades (2 s by default; a new strike that must
+ * not overlap uses a short one); a strike not yet sounded is cancelled, never heard faded.
+ */
 export function hush(fade = 2): void {
   const a = started();
   if (!a) return;
   const t = a.ctx.currentTime;
   for (const v of voices) {
+    if (v.t0 > t) {
+      for (const s of v.sources) {
+        try {
+          s.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      cancel(v.job);
+      v.stopped = true;
+      v.gain.disconnect();
+      voices.delete(v);
+      continue;
+    }
     v.gain.gain.cancelScheduledValues(t);
     v.gain.gain.setValueAtTime(v.gain.gain.value, t);
     v.gain.gain.linearRampToValueAtTime(0, t + fade);

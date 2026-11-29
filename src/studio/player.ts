@@ -213,9 +213,11 @@ function renderControls(): void {
   const p = player;
   const pause = $('pPause');
   const end = $('pEnd');
-  pause.textContent = p?.state === 'paused' ? 'Resume' : 'Pause';
-  pause.disabled = !p || !canPause(p);
-  end.disabled = !p || !canEnd(p);
+  const label = p?.state === 'paused' ? 'Resume' : 'Pause';
+  // only what changed is written (this runs every frame)
+  if (pause.textContent !== label) pause.textContent = label;
+  if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
+  if (end.disabled !== (!p || !canEnd(p))) end.disabled = !end.disabled;
 }
 
 /** The text or image whose span holds the position (shown at least a second). */
@@ -280,7 +282,7 @@ function drawPlayer(nowMs: number): void {
   const showing = mediaAt(p, t);
   if (showing !== p.showing) showMedia(p, showing);
   // the controls change as the position passes the closing and the end
-  if ($('pPause').disabled === canPause(p) || $('pEnd').disabled === canEnd(p)) renderControls();
+  renderControls();
   const u = total > 0 ? Math.min(1, t / total) : 0;
   const lvl = B.level();
   p.peak = Math.max(p.peak, lvl);
