@@ -1,6 +1,6 @@
 // Bell files: patch files in and out, WAV export, and saving through the viewer or a download.
 
-import { $, el, toast } from '../dom.ts';
+import { $, el, reason, toast } from '../dom.ts';
 import {
   type Bits,
   cleanShaping,
@@ -41,10 +41,10 @@ export async function saveFile(filename: string, blob: Blob): Promise<void> {
   if (downloads) {
     try {
       await downloads.save({ filename, data: blob });
-      toast(`Saved ${filename}`);
+      toast(`Saved ${filename}.`);
     } catch (e) {
       const err = e as { code?: string; message?: string };
-      if (err.code !== 'declined') toast(`Could not save: ${err.message ?? err.code ?? 'unknown'}`);
+      if (err.code !== 'declined') toast(`Could not save the file: ${reason(err.message ?? err.code ?? 'unknown')}.`);
     }
     return;
   }
@@ -96,9 +96,9 @@ async function importFile(file: File): Promise<void> {
   try {
     const p = parsePatchFile(await file.text());
     setPatch(p, state.active, { id: null, base: p });
-    toast(`Imported ${p.bell.name}`);
+    toast(`Imported ${p.bell.name}.`);
   } catch (e) {
-    toast(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
+    toast(`Could not import the file: ${reason(e)}.`);
   }
 }
 
@@ -176,12 +176,12 @@ async function exportWav(): Promise<void> {
     ]);
     const secs = (chans[0]?.length ?? 0) / rate;
     toast(
-      `${secs.toFixed(1)} s, peak ${minus(linToDb(peak * gain).toFixed(1))} dBFS${clipped ? `, ${clipped} samples clipped` : ''}`,
+      `Recorded ${secs.toFixed(1)} s, peak ${minus(linToDb(peak * gain).toFixed(1))} dBFS${clipped ? `, ${clipped} samples clipped` : ''}.`,
     );
     await saveFile(`${name}.zip`, blob);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    if (msg !== 'cancelled') toast(`Export failed: ${msg}`);
+    if (msg !== 'cancelled') toast(`Could not make the recording: ${reason(e)}.`);
   } finally {
     btn.disabled = false;
     btn.textContent = label;

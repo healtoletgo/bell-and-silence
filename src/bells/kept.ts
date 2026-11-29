@@ -1,6 +1,6 @@
 // The Workshop's bells: the row of catalog bells to load, and the kept ones with Keep and Remove.
 // The catalog itself is the studio's; this is the instrument's view of it.
-import { $, el, toast } from '../dom.ts';
+import { $, el } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { BUILT_IN } from '../presets.ts';
 import { onChange, origin, patch, type Slot, setPatch, state } from './state.ts';
@@ -56,7 +56,7 @@ export function syncKept(): void {
     open.addEventListener('click', () => load(e));
     const del = el('button', 'del', '×');
     del.type = 'button';
-    del.title = 'Remove from the catalog';
+    del.title = `Remove ${e.patch.bell.name}`;
     del.setAttribute('aria-label', `Remove ${e.patch.bell.name}`);
     del.addEventListener('click', () => {
       catalog.remove(e.id);
@@ -72,7 +72,6 @@ function keep(): void {
   const id = catalog.keep(p, p.bell.name);
   if (!id) return;
   state.origins[state.active] = { id, base: p };
-  toast(`Kept ${p.bell.name}`);
   syncKept();
 }
 

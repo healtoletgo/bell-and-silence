@@ -148,6 +148,10 @@ input[type="range"] {
 }
 
 /* ---------- the room: an overlay to strike one bell, or the whole instrument ---------- */
+.room:focus,
+.workshop:focus {
+  outline: none;
+}
 .room[hidden] {
   display: none !important;
 }
@@ -368,6 +372,9 @@ input[type="range"] {
   font-size: 25px;
   font-weight: 400;
   margin-bottom: 4px;
+}
+.inline-hint {
+  margin: 0;
 }
 .hint {
   color: var(--muted);
@@ -824,6 +831,10 @@ td.acts {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
+  .catalog,
+  .sheet {
+    transition: none;
+  }
   .toast {
     transition: none;
   }
@@ -1112,6 +1123,9 @@ td.acts {
     padding-bottom: 0;
     padding-right: min(420px, 46vw);
   }
+  .scorebox {
+    touch-action: pan-x;
+  }
 }
 .notation {
   position: relative;
@@ -1203,15 +1217,34 @@ td.acts {
   white-space: nowrap;
   pointer-events: none;
 }
+.scorebox {
+  position: absolute;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--leaf) 20%, transparent);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.scorebox.sel {
+  box-shadow: inset 0 0 0 2px var(--sage);
+}
+.boxmark {
+  position: absolute;
+  color: var(--sage);
+  font-size: 22px;
+  pointer-events: none;
+}
 .replabel {
   position: absolute;
+  z-index: 1;
   font-family: var(--f-display);
   font-weight: 500;
   font-size: 14px;
+  line-height: 22px;
   color: var(--sage);
-  background: color-mix(in srgb, var(--leaf) 30%, transparent);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--sage);
   border-radius: 999px;
-  padding: 0 9px;
+  padding: 0 8px;
   cursor: pointer;
   touch-action: none;
 }
@@ -1300,6 +1333,16 @@ td.acts {
 .catalog[hidden],
 .sheet[hidden] {
   display: none;
+}
+/* sheets slide in from their edge and back out */
+.catalog,
+.sheet {
+  transform: translateY(100%);
+  transition: transform 0.26s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.catalog.open,
+.sheet.open {
+  transform: none;
 }
 .catalog {
   left: 0;
@@ -1549,11 +1592,16 @@ td.acts {
 }
 
 @media (orientation: landscape) {
+  /* across, the sheets run the full height at the right, over the header */
+  .catalog,
+  .sheet {
+    transform: translateX(100%);
+  }
   .catalog {
-    top: calc(96px + env(safe-area-inset-top, 0px));
+    top: 0;
     left: auto;
     width: 168px;
-    padding: 10px 0 96px;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) 96px 0;
     box-shadow: -1px 0 0 var(--line);
   }
   .strip {
@@ -1571,15 +1619,15 @@ td.acts {
     margin: 6px 0;
   }
   .sheet {
-    top: calc(96px + env(safe-area-inset-top, 0px));
+    top: 0;
     left: auto;
     width: min(400px, 44vw);
     max-height: none;
-    border-radius: 12px 0 0 0;
+    border-radius: 0;
     box-shadow:
       -1px 0 0 var(--line),
       -10px 0 30px rgba(0, 0, 0, 0.08);
-    padding-top: 4px;
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
   }
 }
 

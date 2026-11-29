@@ -1,7 +1,7 @@
 // The player: a sky, three hills, and the sun crossing its arc over the practice. A bell sends sound
 // arcs up from the sun, and the sun's halo follows the real output level.
 import * as B from '../bells/index.ts';
-import { $, closest, cssVar, ctx2d, el, toast } from '../dom.ts';
+import { $, closest, cssVar, ctx2d, el, KEY_OWNERS, reason, toast } from '../dom.ts';
 import { linToDb, type Patch } from '../engine/index.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -68,7 +68,7 @@ async function startPlayer(id: string, len: number): Promise<void> {
     patches = new Map();
     for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, K.patchOf(S, ev.id));
   } catch (err) {
-    toast(`This cannot be played: ${err instanceof Error ? err.message : String(err)}`);
+    toast(`Could not play this: ${reason(err)}.`);
     return;
   }
   if (!L.fits) {
@@ -101,7 +101,7 @@ async function startPlayer(id: string, len: number): Promise<void> {
   } catch (err) {
     if (player !== p) return;
     closePlayer();
-    toast(`A bell could not be prepared: ${err instanceof Error ? err.message : String(err)}`);
+    toast(`Could not prepare the bell: ${reason(err)}.`);
     return;
   }
   if (player !== p) return;
@@ -403,7 +403,7 @@ export function installPlayer(): void {
   $('pPause').addEventListener('click', togglePause);
   $('pEnd').addEventListener('click', endNow);
   document.addEventListener('keydown', (e) => {
-    if (e.key !== ' ' || !playerOpen() || closest(e.target, 'button,input,textarea,select')) return;
+    if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();
     togglePause();
   });

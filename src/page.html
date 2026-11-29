@@ -3,27 +3,27 @@
     <div class="hills" aria-hidden="true"><svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170 C200 90 380 100 560 160 C740 220 920 120 1200 140 V300 H0Z" fill="var(--hill1)"/><path d="M0 220 C180 160 360 170 520 210 C700 250 900 180 1200 200 V300 H0Z" fill="var(--hill2)"/><path d="M0 262 C220 230 420 240 640 262 C860 284 1020 250 1200 256 V300 H0Z" fill="var(--hill3)" opacity=".7"/></svg></div>
     <header class="hhead"><h1 class="logo"><svg viewBox="0 0 100 72" aria-hidden="true"><circle cx="50" cy="11" r="9.5" fill="var(--gilded)"/><path d="M47 68C22 68 5 50 6 22c24 1 41 18 41 46z" fill="var(--leafL)"/><path d="M53 68c25 0 42-18 41-46-24 1-41 18-41 46z" fill="var(--leafR)"/></svg><span class="wordmark"><span class="wm">BELL <b>&amp;</b> SILENCE</span><span class="sub">Meditation timer</span></span></h1></header>
     <ol class="practices" id="practices"></ol>
-    <p class="homenote"><span>Open one, choose how long, and press play.</span><button type="button" class="quiet" id="openBells" title="The bells, to strike and shape">Bells</button></p>
+    <p class="homenote"><span>Open one, choose how long, and press Play.</span><button type="button" class="quiet" id="openBells" title="The bells, to strike and shape">Bells</button></p>
   </section>
   <section class="editor" id="editor" hidden aria-label="Score">
     <header class="ehead">
-      <button type="button" class="iconbtn" id="back" aria-label="Back to all scores">‹</button>
+      <button type="button" class="iconbtn" id="back" aria-label="Back to all scores" title="Back to all scores">‹</button>
       <div class="etitle">
         <button type="button" class="scorename" id="scoreName" title="This score's properties"></button>
         <div class="lengthrow"><input id="lengthIn" type="number" min="0.1" step="any" inputmode="decimal" aria-label="Length in minutes"><span id="lengthUnit">min</span><span class="fixed" id="lengthFixed"></span></div>
         <span class="needs" id="needs" hidden></span>
       </div>
-      <button type="button" class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
+      <button type="button" class="play" id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
     </header>
     <div class="canvas" id="canvas"><div class="notation" id="notation"></div></div>
     <aside class="catalog" id="catalog" hidden aria-label="Add"><div class="strip" id="strip"></div></aside>
     <aside class="sheet" id="sheet" hidden aria-label="Properties"></aside>
-    <div class="trash" id="trash" hidden role="img" aria-label="Drop here to remove"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div>
-    <button type="button" class="fab" id="plus" aria-label="Add to the score" aria-expanded="false">+</button>
+    <div class="trash" id="trash" hidden role="img" aria-label="Drop here to delete" title="Drop here to delete"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div>
+    <button type="button" class="fab" id="plus" aria-label="Add to the score" title="Add to the score" aria-expanded="false">+</button>
   </section>
   <section class="player" id="player" hidden aria-label="Playing">
     <div class="pname" id="pName"></div>
-    <button type="button" class="iconbtn px" id="pClose" aria-label="Close">×</button>
+    <button type="button" class="iconbtn px" id="pClose" aria-label="Close" title="Close">×</button>
     <canvas id="pRing" aria-hidden="true"></canvas>
     <div class="media" id="pMedia"></div>
     <div class="pcontrols">
@@ -34,13 +34,13 @@
   </section>
 </div>
 
-<main class="room" id="room" hidden aria-label="Bell">
+<main class="room" id="room" tabindex="-1" hidden aria-label="Bell">
  <div class="roominner">
   <div class="bar">
-    <button type="button" class="iconbtn" id="roomClose" aria-label="Close">×</button>
     <span class="spacer"></span>
-    <label class="vol" for="master">volume <input id="master" type="range" min="-48" max="0" step="1" value="-18"><output id="masterOut" class="num" hidden></output></label>
-    <button type="button" class="quiet" id="hush" title="Let the bell fade (Esc)">Hush</button>
+    <label class="vol" for="master">Volume <input id="master" type="range" min="-48" max="0" step="1" value="-18"><output id="masterOut" class="num" hidden></output></label>
+    <button type="button" class="quiet" id="hush" title="Let the bell fade">Hush</button>
+    <button type="button" class="iconbtn" id="roomClose" aria-label="Close" title="Close">×</button>
   </div>
 
   <h1 id="bellName">Bell</h1>
@@ -59,13 +59,13 @@
  </div>
 </main>
 
-<section class="workshop" id="workshop" hidden aria-label="Workshop">
+<section class="workshop" id="workshop" tabindex="-1" hidden aria-label="Workshop">
   <div class="inner">
     <header class="whead">
       <h2>Workshop</h2>
       <span class="spacer"></span>
       <button type="button" class="quiet" id="wsStrike" title="Strike (Space)">Strike</button>
-      <button type="button" class="quiet" id="workshopClose">Close</button>
+      <button type="button" class="iconbtn" id="workshopClose" aria-label="Close" title="Close">×</button>
     </header>
     <p class="lede" id="facts"></p>
     <div class="wgrid">
@@ -91,8 +91,8 @@
           <h3>Compare</h3>
           <p class="hint">Keep two bells side by side and listen to each in turn.</p>
           <div class="slots">
-            <div class="slot" id="slotA" data-slot="A"><input class="name" id="nameA" aria-label="Name of the first bell"><button type="button" class="quiet" data-strike="A" title="Strike (A)">Strike</button><span class="meta" id="metaA"></span></div>
-            <div class="slot" id="slotB" data-slot="B"><input class="name" id="nameB" aria-label="Name of the second bell"><button type="button" class="quiet" data-strike="B" title="Strike (B)">Strike</button><span class="meta" id="metaB"></span></div>
+            <div class="slot" id="slotA" data-slot="A"><input class="name" id="nameA" aria-label="Name of the left bell"><button type="button" class="quiet" data-strike="A" title="Strike the left bell (A)">Strike</button><span class="meta" id="metaA"></span></div>
+            <div class="slot" id="slotB" data-slot="B"><input class="name" id="nameB" aria-label="Name of the right bell"><button type="button" class="quiet" data-strike="B" title="Strike the right bell (B)">Strike</button><span class="meta" id="metaB"></span></div>
           </div>
           <div class="playrow">
             <button type="button" class="quiet" id="copyAB">Copy left to right</button>
@@ -104,14 +104,14 @@
         <section class="wsec saved" aria-label="Kept bells">
           <h3>Kept bells</h3>
           <ol id="savedList"></ol>
-          <div class="actions"><button type="button" class="quiet strong" id="keep" title="Keep this bell, with its shape, in this browser">Keep this bell</button><label class="quiet" for="importFile">Bring in a bell file</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+          <div class="actions"><button type="button" class="quiet strong" id="keep" title="Keep this bell, with its shape, in this browser">Keep this bell</button><label class="quiet" for="importFile">Import a bell file</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
         </section>
         <section class="wsec" aria-label="Recording">
           <h3>Recording</h3>
           <p class="hint">A recording of one strike, ringing out to silence, with the bell file beside it.</p>
           <div class="export">
             <label class="full" for="exName">Name<input id="exName" type="text"></label>
-            <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Save the bell file only</button><span id="exInfo" style="color:var(--muted);font-size:14px"></span></div>
+            <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Save the bell file only</button><span id="exInfo" class="hint inline-hint"></span></div>
             <details class="full more"><summary>Recording options</summary>
               <div class="export">
                 <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>
@@ -130,7 +130,7 @@
     </div>
 
     <details class="bench" id="bench">
-      <summary><h3>Measurements and modes</h3><span class="hint" style="margin:0">The numbers behind the bell, for close work.</span></summary>
+      <summary><h3>Measurements and modes</h3><span class="hint inline-hint">The numbers behind the bell, for close work.</span></summary>
       <div class="benchbody">
         <label class="check" for="scales"><input type="checkbox" id="scales"> Show scales on the pictures</label>
         <div class="facts" id="numbers"></div>
