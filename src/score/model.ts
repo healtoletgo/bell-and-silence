@@ -189,21 +189,67 @@ export function duplicateAt(S: Store, rootId: string, path: readonly number[]): 
   set(S, pid, 'contents', list);
   return { root: rootId, path: [...parent, i + 1] };
 }
-/** Keep: the object becomes a named catalog prototype, and its place gets a fresh instance of it. */
-export function keepAt(S: Store, rootId: string, path: readonly number[], name: string): At {
+// ---------- names: unique among a kind's catalog objects ----------
+const norm = (name: string): string => name.trim().toLowerCase();
+/** Whether a catalog object of this kind (built-in or yours, other than `except`) has the name. */
+export function nameTaken(S: Store, kind: Kind, name: string, except?: string): boolean {
+  const n = norm(name);
+  for (const o of Object.values(S.builtin).concat(Object.values(S.user)))
+    if (o.catalog && o.id !== except && kindOf(S, o.id) === kind && norm(resolve(S, o.id, 'name') ?? '') === n)
+      return true;
+  return false;
+}
+/** The first free name from `base`: base itself, else "base 2", "base 3", ... */
+export function freeName(S: Store, kind: Kind, base: string, except?: string): string {
+  const b = base.trim().replace(/ \d+$/, '') || 'Untitled';
+  if (!nameTaken(S, kind, base, except) && base.trim()) return base.trim();
+  for (let i = 2; ; i++) if (!nameTaken(S, kind, `${b} ${i}`, except)) return `${b} ${i}`;
+}
+/** Why a catalog object of this kind cannot have this name; null when it can. */
+export function nameError(S: Store, kind: Kind, name: string, except?: string): string | null {
+  if (!name.trim()) return 'It needs a name.';
+  if (nameTaken(S, kind, name, except)) return `${name.trim()} is taken. Try ${freeName(S, kind, name, except)}.`;
+  return null;
+}
+
+/**
+ * Save under a name: the object becomes yours, a named catalog prototype. The whole score (a
+ * draft) becomes it itself; something inside a score is saved as a new one, and its place gets an
+ * instance of it.
+ */
+export function saveAt(S: Store, rootId: string, path: readonly number[], name: string): At {
   const at = reach(S, rootId, path);
-  // keeping a kept prototype (open itself) keeps a copy: the original stays as it is
+  const kind = kindOf(S, at);
+  if (!kind) throw new Error('nothing to save');
+  const err = nameError(S, kind, name);
+  if (err) throw new Error(err);
+  if (!path.length) {
+    const o = writable(S, at);
+    o.own.name = name.trim();
+    o.catalog = true;
+    delete o.draft;
+    return { root: at, path: [] };
+  }
   const id = obj(S, at).catalog ? duplicate(S, at) : at;
-  writable(S, id).own.name = name;
+  writable(S, id).own.name = name.trim();
   writable(S, id).catalog = true;
   const fresh = instantiate(S, id);
-  if (!path.length) return { root: fresh, path: [] };
   const parent = path.slice(0, -1);
   const pid = reach(S, rootId, parent);
   const list = localize(S, pid).slice();
   list[path[path.length - 1] ?? 0] = fresh;
   set(S, pid, 'contents', list);
   return { root: rootId, path: path.slice() };
+}
+/** Duplicate one of yours: a new one of yours, with the first free name. */
+export function duplicateYours(S: Store, id: string): string {
+  const kind = kindOf(S, id);
+  if (!kind || !S.user[id]?.catalog) throw new Error('only your own can be duplicated this way');
+  const nid = duplicate(S, id);
+  const o = writable(S, nid);
+  o.own.name = freeName(S, kind, resolve(S, id, 'name') ?? '');
+  o.catalog = true;
+  return nid;
 }
 const startsWith = (a: readonly number[], prefix: readonly number[]): boolean =>
   a.length >= prefix.length && prefix.every((v, i) => a[i] === v);
@@ -283,6 +329,7 @@ export function collect(S: Store, roots: readonly string[]): void {
     for (const c of o.own.contents ?? []) mark(c);
   };
   for (const r of roots) mark(r);
-  for (const o of Object.values(S.user)) if (o.catalog) mark(o.id);
+  // yours are roots, and so are drafts with changes (an unchanged draft is nothing to keep)
+  for (const o of Object.values(S.user)) if (o.catalog || (o.draft && Object.keys(o.own).length)) mark(o.id);
   for (const id of Object.keys(S.user)) if (!keep.has(id)) delete S.user[id];
 }

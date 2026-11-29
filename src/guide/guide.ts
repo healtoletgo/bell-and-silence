@@ -269,7 +269,7 @@ function icons(): void {
       figure(iconButton('back', 'Back', noop), 'Back · .iconbtn · 44 px'),
       figure(iconButton('close', 'Close', noop), 'Close · .iconbtn · 44 px'),
       figure(iconButton('copy', 'Duplicate', noop), 'Duplicate · .iconbtn'),
-      figure(iconButton('keep', 'Keep', noop), 'Keep in the catalog · .iconbtn'),
+      figure(iconButton('save', 'Save', noop), 'Save as your own · .iconbtn'),
       figure(
         iconButton('undo', 'Back to how it was built', noop, 'iconbtn restore g-inprop'),
         'Undo a change · .restore · 32 px',
@@ -384,7 +384,7 @@ function components(): void {
     const bar = el('div', 'actions2 g-static');
     bar.append(
       iconButton('copy', 'Duplicate', noop),
-      iconButton('keep', 'Keep in the catalog', noop),
+      iconButton('save', 'Save as your own, under a name', noop),
       el('span', 'spacer'),
       html('<button class="quiet danger">Delete</button>'),
     );

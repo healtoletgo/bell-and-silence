@@ -2,6 +2,7 @@
 // name, a line of its notes and its length. Home and the + sheet are this one list; they differ
 // in which sections they show and in what a tap does (open, or add).
 import { el } from '../dom.ts';
+import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
 import { lengthOf, S } from './store.ts';
@@ -54,6 +55,10 @@ export interface ListOptions {
   exclude?: ReadonlySet<string>;
   /** rows carry data-proto, so they can be dragged into a score */
   draggable?: boolean;
+  /** a row with changes not saved (Home: a built-in with a draft) carries the dot */
+  changed?: (id: string) => boolean;
+  /** a row at the end of a section to start a new one from nothing */
+  starts?: Partial<Record<Section, { label: string; notes: string; tap: () => void }>>;
 }
 
 /** Fill `box` with the catalog's sections and rows. */
@@ -69,10 +74,22 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
       const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''} ${TITLE[sec]}`.toLowerCase();
       return text.includes(q);
     });
-    if (!rows.length) continue;
+    const start = q ? undefined : o.starts?.[sec];
+    if (!rows.length && !start) continue;
     any = true;
     box.appendChild(el('h4', 'csec', TITLE[sec]));
     for (const id of rows) box.appendChild(row(id, o));
+    if (start) {
+      const b = el('button', 'citem cnew');
+      b.type = 'button';
+      const g = el('span', 'glyph media');
+      g.innerHTML = ICONS.plus;
+      const text = el('span', 'ctext');
+      text.append(el('span', 'cname', start.label), el('span', 'cnotes', start.notes));
+      b.append(g, text);
+      b.addEventListener('click', start.tap);
+      box.appendChild(b);
+    }
   }
   if (!any) box.appendChild(el('p', 'hint cnone', q ? 'Nothing here by that name.' : 'Nothing here yet.'));
 }
@@ -85,7 +102,13 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
     b.title = 'Tap to add; drag to place';
   }
   const text = el('span', 'ctext');
-  text.appendChild(el('span', 'cname', K.displayName(S, id)));
+  const name = el('span', 'cname', K.displayName(S, id));
+  if (o.changed?.(id)) {
+    const dot = el('span', 'dirty');
+    dot.title = 'Changes not saved yet';
+    name.appendChild(dot);
+  }
+  text.appendChild(name);
   const notes = K.resolve(S, id, 'notes');
   if (notes) text.appendChild(el('span', 'cnotes', notes));
   b.append(glyphEl(id), text);

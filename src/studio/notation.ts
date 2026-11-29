@@ -3,7 +3,7 @@
 import { $, cssVar, el } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { doc, lengthOf, needsText, root, S } from './store.ts';
+import { baseOf, isDraft, lengthOf, needsText, root, S } from './store.ts';
 import { type Geometry, ui } from './ui.ts';
 
 // ---------- glyphs ----------
@@ -69,13 +69,17 @@ export function renderHeader(): void {
   lastLayout = L;
   // its plain name; a dot after it when it differs from what it is based on (no change words)
   const title = $('scoreName');
-  title.textContent = K.resolve(S, r, 'name') || K.displayName(S, r);
-  if (doc.direct) title.append(' ·  kept');
-  else if (K.isModified(S, r)) {
+  // a draft is called what it is a draft of, with the dot while it has changes to save; yours,
+  // its own name (its changes are saved as they are made)
+  const draft = isDraft(r);
+  const changed = draft && K.isModified(S, r);
+  title.textContent = K.resolve(S, baseOf(r), 'name') || K.displayName(S, r);
+  if (changed) {
     const dot = el('span', 'dirty');
-    dot.title = 'Changed from what it is based on';
+    dot.title = 'Changes not saved yet';
     title.appendChild(dot);
   }
+  $('save').hidden = !changed;
   $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
   const inp = $('lengthIn');
   // a piece has no allotment of its own: it shows how long it is, and is not given a length here

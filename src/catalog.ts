@@ -99,6 +99,10 @@ proto('text:micropractice', 'text', {
   name: 'Micropractice',
   choices: [...MICROPRACTICES],
 });
+proto('text:yours', 'text', {
+  name: 'Your own text',
+  choices: ['Write your own line here.'],
+});
 proto('text:quote', 'text', {
   name: 'Quote',
   choices: [
@@ -139,6 +143,16 @@ proto('image:horizons', 'image', {
     svg(
       'Sprout',
       `<path d="M120 380 C260 360 300 300 400 300 C500 300 540 360 680 380" ${ink}/><path d="M400 300 V180 M400 220 C430 205 450 190 460 170 M400 240 C370 228 352 212 345 195" ${ink}/>`,
+    ),
+  ],
+});
+
+proto('image:yours', 'image', {
+  name: 'Your own image',
+  choices: [
+    svg(
+      'A circle',
+      `<circle cx="400" cy="250" r="110" fill="none" stroke="#5d5a4c" stroke-width="2"/><path d="M120 400H680" ${ink} opacity=".4"/>`,
     ),
   ],
 });
@@ -310,6 +324,12 @@ score(
   { length: S(12 * 60) },
 );
 
+// where a new practice and a new piece start: empty, not listed (Home's New rows open them)
+score('score:new-practice', 'My practice', [], { length: S(20 * 60) });
+score('score:new-piece', 'My piece', [], { length: 'fill' });
+retire('score:new-practice');
+retire('score:new-piece');
+
 // earlier practices, kept so scores saved from them still open
 score('score:reminders', 'Reminders', [['silence', { length: S(240) }], 'bell:breath'], { repeat: 5 });
 score('score:random-reminders', 'Random reminders', ['silence:2-5', ['bell:breath', { force: -12 }]], {
@@ -336,6 +356,8 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:instruction': 'A reminder to come back to the breath.',
   'text:reflection': 'A question to rest with.',
   'text:micropractice': 'A small invitation to notice what is here.',
+  'text:yours': 'One line to start from: change it to your own.',
+  'image:yours': 'A plain picture to start from: add your own.',
   'text:quote': 'A few words from an old voice.',
   'image:horizons': 'Hills under a wide sky, to rest the eyes on.',
   'sound:yours': 'A recording of your own.',

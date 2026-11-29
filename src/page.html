@@ -11,7 +11,7 @@
       <button type="button" class="iconbtn" id="back" aria-label="Back to all scores" title="Back to all scores" data-icon="back"></button>
       <div class="etitle">
         <button type="button" class="scorename" id="scoreName" title="This score's properties"></button>
-        <div class="lengthrow"><input id="lengthIn" type="text" autocomplete="off" spellcheck="false" aria-label="Length" title="Length: type hours, minutes and seconds (1 h 30 min)"><span class="fixed" id="lengthFixed"></span></div>
+        <div class="lengthrow"><input id="lengthIn" type="text" autocomplete="off" spellcheck="false" aria-label="Length" title="Length: type hours, minutes and seconds (1 h 30 min)"><span class="fixed" id="lengthFixed"></span><button type="button" class="savebtn" id="save" hidden title="Save these changes as a practice of your own, under a name">Save</button></div>
         <span class="needs" id="needs" hidden></span>
       </div>
       <button type="button" class="play" id="play" aria-label="Play" title="Play" data-icon="play"></button>
@@ -103,17 +103,17 @@
             <label for="overlap"><input type="checkbox" id="overlap"> Let strikes overlap</label>
           </div>
         </section>
-        <section class="wsec saved" aria-label="Kept bells">
-          <h3>Kept bells</h3>
+        <section class="wsec saved" aria-label="Your bells">
+          <h3>Your bells</h3>
           <ol id="savedList"></ol>
-          <div class="actions"><button type="button" class="quiet strong" id="keep" title="Keep this bell, with its shape, in this browser">Keep this bell</button><label class="quiet" for="importFile">Import a bell file</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+          <div class="actions"><button type="button" class="quiet strong" id="keep" title="Save this bell, with its shape, as your own, under a name">Save this bell</button><label class="quiet" for="importFile">Import a bell file</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
         </section>
         <section class="wsec" aria-label="Recording">
           <h3>Recording</h3>
           <p class="hint">A recording of one strike, ringing out to silence, with the bell file beside it.</p>
           <div class="export">
             <label class="full" for="exName">Name<input id="exName" type="text"></label>
-            <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Save the bell file only</button><span id="exInfo" class="hint inline-hint"></span></div>
+            <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Export the bell file only</button><span id="exInfo" class="hint inline-hint"></span></div>
             <details class="full more"><summary>Recording options</summary>
               <div class="export">
                 <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>

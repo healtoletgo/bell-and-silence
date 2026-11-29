@@ -430,18 +430,38 @@ test('a sound lasts as long as the file chosen', () => {
   }
 });
 
-test('keeping a kept prototype (open itself) keeps a copy; the original is untouched', () => {
+test('saving a draft makes it yours, itself; names are unique in a kind', () => {
   const S = fresh();
-  const w = K.instantiate(S, 'score');
-  const kept = K.keepAt(S, w, [], 'Mine').root;
-  const proto = K.obj(S, kept).proto ?? '';
-  // open the kept score itself and keep it again under a new name
-  const again = K.keepAt(S, proto, [], 'Mine 2');
-  assert.equal(K.displayName(S, proto), 'Mine');
-  const copy = K.obj(S, again.root).proto ?? '';
-  assert.notEqual(copy, proto);
+  const w = K.instantiate(S, 'score:reminders');
+  user(S, w).draft = true;
+  assert.throws(() => K.saveAt(S, w, [], 'Reminders'), /taken\. Try Reminders 2/);
+  assert.throws(() => K.saveAt(S, w, [], '  '), /needs a name/);
+  const at = K.saveAt(S, w, [], 'Mine');
+  assert.equal(at.root, w, 'no swap: the draft itself is now yours');
+  assert.ok(K.isCatalog(S, w));
+  assert.equal(user(S, w).draft, undefined);
+  assert.equal(K.freeName(S, 'score', 'Mine'), 'Mine 2');
+  assert.equal(K.freeName(S, 'bell', 'Mine'), 'Mine', 'unique within a kind');
+  // something inside is saved as a new one of yours, and its place gets an instance of it
+  const inner = K.saveAt(S, w, [0], 'My quiet');
+  const placed = K.at(S, w, inner.path ?? []) ?? '';
+  assert.equal(K.displayName(S, K.obj(S, placed).proto ?? ''), 'My quiet');
+  // duplicate: a new one of yours, with the next free name
+  const copy = K.duplicateYours(S, w);
   assert.equal(K.displayName(S, copy), 'Mine 2');
   assert.ok(K.isCatalog(S, copy));
+});
+
+test('an unchanged draft is not kept; a changed one is', () => {
+  const S = fresh();
+  const a = K.instantiate(S, 'score:reminders');
+  const b = K.instantiate(S, 'score:reminders');
+  user(S, a).draft = true;
+  user(S, b).draft = true;
+  K.set(S, b, 'repeat', 3);
+  K.collect(S, []);
+  assert.equal(K.get(S, a), null);
+  assert.ok(K.get(S, b));
 });
 
 test('a name typed is kept as typed, even when it is the prototype’s', () => {

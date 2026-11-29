@@ -1,10 +1,10 @@
 // The editing actions the studio's controls call: each is a kernel verb inside mutate(), and the
 // selection follows the place it returns.
 import * as B from '../bells/index.ts';
-import { $ } from '../dom.ts';
+import { $, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { titleAt } from './notation.ts';
-import { clearUndo, doc, mutate, persist, root, S } from './store.ts';
+import { clearUndo, doc, draftOf, isDraft, mutate, persist, root, S } from './store.ts';
 import { render, ui } from './ui.ts';
 
 /** Run a verb; select the place it returns (or nothing), and follow a new root. */
@@ -22,10 +22,9 @@ function edit(fn: () => K.At, label?: string): K.At | undefined {
   return at;
 }
 
-/** Open a score in the editor: a working copy, or (direct) a kept score itself. */
-export function openEditor(rootId: string, direct = false): void {
+/** Open a score in the editor as it is: one of yours, or a draft. */
+export function openEditor(rootId: string): void {
   doc.root = rootId;
-  doc.direct = direct;
   ui.sel = null;
   ui.panel = 'none';
   ui.keeping = false;
@@ -35,10 +34,27 @@ export function openEditor(rootId: string, direct = false): void {
   render();
   $('canvas').scrollTo(0, 0);
 }
-/** Open a kept prototype itself: a score in the editor, a bell in the Workshop. Edits are live for everything based on it. */
+/**
+ * Open a score: one of yours opens itself (changes save as they are made); a built-in opens its
+ * draft, the one there is or a new one, so changes to it are never lost by opening it again.
+ */
+export function openScore(id: string): void {
+  if (S.user[id]?.catalog || isDraft(id)) {
+    openEditor(id);
+    return;
+  }
+  let d = draftOf(id);
+  if (!d) {
+    d = K.instantiate(S, id);
+    const o = S.user[d];
+    if (o) o.draft = true;
+  }
+  openEditor(d);
+}
+/** Open one of yours itself: a score in the editor, a bell in the Workshop (changes are live wherever it is used). */
 export function openKept(id: string): void {
   const kind = K.kindOf(S, id);
-  if (kind === 'score') openEditor(id, true);
+  if (kind === 'score') openScore(id);
   else if (kind === 'bell')
     B.workshop(K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
       mutate(() => K.applyPatch(S, id, p), `Changed ${K.displayName(S, id)} everywhere it is used.`),
@@ -75,12 +91,46 @@ export const deleteAt = (path: number[]): void => {
 export const duplicateAt = (path: number[]): void => {
   edit(() => K.duplicateAt(S, root(), path), `Duplicated ${nameAt(path)}.`);
 };
-export function keepAt(path: number[], name: string): void {
-  if (edit(() => K.keepAt(S, root(), path, name), `Kept ${name}. It is in the catalog now.`)) {
-    if (!path.length) doc.direct = false;
+/** Save under a name: it becomes yours (see K.saveAt). */
+export function saveAt(path: number[], name: string): void {
+  if (edit(() => K.saveAt(S, root(), path, name), `Saved ${name.trim()}.`)) {
     ui.keeping = false;
     render();
   }
+}
+/** Leave the editor for Home. */
+function home(): void {
+  ui.view = 'home';
+  ui.sel = null;
+  ui.panel = 'none';
+  render();
+}
+/** Delete the open score: a draft's changes, or one of yours (scores using it keep a copy of it). */
+export function deleteRoot(): void {
+  const id = root();
+  const name = K.displayName(S, id);
+  const draft = isDraft(id);
+  const done = mutate(
+    () => {
+      if (draft) delete S.user[id];
+      else K.removeFromCatalog(S, id);
+      doc.root = null;
+      return true;
+    },
+    draft ? `Deleted your changes to ${name}.` : `Deleted ${name}.`,
+  );
+  if (done) home();
+}
+/** Duplicate the open score (one of yours) and open the copy. */
+export function duplicateRoot(): void {
+  const id = mutate(() => {
+    const nid = K.duplicateYours(S, root());
+    doc.root = nid;
+    return nid;
+  });
+  if (!id) return;
+  openEditor(id);
+  toast(`This is ${K.displayName(S, id)}, a copy. The original is as it was.`);
 }
 export function moveTo(from: number[], toScore: number[], index: number): void {
   const wasSel = ui.sel?.join('.') === from.join('.');

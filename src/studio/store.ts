@@ -13,7 +13,7 @@ import { render, ui } from './ui.ts';
 const STORE = 'bellsynth.objects.v2';
 const STORE_V1 = 'bellsynth.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
-const VERSION = 3;
+const VERSION = 4;
 /** v3 kept bells, moved into the catalog once. */
 const OLD_LIBRARY = 'bellsynth.library.v1';
 /** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
@@ -106,11 +106,38 @@ export const wasDamaged = (): boolean => damaged;
 
 // ---------- the working score ----------
 export const doc = {
-  /** the score being edited */
+  /** the score being edited: one of yours, or a draft of a built-in */
   root: (saved?.root && K.get(S, saved.root) ? saved.root : null) as string | null,
-  /** a kept prototype opened itself, not a working copy */
-  direct: false,
 };
+/**
+ * Version 3 to 4: the open score was a working copy of something. A copy of one of yours becomes
+ * that one, its changes folded in (yours now change in place); a copy of a built-in becomes its
+ * draft. Names that two of yours share get a number, so every name is one thing.
+ */
+function toDrafts(): void {
+  const r = doc.root ? S.user[doc.root] : undefined;
+  if (r && !r.catalog) {
+    const base = r.proto ? S.user[r.proto] : undefined;
+    if (base?.catalog) {
+      const { name: _name, ...changes } = r.own;
+      base.own = { ...base.own, ...changes };
+      delete S.user[r.id];
+      doc.root = base.id;
+    } else r.draft = true;
+  }
+  for (const o of Object.values(S.user)) {
+    const kind = o.catalog ? K.kindOf(S, o.id) : null;
+    const name = kind ? K.resolve(S, o.id, 'name') : undefined;
+    if (kind && name && K.nameTaken(S, kind, name, o.id)) o.own.name = K.freeName(S, kind, name, o.id);
+  }
+}
+if (saved && saved.version < 4) toDrafts();
+/** The draft of a built-in, if there is one. */
+export const draftOf = (base: string): string | null =>
+  Object.values(S.user).find((o) => o.draft && o.proto === base)?.id ?? null;
+export const isDraft = (id: string): boolean => !!S.user[id]?.draft;
+/** What a draft is a draft of; for one of yours, itself. */
+export const baseOf = (id: string): string => (S.user[id]?.draft ? (S.user[id]?.proto ?? id) : id);
 /** The working root, which every editor path starts from. */
 export function root(): string {
   if (!doc.root) throw new Error('no score is open');
@@ -135,14 +162,13 @@ let undo: string[] = [];
 export const clearUndo = (): void => {
   undo = [];
 };
-const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root, direct: doc.direct });
+const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root });
 function restoreSnap(j: string): void {
-  const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null; direct: boolean };
+  const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null };
   S.user = x.user;
   // ids are never handed out twice, even across an undo
   S.seq = Math.max(S.seq, x.seq);
   doc.root = x.root;
-  doc.direct = x.direct;
 }
 /** The object at a path from the root, if there is one. */
 export function validPath(path: readonly number[]): boolean {
@@ -216,7 +242,9 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
 // ---------- the bells' view of the catalog ----------
 /** A new bell prototype from a patch (Keep in the Workshop). */
 function keepBell(p: Patch, name: string): string {
-  const own = K.ownOfPatch(p, name);
+  const named = K.nameError(S, 'bell', name);
+  if (named) throw new Error(named);
+  const own = K.ownOfPatch(p, name.trim());
   const err = K.ownError('bell', own);
   if (err) throw new Error(`${name} cannot be kept: ${err}`);
   const id = K.instantiate(S, 'bell');
@@ -232,9 +260,10 @@ export const bellCatalog: BellCatalog = {
       .concat(Object.values(S.user))
       .filter((o) => o.catalog && K.kindOf(S, o.id) === 'bell')
       .map((o) => ({ id: o.id, patch: K.patchOf(S, o.id), base: K.basePatchOf(S, o.id), kept: !!S.user[o.id] })),
-  keep: (p, name) => mutate(() => keepBell(p, name), `Kept ${name}.`) ?? null,
+  keep: (p, name) => mutate(() => keepBell(p, name), `Saved ${name.trim()}.`) ?? null,
+  freeName: (name) => K.freeName(S, 'bell', name),
   remove: (id) => {
-    if (S.user[id]) mutate(() => K.removeFromCatalog(S, id), `Removed ${K.displayName(S, id)} from the catalog.`);
+    if (S.user[id]) mutate(() => K.removeFromCatalog(S, id), `Deleted ${K.displayName(S, id)}.`);
   },
 };
 
@@ -244,7 +273,7 @@ if (!saved) {
     const old = JSON.parse(localStorage.getItem(OLD_LIBRARY) ?? '[]') as Patch[];
     for (const p of old) {
       try {
-        keepBell(p, p.bell.name);
+        keepBell(p, K.freeName(S, 'bell', p.bell.name));
       } catch {
         // one unreadable bell does not stop the rest
       }

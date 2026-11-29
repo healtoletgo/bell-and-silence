@@ -51,8 +51,10 @@ export interface Obj {
   id: string;
   proto: string | null;
   own: Own;
-  /** a catalog prototype: listed, kept and based on */
+  /** a catalog prototype: listed by name, and based on; a user one is yours */
   catalog?: true;
+  /** a draft: changes to a built-in score, not saved under a name yet (one per built-in) */
+  draft?: true;
 }
 
 /** Built-ins are never written; user objects are. */

@@ -257,9 +257,9 @@ once, in code, beside its root.
 - **Modified:** a list that is only a copy of the inherited one counts as unmodified.
 - **"Based on"** is the object's proto, which is always a catalog prototype (or a root, shown
   as nothing). The selector lists the catalog prototypes of that kind.
-- **Keep** turns the working object into the catalog prototype. The practice editor then continues on a
-  fresh `instantiate` of it, so nothing the catalog holds stays editable through the working
-  tree.
+- **Save** (was Keep) makes the object yours: a named catalog prototype. The open score, a
+  draft, becomes yours itself (no swap); something inside a score is saved as a new one and its
+  place gets an instance of it. See "Built-in, draft, yours".
 - **No cycles.** An edit that would make a score contain itself is refused with a toast, whether
   it comes through contents (insert, drag into a brace) or through proto (Based on). range and
   layout can therefore always terminate.
@@ -363,14 +363,11 @@ again), a silence plays its length, and a text, image or sound presents itself.
 ## Opening, keeping, persistence
 
 - **Home** is the catalog's Practices, Pieces and Bells (the same list as the + sheet; see the
-  UI's grammar). Opening a score creates an anonymous working instance (§11.2) and enters its
-  editor; opening a bell opens the bell screen on it.
-- **The last working instance is remembered** across launches, and offered on Home as
-  "Continue".
-- **Keep** always makes a new named prototype.
-- **Editing a kept prototype itself** is done by opening it: the Based on row has **Open ‹name›**
-  for kept prototypes. Edits there are live for every derivative. This is the one way to change
-  a shared prototype on purpose, so there is no separate Update.
+  UI's grammar). Opening a score opens it as "Built-in, draft, yours" says; opening a bell opens
+  the bell screen on it.
+- **The draft last open is remembered** across launches, and offered on Home as "Continue".
+- **Opening one of yours opens it itself**, from Home or from Based on (**Open ‹name›**); its
+  changes are live for everything based on it. There is no separate Update.
 - **Built-ins are never changed.**
 - **Undo** (Ctrl/⌘-Z, and Undo in the toast after Delete or Based on) steps back through
   snapshots of the whole store.
@@ -383,9 +380,9 @@ again), a silence plays its length, and a text, image or sound presents itself.
     the internal word for score time.
   - **Based on**: the prototype selector.
   - **Restore**: removes one override. The Workshop's "Return to as built" becomes Restore too.
-  - **Keep**: makes a new prototype, now for every kind.
-  - **Remove from catalog**: retires a kept prototype. It is distinct from **Delete**, which
-    removes an object from a score.
+  - **Save**: makes it yours, under a name, for every kind.
+  - **Delete**: takes something out of a score; on one of yours, deletes it (what is based on it
+    keeps a copy); on a draft, deletes its changes. Always with Undo.
   - **Fill**: elastic silence.
   - **Up to n times / As many as fit**: the two forms of repeat.
   - **Hush**: unchanged.
@@ -584,8 +581,8 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   was built"). Messages name the thing: "Deleted Earth.". Lengths past an hour read in hours (2 h, 1:05:00).
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
-  the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this
-  browser; Keep in the sheet asks for a name, Keep in the Workshop uses the slot's; the bench's
+  the catalog and lists. Export writes a file; Save makes it yours, and always asks for a name
+  (the sheet's and the Workshop's alike); the bench's
   small bordered buttons (Smaller/Larger, the mode table) are that panel's style.
 
 ## Brand (Bell & Silence identity sheet)
@@ -626,3 +623,34 @@ arrow beside a changed value. Sage marks controls and selection: sliders, switch
 (a sage ring on a pill, everywhere a one-of-several choice appears), the selected object.
 "Changed" is the dot, never a word: a derived name carries a word only when one word says the
 change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.
+
+# Built-in, draft, yours
+
+A practice, a piece or a bell is one of three things.
+
+| | What it is | Opening it | Changing it | Its header |
+|---|---|---|---|---|
+| **Built-in** | shipped; never changed | opens its draft (the one there is, or a new one) | never in place | — |
+| **Draft** | changes to a built-in, not saved yet; one per built-in | resumes it | changes the draft | the built-in's name, the dot, and **Save** |
+| **Yours** | named by you, saved | opens itself | in place, saved as you go, with Undo | its name, no dot |
+
+- **Save** asks for a name, offering the first free one ("Sit 2"); a taken name is refused and
+  says the free one. The draft becomes yours itself.
+- **Names are unique within a kind** (scores, bells, texts...), built-ins included, compared
+  without case or outer spaces. Save, Rename and Duplicate all hold to it.
+- **Yours** have **Rename** (the Name row, first in the sheet), **Duplicate** (a new one of yours,
+  next free name) and **Delete**. A draft has **Save** and **Delete** (its changes). A built-in
+  has nothing to delete.
+- **New practice** and **New piece** on Home open a draft of an empty one ("My practice", "My
+  piece"); texts and images start from a template in the + sheet ("Your own text", "Your own
+  image"); a bell starts from any bell, saved in the Workshop.
+- **Home** marks a built-in with a draft by the dot; Continue opens the draft last open.
+- **Storage, version 4:** an open working copy of one of yours was folded into it; one of a
+  built-in became its draft; names two of yours shared were given numbers.
+
+Language check: words: **Save** replaces Keep (one meaning: make it yours under a name);
+**Export** takes Save's old file meaning; **Delete** gains "one of yours" and "a draft's changes",
+all "gone, with Undo"; Remove from the catalog, Keep in the catalog, "· kept" retire. Kinds: score
+and bell; text, image and sound save the same way. Second paths removed: open-as-copy versus
+open-itself, Keep's root swap, Keep-as-copy, `doc.direct`. Holes closed: name uniqueness;
+Rename, Duplicate and Delete for an open score; new practice and piece from nothing.

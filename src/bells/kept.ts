@@ -19,12 +19,15 @@ export interface BellCatalog {
   list(): CatalogEntry[];
   /** a new kept bell from a patch and a name; its id, or null when it could not be kept */
   keep(p: Patch, name: string): string | null;
+  /** the first name no bell has, from this one */
+  freeName(name: string): string;
   remove(id: string): void;
 }
 // without a studio: the built-in bells, nothing kept
 let catalog: BellCatalog = {
   list: () => BUILT_IN.map((p) => ({ id: p.bell.id, patch: p, base: p, kept: false })),
   keep: () => null,
+  freeName: (name) => name,
   remove: () => {},
 };
 export function setCatalog(c: BellCatalog): void {
@@ -59,7 +62,7 @@ export function syncKept(): void {
   const sl = $('savedList');
   sl.textContent = '';
   if (!kept.length)
-    sl.appendChild(el('li', 'empty', 'No kept bells yet. Keep saves this bell, with its shape, in this browser.'));
+    sl.appendChild(el('li', 'empty', 'None yet. Save this bell keeps it, with its shape, as your own.'));
   for (const e of kept) {
     const li = el('li');
     const open = el('button', 'open', e.patch.bell.name);
@@ -67,7 +70,7 @@ export function syncKept(): void {
     open.addEventListener('click', () => load(e));
     const del = iconButton(
       'close',
-      `Remove ${e.patch.bell.name}`,
+      `Delete ${e.patch.bell.name}`,
       () => {
         catalog.remove(e.id);
         syncKept();
@@ -78,13 +81,29 @@ export function syncKept(): void {
     sl.appendChild(li);
   }
 }
-/** Keep: a new catalog bell; the slot becomes it, based on itself. */
+/** Save: asks for a name (the first free one offered), then a new bell of yours; the slot becomes it. */
 function keep(): void {
-  const p = structuredClone(patch());
-  const id = catalog.keep(p, p.bell.name);
-  if (!id) return;
-  state.origins[state.active] = { id, base: p };
-  syncKept();
+  const btn = $('keep');
+  if (btn.parentElement?.querySelector('.keepform')) return;
+  const f = el('form', 'keepform');
+  const inp = el('input');
+  inp.value = catalog.freeName(patch().bell.name);
+  inp.setAttribute('aria-label', 'Name to save it as');
+  const ok = el('button', 'quiet', 'Save');
+  f.append(inp, ok);
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const p = structuredClone(patch());
+    // a taken name is refused (it says why) and the form stays
+    const id = catalog.keep(p, inp.value);
+    if (!id) return;
+    f.remove();
+    state.origins[state.active] = { id, base: p };
+    syncKept();
+  });
+  btn.parentElement?.after(f);
+  inp.focus();
+  inp.select();
 }
 
 export function installKept(): void {

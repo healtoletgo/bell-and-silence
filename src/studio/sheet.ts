@@ -9,11 +9,11 @@ import { type IconName, iconButton } from '../icons.ts';
 import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { renderList } from './catalog.ts';
-import { addFromCatalog, deleteAt, duplicateAt, keepAt, openKept } from './edit.ts';
+import { addFromCatalog, deleteAt, deleteRoot, duplicateAt, duplicateRoot, openKept, saveAt } from './edit.ts';
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
-import { doc, mutate, root, S } from './store.ts';
+import { baseOf, doc, isDraft, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -117,12 +117,15 @@ export function renderSheet(): void {
   }
   const scroll = sh.scrollTop;
   sh.textContent = '';
+  // the open score is titled as its header is: a draft by what it is a draft of, with the dot
+  // while it has changes to save; yours by its name, with none (its changes are saved)
+  const top = path.length === 0;
   const head = sheetHead(
     glyphEl(id),
-    titleAt(id, path),
+    top ? K.resolve(S, baseOf(id), 'name') || titleAt(id, path) : titleAt(id, path),
     iconButton('play', 'Play', () => playObject(id)),
   );
-  if (!S.builtin[id] && K.isModified(S, id)) {
+  if (top ? isDraft(id) && K.isModified(S, id) : !S.builtin[id] && K.isModified(S, id)) {
     const dot = el('span', 'dirty');
     dot.title = 'Changed from what it is based on';
     head.querySelector('h3')?.after(dot);
@@ -190,10 +193,14 @@ export function renderSheet(): void {
     ui.moreOpen = more.open;
   });
   more.appendChild(el('summary', null, 'More'));
+  // one of yours, open: its name is the first thing it has, not tucked under More
+  const yours = c.isRoot && !!S.user[c.id]?.catalog;
+  if (yours) nameRow(c);
   sh.appendChild(more);
   c.into = more;
   basedOnRow(c);
-  nameRow(c);
+  // a draft is named when it is saved
+  if (!yours && !(c.isRoot && isDraft(c.id))) nameRow(c);
   notesRow(c);
   c.into = sh;
   actions(c);
@@ -227,14 +234,15 @@ function basedOnRow(c: Ctx): void {
     if (c.kind === 'score' || c.kind === 'bell') {
       const open = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
       open.type = 'button';
-      open.title = 'Change the kept one itself; everything based on it changes too';
+      open.title = 'Open your own itself; everything based on it changes with it';
       open.addEventListener('click', () => openKept(base));
       links.appendChild(open);
     }
-    const rm = el('button', 'quiet', 'Remove from the catalog');
+    const rm = el('button', 'quiet', `Delete ${K.displayName(S, base)}`);
     rm.type = 'button';
+    rm.title = 'Delete your own; what is based on it keeps a copy of it';
     rm.addEventListener('click', () =>
-      mutate(() => K.removeFromCatalog(S, base), `Removed ${K.displayName(S, base)} from the catalog.`),
+      mutate(() => K.removeFromCatalog(S, base), `Deleted ${K.displayName(S, base)}.`),
     );
     links.appendChild(rm);
     d.appendChild(links);
@@ -246,14 +254,20 @@ function nameRow(c: Ctx): void {
   inp.value = K.obj(S, c.id).own.name ?? '';
   inp.placeholder = K.derivedName(S, c.id);
   inp.setAttribute('aria-label', 'Name');
+  // one of yours keeps a name of its own, and no other of its kind has it
+  const yours = !!S.user[c.id]?.catalog;
   inp.addEventListener('change', () =>
     c.edit((oid) => {
       const v = inp.value.trim();
+      if (yours) {
+        const err = K.nameError(S, c.kind, v, oid);
+        if (err) throw new Error(err);
+      }
       if (v) K.set(S, oid, 'name', v);
       else K.restore(S, oid, 'name');
     }),
   );
-  c.row('Name', ['name'], inp);
+  c.row('Name', yours ? [] : ['name'], inp);
 }
 
 function notesRow(c: Ctx): void {
@@ -290,28 +304,36 @@ function actions(c: Ctx): void {
     );
     acts.appendChild(ws);
   }
+  // the open score is one of yours (Duplicate, Delete; its changes save as they are made) or a
+  // draft (Save asks for a name; Delete drops its changes); inside, Duplicate, Save and Delete
+  const draft = c.isRoot && isDraft(c.id);
+  const yours = c.isRoot && !draft;
   if (!c.isRoot) act('copy', 'Duplicate', () => duplicateAt(c.path));
-  act('keep', 'Keep in the catalog', () => {
-    ui.keeping = !ui.keeping;
-    render();
-  });
-  if (!c.isRoot) {
+  if (yours) act('copy', 'Duplicate', duplicateRoot);
+  if (!yours)
+    act('save', 'Save as your own, under a name', () => {
+      ui.keeping = !ui.keeping;
+      render();
+    });
+  if (!c.isRoot || yours || (draft && K.isModified(S, c.id))) {
     const del = el('button', 'quiet danger', 'Delete');
     del.type = 'button';
-    del.addEventListener('click', () => deleteAt(c.path));
+    del.title = draft ? 'Delete your changes' : yours ? `Delete ${K.displayName(S, c.id)}` : 'Take it out';
+    del.addEventListener('click', () => (c.isRoot ? deleteRoot() : deleteAt(c.path)));
     acts.append(el('span', 'spacer'), del);
   }
   c.sheet.appendChild(acts);
-  if (ui.keeping) {
+  if (ui.keeping && !yours) {
     const f = el('form', 'keepform');
     const inp = el('input');
-    const ok = el('button', 'quiet', 'Keep');
-    inp.value = K.displayName(S, c.id);
-    inp.setAttribute('aria-label', 'Name to keep it as');
+    const ok = el('button', 'quiet', 'Save');
+    const base = c.isRoot ? (K.resolve(S, baseOf(c.id), 'name') ?? '') : K.displayName(S, c.id);
+    inp.value = K.freeName(S, c.kind, base);
+    inp.setAttribute('aria-label', 'Name to save it as');
     f.append(inp, ok);
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      keepAt(c.path, inp.value.trim() || K.displayName(S, c.id));
+      saveAt(c.path, inp.value);
     });
     c.sheet.appendChild(f);
     setTimeout(() => {

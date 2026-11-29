@@ -1054,6 +1054,20 @@ td.acts {
   border-bottom-color: var(--sage);
   outline: none;
 }
+.lengthrow .savebtn {
+  margin-left: 8px;
+  padding: 2px 12px;
+  border: 1px solid var(--sage);
+  border-radius: 999px;
+  background: none;
+  color: var(--sage);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+.lengthrow .savebtn:hover {
+  background: color-mix(in srgb, var(--sage) 12%, transparent);
+}
 .lengthrow .fixed {
   color: var(--muted);
 }
@@ -1601,6 +1615,14 @@ body.dragging {
     box-shadow:
       -1px 0 0 var(--line),
       -10px 0 30px rgba(0, 0, 0, 0.08);
+    /* no padding on top: a sticky top sticks under its container's padding, and rows would show
+       through it; the room is inside the sticky header instead */
+    padding-top: 0;
+  }
+  .sheet > .shead {
+    padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  }
+  .ctop {
     padding-top: calc(4px + env(safe-area-inset-top, 0px));
   }
 }

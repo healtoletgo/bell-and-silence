@@ -6,11 +6,11 @@ import { paintIcons } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, openEditor } from './edit.ts';
+import { deleteAt, openEditor, openScore } from './edit.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
-import { bellCatalog, doc, doUndo, mutate, root, S, wasDamaged } from './store.ts';
+import { baseOf, bellCatalog, doc, doUndo, draftOf, isDraft, mutate, root, S, wasDamaged } from './store.ts';
 import { setRender, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -18,18 +18,26 @@ import { setRender, ui } from './ui.ts';
 function renderHome(): void {
   const cont = doc.root;
   const c = $('continue');
-  c.hidden = !(cont && K.get(S, cont) && !K.isCatalog(S, cont) && K.isModified(S, cont));
+  // the draft last open, called what it is a draft of, with the dot of changes not saved
+  c.hidden = !(cont && K.get(S, cont) && isDraft(cont) && K.isModified(S, cont));
   if (cont && !c.hidden) {
     c.textContent = '';
-    c.append(
-      el('span', 'cname', `Continue ${K.resolve(S, cont, 'name') || K.displayName(S, cont)}`),
-      el('span', 'clen', lenText(cont)),
-    );
+    const name = el('span', 'cname', `Continue ${K.resolve(S, baseOf(cont), 'name') || K.displayName(S, cont)}`);
+    name.appendChild(el('span', 'dirty'));
+    c.append(name, el('span', 'clen', lenText(cont)));
     c.onclick = () => openEditor(cont);
   }
   renderList($('homeList'), {
     sections: ['practice', 'piece', 'bell'],
-    tap: (id) => (K.kindOf(S, id) === 'bell' ? B.openBell(K.patchOf(S, id)) : openEditor(K.instantiate(S, id))),
+    tap: (id) => (K.kindOf(S, id) === 'bell' ? B.openBell(K.patchOf(S, id)) : openScore(id)),
+    changed: (id) => {
+      const d = draftOf(id);
+      return !!d && K.isModified(S, d);
+    },
+    starts: {
+      practice: { label: 'New practice', notes: 'Start from nothing.', tap: () => openScore('score:new-practice') },
+      piece: { label: 'New piece', notes: 'A part to put inside practices.', tap: () => openScore('score:new-piece') },
+    },
   });
 }
 
@@ -116,6 +124,13 @@ export function installStudio(): void {
     mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
   });
   $('play').addEventListener('click', () => playObject(root()));
+  // a draft's Save: its sheet, asking for the name
+  $('save').addEventListener('click', () => {
+    ui.sel = [];
+    ui.panel = 'sheet';
+    ui.keeping = true;
+    render();
+  });
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
     render();
