@@ -46,6 +46,8 @@ export function renderCatalog(): void {
   top.querySelector('.shead')?.remove();
   top.prepend(sheetHead(null, 'Add to the score'));
   renderCatalogList();
+  // section titles stick just under the title and search, whatever their height
+  cat.style.setProperty('--csec-top', `${top.offsetHeight}px`);
 }
 /** The + sheet's list: every section, filtered by the search box; a tap adds, a drag places. */
 export function renderCatalogList(): void {
@@ -125,6 +127,11 @@ export function renderSheet(): void {
     sheetTitle(id, kind, path),
     iconButton('play', 'Play', () => playObject(id)),
   );
+  if (!S.builtin[id] && K.isModified(S, id)) {
+    const dot = el('span', 'dirty');
+    dot.title = 'Changed from what it is based on';
+    head.querySelector('h3')?.after(dot);
+  }
   sh.appendChild(head);
   const own = () => K.obj(S, id).own;
   const c: Ctx = {
@@ -183,6 +190,8 @@ export function renderSheet(): void {
   const more = el('details', 'more');
   more.open = ui.moreOpen;
   more.addEventListener('toggle', () => {
+    // opened by a tap (not by a redraw), it scrolls so what it holds is not under the actions
+    if (more.open && !ui.moreOpen) sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' });
     ui.moreOpen = more.open;
   });
   more.appendChild(el('summary', null, 'More'));

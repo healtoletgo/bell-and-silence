@@ -46,6 +46,15 @@ export function syncKept(): void {
     btn.addEventListener('click', () => load(e));
     row.appendChild(btn);
   }
+  // where the list scrolls sideways, the current bell is the one in view
+  // (a frame later: the list is often drawn just before its screen shows)
+  requestAnimationFrame(() => {
+    const on = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!on || row.scrollWidth <= row.clientWidth) return;
+    const r = row.getBoundingClientRect();
+    const o = on.getBoundingClientRect();
+    row.scrollLeft += o.left - r.left - (r.width - o.width) / 2;
+  });
   const kept = entries.filter((e) => e.kept);
   const sl = $('savedList');
   sl.textContent = '';

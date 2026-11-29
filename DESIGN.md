@@ -613,3 +613,16 @@ glyphs, catalog rows and sheet controls are drawn by the app's own functions (sr
 every screen is the real app put into one state by src/guide/stage.ts (`#s=editor&id=…&sel=…`),
 with a store in memory. Change the app, not the guide; add a chapter or a specimen when the app
 gains a component.
+
+## Scales and colour jobs
+
+Every font size is a step of one type scale (`--t-caption` 12 … `--t-display` 40); every radius is
+`--r-s` 4, `--r-m` 8 or `--r-l` 16 (circles 50%, pills 999px; the score box's 22 px is concentric
+with its glyph discs); spacing sits on a 4 px grid, with 2 and 6 for fine work. The guide's census
+shows any value off these, so drift is visible at once.
+
+Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything changed, the undo
+arrow beside a changed value. Sage marks controls and selection: sliders, switches, chosen options
+(a sage ring on a pill, everywhere a one-of-several choice appears), the selected object.
+"Changed" is the dot, never a word: a derived name carries a word only when one word says the
+change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.

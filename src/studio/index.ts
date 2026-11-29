@@ -151,13 +151,12 @@ export function installStudio(): void {
   landscape.addEventListener('change', render);
   // the score fits the canvas's width, so lay it out again when that changes (a window resized, or
   // first drawn before the page had a size), not only when the orientation turns
-  let lastWidth = -1;
+  let lastWidth = 0;
   new ResizeObserver(([e]) => {
     const w = Math.round(e?.contentRect.width ?? 0);
-    if (w === lastWidth) return;
-    const first = lastWidth < 0;
+    if (!w || w === lastWidth) return;
     lastWidth = w;
-    if (!first) render();
+    render();
   }).observe($('canvas'));
   render();
   if (wasDamaged()) toast('Some kept scores could not be read. A copy of everything was kept in this browser.');

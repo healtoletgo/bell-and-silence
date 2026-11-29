@@ -253,8 +253,10 @@ body {
   margin: 0 !important;
   padding-top: 0 !important;
   min-height: 0 !important;
-  background: none;
   z-index: auto !important;
+}
+.typestage .g-flat {
+  background: none;
 }
 .g-rel {
   position: relative;

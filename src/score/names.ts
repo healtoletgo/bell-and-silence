@@ -74,7 +74,7 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
 export function displayName(S: Store, id: string): string {
   return obj(S, id).own.name || derivedName(S, id);
 }
-/** The name it would have without a name of its own: "Base", or "Base · word" for its changes. */
+/** The name it would have without a name of its own: "Base", or "Base · word" for one change. */
 export function derivedName(S: Store, id: string): string {
   const o = obj(S, id);
   const base = o.proto ? displayName(S, o.proto) : o.id.charAt(0).toUpperCase() + o.id.slice(1);
@@ -87,5 +87,6 @@ export function derivedName(S: Store, id: string): string {
     : ch.length === 1
       ? changeWord(S, id, first)
       : null;
-  return `${base} · ${w || 'changed'}`;
+  // with no short word for the change, the name stays plain: the dot beside it says it changed
+  return w ? `${base} · ${w}` : base;
 }

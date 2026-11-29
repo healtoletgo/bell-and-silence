@@ -21,7 +21,7 @@ const G: Readonly<Record<string, string>> = {
   fill: '<circle cx="12" cy="6" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18" r="1.4" fill="currentColor"/>',
 };
 const glyphSvg = (name: string): string =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
 /** An object's glyph: its icon, or its kind's. */
 export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const g = el('span', 'glyph');
@@ -493,13 +493,13 @@ export function renderNotation(): Geometry {
     Object.assign(back.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${z.x - a.x}px`, height: `${z.y - a.y}px` });
     backs.push(back);
     if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t, b.it.id);
-    // its name, quietly, in its far corner
-    // its plain name: the repeat is on the arrow, so no change words here
+    // its plain name, quietly, in its far corner: the repeat is on the arrow, so no change words
     const nm = el('div', 'boxname', K.resolve(S, b.it.id, 'name') || K.displayName(S, b.it.id));
     nm.dataset['key'] = `n:${b.it.id}`;
-    if (land) place(nm, m2 - 12, c1 + 8, 'translate(-100%, 0)');
-    else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     const rep = K.repeatOf(S, b.it.id);
+    // across, a repeat's arrow runs along the top and down the far end: the name sits inside it
+    if (land) place(nm, m2 - (rep == null ? 12 : 22), c1 + (rep == null ? 8 : 20), 'translate(-100%, 0)');
+    else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     if (rep == null) {
       if (changedHere(b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);
       continue;

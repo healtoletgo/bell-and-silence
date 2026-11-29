@@ -18,7 +18,7 @@
   <p class="lede">Bell &amp; Silence is a meditation timer built from bells and silences. This guide is generated from the app itself: its stylesheet, its icons and its components, so it shows what the app is today. Use it as the basis for new work, and change the app, not the guide.</p>
 
   <div class="principles">
-    <article><h3>Quiet first</h3><p>The score is the page. Chrome stays out of the way: one primary action per screen (Play, or +), everything else secondary or folded away.</p></article>
+    <article><h3>Quiet first</h3><p>The content is the page. Chrome stays out of the way: few filled buttons, everything else secondary or folded away under More.</p></article>
     <article><h3>One word, one meaning</h3><p>Every word, control and gesture has one job, everywhere. A new one needs a reason. Two words for one thing is a defect.</p></article>
     <article><h3>Everything is made of the same parts</h3><p>Bells, silences, texts, images, sounds and scores. A score holds any of them, scores too. Practices and pieces are both scores; the length says which.</p></article>
     <article><h3>Show the real result</h3><p>Drags show, pale, what the drop would make. Lengths and times are the laid-out ones. Nothing pretends.</p></article>
@@ -29,7 +29,8 @@
     <dt>Tap</dt><dd>Selects an object in the score and opens its sheet. In a list, opens (Home) or adds (+).</dd>
     <dt>Grip</dt><dd>Six dots beside the selected object: the one place a drag in the score starts.</dd>
     <dt>Sheet</dt><dd>One component for the catalog and for an object’s properties: header (glyph, title, Play, Close), body, actions at the foot.</dd>
-    <dt>+</dt><dd>Opens the catalog. Only that.</dd>
+    <dt>+</dt><dd>In the editor, opens the catalog. Only that.</dd>
+    <dt>End</dt><dd>In the player, goes to the closing now. Close leaves the player; the sitting stops.</dd>
     <dt>Back / Close</dt><dd>Back leaves a screen that replaced its parent; Close dismisses one that covers it.</dd>
     <dt>Undo</dt><dd>Every change says what it did, with Undo. Cmd/Ctrl-Z too.</dd>
     <dt>Esc</dt><dd>Closes the sheet, then clears the selection, then goes back.</dd>
@@ -75,7 +76,7 @@
 
   <h2>Buttons</h2>
   <div class="rules">
-    <p><b>Primary</b>: a 56 px filled circle in <code>--button</code> with a 26 px icon in <code>--sage-ink</code>. One per screen: Play in the editor, + over the score, Pause in the player.</p>
+    <p><b>Filled</b>: a 56 px circle in <code>--button</code> with a 26 px icon in <code>--sage-ink</code>, for what a screen is for: Play in the editor and + floating over its score; Pause in the player. Nothing else is filled.</p>
     <p><b>Secondary</b>: a 24 px icon in a 44 px target, no fill, a halo on hover. Back, Close, and a sheet’s actions.</p>
     <p><b>Text</b>: where an icon would not be plain: End, Hush, Workshop, Delete.</p>
   </div>
@@ -133,10 +134,11 @@
     <figure data-stage="s=editor&amp;id=score:work-rest" data-caption="Editor"><figcaption>The editor: a score with a repeating piece.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:work-rest&amp;sel=0&amp;panel=sheet" data-caption="Sheet"><figcaption>A selected piece: its grip, and its sheet.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:sit&amp;panel=catalog" data-caption="Catalog"><figcaption>The catalog, in the + sheet.</figcaption></figure>
-    <figure data-stage="s=editor&amp;id=score:body-scan&amp;sel=1&amp;panel=sheet&amp;more=1" data-caption="Text sheet"><figcaption>A text’s sheet, More open.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:body-scan&amp;sel=1.0&amp;panel=sheet&amp;more=1" data-caption="Text sheet"><figcaption>A text’s sheet, More open.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:sit&amp;sel=1&amp;panel=sheet" data-caption="Silence sheet"><figcaption>A silence that fills.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:sit&amp;sel=0.0&amp;panel=sheet" data-caption="Bell sheet"><figcaption>A bell inside a piece.</figcaption></figure>
     <figure data-stage="s=bell&amp;id=bell:breath" data-caption="Bell"><figcaption>The bell screen, opened from Home.</figcaption></figure>
+    <figure data-stage="s=player&amp;id=score:sit" data-caption="Player"><figcaption>The player: the time, Pause on its axis, End beside it, what comes next.</figcaption></figure>
   </div>
 
   <h2>Across</h2>
@@ -145,6 +147,7 @@
     <figure data-stage="s=editor&amp;id=score:work-rest" data-size="844x390" data-caption="Editor across"><figcaption>The editor: the score runs left to right.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:work-rest&amp;sel=0&amp;panel=sheet" data-size="844x390" data-caption="Sheet across"><figcaption>Sheets come in from the right, full height.</figcaption></figure>
     <figure data-stage="s=bell&amp;id=bell:breath" data-size="844x390" data-caption="Bell across"><figcaption>The bell screen in two columns.</figcaption></figure>
+    <figure data-stage="s=player&amp;id=score:sit" data-size="844x390" data-caption="Player across"><figcaption>The player.</figcaption></figure>
   </div>
 </section>
 
@@ -186,6 +189,13 @@
     <tr><td>Delete / Backspace</td><td>Deletes the selected object.</td></tr>
     <tr><td>Space</td><td>On the bell screen, strikes.</td></tr>
   </table>
+
+  <h2>Colour has a job</h2>
+  <div class="rules">
+    <p><b>Gold</b> (<code>--accent</code>) marks bells and changes: the bell glyph, the dot on anything changed, the undo arrow beside a changed value.</p>
+    <p><b>Sage</b> (<code>--sage</code>) marks controls and selection: sliders, switches, the chosen option, the selected object, every glyph that is not a bell.</p>
+    <p><b>Changed</b> is always the gold dot, never a word. A name says how it differs only when one word does it: “Breath · soft”.</p>
+  </div>
 
   <h2>Words</h2>
   <table class="gtable">
