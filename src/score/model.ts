@@ -34,7 +34,8 @@ function writable(S: Store, id: string): Obj {
 // ---------- the kernel ----------
 function* walk(S: Store, id: string): Generator<Obj> {
   let o = get(S, id);
-  for (let n = 0; o && n < MAX_CHAIN; n++) {
+  for (let n = 0; o; n++) {
+    if (n === MAX_CHAIN) throw new Error(`the prototype chain of ${id} does not end`);
     yield o;
     o = get(S, o.proto);
   }
@@ -54,8 +55,12 @@ export function set<K extends PropKey>(S: Store, id: string, key: K, v: Props[K]
 export function restore(S: Store, id: string, key: PropKey): void {
   delete writable(S, id).own[key];
 }
+/** Start an object afresh on another prototype of its own kind; nothing else decides a kind. */
 export function rebase(S: Store, id: string, protoId: string): void {
   const o = writable(S, id);
+  const from = kindOf(S, id);
+  const to = kindOf(S, protoId);
+  if (from !== to) throw new Error(`a ${from ?? 'nothing'} cannot be based on a ${to ?? 'nothing'}`);
   o.proto = protoId;
   o.own = {};
 }
@@ -218,6 +223,8 @@ export function removeFromCatalog(S: Store, id: string): void {
   for (const d of Object.values(S.user)) {
     if (d.proto !== id) continue;
     const own: Own = { ...structuredClone(o.own), ...d.own };
+    // each derivative gets children of its own: nothing in a working tree is shared
+    if (!d.own.contents && o.own.contents) own.contents = o.own.contents.map((c) => duplicate(S, c));
     delete own.name;
     if (d.own.name) own.name = d.own.name;
     else if (o.own.name && d.catalog) own.name = o.own.name;

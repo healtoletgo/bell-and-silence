@@ -41,7 +41,8 @@ function closeRoom(): void {
   lockScroll();
   const done = roomDone;
   roomDone = null;
-  done?.(structuredClone(patch()));
+  // whoever opened it gave it slot A, and gets slot A back, whichever slot was struck last
+  done?.(structuredClone(state.slots.A));
 }
 function setWorkshop(open: boolean): void {
   $('workshop').hidden = !open;
@@ -54,7 +55,8 @@ function setWorkshop(open: boolean): void {
   if (!$('room').hidden) $('workshopOpen').focus();
   const done = workshopDone;
   workshopDone = null;
-  done?.(structuredClone(patch()));
+  // whoever opened it gave it slot A, and gets slot A back, whichever slot was struck last
+  done?.(structuredClone(state.slots.A));
 }
 
 /** Strike one bell, with a way to close it. */

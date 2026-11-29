@@ -111,6 +111,8 @@ export interface Item {
   iterations?: number;
   runs?: Item[];
   children?: Item[];
+  /** which entry of its list was chosen, when the choice decides the length (a sound) */
+  chosen?: number;
 }
 export type Choice = string | Asset;
 export interface PlayEvent {
@@ -168,6 +170,13 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     if (isFill(S, id)) return leaf(path, id, 'fill', iter || alloc == null ? 0 : alloc, true);
     if (kind === null) throw new Error(`${id} is not a kind of anything`);
     const r = mediaRange(S, id);
+    // a sound lasts as long as the file chosen: choose it first
+    if (kind === 'sound' && draw) {
+      const sounds = resolve(S, id, 'sounds') ?? [];
+      const chosen = sounds.length > 1 && opts.pick ? opts.pick(id, sounds.length) : 0;
+      const len = sounds[chosen]?.length ?? 0;
+      return { ...leaf(path, id, kind, len, true), lenRange: r, chosen };
+    }
     const fixed = r.min === r.max;
     const len = fixed ? r.min : draw ? draw(id, r) : r.max;
     return { ...leaf(path, id, kind, len, !!draw || fixed), lenRange: r };
@@ -269,7 +278,8 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
       const ev: PlayEvent = { t, kind: item.kind, id: item.id, len: item.len };
       if (item.kind === 'text' || item.kind === 'image' || item.kind === 'sound') {
         const list: readonly Choice[] = resolve(S, item.id, LISTS[item.kind]) ?? [];
-        ev.choice = list.length ? (list[opts.pick ? opts.pick(item.id, list.length) : 0] ?? null) : null;
+        const i = item.chosen ?? (opts.pick && list.length ? opts.pick(item.id, list.length) : 0);
+        ev.choice = list[i] ?? null;
       }
       events.push(ev);
     }

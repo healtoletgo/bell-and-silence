@@ -10,6 +10,10 @@ function db(): Promise<IDBDatabase> {
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
+  // a failed open is not remembered: the next use tries again
+  dbp.catch(() => {
+    dbp = null;
+  });
   return dbp;
 }
 async function putAsset(blob: Blob): Promise<string> {
@@ -20,6 +24,8 @@ async function putAsset(blob: Blob): Promise<string> {
     t.objectStore('files').put(blob, id);
     t.oncomplete = () => res();
     t.onerror = () => rej(t.error);
+    // a full disk aborts without an error event
+    t.onabort = () => rej(t.error ?? new Error('this browser has no room for the file'));
   });
   return id;
 }

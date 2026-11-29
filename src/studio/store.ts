@@ -14,21 +14,71 @@ interface Saved {
   user: Record<string, Obj>;
   root: string | null;
 }
-function readSaved(): Saved | null {
+/** What was kept, untouched, when it could not all be read: nothing is thrown away silently. */
+function keepDamaged(raw: string): void {
   try {
-    const x = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<Saved> | null;
-    if (!x || typeof x.user !== 'object' || x.user === null) return null;
+    localStorage.setItem(`${STORE}.damaged`, raw);
+  } catch {
+    // nowhere to put it
+  }
+}
+let damaged = false;
+function readSaved(): Saved | null {
+  const raw = localStorage.getItem(STORE);
+  try {
+    const x = JSON.parse(raw ?? 'null') as Partial<Saved> | null;
+    if (!x || typeof x.user !== 'object' || x.user === null) {
+      if (raw) throw new Error('not a store');
+      return null;
+    }
     const user: Record<string, Obj> = {};
     for (const [id, o] of Object.entries(x.user))
       if (o && typeof o === 'object' && o.id === id && typeof o.own === 'object' && o.own !== null) user[id] = o;
     return { user, root: typeof x.root === 'string' ? x.root : null };
   } catch {
+    if (raw) {
+      keepDamaged(raw);
+      damaged = true;
+    }
     return null;
   }
+}
+/** Drop kept objects that cannot be read (a chain that does not end, or no kind), and every list entry naming one. */
+function repair(S: K.Store): boolean {
+  let dropped = false;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const id of Object.keys(S.user)) {
+      let ok: boolean;
+      try {
+        ok = !K.hasCycle(S, id) && K.kindOf(S, id) !== null;
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        delete S.user[id];
+        changed = dropped = true;
+      }
+    }
+    for (const o of Object.values(S.user)) {
+      const list = o.own.contents;
+      if (list?.some((c) => !K.get(S, c))) {
+        o.own.contents = list.filter((c) => K.get(S, c));
+        changed = dropped = true;
+      }
+    }
+  }
+  return dropped;
 }
 
 const saved = readSaved();
 export const S = K.createStore(builtins, saved?.user ?? {});
+if (repair(S)) {
+  keepDamaged(localStorage.getItem(STORE) ?? '');
+  damaged = true;
+}
+/** Whether some of what was kept could not be read (a copy is kept beside it). */
+export const wasDamaged = (): boolean => damaged;
 
 export type View = 'home' | 'editor';
 export const st = {
@@ -68,7 +118,8 @@ const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: st.r
 function restoreSnap(j: string): void {
   const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null };
   S.user = x.user;
-  S.seq = x.seq;
+  // ids are never handed out twice, even across an undo
+  S.seq = Math.max(S.seq, x.seq);
   st.root = x.root;
 }
 /** The object at a path from the root, if there is one. */
@@ -84,6 +135,15 @@ export function doUndo(): void {
   persist();
   if (st.sel && !validPath(st.sel)) st.sel = null;
   render();
+}
+/** Why a score cannot be laid out, or null when it can. */
+export function layoutError(id: string): string | null {
+  try {
+    K.layout(S, id, K.secondsOf(S, id));
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
 }
 /** Snapshot, change, refuse cycles, keep, redraw; `label` offers Undo. */
 export function mutate<T>(fn: () => T, label?: string): T | undefined {
@@ -102,6 +162,18 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
     toast('That would put a score inside itself.');
     render();
     return undefined;
+  }
+  const unplayable = st.root ? layoutError(st.root) : null;
+  if (unplayable) {
+    restoreSnap(before);
+    toast(`That would make a score that cannot be laid out: ${unplayable}`);
+    render();
+    return undefined;
+  }
+  if (snap() === before) {
+    // nothing changed: nothing to undo
+    render();
+    return out;
   }
   undo.push(before);
   if (undo.length > 80) undo.shift();

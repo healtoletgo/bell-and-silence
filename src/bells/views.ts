@@ -1,7 +1,7 @@
 // The Workshop's pictures and tables: facts, the partials (spectrum), the ring (decay and wave),
 // the mode table, and the ablation buttons.
 
-import { $, closest, cssVar, ctx2d, el } from '../dom.ts';
+import { $, closest, cssVar, ctx2d, el, toast } from '../dom.ts';
 import {
   type Ablation,
   at,
@@ -492,8 +492,13 @@ function editMode(id: string, fn: ModeEdit): void {
   const m = bell.modes[i];
   if (!m) return;
   const r = fn(m, bell.modes);
-  if (r === 'delete') bell.modes.splice(i, 1);
-  else if (r) bell.modes.splice(i, 1, ...r);
+  if (r === 'delete') {
+    if (bell.modes.length === 1) {
+      toast('A bell needs at least one partial.');
+      return;
+    }
+    bell.modes.splice(i, 1);
+  } else if (r) bell.modes.splice(i, 1, ...r);
   setBell(bell);
 }
 const rotateScale = (m: Mode, k: number, dphi: number): void => {
@@ -662,7 +667,11 @@ function onTableEdit(e: Event): void {
   const id = closest(inp, 'tr')?.dataset['id'];
   const v = Number(inp.value);
   const f = inp.dataset['f'];
-  if (!id || !Number.isFinite(v)) return;
+  // an emptied cell is not zero: put the value back
+  if (!id || inp.value.trim() === '' || !Number.isFinite(v)) {
+    redrawModes();
+    return;
+  }
   editMode(id, (m) => {
     if (f === 'frequency' && v > 0) m.frequencyHz = v;
     if (f === 'decay' && v > 0) m.decayT60Seconds = v;

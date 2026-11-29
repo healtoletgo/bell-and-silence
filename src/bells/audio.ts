@@ -45,6 +45,10 @@ export function ensureAudio(): Audio {
     master.connect(analyser);
     analyser.connect(ctx.destination);
     audio = { ctx, master, analyser };
+    // a call, Siri or another app can interrupt the context: take it back as soon as it is allowed
+    ctx.onstatechange = () => {
+      if (ctx.state !== 'running' && document.visibilityState === 'visible') ctx.resume().catch(() => {});
+    };
     for (const f of listeners) f();
   }
   if (audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
@@ -137,6 +141,12 @@ export function installUnlock(busy: () => boolean): void {
   for (const t of ['pointerdown', 'touchend', 'click', 'keydown'])
     window.addEventListener(t, unlock, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => {
-    if (keepAlive && document.visibilityState === 'hidden' && !busy()) keepAlive.pause();
+    if (document.visibilityState === 'hidden') {
+      if (keepAlive && !busy()) keepAlive.pause();
+      return;
+    }
+    // back in view: resume what an interruption suspended
+    if (audio && audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
+    if (keepAlive?.paused && audio) keepAlive.play().catch(() => {});
   });
 }

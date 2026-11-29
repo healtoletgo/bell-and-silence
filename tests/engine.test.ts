@@ -269,6 +269,47 @@ test('validation rejects broken bells', () => {
   assert.ok(E.validateBell({ ...bellOf([{ frequencyHz: 5, decayT60Seconds: 1 }]), modes: [7] }).length >= 1);
 });
 
+test('validation bounds what would play wrong: no modes, extreme T60, a bad residual or mallet', () => {
+  const one = bellOf([{ frequencyHz: 220, decayT60Seconds: 5 }]);
+  assert.deepEqual(E.validateBell(one), []);
+  assert.ok(E.validateBell({ ...one, modes: [] }).length, 'no modes');
+  for (const t of [0, 1e-5, 1e7])
+    assert.ok(E.validateBell(bellOf([{ frequencyHz: 220, decayT60Seconds: t }])).length, `T60 ${t}`);
+  const residual = {
+    kind: 'filtered-noise' as const,
+    seed: 's',
+    durationSeconds: 1,
+    gain: 0.1,
+    filter: { type: 'bandpass' as const, frequencyHz: 3000, q: 1 },
+    envelope: { attackSeconds: 0, decayT60Seconds: 0.5 },
+  };
+  assert.deepEqual(E.validateBell({ ...one, residual }), []);
+  for (const bad of [
+    { ...residual, durationSeconds: 1e5 },
+    { ...residual, filter: { ...residual.filter, q: -3 } },
+    { ...residual, filter: { ...residual.filter, frequencyHz: -500 } },
+    { ...residual, envelope: { ...residual.envelope, decayT60Seconds: 0 } },
+  ])
+    assert.ok(E.validateBell({ ...one, residual: bad }).length, JSON.stringify(bad));
+  assert.deepEqual(E.validateMallet(impulse), []);
+  assert.ok(E.validateMallet({ ...impulse, strengthDb: '0' }).length);
+  assert.ok(E.validateMallet({ ...impulse, contactDurationSeconds: 5 }).length);
+  assert.throws(() => E.compile(patchOf(one, { ...impulse, contactDurationSeconds: 5 }), 48000), /mallet/);
+});
+
+test('cleanShaping keeps only values a characteristic can have', () => {
+  assert.deepEqual(
+    E.cleanShaping({ room: 'hall', roomAmount: 3, pitch: 220, ring: -1, shimmer: Number.POSITIVE_INFINITY }),
+    {
+      room: 'hall',
+      roomAmount: 1,
+      pitch: 220,
+    },
+  );
+  assert.deepEqual(E.cleanShaping({ room: 'nowhere', brightness: '3', fullness: -0.5 }), { fullness: -0.5 });
+  assert.deepEqual(E.cleanShaping(null), {});
+});
+
 test('the eight built-in bells are valid and distinct', () => {
   assert.equal(BUILT_IN.length, 8);
   const sig = new Set<string>();
@@ -360,6 +401,10 @@ test('targets land: pitch, ring, highs ring, brightness, shimmer, shimmer depth'
   );
   near(shaped({ brightness: -2 }).brightness, -2, 0.01, 'brightness');
   near(shaped({ shimmer: 1.2 }).shimmer, 1.2, 1e-9, 'shimmer');
+  // targets hold together: shimmer is in Hz after retuning, brightness is aimed after fullness
+  near(shaped({ pitch: m.anchor * 2, shimmer: 1.2 }).shimmer, 1.2, 1e-9, 'shimmer with pitch');
+  for (const fullness of [-0.6, 0.6])
+    near(shaped({ fullness, brightness: -6 }).brightness, -6, 0.75, `brightness with fullness ${fullness}`);
   near(shaped({ shimmerDepth: 0.5 }).shimmerDepth, 0.5, 1e-9, 'shimmer depth');
   // depth is capped at 1: the primary member stays primary
   near(shaped({ shimmerDepth: 1 }).shimmerDepth, 1, 1e-9, 'depth cap');

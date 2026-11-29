@@ -14,6 +14,7 @@ import {
   latestVoice,
   makeVoice,
   type Pcm,
+  releaseIfSilent,
   remember,
   render,
   schedule,
@@ -104,7 +105,10 @@ export function strike(slot?: Slot, touch?: Partial<Mallet>, at?: Point): void {
       remember(key, r);
       if (!touch && p === patch()) showRender(r);
     })
-    .catch(() => {});
+    .catch(() => {
+      v.stopped = true;
+    })
+    .finally(() => releaseIfSilent(v));
 }
 
 function discPoint(ev: PointerEvent): Point & { u: number; inside: boolean } {

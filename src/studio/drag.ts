@@ -97,7 +97,7 @@ function endDrag(): void {
   if ('path' in src && d.overTrash) {
     st.sel = null;
     st.sheet = false;
-    mutate(() => K.remove(S, root(), src.path), 'Removed.');
+    mutate(() => K.remove(S, root(), src.path), 'Deleted.');
     return;
   }
   const drop = d.drop;

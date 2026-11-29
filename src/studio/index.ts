@@ -1,13 +1,13 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v4.
 import * as B from '../bells/index.ts';
-import { $, closest, el } from '../dom.ts';
+import { $, closest, el, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { bindPointer } from './drag.ts';
 import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { addFromCatalog, renderCatalog, renderSheet } from './sheet.ts';
-import { doUndo, library, mutate, openEditor, root, S, setRender, st } from './store.ts';
+import { doUndo, library, mutate, openEditor, root, S, setRender, st, wasDamaged } from './store.ts';
 
 // ---------- home ----------
 function scoreLenText(id: string): string {
@@ -49,8 +49,17 @@ function render(): void {
     render();
     return;
   }
-  renderHeader();
-  renderNotation();
+  try {
+    renderHeader();
+    renderNotation();
+  } catch (err) {
+    // a score kept before a limit existed: say so, and leave the way back open
+    $('notation').textContent = '';
+    toast(`This score cannot be laid out: ${err instanceof Error ? err.message : String(err)}`, {
+      label: 'Undo',
+      run: doUndo,
+    });
+  }
   renderCatalog();
   renderSheet();
   const open = st.catalog && !st.sheet;
@@ -90,9 +99,14 @@ export function installStudio(): void {
     render();
   });
   $('scoreName').addEventListener('click', () => select([]));
+  // minutes, any amount above zero (1.5 is a minute and a half)
   $('lengthIn').addEventListener('change', () => {
-    const v = Math.max(1, Math.min(600, Math.round(Number($('lengthIn').value) || 0)));
-    mutate(() => K.set(S, root(), 'length', v * 60));
+    const v = Number($('lengthIn').value) * 60;
+    if (!Number.isFinite(v) || v <= 0) {
+      render();
+      return;
+    }
+    mutate(() => K.set(S, root(), 'length', Math.round(v)));
   });
   $('play').addEventListener('click', () => playObject(root(), []));
   $('plus').addEventListener('click', () => {
@@ -148,4 +162,5 @@ export function installStudio(): void {
   });
   landscape.addEventListener('change', render);
   render();
+  if (wasDamaged()) toast('Some kept scores could not be read. A copy of everything was kept in this browser.');
 }

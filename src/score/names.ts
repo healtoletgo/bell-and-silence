@@ -55,9 +55,10 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
   }
 }
 
-export function displayName(S: Store, id: string): string {
+/** The name it is shown by; `derived` ignores its own name (what it would be called without one). */
+export function displayName(S: Store, id: string, derived = false): string {
   const o = obj(S, id);
-  if (o.own.name) return o.own.name;
+  if (o.own.name && !derived) return o.own.name;
   const base = o.proto ? displayName(S, o.proto) : o.id.charAt(0).toUpperCase() + o.id.slice(1);
   const ch = changedKeys(S, id);
   const first = ch[0];

@@ -71,6 +71,16 @@ function post(m: Request): void {
   if (!worker) {
     worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
     worker.onmessage = (e: MessageEvent<Reply>) => onReply(e.data);
+    // a worker that dies takes its jobs with it: fail them, and start a fresh worker next time
+    worker.onerror = (e) => {
+      e.preventDefault();
+      worker?.terminate();
+      worker = null;
+      for (const [id, j] of jobs) {
+        jobs.delete(id);
+        j.reject(new Error(e.message || 'the render worker failed'));
+      }
+    };
   }
   worker.postMessage(m);
 }
@@ -84,17 +94,23 @@ export function render(p: Patch, sampleRate: number, audition: Audition, hooks: 
     reject = rej;
   });
   promise.catch(() => {});
-  jobs.set(job, { ...hooks, job, promise, length: 0, rendered: 0, pcm: null, resolve, reject });
-  post({
-    type: 'render',
-    job,
-    patch: { bell: p.bell, shaping: p.shaping, mallet: p.mallet, ...(p.render ? { render: p.render } : {}) },
-    sampleRate,
-    audition,
-    firstChunk: hooks.firstChunk,
-    chunk: hooks.chunk,
-  });
-  return jobs.get(job) ?? { job, promise, length: 0, rendered: 0 };
+  const entry = { ...hooks, job, promise, length: 0, rendered: 0, pcm: null, resolve, reject };
+  jobs.set(job, entry);
+  try {
+    post({
+      type: 'render',
+      job,
+      patch: { bell: p.bell, shaping: p.shaping, mallet: p.mallet, ...(p.render ? { render: p.render } : {}) },
+      sampleRate,
+      audition,
+      firstChunk: hooks.firstChunk,
+      chunk: hooks.chunk,
+    });
+  } catch (err) {
+    jobs.delete(job);
+    reject(err instanceof Error ? err : new Error(String(err)));
+  }
+  return entry;
 }
 export function cancel(j: Job | null): void {
   if (j && jobs.has(j.job)) post({ type: 'cancel', job: j.job });
@@ -104,17 +120,25 @@ export function cancel(j: Job | null): void {
 const cache = new Map<string, Pcm>();
 export const atUnitForce = (p: Patch): Patch => (p.mallet ? { ...p, mallet: { ...p.mallet, strengthDb: 0 } } : p);
 const forceGain = (p: Patch): number => (p.mallet ? dbToLin(p.mallet.strengthDb) : 1);
-export const keyOf = (p: Patch, aud: Audition, rate: number): string =>
-  JSON.stringify([
+/** The room is applied while playing, never rendered, so it is not part of the key. */
+export const keyOf = (p: Patch, aud: Audition, rate: number): string => {
+  const { room: _room, roomAmount: _amount, ...shaping } = p.shaping;
+  return JSON.stringify([
     p.bell,
-    p.shaping,
+    shaping,
     p.mallet && { ...p.mallet, strengthDb: 0 },
     aud.muted,
     aud.solo,
-    aud.ablate,
+    aud.ablate.filter((a) => a !== 'room'),
     rate,
   ]);
-export const cached = (key: string): Pcm | undefined => cache.get(key);
+};
+/** A cached render; a hit makes it the most recently used. */
+export function cached(key: string): Pcm | undefined {
+  const hit = cache.get(key);
+  if (hit) remember(key, hit);
+  return hit;
+}
 export function remember(key: string, pcm: Pcm): void {
   cache.delete(key);
   cache.set(key, pcm);
@@ -207,6 +231,13 @@ export function makeVoice(p: Patch, plan: Plan, opts: VoiceOptions): Voice {
   lastVoice = v;
   return v;
 }
+/** Forget a voice that has finished rendering and has nothing left sounding. */
+export function releaseIfSilent(v: Voice): void {
+  v.done = true;
+  if (v.sources.length) return;
+  voices.delete(v);
+  if (v.stopped) v.gain.disconnect();
+}
 /** Play samples into a voice, `at` samples after its start. */
 export function schedule(v: Voice, L: F32, R: F32 | null, at: number): void {
   if (v.stopped) return;
@@ -226,19 +257,28 @@ export function schedule(v: Voice, L: F32, R: F32 | null, at: number): void {
 }
 
 // ---------- renders made ahead, then struck on the audio clock ----------
-export async function prepare(p: Patch): Promise<Pcm> {
+const preparing = new Map<string, Promise<Pcm>>();
+/** Render a patch ahead (once, however many ask), so strikeAt can play it on the audio clock. */
+export function prepare(p: Patch): Promise<Pcm> {
   const rate = ensureAudio().ctx.sampleRate;
   const key = keyOf(p, emptyAudition(), rate);
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const pcm = await render(atUnitForce(p), rate, emptyAudition(), { firstChunk: 96000, chunk: 192000 }).promise;
-  remember(key, pcm);
-  return pcm;
+  const hit = cached(key);
+  if (hit) return Promise.resolve(hit);
+  const running = preparing.get(key);
+  if (running) return running;
+  const promise = render(atUnitForce(p), rate, emptyAudition(), { firstChunk: 96000, chunk: 192000 })
+    .promise.then((pcm) => {
+      remember(key, pcm);
+      return pcm;
+    })
+    .finally(() => preparing.delete(key));
+  preparing.set(key, promise);
+  return promise;
 }
 /** Strike a prepared patch at an audio-clock time; null when it was not prepared. */
 export function strikeAt(p: Patch, when: number): Voice | null {
   const ctx = ensureAudio().ctx;
-  const hit = cache.get(keyOf(p, emptyAudition(), ctx.sampleRate));
+  const hit = cached(keyOf(p, emptyAudition(), ctx.sampleRate));
   if (!hit) return null;
   let plan: Plan;
   try {

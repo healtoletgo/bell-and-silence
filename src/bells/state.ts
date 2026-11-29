@@ -4,14 +4,12 @@
 import { toast } from '../dom.ts';
 import {
   type Audition,
+  cleanShaping,
   compile,
-  DEFAULT_SHAPING,
   type Measured,
   measure,
   type Patch,
   type Plan,
-  SHAPING_KEYS,
-  type Shaping,
 } from '../engine/index.ts';
 import { BUILT_IN } from '../presets.ts';
 import { sampleRate } from './audio.ts';
@@ -48,19 +46,6 @@ export const measured = (): Measured => state.measured;
 
 /** The built-in a patch was made from (variations included). */
 export const builtInOf = (p: Patch): Patch | undefined => BUILT_IN.find((b) => b.bell.id === p.bell.id.split('~')[0]);
-
-/** Only the characteristic keys survive, with the types they have; anything older is dropped. */
-export function cleanShaping(sh: unknown): Partial<Shaping> {
-  const out: Record<string, unknown> = {};
-  if (typeof sh !== 'object' || sh === null) return {};
-  const src = sh as Record<string, unknown>;
-  for (const k of SHAPING_KEYS) {
-    const v = src[k];
-    const d = DEFAULT_SHAPING[k];
-    if (v != null && typeof v === typeof (d ?? 0)) out[k] = v;
-  }
-  return out as Partial<Shaping>;
-}
 
 export interface ChangeOptions {
   /** false while a slider moves: the controls are already current */

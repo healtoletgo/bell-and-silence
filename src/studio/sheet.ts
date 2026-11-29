@@ -187,13 +187,8 @@ function basedOnProp({ id, prop, edit }: Ctx, kind: Kind | null): void {
 function nameProp({ id, prop, edit }: Ctx): void {
   const inp = el('input');
   inp.type = 'text';
-  const o = K.obj(S, id);
-  inp.value = o.own.name ?? '';
-  // the name it would have without its own
-  const { name, ...rest } = o.own;
-  o.own = rest;
-  inp.placeholder = K.displayName(S, id);
-  if (name !== undefined) o.own = { ...rest, name };
+  inp.value = K.obj(S, id).own.name ?? '';
+  inp.placeholder = K.displayName(S, id, true);
   inp.addEventListener('change', () =>
     edit((oid) => {
       const v = inp.value.trim();

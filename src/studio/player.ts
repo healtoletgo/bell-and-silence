@@ -14,6 +14,8 @@ interface Playing {
   L: Layout;
   timers: number[];
   sources: AudioBufferSourceNode[];
+  /** the sound files' bus, so Close fades them like the bells */
+  sounds: GainNode;
   scheduled: Set<number>;
   t0: number;
   showTime: boolean;
@@ -26,6 +28,7 @@ interface Playing {
 }
 let player: Playing | null = null;
 let showTime = true;
+let frame = 0;
 const rand = {
   draw: (_: string, r: Range): number => r.min + Math.random() * (r.max - r.min),
   pick: (_: string, n: number): number => Math.floor(Math.random() * n),
@@ -43,21 +46,29 @@ export function playObject(id: string, path: readonly number[] | null): void {
 }
 
 async function startPlayer(id: string, len: number): Promise<void> {
-  const L = K.layout(S, id, len, rand);
+  let L: Layout;
+  let patches: Map<string, Patch>;
+  try {
+    L = K.layout(S, id, len, rand);
+    // snapshot the bells now: edits made while it plays never reach it
+    patches = new Map();
+    for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, patchOf(ev.id));
+  } catch (err) {
+    toast(`This cannot be played: ${err instanceof Error ? err.message : String(err)}`);
+    return;
+  }
   if (!L.fits) {
     toast(`This needs at least ${K.fmtLen(L.required)}.`);
     return;
   }
   const ctx = B.ensureAudio().ctx;
   stopPlayer(true);
-  // snapshot the bells now: edits made while it plays never reach it
-  const patches = new Map<string, Patch>();
-  for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, patchOf(ev.id));
   const p: Playing = {
     id,
     L,
     timers: [],
     sources: [],
+    sounds: B.ensureAudio().ctx.createGain(),
     scheduled: new Set(),
     t0: 0,
     showTime,
@@ -68,19 +79,34 @@ async function startPlayer(id: string, len: number): Promise<void> {
     tick: 0,
     hideT: 0,
   };
+  p.sounds.connect(B.ensureAudio().master);
   player = p;
   $('player').hidden = false;
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
   $('pTime').textContent = 'preparing';
-  requestAnimationFrame(drawPlayer);
+  if (!frame) frame = requestAnimationFrame(drawPlayer);
   try {
     await Promise.all([...patches.values()].map((x) => B.prepare(x)));
   } catch (err) {
+    if (player !== p) return;
+    closePlayer();
     toast(`A bell could not be prepared: ${err instanceof Error ? err.message : String(err)}`);
+    return;
   }
   if (player !== p) return;
   p.t0 = ctx.currentTime + 0.35;
+  // every bell goes on the audio clock now: timers in a hidden tab may be throttled, the clock is not
+  p.L.events.forEach((ev, i) => {
+    if (ev.kind !== 'bell') return;
+    const patch = p.patches.get(ev.id);
+    if (patch) B.strikeAt(patch, p.t0 + ev.t);
+    p.scheduled.add(i);
+    later(p, p.t0 + ev.t, () => {
+      p.peak = 1e-9;
+      p.ripples.push(performance.now());
+    });
+  });
   p.tick = window.setInterval(() => scheduleAhead(p), 250);
   scheduleAhead(p);
 }
@@ -95,14 +121,8 @@ function scheduleAhead(p: Playing): void {
     if (p.scheduled.has(i) || ev.t > now + 2) return;
     p.scheduled.add(i);
     const when = p.t0 + ev.t;
-    if (ev.kind === 'bell') {
-      const patch = p.patches.get(ev.id);
-      if (patch) B.strikeAt(patch, when);
-      later(p, when, () => {
-        p.peak = 1e-9;
-        p.ripples.push(performance.now());
-      });
-    } else if (ev.kind === 'text' || ev.kind === 'image') later(p, when, () => showMedia(p, ev));
+    // bells were put on the audio clock at the start
+    if (ev.kind === 'text' || ev.kind === 'image') later(p, when, () => showMedia(p, ev));
     else if (ev.kind === 'sound' && ev.choice) {
       assetUrl(ev.choice)
         .then((u) => fetch(u))
@@ -112,7 +132,7 @@ function scheduleAhead(p: Playing): void {
           if (player !== p) return;
           const s = ctx.createBufferSource();
           s.buffer = buf;
-          s.connect(B.ensureAudio().master);
+          s.connect(p.sounds);
           s.start(Math.max(ctx.currentTime, when));
           p.sources.push(s);
         })
@@ -142,7 +162,10 @@ function showMedia(p: Playing, ev: PlayEvent): void {
 
 function drawPlayer(nowMs: number): void {
   const p = player;
-  if (!p || $('player').hidden) return;
+  if (!p || $('player').hidden) {
+    frame = 0;
+    return;
+  }
   const cv = $('pRing');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = cv.clientWidth;
@@ -245,7 +268,7 @@ function drawPlayer(nowMs: number): void {
         : total > 0
           ? 'complete'
           : '';
-  requestAnimationFrame(drawPlayer);
+  frame = requestAnimationFrame(drawPlayer);
 }
 
 function stopPlayer(silent: boolean): void {
@@ -255,13 +278,19 @@ function stopPlayer(silent: boolean): void {
   clearInterval(p.tick);
   for (const t of p.timers) clearTimeout(t);
   clearTimeout(p.hideT);
+  // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)
+  const fade = silent ? 0.03 : 2;
+  const t = B.now();
+  p.sounds.gain.setValueAtTime(p.sounds.gain.value, t);
+  p.sounds.gain.linearRampToValueAtTime(0, t + fade);
   for (const s of p.sources) {
     try {
-      s.stop();
+      s.stop(t + fade + 0.02);
     } catch {
       // already stopped
     }
   }
+  setTimeout(() => p.sounds.disconnect(), (fade + 0.1) * 1000);
   if (!silent) B.hush();
   $('pMedia').classList.remove('show');
 }

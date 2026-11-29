@@ -1,7 +1,7 @@
 // The score model: prototypes, composition, time (DESIGN.md v4; spec §4, §8–15, §26)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Item, Layout, Obj, Own, Range, Store } from '../src/score/index.ts';
+import type { Item, Layout, Obj, Own, Range, SoundAsset, Store } from '../src/score/index.ts';
 import * as K from '../src/score/index.ts';
 
 const MIN = 60;
@@ -288,4 +288,60 @@ test('remove from catalog keeps what derivatives sound like, and their own names
   assert.equal(K.obj(S, d).proto, 'bell:temple');
   assert.equal(K.resolve(S, d, 'force'), -18);
   assert.equal(K.displayName(S, named), 'Mine');
+});
+
+test('remove from catalog gives every derivative children of its own', () => {
+  const S = fresh();
+  const kept = K.instantiate(S, 'score:reminders');
+  K.localize(S, kept);
+  user(S, kept).catalog = true;
+  const d1 = K.instantiate(S, kept);
+  const d2 = K.instantiate(S, kept);
+  K.removeFromCatalog(S, kept);
+  const c1 = K.contents(S, d1);
+  const c2 = K.contents(S, d2);
+  assert.equal(c1.length, 2);
+  assert.ok(
+    c1.every((c) => !c2.includes(c)),
+    'no child is shared',
+  );
+  K.set(S, K.reach(S, d1, [1]), 'force', -30);
+  assert.equal(K.resolve(S, K.reach(S, d2, [1]), 'force'), -6);
+});
+
+test('rebase keeps the kind: nothing but the root decides it', () => {
+  const S = fresh();
+  const b = K.instantiate(S, 'bell:temple');
+  K.rebase(S, b, 'bell:bowl');
+  assert.equal(K.basedOn(S, b), 'bell:bowl');
+  assert.throws(() => K.rebase(S, b, 'text:half'), /cannot be based on/);
+  assert.equal(K.kindOf(S, b), 'bell');
+});
+
+test('a chain that does not end is an error, not a silent stop', () => {
+  const S = fresh();
+  const a = K.instantiate(S, 'bell:temple');
+  const b = K.instantiate(S, a);
+  user(S, a).proto = b;
+  assert.throws(() => K.resolve(S, b, 'force'), /does not end/);
+});
+
+test('a sound lasts as long as the file chosen', () => {
+  const S = fresh();
+  const s = K.instantiate(S, 'sound');
+  K.set(S, s, 'sounds', [
+    { asset: 'a', name: 'short', length: 30 },
+    { asset: 'b', name: 'long', length: 600 },
+  ]);
+  const w = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, s);
+  K.insert(S, w, [], 1, 'bell:temple');
+  for (const pick of [0, 1]) {
+    const L = K.layout(S, w, 0, { draw: (_, r) => r.max, pick: () => pick });
+    const sound = L.events.find((e) => e.kind === 'sound');
+    const bell = L.events.find((e) => e.kind === 'bell');
+    const file = sound?.choice as SoundAsset | null | undefined;
+    assert.ok(file);
+    assert.equal(bell?.t, file.length, `the bell after ${file.name}`);
+  }
 });

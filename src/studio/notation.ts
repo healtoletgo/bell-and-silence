@@ -49,7 +49,7 @@ export function renderHeader(): void {
   $('lengthUnit').hidden = !L.elastic;
   $('lengthFixed').hidden = L.elastic;
   if (L.elastic) {
-    if (document.activeElement !== inp) inp.value = String(Math.round(rootLength() / 60));
+    if (document.activeElement !== inp) inp.value = String(Math.round(rootLength() / 6) / 10);
   } else $('lengthFixed').textContent = K.fmtRange(K.range(S, r));
   $('needs').hidden = L.fits;
   if (!L.fits) $('needs').textContent = `needs at least ${K.fmtLen(Math.ceil(L.required / 60) * 60)}`;

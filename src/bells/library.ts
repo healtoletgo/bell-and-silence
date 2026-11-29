@@ -3,21 +3,24 @@
 import { $, el, toast } from '../dom.ts';
 import {
   type Bits,
+  cleanShaping,
   compile,
   DEFAULT_SHAPING,
   dbToLin,
   encodeWav,
   linToDb,
+  type Mallet,
   type Patch,
   ROOMS,
   roomImpulse,
   validateBell,
+  validateMallet,
   zip,
 } from '../engine/index.ts';
 import { BUILT_IN, DEFAULT_MALLET } from '../presets.ts';
 import { about, minus, slug } from './format.ts';
 import { render } from './play.ts';
-import { cleanShaping, onChange, patch, setPatch, state } from './state.ts';
+import { onChange, patch, setPatch, state } from './state.ts';
 
 /** Where kept bells live; the studio keeps them in its catalog. */
 export interface Library {
@@ -136,8 +139,11 @@ export function parsePatchFile(text: string): Patch {
   const errs = validateBell(bell);
   if (errs.length) throw new Error(errs.slice(0, 3).join('; '));
   const b = bell as Patch['bell'];
-  const m = mallet as Patch['mallet'];
-  return { bell: b, shaping, mallet: b.semantics.kind === 'strike-response' ? null : (m ?? { ...DEFAULT_MALLET }) };
+  if (b.semantics.kind === 'strike-response') return { bell: b, shaping, mallet: null };
+  if (mallet == null) return { bell: b, shaping, mallet: { ...DEFAULT_MALLET } };
+  const merrs = validateMallet(mallet);
+  if (merrs.length) throw new Error(merrs.join('; '));
+  return { bell: b, shaping, mallet: mallet as Mallet };
 }
 async function importFile(file: File): Promise<void> {
   try {

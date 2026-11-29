@@ -4,7 +4,7 @@ import { at, cxAdd, cxMag, cxScale, dbToLin, gammaFromT60, linToDb, rng } from '
 import { DEFAULT_SHAPING, depthToRatio, groupsOf, measure, SHAPING_KEYS } from './measure.ts';
 import { renderResidual } from './residual.ts';
 import type { Ablation, Audition, Complex, Mallet, Patch, Plan, Shaping } from './types.ts';
-import { validateBell } from './validate.ts';
+import { validateBell, validateMallet } from './validate.ts';
 
 export const DEFAULT_AUDITION: Readonly<Audition> = Object.freeze({ muted: [], solo: [], ablate: [] });
 
@@ -46,6 +46,8 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
   const bell = patch.bell;
   const errors = validateBell(bell);
   if (errors.length) throw new Error(`Invalid bell: ${errors.join('; ')}`);
+  const malletErrors = patch.mallet ? validateMallet(patch.mallet) : [];
+  if (malletErrors.length) throw new Error(`Invalid mallet: ${malletErrors.join('; ')}`);
   const s = fullShaping(patch.shaping);
   const ablate = new Set<Ablation>(audition.ablate);
   const base = measure(bell);
@@ -85,7 +87,8 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
   const rate = ablate.has('splitting')
     ? 0
     : s.shimmer != null && base.shimmer != null && base.shimmer > 0
-      ? s.shimmer / base.shimmer
+      ? // the offsets already carry the pitch factor: the target is in Hz after retuning
+        s.shimmer / (base.shimmer * k)
       : 1;
   const groups = groupsOf(modes);
   for (const idx of groups.values()) {
@@ -118,7 +121,8 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
     });
   }
   if (s.brightness != null && base.brightness != null) {
-    const tilt = s.brightness - base.brightness;
+    // fullness has already flattened the slope by (1 - fullness): aim from where it left it
+    const tilt = s.brightness - base.brightness * (1 - (s.fullness ?? 0));
     modes.forEach((m, i) => {
       addDb(i, tilt * Math.log2(m.f / anchor));
     });

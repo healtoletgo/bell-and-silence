@@ -14,11 +14,12 @@ test('every id in the table is in page.html once, on the right tag', () => {
   }
 });
 
-test('no id in page.html is missing from the table or duplicated', () => {
+test('every id in page.html is in the table, once', () => {
   const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1] ?? '');
   const seen = new Set<string>();
   for (const id of ids) {
     assert.ok(!seen.has(id), `id "${id}" is duplicated`);
+    assert.ok(Object.hasOwn(IDS, id), `id "${id}" is in page.html but not in IDS`);
     seen.add(id);
   }
 });
