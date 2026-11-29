@@ -1,4 +1,5 @@
 // The built-in catalog: the six roots and the prototypes people start from. Objects only; no DOM.
+import { MICROPRACTICES } from './micropractices.ts';
 import { BUILT_IN } from './presets.ts';
 import {
   KIND,
@@ -98,6 +99,11 @@ proto('text:reflection', 'text', {
     'What do you notice when you stop trying to notice?',
   ],
 });
+proto('text:micropractice', 'text', {
+  name: 'Micropractice',
+  length: S(60),
+  choices: [...MICROPRACTICES],
+});
 proto('text:quote', 'text', {
   name: 'Quote',
   length: S(30),
@@ -189,6 +195,10 @@ score(
   ['bell:awakening', wait(25 * 60, 'Focus'), soft('bell:breath'), wait(5 * 60, 'Rest')],
   { length: 'fill' },
 );
+
+score('score:micropractice-minute', 'A micropractice a minute', [soft('bell:breath'), 'text:micropractice'], {
+  length: 'fill',
+});
 
 score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
 score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { length: S(5 * 60) });
@@ -301,6 +311,13 @@ score(
   { length: S(10 * 60) },
 );
 
+score(
+  'score:micropractices',
+  'Sit with micropractices',
+  ['bell:earth', ['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
+  { length: S(12 * 60) },
+);
+
 // earlier practices, kept so scores saved from them still open
 score('score:reminders', 'Reminders', [['silence', { length: S(240) }], 'bell:breath'], { repeat: 5 });
 score('score:random-reminders', 'Random reminders', ['silence:2-5', ['bell:breath', { force: -12 }]], {
@@ -326,6 +343,7 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:metta': 'A wish of kindness.',
   'text:instruction': 'A reminder to come back to the breath.',
   'text:reflection': 'A question to rest with.',
+  'text:micropractice': 'A small invitation to notice what is here.',
   'text:quote': 'A few words from an old voice.',
   'image:horizons': 'Hills under a wide sky, to rest the eyes on.',
   'sound:yours': 'A recording of your own.',
@@ -334,6 +352,8 @@ const NOTES: Readonly<Record<string, string>> = {
   'score:slow-breaths': 'One slow breath: in for four, out for six.',
   'score:random-bell': 'Quiet, then a soft bell at an unknown moment.',
   'score:focus-round': 'Twenty-five minutes of focus, five of rest.',
+  'score:micropractice-minute': 'A soft bell, and a micropractice to rest with for a minute.',
+  'score:micropractices': 'A soft bell each minute, and something small to notice.',
   'score:sit': 'Opening bells, quiet, and a bell to end.',
   'score:reset': 'A few minutes to stop and breathe.',
   'score:morning': 'A soft bell marks the middle of the sit.',
@@ -361,11 +381,13 @@ const order = [
   'score:work-rest',
   'score:wind-down',
   'score:open-eyes',
+  'score:micropractices',
   'score:three-chimes',
   'score:settling',
   'score:focus-round',
   'score:slow-breaths',
   'score:random-bell',
+  'score:micropractice-minute',
 ];
 const rank = (id: string): number => order.indexOf(id) + 1;
 objs.sort((a, b) => rank(a.id) - rank(b.id));
