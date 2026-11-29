@@ -35,7 +35,11 @@ function renderHome(): void {
       return !!d && K.isModified(S, d);
     },
     starts: {
-      practice: { label: 'New practice', notes: 'Start from nothing.', tap: () => openScore('score:new-practice') },
+      practice: {
+        label: 'New practice',
+        notes: 'A bell, a silence that fills, a bell.',
+        tap: () => openScore('score:new-practice'),
+      },
       piece: { label: 'New piece', notes: 'A part to put inside practices.', tap: () => openScore('score:new-piece') },
     },
   });

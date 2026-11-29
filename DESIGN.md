@@ -643,8 +643,8 @@ A practice, a piece or a bell is one of three things.
 - **Yours** have **Rename** (the Name row, first in the sheet), **Duplicate** (a new one of yours,
   next free name), **Restore** (back to what it was saved from) and **Delete**. A draft has
   **Save** and **Restore** (its changes go). A built-in has nothing to restore or delete.
-- **New practice** and **New piece** on Home open a draft of an empty one ("My practice", "My
-  piece"); texts and images start from a template in the + sheet ("Your own text", "Your own
+- **New practice** on Home opens a draft of "My practice": a bell, a silence that fills, a bell,
+  20 min. **New piece** opens a draft of an empty "My piece"; texts and images start from a template in the + sheet ("Your own text", "Your own
   image"); a bell starts from any bell, saved in the Workshop.
 - **Home** marks a built-in with a draft by the dot; Continue opens the draft last open.
 - **Storage, version 4:** an open working copy of one of yours was folded into it; one of a

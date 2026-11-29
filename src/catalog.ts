@@ -324,8 +324,9 @@ score(
   { length: S(12 * 60) },
 );
 
-// where a new practice and a new piece start: empty, not listed (Home's New rows open them)
-score('score:new-practice', 'My practice', [], { length: S(20 * 60) });
+// where a new practice and a new piece start, not listed (Home's New rows open them): a practice
+// as a bell, a silence that fills, a bell; a piece empty
+score('score:new-practice', 'My practice', ['bell:earth', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
 score('score:new-piece', 'My piece', [], { length: 'fill' });
 retire('score:new-practice');
 retire('score:new-piece');
