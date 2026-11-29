@@ -95,6 +95,9 @@ function nameWidth(name: string): number {
   return measurer.measureText(name).width;
 }
 
+/** The timeline's ink: solid, so where strokes meet there is no darker seam. */
+const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
+
 /** Draw the notation; returns where things can be dropped on it. */
 export function renderNotation(): Geometry {
   const L = lastLayout;
@@ -182,10 +185,9 @@ export function renderNotation(): Geometry {
     l.setAttribute('y1', String(a.y));
     l.setAttribute('x2', String(b.x));
     l.setAttribute('y2', String(b.y));
-    l.setAttribute('stroke', 'var(--sage)');
+    l.style.stroke = sel ? 'var(--sage)' : INK;
     l.setAttribute('stroke-width', sel ? '3.5' : '2');
     l.setAttribute('stroke-linecap', 'round');
-    if (!sel) l.setAttribute('opacity', '.75');
     svg.appendChild(l);
   };
   const dot = (m: number, r: number): void => {
@@ -194,7 +196,7 @@ export function renderNotation(): Geometry {
     c.setAttribute('cx', String(p.x));
     c.setAttribute('cy', String(p.y));
     c.setAttribute('r', String(r));
-    c.setAttribute('fill', 'var(--sage)');
+    c.style.fill = INK;
     svg.appendChild(c);
   };
   if (!rows.length) {
@@ -281,9 +283,10 @@ export function renderNotation(): Geometry {
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
     } else {
-      line(r.main, r.main + 22, sel);
-      line(r.main + r.size - 22, r.main + r.size, sel);
-      for (const off of [-16, 0, 16]) dot(mid + off, sel ? 3.6 : 2.8);
+      // three dots about the line's width, close together, with clear space before the line resumes
+      line(r.main, mid - 22, sel);
+      line(mid + 22, r.main + r.size, sel);
+      for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
       if (!r.inRep) stamp(r.main + 6, r.it.t);
       const n = node(r.it, sel);
       const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
@@ -319,8 +322,9 @@ export function renderNotation(): Geometry {
       `M${pt(bot, axis)} L${pt(bot, x + r)} Q${pt(bot, x)} ${pt(bot - r, x)} L${pt(top + r, x)} Q${pt(top, x)} ${pt(top, x + r)} L${pt(top, tip)} M${pt(top - 5, tip - 7)} L${pt(top, tip)} L${pt(top + 5, tip - 7)}`,
     );
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', 'var(--sage)');
-    path.setAttribute('stroke-width', sel ? '2.6' : '1.6');
+    // drawn as the timeline is: same colour, weight and opacity
+    path.style.stroke = sel ? 'var(--sage)' : INK;
+    path.setAttribute('stroke-width', sel ? '3.5' : '2');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);
@@ -350,6 +354,18 @@ export function renderNotation(): Geometry {
     line(top, first.type === 'event' ? first.main + first.size / 2 : first.main);
     line(last.type === 'event' ? last.main + last.size / 2 : last.main + last.size, bot);
     arrow(L.item, rootRep, top, bot, axis - braceW * lanes - 16, false, false);
+  }
+  // the line runs on through each box's room at its ends (never past the score's first or last item)
+  const lineFrom = first ? (first.type === 'event' ? first.main + first.size / 2 : first.main) : 0;
+  const lineTo = last ? (last.type === 'event' ? last.main + last.size / 2 : last.main + last.size) : 0;
+  const run = (a: number, z: number): void => {
+    const a2 = Math.max(a, lineFrom);
+    const z2 = Math.min(z, lineTo);
+    if (z2 > a2) line(a2, z2);
+  };
+  for (const b of braces) {
+    run(b.start, b.start + PAD);
+    run(b.end - PAD, b.end);
   }
   for (const b of braces) {
     const inset = 5 * b.depth;
