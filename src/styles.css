@@ -1620,6 +1620,20 @@ td.acts {
   z-index: 2;
   opacity: 0.8;
 }
+.player .pcontrols {
+  position: absolute;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  z-index: 3;
+}
+.player .pcontrols button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .player .media {
   position: absolute;
   inset: 14% 8% 34%;

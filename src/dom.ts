@@ -27,6 +27,8 @@ export const IDS = {
   pRing: 'canvas',
   pMedia: 'div',
   pTime: 'button',
+  pPause: 'button',
+  pEnd: 'button',
   toast: 'div',
   // the bell room
   room: 'main',

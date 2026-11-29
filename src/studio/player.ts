@@ -1,28 +1,44 @@
 // The player: a sky, three hills, and the sun crossing its arc over the practice. A bell sends sound
 // arcs up from the sun, and the sun's halo follows the real output level.
 import * as B from '../bells/index.ts';
-import { $, cssVar, ctx2d, el, toast } from '../dom.ts';
+import { $, closest, cssVar, ctx2d, el, toast } from '../dom.ts';
 import { linToDb, type Patch } from '../engine/index.ts';
-import type { Layout, PlayEvent, Range } from '../score/index.ts';
+import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { mediaUrl } from './media.ts';
 import { lengthOf, needsText, S } from './store.ts';
 
+/** One stretch of playback from a position: Play, Resume and End each start one. */
+interface Run {
+  /** the audio-clock time of position 0 */
+  t0: number;
+  /** the position it started from */
+  at: number;
+  /** false once it has ended: anything still loading for it is dropped */
+  live: boolean;
+  /** sound-file events already started */
+  scheduled: Set<number>;
+  sources: AudioBufferSourceNode[];
+  /** this run's sound-file bus, faded when the run ends */
+  sounds: GainNode;
+}
+type State = 'preparing' | 'playing' | 'paused';
 interface Playing {
   id: string;
   L: Layout;
-  timers: number[];
-  sources: AudioBufferSourceNode[];
-  /** the sound files' bus, so Close fades them like the bells */
-  sounds: GainNode;
-  scheduled: Set<number>;
-  t0: number;
+  patches: Map<string, Patch>;
+  state: State;
+  run: Run | null;
+  /** the position while paused (playing, it is read off the clock) */
+  held: number;
+  /** the position last drawn, so a strike draws its ripples once */
+  drawn: number;
+  /** the text or image event showing, by index */
+  showing: number;
   peak: number;
   glow: number;
   ripples: number[];
-  patches: Map<string, Patch>;
   tick: number;
-  hideT: number;
 }
 let player: Playing | null = null;
 let showTime = true;
@@ -31,6 +47,10 @@ const rand = {
   draw: (_: string, r: Range): number => r.min + Math.random() * (r.max - r.min),
   pick: (_: string, n: number): number => Math.floor(Math.random() * n),
 };
+/** Seconds between pressing Play (or Resume) and the first sound. */
+const LEAD = 0.35;
+/** hush's fade: End starts the closing after it, so the closing falls in quiet */
+const HUSH = 2;
 
 /** Play any object: a bell in the bell player, anything else in the player. */
 export function playObject(id: string): void {
@@ -55,29 +75,26 @@ async function startPlayer(id: string, len: number): Promise<void> {
     toast(`This ${needsText(L.required)}.`);
     return;
   }
-  const ctx = B.ensureAudio().ctx;
   stopPlayer(true);
   const p: Playing = {
     id,
     L,
-    timers: [],
-    sources: [],
-    sounds: B.ensureAudio().ctx.createGain(),
-    scheduled: new Set(),
-    t0: 0,
+    patches,
+    state: 'preparing',
+    run: null,
+    held: 0,
+    drawn: 0,
+    showing: -1,
     peak: 1e-9,
     glow: 0,
     ripples: [],
-    patches,
     tick: 0,
-    hideT: 0,
   };
-  p.sounds.connect(B.ensureAudio().master);
   player = p;
   $('player').hidden = false;
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
-  $('pTime').textContent = 'preparing';
+  renderControls();
   if (!frame) frame = requestAnimationFrame(drawPlayer);
   try {
     await Promise.all([...patches.values()].map((x) => B.prepare(x)));
@@ -88,54 +105,135 @@ async function startPlayer(id: string, len: number): Promise<void> {
     return;
   }
   if (player !== p) return;
-  p.t0 = ctx.currentTime + 0.35;
-  // every bell goes on the audio clock now: timers in a hidden tab may be throttled, the clock is not
-  p.L.events.forEach((ev, i) => {
-    if (ev.kind !== 'bell') return;
-    const patch = p.patches.get(ev.id);
-    if (patch) B.strikeAt(patch, p.t0 + ev.t);
-    p.scheduled.add(i);
-    later(p, p.t0 + ev.t, () => {
-      p.peak = 1e-9;
-      p.ripples.push(performance.now());
-    });
-  });
-  p.tick = window.setInterval(() => scheduleAhead(p), 250);
-  scheduleAhead(p);
+  p.tick = window.setInterval(() => {
+    if (p.run) scheduleSounds(p, p.run);
+  }, 250);
+  runFrom(p, 0, LEAD);
 }
 
-function later(p: Playing, when: number, f: () => void): void {
-  p.timers.push(window.setTimeout(f, Math.max(0, (when - B.now()) * 1000)));
+/** The position in the practice: off the clock while playing, held while paused. */
+function posOf(p: Playing): number {
+  const r = p.run;
+  if (p.state !== 'playing' || !r) return p.held;
+  return Math.min(p.L.length, Math.max(r.at, B.now() - r.t0));
 }
-function scheduleAhead(p: Playing): void {
+/**
+ * Play from a position: every bell at or after it goes on the audio clock now (timers in a
+ * hidden tab may be throttled, the clock is not); sound files are started a little ahead.
+ */
+function runFrom(p: Playing, at: number, lead: number): void {
   const ctx = B.ensureAudio().ctx;
-  const now = ctx.currentTime - p.t0;
+  const sounds = ctx.createGain();
+  sounds.connect(B.ensureAudio().master);
+  const r: Run = { t0: ctx.currentTime + lead - at, at, live: true, scheduled: new Set(), sources: [], sounds };
+  p.run = r;
+  p.state = 'playing';
+  p.drawn = at;
+  for (const ev of p.L.events) {
+    if (ev.kind !== 'bell' || ev.t < at) continue;
+    const patch = p.patches.get(ev.id);
+    if (patch) B.strikeAt(patch, r.t0 + ev.t);
+  }
+  scheduleSounds(p, r);
+  renderControls();
+}
+/** Start the sound files that sound within the next 2 s, each at its place even if it is late. */
+function scheduleSounds(p: Playing, r: Run): void {
+  const ctx = B.ensureAudio().ctx;
+  const ahead = Math.max(r.at, ctx.currentTime - r.t0) + 2;
   p.L.events.forEach((ev, i) => {
-    if (p.scheduled.has(i) || ev.t > now + 2) return;
-    p.scheduled.add(i);
-    const when = p.t0 + ev.t;
-    // bells were put on the audio clock at the start
-    if (ev.kind === 'text' || ev.kind === 'image') later(p, when, () => showMedia(p, ev));
-    else if (ev.kind === 'sound' && typeof ev.choice === 'object' && ev.choice) {
-      mediaUrl(ev.choice)
-        .then((u) => fetch(u))
-        .then((r) => r.arrayBuffer())
-        .then((a) => ctx.decodeAudioData(a))
-        .then((buf) => {
-          if (player !== p) return;
-          const s = ctx.createBufferSource();
-          s.buffer = buf;
-          s.connect(p.sounds);
-          s.start(Math.max(ctx.currentTime, when));
-          p.sources.push(s);
-        })
-        .catch(() => {});
-    }
+    if (ev.kind !== 'sound' || r.scheduled.has(i) || ev.t > ahead || ev.t + ev.len <= r.at) return;
+    if (typeof ev.choice !== 'object' || !ev.choice) return;
+    r.scheduled.add(i);
+    mediaUrl(ev.choice)
+      .then((u) => fetch(u))
+      .then((res) => res.arrayBuffer())
+      .then((a) => ctx.decodeAudioData(a))
+      .then((buf) => {
+        if (!r.live || p.run !== r) return;
+        const when = r.t0 + ev.t;
+        const start = Math.max(ctx.currentTime, when);
+        const offset = start - when;
+        if (offset >= buf.duration) return;
+        const s = ctx.createBufferSource();
+        s.buffer = buf;
+        s.connect(r.sounds);
+        s.start(start, offset);
+        r.sources.push(s);
+      })
+      .catch(() => {});
   });
 }
-function showMedia(p: Playing, ev: PlayEvent): void {
-  if (player !== p) return;
+/** End a run: its sound files fade like the bells, and anything still loading for it is dropped. */
+function endRun(p: Playing, fade: number): void {
+  const r = p.run;
+  if (!r) return;
+  p.run = null;
+  r.live = false;
+  const t = B.now();
+  r.sounds.gain.setValueAtTime(r.sounds.gain.value, t);
+  r.sounds.gain.linearRampToValueAtTime(0, t + fade);
+  for (const s of r.sources) {
+    try {
+      s.stop(t + fade + 0.02);
+    } catch {
+      // already stopped
+    }
+  }
+  setTimeout(() => r.sounds.disconnect(), (fade + 0.1) * 1000);
+}
+
+// ---------- pause and end ----------
+const canPause = (p: Playing): boolean => p.state !== 'preparing' && posOf(p) < p.L.length;
+/** End goes to the closing: there must be one, still ahead. */
+const canEnd = (p: Playing): boolean => p.state !== 'preparing' && p.L.closingAt != null && posOf(p) < p.L.closingAt;
+/** Pause: hold the position and hush. Resume: play on from it. */
+function togglePause(): void {
+  const p = player;
+  if (!p || !canPause(p)) return;
+  if (p.state === 'paused') runFrom(p, p.held, LEAD);
+  else {
+    p.held = posOf(p);
+    p.state = 'paused';
+    endRun(p, HUSH);
+    B.hush(HUSH);
+    renderControls();
+  }
+}
+/** End: hush, then the closing, which starts once the hush has faded. */
+function endNow(): void {
+  const p = player;
+  const at = p?.L.closingAt;
+  if (!p || at == null || !canEnd(p)) return;
+  endRun(p, HUSH);
+  B.hush(HUSH);
+  runFrom(p, at, HUSH + LEAD);
+}
+function renderControls(): void {
+  const p = player;
+  const pause = $('pPause');
+  const end = $('pEnd');
+  pause.textContent = p?.state === 'paused' ? 'Resume' : 'Pause';
+  pause.disabled = !p || !canPause(p);
+  end.disabled = !p || !canEnd(p);
+}
+
+/** The text or image whose span holds the position (shown at least a second). */
+function mediaAt(p: Playing, pos: number): number {
+  let found = -1;
+  p.L.events.forEach((ev, i) => {
+    if ((ev.kind === 'text' || ev.kind === 'image') && ev.t <= pos && pos < ev.t + Math.max(1, ev.len)) found = i;
+  });
+  return found;
+}
+function showMedia(p: Playing, i: number): void {
+  p.showing = i;
   const m = $('pMedia');
+  const ev = p.L.events[i];
+  if (!ev) {
+    m.classList.remove('show');
+    return;
+  }
   m.textContent = '';
   if (ev.kind === 'text') m.appendChild(el('p', null, typeof ev.choice === 'string' ? ev.choice : ''));
   else if (typeof ev.choice === 'object' && ev.choice) {
@@ -147,10 +245,6 @@ function showMedia(p: Playing, ev: PlayEvent): void {
     m.appendChild(img);
   }
   m.classList.add('show');
-  clearTimeout(p.hideT);
-  p.hideT = window.setTimeout(() => {
-    if (player === p) m.classList.remove('show');
-  }, Math.max(1, ev.len) * 1000);
 }
 
 function drawPlayer(nowMs: number): void {
@@ -170,8 +264,23 @@ function drawPlayer(nowMs: number): void {
   const g = ctx2d(cv);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  const t = p.t0 ? Math.max(0, B.now() - p.t0) : 0;
+  const t = posOf(p);
   const total = p.L.length || 0;
+  // strikes between the last frame and this one send up their arcs; texts and images follow the position
+  if (p.state === 'playing' && p.run) {
+    // the clock itself, not the position: before a run's first sound the position waits at its start
+    const clock = B.now() - p.run.t0;
+    for (const ev of p.L.events)
+      if (ev.kind === 'bell' && ev.t >= p.drawn && ev.t <= clock) {
+        p.peak = 1e-9;
+        p.ripples.push(nowMs);
+      }
+    if (clock >= p.drawn) p.drawn = clock + 1e-9;
+  }
+  const showing = mediaAt(p, t);
+  if (showing !== p.showing) showMedia(p, showing);
+  // the controls change as the position passes the closing and the end
+  if ($('pPause').disabled === canPause(p) || $('pEnd').disabled === canEnd(p)) renderControls();
   const u = total > 0 ? Math.min(1, t / total) : 0;
   const lvl = B.level();
   p.peak = Math.max(p.peak, lvl);
@@ -252,15 +361,18 @@ function drawPlayer(nowMs: number): void {
   hill(horizon + H * 0.08, H * 0.03, 2.1, cssVar('--hill2'), 1);
   hill(horizon + H * 0.17, H * 0.025, 4.0, cssVar('--hill3'), 0.85);
   const left = Math.max(0, total - t);
-  $('pTime').textContent = !p.t0
-    ? 'preparing'
-    : !showTime
-      ? ''
-      : total > 0 && left > 0
-        ? K.fmtClock(left)
-        : total > 0
-          ? 'complete'
-          : '';
+  $('pTime').textContent =
+    p.state === 'preparing'
+      ? 'preparing'
+      : total > 0 && left <= 0 && (!p.run || B.now() - p.run.t0 >= total)
+        ? 'complete'
+        : !showTime
+          ? p.state === 'paused'
+            ? 'paused'
+            : ''
+          : total > 0
+            ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
+            : '';
   frame = requestAnimationFrame(drawPlayer);
 }
 
@@ -269,22 +381,9 @@ function stopPlayer(silent: boolean): void {
   if (!p) return;
   player = null;
   clearInterval(p.tick);
-  for (const t of p.timers) clearTimeout(t);
-  clearTimeout(p.hideT);
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)
-  const fade = silent ? 0.03 : 2;
-  const t = B.now();
-  p.sounds.gain.setValueAtTime(p.sounds.gain.value, t);
-  p.sounds.gain.linearRampToValueAtTime(0, t + fade);
-  for (const s of p.sources) {
-    try {
-      s.stop(t + fade + 0.02);
-    } catch {
-      // already stopped
-    }
-  }
-  setTimeout(() => p.sounds.disconnect(), (fade + 0.1) * 1000);
-  if (!silent) B.hush();
+  endRun(p, silent ? 0.03 : HUSH);
+  if (!silent) B.hush(HUSH);
   $('pMedia').classList.remove('show');
 }
 export function closePlayer(): void {
@@ -298,5 +397,12 @@ export function installPlayer(): void {
   $('pClose').addEventListener('click', closePlayer);
   $('pTime').addEventListener('click', () => {
     showTime = !showTime;
+  });
+  $('pPause').addEventListener('click', togglePause);
+  $('pEnd').addEventListener('click', endNow);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || !playerOpen() || closest(e.target, 'button,input,textarea,select')) return;
+    e.preventDefault();
+    togglePause();
   });
 }
