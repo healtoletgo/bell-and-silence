@@ -14,7 +14,7 @@ import { hush } from './play.ts';
 import { changed, origin, patch, SLOTS, setActive, setPatch, state } from './state.ts';
 import { installViews, redrawPictures } from './views.ts';
 
-export { ensureAudio, level, now } from './audio.ts';
+export { ensureAudio, level, type Meter, meter, meterStep, now } from './audio.ts';
 export { type BellCatalog, type CatalogEntry, setCatalog } from './kept.ts';
 export { hush, prepare, strikeAt } from './play.ts';
 

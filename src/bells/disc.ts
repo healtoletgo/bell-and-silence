@@ -2,9 +2,10 @@
 // bell's usual force, drawn as a faint ring; Enter strikes with it. The glow follows the real output
 // level; a thin arc around the rim fills over the bell's length. Also strike() and prefetch.
 
-import { $, cssVar, ctx2d } from '../dom.ts';
-import { linToDb, type Mallet } from '../engine/index.ts';
-import { ensureAudio, level, sampleRate, started } from './audio.ts';
+import { $, cssVar, ctx2d, reducedMotion } from '../dom.ts';
+import type { Mallet } from '../engine/index.ts';
+import { clamp, clamp01 } from '../num.ts';
+import { ensureAudio, meter, meterStep, sampleRate, started } from './audio.ts';
 import { syncControls } from './controls.ts';
 import {
   atUnitForce,
@@ -25,8 +26,8 @@ import { drawDecay, drawWave, workshopOpen } from './views.ts';
 
 const FMIN = -24;
 const FMAX = 6;
-const forceAt = (u: number): number => Math.round((FMIN + (FMAX - FMIN) * Math.min(1, Math.max(0, u))) * 2) / 2;
-const radiusOf = (db: number): number => Math.min(1, Math.max(0, (db - FMIN) / (FMAX - FMIN)));
+const forceAt = (u: number): number => Math.round((FMIN + (FMAX - FMIN) * clamp01(u)) * 2) / 2;
+const radiusOf = (db: number): number => clamp01((db - FMIN) / (FMAX - FMIN));
 
 interface Point {
   x: number;
@@ -34,8 +35,8 @@ interface Point {
 }
 let ripples: { t: number; at: Point | null }[] = [];
 let discDrag: { id: number; x: number; y: number; moved: boolean; pt: Point & { u: number } } | null = null;
-let peakLevel = 1e-9;
-let smooth = 0;
+const output = meter();
+let drawnAt = 0;
 
 function showRender(r: Pcm): void {
   state.pcm = r;
@@ -85,7 +86,7 @@ export function strike(slot?: Slot, touch?: Partial<Mallet>, at?: Point): void {
   const v = makeVoice(p, plan, { match: $('match').checked, room: !aud.ablate.includes('room'), slot: state.active });
   const key = keyOf(p, aud, ctx.sampleRate);
   ripples.push({ t: performance.now(), at: at ?? null });
-  peakLevel = 1e-9;
+  output.peak = 1e-9;
   const hit = cached(key);
   if (hit) {
     schedule(v, hit.L, hit.R, 0);
@@ -133,10 +134,9 @@ export function drawPad(): void {
   const c = side / 2;
   const R = c - 6;
   const p = patch();
-  const lvl = level();
-  peakLevel = Math.max(peakLevel, lvl);
-  const target = lvl > 1e-7 ? Math.min(1, Math.max(0, (linToDb(lvl / peakLevel) + 60) / 60)) : 0;
-  smooth += (target - smooth) * 0.25;
+  const nowMs = performance.now();
+  const smooth = meterStep(output, (nowMs - drawnAt) / 1000);
+  drawnAt = nowMs;
   g.clearRect(0, 0, side, side);
   const accent = cssVar('--accent');
   // the bronze face
@@ -185,11 +185,10 @@ export function drawPad(): void {
   g.stroke();
   g.globalAlpha = 1;
   // ripples from each strike
-  const now = performance.now();
-  ripples = ripples.filter((r) => now - r.t < 3200);
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  ripples = ripples.filter((r) => nowMs - r.t < 3200);
+  if (!reducedMotion())
     for (const r of ripples) {
-      const u = (now - r.t) / 3200;
+      const u = (nowMs - r.t) / 3200;
       const at = r.at ?? { x: 0, y: 0 };
       g.save();
       g.beginPath();
@@ -268,7 +267,7 @@ function bindPad(): void {
     const step = ev.key === 'ArrowUp' ? 1.5 : ev.key === 'ArrowDown' ? -1.5 : 0;
     if (!p.mallet || !step) return;
     ev.preventDefault();
-    p.mallet = { ...p.mallet, strengthDb: Math.min(FMAX, Math.max(FMIN, p.mallet.strengthDb + step)) };
+    p.mallet = { ...p.mallet, strengthDb: clamp(p.mallet.strengthDb + step, FMIN, FMAX) };
     changed();
   });
 }

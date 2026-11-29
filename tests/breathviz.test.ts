@@ -33,7 +33,7 @@ const frame = (expansion: number, over: Partial<Signals> = {}): Signals => ({
   still: false,
   now: 5000,
   ...over,
-  breath: { expansion, holding: false },
+  breath: { expansion, holding: false, presence: 1 },
 });
 const drawn = (id: (typeof BREATH_VIZ)[number]['id'], s: Signals, prominence = 1): unknown[] => {
   const { g, log } = recorder();

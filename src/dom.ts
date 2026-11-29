@@ -176,6 +176,13 @@ export const shown = (node: HTMLElement): boolean => !node.hidden && node.classL
 export const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+let still: MediaQueryList | undefined;
+/** Whether the person asked for less motion: slides become fades and ripples are not drawn. */
+export function reducedMotion(): boolean {
+  still ??= window.matchMedia('(prefers-reduced-motion: reduce)');
+  return still.matches;
+}
+
 /** A 2D context, which every canvas here has. */
 export function ctx2d(cv: HTMLCanvasElement, opts?: CanvasRenderingContext2DSettings): CanvasRenderingContext2D {
   const g = cv.getContext('2d', opts);

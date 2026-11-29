@@ -5,6 +5,7 @@
 // and a faint, broken reflection of the words (DESIGN.md, Living world).
 
 import { cssVar } from '../../dom.ts';
+import { clamp01 } from '../../num.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { drawPath, drawSky, drawStars, drawSun, STARS, type Sun, sunAt } from './day.ts';
@@ -18,7 +19,7 @@ const SQUASH = 0.5;
 const BANDS = 6;
 
 const smooth = (e0: number, e1: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  const t = clamp01((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
 };
 

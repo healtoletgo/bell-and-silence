@@ -5,7 +5,7 @@
 // on the clock (never on the breath) and stops when motion is reduced. Low and central (0.58 H),
 // faint enough for the edge of the eye.
 
-import { cosEase } from './ease.ts';
+import { cosEase } from '../ease.ts';
 import type { Signals } from './scene.ts';
 import { css, mix, type RGB, rgb } from './sky.ts';
 

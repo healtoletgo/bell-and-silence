@@ -3,6 +3,7 @@
 // bell sends a soft wave of light out across the peaks, and the heart glows faintly in the far mist.
 
 import { cssVar } from '../../dom.ts';
+import { clamp01 } from '../../num.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb, skyAt } from '../sky.ts';
 import { DAY, drawPath, drawSky, drawStars, drawSun, sunAt } from './day.ts';
@@ -11,7 +12,6 @@ import { DAY, drawPath, drawSky, drawStars, drawSun, sunAt } from './day.ts';
 const ROCK = { ...DAY, hills: [rgb('#8d9bb0'), rgb('#66758c'), rgb('#46546a')] as const };
 const WHITE: RGB = [255, 255, 255];
 const STEP = 6;
-const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 /** A triangle wave, 0..1, its top at t = 0.5. */
 const tri = (t: number): number => 1 - 2 * Math.abs(t - Math.floor(t) - 0.5);
 /** A range's skyline at x: two triangle waves, its phase giving each range its own peaks. */

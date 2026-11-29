@@ -1,7 +1,7 @@
 // Continuity: values ease toward their targets and retargeting never jumps.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cosEase, eased, toward } from '../src/studio/ease.ts';
+import { cosEase, eased, toward } from '../src/ease.ts';
 
 const run = (seconds: number, target: number, e = eased(0), fps = 60, settle = 1): number[] => {
   const out: number[] = [];

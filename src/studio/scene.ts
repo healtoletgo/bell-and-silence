@@ -4,8 +4,9 @@
 // catalog's Rolling hills (image:hills), not a copy of it. Scenes change by crossfade, emerge
 // from black at the start and dissolve to black at the end; nothing changes abruptly (ease.ts).
 
+import { cosEase, type Eased, eased, toward } from '../ease.ts';
 import type { Media } from '../score/index.ts';
-import { cosEase, type Eased, eased, toward } from './ease.ts';
+import { drawBreathViz } from './breathviz.ts';
 import { mediaSource } from './media.ts';
 import { drawEarth } from './scenes/earth.ts';
 import { drawHills } from './scenes/hills.ts';
@@ -54,9 +55,10 @@ export interface Signals {
   level: number;
   /**
    * the breath being guided (src/physio): expansion 0 empty .. 1 full, already scaled by how present
-   * breathing is (0 when it is off, easing in and out); holding while it rests between phases
+   * breathing is (0 when it is off, easing in and out); holding while it rests between phases;
+   * presence, how present breathing is (0..1), for a picture's breathing overlay
    */
-  breath: { expansion: number; holding: boolean };
+  breath: { expansion: number; holding: boolean; presence: number };
   /** the heart: pulse 0..1 (a soft envelope after each beat), and ms of recent beats (for ripples) */
   heart: { pulse: number; beats: readonly number[] };
   /** the words showing (for a scene that reflects them): their text, box on the canvas, opacity */
@@ -72,7 +74,7 @@ export const QUIET: Signals = {
   progress: 0,
   strikes: [],
   level: 0,
-  breath: { expansion: 0, holding: false },
+  breath: { expansion: 0, holding: false, presence: 0 },
   heart: { pulse: 0, beats: [] },
   words: { text: '', box: null, opacity: 0 },
   now: 0,
@@ -210,6 +212,9 @@ export class Stage {
       if (l !== this.layers[0]) toward(l.opacity, 1, dt, motion(CROSSFADE));
       g.globalAlpha = this.presence.value * cosEase(l.opacity.value);
       const lit = drawScene(g, l.spec, s);
+      // a scene the app draws breathes in its own way; a picture or a colour gets the overlay
+      if (l.spec.draw !== 'drawn' && s.breath.presence > 0.001)
+        drawBreathViz(g, 'light', s, s.breath.presence, lit?.colour ?? null);
       if (l === top) light = lit;
     }
     g.globalAlpha = 1;

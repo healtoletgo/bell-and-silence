@@ -5,20 +5,21 @@
 const PAGES = ['editor', 'player', 'room', 'workshop'] as const;
 const EASE = 'cubic-bezier(0.3, 0.7, 0.2, 1)';
 const MS = 300;
-const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+import { reducedMotion } from './dom.ts';
 
 const running = new WeakMap<HTMLElement, Animation>();
 function slide(page: HTMLElement, opening: boolean): void {
   running.get(page)?.cancel();
   page.classList.toggle('leaving', !opening);
-  const frames = still.matches
+  const frames = reducedMotion()
     ? [{ opacity: 0 }, { opacity: 1 }]
     : [
         { transform: 'translateX(100%)', boxShadow: '0 0 0 rgba(0,0,0,0)' },
         { transform: 'translateX(0)', boxShadow: '-12px 0 32px rgba(0,0,0,0.12)' },
       ];
   const a = page.animate(opening ? frames : frames.slice().reverse(), {
-    duration: still.matches ? 120 : MS,
+    duration: reducedMotion() ? 120 : MS,
     easing: EASE,
   });
   running.set(page, a);
@@ -34,7 +35,7 @@ function slide(page: HTMLElement, opening: boolean): void {
 /** Home, under a page sliding in: still drawn until the page covers it. */
 function keepUnder(home: HTMLElement): void {
   home.classList.add('covered');
-  window.setTimeout(() => home.classList.remove('covered'), still.matches ? 120 : MS);
+  window.setTimeout(() => home.classList.remove('covered'), reducedMotion() ? 120 : MS);
 }
 
 export function installPages(): void {

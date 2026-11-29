@@ -17,6 +17,7 @@ import {
   type Mode,
   type Plan,
 } from '../engine/index.ts';
+import { clamp01 } from '../num.ts';
 import { started } from './audio.ts';
 import { about, fmtHz, fmtS, minus, noteOnly } from './format.ts';
 import { latestVoice, type Pcm } from './play.ts';
@@ -121,7 +122,7 @@ export function drawSpectrum(): void {
   const X = (f: number): number => padL + (W * Math.log(f / lo)) / Math.log(hi / lo);
   const top = plan?.modeCount ? Math.max(...plan.effMag) : 1;
   const dbMin = -72;
-  const Y = (db: number): number => padT + H * Math.min(1, Math.max(0, db / dbMin));
+  const Y = (db: number): number => padT + H * clamp01(db / dbMin);
   g.clearRect(0, 0, w, h);
   g.strokeStyle = cssVar('--line');
   g.fillStyle = cssVar('--muted');
@@ -240,7 +241,7 @@ function bindSpectrum(): void {
       const [lo, hi] = specRange(state.plan);
       const padL = 34;
       const W = cv.clientWidth - padL - 8;
-      const u = Math.min(1, Math.max(0, (ev.clientX - cv.getBoundingClientRect().left - padL) / W));
+      const u = clamp01((ev.clientX - cv.getBoundingClientRect().left - padL) / W);
       const span = Math.log(hi / lo);
       const centre = Math.log(lo) + u * span;
       const ns = Math.max(Math.log(1.002), Math.min(Math.log(2400), span * Math.exp(ev.deltaY * 0.0015)));
@@ -316,7 +317,7 @@ export function drawDecay(): void {
   const dur = plan.length / plan.sampleRate;
   const ref = plan.peakBound || 1;
   const dbMin = -96;
-  const Y = (a: number): number => padT + H * Math.min(1, Math.max(0, linToDb(a / ref) / dbMin));
+  const Y = (a: number): number => padT + H * clamp01(linToDb(a / ref) / dbMin);
   const X = (t: number): number => padL + (W * t) / dur;
   g.strokeStyle = cssVar('--line');
   g.fillStyle = cssVar('--muted');

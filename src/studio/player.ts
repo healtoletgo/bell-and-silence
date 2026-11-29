@@ -2,11 +2,12 @@
 // (legible.ts), the controls, and the clock that runs the practice.
 
 import * as B from '../bells/index.ts';
-import { $, closest, ctx2d, el, KEY_OWNERS, reason, toast } from '../dom.ts';
-import { linToDb, type Patch } from '../engine/index.ts';
+import { $, closest, ctx2d, el, KEY_OWNERS, reason, reducedMotion, toast } from '../dom.ts';
+import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { Breathing, session } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
 import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
@@ -41,8 +42,10 @@ interface Playing {
   showing: number;
   /** the scenes: the image reached, crossfading */
   stage: Stage;
-  peak: number;
-  glow: number;
+  /** the body that breathes with it, guided by its breaths */
+  body: Breathing;
+  /** the sound's level, for the scene */
+  meter: B.Meter;
   ripples: number[];
   tick: number;
 }
@@ -92,13 +95,18 @@ async function startPlayer(id: string, len: number): Promise<void> {
     drawn: 0,
     showing: -1,
     stage: new Stage(),
-    peak: 1e-9,
-    glow: 0,
+    body: new Breathing(Math.floor(Math.random() * 2 ** 31)),
+    meter: B.meter(),
     ripples: [],
     tick: 0,
   };
   player = p;
   $('player').hidden = false;
+  // breathing is offered when the practice guides it; the heartbeat always
+  const breathes = L.events.some((e) => e.kind === 'breath');
+  $('pBreath').hidden = !breathes;
+  $('pBreathSound').hidden = !breathes;
+  $('pSession').hidden = false;
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
   renderControls();
@@ -204,6 +212,7 @@ function togglePause(): void {
     p.state = 'paused';
     endRun(p, HUSH);
     B.hush(HUSH);
+    p.body.hush();
     renderControls();
   }
 }
@@ -239,8 +248,8 @@ function renderNext(p: Playing, pos: number): void {
   // only when it changes (this runs every frame)
   if (n.textContent !== text) n.textContent = text;
 }
-/** The last event of a kind reached: a text lasts until the next text, an image until the next image. */
-function lastAt(p: Playing, pos: number, kind: 'text' | 'image'): number {
+/** The last event of a kind reached: a text, an image or a breath lasts until the next of its kind. */
+function lastAt(p: Playing, pos: number, kind: 'text' | 'image' | 'breath'): number {
   let found = -1;
   p.L.events.forEach((ev, i) => {
     if (ev.kind === kind && ev.t <= pos) found = i;
@@ -250,7 +259,7 @@ function lastAt(p: Playing, pos: number, kind: 'text' | 'image'): number {
 /** How long a text takes to dissolve before the next emerges (the CSS transition's). */
 const FADE_MS = 3500;
 let swap = 0;
-const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = reducedMotion;
 /** The text changes: the one showing dissolves, then the next emerges. */
 function showText(p: Playing, i: number): void {
   p.showing = i;
@@ -322,7 +331,7 @@ function drawPlayer(nowMs: number): void {
     const clock = B.now() - p.run.t0;
     for (const ev of p.L.events)
       if (ev.kind === 'bell' && ev.t >= p.drawn && ev.t <= clock) {
-        p.peak = 1e-9;
+        p.meter.peak = 1e-9;
         p.ripples.push(nowMs);
       }
     if (clock >= p.drawn) p.drawn = clock + 1e-9;
@@ -332,20 +341,19 @@ function drawPlayer(nowMs: number): void {
   renderNext(p, t);
   // the controls change as the position passes the closing and the end
   renderControls();
-  const lvl = B.level();
-  p.peak = Math.max(p.peak, lvl);
-  const target = lvl > 1e-7 ? Math.min(1, Math.max(0, (linToDb(lvl / p.peak) + 60) / 60)) : 0;
-  p.glow += (target - p.glow) * 0.2;
+  const level = B.meterStep(p.meter, dt);
   p.ripples = p.ripples.filter((r0) => nowMs - r0 < 4200);
+  const bi = lastAt(p, t, 'breath');
+  p.body.guide(bi >= 0 ? K.breathOf(S, p.L.events[bi]?.id ?? '') : null);
+  const body = p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
   const complete = total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
     strikes: p.ripples,
-    level: p.glow,
-    breath: { expansion: 0, holding: false },
-    heart: { pulse: 0, beats: [] },
+    level,
+    ...body,
     words: wordsSignal(cv),
     now: nowMs,
     W,
@@ -415,6 +423,7 @@ function stopPlayer(silent: boolean): void {
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)
   endRun(p, silent ? 0.03 : HUSH);
   if (!silent) B.hush(HUSH);
+  p.body.hush();
   clearTimeout(swap);
   $('pMedia').classList.remove('show');
 }
@@ -431,6 +440,19 @@ export function installPlayer(): void {
     showTime = !showTime;
   });
   $('pPause').addEventListener('click', togglePause);
+  // the session's choices: for this sitting only, never saved into the practice
+  const toggles = [
+    ['pBreath', 'breath'],
+    ['pBreathSound', 'breathSound'],
+    ['pHeart', 'heart'],
+  ] as const;
+  for (const [id, key] of toggles) {
+    $(id).setAttribute('aria-pressed', String(session[key]));
+    $(id).addEventListener('click', () => {
+      session[key] = !session[key];
+      $(id).setAttribute('aria-pressed', String(session[key]));
+    });
+  }
   $('pEnd').addEventListener('click', endNow);
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;

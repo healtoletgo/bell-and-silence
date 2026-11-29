@@ -1,6 +1,8 @@
 // The audio context, the master gain and the level meter. On iOS every browser is WebKit, where
 // Web Audio is silenced by the ring/silent switch and a context starts suspended until a touch.
-import { DEFAULT_SHAPING, dbToLin, type Patch, type RoomName, roomImpulse } from '../engine/index.ts';
+import { type Eased, eased, toward } from '../ease.ts';
+import { DEFAULT_SHAPING, dbToLin, linToDb, type Patch, type RoomName, roomImpulse } from '../engine/index.ts';
+import { clamp01 } from '../num.ts';
 
 interface Audio {
   ctx: AudioContext;
@@ -76,6 +78,23 @@ export function level(): number {
   let e = 0;
   for (const x of levelBuf) e += x * x;
   return Math.sqrt(e / levelBuf.length);
+}
+
+/** The output level as a glow: how far the sound has decayed from its loudest, eased. */
+export interface Meter {
+  /** the loudest level since the last strike (set it back to 1e-9 on a strike) */
+  peak: number;
+  glow: Eased;
+}
+export const meter = (): Meter => ({ peak: 1e-9, glow: eased(0) });
+/** Seconds the glow takes to settle on a new level. */
+const METER_S = 0.3;
+/** Read the level and move the glow toward it over `dt` seconds: 0..1, 1 at the peak, 0 at 60 dB under it. */
+export function meterStep(m: Meter, dt: number): number {
+  const lvl = level();
+  m.peak = Math.max(m.peak, lvl);
+  const target = lvl > 1e-7 ? clamp01((linToDb(lvl / m.peak) + 60) / 60) : 0;
+  return toward(m.glow, target, dt, METER_S);
 }
 
 const irCache = new Map<string, AudioBuffer>();

@@ -1,6 +1,6 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
 // silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
-import { $, cssVar, el } from '../dom.ts';
+import { $, cssVar, el, reducedMotion } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { baseOf, isDraft, lengthOf, needsText, root, S } from './store.ts';
@@ -167,13 +167,12 @@ const wasOf = (n: HTMLElement): Was => ({
   w: n.style.width,
   h: n.style.height,
 });
-const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 /**
  * Slide each keyed widget from where it was to where it is, so space opens and closes rather than
  * jumping; what is new fades in, and the ink fades in over the move.
  */
 function slideFrom(box: HTMLElement, ink: SVGElement, before: Map<string, Was>): void {
-  if (still.matches || !before.size) return;
+  if (reducedMotion() || !before.size) return;
   const ease = { duration: 220, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' };
   const seen = new Set<string>();
   let moved = false;

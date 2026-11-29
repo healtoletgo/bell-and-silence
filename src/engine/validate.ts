@@ -1,4 +1,5 @@
 // Validation (spec 7.2): what a bell must be before it is compiled. Reads untrusted input.
+import { clamp01 } from '../num.ts';
 import { SHAPING_KEYS } from './measure.ts';
 import { ROOMS } from './room.ts';
 import type { Bell, RoomName, Shaping, ShapingKey } from './types.ts';
@@ -127,7 +128,7 @@ export function cleanShaping(sh: unknown): Partial<Shaping> {
     if (k === 'room') {
       if (v === 'dry' || (typeof v === 'string' && Object.hasOwn(ROOMS, v))) out.room = v as RoomName;
     } else if (typeof v === 'number' && Number.isFinite(v)) {
-      if (k === 'roomAmount') out.roomAmount = Math.min(1, Math.max(0, v));
+      if (k === 'roomAmount') out.roomAmount = clamp01(v);
       else if (!POSITIVE_SHAPING.includes(k) || v > 0) out[k] = v;
     }
   }
