@@ -407,7 +407,8 @@ function lengthEditor(c: Ctx): void {
   // a score's length is its allotment when played as the whole; it matters only when it is elastic
   if (c.kind === 'score' && !K.isElastic(S, c.id)) return;
   const forms = K.KIND[c.kind].lengths;
-  const len: Length = K.resolve(S, c.id, 'length') ?? { min: 60, max: 60 };
+  const len = K.resolve(S, c.id, 'length');
+  if (!len) return;
   const form = K.formOf(len);
   const body = el('div');
   const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));

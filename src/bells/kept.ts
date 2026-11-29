@@ -13,19 +13,19 @@ export interface CatalogEntry {
   kept: boolean;
 }
 /** The catalog of bells, as the instrument sees it. */
-export interface Catalog {
+export interface BellCatalog {
   list(): CatalogEntry[];
   /** a new kept bell from a patch and a name; its id, or null when it could not be kept */
   keep(p: Patch, name: string): string | null;
   remove(id: string): void;
 }
 // without a studio: the built-in bells, nothing kept
-let catalog: Catalog = {
+let catalog: BellCatalog = {
   list: () => BUILT_IN.map((p) => ({ id: p.bell.id, patch: p, base: p, kept: false })),
   keep: () => null,
   remove: () => {},
 };
-export function setCatalog(c: Catalog): void {
+export function setCatalog(c: BellCatalog): void {
   catalog = c;
   syncKept();
 }

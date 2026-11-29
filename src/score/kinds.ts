@@ -1,6 +1,6 @@
 // The kind table: each kind's properties, defaults, length forms and choices, declared once.
 // The six roots are built from it; the sheet, the layout and every check read it.
-import { DEFAULT_SHAPING, isBell, ROOMS, SHAPING_KEYS, type ShapingKey } from '../engine/index.ts';
+import { DEFAULT_SHAPING, isBell, MALLET_BOUNDS, ROOMS, type RoomName } from '../engine/index.ts';
 import { DEFAULT_MALLET } from '../presets.ts';
 import type { Choice, Kind, Length, Media, Own, PropKey, Props, Range, Repeat } from './types.ts';
 
@@ -108,27 +108,33 @@ const isRepeat = (v: unknown): v is Repeat => v === null || v === 'all' || (Numb
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 const isChoices = (v: unknown): v is Choice[] => Array.isArray(v) && v.every((c) => isText(c) || isMedia(c));
-const positive = (v: unknown): v is number => fin(v) && v > 0;
-const finite = (v: unknown): v is number => fin(v);
-const shaping = (k: ShapingKey): Guard<never> => {
-  if (k === 'room') return ((v: unknown) => v === 'dry' || (isStr(v) && Object.hasOwn(ROOMS, v))) as Guard<never>;
-  if (k === 'roomAmount') return ((v: unknown) => fin(v) && v >= 0 && v <= 1) as Guard<never>;
-  const pos = k === 'pitch' || k === 'ring' || k === 'highsRing' || k === 'shimmer';
-  // null is "as built"
-  return ((v: unknown) => v === null || (pos ? positive(v) : finite(v))) as Guard<never>;
-};
-const shapingGuards = Object.fromEntries(SHAPING_KEYS.map((k) => [k, shaping(k)])) as unknown as {
-  [K in ShapingKey]: Guard<Props[K]>;
-};
+// a characteristic: null is "as built"; Hz and seconds above 0 (the engine's list)
+const scalar = (v: unknown): v is number | null => v === null || fin(v);
+const above0 = (v: unknown): v is number | null => v === null || (fin(v) && v > 0);
+const inBounds =
+  (b: { readonly min: number; readonly max: number }) =>
+  (v: unknown): v is number =>
+    fin(v) && v >= b.min && v <= b.max;
 export const PROPS: { readonly [K in PropKey]: Guard<Props[K]> } = {
-  ...shapingGuards,
+  pitch: above0,
+  ring: above0,
+  highsRing: above0,
+  shimmer: above0,
+  brightness: scalar,
+  fullness: scalar,
+  shimmerDepth: scalar,
+  imperfection: scalar,
+  width: scalar,
+  clack: scalar,
+  room: (v): v is RoomName => v === 'dry' || (isStr(v) && Object.hasOwn(ROOMS, v)),
+  roomAmount: inBounds({ min: 0, max: 1 }),
   name: isStr,
   icon: isStr,
   notes: isStr,
   bell: (v): v is Props['bell'] => v === null || isBell(v),
-  force: (v): v is number => fin(v) && v >= -60 && v <= 24,
-  contact: (v): v is number => fin(v) && v >= 0 && v <= 0.1,
-  shape: (v): v is number => fin(v) && v >= 0.25 && v <= 8,
+  force: inBounds(MALLET_BOUNDS.force),
+  contact: inBounds(MALLET_BOUNDS.contact),
+  shape: inBounds(MALLET_BOUNDS.shape),
   length: isLength,
   choices: isChoices,
   contents: isIds,
@@ -143,5 +149,13 @@ export function propError(kind: Kind, key: PropKey, v: unknown): string | null {
   if (key === 'length' && !spec.lengths.includes(formOf(v as Length))) return `a ${kind} cannot have that length`;
   if (key === 'choices' && spec.choice && !(v as unknown[]).every(spec.choice))
     return `a ${kind} cannot choose from that`;
+  return null;
+}
+/** The first value an object of this kind cannot have, as a message; null when every one is fine. */
+export function ownError(kind: Kind, own: Own): string | null {
+  for (const [k, v] of Object.entries(own)) {
+    const err = propError(kind, k as PropKey, v);
+    if (err) return err;
+  }
   return null;
 }

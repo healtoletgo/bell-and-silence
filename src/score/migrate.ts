@@ -1,6 +1,6 @@
 // Saved objects from earlier versions, read as this one: done once, when they are loaded.
-type Loose = Record<string, unknown>;
-const isObj = (x: unknown): x is Loose => typeof x === 'object' && x !== null;
+export type Loose = Record<string, unknown>;
+export const isObj = (x: unknown): x is Loose => typeof x === 'object' && x !== null;
 /** Version 1 to 2: lengths are ranges, the three lists are choices, the mallet is two values, the name is the object's. */
 export function migrateOwn(own: Loose): Loose {
   const out: Loose = { ...own };
@@ -28,7 +28,7 @@ export function migrateOwn(own: Loose): Loose {
   }
   const bell = out['bell'];
   if (isObj(bell)) {
-    if (typeof out['name'] !== 'string' && typeof bell['name'] === 'string' && bell['name']) out['name'] = bell['name'];
+    if (!out['name'] && typeof bell['name'] === 'string' && bell['name']) out['name'] = bell['name'];
     out['bell'] = { ...bell, name: '' };
   }
   return out;

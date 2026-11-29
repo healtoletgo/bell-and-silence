@@ -27,7 +27,7 @@ export function exactOf(S: Store, id: string): number | null {
 
 export function isElastic(S: Store, id: string): boolean {
   const k = kindOf(S, id);
-  if (k === 'silence') return isFill(S, id);
+  if (KIND[k].lengths.includes('fill')) return isFill(S, id);
   if (k !== 'score') return false;
   if (repeatOf(S, id) != null) return true;
   return contents(S, id).some((c) => isElastic(S, c));

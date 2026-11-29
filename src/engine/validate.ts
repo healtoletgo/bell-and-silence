@@ -93,22 +93,30 @@ export function validateBell(bell: unknown): string[] {
 
 export const isBell = (x: unknown): x is Bell => validateBell(x).length === 0;
 
+/** What a mallet's values can be: the one table of its bounds (the score's property table reads it too). */
+export const MALLET_BOUNDS = {
+  force: { min: -60, max: 24 },
+  contact: { min: 0, max: MAX_CONTACT_SECONDS },
+  shape: { min: 0.25, max: 8 },
+} as const;
 /** Every reason the value is not a mallet this engine can strike with; empty when it is one. */
 export function validateMallet(m: unknown): string[] {
   if (!isObj(m)) return ['mallet is not an object'];
   const errors: string[] = [];
   const db = m['strengthDb'];
-  if (!fin(db) || db < -60 || db > 24) errors.push('mallet strength must be between -60 and 24 dB');
+  if (!fin(db) || db < MALLET_BOUNDS.force.min || db > MALLET_BOUNDS.force.max)
+    errors.push('mallet strength must be between -60 and 24 dB');
   const c = m['contactDurationSeconds'];
   if (!fin(c) || c < 0 || c > MAX_CONTACT_SECONDS)
     errors.push(`mallet contact must be in [0, ${MAX_CONTACT_SECONDS}] s (0 is a unit impulse)`);
   const e = m['shapeExponent'];
-  if (!fin(e) || e < 0.25 || e > 8) errors.push('mallet shape exponent must be between 0.25 and 8');
+  if (!fin(e) || e < MALLET_BOUNDS.shape.min || e > MALLET_BOUNDS.shape.max)
+    errors.push('mallet shape exponent must be between 0.25 and 8');
   return errors;
 }
 
 /** Values a characteristic can take: a room by name, a room amount from 0 to 1, Hz and seconds above 0. */
-const POSITIVE: readonly ShapingKey[] = ['pitch', 'ring', 'highsRing', 'shimmer'];
+export const POSITIVE_SHAPING: readonly ShapingKey[] = ['pitch', 'ring', 'highsRing', 'shimmer'];
 /** Only the characteristic keys survive, with values they can have; anything else is dropped. */
 export function cleanShaping(sh: unknown): Partial<Shaping> {
   if (typeof sh !== 'object' || sh === null) return {};
@@ -120,7 +128,7 @@ export function cleanShaping(sh: unknown): Partial<Shaping> {
       if (v === 'dry' || (typeof v === 'string' && Object.hasOwn(ROOMS, v))) out.room = v as RoomName;
     } else if (typeof v === 'number' && Number.isFinite(v)) {
       if (k === 'roomAmount') out.roomAmount = Math.min(1, Math.max(0, v));
-      else if (!POSITIVE.includes(k) || v > 0) out[k] = v;
+      else if (!POSITIVE_SHAPING.includes(k) || v > 0) out[k] = v;
     }
   }
   return out;

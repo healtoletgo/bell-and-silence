@@ -1,6 +1,6 @@
 // The studio's objects: where they are kept, the working score, and undo. Every change goes
 // through mutate(). Saved objects are read through the property table and migrated once.
-import type { Catalog, CatalogEntry } from '../bells/index.ts';
+import type { BellCatalog, CatalogEntry } from '../bells/index.ts';
 import { builtins } from '../catalog.ts';
 import { toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
@@ -9,7 +9,9 @@ import * as K from '../score/index.ts';
 import { render, ui } from './ui.ts';
 
 /** The key the objects are kept under; the name stays so saved scores keep opening. */
-const STORE = 'bellsynth.objects.v1';
+/** Version 2 is kept under its own key, so an older build never misreads it (version 1 is left as it was). */
+const STORE = 'bellsynth.objects.v2';
+const STORE_V1 = 'bellsynth.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
 const VERSION = 2;
 /** v3 kept bells, moved into the catalog once. */
@@ -34,14 +36,12 @@ function keepDamaged(raw: string | null): void {
     // nowhere to put it
   }
 }
-type Loose = Record<string, unknown>;
-const isObj = (x: unknown): x is Loose => typeof x === 'object' && x !== null;
 function readSaved(): Saved | null {
-  const raw = localStorage.getItem(STORE);
+  const raw = localStorage.getItem(STORE) ?? localStorage.getItem(STORE_V1);
   if (!raw) return null;
   try {
     const x = JSON.parse(raw) as unknown;
-    if (!isObj(x) || !isObj(x['user'])) throw new Error('not a store');
+    if (!K.isObj(x) || !K.isObj(x['user'])) throw new Error('not a store');
     const version = typeof x['version'] === 'number' ? x['version'] : 1;
     if (version > VERSION) {
       // kept by a newer Bell & Silence: leave it alone rather than misread it
@@ -51,7 +51,7 @@ function readSaved(): Saved | null {
     }
     const user: Record<string, Obj> = {};
     for (const [id, o] of Object.entries(x['user'])) {
-      if (!isObj(o) || o['id'] !== id || !isObj(o['own'])) continue;
+      if (!K.isObj(o) || o['id'] !== id || !K.isObj(o['own'])) continue;
       const own = version < 2 ? K.migrateOwn(o['own']) : o['own'];
       user[id] = { ...(o as unknown as Obj), own: own as Own };
     }
@@ -134,13 +134,14 @@ let undo: string[] = [];
 export const clearUndo = (): void => {
   undo = [];
 };
-const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root });
+const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root, direct: doc.direct });
 function restoreSnap(j: string): void {
-  const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null };
+  const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null; direct: boolean };
   S.user = x.user;
   // ids are never handed out twice, even across an undo
   S.seq = Math.max(S.seq, x.seq);
   doc.root = x.root;
+  doc.direct = x.direct;
 }
 /** The object at a path from the root, if there is one. */
 export function validPath(path: readonly number[]): boolean {
@@ -199,20 +200,23 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
 // ---------- the bells' view of the catalog ----------
 /** A new bell prototype from a patch (Keep in the Workshop). */
 function keepBell(p: Patch, name: string): string {
+  const own = K.ownOfPatch(p, name);
+  const err = K.ownError('bell', own);
+  if (err) throw new Error(`${name} cannot be kept: ${err}`);
   const id = K.instantiate(S, 'bell');
   const o = K.obj(S, id);
-  o.own = K.ownOfPatch(p, name);
+  o.own = own;
   o.catalog = true;
   return id;
 }
 /** The instrument's bells are the catalog's bells: one table, one id. */
-export const bellCatalog: Catalog = {
+export const bellCatalog: BellCatalog = {
   list: (): CatalogEntry[] =>
     Object.values(S.builtin)
       .concat(Object.values(S.user))
       .filter((o) => o.catalog && K.kindOf(S, o.id) === 'bell')
       .map((o) => ({ id: o.id, patch: K.patchOf(S, o.id), base: K.basePatchOf(S, o.id), kept: !!S.user[o.id] })),
-  keep: (p, name) => mutate(() => keepBell(p, name)) ?? null,
+  keep: (p, name) => mutate(() => keepBell(p, name), `Kept ${name}.`) ?? null,
   remove: (id) => {
     if (S.user[id]) mutate(() => K.removeFromCatalog(S, id), `Removed ${K.displayName(S, id)} from the catalog.`);
   },
@@ -222,7 +226,13 @@ export const bellCatalog: Catalog = {
 if (!saved) {
   try {
     const old = JSON.parse(localStorage.getItem(OLD_LIBRARY) ?? '[]') as Patch[];
-    for (const p of old) keepBell(p, p.bell.name);
+    for (const p of old) {
+      try {
+        keepBell(p, p.bell.name);
+      } catch {
+        // one unreadable bell does not stop the rest
+      }
+    }
     if (old.length) persist();
   } catch {
     // nothing to move

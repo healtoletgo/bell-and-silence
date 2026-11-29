@@ -57,7 +57,8 @@ export function set<K extends PropKey>(S: Store, id: string, key: K, v: Props[K]
   if (!kind) throw new Error(`${id} is not a kind of anything`);
   const err = propError(kind, key, v);
   if (err) throw new Error(err);
-  if (o.proto && same(resolve(S, o.proto, key), v)) delete o.own[key];
+  // a name typed is kept as typed (the shown name never falls back to a derived one)
+  if (key !== 'name' && o.proto && same(resolve(S, o.proto, key), v)) delete o.own[key];
   else o.own[key] = v;
 }
 export function restore(S: Store, id: string, key: PropKey): void {
@@ -95,7 +96,7 @@ export function basedOn(S: Store, id: string): string | null {
 }
 export const contents = (S: Store, id: string): string[] => resolve(S, id, 'contents') ?? [];
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 // a contents list that is only a copy of the inherited one is unmodified
 function sameTree(S: Store, a: string, b: string): boolean {
   if (a === b) return true;
@@ -190,7 +191,9 @@ export function duplicateAt(S: Store, rootId: string, path: readonly number[]): 
 }
 /** Keep: the object becomes a named catalog prototype, and its place gets a fresh instance of it. */
 export function keepAt(S: Store, rootId: string, path: readonly number[], name: string): At {
-  const id = reach(S, rootId, path);
+  const at = reach(S, rootId, path);
+  // keeping a kept prototype (open itself) keeps a copy: the original stays as it is
+  const id = obj(S, at).catalog ? duplicate(S, at) : at;
   writable(S, id).own.name = name;
   writable(S, id).catalog = true;
   const fresh = instantiate(S, id);
@@ -209,7 +212,7 @@ export function move(S: Store, rootId: string, from: readonly number[], toScore:
   const fromParent = from.slice(0, -1);
   const fi = from[from.length - 1] ?? 0;
   // moving into itself or its own descendants is meaningless
-  if (startsWith(toScore, from)) return { root: rootId, path: null };
+  if (startsWith(toScore, from)) throw new Error('A score cannot go inside itself.');
   const id = reach(S, rootId, from);
   const sid = reach(S, rootId, fromParent);
   const list = localize(S, sid).slice();

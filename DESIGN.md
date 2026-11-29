@@ -454,6 +454,28 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   the object id), files.ts (patch files, WAV export), audio.ts (live and offline room).
 - Named limits that say so: `MAX_LAYOUT_WORK`, `MAX_DEPTH`, `UNDO_DEPTH`, `CACHE_RENDERS`.
 
+## Changes the review asked for, and what they show
+
+- Saved under a new key, `bellsynth.objects.v2`; version 1 is read from the old key once and left
+  there, so an older build never misreads a version 2 object.
+- Keeping a kept prototype that is open itself keeps a copy; the original is never renamed.
+- A typed name is kept as typed (`set` never restores `name`). The Workshop hands back the name it
+  showed; `applyPatch` treats that as a rename only if it is neither the derived name nor the
+  prototype's.
+- Undo restores whether the open score is a kept one (`doc.direct`). Keep in the Workshop is
+  undoable with its own word ("Kept ‹name›.").
+- Moving a score inside itself is refused with a message.
+- Mallet bounds live once, in the engine (`MALLET_BOUNDS`); the property table reads them.
+  Patch files are read by the engine's own checks (the bells layer does not import the score):
+  `validateBell` is the table's `bell` guard, `validateMallet` uses the same bounds, and
+  `cleanShaping` only yields values the table accepts.
+- Visible: each clock time is stamped once; a change word is not shown when the length beside it
+  already says it; "needs at least" is one message (to the second) in the header and the player;
+  a changed mallet reads "· new mallet"; the Workshop's Restore all says "Restored".
+- In code the bells' interface is `BellCatalog`: "catalog" means the catalog of prototypes.
+- Named second path: a strike-response bell may hold force, contact and shape (the bell root has
+  them); they are not played and not shown, because its bell has no mallet.
+
 ## Language check
 
 - **Words:** `choices` replaces texts/images/sounds; `Catalog` replaces Library in code;
@@ -469,7 +491,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **Holes:** none opened. Named: a score cannot have a random total length; fills share equally;
   no pause; Open for text, image and sound.
 
-# Brand (Bell & Silence identity sheet)
+## Brand (Bell & Silence identity sheet)
 - **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
   gilded dot above the letter-spaced wordmark, with the gilded "&".
 - **Palette:** forest #3F533A, sage #7A8F63, leaf #B5C391, gilded, plum #735A72, sand #F3EEE4,

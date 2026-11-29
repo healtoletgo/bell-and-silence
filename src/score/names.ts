@@ -71,6 +71,11 @@ export function derivedName(S: Store, id: string): string {
   const ch = changedKeys(S, id).filter((k) => k !== 'name');
   const first = ch[0];
   if (first === undefined) return base;
-  const w = ch.length === 1 ? changeWord(S, id, first) : null;
+  // the mallet is two values that change together
+  const w = ch.every((k) => k === 'contact' || k === 'shape')
+    ? 'new mallet'
+    : ch.length === 1
+      ? changeWord(S, id, first)
+      : null;
   return `${base} · ${w || 'changed'}`;
 }

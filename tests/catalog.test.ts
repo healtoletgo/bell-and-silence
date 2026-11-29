@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { builtins } from '../src/catalog.ts';
-import { compile } from '../src/engine/index.ts';
+import { compile, MALLET_BOUNDS, POSITIVE_SHAPING } from '../src/engine/index.ts';
 import { BUILT_IN } from '../src/presets.ts';
 import * as K from '../src/score/index.ts';
 
@@ -88,4 +88,16 @@ test('version 1 objects migrate: ranges, choices, the mallet, the name', () => {
   assert.deepEqual(K.migrateOwn({ sounds: [{ asset: 's', name: 's.mp3', length: 9 }] })['choices'], [
     { name: 's.mp3', src: 'asset:s', length: 9 },
   ]);
+});
+
+test('migration keeps a bell’s name when the object’s own is empty', () => {
+  assert.equal(K.migrateOwn({ name: '', bell: { name: 'Old' } })['name'], 'Old');
+});
+
+test('the property table and the engine agree on the mallet and on what must be above zero', () => {
+  for (const [k, b] of Object.entries(MALLET_BOUNDS)) {
+    const g = K.PROPS[k as 'force'];
+    assert.ok(g(b.min) && g(b.max) && !g(b.min - 1) && !g(b.max + 1), k);
+  }
+  for (const k of POSITIVE_SHAPING) assert.ok(K.PROPS[k](1) && !K.PROPS[k](0) && K.PROPS[k](null), k);
 });

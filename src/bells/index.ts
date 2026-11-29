@@ -15,7 +15,7 @@ import { changed, origin, patch, SLOTS, setActive, setPatch, state } from './sta
 import { installViews, redrawPictures } from './views.ts';
 
 export { ensureAudio, level, now } from './audio.ts';
-export { type Catalog, type CatalogEntry, setCatalog } from './kept.ts';
+export { type BellCatalog, type CatalogEntry, setCatalog } from './kept.ts';
 export { hush, prepare, strikeAt } from './play.ts';
 
 type Done = ((p: Patch) => void) | null;

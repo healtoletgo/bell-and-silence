@@ -2,12 +2,12 @@
 // An object keeps force, contact and shape as three properties, each inheriting on its own;
 // the engine's mallet is those three together. The object's name is the only name.
 import { DEFAULT_SHAPING, type Mallet, type Patch, SHAPING_KEYS, type Shaping } from '../engine/index.ts';
-import { get, obj, resolve, restore, set } from './model.ts';
+import { get, obj, resolve, restore, same, set } from './model.ts';
 import { derivedName, displayName } from './names.ts';
 import type { Own, PropKey, Store } from './types.ts';
 
 /** The icon for a bell's family. */
-export const glyph = (family: string): string =>
+const glyph = (family: string): string =>
   /bowl/i.test(family) ? 'bowl' : /tingsha/i.test(family) ? 'tingsha' : /chime/i.test(family) ? 'chime' : 'bell';
 
 /** The values a bell object keeps for a patch: its bell (unnamed), its shaping and its mallet. */
@@ -57,7 +57,6 @@ export function basePatchOf(S: Store, id: string): Patch {
   return proto && get(S, proto) && resolve(S, proto, 'bell') ? patchOf(S, proto) : patchOf(S, id);
 }
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 /**
  * Write a patch onto a bell object: each value is set (and set restores what equals the
  * prototype's). A new name is the object's name; the bell itself is kept unnamed.
@@ -66,14 +65,21 @@ export function applyPatch(S: Store, id: string, p: Patch): void {
   const cur = patchOf(S, id);
   const unnamed = (b: Patch['bell']) => ({ ...structuredClone(b), name: '' });
   if (!same(unnamed(p.bell), unnamed(cur.bell))) set(S, id, 'bell', unnamed(p.bell));
-  if (p.bell.name && p.bell.name !== cur.bell.name) {
-    if (p.bell.name === derivedName(S, id)) restore(S, id, 'name');
-    else set(S, id, 'name', p.bell.name);
-  }
   const write = <K extends PropKey>(k: K, v: Own[K]): void => {
     if (v === undefined) restore(S, id, k);
     else set(S, id, k, v as NonNullable<Own[K]>);
   };
-  for (const k of SHAPING_KEYS) if (!same(p.shaping[k], cur.shaping[k])) write(k, p.shaping[k]);
+  for (const k of SHAPING_KEYS) {
+    const v = p.shaping[k] ?? DEFAULT_SHAPING[k];
+    if (!same(v, cur.shaping[k])) write(k, v);
+  }
   if (p.mallet) for (const [k, v] of Object.entries(malletOwn(p.mallet)) as [PropKey, number][]) write(k, v);
+  // the name last: the Workshop hands back the name it was shown, which is a rename only if it
+  // is neither the derived name nor the prototype's
+  const proto = obj(S, id).proto;
+  const name = p.bell.name;
+  if (name && name !== cur.bell.name) {
+    if (name === derivedName(S, id) || (proto && name === displayName(S, proto))) restore(S, id, 'name');
+    else set(S, id, 'name', name);
+  }
 }

@@ -376,3 +376,33 @@ test('a sound lasts as long as the file chosen', () => {
     assert.equal(bell?.t, file.length, `the bell after ${file.name}`);
   }
 });
+
+test('keeping a kept prototype (open itself) keeps a copy; the original is untouched', () => {
+  const S = fresh();
+  const w = K.instantiate(S, 'score');
+  const kept = K.keepAt(S, w, [], 'Mine').root;
+  const proto = K.obj(S, kept).proto ?? '';
+  // open the kept score itself and keep it again under a new name
+  const again = K.keepAt(S, proto, [], 'Mine 2');
+  assert.equal(K.displayName(S, proto), 'Mine');
+  const copy = K.obj(S, again.root).proto ?? '';
+  assert.notEqual(copy, proto);
+  assert.equal(K.displayName(S, copy), 'Mine 2');
+  assert.ok(K.isCatalog(S, copy));
+});
+
+test('a name typed is kept as typed, even when it is the prototype’s', () => {
+  const S = fresh();
+  const a = K.instantiate(S, 'silence:4');
+  K.set(S, a, 'length', { min: 120, max: 120 });
+  K.set(S, a, 'name', K.displayName(S, 'silence:4'));
+  assert.equal(K.displayName(S, a), K.displayName(S, 'silence:4'));
+});
+
+test('moving a score inside itself is refused, not a silent nothing', () => {
+  const S = fresh();
+  const w = K.instantiate(S, 'score');
+  const inner = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, inner);
+  assert.throws(() => K.move(S, w, [0], [0], 0), /inside itself/);
+});
