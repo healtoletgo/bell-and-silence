@@ -29,6 +29,58 @@ export function exactOf(S: Store, id: string): number | null {
   return typeof v === 'object' && v.min === v.max ? v.min : null;
 }
 
+// ---------- strikes: a bell after a bell waits a second ----------
+/** The least time between two strikes: ding, one Mississippi, ding. */
+export const STRIKE_GAP = 1;
+/**
+ * Whether it begins (or, `end`, ends) with a strike: true for a bell, false for anything that
+ * takes time (a silence, a sound), null for what takes none and is passed over (a text, an image,
+ * an empty score). A repeat that waits after each run, ending as it begins, ends with no strike.
+ */
+function strikeEdge(S: Store, id: string, end: boolean, depth = 0): boolean | null {
+  const k = kindOf(S, id);
+  if (k === 'bell') return true;
+  if (k === 'text' || k === 'image') return null;
+  if (k !== 'score') return false;
+  if (depth > MAX_DEPTH) return false;
+  if (end && repeatOf(S, id) != null && wraps(S, id, depth)) return false;
+  const list = contents(S, id);
+  for (const c of end ? [...list].reverse() : list) {
+    const e = strikeEdge(S, c, end, depth + 1);
+    if (e !== null) return e;
+  }
+  return null;
+}
+/** A score whose run ends with a strike and begins with one: each run waits STRIKE_GAP after it. */
+function wraps(S: Store, id: string, depth = 0): boolean {
+  const list = contents(S, id);
+  let last: boolean | null = null;
+  for (const c of [...list].reverse()) {
+    last = strikeEdge(S, c, true, depth + 1);
+    if (last !== null) break;
+  }
+  return last === true && strikeEdge(S, id, false, depth) === true;
+}
+/** The wait after each of a score's contents: STRIKE_GAP where a strike is next struck after a strike. */
+export function strikeGaps(S: Store, id: string, depth = 0): number[] {
+  const list = contents(S, id);
+  const gaps = list.map(() => 0);
+  list.forEach((c, i) => {
+    if (strikeEdge(S, c, true, depth + 1) !== true) return;
+    for (let j = i + 1; j < list.length; j++) {
+      const e = strikeEdge(S, list[j] ?? '', false, depth + 1);
+      if (e === null) continue;
+      if (e) gaps[i] = STRIKE_GAP;
+      break;
+    }
+  });
+  return gaps;
+}
+const sum = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0);
+/** The waits in one run of a score: between its contents, and after it when it repeats and wraps. */
+const runGaps = (S: Store, id: string, depth = 0): number =>
+  sum(strikeGaps(S, id, depth)) + (repeatOf(S, id) != null && wraps(S, id, depth) ? STRIKE_GAP : 0);
+
 export function isElastic(S: Store, id: string): boolean {
   const k = kindOf(S, id);
   if (k && k !== 'score' && KIND[k].lengths.includes('fill')) return isFill(S, id);
@@ -69,7 +121,8 @@ export function iterRange(S: Store, id: string, depth = 0): Range {
     min += r.min;
     max += r.max;
   }
-  return { min, max };
+  const g = runGaps(S, id, depth);
+  return { min: min + g, max: max + g };
 }
 function fixedRange(S: Store, id: string, depth: number): Range {
   const it = iterRange(S, id, depth);
@@ -85,7 +138,7 @@ export function required(S: Store, id: string, low: boolean, depth = 0): number 
     return low ? r.min : r.max;
   }
   if (repeatOf(S, id) != null || depth > MAX_DEPTH) return 0;
-  return contents(S, id).reduce((a, c) => a + required(S, c, low, depth + 1), 0);
+  return contents(S, id).reduce((a, c) => a + required(S, c, low, depth + 1), sum(strikeGaps(S, id, depth)));
 }
 export function range(S: Store, id: string): Range {
   if (kindOf(S, id) !== 'score') return leafRange(S, id);
@@ -101,7 +154,8 @@ export function range(S: Store, id: string): Range {
     min += r.min;
     max += r.max;
   }
-  return { min, max };
+  const g = sum(strikeGaps(S, id));
+  return { min: min + g, max: max + g };
 }
 
 // ---------- layout ----------
@@ -229,7 +283,10 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     const kids = contents(S, id);
     const elastic = kids.map((c) => !iter && alloc != null && isElastic(S, c));
     const out: (Item | undefined)[] = new Array(kids.length);
-    let need = 0;
+    // a bell struck after a bell waits; a run that ends and begins with one waits after it too
+    const waits = strikeGaps(S, id, depth);
+    const wrap = iter && repeatOf(S, id) != null && wraps(S, id, depth) ? STRIKE_GAP : 0;
+    let need = sum(waits) + wrap;
     let needKnown = true;
     kids.forEach((c, i) => {
       if (elastic[i]) {
@@ -269,15 +326,16 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
       if (i === tail) offset += gap;
       o.at = offset;
       o.atKnown = ok;
-      offset += o.len;
+      offset += o.len + (waits[i] ?? 0);
       if (!o.known) ok = false;
     });
+    offset += wrap;
     if (alloc != null && anyElastic) {
       let back = alloc;
       for (let i = items.length - 1; i >= tail; i--) {
         const o = items[i];
         if (!o?.known) break;
-        back -= o.len;
+        back -= o.len + (waits[i] ?? 0);
         o.at = back;
         o.atKnown = true;
       }

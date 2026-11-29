@@ -106,6 +106,36 @@ test('a text takes no time, like a strike', () => {
   );
 });
 
+test('a bell struck after a bell waits a second, through texts and into pieces', () => {
+  const S = fresh();
+  const strikes = (id: string, length = 0): number[] =>
+    K.layout(S, id, length, { pick: () => 0, ...atMin })
+      .events.filter((e) => e.kind === 'bell')
+      .map((e) => e.t);
+  // three in a row: ding, one Mississippi, ding, one Mississippi, ding
+  const w = K.instantiate(S, 'score');
+  for (const [i, b] of ['bell:temple', 'bell:bowl', 'bell:temple'].entries()) K.insert(S, w, [], i, b);
+  assert.deepEqual(K.range(S, w), { min: 2, max: 2 });
+  assert.deepEqual(strikes(w), [0, 1, 2]);
+  // a text between takes no time, so the wait stays; a silence between is its own wait
+  const t = K.instantiate(S, 'score');
+  for (const [i, b] of ['bell:temple', 'text:half', 'bell:bowl', 'silence:half', 'bell:temple'].entries())
+    K.insert(S, t, [], i, b);
+  assert.deepEqual(strikes(t), [0, 1, 31]);
+  // into a piece that begins with a bell, and a repeat of a bell alone waits after each strike
+  const piece = K.instantiate(S, 'score');
+  K.insert(S, piece, [], 0, 'bell:bowl');
+  K.set(S, piece, 'repeat', 3);
+  const outer = K.instantiate(S, 'score');
+  K.insert(S, outer, [], 0, 'bell:temple');
+  K.insert(S, outer, [], 1, piece);
+  assert.deepEqual(strikes(outer, 10), [0, 1, 2, 3]);
+  // at the end of an elastic practice, the last two strikes still a second apart, the last at the end
+  const p = K.instantiate(S, 'score');
+  for (const [i, b] of ['bell:temple', 'silence:fill', 'bell:bowl', 'bell:temple'].entries()) K.insert(S, p, [], i, b);
+  assert.deepEqual(strikes(p, 600), [0, 599, 600]);
+});
+
 test('version 3: the time a text or image took becomes a silence after it', () => {
   const S = fresh();
   const w = K.instantiate(S, 'score');

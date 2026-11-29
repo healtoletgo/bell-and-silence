@@ -657,3 +657,12 @@ now for a whole object as for one property); Remove from the catalog, Keep in th
 and bell; text, image and sound save the same way. Second paths removed: open-as-copy versus
 open-itself, Keep's root swap, Keep-as-copy, `doc.direct`. Holes closed: name uniqueness;
 Rename, Duplicate and Delete for an open score; new practice and piece from nothing.
+
+# A bell after a bell waits a second
+
+A strike takes no time, so two bells in a row were struck together. Now a bell struck after a
+bell, with nothing that takes time between them (texts and images take none), waits
+**STRIKE_GAP = 1 s** after it: ding, one Mississippi, ding. It holds across scores (a bell, then a
+piece that begins with one) and in repeats (a run that ends and begins with a strike waits after
+each run). It is part of the layout (src/score/time.ts `strikeGaps`), so ranges, required time,
+the editor's times and playback agree. One number for now; it may become a setting.
