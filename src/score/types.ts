@@ -3,6 +3,9 @@ import type { Bell, Shaping } from '../engine/index.ts';
 
 export const KINDS = ['bell', 'silence', 'text', 'image', 'sound', 'breath', 'score'] as const;
 export type Kind = (typeof KINDS)[number];
+/** How a breath is heard. */
+export const VOICES = ['ocean', 'person'] as const;
+export type Voice = (typeof VOICES)[number];
 
 /** seconds, or a range chosen by chance each time; exact is min = max */
 export interface Range {
@@ -45,6 +48,8 @@ export interface Props extends Shaping {
   holdIn: number;
   exhale: number;
   holdOut: number;
+  /** how a breath is heard: not a person (the ocean), or a person's breath, far off */
+  voice: Voice;
   // score
   contents: string[];
   repeat: Repeat;

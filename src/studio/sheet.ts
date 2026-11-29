@@ -102,7 +102,19 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   holdIn: phaseEditor('holdIn', 'Hold, full'),
   exhale: phaseEditor('exhale', 'Breathe out'),
   holdOut: phaseEditor('holdOut', 'Hold, empty'),
+  voice: voiceEditor,
 };
+/** How a breath is heard: Ocean (not a person) or Person (a breath, far off). */
+function voiceEditor(c: Ctx): void {
+  const v = K.resolve(S, c.id, 'voice') ?? 'ocean';
+  const LABEL: Record<K.Voice, string> = { ocean: 'Ocean', person: 'Person' };
+  const body = seg(
+    K.VOICES.map((x) => [LABEL[x], x] as const),
+    v,
+    (x) => c.edit((oid) => K.set(S, oid, 'voice', x)),
+  );
+  c.row('Voice', ['voice'], body, v === 'ocean' ? 'A swell, like the sea' : 'A breath, far off');
+}
 /** One phase of a breath, in seconds: 0 to 20 in half seconds (a hold of 0 is no hold). */
 function phaseEditor(key: 'inhale' | 'holdIn' | 'exhale' | 'holdOut', label: string): (c: Ctx) => void {
   return (c) => {

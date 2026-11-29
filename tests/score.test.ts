@@ -11,7 +11,7 @@ const rootOwn: Record<K.Kind, Own> = {
   text: {},
   image: {},
   sound: {},
-  breath: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 },
+  breath: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, voice: 'ocean' },
   score: { contents: [] },
 };
 const roots: Obj[] = K.KINDS.map((k) => ({ id: k, proto: null, own: rootOwn[k] }));
@@ -590,4 +590,22 @@ test('lengths in hours, minutes and seconds, typed and said', () => {
   assert.equal(K.fmtLen(125), '2 min 5 s');
   // what is said can be typed back
   for (const sec of [5, 60, 125, 3600, 3910, 5400, 36000]) assert.equal(K.parseLen(K.fmtLen(sec)), sec);
+});
+
+test("a breath's voice is ocean unless set, inherits like its timings, and is one of two", () => {
+  const S = fresh();
+  S.builtin['breath:box'] = {
+    id: 'breath:box',
+    proto: 'breath',
+    own: { name: 'Box', inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 },
+    catalog: true,
+  };
+  assert.equal(K.resolve(S, 'breath:box', 'voice'), 'ocean', 'the default');
+  const mine = K.instantiate(S, 'breath:box');
+  assert.equal(K.resolve(S, mine, 'voice'), 'ocean', 'inherited');
+  K.set(S, mine, 'voice', 'person');
+  assert.equal(K.resolve(S, mine, 'voice'), 'person');
+  assert.equal(K.resolve(S, 'breath:box', 'voice'), 'ocean', 'its prototype is untouched');
+  assert.ok(K.propError('breath', 'voice', 'whale'), 'only ocean or person');
+  assert.ok(K.propError('bell', 'voice', 'ocean'), 'only a breath has a voice');
 });

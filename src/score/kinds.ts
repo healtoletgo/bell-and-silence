@@ -2,7 +2,19 @@
 // The six roots are built from it; the sheet, the layout and every check read it.
 import { DEFAULT_SHAPING, isBell, MALLET_BOUNDS, ROOMS, type RoomName } from '../engine/index.ts';
 import { DEFAULT_MALLET } from '../presets.ts';
-import type { Choice, Kind, Length, Media, Own, PropKey, Props, Range, Repeat } from './types.ts';
+import {
+  type Choice,
+  type Kind,
+  type Length,
+  type Media,
+  type Own,
+  type PropKey,
+  type Props,
+  type Range,
+  type Repeat,
+  VOICES,
+  type Voice,
+} from './types.ts';
 
 export type LengthForm = 'exact' | 'between' | 'fill';
 export interface KindSpec {
@@ -87,8 +99,8 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     plural: 'Breaths',
     // a guided breathing pattern, until the next breath takes its place: it takes no time. One
     // rule: inhale and exhale both 0 is no breathing (the built-in "No breathing")
-    defaults: { icon: 'breath', inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 },
-    sheet: ['inhale', 'holdIn', 'exhale', 'holdOut'],
+    defaults: { icon: 'breath', inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, voice: 'ocean' },
+    sheet: ['inhale', 'holdIn', 'exhale', 'holdOut', 'voice'],
     lengths: [],
     choice: null,
     timedChoices: false,
@@ -165,6 +177,7 @@ export const PROPS: { readonly [K in PropKey]: Guard<Props[K]> } = {
   holdIn: inBounds({ min: 0, max: 60 }),
   exhale: inBounds({ min: 0, max: 60 }),
   holdOut: inBounds({ min: 0, max: 60 }),
+  voice: (v): v is Voice => VOICES.includes(v as Voice),
   contents: isIds,
   repeat: isRepeat,
 };
