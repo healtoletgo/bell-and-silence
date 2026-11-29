@@ -8,6 +8,7 @@ import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { mediaUrl } from './media.ts';
+import { css, type DayColours, mix, rgb, skyAt } from './sky.ts';
 import { lengthOf, needsText, S } from './store.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
@@ -242,11 +243,24 @@ function mediaAt(p: Playing, pos: number): number {
   });
   return found;
 }
+/** How long a text or image takes to fade out, and the next to fade in (the CSS transition's). */
+const FADE_MS = 1200;
+let swap = 0;
+const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The text or image changes: the one showing fades out, then the next fades in. */
 function showMedia(p: Playing, i: number): void {
   p.showing = i;
   const m = $('pMedia');
+  clearTimeout(swap);
+  if (m.classList.contains('show') && !still()) {
+    m.classList.remove('show');
+    swap = window.setTimeout(() => fillMedia(p, i), FADE_MS);
+  } else fillMedia(p, i);
+}
+function fillMedia(p: Playing, i: number): void {
+  const m = $('pMedia');
   const ev = p.L.events[i];
-  if (!ev) {
+  if (!ev || player !== p) {
     m.classList.remove('show');
     return;
   }
@@ -260,6 +274,7 @@ function showMedia(p: Playing, i: number): void {
     });
     m.appendChild(img);
   }
+  void m.offsetWidth; // start from transparent, so it fades in
   m.classList.add('show');
 }
 
@@ -303,25 +318,52 @@ function drawPlayer(nowMs: number): void {
   p.peak = Math.max(p.peak, lvl);
   const target = lvl > 1e-7 ? Math.min(1, Math.max(0, (linToDb(lvl / p.peak) + 60) / 60)) : 0;
   p.glow += (target - p.glow) * 0.2;
-  // the sun's path: a shallow arc from the left horizon to the right
+  // the sun's path: a shallow arc from the left horizon to the right. It rises just peeking over
+  // the hills and sets below them, and the sky follows it through the day
   const horizon = H * 0.7;
   const cx = W / 2;
   const rx = Math.min(W * 0.42, 520);
   const ry = Math.min(H * 0.42, 340);
   const ang = Math.PI * (1 - u);
   const sx = cx + rx * Math.cos(ang);
-  const sy = horizon - ry * Math.sin(ang) * 0.92 - 6;
   const r = Math.max(12, Math.min(W, H) * 0.028);
+  const lift = ry * 0.92;
+  const ridge = (x: number): number => hillY(x, W, horizon - 4, H * 0.035, 0.6);
+  // its centre's height over the ridge: half a radius under it at the start, well under at the end
+  const heightAt = (k: number): number => -r * (0.5 + 1.3 * k) + lift * Math.sin(Math.PI * k);
+  const above = heightAt(u);
+  const sy = ridge(sx) - above;
+  const sky = skyAt(above / lift, dayColours());
+  const sg = g.createLinearGradient(0, 0, 0, horizon);
+  sg.addColorStop(0, css(sky.top));
+  sg.addColorStop(1, css(sky.horizon));
+  g.fillStyle = sg;
+  g.fillRect(0, 0, W, H);
+  if (sky.glow > 0.01) {
+    const R = Math.max(W, H) * 0.6;
+    const gl = g.createRadialGradient(sx, sy, r, sx, sy, R);
+    gl.addColorStop(0, css(sky.sun, 0.45 * sky.glow));
+    gl.addColorStop(1, css(sky.sun, 0));
+    g.fillStyle = gl;
+    g.fillRect(0, 0, W, H);
+  }
+  if (sky.stars > 0.01) drawStars(g, W, horizon, sky.stars, still() ? 0 : nowMs);
+  skyWords(sky, sx, sy);
   g.setLineDash([2, 7]);
-  g.strokeStyle = cssVar('--muted');
+  g.strokeStyle = css(sky.muted);
   g.globalAlpha = 0.35;
   g.lineWidth = 1;
   g.beginPath();
-  g.ellipse(cx, horizon - 6, rx, ry * 0.92, 0, Math.PI, 2 * Math.PI);
+  for (let k = 0; k <= 64; k++) {
+    const x = cx - rx * Math.cos((Math.PI * k) / 64);
+    const y = ridge(x) - heightAt(k / 64);
+    if (k) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  }
   g.stroke();
   g.setLineDash([]);
   g.globalAlpha = 1;
-  const gilded = cssVar('--gilded');
+  const gilded = css(sky.sun);
   // halo with the sound
   if (p.glow > 0.003) {
     const gr = g.createRadialGradient(sx, sy, r, sx, sy, r * 9);
@@ -362,21 +404,15 @@ function drawPlayer(nowMs: number): void {
     g.globalAlpha = alpha;
     g.beginPath();
     g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8)
-      g.lineTo(
-        x,
-        y0 +
-          amp * Math.sin((x / W) * Math.PI * 1.6 + phase) +
-          amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2),
-      );
+    for (let x = 0; x <= W; x += 8) g.lineTo(x, hillY(x, W, y0, amp, phase));
     g.lineTo(W, H);
     g.closePath();
     g.fill();
     g.globalAlpha = 1;
   };
-  hill(horizon - 4, H * 0.035, 0.6, cssVar('--hill1'), 1);
-  hill(horizon + H * 0.08, H * 0.03, 2.1, cssVar('--hill2'), 1);
-  hill(horizon + H * 0.17, H * 0.025, 4.0, cssVar('--hill3'), 0.85);
+  hill(horizon - 4, H * 0.035, 0.6, css(sky.hills[0]), 1);
+  hill(horizon + H * 0.08, H * 0.03, 2.1, css(sky.hills[1]), 1);
+  hill(horizon + H * 0.17, H * 0.025, 4.0, css(sky.hills[2]), 0.85);
   const left = Math.max(0, total - t);
   $('pTime').textContent =
     p.state === 'preparing'
@@ -393,6 +429,59 @@ function drawPlayer(nowMs: number): void {
   frame = requestAnimationFrame(drawPlayer);
 }
 
+/** A hill's ridge at x. */
+function hillY(x: number, W: number, y0: number, amp: number, phase: number): number {
+  return (
+    y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + phase) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2)
+  );
+}
+/** The theme's midday, read from its colours. */
+function dayColours(): DayColours {
+  return {
+    sky1: rgb(cssVar('--sky1')),
+    sky2: rgb(cssVar('--sky2')),
+    hills: [rgb(cssVar('--hill1')), rgb(cssVar('--hill2')), rgb(cssVar('--hill3'))],
+    sun: rgb(cssVar('--gilded')),
+  };
+}
+// the stars: the same sky every time (a fixed seed), above the hills
+const STARS = (() => {
+  let seed = 7;
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: 160 }, () => ({ x: next(), y: next() ** 1.4, r: 0.4 + next() * 1.1, ph: next() * 7 }));
+})();
+function drawStars(g: CanvasRenderingContext2D, W: number, horizon: number, out: number, ms: number): void {
+  g.fillStyle = '#fff8e8';
+  for (const st of STARS) {
+    // lower stars come out last, and each one twinkles a little
+    const a = out * (1 - st.y * 0.6) * (0.75 + 0.25 * Math.sin(ms / 900 + st.ph * 3));
+    if (a <= 0.01) continue;
+    g.globalAlpha = a;
+    g.beginPath();
+    g.arc(st.x * W, st.y * horizon * 0.95, st.r, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+/** The words on the sky take its tone: they read against it, and lean warm toward the sun. */
+let lastWords = '';
+function skyWords(sky: ReturnType<typeof skyAt>, sx: number, sy: number): void {
+  const pl = $('player');
+  const m = $('pMedia').getBoundingClientRect();
+  const deg = (Math.atan2(sx - (m.left + m.width / 2), -(sy - (m.top + m.height / 2))) * 180) / Math.PI;
+  const words = `${css(sky.ink)}|${css(sky.muted)}|${css(mix(sky.ink, sky.sun, 0.6))}|${Math.round(deg)}`;
+  if (words === lastWords) return;
+  lastWords = words;
+  const [ink, muted, near, a] = words.split('|');
+  pl.style.setProperty('--sky-ink', ink ?? '');
+  pl.style.setProperty('--sky-muted', muted ?? '');
+  pl.style.setProperty('--sky-near', near ?? '');
+  pl.style.setProperty('--sun-ang', `${a}deg`);
+}
+
 function stopPlayer(silent: boolean): void {
   const p = player;
   if (!p) return;
@@ -401,6 +490,7 @@ function stopPlayer(silent: boolean): void {
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)
   endRun(p, silent ? 0.03 : HUSH);
   if (!silent) B.hush(HUSH);
+  clearTimeout(swap);
   $('pMedia').classList.remove('show');
 }
 export function closePlayer(): void {

@@ -1,0 +1,99 @@
+// The player's sky through a day: from where the sun stands, the colours of the sky, the hills, the
+// sun and the words on it. Night, the golden hours and the day (the theme's own colours) blend by
+// the sun's height. Pure: no DOM.
+
+export type RGB = readonly [number, number, number];
+export function rgb(hex: string): RGB {
+  const h = hex.trim().replace('#', '');
+  const f = h.length === 3 ? h.replace(/./g, (c) => c + c) : h.slice(0, 6);
+  const n = Number.parseInt(f, 16);
+  return Number.isFinite(n) ? [(n >> 16) & 255, (n >> 8) & 255, n & 255] : [0, 0, 0];
+}
+export const mix = (a: RGB, b: RGB, k: number): RGB => [
+  a[0] + (b[0] - a[0]) * k,
+  a[1] + (b[1] - a[1]) * k,
+  a[2] + (b[2] - a[2]) * k,
+];
+export const css = (c: RGB, alpha = 1): string =>
+  `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${alpha})`;
+/** Relative luminance, 0 to 1. */
+export function luminance(c: RGB): number {
+  const lin = (v: number): number => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+}
+/** The contrast ratio of two colours, 1 to 21. */
+export function contrast(a: RGB, b: RGB): number {
+  const x = luminance(a);
+  const y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+const smooth = (e0: number, e1: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** The theme's day: what the sky is at midday. */
+export interface DayColours {
+  sky1: RGB;
+  sky2: RGB;
+  hills: readonly [RGB, RGB, RGB];
+  sun: RGB;
+}
+export interface Sky {
+  /** the top of the sky and the horizon */
+  top: RGB;
+  horizon: RGB;
+  hills: readonly [RGB, RGB, RGB];
+  sun: RGB;
+  /** the warm light around a low sun, 0 to 1 */
+  glow: number;
+  /** how far the stars are out, 0 to 1 */
+  stars: number;
+  /** words on the sky, and quieter ones */
+  ink: RGB;
+  muted: RGB;
+}
+
+const NIGHT_TOP = rgb('#070a16');
+const NIGHT_HORIZON = rgb('#18203a');
+const NIGHT_HILL = rgb('#05070c');
+const GOLD_TOP = rgb('#3c3a66');
+const GOLD_HORIZON = rgb('#e59a62');
+const GOLD_HILL = rgb('#6a4a3c');
+const LOW_SUN = rgb('#ef7f45');
+const LIGHT_INK = rgb('#f5efe2');
+const DARK_INK = rgb('#28301f');
+
+/**
+ * The sky when the sun stands at `h`: its height above the hills as a share of its highest (1 at
+ * the top of its arc, 0 on the hills, below 0 set).
+ */
+export function skyAt(h: number, day: DayColours): Sky {
+  const d = smooth(0.12, 0.5, h);
+  const n = smooth(0, -0.3, h);
+  const gold = Math.max(0, 1 - d - n);
+  const blend = (N: RGB, G: RGB, D: RGB): RGB => {
+    const c = mix(N, G, gold / Math.max(1e-9, gold + n));
+    return mix(c, D, d);
+  };
+  const top = blend(NIGHT_TOP, mix(day.sky1, GOLD_TOP, 0.7), day.sky1);
+  const horizon = blend(NIGHT_HORIZON, GOLD_HORIZON, day.sky2);
+  const hill = (c: RGB): RGB => blend(mix(c, NIGHT_HILL, 0.75), mix(c, GOLD_HILL, 0.35), c);
+  const sun = mix(day.sun, LOW_SUN, 1 - smooth(0.05, 0.45, h));
+  // the words take the colour that reads on the sky behind them (the middle of it)
+  const behind = mix(top, horizon, 0.45);
+  const ink = contrast(LIGHT_INK, behind) >= contrast(DARK_INK, behind) ? LIGHT_INK : DARK_INK;
+  return {
+    top,
+    horizon,
+    hills: [hill(day.hills[0]), hill(day.hills[1]), hill(day.hills[2])],
+    sun,
+    glow: gold,
+    stars: smooth(0.08, -0.22, h),
+    ink,
+    muted: mix(ink, behind, 0.35),
+  };
+}

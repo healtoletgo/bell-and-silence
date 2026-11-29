@@ -1605,6 +1605,7 @@ body.dragging {
   overflow: hidden;
 }
 .player .px {
+  color: var(--sky-ink, var(--ink));
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
   right: max(14px, env(safe-area-inset-right, 0px));
@@ -1627,7 +1628,7 @@ body.dragging {
   font-size: var(--t-caption);
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--sky-muted, var(--muted));
   pointer-events: none;
   z-index: 2;
 }
@@ -1641,7 +1642,7 @@ body.dragging {
   font-weight: 300;
   font-size: var(--t-lead);
   letter-spacing: 0.08em;
-  color: var(--ink);
+  color: var(--sky-ink, var(--ink));
   background: none;
   border: 0;
   cursor: pointer;
@@ -1691,7 +1692,7 @@ body.dragging {
   place-items: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.6s ease;
+  transition: opacity 1.2s ease;
   text-align: center;
   z-index: 2;
 }
@@ -1705,6 +1706,12 @@ body.dragging {
   line-height: 1.4;
   max-width: 26ch;
   margin: 0;
+  /* the sky's tone, warming toward the sun */
+  color: var(--sky-ink, var(--ink));
+  background: linear-gradient(var(--sun-ang, 180deg), var(--sky-ink, var(--ink)) 20%, var(--sky-near, var(--ink)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .player .media img {
   max-width: 100%;
@@ -2029,7 +2036,7 @@ body.dragging {
   right: 0;
   text-align: center;
   font-size: var(--t-small);
-  color: var(--muted);
+  color: var(--sky-muted, var(--muted));
   pointer-events: none;
   z-index: 3;
   font-variant-numeric: tabular-nums;
