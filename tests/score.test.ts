@@ -106,6 +106,19 @@ test('a text takes no time, like a strike', () => {
   );
 });
 
+test('as many as fit, with random lengths: the editor says the fewest and the most runs', () => {
+  const S = fresh();
+  const piece = K.instantiate(S, 'score');
+  K.insert(S, piece, [], 0, 'silence:2-5');
+  K.insert(S, piece, [], 1, 'bell:temple');
+  K.set(S, piece, 'repeat', 'all');
+  const w = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, piece);
+  const it = kid(K.layout(S, w, 20 * MIN).item, 0);
+  assert.equal(it.iterations, 4);
+  assert.deepEqual(it.runRange, { min: 4, max: 10 });
+});
+
 test('a bell struck after a bell waits a second, through texts and into pieces', () => {
   const S = fresh();
   const strikes = (id: string, length = 0): number[] =>

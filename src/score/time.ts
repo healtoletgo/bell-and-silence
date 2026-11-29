@@ -176,6 +176,8 @@ export interface Item {
   t: number | null;
   repeat?: Repeat;
   iterations?: number;
+  /** before random lengths are drawn: the fewest and most runs that can fit (iterations is the fewest) */
+  runRange?: Range;
   runs?: Item[];
   children?: Item[];
   /** which entry of its list was chosen, when the choice decides the length (a sound) */
@@ -274,6 +276,12 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
       iterations: out.length,
       runs: out,
     };
+    // laid out at their longest, the runs are the fewest; at their shortest, the most that fit
+    if (!known && pool < Number.POSITIVE_INFINITY) {
+      const shortest = iterRange(S, id, depth).min;
+      const most = shortest > EPS ? Math.min(lim, Math.floor((pool + EPS) / shortest)) : out.length;
+      item.runRange = { min: out.length, max: Math.max(out.length, most) };
+    }
     if (shape.children) item.children = shape.children;
     return item;
   }

@@ -472,7 +472,9 @@ export function renderNotation(): Geometry {
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);
-    const lb = el('div', 'replabel', rep === 'all' ? (it.iterations ? `${it.iterations}×` : '…×') : `${rep}×`);
+    const rr = it.runRange;
+    const fit = rr && rr.max > rr.min ? `${rr.min}–${rr.max}×` : it.iterations ? `${it.iterations}×` : '…×';
+    const lb = el('div', 'replabel', rep === 'all' ? fit : `${rep}×`);
     lb.dataset['key'] = `r:${it.id}`;
     lb.title = rep === 'all' ? 'As many times as fit' : `Up to ${rep} times`;
     place(lb, (top + bot) / 2, x);
