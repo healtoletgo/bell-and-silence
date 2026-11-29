@@ -1,0 +1,319 @@
+// The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
+// silences as lengths of it, a fill as three dots, scores as braces with their repeat beside them.
+import { $, el } from '../dom.ts';
+import type { Item, Layout } from '../score/index.ts';
+import * as K from '../score/index.ts';
+import { root, S, st } from './store.ts';
+
+// ---------- glyphs ----------
+const G: Readonly<Record<string, string>> = {
+  bell: '<path d="M6 17h12M8 17V11a4 4 0 0 1 8 0v6M12 5v2M11 20h2" />',
+  bowl: '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3" />',
+  tingsha: '<circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/><path d="M7 10C8 5 16 5 17 10" />',
+  chime: '<path d="M4 4h16M7 4v12M12 4v9M17 4v14" /><circle cx="12" cy="18" r="2"/>',
+  text: '<path d="M7 7c-2 1-3 3-3 6h4v-4H5.5M17 7c-2 1-3 3-3 6h4v-4h-2.5" />',
+  image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5" />',
+  sound: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />',
+  score: '<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M12 7h7M12 12h7M12 17h7" />',
+  silence: '<path d="M12 4v16" />',
+};
+const glyphSvg = (name: string): string =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
+/** An object's glyph: its icon, or its kind's. */
+export function glyphEl(id: string, modified = false): HTMLSpanElement {
+  const g = el('span', 'glyph');
+  const k = K.kindOf(S, id);
+  if (k !== 'bell') g.classList.add('media');
+  if (modified) g.classList.add('mod');
+  g.innerHTML = glyphSvg(K.resolve(S, id, 'icon') ?? k ?? 'score');
+  return g;
+}
+
+export const clock = (t: number): string => {
+  const s = Math.round(t);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+export const rootLength = (): number => K.secondsOf(S, root()) || 1200;
+export const landscape = window.matchMedia('(orientation: landscape) and (min-width: 760px)');
+
+// ---------- the header ----------
+let lastLayout: Layout | null = null;
+export function renderHeader(): void {
+  const r = root();
+  const L = K.layout(S, r, rootLength());
+  lastLayout = L;
+  $('scoreName').textContent = K.displayName(S, r) + (st.direct ? ' ·  kept' : '');
+  $('scoreName').classList.toggle('sel', !!(st.sel && st.sel.length === 0 && st.sheet));
+  const inp = $('lengthIn');
+  inp.hidden = !L.elastic;
+  $('lengthUnit').hidden = !L.elastic;
+  $('lengthFixed').hidden = L.elastic;
+  if (L.elastic) {
+    if (document.activeElement !== inp) inp.value = String(Math.round(rootLength() / 6) / 10);
+  } else $('lengthFixed').textContent = K.fmtRange(K.range(S, r));
+  $('needs').hidden = L.fits;
+  if (!L.fits) $('needs').textContent = `needs at least ${K.fmtLen(Math.ceil(L.required / 60) * 60)}`;
+  $('play').disabled = !L.fits || !K.contents(S, r).length;
+}
+
+// ---------- the notation ----------
+/** Where a dragged object can land: a score (by path) and an index in it, at a place on the axis. */
+export interface Drop {
+  score: number[];
+  index: number;
+  main: number;
+  depth: number;
+}
+export interface Geometry {
+  land: boolean;
+  axis: number;
+  braceW: number;
+}
+export let drops: Drop[] = [];
+export let geom: Geometry = { land: false, axis: 0, braceW: 16 };
+
+type RowType = 'event' | 'silence' | 'fill' | 'empty';
+interface Row {
+  type: RowType;
+  it: Item;
+  main: number;
+  size: number;
+  depth: number;
+  inRep: boolean;
+}
+interface Brace {
+  it: Item;
+  start: number;
+  end: number;
+  depth: number;
+  inRep: boolean;
+}
+const SVG = 'http://www.w3.org/2000/svg';
+const samePath = (a: readonly number[], b: readonly number[]): boolean =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+const pathAttr = (p: readonly number[]): string => p.join('.');
+/** The path a notation node stands for. */
+export const pathOf = (node: HTMLElement): number[] => {
+  const p = node.dataset['path'] ?? '';
+  return p === '' ? [] : p.split('.').map(Number);
+};
+
+export function renderNotation(): void {
+  const L = lastLayout;
+  if (!L) return;
+  const box = $('notation');
+  box.textContent = '';
+  const land = landscape.matches;
+  const rows: Row[] = [];
+  const braces: Brace[] = [];
+  drops = [];
+  let maxDepth = 0;
+  const k = land ? 1.5 : 1;
+  const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
+  let main = land ? 60 : 34;
+  const walk = (items: readonly Item[], scorePath: number[], depth: number, inRep: boolean): void => {
+    maxDepth = Math.max(maxDepth, depth);
+    items.forEach((it, i) => {
+      drops.push({ score: scorePath, index: i, main, depth });
+      const start = main;
+      if (it.kind === 'score') {
+        const kids = it.children ?? [];
+        walk(kids, it.path, depth + 1, inRep || it.repeat != null);
+        if (!kids.length) {
+          rows.push({ type: 'empty', it, main, size: SIZE.empty, depth: depth + 1, inRep });
+          main += SIZE.empty;
+        }
+        braces.push({ it, start, end: main, depth, inRep });
+      } else {
+        const type: RowType = it.kind === 'fill' ? 'fill' : it.kind === 'silence' ? 'silence' : 'event';
+        rows.push({ type, it, main, size: SIZE[type], depth, inRep });
+        main += SIZE[type];
+      }
+    });
+    drops.push({ score: scorePath, index: items.length, main, depth });
+  };
+  walk(L.item.children ?? [], [], 0, false);
+  const endMain = main;
+  main += 40;
+  // cross-axis geometry
+  const braceW = 16;
+  const axis = (land ? 120 : 104) + braceW * maxDepth;
+  geom = { land, axis, braceW };
+  const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
+  const place = (node: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
+    const p = P(m, c);
+    node.style.left = `${p.x}px`;
+    node.style.top = `${p.y}px`;
+    node.style.transform = anchor;
+    box.appendChild(node);
+  };
+  const width = land ? main : axis + 300;
+  const height = land ? axis + 120 : main;
+  box.style.width = `${width}px`;
+  box.style.height = `${height}px`;
+  box.style.margin = land ? `${Math.max(24, ($('canvas').clientHeight - height) / 2 - 40)}px auto 0` : '0 auto';
+
+  // ink: the line, broken by fills into three dots; braces
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'ink');
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
+  svg.setAttribute('aria-hidden', 'true');
+  const line = (m1: number, m2: number, sel = false): void => {
+    const a = P(m1, axis);
+    const b = P(m2, axis);
+    const l = document.createElementNS(SVG, 'line');
+    l.setAttribute('x1', String(a.x));
+    l.setAttribute('y1', String(a.y));
+    l.setAttribute('x2', String(b.x));
+    l.setAttribute('y2', String(b.y));
+    l.setAttribute('stroke', 'var(--sage)');
+    l.setAttribute('stroke-width', sel ? '3.5' : '2');
+    l.setAttribute('stroke-linecap', 'round');
+    if (!sel) l.setAttribute('opacity', '.75');
+    svg.appendChild(l);
+  };
+  const dot = (m: number, r: number): void => {
+    const p = P(m, axis);
+    const c = document.createElementNS(SVG, 'circle');
+    c.setAttribute('cx', String(p.x));
+    c.setAttribute('cy', String(p.y));
+    c.setAttribute('r', String(r));
+    c.setAttribute('fill', 'var(--sage)');
+    svg.appendChild(c);
+  };
+  if (!rows.length) {
+    line(10, 70);
+    place(
+      el('div', 'empty-hint', 'Tap + to add a bell.'),
+      40,
+      axis + 30,
+      land ? 'translate(-50%, 24px)' : 'translate(0, -50%)',
+    );
+  }
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const isSel = (it: Item): boolean => !!st.sel && samePath(st.sel, it.path);
+  let lastStamp: number | null = null;
+  const stamp = (m: number, t: number | null): void => {
+    if (t == null || lastStamp === Math.round(t)) return;
+    lastStamp = Math.round(t);
+    place(
+      el('div', 'stamp', clock(t)),
+      m,
+      land ? axis - 62 - braceW * maxDepth - (maxDepth ? 26 : 0) : 60,
+      land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
+    );
+  };
+  const node = (it: Item, sel: boolean): HTMLDivElement => {
+    const n = el('div', `nrow${sel ? ' sel' : ''}`);
+    n.dataset['path'] = pathAttr(it.path);
+    n.title = K.displayName(S, it.id);
+    return n;
+  };
+  for (const r of rows) {
+    const mid = r.main + r.size / 2;
+    const sel = isSel(r.it);
+    if (r.type === 'event' || r.type === 'empty') {
+      // the line begins and ends at the outer events, never beyond them
+      const a = r === first ? mid : r.main;
+      const z = r === last ? mid : r.main + r.size;
+      if (z > a) line(a, z);
+      if (r.type === 'empty') {
+        place(el('div', 'empty-hint', 'empty'), mid, axis + 20, land ? 'translate(-50%, 18px)' : 'translate(0, -50%)');
+        continue;
+      }
+      if (!r.inRep) stamp(mid, r.it.t);
+      const n = node(r.it, sel);
+      const mod = K.isModified(S, r.it.id);
+      n.appendChild(glyphEl(r.it.id, mod));
+      const ann = el('span', 'ann');
+      const kind = r.it.kind;
+      if ((kind === 'text' || kind === 'image' || kind === 'sound') && r.it.lenRange)
+        ann.textContent = r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len);
+      const word = mod ? K.displayName(S, r.it.id).split(' · ')[1] : undefined;
+      if (word) ann.appendChild(el('span', 'sub', word));
+      if (ann.textContent) {
+        ann.style.marginLeft = land ? '0' : '16px';
+        n.appendChild(ann);
+      }
+      if (land) {
+        n.style.flexDirection = 'column';
+        n.style.gap = '8px';
+      }
+      place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
+    } else if (r.type === 'silence') {
+      line(r.main, r.main + r.size, sel);
+      const n = node(r.it, sel);
+      const ann = el('span', 'ann', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
+      if (K.isModified(S, r.it.id) && K.changedKeys(S, r.it.id).some((x) => x !== 'length'))
+        ann.appendChild(el('span', 'sub', '·'));
+      n.appendChild(ann);
+      n.style.padding = land ? '18px 10px 4px' : '10px 10px 10px 34px';
+      n.style[land ? 'width' : 'height'] = `${r.size}px`;
+      place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
+    } else {
+      line(r.main, r.main + 22, sel);
+      line(r.main + r.size - 22, r.main + r.size, sel);
+      for (const off of [-16, 0, 16]) dot(mid + off, sel ? 3.6 : 2.8);
+      if (!r.inRep) stamp(r.main + 6, r.it.t);
+      const n = node(r.it, sel);
+      n.appendChild(el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : ''));
+      n.style.padding = land ? '20px 10px 4px' : '10px 10px 10px 34px';
+      n.style[land ? 'width' : 'height'] = `${r.size}px`;
+      place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
+    }
+  }
+  if (last && last.type !== 'event' && L.item.known !== false) stamp(endMain, L.item.len);
+  // braces: drawn beside the line, with the repeat count beside them
+  for (const b of braces) {
+    const off = braceW * (maxDepth - b.depth) + 22;
+    const c = land ? axis - off - 6 : axis - off;
+    const m1 = b.start + 8;
+    const m2 = b.end - 8;
+    const mm = (m1 + m2) / 2;
+    const sel = isSel(b.it);
+    const lip = 7;
+    const d = land
+      ? `M${m1} ${c + lip} Q${m1} ${c} ${m1 + 10} ${c} L${mm - 8} ${c} Q${mm} ${c} ${mm} ${c - lip} Q${mm} ${c} ${mm + 8} ${c} L${m2 - 10} ${c} Q${m2} ${c} ${m2} ${c + lip}`
+      : `M${c + lip} ${m1} Q${c} ${m1} ${c} ${m1 + 10} L${c} ${mm - 8} Q${c} ${mm} ${c - lip} ${mm} Q${c} ${mm} ${c} ${mm + 8} L${c} ${m2 - 10} Q${c} ${m2} ${c + lip} ${m2}`;
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', sel ? 'var(--sage)' : 'var(--muted)');
+    path.setAttribute('stroke-width', sel ? '2.4' : '1.3');
+    path.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(path);
+    // the brace is the score's handle: a wide invisible target along it
+    const hit = el('div', 'bracehit');
+    hit.dataset['path'] = pathAttr(b.it.path);
+    hit.title = K.displayName(S, b.it.id);
+    if (land) Object.assign(hit.style, { left: `${m1}px`, top: `${c - 12}px`, width: `${m2 - m1}px`, height: '26px' });
+    else Object.assign(hit.style, { left: `${c - 14}px`, top: `${m1}px`, width: '22px', height: `${m2 - m1}px` });
+    box.appendChild(hit);
+    const rep = K.repeatOf(S, b.it.id);
+    if (rep == null && b.inRep) continue;
+    const label =
+      rep == null
+        ? K.isModified(S, b.it.id)
+          ? '·'
+          : ''
+        : rep === 'all'
+          ? b.it.iterations
+            ? `${b.it.iterations}×`
+            : '…×'
+          : `${rep}×`;
+    if (!b.inRep && b.it.t != null) {
+      lastStamp = null;
+      stamp(b.start + 8, b.it.t);
+    }
+    if (label) {
+      const lb = el('div', 'replabel', label);
+      lb.dataset['path'] = pathAttr(b.it.path);
+      lb.title =
+        rep === 'all' ? 'As many times as fit' : rep != null ? `Up to ${rep} times` : K.displayName(S, b.it.id);
+      place(lb, mm, land ? c - 12 : c - 10, land ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
+    }
+  }
+  box.prepend(svg);
+}

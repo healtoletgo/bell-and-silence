@@ -1,0 +1,151 @@
+// The page's elements by id, with their tags: one table, so a missing or renamed element is a type
+// error here and a test failure against page.html, never a null at run time.
+
+export const IDS = {
+  // studio
+  home: 'section',
+  practices: 'ol',
+  openBells: 'button',
+  editor: 'section',
+  back: 'button',
+  scoreName: 'button',
+  lengthIn: 'input',
+  lengthUnit: 'span',
+  lengthFixed: 'span',
+  needs: 'span',
+  play: 'button',
+  canvas: 'div',
+  notation: 'div',
+  catalog: 'aside',
+  strip: 'div',
+  sheet: 'aside',
+  trash: 'div',
+  plus: 'button',
+  player: 'section',
+  pName: 'div',
+  pClose: 'button',
+  pRing: 'canvas',
+  pMedia: 'div',
+  pTime: 'button',
+  toast: 'div',
+  // the bell room
+  room: 'main',
+  roomClose: 'button',
+  bellName: 'h1',
+  bellNote: 'p',
+  padCanvas: 'canvas',
+  timer: 'span',
+  mallets: 'div',
+  bells: 'nav',
+  hush: 'button',
+  workshopOpen: 'button',
+  master: 'input',
+  masterOut: 'output',
+  // the Workshop
+  workshop: 'section',
+  workshopClose: 'button',
+  wsStrike: 'button',
+  controls: 'div',
+  facts: 'p',
+  numbers: 'div',
+  bellNotes: 'p',
+  warnings: 'p',
+  spectrum: 'canvas',
+  decay: 'canvas',
+  wave: 'canvas',
+  onset: 'canvas',
+  scales: 'input',
+  ablate: 'div',
+  slotA: 'div',
+  slotB: 'div',
+  nameA: 'input',
+  nameB: 'input',
+  metaA: 'span',
+  metaB: 'span',
+  copyAB: 'button',
+  copyBA: 'button',
+  match: 'input',
+  overlap: 'input',
+  vary: 'button',
+  reset: 'button',
+  keep: 'button',
+  savedList: 'ol',
+  importFile: 'input',
+  exportJson: 'button',
+  bench: 'details',
+  modeTable: 'table',
+  modeCount: 'span',
+  addMode: 'button',
+  exName: 'input',
+  exRate: 'select',
+  exBits: 'select',
+  exCh: 'select',
+  exLevel: 'select',
+  exGain: 'input',
+  exGainWrap: 'label',
+  exMax: 'input',
+  exRoom: 'input',
+  exRes: 'input',
+  exInfo: 'span',
+  exportWav: 'button',
+} as const satisfies Record<string, keyof HTMLElementTagNameMap>;
+
+export type Id = keyof typeof IDS;
+export type ElementOf<K extends Id> = HTMLElementTagNameMap[(typeof IDS)[K]];
+
+const found = new Map<Id, HTMLElement>();
+/** The page's element with this id, of the tag the table says. */
+export function $<K extends Id>(id: K): ElementOf<K> {
+  const hit = found.get(id);
+  if (hit) return hit as ElementOf<K>;
+  const e = document.getElementById(id);
+  if (!e || e.tagName.toLowerCase() !== IDS[id]) throw new Error(`#${id} is missing or is not a <${IDS[id]}>`);
+  found.set(id, e);
+  return e as ElementOf<K>;
+}
+
+/** A new element with a class and text. */
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cls?: string | null,
+  text?: string | null,
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/** The nearest element (from an event target) matching a selector. */
+export function closest<E extends Element = HTMLElement>(target: EventTarget | null, selector: string): E | null {
+  return target instanceof Element ? target.closest<E>(selector as 'div') : null;
+}
+
+/** A CSS custom property's value. */
+export const cssVar = (name: string): string =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/** A 2D context, which every canvas here has. */
+export function ctx2d(cv: HTMLCanvasElement): CanvasRenderingContext2D {
+  const g = cv.getContext('2d');
+  if (!g) throw new Error('no 2D canvas');
+  return g;
+}
+
+let toastTimer = 0;
+/** A short message at the bottom of the page; `action` adds a button (Undo). */
+export function toast(msg: string, action?: { label: string; run: () => void }): void {
+  const t = $('toast');
+  t.textContent = action ? `${msg} ` : msg;
+  if (action) {
+    const b = el('button', 'quiet toastaction', action.label);
+    b.addEventListener('click', () => {
+      action.run();
+      t.classList.remove('show');
+    });
+    t.appendChild(b);
+  }
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), action ? 5000 : 3200);
+}

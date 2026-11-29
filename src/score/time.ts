@@ -1,0 +1,312 @@
+// Time: lengths, ranges and layout. One algorithm for the editor and the player: every object is
+// measured (lay), giving a tree of lengths and offsets relative to its parent; then the tree is
+// placed on the timeline. DESIGN.md, v4, time.
+import { contents, kindOf, resolve } from './model.ts';
+import type { Asset, Kind, Range, Repeat, Store } from './types.ts';
+
+const MAX_DEPTH = 64;
+const EPS = 1e-9;
+const ZERO: Range = { min: 0, max: 0 };
+
+export const isFill = (S: Store, id: string): boolean =>
+  kindOf(S, id) === 'silence' && resolve(S, id, 'length') === 'fill';
+export const repeatOf = (S: Store, id: string): Repeat => resolve(S, id, 'repeat') ?? null;
+/** The number of runs a repeat allows; 'all' is unbounded. */
+const limitOf = (rep: number | 'all'): number => (rep === 'all' ? Number.POSITIVE_INFINITY : rep);
+/** A fixed number of seconds; anything else (a range, 'fill', nothing) is 0. */
+export const secondsOf = (S: Store, id: string): number => {
+  const v = resolve(S, id, 'length');
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+};
+
+export function isElastic(S: Store, id: string): boolean {
+  const k = kindOf(S, id);
+  if (k === 'silence') return isFill(S, id);
+  if (k !== 'score') return false;
+  if (repeatOf(S, id) != null) return true;
+  return contents(S, id).some((c) => isElastic(S, c));
+}
+
+/** A strike is an instant; media block for their length; a fill is 0 to forever. */
+function mediaRange(S: Store, id: string): Range {
+  const k = kindOf(S, id);
+  if (k === 'silence') {
+    const len = resolve(S, id, 'length');
+    if (len === 'fill') return { min: 0, max: Number.POSITIVE_INFINITY };
+    return typeof len === 'object' ? { min: len.min, max: len.max } : ZERO;
+  }
+  if (k === 'text' || k === 'image') {
+    const s = secondsOf(S, id);
+    return { min: s, max: s };
+  }
+  if (k === 'sound') {
+    const ls = (resolve(S, id, 'sounds') ?? []).map((s) => s.length || 0);
+    return ls.length ? { min: Math.min(...ls), max: Math.max(...ls) } : ZERO;
+  }
+  return ZERO;
+}
+
+/** An iteration's fixed length: fills take nothing, bounded inner repeats run to their limit, unbounded once. */
+export function iterRange(S: Store, id: string, depth = 0): Range {
+  if (depth > MAX_DEPTH) return ZERO;
+  let min = 0;
+  let max = 0;
+  for (const c of contents(S, id)) {
+    const r = kindOf(S, c) === 'score' ? fixedRange(S, c, depth + 1) : isFill(S, c) ? ZERO : mediaRange(S, c);
+    min += r.min;
+    max += r.max;
+  }
+  return { min, max };
+}
+function fixedRange(S: Store, id: string, depth: number): Range {
+  const it = iterRange(S, id, depth);
+  const rep = repeatOf(S, id);
+  const n = rep == null || rep === 'all' ? 1 : rep;
+  return { min: it.min * n, max: it.max * n };
+}
+/** The mandatory time: random lengths at their maximum, or their minimum when `low`. */
+export function required(S: Store, id: string, low: boolean, depth = 0): number {
+  if (kindOf(S, id) !== 'score') {
+    if (isFill(S, id)) return 0;
+    const r = mediaRange(S, id);
+    return low ? r.min : r.max;
+  }
+  if (repeatOf(S, id) != null || depth > MAX_DEPTH) return 0;
+  return contents(S, id).reduce((a, c) => a + required(S, c, low, depth + 1), 0);
+}
+export function range(S: Store, id: string): Range {
+  if (kindOf(S, id) !== 'score') return mediaRange(S, id);
+  const rep = repeatOf(S, id);
+  if (rep != null) {
+    const it = iterRange(S, id);
+    return { min: 0, max: rep === 'all' ? (it.max > 0 ? Number.POSITIVE_INFINITY : 0) : it.max * rep };
+  }
+  let min = 0;
+  let max = 0;
+  for (const c of contents(S, id)) {
+    const r = range(S, c);
+    min += r.min;
+    max += r.max;
+  }
+  return { min, max };
+}
+
+// ---------- layout ----------
+export type ItemKind = Kind | 'fill';
+export interface Item {
+  path: number[];
+  id: string;
+  kind: ItemKind;
+  /** seconds */
+  len: number;
+  /** false when the length is a random draw not made yet (the editor) */
+  known: boolean;
+  lenRange?: Range;
+  /** offset from the parent's start */
+  at: number;
+  atKnown: boolean;
+  /** absolute time; null when undetermined */
+  t: number | null;
+  repeat?: Repeat;
+  iterations?: number;
+  runs?: Item[];
+  children?: Item[];
+  /** which entry of its list was chosen, when the choice decides the length (a sound) */
+  chosen?: number;
+}
+export type Choice = string | Asset;
+export interface PlayEvent {
+  t: number;
+  kind: Kind;
+  id: string;
+  len: number;
+  choice?: Choice | null;
+}
+export interface Layout {
+  item: Item;
+  events: PlayEvent[];
+  length: number;
+  fits: boolean;
+  required: number;
+  requiredLow: number;
+  elastic: boolean;
+}
+export interface LayoutOptions {
+  /** given only when playing: random lengths are drawn; without it the maximum is used and marked unknown */
+  draw?: (id: string, r: Range) => number;
+  /** a random choice from a text/image/sound list (play) */
+  pick?: (id: string, n: number) => number;
+}
+const LISTS = { text: 'texts', image: 'images', sound: 'sounds' } as const;
+
+export function layout(S: Store, rootId: string, length: number, opts: LayoutOptions = {}): Layout {
+  const draw = opts.draw;
+  let work = 0;
+  const tick = (): void => {
+    if (++work > 200000) throw new Error('this score repeats without end');
+  };
+  const leaf = (path: number[], id: string, kind: ItemKind, len: number, known: boolean): Item => ({
+    path,
+    id,
+    kind,
+    len,
+    known,
+    at: 0,
+    atKnown: true,
+    t: null,
+  });
+
+  function lay(id: string, path: number[], alloc: number | null, iter: boolean, depth: number): Item {
+    tick();
+    if (depth > MAX_DEPTH) throw new Error('this score is nested too deeply');
+    const kind = kindOf(S, id);
+    if (kind === 'score') {
+      const rep = repeatOf(S, id);
+      if (rep == null) return seq(id, path, iter ? null : alloc, iter, depth);
+      // inside an iteration, or without an allocation: bounded repeats run to their limit, unbounded once
+      if (iter || alloc == null) return runs(id, path, rep === 'all' ? 1 : rep, Number.POSITIVE_INFINITY, depth);
+      return runs(id, path, limitOf(rep), alloc, depth);
+    }
+    if (isFill(S, id)) return leaf(path, id, 'fill', iter || alloc == null ? 0 : alloc, true);
+    if (kind === null) throw new Error(`${id} is not a kind of anything`);
+    const r = mediaRange(S, id);
+    // a sound lasts as long as the file chosen: choose it first
+    if (kind === 'sound' && draw) {
+      const sounds = resolve(S, id, 'sounds') ?? [];
+      const chosen = sounds.length > 1 && opts.pick ? opts.pick(id, sounds.length) : 0;
+      const len = sounds[chosen]?.length ?? 0;
+      return { ...leaf(path, id, kind, len, true), lenRange: r, chosen };
+    }
+    const fixed = r.min === r.max;
+    const len = fixed ? r.min : draw ? draw(id, r) : r.max;
+    return { ...leaf(path, id, kind, len, !!draw || fixed), lenRange: r };
+  }
+
+  // a repeat: whole iterations while they fit the pool, up to lim; an iteration has a fixed length
+  function runs(id: string, path: number[], lim: number, pool: number, depth: number): Item {
+    const out: Item[] = [];
+    let used = 0;
+    let known = true;
+    while (out.length < lim) {
+      const it = seq(id, path, null, true, depth + 1);
+      if (it.len > EPS && used + it.len > pool + EPS) break;
+      out.push(it);
+      used += it.len;
+      if (!it.known) known = false;
+      if (it.len <= EPS && lim === Number.POSITIVE_INFINITY) break; // an empty iteration runs once
+      if (out.length > 10000) break;
+    }
+    const shape = out[0] ?? seq(id, path, null, true, depth + 1);
+    const item: Item = {
+      ...leaf(path, id, 'score', used, known),
+      repeat: repeatOf(S, id),
+      iterations: out.length,
+      runs: out,
+    };
+    if (shape.children) item.children = shape.children;
+    return item;
+  }
+
+  // a sequence: mandatory content first, then repeats greedily, then fills share, and the rest before the tail
+  function seq(id: string, path: number[], alloc: number | null, iter: boolean, depth: number): Item {
+    const kids = contents(S, id);
+    const elastic = kids.map((c) => !iter && alloc != null && isElastic(S, c));
+    const out: (Item | undefined)[] = new Array(kids.length);
+    let need = 0;
+    let needKnown = true;
+    kids.forEach((c, i) => {
+      if (elastic[i]) {
+        need += required(S, c, false, depth);
+        return;
+      }
+      const it = lay(c, path.concat([i]), null, iter, depth + 1);
+      out[i] = it;
+      need += it.len;
+      if (!it.known) needKnown = false;
+    });
+    let slack = alloc != null ? Math.max(0, alloc - need) : 0;
+    kids.forEach((c, i) => {
+      if (!elastic[i] || kindOf(S, c) !== 'score' || repeatOf(S, c) == null) return;
+      const it = lay(c, path.concat([i]), slack, false, depth + 1);
+      out[i] = it;
+      slack -= it.len;
+    });
+    const fills = kids.map((_, i) => !!elastic[i] && !out[i]);
+    const nFill = fills.filter(Boolean).length;
+    const repKnown = out.every((o, i) => !o || !elastic[i] || o.known);
+    kids.forEach((c, i) => {
+      if (!fills[i]) return;
+      const it = lay(c, path.concat([i]), slack / nFill + required(S, c, false, depth), false, depth + 1);
+      if (!(needKnown && repKnown)) it.known = false;
+      out[i] = it;
+    });
+    const items = out.filter((o): o is Item => o !== undefined);
+    const anyElastic = elastic.some(Boolean);
+    let tail = kids.length;
+    while (tail > 0 && !elastic[tail - 1]) tail--;
+    const gap = alloc != null && anyElastic && !nFill ? slack : 0;
+    // offsets: known until something unknown; the tail is anchored back from the end
+    let offset = 0;
+    let ok = true;
+    items.forEach((o, i) => {
+      if (i === tail) offset += gap;
+      o.at = offset;
+      o.atKnown = ok;
+      offset += o.len;
+      if (!o.known) ok = false;
+    });
+    if (alloc != null && anyElastic) {
+      let back = alloc;
+      for (let i = items.length - 1; i >= tail; i--) {
+        const o = items[i];
+        if (!o?.known) break;
+        back -= o.len;
+        o.at = back;
+        o.atKnown = true;
+      }
+    }
+    const len = alloc != null && anyElastic ? Math.max(alloc, offset) : offset;
+    const known = alloc != null && anyElastic ? true : items.every((o) => o.known);
+    return { ...leaf(path, id, 'score', len, known), repeat: null, children: items };
+  }
+
+  // place: absolute times, and the events the player needs
+  const events: PlayEvent[] = [];
+  function place(item: Item, t: number | null): void {
+    item.t = t;
+    if (draw && t != null && item.kind !== 'score' && item.kind !== 'fill') {
+      const ev: PlayEvent = { t, kind: item.kind, id: item.id, len: item.len };
+      if (item.kind === 'text' || item.kind === 'image' || item.kind === 'sound') {
+        const list: readonly Choice[] = resolve(S, item.id, LISTS[item.kind]) ?? [];
+        const i = item.chosen ?? (opts.pick && list.length ? opts.pick(item.id, list.length) : 0);
+        ev.choice = list[i] ?? null;
+      }
+      events.push(ev);
+    }
+    if (item.runs) {
+      let off = t;
+      item.runs.forEach((run, k) => {
+        for (const c of run.children ?? []) place(c, off != null && c.atKnown ? off + c.at : null);
+        if (k === 0 && run.children) item.children = run.children;
+        off = off != null && run.known ? off + run.len : null;
+      });
+      if (!item.runs.length) for (const c of item.children ?? []) place(c, null);
+    } else for (const c of item.children ?? []) place(c, t != null && c.atKnown ? t + c.at : null);
+  }
+
+  const req = required(S, rootId, false);
+  const reqLow = required(S, rootId, true);
+  const elastic = isElastic(S, rootId);
+  const fits = !elastic || length + EPS >= req;
+  let alloc: number | null;
+  if (!elastic) alloc = null;
+  else if (kindOf(S, rootId) === 'score') alloc = Math.max(length, req);
+  else {
+    const r = range(S, rootId);
+    alloc = r.max < Number.POSITIVE_INFINITY ? r.max : r.min;
+  }
+  const item = lay(rootId, [], alloc, false, 0);
+  place(item, 0);
+  events.sort((a, b) => a.t - b.t);
+  return { item, events, length: item.len, fits, required: req, requiredLow: reqLow, elastic };
+}
