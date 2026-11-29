@@ -123,8 +123,12 @@ export function installStudio(): void {
     (src) => {
       if ('path' in src) select(src.path);
     },
-    // only the grip drags: a press anywhere else scrolls or selects
-    (t) => !!closest(t, '.grip'),
+    // the grip drags, and so does the selected object itself; a press anywhere else scrolls or selects
+    (t) => {
+      if (closest(t, '.grip')) return true;
+      const n = closest(t, '[data-path]');
+      return !!n && !!ui.sel && pathOf(n).join('.') === ui.sel.join('.');
+    },
   );
   $('canvas').addEventListener('click', (e) => {
     if (!closest(e.target, '[data-path]') && ui.sel) clearSel();

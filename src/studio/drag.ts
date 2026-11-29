@@ -1,6 +1,7 @@
 // Drag and drop: one pointer protocol for score items and catalog rows. A tap selects (or adds);
-// moving a selected item's grip, or a catalog row, drags the widget itself, and the score shows,
-// pale, what a drop there would make.
+// moving a selected item (or its grip), or a catalog row, lifts the widget, as a browser tab is
+// dragged: over a place, the score makes room and the object stands there, the others sliding
+// aside; anywhere else it floats over the page, and its old place shows pale.
 // Dropping on the notation places; dropping on the trash deletes.
 import { $ } from '../dom.ts';
 import * as K from '../score/index.ts';
@@ -114,14 +115,6 @@ function hold(node: HTMLElement): void {
   holder.appendChild(node);
 }
 
-/** Where a path goes once something is inserted at `index` in the score at `score`. */
-function shifted(path: readonly number[], score: readonly number[], index: number): number[] {
-  const p = path.slice();
-  const k = score.length;
-  const at = p[k];
-  if (p.length > k && startsWith(p, score) && at !== undefined && at >= index) p[k] = at + 1;
-  return p;
-}
 /** Highlight the widgets of the object at exactly `path`: the one being dragged. */
 function mark(path: readonly number[]): void {
   const key = path.join('.');
@@ -136,43 +129,37 @@ function inPlace(path: readonly number[], drop: Drop): boolean {
 }
 
 /**
- * Draw the notation for what the drag would do now. The dragged object stays where it is,
- * highlighted, until it is dropped; a pale copy stands where it would land.
+ * Draw the notation for what the drag would do now. Over a place, the score as the drop would
+ * make it: the object moved there (or, from the catalog, added), standing selected, while the
+ * carried widget fades. Anywhere else, the score as it is, the object's place pale, and the
+ * widget floats over it.
  */
 function show(d: Drag): void {
   const sel = ui.sel;
   ui.sel = null;
   const src = d.source;
-  const drop = d.drop && 'path' in src && inPlace(src.path, d.drop) ? null : d.drop;
-  let from = 'path' in src ? src.path : null;
+  const here = !!d.drop && 'path' in src && inPlace(src.path, d.drop);
+  const drop = here ? null : d.drop;
   const ok =
     !!drop &&
     preview(
-      () => {
-        // a copy, made from the dragged object, so it looks the same and the original stays put
-        const proto = 'proto' in src ? src.proto : (K.at(S, root(), src.path) ?? '');
-        return K.insert(S, root(), drop.score, drop.index, proto);
-      },
+      () =>
+        'proto' in src
+          ? K.insert(S, root(), drop.score, drop.index, src.proto)
+          : K.move(S, root(), src.path, drop.score, drop.index),
       (at) => {
         renderHeader();
         renderNotation();
-        if (at.path) pale(at.path);
-        if (from) from = shifted(from, drop.score, drop.index);
-        if (from) mark(from);
+        if (at.path) mark(at.path);
       },
     );
+  if (!ok && !here) d.drop = null;
   if (!ok) {
-    // no copy to show: a drop in place, a refused drop (which is then no drop), or none at all
-    if (d.drop && !drop) {
-      // in place: dropping does nothing, and that is fine
-    } else d.drop = null;
     renderHeader();
     renderNotation();
-    if (from) {
-      mark(from);
-      if (d.overTrash) pale(from);
-    }
+    if ('path' in src) (here ? mark : pale)(src.path);
   }
+  d.ghost.classList.toggle('snapped', ok || here);
   hold(d.node);
   ui.sel = sel;
 }

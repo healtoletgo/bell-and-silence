@@ -233,9 +233,17 @@ export function renderNotation(): Geometry {
         braces.push({ it, start, end: main, depth, inRep });
       } else {
         const type: RowType = it.kind === 'fill' ? 'fill' : it.kind === 'silence' ? 'silence' : 'event';
-        // across, an item is as wide as its name needs (down, the name has the width beside it)
-        const size =
-          land && type === 'event' ? Math.max(SIZE.event, nameWidth(K.displayName(S, it.id)) + 18) : SIZE[type];
+        // across, an item is as wide as its name needs, a silence as its length does (its label is
+        // centred under it); down, the label has the width beside it
+        const label =
+          type === 'event'
+            ? K.displayName(S, it.id)
+            : type === 'silence'
+              ? it.lenRange
+                ? K.fmtRange(it.lenRange)
+                : ''
+              : K.fmtLen(it.len);
+        const size = land ? Math.max(SIZE[type], nameWidth(label) + 18) : SIZE[type];
         rows.push({ type, it, main, size, depth, inRep });
         main += size;
       }
@@ -264,8 +272,8 @@ export function renderNotation(): Geometry {
   };
   // the cross axis fits the canvas, which never scrolls that way
   const width = land ? main : Math.max(axis + 140, Math.min(axis + 300, canvas.clientWidth));
-  // across, a row under the names for the selected object's grip
-  const height = land ? axis + 136 : main;
+  // across, room under the names (a silence's own name too) for a box's name in its corner
+  const height = land ? axis + 120 : main;
   box.style.width = `${width}px`;
   box.style.height = `${height}px`;
   box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
@@ -314,8 +322,8 @@ export function renderNotation(): Geometry {
   const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
   /** where the selected object's grip goes, once it is drawn */
   let gripAt: { path: number[]; m: number; c: number } | null = null;
-  // down, at the row's far end; across, in a row of its own under the names (clear of the arrows above)
-  const far = land ? axis + 106 : width - 30;
+  // at the row's far end (down only: across, the selected object is its own handle)
+  const far = width - 30;
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
   // upright, the times share one right edge, set by the longest (the end), left of the braces
@@ -393,7 +401,9 @@ export function renderNotation(): Geometry {
       ownName(ann, r);
       n.appendChild(ann);
       // down, its length starts where item names do (axis + 39: half a glyph and the name's gap)
-      n.style.padding = land ? '18px 10px 4px' : '10px 10px 10px 49px';
+      // across, its length on the names' line (glyph's half, 23, and their gap, 8), centred under it
+      n.style.padding = land ? '31px 4px 4px' : '10px 10px 10px 49px';
+      if (land) ann.style.textAlign = 'center';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
@@ -407,7 +417,8 @@ export function renderNotation(): Geometry {
       const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
       ownName(ann, r);
       n.appendChild(ann);
-      n.style.padding = land ? '20px 10px 4px' : '10px 10px 10px 49px';
+      n.style.padding = land ? '31px 4px 4px' : '10px 10px 10px 49px';
+      if (land) ann.style.textAlign = 'center';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
@@ -491,8 +502,7 @@ export function renderNotation(): Geometry {
     const c1 = axis - braceW * (maxDepth - b.depth) - 30;
     const c2 = (land ? height : width) - 8 - 8 * b.depth;
     const sel = isSel(b.it);
-    // its grip: down, in its far corner; across, its first corner on the grips' row (its name has the last)
-    if (sel) gripAt = land ? { path: b.it.path, m: m1 + 26, c: far } : { path: b.it.path, m: m2 - 26, c: c2 - 26 };
+    if (sel) gripAt = { path: b.it.path, m: m2 - 26, c: c2 - 26 };
     // the box is the score: tap it to select it; its grip, once selected, moves it
     const back = el('div', `scorebox${sel ? ' sel' : ''}`);
     back.dataset['key'] = `b:${b.it.id}`;
@@ -517,7 +527,8 @@ export function renderNotation(): Geometry {
     arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);
   }
   // the selected object's grip: the one place a drag in the score starts
-  if (gripAt) {
+  // (across, there is none: the selected object is its own handle, as it is down too)
+  if (gripAt && !land) {
     const g = el('div', 'grip');
     g.innerHTML = GRIP;
     g.dataset['path'] = pathAttr(gripAt.path);
