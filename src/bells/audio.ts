@@ -1,0 +1,142 @@
+// The audio context, the master gain and the level meter. On iOS every browser is WebKit, where
+// Web Audio is silenced by the ring/silent switch and a context starts suspended until a touch.
+import { dbToLin, type RoomName, roomImpulse } from '../engine/index.ts';
+
+interface Audio {
+  ctx: AudioContext;
+  master: GainNode;
+  analyser: AnalyserNode;
+}
+let audio: Audio | null = null;
+let masterDb = 0;
+const listeners: (() => void)[] = [];
+
+interface NavigatorWithSession {
+  audioSession?: { type: string };
+}
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
+/** The audio, made (and resumed) on first use; call it from a gesture. */
+export function ensureAudio(): Audio {
+  const session = (navigator as NavigatorWithSession).audioSession;
+  if (session && session.type !== 'playback') {
+    try {
+      session.type = 'playback';
+    } catch {
+      // older WebKit
+    }
+  }
+  if (!audio) {
+    const AC = window.AudioContext ?? window.webkitAudioContext;
+    if (!AC) throw new Error('This browser has no Web Audio');
+    const ctx = new AC({ latencyHint: 'interactive' });
+    const blip = ctx.createBufferSource();
+    blip.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    blip.connect(ctx.destination);
+    blip.start(0);
+    const master = ctx.createGain();
+    master.gain.value = dbToLin(masterDb);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    master.connect(analyser);
+    analyser.connect(ctx.destination);
+    audio = { ctx, master, analyser };
+    for (const f of listeners) f();
+  }
+  if (audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
+  return audio;
+}
+/** The audio if it has started; null before the first gesture. */
+export const started = (): Audio | null => audio;
+/** Run when the audio starts. */
+export const onStart = (f: () => void): void => {
+  listeners.push(f);
+};
+export const now = (): number => audio?.ctx.currentTime ?? 0;
+export const sampleRate = (): number => audio?.ctx.sampleRate ?? 48000;
+
+export function setMasterDb(db: number): void {
+  masterDb = db;
+  if (audio) audio.master.gain.setTargetAtTime(dbToLin(db), audio.ctx.currentTime, 0.02);
+}
+
+const levelBuf = new Float32Array(1024);
+/** The output's RMS level now. */
+export function level(): number {
+  if (!audio) return 0;
+  audio.analyser.getFloatTimeDomainData(levelBuf);
+  let e = 0;
+  for (const x of levelBuf) e += x * x;
+  return Math.sqrt(e / levelBuf.length);
+}
+
+const irCache = new Map<string, AudioBuffer>();
+export function roomBuffer(ctx: BaseAudioContext, name: RoomName): AudioBuffer | null {
+  const key = `${name}@${ctx.sampleRate}`;
+  const hit = irCache.get(key);
+  if (hit) return hit;
+  const ir = roomImpulse(name, ctx.sampleRate);
+  if (!ir) return null;
+  const b = ctx.createBuffer(2, ir[0].length, ctx.sampleRate);
+  b.copyToChannel(ir[0], 0);
+  b.copyToChannel(ir[1], 1);
+  irCache.set(key, b);
+  return b;
+}
+
+// The silent switch mutes Web Audio ("ambient") but not media elements ("playback"). A silent
+// <audio> looping from the first touch moves the whole page to the playback session, so bells
+// sound with the switch on silent. It pauses while the page is hidden, unless something plays.
+let keepAlive: HTMLAudioElement | null = null;
+function silentWav(): string {
+  const rate = 8000;
+  const n = rate / 2;
+  const b = new ArrayBuffer(44 + n * 2);
+  const v = new DataView(b);
+  const w = (o: number, s: string): void => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+  };
+  w(0, 'RIFF');
+  v.setUint32(4, 36 + n * 2, true);
+  w(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  w(36, 'data');
+  v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function holdPlaybackSession(): void {
+  if (!keepAlive) {
+    keepAlive = document.createElement('audio');
+    keepAlive.src = silentWav();
+    keepAlive.loop = true;
+    keepAlive.preload = 'auto';
+    keepAlive.setAttribute('playsinline', '');
+    keepAlive.setAttribute('x-webkit-airplay', 'deny');
+    keepAlive.hidden = true;
+    document.body.appendChild(keepAlive);
+  }
+  if (keepAlive.paused && document.visibilityState === 'visible') keepAlive.play().catch(() => {});
+}
+
+/** Unlock audio on the first touch, and keep the session while `busy()` says something plays. */
+export function installUnlock(busy: () => boolean): void {
+  const unlock = (): void => {
+    ensureAudio();
+    holdPlaybackSession();
+  };
+  for (const t of ['pointerdown', 'touchend', 'click', 'keydown'])
+    window.addEventListener(t, unlock, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (keepAlive && document.visibilityState === 'hidden' && !busy()) keepAlive.pause();
+  });
+}

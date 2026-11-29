@@ -1,0 +1,254 @@
+// Rendering in the worker, a cache of finished renders, and voices on the audio clock.
+// Rendering is linear in force, so renders are made at 0 dB and force is applied as gain.
+import workerSource from 'virtual:worker';
+import { type Audition, compile, DEFAULT_SHAPING, dbToLin, type Patch, type Plan } from '../engine/index.ts';
+import { ensureAudio, roomBuffer, started } from './audio.ts';
+import type { Reply, Request } from './protocol.ts';
+
+type F32 = Float32Array<ArrayBuffer>;
+export interface Pcm {
+  L: F32;
+  R: F32 | null;
+  rate: number;
+}
+export interface Job {
+  job: number;
+  promise: Promise<Pcm>;
+  length: number;
+  rendered: number;
+}
+interface Hooks {
+  firstChunk: number;
+  chunk: number;
+  onChunk?: (m: Extract<Reply, { type: 'chunk' }>) => void;
+  onProgress?: (fraction: number) => void;
+}
+interface Running extends Job, Hooks {
+  pcm: Pcm | null;
+  resolve: (p: Pcm) => void;
+  reject: (e: Error) => void;
+}
+
+export const emptyAudition = (): Audition => ({ muted: [], solo: [], ablate: [] });
+
+let worker: Worker | null = null;
+const jobs = new Map<number, Running>();
+let jobSeq = 0;
+
+function onReply(m: Reply): void {
+  const j = jobs.get(m.job);
+  if (!j) return;
+  switch (m.type) {
+    case 'begin':
+      j.length = m.length;
+      j.pcm = {
+        L: new Float32Array(m.length),
+        R: m.channels === 2 ? new Float32Array(m.length) : null,
+        rate: m.sampleRate,
+      };
+      break;
+    case 'chunk':
+      if (!j.pcm) return;
+      j.pcm.L.set(m.L, m.offset);
+      if (j.pcm.R && m.R) j.pcm.R.set(m.R, m.offset);
+      j.rendered = m.offset + m.L.length;
+      j.onChunk?.(m);
+      j.onProgress?.(j.rendered / j.length);
+      break;
+    case 'done':
+      jobs.delete(m.job);
+      if (j.pcm) j.resolve(j.pcm);
+      else j.reject(new Error('the render never began'));
+      break;
+    case 'error':
+    case 'cancelled':
+      jobs.delete(m.job);
+      j.reject(new Error(m.type === 'error' ? m.message : 'cancelled'));
+      break;
+  }
+}
+function post(m: Request): void {
+  if (!worker) {
+    worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+    worker.onmessage = (e: MessageEvent<Reply>) => onReply(e.data);
+  }
+  worker.postMessage(m);
+}
+
+export function render(p: Patch, sampleRate: number, audition: Audition, hooks: Hooks): Job {
+  const job = ++jobSeq;
+  let resolve: (p: Pcm) => void = () => {};
+  let reject: (e: Error) => void = () => {};
+  const promise = new Promise<Pcm>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  promise.catch(() => {});
+  jobs.set(job, { ...hooks, job, promise, length: 0, rendered: 0, pcm: null, resolve, reject });
+  post({
+    type: 'render',
+    job,
+    patch: { bell: p.bell, shaping: p.shaping, mallet: p.mallet, ...(p.render ? { render: p.render } : {}) },
+    sampleRate,
+    audition,
+    firstChunk: hooks.firstChunk,
+    chunk: hooks.chunk,
+  });
+  return jobs.get(job) ?? { job, promise, length: 0, rendered: 0 };
+}
+export function cancel(j: Job | null): void {
+  if (j && jobs.has(j.job)) post({ type: 'cancel', job: j.job });
+}
+
+// ---------- the cache of complete renders, keyed by everything that changes the sound ----------
+const cache = new Map<string, Pcm>();
+export const atUnitForce = (p: Patch): Patch => (p.mallet ? { ...p, mallet: { ...p.mallet, strengthDb: 0 } } : p);
+const forceGain = (p: Patch): number => (p.mallet ? dbToLin(p.mallet.strengthDb) : 1);
+export const keyOf = (p: Patch, aud: Audition, rate: number): string =>
+  JSON.stringify([
+    p.bell,
+    p.shaping,
+    p.mallet && { ...p.mallet, strengthDb: 0 },
+    aud.muted,
+    aud.solo,
+    aud.ablate,
+    rate,
+  ]);
+export const cached = (key: string): Pcm | undefined => cache.get(key);
+export function remember(key: string, pcm: Pcm): void {
+  cache.delete(key);
+  cache.set(key, pcm);
+  while (cache.size > 24) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
+
+// ---------- voices ----------
+export interface Voice {
+  sources: AudioBufferSourceNode[];
+  stopped: boolean;
+  done: boolean;
+  gain: GainNode;
+  t0: number;
+  /** seconds */
+  length: number;
+  /** the Workshop slot it came from; null for a plain strike */
+  slot: 'A' | 'B' | null;
+  job: Job | null;
+}
+const voices = new Set<Voice>();
+let lastVoice: Voice | null = null;
+export const latestVoice = (): Voice | null => lastVoice;
+
+export function stopAll(fade = 0.03): void {
+  const a = started();
+  if (!a) return;
+  const t = a.ctx.currentTime;
+  for (const v of voices) {
+    v.gain.gain.cancelScheduledValues(t);
+    v.gain.gain.setValueAtTime(v.gain.gain.value, t);
+    v.gain.gain.linearRampToValueAtTime(0, t + fade);
+    for (const s of v.sources) {
+      try {
+        s.stop(t + fade + 0.02);
+      } catch {
+        // already stopped
+      }
+    }
+    cancel(v.job);
+    v.stopped = true;
+    setTimeout(() => v.gain.disconnect(), (fade + 0.1) * 1000);
+    voices.delete(v);
+  }
+}
+/** Hush: the one way sound ends early, a 2 s fade. New strikes start fresh voices. */
+export const hush = (): void => stopAll(2);
+
+export interface VoiceOptions {
+  /** loudness matching across bells (the Workshop's Match) */
+  match: boolean;
+  /** the room, unless ablated */
+  room: boolean;
+  slot: 'A' | 'B' | null;
+}
+export function makeVoice(p: Patch, plan: Plan, opts: VoiceOptions): Voice {
+  const { ctx, master } = ensureAudio();
+  const gain = ctx.createGain();
+  // plan is at unit force; matching evens out bells, then force applies on top
+  let g = forceGain(p);
+  if (opts.match && plan.rmsEstimate > 0) g *= Math.min(8, 0.05 / plan.rmsEstimate);
+  gain.gain.value = g;
+  gain.connect(master);
+  const roomName = opts.room ? (p.shaping.room ?? 'dry') : 'dry';
+  const ir = roomBuffer(ctx, roomName);
+  if (ir) {
+    const conv = ctx.createConvolver();
+    conv.normalize = false;
+    conv.buffer = ir;
+    const wet = ctx.createGain();
+    wet.gain.value = p.shaping.roomAmount ?? DEFAULT_SHAPING.roomAmount;
+    gain.connect(conv);
+    conv.connect(wet);
+    wet.connect(master);
+  }
+  const v: Voice = {
+    sources: [],
+    stopped: false,
+    done: false,
+    gain,
+    t0: ctx.currentTime + 0.06,
+    length: plan.length / plan.sampleRate,
+    slot: opts.slot,
+    job: null,
+  };
+  voices.add(v);
+  lastVoice = v;
+  return v;
+}
+/** Play samples into a voice, `at` samples after its start. */
+export function schedule(v: Voice, L: F32, R: F32 | null, at: number): void {
+  if (v.stopped) return;
+  const ctx = ensureAudio().ctx;
+  const b = ctx.createBuffer(R ? 2 : 1, L.length, ctx.sampleRate);
+  b.copyToChannel(L, 0);
+  if (R) b.copyToChannel(R, 1);
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  s.connect(v.gain);
+  s.start(Math.max(ctx.currentTime, v.t0 + at / ctx.sampleRate));
+  v.sources.push(s);
+  s.onended = () => {
+    v.sources = v.sources.filter((x) => x !== s);
+    if (!v.sources.length && v.done) voices.delete(v);
+  };
+}
+
+// ---------- renders made ahead, then struck on the audio clock ----------
+export async function prepare(p: Patch): Promise<Pcm> {
+  const rate = ensureAudio().ctx.sampleRate;
+  const key = keyOf(p, emptyAudition(), rate);
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const pcm = await render(atUnitForce(p), rate, emptyAudition(), { firstChunk: 96000, chunk: 192000 }).promise;
+  remember(key, pcm);
+  return pcm;
+}
+/** Strike a prepared patch at an audio-clock time; null when it was not prepared. */
+export function strikeAt(p: Patch, when: number): Voice | null {
+  const ctx = ensureAudio().ctx;
+  const hit = cache.get(keyOf(p, emptyAudition(), ctx.sampleRate));
+  if (!hit) return null;
+  let plan: Plan;
+  try {
+    plan = compile(atUnitForce(p), ctx.sampleRate, emptyAudition());
+  } catch {
+    return null;
+  }
+  const v = makeVoice(p, plan, { match: false, room: true, slot: null });
+  v.t0 = Math.max(ctx.currentTime, when);
+  schedule(v, hit.L, hit.R, 0);
+  v.done = true;
+  return v;
+}
