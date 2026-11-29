@@ -840,18 +840,23 @@ td.acts {
   }
 }
 /* ---------- Bell &amp; Silence: home, the score editor, the catalog, the sheet, the player ---------- */
+/* secondary actions: a 24 px icon in a 44 px target, no fill (see icons.ts) */
 .iconbtn {
-  width: 40px;
-  height: 40px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border-radius: 50%;
   border: 0;
   background: none;
   color: var(--ink);
-  font-size: 26px;
-  line-height: 1;
   cursor: pointer;
   display: inline-grid;
   place-items: center;
+}
+.iconbtn svg {
+  width: 24px;
+  height: 24px;
 }
 .iconbtn:hover {
   background: var(--halo);
@@ -1064,10 +1069,10 @@ td.acts {
   opacity: 0.35;
   cursor: default;
 }
-.play svg {
-  width: 22px;
-  height: 22px;
-  margin-left: 3px;
+.play svg,
+.fab svg {
+  width: 26px;
+  height: 26px;
 }
 .canvas {
   position: relative;
@@ -1260,15 +1265,14 @@ body.dragging {
   position: fixed;
   right: max(20px, env(safe-area-inset-right, 0px));
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: 0;
   background: var(--button);
   color: var(--sage-ink);
-  font-size: 34px;
-  font-weight: 300;
-  line-height: 1;
+  display: grid;
+  place-items: center;
   cursor: pointer;
   z-index: 6;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
@@ -1618,6 +1622,7 @@ body.dragging {
   opacity: 0.8;
 }
 .player .pcontrols {
+  align-items: center;
   position: absolute;
   bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   left: 0;
@@ -1627,8 +1632,7 @@ body.dragging {
   gap: 18px;
   z-index: 3;
 }
-.player .pcontrols button {
-  /* fixed width, so Pause turning to Resume moves nothing */
+.player .pcontrols .quiet {
   min-width: 112px;
   min-height: 44px;
   padding: 0 18px;
@@ -1641,7 +1645,8 @@ body.dragging {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   cursor: pointer;
 }
-.player .pcontrols button:disabled {
+.player .pcontrols button:disabled,
+.player .pcontrols .play:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -1843,4 +1848,23 @@ body.dragging {
   .bracehit {
     touch-action: pan-x;
   }
+}
+
+/* the sheet's actions: icons, then Delete in words at the far end */
+.actions2 .iconbtn {
+  color: var(--sage);
+}
+.actions2 .spacer {
+  flex: 1;
+}
+
+/* a changed score: a dot after its name */
+.dirty {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
 }

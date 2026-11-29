@@ -55,7 +55,15 @@ export function renderHeader(): void {
   const r = root();
   const L = K.layout(S, r, lengthOf(r));
   lastLayout = L;
-  $('scoreName').textContent = K.displayName(S, r) + (doc.direct ? ' ·  kept' : '');
+  // its plain name; a dot after it when it differs from what it is based on (no change words)
+  const title = $('scoreName');
+  title.textContent = K.resolve(S, r, 'name') || K.displayName(S, r);
+  if (doc.direct) title.append(' ·  kept');
+  else if (K.isModified(S, r)) {
+    const dot = el('span', 'dirty');
+    dot.title = 'Changed from what it is based on';
+    title.appendChild(dot);
+  }
   $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
   const inp = $('lengthIn');
   // a piece has no allotment of its own: it shows how long it is, and is not given a length here

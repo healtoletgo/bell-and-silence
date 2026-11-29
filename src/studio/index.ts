@@ -2,6 +2,7 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, closest, el, KEY_OWNERS, reason, toast } from '../dom.ts';
+import { paintIcons } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
@@ -20,7 +21,10 @@ function renderHome(): void {
   c.hidden = !(cont && K.get(S, cont) && !K.isCatalog(S, cont) && K.isModified(S, cont));
   if (cont && !c.hidden) {
     c.textContent = '';
-    c.append(el('span', 'cname', `Continue ${K.displayName(S, cont)}`), el('span', 'clen', lenText(cont)));
+    c.append(
+      el('span', 'cname', `Continue ${K.resolve(S, cont, 'name') || K.displayName(S, cont)}`),
+      el('span', 'clen', lenText(cont)),
+    );
     c.onclick = () => openEditor(cont);
   }
   renderList($('homeList'), {
@@ -71,6 +75,7 @@ function clearSel(): void {
 }
 
 export function installStudio(): void {
+  paintIcons();
   setRender(render);
   B.setCatalog(bellCatalog);
   installPlayer();

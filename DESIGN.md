@@ -551,6 +551,12 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   with its name). The score shows, pale, what dropping there would make: the real result, laid
   out, times and all; a drop the score would refuse shows nothing and does nothing. Dragging from
   the catalog closes it.
+- **One icon family** (icons.ts): line glyphs on a 24 px grid, 1.75 px stroke, round caps, in
+  the text colour; play and pause are filled. Primary actions are 56 px filled circles (Play, +,
+  the player's Pause/Resume); secondary actions are 44 px targets with no fill (Back, Close, a
+  sheet's actions). Text stays where an icon would not be plain: End, Hush, Workshop, Delete.
+  A sheet's header holds its glyph, title, Play and Close; its foot, Duplicate and Keep as icons
+  and Delete in words. A changed score's title has a dot after it, not change words.
 - **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
 - **The built-in practices** are for real use: Sit, Short reset, Sit with a halfway bell, Body
   scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing. A score's length

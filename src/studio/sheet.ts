@@ -5,6 +5,7 @@ import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/forma
 import * as B from '../bells/index.ts';
 import { $, el, reason, slide, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
+import { type IconName, iconButton } from '../icons.ts';
 import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { renderList } from './catalog.ts';
@@ -83,18 +84,14 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
 };
 
 /** A sheet's header, the same on every sheet: its glyph (if any), its title, and × to close it. */
-function sheetHead(glyph: Node | null, title: string): HTMLElement {
+function sheetHead(glyph: Node | null, title: string, ...extra: HTMLElement[]): HTMLElement {
   const head = el('div', 'shead');
-  const x = el('button', 'iconbtn', '×');
-  x.type = 'button';
-  x.setAttribute('aria-label', 'Close');
-  x.title = 'Close';
-  x.addEventListener('click', () => {
+  const x = iconButton('close', 'Close', () => {
     ui.panel = 'none';
     render();
   });
   if (glyph) head.append(glyph);
-  head.append(el('h3', null, title), x);
+  head.append(el('h3', null, title), ...extra, x);
   return head;
 }
 
@@ -121,7 +118,11 @@ export function renderSheet(): void {
   }
   const scroll = sh.scrollTop;
   sh.textContent = '';
-  const head = sheetHead(glyphEl(id), sheetTitle(id, kind, path));
+  const head = sheetHead(
+    glyphEl(id),
+    sheetTitle(id, kind, path),
+    iconButton('play', 'Play', () => playObject(id)),
+  );
   sh.appendChild(head);
   const own = () => K.obj(S, id).own;
   const c: Ctx = {
@@ -236,29 +237,29 @@ function nameRow(c: Ctx): void {
 
 function actions(c: Ctx): void {
   const acts = el('div', 'actions2');
-  const act = (label: string, fn: () => void, cls?: string): void => {
-    const b = el('button', `quiet${cls ? ` ${cls}` : ''}`, label);
-    b.type = 'button';
-    b.addEventListener('click', fn);
-    acts.appendChild(b);
+  // the actions are icons, named on hover and for screen readers; Delete keeps its word
+  const act = (icon: IconName, label: string, fn: () => void): void => {
+    acts.appendChild(iconButton(icon, label, fn));
   };
-  act('Play', () => playObject(c.id));
   if (c.kind === 'bell') {
     const at = c.path.slice();
-    act('Shape in the Workshop', () =>
+    act('shape', 'Shape in the Workshop', () =>
       B.workshop(K.patchOf(S, c.id), K.basePatchOf(S, c.id), (p) =>
         mutate(() => K.applyPatch(S, K.reach(S, root(), at), p)),
       ),
     );
   }
-  if (!c.isRoot) {
-    act('Duplicate', () => duplicateAt(c.path));
-    act('Delete', () => deleteAt(c.path), 'danger');
-  }
-  act('Keep in the catalog', () => {
+  if (!c.isRoot) act('copy', 'Duplicate', () => duplicateAt(c.path));
+  act('keep', 'Keep in the catalog', () => {
     ui.keeping = !ui.keeping;
     render();
   });
+  if (!c.isRoot) {
+    const del = el('button', 'quiet danger', 'Delete');
+    del.type = 'button';
+    del.addEventListener('click', () => deleteAt(c.path));
+    acts.append(el('span', 'spacer'), del);
+  }
   c.sheet.appendChild(acts);
   if (ui.keeping) {
     const f = el('form', 'keepform');
@@ -554,12 +555,7 @@ function choicesEditor(c: Ctx): void {
   );
 }
 function removeButton(m: Media, run: () => void): HTMLButtonElement {
-  const x = el('button', null, '×');
-  x.type = 'button';
-  x.setAttribute('aria-label', `Remove ${m.name || 'this'}`);
-  x.title = `Remove ${m.name || 'this'}`;
-  x.addEventListener('click', run);
-  return x;
+  return iconButton('close', `Remove ${m.name || 'this'}`, run);
 }
 function fileButton(label: string, accept: string, onFiles: (files: File[]) => void): HTMLLabelElement {
   const lab = el('label', 'quiet', label);

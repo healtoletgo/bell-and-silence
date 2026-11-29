@@ -8,27 +8,27 @@
   </section>
   <section class="editor" id="editor" hidden aria-label="Score">
     <header class="ehead">
-      <button type="button" class="iconbtn" id="back" aria-label="Back to all scores" title="Back to all scores">‹</button>
+      <button type="button" class="iconbtn" id="back" aria-label="Back to all scores" title="Back to all scores" data-icon="back"></button>
       <div class="etitle">
         <button type="button" class="scorename" id="scoreName" title="This score's properties"></button>
         <div class="lengthrow"><input id="lengthIn" type="number" min="0.1" step="any" inputmode="decimal" aria-label="Length in minutes"><span id="lengthUnit">min</span><span class="fixed" id="lengthFixed"></span></div>
         <span class="needs" id="needs" hidden></span>
       </div>
-      <button type="button" class="play" id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
+      <button type="button" class="play" id="play" aria-label="Play" title="Play" data-icon="play"></button>
     </header>
     <div class="canvas" id="canvas"><div class="notation" id="notation"></div></div>
     <aside class="sheet catalog" id="catalog" hidden aria-label="Add to the score"><div class="ctop" id="ctop"><input type="search" class="csearch" id="csearch" placeholder="Find by name or notes" aria-label="Find in the catalog" autocomplete="off"></div><div class="clist" id="clist"></div></aside>
     <aside class="sheet" id="sheet" hidden aria-label="Properties"></aside>
     <div class="trash" id="trash" hidden role="img" aria-label="Drop here to delete" title="Drop here to delete"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div>
-    <button type="button" class="fab" id="plus" aria-label="Add to the score" title="Add to the score" aria-expanded="false">+</button>
+    <button type="button" class="fab" id="plus" aria-label="Add to the score" title="Add to the score" aria-expanded="false" data-icon="plus"></button>
   </section>
   <section class="player" id="player" hidden aria-label="Playing">
     <div class="pname" id="pName"></div>
-    <button type="button" class="iconbtn px" id="pClose" aria-label="Close" title="Close">×</button>
+    <button type="button" class="iconbtn px" id="pClose" aria-label="Close" title="Close" data-icon="close"></button>
     <canvas id="pRing" aria-hidden="true"></canvas>
     <div class="media" id="pMedia"></div>
     <div class="pcontrols">
-      <button type="button" class="quiet" id="pPause">Pause</button>
+      <button type="button" class="play" id="pPause" aria-label="Pause" title="Pause" data-icon="pause"></button>
       <button type="button" class="quiet" id="pEnd" title="Go to the closing now">End</button>
     </div>
     <button type="button" class="ptime" id="pTime" title="Show or hide the time"></button>
@@ -41,7 +41,7 @@
     <span class="spacer"></span>
     <label class="vol" for="master">Volume <input id="master" type="range" min="-48" max="0" step="1" value="-18"><output id="masterOut" class="num" hidden></output></label>
     <button type="button" class="quiet" id="hush" title="Let the bell fade">Hush</button>
-    <button type="button" class="iconbtn" id="roomClose" aria-label="Close" title="Close">×</button>
+    <button type="button" class="iconbtn" id="roomClose" aria-label="Close" title="Close" data-icon="close"></button>
   </div>
 
   <h1 id="bellName">Bell</h1>
@@ -66,7 +66,7 @@
       <h2>Workshop</h2>
       <span class="spacer"></span>
       <button type="button" class="quiet" id="wsStrike" title="Strike (Space)">Strike</button>
-      <button type="button" class="iconbtn" id="workshopClose" aria-label="Close" title="Close">×</button>
+      <button type="button" class="iconbtn" id="workshopClose" aria-label="Close" title="Close" data-icon="close"></button>
     </header>
     <p class="lede" id="facts"></p>
     <div class="wgrid">

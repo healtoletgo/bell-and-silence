@@ -1,7 +1,9 @@
 // The Workshop's bells: the row of catalog bells to load, and the kept ones with Keep and Remove.
 // The catalog itself is the studio's; this is the instrument's view of it.
+
 import { $, el } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
+import { iconButton } from '../icons.ts';
 import { BUILT_IN } from '../presets.ts';
 import { onChange, origin, patch, type Slot, setPatch, state } from './state.ts';
 
@@ -54,14 +56,15 @@ export function syncKept(): void {
     const open = el('button', 'open', e.patch.bell.name);
     open.type = 'button';
     open.addEventListener('click', () => load(e));
-    const del = el('button', 'del', '×');
-    del.type = 'button';
-    del.title = `Remove ${e.patch.bell.name}`;
-    del.setAttribute('aria-label', `Remove ${e.patch.bell.name}`);
-    del.addEventListener('click', () => {
-      catalog.remove(e.id);
-      syncKept();
-    });
+    const del = iconButton(
+      'close',
+      `Remove ${e.patch.bell.name}`,
+      () => {
+        catalog.remove(e.id);
+        syncKept();
+      },
+      'iconbtn del',
+    );
     li.append(open, del);
     sl.appendChild(li);
   }

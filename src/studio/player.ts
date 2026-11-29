@@ -1,8 +1,10 @@
 // The player: a sky, three hills, and the sun crossing its arc over the practice. A bell sends sound
 // arcs up from the sun, and the sun's halo follows the real output level.
+
 import * as B from '../bells/index.ts';
 import { $, closest, cssVar, ctx2d, el, KEY_OWNERS, reason, toast } from '../dom.ts';
 import { linToDb, type Patch } from '../engine/index.ts';
+import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { mediaUrl } from './media.ts';
@@ -215,7 +217,11 @@ function renderControls(): void {
   const end = $('pEnd');
   const label = p?.state === 'paused' ? 'Resume' : 'Pause';
   // only what changed is written (this runs every frame)
-  if (pause.textContent !== label) pause.textContent = label;
+  if (pause.title !== label) {
+    pause.title = label;
+    pause.setAttribute('aria-label', label);
+    pause.innerHTML = ICONS[label === 'Pause' ? 'pause' : 'play'];
+  }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
   if (end.disabled !== (!p || !canEnd(p))) end.disabled = !end.disabled;
 }
