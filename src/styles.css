@@ -1294,9 +1294,6 @@ td.acts {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   transition: transform 0.2s;
 }
-.fab.open {
-  transform: rotate(45deg);
-}
 .trash {
   position: fixed;
   left: max(20px, env(safe-area-inset-left, 0px));
@@ -1346,17 +1343,11 @@ td.acts {
 .sheet.open {
   transform: none;
 }
-.catalog {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 0 calc(92px + env(safe-area-inset-bottom, 0px));
-}
 .strip {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding: 0 16px;
+  padding: 4px 0 8px;
   scrollbar-width: none;
   touch-action: pan-x;
 }
@@ -1599,24 +1590,14 @@ td.acts {
   .sheet {
     transform: translateX(100%);
   }
-  .catalog {
-    top: 0;
-    left: auto;
-    width: 168px;
-    padding: calc(14px + env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) 96px 0;
-    box-shadow: -1px 0 0 var(--line);
-  }
+  /* the catalog's cards wrap in rows down the side sheet */
   .strip {
-    flex-direction: column;
-    overflow-x: hidden;
-    overflow-y: auto;
-    height: 100%;
-    align-items: center;
-    padding: 0 8px;
+    flex-wrap: wrap;
+    overflow: visible;
     touch-action: pan-y;
   }
   .sep {
-    width: 60%;
+    flex-basis: 100%;
     height: 1px;
     margin: 6px 0;
   }

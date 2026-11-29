@@ -33,6 +33,8 @@ export function renderCatalog(): void {
   const cat = $('catalog');
   slide(cat, ui.panel === 'catalog');
   if (ui.panel !== 'catalog') return;
+  cat.querySelector('.shead')?.remove();
+  cat.prepend(sheetHead(null, 'Add to the score'));
   const strip = $('strip');
   strip.textContent = '';
   catalogIds().forEach((group, gi) => {
@@ -73,6 +75,22 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   repeat: repeatEditor,
 };
 
+/** A sheet's header, the same on every sheet: its glyph (if any), its title, and × to close it. */
+function sheetHead(glyph: Node | null, title: string): HTMLElement {
+  const head = el('div', 'shead');
+  const x = el('button', 'iconbtn', '×');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Close');
+  x.title = 'Close';
+  x.addEventListener('click', () => {
+    ui.panel = 'none';
+    render();
+  });
+  if (glyph) head.append(glyph);
+  head.append(el('h3', null, title), x);
+  return head;
+}
+
 export function renderSheet(): void {
   const sh = $('sheet');
   slide(sh, sheetOpen());
@@ -88,16 +106,7 @@ export function renderSheet(): void {
   }
   const scroll = sh.scrollTop;
   sh.textContent = '';
-  const head = el('div', 'shead');
-  const x = el('button', 'iconbtn', '×');
-  x.type = 'button';
-  x.setAttribute('aria-label', 'Close');
-  x.title = 'Close';
-  x.addEventListener('click', () => {
-    ui.panel = 'none';
-    render();
-  });
-  head.append(glyphEl(id), el('h3', null, K.displayName(S, id)), x);
+  const head = sheetHead(glyphEl(id), K.displayName(S, id));
   sh.appendChild(head);
   const own = () => K.obj(S, id).own;
   const c: Ctx = {

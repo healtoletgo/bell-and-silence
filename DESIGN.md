@@ -537,7 +537,8 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   is the score's handle. A repeat is an arrow from the score's end back to its start, with its
   count on the arrow, with room at both ends of the box where it meets the line. A whole score
   that repeats has the same arrow, outside every box. No time or length on the box.
-- **Sheets** (the catalog and an item's sheet) slide in from their edge and back out. Across
+- **Sheets** are one component: a header (glyph if any, title, × to close) and a body. The
+  catalog is a sheet titled "Add to the score"; + only opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for

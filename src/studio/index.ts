@@ -64,9 +64,7 @@ function render(): void {
   }
   renderCatalog();
   renderSheet();
-  const open = ui.panel === 'catalog';
-  $('plus').classList.toggle('open', open);
-  $('plus').setAttribute('aria-expanded', String(open));
+  $('plus').setAttribute('aria-expanded', String(ui.panel === 'catalog'));
 }
 function select(path: number[]): void {
   ui.sel = path;
