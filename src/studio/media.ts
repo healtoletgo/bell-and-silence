@@ -58,6 +58,15 @@ export async function mediaSource(m: Media): Promise<Source> {
   sources.set(id, source);
   return source;
 }
+/** Let go of a kept file's object URL (it is made again when next asked for); other media have none. */
+export function release(src: string): void {
+  if (!src.startsWith(ASSET)) return;
+  const id = src.slice(ASSET.length);
+  const hit = sources.get(id);
+  if (!hit) return;
+  sources.delete(id);
+  URL.revokeObjectURL(hit.url);
+}
 /** A URL to show or play media ('' if a kept file is gone). */
 export const mediaUrl = async (m: Media): Promise<string> => (await mediaSource(m)).url;
 /** The largest video kept: it is stored as it is, so its size is the browser's to hold. */

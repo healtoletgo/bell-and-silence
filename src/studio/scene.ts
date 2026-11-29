@@ -7,7 +7,7 @@
 import { cosEase, type Eased, eased, toward } from '../ease.ts';
 import type { Media } from '../score/index.ts';
 import { drawBreathViz } from './breathviz.ts';
-import { mediaSource } from './media.ts';
+import { mediaSource, release } from './media.ts';
 import { drawEarth } from './scenes/earth.ts';
 import { drawHills } from './scenes/hills.ts';
 import { drawMeadow } from './scenes/meadow.ts';
@@ -95,16 +95,32 @@ export interface Light {
 // silent, and is drawn each frame like any picture, so it crossfades and the words can read it.
 type Picture = HTMLImageElement | HTMLVideoElement;
 const pictures = new Map<string, Picture | 'loading' | 'failed'>();
-/** when each video was last drawn (ms): one that is no longer on stage is paused */
-const drawn = new Map<HTMLVideoElement, number>();
+/**
+ * When each picture was last asked for (ms), by its src. A video no longer on stage is paused; a
+ * picture not drawn for a long while is let go, with its file's URL, and loads again if it returns.
+ */
+const drawn = new Map<string, number>();
 const IDLE_MS = 2000;
+const DROP_MS = 60_000;
 let watch: ReturnType<typeof setInterval> | null = null;
 function pauseIdle(): void {
   const now = performance.now();
-  for (const [v, t] of drawn) {
-    if (now - t <= IDLE_MS) continue;
-    v.pause();
-    drawn.delete(v);
+  for (const [src, t] of drawn) {
+    const idle = now - t;
+    if (idle <= IDLE_MS) continue;
+    const pic = pictures.get(src);
+    // one still loading is left to finish: it is judged once it has
+    if (pic === 'loading') continue;
+    if (pic instanceof HTMLVideoElement && !pic.paused) pic.pause();
+    if (idle <= DROP_MS) continue;
+    drawn.delete(src);
+    if (pic instanceof HTMLVideoElement) {
+      pic.removeAttribute('src');
+      pic.load();
+    }
+    // a picture that failed stays known as failed (it is not fetched again), but holds no URL
+    if (pic !== 'failed') pictures.delete(src);
+    release(src);
   }
   if (!drawn.size && watch !== null) {
     clearInterval(watch);
@@ -113,6 +129,9 @@ function pauseIdle(): void {
 }
 function pictureOf(m: Media): Picture | null {
   const hit = pictures.get(m.src);
+  if (hit === 'failed') return null;
+  drawn.set(m.src, performance.now());
+  watch ??= setInterval(pauseIdle, IDLE_MS);
   if (hit && typeof hit !== 'string') return hit;
   if (hit) return null;
   pictures.set(m.src, 'loading');
@@ -153,11 +172,7 @@ function drawPicture(g: CanvasRenderingContext2D, m: Media, s: Signals): void {
   if (video) {
     // reduced motion: the video is its first frame, still
     if (s.still) pic.pause();
-    else {
-      if (pic.paused) void pic.play().catch(() => {});
-      drawn.set(pic, performance.now());
-      watch ??= setInterval(pauseIdle, IDLE_MS);
-    }
+    else if (pic.paused) void pic.play().catch(() => {});
   }
   const at = video
     ? cover(pic.videoWidth, pic.videoHeight, s.W, s.H)

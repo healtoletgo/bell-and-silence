@@ -35,10 +35,13 @@ export interface Under {
 }
 /** Read the pixels under a box of the page off the canvas (a grid of points); null if it cannot be read. */
 export function sample(g: CanvasRenderingContext2D, box: DOMRect, origin: DOMRect, dpr: number): Under | null {
-  const x = Math.max(0, Math.floor((box.left - origin.left) * dpr));
-  const y = Math.max(0, Math.floor((box.top - origin.top) * dpr));
-  const w = Math.min(g.canvas.width - x, Math.ceil(box.width * dpr));
-  const h = Math.min(g.canvas.height - y, Math.ceil(box.height * dpr));
+  // the part of the box that is on the canvas: a box over an edge is narrowed, not moved
+  const left = Math.floor((box.left - origin.left) * dpr);
+  const top = Math.floor((box.top - origin.top) * dpr);
+  const x = Math.max(0, left);
+  const y = Math.max(0, top);
+  const w = Math.min(g.canvas.width, left + Math.ceil(box.width * dpr)) - x;
+  const h = Math.min(g.canvas.height, top + Math.ceil(box.height * dpr)) - y;
   if (w <= 0 || h <= 0) return null;
   let data: Uint8ClampedArray;
   try {

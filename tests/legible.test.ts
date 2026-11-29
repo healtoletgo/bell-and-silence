@@ -41,6 +41,43 @@ function canvas(w: number, h: number, at: (x: number, y: number) => number): Can
 }
 const box = (w: number, h: number) => ({ left: 0, top: 0, width: w, height: h }) as DOMRect;
 
+test('a box over the canvas edge reads only its part on the canvas', () => {
+  // left half black, right half white; getImageData is recorded and honoured
+  const W = 100;
+  const H = 40;
+  const asked: number[][] = [];
+  const g = {
+    canvas: { width: W, height: H },
+    getImageData: (x: number, y: number, w: number, h: number) => {
+      asked.push([x, y, w, h]);
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          const v = x + i < W / 2 ? 0 : 255;
+          data.set([v, v, v, 255], (j * w + i) * 4);
+        }
+      return { data };
+    },
+  } as unknown as CanvasRenderingContext2D;
+  const origin = { left: 0, top: 0 } as DOMRect;
+  const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height }) as DOMRect;
+  // 60 wide, 40 of it off the left: only the 20 black columns on the canvas are read
+  const over = sample(g, rect(-40, -10, 60, 30), origin, 1);
+  assert.deepEqual(asked.pop(), [0, 0, 20, 20]);
+  assert.deepEqual(over?.light, [0, 0, 0], 'the white half is not under the box');
+  // at 2 device pixels per px the same holds
+  sample(g, rect(-10, 5, 20, 10), origin, 2);
+  assert.deepEqual(asked.pop(), [0, 10, 20, 20]);
+  // over the right and bottom edges
+  sample(g, rect(90, 30, 50, 50), origin, 1);
+  assert.deepEqual(asked.pop(), [90, 30, 10, 10]);
+  // wholly off the canvas: nothing to read
+  assert.equal(sample(g, rect(-60, 0, 60, 30), origin, 1), null);
+  assert.equal(sample(g, rect(0, -30, 60, 30), origin, 1), null);
+  assert.equal(sample(g, rect(100, 0, 60, 30), origin, 1), null);
+  assert.equal(asked.length, 0);
+});
+
 test('on a pale scene the words go dark; on a dark one they stay light', () => {
   const a = stub().w;
   judge(a, flat('#f4efe4'));
