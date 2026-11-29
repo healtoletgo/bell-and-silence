@@ -99,6 +99,9 @@ export function guideData(css: string): GuideData {
   }
   const tokens = [...dark].map(([name, d]) => ({ name, dark: d, light: light.get(name) ?? d }));
 
+  // a token shows as its value and its name, so a literal beside the scale stands out
+  const named = (v: string): string =>
+    v.replace(/var\((--[\w-]+)\)/g, (all, name: string) => (dark.has(name) ? `${dark.get(name)} · ${name}` : all));
   const fontSize = tally();
   const fontWeight = tally();
   const space = tally();
@@ -111,10 +114,10 @@ export function guideData(css: string): GuideData {
     const sel = r.selector;
     const isRoot = sel === ':root' || sel.includes('prefers-color-scheme') || sel.includes('data-theme');
     for (const [k, v] of r.decls) {
-      if (k === 'font-size') fontSize.add(v, sel);
+      if (k === 'font-size') fontSize.add(named(v), sel);
       if (k === 'font-weight') fontWeight.add(v, sel);
       if (k === 'z-index') zIndex.add(v, sel);
-      if (k === 'border-radius') radius.add(v, sel);
+      if (k === 'border-radius') radius.add(named(v), sel);
       if (/^(padding|margin|gap|row-gap|column-gap)(-|$)/.test(k))
         for (const part of v.match(/-?\d+(\.\d+)?px/g) ?? []) space.add(part.replace('-', ''), `${sel} (${k})`);
       if (/^(transition|animation)/.test(k)) for (const d of v.match(/\d*\.?\d+m?s\b/g) ?? []) duration.add(d, sel);

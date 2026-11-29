@@ -149,6 +149,16 @@ export function installStudio(): void {
     if ((e.key === 'Backspace' || e.key === 'Delete') && ui.sel?.length) deleteAt(ui.sel);
   });
   landscape.addEventListener('change', render);
+  // the score fits the canvas's width, so lay it out again when that changes (a window resized, or
+  // first drawn before the page had a size), not only when the orientation turns
+  let lastWidth = -1;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e?.contentRect.width ?? 0);
+    if (w === lastWidth) return;
+    const first = lastWidth < 0;
+    lastWidth = w;
+    if (!first) render();
+  }).observe($('canvas'));
   render();
   if (wasDamaged()) toast('Some kept scores could not be read. A copy of everything was kept in this browser.');
 }

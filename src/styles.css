@@ -34,7 +34,19 @@
   --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 4px;
+  /* the type scale: every font-size is one of these steps */
+  --t-caption: 12px;
+  --t-note: 13px;
+  --t-small: 14px;
+  --t-body: 16px;
+  --t-lead: 18px;
+  --t-title: 22px;
+  --t-head: 28px;
+  --t-display: 40px;
+  /* radii: small parts; fields and images; cards and sheets. Circles are 50%, pills 999px */
+  --r-s: 4px;
+  --r-m: 8px;
+  --r-l: 16px;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
@@ -123,10 +135,10 @@ input {
 .num {
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--t-caption);
 }
 .label {
-  font-size: 12px;
+  font-size: var(--t-caption);
   letter-spacing: 0.08em;
   color: var(--muted);
   font-weight: 500;
@@ -171,24 +183,24 @@ input[type="range"] {
 .roominner {
   max-width: 680px;
   margin: 0 auto;
-  padding-block: 18px 40px;
+  padding-block: 20px 40px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
   text-align: center;
 }
 .bar {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 .mark {
   font-family: var(--f-display);
-  font-size: 19px;
+  font-size: var(--t-lead);
   font-weight: 500;
   letter-spacing: 0.02em;
 }
@@ -200,7 +212,7 @@ input[type="range"] {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--t-note);
 }
 .vol input {
   width: 92px;
@@ -215,19 +227,19 @@ input[type="range"] {
   margin: 0;
   max-width: 46ch;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--t-body);
 }
 #bellNote {
   font-family: var(--f-accent);
   font-style: italic;
-  font-size: 18px;
+  font-size: var(--t-lead);
   color: var(--muted);
   margin: 0;
 }
 #warnings {
   margin: 0;
   color: var(--warn);
-  font-size: 13px;
+  font-size: var(--t-note);
   max-width: 52ch;
 }
 .disc {
@@ -251,7 +263,7 @@ input[type="range"] {
   font-family: var(--f-accent);
   font-style: italic;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--t-body);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
@@ -267,7 +279,7 @@ input[type="range"] {
   background: none;
   border: 0;
   border-bottom: 1px solid transparent;
-  padding: 5px 9px;
+  padding: 4px 8px;
   cursor: pointer;
   color: var(--muted);
 }
@@ -286,15 +298,15 @@ input[type="range"] {
 }
 .bells {
   font-family: var(--f-display);
-  font-size: 19px;
+  font-size: var(--t-lead);
 }
 .bells .kept {
   font-style: italic;
 }
 .door {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
-  gap: 22px;
+  gap: 24px;
 }
 @media (max-width: 560px) {
   .bells {
@@ -328,15 +340,15 @@ input[type="range"] {
 .whead {
   display: flex;
   align-items: baseline;
-  gap: 18px;
-  padding: 6px 0 10px;
+  gap: 20px;
+  padding: 6px 0 12px;
   position: sticky;
   top: 0;
   background: var(--bg);
   z-index: 2;
 }
 .whead h2 {
-  font-size: 34px;
+  font-size: var(--t-head);
   font-weight: 400;
 }
 .whead .spacer {
@@ -344,11 +356,11 @@ input[type="range"] {
 }
 .lede {
   font-family: var(--f-display);
-  font-size: 21px;
+  font-size: var(--t-title);
   line-height: 1.4;
   color: var(--ink);
   max-width: 52ch;
-  margin: 2px 0 30px;
+  margin: 2px 0 32px;
 }
 .wgrid {
   display: grid;
@@ -369,7 +381,7 @@ input[type="range"] {
   gap: 40px;
 }
 .wsec h3 {
-  font-size: 25px;
+  font-size: var(--t-title);
   font-weight: 400;
   margin-bottom: 4px;
 }
@@ -378,16 +390,16 @@ input[type="range"] {
 }
 .hint {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-small);
   margin: 0 0 12px;
   max-width: 62ch;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 4px 20px;
   align-items: baseline;
-  margin: 2px 0 10px;
+  margin: 2px 0 12px;
 }
 .quiet.strong {
   color: var(--ink);
@@ -444,11 +456,11 @@ label.quiet {
 }
 
 details.sec {
-  padding: 0 0 10px;
+  padding: 0 0 12px;
 }
 details.sec summary {
   cursor: pointer;
-  padding: 10px 0 4px;
+  padding: 12px 0 4px;
   list-style: none;
   display: flex;
   justify-content: space-between;
@@ -460,7 +472,7 @@ details.sec summary::-webkit-details-marker {
 details.sec summary .label {
   font-family: var(--f-accent);
   font-style: italic;
-  font-size: 18px;
+  font-size: var(--t-lead);
   letter-spacing: 0;
   color: var(--muted);
   font-weight: 400;
@@ -480,13 +492,13 @@ details.sec[open] summary::after {
   align-items: baseline;
 }
 .ctl label {
-  font-size: 14px;
+  font-size: var(--t-small);
 }
 .ctl output {
   color: var(--muted);
   font-family: var(--f-accent);
   font-style: italic;
-  font-size: 16px;
+  font-size: var(--t-body);
 }
 .ctl input[type="range"] {
   grid-column: 1 / -1;
@@ -500,21 +512,21 @@ details.sec[open] summary::after {
 .ctl.changed label::after {
   content: " ·";
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 500;
 }
 select {
   border: 0;
   border-bottom: 1px solid var(--line);
   background: transparent;
-  padding: 3px 0;
+  padding: 4px 0;
 }
 .disabled-note {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--t-note);
   margin: 2px 0 6px;
 }
 .size {
-  gap: 18px;
+  gap: 20px;
   margin: 0 0 4px;
 }
 .size button {
@@ -531,16 +543,16 @@ select {
 .slots {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 .slot {
-  padding: 12px 14px;
+  padding: 12px 16px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 10px;
+  gap: 2px 12px;
   align-items: baseline;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--surface);
   border: 1px solid transparent;
 }
@@ -553,7 +565,7 @@ select {
   border-bottom: 1px solid transparent;
   background: none;
   font-family: var(--f-display);
-  font-size: 21px;
+  font-size: var(--t-title);
   padding: 0;
 }
 .slot input.name:focus {
@@ -562,7 +574,7 @@ select {
 .slot .meta {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--t-note);
 }
 @media (max-width: 560px) {
   .slots {
@@ -572,7 +584,7 @@ select {
 .playrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 6px 20px;
   align-items: baseline;
   margin-top: 12px;
 }
@@ -581,7 +593,7 @@ select {
   gap: 6px;
   align-items: center;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-small);
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
@@ -607,7 +619,7 @@ input[type="checkbox"] {
   padding: 4px 0;
   cursor: pointer;
   font-family: var(--f-display);
-  font-size: 19px;
+  font-size: var(--t-lead);
 }
 .saved li button.open:hover {
   color: var(--accent);
@@ -621,7 +633,7 @@ input[type="checkbox"] {
 }
 .saved .empty {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-small);
   padding: 0 0 6px;
 }
 
@@ -633,7 +645,7 @@ input[type="checkbox"] {
 .export {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
+  gap: 12px 16px;
 }
 .export .full {
   grid-column: 1 / -1;
@@ -641,8 +653,8 @@ input[type="checkbox"] {
 .export label {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 13px;
+  gap: 4px;
+  font-size: var(--t-note);
   color: var(--muted);
 }
 .export label.check {
@@ -658,14 +670,14 @@ input[type="checkbox"] {
   background: transparent;
   padding: 4px 0;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--t-body);
   color: var(--ink);
 }
 details.more summary {
   cursor: pointer;
   color: var(--muted);
-  font-size: 14px;
-  padding: 4px 0 10px;
+  font-size: var(--t-small);
+  padding: 4px 0 12px;
 }
 
 /* the bench: numbers, kept closed */
@@ -677,7 +689,7 @@ details.bench > summary {
   cursor: pointer;
   list-style: none;
   display: flex;
-  gap: 14px;
+  gap: 16px;
   align-items: baseline;
   padding: 16px 0;
   flex-wrap: wrap;
@@ -686,18 +698,18 @@ details.bench > summary::-webkit-details-marker {
   display: none;
 }
 details.bench > summary h3 {
-  font-size: 22px;
+  font-size: var(--t-title);
   font-weight: 400;
 }
 .benchbody {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 .benchbody h4 {
   margin: 0 0 4px;
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 500;
+  font-size: var(--t-small);
 }
 .benchbody label.check {
   display: flex;
@@ -708,7 +720,7 @@ details.bench > summary h3 {
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 6px 14px;
+  gap: 6px 16px;
 }
 .facts div {
   display: flex;
@@ -721,15 +733,15 @@ details.bench > summary h3 {
 }
 .wave2 canvas {
   background: var(--scope);
-  border-radius: var(--r);
+  border-radius: var(--r-s);
 }
 .btn {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: var(--r);
-  padding: 3px 9px;
+  border-radius: var(--r-s);
+  padding: 4px 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--t-note);
 }
 .btn:hover {
   border-color: var(--muted);
@@ -751,18 +763,18 @@ table {
   border-collapse: collapse;
   width: 100%;
   min-width: 820px;
-  font-size: 13px;
+  font-size: var(--t-note);
 }
 th,
 td {
   text-align: left;
-  padding: 3px 6px;
+  padding: 4px 6px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 th {
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 500;
+  font-size: var(--t-caption);
   color: var(--muted);
   cursor: pointer;
   user-select: none;
@@ -780,7 +792,7 @@ td input {
   width: 88px;
   border: 1px solid transparent;
   background: none;
-  border-radius: 3px;
+  border-radius: var(--r-s);
   padding: 2px 4px;
 }
 td input:hover,
@@ -792,18 +804,18 @@ td .grp {
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
-  margin-right: 5px;
+  border-radius: var(--r-s);
+  margin-right: 4px;
   vertical-align: middle;
 }
 td.acts {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 .origin {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 9px;
+  font-size: var(--t-caption);
+  padding: 2px 6px;
+  border-radius: var(--r-m);
   border: 1px solid var(--line);
   color: var(--muted);
 }
@@ -819,8 +831,8 @@ td.acts {
   bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   background: var(--ink);
   color: var(--bg);
-  padding: 8px 14px;
-  border-radius: var(--r);
+  padding: 8px 16px;
+  border-radius: var(--r-s);
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
@@ -875,7 +887,7 @@ td.acts {
   padding-top: calc(28px + env(safe-area-inset-top, 0px));
   display: flex;
   justify-content: center;
-  margin: 18px 0 38px;
+  margin: 20px 0 40px;
 }
 .logo {
   display: flex;
@@ -894,7 +906,7 @@ td.acts {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .wordmark .wm {
   font-family: var(--f-display);
@@ -912,7 +924,7 @@ td.acts {
 .wordmark .sub {
   font-family: var(--f-display);
   font-weight: 500;
-  font-size: 11px;
+  font-size: var(--t-caption);
   letter-spacing: 0.4em;
   color: var(--sagebrand);
   text-transform: uppercase;
@@ -963,8 +975,8 @@ td.acts {
 }
 .homenote {
   color: var(--muted);
-  font-size: 14px;
-  margin-top: 22px;
+  font-size: var(--t-small);
+  margin-top: 24px;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -987,8 +999,8 @@ td.acts {
   grid-template-columns: 48px 1fr 64px;
   align-items: center;
   gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px
-    max(10px, env(safe-area-inset-left, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px
+    max(12px, env(safe-area-inset-left, 0px));
 }
 .etitle {
   text-align: center;
@@ -1020,7 +1032,7 @@ td.acts {
   color: var(--sage);
   font-family: var(--f-display);
   font-weight: 300;
-  font-size: 22px;
+  font-size: var(--t-title);
   min-height: 32px;
 }
 .lengthrow input {
@@ -1051,7 +1063,7 @@ td.acts {
   display: block;
   color: var(--warn);
   font-family: var(--f-body);
-  font-size: 13px;
+  font-size: var(--t-note);
 }
 .play {
   width: 56px;
@@ -1155,7 +1167,7 @@ td.acts {
 .ann {
   font-family: var(--f-display);
   font-weight: 300;
-  font-size: 18px;
+  font-size: var(--t-lead);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -1167,20 +1179,20 @@ td.acts {
 .ann .len {
   display: block;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--t-small);
 }
 .ann .sub {
   color: var(--muted);
   font-family: var(--f-accent);
   font-style: italic;
-  font-size: 15px;
+  font-size: var(--t-small);
   margin-left: 8px;
 }
 .stamp {
   position: absolute;
   font-family: var(--f-display);
   font-weight: 300;
-  font-size: 16px;
+  font-size: var(--t-body);
   letter-spacing: 0.02em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -1189,7 +1201,7 @@ td.acts {
 }
 .scorebox {
   position: absolute;
-  border-radius: 22px;
+  border-radius: 22px; /* concentric with its 46 px glyph discs */
   background: color-mix(in srgb, var(--leaf) 20%, transparent);
   outline: none;
   -webkit-tap-highlight-color: transparent;
@@ -1202,7 +1214,7 @@ td.acts {
 .boxmark {
   position: absolute;
   color: var(--sage);
-  font-size: 22px;
+  font-size: var(--t-title);
   pointer-events: none;
 }
 .replabel {
@@ -1210,7 +1222,7 @@ td.acts {
   z-index: 1;
   font-family: var(--f-display);
   font-weight: 500;
-  font-size: 14px;
+  font-size: var(--t-small);
   line-height: 22px;
   /* the timeline's ink (see INK in notation.ts) */
   color: color-mix(in srgb, var(--sage) 75%, var(--bg));
@@ -1231,7 +1243,7 @@ td.acts {
   color: var(--muted);
   font-style: italic;
   font-family: var(--f-accent);
-  font-size: 17px;
+  font-size: var(--t-body);
   white-space: nowrap;
 }
 body.dragging {
@@ -1256,9 +1268,9 @@ body.dragging {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px;
+  padding: 12px;
   color: var(--ink);
-  font-size: 16px;
+  font-size: var(--t-body);
   background: color-mix(in srgb, var(--leaf) 45%, var(--bg));
 }
 .fab {
@@ -1329,7 +1341,7 @@ body.dragging {
 }
 .boxname {
   position: absolute;
-  font-size: 13px;
+  font-size: var(--t-note);
   color: var(--muted);
   white-space: nowrap;
   pointer-events: none;
@@ -1340,9 +1352,9 @@ body.dragging {
   bottom: 0;
   max-height: 62vh;
   overflow-y: auto;
-  padding: 8px max(18px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px))
-    max(18px, env(safe-area-inset-left, 0px));
-  border-radius: 16px 16px 0 0;
+  padding: 8px max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px))
+    max(20px, env(safe-area-inset-left, 0px));
+  border-radius: var(--r-l) var(--r-l) 0 0;
   z-index: 7;
 }
 .shead {
@@ -1356,7 +1368,7 @@ body.dragging {
   z-index: 1;
 }
 .shead h3 {
-  font-size: 26px;
+  font-size: var(--t-head);
   font-weight: 400;
   flex: 1;
   min-width: 0;
@@ -1365,7 +1377,7 @@ body.dragging {
   white-space: nowrap;
 }
 .prop {
-  padding: 10px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--line);
 }
 .prop > .ph {
@@ -1376,14 +1388,14 @@ body.dragging {
 }
 .prop > .ph label,
 .prop > .ph .pl {
-  font-size: 14px;
+  font-size: var(--t-small);
   color: var(--muted);
 }
 .prop > .ph .val {
   margin-left: auto;
   font-family: var(--f-accent);
   font-style: italic;
-  font-size: 17px;
+  font-size: var(--t-lead);
 }
 .prop select,
 .prop input[type="text"],
@@ -1391,13 +1403,13 @@ body.dragging {
   width: 100%;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: var(--r-m);
+  padding: 8px 12px;
   color: var(--ink);
 }
 .prop textarea {
   font-family: var(--f-body);
-  font-size: 16px;
+  font-size: var(--t-body);
   min-height: 120px;
   resize: vertical;
   line-height: 1.45;
@@ -1411,7 +1423,7 @@ body.dragging {
   border: 1px solid var(--line);
   background: none;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 4px 12px;
   cursor: pointer;
   color: var(--muted);
 }
@@ -1435,7 +1447,7 @@ body.dragging {
   width: 110px;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 8px;
+  border-radius: var(--r-m);
   padding: 6px 8px;
   color: var(--ink);
 }
@@ -1455,7 +1467,7 @@ body.dragging {
   position: relative;
   width: 84px;
   height: 56px;
-  border-radius: 6px;
+  border-radius: var(--r-m);
   overflow: hidden;
   background: var(--sunk);
 }
@@ -1487,7 +1499,7 @@ body.dragging {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  padding: 3px 0;
+  padding: 4px 0;
 }
 .files li span {
   flex: 1;
@@ -1502,13 +1514,13 @@ body.dragging {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 20px;
-  padding: 14px 0 4px;
+  padding: 16px 0 4px;
   border-top: 1px solid var(--line);
   /* the actions stay in reach, however long the sheet */
   position: sticky;
   bottom: calc(-24px - env(safe-area-inset-bottom, 0px));
   background: var(--surface);
-  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 1;
 }
 .actions2 .danger {
@@ -1523,8 +1535,8 @@ body.dragging {
   flex: 1;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: var(--r-m);
+  padding: 6px 12px;
   color: var(--ink);
 }
 
@@ -1538,13 +1550,13 @@ body.dragging {
     display: flex;
     justify-content: center;
     align-items: baseline;
-    gap: 14px;
+    gap: 16px;
   }
   .scorename {
-    font-size: 28px;
+    font-size: var(--t-head);
   }
   .lengthrow {
-    font-size: 20px;
+    font-size: var(--t-lead);
     min-height: 0;
   }
   /* across, the sheets run the full height at the right, over the header */
@@ -1554,7 +1566,7 @@ body.dragging {
   }
   /* across, the brand is smaller so the practices show */
   .hhead {
-    margin: 4px 0 14px;
+    margin: 4px 0 16px;
   }
   .logo {
     gap: 8px;
@@ -1603,7 +1615,7 @@ body.dragging {
   text-align: center;
   font-family: var(--f-display);
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--t-caption);
   letter-spacing: 0.32em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1618,7 +1630,7 @@ body.dragging {
   text-align: center;
   font-family: var(--f-display);
   font-weight: 300;
-  font-size: 18px;
+  font-size: var(--t-lead);
   letter-spacing: 0.08em;
   color: var(--ink);
   background: none;
@@ -1635,19 +1647,19 @@ body.dragging {
   right: 0;
   display: flex;
   justify-content: center;
-  gap: 18px;
+  gap: 20px;
   z-index: 3;
 }
 .player .pcontrols .quiet {
   min-width: 112px;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 20px;
   border-radius: 999px;
   border: 0;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   color: var(--ink);
   font-family: var(--f-display);
-  font-size: 17px;
+  font-size: var(--t-body);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   cursor: pointer;
 }
@@ -1681,7 +1693,7 @@ body.dragging {
 .player .media img {
   max-width: 100%;
   max-height: 100%;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1712,16 +1724,16 @@ body.dragging {
   background: var(--surface);
   font-family: var(--f-display);
   font-weight: 400;
-  font-size: 15px;
+  font-size: var(--t-small);
   letter-spacing: 0.06em;
   color: var(--muted);
-  padding: 14px 2px 6px;
+  padding: 16px 2px 6px;
   border-bottom: 1px solid var(--line);
 }
 .citem {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 60px;
   padding: 8px 2px;
   background: none;
@@ -1747,13 +1759,13 @@ body.dragging {
   gap: 2px;
 }
 .cname {
-  font-size: 16px;
+  font-size: var(--t-body);
 }
 .citem.kept .cname {
   font-style: italic;
 }
 .cnotes {
-  font-size: 13px;
+  font-size: var(--t-note);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1761,14 +1773,14 @@ body.dragging {
 }
 .clen {
   flex: none;
-  font-size: 14px;
+  font-size: var(--t-small);
   color: var(--muted);
 }
 .citem:hover .cname {
   color: var(--accent);
 }
 .cnone {
-  padding: 18px 2px;
+  padding: 20px 2px;
 }
 /* the + sheet: its title and search stay at the top; section titles stick under them */
 .catalog {
@@ -1787,12 +1799,12 @@ body.dragging {
 .csearch {
   width: 100%;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--bg);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--t-body);
   color: var(--ink);
 }
 /* Home: practices are the large rows */
@@ -1804,7 +1816,7 @@ body.dragging {
 }
 .clist.roomy .citem .cname {
   font-family: var(--f-display);
-  font-size: 20px;
+  font-size: var(--t-lead);
   letter-spacing: 0.01em;
 }
 .continue {
@@ -1812,10 +1824,10 @@ body.dragging {
   align-items: baseline;
   gap: 12px;
   width: 100%;
-  margin: 0 0 10px;
-  padding: 14px 16px;
+  margin: 0 0 12px;
+  padding: 16px 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: color-mix(in srgb, var(--leaf) 22%, var(--bg));
   color: var(--ink);
   cursor: pointer;
@@ -1827,7 +1839,7 @@ body.dragging {
 .continue .cname {
   flex: 1;
   font-family: var(--f-display);
-  font-size: 18px;
+  font-size: var(--t-lead);
 }
 /* the grip: the selected object's handle; the one place a drag in the score starts */
 .grip {
@@ -1869,7 +1881,7 @@ body.dragging {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-left: 10px;
+  margin-left: 12px;
   border-radius: 50%;
   background: var(--accent);
   vertical-align: middle;
@@ -1900,13 +1912,13 @@ body.dragging {
   background: none;
   text-align: center;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--t-body);
   padding: 0;
 }
 .stepper .count {
   min-width: 48px;
   text-align: center;
-  font-size: 16px;
+  font-size: var(--t-body);
   font-variant-numeric: tabular-nums;
 }
 .switch {
@@ -1941,7 +1953,7 @@ body.dragging {
   cursor: pointer;
   padding: 12px 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--t-small);
   list-style: none;
 }
 .more summary::-webkit-details-marker {
@@ -1963,12 +1975,12 @@ body.dragging {
 }
 .sheet input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-s);
   background: var(--line);
 }
 .sheet input[type="range"]::-moz-range-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-s);
   background: var(--line);
 }
 .sheet input[type="range"]::-webkit-slider-thumb {
@@ -1996,7 +2008,7 @@ body.dragging {
   left: 0;
   right: 0;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--t-small);
   color: var(--muted);
   pointer-events: none;
   z-index: 3;
@@ -2010,7 +2022,7 @@ body.dragging {
     display: grid;
     grid-template-columns: auto 1fr;
     column-gap: 28px;
-    row-gap: 10px;
+    row-gap: 12px;
     align-items: center;
     justify-items: center;
     padding-block: 8px 20px;
@@ -2025,7 +2037,7 @@ body.dragging {
     align-self: start;
   }
   #bellName {
-    font-size: 40px;
+    font-size: var(--t-display);
     margin-top: 0;
   }
 }

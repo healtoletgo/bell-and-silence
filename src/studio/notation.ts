@@ -115,13 +115,16 @@ export const pathOf = (node: HTMLElement): number[] => {
 };
 
 let measurer: CanvasRenderingContext2D | null = null;
-/** The width of a name as the notation sets it. */
-function nameWidth(name: string): number {
+/** The width of text in the display face, light, at a step of the type scale. */
+function textWidth(text: string, step: string): number {
   measurer ??= document.createElement('canvas').getContext('2d');
-  if (!measurer) return name.length * 10;
-  measurer.font = `300 18px ${cssVar('--f-display')}`;
-  return measurer.measureText(name).width;
+  const size = cssVar(step) || '16px';
+  if (!measurer) return text.length * Number.parseFloat(size) * 0.55;
+  measurer.font = `300 ${size} ${cssVar('--f-display')}`;
+  return measurer.measureText(text).width;
 }
+/** The width of a name as the notation sets it. */
+const nameWidth = (name: string): number => textWidth(name, '--t-lead');
 
 /** The timeline's ink: solid, so where strokes meet there is no darker seam. */
 const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
@@ -306,15 +309,19 @@ export function renderNotation(): Geometry {
   const far = land ? axis - 38 : width - 30;
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
+  // upright, the times share one right edge, set by the longest (the end), left of the braces
+  const longest = Math.ceil(textWidth(K.fmtClock(L.item.len ?? 0), '--t-body'));
+  const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
   const stamp = (m: number, t: number | null, key: string): void => {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
-    const st = el('div', 'stamp', K.fmtClock(t));
+    const text = K.fmtClock(t);
+    const st = el('div', 'stamp', text);
     st.dataset['key'] = `t:${key}`;
     place(
       st,
       m,
-      land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : 60,
+      land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
       land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
     );
   };
