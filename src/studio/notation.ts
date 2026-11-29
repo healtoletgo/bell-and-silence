@@ -113,6 +113,7 @@ export function renderNotation(): Geometry {
   const k = land && canvas.clientHeight > 520 ? 1.5 : 1;
   const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
   let main = land ? 60 : 34;
+  const PAD = 24 * k;
   const walk = (items: readonly Item[], scorePath: number[], depth: number, inRep: boolean): void => {
     maxDepth = Math.max(maxDepth, depth);
     items.forEach((it, i) => {
@@ -120,11 +121,14 @@ export function renderNotation(): Geometry {
       const start = main;
       if (it.kind === 'score') {
         const kids = it.children ?? [];
+        // room inside the box at both ends, where a repeat's arrow meets the line
+        main += PAD;
         walk(kids, it.path, depth + 1, inRep || it.repeat != null);
         if (!kids.length) {
           rows.push({ type: 'empty', it, main, size: SIZE.empty, depth: depth + 1, inRep });
           main += SIZE.empty;
         }
+        main += PAD;
         braces.push({ it, start, end: main, depth, inRep });
       } else {
         const type: RowType = it.kind === 'fill' ? 'fill' : it.kind === 'silence' ? 'silence' : 'event';
@@ -137,12 +141,18 @@ export function renderNotation(): Geometry {
     });
     drops.push({ score: scorePath, index: items.length, main, depth });
   };
+  // a whole score that repeats gets its arrow in a lane of its own, outside every box
+  const rootRep = L.item.children?.length ? K.repeatOf(S, L.item.id) : null;
+  const rootStart = main;
+  if (rootRep != null) main += PAD;
   walk(L.item.children ?? [], [], 0, false);
+  if (rootRep != null) main += PAD;
   const endMain = main;
   main += 40;
   // cross-axis geometry
   const braceW = 22;
-  const axis = (land ? 72 + 32 * k : 104) + braceW * maxDepth;
+  const lanes = maxDepth + (rootRep != null ? 1 : 0);
+  const axis = (land ? 72 + 32 * k : 104) + braceW * lanes;
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
   const place = (node: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
     const p = P(m, c);
@@ -209,7 +219,7 @@ export function renderNotation(): Geometry {
     place(
       el('div', 'stamp', K.fmtClock(t)),
       m,
-      land ? axis - 62 - braceW * maxDepth - (maxDepth ? 26 : 0) : 60,
+      land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : 60,
       land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
     );
   };
@@ -286,13 +296,63 @@ export function renderNotation(): Geometry {
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
     }
   }
-  if (last && last.type !== 'event' && L.item.known !== false) stamp(endMain, L.item.len);
+  if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len);
   // a score inside the score: a tinted box behind its items; a repeat, an arrow back to its start
   const backs: HTMLElement[] = [];
   const pt = (m: number, c: number): string => {
     const p = P(m, c);
     return `${p.x} ${p.y}`;
   };
+  /** A repeat: from the end, back along the side at `x`, into the line at the start, its count on it. */
+  const arrow = (
+    it: Item,
+    rep: number | 'all',
+    top: number,
+    bot: number,
+    x: number,
+    sel: boolean,
+    handle: boolean,
+  ): void => {
+    const r = 10;
+    const tip = axis - 5;
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute(
+      'd',
+      `M${pt(bot, axis)} L${pt(bot, x + r)} Q${pt(bot, x)} ${pt(bot - r, x)} L${pt(top + r, x)} Q${pt(top, x)} ${pt(top, x + r)} L${pt(top, tip)} M${pt(top - 5, tip - 7)} L${pt(top, tip)} L${pt(top + 5, tip - 7)}`,
+    );
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'var(--sage)');
+    path.setAttribute('stroke-width', sel ? '2.6' : '1.6');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    const lb = el('div', 'replabel', rep === 'all' ? (it.iterations ? `${it.iterations}×` : '…×') : `${rep}×`);
+    lb.title = rep === 'all' ? 'As many times as fit' : `Up to ${rep} times`;
+    place(lb, (top + bot) / 2, x);
+    if (!handle) return;
+    // a nested score's arrow is its handle on a touch screen (the whole score has none)
+    lb.dataset['path'] = pathAttr(it.path);
+    const hit = el('div', 'bracehit');
+    hit.dataset['path'] = pathAttr(it.path);
+    hit.title = K.displayName(S, it.id);
+    const h1 = P(top, x - 12);
+    const h2 = P(bot, x + 12);
+    Object.assign(hit.style, {
+      left: `${h1.x}px`,
+      top: `${h1.y}px`,
+      width: `${h2.x - h1.x}px`,
+      height: `${h2.y - h1.y}px`,
+    });
+    box.insertBefore(hit, lb);
+  };
+  if (rootRep != null && first && last) {
+    // the line reaches out past the first and last items to meet the arrow
+    const top = rootStart + 10;
+    const bot = endMain - 10;
+    line(top, first.type === 'event' ? first.main + first.size / 2 : first.main);
+    line(last.type === 'event' ? last.main + last.size / 2 : last.main + last.size, bot);
+    arrow(L.item, rootRep, top, bot, axis - braceW * lanes - 16, false, false);
+  }
   for (const b of braces) {
     const inset = 5 * b.depth;
     const m1 = b.start + 4 + inset;
@@ -314,41 +374,7 @@ export function renderNotation(): Geometry {
       if (K.isModified(S, b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);
       continue;
     }
-    // the return: from the score's end, back along its side, into the line at its start
-    const x = c1 + 14;
-    const top = m1 + 10;
-    const bot = m2 - 10;
-    const r = 10;
-    const tip = axis - 5;
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute(
-      'd',
-      `M${pt(bot, axis)} L${pt(bot, x + r)} Q${pt(bot, x)} ${pt(bot - r, x)} L${pt(top + r, x)} Q${pt(top, x)} ${pt(top, x + r)} L${pt(top, tip)} M${pt(top - 5, tip - 7)} L${pt(top, tip)} L${pt(top + 5, tip - 7)}`,
-    );
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', 'var(--sage)');
-    path.setAttribute('stroke-width', sel ? '2.6' : '1.6');
-    path.setAttribute('stroke-linecap', 'round');
-    path.setAttribute('stroke-linejoin', 'round');
-    svg.appendChild(path);
-    // the count sits on the arrow; the arrow is the score's handle on a touch screen
-    const label = rep === 'all' ? (b.it.iterations ? `${b.it.iterations}×` : '…×') : `${rep}×`;
-    const lb = el('div', 'replabel', label);
-    lb.dataset['path'] = pathAttr(b.it.path);
-    lb.title = rep === 'all' ? 'As many times as fit' : `Up to ${rep} times`;
-    place(lb, (top + bot) / 2, x);
-    const hit = el('div', 'bracehit');
-    hit.dataset['path'] = pathAttr(b.it.path);
-    hit.title = K.displayName(S, b.it.id);
-    const h1 = P(top, x - 12);
-    const h2 = P(bot, x + 12);
-    Object.assign(hit.style, {
-      left: `${h1.x}px`,
-      top: `${h1.y}px`,
-      width: `${h2.x - h1.x}px`,
-      height: `${h2.y - h1.y}px`,
-    });
-    box.insertBefore(hit, lb);
+    arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);
   }
   box.prepend(svg);
   // the boxes go under the ink, deepest last
