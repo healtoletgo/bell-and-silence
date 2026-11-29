@@ -58,7 +58,7 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
   },
   text: {
     plural: 'Texts',
-    // shown until the next text or image takes its place: it takes no time, like a strike
+    // shown until the next text takes its place: it takes no time, like a strike
     defaults: { icon: 'text', choices: [] },
     sheet: ['choices'],
     lengths: [],
@@ -67,6 +67,8 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
   },
   image: {
     plural: 'Images',
+    // the scene, until the next image takes its place: a picture, or one the player draws
+    // (`scene:hills`, `scene:colour:#rrggbb`); takes no time
     defaults: { icon: 'image', choices: [] },
     sheet: ['choices'],
     lengths: [],

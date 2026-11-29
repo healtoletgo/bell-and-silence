@@ -1511,7 +1511,8 @@ body.dragging {
   overflow: hidden;
   background: var(--sunk);
 }
-.thumbs img {
+.thumbs img,
+.thumbs canvas {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1640,11 +1641,21 @@ body.dragging {
   position: fixed;
   inset: 0;
   z-index: 14;
-  background: linear-gradient(var(--sky1), var(--sky2) 70%);
+  /* the scene emerges from black and dissolves into it */
+  background: #000;
   overflow: hidden;
 }
+/* each group of words takes its colour, and a halo that follows its letters only when it needs
+   one, from what is under it (legible.ts) */
+.player .px,
+.player .pname,
+.player .pnext,
+.player .ptime,
+.player .media p {
+  filter: var(--w-halo, none);
+}
 .player .px {
-  color: var(--sky-ink, var(--ink));
+  color: var(--w-ink, #f7f2e6);
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
   left: max(14px, env(safe-area-inset-left, 0px));
@@ -1667,7 +1678,7 @@ body.dragging {
   font-size: var(--t-caption);
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--sky-muted, var(--muted));
+  color: var(--w-ink, #f7f2e6);
   pointer-events: none;
   z-index: 2;
 }
@@ -1681,7 +1692,7 @@ body.dragging {
   font-weight: 300;
   font-size: var(--t-lead);
   letter-spacing: 0.08em;
-  color: var(--sky-ink, var(--ink));
+  color: var(--w-ink, #f7f2e6);
   background: none;
   border: 0;
   cursor: pointer;
@@ -1731,12 +1742,14 @@ body.dragging {
   place-items: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.2s ease;
+  /* words emerge gently and dissolve more slowly still */
+  transition: opacity 3.5s ease;
   text-align: center;
   z-index: 2;
 }
 .player .media.show {
   opacity: 1;
+  transition-duration: 2.5s;
 }
 .player .media p {
   font-family: var(--f-accent);
@@ -1745,18 +1758,12 @@ body.dragging {
   line-height: 1.4;
   max-width: 26ch;
   margin: 0;
-  /* the sky's tone, warming toward the sun */
-  color: var(--sky-ink, var(--ink));
-  background: linear-gradient(var(--sun-ang, 180deg), var(--sky-ink, var(--ink)) 20%, var(--sky-near, var(--ink)));
+  /* the words' own tone, warming toward the scene's light */
+  color: var(--w-ink, #f7f2e6);
+  background: linear-gradient(var(--sun-ang, 180deg), var(--w-ink, #f7f2e6) 20%, var(--w-near, var(--w-ink, #f7f2e6)));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-}
-.player .media img {
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: var(--r-m);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
 }
 @media (prefers-reduced-motion: reduce) {
   .player .media {
@@ -2075,7 +2082,7 @@ body.dragging {
   right: 0;
   text-align: center;
   font-size: var(--t-small);
-  color: var(--sky-muted, var(--muted));
+  color: var(--w-ink, #f7f2e6);
   pointer-events: none;
   z-index: 3;
   font-variant-numeric: tabular-nums;

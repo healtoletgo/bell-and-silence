@@ -1,14 +1,15 @@
-// The player: a sky, three hills, and the sun crossing its arc over the practice. A bell sends sound
-// arcs up from the sun, and the sun's halo follows the real output level.
+// The player: the scene (scene.ts: an image, or Rolling hills before any), the words over it
+// (legible.ts), the controls, and the clock that runs the practice.
 
 import * as B from '../bells/index.ts';
-import { $, closest, cssVar, ctx2d, el, KEY_OWNERS, reason, toast } from '../dom.ts';
+import { $, closest, ctx2d, el, KEY_OWNERS, reason, toast } from '../dom.ts';
 import { linToDb, type Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
-import { css, type DayColours, mix, rgb, skyAt } from './sky.ts';
+import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
 import { lengthOf, needsText, S } from './store.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
@@ -36,8 +37,10 @@ interface Playing {
   held: number;
   /** the position last drawn, so a strike draws its ripples once */
   drawn: number;
-  /** the text or image event showing, by index */
+  /** the text event showing, by index */
   showing: number;
+  /** the scenes: the image reached, crossfading */
+  stage: Stage;
   peak: number;
   glow: number;
   ripples: number[];
@@ -88,6 +91,7 @@ async function startPlayer(id: string, len: number): Promise<void> {
     held: 0,
     drawn: 0,
     showing: -1,
+    stage: new Stage(),
     peak: 1e-9,
     glow: 0,
     ripples: [],
@@ -235,29 +239,29 @@ function renderNext(p: Playing, pos: number): void {
   // only when it changes (this runs every frame)
   if (n.textContent !== text) n.textContent = text;
 }
-/** The text or image showing: the last one reached; it stays until the next takes its place. */
-function mediaAt(p: Playing, pos: number): number {
+/** The last event of a kind reached: a text lasts until the next text, an image until the next image. */
+function lastAt(p: Playing, pos: number, kind: 'text' | 'image'): number {
   let found = -1;
   p.L.events.forEach((ev, i) => {
-    if ((ev.kind === 'text' || ev.kind === 'image') && ev.t <= pos) found = i;
+    if (ev.kind === kind && ev.t <= pos) found = i;
   });
   return found;
 }
-/** How long a text or image takes to fade out, and the next to fade in (the CSS transition's). */
-const FADE_MS = 1200;
+/** How long a text takes to dissolve before the next emerges (the CSS transition's). */
+const FADE_MS = 3500;
 let swap = 0;
 const still = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** The text or image changes: the one showing fades out, then the next fades in. */
-function showMedia(p: Playing, i: number): void {
+/** The text changes: the one showing dissolves, then the next emerges. */
+function showText(p: Playing, i: number): void {
   p.showing = i;
   const m = $('pMedia');
   clearTimeout(swap);
   if (m.classList.contains('show') && !still()) {
     m.classList.remove('show');
-    swap = window.setTimeout(() => fillMedia(p, i), FADE_MS);
-  } else fillMedia(p, i);
+    swap = window.setTimeout(() => fillText(p, i), FADE_MS);
+  } else fillText(p, i);
 }
-function fillMedia(p: Playing, i: number): void {
+function fillText(p: Playing, i: number): void {
   const m = $('pMedia');
   const ev = p.L.events[i];
   if (!ev || player !== p) {
@@ -265,25 +269,41 @@ function fillMedia(p: Playing, i: number): void {
     return;
   }
   m.textContent = '';
-  if (ev.kind === 'text') m.appendChild(el('p', null, typeof ev.choice === 'string' ? ev.choice : ''));
-  else if (typeof ev.choice === 'object' && ev.choice) {
-    const img = el('img');
-    img.alt = '';
-    void mediaUrl(ev.choice).then((u) => {
-      img.src = u;
-    });
-    m.appendChild(img);
-  }
-  void m.offsetWidth; // start from transparent, so it fades in
+  m.appendChild(el('p', null, typeof ev.choice === 'string' ? ev.choice : ''));
+  void m.offsetWidth; // start from transparent, so it emerges
   m.classList.add('show');
+}
+/** The scene at a position: the image reached, or before any, the catalog's Rolling hills. */
+function sceneAt(p: Playing, pos: number): { key: string; spec: SceneSpec } | null {
+  const i = lastAt(p, pos, 'image');
+  const choice = i >= 0 ? p.L.events[i]?.choice : (K.resolve(S, DEFAULT_SCENE, 'choices') ?? [])[0];
+  if (!choice || typeof choice !== 'object') return null;
+  return { key: i >= 0 ? `e${i}` : 'default', spec: sceneOf(choice) };
+}
+
+// ---------- the words over the scene ----------
+const WORDS = ['pClose', 'pName', 'pNext', 'pMedia', 'pTime'] as const;
+let wordsState: Words[] = [];
+let judged = 0;
+let lastMs = 0;
+/** The box the words actually take (their text, not their full-width row). */
+function wordsBox(e: HTMLElement): DOMRect | null {
+  if (e.hidden || !e.textContent?.trim()) return e.querySelector('svg') ? e.getBoundingClientRect() : null;
+  const r = document.createRange();
+  r.selectNodeContents(e);
+  const b = r.getBoundingClientRect();
+  return b.width && b.height ? b : null;
 }
 
 function drawPlayer(nowMs: number): void {
   const p = player;
   if (!p || $('player').hidden) {
     frame = 0;
+    lastMs = 0;
     return;
   }
+  const dt = lastMs ? (nowMs - lastMs) / 1000 : 0;
+  lastMs = nowMs;
   const cv = $('pRing');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = cv.clientWidth;
@@ -292,12 +312,11 @@ function drawPlayer(nowMs: number): void {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
-  const g = ctx2d(cv);
+  const g = ctx2d(cv, { willReadFrequently: true });
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
   const t = posOf(p);
   const total = p.L.length || 0;
-  // strikes between the last frame and this one send up their arcs; texts and images follow the position
+  // strikes between the last frame and this one start their resonance; the text follows the position
   if (p.state === 'playing' && p.run) {
     // the clock itself, not the position: before a run's first sound the position waits at its start
     const clock = B.now() - p.run.t0;
@@ -308,116 +327,35 @@ function drawPlayer(nowMs: number): void {
       }
     if (clock >= p.drawn) p.drawn = clock + 1e-9;
   }
-  const showing = mediaAt(p, t);
-  if (showing !== p.showing) showMedia(p, showing);
+  const showing = lastAt(p, t, 'text');
+  if (showing !== p.showing) showText(p, showing);
   renderNext(p, t);
   // the controls change as the position passes the closing and the end
   renderControls();
-  const u = total > 0 ? Math.min(1, t / total) : 0;
   const lvl = B.level();
   p.peak = Math.max(p.peak, lvl);
   const target = lvl > 1e-7 ? Math.min(1, Math.max(0, (linToDb(lvl / p.peak) + 60) / 60)) : 0;
   p.glow += (target - p.glow) * 0.2;
-  // the sun's path: a shallow arc from the left horizon to the right. It rises just peeking over
-  // the hills and sets below them, and the sky follows it through the day
-  const horizon = H * 0.7;
-  const cx = W / 2;
-  const rx = Math.min(W * 0.42, 520);
-  const ry = Math.min(H * 0.42, 340);
-  const ang = Math.PI * (1 - u);
-  const sx = cx + rx * Math.cos(ang);
-  const r = Math.max(12, Math.min(W, H) * 0.028);
-  const lift = ry * 0.92;
-  const ridge = (x: number): number => hillY(x, W, horizon - 4, H * 0.035, 0.6);
-  // its centre's height over the ridge: half a radius under it at the start, well under at the end
-  const heightAt = (k: number): number => -r * (0.5 + 1.3 * k) + lift * Math.sin(Math.PI * k);
-  const above = heightAt(u);
-  const sy = ridge(sx) - above;
-  const sky = skyAt(above / lift, dayColours());
-  const sg = g.createLinearGradient(0, 0, 0, horizon);
-  sg.addColorStop(0, css(sky.top));
-  sg.addColorStop(1, css(sky.horizon));
-  g.fillStyle = sg;
-  g.fillRect(0, 0, W, H);
-  if (sky.glow > 0.01) {
-    const R = Math.max(W, H) * 0.6;
-    const gl = g.createRadialGradient(sx, sy, r, sx, sy, R);
-    gl.addColorStop(0, css(sky.sun, 0.45 * sky.glow));
-    gl.addColorStop(1, css(sky.sun, 0));
-    g.fillStyle = gl;
-    g.fillRect(0, 0, W, H);
-  }
-  if (sky.stars > 0.01) drawStars(g, W, horizon, sky.stars, still() ? 0 : nowMs);
-  skyWords(sky, sx, sy);
-  g.setLineDash([2, 7]);
-  g.strokeStyle = css(sky.muted);
-  g.globalAlpha = 0.35;
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let k = 0; k <= 64; k++) {
-    const x = cx - rx * Math.cos((Math.PI * k) / 64);
-    const y = ridge(x) - heightAt(k / 64);
-    if (k) g.lineTo(x, y);
-    else g.moveTo(x, y);
-  }
-  g.stroke();
-  g.setLineDash([]);
-  g.globalAlpha = 1;
-  const gilded = css(sky.sun);
-  // halo with the sound
-  if (p.glow > 0.003) {
-    const gr = g.createRadialGradient(sx, sy, r, sx, sy, r * 9);
-    gr.addColorStop(0, gilded);
-    gr.addColorStop(1, 'transparent');
-    g.globalAlpha = 0.35 * p.glow * p.glow;
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(sx, sy, r * 9, 0, 7);
-    g.fill();
-    g.globalAlpha = 1;
-  }
-  // sound arcs rising from the sun after each strike
   p.ripples = p.ripples.filter((r0) => nowMs - r0 < 4200);
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    for (const r0 of p.ripples) {
-      const k = (nowMs - r0) / 4200;
-      g.strokeStyle = cssVar('--accent');
-      g.lineWidth = 1.6;
-      g.lineCap = 'round';
-      for (const off of [0, 0.14, 0.28]) {
-        const kk = k - off;
-        if (kk <= 0) continue;
-        g.globalAlpha = (1 - kk) * 0.55;
-        g.beginPath();
-        g.arc(sx, sy, r * 1.8 + kk * Math.min(W, H) * 0.22, Math.PI * 1.18, Math.PI * 1.82);
-        g.stroke();
-      }
-    }
-  g.globalAlpha = 1;
-  g.fillStyle = gilded;
-  g.beginPath();
-  g.arc(sx, sy, r, 0, 7);
-  g.fill();
-  // the hills, in front of the sun as it sets
-  const hill = (y0: number, amp: number, phase: number, color: string, alpha: number): void => {
-    g.fillStyle = color;
-    g.globalAlpha = alpha;
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) g.lineTo(x, hillY(x, W, y0, amp, phase));
-    g.lineTo(W, H);
-    g.closePath();
-    g.fill();
-    g.globalAlpha = 1;
+  const sc = sceneAt(p, t);
+  if (sc) p.stage.show(sc.key, sc.spec);
+  const complete = total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
+  const signals: Signals = {
+    progress: total > 0 ? Math.min(1, t / total) : 0,
+    strikes: p.ripples,
+    level: p.glow,
+    now: nowMs,
+    W,
+    H,
+    still: still(),
   };
-  hill(horizon - 4, H * 0.035, 0.6, css(sky.hills[0]), 1);
-  hill(horizon + H * 0.08, H * 0.03, 2.1, css(sky.hills[1]), 1);
-  hill(horizon + H * 0.17, H * 0.025, 4.0, css(sky.hills[2]), 0.85);
+  const light = p.stage.draw(g, signals, dt, complete);
+  readWords(g, dpr, nowMs, light, dt);
   const left = Math.max(0, total - t);
   $('pTime').textContent =
     p.state === 'preparing'
       ? 'preparing'
-      : total > 0 && left <= 0 && (!p.run || B.now() - p.run.t0 >= total)
+      : complete
         ? 'complete'
         : !showTime
           ? p.state === 'paused'
@@ -428,58 +366,29 @@ function drawPlayer(nowMs: number): void {
             : '';
   frame = requestAnimationFrame(drawPlayer);
 }
-
-/** A hill's ridge at x. */
-function hillY(x: number, W: number, y0: number, amp: number, phase: number): number {
-  return (
-    y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + phase) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2)
-  );
-}
-/** The theme's midday, read from its colours. */
-function dayColours(): DayColours {
-  return {
-    sky1: rgb(cssVar('--sky1')),
-    sky2: rgb(cssVar('--sky2')),
-    hills: [rgb(cssVar('--hill1')), rgb(cssVar('--hill2')), rgb(cssVar('--hill3'))],
-    sun: rgb(cssVar('--gilded')),
-  };
-}
-// the stars: the same sky every time (a fixed seed), above the hills
-const STARS = (() => {
-  let seed = 7;
-  const next = (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  return Array.from({ length: 160 }, () => ({ x: next(), y: next() ** 1.4, r: 0.4 + next() * 1.1, ph: next() * 7 }));
-})();
-function drawStars(g: CanvasRenderingContext2D, W: number, horizon: number, out: number, ms: number): void {
-  g.fillStyle = '#fff8e8';
-  for (const st of STARS) {
-    // lower stars come out last, and each one twinkles a little
-    const a = out * (1 - st.y * 0.6) * (0.75 + 0.25 * Math.sin(ms / 900 + st.ph * 3));
-    if (a <= 0.01) continue;
-    g.globalAlpha = a;
-    g.beginPath();
-    g.arc(st.x * W, st.y * horizon * 0.95, st.r, 0, 7);
-    g.fill();
+/** The words read the scene under them a few times a second, and ease every frame. */
+function readWords(g: CanvasRenderingContext2D, dpr: number, nowMs: number, light: Light | null, dt: number): void {
+  if (!wordsState.length) wordsState = WORDS.map((id) => words($(id)));
+  const origin = g.canvas.getBoundingClientRect();
+  if (nowMs - judged > 250) {
+    judged = nowMs;
+    for (const w of wordsState) {
+      const box = wordsBox(w.el);
+      if (box) judge(w, sample(g, box, origin, dpr));
+    }
   }
-  g.globalAlpha = 1;
-}
-/** The words on the sky take its tone: they read against it, and lean warm toward the sun. */
-let lastWords = '';
-function skyWords(sky: ReturnType<typeof skyAt>, sx: number, sy: number): void {
-  const pl = $('player');
-  const m = $('pMedia').getBoundingClientRect();
-  const deg = (Math.atan2(sx - (m.left + m.width / 2), -(sy - (m.top + m.height / 2))) * 180) / Math.PI;
-  const words = `${css(sky.ink)}|${css(sky.muted)}|${css(mix(sky.ink, sky.sun, 0.6))}|${Math.round(deg)}`;
-  if (words === lastWords) return;
-  lastWords = words;
-  const [ink, muted, near, a] = words.split('|');
-  pl.style.setProperty('--sky-ink', ink ?? '');
-  pl.style.setProperty('--sky-muted', muted ?? '');
-  pl.style.setProperty('--sky-near', near ?? '');
-  pl.style.setProperty('--sun-ang', `${a}deg`);
+  for (const w of wordsState) settle(w, dt, still(), light?.colour);
+  // the guidance leans warm toward the scene's light
+  const m = wordsBox($('pMedia'));
+  if (light && m) {
+    const deg = Math.round(
+      (Math.atan2(light.x - (m.left - origin.left + m.width / 2), -(light.y - (m.top - origin.top + m.height / 2))) *
+        180) /
+        Math.PI,
+    );
+    const a = `${deg}deg`;
+    if ($('player').style.getPropertyValue('--sun-ang') !== a) $('player').style.setProperty('--sun-ang', a);
+  }
 }
 
 function stopPlayer(silent: boolean): void {

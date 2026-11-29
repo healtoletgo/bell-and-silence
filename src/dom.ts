@@ -173,8 +173,8 @@ export const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /** A 2D context, which every canvas here has. */
-export function ctx2d(cv: HTMLCanvasElement): CanvasRenderingContext2D {
-  const g = cv.getContext('2d');
+export function ctx2d(cv: HTMLCanvasElement, opts?: CanvasRenderingContext2DSettings): CanvasRenderingContext2D {
+  const g = cv.getContext('2d', opts);
   if (!g) throw new Error('no 2D canvas');
   return g;
 }

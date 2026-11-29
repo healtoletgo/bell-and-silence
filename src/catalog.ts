@@ -121,6 +121,16 @@ const svg = (name: string, body: string): Media => ({
   src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#f4efe4"/>${body}</svg>`)}`,
 });
 const ink = 'fill="none" stroke="#5d5a4c" stroke-width="2" stroke-linecap="round"';
+// scenes the player draws: an image's choice names one in its src (scene.ts). Rolling hills is the
+// scene before any image; Darkness is a colour
+proto('image:hills', 'image', {
+  name: 'Rolling hills',
+  choices: [{ name: 'Rolling hills', src: 'scene:hills' }],
+});
+proto('image:darkness', 'image', {
+  name: 'Darkness',
+  choices: [{ name: 'Darkness', src: 'scene:colour:#000000' }],
+});
 proto('image:horizons', 'image', {
   name: 'Horizons',
   choices: [
@@ -359,6 +369,8 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:reflection': 'A question to rest with.',
   'text:micropractice': 'A small invitation to notice what is here.',
   'text:yours': 'One line to start from: change it to your own.',
+  'image:hills': 'The sky, the hills and the sun crossing them: the scene before any other.',
+  'image:darkness': 'Black, and nothing else.',
   'image:yours': 'A plain picture to start from: add your own.',
   'text:quote': 'A few words from an old voice.',
   'image:horizons': 'Hills under a wide sky, to rest the eyes on.',

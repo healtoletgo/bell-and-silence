@@ -22,6 +22,7 @@ import {
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
+import { drawScene, isDrawn, sceneOf } from './scene.ts';
 import { baseOf, doc, isDraft, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
@@ -599,13 +600,8 @@ function choicesEditor(c: Ctx): void {
       const th = el('div', 'thumbs');
       media.forEach((m, i) => {
         const f = el('figure');
-        const img = el('img');
-        img.alt = m.name;
-        void mediaUrl(m).then((u) => {
-          img.src = u;
-        });
         f.append(
-          img,
+          thumb(m),
           removeButton(m, () => setList(without(i))),
         );
         th.appendChild(f);
@@ -702,4 +698,24 @@ function repeatEditor(c: Ctx): void {
   body.appendChild(fit);
   const said = rep === 'all' ? 'As many times as fit' : n === 1 ? 'Plays once' : `Plays ${n} times, as time allows`;
   c.row('Repeat', ['repeat'], body, said);
+}
+
+/** An image choice, small: a picture's file, or the scene drawn as it stands in the middle of a practice. */
+function thumb(m: Media): HTMLElement {
+  if (isDrawn(m)) {
+    const cv = el('canvas');
+    cv.width = 320;
+    cv.height = 200;
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', m.name);
+    const g = cv.getContext('2d');
+    if (g) drawScene(g, sceneOf(m), { progress: 0.4, strikes: [], level: 0, now: 0, W: 320, H: 200, still: true });
+    return cv;
+  }
+  const img = el('img');
+  img.alt = m.name;
+  void mediaUrl(m).then((u) => {
+    img.src = u;
+  });
+  return img;
 }

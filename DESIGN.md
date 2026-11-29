@@ -228,8 +228,8 @@ once, in code, beside its root.
 |---|---|---|
 | bell | the acoustic bell (modes), every characteristic, mallet (force, hardness) | 0: a strike is an instant; its sound rings on over what follows |
 | silence | length: a random range *a*–*b* (*a* = *b* is exact), or **fill** | as set |
-| text | texts (a list; several means one chosen at random each time) | 0, like a strike: it shows until the next text or image takes its place |
-| image | images (a list, chosen the same way) | 0, the same; the time around it is silences |
+| text | texts (a list; several means one chosen at random each time) | 0, like a strike: it shows until the next text takes its place |
+| image | images (a list, chosen the same way) | 0: the scene (a picture, or one the player draws: Rolling hills, Darkness) until the next image |
 | sound | sounds (a list of audio files, chosen the same way) | the chosen file's length |
 | score | contents (an ordered list of objects), repeat (none, up to *n*, or as many as fit), length (used when it is played on its own) | from its contents |
 
@@ -666,3 +666,123 @@ bell, with nothing that takes time between them (texts and images take none), wa
 piece that begins with one) and in repeats (a run that ends and begins with a strike waits after
 each run). It is part of the layout (src/score/time.ts `strikeGaps`), so ranges, required time,
 the editor's times and playback agree. One number for now; it may become a setting.
+
+# Living world
+
+Reviewed by orin (approve with changes; the changes are applied below).
+
+Source: a long brief from Shawn ("Living Images, Reactive Environments, Meditation Visualization and
+Adaptive Interface Rendering"). This page maps it onto the app's existing language and says what
+gets built first.
+
+## The app today (the language this extends)
+
+- Six kinds: bell, silence, text, image, sound, score. Prototype objects: `{id, proto, own}`; a
+  catalog object is a prototype; instances override properties. One property key means one thing.
+- text and image take no time: each is shown until the next text **or image** takes its place
+  (one media slot in the middle of the player). An image's `choices` are Media `{name, src}` (a
+  URL, an inline SVG data URL, or a kept file); one is chosen at random each time.
+- The player draws one fixed scene on a canvas: sky, three hills, the sun crossing an arc over the
+  practice's length, stars when it sets, sound arcs from the sun at each strike. Text colour is
+  picked light or dark from the sky.
+
+## Decisions
+
+### 1. An image is the scene (no new kind)
+The image kind becomes the visual environment rather than a picture in the middle. Texts and
+images no longer share one slot: **an image lasts until the next image**, **a text until the next
+text** (each kind is its own layer). The same persistence rule as today, per kind.
+
+The brief's five "image categories" are not a new property ("image type") or a new choice
+shape. A choice stays Media `{name, src}`; a scene the app draws is named in its src, as kept files
+are (`asset:<id>`): `scene:hills`, `scene:ocean`, `scene:colour:#rrggbb`, read at one parse point
+(`sceneOf`, src/studio/scene.ts).
+
+- Static image: a picture file, shown full-bleed (cover).
+- Video: a video file (later phase; decided by the file).
+- Live image: `scene:hills`, `scene:ocean`: drawn by a renderer.
+- Solid colour / Darkness: `scene:colour:#000000`. Darkness is the built-in `image:darkness`.
+
+Built-ins: `image:hills` "Rolling hills" (the default), `image:ocean` "Ocean" (phase 3),
+`image:darkness` "Darkness". Existing pictures (`image:horizons`, `image:yours`) stay, now
+full-bleed.
+
+**Default:** before the first image in a practice, the scene is the catalog's `image:hills`
+(resolved, not a copy of its settings in the player). An explicit image
+(Darkness included) replaces it. No author action needed; the editor shows nothing for the default
+(an implicit object in the notation would be a second way to say "hills"; opening Rolling hills
+from the + sheet is the one way to choose or customise it).
+
+Renderer-specific settings (terrain seed, wave activity, breathing amplitude) are **not** in this
+phase; when they come they are properties of image objects resolved through the prototype chain like
+every other property.
+
+### 2. Breathing: a new kind, `breath` (phase 2)
+A breathing pattern is chosen, named, saved and placed in a score, and lasts until another takes
+its place: the shape of text and image. So it is a kind. Four properties, each inheriting on its
+own (as force, contact and shape do): `inhale`, `holdIn`, `exhale`, `holdOut` (seconds; holds may
+be 0). One stated rule: a breath whose inhale and exhale are both 0 is no breathing (the built-in
+"No breathing"; a user who zeroes their own gets the same). A breath takes no time in the score
+and has no strike gap. The engine eases expansion 0..1 by cosine, holds still, retargets without
+a jump, and fades its amplitude in and out over about a cycle.
+
+### 3. Signals: one frame, many listeners
+Each animation frame the player computes one read-only `Signals` value and hands it to every live
+renderer showing (two during a crossfade):
+
+```
+{ progress 0..1, elapsed, total, breath: {expansion 0..1, amplitude 0..1, phase},
+  strikes: times of strikes so far (for resonance), playing: boolean, reducedMotion, W, H }
+```
+
+Renderers never schedule anything; the score and the clock do. A strike is one event however
+many renderers draw it.
+
+### 4. Continuity: one easing primitive
+`src/studio/ease.ts`: a critically damped spring `{value, velocity}` with `toward(target, dt,
+seconds)`. Retargeting keeps velocity, so nothing jumps. Everything visual that changes goes
+through it: scene opacities (emergence from black 8 s, crossfade 8 s, final dissolve 12 s), text
+ink and shadow, breathing amplitude, pause (motion settles over ~1 s; the clock stops at once).
+
+### 5. Legible words: silhouette contrast, continuous
+The words (title, next, guidance, time, controls' labels) take their colour and a halo that
+follows the letters (CSS `text-shadow` / `drop-shadow`, no offset), from the pixels actually under
+them: the scene canvas is sampled (luminance min, max, mean, spread) under each element's box a few
+times a second. The target is the smallest treatment that reaches 4.5:1 against the darkest and
+lightest pixels: first the ink colour (a continuous blend from light to dark, not a switch), then a
+halo of the opposite tone whose strength grows with the spread. Ink and halo ease (decision 4)
+together; the halo strengthens before the ink crosses over. No ovals, no scrims, no cards. A plain
+light or dark scene gets no halo.
+
+### 6. Rolling hills, kept and grown
+Same composition. The day gets a real blue: dawn violet, rose/amber/gold sunrise, luminous blue
+day (its own palette, not the theme's beige), warm sunset, lavender twilight, indigo night, stars.
+Breathing: the hills swell (each layer by its own amount) with the expansion. Bells: the sun's
+arcs, as now.
+
+## Phases
+
+1. Ease, signals, scene compositor (black emergence, crossfade, final dissolve), image as scene
+   (Media cover, colour, darkness, hills), separate text and image layers, the new day palette,
+   continuous silhouette contrast.
+2. `breath` kind and engine; hills swell; a tap on the scene shows a small session sheet to turn
+   breathing on/off or choose a pattern for this session only.
+3. Ocean (water, sun and star reflections, rising water with breath, optional text reflection).
+4. Video images; independent breathing pictures (atmospheric light, orb) for scenes that do not
+   breathe; mountains, meadow, space, earth.
+Heartbeat: no source exists; not built. Recorded as open.
+
+## Language check
+- Words: **image** keeps its word and gains its full meaning (the scene); **scene** is a new word
+  for the procedural/colour form of an image's choice; **breath** is a new kind; **inhale, full,
+  exhale, empty** new property keys; **Darkness**, **Rolling hills**, **Ocean**, **Gentle /
+  Equal / Box breathing**, **No breathing** are catalog names, not words.
+- Kinds: image (choice form grows), breath (new): named, saved, placed, duplicated, restored,
+  deleted like every kind.
+- Kernel: breath reduces to the existing timeless-event shape (takes no time, lasts until the next
+  of its kind); the kernel grows by one kind and one choice form.
+- Second paths: removed: text and image sharing one slot (each kind now its own layer). Avoided:
+  an "image type" property beside the choice; a "disable breathing" verb beside `breath:none`; an
+  implicit default object in the editor beside choosing Rolling hills.
+- Holes: closed: images as environments; breathing; continuous contrast. Open: heartbeat, video,
+  per-image settings, application-level breathing preferences.
