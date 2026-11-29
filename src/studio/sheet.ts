@@ -86,7 +86,7 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
 };
 
 /** A sheet's header, the same on every sheet: its glyph (if any), its title, and × to close it. */
-function sheetHead(glyph: Node | null, title: string, ...extra: HTMLElement[]): HTMLElement {
+export function sheetHead(glyph: Node | null, title: string, ...extra: HTMLElement[]): HTMLElement {
   const head = el('div', 'shead');
   const x = iconButton('close', 'Close', () => {
     ui.panel = 'none';
@@ -318,7 +318,7 @@ function actions(c: Ctx): void {
 }
 
 // ---------- small controls ----------
-function seg<T extends string>(
+export function seg<T extends string>(
   options: readonly (readonly [string, T])[],
   current: T,
   onPick: (v: T) => void,
@@ -369,7 +369,7 @@ function lenStep(v: number, up: boolean): number {
   return step(up ? v : Math.max(0, v - 1));
 }
 /** − value +: the one stepper, for lengths and repeat counts; `down` is null at the bottom. */
-function stepper(
+export function stepper(
   value: HTMLElement,
   down: (() => void) | null,
   up: () => void,
@@ -382,7 +382,7 @@ function stepper(
   return d;
 }
 /** A length that steps, and can be typed. */
-function lenStepper(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLDivElement {
+export function lenStepper(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLDivElement {
   return stepper(
     timeInput(seconds, onSet, label),
     seconds > 5 ? () => onSet(Math.max(5, seconds - lenStep(seconds, false))) : null,

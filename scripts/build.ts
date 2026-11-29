@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
+import { guideData } from './guide-data.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (f: string): string => join(ROOT, 'src', f);
@@ -33,6 +34,65 @@ const scriptSafe = (js: string): string => js.replaceAll('</script', '<\\/script
 
 const ICON =
   "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 72'%3E%3Ccircle cx='50' cy='11' r='9.5' fill='%23d6a64b'/%3E%3Cpath d='M47 68C22 68 5 50 6 22c24 1 41 18 41 46z' fill='%233f533a'/%3E%3Cpath d='M53 68c25 0 42-18 41-46-24 1-41 18-41 46z' fill='%237a8f63'/%3E%3C/svg%3E";
+
+/** A whole document: the head lines, the styles, the body and a script. */
+function documentOf(title: string, headLines: string[], css: string, body: string, js: string): string {
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+    `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
+    ...headLines.map((l) => (l.startsWith('<title>') ? `<title>${title}</title>` : l)),
+    `<style>\n${css}</style>`,
+    '</head>',
+    '<body>',
+    body,
+    `<script>\n${scriptSafe(js)}</script>`,
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * The style guide (dist/guide): the guide page, drawn by the app's own code with the app's own
+ * stylesheet, and the stage, the real app put into one named state for the guide's frames. The
+ * same two files go to dist/site/guide for GitHub Pages.
+ */
+async function buildGuide(headLines: string[], css: string, appBody: string, worker: Plugin): Promise<void> {
+  const data = guideData(css);
+  const virtualData: Plugin = {
+    name: 'virtual-guide-data',
+    setup(b) {
+      b.onResolve({ filter: /^virtual:guide-data$/ }, () => ({ path: 'guide-data', namespace: 'virtual-guide' }));
+      b.onLoad({ filter: /.*/, namespace: 'virtual-guide' }, () => ({
+        contents: `export default ${JSON.stringify(data)};`,
+        loader: 'js',
+      }));
+    },
+  };
+  const [guideJs, stageJs] = await Promise.all([
+    bundle(src('guide/guide.ts'), [virtualData, worker]),
+    bundle(src('guide/stage.ts'), [worker]),
+  ]);
+  const gcss = `${css}\n${readFileSync(src('guide/guide.css'), 'utf8')}`;
+  const gbody = readFileSync(src('guide/guide.html'), 'utf8');
+  const guideHead = headLines.map((l) =>
+    l.startsWith('<title>') ? '<title>Bell &amp; Silence Style Guide</title>' : l,
+  );
+  const fragment = `${guideHead.join('\n')}\n<style>\n${gcss}</style>\n${gbody}\n<script>\n${scriptSafe(guideJs)}</script>\n`;
+  const stage = documentOf('Bell &amp; Silence', headLines, css, appBody, stageJs);
+  for (const dir of [join(DIST, 'guide'), join(DIST, 'site', 'guide')]) mkdirSync(dir, { recursive: true });
+  writeFileSync(join(DIST, 'guide', 'guide.html'), fragment);
+  writeFileSync(join(DIST, 'guide', 'stage.html'), stage);
+  writeFileSync(
+    join(DIST, 'site', 'guide', 'index.html'),
+    documentOf('Bell &amp; Silence Style Guide', guideHead, gcss, gbody, guideJs),
+  );
+  writeFileSync(join(DIST, 'site', 'guide', 'stage.html'), stage);
+}
 
 export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const t0 = performance.now();
@@ -75,6 +135,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   writeFileSync(join(DIST, 'bell-and-silence.html'), fragment);
   writeFileSync(join(DIST, 'site', 'index.html'), site);
   writeFileSync(join(DIST, 'site', '.nojekyll'), '');
+  await buildGuide(headLines, css, body, virtualWorker);
   return { ms: performance.now() - t0, bytes: Buffer.byteLength(fragment) };
 }
 

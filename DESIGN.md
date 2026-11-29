@@ -603,3 +603,13 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   - The sun on the horizon: the player's clock. It crosses its arc over the practice and sets
     behind the hills at the end.
 - **The score line** begins at the first event and ends at the last, never beyond.
+
+## The style guide
+
+`npm run build` also writes the style guide (dist/guide, and dist/site/guide on GitHub Pages),
+generated from the app itself: colour tokens and a census of every font size, space, radius,
+duration and literal colour are read from styles.css at build time (scripts/guide-data.ts); icons,
+glyphs, catalog rows and sheet controls are drawn by the app's own functions (src/guide/guide.ts);
+every screen is the real app put into one state by src/guide/stage.ts (`#s=editor&id=…&sel=…`),
+with a store in memory. Change the app, not the guide; add a chapter or a specimen when the app
+gains a component.

@@ -1,0 +1,203 @@
+<div class="guide">
+<nav class="gnav" aria-label="Chapters">
+  <a class="gbrand" href="#overview"><span class="wm">BELL <b>&amp;</b> SILENCE</span><span>Style guide</span></a>
+  <a href="#overview">Overview</a>
+  <a href="#foundations">Foundations</a>
+  <a href="#icons">Icons &amp; glyphs</a>
+  <a href="#components">Components</a>
+  <a href="#screens">Screens</a>
+  <a href="#behaviour">Behaviour</a>
+</nav>
+
+<main class="gmain">
+
+<!-- ======================================================= overview -->
+<section data-view="overview">
+  <p class="eyebrow">Style guide</p>
+  <h1>One bell in a quiet room</h1>
+  <p class="lede">Bell &amp; Silence is a meditation timer built from bells and silences. This guide is generated from the app itself: its stylesheet, its icons and its components, so it shows what the app is today. Use it as the basis for new work, and change the app, not the guide.</p>
+
+  <div class="principles">
+    <article><h3>Quiet first</h3><p>The score is the page. Chrome stays out of the way: one primary action per screen (Play, or +), everything else secondary or folded away.</p></article>
+    <article><h3>One word, one meaning</h3><p>Every word, control and gesture has one job, everywhere. A new one needs a reason. Two words for one thing is a defect.</p></article>
+    <article><h3>Everything is made of the same parts</h3><p>Bells, silences, texts, images, sounds and scores. A score holds any of them, scores too. Practices and pieces are both scores; the length says which.</p></article>
+    <article><h3>Show the real result</h3><p>Drags show, pale, what the drop would make. Lengths and times are the laid-out ones. Nothing pretends.</p></article>
+  </div>
+
+  <h2>The grammar of the UI</h2>
+  <dl class="grammar">
+    <dt>Tap</dt><dd>Selects an object in the score and opens its sheet. In a list, opens (Home) or adds (+).</dd>
+    <dt>Grip</dt><dd>Six dots beside the selected object: the one place a drag in the score starts.</dd>
+    <dt>Sheet</dt><dd>One component for the catalog and for an object’s properties: header (glyph, title, Play, Close), body, actions at the foot.</dd>
+    <dt>+</dt><dd>Opens the catalog. Only that.</dd>
+    <dt>Back / Close</dt><dd>Back leaves a screen that replaced its parent; Close dismisses one that covers it.</dd>
+    <dt>Undo</dt><dd>Every change says what it did, with Undo. Cmd/Ctrl-Z too.</dd>
+    <dt>Esc</dt><dd>Closes the sheet, then clears the selection, then goes back.</dd>
+  </dl>
+
+  <h2>Chapters</h2>
+  <div class="toc">
+    <a href="#foundations"><b>Foundations</b><span>Colour tokens in both themes, type, and a census of every size, space and radius the stylesheet uses.</span></a>
+    <a href="#icons"><b>Icons &amp; glyphs</b><span>The one icon family, object glyphs and the button sizes.</span></a>
+    <a href="#components"><b>Components</b><span>Catalog rows, sheets, steppers, actions, messages: live, from the app’s code.</span></a>
+    <a href="#screens"><b>Screens</b><span>Every screen of the real app, upright and across.</span></a>
+    <a href="#behaviour"><b>Behaviour</b><span>Selecting, dragging, sheets, motion, keys, undo.</span></a>
+  </div>
+</section>
+
+<!-- ======================================================= foundations -->
+<section data-view="foundations" hidden>
+  <p class="eyebrow">Foundations</p>
+  <h1>Colour, type and measure</h1>
+  <p class="lede">Dark is the first theme; light follows the system setting. Every colour is a token; each card shows both themes and what the token is for. Tokens with no stated use are marked.</p>
+
+  <h2>Colour tokens</h2>
+  <div class="swatches" data-demo="tokens"></div>
+
+  <h2>Typefaces</h2>
+  <div class="fonts" data-demo="fonts"></div>
+
+  <h2>Type, as the app sets it</h2>
+  <p class="gnote">Each specimen is set by the app’s own rules in its real context, then measured.</p>
+  <div class="types" data-demo="type"></div>
+
+  <h2>Census</h2>
+  <p class="gnote"><span data-demo="cssstat"></span>. Hover a bar to see where a value is used.</p>
+  <div data-demo="census"></div>
+</section>
+
+<!-- ======================================================= icons -->
+<section data-view="icons" hidden>
+  <p class="eyebrow">Icons &amp; glyphs</p>
+  <h1>One family of line glyphs</h1>
+  <p class="lede">Icons are drawn on a 24 px grid with a 1.75 px stroke, round caps and joins, in the text colour. Play and pause are filled. Icons live in <code>src/icons.ts</code>; nothing is typed as a character.</p>
+  <div class="icons" data-demo="icons"></div>
+
+  <h2>Buttons</h2>
+  <div class="rules">
+    <p><b>Primary</b>: a 56 px filled circle in <code>--button</code> with a 26 px icon in <code>--sage-ink</code>. One per screen: Play in the editor, + over the score, Pause in the player.</p>
+    <p><b>Secondary</b>: a 24 px icon in a 44 px target, no fill, a halo on hover. Back, Close, and a sheet’s actions.</p>
+    <p><b>Text</b>: where an icon would not be plain: End, Hush, Workshop, Delete.</p>
+  </div>
+  <div class="specs" data-demo="buttons"></div>
+
+  <h2>Object glyphs</h2>
+  <p class="gnote">What each thing in a score is drawn as: a 46 px disc (40 px in lists) with a 24 px glyph. A changed object carries a dot.</p>
+  <div class="glyphs" data-demo="glyphs"></div>
+</section>
+
+<!-- ======================================================= components -->
+<section data-view="components" hidden>
+  <p class="eyebrow">Components</p>
+  <h1>Built by the app’s own code</h1>
+  <p class="lede">These are live: the same functions draw them in the app. Try the search and the steppers.</p>
+
+  <div class="cgrid">
+    <figure class="panel">
+      <figcaption>The catalog list, in the + sheet: sections with sticky titles, search over names and notes; tap adds, drag places.</figcaption>
+      <div class="sheetlike scroll" data-demo="catalog"></div>
+    </figure>
+    <figure class="panel">
+      <figcaption>The same list on Home: Practices, Pieces and Bells, larger names; tap opens.</figcaption>
+      <div class="homelike scroll"><div data-demo="continue"></div><div data-demo="home"></div></div>
+    </figure>
+  </div>
+
+  <h2>A sheet</h2>
+  <div class="cgrid">
+    <figure class="panel">
+      <figcaption>Header: glyph, title, Play, Close. Then the kind’s controls; Based on, Name and Notes under More; actions at the foot.</figcaption>
+      <div class="sheetlike">
+        <div data-demo="sheethead"></div>
+        <div data-demo="controls"></div>
+        <details class="more"><summary>More</summary></details>
+        <div data-demo="actions"></div>
+      </div>
+    </figure>
+    <figure class="panel">
+      <figcaption>A message: what happened, with Undo.</figcaption>
+      <div class="toaststage" data-demo="toast"></div>
+    </figure>
+  </div>
+</section>
+
+<!-- ======================================================= screens -->
+<section data-view="screens" hidden>
+  <p class="eyebrow">Screens</p>
+  <h1>The real app, staged</h1>
+  <p class="lede">Each frame runs the app itself, put into one state. Nothing here is a picture.</p>
+
+  <h2>Upright</h2>
+  <div class="screens">
+    <figure data-stage="s=home" data-caption="Home"><figcaption>Home: Continue, then Practices, Pieces and Bells.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:work-rest" data-caption="Editor"><figcaption>The editor: a score with a repeating piece.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:work-rest&amp;sel=0&amp;panel=sheet" data-caption="Sheet"><figcaption>A selected piece: its grip, and its sheet.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:sit&amp;panel=catalog" data-caption="Catalog"><figcaption>The catalog, in the + sheet.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:body-scan&amp;sel=1&amp;panel=sheet&amp;more=1" data-caption="Text sheet"><figcaption>A text’s sheet, More open.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:sit&amp;sel=1&amp;panel=sheet" data-caption="Silence sheet"><figcaption>A silence that fills.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:sit&amp;sel=0.0&amp;panel=sheet" data-caption="Bell sheet"><figcaption>A bell inside a piece.</figcaption></figure>
+    <figure data-stage="s=bell&amp;id=bell:breath" data-caption="Bell"><figcaption>The bell screen, opened from Home.</figcaption></figure>
+  </div>
+
+  <h2>Across</h2>
+  <div class="screens wide">
+    <figure data-stage="s=home" data-size="844x390" data-caption="Home across"><figcaption>Home.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:work-rest" data-size="844x390" data-caption="Editor across"><figcaption>The editor: the score runs left to right.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:work-rest&amp;sel=0&amp;panel=sheet" data-size="844x390" data-caption="Sheet across"><figcaption>Sheets come in from the right, full height.</figcaption></figure>
+    <figure data-stage="s=bell&amp;id=bell:breath" data-size="844x390" data-caption="Bell across"><figcaption>The bell screen in two columns.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ======================================================= behaviour -->
+<section data-view="behaviour" hidden>
+  <p class="eyebrow">Behaviour</p>
+  <h1>How it moves and answers</h1>
+
+  <h2>Selecting and moving</h2>
+  <ol class="steps">
+    <li><b>Tap</b> an object in the score. It is selected (sage ring, sage name), its sheet opens, and its grip appears.</li>
+    <li><b>Drag the grip.</b> The object stays where it is, highlighted. A pale copy stands where it would land, and the score slides open around it.</li>
+    <li><b>Drop</b> to move it, or drop on the bin to delete it. A drop the score would refuse shows nothing and does nothing.</li>
+    <li>A message says what happened: “Moved Earth.” with Undo.</li>
+  </ol>
+  <div class="rules">
+    <p>A press anywhere but the grip scrolls or selects; it never drags. Catalog rows drag from anywhere with a mouse; on touch, only a sideways move drags (up and down scrolls the list). Dragging from the catalog closes it.</p>
+  </div>
+
+  <h2>Sheets</h2>
+  <div class="rules">
+    <p>Upright, a sheet rises from the bottom, at most 62% of the height. Across, it comes in from the right, full height, over the header; close it to reach Play. Sheets slide in and out over 260 ms. The catalog and an object’s sheet are the same component.</p>
+  </div>
+
+  <h2>Motion</h2>
+  <table class="gtable">
+    <tr><th>What</th><th>How long</th><th>Easing</th></tr>
+    <tr><td>A sheet opening or closing</td><td>260 ms</td><td>cubic-bezier(.3,.7,.2,1)</td></tr>
+    <tr><td>The score after any change: widgets slide from where they were; new ones fade in</td><td>220 ms</td><td>cubic-bezier(.3,.7,.2,1)</td></tr>
+    <tr><td>A message appearing</td><td>300 ms</td><td>ease</td></tr>
+  </table>
+  <p class="gnote">With reduced motion set, the score does not slide.</p>
+
+  <h2>Keys</h2>
+  <table class="gtable">
+    <tr><th>Key</th><th>Does</th></tr>
+    <tr><td>Esc</td><td>Closes the sheet; then clears the selection; then goes back to Home. In a field, leaves the field first.</td></tr>
+    <tr><td>Cmd/Ctrl-Z</td><td>Undoes the last change (not while typing).</td></tr>
+    <tr><td>Delete / Backspace</td><td>Deletes the selected object.</td></tr>
+    <tr><td>Space</td><td>On the bell screen, strikes.</td></tr>
+  </table>
+
+  <h2>Words</h2>
+  <table class="gtable">
+    <tr><th>Word</th><th>Means</th></tr>
+    <tr><td>Practice</td><td>A score with a length of its own, played whole. Listed under Practices.</td></tr>
+    <tr><td>Piece</td><td>A score whose length is Fill: it goes inside others and takes the time its place gives it.</td></tr>
+    <tr><td>Fill</td><td>A length that takes whatever time is left.</td></tr>
+    <tr><td>Catalog</td><td>Everything you can start from: built-ins and what you keep.</td></tr>
+    <tr><td>Keep</td><td>Put this into the catalog, under a name.</td></tr>
+    <tr><td>Notes</td><td>One line on what a thing is or does.</td></tr>
+  </table>
+</section>
+
+</main>
+</div>

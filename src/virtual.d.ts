@@ -4,3 +4,7 @@ declare module 'virtual:worker' {
   const source: string;
   export default source;
 }
+declare module 'virtual:guide-data' {
+  const data: import('../scripts/guide-data.ts').GuideData;
+  export default data;
+}
