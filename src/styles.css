@@ -1379,19 +1379,11 @@ body.dragging {
   font-size: 14px;
   color: var(--muted);
 }
-.prop > .ph .mark {
-  color: var(--accent);
-  font-weight: 700;
-}
 .prop > .ph .val {
   margin-left: auto;
   font-family: var(--f-accent);
   font-style: italic;
   font-size: 17px;
-}
-.prop > .ph .restore {
-  margin-left: 8px;
-  font-size: 13px;
 }
 .prop select,
 .prop input[type="text"],
@@ -1409,10 +1401,6 @@ body.dragging {
   min-height: 120px;
   resize: vertical;
   line-height: 1.45;
-}
-.prop input[type="range"] {
-  width: 100%;
-  accent-color: var(--accent);
 }
 .prop .seg {
   display: flex;
@@ -1867,4 +1855,118 @@ body.dragging {
   border-radius: 50%;
   background: var(--accent);
   vertical-align: middle;
+}
+
+/* ---------- the sheet's controls ---------- */
+/* − value +: a length or a count that steps; the length can be typed */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.stepper .iconbtn {
+  width: 40px;
+  height: 40px;
+  color: var(--sage);
+}
+.stepper .iconbtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.prop .stepper input[type="text"] {
+  width: 84px;
+  border: 0;
+  background: none;
+  text-align: center;
+  font: inherit;
+  font-size: 16px;
+  padding: 0;
+}
+.stepper .count {
+  min-width: 48px;
+  text-align: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.prop .switch input {
+  flex: none;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sage);
+}
+/* a changed value: a small undo arrow beside its label */
+.prop .ph .restore {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+}
+.prop .ph .restore svg {
+  width: 18px;
+  height: 18px;
+}
+/* More: what it is based on, its name and notes, folded away */
+.more {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}
+.more summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 15px;
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary::after {
+  content: " ›";
+}
+.more[open] summary::after {
+  content: " ⌄";
+}
+/* sliders: a thin track, light beyond the thumb */
+.sheet input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  background: none;
+}
+.sheet input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.sheet input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.sheet input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--sage);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+.sheet input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sage);
+  border: 2px solid var(--surface);
 }

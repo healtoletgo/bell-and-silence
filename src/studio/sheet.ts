@@ -6,14 +6,14 @@ import * as B from '../bells/index.ts';
 import { $, el, reason, slide, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
 import { type IconName, iconButton } from '../icons.ts';
-import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
+import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { renderList } from './catalog.ts';
 import { addFromCatalog, deleteAt, duplicateAt, keepAt, openKept } from './edit.ts';
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl, laidOut } from './notation.ts';
 import { playObject } from './player.ts';
-import { doc, lengthOf, mutate, root, S } from './store.ts';
+import { doc, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -71,6 +71,8 @@ interface Ctx {
   /** add a row: a label, the keys it shows (for its • and Restore), a body, a value */
   row: (label: string, keys: readonly PropKey[], body: HTMLElement | null, value?: string) => HTMLDivElement;
   sheet: HTMLElement;
+  /** where rows go now: the sheet's body, then its More fold */
+  into: HTMLElement;
 }
 /** One editor per property key; the kind table says which a kind's sheet shows, in what order. */
 const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
@@ -131,6 +133,7 @@ export function renderSheet(): void {
     path,
     isRoot: path.length === 0,
     sheet: sh,
+    into: sh,
     edit: (fn, label) => {
       mutate(() => fn(K.reach(S, root(), path)), label);
     },
@@ -138,27 +141,27 @@ export function renderSheet(): void {
       const d = el('div', 'prop');
       const h = el('div', 'ph');
       h.appendChild(el('span', 'pl', label));
-      if (keys.some((k) => Object.hasOwn(own(), k))) {
-        h.appendChild(el('span', 'mark', '•'));
-        if (value != null) h.appendChild(el('span', 'val', value));
-        const r = el('button', 'quiet restore', 'Restore');
-        r.type = 'button';
-        r.title = 'Use the value it is based on';
-        r.addEventListener('click', () =>
-          c.edit((oid) => {
-            for (const k of keys) K.restore(S, oid, k);
-          }),
+      // a changed value: one small undo arrow beside its label takes it back
+      if (keys.some((k) => Object.hasOwn(own(), k)))
+        h.appendChild(
+          iconButton(
+            'undo',
+            'Back to how it was built',
+            () =>
+              c.edit((oid) => {
+                for (const k of keys) K.restore(S, oid, k);
+              }),
+            'iconbtn restore',
+          ),
         );
-        h.appendChild(r);
-      } else if (value != null) h.appendChild(el('span', 'val', value));
+      if (value != null) h.appendChild(el('span', 'val', value));
       d.appendChild(h);
       if (body) d.appendChild(body);
-      sh.appendChild(d);
+      c.into.appendChild(d);
       return d;
     },
   };
-  basedOnRow(c);
-  nameRow(c);
+  // the kind's own controls first; what it is based on, its name and its notes under More
   for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
   if (kind === 'bell') {
     const note = el('p', 'hint', 'Brightness, shimmer, the room and the bell’s partials are in the Workshop.');
@@ -171,10 +174,24 @@ export function renderSheet(): void {
       el(
         'p',
         'hint',
-        n ? `${n} inside. Tap one to change it; drag to move.` : 'Empty. Close this, then tap + to add inside.',
+        n
+          ? `${n} inside. Tap one to change it; drag its grip to move it.`
+          : 'Empty. Close this, then tap + to add inside.',
       ),
     );
   }
+  const more = el('details', 'more');
+  more.open = ui.moreOpen;
+  more.addEventListener('toggle', () => {
+    ui.moreOpen = more.open;
+  });
+  more.appendChild(el('summary', null, 'More'));
+  sh.appendChild(more);
+  c.into = more;
+  basedOnRow(c);
+  nameRow(c);
+  notesRow(c);
+  c.into = sh;
   actions(c);
   sh.scrollTop = scroll;
 }
@@ -233,6 +250,22 @@ function nameRow(c: Ctx): void {
     }),
   );
   c.row('Name', ['name'], inp);
+}
+
+function notesRow(c: Ctx): void {
+  const inp = el('input');
+  inp.type = 'text';
+  inp.value = K.resolve(S, c.id, 'notes') ?? '';
+  inp.placeholder = 'A line on what it is or does';
+  inp.setAttribute('aria-label', 'Notes');
+  inp.addEventListener('change', () =>
+    c.edit((oid) => {
+      const v = inp.value.trim();
+      if (v) K.set(S, oid, 'notes', v);
+      else K.restore(S, oid, 'notes');
+    }),
+  );
+  c.row('Notes', ['notes'], inp);
 }
 
 function actions(c: Ctx): void {
@@ -324,6 +357,21 @@ function timeInput(seconds: number, onSet: (v: number) => void, label = 'Length'
     onSet(v);
   });
   return i;
+}
+/** The step for a length: seconds under a minute, minutes under ten, then five minutes. */
+function lenStep(v: number, up: boolean): number {
+  const step = (x: number): number => (x < 60 ? 5 : x < 600 ? 60 : 300);
+  // stepping down from a boundary uses the smaller step
+  return step(up ? v : Math.max(0, v - 1));
+}
+/** − value +: a length that steps, and can be typed. */
+function lenStepper(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLDivElement {
+  const d = el('div', 'stepper');
+  const minus = iconButton('minus', `Shorter`, () => onSet(Math.max(5, seconds - lenStep(seconds, false))));
+  const plus = iconButton('plus', `Longer`, () => onSet(seconds + lenStep(seconds, true)));
+  minus.disabled = seconds <= 5;
+  d.append(minus, timeInput(seconds, onSet, label), plus);
+  return d;
 }
 function slider(
   min: number,
@@ -429,16 +477,18 @@ function ringEditor(c: Ctx): void {
 }
 /** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
 function lengthEditor(c: Ctx): void {
-  if (c.isRoot) return;
-  // a score's length is its allotment when played as the whole; it matters only when it is elastic
-  if (c.kind === 'score' && !K.isElastic(S, c.id)) return;
+  // the root's length is in the header; a score's form (practice or piece) is chosen here too
+  if (c.isRoot && c.kind !== 'score') return;
   const forms = K.KIND[c.kind].lengths;
   const len = K.resolve(S, c.id, 'length');
   if (!len) return;
   const form = K.formOf(len);
   const body = el('div');
   const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));
-  const LABEL: Record<LengthForm, string> = { exact: 'Exactly', between: 'Between', fill: 'Fill the time' };
+  const LABEL: Record<LengthForm, string> =
+    c.kind === 'score'
+      ? { exact: 'A practice', between: 'Between', fill: 'A piece' }
+      : { exact: 'Exactly', between: 'Between', fill: 'Fill' };
   if (forms.length > 1)
     body.appendChild(
       seg(
@@ -458,17 +508,28 @@ function lengthEditor(c: Ctx): void {
       ),
     );
   const row = el('div', 'inline');
-  if (len === 'fill') row.appendChild(el('span', 'hint', 'takes whatever time is left'));
-  else if (form === 'exact') row.appendChild(timeInput(len.min, (v) => set({ min: v, max: v })));
-  else {
-    row.appendChild(timeInput(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));
+  if (len === 'fill')
+    row.appendChild(
+      el(
+        'span',
+        'hint',
+        c.kind === 'score'
+          ? 'Goes inside other scores, taking the time its place gives it.'
+          : 'Takes whatever time is left.',
+      ),
+    );
+  else if (c.isRoot) row.appendChild(el('span', 'hint', 'Played whole, for the length at the top.'));
+  else if (form === 'exact') {
+    row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: v })));
+    if (c.kind === 'score') row.appendChild(el('span', 'hint', 'when played on its own'));
+  } else {
+    row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));
     row.appendChild(el('span', null, 'to'));
-    row.appendChild(timeInput(len.max, (v) => set({ min: Math.min(v, len.min), max: v }), 'Longest'));
+    row.appendChild(lenStepper(len.max, (v) => set({ min: Math.min(v, len.min), max: v }), 'Longest'));
     row.appendChild(el('span', 'hint', 'chosen by chance each time'));
   }
-  if (c.kind === 'score') row.appendChild(el('span', 'hint', 'when played on its own'));
   body.appendChild(row);
-  c.row('Length', ['length'], body);
+  c.row(c.kind === 'score' ? 'Kind' : 'Length', ['length'], body);
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
 function choicesEditor(c: Ctx): void {
@@ -575,55 +636,30 @@ function fileButton(label: string, accept: string, onFiles: (files: File[]) => v
   return lab;
 }
 /** The item a path names in a layout tree. */
-function itemAt(it: Item, path: readonly number[]): Item | null {
-  let cur: Item | undefined = it;
-  for (const i of path) cur = cur?.children?.[i];
-  return cur ?? null;
-}
 function repeatEditor(c: Ctx): void {
   const rep = K.repeatOf(S, c.id);
-  const body = el('div');
-  const mode = rep == null ? 'once' : rep === 'all' ? 'all' : 'upto';
-  // "Up to…" starts at the number of times it fits now
-  const fitsNow = (): number => {
-    try {
-      return Math.max(1, itemAt(K.layout(S, root(), lengthOf(root())).item, c.path)?.iterations ?? 1);
-    } catch {
-      return 1;
-    }
-  };
-  body.appendChild(
-    seg(
-      [
-        ['No repeat', 'once'],
-        ['Up to…', 'upto'],
-        ['As many as fit', 'all'],
-      ],
-      mode,
-      (v) =>
-        c.edit((oid) =>
-          K.set(
-            S,
-            oid,
-            'repeat',
-            v === 'once' ? null : v === 'all' ? 'all' : typeof rep === 'number' ? rep : fitsNow(),
-          ),
-        ),
-    ),
-  );
-  if (typeof rep === 'number') {
-    const row = el('div', 'inline');
-    const n = el('input');
-    n.type = 'number';
-    n.min = '1';
-    n.value = String(rep);
-    n.addEventListener('change', () => {
-      const v = Math.max(1, Math.round(Number(n.value) || 1));
-      c.edit((oid) => K.set(S, oid, 'repeat', v));
-    });
-    row.append(el('span', null, 'up to'), n, el('span', null, 'times, as time allows'));
-    body.appendChild(row);
+  const set = (v: K.Repeat): void => c.edit((oid) => K.set(S, oid, 'repeat', v));
+  const body = el('div', 'inline');
+  // a count that steps (1× is no repeat, written as none), or as many as fit
+  const n = typeof rep === 'number' ? rep : 1;
+  if (rep !== 'all') {
+    const d = el('div', 'stepper');
+    const minus = iconButton('minus', 'Fewer times', () => set(n - 1 <= 1 ? null : n - 1));
+    minus.disabled = n <= 1;
+    d.append(
+      minus,
+      el('span', 'count', `${n}×`),
+      iconButton('plus', 'More times', () => set(n + 1)),
+    );
+    body.appendChild(d);
   }
-  if (rep === 'all') body.appendChild(el('p', 'hint', 'As many whole times as the time allows.'));
-  c.row('Repeat', ['repeat'], body);
+  const fit = el('label', 'switch');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.checked = rep === 'all';
+  box.addEventListener('change', () => set(box.checked ? 'all' : null));
+  fit.append(box, el('span', null, 'As many as fit'));
+  body.appendChild(fit);
+  const said = rep === 'all' ? 'As many times as fit' : n === 1 ? 'Plays once' : `Plays ${n} times, as time allows`;
+  c.row('Repeat', ['repeat'], body, said);
 }

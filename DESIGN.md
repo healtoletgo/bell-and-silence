@@ -574,8 +574,12 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   the open score or what it is based on. Every built-in has notes. A nested score's
   box shows its plain name in its far corner. A silence's sheet is titled as the timeline shows
   it (its own name, else its length); a silence that fills has the three-dot glyph. A sheet's
-  actions stay pinned at its foot. Messages name the thing: "Deleted Earth.". Repeat choices:
-  No repeat / Up to… / As many as fit. Lengths past an hour read in hours (2 h, 1:05:00).
+  actions stay pinned at its foot. A sheet shows the kind's own controls first, and folds Based
+  on, Name and Notes under **More**. Lengths and repeat counts are steppers (− value +; a length
+  can also be typed; steps of 5 s under a minute, 1 min under ten, then 5 min); a repeat of 1× is
+  no repeat, and "As many as fit" is a switch. A score's Kind row chooses A practice or A piece
+  (its length form). A changed value has a small undo arrow beside its label ("Back to how it
+  was built"). Messages name the thing: "Deleted Earth.". Lengths past an hour read in hours (2 h, 1:05:00).
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
   the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this
