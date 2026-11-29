@@ -127,6 +127,14 @@ proto('image:hills', 'image', {
   name: 'Rolling hills',
   choices: [{ name: 'Rolling hills', src: 'scene:hills' }],
 });
+for (const [id, name] of [
+  ['ocean', 'Ocean'],
+  ['mountains', 'Mountains'],
+  ['meadow', 'Meadow'],
+  ['space', 'Space'],
+  ['earth', 'Earth'],
+] as const)
+  proto(`image:${id}`, 'image', { name, choices: [{ name, src: `scene:${id}` }] });
 proto('image:darkness', 'image', {
   name: 'Darkness',
   choices: [{ name: 'Darkness', src: 'scene:colour:#000000' }],
@@ -371,6 +379,11 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:yours': 'One line to start from: change it to your own.',
   'image:hills': 'The sky, the hills and the sun crossing them: the scene before any other.',
   'image:darkness': 'Black, and nothing else.',
+  'image:ocean': 'Open water under the day: the sun and the stars on it, rising with the breath.',
+  'image:mountains': 'Peaks in layers, mist in the valleys gathering with the breath.',
+  'image:meadow': 'Grass under a wide sky, bending in a wind that breathes.',
+  'image:space': 'Deep sky and slow light, a nebula that opens with the breath.',
+  'image:earth': 'The planet from far off, its air glowing with the breath.',
   'image:yours': 'A plain picture to start from: add your own.',
   'text:quote': 'A few words from an old voice.',
   'image:horizons': 'Hills under a wide sky, to rest the eyes on.',

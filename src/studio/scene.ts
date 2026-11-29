@@ -4,20 +4,40 @@
 // catalog's Rolling hills (image:hills), not a copy of it. Scenes change by crossfade, emerge
 // from black at the start and dissolve to black at the end; nothing changes abruptly (ease.ts).
 
-import { cssVar } from '../dom.ts';
 import type { Media } from '../score/index.ts';
 import { cosEase, type Eased, eased, toward } from './ease.ts';
 import { mediaUrl } from './media.ts';
-import { css, type DayColours, mix, type RGB, rgb, type Sky, skyAt } from './sky.ts';
+import { drawEarth } from './scenes/earth.ts';
+import { drawHills } from './scenes/hills.ts';
+import { drawMeadow } from './scenes/meadow.ts';
+import { drawMountains } from './scenes/mountains.ts';
+import { drawOcean } from './scenes/ocean.ts';
+import { drawSpace } from './scenes/space.ts';
+import { css, type RGB, rgb } from './sky.ts';
+
+/** The scenes the app draws, by the name a src gives them (`scene:<name>`): one renderer each. */
+export type Renderer = (g: CanvasRenderingContext2D, s: Signals) => Light | null;
+const DRAWN = {
+  hills: drawHills,
+  ocean: drawOcean,
+  mountains: drawMountains,
+  meadow: drawMeadow,
+  space: drawSpace,
+  earth: drawEarth,
+} satisfies Record<string, Renderer>;
+export type DrawnName = keyof typeof DRAWN;
 
 // ---------- what a choice draws: the one parse of a scene src ----------
-export type SceneSpec = { draw: 'hills' } | { draw: 'colour'; colour: RGB } | { draw: 'picture'; media: Media };
+export type SceneSpec =
+  | { draw: 'drawn'; name: DrawnName }
+  | { draw: 'colour'; colour: RGB }
+  | { draw: 'picture'; media: Media };
 const SCENE = 'scene:';
 export function sceneOf(m: Media): SceneSpec {
   if (!m.src.startsWith(SCENE)) return { draw: 'picture', media: m };
   const rest = m.src.slice(SCENE.length);
   if (rest.startsWith('colour:')) return { draw: 'colour', colour: rgb(rest.slice('colour:'.length)) };
-  return { draw: 'hills' };
+  return { draw: 'drawn', name: rest in DRAWN ? (rest as DrawnName) : 'hills' };
 }
 /** A picture's src: an app-drawn scene has none to load. */
 export const isDrawn = (m: Media): boolean => m.src.startsWith(SCENE);
@@ -32,155 +52,40 @@ export interface Signals {
   strikes: readonly number[];
   /** the sound's level, 0..1, eased */
   level: number;
+  /**
+   * the breath being guided (src/physio): expansion 0 empty .. 1 full, already scaled by how present
+   * breathing is (0 when it is off, easing in and out); holding while it rests between phases
+   */
+  breath: { expansion: number; holding: boolean };
+  /** the heart: pulse 0..1 (a soft envelope after each beat), and ms of recent beats (for ripples) */
+  heart: { pulse: number; beats: readonly number[] };
+  /** the words showing (for a scene that reflects them): their text, box on the canvas, opacity */
+  words: { text: string; box: { x: number; y: number; w: number; h: number } | null; opacity: number };
   /** the environment: now, size, reduced motion */
   now: number;
   W: number;
   H: number;
   still: boolean;
 }
+/** Signals with nothing happening: no breath, no heart, no words (a still picture of a scene). */
+export const QUIET: Signals = {
+  progress: 0,
+  strikes: [],
+  level: 0,
+  breath: { expansion: 0, holding: false },
+  heart: { pulse: 0, beats: [] },
+  words: { text: '', box: null, opacity: 0 },
+  now: 0,
+  W: 0,
+  H: 0,
+  still: true,
+};
 /** What a scene tells the words drawn over it: where its light is, if it has one. */
 export interface Light {
   x: number;
   y: number;
   colour: RGB;
   muted: RGB;
-}
-
-// ---------- Rolling hills ----------
-/** The day the hills live in: its own blue, not the theme's. */
-const DAY: DayColours = {
-  sky1: rgb('#3f7cc2'),
-  sky2: rgb('#b8d9f0'),
-  hills: [rgb('#86a56c'), rgb('#62875a'), rgb('#4a6d43')],
-  sun: rgb('#fff0c4'),
-};
-function hillY(x: number, W: number, y0: number, amp: number, phase: number): number {
-  return (
-    y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + phase) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2)
-  );
-}
-const STARS = (() => {
-  let seed = 7;
-  const next = (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  return Array.from({ length: 160 }, () => ({ x: next(), y: next() ** 1.4, r: 0.4 + next() * 1.1, ph: next() * 7 }));
-})();
-function drawStars(g: CanvasRenderingContext2D, W: number, horizon: number, out: number, ms: number): void {
-  g.fillStyle = '#fff8e8';
-  const a0 = g.globalAlpha;
-  for (const st of STARS) {
-    // lower stars come out last, and each one twinkles a little
-    const a = out * (1 - st.y * 0.6) * (0.75 + 0.25 * Math.sin(ms / 900 + st.ph * 3));
-    if (a <= 0.01) continue;
-    g.globalAlpha = a0 * a;
-    g.beginPath();
-    g.arc(st.x * W, st.y * horizon * 0.95, st.r, 0, 7);
-    g.fill();
-  }
-  g.globalAlpha = a0;
-}
-/** The sky, three hills, and the sun crossing its arc over the practice; a strike sends arcs up from the sun. */
-function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
-  const { W, H } = s;
-  const a0 = g.globalAlpha;
-  const alpha = (a: number): void => {
-    g.globalAlpha = a0 * a;
-  };
-  const horizon = H * 0.7;
-  const cx = W / 2;
-  const rx = Math.min(W * 0.42, 520);
-  const ry = Math.min(H * 0.42, 340);
-  const u = s.progress;
-  const sx = cx + rx * Math.cos(Math.PI * (1 - u));
-  const r = Math.max(12, Math.min(W, H) * 0.028);
-  const lift = ry * 0.92;
-  const ridge = (x: number): number => hillY(x, W, horizon - 4, H * 0.035, 0.6);
-  // the sun's height over the ridge: just peeking over it at the start, well under at the end
-  const heightAt = (k: number): number => -r * (0.5 + 1.3 * k) + lift * Math.sin(Math.PI * k);
-  const above = heightAt(u);
-  const sy = ridge(sx) - above;
-  const sky: Sky = skyAt(above / lift, DAY);
-  const sg = g.createLinearGradient(0, 0, 0, horizon);
-  sg.addColorStop(0, css(sky.top));
-  sg.addColorStop(1, css(sky.horizon));
-  g.fillStyle = sg;
-  g.fillRect(0, 0, W, H);
-  if (sky.glow > 0.01) {
-    const R = Math.max(W, H) * 0.6;
-    const gl = g.createRadialGradient(sx, sy, r, sx, sy, R);
-    gl.addColorStop(0, css(sky.sun, 0.45 * sky.glow));
-    gl.addColorStop(1, css(sky.sun, 0));
-    g.fillStyle = gl;
-    g.fillRect(0, 0, W, H);
-  }
-  if (sky.stars > 0.01) drawStars(g, W, horizon, sky.stars, s.still ? 0 : s.now);
-  // the sun's path, dotted
-  g.setLineDash([2, 7]);
-  g.strokeStyle = css(sky.muted);
-  alpha(0.35);
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let k = 0; k <= 64; k++) {
-    const x = cx - rx * Math.cos((Math.PI * k) / 64);
-    const y = ridge(x) - heightAt(k / 64);
-    if (k) g.lineTo(x, y);
-    else g.moveTo(x, y);
-  }
-  g.stroke();
-  g.setLineDash([]);
-  alpha(1);
-  const gilded = css(sky.sun);
-  // a halo with the sound
-  if (s.level > 0.003) {
-    const gr = g.createRadialGradient(sx, sy, r, sx, sy, r * 9);
-    gr.addColorStop(0, gilded);
-    gr.addColorStop(1, 'transparent');
-    alpha(0.35 * s.level * s.level);
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(sx, sy, r * 9, 0, 7);
-    g.fill();
-    alpha(1);
-  }
-  // sound arcs rising from the sun after each strike
-  if (!s.still)
-    for (const r0 of s.strikes) {
-      const k = (s.now - r0) / 4200;
-      g.strokeStyle = cssVar('--accent');
-      g.lineWidth = 1.6;
-      g.lineCap = 'round';
-      for (const off of [0, 0.14, 0.28]) {
-        const kk = k - off;
-        if (kk <= 0 || kk >= 1) continue;
-        alpha((1 - kk) * 0.55 * Math.min(1, kk * 12));
-        g.beginPath();
-        g.arc(sx, sy, r * 1.8 + kk * Math.min(W, H) * 0.22, Math.PI * 1.18, Math.PI * 1.82);
-        g.stroke();
-      }
-    }
-  alpha(1);
-  g.fillStyle = gilded;
-  g.beginPath();
-  g.arc(sx, sy, r, 0, 7);
-  g.fill();
-  // the hills, in front of the sun as it sets
-  const hill = (y0: number, amp: number, phase: number, color: RGB, a: number): void => {
-    g.fillStyle = css(color);
-    alpha(a);
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) g.lineTo(x, hillY(x, W, y0, amp, phase));
-    g.lineTo(W, H);
-    g.closePath();
-    g.fill();
-  };
-  hill(horizon - 4, H * 0.035, 0.6, sky.hills[0], 1);
-  hill(horizon + H * 0.08, H * 0.03, 2.1, sky.hills[1], 1);
-  hill(horizon + H * 0.17, H * 0.025, 4.0, sky.hills[2], 0.85);
-  g.globalAlpha = a0;
-  return { x: sx, y: sy, colour: sky.sun, muted: mix(sky.muted, sky.sun, 0.2) };
 }
 
 // ---------- a picture, cover-fitted ----------
@@ -215,7 +120,7 @@ function drawPicture(g: CanvasRenderingContext2D, m: Media, s: Signals): void {
 
 /** Draw one scene at the canvas's current alpha; its light, if it has one. */
 export function drawScene(g: CanvasRenderingContext2D, spec: SceneSpec, s: Signals): Light | null {
-  if (spec.draw === 'hills') return drawHills(g, s);
+  if (spec.draw === 'drawn') return DRAWN[spec.name](g, s);
   if (spec.draw === 'colour') {
     g.fillStyle = css(spec.colour);
     g.fillRect(0, 0, s.W, s.H);

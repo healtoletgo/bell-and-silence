@@ -1,0 +1,142 @@
+// The day every landscape lives in: the sun crossing an arc over the practice (rising just over
+// the horizon, setting under it), the sky's colours by its height, the stars when it is down.
+// Landscapes share it so time reads the same in every scene (DESIGN.md, Living world).
+
+import type { Signals } from '../scene.ts';
+import { css, type DayColours, rgb, type Sky, skyAt } from '../sky.ts';
+
+/** The day's own palette: a luminous blue, not the theme's. */
+export const DAY: DayColours = {
+  sky1: rgb('#3f7cc2'),
+  sky2: rgb('#b8d9f0'),
+  hills: [rgb('#86a56c'), rgb('#62875a'), rgb('#4a6d43')],
+  sun: rgb('#fff0c4'),
+};
+/** A gentle ridge line at x: two sines, its phase giving each layer its own shape. */
+export function ridgeY(x: number, W: number, y0: number, amp: number, phase: number): number {
+  return (
+    y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + phase) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2)
+  );
+}
+/** Where the sun is and what the sky is, at this point of the practice, over a horizon at `horizon`. */
+export interface Sun {
+  x: number;
+  y: number;
+  r: number;
+  /** its centre's height over the horizon as a share of its highest (1 noon, below 0 set) */
+  height: number;
+  sky: Sky;
+  /** the sun's path, for drawing it dotted: x and y at k in 0..1 */
+  path: (k: number) => { x: number; y: number };
+}
+export function sunAt(s: Signals, horizonAt: (x: number) => number): Sun {
+  const { W, H } = s;
+  const cx = W / 2;
+  const rx = Math.min(W * 0.42, 520);
+  const ry = Math.min(H * 0.42, 340);
+  const r = Math.max(12, Math.min(W, H) * 0.028);
+  const lift = ry * 0.92;
+  // just peeking over the horizon at the start, well under it at the end
+  const heightAt = (k: number): number => -r * (0.5 + 1.3 * k) + lift * Math.sin(Math.PI * k);
+  const path = (k: number): { x: number; y: number } => {
+    const x = cx - rx * Math.cos(Math.PI * k);
+    return { x, y: horizonAt(x) - heightAt(k) };
+  };
+  const at = path(s.progress);
+  const h = heightAt(s.progress) / lift;
+  return { x: at.x, y: at.y, r, height: h, sky: skyAt(h, DAY), path };
+}
+/** The sky: its gradient down to the horizon, and the warm glow round a low sun. */
+export function drawSky(g: CanvasRenderingContext2D, s: Signals, sun: Sun, horizon: number): void {
+  const sg = g.createLinearGradient(0, 0, 0, horizon);
+  sg.addColorStop(0, css(sun.sky.top));
+  sg.addColorStop(1, css(sun.sky.horizon));
+  g.fillStyle = sg;
+  g.fillRect(0, 0, s.W, s.H);
+  if (sun.sky.glow > 0.01) {
+    const R = Math.max(s.W, s.H) * 0.6;
+    const gl = g.createRadialGradient(sun.x, sun.y, sun.r, sun.x, sun.y, R);
+    gl.addColorStop(0, css(sun.sky.sun, 0.45 * sun.sky.glow));
+    gl.addColorStop(1, css(sun.sky.sun, 0));
+    g.fillStyle = gl;
+    g.fillRect(0, 0, s.W, s.H);
+  }
+}
+/** The same stars every time (a fixed seed): x, y (0 top .. 1 the horizon), radius, twinkle phase. */
+export const STARS = (() => {
+  let seed = 7;
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: 160 }, () => ({ x: next(), y: next() ** 1.4, r: 0.4 + next() * 1.1, ph: next() * 7 }));
+})();
+/** The stars, `out` 0..1 of the way out; lower ones come out last, and each twinkles a little. */
+export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
+  if (out <= 0.01) return;
+  const ms = s.still ? 0 : s.now;
+  g.fillStyle = '#fff8e8';
+  const a0 = g.globalAlpha;
+  for (const st of STARS) {
+    const a = out * (1 - st.y * 0.6) * (0.75 + 0.25 * Math.sin(ms / 900 + st.ph * 3));
+    if (a <= 0.01) continue;
+    g.globalAlpha = a0 * a;
+    g.beginPath();
+    g.arc(st.x * s.W, st.y * horizon * 0.95, st.r, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = a0;
+}
+/** The sun's path, dotted and quiet. */
+export function drawPath(g: CanvasRenderingContext2D, sun: Sun): void {
+  const a0 = g.globalAlpha;
+  g.setLineDash([2, 7]);
+  g.strokeStyle = css(sun.sky.muted);
+  g.globalAlpha = a0 * 0.35;
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let k = 0; k <= 64; k++) {
+    const p = sun.path(k / 64);
+    if (k) g.lineTo(p.x, p.y);
+    else g.moveTo(p.x, p.y);
+  }
+  g.stroke();
+  g.setLineDash([]);
+  g.globalAlpha = a0;
+}
+/** The sun, its halo with the sound, and arcs rising from it after each strike. */
+export function drawSun(g: CanvasRenderingContext2D, s: Signals, sun: Sun, accent: string): void {
+  const a0 = g.globalAlpha;
+  const { x, y, r } = sun;
+  const gilded = css(sun.sky.sun);
+  if (s.level > 0.003) {
+    const gr = g.createRadialGradient(x, y, r, x, y, r * 9);
+    gr.addColorStop(0, gilded);
+    gr.addColorStop(1, 'transparent');
+    g.globalAlpha = a0 * 0.35 * s.level * s.level;
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, r * 9, 0, 7);
+    g.fill();
+  }
+  if (!s.still)
+    for (const r0 of s.strikes) {
+      const k = (s.now - r0) / 4200;
+      g.strokeStyle = accent;
+      g.lineWidth = 1.6;
+      g.lineCap = 'round';
+      for (const off of [0, 0.14, 0.28]) {
+        const kk = k - off;
+        if (kk <= 0 || kk >= 1) continue;
+        g.globalAlpha = a0 * (1 - kk) * 0.55 * Math.min(1, kk * 12);
+        g.beginPath();
+        g.arc(x, y, r * 1.8 + kk * Math.min(s.W, s.H) * 0.22, Math.PI * 1.18, Math.PI * 1.82);
+        g.stroke();
+      }
+    }
+  g.globalAlpha = a0;
+  g.fillStyle = gilded;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+}

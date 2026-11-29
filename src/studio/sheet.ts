@@ -22,7 +22,7 @@ import {
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
-import { drawScene, isDrawn, sceneOf } from './scene.ts';
+import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, isDraft, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
@@ -709,7 +709,7 @@ function thumb(m: Media): HTMLElement {
     cv.setAttribute('role', 'img');
     cv.setAttribute('aria-label', m.name);
     const g = cv.getContext('2d');
-    if (g) drawScene(g, sceneOf(m), { progress: 0.4, strikes: [], level: 0, now: 0, W: 320, H: 200, still: true });
+    if (g) drawScene(g, sceneOf(m), { ...QUIET, progress: 0.4, W: 320, H: 200 });
     return cv;
   }
   const img = el('img');
