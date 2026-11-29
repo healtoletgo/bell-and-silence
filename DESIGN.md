@@ -228,8 +228,8 @@ once, in code, beside its root.
 |---|---|---|
 | bell | the acoustic bell (modes), every characteristic, mallet (force, hardness) | 0: a strike is an instant; its sound rings on over what follows |
 | silence | length: a random range *a*–*b* (*a* = *b* is exact), or **fill** | as set |
-| text | texts (a list; several means one chosen at random each time), length | its length |
-| image | images (a list, chosen the same way), length | its length |
+| text | texts (a list; several means one chosen at random each time) | 0, like a strike: it shows until the next text or image takes its place |
+| image | images (a list, chosen the same way) | 0, the same; the time around it is silences |
 | sound | sounds (a list of audio files, chosen the same way) | the chosen file's length |
 | score | contents (an ordered list of objects), repeat (none, up to *n*, or as many as fit), length (used when it is played on its own) | from its contents |
 

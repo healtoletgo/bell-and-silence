@@ -8,8 +8,8 @@ const MIN = 60;
 const rootOwn: Record<K.Kind, Own> = {
   bell: {},
   silence: { length: { min: 300, max: 300 } },
-  text: { length: { min: 30, max: 30 } },
-  image: { length: { min: 120, max: 120 } },
+  text: {},
+  image: {},
   sound: {},
   score: { contents: [] },
 };
@@ -21,8 +21,10 @@ const builtins: Obj[] = roots.concat([
   B('silence:4', { name: 'Four minutes', length: { min: 240, max: 240 } }),
   B('silence:fill', { name: 'Fill', length: 'fill' }),
   B('silence:2-5', { name: 'Two to five', length: { min: 120, max: 300 } }),
-  B('text:half', { name: 'A line', choices: ['Breathe.'], length: { min: 30, max: 30 } }),
-  B('image:two', { name: 'A picture', choices: [{ name: 'a', src: 'a.png' }], length: { min: 120, max: 120 } }),
+  B('silence:half', { name: 'Half a minute', length: { min: 30, max: 30 } }),
+  B('silence:2', { name: 'Two minutes', length: { min: 120, max: 120 } }),
+  B('text:half', { name: 'A line', choices: ['Breathe.'] }),
+  B('image:two', { name: 'A picture', choices: [{ name: 'a', src: 'a.png' }] }),
   // child objects of built-in scores are built-ins too (owned by their score)
   { id: 'c:rem-sil', proto: 'silence:4', own: {} },
   { id: 'c:rem-bell', proto: 'bell:temple', own: {} },
@@ -71,8 +73,7 @@ test('setting what it inherits is a Restore; set checks the kind and the form', 
   assert.equal(K.resolve(S, a, 'force'), -6);
   assert.throws(() => K.set(S, a, 'length', { min: 5, max: 5 }), /has no length/);
   const t = K.instantiate(S, 'text:half');
-  K.set(S, t, 'length', { min: 10, max: 40 });
-  assert.throws(() => K.set(S, t, 'length', 'fill'), /cannot have that length/);
+  assert.throws(() => K.set(S, t, 'length', { min: 10, max: 40 }), /has no length/);
   const w = K.instantiate(S, 'score');
   assert.throws(() => K.set(S, w, 'length', { min: 60, max: 120 }), /cannot have that length/);
   const snd = K.instantiate(S, 'sound');
@@ -88,15 +89,39 @@ test('a renamed copy is modified, and its name is shown as is', () => {
   assert.equal(K.derivedName(S, a), 'Temple Bell');
 });
 
-test('a text chooses its display length like a silence', () => {
+test('a text takes no time, like a strike', () => {
   const S = fresh();
-  const t = K.instantiate(S, 'text:half');
-  K.set(S, t, 'length', { min: 10, max: 40 });
   const w = K.instantiate(S, 'score');
-  K.insert(S, w, [], 0, t);
-  assert.deepEqual(K.range(S, w), { min: 10, max: 40 });
-  const L = K.layout(S, w, 0, { draw: () => 25, pick: () => 0 });
-  assert.equal(L.events[0]?.len, 25);
+  K.insert(S, w, [], 0, 'text:half');
+  K.insert(S, w, [], 1, 'silence:half');
+  K.insert(S, w, [], 2, 'image:two');
+  assert.deepEqual(K.range(S, w), { min: 30, max: 30 });
+  const L = K.layout(S, w, 0, { pick: () => 0, draw: (_id, r) => r.min });
+  assert.deepEqual(
+    L.events.filter((e) => e.kind !== 'silence').map((e) => [e.kind, e.t, e.len]),
+    [
+      ['text', 0, 0],
+      ['image', 30, 0],
+    ],
+  );
+});
+
+test('version 3: the time a text or image took becomes a silence after it', () => {
+  const S = fresh();
+  const w = K.instantiate(S, 'score');
+  const t = K.instantiate(S, 'text');
+  const i = K.instantiate(S, 'image');
+  const z = K.instantiate(S, 'text');
+  user(S, t).own.length = { min: 10, max: 40 };
+  user(S, z).own.length = { min: 0, max: 0 };
+  user(S, w).own.contents = [t, i, z];
+  K.untimeMedia(S);
+  const list = K.contents(S, w);
+  assert.equal(list.length, 5, 'a silence after the text and the image; none after a text that took no time');
+  assert.deepEqual(K.resolve(S, list[1] ?? '', 'length'), { min: 10, max: 40 });
+  assert.deepEqual(K.resolve(S, list[3] ?? '', 'length'), { min: 60, max: 60 }, "an image's old default");
+  assert.equal(user(S, t).own.length, undefined);
+  assert.equal(user(S, z).own.length, undefined);
 });
 
 test('instantiate never copies the name; derived names (spec 5)', () => {
@@ -191,7 +216,16 @@ test('"as many as fit" survives being kept (JSON) and undone', () => {
 // the spec's §15 example
 function morning(S: Store): string {
   const w = K.instantiate(S, 'score');
-  ['bell:temple', 'text:half', 'image:two', 'score:reminders', 'silence:fill', 'bell:bowl'].forEach((p, i) => {
+  [
+    'bell:temple',
+    'text:half',
+    'silence:half',
+    'image:two',
+    'silence:2',
+    'score:reminders',
+    'silence:fill',
+    'bell:bowl',
+  ].forEach((p, i) => {
     K.insert(S, w, [], i, p);
   });
   return w;
@@ -210,9 +244,9 @@ test('§15: thirty minutes', () => {
   assert.equal(text?.choice, 'Breathe.');
   // the editor sees the same, without drawing
   const E = K.layout(S, w, 30 * MIN);
-  const rem = kid(E.item, 3);
-  const fill = kid(E.item, 4);
-  const close = kid(E.item, 5);
+  const rem = kid(E.item, 5);
+  const fill = kid(E.item, 6);
+  const close = kid(E.item, 7);
   assert.equal(rem.t, 150);
   assert.equal(rem.iterations, 5);
   assert.equal(rem.len, 20 * MIN);

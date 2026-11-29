@@ -13,7 +13,7 @@ import { render, ui } from './ui.ts';
 const STORE = 'bellsynth.objects.v2';
 const STORE_V1 = 'bellsynth.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
-const VERSION = 2;
+const VERSION = 3;
 /** v3 kept bells, moved into the catalog once. */
 const OLD_LIBRARY = 'bellsynth.library.v1';
 /** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
@@ -99,6 +99,7 @@ function repair(S: K.Store): boolean {
 
 const saved = readSaved();
 export const S = K.createStore(builtins, saved?.user ?? {});
+if ((saved?.version ?? VERSION) < 3) K.untimeMedia(S);
 if (repair(S)) keepDamaged(localStorage.getItem(STORE));
 /** Whether some of what was kept could not be read (a copy is kept beside it). */
 export const wasDamaged = (): boolean => damaged;

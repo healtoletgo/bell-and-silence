@@ -1,4 +1,6 @@
 // Saved objects from earlier versions, read as this one: done once, when they are loaded.
+import { chain, get, instantiate, kindOf, set } from './model.ts';
+import type { Range, Store } from './types.ts';
 export type Loose = Record<string, unknown>;
 export const isObj = (x: unknown): x is Loose => typeof x === 'object' && x !== null;
 /** Version 1 to 2: lengths are ranges, the three lists are choices, the mallet is two values, the name is the object's. */
@@ -32,4 +34,45 @@ export function migrateOwn(own: Loose): Loose {
     out['bell'] = { ...bell, name: '' };
   }
   return out;
+}
+
+/** What texts and images lasted before version 3, where the built-ins said it. */
+const OLD_LENGTH: Readonly<Record<string, number>> = {
+  text: 30,
+  image: 60,
+  'text:settling': 20,
+  'text:instruction': 20,
+};
+/**
+ * Version 2 to 3: a text or image takes no time; it shows until the next takes its place. The time
+ * one took becomes a silence after it, so a score keeps its timing.
+ */
+export function untimeMedia(S: Store): void {
+  const took = (id: string): Range | null => {
+    for (const oid of chain(S, id)) {
+      const o = get(S, oid);
+      if (!o) continue;
+      const l = o.own.length;
+      if (l && l !== 'fill') return l;
+      const old = OLD_LENGTH[o.id];
+      if (old !== undefined && !S.user[o.id]) return { min: old, max: old };
+    }
+    return null;
+  };
+  const media = (id: string): boolean => {
+    const k = kindOf(S, id);
+    return k === 'text' || k === 'image';
+  };
+  for (const o of Object.values(S.user)) {
+    const list = o.own.contents;
+    if (!list) continue;
+    o.own.contents = list.flatMap((c) => {
+      const r = media(c) ? took(c) : null;
+      if (!r || r.max <= 0) return [c];
+      const sil = instantiate(S, 'silence');
+      set(S, sil, 'length', r);
+      return [c, sil];
+    });
+  }
+  for (const [id, o] of Object.entries(S.user)) if (media(id)) delete o.own.length;
 }

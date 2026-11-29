@@ -58,7 +58,6 @@ proto('silence:fill', 'silence', { name: 'Fill', length: 'fill' });
 // ---------- texts (instructions and reflections are original; quotes are public domain) ----------
 proto('text:settling', 'text', {
   name: 'Settling',
-  length: S(20),
   choices: [
     'Find a way of sitting that is upright and at ease.',
     'Let the eyes close, or rest the gaze softly on the floor.',
@@ -68,7 +67,6 @@ proto('text:settling', 'text', {
 });
 proto('text:metta', 'text', {
   name: 'Kindness',
-  length: S(30),
   choices: [
     'May you be safe. May you be well. May you be at ease.',
     'May I meet this moment with kindness.',
@@ -77,7 +75,6 @@ proto('text:metta', 'text', {
 });
 proto('text:instruction', 'text', {
   name: 'Returning',
-  length: S(20),
   choices: [
     'Let the breath breathe itself.',
     'Notice where the mind has gone, and gently return.',
@@ -90,7 +87,6 @@ proto('text:instruction', 'text', {
 });
 proto('text:reflection', 'text', {
   name: 'Reflection',
-  length: S(30),
   choices: [
     'What is here, right now?',
     'What are you holding that you could set down?',
@@ -101,12 +97,10 @@ proto('text:reflection', 'text', {
 });
 proto('text:micropractice', 'text', {
   name: 'Micropractice',
-  length: S(60),
   choices: [...MICROPRACTICES],
 });
 proto('text:quote', 'text', {
   name: 'Quote',
-  length: S(30),
   choices: [
     'Be still, and know. — Psalm 46',
     'All shall be well, and all shall be well, and all manner of thing shall be well. — Julian of Norwich',
@@ -125,7 +119,6 @@ const svg = (name: string, body: string): Media => ({
 const ink = 'fill="none" stroke="#5d5a4c" stroke-width="2" stroke-linecap="round"';
 proto('image:horizons', 'image', {
   name: 'Horizons',
-  length: S(60),
   choices: [
     svg(
       'Sunset',
@@ -158,7 +151,7 @@ proto('sound:yours', 'sound', { name: 'Sound', choices: [] });
 // values of its own: a silence with its length, a text with its one line.
 const soft = (bell: string, force = -12): Kid => [bell, { force }];
 const wait = (sec: number, name?: string): Kid => ['silence', { length: S(sec), ...(name ? { name } : {}) }];
-const say = (name: string, line: string, sec = 20): Kid => ['text', { name, length: S(sec), choices: [line] }];
+const say = (name: string, line: string): Kid => ['text', { name, choices: [line] }];
 
 // three bells to open, each given room to ring
 score('score:three-chimes', 'Opening bells', ['bell:earth', wait(6), 'bell:earth', wait(6), 'bell:earth'], {
@@ -169,18 +162,18 @@ score(
   'Settling in',
   [
     say('Posture', 'Find a way of sitting that is upright and at ease.'),
-    wait(10),
-    say('Eyes', 'Let the eyes close, or rest the gaze softly on the floor.', 15),
-    wait(10),
+    wait(30),
+    say('Eyes', 'Let the eyes close, or rest the gaze softly on the floor.'),
+    wait(25),
     say('Breath', 'Notice the breath, just as it is. There is nothing to change.'),
-    wait(20),
+    wait(40),
   ],
   { length: 'fill' },
 );
 score(
   'score:slow-breaths',
   'Slow breaths',
-  [say('In', 'Breathe in… two, three, four.', 4), say('Out', 'And out… two, three, four, five, six.', 6)],
+  [say('In', 'Breathe in… two, three, four.'), wait(4), say('Out', 'And out… two, three, four, five, six.'), wait(6)],
   { length: 'fill' },
 );
 score(
@@ -196,9 +189,14 @@ score(
   { length: 'fill' },
 );
 
-score('score:micropractice-minute', 'A micropractice a minute', [soft('bell:breath'), 'text:micropractice'], {
-  length: 'fill',
-});
+score(
+  'score:micropractice-minute',
+  'A micropractice a minute',
+  [soft('bell:breath'), 'text:micropractice', 'silence:1'],
+  {
+    length: 'fill',
+  },
+);
 
 score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
 score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { length: S(5 * 60) });
@@ -220,21 +218,21 @@ score(
       'Head and face',
       'Bring attention to the top of the head, then the face. Let the forehead, eyes and jaw soften.',
     ),
-    wait(70),
+    wait(90),
     say('Neck and shoulders', 'Move to the neck and shoulders. Notice any holding, and let it be there, or let it go.'),
-    wait(70),
+    wait(90),
     say('Arms and hands', 'Feel down through the arms to the hands. Sense the fingers, and the air on the skin.'),
-    wait(70),
+    wait(90),
     say('Chest', 'Rest in the chest. Feel it rise and fall with each breath.'),
-    wait(70),
+    wait(90),
     say('Belly', 'Let the belly be soft. Notice the breath moving here too.'),
-    wait(70),
+    wait(90),
     say('Back', 'Sense the whole back, from the shoulders to the base of the spine.'),
-    wait(70),
+    wait(90),
     say('Hips and legs', 'Move through the hips and down the legs, slowly, noticing whatever is there.'),
-    wait(70),
+    wait(90),
     say('Feet', 'Arrive at the feet: the heels, the soles, the toes, the contact with the floor.'),
-    wait(70),
+    wait(90),
     say('Whole body', 'Now hold the whole body in awareness at once, breathing.'),
     'silence:fill',
     'bell:presence',
@@ -247,27 +245,18 @@ score(
   [
     soft('bell:sanctuary'),
     'score:settling',
-    say('Yourself', 'Begin with yourself. May I be safe. May I be well. May I be at ease.', 30),
-    wait(120),
-    say(
-      'Someone you love',
-      'Bring to mind someone you love. May you be safe. May you be well. May you be at ease.',
-      30,
-    ),
-    wait(120),
-    say(
-      'Someone neutral',
-      'Someone you barely know: a neighbour, a stranger. May you be safe, and well, and at ease.',
-      30,
-    ),
-    wait(120),
+    say('Yourself', 'Begin with yourself. May I be safe. May I be well. May I be at ease.'),
+    wait(150),
+    say('Someone you love', 'Bring to mind someone you love. May you be safe. May you be well. May you be at ease.'),
+    wait(150),
+    say('Someone neutral', 'Someone you barely know: a neighbour, a stranger. May you be safe, and well, and at ease.'),
+    wait(150),
     say(
       'Someone difficult',
       'Someone you find difficult, as far as feels right today. May you, too, be safe and well.',
-      30,
     ),
-    wait(120),
-    say('All beings', 'Let it widen to everyone, everywhere. May all beings be safe. May all beings be at ease.', 30),
+    wait(150),
+    say('All beings', 'Let it widen to everyone, everywhere. May all beings be safe. May all beings be at ease.'),
     'silence:fill',
     'bell:sanctuary',
   ],
@@ -289,10 +278,12 @@ score(
   [
     soft('bell:moonwater', -18),
     say('Arrive', 'Lie down, or sit back. Let the day be over for now.'),
-    wait(10),
+    wait(30),
     say('Slow breathing', 'Breathe in gently for a count of four, and out for a count of six.'),
+    wait(20),
     ['score:slow-breaths', { repeat: 12 }],
     say('Let go', 'Now let the breath find its own pace. Nothing more to do.'),
+    wait(20),
     'silence:fill',
     soft('bell:moonwater', -18),
   ],
@@ -304,6 +295,7 @@ score(
   [
     'bell:stillness',
     say('Gaze', 'Rest your eyes on the picture. When the mind wanders, come back to it.'),
+    wait(20),
     'image:horizons',
     'silence:fill',
     'bell:stillness',

@@ -234,11 +234,11 @@ function renderNext(p: Playing, pos: number): void {
   // only when it changes (this runs every frame)
   if (n.textContent !== text) n.textContent = text;
 }
-/** The text or image whose span holds the position (shown at least a second). */
+/** The text or image showing: the last one reached; it stays until the next takes its place. */
 function mediaAt(p: Playing, pos: number): number {
   let found = -1;
   p.L.events.forEach((ev, i) => {
-    if ((ev.kind === 'text' || ev.kind === 'image') && ev.t <= pos && pos < ev.t + Math.max(1, ev.len)) found = i;
+    if ((ev.kind === 'text' || ev.kind === 'image') && ev.t <= pos) found = i;
   });
   return found;
 }

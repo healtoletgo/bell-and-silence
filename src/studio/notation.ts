@@ -373,7 +373,7 @@ export function renderNotation(): Geometry {
       name.style.maxWidth = `${nameRoom(r.size)}px`;
       ann.appendChild(name);
       const kind = r.it.kind;
-      if ((kind === 'text' || kind === 'image' || kind === 'sound') && r.it.lenRange)
+      if (kind === 'sound' && r.it.lenRange)
         ann.appendChild(el('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len)));
       ann.style.marginLeft = land ? '0' : '16px';
       if (land) ann.style.textAlign = 'center';
