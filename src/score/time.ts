@@ -5,6 +5,8 @@ import { contents, kindOf, resolve } from './model.ts';
 import type { Asset, Kind, Range, Repeat, Store } from './types.ts';
 
 const MAX_DEPTH = 64;
+/** Steps a layout may take; past it the score has too many repetitions to lay out, and says so. */
+export const MAX_LAYOUT_WORK = 1_000_000;
 const EPS = 1e-9;
 const ZERO: Range = { min: 0, max: 0 };
 
@@ -143,7 +145,7 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
   const draw = opts.draw;
   let work = 0;
   const tick = (): void => {
-    if (++work > 200000) throw new Error('this score repeats without end');
+    if (++work > MAX_LAYOUT_WORK) throw new Error('it has too many repetitions to lay out');
   };
   const leaf = (path: number[], id: string, kind: ItemKind, len: number, known: boolean): Item => ({
     path,
@@ -194,7 +196,6 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
       used += it.len;
       if (!it.known) known = false;
       if (it.len <= EPS && lim === Number.POSITIVE_INFINITY) break; // an empty iteration runs once
-      if (out.length > 10000) break;
     }
     const shape = out[0] ?? seq(id, path, null, true, depth + 1);
     const item: Item = {

@@ -1,14 +1,18 @@
 // The checks run as work goes on, before each merge: types, lint, tests and the build, timed
 // against the 2-minute budget. Says when it is over budget; fails when any check fails.
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 const BUDGET_S = 120;
-const checks: [string, string[]][] = [
-  ['typecheck', ['npx', 'tsc', '--noEmit', '-p', '.']],
-  ['lint', ['npx', 'biome', 'check', '--error-on-warnings', '.']],
-  ['test', ['node', '--test', 'tests/*.test.ts']],
-  ['build', ['node', 'scripts/build.ts']],
-];
+// the commands are package.json's own scripts, run by name: one place says what each check is
+const scripts = (
+  JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> }
+).scripts;
+const checks: [string, string[]][] = ['typecheck', 'lint', 'test', 'build'].map((name) => {
+  const cmd = scripts[name];
+  if (!cmd) throw new Error(`package.json has no "${name}" script`);
+  return [name, ['sh', '-c', cmd]];
+});
 
 interface Result {
   name: string;

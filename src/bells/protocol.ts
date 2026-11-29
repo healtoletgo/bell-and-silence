@@ -14,7 +14,7 @@ export type Request =
   | { type: 'cancel'; job: number };
 
 export type Reply =
-  | { type: 'begin'; job: number; length: number; channels: 1 | 2; sampleRate: number }
+  | { type: 'begin'; job: number; length: number; channels: 1 | 2 }
   | { type: 'chunk'; job: number; offset: number; L: Float32Array<ArrayBuffer>; R: Float32Array<ArrayBuffer> | null }
   | { type: 'done'; job: number }
   | { type: 'cancelled'; job: number }

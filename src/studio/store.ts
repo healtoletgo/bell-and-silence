@@ -1,6 +1,6 @@
 // The studio's objects, where they are kept, and undo. Every change goes through mutate().
 import { builtins, glyph } from '../catalog.ts';
-import { toast } from '../dom.ts';
+import { $, toast } from '../dom.ts';
 import { DEFAULT_SHAPING, type Patch, SHAPING_KEYS, type Shaping, type ShapingKey } from '../engine/index.ts';
 import type { Obj, Own } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -300,5 +300,5 @@ export function openEditor(rootId: string, direct = false): void {
   clearUndo();
   persist();
   render();
-  document.getElementById('canvas')?.scrollTo(0, 0);
+  $('canvas').scrollTo(0, 0);
 }

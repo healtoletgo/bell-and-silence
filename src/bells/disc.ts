@@ -10,6 +10,7 @@ import {
   atUnitForce,
   cached,
   cancel,
+  hush,
   keyOf,
   latestVoice,
   makeVoice,
@@ -18,7 +19,6 @@ import {
   remember,
   render,
   schedule,
-  stopAll,
 } from './play.ts';
 import { audition, changed, compileView, onChange, patch, type Slot, setActive, state } from './state.ts';
 import { drawDecay, drawWave, workshopOpen } from './views.ts';
@@ -79,7 +79,7 @@ export function strike(slot?: Slot, touch?: Partial<Mallet>, at?: Point): void {
   const stored = patch();
   const aud = audition();
   const p = touch && stored.mallet ? { ...stored, mallet: { ...stored.mallet, ...touch } } : stored;
-  if (!$('overlap').checked) stopAll(0.04);
+  if (!$('overlap').checked) hush(0.04);
   const plan = compileView(atUnitForce(p));
   if (!plan) return;
   const v = makeVoice(p, plan, { match: $('match').checked, room: !aud.ablate.includes('room'), slot: state.active });

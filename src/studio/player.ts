@@ -18,7 +18,6 @@ interface Playing {
   sounds: GainNode;
   scheduled: Set<number>;
   t0: number;
-  showTime: boolean;
   peak: number;
   glow: number;
   ripples: number[];
@@ -71,7 +70,6 @@ async function startPlayer(id: string, len: number): Promise<void> {
     sounds: B.ensureAudio().ctx.createGain(),
     scheduled: new Set(),
     t0: 0,
-    showTime,
     peak: 1e-9,
     glow: 0,
     ripples: [],
@@ -261,7 +259,7 @@ function drawPlayer(nowMs: number): void {
   const left = Math.max(0, total - t);
   $('pTime').textContent = !p.t0
     ? 'preparing'
-    : !p.showTime
+    : !showTime
       ? ''
       : total > 0 && left > 0
         ? clock(left)
@@ -305,6 +303,5 @@ export function installPlayer(): void {
   $('pClose').addEventListener('click', closePlayer);
   $('pTime').addEventListener('click', () => {
     showTime = !showTime;
-    if (player) player.showTime = showTime;
   });
 }

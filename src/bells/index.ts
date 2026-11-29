@@ -15,7 +15,7 @@ import { installViews, redrawPictures } from './views.ts';
 
 export { ensureAudio, level, now } from './audio.ts';
 export { type Library, setLibrary } from './library.ts';
-export { hush, prepare, stopAll, strikeAt } from './play.ts';
+export { hush, prepare, strikeAt } from './play.ts';
 
 type Done = ((p: Patch) => void) | null;
 let roomDone: Done = null;
@@ -93,7 +93,7 @@ export function installInstrument(): void {
     $(s === 'A' ? 'slotA' : 'slotB').addEventListener('click', (e) => {
       if (!closest(e.target, 'input,button')) setActive(s);
     });
-  $('hush').addEventListener('click', hush);
+  $('hush').addEventListener('click', () => hush());
   const master = $('master');
   const setMaster = (): void => {
     const db = Number(master.value);
