@@ -12,6 +12,8 @@ import { type Geometry, render, ui } from './ui.ts';
 export type Source = { path: number[] } | { proto: string };
 interface Drag {
   source: Source;
+  /** the widget the press began on: kept in the page while the drag lasts (see `hold`) */
+  node: HTMLElement;
   ghost: HTMLElement;
   /** where in the widget it was picked up */
   off: { x: number; y: number };
@@ -79,6 +81,7 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
   window.getSelection()?.removeAllRanges();
   drag = {
     source,
+    node,
     ghost,
     off: { x: Math.min(ev.clientX - rect.left, w - 10), y: Math.min(ev.clientY - rect.top, h - 10) },
     base: ui.geometry,
@@ -88,6 +91,23 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
   };
   if ('path' in source) $('trash').hidden = false;
   moveDrag(ev);
+}
+
+/**
+ * Keep the pressed widget in the page. A touch keeps reporting to the element it began on; if a
+ * redraw takes that element out, iOS sends the rest of the touch (the lift included) nowhere the
+ * page can hear, and the drag never ends.
+ */
+function hold(node: HTMLElement): void {
+  if (node.isConnected) return;
+  let holder = document.getElementById('dragHolder');
+  if (!holder) {
+    holder = document.createElement('div');
+    holder.id = 'dragHolder';
+    holder.hidden = true;
+    document.body.appendChild(holder);
+  }
+  holder.appendChild(node);
 }
 
 /** Draw the notation for what the drag would do now: the result of the drop, pale where the object lands. */
@@ -116,6 +136,7 @@ function show(d: Drag): void {
     renderNotation();
     if (d.overTrash && 'path' in src) pale(src.path);
   }
+  hold(d.node);
   ui.sel = sel;
 }
 
@@ -159,22 +180,31 @@ function moveDrag(ev: PointerEvent): void {
     show(d);
   }
 }
-function endDrag(): void {
+/** End the drag: `apply` makes the drop (or the delete); otherwise nothing changes. Safe to call twice. */
+function endDrag(apply: boolean): void {
   const d = drag;
-  if (!d) return;
   drag = null;
-  d.ghost.remove();
+  // everything the drag put up comes down, whatever state it got into
+  for (const g of document.querySelectorAll('.ghost')) g.remove();
+  document.getElementById('dragHolder')?.replaceChildren();
   document.body.classList.remove('dragging');
   $('trash').hidden = true;
   $('trash').classList.remove('over');
+  if (!d) return;
   const src = d.source;
   const drop = d.drop;
-  if ('path' in src && d.overTrash) deleteAt(src.path);
-  else if (drop && 'proto' in src) addFromCatalog(src.proto, drop.score, drop.index);
-  else if (drop && 'path' in src) moveTo(src.path, drop.score, drop.index);
+  if (apply && 'path' in src && d.overTrash) deleteAt(src.path);
+  else if (apply && drop && 'proto' in src) addFromCatalog(src.proto, drop.score, drop.index);
+  else if (apply && drop && 'path' in src) moveTo(src.path, drop.score, drop.index);
   // whatever happened, draw the score as it now is
   render();
 }
+/** A drag the page lost track of (the window lost focus, the page was hidden) ends with no change. */
+const abandon = (): void => {
+  if (drag) endDrag(false);
+};
+window.addEventListener('blur', abandon);
+document.addEventListener('visibilitychange', abandon);
 
 /** Bind the pointer protocol to a container; `sourceOf` finds what a press is on. */
 export function bindPointer(
@@ -184,6 +214,8 @@ export function bindPointer(
 ): void {
   container.addEventListener('pointerdown', (ev) => {
     if (!(ev.target instanceof Element) || ev.button !== 0) return;
+    // a new press while a drag is somehow still up: that drag is over
+    abandon();
     const t = sourceOf(ev.target);
     if (!t) return;
     const x0 = ev.clientX;
@@ -217,7 +249,8 @@ export function bindPointer(
     };
     const up = (e: PointerEvent): void => {
       cleanup();
-      if (dragging) endDrag();
+      // a lift drops; a cancel (the browser took the gesture) changes nothing
+      if (dragging) endDrag(e.type === 'pointerup');
       else if (e.type === 'pointerup') onTap(t.source);
     };
     window.addEventListener('pointermove', move, { passive: false });

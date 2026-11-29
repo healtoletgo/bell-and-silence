@@ -279,7 +279,8 @@ export function renderNotation(): Geometry {
       // a silence is its length; a name of its own is shown beside it
       ownName(ann, r);
       n.appendChild(ann);
-      n.style.padding = land ? '18px 10px 4px' : '10px 10px 10px 34px';
+      // down, its length starts where item names do (axis + 39: half a glyph and the name's gap)
+      n.style.padding = land ? '18px 10px 4px' : '10px 10px 10px 49px';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
     } else {
@@ -292,7 +293,7 @@ export function renderNotation(): Geometry {
       const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
       ownName(ann, r);
       n.appendChild(ann);
-      n.style.padding = land ? '20px 10px 4px' : '10px 10px 10px 34px';
+      n.style.padding = land ? '20px 10px 4px' : '10px 10px 10px 49px';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
     }
