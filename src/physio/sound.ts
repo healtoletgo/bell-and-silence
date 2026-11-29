@@ -245,7 +245,9 @@ export function bodySound(seed: number): BodySound {
         unschedule(g);
         last = { body, t0, n, colour: n - COLOUR_STEPS };
       }
-      for (const ev of events) if (ev.type === 'heartS1' || ev.type === 'heartS2') heartSound(g, ev, t0);
+      // a heart that is not heard makes no sounds
+      if (want.heart > 0)
+        for (const ev of events) if (ev.type === 'heartS1' || ev.type === 'heartS2') heartSound(g, ev, t0);
       const steps = n - last.n;
       if (steps <= 0) return;
       last.n = n;

@@ -344,11 +344,12 @@ function drawPlayer(nowMs: number): void {
   const level = B.meterStep(p.meter, dt);
   p.ripples = p.ripples.filter((r0) => nowMs - r0 < 4200);
   const bi = lastAt(p, t, 'breath');
-  p.body.guide(bi >= 0 ? K.breathOf(S, p.L.events[bi]?.id ?? '') : null);
-  const body = p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
   const complete = total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
+  // once the practice is complete the breath settles and falls quiet with the stage
+  p.body.guide(bi >= 0 && !complete ? K.breathOf(S, p.L.events[bi]?.id ?? '') : null);
+  const body = p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
     strikes: p.ripples,
@@ -454,6 +455,10 @@ export function installPlayer(): void {
     });
   }
   $('pEnd').addEventListener('click', endNow);
+  // a hidden page draws no frames, so nothing moves the body: its sound fades rather than hold where it was
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) player?.body.hush();
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();

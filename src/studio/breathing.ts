@@ -32,6 +32,8 @@ export class Breathing {
   private heard: Eased = eased(0);
   private heart: Eased = eased(0);
   private beats: number[] = [];
+  /** seconds the body has lived; the body itself moves in whole steps, so what a frame leaves over is kept here */
+  private time = 0;
   constructor(seed: number) {
     this.body = new Body(seed);
   }
@@ -45,7 +47,15 @@ export class Breathing {
    */
   step(dt: number, audioNow: number, nowMs: number, still: boolean): Pick<Signals, 'breath' | 'heart'> {
     const p = this.guided;
-    if (p !== this.applied) {
+    const same = (a: BreathPattern | null, b: BreathPattern | null): boolean =>
+      a === b ||
+      (a !== null &&
+        b !== null &&
+        a.inhale === b.inhale &&
+        a.holdIn === b.holdIn &&
+        a.exhale === b.exhale &&
+        a.holdOut === b.holdOut);
+    if (!same(p, this.applied)) {
       this.applied = p;
       // with no pattern the body breathes on its own; it is then neither shown nor heard
       this.body.setPattern(p);
@@ -56,14 +66,19 @@ export class Breathing {
     ease(this.shown, p !== null && session.breath, cycle);
     ease(this.heard, p !== null && session.breathSound, cycle);
     ease(this.heart, session.heart, 2);
-    if (dt > 0) this.body.advanceTo(this.body.t + Math.min(dt, 1));
+    if (dt > 0) {
+      this.time += Math.min(dt, 1);
+      this.body.advanceTo(this.time);
+    }
     const events = this.body.drain();
-    for (const ev of events) if (ev.type === 'heartS1') this.beats.push(nowMs + (ev.t - this.body.t) * 1000);
+    for (const ev of events) if (ev.type === 'heartS1') this.beats.push(nowMs + (ev.t - this.time) * 1000);
     this.beats = this.beats.filter((t) => nowMs - t < BEAT_MS);
-    if (this.heard.value > 0.001 || this.heart.value > 0.001 || this.sound) {
+    // the sound is there only while something is heard and the body moves: silent, its graph is let go
+    if (this.heard.value <= 0.001 && this.heart.value <= 0.001) this.hush();
+    else if (dt > 0) {
       this.sound ??= bodySound(1);
-      this.sound.follow(this.body, events, audioNow - this.body.t);
       this.sound.presence(this.heard.value, this.heart.value);
+      this.sound.follow(this.body, events, audioNow - this.time);
     }
     const f = this.body.frame();
     const shown = this.shown.value;
