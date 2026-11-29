@@ -2,7 +2,7 @@
 // sun and the words on it. Night, the golden hours and the day (the theme's own colours) blend by
 // the sun's height. Pure: no DOM.
 
-import { clamp01 } from '../engine/math.ts';
+import { smooth } from '../engine/math.ts';
 
 export type RGB = readonly [number, number, number];
 export function rgb(hex: string): RGB {
@@ -32,10 +32,6 @@ export function contrast(a: RGB, b: RGB): number {
   const y = luminance(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
-const smooth = (e0: number, e1: number, x: number): number => {
-  const t = clamp01((x - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
-};
 
 /** The theme's day: what the sky is at midday. */
 export interface DayColours {

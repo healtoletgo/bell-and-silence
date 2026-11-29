@@ -31,8 +31,10 @@ test('integrated airflow equals the change in expansion', () => {
   let acc = 0;
   let err = 0;
   b.advanceTo(180, (b) => {
-    acc += b.airflow * DT;
-    err = Math.max(err, Math.abs(acc - b.expansion));
+    // a frame's airflow is 1 at a quarter of an expansion a second
+    const f = b.frame().breath;
+    acc += f.airflow * 0.25 * DT;
+    err = Math.max(err, Math.abs(acc - f.expansion));
   });
   assert.ok(err < 0.01, `largest error ${err}`);
 });
@@ -41,29 +43,30 @@ test('a full hold keeps the expansion with no airflow; an empty hold rests at 0'
   const b = body(7, { timing: [4, 4, 4, 4], depth: 0.65 });
   let seen = 0;
   b.advanceTo(64, (b) => {
-    if (b.phase === 'holdFull') {
+    const f = b.frame().breath;
+    if (f.phase === 'holdFull') {
       seen++;
-      assert.equal(b.airflow, 0);
-      assert.ok(Math.abs(b.expansion - 0.65) < 1e-12, `expansion ${b.expansion}`);
+      assert.equal(f.airflow, 0);
+      assert.ok(Math.abs(f.expansion - 0.65) < 1e-12, `expansion ${f.expansion}`);
     }
-    if (b.phase === 'holdEmpty') {
+    if (f.phase === 'holdEmpty') {
       seen++;
-      assert.equal(b.airflow, 0);
-      assert.equal(b.expansion, 0);
+      assert.equal(f.airflow, 0);
+      assert.equal(f.expansion, 0);
     }
-    assert.equal(b.frame().breath.holding, b.phase === 'holdFull' || b.phase === 'holdEmpty');
+    assert.equal(f.holding, f.phase === 'holdFull' || f.phase === 'holdEmpty');
   });
   assert.ok(seen > 2000, `${seen} steps of hold`);
 });
 
 test('zero-length holds leave no gap and no hold events', () => {
   const b = body(7, { timing: [5, 0, 5, 0] });
-  let last = b.expansion;
+  let last = b.frame().breath.expansion;
   let jump = 0;
   b.advanceTo(60, (b) => {
-    jump = Math.max(jump, Math.abs(b.expansion - last));
-    last = b.expansion;
-    assert.ok(Number.isFinite(b.expansion + b.airflow));
+    jump = Math.max(jump, Math.abs(b.frame().breath.expansion - last));
+    last = b.frame().breath.expansion;
+    assert.ok(Number.isFinite(b.frame().breath.expansion + b.frame().breath.airflow));
   });
   assert.ok(jump < 0.01, `largest step ${jump}`);
   assert.deepEqual(
@@ -93,11 +96,11 @@ test('a set timing is kept exactly, and the heart beats through the holds', () =
 
 test('a pattern takes over at the next breath, and the expansion never jumps', () => {
   const b = new Body(7);
-  let last = b.expansion;
+  let last = b.frame().breath.expansion;
   let jump = 0;
   const each = (b: Body): void => {
-    jump = Math.max(jump, Math.abs(b.expansion - last));
-    last = b.expansion;
+    jump = Math.max(jump, Math.abs(b.frame().breath.expansion - last));
+    last = b.frame().breath.expansion;
   };
   drive(
     b,
@@ -117,7 +120,7 @@ test('a pattern takes over at the next breath, and the expansion never jumps', (
   // a pattern outside what a body can do is held to it, not refused
   b.setPattern({ inhale: 0, holdIn: -1, exhale: 100, holdOut: Number.NaN });
   b.advanceTo(240);
-  assert.ok(Number.isFinite(b.expansion));
+  assert.ok(Number.isFinite(b.frame().breath.expansion));
 });
 
 test('a fixed rate with no variability', () => {
@@ -133,9 +136,10 @@ test('the heart rate follows the breath that was generated: faster in, slower ou
   const sum = { inhale: 0, exhale: 0 };
   const count = { inhale: 0, exhale: 0 };
   b.advanceTo(200, (b) => {
-    if (b.t < 20 || (b.phase !== 'inhale' && b.phase !== 'exhale')) return;
-    sum[b.phase] += 60000 / b.intervalMs;
-    count[b.phase]++;
+    const { phase } = b.frame().breath;
+    if (b.t < 20 || (phase !== 'inhale' && phase !== 'exhale')) return;
+    sum[phase] += b.frame().heart.rate;
+    count[phase]++;
   });
   const [i, e] = [sum.inhale / count.inhale, sum.exhale / count.exhale];
   assert.ok(i > e + 1, `inhale ${i} bpm, exhale ${e} bpm`);
@@ -202,7 +206,9 @@ test('the same seed and edits give the same body at 30 or 60 frames a second', (
         { t: 60, fn: (b) => b.set({ rmssd: 20 }) },
       ],
       (b) => {
-        h = (Math.imul(h, 31) + Math.round(b.expansion * 1e9) + Math.round(b.intervalMs * 1e6)) | 0;
+        h =
+          (Math.imul(h, 31) + Math.round(b.frame().breath.expansion * 1e9) + Math.round(b.frame().heart.rate * 1e6)) |
+          0;
       },
     );
     for (const x of b.intervals) h = (Math.imul(h, 31) + Math.round(x.t * 1e9)) | 0;
@@ -252,7 +258,10 @@ test('the player body keeps time at any frame rate', async () => {
       let out = b.step(0, 0, 0, true);
       for (let i = 1; i <= 7 * hz; i++) out = b.step(1 / hz, i / hz, (i * 1000) / hz, true);
       const at = out.breath.expansion / out.breath.presence;
-      assert.ok(Math.abs(at - alone.expansion) < 0.02, `${hz} Hz: after 7 s it is where 7 s puts it (${at})`);
+      assert.ok(
+        Math.abs(at - alone.frame().breath.expansion) < 0.02,
+        `${hz} Hz: after 7 s it is where 7 s puts it (${at})`,
+      );
       const paused = b.step(0, 7, 7000, true);
       assert.equal(paused.breath.expansion / paused.breath.presence, at, 'paused, it holds');
     }

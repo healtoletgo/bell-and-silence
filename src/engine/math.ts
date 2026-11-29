@@ -21,6 +21,11 @@ export const linToDb = (x: number): number => 20 * Math.log10(Math.max(x, 1e-12)
 export const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(x, hi));
 /** x held to 0..1. */
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+/** 0 at e0, 1 at e1, easing in and out between (e0 may be above e1). */
+export const smooth = (e0: number, e1: number, x: number): number => {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
 
 /** The value at i, which the caller knows is there. */
 export function at<T>(xs: ArrayLike<T>, i: number): T {

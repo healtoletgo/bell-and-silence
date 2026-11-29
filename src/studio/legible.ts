@@ -6,6 +6,7 @@
 // crosses from light to dark, holds through the crossing, and lets go after.
 
 import { type Eased, eased, toward } from '../ease.ts';
+import { clamp01, smooth } from '../engine/math.ts';
 import { contrast, css, luminance, mix, type RGB, rgb } from './sky.ts';
 
 export const LIGHT: RGB = rgb('#f7f2e6');
@@ -18,12 +19,6 @@ const AIM_BUSY = 2.5;
 const MEMORY = 2;
 /** The halo strengths tried, weakest first. */
 const STEPS = 20;
-
-const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
-const smooth = (e0: number, e1: number, x: number): number => {
-  const t = clamp01((x - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
-};
 
 /** What is under some words: the darkest, lightest and average pixel, and how busy they are. */
 export interface Under {

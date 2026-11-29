@@ -216,7 +216,7 @@ export interface Interval {
   t: number;
   ms: number;
 }
-/** Root mean square of successive differences: the usual measure of beat-to-beat variability. */
+/** Root mean square of successive differences: the usual measure of beat-to-beat variability. Exported for the checks. */
 export function rmssd(a: readonly number[]): number {
   if (a.length < 2) return 0;
   let s = 0;
@@ -256,12 +256,8 @@ const INTERVAL_MIN = 430;
 const INTERVAL_MAX = 1580;
 
 export class Body {
-  readonly seed: number;
-  readonly identity: Identity;
-  /** where each level is now, on its way to where it is set */
-  readonly levels: Levels;
-  /** the intervals between beats of the last 320 s */
-  readonly intervals: Interval[] = [];
+  private readonly seed: number;
+  private readonly identity: Identity;
   private readonly given: Partial<Settings> = {};
   private readonly fixedScale: number | undefined;
   // one random stream per aspect, so using or skipping one never shifts another
@@ -324,21 +320,6 @@ export class Body {
   get t(): number {
     return this.time;
   }
-  /** 0 empty .. 1 full */
-  get expansion(): number {
-    return this.x;
-  }
-  /** expansions a second; in is positive */
-  get airflow(): number {
-    return this.flow;
-  }
-  get phase(): BreathPhase {
-    return this.phaseNow;
-  }
-  /** the interval the heart is beating at now, ms */
-  get intervalMs(): number {
-    return this.interval;
-  }
   /** how hard the breath is worked, 0..1 */
   get effort(): number {
     return clamp(0.2 + 0.25 * this.levels.muscleTension + 0.2 * this.levels.respiratoryDrive, 0, 1);
@@ -348,22 +329,6 @@ export class Body {
     return this.resolve('nasalMix');
   }
 
-  /**
-   * Set values, or give them back to the body with null. Throws on a value outside its range,
-   * setting none. The app guides only the pattern (setPattern); the rest is here for the checks.
-   */
-  set(values: Given): void {
-    const keys = Object.keys(values) as (keyof Settings)[];
-    for (const k of keys) {
-      const v = values[k];
-      if (v != null) check(k, v);
-    }
-    for (const k of keys) {
-      const v = values[k];
-      if (v == null) delete this.given[k];
-      else Object.assign(this.given, { [k]: Array.isArray(v) ? [...v] : v });
-    }
-  }
   /**
    * A guided pattern, or null for the body's own natural breathing. It takes over at the next
    * breath, which starts from wherever the chest is, so the expansion never jumps. Lengths are
@@ -563,5 +528,27 @@ export class Body {
     this.events = [];
     // a second heart sound is said in the step it falls in, which may be after a later beat's first
     return out.sort((a, b) => a.t - b.t);
+  }
+
+  // ---------- for the checks: the app reads a body only through frame() and drain() ----------
+  /** for the checks: where each level is now, on its way to where it is set */
+  readonly levels: Levels;
+  /** for the checks: the intervals between beats of the last 320 s */
+  readonly intervals: Interval[] = [];
+  /**
+   * for the checks: set values, or give them back to the body with null. Throws on a value
+   * outside its range, setting none. The app guides only the pattern (setPattern).
+   */
+  set(values: Given): void {
+    const keys = Object.keys(values) as (keyof Settings)[];
+    for (const k of keys) {
+      const v = values[k];
+      if (v != null) check(k, v);
+    }
+    for (const k of keys) {
+      const v = values[k];
+      if (v == null) delete this.given[k];
+      else Object.assign(this.given, { [k]: Array.isArray(v) ? [...v] : v });
+    }
   }
 }

@@ -5,7 +5,7 @@
 // and a faint, broken reflection of the words (DESIGN.md, Living world).
 
 import { cssVar } from '../../dom.ts';
-import { clamp01 } from '../../engine/math.ts';
+import { smooth } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { drawPath, drawSky, drawStars, drawSun, STARS, type Sun, sunAt } from './day.ts';
@@ -17,11 +17,6 @@ const WHITE = rgb('#ffffff');
 /** How much shorter a reflection is than what it reflects (the water is seen at a low angle). */
 const SQUASH = 0.5;
 const BANDS = 6;
-
-const smooth = (e0: number, e1: number, x: number): number => {
-  const t = clamp01((x - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
-};
 
 /**
  * The glints of the sun's path, the same every time (a fixed seed): depth (0 the horizon .. 1 the
