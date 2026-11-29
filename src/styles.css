@@ -1099,14 +1099,18 @@ td.acts {
 }
 .canvas {
   position: relative;
-  overflow: auto;
+  /* the score scrolls along its axis only: down in portrait, across in landscape */
+  overflow: hidden auto;
+  touch-action: pan-y;
   overscroll-behavior: contain;
   padding-bottom: 46vh;
 }
-@media (orientation: landscape) and (min-width: 760px) {
+@media (orientation: landscape) {
   .canvas {
+    overflow: auto hidden;
+    touch-action: pan-x;
     padding-bottom: 0;
-    padding-right: 420px;
+    padding-right: min(420px, 46vw);
   }
 }
 .notation {
@@ -1170,6 +1174,16 @@ td.acts {
   font-size: 18px;
   color: var(--ink);
   white-space: nowrap;
+}
+.ann .nname {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ann .len {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
 }
 .ann .sub {
   color: var(--muted);
@@ -1534,7 +1548,7 @@ td.acts {
   color: var(--ink);
 }
 
-@media (orientation: landscape) and (min-width: 760px) {
+@media (orientation: landscape) {
   .catalog {
     top: calc(96px + env(safe-area-inset-top, 0px));
     left: auto;
@@ -1619,6 +1633,20 @@ td.acts {
   cursor: pointer;
   z-index: 2;
   opacity: 0.8;
+}
+.player .pcontrols {
+  position: absolute;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  z-index: 3;
+}
+.player .pcontrols button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .player .media {
   position: absolute;

@@ -219,6 +219,25 @@ test('§15: thirty minutes', () => {
   assert.equal(fill.t, 22.5 * MIN);
   assert.equal(fill.len, 7.5 * MIN);
   assert.equal(close.t, 30 * MIN);
+  assert.equal(L.closingAt, 30 * MIN, 'the closing bell is the closing');
+});
+
+test('closingAt: the end-anchored tail after something elastic; none when all is fixed', () => {
+  const S = fresh();
+  // fixed silence then a bell after a fill: the closing is both (the wait is part of it)
+  const w = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, K.instantiate(S, 'bell:bowl'));
+  K.insert(S, w, [], 1, K.instantiate(S, 'silence:fill'));
+  K.insert(S, w, [], 2, K.instantiate(S, 'silence:4'));
+  K.insert(S, w, [], 3, K.instantiate(S, 'bell:temple'));
+  const L = K.layout(S, w, 10 * MIN, atMin);
+  assert.equal(L.closingAt, 6 * MIN);
+  // nothing elastic: no closing to go to
+  const f = K.instantiate(S, 'score');
+  K.insert(S, f, [], 0, K.instantiate(S, 'silence:4'));
+  K.insert(S, f, [], 1, K.instantiate(S, 'bell:temple'));
+  const F = K.layout(S, f, 0, atMin);
+  assert.equal(F.closingAt, null);
 });
 
 test('§15: shorter, fewer reminders; none fit', () => {

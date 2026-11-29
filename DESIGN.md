@@ -313,7 +313,7 @@ player is a full-screen overlay showing:
 - the glow from the strike disc when a bell sounds
 - texts and images, centred while they show
 
-**X hushes and closes.** There is no pause and no graceful ending in this round (§27.11).
+**X hushes and closes.** Pause and End came in v6 (below).
 Playing any single object uses the same player: a bell opens the strike disc (tap to strike
 again), a silence plays its length, and a text, image or sound presents itself.
 
@@ -396,7 +396,7 @@ again), a silence plays its length, and a text, image or sound presents itself.
   Delete and the trash target both call remove.
 - **Holes:**
   - Sound has no built-in content.
-  - There is no pause and no graceful early ending.
+  - No pause and no graceful early ending in v4 (both came in v6).
   - Fills share equally, with no weights.
   - A score cannot scale its children's force, so there is no score-level volume.
 
@@ -489,7 +489,32 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   one; two "as built" targets → one; three Delete bodies → one.
 - **Second path kept, named:** the Workshop edits a Patch with a base, not an object.
 - **Holes:** none opened. Named: a score cannot have a random total length; fills share equally;
-  no pause; Open for text, image and sound.
+  no pause (came in v6); Open for text, image and sound.
+
+# v6: pause and end (§27.11)
+
+- **The player has a position:** seconds into the practice, read off the audio clock while it
+  plays and held while it is paused. Play, Resume and End each start a run from a position
+  (`runFrom`): every bell at or after it goes on the audio clock, a sound file under way starts at
+  its offset, and texts, images, the sun, the countdown and the strike arcs are drawn from the
+  position. Each run has its own token and sound bus; nothing from an ended run plays.
+- **Pause** holds the position and hushes (2 s). **Resume** plays on from it; a ring that was
+  hushed is not resumed. One control, labelled for what a tap does; Space toggles it.
+- **End** goes to the closing: it hushes, and the closing starts once the hush has faded. The
+  closing is the root's end-anchored tail after something elastic (`Layout.closingAt`, null when
+  there is none), a fixed wait before the last bell included. End is disabled when there is no
+  closing or it has begun. Close still leaves at once, without the closing.
+- Words: **Pause** / **Resume** (one action and its undo), **End** (go to the closing). Close,
+  hush and "complete" keep their meanings.
+- Pause is disabled while preparing and once the practice is complete. `hush` cancels a strike
+  not yet sounded outright (so a bell due during Pause's fade is not heard faintly, then again).
+- **Notation:** landscape (any width) runs the score across; portrait runs it down. The canvas
+  scrolls along the score only, and the notation fits the other axis. Every bell, text, image and
+  sound shows its name beside it (under it, across), with its length under that; a silence or fill
+  is its length, with a name only when it has its own.
+- Holes, named: a closing that holds an unknown-length item has no `closingAt` (End is disabled);
+  no unbounded play; End finishes the whole practice, not a nested score; the strike
+  disc has no timeline, so no Pause or End; no lock-screen controls.
 
 ## Brand (Bell & Silence identity sheet)
 - **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a

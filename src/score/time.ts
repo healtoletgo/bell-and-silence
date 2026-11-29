@@ -138,6 +138,12 @@ export interface Layout {
   required: number;
   requiredLow: number;
   elastic: boolean;
+  /**
+   * Where the closing begins: the root's end-anchored tail (its contiguous fixed content at the
+   * end) when something elastic comes before it; null when there is none. A closing bell alone
+   * begins at the length itself (a strike takes no time).
+   */
+  closingAt: number | null;
 }
 export interface LayoutOptions {
   /** given only when playing: random lengths are drawn; without it the maximum is used and marked unknown */
@@ -149,6 +155,7 @@ export interface LayoutOptions {
 export function layout(S: Store, rootId: string, length: number, opts: LayoutOptions = {}): Layout {
   const draw = opts.draw;
   let work = 0;
+  let closingAt: number | null = null;
   const tick = (): void => {
     if (++work > MAX_LAYOUT_WORK) throw new Error('it has too many repetitions to lay out');
   };
@@ -271,6 +278,8 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
         o.atKnown = true;
       }
     }
+    const first = items[tail];
+    if (!path.length && !iter && alloc != null && anyElastic && first?.atKnown) closingAt = first.at;
     const len = alloc != null && anyElastic ? Math.max(alloc, offset) : offset;
     const known = alloc != null && anyElastic ? true : items.every((o) => o.known);
     return { ...leaf(path, id, 'score', len, known), repeat: null, children: items };
@@ -314,5 +323,14 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
   const item = lay(rootId, [], alloc, false, 0);
   place(item, 0);
   events.sort((a, b) => a.t - b.t);
-  return { item, events, length: item.len, fits, required: req, requiredLow: reqLow, elastic };
+  return {
+    item,
+    events,
+    length: item.len,
+    fits,
+    required: req,
+    requiredLow: reqLow,
+    elastic,
+    closingAt,
+  };
 }

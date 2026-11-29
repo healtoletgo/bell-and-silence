@@ -1,6 +1,6 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
 // silences as lengths of it, a fill as three dots, scores as braces with their repeat beside them.
-import { $, el } from '../dom.ts';
+import { $, cssVar, el } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { doc, lengthOf, needsText, root, S } from './store.ts';
@@ -30,7 +30,8 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
   return g;
 }
 
-export const landscape = window.matchMedia('(orientation: landscape) and (min-width: 760px)');
+/** Landscape: the score runs across. The stylesheet uses the same query. */
+export const landscape = window.matchMedia('(orientation: landscape)');
 
 // ---------- the header ----------
 let lastLayout: Layout | null = null;
@@ -87,6 +88,15 @@ export const pathOf = (node: HTMLElement): number[] => {
   return p === '' ? [] : p.split('.').map(Number);
 };
 
+let measurer: CanvasRenderingContext2D | null = null;
+/** The width of a name as the notation sets it. */
+function nameWidth(name: string): number {
+  measurer ??= document.createElement('canvas').getContext('2d');
+  if (!measurer) return name.length * 10;
+  measurer.font = `300 18px ${cssVar('--f-display')}`;
+  return measurer.measureText(name).width;
+}
+
 /** Draw the notation; returns where things can be dropped on it. */
 export function renderNotation(): Geometry {
   const L = lastLayout;
@@ -98,7 +108,9 @@ export function renderNotation(): Geometry {
   const braces: Brace[] = [];
   const drops: Drop[] = [];
   let maxDepth = 0;
-  const k = land ? 1.5 : 1;
+  const canvas = $('canvas');
+  // larger in landscape when there is room for it (a tablet, not a phone on its side)
+  const k = land && canvas.clientHeight > 520 ? 1.5 : 1;
   const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
   let main = land ? 60 : 34;
   const walk = (items: readonly Item[], scorePath: number[], depth: number, inRep: boolean): void => {
@@ -116,8 +128,11 @@ export function renderNotation(): Geometry {
         braces.push({ it, start, end: main, depth, inRep });
       } else {
         const type: RowType = it.kind === 'fill' ? 'fill' : it.kind === 'silence' ? 'silence' : 'event';
-        rows.push({ type, it, main, size: SIZE[type], depth, inRep });
-        main += SIZE[type];
+        // across, an item is as wide as its name needs (down, the name has the width beside it)
+        const size =
+          land && type === 'event' ? Math.max(SIZE.event, nameWidth(K.displayName(S, it.id)) + 18) : SIZE[type];
+        rows.push({ type, it, main, size, depth, inRep });
+        main += size;
       }
     });
     drops.push({ score: scorePath, index: items.length, main, depth });
@@ -127,7 +142,7 @@ export function renderNotation(): Geometry {
   main += 40;
   // cross-axis geometry
   const braceW = 16;
-  const axis = (land ? 120 : 104) + braceW * maxDepth;
+  const axis = (land ? 72 + 32 * k : 104) + braceW * maxDepth;
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
   const place = (node: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
     const p = P(m, c);
@@ -136,11 +151,14 @@ export function renderNotation(): Geometry {
     node.style.transform = anchor;
     box.appendChild(node);
   };
-  const width = land ? main : axis + 300;
-  const height = land ? axis + 120 : main;
+  // the cross axis fits the canvas, which never scrolls that way
+  const width = land ? main : Math.max(axis + 140, Math.min(axis + 300, canvas.clientWidth));
+  const height = land ? axis + 96 : main;
   box.style.width = `${width}px`;
   box.style.height = `${height}px`;
-  box.style.margin = land ? `${Math.max(24, ($('canvas').clientHeight - height) / 2 - 40)}px auto 0` : '0 auto';
+  box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
+  /** room for an item's name: beside it in portrait, under it in landscape */
+  const nameRoom = (size: number): number => (land ? size - 6 : width - axis - 44);
 
   // ink: the line, broken by fills into three dots; braces
   const svg = document.createElementNS(SVG, 'svg');
@@ -195,6 +213,17 @@ export function renderNotation(): Geometry {
       land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
     );
   };
+  const ownName = (ann: HTMLElement, r: Row): void => {
+    const own = K.obj(S, r.it.id).own.name;
+    if (!own) return;
+    const s = el('span', 'sub', own);
+    s.style.display = 'block';
+    s.style.marginLeft = '0';
+    s.style.maxWidth = `${nameRoom(r.size)}px`;
+    s.style.overflow = 'hidden';
+    s.style.textOverflow = 'ellipsis';
+    ann.appendChild(s);
+  };
   const node = (it: Item, sel: boolean): HTMLDivElement => {
     const n = el('div', `nrow${sel ? ' sel' : ''}`);
     n.dataset['path'] = pathAttr(it.path);
@@ -217,20 +246,17 @@ export function renderNotation(): Geometry {
       const n = node(r.it, sel);
       const mod = K.isModified(S, r.it.id);
       n.appendChild(glyphEl(r.it.id, mod));
+      // its name beside it (what changed is in the name), and the length under it when it has one
       const ann = el('span', 'ann');
+      const name = el('span', 'nname', K.displayName(S, r.it.id));
+      name.style.maxWidth = `${nameRoom(r.size)}px`;
+      ann.appendChild(name);
       const kind = r.it.kind;
       if ((kind === 'text' || kind === 'image' || kind === 'sound') && r.it.lenRange)
-        ann.textContent = r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len);
-      // the length is already shown; a word says what else changed
-      const word =
-        mod && K.changedKeys(S, r.it.id).some((k) => k !== 'length')
-          ? K.displayName(S, r.it.id).split(' · ')[1]
-          : undefined;
-      if (word) ann.appendChild(el('span', 'sub', word));
-      if (ann.textContent) {
-        ann.style.marginLeft = land ? '0' : '16px';
-        n.appendChild(ann);
-      }
+        ann.appendChild(el('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len)));
+      ann.style.marginLeft = land ? '0' : '16px';
+      if (land) ann.style.textAlign = 'center';
+      n.appendChild(ann);
       if (land) {
         n.style.flexDirection = 'column';
         n.style.gap = '8px';
@@ -240,8 +266,8 @@ export function renderNotation(): Geometry {
       line(r.main, r.main + r.size, sel);
       const n = node(r.it, sel);
       const ann = el('span', 'ann', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
-      if (K.isModified(S, r.it.id) && K.changedKeys(S, r.it.id).some((x) => x !== 'length'))
-        ann.appendChild(el('span', 'sub', '·'));
+      // a silence is its length; a name of its own is shown beside it
+      ownName(ann, r);
       n.appendChild(ann);
       n.style.padding = land ? '18px 10px 4px' : '10px 10px 10px 34px';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
@@ -252,7 +278,9 @@ export function renderNotation(): Geometry {
       for (const off of [-16, 0, 16]) dot(mid + off, sel ? 3.6 : 2.8);
       if (!r.inRep) stamp(r.main + 6, r.it.t);
       const n = node(r.it, sel);
-      n.appendChild(el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : ''));
+      const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
+      ownName(ann, r);
+      n.appendChild(ann);
       n.style.padding = land ? '20px 10px 4px' : '10px 10px 10px 34px';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
