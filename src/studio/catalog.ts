@@ -8,7 +8,7 @@ import { glyphEl } from './notation.ts';
 import { lengthOf, S } from './store.ts';
 
 /** A section of the catalog: a kind, with scores split into practices and pieces. */
-export type Section = 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound';
+export type Section = 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath';
 const TITLE: Readonly<Record<Section, string>> = {
   practice: 'Practices',
   piece: 'Pieces',
@@ -17,6 +17,7 @@ const TITLE: Readonly<Record<Section, string>> = {
   text: K.KIND.text.plural,
   image: K.KIND.image.plural,
   sound: K.KIND.sound.plural,
+  breath: K.KIND.breath.plural,
 };
 /** The section an object is listed in, or null when it is in none. */
 export function sectionOf(id: string): Section | null {
@@ -29,6 +30,10 @@ export function sectionOf(id: string): Section | null {
 export function lenText(id: string): string {
   const k = K.kindOf(S, id);
   if (k === 'bell' || k === 'sound') return '';
+  if (k === 'breath') {
+    const p = K.breathOf(S, id);
+    return p ? [p.inhale, p.holdIn, p.exhale, p.holdOut].join('·') : 'off';
+  }
   if (k === 'score')
     return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtLen(lengthOf(id)) : K.fmtRange(K.range(S, id));
   if (K.resolve(S, id, 'length') === 'fill') return 'fills';

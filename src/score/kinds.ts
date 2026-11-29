@@ -83,6 +83,16 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     choice: isSound,
     timedChoices: true,
   },
+  breath: {
+    plural: 'Breaths',
+    // a guided breathing pattern, until the next breath takes its place: it takes no time. One
+    // rule: inhale and exhale both 0 is no breathing (the built-in "No breathing")
+    defaults: { icon: 'breath', inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 },
+    sheet: ['inhale', 'holdIn', 'exhale', 'holdOut'],
+    lengths: [],
+    choice: null,
+    timedChoices: false,
+  },
   score: {
     plural: 'Scores',
     // a score's length is its allotment when it is played as the whole
@@ -95,6 +105,16 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
   },
 };
 
+/** A breath's pattern; null when it is no breathing (inhale and exhale both 0, the one rule). */
+export function patternOf(p: {
+  inhale: number | undefined;
+  holdIn: number | undefined;
+  exhale: number | undefined;
+  holdOut: number | undefined;
+}): { inhale: number; holdIn: number; exhale: number; holdOut: number } | null {
+  const q = { inhale: p.inhale ?? 0, holdIn: p.holdIn ?? 0, exhale: p.exhale ?? 0, holdOut: p.holdOut ?? 0 };
+  return q.inhale <= 0 && q.exhale <= 0 ? null : q;
+}
 /** Which form a length is. */
 export const formOf = (len: Length): LengthForm =>
   len === 'fill' ? 'fill' : len.min === len.max ? 'exact' : 'between';
@@ -141,6 +161,10 @@ export const PROPS: { readonly [K in PropKey]: Guard<Props[K]> } = {
   shape: inBounds(MALLET_BOUNDS.shape),
   length: isLength,
   choices: isChoices,
+  inhale: inBounds({ min: 0, max: 60 }),
+  holdIn: inBounds({ min: 0, max: 60 }),
+  exhale: inBounds({ min: 0, max: 60 }),
+  holdOut: inBounds({ min: 0, max: 60 }),
   contents: isIds,
   repeat: isRepeat,
 };

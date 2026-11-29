@@ -47,7 +47,7 @@ function lineage(id: string): Set<string> {
   for (let b: string | null = id; b && !out.has(b); b = K.basedOn(S, b)) out.add(b);
   return out;
 }
-const ADD_SECTIONS = ['bell', 'silence', 'piece', 'practice', 'text', 'image', 'sound'] as const;
+const ADD_SECTIONS = ['bell', 'silence', 'piece', 'practice', 'breath', 'text', 'image', 'sound'] as const;
 export function renderCatalog(): void {
   const cat = $('catalog');
   slide(cat, ui.panel === 'catalog');
@@ -98,7 +98,19 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   length: lengthEditor,
   choices: choicesEditor,
   repeat: repeatEditor,
+  inhale: phaseEditor('inhale', 'Breathe in'),
+  holdIn: phaseEditor('holdIn', 'Hold, full'),
+  exhale: phaseEditor('exhale', 'Breathe out'),
+  holdOut: phaseEditor('holdOut', 'Hold, empty'),
 };
+/** One phase of a breath, in seconds: 0 to 20 in half seconds (a hold of 0 is no hold). */
+function phaseEditor(key: 'inhale' | 'holdIn' | 'exhale' | 'holdOut', label: string): (c: Ctx) => void {
+  return (c) => {
+    const v = K.resolve(S, c.id, key) ?? 0;
+    const text = (x: number): string => (x ? `${x} s` : 'none');
+    sliderRow(c, label, key, text, [0, 20, 0.5], v, (x) => c.edit((oid) => K.set(S, oid, key, x)));
+  };
+}
 
 /** A sheet's header, the same on every sheet: its glyph (if any), its title, and × to close it. */
 export function sheetHead(glyph: Node | null, title: string, ...extra: HTMLElement[]): HTMLElement {

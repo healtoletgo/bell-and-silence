@@ -2075,6 +2075,41 @@ body.dragging {
 }
 
 /* under the player's title: the next bell and its time */
+.player .psession {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  position: absolute;
+  top: calc(80px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+.player .psession[hidden] {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 1s;
+}
+.player .psession button {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--w-ink, #f7f2e6) 40%, transparent);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+.player .psession button[aria-pressed="true"] {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--bg);
+}
 .player .pnext {
   position: absolute;
   top: calc(48px + env(safe-area-inset-top, 0px));

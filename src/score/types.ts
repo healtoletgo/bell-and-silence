@@ -1,7 +1,7 @@
 // The words of a score: kinds, their properties, objects and the store.
 import type { Bell, Shaping } from '../engine/index.ts';
 
-export const KINDS = ['bell', 'silence', 'text', 'image', 'sound', 'score'] as const;
+export const KINDS = ['bell', 'silence', 'text', 'image', 'sound', 'breath', 'score'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** seconds, or a range chosen by chance each time; exact is min = max */
@@ -40,6 +40,11 @@ export interface Props extends Shaping {
   length: Length;
   // text, image, sound
   choices: Choice[];
+  // breath: a guided pattern's four phases, seconds each (holds may be 0)
+  inhale: number;
+  holdIn: number;
+  exhale: number;
+  holdOut: number;
   // score
   contents: string[];
   repeat: Repeat;

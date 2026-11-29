@@ -1,6 +1,6 @@
 // Prototype objects and composition. The kernel is resolve, set, restore, rebase and instantiate;
 // a score's list is localized (copied, children and all) on its first edit. DESIGN.md, v4.
-import { propError } from './kinds.ts';
+import { patternOf, propError } from './kinds.ts';
 import { KINDS, type Kind, type Obj, type Own, type PropKey, type Props, type Store } from './types.ts';
 
 const has = (o: Own, key: PropKey): boolean => Object.hasOwn(o, key);
@@ -197,6 +197,15 @@ export function duplicateAt(S: Store, rootId: string, path: readonly number[]): 
   set(S, pid, 'contents', list);
   return { root: rootId, path: [...parent, i + 1] };
 }
+/** A breath object's pattern, resolved through its prototypes; null when it is no breathing. */
+export const breathOf = (S: Store, id: string): ReturnType<typeof patternOf> =>
+  patternOf({
+    inhale: resolve(S, id, 'inhale'),
+    holdIn: resolve(S, id, 'holdIn'),
+    exhale: resolve(S, id, 'exhale'),
+    holdOut: resolve(S, id, 'holdOut'),
+  });
+
 // ---------- names: unique among a kind's catalog objects ----------
 const norm = (name: string): string => name.trim().toLowerCase();
 /** Whether a catalog object of this kind (built-in or yours, other than `except`) has the name. */

@@ -11,6 +11,7 @@ const rootOwn: Record<K.Kind, Own> = {
   text: {},
   image: {},
   sound: {},
+  breath: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 },
   score: { contents: [] },
 };
 const roots: Obj[] = K.KINDS.map((k) => ({ id: k, proto: null, own: rootOwn[k] }));
@@ -117,6 +118,36 @@ test('as many as fit, with random lengths: the editor says the fewest and the mo
   const it = kid(K.layout(S, w, 20 * MIN).item, 0);
   assert.equal(it.iterations, 4);
   assert.deepEqual(it.runRange, { min: 4, max: 10 });
+});
+
+test('a breath takes no time, lasts until the next, and is passed over between strikes', () => {
+  const S = fresh();
+  S.builtin['breath:box'] = {
+    id: 'breath:box',
+    proto: 'breath',
+    own: { name: 'Box', inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 },
+    catalog: true,
+  };
+  S.builtin['breath:none'] = {
+    id: 'breath:none',
+    proto: 'breath',
+    own: { name: 'None', inhale: 0, holdIn: 0, exhale: 0, holdOut: 0 },
+    catalog: true,
+  };
+  const w = K.instantiate(S, 'score');
+  for (const [i, b] of ['bell:temple', 'breath:box', 'bell:bowl'].entries()) K.insert(S, w, [], i, b);
+  assert.deepEqual(K.range(S, w), { min: 1, max: 1 }, 'the bells still wait a second; the breath adds nothing');
+  const L = K.layout(S, w, 0, { pick: () => 0, ...atMin });
+  assert.deepEqual(
+    L.events.map((e) => [e.kind, e.t]),
+    [
+      ['bell', 0],
+      ['breath', 1],
+      ['bell', 1],
+    ].sort((a, b) => (a[1] as number) - (b[1] as number)),
+  );
+  assert.deepEqual(K.breathOf(S, 'breath:box'), { inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 });
+  assert.equal(K.breathOf(S, 'breath:none'), null, 'inhale and exhale both 0 is no breathing');
 });
 
 test('a bell struck after a bell waits a second, through texts and into pieces', () => {

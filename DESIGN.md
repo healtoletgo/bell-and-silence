@@ -727,19 +727,17 @@ and has no strike gap. The engine eases expansion 0..1 by cosine, holds still, r
 a jump, and fades its amplitude in and out over about a cycle.
 
 ### 3. Signals: one frame, many listeners
-Each animation frame the player computes one read-only `Signals` value and hands it to every live
-renderer showing (two during a crossfade):
-
-```
-{ progress 0..1, elapsed, total, breath: {expansion 0..1, amplitude 0..1, phase},
-  strikes: times of strikes so far (for resonance), playing: boolean, reducedMotion, W, H }
-```
-
-Renderers never schedule anything; the score and the clock do. A strike is one event however
-many renderers draw it.
+Each animation frame the player computes one read-only `Signals` (src/studio/scene.ts) and hands it
+to every scene showing (two during a crossfade): `progress` (0..1 of the practice), `strikes`
+(times of bell strikes still resonating), `level` (the sound, eased), `breath` (`expansion` 0..1,
+already scaled by how present breathing is; `holding`), `heart` (`pulse` 0..1; recent `beats`),
+`words` (the text showing, its box and opacity, for a scene that reflects it), and the environment
+(`now`, `W`, `H`, `still` for reduced motion). `breath` and `heart` are the physio body's frame
+(src/physio) verbatim. Scenes never schedule anything; a strike is one event however many scenes
+draw it.
 
 ### 4. Continuity: one easing primitive
-`src/studio/ease.ts`: a critically damped spring `{value, velocity}` with `toward(target, dt,
+`src/studio/ease.ts` (and the physio body's glides use the same idea): a critically damped spring `{value, velocity}` with `toward(target, dt,
 seconds)`. Retargeting keeps velocity, so nothing jumps. Everything visual that changes goes
 through it: scene opacities (emergence from black 8 s, crossfade 8 s, final dissolve 12 s), text
 ink and shadow, breathing amplitude, pause (motion settles over ~1 s; the clock stops at once).
@@ -770,12 +768,14 @@ arcs, as now.
 3. Ocean (water, sun and star reflections, rising water with breath, optional text reflection).
 4. Video images; independent breathing pictures (atmospheric light, orb) for scenes that do not
    breathe; mountains, meadow, space, earth.
-Heartbeat: no source exists; not built. Recorded as open.
+Heartbeat: simulated, never measured. The physio body (ported from the breath project) beats with
+a heart coupled to the breath (RSA); it is heard and shown only when the session asks, and nothing
+says it is the listener's own heart.
 
 ## Language check
-- Words: **image** keeps its word and gains its full meaning (the scene); **scene** is a new word
-  for the procedural/colour form of an image's choice; **breath** is a new kind; **inhale, full,
-  exhale, empty** new property keys; **Darkness**, **Rolling hills**, **Ocean**, **Gentle /
+- Words: **image** keeps its word and gains its full meaning (the scene); "scene" stays in prose
+  and in the `scene:` src scheme; **breath** is a new kind; **inhale, holdIn, exhale, holdOut**
+  new property keys (the engine's own four-number timing exists only at its boundary); **Darkness**, **Rolling hills**, **Ocean**, **Gentle /
   Equal / Box breathing**, **No breathing** are catalog names, not words.
 - Kinds: image (choice form grows), breath (new): named, saved, placed, duplicated, restored,
   deleted like every kind.

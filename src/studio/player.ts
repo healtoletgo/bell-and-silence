@@ -346,7 +346,7 @@ function drawPlayer(nowMs: number): void {
     level: p.glow,
     breath: { expansion: 0, holding: false },
     heart: { pulse: 0, beats: [] },
-    words: { text: '', box: null, opacity: 0 },
+    words: wordsSignal(cv),
     now: nowMs,
     W,
     H,
@@ -368,6 +368,19 @@ function drawPlayer(nowMs: number): void {
             ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
             : '';
   frame = requestAnimationFrame(drawPlayer);
+}
+/** The guidance showing, for a scene that reflects it: its text, its box on the canvas, its opacity. */
+function wordsSignal(cv: HTMLCanvasElement): Signals['words'] {
+  const m = $('pMedia');
+  const text = m.textContent?.trim() ?? '';
+  const b = text ? wordsBox(m) : null;
+  if (!b) return { text: '', box: null, opacity: 0 };
+  const o = cv.getBoundingClientRect();
+  return {
+    text,
+    box: { x: b.left - o.left, y: b.top - o.top, w: b.width, h: b.height },
+    opacity: Number(getComputedStyle(m).opacity) || 0,
+  };
 }
 /** The words read the scene under them a few times a second, and ease every frame. */
 function readWords(g: CanvasRenderingContext2D, dpr: number, nowMs: number, light: Light | null, dt: number): void {

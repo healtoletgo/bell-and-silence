@@ -121,6 +121,13 @@ const svg = (name: string, body: string): Media => ({
   src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#f4efe4"/>${body}</svg>`)}`,
 });
 const ink = 'fill="none" stroke="#5d5a4c" stroke-width="2" stroke-linecap="round"';
+// breaths: guided patterns, each lasting until the next (the player's breathing; src/physio)
+proto('breath:gentle', 'breath', { name: 'Gentle breathing', inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 });
+proto('breath:equal', 'breath', { name: 'Equal breathing', inhale: 5, holdIn: 0, exhale: 5, holdOut: 0 });
+proto('breath:box', 'breath', { name: 'Box breathing', inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 });
+proto('breath:478', 'breath', { name: '4·7·8 breathing', inhale: 4, holdIn: 7, exhale: 8, holdOut: 0 });
+proto('breath:none', 'breath', { name: 'No breathing', inhale: 0, holdIn: 0, exhale: 0, holdOut: 0 });
+
 // scenes the player draws: an image's choice names one in its src (scene.ts). Rolling hills is the
 // scene before any image; Darkness is a colour
 proto('image:hills', 'image', {
@@ -379,6 +386,11 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:yours': 'One line to start from: change it to your own.',
   'image:hills': 'The sky, the hills and the sun crossing them: the scene before any other.',
   'image:darkness': 'Black, and nothing else.',
+  'breath:gentle': 'In for four, out for six: a long, easy exhale.',
+  'breath:equal': 'In for five, out for five.',
+  'breath:box': 'In, hold, out, hold: four seconds each.',
+  'breath:478': 'In for four, hold for seven, out for eight.',
+  'breath:none': 'The guided breathing stops; the scene rests.',
   'image:ocean': 'Open water under the day: the sun and the stars on it, rising with the breath.',
   'image:mountains': 'Peaks in layers, mist in the valleys gathering with the breath.',
   'image:meadow': 'Grass under a wide sky, bending in a wind that breathes.',
