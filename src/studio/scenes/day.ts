@@ -62,13 +62,17 @@ export function drawSky(g: CanvasRenderingContext2D, s: Signals, sun: Sun, horiz
     g.fillRect(0, 0, s.W, s.H);
   }
 }
+/** The same numbers in 0..1 every time, from a seed: for what a scene scatters (stars, grass, clouds). */
+export function seeded(seed: number): () => number {
+  let n = seed;
+  return () => {
+    n = (n * 16807) % 2147483647;
+    return n / 2147483647;
+  };
+}
 /** The same stars every time (a fixed seed): x, y (0 top .. 1 the horizon), radius, twinkle phase. */
 export const STARS = (() => {
-  let seed = 7;
-  const next = (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const next = seeded(7);
   return Array.from({ length: 160 }, () => ({ x: next(), y: next() ** 1.4, r: 0.4 + next() * 1.1, ph: next() * 7 }));
 })();
 /** The stars, `out` 0..1 of the way out; lower ones come out last, and each twinkles a little. */

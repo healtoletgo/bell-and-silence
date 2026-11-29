@@ -1,8 +1,99 @@
-// Space: to be drawn (DESIGN.md, Living world). Until then it shows Rolling hills.
+// Space: a deep dark with a few stars and soft fields of nebular colour. A distant luminous body
+// crosses slowly over the practice and the colours turn from cool to warm with it. The breath
+// swells the nebula's light, a bell sends rings out from the body, and the heart lifts its glow.
 
 import type { Light, Signals } from '../scene.ts';
-import { drawHills } from './hills.ts';
+import { css, mix, type RGB, rgb } from '../sky.ts';
+import { seeded } from './day.ts';
 
-export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light | null {
-  return drawHills(g, s);
+const DEEP_TOP = [rgb('#04050d'), rgb('#0a0612')] as const;
+const DEEP_BOTTOM = [rgb('#0a1024'), rgb('#160f26')] as const;
+/** The same few stars every time: x, y 0..1 of the canvas, radius, twinkle phase. */
+const FAR_STARS = (() => {
+  const next = seeded(23);
+  return Array.from({ length: 70 }, () => ({ x: next(), y: next(), r: 0.4 + next() * 0.9, ph: next() * 7 }));
+})();
+/** The nebula: where each field of colour lies, how wide (a share of the longer side), its colours over the practice. */
+const FIELDS: readonly { x: number; y: number; r: number; from: RGB; to: RGB }[] = [
+  { x: 0.28, y: 0.38, r: 0.42, from: rgb('#2c4f8f'), to: rgb('#5a3a86') },
+  { x: 0.72, y: 0.62, r: 0.38, from: rgb('#1f6f78'), to: rgb('#7a3f66') },
+  { x: 0.55, y: 0.22, r: 0.3, from: rgb('#4b3f8c'), to: rgb('#8a5a4a') },
+];
+const BODY = [rgb('#dfe8ff'), rgb('#ffd9b0')] as const;
+
+/** The deep itself (its dark and its stars), turning slowly with the practice: what lies behind anything in space. */
+export function drawDeep(g: CanvasRenderingContext2D, s: Signals): RGB {
+  const { W, H } = s;
+  const a0 = g.globalAlpha;
+  const bottom = mix(DEEP_BOTTOM[0], DEEP_BOTTOM[1], s.progress);
+  const dark = g.createLinearGradient(0, 0, 0, H);
+  dark.addColorStop(0, css(mix(DEEP_TOP[0], DEEP_TOP[1], s.progress)));
+  dark.addColorStop(1, css(bottom));
+  g.fillStyle = dark;
+  g.fillRect(0, 0, W, H);
+  const ms = s.still ? 0 : s.now;
+  g.fillStyle = '#f4f1ff';
+  for (const st of FAR_STARS) {
+    g.globalAlpha = a0 * (0.35 + 0.4 * st.r) * (0.8 + 0.2 * Math.sin(ms / 1300 + st.ph * 3));
+    g.beginPath();
+    g.arc(st.x * W, st.y * H, st.r, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = a0;
+  return bottom;
+}
+
+export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
+  const { W, H } = s;
+  const a0 = g.globalAlpha;
+  const e = s.breath.expansion;
+  const dark = drawDeep(g, s);
+  // the nebula: its diffuse light widens and brightens with the breath
+  const side = Math.max(W, H);
+  for (const f of FIELDS) {
+    const c = mix(f.from, f.to, s.progress);
+    const r = side * f.r * (0.9 + 0.2 * e);
+    const x = f.x * W;
+    const y = f.y * H;
+    const field = g.createRadialGradient(x, y, 0, x, y, r);
+    field.addColorStop(0, css(c, 0.14 + 0.13 * e));
+    field.addColorStop(0.5, css(c, 0.05 + 0.05 * e));
+    field.addColorStop(1, css(c, 0));
+    g.fillStyle = field;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // the body: crossing a shallow arc, cool at first and warm by the end
+  const colour = mix(BODY[0], BODY[1], s.progress);
+  const x = W * (0.16 + 0.68 * s.progress);
+  const y = H * (0.44 - 0.12 * Math.sin(Math.PI * s.progress));
+  const r = Math.max(7, Math.min(W, H) * 0.02);
+  // its glow, with the sound and the heart
+  const R = r * (7 + 1.5 * s.heart.pulse);
+  const glow = g.createRadialGradient(x, y, r * 0.5, x, y, R);
+  glow.addColorStop(0, css(colour, Math.min(1, 0.3 + 0.14 * s.heart.pulse + 0.3 * s.level * s.level)));
+  glow.addColorStop(1, css(colour, 0));
+  g.fillStyle = glow;
+  g.fillRect(x - R, y - R, R * 2, R * 2);
+  // a bell: rings of light widening from it
+  if (!s.still) {
+    g.strokeStyle = css(colour);
+    g.lineWidth = 1.4;
+    for (const t of s.strikes) {
+      const k = (s.now - t) / 5200;
+      for (const off of [0, 0.14, 0.28]) {
+        const kk = k - off;
+        if (kk <= 0 || kk >= 1) continue;
+        g.globalAlpha = a0 * (1 - kk) * 0.5 * Math.min(1, kk * 12);
+        g.beginPath();
+        g.arc(x, y, r * 1.8 + kk * Math.min(W, H) * 0.32, 0, 7);
+        g.stroke();
+      }
+    }
+  }
+  g.globalAlpha = a0;
+  g.fillStyle = css(colour);
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+  return { x, y, colour, muted: mix(colour, dark, 0.4) };
 }
