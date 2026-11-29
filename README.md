@@ -108,7 +108,7 @@ The tests cover:
   - `state` (slots and the change pipeline)
   - `controls`, `views` (pictures and the mode table), `library` (kept bells, files, export)
   - `disc`, the strike disc
-- `src/studio/`: the home page, the score editor (`notation`), the catalog and property sheet
+- `src/studio/`: the home page, the practice editor (`notation`), the catalog and property sheet
   (`sheet`), drag and drop, media, the player, and the store with undo.
 - `src/dom.ts`: every element id in the page with its tag; `src/page.html` and
   `src/styles.css`.

@@ -264,7 +264,8 @@ export function renderNotation(): Geometry {
   };
   // the cross axis fits the canvas, which never scrolls that way
   const width = land ? main : Math.max(axis + 140, Math.min(axis + 300, canvas.clientWidth));
-  const height = land ? axis + 96 : main;
+  // across, a row under the names for the selected object's grip
+  const height = land ? axis + 136 : main;
   box.style.width = `${width}px`;
   box.style.height = `${height}px`;
   box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
@@ -313,8 +314,8 @@ export function renderNotation(): Geometry {
   const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
   /** where the selected object's grip goes, once it is drawn */
   let gripAt: { path: number[]; m: number; c: number } | null = null;
-  // down, at the row's far end; across, just above the line (names hang below it)
-  const far = land ? axis - 38 : width - 30;
+  // down, at the row's far end; across, in a row of its own under the names (clear of the arrows above)
+  const far = land ? axis + 106 : width - 30;
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
   // upright, the times share one right edge, set by the longest (the end), left of the braces
@@ -490,7 +491,8 @@ export function renderNotation(): Geometry {
     const c1 = axis - braceW * (maxDepth - b.depth) - 30;
     const c2 = (land ? height : width) - 8 - 8 * b.depth;
     const sel = isSel(b.it);
-    if (sel) gripAt = { path: b.it.path, m: m2 - 26, c: c2 - 26 };
+    // its grip: down, in its far corner; across, its first corner on the grips' row (its name has the last)
+    if (sel) gripAt = land ? { path: b.it.path, m: m1 + 26, c: far } : { path: b.it.path, m: m2 - 26, c: c2 - 26 };
     // the box is the score: tap it to select it; its grip, once selected, moves it
     const back = el('div', `scorebox${sel ? ' sel' : ''}`);
     back.dataset['key'] = `b:${b.it.id}`;
@@ -505,8 +507,8 @@ export function renderNotation(): Geometry {
     const nm = el('div', 'boxname', K.resolve(S, b.it.id, 'name') || K.displayName(S, b.it.id));
     nm.dataset['key'] = `n:${b.it.id}`;
     const rep = K.repeatOf(S, b.it.id);
-    // across, a repeat's arrow runs along the top and down the far end: the name sits inside it
-    if (land) place(nm, m2 - (rep == null ? 12 : 22), c1 + (rep == null ? 8 : 20), 'translate(-100%, 0)');
+    // across, in its lower right corner, under everything in it
+    if (land) place(nm, m2 - 12, c2 - 10, 'translate(-100%, -100%)');
     else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     if (rep == null) {
       if (changedHere(b.it.id)) place(el('span', 'dirty boxmark'), m1 + 14, c1 + 14);

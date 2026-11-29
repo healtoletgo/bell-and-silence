@@ -257,7 +257,7 @@ once, in code, beside its root.
 - **Modified:** a list that is only a copy of the inherited one counts as unmodified.
 - **"Based on"** is the object's proto, which is always a catalog prototype (or a root, shown
   as nothing). The selector lists the catalog prototypes of that kind.
-- **Keep** turns the working object into the catalog prototype. The editor then continues on a
+- **Keep** turns the working object into the catalog prototype. The practice editor then continues on a
   fresh `instantiate` of it, so nothing the catalog holds stays editable through the working
   tree.
 - **No cycles.** An edit that would make a score contain itself is refused with a toast, whether
@@ -268,7 +268,7 @@ once, in code, beside its root.
 
 `range(o)` → `{min, max}` intrinsic timeline length, where max may be ∞.
 
-- **Required time** is the sum of everything inelastic. The editor counts a random range at its
+- **Required time** is the sum of everything inelastic. The practice editor counts a random range at its
   maximum, so a length that "fits" fits every draw (§14.3). Play is enabled only then.
   Otherwise the header says "needs at least 12 min", and nothing is ever shortened.
 - **Slack** = allocated − required. It is poured in score order into the elastic items:
@@ -289,7 +289,7 @@ once, in code, beside its root.
 - **Draws:** mandatory random lengths are drawn once when Play starts. Each repeat iteration
   draws its own randoms, and starts only if its drawn length fits in the slack still unspent
   (the tail is already excluded from slack).
-- **In the editor**, timestamps that depend on an undrawn value are not shown. The tail's
+- **In the practice editor**, timestamps that depend on an undrawn value are not shown. The tail's
   timestamps, measured back from the end, always are.
 - **Length when played alone:** a score uses its length property (inherited, so a practice can
   default to 20 min). Inside another score, the parent's allocation decides instead.
@@ -317,7 +317,7 @@ player is a full-screen overlay showing:
 Playing any single object uses the same player: a bell opens the strike disc (tap to strike
 again), a silence plays its length, and a text, image or sound presents itself.
 
-## Editor
+## Practice editor
 
 - **Header:** the name, the duration (directly editable, only when elastic), and Play.
 - **Score notation, portrait:**
@@ -521,13 +521,13 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 
 # The UI's grammar (consistency pass)
 
-- **Two kinds of screen, one way out each.** A screen that replaces its parent (the editor
+- **Two kinds of screen, one way out each.** A screen that replaces its parent (the practice editor
   replaces Home) has **‹ Back**, top left. A screen that covers its parent (the player, the bell
   room, the Workshop, the sheet) has **× Close**, top right (the sheet: its header, right), never
   a word. The + button is a toggle for the catalog, not a way out.
 - **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
   Remove (its label says "Remove ‹name›").
-- **Keys:** Esc closes the topmost covering screen (in the editor: the panel, then the
+- **Keys:** Esc closes the topmost covering screen (in the practice editor: the panel, then the
   selection, then the editor itself, as Back), and in a text field Esc first leaves the field. Space does the screen's main act:
   strike (bell room, Workshop), Pause/Resume (player). A and B strike the Workshop's left and right
   bells. Backspace/Delete deletes the selection; Cmd/Ctrl-Z undoes. No shortcut fires while a
