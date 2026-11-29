@@ -1475,6 +1475,8 @@ body.dragging {
   color: var(--ink);
 }
 .prop textarea {
+  font-family: var(--f-body);
+  font-size: 16px;
   min-height: 120px;
   resize: vertical;
   line-height: 1.45;
@@ -1693,6 +1695,20 @@ body.dragging {
   justify-content: center;
   gap: 18px;
   z-index: 3;
+}
+.player .pcontrols button {
+  /* fixed width, so Pause turning to Resume moves nothing */
+  min-width: 112px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-size: 17px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
 }
 .player .pcontrols button:disabled {
   opacity: 0.35;

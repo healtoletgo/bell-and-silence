@@ -142,8 +142,10 @@ export function installStudio(): void {
     }
     if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
     if (e.key === 'Escape') {
+      // Esc undoes one level: the open sheet, then the selection, then the editor itself (Back)
       if (ui.panel !== 'none') ui.panel = 'none';
       else if (ui.sel) ui.sel = null;
+      else ui.view = 'home';
       render();
     }
     if (closest(e.target, KEY_OWNERS)) return;

@@ -525,7 +525,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
   Remove (its label says "Remove ‹name›").
 - **Keys:** Esc closes the topmost covering screen (in the editor: the panel, then the
-  selection), and in a text field Esc first leaves the field. Space does the screen's main act:
+  selection, then the editor itself, as Back), and in a text field Esc first leaves the field. Space does the screen's main act:
   strike (bell room, Workshop), Pause/Resume (player). A and B strike the Workshop's left and right
   bells. Backspace/Delete deletes the selection; Cmd/Ctrl-Z undoes. No shortcut fires while a
   control that owns its keys has focus. A title names a key only when that key does that act.
