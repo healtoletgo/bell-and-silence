@@ -459,3 +459,25 @@ test('moving a score inside itself is refused, not a silent nothing', () => {
   K.insert(S, w, [], 0, inner);
   assert.throws(() => K.move(S, w, [0], [0], 0), /inside itself/);
 });
+
+test('lengths in hours, minutes and seconds, typed and said', () => {
+  const cases: [string, number][] = [
+    ['1 h 30 min', 5400],
+    ['1h30m', 5400],
+    ['2 hours', 7200],
+    ['1.5 h', 5400],
+    ['90 min', 5400],
+    ['45 s', 45],
+    ['1 h 5 min 10 s', 3910],
+    ['1:30:00', 5400],
+    ['2:30', 150],
+    ['20', 1200],
+  ];
+  for (const [text, sec] of cases) assert.equal(K.parseLen(text), sec, text);
+  for (const bad of ['', 'soon', '5 parsecs', '1 h and', '1:2:3:4']) assert.equal(K.parseLen(bad), null, bad);
+  assert.equal(K.fmtLen(3910), '1 h 5 min 10 s');
+  assert.equal(K.fmtLen(7200), '2 h');
+  assert.equal(K.fmtLen(125), '2 min 5 s');
+  // what is said can be typed back
+  for (const sec of [5, 60, 125, 3600, 3910, 5400, 36000]) assert.equal(K.parseLen(K.fmtLen(sec)), sec);
+});

@@ -5,20 +5,41 @@ import type { PropKey, Range, Store } from './types.ts';
 
 export function fmtLen(sec: number): string {
   if (sec === Number.POSITIVE_INFINITY) return '';
-  if (sec < 60) return `${Math.round(sec)} s`;
-  // an hour or more reads in hours and minutes: 2 h, 1 h 30 min
-  if (sec >= 3600) {
-    const all = Math.round(sec / 60);
-    const h = Math.floor(all / 60);
-    const mm = all - h * 60;
-    return mm ? `${h} h ${mm} min` : `${h} h`;
-  }
-  const m = Math.floor(sec / 60);
-  const s = Math.round(sec - m * 60);
-  if (!s) return `${m} min`;
-  return s === 60 ? `${m + 1} min` : `${m} min ${s} s`;
+  const all = Math.round(sec);
+  if (all < 60) return `${all} s`;
+  // hours, minutes and seconds, each said only when it is not zero: 2 h, 1 h 30 min, 2 min 5 s
+  const h = Math.floor(all / 3600);
+  const m = Math.floor(all / 60) % 60;
+  const s = all % 60;
+  return [h ? `${h} h` : '', m ? `${m} min` : '', s ? `${s} s` : ''].filter(Boolean).join(' ');
 }
-/** A time on the clock: 4:05, or 1:05:00 past an hour. */
+/**
+ * A length as people type it, in seconds; null when it is not one. Any of hours, minutes and
+ * seconds ("1 h 30 min", "1h30m", "90 min", "45 s", "1.5 h"), or a clock ("1:30:00", "2:30");
+ * a bare number is minutes.
+ */
+export function parseLen(text: string): number | null {
+  const t = text.trim().toLowerCase();
+  if (!t) return null;
+  const clock = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (clock) {
+    const [a, b, c] = [Number(clock[1]), Number(clock[2]), clock[3] === undefined ? null : Number(clock[3])];
+    return c === null ? a * 60 + b : a * 3600 + b * 60 + c;
+  }
+  if (/^\d+(\.\d+)?$/.test(t)) return Number(t) * 60;
+  const unit: Record<string, number> = { h: 3600, m: 60, s: 1 };
+  const re = /(\d+(?:\.\d+)?)\s*(hours?|hrs|hr|h|minutes?|mins|min|m|seconds?|secs|sec|s)(?![a-z])\s*/y;
+  let total = 0;
+  let at = 0;
+  while (at < t.length) {
+    re.lastIndex = at;
+    const m = re.exec(t);
+    if (!m) return null;
+    total += Number(m[1]) * (unit[(m[2] ?? 's')[0] ?? 's'] ?? 1);
+    at = re.lastIndex;
+  }
+  return total;
+}
 export function fmtClock(t: number): string {
   const s = Math.round(t);
   const ss = String(s % 60).padStart(2, '0');
@@ -28,7 +49,7 @@ export function fmtClock(t: number): string {
 }
 export function fmtRange(r: Range): string {
   if (r.min === r.max) return fmtLen(r.min);
-  if (r.min >= 60 && r.max >= 60 && r.min % 60 === 0 && r.max % 60 === 0) return `${r.min / 60}–${r.max / 60} min`;
+  if (r.min >= 60 && r.max < 3600 && r.min % 60 === 0 && r.max % 60 === 0) return `${r.min / 60}–${r.max / 60} min`;
   return `${fmtLen(r.min)}–${fmtLen(r.max)}`;
 }
 

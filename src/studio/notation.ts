@@ -59,6 +59,10 @@ export function laidOut(path: readonly number[]): Item | null {
   for (const i of path) it = it?.children?.[i];
   return it ?? null;
 }
+/** The length field is as wide as what is typed in it. */
+export function fitLength(inp: HTMLInputElement): void {
+  inp.style.width = `${Math.max(3, inp.value.length + 1)}ch`;
+}
 export function renderHeader(): void {
   const r = root();
   const L = K.layout(S, r, lengthOf(r));
@@ -77,10 +81,10 @@ export function renderHeader(): void {
   // a piece has no allotment of its own: it shows how long it is, and is not given a length here
   const given = L.elastic && !K.isPiece(S, r);
   inp.hidden = !given;
-  $('lengthUnit').hidden = !given;
   $('lengthFixed').hidden = given;
   if (given) {
-    if (document.activeElement !== inp) inp.value = String(Math.round(lengthOf(r) / 6) / 10);
+    if (document.activeElement !== inp) inp.value = K.fmtLen(lengthOf(r));
+    fitLength(inp);
   } else $('lengthFixed').textContent = K.fmtRange(K.range(S, r));
   $('needs').hidden = L.fits;
   if (!L.fits) $('needs').textContent = needsText(L.required);

@@ -337,38 +337,27 @@ export function seg<T extends string>(
   }
   return d;
 }
-/** "5 min", "30 s", "2:30", "1 h" in seconds; null when it is none of those. */
-export function parseLen(text: string): number | null {
-  const s = text.trim().toLowerCase();
-  let m = s.match(/^(\d+):(\d{1,2})$/);
-  if (m) return Number(m[1]) * 60 + Number(m[2]);
-  m = s.match(/^([\d.]+)\s*(s|sec|secs|seconds?)$/);
-  if (m) return Number(m[1]);
-  m = s.match(/^([\d.]+)\s*(m|min|mins|minutes?)?$/);
-  if (m) return Number(m[1]) * 60;
-  m = s.match(/^([\d.]+)\s*(h|hours?)$/);
-  if (m) return Number(m[1]) * 3600;
-  return null;
-}
+/** What a length can be typed as, said when one cannot be read. */
+export const LEN_HINT = 'Try "1 h 30 min", "5 min", "30 s" or "1:30:00".';
 function timeInput(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLInputElement {
   const i = el('input');
   i.type = 'text';
   i.value = K.fmtLen(seconds);
   i.setAttribute('aria-label', label);
   i.addEventListener('change', () => {
-    const v = parseLen(i.value);
+    const v = K.parseLen(i.value);
     if (v == null || !Number.isFinite(v) || v < 0) {
       i.value = K.fmtLen(seconds);
-      toast('Try "5 min", "30 s" or "2:30".');
+      toast(LEN_HINT);
       return;
     }
     onSet(v);
   });
   return i;
 }
-/** The step for a length: seconds under a minute, minutes under ten, then five minutes. */
+/** The step for a length: five seconds under a minute, minutes under ten, five minutes under an hour, then a quarter hour. */
 function lenStep(v: number, up: boolean): number {
-  const step = (x: number): number => (x < 60 ? 5 : x < 600 ? 60 : 300);
+  const step = (x: number): number => (x < 60 ? 5 : x < 600 ? 60 : x < 3600 ? 300 : 900);
   // stepping down from a boundary uses the smaller step
   return step(up ? v : Math.max(0, v - 1));
 }

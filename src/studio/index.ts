@@ -7,9 +7,9 @@ import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, openEditor } from './edit.ts';
-import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
+import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
-import { renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
+import { LEN_HINT, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
 import { bellCatalog, doc, doUndo, mutate, root, S, wasDamaged } from './store.ts';
 import { setRender, ui } from './ui.ts';
 
@@ -100,14 +100,20 @@ export function installStudio(): void {
     render();
   });
   $('scoreName').addEventListener('click', () => select([]));
-  // minutes, any amount above zero (1.5 is a minute and a half)
-  $('lengthIn').addEventListener('change', () => {
-    const v = Math.round(Number($('lengthIn').value) * 60);
-    if (!Number.isFinite(v) || v <= 0) {
+  // any length above zero, typed as the sheets take one: 1 h 30 min, 45 min, 1:30:00
+  const lengthIn = $('lengthIn');
+  lengthIn.addEventListener('input', () => fitLength(lengthIn));
+  lengthIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') lengthIn.blur();
+  });
+  lengthIn.addEventListener('change', () => {
+    const v = K.parseLen(lengthIn.value);
+    if (v == null || !Number.isFinite(v) || Math.round(v) <= 0) {
+      toast(LEN_HINT);
       render();
       return;
     }
-    mutate(() => K.set(S, root(), 'length', { min: v, max: v }));
+    mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
   });
   $('play').addEventListener('click', () => playObject(root()));
   $('plus').addEventListener('click', () => {

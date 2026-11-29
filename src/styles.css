@@ -1040,20 +1040,14 @@ td.acts {
   min-height: 32px;
 }
 .lengthrow input {
-  width: 2.6ch;
-  text-align: right;
+  width: 6ch;
+  text-align: center;
   border: 0;
   border-bottom: 1px dashed transparent;
   background: none;
   color: var(--sage);
   font: inherit;
   padding: 0;
-  -moz-appearance: textfield;
-}
-.lengthrow input::-webkit-inner-spin-button,
-.lengthrow input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 .lengthrow input:hover,
 .lengthrow input:focus {
