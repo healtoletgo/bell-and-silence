@@ -125,7 +125,7 @@ export function persist(): void {
     K.collect(S, doc.root ? [doc.root] : []);
     localStorage.setItem(STORE, JSON.stringify({ version: VERSION, user: S.user, root: doc.root } satisfies Saved));
   } catch {
-    toast('This browser would not keep your scores.');
+    toast('Could not keep your scores in this browser.');
   }
 }
 

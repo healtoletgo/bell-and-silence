@@ -3,7 +3,7 @@
 
 import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, toast } from '../dom.ts';
+import { $, el, reason, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
 import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -92,6 +92,7 @@ export function renderSheet(): void {
   const x = el('button', 'iconbtn', '×');
   x.type = 'button';
   x.setAttribute('aria-label', 'Close');
+  x.title = 'Close';
   x.addEventListener('click', () => {
     ui.panel = 'none';
     render();
@@ -184,7 +185,7 @@ function basedOnRow(c: Ctx): void {
       open.addEventListener('click', () => openKept(base));
       links.appendChild(open);
     }
-    const rm = el('button', 'quiet', 'Remove from catalog');
+    const rm = el('button', 'quiet', 'Remove from the catalog');
     rm.type = 'button';
     rm.addEventListener('click', () =>
       mutate(() => K.removeFromCatalog(S, base), `Removed ${K.displayName(S, base)} from the catalog.`),
@@ -505,8 +506,8 @@ function choicesEditor(c: Ctx): void {
           for (const file of files) {
             try {
               added.push(await read(file));
-            } catch {
-              toast(`Could not read ${file.name}.`);
+            } catch (err) {
+              toast(`Could not read ${file.name}: ${reason(err)}.`);
             }
           }
           if (added.length) setList([...list, ...added]);
@@ -532,6 +533,7 @@ function removeButton(m: Media, run: () => void): HTMLButtonElement {
   const x = el('button', null, '×');
   x.type = 'button';
   x.setAttribute('aria-label', `Remove ${m.name || 'this'}`);
+  x.title = `Remove ${m.name || 'this'}`;
   x.addEventListener('click', run);
   return x;
 }

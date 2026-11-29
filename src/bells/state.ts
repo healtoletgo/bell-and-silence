@@ -1,7 +1,7 @@
 // The instrument's state: two slots (A and B) to compare, what is auditioned, and the one change
 // pipeline every edit goes through.
 
-import { toast } from '../dom.ts';
+import { reason, toast } from '../dom.ts';
 import {
   type Audition,
   cleanShaping,
@@ -67,7 +67,7 @@ export function compileView(p: Patch): Plan | null {
   try {
     return compile(p, sampleRate(), audition());
   } catch (err) {
-    toast(err instanceof Error ? err.message : String(err));
+    toast(`Could not prepare the bell: ${reason(err)}.`);
     return null;
   }
 }

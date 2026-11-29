@@ -1,7 +1,7 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, closest, el, toast } from '../dom.ts';
+import { $, blurTarget, closest, el, KEY_OWNERS, reason, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { bindPointer } from './drag.ts';
 import { addFromCatalog, deleteAt, openEditor } from './edit.ts';
@@ -57,7 +57,7 @@ function render(): void {
   } catch (err) {
     // a score kept before a limit existed: say so, and leave the way back open
     $('notation').textContent = '';
-    toast(`This score cannot be laid out: ${err instanceof Error ? err.message : String(err)}`, {
+    toast(`Could not lay out this score: ${reason(err)}.`, {
       label: 'Undo',
       run: doUndo,
     });
@@ -142,12 +142,13 @@ export function installStudio(): void {
       doUndo();
       return;
     }
-    if (closest(e.target, 'input,select,textarea')) return;
+    if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
     if (e.key === 'Escape') {
       if (ui.panel !== 'none') ui.panel = 'none';
       else if (ui.sel) ui.sel = null;
       render();
     }
+    if (closest(e.target, KEY_OWNERS)) return;
     if ((e.key === 'Backspace' || e.key === 'Delete') && ui.sel?.length) deleteAt(ui.sel);
   });
   landscape.addEventListener('change', render);

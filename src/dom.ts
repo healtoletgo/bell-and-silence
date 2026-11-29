@@ -124,6 +124,20 @@ export function closest<E extends Element = HTMLElement>(target: EventTarget | n
 }
 
 /** A CSS custom property's value. */
+/** Why something failed, for "Could not ‹act›: ‹reason›." (no trailing period of its own). */
+export const reason = (e: unknown): string =>
+  (e instanceof Error
+    ? e.message
+    : typeof e === 'object' && e && 'message' in e
+      ? String(e.message)
+      : String(e)
+  ).replace(/\.+$/, '');
+/** Controls that own their keys: a page shortcut never fires while one has focus. */
+export const KEY_OWNERS = 'button,a,summary,input,select,textarea';
+/** Esc in a field: leave the field, and nothing else. */
+export function blurTarget(e: KeyboardEvent): void {
+  if (e.target instanceof HTMLElement) e.target.blur();
+}
 export const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 

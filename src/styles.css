@@ -369,6 +369,9 @@ input[type="range"] {
   font-weight: 400;
   margin-bottom: 4px;
 }
+.inline-hint {
+  margin: 0;
+}
 .hint {
   color: var(--muted);
   font-size: 14px;

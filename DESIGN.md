@@ -516,6 +516,29 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   no unbounded play; End finishes the whole practice, not a nested score; the strike
   disc has no timeline, so no Pause or End; no lock-screen controls.
 
+# The UI's grammar (consistency pass)
+
+- **Two kinds of screen, one way out each.** A screen that replaces its parent (the editor
+  replaces Home) has **‹ Back**, top left. A screen that covers its parent (the player, the bell
+  room, the Workshop, the sheet) has **× Close**, top right (the sheet: its header, right), never
+  a word. The + button is a toggle for the catalog, not a way out.
+- **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
+  Remove (its label says "Remove ‹name›").
+- **Keys:** Esc closes the topmost covering screen (in the editor: the panel, then the
+  selection), and in a text field Esc first leaves the field. Space does the screen's main act:
+  strike (bell room, Workshop), Pause/Resume (player). A and B strike the Workshop's left and right
+  bells. Backspace/Delete deletes the selection; Cmd/Ctrl-Z undoes. No shortcut fires while a
+  control that owns its keys has focus. A title names a key only when that key does that act.
+- **Messages are sentences** with a period. Success: the past tense of the control's own verb
+  and its object ("Kept Dawn.", "Copied left to right."). A failed act: "Could not ‹verb›
+  ‹object›: ‹reason›." A refused edit: "That would …".
+- **Icon-only controls** carry a title equal to their label.
+- Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
+  "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
+  the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this
+  browser; Keep in the sheet asks for a name, Keep in the Workshop uses the slot's; the bench's
+  small bordered buttons (Smaller/Larger, the mode table) are that panel's style.
+
 ## Brand (Bell & Silence identity sheet)
 - **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
   gilded dot above the letter-spaced wordmark, with the gilded "&".

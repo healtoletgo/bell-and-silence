@@ -1,7 +1,7 @@
 // The bell instrument: the room (one bell to strike, its mallets and bells) and the Workshop behind
 // it. The studio opens them as overlays and strikes prepared bells on the audio clock.
 
-import { $, closest, toast } from '../dom.ts';
+import { $, blurTarget, closest, KEY_OWNERS, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { varyBell } from '../engine/index.ts';
 import { installUnlock, setMasterDb } from './audio.ts';
@@ -106,17 +106,17 @@ export function installInstrument(): void {
   setMaster();
   $('copyAB').addEventListener('click', () => {
     setPatch(state.slots.A, 'B', state.origins.A);
-    toast('Copied A to B');
+    toast('Copied left to right.');
   });
   $('copyBA').addEventListener('click', () => {
     setPatch(state.slots.B, 'A', state.origins.B);
-    toast('Copied B to A');
+    toast('Copied right to left.');
   });
   $('vary').addEventListener('click', () => {
     const bell = varyBell(patch().bell, state.varySeed++);
     // a new bell, in no catalog: based on itself as made
     setPatch({ ...patch(), bell }, state.active);
-    toast(`Made ${bell.name}`);
+    toast(`Made ${bell.name}.`);
   });
   $('reset').addEventListener('click', () => {
     const p = patch();
@@ -124,19 +124,22 @@ export function installInstrument(): void {
     p.shaping = structuredClone(base.shaping);
     if (base.mallet && p.mallet) p.mallet = { ...base.mallet };
     changed();
-    toast('Restored');
+    toast('Restored.');
   });
   document.addEventListener('keydown', (e) => {
-    if (closest(e.target, 'input,select,textarea')) return;
     if (!instrumentOpen()) return; // the bells only listen while open
-    if (e.code === 'Escape' && !$('workshop').hidden) return setWorkshop(false);
-    if (e.code === 'Escape') return closeRoom();
-    if (e.code === 'Space') {
+    // Esc in a text field leaves the field; the next Esc closes
+    if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
+    const inWorkshop = !$('workshop').hidden;
+    if (e.key === 'Escape') return inWorkshop ? setWorkshop(false) : closeRoom();
+    if (closest(e.target, KEY_OWNERS)) return;
+    if (e.key === ' ') {
       e.preventDefault();
       strike();
     }
-    if (e.key === 'a' || e.key === 'A') strike('A');
-    if (e.key === 'b' || e.key === 'B') strike('B');
+    // A and B strike the Workshop's two bells (the room has one)
+    if (inWorkshop && (e.key === 'a' || e.key === 'A')) strike('A');
+    if (inWorkshop && (e.key === 'b' || e.key === 'B')) strike('B');
   });
   changed();
 }
