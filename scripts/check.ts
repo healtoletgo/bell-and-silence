@@ -47,9 +47,13 @@ for (const r of results) {
   process.stdout.write(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name.padEnd(9)} ${r.s.toFixed(1)} s\n`);
   if (!r.ok) process.stdout.write(`${r.out}\n`);
 }
-process.stdout.write(`check: ${total.toFixed(1)} s of a ${BUDGET_S} s budget\n`);
 if (total > BUDGET_S)
   process.stdout.write(
     `OVER BUDGET by ${(total - BUDGET_S).toFixed(1)} s: making the checks fast again is the next task.\n`,
   );
-process.exit(results.every((r) => r.ok) ? 0 : 1);
+// the verdict is the last line, so a shortened view of the output still shows it
+const failed = results.filter((r) => !r.ok).map((r) => r.name);
+process.stdout.write(
+  `check: ${failed.length ? `FAILED (${failed.join(', ')})` : 'passed'} in ${total.toFixed(1)} s of a ${BUDGET_S} s budget\n`,
+);
+process.exit(failed.length ? 1 : 0);
