@@ -1,6 +1,16 @@
 // The built-in catalog: the six roots and the prototypes people start from. Objects only; no DOM.
 import { BUILT_IN } from './presets.ts';
-import { KIND, KINDS, type Media, type Obj, type Own, ownOfPatch, type Range, type Repeat } from './score/index.ts';
+import {
+  KIND,
+  KINDS,
+  type Length,
+  type Media,
+  type Obj,
+  type Own,
+  ownOfPatch,
+  type Range,
+  type Repeat,
+} from './score/index.ts';
 
 const objs: Obj[] = [];
 const add = (o: Obj): string => {
@@ -21,7 +31,7 @@ const score = (
   id: string,
   name: string,
   kids: readonly Kid[],
-  more: { repeat?: Repeat; length?: Range } = {},
+  more: { repeat?: Repeat; length?: Length } = {},
 ): string =>
   proto(id, 'score', {
     name,
@@ -145,29 +155,40 @@ const wait = (sec: number, name?: string): Kid => ['silence', { length: S(sec), 
 const say = (name: string, line: string, sec = 20): Kid => ['text', { name, length: S(sec), choices: [line] }];
 
 // three bells to open, each given room to ring
-score('score:three-chimes', 'Opening bells', ['bell:earth', wait(6), 'bell:earth', wait(6), 'bell:earth']);
-score('score:settling', 'Settling in', [
-  say('Posture', 'Find a way of sitting that is upright and at ease.'),
-  wait(10),
-  say('Eyes', 'Let the eyes close, or rest the gaze softly on the floor.', 15),
-  wait(10),
-  say('Breath', 'Notice the breath, just as it is. There is nothing to change.'),
-  wait(20),
-]);
-score('score:slow-breaths', 'Slow breaths', [
-  say('In', 'Breathe in… two, three, four.', 4),
-  say('Out', 'And out… two, three, four, five, six.', 6),
-]);
-score('score:random-bell', 'A bell, sometime', [
-  ['silence', { length: { min: 15 * 60, max: 45 * 60 } }],
-  soft('bell:breath'),
-]);
-score('score:focus-round', 'Focus and rest', [
-  'bell:awakening',
-  wait(25 * 60, 'Focus'),
-  soft('bell:breath'),
-  wait(5 * 60, 'Rest'),
-]);
+score('score:three-chimes', 'Opening bells', ['bell:earth', wait(6), 'bell:earth', wait(6), 'bell:earth'], {
+  length: 'fill',
+});
+score(
+  'score:settling',
+  'Settling in',
+  [
+    say('Posture', 'Find a way of sitting that is upright and at ease.'),
+    wait(10),
+    say('Eyes', 'Let the eyes close, or rest the gaze softly on the floor.', 15),
+    wait(10),
+    say('Breath', 'Notice the breath, just as it is. There is nothing to change.'),
+    wait(20),
+  ],
+  { length: 'fill' },
+);
+score(
+  'score:slow-breaths',
+  'Slow breaths',
+  [say('In', 'Breathe in… two, three, four.', 4), say('Out', 'And out… two, three, four, five, six.', 6)],
+  { length: 'fill' },
+);
+score(
+  'score:random-bell',
+  'A bell, sometime',
+  [['silence', { length: { min: 15 * 60, max: 45 * 60 } }], soft('bell:breath')],
+  { length: 'fill' },
+);
+score(
+  'score:focus-round',
+  'Focus and rest',
+  ['bell:awakening', wait(25 * 60, 'Focus'), soft('bell:breath'), wait(5 * 60, 'Rest')],
+  { length: 'fill' },
+);
 
 score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
 score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { length: S(5 * 60) });
@@ -292,6 +313,42 @@ score(
   { length: S(15 * 60) },
 );
 for (const id of ['score:reminders', 'score:random-reminders', 'score:guided']) retire(id);
+
+// a line of notes on each, said in the catalog under its name
+const NOTES: Readonly<Record<string, string>> = {
+  'silence:30s': 'A short pause.',
+  'silence:1': 'A minute of quiet.',
+  'silence:5': 'Five minutes of quiet.',
+  'silence:10': 'Ten minutes of quiet.',
+  'silence:2-5': 'Quiet for a length chosen by chance each time.',
+  'silence:fill': 'Takes whatever time is left.',
+  'text:settling': 'A line to help the body settle.',
+  'text:metta': 'A wish of kindness.',
+  'text:instruction': 'A reminder to come back to the breath.',
+  'text:reflection': 'A question to rest with.',
+  'text:quote': 'A few words from an old voice.',
+  'image:horizons': 'Hills under a wide sky, to rest the eyes on.',
+  'sound:yours': 'A recording of your own.',
+  'score:three-chimes': 'Three bells, six seconds apart, to begin.',
+  'score:settling': 'Posture, eyes, breath: spoken, with pauses.',
+  'score:slow-breaths': 'One slow breath: in for four, out for six.',
+  'score:random-bell': 'Quiet, then a soft bell at an unknown moment.',
+  'score:focus-round': 'Twenty-five minutes of focus, five of rest.',
+  'score:sit': 'Opening bells, quiet, and a bell to end.',
+  'score:reset': 'A few minutes to stop and breathe.',
+  'score:morning': 'A soft bell marks the middle of the sit.',
+  'score:body-scan': 'Attention moves through the body, head to feet.',
+  'score:metta': 'Wishes of kindness, widening from yourself to everyone.',
+  'score:mindful-bell': 'A soft bell now and then, to come back to the moment.',
+  'score:work-rest': 'Rounds of focus and rest through a working stretch.',
+  'score:wind-down': 'Slow breathing to let the day go, before sleep.',
+  'score:open-eyes': 'Meditate with open eyes, resting the gaze on a picture.',
+};
+for (const [id, notes] of Object.entries(NOTES)) {
+  const o = objs.find((x) => x.id === id);
+  if (!o) throw new Error(`notes for ${id}, which is not built in`);
+  o.own.notes = notes;
+}
 
 // the catalog lists practices first, then pieces
 const order = [

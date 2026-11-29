@@ -13,6 +13,8 @@ const G: Readonly<Record<string, string>> = {
   text: '<path d="M7 7c-2 1-3 3-3 6h4v-4H5.5M17 7c-2 1-3 3-3 6h4v-4h-2.5" />',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5" />',
   sound: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />',
+  // a practice: the brand's two leaves
+  practice: '<path d="M12 20C7 18 5 13 6 7c5 1 7 6 6 13zM12 20c5-2 7-7 6-13-5 1-7 6-6 13z" />',
   score: '<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M12 7h7M12 12h7M12 17h7" />',
   silence: '<path d="M12 4v16" />',
   // a silence that fills: three dots, as on the timeline
@@ -31,7 +33,9 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
       ? 'bell'
       : k === 'silence' && K.resolve(S, id, 'length') === 'fill'
         ? 'fill'
-        : (K.resolve(S, id, 'icon') ?? k ?? 'score');
+        : k === 'score' && !K.isPiece(S, id)
+          ? 'practice'
+          : (K.resolve(S, id, 'icon') ?? k ?? 'score');
   g.innerHTML = glyphSvg(name);
   return g;
 }
@@ -54,10 +58,12 @@ export function renderHeader(): void {
   $('scoreName').textContent = K.displayName(S, r) + (doc.direct ? ' ·  kept' : '');
   $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
   const inp = $('lengthIn');
-  inp.hidden = !L.elastic;
-  $('lengthUnit').hidden = !L.elastic;
-  $('lengthFixed').hidden = L.elastic;
-  if (L.elastic) {
+  // a piece has no allotment of its own: it shows how long it is, and is not given a length here
+  const given = L.elastic && !K.isPiece(S, r);
+  inp.hidden = !given;
+  $('lengthUnit').hidden = !given;
+  $('lengthFixed').hidden = given;
+  if (given) {
     if (document.activeElement !== inp) inp.value = String(Math.round(lengthOf(r) / 6) / 10);
   } else $('lengthFixed').textContent = K.fmtRange(K.range(S, r));
   $('needs').hidden = L.fits;
@@ -115,6 +121,9 @@ const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
 /** Changed by you: a built-in practice's own parts (its soft bells, its lines) are as it was written. */
 const changedHere = (id: string): boolean => !S.builtin[id] && K.isModified(S, id);
 
+/** The grip: six dots, the handle that moves the selected object. */
+const GRIP =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>';
 /** Where a widget sat: its place, and its size when it has one of its own (a score's box). */
 interface Was {
   x: number;
@@ -241,7 +250,7 @@ export function renderNotation(): Geometry {
   box.style.height = `${height}px`;
   box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
   /** room for an item's name: beside it in portrait, under it in landscape */
-  const nameRoom = (size: number): number => (land ? size - 6 : width - axis - 44);
+  const nameRoom = (size: number): number => (land ? size - 6 : width - axis - 96);
 
   // ink: the line, broken by fills into three dots; braces
   const svg = document.createElementNS(SVG, 'svg');
@@ -283,6 +292,10 @@ export function renderNotation(): Geometry {
   const first = rows[0];
   const last = rows[rows.length - 1];
   const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
+  /** where the selected object's grip goes, once it is drawn */
+  let gripAt: { path: number[]; m: number; c: number } | null = null;
+  // down, at the row's far end; across, just above the line (names hang below it)
+  const far = land ? axis - 38 : width - 30;
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
   const stamp = (m: number, t: number | null, key: string): void => {
@@ -347,6 +360,7 @@ export function renderNotation(): Geometry {
         n.style.gap = '8px';
       }
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
+      if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else if (r.type === 'silence') {
       line(r.main, r.main + r.size, sel);
       const n = node(r.it, sel);
@@ -358,6 +372,7 @@ export function renderNotation(): Geometry {
       n.style.padding = land ? '18px 10px 4px' : '10px 10px 10px 49px';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
+      if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else {
       // three dots about the line's width, close together, with clear space before the line resumes
       line(r.main, mid - 22, sel);
@@ -371,6 +386,7 @@ export function renderNotation(): Geometry {
       n.style.padding = land ? '20px 10px 4px' : '10px 10px 10px 49px';
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
+      if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     }
   }
   if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
@@ -451,7 +467,8 @@ export function renderNotation(): Geometry {
     const c1 = axis - braceW * (maxDepth - b.depth) - 30;
     const c2 = (land ? height : width) - 8 - 8 * b.depth;
     const sel = isSel(b.it);
-    // the box is the score: tap it to select it, drag it to move it
+    if (sel) gripAt = { path: b.it.path, m: m2 - 26, c: c2 - 26 };
+    // the box is the score: tap it to select it; its grip, once selected, moves it
     const back = el('div', `scorebox${sel ? ' sel' : ''}`);
     back.dataset['key'] = `b:${b.it.id}`;
     back.dataset['path'] = pathAttr(b.it.path);
@@ -473,6 +490,15 @@ export function renderNotation(): Geometry {
       continue;
     }
     arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);
+  }
+  // the selected object's grip: the one place a drag in the score starts
+  if (gripAt) {
+    const g = el('div', 'grip');
+    g.innerHTML = GRIP;
+    g.dataset['path'] = pathAttr(gripAt.path);
+    g.title = 'Drag to move';
+    g.setAttribute('aria-label', 'Drag to move');
+    place(g, gripAt.m, gripAt.c);
   }
   box.prepend(svg);
   // the boxes go under the ink, deepest last

@@ -862,11 +862,12 @@ td.acts {
   inset: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(28px + env(safe-area-inset-top, 0px))
-    max(20px, env(safe-area-inset-right, 0px), calc((100% - 600px) / 2)) 60px
+  /* no padding on top: section titles stick at the very top; the header carries the space */
+  padding: 0 max(20px, env(safe-area-inset-right, 0px), calc((100% - 600px) / 2)) 60px
     max(20px, env(safe-area-inset-left, 0px), calc((100% - 600px) / 2));
 }
 .hhead {
+  padding-top: calc(28px + env(safe-area-inset-top, 0px));
   display: flex;
   justify-content: center;
   margin: 18px 0 38px;
@@ -954,54 +955,6 @@ td.acts {
   width: 100%;
   height: 100%;
   display: block;
-}
-.practices {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.practices li {
-  border-top: 1px solid var(--line);
-}
-.practices li:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.practices button {
-  width: 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 18px 2px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-align: left;
-}
-.practices .pname {
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: 20px;
-  letter-spacing: 0.01em;
-  flex: 1;
-}
-.practices .plen {
-  color: var(--muted);
-  font-size: 14px;
-}
-.practices .kept .pname {
-  font-style: italic;
-}
-.practices .cont .pname::before {
-  content: "Continue · ";
-  color: var(--accent);
-  font-size: 15px;
-}
-.practices button:hover .pname {
-  color: var(--accent);
-}
-.homenote #openBells {
-  font-size: 17px;
-  color: var(--ink);
 }
 .homenote {
   color: var(--muted);
@@ -1153,7 +1106,7 @@ td.acts {
   position: absolute;
   display: flex;
   align-items: center;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -1261,12 +1214,12 @@ td.acts {
   border-radius: 999px;
   padding: 0 8px;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .bracehit {
   position: absolute;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .empty-hint {
   position: absolute;
@@ -1369,64 +1322,6 @@ body.dragging {
 .catalog.open,
 .sheet.open {
   transform: none;
-}
-.strip {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 4px 0 8px;
-  scrollbar-width: none;
-  touch-action: pan-x;
-}
-.strip::-webkit-scrollbar {
-  display: none;
-}
-.card {
-  flex: none;
-  width: 88px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  padding: 6px 2px;
-  text-align: center;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.card span {
-  font-size: 13px;
-  line-height: 1.2;
-  color: var(--ink);
-}
-.card.kept span {
-  font-style: italic;
-}
-.card:hover .glyph {
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.cgroup {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.cgroup + .cgroup {
-  margin-left: 14px;
-}
-.clabel {
-  font-family: var(--f-display);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding-left: 6px;
-}
-.crow {
-  display: flex;
-  gap: 6px;
 }
 .boxname {
   position: absolute;
@@ -1658,22 +1553,6 @@ body.dragging {
     width: 54px;
     height: 39px;
   }
-  /* the catalog's cards wrap in rows down the side sheet */
-  .strip {
-    flex-wrap: wrap;
-    overflow: visible;
-    touch-action: pan-y;
-  }
-  .cgroup {
-    flex-basis: 100%;
-    margin-bottom: 6px;
-  }
-  .cgroup + .cgroup {
-    margin-left: 0;
-  }
-  .crow {
-    flex-wrap: wrap;
-  }
   .sheet {
     top: 0;
     left: auto;
@@ -1806,4 +1685,162 @@ body.dragging {
 .toast .toastaction {
   color: inherit;
   text-decoration: underline;
+}
+
+/* ---------- the catalog, as a list (Home and the + sheet) ---------- */
+.clist {
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y;
+}
+.csec {
+  margin: 0;
+  position: sticky;
+  top: var(--csec-top, 0);
+  z-index: 1;
+  background: var(--surface);
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 14px 2px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.citem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 2px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.citem .glyph {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.ctext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cname {
+  font-size: 16px;
+}
+.citem.kept .cname {
+  font-style: italic;
+}
+.cnotes {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clen {
+  flex: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+.citem:hover .cname {
+  color: var(--accent);
+}
+.cnone {
+  padding: 18px 2px;
+}
+/* the + sheet: its title and search stay at the top; section titles stick under them */
+.catalog {
+  --csec-top: 104px;
+}
+.ctop {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  padding-bottom: 8px;
+}
+.ctop .shead {
+  position: static;
+}
+.csearch {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+/* Home: practices are the large rows */
+.clist.roomy {
+  --csec-top: 0px;
+}
+.clist.roomy .csec {
+  background: var(--bg);
+}
+.clist.roomy .citem .cname {
+  font-family: var(--f-display);
+  font-size: 20px;
+  letter-spacing: 0.01em;
+}
+.continue {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--leaf) 22%, var(--bg));
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.continue[hidden] {
+  display: none;
+}
+.continue .cname {
+  flex: 1;
+  font-family: var(--f-display);
+  font-size: 18px;
+}
+/* the grip: the selected object's handle; the one place a drag in the score starts */
+.grip {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--sage);
+  cursor: grab;
+  touch-action: none;
+  border-radius: 50%;
+}
+.grip svg {
+  width: 24px;
+  height: 24px;
+}
+.grip:hover {
+  background: color-mix(in srgb, var(--sage) 12%, transparent);
+}
+@media (orientation: landscape) {
+  .nrow,
+  .replabel,
+  .bracehit {
+    touch-action: pan-x;
+  }
 }

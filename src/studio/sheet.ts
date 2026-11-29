@@ -1,4 +1,4 @@
-// The catalog strip and the property sheet. The sheet is Based on, Name, then the kind's
+// The catalog sheet and the property sheet. The sheet is Based on, Name, then the kind's
 // properties as the kind table lists them (one editor per property), then the actions.
 
 import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/format.ts';
@@ -7,6 +7,7 @@ import { $, el, reason, slide, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
 import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { renderList } from './catalog.ts';
 import { addFromCatalog, deleteAt, duplicateAt, keepAt, openKept } from './edit.ts';
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl, laidOut } from './notation.ts';
@@ -29,31 +30,31 @@ export function catalogIds(): string[][] {
   }
   return out;
 }
+/** The scores the open score is made from, up its bases: never offered inside it. */
+function lineage(id: string): Set<string> {
+  const out = new Set<string>();
+  for (let b: string | null = id; b && !out.has(b); b = K.basedOn(S, b)) out.add(b);
+  return out;
+}
+const ADD_SECTIONS = ['bell', 'silence', 'piece', 'practice', 'text', 'image', 'sound'] as const;
 export function renderCatalog(): void {
   const cat = $('catalog');
   slide(cat, ui.panel === 'catalog');
   if (ui.panel !== 'catalog') return;
-  cat.querySelector('.shead')?.remove();
-  cat.prepend(sheetHead(null, 'Add to the score'));
-  const strip = $('strip');
-  strip.textContent = '';
-  // one section per kind, labelled with the kind's plural
-  for (const group of catalogIds()) {
-    const k = group[0] ? K.kindOf(S, group[0]) : null;
-    const sec = el('div', 'cgroup');
-    sec.appendChild(el('span', 'clabel', k ? K.KIND[k].plural : ''));
-    const row = el('div', 'crow');
-    for (const id of group) {
-      const c = el('button', `card${S.user[id] ? ' kept' : ''}`);
-      c.type = 'button';
-      c.dataset['proto'] = id;
-      c.append(glyphEl(id), el('span', null, K.displayName(S, id)));
-      c.title = 'Tap to add; drag to place';
-      row.appendChild(c);
-    }
-    sec.appendChild(row);
-    strip.appendChild(sec);
-  }
+  const top = $('ctop');
+  top.querySelector('.shead')?.remove();
+  top.prepend(sheetHead(null, 'Add to the score'));
+  renderCatalogList();
+}
+/** The + sheet's list: every section, filtered by the search box; a tap adds, a drag places. */
+export function renderCatalogList(): void {
+  renderList($('clist'), {
+    sections: ADD_SECTIONS,
+    tap: () => {},
+    query: $('csearch').value,
+    exclude: lineage(root()),
+    draggable: true,
+  });
 }
 export { addFromCatalog };
 

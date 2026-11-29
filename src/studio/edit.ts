@@ -84,7 +84,8 @@ export function keepAt(path: number[], name: string): void {
 export function moveTo(from: number[], toScore: number[], index: number): void {
   const wasSel = ui.sel?.join('.') === from.join('.');
   const keep = ui.sel;
-  const at = edit(() => K.move(S, root(), from, toScore, index));
+  // a move says so, with Undo, like every other change
+  const at = edit(() => K.move(S, root(), from, toScore, index), `Moved ${nameAt(from)}.`);
   if (at && !wasSel) {
     ui.sel = keep;
     render();

@@ -1,10 +1,11 @@
-// Drag and drop: one pointer protocol for score items and catalog cards. A tap selects (or adds);
-// moving drags the widget itself, and the score shows, pale, what a drop there would make.
+// Drag and drop: one pointer protocol for score items and catalog rows. A tap selects (or adds);
+// moving a selected item's grip, or a catalog row, drags the widget itself, and the score shows,
+// pale, what a drop there would make.
 // Dropping on the notation places; dropping on the trash deletes.
 import { $ } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { addFromCatalog, deleteAt, moveTo } from './edit.ts';
-import { type Drop, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
+import { type Drop, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { preview, root, S } from './store.ts';
 import { type Geometry, render, ui } from './ui.ts';
 
@@ -242,11 +243,15 @@ const abandon = (): void => {
 window.addEventListener('blur', abandon);
 document.addEventListener('visibilitychange', abandon);
 
-/** Bind the pointer protocol to a container; `sourceOf` finds what a press is on. */
+/**
+ * Bind the pointer protocol to a container; `sourceOf` finds what a press is on. A press drags
+ * only when `canDrag` allows it (in the score, only a press on a grip); otherwise it is a tap.
+ */
 export function bindPointer(
   container: HTMLElement,
   sourceOf: (target: Element) => { node: HTMLElement; source: Source } | null,
   onTap: (source: Source) => void,
+  canDrag: (target: Element) => boolean = () => true,
 ): void {
   container.addEventListener('pointerdown', (ev) => {
     if (!(ev.target instanceof Element) || ev.button !== 0) return;
@@ -254,10 +259,12 @@ export function bindPointer(
     abandon();
     const t = sourceOf(ev.target);
     if (!t) return;
+    const draggable = canDrag(ev.target);
     const x0 = ev.clientX;
     const y0 = ev.clientY;
     let dragging = false;
-    const strip = container === $('strip');
+    // the catalog list scrolls up and down: on touch, only a sideways move drags out of it
+    const list = container === $('clist');
     const cleanup = (): void => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -268,14 +275,10 @@ export function bindPointer(
         const dx = e.clientX - x0;
         const dy = e.clientY - y0;
         if (Math.hypot(dx, dy) < 7) return;
-        // in the catalog strip, moving along it scrolls; moving out of it drags
-        if (strip && e.pointerType !== 'mouse') {
-          const along = landscape.matches ? Math.abs(dy) : Math.abs(dx);
-          const across = landscape.matches ? Math.abs(dx) : Math.abs(dy);
-          if (along > across) {
-            cleanup();
-            return;
-          }
+        if (!draggable || (list && e.pointerType !== 'mouse' && Math.abs(dy) > Math.abs(dx))) {
+          // not a drag: the page scrolls, and the lift is no tap
+          cleanup();
+          return;
         }
         dragging = true;
         startDrag(t.source, e, t.node);

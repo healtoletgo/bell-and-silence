@@ -85,7 +85,8 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     // a score's length is its allotment when it is played as the whole
     defaults: { icon: 'score', contents: [], repeat: null, length: exact(20 * 60) },
     sheet: ['repeat', 'length'],
-    lengths: ['exact'],
+    // exact: a practice, its allotment when played whole; fill: a piece, it takes the time its place gives it
+    lengths: ['exact', 'fill'],
     choice: null,
     timedChoices: false,
   },

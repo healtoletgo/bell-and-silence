@@ -3,41 +3,30 @@
 import * as B from '../bells/index.ts';
 import { $, blurTarget, closest, el, KEY_OWNERS, reason, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
+import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { addFromCatalog, deleteAt, openEditor } from './edit.ts';
 import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
-import { renderCatalog, renderSheet } from './sheet.ts';
-import { bellCatalog, doc, doUndo, lengthOf, mutate, root, S, wasDamaged } from './store.ts';
+import { renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
+import { bellCatalog, doc, doUndo, mutate, root, S, wasDamaged } from './store.ts';
 import { setRender, ui } from './ui.ts';
 
 // ---------- home ----------
-function scoreLenText(id: string): string {
-  return K.isElastic(S, id) ? K.fmtLen(lengthOf(id)) : K.fmtRange(K.range(S, id));
-}
+/** Home is the catalog's practices, pieces and bells: a tap opens one (a bell on the bell screen). */
 function renderHome(): void {
-  const ol = $('practices');
-  ol.textContent = '';
-  const row = (id: string, cls: string | null, open: () => void): void => {
-    const li = el('li', cls);
-    const b = el('button');
-    b.type = 'button';
-    b.append(el('span', 'pname', K.displayName(S, id)), el('span', 'plen', scoreLenText(id)));
-    b.addEventListener('click', open);
-    li.appendChild(b);
-    ol.appendChild(li);
-  };
   const cont = doc.root;
-  if (cont && K.get(S, cont) && !K.isCatalog(S, cont) && K.isModified(S, cont))
-    row(cont, 'cont', () => openEditor(cont));
-  const scores = (objs: Record<string, K.Obj>): string[] =>
-    Object.values(objs)
-      .filter((o) => o.catalog && K.kindOf(S, o.id) === 'score')
-      .map((o) => o.id);
-  // built-in pieces (scores with no length of their own) are building blocks in the catalog, not practices
-  const practice = (id: string): boolean => !!S.user[id] || K.obj(S, id).own.length !== undefined;
-  for (const id of scores(S.user).concat(scores(S.builtin)).filter(practice))
-    row(id, S.user[id] ? 'kept' : null, () => openEditor(K.instantiate(S, id)));
+  const c = $('continue');
+  c.hidden = !(cont && K.get(S, cont) && !K.isCatalog(S, cont) && K.isModified(S, cont));
+  if (cont && !c.hidden) {
+    c.textContent = '';
+    c.append(el('span', 'cname', `Continue ${K.displayName(S, cont)}`), el('span', 'clen', lenText(cont)));
+    c.onclick = () => openEditor(cont);
+  }
+  renderList($('homeList'), {
+    sections: ['practice', 'piece', 'bell'],
+    tap: (id) => (K.kindOf(S, id) === 'bell' ? B.openBell(K.patchOf(S, id)) : openEditor(K.instantiate(S, id))),
+  });
 }
 
 // ---------- the editor ----------
@@ -85,7 +74,6 @@ export function installStudio(): void {
   setRender(render);
   B.setCatalog(bellCatalog);
   installPlayer();
-  $('openBells').addEventListener('click', B.openInstrument);
   $('back').addEventListener('click', () => {
     ui.view = 'home';
     ui.sel = null;
@@ -116,12 +104,15 @@ export function installStudio(): void {
     (src) => {
       if ('path' in src) select(src.path);
     },
+    // only the grip drags: a press anywhere else scrolls or selects
+    (t) => !!closest(t, '.grip'),
   );
   $('canvas').addEventListener('click', (e) => {
     if (!closest(e.target, '[data-path]') && ui.sel) clearSel();
   });
+  $('csearch').addEventListener('input', renderCatalogList);
   bindPointer(
-    $('strip'),
+    $('clist'),
     (t) => {
       const n = closest(t, '[data-proto]');
       const proto = n?.dataset['proto'];

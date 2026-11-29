@@ -65,6 +65,8 @@ function setWorkshop(open: boolean): void {
 export const openPlayer = (p: Patch, done: Done = null): void => openRoom(p, 'player', done);
 /** The bell instrument. */
 export const openInstrument = (): void => openRoom(null, 'room', null);
+/** The bell instrument, holding the bell `p`. */
+export const openBell = (p: Patch): void => openRoom(p, 'room', null);
 /** Shape a bell in the Workshop, marked and restored against `base`; `done` gets the shaped patch when it closes. */
 export function workshop(p: Patch, base: Patch, done: (p: Patch) => void): void {
   setPatch(p, 'A', { id: null, base });

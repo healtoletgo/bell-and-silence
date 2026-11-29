@@ -360,8 +360,9 @@ again), a silence plays its length, and a text, image or sound presents itself.
 
 ## Opening, keeping, persistence
 
-- **Home** lists the score prototypes: the built-ins and anything kept. Opening one creates an
-  anonymous working instance (§11.2) and enters its editor.
+- **Home** is the catalog's Practices, Pieces and Bells (the same list as the + sheet; see the
+  UI's grammar). Opening a score creates an anonymous working instance (§11.2) and enters its
+  editor; opening a bell opens the bell screen on it.
 - **The last working instance is remembered** across launches, and offered on Home as
   "Continue".
 - **Keep** always makes a new named prototype.
@@ -540,20 +541,31 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **Sheets** are one component: a header (glyph if any, title, × to close) and a body. The
   catalog is a sheet titled "Add to the score"; + only opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
+- **Dragging in the score starts only from the grip:** six dots beside the selected object (a
+  score's at its box's far corner). Tap selects; the grip appears; drag it. A press anywhere else
+  scrolls or selects, never drags. Catalog rows drag from anywhere with a mouse; on touch only a
+  sideways move drags (up and down scrolls the list). Every move says so, with Undo.
 - **Dragging** leaves the object where it is, highlighted, until it is dropped; a pale copy stands
   where it would land, and the score slides open and closed around it (every redraw slides
-  widgets from where they were). Dragging carries the widget itself (a row with its name, a catalog card, a score's box
+  widgets from where they were). Dragging carries the widget itself (a row with its name, a catalog row, a score's box
   with its name). The score shows, pale, what dropping there would make: the real result, laid
   out, times and all; a drop the score would refuse shows nothing and does nothing. Dragging from
   the catalog closes it.
 - **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
 - **The built-in practices** are for real use: Sit, Short reset, Sit with a halfway bell, Body
-  scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing. Home lists practices
-  (scores with a length of their own); pieces (Opening bells, Settling in, Focus and rest, Slow
-  breaths, A bell sometime) are building blocks in the catalog. Retired built-ins (Reminders,
+  scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing. A score's length
+  says what it is: an exact length (its allotment when played whole) makes a **practice**; a
+  length of **fill** makes a **piece**, meant to go inside others, taking the time its place gives
+  it. Practices have the brand's two-leaf glyph; pieces keep the score glyph. The built-in
+  pieces are Opening bells, Settling in, Focus and rest, Slow breaths, A bell sometime. Retired built-ins (Reminders,
   Random reminders, Guided sit) stay defined, unlisted, so scores saved from them still open.
   The changed mark shows only your changes, never a built-in's own parts.
-- **The catalog** is in sections, one per kind, labelled with the kind's plural. A nested score's
+- **The catalog** is one list wherever it appears: sections (Practices and Pieces for scores,
+  split by length; the kind's plural for the rest) whose titles stick at the top, each row a
+  glyph, the name, a line of its notes and its length. Its one parameter is what a tap does:
+  on Home it opens (Home shows Practices, Pieces and Bells: texts, images and sounds cannot be
+  opened alone); in the + sheet it adds, with a search box over name and notes, and never lists
+  the open score or what it is based on. Every built-in has notes. A nested score's
   box shows its plain name in its far corner. A silence's sheet is titled as the timeline shows
   it (its own name, else its length); a silence that fills has the three-dot glyph. A sheet's
   actions stay pinned at its foot. Messages name the thing: "Deleted Earth.". Repeat choices:

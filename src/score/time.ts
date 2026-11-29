@@ -14,8 +14,12 @@ const ZERO: Range = { min: 0, max: 0 };
 /** A fill: something whose length is the time that is left. */
 export function isFill(S: Store, id: string): boolean {
   const k = kindOf(S, id);
-  return !!k && KIND[k].lengths.includes('fill') && resolve(S, id, 'length') === 'fill';
+  // a score that fills is a piece, laid out by its contents, never a gap (see isPiece)
+  return !!k && k !== 'score' && KIND[k].lengths.includes('fill') && resolve(S, id, 'length') === 'fill';
 }
+/** A piece: a score meant to go inside others (its length is fill); otherwise a score is a practice. */
+export const isPiece = (S: Store, id: string): boolean =>
+  kindOf(S, id) === 'score' && resolve(S, id, 'length') === 'fill';
 export const repeatOf = (S: Store, id: string): Repeat => resolve(S, id, 'repeat') ?? null;
 /** The number of runs a repeat allows; 'all' is unbounded. */
 const limitOf = (rep: number | 'all'): number => (rep === 'all' ? Number.POSITIVE_INFINITY : rep);
@@ -27,7 +31,7 @@ export function exactOf(S: Store, id: string): number | null {
 
 export function isElastic(S: Store, id: string): boolean {
   const k = kindOf(S, id);
-  if (k && KIND[k].lengths.includes('fill')) return isFill(S, id);
+  if (k && k !== 'score' && KIND[k].lengths.includes('fill')) return isFill(S, id);
   if (k !== 'score') return false;
   if (repeatOf(S, id) != null) return true;
   return contents(S, id).some((c) => isElastic(S, c));

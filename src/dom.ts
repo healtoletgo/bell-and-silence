@@ -4,8 +4,11 @@
 export const IDS = {
   // studio
   home: 'section',
-  practices: 'ol',
-  openBells: 'button',
+  continue: 'button',
+  homeList: 'div',
+  ctop: 'div',
+  csearch: 'input',
+  clist: 'div',
   editor: 'section',
   back: 'button',
   scoreName: 'button',
@@ -17,7 +20,6 @@ export const IDS = {
   canvas: 'div',
   notation: 'div',
   catalog: 'aside',
-  strip: 'div',
   sheet: 'aside',
   trash: 'div',
   plus: 'button',
