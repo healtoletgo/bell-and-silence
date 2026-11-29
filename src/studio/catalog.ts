@@ -66,7 +66,7 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     const rows = ids.filter((id) => {
       if (sectionOf(id) !== sec) return false;
       if (!q) return true;
-      const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''}`.toLowerCase();
+      const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''} ${TITLE[sec]}`.toLowerCase();
       return text.includes(q);
     });
     if (!rows.length) continue;

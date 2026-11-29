@@ -1096,7 +1096,8 @@ td.acts {
   overflow: hidden auto;
   touch-action: pan-y;
   overscroll-behavior: contain;
-  padding-bottom: 46vh;
+  /* room to lift the last row above a sheet (at most 62vh) */
+  padding-bottom: 64vh;
 }
 @media (orientation: landscape) {
   .canvas {
@@ -1217,8 +1218,7 @@ td.acts {
 }
 .boxmark {
   position: absolute;
-  color: var(--sage);
-  font-size: var(--t-title);
+  margin: 0;
   pointer-events: none;
 }
 .replabel {
@@ -1342,6 +1342,11 @@ body.dragging {
 .catalog.open,
 .sheet.open {
   transform: none;
+}
+/* a sheet on its way out takes no taps: they belong to what it is uncovering */
+.catalog:not(.open),
+.sheet:not(.open) {
+  pointer-events: none;
 }
 .boxname {
   position: absolute;
@@ -1803,6 +1808,9 @@ body.dragging {
 }
 .ctop .shead {
   position: static;
+}
+.csearch::-webkit-search-cancel-button {
+  display: none;
 }
 .csearch {
   width: 100%;

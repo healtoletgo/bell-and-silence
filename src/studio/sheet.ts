@@ -11,7 +11,7 @@ import * as K from '../score/index.ts';
 import { renderList } from './catalog.ts';
 import { addFromCatalog, deleteAt, duplicateAt, keepAt, openKept } from './edit.ts';
 import { imageMedia, mediaUrl, soundMedia } from './media.ts';
-import { glyphEl, laidOut } from './notation.ts';
+import { glyphEl, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { doc, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
@@ -41,7 +41,10 @@ const ADD_SECTIONS = ['bell', 'silence', 'piece', 'practice', 'text', 'image', '
 export function renderCatalog(): void {
   const cat = $('catalog');
   slide(cat, ui.panel === 'catalog');
-  if (ui.panel !== 'catalog') return;
+  if (ui.panel !== 'catalog') {
+    $('csearch').value = '';
+    return;
+  }
   const top = $('ctop');
   top.querySelector('.shead')?.remove();
   top.prepend(sheetHead(null, 'Add to the score'));
@@ -99,14 +102,6 @@ export function sheetHead(glyph: Node | null, title: string, ...extra: HTMLEleme
   return head;
 }
 
-/** A sheet's title is what the timeline calls the thing: a silence by its own name, else its length. */
-function sheetTitle(id: string, kind: Kind, path: readonly number[]): string {
-  if (kind !== 'silence' || K.obj(S, id).own.name) return K.displayName(S, id);
-  const it = laidOut(path);
-  if (it?.lenRange && it.known === false) return K.fmtRange(it.lenRange);
-  return it ? K.fmtLen(it.len) : K.displayName(S, id);
-}
-
 export function renderSheet(): void {
   const sh = $('sheet');
   slide(sh, sheetOpen());
@@ -124,7 +119,7 @@ export function renderSheet(): void {
   sh.textContent = '';
   const head = sheetHead(
     glyphEl(id),
-    sheetTitle(id, kind, path),
+    titleAt(id, path),
     iconButton('play', 'Play', () => playObject(id)),
   );
   if (!S.builtin[id] && K.isModified(S, id)) {

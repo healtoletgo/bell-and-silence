@@ -229,7 +229,7 @@ function renderControls(): void {
 /** Under the title: the next bell and when it sounds ("Next: Earth · 4:12"); nothing after the last. */
 function renderNext(p: Playing, pos: number): void {
   const ev = p.L.events.find((e) => e.kind === 'bell' && e.t > pos + 0.05);
-  const text = ev ? `Next: ${K.displayName(S, ev.id)} at ${K.fmtClock(ev.t)}` : '';
+  const text = ev ? `Next: ${K.displayName(S, ev.id)} in ${K.fmtLen(Math.ceil(ev.t - pos))}` : '';
   const n = $('pNext');
   // only when it changes (this runs every frame)
   if (n.textContent !== text) n.textContent = text;

@@ -3,6 +3,7 @@
 import * as B from '../bells/index.ts';
 import { $ } from '../dom.ts';
 import * as K from '../score/index.ts';
+import { titleAt } from './notation.ts';
 import { clearUndo, doc, mutate, persist, root, S } from './store.ts';
 import { render, ui } from './ui.ts';
 
@@ -66,7 +67,7 @@ export function addFromCatalog(protoId: string, scorePath?: number[], index?: nu
 /** The name of what is at a path, for a message about it. */
 const nameAt = (path: number[]): string => {
   const id = K.at(S, root(), path);
-  return id ? K.displayName(S, id) : 'it';
+  return id ? titleAt(id, path) : 'it';
 };
 export const deleteAt = (path: number[]): void => {
   edit(() => K.remove(S, root(), path), `Deleted ${nameAt(path)}.`);

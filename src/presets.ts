@@ -25,7 +25,7 @@ export const TEMPLATES: readonly (Template & { mallet: Mallet; blurb: string })[
     name: 'Earth',
     family: 'Metal bowl',
     seed: 'earth-1',
-    blurb: 'Deep metal bowl, felt mallet, long warm tail.',
+    blurb: 'Deep metal bowl with a long, warm tail.',
     pitch: 150,
     ring: 34,
     highsRing: 9.8,

@@ -46,6 +46,14 @@ export const landscape = window.matchMedia('(orientation: landscape)');
 // ---------- the header ----------
 let lastLayout: Layout | null = null;
 /** The laid-out item at a path in the score on screen, if there is one. */
+/** What the score calls the thing at a path, in its rows, its sheet and its messages: a silence by
+ * its own name, else by its length; anything else by its name. */
+export function titleAt(id: string, path: readonly number[]): string {
+  if (K.kindOf(S, id) !== 'silence' || K.obj(S, id).own.name) return K.displayName(S, id);
+  const it = laidOut(path);
+  if (it?.lenRange && it.known === false) return K.fmtRange(it.lenRange);
+  return it ? K.fmtLen(it.len) : K.displayName(S, id);
+}
 export function laidOut(path: readonly number[]): Item | null {
   let it: Item | undefined = lastLayout?.item;
   for (const i of path) it = it?.children?.[i];
@@ -501,7 +509,7 @@ export function renderNotation(): Geometry {
     if (land) place(nm, m2 - (rep == null ? 12 : 22), c1 + (rep == null ? 8 : 20), 'translate(-100%, 0)');
     else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     if (rep == null) {
-      if (changedHere(b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);
+      if (changedHere(b.it.id)) place(el('span', 'dirty boxmark'), m1 + 14, c1 + 14);
       continue;
     }
     arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);

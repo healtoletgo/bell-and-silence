@@ -62,10 +62,24 @@ function render(): void {
   $('plus').setAttribute('aria-expanded', String(ui.panel === 'catalog'));
 }
 function select(path: number[]): void {
+  if (ui.sel?.join('.') !== path.join('.')) ui.moreOpen = false;
   ui.sel = path;
   ui.panel = 'sheet';
   ui.keeping = false;
   render();
+  revealAbove(path);
+}
+/** Upright, the sheet covers the score's lower part: scroll the selection up into what shows. */
+function revealAbove(path: number[]): void {
+  if (landscape.matches || !path.length) return;
+  requestAnimationFrame(() => {
+    const node = document.querySelector(`#canvas [data-path="${path.join('.')}"]`);
+    // where the sheet will rest, not where it is while it slides in
+    const top = window.innerHeight - $('sheet').offsetHeight;
+    if (!node) return;
+    const r = node.getBoundingClientRect();
+    if (r.bottom > top - 16) $('canvas').scrollBy({ top: r.bottom - top + 48, behavior: 'smooth' });
+  });
 }
 function clearSel(): void {
   ui.sel = null;
