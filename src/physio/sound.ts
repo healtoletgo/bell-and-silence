@@ -1,20 +1,30 @@
-// The body's sound: breath (two noise sources through the resonances of mouth and nose, as loud as
-// the air moves) and heart (a few damped modes for each heart sound, heard through the chest). It
-// plays into the bells' master on the bells' audio clock.
+// The body's sound: breath and heart, into the bells' master on the bells' audio clock. The breath
+// is heard in one of two voices, both silent between breaths and swelling softly with the air: the
+// ocean (no person, the sea heard in a shell: dark noise that swells and brightens breathing in and
+// settles breathing out) or a person (a breath without the nose's or mouth's resonances, dulled and
+// set back in a soft room). The heart is a few damped modes for each heart sound, heard through the chest.
 import { ensureAudio } from '../bells/audio.ts';
+import { roomImpulse } from '../engine/index.ts';
 import { clamp, rng } from '../engine/math.ts';
 import { type Body, DT, identity, type PhysioEvent } from './engine.ts';
+
+/** How the breath is heard. */
+export type BreathVoice = 'ocean' | 'person';
 
 export interface BodySound {
   /** schedule from the body's state; t0 = audio-clock time of body time 0 */
   follow(body: Body, events: readonly PhysioEvent[], t0: number): void;
   /** 0..1 each, eased (never jumps) */
   presence(breath: number, heart: number): void;
+  /** the breath's voice; a change crossfades over `CROSSFADE` s */
+  voice(v: BreathVoice): void;
   stop(): void;
 }
 
 /** Seconds a level takes to ease (presence, and the fade when it stops). */
 const EASE = 0.12;
+/** Seconds one voice takes to give way to the other. */
+const CROSSFADE = 2;
 /** Ramps end at least this far ahead of the audio clock, so a body that is only at the present still moves smoothly. */
 const AHEAD = 0.03;
 /** A heart sound later than this is not played: after a stall, the beats missed do not all arrive at once. */
@@ -22,44 +32,33 @@ const STALE = 0.5;
 /** Steps between changes to the breath's colour (its loudness changes at every call). */
 const COLOUR_STEPS = 4;
 /**
- * How the breath's loudness follows the air: turbulence grows much faster than the flow, so a breath
- * is heard as a swell around its fastest moment and quiet at its turns. `full` is the flow heard at
- * the reference loudness and `top` the most that counts, `law` the power of the flow the amplitude follows, `grain` the time (s) and
- * `grainDepth` the depth of the turbulence's slow wander, `inhale` the inhale's loudness against the
- * exhale's. A body is never silent: at the turns the air still stirs, at `rest` of the recent
- * breaths' peak (remembered for `restTime` s), wandering as slowly. `hiss` is the level of the air's highest hiss, from `hissFrom` (Hz).
+ * How the breath's loudness follows the air. `full` is the flow heard at the reference loudness and
+ * `top` the most that counts; `grain` is the time (s) of the turbulence's slow wander. Loudness is a
+ * power of the flow, so it rises from nothing like a raised cosine and is silent (below -60 dB) at
+ * the turns and holds, where no air moves; there is no floor between breaths.
  */
-const AIR = {
-  full: 2,
-  top: 2.6,
-  law: 2,
-  grain: 0.12,
-  grainDepth: 0.2,
-  inhale: 1.15,
-  rest: 0.13,
-  restTime: 20,
-  hiss: 0.05,
-  hissFrom: 5000,
+const AIR = { full: 2, top: 2.6, grain: 0.12 };
+/**
+ * Each voice: its `level`, the power `law` of the flow it follows, the inhale's loudness against the
+ * exhale's, the depth of the grain's wander, and how much of it is heard through the room.
+ */
+const VOICES: Readonly<
+  Record<BreathVoice, { level: number; law: number; inhale: number; grain: number; dry: number; wet: number }>
+> = {
+  ocean: { level: 0.85, law: 1.6, inhale: 1.1, grain: 0.06, dry: 0.85, wet: 0.25 },
+  person: { level: 0.55, law: 2, inhale: 1.15, grain: 0.18, dry: 0.8, wet: 0.28 },
 };
-/** Vocal tract resonances of the mouth: frequency, bandwidth (Hz), gain (dB). */
+/** The ocean's low-pass (Hz) from an empty chest to a full one, and its stereo width (side against middle). */
+const SEA = { dark: 400, bright: 1500, width: 0.35 };
+/** A person's breath, set back: broad low bands of the mouth (Hz, Q, dB), the 1-2 kHz cut (Hz, Q, dB), the low-pass (Hz). */
 const ORAL: readonly (readonly [number, number, number])[] = [
-  [550, 300, 2],
-  [900, 350, 2],
-  [1400, 400, 2],
-  [1750, 450, 4],
-  [2250, 500, 2],
-  [2650, 550, 1],
-  [3650, 700, 1],
+  [550, 0.8, 1.5],
+  [900, 0.8, 1],
+  [2250, 0.8, 1],
 ];
-/** Resonances and anti-resonances of the nose: frequency (Hz), Q, gain (dB). */
-const NASAL: readonly (readonly [number, number, number])[] = [
-  [300, 1.2, 5],
-  [650, 2, -8],
-  [1000, 2.5, 3],
-  [1900, 2.5, -6],
-  [2500, 3, 2],
-  [3800, 3, -5],
-];
+const PERSON = { cut: [1450, 0.9, -4.5] as const, lowpass: 3000 };
+/** The room both voices are heard in: the hall's impulse made to die in `t60` s, after `pre` s. */
+const ROOM = { from: 'hall' as const, hallT60: 2.6, t60: 1.2, pre: 0.03 };
 /**
  * A heart sound's modes: frequency (Hz), decay (s), level, delay (s). S1 is two closures a little
  * apart (mitral, then tricuspid); S2 is shorter, higher and quieter.
@@ -92,20 +91,44 @@ interface Graph {
   /** the heart's fade, into its channel */
   outHeart: GainNode;
   loops: AudioBufferSourceNode[];
-  /** the breath's loudness, from the airflow */
-  amp: AudioParam;
-  /** brighter breathing in, duller out */
+  /** each voice's loudness, from the airflow */
+  amp: Record<BreathVoice, AudioParam>;
+  /** each voice's share, crossfading */
+  share: Record<BreathVoice, AudioParam>;
+  /** the ocean's brightness: its two low-passes */
+  sea: readonly AudioParam[];
+  /** a person's breath, brighter in than out */
   tilt: AudioParam;
-  bright: AudioParam;
-  oral: AudioParam;
-  nasal: AudioParam;
-  outlet: AudioParam;
   breath: AudioParam;
   heart: AudioParam;
   heartBus: GainNode;
   heartNoise: AudioBuffer;
   heartNoiseIn: AudioNode;
   small: boolean;
+}
+
+const roomCache = new Map<number, [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>]>();
+/** The breath's room at a sample rate: the hall's impulse, dying faster, in unit energy. */
+function room(rate: number): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const hit = roomCache.get(rate);
+  if (hit) return hit;
+  const hall = roomImpulse(ROOM.from, rate);
+  const n = Math.round(ROOM.t60 * 1.2 * rate);
+  const k = Math.log(1000) * (1 / ROOM.t60 - 1 / ROOM.hallT60);
+  const ir: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] = [new Float32Array(n), new Float32Array(n)];
+  ir.forEach((ch, c) => {
+    const h = hall?.[c];
+    let e = 0;
+    for (let i = 0; i < n; i++) {
+      const v = (h?.[i] ?? 0) * Math.exp((-k * i) / rate);
+      ch[i] = v;
+      e += v * v;
+    }
+    const g = e > 0 ? 1 / Math.sqrt(e) : 0;
+    for (let i = 0; i < n; i++) ch[i] = (ch[i] ?? 0) * g;
+  });
+  roomCache.set(rate, ir);
+  return ir;
 }
 
 function defaultOut(): BodyOut {
@@ -141,25 +164,55 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
   const id = identity(seed);
   const rBreath = rng(seed, 'breathAcoustic');
   const rHeart = rng(seed, 'cardiacAcoustic');
-  const want = { breath: 0.5, heart: 0.5 };
+  const want: { breath: number; heart: number; voice: BreathVoice } = { breath: 0.5, heart: 0.5, voice: 'ocean' };
   let graph: Graph | null = null;
   /** what was last followed: the body, its t0, its step, and the step the colour last changed at */
   let last: { body: Body; t0: number; n: number; colour: number } | null = null;
   let texture = 0;
-  let rest = 0;
-  /** the recent breaths' peak loudness */
-  let peak = 0;
+  /** the recent breaths' fullest expansion */
+  let fullest = 0;
   let direction = 0;
 
   function build(): Graph {
     const o: BodyOut = out ?? defaultOut();
     const { ctx } = o;
     const rate = ctx.sampleRate;
-    const noise = (seconds: number, channels: number): AudioBuffer => {
-      const b = ctx.createBuffer(channels, Math.floor(seconds * rate), rate);
-      for (let c = 0; c < channels; c++) {
+    /**
+     * Stereo noise, `width` of side against middle, white or pink; its end is crossfaded into its
+     * start so it loops with no seam.
+     */
+    const noise = (seconds: number, width: number, pink: boolean): AudioBuffer => {
+      const n = Math.floor(seconds * rate);
+      const f = Math.floor(0.5 * rate);
+      const make = (): Float32Array => {
+        const d = new Float32Array(n + f);
+        let b0 = 0;
+        let b1 = 0;
+        let b2 = 0;
+        for (let i = 0; i < d.length; i++) {
+          const w = rBreath.signed();
+          if (!pink) {
+            d[i] = w;
+            continue;
+          }
+          b0 = 0.99765 * b0 + w * 0.099;
+          b1 = 0.963 * b1 + w * 0.2965;
+          b2 = 0.57 * b2 + w * 1.0526;
+          d[i] = 0.25 * (b0 + b1 + b2 + w * 0.1848);
+        }
+        for (let i = 0; i < f; i++) {
+          const u = (Math.PI / 2) * (i / f);
+          d[i] = (d[i] ?? 0) * Math.sin(u) + (d[n + i] ?? 0) * Math.cos(u);
+        }
+        return d;
+      };
+      const mid = make();
+      const side = make();
+      const b = ctx.createBuffer(2, n, rate);
+      for (let c = 0; c < 2; c++) {
         const d = b.getChannelData(c);
-        for (let i = 0; i < d.length; i++) d[i] = rBreath.signed();
+        const sign = c ? -width : width;
+        for (let i = 0; i < n; i++) d[i] = ((mid[i] ?? 0) + sign * (side[i] ?? 0)) / Math.sqrt(1 + width * width);
       }
       return b;
     };
@@ -200,31 +253,43 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
     fade.connect(o.breath);
     outHeart.connect(o.heart);
 
-    // breath: the turbulence of the tract and of the outlet, always running, through mouth and nose
-    const source = gain(1);
-    const outlet = gain(0.4);
-    const ts = id.tractScale;
-    chain(loop(noise(13, 2)), filter('highpass', 90, 0.6), filter('lowpass', 2600, 0.4), source);
-    const air = loop(noise(9.1, 2));
-    chain(air, filter('highpass', 500, 0.7), filter('lowpass', 6000, 0.7), outlet, source);
-    const oral = gain(0.4);
-    const nasal = gain(0.9);
-    const mix = gain(1);
-    chain(source, ...ORAL.map(([f, bw, db]) => filter('peaking', f * ts, f / bw, db)), oral, mix);
-    chain(
-      source,
-      ...NASAL.map(([f, q, db]) => filter('peaking', f * ts, q, db)),
-      filter('lowpass', 3400, 0.5),
-      nasal,
-      mix,
-    );
-    const tilt = filter('highshelf', 2200, undefined, 0);
-    const bright = filter('lowpass', 2500, 0.5);
-    const amp = gain(0);
+    // breath: each voice, as loud as the air moves, into the breath's level dry and through the room
     const breath = gain(0);
-    chain(mix, tilt, bright, amp, breath, fade);
-    // the hiss above the tract's resonances, past the breath's dulling
-    chain(air, filter('highpass', AIR.hissFrom, 0.6), filter('lowpass', 12000, 0.5), gain(AIR.hiss), amp);
+    breath.connect(fade);
+    const ir = room(rate);
+    const irBuffer = ctx.createBuffer(2, ir[0].length, rate);
+    irBuffer.copyToChannel(ir[0], 0);
+    irBuffer.copyToChannel(ir[1], 1);
+    const convolver = ctx.createConvolver();
+    convolver.normalize = false;
+    convolver.buffer = irBuffer;
+    const pre = ctx.createDelay(0.1);
+    pre.delayTime.value = ROOM.pre;
+    chain(pre, convolver, breath);
+    const voice = (v: BreathVoice, ...filters: AudioNode[]): { amp: AudioParam; share: AudioParam } => {
+      const amp = gain(0);
+      const share = gain(v === want.voice ? 1 : 0);
+      chain(...filters, amp, share);
+      chain(share, gain(VOICES[v].dry), breath);
+      chain(share, gain(VOICES[v].wet), pre);
+      return { amp: amp.gain, share: share.gain };
+    };
+    // the ocean: pink noise, a little wide, darkened by two low-passes that open as the chest fills
+    const seaLow = [filter('lowpass', SEA.dark, 0.6), filter('lowpass', SEA.dark, 0.5)];
+    const ocean = voice('ocean', loop(noise(11, SEA.width, true)), filter('highpass', 60, 0.6), ...seaLow);
+    // a person: white noise through broad low bands of the mouth, the presence cut, dull above 3 kHz
+    const ts = id.tractScale;
+    const tilt = filter('highshelf', 2000, undefined, 0);
+    const person = voice(
+      'person',
+      loop(noise(7.3, SEA.width, false)),
+      filter('highpass', 150, 0.6),
+      ...ORAL.map(([f, q, db]) => filter('peaking', f * ts, q, db)),
+      filter('peaking', PERSON.cut[0], PERSON.cut[1], PERSON.cut[2]),
+      filter('lowpass', PERSON.lowpass, 0.6),
+      filter('lowpass', PERSON.lowpass, 0.6),
+      tilt,
+    );
 
     // heart: each sound's modes and a little noise, through the body
     const heartBus = gain(1);
@@ -234,21 +299,22 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
     heartNoiseIn.connect(heartBus);
     breath.gain.setTargetAtTime(want.breath, ctx.currentTime, EASE);
     heart.gain.setTargetAtTime(want.heart, ctx.currentTime, EASE);
+    const heartNoise = ctx.createBuffer(1, Math.floor(2 * rate), rate);
+    const hn = heartNoise.getChannelData(0);
+    for (let i = 0; i < hn.length; i++) hn[i] = rBreath.signed();
     return {
       ctx,
       out: fade,
       outHeart,
       loops,
-      amp: amp.gain,
+      amp: { ocean: ocean.amp, person: person.amp },
+      share: { ocean: ocean.share, person: person.share },
+      sea: seaLow.map((f) => f.frequency),
       tilt: tilt.gain,
-      bright: bright.frequency,
-      oral: oral.gain,
-      nasal: nasal.gain,
-      outlet: outlet.gain,
       breath: breath.gain,
       heart: heart.gain,
       heartBus,
-      heartNoise: noise(2, 1),
+      heartNoise,
       heartNoiseIn,
       small,
     };
@@ -257,7 +323,7 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
   /** Drop what was scheduled for another body or another time, holding each value where it is. */
   function unschedule(g: Graph): void {
     const now = g.ctx.currentTime;
-    for (const p of [g.amp, g.tilt, g.bright, g.oral, g.nasal, g.outlet]) {
+    for (const p of [g.amp.ocean, g.amp.person, g.tilt, ...g.sea]) {
       p.cancelScheduledValues(now);
       p.setValueAtTime(p.value, now);
     }
@@ -312,32 +378,30 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
       if (steps <= 0) return;
       last.n = n;
       const t = Math.max(g.ctx.currentTime + AHEAD, t0 + body.t);
-      const flow = body.frame().breath.airflow;
+      const frame = body.frame().breath;
+      const flow = frame.airflow;
       const mag = Math.min(AIR.top, Math.abs(flow));
       const effort = body.effort;
       // the breath's grain: a slow wander of its loudness, stepped as the body is (a long gap needs no more than a second of it)
-      for (let i = Math.min(steps, 100); i > 0; i--) {
+      for (let i = Math.min(steps, 100); i > 0; i--)
         texture += (-texture * DT) / AIR.grain + Math.sqrt((2 * DT) / AIR.grain) * rBreath.normal();
-        rest += (-rest * DT) / AIR.restTime + Math.sqrt((2 * DT) / AIR.restTime) * rBreath.normal();
+      for (const v of ['ocean', 'person'] as const) {
+        const c = VOICES[v];
+        const loud = (mag / AIR.full) ** c.law * (flow > 0 ? c.inhale : 1);
+        g.amp[v].linearRampToValueAtTime(
+          c.level * (0.6 + 0.6 * effort) * loud * (1 + c.grain * clamp(texture, -2, 2)),
+          t,
+        );
       }
-      const loud = (mag / AIR.full) ** AIR.law * (flow > 0 ? AIR.inhale : 1);
-      peak = Math.max(loud, peak * Math.exp((-steps * DT) / AIR.restTime));
-      g.amp.linearRampToValueAtTime(
-        0.96 *
-          (0.45 + 0.9 * effort) *
-          (AIR.rest * peak * (1 + 0.15 * clamp(rest, -2, 2)) + loud * (1 + AIR.grainDepth * clamp(texture, -2, 2))),
-        t,
-      );
       const since = n - last.colour;
       if (since < COLOUR_STEPS) return;
       last.colour = n;
+      // the sea brightens as the chest fills and darkens as it empties
+      fullest = Math.max(frame.expansion, fullest * Math.exp((-since * DT) / 20), 0.05);
+      const fill = clamp(frame.expansion / fullest, 0, 1);
+      for (const p of g.sea) p.linearRampToValueAtTime(SEA.dark * (SEA.bright / SEA.dark) ** fill, t);
       direction += (Math.tanh(flow * 3) - direction) * (1 - 0.88 ** (since / COLOUR_STEPS));
-      g.tilt.linearRampToValueAtTime(direction > 0 ? -4.5 * direction : -1.5 * direction, t);
-      g.bright.linearRampToValueAtTime((1500 + 3000 * Math.sqrt(mag) - 700 * direction) * (0.7 + 0.3 * effort), t);
-      const nose = (body.nasalMix * Math.PI) / 2;
-      g.oral.linearRampToValueAtTime(0.45 * Math.cos(nose), t);
-      g.nasal.linearRampToValueAtTime(0.95 * Math.sin(nose), t);
-      g.outlet.linearRampToValueAtTime(0.3 + 0.5 * effort, t);
+      g.tilt.linearRampToValueAtTime(direction > 0 ? 1.5 * direction : 2.5 * direction, t);
     },
     presence(breath, heart) {
       want.breath = clamp(breath, 0, 1);
@@ -346,6 +410,17 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
       const now = graph.ctx.currentTime;
       graph.breath.setTargetAtTime(want.breath, now, EASE);
       graph.heart.setTargetAtTime(want.heart, now, EASE);
+    },
+    voice(v) {
+      want.voice = v;
+      if (!graph) return;
+      const now = graph.ctx.currentTime;
+      for (const w of ['ocean', 'person'] as const) {
+        const p = graph.share[w];
+        p.cancelScheduledValues(now);
+        p.setValueAtTime(p.value, now);
+        p.linearRampToValueAtTime(w === v ? 1 : 0, now + CROSSFADE);
+      }
     },
     stop() {
       const g = graph;

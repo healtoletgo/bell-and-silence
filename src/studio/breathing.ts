@@ -4,7 +4,7 @@
 // new pattern is taken up from where the breath is.
 
 import { type Eased, eased, toward } from '../ease.ts';
-import { Body, type BodySound, type BreathPattern, bodySound } from '../physio/index.ts';
+import { Body, type BodySound, type BreathPattern, type BreathVoice, bodySound } from '../physio/index.ts';
 import type { Signals } from './scene.ts';
 
 /** What the person chose for this session only; never saved into the practice. */
@@ -24,6 +24,8 @@ export class Breathing {
   private sound: BodySound | null = null;
   /** the practice's pattern now; null before its first breath, and after No breathing */
   private guided: BreathPattern | null = null;
+  /** how the breath is heard (the breath object's voice) */
+  private voice: BreathVoice = 'ocean';
   private applied: BreathPattern | null = null;
   /** how present each is, easing in and out (about a breath for the breath) */
   private shown: Eased = eased(0);
@@ -35,9 +37,13 @@ export class Breathing {
   constructor(seed: number) {
     this.body = new Body(seed);
   }
-  /** The breath the practice has reached: its pattern, or null for no breathing. */
-  guide(p: BreathPattern | null): void {
+  /** The breath the practice has reached: its pattern (null for no breathing) and its voice. */
+  guide(p: BreathPattern | null, voice: BreathVoice = 'ocean'): void {
     this.guided = p;
+    if (voice !== this.voice) {
+      this.voice = voice;
+      this.sound?.voice(voice);
+    }
   }
   /**
    * One frame: `dt` seconds of the practice passed (0 while paused or preparing), `audioNow` the
@@ -74,7 +80,10 @@ export class Breathing {
     // the sound is there only while something is heard and the body moves: silent, its graph is let go
     if (audioNow === null || (this.heard.value <= 0.001 && this.heart.value <= 0.001)) this.hush();
     else if (dt > 0) {
-      this.sound ??= bodySound(1);
+      if (!this.sound) {
+        this.sound = bodySound(1);
+        this.sound.voice(this.voice);
+      }
       this.sound.presence(this.heard.value, this.heart.value);
       this.sound.follow(this.body, events, audioNow - this.time);
     }

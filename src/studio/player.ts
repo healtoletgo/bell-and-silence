@@ -347,7 +347,11 @@ function drawPlayer(nowMs: number): void {
   if (sc) p.stage.show(sc.key, sc.spec);
   const complete = total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
   // once the practice is complete the breath settles and falls quiet with the stage
-  p.body.guide(bi >= 0 && !complete ? K.breathOf(S, p.L.events[bi]?.id ?? '') : null);
+  const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
+  p.body.guide(
+    breathId ? K.breathOf(S, breathId) : null,
+    breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
+  );
   const body = p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,

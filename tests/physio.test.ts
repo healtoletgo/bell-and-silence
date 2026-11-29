@@ -123,6 +123,24 @@ test('a pattern takes over at the next breath, and the expansion never jumps', (
   assert.ok(Number.isFinite(b.frame().breath.expansion));
 });
 
+test('no inhale and no exhale is no breathing: from the next breath no air moves', () => {
+  const b = body(7);
+  b.advanceTo(3);
+  b.setPattern({ inhale: 0, holdIn: 0, exhale: 0, holdOut: 0 });
+  b.advanceTo(20);
+  breaths(b);
+  let most = 0;
+  b.advanceTo(80, (b) => {
+    most = Math.max(most, Math.abs(b.frame().breath.airflow), b.frame().breath.expansion);
+  });
+  assert.equal(most, 0, 'the chest rests empty');
+  assert.deepEqual(breaths(b), [], 'no breath starts');
+  // a pattern given again takes up breathing
+  b.setPattern({ inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 });
+  b.advanceTo(100);
+  assert.ok(breaths(b).some((e) => e.type === 'inhaleStart'));
+});
+
 test('a fixed rate with no variability', () => {
   const b = body(7, { meanRate: 60, rmssd: 0 });
   b.advanceTo(120);

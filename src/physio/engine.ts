@@ -278,6 +278,8 @@ export class Body {
   private x = 0;
   private flow = 0;
   private phaseNow: BreathPhase = 'inhale';
+  /** no breathing: each breath planned is a rest */
+  private still = false;
   // heart
   private driftRate = 0;
   private rate0: number;
@@ -332,9 +334,12 @@ export class Body {
   /**
    * A guided pattern, or null for the body's own natural breathing. It takes over at the next
    * breath, which starts from wherever the chest is, so the expansion never jumps. Lengths are
-   * held to what a body can do: half a second to 30 s in and out, holds up to 30 s.
+   * held to what a body can do: half a second to 30 s in and out, holds up to 30 s. A pattern with
+   * no inhale and no exhale is no breathing: from the next breath the chest rests empty and no air moves.
    */
   setPattern(p: BreathPattern | null): void {
+    this.still = p !== null && !(p.inhale > 0) && !(p.exhale > 0);
+    if (this.still) return;
     const held = (x: number, i: number): number => clamp(Number.isFinite(x) ? x : 0, at(TIMING_MIN, i), TIMING_MAX);
     this.set({ timing: p && [held(p.inhale, 0), held(p.holdIn, 1), held(p.exhale, 2), held(p.holdOut, 3)] });
   }
@@ -357,6 +362,13 @@ export class Body {
     z.ratio = rho * z.ratio + q * this.rTiming.normal();
     z.pause = rho * z.pause + q * this.rTiming.normal();
     z.depth = rho * z.depth + q * this.rDepth.normal();
+    if (this.still) {
+      this.phases = [{ name: 'holdEmpty', T: 1, from: this.x, to: this.x }];
+      this.pi = 0;
+      this.phaseStart = t0;
+      if (this.phaseNow !== 'holdEmpty') this.emit('holdEmptyStart', t0);
+      return;
+    }
     let [ti, hf, te, he] = this.resolve('timing');
     if (this.given.timing == null) {
       const cv = 0.03 + 0.14 * b.restlessness;
