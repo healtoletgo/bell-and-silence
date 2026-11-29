@@ -342,7 +342,7 @@ input[type="range"] {
 }
 .whead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 20px;
   padding: 6px 0 12px;
   position: sticky;
@@ -1618,7 +1618,7 @@ body.dragging {
   color: var(--sky-ink, var(--ink));
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
-  right: max(14px, env(safe-area-inset-right, 0px));
+  left: max(14px, env(safe-area-inset-left, 0px));
   z-index: 3;
 }
 .player canvas {
@@ -2077,4 +2077,23 @@ body.dragging {
     font-size: var(--t-display);
     margin-top: 0;
   }
+}
+
+/* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
+#editor.leaving {
+  display: grid !important;
+  pointer-events: none;
+}
+#player.leaving,
+#room.leaving,
+#workshop.leaving {
+  display: block !important;
+  pointer-events: none;
+}
+#home.covered {
+  display: block !important;
+  pointer-events: none;
+}
+#home.covered .hills {
+  display: block;
 }

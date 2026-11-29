@@ -30,8 +30,8 @@
     <dt>Grip</dt><dd>Six dots beside the selected object: the one place a drag in the score starts.</dd>
     <dt>Sheet</dt><dd>One component for the catalog and for an object’s properties: header (glyph, title, Play, Close), body, actions at the foot.</dd>
     <dt>+</dt><dd>In the editor, opens the catalog. Only that.</dd>
-    <dt>End</dt><dd>In the player, goes to the closing now. Close leaves the player; the sitting stops.</dd>
-    <dt>Back / Close</dt><dd>Back leaves a screen that replaced its parent; Close dismisses one that covers it.</dd>
+    <dt>End</dt><dd>In the player, goes to the closing now. Back leaves the player; the sitting stops.</dd>
+    <dt>Back / Close</dt><dd>Back leaves a page (the practice editor, the player, the bell screen, the Workshop), which slides in from the right and back out over 300 ms; Close dismisses a sheet.</dd>
     <dt>Undo</dt><dd>Every change says what it did, with Undo. Cmd/Ctrl-Z too.</dd>
     <dt>Esc</dt><dd>Closes the sheet, then clears the selection, then goes back.</dd>
   </dl>
@@ -164,7 +164,7 @@
     <li>A message says what happened: “Moved Earth.” with Undo.</li>
   </ol>
   <div class="rules">
-    <p>A press anywhere but the grip scrolls or selects; it never drags. Catalog rows drag from anywhere with a mouse; on touch, only a sideways move drags (up and down scrolls the list). Dragging from the catalog closes it.</p>
+    <p>The selected object drags, by itself or (upright) by its grip; a press anywhere else scrolls or selects, and never drags. Catalog rows drag from anywhere with a mouse; on touch, only a sideways move drags (up and down scrolls the list). Dragging from the catalog closes it.</p>
   </div>
 
   <h2>Sheets</h2>

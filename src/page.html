@@ -25,7 +25,7 @@
   <section class="player" id="player" hidden aria-label="Playing">
     <div class="pname" id="pName"></div>
     <div class="pnext" id="pNext"></div>
-    <button type="button" class="iconbtn px" id="pClose" aria-label="Close" title="Close" data-icon="close"></button>
+    <button type="button" class="iconbtn px" id="pClose" aria-label="Back" title="Back" data-icon="back"></button>
     <canvas id="pRing" aria-hidden="true"></canvas>
     <div class="media" id="pMedia"></div>
     <div class="pcontrols">
@@ -39,10 +39,10 @@
 <main class="room" id="room" tabindex="-1" hidden aria-label="Bell">
  <div class="roominner">
   <div class="bar">
+    <button type="button" class="iconbtn" id="roomClose" aria-label="Back" title="Back" data-icon="back"></button>
     <span class="spacer"></span>
     <label class="vol" for="master">Volume <input id="master" type="range" min="-48" max="0" step="1" value="-18"><output id="masterOut" class="num" hidden></output></label>
     <button type="button" class="quiet" id="hush" title="Let the bell fade">Hush</button>
-    <button type="button" class="iconbtn" id="roomClose" aria-label="Close" title="Close" data-icon="close"></button>
   </div>
 
   <h1 id="bellName">Bell</h1>
@@ -64,10 +64,10 @@
 <section class="workshop" id="workshop" tabindex="-1" hidden aria-label="Workshop">
   <div class="inner">
     <header class="whead">
+      <button type="button" class="iconbtn" id="workshopClose" aria-label="Back" title="Back" data-icon="back"></button>
       <h2>Workshop</h2>
       <span class="spacer"></span>
       <button type="button" class="quiet" id="wsStrike" title="Strike (Space)">Strike</button>
-      <button type="button" class="iconbtn" id="workshopClose" aria-label="Close" title="Close" data-icon="close"></button>
     </header>
     <p class="lede" id="facts"></p>
     <div class="wgrid">

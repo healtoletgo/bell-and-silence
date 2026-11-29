@@ -521,10 +521,10 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 
 # The UI's grammar (consistency pass)
 
-- **Two kinds of screen, one way out each.** A screen that replaces its parent (the practice editor
-  replaces Home) has **‹ Back**, top left. A screen that covers its parent (the player, the bell
-  room, the Workshop, the sheet) has **× Close**, top right (the sheet: its header, right), never
-  a word. The + button is a toggle for the catalog, not a way out.
+- **Pages and sheets, one way out each.** A page fills the screen (the practice editor, the
+  player, the bell screen, the Workshop): it has **‹ Back**, top left, and slides in from the right
+  as it opens and back out as it goes. A sheet comes up over part of a page: it has **× Close**
+  in its header, never a word. The + button is a toggle for the catalog, not a way out.
 - **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
   Remove (its label says "Remove ‹name›").
 - **Keys:** Esc closes the topmost covering screen (in the practice editor: the panel, then the
