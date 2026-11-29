@@ -238,6 +238,9 @@ score(
 );
 
 score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
+score('score:breathe', 'Breathe', [soft('bell:breath'), 'breath:gentle', 'silence:fill', 'bell:breath'], {
+  length: S(10 * 60),
+});
 score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { length: S(5 * 60) });
 score(
   'score:morning',
@@ -408,6 +411,7 @@ const NOTES: Readonly<Record<string, string>> = {
   'score:micropractice-minute': 'A soft bell, and a micropractice to rest with for a minute.',
   'score:micropractices': 'A soft bell each minute, and something small to notice.',
   'score:sit': 'Opening bells, quiet, and a bell to end.',
+  'score:breathe': 'A guided breath, in for four and out for six; the scene breathes with you.',
   'score:reset': 'A few minutes to stop and breathe.',
   'score:morning': 'A soft bell marks the middle of the sit.',
   'score:body-scan': 'Attention moves through the body, head to feet.',
@@ -426,6 +430,7 @@ for (const [id, notes] of Object.entries(NOTES)) {
 // the catalog lists practices first, then pieces
 const order = [
   'score:sit',
+  'score:breathe',
   'score:reset',
   'score:morning',
   'score:body-scan',
