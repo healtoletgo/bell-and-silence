@@ -1,5 +1,4 @@
 // Images and sounds people add, kept in this browser's IndexedDB. An entry in an object names its asset.
-import { ensureAudio } from '../bells/index.ts';
 import type { Media } from '../score/index.ts';
 
 let dbp: Promise<IDBDatabase> | null = null;
@@ -29,13 +28,23 @@ async function putAsset(blob: Blob): Promise<string> {
   });
   return id;
 }
-const urls = new Map<string, string>();
+/** A file to show or play: its URL, and whether it is a video (decided by the file, never by its choice). */
+export interface Source {
+  url: string;
+  video: boolean;
+}
+const VIDEO_NAME = /\.(mp4|m4v|mov|webm|ogv)(?:[?#]|$)/i;
+/** Is this a video? Its type says so; a file or URL with no type is judged by its name. */
+export const isVideo = (type: string, name: string): boolean =>
+  type ? type.startsWith('video/') : name.startsWith('data:video/') || VIDEO_NAME.test(name);
+const sources = new Map<string, Source>();
 const ASSET = 'asset:';
-/** A URL to show or play media: its own URL, or an object URL for a kept file ('' if it is gone). */
-export async function mediaUrl(m: Media): Promise<string> {
-  if (!m.src.startsWith(ASSET)) return m.src;
+const GONE: Source = { url: '', video: false };
+/** Media's file: its own URL, or an object URL for a kept file (url '' if it is gone). */
+export async function mediaSource(m: Media): Promise<Source> {
+  if (!m.src.startsWith(ASSET)) return { url: m.src, video: isVideo('', m.src) };
   const id = m.src.slice(ASSET.length);
-  const hit = urls.get(id);
+  const hit = sources.get(id);
   if (hit) return hit;
   const d = await db();
   const blob = await new Promise<Blob | null>((res) => {
@@ -43,13 +52,26 @@ export async function mediaUrl(m: Media): Promise<string> {
     r.onsuccess = () => res(r.result instanceof Blob ? r.result : null);
     r.onerror = () => res(null);
   });
-  if (!blob) return '';
-  const u = URL.createObjectURL(blob);
-  urls.set(id, u);
-  return u;
+  if (!blob) return GONE;
+  // the kept file's own type says what it is: the choice carries no second word for it
+  const source = { url: URL.createObjectURL(blob), video: isVideo(blob.type, m.name) };
+  sources.set(id, source);
+  return source;
 }
-/** Keep an image, at most 1600 px on its long side. */
+/** A URL to show or play media ('' if a kept file is gone). */
+export const mediaUrl = async (m: Media): Promise<string> => (await mediaSource(m)).url;
+/** The largest video kept: it is stored as it is, so its size is the browser's to hold. */
+export const VIDEO_MAX_MB = 60;
+/** Keep an image: a picture at most 1600 px on its long side, or a video as it is. */
 export async function imageMedia(file: File): Promise<Media> {
+  if (isVideo(file.type, file.name)) {
+    if (file.size > VIDEO_MAX_MB * 1024 * 1024) {
+      throw new Error(`it is ${Math.ceil(file.size / 1024 / 1024)} MB, and a video can be at most ${VIDEO_MAX_MB} MB`);
+    }
+    // a file that came without a type is given one, so it is still a video when it is read back
+    const blob = file.type ? file : file.slice(0, file.size, 'video/mp4');
+    return { name: file.name, src: ASSET + (await putAsset(blob)) };
+  }
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const cv = document.createElement('canvas');
@@ -60,8 +82,38 @@ export async function imageMedia(file: File): Promise<Media> {
   if (!blob) throw new Error(`Could not read ${file.name}`);
   return { name: file.name, src: ASSET + (await putAsset(blob)) };
 }
+/** A video's first frame, as a picture's URL ('' if it cannot be read). */
+export function firstFrame(url: string): Promise<string> {
+  return new Promise((res) => {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    if (/^https?:/.test(url)) v.crossOrigin = 'anonymous';
+    v.onloadeddata = () => {
+      const k = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(v.videoWidth * k);
+      cv.height = Math.round(v.videoHeight * k);
+      let out = '';
+      try {
+        cv.getContext('2d')?.drawImage(v, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', 0.8);
+      } catch {
+        // a video from elsewhere that does not allow its pixels to be read has no thumbnail
+      }
+      v.removeAttribute('src');
+      v.load();
+      res(out);
+    };
+    v.onerror = () => res('');
+    v.src = url;
+  });
+}
 /** Keep a sound, with its length. */
 export async function soundMedia(file: File): Promise<Media> {
+  // the bells are loaded when a sound is first kept, so this file reads without them (the tests do)
+  const { ensureAudio } = await import('../bells/index.ts');
   const buf = await ensureAudio().ctx.decodeAudioData(await file.arrayBuffer());
   return { name: file.name, src: ASSET + (await putAsset(file)), length: buf.duration };
 }

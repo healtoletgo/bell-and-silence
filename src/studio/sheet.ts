@@ -19,7 +19,7 @@ import {
   restoreAll,
   saveAt,
 } from './edit.ts';
-import { imageMedia, mediaUrl, soundMedia } from './media.ts';
+import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { glyphEl, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
@@ -637,7 +637,7 @@ function choicesEditor(c: Ctx): void {
     body.appendChild(
       fileButton(
         `Add ${K.KIND[c.kind].plural.toLowerCase()}`,
-        c.kind === 'image' ? 'image/*' : 'audio/*',
+        c.kind === 'image' ? 'image/*,video/*' : 'audio/*',
         async (files) => {
           const added: Media[] = [];
           for (const file of files) {
@@ -712,7 +712,7 @@ function repeatEditor(c: Ctx): void {
   c.row('Repeat', ['repeat'], body, said);
 }
 
-/** An image choice, small: a picture's file, or the scene drawn as it stands in the middle of a practice. */
+/** An image choice, small: a picture's file (a video's first frame), or the scene drawn as it stands in the middle of a practice. */
 function thumb(m: Media): HTMLElement {
   if (isDrawn(m)) {
     const cv = el('canvas');
@@ -726,8 +726,9 @@ function thumb(m: Media): HTMLElement {
   }
   const img = el('img');
   img.alt = m.name;
-  void mediaUrl(m).then((u) => {
-    img.src = u;
+  // a video's thumbnail is its first frame
+  void mediaSource(m).then(async ({ url, video }) => {
+    img.src = video ? await firstFrame(url) : url;
   });
   return img;
 }

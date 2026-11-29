@@ -1,12 +1,12 @@
 // The scene: what the player shows behind everything. An image is the scene; each image choice is
-// a picture (a file, cover-fitted) or a scene the app draws, named in its src: `scene:hills`, or
+// a picture (a file, still or a video, cover-fitted) or a scene the app draws, named in its src: `scene:hills`, or
 // `scene:colour:#rrggbb` (Darkness is a colour). Before the first image, the scene is the
 // catalog's Rolling hills (image:hills), not a copy of it. Scenes change by crossfade, emerge
 // from black at the start and dissolve to black at the end; nothing changes abruptly (ease.ts).
 
 import type { Media } from '../score/index.ts';
 import { cosEase, type Eased, eased, toward } from './ease.ts';
-import { mediaUrl } from './media.ts';
+import { mediaSource } from './media.ts';
 import { drawEarth } from './scenes/earth.ts';
 import { drawHills } from './scenes/hills.ts';
 import { drawMeadow } from './scenes/meadow.ts';
@@ -89,33 +89,78 @@ export interface Light {
 }
 
 // ---------- a picture, cover-fitted ----------
-const pictures = new Map<string, HTMLImageElement | 'loading' | 'failed'>();
-function pictureOf(m: Media): HTMLImageElement | null {
+// A picture's file is a still image or a video (decided by the file: media.ts). A video loops,
+// silent, and is drawn each frame like any picture, so it crossfades and the words can read it.
+type Picture = HTMLImageElement | HTMLVideoElement;
+const pictures = new Map<string, Picture | 'loading' | 'failed'>();
+/** when each video was last drawn (ms): one that is no longer on stage is paused */
+const drawn = new Map<HTMLVideoElement, number>();
+const IDLE_MS = 2000;
+let watch: ReturnType<typeof setInterval> | null = null;
+function pauseIdle(): void {
+  const now = performance.now();
+  for (const [v, t] of drawn) {
+    if (now - t <= IDLE_MS) continue;
+    v.pause();
+    drawn.delete(v);
+  }
+  if (!drawn.size && watch !== null) {
+    clearInterval(watch);
+    watch = null;
+  }
+}
+function pictureOf(m: Media): Picture | null {
   const hit = pictures.get(m.src);
-  if (hit instanceof HTMLImageElement) return hit;
+  if (hit && typeof hit !== 'string') return hit;
   if (hit) return null;
   pictures.set(m.src, 'loading');
-  void mediaUrl(m).then((u) => {
-    if (!u) {
-      pictures.set(m.src, 'failed');
+  const failed = (): void => void pictures.set(m.src, 'failed');
+  void mediaSource(m).then(({ url, video }) => {
+    if (!url) return failed();
+    // a picture from elsewhere must allow its pixels to be read, or the words cannot see it
+    const elsewhere = /^https?:/.test(url);
+    if (video) {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      if (elsewhere) v.crossOrigin = 'anonymous';
+      v.onloadeddata = () => pictures.set(m.src, v);
+      v.onerror = failed;
+      v.src = url;
       return;
     }
     const img = new Image();
-    // a picture from elsewhere must allow its pixels to be read, or the words cannot see it
-    if (/^https?:/.test(u)) img.crossOrigin = 'anonymous';
+    if (elsewhere) img.crossOrigin = 'anonymous';
     img.onload = () => pictures.set(m.src, img);
-    img.onerror = () => pictures.set(m.src, 'failed');
-    img.src = u;
-  });
+    img.onerror = failed;
+    img.src = url;
+  }, failed);
   return null;
 }
+/** Where a w×h picture goes to cover a W×H canvas: scaled to fill, centred, the overflow cropped. */
+export function cover(w: number, h: number, W: number, H: number): { x: number; y: number; w: number; h: number } {
+  const k = Math.max(W / w, H / h);
+  return { x: (W - w * k) / 2, y: (H - h * k) / 2, w: w * k, h: h * k };
+}
 function drawPicture(g: CanvasRenderingContext2D, m: Media, s: Signals): void {
-  const img = pictureOf(m);
-  if (!img) return;
-  const k = Math.max(s.W / img.naturalWidth, s.H / img.naturalHeight);
-  const w = img.naturalWidth * k;
-  const h = img.naturalHeight * k;
-  g.drawImage(img, (s.W - w) / 2, (s.H - h) / 2, w, h);
+  const pic = pictureOf(m);
+  if (!pic) return;
+  const video = pic instanceof HTMLVideoElement;
+  if (video) {
+    // reduced motion: the video is its first frame, still
+    if (s.still) pic.pause();
+    else {
+      if (pic.paused) void pic.play().catch(() => {});
+      drawn.set(pic, performance.now());
+      watch ??= setInterval(pauseIdle, IDLE_MS);
+    }
+  }
+  const at = video
+    ? cover(pic.videoWidth, pic.videoHeight, s.W, s.H)
+    : cover(pic.naturalWidth, pic.naturalHeight, s.W, s.H);
+  g.drawImage(pic, at.x, at.y, at.w, at.h);
 }
 
 /** Draw one scene at the canvas's current alpha; its light, if it has one. */
