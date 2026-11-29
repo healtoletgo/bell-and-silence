@@ -1,6 +1,6 @@
 // The audio context, the master gain and the level meter. On iOS every browser is WebKit, where
 // Web Audio is silenced by the ring/silent switch and a context starts suspended until a touch.
-import { dbToLin, type RoomName, roomImpulse } from '../engine/index.ts';
+import { DEFAULT_SHAPING, dbToLin, type Patch, type RoomName, roomImpulse } from '../engine/index.ts';
 
 interface Audio {
   ctx: AudioContext;
@@ -149,4 +149,51 @@ export function installUnlock(busy: () => boolean): void {
     if (audio && audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
     if (keepAlive?.paused && audio) keepAlive.play().catch(() => {});
   });
+}
+
+// ---------- the room, rendered offline (export) ----------
+export type Channels = Float32Array<ArrayBuffer>[];
+export const peakOf = (chans: Channels): number => {
+  let peak = 0;
+  for (const c of chans) for (const v of c) peak = Math.max(peak, Math.abs(v));
+  return peak;
+};
+/** A render with its room added, the room's tail trimmed below -90 dB of the peak. */
+export async function withRoom(chans: Channels, length: number, p: Patch, rate: number): Promise<Channels> {
+  const room = p.shaping.room ?? 'dry';
+  const ir = roomImpulse(room, rate);
+  if (!ir) return chans;
+  const len = length + ir[0].length;
+  const oc = new OfflineAudioContext(2, len, rate);
+  const src = oc.createBufferSource();
+  const buf = oc.createBuffer(chans.length, length, rate);
+  chans.forEach((c, i) => {
+    buf.copyToChannel(c, i);
+  });
+  src.buffer = buf;
+  const conv = oc.createConvolver();
+  conv.normalize = false;
+  const irb = oc.createBuffer(2, ir[0].length, rate);
+  irb.copyToChannel(ir[0], 0);
+  irb.copyToChannel(ir[1], 1);
+  conv.buffer = irb;
+  const wet = oc.createGain();
+  wet.gain.value = p.shaping.roomAmount ?? DEFAULT_SHAPING.roomAmount;
+  src.connect(oc.destination);
+  src.connect(conv);
+  conv.connect(wet);
+  wet.connect(oc.destination);
+  src.start();
+  const out = await oc.startRendering();
+  let res: Channels = [out.getChannelData(0), out.getChannelData(1)];
+  // trim the room tail once it is below -90 dB of the peak
+  const floor = peakOf(res) * 10 ** -4.5;
+  const [l, r] = [out.getChannelData(0), out.getChannelData(1)];
+  let end = len;
+  while (end > length && Math.abs(l[end - 1] ?? 0) < floor && Math.abs(r[end - 1] ?? 0) < floor) end--;
+  res = res.map((c) => c.slice(0, end));
+  const fl = Math.min(end, Math.round(0.05 * rate));
+  for (const c of res)
+    for (let i = 0; i < fl; i++) c[end - fl + i] = (c[end - fl + i] ?? 0) * (0.5 + 0.5 * Math.cos((Math.PI * i) / fl));
+  return res;
 }

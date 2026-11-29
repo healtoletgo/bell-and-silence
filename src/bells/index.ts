@@ -7,14 +7,15 @@ import { varyBell } from '../engine/index.ts';
 import { installUnlock, setMasterDb } from './audio.ts';
 import { installControls } from './controls.ts';
 import { installDisc, strike } from './disc.ts';
+import { installFiles } from './files.ts';
 import { minus } from './format.ts';
-import { installLibrary } from './library.ts';
+import { installKept } from './kept.ts';
 import { hush } from './play.ts';
-import { builtInOf, changed, patch, SLOTS, setActive, setBell, setPatch, state } from './state.ts';
+import { changed, origin, patch, SLOTS, setActive, setPatch, state } from './state.ts';
 import { installViews, redrawPictures } from './views.ts';
 
 export { ensureAudio, level, now } from './audio.ts';
-export { type Library, setLibrary } from './library.ts';
+export { type Catalog, type CatalogEntry, setCatalog } from './kept.ts';
 export { hush, prepare, strikeAt } from './play.ts';
 
 type Done = ((p: Patch) => void) | null;
@@ -63,9 +64,9 @@ function setWorkshop(open: boolean): void {
 export const openPlayer = (p: Patch, done: Done = null): void => openRoom(p, 'player', done);
 /** The bell instrument. */
 export const openInstrument = (): void => openRoom(null, 'room', null);
-/** Shape a bell in the Workshop; `done` gets the shaped patch when it closes. */
-export function workshop(p: Patch, done: (p: Patch) => void): void {
-  setPatch(p, 'A');
+/** Shape a bell in the Workshop, marked and restored against `base`; `done` gets the shaped patch when it closes. */
+export function workshop(p: Patch, base: Patch, done: (p: Patch) => void): void {
+  setPatch(p, 'A', { id: null, base });
   setActive('A');
   workshopDone = done;
   setWorkshop(true);
@@ -77,7 +78,8 @@ export function installInstrument(): void {
   installUnlock(() => !$('player').hidden);
   installControls();
   installViews();
-  installLibrary();
+  installKept();
+  installFiles();
   installDisc();
   $('roomClose').addEventListener('click', closeRoom);
   $('workshopOpen').addEventListener('click', () => setWorkshop(true));
@@ -103,25 +105,26 @@ export function installInstrument(): void {
   master.addEventListener('input', setMaster);
   setMaster();
   $('copyAB').addEventListener('click', () => {
-    setPatch(state.slots.A, 'B');
+    setPatch(state.slots.A, 'B', state.origins.A);
     toast('Copied A to B');
   });
   $('copyBA').addEventListener('click', () => {
-    setPatch(state.slots.B, 'A');
+    setPatch(state.slots.B, 'A', state.origins.B);
     toast('Copied B to A');
   });
   $('vary').addEventListener('click', () => {
     const bell = varyBell(patch().bell, state.varySeed++);
-    setBell(bell);
+    // a new bell, in no catalog: based on itself as made
+    setPatch({ ...patch(), bell }, state.active);
     toast(`Made ${bell.name}`);
   });
   $('reset').addEventListener('click', () => {
     const p = patch();
-    const b = builtInOf(p);
-    p.shaping = {};
-    if (b?.mallet && p.mallet) p.mallet = { ...b.mallet };
+    const base = origin().base;
+    p.shaping = structuredClone(base.shaping);
+    if (base.mallet && p.mallet) p.mallet = { ...base.mallet };
     changed();
-    toast('Shape reset');
+    toast('Restored');
   });
   document.addEventListener('keydown', (e) => {
     if (closest(e.target, 'input,select,textarea')) return;

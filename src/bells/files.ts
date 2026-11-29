@@ -1,83 +1,25 @@
-// Kept bells, files (import, patch JSON) and the recording export (WAV in a zip with its patch).
+// Bell files: patch files in and out, WAV export, and saving through the viewer or a download.
 
 import { $, el, toast } from '../dom.ts';
 import {
   type Bits,
   cleanShaping,
   compile,
-  DEFAULT_SHAPING,
   dbToLin,
   encodeWav,
   linToDb,
   type Mallet,
   type Patch,
   ROOMS,
-  roomImpulse,
   validateBell,
   validateMallet,
   zip,
 } from '../engine/index.ts';
-import { BUILT_IN, DEFAULT_MALLET } from '../presets.ts';
+import { DEFAULT_MALLET } from '../presets.ts';
+import { type Channels, peakOf, withRoom } from './audio.ts';
 import { about, minus, slug } from './format.ts';
 import { render } from './play.ts';
 import { onChange, patch, setPatch, state } from './state.ts';
-
-/** Where kept bells live; the studio keeps them in its catalog. */
-export interface Library {
-  list(): Patch[];
-  keep(p: Patch): boolean;
-  remove(p: Patch): void;
-}
-let library: Library = { list: () => [], keep: () => false, remove: () => {} };
-export function setLibrary(lib: Library): void {
-  library = lib;
-  syncLibrary();
-}
-
-export function syncLibrary(): void {
-  const cur = patch().bell.id;
-  const row = $('bells');
-  row.textContent = '';
-  const saved = library.list();
-  const add = (p: Patch, kept: boolean): void => {
-    const btn = el('button', kept ? 'kept' : null, p.bell.name);
-    btn.title = (p.bell.metadata.family || '') + (kept ? ' · kept' : '');
-    btn.setAttribute('aria-pressed', String(cur === p.bell.id));
-    btn.addEventListener('click', () => setPatch(p));
-    row.appendChild(btn);
-  };
-  for (const b of BUILT_IN) add(b, false);
-  for (const p of saved) add(p, true);
-  const sl = $('savedList');
-  sl.textContent = '';
-  if (!saved.length)
-    sl.appendChild(el('li', 'empty', 'No kept bells yet. Keep saves this bell, with its shape, in this browser.'));
-  for (const p of saved) {
-    const li = el('li');
-    const open = el('button', 'open', p.bell.name);
-    open.addEventListener('click', () => setPatch(p));
-    const del = el('button', 'del', '×');
-    del.title = 'Remove from kept bells';
-    del.setAttribute('aria-label', `Remove ${p.bell.name}`);
-    del.addEventListener('click', () => {
-      library.remove(p);
-      syncLibrary();
-      toast(`Removed ${p.bell.name}`);
-    });
-    li.append(open, del);
-    sl.appendChild(li);
-  }
-}
-function keep(): void {
-  const p = structuredClone(patch());
-  if (!p.bell.id.startsWith('user-')) {
-    p.bell.id = `user-${Date.now().toString(36)}`;
-    p.bell.metadata.source = { ...p.bell.metadata.source, kind: p.bell.metadata.source?.kind ?? 'procedural' };
-    state.slots[state.active].bell = structuredClone(p.bell);
-  }
-  if (library.keep({ bell: p.bell, shaping: p.shaping, mallet: p.mallet })) toast(`Kept ${p.bell.name}`);
-  syncLibrary();
-}
 
 // ---------- files ----------
 interface Downloads {
@@ -115,9 +57,10 @@ export async function saveFile(filename: string, blob: Blob): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 /** The patch file format. The name stays `bellsynth-patch` so older files keep opening. */
+const PATCH_VERSION = 2;
 const patchJson = (p: Patch): string =>
   JSON.stringify(
-    { format: 'bellsynth-patch', formatVersion: 2, bell: p.bell, shaping: p.shaping, mallet: p.mallet },
+    { format: 'bellsynth-patch', version: PATCH_VERSION, bell: p.bell, shaping: p.shaping, mallet: p.mallet },
     null,
     2,
   );
@@ -129,6 +72,10 @@ export function parsePatchFile(text: string): Patch {
   let shaping: Patch['shaping'] = {};
   let mallet: unknown = null;
   if (doc['format'] === 'bellsynth-patch') {
+    // `formatVersion` is how version 2 files were first written
+    const v = doc['version'] ?? doc['formatVersion'] ?? 1;
+    if (typeof v !== 'number' || v > PATCH_VERSION)
+      throw new Error('This file was made by a newer Bell & Silence; update to open it');
     bell = doc['bell'];
     shaping = cleanShaping(doc['shaping']);
     mallet = doc['mallet'] ?? null;
@@ -148,7 +95,7 @@ export function parsePatchFile(text: string): Patch {
 async function importFile(file: File): Promise<void> {
   try {
     const p = parsePatchFile(await file.text());
-    setPatch(p);
+    setPatch(p, state.active, { id: null, base: p });
     toast(`Imported ${p.bell.name}`);
   } catch (e) {
     toast(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -180,50 +127,6 @@ function syncExport(): void {
   $('exInfo').title = `${secs.toFixed(1)} s · ${mb.toFixed(1)} MB`;
 }
 
-type Channels = Float32Array<ArrayBuffer>[];
-const peakOf = (chans: Channels): number => {
-  let peak = 0;
-  for (const c of chans) for (const v of c) peak = Math.max(peak, Math.abs(v));
-  return peak;
-};
-async function withRoom(chans: Channels, length: number, p: Patch, rate: number): Promise<Channels> {
-  const room = p.shaping.room ?? 'dry';
-  const ir = roomImpulse(room, rate);
-  if (!ir) return chans;
-  const len = length + ir[0].length;
-  const oc = new OfflineAudioContext(2, len, rate);
-  const src = oc.createBufferSource();
-  const buf = oc.createBuffer(chans.length, length, rate);
-  chans.forEach((c, i) => {
-    buf.copyToChannel(c, i);
-  });
-  src.buffer = buf;
-  const conv = oc.createConvolver();
-  conv.normalize = false;
-  const irb = oc.createBuffer(2, ir[0].length, rate);
-  irb.copyToChannel(ir[0], 0);
-  irb.copyToChannel(ir[1], 1);
-  conv.buffer = irb;
-  const wet = oc.createGain();
-  wet.gain.value = p.shaping.roomAmount ?? DEFAULT_SHAPING.roomAmount;
-  src.connect(oc.destination);
-  src.connect(conv);
-  conv.connect(wet);
-  wet.connect(oc.destination);
-  src.start();
-  const out = await oc.startRendering();
-  let res: Channels = [out.getChannelData(0), out.getChannelData(1)];
-  // trim the room tail once it is below -90 dB of the peak
-  const floor = peakOf(res) * 10 ** -4.5;
-  const [l, r] = [out.getChannelData(0), out.getChannelData(1)];
-  let end = len;
-  while (end > length && Math.abs(l[end - 1] ?? 0) < floor && Math.abs(r[end - 1] ?? 0) < floor) end--;
-  res = res.map((c) => c.slice(0, end));
-  const fl = Math.min(end, Math.round(0.05 * rate));
-  for (const c of res)
-    for (let i = 0; i < fl; i++) c[end - fl + i] = (c[end - fl + i] ?? 0) * (0.5 + 0.5 * Math.cos((Math.PI * i) / fl));
-  return res;
-}
 async function exportWav(): Promise<void> {
   const p = structuredClone(patch());
   const rate = Number($('exRate').value);
@@ -285,12 +188,8 @@ async function exportWav(): Promise<void> {
   }
 }
 
-export function installLibrary(): void {
-  onChange(() => {
-    syncLibrary();
-    syncExport();
-  });
-  $('keep').addEventListener('click', keep);
+export function installFiles(): void {
+  onChange(() => syncExport());
   const file = $('importFile');
   file.addEventListener('change', () => {
     const f = file.files?.[0];

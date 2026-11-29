@@ -4,7 +4,7 @@
 import { $, el } from '../dom.ts';
 import { DEFAULT_SHAPING, type Mallet, measure, type Patch, type ShapingKey } from '../engine/index.ts';
 import { brightWord, dynamic, fmtMs, fmtS, MALLET_LIST, malletName, minus, noteName, noteOnly, pct } from './format.ts';
-import { builtInOf, changed, liveChanged, measured, onChange, patch, SLOTS, setActive, state } from './state.ts';
+import { changed, liveChanged, measured, onChange, origin, patch, SLOTS, setActive, state } from './state.ts';
 
 type Section = 'Bell' | 'Shimmer' | 'Strike' | 'Space' | 'Expert';
 type MalletKey = Exclude<keyof Mallet, 'strengthDb'> | 'strengthDb';
@@ -244,10 +244,16 @@ function currentValue(c: ShapeRange | MalletRange, p: Patch): number | null {
       return null;
   }
 }
+/** A control's value in a patch, or in its base; "as built" (null) and absent are the same. */
+function valueIn(c: Control, p: Patch): number | string | null {
+  if (c.kind === 'mallet') return p.mallet ? p.mallet[c.key] : null;
+  return p.shaping[c.key] ?? DEFAULT_SHAPING[c.key];
+}
+/** Marked (•) when it differs from what the bell is based on. */
 function isSet(c: Control, p: Patch): boolean {
-  if (c.kind !== 'mallet') return p.shaping[c.key] != null;
-  const b = builtInOf(p);
-  return !!(b?.mallet && p.mallet && Math.abs(b.mallet[c.key] - p.mallet[c.key]) > 1e-12);
+  const a = valueIn(c, p);
+  const b = valueIn(c, origin().base);
+  return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) > 1e-12 : a !== b;
 }
 function toSlider(c: ShapeRange | MalletRange, v: number): number {
   if (c.kind === 'mallet') return c.hardness ? contactToHardness(v) : v;
@@ -273,16 +279,13 @@ function setControl(c: Control, v: number | string, live: boolean): void {
     liveChanged();
   } else changed();
 }
+/** Restore: back to what the bell is based on. */
 function resetControl(c: Control): void {
   const p = patch();
+  const base = origin().base;
   if (c.kind === 'mallet') {
-    const b = builtInOf(p);
-    if (b?.mallet && p.mallet) p.mallet = { ...p.mallet, [c.key]: b.mallet[c.key] };
-  } else {
-    const s = { ...p.shaping };
-    delete s[c.key];
-    p.shaping = s;
-  }
+    if (base.mallet && p.mallet) p.mallet = { ...p.mallet, [c.key]: base.mallet[c.key] };
+  } else p.shaping = { ...p.shaping, [c.key]: base.shaping[c.key] ?? DEFAULT_SHAPING[c.key] };
   changed();
 }
 /** Larger / Smaller: a verb on the patch. Lower pitch, longer ring, softer strike. */

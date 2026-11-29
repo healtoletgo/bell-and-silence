@@ -5,9 +5,8 @@ import { $, cssVar, ctx2d, el, toast } from '../dom.ts';
 import { linToDb, type Patch } from '../engine/index.ts';
 import type { Layout, PlayEvent, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { assetUrl } from './media.ts';
-import { clock, rootLength } from './notation.ts';
-import { patchOf, S } from './store.ts';
+import { mediaUrl } from './media.ts';
+import { lengthOf, needsText, S } from './store.ts';
 
 interface Playing {
   id: string;
@@ -34,14 +33,10 @@ const rand = {
 };
 
 /** Play any object: a bell in the bell player, anything else in the player. */
-export function playObject(id: string, path: readonly number[] | null): void {
-  const kind = K.kindOf(S, id);
-  if (kind === 'bell') {
-    B.openPlayer(patchOf(id));
-    return;
-  }
-  const len = kind === 'score' ? (path && path.length === 0 ? rootLength() : K.secondsOf(S, id)) : 0;
-  void startPlayer(id, len);
+export function playObject(id: string): void {
+  if (K.kindOf(S, id) === 'bell') B.openPlayer(K.patchOf(S, id));
+  // played as the whole: a score gets its own length (anything else ignores it)
+  else void startPlayer(id, lengthOf(id));
 }
 
 async function startPlayer(id: string, len: number): Promise<void> {
@@ -51,13 +46,13 @@ async function startPlayer(id: string, len: number): Promise<void> {
     L = K.layout(S, id, len, rand);
     // snapshot the bells now: edits made while it plays never reach it
     patches = new Map();
-    for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, patchOf(ev.id));
+    for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, K.patchOf(S, ev.id));
   } catch (err) {
     toast(`This cannot be played: ${err instanceof Error ? err.message : String(err)}`);
     return;
   }
   if (!L.fits) {
-    toast(`This needs at least ${K.fmtLen(L.required)}.`);
+    toast(`This ${needsText(L.required)}.`);
     return;
   }
   const ctx = B.ensureAudio().ctx;
@@ -121,8 +116,8 @@ function scheduleAhead(p: Playing): void {
     const when = p.t0 + ev.t;
     // bells were put on the audio clock at the start
     if (ev.kind === 'text' || ev.kind === 'image') later(p, when, () => showMedia(p, ev));
-    else if (ev.kind === 'sound' && ev.choice) {
-      assetUrl(ev.choice)
+    else if (ev.kind === 'sound' && typeof ev.choice === 'object' && ev.choice) {
+      mediaUrl(ev.choice)
         .then((u) => fetch(u))
         .then((r) => r.arrayBuffer())
         .then((a) => ctx.decodeAudioData(a))
@@ -143,10 +138,10 @@ function showMedia(p: Playing, ev: PlayEvent): void {
   const m = $('pMedia');
   m.textContent = '';
   if (ev.kind === 'text') m.appendChild(el('p', null, typeof ev.choice === 'string' ? ev.choice : ''));
-  else if (ev.choice) {
+  else if (typeof ev.choice === 'object' && ev.choice) {
     const img = el('img');
     img.alt = '';
-    void assetUrl(ev.choice).then((u) => {
+    void mediaUrl(ev.choice).then((u) => {
       img.src = u;
     });
     m.appendChild(img);
@@ -262,7 +257,7 @@ function drawPlayer(nowMs: number): void {
     : !showTime
       ? ''
       : total > 0 && left > 0
-        ? clock(left)
+        ? K.fmtClock(left)
         : total > 0
           ? 'complete'
           : '';

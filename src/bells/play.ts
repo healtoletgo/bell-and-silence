@@ -129,6 +129,8 @@ export function cancel(j: Job | null): void {
 }
 
 // ---------- the cache of complete renders, keyed by everything that changes the sound ----------
+/** Complete renders kept for striking again: each is up to 3 minutes of PCM, so memory bounds the count. */
+const CACHE_RENDERS = 24;
 const cache = new Map<string, Pcm>();
 export const atUnitForce = (p: Patch): Patch => (p.mallet ? { ...p, mallet: { ...p.mallet, strengthDb: 0 } } : p);
 const forceGain = (p: Patch): number => (p.mallet ? dbToLin(p.mallet.strengthDb) : 1);
@@ -154,7 +156,7 @@ export function cached(key: string): Pcm | undefined {
 export function remember(key: string, pcm: Pcm): void {
   cache.delete(key);
   cache.set(key, pcm);
-  while (cache.size > 24) {
+  while (cache.size > CACHE_RENDERS) {
     const oldest = cache.keys().next().value;
     if (oldest === undefined) break;
     cache.delete(oldest);

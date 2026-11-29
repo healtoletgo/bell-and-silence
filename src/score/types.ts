@@ -4,31 +4,24 @@ import type { Bell, Shaping } from '../engine/index.ts';
 export const KINDS = ['bell', 'silence', 'text', 'image', 'sound', 'score'] as const;
 export type Kind = (typeof KINDS)[number];
 
-/** seconds, or a range chosen by chance each time */
+/** seconds, or a range chosen by chance each time; exact is min = max */
 export interface Range {
   min: number;
   max: number;
 }
-/** A silence lasts a range of seconds, or fills the time that is left. */
-export type SilenceLength = Range | 'fill';
+/** How long something lasts: a range of seconds, or the time that is left. Which forms a kind takes is in KIND. */
+export type Length = Range | 'fill';
 /** How many times a score runs: once (null), up to n times, or as many as fit ('all'). */
 export type Repeat = null | number | 'all';
-/** A file kept in this browser's asset store. */
-export interface Asset {
-  asset: string;
+/** A picture or a recording: a URL, or `asset:<id>` for a file kept in this browser. Sounds know their length. */
+export interface Media {
   name: string;
+  src: string;
+  /** seconds; every sound has one */
+  length?: number;
 }
-export interface SoundAsset extends Asset {
-  /** seconds */
-  length: number;
-}
-/** An image is a URL (built-ins) or an asset. */
-export type ImageEntry = string | Asset;
-/** The mallet a bell object keeps; force is its own property. */
-export interface MalletShape {
-  contactDurationSeconds: number;
-  shapeExponent: number;
-}
+/** One of the things a text, image or sound chooses from each time: a line of text, or media. */
+export type Choice = string | Media;
 
 /** Every property any kind has, with its type. A key means one thing in every kind that has it. */
 export interface Props extends Shaping {
@@ -37,14 +30,16 @@ export interface Props extends Shaping {
   notes: string;
   // bell
   bell: Bell | null;
+  /** dB: how hard the mallet strikes */
   force: number;
-  mallet: MalletShape | null;
+  /** seconds the mallet touches the bell */
+  contact: number;
+  /** the mallet's pulse shape exponent */
+  shape: number;
   // silence, text, image, score
-  length: SilenceLength | number;
+  length: Length;
   // text, image, sound
-  texts: string[];
-  images: ImageEntry[];
-  sounds: SoundAsset[];
+  choices: Choice[];
   // score
   contents: string[];
   repeat: Repeat;

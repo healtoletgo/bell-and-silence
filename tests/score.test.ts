@@ -1,15 +1,15 @@
 // The score model: prototypes, composition, time (DESIGN.md v4; spec §4, §8–15, §26)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Item, Layout, Obj, Own, Range, SoundAsset, Store } from '../src/score/index.ts';
+import type { Item, Layout, Media, Obj, Own, Range, Store } from '../src/score/index.ts';
 import * as K from '../src/score/index.ts';
 
 const MIN = 60;
 const rootOwn: Record<K.Kind, Own> = {
   bell: {},
   silence: { length: { min: 300, max: 300 } },
-  text: { length: 30 },
-  image: { length: 120 },
+  text: { length: { min: 30, max: 30 } },
+  image: { length: { min: 120, max: 120 } },
   sound: {},
   score: { contents: [] },
 };
@@ -21,8 +21,8 @@ const builtins: Obj[] = roots.concat([
   B('silence:4', { name: 'Four minutes', length: { min: 240, max: 240 } }),
   B('silence:fill', { name: 'Fill', length: 'fill' }),
   B('silence:2-5', { name: 'Two to five', length: { min: 120, max: 300 } }),
-  B('text:half', { name: 'A line', texts: ['Breathe.'], length: 30 }),
-  B('image:two', { name: 'A picture', images: ['a'], length: 120 }),
+  B('text:half', { name: 'A line', choices: ['Breathe.'], length: { min: 30, max: 30 } }),
+  B('image:two', { name: 'A picture', choices: [{ name: 'a', src: 'a.png' }], length: { min: 120, max: 120 } }),
   // child objects of built-in scores are built-ins too (owned by their score)
   { id: 'c:rem-sil', proto: 'silence:4', own: {} },
   { id: 'c:rem-bell', proto: 'bell:temple', own: {} },
@@ -61,11 +61,42 @@ test('live inheritance, override, restore (spec 4.3, 4.5)', () => {
   assert.equal(K.resolve(S, b, 'force'), -3);
 });
 
-test('set always writes, even the inherited value', () => {
+test('setting what it inherits is a Restore; set checks the kind and the form', () => {
   const S = fresh();
   const a = K.instantiate(S, 'bell:temple');
-  K.set(S, a, 'force', -6);
+  K.set(S, a, 'force', -12);
   assert.ok(K.isModified(S, a));
+  K.set(S, a, 'force', -6);
+  assert.ok(!K.isModified(S, a), 'back to the inherited value is not a change');
+  assert.equal(K.resolve(S, a, 'force'), -6);
+  assert.throws(() => K.set(S, a, 'length', { min: 5, max: 5 }), /has no length/);
+  const t = K.instantiate(S, 'text:half');
+  K.set(S, t, 'length', { min: 10, max: 40 });
+  assert.throws(() => K.set(S, t, 'length', 'fill'), /cannot have that length/);
+  const w = K.instantiate(S, 'score');
+  assert.throws(() => K.set(S, w, 'length', { min: 60, max: 120 }), /cannot have that length/);
+  const snd = K.instantiate(S, 'sound');
+  assert.throws(() => K.set(S, snd, 'choices', [{ name: 'x', src: 'asset:x' }]), /cannot choose/);
+});
+
+test('a renamed copy is modified, and its name is shown as is', () => {
+  const S = fresh();
+  const a = K.instantiate(S, 'bell:temple');
+  K.set(S, a, 'name', 'Mine');
+  assert.ok(K.isModified(S, a));
+  assert.equal(K.displayName(S, a), 'Mine');
+  assert.equal(K.derivedName(S, a), 'Temple Bell');
+});
+
+test('a text chooses its display length like a silence', () => {
+  const S = fresh();
+  const t = K.instantiate(S, 'text:half');
+  K.set(S, t, 'length', { min: 10, max: 40 });
+  const w = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, t);
+  assert.deepEqual(K.range(S, w), { min: 10, max: 40 });
+  const L = K.layout(S, w, 0, { draw: () => 25, pick: () => 0 });
+  assert.equal(L.events[0]?.len, 25);
 });
 
 test('instantiate never copies the name; derived names (spec 5)', () => {
@@ -329,9 +360,9 @@ test('a chain that does not end is an error, not a silent stop', () => {
 test('a sound lasts as long as the file chosen', () => {
   const S = fresh();
   const s = K.instantiate(S, 'sound');
-  K.set(S, s, 'sounds', [
-    { asset: 'a', name: 'short', length: 30 },
-    { asset: 'b', name: 'long', length: 600 },
+  K.set(S, s, 'choices', [
+    { name: 'short', src: 'asset:a', length: 30 },
+    { name: 'long', src: 'asset:b', length: 600 },
   ]);
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, s);
@@ -340,7 +371,7 @@ test('a sound lasts as long as the file chosen', () => {
     const L = K.layout(S, w, 0, { draw: (_, r) => r.max, pick: () => pick });
     const sound = L.events.find((e) => e.kind === 'sound');
     const bell = L.events.find((e) => e.kind === 'bell');
-    const file = sound?.choice as SoundAsset | null | undefined;
+    const file = sound?.choice as Media | null | undefined;
     assert.ok(file);
     assert.equal(bell?.t, file.length, `the bell after ${file.name}`);
   }

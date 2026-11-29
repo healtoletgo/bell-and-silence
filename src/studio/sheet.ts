@@ -1,16 +1,18 @@
-// The catalog strip and the property sheet: Based on, Name, the kind's properties, and the actions
-// Play, Shape in the Workshop, Duplicate, Delete and Keep.
+// The catalog strip and the property sheet. The sheet is Based on, Name, then the kind's
+// properties as the kind table lists them (one editor per property), then the actions.
 
 import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
 import { $, el, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
-import type { Asset, Kind, PropKey, SilenceLength, SoundAsset } from '../score/index.ts';
+import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { assetUrl, imageEntry, soundEntry } from './media.ts';
+import { addFromCatalog, deleteAt, duplicateAt, keepAt, openKept } from './edit.ts';
+import { imageMedia, mediaUrl, soundMedia } from './media.ts';
 import { glyphEl } from './notation.ts';
 import { playObject } from './player.ts';
-import { applyPatch, mutate, openEditor, patchOf, render, root, S, st } from './store.ts';
+import { doc, lengthOf, mutate, root, S } from './store.ts';
+import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
 const ORDER: readonly Kind[] = ['bell', 'silence', 'score', 'text', 'image', 'sound'];
@@ -29,7 +31,7 @@ export function catalogIds(): string[][] {
 }
 export function renderCatalog(): void {
   const cat = $('catalog');
-  cat.hidden = !(st.catalog && !st.sheet);
+  cat.hidden = ui.panel !== 'catalog';
   if (cat.hidden) return;
   const strip = $('strip');
   strip.textContent = '';
@@ -45,49 +47,45 @@ export function renderCatalog(): void {
     }
   });
 }
-const selId = (): string | null => (st.sel && st.root ? K.at(S, st.root, st.sel) : null);
-/** Where a tap adds: into the selected score, else the whole score; before its last bell, else at its end. */
-function defaultInsert(): { scorePath: number[]; index: number } {
-  const sid = selId();
-  const scorePath = st.sel?.length && sid && K.kindOf(S, sid) === 'score' ? st.sel : [];
-  const list = K.contents(S, K.at(S, root(), scorePath) ?? root());
-  const last = list[list.length - 1];
-  return { scorePath, index: last && K.kindOf(S, last) === 'bell' ? list.length - 1 : list.length };
-}
-export function addFromCatalog(protoId: string, scorePath?: number[], index?: number): void {
-  const where = scorePath && index !== undefined ? { scorePath, index } : defaultInsert();
-  mutate(() => K.insert(S, root(), where.scorePath, where.index, protoId));
-}
+export { addFromCatalog };
 
 // ---------- the sheet ----------
-type Edit = (fn: (id: string) => void, label?: string) => void;
-type Prop = (
-  label: string,
-  keys: PropKey | readonly PropKey[] | null,
-  body: HTMLElement | null,
-  value?: string,
-) => HTMLDivElement;
+/** Everything an editor needs: the object, how to change it, and where to put its row. */
 interface Ctx {
   id: string;
-  prop: Prop;
-  edit: Edit;
+  kind: Kind;
+  path: number[];
+  isRoot: boolean;
+  /** change the object (reached by path, so shared objects are never written) */
+  edit: (fn: (id: string) => void, label?: string) => void;
+  /** add a row: a label, the keys it shows (for its • and Restore), a body, a value */
+  row: (label: string, keys: readonly PropKey[], body: HTMLElement | null, value?: string) => HTMLDivElement;
   sheet: HTMLElement;
 }
+/** One editor per property key; the kind table says which a kind's sheet shows, in what order. */
+const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
+  force: forceEditor,
+  contact: malletEditor,
+  pitch: pitchEditor,
+  ring: ringEditor,
+  length: lengthEditor,
+  choices: choicesEditor,
+  repeat: repeatEditor,
+};
 
 export function renderSheet(): void {
   const sh = $('sheet');
-  sh.hidden = !st.sheet || !st.sel;
-  if (sh.hidden || !st.sel) return;
-  const id = selId();
-  if (!id || !K.get(S, id)) {
-    st.sel = null;
-    st.sheet = false;
+  sh.hidden = !sheetOpen();
+  const path = ui.sel;
+  if (sh.hidden || !path) return;
+  const id = doc.root ? K.at(S, doc.root, path) : null;
+  const kind = id && K.get(S, id) ? K.kindOf(S, id) : null;
+  if (!id || !kind) {
+    ui.sel = null;
+    ui.panel = 'none';
     sh.hidden = true;
     return;
   }
-  const path = st.sel;
-  const kind = K.kindOf(S, id);
-  const isRoot = path.length === 0;
   const scroll = sh.scrollTop;
   sh.textContent = '';
   const head = el('div', 'shead');
@@ -95,111 +93,123 @@ export function renderSheet(): void {
   x.type = 'button';
   x.setAttribute('aria-label', 'Close');
   x.addEventListener('click', () => {
-    st.sheet = false;
+    ui.panel = 'none';
     render();
   });
   head.append(glyphEl(id), el('h3', null, K.displayName(S, id)), x);
   sh.appendChild(head);
-  // every edit reaches the object through its path, so shared objects are never written
-  const edit: Edit = (fn, label) => {
-    mutate(() => fn(K.reach(S, root(), path)), label);
-  };
   const own = () => K.obj(S, id).own;
-  const prop: Prop = (label, key, body, value) => {
-    const d = el('div', 'prop');
-    const h = el('div', 'ph');
-    h.appendChild(el('span', 'pl', label));
-    const keys: readonly PropKey[] = key == null ? [] : typeof key === 'string' ? [key] : key;
-    if (keys.some((k) => Object.hasOwn(own(), k))) {
-      h.appendChild(el('span', 'mark', '•'));
-      if (value != null) h.appendChild(el('span', 'val', value));
-      const r = el('button', 'quiet restore', 'Restore');
-      r.type = 'button';
-      r.title = 'Use the value it is based on';
-      r.addEventListener('click', () =>
-        edit((oid) => {
-          for (const k of keys) K.restore(S, oid, k);
-        }),
-      );
-      h.appendChild(r);
-    } else if (value != null) h.appendChild(el('span', 'val', value));
-    d.appendChild(h);
-    if (body) d.appendChild(body);
-    sh.appendChild(d);
-    return d;
+  const c: Ctx = {
+    id,
+    kind,
+    path,
+    isRoot: path.length === 0,
+    sheet: sh,
+    edit: (fn, label) => {
+      mutate(() => fn(K.reach(S, root(), path)), label);
+    },
+    row: (label, keys, body, value) => {
+      const d = el('div', 'prop');
+      const h = el('div', 'ph');
+      h.appendChild(el('span', 'pl', label));
+      if (keys.some((k) => Object.hasOwn(own(), k))) {
+        h.appendChild(el('span', 'mark', '•'));
+        if (value != null) h.appendChild(el('span', 'val', value));
+        const r = el('button', 'quiet restore', 'Restore');
+        r.type = 'button';
+        r.title = 'Use the value it is based on';
+        r.addEventListener('click', () =>
+          c.edit((oid) => {
+            for (const k of keys) K.restore(S, oid, k);
+          }),
+        );
+        h.appendChild(r);
+      } else if (value != null) h.appendChild(el('span', 'val', value));
+      d.appendChild(h);
+      if (body) d.appendChild(body);
+      sh.appendChild(d);
+      return d;
+    },
   };
-  const c: Ctx = { id, prop, edit, sheet: sh };
-  basedOnProp(c, kind);
-  nameProp(c);
-  if (kind === 'bell') bellProps(c);
-  if (kind === 'silence') silenceProps(c);
-  if (kind === 'text') {
-    textProps(c);
-    lengthProp(c);
+  basedOnRow(c);
+  nameRow(c);
+  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
+  if (kind === 'bell') {
+    const note = el('p', 'hint', 'Brightness, shimmer, the room and the bell’s partials are in the Workshop.');
+    note.style.margin = '10px 0 0';
+    sh.appendChild(note);
   }
-  if (kind === 'image') {
-    imageProps(c);
-    lengthProp(c);
+  if (kind === 'score') {
+    const n = K.contents(S, id).length;
+    sh.appendChild(
+      el(
+        'p',
+        'hint',
+        n ? `${n} inside. Tap one to change it; drag to move.` : 'Empty. Close this, then tap + to add inside.',
+      ),
+    );
   }
-  if (kind === 'sound') soundProps(c);
-  if (kind === 'score') scoreProps(c, isRoot);
-  actions(c, kind, path, isRoot);
+  actions(c);
   sh.scrollTop = scroll;
 }
 
-function basedOnProp({ id, prop, edit }: Ctx, kind: Kind | null): void {
+function basedOnRow(c: Ctx): void {
   const sel = el('select');
-  const base = K.basedOn(S, id);
+  const base = K.basedOn(S, c.id);
   if (!base) {
     const o = el('option', null, '—');
     o.value = '';
     o.selected = true;
     sel.appendChild(o);
   }
-  for (const c of catalogIds().flat()) {
-    if (K.kindOf(S, c) !== kind || c === id) continue;
-    const o = el('option', null, K.displayName(S, c));
-    o.value = c;
-    o.selected = c === base;
+  for (const p of catalogIds().flat()) {
+    if (K.kindOf(S, p) !== c.kind || p === c.id) continue;
+    const o = el('option', null, K.displayName(S, p));
+    o.value = p;
+    o.selected = p === base;
     sel.appendChild(o);
   }
   sel.addEventListener('change', () => {
     const v = sel.value;
-    if (v) edit((oid) => K.rebase(S, oid, v), `Now based on ${K.displayName(S, v)}.`);
+    if (v) c.edit((oid) => K.rebase(S, oid, v), `Now based on ${K.displayName(S, v)}.`);
   });
-  const d = prop('Based on', null, sel);
+  const d = c.row('Based on', [], sel);
   if (base && S.user[base]) {
     const links = el('div', 'links');
-    const open = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
-    open.type = 'button';
-    open.title = 'Change the kept one itself; everything based on it changes too';
-    open.addEventListener('click', () => openEditor(base, true));
-    open.hidden = kind !== 'score';
+    // Open: the kept prototype itself, for the kinds that have an editor of their own
+    if (c.kind === 'score' || c.kind === 'bell') {
+      const open = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
+      open.type = 'button';
+      open.title = 'Change the kept one itself; everything based on it changes too';
+      open.addEventListener('click', () => openKept(base));
+      links.appendChild(open);
+    }
     const rm = el('button', 'quiet', 'Remove from catalog');
     rm.type = 'button';
     rm.addEventListener('click', () =>
       mutate(() => K.removeFromCatalog(S, base), `Removed ${K.displayName(S, base)} from the catalog.`),
     );
-    links.append(open, rm);
+    links.appendChild(rm);
     d.appendChild(links);
   }
 }
-function nameProp({ id, prop, edit }: Ctx): void {
+function nameRow(c: Ctx): void {
   const inp = el('input');
   inp.type = 'text';
-  inp.value = K.obj(S, id).own.name ?? '';
-  inp.placeholder = K.displayName(S, id, true);
+  inp.value = K.obj(S, c.id).own.name ?? '';
+  inp.placeholder = K.derivedName(S, c.id);
+  inp.setAttribute('aria-label', 'Name');
   inp.addEventListener('change', () =>
-    edit((oid) => {
+    c.edit((oid) => {
       const v = inp.value.trim();
       if (v) K.set(S, oid, 'name', v);
       else K.restore(S, oid, 'name');
     }),
   );
-  prop('Name', 'name', inp);
+  c.row('Name', ['name'], inp);
 }
 
-function actions({ id, sheet }: Ctx, kind: Kind | null, path: number[], isRoot: boolean): void {
+function actions(c: Ctx): void {
   const acts = el('div', 'actions2');
   const act = (label: string, fn: () => void, cls?: string): void => {
     const b = el('button', `quiet${cls ? ` ${cls}` : ''}`, label);
@@ -207,78 +217,44 @@ function actions({ id, sheet }: Ctx, kind: Kind | null, path: number[], isRoot: 
     b.addEventListener('click', fn);
     acts.appendChild(b);
   };
-  act('Play', () => playObject(id, path));
-  if (kind === 'bell')
-    act('Shape in the Workshop', () => {
-      const at = path.slice();
-      B.workshop(patchOf(id), (p) => mutate(() => applyPatch(K.reach(S, root(), at), p)));
-    });
-  if (!isRoot) {
-    act('Duplicate', () =>
-      mutate(() => {
-        const pid = K.reach(S, root(), path.slice(0, -1));
-        const i = path[path.length - 1] ?? 0;
-        const list = K.localize(S, pid).slice();
-        const src = list[i];
-        if (src) list.splice(i + 1, 0, K.duplicate(S, src));
-        K.set(S, pid, 'contents', list);
-      }, 'Duplicated.'),
-    );
-    act(
-      'Delete',
-      () => {
-        st.sel = null;
-        st.sheet = false;
-        mutate(() => K.remove(S, root(), path), 'Deleted.');
-      },
-      'danger',
+  act('Play', () => playObject(c.id));
+  if (c.kind === 'bell') {
+    const at = c.path.slice();
+    act('Shape in the Workshop', () =>
+      B.workshop(K.patchOf(S, c.id), K.basePatchOf(S, c.id), (p) =>
+        mutate(() => K.applyPatch(S, K.reach(S, root(), at), p)),
+      ),
     );
   }
+  if (!c.isRoot) {
+    act('Duplicate', () => duplicateAt(c.path));
+    act('Delete', () => deleteAt(c.path), 'danger');
+  }
   act('Keep', () => {
-    st.keeping = !st.keeping;
+    ui.keeping = !ui.keeping;
     render();
   });
-  sheet.appendChild(acts);
-  if (st.keeping) {
+  c.sheet.appendChild(acts);
+  if (ui.keeping) {
     const f = el('form', 'keepform');
     const inp = el('input');
     const ok = el('button', 'quiet', 'Keep');
-    inp.value = K.displayName(S, id);
+    inp.value = K.displayName(S, c.id);
     inp.setAttribute('aria-label', 'Name to keep it as');
     f.append(inp, ok);
     f.addEventListener('submit', (e) => {
       e.preventDefault();
-      keepSelected(path, inp.value.trim() || K.displayName(S, id));
+      keepAt(c.path, inp.value.trim() || K.displayName(S, c.id));
     });
-    sheet.appendChild(f);
+    c.sheet.appendChild(f);
     setTimeout(() => {
       inp.focus();
       inp.select();
     }, 0);
   }
 }
-/** Keep: the object becomes a catalog prototype; its place in the score gets a fresh instance of it. */
-function keepSelected(path: number[], name: string): void {
-  mutate(() => {
-    const id = K.reach(S, root(), path);
-    K.set(S, id, 'name', name);
-    K.obj(S, id).catalog = true;
-    if (!path.length) {
-      st.root = K.instantiate(S, id);
-      st.direct = false;
-      return;
-    }
-    const pid = K.reach(S, root(), path.slice(0, -1));
-    const list = K.localize(S, pid).slice();
-    list[path[path.length - 1] ?? 0] = K.instantiate(S, id);
-    K.set(S, pid, 'contents', list);
-  });
-  st.keeping = false;
-  toast(`Kept ${name}. It is in the catalog now.`);
-  render();
-}
 
-// ---------- property editors ----------
+// ---------- small controls ----------
 function seg<T extends string>(
   options: readonly (readonly [string, T])[],
   current: T,
@@ -342,166 +318,221 @@ function slider(
   return r;
 }
 const valOf = (row: HTMLElement): HTMLElement | null => row.querySelector('.val');
-
-function bellProps({ id, prop, edit, sheet }: Ctx): void {
-  const m = K.resolve(S, id, 'mallet');
-  if (m) {
-    const f = K.resolve(S, id, 'force') ?? 0;
-    const row = prop('Force', 'force', null, dynamic(f));
-    const val = valOf(row);
-    row.appendChild(
-      slider(
-        -30,
-        6,
-        0.5,
-        f,
-        (v) => {
-          if (val) val.textContent = dynamic(v);
-        },
-        (v) => edit((oid) => K.set(S, oid, 'force', v)),
-      ),
-    );
-    const names = MALLET_LIST.map((x) => [x.label.toLowerCase(), x.label.toLowerCase()] as const);
-    prop(
-      'Mallet',
-      'mallet',
-      seg(names, malletName(m.contactDurationSeconds), (v) => {
-        const x = MALLET_LIST.find((y) => y.label.toLowerCase() === v);
-        if (x)
-          edit((oid) =>
-            K.set(S, oid, 'mallet', {
-              contactDurationSeconds: x.contactDurationSeconds,
-              shapeExponent: x.shapeExponent,
-            }),
-          );
-      }),
-    );
-  }
-  const bell = K.resolve(S, id, 'bell');
-  if (bell) {
-    const meas = measure(bell);
-    const pitch = K.resolve(S, id, 'pitch') || meas.anchor;
-    const row = prop('Pitch', 'pitch', null, noteName(pitch));
-    const val = valOf(row);
-    row.appendChild(
-      slider(
-        -12,
-        12,
-        0.1,
-        12 * Math.log2(pitch / meas.anchor),
-        (v) => {
-          if (val) val.textContent = noteName(meas.anchor * 2 ** (v / 12));
-        },
-        (v) => edit((oid) => K.set(S, oid, 'pitch', meas.anchor * 2 ** (v / 12))),
-      ),
-    );
-    const ring = K.resolve(S, id, 'ring') || meas.ring;
-    const toX = (s: number): number => (1000 * Math.log(s)) / Math.log(180);
-    const fromX = (x: number): number => 180 ** (x / 1000);
-    const rr = prop('Ring', 'ring', null, `rings ${fmtS(ring)}`);
-    const rv = valOf(rr);
-    rr.appendChild(
-      slider(
-        0,
-        1000,
-        1,
-        toX(ring),
-        (x) => {
-          if (rv) rv.textContent = `rings ${fmtS(fromX(x))}`;
-        },
-        (x) => edit((oid) => K.set(S, oid, 'ring', fromX(x))),
-      ),
-    );
-  }
-  const note = el('p', 'hint', 'Brightness, shimmer, the room and the bell’s partials are in the Workshop.');
-  note.style.margin = '10px 0 0';
-  sheet.appendChild(note);
-}
-function silenceProps({ id, prop, edit }: Ctx): void {
-  const L = K.resolve(S, id, 'length');
-  const len: SilenceLength = L === 'fill' || (typeof L === 'object' && L) ? L : { min: 60, max: 60 };
-  const mode = len === 'fill' ? 'fill' : len.min === len.max ? 'exact' : 'between';
-  const body = el('div');
-  body.appendChild(
-    seg(
-      [
-        ['Exactly', 'exact'],
-        ['Between', 'between'],
-        ['Fill the time', 'fill'],
-      ],
-      mode,
-      (v) => {
-        if (v === mode) return;
-        const cur = len === 'fill' ? { min: 300, max: 300 } : len;
-        const next: SilenceLength =
-          v === 'fill'
-            ? 'fill'
-            : v === 'exact'
-              ? { min: cur.min, max: cur.min }
-              : { min: cur.min, max: Math.max(cur.max, cur.min * 2.5) };
-        edit((oid) => K.set(S, oid, 'length', next));
+/** A slider row whose value text follows the slider while it moves. */
+function sliderRow(
+  c: Ctx,
+  label: string,
+  key: PropKey,
+  text: (x: number) => string,
+  range: readonly [number, number, number],
+  x0: number,
+  commit: (x: number) => void,
+): void {
+  const row = c.row(label, [key], null, text(x0));
+  const val = valOf(row);
+  row.appendChild(
+    slider(
+      range[0],
+      range[1],
+      range[2],
+      x0,
+      (x) => {
+        if (val) val.textContent = text(x);
       },
+      commit,
     ),
   );
+}
+
+// ---------- property editors ----------
+const isImpulse = (c: Ctx): boolean => K.resolve(S, c.id, 'bell')?.semantics.kind === 'impulse-response';
+function forceEditor(c: Ctx): void {
+  if (!isImpulse(c)) return;
+  sliderRow(c, 'Force', 'force', dynamic, [-30, 6, 0.5], K.resolve(S, c.id, 'force') ?? 0, (v) =>
+    c.edit((oid) => K.set(S, oid, 'force', v)),
+  );
+}
+/** The mallet: one row for contact and shape, which inherit and restore as a pair here. */
+function malletEditor(c: Ctx): void {
+  if (!isImpulse(c)) return;
+  const names = MALLET_LIST.map((x) => [x.label.toLowerCase(), x.label.toLowerCase()] as const);
+  c.row(
+    'Mallet',
+    ['contact', 'shape'],
+    seg(names, malletName(K.resolve(S, c.id, 'contact') ?? 0), (v) => {
+      const m = MALLET_LIST.find((y) => y.label.toLowerCase() === v);
+      if (m)
+        c.edit((oid) => {
+          K.set(S, oid, 'contact', m.contactDurationSeconds);
+          K.set(S, oid, 'shape', m.shapeExponent);
+        });
+    }),
+  );
+}
+function pitchEditor(c: Ctx): void {
+  const bell = K.resolve(S, c.id, 'bell');
+  if (!bell) return;
+  const anchor = measure(bell).anchor;
+  const pitch = K.resolve(S, c.id, 'pitch') || anchor;
+  const hz = (st: number): number => anchor * 2 ** (st / 12);
+  sliderRow(
+    c,
+    'Pitch',
+    'pitch',
+    (st) => noteName(hz(st)),
+    [-12, 12, 0.1],
+    12 * Math.log2(pitch / anchor),
+    (st) => c.edit((oid) => K.set(S, oid, 'pitch', hz(st))),
+  );
+}
+function ringEditor(c: Ctx): void {
+  const bell = K.resolve(S, c.id, 'bell');
+  if (!bell) return;
+  const ring = K.resolve(S, c.id, 'ring') || measure(bell).ring;
+  const toX = (s: number): number => (1000 * Math.log(s)) / Math.log(180);
+  const fromX = (x: number): number => 180 ** (x / 1000);
+  sliderRow(
+    c,
+    'Ring',
+    'ring',
+    (x) => `rings ${fmtS(fromX(x))}`,
+    [0, 1000, 1],
+    toX(ring),
+    (x) => c.edit((oid) => K.set(S, oid, 'ring', fromX(x))),
+  );
+}
+/** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
+function lengthEditor(c: Ctx): void {
+  if (c.isRoot) return;
+  // a score's length is its allotment when played as the whole; it matters only when it is elastic
+  if (c.kind === 'score' && !K.isElastic(S, c.id)) return;
+  const forms = K.KIND[c.kind].lengths;
+  const len: Length = K.resolve(S, c.id, 'length') ?? { min: 60, max: 60 };
+  const form = K.formOf(len);
+  const body = el('div');
+  const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));
+  const LABEL: Record<LengthForm, string> = { exact: 'Exactly', between: 'Between', fill: 'Fill the time' };
+  if (forms.length > 1)
+    body.appendChild(
+      seg(
+        forms.map((f) => [LABEL[f], f] as const),
+        form,
+        (f) => {
+          if (f === form) return;
+          const cur: Range = len === 'fill' ? { min: 300, max: 300 } : len;
+          set(
+            f === 'fill'
+              ? 'fill'
+              : f === 'exact'
+                ? { min: cur.min, max: cur.min }
+                : { min: cur.min, max: Math.max(cur.max, cur.min * 2.5) },
+          );
+        },
+      ),
+    );
   const row = el('div', 'inline');
   if (len === 'fill') row.appendChild(el('span', 'hint', 'takes whatever time is left'));
-  else if (mode === 'exact')
-    row.appendChild(timeInput(len.min, (v) => edit((oid) => K.set(S, oid, 'length', { min: v, max: v }))));
+  else if (form === 'exact') row.appendChild(timeInput(len.min, (v) => set({ min: v, max: v })));
   else {
-    row.appendChild(
-      timeInput(
-        len.min,
-        (v) => edit((oid) => K.set(S, oid, 'length', { min: v, max: Math.max(v, len.max) })),
-        'Shortest',
-      ),
-    );
+    row.appendChild(timeInput(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));
     row.appendChild(el('span', null, 'to'));
-    row.appendChild(
-      timeInput(
-        len.max,
-        (v) => edit((oid) => K.set(S, oid, 'length', { min: Math.min(v, len.min), max: v })),
-        'Longest',
-      ),
-    );
+    row.appendChild(timeInput(len.max, (v) => set({ min: Math.min(v, len.min), max: v }), 'Longest'));
     row.appendChild(el('span', 'hint', 'chosen by chance each time'));
   }
+  if (c.kind === 'score') row.appendChild(el('span', 'hint', 'when played on its own'));
   body.appendChild(row);
-  prop('Length', 'length', body);
+  c.row('Length', ['length'], body);
 }
-function lengthProp({ id, prop, edit }: Ctx): void {
-  const row = el('div', 'inline');
-  row.appendChild(timeInput(K.secondsOf(S, id), (v) => edit((oid) => K.set(S, oid, 'length', v))));
-  prop('Length', 'length', row);
-}
-function textProps({ id, prop, edit }: Ctx): void {
-  const texts = K.resolve(S, id, 'texts') ?? [];
-  const t = el('textarea');
-  t.value = texts.join('\n');
-  t.setAttribute('aria-label', 'Texts, one per line');
-  t.addEventListener('change', () =>
-    edit((oid) =>
-      K.set(
-        S,
-        oid,
-        'texts',
+/** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
+function choicesEditor(c: Ctx): void {
+  const list: readonly Choice[] = K.resolve(S, c.id, 'choices') ?? [];
+  const setList = (next: Choice[]): void => c.edit((oid) => K.set(S, oid, 'choices', next));
+  const without = (i: number): Choice[] => list.filter((_, j) => j !== i);
+  const body = el('div');
+  if (c.kind === 'text') {
+    const t = el('textarea');
+    t.value = list.filter((x): x is string => typeof x === 'string').join('\n');
+    t.setAttribute('aria-label', 'Texts, one per line');
+    t.addEventListener('change', () =>
+      setList(
         t.value
           .split('\n')
           .map((x) => x.trim())
           .filter(Boolean),
       ),
-    ),
-  );
-  const d = prop('Texts', 'texts', t);
-  const n = texts.length;
+    );
+    body.appendChild(t);
+  } else {
+    const media = list.filter((x): x is Media => typeof x === 'object');
+    if (c.kind === 'image') {
+      const th = el('div', 'thumbs');
+      media.forEach((m, i) => {
+        const f = el('figure');
+        const img = el('img');
+        img.alt = m.name;
+        void mediaUrl(m).then((u) => {
+          img.src = u;
+        });
+        f.append(
+          img,
+          removeButton(m, () => setList(without(i))),
+        );
+        th.appendChild(f);
+      });
+      body.appendChild(th);
+    } else {
+      const ul = el('ul', 'files');
+      media.forEach((m, i) => {
+        const li = el('li');
+        li.append(
+          el('span', null, m.name),
+          el('span', 'hint', K.fmtLen(m.length ?? 0)),
+          removeButton(m, () => setList(without(i))),
+        );
+        ul.appendChild(li);
+      });
+      if (!media.length) ul.appendChild(el('li', 'hint', 'No sounds yet. Add a recording from this device.'));
+      body.appendChild(ul);
+    }
+    const read = c.kind === 'image' ? imageMedia : soundMedia;
+    body.appendChild(
+      fileButton(
+        `Add ${K.KIND[c.kind].plural.toLowerCase()}`,
+        c.kind === 'image' ? 'image/*' : 'audio/*',
+        async (files) => {
+          const added: Media[] = [];
+          for (const file of files) {
+            try {
+              added.push(await read(file));
+            } catch {
+              toast(`Could not read ${file.name}.`);
+            }
+          }
+          if (added.length) setList([...list, ...added]);
+        },
+      ),
+    );
+  }
+  const d = c.row(K.KIND[c.kind].plural, ['choices'], body);
+  const n = list.length;
   d.appendChild(
     el(
       'p',
       'hint',
       n > 1
-        ? `One of these ${n} is chosen each time. One per line.`
-        : 'One per line. With several, one is chosen each time.',
+        ? `One of these ${n} is chosen each time.`
+        : c.kind === 'text'
+          ? 'One per line. With several, one is chosen each time.'
+          : 'With several, one is chosen each time.',
     ),
   );
+}
+function removeButton(m: Media, run: () => void): HTMLButtonElement {
+  const x = el('button', null, '×');
+  x.type = 'button';
+  x.setAttribute('aria-label', `Remove ${m.name || 'this'}`);
+  x.addEventListener('click', run);
+  return x;
 }
 function fileButton(label: string, accept: string, onFiles: (files: File[]) => void): HTMLLabelElement {
   const lab = el('label', 'quiet', label);
@@ -520,93 +551,24 @@ function fileButton(label: string, accept: string, onFiles: (files: File[]) => v
   lab.appendChild(inp);
   return lab;
 }
-function imageProps({ id, prop, edit }: Ctx): void {
-  const list = K.resolve(S, id, 'images') ?? [];
-  const body = el('div');
-  const th = el('div', 'thumbs');
-  list.forEach((entry, i) => {
-    const f = el('figure');
-    const img = el('img');
-    img.alt = '';
-    void assetUrl(entry).then((u) => {
-      img.src = u;
-    });
-    const x = el('button', null, '×');
-    x.type = 'button';
-    x.setAttribute('aria-label', 'Remove this image');
-    x.addEventListener('click', () =>
-      edit((oid) =>
-        K.set(
-          S,
-          oid,
-          'images',
-          list.filter((_, j) => j !== i),
-        ),
-      ),
-    );
-    f.append(img, x);
-    th.appendChild(f);
-  });
-  body.appendChild(th);
-  body.appendChild(
-    fileButton('Add images', 'image/*', async (files) => {
-      const entries: Asset[] = [];
-      for (const file of files) {
-        try {
-          entries.push(await imageEntry(file));
-        } catch {
-          toast(`Could not read ${file.name}.`);
-        }
-      }
-      if (entries.length) edit((oid) => K.set(S, oid, 'images', list.concat(entries)));
-    }),
-  );
-  const d = prop('Images', 'images', body);
-  if (list.length > 1) d.appendChild(el('p', 'hint', `One of these ${list.length} is chosen each time.`));
+/** The item a path names in a layout tree. */
+function itemAt(it: Item, path: readonly number[]): Item | null {
+  let cur: Item | undefined = it;
+  for (const i of path) cur = cur?.children?.[i];
+  return cur ?? null;
 }
-function soundProps({ id, prop, edit }: Ctx): void {
-  const list = K.resolve(S, id, 'sounds') ?? [];
-  const body = el('div');
-  const ul = el('ul', 'files');
-  list.forEach((s, i) => {
-    const li = el('li');
-    const x = el('button', null, '×');
-    x.type = 'button';
-    x.setAttribute('aria-label', `Remove ${s.name}`);
-    x.addEventListener('click', () =>
-      edit((oid) =>
-        K.set(
-          S,
-          oid,
-          'sounds',
-          list.filter((_, j) => j !== i),
-        ),
-      ),
-    );
-    li.append(el('span', null, s.name), el('span', 'hint', K.fmtLen(s.length)), x);
-    ul.appendChild(li);
-  });
-  if (!list.length) ul.appendChild(el('li', 'hint', 'No sounds yet. Add a recording from this device.'));
-  body.appendChild(ul);
-  body.appendChild(
-    fileButton('Add sounds', 'audio/*', async (files) => {
-      const entries: SoundAsset[] = [];
-      for (const file of files) {
-        try {
-          entries.push(await soundEntry(file));
-        } catch {
-          toast(`Could not read ${file.name}.`);
-        }
-      }
-      if (entries.length) edit((oid) => K.set(S, oid, 'sounds', list.concat(entries)));
-    }),
-  );
-  prop('Sounds', 'sounds', body);
-}
-function scoreProps({ id, prop, edit, sheet }: Ctx, isRoot: boolean): void {
-  const rep = K.repeatOf(S, id);
+function repeatEditor(c: Ctx): void {
+  const rep = K.repeatOf(S, c.id);
   const body = el('div');
   const mode = rep == null ? 'once' : rep === 'all' ? 'all' : 'upto';
+  // "Up to…" starts at the number of times it fits now
+  const fitsNow = (): number => {
+    try {
+      return Math.max(1, itemAt(K.layout(S, root(), lengthOf(root())).item, c.path)?.iterations ?? 1);
+    } catch {
+      return 1;
+    }
+  };
   body.appendChild(
     seg(
       [
@@ -616,8 +578,13 @@ function scoreProps({ id, prop, edit, sheet }: Ctx, isRoot: boolean): void {
       ],
       mode,
       (v) =>
-        edit((oid) =>
-          K.set(S, oid, 'repeat', v === 'once' ? null : v === 'all' ? 'all' : typeof rep === 'number' ? rep : 4),
+        c.edit((oid) =>
+          K.set(
+            S,
+            oid,
+            'repeat',
+            v === 'once' ? null : v === 'all' ? 'all' : typeof rep === 'number' ? rep : fitsNow(),
+          ),
         ),
     ),
   );
@@ -626,29 +593,14 @@ function scoreProps({ id, prop, edit, sheet }: Ctx, isRoot: boolean): void {
     const n = el('input');
     n.type = 'number';
     n.min = '1';
-    n.max = '999';
     n.value = String(rep);
     n.addEventListener('change', () => {
       const v = Math.max(1, Math.round(Number(n.value) || 1));
-      edit((oid) => K.set(S, oid, 'repeat', v));
+      c.edit((oid) => K.set(S, oid, 'repeat', v));
     });
     row.append(el('span', null, 'up to'), n, el('span', null, 'times, as time allows'));
     body.appendChild(row);
   }
   if (rep === 'all') body.appendChild(el('p', 'hint', 'As many whole times as the time allows.'));
-  prop('Repeat', 'repeat', body);
-  if (!isRoot && K.isElastic(S, id)) {
-    const row = el('div', 'inline');
-    row.appendChild(timeInput(K.secondsOf(S, id), (v) => edit((oid) => K.set(S, oid, 'length', v))));
-    row.appendChild(el('span', 'hint', 'when played on its own'));
-    prop('Length', 'length', row);
-  }
-  const n = K.contents(S, id).length;
-  sheet.appendChild(
-    el(
-      'p',
-      'hint',
-      n ? `${n} inside. Tap one to change it; drag to move.` : 'Empty. Close this, then tap + to add inside.',
-    ),
-  );
+  c.row('Repeat', ['repeat'], body);
 }

@@ -400,7 +400,76 @@ again), a silence plays its length, and a text, image or sound presents itself.
   - Fills share equally, with no weights.
   - A score cannot scale its children's force, so there is no score-level volume.
 
-## Brand (Bell & Silence identity sheet)
+## v5: one table per kind
+
+No new feature: v5 removes second words, second tables and second paths found by the v4 review.
+Visible changes, all stated: "Between" for text and image lengths, "Restore all" in the Workshop,
+Repeat with no maximum ("Up to…" starts at the number of times it fits now), Open for kept bells.
+
+## The kind table (`src/score/kinds.ts`)
+
+- `KIND[kind]`: `defaults` (the root object's own values; catalog.ts builds the six roots from
+  them), `sheet` (the editable properties, in order), `lengths` (the forms of `length` it takes),
+  `choice` (what one choice must be, or null), `timedChoices` (it lasts its chosen choice).
+- `PROPS: {[K in PropKey]: Guard<Props[K]>}`: one guard per property, tied to its type, so the
+  checker and the runtime cannot drift. `propError(kind, key, v)` uses PROPS and KIND; `set`,
+  the saved-store loader and patch files all go through it.
+- One duration rule, as data: a kind with `lengths` lasts its resolved length; a kind with timed
+  choices lasts the chosen one's length (its range is their min..max); anything else is an instant.
+
+| kind | length forms | choices |
+|---|---|---|
+| bell | — | — |
+| silence | exact, between, fill | — |
+| text | exact, between | strings |
+| image | exact, between | Media |
+| sound | — (its chosen file) | Media with a length |
+| score | exact (its allotment when played as the whole) | — |
+
+## Words
+
+- `length: Range | 'fill'` everywhere; exact is min = max. `exactOf` is the exact length or null.
+- `choices: Choice[]`, `Choice = string | Media`, `Media = {name, src, length?}`, `src` a URL or
+  `asset:<id>` (a file kept in this browser). The sheet labels the row with the kind's plural.
+- The mallet is `force`, `contact`, `shape`: three properties, each inheriting on its own. The
+  sheet's Mallet row sets and restores contact and shape together.
+- An object's `name` is the only name; a stored bell is unnamed. `derivedName` is the name it
+  would have without its own (the Name placeholder).
+- Restore means the prototype, everywhere: `set` of the inherited value is a Restore, so an
+  override equal to the inherited value is never a modification. In the Workshop each slot has
+  a base (its prototype's patch, or its own as made) and **Restore all** returns to it.
+- Delete's word is "Deleted."; `hush(fade)` is the one word for ending sound early.
+- One version word, `version`: the saved store is version 2 (version 1 migrates once at load);
+  patch files read `formatVersion` as an alias. A newer version is refused with a message.
+
+## Verbs and boundaries
+
+- Kernel verbs return `At {root, path}`: insert, remove, duplicateAt, keepAt, move.
+- `src/score/patch.ts`: the one conversion between a bell object and a patch (`ownOfPatch`,
+  `patchOf`, `basePatchOf`, `applyPatch`).
+- `src/studio`: store.ts (objects, persistence, undo, `doc.root`/`doc.direct`), ui.ts (view
+  state: `view, sel, panel: 'none'|'catalog'|'sheet', keeping, geometry`), edit.ts (the editing
+  actions, each a kernel verb inside `mutate`). `renderNotation` returns the drop geometry.
+- `src/bells`: kept.ts (the bell row over the `Catalog` interface: list, keep, remove; identity is
+  the object id), files.ts (patch files, WAV export), audio.ts (live and offline room).
+- Named limits that say so: `MAX_LAYOUT_WORK`, `MAX_DEPTH`, `UNDO_DEPTH`, `CACHE_RENDERS`.
+
+## Language check
+
+- **Words:** `choices` replaces texts/images/sounds; `Catalog` replaces Library in code;
+  `version` is the one version word; "Restore all" is the one new UI word.
+- **Kinds:** six, unchanged. Each gets Between where it has a timed display; Open for kept
+  scores and bells. Bell and sound have no length by the table, not by omission.
+- **Kernel:** unchanged (resolve, set, restore, rebase, instantiate, range, layout) plus the kind
+  table as data; set-equal-restores is in `set`.
+- **Second paths removed:** four length editors → one; three list editors → one; four
+  patch↔object conversions → one; two built-in bell tables → one; two meanings of modified →
+  one; two "as built" targets → one; three Delete bodies → one.
+- **Second path kept, named:** the Workshop edits a Patch with a base, not an object.
+- **Holes:** none opened. Named: a score cannot have a random total length; fills share equally;
+  no pause; Open for text, image and sound.
+
+# Brand (Bell & Silence identity sheet)
 - **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
   gilded dot above the letter-spaced wordmark, with the gilded "&".
 - **Palette:** forest #3F533A, sage #7A8F63, leaf #B5C391, gilded, plum #735A72, sand #F3EEE4,

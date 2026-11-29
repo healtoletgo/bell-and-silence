@@ -1,8 +1,9 @@
 // Time: lengths, ranges and layout. One algorithm for the editor and the player: every object is
 // measured (lay), giving a tree of lengths and offsets relative to its parent; then the tree is
 // placed on the timeline. DESIGN.md, v4, time.
+import { KIND } from './kinds.ts';
 import { contents, kindOf, resolve } from './model.ts';
-import type { Asset, Kind, Range, Repeat, Store } from './types.ts';
+import type { Choice, Kind, Range, Repeat, Store } from './types.ts';
 
 const MAX_DEPTH = 64;
 /** Steps a layout may take; past it the score has too many repetitions to lay out, and says so. */
@@ -10,16 +11,19 @@ export const MAX_LAYOUT_WORK = 1_000_000;
 const EPS = 1e-9;
 const ZERO: Range = { min: 0, max: 0 };
 
-export const isFill = (S: Store, id: string): boolean =>
-  kindOf(S, id) === 'silence' && resolve(S, id, 'length') === 'fill';
+/** A fill: something whose length is the time that is left. */
+export function isFill(S: Store, id: string): boolean {
+  const k = kindOf(S, id);
+  return !!k && KIND[k].lengths.includes('fill') && resolve(S, id, 'length') === 'fill';
+}
 export const repeatOf = (S: Store, id: string): Repeat => resolve(S, id, 'repeat') ?? null;
 /** The number of runs a repeat allows; 'all' is unbounded. */
 const limitOf = (rep: number | 'all'): number => (rep === 'all' ? Number.POSITIVE_INFINITY : rep);
-/** A fixed number of seconds; anything else (a range, 'fill', nothing) is 0. */
-export const secondsOf = (S: Store, id: string): number => {
+/** An exact length in seconds; null when the length is a range, a fill, or there is none. */
+export function exactOf(S: Store, id: string): number | null {
   const v = resolve(S, id, 'length');
-  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
-};
+  return typeof v === 'object' && v.min === v.max ? v.min : null;
+}
 
 export function isElastic(S: Store, id: string): boolean {
   const k = kindOf(S, id);
@@ -29,24 +33,27 @@ export function isElastic(S: Store, id: string): boolean {
   return contents(S, id).some((c) => isElastic(S, c));
 }
 
-/** A strike is an instant; media block for their length; a fill is 0 to forever. */
-function mediaRange(S: Store, id: string): Range {
+/**
+ * How long something that is not a score lasts, from the kind table: its length if the kind has
+ * one (a fill is 0 to forever), else the length of the choice it makes if its choices are timed,
+ * else an instant (a strike).
+ */
+function leafRange(S: Store, id: string): Range {
   const k = kindOf(S, id);
-  if (k === 'silence') {
+  if (!k) return ZERO;
+  const spec = KIND[k];
+  if (spec.lengths.length) {
     const len = resolve(S, id, 'length');
     if (len === 'fill') return { min: 0, max: Number.POSITIVE_INFINITY };
-    return typeof len === 'object' ? { min: len.min, max: len.max } : ZERO;
+    return len ? { min: len.min, max: len.max } : ZERO;
   }
-  if (k === 'text' || k === 'image') {
-    const s = secondsOf(S, id);
-    return { min: s, max: s };
-  }
-  if (k === 'sound') {
-    const ls = (resolve(S, id, 'sounds') ?? []).map((s) => s.length || 0);
+  if (spec.timedChoices) {
+    const ls = (resolve(S, id, 'choices') ?? []).map(choiceLength);
     return ls.length ? { min: Math.min(...ls), max: Math.max(...ls) } : ZERO;
   }
   return ZERO;
 }
+const choiceLength = (c: Choice): number => (typeof c === 'object' ? (c.length ?? 0) : 0);
 
 /** An iteration's fixed length: fills take nothing, bounded inner repeats run to their limit, unbounded once. */
 export function iterRange(S: Store, id: string, depth = 0): Range {
@@ -54,7 +61,7 @@ export function iterRange(S: Store, id: string, depth = 0): Range {
   let min = 0;
   let max = 0;
   for (const c of contents(S, id)) {
-    const r = kindOf(S, c) === 'score' ? fixedRange(S, c, depth + 1) : isFill(S, c) ? ZERO : mediaRange(S, c);
+    const r = kindOf(S, c) === 'score' ? fixedRange(S, c, depth + 1) : isFill(S, c) ? ZERO : leafRange(S, c);
     min += r.min;
     max += r.max;
   }
@@ -70,14 +77,14 @@ function fixedRange(S: Store, id: string, depth: number): Range {
 export function required(S: Store, id: string, low: boolean, depth = 0): number {
   if (kindOf(S, id) !== 'score') {
     if (isFill(S, id)) return 0;
-    const r = mediaRange(S, id);
+    const r = leafRange(S, id);
     return low ? r.min : r.max;
   }
   if (repeatOf(S, id) != null || depth > MAX_DEPTH) return 0;
   return contents(S, id).reduce((a, c) => a + required(S, c, low, depth + 1), 0);
 }
 export function range(S: Store, id: string): Range {
-  if (kindOf(S, id) !== 'score') return mediaRange(S, id);
+  if (kindOf(S, id) !== 'score') return leafRange(S, id);
   const rep = repeatOf(S, id);
   if (rep != null) {
     const it = iterRange(S, id);
@@ -116,7 +123,6 @@ export interface Item {
   /** which entry of its list was chosen, when the choice decides the length (a sound) */
   chosen?: number;
 }
-export type Choice = string | Asset;
 export interface PlayEvent {
   t: number;
   kind: Kind;
@@ -139,7 +145,6 @@ export interface LayoutOptions {
   /** a random choice from a text/image/sound list (play) */
   pick?: (id: string, n: number) => number;
 }
-const LISTS = { text: 'texts', image: 'images', sound: 'sounds' } as const;
 
 export function layout(S: Store, rootId: string, length: number, opts: LayoutOptions = {}): Layout {
   const draw = opts.draw;
@@ -171,13 +176,13 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     }
     if (isFill(S, id)) return leaf(path, id, 'fill', iter || alloc == null ? 0 : alloc, true);
     if (kind === null) throw new Error(`${id} is not a kind of anything`);
-    const r = mediaRange(S, id);
-    // a sound lasts as long as the file chosen: choose it first
-    if (kind === 'sound' && draw) {
-      const sounds = resolve(S, id, 'sounds') ?? [];
-      const chosen = sounds.length > 1 && opts.pick ? opts.pick(id, sounds.length) : 0;
-      const len = sounds[chosen]?.length ?? 0;
-      return { ...leaf(path, id, kind, len, true), lenRange: r, chosen };
+    const r = leafRange(S, id);
+    // timed choices: the length is the chosen one's, so choose first
+    if (KIND[kind].timedChoices && draw) {
+      const list = resolve(S, id, 'choices') ?? [];
+      const chosen = list.length > 1 && opts.pick ? opts.pick(id, list.length) : 0;
+      const c = list[chosen];
+      return { ...leaf(path, id, kind, c ? choiceLength(c) : 0, true), lenRange: r, chosen };
     }
     const fixed = r.min === r.max;
     const len = fixed ? r.min : draw ? draw(id, r) : r.max;
@@ -277,8 +282,8 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     item.t = t;
     if (draw && t != null && item.kind !== 'score' && item.kind !== 'fill') {
       const ev: PlayEvent = { t, kind: item.kind, id: item.id, len: item.len };
-      if (item.kind === 'text' || item.kind === 'image' || item.kind === 'sound') {
-        const list: readonly Choice[] = resolve(S, item.id, LISTS[item.kind]) ?? [];
+      if (KIND[item.kind].choice) {
+        const list: readonly Choice[] = resolve(S, item.id, 'choices') ?? [];
         const i = item.chosen ?? (opts.pick && list.length ? opts.pick(item.id, list.length) : 0);
         ev.choice = list[i] ?? null;
       }

@@ -1,10 +1,9 @@
 // Drag and drop: one pointer protocol for score items and catalog cards. A tap selects (or adds);
 // moving drags. Dropping on the notation places; dropping on the trash removes.
 import { $, el } from '../dom.ts';
-import * as K from '../score/index.ts';
-import { type Drop, drops, geom, landscape } from './notation.ts';
-import { addFromCatalog } from './sheet.ts';
-import { mutate, render, root, S, st } from './store.ts';
+import { addFromCatalog, deleteAt, moveTo } from './edit.ts';
+import { type Drop, landscape } from './notation.ts';
+import { ui } from './ui.ts';
 
 /** What is dragged: an object in the score (by path), or a catalog prototype. */
 export type Source = { path: number[] } | { proto: string };
@@ -41,6 +40,7 @@ function moveDrag(ev: PointerEvent): void {
     ev.clientY >= tr.top - 10 &&
     ev.clientY <= tr.bottom + 10;
   $('trash').classList.toggle('over', d.overTrash);
+  const { drops, ...geom } = ui.geometry;
   const notation = $('notation');
   const box = notation.getBoundingClientRect();
   const mainP = geom.land ? ev.clientX - box.left : ev.clientY - box.top;
@@ -95,9 +95,7 @@ function endDrag(): void {
   $('notation').querySelector('.dropmark')?.remove();
   const src = d.source;
   if ('path' in src && d.overTrash) {
-    st.sel = null;
-    st.sheet = false;
-    mutate(() => K.remove(S, root(), src.path), 'Deleted.');
+    deleteAt(src.path);
     return;
   }
   const drop = d.drop;
@@ -106,12 +104,7 @@ function endDrag(): void {
     addFromCatalog(src.proto, drop.score, drop.index);
     return;
   }
-  const wasSel = st.sel?.join('.') === src.path.join('.');
-  const np = mutate(() => K.move(S, root(), src.path, drop.score, drop.index));
-  if (np && wasSel) {
-    st.sel = np;
-    render();
-  }
+  moveTo(src.path, drop.score, drop.index);
 }
 
 /** Bind the pointer protocol to a container; `sourceOf` finds what a press is on. */
