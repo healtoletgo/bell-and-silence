@@ -1,5 +1,5 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
-// silences as lengths of it, a fill as three dots, scores as braces with their repeat beside them.
+// silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
 import { $, cssVar, el } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -141,7 +141,7 @@ export function renderNotation(): Geometry {
   const endMain = main;
   main += 40;
   // cross-axis geometry
-  const braceW = 16;
+  const braceW = 22;
   const axis = (land ? 72 + 32 * k : 104) + braceW * maxDepth;
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
   const place = (node: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
@@ -287,55 +287,71 @@ export function renderNotation(): Geometry {
     }
   }
   if (last && last.type !== 'event' && L.item.known !== false) stamp(endMain, L.item.len);
-  // braces: drawn beside the line, with the repeat count beside them
+  // a score inside the score: a tinted box behind its items; a repeat, an arrow back to its start
+  const backs: HTMLElement[] = [];
+  const pt = (m: number, c: number): string => {
+    const p = P(m, c);
+    return `${p.x} ${p.y}`;
+  };
   for (const b of braces) {
-    const off = braceW * (maxDepth - b.depth) + 22;
-    const c = land ? axis - off - 6 : axis - off;
-    const m1 = b.start + 8;
-    const m2 = b.end - 8;
-    const mm = (m1 + m2) / 2;
+    const inset = 5 * b.depth;
+    const m1 = b.start + 4 + inset;
+    const m2 = b.end - 4 - inset;
+    const c1 = axis - braceW * (maxDepth - b.depth) - 30;
+    const c2 = (land ? height : width) - 8 - 8 * b.depth;
     const sel = isSel(b.it);
-    const lip = 7;
-    const d = land
-      ? `M${m1} ${c + lip} Q${m1} ${c} ${m1 + 10} ${c} L${mm - 8} ${c} Q${mm} ${c} ${mm} ${c - lip} Q${mm} ${c} ${mm + 8} ${c} L${m2 - 10} ${c} Q${m2} ${c} ${m2} ${c + lip}`
-      : `M${c + lip} ${m1} Q${c} ${m1} ${c} ${m1 + 10} L${c} ${mm - 8} Q${c} ${mm} ${c - lip} ${mm} Q${c} ${mm} ${c} ${mm + 8} L${c} ${m2 - 10} Q${c} ${m2} ${c + lip} ${m2}`;
+    // the box is the score: tap it to select it, drag it to move it
+    const back = el('div', `scorebox${sel ? ' sel' : ''}`);
+    back.dataset['path'] = pathAttr(b.it.path);
+    back.title = K.displayName(S, b.it.id);
+    const a = P(m1, c1);
+    const z = P(m2, c2);
+    Object.assign(back.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${z.x - a.x}px`, height: `${z.y - a.y}px` });
+    backs.push(back);
+    if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t);
+    const rep = K.repeatOf(S, b.it.id);
+    if (rep == null) {
+      if (K.isModified(S, b.it.id)) place(el('div', 'boxmark', '·'), m1 + 10, c1 + 10);
+      continue;
+    }
+    // the return: from the score's end, back along its side, into the line at its start
+    const x = c1 + 14;
+    const top = m1 + 10;
+    const bot = m2 - 10;
+    const r = 10;
+    const tip = axis - 5;
     const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', d);
+    path.setAttribute(
+      'd',
+      `M${pt(bot, axis)} L${pt(bot, x + r)} Q${pt(bot, x)} ${pt(bot - r, x)} L${pt(top + r, x)} Q${pt(top, x)} ${pt(top, x + r)} L${pt(top, tip)} M${pt(top - 5, tip - 7)} L${pt(top, tip)} L${pt(top + 5, tip - 7)}`,
+    );
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', sel ? 'var(--sage)' : 'var(--muted)');
-    path.setAttribute('stroke-width', sel ? '2.4' : '1.3');
+    path.setAttribute('stroke', 'var(--sage)');
+    path.setAttribute('stroke-width', sel ? '2.6' : '1.6');
     path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);
-    // the brace is the score's handle: a wide invisible target along it
+    // the count sits on the arrow; the arrow is the score's handle on a touch screen
+    const label = rep === 'all' ? (b.it.iterations ? `${b.it.iterations}×` : '…×') : `${rep}×`;
+    const lb = el('div', 'replabel', label);
+    lb.dataset['path'] = pathAttr(b.it.path);
+    lb.title = rep === 'all' ? 'As many times as fit' : `Up to ${rep} times`;
+    place(lb, (top + bot) / 2, x);
     const hit = el('div', 'bracehit');
     hit.dataset['path'] = pathAttr(b.it.path);
     hit.title = K.displayName(S, b.it.id);
-    if (land) Object.assign(hit.style, { left: `${m1}px`, top: `${c - 12}px`, width: `${m2 - m1}px`, height: '26px' });
-    else Object.assign(hit.style, { left: `${c - 14}px`, top: `${m1}px`, width: '22px', height: `${m2 - m1}px` });
-    box.appendChild(hit);
-    const rep = K.repeatOf(S, b.it.id);
-    if (rep == null && b.inRep) continue;
-    const label =
-      rep == null
-        ? K.isModified(S, b.it.id)
-          ? '·'
-          : ''
-        : rep === 'all'
-          ? b.it.iterations
-            ? `${b.it.iterations}×`
-            : '…×'
-          : `${rep}×`;
-    if (!b.inRep && b.it.t != null) {
-      stamp(b.start + 8, b.it.t);
-    }
-    if (label) {
-      const lb = el('div', 'replabel', label);
-      lb.dataset['path'] = pathAttr(b.it.path);
-      lb.title =
-        rep === 'all' ? 'As many times as fit' : rep != null ? `Up to ${rep} times` : K.displayName(S, b.it.id);
-      place(lb, mm, land ? c - 12 : c - 10, land ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
-    }
+    const h1 = P(top, x - 12);
+    const h2 = P(bot, x + 12);
+    Object.assign(hit.style, {
+      left: `${h1.x}px`,
+      top: `${h1.y}px`,
+      width: `${h2.x - h1.x}px`,
+      height: `${h2.y - h1.y}px`,
+    });
+    box.insertBefore(hit, lb);
   }
   box.prepend(svg);
+  // the boxes go under the ink, deepest last
+  box.prepend(...backs);
   return { drops, land, axis, braceW };
 }

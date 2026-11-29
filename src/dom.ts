@@ -140,6 +140,31 @@ export function blurTarget(e: KeyboardEvent): void {
 /** A message as a sentence: a capital and a period. */
 export const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.+$/, '')}.`;
 /** A CSS custom property's value. */
+const leaving = new WeakMap<HTMLElement, number>();
+/** Show or hide a sheet with its slide: in, then `.open`; out, then `hidden` once the slide is done. */
+export function slide(node: HTMLElement, open: boolean): void {
+  const timer = leaving.get(node);
+  if (open) {
+    if (timer != null) clearTimeout(timer);
+    leaving.delete(node);
+    if (!node.hidden && node.classList.contains('open')) return;
+    node.hidden = false;
+    void node.offsetWidth; // start from the closed place
+    node.classList.add('open');
+    return;
+  }
+  if (node.hidden || timer != null) return;
+  node.classList.remove('open');
+  leaving.set(
+    node,
+    window.setTimeout(() => {
+      leaving.delete(node);
+      node.hidden = true;
+    }, 260),
+  );
+}
+/** Whether a sheet is open or on its way open (not hidden, not sliding out). */
+export const shown = (node: HTMLElement): boolean => !node.hidden && node.classList.contains('open');
 export const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 

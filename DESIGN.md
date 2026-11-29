@@ -533,6 +533,11 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   and its object ("Kept Dawn.", "Copied left to right."). A failed act: "Could not ‹verb›
   ‹object›: ‹reason›." A refused edit: "That would …".
 - **Icon-only controls** carry a title equal to their label.
+- **Scores inside a score** are tinted boxes behind their items (deeper ones darker); the box
+  is the score's handle. A repeat is an arrow from the score's end back to its start, with its
+  count on the arrow. No time or length on the box.
+- **Sheets** (the catalog and an item's sheet) slide in from their edge and back out. Across
+  (landscape) they run the full height at the right, over the header; close one to reach Play.
 - Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
   "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
   the catalog and lists. Kept as they are, named: Save writes a file and Keep keeps in this

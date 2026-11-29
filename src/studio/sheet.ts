@@ -3,7 +3,7 @@
 
 import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, reason, toast } from '../dom.ts';
+import { $, el, reason, slide, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
 import type { Choice, Item, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -31,8 +31,8 @@ export function catalogIds(): string[][] {
 }
 export function renderCatalog(): void {
   const cat = $('catalog');
-  cat.hidden = ui.panel !== 'catalog';
-  if (cat.hidden) return;
+  slide(cat, ui.panel === 'catalog');
+  if (ui.panel !== 'catalog') return;
   const strip = $('strip');
   strip.textContent = '';
   catalogIds().forEach((group, gi) => {
@@ -75,15 +75,15 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
 
 export function renderSheet(): void {
   const sh = $('sheet');
-  sh.hidden = !sheetOpen();
+  slide(sh, sheetOpen());
   const path = ui.sel;
-  if (sh.hidden || !path) return;
+  if (!sheetOpen() || !path) return;
   const id = doc.root ? K.at(S, doc.root, path) : null;
   const kind = id && K.get(S, id) ? K.kindOf(S, id) : null;
   if (!id || !kind) {
     ui.sel = null;
     ui.panel = 'none';
-    sh.hidden = true;
+    slide(sh, false);
     return;
   }
   const scroll = sh.scrollTop;
