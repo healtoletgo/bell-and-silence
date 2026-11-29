@@ -33,7 +33,7 @@ export const IDS = {
   pTime: 'button',
   pSession: 'fieldset',
   pBreath: 'button',
-  pBreathSound: 'button',
+  pMix: 'div',
   pHeart: 'button',
   pPause: 'button',
   pEnd: 'button',

@@ -2105,6 +2105,29 @@ body.dragging {
   font-size: var(--t-small);
   cursor: pointer;
 }
+.player .psession {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(520px, 92vw);
+}
+.player .pmix {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.player .pmix label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-caption);
+  color: var(--w-ink, #f7f2e6);
+  filter: var(--w-halo, none);
+}
+.player .pmix input {
+  width: 72px;
+  accent-color: var(--sage);
+}
 .player .psession button[aria-pressed="true"] {
   background: var(--sage);
   border-color: var(--sage);

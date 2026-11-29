@@ -59,7 +59,10 @@ const SMALL = { pitch: 2.3, lowpass: 2.6, modes: [0.6, 1, 1.3] };
 
 interface Graph {
   ctx: AudioContext;
+  /** the breath's fade, into its channel */
   out: GainNode;
+  /** the heart's fade, into its channel */
+  outHeart: GainNode;
   loops: AudioBufferSourceNode[];
   /** the breath's loudness, from the airflow */
   amp: AudioParam;
@@ -102,7 +105,7 @@ export function bodySound(seed: number): BodySound {
   let direction = 0;
 
   function build(): Graph {
-    const { ctx, master } = ensureAudio();
+    const { ctx, channels } = ensureAudio();
     const rate = ctx.sampleRate;
     const noise = (seconds: number, channels: number): AudioBuffer => {
       const b = ctx.createBuffer(channels, Math.floor(seconds * rate), rate);
@@ -141,9 +144,13 @@ export function bodySound(seed: number): BodySound {
       });
     };
     const small = window.matchMedia?.('(max-width: 600px)').matches ?? false;
+    // the fade in and out of the whole body; the breath and the heart each go to their own channel
     const out = gain(0);
     out.gain.setTargetAtTime(0.9, ctx.currentTime, EASE);
-    out.connect(master);
+    const outHeart = gain(0);
+    outHeart.gain.setTargetAtTime(0.9, ctx.currentTime, EASE);
+    out.connect(channels.breath);
+    outHeart.connect(channels.heart);
 
     // breath: the turbulence of the tract and of the outlet, always running, through mouth and nose
     const source = gain(1);
@@ -172,13 +179,14 @@ export function bodySound(seed: number): BodySound {
     const heartBus = gain(1);
     const heart = gain(0);
     const heartNoiseIn = filter('lowpass', 240, 0.7);
-    chain(heartBus, filter('lowpass', CHEST.lowpass * (small ? SMALL.lowpass : 1), 0.6), heart, out);
+    chain(heartBus, filter('lowpass', CHEST.lowpass * (small ? SMALL.lowpass : 1), 0.6), heart, outHeart);
     heartNoiseIn.connect(heartBus);
     breath.gain.setTargetAtTime(want.breath, ctx.currentTime, EASE);
     heart.gain.setTargetAtTime(want.heart, ctx.currentTime, EASE);
     return {
       ctx,
       out,
+      outHeart,
       loops,
       amp: amp.gain,
       tilt: tilt.gain,
@@ -285,8 +293,15 @@ export function bodySound(seed: number): BodySound {
       last = null;
       const now = g.ctx.currentTime;
       g.out.gain.setTargetAtTime(0, now, EASE);
+      g.outHeart.gain.setTargetAtTime(0, now, EASE);
       for (const s of g.loops) s.stop(now + 8 * EASE);
-      setTimeout(() => g.out.disconnect(), (8 * EASE + 0.1) * 1000);
+      setTimeout(
+        () => {
+          g.out.disconnect();
+          g.outHeart.disconnect();
+        },
+        (8 * EASE + 0.1) * 1000,
+      );
     },
   };
 }

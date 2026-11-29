@@ -9,14 +9,12 @@ import type { Signals } from './scene.ts';
 
 /** What the person chose for this session only; never saved into the practice. */
 export interface Session {
-  /** show the guided breath in the scene */
+  /** the guided breath, seen and heard (how loud is its channel's volume) */
   breath: boolean;
-  /** hear the breath */
-  breathSound: boolean;
-  /** hear (and see) a simulated heartbeat */
+  /** a simulated heartbeat, seen and heard */
   heart: boolean;
 }
-export const session: Session = { breath: true, breathSound: true, heart: false };
+export const session: Session = { breath: true, heart: false };
 
 /** How long a beat stays in the signals: scenes fade each one over less than this. */
 const BEAT_MS = 2500;
@@ -43,9 +41,9 @@ export class Breathing {
   }
   /**
    * One frame: `dt` seconds of the practice passed (0 while paused or preparing), `audioNow` the
-   * audio clock, `nowMs` the frame's. Returns the scene's breath and heart.
+   * audio clock (null: nothing is heard, as in the checks), `nowMs` the frame's. Returns the scene's breath and heart.
    */
-  step(dt: number, audioNow: number, nowMs: number, still: boolean): Pick<Signals, 'breath' | 'heart'> {
+  step(dt: number, audioNow: number | null, nowMs: number, still: boolean): Pick<Signals, 'breath' | 'heart'> {
     const p = this.guided;
     const same = (a: BreathPattern | null, b: BreathPattern | null): boolean =>
       a === b ||
@@ -64,7 +62,7 @@ export class Breathing {
     const ease = (e: Eased, on: boolean, seconds: number): number =>
       toward(e, on ? 1 : 0, dt || 1 / 60, still ? Math.min(seconds, 1) : seconds);
     ease(this.shown, p !== null && session.breath, cycle);
-    ease(this.heard, p !== null && session.breathSound, cycle);
+    ease(this.heard, p !== null && session.breath, cycle);
     ease(this.heart, session.heart, 2);
     if (dt > 0) {
       this.time += Math.min(dt, 1);
@@ -74,7 +72,7 @@ export class Breathing {
     for (const ev of events) if (ev.type === 'heartS1') this.beats.push(nowMs + (ev.t - this.time) * 1000);
     this.beats = this.beats.filter((t) => nowMs - t < BEAT_MS);
     // the sound is there only while something is heard and the body moves: silent, its graph is let go
-    if (this.heard.value <= 0.001 && this.heart.value <= 0.001) this.hush();
+    if (audioNow === null || (this.heard.value <= 0.001 && this.heart.value <= 0.001)) this.hush();
     else if (dt > 0) {
       this.sound ??= bodySound(1);
       this.sound.presence(this.heard.value, this.heart.value);

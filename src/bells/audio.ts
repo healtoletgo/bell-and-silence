@@ -4,13 +4,36 @@ import { type Eased, eased, toward } from '../ease.ts';
 import { DEFAULT_SHAPING, dbToLin, linToDb, type Patch, type RoomName, roomImpulse } from '../engine/index.ts';
 import { clamp01 } from '../engine/math.ts';
 
+/** What is heard, each with its own volume into the master: the bells, the breath, the heartbeat. */
+export const CHANNELS = ['bells', 'breath', 'heart'] as const;
+export type Channel = (typeof CHANNELS)[number];
 interface Audio {
   ctx: AudioContext;
   master: GainNode;
+  /** each channel's volume, into the master */
+  channels: Record<Channel, GainNode>;
   analyser: AnalyserNode;
 }
 let audio: Audio | null = null;
 let masterDb = 0;
+/** A channel's volume in dB; at VOLUME_MIN it is silent. Kept between visits. */
+export const VOLUME_MIN = -40;
+const VOLUMES_KEY = 'bellsilence.volumes';
+const volumes: Record<Channel, number> = { bells: 0, breath: -6, heart: -10, ...readVolumes() };
+function readVolumes(): Partial<Record<Channel, number>> {
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(VOLUMES_KEY) ?? '{}') as Record<string, unknown>;
+    const out: Partial<Record<Channel, number>> = {};
+    for (const c of CHANNELS) {
+      const db = v[c];
+      if (typeof db === 'number' && Number.isFinite(db)) out[c] = Math.min(0, Math.max(VOLUME_MIN, db));
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+const volumeGain = (db: number): number => (db <= VOLUME_MIN ? 0 : dbToLin(db));
 const listeners: (() => void)[] = [];
 
 interface NavigatorWithSession {
@@ -46,7 +69,18 @@ export function ensureAudio(): Audio {
     analyser.fftSize = 1024;
     master.connect(analyser);
     analyser.connect(ctx.destination);
-    audio = { ctx, master, analyser };
+    const channel = (c: Channel): GainNode => {
+      const g = ctx.createGain();
+      g.gain.value = volumeGain(volumes[c]);
+      g.connect(master);
+      return g;
+    };
+    audio = {
+      ctx,
+      master,
+      channels: { bells: channel('bells'), breath: channel('breath'), heart: channel('heart') },
+      analyser,
+    };
     // a call, Siri or another app can interrupt the context: take it back as soon as it is allowed
     ctx.onstatechange = () => {
       if (ctx.state !== 'running' && document.visibilityState === 'visible') ctx.resume().catch(() => {});
@@ -68,6 +102,19 @@ export const sampleRate = (): number => audio?.ctx.sampleRate ?? 48000;
 export function setMasterDb(db: number): void {
   masterDb = db;
   if (audio) audio.master.gain.setTargetAtTime(dbToLin(db), audio.ctx.currentTime, 0.02);
+}
+
+/** A channel's volume, dB (VOLUME_MIN is silent). */
+export const volume = (c: Channel): number => volumes[c];
+/** Set a channel's volume (dB); kept for the next visit. */
+export function setVolume(c: Channel, db: number): void {
+  volumes[c] = Math.min(0, Math.max(VOLUME_MIN, db));
+  try {
+    localStorage.setItem(VOLUMES_KEY, JSON.stringify(volumes));
+  } catch {
+    // private browsing: this visit only
+  }
+  if (audio) audio.channels[c].gain.setTargetAtTime(volumeGain(volumes[c]), audio.ctx.currentTime, 0.05);
 }
 
 const levelBuf = new Float32Array(1024);

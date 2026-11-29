@@ -245,7 +245,7 @@ test('a level glides to where it is set; the frame stays within its bounds', () 
 test('the player body keeps time at any frame rate', async () => {
   const { Breathing, session } = await import('../src/studio/breathing.ts');
   const was = { ...session };
-  Object.assign(session, { breath: true, breathSound: false, heart: false });
+  Object.assign(session, { breath: true, heart: false });
   try {
     const pattern = { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0 };
     const alone = new Body(3);
@@ -255,8 +255,8 @@ test('the player body keeps time at any frame rate', async () => {
     for (const hz of [120, 60]) {
       const b = new Breathing(3);
       b.guide(pattern);
-      let out = b.step(0, 0, 0, true);
-      for (let i = 1; i <= 7 * hz; i++) out = b.step(1 / hz, i / hz, (i * 1000) / hz, true);
+      let out = b.step(0, null, 0, true);
+      for (let i = 1; i <= 7 * hz; i++) out = b.step(1 / hz, null, (i * 1000) / hz, true);
       const at = out.breath.expansion / out.breath.presence;
       assert.ok(
         Math.abs(at - alone.frame().breath.expansion) < 0.02,

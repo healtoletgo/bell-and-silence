@@ -105,7 +105,6 @@ async function startPlayer(id: string, len: number): Promise<void> {
   // breathing is offered when the practice guides it; the heartbeat always
   const breathes = L.events.some((e) => e.kind === 'breath');
   $('pBreath').hidden = !breathes;
-  $('pBreathSound').hidden = !breathes;
   $('pSession').hidden = false;
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
@@ -444,7 +443,6 @@ export function installPlayer(): void {
   // the session's choices: for this sitting only, never saved into the practice
   const toggles = [
     ['pBreath', 'breath'],
-    ['pBreathSound', 'breathSound'],
     ['pHeart', 'heart'],
   ] as const;
   for (const [id, key] of toggles) {
@@ -453,6 +451,18 @@ export function installPlayer(): void {
       session[key] = !session[key];
       $(id).setAttribute('aria-pressed', String(session[key]));
     });
+  }
+  // each channel's volume, so the breath and the heart can sit under the bells (kept between visits)
+  const LABEL: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breath', heart: 'Heart' };
+  for (const c of B.CHANNELS) {
+    const input = el('input');
+    Object.assign(input, { type: 'range', min: String(B.VOLUME_MIN), max: '0', step: '1' });
+    input.value = String(B.volume(c));
+    input.setAttribute('aria-label', `${LABEL[c]} volume`);
+    input.addEventListener('input', () => B.setVolume(c, Number(input.value)));
+    const label = el('label', null, LABEL[c]);
+    label.appendChild(input);
+    $('pMix').appendChild(label);
   }
   $('pEnd').addEventListener('click', endNow);
   // a hidden page draws no frames, so nothing moves the body: its sound fades rather than hold where it was

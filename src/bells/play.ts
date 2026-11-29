@@ -228,7 +228,8 @@ export interface VoiceOptions {
   slot: 'A' | 'B' | null;
 }
 export function makeVoice(p: Patch, plan: Plan, opts: VoiceOptions): Voice {
-  const { ctx, master } = ensureAudio();
+  const { ctx, channels } = ensureAudio();
+  const master = channels.bells;
   const gain = ctx.createGain();
   // plan is at unit force; matching evens out bells, then force applies on top
   let g = forceGain(p);
