@@ -119,6 +119,14 @@ function hold(node: HTMLElement): void {
   holder.appendChild(node);
 }
 
+/** Where a path goes once something is inserted at `index` in the score at `score`. */
+function shifted(path: readonly number[], score: readonly number[], index: number): number[] {
+  const p = path.slice();
+  const k = score.length;
+  const at = p[k];
+  if (p.length > k && startsWith(p, score) && at !== undefined && at >= index) p[k] = at + 1;
+  return p;
+}
 /** Leave a gap where the object at `path` would stand: the carried widget fills it. */
 function hole(path: readonly number[]): void {
   for (const n of $('notation').querySelectorAll<HTMLElement>('[data-path]'))
@@ -149,17 +157,17 @@ function show(d: Drag): void {
   const src = d.source;
   const here = !!d.drop && 'path' in src && inPlace(src.path, d.drop);
   const drop = here ? null : d.drop;
+  // a copy opens the gap, so it opens where the pointer is (drops are found on the score as it
+  // was); the object's own place stays, pale, until it is dropped
   const ok =
     !!drop &&
     preview(
-      () =>
-        'proto' in src
-          ? K.insert(S, root(), drop.score, drop.index, src.proto)
-          : K.move(S, root(), src.path, drop.score, drop.index),
+      () => K.insert(S, root(), drop.score, drop.index, 'proto' in src ? src.proto : (K.at(S, root(), src.path) ?? '')),
       (at) => {
         renderHeader();
         renderNotation();
         if (at.path) hole(at.path);
+        if ('path' in src) pale(shifted(src.path, drop.score, drop.index));
       },
     );
   if (!ok && !here) d.drop = null;
