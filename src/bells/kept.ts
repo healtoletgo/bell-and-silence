@@ -1,0 +1,82 @@
+// The Workshop's bells: the row of catalog bells to load, and the kept ones with Keep and Remove.
+// The catalog itself is the studio's; this is the instrument's view of it.
+import { $, el, toast } from '../dom.ts';
+import type { Patch } from '../engine/index.ts';
+import { BUILT_IN } from '../presets.ts';
+import { onChange, origin, patch, type Slot, setPatch, state } from './state.ts';
+
+/** A catalog bell: its object id, the bell, and what it is based on. `kept` means made by Keep (so it can be removed). */
+export interface CatalogEntry {
+  id: string;
+  patch: Patch;
+  base: Patch;
+  kept: boolean;
+}
+/** The catalog of bells, as the instrument sees it. */
+export interface BellCatalog {
+  list(): CatalogEntry[];
+  /** a new kept bell from a patch and a name; its id, or null when it could not be kept */
+  keep(p: Patch, name: string): string | null;
+  remove(id: string): void;
+}
+// without a studio: the built-in bells, nothing kept
+let catalog: BellCatalog = {
+  list: () => BUILT_IN.map((p) => ({ id: p.bell.id, patch: p, base: p, kept: false })),
+  keep: () => null,
+  remove: () => {},
+};
+export function setCatalog(c: BellCatalog): void {
+  catalog = c;
+  syncKept();
+}
+const load = (e: CatalogEntry, slot: Slot = state.active): void => setPatch(e.patch, slot, { id: e.id, base: e.base });
+
+export function syncKept(): void {
+  const cur = origin().id;
+  const row = $('bells');
+  row.textContent = '';
+  const entries = catalog.list();
+  for (const e of entries) {
+    const btn = el('button', e.kept ? 'kept' : null, e.patch.bell.name);
+    btn.type = 'button';
+    btn.title = (e.patch.bell.metadata.family || '') + (e.kept ? ' · kept' : '');
+    btn.setAttribute('aria-pressed', String(cur === e.id));
+    btn.addEventListener('click', () => load(e));
+    row.appendChild(btn);
+  }
+  const kept = entries.filter((e) => e.kept);
+  const sl = $('savedList');
+  sl.textContent = '';
+  if (!kept.length)
+    sl.appendChild(el('li', 'empty', 'No kept bells yet. Keep saves this bell, with its shape, in this browser.'));
+  for (const e of kept) {
+    const li = el('li');
+    const open = el('button', 'open', e.patch.bell.name);
+    open.type = 'button';
+    open.addEventListener('click', () => load(e));
+    const del = el('button', 'del', '×');
+    del.type = 'button';
+    del.title = 'Remove from the catalog';
+    del.setAttribute('aria-label', `Remove ${e.patch.bell.name}`);
+    del.addEventListener('click', () => {
+      catalog.remove(e.id);
+      syncKept();
+    });
+    li.append(open, del);
+    sl.appendChild(li);
+  }
+}
+/** Keep: a new catalog bell; the slot becomes it, based on itself. */
+function keep(): void {
+  const p = structuredClone(patch());
+  const id = catalog.keep(p, p.bell.name);
+  if (!id) return;
+  state.origins[state.active] = { id, base: p };
+  toast(`Kept ${p.bell.name}`);
+  syncKept();
+}
+
+export function installKept(): void {
+  onChange(() => syncKept());
+  $('keep').addEventListener('click', keep);
+}

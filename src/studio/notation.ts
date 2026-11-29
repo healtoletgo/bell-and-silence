@@ -3,7 +3,8 @@
 import { $, el } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { root, S, st } from './store.ts';
+import { doc, lengthOf, needsText, root, S } from './store.ts';
+import { type Geometry, ui } from './ui.ts';
 
 // ---------- glyphs ----------
 const G: Readonly<Record<string, string>> = {
@@ -29,30 +30,25 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
   return g;
 }
 
-export const clock = (t: number): string => {
-  const s = Math.round(t);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
-export const rootLength = (): number => K.secondsOf(S, root()) || 1200;
 export const landscape = window.matchMedia('(orientation: landscape) and (min-width: 760px)');
 
 // ---------- the header ----------
 let lastLayout: Layout | null = null;
 export function renderHeader(): void {
   const r = root();
-  const L = K.layout(S, r, rootLength());
+  const L = K.layout(S, r, lengthOf(r));
   lastLayout = L;
-  $('scoreName').textContent = K.displayName(S, r) + (st.direct ? ' ·  kept' : '');
-  $('scoreName').classList.toggle('sel', !!(st.sel && st.sel.length === 0 && st.sheet));
+  $('scoreName').textContent = K.displayName(S, r) + (doc.direct ? ' ·  kept' : '');
+  $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
   const inp = $('lengthIn');
   inp.hidden = !L.elastic;
   $('lengthUnit').hidden = !L.elastic;
   $('lengthFixed').hidden = L.elastic;
   if (L.elastic) {
-    if (document.activeElement !== inp) inp.value = String(Math.round(rootLength() / 6) / 10);
+    if (document.activeElement !== inp) inp.value = String(Math.round(lengthOf(r) / 6) / 10);
   } else $('lengthFixed').textContent = K.fmtRange(K.range(S, r));
   $('needs').hidden = L.fits;
-  if (!L.fits) $('needs').textContent = `needs at least ${K.fmtLen(Math.ceil(L.required / 60) * 60)}`;
+  if (!L.fits) $('needs').textContent = needsText(L.required);
   $('play').disabled = !L.fits || !K.contents(S, r).length;
 }
 
@@ -64,13 +60,6 @@ export interface Drop {
   main: number;
   depth: number;
 }
-export interface Geometry {
-  land: boolean;
-  axis: number;
-  braceW: number;
-}
-export let drops: Drop[] = [];
-export let geom: Geometry = { land: false, axis: 0, braceW: 16 };
 
 type RowType = 'event' | 'silence' | 'fill' | 'empty';
 interface Row {
@@ -98,15 +87,16 @@ export const pathOf = (node: HTMLElement): number[] => {
   return p === '' ? [] : p.split('.').map(Number);
 };
 
-export function renderNotation(): void {
+/** Draw the notation; returns where things can be dropped on it. */
+export function renderNotation(): Geometry {
   const L = lastLayout;
-  if (!L) return;
+  if (!L) return ui.geometry;
   const box = $('notation');
   box.textContent = '';
   const land = landscape.matches;
   const rows: Row[] = [];
   const braces: Brace[] = [];
-  drops = [];
+  const drops: Drop[] = [];
   let maxDepth = 0;
   const k = land ? 1.5 : 1;
   const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
@@ -138,7 +128,6 @@ export function renderNotation(): void {
   // cross-axis geometry
   const braceW = 16;
   const axis = (land ? 120 : 104) + braceW * maxDepth;
-  geom = { land, axis, braceW };
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
   const place = (node: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
     const p = P(m, c);
@@ -193,13 +182,14 @@ export function renderNotation(): void {
   }
   const first = rows[0];
   const last = rows[rows.length - 1];
-  const isSel = (it: Item): boolean => !!st.sel && samePath(st.sel, it.path);
-  let lastStamp: number | null = null;
+  const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
+  // each time is stamped once, wherever it first appears
+  const stamped = new Set<number>();
   const stamp = (m: number, t: number | null): void => {
-    if (t == null || lastStamp === Math.round(t)) return;
-    lastStamp = Math.round(t);
+    if (t == null || stamped.has(Math.round(t))) return;
+    stamped.add(Math.round(t));
     place(
-      el('div', 'stamp', clock(t)),
+      el('div', 'stamp', K.fmtClock(t)),
       m,
       land ? axis - 62 - braceW * maxDepth - (maxDepth ? 26 : 0) : 60,
       land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
@@ -231,7 +221,11 @@ export function renderNotation(): void {
       const kind = r.it.kind;
       if ((kind === 'text' || kind === 'image' || kind === 'sound') && r.it.lenRange)
         ann.textContent = r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len);
-      const word = mod ? K.displayName(S, r.it.id).split(' · ')[1] : undefined;
+      // the length is already shown; a word says what else changed
+      const word =
+        mod && K.changedKeys(S, r.it.id).some((k) => k !== 'length')
+          ? K.displayName(S, r.it.id).split(' · ')[1]
+          : undefined;
       if (word) ann.appendChild(el('span', 'sub', word));
       if (ann.textContent) {
         ann.style.marginLeft = land ? '0' : '16px';
@@ -304,7 +298,6 @@ export function renderNotation(): void {
             : '…×'
           : `${rep}×`;
     if (!b.inRep && b.it.t != null) {
-      lastStamp = null;
       stamp(b.start + 8, b.it.t);
     }
     if (label) {
@@ -316,4 +309,5 @@ export function renderNotation(): void {
     }
   }
   box.prepend(svg);
+  return { drops, land, axis, braceW };
 }

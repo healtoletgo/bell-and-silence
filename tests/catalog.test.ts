@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { builtins } from '../src/catalog.ts';
+import { compile, MALLET_BOUNDS, POSITIVE_SHAPING } from '../src/engine/index.ts';
+import { BUILT_IN } from '../src/presets.ts';
 import * as K from '../src/score/index.ts';
 
 test('every built-in derives from a kind, and every practice fits its own length', () => {
@@ -9,9 +11,93 @@ test('every built-in derives from a kind, and every practice fits its own length
   for (const o of builtins) assert.ok(K.kindOf(S, o.id), `${o.id} has a kind`);
   for (const o of builtins) {
     if (!o.catalog || K.kindOf(S, o.id) !== 'score') continue;
-    const len = K.secondsOf(S, o.id) || 1200;
+    const len = K.exactOf(S, o.id) ?? 0;
     const L = K.layout(S, o.id, len, { draw: (_, r) => r.max, pick: () => 0 });
     assert.ok(L.fits, `${o.id} fits ${len} s`);
     if (L.elastic) assert.ok(Math.abs(L.length - len) < 1e-6, `${o.id} lasts ${L.length} s, not ${len}`);
   }
+});
+
+test('every built-in value is one its kind can have (the property table holds)', () => {
+  const S = K.createStore(builtins);
+  for (const o of builtins) {
+    const kind = K.kindOf(S, o.id);
+    assert.ok(kind, o.id);
+    for (const [key, v] of Object.entries(o.own))
+      assert.equal(K.propError(kind, key as K.PropKey, v), null, `${o.id}.${key}`);
+  }
+});
+
+test('a built-in bell object plays exactly as its preset (one conversion, no drift)', () => {
+  const S = K.createStore(builtins);
+  for (const p of BUILT_IN) {
+    const q = K.patchOf(S, `bell:${p.bell.id}`);
+    const a = compile(p, 48000);
+    const b = compile(q, 48000);
+    assert.deepEqual([...b.freq], [...a.freq], p.bell.id);
+    assert.deepEqual(
+      b.gain.map((g) => [...g]),
+      a.gain.map((g) => [...g]),
+      p.bell.id,
+    );
+    assert.equal(b.length, a.length, p.bell.id);
+    assert.equal(q.bell.name, p.bell.name, 'the object names the bell');
+  }
+});
+
+test('applyPatch writes only what differs from the prototype, and Restore is setting it back', () => {
+  const S = K.createStore(structuredClone(builtins));
+  const id = K.instantiate(S, 'bell:earth');
+  const p = K.patchOf(S, id);
+  K.applyPatch(S, id, p);
+  assert.deepEqual(Object.keys(K.obj(S, id).own), [], 'an unchanged patch changes nothing');
+  K.applyPatch(S, id, {
+    ...p,
+    shaping: { ...p.shaping, ring: 42 },
+    mallet: p.mallet && { ...p.mallet, strengthDb: -12 },
+  });
+  assert.deepEqual(Object.keys(K.obj(S, id).own).sort(), ['force', 'ring']);
+  K.applyPatch(S, id, p);
+  assert.deepEqual(Object.keys(K.obj(S, id).own), [], 'back to the prototype is a Restore');
+  const named = K.patchOf(S, id);
+  named.bell.name = 'Mine';
+  K.applyPatch(S, id, named);
+  assert.equal(K.obj(S, id).own.name, 'Mine');
+  assert.equal(K.obj(S, id).own.bell, undefined, 'the name is the object’s, not the bell’s');
+});
+
+test('version 1 objects migrate: ranges, choices, the mallet, the name', () => {
+  const m = K.migrateOwn({
+    length: 30,
+    texts: ['a'],
+    mallet: { contactDurationSeconds: 0.004, shapeExponent: 2 },
+    bell: { name: 'Old', modes: [] },
+  });
+  assert.deepEqual(m, {
+    length: { min: 30, max: 30 },
+    choices: ['a'],
+    contact: 0.004,
+    shape: 2,
+    name: 'Old',
+    bell: { name: '', modes: [] },
+  });
+  assert.deepEqual(K.migrateOwn({ images: ['data:x', { asset: 'a1', name: 'p.jpg' }] })['choices'], [
+    { name: '', src: 'data:x' },
+    { name: 'p.jpg', src: 'asset:a1' },
+  ]);
+  assert.deepEqual(K.migrateOwn({ sounds: [{ asset: 's', name: 's.mp3', length: 9 }] })['choices'], [
+    { name: 's.mp3', src: 'asset:s', length: 9 },
+  ]);
+});
+
+test('migration keeps a bell’s name when the object’s own is empty', () => {
+  assert.equal(K.migrateOwn({ name: '', bell: { name: 'Old' } })['name'], 'Old');
+});
+
+test('the property table and the engine agree on the mallet and on what must be above zero', () => {
+  for (const [k, b] of Object.entries(MALLET_BOUNDS)) {
+    const g = K.PROPS[k as 'force'];
+    assert.ok(g(b.min) && g(b.max) && !g(b.min - 1) && !g(b.max + 1), k);
+  }
+  for (const k of POSITIVE_SHAPING) assert.ok(K.PROPS[k](1) && !K.PROPS[k](0) && K.PROPS[k](null), k);
 });

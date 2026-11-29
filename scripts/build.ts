@@ -48,12 +48,10 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     },
   };
   const app = await bundle(src('main.ts'), [virtualWorker]);
-  const page = readFileSync(src('page.html'), 'utf8');
+  // head.html: the title, metadata and font links; page.html: the markup
+  const headLines = readFileSync(src('head.html'), 'utf8').trimEnd().split('\n');
+  const body = readFileSync(src('page.html'), 'utf8');
   const css = readFileSync(src('styles.css'), 'utf8');
-  // the head-like lines at the top of page.html (title, meta, links) go in the document's head
-  const lines = page.split('\n');
-  const headLines = lines.filter((l) => /^<(title|meta|link)\b/.test(l.trim()));
-  const body = lines.filter((l) => !/^<(title|meta|link)\b/.test(l.trim())).join('\n');
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
   const site = [
     '<!doctype html>',

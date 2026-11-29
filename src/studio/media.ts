@@ -1,6 +1,6 @@
 // Images and sounds people add, kept in this browser's IndexedDB. An entry in an object names its asset.
 import { ensureAudio } from '../bells/index.ts';
-import type { Asset, Choice, SoundAsset } from '../score/index.ts';
+import type { Media } from '../score/index.ts';
 
 let dbp: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
@@ -30,24 +30,26 @@ async function putAsset(blob: Blob): Promise<string> {
   return id;
 }
 const urls = new Map<string, string>();
-/** A URL to show or play an entry: the URL itself, or an object URL for its asset ('' if it is gone). */
-export async function assetUrl(entry: Choice): Promise<string> {
-  if (typeof entry === 'string') return entry;
-  const hit = urls.get(entry.asset);
+const ASSET = 'asset:';
+/** A URL to show or play media: its own URL, or an object URL for a kept file ('' if it is gone). */
+export async function mediaUrl(m: Media): Promise<string> {
+  if (!m.src.startsWith(ASSET)) return m.src;
+  const id = m.src.slice(ASSET.length);
+  const hit = urls.get(id);
   if (hit) return hit;
   const d = await db();
   const blob = await new Promise<Blob | null>((res) => {
-    const r = d.transaction('files').objectStore('files').get(entry.asset);
+    const r = d.transaction('files').objectStore('files').get(id);
     r.onsuccess = () => res(r.result instanceof Blob ? r.result : null);
     r.onerror = () => res(null);
   });
   if (!blob) return '';
   const u = URL.createObjectURL(blob);
-  urls.set(entry.asset, u);
+  urls.set(id, u);
   return u;
 }
 /** Keep an image, at most 1600 px on its long side. */
-export async function imageEntry(file: File): Promise<Asset> {
+export async function imageMedia(file: File): Promise<Media> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const cv = document.createElement('canvas');
@@ -56,10 +58,10 @@ export async function imageEntry(file: File): Promise<Asset> {
   cv.getContext('2d')?.drawImage(bmp, 0, 0, cv.width, cv.height);
   const blob = await new Promise<Blob | null>((res) => cv.toBlob(res, 'image/jpeg', 0.88));
   if (!blob) throw new Error(`Could not read ${file.name}`);
-  return { asset: await putAsset(blob), name: file.name };
+  return { name: file.name, src: ASSET + (await putAsset(blob)) };
 }
 /** Keep a sound, with its length. */
-export async function soundEntry(file: File): Promise<SoundAsset> {
+export async function soundMedia(file: File): Promise<Media> {
   const buf = await ensureAudio().ctx.decodeAudioData(await file.arrayBuffer());
-  return { asset: await putAsset(file), name: file.name, length: buf.duration };
+  return { name: file.name, src: ASSET + (await putAsset(file)), length: buf.duration };
 }

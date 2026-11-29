@@ -1,17 +1,19 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
-// The model is src/score; the bells are src/bells. DESIGN.md, v4.
+// The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, closest, el, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { bindPointer } from './drag.ts';
+import { addFromCatalog, deleteAt, openEditor } from './edit.ts';
 import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
-import { addFromCatalog, renderCatalog, renderSheet } from './sheet.ts';
-import { doUndo, library, mutate, openEditor, root, S, setRender, st, wasDamaged } from './store.ts';
+import { renderCatalog, renderSheet } from './sheet.ts';
+import { bellCatalog, doc, doUndo, lengthOf, mutate, root, S, wasDamaged } from './store.ts';
+import { setRender, ui } from './ui.ts';
 
 // ---------- home ----------
 function scoreLenText(id: string): string {
-  return K.isElastic(S, id) ? K.fmtLen(K.secondsOf(S, id)) : K.fmtRange(K.range(S, id));
+  return K.isElastic(S, id) ? K.fmtLen(lengthOf(id)) : K.fmtRange(K.range(S, id));
 }
 function renderHome(): void {
   const ol = $('practices');
@@ -25,7 +27,7 @@ function renderHome(): void {
     li.appendChild(b);
     ol.appendChild(li);
   };
-  const cont = st.root;
+  const cont = doc.root;
   if (cont && K.get(S, cont) && !K.isCatalog(S, cont) && K.isModified(S, cont))
     row(cont, 'cont', () => openEditor(cont));
   const scores = (objs: Record<string, K.Obj>): string[] =>
@@ -38,20 +40,20 @@ function renderHome(): void {
 
 // ---------- the editor ----------
 function render(): void {
-  $('home').hidden = st.view !== 'home';
-  $('editor').hidden = st.view !== 'editor';
-  if (st.view === 'home') {
+  $('home').hidden = ui.view !== 'home';
+  $('editor').hidden = ui.view !== 'editor';
+  if (ui.view === 'home') {
     renderHome();
     return;
   }
-  if (!st.root || !K.get(S, st.root)) {
-    st.view = 'home';
+  if (!doc.root || !K.get(S, doc.root)) {
+    ui.view = 'home';
     render();
     return;
   }
   try {
     renderHeader();
-    renderNotation();
+    ui.geometry = renderNotation();
   } catch (err) {
     // a score kept before a limit existed: say so, and leave the way back open
     $('notation').textContent = '';
@@ -62,58 +64,47 @@ function render(): void {
   }
   renderCatalog();
   renderSheet();
-  const open = st.catalog && !st.sheet;
+  const open = ui.panel === 'catalog';
   $('plus').classList.toggle('open', open);
   $('plus').setAttribute('aria-expanded', String(open));
 }
 function select(path: number[]): void {
-  st.sel = path;
-  st.sheet = true;
-  st.keeping = false;
+  ui.sel = path;
+  ui.panel = 'sheet';
+  ui.keeping = false;
   render();
 }
 function clearSel(): void {
-  st.sel = null;
-  st.sheet = false;
-  st.keeping = false;
+  ui.sel = null;
+  ui.panel = ui.panel === 'sheet' ? 'none' : ui.panel;
+  ui.keeping = false;
   render();
-}
-function deleteSelected(): void {
-  const p = st.sel;
-  if (!p?.length) return;
-  st.sel = null;
-  st.sheet = false;
-  mutate(() => K.remove(S, root(), p), 'Deleted.');
 }
 
 export function installStudio(): void {
   setRender(render);
-  B.setLibrary(library);
+  B.setCatalog(bellCatalog);
   installPlayer();
   $('openBells').addEventListener('click', B.openInstrument);
   $('back').addEventListener('click', () => {
-    st.view = 'home';
-    st.sel = null;
-    st.sheet = false;
-    st.catalog = false;
+    ui.view = 'home';
+    ui.sel = null;
+    ui.panel = 'none';
     render();
   });
   $('scoreName').addEventListener('click', () => select([]));
   // minutes, any amount above zero (1.5 is a minute and a half)
   $('lengthIn').addEventListener('change', () => {
-    const v = Number($('lengthIn').value) * 60;
+    const v = Math.round(Number($('lengthIn').value) * 60);
     if (!Number.isFinite(v) || v <= 0) {
       render();
       return;
     }
-    mutate(() => K.set(S, root(), 'length', Math.round(v)));
+    mutate(() => K.set(S, root(), 'length', { min: v, max: v }));
   });
-  $('play').addEventListener('click', () => playObject(root(), []));
+  $('play').addEventListener('click', () => playObject(root()));
   $('plus').addEventListener('click', () => {
-    if (st.sheet) {
-      st.sheet = false;
-      st.catalog = true;
-    } else st.catalog = !st.catalog;
+    ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
     render();
   });
   bindPointer(
@@ -127,7 +118,7 @@ export function installStudio(): void {
     },
   );
   $('canvas').addEventListener('click', (e) => {
-    if (!closest(e.target, '[data-path]') && st.sel) clearSel();
+    if (!closest(e.target, '[data-path]') && ui.sel) clearSel();
   });
   bindPointer(
     $('strip'),
@@ -145,7 +136,7 @@ export function installStudio(): void {
       closePlayer();
       return;
     }
-    if (st.view !== 'editor' || B.instrumentOpen() || playerOpen()) return;
+    if (ui.view !== 'editor' || B.instrumentOpen() || playerOpen()) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !closest(e.target, 'input,textarea')) {
       e.preventDefault();
       doUndo();
@@ -153,12 +144,11 @@ export function installStudio(): void {
     }
     if (closest(e.target, 'input,select,textarea')) return;
     if (e.key === 'Escape') {
-      if (st.sheet) st.sheet = false;
-      else if (st.catalog) st.catalog = false;
-      else if (st.sel) st.sel = null;
+      if (ui.panel !== 'none') ui.panel = 'none';
+      else if (ui.sel) ui.sel = null;
       render();
     }
-    if (e.key === 'Backspace' || e.key === 'Delete') deleteSelected();
+    if ((e.key === 'Backspace' || e.key === 'Delete') && ui.sel?.length) deleteAt(ui.sel);
   });
   landscape.addEventListener('change', render);
   render();

@@ -1,5 +1,6 @@
 // Names: lengths said plainly, and an object's display name ("Name · word" for one change).
-import { changedKeys, obj, resolve } from './model.ts';
+import { KIND } from './kinds.ts';
+import { changedKeys, kindOf, obj, resolve } from './model.ts';
 import type { PropKey, Range, Store } from './types.ts';
 
 export function fmtLen(sec: number): string {
@@ -9,6 +10,11 @@ export function fmtLen(sec: number): string {
   const s = Math.round(sec - m * 60);
   if (!s) return `${m} min`;
   return s === 60 ? `${m + 1} min` : `${m} min ${s} s`;
+}
+/** A time on the clock: 4:05. */
+export function fmtClock(t: number): string {
+  const s = Math.round(t);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 export function fmtRange(r: Range): string {
   if (r.min === r.max) return fmtLen(r.min);
@@ -23,8 +29,7 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
   switch (key) {
     case 'length': {
       const v = resolve(S, id, 'length');
-      if (v === 'fill') return 'fill';
-      return typeof v === 'object' ? fmtRange(v) : fmtLen(Number(v));
+      return v === 'fill' ? 'fill' : v ? fmtRange(v) : null;
     }
     case 'repeat': {
       const v = resolve(S, id, 'repeat');
@@ -46,23 +51,31 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
       const inh = inherited('ring');
       return typeof v === 'number' && typeof inh === 'number' ? (v < inh ? 'short' : 'long') : null;
     }
-    case 'texts':
-    case 'images':
-    case 'sounds':
-      return `own ${key}`;
+    case 'choices': {
+      const k = kindOf(S, id);
+      return k ? `own ${KIND[k].plural.toLowerCase()}` : null;
+    }
     default:
       return null;
   }
 }
 
-/** The name it is shown by; `derived` ignores its own name (what it would be called without one). */
-export function displayName(S: Store, id: string, derived = false): string {
+/** The name it is shown by: its own, or the one derived from its prototype and its changes. */
+export function displayName(S: Store, id: string): string {
+  return obj(S, id).own.name || derivedName(S, id);
+}
+/** The name it would have without a name of its own: "Base", or "Base · word" for its changes. */
+export function derivedName(S: Store, id: string): string {
   const o = obj(S, id);
-  if (o.own.name && !derived) return o.own.name;
   const base = o.proto ? displayName(S, o.proto) : o.id.charAt(0).toUpperCase() + o.id.slice(1);
-  const ch = changedKeys(S, id);
+  const ch = changedKeys(S, id).filter((k) => k !== 'name');
   const first = ch[0];
   if (first === undefined) return base;
-  const w = ch.length === 1 ? changeWord(S, id, first) : null;
+  // the mallet is two values that change together
+  const w = ch.every((k) => k === 'contact' || k === 'shape')
+    ? 'new mallet'
+    : ch.length === 1
+      ? changeWord(S, id, first)
+      : null;
   return `${base} · ${w || 'changed'}`;
 }

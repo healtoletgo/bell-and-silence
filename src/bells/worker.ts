@@ -34,7 +34,6 @@ function begin(m: RenderRequest): void {
       job: m.job,
       length: plan.length,
       channels: plan.channels,
-      sampleRate: plan.sampleRate,
     });
     active.push({
       job: m.job,

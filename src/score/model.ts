@@ -1,5 +1,6 @@
 // Prototype objects and composition. The kernel is resolve, set, restore, rebase and instantiate;
 // a score's list is localized (copied, children and all) on its first edit. DESIGN.md, v4.
+import { propError } from './kinds.ts';
 import { KINDS, type Kind, type Obj, type Own, type PropKey, type Props, type Store } from './types.ts';
 
 const has = (o: Own, key: PropKey): boolean => Object.hasOwn(o, key);
@@ -49,8 +50,16 @@ export function source(S: Store, id: string, key: PropKey): string | null {
   for (const o of walk(S, id)) if (has(o.own, key)) return o.id;
   return null;
 }
+/** Set a property. The kind must have it in that form; a value equal to what it inherits is a Restore. */
 export function set<K extends PropKey>(S: Store, id: string, key: K, v: Props[K]): void {
-  writable(S, id).own[key] = v;
+  const o = writable(S, id);
+  const kind = kindOf(S, id);
+  if (!kind) throw new Error(`${id} is not a kind of anything`);
+  const err = propError(kind, key, v);
+  if (err) throw new Error(err);
+  // a name typed is kept as typed (the shown name never falls back to a derived one)
+  if (key !== 'name' && o.proto && same(resolve(S, o.proto, key), v)) delete o.own[key];
+  else o.own[key] = v;
 }
 export function restore(S: Store, id: string, key: PropKey): void {
   delete writable(S, id).own[key];
@@ -87,7 +96,7 @@ export function basedOn(S: Store, id: string): string | null {
 }
 export const contents = (S: Store, id: string): string[] => resolve(S, id, 'contents') ?? [];
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 // a contents list that is only a copy of the inherited one is unmodified
 function sameTree(S: Store, a: string, b: string): boolean {
   if (a === b) return true;
@@ -104,19 +113,18 @@ function sameTree(S: Store, a: string, b: string): boolean {
 }
 export const ownKeys = (o: Own): PropKey[] => Object.keys(o) as PropKey[];
 
-export function isModified(S: Store, id: string): boolean {
+/** The keys it changes: its own values, except a contents list that is only a copy of the inherited one. */
+export function changedKeys(S: Store, id: string): PropKey[] {
   const o = obj(S, id);
-  for (const k of ownKeys(o.own)) {
+  return ownKeys(o.own).filter((k) => {
     if (k !== 'contents') return true;
     const inherited = o.proto ? contents(S, o.proto) : [];
     const mine = o.own.contents ?? [];
-    if (mine.length !== inherited.length || mine.some((c, i) => !sameTree(S, c, inherited[i] ?? ''))) return true;
-  }
-  return false;
+    return mine.length !== inherited.length || mine.some((c, i) => !sameTree(S, c, inherited[i] ?? ''));
+  });
 }
-export function changedKeys(S: Store, id: string): PropKey[] {
-  return ownKeys(obj(S, id).own).filter((k) => k !== 'name' && (k !== 'contents' || isModified(S, id)));
-}
+/** Modified means it changes something, its name included. */
+export const isModified = (S: Store, id: string): boolean => changedKeys(S, id).length > 0;
 
 // ---------- composition ----------
 /** A score's first edit gives it its own copy of the inherited list, children and all. */
@@ -145,35 +153,66 @@ export function at(S: Store, rootId: string, path: readonly number[]): string | 
   return id ?? null;
 }
 const clamp = (i: number, n: number): number => Math.max(0, Math.min(i, n));
-export function insert(S: Store, rootId: string, scorePath: readonly number[], index: number, protoId: string): string {
+/** What an edit leaves: the working root (Keep at the root replaces it), and the place of its result, if any. */
+export interface At {
+  root: string;
+  path: number[] | null;
+}
+/** A new instance of a prototype, in a score at an index. */
+export function insert(S: Store, rootId: string, scorePath: readonly number[], index: number, protoId: string): At {
   const sid = reach(S, rootId, scorePath);
   const list = localize(S, sid).slice();
-  const id = instantiate(S, protoId);
-  list.splice(clamp(index, list.length), 0, id);
+  const i = clamp(index, list.length);
+  list.splice(i, 0, instantiate(S, protoId));
   set(S, sid, 'contents', list);
-  return id;
+  return { root: rootId, path: [...scorePath, i] };
 }
-export function remove(S: Store, rootId: string, path: readonly number[]): string | undefined {
+/** Take an object out of its score. */
+export function remove(S: Store, rootId: string, path: readonly number[]): At {
+  if (!path.length) throw new Error('the whole score cannot be deleted from itself');
   const sid = reach(S, rootId, path.slice(0, -1));
   const list = localize(S, sid).slice();
-  const [id] = list.splice(path[path.length - 1] ?? 0, 1);
+  list.splice(path[path.length - 1] ?? 0, 1);
   set(S, sid, 'contents', list);
-  return id;
+  return { root: rootId, path: null };
+}
+/** A copy of an object, placed just after it. */
+export function duplicateAt(S: Store, rootId: string, path: readonly number[]): At {
+  if (!path.length) throw new Error('the whole score cannot be duplicated into itself');
+  const parent = path.slice(0, -1);
+  const i = path[path.length - 1] ?? 0;
+  const pid = reach(S, rootId, parent);
+  const list = localize(S, pid).slice();
+  const src = list[i];
+  if (!src) throw new Error('no object at that path');
+  list.splice(i + 1, 0, duplicate(S, src));
+  set(S, pid, 'contents', list);
+  return { root: rootId, path: [...parent, i + 1] };
+}
+/** Keep: the object becomes a named catalog prototype, and its place gets a fresh instance of it. */
+export function keepAt(S: Store, rootId: string, path: readonly number[], name: string): At {
+  const at = reach(S, rootId, path);
+  // keeping a kept prototype (open itself) keeps a copy: the original stays as it is
+  const id = obj(S, at).catalog ? duplicate(S, at) : at;
+  writable(S, id).own.name = name;
+  writable(S, id).catalog = true;
+  const fresh = instantiate(S, id);
+  if (!path.length) return { root: fresh, path: [] };
+  const parent = path.slice(0, -1);
+  const pid = reach(S, rootId, parent);
+  const list = localize(S, pid).slice();
+  list[path[path.length - 1] ?? 0] = fresh;
+  set(S, pid, 'contents', list);
+  return { root: rootId, path: path.slice() };
 }
 const startsWith = (a: readonly number[], prefix: readonly number[]): boolean =>
   a.length >= prefix.length && prefix.every((v, i) => a[i] === v);
 /** Move an object (by path) into a score (by path) at an index; it keeps its identity. Returns its new path. */
-export function move(
-  S: Store,
-  rootId: string,
-  from: readonly number[],
-  toScore: readonly number[],
-  index: number,
-): number[] | null {
+export function move(S: Store, rootId: string, from: readonly number[], toScore: readonly number[], index: number): At {
   const fromParent = from.slice(0, -1);
   const fi = from[from.length - 1] ?? 0;
   // moving into itself or its own descendants is meaningless
-  if (startsWith(toScore, from)) return null;
+  if (startsWith(toScore, from)) throw new Error('A score cannot go inside itself.');
   const id = reach(S, rootId, from);
   const sid = reach(S, rootId, fromParent);
   const list = localize(S, sid).slice();
@@ -190,7 +229,7 @@ export function move(
   const dl = localize(S, did).slice();
   dl.splice(clamp(idx, dl.length), 0, id);
   set(S, did, 'contents', dl);
-  return dest.concat([clamp(idx, dl.length - 1)]);
+  return { root: rootId, path: dest.concat([clamp(idx, dl.length - 1)]) };
 }
 /** A new object with the same proto and a copy of own; owned children are duplicated too. */
 export function duplicate(S: Store, id: string): string {

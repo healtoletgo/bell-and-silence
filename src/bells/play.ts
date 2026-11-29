@@ -24,6 +24,8 @@ interface Hooks {
   onProgress?: (fraction: number) => void;
 }
 interface Running extends Job, Hooks {
+  /** the sample rate asked for */
+  rate: number;
   pcm: Pcm | null;
   resolve: (p: Pcm) => void;
   reject: (e: Error) => void;
@@ -44,7 +46,7 @@ function onReply(m: Reply): void {
       j.pcm = {
         L: new Float32Array(m.length),
         R: m.channels === 2 ? new Float32Array(m.length) : null,
-        rate: m.sampleRate,
+        rate: j.rate,
       };
       break;
     case 'chunk':
@@ -94,7 +96,17 @@ export function render(p: Patch, sampleRate: number, audition: Audition, hooks: 
     reject = rej;
   });
   promise.catch(() => {});
-  const entry = { ...hooks, job, promise, length: 0, rendered: 0, pcm: null, resolve, reject };
+  const entry: Running = {
+    ...hooks,
+    job,
+    rate: sampleRate,
+    promise,
+    length: 0,
+    rendered: 0,
+    pcm: null,
+    resolve,
+    reject,
+  };
   jobs.set(job, entry);
   try {
     post({
@@ -117,6 +129,8 @@ export function cancel(j: Job | null): void {
 }
 
 // ---------- the cache of complete renders, keyed by everything that changes the sound ----------
+/** Complete renders kept for striking again: each is up to 3 minutes of PCM, so memory bounds the count. */
+const CACHE_RENDERS = 24;
 const cache = new Map<string, Pcm>();
 export const atUnitForce = (p: Patch): Patch => (p.mallet ? { ...p, mallet: { ...p.mallet, strengthDb: 0 } } : p);
 const forceGain = (p: Patch): number => (p.mallet ? dbToLin(p.mallet.strengthDb) : 1);
@@ -142,7 +156,7 @@ export function cached(key: string): Pcm | undefined {
 export function remember(key: string, pcm: Pcm): void {
   cache.delete(key);
   cache.set(key, pcm);
-  while (cache.size > 24) {
+  while (cache.size > CACHE_RENDERS) {
     const oldest = cache.keys().next().value;
     if (oldest === undefined) break;
     cache.delete(oldest);
@@ -166,7 +180,8 @@ const voices = new Set<Voice>();
 let lastVoice: Voice | null = null;
 export const latestVoice = (): Voice | null => lastVoice;
 
-export function stopAll(fade = 0.03): void {
+/** Hush: the one way sound ends early. A 2 s fade by default; a new strike that must not overlap uses a short one. */
+export function hush(fade = 2): void {
   const a = started();
   if (!a) return;
   const t = a.ctx.currentTime;
@@ -187,8 +202,6 @@ export function stopAll(fade = 0.03): void {
     voices.delete(v);
   }
 }
-/** Hush: the one way sound ends early, a 2 s fade. New strikes start fresh voices. */
-export const hush = (): void => stopAll(2);
 
 export interface VoiceOptions {
   /** loudness matching across bells (the Workshop's Match) */

@@ -24,8 +24,15 @@ const first = (i: number): Patch => {
   if (!p) throw new Error('no built-in bells');
   return structuredClone(p);
 };
+/** Where a slot's bell came from, and what it is based on (what Restore returns to). */
+export interface Origin {
+  /** the catalog object it is, or null for a bell not in the catalog */
+  id: string | null;
+  base: Patch;
+}
 export const state = {
   slots: { A: first(0), B: first(1) } as Record<Slot, Patch>,
+  origins: { A: { id: null, base: first(0) }, B: { id: null, base: first(1) } } as Record<Slot, Origin>,
   audition: { A: emptyAudition(), B: emptyAudition() } as Record<Slot, Audition>,
   active: 'A' as Slot,
   /** a mode id */
@@ -44,8 +51,7 @@ export const patch = (): Patch => state.slots[state.active];
 export const audition = (): Audition => state.audition[state.active];
 export const measured = (): Measured => state.measured;
 
-/** The built-in a patch was made from (variations included). */
-export const builtInOf = (p: Patch): Patch | undefined => BUILT_IN.find((b) => b.bell.id === p.bell.id.split('~')[0]);
+export const origin = (): Origin => state.origins[state.active];
 
 export interface ChangeOptions {
   /** false while a slider moves: the controls are already current */
@@ -86,10 +92,14 @@ export function setActive(slot: Slot): void {
   state.selected = null;
   changed();
 }
-export function setPatch(p: Patch, slot: Slot = state.active): void {
+/** Put a bell in a slot, with where it came from (by default: nowhere, based on itself). */
+export function setPatch(p: Patch, slot: Slot = state.active, from?: Origin): void {
   const copy = structuredClone(p);
   copy.shaping = cleanShaping(p.shaping);
   state.slots[slot] = copy;
+  state.origins[slot] = from
+    ? { id: from.id, base: structuredClone(from.base) }
+    : { id: null, base: structuredClone(copy) };
   state.audition[slot] = emptyAudition();
   if (slot === state.active) changed();
   else changed({ controls: false });
