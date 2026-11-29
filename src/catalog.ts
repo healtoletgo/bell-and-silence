@@ -320,7 +320,8 @@ score(
 score(
   'score:micropractices',
   'Sit with micropractices',
-  ['bell:earth', ['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
+  // no opening bell: the first minute's soft bell begins it
+  [['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
   { length: S(12 * 60) },
 );
 
