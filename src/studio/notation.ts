@@ -115,11 +115,66 @@ const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
 /** Changed by you: a built-in practice's own parts (its soft bells, its lines) are as it was written. */
 const changedHere = (id: string): boolean => !S.builtin[id] && K.isModified(S, id);
 
+/** Where a widget sat: its place, and its size when it has one of its own (a score's box). */
+interface Was {
+  x: number;
+  y: number;
+  w: string;
+  h: string;
+}
+const wasOf = (n: HTMLElement): Was => ({
+  x: Number.parseFloat(n.style.left) || 0,
+  y: Number.parseFloat(n.style.top) || 0,
+  w: n.style.width,
+  h: n.style.height,
+});
+const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+/**
+ * Slide each keyed widget from where it was to where it is, so space opens and closes rather than
+ * jumping; what is new fades in, and the ink fades in over the move.
+ */
+function slideFrom(box: HTMLElement, ink: SVGElement, before: Map<string, Was>): void {
+  if (still.matches || !before.size) return;
+  const ease = { duration: 220, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' };
+  const seen = new Set<string>();
+  let moved = false;
+  for (const n of box.querySelectorAll<HTMLElement>('[data-key]')) {
+    const key = n.dataset['key'] ?? '';
+    const was = seen.has(key) ? undefined : before.get(key);
+    seen.add(key);
+    if (!was) {
+      n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], ease);
+      continue;
+    }
+    const now = wasOf(n);
+    const dx = was.x - now.x;
+    const dy = was.y - now.y;
+    const sized = was.w !== now.w || was.h !== now.h;
+    if (!dx && !dy && !sized) continue;
+    moved = true;
+    const t = n.style.transform;
+    const from: Keyframe = { transform: `translate(${dx}px, ${dy}px) ${t}` };
+    const to: Keyframe = { transform: t || 'none' };
+    if (sized && was.w && was.h) {
+      Object.assign(from, { width: was.w, height: was.h });
+      Object.assign(to, { width: now.w, height: now.h });
+    }
+    n.animate([from, to], ease);
+  }
+  if (moved) ink.animate([{ opacity: 0.2 }, { opacity: 1 }], ease);
+}
+
 /** Draw the notation; returns where things can be dropped on it. */
 export function renderNotation(): Geometry {
   const L = lastLayout;
   if (!L) return ui.geometry;
   const box = $('notation');
+  // where each keyed widget was, so the redraw can slide it from there (see `slideFrom`)
+  const before = new Map<string, Was>();
+  for (const n of box.querySelectorAll<HTMLElement>('[data-key]')) {
+    const key = n.dataset['key'] ?? '';
+    if (!before.has(key)) before.set(key, wasOf(n));
+  }
   box.textContent = '';
   const land = landscape.matches;
   const rows: Row[] = [];
@@ -230,11 +285,13 @@ export function renderNotation(): Geometry {
   const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
-  const stamp = (m: number, t: number | null): void => {
+  const stamp = (m: number, t: number | null, key: string): void => {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
+    const st = el('div', 'stamp', K.fmtClock(t));
+    st.dataset['key'] = `t:${key}`;
     place(
-      el('div', 'stamp', K.fmtClock(t)),
+      st,
       m,
       land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : 60,
       land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
@@ -254,6 +311,7 @@ export function renderNotation(): Geometry {
   const node = (it: Item, sel: boolean): HTMLDivElement => {
     const n = el('div', `nrow${sel ? ' sel' : ''}`);
     n.dataset['path'] = pathAttr(it.path);
+    n.dataset['key'] = it.id;
     n.title = K.displayName(S, it.id);
     return n;
   };
@@ -269,7 +327,7 @@ export function renderNotation(): Geometry {
         place(el('div', 'empty-hint', 'empty'), mid, axis + 20, land ? 'translate(-50%, 18px)' : 'translate(0, -50%)');
         continue;
       }
-      if (!r.inRep) stamp(mid, r.it.t);
+      if (!r.inRep) stamp(mid, r.it.t, r.it.id);
       const n = node(r.it, sel);
       const mod = changedHere(r.it.id);
       n.appendChild(glyphEl(r.it.id, mod));
@@ -305,7 +363,7 @@ export function renderNotation(): Geometry {
       line(r.main, mid - 22, sel);
       line(mid + 22, r.main + r.size, sel);
       for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
-      if (!r.inRep) stamp(r.main + 6, r.it.t);
+      if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
       const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
       ownName(ann, r);
@@ -315,7 +373,7 @@ export function renderNotation(): Geometry {
       place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
     }
   }
-  if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len);
+  if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
   // a score inside the score: a tinted box behind its items; a repeat, an arrow back to its start
   const backs: HTMLElement[] = [];
   const pt = (m: number, c: number): string => {
@@ -347,6 +405,7 @@ export function renderNotation(): Geometry {
     path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);
     const lb = el('div', 'replabel', rep === 'all' ? (it.iterations ? `${it.iterations}×` : '…×') : `${rep}×`);
+    lb.dataset['key'] = `r:${it.id}`;
     lb.title = rep === 'all' ? 'As many times as fit' : `Up to ${rep} times`;
     place(lb, (top + bot) / 2, x);
     if (!handle) return;
@@ -394,16 +453,18 @@ export function renderNotation(): Geometry {
     const sel = isSel(b.it);
     // the box is the score: tap it to select it, drag it to move it
     const back = el('div', `scorebox${sel ? ' sel' : ''}`);
+    back.dataset['key'] = `b:${b.it.id}`;
     back.dataset['path'] = pathAttr(b.it.path);
     back.title = K.displayName(S, b.it.id);
     const a = P(m1, c1);
     const z = P(m2, c2);
     Object.assign(back.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${z.x - a.x}px`, height: `${z.y - a.y}px` });
     backs.push(back);
-    if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t);
+    if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t, b.it.id);
     // its name, quietly, in its far corner
     // its plain name: the repeat is on the arrow, so no change words here
     const nm = el('div', 'boxname', K.resolve(S, b.it.id, 'name') || K.displayName(S, b.it.id));
+    nm.dataset['key'] = `n:${b.it.id}`;
     if (land) place(nm, m2 - 12, c1 + 8, 'translate(-100%, 0)');
     else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     const rep = K.repeatOf(S, b.it.id);
@@ -416,5 +477,6 @@ export function renderNotation(): Geometry {
   box.prepend(svg);
   // the boxes go under the ink, deepest last
   box.prepend(...backs);
+  slideFrom(box, svg, before);
   return { drops, land, axis, braceW };
 }

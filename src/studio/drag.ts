@@ -89,7 +89,10 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
     overTrash: false,
     shown: '',
   };
-  if ('path' in source) $('trash').hidden = false;
+  if ('path' in source) {
+    $('trash').hidden = false;
+    mark(source.path);
+  }
   moveDrag(ev);
 }
 
@@ -110,31 +113,64 @@ function hold(node: HTMLElement): void {
   holder.appendChild(node);
 }
 
-/** Draw the notation for what the drag would do now: the result of the drop, pale where the object lands. */
+/** Where a path goes once something is inserted at `index` in the score at `score`. */
+function shifted(path: readonly number[], score: readonly number[], index: number): number[] {
+  const p = path.slice();
+  const k = score.length;
+  const at = p[k];
+  if (p.length > k && startsWith(p, score) && at !== undefined && at >= index) p[k] = at + 1;
+  return p;
+}
+/** Highlight the widgets of the object at exactly `path`: the one being dragged. */
+function mark(path: readonly number[]): void {
+  const key = path.join('.');
+  for (const n of $('notation').querySelectorAll<HTMLElement>('[data-path]'))
+    if (pathOf(n).join('.') === key) n.classList.add('sel');
+}
+/** A drop that would leave it where it is: just before or just after itself. */
+function inPlace(path: readonly number[], drop: Drop): boolean {
+  const parent = path.slice(0, -1);
+  const i = path[path.length - 1] ?? 0;
+  return parent.join('.') === drop.score.join('.') && (drop.index === i || drop.index === i + 1);
+}
+
+/**
+ * Draw the notation for what the drag would do now. The dragged object stays where it is,
+ * highlighted, until it is dropped; a pale copy stands where it would land.
+ */
 function show(d: Drag): void {
   const sel = ui.sel;
   ui.sel = null;
   const src = d.source;
-  const drop = d.drop;
+  const drop = d.drop && 'path' in src && inPlace(src.path, d.drop) ? null : d.drop;
+  let from = 'path' in src ? src.path : null;
   const ok =
     !!drop &&
     preview(
-      () =>
-        'proto' in src
-          ? K.insert(S, root(), drop.score, drop.index, src.proto)
-          : K.move(S, root(), src.path, drop.score, drop.index),
+      () => {
+        // a copy, made from the dragged object, so it looks the same and the original stays put
+        const proto = 'proto' in src ? src.proto : (K.at(S, root(), src.path) ?? '');
+        return K.insert(S, root(), drop.score, drop.index, proto);
+      },
       (at) => {
         renderHeader();
         renderNotation();
         if (at.path) pale(at.path);
+        if (from) from = shifted(from, drop.score, drop.index);
+        if (from) mark(from);
       },
     );
   if (!ok) {
-    // a refused drop is no drop
-    d.drop = null;
+    // no copy to show: a drop in place, a refused drop (which is then no drop), or none at all
+    if (d.drop && !drop) {
+      // in place: dropping does nothing, and that is fine
+    } else d.drop = null;
     renderHeader();
     renderNotation();
-    if (d.overTrash && 'path' in src) pale(src.path);
+    if (from) {
+      mark(from);
+      if (d.overTrash) pale(from);
+    }
   }
   hold(d.node);
   ui.sel = sel;

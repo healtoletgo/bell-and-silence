@@ -857,10 +857,14 @@ td.acts {
   background: var(--halo);
 }
 .home {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: calc(28px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 60px
-    max(20px, env(safe-area-inset-left, 0px));
+  /* home scrolls inside itself, so an overscroll bounces the list and never the hills behind it */
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(28px + env(safe-area-inset-top, 0px))
+    max(20px, env(safe-area-inset-right, 0px), calc((100% - 600px) / 2)) 60px
+    max(20px, env(safe-area-inset-left, 0px), calc((100% - 600px) / 2));
 }
 .hhead {
   display: flex;

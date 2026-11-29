@@ -540,7 +540,9 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **Sheets** are one component: a header (glyph if any, title, × to close) and a body. The
   catalog is a sheet titled "Add to the score"; + only opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
-- **Dragging** carries the widget itself (a row with its name, a catalog card, a score's box
+- **Dragging** leaves the object where it is, highlighted, until it is dropped; a pale copy stands
+  where it would land, and the score slides open and closed around it (every redraw slides
+  widgets from where they were). Dragging carries the widget itself (a row with its name, a catalog card, a score's box
   with its name). The score shows, pale, what dropping there would make: the real result, laid
   out, times and all; a drop the score would refuse shows nothing and does nothing. Dragging from
   the catalog closes it.
