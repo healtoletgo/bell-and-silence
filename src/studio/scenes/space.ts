@@ -69,7 +69,7 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
   // the body: crossing a shallow arc, cool at first and warm by the end; by Night it is the moon,
   // silver throughout. It comes in past the left edge at the start and goes out past the right at
   // the end, its glow and all
-  const moon = halfBody(s.circle) === 'moon';
+  const moon = halfBody(s) === 'moon';
   const colour = moon ? MOON_SILVER : mix(BODY[0], BODY[1], s.progress);
   const r = Math.max(7, Math.min(W, H) * 0.02);
   // its glow, with the sound

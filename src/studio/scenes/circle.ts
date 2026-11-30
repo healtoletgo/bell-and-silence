@@ -40,10 +40,15 @@ function heightOn(arc: { rise: number; set: number }, at: number): { h: number; 
   return { h: u <= up ? Math.sin((Math.PI * u) / up) : -Math.sin((Math.PI * (u - up)) / (1 - up)), u, up };
 }
 export const MOON_SILVER = rgb('#e4e9f2');
-/** The body of the half `at` is in: Day's sun or Night's moon (for a scene with no horizon). */
-export const halfBody = (at: number): 'sun' | 'moon' => (((at % 1) + 1) % 1 < 0.5 ? 'sun' : 'moon');
-/** Where the sun's noon is on the circle, the middle of its arc (the moon's is half a turn on). */
-export const NOON = (SUN_ARC.rise + SUN_ARC.set) / 2;
+/**
+ * The body of the half a session plays: Day's sun or Night's moon. Taken from where it began, so
+ * its very end (the circle back at 0) is still its own half.
+ */
+export function halfBody(s: Signals): 'sun' | 'moon' {
+  // a session begins at 0 (Day) or ½ (Night) on the circle
+  const began = Math.round(2 * (s.circle - s.progress / 2));
+  return ((began % 2) + 2) % 2 === 0 ? 'sun' : 'moon';
+}
 
 /**
  * The light in the sky over a horizon at `horizonAt(x)`: the body that is up (or, when neither is,
@@ -98,7 +103,7 @@ export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
     stars: sky.stars * (1 - 0.4 * lift_),
   };
   // this half's body: Day's is the sun, Night's the moon
-  const half = at % 1 < 0.5 ? 0 : 0.5;
+  const half = halfBody(s) === 'sun' ? 0 : 0.5;
   const arc = half ? MOON_ARC : SUN_ARC;
   const path = (k: number): { x: number; y: number } => place(arc, half + k / 2);
   const glow = { x: sun.x, y: sun.y, r, h: sun.h, colour: sunColour };

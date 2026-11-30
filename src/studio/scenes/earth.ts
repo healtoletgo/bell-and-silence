@@ -6,7 +6,7 @@ import { smooth } from '../../engine/math.ts';
 import { drawMoon } from '../moon.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { halfBody, MOON_SILVER, NOON, seeded } from './circle.ts';
+import { halfBody, MOON_SILVER, seeded } from './circle.ts';
 import { drawDeep } from './space.ts';
 
 const AIR = rgb('#a9d4ff');
@@ -441,20 +441,25 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const cx = W / 2;
   const cy = H * 0.82;
   const R = Math.min(W * 0.46, H * 0.46);
-  // the planet's own day, from the circle: 0 midnight, ½ noon. By Day the face turns from dawn
-  // through noon to dusk; by Night from dusk through midnight to dawn
-  const q = (((s.circle - NOON + 0.5) % 1) + 1) % 1;
+  // the planet's own day (0 midnight, ½ noon), once round over the practice. By Day it begins and
+  // ends in night with noon between; by Night it begins and ends in full day with midnight between
+  const night = halfBody(s) === 'moon';
+  const along = s.progress;
+  const q = (along + (night ? 0.5 : 0)) % 1;
   // where the sun is, seen from here (x right, y down, z toward us): behind the planet at midnight
-  const towards = (k: number): V3 => {
-    const turn = (-180 + 360 * k) * RAD;
-    // a little above at noon and level at midnight, so night is whole about midnight
-    const tilt = 0.3 * Math.sin(Math.PI * k);
-    return { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
-  };
-  const sun = towards(q);
-  if (halfBody(s.circle) === 'sun') drawTheSun(g, s, sun, cx, cy, R);
-  // by Night the moon crosses far off as the sun does by Day
-  else drawTheMoon(g, s, towards((q + 0.5) % 1), cx, cy, R);
+  const turn = (-180 + 360 * q) * RAD;
+  // a little above at noon and level at midnight, so night is whole about midnight
+  const tilt = 0.3 * Math.sin(Math.PI * q);
+  const sun: V3 = { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
+  if (!night) drawTheSun(g, s, sun, cx, cy, R);
+  // by Night the moon goes once round the planet on its night side, opposite the sun: beyond the
+  // planet (and above it, its orbit tilted) at the start and the end, behind us at midnight
+  else {
+    const a = 2 * Math.PI * along;
+    const m = { x: Math.sin(a), y: -0.5 * Math.cos(a), z: -Math.cos(a) };
+    const n = Math.hypot(m.x, m.y, m.z);
+    drawTheMoon(g, s, { x: m.x / n, y: m.y / n, z: m.z / n }, cx, cy, R);
+  }
 
   // the air: a halo whose reach and brightness swell with the breath (and a little with the sound),
   // dimming as night comes
