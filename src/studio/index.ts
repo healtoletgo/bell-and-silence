@@ -8,7 +8,6 @@ import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
-import { moonPhase } from './moon.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
@@ -108,11 +107,11 @@ function clearSel(): void {
   render();
 }
 
-/** The switch on Home: the sun by day, tonight's moon by night; a tap fades to the other. */
+/** The switch on Home: the sun by day, a thin crescent moon by night (read at once as the moon); a tap fades to the other. */
 function renderThemeSwitch(): void {
   const b = $('theme');
   const t = theme();
-  b.innerHTML = t === 'day' ? SUN_ICON : moonIcon(moonPhase(Date.now()));
+  b.innerHTML = t === 'day' ? SUN_ICON : moonIcon(0.15);
   const said = t === 'day' ? 'Day. Switch to night.' : 'Night. Switch to day.';
   b.title = said;
   b.setAttribute('aria-label', said);

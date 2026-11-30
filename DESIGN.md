@@ -920,7 +920,7 @@ way to switch on Home; the change a fade, not a cut.
   decides. The stylesheet's `data-theme` values become `day` and `night`, so code and screen say
   the same word.
 - **The switch is one icon on Home**, at the top right: the sun by day, the moon by night (the
-  moon in tonight's phase). Hover says "Day. Tap for night." / "Night. Tap for day." Nowhere else:
+  moon as a thin crescent, which reads as the moon at a glance more surely than a gibbous one). Hover says "Day. Tap for night." / "Night. Tap for day." Nowhere else:
   a session keeps the sky it began with.
 - **The change fades:** the whole page crossfades over about a second (the View Transitions API;
   where there is none, it changes at once). Reduced motion: at once.
