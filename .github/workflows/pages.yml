@@ -30,5 +30,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/site
+      # the artifact just uploaded is not always listed at once; deploy-pages looks it up by name
+      # and fails when it is not there yet (seen three times in a day), so give the listing a moment
+      - run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v4
