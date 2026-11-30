@@ -5,6 +5,7 @@ import './env.ts';
 import data from 'virtual:guide-data';
 import { el } from '../dom.ts';
 import { ICONS, type IconName, iconButton } from '../icons.ts';
+import { createNebulaRenderer, FAMILIES, type Nebula } from '../nebula/index.ts';
 import * as K from '../score/index.ts';
 import { renderList, type Section } from '../studio/catalog.ts';
 import { glyphEl } from '../studio/notation.ts';
@@ -366,10 +367,137 @@ function screens(): void {
   }
 }
 
+// ---------- nebulae: the families, and an explorer with every dial ----------
+type Family = keyof typeof FAMILIES;
+function nebulae(): void {
+  const grid = slot('nebula-families');
+  const box = slot('nebula-explorer');
+  const said = slot('nebula-backend');
+  if (!grid || !box || !said) return;
+  const r = createNebulaRenderer();
+  said.textContent =
+    r.backend() === 'webgl2'
+      ? 'Drawn here by WebGL2, as in the player. The breath swells them; time moves their texture.'
+      : `This browser cannot draw nebulae (${r.problem?.message ?? 'no WebGL2'}); Space shows soft fields of colour instead.`;
+  if (r.backend() !== 'webgl2') return;
+  const dpr = devicePixelRatio;
+  const canvas = (w: number, h: number): CanvasRenderingContext2D | null => {
+    const c = document.createElement('canvas');
+    c.width = w * dpr;
+    c.height = h * dpr;
+    c.style.width = `${w}px`;
+    c.style.height = `${h}px`;
+    const g = c.getContext('2d');
+    g?.scale(dpr, dpr);
+    return g;
+  };
+  let seed = 1;
+  // the families, each at the explorer's seed
+  const cells = (Object.keys(FAMILIES) as Family[]).map((name) => {
+    const fig = el('figure');
+    const g = canvas(220, 140);
+    if (g) fig.appendChild(g.canvas);
+    const pick = el('button', 'quiet', name);
+    pick.type = 'button';
+    pick.addEventListener('click', () => {
+      family.value = name;
+      rebuild();
+    });
+    fig.appendChild(el('figcaption')).appendChild(pick);
+    grid.appendChild(fig);
+    return { name, g };
+  });
+  // the explorer: a family, a seed, and every dial of the nebula it makes
+  const big = canvas(560, 340);
+  const controls = el('div', 'nebdials');
+  const family = el('select');
+  for (const name of Object.keys(FAMILIES)) family.appendChild(new Option(name, name));
+  const seedField = el('input');
+  Object.assign(seedField, { type: 'number', min: '1', step: '1', value: '1' });
+  seedField.setAttribute('aria-label', 'Seed');
+  const another = el('button', 'quiet', 'Another seed');
+  another.type = 'button';
+  const row = (label: string, ...kids: HTMLElement[]): void => {
+    const l = el('label', 'nebrow');
+    l.append(el('span', null, label), ...kids);
+    controls.appendChild(l);
+  };
+  row('Family', family);
+  row('Seed', seedField, another);
+  /** dial name, read from and written to a nebula, with its range */
+  const DIALS: [string, number, number, (n: Nebula) => number, (n: Nebula, v: number) => Nebula][] = [
+    ['Size', 0.1, 0.9, (n) => n.place.size, (n, v) => ({ ...n, place: { ...n.place, size: v } })],
+    ['Aspect', 0.4, 3, (n) => n.place.aspect, (n, v) => ({ ...n, place: { ...n.place, aspect: v } })],
+    ['Turn', -3.14, 3.14, (n) => n.place.angle, (n, v) => ({ ...n, place: { ...n.place, angle: v } })],
+    ['Warp', 0, 1.5, (n) => n.turbulence.warp, (n, v) => ({ ...n, turbulence: { ...n.turbulence, warp: v } })],
+    ['Clumps', 0, 1, (n) => n.turbulence.broad, (n, v) => ({ ...n, turbulence: { ...n.turbulence, broad: v } })],
+    ['Grain', 0, 1, (n) => n.turbulence.fine, (n, v) => ({ ...n, turbulence: { ...n.turbulence, fine: v } })],
+    ['Strands', 0, 1, (n) => n.turbulence.strands, (n, v) => ({ ...n, turbulence: { ...n.turbulence, strands: v } })],
+    ['Glow', 0, 2, (n) => n.colour.glow, (n, v) => ({ ...n, colour: { ...n.colour, glow: v } })],
+    ['Absorption', 0, 4, (n) => n.colour.absorption, (n, v) => ({ ...n, colour: { ...n.colour, absorption: v } })],
+    ['Core', 0, 2, (n) => n.colour.core, (n, v) => ({ ...n, colour: { ...n.colour, core: v } })],
+    ['Breathing', 0, 1, (n) => n.motion.breathing, (n, v) => ({ ...n, motion: { ...n.motion, breathing: v } })],
+    ['Evolution', 0, 0.3, (n) => n.motion.evolution, (n, v) => ({ ...n, motion: { ...n.motion, evolution: v } })],
+    ['Drift', 0, 0.3, (n) => n.motion.drift, (n, v) => ({ ...n, motion: { ...n.motion, drift: v } })],
+  ];
+  const sliders = DIALS.map(([label, min, max]) => {
+    const input = el('input');
+    Object.assign(input, { type: 'range', min: String(min), max: String(max), step: String((max - min) / 200) });
+    const shown = el('output');
+    input.addEventListener('input', () => {
+      shown.textContent = Number(input.value).toFixed(2);
+    });
+    row(label, input, shown);
+    return { input, shown };
+  });
+  box.append(controls);
+  if (big) box.appendChild(big.canvas);
+  let base: Nebula = FAMILIES['Diffuse Cloud'](1);
+  /** the family at this seed, its dials set to its own values */
+  function rebuild(): void {
+    seed = Math.max(1, Math.round(Number(seedField.value)) || 1);
+    base = FAMILIES[family.value as Family](seed);
+    DIALS.forEach(([, , , read], i) => {
+      const s = sliders[i];
+      if (!s) return;
+      s.input.value = String(read(base));
+      s.shown.textContent = read(base).toFixed(2);
+    });
+  }
+  const current = (): Nebula =>
+    DIALS.reduce((n, [, , , , write], i) => write(n, Number(sliders[i]?.input.value ?? 0)), base);
+  family.addEventListener('change', rebuild);
+  seedField.addEventListener('change', rebuild);
+  another.addEventListener('click', () => {
+    seedField.value = String(seed + 1);
+    rebuild();
+  });
+  rebuild();
+  const t0 = performance.now();
+  const draw = (g: CanvasRenderingContext2D, n: Nebula, W: number, H: number, now: number): void => {
+    const breath = 0.5 + 0.5 * Math.sin((now - t0) / 1600);
+    g.fillStyle = '#05060d';
+    g.fillRect(0, 0, W, H);
+    // the shared canvas comes back each time: drawn at once, before the next render
+    const c = r.render([n], { time: now / 1000, breath, W, H, still: false });
+    if (c) g.drawImage(c, 0, 0, W, H);
+  };
+  const frame = (now: number): void => {
+    // only while the view is shown
+    if (!box.closest('[data-view]')?.hasAttribute('hidden')) {
+      for (const c of cells) if (c.g) draw(c.g, FAMILIES[c.name](seed), 220, 140, now);
+      if (big) draw(big, current(), 560, 340, now);
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
 colours();
 type();
 census();
 icons();
 components();
 screens();
+nebulae();
 route();

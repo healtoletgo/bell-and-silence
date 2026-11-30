@@ -538,3 +538,40 @@ body {
     grid-template-columns: 120px 1fr 30px;
   }
 }
+
+/* ---------- nebulae ---------- */
+.nebgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.nebgrid figure {
+  margin: 0;
+}
+.nebgrid canvas,
+.nebexplore canvas {
+  display: block;
+  border-radius: 8px;
+}
+.nebexplore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.nebdials {
+  display: grid;
+  gap: 6px;
+  min-width: 260px;
+}
+.nebrow {
+  display: grid;
+  grid-template-columns: 84px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.nebrow output {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
