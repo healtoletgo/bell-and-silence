@@ -48,6 +48,8 @@ interface Playing {
   meter: B.Meter;
   ripples: number[];
   tick: number;
+  /** moves the body while the page is hidden (no frames are drawn then) */
+  hiddenTick: number;
 }
 let player: Playing | null = null;
 let frame = 0;
@@ -98,6 +100,7 @@ async function startPlayer(id: string, len: number): Promise<void> {
     meter: B.meter(),
     ripples: [],
     tick: 0,
+    hiddenTick: 0,
   };
   player = p;
   $('player').hidden = false;
@@ -122,6 +125,7 @@ async function startPlayer(id: string, len: number): Promise<void> {
   p.tick = window.setInterval(() => {
     if (p.run) scheduleSounds(p, p.run);
   }, 250);
+  p.hiddenTick = window.setInterval(breatheHidden, 100);
   runFrom(p, 0, LEAD);
 }
 
@@ -286,6 +290,35 @@ function wordsBox(e: HTMLElement): DOMRect | null {
   return b.width && b.height ? b : null;
 }
 
+/** Played through: the position at the end and the clock past it. */
+function isComplete(p: Playing, t: number): boolean {
+  const total = p.L.length || 0;
+  return total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
+}
+/** The body, guided by the breath the practice has reached, moved on by `dt` (it is heard as it moves). */
+function breathe(p: Playing, t: number, dt: number, nowMs: number): ReturnType<Breathing['step']> {
+  const bi = lastAt(p, t, 'breath');
+  // once the practice is complete the breath settles and falls quiet with the stage
+  const breathId = bi >= 0 && !isComplete(p, t) ? (p.L.events[bi]?.id ?? '') : null;
+  p.body.guide(
+    breathId ? K.breathOf(S, breathId) : null,
+    breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
+  );
+  return p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
+}
+/**
+ * A hidden page draws no frames, but the practice is still heard: while hidden, a timer moves the
+ * body on in their place (the bells are already on the audio clock).
+ */
+function breatheHidden(): void {
+  const p = player;
+  if (!p || !document.hidden || $('player').hidden) return;
+  const nowMs = performance.now();
+  const dt = lastMs ? (nowMs - lastMs) / 1000 : 0;
+  lastMs = nowMs;
+  breathe(p, posOf(p), dt, nowMs);
+}
+
 function drawPlayer(nowMs: number): void {
   const p = player;
   if (!p || $('player').hidden) {
@@ -324,17 +357,10 @@ function drawPlayer(nowMs: number): void {
   renderControls();
   const level = B.meterStep(p.meter, dt);
   p.ripples = p.ripples.filter((r0) => nowMs - r0 < 4200);
-  const bi = lastAt(p, t, 'breath');
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
-  const complete = total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
-  // once the practice is complete the breath settles and falls quiet with the stage
-  const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
-  p.body.guide(
-    breathId ? K.breathOf(S, breathId) : null,
-    breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
-  );
-  const body = p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
+  const complete = isComplete(p, t);
+  const body = breathe(p, t, dt, nowMs);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
     strikes: p.ripples,
@@ -402,6 +428,7 @@ function stopPlayer(silent: boolean): void {
   if (!p) return;
   player = null;
   clearInterval(p.tick);
+  clearInterval(p.hiddenTick);
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)
   endRun(p, silent ? 0.03 : HUSH);
   if (!silent) B.hush(HUSH);
@@ -441,10 +468,6 @@ export function installPlayer(): void {
     reflect(c, input);
     $('pSession').appendChild(input);
   }
-  // a hidden page draws no frames, so nothing moves the body: its sound fades rather than hold where it was
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) player?.body.hush();
-  });
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();
