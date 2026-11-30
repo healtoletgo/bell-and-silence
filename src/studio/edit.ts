@@ -54,10 +54,7 @@ export function openScore(id: string): void {
 export function openKept(id: string): void {
   const kind = K.kindOf(S, id);
   if (kind === 'score') openScore(id);
-  else if (kind === 'bell')
-    B.workshop(K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
-      mutate(() => K.applyPatch(S, id, p), `Changed ${K.displayName(S, id)} everywhere it is used.`),
-    );
+  else if (kind === 'bell') B.strikeBell(K.patchOf(S, id));
 }
 
 const selId = (): string | null => (ui.sel && doc.root ? K.at(S, doc.root, ui.sel) : null);

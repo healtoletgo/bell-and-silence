@@ -28,8 +28,8 @@ function renderHome(): void {
     c.onclick = () => openEditor(cont);
   }
   renderList($('homeList'), {
-    sections: ['practice', 'piece', 'bell'],
-    tap: (id) => (K.kindOf(S, id) === 'bell' ? B.openBell(K.patchOf(S, id)) : openScore(id)),
+    sections: ['practice', 'piece'],
+    tap: (id) => openScore(id),
     changed: (id) => {
       const d = draftOf(id);
       return !!d && K.isModified(S, d);
@@ -225,7 +225,9 @@ export function installStudio(): void {
     }
     if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
     if (e.key === 'Escape') {
-      // Esc undoes one level: the open sheet, then the selection, then the editor itself (Back)
+      // Esc undoes one level: the open sheet, then the selection, then the editor itself (Back);
+      // a bell ringing from its sheet is hushed
+      B.hush();
       if (ui.panel !== 'none') ui.panel = 'none';
       else if (ui.sel) ui.sel = null;
       else ui.view = 'home';
@@ -233,6 +235,11 @@ export function installStudio(): void {
     }
     if (closest(e.target, KEY_OWNERS)) return;
     if ((e.key === 'Backspace' || e.key === 'Delete') && ui.sel?.length) deleteAt(ui.sel);
+    // Space strikes the bell whose sheet is open
+    if (e.key === ' ' && sheetOpen() && ui.sel && K.kindOf(S, K.at(S, root(), ui.sel) ?? '') === 'bell') {
+      e.preventDefault();
+      B.strikeShown();
+    }
   });
   landscape.addEventListener('change', render);
   // the score fits the canvas's width, so lay it out again when that changes (a window resized, or

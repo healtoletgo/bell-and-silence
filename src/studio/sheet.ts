@@ -159,7 +159,10 @@ export function renderSheet(): void {
   const sh = $('sheet');
   slide(sh, sheetOpen());
   const path = ui.sel;
-  if (!sheetOpen() || !path) return;
+  if (!sheetOpen() || !path) {
+    B.detachBell();
+    return;
+  }
   const id = doc.root ? K.at(S, doc.root, path) : null;
   const kind = id && K.get(S, id) ? K.kindOf(S, id) : null;
   if (!id || !kind) {
@@ -227,7 +230,15 @@ export function renderSheet(): void {
   // then its properties, one line each, and a quiet line of notes
   for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
   notesLine(c);
+  // a bell's details continue down its sheet: shape, pictures, partials, recording
+  if (kind === 'bell')
+    B.attachBell(sh, K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
+      mutate(() => K.applyPatch(S, K.reach(S, root(), path), p)),
+    );
+  else B.detachBell();
   actions(c);
+  // across, its inner edge drags to make it wider (a double-click toggles wide), to study a bell
+  sh.appendChild(widener());
   sh.scrollTop = scroll;
 }
 
@@ -287,7 +298,9 @@ function header(c: Ctx): HTMLElement {
       );
   }
   head.append(
-    iconButton('play', c.kind === 'bell' ? 'Strike' : 'Play', () => playObject(c.id)),
+    c.kind === 'bell'
+      ? iconButton('play', 'Strike (Space)', () => B.strikeShown())
+      : iconButton('play', 'Play', () => playObject(c.id)),
     iconButton('close', 'Close', () => {
       ui.panel = 'none';
       render();
@@ -337,7 +350,7 @@ function kinStrip(c: Ctx): void {
   // based on one of yours: open it, or delete it (what is based on it keeps a copy)
   if (base && S.user[base]) {
     const links = el('div', 'links');
-    if (c.kind === 'score' || c.kind === 'bell') {
+    if (c.kind === 'score') {
       const open = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
       open.type = 'button';
       open.title = 'Open your own itself; everything based on it changes with it';
@@ -357,8 +370,22 @@ function kinStrip(c: Ctx): void {
 
 /** Its notes: a quiet line under its properties, written in place. */
 function notesLine(c: Ctx): void {
-  const inp = el('input', 'snotes');
-  inp.type = 'text';
+  // it wraps, and grows as it is written: nothing scrolls off the side
+  const inp = el('textarea', 'snotes');
+  inp.rows = 1;
+  const grow = (): void => {
+    inp.style.height = 'auto';
+    inp.style.height = `${inp.scrollHeight}px`;
+  };
+  inp.addEventListener('input', grow);
+  requestAnimationFrame(grow);
+  // one paragraph: Enter ends it
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      inp.blur();
+    }
+  });
   inp.value = K.resolve(S, c.id, 'notes') ?? '';
   inp.placeholder = 'Notes';
   inp.setAttribute('aria-label', 'Notes');
@@ -377,21 +404,39 @@ function notesLine(c: Ctx): void {
   c.sheet.appendChild(d);
 }
 
-/** The foot: Duplicate and Delete (and, for a bell, its Workshop). */
+/** The sheet's inner edge, across: drag it to make the sheet wider or narrower; a double-click toggles wide. */
+const SHEET_W = '--sheet-w';
+function widener(): HTMLElement {
+  const g = el('div', 'widen');
+  g.title = 'Drag to make it wider; double-click for wide';
+  g.setAttribute('aria-hidden', 'true');
+  const setW = (px: number | null): void => {
+    const root = document.documentElement;
+    if (px == null) root.style.removeProperty(SHEET_W);
+    else root.style.setProperty(SHEET_W, `${Math.round(Math.min(window.innerWidth * 0.85, Math.max(320, px)))}px`);
+  };
+  g.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    document.body.classList.add('widening');
+    const move = (m: PointerEvent): void => setW(window.innerWidth - m.clientX);
+    const up = (): void => {
+      g.removeEventListener('pointermove', move);
+      document.body.classList.remove('widening');
+    };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', up, { once: true });
+    g.addEventListener('pointercancel', up, { once: true });
+  });
+  g.addEventListener('dblclick', () => {
+    const wide = document.documentElement.style.getPropertyValue(SHEET_W);
+    setW(wide ? null : window.innerWidth * 0.7);
+  });
+  return g;
+}
+/** The foot: Duplicate and Delete. */
 function actions(c: Ctx): void {
   const acts = el('div', 'actions2');
-  if (c.kind === 'bell') {
-    const at = c.path.slice();
-    const ws = el('button', 'quiet', 'Workshop');
-    ws.type = 'button';
-    ws.title = 'Shape this bell in the Workshop';
-    ws.addEventListener('click', () =>
-      B.workshop(K.patchOf(S, c.id), K.basePatchOf(S, c.id), (p) =>
-        mutate(() => K.applyPatch(S, K.reach(S, root(), at), p)),
-      ),
-    );
-    acts.appendChild(ws);
-  }
   const yours = c.isRoot && !isDraft(c.id);
   if (!c.isRoot) acts.appendChild(iconButton('copy', 'Duplicate', () => duplicateAt(c.path)));
   if (yours) acts.appendChild(iconButton('copy', 'Duplicate', duplicateRoot));

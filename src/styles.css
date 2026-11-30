@@ -1157,7 +1157,7 @@ td.acts {
   }
   /* across, the panel is at the right, full height: the whole editor, its header too, narrows */
   .editor.paneled {
-    right: min(400px, 44vw);
+    right: var(--sheet-w, min(400px, 44vw));
   }
   .editor.paneled .canvas {
     margin-bottom: 0;
@@ -1801,6 +1801,11 @@ body.dragging {
 }
 .snotes {
   flex: 1;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  line-height: 1.4;
+  min-width: 0;
   border: 0;
   border-bottom: 1px solid transparent;
   background: none;
@@ -2060,7 +2065,7 @@ body.dragging {
   .sheet {
     top: 0;
     left: auto;
-    width: min(400px, 44vw);
+    width: var(--sheet-w, min(400px, 44vw));
     max-height: none;
     border-radius: 0;
     box-shadow:
@@ -2660,4 +2665,87 @@ body.dragging {
 }
 #home.covered .hills {
   display: block;
+}
+
+/* ---------- a bell in its sheet: its details in folds, under its properties ---------- */
+.bellmore {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.bfold {
+  border-bottom: 1px solid var(--line);
+}
+.bfold > summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--t-small);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  list-style: none;
+}
+.bfold > summary::after {
+  content: " ›";
+}
+.bfold[open] > summary::after {
+  content: " ⌄";
+}
+.bfold > summary:hover {
+  color: var(--ink);
+}
+.bfold[open] {
+  padding-bottom: 12px;
+}
+.bfold .lede {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.bfold canvas {
+  width: 100%;
+  display: block;
+}
+.bfold section > h3 {
+  font-size: var(--t-small);
+  color: var(--muted);
+  font-weight: 400;
+  margin: 8px 0 4px;
+}
+.ctl[hidden],
+details.sec[hidden] {
+  display: none !important;
+}
+/* the sheet's inner edge, across: a grip to widen it */
+.widen {
+  display: none;
+}
+@media (orientation: landscape) {
+  .widen {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: var(--sheet-w, min(400px, 44vw));
+    width: 10px;
+    margin-right: -5px;
+    cursor: ew-resize;
+    z-index: 6;
+  }
+  .widen:hover {
+    background: linear-gradient(
+      to right,
+      transparent 4px,
+      color-mix(in srgb, var(--sage) 50%, transparent) 4px 6px,
+      transparent 6px
+    );
+  }
+}
+/* while it is dragged wider, nothing eases: the sheet and the score follow the pointer */
+body.widening .editor,
+body.widening .sheet {
+  transition: none !important;
+}
+body.widening {
+  cursor: ew-resize;
+  user-select: none;
 }

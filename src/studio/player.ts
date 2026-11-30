@@ -64,7 +64,7 @@ const HUSH = 2;
 
 /** Play any object: a bell in the bell player, anything else in the player. */
 export function playObject(id: string): void {
-  if (K.kindOf(S, id) === 'bell') B.openPlayer(K.patchOf(S, id));
+  if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
   // played as the whole: a score gets its own length (anything else ignores it)
   else void startPlayer(id, lengthOf(id));
 }

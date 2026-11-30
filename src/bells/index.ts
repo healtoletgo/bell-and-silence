@@ -1,7 +1,7 @@
 // The bell instrument: the room (one bell to strike, its mallets and bells) and the Workshop behind
 // it. The studio opens them as overlays and strikes prepared bells on the audio clock.
 
-import { $, blurTarget, closest, KEY_OWNERS, toast } from '../dom.ts';
+import { $, blurTarget, closest, el, KEY_OWNERS, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { varyBell } from '../engine/index.ts';
 import { installUnlock, setMasterDb } from './audio.ts';
@@ -11,7 +11,7 @@ import { installFiles } from './files.ts';
 import { minus } from './format.ts';
 import { installKept } from './kept.ts';
 import { hush } from './play.ts';
-import { changed, origin, patch, SLOTS, setActive, setPatch, state } from './state.ts';
+import { changed, onChange, origin, patch, SLOTS, setActive, setPatch, state } from './state.ts';
 import { installViews, redrawPictures } from './views.ts';
 
 export {
@@ -86,6 +86,99 @@ export function workshop(p: Patch, base: Patch, done: (p: Patch) => void): void 
   workshopDone = done;
   setWorkshop(true);
 }
+// ---------- a bell in a sheet ----------
+// The sheet shows one bell: its shape, its pictures, its partials and a recording, in folds under
+// its properties. The bell is slot A; what the folds change goes back through `onEdit`, which
+// writes it into the score. Pitch, ring, force and the mallet are the sheet's own pills, so they
+// are not repeated here.
+let attached: ((p: Patch) => void) | null = null;
+let attaching = false;
+let shownKey = '';
+let foldsEl: HTMLElement | null = null;
+const SHEET_OWNS = new Set(['pitch', 'ring', 'strengthDb', 'contactDurationSeconds']);
+function folds(): HTMLElement {
+  if (foldsEl) return foldsEl;
+  const box = el('div', 'bellmore');
+  const fold = (title: string, hint: string, open: boolean, ...nodes: (Node | null)[]): void => {
+    const d = el('details', 'bfold');
+    d.open = open;
+    const s = el('summary', null, title);
+    s.title = hint;
+    d.appendChild(s);
+    for (const n of nodes) if (n) d.appendChild(n);
+    box.appendChild(d);
+  };
+  const controls = $('controls');
+  for (const row of controls.querySelectorAll<HTMLElement>('.ctl'))
+    if (SHEET_OWNS.has(row.dataset['key'] ?? '')) row.hidden = true;
+  // a section left with nothing shown (the strike: force and hardness are the sheet's) goes
+  for (const d of controls.querySelectorAll<HTMLDetailsElement>('details.sec'))
+    if (![...d.querySelectorAll<HTMLElement>('.ctl')].some((r) => !r.hidden)) d.hidden = true;
+  const vary = $('vary');
+  vary.parentElement?.removeAttribute('class');
+  fold('Shape', 'Brightness, fullness, shimmer, the room: the bell’s character', true, $('facts'), controls, vary);
+  fold(
+    'Pictures',
+    'Its partials (taller is stronger) and how it fades',
+    false,
+    $('spectrum').closest('section'),
+    $('decay').closest('section'),
+  );
+  fold(
+    'Partials',
+    'The numbers behind the bell, and its modes, for close work',
+    false,
+    $('bench').querySelector('.benchbody'),
+  );
+  fold(
+    'Recording',
+    'A recording of one strike, ringing out, and the bell file',
+    false,
+    $('exportWav').closest('section'),
+  );
+  foldsEl = box;
+  return box;
+}
+/** Show a bell in `host`: slot A becomes it (unless it already is), and its folds go under the sheet's properties. */
+export function attachBell(host: HTMLElement, p: Patch, base: Patch, onEdit: (p: Patch) => void): void {
+  const key = JSON.stringify([p, base]);
+  if (key !== shownKey) {
+    attaching = true;
+    try {
+      setPatch(p, 'A', { id: null, base });
+      if (state.active !== 'A') setActive('A');
+    } finally {
+      attaching = false;
+    }
+    shownKey = key;
+  }
+  attached = onEdit;
+  host.appendChild(folds());
+  requestAnimationFrame(redrawPictures);
+}
+/** The sheet no longer shows a bell. */
+export function detachBell(): void {
+  attached = null;
+}
+/** Strike the bell the sheet shows (strikes overlap: a second one rings over the first). */
+export function strikeShown(): void {
+  strike('A');
+}
+/** Strike a bell, once. */
+export function strikeBell(p: Patch): void {
+  if (JSON.stringify(state.slots.A) !== JSON.stringify(p)) {
+    // another bell than the sheet's: struck without writing it into the score
+    attaching = true;
+    try {
+      setPatch(p, 'A');
+    } finally {
+      attaching = false;
+    }
+    shownKey = '';
+  }
+  strike('A');
+}
+
 /** Whether the room or the Workshop has the keyboard. */
 export const instrumentOpen = (): boolean => !$('room').hidden || !$('workshop').hidden;
 
@@ -155,6 +248,15 @@ export function installInstrument(): void {
     // A and B strike the Workshop's two bells (the room has one)
     if (inWorkshop && (e.key === 'a' || e.key === 'A')) strike('A');
     if (inWorkshop && (e.key === 'b' || e.key === 'B')) strike('B');
+  });
+  // strikes overlap in a sheet, as they did in the room
+  $('overlap').checked = true;
+  // what the folds change goes back to the score (a slider's commit, a mode edited; not while it drags)
+  onChange((o) => {
+    if (!attached || attaching || o.controls === false) return;
+    const p = structuredClone(state.slots.A);
+    shownKey = JSON.stringify([p, origin().base]);
+    attached(p);
   });
   changed();
 }
