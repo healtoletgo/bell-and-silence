@@ -17,16 +17,22 @@ interface Drag {
   source: Source;
   /** the widget the press began on: kept in the page while the drag lasts (see `hold`) */
   node: HTMLElement;
+  /** what is carried off the timeline: the widget (or catalog row) it was picked up as */
   ghost: HTMLElement;
-  /** where in the widget it was picked up */
+  /** where in it it was picked up */
   off: { x: number; y: number };
+  /**
+   * What is carried on the timeline, from the score or the catalog alike: the widget as the drop
+   * would draw it, riding the timeline where it would stand (null until over a place)
+   */
+  ride: { ghost: HTMLElement; off: { x: number; y: number } } | null;
   /** the score as it was: drops are found against it, whatever the preview shows */
   base: Geometry;
   drop: Drop | null;
   overTrash: boolean;
   /** what the notation shows now: '' the score as it is, 'trash', or a drop's key */
   shown: string;
-  /** where on the cross axis the widget rides while it is on the timeline (its own place); null to float */
+  /** where on the cross axis the widget rides while it is on the timeline (where it would stand) */
   rail: number | null;
   /** where the score was on screen when the drag began: it is held there, so drops stay put */
   at: DOMRect;
@@ -50,7 +56,7 @@ function ghostOf(source: Source, node: HTMLElement): { ghost: HTMLElement; rect:
   }
   const rect = w.getBoundingClientRect();
   const ghost = w.cloneNode(true) as HTMLElement;
-  ghost.classList.remove('sel', 'preview');
+  ghost.classList.remove('sel', 'preview', 'hole');
   ghost.classList.add('ghost');
   delete ghost.dataset['path'];
   ghost.removeAttribute('title');
@@ -95,7 +101,8 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
     drop: null,
     overTrash: false,
     shown: '',
-    rail: 'path' in source ? (ui.geometry.land ? rect.top : rect.left) : null,
+    ride: null,
+    rail: null,
     at: $('notation').getBoundingClientRect(),
   };
   if ('path' in source) {
@@ -160,6 +167,8 @@ function show(d: Drag): void {
   const src = d.source;
   const here = !!d.drop && 'path' in src && inPlace(src.path, d.drop);
   const drop = here ? null : d.drop;
+  // where the object would stand: its gap in the preview, or its own place
+  let stands: number[] | null = here && 'path' in src ? src.path : null;
   // a copy opens the gap, so it opens where the pointer is (drops are found on the score as it
   // was); the object's own place stays, pale, until it is dropped
   const ok =
@@ -170,6 +179,7 @@ function show(d: Drag): void {
         renderHeader();
         renderNotation();
         if (at.path) hole(at.path);
+        stands = at.path ?? null;
         if ('path' in src) pale(shifted(src.path, drop.score, drop.index));
       },
     );
@@ -180,8 +190,41 @@ function show(d: Drag): void {
     if ('path' in src) (here ? hole : pale)(src.path);
   }
   pin(d);
+  ride(d, d.drop ? stands : null);
   hold(d.node);
   ui.sel = sel;
+}
+/** The timeline's own widget for the object at `path`: its box if it is a score, else its row. */
+function widgetAt(path: readonly number[]): HTMLElement | null {
+  const key = path.join('.');
+  const box = $('notation');
+  return (
+    box.querySelector<HTMLElement>(`.scorebox[data-path="${key}"]`) ??
+    box.querySelector<HTMLElement>(`.nrow[data-path="${key}"]`)
+  );
+}
+/**
+ * Carry, on the timeline, the widget the drop would draw at `stands`, riding where it would stand;
+ * the same for an object from the score and one from the catalog. Off the timeline, nothing rides.
+ */
+function ride(d: Drag, stands: readonly number[] | null): void {
+  d.ride?.ghost.remove();
+  d.ride = null;
+  d.rail = null;
+  const w = stands ? widgetAt(stands) : null;
+  if (!w || !stands) return;
+  const { ghost, rect } = ghostOf({ path: [...stands] }, w);
+  ghost.classList.add('riding');
+  document.body.appendChild(ghost);
+  const width = Number.parseFloat(ghost.style.width);
+  const height = Number.parseFloat(ghost.style.height);
+  // picked up from the score, it is held where it was held; from the catalog, by its middle
+  const off =
+    'path' in d.source
+      ? { x: Math.min(d.off.x, width - 10), y: Math.min(d.off.y, height - 10) }
+      : { x: width / 2, y: height / 2 };
+  d.ride = { ghost, off };
+  d.rail = d.base.land ? rect.top : rect.left;
 }
 /**
  * Hold the score where it was when the drag began. A gap makes it longer, and a centred score
@@ -234,10 +277,16 @@ function moveDrag(ev: PointerEvent): void {
     show(d);
   }
   // the widget follows the pointer; on the timeline it rides it, as a tab rides its strip
-  const rail = d.drop ? d.rail : null;
-  d.ghost.style.left = `${geom.land || rail == null ? ev.clientX - d.off.x : rail}px`;
-  d.ghost.style.top = `${!geom.land || rail == null ? ev.clientY - d.off.y : rail}px`;
-  d.ghost.classList.toggle('riding', rail != null);
+  const r = d.drop ? d.ride : null;
+  // (by visibility: a ghost box's own display would win over `hidden`)
+  d.ghost.style.visibility = r ? 'hidden' : '';
+  if (r && d.rail != null) {
+    r.ghost.style.left = `${geom.land ? ev.clientX - r.off.x : d.rail}px`;
+    r.ghost.style.top = `${geom.land ? d.rail : ev.clientY - r.off.y}px`;
+  } else {
+    d.ghost.style.left = `${ev.clientX - d.off.x}px`;
+    d.ghost.style.top = `${ev.clientY - d.off.y}px`;
+  }
 }
 /** End the drag: `apply` makes the drop (or the delete); otherwise nothing changes. Safe to call twice. */
 function endDrag(apply: boolean): void {

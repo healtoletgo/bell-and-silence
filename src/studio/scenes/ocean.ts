@@ -66,8 +66,9 @@ function drawWater(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface: n
   for (let i = 1; i < BANDS; i++) {
     const k = i / BANDS;
     // nearer bands sit lower, stand taller and rise more with the breath
-    const y0 = surface + depth * k ** 1.7 - s.breath.expansion * H * 0.02 * k;
-    const amp = H * (0.002 + 0.01 * k);
+    const y0 = surface + depth * k ** 1.7 - s.breath.expansion * H * 0.075 * k;
+    // and the swell itself grows with the inhale
+    const amp = H * (0.002 + 0.01 * k) * (1 + 0.9 * s.breath.expansion);
     const span = depth * (0.06 + 0.2 * k);
     const bg = g.createLinearGradient(0, y0 - amp, 0, y0 + span);
     bg.addColorStop(0, css(crest, 0.05 + 0.1 * (1 - k)));
@@ -228,7 +229,7 @@ export function drawOcean(g: CanvasRenderingContext2D, s: Signals): Light {
   const { H } = s;
   const horizon = H * 0.62;
   // the breath lifts the water; the sun keeps its own horizon, so the day does not bob with it
-  const surface = horizon - s.breath.expansion * H * 0.014;
+  const surface = horizon - s.breath.expansion * H * 0.035;
   const t = s.still ? 0 : s.now;
   const sun = sunAt(s, () => horizon);
   drawSky(g, s, sun, horizon);
