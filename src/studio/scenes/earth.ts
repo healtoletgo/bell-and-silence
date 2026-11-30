@@ -10,41 +10,230 @@ import { drawDeep } from './space.ts';
 const AIR = rgb('#a9d4ff');
 const SEA = [rgb('#3a7fb5'), rgb('#173d6b')] as const;
 const NIGHT = rgb('#03040c');
-/** Broad land: where on the disc (in radii from its centre), how wide and tall, its turn, its colour. */
-const LAND: readonly { x: number; y: number; rx: number; ry: number; turn: number; colour: RGB }[] = [
-  { x: -0.45, y: -0.5, rx: 0.42, ry: 0.22, turn: 0.5, colour: rgb('#6f9060') },
-  { x: -0.2, y: -0.12, rx: 0.2, ry: 0.34, turn: -0.3, colour: rgb('#7d9a62') },
-  { x: 0.5, y: -0.62, rx: 0.36, ry: 0.17, turn: -0.4, colour: rgb('#9c9166') },
-  { x: 0.72, y: -0.2, rx: 0.24, ry: 0.3, turn: 0.35, colour: rgb('#74935f') },
-  { x: 1.25, y: -0.5, rx: 0.3, ry: 0.2, turn: 0.2, colour: rgb('#8f8c62') },
-];
+/** A point on the globe: longitude and latitude in degrees. */
+type LonLat = readonly [number, number];
 /**
- * A coastline for each land: its outline round a unit circle, the radius wandering at a few scales
- * (bays and headlands) with one long peninsula, from a fixed seed. Abstract, but land, not an oval.
+ * The continents, simplified: real outlines at a few dozen points each, abstract enough to stay
+ * quiet, real enough to read as Earth. Drawn on the sphere (see `globe`), so they curve and
+ * foreshorten toward the limb.
  */
-function coast(seed: number, points = 72): { x: number; y: number }[] {
-  const next = seeded(seed);
-  const waves = [2, 3, 5, 8, 13].map((n, i) => ({ n, a: 0.2 * 0.62 ** i, ph: next() * 6.283 }));
-  const cape = { at: next() * 6.283, len: 0.25 + next() * 0.35, width: 0.18 + next() * 0.12 };
-  return Array.from({ length: points }, (_, i) => {
-    const t = (i / points) * 6.283;
-    let r = 1;
-    for (const w of waves) r += w.a * Math.sin(w.n * t + w.ph);
-    const d = Math.atan2(Math.sin(t - cape.at), Math.cos(t - cape.at));
-    r += cape.len * Math.exp(-((d / cape.width) ** 2));
-    return { x: Math.cos(t) * r, y: Math.sin(t) * r };
-  });
+const LAND: readonly { coast: readonly LonLat[]; colour: RGB }[] = [
+  {
+    // Africa
+    colour: rgb('#a39566'),
+    coast: [
+      [-17, 21],
+      [-16, 28],
+      [-10, 35],
+      [-5, 36],
+      [10, 37],
+      [11, 33],
+      [20, 31],
+      [32, 31],
+      [34, 28],
+      [39, 16],
+      [43, 12],
+      [51, 12],
+      [42, -1],
+      [40, -11],
+      [35, -24],
+      [27, -34],
+      [20, -35],
+      [17, -29],
+      [12, -17],
+      [13, -5],
+      [9, 4],
+      [-8, 4],
+      [-17, 14],
+    ],
+  },
+  {
+    // Europe and Asia, Arabia and India with them
+    colour: rgb('#6f9060'),
+    coast: [
+      [-9, 43],
+      [-9, 39],
+      [-6, 36],
+      [3, 43],
+      [12, 44],
+      [18, 40],
+      [24, 38],
+      [28, 41],
+      [36, 36],
+      [35, 32],
+      [39, 21],
+      [43, 13],
+      [52, 17],
+      [57, 23],
+      [56, 26],
+      [50, 29],
+      [57, 26],
+      [62, 25],
+      [67, 25],
+      [73, 20],
+      [78, 8],
+      [81, 15],
+      [88, 22],
+      [92, 22],
+      [98, 16],
+      [100, 5],
+      [104, 1],
+      [105, 10],
+      [109, 12],
+      [108, 21],
+      [117, 24],
+      [122, 31],
+      [121, 40],
+      [127, 39],
+      [129, 35],
+      [130, 43],
+      [141, 48],
+      [140, 54],
+      [155, 59],
+      [163, 60],
+      [180, 66],
+      [180, 71],
+      [140, 73],
+      [113, 74],
+      [100, 78],
+      [80, 73],
+      [68, 69],
+      [58, 70],
+      [44, 67],
+      [32, 70],
+      [20, 70],
+      [14, 66],
+      [5, 62],
+      [5, 58],
+      [10, 55],
+      [8, 54],
+      [-1, 50],
+      [-5, 48],
+      [-2, 46],
+    ],
+  },
+  {
+    // North America
+    colour: rgb('#74935f'),
+    coast: [
+      [-168, 66],
+      [-162, 60],
+      [-153, 57],
+      [-135, 58],
+      [-125, 49],
+      [-124, 40],
+      [-117, 33],
+      [-110, 23],
+      [-105, 20],
+      [-95, 16],
+      [-88, 15],
+      [-83, 9],
+      [-78, 8],
+      [-83, 15],
+      [-87, 21],
+      [-90, 21],
+      [-97, 26],
+      [-90, 29],
+      [-82, 25],
+      [-81, 31],
+      [-76, 35],
+      [-70, 42],
+      [-66, 44],
+      [-60, 46],
+      [-56, 52],
+      [-64, 60],
+      [-78, 62],
+      [-82, 55],
+      [-94, 59],
+      [-90, 68],
+      [-110, 68],
+      [-128, 70],
+      [-141, 70],
+      [-156, 71],
+    ],
+  },
+  {
+    // South America
+    colour: rgb('#7d9a62'),
+    coast: [
+      [-80, 9],
+      [-77, 4],
+      [-81, -3],
+      [-76, -15],
+      [-70, -18],
+      [-71, -30],
+      [-74, -43],
+      [-75, -52],
+      [-68, -55],
+      [-65, -47],
+      [-58, -38],
+      [-48, -26],
+      [-41, -22],
+      [-35, -8],
+      [-50, 0],
+      [-60, 8],
+      [-72, 12],
+    ],
+  },
+  {
+    // Australia
+    colour: rgb('#a8906a'),
+    coast: [
+      [114, -22],
+      [122, -18],
+      [130, -12],
+      [137, -12],
+      [142, -11],
+      [146, -19],
+      [153, -26],
+      [151, -33],
+      [147, -38],
+      [140, -38],
+      [135, -35],
+      [129, -31],
+      [115, -34],
+    ],
+  },
+  {
+    // Greenland, under its ice
+    colour: rgb('#dfe6e8'),
+    coast: [
+      [-73, 78],
+      [-58, 82],
+      [-30, 83],
+      [-20, 75],
+      [-22, 70],
+      [-43, 60],
+      [-50, 64],
+      [-55, 71],
+    ],
+  },
+];
+const RAD = Math.PI / 180;
+/** A point on the unit sphere, in the view: x right, y down, z toward us (z < 0 is the far side). */
+type V3 = { x: number; y: number; z: number };
+/** The globe seen from over (`lon0`, `lat0`): where a longitude and latitude stand in the view. */
+function globe(lon0: number, lat0: number): (p: LonLat) => V3 {
+  const s0 = Math.sin(lat0 * RAD);
+  const c0 = Math.cos(lat0 * RAD);
+  return ([lon, lat]) => {
+    const d = (lon - lon0) * RAD;
+    const sl = Math.sin(lat * RAD);
+    const cl = Math.cos(lat * RAD);
+    return { x: cl * Math.sin(d), y: -(c0 * sl - s0 * cl * Math.cos(d)), z: s0 * sl + c0 * cl * Math.cos(d) };
+  };
 }
-/** Islands off each coast: where (in the land's own unit space) and how big, from a fixed seed. */
-function islands(seed: number): { x: number; y: number; r: number }[] {
-  const next = seeded(seed + 101);
-  return Array.from({ length: 2 + Math.floor(next() * 3) }, () => {
-    const t = next() * 6.283;
-    const d = 1.25 + next() * 0.35;
-    return { x: Math.cos(t) * d, y: Math.sin(t) * d, r: 0.06 + next() * 0.08 };
+/** An outline with no edge longer than `most` degrees, so it bends with the sphere once drawn. */
+function dense(coast: readonly LonLat[], most = 3): LonLat[] {
+  const out: LonLat[] = [];
+  coast.forEach((a, i) => {
+    const b = coast[(i + 1) % coast.length] ?? a;
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / most));
+    for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   });
+  return out;
 }
-const SHAPES = LAND.map((_, i) => ({ coast: coast(41 + i * 17), islands: islands(41 + i * 17) }));
+const COASTS = LAND.map((l) => dense(l.coast));
 /** Trace a closed outline through points, smoothed (each corner rounded through its midpoints). */
 function trace(g: CanvasRenderingContext2D, pts: readonly { x: number; y: number }[]): void {
   const n = pts.length;
@@ -61,9 +250,80 @@ function trace(g: CanvasRenderingContext2D, pts: readonly { x: number; y: number
     const p = pts[i];
     const q = pts[(i + 1) % n];
     if (!p || !q) continue;
-    const m = mid(p, q);
-    g.quadraticCurveTo(p.x, p.y, m.x, m.y);
+    g.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
   }
+  g.closePath();
+}
+/** A line through points: moved to the first, on to the rest. */
+function polyline(g: CanvasRenderingContext2D, pts: readonly { x: number; y: number }[]): void {
+  pts.forEach((p, i) => {
+    if (i) g.lineTo(p.x, p.y);
+    else g.moveTo(p.x, p.y);
+  });
+}
+/**
+ * The part of the disc where the light falls short: every point P of the near half of the sphere
+ * with P·sun < c. Its edge is a circle on the sphere (a great circle when c is 0), so on the disc it
+ * is part of an ellipse, closed along the limb on the dark side. Traced in unit coordinates.
+ */
+function shade(g: CanvasRenderingContext2D, sun: V3, c: number): void {
+  // two directions across the sun's, to go round the circle
+  const ref = Math.abs(sun.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  const cross = (a: V3, b: V3): V3 => ({
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  });
+  const norm = (a: V3): V3 => {
+    const l = Math.hypot(a.x, a.y, a.z) || 1;
+    return { x: a.x / l, y: a.y / l, z: a.z / l };
+  };
+  const u = norm(cross(sun, ref));
+  const v = cross(sun, u);
+  const r = Math.sqrt(Math.max(0, 1 - c * c));
+  const N = 144;
+  const ring = Array.from({ length: N }, (_, i) => {
+    const t = (i / N) * 2 * Math.PI;
+    return {
+      x: c * sun.x + r * (Math.cos(t) * u.x + Math.sin(t) * v.x),
+      y: c * sun.y + r * (Math.cos(t) * u.y + Math.sin(t) * v.y),
+      z: c * sun.z + r * (Math.cos(t) * u.z + Math.sin(t) * v.z),
+    };
+  });
+  const seen = ring.map((p) => p.z >= 0);
+  const dark = (x: number, y: number): boolean => x * sun.x + y * sun.y < c;
+  if (seen.every(Boolean)) {
+    // the whole edge is on the near side: dark inside it, or dark all round it
+    const inside = -sun.z > 0 || (sun.z === 0 && c < 0);
+    if (!inside) g.arc(0, 0, 1, 0, 2 * Math.PI);
+    polyline(g, ring);
+    g.closePath();
+    return;
+  }
+  if (!seen.some(Boolean)) {
+    // the edge is all on the far side: the near half is all dark, or all lit
+    if (sun.z < c) g.arc(0, 0, 1, 0, 2 * Math.PI);
+    return;
+  }
+  // the near arc of the edge, from where it comes round the limb to where it goes back
+  const start = seen.findIndex((on, i) => on && !seen[(i + N - 1) % N]);
+  const arc: V3[] = [];
+  for (let k = 0; k < N && seen[(start + k) % N]; k++) {
+    const p = ring[(start + k) % N];
+    if (p) arc.push(p);
+  }
+  const first = arc[0];
+  const last = arc[arc.length - 1];
+  if (!first || !last) return;
+  polyline(g, arc);
+  // back along the limb, the dark way round
+  const a1 = Math.atan2(last.y, last.x);
+  const a0 = Math.atan2(first.y, first.x);
+  let sweep = a0 - a1;
+  while (sweep <= 0) sweep += 2 * Math.PI;
+  const mid = a1 + sweep / 2;
+  const ccw = !dark(Math.cos(mid), Math.sin(mid));
+  g.arc(0, 0, 1, a1, a0, ccw);
   g.closePath();
 }
 
@@ -109,25 +369,20 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   sea.addColorStop(1, css(SEA[1]));
   g.fillStyle = sea;
   g.fillRect(cx - R, cy - R, R * 2, R * 2);
-  // the land turns slowly under us with the practice
-  const turned = -0.3 * s.progress;
+  // the land turns slowly under us with the practice, seen from a little north of the equator
+  const at = globe(-15 + 55 * s.progress, 18);
   LAND.forEach((l, i) => {
-    const shape = SHAPES[i];
-    if (!shape) return;
-    // the land's own space: centred on it, turned, stretched to its width and height
-    g.save();
-    g.translate(cx + (l.x + turned) * R, cy + l.y * R);
-    g.rotate(l.turn);
-    g.scale(l.rx * R, l.ry * R);
-    g.fillStyle = css(l.colour, 0.9);
+    // a point on the far side is drawn on the limb, where the land goes round out of sight
+    const pts = (COASTS[i] ?? []).map((ll) => {
+      const p = at(ll);
+      if (p.z >= 0) return { x: cx + p.x * R, y: cy + p.y * R };
+      const k = 1 / (Math.hypot(p.x, p.y) || 1);
+      return { x: cx + p.x * k * R, y: cy + p.y * k * R };
+    });
+    g.fillStyle = css(l.colour, 0.92);
     g.beginPath();
-    trace(g, shape.coast);
-    for (const isl of shape.islands) {
-      g.moveTo(isl.x + isl.r, isl.y);
-      g.arc(isl.x, isl.y, isl.r, 0, 7);
-    }
+    trace(g, pts);
     g.fill();
-    g.restore();
   });
   // clouds: soft, flat, drifting; each comes and goes beyond the disc's edge
   const seconds = s.still ? 0 : s.now / 1000;
@@ -151,21 +406,25 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   rim.addColorStop(1, css(AIR, 0.38));
   g.fillStyle = rim;
   g.fillRect(cx - R, cy - R, R * 2, R * 2);
-  // night: its soft edge crosses the disc from the left, leaving a crescent of day at the end
-  const at = R * (-1.5 + 2.4 * s.progress);
-  const soft = R * 0.36;
-  const dx = Math.cos(-0.3);
-  const dy = Math.sin(-0.3);
-  const night = g.createLinearGradient(
-    cx + dx * (at - soft),
-    cy + dy * (at - soft),
-    cx + dx * (at + soft),
-    cy + dy * (at + soft),
-  );
-  night.addColorStop(0, css(NIGHT, 0.88));
-  night.addColorStop(1, css(NIGHT, 0));
-  g.fillStyle = night;
-  g.fillRect(cx - R, cy - R, R * 2, R * 2);
+  // night: the sun goes round behind the planet over the practice, so the shadow's edge (a great
+  // circle on the sphere, an ellipse's arc on the disc) crosses the face from the left, leaving a
+  // crescent of day at the end; twilight is a soft band either side of it, in layers
+  const turn = (10 + 135 * s.progress) * RAD;
+  const tilt = 0.3;
+  const sun: V3 = { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
+  const LAYERS = 40;
+  // each layer's opacity, so that all of them together are as dark as night (0.88)
+  const each = 1 - (1 - 0.88) ** (1 / LAYERS);
+  g.save();
+  g.translate(cx, cy);
+  g.scale(R, R);
+  g.fillStyle = css(NIGHT, each);
+  for (let k = 0; k < LAYERS; k++) {
+    g.beginPath();
+    shade(g, sun, 0.14 - (0.4 * k) / (LAYERS - 1));
+    g.fill('evenodd');
+  }
+  g.restore();
   g.restore();
 
   // a bell: a ripple of light running round the air, both ways from where the light stands
