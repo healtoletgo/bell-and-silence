@@ -137,7 +137,7 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   b.type = 'button';
   if (o.draggable) {
     b.dataset['proto'] = id;
-    b.title = 'Tap to add; drag to place';
+    b.title = `Add ${K.displayName(S, id)}: tap to put it after the selection, or drag it into place`;
   }
   const text = el('span', 'ctext');
   const name = el('span', 'cname', K.displayName(S, id));

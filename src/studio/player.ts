@@ -74,19 +74,32 @@ export function playObject(id: string): void {
   else startPlayer(id, durationOf(id)).catch((err: unknown) => fail('play this', err));
 }
 
+/** A session left by Back before its end: enough to play on from where it was, as it was laid out. */
+interface Left {
+  id: string;
+  L: Layout;
+  patches: Map<string, Patch>;
+  at: number;
+}
+
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */
 async function startPlayer(id: string, len: Range): Promise<void> {
   let L: Layout;
-  let patches: Map<string, Patch>;
+  const patches = new Map<string, Patch>();
   try {
     L = K.layout(S, id, len, rand);
     // snapshot the bells now: edits made while it plays never reach it
-    patches = new Map();
     for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, K.patchOf(S, ev.id));
   } catch (err) {
     fail('play this', err);
     return;
   }
+  await openPlayer({ id, L, patches, at: 0 });
+}
+
+/** Open the player on a laid-out practice and play it from `from.at` (0, or where Back left it). */
+async function openPlayer(from: Left): Promise<void> {
+  const { id, L, patches } = from;
   if (!L.fits) {
     toast(`This ${needsText(L.required)}.`);
     return;
@@ -117,7 +130,8 @@ async function startPlayer(id: string, len: Range): Promise<void> {
   $('player').hidden = false;
   // breathing is offered when the practice guides it; the heartbeat always
   const breathes = L.events.some((e) => e.kind === 'breath');
-  const breathVol = document.getElementById('pVol-breath');
+  // (its line and its name together)
+  const breathVol = document.getElementById('pVol-breath')?.parentElement;
   if (breathVol) breathVol.hidden = !breathes;
   $('pSession').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -137,7 +151,7 @@ async function startPlayer(id: string, len: Range): Promise<void> {
     if (p.run) scheduleSounds(p, p.run);
   }, 250);
   p.hiddenTick = window.setInterval(breatheHidden, 100);
-  runFrom(p, 0, LEAD);
+  runFrom(p, from.at, LEAD);
 }
 
 /** The position in the practice: off the clock while playing, held while paused. */
@@ -463,6 +477,18 @@ function stopPlayer(silent: boolean): void {
 let leaving = 0;
 /** Close the player: the sound stops, and the page fades out before it is gone. */
 export function closePlayer(): void {
+  // left before its end: said, with the way back to where it was
+  const p = player;
+  const at = p && p.state !== 'preparing' ? posOf(p) : 0;
+  if (p && at > 1 && at < p.L.length - 1) {
+    const left: Left = { id: p.id, L: p.L, patches: p.patches, at };
+    toast(`Session ended at ${K.fmtSeconds(Math.round(at))}.`, {
+      label: 'Resume',
+      run: () => {
+        openPlayer(left).catch((err: unknown) => fail('resume this', err));
+      },
+    });
+  }
   stopPlayer(false);
   const pl = $('player');
   pl.classList.add('leaving');
@@ -482,10 +508,12 @@ export function installPlayer(): void {
   $('pPause').addEventListener('click', togglePause);
   // three volumes, one per channel, each with its icon as the handle; all the way left is off
   // (the icon is struck through): the breath and the heartbeat are then neither heard nor seen
-  const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breath', heart: 'Heartbeat' };
+  const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breathing', heart: 'Heartbeat' };
   const on = (c: B.Channel): boolean => B.volume(c) > B.VOLUME_MIN;
   const reflect = (c: B.Channel, input: HTMLInputElement): void => {
     input.classList.toggle('off', !on(c));
+    // it says what it is: a volume, on or off, and how to change it
+    input.title = `${NAME[c]} volume: ${on(c) ? 'on' : 'off'}. Slide it; all the way left is off.`;
     if (c === 'breath') session.breath = on(c);
     if (c === 'heart') session.heart = on(c);
   };
@@ -493,14 +521,16 @@ export function installPlayer(): void {
     const input = el('input', `vol v-${c}`);
     Object.assign(input, { type: 'range', min: String(B.VOLUME_MIN), max: '0', step: '1', id: `pVol-${c}` });
     input.value = String(B.volume(c));
-    input.title = NAME[c];
     input.setAttribute('aria-label', `${NAME[c]} volume`);
     input.addEventListener('input', () => {
       B.setVolume(c, Number(input.value));
       reflect(c, input);
     });
     reflect(c, input);
-    $('pSession').appendChild(input);
+    // named under its line, so it reads as a volume, not a button
+    const wrap = el('label', 'volwrap');
+    wrap.append(input, el('span', 'volname', NAME[c]));
+    $('pSession').appendChild(wrap);
   }
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;

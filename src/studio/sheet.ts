@@ -468,7 +468,9 @@ function header(c: Ctx, place: Place): HTMLElement {
         ? iconButton('play', 'Strike (Space)', () => B.strikeShown())
         : iconButton('play', 'Play', () => playObject(c.id)),
       iconButton('close', 'Close', () => {
+        // closed, nothing is left looking chosen
         ui.panel = 'none';
+        ui.sel = null;
         render();
       }),
     );
@@ -612,10 +614,13 @@ function kinStrip(c: Ctx): void {
         (p === base || !skip.has(p)),
     );
   if (kin.length < 2 && kin[0] === base) return;
-  kin.sort((a, b) => (a === base ? -1 : b === base ? 1 : 0));
+  // in the catalog's order, always: the one it is based on is marked, never moved
   const strip = el('div', 'kin');
   strip.setAttribute('role', 'group');
-  strip.setAttribute('aria-label', 'Based on');
+  const label = el('span', 'kinlabel', 'Based on');
+  label.id = `kin-${c.path.join('-') || 'page'}`;
+  strip.setAttribute('aria-labelledby', label.id);
+  strip.appendChild(label);
   for (const p of kin) {
     const b = el('button', 'kchip');
     b.type = 'button';

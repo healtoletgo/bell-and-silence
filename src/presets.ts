@@ -157,7 +157,7 @@ const TEMPLATES: readonly (Template & { mallet: Mallet; blurb: string })[] = [
   },
   {
     id: 'breath',
-    name: 'Breath',
+    name: 'Whisper',
     family: 'Small chime',
     seed: 'breath-1',
     blurb: 'Delicate chime with a gentle onset and short tail, for frequent prompts.',

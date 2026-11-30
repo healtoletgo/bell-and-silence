@@ -69,11 +69,13 @@ export function restoreAll(S: Store, id: string): void {
   o.own = o.catalog && o.own.name ? { name: o.own.name } : {};
 }
 /** What Restore would undo: its changes, a name of yours not counted. */
+/** What you write about a thing is yours: its name and its notes stay across a rebase, and on one of yours they are not changes. */
+const OWN: readonly string[] = ['name', 'notes'];
 export const restorable = (S: Store, id: string): boolean =>
-  changedKeys(S, id).some((k) => k !== 'name' || !obj(S, id).catalog);
+  changedKeys(S, id).some((k) => !OWN.includes(k) || !obj(S, id).catalog);
 /**
  * Start an object afresh on another prototype of its own kind; nothing else decides a kind. A name
- * you gave it stays (it is yours); one it only inherited follows the new prototype.
+ * and notes you gave it stay (they are yours, OWN); ones it only inherited follow the new prototype.
  */
 export function rebase(S: Store, id: string, protoId: string): void {
   const o = writable(S, id);
@@ -81,7 +83,7 @@ export function rebase(S: Store, id: string, protoId: string): void {
   const to = kindOf(S, protoId);
   if (from !== to) throw new Error(`a ${from ?? 'nothing'} cannot be based on a ${to ?? 'nothing'}`);
   o.proto = protoId;
-  o.own = o.own.name ? { name: o.own.name } : {};
+  o.own = Object.fromEntries(Object.entries(o.own).filter(([k, v]) => OWN.includes(k) && v !== undefined));
 }
 export function instantiate(S: Store, protoId: string | null): string {
   const id = `o:${(S.seq++).toString(36)}`;

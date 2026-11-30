@@ -210,7 +210,7 @@ test('instantiate never copies the name; derived names (spec 5)', () => {
   assert.equal(K.displayName(S, a), 'Mine');
 });
 
-test('rebase discards everything but a name you gave it (spec 4.6, as changed)', () => {
+test('rebase discards everything but a name (and notes) you gave it (spec 4.6, as changed)', () => {
   const S = fresh();
   const a = K.instantiate(S, 'bell:temple');
   K.set(S, a, 'force', -20);
@@ -701,4 +701,16 @@ test('based on another: a name you gave it stays; one it inherited follows the n
   const plain = K.instantiate(S, 'silence:4');
   K.rebase(S, plain, 'silence:2');
   assert.equal(K.resolve(S, plain, 'name'), 'Two minutes');
+});
+
+test('based on another: notes you wrote stay too, and on one of yours name and notes are not changes', () => {
+  const S = fresh();
+  const mine = K.instantiate(S, 'silence:4');
+  K.set(S, mine, 'name', 'Evening quiet');
+  K.set(S, mine, 'notes', 'After work.');
+  K.rebase(S, mine, 'silence:2');
+  assert.equal(K.resolve(S, mine, 'notes'), 'After work.');
+  assert.equal(K.resolve(S, mine, 'name'), 'Evening quiet');
+  K.obj(S, mine).catalog = true;
+  assert.equal(K.restorable(S, mine), false);
 });

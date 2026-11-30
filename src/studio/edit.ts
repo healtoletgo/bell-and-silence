@@ -57,30 +57,38 @@ export function openKept(id: string): void {
   else if (kind === 'bell') B.strikeBell(K.patchOf(S, id));
 }
 
-const selId = (): string | null => (ui.sel && doc.root ? K.at(S, doc.root, ui.sel) : null);
-/** Where a tap adds: into the selected score, else the whole score; before its last bell, else at its end. */
-function defaultInsert(): { scorePath: number[]; index: number } {
-  const sid = selId();
-  const scorePath = ui.sel?.length && sid && K.kindOf(S, sid) === 'score' ? ui.sel : [];
-  const list = K.contents(S, K.at(S, root(), scorePath) ?? root());
-  const last = list[list.length - 1];
-  return { scorePath, index: last && K.kindOf(S, last) === 'bell' ? list.length - 1 : list.length };
-}
-/** Add a new instance of a catalog prototype: where tapping adds, or at a place. */
-export function addFromCatalog(protoId: string, scorePath?: number[], index?: number): void {
-  const where = scorePath && index !== undefined ? { scorePath, index } : defaultInsert();
-  // adding keeps the selection where it was (a selected score keeps receiving)
-  const keep = ui.sel;
-  if (edit(() => K.insert(S, root(), where.scorePath, where.index, protoId))) {
-    ui.sel = keep;
-    render();
-  }
-}
 /** The name of what is at a path, for a message about it. */
 const nameAt = (path: number[]): string => {
   const id = K.at(S, root(), path);
   return id ? titleAt(id, path) : 'it';
 };
+/**
+ * Where new things go: right after the selection, at its own level (after a selected group, not
+ * into it); with nothing selected, before the closing bell, or at the end.
+ */
+function whereNew(): { scorePath: number[]; index: number } {
+  const sel = ui.sel;
+  if (sel?.length && K.at(S, root(), sel)) return { scorePath: sel.slice(0, -1), index: (sel.at(-1) ?? 0) + 1 };
+  const list = K.contents(S, root());
+  const last = list.at(-1);
+  return { scorePath: [], index: last && K.kindOf(S, last) === 'bell' ? list.length - 1 : list.length };
+}
+/** Where something put at index `i` of the score at `scorePath` will stand, said from its neighbours as they are now. */
+function placeSaid(scorePath: number[], i: number): string {
+  const list = K.contents(S, K.at(S, root(), scorePath) ?? root());
+  const inside = scorePath.length ? ` in ${nameAt(scorePath)}` : '';
+  if (i > 0) return `after ${nameAt([...scorePath, i - 1])}${inside}`;
+  if (list.length) return `before ${nameAt([...scorePath, 0])}${inside}`;
+  return scorePath.length ? `into ${nameAt(scorePath)}` : 'to the score';
+}
+/** Add a new instance of a catalog prototype: where new things go, or at a place; it is selected, and where it went is said. */
+export function addFromCatalog(protoId: string, scorePath?: number[], index?: number): void {
+  const where = scorePath && index !== undefined ? { scorePath, index } : whereNew();
+  edit(
+    () => K.insert(S, root(), where.scorePath, where.index, protoId),
+    `Added ${K.displayName(S, protoId)} ${placeSaid(where.scorePath, where.index)}.`,
+  );
+}
 /** Delete it: something in the score is taken out; the open score itself (yours) is deleted. */
 export const deleteAt = (path: number[]): void => {
   if (!path.length) deleteRoot();

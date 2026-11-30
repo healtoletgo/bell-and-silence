@@ -1206,7 +1206,7 @@ body.dragging {
 .shead h3 {
   font-size: var(--t-title);
   font-weight: 400;
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1339,8 +1339,10 @@ body.dragging {
 }
 /* the header's name: a field that looks like a title until it is typed in */
 .shead .sname {
-  flex: 1;
-  min-width: 0;
+  /* as wide as the name, up to the room there is: cut short only when there is no more */
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-width: 4ch;
   font-family: var(--f-display);
   font-size: var(--t-title);
   font-weight: 400;
@@ -1363,10 +1365,7 @@ body.dragging {
   outline: none;
   border-bottom-color: var(--sage);
 }
-.shead .dirty {
-  margin-left: 0;
-}
-/* its kin: the others of its kind, the one it is based on first; a tap becomes that one */
+/* its kin: the others of its kind, in the catalog's order, the one it is based on marked; a tap becomes that one */
 .kin {
   display: flex;
   gap: 6px;
@@ -1375,6 +1374,19 @@ body.dragging {
   padding: 2px 0 12px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
+}
+/* the row's word, held at its start while the chips scroll under it */
+.kinlabel {
+  flex: none;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  align-self: center;
+  padding-right: 8px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: var(--t-note);
+  white-space: nowrap;
 }
 .kchip {
   flex: none;
@@ -1949,10 +1961,10 @@ body.dragging {
   }
 }
 
-/* a changed score: a dot after its name */
+/* a changed score: a dot after its name, a little apart from it */
 .shead .dirty {
   flex: none;
-  margin-left: -4px;
+  margin-left: 2px;
 }
 .dirty {
   display: inline-block;
@@ -2107,6 +2119,19 @@ body.dragging {
   opacity: 0;
   pointer-events: none;
   transition-duration: 1s;
+}
+/* a volume with its name under it */
+.player .volwrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.player .volname {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: inherit;
+  opacity: 0.65;
 }
 /* a volume: a thin line, and the channel's icon as the handle (struck through at the far left: off) */
 .player .vol {
@@ -2715,4 +2740,36 @@ button.csectitle:hover {
 /* a range's dash: as quiet as the unit letters beside it (in any colour), so it is not read as a minus */
 .dash {
   opacity: 0.7;
+}
+
+/* a row that adds says so where it is pointed at: a + at its end */
+.citem[data-proto] {
+  position: relative;
+}
+.citem[data-proto]::after {
+  content: "+";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--button);
+  color: var(--bg);
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+.citem[data-proto]:hover::after,
+.citem[data-proto]:focus-visible::after {
+  opacity: 1;
+}
+.citem[data-proto]:hover .clen,
+.citem[data-proto]:focus-visible .clen {
+  visibility: hidden;
 }

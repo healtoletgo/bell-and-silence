@@ -265,8 +265,10 @@ function moveDrag(ev: PointerEvent): void {
   if (inside && !d.overTrash && drops.length) {
     const bd = Math.min(...drops.map((x) => Math.abs(x.main - mainP)));
     const near = drops.filter((x) => Math.abs(x.main - mainP) <= bd + 14);
-    // toward the boxes' side means inside; beyond the line means outside
-    const deep = crossP < geom.axis - 12;
+    // toward the boxes' side means inside; beyond the line means outside; and before where the
+    // places begin (the far start of a group) means its own outer level, never into the group
+    const before = mainP < Math.min(...near.map((x) => x.main)) + 4;
+    const deep = !before && crossP < geom.axis - 12;
     for (const x of near) if (!best || (deep ? x.depth > best.depth : x.depth < best.depth)) best = x;
     // never into itself
     if (fromScore && best && startsWith(best.score, fromScore)) best = null;
