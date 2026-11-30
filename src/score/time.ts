@@ -405,20 +405,20 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
   const reqLow = required(S, rootId, true);
   const elastic = isElastic(S, rootId);
   const fits = !elastic || want.min + EPS >= req;
-  let alloc: number | null;
-  if (!elastic) alloc = null;
-  else if (kindOf(S, rootId) === 'score') alloc = Math.max(given, req);
+  let rootAlloc: number | null;
+  if (!elastic) rootAlloc = null;
+  else if (kindOf(S, rootId) === 'score') rootAlloc = Math.max(given, req);
   else {
     const r = range(S, rootId);
-    alloc = r.max < Number.POSITIVE_INFINITY ? r.max : r.min;
+    rootAlloc = r.max < Number.POSITIVE_INFINITY ? r.max : r.min;
   }
-  const item = lay(rootId, [], alloc, false, 0);
-  place(item, 0);
+  const rootItem = lay(rootId, [], rootAlloc, false, 0);
+  place(rootItem, 0);
   events.sort((a, b) => a.t - b.t);
   return {
-    item,
+    item: rootItem,
     events,
-    length: item.len,
+    length: rootItem.len,
     fits,
     required: req,
     requiredLow: reqLow,

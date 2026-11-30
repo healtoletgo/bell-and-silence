@@ -290,12 +290,12 @@ export function renderNotation(): Geometry {
   const lanes = maxDepth + (rootRep != null ? 1 : 0);
   const axis = (land ? 72 + 32 * k : 104) + braceW * lanes;
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
-  const place = (node: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
+  const place = (child: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
     const p = P(m, c);
-    node.style.left = `${p.x}px`;
-    node.style.top = `${p.y}px`;
-    node.style.transform = anchor;
-    box.appendChild(node);
+    child.style.left = `${p.x}px`;
+    child.style.top = `${p.y}px`;
+    child.style.transform = anchor;
+    box.appendChild(child);
   };
   // the cross axis fits the canvas, which never scrolls that way
   const width = land ? main : Math.max(axis + 140, Math.min(axis + 300, canvas.clientWidth));
@@ -407,7 +407,7 @@ export function renderNotation(): Geometry {
       const half = land ? s.w / 2 + 8 : 13;
       const lo = s.m - half;
       const hi = s.m + half;
-      if (kept.some((k) => lo < k.hi && hi > k.lo)) continue;
+      if (kept.some((other) => lo < other.hi && hi > other.lo)) continue;
       kept.push({ lo, hi });
       place(
         s.st,
@@ -594,8 +594,8 @@ export function renderNotation(): Geometry {
     // repeat but only one run fits (the arrow back, faint and dashed); no run fits, so it is skipped
     // (the arrow turned forward: the line jumps over it)
     const skip = skipped(it);
-    const short = !skip && rep !== 'all' && fits.most < rep;
-    const once = short && fits.most <= 1;
+    const fewer = !skip && rep !== 'all' && fits.most < rep;
+    const once = fewer && fits.most <= 1;
     // the arrow leaves the line at `from` and comes back down to it at `to`, its head there
     const [from, to] = skip ? [top, bot] : [bot, top];
     const s = Math.sign(to - from);
@@ -619,14 +619,14 @@ export function renderNotation(): Geometry {
     const lb = el(
       'div',
       `replabel${once ? ' faint' : ''}`,
-      skip ? 'skipped' : rep === 'all' ? `${fits.said}×` : short ? `${fits.said} of ${rep}×` : `${rep}×`,
+      skip ? 'skipped' : rep === 'all' ? `${fits.said}×` : fewer ? `${fits.said} of ${rep}×` : `${rep}×`,
     );
     lb.dataset['key'] = `r:${it.id}`;
     lb.title = skip
       ? 'Does not fit in the time it has: skipped'
       : rep === 'all'
         ? 'As many times as fit'
-        : short
+        : fewer
           ? `Set to ${rep} times; ${fits.said} fit`
           : `${rep} times`;
     place(lb, (top + bot) / 2, x);

@@ -491,7 +491,7 @@ function uniqueId(modes: readonly Mode[], base: string): string {
 type ModeEdit = (m: Mode, modes: readonly Mode[]) => Mode[] | 'delete' | undefined;
 function editMode(id: string, fn: ModeEdit): void {
   const bell = structuredClone(patch().bell);
-  const i = bell.modes.findIndex((m) => m.id === id);
+  const i = bell.modes.findIndex((mode) => mode.id === id);
   const m = bell.modes[i];
   if (!m) return;
   const r = fn(m, bell.modes);

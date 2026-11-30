@@ -16,8 +16,8 @@ export function encodeWav(
   const block = count * bytes;
   const buf = new ArrayBuffer(44 + frames * block);
   const v = new DataView(buf);
-  const str = (o: number, s: string): void => {
-    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+  const str = (pos: number, s: string): void => {
+    for (let i = 0; i < s.length; i++) v.setUint8(pos + i, s.charCodeAt(i));
   };
   str(0, 'RIFF');
   v.setUint32(4, 36 + frames * block, true);
@@ -83,7 +83,7 @@ export interface ParsedWav extends WavFormat {
 
 export function parseWav(buffer: ArrayBuffer): ParsedWav {
   const v = new DataView(buffer);
-  const str = (o: number, n: number): string => String.fromCharCode(...new Uint8Array(buffer, o, n));
+  const str = (pos: number, n: number): string => String.fromCharCode(...new Uint8Array(buffer, pos, n));
   if (str(0, 4) !== 'RIFF' || str(8, 4) !== 'WAVE') throw new Error('not a WAV file');
   let o = 12;
   let fmt: WavFormat | null = null;

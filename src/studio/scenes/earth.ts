@@ -3,7 +3,9 @@
 // swells the halo, a bell sends a ripple of light round the air.
 
 import { smooth } from '../../engine/math.ts';
+import { ghostlyVeil } from '../../nebula/index.ts';
 import { drawMoon } from '../moon.ts';
+import { drawNebulae } from '../nebulae.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { halfBody, MOON_SILVER, seeded } from './circle.ts';
@@ -433,11 +435,24 @@ function drawTheMoon(g: CanvasRenderingContext2D, s: Signals, moon: V3, cx: numb
   drawMoon(g, x, y, r, s.moon, seen);
 }
 
+/** Far behind the planet, a faint veil of gas, so the planet stays what is looked at. */
+const VEIL = (() => {
+  const v = ghostlyVeil(3);
+  return {
+    ...v,
+    place: { ...v.place, x: 0.5, y: 0.26, size: 0.62, aspect: 2.4, angle: -0.12 },
+    colour: { ...v.colour, glow: 0.32 },
+    motion: { ...v.motion, breathing: 0.3 },
+  };
+})();
+
 export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const { W, H } = s;
   const a0 = g.globalAlpha;
   const e = s.breath.expansion;
   const dark = drawDeep(g, s);
+  // without WebGL2 there is no veil: the deep alone
+  drawNebulae(g, [VEIL], s);
   const cx = W / 2;
   const cy = H * 0.82;
   const R = Math.min(W * 0.46, H * 0.46);

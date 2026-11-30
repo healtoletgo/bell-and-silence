@@ -339,7 +339,7 @@ export function renderSheet(): void {
   // what it is, right under its name; then its kin, and its properties one line each
   notesLine(c);
   kinStrip(c);
-  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
+  for (const prop of K.KIND[kind].sheet) EDITORS[prop]?.(c);
   // a bell's details continue down its sheet: shape, pictures, partials, recording
   if (kind === 'bell')
     B.attachBell(sh, K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
@@ -715,9 +715,9 @@ function widener(): HTMLElement {
   g.title = 'Drag to make it wider; double-click for wide';
   g.setAttribute('aria-hidden', 'true');
   const setW = (px: number | null): void => {
-    const root = document.documentElement;
-    if (px == null) root.style.removeProperty(SHEET_W);
-    else root.style.setProperty(SHEET_W, `${Math.round(Math.min(window.innerWidth * 0.85, Math.max(320, px)))}px`);
+    const html = document.documentElement;
+    if (px == null) html.style.removeProperty(SHEET_W);
+    else html.style.setProperty(SHEET_W, `${Math.round(Math.min(window.innerWidth * 0.85, Math.max(320, px)))}px`);
   };
   g.addEventListener('pointerdown', (e) => {
     e.preventDefault();

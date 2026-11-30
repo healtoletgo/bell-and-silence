@@ -80,21 +80,21 @@ function readSaved(): Saved | null {
  * Drop what cannot be read: objects whose chain does not end or that have no kind, values a kind
  * cannot have, and list entries naming objects that are gone.
  */
-function repair(S: K.Store): boolean {
+function repair(store: K.Store): boolean {
   let dropped = false;
   for (let changed = true; changed; ) {
     changed = false;
-    for (const id of Object.keys(S.user)) {
+    for (const id of Object.keys(store.user)) {
       let kind: K.Kind | null = null;
       try {
-        kind = K.hasCycle(S, id) ? null : K.kindOf(S, id);
+        kind = K.hasCycle(store, id) ? null : K.kindOf(store, id);
       } catch {
         // quiet: an object whose kind cannot be read is dropped, and the dropping is said
         kind = null;
       }
-      const o = S.user[id];
+      const o = store.user[id];
       if (!kind || !o) {
-        delete S.user[id];
+        delete store.user[id];
         changed = dropped = true;
         continue;
       }
@@ -104,8 +104,8 @@ function repair(S: K.Store): boolean {
         changed = dropped = true;
       }
       const list = o.own.contents;
-      if (list?.some((c) => !K.get(S, c))) {
-        o.own.contents = list.filter((c) => K.get(S, c));
+      if (list?.some((c) => !K.get(store, c))) {
+        o.own.contents = list.filter((c) => K.get(store, c));
         changed = dropped = true;
       }
     }

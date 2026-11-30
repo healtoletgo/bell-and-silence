@@ -80,8 +80,8 @@ export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
   const r = Math.max(12, Math.min(W, H) * 0.028);
   const lift = ry * 0.92;
   // where a body is at `at`: across its arc while up; under the horizon at the side it set or will rise
-  const place = (arc: { rise: number; set: number }, at: number): { x: number; y: number; h: number } => {
-    const { h, u, up } = heightOn(arc, at);
+  const place = (body: { rise: number; set: number }, when: number): { x: number; y: number; h: number } => {
+    const { h, u, up } = heightOn(body, when);
     const x = u <= up ? cx - rx * Math.cos((Math.PI * u) / up) : u - up < (1 - up) / 2 ? cx + rx : cx - rx;
     // once set it sinks out of sight at once (its whole disc under the horizon within a moment),
     // so the glow it leaves stays but the body is not seen

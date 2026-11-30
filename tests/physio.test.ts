@@ -30,7 +30,7 @@ test('integrated airflow equals the change in expansion', () => {
   const b = body(7);
   let acc = 0;
   let err = 0;
-  b.advanceTo(180, (b) => {
+  b.advanceTo(180, () => {
     // a frame's airflow is 1 at a quarter of an expansion a second
     const f = b.frame().breath;
     acc += f.airflow * 0.25 * DT;
@@ -42,7 +42,7 @@ test('integrated airflow equals the change in expansion', () => {
 test('a full hold keeps the expansion with no airflow; an empty hold rests at 0', () => {
   const b = body(7, { timing: [4, 4, 4, 4], depth: 0.65 });
   let seen = 0;
-  b.advanceTo(64, (b) => {
+  b.advanceTo(64, () => {
     const f = b.frame().breath;
     if (f.phase === 'holdFull') {
       seen++;
@@ -63,7 +63,7 @@ test('zero-length holds leave no gap and no hold events', () => {
   const b = body(7, { timing: [5, 0, 5, 0] });
   let last = b.frame().breath.expansion;
   let jump = 0;
-  b.advanceTo(60, (b) => {
+  b.advanceTo(60, () => {
     jump = Math.max(jump, Math.abs(b.frame().breath.expansion - last));
     last = b.frame().breath.expansion;
     assert.ok(Number.isFinite(b.frame().breath.expansion + b.frame().breath.airflow));
@@ -98,7 +98,7 @@ test('a pattern takes over at the next breath, and the expansion never jumps', (
   const b = new Body(7);
   let last = b.frame().breath.expansion;
   let jump = 0;
-  const each = (b: Body): void => {
+  const each = (): void => {
     jump = Math.max(jump, Math.abs(b.frame().breath.expansion - last));
     last = b.frame().breath.expansion;
   };
@@ -107,9 +107,9 @@ test('a pattern takes over at the next breath, and the expansion never jumps', (
     120,
     1 / 60,
     [
-      { t: 11.3, fn: (b) => b.setPattern({ inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 }) },
-      { t: 47.7, fn: (b) => b.setPattern({ inhale: 2, holdIn: 0, exhale: 9, holdOut: 0 }) },
-      { t: 80.1, fn: (b) => b.setPattern(null) },
+      { t: 11.3, fn: () => b.setPattern({ inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 }) },
+      { t: 47.7, fn: () => b.setPattern({ inhale: 2, holdIn: 0, exhale: 9, holdOut: 0 }) },
+      { t: 80.1, fn: () => b.setPattern(null) },
     ],
     each,
   );
@@ -130,7 +130,7 @@ test('no inhale and no exhale is no breathing: from the next breath no air moves
   b.advanceTo(20);
   breaths(b);
   let most = 0;
-  b.advanceTo(80, (b) => {
+  b.advanceTo(80, () => {
     most = Math.max(most, Math.abs(b.frame().breath.airflow), b.frame().breath.expansion);
   });
   assert.equal(most, 0, 'the chest rests empty');
@@ -153,7 +153,7 @@ test('the heart rate follows the breath that was generated: faster in, slower ou
   const b = body(7, { timing: [5, 0, 5, 0], coherence: 1, rmssd: 50 });
   const sum = { inhale: 0, exhale: 0 };
   const count = { inhale: 0, exhale: 0 };
-  b.advanceTo(200, (b) => {
+  b.advanceTo(200, () => {
     const { phase } = b.frame().breath;
     if (b.t < 20 || (phase !== 'inhale' && phase !== 'exhale')) return;
     sum[phase] += b.frame().heart.rate;
@@ -184,12 +184,12 @@ test('rate, RMSSD and coherence can be set independently', () => {
 
 test('1,200 rate edits a minute lose, double or reorder no beat', () => {
   const r = rng(3, 'edits');
+  const b = new Body(7);
   const script: Edit[] = [];
   for (let t = 0.05; t < 60; t += 0.05) {
     const v = 45 + 80 * r();
-    script.push({ t, fn: (b) => b.set({ meanRate: v }) });
+    script.push({ t, fn: () => b.set({ meanRate: v }) });
   }
-  const b = new Body(7);
   drive(b, 60, 1 / 60, script);
   const ev = b.drain();
   assert.ok(
@@ -219,11 +219,11 @@ test('the same seed and edits give the same body at 30 or 60 frames a second', (
       90,
       chunk,
       [
-        { t: 10, fn: (b) => b.set({ arousal: 0.7 }) },
-        { t: 30, fn: (b) => b.setPattern({ inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 }) },
-        { t: 60, fn: (b) => b.set({ rmssd: 20 }) },
+        { t: 10, fn: () => b.set({ arousal: 0.7 }) },
+        { t: 30, fn: () => b.setPattern({ inhale: 4, holdIn: 0, exhale: 6, holdOut: 0 }) },
+        { t: 60, fn: () => b.set({ rmssd: 20 }) },
       ],
-      (b) => {
+      () => {
         h =
           (Math.imul(h, 31) + Math.round(b.frame().breath.expansion * 1e9) + Math.round(b.frame().heart.rate * 1e6)) |
           0;
@@ -251,7 +251,7 @@ test('a level glides to where it is set; the frame stays within its bounds', () 
   const b = new Body(7);
   assert.equal(b.levels.arousal, 0.25);
   b.set({ arousal: 0.9 });
-  b.advanceTo(5, (b) => {
+  b.advanceTo(5, () => {
     const f = b.frame();
     assert.ok(f.breath.expansion >= 0 && f.breath.expansion <= 1);
     assert.ok(f.heart.pulse >= 0 && f.heart.pulse <= 1);

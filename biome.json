@@ -36,7 +36,8 @@
         "noDoubleEquals": "error",
         "noAlert": "error",
         "useAwait": "error",
-        "noImportCycles": "error"
+        "noImportCycles": "error",
+        "noShadow": "error"
       },
       "style": {
         "noNonNullAssertion": "error",
@@ -87,6 +88,12 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/studio/scenes/earth.ts"],
+      "linter": { "rules": { "suspicious": { "noShadow": "off" } } }
+    }
+  ],
   "assist": {
     "actions": {
       "source": {

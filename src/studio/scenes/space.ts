@@ -3,7 +3,9 @@
 // and the colours turn from cool to warm with it. The breath swells the nebula's light, a bell
 // sends rings out from the body, and its glow follows the sound.
 
+import { cosmicRibbon, diffuseCloud, type Nebula } from '../../nebula/index.ts';
 import { drawMoon } from '../moon.ts';
+import { between, drawNebulae } from '../nebulae.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { drawShootingStar, halfBody, MOON_SILVER, seeded } from './circle.ts';
@@ -15,12 +17,40 @@ const FAR_STARS = (() => {
   const next = seeded(23);
   return Array.from({ length: 70 }, () => ({ x: next(), y: next(), r: 0.4 + next() * 0.9, ph: next() * 7 }));
 })();
-/** The nebula: where each field of colour lies, how wide (a share of the longer side), its colours over the practice. */
+/** Where no nebula can be drawn (no WebGL2), the sky's colour instead: where each field lies, how wide (a share of the longer side), its colours over the practice. */
 const FIELDS: readonly { x: number; y: number; r: number; from: RGB; to: RGB }[] = [
   { x: 0.28, y: 0.38, r: 0.42, from: rgb('#2c4f8f'), to: rgb('#5a3a86') },
   { x: 0.72, y: 0.62, r: 0.38, from: rgb('#1f6f78'), to: rgb('#7a3f66') },
   { x: 0.55, y: 0.22, r: 0.3, from: rgb('#4b3f8c'), to: rgb('#8a5a4a') },
 ];
+/** The nebulae: a cloud and a ribbon, the same every time, their colours cool at the start and warm by the end. */
+const CLOUD = diffuseCloud(11);
+const RIBBON = cosmicRibbon(5);
+function nebulae(progress: number): Nebula[] {
+  const drift = (progress - 0.5) * 0.12;
+  return [
+    {
+      ...CLOUD,
+      place: { ...CLOUD.place, x: 0.3 + drift, y: 0.36, size: 0.36, aspect: 1.3 },
+      colour: {
+        ...CLOUD.colour,
+        outer: between('#2c4f8f', '#5a3a86', progress),
+        inner: between('#b9a4ea', '#f2b48e', progress),
+        glow: 0.7,
+      },
+    },
+    {
+      ...RIBBON,
+      place: { ...RIBBON.place, x: 0.68 + drift, y: 0.64, size: 0.42, aspect: 1.6 },
+      colour: {
+        ...RIBBON.colour,
+        outer: between('#1f6f78', '#7a3f66', progress),
+        inner: between('#cfeee0', '#ffd6ae', progress),
+        glow: 0.65,
+      },
+    },
+  ];
+}
 const BODY = [rgb('#dfe8ff'), rgb('#ffd9b0')] as const;
 
 /** The deep itself (its dark and its stars), turning slowly with the practice: what lies behind anything in space. */
@@ -52,20 +82,8 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
   const a0 = g.globalAlpha;
   const e = s.breath.expansion;
   const dark = drawDeep(g, s);
-  // the nebula: its diffuse light widens and brightens with the breath
-  const side = Math.max(W, H);
-  for (const f of FIELDS) {
-    const c = mix(f.from, f.to, s.progress);
-    const r = side * f.r * (0.9 + 0.2 * e);
-    const x = f.x * W;
-    const y = f.y * H;
-    const field = g.createRadialGradient(x, y, 0, x, y, r);
-    field.addColorStop(0, css(c, 0.14 + 0.13 * e));
-    field.addColorStop(0.5, css(c, 0.05 + 0.05 * e));
-    field.addColorStop(1, css(c, 0));
-    g.fillStyle = field;
-    g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
+  // the nebula: its gas swells and brightens with the breath; without WebGL2, soft fields of colour
+  if (!drawNebulae(g, nebulae(s.progress), s)) drawFields(g, s, e);
   // the body: crossing a shallow arc, cool at first and warm by the end; by Night it is the moon,
   // silver throughout. It comes in past the left edge at the start and goes out past the right at
   // the end, its glow and all
@@ -106,4 +124,22 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
     g.fill();
   }
   return { x, y, colour, muted: mix(colour, dark, 0.4) };
+}
+
+/** The sky's colour where no nebula can be drawn: fields that widen and brighten with the breath. */
+function drawFields(g: CanvasRenderingContext2D, s: Signals, e: number): void {
+  const { W, H } = s;
+  const side = Math.max(W, H);
+  for (const f of FIELDS) {
+    const c = mix(f.from, f.to, s.progress);
+    const r = side * f.r * (0.9 + 0.2 * e);
+    const x = f.x * W;
+    const y = f.y * H;
+    const field = g.createRadialGradient(x, y, 0, x, y, r);
+    field.addColorStop(0, css(c, 0.14 + 0.13 * e));
+    field.addColorStop(0.5, css(c, 0.05 + 0.05 * e));
+    field.addColorStop(1, css(c, 0));
+    g.fillStyle = field;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
 }

@@ -248,19 +248,19 @@ export function nameError(S: Store, kind: Kind, name: string, except?: string): 
  * instance of it.
  */
 export function saveAt(S: Store, rootId: string, path: readonly number[], name: string): At {
-  const at = reach(S, rootId, path);
-  const kind = kindOf(S, at);
+  const target = reach(S, rootId, path);
+  const kind = kindOf(S, target);
   if (!kind) throw new Error('nothing to save');
   const err = nameError(S, kind, name);
   if (err) throw new Error(err);
   if (!path.length) {
-    const o = writable(S, at);
+    const o = writable(S, target);
     o.own.name = name.trim();
     o.catalog = true;
     delete o.draft;
-    return { root: at, path: [] };
+    return { root: target, path: [] };
   }
-  const id = obj(S, at).catalog ? duplicate(S, at) : at;
+  const id = obj(S, target).catalog ? duplicate(S, target) : target;
   writable(S, id).own.name = name.trim();
   writable(S, id).catalog = true;
   const fresh = instantiate(S, id);
