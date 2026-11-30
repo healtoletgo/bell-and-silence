@@ -145,11 +145,7 @@ const TYPE: readonly (readonly [string, string, string])[] = [
   ['Box name', '<div class="g-rel"><div class="boxname g-flat">Focus and rest</div></div>', '.boxname'],
   ['Repeat badge', '<div class="g-rel"><div class="replabel g-flat">4×</div></div>', '.replabel'],
   ['Property label', '<div class="prop"><div class="ph"><span class="pl">Length</span></div></div>', '.pl'],
-  [
-    'Property value',
-    '<div class="prop"><div class="ph"><span class="val">Plays 4 times, as time allows</span></div></div>',
-    '.val',
-  ],
+  ['Property value', '<div class="prop"><div class="ph"><span class="val">Plays 4 times</span></div></div>', '.val'],
   ['Hint', '<p class="hint">Takes whatever time is left.</p>', '.hint'],
   ['Text button', '<button class="quiet">Workshop</button>', '.quiet'],
   ['Player title', '<section class="player g-flat"><div class="pname g-flat">Sit</div></section>', '.pname'],
@@ -371,7 +367,7 @@ function components(): void {
     const range = html('<input type="range" min="0" max="100" value="62">');
     controls.append(
       prop('Length', true, null, segBox, lenBox),
-      prop('Repeat', false, 'Plays 4 times, as time allows', countBox, sw),
+      prop('Repeat', false, 'Plays 4 times', countBox, sw),
       prop('Force', false, 'mf', range),
       prop('Name', true, null, html('<input type="text" value="Focus">')),
     );

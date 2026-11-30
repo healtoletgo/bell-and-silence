@@ -20,7 +20,7 @@ import {
   saveAt,
 } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
-import { glyphEl, titleAt } from './notation.ts';
+import { glyphEl, laidOut, runsFit, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, isDraft, mutate, root, S } from './store.ts';
@@ -744,7 +744,22 @@ function repeatEditor(c: Ctx): void {
   box.addEventListener('change', () => set(box.checked ? 'all' : null));
   fit.append(box, el('span', null, 'As many as fit'));
   body.appendChild(fit);
-  const said = rep === 'all' ? 'As many times as fit' : n === 1 ? 'Plays once' : `Plays ${n} times, as time allows`;
+  // said as it will be: when the time it has holds fewer runs than asked, how many it does
+  const laid = laidOut(c.path);
+  const fits = laid ? runsFit(laid) : null;
+  const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
+  const said =
+    rep === 'all'
+      ? fits
+        ? `As many as fit: ${times(fits.said)}`
+        : 'As many times as fit'
+      : n === 1
+        ? 'Plays once'
+        : fits && fits.most < n
+          ? fits.most === 0
+            ? `Set to ${n} times; none fit`
+            : `Set to ${n} times; only ${times(fits.said)} fit${fits.said === '1' ? 's' : ''}`
+          : `Plays ${n} times`;
   c.row('Repeat', ['repeat'], body, said);
 }
 

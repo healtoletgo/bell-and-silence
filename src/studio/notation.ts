@@ -66,6 +66,13 @@ export function titleAt(id: string, path: readonly number[]): string {
   if (it?.lenRange && it.known === false) return K.fmtRange(it.lenRange);
   return it ? K.fmtLen(it.len) : K.displayName(S, id);
 }
+/** How many runs of a repeat fit the time it has: a count, or fewest–most while lengths are not drawn. */
+export function runsFit(it: Item): { most: number; said: string } {
+  const rr = it.runRange;
+  if (rr && rr.max > rr.min) return { most: rr.max, said: `${rr.min}–${rr.max}` };
+  const n = it.iterations ?? 0;
+  return { most: n, said: it.iterations == null ? '…' : String(n) };
+}
 export function laidOut(path: readonly number[]): Item | null {
   let it: Item | undefined = lastLayout?.item;
   for (const i of path) it = it?.children?.[i];
@@ -243,7 +250,10 @@ export function renderNotation(): Geometry {
     fill: [64 * k, 132 * k],
   };
   let main = land ? 60 : 34;
-  const PAD = 24 * k;
+  // room inside a box at each end: the repeat's arrow (14 in from the box, and 5 more for each
+  // level it is nested) and then a hair before the first row's ground, as close as it sits on top
+  const PAD = 18;
+  const padAt = (depth: number): number => PAD + 5 * depth;
   const walk = (items: readonly Item[], scorePath: number[], depth: number, inRep: boolean): void => {
     maxDepth = Math.max(maxDepth, depth);
     items.forEach((it, i) => {
@@ -252,13 +262,13 @@ export function renderNotation(): Geometry {
       if (it.kind === 'score') {
         const kids = it.children ?? [];
         // room inside the box at both ends, where a repeat's arrow meets the line
-        main += PAD;
+        main += padAt(depth);
         walk(kids, it.path, depth + 1, inRep || it.repeat != null);
         if (!kids.length) {
           rows.push({ type: 'empty', it, main, size: SIZE.empty, depth: depth + 1, inRep });
           main += SIZE.empty;
         }
-        main += PAD;
+        main += padAt(depth);
         braces.push({ it, start, end: main, depth, inRep });
       } else {
         const type: RowType = it.kind === 'fill' ? 'fill' : it.kind === 'silence' ? 'silence' : 'event';
@@ -516,11 +526,13 @@ export function renderNotation(): Geometry {
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(path);
-    const rr = it.runRange;
-    const fit = rr && rr.max > rr.min ? `${rr.min}–${rr.max}×` : it.iterations ? `${it.iterations}×` : '…×';
-    const lb = el('div', 'replabel', rep === 'all' ? fit : `${rep}×`);
+    const fits = runsFit(it);
+    // a count asked for that the time cannot hold says how many do fit, out of it
+    const short = rep !== 'all' && fits.most < rep;
+    const lb = el('div', 'replabel', rep === 'all' ? `${fits.said}×` : short ? `${fits.said} of ${rep}×` : `${rep}×`);
     lb.dataset['key'] = `r:${it.id}`;
-    lb.title = rep === 'all' ? 'As many times as fit' : `Up to ${rep} times`;
+    lb.title =
+      rep === 'all' ? 'As many times as fit' : short ? `Set to ${rep} times; ${fits.said} fit` : `${rep} times`;
     place(lb, (top + bot) / 2, x);
     if (!handle) return;
     // a nested score's arrow is its handle on a touch screen (the whole score has none)
