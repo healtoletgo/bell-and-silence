@@ -2,8 +2,9 @@
 // the horizon, setting under it), the sky's colours by its height, the stars when it is down.
 // Landscapes share it so time reads the same in every scene (DESIGN.md, Living world).
 
+import { DARK, LIGHT } from '../legible.ts';
 import type { Signals } from '../scene.ts';
-import { css, type DayColours, rgb, type Sky, skyAt } from '../sky.ts';
+import { contrast, css, type DayColours, mix, rgb, type Sky, skyAt } from '../sky.ts';
 
 /** The day's own palette: a luminous blue, not the theme's. */
 export const DAY: DayColours = {
@@ -91,21 +92,35 @@ export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: numb
   }
   g.globalAlpha = a0;
 }
-/** The sun's path, dotted and quiet. */
-export function drawPath(g: CanvasRenderingContext2D, sun: Sun): void {
+/**
+ * The sun's path, dotted. Each dot takes its ink as words do (legible.ts): light or dark, whichever
+ * reads against the sky behind it, with a soft halo of the other, so it stays quiet but seen.
+ */
+export function drawPath(g: CanvasRenderingContext2D, sun: Sun, horizon: number): void {
   const a0 = g.globalAlpha;
-  g.setLineDash([2, 7]);
-  g.strokeStyle = css(sun.sky.muted);
-  g.globalAlpha = a0 * 0.35;
-  g.lineWidth = 1;
-  g.beginPath();
-  for (let k = 0; k <= 64; k++) {
-    const p = sun.path(k / 64);
-    if (k) g.lineTo(p.x, p.y);
-    else g.moveTo(p.x, p.y);
+  const GAP = 9;
+  let left = 0;
+  let prev = sun.path(0);
+  for (let k = 1; k <= 256; k++) {
+    const p = sun.path(k / 256);
+    const step = Math.hypot(p.x - prev.x, p.y - prev.y);
+    left -= step;
+    prev = p;
+    if (left > 0 || p.y > horizon) continue;
+    left = GAP;
+    const under = mix(sun.sky.top, sun.sky.horizon, Math.max(0, Math.min(1, p.y / horizon)));
+    const light = contrast(LIGHT, under) >= contrast(DARK, under);
+    g.globalAlpha = a0 * 0.3;
+    g.fillStyle = css(light ? DARK : LIGHT);
+    g.beginPath();
+    g.arc(p.x, p.y, 2.4, 0, 7);
+    g.fill();
+    g.globalAlpha = a0 * 0.75;
+    g.fillStyle = css(light ? LIGHT : DARK);
+    g.beginPath();
+    g.arc(p.x, p.y, 1.1, 0, 7);
+    g.fill();
   }
-  g.stroke();
-  g.setLineDash([]);
   g.globalAlpha = a0;
 }
 /** The sun, its halo with the sound, and arcs rising from it after each strike. */

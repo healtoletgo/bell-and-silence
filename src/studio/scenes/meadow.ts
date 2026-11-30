@@ -24,7 +24,7 @@ export function drawMeadow(g: CanvasRenderingContext2D, s: Signals): Light {
   const sun = sunAt(s, far);
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
-  drawPath(g, sun);
+  drawPath(g, sun, horizon);
   drawSun(g, s, sun, cssVar('--accent'));
 
   const [pale, green, deep] = sun.sky.hills;

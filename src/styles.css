@@ -1706,6 +1706,9 @@ body.dragging {
   z-index: 2;
   opacity: 0.8;
 }
+.player .ptime:disabled {
+  cursor: default;
+}
 .player .pcontrols {
   align-items: center;
   position: absolute;

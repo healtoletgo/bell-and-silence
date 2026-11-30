@@ -30,7 +30,7 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
   const rock = skyAt(sun.height, ROCK).hills;
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
-  drawPath(g, sun);
+  drawPath(g, sun, horizon);
   drawSun(g, s, sun, cssVar('--accent'));
 
   // how much light there is to fall on a face, and how it is shared by where the sun stands

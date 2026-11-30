@@ -233,7 +233,7 @@ export function drawOcean(g: CanvasRenderingContext2D, s: Signals): Light {
   const sun = sunAt(s, () => horizon);
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
-  drawPath(g, sun);
+  drawPath(g, sun, horizon);
   drawSun(g, s, sun, cssVar('--accent'));
   drawWater(g, s, sun, surface, t);
   drawStarReflections(g, s, horizon, surface, sun.sky.stars);

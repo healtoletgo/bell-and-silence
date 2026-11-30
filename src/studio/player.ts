@@ -199,12 +199,15 @@ function endRun(p: Playing, fade: number): void {
 }
 
 // ---------- pause ----------
-const canPause = (p: Playing): boolean => p.state !== 'preparing' && posOf(p) < p.L.length;
-/** Pause: hold the position and hush. Resume: play on from it. */
+const canPause = (p: Playing): boolean => p.state !== 'preparing';
+/** Played through: the one button now starts it again. */
+const done = (p: Playing): boolean => p.state !== 'paused' && posOf(p) >= p.L.length;
+/** Pause: hold the position and hush. Resume: play on from it. At the end: from the start again. */
 function togglePause(): void {
   const p = player;
   if (!p || !canPause(p)) return;
-  if (p.state === 'paused') runFrom(p, p.held, LEAD);
+  if (done(p)) runFrom(p, 0, LEAD);
+  else if (p.state === 'paused') runFrom(p, p.held, LEAD);
   else {
     p.held = posOf(p);
     p.state = 'paused';
@@ -217,14 +220,18 @@ function togglePause(): void {
 function renderControls(): void {
   const p = player;
   const pause = $('pPause');
-  const label = p?.state === 'paused' ? 'Resume' : 'Pause';
+  const ended = !!p && done(p);
+  const label = ended ? 'Again' : p?.state === 'paused' ? 'Resume' : 'Pause';
   // only what changed is written (this runs every frame)
   if (pause.title !== label) {
     pause.title = label;
     pause.setAttribute('aria-label', label);
-    pause.innerHTML = ICONS[label === 'Pause' ? 'pause' : 'play'];
+    pause.innerHTML = ICONS[ended ? 'restart' : label === 'Pause' ? 'pause' : 'play'];
   }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
+  // the time toggles between the clock and nothing; at the end it is a word, not a control
+  const time = $('pTime');
+  if (time.disabled !== ended) time.disabled = ended;
 }
 
 /** The last event of a kind reached: a text, an image or a breath lasts until the next of its kind. */

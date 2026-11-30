@@ -17,7 +17,7 @@ export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
   const sun = sunAt(s, (x) => ridgeY(x, W, horizon - 4, H * 0.035, 0.6));
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
-  drawPath(g, sun);
+  drawPath(g, sun, horizon);
   drawSun(g, s, sun, cssVar('--accent'));
   const hill = (lift: (x: number) => number, color: RGB, a: number): void => {
     g.fillStyle = css(color);
