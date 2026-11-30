@@ -25,10 +25,14 @@ export function ridgeY(x: number, W: number, y0: number, amp: number, phase: num
     y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + phase) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2)
   );
 }
-/** Where on the circle each rises and sets (0..1 round it): the sun up from just before Day begins
- * to a little before it ends; the moon a little after Night begins to a little before it ends. */
-const SUN_ARC = { rise: -0.006, set: 0.455 };
-const MOON_ARC = { rise: 0.545, set: 0.965 };
+/**
+ * Where on the circle each rises and sets (0..1 round it). The sun rises just after Day begins and
+ * sets just before it ends, so Night opens in the glow of a sunset and closes in the glow of a
+ * sunrise with the sun itself out of sight; the moon rises a while after dusk and sets a while
+ * before dawn, so the two are never up together.
+ */
+const SUN_ARC = { rise: 0.007, set: 0.493 };
+const MOON_ARC = { rise: 0.56, set: 0.94 };
 /** How high a body stands at `at` on the circle: 1 at its top, 0 on the horizon, -1 at its lowest. */
 function heightOn(arc: { rise: number; set: number }, at: number): { h: number; u: number; up: number } {
   const up = arc.set - arc.rise;
@@ -74,7 +78,10 @@ export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
   const place = (arc: { rise: number; set: number }, at: number): { x: number; y: number; h: number } => {
     const { h, u, up } = heightOn(arc, at);
     const x = u <= up ? cx - rx * Math.cos((Math.PI * u) / up) : u - up < (1 - up) / 2 ? cx + rx : cx - rx;
-    return { x, y: horizonAt(x) - h * lift, h };
+    // once set it sinks out of sight at once (its whole disc under the horizon within a moment),
+    // so the glow it leaves stays but the body is not seen
+    const sink = h < 0 ? Math.min(1, -h / 0.02) * r * 1.4 : 0;
+    return { x, y: horizonAt(x) - h * lift + sink, h };
   };
   const at = s.circle;
   const sun = place(SUN_ARC, at);
