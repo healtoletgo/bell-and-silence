@@ -70,8 +70,10 @@ const DARK_INK = rgb('#28301f');
  * the top of its arc, 0 on the hills, below 0 set).
  */
 export function skyAt(h: number, day: DayColours): Sky {
-  const d = smooth(0.12, 0.5, h);
-  const n = smooth(0, -0.3, h);
+  // dusk is long: the day's blue gives way to gold from well up, and night comes on slowly from
+  // before the sun touches the horizon to well after it has gone
+  const d = smooth(0.15, 0.65, h);
+  const n = smooth(0.4, -0.14, h);
   const gold = Math.max(0, 1 - d - n);
   const blend = (N: RGB, G: RGB, D: RGB): RGB => {
     const c = mix(N, G, gold / Math.max(1e-9, gold + n));
@@ -90,7 +92,8 @@ export function skyAt(h: number, day: DayColours): Sky {
     hills: [hill(day.hills[0]), hill(day.hills[1]), hill(day.hills[2])],
     sun,
     glow: gold,
-    stars: smooth(0.08, -0.22, h),
+    // the first stars show while the sky is still gold, and fill in as it darkens
+    stars: smooth(0.5, -0.1, h),
     ink,
     muted: mix(ink, behind, 0.35),
   };

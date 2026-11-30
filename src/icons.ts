@@ -10,8 +10,8 @@ export const ICONS = {
   plus: line('<path d="M12 5v14M5 12h14"/>'),
   minus: line('<path d="M5 12h14"/>'),
   play: solid('<path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z"/>'),
-  // a circle's arrow turning back (counterclockwise): from the start again
-  restart: line('<path d="M5.5 9.5A7.5 7.5 0 1 1 4.5 13"/><path d="M5 4.5v5h5"/>'),
+  // a circle's arrow going round (clockwise), open between its head and its tail: from the start again
+  restart: line('<path d="M19.39 13.3A7.5 7.5 0 1 1 15.75 5.5"/><path d="M14.7 1.64l1.05 3.86-3.86 1.04"/>'),
   pause: solid('<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>'),
   copy: line('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/>'),
   save: line('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>'),

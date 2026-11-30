@@ -91,7 +91,47 @@ export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: numb
     g.arc(st.x * s.W, st.y * horizon * 0.95, st.r, 0, 7);
     g.fill();
   }
+  if (!s.still && out > 0.35) drawShootingStar(g, s, horizon, out);
   g.globalAlpha = a0;
+}
+/** How long a shooting star's slot is, and how long one takes to cross, in ms. */
+const METEOR_SLOT = 9000;
+const METEOR_MS = 1100;
+/**
+ * Now and then, a shooting star: time is cut into slots, and each slot (seeded by its number, so
+ * the same moment always shows the same sky) may have one, starting somewhere in the upper sky and
+ * falling at a slant, bright at its head with a fading tail.
+ */
+function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
+  const slot = Math.floor(s.now / METEOR_SLOT);
+  const next = seeded(slot * 7919 + 13);
+  if (next() > 0.3) return;
+  const start = next() * (METEOR_SLOT - METEOR_MS);
+  const k = (s.now - slot * METEOR_SLOT - start) / METEOR_MS;
+  if (k <= 0 || k >= 1) return;
+  const x0 = s.W * (0.15 + 0.7 * next());
+  const y0 = horizon * (0.05 + 0.35 * next());
+  const dir = next() < 0.5 ? -1 : 1;
+  const len = Math.min(s.W, s.H) * (0.25 + 0.15 * next());
+  const angle = 0.35 + 0.3 * next();
+  const dx = Math.cos(angle) * dir;
+  const dy = Math.sin(angle);
+  // the head moves along its line; the tail trails behind it; it brightens, then fades out
+  const head = len * k;
+  const tail = Math.min(head, len * 0.35);
+  const hx = x0 + dx * head;
+  const hy = y0 + dy * head;
+  const fade = Math.sin(Math.PI * k) * out;
+  const gr = g.createLinearGradient(hx - dx * tail, hy - dy * tail, hx, hy);
+  gr.addColorStop(0, 'rgba(255, 248, 232, 0)');
+  gr.addColorStop(1, `rgba(255, 248, 232, ${0.85 * fade})`);
+  g.strokeStyle = gr;
+  g.lineWidth = 1.4;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(hx - dx * tail, hy - dy * tail);
+  g.lineTo(hx, hy);
+  g.stroke();
 }
 /**
  * The sun's path, dotted. Each dot takes its ink as words do (legible.ts): light, dark, or a blend
