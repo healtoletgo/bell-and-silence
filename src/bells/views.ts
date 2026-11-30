@@ -93,7 +93,7 @@ const indices = (plan: Plan): number[] => Array.from({ length: plan.modeCount },
 const strongestFirst = (plan: Plan): number[] => indices(plan).sort((a, b) => at(plan.effMag, b) - at(plan.effMag, a));
 
 // spectrum
-const spec = { lo: 0, hi: 0 };
+const spec: { lo: number; hi: number } = { lo: 0, hi: 0 };
 function specRange(plan: Plan | null): [number, number] {
   if (spec.lo) return [spec.lo, spec.hi];
   if (!plan?.modeCount) return [50, 20000];
@@ -164,8 +164,7 @@ function drawSpectrum(): void {
     for (let x = 0; x <= W; x += 2) {
       const f = lo * (hi / lo) ** (x / W);
       const y = Y(pulseResponseDb(plan.pulse, f, plan.sampleRate) - p0);
-      if (x) g.lineTo(padL + x, y);
-      else g.moveTo(padL + x, y);
+      g.lineTo(padL + x, y); // the first, after beginPath, starts the line
     }
     g.stroke();
     g.setLineDash([]);
@@ -370,8 +369,7 @@ export function drawDecay(): void {
     g.beginPath();
     for (let x = 0; x <= W; x += 3) {
       const y = Y(mag * Math.exp(-gm * ((x / W) * dur)));
-      if (x) g.lineTo(padL + x, y);
-      else g.moveTo(padL + x, y);
+      g.lineTo(padL + x, y); // the first, after beginPath, starts the line
     }
     g.stroke();
   }
@@ -444,8 +442,7 @@ export function drawWave(): void {
       g.beginPath();
       for (let x = 0; x < w; x++) {
         const y = mid - (r.L[Math.floor((x * N) / w)] ?? 0) * k;
-        if (x) g.lineTo(x, y);
-        else g.moveTo(x, y);
+        g.lineTo(x, y); // the first, after beginPath, starts the line
       }
       g.lineWidth = 1.2;
       g.stroke();

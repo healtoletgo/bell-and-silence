@@ -83,21 +83,16 @@ export function sample(g: CanvasRenderingContext2D, box: DOMRect, origin: DOMRec
   const n = cols * rows;
   // edge density: how much each point differs from its neighbours, on average
   let edges = 0;
-  let pairs = 0;
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const l = lum[j * cols + i] ?? 0;
-      if (i + 1 < cols) {
-        edges += Math.abs(l - (lum[j * cols + i + 1] ?? 0));
-        pairs++;
-      }
-      if (j + 1 < rows) {
-        edges += Math.abs(l - (lum[(j + 1) * cols + i] ?? 0));
-        pairs++;
-      }
+      if (i + 1 < cols) edges += Math.abs(l - (lum[j * cols + i + 1] ?? 0));
+      if (j + 1 < rows) edges += Math.abs(l - (lum[(j + 1) * cols + i] ?? 0));
     }
   }
-  const edge = pairs ? edges / pairs : 0;
+  // each point and its neighbour right, and each and its neighbour below
+  const pairs = rows * (cols - 1) + cols * (rows - 1);
+  const edge = pairs > 0 ? edges / pairs : 0;
   const spread = Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2));
   // busy needs both: a smooth gradient has spread but no edges; faint grain has edges but no spread
   const busy = clamp01((edge - 0.02) / 0.1) * clamp01(spread / 0.12);

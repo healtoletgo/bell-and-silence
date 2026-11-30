@@ -379,7 +379,7 @@ export function renderNotation(): Geometry {
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
   // upright, the times share one right edge, set by the longest (the end), left of the braces
-  const longest = Math.ceil(textWidth(K.fmtClock(L.item.len ?? 0), '--t-body'));
+  const longest = Math.ceil(textWidth(K.fmtClock(L.item.len), '--t-body'));
   const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
   // the times are gathered, then placed so none is drawn over another (see `placeStamps`)
   const stamps: { m: number; st: HTMLElement; rank: number; w: number }[] = [];

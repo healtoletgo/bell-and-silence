@@ -223,17 +223,21 @@ function currentValue(c: ShapeRange | MalletRange, p: Patch): number | null {
   const v = p.shaping[c.key];
   if (v != null) return v;
   if (typeof c.rel === 'number') return c.rel;
+  return asBuilt(c.key, p);
+}
+/** A characteristic's value as the bell is built (measured), for one left unset. */
+function asBuilt(key: ShapeRange['key'], p: Patch): number | null {
   const m = measured();
-  if (c.key === 'pitch') return m.anchor;
-  if (c.key === 'roomAmount') return DEFAULT_SHAPING.roomAmount;
-  // left alone, highs ring follows ring
-  if (c.key === 'highsRing' && m.highsRing != null && p.shaping.ring != null)
-    return (m.highsRing * p.shaping.ring) / m.ring;
-  switch (c.key) {
+  switch (key) {
+    case 'pitch':
+      return m.anchor;
+    case 'roomAmount':
+      return DEFAULT_SHAPING.roomAmount;
     case 'ring':
       return m.ring;
     case 'highsRing':
-      return m.highsRing;
+      // left alone, highs ring follows ring
+      return m.highsRing != null && p.shaping.ring != null ? (m.highsRing * p.shaping.ring) / m.ring : m.highsRing;
     case 'brightness':
       return m.brightness;
     case 'shimmer':
@@ -402,7 +406,7 @@ function syncControls(): void {
       row.classList.toggle('changed', isSet(c, p));
       continue;
     }
-    const v = c.kind === 'mallet' ? (p.mallet ? p.mallet[c.key] : null) : currentValue(c, p);
+    const v = currentValue(c, p);
     const ok =
       c.kind === 'mallet'
         ? !!p.mallet

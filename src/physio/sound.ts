@@ -209,9 +209,9 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
       const mid = make();
       const side = make();
       const b = ctx.createBuffer(2, n, rate);
-      for (let c = 0; c < 2; c++) {
+      // left is mid plus side, right mid minus side
+      for (const [c, sign] of [width, -width].entries()) {
         const d = b.getChannelData(c);
-        const sign = c ? -width : width;
         for (let i = 0; i < n; i++) d[i] = ((mid[i] ?? 0) + sign * (side[i] ?? 0)) / Math.sqrt(1 + width * width);
       }
       return b;

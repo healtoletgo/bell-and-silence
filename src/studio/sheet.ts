@@ -1110,7 +1110,7 @@ function repeatEditor(c: Ctx): void {
   const n = typeof rep === 'number' ? rep : 1;
   // only a count asked for can fall short; no repeat plays once
   const short = typeof rep === 'number' && !!fits && fits.most < n;
-  const count = skip ? 'skipped' : rep === 'all' ? `${fits?.said ?? '…'}×` : short ? `${fits?.said} of ${n}×` : `${n}×`;
+  const count = skip ? 'skipped' : rep === 'all' ? `${fits?.said ?? '…'}×` : short ? `${fits.said} of ${n}×` : `${n}×`;
   const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
   const said = skip
     ? 'Doesn’t fit in the time it has: skipped'
@@ -1119,7 +1119,7 @@ function repeatEditor(c: Ctx): void {
       : n === 1
         ? 'Plays once'
         : short
-          ? `Set to ${n} times; only ${times(fits?.said ?? '0')} fit${fits?.said === '1' ? 's' : ''}`
+          ? `Set to ${n} times; only ${times(fits.said)} fit${fits.said === '1' ? 's' : ''}`
           : `Plays ${n} times`;
   // one pill: fewer, the count (typed: a number, or ∞), more, and as many as fit at its top end
   const value = el('input', `count${short || skip ? ' short' : ''}`);

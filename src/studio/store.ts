@@ -283,7 +283,8 @@ if (!saved) {
       try {
         keepBell(p, K.freeName(S, 'bell', p.bell.name));
       } catch (err) {
-        lost.push(`${p.bell?.name ?? 'a bell'} (${reason(err)})`);
+        // what was kept may not be a whole bell
+        lost.push(`${(p as Partial<Patch>).bell?.name ?? 'a bell'} (${reason(err)})`);
       }
     }
     if (old.length) persist();

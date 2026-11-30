@@ -279,7 +279,7 @@ export class Body {
   private flow = 0;
   private phaseNow: BreathPhase = 'inhale';
   /** no breathing: each breath planned is a rest */
-  private still = false;
+  private still = false as boolean;
   // heart
   private driftRate = 0;
   private rate0: number;
@@ -338,8 +338,9 @@ export class Body {
    * no inhale and no exhale is no breathing: from the next breath the chest rests empty and no air moves.
    */
   setPattern(p: BreathPattern | null): void {
-    this.still = p !== null && !(p.inhale > 0) && !(p.exhale > 0);
-    if (this.still) return;
+    const still = p !== null && !(p.inhale > 0) && !(p.exhale > 0);
+    this.still = still;
+    if (still) return;
     const held = (x: number, i: number): number => clamp(Number.isFinite(x) ? x : 0, at(TIMING_MIN, i), TIMING_MAX);
     this.set({ timing: p && [held(p.inhale, 0), held(p.holdIn, 1), held(p.exhale, 2), held(p.holdOut, 3)] });
   }

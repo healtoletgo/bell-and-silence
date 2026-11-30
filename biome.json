@@ -37,7 +37,8 @@
         "noAlert": "error",
         "useAwait": "error",
         "noImportCycles": "error",
-        "noShadow": "error"
+        "noShadow": "error",
+        "noUnnecessaryConditions": "error"
       },
       "style": {
         "noNonNullAssertion": "error",
