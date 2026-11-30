@@ -5,6 +5,7 @@ import { fail } from '../dom.ts';
 import { type Audition, compile, DEFAULT_SHAPING, dbToLin, type Patch, type Plan } from '../engine/index.ts';
 import { ensureAudio, roomBuffer, started } from './audio.ts';
 import type { Reply, Request } from './protocol.ts';
+import type { Slot } from './state.ts';
 
 type F32 = Float32Array<ArrayBuffer>;
 export interface Pcm {
@@ -186,7 +187,7 @@ export interface Voice {
   /** seconds */
   length: number;
   /** the slot it came from (B: a kin heard to compare); null for a plain strike */
-  slot: 'A' | 'B' | null;
+  slot: Slot | null;
   job: Job | null;
 }
 const voices = new Set<Voice>();
@@ -238,7 +239,7 @@ interface VoiceOptions {
   match: number | null;
   /** the room, unless ablated */
   room: boolean;
-  slot: 'A' | 'B' | null;
+  slot: Slot | null;
 }
 export function makeVoice(p: Patch, plan: Plan, opts: VoiceOptions): Voice {
   const { ctx, channels } = ensureAudio();
