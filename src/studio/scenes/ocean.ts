@@ -8,7 +8,7 @@ import { cssVar } from '../../dom.ts';
 import { smooth } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { drawPath, drawSky, drawStars, drawSun, STARS, type Sun, sunAt } from './day.ts';
+import { drawPath, drawSky, drawStars, drawSun, STARS, type Sun, seeded, sunAt } from './day.ts';
 
 const DEEP = rgb('#0b2c5e');
 const INDIGO = rgb('#1b2149');
@@ -23,11 +23,7 @@ const BANDS = 6;
  * near edge), place across the path (-1..1), length, and their own phase and pace.
  */
 const GLINTS = (() => {
-  let seed = 11;
-  const next = (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+  const next = seeded(11);
   return Array.from({ length: 64 }, () => ({
     d: next() ** 1.25,
     u: next() * 2 - 1,
@@ -42,14 +38,43 @@ let face = '';
 
 /** A wave line's height at x: two sines running against each other, longer and taller when near. */
 /**
- * A band's surface at x. Parallax: the nearer the band, the longer its waves and the faster they
- * travel across (the far water barely drifts), so the water moves within itself by depth.
+ * Each band's surface: a handful of swells, each with its own length, phase and pace, drawn from
+ * a fixed seed as the glints are. Every swell travels and breathes (its height wanders) at its own
+ * speed, so the outline never holds a shape: it is water, it all changes.
  */
-function waveY(x: number, W: number, near: number, amp: number, t: number): number {
-  const k = ((7 - 4.5 * near) * Math.PI) / W;
-  const ph = near * 9.1;
-  const drift = (t / 1000) * (0.15 + 1.6 * near * near);
-  return amp * Math.sin(x * k + ph + drift) + amp * 0.45 * Math.sin(x * k * 2.3 - ph * 2 - drift * 1.4);
+const SWELLS = (() => {
+  const next = seeded(23);
+  return Array.from({ length: BANDS }, () =>
+    Array.from({ length: 5 }, (_, j) => ({
+      // longer swells carry the shape, shorter ones the chop on them
+      cycles: (2.2 + next() * 1.6) * 1.75 ** j,
+      share: 0.75 ** j,
+      ph: next() * 6.283,
+      pace: (0.6 + next() * 0.8) * (next() < 0.5 ? -1 : 1),
+      breathe: 0.5 + next() * 0.8,
+      bph: next() * 6.283,
+    })),
+  );
+})();
+/**
+ * A band's surface at x. Parallax: the nearer the band, the longer its swells and the faster they
+ * travel (the far water barely drifts), so the water moves within itself by depth.
+ */
+function waveY(x: number, W: number, band: number, near: number, amp: number, t: number): number {
+  const swells = SWELLS[band] ?? [];
+  const speed = (0.15 + 1.6 * near * near) / 1000;
+  const stretch = 1 - 0.55 * near;
+  let y = 0;
+  let total = 0;
+  for (const w of swells) {
+    const height = 0.6 + 0.4 * Math.sin((t / 1300) * w.breathe + w.bph);
+    y +=
+      w.share *
+      height *
+      Math.sin((x / W) * w.cycles * stretch * Math.PI + w.ph + t * speed * w.pace * (1 + (0.15 * w.cycles) / 3));
+    total += w.share;
+  }
+  return (amp * 1.45 * y) / total;
 }
 
 /** The water itself: a gradient from the far colour to the near, and light crests layered on it. */
@@ -83,7 +108,7 @@ function drawWater(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface: n
     g.globalAlpha = a0;
     g.beginPath();
     g.moveTo(0, H);
-    for (let x = 0; x <= W + 12; x += 12) g.lineTo(x, y0 + waveY(x, W, k, amp, t));
+    for (let x = 0; x <= W + 6; x += 6) g.lineTo(x, y0 + waveY(x, W, i, k, amp, t));
     g.lineTo(W, H);
     g.closePath();
     g.fill();
