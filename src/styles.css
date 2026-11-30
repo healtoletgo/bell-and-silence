@@ -1286,6 +1286,10 @@ td.acts {
 /* selected (or hovered, below), a name cut short is shown whole, wrapped to the item's width */
 .nrow.sel {
   z-index: 2;
+  /* the hover's ground stays while it is selected */
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sage) 9%, transparent);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--sage) 9%, transparent);
 }
 .nrow.sel .ann .nname,
 .nrow.sel .ann .nchange {
