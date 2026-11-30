@@ -1340,3 +1340,93 @@ Language check
 - Cost, measured in Chrome on this Mac: the CPU side of 6 family views and both scenes is 1.3 ms a
   frame (median), 1.7 ms at p95; the GPU work runs at half the canvas's CSS size.
 - Still to come: phase 3, the explorer in the guide.
+
+## Usability round (2026-11-30): the 22 findings of the first-time user review
+
+Source: the report "Bell & Silence — first-time user review". Numbers are its rows.
+
+### Nothing lost by accident (1, 2, 3, 13)
+- **Undo is always there.** The undo history is the store's (whole-store snapshots, 80 deep); it
+  already outlives the editor. ⌘Z / Ctrl+Z now works on every view, not only the editor. A toast
+  that offers Undo no longer times out: it stays until the next change or until dismissed (its
+  ✕), so the offer is there as long as it is true. No new Undo button: the toast is the one place
+  Undo is offered, and ⌘Z its key.
+- **Switching what a practice is based on keeps what you wrote.** `rebase` already keeps a name you
+  gave it; it now keeps a description you gave it the same way (notes), so "Evening sit" never
+  takes Breathe's words. The contents still follow the new base (that is what switching means).
+- **The kin row says what it is.** It gets a visible label, "Based on", at its start (the word the
+  sheet already uses, as the row's aria-label and the chips' titles). The chips keep their order
+  (catalog order); the current one is marked, not moved first (17).
+- **Delete is undone like any change**: the toast's Undo now lasts (above). No confirm dialog.
+
+### Saved means saved (4, 20)
+- The dot after a name means one thing: **not saved yet** (a draft). A saved practice based on a
+  built-in, with changes of its own, shows no dot; its "based on" is said by the kin row. A small
+  gap separates the dot from the name.
+
+### Things go where you expect (5, 6, 22)
+- **Adding from the catalog** puts the item after the selection (or at the end when nothing is
+  selected), selects it, and the toast says where: "Added Space after Breath." (with Undo).
+- **Dragging to the far left** drops before the first item at the score's own level, not inside
+  the first group: the drop target before a group's first item belongs to the outer level when the
+  pointer is left of the group's own start.
+- **Catalog rows** show a + on hover/focus and their title says "Add Space"; nothing else changes.
+
+### The player explains itself (7, 12)
+- The strip's icons get titles and labels ("Breath, a bell", "Gentle breathing", "Breathing off");
+  the one that is a toggle is a real button with aria-pressed; the rest are not buttons.
+- **Back ends a session, and says so**: the toast "Session ended at 3:12." offers **Resume**, which
+  plays on from that moment. (One new word, Resume; Back stays the one way out.)
+
+### Home orients a newcomer (8, 9, 10, 11)
+- Your own practices first, under their own heading **Yours**; built-ins under **Practices**; no
+  italics.
+- One line under the title: "Open a practice, choose how long, and press Play." (moved up from the
+  foot of the page, not added).
+- A caption under each heading: Practices — "Sessions to sit with."; Pieces — "Parts to build your
+  own practices from."
+- A **?** at the top of Home, beside the day/night switch, opens the guide.
+
+### Polish (14, 15, 16, 18, 19, 21)
+- The bell **Breath** is renamed **Hush** (its id stays `bell:breath`; only the name changes), so
+  "breath" means breathing. Saved data names ids, so nothing migrates.
+- The bell sheet's Tone section starts folded.
+- Sheet titles take the free width before truncating.
+- Things that take no time (texts, images) show no "0s" in the catalog.
+- Search with no result: "Nothing matches ‘rain’."
+- Closing a panel clears the selection's highlight (Esc's order is unchanged).
+
+Language check
+- Words: **Based on** (existing, now visible); **Yours** (new heading; "your own" is the existing
+  phrase in "Save as your own", so it is that word); **Resume** (new, one meaning: play on from
+  where Back ended); **Hush** (a bell's name, data, not a UI word); **?** (the guide, already a
+  word on the site). Dot: one meaning, unsaved. No second Undo.
+- Kinds: none added. Verbs: add (now says where), undo (one place, longer), resume (the player).
+- Kernel: rebase gains "keeps own notes" by the rule it already has for the name.
+- Second paths: Undo stays one toast + ⌘Z; the instruction line moves, not copied.
+- Holes: closes "undo is gone after the toast", "dot means two things".
+
+### Review (orin): approved with changes, all taken
+1. Undo is a lasting control: an Undo button in the header (studio and Home), greyed when there is
+   nothing to undo, its title naming what it undoes (the undo stack keeps `{snapshot, label}`).
+   The toast keeps its timeout and its Undo; ⌘Z works on every view, and on Home it toasts what
+   it undid. (The one toast slot means a non-expiring toast would be replaced anyway.)
+2. The dot keeps its one meaning, "differs from what it is based on" (DESIGN's table): a practice
+   of your own is its own base and shows no dot. This brings the code back to the design.
+3. Not Hush (a verb already: Pause hushes, B.hush): the bell Breath becomes **Whisper**, checked
+   unused first.
+4. What stays yours across a rebase is said once: `OWN = ['name', 'notes']` in model.ts, used by
+   rebase and restorable.
+5. Yours and Resume are existing words (the Yours kind; the player's resume), reused.
+6. One function decides where new things go (add, duplicate, paste): after the selection, at its
+   level (after a selected group, not into it); at the end with no selection. The drag's drop
+   line indents to the outer level at the far left, so it shows where the item will land.
+
+### As built
+- Built as reviewed, with one difference: with nothing selected, a new thing goes before the
+  closing bell (as before), not at the very end, so a practice still ends on its bell; the toast says where.
+- Found while testing it live: the toast took no clicks at all (`pointer-events: none` on the whole
+  toast), so every Undo and Resume on a toast went through to the score behind it. That, not the
+  timeout, is why Undo seemed to expire in the user test. A shown toast now takes clicks; an offer
+  to act stays 8 s.
+- The player's "icons" were its three volumes; each now has its name under it and says on or off.
