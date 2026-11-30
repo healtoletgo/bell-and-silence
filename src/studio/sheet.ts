@@ -472,7 +472,9 @@ function moreMenu(items: readonly MenuItem[]): HTMLElement {
     });
     menu.appendChild(b);
   }
-  menu.addEventListener('keydown', (e) => {
+  // keys work from the … as well as in the menu (when nothing in it can be done, the … keeps the focus)
+  wrap.addEventListener('keydown', (e) => {
+    if (menu.hidden) return;
     const all = enabled();
     const at = all.indexOf(document.activeElement as HTMLButtonElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
