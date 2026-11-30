@@ -2,14 +2,14 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, closest, el, KEY_OWNERS, reason, timeEl, toast } from '../dom.ts';
-import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
+import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
+import { deleteAt, openEditor, openScore } from './edit.ts';
 import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
+import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
 import { baseOf, doc, doUndo, draftOf, isDraft, root, S, wasDamaged } from './store.ts';
 import { setRender, sheetOpen, ui } from './ui.ts';
@@ -84,6 +84,8 @@ function fitPanel(): void {
   $('editor').style.setProperty('--panel-h', `${open?.offsetHeight ?? 0}px`);
 }
 function select(path: number[]): void {
+  // the open score itself is the page, never a selection
+  if (!path.length) return;
   ui.sel = path;
   ui.panel = 'sheet';
   // the panel takes its room as it slides up (or in); the score is scrolled once it has it
@@ -139,90 +141,6 @@ export function installStudio(): void {
   });
   setRender(render);
   installPlayer();
-  $('back').addEventListener('click', () => {
-    ui.view = 'home';
-    ui.sel = null;
-    ui.panel = 'none';
-    render();
-  });
-  $('scoreName').addEventListener('click', () => select([]));
-  $('play').addEventListener('click', () => playObject(root()));
-  // More (…): a menu of what else can be done to the whole score
-  const menu = $('moreMenu');
-  const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
-  const openMenu = (open: boolean): void => {
-    menu.hidden = !open;
-    $('more').setAttribute('aria-expanded', String(open));
-    if (open) items()[0]?.focus();
-  };
-  $('more').addEventListener('click', () => openMenu(!!menu.hidden));
-  document.addEventListener('pointerdown', (e) => {
-    if (!menu.hidden && !closest(e.target, '.emore')) openMenu(false);
-  });
-  menu.addEventListener('keydown', (e) => {
-    const all = items();
-    const at = all.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
-    } else if (e.key === 'Escape' || e.key === 'Tab') {
-      e.stopPropagation();
-      openMenu(false);
-      $('more').focus();
-    }
-  });
-  menu.addEventListener('click', () => openMenu(false));
-  // a draft's Restore: its changes go, with Undo
-  $('restore').addEventListener('click', () => restoreAll([]));
-  // a draft's Save as your own…: the title becomes the name it is kept under (the first free one,
-  // chosen); Enter or ✓ keeps it, Esc leaves it a draft
-  let naming: HTMLInputElement | null = null;
-  let check: HTMLButtonElement | null = null;
-  const stopNaming = (save: boolean): void => {
-    const inp = naming;
-    if (!inp) return;
-    naming = null;
-    inp.remove();
-    check?.remove();
-    check = null;
-    $('scoreName').hidden = false;
-    if (save) saveAt([], inp.value);
-  };
-  $('save').addEventListener('click', () => {
-    if (naming) return;
-    const title = $('scoreName');
-    const inp = el('input', 'namefield');
-    inp.type = 'text';
-    inp.value = K.freeName(S, 'score', K.resolve(S, baseOf(root()), 'name') ?? '');
-    inp.setAttribute('aria-label', 'Name to save it as');
-    // as wide as the name in it, so Save stays under the pointer
-    const fit = (): void => {
-      inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
-    };
-    fit();
-    inp.addEventListener('input', fit);
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') stopNaming(true);
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        stopNaming(false);
-      }
-    });
-    inp.addEventListener('blur', () => stopNaming(false));
-    title.hidden = true;
-    const ok = el('button', 'iconbtn namecheck');
-    ok.type = 'button';
-    ok.innerHTML = ICONS.check;
-    ok.setAttribute('aria-label', 'Keep it under this name');
-    ok.title = 'Keep it under this name';
-    ok.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the field's focus: this press keeps it
-    ok.addEventListener('click', () => stopNaming(true));
-    title.after(inp, ok);
-    check = ok;
-    naming = inp;
-    inp.focus();
-    inp.select();
-  });
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
     render();

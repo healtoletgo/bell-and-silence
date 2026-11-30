@@ -15,8 +15,9 @@ function edit(fn: () => K.At, label?: string): K.At | undefined {
     return r;
   }, label);
   if (at) {
-    ui.sel = at.path;
-    if (!at.path) ui.panel = ui.panel === 'sheet' ? 'none' : ui.panel;
+    // the selection is a part or nothing: the open score is never selected (it is the page)
+    ui.sel = at.path?.length ? at.path : null;
+    if (!ui.sel) ui.panel = ui.panel === 'sheet' ? 'none' : ui.panel;
     render();
   }
   return at;
@@ -81,11 +82,15 @@ const nameAt = (path: number[]): string => {
   const id = K.at(S, root(), path);
   return id ? titleAt(id, path) : 'it';
 };
+/** Delete it: something in the score is taken out; the open score itself (yours) is deleted. */
 export const deleteAt = (path: number[]): void => {
-  edit(() => K.remove(S, root(), path), `Deleted ${nameAt(path)}.`);
+  if (!path.length) deleteRoot();
+  else edit(() => K.remove(S, root(), path), `Deleted ${nameAt(path)}.`);
 };
+/** A copy of it: beside it in the score; of the open score (yours), a new one, opened. */
 export const duplicateAt = (path: number[]): void => {
-  edit(() => K.duplicateAt(S, root(), path), `Duplicated ${nameAt(path)}.`);
+  if (!path.length) duplicateRoot();
+  else edit(() => K.duplicateAt(S, root(), path), `Duplicated ${nameAt(path)}.`);
 };
 /** Save under a name: it becomes yours (see K.saveAt). */
 export function saveAt(path: number[], name: string): void {
@@ -97,7 +102,7 @@ export function restoreAll(path: number[]): void {
   mutate(() => K.restoreAll(S, K.reach(S, root(), path)), `Restored to ${base ? K.displayName(S, base) : 'as built'}.`);
 }
 /** Leave the editor for Home. */
-function home(): void {
+export function home(): void {
   ui.view = 'home';
   ui.sel = null;
   ui.panel = 'none';

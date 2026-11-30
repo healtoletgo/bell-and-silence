@@ -4,7 +4,7 @@
 import { parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, reason, shown, slide, toast } from '../dom.ts';
+import { $, el, reason, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
@@ -12,19 +12,10 @@ import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '..
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
-import {
-  addFromCatalog,
-  deleteAt,
-  deleteRoot,
-  duplicateAt,
-  duplicateRoot,
-  openKept,
-  restoreAll,
-  saveAt,
-} from './edit.ts';
+import { addFromCatalog, deleteAt, duplicateAt, home, openKept, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
-import { glyphEl, laidOut, runsFit, skipped, titleAt } from './notation.ts';
+import { glyphEl, laidOut, lastLayout, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, isDraft, keepBell, mutate, root, S } from './store.ts';
@@ -154,7 +145,6 @@ interface Ctx {
   id: string;
   kind: Kind;
   path: number[];
-  isRoot: boolean;
   /** change the object (reached by path, so shared objects are never written) */
   edit: (fn: (id: string) => void, label?: string) => void;
   /** add a row: a label, the keys it shows (for its • and Restore), a body, a value */
@@ -229,44 +219,15 @@ function after(a: readonly number[], b: readonly number[]): boolean {
   }
   return a.length > b.length;
 }
-export function renderSheet(): void {
-  const sh = $('sheet');
-  slide(sh, sheetOpen());
-  const path = ui.sel;
-  if (!sheetOpen() || !path) {
-    B.detachBell();
-    return;
-  }
-  const id = doc.root ? K.at(S, doc.root, path) : null;
-  const kind = id && K.get(S, id) ? K.kindOf(S, id) : null;
-  if (!id || !kind) {
-    ui.sel = null;
-    ui.panel = 'none';
-    slide(sh, false);
-    return;
-  }
-  // turned to another thing while open: its contents slide in from the side it lies on
-  const key = `${doc.root}:${path.join('.')}`;
-  const turned = shown(sh) && shownKey !== null && shownKey !== key;
-  const later = shownPath !== null && after(path, shownPath);
-  shownKey = key;
-  shownPath = path;
-  const scroll = turned ? 0 : sh.scrollTop;
-  sh.textContent = '';
-  sh.classList.remove('turned');
-  if (turned) {
-    sh.style.setProperty('--from', later ? '32px' : '-32px');
-    void sh.offsetWidth;
-    sh.classList.add('turned');
-  }
+/** The context an editor works in: the object at `path`, and where its rows go. */
+function makeCtx(id: string, kind: Kind, path: number[], into: HTMLElement): Ctx {
   const own = () => K.obj(S, id).own;
   const c: Ctx = {
     id,
     kind,
     path,
-    isRoot: path.length === 0,
-    sheet: sh,
-    into: sh,
+    sheet: into,
+    into,
     edit: (fn, label) => {
       mutate(() => fn(K.reach(S, root(), path)), label);
     },
@@ -299,8 +260,66 @@ export function renderSheet(): void {
     );
     return b;
   }
+  return c;
+}
+
+/**
+ * The open score's sheet, drawn as the page's head: the header, its kin, its properties in one
+ * wrapping row, and its notes. A part's sheet is the same, in the side panel.
+ */
+export function renderPage(): void {
+  const host = $('ehead');
+  // a button pressed in it keeps the focus across the redraw (− and + pressed again and again)
+  const was = document.activeElement;
+  const pressed =
+    was instanceof HTMLButtonElement && host.contains(was) ? (was.getAttribute('aria-label') ?? was.textContent) : null;
+  const c = makeCtx(root(), 'score', [], host);
+  host.replaceChildren(header(c, 'page'));
+  kinStrip(c);
+  const props = el('div', 'sprops');
+  host.appendChild(props);
+  c.into = props;
+  for (const key of K.KIND.score.sheet) EDITORS[key]?.(c);
+  notesLine(c);
+  if (pressed)
+    [...host.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => (b.getAttribute('aria-label') ?? b.textContent) === pressed)
+      ?.focus();
+}
+
+export function renderSheet(): void {
+  const sh = $('sheet');
+  slide(sh, sheetOpen());
+  const path = ui.sel;
+  if (!sheetOpen() || !path) {
+    B.detachBell();
+    return;
+  }
+  const id = doc.root ? K.at(S, doc.root, path) : null;
+  const kind = id && K.get(S, id) ? K.kindOf(S, id) : null;
+  if (!id || !kind) {
+    ui.sel = null;
+    ui.panel = 'none';
+    slide(sh, false);
+    return;
+  }
+  // turned to another thing while open: its contents slide in from the side it lies on
+  const key = `${doc.root}:${path.join('.')}`;
+  const turned = shown(sh) && shownKey !== null && shownKey !== key;
+  const later = shownPath !== null && after(path, shownPath);
+  shownKey = key;
+  shownPath = path;
+  const scroll = turned ? 0 : sh.scrollTop;
+  sh.textContent = '';
+  sh.classList.remove('turned');
+  if (turned) {
+    sh.style.setProperty('--from', later ? '32px' : '-32px');
+    void sh.offsetWidth;
+    sh.classList.add('turned');
+  }
+  const c = makeCtx(id, kind, path, sh);
   // the header is its identity: glyph, name, and what it can do; under it, its kin
-  sh.appendChild(header(c));
+  sh.appendChild(header(c, 'panel'));
   kinStrip(c);
   // then its properties, one line each, and a quiet line of notes
   for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
@@ -311,77 +330,206 @@ export function renderSheet(): void {
       mutate(() => K.applyPatch(S, K.reach(S, root(), path), p)),
     );
   else B.detachBell();
-  actions(c);
   // across, its inner edge drags to make it wider (a double-click toggles wide), to study a bell
   sh.appendChild(widener());
   sh.scrollTop = scroll;
 }
 
-/**
- * The header: its glyph, its name (a field that names it; a draft's is the name of what it is a
- * draft of), and what it can do: Save (as your own, under the name in the field), Restore (all of
- * it), Play, Close. The open score's Save and Restore are the editor's own, at the top.
- */
-function header(c: Ctx): HTMLElement {
-  const head = el('div', 'shead');
-  head.appendChild(glyphEl(c.id));
-  const draft = c.isRoot && isDraft(c.id);
-  const yours = !!S.user[c.id]?.catalog;
-  if (draft) {
-    head.appendChild(el('h3', null, K.resolve(S, baseOf(c.id), 'name') || K.displayName(S, c.id)));
-  } else {
-    const inp = el('input', 'sname');
-    inp.type = 'text';
-    inp.value = K.obj(S, c.id).own.name ?? '';
-    inp.placeholder = titleAt(c.id, c.path);
-    inp.setAttribute('aria-label', 'Name');
-    inp.title = yours ? 'Its name: type to rename it' : 'Its name here: type to name it';
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') inp.blur();
-    });
-    inp.addEventListener('change', () =>
-      c.edit((oid) => {
-        const v = inp.value.trim();
-        if (yours) {
-          const err = K.nameError(S, c.kind, v, oid);
-          if (err) throw new Error(err);
-        }
-        if (v) K.set(S, oid, 'name', v);
-        else K.restore(S, oid, 'name');
-      }),
-    );
-    head.appendChild(inp);
-  }
-  if ((draft && K.isModified(S, c.id)) || (!c.isRoot && !S.builtin[c.id] && K.isModified(S, c.id))) {
-    const dot = el('span', 'dirty');
-    dot.title = 'Changed from what it is based on';
-    head.appendChild(dot);
-  }
-  if (!c.isRoot) {
-    // something in the score that is not yours yet: Save makes it yours, under the name in the field
-    if (!yours)
-      head.appendChild(
-        iconButton('save', 'Save as your own, under its name', () => {
-          const want = K.obj(S, c.id).own.name?.trim() || K.displayName(S, c.id);
-          saveAt(c.path, K.nameError(S, c.kind, want) ? K.freeName(S, c.kind, want) : want);
-        }),
-      );
-    const base = K.obj(S, c.id).proto;
-    if (base && !S.builtin[c.id] && K.restorable(S, c.id))
-      head.appendChild(
-        iconButton('undo', `Restore: back to ${K.displayName(S, base)} as built`, () => restoreAll(c.path)),
-      );
-  }
-  head.append(
-    c.kind === 'bell'
-      ? iconButton('play', 'Strike (Space)', () => B.strikeShown())
-      : iconButton('play', 'Play', () => playObject(c.id)),
-    iconButton('close', 'Close', () => {
-      ui.panel = 'none';
-      render();
+/** Its name, as a field: type to rename it (yours) or to name it here (a part). */
+function nameInput(c: Ctx, yours: boolean): HTMLInputElement {
+  const inp = el('input', 'sname');
+  inp.type = 'text';
+  inp.value = K.obj(S, c.id).own.name ?? '';
+  inp.placeholder = titleAt(c.id, c.path);
+  inp.setAttribute('aria-label', 'Name');
+  inp.title = yours ? 'Its name: type to rename it' : 'Its name here: type to name it';
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') inp.blur();
+  });
+  inp.addEventListener('change', () =>
+    c.edit((oid) => {
+      const v = inp.value.trim();
+      if (yours) {
+        const err = K.nameError(S, c.kind, v, oid);
+        if (err) throw new Error(err);
+      }
+      if (v) K.set(S, oid, 'name', v);
+      else K.restore(S, oid, 'name');
     }),
   );
+  return inp;
+}
+
+/** Where a sheet is drawn: the page's head (the open score) or the side panel (a part). */
+type Place = 'page' | 'panel';
+
+/**
+ * The header: Back (on the page), its glyph, its name (a field that renames it; a draft's is the
+ * name of what it is a draft of), its changed dot, then More (…) and Play, and Close (in a panel).
+ */
+function header(c: Ctx, place: Place): HTMLElement {
+  const head = el('div', 'shead');
+  if (place === 'page') head.appendChild(iconButton('back', 'Back to all scores', home));
+  head.appendChild(glyphEl(c.id));
+  const draft = isDraft(c.id);
+  const yours = !!S.user[c.id]?.catalog;
+  const baseName = K.resolve(S, baseOf(c.id), 'name') || K.displayName(S, c.id);
+  const name = draft ? el('h3', 'sname', baseName) : nameInput(c, yours);
+  head.appendChild(name);
+  const modified = K.isModified(S, c.id);
+  if (modified && (draft || !S.builtin[c.id])) {
+    const dot = el('span', 'dirty');
+    dot.title = draft ? 'Changes not saved yet' : 'Changed from what it is based on';
+    head.appendChild(dot);
+  }
+  head.appendChild(el('span', 'spacer'));
+  // what else can be done to it, each greyed when it cannot be done yet
+  const base = K.obj(S, c.id).proto;
+  head.appendChild(
+    moreMenu([
+      {
+        // a draft asks for the name to keep it under; anything else is kept under the name in its field
+        label: draft ? 'Save as your own…' : 'Save as your own',
+        title: 'Keep it as one of yours, under a name',
+        can: draft ? modified : !yours,
+        run: () => {
+          if (draft) return askName(name, c.path, K.freeName(S, c.kind, baseName));
+          const want = K.obj(S, c.id).own.name?.trim() || K.displayName(S, c.id);
+          saveAt(c.path, K.nameError(S, c.kind, want) ? K.freeName(S, c.kind, want) : want);
+        },
+      },
+      {
+        label: 'Restore',
+        title: base ? `Back to ${K.displayName(S, base)} as built` : 'Back to how it was built',
+        can: draft ? modified : !!base && !S.builtin[c.id] && K.restorable(S, c.id),
+        run: () => restoreAll(c.path),
+      },
+      { label: 'Duplicate', title: 'A copy of it, beside it', can: !draft, run: () => duplicateAt(c.path) },
+      { label: 'Delete', title: `Delete ${K.displayName(S, c.id)}`, can: !draft, run: () => deleteAt(c.path) },
+    ]),
+  );
+  if (place === 'page') {
+    const L = lastLayout;
+    const play = iconButton('play', 'Play', () => playObject(c.id), 'play');
+    play.disabled = !L?.fits || !K.contents(S, c.id).length;
+    head.appendChild(play);
+  } else {
+    head.append(
+      c.kind === 'bell'
+        ? iconButton('play', 'Strike (Space)', () => B.strikeShown())
+        : iconButton('play', 'Play', () => playObject(c.id)),
+      iconButton('close', 'Close', () => {
+        ui.panel = 'none';
+        render();
+      }),
+    );
+  }
   return head;
+}
+
+/** A menu item: what it says, what it does, and whether it can be done now. */
+interface MenuItem {
+  label: string;
+  title: string;
+  can: boolean;
+  run: () => void;
+}
+/** More (…): a button and the menu it opens under it; Esc or a tap outside closes it. */
+function moreMenu(items: readonly MenuItem[]): HTMLElement {
+  const wrap = el('div', 'emore');
+  const btn = iconButton('more', 'More', () => open(!!menu.hidden));
+  btn.setAttribute('aria-haspopup', 'menu');
+  btn.setAttribute('aria-expanded', 'false');
+  const menu = el('div', 'menu');
+  menu.setAttribute('role', 'menu');
+  menu.hidden = true;
+  const enabled = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+  const open = (on: boolean): void => {
+    menu.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+    if (on) enabled()[0]?.focus();
+  };
+  for (const it of items) {
+    const b = el('button', null, it.label);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.title = it.title;
+    b.disabled = !it.can;
+    b.addEventListener('click', () => {
+      open(false);
+      it.run();
+    });
+    menu.appendChild(b);
+  }
+  menu.addEventListener('keydown', (e) => {
+    const all = enabled();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      e.stopPropagation();
+      open(false);
+      btn.focus();
+    }
+  });
+  closeOutside();
+  wrap.append(btn, menu);
+  return wrap;
+}
+let outsideBound = false;
+/** One listener for every menu: a press outside an open menu closes it. */
+function closeOutside(): void {
+  if (outsideBound) return;
+  outsideBound = true;
+  document.addEventListener('pointerdown', (e) => {
+    for (const m of document.querySelectorAll<HTMLElement>('.emore .menu:not([hidden])')) {
+      const w = m.parentElement;
+      if (w && !(e.target instanceof Node && w.contains(e.target))) {
+        m.hidden = true;
+        w.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false');
+      }
+    }
+  });
+}
+/**
+ * Naming it to keep it: its name becomes a field (the first free name, chosen) with ✓ beside it;
+ * Enter or ✓ keeps it under that name, Esc or leaving the field does not.
+ */
+function askName(nameEl: HTMLElement, path: number[], suggested: string): void {
+  const inp = el('input', 'namefield');
+  inp.type = 'text';
+  inp.value = suggested;
+  inp.setAttribute('aria-label', 'Name to keep it under');
+  const fit = (): void => {
+    inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
+  };
+  fit();
+  const ok = iconButton('check', 'Keep it under this name', () => stop(true), 'iconbtn namecheck');
+  // keep the field's focus: this press keeps it
+  ok.addEventListener('pointerdown', (e) => e.preventDefault());
+  let done = false;
+  const stop = (save: boolean): void => {
+    if (done) return;
+    done = true;
+    inp.remove();
+    ok.remove();
+    nameEl.hidden = false;
+    if (save) saveAt(path, inp.value);
+  };
+  inp.addEventListener('input', fit);
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') stop(true);
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      stop(false);
+    }
+  });
+  inp.addEventListener('blur', () => stop(false));
+  nameEl.hidden = true;
+  nameEl.after(inp, ok);
+  inp.focus();
+  inp.select();
 }
 
 /**
@@ -390,7 +538,8 @@ function header(c: Ctx): HTMLElement {
  * it is yours; a draft is a draft of one built-in.
  */
 function kinStrip(c: Ctx): void {
-  if (c.isRoot && (isDraft(c.id) || !S.user[c.id]?.catalog)) return;
+  // a draft is a draft of one built-in: it has no kin of its own
+  if (isDraft(c.id)) return;
   const base = K.basedOn(S, c.id);
   const piece = c.kind === 'score' ? K.isPiece(S, c.id) : null;
   const skip = lineage(root());
@@ -548,22 +697,6 @@ function widener(): HTMLElement {
   });
   return g;
 }
-/** The foot: Duplicate and Delete. */
-function actions(c: Ctx): void {
-  const acts = el('div', 'actions2');
-  const yours = c.isRoot && !isDraft(c.id);
-  if (!c.isRoot) acts.appendChild(iconButton('copy', 'Duplicate', () => duplicateAt(c.path)));
-  if (yours) acts.appendChild(iconButton('copy', 'Duplicate', duplicateRoot));
-  if (!c.isRoot || yours) {
-    const del = el('button', 'quiet danger', 'Delete');
-    del.type = 'button';
-    del.title = yours ? `Delete ${K.displayName(S, c.id)}` : 'Take it out';
-    del.addEventListener('click', () => (c.isRoot ? deleteRoot() : deleteAt(c.path)));
-    acts.append(el('span', 'spacer'), del);
-  }
-  if (acts.childElementCount) c.sheet.appendChild(acts);
-}
-
 // ---------- small controls ----------
 export function seg<T extends string>(
   options: readonly (readonly [string, T])[],
@@ -767,8 +900,6 @@ function ringEditor(c: Ctx): void {
 }
 /** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
 function lengthEditor(c: Ctx): void {
-  // the root's length is in the header; only a root score's form (exactly or fill) is chosen here
-  if (c.isRoot && c.kind !== 'score') return;
   const forms = K.KIND[c.kind].lengths;
   const len = K.resolve(S, c.id, 'length');
   if (!len) return;
@@ -810,9 +941,18 @@ function lengthEditor(c: Ctx): void {
     const f = forms[i];
     if (f) (b as HTMLElement).title = TITLE[f];
   });
-  // the root's own length is the header's
-  if (form === 'exact' && len !== 'fill' && !c.isRoot)
-    body.appendChild(lenStepper(len.min, (v) => set({ min: v, max: v })));
+  // a score that holds nothing to stretch is as long as what it holds: that is shown, not set
+  if (c.kind === 'score' && form !== 'between' && !K.isElastic(S, c.id))
+    body.appendChild(timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id))));
+  else if (form === 'exact' && len !== 'fill')
+    body.appendChild(
+      lenStepper(len.min, (v) => {
+        if (Math.round(v) <= 0) {
+          toast(LEN_HINT);
+          render();
+        } else set({ min: Math.round(v), max: Math.round(v) });
+      }),
+    );
   else if (form === 'between' && len !== 'fill') {
     const row = el('div', 'inline');
     row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));

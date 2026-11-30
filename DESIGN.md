@@ -1022,3 +1022,52 @@ Language check
 - Open: a part's sheet still has Save and Restore as icon buttons in its header, the score has them
   in More. Same verbs on the same kind of thing in two forms; orin recommends the sheet take the
   same … menu. Not done in this round.
+
+# The score is its own sheet: no side panel for the whole score (2026-11-30)
+
+Shawn: the whole score's side panel repeats the header (name, dot, Play, length). Drop it; the
+editor's header *is* the score's sheet. Selecting the whole score opens nothing and covers nothing.
+
+- **The header is the score's sheet, drawn by the sheet's own code** (one renderer, two places: the
+  side panel for a part, the page's head for the score). Top line: Back, the glyph, the name, its
+  changed dot; at the right, More (…) and Play. No Close (it is the page).
+  - The name: a draft's is what it is a draft of (not editable, as now); yours is the sheet's name
+    field (type to rename), as in any sheet.
+- **Under it, the score's properties, as the sheet draws them**: Length (Exactly | Fill, and the
+  − value + stepper when exact), Repeat (− n× + | ∞), Notes (the growing line). Across they sit in
+  one wrapping row; upright they stack, and fold away behind a small "Details" toggle so the score
+  keeps its height (folded by default on a phone, open on a wide screen; the choice is kept).
+  Each has its changed dot, as in a sheet. The kin strip shows here when the score is yours, as the
+  panel showed it.
+- **More (…) is the sheet's foot too**: Save as your own…, Restore, Duplicate, Delete (each greyed
+  when it cannot be done; Duplicate and Delete only for yours, as now). The panel's foot goes for the
+  score.
+- **Selecting the whole score opens nothing.** The score itself is no longer a thing the panel
+  shows: a tap on empty canvas closes any panel (selects nothing); a tap on the title goes to its
+  name. Keyboard selection that reached the root (e.g. Esc up from a part) stops at nothing.
+- A part's sheet: unchanged now. It takes the same More (…) for its Save as your own / Restore /
+  Duplicate / Delete in the next round (orin's open line from the last review).
+
+Language check
+- Words: no new words. "Details" names the fold (upright only) — a label, one meaning. Length,
+  Repeat, Notes, Save as your own…, Restore, Duplicate, Delete, More: all existing, one meaning each.
+- Kinds: score only; every verb it had (rename, repeat, length, notes, save, restore, duplicate,
+  delete, play) is still reachable, in one place each.
+- Kernel: none; the sheet renderer gains a place to draw into.
+- Second paths: removes three (name, Play and length said twice; Save/Restore in two places for the
+  score). Selection of [] goes away as a state that opens a panel.
+- Holes: a part's foot still differs from the score's More until the next round.
+
+## Review (orin): approved with changes, taken
+
+- No fold and no "Details": the properties sit in one wrapping row, upright too.
+- The selection is a part or nothing, by construction: `select` refuses [], and an edit that
+  returns the root selects nothing. (Esc was never "up to the root"; that claim is withdrawn.)
+- Nothing twice: the page's own title, dot, Play and length markup are gone; the sheet code draws
+  them (`renderPage`). The length row has no "the root's is in the header" exceptions; a score
+  that holds nothing to stretch shows its length as a range, wherever it is drawn.
+- One renderer, no `isRoot`: the header differs only by place (page: Back, the large Play; panel:
+  Close) and by what the thing is (a draft asks for a name; Duplicate and Delete are greyed for a
+  draft). So a part's sheet takes More (…) in this round: Save as your own, Restore, Duplicate,
+  Delete; its foot goes. Duplicate and Delete of the open score are `duplicateAt([])`/`deleteAt([])`.
+- No special tap on the title: a name that can be typed is a field, and a tap focuses it.

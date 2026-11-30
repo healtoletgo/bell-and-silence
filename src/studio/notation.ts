@@ -1,11 +1,11 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
 // silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
-import { $, cssVar, el, reducedMotion, setTime, timeEl, toast } from '../dom.ts';
+import { $, cssVar, el, reducedMotion, timeEl } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { LEN_HINT, lenStepper } from './sheet.ts';
-import { baseOf, isDraft, lengthOf, mutate, needsText, root, S } from './store.ts';
-import { type Geometry, render, ui } from './ui.ts';
+import { renderPage } from './sheet.ts';
+import { lengthOf, needsText, root, S } from './store.ts';
+import { type Geometry, ui } from './ui.ts';
 
 // ---------- glyphs ----------
 const G: Readonly<Record<string, string>> = {
@@ -57,7 +57,7 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
 export const landscape = window.matchMedia('(orientation: landscape)');
 
 // ---------- the header ----------
-let lastLayout: Layout | null = null;
+export let lastLayout: Layout | null = null;
 /** The laid-out item at a path in the score on screen, if there is one. */
 /** What the score calls the thing at a path, in its rows, its sheet and its messages: a silence by
  * its own name, else by its length; anything else by its name. */
@@ -83,51 +83,11 @@ export function laidOut(path: readonly number[]): Item | null {
   for (const i of path) it = it?.children?.[i];
   return it ?? null;
 }
+/** The page's head: the open score laid out at its length, then its sheet drawn there. */
 export function renderHeader(): void {
   const r = root();
-  const L = K.layout(S, r, lengthOf(r));
-  lastLayout = L;
-  // its plain name; a dot after it when it differs from what it is based on (no change words)
-  const title = $('scoreName');
-  // a draft is called what it is a draft of, with the dot while it has changes to save; yours,
-  // its own name (its changes are saved as they are made)
-  const draft = isDraft(r);
-  const changed = draft && K.isModified(S, r);
-  title.textContent = K.resolve(S, baseOf(r), 'name') || K.displayName(S, r);
-  if (changed) {
-    const dot = el('span', 'dirty');
-    dot.title = 'Changes not saved yet';
-    title.appendChild(dot);
-  }
-  // the … menu is always there; what cannot be done yet is offered greyed
-  $('save').disabled = !changed;
-  $('restore').disabled = !changed;
-  $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
-  // its length is the one stepper, as a length is everywhere; a piece has no allotment of its own:
-  // it shows how long it is, and is not given a length here
-  const given = L.elastic && !K.isPiece(S, r);
-  const step = $('lengthStep');
-  step.hidden = !given;
-  $('lengthFixed').hidden = given;
-  if (given) {
-    // not while its value is being typed in; after − or +, that button keeps the focus
-    const focused = document.activeElement;
-    const typing = focused instanceof HTMLInputElement && step.contains(focused);
-    const pressed =
-      focused instanceof HTMLButtonElement && step.contains(focused) ? focused.getAttribute('aria-label') : null;
-    if (!typing) {
-      step.replaceChildren(
-        lenStepper(lengthOf(r), (v) => {
-          if (Math.round(v) <= 0) {
-            toast(LEN_HINT);
-            render();
-          } else mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
-        }),
-      );
-      if (pressed) step.querySelector<HTMLButtonElement>(`button[aria-label="${pressed}"]`)?.focus();
-    }
-  } else setTime($('lengthFixed'), K.fmtRange(K.range(S, r)));
-  $('play').disabled = !L.fits || !K.contents(S, r).length;
+  lastLayout = K.layout(S, r, lengthOf(r));
+  renderPage();
 }
 
 // ---------- the notation ----------

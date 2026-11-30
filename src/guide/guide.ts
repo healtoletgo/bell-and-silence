@@ -106,12 +106,8 @@ const TYPE: readonly (readonly [string, string, string])[] = [
     '<header class="hhead g-flat"><h1 class="logo"><span class="wordmark"><span class="wm">BELL <b>&amp;</b> SILENCE</span><span class="sub">Meditation timer</span></span></h1></header>',
     '.wm',
   ],
-  ['Editor title', '<div class="etitle"><button class="scorename">Work and rest</button></div>', '.scorename'],
-  [
-    'Editor length',
-    '<div class="etitle"><div class="lengthrow"><span class="fixed">120<span class="u">m</span></span></div></div>',
-    '.lengthrow',
-  ],
+  ['Score title', '<header class="ehead"><div class="shead"><h3>Work and rest</h3></div></header>', 'h3'],
+  ['Fixed length', '<span class="lenfixed">120<span class="u">m</span></span>', '.lenfixed'],
   ['Sheet title', '<div class="shead"><h3>Focus and rest</h3></div>', 'h3'],
   [
     'Bell screen name',

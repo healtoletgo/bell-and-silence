@@ -665,64 +665,64 @@ td.acts {
 .player[hidden] {
   display: none;
 }
+/* the page's head: the open score's own sheet (sheet.ts renderPage), drawn in the page: the header
+   line, then its properties in one wrapping row, and its notes, set in from the edge under its name */
 .ehead {
-  display: grid;
-  grid-template-columns: 48px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 6px
+  --indent: 108px;
+  padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 4px
     max(var(--edge), env(safe-area-inset-left, 0px));
 }
-.etitle {
-  text-align: center;
-  min-width: 0;
-}
-.scorename {
+.ehead > .shead {
+  position: static;
   background: none;
-  border: 0;
-  cursor: pointer;
-  font-family: var(--f-display);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  font-size: clamp(24px, 6vw, 34px);
-  line-height: 1.05;
-  padding: 0 4px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.scorename.sel {
-  color: var(--sage);
-}
-.lengthrow {
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px;
-  color: var(--sage);
-  font-family: var(--f-display);
-  font-weight: 300;
-  font-size: var(--t-title);
-  min-height: 32px;
-}
-.lengthrow input {
-  width: 6ch;
-  text-align: center;
-  border: 0;
-  border-bottom: 1px dashed transparent;
-  background: none;
-  color: var(--sage);
-  font: inherit;
   padding: 0;
+  gap: 8px;
 }
-.lengthrow input:hover,
-.lengthrow input:focus {
-  border-bottom-color: var(--sage);
-  outline: none;
+.ehead > .shead .glyph {
+  margin: 0 4px 0 0;
 }
-.lengthrow .fixed {
+.ehead > .shead h3,
+.ehead > .shead .sname {
+  flex: 0 1 auto;
+  font-size: clamp(24px, 5vw, var(--t-head));
+}
+.ehead > .shead .sname {
+  field-sizing: content;
+  min-width: 4ch;
+}
+.ehead > .sprops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 32px;
+  padding-left: var(--indent);
+}
+.ehead > .sprops > .prop {
+  padding: 2px 0;
+}
+.ehead > .sprops > .prop.line > :last-child {
+  margin-left: 0;
+}
+.ehead > .kin,
+.ehead > .notesline {
+  padding-left: var(--indent);
+}
+.ehead > .notesline {
+  max-width: 720px;
+  padding-top: 0;
+}
+@media (max-width: 600px) {
+  /* narrow: the properties and notes start at the edge, under Back */
+  .ehead {
+    --indent: 0px;
+  }
+}
+.shead > .spacer {
+  flex: 1;
+}
+.lenfixed {
   color: var(--muted);
+  font-family: var(--f-display);
 }
 .play {
   width: 56px;
@@ -1653,23 +1653,6 @@ body.dragging {
 }
 
 @media (orientation: landscape) {
-  /* across, the header is one line: Back, the title with its length beside it, Play */
-  .ehead {
-    padding-bottom: 0;
-  }
-  .etitle {
-    display: flex;
-    justify-content: center;
-    align-items: baseline;
-    gap: 16px;
-  }
-  .scorename {
-    font-size: var(--t-head);
-  }
-  .lengthrow {
-    font-size: var(--t-lead);
-    min-height: 0;
-  }
   /* across, the sheets run the full height at the right, beside the narrowed editor */
   .catalog,
   .sheet {
@@ -2556,19 +2539,6 @@ button.csectitle:hover {
   animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
 }
 
-/* the editor's actions: More (…) and Play; the menu of what else can be done to the whole score */
-.eacts {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  justify-self: end;
-}
-@media (min-width: 700px) {
-  /* as wide as the actions on both sides, so the title stays centred */
-  .ehead {
-    grid-template-columns: 104px 1fr 104px;
-  }
-}
 .emore {
   position: relative;
 }

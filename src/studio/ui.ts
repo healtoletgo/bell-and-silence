@@ -22,7 +22,7 @@ export const ui = {
   geometry: { drops: [], land: false, axis: 0, braceW: 16 } as Geometry,
 };
 /** The sheet shows when something is selected and the sheet panel is up. */
-export const sheetOpen = (): boolean => ui.panel === 'sheet' && ui.sel !== null;
+export const sheetOpen = (): boolean => ui.panel === 'sheet' && !!ui.sel?.length;
 
 let redraw: () => void = () => {};
 /** The studio's render, called after every change. */
