@@ -8,7 +8,7 @@ import { $, el, reason, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
-import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
+import type { Choice, Kind, Length, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
@@ -726,25 +726,7 @@ export function seg<T extends string>(
   }
   return d;
 }
-/** What a length can be typed as, said when one cannot be read. */
-export const LEN_HINT = 'Try "1h 30m", "5m", "30s" or "1:30:00".';
-function timeInput(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLInputElement {
-  const i = el('input');
-  i.type = 'text';
-  i.value = K.fmtLen(seconds);
-  i.setAttribute('aria-label', label);
-  i.addEventListener('change', () => {
-    const v = K.parseLen(i.value);
-    if (v == null || !Number.isFinite(v) || v < 0) {
-      i.value = K.fmtLen(seconds);
-      toast(LEN_HINT);
-      return;
-    }
-    onSet(v);
-  });
-  return i;
-}
-/** The step for a length: five seconds under a minute, minutes under ten, five minutes under an hour, then a quarter hour. */
+/** The step for a duration: five seconds under a minute, minutes under ten, five minutes under an hour, then a quarter hour. */
 function lenStep(v: number, up: boolean): number {
   const step = (x: number): number => (x < 60 ? 5 : x < 600 ? 60 : x < 3600 ? 300 : 900);
   // stepping down from a boundary uses the smaller step
@@ -762,15 +744,6 @@ export function stepper(
   minus.disabled = !down;
   d.append(minus, value, iconButton('plus', words[1], up));
   return d;
-}
-/** A length that steps, and can be typed. */
-export function lenStepper(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLDivElement {
-  return stepper(
-    timeInput(seconds, onSet, label),
-    seconds > 5 ? () => onSet(Math.max(5, seconds - lenStep(seconds, false))) : null,
-    () => onSet(seconds + lenStep(seconds, true)),
-    ['Shorter', 'Longer'],
-  );
 }
 /**
  * A property as one pill, drawn as the player's volumes are: the track is the control, filled to
@@ -912,69 +885,73 @@ function ringEditor(c: Ctx): void {
   );
 }
 /** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
+/**
+ * Duration: one pill, typed in its own notation (20m, 5–10m, fill), with − and + stepping it (a
+ * range moves whole). While it is typed in, what this kind takes is said under it.
+ */
 function lengthEditor(c: Ctx): void {
-  const forms = K.KIND[c.kind].lengths;
   const len = K.resolve(S, c.id, 'length');
   if (!len) return;
-  const form = K.formOf(len);
-  const body = el('div');
   const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));
-  const LABEL: Record<LengthForm, string> = { exact: 'Exactly', between: 'Between', fill: 'Fill' };
-  if (forms.length > 1)
+  const hint = K.durationHint(c.kind);
+  // a score that holds nothing to stretch is as long as what it holds: that is shown, not set
+  if (c.kind === 'score' && len !== 'fill' && !K.isElastic(S, c.id)) {
+    c.row('Duration', ['length'], timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id)))).classList.add('line');
+    return;
+  }
+  const inp = el('input', 'durin');
+  inp.type = 'text';
+  inp.value = K.fmtLength(len);
+  inp.setAttribute('aria-label', 'Duration');
+  inp.title = hint;
+  inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
+  inp.addEventListener('input', () => {
+    inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') inp.blur();
+  });
+  inp.addEventListener('change', () => {
+    const v = K.parseLength(inp.value);
+    if (!v || !K.takesLength(c.kind, v) || (v !== 'fill' && v.max <= 0)) {
+      inp.value = K.fmtLength(len);
+      toast(`${K.KIND[c.kind].plural.replace(/s$/, '')}: try ${hint}.`);
+      return;
+    }
+    set(v);
+  });
+  // what it takes, said quietly under it while it is typed in
+  const said = el('div', 'durhint', hint);
+  said.hidden = true;
+  inp.addEventListener('focus', () => {
+    said.hidden = false;
+  });
+  inp.addEventListener('blur', () => {
+    said.hidden = true;
+  });
+  const body = el('div', 'durbody');
+  if (len === 'fill') {
+    // nothing to step: the word alone
+    const pill = el('div', 'stepper fillpill');
+    pill.appendChild(inp);
+    body.appendChild(pill);
+  } else {
+    const width = len.max - len.min;
+    const down = len.min - lenStep(len.min, false);
     body.appendChild(
-      seg(
-        forms.map((f) => [LABEL[f], f] as const),
-        form,
-        (f) => {
-          if (f === form) return;
-          const cur: Range = len === 'fill' ? { min: 300, max: 300 } : len;
-          set(
-            f === 'fill'
-              ? 'fill'
-              : f === 'exact'
-                ? { min: cur.min, max: cur.min }
-                : { min: cur.min, max: Math.max(cur.max, cur.min * 2.5) },
-          );
+      stepper(
+        inp,
+        down >= 5 ? () => set({ min: down, max: down + width }) : null,
+        () => {
+          const up = len.min + lenStep(len.min, true);
+          set({ min: up, max: up + width });
         },
+        ['Shorter', 'Longer'],
       ),
     );
-  const TITLE: Record<LengthForm, string> =
-    c.kind === 'score'
-      ? {
-          exact: 'Played whole, this long: a practice',
-          between: 'A length chosen by chance each time',
-          fill: 'Takes the time its place gives it: a piece, to go inside practices',
-        }
-      : {
-          exact: 'Exactly this long',
-          between: 'A length chosen by chance each time, between these',
-          fill: 'Takes whatever time is left',
-        };
-  body.querySelectorAll('.seg button').forEach((b, i) => {
-    const f = forms[i];
-    if (f) (b as HTMLElement).title = TITLE[f];
-  });
-  // a score that holds nothing to stretch is as long as what it holds: that is shown, not set
-  if (c.kind === 'score' && form !== 'between' && !K.isElastic(S, c.id))
-    body.appendChild(timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id))));
-  else if (form === 'exact' && len !== 'fill')
-    body.appendChild(
-      lenStepper(len.min, (v) => {
-        if (Math.round(v) <= 0) {
-          toast(LEN_HINT);
-          render();
-        } else set({ min: Math.round(v), max: Math.round(v) });
-      }),
-    );
-  else if (form === 'between' && len !== 'fill') {
-    const row = el('div', 'inline');
-    row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));
-    row.appendChild(el('span', null, 'to'));
-    row.appendChild(lenStepper(len.max, (v) => set({ min: Math.min(v, len.min), max: v }), 'Longest'));
-    body.appendChild(row);
   }
-  body.classList.add('lenbody');
-  c.row('Length', ['length'], body).classList.add('line');
+  body.appendChild(said);
+  c.row('Duration', ['length'], body).classList.add('line');
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
 function choicesEditor(c: Ctx): void {

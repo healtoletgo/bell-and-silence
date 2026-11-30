@@ -1079,3 +1079,50 @@ Language check
   is drawn); "Save as your own…" keeps its "…" for a draft only, as the earlier review asked (it
   asks for a name; a part's is in its field); Play is greyed only on the page, where the length is
   given and can be too short.
+
+# Duration: one control, typed (2026-11-30)
+
+Shawn: "Length" should be "Duration"; the row is too many controls (Exactly | Between | Fill, then
+one or two − value + pills and "to"). Durations are h/m/s values, ranges (two of them), and fill
+(take the time it is given). Make it one control.
+
+- **One pill: − value +**, the value typed. What is typed is the duration in its one notation, the
+  same one it is shown in everywhere (names.ts `fmtLen`/`fmtRange`):
+  - `20m`, `1h 30m`, `45s` — exactly this long;
+  - `5–10m` (or `5m-10m`, `5m to 10m`) — between these, chosen by chance each time;
+  - `fill` — takes the time its place gives it.
+  A form its kind does not take (KIND[k].lengths) is refused with a hint naming the ones it does
+  ("A practice is a duration or fill: try 20m or fill").
+- **− and +** step an exact value (as `lenStep` does now); on a range they move both ends, keeping
+  its width; on fill there is nothing to step, so they are not shown (the pill is the word alone).
+- **Finding the forms without buttons**: the field's placeholder and title say what it takes
+  ("20m, 5–10m or fill", per kind); the guide's table says it once.
+- A score that holds nothing to stretch still shows its duration as a range of text, not a control
+  (it is set by what it holds).
+- The segmented Exactly | Between | Fill buttons go; so do the second pill and "to".
+
+Language check
+- Words: "Duration" replaces "Length" as the UI word for the property, everywhere it is shown (row
+  label, hints, guide, aria-labels). "fill" stays (already the word, used in the notation and the
+  guide). "Exactly"/"Between" go as UI words (the forms are said by the value itself).
+  Open: the code and the stored property key stay `length` (and `LengthForm`, `fmtLen`); renaming
+  them changes the saved-data format. One meaning, two spellings across the code/UI line: is that
+  acceptable, or rename with a migration?
+- Kinds: every kind with a length; the forms each takes are unchanged (KIND[k].lengths).
+- Kernel: none; parse and format of the existing notation gain ranges and `fill` (one grammar for
+  what is typed and what is shown).
+- Second paths: removes one (form chosen by buttons and value typed separately → one typed value).
+- Holes: none opened.
+
+## Review (orin): approved with changes, taken
+
+- Fill is found without hover: while the field is typed in, what this kind takes is said under it
+  ("20m or fill (a piece)"), and the same words when a value is refused. A score's fill says it
+  makes a piece.
+- One table: the hint, the refusal and the title come from KIND[k].lengths (`durationHint`); the
+  form labels, titles and LEN_HINT are gone.
+- The range grammar is pinned (tests): a bare left end takes the right end's unit; put in order;
+  equal ends are exact; `-` and `to` are read, `fmtRange`'s form is shown.
+- ± on a range moves both ends by the step at its start; − stops before the start goes under 5s.
+- The rename (`length` → `duration` in code and saved data, with a migration) is its own commit,
+  after this one.

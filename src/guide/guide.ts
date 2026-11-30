@@ -5,9 +5,10 @@ import './env.ts';
 import data from 'virtual:guide-data';
 import { el } from '../dom.ts';
 import { ICONS, type IconName, iconButton } from '../icons.ts';
+import { fmtLen } from '../score/index.ts';
 import { renderList, type Section } from '../studio/catalog.ts';
 import { glyphEl } from '../studio/notation.ts';
-import { lenStepper, seg, sheetHead, stepper } from '../studio/sheet.ts';
+import { seg, sheetHead, stepper } from '../studio/sheet.ts';
 
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const slot = (name: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-demo="${name}"]`);
@@ -315,11 +316,24 @@ function components(): void {
     let len = 25 * 60;
     const lenBox = el('div');
     const drawLen = (): void => {
+      // the Duration pill: typed (20m, 5–10m, fill), − and + step it
+      const inp = el('input', 'durin');
+      inp.type = 'text';
+      inp.value = fmtLen(len);
+      inp.setAttribute('aria-label', 'Duration');
       lenBox.replaceChildren(
-        lenStepper(len, (v) => {
-          len = v;
-          drawLen();
-        }),
+        stepper(
+          inp,
+          () => {
+            len = Math.max(60, len - 60);
+            drawLen();
+          },
+          () => {
+            len += 60;
+            drawLen();
+          },
+          ['Shorter', 'Longer'],
+        ),
       );
     };
     drawLen();

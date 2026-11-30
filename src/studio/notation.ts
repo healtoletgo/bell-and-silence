@@ -541,7 +541,7 @@ export function renderNotation(): Geometry {
     svg.appendChild(bar);
     const st = timeEl('div', 'stamp endshort', K.fmtClock(given));
     st.dataset['key'] = 't:short';
-    st.title = `The length ends here; this ${needsText(L.required)}`;
+    st.title = `The duration ends here; this ${needsText(L.required)}`;
     stamps.push({ m: endAt, st, rank: 3, w: textWidth(K.fmtClock(given), '--t-body') });
   }
   // a score inside the score: a tinted box behind its items; a repeat, an arrow back to its start

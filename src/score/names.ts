@@ -2,7 +2,7 @@
 import { malletName } from '../presets.ts';
 import { KIND } from './kinds.ts';
 import { changedKeys, kindOf, obj, resolve } from './model.ts';
-import type { PropKey, Range, Store } from './types.ts';
+import type { Kind, Length, PropKey, Range, Store } from './types.ts';
 
 // Time is said two ways, told apart in plain text as well as on screen:
 // - a duration (how long): its parts with a space between, no zero padding: 5s, 1m 5s, 1h 30m;
@@ -59,6 +59,44 @@ export function fmtRange(r: Range): string {
   if (r.min === r.max) return fmtLen(r.min);
   if (r.min >= 60 && r.max < 3600 && r.min % 60 === 0 && r.max % 60 === 0) return `${r.min / 60}–${r.max / 60}m`;
   return `${fmtLen(r.min)}–${fmtLen(r.max)}`;
+}
+
+/** A duration as it is said and typed: exactly (20m), between (5–10m: chosen by chance), or fill. */
+export function fmtLength(v: Length): string {
+  return v === 'fill' ? 'fill' : fmtRange(v);
+}
+/**
+ * A duration as it is typed: `20m`, `1h 30m`; a range `5–10m` (or `5m-10m`, `5m to 10m`), whose
+ * bare left end takes the right end's unit (`30–45s` is seconds), put in order, and exact when its
+ * ends are the same; or `fill`. Null when it is none of these.
+ */
+export function parseLength(text: string): Length | null {
+  const t = text.trim().toLowerCase();
+  if (!t) return null;
+  if (t === 'fill') return 'fill';
+  const ends = t.split(/\s*(?:–|—|-|\bto\b)\s*/);
+  if (ends.length > 2) return null;
+  let [a = '', b] = ends;
+  if (b !== undefined && /^\d+(\.\d+)?$/.test(a)) {
+    const unit = b.match(/^\d+(?:\.\d+)?\s*([a-z]+)/)?.[1];
+    if (unit) a = `${a}${unit}`;
+  }
+  const lo = parseLen(a);
+  const hi = b === undefined ? lo : parseLen(b);
+  if (lo == null || hi == null || !Number.isFinite(lo) || !Number.isFinite(hi) || lo < 0 || hi < 0) return null;
+  return { min: Math.round(Math.min(lo, hi)), max: Math.round(Math.max(lo, hi)) };
+}
+/** What a kind's duration can be typed as, from its forms: "20m, 5–10m or fill" (a score's fill makes it a piece). */
+export function durationHint(kind: Kind): string {
+  const said = KIND[kind].lengths.map((f) =>
+    f === 'exact' ? '20m' : f === 'between' ? '5–10m' : kind === 'score' ? 'fill (a piece)' : 'fill',
+  );
+  return said.length > 1 ? `${said.slice(0, -1).join(', ')} or ${said[said.length - 1]}` : (said[0] ?? '');
+}
+/** Whether a kind takes a duration of this form. */
+export function takesLength(kind: Kind, v: Length): boolean {
+  const form = v === 'fill' ? 'fill' : v.min === v.max ? 'exact' : 'between';
+  return KIND[kind].lengths.includes(form);
 }
 
 /** What each property is called when a change is described; the rest are said from their keys. */

@@ -629,3 +629,27 @@ test("a built-in's parts are not your changes: a draft's copy of one changes onl
   assert.equal(K.resolve(S, bell, 'force'), -6, 'restoring goes back to the part as built');
   assert.equal(K.basedOn(S, bell), 'bell:temple');
 });
+
+test('a duration is typed as it is shown: exact, a range, or fill', () => {
+  assert.deepEqual(K.parseLength('20m'), { min: 1200, max: 1200 });
+  assert.deepEqual(K.parseLength('1h 30m'), { min: 5400, max: 5400 });
+  // a bare left end takes the right end's unit
+  assert.deepEqual(K.parseLength('5–10m'), { min: 300, max: 600 });
+  assert.deepEqual(K.parseLength('30-45s'), { min: 30, max: 45 });
+  assert.deepEqual(K.parseLength('5m to 10m'), { min: 300, max: 600 });
+  // put in order; the same at both ends is exact
+  assert.deepEqual(K.parseLength('10–5m'), { min: 300, max: 600 });
+  assert.deepEqual(K.parseLength('5–5m'), { min: 300, max: 300 });
+  assert.equal(K.parseLength('fill'), 'fill');
+  assert.equal(K.parseLength('soon'), null);
+  // what is shown reads back as itself
+  for (const v of [
+    { min: 300, max: 600 },
+    { min: 30, max: 45 },
+    { min: 5400, max: 5400 },
+  ] as const)
+    assert.deepEqual(K.parseLength(K.fmtLength(v)), v);
+  assert.equal(K.durationHint('score'), '20m or fill (a piece)');
+  assert.ok(K.takesLength('silence', { min: 5, max: 10 }));
+  assert.ok(!K.takesLength('score', { min: 5, max: 10 }));
+});
