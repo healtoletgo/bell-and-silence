@@ -284,12 +284,13 @@ export function renderPage(): void {
     was instanceof HTMLButtonElement && host.contains(was) ? (was.getAttribute('aria-label') ?? was.textContent) : null;
   const c = makeCtx(root(), 'score', [], host);
   host.replaceChildren(header(c, 'page'));
+  // what it is, right under its name
+  notesLine(c);
   kinStrip(c);
   const props = el('div', 'sprops');
   host.appendChild(props);
   c.into = props;
   for (const key of K.KIND.score.sheet) EDITORS[key]?.(c);
-  notesLine(c);
   if (pressed)
     [...host.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => (b.getAttribute('aria-label') ?? b.textContent) === pressed)
@@ -329,10 +330,10 @@ export function renderSheet(): void {
   const c = makeCtx(id, kind, path, sh);
   // the header is its identity: glyph, name, and what it can do; under it, its kin
   sh.appendChild(header(c, 'panel'));
-  kinStrip(c);
-  // then its properties, one line each, and a quiet line of notes
-  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
+  // what it is, right under its name; then its kin, and its properties one line each
   notesLine(c);
+  kinStrip(c);
+  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
   // a bell's details continue down its sheet: shape, pictures, partials, recording
   if (kind === 'bell')
     B.attachBell(sh, K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
