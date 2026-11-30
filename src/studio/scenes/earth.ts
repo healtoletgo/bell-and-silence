@@ -298,8 +298,8 @@ function shade(g: CanvasRenderingContext2D, sun: V3, c: number): void {
   const dark = (x: number, y: number): boolean => x * sun.x + y * sun.y < c;
   if (seen.every(Boolean)) {
     // the whole edge is on the near side: dark inside it, or dark all round it
-    const inside = -sun.z > 0 || (sun.z === 0 && c < 0);
-    if (!inside) g.arc(0, 0, 1, 0, 2 * Math.PI);
+    const darkWithin = -sun.z > 0 || (sun.z === 0 && c < 0);
+    if (!darkWithin) g.arc(0, 0, 1, 0, 2 * Math.PI);
     polyline(g, ring);
     g.closePath();
     return;
@@ -543,14 +543,14 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   for (const c of CLOUDS) {
     const drift = seconds * c.speed;
     for (const p of c.puffs) {
-      const q = at([p.lon + drift, p.lat]);
-      if (q.z <= 0.02) continue;
+      const puff = at([p.lon + drift, p.lat]);
+      if (puff.z <= 0.02) continue;
       const rr = p.r * RAD * R;
-      const fade = Math.min(1, q.z * 4);
+      const fade = Math.min(1, puff.z * 4);
       g.save();
-      g.translate(cx + q.x * R, cy + q.y * R);
-      g.rotate(Math.atan2(q.y, q.x));
-      g.scale(q.z, 1);
+      g.translate(cx + puff.x * R, cy + puff.y * R);
+      g.rotate(Math.atan2(puff.y, puff.x));
+      g.scale(puff.z, 1);
       const cloud = g.createRadialGradient(0, 0, 0, 0, 0, rr);
       cloud.addColorStop(0, `rgba(255, 255, 255, ${0.5 * fade})`);
       cloud.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -596,18 +596,18 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const ms = s.still ? 0 : s.now;
   g.fillStyle = '#ffd68a';
   for (const city of CITIES) {
-    const q = at(city.at);
-    if (q.z <= 0.05) continue;
-    const night = smooth(0.02, -0.2, q.x * sun.x + q.y * sun.y + q.z * sun.z);
-    if (night <= 0.01) continue;
-    const a = night * city.bright * (0.85 + 0.15 * Math.sin(ms / 900 + city.ph)) * Math.min(1, q.z * 3);
+    const place = at(city.at);
+    if (place.z <= 0.05) continue;
+    const unlit = smooth(0.02, -0.2, place.x * sun.x + place.y * sun.y + place.z * sun.z);
+    if (unlit <= 0.01) continue;
+    const a = unlit * city.bright * (0.85 + 0.15 * Math.sin(ms / 900 + city.ph)) * Math.min(1, place.z * 3);
     g.globalAlpha = a0 * a * 0.25;
     g.beginPath();
-    g.arc(cx + q.x * R, cy + q.y * R, 2.6, 0, 7);
+    g.arc(cx + place.x * R, cy + place.y * R, 2.6, 0, 7);
     g.fill();
     g.globalAlpha = a0 * a;
     g.beginPath();
-    g.arc(cx + q.x * R, cy + q.y * R, 0.9, 0, 7);
+    g.arc(cx + place.x * R, cy + place.y * R, 0.9, 0, 7);
     g.fill();
   }
   g.globalAlpha = a0;
