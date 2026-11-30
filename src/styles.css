@@ -1850,7 +1850,6 @@ body.dragging {
   border-bottom: 1px solid var(--sage);
   text-align: center;
   max-width: 100%;
-  width: 12ch;
   padding: 0 4px;
 }
 .namefield:focus {

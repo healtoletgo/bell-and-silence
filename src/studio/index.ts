@@ -158,6 +158,12 @@ export function installStudio(): void {
     inp.type = 'text';
     inp.value = K.freeName(S, 'score', K.resolve(S, baseOf(root()), 'name') ?? '');
     inp.setAttribute('aria-label', 'Name to save it as');
+    // as wide as the name in it, so Save stays under the pointer
+    const fit = (): void => {
+      inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
+    };
+    fit();
+    inp.addEventListener('input', fit);
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') stopNaming(true);
       if (e.key === 'Escape') {
