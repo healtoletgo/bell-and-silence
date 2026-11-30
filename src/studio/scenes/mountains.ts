@@ -11,13 +11,24 @@ import { DAY, drawPath, drawSky, drawStars, drawSun, sunAt } from './day.ts';
 /** Stone through the day: the far range hazy and blue, the near one dark. */
 const ROCK = { ...DAY, hills: [rgb('#8d9bb0'), rgb('#66758c'), rgb('#46546a')] as const };
 const WHITE: RGB = [255, 255, 255];
-const STEP = 6;
+const STEP = 2;
 /** A triangle wave, 0..1, its top at t = 0.5. */
 const tri = (t: number): number => 1 - 2 * Math.abs(t - Math.floor(t) - 0.5);
-/** A range's skyline at x: two triangle waves, its phase giving each range its own peaks. */
+/**
+ * A range's skyline at x: triangle waves at five scales, its phase giving each range its own peaks.
+ * The two large ones make the peaks; the small ones make the shoulders, notches and crags along them.
+ */
 function peakY(x: number, W: number, y0: number, amp: number, phase: number): number {
   const u = x / W;
-  return y0 - amp * (0.62 * tri(u * 2.3 + phase) + 0.38 * tri(u * 5.1 + phase * 2.7));
+  return (
+    y0 -
+    amp *
+      (0.5 * tri(u * 2.3 + phase) +
+        0.28 * tri(u * 5.1 + phase * 2.7) +
+        0.12 * tri(u * 11.3 + phase * 4.1) +
+        0.065 * tri(u * 23.7 + phase * 6.3) +
+        0.035 * tri(u * 51.1 + phase * 8.9))
+  );
 }
 
 export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {

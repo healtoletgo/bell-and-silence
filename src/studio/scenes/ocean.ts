@@ -41,10 +41,15 @@ const GLINTS = (() => {
 let face = '';
 
 /** A wave line's height at x: two sines running against each other, longer and taller when near. */
+/**
+ * A band's surface at x. Parallax: the nearer the band, the longer its waves and the faster they
+ * travel across (the far water barely drifts), so the water moves within itself by depth.
+ */
 function waveY(x: number, W: number, near: number, amp: number, t: number): number {
   const k = ((7 - 4.5 * near) * Math.PI) / W;
   const ph = near * 9.1;
-  return amp * Math.sin(x * k + ph + t / (2600 + 1400 * near)) + amp * 0.45 * Math.sin(x * k * 2.3 - ph * 2 - t / 1900);
+  const drift = (t / 1000) * (0.15 + 1.6 * near * near);
+  return amp * Math.sin(x * k + ph + drift) + amp * 0.45 * Math.sin(x * k * 2.3 - ph * 2 - drift * 1.4);
 }
 
 /** The water itself: a gradient from the far colour to the near, and light crests layered on it. */
@@ -66,9 +71,10 @@ function drawWater(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface: n
   for (let i = 1; i < BANDS; i++) {
     const k = i / BANDS;
     // nearer bands sit lower, stand taller and rise more with the breath
-    const y0 = surface + depth * k ** 1.7 - s.breath.expansion * H * 0.075 * k;
-    // and the swell itself grows with the inhale
-    const amp = H * (0.002 + 0.01 * k) * (1 + 0.9 * s.breath.expansion);
+    // parallax: the far water rises a little with the breath, the near water far more
+    const y0 = surface + depth * k ** 1.7 - s.breath.expansion * H * 0.13 * k ** 1.4;
+    // and the swell itself grows with the inhale, the near swell most
+    const amp = H * (0.002 + 0.016 * k * k) * (1 + 1.1 * s.breath.expansion);
     const span = depth * (0.06 + 0.2 * k);
     const bg = g.createLinearGradient(0, y0 - amp, 0, y0 + span);
     bg.addColorStop(0, css(crest, 0.05 + 0.1 * (1 - k)));
