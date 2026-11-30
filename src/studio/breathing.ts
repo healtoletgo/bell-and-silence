@@ -34,9 +34,15 @@ export class Breathing {
   constructor(seed: number) {
     this.body = new Body(seed);
   }
-  /** The breath the practice has reached: its pattern (null for no breathing) and its voice. */
-  guide(p: BreathPattern | null, voice: BreathVoice = 'ocean'): void {
+  /** the practice is complete: the heart, like the breath, falls quiet */
+  private complete = false;
+  /**
+   * The breath the practice has reached: its pattern (null for no breathing) and its voice; and
+   * whether the practice is complete.
+   */
+  guide(p: BreathPattern | null, voice: BreathVoice = 'ocean', complete = false): void {
     this.guided = p;
+    this.complete = complete;
     if (voice !== this.voice) {
       this.voice = voice;
       this.sound?.voice(voice);
@@ -66,7 +72,7 @@ export class Breathing {
       toward(e, on ? 1 : 0, dt || 1 / 60, still ? Math.min(seconds, 1) : seconds);
     ease(this.shown, p !== null && session.breath, cycle);
     ease(this.heard, p !== null && session.breath, cycle);
-    ease(this.heart, session.heart, 2);
+    ease(this.heart, session.heart && !this.complete, 2);
     if (dt > 0) {
       this.time += Math.min(dt, 1);
       this.body.advanceTo(this.time);

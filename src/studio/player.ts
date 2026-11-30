@@ -298,11 +298,13 @@ function isComplete(p: Playing, t: number): boolean {
 /** The body, guided by the breath the practice has reached, moved on by `dt` (it is heard as it moves). */
 function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step']> {
   const bi = lastAt(p, t, 'breath');
-  // once the practice is complete the breath settles and falls quiet with the stage
-  const breathId = bi >= 0 && !isComplete(p, t) ? (p.L.events[bi]?.id ?? '') : null;
+  // once the practice is complete the breath settles, and the breath and the heart fall quiet with the stage
+  const complete = isComplete(p, t);
+  const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
   p.body.guide(
     breathId ? K.breathOf(S, breathId) : null,
     breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
+    complete,
   );
   return p.body.step(p.state === 'playing' ? dt : 0, B.now(), still());
 }

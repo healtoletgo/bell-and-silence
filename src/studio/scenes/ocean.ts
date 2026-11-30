@@ -67,14 +67,16 @@ function waveY(x: number, W: number, band: number, near: number, amp: number, t:
   let y = 0;
   let total = 0;
   for (const w of swells) {
-    const height = 0.6 + 0.4 * Math.sin((t / 1300) * w.breathe + w.bph);
-    y +=
-      w.share *
-      height *
-      Math.sin((x / W) * w.cycles * stretch * Math.PI + w.ph + t * speed * w.pace * (1 + (0.15 * w.cycles) / 3));
+    // each swell's height wanders between low and well up, so the crests differ along the band
+    const height = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin((t / 1300) * w.breathe + w.bph));
+    const v = Math.sin(
+      (x / W) * w.cycles * stretch * Math.PI + w.ph + t * speed * w.pace * (1 + (0.15 * w.cycles) / 3),
+    );
+    // crests a little peaked and troughs a little broad, as water is (up is negative y)
+    y += w.share * height * (v - 0.3 * (v * v - 0.5));
     total += w.share;
   }
-  return (amp * 1.45 * y) / total;
+  return (amp * 2.6 * y) / total;
 }
 
 /** The water itself: a gradient from the far colour to the near, and light crests layered on it. */
