@@ -110,8 +110,12 @@ export function renderHeader(): void {
   step.hidden = !given;
   $('lengthFixed').hidden = given;
   if (given) {
-    // not while its value is being typed in
-    if (!step.contains(document.activeElement))
+    // not while its value is being typed in; after − or +, that button keeps the focus
+    const focused = document.activeElement;
+    const typing = focused instanceof HTMLInputElement && step.contains(focused);
+    const pressed =
+      focused instanceof HTMLButtonElement && step.contains(focused) ? focused.getAttribute('aria-label') : null;
+    if (!typing) {
       step.replaceChildren(
         lenStepper(lengthOf(r), (v) => {
           if (Math.round(v) <= 0) {
@@ -120,6 +124,8 @@ export function renderHeader(): void {
           } else mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
         }),
       );
+      if (pressed) step.querySelector<HTMLButtonElement>(`button[aria-label="${pressed}"]`)?.focus();
+    }
   } else setTime($('lengthFixed'), K.fmtRange(K.range(S, r)));
   $('play').disabled = !L.fits || !K.contents(S, r).length;
 }
