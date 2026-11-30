@@ -50,7 +50,6 @@ interface Playing {
   tick: number;
 }
 let player: Playing | null = null;
-let showTime = true;
 let frame = 0;
 const rand = {
   draw: (_: string, r: Range): number => r.min + Math.random() * (r.max - r.min),
@@ -229,9 +228,6 @@ function renderControls(): void {
     pause.innerHTML = ICONS[ended ? 'restart' : label === 'Pause' ? 'pause' : 'play'];
   }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
-  // the time toggles between the clock and nothing; at the end it is a word, not a control
-  const time = $('pTime');
-  if (time.disabled !== ended) time.disabled = ended;
 }
 
 /** The last event of a kind reached: a text, an image or a breath lasts until the next of its kind. */
@@ -358,13 +354,9 @@ function drawPlayer(nowMs: number): void {
       ? 'preparing'
       : complete
         ? 'complete'
-        : !showTime
-          ? p.state === 'paused'
-            ? 'paused'
-            : ''
-          : total > 0
-            ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
-            : '';
+        : total > 0
+          ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
+          : '';
   frame = requestAnimationFrame(drawPlayer);
 }
 /** The guidance showing, for a scene that reflects it: its text, its box on the canvas, its opacity. */
@@ -426,9 +418,6 @@ export const playerOpen = (): boolean => !$('player').hidden;
 
 export function installPlayer(): void {
   $('pClose').addEventListener('click', closePlayer);
-  $('pTime').addEventListener('click', () => {
-    showTime = !showTime;
-  });
   $('pPause').addEventListener('click', togglePause);
   // three volumes, one per channel, each with its icon as the handle; all the way left is off
   // (the icon is struck through): the breath and the heartbeat are then neither heard nor seen

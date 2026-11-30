@@ -29,7 +29,7 @@ export const IDS = {
   pClose: 'button',
   pRing: 'canvas',
   pMedia: 'div',
-  pTime: 'button',
+  pTime: 'div',
   pSession: 'fieldset',
   pPause: 'button',
   toast: 'div',

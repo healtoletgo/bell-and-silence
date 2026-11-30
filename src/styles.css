@@ -1710,14 +1710,9 @@ body.dragging {
   font-size: var(--t-lead);
   letter-spacing: 0.08em;
   color: var(--w-ink, #f7f2e6);
-  background: none;
-  border: 0;
-  cursor: pointer;
+  pointer-events: none;
   z-index: 2;
   opacity: 0.8;
-}
-.player .ptime:disabled {
-  cursor: default;
 }
 .player .pcontrols {
   align-items: center;
