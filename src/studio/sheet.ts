@@ -149,8 +149,7 @@ interface Ctx {
   edit: (fn: (id: string) => void, label?: string) => void;
   /** add a row: a label, the keys it shows (for its • and Restore), a body, a value */
   row: (label: string, keys: readonly PropKey[], body: HTMLElement | null, value?: string) => HTMLDivElement;
-  sheet: HTMLElement;
-  /** where rows go now */
+  /** where its rows go */
   into: HTMLElement;
   /** the changed dot for these keys (null when none is changed): a tap restores them */
   dot: (keys: readonly PropKey[]) => HTMLButtonElement | null;
@@ -220,17 +219,20 @@ function after(a: readonly number[], b: readonly number[]): boolean {
   return a.length > b.length;
 }
 /** The context an editor works in: the object at `path`, and where its rows go. */
-function makeCtx(id: string, kind: Kind, path: number[], into: HTMLElement): Ctx {
+/** A change to the thing at a path in the open score, through the one change pipeline. */
+const editAt =
+  (path: number[]): Ctx['edit'] =>
+  (fn, label) => {
+    mutate(() => fn(K.reach(S, root(), path)), label);
+  };
+function makeCtx(id: string, kind: Kind, path: number[], into: HTMLElement, edit: Ctx['edit']): Ctx {
   const own = () => K.obj(S, id).own;
   const c: Ctx = {
     id,
     kind,
     path,
-    sheet: into,
     into,
-    edit: (fn, label) => {
-      mutate(() => fn(K.reach(S, root(), path)), label);
-    },
+    edit,
     row: (label, keys, body, value) => {
       const d = el('div', 'prop');
       if (value) d.title = value;
@@ -288,15 +290,14 @@ function renderPage(): void {
   const was = document.activeElement;
   const pressed =
     was instanceof HTMLButtonElement && host.contains(was) ? (was.getAttribute('aria-label') ?? was.textContent) : null;
-  const c = makeCtx(root(), 'score', [], host);
+  const c = makeCtx(root(), 'score', [], host, editAt([]));
   host.replaceChildren(header(c, 'page'));
   // what it is, right under its name
   notesLine(c);
   kinStrip(c);
   const props = el('div', 'sprops');
   host.appendChild(props);
-  c.into = props;
-  for (const key of K.KIND.score.sheet) EDITORS[key]?.(c);
+  drawProps(c.id, [], props, c.edit);
   if (pressed)
     [...host.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => (b.getAttribute('aria-label') ?? b.textContent) === pressed)
@@ -333,13 +334,13 @@ export function renderSheet(): void {
     void sh.offsetWidth;
     sh.classList.add('turned');
   }
-  const c = makeCtx(id, kind, path, sh);
+  const c = makeCtx(id, kind, path, sh, editAt(path));
   // the header is its identity: glyph, name, and what it can do; under it, its kin
   sh.appendChild(header(c, 'panel'));
   // what it is, right under its name; then its kin, and its properties one line each
   notesLine(c);
   kinStrip(c);
-  for (const prop of K.KIND[kind].sheet) EDITORS[prop]?.(c);
+  drawProps(id, path, sh, c.edit);
   // a bell's details continue down its sheet: shape, pictures, partials, recording
   if (kind === 'bell')
     B.attachBell(sh, K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
@@ -349,6 +350,17 @@ export function renderSheet(): void {
   // across, its inner edge drags to make it wider (a double-click toggles wide), to study a bell
   sh.appendChild(widener());
   sh.scrollTop = scroll;
+}
+
+/**
+ * A thing's properties, one row each in its kind's order, as its sheet draws them; `edit` changes
+ * it (the guide draws a specimen with this, so it shows what the sheet does).
+ */
+export function drawProps(id: string, path: number[], into: HTMLElement, edit: Ctx['edit']): void {
+  const kind = K.kindOf(S, id);
+  if (!kind) return;
+  const c = makeCtx(id, kind, path, into, edit);
+  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
 }
 
 /** Its name, as a field: type to rename it (yours) or to name it here (a part). */
@@ -636,7 +648,7 @@ function kinStrip(c: Ctx): void {
     });
     strip.appendChild(b);
   }
-  c.sheet.appendChild(strip);
+  c.into.appendChild(strip);
   // based on one of yours: open it, or delete it (what is based on it keeps a copy)
   if (base && S.user[base]) {
     const links = el('div', 'links');
@@ -654,7 +666,7 @@ function kinStrip(c: Ctx): void {
       mutate(() => K.removeFromCatalog(S, base), `Deleted ${K.displayName(S, base)}.`),
     );
     links.appendChild(rm);
-    c.sheet.appendChild(links);
+    c.into.appendChild(links);
   }
 }
 
@@ -705,7 +717,7 @@ function notesLine(c: Ctx): void {
   d.appendChild(inp);
   const dot = c.dot(['notes']);
   if (dot) d.appendChild(dot);
-  c.sheet.appendChild(d);
+  c.into.appendChild(d);
 }
 
 /** The sheet's inner edge, across: drag it to make the sheet wider or narrower; a double-click toggles wide. */
@@ -761,7 +773,7 @@ function durationStep(v: number, up: boolean): number {
   return step(up ? v : Math.max(0, v - 1));
 }
 /** − value +: the one stepper, for lengths and repeat counts; `down` is null at the bottom. */
-export function stepper(
+function stepper(
   value: HTMLElement,
   down: (() => void) | null,
   up: () => void,
@@ -934,7 +946,7 @@ function durationEditor(c: Ctx): void {
  * its form, each with the value it would become; − and + step it (a range moves whole). `laid` is the
  * time it is laid out at, where fill turned into a time starts.
  */
-export function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, laid: number): HTMLElement {
+function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, laid: number): HTMLElement {
   const hint = K.durationHint(kind);
   const inp = el('input', 'durin');
   inp.type = 'text';

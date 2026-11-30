@@ -5,10 +5,11 @@ import './env.ts';
 import data from 'virtual:guide-data';
 import { el } from '../dom.ts';
 import { ICONS, type IconName, iconButton } from '../icons.ts';
-import type { Duration } from '../score/index.ts';
+import * as K from '../score/index.ts';
 import { renderList, type Section } from '../studio/catalog.ts';
 import { glyphEl } from '../studio/notation.ts';
-import { durationPill, sheetHead, stepper } from '../studio/sheet.ts';
+import { drawProps, sheetHead } from '../studio/sheet.ts';
+import { S } from '../studio/store.ts';
 
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const slot = (name: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-demo="${name}"]`);
@@ -306,58 +307,23 @@ function components(): void {
     home.appendChild(rows);
     renderList(rows, { sections: ['practice', 'piece', 'bell'], tap: noop });
   }
+  // a practice of the guide's own (its store is in memory), its Duration changed so its dot shows;
+  // its properties drawn by the sheet's own code
+  const sit = K.instantiate(S, 'score:sit');
+  K.set(S, sit, 'duration', { min: 25 * 60, max: 25 * 60 });
   const controls = slot('controls');
   if (controls) {
-    // the real Duration pill, as a practice's sheet shows it
-    let len: Duration = { min: 25 * 60, max: 25 * 60 };
-    const lenBox = el('div');
-    const drawLen = (): void => {
-      lenBox.replaceChildren(
-        durationPill(
-          'score',
-          len,
-          (v) => {
-            len = v;
-            drawLen();
-          },
-          25 * 60,
-        ),
-      );
+    const draw = (): void => {
+      controls.replaceChildren();
+      drawProps(sit, [], controls, (fn) => {
+        fn(sit);
+        draw();
+      });
     };
-    drawLen();
-    let n = 4;
-    const countBox = el('div');
-    const drawCount = (): void => {
-      countBox.replaceChildren(
-        stepper(
-          el('span', 'count', `${n}×`),
-          n > 1
-            ? () => {
-                n--;
-                drawCount();
-              }
-            : null,
-          () => {
-            n++;
-            drawCount();
-          },
-          ['Fewer times', 'More times'],
-        ),
-      );
-    };
-    drawCount();
-    const sw = html('<label class="switch"><input type="checkbox"><span>As many as fit</span></label>');
-    const range = html('<input type="range" min="0" max="100" value="62">');
-    controls.append(
-      prop('Duration', true, null, lenBox),
-      prop('Repeat', false, 'Plays 4 times', countBox, sw),
-      prop('Force', false, 'mf', range),
-      prop('Name', true, null, html('<input type="text" value="Focus">')),
-    );
+    draw();
   }
   const head = slot('sheethead');
-  if (head)
-    head.appendChild(sheetHead(glyphEl('score:three-chimes'), 'Opening bells', iconButton('play', 'Play', noop)));
+  if (head) head.appendChild(sheetHead(glyphEl(sit), K.displayName(S, sit), iconButton('play', 'Play', noop)));
   const acts = slot('actions');
   if (acts) {
     // More (…), open: what else can be done to it
@@ -380,20 +346,6 @@ function components(): void {
       ),
     );
 }
-/** A property row as the sheet builds it: label, the undo arrow when changed, its value, its body. */
-function prop(label: string, changed: boolean, value: string | null, ...body: HTMLElement[]): HTMLElement {
-  const d = el('div', 'prop');
-  const h = el('div', 'ph');
-  h.appendChild(el('span', 'pl', label));
-  if (changed) h.appendChild(iconButton('undo', 'Back to how it was built', noop, 'iconbtn restore'));
-  if (value) h.appendChild(el('span', 'val', value));
-  d.appendChild(h);
-  const row = el('div', 'inline');
-  row.append(...body);
-  d.appendChild(row);
-  return d;
-}
-
 // ---------- screens: the real app, staged ----------
 function screens(): void {
   for (const f of $$('[data-stage]')) {
