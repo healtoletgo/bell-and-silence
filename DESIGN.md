@@ -1234,3 +1234,109 @@ done. Added pictures and sounds move from the `bellsynth-assets` IndexedDB store
 in the new one. Bell files are written as `bellsilence-patch`; files written as `bellsynth-patch`
 still open. The reference recordings (refs/audio) are no longer kept in git; their sources are
 listed in refs/audio/CREDITS.md. REVIEW.md, a dated record, was removed (its history is in git).
+
+## Nebulae (2026-11-30)
+
+### What it is
+A nebula is a density field D(x, y, t) >= 0, evaluated per pixel in a fragment shader, turned into
+light (emission) and shade (transmittance), and composited over the scene:
+`result = background × T + E`. No meshes, no images.
+
+### The library: `src/nebula/`, independent of the app
+- `types.ts`: a `Nebula` (serializable JSON): `seed`, `family` or explicit `forms`, `place`
+  (x, y, scale, aspect, rotation, depth), `turbulence` (warp, broad, fine, strands, strand angle),
+  `light` (outer, inner colours; glow; absorption; core threshold), `motion` (breathing, evolution,
+  drift). Every number continuous; no GPU state in it.
+- `forms`: the geometry words, four of them, each with a sign (+ gas, − cavity):
+  - **lobe**: a soft ellipse (centre, radii, rotation, peak, falloff);
+  - **filament**: a soft curve with a width profile and taper; a wide one is the spec's "sheet",
+    so there is no separate sheet (one form, a width);
+  - **shell**: material around a radius, with angular coverage and irregularity;
+  - **spiral**: arms around a centre (count, tightness, width), with a core.
+  A cavity is any form with a negative sign (multiplicative removal by default, clamped below 1).
+- **knot**: the one light word: a small local illumination, gated by the density around it (never
+  glows in empty space). Not a form: it adds light, not gas.
+- `presets.ts`: the six families (Diffuse Cloud, Cosmic Ribbon, Hollow Shell, Stellar Pillars,
+  Spiral Vortex, Ghostly Veil) as seeded compositions of forms and knots, with the spec's default
+  numbers and colour pairs. Same seed, same nebula; another seed, a variant.
+- `shader.ts`: one fragment shader (WebGL2, WebGL1 fallback), fixed bounded arrays of form and knot
+  descriptors as uniforms (no recompiling on a change); value noise, 4-octave fBm with rotation,
+  domain warp, directional strands; the spec's emission (diffuse, core, strand), absorption,
+  tone mapping `1 − exp(−E·1.55)`, linear colour mixing; no `pow` of a negative base.
+- `renderer.ts`: `createNebulaRenderer()` → `{ backend: 'webgl2' | 'webgl1' | 'none', render(nebulae,
+  frame) → a canvas to drawImage }`. Renders at a fraction of the scene's size (half by default),
+  premultiplied (rgb = E, a = 1 − T), so the 2D scene composites it with plain source-over. Handles
+  context loss (falls to 'none' until restored).
+- Time: `frame.time` seconds (wrapped to stay precise), `frame.breath` −1..1 from the host (the
+  nebula never imposes its own breathing period), evolution and drift independent of breathing.
+
+### In the app
+- **Space**: one or two nebulae per practice, the family and seed chosen from the practice (the same
+  practice, the same sky); a nebula drifts slowly across over the practice (scene traversal), its
+  colours turning cool → warm with `progress` as now, breathing with `s.breath.expansion`; sometimes
+  none, for the empty sky's sake.
+- **Earth**: a faint Ghostly Veil far behind the planet, low glow, no knots, so the planet stays the
+  subject.
+- **Fallback**: with no WebGL ('none'), Space draws its present three gradients; this is said by the
+  renderer's `backend`, not claimed equal. A shader that fails to compile is an error under the
+  error policy (the user is told, with the details), then the fallback.
+- **Reduced motion / still pictures** (sheet thumbnails): the nebula at its time 0, no drift.
+- **Cost**: measured on this Mac (frame time with and without), half resolution by default, octave
+  count and resolution lowered if a frame runs long.
+
+### Explorer
+The guide gains a Nebulae section: the six families as a contact sheet of seeded variants, drawn by
+the real renderer, with a seed button and the high-level sliders (size, aspect, curvature, cavities,
+turbulence, wisps, density, knots, glow, breathing, evolution, drift), and a density-only view.
+
+### Phases (each shipped and looked at before the next)
+1. Forms, noise, warp, light, compositing; the six families; Space uses it.
+2. Motion: breathing from the host, evolution, drift, traversal; Earth's veil.
+3. Explorer in the guide; cost measured and tuned.
+
+Language check
+- Words: "nebula" (already Space's word); forms **lobe, filament, shell, spiral**; **knot** (light);
+  **cavity** = a form with a negative sign, not a kind of its own. The spec's **sheet** is dropped:
+  in this app "sheet" is the property panel, and a wide filament says it. The six family names are
+  the spec's, used only in the library and the explorer, not in the app's UI.
+- Kinds: four forms and one light; every form takes the same verbs (placed, scaled, signed, warped,
+  animated); every family is a composition of them (no family has its own renderer).
+- Kernel: new, self-contained (`src/nebula/`), depends on nothing in the app; the app depends on it
+  through `render(nebulae, frame)`.
+- Second paths: none. The 2D fallback is the present gradients, said to be a fallback; there is no
+  CPU copy of the density maths.
+- Holes: Earth gains a nebula; Space's gradients become the fallback.
+
+### Review (orin): approved with changes, taken
+- Forms: the kernel is **lobe + filament**, each signed. A shell is a filament on an arc; a spiral
+  is a preset (a core lobe and filaments along spirals). If the general curve proves too costly in
+  the shader, the shell comes back as a form, with the measurement that says so.
+- A negative sign has one meaning: removal, multiplicative, clamped below 1. No second mode.
+- A `Nebula` holds forms and knots only; a family is a function `(seed) → Nebula` in presets.ts.
+- `light` → `colour` (Light is already the scene's light source); knot stays the only light word.
+- The host's breath is `s.breath.expansion`, 0..1, taken as is.
+- Still pictures and reduced motion are `s.still`: the nebula follows it.
+- WebGL2 only: backend `'webgl2' | 'none'`.
+- One shared GL context for everything (the player and every sheet thumbnail); `render` returns the
+  same canvas each time, so the caller draws it before the next render. Context created with
+  `premultipliedAlpha: true`, `preserveDrawingBuffer: false`.
+- A compile failure is reported once a session (`fail()`), then the fallback; context loss falls
+  back quietly until restored.
+- Tests: presets deterministic, uniform packing within bounds, parameter maps; the shader text is
+  linted (no `pow` of a possibly negative base). No headless GL in `npm run check`.
+- Fixed uniform arrays, sized and stated: 12 forms, 6 knots.
+- Phase 1 ends with the cost measured, before Space depends on it.
+
+### As built (phase 1 and 2)
+- `src/nebula/`: types, pack (pure, tested), shader, renderer, presets; `src/studio/nebulae.ts` holds
+  the app's one renderer and reports a failure once.
+- Forms are lobe and filament only; the shell is five arcs (filaments), the spiral is filaments
+  along spirals; the bounds are 12 forms and 6 knots.
+- Dense gas dims its own light (emission × e^(−absorption·D/2)), so pillars stand dark with lit edges.
+- Premultiplied output with alpha at least the light, so the colour is a valid premultiplied one
+  over the dark sky the nebula is always drawn on.
+- Motion: breathing (size and glow) from `s.breath.expansion`, evolution (the texture's time),
+  drift (a slow wander); Space's nebulae also cross a little over the practice. `s.still` holds time at 0.
+- Cost, measured in Chrome on this Mac: the CPU side of 6 family views and both scenes is 1.3 ms a
+  frame (median), 1.7 ms at p95; the GPU work runs at half the canvas's CSS size.
+- Still to come: phase 3, the explorer in the guide.
