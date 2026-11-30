@@ -2,6 +2,7 @@
 // the horizon, setting under it), the sky's colours by its height, the stars when it is down.
 // Landscapes share it so time reads the same in every scene (DESIGN.md, Living world).
 
+import { smooth } from '../../engine/math.ts';
 import { DARK, LIGHT } from '../legible.ts';
 import type { Signals } from '../scene.ts';
 import { contrast, css, type DayColours, mix, rgb, type Sky, skyAt } from '../sky.ts';
@@ -93,8 +94,8 @@ export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: numb
   g.globalAlpha = a0;
 }
 /**
- * The sun's path, dotted. Each dot takes its ink as words do (legible.ts): light or dark, whichever
- * reads against the sky behind it, with a soft halo of the other, so it stays quiet but seen.
+ * The sun's path, dotted. Each dot takes its ink as words do (legible.ts): light, dark, or a blend
+ * of the two as the sky behind it passes between them, with a soft halo of the other.
  */
 export function drawPath(g: CanvasRenderingContext2D, sun: Sun, horizon: number): void {
   const a0 = g.globalAlpha;
@@ -109,17 +110,26 @@ export function drawPath(g: CanvasRenderingContext2D, sun: Sun, horizon: number)
     if (left > 0 || p.y > horizon) continue;
     left = GAP;
     const under = mix(sun.sky.top, sun.sky.horizon, Math.max(0, Math.min(1, p.y / horizon)));
-    const light = contrast(LIGHT, under) >= contrast(DARK, under);
-    g.globalAlpha = a0 * 0.3;
-    g.fillStyle = css(light ? DARK : LIGHT);
-    g.beginPath();
-    g.arc(p.x, p.y, 2.4, 0, 7);
-    g.fill();
-    g.globalAlpha = a0 * 0.75;
-    g.fillStyle = css(light ? LIGHT : DARK);
-    g.beginPath();
-    g.arc(p.x, p.y, 1.1, 0, 7);
-    g.fill();
+    // how much the light ink wins, as a smooth amount rather than a choice: along the sky and over
+    // the day the dots pass from one treatment to the other through a blend, never a jump
+    const lean = Math.log(contrast(LIGHT, under) / contrast(DARK, under));
+    const w = smooth(-0.7, 0.7, lean);
+    for (const [ink, halo, k] of [
+      [LIGHT, DARK, w],
+      [DARK, LIGHT, 1 - w],
+    ] as const) {
+      if (k <= 0.001) continue;
+      g.globalAlpha = a0 * 0.3 * k;
+      g.fillStyle = css(halo);
+      g.beginPath();
+      g.arc(p.x, p.y, 2.4, 0, 7);
+      g.fill();
+      g.globalAlpha = a0 * 0.75 * k;
+      g.fillStyle = css(ink);
+      g.beginPath();
+      g.arc(p.x, p.y, 1.1, 0, 7);
+      g.fill();
+    }
   }
   g.globalAlpha = a0;
 }
