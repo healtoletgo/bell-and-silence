@@ -8,15 +8,15 @@ import * as K from '../score/index.ts';
 import { render, ui } from './ui.ts';
 
 /**
- * The key the objects are kept under; the name stays so saved scores keep opening. Version 2 on
+ * The key the objects are kept under; what an older build kept under the app's old name, bellsynth, is moved here before the first paint (head.html). Version 2 on
  * is kept under its own key, so an older build never misreads it (version 1 is left as it was).
  */
-const STORE = 'bellsynth.objects.v2';
-const STORE_V1 = 'bellsynth.objects.v1';
+const STORE = 'bellsilence.objects.v2';
+const STORE_V1 = 'bellsilence.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
 const VERSION = 5;
 /** v3 kept bells, moved into the catalog once. */
-const OLD_LIBRARY = 'bellsynth.library.v1';
+const OLD_LIBRARY = 'bellsilence.library.v1';
 /** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
 const UNDO_DEPTH = 80;
 

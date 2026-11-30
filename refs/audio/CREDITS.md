@@ -1,7 +1,8 @@
 # Reference recordings
 
 Real recordings the simulated breath and heartbeat (src/physio) are compared against. Not shipped in
-the app; for listening and analysis only.
+the app, and not kept in git (.gitignore): for listening and analysis only. To have them, fetch each
+from its source below into this folder.
 
 | File | What | Source | Licence | Credit |
 |---|---|---|---|---|

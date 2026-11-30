@@ -58,11 +58,13 @@ async function saveFile(filename: string, blob: Blob): Promise<void> {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-/** The patch file format. The name stays `bellsynth-patch` so older files keep opening. */
+/** The patch file format; files written under the app's old name (`bellsynth-patch`) still open. */
+const FORMAT = 'bellsilence-patch';
+const OLD_FORMAT = 'bellsynth-patch';
 const PATCH_VERSION = 2;
 const patchJson = (p: Patch): string =>
   JSON.stringify(
-    { format: 'bellsynth-patch', version: PATCH_VERSION, bell: p.bell, shaping: p.shaping, mallet: p.mallet },
+    { format: FORMAT, version: PATCH_VERSION, bell: p.bell, shaping: p.shaping, mallet: p.mallet },
     null,
     2,
   );
@@ -73,7 +75,7 @@ export function parsePatchFile(text: string): Patch {
   let bell: unknown;
   let shaping: Patch['shaping'] = {};
   let mallet: unknown = null;
-  if (doc['format'] === 'bellsynth-patch') {
+  if (doc['format'] === FORMAT || doc['format'] === OLD_FORMAT) {
     // `formatVersion` is how version 2 files were first written
     const v = doc['version'] ?? doc['formatVersion'] ?? 1;
     if (typeof v !== 'number' || v > PATCH_VERSION)

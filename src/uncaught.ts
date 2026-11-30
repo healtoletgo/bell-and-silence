@@ -10,3 +10,7 @@ window.addEventListener('error', (e) => {
   fail('finish that', e.error ?? e.message);
 });
 window.addEventListener('unhandledrejection', (e) => fail('finish that', e.reason));
+
+// what was kept under the app's old name could not be moved to its own (head.html tried, before the first paint)
+const unmoved = document.documentElement.dataset['unmoved'];
+if (unmoved) fail("move what this browser kept under the app's old name", unmoved);

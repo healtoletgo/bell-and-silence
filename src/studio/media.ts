@@ -1,13 +1,48 @@
 // Images and sounds people add, kept in this browser's IndexedDB. An entry in an object names its asset.
 import type { Media } from '../score/index.ts';
 
+const DB = 'bellsilence-assets';
+/** Where an older build kept the files, under the app's old name: moved into DB when first opened. */
+const OLD_DB = 'bellsynth-assets';
 let dbp: Promise<IDBDatabase> | null = null;
-function db(): Promise<IDBDatabase> {
-  dbp ??= new Promise((res, rej) => {
-    const r = indexedDB.open('bellsynth-assets', 1);
+function open(name: string): Promise<IDBDatabase> {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(name, 1);
     r.onupgradeneeded = () => r.result.createObjectStore('files');
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
+  });
+}
+const done = (t: IDBTransaction): Promise<void> =>
+  new Promise((res, rej) => {
+    t.oncomplete = () => res();
+    t.onerror = () => rej(t.error);
+    // a full disk aborts without an error event
+    t.onabort = () => rej(t.error ?? new Error('this browser has no room for the file'));
+  });
+/** Move the files an older build kept under the old name into `d`, then let the old store go. */
+async function moveOld(d: IDBDatabase): Promise<void> {
+  const names = await indexedDB.databases();
+  if (!names.some((n) => n.name === OLD_DB)) return;
+  const old = await open(OLD_DB);
+  const kept = await new Promise<{ keys: IDBValidKey[]; values: unknown[] }>((res, rej) => {
+    const s = old.transaction('files').objectStore('files');
+    const keys = s.getAllKeys();
+    const values = s.getAll();
+    values.onsuccess = () => res({ keys: keys.result, values: values.result });
+    values.onerror = () => rej(values.error);
+  });
+  old.close();
+  const t = d.transaction('files', 'readwrite');
+  for (const [i, k] of kept.keys.entries()) t.objectStore('files').put(kept.values[i], k);
+  await done(t);
+  // only once every file is safely in the new store is the old one deleted
+  indexedDB.deleteDatabase(OLD_DB);
+}
+function db(): Promise<IDBDatabase> {
+  dbp ??= open(DB).then(async (d) => {
+    await moveOld(d);
+    return d;
   });
   // quiet: the caller hears the failure from dbp itself; here it is only forgotten, so the next use tries again
   dbp.catch(() => {
@@ -18,14 +53,9 @@ function db(): Promise<IDBDatabase> {
 async function putAsset(blob: Blob): Promise<string> {
   const id = `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   const d = await db();
-  await new Promise<void>((res, rej) => {
-    const t = d.transaction('files', 'readwrite');
-    t.objectStore('files').put(blob, id);
-    t.oncomplete = () => res();
-    t.onerror = () => rej(t.error);
-    // a full disk aborts without an error event
-    t.onabort = () => rej(t.error ?? new Error('this browser has no room for the file'));
-  });
+  const t = d.transaction('files', 'readwrite');
+  t.objectStore('files').put(blob, id);
+  await done(t);
   return id;
 }
 /** A file to show or play: its URL, and whether it is a video (decided by the file, never by its choice). */

@@ -198,7 +198,7 @@ hardness and force sliders stay in the Workshop. A custom contact time marks no 
 # v4: scores (a meditation app built on the bells)
 
 The full brief is the "Meditation Score Application" spec (pasted 2026-11-28). This section
-records only how it maps onto Bellsynth and how each of its open questions (§27) is decided.
+records only how it maps onto Bell & Silence and how each of its open questions (§27) is decided.
 Where the reference mockup disagrees with the spec (drag handles, "0 s" beside bells), the spec
 wins.
 
@@ -1223,3 +1223,14 @@ version-4 store's `length` is read as `duration`, an object's own and a sound's 
 by `renameDuration`). `fmtSeconds`/`parseSeconds` say and read a number of seconds;
 `fmtDuration`/`parseDuration` a duration (exact, a range, or fill). Layout's own `len` and
 `length` (the time an item takes when laid out) are not the property and keep their names.
+
+## One name: bellsilence (2026-11-30)
+
+`bellsynth` was the app's first name; everything it keeps now goes by `bellsilence`. Before the first
+paint, head.html moves each localStorage key under `bellsynth.` to the same key under
+`bellsilence.` (one rule, by prefix), and src/uncaught.ts tells the person if that could not be
+done. Added pictures and sounds move from the `bellsynth-assets` IndexedDB store to
+`bellsilence-assets` the first time it is opened; the old store is deleted only once every file is
+in the new one. Bell files are written as `bellsilence-patch`; files written as `bellsynth-patch`
+still open. The reference recordings (refs/audio) are no longer kept in git; their sources are
+listed in refs/audio/CREDITS.md. REVIEW.md, a dated record, was removed (its history is in git).

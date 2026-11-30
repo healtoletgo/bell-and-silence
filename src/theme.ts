@@ -5,7 +5,7 @@ import { fail, reducedMotion } from './dom.ts';
 
 export type Theme = 'day' | 'night';
 /** Where the choice is kept. The head's script (head.html) reads the same key. */
-const KEY = 'bellsynth.theme';
+const KEY = 'bellsilence.theme';
 
 export const theme = (): Theme => (document.documentElement.dataset['theme'] === 'day' ? 'day' : 'night');
 
