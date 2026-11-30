@@ -2,16 +2,16 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, closest, el, KEY_OWNERS, reason, timeEl, toast } from '../dom.ts';
-import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
+import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
-import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
+import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
-import { LEN_HINT, narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
-import { baseOf, doc, doUndo, draftOf, isDraft, mutate, root, S, wasDamaged } from './store.ts';
+import { narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
+import { baseOf, doc, doUndo, draftOf, isDraft, root, S, wasDamaged } from './store.ts';
 import { setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -134,40 +134,50 @@ export function installStudio(): void {
     render();
   });
   $('scoreName').addEventListener('click', () => select([]));
-  // any length above zero, typed as the sheets take one: 1 h 30 min, 45 min, 1:30:00
-  const lengthIn = $('lengthIn');
-  lengthIn.addEventListener('input', () => fitLength(lengthIn));
-  lengthIn.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') lengthIn.blur();
-  });
-  lengthIn.addEventListener('change', () => {
-    const v = K.parseLen(lengthIn.value);
-    if (v == null || !Number.isFinite(v) || Math.round(v) <= 0) {
-      toast(LEN_HINT);
-      render();
-      return;
-    }
-    mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
-  });
   $('play').addEventListener('click', () => playObject(root()));
+  // More (…): a menu of what else can be done to the whole score
+  const menu = $('moreMenu');
+  const items = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+  const openMenu = (open: boolean): void => {
+    menu.hidden = !open;
+    $('more').setAttribute('aria-expanded', String(open));
+    if (open) items()[0]?.focus();
+  };
+  $('more').addEventListener('click', () => openMenu(!!menu.hidden));
+  document.addEventListener('pointerdown', (e) => {
+    if (!menu.hidden && !closest(e.target, '.more')) openMenu(false);
+  });
+  menu.addEventListener('keydown', (e) => {
+    const all = items();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      e.stopPropagation();
+      openMenu(false);
+      $('more').focus();
+    }
+  });
+  menu.addEventListener('click', () => openMenu(false));
   // a draft's Restore: its changes go, with Undo
   $('restore').addEventListener('click', () => restoreAll([]));
-  // a draft's Save: the title becomes the name it is saved under (the first free one, chosen);
-  // Enter or Save again saves, Esc leaves it a draft
+  // a draft's Save as your own…: the title becomes the name it is kept under (the first free one,
+  // chosen); Enter or ✓ keeps it, Esc leaves it a draft
   let naming: HTMLInputElement | null = null;
+  let check: HTMLButtonElement | null = null;
   const stopNaming = (save: boolean): void => {
     const inp = naming;
     if (!inp) return;
     naming = null;
     inp.remove();
+    check?.remove();
+    check = null;
     $('scoreName').hidden = false;
     if (save) saveAt([], inp.value);
   };
-  $('save').addEventListener('pointerdown', (e) => {
-    if (naming) e.preventDefault(); // keep the field's focus: this press saves it
-  });
   $('save').addEventListener('click', () => {
-    if (naming) return stopNaming(true);
+    if (naming) return;
     const title = $('scoreName');
     const inp = el('input', 'namefield');
     inp.type = 'text';
@@ -188,7 +198,15 @@ export function installStudio(): void {
     });
     inp.addEventListener('blur', () => stopNaming(false));
     title.hidden = true;
-    title.after(inp);
+    const ok = el('button', 'iconbtn namecheck');
+    ok.type = 'button';
+    ok.innerHTML = ICONS.check;
+    ok.setAttribute('aria-label', 'Keep it under this name');
+    ok.title = 'Keep it under this name';
+    ok.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the field's focus: this press keeps it
+    ok.addEventListener('click', () => stopNaming(true));
+    title.after(inp, ok);
+    check = ok;
     naming = inp;
     inp.focus();
     inp.select();

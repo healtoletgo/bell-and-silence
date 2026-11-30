@@ -978,3 +978,47 @@ Decided where the design was open:
 - Space has no horizon: by Day the luminous body crosses as now; by Night the moon crosses in its
   place, the colours cool.
 - Only a tap fades; the first paint takes the theme at once.
+
+# The editor's header: one menu, the length as the one stepper, the overrun on the score (2026-11-30)
+
+Shawn: Restore and Save beside the length are noise; they belong in a "…" menu by Play, and Save is
+really "Save as". A length too short should show on the score (draw the end where it falls; mark in
+red what cannot do its job), not as words in the header. The length is a time like any other: use
+the standard − value + stepper, DRY.
+
+- **More (…)**: an icon button just left of Play, on the editor's header. It opens a small menu
+  under it of what can be done to the whole score that is not Play. Today it holds two:
+  - **Save as…** — the title becomes a name field (the first free name, chosen); Enter saves, Esc
+    leaves it a draft. Offered for a draft with changes, as Save is now; the word "Save" goes.
+  - **Restore** — the draft's changes go, with Undo. Offered for a draft with changes.
+  An item that cannot be done is not offered; with nothing to offer, the … is not shown (as Save and
+  Restore are hidden now). Esc or a tap outside closes the menu. It is a list of buttons (role menu,
+  arrow keys move, Enter chooses).
+- **Length**: the header's length is `lenStepper` (the sheet's − value + pill), not its own field.
+  A piece, which has no length of its own, still shows its range as text.
+- **Overrun on the score**: when the length is less than the score needs, the score is drawn at
+  what it needs as now, and the end is drawn where the length falls: a short red bar across the
+  line there, stamped with the length. Each item that starts at or after the end, or a silence or
+  fill that runs past it, is drawn red (its glyph ring and its words). Hovering the bar says "needs
+  at least 3m". The header's "needs at least …" line goes. Play stays disabled, as now.
+
+Language check
+- Words: "Save as…" replaces "Save" on the score (the sheet's Save for a part, "Save as your own",
+  is unchanged); "More" names the … (its aria-label/title). "Restore" unchanged. No other new word.
+- Kinds: none touched.
+- Kernel: the menu is a place for actions that exist; no new action. The stepper is the existing one.
+- Second paths: removes one — the header's own length field (a second time input) becomes the stepper;
+  removes the second statement of the overrun (header text) in favour of the score.
+- Holes: the … is a new UI form; it will be where later whole-score actions go (export, duplicate),
+  so they don't each grow a button.
+
+## Review (orin): approved with changes, taken
+
+- One word: the score's item is **Save as your own…** (the part's "Save as your own" is the same
+  action; the "…" because this one asks for a name).
+- The … is always shown; what cannot be done yet is listed greyed, so it can be found before it applies.
+- Naming commits by Enter or by a ✓ beside the field (no longer by pressing Save again).
+- The end bar's hover reads in the stepper's format ("needs at least 3m").
+- Open: a part's sheet still has Save and Restore as icon buttons in its header, the score has them
+  in More. Same verbs on the same kind of thing in two forms; orin recommends the sheet take the
+  same … menu. Not done in this round.

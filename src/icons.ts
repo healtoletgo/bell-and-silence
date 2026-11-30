@@ -22,6 +22,8 @@ export const ICONS = {
   back: line('<path d="M15 5l-7 7 7 7"/>'),
   close: line('<path d="M6 6l12 12M18 6L6 18"/>'),
   plus: line('<path d="M12 5v14M5 12h14"/>'),
+  more: solid('<circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>'),
+  check: line('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   minus: line('<path d="M5 12h14"/>'),
   play: solid('<path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5z"/>'),
   // a circle's arrow going round (clockwise), open between its head and its tail: from the start again

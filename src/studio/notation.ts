@@ -1,10 +1,11 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
 // silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
-import { $, cssVar, el, reducedMotion, setTime, timeEl } from '../dom.ts';
+import { $, cssVar, el, reducedMotion, setTime, timeEl, toast } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { baseOf, isDraft, lengthOf, needsText, root, S } from './store.ts';
-import { type Geometry, ui } from './ui.ts';
+import { LEN_HINT, lenStepper } from './sheet.ts';
+import { baseOf, isDraft, lengthOf, mutate, needsText, root, S } from './store.ts';
+import { type Geometry, render, ui } from './ui.ts';
 
 // ---------- glyphs ----------
 const G: Readonly<Record<string, string>> = {
@@ -82,10 +83,6 @@ export function laidOut(path: readonly number[]): Item | null {
   for (const i of path) it = it?.children?.[i];
   return it ?? null;
 }
-/** The length field is as wide as what is typed in it. */
-export function fitLength(inp: HTMLInputElement): void {
-  inp.style.width = `${Math.max(3, inp.value.length + 1)}ch`;
-}
 export function renderHeader(): void {
   const r = root();
   const L = K.layout(S, r, lengthOf(r));
@@ -102,20 +99,28 @@ export function renderHeader(): void {
     dot.title = 'Changes not saved yet';
     title.appendChild(dot);
   }
-  $('save').hidden = !changed;
-  $('restore').hidden = !changed;
+  // the … menu is always there; what cannot be done yet is offered greyed
+  $('save').disabled = !changed;
+  $('restore').disabled = !changed;
   $('scoreName').classList.toggle('sel', !!(ui.sel && ui.sel.length === 0 && ui.panel === 'sheet'));
-  const inp = $('lengthIn');
-  // a piece has no allotment of its own: it shows how long it is, and is not given a length here
+  // its length is the one stepper, as a length is everywhere; a piece has no allotment of its own:
+  // it shows how long it is, and is not given a length here
   const given = L.elastic && !K.isPiece(S, r);
-  inp.hidden = !given;
+  const step = $('lengthStep');
+  step.hidden = !given;
   $('lengthFixed').hidden = given;
   if (given) {
-    if (document.activeElement !== inp) inp.value = K.fmtLen(lengthOf(r));
-    fitLength(inp);
+    // not while its value is being typed in
+    if (!step.contains(document.activeElement))
+      step.replaceChildren(
+        lenStepper(lengthOf(r), (v) => {
+          if (Math.round(v) <= 0) {
+            toast(LEN_HINT);
+            render();
+          } else mutate(() => K.set(S, root(), 'length', { min: Math.round(v), max: Math.round(v) }));
+        }),
+      );
   } else setTime($('lengthFixed'), K.fmtRange(K.range(S, r)));
-  $('needs').hidden = L.fits;
-  if (!L.fits) $('needs').textContent = needsText(L.required);
   $('play').disabled = !L.fits || !K.contents(S, r).length;
 }
 
@@ -400,7 +405,7 @@ export function renderNotation(): Geometry {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = K.fmtClock(t);
-    const st = timeEl('div', 'stamp', text);
+    const st = timeEl('div', `stamp${!L.fits && t > lengthOf(root()) + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
     place(
       st,
@@ -420,8 +425,23 @@ export function renderNotation(): Geometry {
     s.style.textOverflow = 'ellipsis';
     ann.appendChild(s);
   };
+  // a length too short: the score is drawn at what it needs, and the end where the length falls;
+  // what begins at or after the end, or runs past it, cannot do its job and is drawn red
+  const given = lengthOf(root());
+  const short = !L.fits;
+  const over = (it: Item): boolean =>
+    short && !inSkipped(it.path) && it.t != null && (it.t >= given - 1e-6 || it.t + it.len > given + 1e-6);
+  let endAt: number | null = null;
+  if (short)
+    for (const r of rows) {
+      const t = r.it.t;
+      if (t == null || inSkipped(r.it.path) || r.inRep || !over(r.it)) continue;
+      // inside a silence or fill that runs past it, as far along as the time is; before anything else
+      endAt = t < given && r.it.len > 0 ? r.main + (r.size * (given - t)) / r.it.len : r.main;
+      break;
+    }
   const node = (it: Item, sel: boolean): HTMLDivElement => {
-    const n = el('div', `nrow${sel ? ' sel' : ''}${inSkipped(it.path) ? ' skipped' : ''}`);
+    const n = el('div', `nrow${sel ? ' sel' : ''}${inSkipped(it.path) ? ' skipped' : ''}${over(it) ? ' over' : ''}`);
     n.dataset['path'] = pathAttr(it.path);
     n.dataset['key'] = it.id;
     // across, every row reaches as far down as the longest label, so all are hovered alike
@@ -511,6 +531,29 @@ export function renderNotation(): Geometry {
     }
   }
   if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
+  if (endAt != null) {
+    // the end, where the length falls: a bar across the line, stamped with the length
+    const a = P(endAt, axis - 16);
+    const b = P(endAt, axis + 16);
+    const bar = document.createElementNS(SVG, 'line');
+    bar.setAttribute('x1', String(a.x));
+    bar.setAttribute('y1', String(a.y));
+    bar.setAttribute('x2', String(b.x));
+    bar.setAttribute('y2', String(b.y));
+    bar.style.stroke = 'var(--warn)';
+    bar.setAttribute('stroke-width', '3');
+    bar.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(bar);
+    const st = timeEl('div', 'stamp endshort', K.fmtClock(given));
+    st.dataset['key'] = 't:short';
+    st.title = `The length ends here; this ${needsText(L.required)}`;
+    place(
+      st,
+      endAt,
+      land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
+      land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
+    );
+  }
   // a score inside the score: a tinted box behind its items; a repeat, an arrow back to its start
   const backs: HTMLElement[] = [];
   const pt = (m: number, c: number): string => {

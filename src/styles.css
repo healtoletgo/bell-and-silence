@@ -667,7 +667,7 @@ td.acts {
 }
 .ehead {
   display: grid;
-  grid-template-columns: 48px 1fr 64px;
+  grid-template-columns: 48px 1fr auto;
   align-items: center;
   gap: 8px;
   padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 6px
@@ -721,32 +721,8 @@ td.acts {
   border-bottom-color: var(--sage);
   outline: none;
 }
-.lengthrow .savebtn {
-  margin-left: 8px;
-  padding: 2px 12px;
-  border: 1px solid var(--sage);
-  border-radius: 999px;
-  background: none;
-  color: var(--sage);
-  font: inherit;
-  font-size: var(--t-small);
-  cursor: pointer;
-}
-.lengthrow .savebtn.quiet {
-  border-color: var(--line);
-  color: var(--muted);
-}
-.lengthrow .savebtn:hover {
-  background: color-mix(in srgb, var(--sage) 12%, transparent);
-}
 .lengthrow .fixed {
   color: var(--muted);
-}
-.needs {
-  display: block;
-  color: var(--warn);
-  font-family: var(--f-body);
-  font-size: var(--t-note);
 }
 .play {
   width: 56px;
@@ -937,6 +913,20 @@ td.acts {
    reads as not happening (the line jumps over it) */
 .nrow.skipped > * {
   opacity: 0.4;
+}
+/* past the end of a length too short: it cannot do its job, so it is drawn red */
+.nrow.over .glyph {
+  box-shadow: 0 0 0 1.5px var(--warn);
+  color: var(--warn);
+}
+.nrow.over .ann,
+.stamp.over,
+.stamp.endshort {
+  color: var(--warn);
+}
+.stamp.endshort {
+  font-weight: 500;
+  cursor: help;
 }
 .scorebox.skipped {
   opacity: 0.55;
@@ -2563,4 +2553,71 @@ button.csectitle:hover {
 ::view-transition-new(root) {
   animation-duration: 1.2s;
   animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+/* the editor's actions: More (…) and Play; the menu of what else can be done to the whole score */
+.eacts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: end;
+}
+@media (min-width: 700px) {
+  /* as wide as the actions on both sides, so the title stays centred */
+  .ehead {
+    grid-template-columns: 104px 1fr 104px;
+  }
+}
+.more {
+  position: relative;
+}
+.more > .iconbtn {
+  color: var(--muted);
+}
+.more > .iconbtn:hover,
+.more > .iconbtn[aria-expanded="true"] {
+  color: var(--ink);
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  min-width: 200px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+}
+.menu[hidden] {
+  display: none;
+}
+.menu button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: var(--t-body);
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover:not(:disabled),
+.menu button:focus-visible {
+  background: color-mix(in srgb, var(--sage) 12%, transparent);
+  outline: none;
+}
+.menu button:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: default;
+}
+/* naming a draft to keep it: the field, and ✓ beside it to keep it under that name */
+.namecheck {
+  color: var(--sage);
+  vertical-align: middle;
 }
