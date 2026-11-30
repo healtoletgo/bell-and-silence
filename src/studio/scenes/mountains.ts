@@ -11,25 +11,21 @@ import { DAY, drawPath, drawSky, drawStars, drawSun, sunAt } from './day.ts';
 /** Stone through the day: the far range hazy and blue, the near one dark. */
 const ROCK = { ...DAY, hills: [rgb('#8d9bb0'), rgb('#66758c'), rgb('#46546a')] as const };
 const WHITE: RGB = [255, 255, 255];
-const STEP = 2;
+const STEP = 3;
 /** A triangle wave, 0..1, its top at t = 0.5. */
 const tri = (t: number): number => 1 - 2 * Math.abs(t - Math.floor(t) - 0.5);
 /**
- * A range's skyline at x: triangle waves at five scales, its phase giving each range its own peaks.
- * The two large ones make the peaks; the small ones make the shoulders, notches and crags along them.
+ * A range's skyline at x: the two triangle waves of its peaks, and a third, smaller one that adds a
+ * shoulder or notch between them (about two and a half times the corners of the peaks alone). Its
+ * phase gives each range its own peaks.
  */
-/** The large peaks alone: which way a slope faces is theirs to say (the crags would stripe it). */
+function peakY(x: number, W: number, y0: number, amp: number, phase: number): number {
+  return bigY(x, W, y0, amp, phase) - amp * 0.12 * tri((x / W) * 11.3 + phase * 4.1);
+}
+/** The large peaks alone: which way a slope faces is theirs to say (the notches would stripe it). */
 function bigY(x: number, W: number, y0: number, amp: number, phase: number): number {
   const u = x / W;
-  return y0 - amp * (0.5 * tri(u * 2.3 + phase) + 0.28 * tri(u * 5.1 + phase * 2.7));
-}
-function peakY(x: number, W: number, y0: number, amp: number, phase: number): number {
-  const u = x / W;
-  return (
-    bigY(x, W, y0, amp, phase) -
-    amp *
-      (0.12 * tri(u * 11.3 + phase * 4.1) + 0.065 * tri(u * 23.7 + phase * 6.3) + 0.035 * tri(u * 51.1 + phase * 8.9))
-  );
+  return y0 - amp * (0.56 * tri(u * 2.3 + phase) + 0.32 * tri(u * 5.1 + phase * 2.7));
 }
 
 export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
