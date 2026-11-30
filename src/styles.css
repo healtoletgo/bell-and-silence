@@ -2549,14 +2549,14 @@ button.csectitle:hover {
 }
 
 /* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
-.themebtn {
+.home > .themebtn {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
   right: 12px;
   z-index: 2;
   color: var(--muted);
 }
-.themebtn:hover {
+.home > .themebtn:hover {
   color: var(--ink);
 }
 ::view-transition-old(root),
