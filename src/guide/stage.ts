@@ -1,10 +1,9 @@
 // The stage: the real app, put into one named state from the address, for the style guide's frames.
 //   #s=home
 //   #s=editor&id=score:work-rest[&sel=0.1][&panel=sheet|catalog][&q=kind]
-//   #s=bell&id=bell:breath
 //   #s=player&id=score:sit
 import './env.ts';
-import { installInstrument, openBell } from '../bells/index.ts';
+import { installInstrument } from '../bells/index.ts';
 import * as K from '../score/index.ts';
 import { openEditor } from '../studio/edit.ts';
 import { installStudio } from '../studio/index.ts';
@@ -28,5 +27,4 @@ if (s === 'editor' && K.get(S, id)) {
   const box = document.getElementById('csearch');
   if (find && box instanceof HTMLInputElement) box.value = find;
   render();
-} else if (s === 'bell' && K.get(S, id)) openBell(K.patchOf(S, id));
-else if (s === 'player' && K.get(S, id)) playObject(id);
+} else if (s === 'player' && K.get(S, id)) playObject(id);

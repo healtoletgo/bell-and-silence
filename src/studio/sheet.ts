@@ -25,7 +25,7 @@ import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { glyphEl, laidOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
-import { baseOf, doc, isDraft, mutate, root, S } from './store.ts';
+import { baseOf, doc, isDraft, keepBell, mutate, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -136,14 +136,7 @@ function importBell(): void {
       return;
     }
     const id = mutate(
-      () => {
-        const nid = K.instantiate(S, 'bell');
-        const o = S.user[nid];
-        if (!o) throw new Error('could not make the bell');
-        o.own = K.ownOfPatch(p, K.freeName(S, 'bell', p.bell.name || 'Bell'));
-        o.catalog = true;
-        return nid;
-      },
+      () => keepBell(p, K.freeName(S, 'bell', p.bell.name || 'Bell')),
       `Imported ${p.bell.name || 'the bell'}.`,
     );
     if (id) addFromCatalog(id);

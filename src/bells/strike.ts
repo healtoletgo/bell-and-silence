@@ -1,0 +1,113 @@
+// Striking: a bell sounds now, its strikes overlapping. After an edit it is rendered quietly ahead,
+// so the next strike is ready and the pictures show it.
+
+import type { Patch } from '../engine/index.ts';
+import { ensureAudio, sampleRate } from './audio.ts';
+import {
+  atUnitForce,
+  cached,
+  cancel,
+  keyOf,
+  latestVoice,
+  makeVoice,
+  type Pcm,
+  releaseIfSilent,
+  remember,
+  render,
+  schedule,
+} from './play.ts';
+import { audition, compileView, onChange, patch, type Slot, state } from './state.ts';
+import { drawDecay, drawWave, picturesShown } from './views.ts';
+
+function showRender(r: Pcm): void {
+  state.pcm = r;
+  drawDecay();
+  drawWave();
+}
+
+// keep the pictures current without striking: render quietly after edits
+let prefetchJob: ReturnType<typeof render> | null = null;
+let prefetchTimer = 0;
+function prefetch(): void {
+  clearTimeout(prefetchTimer);
+  prefetchTimer = window.setTimeout(() => {
+    const rate = sampleRate();
+    const p = patch();
+    const key = keyOf(p, audition(), rate);
+    const hit = cached(key);
+    if (hit) {
+      showRender(hit);
+      return;
+    }
+    cancel(prefetchJob);
+    const j = render(atUnitForce(p), rate, audition(), { firstChunk: 96000, chunk: 192000 });
+    prefetchJob = j;
+    j.promise
+      .then((r) => {
+        remember(key, r);
+        if (prefetchJob === j) {
+          prefetchJob = null;
+          showRender(r);
+        }
+      })
+      .catch(() => {});
+  }, 200);
+}
+
+/** How loud a bell is at unit force (its RMS), to match another to it. */
+export function loudnessOf(p: Patch): number | null {
+  return compileView(atUnitForce(p))?.rmsEstimate || null;
+}
+
+/** Strike the bell in a slot (strikes overlap). `match`: the loudness to bring it to, to compare. */
+export function strike(slot: Slot, match: number | null = null): void {
+  const { ctx } = ensureAudio();
+  const p = state.slots[slot];
+  const aud = state.audition[slot];
+  const plan = compileView(atUnitForce(p));
+  if (!plan) return;
+  const v = makeVoice(p, plan, { match, room: !aud.ablate.includes('room'), slot });
+  const key = keyOf(p, aud, ctx.sampleRate);
+  const hit = cached(key);
+  if (hit) {
+    schedule(v, hit.L, hit.R, 0);
+    v.done = true;
+    return;
+  }
+  if (slot === state.active) {
+    cancel(prefetchJob);
+    prefetchJob = null;
+  }
+  v.job = render(atUnitForce(p), ctx.sampleRate, aud, {
+    firstChunk: 2048,
+    chunk: 24000,
+    onChunk: (m) => schedule(v, m.L, m.R, m.offset),
+  });
+  v.job.promise
+    .then((r) => {
+      v.done = true;
+      remember(key, r);
+      if (p === patch()) showRender(r);
+    })
+    .catch(() => {
+      v.stopped = true;
+    })
+    .finally(() => releaseIfSilent(v));
+}
+
+let lastDraw = 0;
+function frame(nowMs: number): void {
+  // while a strike rings, its pictures follow it
+  const v = latestVoice();
+  if (picturesShown() && v && !v.stopped && nowMs - lastDraw > 66) {
+    lastDraw = nowMs;
+    drawDecay();
+    drawWave();
+  }
+  requestAnimationFrame(frame);
+}
+
+export function installStrike(): void {
+  onChange(() => prefetch());
+  requestAnimationFrame(frame);
+}

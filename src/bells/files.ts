@@ -19,7 +19,7 @@ import { DEFAULT_MALLET } from '../presets.ts';
 import { type Channels, peakOf, withRoom } from './audio.ts';
 import { about, minus, slug } from './format.ts';
 import { render } from './play.ts';
-import { onChange, patch, setPatch, state } from './state.ts';
+import { onChange, patch } from './state.ts';
 
 // ---------- files ----------
 interface Downloads {
@@ -92,22 +92,11 @@ export function parsePatchFile(text: string): Patch {
   if (merrs.length) throw new Error(merrs.join('; '));
   return { bell: b, shaping, mallet: mallet as Mallet };
 }
-async function importFile(file: File): Promise<void> {
-  try {
-    const p = parsePatchFile(await file.text());
-    setPatch(p, state.active, { id: null, base: p });
-    toast(`Imported ${p.bell.name}.`);
-  } catch (e) {
-    toast(`Could not import the file: ${reason(e)}.`);
-  }
-}
 
 // ---------- export ----------
 const bitsOf = (v: string): Bits => (v === '24' ? 24 : v === '32' ? 32 : 16);
 function syncExport(): void {
   const p = patch();
-  const n = $('exName');
-  if (document.activeElement !== n) n.value = slug(p.bell.name);
   $('exGainWrap').hidden = $('exLevel').value !== 'fixed';
   const rate = Number($('exRate').value);
   const bits = bitsOf($('exBits').value);
@@ -169,7 +158,7 @@ async function exportWav(): Promise<void> {
     if (gain !== 1) chans = chans.map((c) => c.map((v) => v * gain));
     btn.textContent = 'Encoding';
     const { buffer, clipped } = encodeWav(chans, rate, bits);
-    const name = slug($('exName').value || p.bell.name);
+    const name = slug(p.bell.name);
     const blob = zip([
       { name: `${name}.wav`, data: new Uint8Array(buffer) },
       { name: `${name}.json`, data: new TextEncoder().encode(patchJson(p)) as Uint8Array<ArrayBuffer> },
@@ -190,12 +179,6 @@ async function exportWav(): Promise<void> {
 
 export function installFiles(): void {
   onChange(() => syncExport());
-  const file = $('importFile');
-  file.addEventListener('change', () => {
-    const f = file.files?.[0];
-    if (f) void importFile(f);
-    file.value = '';
-  });
   $('exportWav').addEventListener('click', () => void exportWav());
   $('exportJson').addEventListener('click', () => {
     const p = patch();

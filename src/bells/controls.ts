@@ -1,10 +1,10 @@
-// The Workshop's controls: the bell's characteristics and the mallet. Each control shows the bell's
+// A bell's controls, in its sheet's Tone fold: its characteristics and the mallet. Each control shows the bell's
 // actual value: its target, or what the bell measures as built. Also the slots and the mallet row.
 
 import { $, el } from '../dom.ts';
 import { DEFAULT_SHAPING, type Mallet, measure, type Patch, type ShapingKey } from '../engine/index.ts';
-import { brightWord, dynamic, fmtMs, fmtS, MALLET_LIST, malletName, minus, noteName, noteOnly, pct } from './format.ts';
-import { changed, liveChanged, measured, onChange, origin, patch, SLOTS, setActive, state } from './state.ts';
+import { brightWord, dynamic, fmtMs, fmtS, malletName, minus, noteName, pct } from './format.ts';
+import { changed, liveChanged, measured, onChange, origin, patch } from './state.ts';
 
 type Section = 'Bell' | 'Shimmer' | 'Strike' | 'Space' | 'Expert';
 type MalletKey = Exclude<keyof Mallet, 'strengthDb'> | 'strengthDb';
@@ -377,11 +377,16 @@ export function buildControls(): void {
         setControl(c, fromSlider(c, Number(inp.value)), true);
       });
       inp.addEventListener('change', () => changed());
-      inp.addEventListener('dblclick', () => resetControl(c));
       input = inp;
     }
     input.id = id;
-    row.append(label, out, input);
+    // changed: a dot, as in the sheet; a tap takes it back to how it was built
+    const dot = el('button', 'pdot');
+    dot.type = 'button';
+    dot.title = 'Changed. Tap for how it was built';
+    dot.setAttribute('aria-label', `${c.label} back to how it was built`);
+    dot.addEventListener('click', () => resetControl(c));
+    row.append(label, dot, out, input);
     d.appendChild(row);
     built.push({ c, row, input, out });
   }
@@ -419,62 +424,9 @@ export function syncControls(): void {
   if (malletNote) malletNote.hidden = !!p.mallet;
 }
 
-// ---------- the slots (A and B) and the mallet row ----------
-export function syncSlots(): void {
-  for (const s of SLOTS) {
-    const p = state.slots[s];
-    $(s === 'A' ? 'slotA' : 'slotB').classList.toggle('active', s === state.active);
-    const name = $(s === 'A' ? 'nameA' : 'nameB');
-    if (document.activeElement !== name) name.value = p.bell.name;
-    const mm = measure(p.bell);
-    $(s === 'A' ? 'metaA' : 'metaB').textContent =
-      `${p.bell.metadata.family || 'Bell'} · ${noteOnly(p.shaping.pitch || mm.anchor)} · rings ${fmtS(p.shaping.ring || mm.ring)}`;
-  }
-  const p = patch();
-  const m = measured();
-  $('bellName').textContent = p.bell.name;
-  $('bellNote').textContent = `${noteName(p.shaping.pitch || m.anchor)} · rings ${fmtS(p.shaping.ring || m.ring)}`;
-  syncMallets();
-}
-export function buildMallets(): void {
-  const row = $('mallets');
-  for (const m of MALLET_LIST) {
-    const b = el('button', null, m.label.toLowerCase());
-    b.title = `${m.label} mallet (${fmtMs(m.contactDurationSeconds)} contact)`;
-    b.addEventListener('click', () => {
-      const p = patch();
-      if (!p.mallet) return;
-      p.mallet = { ...p.mallet, contactDurationSeconds: m.contactDurationSeconds, shapeExponent: m.shapeExponent };
-      changed();
-    });
-    row.appendChild(b);
-  }
-}
-function syncMallets(): void {
-  const p = patch();
-  const near = p.mallet ? malletName(p.mallet.contactDurationSeconds) : null;
-  for (const b of $('mallets').querySelectorAll('button')) {
-    b.disabled = !p.mallet;
-    b.setAttribute('aria-pressed', String(near === b.textContent));
-  }
-}
-
 export function installControls(): void {
   buildControls();
-  buildMallets();
   onChange((o) => {
     if (o.controls) syncControls();
-    syncSlots();
   });
-  for (const s of SLOTS) {
-    const name = $(s === 'A' ? 'nameA' : 'nameB');
-    name.addEventListener('focus', () => {
-      if (state.active !== s) setActive(s);
-    });
-    name.addEventListener('change', () => {
-      const p = state.slots[s];
-      p.bell = { ...p.bell, name: name.value.trim() || p.bell.name };
-      changed();
-    });
-  }
 }

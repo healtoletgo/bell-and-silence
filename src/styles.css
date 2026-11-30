@@ -164,55 +164,6 @@ input {
 input[type="range"] {
   accent-color: var(--sage);
 }
-
-/* ---------- the room: an overlay to strike one bell, or the whole instrument ---------- */
-.room:focus,
-.workshop:focus {
-  outline: none;
-}
-.room[hidden] {
-  display: none !important;
-}
-.room {
-  position: fixed;
-  inset: 0;
-  z-index: 15;
-  background: var(--bg);
-  overflow-y: auto;
-}
-.room.player .mallets,
-.room.player .bells,
-.room.player .door,
-.room.player #bellNote {
-  display: none;
-}
-.roominner {
-  max-width: 680px;
-  margin: 0 auto;
-  padding-block: 20px 40px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  text-align: center;
-}
-.bar {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.mark {
-  font-family: var(--f-display);
-  font-size: var(--t-lead);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-.bar .spacer {
-  flex: 1;
-}
 .vol {
   display: flex;
   align-items: center;
@@ -223,144 +174,11 @@ input[type="range"] {
 .vol input {
   width: 92px;
 }
-#bellName {
-  font-size: clamp(40px, 9vw, 64px);
-  line-height: 1;
-  font-weight: 400;
-  margin-top: 6px;
-}
-#bellNotes {
-  margin: 0;
-  max-width: 46ch;
-  color: var(--muted);
-  font-size: var(--t-body);
-}
-#bellNote {
-  font-family: var(--f-accent);
-  font-style: italic;
-  font-size: var(--t-lead);
-  color: var(--muted);
-  margin: 0;
-}
 #warnings {
   margin: 0;
   color: var(--warn);
   font-size: var(--t-note);
   max-width: 52ch;
-}
-.disc {
-  position: relative;
-  width: min(58vh, 100%, 520px);
-  aspect-ratio: 1;
-}
-.disc canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: pointer;
-  touch-action: none;
-  border-radius: 50%;
-}
-#timer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 13%;
-  font-family: var(--f-accent);
-  font-style: italic;
-  color: var(--muted);
-  font-size: var(--t-body);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-.mallets,
-.bells {
-  display: flex;
-  gap: 6px 4px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-.mallets button,
-.bells button {
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 4px 12px;
-  cursor: pointer;
-  color: var(--muted);
-}
-.mallets button:hover,
-.bells button:hover {
-  color: var(--ink);
-}
-/* the chosen one: as in a sheet's choices (.prop .seg) */
-.mallets button[aria-pressed="true"],
-.bells button[aria-pressed="true"] {
-  color: var(--ink);
-  border-color: var(--sage);
-  background: var(--halo);
-}
-.mallets button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.bells {
-  font-family: var(--f-display);
-  font-size: var(--t-lead);
-}
-.bells .kept {
-  font-style: italic;
-}
-.door {
-  margin-top: 12px;
-  display: flex;
-  gap: 24px;
-}
-@media (max-width: 560px) {
-  .bells {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    width: 100%;
-    scrollbar-width: none;
-  }
-  .bells button {
-    flex: none;
-  }
-}
-
-/* ---------- the workshop: a quiet bench ---------- */
-.workshop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  background: var(--bg);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.workshop .inner {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(48px + env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-.whead {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 6px 0 12px;
-  position: sticky;
-  top: 0;
-  background: var(--bg);
-  z-index: 2;
-}
-.whead h2 {
-  font-size: var(--t-head);
-  font-weight: 400;
-}
-.whead .spacer {
-  flex: 1;
 }
 .lede {
   font-family: var(--f-display);
@@ -369,29 +187,6 @@ input[type="range"] {
   color: var(--ink);
   max-width: 52ch;
   margin: 2px 0 32px;
-}
-.wgrid {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 56px;
-  align-items: start;
-}
-@media (max-width: 900px) {
-  .wgrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-  }
-}
-.wcol {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-}
-.wsec h3 {
-  font-size: var(--t-title);
-  font-weight: 400;
-  margin-bottom: 4px;
 }
 .inline-hint {
   margin: 0;
@@ -426,41 +221,6 @@ label.quiet {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-
-/* sliders: a thin line and a small bead */
-.workshop input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  height: 20px;
-}
-.workshop input[type="range"]::-webkit-slider-runnable-track {
-  height: 1px;
-  background: var(--line);
-}
-.workshop input[type="range"]::-moz-range-track {
-  height: 1px;
-  background: var(--line);
-}
-.workshop input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--sage);
-  margin-top: -5px;
-  border: 0;
-}
-.workshop input[type="range"]::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--sage);
-  border: 0;
-}
-.workshop input[type="range"]:disabled {
-  opacity: 0.35;
 }
 
 details.sec {
@@ -548,102 +308,8 @@ select {
 .size button:hover {
   color: var(--ink);
 }
-
-.slots {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.slot {
-  padding: 12px 16px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  align-items: baseline;
-  cursor: pointer;
-  border-radius: var(--r-m);
-  background: var(--surface);
-  border: 1px solid transparent;
-}
-.slot.active {
-  border-color: var(--accent);
-}
-.slot input.name {
-  min-width: 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: none;
-  font-family: var(--f-display);
-  font-size: var(--t-title);
-  padding: 0;
-}
-.slot input.name:focus {
-  border-bottom-color: var(--line);
-}
-.slot .meta {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: var(--t-note);
-}
-@media (max-width: 560px) {
-  .slots {
-    grid-template-columns: 1fr;
-  }
-}
-.playrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  align-items: baseline;
-  margin-top: 12px;
-}
-.playrow label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--muted);
-  font-size: var(--t-small);
-}
 input[type="checkbox"] {
   accent-color: var(--sage);
-}
-
-.saved ol {
-  list-style: none;
-  margin: 0 0 6px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.saved li {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-}
-.saved li button.open {
-  flex: 1;
-  text-align: left;
-  background: none;
-  border: 0;
-  padding: 4px 0;
-  cursor: pointer;
-  font-family: var(--f-display);
-  font-size: var(--t-lead);
-}
-.saved li button.open:hover {
-  color: var(--accent);
-}
-.saved li button.del {
-  background: none;
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px 6px;
-}
-.saved .empty {
-  color: var(--muted);
-  font-size: var(--t-small);
-  padding: 0 0 6px;
 }
 
 .scope canvas {
@@ -2621,33 +2287,6 @@ body.dragging {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 13h5l2-5 3 10 2-8 1.5 3H22'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
 }
 
-/* across, the bell screen is two columns: the disc on the left, everything else on the right */
-@media (orientation: landscape) and (max-height: 640px) {
-  .roominner {
-    max-width: 1000px;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 28px;
-    row-gap: 12px;
-    align-items: center;
-    justify-items: center;
-    padding-block: 8px 20px;
-  }
-  .roominner > * {
-    grid-column: 2;
-  }
-  .roominner > .disc {
-    grid-column: 1;
-    grid-row: 1 / span 9;
-    width: min(calc(100vh - 40px), 44vw);
-    align-self: start;
-  }
-  #bellName {
-    font-size: var(--t-display);
-    margin-top: 0;
-  }
-}
-
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
 #editor.leaving {
   display: grid !important;
@@ -2819,9 +2458,19 @@ body.widening {
 .bellmore .ctl select {
   margin: 0;
 }
-.bellmore .ctl.changed label::after {
-  content: " •";
-  color: var(--accent);
+/* a changed row's dot sits after its name, above the range, and a tap restores it */
+.ctl .pdot {
+  display: none;
+}
+.bellmore .ctl.changed .pdot {
+  display: block;
+  position: relative;
+  z-index: 2;
+  margin-right: auto;
+  margin-left: -6px;
+}
+.ctl.changed label::after {
+  content: none;
 }
 .bellmore details.sec summary .label {
   font-size: var(--t-small);

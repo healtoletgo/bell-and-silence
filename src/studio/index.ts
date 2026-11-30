@@ -10,7 +10,7 @@ import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
-import { baseOf, bellCatalog, doc, doUndo, draftOf, isDraft, mutate, root, S, wasDamaged } from './store.ts';
+import { baseOf, doc, doUndo, draftOf, isDraft, mutate, root, S, wasDamaged } from './store.ts';
 import { setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -109,7 +109,6 @@ function clearSel(): void {
 export function installStudio(): void {
   paintIcons();
   setRender(render);
-  B.setCatalog(bellCatalog);
   installPlayer();
   $('back').addEventListener('click', () => {
     ui.view = 'home';
@@ -224,7 +223,7 @@ export function installStudio(): void {
       closePlayer();
       return;
     }
-    if (ui.view !== 'editor' || B.instrumentOpen() || playerOpen()) return;
+    if (ui.view !== 'editor' || playerOpen()) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !closest(e.target, 'input,select,textarea')) {
       e.preventDefault();
       doUndo();
@@ -233,8 +232,8 @@ export function installStudio(): void {
     if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
     if (e.key === 'Escape') {
       // Esc undoes one level: the open sheet, then the selection, then the editor itself (Back);
-      // a bell ringing from its sheet is hushed
-      B.hush();
+      // a bell ringing from its sheet is hushed as its sheet goes
+      if (sheetOpen() && ui.sel && K.kindOf(S, K.at(S, root(), ui.sel) ?? '') === 'bell') B.hush();
       if (ui.panel !== 'none') ui.panel = 'none';
       else if (ui.sel) ui.sel = null;
       else ui.view = 'home';

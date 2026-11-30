@@ -36,85 +36,34 @@
   </section>
 </div>
 
-<main class="room" id="room" tabindex="-1" hidden aria-label="Bell">
- <div class="roominner">
-  <div class="bar">
-    <button type="button" class="iconbtn" id="roomClose" aria-label="Back" title="Back" data-icon="back"></button>
-    <span class="spacer"></span>
-    <label class="vol" for="master">Volume <input id="master" type="range" min="-48" max="0" step="1" value="-18"><output id="masterOut" class="num" hidden></output></label>
-    <button type="button" class="quiet" id="hush" title="Let the bell fade">Hush</button>
-  </div>
-
-  <h1 id="bellName">Bell</h1>
-  <p id="bellNotes"></p>
-  <div class="disc">
-    <!-- biome-ignore lint/a11y/useSemanticElements: the disc is drawn; a canvas can take focus and keys, a button cannot hold it -->
-    <canvas id="padCanvas" tabindex="0" role="button" aria-label="Strike the bell. Tap nearer the rim to strike more firmly. Drag to set the usual force, shown as a faint ring; Space or Enter strikes with it. Up and down arrows also set it."></canvas>
-    <span id="timer" aria-hidden="true"></span>
-  </div>
-  <p id="bellNote"></p>
-  <p id="warnings" hidden></p>
-  <!-- biome-ignore lint/a11y/useSemanticElements: a row of toggles, not a form fieldset -->
-  <div class="mallets" id="mallets" role="group" aria-label="Mallet"></div>
-  <nav class="bells" id="bells" aria-label="Bells"></nav>
-  <div class="door"><button type="button" class="quiet" id="workshopOpen">Workshop</button></div>
- </div>
-</main>
-
-<section class="workshop" id="workshop" tabindex="-1" hidden aria-label="Workshop">
-  <div class="inner">
-    <header class="whead">
-      <button type="button" class="iconbtn" id="workshopClose" aria-label="Back" title="Back" data-icon="back"></button>
-      <h2>Workshop</h2>
-      <span class="spacer"></span>
-      <button type="button" class="quiet" id="wsStrike" title="Strike (Space)">Strike</button>
-    </header>
+<!-- a bell's details: the sheet shows them in folds under its properties (see bells/index.ts) -->
+<div class="bellmore" id="bellmore" hidden>
+  <details class="bfold" open><summary title="Its character: brightness, fullness, shimmer, the space around it">Tone</summary>
     <p class="lede" id="facts"></p>
-    <div class="wgrid">
-      <div class="wcol">
-        <section class="wsec" aria-label="Shape">
-          <h3>Shape</h3>
-          <div class="actions"><button type="button" class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button><button type="button" class="quiet" id="reset" title="Every characteristic and the mallet back to what this bell is based on">Restore all</button></div>
-          <div id="controls"></div>
-        </section>
-      </div>
-      <div class="wcol">
-        <section class="wsec scope" aria-label="Partials">
-          <h3>Partials</h3>
-          <p class="hint">Each line is one partial; taller is stronger. The faint curve is what the mallet lets through.</p>
-          <canvas id="spectrum" height="190" tabindex="0" aria-label="The bell's partials"></canvas>
-        </section>
-        <section class="wsec scope" aria-label="The ring">
-          <h3>The ring</h3>
-          <p class="hint">The sound fading after a strike, and each partial fading on its own.</p>
-          <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
-        </section>
-        <section class="wsec" aria-label="Compare">
-          <h3>Compare</h3>
-          <p class="hint">Keep two bells side by side and listen to each in turn.</p>
-          <div class="slots">
-            <div class="slot" id="slotA" data-slot="A"><input class="name" id="nameA" aria-label="Name of the left bell"><button type="button" class="quiet" data-strike="A" title="Strike the left bell (A)">Strike</button><span class="meta" id="metaA"></span></div>
-            <div class="slot" id="slotB" data-slot="B"><input class="name" id="nameB" aria-label="Name of the right bell"><button type="button" class="quiet" data-strike="B" title="Strike the right bell (B)">Strike</button><span class="meta" id="metaB"></span></div>
-          </div>
-          <div class="playrow">
-            <button type="button" class="quiet" id="copyAB">Copy left to right</button>
-            <button type="button" class="quiet" id="copyBA">Copy right to left</button>
-            <label for="match"><input type="checkbox" id="match"> Even out loudness</label>
-            <label for="overlap"><input type="checkbox" id="overlap"> Let strikes overlap</label>
-          </div>
-        </section>
-        <section class="wsec saved" aria-label="Your bells">
-          <h3>Your bells</h3>
-          <ol id="savedList"></ol>
-          <div class="actions"><button type="button" class="quiet strong" id="keep" title="Save this bell, with its shape, as your own, under a name">Save this bell</button><label class="quiet" for="importFile">Import a bell file</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
-        </section>
-        <section class="wsec" aria-label="Recording">
-          <h3>Recording</h3>
-          <p class="hint">A recording of one strike, ringing out to silence, with the bell file beside it.</p>
-          <div class="export">
-            <label class="full" for="exName">Name<input id="exName" type="text"></label>
-            <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Export the bell file only</button><span id="exInfo" class="hint inline-hint"></span></div>
-            <details class="full more"><summary>Recording options</summary>
+    <p class="hint" id="warnings" hidden></p>
+    <div id="controls"></div>
+    <div class="actions"><button type="button" class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button></div>
+  </details>
+  <details class="bfold look"><summary title="Each line is one partial, taller is stronger; the faint curve is what the mallet lets through. Below, how it fades">Pictures</summary>
+    <canvas id="spectrum" height="190" tabindex="0" aria-label="The bell's partials"></canvas>
+    <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
+    <label class="check" for="scales"><input type="checkbox" id="scales"> Show scales</label>
+  </details>
+  <details class="bfold" id="bench"><summary title="The numbers behind the bell, and its modes, for close work">Partials</summary>
+<div class="facts" id="numbers"></div>
+        <div class="scope"><h4>Waveform</h4><p class="hint">The whole sound, and its first 40 ms.</p>
+          <div class="wave2"><canvas id="wave" height="110"></canvas><canvas id="onset" height="110"></canvas></div></div>
+        <div>
+          <div class="row" style="justify-content:space-between"><h4>Modes</h4><span id="modeCount" class="num" style="color:var(--muted)"></span></div>
+          <div class="row" style="margin:6px 0 8px"><button type="button" class="btn small" id="addMode">Add mode</button><span class="spacer" style="flex:1"></span><span class="label">Hear without</span><div class="chips" id="ablate"></div></div>
+          <div class="tablewrap"><table id="modeTable"><thead></thead><tbody></tbody></table></div>
+          <p class="hint" style="margin-top:8px">Edits change the bell itself; Tone is applied on top. S solos and M mutes a mode while you listen; neither is kept or recorded.</p>
+        </div>
+  </details>
+  <details class="bfold"><summary title="A recording of one strike, ringing out to silence, and the bell file">File</summary>
+    <div class="export">
+      <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Export the bell file</button><span id="exInfo" class="hint inline-hint"></span></div>
+      <details class="full more"><summary>Recording options</summary>
               <div class="export">
                 <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>
                 <label for="exBits">Format<select id="exBits"><option value="16">16-bit</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label>
@@ -126,26 +75,7 @@
                 <label class="check full" for="exRes"><input id="exRes" type="checkbox" checked> Include the clack</label>
               </div>
             </details>
-          </div>
-        </section>
-      </div>
     </div>
-
-    <details class="bench" id="bench">
-      <summary><h3>Measurements and modes</h3><span class="hint inline-hint">The numbers behind the bell, for close work.</span></summary>
-      <div class="benchbody">
-        <label class="check" for="scales"><input type="checkbox" id="scales"> Show scales on the pictures</label>
-        <div class="facts" id="numbers"></div>
-        <div class="scope"><h4>Waveform</h4><p class="hint">The whole sound, and its first 40 ms.</p>
-          <div class="wave2"><canvas id="wave" height="110"></canvas><canvas id="onset" height="110"></canvas></div></div>
-        <div>
-          <div class="row" style="justify-content:space-between"><h4>Modes</h4><span id="modeCount" class="num" style="color:var(--muted)"></span></div>
-          <div class="row" style="margin:6px 0 8px"><button type="button" class="btn small" id="addMode">Add mode</button><span class="spacer" style="flex:1"></span><span class="label">Hear without</span><div class="chips" id="ablate"></div></div>
-          <div class="tablewrap"><table id="modeTable"><thead></thead><tbody></tbody></table></div>
-          <p class="hint" style="margin-top:8px">Edits change the bell itself; Shape is applied on top. S solos and M mutes a mode while you listen; neither is kept or recorded.</p>
-        </div>
-      </div>
-    </details>
-  </div>
-</section>
+  </details>
+</div>
 <div class="toast" id="toast" role="status"></div>

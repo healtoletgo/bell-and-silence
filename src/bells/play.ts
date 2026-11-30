@@ -221,8 +221,8 @@ export function hush(fade = 2): void {
 }
 
 export interface VoiceOptions {
-  /** loudness matching across bells (the Workshop's Match) */
-  match: boolean;
+  /** the loudness (RMS at unit force) to match it to, to compare bells; null: as it is */
+  match: number | null;
   /** the room, unless ablated */
   room: boolean;
   slot: 'A' | 'B' | null;
@@ -233,7 +233,7 @@ export function makeVoice(p: Patch, plan: Plan, opts: VoiceOptions): Voice {
   const gain = ctx.createGain();
   // plan is at unit force; matching evens out bells, then force applies on top
   let g = forceGain(p);
-  if (opts.match && plan.rmsEstimate > 0) g *= Math.min(8, 0.05 / plan.rmsEstimate);
+  if (opts.match != null && plan.rmsEstimate > 0) g *= Math.min(8, opts.match / plan.rmsEstimate);
   gain.gain.value = g;
   gain.connect(master);
   const roomName = opts.room ? (p.shaping.room ?? 'dry') : 'dry';
@@ -317,7 +317,7 @@ export function strikeAt(p: Patch, when: number): Voice | null {
   } catch {
     return null;
   }
-  const v = makeVoice(p, plan, { match: false, room: true, slot: null });
+  const v = makeVoice(p, plan, { match: null, room: true, slot: null });
   v.t0 = Math.max(ctx.currentTime, when);
   schedule(v, hit.L, hit.R, 0);
   v.done = true;

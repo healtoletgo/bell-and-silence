@@ -1,6 +1,5 @@
 // The studio's objects: where they are kept, the working score, and undo. Every change goes
 // through mutate(). Saved objects are read through the property table and migrated once.
-import type { BellCatalog, CatalogEntry } from '../bells/index.ts';
 import { builtins } from '../catalog.ts';
 import { reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
@@ -252,9 +251,9 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
   return out;
 }
 
-// ---------- the bells' view of the catalog ----------
-/** A new bell prototype from a patch (Keep in the Workshop). */
-function keepBell(p: Patch, name: string): string {
+// ---------- bells from files ----------
+/** A new bell of yours from a patch (a bell file, imported). */
+export function keepBell(p: Patch, name: string): string {
   const named = K.nameError(S, 'bell', name);
   if (named) throw new Error(named);
   const own = K.ownOfPatch(p, name.trim());
@@ -266,20 +265,6 @@ function keepBell(p: Patch, name: string): string {
   o.catalog = true;
   return id;
 }
-/** The instrument's bells are the catalog's bells: one table, one id. */
-export const bellCatalog: BellCatalog = {
-  list: (): CatalogEntry[] =>
-    Object.values(S.builtin)
-      .concat(Object.values(S.user))
-      .filter((o) => o.catalog && K.kindOf(S, o.id) === 'bell')
-      .map((o) => ({ id: o.id, patch: K.patchOf(S, o.id), base: K.basePatchOf(S, o.id), kept: !!S.user[o.id] })),
-  keep: (p, name) => mutate(() => keepBell(p, name), `Saved ${name.trim()}.`) ?? null,
-  freeName: (name) => K.freeName(S, 'bell', name),
-  remove: (id) => {
-    if (S.user[id]) mutate(() => K.removeFromCatalog(S, id), `Deleted ${K.displayName(S, id)}.`);
-  },
-};
-
 // v3 kept bells move into the catalog once
 if (!saved) {
   try {

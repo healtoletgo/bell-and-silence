@@ -23,13 +23,13 @@ import { about, fmtHz, fmtS, minus, noteOnly } from './format.ts';
 import { latestVoice, type Pcm } from './play.ts';
 import { audition, changed, onChange, patch, type Sort, setBell, state } from './state.ts';
 
-export const workshopOpen = (): boolean => !$('workshop').hidden;
+/** Whether a sheet shows a bell's details (its pictures are drawn only then). */
+export const picturesShown = (): boolean => !$('bellmore').hidden;
 
 // ---------- facts ----------
 export function updateFacts(): void {
   const p = patch();
   const plan = state.plan;
-  $('bellNotes').textContent = p.bell.metadata.notes || '';
   const f = $('numbers');
   f.textContent = '';
   if (!plan) return;
@@ -109,7 +109,7 @@ function pulseResponseDb(pulse: Float64Array, f: number, fs: number): number {
 }
 export function drawSpectrum(): void {
   syncAblate();
-  if (!workshopOpen()) return;
+  if (!picturesShown()) return;
   const { g, w, h } = prep($('spectrum'));
   const plan = state.plan;
   const sc = state.scales;
@@ -303,7 +303,7 @@ function envelopeOf(r: Pcm, px: number): Float32Array {
   return env;
 }
 export function drawDecay(): void {
-  if (!workshopOpen()) return;
+  if (!picturesShown()) return;
   const { g, w, h } = prep($('decay'));
   const plan = state.plan;
   const sc = state.scales;
@@ -390,7 +390,7 @@ export function drawDecay(): void {
 // waveform
 let waveCache: { r: Pcm; w: number; mm: Float32Array } | null = null;
 export function drawWave(): void {
-  if (!workshopOpen()) return;
+  if (!picturesShown()) return;
   for (const which of ['wave', 'onset'] as const) {
     const { g, w, h } = prep($(which));
     g.clearRect(0, 0, w, h);

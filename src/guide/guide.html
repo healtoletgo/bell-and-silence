@@ -31,7 +31,7 @@
     <dt>Sheet</dt><dd>One component for the catalog and for an object’s properties: header (glyph, title, Play, Close), body, actions at the foot.</dd>
     <dt>+</dt><dd>In the editor, opens the catalog. Only that.</dd>
     <dt>End</dt><dd>In the player, goes to the closing now. Back leaves the player; the sitting stops.</dd>
-    <dt>Back / Close</dt><dd>Back leaves a page (the practice editor, the player, the bell screen, the Workshop), which slides in from the right and back out over 300 ms; Close dismisses a sheet.</dd>
+    <dt>Back / Close</dt><dd>Back leaves a page (the practice editor, the player), which slides in from the right and back out over 300 ms; Close dismisses a sheet.</dd>
     <dt>Undo</dt><dd>Every change says what it did, with Undo. Cmd/Ctrl-Z too.</dd>
     <dt>Esc</dt><dd>Closes the sheet, then clears the selection, then goes back.</dd>
   </dl>
@@ -78,7 +78,7 @@
   <div class="rules">
     <p><b>Filled</b>: a 56 px circle in <code>--button</code> with a 26 px icon in <code>--sage-ink</code>, for what a screen is for: Play in the practice editor and + floating over its score; Pause in the player. Nothing else is filled.</p>
     <p><b>Secondary</b>: a 24 px icon in a 44 px target, no fill, a halo on hover. Back, Close, and a sheet’s actions.</p>
-    <p><b>Text</b>: where an icon would not be plain: End, Hush, Workshop, Delete.</p>
+    <p><b>Text</b>: where an icon would not be plain: End, Restore, Save, Delete.</p>
   </div>
   <div class="specs" data-demo="buttons"></div>
 
@@ -137,7 +137,7 @@
     <figure data-stage="s=editor&amp;id=score:body-scan&amp;sel=1.0&amp;panel=sheet" data-caption="Text sheet"><figcaption>A text’s sheet.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:sit&amp;sel=1&amp;panel=sheet" data-caption="Silence sheet"><figcaption>A silence that fills.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:sit&amp;sel=0.0&amp;panel=sheet" data-caption="Bell sheet"><figcaption>A bell inside a piece.</figcaption></figure>
-    <figure data-stage="s=bell&amp;id=bell:breath" data-caption="Bell"><figcaption>The bell screen, opened from Home.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:sit&amp;sel=0.0&amp;panel=sheet" data-caption="Bell"><figcaption>A bell’s sheet: ▶ or Space strikes it; its tone, pictures, partials and file fold under its properties.</figcaption></figure>
     <figure data-stage="s=player&amp;id=score:sit" data-caption="Player"><figcaption>The player: the time, Pause on its axis, End beside it, what comes next.</figcaption></figure>
   </div>
 
@@ -146,7 +146,7 @@
     <figure data-stage="s=home" data-size="844x390" data-caption="Home across"><figcaption>Home.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:work-rest" data-size="844x390" data-caption="Practice editor across"><figcaption>The practice editor: the score runs left to right.</figcaption></figure>
     <figure data-stage="s=editor&amp;id=score:work-rest&amp;sel=0&amp;panel=sheet" data-size="844x390" data-caption="Sheet across"><figcaption>Sheets come in from the right, full height.</figcaption></figure>
-    <figure data-stage="s=bell&amp;id=bell:breath" data-size="844x390" data-caption="Bell across"><figcaption>The bell screen in two columns.</figcaption></figure>
+    <figure data-stage="s=editor&amp;id=score:sit&amp;sel=0.0&amp;panel=sheet" data-size="844x390" data-caption="Bell across"><figcaption>A bell’s sheet across, at the right; its inner edge drags wider.</figcaption></figure>
     <figure data-stage="s=player&amp;id=score:sit" data-size="844x390" data-caption="Player across"><figcaption>The player.</figcaption></figure>
   </div>
 </section>
@@ -187,7 +187,7 @@
     <tr><td>Esc</td><td>Closes the sheet; then clears the selection; then goes back to Home. In a field, leaves the field first.</td></tr>
     <tr><td>Cmd/Ctrl-Z</td><td>Undoes the last change (not while typing).</td></tr>
     <tr><td>Delete / Backspace</td><td>Deletes the selected object.</td></tr>
-    <tr><td>Space</td><td>On the bell screen, strikes.</td></tr>
+    <tr><td>Space</td><td>With a bell’s sheet open, strikes it; Esc hushes.</td></tr>
   </table>
 
   <h2>Colour has a job</h2>
