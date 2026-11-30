@@ -20,7 +20,7 @@ export function drawNebulae(g: CanvasRenderingContext2D, nebulae: readonly Nebul
   });
   if (!canvas) {
     // a browser without WebGL2 is not a failure; a shader that will not build is, said once
-    if (renderer.problem && !told && !/no WebGL2/.test(renderer.problem.message)) {
+    if (renderer.problem && !told) {
       told = true;
       fail('draw the nebula, so a simpler sky is shown', renderer.problem);
     }

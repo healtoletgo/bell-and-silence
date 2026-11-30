@@ -63,14 +63,17 @@ export function set<K extends PropKey>(S: Store, id: string, key: K, v: Props[K]
 export function restore(S: Store, id: string, key: PropKey): void {
   delete writable(S, id).own[key];
 }
-/** Restore everything: back to its prototype as built. One of yours keeps its name (it is still yours). */
-export function restoreAll(S: Store, id: string): void {
-  const o = writable(S, id);
-  o.own = o.catalog && o.own.name ? { name: o.own.name } : {};
-}
-/** What Restore would undo: its changes, a name of yours not counted. */
 /** What you write about a thing is yours: its name and its notes stay across a rebase, and on one of yours they are not changes. */
 const OWN: readonly string[] = ['name', 'notes'];
+/** Only what you wrote (OWN), of what it has of its own. */
+const ownOnly = (own: Own): Own =>
+  Object.fromEntries(Object.entries(own).filter(([k, v]) => OWN.includes(k) && v !== undefined)) as Own;
+/** Restore everything: back to its prototype as built. One of yours keeps what you wrote (it is still yours). */
+export function restoreAll(S: Store, id: string): void {
+  const o = writable(S, id);
+  o.own = o.catalog ? ownOnly(o.own) : {};
+}
+/** What Restore would undo: its changes, what you wrote on one of yours not counted. */
 export const restorable = (S: Store, id: string): boolean =>
   changedKeys(S, id).some((k) => !OWN.includes(k) || !obj(S, id).catalog);
 /**
@@ -83,7 +86,7 @@ export function rebase(S: Store, id: string, protoId: string): void {
   const to = kindOf(S, protoId);
   if (from !== to) throw new Error(`a ${from ?? 'nothing'} cannot be based on a ${to ?? 'nothing'}`);
   o.proto = protoId;
-  o.own = Object.fromEntries(Object.entries(o.own).filter(([k, v]) => OWN.includes(k) && v !== undefined));
+  o.own = ownOnly(o.own);
 }
 export function instantiate(S: Store, protoId: string | null): string {
   const id = `o:${(S.seq++).toString(36)}`;

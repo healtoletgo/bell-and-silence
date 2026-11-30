@@ -35,8 +35,8 @@ export interface Packed {
   strandAngle: number;
   outer: [number, number, number];
   inner: [number, number, number];
-  /** glow, absorption, core */
-  light: [number, number, number];
+  /** the colour's dials, as the shader takes them: glow (swollen by the breath), absorption, core */
+  tone: [number, number, number];
   /** the texture's time, and the drift so far (in the nebula's own units) */
   time: number;
   drift: [number, number];
@@ -75,7 +75,7 @@ export function pack(n: Nebula, f: Frame): Packed {
     strandAngle: n.turbulence.strandAngle,
     outer: linear(n.colour.outer),
     inner: linear(n.colour.inner),
-    light: [n.colour.glow * (1 + 0.25 * n.motion.breathing * (f.breath - 0.5) * 2), n.colour.absorption, n.colour.core],
+    tone: [n.colour.glow * (1 + 0.25 * n.motion.breathing * (f.breath - 0.5) * 2), n.colour.absorption, n.colour.core],
     time: (t * n.motion.evolution) % TIME_WRAP,
     drift,
     seed: n.seed % 97,

@@ -713,4 +713,8 @@ test('based on another: notes you wrote stay too, and on one of yours name and n
   assert.equal(K.resolve(S, mine, 'name'), 'Evening quiet');
   K.obj(S, mine).catalog = true;
   assert.equal(K.restorable(S, mine), false);
+  // Restore takes it back to its base as built, keeping what you wrote
+  K.set(S, mine, 'duration', { min: 30, max: 30 });
+  K.restoreAll(S, mine);
+  assert.deepEqual(K.obj(S, mine).own, { name: 'Evening quiet', notes: 'After work.' });
 });

@@ -378,7 +378,7 @@ function nebulae(): void {
   said.textContent =
     r.backend() === 'webgl2'
       ? 'Drawn here by WebGL2, as in the player. The breath swells them; time moves their texture.'
-      : `This browser cannot draw nebulae (${r.problem?.message ?? 'no WebGL2'}); Space shows soft fields of colour instead.`;
+      : `This browser cannot draw nebulae (${r.problem?.message ?? 'it has no WebGL2'}); Space shows soft fields of colour instead.`;
   if (r.backend() !== 'webgl2') return;
   const dpr = devicePixelRatio;
   const canvas = (w: number, h: number): CanvasRenderingContext2D | null => {

@@ -11,7 +11,7 @@ const RES = 0.5;
 export interface NebulaRenderer {
   /** 'none' when this browser cannot draw nebulae (no WebGL2, the shader failed, or the context is lost) */
   backend(): 'webgl2' | 'none';
-  /** why the backend is 'none' when something failed (not when the context is only lost for a moment) */
+  /** what went wrong, when building the shader failed; null when nothing did (no WebGL2, or a context lost for a while, is not a failure) */
   problem: Error | null;
   /** Draw these nebulae over a clear canvas; null when the backend is 'none'. */
   render(nebulae: readonly Nebula[], frame: Frame): HTMLCanvasElement | null;
@@ -91,7 +91,7 @@ export function createNebulaRenderer(): NebulaRenderer {
         gl.uniform1f(at('strandAngle'), p.strandAngle);
         gl.uniform3fv(at('outer'), p.outer);
         gl.uniform3fv(at('inner'), p.inner);
-        gl.uniform3fv(at('light'), p.light);
+        gl.uniform3fv(at('tone'), p.tone);
         gl.uniform1f(at('time'), p.time);
         gl.uniform2fv(at('drift'), p.drift);
         gl.uniform1f(at('seed'), p.seed);
@@ -108,17 +108,17 @@ export function createNebulaRenderer(): NebulaRenderer {
     depth: false,
     stencil: false,
   });
-  if (!gl) {
-    r.problem = new Error('this browser has no WebGL2');
-    return r;
-  }
+  // no WebGL2: the backend is 'none', which is not a failure
+  if (!gl) return r;
   const start = (): void => {
     try {
       program = build(gl);
       r.problem = null;
     } catch (err) {
       program = null;
-      r.problem = err instanceof Error ? err : new Error(String(err));
+      // lost while building: it is built again when the context comes back, quietly
+      if (gl.isContextLost()) lost = true;
+      else r.problem = err instanceof Error ? err : new Error(String(err));
     }
   };
   // a lost context (the GPU reset, the tab put away) falls back quietly until it is restored

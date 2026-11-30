@@ -598,6 +598,8 @@ function askName(nameEl: HTMLElement, path: number[], suggested: string): void {
  * makes it that one, as built (its own changes go, with Undo). The open score shows kin only when
  * it is yours; a draft is a draft of one built-in.
  */
+/** Each Based on label's own id (the page's and a panel's can show at once). */
+let kinLabels = 0;
 function kinStrip(c: Ctx): void {
   // a draft is a draft of one built-in: it has no kin of its own
   if (isDraft(c.id)) return;
@@ -618,7 +620,7 @@ function kinStrip(c: Ctx): void {
   const strip = el('div', 'kin');
   strip.setAttribute('role', 'group');
   const label = el('span', 'kinlabel', 'Based on');
-  label.id = `kin-${c.path.join('-') || 'page'}`;
+  label.id = `kin-${++kinLabels}`;
   strip.setAttribute('aria-labelledby', label.id);
   strip.appendChild(label);
   for (const p of kin) {

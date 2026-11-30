@@ -67,6 +67,13 @@ const LEAD = 0.35;
 /** hush's fade: End starts the closing after it, so the closing falls in quiet */
 const HUSH = 2;
 
+/** A practice's own number, from its id: the same practice, the same number every time. */
+function seedOfId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
 /** Play any object: a bell in the bell player, anything else in the player. */
 export function playObject(id: string): void {
   if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
@@ -394,6 +401,7 @@ function drawPlayer(nowMs: number): void {
   const body = breathe(p, t, dt);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
+    seed: seedOfId(p.id),
     circle: circleAt(p.theme, total > 0 ? Math.min(1, t / total) : 0),
     moon: p.moon,
     strikes: p.ripples,

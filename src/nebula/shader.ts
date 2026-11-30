@@ -24,7 +24,7 @@ uniform vec4 turbulence;      // warp, broad, fine, strands
 uniform float strandAngle;
 uniform vec3 outer;
 uniform vec3 inner;
-uniform vec3 light;           // glow, absorption, core
+uniform vec3 tone;            // glow, absorption, core
 uniform float time;
 uniform vec2 drift;
 uniform float seed;
@@ -116,9 +116,9 @@ void main() {
     * mix(1.0, 0.35 + 1.3 * strand, turbulence.w);
   D = max(D, 0.0);
 
-  vec3 hue = mix(outer, inner, smoothstep(light.z, light.z + 0.6, D));
+  vec3 hue = mix(outer, inner, smoothstep(tone.z, tone.z + 0.6, D));
   // dense gas hides its own light (the far side of it), so thick columns stand dark with lit edges
-  vec3 E = light.x * D * hue * exp(-0.5 * light.y * D);
+  vec3 E = tone.x * D * hue * exp(-0.5 * tone.y * D);
   // the grain shows in the light too, so dense gas never flattens into one even tone
   E *= 0.7 + 0.6 * fine;
   for (int i = 0; i < ${MAX_KNOTS}; i++) {
@@ -128,7 +128,7 @@ void main() {
     // a knot shines only where there is gas about it
     E += kc.rgb * k.w * (exp(-d * d) + 0.6 * exp(-d * d * 40.0)) * smoothstep(0.03, 0.25, D);
   }
-  float T = exp(-light.y * D);
+  float T = exp(-tone.y * D);
   vec3 lit = 1.0 - exp(-E * 1.55);
   // to the canvas's sRGB (lit is never below 0, so the power is safe)
   vec3 srgb = pow(lit, vec3(1.0 / 2.2));

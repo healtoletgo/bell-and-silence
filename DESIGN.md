@@ -1430,3 +1430,21 @@ Language check
   timeout, is why Undo seemed to expire in the user test. A shown toast now takes clicks; an offer
   to act stays 8 s.
 - The player's "icons" were its three volumes; each now has its name under it and says on or off.
+
+### Build review (orin, after the merge) and what was done about it
+- Restore kept only the name: it now keeps what you wrote (OWN: name and notes), one rule
+  (`ownOnly`) used by restoreAll and rebase; tested.
+- `light` had come back as a shader word: it is `tone` (glow, absorption, core); knot stays the only
+  light word.
+- A failure was told from a browser without WebGL2 by matching the error's text: now `problem` is
+  set only when building the shader fails; no WebGL2, and a context lost while building, are not
+  failures (the latter is built again when the context returns).
+- Two Based on labels could share an id: each has its own.
+- `sectionOf` took a flag: Home's Yours is decided where the list is drawn (`listedIn`).
+- Space was the same sky for every practice: `Signals.seed`, the practice's own number (from its
+  id), picks one of six skies (a cloud and a ribbon; a shell over a veil; a vortex; pillars and a
+  cloud; a ribbon alone; a quiet veil), the same each time that practice plays.
+- Kept, as decided: ? opens How it works on Home (the guide is the design reference, not help);
+  How it works no longer repeats the Practices caption. Undo reaches back across practices and
+  shows the change where it was made (the editor goes to that practice), saying what was undone.
+  Duplicate already puts the copy right after the original, the same place whereNew chooses.

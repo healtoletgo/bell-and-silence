@@ -3,7 +3,15 @@
 // and the colours turn from cool to warm with it. The breath swells the nebula's light, a bell
 // sends rings out from the body, and its glow follows the sound.
 
-import { cosmicRibbon, diffuseCloud, type Nebula } from '../../nebula/index.ts';
+import {
+  cosmicRibbon,
+  diffuseCloud,
+  ghostlyVeil,
+  hollowShell,
+  type Nebula,
+  spiralVortex,
+  stellarPillars,
+} from '../../nebula/index.ts';
 import { drawMoon } from '../moon.ts';
 import { between, drawNebulae } from '../nebulae.ts';
 import type { Light, Signals } from '../scene.ts';
@@ -23,33 +31,54 @@ const FIELDS: readonly { x: number; y: number; r: number; from: RGB; to: RGB }[]
   { x: 0.72, y: 0.62, r: 0.38, from: rgb('#1f6f78'), to: rgb('#7a3f66') },
   { x: 0.55, y: 0.22, r: 0.3, from: rgb('#4b3f8c'), to: rgb('#8a5a4a') },
 ];
-/** The nebulae: a cloud and a ribbon, the same every time, their colours cool at the start and warm by the end. */
-const CLOUD = diffuseCloud(11);
-const RIBBON = cosmicRibbon(5);
-function nebulae(progress: number): Nebula[] {
+/**
+ * The nebulae: each practice has its own sky (by its seed), the same every time it plays; their
+ * colours turn warmer over the practice, and they cross a little of the sky as it goes.
+ */
+interface Placed {
+  family: (seed: number) => Nebula;
+  seed: number;
+  x: number;
+  y: number;
+  size: number;
+  aspect: number;
+  glow: number;
+}
+const SKIES: readonly (readonly Placed[])[] = [
+  [
+    { family: diffuseCloud, seed: 11, x: 0.3, y: 0.36, size: 0.36, aspect: 1.3, glow: 0.55 },
+    { family: cosmicRibbon, seed: 5, x: 0.68, y: 0.64, size: 0.42, aspect: 1.6, glow: 0.65 },
+  ],
+  [
+    { family: hollowShell, seed: 4, x: 0.66, y: 0.4, size: 0.26, aspect: 1, glow: 0.6 },
+    { family: ghostlyVeil, seed: 9, x: 0.35, y: 0.7, size: 0.5, aspect: 2.2, glow: 0.4 },
+  ],
+  [{ family: spiralVortex, seed: 6, x: 0.4, y: 0.42, size: 0.34, aspect: 1.1, glow: 0.55 }],
+  [
+    { family: stellarPillars, seed: 2, x: 0.62, y: 0.55, size: 0.42, aspect: 1, glow: 0.7 },
+    { family: diffuseCloud, seed: 23, x: 0.25, y: 0.3, size: 0.25, aspect: 1.2, glow: 0.4 },
+  ],
+  [{ family: cosmicRibbon, seed: 17, x: 0.5, y: 0.5, size: 0.5, aspect: 1.8, glow: 0.6 }],
+  // a quiet sky: only a faint veil
+  [{ family: ghostlyVeil, seed: 31, x: 0.5, y: 0.4, size: 0.55, aspect: 2, glow: 0.3 }],
+];
+/** Each sky's nebulae, made once from their families. */
+const made = SKIES.map((sky) => sky.map((p) => ({ p, n: p.family(p.seed) })));
+/** Warmer, toward the end: the colours the gas turns to. */
+const WARM = { outer: '#7a3f66', inner: '#ffd6ae' } as const;
+function nebulae(seed: number, progress: number): Nebula[] {
   const drift = (progress - 0.5) * 0.12;
-  return [
-    {
-      ...CLOUD,
-      place: { ...CLOUD.place, x: 0.3 + drift, y: 0.36, size: 0.36, aspect: 1.3 },
-      colour: {
-        ...CLOUD.colour,
-        outer: between('#2c4f8f', '#5a3a86', progress),
-        inner: between('#b9a4ea', '#f2b48e', progress),
-        glow: 0.55,
-      },
+  const sky = made[seed % made.length] ?? [];
+  return sky.map(({ p, n }) => ({
+    ...n,
+    place: { ...n.place, x: p.x + drift, y: p.y, size: p.size, aspect: p.aspect },
+    colour: {
+      ...n.colour,
+      outer: between(n.colour.outer, WARM.outer, progress * 0.6),
+      inner: between(n.colour.inner, WARM.inner, progress * 0.5),
+      glow: p.glow,
     },
-    {
-      ...RIBBON,
-      place: { ...RIBBON.place, x: 0.68 + drift, y: 0.64, size: 0.42, aspect: 1.6 },
-      colour: {
-        ...RIBBON.colour,
-        outer: between('#1f6f78', '#7a3f66', progress),
-        inner: between('#cfeee0', '#ffd6ae', progress),
-        glow: 0.65,
-      },
-    },
-  ];
+  }));
 }
 const BODY = [rgb('#dfe8ff'), rgb('#ffd9b0')] as const;
 
@@ -83,7 +112,7 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
   const e = s.breath.expansion;
   const dark = drawDeep(g, s);
   // the nebula: its gas swells and brightens with the breath; without WebGL2, soft fields of colour
-  if (!drawNebulae(g, nebulae(s.progress), s)) drawFields(g, s, e);
+  if (!drawNebulae(g, nebulae(s.seed, s.progress), s)) drawFields(g, s, e);
   // the body: crossing a shallow arc, cool at first and warm by the end; by Night it is the moon,
   // silver throughout. It comes in past the left edge at the start and goes out past the right at
   // the end, its glow and all

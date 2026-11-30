@@ -29,13 +29,10 @@ const CAPTION: Partial<Record<Section, string>> = {
   practice: 'Sessions to sit with: open one, choose how long, press Play.',
   piece: 'Parts to build your own practices from.',
 };
-/** The section an object is listed in, or null when it is in none; `yours` when the list has that section. */
-function sectionOf(id: string, yours: boolean): Section | null {
+/** The section an object's kind lists it in, or null when it is in none. */
+function sectionOf(id: string): Section | null {
   const k = K.kindOf(S, id);
-  if (k === 'score') {
-    if (yours && S.user[id]) return 'yours';
-    return K.isPiece(S, id) ? 'piece' : 'practice';
-  }
+  if (k === 'score') return K.isPiece(S, id) ? 'piece' : 'practice';
   return k;
 }
 
@@ -90,10 +87,15 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
   const q = (o.query ?? '').trim().toLowerCase();
   const ids = catalogObjects().filter((id) => !o.exclude?.has(id));
   let any = false;
+  // a list with a Yours section lists your practices and pieces there, not under their kind
   const yours = o.sections.includes('yours');
+  const listedIn = (id: string): Section | null => {
+    const sec = sectionOf(id);
+    return yours && S.user[id] && (sec === 'practice' || sec === 'piece') ? 'yours' : sec;
+  };
   for (const sec of o.narrow?.to ? [o.narrow.to] : o.sections) {
     const rows = ids.filter((id) => {
-      if (sectionOf(id, yours) !== sec) return false;
+      if (listedIn(id) !== sec) return false;
       if (!q) return true;
       const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''} ${TITLE[sec]}`.toLowerCase();
       return text.includes(q);
