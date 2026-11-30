@@ -2618,8 +2618,12 @@ button.csectitle:hover {
 }
 /* the start and the end say so above their times */
 .stamp[data-word]::before {
+  /* above its time, taking no room: the times line up with their items whether or not they say so */
   content: attr(data-word);
-  display: block;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
   text-align: center;
   font-size: var(--t-caption);
   letter-spacing: 0.08em;
