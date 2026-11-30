@@ -657,6 +657,8 @@ td.acts {
   inset: 0;
   display: grid;
   grid-template-rows: auto 1fr;
+  /* one column, never wider than the window: a long line in it (the kin strip) scrolls itself */
+  grid-template-columns: minmax(0, 1fr);
   background: var(--bg);
   /* it gives its room to an opening panel as the panel slides in, on the panel's own timing */
   transition: right var(--calm);
@@ -669,6 +671,7 @@ td.acts {
    line, then its properties in one wrapping row, and its notes, set in from the edge under its name */
 .ehead {
   --indent: 108px;
+  min-width: 0;
   padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 4px
     max(var(--edge), env(safe-area-inset-left, 0px));
 }

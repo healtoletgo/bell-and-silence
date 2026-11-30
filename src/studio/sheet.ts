@@ -391,7 +391,9 @@ function header(c: Ctx, place: Place): HTMLElement {
   const modified = K.restorable(S, c.id);
   if (modified && (draft || !S.builtin[c.id])) {
     const dot = el('span', 'dirty');
-    dot.title = draft ? `Changed from ${baseName}; not saved yet` : `Changed from ${K.displayName(S, K.basedOn(S, c.id) ?? c.id)}`;
+    dot.title = draft
+      ? `Changed from ${baseName}; not saved yet`
+      : `Changed from ${K.displayName(S, K.basedOn(S, c.id) ?? c.id)}`;
     head.appendChild(dot);
   }
   head.appendChild(el('span', 'spacer'));
