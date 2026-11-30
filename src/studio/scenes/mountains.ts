@@ -1,6 +1,6 @@
 // Mountains: three ranges of abstract peaks under the day (day.ts). The mountains never move: the
 // sun lights the faces turned to it, the breath gathers mist in the valleys between the ranges, a
-// bell sends a soft wave of light out across the peaks, and the heart glows faintly in the far mist.
+// bell sends a soft wave of light out across the peaks.
 
 import { cssVar } from '../../dom.ts';
 import { clamp01 } from '../../engine/math.ts';
@@ -117,17 +117,7 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
 
   const [far, mid, near] = rock;
   range(horizon, H * 0.2, 0.15, far);
-  const mistY = mist(horizon + H * 0.02);
-  // the heart: a tiny glow in the far mist, under the sun
-  if (s.heart.pulse > 0.003) {
-    const x = Math.min(W * 0.9, Math.max(W * 0.1, sun.x));
-    const r = Math.min(W, H) * 0.07;
-    const glow = g.createRadialGradient(x, mistY, 0, x, mistY, r);
-    glow.addColorStop(0, css(sun.sky.sun, 0.16 * s.heart.pulse));
-    glow.addColorStop(1, css(sun.sky.sun, 0));
-    g.fillStyle = glow;
-    g.fillRect(x - r, mistY - r, r * 2, r * 2);
-  }
+  mist(horizon + H * 0.02);
   range(horizon + H * 0.09, H * 0.15, 0.6, mid);
   mist(horizon + H * 0.12);
   range(horizon + H * 0.2, H * 0.12, 0.33, near);

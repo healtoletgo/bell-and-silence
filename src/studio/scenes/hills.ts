@@ -1,6 +1,5 @@
 // Rolling hills: the default scene. The sky and the sun of the day (day.ts) over three layers of
-// hills; the hills swell with the breath (each layer its own amount, so the land has depth), and
-// a heartbeat lifts the light on the near hill a little.
+// hills; the hills swell with the breath (each layer its own amount, so the land has depth).
 
 import { cssVar } from '../../dom.ts';
 import type { Light, Signals } from '../scene.ts';
@@ -32,11 +31,9 @@ export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
   const [far, mid, near] = sun.sky.hills;
   hill(ridge, far, 1);
   hill((x) => ridgeY(x, W, horizon + H * 0.08 - swell * 0.044, H * 0.03 * (1 + 0.5 * s.breath.expansion), 2.1), mid, 1);
-  // the heart: a faint lift of light on the near hill
-  const nearLit = mix(near, sun.sky.sun, 0.06 * s.heart.pulse);
   hill(
     (x) => ridgeY(x, W, horizon + H * 0.17 - swell * 0.068, H * 0.025 * (1 + 0.8 * s.breath.expansion), 4.0),
-    nearLit,
+    near,
     0.85,
   );
   g.globalAlpha = a0;

@@ -1,6 +1,6 @@
 // Meadow: nearly flat land and its grass under the day (day.ts). The breath is a wind: every blade
 // bends with the expansion and stands again as it empties. A bell sends a wave of light through
-// the grass toward us, and the heart is a faint glow in the grass under the sun.
+// the grass toward us.
 
 import { cssVar } from '../../dom.ts';
 import type { Light, Signals } from '../scene.ts';
@@ -42,20 +42,6 @@ export function drawMeadow(g: CanvasRenderingContext2D, s: Signals): Light {
   near.addColorStop(0, css(green));
   near.addColorStop(1, css(deep));
   land((x) => ridgeY(x, W, horizon + H * 0.06, H * 0.01, 2.4), near);
-
-  // the heart: a small glow lying in the grass under the sun
-  if (s.heart.pulse > 0.003) {
-    const r = Math.min(W, H) * 0.16;
-    g.save();
-    g.translate(sun.x, horizon + H * 0.05);
-    g.scale(1, 0.3);
-    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    glow.addColorStop(0, css(sun.sky.sun, 0.14 * s.heart.pulse));
-    glow.addColorStop(1, css(sun.sky.sun, 0));
-    g.fillStyle = glow;
-    g.fillRect(-r, -r, r * 2, r * 2);
-    g.restore();
-  }
 
   // the grass: one wind for every blade (the breath), each giving a little more or less
   const wind = s.breath.expansion * 0.55;
