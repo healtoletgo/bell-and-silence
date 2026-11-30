@@ -1,6 +1,6 @@
 // Space: a deep dark with a few stars and soft fields of nebular colour. A distant luminous body
 // crosses slowly over the practice and the colours turn from cool to warm with it. The breath
-// swells the nebula's light, a bell sends rings out from the body, and the heart lifts its glow.
+// swells the nebula's light, a bell sends rings out from the body, and its glow follows the sound.
 
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
@@ -67,10 +67,10 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
   const x = W * (0.16 + 0.68 * s.progress);
   const y = H * (0.44 - 0.12 * Math.sin(Math.PI * s.progress));
   const r = Math.max(7, Math.min(W, H) * 0.02);
-  // its glow, with the sound and the heart
-  const R = r * (7 + 1.5 * s.heart.pulse);
+  // its glow, with the sound
+  const R = r * 7;
   const glow = g.createRadialGradient(x, y, r * 0.5, x, y, R);
-  glow.addColorStop(0, css(colour, Math.min(1, 0.3 + 0.14 * s.heart.pulse + 0.3 * s.level * s.level)));
+  glow.addColorStop(0, css(colour, Math.min(1, 0.3 + 0.3 * s.level * s.level)));
   glow.addColorStop(1, css(colour, 0));
   g.fillStyle = glow;
   g.fillRect(x - R, y - R, R * 2, R * 2);

@@ -730,10 +730,10 @@ a jump, and fades its amplitude in and out over about a cycle.
 Each animation frame the player computes one read-only `Signals` (src/studio/scene.ts) and hands it
 to every scene showing (two during a crossfade): `progress` (0..1 of the practice), `strikes`
 (times of bell strikes still resonating), `level` (the sound, eased), `breath` (`expansion` 0..1,
-already scaled by how present breathing is; `holding`), `heart` (`pulse` 0..1; recent `beats`),
+already scaled by how present breathing is; `holding`),
 `words` (the text showing, its box and opacity, for a scene that reflects it), and the environment
-(`now`, `W`, `H`, `still` for reduced motion). `breath` and `heart` are the physio body's frame
-(src/physio) verbatim. Scenes never schedule anything; a strike is one event however many scenes
+(`now`, `W`, `H`, `still` for reduced motion). `breath` is the physio body's frame (src/physio)
+verbatim. The heart is never shown: it is only heard. Scenes never schedule anything; a strike is one event however many scenes
 draw it.
 
 ### 4. Continuity: one easing primitive
@@ -769,7 +769,7 @@ arcs, as now.
 4. Video images; independent breathing pictures (atmospheric light, orb) for scenes that do not
    breathe; mountains, meadow, space, earth.
 Heartbeat: simulated, never measured. The physio body (ported from the breath project) beats with
-a heart coupled to the breath (RSA); it is heard and shown only when the session asks, and nothing
+a heart coupled to the breath (RSA); it is heard (never shown) only when its volume is up, and nothing
 says it is the listener's own heart.
 
 ## Language check

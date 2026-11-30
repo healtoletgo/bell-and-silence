@@ -273,14 +273,14 @@ test('the player body keeps time at any frame rate', async () => {
     for (const hz of [120, 60]) {
       const b = new Breathing(3);
       b.guide(pattern);
-      let out = b.step(0, null, 0, true);
-      for (let i = 1; i <= 7 * hz; i++) out = b.step(1 / hz, null, (i * 1000) / hz, true);
+      let out = b.step(0, null, true);
+      for (let i = 1; i <= 7 * hz; i++) out = b.step(1 / hz, null, true);
       const at = out.breath.expansion / out.breath.presence;
       assert.ok(
         Math.abs(at - alone.frame().breath.expansion) < 0.02,
         `${hz} Hz: after 7 s it is where 7 s puts it (${at})`,
       );
-      const paused = b.step(0, 7, 7000, true);
+      const paused = b.step(0, 7, true);
       assert.equal(paused.breath.expansion / paused.breath.presence, at, 'paused, it holds');
     }
   } finally {

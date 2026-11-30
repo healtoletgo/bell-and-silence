@@ -119,17 +119,11 @@ function drawSunPath(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface:
   gl.addColorStop(1, css(sun.sky.sun, 0));
   g.fillStyle = gl;
   g.fillRect(sun.x - R, surface, R * 2, Math.min(R, depth));
-  // the heart: the path brightens briefly at each beat (a quick rise, a slower fall)
-  let beat = 0;
-  for (const b of s.heart.beats) {
-    const a = (s.now - b) / 600;
-    if (a > 0 && a < 1) beat = Math.max(beat, a < 0.15 ? a / 0.15 : (1 - a) / 0.85);
-  }
   g.strokeStyle = css(light);
   g.lineCap = 'round';
   for (const gt of GLINTS) {
     const twinkle = 0.5 + 0.5 * Math.sin((t / 700) * gt.pace + gt.ph);
-    const a = strength * (1 - 0.7 * gt.u * gt.u) * (0.2 + 0.8 * twinkle) * (0.85 - 0.4 * gt.d) * (1 + 0.35 * beat);
+    const a = strength * (1 - 0.7 * gt.u * gt.u) * (0.2 + 0.8 * twinkle) * (0.85 - 0.4 * gt.d);
     if (a <= 0.02) continue;
     // the path widens toward the viewer, and each glint drifts and bobs with the surface
     const x = sun.x + gt.u * sun.r * (0.8 + 5 * gt.d) + sun.r * 0.5 * Math.sin(t / 1500 + gt.ph * 2);

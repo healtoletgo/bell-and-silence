@@ -59,8 +59,6 @@ export interface Signals {
    * presence, how present breathing is (0..1), for a picture's breathing overlay
    */
   breath: { expansion: number; holding: boolean; presence: number };
-  /** the heart: pulse 0..1 (a soft envelope after each beat), and ms of recent beats (for ripples) */
-  heart: { pulse: number; beats: readonly number[] };
   /** the words showing (for a scene that reflects them): their text, box on the canvas, opacity */
   words: { text: string; box: { x: number; y: number; w: number; h: number } | null; opacity: number };
   /** the environment: now, size, reduced motion */
@@ -69,13 +67,12 @@ export interface Signals {
   H: number;
   still: boolean;
 }
-/** Signals with nothing happening: no breath, no heart, no words (a still picture of a scene). */
+/** Signals with nothing happening: no breath, no words (a still picture of a scene). */
 export const QUIET: Signals = {
   progress: 0,
   strikes: [],
   level: 0,
   breath: { expansion: 0, holding: false, presence: 0 },
-  heart: { pulse: 0, beats: [] },
   words: { text: '', box: null, opacity: 0 },
   now: 0,
   W: 0,

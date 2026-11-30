@@ -296,7 +296,7 @@ function isComplete(p: Playing, t: number): boolean {
   return total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
 }
 /** The body, guided by the breath the practice has reached, moved on by `dt` (it is heard as it moves). */
-function breathe(p: Playing, t: number, dt: number, nowMs: number): ReturnType<Breathing['step']> {
+function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step']> {
   const bi = lastAt(p, t, 'breath');
   // once the practice is complete the breath settles and falls quiet with the stage
   const breathId = bi >= 0 && !isComplete(p, t) ? (p.L.events[bi]?.id ?? '') : null;
@@ -304,7 +304,7 @@ function breathe(p: Playing, t: number, dt: number, nowMs: number): ReturnType<B
     breathId ? K.breathOf(S, breathId) : null,
     breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
   );
-  return p.body.step(p.state === 'playing' ? dt : 0, B.now(), nowMs, still());
+  return p.body.step(p.state === 'playing' ? dt : 0, B.now(), still());
 }
 /**
  * A hidden page draws no frames, but the practice is still heard: while hidden, a timer moves the
@@ -316,7 +316,7 @@ function breatheHidden(): void {
   const nowMs = performance.now();
   const dt = lastMs ? (nowMs - lastMs) / 1000 : 0;
   lastMs = nowMs;
-  breathe(p, posOf(p), dt, nowMs);
+  breathe(p, posOf(p), dt);
 }
 
 function drawPlayer(nowMs: number): void {
@@ -360,7 +360,7 @@ function drawPlayer(nowMs: number): void {
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
   const complete = isComplete(p, t);
-  const body = breathe(p, t, dt, nowMs);
+  const body = breathe(p, t, dt);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
     strikes: p.ripples,

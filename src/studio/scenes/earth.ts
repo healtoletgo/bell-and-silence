@@ -1,6 +1,6 @@
 // Earth: the planet's disc low in the frame against the deep (space.ts), broad land and water under
 // slow clouds, a soft halo of air round it. Night crosses the disc over the practice. The breath
-// swells the halo, a bell sends a ripple of light round the air, and the heart lifts the halo a little.
+// swells the halo, a bell sends a ripple of light round the air.
 
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
@@ -41,10 +41,10 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const cy = H * 0.82;
   const R = Math.min(W * 0.46, H * 0.46);
 
-  // the air: a halo whose reach and brightness swell with the breath (and a little with the heart
-  // and the sound), dimming as night comes
-  const reach = R * (1.1 + 0.09 * e + 0.015 * s.heart.pulse);
-  const bright = (0.32 + 0.26 * e + 0.1 * s.heart.pulse + 0.15 * s.level * s.level) * (1 - 0.35 * s.progress);
+  // the air: a halo whose reach and brightness swell with the breath (and a little with the sound),
+  // dimming as night comes
+  const reach = R * (1.1 + 0.09 * e);
+  const bright = (0.32 + 0.26 * e + 0.15 * s.level * s.level) * (1 - 0.35 * s.progress);
   const halo = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, reach);
   halo.addColorStop(0, css(AIR, Math.min(1, bright)));
   halo.addColorStop(1, css(AIR, 0));

@@ -11,14 +11,11 @@ import type { Signals } from './scene.ts';
 export interface Session {
   /** the guided breath, seen and heard (how loud is its channel's volume) */
   breath: boolean;
-  /** a simulated heartbeat, seen and heard */
+  /** a simulated heartbeat, heard (never shown) */
   heart: boolean;
 }
 /** Set from the player's volumes: a channel all the way down is off. */
 export const session: Session = { breath: true, heart: false };
-
-/** How long a beat stays in the signals: scenes fade each one over less than this. */
-const BEAT_MS = 2500;
 
 export class Breathing {
   private body: Body;
@@ -32,7 +29,6 @@ export class Breathing {
   private shown: Eased = eased(0);
   private heard: Eased = eased(0);
   private heart: Eased = eased(0);
-  private beats: number[] = [];
   /** seconds the body has lived; the body itself moves in whole steps, so what a frame leaves over is kept here */
   private time = 0;
   constructor(seed: number) {
@@ -48,9 +44,9 @@ export class Breathing {
   }
   /**
    * One frame: `dt` seconds of the practice passed (0 while paused or preparing), `audioNow` the
-   * audio clock (null: nothing is heard, as in the checks), `nowMs` the frame's. Returns the scene's breath and heart.
+   * audio clock (null: nothing is heard, as in the checks). Returns the scene's breath (the heart is only heard).
    */
-  step(dt: number, audioNow: number | null, nowMs: number, still: boolean): Pick<Signals, 'breath' | 'heart'> {
+  step(dt: number, audioNow: number | null, still: boolean): Pick<Signals, 'breath'> {
     const p = this.guided;
     const same = (a: BreathPattern | null, b: BreathPattern | null): boolean =>
       a === b ||
@@ -76,8 +72,6 @@ export class Breathing {
       this.body.advanceTo(this.time);
     }
     const events = this.body.drain();
-    for (const ev of events) if (ev.type === 'heartS1') this.beats.push(nowMs + (ev.t - this.time) * 1000);
-    this.beats = this.beats.filter((t) => nowMs - t < BEAT_MS);
     // the sound is there only while something is heard and the body moves: silent, its graph is let go
     if (audioNow === null || (this.heard.value <= 0.001 && this.heart.value <= 0.001)) this.hush();
     else if (dt > 0) {
@@ -92,7 +86,6 @@ export class Breathing {
     const shown = this.shown.value;
     return {
       breath: { expansion: f.breath.expansion * shown, holding: f.breath.holding, presence: shown },
-      heart: { pulse: f.heart.pulse * this.heart.value, beats: this.heart.value > 0.05 ? this.beats : [] },
     };
   }
   /** Quiet the body's sound (it fades); the next step rebuilds it if anything is heard. */
