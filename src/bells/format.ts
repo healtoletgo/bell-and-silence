@@ -2,7 +2,7 @@
 
 export const fmtHz = (f: number): string =>
   f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 1 : 2)} kHz` : `${f.toFixed(f < 100 ? 2 : 1)} Hz`;
-export const fmtS = (s: number): string => `${s >= 10 ? s.toFixed(0) : s >= 1 ? s.toFixed(1) : s.toFixed(2)} s`;
+export const fmtS = (s: number): string => `${s >= 10 ? s.toFixed(0) : s >= 1 ? s.toFixed(1) : s.toFixed(2)}s`;
 export const fmtMs = (c: number): string => `${(c * 1000).toFixed(c < 0.001 ? 2 : 1)} ms`;
 /** A typographic minus. */
 export const minus = (s: string | number): string => String(s).replace('-', '−');

@@ -110,6 +110,31 @@ export function $<K extends Id>(id: K): ElementOf<K> {
 }
 
 /** A new element with a class and text. */
+/** Set a time (a duration or a position) as text, its unit letters in spans the stylesheet sets smaller. */
+export function setTime(node: HTMLElement, text: string): void {
+  node.textContent = '';
+  // a unit letter follows a digit and ends the part: 1h 30m, 0m:05s, 10–20m
+  const parts = text.split(/(?<=\d)([hms])(?![a-z])/);
+  parts.forEach((p, i) => {
+    if (!p) return;
+    if (i % 2) {
+      const u = document.createElement('span');
+      u.className = 'u';
+      u.textContent = p;
+      node.appendChild(u);
+    } else node.appendChild(document.createTextNode(p));
+  });
+}
+/** An element holding a time, set by setTime. */
+export function timeEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cls: string | null,
+  text: string,
+): HTMLElementTagNameMap[K] {
+  const e = el(tag, cls);
+  setTime(e, text);
+  return e;
+}
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   cls?: string | null,

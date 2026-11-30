@@ -586,7 +586,7 @@ export function seg<T extends string>(
   return d;
 }
 /** What a length can be typed as, said when one cannot be read. */
-export const LEN_HINT = 'Try "1 h 30 min", "5 min", "30 s" or "1:30:00".';
+export const LEN_HINT = 'Try "1h 30m", "5m", "30s" or "1:30:00".';
 function timeInput(seconds: number, onSet: (v: number) => void, label = 'Length'): HTMLInputElement {
   const i = el('input');
   i.type = 'text';

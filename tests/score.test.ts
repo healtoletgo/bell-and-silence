@@ -585,9 +585,15 @@ test('lengths in hours, minutes and seconds, typed and said', () => {
   ];
   for (const [text, sec] of cases) assert.equal(K.parseLen(text), sec, text);
   for (const bad of ['', 'soon', '5 parsecs', '1 h and', '1:2:3:4']) assert.equal(K.parseLen(bad), null, bad);
-  assert.equal(K.fmtLen(3910), '1 h 5 min 10 s');
-  assert.equal(K.fmtLen(7200), '2 h');
-  assert.equal(K.fmtLen(125), '2 min 5 s');
+  assert.equal(K.fmtLen(3910), '1h 5m 10s');
+  assert.equal(K.fmtLen(7200), '2h');
+  assert.equal(K.fmtLen(125), '2m 5s');
+  assert.equal(K.fmtLen(5), '5s');
+  assert.equal(K.fmtClock(0), '0m:00s');
+  assert.equal(K.fmtClock(65), '1m:05s');
+  assert.equal(K.fmtClock(3605), '1h:00m:05s');
+  assert.equal(K.parseLen('1h:00m:05s'), 3605);
+  assert.equal(K.parseLen('1m 5s'), 65);
   // what is said can be typed back
   for (const sec of [5, 60, 125, 3600, 3910, 5400, 36000]) assert.equal(K.parseLen(K.fmtLen(sec)), sec);
 });

@@ -1,6 +1,6 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
 // silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
-import { $, cssVar, el, reducedMotion } from '../dom.ts';
+import { $, cssVar, el, reducedMotion, setTime, timeEl } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { baseOf, isDraft, lengthOf, needsText, root, S } from './store.ts';
@@ -113,7 +113,7 @@ export function renderHeader(): void {
   if (given) {
     if (document.activeElement !== inp) inp.value = K.fmtLen(lengthOf(r));
     fitLength(inp);
-  } else $('lengthFixed').textContent = K.fmtRange(K.range(S, r));
+  } else setTime($('lengthFixed'), K.fmtRange(K.range(S, r)));
   $('needs').hidden = L.fits;
   if (!L.fits) $('needs').textContent = needsText(L.required);
   $('play').disabled = !L.fits || !K.contents(S, r).length;
@@ -400,7 +400,7 @@ export function renderNotation(): Geometry {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = K.fmtClock(t);
-    const st = el('div', 'stamp', text);
+    const st = timeEl('div', 'stamp', text);
     st.dataset['key'] = `t:${key}`;
     place(
       st,
@@ -457,7 +457,7 @@ export function renderNotation(): Geometry {
       }
       const kind = r.it.kind;
       if (kind === 'sound' && r.it.lenRange)
-        ann.appendChild(el('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len)));
+        ann.appendChild(timeEl('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len)));
       ann.style.marginLeft = land ? '0' : '16px';
       if (land) ann.style.textAlign = 'center';
       n.appendChild(ann);
@@ -472,7 +472,7 @@ export function renderNotation(): Geometry {
     } else if (r.type === 'silence') {
       line(r.main, r.main + r.size, sel, inSkipped(r.it.path));
       const n = node(r.it, sel);
-      const ann = el('span', 'ann rest', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
+      const ann = timeEl('span', 'ann rest', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
       // a silence is its length; a name of its own is shown beside it
       ownName(ann, r);
       n.appendChild(ann);
@@ -495,7 +495,7 @@ export function renderNotation(): Geometry {
       for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
-      const ann = el('span', 'ann rest', r.it.known !== false ? K.fmtLen(r.it.len) : '');
+      const ann = timeEl('span', 'ann rest', r.it.known !== false ? K.fmtLen(r.it.len) : '');
       ownName(ann, r);
       n.appendChild(ann);
       // it begins where an item's glyph does, so it is as tall (across) or as wide (down) to hover

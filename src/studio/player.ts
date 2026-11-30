@@ -2,7 +2,7 @@
 // (legible.ts), the controls, and the clock that runs the practice.
 
 import * as B from '../bells/index.ts';
-import { $, closest, ctx2d, el, KEY_OWNERS, reason, reducedMotion, toast } from '../dom.ts';
+import { $, closest, ctx2d, el, KEY_OWNERS, reason, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
@@ -380,7 +380,7 @@ function drawPlayer(nowMs: number): void {
   const light = p.stage.draw(g, signals, dt, complete);
   readWords(g, dpr, nowMs, light, dt);
   const left = Math.max(0, total - t);
-  $('pTime').textContent =
+  const said =
     p.state === 'preparing'
       ? 'preparing'
       : complete
@@ -388,6 +388,11 @@ function drawPlayer(nowMs: number): void {
         : total > 0
           ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
           : '';
+  // set only when it changes: it is drawn every frame
+  if ($('pTime').dataset['said'] !== said) {
+    $('pTime').dataset['said'] = said;
+    setTime($('pTime'), said);
+  }
   frame = requestAnimationFrame(drawPlayer);
 }
 /** The guidance showing, for a scene that reflects it: its text, its box on the canvas, its opacity. */

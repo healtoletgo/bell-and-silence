@@ -4,15 +4,20 @@ import { KIND } from './kinds.ts';
 import { changedKeys, kindOf, obj, resolve } from './model.ts';
 import type { PropKey, Range, Store } from './types.ts';
 
+// Time is said two ways, told apart in plain text as well as on screen:
+// - a duration (how long): its parts with a space between, no zero padding: 5s, 1m 5s, 1h 30m;
+// - a position (when, from the start): its parts joined by colons, zero padded: 0m:05s, 1h:00m:05s.
+// Unit letters are lowercase, h m s; the screen sets them smaller and quieter (see setTime).
+
+/** A duration: each of hours, minutes and seconds that is not zero, space between (2h, 1h 30m, 2m 5s). */
 export function fmtLen(sec: number): string {
   if (sec === Number.POSITIVE_INFINITY) return '';
   const all = Math.round(sec);
-  if (all < 60) return `${all} s`;
-  // hours, minutes and seconds, each said only when it is not zero: 2 h, 1 h 30 min, 2 min 5 s
+  if (all < 60) return `${all}s`;
   const h = Math.floor(all / 3600);
   const m = Math.floor(all / 60) % 60;
   const s = all % 60;
-  return [h ? `${h} h` : '', m ? `${m} min` : '', s ? `${s} s` : ''].filter(Boolean).join(' ');
+  return [h ? `${h}h` : '', m ? `${m}m` : '', s ? `${s}s` : ''].filter(Boolean).join(' ');
 }
 /**
  * A length as people type it, in seconds; null when it is not one. Any of hours, minutes and
@@ -29,7 +34,8 @@ export function parseLen(text: string): number | null {
   }
   if (/^\d+(\.\d+)?$/.test(t)) return Number(t) * 60;
   const unit: Record<string, number> = { h: 3600, m: 60, s: 1 };
-  const re = /(\d+(?:\.\d+)?)\s*(hours?|hrs|hr|h|minutes?|mins|min|m|seconds?|secs|sec|s)(?![a-z])\s*/y;
+  // parts may be joined by spaces or colons: 1h 30m, 1h:30m:00s
+  const re = /(\d+(?:\.\d+)?)\s*(hours?|hrs|hr|h|minutes?|mins|min|m|seconds?|secs|sec|s)(?![a-z])[\s:]*/y;
   let total = 0;
   let at = 0;
   while (at < t.length) {
@@ -41,16 +47,17 @@ export function parseLen(text: string): number | null {
   }
   return total;
 }
+/** A position: minutes and seconds (0m:05s), with hours past an hour (1h:00m:05s), colons between, padded. */
 export function fmtClock(t: number): string {
   const s = Math.round(t);
-  const ss = String(s % 60).padStart(2, '0');
-  // past an hour: 1:05:00
-  if (s >= 3600) return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${ss}`;
-  return `${Math.floor(s / 60)}:${ss}`;
+  const ss = `${String(s % 60).padStart(2, '0')}s`;
+  if (s >= 3600) return `${Math.floor(s / 3600)}h:${String(Math.floor(s / 60) % 60).padStart(2, '0')}m:${ss}`;
+  return `${Math.floor(s / 60)}m:${ss}`;
 }
+/** A duration that is not known exactly: its least and most (10–20m when both are whole minutes). */
 export function fmtRange(r: Range): string {
   if (r.min === r.max) return fmtLen(r.min);
-  if (r.min >= 60 && r.max < 3600 && r.min % 60 === 0 && r.max % 60 === 0) return `${r.min / 60}–${r.max / 60} min`;
+  if (r.min >= 60 && r.max < 3600 && r.min % 60 === 0 && r.max % 60 === 0) return `${r.min / 60}–${r.max / 60}m`;
   return `${fmtLen(r.min)}–${fmtLen(r.max)}`;
 }
 

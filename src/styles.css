@@ -2923,3 +2923,10 @@ button.csectitle:hover {
 .nrow.sel .ann.rest {
   color: var(--sage);
 }
+/* a time's unit letters (h m s): lowercase, on the baseline, smaller and quieter than its numerals */
+.u {
+  font-size: 0.65em;
+  opacity: 0.62;
+  margin-left: 0.04em;
+  letter-spacing: 0.02em;
+}

@@ -1,7 +1,7 @@
 // The catalog, as a list: every prototype people start from, in sections, each row its glyph, its
 // name, a line of its notes and its length. Home and the + sheet are this one list; they differ
 // in which sections they show and in what a tap does (open, or add).
-import { el } from '../dom.ts';
+import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
@@ -132,7 +132,7 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   if (notes) text.appendChild(el('span', 'cnotes', notes));
   b.append(glyphEl(id), text);
   const len = lenText(id);
-  if (len) b.appendChild(el('span', 'clen', len));
+  if (len) b.appendChild(timeEl('span', 'clen', len));
   b.addEventListener('click', () => o.tap(id));
   return b;
 }

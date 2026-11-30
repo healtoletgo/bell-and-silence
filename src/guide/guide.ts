@@ -92,7 +92,7 @@ function colours(): void {
   if (fonts)
     for (const t of data.tokens.filter((x) => x.name.startsWith('--f-'))) {
       const row = el('div', 'fontrow');
-      const sample = el('span', 'fsample', 'Bell & Silence 0:30 · 2 h');
+      const sample = el('span', 'fsample', 'Bell & Silence 0m:30s · 2h');
       sample.style.fontFamily = t.dark;
       row.append(el('code', 'tname', t.name), sample, el('span', 'tval', t.dark));
       fonts.appendChild(row);
@@ -109,7 +109,7 @@ const TYPE: readonly (readonly [string, string, string])[] = [
   ['Editor title', '<div class="etitle"><button class="scorename">Work and rest</button></div>', '.scorename'],
   [
     'Editor length',
-    '<div class="etitle"><div class="lengthrow"><span class="fixed">120 min</span></div></div>',
+    '<div class="etitle"><div class="lengthrow"><span class="fixed">120<span class="u">m</span></span></div></div>',
     '.lengthrow',
   ],
   ['Sheet title', '<div class="shead"><h3>Focus and rest</h3></div>', 'h3'],
@@ -133,14 +133,18 @@ const TYPE: readonly (readonly [string, string, string])[] = [
     '<div class="clist"><button class="citem"><span class="ctext"><span class="cnotes">Three bells, six seconds apart, to begin.</span></span></button></div>',
     '.cnotes',
   ],
-  ['Row length', '<div class="clist"><button class="citem"><span class="clen">20 min</span></button></div>', '.clen'],
+  [
+    'Row length',
+    '<div class="clist"><button class="citem"><span class="clen">20<span class="u">m</span></span></button></div>',
+    '.clen',
+  ],
   ['Section title', '<div class="clist"><h4 class="csec">Practices</h4></div>', '.csec'],
   [
     'Timeline name',
     '<div class="nrow g-flat"><span class="ann"><span class="nname">Awakening</span></span></div>',
     '.nname',
   ],
-  ['Timeline length', '<div class="nrow g-flat"><span class="ann">25 min</span></div>', '.ann'],
+  ['Timeline length', '<div class="nrow g-flat"><span class="ann">25<span class="u">m</span></span></div>', '.ann'],
   ['Clock stamp', '<div class="g-rel"><div class="stamp g-flat">0:30</div></div>', '.stamp'],
   ['Box name', '<div class="g-rel"><div class="boxname g-flat">Focus and rest</div></div>', '.boxname'],
   ['Repeat badge', '<div class="g-rel"><div class="replabel g-flat">4×</div></div>', '.replabel'],
@@ -395,7 +399,7 @@ function components(): void {
   if (cont)
     cont.appendChild(
       html(
-        '<button class="continue"><span class="cname">Continue Work and rest</span><span class="clen">2 h</span></button>',
+        '<button class="continue"><span class="cname">Continue Work and rest</span><span class="clen">2<span class="u">h</span></span></button>',
       ),
     );
 }

@@ -1,7 +1,7 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, blurTarget, closest, el, KEY_OWNERS, reason, toast } from '../dom.ts';
+import { $, blurTarget, closest, el, KEY_OWNERS, reason, timeEl, toast } from '../dom.ts';
 import { paintIcons } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
@@ -24,7 +24,7 @@ function renderHome(): void {
     c.textContent = '';
     const name = el('span', 'cname', `Continue ${K.resolve(S, baseOf(cont), 'name') || K.displayName(S, cont)}`);
     name.appendChild(el('span', 'dirty'));
-    c.append(name, el('span', 'clen', lenText(cont)));
+    c.append(name, timeEl('span', 'clen', lenText(cont)));
     c.onclick = () => openEditor(cont);
   }
   renderList($('homeList'), {
