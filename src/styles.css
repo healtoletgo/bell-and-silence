@@ -2673,7 +2673,7 @@ button.csectitle:hover {
   display: none;
 }
 
-/* a range's dash: the quieter colour, so it is not read as a minus */
+/* a range's dash: as quiet as the unit letters beside it (in any colour), so it is not read as a minus */
 .dash {
-  color: var(--muted);
+  opacity: 0.7;
 }
