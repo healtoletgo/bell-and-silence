@@ -35,7 +35,8 @@
         "noTsIgnore": "error",
         "noDoubleEquals": "error",
         "noAlert": "error",
-        "useAwait": "error"
+        "useAwait": "error",
+        "noImportCycles": "error"
       },
       "style": {
         "noNonNullAssertion": "error",

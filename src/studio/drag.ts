@@ -7,7 +7,8 @@
 import { $ } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { addFromCatalog, deleteAt, moveTo } from './edit.ts';
-import { type Drop, pathOf, renderHeader, renderNotation } from './notation.ts';
+import { type Drop, pathOf, renderNotation } from './notation.ts';
+import { renderHeader } from './sheet.ts';
 import { preview, root, S } from './store.ts';
 import { type Geometry, render, ui } from './ui.ts';
 

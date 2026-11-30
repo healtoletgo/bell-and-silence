@@ -3,7 +3,6 @@
 import { $, cssVar, el, reducedMotion, timeEl } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { renderPage } from './sheet.ts';
 import { durationOf, needsText, root, S } from './store.ts';
 import { type Geometry, ui } from './ui.ts';
 
@@ -88,11 +87,10 @@ export function laidOut(path: readonly number[]): Item | null {
   for (const i of path) it = it?.children?.[i];
   return it ?? null;
 }
-/** The page's head: the open score laid out at its duration, then its sheet drawn there. */
-export function renderHeader(): void {
+/** Lay the open score out at its duration: what its notation and its sheet are drawn from. */
+export function layOut(): void {
   const r = root();
   lastLayout = K.layout(S, r, durationOf(r));
-  renderPage();
 }
 
 // ---------- the notation ----------

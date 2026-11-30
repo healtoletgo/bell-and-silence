@@ -15,7 +15,7 @@ import { renderList, type Section, sectionTitle } from './catalog.ts';
 import { addFromCatalog, deleteAt, duplicateAt, home, openKept, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
-import { glyphEl, laidOut, lastLayout, runsFit, skipped, titleAt } from './notation.ts';
+import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, isDraft, keepBell, mutate, needsText, root, S } from './store.ts';
@@ -263,11 +263,17 @@ function makeCtx(id: string, kind: Kind, path: number[], into: HTMLElement): Ctx
   return c;
 }
 
+/** The page's head: the open score laid out at its duration, then its sheet drawn there. */
+export function renderHeader(): void {
+  layOut();
+  renderPage();
+}
+
 /**
  * The open score's sheet, drawn as the page's head: the header, its kin, its properties in one
  * wrapping row, and its notes. A part's sheet is the same, in the side panel.
  */
-export function renderPage(): void {
+function renderPage(): void {
   const host = $('ehead');
   // not while something in it is being typed in: it is drawn again once that is done
   const typing = document.activeElement;

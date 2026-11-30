@@ -8,9 +8,9 @@ import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, openEditor, openScore } from './edit.ts';
-import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
+import { landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
-import { narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
+import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
 import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, root, S } from './store.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
