@@ -1615,22 +1615,6 @@ body.dragging {
   color: var(--muted);
   cursor: pointer;
 }
-.actions2 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  padding: 16px 0 4px;
-  border-top: 1px solid var(--line);
-  /* the actions stay in reach, however long the sheet */
-  position: sticky;
-  bottom: calc(-24px - env(safe-area-inset-bottom, 0px));
-  background: var(--surface);
-  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  z-index: 1;
-}
-.actions2 .danger {
-  color: var(--warn);
-}
 .keepform {
   display: flex;
   gap: 8px;
@@ -1969,14 +1953,6 @@ body.dragging {
   .bracehit {
     touch-action: pan-x;
   }
-}
-
-/* the sheet's actions: icons, then Delete in words at the far end */
-.actions2 .iconbtn {
-  color: var(--sage);
-}
-.actions2 .spacer {
-  flex: 1;
 }
 
 /* a changed score: a dot after its name */
@@ -2581,6 +2557,9 @@ button.csectitle:hover {
 .menu button:focus-visible {
   background: color-mix(in srgb, var(--sage) 12%, transparent);
   outline: none;
+}
+.menu button.danger:not(:disabled) {
+  color: var(--warn);
 }
 .menu button:disabled {
   color: var(--muted);

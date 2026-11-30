@@ -269,6 +269,9 @@ function makeCtx(id: string, kind: Kind, path: number[], into: HTMLElement): Ctx
  */
 export function renderPage(): void {
   const host = $('ehead');
+  // not while something in it is being typed in: it is drawn again once that is done
+  const typing = document.activeElement;
+  if ((typing instanceof HTMLInputElement || typing instanceof HTMLTextAreaElement) && host.contains(typing)) return;
   // a button pressed in it keeps the focus across the redraw (− and + pressed again and again)
   const was = document.activeElement;
   const pressed =
@@ -405,7 +408,13 @@ function header(c: Ctx, place: Place): HTMLElement {
         run: () => restoreAll(c.path),
       },
       { label: 'Duplicate', title: 'A copy of it, beside it', can: !draft, run: () => duplicateAt(c.path) },
-      { label: 'Delete', title: `Delete ${K.displayName(S, c.id)}`, can: !draft, run: () => deleteAt(c.path) },
+      {
+        label: 'Delete',
+        title: `Delete ${K.displayName(S, c.id)}`,
+        can: !draft,
+        run: () => deleteAt(c.path),
+        danger: true,
+      },
     ]),
   );
   if (place === 'page') {
@@ -433,6 +442,8 @@ interface MenuItem {
   title: string;
   can: boolean;
   run: () => void;
+  /** it cannot be undone by Restore (Undo still can): drawn in red */
+  danger?: boolean;
 }
 /** More (…): a button and the menu it opens under it; Esc or a tap outside closes it. */
 function moreMenu(items: readonly MenuItem[]): HTMLElement {
@@ -450,7 +461,7 @@ function moreMenu(items: readonly MenuItem[]): HTMLElement {
     if (on) enabled()[0]?.focus();
   };
   for (const it of items) {
-    const b = el('button', null, it.label);
+    const b = el('button', it.danger ? 'danger' : null, it.label);
     b.type = 'button';
     b.setAttribute('role', 'menuitem');
     b.title = it.title;

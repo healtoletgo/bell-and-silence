@@ -377,14 +377,12 @@ function components(): void {
     head.appendChild(sheetHead(glyphEl('score:three-chimes'), 'Opening bells', iconButton('play', 'Play', noop)));
   const acts = slot('actions');
   if (acts) {
-    const bar = el('div', 'actions2 g-static');
-    bar.append(
-      iconButton('copy', 'Duplicate', noop),
-      iconButton('save', 'Save as your own, under a name', noop),
-      el('span', 'spacer'),
-      html('<button class="quiet danger">Delete</button>'),
+    // More (…), open: what else can be done to it
+    acts.appendChild(
+      html(
+        '<div class="menu g-static" role="menu" style="position:static"><button role="menuitem">Save as your own</button><button role="menuitem" disabled>Restore</button><button role="menuitem">Duplicate</button><button role="menuitem" class="danger">Delete</button></div>',
+      ),
     );
-    acts.appendChild(bar);
   }
   const toast = slot('toast');
   if (toast)

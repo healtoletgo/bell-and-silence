@@ -28,7 +28,7 @@
   <dl class="grammar">
     <dt>Tap</dt><dd>Selects an object in the score and opens its sheet. In a list, opens (Home) or adds (+).</dd>
     <dt>Grip</dt><dd>Six dots beside the selected object: the one place a drag in the score starts.</dd>
-    <dt>Sheet</dt><dd>One component for the catalog and for an object’s properties: header (glyph, title, Play, Close), body, actions at the foot.</dd>
+    <dt>Sheet</dt><dd>One component for the catalog and for an object’s properties: header (glyph, title, More, Play, Close), then its properties. The open score’s sheet is the editor’s head itself (Back for Close).</dd>
     <dt>+</dt><dd>In the editor, opens the catalog. Only that.</dd>
     <dt>End</dt><dd>In the player, goes to the closing now. Back leaves the player; the sitting stops.</dd>
     <dt>Back / Close</dt><dd>Back leaves a page (the practice editor, the player), which slides in from the right and back out over 300 ms; Close dismisses a sheet.</dd>
@@ -78,7 +78,7 @@
   <div class="rules">
     <p><b>Filled</b>: a 56 px circle in <code>--button</code> with a 26 px icon in <code>--sage-ink</code>, for what a screen is for: Play in the practice editor and + floating over its score; Pause in the player. Nothing else is filled.</p>
     <p><b>Secondary</b>: a 24 px icon in a 44 px target, no fill, a halo on hover. Back, Close, and a sheet’s actions.</p>
-    <p><b>Text</b>: where an icon would not be plain: End, Delete. A score's other actions (Save as your own…, Restore) are in its More (…) menu, beside Play; one not possible yet is greyed.</p>
+    <p><b>Text</b>: where an icon would not be plain: End, and the items of More (…), beside Play on every sheet: Save as your own, Restore, Duplicate, Delete (in red); one not possible yet is greyed.</p>
   </div>
   <div class="specs" data-demo="buttons"></div>
 
@@ -107,7 +107,7 @@
   <h2>A sheet</h2>
   <div class="cgrid">
     <figure class="panel">
-      <figcaption>Header: glyph, name (a field), Save, Restore, Play, Close; under it, its kin (tap to become one). Then the kind’s properties, one pill each, a dot on what changed; notes; Duplicate and Delete at the foot.</figcaption>
+      <figcaption>Header: glyph, name (a field), More (…), Play, Close; under it, its kin (tap to become one). Then the kind’s properties, one pill each, a dot on what changed; notes. More holds Save as your own, Restore, Duplicate and Delete, greyed when not possible yet.</figcaption>
       <div class="sheetlike">
         <div data-demo="sheethead"></div>
         <div data-demo="controls"></div>

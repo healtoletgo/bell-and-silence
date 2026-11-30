@@ -22,7 +22,9 @@ export const ui = {
   geometry: { drops: [], land: false, axis: 0, braceW: 16 } as Geometry,
 };
 /** The sheet shows when something is selected and the sheet panel is up. */
-export const sheetOpen = (): boolean => ui.panel === 'sheet' && !!ui.sel?.length;
+export const sheetOpen = (): boolean => ui.panel === 'sheet' && ui.sel !== null;
+/** What can be selected: a part of the score, or nothing (the open score is the page, never a selection). */
+export const selectable = (path: number[] | null | undefined): number[] | null => (path?.length ? path : null);
 
 let redraw: () => void = () => {};
 /** The studio's render, called after every change. */

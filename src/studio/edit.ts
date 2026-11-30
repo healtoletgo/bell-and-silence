@@ -5,7 +5,7 @@ import { $, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { titleAt } from './notation.ts';
 import { clearUndo, doc, draftOf, isDraft, mutate, persist, root, S } from './store.ts';
-import { render, ui } from './ui.ts';
+import { render, selectable, ui } from './ui.ts';
 
 /** Run a verb; select the place it returns (or nothing), and follow a new root. */
 function edit(fn: () => K.At, label?: string): K.At | undefined {
@@ -16,7 +16,7 @@ function edit(fn: () => K.At, label?: string): K.At | undefined {
   }, label);
   if (at) {
     // the selection is a part or nothing: the open score is never selected (it is the page)
-    ui.sel = at.path?.length ? at.path : null;
+    ui.sel = selectable(at.path);
     if (!ui.sel) ui.panel = ui.panel === 'sheet' ? 'none' : ui.panel;
     render();
   }

@@ -12,7 +12,7 @@ import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
 import { baseOf, doc, doUndo, draftOf, isDraft, root, S, wasDamaged } from './store.ts';
-import { setRender, sheetOpen, ui } from './ui.ts';
+import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
 /** Home is the catalog's practices, pieces and bells: a tap opens one (a bell on the bell screen). */
@@ -84,9 +84,8 @@ function fitPanel(): void {
   $('editor').style.setProperty('--panel-h', `${open?.offsetHeight ?? 0}px`);
 }
 function select(path: number[]): void {
-  // the open score itself is the page, never a selection
-  if (!path.length) return;
-  ui.sel = path;
+  ui.sel = selectable(path);
+  if (!ui.sel) return;
   ui.panel = 'sheet';
   // the panel takes its room as it slides up (or in); the score is scrolled once it has it
   const had = $('editor').classList.contains('paneled');

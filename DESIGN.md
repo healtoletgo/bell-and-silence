@@ -1071,3 +1071,11 @@ Language check
   draft). So a part's sheet takes More (…) in this round: Save as your own, Restore, Duplicate,
   Delete; its foot goes. Duplicate and Delete of the open score are `duplicateAt([])`/`deleteAt([])`.
 - No special tap on the title: a name that can be typed is a field, and a tap focuses it.
+- After the build (orin's check against the design): Length now comes before Repeat; Delete is red
+  again (in the menu); the page's head is not redrawn while one of its fields is being typed in;
+  what can be selected is one rule (`selectable`: a part or nothing), used by `select` and `edit`;
+  the old foot's styles are gone. Kept, with reasons: `deleteAt([])`/`duplicateAt([])` dispatch on
+  the empty path (the open score is a different thing to delete or copy, not a branch on where it
+  is drawn); "Save as your own…" keeps its "…" for a draft only, as the earlier review asked (it
+  asks for a name; a part's is in its field); Play is greyed only on the page, where the length is
+  given and can be too short.
