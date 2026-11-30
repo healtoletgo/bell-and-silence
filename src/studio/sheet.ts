@@ -212,7 +212,8 @@ export function renderSheet(): void {
   };
   /** A changed property's dot: it says it changed, and a tap takes it back to how it was built. */
   function changedDot(keys: readonly PropKey[]): HTMLButtonElement | null {
-    if (!keys.some((k) => Object.hasOwn(own(), k))) return null;
+    // a built-in is as built: what it sets is not a change
+    if (S.builtin[c.id] || !keys.some((k) => Object.hasOwn(own(), k))) return null;
     const b = el('button', 'pdot');
     b.type = 'button';
     b.title = 'Changed. Tap for how it was built';
@@ -292,7 +293,7 @@ function header(c: Ctx): HTMLElement {
         }),
       );
     const base = K.obj(S, c.id).proto;
-    if (base && K.restorable(S, c.id))
+    if (base && !S.builtin[c.id] && K.restorable(S, c.id))
       head.appendChild(
         iconButton('undo', `Restore: back to ${K.displayName(S, base)} as built`, () => restoreAll(c.path)),
       );
@@ -606,7 +607,8 @@ function pillRow(
 }
 /** One property's value as built: what it would be without this object's own change. */
 function builtValue<K2 extends PropKey>(c: Ctx, key: K2): K.Props[K2] | undefined {
-  const proto = K.obj(S, c.id).proto;
+  // a built-in is its own as built
+  const proto = S.builtin[c.id] ? c.id : K.obj(S, c.id).proto;
   return proto ? (K.resolve(S, proto, key) as K.Props[K2] | undefined) : undefined;
 }
 /** A slider property as a pill: its key, its words, its range. */
