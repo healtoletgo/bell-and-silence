@@ -1,5 +1,7 @@
 /* Layout: one bell in a dim room. Name, disc, mallets, bells; the Workshop is a sheet behind a door. */
 :root {
+  /* how far the corner buttons (Back, Play, +) sit from the screen's edges */
+  --edge: 16px;
   /* Bell & Silence brand: forest, sage, leaf, gilded, plum, sand, cloud */
   --forest: #3f533a;
   --sagebrand: #7a8f63;
@@ -1003,8 +1005,8 @@ td.acts {
   grid-template-columns: 48px 1fr 64px;
   align-items: center;
   gap: 8px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px
-    max(12px, env(safe-area-inset-left, 0px));
+  padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 6px
+    max(var(--edge), env(safe-area-inset-left, 0px));
 }
 .etitle {
   text-align: center;
@@ -1310,8 +1312,8 @@ body.dragging {
 }
 .fab {
   position: fixed;
-  right: max(20px, env(safe-area-inset-right, 0px));
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  right: max(var(--edge), env(safe-area-inset-right, 0px));
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom, 0px));
   width: 56px;
   height: 56px;
   border-radius: 50%;
