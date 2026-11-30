@@ -82,7 +82,8 @@
         "usePromiseRejectErrors": "error",
         "noUselessTypeAssertion": "error",
         "useExhaustiveSwitchCases": "error",
-        "noUnsafePlusOperands": "error"
+        "noUnsafePlusOperands": "error",
+        "useNullishCoalescing": "error"
       }
     }
   },

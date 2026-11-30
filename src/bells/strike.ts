@@ -63,7 +63,9 @@ function prefetch(): void {
 
 /** How loud a bell is at unit force (its RMS), to match another to it. */
 export function loudnessOf(p: Patch): number | null {
-  return compileView(atUnitForce(p))?.rmsEstimate || null;
+  const rms = compileView(atUnitForce(p))?.rmsEstimate ?? 0;
+  // a silent bell has no loudness to match another to
+  return rms > 0 ? rms : null;
 }
 
 /** Strike the bell in a slot (strikes overlap). `match`: the loudness to bring it to, to compare. */

@@ -151,8 +151,7 @@ export function localize(S: Store, id: string): string[] {
   const o = writable(S, id);
   // a built-in's part becomes an instance of that part as built, so only what is changed here is
   // its own (and restoring goes back to the built-in's); anything else is copied
-  if (!o.own.contents)
-    o.own.contents = contents(S, id).map((c) => (S.builtin[c] ? instantiate(S, c) : duplicate(S, c)));
+  o.own.contents ??= contents(S, id).map((c) => (S.builtin[c] ? instantiate(S, c) : duplicate(S, c)));
   return o.own.contents;
 }
 /** The object at a path of list indices from a working root, localizing every score on the way. */

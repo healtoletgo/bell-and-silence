@@ -26,6 +26,11 @@ export interface Grouped {
   metadata?: { groupId?: string };
 }
 export const groupOf = (m: Grouped): string => m.group ?? m.metadata?.groupId ?? m.id;
+/** The seed a bell's imperfections are drawn from: its own (an empty one is none), else its id. */
+export function seedOf(bell: Bell): string {
+  const s = bell.metadata.instrumentSeed ?? '';
+  return s === '' ? bell.id : s;
+}
 
 /** Indices of the modes in each group, in first-seen order. */
 export function groupsOf(modes: readonly Grouped[]): Map<string, number[]> {
@@ -66,7 +71,9 @@ export function measure(bell: Bell): Measured {
   groups.sort((x, y) => x.f - y.f);
   const first = at(groups, 0);
   const strongest = groups.reduce((a, g) => (g.level > a.level ? g : a), first);
-  const anchor = bell.metadata.anchorFrequencyHz || strongest.f;
+  // a pitch of 0 is none: every ratio is taken against the anchor
+  const given = bell.metadata.anchorFrequencyHz ?? 0;
+  const anchor = given > 0 ? given : strongest.f;
   const home = groups.reduce(
     (a, g) => (Math.abs(Math.log(g.f / anchor)) < Math.abs(Math.log(a.f / anchor)) ? g : a),
     first,

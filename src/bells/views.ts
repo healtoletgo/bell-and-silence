@@ -49,10 +49,12 @@ function updateFacts(): void {
     f.appendChild(d);
   }
   // the same facts, said plainly
-  const ring = p.shaping.ring || state.measured.ring;
+  const ring = p.shaping.ring ?? state.measured.ring;
   const groups = new Set(plan.groups).size;
+  // a family left empty is none
+  const family = p.bell.metadata.family ?? '';
   const kind =
-    p.bell.semantics.kind === 'impulse-response' ? (p.bell.metadata.family || 'bell').toLowerCase() : 'recorded strike';
+    p.bell.semantics.kind === 'impulse-response' ? (family === '' ? 'bell' : family).toLowerCase() : 'recorded strike';
   const len = plan.length / plan.sampleRate;
   $('facts').textContent =
     `${p.bell.name} is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind} at ${noteOnly(plan.anchor)}, with ${groups} partial${groups === 1 ? '' : 's'}. Its main note rings for ${fmtS(ring).replace(' s', ' seconds')}, and the whole sound lasts ${about(len)}.`;
@@ -570,7 +572,9 @@ function renderTable(): void {
   thead.appendChild(hr);
   const by = COLS.find((c) => c.key === state.sort)?.sort ?? ((m: Mode) => m.frequencyHz);
   const modes = bell.modes.slice().sort((a, b) => by(a) - by(b));
-  const anchor = bell.metadata.anchorFrequencyHz || modes[0]?.frequencyHz || 1;
+  // a pitch of 0 is none: every frequency is said as a ratio to the anchor
+  const given = bell.metadata.anchorFrequencyHz ?? 0;
+  const anchor = given > 0 ? given : (modes[0]?.frequencyHz ?? 1);
   const planIdx = new Map(plan ? plan.ids.map((id, i) => [id, i]) : []);
   const topEff = plan?.modeCount ? Math.max(...plan.effMag) : 1;
   $('modeCount').textContent = `${bell.modes.length} modes · ${new Set(bell.modes.map(groupOf)).size} groups`;

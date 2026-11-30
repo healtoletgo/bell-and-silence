@@ -25,7 +25,7 @@ export function renderResidual(
   const dec = gammaFromT60(res.envelope.decayT60Seconds / freqScale) / fs;
   for (let ch = 0; ch < channels; ch++) {
     const own = rng(`${res.seed}/ch${ch}`);
-    const bq = biquadBandpass(res.filter.frequencyHz * freqScale, res.filter.q || 0.7, fs);
+    const bq = biquadBandpass(res.filter.frequencyHz * freqScale, res.filter.q ?? 0.7, fs);
     let x1 = 0;
     let x2 = 0;
     let y1 = 0;

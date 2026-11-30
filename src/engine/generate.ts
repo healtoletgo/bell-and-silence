@@ -1,7 +1,7 @@
 // Generation (spec 12) and variation (spec 23.11). A template is written in the same words as
 // shaping, plus the partial table: ratios to the strike note, levels in dB, and beats.
 import { at, cxMag, cxPolar, cxScale, dbToLin, linToDb, rng } from './math.ts';
-import { depthToRatio, groupOf, groupsOf } from './measure.ts';
+import { depthToRatio, groupOf, groupsOf, seedOf } from './measure.ts';
 import type { Bell, Mode, Residual } from './types.ts';
 import { SCHEMA_VERSION } from './validate.ts';
 
@@ -137,7 +137,7 @@ export function varyBell(bell: Bell, seed: number, amount = 1): Bell {
     modes,
     metadata: {
       ...bell.metadata,
-      instrumentSeed: `${bell.metadata.instrumentSeed || bell.id}~${seed}`,
+      instrumentSeed: `${seedOf(bell)}~${seed}`,
       notes: `Variation ${seed} of ${baseName}.`,
     },
   };

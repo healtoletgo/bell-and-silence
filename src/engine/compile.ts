@@ -1,7 +1,7 @@
 // Compile (spec 14.2): a patch becomes a plan, flat arrays the renderer reads. Fixed order;
 // each step reads a target and the bell's measured baseline.
 import { at, cxAdd, cxMag, cxScale, dbToLin, gammaFromT60, linToDb, rng } from './math.ts';
-import { DEFAULT_SHAPING, depthToRatio, groupsOf, measure, SHAPING_KEYS } from './measure.ts';
+import { DEFAULT_SHAPING, depthToRatio, groupOf, groupsOf, measure, SHAPING_KEYS, seedOf } from './measure.ts';
 import { renderResidual } from './residual.ts';
 import type { Ablation, Audition, Complex, Mallet, Patch, Plan, Shaping } from './types.ts';
 import { validateBell, validateMallet } from './validate.ts';
@@ -51,7 +51,7 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
   const s = fullShaping(patch.shaping);
   const ablate = new Set<Ablation>(audition.ablate);
   const base = measure(bell);
-  const seed = bell.metadata.instrumentSeed || bell.id;
+  const seed = seedOf(bell);
   const warnings: string[] = [];
 
   let modes: Working[] = bell.modes.map((m) => ({
@@ -59,9 +59,9 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
     f: m.frequencyHz,
     t60: m.decayT60Seconds,
     c: m.channelCoefficients.map((c) => ({ re: c.re, im: c.im })),
-    group: m.metadata?.groupId || m.id,
-    origin: m.metadata?.origin || 'generated',
-    label: m.metadata?.label || '',
+    group: groupOf(m),
+    origin: m.metadata?.origin ?? 'generated',
+    label: m.metadata?.label ?? '',
   }));
   const mode = (i: number): Working => at(modes, i);
 
@@ -242,7 +242,7 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
   }
 
   // duration (spec 18): conservative per-mode bound, threshold relative to peak bound
-  const thresholdDb = patch.render?.tailThresholdDb || -90;
+  const thresholdDb = patch.render?.tailThresholdDb ?? -90;
   const perMode = (peakBound * dbToLin(thresholdDb)) / Math.max(1, count);
   const endSample = f64();
   let end = pulse.length + (residual ? at(residual, 0).length : 0);
@@ -253,7 +253,7 @@ export function compile(patch: Patch, sampleRate: number, audition: Audition = D
     endSample[i] = e;
     end = Math.max(end, e);
   }
-  const maxSeconds = patch.render?.maxSeconds || 180;
+  const maxSeconds = patch.render?.maxSeconds ?? 180;
   const maxSamples = Math.round(maxSeconds * sampleRate);
   const truncated = end > maxSamples;
   if (truncated) warnings.push(`Tail cut at the ${maxSeconds} s limit before reaching ${thresholdDb} dB`);
