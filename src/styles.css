@@ -1,5 +1,8 @@
 /* Layout: one bell in a dim room. Name, disc, mallets, bells; the Workshop is a sheet behind a door. */
 :root {
+  /* the pace of everything that moves between places: unhurried, easing in and out */
+  --calm: 0.55s cubic-bezier(0.45, 0, 0.25, 1);
+  --calm-page: 0.8s;
   /* how far the corner buttons (Back, Play, +) sit from the screen's edges */
   --edge: 16px;
   /* Bell & Silence brand: forest, sage, leaf, gilded, plum, sand, cloud */
@@ -991,6 +994,30 @@ td.acts {
   gap: 12px;
 }
 
+/* a page comes in softly: it fades up from the ground each time it is shown (an animation runs
+   again whenever its element is displayed again), and the player fades out when it closes */
+@keyframes calmIn {
+  from {
+    opacity: 0;
+  }
+}
+.home,
+.editor,
+.player {
+  animation: calmIn var(--calm-page) ease;
+}
+.player.leaving {
+  opacity: 0;
+  transition: opacity var(--calm-page) ease;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home,
+  .editor,
+  .player {
+    animation-duration: 0.3s;
+  }
+}
 .editor {
   position: fixed;
   inset: 0;
@@ -998,7 +1025,7 @@ td.acts {
   grid-template-rows: auto 1fr;
   background: var(--bg);
   /* it gives its room to an opening panel as the panel slides in, on the panel's own timing */
-  transition: right 0.26s cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: right var(--calm);
 }
 .editor[hidden],
 .player[hidden] {
@@ -1121,7 +1148,7 @@ td.acts {
   margin-bottom: var(--panel-h, 0px);
 }
 .canvas {
-  transition: margin-bottom 0.26s cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: margin-bottom var(--calm);
 }
 @media (orientation: landscape) {
   .canvas {
@@ -1416,7 +1443,7 @@ body.dragging {
 .catalog,
 .sheet {
   transform: translateY(100%);
-  transition: transform 0.26s cubic-bezier(0.3, 0.7, 0.2, 1);
+  transition: transform var(--calm);
 }
 .catalog.open,
 .sheet.open {

@@ -103,6 +103,9 @@ async function startPlayer(id: string, len: number): Promise<void> {
     hiddenTick: 0,
   };
   player = p;
+  // opened again while it was fading out: it stays
+  clearTimeout(leaving);
+  $('player').classList.remove('leaving');
   $('player').hidden = false;
   // breathing is offered when the practice guides it; the heartbeat always
   const breathes = L.events.some((e) => e.kind === 'breath');
@@ -438,12 +441,22 @@ function stopPlayer(silent: boolean): void {
   clearTimeout(swap);
   $('pMedia').classList.remove('show');
 }
+let leaving = 0;
+/** Close the player: the sound stops, and the page fades out before it is gone. */
 export function closePlayer(): void {
   stopPlayer(false);
-  $('player').hidden = true;
-  document.body.style.overflow = '';
+  const pl = $('player');
+  pl.classList.add('leaving');
+  clearTimeout(leaving);
+  leaving = window.setTimeout(() => {
+    pl.hidden = true;
+    pl.classList.remove('leaving');
+    document.body.style.overflow = '';
+  }, LEAVE_MS);
 }
-export const playerOpen = (): boolean => !$('player').hidden;
+/** How long the player takes to fade out (the stylesheet's --calm-page). */
+const LEAVE_MS = 800;
+export const playerOpen = (): boolean => !$('player').hidden && !$('player').classList.contains('leaving');
 
 export function installPlayer(): void {
   $('pClose').addEventListener('click', closePlayer);
