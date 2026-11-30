@@ -77,12 +77,13 @@ export function $<K extends Id>(id: K): ElementOf<K> {
 export function setTime(node: HTMLElement, text: string): void {
   node.textContent = '';
   // a unit letter follows a digit and ends the part: 1h 30m, 0m:05s, 10–20m
-  const parts = text.split(/(?<=\d)([hms])(?![a-z])/);
+  // a range's dash is set in the quieter colour too, so it is not read as a minus
+  const parts = text.split(/(?<=\d)([hms])(?![a-z])|(–)/);
   parts.forEach((p, i) => {
     if (!p) return;
-    if (i % 2) {
+    if (i % 3) {
       const u = document.createElement('span');
-      u.className = 'u';
+      u.className = p === '–' ? 'dash' : 'u';
       u.textContent = p;
       node.appendChild(u);
     } else node.appendChild(document.createTextNode(p));

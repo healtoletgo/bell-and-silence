@@ -2672,3 +2672,8 @@ button.csectitle:hover {
 .durfield:focus-within .durshow {
   display: none;
 }
+
+/* a range's dash: the quieter colour, so it is not read as a minus */
+.dash {
+  color: var(--muted);
+}
