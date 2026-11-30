@@ -410,18 +410,38 @@ export function renderNotation(): Geometry {
   // upright, the times share one right edge, set by the longest (the end), left of the braces
   const longest = Math.ceil(textWidth(K.fmtClock(L.item.len ?? 0), '--t-body'));
   const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
-  const stamp = (m: number, t: number | null, key: string): void => {
+  // the times are gathered, then placed so none is drawn over another (see `placeStamps`)
+  const stamps: { m: number; st: HTMLElement; rank: number; w: number }[] = [];
+  const stamp = (m: number, t: number | null, key: string, rank = 1): void => {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = K.fmtClock(t);
     const st = timeEl('div', `stamp${!L.fits && t > lengthOf(root()) + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
-    place(
-      st,
-      m,
-      land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
-      land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
-    );
+    // the start and the end matter most after the end of a length too short
+    stamps.push({ m, st, rank: t === 0 || key === 'end' ? Math.max(rank, 2) : rank, w: textWidth(text, '--t-body') });
+  };
+  /**
+   * Each time where it falls, unless it would be drawn over one that matters more (the end of a
+   * length too short, then the start and the end, then the earlier): that one is left out.
+   */
+  const placeStamps = (): void => {
+    const kept: { lo: number; hi: number }[] = [];
+    const order = stamps.map((s, i) => ({ ...s, i })).sort((a, b) => b.rank - a.rank || a.i - b.i);
+    for (const s of order) {
+      // across, as wide as its text and a gap; down, a line's height
+      const half = land ? s.w / 2 + 8 : 13;
+      const lo = s.m - half;
+      const hi = s.m + half;
+      if (kept.some((k) => lo < k.hi && hi > k.lo)) continue;
+      kept.push({ lo, hi });
+      place(
+        s.st,
+        s.m,
+        land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
+        land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
+      );
+    }
   };
   const ownName = (ann: HTMLElement, r: Row): void => {
     const own = K.obj(S, r.it.id).own.name;
@@ -556,12 +576,7 @@ export function renderNotation(): Geometry {
     const st = timeEl('div', 'stamp endshort', K.fmtClock(given));
     st.dataset['key'] = 't:short';
     st.title = `The length ends here; this ${needsText(L.required)}`;
-    place(
-      st,
-      endAt,
-      land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
-      land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
-    );
+    stamps.push({ m: endAt, st, rank: 3, w: textWidth(K.fmtClock(given), '--t-body') });
   }
   // a score inside the score: a tinted box behind its items; a repeat, an arrow back to its start
   const backs: HTMLElement[] = [];
@@ -717,6 +732,7 @@ export function renderNotation(): Geometry {
     g.setAttribute('aria-label', 'Drag to move');
     place(g, gripAt.m, gripAt.c);
   }
+  placeStamps();
   box.prepend(svg);
   // the boxes go under the ink, deepest last
   box.prepend(...backs);
