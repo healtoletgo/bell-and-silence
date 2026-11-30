@@ -5,7 +5,6 @@ export const IDS = {
   // studio
   home: 'section',
   continue: 'button',
-  pNext: 'div',
   homeList: 'div',
   ctop: 'div',
   csearch: 'input',
@@ -33,7 +32,6 @@ export const IDS = {
   pTime: 'button',
   pSession: 'fieldset',
   pPause: 'button',
-  pEnd: 'button',
   toast: 'div',
   // the bell room
   room: 'main',

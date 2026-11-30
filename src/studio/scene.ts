@@ -225,11 +225,22 @@ export class Stage {
     const top = this.layers.at(-1);
     for (const l of this.layers) {
       if (l !== this.layers[0]) toward(l.opacity, 1, dt, motion(CROSSFADE));
-      g.globalAlpha = this.presence.value * cosEase(l.opacity.value);
-      const lit = drawScene(g, l.spec, s);
+      const alpha = this.presence.value * cosEase(l.opacity.value);
+      if (alpha <= 0.001) continue;
+      // a scene is painted whole, then faded as one picture: drawn straight at partial alpha, each
+      // shape would be see-through and the sun would show through the hills in front of it
+      const into = alpha >= 0.999 ? g : this.canvasLike(g);
+      const lit = drawScene(into, l.spec, s);
       // a scene the app draws breathes in its own way; a picture or a colour gets the overlay
       if (l.spec.draw !== 'drawn' && s.breath.presence > 0.001)
-        drawBreathViz(g, 'light', s, s.breath.presence, lit?.colour ?? null);
+        drawBreathViz(into, 'light', s, s.breath.presence, lit?.colour ?? null);
+      if (into !== g) {
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = alpha;
+        g.drawImage(into.canvas, 0, 0);
+        g.restore();
+      }
       if (l === top) light = lit;
     }
     g.globalAlpha = 1;
@@ -237,6 +248,26 @@ export class Stage {
     const lastFull = this.layers.map((l) => l.opacity.value >= 0.999).lastIndexOf(true);
     if (lastFull > 0) this.layers = this.layers.slice(lastFull);
     return light;
+  }
+  private scratch: CanvasRenderingContext2D | null = null;
+  /** A clear canvas the size of g's, with g's transform, to paint a scene in before fading it. */
+  private canvasLike(g: CanvasRenderingContext2D): CanvasRenderingContext2D {
+    const w = g.canvas.width;
+    const h = g.canvas.height;
+    if (!this.scratch || this.scratch.canvas.width !== w || this.scratch.canvas.height !== h) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const x = c.getContext('2d');
+      if (!x) return g;
+      this.scratch = x;
+    }
+    const x = this.scratch;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalAlpha = 1;
+    x.clearRect(0, 0, w, h);
+    x.setTransform(g.getTransform());
+    return x;
   }
   /** 0 (black) to 1 (the scene, fully). */
   get shown(): number {

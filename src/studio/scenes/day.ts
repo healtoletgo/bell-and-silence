@@ -113,16 +113,7 @@ export function drawSun(g: CanvasRenderingContext2D, s: Signals, sun: Sun, accen
   const a0 = g.globalAlpha;
   const { x, y, r } = sun;
   const gilded = css(sun.sky.sun);
-  if (s.level > 0.003) {
-    const gr = g.createRadialGradient(x, y, r, x, y, r * 9);
-    gr.addColorStop(0, gilded);
-    gr.addColorStop(1, 'transparent');
-    g.globalAlpha = a0 * 0.35 * s.level * s.level;
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(x, y, r * 9, 0, 7);
-    g.fill();
-  }
+  // the sun only crosses the sky and rings with the bell: nothing else moves it
   if (!s.still)
     for (const r0 of s.strikes) {
       const k = (s.now - r0) / 4200;

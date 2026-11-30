@@ -18,7 +18,7 @@ const G: Readonly<Record<string, string>> = {
   score: '<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M12 7h7M12 12h7M12 17h7" />',
   silence: '<path d="M12 4v16" />',
   // a breath: one swell, in and out
-  breath: '<path d="M3 15c3 0 4-7 9-7s6 7 9 7M3 19h18" />',
+  breath: '<path d="M3 15c3 0 4-7 9-7s6 7 9 7" />',
   // a silence that fills: three dots, as on the timeline
   fill: '<circle cx="12" cy="6" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18" r="1.4" fill="currentColor"/>',
 };

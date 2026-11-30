@@ -198,10 +198,8 @@ function endRun(p: Playing, fade: number): void {
   setTimeout(() => r.sounds.disconnect(), (fade + 0.1) * 1000);
 }
 
-// ---------- pause and end ----------
+// ---------- pause ----------
 const canPause = (p: Playing): boolean => p.state !== 'preparing' && posOf(p) < p.L.length;
-/** End goes to the closing: there must be one, still ahead. */
-const canEnd = (p: Playing): boolean => p.state !== 'preparing' && p.L.closingAt != null && posOf(p) < p.L.closingAt;
 /** Pause: hold the position and hush. Resume: play on from it. */
 function togglePause(): void {
   const p = player;
@@ -216,19 +214,9 @@ function togglePause(): void {
     renderControls();
   }
 }
-/** End: hush, then the closing, which starts once the hush has faded. */
-function endNow(): void {
-  const p = player;
-  const at = p?.L.closingAt;
-  if (!p || at == null || !canEnd(p)) return;
-  endRun(p, HUSH);
-  B.hush(HUSH);
-  runFrom(p, at, HUSH + LEAD);
-}
 function renderControls(): void {
   const p = player;
   const pause = $('pPause');
-  const end = $('pEnd');
   const label = p?.state === 'paused' ? 'Resume' : 'Pause';
   // only what changed is written (this runs every frame)
   if (pause.title !== label) {
@@ -237,17 +225,8 @@ function renderControls(): void {
     pause.innerHTML = ICONS[label === 'Pause' ? 'pause' : 'play'];
   }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
-  if (end.disabled !== (!p || !canEnd(p))) end.disabled = !end.disabled;
 }
 
-/** Under the title: the next bell and when it sounds ("Next: Earth · 4:12"); nothing after the last. */
-function renderNext(p: Playing, pos: number): void {
-  const ev = p.L.events.find((e) => e.kind === 'bell' && e.t > pos + 0.05);
-  const text = ev ? `Next: ${K.displayName(S, ev.id)} in ${K.fmtLen(Math.ceil(ev.t - pos))}` : '';
-  const n = $('pNext');
-  // only when it changes (this runs every frame)
-  if (n.textContent !== text) n.textContent = text;
-}
 /** The last event of a kind reached: a text, an image or a breath lasts until the next of its kind. */
 function lastAt(p: Playing, pos: number, kind: 'text' | 'image' | 'breath'): number {
   let found = -1;
@@ -291,7 +270,7 @@ function sceneAt(p: Playing, pos: number): { key: string; spec: SceneSpec } | nu
 }
 
 // ---------- the words over the scene ----------
-const WORDS = ['pClose', 'pName', 'pNext', 'pMedia', 'pTime'] as const;
+const WORDS = ['pClose', 'pName', 'pMedia', 'pTime'] as const;
 let wordsState: Words[] = [];
 let judged = 0;
 let lastMs = 0;
@@ -338,7 +317,6 @@ function drawPlayer(nowMs: number): void {
   }
   const showing = lastAt(p, t, 'text');
   if (showing !== p.showing) showText(p, showing);
-  renderNext(p, t);
   // the controls change as the position passes the closing and the end
   renderControls();
   const level = B.meterStep(p.meter, dt);
@@ -467,7 +445,6 @@ export function installPlayer(): void {
     reflect(c, input);
     $('pSession').appendChild(input);
   }
-  $('pEnd').addEventListener('click', endNow);
   // a hidden page draws no frames, so nothing moves the body: its sound fades rather than hold where it was
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) player?.body.hush();
