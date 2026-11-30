@@ -8,7 +8,7 @@ import { Body, type BodySound, type BreathPattern, type BreathVoice, bodySound }
 import type { Signals } from './scene.ts';
 
 /** What the person chose for this session only; never saved into the practice. */
-export interface Session {
+interface Session {
   /** the guided breath, seen and heard (how loud is its channel's volume) */
   breath: boolean;
   /** a simulated heartbeat, heard (never shown) */

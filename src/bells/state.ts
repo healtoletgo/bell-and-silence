@@ -1,7 +1,7 @@
 // The instrument's state: two slots (A and B) to compare, what is auditioned, and the one change
 // pipeline every edit goes through.
 
-import { reason, toast } from '../dom.ts';
+import { fail } from '../dom.ts';
 import {
   type Audition,
   cleanShaping,
@@ -16,7 +16,6 @@ import { sampleRate } from './audio.ts';
 import { emptyAudition, type Pcm } from './play.ts';
 
 export type Slot = 'A' | 'B';
-export const SLOTS: readonly Slot[] = ['A', 'B'];
 export type Sort = 'frequency' | 'strength' | 'decay';
 
 const first = (i: number): Patch => {
@@ -53,7 +52,7 @@ export const measured = (): Measured => state.measured;
 
 export const origin = (): Origin => state.origins[state.active];
 
-export interface ChangeOptions {
+interface ChangeOptions {
   /** false while a slider moves: the controls are already current */
   controls: boolean;
 }
@@ -67,7 +66,7 @@ export function compileView(p: Patch): Plan | null {
   try {
     return compile(p, sampleRate(), audition());
   } catch (err) {
-    toast(`Could not prepare the bell: ${reason(err)}.`);
+    fail('prepare the bell', err);
     return null;
   }
 }

@@ -151,7 +151,7 @@ function envelope(dur: number, attack: number, tau: number, level: number): Floa
 }
 
 /** Where a body's sound plays: a context, and a node each for the breath and the heart. */
-export interface BodyOut {
+interface BodyOut {
   ctx: BaseAudioContext;
   breath: AudioNode;
   heart: AudioNode;

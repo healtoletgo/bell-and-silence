@@ -2,7 +2,7 @@
 // (legible.ts), the controls, and the clock that runs the practice.
 
 import * as B from '../bells/index.ts';
-import { $, closest, ctx2d, el, KEY_OWNERS, reason, reducedMotion, setTime, toast } from '../dom.ts';
+import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
@@ -70,8 +70,8 @@ const HUSH = 2;
 /** Play any object: a bell in the bell player, anything else in the player. */
 export function playObject(id: string): void {
   if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
-  // played as the whole: a score gets its own length (anything else ignores it)
-  else void startPlayer(id, durationOf(id));
+  // played as the whole: a score gets its own duration (anything else ignores it)
+  else startPlayer(id, durationOf(id)).catch((err: unknown) => fail('play this', err));
 }
 
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */
@@ -84,7 +84,7 @@ async function startPlayer(id: string, len: Range): Promise<void> {
     patches = new Map();
     for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, K.patchOf(S, ev.id));
   } catch (err) {
-    toast(`Could not play this: ${reason(err)}.`);
+    fail('play this', err);
     return;
   }
   if (!L.fits) {
@@ -129,7 +129,7 @@ async function startPlayer(id: string, len: Range): Promise<void> {
   } catch (err) {
     if (player !== p) return;
     closePlayer();
-    toast(`Could not prepare the bell: ${reason(err)}.`);
+    fail('prepare the bell', err);
     return;
   }
   if (player !== p) return;
@@ -172,11 +172,15 @@ function scheduleSounds(p: Playing, r: Run): void {
   const ahead = Math.max(r.at, ctx.currentTime - r.t0) + 2;
   p.L.events.forEach((ev, i) => {
     if (ev.kind !== 'sound' || r.scheduled.has(i) || ev.t > ahead || ev.t + ev.len <= r.at) return;
-    if (typeof ev.choice !== 'object' || !ev.choice) return;
+    const choice = ev.choice;
+    if (typeof choice !== 'object' || !choice) return;
     r.scheduled.add(i);
-    mediaUrl(ev.choice)
+    mediaUrl(choice)
       .then((u) => fetch(u))
-      .then((res) => res.arrayBuffer())
+      .then((res) => {
+        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`.trim());
+        return res.arrayBuffer();
+      })
       .then((a) => ctx.decodeAudioData(a))
       .then((buf) => {
         if (!r.live || p.run !== r) return;
@@ -190,7 +194,7 @@ function scheduleSounds(p: Playing, r: Run): void {
         s.start(start, offset);
         r.sources.push(s);
       })
-      .catch(() => {});
+      .catch((err) => fail(`play ${choice.name}`, err));
   });
 }
 /** End a run: its sound files fade like the bells, and anything still loading for it is dropped. */
@@ -206,7 +210,7 @@ function endRun(p: Playing, fade: number): void {
     try {
       s.stop(t + fade + 0.02);
     } catch {
-      // already stopped
+      // quiet: it had already stopped, which is what was asked
     }
   }
   setTimeout(() => r.sounds.disconnect(), (fade + 0.1) * 1000);

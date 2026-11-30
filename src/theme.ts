@@ -1,7 +1,7 @@
 // Day and night: one setting. It decides the app's colours and the half of the circle a session
 // plays (circle.ts). The head's script sets it before the first paint (kept, or else the
 // device's); from then on this is the only thing that changes it, and only the switch does.
-import { reducedMotion } from './dom.ts';
+import { fail, reducedMotion } from './dom.ts';
 
 export type Theme = 'day' | 'night';
 /** Where the choice is kept. The head's script (head.html) reads the same key. */
@@ -19,8 +19,8 @@ export const onTheme = (f: () => void): void => {
 export function setTheme(t: Theme): void {
   try {
     localStorage.setItem(KEY, t);
-  } catch {
-    // not kept: it holds for this visit
+  } catch (err) {
+    fail('keep day or night for your next visit', err);
   }
   const apply = (): void => {
     document.documentElement.dataset['theme'] = t;

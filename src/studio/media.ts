@@ -9,7 +9,7 @@ function db(): Promise<IDBDatabase> {
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
-  // a failed open is not remembered: the next use tries again
+  // quiet: the caller hears the failure from dbp itself; here it is only forgotten, so the next use tries again
   dbp.catch(() => {
     dbp = null;
   });
@@ -39,20 +39,19 @@ export const isVideo = (type: string, name: string): boolean =>
   type ? type.startsWith('video/') : name.startsWith('data:video/') || VIDEO_NAME.test(name);
 const sources = new Map<string, Source>();
 const ASSET = 'asset:';
-const GONE: Source = { url: '', video: false };
-/** Media's file: its own URL, or an object URL for a kept file (url '' if it is gone). */
+/** Media's file: its own URL, or an object URL for a kept file (it throws when that file is gone). */
 export async function mediaSource(m: Media): Promise<Source> {
   if (!m.src.startsWith(ASSET)) return { url: m.src, video: isVideo('', m.src) };
   const id = m.src.slice(ASSET.length);
   const hit = sources.get(id);
   if (hit) return hit;
   const d = await db();
-  const blob = await new Promise<Blob | null>((res) => {
+  const blob = await new Promise<Blob | null>((res, rej) => {
     const r = d.transaction('files').objectStore('files').get(id);
     r.onsuccess = () => res(r.result instanceof Blob ? r.result : null);
-    r.onerror = () => res(null);
+    r.onerror = () => rej(r.error);
   });
-  if (!blob) return GONE;
+  if (!blob) throw new Error('its file is no longer kept in this browser');
   // the kept file's own type says what it is: the choice carries no second word for it
   const source = { url: URL.createObjectURL(blob), video: isVideo(blob.type, m.name) };
   sources.set(id, source);
@@ -67,10 +66,10 @@ export function release(src: string): void {
   sources.delete(id);
   URL.revokeObjectURL(hit.url);
 }
-/** A URL to show or play media ('' if a kept file is gone). */
+/** A URL to show or play media. */
 export const mediaUrl = async (m: Media): Promise<string> => (await mediaSource(m)).url;
 /** The largest video kept: it is stored as it is, so its size is the browser's to hold. */
-export const VIDEO_MAX_MB = 60;
+const VIDEO_MAX_MB = 60;
 /** Keep an image: a picture at most 1600 px on its long side, or a video as it is. */
 export async function imageMedia(file: File): Promise<Media> {
   if (isVideo(file.type, file.name)) {
@@ -88,12 +87,12 @@ export async function imageMedia(file: File): Promise<Media> {
   cv.height = Math.round(bmp.height * k);
   cv.getContext('2d')?.drawImage(bmp, 0, 0, cv.width, cv.height);
   const blob = await new Promise<Blob | null>((res) => cv.toBlob(res, 'image/jpeg', 0.88));
-  if (!blob) throw new Error(`Could not read ${file.name}`);
+  if (!blob) throw new Error('it could not be made into a picture');
   return { name: file.name, src: ASSET + (await putAsset(blob)) };
 }
-/** A video's first frame, as a picture's URL ('' if it cannot be read). */
+/** A video's first frame, as a picture's URL ('' when its pixels may not be read); it fails when the video cannot be. */
 export function firstFrame(url: string): Promise<string> {
-  return new Promise((res) => {
+  return new Promise((res, rej) => {
     const v = document.createElement('video');
     v.muted = true;
     v.playsInline = true;
@@ -109,17 +108,17 @@ export function firstFrame(url: string): Promise<string> {
         cv.getContext('2d')?.drawImage(v, 0, 0, cv.width, cv.height);
         out = cv.toDataURL('image/jpeg', 0.8);
       } catch {
-        // a video from elsewhere that does not allow its pixels to be read has no thumbnail
+        // quiet: a video from elsewhere that does not allow its pixels to be read has no thumbnail
       }
       v.removeAttribute('src');
       v.load();
       res(out);
     };
-    v.onerror = () => res('');
+    v.onerror = () => rej(v.error ?? new Error('the video could not be read'));
     v.src = url;
   });
 }
-/** Keep a sound, with its length. */
+/** Keep a sound, with its duration. */
 export async function soundMedia(file: File): Promise<Media> {
   // the bells are loaded when a sound is first kept, so this file reads without them (the tests do)
   const { ensureAudio } = await import('../bells/index.ts');

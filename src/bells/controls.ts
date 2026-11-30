@@ -310,7 +310,7 @@ interface Built {
 const built: Built[] = [];
 let malletNote: HTMLParagraphElement | null = null;
 
-export function buildControls(): void {
+function buildControls(): void {
   const root = $('controls');
   root.textContent = '';
   const secs = new Map<Section, HTMLDetailsElement>();
@@ -392,7 +392,7 @@ export function buildControls(): void {
   }
 }
 
-export function syncControls(): void {
+function syncControls(): void {
   const p = patch();
   const m = measured();
   for (const { c, row, input, out } of built) {

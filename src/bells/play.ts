@@ -1,6 +1,7 @@
 // Rendering in the worker, a cache of finished renders, and voices on the audio clock.
 // Rendering is linear in force, so renders are made at 0 dB and force is applied as gain.
 import workerSource from 'virtual:worker';
+import { fail } from '../dom.ts';
 import { type Audition, compile, DEFAULT_SHAPING, dbToLin, type Patch, type Plan } from '../engine/index.ts';
 import { ensureAudio, roomBuffer, started } from './audio.ts';
 import type { Reply, Request } from './protocol.ts';
@@ -11,7 +12,7 @@ export interface Pcm {
   R: F32 | null;
   rate: number;
 }
-export interface Job {
+interface Job {
   job: number;
   promise: Promise<Pcm>;
   length: number;
@@ -29,6 +30,13 @@ interface Running extends Job, Hooks {
   pcm: Pcm | null;
   resolve: (p: Pcm) => void;
   reject: (e: Error) => void;
+}
+
+/** A render stopped because it was asked to: not a failure, so it is never reported. */
+export class Cancelled extends Error {
+  constructor() {
+    super('cancelled');
+  }
 }
 
 export const emptyAudition = (): Audition => ({ muted: [], solo: [], ablate: [] });
@@ -63,9 +71,12 @@ function onReply(m: Reply): void {
       else j.reject(new Error('the render never began'));
       break;
     case 'error':
+      jobs.delete(m.job);
+      j.reject(new Error(m.message));
+      break;
     case 'cancelled':
       jobs.delete(m.job);
-      j.reject(new Error(m.type === 'error' ? m.message : 'cancelled'));
+      j.reject(new Cancelled());
       break;
   }
 }
@@ -78,9 +89,12 @@ function post(m: Request): void {
       e.preventDefault();
       worker?.terminate();
       worker = null;
+      const err = new Error(e.message || 'the render worker failed');
+      // its jobs' callers say so; with none running, it is said here
+      if (!jobs.size) fail('render the bell', err);
       for (const [id, j] of jobs) {
         jobs.delete(id);
-        j.reject(new Error(e.message || 'the render worker failed'));
+        j.reject(err);
       }
     };
   }
@@ -95,7 +109,6 @@ export function render(p: Patch, sampleRate: number, audition: Audition, hooks: 
     resolve = res;
     reject = rej;
   });
-  promise.catch(() => {});
   const entry: Running = {
     ...hooks,
     job,
@@ -172,7 +185,7 @@ export interface Voice {
   t0: number;
   /** seconds */
   length: number;
-  /** the Workshop slot it came from; null for a plain strike */
+  /** the slot it came from (B: a kin heard to compare); null for a plain strike */
   slot: 'A' | 'B' | null;
   job: Job | null;
 }
@@ -194,7 +207,7 @@ export function hush(fade = 2): void {
         try {
           s.stop();
         } catch {
-          // already stopped
+          // quiet: it had already stopped, which is what was asked
         }
       }
       cancel(v.job);
@@ -210,7 +223,7 @@ export function hush(fade = 2): void {
       try {
         s.stop(t + fade + 0.02);
       } catch {
-        // already stopped
+        // quiet: it had already stopped, which is what was asked
       }
     }
     cancel(v.job);
@@ -220,7 +233,7 @@ export function hush(fade = 2): void {
   }
 }
 
-export interface VoiceOptions {
+interface VoiceOptions {
   /** the loudness (RMS at unit force) to match it to, to compare bells; null: as it is */
   match: number | null;
   /** the room, unless ablated */
@@ -314,7 +327,8 @@ export function strikeAt(p: Patch, when: number): Voice | null {
   let plan: Plan;
   try {
     plan = compile(atUnitForce(p), ctx.sampleRate, emptyAudition());
-  } catch {
+  } catch (err) {
+    fail(`strike ${p.bell.name}`, err);
     return null;
   }
   const v = makeVoice(p, plan, { match: null, room: true, slot: null });

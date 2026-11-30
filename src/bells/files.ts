@@ -1,6 +1,6 @@
 // Bell files: patch files in and out, WAV export, and saving through the viewer or a download.
 
-import { $, el, reason, toast } from '../dom.ts';
+import { $, el, fail, reason, toast } from '../dom.ts';
 import {
   type Bits,
   cleanShaping,
@@ -18,7 +18,7 @@ import {
 import { DEFAULT_MALLET } from '../presets.ts';
 import { type Channels, peakOf, withRoom } from './audio.ts';
 import { about, minus, slug } from './format.ts';
-import { render } from './play.ts';
+import { Cancelled, render } from './play.ts';
 import { onChange, patch } from './state.ts';
 
 // ---------- files ----------
@@ -36,15 +36,17 @@ window.claude
   .then((d) => {
     downloads = (d as Downloads | null) ?? null;
   })
+  // quiet: outside the artifact viewer there is no downloads tool, and a download link does the job
   .catch(() => {});
-export async function saveFile(filename: string, blob: Blob): Promise<void> {
+async function saveFile(filename: string, blob: Blob): Promise<void> {
   if (downloads) {
     try {
       await downloads.save({ filename, data: blob });
       toast(`Saved ${filename}.`);
     } catch (e) {
-      const err = e as { code?: string; message?: string };
-      if (err.code !== 'declined') toast(`Could not save the file: ${reason(err.message ?? err.code ?? 'unknown')}.`);
+      // quiet when the person said no: declining is not a failure
+      const code = typeof e === 'object' && e && 'code' in e ? e.code : null;
+      if (code !== 'declined') fail('save the file', e);
     }
     return;
   }
@@ -104,7 +106,10 @@ function syncExport(): void {
   let plan: ReturnType<typeof compile>;
   try {
     plan = compile({ ...p, render: { maxSeconds: Number($('exMax').value) || 120 } }, rate);
-  } catch {
+  } catch (err) {
+    // said where the size would be: a recording of this bell cannot be made
+    $('exInfo').textContent = `Cannot be recorded: ${reason(err)}.`;
+    $('exInfo').title = '';
     return;
   }
   const room = p.shaping.room ?? 'dry';
@@ -169,8 +174,7 @@ async function exportWav(): Promise<void> {
     );
     await saveFile(`${name}.zip`, blob);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg !== 'cancelled') toast(`Could not make the recording: ${reason(e)}.`);
+    if (!(e instanceof Cancelled)) fail('make the recording', e);
   } finally {
     btn.disabled = false;
     btn.textContent = label;

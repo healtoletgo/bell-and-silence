@@ -1,7 +1,7 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, blurTarget, closest, el, KEY_OWNERS, reason, timeEl, toast } from '../dom.ts';
+import { $, blurTarget, closest, el, fail, KEY_OWNERS, timeEl, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
@@ -11,7 +11,7 @@ import { deleteAt, openEditor, openScore } from './edit.ts';
 import { landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
-import { baseOf, doc, doUndo, draftOf, isDraft, root, S, wasDamaged } from './store.ts';
+import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, root, S } from './store.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -68,10 +68,7 @@ function render(): void {
   } catch (err) {
     // a score kept before a limit existed: say so, and leave the way back open
     $('notation').textContent = '';
-    toast(`Could not lay out this score: ${reason(err)}.`, {
-      label: 'Undo',
-      run: doUndo,
-    });
+    fail('lay out this score', err, { label: 'Undo', run: doUndo });
   }
   renderCatalog();
   renderSheet();
@@ -226,5 +223,6 @@ export function installStudio(): void {
   panels.observe($('sheet'));
   panels.observe($('catalog'));
   render();
-  if (wasDamaged()) toast('Some kept scores could not be read. A copy of everything was kept in this browser.');
+  const damage = damageNote();
+  if (damage) toast(damage);
 }

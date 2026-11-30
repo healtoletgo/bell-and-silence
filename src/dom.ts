@@ -59,7 +59,7 @@ export const IDS = {
 } as const satisfies Record<string, keyof HTMLElementTagNameMap>;
 
 export type Id = keyof typeof IDS;
-export type ElementOf<K extends Id> = HTMLElementTagNameMap[(typeof IDS)[K]];
+type ElementOf<K extends Id> = HTMLElementTagNameMap[(typeof IDS)[K]];
 
 const found = new Map<Id, HTMLElement>();
 /** The page's element with this id, of the tag the table says. */
@@ -72,7 +72,6 @@ export function $<K extends Id>(id: K): ElementOf<K> {
   return e as ElementOf<K>;
 }
 
-/** A new element with a class and text. */
 /** Set a time (a duration or a position) as text, its unit letters in spans the stylesheet sets smaller. */
 export function setTime(node: HTMLElement, text: string): void {
   node.textContent = '';
@@ -100,6 +99,7 @@ export function timeEl<K extends keyof HTMLElementTagNameMap>(
   setTime(e, text);
   return e;
 }
+/** A new element with a class and text. */
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   cls?: string | null,
@@ -132,7 +132,6 @@ export function blurTarget(e: KeyboardEvent): void {
 }
 /** A message as a sentence: a capital and a period. */
 export const sentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1).replace(/\.+$/, '')}.`;
-/** A CSS custom property's value. */
 const leaving = new WeakMap<HTMLElement, number>();
 /** Show or hide a sheet with its slide: in, then `.open`; out, then `hidden` once the slide is done. */
 export function slide(node: HTMLElement, open: boolean): void {
@@ -158,6 +157,7 @@ export function slide(node: HTMLElement, open: boolean): void {
 }
 /** Whether a sheet is open or on its way open (not hidden, not sliding out). */
 export const shown = (node: HTMLElement): boolean => !node.hidden && node.classList.contains('open');
+/** A CSS custom property's value. */
 export const cssVar = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -175,9 +175,13 @@ export function ctx2d(cv: HTMLCanvasElement, opts?: CanvasRenderingContext2DSett
   return g;
 }
 
+/** A message's one button (Undo). */
+interface Action {
+  label: string;
+  run: () => void;
+}
 let toastTimer = 0;
-/** A short message at the bottom of the page; `action` adds a button (Undo). */
-export function toast(msg: string, action?: { label: string; run: () => void }): void {
+function show(msg: string, ms: number, action?: Action): void {
   const t = $('toast');
   t.textContent = action ? `${msg} ` : msg;
   if (action) {
@@ -190,5 +194,17 @@ export function toast(msg: string, action?: { label: string; run: () => void }):
   }
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t.classList.remove('show'), action ? 5000 : 3200);
+  // long enough to read: at least `ms`, and 60 ms a character
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), Math.max(ms, msg.length * 60));
+}
+/** A short message at the bottom of the page; `action` adds a button (Undo). */
+export function toast(msg: string, action?: Action): void {
+  show(msg, action ? 5000 : 3200, action);
+}
+/**
+ * Something went wrong: "Could not ‹act›: ‹reason›.", with the error's own words, so it can be
+ * reported. Every failure ends here (DESIGN.md, "When something goes wrong"); it stays longer.
+ */
+export function fail(act: string, err: unknown, action?: Action): void {
+  show(`Could not ${act}: ${reason(err)}.`, 10_000, action);
 }

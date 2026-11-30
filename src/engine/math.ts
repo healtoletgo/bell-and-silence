@@ -3,7 +3,6 @@ import type { Complex } from './types.ts';
 
 const LN1000 = Math.log(1000);
 export const gammaFromT60 = (t60: number): number => LN1000 / t60;
-export const t60FromGamma = (g: number): number => LN1000 / g;
 
 export const cx = (re: number, im: number): Complex => ({ re, im });
 export const cxPolar = (mag: number, ph: number): Complex => ({ re: mag * Math.cos(ph), im: mag * Math.sin(ph) });

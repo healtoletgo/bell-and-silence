@@ -1,4 +1,4 @@
-// The Workshop's pictures and tables: facts, the partials (spectrum), the ring (decay and wave),
+// A bell's pictures and tables (the folds of its sheet): facts, the partials (spectrum), the ring (decay and wave),
 // the mode table, and the ablation buttons.
 
 import { $, closest, cssVar, ctx2d, el, toast } from '../dom.ts';
@@ -27,7 +27,7 @@ import { audition, changed, onChange, patch, type Sort, setBell, state } from '.
 export const picturesShown = (): boolean => !$('bellmore').hidden;
 
 // ---------- facts ----------
-export function updateFacts(): void {
+function updateFacts(): void {
   const p = patch();
   const plan = state.plan;
   const f = $('numbers');
@@ -107,7 +107,7 @@ function pulseResponseDb(pulse: Float64Array, f: number, fs: number): number {
   });
   return linToDb(Math.hypot(re, im));
 }
-export function drawSpectrum(): void {
+function drawSpectrum(): void {
   syncAblate();
   if (!picturesShown()) return;
   const { g, w, h } = prep($('spectrum'));
@@ -551,7 +551,7 @@ function numberInput(field: string, step: string, value: string, label: string, 
   return i;
 }
 
-export function renderTable(): void {
+function renderTable(): void {
   const p = patch();
   const bell = p.bell;
   const aud = audition();

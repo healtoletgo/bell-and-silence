@@ -9,7 +9,7 @@ import { cosEase } from '../ease.ts';
 import type { Signals } from './scene.ts';
 import { css, mix, type RGB, rgb } from './sky.ts';
 
-export type BreathViz = 'light' | 'pond' | 'blossom' | 'wave' | 'orb';
+type BreathViz = 'light' | 'pond' | 'blossom' | 'wave' | 'orb';
 export const BREATH_VIZ: readonly { id: BreathViz; name: string }[] = [
   { id: 'light', name: 'Atmospheric light' },
   { id: 'pond', name: 'Pond' },

@@ -69,7 +69,7 @@ export function applyPatch(S: Store, id: string, p: Patch): void {
     if (!same(v, cur.shaping[k])) write(k, v);
   }
   if (p.mallet) for (const [k, v] of Object.entries(malletOwn(p.mallet)) as [PropKey, number][]) write(k, v);
-  // the name last: the Workshop hands back the name it was shown, which is a rename only if it
+  // the name last: a bell's sheet hands back the name it was shown, which is a rename only if it
   // is neither the derived name nor the prototype's
   const proto = obj(S, id).proto;
   const name = p.bell.name;

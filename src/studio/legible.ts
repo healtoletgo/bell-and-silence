@@ -42,7 +42,7 @@ export function sample(g: CanvasRenderingContext2D, box: DOMRect, origin: DOMRec
   try {
     data = g.getImageData(x, y, w, h).data;
   } catch {
-    // a picture from elsewhere that does not allow reading: the caller assumes the worst
+    // quiet: a picture from elsewhere that does not allow reading: the caller assumes the worst
     return null;
   }
   const cols = Math.min(w, 48);

@@ -4,7 +4,7 @@
 import { parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, reason, sentence, shown, slide, timeEl, toast } from '../dom.ts';
+import { $, el, fail, sentence, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
@@ -24,7 +24,7 @@ import { render, sheetOpen, ui } from './ui.ts';
 // ---------- the catalog ----------
 const ORDER: readonly Kind[] = ['bell', 'silence', 'score', 'text', 'image', 'sound'];
 /** Catalog prototypes by kind, built-ins before kept ones. */
-export function catalogIds(): string[][] {
+function catalogIds(): string[][] {
   const all = Object.values(S.builtin)
     .concat(Object.values(S.user))
     .filter((o) => o.catalog);
@@ -125,7 +125,7 @@ function importBell(): void {
     try {
       p = parsePatchFile(await file.text());
     } catch (e) {
-      toast(`Could not read that bell file: ${reason(e)}.`);
+      fail('read that bell file', e);
       return;
     }
     const id = mutate(
@@ -161,7 +161,7 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   contact: malletEditor,
   pitch: pitchEditor,
   ring: ringEditor,
-  duration: lengthEditor,
+  duration: durationEditor,
   choices: choicesEditor,
   repeat: repeatEditor,
   inhale: phaseEditor('inhale', 'Breathe in'),
@@ -404,7 +404,7 @@ function header(c: Ctx, place: Place): HTMLElement {
       {
         // a draft asks for the name to keep it under; anything else is kept under the name in its field
         label: draft ? 'Save as your own…' : 'Save as your own',
-        title: 'Keep it as one of yours, under a name',
+        title: 'Save it as one of yours, under a name',
         can: draft ? modified : !yours,
         run: () => {
           if (draft) return askName(name, c.path, K.freeName(S, c.kind, baseName));
@@ -540,7 +540,7 @@ function askName(nameEl: HTMLElement, path: number[], suggested: string): void {
     inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
   };
   fit();
-  const ok = iconButton('check', 'Keep it under this name', () => stop(true), 'iconbtn namecheck');
+  const ok = iconButton('check', 'Save it under this name', () => stop(true), 'iconbtn namecheck');
   // keep the field's focus: this press keeps it
   ok.addEventListener('pointerdown', (e) => e.preventDefault());
   let done = false;
@@ -733,7 +733,7 @@ function widener(): HTMLElement {
   return g;
 }
 // ---------- small controls ----------
-export function seg<T extends string>(
+function seg<T extends string>(
   options: readonly (readonly [string, T])[],
   current: T,
   onPick: (v: T) => void,
@@ -906,12 +906,11 @@ function ringEditor(c: Ctx): void {
     toX(builtValue(c, 'ring') || measure(bell).ring),
   );
 }
-/** Duration: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
 /**
  * Duration: one pill, typed in its own notation (20m, 5–10m, fill), with − and + stepping it (a
  * range moves whole). While it is typed in, what this kind takes is said under it.
  */
-function lengthEditor(c: Ctx): void {
+function durationEditor(c: Ctx): void {
   const len = K.resolve(S, c.id, 'duration');
   if (!len) return;
   const set = (v: Duration): void => c.edit((oid) => K.set(S, oid, 'duration', v));
@@ -1054,7 +1053,7 @@ function choicesEditor(c: Ctx): void {
             try {
               added.push(await read(file));
             } catch (err) {
-              toast(`Could not read ${file.name}: ${reason(err)}.`);
+              fail(`read ${file.name}`, err);
             }
           }
           if (added.length) setList([...list, ...added]);
@@ -1183,8 +1182,10 @@ function thumb(m: Media): HTMLElement {
   const img = el('img');
   img.alt = m.name;
   // a video's thumbnail is its first frame
-  void mediaSource(m).then(async ({ url, video }) => {
-    img.src = video ? await firstFrame(url) : url;
-  });
+  mediaSource(m)
+    .then(async ({ url, video }) => {
+      img.src = video ? await firstFrame(url) : url;
+    })
+    .catch((err: unknown) => fail(`show ${m.name}`, err));
   return img;
 }

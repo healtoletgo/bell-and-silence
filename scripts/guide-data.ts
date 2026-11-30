@@ -4,8 +4,8 @@
 
 export interface Token {
   name: string;
-  dark: string;
-  light: string;
+  night: string;
+  day: string;
 }
 export interface Use {
   value: string;
@@ -84,24 +84,19 @@ const byNumber = (a: string, b: string): number => px(a) - px(b);
 
 export function guideData(css: string): GuideData {
   const rules = rulesOf(css);
-  // tokens: the bare :root block is dark; the light block overrides
-  const dark = new Map<string, string>();
-  const light = new Map<string, string>();
+  // tokens: the bare :root block is night; the day block (theme.ts sets data-theme) overrides
+  const night = new Map<string, string>();
+  const day = new Map<string, string>();
   for (const r of rules) {
-    const target =
-      r.selector === ':root'
-        ? dark
-        : r.selector.includes('prefers-color-scheme: light') && r.selector.endsWith(')')
-          ? light
-          : null;
+    const target = r.selector === ':root' ? night : r.selector === ':root[data-theme="day"]' ? day : null;
     if (!target) continue;
     for (const [k, v] of r.decls) if (k.startsWith('--')) target.set(k, v);
   }
-  const tokens = [...dark].map(([name, d]) => ({ name, dark: d, light: light.get(name) ?? d }));
+  const tokens = [...night].map(([name, n]) => ({ name, night: n, day: day.get(name) ?? n }));
 
   // a token shows as its value and its name, so a literal beside the scale stands out
   const named = (v: string): string =>
-    v.replace(/var\((--[\w-]+)\)/g, (all, name: string) => (dark.has(name) ? `${dark.get(name)} · ${name}` : all));
+    v.replace(/var\((--[\w-]+)\)/g, (all, name: string) => (night.has(name) ? `${night.get(name)} · ${name}` : all));
   const fontSize = tally();
   const fontWeight = tally();
   const space = tally();

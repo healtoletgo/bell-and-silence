@@ -1,10 +1,10 @@
-import type { Section } from './catalog.ts';
 // The studio's view state: what is shown and selected. No objects live here (they are in store.ts).
+import type { Section } from './catalog.ts';
 import type { Drop } from './notation.ts';
 
-export type View = 'home' | 'editor';
+type View = 'home' | 'editor';
 /** The panel over the editor: none, the catalog strip, or the selected object's sheet. */
-export type Panel = 'none' | 'catalog' | 'sheet';
+type Panel = 'none' | 'catalog' | 'sheet';
 /** Where the notation's places are, as last drawn: what a drag can land on. */
 export interface Geometry {
   drops: Drop[];

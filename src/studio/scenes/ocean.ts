@@ -36,7 +36,6 @@ const GLINTS = (() => {
 /** The words' face (styles.css, .player .media p), read once: it does not change. */
 let face = '';
 
-/** A wave line's height at x: two sines running against each other, longer and taller when near. */
 /**
  * Each band's surface: a handful of swells, each with its own length, phase and pace, drawn from
  * a fixed seed as the glints are. Every swell travels and breathes (its height wanders) at its own

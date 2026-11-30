@@ -7,12 +7,12 @@ import type { Choice, Kind, Range, Repeat, Store } from './types.ts';
 
 const MAX_DEPTH = 64;
 /** Steps a layout may take; past it the score has too many repetitions to lay out, and says so. */
-export const MAX_LAYOUT_WORK = 1_000_000;
+const MAX_LAYOUT_WORK = 1_000_000;
 const EPS = 1e-9;
 const ZERO: Range = { min: 0, max: 0 };
 
 /** A fill: something whose duration is the time that is left. */
-export function isFill(S: Store, id: string): boolean {
+function isFill(S: Store, id: string): boolean {
   const k = kindOf(S, id);
   // a score that fills is a piece, laid out by its contents, never a gap (see isPiece)
   return !!k && k !== 'score' && KIND[k].durations.includes('fill') && resolve(S, id, 'duration') === 'fill';
@@ -31,7 +31,7 @@ export function exactOf(S: Store, id: string): number | null {
 
 // ---------- strikes: a bell after a bell waits a second ----------
 /** The least time between two strikes: ding, one Mississippi, ding. */
-export const STRIKE_GAP = 1;
+const STRIKE_GAP = 1;
 /**
  * Whether it begins (or, `end`, ends) with a strike: true for a bell, false for anything that
  * takes time (a silence, a sound), null for what takes none and is passed over (a text, an image,
@@ -63,7 +63,7 @@ function wraps(S: Store, id: string, depth = 0): boolean {
   return last === true && strikeEdge(S, id, false, depth) === true;
 }
 /** The wait after each of a score's contents: STRIKE_GAP where a strike is next struck after a strike. */
-export function strikeGaps(S: Store, id: string, depth = 0): number[] {
+function strikeGaps(S: Store, id: string, depth = 0): number[] {
   const list = contents(S, id);
   const gaps = list.map(() => 0);
   list.forEach((c, i) => {
@@ -91,8 +91,8 @@ export function isElastic(S: Store, id: string): boolean {
 }
 
 /**
- * How long something that is not a score lasts, from the kind table: its length if the kind has
- * one (a fill is 0 to forever), else the length of the choice it makes if its choices are timed,
+ * How long something that is not a score lasts, from the kind table: its duration if the kind has
+ * one (a fill is 0 to forever), else the duration of the choice it makes if its choices are timed,
  * else an instant (a strike).
  */
 function leafRange(S: Store, id: string): Range {
@@ -113,7 +113,7 @@ function leafRange(S: Store, id: string): Range {
 const choiceLength = (c: Choice): number => (typeof c === 'object' ? (c.duration ?? 0) : 0);
 
 /** An iteration's fixed length: fills take nothing, bounded inner repeats run to their limit, unbounded once. */
-export function iterRange(S: Store, id: string, depth = 0): Range {
+function iterRange(S: Store, id: string, depth = 0): Range {
   if (depth > MAX_DEPTH) return ZERO;
   let min = 0;
   let max = 0;
@@ -160,7 +160,7 @@ export function range(S: Store, id: string): Range {
 }
 
 // ---------- layout ----------
-export type ItemKind = Kind | 'fill';
+type ItemKind = Kind | 'fill';
 export interface Item {
   path: number[];
   id: string;
@@ -184,7 +184,7 @@ export interface Item {
   /** which entry of its list was chosen, when the choice decides the length (a sound) */
   chosen?: number;
 }
-export interface PlayEvent {
+interface PlayEvent {
   t: number;
   kind: Kind;
   id: string;
@@ -206,7 +206,7 @@ export interface Layout {
    */
   closingAt: number | null;
 }
-export interface LayoutOptions {
+interface LayoutOptions {
   /** given only when playing: random lengths are drawn; without it the maximum is used and marked unknown */
   draw?: (id: string, r: Range) => number;
   /** a random choice from a text/image/sound list (play) */

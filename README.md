@@ -11,29 +11,38 @@ one renderer plays them all.
 
 ## Practising
 
-- **Open** a practice: Sit, Morning sit, Guided sit, Open eyes, or one you kept. Set its length
-  at the top and press play.
+- **Open** a practice from Home: Sit, Breathe, Short reset, Sit with a halfway bell, Body scan,
+  Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing, Sit with micropractices,
+  or one of your own. Set its **Duration** at the top and press Play.
+- **Duration** is one pill, − value ▾ +. Type `20m`, `1h 30m`, a range such as `20–30m`, or
+  `fill`; or choose the form from ▾ (Exactly, Between, Fill). A practice of a range takes a
+  duration between its ends, chosen each time it is played.
 - **Time bends around the bells.**
-  - A silence set to *fill the time* stretches or shrinks, so the closing bell always lands at
-    the end.
-  - Reminders in a brace repeat as many whole times as fit, up to their count (5× means up to
-    five).
+  - A silence that *fills* stretches or shrinks, so the closing bell always lands at the end.
+  - A repeat plays as many whole times as fit, up to its count (5× means up to five; ∞, as many
+    as fit).
   - A silence of *2–5 min* is chosen by chance each time.
-- **Playing** shows a quiet sky. The sun crosses it over the length of the practice and sets
-  behind the hills at the end. When a bell strikes, sound arcs rise from the sun. Close with ×.
+  - The timeline marks START and END with their times. A duration too short is drawn on the
+    score: a red bar where it ends, what cannot do its job in red, and Play red and disabled.
+- **Playing** shows a quiet sky, by day or by night. By day the sun crosses it over the practice
+  and sets at the end; by night tonight's moon does. When a bell strikes, sound arcs rise from
+  it. Close with ×.
+- **Day and night:** the sun or moon at the top right of Home switches the app's colours and the
+  sky a session plays under. Until it is used, the device decides.
 
 ## Composing
 
 - **Add** with +: tap a piece to add it before the closing bell, or drag it to the exact place,
-  including inside a brace.
-- **Tap** any piece to change it. Every piece is *based on* one in the catalog and remembers
-  only what you changed: a • marks a change, and Restore takes it back. Choose another *Based
-  on* to start that piece afresh.
-- **Move** a piece by dragging it. Drag it onto the trash to remove it.
-- **Keep** saves any piece, or the whole practice, to the catalog, so other practices can use
-  it.
-- **Bells** opens the bell instrument: strike a bell on its disc, choose a mallet, and shape
-  it in the Workshop (pitch, ring, brightness, shimmer, the room, and every partial).
+  including inside a score within the score.
+- **Tap** any piece to open its sheet. Every piece is *based on* one in the catalog and keeps
+  only what you change: a dot marks a changed property (tap it to restore that one), and the
+  strip of its kin under the name chooses another to be based on.
+- **More (…)**, beside Play on a practice and in every sheet, holds Save as your own, Restore,
+  Duplicate and Delete. A built-in you change becomes a draft until you save it under a name.
+- **Move** a piece by its grip (the six dots beside the selected one). Drag it onto the trash to
+  delete it. Every change can be undone (Ctrl/⌘-Z, or Undo in its message).
+- **Bells** are pieces too: a bell's sheet strikes it with Play, and its folds hold the rest (Tone,
+  Room, Partials, Pictures, File). The Bells section's + imports a bell file.
 
 ## Running it
 
@@ -59,9 +68,9 @@ playback audio session.
 ```sh
 npm run check     # types, lint, tests and the build, timed against a 2-minute budget
 npm run typecheck # tsc, every strict option on
-npm run lint      # Biome: TypeScript, CSS and the page's HTML; warnings fail
+npm run lint      # Biome: TypeScript, JSON, CSS and the HTML (linted, not formatted); warnings fail
 npm run format    # Biome's fixes and formatting
-npm test          # node:test, about half a second
+npm test          # node:test, about a second
 ```
 
 `check` runs in about a second. It says when it goes over its budget, and it fails if any check
@@ -76,9 +85,11 @@ The tests cover:
   - copying an inherited list on its first edit
   - cycles, and "as many as fit" surviving being kept
   - the spec's 30-minute example (bells at 0:00, 6:30, 10:30, 14:30, 18:30, 22:30 and 30:00)
-  - end anchoring, random lengths, and repeats inside repeats
-- **The catalog:** every built-in derives from a kind, and every practice fits its length.
+  - end anchoring, random durations, and repeats inside repeats
+- **The catalog:** every built-in derives from a kind, and every practice fits its duration.
 - **The page:** every element the code looks up by id is in the page once, with the right tag.
+- **Failures:** no catch drops an error without a `quiet:` comment saying why (DESIGN.md, "When
+  something goes wrong").
 
 ## How it is made
 
@@ -103,15 +114,18 @@ The tests cover:
     4. The closing content is anchored to the end.
 - `src/catalog.ts` and `src/presets.ts`: the built-in bells, silences, texts, images and
   practices.
-- `src/bells/`: the bell instrument and its Workshop:
-  - `audio` (the context, the iOS unlock), `play` (the render worker, the cache, voices)
-  - `state` (slots and the change pipeline)
-  - `controls`, `views` (pictures and the mode table), `library` (kept bells, files, export)
-  - `disc`, the strike disc
-- `src/studio/`: the home page, the practice editor (`notation`), the catalog and property sheet
-  (`sheet`), drag and drop, media, the player, and the store with undo.
-- `src/dom.ts`: every element id in the page with its tag; `src/page.html` and
-  `src/styles.css`.
+- `src/bells/`: the bells, shown and struck in a sheet:
+  - `audio` (the context, the volumes, the iOS unlock), `play` (the render worker, the cache,
+    voices), `worker` and `protocol` (the worker and its messages)
+  - `state` (the bell shown and the change pipeline), `strike`
+  - `controls`, `views` (pictures and the mode table), `files` (bell files in, recordings out)
+- `src/physio/`: the simulated breath and heartbeat that a practice's breaths guide.
+- `src/studio/`: Home, the practice editor (`notation`), the catalog and the sheet (`sheet`),
+  drag and drop, media, the player with its scenes and sky, and the store with undo.
+- `src/dom.ts`: every element id in the page with its tag, the toast, and `fail` (every failure's
+  message); `src/uncaught.ts` the last resort for anything not caught; `src/page.html`,
+  `src/head.html` and `src/styles.css`.
+- `src/guide/`: the style guide, built from the app itself (dist/site/guide).
 - `scripts/build.ts` and `scripts/check.ts`: the build and the checks, in TypeScript too.
 - `DESIGN.md`: the words, kinds and rules, and the reasons for them, including the brand.
 

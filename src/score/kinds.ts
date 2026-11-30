@@ -1,4 +1,4 @@
-// The kind table: each kind's properties, defaults, length forms and choices, declared once.
+// The kind table: each kind's properties, defaults, duration forms and choices, declared once.
 // The six roots are built from it; the sheet, the layout and every check read it.
 import { DEFAULT_SHAPING, isBell, MALLET_BOUNDS, ROOMS, type RoomName } from '../engine/index.ts';
 import { DEFAULT_MALLET } from '../presets.ts';
@@ -17,7 +17,7 @@ import {
 } from './types.ts';
 
 export type DurationForm = 'exact' | 'between' | 'fill';
-export interface KindSpec {
+interface KindSpec {
   /** the kind's plural noun, for labels ("Texts" is the label of a text's choices) */
   plural: string;
   /** the root's own values: every property the kind has */
@@ -107,7 +107,7 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
   },
   score: {
     plural: 'Scores',
-    // a score's length is its allotment when it is played as the whole
+    // a score's duration is the time it is given when it is played as the whole
     defaults: { icon: 'score', contents: [], repeat: null, duration: exact(20 * 60) },
     sheet: ['duration', 'repeat'],
     // exact: a practice, its allotment when played whole; fill: a piece, it takes the time its place gives it

@@ -25,14 +25,14 @@ const G: Readonly<Record<string, string>> = {
 };
 const glyphSvg = (name: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
-/** An object's glyph: its icon, or its kind's. */
 /** The dot that marks a thing changed here: hovered, it says what was changed. */
-export function modDot(id: string, cls = ''): HTMLSpanElement {
+function modDot(id: string, cls = ''): HTMLSpanElement {
   const dot = el('span', `moddot ${cls}`.trim());
   const said = K.changesSaid(S, id);
   if (said.length) dot.dataset['tip'] = `Changed\n${said.map((x) => `· ${x}`).join('\n')}`;
   return dot;
 }
+/** An object's glyph: its icon, or its kind's. */
 export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const g = el('span', 'glyph');
   const k = K.kindOf(S, id);
@@ -58,9 +58,8 @@ export const landscape = window.matchMedia('(orientation: landscape)');
 
 // ---------- the header ----------
 export let lastLayout: Layout | null = null;
-/** The laid-out item at a path in the score on screen, if there is one. */
 /** What the score calls the thing at a path, in its rows, its sheet and its messages: a silence by
- * its own name, else by its length; anything else by its name. */
+ * its own name, else by its duration; anything else by its name. */
 export function titleAt(id: string, path: readonly number[]): string {
   if (K.kindOf(S, id) !== 'silence' || K.obj(S, id).own.name) return K.displayName(S, id);
   const it = laidOut(path);
@@ -83,12 +82,13 @@ const rangeSaid = (r: K.Range): string => {
   const t = K.fmtRange(r);
   return /\d[hms].*–/.test(t) ? t.replace('–', '\n–') : t;
 };
+/** The laid-out item at a path in the score on screen, if there is one. */
 export function laidOut(path: readonly number[]): Item | null {
   let it: Item | undefined = lastLayout?.item;
   for (const i of path) it = it?.children?.[i];
   return it ?? null;
 }
-/** The page's head: the open score laid out at its length, then its sheet drawn there. */
+/** The page's head: the open score laid out at its duration, then its sheet drawn there. */
 export function renderHeader(): void {
   const r = root();
   lastLayout = K.layout(S, r, durationOf(r));
@@ -320,7 +320,7 @@ export function renderNotation(): Geometry {
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
   svg.setAttribute('aria-hidden', 'true');
-  // where a length too short ends (set once the rows are known): the line past it is drawn red
+  // where a duration too short ends (set once the rows are known): the line past it is drawn red
   let endAt: number | null = null;
   const line = (m1: number, m2: number, sel = false, faint = false): void => {
     if (endAt != null && !faint && m2 > endAt + 0.5) {
@@ -394,12 +394,12 @@ export function renderNotation(): Geometry {
     // the start and the end say so above their times (when the time is too short, its end is the bar's)
     if (t === 0) st.dataset['word'] = 'start';
     else if (L.fits && Math.round(t) === Math.round(L.item.len)) st.dataset['word'] = 'end';
-    // the start and the end matter most after the end of a length too short
+    // the start and the end matter most after the end of a duration too short
     stamps.push({ m, st, rank: t === 0 || key === 'end' ? Math.max(rank, 2) : rank, w: textWidth(text, '--t-body') });
   };
   /**
    * Each time where it falls, unless it would be drawn over one that matters more (the end of a
-   * length too short, then the start and the end, then the earlier): that one is left out.
+   * duration too short, then the start and the end, then the earlier): that one is left out.
    */
   const placeStamps = (): void => {
     const kept: { lo: number; hi: number }[] = [];
@@ -431,7 +431,7 @@ export function renderNotation(): Geometry {
     s.style.textOverflow = 'ellipsis';
     ann.appendChild(s);
   };
-  // a length too short: the score is drawn at what it needs, and the end where the length falls;
+  // a duration too short: the score is drawn at what it needs, and the end where the duration falls;
   // what begins at or after the end, or runs past it, cannot do its job and is drawn red
   // too short: it is too short at its shortest
   const given = durationOf(root()).min;
@@ -555,7 +555,7 @@ export function renderNotation(): Geometry {
     stamps.push({ m, st, rank: 2, w: textWidth(text, '--t-body') });
   }
   if (endAt != null) {
-    // the end, where the length falls: a bar across the line, stamped with the length
+    // the end, where the duration falls: a bar across the line, stamped with the duration
     const a = P(endAt, axis - 16);
     const b = P(endAt, axis + 16);
     const bar = document.createElementNS(SVG, 'line');

@@ -57,7 +57,7 @@ const LEVELS = [
   'restlessness',
 ] as const;
 type Level = (typeof LEVELS)[number];
-export type Levels = Record<Level, number>;
+type Levels = Record<Level, number>;
 /** Seconds each level takes to settle. */
 const GLIDE: Levels = {
   arousal: 20,
@@ -77,7 +77,7 @@ const RESTING: Levels = {
 };
 
 /** Seconds of inhale, hold full, exhale, hold empty. */
-export type Timing = readonly [number, number, number, number];
+type Timing = readonly [number, number, number, number];
 /** Everything a body can be told. What is not set, the body makes from its levels and who it is. */
 export interface Settings extends Levels {
   timing: Timing;
@@ -95,7 +95,7 @@ export interface Settings extends Levels {
   coherence: number;
 }
 /** Values to set; null gives one back to the body. */
-export type Given = { [K in keyof Settings]?: Settings[K] | null };
+type Given = { [K in keyof Settings]?: Settings[K] | null };
 
 const UNIT = [0, 1] as const;
 const RANGE: Record<Exclude<keyof Settings, 'timing' | 'inhaleShape' | 'exhaleShape'>, readonly [number, number]> = {
@@ -126,7 +126,7 @@ function check(key: keyof Settings, v: Settings[keyof Settings]): void {
 }
 
 /** Who a body is: what stays the same for a seed, whatever state it is in. */
-export interface Identity {
+interface Identity {
   restingHeartRate: number;
   restingBreathRate: number;
   restingDepth: number;
@@ -186,7 +186,7 @@ export interface BreathPattern {
   exhale: number;
   holdOut: number;
 }
-export type BreathPhase = 'inhale' | 'holdFull' | 'exhale' | 'holdEmpty';
+type BreathPhase = 'inhale' | 'holdFull' | 'exhale' | 'holdEmpty';
 export interface PhysioFrame {
   breath: {
     /** 0 empty .. 1 full */
@@ -212,7 +212,7 @@ export interface PhysioEvent {
 }
 
 /** One interval between beats, ending at t. */
-export interface Interval {
+interface Interval {
   t: number;
   ms: number;
 }
@@ -240,7 +240,7 @@ interface Beat {
   strength: number;
 }
 /** How a body starts, other than at rest: for its calibration, which runs a second body, and the checks. */
-export interface Init {
+interface Init {
   given?: Partial<Settings>;
   levels?: Levels;
   /** a fixed scale of interval variation, in place of calibration */

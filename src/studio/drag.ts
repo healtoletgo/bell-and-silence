@@ -78,7 +78,7 @@ function startDrag(source: Source, ev: PointerEvent, node: HTMLElement): void {
   try {
     document.documentElement.setPointerCapture(ev.pointerId);
   } catch {
-    // fine: the window still hears the pointer
+    // quiet: capture is a nicety; without it the window still hears the pointer
   }
   if ('proto' in source && ui.panel === 'catalog') {
     // the catalog gets out of the way

@@ -1,5 +1,5 @@
 <title>Bell &amp; Silence</title>
-<script>/* day or night, before the first paint: as kept (src/theme.ts), else as the device prefers */(()=> {var d=document.documentElement,t=null;try{t=localStorage.getItem('bellsynth.theme')}catch{}d.dataset.theme=t==='day'||t==='night'?t:matchMedia('(prefers-color-scheme: light)').matches?'day':'night'})();</script>
+<script>/* day or night, before the first paint: as kept (src/theme.ts), else as the device prefers */(()=> {var d=document.documentElement,t=null;try{t=localStorage.getItem('bellsynth.theme')}catch{/* quiet: before the page exists; unreadable, the device decides, and keeping it again says why */}d.dataset.theme=t==='day'||t==='night'?t:matchMedia('(prefers-color-scheme: light)').matches?'day':'night'})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Lato:ital,wght@0,300;0,400;0,700;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">

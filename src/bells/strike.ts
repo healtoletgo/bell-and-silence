@@ -1,10 +1,12 @@
 // Striking: a bell sounds now, its strikes overlapping. After an edit it is rendered quietly ahead,
 // so the next strike is ready and the pictures show it.
 
+import { fail } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ensureAudio, sampleRate } from './audio.ts';
 import {
   atUnitForce,
+  Cancelled,
   cached,
   cancel,
   keyOf,
@@ -18,6 +20,11 @@ import {
 } from './play.ts';
 import { audition, compileView, onChange, patch, type Slot, state } from './state.ts';
 import { drawDecay, drawWave, picturesShown } from './views.ts';
+
+/** A render that failed is said; one that was cancelled was asked for. */
+const reportRender = (err: unknown): void => {
+  if (!(err instanceof Cancelled)) fail('render the bell', err);
+};
 
 function showRender(r: Pcm): void {
   state.pcm = r;
@@ -50,7 +57,7 @@ function prefetch(): void {
           showRender(r);
         }
       })
-      .catch(() => {});
+      .catch(reportRender);
   }, 200);
 }
 
@@ -89,8 +96,9 @@ export function strike(slot: Slot, match: number | null = null): void {
       remember(key, r);
       if (p === patch()) showRender(r);
     })
-    .catch(() => {
+    .catch((err: unknown) => {
       v.stopped = true;
+      reportRender(err);
     })
     .finally(() => releaseIfSilent(v));
 }

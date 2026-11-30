@@ -4,6 +4,7 @@
 // catalog's Rolling hills (image:hills), not a copy of it. Scenes change by crossfade, emerge
 // from black at the start and dissolve to black at the end; nothing changes abruptly (ease.ts).
 
+import { fail } from '../dom.ts';
 import { cosEase, type Eased, eased, toward } from '../ease.ts';
 import type { Media } from '../score/index.ts';
 import { drawBreathViz } from './breathviz.ts';
@@ -24,7 +25,7 @@ const DRAWN = {
   space: drawSpace,
   earth: drawEarth,
 } satisfies Record<string, Renderer>;
-export type DrawnName = keyof typeof DRAWN;
+type DrawnName = keyof typeof DRAWN;
 
 // ---------- what a choice draws: the one parse of a scene src ----------
 export type SceneSpec =
@@ -136,9 +137,12 @@ function pictureOf(m: Media): Picture | null {
   if (hit && typeof hit !== 'string') return hit;
   if (hit) return null;
   pictures.set(m.src, 'loading');
-  const failed = (): void => void pictures.set(m.src, 'failed');
+  // a picture that fails is said once, then left out (it is not fetched again)
+  const failed = (err: unknown): void => {
+    pictures.set(m.src, 'failed');
+    fail(`show ${m.name}`, err);
+  };
   void mediaSource(m).then(({ url, video }) => {
-    if (!url) return failed();
     // a picture from elsewhere must allow its pixels to be read, or the words cannot see it
     const elsewhere = /^https?:/.test(url);
     if (video) {
@@ -149,14 +153,14 @@ function pictureOf(m: Media): Picture | null {
       v.preload = 'auto';
       if (elsewhere) v.crossOrigin = 'anonymous';
       v.onloadeddata = () => pictures.set(m.src, v);
-      v.onerror = failed;
+      v.onerror = () => failed(v.error ?? new Error('the video could not be read'));
       v.src = url;
       return;
     }
     const img = new Image();
     if (elsewhere) img.crossOrigin = 'anonymous';
     img.onload = () => pictures.set(m.src, img);
-    img.onerror = failed;
+    img.onerror = () => failed(new Error('the picture could not be read'));
     img.src = url;
   }, failed);
   return null;
@@ -173,6 +177,7 @@ function drawPicture(g: CanvasRenderingContext2D, m: Media, s: Signals): void {
   if (video) {
     // reduced motion: the video is its first frame, still
     if (s.still) pic.pause();
+    // quiet: a play refused now (paused while it began) is tried again on the next frame
     else if (pic.paused) void pic.play().catch(() => {});
   }
   const at = video
@@ -195,9 +200,9 @@ export function drawScene(g: CanvasRenderingContext2D, spec: SceneSpec, s: Signa
 
 // ---------- the compositor ----------
 /** How long scenes take: emerging from black, crossfading, dissolving at the end (seconds). */
-export const EMERGE = 8;
+const EMERGE = 8;
 export const CROSSFADE = 8;
-export const DISSOLVE = 12;
+const DISSOLVE = 12;
 interface Layer {
   key: string;
   spec: SceneSpec;

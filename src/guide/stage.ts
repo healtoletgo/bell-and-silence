@@ -3,6 +3,7 @@
 //   #s=editor&id=score:work-rest[&sel=0.1][&panel=sheet|catalog][&q=kind]
 //   #s=player&id=score:sit
 import './env.ts';
+import '../uncaught.ts';
 import { installInstrument } from '../bells/index.ts';
 import * as K from '../score/index.ts';
 import { openEditor } from '../studio/edit.ts';

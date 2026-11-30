@@ -1,14 +1,16 @@
 // The studio's objects: where they are kept, the working score, and undo. Every change goes
 // through mutate(). Saved objects are read through the property table and migrated once.
 import { builtins } from '../catalog.ts';
-import { reason, sentence, toast } from '../dom.ts';
+import { fail, reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import type { Obj, Own, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { render, ui } from './ui.ts';
 
-/** The key the objects are kept under; the name stays so saved scores keep opening. */
-/** Version 2 is kept under its own key, so an older build never misreads it (version 1 is left as it was). */
+/**
+ * The key the objects are kept under; the name stays so saved scores keep opening. Version 2 on
+ * is kept under its own key, so an older build never misreads it (version 1 is left as it was).
+ */
 const STORE = 'bellsynth.objects.v2';
 const STORE_V1 = 'bellsynth.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
@@ -25,14 +27,15 @@ interface Saved {
 }
 
 // ---------- reading what was kept ----------
-let damaged = false;
+/** What went wrong reading what was kept, said once the page is up; null when nothing did. */
+let damage: string | null = null;
 /** What was kept, untouched, when it could not all be read: nothing is thrown away silently. */
-function keepDamaged(raw: string | null): void {
-  damaged = true;
+function keepDamaged(raw: string | null, what: string): void {
   try {
     if (raw) localStorage.setItem(`${STORE}.damaged`, raw);
-  } catch {
-    // nowhere to put it
+    damage = `${what} A copy of everything was kept in this browser.`;
+  } catch (err) {
+    damage = `${what} No copy could be kept: ${reason(err)}.`;
   }
 }
 /** Built-ins that were taken out, and the one each gave its place to. */
@@ -49,8 +52,7 @@ function readSaved(): Saved | null {
     const version = typeof x['version'] === 'number' ? x['version'] : 1;
     if (version > VERSION) {
       // kept by a newer Bell & Silence: leave it alone rather than misread it
-      keepDamaged(raw);
-      toast('Your scores were kept by a newer version of Bell & Silence; this one cannot read them.');
+      keepDamaged(raw, 'Your scores were kept by a newer version of Bell & Silence; this one cannot read them.');
       return null;
     }
     const user: Record<string, Obj> = {};
@@ -69,8 +71,8 @@ function readSaved(): Saved | null {
       };
     }
     return { version, user, root: typeof x['root'] === 'string' ? x['root'] : null };
-  } catch {
-    keepDamaged(raw);
+  } catch (err) {
+    keepDamaged(raw, `Your kept scores could not be read: ${reason(err)}.`);
     return null;
   }
 }
@@ -87,6 +89,7 @@ function repair(S: K.Store): boolean {
       try {
         kind = K.hasCycle(S, id) ? null : K.kindOf(S, id);
       } catch {
+        // quiet: an object whose kind cannot be read is dropped, and the dropping is said
         kind = null;
       }
       const o = S.user[id];
@@ -113,9 +116,9 @@ function repair(S: K.Store): boolean {
 const saved = readSaved();
 export const S = K.createStore(builtins, saved?.user ?? {});
 if ((saved?.version ?? VERSION) < 3) K.untimeMedia(S);
-if (repair(S)) keepDamaged(localStorage.getItem(STORE));
-/** Whether some of what was kept could not be read (a copy is kept beside it). */
-export const wasDamaged = (): boolean => damaged;
+if (repair(S)) keepDamaged(localStorage.getItem(STORE), 'Some kept scores could not be read.');
+/** What could not be read of what was kept, as sentences to show; null when all of it was read. */
+export const damageNote = (): string | null => damage;
 
 // ---------- the working score ----------
 export const doc = {
@@ -156,21 +159,20 @@ export function root(): string {
   if (!doc.root) throw new Error('no score is open');
   return doc.root;
 }
-/** A score's allotment in seconds when it is played as the whole. */
 /** The duration a score is given when it is played as the whole: its own (exact or a range); 0 for a piece. */
 export const durationOf = (id: string): K.Range => {
   const v = K.resolve(S, id, 'duration');
   return v && v !== 'fill' ? v : { min: 0, max: 0 };
 };
-/** The sentence for a score that does not fit its length. */
+/** The sentence for a score that does not fit its duration. */
 export const needsText = (required: number): string => `needs at least ${K.fmtSeconds(Math.ceil(required))}`;
 
 export function persist(): void {
   try {
     K.collect(S, doc.root ? [doc.root] : []);
     localStorage.setItem(STORE, JSON.stringify({ version: VERSION, user: S.user, root: doc.root } satisfies Saved));
-  } catch {
-    toast('Could not keep your scores in this browser.');
+  } catch (err) {
+    fail('keep your scores in this browser', err);
   }
 }
 
@@ -188,7 +190,7 @@ function restoreSnap(j: string): void {
   doc.root = x.root;
 }
 /** The object at a path from the root, if there is one. */
-export function validPath(path: readonly number[]): boolean {
+function validPath(path: readonly number[]): boolean {
   if (!doc.root) return false;
   const id = K.at(S, doc.root, path);
   return !!(id && K.get(S, id));
@@ -202,12 +204,12 @@ export function doUndo(): void {
   render();
 }
 /** Why a score cannot be laid out, or null when it can. */
-export function layoutError(id: string): string | null {
+function layoutError(id: string): string | null {
   try {
     K.layout(S, id, durationOf(id));
     return null;
   } catch (err) {
-    return err instanceof Error ? err.message : String(err);
+    return reason(err);
   }
 }
 /** Try an edit, let `draw` show the result, then put everything back: the drop preview. False when refused. */
@@ -220,6 +222,7 @@ export function preview(fn: () => K.At, draw: (at: K.At) => void): boolean {
     draw(at);
     return true;
   } catch {
+    // quiet: a probe of whether a drop would be taken; one refused shows nothing and does nothing
     return false;
   } finally {
     restoreSnap(before);
@@ -274,15 +277,18 @@ export function keepBell(p: Patch, name: string): string {
 if (!saved) {
   try {
     const old = JSON.parse(localStorage.getItem(OLD_LIBRARY) ?? '[]') as Patch[];
+    const lost: string[] = [];
     for (const p of old) {
+      // one unreadable bell does not stop the rest; it is named below
       try {
         keepBell(p, K.freeName(S, 'bell', p.bell.name));
-      } catch {
-        // one unreadable bell does not stop the rest
+      } catch (err) {
+        lost.push(`${p.bell?.name ?? 'a bell'} (${reason(err)})`);
       }
     }
     if (old.length) persist();
-  } catch {
-    // nothing to move
+    if (lost.length) damage = `Some of your kept bells could not be moved: ${lost.join(', ')}.`;
+  } catch (err) {
+    damage = `Your kept bells could not be read: ${reason(err)}.`;
   }
 }

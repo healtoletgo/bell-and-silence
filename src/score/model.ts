@@ -18,7 +18,6 @@ export function createStore(builtins: readonly Obj[], user: Record<string, Obj> 
 
 export const get = (S: Store, id: string | null | undefined): Obj | null =>
   id == null ? null : (S.user[id] ?? S.builtin[id] ?? null);
-export const isBuiltin = (S: Store, id: string): boolean => !S.user[id] && !!S.builtin[id];
 
 /** The object, which must exist. */
 export function obj(S: Store, id: string): Obj {
@@ -131,7 +130,7 @@ function sameTree(S: Store, a: string, b: string): boolean {
   const ly = contents(S, b);
   return lx.length === ly.length && lx.every((c, i) => sameTree(S, c, ly[i] ?? ''));
 }
-export const ownKeys = (o: Own): PropKey[] => Object.keys(o) as PropKey[];
+const ownKeys = (o: Own): PropKey[] => Object.keys(o) as PropKey[];
 
 /** The keys it changes: its own values, except a contents list that is only a copy of the inherited one. */
 export function changedKeys(S: Store, id: string): PropKey[] {

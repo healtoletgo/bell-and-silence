@@ -1,4 +1,4 @@
-/* Layout: one bell in a dim room. Name, disc, mallets, bells; the Workshop is a sheet behind a door. */
+/* The page: Home, the practice editor with its sheets (a bell's details fold down its sheet), the player. */
 :root {
   /* the pace of everything that moves between places: unhurried, easing in and out */
   --calm: 0.55s cubic-bezier(0.45, 0, 0.25, 1);

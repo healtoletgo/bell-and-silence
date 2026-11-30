@@ -1,5 +1,6 @@
 // The audio context, the master gain and the level meter. On iOS every browser is WebKit, where
 // Web Audio is silenced by the ring/silent switch and a context starts suspended until a touch.
+import { fail } from '../dom.ts';
 import { type Eased, eased, toward } from '../ease.ts';
 import { DEFAULT_SHAPING, dbToLin, linToDb, type Patch, type RoomName, roomImpulse } from '../engine/index.ts';
 import { clamp01 } from '../engine/math.ts';
@@ -15,7 +16,6 @@ interface Audio {
   analyser: AnalyserNode;
 }
 let audio: Audio | null = null;
-let masterDb = 0;
 /** A channel's volume in dB; at VOLUME_MIN it is silent. Kept between visits. */
 export const VOLUME_MIN = -40;
 const VOLUMES_KEY = 'bellsilence.volumes';
@@ -30,12 +30,12 @@ function readVolumes(): Partial<Record<Channel, number>> {
       if (typeof db === 'number' && Number.isFinite(db)) out[c] = Math.min(0, Math.max(VOLUME_MIN, db));
     }
     return out;
-  } catch {
+  } catch (err) {
+    fail('read your kept volumes', err);
     return {};
   }
 }
 const volumeGain = (db: number): number => (db <= VOLUME_MIN ? 0 : dbToLin(db));
-const listeners: (() => void)[] = [];
 
 interface NavigatorWithSession {
   audioSession?: { type: string };
@@ -53,7 +53,7 @@ export function ensureAudio(): Audio {
     try {
       session.type = 'playback';
     } catch {
-      // older WebKit
+      // quiet: a probe; an older WebKit has no audio session to set, and the silent <audio> below does its job
     }
   }
   if (!audio) {
@@ -65,7 +65,6 @@ export function ensureAudio(): Audio {
     blip.connect(ctx.destination);
     blip.start(0);
     const master = ctx.createGain();
-    master.gain.value = dbToLin(masterDb);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     master.connect(analyser);
@@ -84,26 +83,20 @@ export function ensureAudio(): Audio {
     };
     // a call, Siri or another app can interrupt the context: take it back as soon as it is allowed
     ctx.onstatechange = () => {
-      if (ctx.state !== 'running' && document.visibilityState === 'visible') ctx.resume().catch(() => {});
+      if (ctx.state !== 'running' && document.visibilityState === 'visible') resume(ctx);
     };
-    for (const f of listeners) f();
   }
-  if (audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
+  if (audio.ctx.state !== 'running') resume(audio.ctx);
   return audio;
+}
+/** Take the sound back. Before a touch it waits for one; it fails only when the sound is gone for good. */
+function resume(ctx: AudioContext): void {
+  ctx.resume().catch((err: unknown) => fail('start the sound', err));
 }
 /** The audio if it has started; null before the first gesture. */
 export const started = (): Audio | null => audio;
-/** Run when the audio starts. */
-export const onStart = (f: () => void): void => {
-  listeners.push(f);
-};
 export const now = (): number => audio?.ctx.currentTime ?? 0;
 export const sampleRate = (): number => audio?.ctx.sampleRate ?? 48000;
-
-export function setMasterDb(db: number): void {
-  masterDb = db;
-  if (audio) audio.master.gain.setTargetAtTime(dbToLin(db), audio.ctx.currentTime, 0.02);
-}
 
 /** A channel's volume, dB (VOLUME_MIN is silent). */
 export const volume = (c: Channel): number => volumes[c];
@@ -112,8 +105,8 @@ export function setVolume(c: Channel, db: number): void {
   volumes[c] = Math.min(0, Math.max(VOLUME_MIN, db));
   try {
     localStorage.setItem(VOLUMES_KEY, JSON.stringify(volumes));
-  } catch {
-    // private browsing: this visit only
+  } catch (err) {
+    fail('keep the volume for your next visit', err);
   }
   if (audio) audio.channels[c].gain.setTargetAtTime(volumeGain(volumes[c]), audio.ctx.currentTime, 0.05);
 }
@@ -196,6 +189,7 @@ function holdPlaybackSession(): void {
     keepAlive.hidden = true;
     document.body.appendChild(keepAlive);
   }
+  // quiet: refused before a touch the browser counts, it is tried again on the next one
   if (keepAlive.paused && document.visibilityState === 'visible') keepAlive.play().catch(() => {});
 }
 
@@ -213,7 +207,8 @@ export function installUnlock(busy: () => boolean): void {
       return;
     }
     // back in view: resume what an interruption suspended
-    if (audio && audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {});
+    if (audio && audio.ctx.state !== 'running') resume(audio.ctx);
+    // quiet: refused before a touch the browser counts, it is tried again on the next one
     if (keepAlive?.paused && audio) keepAlive.play().catch(() => {});
   });
 }

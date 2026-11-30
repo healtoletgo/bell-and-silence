@@ -33,20 +33,20 @@ window.addEventListener('hashchange', route);
 
 // ---------- colour ----------
 const USE: Record<string, string> = {
-  '--forest': 'Brand. The darker leaf of the mark; the light theme’s primary button.',
-  '--sagebrand': 'Brand. The lighter leaf; the light theme’s sage.',
-  '--leaf': 'Brand. Score boxes (tinted 20%, 38% when selected), the dark theme’s primary button.',
+  '--forest': 'Brand. The darker leaf of the mark; Day’s primary button.',
+  '--sagebrand': 'Brand. The lighter leaf; Day’s sage.',
+  '--leaf': 'Brand. Score boxes (tinted 20%, 38% when selected), Night’s primary button.',
   '--gilded': 'Brand. The sun in the mark and the player.',
   '--plum': 'Brand. Reserved; no rule uses it.',
-  '--sand': 'Brand. The dark theme’s ink.',
-  '--cloud': 'Brand. The light theme’s page.',
+  '--sand': 'Brand. Night’s ink.',
+  '--cloud': 'Brand. Day’s page.',
   '--bg': 'The page behind everything.',
   '--surface': 'Sheets, glyph discs, sticky catalog titles in sheets.',
   '--sunk': 'Wells below the surface (a bell’s pictures).',
   '--ink': 'Text, and the toast’s ground.',
   '--muted': 'Secondary text: notes, stamps, section titles, hints.',
   '--line': 'Rules between rows, control borders, slider tracks.',
-  '--accent': 'Gilded accent: bell glyphs, the changed dot, undo arrows, hover on names.',
+  '--accent': 'Gilded accent: bell glyphs, the changed dot, hover on names.',
   '--accent-ink': 'Text on accent.',
   '--sage': 'The timeline’s colour: selection, the grip, sheet icons, stepper icons.',
   '--sage-ink': 'Text and icons on the primary buttons.',
@@ -67,24 +67,24 @@ function colours(): void {
   const box = slot('tokens');
   if (!box) return;
   for (const t of data.tokens) {
-    if (!/^(#|rgb)/.test(t.dark)) continue;
+    if (!/^(#|rgb)/.test(t.night)) continue;
     const card = el('div', 'swatch');
     const chips = el('div', 'chips');
     for (const [theme, v] of [
-      ['Dark', t.dark],
-      ['Light', t.light],
+      ['Night', t.night],
+      ['Day', t.day],
     ] as const) {
       const c = el('div', 'chip');
       c.style.background = v;
       c.title = `${theme}: ${v}`;
-      c.appendChild(el('span', null, theme === 'Dark' ? 'D' : 'L'));
+      c.appendChild(el('span', null, theme === 'Night' ? 'N' : 'D'));
       chips.appendChild(c);
     }
     const use = USE[t.name];
     card.append(
       chips,
       el('code', 'tname', t.name),
-      el('span', 'tval', t.dark === t.light ? t.dark : `${t.dark} · ${t.light}`),
+      el('span', 'tval', t.night === t.day ? t.night : `${t.night} · ${t.day}`),
       el('p', use ? 'tuse' : 'tuse missing', use ?? 'No stated use.'),
     );
     box.appendChild(card);
@@ -94,8 +94,8 @@ function colours(): void {
     for (const t of data.tokens.filter((x) => x.name.startsWith('--f-'))) {
       const row = el('div', 'fontrow');
       const sample = el('span', 'fsample', 'Bell & Silence 0m:30s · 2h');
-      sample.style.fontFamily = t.dark;
-      row.append(el('code', 'tname', t.name), sample, el('span', 'tval', t.dark));
+      sample.style.fontFamily = t.night;
+      row.append(el('code', 'tname', t.name), sample, el('span', 'tval', t.night));
       fonts.appendChild(row);
     }
 }
@@ -108,13 +108,8 @@ const TYPE: readonly (readonly [string, string, string])[] = [
     '.wm',
   ],
   ['Score title', '<header class="ehead"><div class="shead"><h3>Work and rest</h3></div></header>', 'h3'],
-  ['Fixed length', '<span class="lenfixed">120<span class="u">m</span></span>', '.lenfixed'],
+  ['Fixed duration', '<span class="lenfixed">120<span class="u">m</span></span>', '.lenfixed'],
   ['Sheet title', '<div class="shead"><h3>Focus and rest</h3></div>', 'h3'],
-  [
-    'Bell screen name',
-    '<main class="room g-flat"><div class="roominner"><h1 id="g-bellName" class="g-bellname">Breath</h1></div></main>',
-    'h1',
-  ],
   [
     'Home row name',
     '<div class="clist roomy"><button class="citem"><span class="ctext"><span class="cname">Body scan</span></span></button></div>',
@@ -131,7 +126,7 @@ const TYPE: readonly (readonly [string, string, string])[] = [
     '.cnotes',
   ],
   [
-    'Row length',
+    'Row duration',
     '<div class="clist"><button class="citem"><span class="clen">20<span class="u">m</span></span></button></div>',
     '.clen',
   ],

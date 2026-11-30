@@ -2,13 +2,13 @@
 // Templates are sound-design starting points, not measured spectra (spec 12.2, 13).
 import { DEFAULT_SHAPING, generateBell, type Mallet, type Patch, type Template } from './engine/index.ts';
 
-export interface NamedMallet {
+interface NamedMallet {
   label: string;
   contactDurationSeconds: number;
   shapeExponent: number;
 }
 
-export const MALLETS: Readonly<Record<string, NamedMallet>> = {
+const MALLETS: Readonly<Record<string, NamedMallet>> = {
   metal: { label: 'Metal', contactDurationSeconds: 0.0003, shapeExponent: 1 },
   hardwood: { label: 'Hard wood', contactDurationSeconds: 0.001, shapeExponent: 1.5 },
   softwood: { label: 'Soft wood', contactDurationSeconds: 0.0025, shapeExponent: 2 },
@@ -29,7 +29,7 @@ export const malletName = (contact: number): string => nearestMallet(contact).la
 
 // Partials: [ratio to the strike note, level dB, beat Hz or [offsets], label].
 // mallet.strengthDb is how hard the built-in mallet strikes, dB (0 = forte).
-export const TEMPLATES: readonly (Template & { mallet: Mallet; blurb: string })[] = [
+const TEMPLATES: readonly (Template & { mallet: Mallet; blurb: string })[] = [
   {
     id: 'earth',
     name: 'Earth',

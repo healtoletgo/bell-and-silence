@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "scripts/**", "tests/**", "*.json", "!tests/fixtures", "!src/*.js"]
+    "includes": ["src/**", "scripts/**", "tests/**", "*.json", "!tests/fixtures"]
   },
   "formatter": {
     "enabled": true,
@@ -28,7 +28,14 @@
       "suspicious": {
         "noExplicitAny": "error",
         "noConsole": "error",
-        "noEvolvingTypes": "error"
+        "noEvolvingTypes": "error",
+        "noImplicitAnyLet": "error",
+        "useErrorMessage": "error",
+        "noUnusedExpressions": "error",
+        "noTsIgnore": "error",
+        "noDoubleEquals": "error",
+        "noAlert": "error",
+        "useAwait": "error"
       },
       "style": {
         "noNonNullAssertion": "error",
@@ -39,17 +46,42 @@
         "useExportType": "error",
         "useImportType": "error",
         "useBlockStatements": "off",
-        "noDescendingSpecificity": "off"
+        "noDescendingSpecificity": "off",
+        "useThrowNewError": "error",
+        "useThrowOnlyError": "error",
+        "useForOf": "error",
+        "noUselessElse": "error",
+        "useCollapsedElseIf": "error",
+        "useNodejsImportProtocol": "error",
+        "useNodeAssertStrict": "error",
+        "noUnusedTemplateLiteral": "error",
+        "useConsistentArrayType": "error",
+        "noYodaExpression": "error"
       },
       "correctness": {
         "noUnusedVariables": "error",
         "noUnusedImports": "error",
-        "noUndeclaredVariables": "error"
+        "noUndeclaredVariables": "error",
+        "noUnusedFunctionParameters": "error",
+        "noUnusedPrivateClassMembers": "error",
+        "noUndeclaredDependencies": "error",
+        "useImportExtensions": "error"
       },
       "complexity": {
         "noForEach": "off",
         "useLiteralKeys": "off",
-        "noImportantStyles": "off"
+        "noImportantStyles": "off",
+        "noUselessUndefinedInitialization": "error",
+        "noUselessStringConcat": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "useAwaitThenable": "error",
+        "noBaseToString": "error",
+        "usePromiseRejectErrors": "error",
+        "noUselessTypeAssertion": "error",
+        "useExhaustiveSwitchCases": "error",
+        "noUnsafePlusOperands": "error"
       }
     }
   },
@@ -63,6 +95,14 @@
   "css": {
     "linter": {
       "enabled": true
+    }
+  },
+  "html": {
+    "linter": {
+      "enabled": true
+    },
+    "formatter": {
+      "enabled": false
     }
   }
 }

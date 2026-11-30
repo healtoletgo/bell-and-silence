@@ -51,7 +51,7 @@ export function openScore(id: string): void {
   }
   openEditor(d);
 }
-/** Open one of yours itself: a score in the editor, a bell in the Workshop (changes are live wherever it is used). */
+/** Open one of yours itself: a score in the editor; a bell strikes (changes are live wherever it is used). */
 export function openKept(id: string): void {
   const kind = K.kindOf(S, id);
   if (kind === 'score') openScore(id);
@@ -109,7 +109,7 @@ export function home(): void {
   render();
 }
 /** Delete the open score, one of yours (scores using it keep a copy of it). */
-export function deleteRoot(): void {
+function deleteRoot(): void {
   const id = root();
   const name = K.displayName(S, id);
   const done = mutate(() => {
@@ -120,7 +120,7 @@ export function deleteRoot(): void {
   if (done) home();
 }
 /** Duplicate the open score (one of yours) and open the copy. */
-export function duplicateRoot(): void {
+function duplicateRoot(): void {
   const id = mutate(() => {
     const nid = K.duplicateYours(S, root());
     doc.root = nid;

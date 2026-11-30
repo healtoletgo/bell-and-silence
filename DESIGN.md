@@ -1,5 +1,10 @@
 # Bell & Silence: design
 
+How to read this file: the sections are decisions in the order they were made, and a later one
+overrides an earlier. These describe the app as it is now: **The UI's grammar**, **When something
+goes wrong**, **Brand**, **The style guide**, **Scales and colour jobs** and **Built-in, draft,
+yours**. The rest is history, kept for its reasons.
+
 A single-page browser instrument (a claude.ai artifact) implementing the UMAR spec's
 Phases 1–2 and part of 3: modal renderer, eight presets, shaping controls, modal
 editor, spectrum/decay/waveform views, A/B, seeded variations, WAV + JSON export.
@@ -522,26 +527,28 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 # The UI's grammar (consistency pass)
 
 - **Pages and sheets, one way out each.** A page fills the screen (the practice editor, the
-  player, the bell screen, the Workshop): it has **‹ Back**, top left, and slides in from the right
+  player): it has **‹ Back** (the player, ×), top left, and slides in from the right
   as it opens and back out as it goes. A sheet comes up over part of a page: it has **× Close**
   in its header, never a word. The + button is a toggle for the catalog, not a way out.
 - **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
   Remove (its label says "Remove ‹name›").
 - **Keys:** Esc closes the topmost covering screen (in the practice editor: the panel, then the
-  selection, then the editor itself, as Back), and in a text field Esc first leaves the field. Space does the screen's main act:
-  strike (bell room, Workshop), Pause/Resume (player). A and B strike the Workshop's left and right
-  bells. Backspace/Delete deletes the selection; Cmd/Ctrl-Z undoes. No shortcut fires while a
+  selection, then the editor itself, as Back; a bell's sheet closing hushes it), and in a text
+  field Esc first leaves the field. Space does the screen's main act: strike (a bell's sheet),
+  Pause/Resume (player). Backspace/Delete deletes the selection; Cmd/Ctrl-Z undoes. No shortcut fires while a
   control that owns its keys has focus. A title names a key only when that key does that act.
 - **Messages are sentences** with a period. Success: the past tense of the control's own verb
-  and its object ("Kept Dawn.", "Copied left to right."). A failed act: "Could not ‹verb›
-  ‹object›: ‹reason›." A refused edit: "That would …".
+  and its object ("Saved Dawn.", "Deleted Earth."). A failed act: "Could not ‹verb› ‹object›:
+  ‹reason›." (`fail`, below). A refused edit: "That would …".
 - **Icon-only controls** carry a title equal to their label.
 - **Scores inside a score** are tinted boxes behind their items (deeper ones darker); the box
   is the score's handle. A repeat is an arrow from the score's end back to its start, with its
   count on the arrow, with room at both ends of the box where it meets the line. A whole score
-  that repeats has the same arrow, outside every box. No time or length on the box.
-- **Sheets** are one component: a header (glyph if any, title, × to close) and a body. The
-  catalog is a sheet titled "Add to the score"; + only opens it. Sheets slide in from their edge and back out. Across
+  that repeats has the same arrow, outside every box. No time or duration on the box.
+- **Sheets** are one component: a header (Back or ×, the glyph, the name, its changed dot, More
+  (…) and Play), the kin strip, then one line per property. The open score's sheet is the
+  editor's head, drawn by the same code. The catalog is a sheet titled "Add to the score"; + only
+  opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
 - **Dragging in the score starts only from the grip:** six dots beside the selected object (a
   score's at its box's far corner). Tap selects; the grip appears; drag it. A press anywhere else
@@ -556,52 +563,78 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **One icon family** (icons.ts): line glyphs on a 24 px grid, 1.75 px stroke, round caps, in
   the text colour; play and pause are filled. Primary actions are 56 px filled circles (Play, +,
   the player's Pause/Resume); secondary actions are 44 px targets with no fill (Back, Close, a
-  sheet's actions). Text stays where an icon would not be plain: End, Hush, Workshop, Delete.
-  A sheet's header holds its glyph, title, Play and Close; its foot, Duplicate and Keep as icons
-  and Delete in words. A changed score's title has a dot after it, not change words.
+  sheet's actions). Text stays where an icon would not be plain: End, Delete. More (…) is the one
+  menu of a thing's other acts: Save as your own, Restore, Duplicate, Delete (Delete in red), each
+  greyed when it cannot be done yet. A changed thing's name has a dot after it, not change words.
 - **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
-- **The built-in practices** are for real use: Sit, Short reset, Sit with a halfway bell, Body
-  scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing. A score's length
-  says what it is: an exact length (its allotment when played whole) makes a **practice**; a
-  length of **fill** makes a **piece**, meant to go inside others, taking the time its place gives
-  it. Practices have the brand's two-leaf glyph; pieces keep the score glyph. The built-in
-  pieces are Opening bells, Settling in, Focus and rest, Slow breaths, A bell sometime. Retired built-ins (Reminders,
-  Random reminders, Guided sit) stay defined, unlisted, so scores saved from them still open.
+- **The built-in practices** are for real use: Sit, Breathe, Short reset, Sit with a halfway
+  bell, Body scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing, Sit with
+  micropractices. A score's duration says what it is: an exact duration or a range (the time it
+  is given when played whole) makes a **practice**; a duration of **fill** makes a **piece**,
+  meant to go inside others, taking the time its place gives it. Practices have the brand's
+  two-leaf glyph; pieces keep the score glyph. The built-in pieces are Opening bells, Settling in,
+  Focus and rest, Slow breaths, A bell, sometime, A micropractice a minute. Retired built-ins
+  (Reminders, Random reminders, Guided sit, and the old My practice and My piece) stay defined,
+  unlisted, so scores saved from them still open.
   The changed mark shows only your changes, never a built-in's own parts.
 - **The catalog** is one list wherever it appears: sections (Practices and Pieces for scores,
-  split by length; the kind's plural for the rest) whose titles stick at the top, each row a
-  glyph, the name, a line of its notes and its length. Its one parameter is what a tap does:
-  on Home it opens (Home shows Practices, Pieces and Bells: texts, images and sounds cannot be
-  opened alone); in the + sheet it adds, with a search box over name and notes, and never lists
-  the open score or what it is based on. Every built-in has notes. A nested score's
-  box shows its plain name in its far corner. A silence's sheet is titled as the timeline shows
-  it (its own name, else its length); a silence that fills has the three-dot glyph. A sheet's
-  actions stay pinned at its foot. A sheet shows the kind's own controls first, and folds Based
-  on, Name and Notes under **More**. Lengths and repeat counts are steppers (− value +; a length
-  can also be typed; steps of 5 s under a minute, 1 min under ten, then 5 min); a repeat of 1× is
-  no repeat, and "As many as fit" is a switch. A score's Kind row chooses A practice or A piece
-  (its length form). A changed value has a small undo arrow beside its label ("Back to how it
-  was built"). Messages name the thing: "Deleted Earth.". Lengths past an hour read in hours (2 h, 1:05:00).
-- Words fixed by this pass: the Workshop's slots are left and right (not A/B or first/second);
-  "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete"); Remove is for
-  the catalog and lists. Export writes a file; Save makes it yours, and always asks for a name
-  (the sheet's and the Workshop's alike); the bench's
-  small bordered buttons (Smaller/Larger, the mode table) are that panel's style.
+  split by duration; the kind's plural for the rest) whose titles stick at the top, each row a
+  glyph, the name, a line of its notes and its duration. Its one parameter is what a tap does:
+  on Home it opens the thing's sheet (Home shows Practices and Pieces by default); in the +
+  sheet it adds, with a search box over name and notes (a section's title narrows to it, as a
+  chip), and never lists the open score or what it is based on. A section's title carries + for
+  a new one from nothing. Every built-in has notes. A nested score's box shows its plain name in
+  its far corner. A silence's sheet is titled as the timeline shows it (its own name, else its
+  duration); a silence that fills has the three-dot glyph.
+- **A property is one line** whose control carries its meaning; a changed one has the dot (its
+  hover says what it was; a tap restores it, with Undo). **Duration** is one pill, − value ▾ +:
+  typed in its one notation (`20m`, `1h 30m`, `20–30m`, `fill`), its forms (Exactly, Between,
+  Fill) offered by ▾ with the value each would become; a range is drawn with an arrow between its
+  ends. **Repeat** is − n× + with ∞ at its top (as many as fit). Steps are 5 s under a minute,
+  1 min under ten, then 5 min. Durations past an hour read in hours (1h 5m).
+- **The timeline** says START and END over their times. A duration too short is drawn on the
+  score: a red bar where it falls, stamped with it, what cannot do its job in red, and Play red
+  and disabled, titled with what it needs.
+- Words fixed: "Import a bell file" (was "Bring in"); the trash deletes ("Drop here to delete");
+  Remove is for lists. Export writes a file; Save makes it yours, and always asks for a name;
+  Restore takes it back to as built. Day and Night are the theme's two values, the switch on
+  Home.
+
+## When something goes wrong
+
+Whatever fails reaches the person, with the error's own words, so they can tell support or file
+an issue on GitHub. Never a silent failure, never a spinner that does not end.
+
+- **One form:** `fail(act, err)` (dom.ts) shows "Could not ‹act›: ‹reason›." in the toast, long
+  enough to read and copy; `reason(err)` gives the error's message. A refused edit is not a
+  failure: it says "That would …" (store.ts `mutate`).
+- **The last resort:** src/uncaught.ts, imported first, sends every uncaught error and unhandled
+  rejection to `fail`. A render worker that dies fails its jobs, whose callers say so; with no job
+  running it is said at once.
+- **Quiet only with a reason, written beside it** as a comment starting `quiet:`. The cases that
+  may be quiet: a probe or a nicety with a working fallback (pointer capture, the audio session,
+  the artifact viewer's downloads tool, a picture whose pixels may not be read); an act already
+  done (stopping a sound that has stopped); a play the browser refuses before a touch, tried
+  again on the next; a probe whose "no" is the answer (a drop that would be refused). A test
+  (tests/failures.test.ts) holds every catch that drops its error to this; Biome's `noConsole`
+  keeps the console from being the only report.
+- **Cancelled is not a failure:** a render stopped on purpose rejects with `Cancelled` (play.ts),
+  which is never reported.
 
 ## Brand (Bell & Silence identity sheet)
 - **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
   gilded dot above the letter-spaced wordmark, with the gilded "&".
 - **Palette:** forest #3F533A, sage #7A8F63, leaf #B5C391, gilded, plum #735A72, sand #F3EEE4,
   cloud #FBF9F4.
-  - Light uses cloud and sand, forest buttons, a sage line and gilded bells.
-  - Dark uses a deep forest ground, sand ink and leaf buttons.
-- **Type:** Montserrat for the UI, and Lato for accents (italic notes, texts in the player). The
-  Workshop keeps its mono for numbers.
+  - Day uses cloud and sand, forest buttons, a sage line and gilded bells.
+  - Night uses a deep forest ground, sand ink and leaf buttons.
+- **Type:** Montserrat for the UI, and Lato for accents (italic notes, texts in the player). A
+  bell's numbers (its Partials and Pictures folds) keep a mono.
 - **Motifs:**
   - Rolling hills behind Home and in the player.
-  - Sound arcs: what a bell sends up from the sun when it strikes.
+  - Sound arcs: what a bell sends up from the sun (by night, the moon) when it strikes.
   - The sun on the horizon: the player's clock. It crosses its arc over the practice and sets
-    behind the hills at the end.
+    behind the hills at the end; by night the moon crosses in its place.
 - **The score line** begins at the first event and ends at the last, never beyond.
 
 ## The style guide
@@ -621,8 +654,8 @@ Every font size is a step of one type scale (`--t-caption` 12 … `--t-display` 
 with its glyph discs); spacing sits on a 4 px grid, with 2 and 6 for fine work. The guide's census
 shows any value off these, so drift is visible at once.
 
-Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything changed, the undo
-arrow beside a changed value. Sage marks controls and selection: sliders, switches, chosen options
+Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything changed (a
+property's and a name's). Sage marks controls and selection: sliders, switches, chosen options
 (a sage ring on a pill, everywhere a one-of-several choice appears), the selected object.
 "Changed" is the dot, never a word: a derived name carries a word only when one word says the
 change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.
@@ -634,19 +667,20 @@ A practice, a piece or a bell is one of three things.
 | | What it is | Opening it | Changing it | Its header |
 |---|---|---|---|---|
 | **Built-in** | shipped; never changed | opens its draft (the one there is, or a new one) | never in place | — |
-| **Draft** | changes to a built-in, not saved yet; one per built-in | resumes it | changes the draft | the built-in's name, the dot, **Restore** and **Save** |
+| **Draft** | changes to a built-in, not saved yet; one per built-in | resumes it | changes the draft | the built-in's name, the dot; More holds **Save as your own…** and **Restore** |
 | **Yours** | named by you, saved | opens itself | in place, saved as you go, with Undo | its name, no dot |
 
 - **Save** asks for a name, offering the first free one ("Sit 2"); a taken name is refused and
   says the free one. The draft becomes yours itself.
 - **Names are unique within a kind** (scores, bells, texts...), built-ins included, compared
   without case or outer spaces. Save, Rename and Duplicate all hold to it.
-- **Yours** have **Rename** (the Name row, first in the sheet), **Duplicate** (a new one of yours,
+- **Yours** have **Rename** (the name in the header is its field), **Duplicate** (a new one of yours,
   next free name), **Restore** (back to what it was saved from) and **Delete**. A draft has
   **Save** and **Restore** (its changes go). A built-in has nothing to restore or delete.
-- **New practice** on Home opens a draft of "My practice": a bell, a silence that fills, a bell,
-  20 min. **New piece** opens a draft of an empty "My piece"; texts and images start from a template in the + sheet ("Your own text", "Your own
-  image"); a bell starts from any bell, saved in the Workshop.
+- **+ on the Practices title** (Home, and the + sheet) starts a draft of "My practice": a bell, a
+  silence that fills, a bell, 20 min; **+ on Pieces** an empty "My piece" (both unlisted
+  built-ins). Texts, images and sounds start from a template ("Your own text", "Your own image");
+  a bell from a file (+ on Bells), or from any bell, changed in its sheet and saved.
 - **Home** marks a built-in with a draft by the dot; Continue opens the draft last open.
 - **Storage, version 4:** an open working copy of one of yours was folded into it; one of a
   built-in became its draft; names two of yours shared were given numbers.

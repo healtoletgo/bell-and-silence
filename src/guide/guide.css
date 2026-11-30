@@ -267,16 +267,11 @@ body {
 .typestage .hhead {
   justify-content: flex-start;
 }
-.typestage .player,
-.typestage .room {
+.typestage .player {
   position: static;
   display: block;
   background: none;
   height: auto;
-}
-.typestage .roominner {
-  padding: 0;
-  align-items: flex-start;
 }
 .typestage .clist,
 .typestage .citem {

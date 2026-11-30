@@ -1,5 +1,5 @@
 // The catalog, as a list: every prototype people start from, in sections, each row its glyph, its
-// name, a line of its notes and its length. Home and the + sheet are this one list; they differ
+// name, a line of its notes and its duration. Home and the + sheet are this one list; they differ
 // in which sections they show and in what a tap does (open, or add).
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
@@ -20,13 +20,13 @@ const TITLE: Readonly<Record<Section, string>> = {
   breath: K.KIND.breath.plural,
 };
 /** The section an object is listed in, or null when it is in none. */
-export function sectionOf(id: string): Section | null {
+function sectionOf(id: string): Section | null {
   const k = K.kindOf(S, id);
   if (k === 'score') return K.isPiece(S, id) ? 'piece' : 'practice';
   return k;
 }
 
-/** How long a thing lasts, as its row says it; '' for things without a length (a bell). */
+/** How long a thing lasts, as its row says it; '' for things without a duration (a bell). */
 export function lenText(id: string): string {
   const k = K.kindOf(S, id);
   if (k === 'bell' || k === 'sound') return '';
@@ -41,7 +41,7 @@ export function lenText(id: string): string {
 }
 
 /** Every catalog object, built-ins first (in their own order), then kept ones. */
-export function catalogObjects(): string[] {
+function catalogObjects(): string[] {
   const listed = (objs: Record<string, K.Obj>): string[] =>
     Object.values(objs)
       .filter((o) => o.catalog)
@@ -49,7 +49,7 @@ export function catalogObjects(): string[] {
   return listed(S.builtin).concat(listed(S.user));
 }
 
-export interface ListOptions {
+interface ListOptions {
   /** the sections to show, in order */
   sections: readonly Section[];
   /** what a tap on a row does */
