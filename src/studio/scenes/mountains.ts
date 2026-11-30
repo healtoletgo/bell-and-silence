@@ -18,16 +18,17 @@ const tri = (t: number): number => 1 - 2 * Math.abs(t - Math.floor(t) - 0.5);
  * A range's skyline at x: triangle waves at five scales, its phase giving each range its own peaks.
  * The two large ones make the peaks; the small ones make the shoulders, notches and crags along them.
  */
+/** The large peaks alone: which way a slope faces is theirs to say (the crags would stripe it). */
+function bigY(x: number, W: number, y0: number, amp: number, phase: number): number {
+  const u = x / W;
+  return y0 - amp * (0.5 * tri(u * 2.3 + phase) + 0.28 * tri(u * 5.1 + phase * 2.7));
+}
 function peakY(x: number, W: number, y0: number, amp: number, phase: number): number {
   const u = x / W;
   return (
-    y0 -
+    bigY(x, W, y0, amp, phase) -
     amp *
-      (0.5 * tri(u * 2.3 + phase) +
-        0.28 * tri(u * 5.1 + phase * 2.7) +
-        0.12 * tri(u * 11.3 + phase * 4.1) +
-        0.065 * tri(u * 23.7 + phase * 6.3) +
-        0.035 * tri(u * 51.1 + phase * 8.9))
+      (0.12 * tri(u * 11.3 + phase * 4.1) + 0.065 * tri(u * 23.7 + phase * 6.3) + 0.035 * tri(u * 51.1 + phase * 8.9))
   );
 }
 
@@ -56,6 +57,7 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
     let runX = 0;
     let px = 0;
     let py = peakY(0, W, y0, amp, phase);
+    let pb = bigY(0, W, y0, amp, phase);
     const endRun = (): void => {
       if (!run) return;
       run.lineTo(px, H);
@@ -67,7 +69,9 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
     for (let x = STEP; x < W + STEP; x += STEP) {
       const y = peakY(x, W, y0, amp, phase);
       body.lineTo(x, y);
-      const face = y < py ? left : right;
+      const b = bigY(x, W, y0, amp, phase);
+      const face = b < pb ? left : right;
+      pb = b;
       if (face !== run) {
         endRun();
         run = face;

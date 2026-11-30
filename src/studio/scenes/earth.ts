@@ -18,6 +18,55 @@ const LAND: readonly { x: number; y: number; rx: number; ry: number; turn: numbe
   { x: 0.72, y: -0.2, rx: 0.24, ry: 0.3, turn: 0.35, colour: rgb('#74935f') },
   { x: 1.25, y: -0.5, rx: 0.3, ry: 0.2, turn: 0.2, colour: rgb('#8f8c62') },
 ];
+/**
+ * A coastline for each land: its outline round a unit circle, the radius wandering at a few scales
+ * (bays and headlands) with one long peninsula, from a fixed seed. Abstract, but land, not an oval.
+ */
+function coast(seed: number, points = 72): { x: number; y: number }[] {
+  const next = seeded(seed);
+  const waves = [2, 3, 5, 8, 13].map((n, i) => ({ n, a: 0.2 * 0.62 ** i, ph: next() * 6.283 }));
+  const cape = { at: next() * 6.283, len: 0.25 + next() * 0.35, width: 0.18 + next() * 0.12 };
+  return Array.from({ length: points }, (_, i) => {
+    const t = (i / points) * 6.283;
+    let r = 1;
+    for (const w of waves) r += w.a * Math.sin(w.n * t + w.ph);
+    const d = Math.atan2(Math.sin(t - cape.at), Math.cos(t - cape.at));
+    r += cape.len * Math.exp(-((d / cape.width) ** 2));
+    return { x: Math.cos(t) * r, y: Math.sin(t) * r };
+  });
+}
+/** Islands off each coast: where (in the land's own unit space) and how big, from a fixed seed. */
+function islands(seed: number): { x: number; y: number; r: number }[] {
+  const next = seeded(seed + 101);
+  return Array.from({ length: 2 + Math.floor(next() * 3) }, () => {
+    const t = next() * 6.283;
+    const d = 1.25 + next() * 0.35;
+    return { x: Math.cos(t) * d, y: Math.sin(t) * d, r: 0.06 + next() * 0.08 };
+  });
+}
+const SHAPES = LAND.map((_, i) => ({ coast: coast(41 + i * 17), islands: islands(41 + i * 17) }));
+/** Trace a closed outline through points, smoothed (each corner rounded through its midpoints). */
+function trace(g: CanvasRenderingContext2D, pts: readonly { x: number; y: number }[]): void {
+  const n = pts.length;
+  const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+  });
+  const first = pts[0];
+  const last = pts[n - 1];
+  if (!first || !last) return;
+  const m0 = mid(last, first);
+  g.moveTo(m0.x, m0.y);
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const q = pts[(i + 1) % n];
+    if (!p || !q) continue;
+    const m = mid(p, q);
+    g.quadraticCurveTo(p.x, p.y, m.x, m.y);
+  }
+  g.closePath();
+}
+
 /** The same clouds every time: where along their drift, how high on the disc, size, flatness, speed. */
 const CLOUDS = (() => {
   const next = seeded(31);
@@ -62,12 +111,24 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   g.fillRect(cx - R, cy - R, R * 2, R * 2);
   // the land turns slowly under us with the practice
   const turned = -0.3 * s.progress;
-  for (const l of LAND) {
+  LAND.forEach((l, i) => {
+    const shape = SHAPES[i];
+    if (!shape) return;
+    // the land's own space: centred on it, turned, stretched to its width and height
+    g.save();
+    g.translate(cx + (l.x + turned) * R, cy + l.y * R);
+    g.rotate(l.turn);
+    g.scale(l.rx * R, l.ry * R);
     g.fillStyle = css(l.colour, 0.9);
     g.beginPath();
-    g.ellipse(cx + (l.x + turned) * R, cy + l.y * R, l.rx * R, l.ry * R, l.turn, 0, 7);
+    trace(g, shape.coast);
+    for (const isl of shape.islands) {
+      g.moveTo(isl.x + isl.r, isl.y);
+      g.arc(isl.x, isl.y, isl.r, 0, 7);
+    }
     g.fill();
-  }
+    g.restore();
+  });
   // clouds: soft, flat, drifting; each comes and goes beyond the disc's edge
   const seconds = s.still ? 0 : s.now / 1000;
   for (const c of CLOUDS) {
