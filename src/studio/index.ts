@@ -11,12 +11,13 @@ import { deleteAt, openEditor, openScore } from './edit.ts';
 import { landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
-import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, root, S } from './store.ts';
+import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S } from './store.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
 /** Home is the catalog's practices, pieces and bells: a tap opens one (a bell on the bell screen). */
 function renderHome(): void {
+  paintUndo($('homeUndo'));
   const cont = doc.root;
   const c = $('continue');
   // the draft last open, called what it is a draft of, with the dot of changes not saved
@@ -29,7 +30,7 @@ function renderHome(): void {
     c.onclick = () => openEditor(cont);
   }
   renderList($('homeList'), {
-    sections: ['practice', 'piece'],
+    sections: ['yours', 'practice', 'piece'],
     tap: (id) => openScore(id),
     changed: (id) => {
       const d = draftOf(id);
@@ -130,6 +131,13 @@ export function installStudio(): void {
   paintIcons();
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
+  $('homeUndo').addEventListener('click', doUndo);
+  // How it works: a few lines on Home, shown and hidden by the ?
+  $('help').addEventListener('click', () => {
+    const help = $('homehelp');
+    help.hidden = !help.hidden;
+    $('help').setAttribute('aria-expanded', String(!help.hidden));
+  });
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
     renderThemeSwitch();
@@ -184,12 +192,14 @@ export function installStudio(): void {
       closePlayer();
       return;
     }
-    if (ui.view !== 'editor' || playerOpen()) return;
+    if (playerOpen()) return;
+    // Undo works wherever the change was made, from Home as from the editor
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !closest(e.target, 'input,select,textarea')) {
       e.preventDefault();
       doUndo();
       return;
     }
+    if (ui.view !== 'editor') return;
     if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
     if (e.key === 'Escape') {
       // Esc undoes one level: the open sheet, then the selection, then the editor itself (Back);

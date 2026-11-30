@@ -618,15 +618,6 @@ td.acts {
   height: 100%;
   display: block;
 }
-.homenote {
-  color: var(--muted);
-  font-size: var(--t-small);
-  margin-top: 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
 
 /* a page comes in softly: it fades up from the ground each time it is shown (an animation runs
    again whenever its element is displayed again), and the player fades out when it closes */
@@ -1854,9 +1845,6 @@ body.dragging {
 .cname {
   font-size: var(--t-body);
 }
-.citem.kept .cname {
-  font-style: italic;
-}
 .cnotes {
   font-size: var(--t-note);
   color: var(--muted);
@@ -2513,15 +2501,52 @@ button.csectitle:hover {
 }
 
 /* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
-.home > .themebtn {
+/* Home's corner: Undo, How it works, and day or night */
+.home > .homebar {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
   right: 12px;
   z-index: 2;
+  display: flex;
+  gap: 2px;
+}
+.homebar .iconbtn {
   color: var(--muted);
 }
-.home > .themebtn:hover {
+.homebar .iconbtn:hover:not(:disabled) {
   color: var(--ink);
+}
+.homebar .iconbtn:disabled {
+  opacity: 0.35;
+}
+.helpbtn {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+}
+.helpbtn[aria-expanded="true"] {
+  color: var(--ink);
+}
+.homehelp {
+  max-width: 560px;
+  margin: 0 auto 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-note);
+  line-height: 1.5;
+}
+.homehelp p {
+  margin: 0 0 6px;
+}
+.homehelp p:last-child {
+  margin: 0;
+}
+.ccaption {
+  margin: -2px 0 6px;
+  color: var(--muted);
+  font-size: var(--t-note);
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {

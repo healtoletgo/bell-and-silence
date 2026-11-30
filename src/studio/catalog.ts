@@ -7,9 +7,13 @@ import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
 import { durationOf, S } from './store.ts';
 
-/** A section of the catalog: a kind, with scores split into practices and pieces. */
-export type Section = 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath';
+/**
+ * A section of the catalog: a kind, with scores split into practices and pieces; and, where a
+ * list asks for it (Home), yours: the scores you saved, first.
+ */
+export type Section = 'yours' | 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath';
 const TITLE: Readonly<Record<Section, string>> = {
+  yours: 'Yours',
   practice: 'Practices',
   piece: 'Pieces',
   bell: K.KIND.bell.plural,
@@ -19,10 +23,19 @@ const TITLE: Readonly<Record<Section, string>> = {
   sound: K.KIND.sound.plural,
   breath: K.KIND.breath.plural,
 };
-/** The section an object is listed in, or null when it is in none. */
-function sectionOf(id: string): Section | null {
+/** What a section is for, said under its title, where that is not plain from its name. */
+const CAPTION: Partial<Record<Section, string>> = {
+  yours: 'The practices and pieces you saved.',
+  practice: 'Sessions to sit with: open one, choose how long, press Play.',
+  piece: 'Parts to build your own practices from.',
+};
+/** The section an object is listed in, or null when it is in none; `yours` when the list has that section. */
+function sectionOf(id: string, yours: boolean): Section | null {
   const k = K.kindOf(S, id);
-  if (k === 'score') return K.isPiece(S, id) ? 'piece' : 'practice';
+  if (k === 'score') {
+    if (yours && S.user[id]) return 'yours';
+    return K.isPiece(S, id) ? 'piece' : 'practice';
+  }
   return k;
 }
 
@@ -37,7 +50,9 @@ export function lenText(id: string): string {
   if (k === 'score')
     return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtRange(durationOf(id)) : K.fmtRange(K.range(S, id));
   if (K.resolve(S, id, 'duration') === 'fill') return 'fills';
-  return K.fmtRange(K.range(S, id));
+  const r = K.range(S, id);
+  // a text or a picture takes no time of its own: nothing to say
+  return r.max > 0 ? K.fmtRange(r) : '';
 }
 
 /** Every catalog object, built-ins first (in their own order), then kept ones. */
@@ -75,9 +90,10 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
   const q = (o.query ?? '').trim().toLowerCase();
   const ids = catalogObjects().filter((id) => !o.exclude?.has(id));
   let any = false;
+  const yours = o.sections.includes('yours');
   for (const sec of o.narrow?.to ? [o.narrow.to] : o.sections) {
     const rows = ids.filter((id) => {
-      if (sectionOf(id) !== sec) return false;
+      if (sectionOf(id, yours) !== sec) return false;
       if (!q) return true;
       const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''} ${TITLE[sec]}`.toLowerCase();
       return text.includes(q);
@@ -86,9 +102,12 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     if (!rows.length && !(plus && !q)) continue;
     any = true;
     box.appendChild(heading(sec, o, plus));
+    const caption = CAPTION[sec];
+    if (caption && !q) box.appendChild(el('p', 'ccaption', caption));
     for (const id of rows) box.appendChild(row(id, o));
   }
-  if (!any) box.appendChild(el('p', 'hint cnone', q ? 'Nothing here by that name.' : 'Nothing here yet.'));
+  if (!any)
+    box.appendChild(el('p', 'hint cnone', q ? `Nothing matches ‘${o.query?.trim() ?? ''}’.` : 'Nothing here yet.'));
 }
 
 /** A section's sticky title: tap it to show only it; its + makes a new one from nothing. */
@@ -114,7 +133,7 @@ function heading(sec: Section, o: ListOptions, plus: { title: string; tap: () =>
 }
 
 function row(id: string, o: ListOptions): HTMLButtonElement {
-  const b = el('button', `citem${S.user[id] ? ' kept' : ''}`);
+  const b = el('button', 'citem');
   b.type = 'button';
   if (o.draggable) {
     b.dataset['proto'] = id;

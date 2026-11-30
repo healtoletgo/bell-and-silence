@@ -3,6 +3,7 @@
 import { builtins } from '../catalog.ts';
 import { fail, reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
+import { ICONS } from '../icons.ts';
 import type { Obj, Own, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { render, ui } from './ui.ts';
@@ -177,10 +178,10 @@ export function persist(): void {
 }
 
 // ---------- undo ----------
-let undo: string[] = [];
-export const clearUndo = (): void => {
-  undo = [];
-};
+/** Each change undoable: the store before it, and what it was ("Deleted Evening sit."), when it was said. */
+const undo: { before: string; label: string | null }[] = [];
+/** What Undo would undo now: null when there is nothing, '' when the change had no words. */
+export const undoLabel = (): string | null => (undo.length ? (undo.at(-1)?.label ?? '') : null);
 const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root });
 function restoreSnap(j: string): void {
   const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null };
@@ -195,13 +196,25 @@ function validPath(path: readonly number[]): boolean {
   const id = K.at(S, doc.root, path);
   return !!(id && K.get(S, id));
 }
+/** An Undo button: what it would undo in its title, greyed when there is nothing to undo. */
+export function paintUndo(b: HTMLButtonElement): void {
+  const what = undoLabel();
+  b.innerHTML = ICONS.undo;
+  b.disabled = what === null;
+  const said = what === null ? 'Nothing to undo' : what ? `Undo: ${what.replace(/\.$/, '')}` : 'Undo the last change';
+  b.title = `${said} (⌘Z)`;
+  b.setAttribute('aria-label', said);
+}
+
+/** Undo the last change, wherever it was made, and say what was undone. */
 export function doUndo(): void {
-  const j = undo.pop();
-  if (!j) return;
-  restoreSnap(j);
+  const last = undo.pop();
+  if (!last) return;
+  restoreSnap(last.before);
   persist();
   if (ui.sel && !validPath(ui.sel)) ui.sel = null;
   render();
+  toast(last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.');
 }
 /** Why a score cannot be laid out, or null when it can. */
 function layoutError(id: string): string | null {
@@ -251,7 +264,7 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
     render();
     return out;
   }
-  undo.push(before);
+  undo.push({ before, label: label ?? null });
   if (undo.length > UNDO_DEPTH) undo.shift();
   persist();
   render();

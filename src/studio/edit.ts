@@ -4,7 +4,7 @@ import * as B from '../bells/index.ts';
 import { $, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { titleAt } from './notation.ts';
-import { clearUndo, doc, draftOf, isDraft, mutate, persist, root, S } from './store.ts';
+import { doc, draftOf, isDraft, mutate, persist, root, S } from './store.ts';
 import { render, selectable, ui } from './ui.ts';
 
 /** Run a verb; select the place it returns (or nothing), and follow a new root. */
@@ -29,7 +29,6 @@ export function openEditor(rootId: string): void {
   ui.sel = null;
   ui.panel = 'none';
   ui.view = 'editor';
-  clearUndo();
   persist();
   render();
   $('canvas').scrollTo(0, 0);

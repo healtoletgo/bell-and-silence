@@ -18,7 +18,7 @@ import { moonPhase } from './moon.ts';
 import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
-import { baseOf, doc, isDraft, keepBell, mutate, needsText, root, S } from './store.ts';
+import { baseOf, doc, doUndo, isDraft, keepBell, mutate, needsText, paintUndo, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -405,9 +405,9 @@ function header(c: Ctx, place: Place): HTMLElement {
   const name = draft ? el('h3', 'sname', baseName) : nameInput(c, yours);
   head.appendChild(name);
   // the dot means one thing, as on its properties: changed from what it is based on (Restore undoes
-  // it). A name you gave it is not a change; a draft's changes are also not saved yet
+  // it). A name you gave it is not a change; one of yours is its own base, so it has none
   const modified = K.restorable(S, c.id);
-  if (modified && (draft || !S.builtin[c.id])) {
+  if (modified && (draft || (!S.builtin[c.id] && !yours))) {
     const dot = el('span', 'dirty');
     dot.title = draft
       ? `Changed from ${baseName}; not saved yet`
@@ -415,6 +415,12 @@ function header(c: Ctx, place: Place): HTMLElement {
     head.appendChild(dot);
   }
   head.appendChild(el('span', 'spacer'));
+  // Undo, always at hand on the page: what it would undo in its title, greyed when nothing
+  if (place === 'page') {
+    const undo = iconButton('undo', 'Undo', doUndo);
+    paintUndo(undo);
+    head.appendChild(undo);
+  }
   // what else can be done to it, each greyed when it cannot be done yet
   const base = K.obj(S, c.id).proto;
   head.appendChild(

@@ -11,7 +11,21 @@
         />
       </svg>
     </div>
-    <button type="button" class="iconbtn themebtn" id="theme"></button>
+    <div class="homebar">
+      <button type="button" class="iconbtn" id="homeUndo"></button>
+      <button
+        type="button"
+        class="iconbtn helpbtn"
+        id="help"
+        aria-expanded="false"
+        aria-controls="homehelp"
+        title="How it works"
+        aria-label="How it works"
+      >
+        ?
+      </button>
+      <button type="button" class="iconbtn themebtn" id="theme"></button>
+    </div>
     <header class="hhead">
       <h1 class="logo">
         <svg viewBox="0 0 100 72" aria-hidden="true">
@@ -23,9 +37,17 @@
         >
       </h1>
     </header>
+    <div class="homehelp" id="homehelp" hidden>
+      <p><b>Practices</b> are sessions to sit with. Open one, choose how long, and press Play.</p>
+      <p><b>Pieces</b> are parts (opening bells, breathing, a bell sometime) to build your own practices from.</p>
+      <p>
+        Change anything in a practice, then <b>Save as your own</b> from its … menu; what you saved is listed first,
+        under <b>Yours</b>.
+      </p>
+      <p>Every change can be undone: the arrow at the top, or ⌘Z.</p>
+    </div>
     <button type="button" class="continue" id="continue" hidden></button>
     <div class="clist roomy" id="homeList"></div>
-    <p class="homenote">Open one, choose how long, and press Play.</p>
   </section>
   <section class="editor" id="editor" hidden aria-label="Practice editor">
     <header class="ehead" id="ehead"></header>
