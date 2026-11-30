@@ -1111,17 +1111,38 @@ function repeatEditor(c: Ctx): void {
         : short
           ? `Set to ${n} times; only ${times(fits?.said ?? '0')} fit${fits?.said === '1' ? 's' : ''}`
           : `Plays ${n} times`;
-  // one pill: fewer, the count, more, and as many as fit at its top end
-  const value = el('span', `count${short || skip ? ' short' : ''}`, count);
+  // one pill: fewer, the count (typed: a number, or ∞), more, and as many as fit at its top end
+  const value = el('input', `count${short || skip ? ' short' : ''}`);
+  value.type = 'text';
+  value.inputMode = 'numeric';
+  value.value = count;
   value.title = said;
+  value.setAttribute('aria-label', 'Times it plays');
+  value.addEventListener('focus', () => {
+    // typed in, the count alone: what was asked for (∞ for as many as fit)
+    value.value = rep === 'all' ? '∞' : String(n);
+    value.select();
+  });
+  value.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') value.blur();
+  });
+  value.addEventListener('change', () => {
+    const t = value.value.trim().toLowerCase().replace(/×$/, '').trim();
+    if (t === '∞' || t === 'all' || t === 'inf') return set('all');
+    const k = Number(t);
+    if (!Number.isInteger(k) || k < 1) {
+      value.value = count;
+      toast('Times it plays: try 3, or ∞ for as many as fit.');
+      return;
+    }
+    set(k === 1 ? null : k);
+  });
+  // with ∞, − and + leave it for a count, one fewer or one more than fit now
+  const now = rep === 'all' ? Math.max(1, fits?.most ?? 1) : n;
   const pill = stepper(
     value,
-    rep === 'all'
-      ? () => set(Math.max(2, Number(fits?.most ?? 2)) || null)
-      : n > 1
-        ? () => set(n - 1 <= 1 ? null : n - 1)
-        : null,
-    () => set(rep === 'all' ? 'all' : n + 1),
+    rep === 'all' || n > 1 ? () => set(now - 1 <= 1 ? null : now - 1) : null,
+    () => set(now + 1),
     ['Fewer times', 'More times'],
   );
   const all = el('button', 'infinity', '∞');

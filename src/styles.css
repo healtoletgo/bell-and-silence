@@ -1998,6 +1998,14 @@ body.dragging {
   font-size: var(--t-body);
   padding: 0;
 }
+.stepper input.count {
+  width: 64px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
 .stepper .count {
   min-width: 48px;
   text-align: center;
