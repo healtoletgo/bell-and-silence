@@ -1595,8 +1595,253 @@ body.dragging {
   white-space: nowrap;
 }
 .prop {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+/* a property on one line: its name at the left, its control at the right */
+.prop.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.prop.line > .ph {
+  margin: 0;
+  min-width: 64px;
+}
+.prop.line > :last-child {
+  margin-left: auto;
+}
+.prop .lenbody {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* the changed dot: it marks a property changed here, and a tap takes it back (44 px to reach) */
+.pdot {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+.pdot::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+}
+.pdot:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+/* a property as a pill: the track is the control, filled to the value, its name and value inside */
+.pillrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pill {
+  position: relative;
+  flex: 1;
+  height: 44px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px;
+  background: color-mix(in srgb, var(--sage) 8%, var(--bg));
+  cursor: ew-resize;
+}
+.pill:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 55%, transparent);
+}
+.pfill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--sage) 26%, var(--bg));
+  border-right: 2px solid var(--sage);
+  pointer-events: none;
+}
+.ptick {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.plabel,
+.pval {
+  position: relative;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.plabel {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.pval {
+  font-family: var(--f-accent);
+  font-style: italic;
+  font-size: var(--t-body);
+}
+.pin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+/* the header's name: a field that looks like a title until it is typed in */
+.shead .sname {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--f-display);
+  font-size: var(--t-title);
+  font-weight: 400;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 2px 0;
+  text-overflow: ellipsis;
+}
+.shead .sname::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+.shead .sname:hover {
+  border-bottom-color: var(--line);
+}
+.shead .sname:focus {
+  outline: none;
+  border-bottom-color: var(--sage);
+}
+.shead .dirty {
+  margin-left: 0;
+}
+/* its kin: the others of its kind, the one it is based on first; a tap becomes that one */
+.kin {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.kchip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.kchip:has(img, canvas) {
+  border-radius: var(--r-m);
+  padding: 4px 4px 5px;
+}
+.kchip img,
+.kchip canvas {
+  width: 72px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: calc(var(--r-m) - 3px);
+  display: block;
+}
+.kchip:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--sage) 50%, var(--line));
+}
+.kchip[aria-pressed="true"] {
+  border-color: var(--sage);
+  color: var(--ink);
+  background: var(--halo);
+  cursor: default;
+}
+/* notes: a quiet line under the properties */
+.notesline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+.snotes {
+  flex: 1;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-family: var(--f-accent);
+  font-style: italic;
+  font-size: var(--t-body);
+  padding: 4px 0;
+}
+.snotes:hover {
+  border-bottom-color: var(--line);
+}
+.snotes:focus {
+  outline: none;
+  color: var(--ink);
+  border-bottom-color: var(--sage);
+}
+/* the repeat pill's top end: as many as fit */
+.stepper .infinity {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 999px 999px 0;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+}
+.stepper .infinity[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--halo);
+}
+.stepper .count.short {
+  color: var(--muted);
+  font-style: italic;
+}
+/* the editor's title, while a draft is being named to save it */
+.namefield {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(24px, 6vw, 34px);
+  line-height: 1.05;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--sage);
+  text-align: center;
+  max-width: 100%;
+  width: 12ch;
+  padding: 0 4px;
+}
+.namefield:focus {
+  outline: none;
 }
 .prop > .ph {
   display: flex;

@@ -1,6 +1,6 @@
 // The stage: the real app, put into one named state from the address, for the style guide's frames.
 //   #s=home
-//   #s=editor&id=score:work-rest[&sel=0.1][&panel=sheet|catalog][&q=kind][&more=1]
+//   #s=editor&id=score:work-rest[&sel=0.1][&panel=sheet|catalog][&q=kind]
 //   #s=bell&id=bell:breath
 //   #s=player&id=score:sit
 import './env.ts';
@@ -24,7 +24,6 @@ if (s === 'editor' && K.get(S, id)) {
   if (sel != null) ui.sel = sel === '' ? [] : sel.split('.').map(Number);
   const panel = q.get('panel');
   if (panel === 'sheet' || panel === 'catalog') ui.panel = panel;
-  if (q.get('more') === '1') ui.moreOpen = true;
   const find = q.get('q');
   const box = document.getElementById('csearch');
   if (find && box instanceof HTMLInputElement) box.value = find;

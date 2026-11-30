@@ -27,7 +27,6 @@ export function openEditor(rootId: string): void {
   doc.root = rootId;
   ui.sel = null;
   ui.panel = 'none';
-  ui.keeping = false;
   ui.view = 'editor';
   clearUndo();
   persist();
@@ -93,10 +92,7 @@ export const duplicateAt = (path: number[]): void => {
 };
 /** Save under a name: it becomes yours (see K.saveAt). */
 export function saveAt(path: number[], name: string): void {
-  if (edit(() => K.saveAt(S, root(), path, name), `Saved ${name.trim()}.`)) {
-    ui.keeping = false;
-    render();
-  }
+  if (edit(() => K.saveAt(S, root(), path, name), `Saved ${name.trim()}.`)) render();
 }
 /** Restore the whole of it (the open score, or something in it) to what it is based on, as built. */
 export function restoreAll(path: number[]): void {

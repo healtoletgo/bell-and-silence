@@ -795,3 +795,114 @@ says it is the listener's own heart.
   the breathing pictures (src/studio/breathviz.ts); video as an image's file.
 - Holes: closed: images as environments; breathing; continuous contrast. Open: heartbeat, video,
   per-image settings, application-level breathing preferences.
+
+# The sheet is the thing (UX pass, 2026-11-30)
+
+An adversarial look at every place a thing is shown and changed, and what replaces it. The model
+(kinds, prototypes, built-in / draft / yours, Save, Restore) stays; its presentation changes.
+
+## What is wrong now
+
+1. **A property takes five marks:** label, value text, control, divider, ↺. Sliders are bare
+   tracks; their meaning is in a label above and a value to the right.
+2. **Prose explains controls:** "Plays once", "Played whole: a practice, listed under Practices",
+   "5 inside. Tap one to change it; drag its grip to move it", "Brightness... are in the Workshop".
+3. **Identity is at the bottom:** Based on, Name and Notes hide under More, below the controls;
+   Based on is a bare select. Switching Mountains to Ocean means: scroll, More, a select.
+4. **Save is three places:** the header's Save opens the sheet, whose foot has a bookmark that
+   opens a name form below the actions. Restore is in the header and in the sheet's foot.
+   Duplicate (copy in the score) and Save (into the catalog) are two unlabeled icons side by side.
+5. **A bell is three screens:** the sheet, the bell room (a giant disc, a centred ‹, the other
+   bells listed, mallet row, volume, Hush) and the Workshop (a page of sliders, pictures, Compare
+   with left/right slots, a library, import/export, the bench). Play in a bell's sheet opens the
+   bell room without the other bells. The bell room and Workshop are the old synthesizer.
+6. **Home lists Bells,** which open the bell room; nothing else there can be opened alone either.
+7. **New from scratch** is a whole row per section ("New practice", "New piece").
+8. **The + sheet's search** cannot narrow to one section, and its sections only scroll.
+
+## The design
+
+**A sheet is the thing.** Its header is its identity; its body is its properties, one line each;
+its foot is two acts. Nothing explains itself in prose; hover says the rest.
+
+- **Header:** the glyph, the name, the changed dot, Play, ×.
+  - **The glyph sounds it** (a bell strikes; anything else plays, as Play). Play stays for
+    things that run in time; a bell's header has no Play, its glyph is the strike.
+  - **The name is the name field:** tap it to rename (yours), or to name a draft when saving.
+  - **Under the name, its kin:** a strip of the other catalog things of its kind (bells as
+    chips; images as scene thumbnails; scores, texts, sounds as names), the one it is based on
+    marked. Tap one and it is now based on that (Rebase, keeping its own changes); a bell rings
+    as it changes. This is Based on, drawn as a choice among siblings, at the top.
+  - Notes are a quiet line under the strip, edited in place.
+- **Body: one line per property,** drawn as the player's volumes are: the control carries its
+  meaning. A slider's thumb shows the value (f, D3, 35 s, felt); the label sits in the track.
+  A choice of a few (the mallet, Exactly/Fill) is one segmented line. Repeat is one pill:
+  − 3× + with ∞ at its top end (as many as fit), saying "1 of 10×" when fewer fit, as the
+  timeline does.
+- **Changed is a dot,** the timeline's: beside a changed property, its hover says what it was
+  ("Was f, as built"); tapping the dot restores it (with Undo). The ↺ per row goes.
+- **Foot: Duplicate and Delete.** Save is in the header only (a draft's Save, or for something
+  inside a score, the name field: "Save as your own"). Restore is the header's, and the dots'.
+- **Wider:** the sheet's inner edge drags (and a double-click toggles) between narrow and wide,
+  so a bell can be studied at length.
+- **A bell's details continue down its sheet,** in folds: Tone (brightness, fullness, shimmer,
+  imperfection, width, clack), Room, Partials (the mode table), Pictures (spectrum, decay, wave),
+  File (import a bell file, export a recording or the bell). The Workshop and the bell room
+  retire as pages. **Compare** becomes: hold the changed dot in the header to hear what it is
+  based on (A/B against its base); the left/right slots, library and Keep go (Save is Save).
+  Volume is the player's bells volume; Hush is a second tap on the glyph.
+
+**Catalogs.**
+- **Home** lists Practices and Pieces. Bells are met where they are used.
+- **A section's sticky title carries +** for a new one from nothing (New practice, New piece,
+  Your own text, Your own image, Your own sound, a new bell from a file). The rows for them go.
+- **Tap a section's title to narrow to it:** it becomes a chip in the search field ("Bells ×");
+  × or Esc widens again. Search and section combine.
+
+## Phases
+
+1. The sheet: header identity (name in place, kin strip, notes line), one-line properties, the
+   dot as restore, Save in the header, foot of Duplicate and Delete, prose to hovers.
+2. Bells in the sheet: the glyph strikes; details folds from the Workshop; the sheet widens;
+   hold to compare; the bell room and Workshop pages retire; Home drops Bells.
+3. Catalogs: + on sticky titles; tap a title to narrow; the chip in search.
+
+## Language check
+
+- **Words removed:** Workshop (a place), bell room, Hush, Keep, left/right slots, Compare (as a
+  place), More (the fold), the per-row ↺, "New practice"/"New piece" rows.
+- **Words kept, one meaning each:** Save (make it yours under a name), Restore (back to as built,
+  one property by its dot or the whole by the header), Duplicate (a copy here), Delete, Play,
+  Strike (a bell sounding; the glyph does it), Based on (now drawn as kin).
+- **Forms changed, not added:** Rebase is the kin strip; Restore one property is the dot; Rename
+  and Save-with-a-name are the one name field; narrowing a list is a section chip (a query
+  term, like the text).
+- **UI actions added:** widen the sheet (a drag or double-click on its edge); hold the header dot
+  to hear the base. Both are views, not changes.
+- **Kinds:** every kind gets the kin strip, the dot, the name field and its glyph's sound; a bell
+  stops being the one kind with pages of its own.
+- **Second paths removed:** two Saves, two Restores, bell room versus sheet versus Workshop for
+  one bell, Play opening a page.
+
+## Review (orin): approved with changes, taken
+
+- **Rebase gives the sibling as built** (as Based on always has: own changes go, with Undo); the
+  design said it kept them, which the model does not do. At the root only one of yours shows
+  kin to tap; a draft shows what it is a draft of, not a strip.
+- **The glyph identifies only.** Play is in every header; a bell's Play strikes, and strikes
+  again while it rings (strikes overlap). Hush is Esc. Space strikes in a bell's sheet.
+- **The dot marks and restores one property;** whole Restore is a word in the header. Nothing is
+  held on the dot. The base value is drawn in the control (a faint tick where it was), so touch
+  sees it too; the dot's target is 44 px.
+- **Compare is on the kin strip:** press and hold a kin to hear it, loudness matched (tap still
+  means become it). It compares against any sibling, the base included.
+- **Every catalog row opens its thing's sheet** (Home, and the + sheet's narrowed section), so
+  your bells, texts and images can be renamed, deleted and opened; Home defaults to Practices
+  and Pieces.
+- **The name field names;** Save is one button in the header wherever saving is possible (a
+  draft, something inside a score that is not yours), taking the name in the field (or the
+  first free one).
+- **The bell's folds keep every Workshop power:** Make a related bell, add a mode, hear-without,
+  solo and mute, the scales, the numbers, the recording options. Import is the Bells section's
+  + only (a new thing); File keeps Export.
+- The kin strip scrolls, the base pinned first. Notes sit under the properties.

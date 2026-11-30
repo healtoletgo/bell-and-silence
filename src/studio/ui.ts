@@ -16,10 +16,6 @@ export const ui = {
   /** the selected object's path from the root */
   sel: null as number[] | null,
   panel: 'none' as Panel,
-  /** the Keep form is open in the sheet */
-  keeping: false,
-  /** the sheet's More fold is open (it stays as it was left) */
-  moreOpen: false,
   geometry: { drops: [], land: false, axis: 0, braceW: 16 } as Geometry,
 };
 /** The sheet shows when something is selected and the sheet panel is up. */

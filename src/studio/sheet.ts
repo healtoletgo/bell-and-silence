@@ -1,11 +1,11 @@
 // The catalog sheet and the property sheet. The sheet is Based on, Name, then the kind's
 // properties as the kind table lists them (one editor per property), then the actions.
 
-import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/format.ts';
+import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
 import { $, el, reason, shown, slide, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
-import { type IconName, iconButton } from '../icons.ts';
+import { iconButton } from '../icons.ts';
 import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { renderList } from './catalog.ts';
@@ -86,8 +86,10 @@ interface Ctx {
   /** add a row: a label, the keys it shows (for its • and Restore), a body, a value */
   row: (label: string, keys: readonly PropKey[], body: HTMLElement | null, value?: string) => HTMLDivElement;
   sheet: HTMLElement;
-  /** where rows go now: the sheet's body, then its More fold */
+  /** where rows go now */
   into: HTMLElement;
+  /** the changed dot for these keys (null when none is changed): a tap restores them */
+  dot: (keys: readonly PropKey[]) => HTMLButtonElement | null;
 }
 /** One editor per property key; the kind table says which a kind's sheet shows, in what order. */
 const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
@@ -113,7 +115,12 @@ function voiceEditor(c: Ctx): void {
     v,
     (x) => c.edit((oid) => K.set(S, oid, 'voice', x)),
   );
-  c.row('Voice', ['voice'], body, v === 'ocean' ? 'A swell, like the sea' : 'A breath, far off');
+  const TITLE: Record<K.Voice, string> = { ocean: 'A swell, like the sea', person: 'A breath, far off' };
+  body.querySelectorAll('button').forEach((b, i) => {
+    const x = K.VOICES[i];
+    if (x) b.title = TITLE[x];
+  });
+  c.row('Voice', ['voice'], body).classList.add('line');
 }
 /** One phase of a breath, in seconds: 0 to 20 in half seconds (a hold of 0 is no hold). */
 function phaseEditor(key: 'inhale' | 'holdIn' | 'exhale' | 'holdOut', label: string): (c: Ctx) => void {
@@ -175,20 +182,6 @@ export function renderSheet(): void {
     void sh.offsetWidth;
     sh.classList.add('turned');
   }
-  // the open score is titled as its header is: a draft by what it is a draft of, with the dot
-  // while it has changes to save; yours by its name, with none (its changes are saved)
-  const top = path.length === 0;
-  const head = sheetHead(
-    glyphEl(id),
-    top ? K.resolve(S, baseOf(id), 'name') || titleAt(id, path) : titleAt(id, path),
-    iconButton('play', 'Play', () => playObject(id)),
-  );
-  if (top ? isDraft(id) && K.isModified(S, id) : !S.builtin[id] && K.isModified(S, id)) {
-    const dot = el('span', 'dirty');
-    dot.title = 'Changed from what it is based on';
-    head.querySelector('h3')?.after(dot);
-  }
-  sh.appendChild(head);
   const own = () => K.obj(S, id).own;
   const c: Ctx = {
     id,
@@ -202,93 +195,148 @@ export function renderSheet(): void {
     },
     row: (label, keys, body, value) => {
       const d = el('div', 'prop');
+      if (value) d.title = value;
       const h = el('div', 'ph');
       h.appendChild(el('span', 'pl', label));
-      // a changed value: one small undo arrow beside its label takes it back
-      if (keys.some((k) => Object.hasOwn(own(), k)))
-        h.appendChild(
-          iconButton(
-            'undo',
-            'Back to how it was built',
-            () =>
-              c.edit((oid) => {
-                for (const k of keys) K.restore(S, oid, k);
-              }),
-            'iconbtn restore',
-          ),
-        );
-      if (value != null) h.appendChild(el('span', 'val', value));
+      const dot = changedDot(keys);
+      if (dot) h.appendChild(dot);
       d.appendChild(h);
       if (body) d.appendChild(body);
       c.into.appendChild(d);
       return d;
     },
+    dot: (keys) => changedDot(keys),
   };
-  // the kind's own controls first; what it is based on, its name and its notes under More
-  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
-  if (kind === 'bell') {
-    const note = el('p', 'hint', 'Brightness, shimmer, the room and the bell’s partials are in the Workshop.');
-    note.style.margin = '10px 0 0';
-    sh.appendChild(note);
-  }
-  if (kind === 'score') {
-    const n = K.contents(S, id).length;
-    sh.appendChild(
-      el(
-        'p',
-        'hint',
-        n
-          ? `${n} inside. Tap one to change it; drag its grip to move it.`
-          : 'Empty. Close this, then tap + to add inside.',
-      ),
+  /** A changed property's dot: it says it changed, and a tap takes it back to how it was built. */
+  function changedDot(keys: readonly PropKey[]): HTMLButtonElement | null {
+    if (!keys.some((k) => Object.hasOwn(own(), k))) return null;
+    const b = el('button', 'pdot');
+    b.type = 'button';
+    b.title = 'Changed. Tap for how it was built';
+    b.setAttribute('aria-label', 'Back to how it was built');
+    b.addEventListener('click', () =>
+      c.edit((oid) => {
+        for (const k of keys) K.restore(S, oid, k);
+      }),
     );
+    return b;
   }
-  const more = el('details', 'more');
-  more.open = ui.moreOpen;
-  more.addEventListener('toggle', () => {
-    // opened by a tap (not by a redraw), it scrolls so what it holds is not under the actions
-    if (more.open && !ui.moreOpen) sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' });
-    ui.moreOpen = more.open;
-  });
-  more.appendChild(el('summary', null, 'More'));
-  // one of yours, open: its name is the first thing it has, not tucked under More
-  const yours = c.isRoot && !!S.user[c.id]?.catalog;
-  if (yours) nameRow(c);
-  sh.appendChild(more);
-  c.into = more;
-  basedOnRow(c);
-  // a draft is named when it is saved
-  if (!yours && !(c.isRoot && isDraft(c.id))) nameRow(c);
-  notesRow(c);
-  c.into = sh;
+  // the header is its identity: glyph, name, and what it can do; under it, its kin
+  sh.appendChild(header(c));
+  kinStrip(c);
+  // then its properties, one line each, and a quiet line of notes
+  for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
+  notesLine(c);
   actions(c);
   sh.scrollTop = scroll;
 }
 
-function basedOnRow(c: Ctx): void {
-  const sel = el('select');
+/**
+ * The header: its glyph, its name (a field that names it; a draft's is the name of what it is a
+ * draft of), and what it can do: Save (as your own, under the name in the field), Restore (all of
+ * it), Play, Close. The open score's Save and Restore are the editor's own, at the top.
+ */
+function header(c: Ctx): HTMLElement {
+  const head = el('div', 'shead');
+  head.appendChild(glyphEl(c.id));
+  const draft = c.isRoot && isDraft(c.id);
+  const yours = !!S.user[c.id]?.catalog;
+  if (draft) {
+    head.appendChild(el('h3', null, K.resolve(S, baseOf(c.id), 'name') || K.displayName(S, c.id)));
+  } else {
+    const inp = el('input', 'sname');
+    inp.type = 'text';
+    inp.value = K.obj(S, c.id).own.name ?? '';
+    inp.placeholder = titleAt(c.id, c.path);
+    inp.setAttribute('aria-label', 'Name');
+    inp.title = yours ? 'Its name: type to rename it' : 'Its name here: type to name it';
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') inp.blur();
+    });
+    inp.addEventListener('change', () =>
+      c.edit((oid) => {
+        const v = inp.value.trim();
+        if (yours) {
+          const err = K.nameError(S, c.kind, v, oid);
+          if (err) throw new Error(err);
+        }
+        if (v) K.set(S, oid, 'name', v);
+        else K.restore(S, oid, 'name');
+      }),
+    );
+    head.appendChild(inp);
+  }
+  if ((draft && K.isModified(S, c.id)) || (!c.isRoot && !S.builtin[c.id] && K.isModified(S, c.id))) {
+    const dot = el('span', 'dirty');
+    dot.title = 'Changed from what it is based on';
+    head.appendChild(dot);
+  }
+  if (!c.isRoot) {
+    // something in the score that is not yours yet: Save makes it yours, under the name in the field
+    if (!yours)
+      head.appendChild(
+        iconButton('save', 'Save as your own, under its name', () => {
+          const want = K.obj(S, c.id).own.name?.trim() || K.displayName(S, c.id);
+          saveAt(c.path, K.nameError(S, c.kind, want) ? K.freeName(S, c.kind, want) : want);
+        }),
+      );
+    const base = K.obj(S, c.id).proto;
+    if (base && K.restorable(S, c.id))
+      head.appendChild(
+        iconButton('undo', `Restore: back to ${K.displayName(S, base)} as built`, () => restoreAll(c.path)),
+      );
+  }
+  head.append(
+    iconButton('play', c.kind === 'bell' ? 'Strike' : 'Play', () => playObject(c.id)),
+    iconButton('close', 'Close', () => {
+      ui.panel = 'none';
+      render();
+    }),
+  );
+  return head;
+}
+
+/**
+ * Its kin: the other things of its kind in the catalog, what it is based on first and marked. A tap
+ * makes it that one, as built (its own changes go, with Undo). The open score shows kin only when
+ * it is yours; a draft is a draft of one built-in.
+ */
+function kinStrip(c: Ctx): void {
+  if (c.isRoot && (isDraft(c.id) || !S.user[c.id]?.catalog)) return;
   const base = K.basedOn(S, c.id);
-  if (!base) {
-    const o = el('option', null, '—');
-    o.value = '';
-    o.selected = true;
-    sel.appendChild(o);
+  const piece = c.kind === 'score' ? K.isPiece(S, c.id) : null;
+  const skip = lineage(root());
+  const kin = catalogIds()
+    .flat()
+    .filter(
+      (p) =>
+        K.kindOf(S, p) === c.kind &&
+        p !== c.id &&
+        (piece === null || K.isPiece(S, p) === piece) &&
+        (p === base || !skip.has(p)),
+    );
+  if (kin.length < 2 && kin[0] === base) return;
+  kin.sort((a, b) => (a === base ? -1 : b === base ? 1 : 0));
+  const strip = el('div', 'kin');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', 'Based on');
+  for (const p of kin) {
+    const b = el('button', 'kchip');
+    b.type = 'button';
+    const on = p === base;
+    b.setAttribute('aria-pressed', String(on));
+    const name = K.displayName(S, p);
+    b.title = on ? `Based on ${name}` : `Make it ${name}`;
+    const first = c.kind === 'image' ? (K.resolve(S, p, 'choices') ?? [])[0] : undefined;
+    if (first && typeof first === 'object') b.appendChild(thumb(first));
+    b.appendChild(el('span', null, name));
+    if (!on) b.addEventListener('click', () => c.edit((oid) => K.rebase(S, oid, p), `Now ${name}.`));
+    strip.appendChild(b);
   }
-  for (const p of catalogIds().flat()) {
-    if (K.kindOf(S, p) !== c.kind || p === c.id) continue;
-    const o = el('option', null, K.displayName(S, p));
-    o.value = p;
-    o.selected = p === base;
-    sel.appendChild(o);
-  }
-  sel.addEventListener('change', () => {
-    const v = sel.value;
-    if (v) c.edit((oid) => K.rebase(S, oid, v), `Now based on ${K.displayName(S, v)}.`);
-  });
-  const d = c.row('Based on', [], sel);
+  c.sheet.appendChild(strip);
+  // based on one of yours: open it, or delete it (what is based on it keeps a copy)
   if (base && S.user[base]) {
     const links = el('div', 'links');
-    // Open: the kept prototype itself, for the kinds that have an editor of their own
     if (c.kind === 'score' || c.kind === 'bell') {
       const open = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
       open.type = 'button';
@@ -303,37 +351,18 @@ function basedOnRow(c: Ctx): void {
       mutate(() => K.removeFromCatalog(S, base), `Deleted ${K.displayName(S, base)}.`),
     );
     links.appendChild(rm);
-    d.appendChild(links);
+    c.sheet.appendChild(links);
   }
 }
-function nameRow(c: Ctx): void {
-  const inp = el('input');
-  inp.type = 'text';
-  inp.value = K.obj(S, c.id).own.name ?? '';
-  inp.placeholder = K.derivedName(S, c.id);
-  inp.setAttribute('aria-label', 'Name');
-  // one of yours keeps a name of its own, and no other of its kind has it
-  const yours = !!S.user[c.id]?.catalog;
-  inp.addEventListener('change', () =>
-    c.edit((oid) => {
-      const v = inp.value.trim();
-      if (yours) {
-        const err = K.nameError(S, c.kind, v, oid);
-        if (err) throw new Error(err);
-      }
-      if (v) K.set(S, oid, 'name', v);
-      else K.restore(S, oid, 'name');
-    }),
-  );
-  c.row('Name', yours ? [] : ['name'], inp);
-}
 
-function notesRow(c: Ctx): void {
-  const inp = el('input');
+/** Its notes: a quiet line under its properties, written in place. */
+function notesLine(c: Ctx): void {
+  const inp = el('input', 'snotes');
   inp.type = 'text';
   inp.value = K.resolve(S, c.id, 'notes') ?? '';
-  inp.placeholder = 'A line on what it is or does';
+  inp.placeholder = 'Notes';
   inp.setAttribute('aria-label', 'Notes');
+  inp.title = 'A line on what it is or does';
   inp.addEventListener('change', () =>
     c.edit((oid) => {
       const v = inp.value.trim();
@@ -341,15 +370,16 @@ function notesRow(c: Ctx): void {
       else K.restore(S, oid, 'notes');
     }),
   );
-  c.row('Notes', ['notes'], inp);
+  const d = el('div', 'notesline');
+  d.appendChild(inp);
+  const dot = c.dot(['notes']);
+  if (dot) d.appendChild(dot);
+  c.sheet.appendChild(d);
 }
 
+/** The foot: Duplicate and Delete (and, for a bell, its Workshop). */
 function actions(c: Ctx): void {
   const acts = el('div', 'actions2');
-  // the actions are icons, named on hover and for screen readers; Delete keeps its word
-  const act = (icon: IconName, label: string, fn: () => void): void => {
-    acts.appendChild(iconButton(icon, label, fn));
-  };
   if (c.kind === 'bell') {
     const at = c.path.slice();
     const ws = el('button', 'quiet', 'Workshop');
@@ -362,22 +392,9 @@ function actions(c: Ctx): void {
     );
     acts.appendChild(ws);
   }
-  // the open score is one of yours (Duplicate, Restore, Delete; its changes save as they are
-  // made) or a draft (Save asks for a name; Restore drops its changes); inside, Duplicate, Save,
-  // Restore and Delete
-  const draft = c.isRoot && isDraft(c.id);
-  const yours = c.isRoot && !draft;
-  if (!c.isRoot) act('copy', 'Duplicate', () => duplicateAt(c.path));
-  if (yours) act('copy', 'Duplicate', duplicateRoot);
-  if (!yours)
-    act('save', 'Save as your own, under a name', () => {
-      ui.keeping = !ui.keeping;
-      render();
-    });
-  // Restore, the whole of it: back to what it is based on, as built (with Undo)
-  const base = K.obj(S, c.id).proto;
-  if (base && K.restorable(S, c.id))
-    act('undo', `Restore: back to ${K.displayName(S, base)} as built`, () => restoreAll(c.path));
+  const yours = c.isRoot && !isDraft(c.id);
+  if (!c.isRoot) acts.appendChild(iconButton('copy', 'Duplicate', () => duplicateAt(c.path)));
+  if (yours) acts.appendChild(iconButton('copy', 'Duplicate', duplicateRoot));
   if (!c.isRoot || yours) {
     const del = el('button', 'quiet danger', 'Delete');
     del.type = 'button';
@@ -385,25 +402,7 @@ function actions(c: Ctx): void {
     del.addEventListener('click', () => (c.isRoot ? deleteRoot() : deleteAt(c.path)));
     acts.append(el('span', 'spacer'), del);
   }
-  c.sheet.appendChild(acts);
-  if (ui.keeping && !yours) {
-    const f = el('form', 'keepform');
-    const inp = el('input');
-    const ok = el('button', 'quiet', 'Save');
-    const base = c.isRoot ? (K.resolve(S, baseOf(c.id), 'name') ?? '') : K.displayName(S, c.id);
-    inp.value = K.freeName(S, c.kind, base);
-    inp.setAttribute('aria-label', 'Name to save it as');
-    f.append(inp, ok);
-    f.addEventListener('submit', (e) => {
-      e.preventDefault();
-      saveAt(c.path, inp.value);
-    });
-    c.sheet.appendChild(f);
-    setTimeout(() => {
-      inp.focus();
-      inp.select();
-    }, 0);
-  }
+  if (acts.childElementCount) c.sheet.appendChild(acts);
 }
 
 // ---------- small controls ----------
@@ -468,26 +467,60 @@ export function lenStepper(seconds: number, onSet: (v: number) => void, label = 
     ['Shorter', 'Longer'],
   );
 }
-function slider(
-  min: number,
-  max: number,
-  step: number,
-  value: number,
-  onInput: (v: number) => void,
-  onChange: (v: number) => void,
-): HTMLInputElement {
-  const r = el('input');
-  r.type = 'range';
-  r.min = String(min);
-  r.max = String(max);
-  r.step = String(step);
-  r.value = String(value);
-  r.addEventListener('input', () => onInput(Number(r.value)));
-  r.addEventListener('change', () => onChange(Number(r.value)));
-  return r;
+/**
+ * A property as one pill, drawn as the player's volumes are: the track is the control, filled to
+ * its value, with its name inside at the left and its value at the right; a faint tick marks where
+ * it was built, once it is changed; its dot (changed) sits after it.
+ */
+function pillRow(
+  c: Ctx,
+  label: string,
+  keys: readonly PropKey[],
+  text: (x: number) => string,
+  range: readonly [number, number, number],
+  x0: number,
+  built: number | null,
+  commit: (x: number) => void,
+): void {
+  const [min, max, step] = range;
+  const pct = (x: number): string => `${(100 * (Math.min(max, Math.max(min, x)) - min)) / (max - min || 1)}%`;
+  const row = el('div', 'prop pillrow');
+  const pill = el('label', 'pill');
+  const fill = el('span', 'pfill');
+  const val = el('span', 'pval', text(x0));
+  const inp = el('input', 'pin');
+  inp.type = 'range';
+  inp.min = String(min);
+  inp.max = String(max);
+  inp.step = String(step);
+  inp.value = String(x0);
+  inp.setAttribute('aria-label', label);
+  fill.style.width = pct(x0);
+  const dot = c.dot(keys);
+  pill.append(fill);
+  if (dot && built != null) {
+    const tick = el('span', 'ptick');
+    tick.style.left = pct(built);
+    tick.title = `As built: ${text(built)}`;
+    pill.appendChild(tick);
+  }
+  pill.append(el('span', 'plabel', label), val, inp);
+  inp.addEventListener('input', () => {
+    const x = Number(inp.value);
+    fill.style.width = pct(x);
+    val.textContent = text(x);
+  });
+  inp.addEventListener('change', () => commit(Number(inp.value)));
+  row.appendChild(pill);
+  if (dot) row.appendChild(dot);
+  c.into.appendChild(row);
 }
-const valOf = (row: HTMLElement): HTMLElement | null => row.querySelector('.val');
-/** A slider row whose value text follows the slider while it moves. */
+/** One property's value as built: what it would be without this object's own change. */
+function builtValue<K2 extends PropKey>(c: Ctx, key: K2): K.Props[K2] | undefined {
+  const proto = K.obj(S, c.id).proto;
+  return proto ? (K.resolve(S, proto, key) as K.Props[K2] | undefined) : undefined;
+}
+/** A slider property as a pill: its key, its words, its range. */
 function sliderRow(
   c: Ctx,
   label: string,
@@ -496,21 +529,10 @@ function sliderRow(
   range: readonly [number, number, number],
   x0: number,
   commit: (x: number) => void,
+  built: number | null = null,
 ): void {
-  const row = c.row(label, [key], null, text(x0));
-  const val = valOf(row);
-  row.appendChild(
-    slider(
-      range[0],
-      range[1],
-      range[2],
-      x0,
-      (x) => {
-        if (val) val.textContent = text(x);
-      },
-      commit,
-    ),
-  );
+  const b = built ?? builtValue(c, key);
+  pillRow(c, label, [key], text, range, x0, typeof b === 'number' ? b : null, commit);
 }
 
 // ---------- property editors ----------
@@ -521,21 +543,27 @@ function forceEditor(c: Ctx): void {
     c.edit((oid) => K.set(S, oid, 'force', v)),
   );
 }
-/** The mallet: one row for contact and shape, which inherit and restore as a pair here. */
+/** The mallet: one pill from the softest to the hardest; contact and shape change together. */
 function malletEditor(c: Ctx): void {
   if (!isImpulse(c)) return;
-  const names = MALLET_LIST.map((x) => [x.label.toLowerCase(), x.label.toLowerCase()] as const);
-  c.row(
+  const at = (contact: number): number => MALLET_LIST.indexOf(nearestMallet(contact));
+  const built = builtValue(c, 'contact');
+  pillRow(
+    c,
     'Mallet',
     ['contact', 'shape'],
-    seg(names, malletName(K.resolve(S, c.id, 'contact') ?? 0), (v) => {
-      const m = MALLET_LIST.find((y) => y.label.toLowerCase() === v);
+    (i) => MALLET_LIST[Math.round(i)]?.label.toLowerCase() ?? '',
+    [0, MALLET_LIST.length - 1, 1],
+    at(K.resolve(S, c.id, 'contact') ?? 0),
+    typeof built === 'number' ? at(built) : null,
+    (i) => {
+      const m = MALLET_LIST[Math.round(i)];
       if (m)
         c.edit((oid) => {
           K.set(S, oid, 'contact', m.contactDurationSeconds);
           K.set(S, oid, 'shape', m.shapeExponent);
         });
-    }),
+    },
   );
 }
 function pitchEditor(c: Ctx): void {
@@ -552,6 +580,7 @@ function pitchEditor(c: Ctx): void {
     [-12, 12, 0.1],
     12 * Math.log2(pitch / anchor),
     (st) => c.edit((oid) => K.set(S, oid, 'pitch', hz(st))),
+    12 * Math.log2((builtValue(c, 'pitch') || anchor) / anchor),
   );
 }
 function ringEditor(c: Ctx): void {
@@ -568,6 +597,7 @@ function ringEditor(c: Ctx): void {
     [0, 1000, 1],
     toX(ring),
     (x) => c.edit((oid) => K.set(S, oid, 'ring', fromX(x))),
+    toX(builtValue(c, 'ring') || measure(bell).ring),
   );
 }
 /** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
@@ -599,29 +629,34 @@ function lengthEditor(c: Ctx): void {
         },
       ),
     );
-  const row = el('div', 'inline');
-  if (len === 'fill')
-    row.appendChild(
-      el(
-        'span',
-        'hint',
-        c.kind === 'score'
-          ? 'Takes the time its place gives it: a piece, listed under Pieces.'
-          : 'Takes whatever time is left.',
-      ),
-    );
-  else if (form === 'exact') {
-    // the root's own length is the header's
-    if (!c.isRoot) row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: v })));
-    if (c.kind === 'score') row.appendChild(el('span', 'hint', 'Played whole: a practice, listed under Practices.'));
-  } else {
+  const TITLE: Record<LengthForm, string> =
+    c.kind === 'score'
+      ? {
+          exact: 'Played whole, this long: a practice',
+          between: 'A length chosen by chance each time',
+          fill: 'Takes the time its place gives it: a piece, to go inside practices',
+        }
+      : {
+          exact: 'Exactly this long',
+          between: 'A length chosen by chance each time, between these',
+          fill: 'Takes whatever time is left',
+        };
+  body.querySelectorAll('.seg button').forEach((b, i) => {
+    const f = forms[i];
+    if (f) (b as HTMLElement).title = TITLE[f];
+  });
+  // the root's own length is the header's
+  if (form === 'exact' && len !== 'fill' && !c.isRoot)
+    body.appendChild(lenStepper(len.min, (v) => set({ min: v, max: v })));
+  else if (form === 'between' && len !== 'fill') {
+    const row = el('div', 'inline');
     row.appendChild(lenStepper(len.min, (v) => set({ min: v, max: Math.max(v, len.max) }), 'Shortest'));
     row.appendChild(el('span', null, 'to'));
     row.appendChild(lenStepper(len.max, (v) => set({ min: Math.min(v, len.min), max: v }), 'Longest'));
-    row.appendChild(el('span', 'hint', 'chosen by chance each time'));
+    body.appendChild(row);
   }
-  body.appendChild(row);
-  c.row('Length', ['length'], body);
+  body.classList.add('lenbody');
+  c.row('Length', ['length'], body).classList.add('line');
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
 function choicesEditor(c: Ctx): void {
@@ -666,7 +701,7 @@ function choicesEditor(c: Ctx): void {
         );
         ul.appendChild(li);
       });
-      if (!media.length) ul.appendChild(el('li', 'hint', 'No sounds yet. Add a recording from this device.'));
+      if (!media.length) ul.appendChild(el('li', 'hint', 'No sounds yet.'));
       body.appendChild(ul);
     }
     const read = c.kind === 'image' ? imageMedia : soundMedia;
@@ -688,18 +723,16 @@ function choicesEditor(c: Ctx): void {
       ),
     );
   }
-  const d = c.row(K.KIND[c.kind].plural, ['choices'], body);
   const n = list.length;
-  d.appendChild(
-    el(
-      'p',
-      'hint',
-      n > 1
-        ? `One of these ${n} is chosen each time.`
-        : c.kind === 'text'
-          ? 'One per line. With several, one is chosen each time.'
-          : 'With several, one is chosen each time.',
-    ),
+  c.row(
+    K.KIND[c.kind].plural,
+    ['choices'],
+    body,
+    n > 1
+      ? `One of these ${n} is chosen each time.`
+      : c.kind === 'text'
+        ? 'One per line. With several, one is chosen each time.'
+        : 'With several, one is chosen each time.',
   );
 }
 function removeButton(m: Media, run: () => void): HTMLButtonElement {
@@ -726,43 +759,43 @@ function fileButton(label: string, accept: string, onFiles: (files: File[]) => v
 function repeatEditor(c: Ctx): void {
   const rep = K.repeatOf(S, c.id);
   const set = (v: K.Repeat): void => c.edit((oid) => K.set(S, oid, 'repeat', v));
-  const body = el('div', 'inline');
-  // a count that steps (1× is no repeat, written as none), or as many as fit
-  const n = typeof rep === 'number' ? rep : 1;
-  if (rep !== 'all') {
-    body.appendChild(
-      stepper(el('span', 'count', `${n}×`), n > 1 ? () => set(n - 1 <= 1 ? null : n - 1) : null, () => set(n + 1), [
-        'Fewer times',
-        'More times',
-      ]),
-    );
-  }
-  const fit = el('label', 'switch');
-  const box = el('input');
-  box.type = 'checkbox';
-  box.checked = rep === 'all';
-  box.addEventListener('change', () => set(box.checked ? 'all' : null));
-  fit.append(box, el('span', null, 'As many as fit'));
-  body.appendChild(fit);
   // said as it will be: when the time it has holds fewer runs than asked, how many it does
   const laid = laidOut(c.path);
   const fits = laid ? runsFit(laid) : null;
-  const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
   const skip = laid ? skipped(laid) : false;
+  const n = typeof rep === 'number' ? rep : 1;
+  const short = rep !== 'all' && !!fits && fits.most < n;
+  const count = skip ? 'skipped' : rep === 'all' ? `${fits?.said ?? '…'}×` : short ? `${fits?.said} of ${n}×` : `${n}×`;
+  const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
   const said = skip
     ? 'Doesn’t fit in the time it has: skipped'
     : rep === 'all'
-      ? fits
-        ? `As many as fit: ${times(fits.said)}`
-        : 'As many times as fit'
+      ? `As many as fit${fits ? `: ${times(fits.said)}` : ''}`
       : n === 1
         ? 'Plays once'
-        : fits && fits.most < n
-          ? fits.most === 0
-            ? `Set to ${n} times; none fit`
-            : `Set to ${n} times; only ${times(fits.said)} fit${fits.said === '1' ? 's' : ''}`
+        : short
+          ? `Set to ${n} times; only ${times(fits?.said ?? '0')} fit${fits?.said === '1' ? 's' : ''}`
           : `Plays ${n} times`;
-  c.row('Repeat', ['repeat'], body, said);
+  // one pill: fewer, the count, more, and as many as fit at its top end
+  const value = el('span', `count${short || skip ? ' short' : ''}`, count);
+  value.title = said;
+  const pill = stepper(
+    value,
+    rep === 'all'
+      ? () => set(Math.max(2, Number(fits?.most ?? 2)) || null)
+      : n > 1
+        ? () => set(n - 1 <= 1 ? null : n - 1)
+        : null,
+    () => set(rep === 'all' ? 'all' : n + 1),
+    ['Fewer times', 'More times'],
+  );
+  const all = el('button', 'infinity', '∞');
+  all.type = 'button';
+  all.title = rep === 'all' ? 'As many as fit (tap for a count)' : 'As many as fit';
+  all.setAttribute('aria-pressed', String(rep === 'all'));
+  all.addEventListener('click', () => set(rep === 'all' ? null : 'all'));
+  pill.appendChild(all);
+  c.row('Repeat', ['repeat'], pill, said).classList.add('line');
 }
 
 /** An image choice, small: a picture's file (a video's first frame), or the scene drawn as it stands in the middle of a practice. */

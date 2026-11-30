@@ -6,7 +6,7 @@ import { paintIcons } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, openEditor, openScore, restoreAll } from './edit.ts';
+import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
@@ -83,10 +83,8 @@ function fitPanel(): void {
   $('editor').style.setProperty('--panel-h', `${open?.offsetHeight ?? 0}px`);
 }
 function select(path: number[]): void {
-  if (ui.sel?.join('.') !== path.join('.')) ui.moreOpen = false;
   ui.sel = path;
   ui.panel = 'sheet';
-  ui.keeping = false;
   // the panel takes its room as it slides up (or in); the score is scrolled once it has it
   const had = $('editor').classList.contains('paneled');
   render();
@@ -106,7 +104,6 @@ function reveal(path: number[], after = 0): void {
 function clearSel(): void {
   ui.sel = null;
   ui.panel = ui.panel === 'sheet' ? 'none' : ui.panel;
-  ui.keeping = false;
   render();
 }
 
@@ -140,12 +137,40 @@ export function installStudio(): void {
   $('play').addEventListener('click', () => playObject(root()));
   // a draft's Restore: its changes go, with Undo
   $('restore').addEventListener('click', () => restoreAll([]));
-  // a draft's Save: its sheet, asking for the name
+  // a draft's Save: the title becomes the name it is saved under (the first free one, chosen);
+  // Enter or Save again saves, Esc leaves it a draft
+  let naming: HTMLInputElement | null = null;
+  const stopNaming = (save: boolean): void => {
+    const inp = naming;
+    if (!inp) return;
+    naming = null;
+    inp.remove();
+    $('scoreName').hidden = false;
+    if (save) saveAt([], inp.value);
+  };
+  $('save').addEventListener('pointerdown', (e) => {
+    if (naming) e.preventDefault(); // keep the field's focus: this press saves it
+  });
   $('save').addEventListener('click', () => {
-    ui.sel = [];
-    ui.panel = 'sheet';
-    ui.keeping = true;
-    render();
+    if (naming) return stopNaming(true);
+    const title = $('scoreName');
+    const inp = el('input', 'namefield');
+    inp.type = 'text';
+    inp.value = K.freeName(S, 'score', K.resolve(S, baseOf(root()), 'name') ?? '');
+    inp.setAttribute('aria-label', 'Name to save it as');
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') stopNaming(true);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        stopNaming(false);
+      }
+    });
+    inp.addEventListener('blur', () => stopNaming(false));
+    title.hidden = true;
+    title.after(inp);
+    naming = inp;
+    inp.focus();
+    inp.select();
   });
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
