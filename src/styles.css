@@ -1301,7 +1301,9 @@ body.dragging {
   gap: 4px;
 }
 .shead:has(.sname) .iconbtn {
+  /* as tall as it is wide, so its circle is round */
   width: 38px;
+  height: 38px;
 }
 .shead:has(.sname) .glyph {
   margin-right: 8px;
@@ -1359,7 +1361,8 @@ body.dragging {
   color: var(--ink);
   opacity: 1;
 }
-.shead .sname:hover {
+/* only a name that can be changed is underlined when hovered */
+.shead input.sname:hover {
   border-bottom-color: var(--line);
 }
 .shead .sname:focus {

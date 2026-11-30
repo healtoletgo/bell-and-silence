@@ -207,10 +207,11 @@ the operations below; nothing else changes the store.
 - **set(o, key, v)**: writes `own[key]`, always, even when v equals the inherited value.
 - **restore(o, key)**: deletes `own[key]`. It is the only way to inherit again. "Modified"
   means `own` has keys.
-- **rebase(o, p)**: `proto = p`, `own = {}`. Nothing carries over, including the name and the
-  contents.
+- **rebase(o, p)**: `proto = p`, and `own` keeps only a name you gave it (2026-11-30, Shawn: "My
+  Sit" switched to another template stays "My Sit"; a name it only inherited follows the new one).
+  Nothing else carries over, contents included.
 - **instantiate(p)**: a new `{proto: p, own: {}}`. The name is never copied.
-- **range(o)** and **layout(o, length, draw)**: the time model below.
+- **range(o)** and **layout(o, duration, draw)**: the time model below.
 
 The derived forms:
 - **insert, remove, move**: `set(score, 'contents', newList)`.

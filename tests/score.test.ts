@@ -210,14 +210,14 @@ test('instantiate never copies the name; derived names (spec 5)', () => {
   assert.equal(K.displayName(S, a), 'Mine');
 });
 
-test('rebase discards everything, including the name (spec 4.6)', () => {
+test('rebase discards everything but a name you gave it (spec 4.6, as changed)', () => {
   const S = fresh();
   const a = K.instantiate(S, 'bell:temple');
   K.set(S, a, 'force', -20);
   K.set(S, a, 'name', 'X');
   K.rebase(S, a, 'bell:bowl');
-  assert.deepEqual(K.obj(S, a).own, {});
-  assert.equal(K.displayName(S, a), 'Bowl');
+  assert.deepEqual(K.obj(S, a).own, { name: 'X' });
+  assert.equal(K.displayName(S, a), 'X');
   assert.equal(K.kindOf(S, a), 'bell');
 });
 
@@ -688,4 +688,17 @@ test("saved before version 5: length is read as duration, an object's own and a 
     duration: { min: 5, max: 9 },
     choices: [{ name: 'a', src: 'asset:a', duration: 12 }, 'line'],
   });
+});
+
+test('based on another: a name you gave it stays; one it inherited follows the new one', () => {
+  const S = fresh();
+  const mine = K.instantiate(S, 'silence:4');
+  K.set(S, mine, 'name', 'My quiet');
+  K.set(S, mine, 'duration', { min: 60, max: 60 });
+  K.rebase(S, mine, 'silence:2');
+  assert.equal(K.resolve(S, mine, 'name'), 'My quiet');
+  assert.deepEqual(K.resolve(S, mine, 'duration'), { min: 120, max: 120 });
+  const plain = K.instantiate(S, 'silence:4');
+  K.rebase(S, plain, 'silence:2');
+  assert.equal(K.resolve(S, plain, 'name'), 'Two minutes');
 });

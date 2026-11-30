@@ -72,14 +72,17 @@ export function restoreAll(S: Store, id: string): void {
 /** What Restore would undo: its changes, a name of yours not counted. */
 export const restorable = (S: Store, id: string): boolean =>
   changedKeys(S, id).some((k) => k !== 'name' || !obj(S, id).catalog);
-/** Start an object afresh on another prototype of its own kind; nothing else decides a kind. */
+/**
+ * Start an object afresh on another prototype of its own kind; nothing else decides a kind. A name
+ * you gave it stays (it is yours); one it only inherited follows the new prototype.
+ */
 export function rebase(S: Store, id: string, protoId: string): void {
   const o = writable(S, id);
   const from = kindOf(S, id);
   const to = kindOf(S, protoId);
   if (from !== to) throw new Error(`a ${from ?? 'nothing'} cannot be based on a ${to ?? 'nothing'}`);
   o.proto = protoId;
-  o.own = {};
+  o.own = o.own.name ? { name: o.own.name } : {};
 }
 export function instantiate(S: Store, protoId: string | null): string {
   const id = `o:${(S.seq++).toString(36)}`;
