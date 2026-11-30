@@ -26,13 +26,13 @@ export function ridgeY(x: number, W: number, y0: number, amp: number, phase: num
   );
 }
 /**
- * Where on the circle each rises and sets (0..1 round it). The sun rises just after Day begins and
- * sets just before it ends, so Night opens in the glow of a sunset and closes in the glow of a
- * sunrise with the sun itself out of sight; the moon rises a while after dusk and sets a while
- * before dawn, so the two are never up together.
+ * Where on the circle each rises and sets (0..1 round it): each is up for its whole half, the sun
+ * rising as Day begins and setting as it ends, the moon the same for Night. A session draws only
+ * its own half's body, so the two are never seen together; the sky's glow at either end is the
+ * sun's, just under the horizon (a sunset glow as Night begins, a sunrise glow as it ends).
  */
-const SUN_ARC = { rise: 0.007, set: 0.493 };
-const MOON_ARC = { rise: 0.56, set: 0.94 };
+const SUN_ARC = { rise: 0, set: 0.5 };
+const MOON_ARC = { rise: 0.5, set: 1 };
 /** How high a body stands at `at` on the circle: 1 at its top, 0 on the horizon, -1 at its lowest. */
 function heightOn(arc: { rise: number; set: number }, at: number): { h: number; u: number; up: number } {
   const up = arc.set - arc.rise;
@@ -107,7 +107,7 @@ export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
   const arc = half ? MOON_ARC : SUN_ARC;
   const path = (k: number): { x: number; y: number } => place(arc, half + k / 2);
   const glow = { x: sun.x, y: sun.y, r, h: sun.h, colour: sunColour };
-  if (moon.h > sun.h)
+  if (halfBody(s) === 'moon')
     return {
       kind: 'moon',
       x: moon.x,
