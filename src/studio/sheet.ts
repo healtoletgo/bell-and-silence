@@ -20,7 +20,7 @@ import {
   saveAt,
 } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
-import { glyphEl, laidOut, runsFit, titleAt } from './notation.ts';
+import { glyphEl, laidOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, isDraft, mutate, root, S } from './store.ts';
@@ -748,8 +748,10 @@ function repeatEditor(c: Ctx): void {
   const laid = laidOut(c.path);
   const fits = laid ? runsFit(laid) : null;
   const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
-  const said =
-    rep === 'all'
+  const skip = laid ? skipped(laid) : false;
+  const said = skip
+    ? 'Doesn’t fit in the time it has: skipped'
+    : rep === 'all'
       ? fits
         ? `As many as fit: ${times(fits.said)}`
         : 'As many times as fit'

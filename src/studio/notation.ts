@@ -73,6 +73,10 @@ export function runsFit(it: Item): { most: number; said: string } {
   const n = it.iterations ?? 0;
   return { most: n, said: it.iterations == null ? '…' : String(n) };
 }
+/** A repeat that the time holds no run of: it is skipped. */
+export function skipped(it: Item): boolean {
+  return it.repeat != null && runsFit(it).most === 0 && it.iterations === 0;
+}
 export function laidOut(path: readonly number[]): Item | null {
   let it: Item | undefined = lastLayout?.item;
   for (const i of path) it = it?.children?.[i];
@@ -338,7 +342,7 @@ export function renderNotation(): Geometry {
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
   svg.setAttribute('aria-hidden', 'true');
-  const line = (m1: number, m2: number, sel = false): void => {
+  const line = (m1: number, m2: number, sel = false, faint = false): void => {
     const a = P(m1, axis);
     const b = P(m2, axis);
     const l = document.createElementNS(SVG, 'line');
@@ -349,6 +353,11 @@ export function renderNotation(): Geometry {
     l.style.stroke = sel ? 'var(--sage)' : INK;
     l.setAttribute('stroke-width', sel ? '3.5' : '2');
     l.setAttribute('stroke-linecap', 'round');
+    if (faint) {
+      l.style.stroke = 'var(--muted)';
+      l.style.opacity = '0.5';
+      l.setAttribute('stroke-dasharray', '2 6');
+    }
     svg.appendChild(l);
   };
   const dot = (m: number, r: number): void => {
@@ -372,6 +381,12 @@ export function renderNotation(): Geometry {
   const first = rows[0];
   const last = rows[rows.length - 1];
   const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
+  // a repeat that the time holds no run of is skipped: what is in it is drawn faded, on a faint
+  // dashed line, and the line jumps over it (still all there to select and change)
+  const skippedPaths = braces.filter((b) => skipped(b.it)).map((b) => b.it.path);
+  const within = (p: readonly number[], q: readonly number[]): boolean =>
+    p.length >= q.length && q.every((x, i) => p[i] === x);
+  const inSkipped = (p: readonly number[]): boolean => skippedPaths.some((q) => within(p, q));
   /** where the selected object's grip goes, once it is drawn */
   let gripAt: { path: number[]; m: number; c: number } | null = null;
   // at the row's far end (down only: across, the selected object is its own handle)
@@ -406,7 +421,7 @@ export function renderNotation(): Geometry {
     ann.appendChild(s);
   };
   const node = (it: Item, sel: boolean): HTMLDivElement => {
-    const n = el('div', `nrow${sel ? ' sel' : ''}`);
+    const n = el('div', `nrow${sel ? ' sel' : ''}${inSkipped(it.path) ? ' skipped' : ''}`);
     n.dataset['path'] = pathAttr(it.path);
     n.dataset['key'] = it.id;
     // across, every row reaches as far down as the longest label, so all are hovered alike
@@ -420,7 +435,7 @@ export function renderNotation(): Geometry {
       // the line begins and ends at the outer events, never beyond them
       const a = r === first ? mid : r.main;
       const z = r === last ? mid : r.main + r.size;
-      if (z > a) line(a, z);
+      if (z > a) line(a, z, false, inSkipped(r.it.path));
       if (r.type === 'empty') {
         place(el('div', 'empty-hint', 'empty'), mid, axis + 20, land ? 'translate(-50%, 18px)' : 'translate(0, -50%)');
         continue;
@@ -455,7 +470,7 @@ export function renderNotation(): Geometry {
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else if (r.type === 'silence') {
-      line(r.main, r.main + r.size, sel);
+      line(r.main, r.main + r.size, sel, inSkipped(r.it.path));
       const n = node(r.it, sel);
       const ann = el('span', 'ann', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
       // a silence is its length; a name of its own is shown beside it
@@ -475,8 +490,8 @@ export function renderNotation(): Geometry {
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else {
       // three dots about the line's width, close together, with clear space before the line resumes
-      line(r.main, mid - 22, sel);
-      line(mid + 22, r.main + r.size, sel);
+      line(r.main, mid - 22, sel, inSkipped(r.it.path));
+      line(mid + 22, r.main + r.size, sel, inSkipped(r.it.path));
       for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
@@ -514,10 +529,20 @@ export function renderNotation(): Geometry {
   ): void => {
     const r = 10;
     const tip = axis - 5;
+    const fits = runsFit(it);
+    // three ways a repeat is drawn, as it will play: it repeats (the arrow back, solid); it is set to
+    // repeat but only one run fits (the arrow back, faint and dashed); no run fits, so it is skipped
+    // (the arrow turned forward: the line jumps over it)
+    const skip = skipped(it);
+    const short = !skip && rep !== 'all' && fits.most < rep;
+    const once = short && fits.most <= 1;
+    // the arrow leaves the line at `from` and comes back down to it at `to`, its head there
+    const [from, to] = skip ? [top, bot] : [bot, top];
+    const s = Math.sign(to - from);
     const path = document.createElementNS(SVG, 'path');
     path.setAttribute(
       'd',
-      `M${pt(bot, axis)} L${pt(bot, x + r)} Q${pt(bot, x)} ${pt(bot - r, x)} L${pt(top + r, x)} Q${pt(top, x)} ${pt(top, x + r)} L${pt(top, tip)} M${pt(top - 5, tip - 7)} L${pt(top, tip)} L${pt(top + 5, tip - 7)}`,
+      `M${pt(from, axis)} L${pt(from, x + r)} Q${pt(from, x)} ${pt(from + s * r, x)} L${pt(to - s * r, x)} Q${pt(to, x)} ${pt(to, x + r)} L${pt(to, tip)} M${pt(to - 5, tip - 7)} L${pt(to, tip)} L${pt(to + 5, tip - 7)}`,
     );
     path.setAttribute('fill', 'none');
     // drawn as the timeline is: same colour, weight and opacity
@@ -525,14 +550,25 @@ export function renderNotation(): Geometry {
     path.setAttribute('stroke-width', sel ? '3.5' : '2');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
+    if (once) {
+      path.setAttribute('stroke-dasharray', '2 6');
+      path.style.opacity = '0.6';
+    }
     svg.appendChild(path);
-    const fits = runsFit(it);
     // a count asked for that the time cannot hold says how many do fit, out of it
-    const short = rep !== 'all' && fits.most < rep;
-    const lb = el('div', 'replabel', rep === 'all' ? `${fits.said}×` : short ? `${fits.said} of ${rep}×` : `${rep}×`);
+    const lb = el(
+      'div',
+      `replabel${once ? ' faint' : ''}`,
+      skip ? 'skipped' : rep === 'all' ? `${fits.said}×` : short ? `${fits.said} of ${rep}×` : `${rep}×`,
+    );
     lb.dataset['key'] = `r:${it.id}`;
-    lb.title =
-      rep === 'all' ? 'As many times as fit' : short ? `Set to ${rep} times; ${fits.said} fit` : `${rep} times`;
+    lb.title = skip
+      ? 'Does not fit in the time it has: skipped'
+      : rep === 'all'
+        ? 'As many times as fit'
+        : short
+          ? `Set to ${rep} times; ${fits.said} fit`
+          : `${rep} times`;
     place(lb, (top + bot) / 2, x);
     if (!handle) return;
     // a nested score's arrow is its handle on a touch screen (the whole score has none)
@@ -567,8 +603,26 @@ export function renderNotation(): Geometry {
     if (z2 > a2) line(a2, z2);
   };
   for (const b of braces) {
-    run(b.start, b.start + PAD);
-    run(b.end - PAD, b.end);
+    const pad = padAt(b.depth);
+    if (!inSkipped(b.it.path)) {
+      run(b.start, b.start + pad);
+      run(b.end - pad, b.end);
+      continue;
+    }
+    // into a skipped box, the line runs on as itself to where the jump leaves it, and faintly after
+    const leave = b.start + 14 + 5 * b.depth;
+    const land_ = b.end - 14 - 5 * b.depth;
+    // the outermost skipped box is where the main line jumps; inside it, everything is faint
+    const outer = !inSkipped(b.it.path.slice(0, -1));
+    const span = (a: number, z: number, faint: boolean): void => {
+      const a2 = Math.max(a, lineFrom);
+      const z2 = Math.min(z, lineTo);
+      if (z2 > a2) line(a2, z2, false, faint);
+    };
+    span(b.start, leave, !outer);
+    span(leave, b.start + pad, true);
+    span(b.end - pad, land_, true);
+    span(land_, b.end, !outer);
   }
   for (const b of braces) {
     const inset = 5 * b.depth;
@@ -579,7 +633,7 @@ export function renderNotation(): Geometry {
     const sel = isSel(b.it);
     if (sel) gripAt = { path: b.it.path, m: m2 - 26, c: c2 - 26 };
     // the box is the score: tap it to select it; its grip, once selected, moves it
-    const back = el('div', `scorebox${sel ? ' sel' : ''}`);
+    const back = el('div', `scorebox${sel ? ' sel' : ''}${inSkipped(b.it.path) ? ' skipped' : ''}`);
     back.dataset['key'] = `b:${b.it.id}`;
     back.dataset['path'] = pathAttr(b.it.path);
     back.title = K.displayName(S, b.it.id);

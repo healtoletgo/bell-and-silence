@@ -1299,6 +1299,17 @@ td.acts {
 .nrow.sel {
   z-index: 2;
 }
+/* in a repeat that the time holds no run of: still there to select and change, but faded, so it
+   reads as not happening (the line jumps over it) */
+.nrow.skipped > * {
+  opacity: 0.4;
+}
+.scorebox.skipped {
+  opacity: 0.55;
+}
+.replabel.faint {
+  opacity: 0.7;
+}
 .nrow.sel::before {
   background: color-mix(in srgb, var(--sage) 9%, transparent);
 }
