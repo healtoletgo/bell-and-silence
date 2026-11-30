@@ -11,21 +11,21 @@ export const MAX_LAYOUT_WORK = 1_000_000;
 const EPS = 1e-9;
 const ZERO: Range = { min: 0, max: 0 };
 
-/** A fill: something whose length is the time that is left. */
+/** A fill: something whose duration is the time that is left. */
 export function isFill(S: Store, id: string): boolean {
   const k = kindOf(S, id);
   // a score that fills is a piece, laid out by its contents, never a gap (see isPiece)
-  return !!k && k !== 'score' && KIND[k].lengths.includes('fill') && resolve(S, id, 'length') === 'fill';
+  return !!k && k !== 'score' && KIND[k].durations.includes('fill') && resolve(S, id, 'duration') === 'fill';
 }
-/** A piece: a score meant to go inside others (its length is fill); otherwise a score is a practice. */
+/** A piece: a score meant to go inside others (its duration is fill); otherwise a score is a practice. */
 export const isPiece = (S: Store, id: string): boolean =>
-  kindOf(S, id) === 'score' && resolve(S, id, 'length') === 'fill';
+  kindOf(S, id) === 'score' && resolve(S, id, 'duration') === 'fill';
 export const repeatOf = (S: Store, id: string): Repeat => resolve(S, id, 'repeat') ?? null;
 /** The number of runs a repeat allows; 'all' is unbounded. */
 const limitOf = (rep: number | 'all'): number => (rep === 'all' ? Number.POSITIVE_INFINITY : rep);
-/** An exact length in seconds; null when the length is a range, a fill, or there is none. */
+/** An exact duration in seconds; null when the duration is a range, a fill, or there is none. */
 export function exactOf(S: Store, id: string): number | null {
-  const v = resolve(S, id, 'length');
+  const v = resolve(S, id, 'duration');
   return typeof v === 'object' && v.min === v.max ? v.min : null;
 }
 
@@ -84,7 +84,7 @@ const runGaps = (S: Store, id: string, depth = 0): number =>
 
 export function isElastic(S: Store, id: string): boolean {
   const k = kindOf(S, id);
-  if (k && k !== 'score' && KIND[k].lengths.includes('fill')) return isFill(S, id);
+  if (k && k !== 'score' && KIND[k].durations.includes('fill')) return isFill(S, id);
   if (k !== 'score') return false;
   if (repeatOf(S, id) != null) return true;
   return contents(S, id).some((c) => isElastic(S, c));
@@ -99,8 +99,8 @@ function leafRange(S: Store, id: string): Range {
   const k = kindOf(S, id);
   if (!k) return ZERO;
   const spec = KIND[k];
-  if (spec.lengths.length) {
-    const len = resolve(S, id, 'length');
+  if (spec.durations.length) {
+    const len = resolve(S, id, 'duration');
     if (len === 'fill') return { min: 0, max: Number.POSITIVE_INFINITY };
     return len ? { min: len.min, max: len.max } : ZERO;
   }
@@ -110,7 +110,7 @@ function leafRange(S: Store, id: string): Range {
   }
   return ZERO;
 }
-const choiceLength = (c: Choice): number => (typeof c === 'object' ? (c.length ?? 0) : 0);
+const choiceLength = (c: Choice): number => (typeof c === 'object' ? (c.duration ?? 0) : 0);
 
 /** An iteration's fixed length: fills take nothing, bounded inner repeats run to their limit, unbounded once. */
 export function iterRange(S: Store, id: string, depth = 0): Range {

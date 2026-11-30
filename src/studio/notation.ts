@@ -4,7 +4,7 @@ import { $, cssVar, el, reducedMotion, timeEl } from '../dom.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { renderPage } from './sheet.ts';
-import { lengthOf, needsText, root, S } from './store.ts';
+import { durationOf, needsText, root, S } from './store.ts';
 import { type Geometry, ui } from './ui.ts';
 
 // ---------- glyphs ----------
@@ -44,7 +44,7 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const name =
     k === 'bell'
       ? 'bell'
-      : k === 'silence' && K.resolve(S, id, 'length') === 'fill'
+      : k === 'silence' && K.resolve(S, id, 'duration') === 'fill'
         ? 'fill'
         : k === 'score' && !K.isPiece(S, id)
           ? 'practice'
@@ -65,7 +65,7 @@ export function titleAt(id: string, path: readonly number[]): string {
   if (K.kindOf(S, id) !== 'silence' || K.obj(S, id).own.name) return K.displayName(S, id);
   const it = laidOut(path);
   if (it?.lenRange && it.known === false) return K.fmtRange(it.lenRange);
-  return it ? K.fmtLen(it.len) : K.displayName(S, id);
+  return it ? K.fmtSeconds(it.len) : K.displayName(S, id);
 }
 /** How many runs of a repeat fit the time it has: a count, or fewest–most while lengths are not drawn. */
 export function runsFit(it: Item): { most: number; said: string } {
@@ -86,7 +86,7 @@ export function laidOut(path: readonly number[]): Item | null {
 /** The page's head: the open score laid out at its length, then its sheet drawn there. */
 export function renderHeader(): void {
   const r = root();
-  lastLayout = K.layout(S, r, lengthOf(r));
+  lastLayout = K.layout(S, r, durationOf(r));
   renderPage();
 }
 
@@ -261,7 +261,7 @@ export function renderNotation(): Geometry {
                 : ''
               : it.known === false && it.lenRange
                 ? K.fmtRange(it.lenRange)
-                : K.fmtLen(it.len);
+                : K.fmtSeconds(it.len);
         const need =
           type === 'event'
             ? Math.max(nameWidth(label), parts.change ? textWidth(parts.change, '--t-small') : 0)
@@ -384,7 +384,7 @@ export function renderNotation(): Geometry {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = K.fmtClock(t);
-    const st = timeEl('div', `stamp${!L.fits && t > lengthOf(root()).min + 1e-6 ? ' over' : ''}`, text);
+    const st = timeEl('div', `stamp${!L.fits && t > durationOf(root()).min + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
     // the start and the end say so above their times (when the time is too short, its end is the bar's)
     if (t === 0) st.dataset['word'] = 'start';
@@ -428,7 +428,7 @@ export function renderNotation(): Geometry {
   // a length too short: the score is drawn at what it needs, and the end where the length falls;
   // what begins at or after the end, or runs past it, cannot do its job and is drawn red
   // too short: it is too short at its shortest
-  const given = lengthOf(root()).min;
+  const given = durationOf(root()).min;
   const short = !L.fits;
   const over = (it: Item): boolean =>
     short && !inSkipped(it.path) && it.t != null && (it.t >= given - 1e-6 || it.t + it.len > given + 1e-6);
@@ -478,7 +478,9 @@ export function renderNotation(): Geometry {
       }
       const kind = r.it.kind;
       if (kind === 'sound' && r.it.lenRange)
-        ann.appendChild(timeEl('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len)));
+        ann.appendChild(
+          timeEl('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtSeconds(r.it.len)),
+        );
       ann.style.marginLeft = land ? '0' : '16px';
       if (land) ann.style.textAlign = 'center';
       n.appendChild(ann);
@@ -519,7 +521,7 @@ export function renderNotation(): Geometry {
       const ann = timeEl(
         'span',
         'ann rest',
-        r.it.known !== false ? K.fmtLen(r.it.len) : r.it.lenRange ? K.fmtRange(r.it.lenRange) : '',
+        r.it.known !== false ? K.fmtSeconds(r.it.len) : r.it.lenRange ? K.fmtRange(r.it.lenRange) : '',
       );
       ownName(ann, r);
       n.appendChild(ann);

@@ -36,8 +36,25 @@ export function migrateOwn(own: Loose): Loose {
   return out;
 }
 
+/** Version 4 to 5: what was called length is the duration (an object's own, and a sound's in its choices). */
+export function renameDuration(own: Loose): Loose {
+  const out: Loose = { ...own };
+  if ('length' in out) {
+    out['duration'] = out['length'];
+    delete out['length'];
+  }
+  const list = out['choices'];
+  if (Array.isArray(list))
+    out['choices'] = list.map((c: unknown) => {
+      if (!isObj(c) || !('length' in c)) return c;
+      const { length, ...rest } = c;
+      return { ...rest, duration: length };
+    });
+  return out;
+}
+
 /** What texts and images lasted before version 3, where the built-ins said it. */
-const OLD_LENGTH: Readonly<Record<string, number>> = {
+const OLD_DURATION: Readonly<Record<string, number>> = {
   text: 30,
   image: 60,
   'text:settling': 20,
@@ -52,9 +69,9 @@ export function untimeMedia(S: Store): void {
     for (const oid of chain(S, id)) {
       const o = get(S, oid);
       if (!o) continue;
-      const l = o.own.length;
+      const l = o.own.duration;
       if (l && l !== 'fill') return l;
-      const old = OLD_LENGTH[o.id];
+      const old = OLD_DURATION[o.id];
       if (old !== undefined && !S.user[o.id]) return { min: old, max: old };
     }
     return null;
@@ -70,9 +87,9 @@ export function untimeMedia(S: Store): void {
       const r = media(c) ? took(c) : null;
       if (!r || r.max <= 0) return [c];
       const sil = instantiate(S, 'silence');
-      set(S, sil, 'length', r);
+      set(S, sil, 'duration', r);
       return [c, sil];
     });
   }
-  for (const [id, o] of Object.entries(S.user)) if (media(id)) delete o.own.length;
+  for (const [id, o] of Object.entries(S.user)) if (media(id)) delete o.own.duration;
 }

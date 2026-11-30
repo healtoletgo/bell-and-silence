@@ -4,8 +4,8 @@ import { DEFAULT_SHAPING, isBell, MALLET_BOUNDS, ROOMS, type RoomName } from '..
 import { DEFAULT_MALLET } from '../presets.ts';
 import {
   type Choice,
+  type Duration,
   type Kind,
-  type Length,
   type Media,
   type Own,
   type PropKey,
@@ -16,19 +16,19 @@ import {
   type Voice,
 } from './types.ts';
 
-export type LengthForm = 'exact' | 'between' | 'fill';
+export type DurationForm = 'exact' | 'between' | 'fill';
 export interface KindSpec {
   /** the kind's plural noun, for labels ("Texts" is the label of a text's choices) */
   plural: string;
   /** the root's own values: every property the kind has */
   defaults: Own;
-  /** the properties its sheet edits, in order ('length' and 'choices' included where it has them) */
+  /** the properties its sheet edits, in order ('duration' and 'choices' included where it has them) */
   sheet: readonly PropKey[];
-  /** the length forms it takes; [] when it has no length */
-  lengths: readonly LengthForm[];
+  /** the duration forms it takes; [] when it has no duration */
+  durations: readonly DurationForm[];
   /** what each of its choices must be; null when it has none */
   choice: ((x: unknown) => x is Choice) | null;
-  /** its choices carry their own length, and it lasts as long as the one chosen */
+  /** its choices carry their own duration, and it lasts as long as the one chosen */
   timedChoices: boolean;
 }
 
@@ -39,8 +39,8 @@ const isMedia = (x: unknown): x is Media =>
   x !== null &&
   typeof (x as Media).name === 'string' &&
   typeof (x as Media).src === 'string' &&
-  ((x as Media).length === undefined || nonNeg((x as Media).length));
-const isSound = (x: unknown): x is Media => isMedia(x) && typeof x.length === 'number' && x.length > 0;
+  ((x as Media).duration === undefined || nonNeg((x as Media).duration));
+const isSound = (x: unknown): x is Media => isMedia(x) && typeof x.duration === 'number' && x.duration > 0;
 const fin = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const nonNeg = (x: unknown): x is number => fin(x) && x >= 0;
 
@@ -56,15 +56,15 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
       shape: DEFAULT_MALLET.shapeExponent,
     },
     sheet: ['force', 'contact', 'pitch', 'ring'],
-    lengths: [],
+    durations: [],
     choice: null,
     timedChoices: false,
   },
   silence: {
     plural: 'Silences',
-    defaults: { icon: 'silence', length: exact(60) },
-    sheet: ['length'],
-    lengths: ['exact', 'between', 'fill'],
+    defaults: { icon: 'silence', duration: exact(60) },
+    sheet: ['duration'],
+    durations: ['exact', 'between', 'fill'],
     choice: null,
     timedChoices: false,
   },
@@ -73,7 +73,7 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     // shown until the next text takes its place: it takes no time, like a strike
     defaults: { icon: 'text', choices: [] },
     sheet: ['choices'],
-    lengths: [],
+    durations: [],
     choice: isText,
     timedChoices: false,
   },
@@ -83,7 +83,7 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     // (`scene:hills`, `scene:colour:#rrggbb`); takes no time
     defaults: { icon: 'image', choices: [] },
     sheet: ['choices'],
-    lengths: [],
+    durations: [],
     choice: isMedia,
     timedChoices: false,
   },
@@ -91,7 +91,7 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     plural: 'Sounds',
     defaults: { icon: 'sound', choices: [] },
     sheet: ['choices'],
-    lengths: [],
+    durations: [],
     choice: isSound,
     timedChoices: true,
   },
@@ -101,17 +101,17 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     // rule: inhale and exhale both 0 is no breathing (the built-in "No breathing")
     defaults: { icon: 'breath', inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, voice: 'ocean' },
     sheet: ['inhale', 'holdIn', 'exhale', 'holdOut', 'voice'],
-    lengths: [],
+    durations: [],
     choice: null,
     timedChoices: false,
   },
   score: {
     plural: 'Scores',
     // a score's length is its allotment when it is played as the whole
-    defaults: { icon: 'score', contents: [], repeat: null, length: exact(20 * 60) },
-    sheet: ['length', 'repeat'],
+    defaults: { icon: 'score', contents: [], repeat: null, duration: exact(20 * 60) },
+    sheet: ['duration', 'repeat'],
     // exact: a practice, its allotment when played whole; fill: a piece, it takes the time its place gives it
-    lengths: ['exact', 'between', 'fill'],
+    durations: ['exact', 'between', 'fill'],
     choice: null,
     timedChoices: false,
   },
@@ -127,8 +127,8 @@ export function patternOf(p: {
   const q = { inhale: p.inhale ?? 0, holdIn: p.holdIn ?? 0, exhale: p.exhale ?? 0, holdOut: p.holdOut ?? 0 };
   return q.inhale <= 0 && q.exhale <= 0 ? null : q;
 }
-/** Which form a length is. */
-export const formOf = (len: Length): LengthForm =>
+/** Which form a duration is. */
+export const formOf = (len: Duration): DurationForm =>
   len === 'fill' ? 'fill' : len.min === len.max ? 'exact' : 'between';
 
 // ---------- one guard per property: TypeScript requires every key, each tied to its type ----------
@@ -139,7 +139,7 @@ const isRange = (v: unknown): v is Range =>
   nonNeg((v as Range).min) &&
   nonNeg((v as Range).max) &&
   (v as Range).min <= (v as Range).max;
-const isLength = (v: unknown): v is Length => v === 'fill' || isRange(v);
+const isDuration = (v: unknown): v is Duration => v === 'fill' || isRange(v);
 const isRepeat = (v: unknown): v is Repeat => v === null || v === 'all' || (Number.isInteger(v) && (v as number) >= 1);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
@@ -171,7 +171,7 @@ export const PROPS: { readonly [K in PropKey]: Guard<Props[K]> } = {
   force: inBounds(MALLET_BOUNDS.force),
   contact: inBounds(MALLET_BOUNDS.contact),
   shape: inBounds(MALLET_BOUNDS.shape),
-  length: isLength,
+  duration: isDuration,
   choices: isChoices,
   inhale: inBounds({ min: 0, max: 60 }),
   holdIn: inBounds({ min: 0, max: 60 }),
@@ -187,7 +187,8 @@ export function propError(kind: Kind, key: PropKey, v: unknown): string | null {
   const spec = KIND[kind];
   if (!Object.hasOwn(spec.defaults, key) && key !== 'name' && key !== 'notes') return `a ${kind} has no ${key}`;
   if (!PROPS[key](v)) return `that is not a ${key}`;
-  if (key === 'length' && !spec.lengths.includes(formOf(v as Length))) return `a ${kind} cannot have that length`;
+  if (key === 'duration' && !spec.durations.includes(formOf(v as Duration)))
+    return `a ${kind} cannot have that duration`;
   if (key === 'choices' && spec.choice && !(v as unknown[]).every(spec.choice))
     return `a ${kind} cannot choose from that`;
   return null;

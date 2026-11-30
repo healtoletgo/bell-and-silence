@@ -12,7 +12,7 @@ import { render, ui } from './ui.ts';
 const STORE = 'bellsynth.objects.v2';
 const STORE_V1 = 'bellsynth.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
-const VERSION = 4;
+const VERSION = 5;
 /** v3 kept bells, moved into the catalog once. */
 const OLD_LIBRARY = 'bellsynth.library.v1';
 /** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
@@ -58,7 +58,8 @@ function readSaved(): Saved | null {
     const now = (id: string): string => RETIRED[id] ?? id;
     for (const [id, o] of Object.entries(x['user'])) {
       if (!K.isObj(o) || o['id'] !== id || !K.isObj(o['own'])) continue;
-      const own = version < 2 ? K.migrateOwn(o['own']) : o['own'];
+      const v1 = version < 2 ? K.migrateOwn(o['own']) : o['own'];
+      const own = version < 5 ? K.renameDuration(v1) : v1;
       const kept = o as unknown as Obj;
       const list = (own as Own).contents;
       user[id] = {
@@ -157,12 +158,12 @@ export function root(): string {
 }
 /** A score's allotment in seconds when it is played as the whole. */
 /** The duration a score is given when it is played as the whole: its own (exact or a range); 0 for a piece. */
-export const lengthOf = (id: string): K.Range => {
-  const v = K.resolve(S, id, 'length');
+export const durationOf = (id: string): K.Range => {
+  const v = K.resolve(S, id, 'duration');
   return v && v !== 'fill' ? v : { min: 0, max: 0 };
 };
 /** The sentence for a score that does not fit its length. */
-export const needsText = (required: number): string => `needs at least ${K.fmtLen(Math.ceil(required))}`;
+export const needsText = (required: number): string => `needs at least ${K.fmtSeconds(Math.ceil(required))}`;
 
 export function persist(): void {
   try {
@@ -203,7 +204,7 @@ export function doUndo(): void {
 /** Why a score cannot be laid out, or null when it can. */
 export function layoutError(id: string): string | null {
   try {
-    K.layout(S, id, lengthOf(id));
+    K.layout(S, id, durationOf(id));
     return null;
   } catch (err) {
     return err instanceof Error ? err.message : String(err);

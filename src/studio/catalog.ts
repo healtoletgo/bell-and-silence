@@ -5,7 +5,7 @@ import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
-import { lengthOf, S } from './store.ts';
+import { durationOf, S } from './store.ts';
 
 /** A section of the catalog: a kind, with scores split into practices and pieces. */
 export type Section = 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath';
@@ -35,8 +35,8 @@ export function lenText(id: string): string {
     return p ? [p.inhale, p.holdIn, p.exhale, p.holdOut].join('·') : 'off';
   }
   if (k === 'score')
-    return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtRange(lengthOf(id)) : K.fmtRange(K.range(S, id));
-  if (K.resolve(S, id, 'length') === 'fill') return 'fills';
+    return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtRange(durationOf(id)) : K.fmtRange(K.range(S, id));
+  if (K.resolve(S, id, 'duration') === 'fill') return 'fills';
   return K.fmtRange(K.range(S, id));
 }
 

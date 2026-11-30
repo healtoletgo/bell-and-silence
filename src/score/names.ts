@@ -2,7 +2,7 @@
 import { malletName } from '../presets.ts';
 import { formOf, KIND } from './kinds.ts';
 import { changedKeys, kindOf, obj, resolve } from './model.ts';
-import type { Kind, Length, PropKey, Range, Store } from './types.ts';
+import type { Duration, Kind, PropKey, Range, Store } from './types.ts';
 
 // Time is said two ways, told apart in plain text as well as on screen:
 // - a duration (how long): its parts with a space between, no zero padding: 5s, 1m 5s, 1h 30m;
@@ -10,7 +10,7 @@ import type { Kind, Length, PropKey, Range, Store } from './types.ts';
 // Unit letters are lowercase, h m s; the screen sets them smaller and quieter (see setTime).
 
 /** A duration: each of hours, minutes and seconds that is not zero, space between (2h, 1h 30m, 2m 5s). */
-export function fmtLen(sec: number): string {
+export function fmtSeconds(sec: number): string {
   if (sec === Number.POSITIVE_INFINITY) return '';
   const all = Math.round(sec);
   if (all < 60) return `${all}s`;
@@ -24,7 +24,7 @@ export function fmtLen(sec: number): string {
  * seconds ("1 h 30 min", "1h30m", "90 min", "45 s", "1.5 h"), or a clock ("1:30:00", "2:30");
  * a bare number is minutes.
  */
-export function parseLen(text: string): number | null {
+export function parseSeconds(text: string): number | null {
   const t = text.trim().toLowerCase();
   if (!t) return null;
   const clock = t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
@@ -56,13 +56,13 @@ export function fmtClock(t: number): string {
 }
 /** A duration that is not known exactly: its least and most (10–20m when both are whole minutes). */
 export function fmtRange(r: Range): string {
-  if (r.min === r.max) return fmtLen(r.min);
+  if (r.min === r.max) return fmtSeconds(r.min);
   if (r.min >= 60 && r.max < 3600 && r.min % 60 === 0 && r.max % 60 === 0) return `${r.min / 60}–${r.max / 60}m`;
-  return `${fmtLen(r.min)}–${fmtLen(r.max)}`;
+  return `${fmtSeconds(r.min)}–${fmtSeconds(r.max)}`;
 }
 
 /** A duration as it is said and typed: exactly (20m), between (5–10m: chosen by chance), or fill. */
-export function fmtLength(v: Length): string {
+export function fmtDuration(v: Duration): string {
   return v === 'fill' ? 'fill' : fmtRange(v);
 }
 /**
@@ -70,7 +70,7 @@ export function fmtLength(v: Length): string {
  * bare left end takes the right end's unit (`30–45s` is seconds), put in order, and exact when its
  * ends are the same; or `fill`. Null when it is none of these.
  */
-export function parseLength(text: string): Length | null {
+export function parseDuration(text: string): Duration | null {
   const t = text.trim().toLowerCase();
   if (!t) return null;
   if (t === 'fill') return 'fill';
@@ -81,27 +81,27 @@ export function parseLength(text: string): Length | null {
     const unit = b.match(/^\d+(?:\.\d+)?\s*([a-z]+)/)?.[1];
     if (unit) a = `${a}${unit}`;
   }
-  const lo = parseLen(a);
-  const hi = b === undefined ? lo : parseLen(b);
+  const lo = parseSeconds(a);
+  const hi = b === undefined ? lo : parseSeconds(b);
   if (lo == null || hi == null || !Number.isFinite(lo) || !Number.isFinite(hi) || lo < 0 || hi < 0) return null;
   return { min: Math.round(Math.min(lo, hi)), max: Math.round(Math.max(lo, hi)) };
 }
 /** What a kind's duration can be typed as, from its forms: "20m, 5–10m or fill" (a score's fill makes it a piece). */
 export function durationHint(kind: Kind): string {
-  const said = KIND[kind].lengths.map((f) =>
+  const said = KIND[kind].durations.map((f) =>
     f === 'exact' ? '20m' : f === 'between' ? '5–10m' : kind === 'score' ? 'fill (a piece)' : 'fill',
   );
   return said.length > 1 ? `${said.slice(0, -1).join(', ')} or ${said[said.length - 1]}` : (said[0] ?? '');
 }
 /** The words for the forms a kind's duration takes, for the ▾ that chooses one: "Exactly, between or fill". */
 export function durationForms(kind: Kind): string {
-  const w = KIND[kind].lengths.map((f) => (f === 'exact' ? 'exactly' : f));
+  const w = KIND[kind].durations.map((f) => (f === 'exact' ? 'exactly' : f));
   const said = w.length > 1 ? `${w.slice(0, -1).join(', ')} or ${w[w.length - 1]}` : (w[0] ?? '');
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 /** Whether a kind takes a duration of this form. */
-export function takesLength(kind: Kind, v: Length): boolean {
-  return KIND[kind].lengths.includes(formOf(v));
+export function takesDuration(kind: Kind, v: Duration): boolean {
+  return KIND[kind].durations.includes(formOf(v));
 }
 
 /** What each property is called when a change is described; the rest are said from their keys. */
@@ -137,8 +137,8 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
   const o = obj(S, id);
   const inherited = <K extends PropKey>(k: K) => (o.proto ? resolve(S, o.proto, k) : undefined);
   switch (key) {
-    case 'length': {
-      const v = resolve(S, id, 'length');
+    case 'duration': {
+      const v = resolve(S, id, 'duration');
       return v === 'fill' ? 'fill' : v ? fmtRange(v) : null;
     }
     case 'repeat': {

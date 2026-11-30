@@ -5,7 +5,7 @@ import './env.ts';
 import data from 'virtual:guide-data';
 import { el } from '../dom.ts';
 import { ICONS, type IconName, iconButton } from '../icons.ts';
-import type { Length } from '../score/index.ts';
+import type { Duration } from '../score/index.ts';
 import { renderList, type Section } from '../studio/catalog.ts';
 import { glyphEl } from '../studio/notation.ts';
 import { durationPill, sheetHead, stepper } from '../studio/sheet.ts';
@@ -314,7 +314,7 @@ function components(): void {
   const controls = slot('controls');
   if (controls) {
     // the real Duration pill, as a practice's sheet shows it
-    let len: Length = { min: 25 * 60, max: 25 * 60 };
+    let len: Duration = { min: 25 * 60, max: 25 * 60 };
     const lenBox = el('div');
     const drawLen = (): void => {
       lenBox.replaceChildren(

@@ -1181,3 +1181,10 @@ word, kind or form.
   the real pill (`durationPill`, one control in both); "Length" gone from the guide; `layout` takes a
   range only (exactly 20m is 20–20m); the head's redraw-on-leave listener is added once.
 - Next, its own commit: the rename to duration in the code and saved data.
+
+## The rename (orin's first review, item 1): done
+The property, its type and forms are `duration` in the code and in saved data (version 5; a
+version-4 store's `length` is read as `duration`, an object's own and a sound's in its choices,
+by `renameDuration`). `fmtSeconds`/`parseSeconds` say and read a number of seconds;
+`fmtDuration`/`parseDuration` a duration (exact, a range, or fill). Layout's own `len` and
+`length` (the time an item takes when laid out) are not the property and keep their names.

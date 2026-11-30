@@ -10,7 +10,7 @@ const exactly = (s: number): { min: number; max: number } => ({ min: s, max: s }
 const MIN = 60;
 const rootOwn: Record<K.Kind, Own> = {
   bell: {},
-  silence: { length: { min: 300, max: 300 } },
+  silence: { duration: { min: 300, max: 300 } },
   text: {},
   image: {},
   sound: {},
@@ -22,11 +22,11 @@ const B = (id: string, own: Own): Obj => ({ id, proto: id.split(':')[0] ?? null,
 const builtins: Obj[] = roots.concat([
   B('bell:temple', { name: 'Temple Bell', force: -6 }),
   B('bell:bowl', { name: 'Bowl', force: 0 }),
-  B('silence:4', { name: 'Four minutes', length: { min: 240, max: 240 } }),
-  B('silence:fill', { name: 'Fill', length: 'fill' }),
-  B('silence:2-5', { name: 'Two to five', length: { min: 120, max: 300 } }),
-  B('silence:half', { name: 'Half a minute', length: { min: 30, max: 30 } }),
-  B('silence:2', { name: 'Two minutes', length: { min: 120, max: 120 } }),
+  B('silence:4', { name: 'Four minutes', duration: { min: 240, max: 240 } }),
+  B('silence:fill', { name: 'Fill', duration: 'fill' }),
+  B('silence:2-5', { name: 'Two to five', duration: { min: 120, max: 300 } }),
+  B('silence:half', { name: 'Half a minute', duration: { min: 30, max: 30 } }),
+  B('silence:2', { name: 'Two minutes', duration: { min: 120, max: 120 } }),
   B('text:half', { name: 'A line', choices: ['Breathe.'] }),
   B('image:two', { name: 'A picture', choices: [{ name: 'a', src: 'a.png' }] }),
   // child objects of built-in scores are built-ins too (owned by their score)
@@ -75,9 +75,9 @@ test('setting what it inherits is a Restore; set checks the kind and the form', 
   K.set(S, a, 'force', -6);
   assert.ok(!K.isModified(S, a), 'back to the inherited value is not a change');
   assert.equal(K.resolve(S, a, 'force'), -6);
-  assert.throws(() => K.set(S, a, 'length', { min: 5, max: 5 }), /has no length/);
+  assert.throws(() => K.set(S, a, 'duration', { min: 5, max: 5 }), /has no duration/);
   const t = K.instantiate(S, 'text:half');
-  assert.throws(() => K.set(S, t, 'length', { min: 10, max: 40 }), /has no length/);
+  assert.throws(() => K.set(S, t, 'duration', { min: 10, max: 40 }), /has no duration/);
   const snd = K.instantiate(S, 'sound');
   assert.throws(() => K.set(S, snd, 'choices', [{ name: 'x', src: 'asset:x' }]), /cannot choose/);
 });
@@ -187,16 +187,16 @@ test('version 3: the time a text or image took becomes a silence after it', () =
   const t = K.instantiate(S, 'text');
   const i = K.instantiate(S, 'image');
   const z = K.instantiate(S, 'text');
-  user(S, t).own.length = { min: 10, max: 40 };
-  user(S, z).own.length = { min: 0, max: 0 };
+  user(S, t).own.duration = { min: 10, max: 40 };
+  user(S, z).own.duration = { min: 0, max: 0 };
   user(S, w).own.contents = [t, i, z];
   K.untimeMedia(S);
   const list = K.contents(S, w);
   assert.equal(list.length, 5, 'a silence after the text and the image; none after a text that took no time');
-  assert.deepEqual(K.resolve(S, list[1] ?? '', 'length'), { min: 10, max: 40 });
-  assert.deepEqual(K.resolve(S, list[3] ?? '', 'length'), { min: 60, max: 60 }, "an image's old default");
-  assert.equal(user(S, t).own.length, undefined);
-  assert.equal(user(S, z).own.length, undefined);
+  assert.deepEqual(K.resolve(S, list[1] ?? '', 'duration'), { min: 10, max: 40 });
+  assert.deepEqual(K.resolve(S, list[3] ?? '', 'duration'), { min: 60, max: 60 }, "an image's old default");
+  assert.equal(user(S, t).own.duration, undefined);
+  assert.equal(user(S, z).own.duration, undefined);
 });
 
 test('instantiate never copies the name; derived names (spec 5)', () => {
@@ -489,8 +489,8 @@ test('a sound lasts as long as the file chosen', () => {
   const S = fresh();
   const s = K.instantiate(S, 'sound');
   K.set(S, s, 'choices', [
-    { name: 'short', src: 'asset:a', length: 30 },
-    { name: 'long', src: 'asset:b', length: 600 },
+    { name: 'short', src: 'asset:a', duration: 30 },
+    { name: 'long', src: 'asset:b', duration: 600 },
   ]);
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, s);
@@ -501,7 +501,7 @@ test('a sound lasts as long as the file chosen', () => {
     const bell = L.events.find((e) => e.kind === 'bell');
     const file = sound?.choice as Media | null | undefined;
     assert.ok(file);
-    assert.equal(bell?.t, file.length, `the bell after ${file.name}`);
+    assert.equal(bell?.t, file.duration, `the bell after ${file.name}`);
   }
 });
 
@@ -558,7 +558,7 @@ test('an unchanged draft is not kept; a changed one is', () => {
 test('a name typed is kept as typed, even when it is the prototype’s', () => {
   const S = fresh();
   const a = K.instantiate(S, 'silence:4');
-  K.set(S, a, 'length', { min: 120, max: 120 });
+  K.set(S, a, 'duration', { min: 120, max: 120 });
   K.set(S, a, 'name', K.displayName(S, 'silence:4'));
   assert.equal(K.displayName(S, a), K.displayName(S, 'silence:4'));
 });
@@ -584,19 +584,19 @@ test('lengths in hours, minutes and seconds, typed and said', () => {
     ['2:30', 150],
     ['20', 1200],
   ];
-  for (const [text, sec] of cases) assert.equal(K.parseLen(text), sec, text);
-  for (const bad of ['', 'soon', '5 parsecs', '1 h and', '1:2:3:4']) assert.equal(K.parseLen(bad), null, bad);
-  assert.equal(K.fmtLen(3910), '1h 5m 10s');
-  assert.equal(K.fmtLen(7200), '2h');
-  assert.equal(K.fmtLen(125), '2m 5s');
-  assert.equal(K.fmtLen(5), '5s');
+  for (const [text, sec] of cases) assert.equal(K.parseSeconds(text), sec, text);
+  for (const bad of ['', 'soon', '5 parsecs', '1 h and', '1:2:3:4']) assert.equal(K.parseSeconds(bad), null, bad);
+  assert.equal(K.fmtSeconds(3910), '1h 5m 10s');
+  assert.equal(K.fmtSeconds(7200), '2h');
+  assert.equal(K.fmtSeconds(125), '2m 5s');
+  assert.equal(K.fmtSeconds(5), '5s');
   assert.equal(K.fmtClock(0), '0m:00s');
   assert.equal(K.fmtClock(65), '1m:05s');
   assert.equal(K.fmtClock(3605), '1h:00m:05s');
-  assert.equal(K.parseLen('1h:00m:05s'), 3605);
-  assert.equal(K.parseLen('1m 5s'), 65);
+  assert.equal(K.parseSeconds('1h:00m:05s'), 3605);
+  assert.equal(K.parseSeconds('1m 5s'), 65);
   // what is said can be typed back
-  for (const sec of [5, 60, 125, 3600, 3910, 5400, 36000]) assert.equal(K.parseLen(K.fmtLen(sec)), sec);
+  for (const sec of [5, 60, 125, 3600, 3910, 5400, 36000]) assert.equal(K.parseSeconds(K.fmtSeconds(sec)), sec);
 });
 
 test("a breath's voice is ocean unless set, inherits like its timings, and is one of two", () => {
@@ -621,7 +621,7 @@ test("a built-in's parts are not your changes: a draft's copy of one changes onl
   const S = fresh();
   const w = K.instantiate(S, 'score:reminders');
   // change the silence; the bell beside it (a built-in's own part, force -6) is untouched
-  K.set(S, K.reach(S, w, [0]), 'length', { min: 60, max: 60 });
+  K.set(S, K.reach(S, w, [0]), 'duration', { min: 60, max: 60 });
   const bell = K.reach(S, w, [1]);
   assert.equal(K.resolve(S, bell, 'force'), -6);
   assert.deepEqual(K.changedKeys(S, bell), [], 'the built-in part, copied, is not changed');
@@ -632,27 +632,27 @@ test("a built-in's parts are not your changes: a draft's copy of one changes onl
 });
 
 test('a duration is typed as it is shown: exact, a range, or fill', () => {
-  assert.deepEqual(K.parseLength('20m'), { min: 1200, max: 1200 });
-  assert.deepEqual(K.parseLength('1h 30m'), { min: 5400, max: 5400 });
+  assert.deepEqual(K.parseDuration('20m'), { min: 1200, max: 1200 });
+  assert.deepEqual(K.parseDuration('1h 30m'), { min: 5400, max: 5400 });
   // a bare left end takes the right end's unit
-  assert.deepEqual(K.parseLength('5–10m'), { min: 300, max: 600 });
-  assert.deepEqual(K.parseLength('30-45s'), { min: 30, max: 45 });
-  assert.deepEqual(K.parseLength('5m to 10m'), { min: 300, max: 600 });
+  assert.deepEqual(K.parseDuration('5–10m'), { min: 300, max: 600 });
+  assert.deepEqual(K.parseDuration('30-45s'), { min: 30, max: 45 });
+  assert.deepEqual(K.parseDuration('5m to 10m'), { min: 300, max: 600 });
   // put in order; the same at both ends is exact
-  assert.deepEqual(K.parseLength('10–5m'), { min: 300, max: 600 });
-  assert.deepEqual(K.parseLength('5–5m'), { min: 300, max: 300 });
-  assert.equal(K.parseLength('fill'), 'fill');
-  assert.equal(K.parseLength('soon'), null);
+  assert.deepEqual(K.parseDuration('10–5m'), { min: 300, max: 600 });
+  assert.deepEqual(K.parseDuration('5–5m'), { min: 300, max: 300 });
+  assert.equal(K.parseDuration('fill'), 'fill');
+  assert.equal(K.parseDuration('soon'), null);
   // what is shown reads back as itself
   for (const v of [
     { min: 300, max: 600 },
     { min: 30, max: 45 },
     { min: 5400, max: 5400 },
   ] as const)
-    assert.deepEqual(K.parseLength(K.fmtLength(v)), v);
+    assert.deepEqual(K.parseDuration(K.fmtDuration(v)), v);
   assert.equal(K.durationHint('score'), '20m, 5–10m or fill (a piece)');
-  assert.ok(K.takesLength('silence', { min: 5, max: 10 }));
-  assert.ok(K.takesLength('score', { min: 5, max: 10 }));
+  assert.ok(K.takesDuration('silence', { min: 5, max: 10 }));
+  assert.ok(K.takesDuration('score', { min: 5, max: 10 }));
 });
 
 test('a practice of a range: laid out at its longest with its fills unknown, fits at its shortest, drawn when played', () => {
@@ -664,7 +664,7 @@ test('a practice of a range: laid out at its longest with its fills unknown, fit
     K.instantiate(S, 'silence:2'),
     K.instantiate(S, 'bell:bowl'),
   ]);
-  K.set(S, p, 'length', { min: 1200, max: 1800 });
+  K.set(S, p, 'duration', { min: 1200, max: 1800 });
   const L = K.layout(S, p, { min: 1200, max: 1800 });
   assert.ok(L.fits);
   assert.equal(L.item.known, false);
@@ -675,4 +675,17 @@ test('a practice of a range: laid out at its longest with its fills unknown, fit
   const played = K.layout(S, p, { min: 1200, max: 1800 }, { draw: (_, r) => r.min });
   assert.equal(played.length, 1200);
   assert.ok(!K.layout(S, p, { min: 60, max: 1800 }).fits);
+});
+
+test("saved before version 5: length is read as duration, an object's own and a sound's", () => {
+  const own = K.renameDuration({
+    name: 'x',
+    length: { min: 5, max: 9 },
+    choices: [{ name: 'a', src: 'asset:a', length: 12 }, 'line'],
+  });
+  assert.deepEqual(own, {
+    name: 'x',
+    duration: { min: 5, max: 9 },
+    choices: [{ name: 'a', src: 'asset:a', duration: 12 }, 'line'],
+  });
 });

@@ -13,7 +13,7 @@ import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
-import { lengthOf, needsText, S } from './store.ts';
+import { durationOf, needsText, S } from './store.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
 interface Run {
@@ -71,7 +71,7 @@ const HUSH = 2;
 export function playObject(id: string): void {
   if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
   // played as the whole: a score gets its own length (anything else ignores it)
-  else void startPlayer(id, lengthOf(id));
+  else void startPlayer(id, durationOf(id));
 }
 
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */

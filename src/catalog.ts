@@ -2,9 +2,9 @@
 import { MICROPRACTICES } from './micropractices.ts';
 import { BUILT_IN } from './presets.ts';
 import {
+  type Duration,
   KIND,
   KINDS,
-  type Length,
   type Media,
   type Obj,
   type Own,
@@ -32,7 +32,7 @@ const score = (
   id: string,
   name: string,
   kids: readonly Kid[],
-  more: { repeat?: Repeat; length?: Length } = {},
+  more: { repeat?: Repeat; duration?: Duration } = {},
 ): string =>
   proto(id, 'score', {
     name,
@@ -48,12 +48,12 @@ for (const k of KINDS) add({ id: k, proto: null, own: structuredClone(KIND[k].de
 for (const p of BUILT_IN) proto(`bell:${p.bell.id}`, 'bell', ownOfPatch(p, p.bell.name));
 
 // ---------- silences ----------
-proto('silence:30s', 'silence', { name: 'Half a minute', length: S(30) });
-proto('silence:1', 'silence', { name: 'One minute', length: S(60) });
-proto('silence:5', 'silence', { name: 'Five minutes', length: S(300) });
-proto('silence:10', 'silence', { name: 'Ten minutes', length: S(600) });
-proto('silence:2-5', 'silence', { name: 'Two to five minutes', length: { min: 120, max: 300 } });
-proto('silence:fill', 'silence', { name: 'Fill', length: 'fill' });
+proto('silence:30s', 'silence', { name: 'Half a minute', duration: S(30) });
+proto('silence:1', 'silence', { name: 'One minute', duration: S(60) });
+proto('silence:5', 'silence', { name: 'Five minutes', duration: S(300) });
+proto('silence:10', 'silence', { name: 'Ten minutes', duration: S(600) });
+proto('silence:2-5', 'silence', { name: 'Two to five minutes', duration: { min: 120, max: 300 } });
+proto('silence:fill', 'silence', { name: 'Fill', duration: 'fill' });
 
 // ---------- texts (instructions and reflections are original; quotes are public domain) ----------
 proto('text:settling', 'text', {
@@ -163,12 +163,12 @@ proto('sound:yours', 'sound', { name: 'Sound', choices: [] });
 // pieces first (practices refer to them), then practices. A child is a prototype id, or one with
 // values of its own: a silence with its length, a text with its one line.
 const soft = (bell: string, force = -12): Kid => [bell, { force }];
-const wait = (sec: number, name?: string): Kid => ['silence', { length: S(sec), ...(name ? { name } : {}) }];
+const wait = (sec: number, name?: string): Kid => ['silence', { duration: S(sec), ...(name ? { name } : {}) }];
 const say = (name: string, line: string): Kid => ['text', { name, choices: [line] }];
 
 // three bells to open, each given room to ring
 score('score:three-chimes', 'Opening bells', ['bell:earth', wait(6), 'bell:earth', wait(6), 'bell:earth'], {
-  length: 'fill',
+  duration: 'fill',
 });
 score(
   'score:settling',
@@ -181,25 +181,25 @@ score(
     say('Breath', 'Notice the breath, just as it is. There is nothing to change.'),
     wait(40),
   ],
-  { length: 'fill' },
+  { duration: 'fill' },
 );
 score(
   'score:slow-breaths',
   'Slow breaths',
   [say('In', 'Breathe in… two, three, four.'), wait(4), say('Out', 'And out… two, three, four, five, six.'), wait(6)],
-  { length: 'fill' },
+  { duration: 'fill' },
 );
 score(
   'score:random-bell',
   'A bell, sometime',
-  [['silence', { length: { min: 15 * 60, max: 45 * 60 } }], soft('bell:breath')],
-  { length: 'fill' },
+  [['silence', { duration: { min: 15 * 60, max: 45 * 60 } }], soft('bell:breath')],
+  { duration: 'fill' },
 );
 score(
   'score:focus-round',
   'Focus and rest',
   ['bell:awakening', wait(25 * 60, 'Focus'), soft('bell:breath'), wait(5 * 60, 'Rest')],
-  { length: 'fill' },
+  { duration: 'fill' },
 );
 
 score(
@@ -207,21 +207,21 @@ score(
   'A micropractice a minute',
   [soft('bell:breath'), 'text:micropractice', 'silence:1'],
   {
-    length: 'fill',
+    duration: 'fill',
   },
 );
 
-score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
+score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { duration: S(20 * 60) });
 score('score:breathe', 'Breathe', [soft('bell:breath'), 'breath:gentle', 'silence:fill', 'bell:breath'], {
-  length: S(10 * 60),
+  duration: S(10 * 60),
 });
-score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { length: S(5 * 60) });
+score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { duration: S(5 * 60) });
 score(
   'score:morning',
   'Sit with a halfway bell',
   ['score:three-chimes', 'silence:fill', soft('bell:breath'), 'silence:fill', 'bell:earth'],
   {
-    length: S(30 * 60),
+    duration: S(30 * 60),
   },
 );
 score(
@@ -253,7 +253,7 @@ score(
     'silence:fill',
     'bell:presence',
   ],
-  { length: S(20 * 60) },
+  { duration: S(20 * 60) },
 );
 score(
   'score:metta',
@@ -276,17 +276,17 @@ score(
     'silence:fill',
     'bell:sanctuary',
   ],
-  { length: S(15 * 60) },
+  { duration: S(15 * 60) },
 );
 score(
   'score:mindful-bell',
   'Mindfulness bell',
   // as many randomly spaced bells as fit, and quiet for whatever is left
   [['score:random-bell', { repeat: 'all' }], 'silence:fill'],
-  { length: S(2 * 60 * 60) },
+  { duration: S(2 * 60 * 60) },
 );
 score('score:work-rest', 'Work and rest', [['score:focus-round', { repeat: 4 }], 'bell:awakening'], {
-  length: S(4 * 30 * 60),
+  duration: S(4 * 30 * 60),
 });
 score(
   'score:wind-down',
@@ -303,7 +303,7 @@ score(
     'silence:fill',
     soft('bell:moonwater', -18),
   ],
-  { length: S(15 * 60) },
+  { duration: S(15 * 60) },
 );
 score(
   'score:open-eyes',
@@ -316,7 +316,7 @@ score(
     'silence:fill',
     'bell:stillness',
   ],
-  { length: S(10 * 60) },
+  { duration: S(10 * 60) },
 );
 
 score(
@@ -324,18 +324,18 @@ score(
   'Sit with micropractices',
   // no opening bell: the first minute's soft bell begins it
   [['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
-  { length: S(12 * 60) },
+  { duration: S(12 * 60) },
 );
 
 // where a new practice and a new piece start, not listed (Home's New rows open them): a practice
 // as a bell, a silence that fills, a bell; a piece empty
-score('score:new-practice', 'My practice', ['bell:earth', 'silence:fill', 'bell:earth'], { length: S(20 * 60) });
-score('score:new-piece', 'My piece', [], { length: 'fill' });
+score('score:new-practice', 'My practice', ['bell:earth', 'silence:fill', 'bell:earth'], { duration: S(20 * 60) });
+score('score:new-piece', 'My piece', [], { duration: 'fill' });
 retire('score:new-practice');
 retire('score:new-piece');
 
 // earlier practices, kept so scores saved from them still open
-score('score:reminders', 'Reminders', [['silence', { length: S(240) }], 'bell:breath'], { repeat: 5 });
+score('score:reminders', 'Reminders', [['silence', { duration: S(240) }], 'bell:breath'], { repeat: 5 });
 score('score:random-reminders', 'Random reminders', ['silence:2-5', ['bell:breath', { force: -12 }]], {
   repeat: 'all',
 });
@@ -343,7 +343,7 @@ score(
   'score:guided',
   'Guided sit',
   ['bell:presence', 'text:instruction', 'silence:fill', 'text:reflection', 'silence:1', 'score:three-chimes'],
-  { length: S(15 * 60) },
+  { duration: S(15 * 60) },
 );
 for (const id of ['score:reminders', 'score:random-reminders', 'score:guided']) retire(id);
 

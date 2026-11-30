@@ -13,15 +13,15 @@ export interface Range {
   max: number;
 }
 /** How long something lasts: a range of seconds, or the time that is left. Which forms a kind takes is in KIND. */
-export type Length = Range | 'fill';
+export type Duration = Range | 'fill';
 /** How many times a score runs: once (null), up to n times, or as many as fit ('all'). */
 export type Repeat = null | number | 'all';
-/** A picture or a recording: a URL, or `asset:<id>` for a file kept in this browser. Sounds know their length. */
+/** A picture or a recording: a URL, or `asset:<id>` for a file kept in this browser. Sounds know their duration. */
 export interface Media {
   name: string;
   src: string;
   /** seconds; every sound has one */
-  length?: number;
+  duration?: number;
 }
 /** One of the things a text, image or sound chooses from each time: a line of text, or media. */
 export type Choice = string | Media;
@@ -40,7 +40,7 @@ export interface Props extends Shaping {
   /** the mallet's pulse shape exponent */
   shape: number;
   // silence, text, image, score
-  length: Length;
+  duration: Duration;
   // text, image, sound
   choices: Choice[];
   // breath: a guided pattern's four phases, seconds each (holds may be 0)

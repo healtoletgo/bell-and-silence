@@ -8,7 +8,7 @@ import { $, el, reason, sentence, shown, slide, timeEl, toast } from '../dom.ts'
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
-import type { Choice, Kind, Length, Media, PropKey } from '../score/index.ts';
+import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
@@ -161,7 +161,7 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   contact: malletEditor,
   pitch: pitchEditor,
   ring: ringEditor,
-  length: lengthEditor,
+  duration: lengthEditor,
   choices: choicesEditor,
   repeat: repeatEditor,
   inhale: phaseEditor('inhale', 'Breathe in'),
@@ -744,7 +744,7 @@ export function seg<T extends string>(
   return d;
 }
 /** The step for a duration: five seconds under a minute, minutes under ten, five minutes under an hour, then a quarter hour. */
-function lenStep(v: number, up: boolean): number {
+function durationStep(v: number, up: boolean): number {
   const step = (x: number): number => (x < 60 ? 5 : x < 600 ? 60 : x < 3600 ? 300 : 900);
   // stepping down from a boundary uses the smaller step
   return step(up ? v : Math.max(0, v - 1));
@@ -901,34 +901,34 @@ function ringEditor(c: Ctx): void {
     toX(builtValue(c, 'ring') || measure(bell).ring),
   );
 }
-/** Length: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
+/** Duration: exactly the forms the kind takes (exact, between, fill). The root's is in the header. */
 /**
  * Duration: one pill, typed in its own notation (20m, 5–10m, fill), with − and + stepping it (a
  * range moves whole). While it is typed in, what this kind takes is said under it.
  */
 function lengthEditor(c: Ctx): void {
-  const len = K.resolve(S, c.id, 'length');
+  const len = K.resolve(S, c.id, 'duration');
   if (!len) return;
-  const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));
+  const set = (v: Duration): void => c.edit((oid) => K.set(S, oid, 'duration', v));
   // a score that holds nothing to stretch is as long as what it holds: that is shown, not set
   if (c.kind === 'score' && len !== 'fill' && !K.isElastic(S, c.id)) {
-    c.row('Duration', ['length'], timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id)))).classList.add('line');
+    c.row('Duration', ['duration'], timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id)))).classList.add('line');
     return;
   }
   // fill → a time starts from the time it is laid out at
   const laid = laidOut(c.path)?.len ?? K.range(S, c.id).min;
-  c.row('Duration', ['length'], durationPill(c.kind, len, set, laid)).classList.add('line');
+  c.row('Duration', ['duration'], durationPill(c.kind, len, set, laid)).classList.add('line');
 }
 /**
  * The Duration pill: − value ▾ +, the value typed in its one notation (20m, 5–10m, fill); ▾ chooses
  * its form, each with the value it would become; − and + step it (a range moves whole). `laid` is the
  * time it is laid out at, where fill turned into a time starts.
  */
-export function durationPill(kind: Kind, len: Length, set: (v: Length) => void, laid: number): HTMLElement {
+export function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, laid: number): HTMLElement {
   const hint = K.durationHint(kind);
   const inp = el('input', 'durin');
   inp.type = 'text';
-  inp.value = K.fmtLength(len);
+  inp.value = K.fmtDuration(len);
   inp.setAttribute('aria-label', 'Duration');
   inp.title = hint;
   // a steady width, so − and + stay put as it changes (only a long value widens it)
@@ -941,28 +941,28 @@ export function durationPill(kind: Kind, len: Length, set: (v: Length) => void, 
     if (e.key === 'Enter') inp.blur();
   });
   inp.addEventListener('change', () => {
-    const v = K.parseLength(inp.value);
-    if (!v || !K.takesLength(kind, v) || (v !== 'fill' && v.max <= 0)) {
-      inp.value = K.fmtLength(len);
+    const v = K.parseDuration(inp.value);
+    if (!v || !K.takesDuration(kind, v) || (v !== 'fill' && v.max <= 0)) {
+      inp.value = K.fmtDuration(len);
       toast(`${sentence(kind).slice(0, -1)}: try ${hint}.`);
       return;
     }
     set(v);
   });
   const from = len === 'fill' ? Math.max(60, Math.ceil(laid / 60) * 60) : len.min;
-  const FORM: Record<K.LengthForm, () => { label: string; v: Length; now: boolean }> = {
+  const FORM: Record<K.DurationForm, () => { label: string; v: Duration; now: boolean }> = {
     exact: () => ({
-      label: `Exactly ${K.fmtLen(from)}`,
+      label: `Exactly ${K.fmtSeconds(from)}`,
       v: { min: from, max: from },
       now: len !== 'fill' && len.min === len.max,
     }),
     between: () => {
-      const v = len !== 'fill' && len.min < len.max ? len : { min: from, max: from + lenStep(from, true) };
+      const v = len !== 'fill' && len.min < len.max ? len : { min: from, max: from + durationStep(from, true) };
       return { label: `Between ${K.fmtRange(v)}`, v, now: len !== 'fill' && len.min < len.max };
     },
     fill: () => ({ label: kind === 'score' ? 'Fill (a piece)' : 'Fill', v: 'fill', now: len === 'fill' }),
   };
-  const forms = K.KIND[kind].lengths.map((f) => FORM[f]());
+  const forms = K.KIND[kind].durations.map((f) => FORM[f]());
   const choose = moreMenu(
     forms.map((f) => ({ label: f.label, title: f.label, can: true, current: f.now, run: () => set(f.v) })),
     'choose',
@@ -978,12 +978,12 @@ export function durationPill(kind: Kind, len: Length, set: (v: Length) => void, 
     return pill;
   }
   const width = len.max - len.min;
-  const down = len.min - lenStep(len.min, false);
+  const down = len.min - durationStep(len.min, false);
   return stepper(
     value,
     down >= 5 ? () => set({ min: down, max: down + width }) : null,
     () => {
-      const up = len.min + lenStep(len.min, true);
+      const up = len.min + durationStep(len.min, true);
       set({ min: up, max: up + width });
     },
     ['Shorter', 'Longer'],
@@ -1027,7 +1027,7 @@ function choicesEditor(c: Ctx): void {
         const li = el('li');
         li.append(
           el('span', null, m.name),
-          el('span', 'hint', K.fmtLen(m.length ?? 0)),
+          el('span', 'hint', K.fmtSeconds(m.duration ?? 0)),
           removeButton(m, () => setList(without(i))),
         );
         ul.appendChild(li);

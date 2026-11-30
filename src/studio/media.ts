@@ -124,5 +124,5 @@ export async function soundMedia(file: File): Promise<Media> {
   // the bells are loaded when a sound is first kept, so this file reads without them (the tests do)
   const { ensureAudio } = await import('../bells/index.ts');
   const buf = await ensureAudio().ctx.decodeAudioData(await file.arrayBuffer());
-  return { name: file.name, src: ASSET + (await putAsset(file)), length: buf.duration };
+  return { name: file.name, src: ASSET + (await putAsset(file)), duration: buf.duration };
 }
