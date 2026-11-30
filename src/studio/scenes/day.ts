@@ -94,13 +94,14 @@ export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: numb
   if (!s.still && out > 0.35) drawShootingStar(g, s, horizon, out);
   g.globalAlpha = a0;
 }
-/** How long a shooting star's slot is, and how long one takes to cross, in ms. */
+/** How long a shooting star's slot is, and how long one takes to cross the whole view, in ms. */
 const METEOR_SLOT = 9000;
-const METEOR_MS = 1100;
+const METEOR_MS = 1800;
 /**
  * Now and then, a shooting star: time is cut into slots, and each slot (seeded by its number, so
- * the same moment always shows the same sky) may have one, starting somewhere in the upper sky and
- * falling at a slant, bright at its head with a fading tail.
+ * the same moment always shows the same sky) may have one. It never starts or stops in view: it
+ * comes in past one side of the frame, falls at a slant right across it, and goes out past the
+ * other, bright at its head with a fading tail.
  */
 export function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
   const slot = Math.floor(s.now / METEOR_SLOT);
@@ -109,22 +110,22 @@ export function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizo
   const start = next() * (METEOR_SLOT - METEOR_MS);
   const k = (s.now - slot * METEOR_SLOT - start) / METEOR_MS;
   if (k <= 0 || k >= 1) return;
-  const x0 = s.W * (0.15 + 0.7 * next());
-  const y0 = horizon * (0.05 + 0.35 * next());
   const dir = next() < 0.5 ? -1 : 1;
-  const len = Math.min(s.W, s.H) * (0.25 + 0.15 * next());
-  const angle = 0.35 + 0.3 * next();
-  const dx = Math.cos(angle) * dir;
-  const dy = Math.sin(angle);
-  // the head moves along its line; the tail trails behind it; it brightens, then fades out
-  const head = len * k;
-  const tail = Math.min(head, len * 0.35);
-  const hx = x0 + dx * head;
-  const hy = y0 + dy * head;
-  const fade = Math.sin(Math.PI * k) * out;
+  const slope = 0.12 + 0.22 * next();
+  const tail = Math.min(s.W, s.H) * (0.18 + 0.1 * next());
+  // from beyond one edge to beyond the other, the tail included, so it is whole as it enters and leaves
+  const y0 = horizon * (0.02 + 0.3 * next());
+  const x0 = dir > 0 ? -tail : s.W + tail;
+  const run = s.W + tail * 2;
+  const len = Math.hypot(run, run * slope);
+  const dx = (dir * run) / len;
+  const dy = (run * slope) / len;
+  const hx = x0 + dir * run * k;
+  const hy = y0 + run * slope * k;
+  const fade = 0.85 * out;
   const gr = g.createLinearGradient(hx - dx * tail, hy - dy * tail, hx, hy);
   gr.addColorStop(0, 'rgba(255, 248, 232, 0)');
-  gr.addColorStop(1, `rgba(255, 248, 232, ${0.85 * fade})`);
+  gr.addColorStop(1, `rgba(255, 248, 232, ${fade})`);
   g.strokeStyle = gr;
   g.lineWidth = 1.4;
   g.lineCap = 'round';
