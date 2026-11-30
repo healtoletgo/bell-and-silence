@@ -271,7 +271,10 @@ export function renderPage(): void {
   const host = $('ehead');
   // not while something in it is being typed in: it is drawn again once that is done
   const typing = document.activeElement;
-  if ((typing instanceof HTMLInputElement || typing instanceof HTMLTextAreaElement) && host.contains(typing)) return;
+  if ((typing instanceof HTMLInputElement || typing instanceof HTMLTextAreaElement) && host.contains(typing)) {
+    typing.addEventListener('blur', () => requestAnimationFrame(renderPage), { once: true });
+    return;
+  }
   // a button pressed in it keeps the focus across the redraw (− and + pressed again and again)
   const was = document.activeElement;
   const pressed =
