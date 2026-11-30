@@ -78,10 +78,10 @@ export function runsFit(it: Item): { most: number; said: string } {
 export function skipped(it: Item): boolean {
   return it.repeat != null && runsFit(it).most === 0 && it.iterations === 0;
 }
-/** A range as the score says it: its two ends on two rows (19m 48s– / 24m 48s), unless it is short (20–25m). */
+/** A range as the score says it: its two ends on two rows (19m 48s / –24m 48s), unless it is short (20–25m). */
 const rangeSaid = (r: K.Range): string => {
   const t = K.fmtRange(r);
-  return /\d[hms].*–/.test(t) ? t.replace('–', '–\n') : t;
+  return /\d[hms].*–/.test(t) ? t.replace('–', '\n–') : t;
 };
 export function laidOut(path: readonly number[]): Item | null {
   let it: Item | undefined = lastLayout?.item;
