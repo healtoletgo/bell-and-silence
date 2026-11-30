@@ -549,7 +549,9 @@ export function renderNotation(): Geometry {
     const st = timeEl('div', 'stamp', text);
     st.dataset['key'] = 't:end';
     st.dataset['word'] = 'end';
-    stamps.push({ m: last.main + last.size, st, rank: 2, w: textWidth(text, '--t-body') });
+    // on the last item's row when it is a strike (as an exact end is), else after the last silence
+    const m = last.type === 'event' ? last.main + last.size / 2 : last.main + last.size;
+    stamps.push({ m, st, rank: 2, w: textWidth(text, '--t-body') });
   }
   if (endAt != null) {
     // the end, where the length falls: a bar across the line, stamped with the length
