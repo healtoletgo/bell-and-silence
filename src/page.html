@@ -1,8 +1,28 @@
 <div>
   <section class="home" id="home" aria-label="Scores">
-    <div class="hills" aria-hidden="true"><svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 170 C200 90 380 100 560 160 C740 220 920 120 1200 140 V300 H0Z" fill="var(--hill1)"/><path d="M0 220 C180 160 360 170 520 210 C700 250 900 180 1200 200 V300 H0Z" fill="var(--hill2)"/><path d="M0 262 C220 230 420 240 640 262 C860 284 1020 250 1200 256 V300 H0Z" fill="var(--hill3)" opacity=".7"/></svg></div>
+    <div class="hills" aria-hidden="true">
+      <svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 170 C200 90 380 100 560 160 C740 220 920 120 1200 140 V300 H0Z" fill="var(--hill1)" />
+        <path d="M0 220 C180 160 360 170 520 210 C700 250 900 180 1200 200 V300 H0Z" fill="var(--hill2)" />
+        <path
+          d="M0 262 C220 230 420 240 640 262 C860 284 1020 250 1200 256 V300 H0Z"
+          fill="var(--hill3)"
+          opacity=".7"
+        />
+      </svg>
+    </div>
     <button type="button" class="iconbtn themebtn" id="theme"></button>
-    <header class="hhead"><h1 class="logo"><svg viewBox="0 0 100 72" aria-hidden="true"><circle cx="50" cy="11" r="9.5" fill="var(--gilded)"/><path d="M47 68C22 68 5 50 6 22c24 1 41 18 41 46z" fill="var(--leafL)"/><path d="M53 68c25 0 42-18 41-46-24 1-41 18-41 46z" fill="var(--leafR)"/></svg><span class="wordmark"><span class="wm">BELL <b>&amp;</b> SILENCE</span><span class="sub">Meditation timer</span></span></h1></header>
+    <header class="hhead">
+      <h1 class="logo">
+        <svg viewBox="0 0 100 72" aria-hidden="true">
+          <circle cx="50" cy="11" r="9.5" fill="var(--gilded)" />
+          <path d="M47 68C22 68 5 50 6 22c24 1 41 18 41 46z" fill="var(--leafL)" />
+          <path d="M53 68c25 0 42-18 41-46-24 1-41 18-41 46z" fill="var(--leafR)" />
+        </svg><span class="wordmark"
+          ><span class="wm">BELL <b>&amp;</b> SILENCE</span><span class="sub">Meditation timer</span></span
+        >
+      </h1>
+    </header>
     <button type="button" class="continue" id="continue" hidden></button>
     <div class="clist roomy" id="homeList"></div>
     <p class="homenote">Open one, choose how long, and press Play.</p>
@@ -10,64 +30,159 @@
   <section class="editor" id="editor" hidden aria-label="Practice editor">
     <header class="ehead" id="ehead"></header>
     <div class="canvas" id="canvas"><div class="notation" id="notation"></div></div>
-    <aside class="sheet catalog" id="catalog" hidden aria-label="Add to the score"><div class="ctop" id="ctop"><input type="search" class="csearch" id="csearch" placeholder="Find by name or notes" aria-label="Find in the catalog" autocomplete="off"></div><div class="clist" id="clist"></div></aside>
+    <aside class="sheet catalog" id="catalog" hidden aria-label="Add to the score">
+      <div class="ctop" id="ctop">
+        <input
+          type="search"
+          class="csearch"
+          id="csearch"
+          placeholder="Find by name or notes"
+          aria-label="Find in the catalog"
+          autocomplete="off"
+        >
+      </div>
+      <div class="clist" id="clist"></div>
+    </aside>
     <aside class="sheet" id="sheet" hidden aria-label="Properties"></aside>
-    <div class="trash" id="trash" hidden role="img" aria-label="Drop here to delete" title="Drop here to delete"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div>
-    <button type="button" class="fab" id="plus" aria-label="Add to the score" title="Add to the score" aria-expanded="false" data-icon="plus"></button>
+    <div class="trash" id="trash" hidden role="img" aria-label="Drop here to delete" title="Drop here to delete">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      >
+        <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+      </svg>
+    </div>
+    <button
+      type="button"
+      class="fab"
+      id="plus"
+      aria-label="Add to the score"
+      title="Add to the score"
+      aria-expanded="false"
+      data-icon="plus"
+    ></button>
   </section>
   <section class="player" id="player" hidden aria-label="Playing">
     <div class="pname" id="pName"></div>
-    <button type="button" class="iconbtn px" id="pClose" aria-label="End and go back" title="End and go back" data-icon="back"></button>
+    <button
+      type="button"
+      class="iconbtn px"
+      id="pClose"
+      aria-label="End and go back"
+      title="End and go back"
+      data-icon="back"
+    ></button>
     <canvas id="pRing" aria-hidden="true"></canvas>
     <div class="media" id="pMedia"></div>
     <div class="pcontrols">
       <button type="button" class="play" id="pPause" aria-label="Pause" title="Pause" data-icon="pause"></button>
     </div>
     <div class="ptime" id="pTime" aria-live="off"></div>
-    <fieldset class="psession" id="pSession" aria-label="Volumes" hidden>
-    </fieldset>
+    <fieldset class="psession" id="pSession" aria-label="Volumes" hidden></fieldset>
   </section>
 </div>
 
 <!-- a bell's details: the sheet shows them in folds under its properties (see bells/index.ts) -->
 <div class="bellmore" id="bellmore" hidden>
-  <details class="bfold" open><summary title="Its character: brightness, fullness, shimmer, the space around it">Tone</summary>
+  <details class="bfold" open>
+    <summary title="Its character: brightness, fullness, shimmer, the space around it">Tone</summary>
     <p class="lede" id="facts"></p>
     <p class="hint" id="warnings" hidden></p>
     <div id="controls"></div>
-    <div class="actions"><button type="button" class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button></div>
+    <div class="actions">
+      <button type="button" class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button>
+    </div>
   </details>
-  <details class="bfold look"><summary title="Each line is one partial, taller is stronger; the faint curve is what the mallet lets through. Below, how it fades">Pictures</summary>
+  <details class="bfold look">
+    <summary
+      title="Each line is one partial, taller is stronger; the faint curve is what the mallet lets through. Below, how it fades"
+    >
+      Pictures
+    </summary>
     <canvas id="spectrum" height="190" tabindex="0" aria-label="The bell's partials"></canvas>
     <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
     <label class="check" for="scales"><input type="checkbox" id="scales"> Show scales</label>
   </details>
-  <details class="bfold" id="bench"><summary title="The numbers behind the bell, and its modes, for close work">Partials</summary>
-<div class="facts" id="numbers"></div>
-        <div class="scope"><h4>Waveform</h4><p class="hint">The whole sound, and its first 40 ms.</p>
-          <div class="wave2"><canvas id="wave" height="110"></canvas><canvas id="onset" height="110"></canvas></div></div>
-        <div>
-          <div class="row" style="justify-content:space-between"><h4>Modes</h4><span id="modeCount" class="num" style="color:var(--muted)"></span></div>
-          <div class="row" style="margin:6px 0 8px"><button type="button" class="btn small" id="addMode">Add mode</button><span class="spacer" style="flex:1"></span><span class="label">Hear without</span><div class="chips" id="ablate"></div></div>
-          <div class="tablewrap"><table id="modeTable"><thead></thead><tbody></tbody></table></div>
-          <p class="hint" style="margin-top:8px">Edits change the bell itself; Tone is applied on top. S solos and M mutes a mode while you listen; neither is kept or recorded.</p>
-        </div>
+  <details class="bfold" id="bench">
+    <summary title="The numbers behind the bell, and its modes, for close work">Partials</summary>
+    <div class="facts" id="numbers"></div>
+    <div class="scope">
+      <h4>Waveform</h4>
+      <p class="hint">The whole sound, and its first 40 ms.</p>
+      <div class="wave2"><canvas id="wave" height="110"></canvas><canvas id="onset" height="110"></canvas></div>
+    </div>
+    <div>
+      <div class="row" style="justify-content: space-between;">
+        <h4>Modes</h4>
+        <span id="modeCount" class="num" style="color: var(--muted);"></span>
+      </div>
+      <div class="row" style="margin: 6px 0 8px;">
+        <button type="button" class="btn small" id="addMode">Add mode</button
+        ><span class="spacer" style="flex: 1;"></span><span class="label">Hear without</span>
+        <div class="chips" id="ablate"></div>
+      </div>
+      <div class="tablewrap">
+        <table id="modeTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" style="margin-top: 8px;">
+        Edits change the bell itself; Tone is applied on top. S solos and M mutes a mode while you listen; neither is
+        kept or recorded.
+      </p>
+    </div>
   </details>
-  <details class="bfold"><summary title="A recording of one strike, ringing out to silence, and the bell file">File</summary>
+  <details class="bfold">
+    <summary title="A recording of one strike, ringing out to silence, and the bell file">File</summary>
     <div class="export">
-      <div class="full actions"><button type="button" class="quiet strong" id="exportWav">Make a recording</button><button type="button" class="quiet" id="exportJson">Export the bell file</button><span id="exInfo" class="hint inline-hint"></span></div>
-      <details class="full more"><summary>Recording options</summary>
-              <div class="export">
-                <label for="exRate">Sample rate<select id="exRate"><option>44100</option><option selected>48000</option><option>96000</option></select></label>
-                <label for="exBits">Format<select id="exBits"><option value="16">16-bit</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label>
-                <label for="exCh">Channels<select id="exCh"><option value="2">Stereo</option><option value="1">Mono</option></select></label>
-                <label for="exLevel">Level<select id="exLevel"><option value="peak">Bring the peak to −3 dB</option><option value="preserve">As heard</option><option value="fixed">Fixed gain</option></select></label>
-                <label for="exGain" id="exGainWrap" hidden>Fixed gain (dB)<input id="exGain" type="number" value="0" step="0.5"></label>
-                <label for="exMax">Longest (s)<input id="exMax" type="number" value="120" min="1" max="600"></label>
-                <label class="check full" for="exRoom"><input id="exRoom" type="checkbox" checked> Include the room</label>
-                <label class="check full" for="exRes"><input id="exRes" type="checkbox" checked> Include the clack</label>
-              </div>
-            </details>
+      <div class="full actions">
+        <button type="button" class="quiet strong" id="exportWav">Make a recording</button
+        ><button type="button" class="quiet" id="exportJson">Export the bell file</button
+        ><span id="exInfo" class="hint inline-hint"></span>
+      </div>
+      <details class="full more">
+        <summary>Recording options</summary>
+        <div class="export">
+          <label for="exRate"
+            >Sample rate<select id="exRate">
+              <option>44100</option>
+              <option selected>48000</option>
+              <option>96000</option>
+            </select></label
+          >
+          <label for="exBits"
+            >Format<select id="exBits">
+              <option value="16">16-bit</option>
+              <option value="24" selected>24-bit</option>
+              <option value="32">32-bit float</option>
+            </select></label
+          >
+          <label for="exCh"
+            >Channels<select id="exCh">
+              <option value="2">Stereo</option>
+              <option value="1">Mono</option>
+            </select></label
+          >
+          <label for="exLevel"
+            >Level<select id="exLevel">
+              <option value="peak">Bring the peak to −3 dB</option>
+              <option value="preserve">As heard</option>
+              <option value="fixed">Fixed gain</option>
+            </select></label
+          >
+          <label for="exGain" id="exGainWrap" hidden
+            >Fixed gain (dB)<input id="exGain" type="number" value="0" step="0.5"></label
+          >
+          <label for="exMax">Longest (s)<input id="exMax" type="number" value="120" min="1" max="600"></label>
+          <label class="check full" for="exRoom"><input id="exRoom" type="checkbox" checked> Include the room</label>
+          <label class="check full" for="exRes"><input id="exRes" type="checkbox" checked> Include the clack</label>
+        </div>
+      </details>
     </div>
   </details>
 </div>

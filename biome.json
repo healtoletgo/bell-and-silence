@@ -89,12 +89,6 @@
       }
     }
   },
-  "overrides": [
-    {
-      "includes": ["src/studio/scenes/earth.ts"],
-      "linter": { "rules": { "suspicious": { "noShadow": "off" } } }
-    }
-  ],
   "assist": {
     "actions": {
       "source": {
@@ -112,7 +106,8 @@
       "enabled": true
     },
     "formatter": {
-      "enabled": false
+      "enabled": true,
+      "whitespaceSensitivity": "css"
     }
   }
 }

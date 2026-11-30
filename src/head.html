@@ -1,5 +1,28 @@
 <title>Bell &amp; Silence</title>
-<script>/* before the first paint: what was kept under the app's old name moves to its own (src/uncaught.ts says if it could not), then day or night, as kept (src/theme.ts), else as the device prefers */(()=>{const d=document.documentElement;let t=null;try{const old=Object.keys(localStorage).filter((k)=>k.startsWith('bellsynth.'));for(const k of old){const n=`bellsilence.${k.slice(10)}`;if(localStorage.getItem(n)===null)localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)}t=localStorage.getItem('bellsilence.theme')}catch(e){d.dataset.unmoved=String(e)}d.dataset.theme=t==='day'||t==='night'?t:matchMedia('(prefers-color-scheme: light)').matches?'day':'night'})();</script>
+<script>
+// before the first paint: what was kept under the app's old name moves to its own (src/uncaught.ts
+// says if it could not), then day or night, as kept (src/theme.ts), else as the device prefers
+(() => {
+  const d = document.documentElement;
+  let t = null;
+  try {
+    const old = Object.keys(localStorage).filter((k) => k.startsWith('bellsynth.'));
+    for (const k of old) {
+      const n = `bellsilence.${k.slice(10)}`;
+      if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    }
+    t = localStorage.getItem('bellsilence.theme');
+  } catch (e) {
+    d.dataset.unmoved = String(e);
+  }
+  d.dataset.theme =
+    t === 'day' || t === 'night' ? t : matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';
+})();
+</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Lato:ital,wght@0,300;0,400;0,700;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Lato:ital,wght@0,300;0,400;0,700;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
+>
