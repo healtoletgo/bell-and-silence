@@ -3,7 +3,7 @@
 
 import { dynamic, fmtS, MALLET_LIST, malletName, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, reason, slide, toast } from '../dom.ts';
+import { $, el, reason, shown, slide, toast } from '../dom.ts';
 import { measure } from '../engine/index.ts';
 import { type IconName, iconButton } from '../icons.ts';
 import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
@@ -136,6 +136,18 @@ export function sheetHead(glyph: Node | null, title: string, ...extra: HTMLEleme
   return head;
 }
 
+/** What the sheet showed last, to see when it turns to something else. */
+let shownKey: string | null = null;
+let shownPath: readonly number[] | null = null;
+/** Whether path a comes after path b in the score. */
+function after(a: readonly number[], b: readonly number[]): boolean {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const x = a[i] ?? 0;
+    const y = b[i] ?? 0;
+    if (x !== y) return x > y;
+  }
+  return a.length > b.length;
+}
 export function renderSheet(): void {
   const sh = $('sheet');
   slide(sh, sheetOpen());
@@ -149,8 +161,20 @@ export function renderSheet(): void {
     slide(sh, false);
     return;
   }
-  const scroll = sh.scrollTop;
+  // turned to another thing while open: its contents slide in from the side it lies on
+  const key = `${doc.root}:${path.join('.')}`;
+  const turned = shown(sh) && shownKey !== null && shownKey !== key;
+  const later = shownPath !== null && after(path, shownPath);
+  shownKey = key;
+  shownPath = path;
+  const scroll = turned ? 0 : sh.scrollTop;
   sh.textContent = '';
+  sh.classList.remove('turned');
+  if (turned) {
+    sh.style.setProperty('--from', later ? '32px' : '-32px');
+    void sh.offsetWidth;
+    sh.classList.add('turned');
+  }
   // the open score is titled as its header is: a draft by what it is a draft of, with the dot
   // while it has changes to save; yours by its name, with none (its changes are saved)
   const top = path.length === 0;

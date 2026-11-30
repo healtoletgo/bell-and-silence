@@ -29,7 +29,14 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const g = el('span', 'glyph');
   const k = K.kindOf(S, id);
   if (k !== 'bell') g.classList.add('media');
-  if (modified) g.classList.add('mod');
+  if (modified) {
+    g.classList.add('mod');
+    // the dot says, when hovered, what was changed
+    const dot = el('span', 'moddot');
+    const said = K.changesSaid(S, id);
+    if (said.length) dot.dataset['tip'] = `Changed\n${said.map((x) => `· ${x}`).join('\n')}`;
+    g.appendChild(dot);
+  }
   const name =
     k === 'bell'
       ? 'bell'
@@ -38,7 +45,7 @@ export function glyphEl(id: string, modified = false): HTMLSpanElement {
         : k === 'score' && !K.isPiece(S, id)
           ? 'practice'
           : (K.resolve(S, id, 'icon') ?? k ?? 'score');
-  g.innerHTML = glyphSvg(name);
+  g.insertAdjacentHTML('afterbegin', glyphSvg(name));
   return g;
 }
 
@@ -144,6 +151,8 @@ function textWidth(text: string, step: string): number {
 }
 /** The width of a name as the notation sets it. */
 const nameWidth = (name: string): number => textWidth(name, '--t-lead');
+/** The widest an item's name makes it across the timeline; a longer name is cut short until hovered. */
+const NAME_MAX = 170;
 
 /** The timeline's ink: solid, so where strokes meet there is no darker seam. */
 const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
@@ -245,15 +254,22 @@ export function renderNotation(): Geometry {
         const type: RowType = it.kind === 'fill' ? 'fill' : it.kind === 'silence' ? 'silence' : 'event';
         // across, an item is as wide as its name needs, a silence as its length does (its label is
         // centred under it); down, the label has the width beside it
+        // an item's width follows its name only so far: past NAME_MAX the name is cut short, and shown
+        // whole (wrapped) when it is hovered or selected; the word for its change is a line of its own
+        const parts = K.nameParts(S, it.id);
         const label =
           type === 'event'
-            ? K.displayName(S, it.id)
+            ? parts.base
             : type === 'silence'
               ? it.lenRange
                 ? K.fmtRange(it.lenRange)
                 : ''
               : K.fmtLen(it.len);
-        const size = land ? Math.max(SIZE[type], nameWidth(label) + 18) : SIZE[type];
+        const need =
+          type === 'event'
+            ? Math.max(nameWidth(label), parts.change ? textWidth(parts.change, '--t-small') : 0)
+            : nameWidth(label);
+        const size = land ? Math.max(SIZE[type], Math.min(NAME_MAX, need) + 18) : SIZE[type];
         rows.push({ type, it, main, size, depth, inRep });
         main += size;
       }
@@ -367,7 +383,6 @@ export function renderNotation(): Geometry {
     const n = el('div', `nrow${sel ? ' sel' : ''}`);
     n.dataset['path'] = pathAttr(it.path);
     n.dataset['key'] = it.id;
-    n.title = K.displayName(S, it.id);
     return n;
   };
   for (const r of rows) {
@@ -388,9 +403,15 @@ export function renderNotation(): Geometry {
       n.appendChild(glyphEl(r.it.id, mod));
       // its name beside it (what changed is in the name), and the length under it when it has one
       const ann = el('span', 'ann');
-      const name = el('span', 'nname', K.displayName(S, r.it.id));
+      const { base, change } = K.nameParts(S, r.it.id);
+      const name = el('span', 'nname', base);
       name.style.maxWidth = `${nameRoom(r.size)}px`;
       ann.appendChild(name);
+      if (change) {
+        const ch = el('span', 'nchange', change);
+        ch.style.maxWidth = `${nameRoom(r.size)}px`;
+        ann.appendChild(ch);
+      }
       const kind = r.it.kind;
       if (kind === 'sound' && r.it.lenRange)
         ann.appendChild(el('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtLen(r.it.len)));
@@ -412,14 +433,15 @@ export function renderNotation(): Geometry {
       n.appendChild(ann);
       // down, its length starts where item names do (axis + 39: half a glyph and the name's gap)
       // across, its length on the names' line (glyph's half, 23, and their gap, 8), centred under it
-      n.style.padding = land ? '31px 4px 4px' : '10px 10px 10px 49px';
+      // it begins where an item's glyph does, so it is as tall (across) or as wide (down) to hover
+      n.style.padding = land ? '54px 4px 4px' : '10px 10px 10px 62px';
       if (land) {
         ann.style.textAlign = 'center';
         n.style.justifyContent = 'center';
         n.style.alignItems = 'flex-start';
       }
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
-      place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
+      place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else {
       // three dots about the line's width, close together, with clear space before the line resumes
@@ -431,14 +453,15 @@ export function renderNotation(): Geometry {
       const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
       ownName(ann, r);
       n.appendChild(ann);
-      n.style.padding = land ? '31px 4px 4px' : '10px 10px 10px 49px';
+      // it begins where an item's glyph does, so it is as tall (across) or as wide (down) to hover
+      n.style.padding = land ? '54px 4px 4px' : '10px 10px 10px 62px';
       if (land) {
         ann.style.textAlign = 'center';
         n.style.justifyContent = 'center';
         n.style.alignItems = 'flex-start';
       }
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
-      place(n, mid, axis, land ? 'translate(-50%, 0)' : 'translate(-10px, -50%)');
+      place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     }
   }

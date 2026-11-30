@@ -1,5 +1,4 @@
 // Bell numbers said plainly: notes, seconds, dynamics and mallet names.
-import { MALLETS, type NamedMallet } from '../presets.ts';
 
 export const fmtHz = (f: number): string =>
   f >= 1000 ? `${(f / 1000).toFixed(f >= 10000 ? 1 : 2)} kHz` : `${f.toFixed(f < 100 ? 2 : 1)} Hz`;
@@ -50,15 +49,7 @@ const DYN: Scale = [
 /** A force in dB as a dynamic marking. */
 export const dynamic = (db: number): string => pick(DYN, (t) => db <= t);
 
-export const MALLET_LIST: readonly NamedMallet[] = Object.values(MALLETS).sort(
-  (a, b) => b.contactDurationSeconds - a.contactDurationSeconds,
-);
-/** The named mallet nearest a contact time. */
-export function nearestMallet(contact: number): NamedMallet {
-  const d = (m: NamedMallet): number => Math.abs(Math.log(m.contactDurationSeconds / contact));
-  return MALLET_LIST.reduce((a, m) => (d(m) < d(a) ? m : a));
-}
-export const malletName = (contact: number): string => nearestMallet(contact).label.toLowerCase();
+export { MALLET_LIST, malletName, nearestMallet } from '../presets.ts';
 /** "about a minute", "about 12 seconds" */
 export function about(secs: number): string {
   if (secs >= 90) return `about ${Math.round(secs / 60)} minutes`;

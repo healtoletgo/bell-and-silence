@@ -1182,6 +1182,8 @@ td.acts {
 }
 .nrow {
   position: absolute;
+  /* scrolled to, it keeps some room round it */
+  scroll-margin: 40px;
   display: flex;
   align-items: center;
   touch-action: pan-y;
@@ -1208,8 +1210,7 @@ td.acts {
   width: 24px;
   height: 24px;
 }
-.glyph.mod::after {
-  content: "";
+.moddot {
   position: absolute;
   top: 3px;
   right: 3px;
@@ -1218,6 +1219,44 @@ td.acts {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--bg);
+}
+/* what was changed, said when the dot is hovered: a reach round the dot makes it easy to find */
+.moddot::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.moddot[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translate(-50%, 4px);
+  z-index: 5;
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 6px 18px rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  font-family: var(--f-body, inherit);
+  font-size: var(--t-small);
+  line-height: 1.35;
+  white-space: pre-line;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.moddot[data-tip]:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 .nrow.sel .glyph {
   box-shadow: 0 0 0 2px var(--sage);
@@ -1232,10 +1271,27 @@ td.acts {
   color: var(--ink);
   white-space: nowrap;
 }
-.ann .nname {
+.ann .nname,
+.ann .nchange {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* the word for its change, on a line of its own under the name */
+.ann .nchange {
+  color: var(--muted);
+  font-size: var(--t-small);
+  margin-top: 2px;
+}
+/* selected (or hovered, below), a name cut short is shown whole, wrapped to the item's width */
+.nrow.sel {
+  z-index: 2;
+}
+.nrow.sel .ann .nname,
+.nrow.sel .ann .nchange {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
 }
 .ann .len {
   display: block;
@@ -1325,6 +1381,15 @@ td.acts {
   }
   .nrow:not(.sel):hover .ann {
     color: color-mix(in srgb, var(--sage) 60%, var(--ink));
+  }
+  .nrow:hover {
+    z-index: 3;
+  }
+  .nrow:hover .ann .nname,
+  .nrow:hover .ann .nchange {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
   }
   .scorebox:not(.sel):hover {
     background: color-mix(in srgb, var(--leaf) 29%, transparent);
@@ -1434,6 +1499,22 @@ body.dragging {
   box-shadow:
     0 -1px 0 var(--line),
     0 -10px 30px rgba(0, 0, 0, 0.08);
+}
+/* the open sheet turns to another thing: what it shows slides in from the side that thing lies
+   on in the score, so the change is seen */
+@keyframes turnTo {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 32px));
+  }
+}
+.sheet.turned > * {
+  animation: turnTo var(--calm) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet.turned > * {
+    animation-name: none;
+  }
 }
 .catalog[hidden],
 .sheet[hidden] {

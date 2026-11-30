@@ -16,6 +16,16 @@ export const MALLETS: Readonly<Record<string, NamedMallet>> = {
   felt: { label: 'Felt', contactDurationSeconds: 0.008, shapeExponent: 2 },
   padded: { label: 'Padded', contactDurationSeconds: 0.016, shapeExponent: 2.5 },
 };
+/** The named mallets, softest first. */
+export const MALLET_LIST: readonly NamedMallet[] = Object.values(MALLETS).sort(
+  (a, b) => b.contactDurationSeconds - a.contactDurationSeconds,
+);
+/** The named mallet nearest a contact time. */
+export function nearestMallet(contact: number): NamedMallet {
+  const d = (m: NamedMallet): number => Math.abs(Math.log(m.contactDurationSeconds / contact));
+  return MALLET_LIST.reduce((a, m) => (d(m) < d(a) ? m : a));
+}
+export const malletName = (contact: number): string => nearestMallet(contact).label.toLowerCase();
 
 // Partials: [ratio to the strike note, level dB, beat Hz or [offsets], label].
 // mallet.strengthDb is how hard the built-in mallet strikes, dB (0 = forte).

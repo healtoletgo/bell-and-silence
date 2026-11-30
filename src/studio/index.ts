@@ -87,16 +87,21 @@ function select(path: number[]): void {
   ui.sel = path;
   ui.panel = 'sheet';
   ui.keeping = false;
+  // the panel takes its room as it slides up (or in); the score is scrolled once it has it
+  const had = $('editor').classList.contains('paneled');
   render();
-  reveal(path);
+  reveal(path, had ? 0 : CALM_MS);
 }
+/** How long the panel takes to come in (the stylesheet's --calm), and a frame more. */
+const CALM_MS = 600;
 /** Scroll the selection into what shows of the score, now that the panel has taken its room. */
-function reveal(path: number[]): void {
+function reveal(path: number[], after = 0): void {
   if (!path.length) return;
-  requestAnimationFrame(() => {
+  window.setTimeout(() => {
+    if (ui.sel?.join('.') !== path.join('.')) return;
     const node = document.querySelector(`#canvas [data-path="${path.join('.')}"]`);
     node?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  });
+  }, after);
 }
 function clearSel(): void {
   ui.sel = null;

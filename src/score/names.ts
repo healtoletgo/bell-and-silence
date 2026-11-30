@@ -1,4 +1,5 @@
 // Names: lengths said plainly, and an object's display name ("Name · word" for one change).
+import { malletName } from '../presets.ts';
 import { KIND } from './kinds.ts';
 import { changedKeys, kindOf, obj, resolve } from './model.ts';
 import type { PropKey, Range, Store } from './types.ts';
@@ -53,6 +54,34 @@ export function fmtRange(r: Range): string {
   return `${fmtLen(r.min)}–${fmtLen(r.max)}`;
 }
 
+/** What each property is called when a change is described; the rest are said from their keys. */
+const SAID: Partial<Record<PropKey, string>> = {
+  contact: 'mallet',
+  holdIn: 'hold after the inhale',
+  holdOut: 'hold after the exhale',
+  highsRing: 'ring of the highs',
+  roomAmount: 'room amount',
+  shimmerDepth: 'shimmer depth',
+  choices: 'what it chooses from',
+  contents: 'contents',
+};
+const said = (key: PropKey): string => SAID[key] ?? key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`);
+/**
+ * What was changed here, said plainly: each property it sets over what it is based on, with a word
+ * for how when there is one ("mallet: felt", "force: soft", "notes"). The mallet's two values are one.
+ */
+export function changesSaid(S: Store, id: string): string[] {
+  const ch = changedKeys(S, id).filter((k) => k !== 'shape' || !changedKeys(S, id).includes('contact'));
+  return ch.map((k) => {
+    if (k === 'contact' || k === 'shape') {
+      const contact = resolve(S, id, 'contact');
+      return typeof contact === 'number' ? `mallet: ${malletName(contact)}` : 'mallet';
+    }
+    const w = changeWord(S, id, k);
+    return w ? `${said(k)}: ${w}` : said(k);
+  });
+}
+
 /** A word for one change; null when there is no short word. */
 function changeWord(S: Store, id: string, key: PropKey): string | null {
   const o = obj(S, id);
@@ -93,21 +122,37 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
 
 /** The name it is shown by: its own, or the one derived from its prototype and its changes. */
 export function displayName(S: Store, id: string): string {
-  return obj(S, id).own.name || derivedName(S, id);
+  const { base, change } = nameParts(S, id);
+  return change ? `${base} · ${change}` : base;
 }
 /** The name it would have without a name of its own: "Base", or "Base · word" for one change. */
 export function derivedName(S: Store, id: string): string {
+  const { base, change } = derivedParts(S, id);
+  return change ? `${base} · ${change}` : base;
+}
+/**
+ * Its name in two parts, for showing them apart: the name itself, and the word for its one change
+ * (null when it has a name of its own, no change, or no short word for it).
+ */
+export function nameParts(S: Store, id: string): { base: string; change: string | null } {
+  const own = obj(S, id).own.name;
+  return own ? { base: own, change: null } : derivedParts(S, id);
+}
+function derivedParts(S: Store, id: string): { base: string; change: string | null } {
   const o = obj(S, id);
   const base = o.proto ? displayName(S, o.proto) : o.id.charAt(0).toUpperCase() + o.id.slice(1);
   const ch = changedKeys(S, id).filter((k) => k !== 'name');
   const first = ch[0];
-  if (first === undefined) return base;
-  // the mallet is two values that change together
+  if (first === undefined) return { base, change: null };
+  // the mallet is two values that change together, named by the mallet it is nearest ("felt mallet")
+  const contact = resolve(S, id, 'contact');
   const w = ch.every((k) => k === 'contact' || k === 'shape')
-    ? 'new mallet'
+    ? typeof contact === 'number'
+      ? `${malletName(contact)} mallet`
+      : 'new mallet'
     : ch.length === 1
       ? changeWord(S, id, first)
       : null;
   // with no short word for the change, the name stays plain: the dot beside it says it changed
-  return w ? `${base} · ${w}` : base;
+  return { base, change: w };
 }
