@@ -2622,3 +2622,23 @@ button.csectitle:hover {
   color: var(--sage);
   vertical-align: middle;
 }
+
+/* the score runs on past an edge: that edge fades, so it reads as more this way, not cut off */
+.canvas.morebefore,
+.canvas.moreafter {
+  --fb: 0px;
+  --fa: 0px;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fb), #000 calc(100% - var(--fa)), transparent 100%);
+}
+@media (orientation: landscape) {
+  .canvas.morebefore,
+  .canvas.moreafter {
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fb), #000 calc(100% - var(--fa)), transparent 100%);
+  }
+}
+.canvas.morebefore {
+  --fb: 56px;
+}
+.canvas.moreafter {
+  --fa: 56px;
+}

@@ -64,6 +64,7 @@ function render(): void {
   try {
     renderHeader();
     ui.geometry = renderNotation();
+    edgeCue();
   } catch (err) {
     // a score kept before a limit existed: say so, and leave the way back open
     $('notation').textContent = '';
@@ -116,7 +117,18 @@ function renderThemeSwitch(): void {
   b.title = said;
   b.setAttribute('aria-label', said);
 }
+/** Where the score runs on past what is shown (under a panel, or off the screen), that edge fades. */
+function edgeCue(): void {
+  const c = $('canvas');
+  const across = landscape.matches;
+  const at = across ? c.scrollLeft : c.scrollTop;
+  const room = across ? c.scrollWidth - c.clientWidth : c.scrollHeight - c.clientHeight;
+  c.classList.toggle('morebefore', at > 2);
+  c.classList.toggle('moreafter', at < room - 2);
+}
 export function installStudio(): void {
+  $('canvas').addEventListener('scroll', edgeCue, { passive: true });
+  window.addEventListener('resize', edgeCue);
   paintIcons();
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
