@@ -9,7 +9,7 @@ import { bindPointer } from './drag.ts';
 import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
-import { LEN_HINT, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
+import { LEN_HINT, narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
 import { baseOf, bellCatalog, doc, doUndo, draftOf, isDraft, mutate, root, S, wasDamaged } from './store.ts';
 import { setRender, sheetOpen, ui } from './ui.ts';
 
@@ -34,13 +34,12 @@ function renderHome(): void {
       const d = draftOf(id);
       return !!d && K.isModified(S, d);
     },
-    starts: {
+    plus: {
       practice: {
-        label: 'New practice',
-        notes: 'A bell, a silence that fills, a bell.',
+        title: 'A new practice: a bell, a silence that fills, a bell',
         tap: () => openScore('score:new-practice'),
       },
-      piece: { label: 'New piece', notes: 'A part to put inside practices.', tap: () => openScore('score:new-piece') },
+      piece: { title: 'A new piece, to put inside practices', tap: () => openScore('score:new-piece') },
     },
   });
 }
@@ -202,6 +201,14 @@ export function installStudio(): void {
     if (!closest(e.target, '[data-path]') && ui.sel) clearSel();
   });
   $('csearch').addEventListener('input', renderCatalogList);
+  // Esc in the search: its text goes, then the section it is narrowed to
+  $('csearch').addEventListener('keydown', (e) => {
+    const s = $('csearch');
+    if (e.key === 'Escape' && !s.value && ui.narrow) {
+      e.stopPropagation();
+      narrowTo(null);
+    } else if (e.key === 'Backspace' && !s.value && ui.narrow) narrowTo(null);
+  });
   bindPointer(
     $('clist'),
     (t) => {

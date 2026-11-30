@@ -2830,3 +2830,96 @@ body.widening {
   display: flex;
   gap: 12px;
 }
+
+/* ---------- catalog sections: the title narrows, its + makes one from nothing ---------- */
+.csec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 2px;
+}
+.csectitle {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  text-align: left;
+}
+button.csectitle {
+  cursor: pointer;
+}
+button.csectitle:hover {
+  color: var(--ink);
+}
+.csecplus {
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.csecplus svg {
+  width: 18px;
+  height: 18px;
+}
+.csecplus:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--sage) 12%, transparent);
+}
+/* the section the search is narrowed to: a chip inside the field */
+.ctop {
+  position: sticky;
+}
+.cchip {
+  position: absolute;
+  left: 5px;
+  bottom: 13px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sage) 18%, var(--bg));
+  color: var(--ink);
+  font-size: var(--t-small);
+  z-index: 1;
+}
+.cchipx {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.cchipx svg {
+  width: 12px;
+  height: 12px;
+}
+.cchipx:hover {
+  color: var(--ink);
+}
+/* a silence (or a fill) is not a thing but a rest: its length in the accent italic, quiet, sage */
+.ann.rest {
+  font-family: var(--f-accent);
+  font-style: italic;
+  font-size: calc(var(--t-body) * 1.05);
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--sage) 75%, var(--ink));
+}
+.nrow.sel .ann.rest {
+  color: var(--sage);
+}

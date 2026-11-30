@@ -62,9 +62,12 @@ export interface ListOptions {
   draggable?: boolean;
   /** a row with changes not saved (Home: a built-in with a draft) carries the dot */
   changed?: (id: string) => boolean;
-  /** a row at the end of a section to start a new one from nothing */
-  starts?: Partial<Record<Section, { label: string; notes: string; tap: () => void }>>;
+  /** the + on a section's title: a new one from nothing (its hover says what) */
+  plus?: Partial<Record<Section, { title: string; tap: () => void }>>;
+  /** the one section shown, and what a tap on a section's title does (narrow to it) */
+  narrow?: { to: Section | null; tap: (s: Section) => void };
 }
+export const sectionTitle = (s: Section): string => TITLE[s];
 
 /** Fill `box` with the catalog's sections and rows. */
 export function renderList(box: HTMLElement, o: ListOptions): void {
@@ -72,31 +75,42 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
   const q = (o.query ?? '').trim().toLowerCase();
   const ids = catalogObjects().filter((id) => !o.exclude?.has(id));
   let any = false;
-  for (const sec of o.sections) {
+  for (const sec of o.narrow?.to ? [o.narrow.to] : o.sections) {
     const rows = ids.filter((id) => {
       if (sectionOf(id) !== sec) return false;
       if (!q) return true;
       const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''} ${TITLE[sec]}`.toLowerCase();
       return text.includes(q);
     });
-    const start = q ? undefined : o.starts?.[sec];
-    if (!rows.length && !start) continue;
+    const plus = o.plus?.[sec];
+    if (!rows.length && !(plus && !q)) continue;
     any = true;
-    box.appendChild(el('h4', 'csec', TITLE[sec]));
+    box.appendChild(heading(sec, o, plus));
     for (const id of rows) box.appendChild(row(id, o));
-    if (start) {
-      const b = el('button', 'citem cnew');
-      b.type = 'button';
-      const g = el('span', 'glyph media');
-      g.innerHTML = ICONS.plus;
-      const text = el('span', 'ctext');
-      text.append(el('span', 'cname', start.label), el('span', 'cnotes', start.notes));
-      b.append(g, text);
-      b.addEventListener('click', start.tap);
-      box.appendChild(b);
-    }
   }
   if (!any) box.appendChild(el('p', 'hint cnone', q ? 'Nothing here by that name.' : 'Nothing here yet.'));
+}
+
+/** A section's sticky title: tap it to show only it; its + makes a new one from nothing. */
+function heading(sec: Section, o: ListOptions, plus: { title: string; tap: () => void } | undefined): HTMLElement {
+  const h = el('h4', 'csec');
+  if (o.narrow && o.narrow.to !== sec) {
+    const t = el('button', 'csectitle', TITLE[sec]);
+    t.type = 'button';
+    t.title = `Only ${TITLE[sec].toLowerCase()}`;
+    t.addEventListener('click', () => o.narrow?.tap(sec));
+    h.appendChild(t);
+  } else h.appendChild(el('span', 'csectitle', TITLE[sec]));
+  if (plus) {
+    const b = el('button', 'csecplus');
+    b.type = 'button';
+    b.innerHTML = ICONS.plus;
+    b.title = plus.title;
+    b.setAttribute('aria-label', plus.title);
+    b.addEventListener('click', plus.tap);
+    h.appendChild(b);
+  }
+  return h;
 }
 
 function row(id: string, o: ListOptions): HTMLButtonElement {

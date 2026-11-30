@@ -472,7 +472,7 @@ export function renderNotation(): Geometry {
     } else if (r.type === 'silence') {
       line(r.main, r.main + r.size, sel, inSkipped(r.it.path));
       const n = node(r.it, sel);
-      const ann = el('span', 'ann', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
+      const ann = el('span', 'ann rest', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
       // a silence is its length; a name of its own is shown beside it
       ownName(ann, r);
       n.appendChild(ann);
@@ -495,7 +495,7 @@ export function renderNotation(): Geometry {
       for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
-      const ann = el('span', 'ann', r.it.known !== false ? K.fmtLen(r.it.len) : '');
+      const ann = el('span', 'ann rest', r.it.known !== false ? K.fmtLen(r.it.len) : '');
       ownName(ann, r);
       n.appendChild(ann);
       // it begins where an item's glyph does, so it is as tall (across) or as wide (down) to hover

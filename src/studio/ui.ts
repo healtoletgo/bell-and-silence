@@ -1,3 +1,4 @@
+import type { Section } from './catalog.ts';
 // The studio's view state: what is shown and selected. No objects live here (they are in store.ts).
 import type { Drop } from './notation.ts';
 
@@ -16,6 +17,8 @@ export const ui = {
   /** the selected object's path from the root */
   sel: null as number[] | null,
   panel: 'none' as Panel,
+  /** the one section the + sheet is narrowed to, or null for all */
+  narrow: null as Section | null,
   geometry: { drops: [], land: false, axis: 0, braceW: 16 } as Geometry,
 };
 /** The sheet shows when something is selected and the sheet panel is up. */

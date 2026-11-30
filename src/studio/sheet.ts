@@ -1,14 +1,16 @@
 // The catalog sheet and the property sheet. The sheet is Based on, Name, then the kind's
 // properties as the kind table lists them (one editor per property), then the actions.
 
+import { parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
 import { $, el, reason, shown, slide, toast } from '../dom.ts';
+import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
-import { iconButton } from '../icons.ts';
+import { ICONS, iconButton } from '../icons.ts';
 import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { renderList } from './catalog.ts';
+import { renderList, type Section, sectionTitle } from './catalog.ts';
 import {
   addFromCatalog,
   deleteAt,
@@ -53,6 +55,7 @@ export function renderCatalog(): void {
   slide(cat, ui.panel === 'catalog');
   if (ui.panel !== 'catalog') {
     $('csearch').value = '';
+    ui.narrow = null;
     return;
   }
   const top = $('ctop');
@@ -62,16 +65,92 @@ export function renderCatalog(): void {
   // section titles stick just under the title and search, whatever their height
   cat.style.setProperty('--csec-top', `${top.offsetHeight}px`);
 }
-/** The + sheet's list: every section, filtered by the search box; a tap adds, a drag places. */
+/** The + sheet's list: every section (or the one it is narrowed to), filtered by the search box; a tap adds, a drag places. */
 export function renderCatalogList(): void {
+  renderChip();
   renderList($('clist'), {
     sections: ADD_SECTIONS,
     tap: (id) => addFromCatalog(id),
     query: $('csearch').value,
     exclude: lineage(root()),
     draggable: true,
+    narrow: { to: ui.narrow, tap: narrowTo },
+    plus: {
+      bell: { title: 'A bell from a file', tap: importBell },
+      silence: { title: 'A new silence', tap: () => addFromCatalog('silence') },
+      piece: { title: 'A new piece, here', tap: () => addFromCatalog('score:new-piece') },
+      practice: { title: 'A new practice, here', tap: () => addFromCatalog('score:new-practice') },
+      breath: { title: 'New breathing', tap: () => addFromCatalog('breath') },
+      text: { title: 'Your own text', tap: () => addFromCatalog('text') },
+      image: { title: 'Your own images', tap: () => addFromCatalog('image') },
+      sound: { title: 'Your own sound', tap: () => addFromCatalog('sound') },
+    },
   });
 }
+/** Narrow the + sheet to one section (null: all of them again). */
+export function narrowTo(s: Section | null): void {
+  ui.narrow = s;
+  renderCatalogList();
+  $('clist').scrollTop = 0;
+  $('csearch').focus();
+}
+/** The section the search is narrowed to, as a chip in the field: × widens it again. */
+function renderChip(): void {
+  const top = $('ctop');
+  top.querySelector('.cchip')?.remove();
+  const s = ui.narrow;
+  $('csearch').placeholder = s ? `Find in ${sectionTitle(s).toLowerCase()}` : 'Find by name or notes';
+  if (!s) {
+    $('csearch').style.paddingLeft = '';
+    return;
+  }
+  const chip = el('span', 'cchip', sectionTitle(s));
+  const x = el('button', 'cchipx');
+  x.type = 'button';
+  x.innerHTML = ICONS.close;
+  x.title = 'Show everything';
+  x.setAttribute('aria-label', 'Show everything');
+  x.addEventListener('click', () => narrowTo(null));
+  chip.appendChild(x);
+  $('csearch').before(chip);
+  // the text starts after the chip
+  const pad = (): void => {
+    $('csearch').style.paddingLeft = `${chip.offsetWidth + 14}px`;
+  };
+  pad();
+  requestAnimationFrame(pad);
+}
+/** The Bells +: a bell file becomes a bell of yours, and is added here. */
+function importBell(): void {
+  const f = el('input');
+  f.type = 'file';
+  f.accept = '.json,application/json';
+  f.addEventListener('change', async () => {
+    const file = f.files?.[0];
+    if (!file) return;
+    let p: Patch;
+    try {
+      p = parsePatchFile(await file.text());
+    } catch (e) {
+      toast(`Could not read that bell file: ${reason(e)}.`);
+      return;
+    }
+    const id = mutate(
+      () => {
+        const nid = K.instantiate(S, 'bell');
+        const o = S.user[nid];
+        if (!o) throw new Error('could not make the bell');
+        o.own = K.ownOfPatch(p, K.freeName(S, 'bell', p.bell.name || 'Bell'));
+        o.catalog = true;
+        return nid;
+      },
+      `Imported ${p.bell.name || 'the bell'}.`,
+    );
+    if (id) addFromCatalog(id);
+  });
+  f.click();
+}
+
 export { addFromCatalog };
 
 // ---------- the sheet ----------
