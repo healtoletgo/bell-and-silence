@@ -259,7 +259,9 @@ export function renderNotation(): Geometry {
               ? it.lenRange
                 ? K.fmtRange(it.lenRange)
                 : ''
-              : K.fmtLen(it.len);
+              : it.known === false && it.lenRange
+                ? K.fmtRange(it.lenRange)
+                : K.fmtLen(it.len);
         const need =
           type === 'event'
             ? Math.max(nameWidth(label), parts.change ? textWidth(parts.change, '--t-small') : 0)
@@ -382,7 +384,7 @@ export function renderNotation(): Geometry {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = K.fmtClock(t);
-    const st = timeEl('div', `stamp${!L.fits && t > lengthOf(root()) + 1e-6 ? ' over' : ''}`, text);
+    const st = timeEl('div', `stamp${!L.fits && t > lengthOf(root()).min + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
     // the start and the end say so above their times (when the time is too short, its end is the bar's)
     if (t === 0) st.dataset['word'] = 'start';
@@ -425,7 +427,8 @@ export function renderNotation(): Geometry {
   };
   // a length too short: the score is drawn at what it needs, and the end where the length falls;
   // what begins at or after the end, or runs past it, cannot do its job and is drawn red
-  const given = lengthOf(root());
+  // too short: it is too short at its shortest
+  const given = lengthOf(root()).min;
   const short = !L.fits;
   const over = (it: Item): boolean =>
     short && !inSkipped(it.path) && it.t != null && (it.t >= given - 1e-6 || it.t + it.len > given + 1e-6);
@@ -513,7 +516,11 @@ export function renderNotation(): Geometry {
       for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
-      const ann = timeEl('span', 'ann rest', r.it.known !== false ? K.fmtLen(r.it.len) : '');
+      const ann = timeEl(
+        'span',
+        'ann rest',
+        r.it.known !== false ? K.fmtLen(r.it.len) : r.it.lenRange ? K.fmtRange(r.it.lenRange) : '',
+      );
       ownName(ann, r);
       n.appendChild(ann);
       // it begins where an item's glyph does, so it is as tall (across) or as wide (down) to hover
@@ -529,6 +536,14 @@ export function renderNotation(): Geometry {
     }
   }
   if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
+  // a duration not known yet ends somewhere in its range: said as the range
+  else if (last && L.fits && L.item.known === false && L.item.lenRange) {
+    const text = K.fmtRange(L.item.lenRange);
+    const st = timeEl('div', 'stamp', text);
+    st.dataset['key'] = 't:end';
+    st.dataset['word'] = 'end';
+    stamps.push({ m: last.main + last.size, st, rank: 2, w: textWidth(text, '--t-body') });
+  }
   if (endAt != null) {
     // the end, where the length falls: a bar across the line, stamped with the length
     const a = P(endAt, axis - 16);

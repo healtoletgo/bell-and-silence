@@ -74,7 +74,8 @@ export function playObject(id: string): void {
   else void startPlayer(id, lengthOf(id));
 }
 
-async function startPlayer(id: string, len: number): Promise<void> {
+/** Play it as the whole, for the duration it is given (a range is drawn here, once). */
+async function startPlayer(id: string, len: Range): Promise<void> {
   let L: Layout;
   let patches: Map<string, Patch>;
   try {

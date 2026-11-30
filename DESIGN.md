@@ -1151,3 +1151,14 @@ Language check
 - Kernel: none; drawing a length between two ends exists (silence); the root uses it.
 - Second paths: none added; the hint line (a second explanation of the same forms) goes.
 - Holes: closes one (score was the one timed kind that could not be a range).
+
+## Review (orin): approved with changes, taken
+
+- The rule, said once: a score's duration is the time it is given when it is played as the whole;
+  inside another, its place gives it time (true of exact already; a range adds nothing new there).
+- Not laid out twice: `layout` takes a number or a range. Without `draw`, it is laid out at the
+  longest and the existing "not known" marks the rest: each fill shows its range, times after a fill
+  are left out, the whole's END shows the range. It fits at the shortest. Playing, the range is drawn
+  once by the same `draw`. `lengthOf` gives the range.
+- The ▾ items are word and value ("Between 20–30m"), so the menu teaches the notation; the hint line
+  is gone.

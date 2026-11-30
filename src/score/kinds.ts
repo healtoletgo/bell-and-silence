@@ -111,7 +111,7 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     defaults: { icon: 'score', contents: [], repeat: null, length: exact(20 * 60) },
     sheet: ['length', 'repeat'],
     // exact: a practice, its allotment when played whole; fill: a piece, it takes the time its place gives it
-    lengths: ['exact', 'fill'],
+    lengths: ['exact', 'between', 'fill'],
     choice: null,
     timedChoices: false,
   },

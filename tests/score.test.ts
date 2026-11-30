@@ -75,8 +75,6 @@ test('setting what it inherits is a Restore; set checks the kind and the form', 
   assert.throws(() => K.set(S, a, 'length', { min: 5, max: 5 }), /has no length/);
   const t = K.instantiate(S, 'text:half');
   assert.throws(() => K.set(S, t, 'length', { min: 10, max: 40 }), /has no length/);
-  const w = K.instantiate(S, 'score');
-  assert.throws(() => K.set(S, w, 'length', { min: 60, max: 120 }), /cannot have that length/);
   const snd = K.instantiate(S, 'sound');
   assert.throws(() => K.set(S, snd, 'choices', [{ name: 'x', src: 'asset:x' }]), /cannot choose/);
 });
@@ -649,7 +647,29 @@ test('a duration is typed as it is shown: exact, a range, or fill', () => {
     { min: 5400, max: 5400 },
   ] as const)
     assert.deepEqual(K.parseLength(K.fmtLength(v)), v);
-  assert.equal(K.durationHint('score'), '20m or fill (a piece)');
+  assert.equal(K.durationHint('score'), '20m, 5–10m or fill (a piece)');
   assert.ok(K.takesLength('silence', { min: 5, max: 10 }));
-  assert.ok(!K.takesLength('score', { min: 5, max: 10 }));
+  assert.ok(K.takesLength('score', { min: 5, max: 10 }));
+});
+
+test('a practice of a range: laid out at its longest with its fills unknown, fits at its shortest, drawn when played', () => {
+  const S = fresh();
+  const p = K.instantiate(S, 'score');
+  K.set(S, p, 'contents', [
+    K.instantiate(S, 'bell:bowl'),
+    K.instantiate(S, 'silence:fill'),
+    K.instantiate(S, 'silence:2'),
+    K.instantiate(S, 'bell:bowl'),
+  ]);
+  K.set(S, p, 'length', { min: 1200, max: 1800 });
+  const L = K.layout(S, p, { min: 1200, max: 1800 });
+  assert.ok(L.fits);
+  assert.equal(L.item.known, false);
+  assert.deepEqual(L.item.lenRange, { min: 1200, max: 1800 });
+  const fill = L.item.children?.find((c) => c.kind === 'fill');
+  assert.equal(fill?.known, false);
+  assert.equal((fill?.lenRange?.max ?? 0) - (fill?.lenRange?.min ?? 0), 600);
+  const played = K.layout(S, p, { min: 1200, max: 1800 }, { draw: (_, r) => r.min });
+  assert.equal(played.length, 1200);
+  assert.ok(!K.layout(S, p, { min: 60, max: 1800 }).fits);
 });

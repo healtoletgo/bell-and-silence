@@ -452,11 +452,16 @@ interface MenuItem {
   run: () => void;
   /** it cannot be undone by Restore (Undo still can): drawn in red */
   danger?: boolean;
+  /** one of several, the one it is now: marked ✓ */
+  current?: boolean;
 }
-/** More (…): a button and the menu it opens under it; Esc or a tap outside closes it. */
-function moreMenu(items: readonly MenuItem[]): HTMLElement {
+/**
+ * A button and the menu it opens under it; Esc or a tap outside closes it. More (…) by default; the
+ * same menu chooses one of several (▾, with the current one marked).
+ */
+function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = 'more', word = 'More'): HTMLElement {
   const wrap = el('div', 'emore');
-  const btn = iconButton('more', 'More', () => open(!!menu.hidden));
+  const btn = iconButton(icon, word, () => open(!!menu.hidden));
   btn.setAttribute('aria-haspopup', 'menu');
   btn.setAttribute('aria-expanded', 'false');
   const menu = el('div', 'menu');
@@ -471,7 +476,8 @@ function moreMenu(items: readonly MenuItem[]): HTMLElement {
   for (const it of items) {
     const b = el('button', it.danger ? 'danger' : null, it.label);
     b.type = 'button';
-    b.setAttribute('role', 'menuitem');
+    b.setAttribute('role', it.current === undefined ? 'menuitem' : 'menuitemradio');
+    if (it.current !== undefined) b.setAttribute('aria-checked', String(it.current));
     b.title = it.title;
     b.disabled = !it.can;
     b.addEventListener('click', () => {
@@ -930,27 +936,41 @@ function lengthEditor(c: Ctx): void {
     }
     set(v);
   });
-  // what it takes, said quietly under it while it is typed in
-  const said = el('div', 'durhint', hint);
-  said.hidden = true;
-  inp.addEventListener('focus', () => {
-    said.hidden = false;
-  });
-  inp.addEventListener('blur', () => {
-    said.hidden = true;
-  });
+  // its forms, each with the value it would become: chosen from ▾ beside the value
+  const from = len === 'fill' ? Math.max(60, Math.ceil(K.range(S, c.id).min / 60) * 60) : len.min;
+  const FORM: Record<K.LengthForm, () => { label: string; v: Length; now: boolean }> = {
+    exact: () => ({
+      label: `Exactly ${K.fmtLen(from)}`,
+      v: { min: from, max: from },
+      now: len !== 'fill' && len.min === len.max,
+    }),
+    between: () => {
+      const v = len !== 'fill' && len.min < len.max ? len : { min: from, max: from + lenStep(from, true) };
+      return { label: `Between ${K.fmtRange(v)}`, v, now: len !== 'fill' && len.min < len.max };
+    },
+    fill: () => ({ label: c.kind === 'score' ? 'Fill (a piece)' : 'Fill', v: 'fill', now: len === 'fill' }),
+  };
+  const forms = K.KIND[c.kind].lengths.map((f) => FORM[f]());
+  const choose = moreMenu(
+    forms.map((f) => ({ label: f.label, title: f.label, can: true, current: f.now, run: () => set(f.v) })),
+    'choose',
+    'Exactly, between or fill',
+  );
+  choose.classList.add('durforms');
+  const value = el('span', 'durvalue');
+  value.append(inp, choose);
   const body = el('div', 'durbody');
   if (len === 'fill') {
     // nothing to step: the word alone
     const pill = el('div', 'stepper fillpill');
-    pill.appendChild(inp);
+    pill.appendChild(value);
     body.appendChild(pill);
   } else {
     const width = len.max - len.min;
     const down = len.min - lenStep(len.min, false);
     body.appendChild(
       stepper(
-        inp,
+        value,
         down >= 5 ? () => set({ min: down, max: down + width }) : null,
         () => {
           const up = len.min + lenStep(len.min, true);
@@ -960,7 +980,6 @@ function lengthEditor(c: Ctx): void {
       ),
     );
   }
-  body.appendChild(said);
   c.row('Duration', ['length'], body).classList.add('line');
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */

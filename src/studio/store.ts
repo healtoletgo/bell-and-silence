@@ -156,7 +156,11 @@ export function root(): string {
   return doc.root;
 }
 /** A score's allotment in seconds when it is played as the whole. */
-export const lengthOf = (id: string): number => K.exactOf(S, id) ?? 0;
+/** The duration a score is given when it is played as the whole: its own (exact or a range); 0 for a piece. */
+export const lengthOf = (id: string): K.Range => {
+  const v = K.resolve(S, id, 'length');
+  return v && v !== 'fill' ? v : { min: 0, max: 0 };
+};
 /** The sentence for a score that does not fit its length. */
 export const needsText = (required: number): string => `needs at least ${K.fmtLen(Math.ceil(required))}`;
 

@@ -213,8 +213,18 @@ export interface LayoutOptions {
   pick?: (id: string, n: number) => number;
 }
 
-export function layout(S: Store, rootId: string, length: number, opts: LayoutOptions = {}): Layout {
+/**
+ * Lay out a score played as the whole, for the duration it is given: a number, or a range (a practice
+ * of 20–30m). Playing, a range is drawn (as a random silence's length is); otherwise the score is laid
+ * out at its longest and what follows from that is marked unknown: the fills show their range, the
+ * times after them are left out, and the whole shows the range. It fits when it fits at its shortest.
+ */
+export function layout(S: Store, rootId: string, length: number | Range, opts: LayoutOptions = {}): Layout {
   const draw = opts.draw;
+  const want: Range = typeof length === 'number' ? { min: length, max: length } : length;
+  const spread = want.max - want.min;
+  const vague = !draw && spread > EPS;
+  const given = draw && spread > EPS ? draw(rootId, want) : want.max;
   let work = 0;
   let closingAt: number | null = null;
   const tick = (): void => {
@@ -311,6 +321,7 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     kids.forEach((c, i) => {
       if (!elastic[i] || kindOf(S, c) !== 'score' || repeatOf(S, c) == null) return;
       const it = lay(c, path.concat([i]), slack, false, depth + 1);
+      if (vague) it.known = false;
       out[i] = it;
       slack -= it.len;
     });
@@ -321,6 +332,11 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
       if (!fills[i]) return;
       const it = lay(c, path.concat([i]), slack / nFill + required(S, c, false, depth), false, depth + 1);
       if (!(needKnown && repKnown)) it.known = false;
+      // a duration not known yet (a range, laid out at its longest): each fill gives up its share of it
+      if (vague) {
+        it.known = false;
+        it.lenRange = { min: Math.max(0, it.len - spread / nFill), max: it.len };
+      }
       out[i] = it;
     });
     const items = out.filter((o): o is Item => o !== undefined);
@@ -332,14 +348,17 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     let offset = 0;
     let ok = true;
     items.forEach((o, i) => {
-      if (i === tail) offset += gap;
+      if (i === tail) {
+        offset += gap;
+        if (vague && gap > EPS) ok = false;
+      }
       o.at = offset;
       o.atKnown = ok;
       offset += o.len + (waits[i] ?? 0);
       if (!o.known) ok = false;
     });
     offset += wrap;
-    if (alloc != null && anyElastic) {
+    if (alloc != null && anyElastic && !vague) {
       let back = alloc;
       for (let i = items.length - 1; i >= tail; i--) {
         const o = items[i];
@@ -352,8 +371,11 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
     const first = items[tail];
     if (!path.length && !iter && alloc != null && anyElastic && first?.atKnown) closingAt = first.at;
     const len = alloc != null && anyElastic ? Math.max(alloc, offset) : offset;
-    const known = alloc != null && anyElastic ? true : items.every((o) => o.known);
-    return { ...leaf(path, id, 'score', len, known), repeat: null, children: items };
+    const known = alloc != null && anyElastic ? !vague : items.every((o) => o.known);
+    const whole = { ...leaf(path, id, 'score', len, known), repeat: null, children: items };
+    return vague && !path.length && !iter
+      ? { ...whole, lenRange: { min: Math.max(len - spread, 0), max: len } }
+      : whole;
   }
 
   // place: absolute times, and the events the player needs
@@ -383,10 +405,10 @@ export function layout(S: Store, rootId: string, length: number, opts: LayoutOpt
   const req = required(S, rootId, false);
   const reqLow = required(S, rootId, true);
   const elastic = isElastic(S, rootId);
-  const fits = !elastic || length + EPS >= req;
+  const fits = !elastic || want.min + EPS >= req;
   let alloc: number | null;
   if (!elastic) alloc = null;
-  else if (kindOf(S, rootId) === 'score') alloc = Math.max(length, req);
+  else if (kindOf(S, rootId) === 'score') alloc = Math.max(given, req);
   else {
     const r = range(S, rootId);
     alloc = r.max < Number.POSITIVE_INFINITY ? r.max : r.min;

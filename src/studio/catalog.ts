@@ -35,7 +35,7 @@ export function lenText(id: string): string {
     return p ? [p.inhale, p.holdIn, p.exhale, p.holdOut].join('·') : 'off';
   }
   if (k === 'score')
-    return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtLen(lengthOf(id)) : K.fmtRange(K.range(S, id));
+    return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtRange(lengthOf(id)) : K.fmtRange(K.range(S, id));
   if (K.resolve(S, id, 'length') === 'fill') return 'fills';
   return K.fmtRange(K.range(S, id));
 }
