@@ -704,8 +704,9 @@ are (`asset:<id>`): `scene:hills`, `scene:ocean`, `scene:colour:#rrggbb`, read a
 - Solid colour / Darkness: `scene:colour:#000000`. Darkness is the built-in `image:darkness`.
 
 Built-ins: `image:hills` "Rolling hills" (the default), `image:ocean` "Ocean" (phase 3),
-`image:darkness` "Darkness". Existing pictures (`image:horizons`, `image:yours`) stay, now
-full-bleed.
+`image:darkness` "Darkness". The existing picture `image:yours` stays, now full-bleed. Taken out:
+`image:meadow` and `image:horizons`; a saved score that named one names `image:hills` or
+`image:mountains` instead (RETIRED in src/studio/store.ts).
 
 **Default:** before the first image in a practice, the scene is the catalog's `image:hills`
 (resolved, not a copy of its settings in the player). An explicit image
@@ -767,7 +768,7 @@ arcs, as now.
    breathing on/off or choose a pattern for this session only.
 3. Ocean (water, sun and star reflections, rising water with breath, optional text reflection).
 4. Video images; independent breathing pictures (atmospheric light, orb) for scenes that do not
-   breathe; mountains, meadow, space, earth.
+   breathe; mountains, space, earth.
 Heartbeat: simulated, never measured. The physio body (ported from the breath project) beats with
 a heart coupled to the breath (RSA); it is heard (never shown) only when its volume is up, and nothing
 says it is the listener's own heart.
@@ -790,7 +791,7 @@ says it is the listener's own heart.
   (how present breathing is, 0..1, eased: scenes that do not breathe draw the breathing picture by it);
   **Meter** (the sound's level as an eased glow, one for the bells' disc and one for the player);
   `reducedMotion()` (src/dom.ts, the one check); `clamp`, `clamp01`, `rng(seed, stream)` (src/engine/math.ts,
-  shared with src/physio); scenes Mountains, Meadow, Space, Earth (catalog names, `scene:` srcs);
+  shared with src/physio); scenes Mountains, Space, Earth (catalog names, `scene:` srcs);
   the breathing pictures (src/studio/breathviz.ts); video as an image's file.
 - Holes: closed: images as environments; breathing; continuous contrast. Open: heartbeat, video,
   per-image settings, application-level breathing preferences.

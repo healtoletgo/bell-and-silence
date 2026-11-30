@@ -36,6 +36,11 @@ function keepDamaged(raw: string | null): void {
     // nowhere to put it
   }
 }
+/** Built-ins that were taken out, and the one each gave its place to. */
+const RETIRED: Readonly<Record<string, string>> = {
+  'image:meadow': 'image:hills',
+  'image:horizons': 'image:mountains',
+};
 function readSaved(): Saved | null {
   const raw = localStorage.getItem(STORE) ?? localStorage.getItem(STORE_V1);
   if (!raw) return null;
@@ -50,10 +55,18 @@ function readSaved(): Saved | null {
       return null;
     }
     const user: Record<string, Obj> = {};
+    // what was based on, or listed, a built-in that is gone now names the one that took its place
+    const now = (id: string): string => RETIRED[id] ?? id;
     for (const [id, o] of Object.entries(x['user'])) {
       if (!K.isObj(o) || o['id'] !== id || !K.isObj(o['own'])) continue;
       const own = version < 2 ? K.migrateOwn(o['own']) : o['own'];
-      user[id] = { ...(o as unknown as Obj), own: own as Own };
+      const kept = o as unknown as Obj;
+      const list = (own as Own).contents;
+      user[id] = {
+        ...kept,
+        proto: kept.proto === null ? null : now(kept.proto),
+        own: (list ? { ...own, contents: list.map(now) } : own) as Own,
+      };
     }
     return { version, user, root: typeof x['root'] === 'string' ? x['root'] : null };
   } catch {

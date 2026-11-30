@@ -247,7 +247,7 @@ function icons(): void {
       ['silence:5', 'Silence', false],
       ['silence:fill', 'Silence that fills', false],
       ['text:quote', 'Text', false],
-      ['image:horizons', 'Image', false],
+      ['image:mountains', 'Image', false],
       ['sound:yours', 'Sound', false],
       ['score:three-chimes', 'Piece', false],
       ['score:sit', 'Practice', false],

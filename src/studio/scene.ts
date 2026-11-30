@@ -10,7 +10,6 @@ import { drawBreathViz } from './breathviz.ts';
 import { mediaSource, release } from './media.ts';
 import { drawEarth } from './scenes/earth.ts';
 import { drawHills } from './scenes/hills.ts';
-import { drawMeadow } from './scenes/meadow.ts';
 import { drawMountains } from './scenes/mountains.ts';
 import { drawOcean } from './scenes/ocean.ts';
 import { drawSpace } from './scenes/space.ts';
@@ -22,7 +21,6 @@ const DRAWN = {
   hills: drawHills,
   ocean: drawOcean,
   mountains: drawMountains,
-  meadow: drawMeadow,
   space: drawSpace,
   earth: drawEarth,
 } satisfies Record<string, Renderer>;

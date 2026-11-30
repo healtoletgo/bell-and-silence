@@ -137,7 +137,6 @@ proto('image:hills', 'image', {
 for (const [id, name] of [
   ['ocean', 'Ocean'],
   ['mountains', 'Mountains'],
-  ['meadow', 'Meadow'],
   ['space', 'Space'],
   ['earth', 'Earth'],
 ] as const)
@@ -145,31 +144,6 @@ for (const [id, name] of [
 proto('image:darkness', 'image', {
   name: 'Darkness',
   choices: [{ name: 'Darkness', src: 'scene:colour:#000000' }],
-});
-proto('image:horizons', 'image', {
-  name: 'Horizons',
-  choices: [
-    svg(
-      'Sunset',
-      `<circle cx="400" cy="300" r="70" fill="#e7c98f"/><rect y="300" width="800" height="200" fill="#f4efe4"/><path d="M60 300H740" ${ink}/>`,
-    ),
-    svg(
-      'Mountains',
-      `<path d="M0 330 L170 200 L260 270 L380 150 L520 290 L610 230 L800 340" ${ink}/><path d="M0 380H800" ${ink} opacity=".4"/>`,
-    ),
-    svg(
-      'Moon',
-      `<circle cx="560" cy="150" r="38" fill="none" stroke="#5d5a4c" stroke-width="2"/><path d="M80 320H720M200 350H600M300 380H500" ${ink}/>`,
-    ),
-    svg(
-      'Ensō',
-      `<path d="M400 120 a130 130 0 1 0 1 0" fill="none" stroke="#5d5a4c" stroke-width="14" stroke-linecap="round" opacity=".85" transform="rotate(25 400 250)"/>`,
-    ),
-    svg(
-      'Sprout',
-      `<path d="M120 380 C260 360 300 300 400 300 C500 300 540 360 680 380" ${ink}/><path d="M400 300 V180 M400 220 C430 205 450 190 460 170 M400 240 C370 228 352 212 345 195" ${ink}/>`,
-    ),
-  ],
 });
 
 proto('image:yours', 'image', {
@@ -338,7 +312,7 @@ score(
     'bell:stillness',
     say('Gaze', 'Rest your eyes on the picture. When the mind wanders, come back to it.'),
     wait(20),
-    'image:horizons',
+    'image:mountains',
     'silence:fill',
     'bell:stillness',
   ],
@@ -396,12 +370,10 @@ const NOTES: Readonly<Record<string, string>> = {
   'breath:none': 'The guided breathing stops; the scene rests.',
   'image:ocean': 'Open water under the day: the sun and the stars on it, rising with the breath.',
   'image:mountains': 'Peaks in layers, mist in the valleys gathering with the breath.',
-  'image:meadow': 'Grass under a wide sky, bending in a wind that breathes.',
   'image:space': 'Deep sky and slow light, a nebula that opens with the breath.',
   'image:earth': 'The planet from far off, its air glowing with the breath.',
   'image:yours': 'A plain picture to start from: add your own.',
   'text:quote': 'A few words from an old voice.',
-  'image:horizons': 'Hills under a wide sky, to rest the eyes on.',
   'sound:yours': 'A recording of your own.',
   'score:three-chimes': 'Three bells, six seconds apart, to begin.',
   'score:settling': 'Posture, eyes, breath: spoken, with pauses.',
