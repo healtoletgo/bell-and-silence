@@ -415,7 +415,8 @@ export function renderNotation(): Geometry {
         s.st,
         s.m,
         land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
-        land ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)',
+        // placed by its first row: a range's second row falls below, so every time's top lines up
+        land ? 'translate(-50%, -0.5lh)' : 'translate(-100%, -0.5lh)',
       );
     }
   };
