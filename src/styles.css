@@ -1330,8 +1330,7 @@ td.acts {
 }
 .boxmark {
   position: absolute;
-  margin: 0;
-  pointer-events: none;
+  z-index: 2;
 }
 .replabel {
   position: absolute;

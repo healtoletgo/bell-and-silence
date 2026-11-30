@@ -63,7 +63,7 @@ const SAID: Partial<Record<PropKey, string>> = {
   roomAmount: 'room amount',
   shimmerDepth: 'shimmer depth',
   choices: 'what it chooses from',
-  contents: 'contents',
+  contents: 'what is in it',
 };
 const said = (key: PropKey): string => SAID[key] ?? key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`);
 /**

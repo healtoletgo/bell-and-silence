@@ -25,17 +25,20 @@ const G: Readonly<Record<string, string>> = {
 const glyphSvg = (name: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
 /** An object's glyph: its icon, or its kind's. */
+/** The dot that marks a thing changed here: hovered, it says what was changed. */
+export function modDot(id: string, cls = ''): HTMLSpanElement {
+  const dot = el('span', `moddot ${cls}`.trim());
+  const said = K.changesSaid(S, id);
+  if (said.length) dot.dataset['tip'] = `Changed\n${said.map((x) => `· ${x}`).join('\n')}`;
+  return dot;
+}
 export function glyphEl(id: string, modified = false): HTMLSpanElement {
   const g = el('span', 'glyph');
   const k = K.kindOf(S, id);
   if (k !== 'bell') g.classList.add('media');
   if (modified) {
     g.classList.add('mod');
-    // the dot says, when hovered, what was changed
-    const dot = el('span', 'moddot');
-    const said = K.changesSaid(S, id);
-    if (said.length) dot.dataset['tip'] = `Changed\n${said.map((x) => `· ${x}`).join('\n')}`;
-    g.appendChild(dot);
+    g.appendChild(modDot(id));
   }
   const name =
     k === 'bell'
@@ -564,7 +567,7 @@ export function renderNotation(): Geometry {
     if (land) place(nm, m2 - 12, c2 - 10, 'translate(-100%, -100%)');
     else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     if (rep == null) {
-      if (changedHere(b.it.id)) place(el('span', 'dirty boxmark'), m1 + 14, c1 + 14);
+      if (changedHere(b.it.id)) place(modDot(b.it.id, 'boxmark'), m1 + 14, c1 + 14);
       continue;
     }
     arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);
