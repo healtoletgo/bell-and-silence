@@ -1277,11 +1277,14 @@ td.acts {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ann .nname {
+  line-height: 1.3;
+}
 /* the word for its change, on a line of its own under the name */
 .ann .nchange {
   color: var(--muted);
   font-size: var(--t-small);
-  margin-top: 2px;
+  line-height: 1.2;
 }
 /* selected (or hovered, below), a name cut short is shown whole, wrapped to the item's width */
 .nrow.sel {

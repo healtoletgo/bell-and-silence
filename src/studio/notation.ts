@@ -302,7 +302,10 @@ export function renderNotation(): Geometry {
   // the cross axis fits the canvas, which never scrolls that way
   const width = land ? main : Math.max(axis + 140, Math.min(axis + 300, canvas.clientWidth));
   // across, room under the names (a silence's own name too) for a box's name in its corner
-  const height = land ? axis + 120 : main;
+  // across, room under the names for a change's line when any item shows one, so a group's own
+  // name in its corner keeps clear of it
+  const changeLine = rows.some((r) => r.type === 'event' && K.nameParts(S, r.it.id).change !== null);
+  const height = land ? axis + 120 + (changeLine ? 22 : 0) : main;
   box.style.width = `${width}px`;
   box.style.height = `${height}px`;
   box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
