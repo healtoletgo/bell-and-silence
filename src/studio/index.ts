@@ -145,7 +145,7 @@ export function installStudio(): void {
   };
   $('more').addEventListener('click', () => openMenu(!!menu.hidden));
   document.addEventListener('pointerdown', (e) => {
-    if (!menu.hidden && !closest(e.target, '.more')) openMenu(false);
+    if (!menu.hidden && !closest(e.target, '.emore')) openMenu(false);
   });
   menu.addEventListener('keydown', (e) => {
     const all = items();

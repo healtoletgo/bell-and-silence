@@ -2568,14 +2568,14 @@ button.csectitle:hover {
     grid-template-columns: 104px 1fr 104px;
   }
 }
-.more {
+.emore {
   position: relative;
 }
-.more > .iconbtn {
+.emore > .iconbtn {
   color: var(--muted);
 }
-.more > .iconbtn:hover,
-.more > .iconbtn[aria-expanded="true"] {
+.emore > .iconbtn:hover,
+.emore > .iconbtn[aria-expanded="true"] {
   color: var(--ink);
 }
 .menu {
