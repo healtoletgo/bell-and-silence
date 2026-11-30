@@ -110,26 +110,24 @@ export function drawPath(g: CanvasRenderingContext2D, sun: Sun, horizon: number)
     if (left > 0 || p.y > horizon) continue;
     left = GAP;
     const under = mix(sun.sky.top, sun.sky.horizon, Math.max(0, Math.min(1, p.y / horizon)));
-    // how much the light ink wins, as a smooth amount rather than a choice: along the sky and over
-    // the day the dots pass from one treatment to the other through a blend, never a jump
+    // how much the light ink wins, as an amount rather than a choice. A dot is three discs: a dark
+    // rim, a light disc, a dark centre. Light ink (w 1): the light disc is the dot, the rim its halo.
+    // Dark ink (w 0): the centre is the dot, the light disc its halo. Between, each grows and fades
+    // into the other, so along the sky and over the day it changes without a jump, and the middle
+    // still reads (light ring on a dark centre).
     const lean = Math.log(contrast(LIGHT, under) / contrast(DARK, under));
     const w = smooth(-0.7, 0.7, lean);
-    for (const [ink, halo, k] of [
-      [LIGHT, DARK, w],
-      [DARK, LIGHT, 1 - w],
-    ] as const) {
-      if (k <= 0.001) continue;
-      g.globalAlpha = a0 * 0.3 * k;
-      g.fillStyle = css(halo);
+    const disc = (colour: typeof LIGHT, r: number, alpha: number): void => {
+      if (alpha <= 0.002) return;
+      g.globalAlpha = a0 * alpha;
+      g.fillStyle = css(colour);
       g.beginPath();
-      g.arc(p.x, p.y, 2.4, 0, 7);
+      g.arc(p.x, p.y, r, 0, 7);
       g.fill();
-      g.globalAlpha = a0 * 0.75 * k;
-      g.fillStyle = css(ink);
-      g.beginPath();
-      g.arc(p.x, p.y, 1.1, 0, 7);
-      g.fill();
-    }
+    };
+    disc(DARK, 2.4, 0.3 * w);
+    disc(LIGHT, 2.4 - 1.3 * w, 0.3 + 0.45 * w);
+    disc(DARK, 1.1, 0.75 * (1 - w));
   }
   g.globalAlpha = a0;
 }
