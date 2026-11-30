@@ -495,7 +495,12 @@ function pillRow(
   inp.step = String(step);
   inp.value = String(x0);
   inp.setAttribute('aria-label', label);
-  fill.style.width = pct(x0);
+  const show = (x: number): void => {
+    fill.style.width = pct(x);
+    // at the bottom there is nothing filled, and no edge to draw
+    fill.classList.toggle('empty', x <= min);
+  };
+  show(x0);
   const dot = c.dot(keys);
   pill.append(fill);
   if (dot && built != null) {
@@ -507,7 +512,7 @@ function pillRow(
   pill.append(el('span', 'plabel', label), val, inp);
   inp.addEventListener('input', () => {
     const x = Number(inp.value);
-    fill.style.width = pct(x);
+    show(x);
     val.textContent = text(x);
   });
   inp.addEventListener('change', () => commit(Number(inp.value)));

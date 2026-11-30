@@ -1669,6 +1669,19 @@ body.dragging {
   border-right: 2px solid var(--sage);
   pointer-events: none;
 }
+.pfill.empty {
+  border-right: 0;
+}
+/* a sheet's header holds its name and up to four acts: they sit close, so the name has room */
+.shead:has(.sname) {
+  gap: 4px;
+}
+.shead:has(.sname) .iconbtn {
+  width: 38px;
+}
+.shead:has(.sname) .glyph {
+  margin-right: 8px;
+}
 .ptick {
   position: absolute;
   top: 10px;
