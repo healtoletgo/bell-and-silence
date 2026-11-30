@@ -215,13 +215,12 @@ export interface LayoutOptions {
 
 /**
  * Lay out a score played as the whole, for the duration it is given: a number, or a range (a practice
- * of 20–30m). Playing, a range is drawn (as a random silence's length is); otherwise the score is laid
+ * of 20–30m; exactly 20m is 20–20m). Playing, a range is drawn (as a random silence's length is); otherwise the score is laid
  * out at its longest and what follows from that is marked unknown: the fills show their range, the
  * times after them are left out, and the whole shows the range. It fits when it fits at its shortest.
  */
-export function layout(S: Store, rootId: string, length: number | Range, opts: LayoutOptions = {}): Layout {
+export function layout(S: Store, rootId: string, want: Range, opts: LayoutOptions = {}): Layout {
   const draw = opts.draw;
-  const want: Range = typeof length === 'number' ? { min: length, max: length } : length;
   const spread = want.max - want.min;
   const vague = !draw && spread > EPS;
   const given = draw && spread > EPS ? draw(rootId, want) : want.max;

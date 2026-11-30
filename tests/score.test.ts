@@ -4,6 +4,9 @@ import test from 'node:test';
 import type { Item, Layout, Media, Obj, Own, Range, Store } from '../src/score/index.ts';
 import * as K from '../src/score/index.ts';
 
+/** A duration of exactly this many seconds. */
+const exactly = (s: number): { min: number; max: number } => ({ min: s, max: s });
+
 const MIN = 60;
 const rootOwn: Record<K.Kind, Own> = {
   bell: {},
@@ -95,7 +98,7 @@ test('a text takes no time, like a strike', () => {
   K.insert(S, w, [], 1, 'silence:half');
   K.insert(S, w, [], 2, 'image:two');
   assert.deepEqual(K.range(S, w), { min: 30, max: 30 });
-  const L = K.layout(S, w, 0, { pick: () => 0, draw: (_id, r) => r.min });
+  const L = K.layout(S, w, exactly(0), { pick: () => 0, draw: (_id, r) => r.min });
   assert.deepEqual(
     L.events.filter((e) => e.kind !== 'silence').map((e) => [e.kind, e.t, e.len]),
     [
@@ -113,7 +116,7 @@ test('as many as fit, with random lengths: the editor says the fewest and the mo
   K.set(S, piece, 'repeat', 'all');
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, piece);
-  const it = kid(K.layout(S, w, 20 * MIN).item, 0);
+  const it = kid(K.layout(S, w, exactly(20 * MIN)).item, 0);
   assert.equal(it.iterations, 4);
   assert.deepEqual(it.runRange, { min: 4, max: 10 });
 });
@@ -135,7 +138,7 @@ test('a breath takes no time, lasts until the next, and is passed over between s
   const w = K.instantiate(S, 'score');
   for (const [i, b] of ['bell:temple', 'breath:box', 'bell:bowl'].entries()) K.insert(S, w, [], i, b);
   assert.deepEqual(K.range(S, w), { min: 1, max: 1 }, 'the bells still wait a second; the breath adds nothing');
-  const L = K.layout(S, w, 0, { pick: () => 0, ...atMin });
+  const L = K.layout(S, w, exactly(0), { pick: () => 0, ...atMin });
   assert.deepEqual(
     L.events.map((e) => [e.kind, e.t]),
     [
@@ -151,7 +154,7 @@ test('a breath takes no time, lasts until the next, and is passed over between s
 test('a bell struck after a bell waits a second, through texts and into pieces', () => {
   const S = fresh();
   const strikes = (id: string, length = 0): number[] =>
-    K.layout(S, id, length, { pick: () => 0, ...atMin })
+    K.layout(S, id, exactly(length), { pick: () => 0, ...atMin })
       .events.filter((e) => e.kind === 'bell')
       .map((e) => e.t);
   // three in a row: ding, one Mississippi, ding, one Mississippi, ding
@@ -307,7 +310,7 @@ const times = (L: Layout): number[] => L.events.filter((e) => e.kind === 'bell')
 test('§15: thirty minutes', () => {
   const S = fresh();
   const w = morning(S);
-  const L = K.layout(S, w, 30 * MIN, { ...atMin, pick: () => 0 });
+  const L = K.layout(S, w, exactly(30 * MIN), { ...atMin, pick: () => 0 });
   assert.deepEqual(times(L), [0, 6.5 * MIN, 10.5 * MIN, 14.5 * MIN, 18.5 * MIN, 22.5 * MIN, 30 * MIN]);
   const text = L.events.find((e) => e.kind === 'text');
   const img = L.events.find((e) => e.kind === 'image');
@@ -315,7 +318,7 @@ test('§15: thirty minutes', () => {
   assert.equal(img?.t, 30);
   assert.equal(text?.choice, 'Breathe.');
   // the editor sees the same, without drawing
-  const E = K.layout(S, w, 30 * MIN);
+  const E = K.layout(S, w, exactly(30 * MIN));
   const rem = kid(E.item, 5);
   const fill = kid(E.item, 6);
   const close = kid(E.item, 7);
@@ -336,30 +339,30 @@ test('closingAt: the end-anchored tail after something elastic; none when all is
   K.insert(S, w, [], 1, K.instantiate(S, 'silence:fill'));
   K.insert(S, w, [], 2, K.instantiate(S, 'silence:4'));
   K.insert(S, w, [], 3, K.instantiate(S, 'bell:temple'));
-  const L = K.layout(S, w, 10 * MIN, atMin);
+  const L = K.layout(S, w, exactly(10 * MIN), atMin);
   assert.equal(L.closingAt, 6 * MIN);
   // nothing elastic: no closing to go to
   const f = K.instantiate(S, 'score');
   K.insert(S, f, [], 0, K.instantiate(S, 'silence:4'));
   K.insert(S, f, [], 1, K.instantiate(S, 'bell:temple'));
-  const F = K.layout(S, f, 0, atMin);
+  const F = K.layout(S, f, exactly(0), atMin);
   assert.equal(F.closingAt, null);
 });
 
 test('§15: shorter, fewer reminders; none fit', () => {
   const S = fresh();
   const w = morning(S);
-  assert.deepEqual(times(K.layout(S, w, 15 * MIN, atMin)), [0, 6.5 * MIN, 10.5 * MIN, 14.5 * MIN, 15 * MIN]);
-  assert.deepEqual(times(K.layout(S, w, 5 * MIN, atMin)), [0, 5 * MIN]);
+  assert.deepEqual(times(K.layout(S, w, exactly(15 * MIN), atMin)), [0, 6.5 * MIN, 10.5 * MIN, 14.5 * MIN, 15 * MIN]);
+  assert.deepEqual(times(K.layout(S, w, exactly(5 * MIN), atMin)), [0, 5 * MIN]);
 });
 
 test('required time and overflow (spec 14)', () => {
   const S = fresh();
   const w = morning(S);
-  const L = K.layout(S, w, 60);
+  const L = K.layout(S, w, exactly(60));
   assert.equal(L.required, 150);
   assert.equal(L.fits, false);
-  assert.equal(K.layout(S, w, 150).fits, true);
+  assert.equal(K.layout(S, w, exactly(150)).fits, true);
 });
 
 test('closing content is anchored to the end without a fill (spec 13)', () => {
@@ -368,7 +371,7 @@ test('closing content is anchored to the end without a fill (spec 13)', () => {
   ['bell:temple', 'score:reminders', 'bell:bowl'].forEach((p, i) => {
     K.insert(S, w, [], i, p);
   });
-  const t = times(K.layout(S, w, 30 * MIN, atMin));
+  const t = times(K.layout(S, w, exactly(30 * MIN), atMin));
   assert.equal(t.at(-1), 30 * MIN);
   assert.equal(t.length, 7); // opening, five reminders, closing
 });
@@ -379,12 +382,12 @@ test('random lengths: drawn at play, unknown in the editor, tail still known (sp
   ['bell:temple', 'silence:2-5', 'bell:temple', 'silence:fill', 'bell:bowl'].forEach((p, i) => {
     K.insert(S, w, [], i, p);
   });
-  const E = K.layout(S, w, 20 * MIN);
+  const E = K.layout(S, w, exactly(20 * MIN));
   assert.equal(E.required, 300);
   assert.equal(kid(E.item, 2).t, null, 'after a random silence the time is unknown');
   assert.equal(kid(E.item, 3).known, false, 'so is the fill');
   assert.equal(kid(E.item, 4).t, 20 * MIN, 'the closing bell is known');
-  assert.deepEqual(times(K.layout(S, w, 20 * MIN, { draw: () => 200 })), [0, 200, 20 * MIN]);
+  assert.deepEqual(times(K.layout(S, w, exactly(20 * MIN), { draw: () => 200 })), [0, 200, 20 * MIN]);
 });
 
 test('random iterations are drawn each time and start only if they fit', () => {
@@ -400,7 +403,7 @@ test('random iterations are drawn each time and start only if they fit', () => {
   });
   let n = 0;
   const draws = [120, 300, 240];
-  const L = K.layout(S, w, 10 * MIN, { draw: () => draws[n++ % 3] ?? 0 });
+  const L = K.layout(S, w, exactly(10 * MIN), { draw: () => draws[n++ % 3] ?? 0 });
   assert.deepEqual(times(L), [0, 120, 420, 10 * MIN]);
 });
 
@@ -418,7 +421,7 @@ test('inside an iteration: fills take nothing, inner repeats run their limit', (
   user(S, outer).catalog = true;
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, outer);
-  assert.deepEqual(times(K.layout(S, w, 10 * MIN, atMin)), [0, 0, 240, 240]);
+  assert.deepEqual(times(K.layout(S, w, exactly(10 * MIN), atMin)), [0, 0, 240, 240]);
 });
 
 test('an empty unbounded repeat does not run forever', () => {
@@ -428,7 +431,7 @@ test('an empty unbounded repeat does not run forever', () => {
   user(S, r).catalog = true;
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, r);
-  assert.equal(kid(K.layout(S, w, 600, atMin).item, 0).iterations, 1);
+  assert.equal(kid(K.layout(S, w, exactly(600), atMin).item, 0).iterations, 1);
 });
 
 test('remove from catalog keeps what derivatives sound like, and their own names', () => {
@@ -493,7 +496,7 @@ test('a sound lasts as long as the file chosen', () => {
   K.insert(S, w, [], 0, s);
   K.insert(S, w, [], 1, 'bell:temple');
   for (const pick of [0, 1]) {
-    const L = K.layout(S, w, 0, { draw: (_, r) => r.max, pick: () => pick });
+    const L = K.layout(S, w, exactly(0), { draw: (_, r) => r.max, pick: () => pick });
     const sound = L.events.find((e) => e.kind === 'sound');
     const bell = L.events.find((e) => e.kind === 'bell');
     const file = sound?.choice as Media | null | undefined;

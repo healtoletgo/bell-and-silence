@@ -5,10 +5,10 @@ import './env.ts';
 import data from 'virtual:guide-data';
 import { el } from '../dom.ts';
 import { ICONS, type IconName, iconButton } from '../icons.ts';
-import { fmtLen } from '../score/index.ts';
+import type { Length } from '../score/index.ts';
 import { renderList, type Section } from '../studio/catalog.ts';
 import { glyphEl } from '../studio/notation.ts';
-import { seg, sheetHead, stepper } from '../studio/sheet.ts';
+import { durationPill, sheetHead, stepper } from '../studio/sheet.ts';
 
 const $$ = (sel: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(sel)];
 const slot = (name: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-demo="${name}"]`);
@@ -141,11 +141,11 @@ const TYPE: readonly (readonly [string, string, string])[] = [
     '<div class="nrow g-flat"><span class="ann"><span class="nname">Awakening</span></span></div>',
     '.nname',
   ],
-  ['Timeline length', '<div class="nrow g-flat"><span class="ann">25<span class="u">m</span></span></div>', '.ann'],
+  ['Timeline duration', '<div class="nrow g-flat"><span class="ann">25<span class="u">m</span></span></div>', '.ann'],
   ['Clock stamp', '<div class="g-rel"><div class="stamp g-flat">0:30</div></div>', '.stamp'],
   ['Box name', '<div class="g-rel"><div class="boxname g-flat">Focus and rest</div></div>', '.boxname'],
   ['Repeat badge', '<div class="g-rel"><div class="replabel g-flat">4×</div></div>', '.replabel'],
-  ['Property label', '<div class="prop"><div class="ph"><span class="pl">Length</span></div></div>', '.pl'],
+  ['Property label', '<div class="prop"><div class="ph"><span class="pl">Duration</span></div></div>', '.pl'],
   ['Property value', '<div class="prop"><div class="ph"><span class="val">Plays 4 times</span></div></div>', '.val'],
   ['Hint', '<p class="hint">Takes whatever time is left.</p>', '.hint'],
   ['Text button', '<button class="quiet">Make a related bell</button>', '.quiet'],
@@ -313,26 +313,19 @@ function components(): void {
   }
   const controls = slot('controls');
   if (controls) {
-    let len = 25 * 60;
+    // the real Duration pill, as a practice's sheet shows it
+    let len: Length = { min: 25 * 60, max: 25 * 60 };
     const lenBox = el('div');
     const drawLen = (): void => {
-      // the Duration pill: typed (20m, 5–10m, fill), − and + step it
-      const inp = el('input', 'durin');
-      inp.type = 'text';
-      inp.value = fmtLen(len);
-      inp.setAttribute('aria-label', 'Duration');
       lenBox.replaceChildren(
-        stepper(
-          inp,
-          () => {
-            len = Math.max(60, len - 60);
+        durationPill(
+          'score',
+          len,
+          (v) => {
+            len = v;
             drawLen();
           },
-          () => {
-            len += 60;
-            drawLen();
-          },
-          ['Shorter', 'Longer'],
+          25 * 60,
         ),
       );
     };
@@ -358,29 +351,10 @@ function components(): void {
       );
     };
     drawCount();
-    let form: 'exact' | 'between' | 'fill' = 'exact';
-    const segBox = el('div');
-    const drawSeg = (): void => {
-      segBox.replaceChildren(
-        seg(
-          [
-            ['Exactly', 'exact'],
-            ['Between', 'between'],
-            ['Fill', 'fill'],
-          ] as const,
-          form,
-          (v) => {
-            form = v;
-            drawSeg();
-          },
-        ),
-      );
-    };
-    drawSeg();
     const sw = html('<label class="switch"><input type="checkbox"><span>As many as fit</span></label>');
     const range = html('<input type="range" min="0" max="100" value="62">');
     controls.append(
-      prop('Length', true, null, segBox, lenBox),
+      prop('Duration', true, null, lenBox),
       prop('Repeat', false, 'Plays 4 times', countBox, sw),
       prop('Force', false, 'mf', range),
       prop('Name', true, null, html('<input type="text" value="Focus">')),

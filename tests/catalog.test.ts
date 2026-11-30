@@ -6,13 +6,16 @@ import { compile, MALLET_BOUNDS, POSITIVE_SHAPING } from '../src/engine/index.ts
 import { BUILT_IN } from '../src/presets.ts';
 import * as K from '../src/score/index.ts';
 
+/** A duration of exactly this many seconds. */
+const exactly = (s: number): { min: number; max: number } => ({ min: s, max: s });
+
 test('every built-in derives from a kind, and every practice fits its own length', () => {
   const S = K.createStore(builtins);
   for (const o of builtins) assert.ok(K.kindOf(S, o.id), `${o.id} has a kind`);
   for (const o of builtins) {
     if (!o.catalog || K.kindOf(S, o.id) !== 'score') continue;
     const len = K.exactOf(S, o.id) ?? 0;
-    const L = K.layout(S, o.id, len, { draw: (_, r) => r.max, pick: () => 0 });
+    const L = K.layout(S, o.id, exactly(len), { draw: (_, r) => r.max, pick: () => 0 });
     assert.ok(L.fits, `${o.id} fits ${len} s`);
     if (L.elastic) assert.ok(Math.abs(L.length - len) < 1e-6, `${o.id} lasts ${L.length} s, not ${len}`);
   }

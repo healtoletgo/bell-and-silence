@@ -4,7 +4,7 @@
 import { parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, reason, shown, slide, timeEl, toast } from '../dom.ts';
+import { $, el, reason, sentence, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
@@ -272,7 +272,10 @@ export function renderPage(): void {
   // not while something in it is being typed in: it is drawn again once that is done
   const typing = document.activeElement;
   if ((typing instanceof HTMLInputElement || typing instanceof HTMLTextAreaElement) && host.contains(typing)) {
-    typing.addEventListener('blur', () => requestAnimationFrame(renderPage), { once: true });
+    if (!typing.dataset['redraw']) {
+      typing.dataset['redraw'] = '1';
+      typing.addEventListener('blur', () => requestAnimationFrame(renderPage), { once: true });
+    }
     return;
   }
   // a button pressed in it keeps the focus across the redraw (− and + pressed again and again)
@@ -907,12 +910,22 @@ function lengthEditor(c: Ctx): void {
   const len = K.resolve(S, c.id, 'length');
   if (!len) return;
   const set = (v: Length): void => c.edit((oid) => K.set(S, oid, 'length', v));
-  const hint = K.durationHint(c.kind);
   // a score that holds nothing to stretch is as long as what it holds: that is shown, not set
   if (c.kind === 'score' && len !== 'fill' && !K.isElastic(S, c.id)) {
     c.row('Duration', ['length'], timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id)))).classList.add('line');
     return;
   }
+  // fill → a time starts from the time it is laid out at
+  const laid = laidOut(c.path)?.len ?? K.range(S, c.id).min;
+  c.row('Duration', ['length'], durationPill(c.kind, len, set, laid)).classList.add('line');
+}
+/**
+ * The Duration pill: − value ▾ +, the value typed in its one notation (20m, 5–10m, fill); ▾ chooses
+ * its form, each with the value it would become; − and + step it (a range moves whole). `laid` is the
+ * time it is laid out at, where fill turned into a time starts.
+ */
+export function durationPill(kind: Kind, len: Length, set: (v: Length) => void, laid: number): HTMLElement {
+  const hint = K.durationHint(kind);
   const inp = el('input', 'durin');
   inp.type = 'text';
   inp.value = K.fmtLength(len);
@@ -929,15 +942,14 @@ function lengthEditor(c: Ctx): void {
   });
   inp.addEventListener('change', () => {
     const v = K.parseLength(inp.value);
-    if (!v || !K.takesLength(c.kind, v) || (v !== 'fill' && v.max <= 0)) {
+    if (!v || !K.takesLength(kind, v) || (v !== 'fill' && v.max <= 0)) {
       inp.value = K.fmtLength(len);
-      toast(`${K.KIND[c.kind].plural.replace(/s$/, '')}: try ${hint}.`);
+      toast(`${sentence(kind).slice(0, -1)}: try ${hint}.`);
       return;
     }
     set(v);
   });
-  // its forms, each with the value it would become: chosen from ▾ beside the value
-  const from = len === 'fill' ? Math.max(60, Math.ceil(K.range(S, c.id).min / 60) * 60) : len.min;
+  const from = len === 'fill' ? Math.max(60, Math.ceil(laid / 60) * 60) : len.min;
   const FORM: Record<K.LengthForm, () => { label: string; v: Length; now: boolean }> = {
     exact: () => ({
       label: `Exactly ${K.fmtLen(from)}`,
@@ -948,39 +960,34 @@ function lengthEditor(c: Ctx): void {
       const v = len !== 'fill' && len.min < len.max ? len : { min: from, max: from + lenStep(from, true) };
       return { label: `Between ${K.fmtRange(v)}`, v, now: len !== 'fill' && len.min < len.max };
     },
-    fill: () => ({ label: c.kind === 'score' ? 'Fill (a piece)' : 'Fill', v: 'fill', now: len === 'fill' }),
+    fill: () => ({ label: kind === 'score' ? 'Fill (a piece)' : 'Fill', v: 'fill', now: len === 'fill' }),
   };
-  const forms = K.KIND[c.kind].lengths.map((f) => FORM[f]());
+  const forms = K.KIND[kind].lengths.map((f) => FORM[f]());
   const choose = moreMenu(
     forms.map((f) => ({ label: f.label, title: f.label, can: true, current: f.now, run: () => set(f.v) })),
     'choose',
-    'Exactly, between or fill',
+    K.durationForms(kind),
   );
   choose.classList.add('durforms');
   const value = el('span', 'durvalue');
   value.append(inp, choose);
-  const body = el('div', 'durbody');
   if (len === 'fill') {
     // nothing to step: the word alone
     const pill = el('div', 'stepper fillpill');
     pill.appendChild(value);
-    body.appendChild(pill);
-  } else {
-    const width = len.max - len.min;
-    const down = len.min - lenStep(len.min, false);
-    body.appendChild(
-      stepper(
-        value,
-        down >= 5 ? () => set({ min: down, max: down + width }) : null,
-        () => {
-          const up = len.min + lenStep(len.min, true);
-          set({ min: up, max: up + width });
-        },
-        ['Shorter', 'Longer'],
-      ),
-    );
+    return pill;
   }
-  c.row('Duration', ['length'], body).classList.add('line');
+  const width = len.max - len.min;
+  const down = len.min - lenStep(len.min, false);
+  return stepper(
+    value,
+    down >= 5 ? () => set({ min: down, max: down + width }) : null,
+    () => {
+      const up = len.min + lenStep(len.min, true);
+      set({ min: up, max: up + width });
+    },
+    ['Shorter', 'Longer'],
+  );
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
 function choicesEditor(c: Ctx): void {

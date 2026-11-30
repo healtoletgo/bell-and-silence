@@ -1162,3 +1162,22 @@ Language check
   once by the same `draw`. `lengthOf` gives the range.
 - The ▾ items are word and value ("Between 20–30m"), so the menu teaches the notation; the hint line
   is gone.
+
+# The timeline's start and end; Play when too short (2026-11-30, Shawn's asks)
+
+- START above 0m:00s and END above the end's time: the two times that matter most, said in words.
+  They take no room (the times line up with their items either way). Too short, END is over the red
+  bar where the duration falls. A duration not known yet (a range) shows END over its range.
+- Too short to play, Play is the error's red (the colour of the bar and of what cannot do its job),
+  disabled, titled with what it needs. Not a new state: the same "too short" the score draws.
+
+Language check: "start" and "end" are already the words for these times (the notation's 'end'
+stamp, `closingAt`'s "the end"); red is already the one colour for "cannot do its job". No new
+word, kind or form.
+
+## Build review (orin), taken
+- fill → a time starts from the time it is laid out at; `takesLength` uses `formOf`; the ▾ label
+  and the refusal come from the kind table (`durationForms`, the kind's own name); the guide shows
+  the real pill (`durationPill`, one control in both); "Length" gone from the guide; `layout` takes a
+  range only (exactly 20m is 20–20m); the head's redraw-on-leave listener is added once.
+- Next, its own commit: the rename to duration in the code and saved data.

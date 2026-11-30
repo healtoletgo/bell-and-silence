@@ -1,6 +1,6 @@
 // Names: lengths said plainly, and an object's display name ("Name · word" for one change).
 import { malletName } from '../presets.ts';
-import { KIND } from './kinds.ts';
+import { formOf, KIND } from './kinds.ts';
 import { changedKeys, kindOf, obj, resolve } from './model.ts';
 import type { Kind, Length, PropKey, Range, Store } from './types.ts';
 
@@ -93,10 +93,15 @@ export function durationHint(kind: Kind): string {
   );
   return said.length > 1 ? `${said.slice(0, -1).join(', ')} or ${said[said.length - 1]}` : (said[0] ?? '');
 }
+/** The words for the forms a kind's duration takes, for the ▾ that chooses one: "Exactly, between or fill". */
+export function durationForms(kind: Kind): string {
+  const w = KIND[kind].lengths.map((f) => (f === 'exact' ? 'exactly' : f));
+  const said = w.length > 1 ? `${w.slice(0, -1).join(', ')} or ${w[w.length - 1]}` : (w[0] ?? '');
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
 /** Whether a kind takes a duration of this form. */
 export function takesLength(kind: Kind, v: Length): boolean {
-  const form = v === 'fill' ? 'fill' : v.min === v.max ? 'exact' : 'between';
-  return KIND[kind].lengths.includes(form);
+  return KIND[kind].lengths.includes(formOf(v));
 }
 
 /** What each property is called when a change is described; the rest are said from their keys. */
