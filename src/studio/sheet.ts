@@ -386,10 +386,12 @@ function header(c: Ctx, place: Place): HTMLElement {
   const baseName = K.resolve(S, baseOf(c.id), 'name') || K.displayName(S, c.id);
   const name = draft ? el('h3', 'sname', baseName) : nameInput(c, yours);
   head.appendChild(name);
-  const modified = K.isModified(S, c.id);
+  // the dot means one thing, as on its properties: changed from what it is based on (Restore undoes
+  // it). A name you gave it is not a change; a draft's changes are also not saved yet
+  const modified = K.restorable(S, c.id);
   if (modified && (draft || !S.builtin[c.id])) {
     const dot = el('span', 'dirty');
-    dot.title = draft ? 'Changes not saved yet' : 'Changed from what it is based on';
+    dot.title = draft ? `Changed from ${baseName}; not saved yet` : `Changed from ${K.displayName(S, K.basedOn(S, c.id) ?? c.id)}`;
     head.appendChild(dot);
   }
   head.appendChild(el('span', 'spacer'));
