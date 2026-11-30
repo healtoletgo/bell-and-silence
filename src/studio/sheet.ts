@@ -769,7 +769,8 @@ function repeatEditor(c: Ctx): void {
   const fits = laid ? runsFit(laid) : null;
   const skip = laid ? skipped(laid) : false;
   const n = typeof rep === 'number' ? rep : 1;
-  const short = rep !== 'all' && !!fits && fits.most < n;
+  // only a count asked for can fall short; no repeat plays once
+  const short = typeof rep === 'number' && !!fits && fits.most < n;
   const count = skip ? 'skipped' : rep === 'all' ? `${fits?.said ?? '…'}×` : short ? `${fits?.said} of ${n}×` : `${n}×`;
   const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
   const said = skip
