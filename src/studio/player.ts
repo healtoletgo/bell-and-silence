@@ -104,7 +104,8 @@ async function startPlayer(id: string, len: number): Promise<void> {
   $('player').hidden = false;
   // breathing is offered when the practice guides it; the heartbeat always
   const breathes = L.events.some((e) => e.kind === 'breath');
-  $('pBreath').hidden = !breathes;
+  const breathVol = document.getElementById('pVol-breath');
+  if (breathVol) breathVol.hidden = !breathes;
   $('pSession').hidden = false;
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
@@ -444,29 +445,27 @@ export function installPlayer(): void {
     showTime = !showTime;
   });
   $('pPause').addEventListener('click', togglePause);
-  // the session's choices: for this sitting only, never saved into the practice
-  const toggles = [
-    ['pBreath', 'breath'],
-    ['pHeart', 'heart'],
-  ] as const;
-  for (const [id, key] of toggles) {
-    $(id).setAttribute('aria-pressed', String(session[key]));
-    $(id).addEventListener('click', () => {
-      session[key] = !session[key];
-      $(id).setAttribute('aria-pressed', String(session[key]));
-    });
-  }
-  // each channel's volume, so the breath and the heart can sit under the bells (kept between visits)
-  const LABEL: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breath', heart: 'Heart' };
+  // three volumes, one per channel, each with its icon as the handle; all the way left is off
+  // (the icon is struck through): the breath and the heartbeat are then neither heard nor seen
+  const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breath', heart: 'Heartbeat' };
+  const on = (c: B.Channel): boolean => B.volume(c) > B.VOLUME_MIN;
+  const reflect = (c: B.Channel, input: HTMLInputElement): void => {
+    input.classList.toggle('off', !on(c));
+    if (c === 'breath') session.breath = on(c);
+    if (c === 'heart') session.heart = on(c);
+  };
   for (const c of B.CHANNELS) {
-    const input = el('input');
-    Object.assign(input, { type: 'range', min: String(B.VOLUME_MIN), max: '0', step: '1' });
+    const input = el('input', `vol v-${c}`);
+    Object.assign(input, { type: 'range', min: String(B.VOLUME_MIN), max: '0', step: '1', id: `pVol-${c}` });
     input.value = String(B.volume(c));
-    input.setAttribute('aria-label', `${LABEL[c]} volume`);
-    input.addEventListener('input', () => B.setVolume(c, Number(input.value)));
-    const label = el('label', null, LABEL[c]);
-    label.appendChild(input);
-    $('pMix').appendChild(label);
+    input.title = NAME[c];
+    input.setAttribute('aria-label', `${NAME[c]} volume`);
+    input.addEventListener('input', () => {
+      B.setVolume(c, Number(input.value));
+      reflect(c, input);
+    });
+    reflect(c, input);
+    $('pSession').appendChild(input);
   }
   $('pEnd').addEventListener('click', endNow);
   // a hidden page draws no frames, so nothing moves the body: its sound fades rather than hold where it was

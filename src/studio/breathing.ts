@@ -14,6 +14,7 @@ export interface Session {
   /** a simulated heartbeat, seen and heard */
   heart: boolean;
 }
+/** Set from the player's volumes: a channel all the way down is off. */
 export const session: Session = { breath: true, heart: false };
 
 /** How long a beat stays in the signals: scenes fade each one over less than this. */

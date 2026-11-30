@@ -19,7 +19,8 @@ let masterDb = 0;
 /** A channel's volume in dB; at VOLUME_MIN it is silent. Kept between visits. */
 export const VOLUME_MIN = -40;
 const VOLUMES_KEY = 'bellsilence.volumes';
-const volumes: Record<Channel, number> = { bells: 0, breath: -6, heart: -10, ...readVolumes() };
+// the heartbeat starts off (all the way down): it is offered, not imposed
+const volumes: Record<Channel, number> = { bells: 0, breath: -6, heart: VOLUME_MIN, ...readVolumes() };
 function readVolumes(): Partial<Record<Channel, number>> {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(VOLUMES_KEY) ?? '{}') as Record<string, unknown>;
