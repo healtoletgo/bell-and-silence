@@ -1,5 +1,5 @@
 // Earth: the planet's disc low in the frame against the deep (space.ts), broad land and water under
-// slow clouds, a soft halo of air round it. Night crosses the disc over the practice. The breath
+// slow clouds, a soft halo of air round it. A day passes over the practice: night, day, night. The breath
 // swells the halo, a bell sends a ripple of light round the air.
 
 import { smooth } from '../../engine/math.ts';
@@ -400,7 +400,9 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   // the air: a halo whose reach and brightness swell with the breath (and a little with the sound),
   // dimming as night comes
   const reach = R * (1.1 + 0.09 * e);
-  const bright = (0.32 + 0.26 * e + 0.15 * s.level * s.level) * (1 - 0.35 * s.progress);
+  // how much of the face is in day: none at the ends, all at the middle
+  const daylight = 0.5 - 0.5 * Math.cos(2 * Math.PI * s.progress);
+  const bright = (0.32 + 0.26 * e + 0.15 * s.level * s.level) * (0.45 + 0.55 * daylight);
   const halo = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, reach);
   halo.addColorStop(0, css(AIR, Math.min(1, bright)));
   halo.addColorStop(1, css(AIR, 0));
@@ -459,11 +461,12 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   rim.addColorStop(1, css(AIR, 0.38));
   g.fillStyle = rim;
   g.fillRect(cx - R, cy - R, R * 2, R * 2);
-  // night: the sun goes round behind the planet over the practice, so the shadow's edge (a great
-  // circle on the sphere, an ellipse's arc on the disc) crosses the face from the left, leaving a
-  // crescent of day at the end; twilight is a soft band either side of it, in layers
-  const turn = (10 + 135 * s.progress) * RAD;
-  const tilt = 0.3;
+  // a day on the planet over the practice: it begins and ends in night (the sun behind it), and day
+  // comes round across the face between. The shadow's edge is a great circle on the sphere (an
+  // ellipse's arc on the disc); twilight is a soft band either side of it, in layers
+  const turn = (-180 + 360 * s.progress) * RAD;
+  // the sun stands a little above at midday and level at midnight, so night is whole at the ends
+  const tilt = 0.3 * Math.sin(Math.PI * s.progress);
   const sun: V3 = { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
   const LAYERS = 40;
   // each layer's opacity, so that all of them together are as dark as night (0.88)
@@ -476,6 +479,16 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
     g.beginPath();
     shade(g, sun, 0.14 - (0.4 * k) / (LAYERS - 1));
     g.fill('evenodd');
+  }
+  // at the very start and end, the last of the twilight on the limb goes too: wholly night
+  const whole = Math.max(smooth(0.1, 0, s.progress), smooth(0.9, 1, s.progress));
+  if (whole > 0.001) {
+    g.globalAlpha = a0 * whole * 0.88;
+    g.fillStyle = css(NIGHT);
+    g.beginPath();
+    g.arc(0, 0, 1.01, 0, 7);
+    g.fill();
+    g.globalAlpha = a0;
   }
   g.restore();
   // city lights: where the land has gone into night, the towns come on (warm, a little glow,
