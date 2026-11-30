@@ -4,7 +4,7 @@
 
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { seeded } from './day.ts';
+import { drawShootingStar, seeded } from './day.ts';
 
 const DEEP_TOP = [rgb('#04050d'), rgb('#0a0612')] as const;
 const DEEP_BOTTOM = [rgb('#0a1024'), rgb('#160f26')] as const;
@@ -40,6 +40,8 @@ export function drawDeep(g: CanvasRenderingContext2D, s: Signals): RGB {
     g.fill();
   }
   g.globalAlpha = a0;
+  // now and then a shooting star, as under the night sky (its start in the upper part of the frame)
+  if (!s.still) drawShootingStar(g, s, H * 0.6, 1);
   return bottom;
 }
 

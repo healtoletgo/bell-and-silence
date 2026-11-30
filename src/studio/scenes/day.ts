@@ -102,7 +102,7 @@ const METEOR_MS = 1100;
  * the same moment always shows the same sky) may have one, starting somewhere in the upper sky and
  * falling at a slant, bright at its head with a fading tail.
  */
-function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
+export function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
   const slot = Math.floor(s.now / METEOR_SLOT);
   const next = seeded(slot * 7919 + 13);
   if (next() > 0.3) return;

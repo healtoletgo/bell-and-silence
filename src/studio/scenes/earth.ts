@@ -2,6 +2,7 @@
 // slow clouds, a soft halo of air round it. Night crosses the disc over the practice. The breath
 // swells the halo, a bell sends a ripple of light round the air.
 
+import { smooth } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { seeded } from './day.ts';
@@ -330,13 +331,59 @@ function shade(g: CanvasRenderingContext2D, sun: V3, c: number): void {
 /** The same clouds every time: where along their drift, how high on the disc, size, flatness, speed. */
 const CLOUDS = (() => {
   const next = seeded(31);
-  return Array.from({ length: 8 }, () => ({
-    x: next(),
-    y: -0.9 + next() * 0.9,
-    r: 0.22 + next() * 0.22,
-    flat: 0.22 + next() * 0.16,
-    speed: 0.0012 + next() * 0.0012,
-  }));
+  // each a few puffs around a centre, so it is a cloud bank, not a disc; drifting east at its own pace
+  return Array.from({ length: 24 }, () => {
+    const lon = next() * 360 - 180;
+    const lat = -40 + next() * 105;
+    const size = 8 + next() * 12;
+    return {
+      speed: 0.25 + next() * 0.35,
+      puffs: Array.from({ length: 3 + Math.floor(next() * 4) }, () => ({
+        lon: lon + (next() - 0.5) * size * 2.2,
+        lat: lat + (next() - 0.5) * size * 0.8,
+        r: size * (0.45 + next() * 0.5),
+      })),
+    };
+  });
+})();
+/** Inside an outline of longitudes and latitudes (even-odd, flat in degrees: near enough for land). */
+function inside(coast: readonly LonLat[], [x, y]: LonLat): boolean {
+  let hit = false;
+  for (let i = 0, k = coast.length - 1; i < coast.length; k = i++) {
+    const a = coast[i];
+    const b = coast[k];
+    if (!a || !b) continue;
+    if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) hit = !hit;
+  }
+  return hit;
+}
+/**
+ * City lights: towns gathered round a few places on each land (not Greenland), from a fixed seed.
+ * Each is where it is, how bright, and its phase (they flicker a very little).
+ */
+const CITIES = (() => {
+  const next = seeded(59);
+  const out: { at: LonLat; bright: number; ph: number }[] = [];
+  LAND.forEach((l, i) => {
+    if (i === LAND.length - 1) return;
+    const lons = l.coast.map((p) => p[0]);
+    const lats = l.coast.map((p) => p[1]);
+    const box = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)] as const;
+    const centres: LonLat[] = [];
+    for (let tries = 0; centres.length < 9 && tries < 400; tries++) {
+      const c: LonLat = [box[0] + next() * (box[1] - box[0]), box[2] + next() * (box[3] - box[2])];
+      if (inside(l.coast, c)) centres.push(c);
+    }
+    for (const c of centres) {
+      const n = 6 + Math.floor(next() * 14);
+      for (let k = 0; k < n; k++) {
+        const spread = 1 + next() * 5;
+        const at: LonLat = [c[0] + (next() - 0.5) * spread * 2, c[1] + (next() - 0.5) * spread];
+        if (inside(l.coast, at)) out.push({ at, bright: 0.35 + next() * 0.65, ph: next() * 6.283 });
+      }
+    }
+  });
+  return out;
 })();
 /** Where on the limb the light stands (the day side, right of the top): bells ripple out from here. */
 const LIT = -Math.PI / 2 + 0.6;
@@ -384,21 +431,27 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
     trace(g, pts);
     g.fill();
   });
-  // clouds: soft, flat, drifting; each comes and goes beyond the disc's edge
+  // clouds: banks of soft puffs on the sphere, drifting east at their own paces, foreshortened
+  // toward the limb (flattened along the way to it) and gone round the far side
   const seconds = s.still ? 0 : s.now / 1000;
   for (const c of CLOUDS) {
-    const along = c.x + seconds * c.speed;
-    const u = along - Math.floor(along);
-    const r = c.r * R;
-    g.save();
-    g.translate(cx + (u * 3.2 - 1.6) * R, cy + c.y * R);
-    g.scale(1, c.flat);
-    const cloud = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    cloud.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
-    cloud.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    g.fillStyle = cloud;
-    g.fillRect(-r, -r, r * 2, r * 2);
-    g.restore();
+    const drift = seconds * c.speed;
+    for (const p of c.puffs) {
+      const q = at([p.lon + drift, p.lat]);
+      if (q.z <= 0.02) continue;
+      const rr = p.r * RAD * R;
+      const fade = Math.min(1, q.z * 4);
+      g.save();
+      g.translate(cx + q.x * R, cy + q.y * R);
+      g.rotate(Math.atan2(q.y, q.x));
+      g.scale(q.z, 1);
+      const cloud = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+      cloud.addColorStop(0, `rgba(255, 255, 255, ${0.5 * fade})`);
+      cloud.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = cloud;
+      g.fillRect(-rr, -rr, rr * 2, rr * 2);
+      g.restore();
+    }
   }
   // the air seen edge-on: light gathering toward the limb
   const rim = g.createRadialGradient(cx, cy, R * 0.78, cx, cy, R);
@@ -425,6 +478,26 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
     g.fill('evenodd');
   }
   g.restore();
+  // city lights: where the land has gone into night, the towns come on (warm, a little glow,
+  // a very slight flicker), fading in through dusk
+  const ms = s.still ? 0 : s.now;
+  g.fillStyle = '#ffd68a';
+  for (const city of CITIES) {
+    const q = at(city.at);
+    if (q.z <= 0.05) continue;
+    const night = smooth(0.02, -0.2, q.x * sun.x + q.y * sun.y + q.z * sun.z);
+    if (night <= 0.01) continue;
+    const a = night * city.bright * (0.85 + 0.15 * Math.sin(ms / 900 + city.ph)) * Math.min(1, q.z * 3);
+    g.globalAlpha = a0 * a * 0.25;
+    g.beginPath();
+    g.arc(cx + q.x * R, cy + q.y * R, 2.6, 0, 7);
+    g.fill();
+    g.globalAlpha = a0 * a;
+    g.beginPath();
+    g.arc(cx + q.x * R, cy + q.y * R, 0.9, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = a0;
   g.restore();
 
   // a bell: a ripple of light running round the air, both ways from where the light stands
