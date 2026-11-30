@@ -339,11 +339,36 @@ function kinStrip(c: Ctx): void {
     const on = p === base;
     b.setAttribute('aria-pressed', String(on));
     const name = K.displayName(S, p);
-    b.title = on ? `Based on ${name}` : `Make it ${name}`;
+    const bell = c.kind === 'bell';
+    b.title = bell
+      ? on
+        ? `Based on ${name}. Tap to hear it.`
+        : `Tap to make it ${name}; hold to hear it first`
+      : on
+        ? `Based on ${name}`
+        : `Make it ${name}`;
     const first = c.kind === 'image' ? (K.resolve(S, p, 'choices') ?? [])[0] : undefined;
     if (first && typeof first === 'object') b.appendChild(thumb(first));
     b.appendChild(el('span', null, name));
-    if (!on) b.addEventListener('click', () => c.edit((oid) => K.rebase(S, oid, p), `Now ${name}.`));
+    // a bell is heard: held, a sibling rings as it is, and nothing changes
+    let held = false;
+    if (bell)
+      holdToHear(b, () => {
+        held = true;
+        B.hearBell(K.patchOf(S, p));
+      });
+    b.addEventListener('click', () => {
+      if (held) {
+        held = false;
+        return;
+      }
+      if (!on) c.edit((oid) => K.rebase(S, oid, p), `Now ${name}.`);
+      // a bell, switched to (or tapped as it is), rings
+      if (bell) {
+        const id = K.at(S, root(), c.path);
+        if (id) B.strikeBell(K.patchOf(S, id));
+      }
+    });
     strip.appendChild(b);
   }
   c.sheet.appendChild(strip);
@@ -366,6 +391,20 @@ function kinStrip(c: Ctx): void {
     links.appendChild(rm);
     c.sheet.appendChild(links);
   }
+}
+
+/** Press and hold `b` for `then` (a tap stays a tap). */
+const HOLD_MS = 350;
+function holdToHear(b: HTMLElement, then: () => void): void {
+  let t = 0;
+  const stop = (): void => window.clearTimeout(t);
+  b.addEventListener('pointerdown', () => {
+    stop();
+    t = window.setTimeout(then, HOLD_MS);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+  // a long press on a touch screen is ours, not the browser's menu
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 /** Its notes: a quiet line under its properties, written in place. */

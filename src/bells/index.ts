@@ -179,6 +179,18 @@ export function strikeBell(p: Patch): void {
   strike('A');
 }
 
+/** Hear a bell without showing it: it rings from the other slot, and the sheet's bell stays as it is. */
+export function hearBell(p: Patch): void {
+  attaching = true;
+  try {
+    setPatch(p, 'B');
+    strike('B');
+    setActive('A');
+  } finally {
+    attaching = false;
+  }
+}
+
 /** Whether the room or the Workshop has the keyboard. */
 export const instrumentOpen = (): boolean => !$('room').hidden || !$('workshop').hidden;
 
