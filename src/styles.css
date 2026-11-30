@@ -1271,6 +1271,40 @@ td.acts {
   cursor: pointer;
   touch-action: pan-y;
 }
+/* pre-select: under a mouse, whatever can be selected shows it, as a lighter selection (a ring
+   on its disc, its words toward the selection's colour, a soft ground under it), before the click */
+.nrow,
+.scorebox,
+.replabel {
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.glyph,
+.ann {
+  transition:
+    box-shadow 0.15s ease,
+    color 0.15s ease;
+}
+@media (hover: hover) {
+  .nrow:not(.sel):hover {
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--sage) 9%, transparent);
+  }
+  .nrow:not(.sel):hover .glyph {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 50%, transparent);
+  }
+  .nrow:not(.sel):hover .ann {
+    color: color-mix(in srgb, var(--sage) 60%, var(--ink));
+  }
+  .scorebox:not(.sel):hover {
+    background: color-mix(in srgb, var(--leaf) 29%, transparent);
+  }
+  .replabel[data-path]:hover,
+  .bracehit:hover + .replabel {
+    background: color-mix(in srgb, var(--sage) 14%, var(--bg));
+  }
+}
 .empty-hint {
   position: absolute;
   color: var(--muted);
