@@ -235,6 +235,13 @@ export function renderNotation(): Geometry {
   // larger in landscape when there is room for it (a tablet, not a phone on its side)
   const k = land && canvas.clientHeight > 520 ? 1.5 : 1;
   const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
+  // a silence (or a fill) shorter than BRIEF is drawn short, a longer one long: the eye tells a
+  // breath between bells from a sitting
+  const BRIEF = 30;
+  const SPAN: Record<'silence' | 'fill', readonly [brief: number, long: number]> = {
+    silence: [40 * k, 104 * k],
+    fill: [64 * k, 132 * k],
+  };
   let main = land ? 60 : 34;
   const PAD = 24 * k;
   const walk = (items: readonly Item[], scorePath: number[], depth: number, inRep: boolean): void => {
@@ -272,7 +279,8 @@ export function renderNotation(): Geometry {
           type === 'event'
             ? Math.max(nameWidth(label), parts.change ? textWidth(parts.change, '--t-small') : 0)
             : nameWidth(label);
-        const size = land ? Math.max(SIZE[type], Math.min(NAME_MAX, need) + 18) : SIZE[type];
+        const base = type === 'event' ? SIZE.event : SPAN[type][it.len < BRIEF ? 0 : 1];
+        const size = land ? Math.max(base, Math.min(NAME_MAX, need) + 18) : base;
         rows.push({ type, it, main, size, depth, inRep });
         main += size;
       }
@@ -307,6 +315,8 @@ export function renderNotation(): Geometry {
   const changeLine = rows.some((r) => r.type === 'event' && K.nameParts(S, r.it.id).change !== null);
   const height = land ? axis + 120 + (changeLine ? 22 : 0) : main;
   box.style.width = `${width}px`;
+  // a row's ground stops short of its neighbours' along the line, and reaches past it across
+  box.style.setProperty('--ground', land ? '-8px 2px 0' : '2px -8px');
   box.style.height = `${height}px`;
   box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
   /** room for an item's name: beside it in portrait, under it in landscape */
@@ -389,6 +399,8 @@ export function renderNotation(): Geometry {
     const n = el('div', `nrow${sel ? ' sel' : ''}`);
     n.dataset['path'] = pathAttr(it.path);
     n.dataset['key'] = it.id;
+    // across, every row reaches as far down as the longest label, so all are hovered alike
+    if (land) n.style.minHeight = `${changeLine ? 98 : 84}px`;
     return n;
   };
   for (const r of rows) {
@@ -428,6 +440,8 @@ export function renderNotation(): Geometry {
         n.style.flexDirection = 'column';
         n.style.gap = '8px';
       }
+      // it fills its slot along the line, so its ground meets its neighbours' and never overlaps them
+      n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else if (r.type === 'silence') {

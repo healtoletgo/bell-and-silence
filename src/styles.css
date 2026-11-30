@@ -1285,12 +1285,22 @@ td.acts {
   line-height: 1.2;
 }
 /* selected (or hovered, below), a name cut short is shown whole, wrapped to the item's width */
+/* a row's ground, shown when it is hovered and kept while it is selected: it lies within the row's
+   own slot along the line (--ground, set by the layout), so neighbours' grounds never overlap */
+.nrow::before {
+  content: "";
+  position: absolute;
+  inset: var(--ground, 0);
+  z-index: -1;
+  border-radius: 14px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
 .nrow.sel {
   z-index: 2;
-  /* the hover's ground stays while it is selected */
-  border-radius: 14px;
+}
+.nrow.sel::before {
   background: color-mix(in srgb, var(--sage) 9%, transparent);
-  box-shadow: 0 0 0 8px color-mix(in srgb, var(--sage) 9%, transparent);
 }
 .nrow.sel .ann .nname,
 .nrow.sel .ann .nchange {
@@ -1374,11 +1384,8 @@ td.acts {
     color 0.15s ease;
 }
 @media (hover: hover) {
-  .nrow:not(.sel):hover {
-    border-radius: 14px;
+  .nrow:not(.sel):hover::before {
     background: color-mix(in srgb, var(--sage) 9%, transparent);
-    /* the ground reaches a little past the words, so they do not touch its edge */
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--sage) 9%, transparent);
   }
   .nrow:not(.sel):hover .glyph {
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 50%, transparent);
