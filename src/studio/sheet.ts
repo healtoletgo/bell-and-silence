@@ -912,10 +912,12 @@ function lengthEditor(c: Ctx): void {
   inp.value = K.fmtLength(len);
   inp.setAttribute('aria-label', 'Duration');
   inp.title = hint;
-  inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
-  inp.addEventListener('input', () => {
-    inp.style.width = `${Math.max(4, inp.value.length + 1)}ch`;
-  });
+  // a steady width, so − and + stay put as it changes (only a long value widens it)
+  const fit = (): void => {
+    inp.style.width = `${Math.max(8, inp.value.length + 1)}ch`;
+  };
+  fit();
+  inp.addEventListener('input', fit);
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') inp.blur();
   });

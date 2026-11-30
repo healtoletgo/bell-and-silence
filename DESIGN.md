@@ -1126,3 +1126,28 @@ Language check
 - ± on a range moves both ends by the step at its start; − stops before the start goes under 5s.
 - The rename (`length` → `duration` in code and saved data, with a migration) is its own commit,
   after this one.
+
+# Duration: its forms shown, not explained; a practice of a range (2026-11-30)
+
+Shawn: the pill resizes (fixed: a steady width); "why can't I do a range on the main score?"; the
+help line under it is a sign of a missing affordance.
+
+- **The forms are a choice on the pill, not a hint.** The pill is − value ▾ +. The ▾ (inside, after
+  the value) opens the same menu More uses, listing the forms this kind takes, each with the value
+  it would become: "Exactly 20m", "Between 20–30m", "Fill" (a score: "Fill (a piece)"); the current
+  one is marked. Choosing one sets it (exact→range keeps the start and adds a step's width;
+  range→exact keeps the start; fill→exact/range starts from what it is laid out at). Typing in the
+  value still works, in the same notation; a refusal's toast names the forms. The help line goes.
+- **A practice can be a range** (KIND.score.lengths gains `between`): each time it is played, its
+  duration is drawn between the two ends (as a random silence's is). In the editor it is laid out
+  twice, at its shortest and longest: it fits when it fits at its shortest; a fill shows its range
+  (5–15m); a time stamp after the first fill, which differs between the two, is left out; END shows
+  the range (20–30m).
+
+Language check
+- Words: "Exactly", "Between", "Fill" (the forms, already the kind table's LengthForm and the old
+  buttons' labels), back as menu items. No new word. The ▾ is a form of the existing menu.
+- Kinds: score gains the `between` form every timed kind may have; nothing else.
+- Kernel: none; drawing a length between two ends exists (silence); the root uses it.
+- Second paths: none added; the hint line (a second explanation of the same forms) goes.
+- Holes: closes one (score was the one timed kind that could not be a range).
