@@ -7,9 +7,11 @@ import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { circleAt, type Theme, theme } from '../theme.ts';
 import { Breathing, session } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
+import { moonPhase } from './moon.ts';
 import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
 import { lengthOf, needsText, S } from './store.ts';
 
@@ -30,6 +32,9 @@ interface Run {
 type State = 'preparing' | 'playing' | 'paused';
 interface Playing {
   id: string;
+  /** the sky it began under: Day or Night, and the moon's phase then; it keeps them to the end */
+  theme: Theme;
+  moon: number;
   L: Layout;
   patches: Map<string, Patch>;
   state: State;
@@ -88,6 +93,8 @@ async function startPlayer(id: string, len: number): Promise<void> {
   stopPlayer(true);
   const p: Playing = {
     id,
+    theme: theme(),
+    moon: moonPhase(Date.now()),
     L,
     patches,
     state: 'preparing',
@@ -368,6 +375,8 @@ function drawPlayer(nowMs: number): void {
   const body = breathe(p, t, dt);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
+    circle: circleAt(p.theme, total > 0 ? Math.min(1, t / total) : 0),
+    moon: p.moon,
     strikes: p.ripples,
     level,
     ...body,

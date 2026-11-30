@@ -8,7 +8,7 @@ import { cssVar } from '../../dom.ts';
 import { smooth } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { drawPath, drawSky, drawStars, drawSun, STARS, type Sun, seeded, sunAt } from './day.ts';
+import { type Body, bodyAt, drawBody, drawPath, drawSky, drawStars, STARS, seeded } from './circle.ts';
 
 const DEEP = rgb('#0b2c5e');
 const INDIGO = rgb('#1b2149');
@@ -80,7 +80,7 @@ function waveY(x: number, W: number, band: number, near: number, amp: number, t:
 }
 
 /** The water itself: a gradient from the far colour to the near, and light crests layered on it. */
-function drawWater(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface: number, t: number): void {
+function drawWater(g: CanvasRenderingContext2D, s: Signals, sun: Body, surface: number, t: number): void {
   const { W, H } = s;
   const a0 = g.globalAlpha;
   const { sky } = sun;
@@ -139,9 +139,9 @@ function drawStarReflections(g: CanvasRenderingContext2D, s: Signals, horizon: n
 }
 
 /** The sun's light on the water: a soft glow where it meets the horizon, and the path of glints. */
-function drawSunPath(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface: number, t: number): void {
+function drawSunPath(g: CanvasRenderingContext2D, s: Signals, sun: Body, surface: number, t: number): void {
   // the path goes as the sun does: gone a little after it has set
-  const strength = smooth(-0.12, 0.04, sun.height);
+  const strength = smooth(-0.12, 0.04, sun.height) * (0.35 + 0.65 * sun.light);
   if (strength <= 0.01) return;
   const a0 = g.globalAlpha;
   const depth = s.H - surface;
@@ -173,7 +173,7 @@ function drawSunPath(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface:
 }
 
 /** A strike on the water: a faint ring opening under the sun, lying flat, gone in about 4 s. */
-function drawRings(g: CanvasRenderingContext2D, s: Signals, sun: Sun, surface: number): void {
+function drawRings(g: CanvasRenderingContext2D, s: Signals, sun: Body, surface: number): void {
   if (s.still) return;
   const a0 = g.globalAlpha;
   const cy = surface + (s.H - surface) * 0.24;
@@ -258,11 +258,11 @@ export function drawOcean(g: CanvasRenderingContext2D, s: Signals): Light {
   // the breath lifts the water; the sun keeps its own horizon, so the day does not bob with it
   const surface = horizon - s.breath.expansion * H * 0.035;
   const t = s.still ? 0 : s.now;
-  const sun = sunAt(s, () => horizon);
+  const sun = bodyAt(s, () => horizon);
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
   drawPath(g, sun, horizon);
-  drawSun(g, s, sun, cssVar('--accent'));
+  drawBody(g, s, sun, cssVar('--accent'));
   drawWater(g, s, sun, surface, t);
   drawStarReflections(g, s, horizon, surface, sun.sky.stars);
   drawSunPath(g, s, sun, surface, t);

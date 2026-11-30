@@ -10,6 +10,7 @@ import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import type { Choice, Kind, Length, LengthForm, Media, PropKey, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
 import {
   addFromCatalog,
@@ -22,6 +23,7 @@ import {
   saveAt,
 } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
+import { moonPhase } from './moon.ts';
 import { glyphEl, laidOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
@@ -971,7 +973,16 @@ function thumb(m: Media): HTMLElement {
     cv.setAttribute('role', 'img');
     cv.setAttribute('aria-label', m.name);
     const g = cv.getContext('2d');
-    if (g) drawScene(g, sceneOf(m), { ...QUIET, progress: 0.4, W: 320, H: 200 });
+    // as the setting is: the sun high by day, the moon by night
+    if (g)
+      drawScene(g, sceneOf(m), {
+        ...QUIET,
+        progress: 0.4,
+        circle: circleAt(theme(), 0.4),
+        moon: moonPhase(Date.now()),
+        W: 320,
+        H: 200,
+      });
     return cv;
   }
   const img = el('img');

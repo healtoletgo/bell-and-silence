@@ -1,14 +1,19 @@
-// The day every landscape lives in: the sun crossing an arc over the practice (rising just over
-// the horizon, setting under it), the sky's colours by its height, the stars when it is down.
-// Landscapes share it so time reads the same in every scene (DESIGN.md, Living world).
+// The circle every landscape lives on: the sun and the moon go round it opposite each other, a
+// little apart, so only one is up at a time: the sun rises, crosses and sets; a while after, the
+// moon rises, crosses and sets; a while after, the sun rises. A session is half of it: Day from
+// sunrise to after sunset, Night from dusk through the moon to before dawn (DESIGN.md, Day and
+// night). The sky's colours follow the sun's height, the moon's light lifts the night a little,
+// and the stars come out when the sun is down. Scenes are given their place on the circle
+// (Signals.circle) and never ask which half it is.
 
 import { smooth } from '../../engine/math.ts';
 import { DARK, LIGHT } from '../legible.ts';
+import { drawMoon, litFraction } from '../moon.ts';
 import type { Signals } from '../scene.ts';
-import { contrast, css, type DayColours, mix, rgb, type Sky, skyAt } from '../sky.ts';
+import { contrast, css, mix, type Palette, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
 
-/** The day's own palette: a luminous blue, not the theme's. */
-export const DAY: DayColours = {
+/** The sky's own palette: a luminous blue, not the theme's. */
+export const SKY: Palette = {
   sky1: rgb('#3f7cc2'),
   sky2: rgb('#b8d9f0'),
   hills: [rgb('#86a56c'), rgb('#62875a'), rgb('#4a6d43')],
@@ -20,48 +25,114 @@ export function ridgeY(x: number, W: number, y0: number, amp: number, phase: num
     y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + phase) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + phase * 2)
   );
 }
-/** Where the sun is and what the sky is, at this point of the practice, over a horizon at `horizon`. */
-export interface Sun {
+/** Where on the circle each rises and sets (0..1 round it): the sun up from just before Day begins
+ * to a little before it ends; the moon a little after Night begins to a little before it ends. */
+const SUN_ARC = { rise: -0.006, set: 0.455 };
+const MOON_ARC = { rise: 0.545, set: 0.965 };
+/** How high a body stands at `at` on the circle: 1 at its top, 0 on the horizon, -1 at its lowest. */
+function heightOn(arc: { rise: number; set: number }, at: number): { h: number; u: number; up: number } {
+  const up = arc.set - arc.rise;
+  const u = (((at - arc.rise) % 1) + 1) % 1;
+  return { h: u <= up ? Math.sin((Math.PI * u) / up) : -Math.sin((Math.PI * (u - up)) / (1 - up)), u, up };
+}
+export const MOON_SILVER = rgb('#e4e9f2');
+/** The body of the half `at` is in: Day's sun or Night's moon (for a scene with no horizon). */
+export const halfBody = (at: number): 'sun' | 'moon' => (((at % 1) + 1) % 1 < 0.5 ? 'sun' : 'moon');
+/** Where the sun's noon is on the circle, the middle of its arc (the moon's is half a turn on). */
+export const NOON = (SUN_ARC.rise + SUN_ARC.set) / 2;
+
+/**
+ * The light in the sky over a horizon at `horizonAt(x)`: the body that is up (or, when neither is,
+ * the sun, under the horizon), what the sky is, and the path the half's body takes.
+ */
+export interface Body {
+  kind: 'sun' | 'moon';
   x: number;
   y: number;
   r: number;
-  /** its centre's height over the horizon as a share of its highest (1 noon, below 0 set) */
+  /** its centre's height over the horizon as a share of its highest (1 at its top, below 0 set) */
   height: number;
+  /** how much light it gives, the sun's being 1 (the moon's by its phase) */
+  light: number;
+  /** the moon's phase (0 new, 0.5 full); the sun's is 0 */
+  phase: number;
+  /** the sky; its `sun` is this body's colour */
   sky: Sky;
-  /** the sun's path, for drawing it dotted: x and y at k in 0..1 */
+  /** where the sun is, set or not, for the glow it leaves */
+  sun: { x: number; y: number; r: number; h: number; colour: RGB };
+  /** the path this half's body takes, for drawing it dotted: x and y at k in 0..1 of the session */
   path: (k: number) => { x: number; y: number };
 }
-export function sunAt(s: Signals, horizonAt: (x: number) => number): Sun {
+export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
   const { W, H } = s;
   const cx = W / 2;
   const rx = Math.min(W * 0.42, 520);
   const ry = Math.min(H * 0.42, 340);
   const r = Math.max(12, Math.min(W, H) * 0.028);
   const lift = ry * 0.92;
-  // just peeking over the horizon at the start, well under it at the end
-  const heightAt = (k: number): number => -r * (0.5 + 1.3 * k) + lift * Math.sin(Math.PI * k);
-  const path = (k: number): { x: number; y: number } => {
-    const x = cx - rx * Math.cos(Math.PI * k);
-    return { x, y: horizonAt(x) - heightAt(k) };
+  // where a body is at `at`: across its arc while up; under the horizon at the side it set or will rise
+  const place = (arc: { rise: number; set: number }, at: number): { x: number; y: number; h: number } => {
+    const { h, u, up } = heightOn(arc, at);
+    const x = u <= up ? cx - rx * Math.cos((Math.PI * u) / up) : u - up < (1 - up) / 2 ? cx + rx : cx - rx;
+    return { x, y: horizonAt(x) - h * lift, h };
   };
-  const at = path(s.progress);
-  const h = heightAt(s.progress) / lift;
-  return { x: at.x, y: at.y, r, height: h, sky: skyAt(h, DAY), path };
+  const at = s.circle;
+  const sun = place(SUN_ARC, at);
+  const moon = place(MOON_ARC, at);
+  const moonLight = 0.12 + 0.3 * litFraction(s.moon);
+  // the sky is the sun's, lifted a little by a moon that is up
+  const sky = skyAt(sun.h, SKY);
+  const sunColour = sky.sun;
+  const lift_ = Math.max(0, moon.h) * moonLight * smooth(0.05, -0.2, sun.h);
+  const night: Sky = {
+    ...sky,
+    top: mix(sky.top, MOON_SILVER, 0.07 * lift_),
+    horizon: mix(sky.horizon, MOON_SILVER, 0.12 * lift_),
+    stars: sky.stars * (1 - 0.4 * lift_),
+  };
+  // this half's body: Day's is the sun, Night's the moon
+  const half = at % 1 < 0.5 ? 0 : 0.5;
+  const arc = half ? MOON_ARC : SUN_ARC;
+  const path = (k: number): { x: number; y: number } => place(arc, half + k / 2);
+  const glow = { x: sun.x, y: sun.y, r, h: sun.h, colour: sunColour };
+  if (moon.h > sun.h)
+    return {
+      kind: 'moon',
+      x: moon.x,
+      y: moon.y,
+      r,
+      height: moon.h,
+      light: moonLight,
+      phase: s.moon,
+      sky: { ...night, sun: MOON_SILVER },
+      sun: glow,
+      path,
+    };
+  return { kind: 'sun', x: sun.x, y: sun.y, r, height: sun.h, light: 1, phase: 0, sky: night, sun: glow, path };
 }
-/** The sky: its gradient down to the horizon, and the warm glow round a low sun. */
-export function drawSky(g: CanvasRenderingContext2D, s: Signals, sun: Sun, horizon: number): void {
+/** The sky: its gradient down to the horizon, the warm glow round a low sun, and a moon's halo. */
+export function drawSky(g: CanvasRenderingContext2D, s: Signals, body: Body, horizon: number): void {
   const sg = g.createLinearGradient(0, 0, 0, horizon);
-  sg.addColorStop(0, css(sun.sky.top));
-  sg.addColorStop(1, css(sun.sky.horizon));
+  sg.addColorStop(0, css(body.sky.top));
+  sg.addColorStop(1, css(body.sky.horizon));
   g.fillStyle = sg;
   g.fillRect(0, 0, s.W, s.H);
-  if (sun.sky.glow > 0.01) {
+  const sun = body.sun;
+  if (body.sky.glow > 0.01) {
     const R = Math.max(s.W, s.H) * 0.6;
     const gl = g.createRadialGradient(sun.x, sun.y, sun.r, sun.x, sun.y, R);
-    gl.addColorStop(0, css(sun.sky.sun, 0.45 * sun.sky.glow));
-    gl.addColorStop(1, css(sun.sky.sun, 0));
+    gl.addColorStop(0, css(sun.colour, 0.45 * body.sky.glow));
+    gl.addColorStop(1, css(sun.colour, 0));
     g.fillStyle = gl;
     g.fillRect(0, 0, s.W, s.H);
+  }
+  if (body.kind === 'moon' && body.height > -0.05) {
+    const R = body.r * 9;
+    const halo = g.createRadialGradient(body.x, body.y, body.r, body.x, body.y, R);
+    halo.addColorStop(0, css(MOON_SILVER, 0.22 * body.light));
+    halo.addColorStop(1, css(MOON_SILVER, 0));
+    g.fillStyle = halo;
+    g.fillRect(body.x - R, body.y - R, 2 * R, 2 * R);
   }
 }
 /** The same numbers in 0..1 every time, from a seed: for what a scene scatters (stars, grass, clouds). */
@@ -137,7 +208,7 @@ export function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizo
  * The sun's path, dotted. Each dot takes its ink as words do (legible.ts): light, dark, or a blend
  * of the two as the sky behind it passes between them, with a soft halo of the other.
  */
-export function drawPath(g: CanvasRenderingContext2D, sun: Sun, horizon: number): void {
+export function drawPath(g: CanvasRenderingContext2D, sun: Body, horizon: number): void {
   const a0 = g.globalAlpha;
   const GAP = 9;
   let left = 0;
@@ -171,8 +242,8 @@ export function drawPath(g: CanvasRenderingContext2D, sun: Sun, horizon: number)
   }
   g.globalAlpha = a0;
 }
-/** The sun, its halo with the sound, and arcs rising from it after each strike. */
-export function drawSun(g: CanvasRenderingContext2D, s: Signals, sun: Sun, accent: string): void {
+/** The body that is up (the sun, or the moon in its phase), and arcs rising from it after each strike. */
+export function drawBody(g: CanvasRenderingContext2D, s: Signals, sun: Body, accent: string): void {
   const a0 = g.globalAlpha;
   const { x, y, r } = sun;
   const gilded = css(sun.sky.sun);
@@ -193,6 +264,10 @@ export function drawSun(g: CanvasRenderingContext2D, s: Signals, sun: Sun, accen
       }
     }
   g.globalAlpha = a0;
+  if (sun.kind === 'moon') {
+    drawMoon(g, x, y, r, sun.phase);
+    return;
+  }
   g.fillStyle = gilded;
   g.beginPath();
   g.arc(x, y, r, 0, 7);

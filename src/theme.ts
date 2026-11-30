@@ -1,0 +1,35 @@
+// Day and night: one setting. It decides the app's colours and the half of the circle a session
+// plays (circle.ts). The head's script sets it before the first paint (kept, or else the
+// device's); from then on this is the only thing that changes it, and only the switch does.
+import { reducedMotion } from './dom.ts';
+
+export type Theme = 'day' | 'night';
+/** Where the choice is kept. The head's script (head.html) reads the same key. */
+const KEY = 'bellsynth.theme';
+
+export const theme = (): Theme => (document.documentElement.dataset['theme'] === 'day' ? 'day' : 'night');
+
+const listeners: (() => void)[] = [];
+/** Run after the theme changes (pictures drawn in it redraw). */
+export const onTheme = (f: () => void): void => {
+  listeners.push(f);
+};
+
+/** Change to `t` and keep it: the whole page fades from one to the other. */
+export function setTheme(t: Theme): void {
+  try {
+    localStorage.setItem(KEY, t);
+  } catch {
+    // not kept: it holds for this visit
+  }
+  const apply = (): void => {
+    document.documentElement.dataset['theme'] = t;
+    for (const f of listeners) f();
+  };
+  const doc = document as Document & { startViewTransition?: (f: () => void) => unknown };
+  if (doc.startViewTransition && !reducedMotion()) doc.startViewTransition(apply);
+  else apply();
+}
+
+/** Where a session's sky is on the circle at `progress` (0..1): Day plays 0 to ½, Night ½ to 1. */
+export const circleAt = (t: Theme, progress: number): number => (t === 'night' ? 0.5 : 0) + progress / 2;

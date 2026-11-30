@@ -6,10 +6,10 @@ import { cssVar } from '../../dom.ts';
 import { clamp01 } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb, skyAt } from '../sky.ts';
-import { DAY, drawPath, drawSky, drawStars, drawSun, sunAt } from './day.ts';
+import { bodyAt, drawBody, drawPath, drawSky, drawStars, SKY } from './circle.ts';
 
 /** Stone through the day: the far range hazy and blue, the near one dark. */
-const ROCK = { ...DAY, hills: [rgb('#8d9bb0'), rgb('#66758c'), rgb('#46546a')] as const };
+const ROCK = { ...SKY, hills: [rgb('#8d9bb0'), rgb('#66758c'), rgb('#46546a')] as const };
 const WHITE: RGB = [255, 255, 255];
 const STEP = 3;
 /** A triangle wave, 0..1, its top at t = 0.5. */
@@ -34,15 +34,15 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
   const horizon = H * 0.7;
   const e = s.breath.expansion;
   // the sun rises behind the far range: over its middle height, so a peak may hide it
-  const sun = sunAt(s, () => horizon - H * 0.1);
-  const rock = skyAt(sun.height, ROCK).hills;
+  const sun = bodyAt(s, () => horizon - H * 0.1);
+  const rock = skyAt(sun.sun.h, ROCK).hills;
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
   drawPath(g, sun, horizon);
-  drawSun(g, s, sun, cssVar('--accent'));
+  drawBody(g, s, sun, cssVar('--accent'));
 
   // how much light there is to fall on a face, and how it is shared by where the sun stands
-  const daylight = clamp01(sun.height * 4);
+  const daylight = clamp01(sun.height * 4) * sun.light;
   const east = clamp01(sun.x / W);
   const range = (y0: number, amp: number, phase: number, colour: RGB): void => {
     const body = new Path2D();

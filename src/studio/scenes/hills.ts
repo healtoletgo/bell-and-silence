@@ -4,7 +4,7 @@
 import { cssVar } from '../../dom.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB } from '../sky.ts';
-import { drawPath, drawSky, drawStars, drawSun, ridgeY, sunAt } from './day.ts';
+import { bodyAt, drawBody, drawPath, drawSky, drawStars, ridgeY } from './circle.ts';
 
 export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
   const { W, H } = s;
@@ -13,11 +13,11 @@ export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
   // the breath swells the land: the far hill least, the near hill most
   const swell = s.breath.expansion * H;
   const ridge = (x: number): number => ridgeY(x, W, horizon - 4 - swell * 0.024, H * 0.035, 0.6);
-  const sun = sunAt(s, (x) => ridgeY(x, W, horizon - 4, H * 0.035, 0.6));
+  const sun = bodyAt(s, (x) => ridgeY(x, W, horizon - 4, H * 0.035, 0.6));
   drawSky(g, s, sun, horizon);
   drawStars(g, s, horizon, sun.sky.stars);
   drawPath(g, sun, horizon);
-  drawSun(g, s, sun, cssVar('--accent'));
+  drawBody(g, s, sun, cssVar('--accent'));
   const hill = (lift: (x: number) => number, color: RGB, a: number): void => {
     g.fillStyle = css(color);
     g.globalAlpha = a0 * a;

@@ -3,9 +3,10 @@
 // swells the halo, a bell sends a ripple of light round the air.
 
 import { smooth } from '../../engine/math.ts';
+import { drawMoon } from '../moon.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { seeded } from './day.ts';
+import { halfBody, MOON_SILVER, NOON, seeded } from './circle.ts';
 import { drawDeep } from './space.ts';
 
 const AIR = rgb('#a9d4ff');
@@ -416,6 +417,22 @@ function drawTheSun(g: CanvasRenderingContext2D, s: Signals, sun: V3, cx: number
   g.globalAlpha = a0;
 }
 
+/** The moon, far off, where its direction points (as the sun is drawn), in its phase. */
+function drawTheMoon(g: CanvasRenderingContext2D, s: Signals, moon: V3, cx: number, cy: number, R: number): void {
+  const seen = smooth(0.35, -0.1, moon.z);
+  if (seen <= 0.001) return;
+  const far = Math.max(s.W, s.H) * 0.62;
+  const x = cx + moon.x * far;
+  const y = cy + moon.y * far - R * 0.15;
+  const r = Math.max(9, R * 0.07);
+  const glow = g.createRadialGradient(x, y, r, x, y, r * 6);
+  glow.addColorStop(0, css(MOON_SILVER, 0.14 * seen));
+  glow.addColorStop(1, css(MOON_SILVER, 0));
+  g.fillStyle = glow;
+  g.fillRect(x - r * 6, y - r * 6, r * 12, r * 12);
+  drawMoon(g, x, y, r, s.moon, seen);
+}
+
 export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const { W, H } = s;
   const a0 = g.globalAlpha;
@@ -424,19 +441,26 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const cx = W / 2;
   const cy = H * 0.82;
   const R = Math.min(W * 0.46, H * 0.46);
-  // where the sun is, seen from here (x right, y down, z toward us): it goes once round the planet
-  // over the practice, behind it at the start and the end
-  const turn = (-180 + 360 * s.progress) * RAD;
-  // the sun stands a little above at midday and level at midnight, so night is whole at the ends
-  const tilt = 0.3 * Math.sin(Math.PI * s.progress);
-  const sun: V3 = { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
-  drawTheSun(g, s, sun, cx, cy, R);
+  // the planet's own day, from the circle: 0 midnight, ½ noon. By Day the face turns from dawn
+  // through noon to dusk; by Night from dusk through midnight to dawn
+  const q = (((s.circle - NOON + 0.5) % 1) + 1) % 1;
+  // where the sun is, seen from here (x right, y down, z toward us): behind the planet at midnight
+  const towards = (k: number): V3 => {
+    const turn = (-180 + 360 * k) * RAD;
+    // a little above at noon and level at midnight, so night is whole about midnight
+    const tilt = 0.3 * Math.sin(Math.PI * k);
+    return { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
+  };
+  const sun = towards(q);
+  if (halfBody(s.circle) === 'sun') drawTheSun(g, s, sun, cx, cy, R);
+  // by Night the moon crosses far off as the sun does by Day
+  else drawTheMoon(g, s, towards((q + 0.5) % 1), cx, cy, R);
 
   // the air: a halo whose reach and brightness swell with the breath (and a little with the sound),
   // dimming as night comes
   const reach = R * (1.1 + 0.09 * e);
   // how much of the face is in day: none at the ends, all at the middle
-  const daylight = 0.5 - 0.5 * Math.cos(2 * Math.PI * s.progress);
+  const daylight = 0.5 - 0.5 * Math.cos(2 * Math.PI * q);
   const bright = (0.32 + 0.26 * e + 0.15 * s.level * s.level) * (0.45 + 0.55 * daylight);
   const halo = g.createRadialGradient(cx, cy, R * 0.96, cx, cy, reach);
   halo.addColorStop(0, css(AIR, Math.min(1, bright)));
@@ -521,8 +545,8 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   rim.addColorStop(1, css(AIR, 0.38));
   g.fillStyle = rim;
   g.fillRect(cx - R, cy - R, R * 2, R * 2);
-  // a day on the planet over the practice: it begins and ends in night (the sun behind it), and day
-  // comes round across the face between. The shadow's edge is a great circle on the sphere (an
+  // the planet's day: night about midnight (the sun behind it), and day comes round across the
+  // face about noon. The shadow's edge is a great circle on the sphere (an
   // ellipse's arc on the disc); twilight is a soft band either side of it, in layers
   const LAYERS = 40;
   // each layer's opacity, so that all of them together are as dark as night (0.88)
@@ -536,8 +560,8 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
     shade(g, sun, 0.14 - (0.4 * k) / (LAYERS - 1));
     g.fill('evenodd');
   }
-  // at the very start and end, the last of the twilight on the limb goes too: wholly night
-  const whole = Math.max(smooth(0.1, 0, s.progress), smooth(0.9, 1, s.progress));
+  // about midnight, the last of the twilight on the limb goes too: wholly night
+  const whole = Math.max(smooth(0.1, 0, q), smooth(0.9, 1, q));
   if (whole > 0.001) {
     g.globalAlpha = a0 * whole * 0.88;
     g.fillStyle = css(NIGHT);

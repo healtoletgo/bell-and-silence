@@ -2,11 +2,13 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, closest, el, KEY_OWNERS, reason, timeEl, toast } from '../dom.ts';
-import { paintIcons } from '../icons.ts';
+import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
+import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, openEditor, openScore, restoreAll, saveAt } from './edit.ts';
+import { moonPhase } from './moon.ts';
 import { fitLength, landscape, pathOf, renderHeader, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playObject } from './player.ts';
 import { LEN_HINT, narrowTo, renderCatalog, renderCatalogList, renderSheet } from './sheet.ts';
@@ -106,8 +108,24 @@ function clearSel(): void {
   render();
 }
 
+/** The switch on Home: the sun by day, tonight's moon by night; a tap fades to the other. */
+function renderThemeSwitch(): void {
+  const b = $('theme');
+  const t = theme();
+  b.innerHTML = t === 'day' ? SUN_ICON : moonIcon(moonPhase(Date.now()));
+  const said = t === 'day' ? 'Day. Switch to night.' : 'Night. Switch to day.';
+  b.title = said;
+  b.setAttribute('aria-label', said);
+}
 export function installStudio(): void {
   paintIcons();
+  renderThemeSwitch();
+  $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
+  // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
+  onTheme(() => {
+    renderThemeSwitch();
+    render();
+  });
   setRender(render);
   installPlayer();
   $('back').addEventListener('click', () => {

@@ -54,34 +54,7 @@
   --r-l: 16px;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #fbf9f4;
-    --surface: #f3eee4;
-    --sunk: #ebe4d6;
-    --ink: #2b3527;
-    --muted: #6d7364;
-    --line: #e2dbcc;
-    --accent: #b88a35;
-    --accent-ink: #fbf9f4;
-    --sage: #7a8f63;
-    --sage-ink: #fbf9f4;
-    --button: #3f533a;
-    --verdigris: #2f6f64;
-    --warn: #a3451f;
-    --scope: #fdfcf8;
-    --halo: rgba(184, 138, 53, 0.12);
-    --leafL: #3f533a;
-    --leafR: #7a8f63;
-    --hill1: #dfe5cc;
-    --hill2: #c9d4ad;
-    --hill3: #b5c391;
-    --sky1: #f6efe2;
-    --sky2: #fbf9f4;
-    color-scheme: light;
-  }
-}
-:root[data-theme="light"] {
+:root[data-theme="day"] {
   --bg: #fbf9f4;
   --surface: #f3eee4;
   --sunk: #ebe4d6;
@@ -617,16 +590,11 @@ td.acts {
   background: currentColor;
   opacity: 0.7;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .wordmark .wm {
-    color: var(--sand);
-  }
-  :root:not([data-theme="light"]) .wordmark .sub {
-    color: var(--leaf);
-  }
-}
-:root[data-theme="dark"] .wordmark .wm {
+:root[data-theme="night"] .wordmark .wm {
   color: var(--sand);
+}
+:root[data-theme="night"] .wordmark .sub {
+  color: var(--leaf);
 }
 .hills {
   position: fixed;
@@ -2578,4 +2546,21 @@ button.csectitle:hover {
   opacity: 0.62;
   margin-left: 0.04em;
   letter-spacing: 0.02em;
+}
+
+/* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
+.themebtn {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 2;
+  color: var(--muted);
+}
+.themebtn:hover {
+  color: var(--ink);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
 }

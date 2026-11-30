@@ -33,8 +33,8 @@ export function contrast(a: RGB, b: RGB): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-/** The theme's day: what the sky is at midday. */
-export interface DayColours {
+/** A sky's palette: what the sky is at midday. */
+export interface Palette {
   sky1: RGB;
   sky2: RGB;
   hills: readonly [RGB, RGB, RGB];
@@ -69,7 +69,7 @@ const DARK_INK = rgb('#28301f');
  * The sky when the sun stands at `h`: its height above the hills as a share of its highest (1 at
  * the top of its arc, 0 on the hills, below 0 set).
  */
-export function skyAt(h: number, day: DayColours): Sky {
+export function skyAt(h: number, day: Palette): Sky {
   // dusk is long: the day's blue gives way to gold from well up, and night comes on slowly, from
   // the top of the sky first (well before the sun touches the horizon); the horizon keeps its gold
   // until the sun is down

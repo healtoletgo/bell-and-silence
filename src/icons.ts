@@ -4,6 +4,20 @@ const line = (d: string): string =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const solid = (d: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${d}</svg>`;
 
+/** The sun: a disc and its rays. */
+export const SUN_ICON = line(
+  '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+);
+/** The moon in `phase` (0 new, ½ full): its outline faint, its lit part filled, lit on the right while it waxes. */
+export function moonIcon(phase: number): string {
+  const r = 8;
+  const k = Math.cos(2 * Math.PI * (phase < 0.5 ? phase : 1 - phase));
+  // the lit half's rim, then back along the terminator: bulging out while a crescent, in once gibbous
+  const lit = `M12 ${12 - r}A${r} ${r} 0 0 1 12 ${12 + r}A${Math.max(0.01, Math.abs(k) * r).toFixed(2)} ${r} 0 0 ${k > 0 ? 0 : 1} 12 ${12 - r}Z`;
+  const flip = phase < 0.5 ? '' : ' transform="matrix(-1 0 0 1 24 0)"';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/><path d="${lit}" fill="currentColor"${flip}/></svg>`;
+}
+
 export const ICONS = {
   back: line('<path d="M15 5l-7 7 7 7"/>'),
   close: line('<path d="M6 6l12 12M18 6L6 18"/>'),

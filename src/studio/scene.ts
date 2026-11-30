@@ -47,6 +47,10 @@ export const DEFAULT_SCENE = 'image:hills';
 export interface Signals {
   /** the practice: 0 at the start, 1 at the end */
   progress: number;
+  /** where on the circle of the sun and the moon it is (0..1): Day plays 0 to ½, Night ½ to 1 */
+  circle: number;
+  /** the moon's phase (0 new, ½ full) */
+  moon: number;
   /** ms of each strike's arrival still resonating (the scene draws them; it never schedules them) */
   strikes: readonly number[];
   /** the sound's level, 0..1, eased */
@@ -68,6 +72,8 @@ export interface Signals {
 /** Signals with nothing happening: no breath, no words (a still picture of a scene). */
 export const QUIET: Signals = {
   progress: 0,
+  circle: 0.2,
+  moon: 0.5,
   strikes: [],
   level: 0,
   breath: { expansion: 0, holding: false, presence: 0 },

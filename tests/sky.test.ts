@@ -1,15 +1,15 @@
 // The player's sky through a day
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contrast, type DayColours, mix, rgb, skyAt } from '../src/studio/sky.ts';
+import { contrast, mix, type Palette, rgb, skyAt } from '../src/studio/sky.ts';
 
-const dark: DayColours = {
+const dark: Palette = {
   sky1: rgb('#2a2533'),
   sky2: rgb('#1d241b'),
   hills: [rgb('#2c3828'), rgb('#34432f'), rgb('#3f533a')],
   sun: rgb('#d6a64b'),
 };
-const light: DayColours = {
+const light: Palette = {
   sky1: rgb('#f6efe2'),
   sky2: rgb('#fbf9f4'),
   hills: [rgb('#dfe5cc'), rgb('#c9d4ad'), rgb('#b5c391')],

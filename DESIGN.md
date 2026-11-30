@@ -906,3 +906,75 @@ its foot is two acts. Nothing explains itself in prose; hover says the rest.
   solo and mute, the scales, the numbers, the recording options. Import is the Bells section's
   + only (a new thing); File keeps Export.
 - The kin strip scrolls, the base pinned first. Notes sit under the properties.
+
+# Day and night (2026-11-30)
+
+Shawn asked for day and night: the colours, and the sky of a session, follow which it is; a quiet
+way to switch on Home; the change a fade, not a cut.
+
+## The design
+
+- **One setting, two words: Day and Night.** It decides the app's colours (the light and dark
+  palettes there are now) and the sky a session plays under. Until it is chosen, it follows the
+  device (prefers-color-scheme); once chosen it is kept (localStorage), and the device no longer
+  decides. The stylesheet's `data-theme` values become `day` and `night`, so code and screen say
+  the same word.
+- **The switch is one icon on Home**, at the top right: the sun by day, the moon by night (the
+  moon in tonight's phase). Hover says "Day. Tap for night." / "Night. Tap for day." Nowhere else:
+  a session keeps the sky it began with.
+- **The change fades:** the whole page crossfades over about a second (the View Transitions API;
+  where there is none, it changes at once). Reduced motion: at once.
+- **One sky, one circle.** The sun and the moon go round one circle, opposite, with a gap between
+  each setting and the other's rising, so only one is ever up. A session shows half of it:
+  - Day: from sunrise (the sun peeking over the horizon) to after sunset (the sun well under it):
+    what plays now.
+  - Night: from dusk (the sun just gone; the moon not yet up) through the moon rising, crossing
+    and setting, to the grey before dawn. The sky is the sun's light from under the horizon
+    (twilight at the ends, deep night between, the stars out), with the moon's light on it.
+- **The moon is tonight's moon:** its phase from the date and time (a synodic month from a known
+  new moon), lit on the right side when waxing. From first quarter to full and back (gibbous or
+  fuller) it shows its seas: a few soft darker patches where the maria are, on the lit part only.
+  The unlit part has a faint earthshine. A bell rings rings from the moon as it does from the sun.
+- **Each scene by night:**
+  - Hills, mountains, ocean (they share day.ts): the moon in place of the sun; the ocean's path
+    of light is the moon's, silver and fainter; mountains' lit faces are the moon's, cool and dim.
+  - Earth: the night side passes, dusk to dawn (the towns' lights on); the moon crosses far off
+    where the sun was.
+  - Space: the moon crosses in place of the luminous body, the colours cool throughout.
+
+## Language check
+
+- **Words:** Day, Night: new on screen, one meaning each (the setting's two values). In code the
+  theme values light/dark are renamed day/night, so there is one word everywhere. "Moon" is new,
+  a thing drawn, not a word anyone types.
+- **Kinds:** none added. The setting is a view preference, not part of a score.
+- **Kernel:** nothing grows; scenes get one more signal (night) and a moon to draw.
+- **Second paths:** the device and the switch both decide the theme: the switch wins once used,
+  the device decides only before. A scene's night is decided by the same setting, not its own.
+- **Holes:** the player has no switch (a session keeps its sky); scenes with no sky (darkness, a
+  photo) are the same by day and night.
+
+## Review (orin): approved with changes, taken
+
+- **One clock, not a night flag.** The circle is the kernel: a scene is given its place on the
+  circle (0..1; Day plays 0 to ½, Night ½ to 1) and reads the sun, the moon and the sky from one
+  function of it. A body has a kind (sun or moon), a colour and a light; the bell rings from
+  either by one path. No scene asks which setting it is.
+- **"Day" has one job.** The sun's cycle was day.ts, DAY, DayColours; it becomes circle.ts,
+  SKY (the sky's palette) and Palette, so Day and Night name only the setting's two values.
+- **The theme is decided in one place:** a script in the head sets `data-theme` before the first
+  paint, from the kept choice or else the device; the stylesheet's prefers-color-scheme copies go.
+- **Earth follows the circle too:** its Day is dawn, day, dusk (it was night, day, night); its
+  Night is dusk, night, dawn.
+- **The switch is named for what it is and does:** "Day. Switch to night." (its label and hover).
+
+Decided where the design was open:
+- The moon's phase is the phase at the moment the session starts (a Night session at noon shows
+  the moon as it is now). The seas are fixed (their places are the real maria, drawn the same
+  every time).
+- Once chosen, the setting is kept as `day` or `night`; there is no way back to "the device".
+- Pictures outside a session (scene thumbnails) follow the setting as it changes; only a playing
+  session keeps its sky.
+- Space has no horizon: by Day the luminous body crosses as now; by Night the moon crosses in its
+  place, the colours cool.
+- Only a tap fades; the first paint takes the theme at once.

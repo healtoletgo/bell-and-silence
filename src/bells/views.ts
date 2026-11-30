@@ -747,7 +747,6 @@ export function installViews(): void {
   $('bench').addEventListener('toggle', drawWave);
   for (const d of document.querySelectorAll('details.look')) d.addEventListener('toggle', redrawPictures);
   window.addEventListener('resize', redrawPictures);
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawPictures);
   new MutationObserver(redrawPictures).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],

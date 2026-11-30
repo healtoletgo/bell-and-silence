@@ -3,9 +3,10 @@
 // and the colours turn from cool to warm with it. The breath swells the nebula's light, a bell
 // sends rings out from the body, and its glow follows the sound.
 
+import { drawMoon } from '../moon.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { drawShootingStar, seeded } from './day.ts';
+import { drawShootingStar, halfBody, MOON_SILVER, seeded } from './circle.ts';
 
 const DEEP_TOP = [rgb('#04050d'), rgb('#0a0612')] as const;
 const DEEP_BOTTOM = [rgb('#0a1024'), rgb('#160f26')] as const;
@@ -65,9 +66,11 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
     g.fillStyle = field;
     g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  // the body: crossing a shallow arc, cool at first and warm by the end. It comes in past the
-  // left edge at the start and goes out past the right at the end, its glow and all
-  const colour = mix(BODY[0], BODY[1], s.progress);
+  // the body: crossing a shallow arc, cool at first and warm by the end; by Night it is the moon,
+  // silver throughout. It comes in past the left edge at the start and goes out past the right at
+  // the end, its glow and all
+  const moon = halfBody(s.circle) === 'moon';
+  const colour = moon ? MOON_SILVER : mix(BODY[0], BODY[1], s.progress);
   const r = Math.max(7, Math.min(W, H) * 0.02);
   // its glow, with the sound
   const R = r * 7;
@@ -95,9 +98,12 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
     }
   }
   g.globalAlpha = a0;
-  g.fillStyle = css(colour);
-  g.beginPath();
-  g.arc(x, y, r, 0, 7);
-  g.fill();
+  if (moon) drawMoon(g, x, y, r * 1.6, s.moon);
+  else {
+    g.fillStyle = css(colour);
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+  }
   return { x, y, colour, muted: mix(colour, dark, 0.4) };
 }
