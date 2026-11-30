@@ -36,7 +36,7 @@ function nebulae(progress: number): Nebula[] {
         ...CLOUD.colour,
         outer: between('#2c4f8f', '#5a3a86', progress),
         inner: between('#b9a4ea', '#f2b48e', progress),
-        glow: 0.7,
+        glow: 0.55,
       },
     },
     {

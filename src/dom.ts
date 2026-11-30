@@ -202,7 +202,8 @@ function show(msg: string, ms: number, action?: Action): void {
 }
 /** A short message at the bottom of the page; `action` adds a button (Undo). */
 export function toast(msg: string, action?: Action): void {
-  show(msg, action ? 5000 : 3200, action);
+  // an offer to act (Undo, Resume) stays long enough to read and reach
+  show(msg, action ? 8000 : 3200, action);
 }
 /**
  * Something went wrong: "Could not ‹act›: ‹reason›.", with the error's own words, so it can be

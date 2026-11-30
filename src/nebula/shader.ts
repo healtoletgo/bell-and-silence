@@ -119,6 +119,8 @@ void main() {
   vec3 hue = mix(outer, inner, smoothstep(light.z, light.z + 0.6, D));
   // dense gas hides its own light (the far side of it), so thick columns stand dark with lit edges
   vec3 E = light.x * D * hue * exp(-0.5 * light.y * D);
+  // the grain shows in the light too, so dense gas never flattens into one even tone
+  E *= 0.7 + 0.6 * fine;
   for (int i = 0; i < ${MAX_KNOTS}; i++) {
     if (i >= knotCount) break;
     vec4 k = knots[i * ${KNOT_VEC4}], kc = knots[i * ${KNOT_VEC4} + 1];

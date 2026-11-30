@@ -489,6 +489,8 @@ td.acts {
 }
 .toast.show {
   opacity: 1;
+  /* shown, its action (Undo, Resume) can be pressed; hidden, it never takes a click */
+  pointer-events: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .catalog,
@@ -682,7 +684,6 @@ td.acts {
 }
 .ehead > .shead .sname {
   field-sizing: content;
-  min-width: 4ch;
 }
 .ehead > .sprops {
   display: flex;
@@ -1342,7 +1343,7 @@ body.dragging {
   /* as wide as the name, up to the room there is: cut short only when there is no more */
   flex: 0 1 auto;
   field-sizing: content;
-  min-width: 4ch;
+  min-width: 0;
   font-family: var(--f-display);
   font-size: var(--t-title);
   font-weight: 400;
@@ -1375,7 +1376,7 @@ body.dragging {
   margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
 }
-/* the row's word, held at its start while the chips scroll under it */
+/* the row's word, held at its start while the chips scroll under it (on the page's colour) */
 .kinlabel {
   flex: none;
   position: sticky;
@@ -1387,6 +1388,10 @@ body.dragging {
   color: var(--muted);
   font-size: var(--t-note);
   white-space: nowrap;
+}
+/* in a panel, on the panel's own colour */
+.sheet .kinlabel {
+  background: var(--surface);
 }
 .kchip {
   flex: none;
@@ -2130,8 +2135,8 @@ body.dragging {
 .player .volname {
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: inherit;
-  opacity: 0.65;
+  color: var(--w-ink, #f7f2e6);
+  opacity: 0.75;
 }
 /* a volume: a thin line, and the channel's icon as the handle (struck through at the far left: off) */
 .player .vol {
@@ -2541,8 +2546,11 @@ button.csectitle:hover {
 .homebar .iconbtn:hover:not(:disabled) {
   color: var(--ink);
 }
-.homebar .iconbtn:disabled {
+/* an action that cannot be done now (Undo with nothing to undo) is greyed, as menu items are */
+.homebar .iconbtn:disabled,
+.shead .iconbtn:disabled {
   opacity: 0.35;
+  cursor: default;
 }
 .helpbtn {
   font-size: 17px;
@@ -2772,4 +2780,12 @@ button.csectitle:hover {
 .citem[data-proto]:hover .clen,
 .citem[data-proto]:focus-visible .clen {
   visibility: hidden;
+}
+/* a name that can be typed in keeps room to type in, however short */
+.shead input.sname {
+  min-width: 4ch;
+}
+/* a header with no spacer (the catalog's): its title takes the free room, so its ✕ sits at the end */
+.shead:not(:has(> .spacer)) > h3 {
+  flex: 1;
 }
