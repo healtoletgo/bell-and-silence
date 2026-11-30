@@ -609,3 +609,17 @@ test("a breath's voice is ocean unless set, inherits like its timings, and is on
   assert.ok(K.propError('breath', 'voice', 'whale'), 'only ocean or person');
   assert.ok(K.propError('bell', 'voice', 'ocean'), 'only a breath has a voice');
 });
+
+test("a built-in's parts are not your changes: a draft's copy of one changes only what you change", () => {
+  const S = fresh();
+  const w = K.instantiate(S, 'score:reminders');
+  // change the silence; the bell beside it (a built-in's own part, force -6) is untouched
+  K.set(S, K.reach(S, w, [0]), 'length', { min: 60, max: 60 });
+  const bell = K.reach(S, w, [1]);
+  assert.equal(K.resolve(S, bell, 'force'), -6);
+  assert.deepEqual(K.changedKeys(S, bell), [], 'the built-in part, copied, is not changed');
+  K.set(S, bell, 'force', -20);
+  K.restore(S, bell, 'force');
+  assert.equal(K.resolve(S, bell, 'force'), -6, 'restoring goes back to the part as built');
+  assert.equal(K.basedOn(S, bell), 'bell:temple');
+});

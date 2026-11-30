@@ -110,7 +110,16 @@ function sameTree(S: Store, a: string, b: string): boolean {
   if (a === b) return true;
   const x = get(S, a);
   const y = get(S, b);
-  if (!x || !y || x.proto !== y.proto) return false;
+  if (!x || !y) return false;
+  // an instance of a part that sets nothing of its own is that part
+  if (x.proto === b) {
+    if (ownKeys(x.own).some((k) => k !== 'contents')) return false;
+    if (!x.own.contents) return true;
+    const la = contents(S, a);
+    const lb = contents(S, b);
+    return la.length === lb.length && la.every((c, i) => sameTree(S, c, lb[i] ?? ''));
+  }
+  if (x.proto !== y.proto) return false;
   const kx = ownKeys(x.own).filter((k) => k !== 'contents');
   const ky = ownKeys(y.own).filter((k) => k !== 'contents');
   if (kx.length !== ky.length || kx.some((k) => !same(x.own[k], y.own[k]))) return false;
@@ -138,7 +147,10 @@ export const isModified = (S: Store, id: string): boolean => changedKeys(S, id).
 /** A score's first edit gives it its own copy of the inherited list, children and all. */
 export function localize(S: Store, id: string): string[] {
   const o = writable(S, id);
-  if (!o.own.contents) o.own.contents = contents(S, id).map((c) => duplicate(S, c));
+  // a built-in's part becomes an instance of that part as built, so only what is changed here is
+  // its own (and restoring goes back to the built-in's); anything else is copied
+  if (!o.own.contents)
+    o.own.contents = contents(S, id).map((c) => (S.builtin[c] ? instantiate(S, c) : duplicate(S, c)));
   return o.own.contents;
 }
 /** The object at a path of list indices from a working root, localizing every score on the way. */
