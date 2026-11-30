@@ -18,7 +18,7 @@ import { moonPhase } from './moon.ts';
 import { glyphEl, laidOut, lastLayout, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
-import { baseOf, doc, isDraft, keepBell, mutate, root, S } from './store.ts';
+import { baseOf, doc, isDraft, keepBell, mutate, needsText, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -421,6 +421,11 @@ function header(c: Ctx, place: Place): HTMLElement {
     const L = lastLayout;
     const play = iconButton('play', 'Play', () => playObject(c.id), 'play');
     play.disabled = !L?.fits || !K.contents(S, c.id).length;
+    // too short to play: red, as what cannot do its job on the score is
+    if (L && !L.fits) {
+      play.classList.add('short');
+      play.title = `Too short to play: this ${needsText(L.required)}`;
+    }
     head.appendChild(play);
   } else {
     head.append(

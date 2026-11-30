@@ -384,6 +384,9 @@ export function renderNotation(): Geometry {
     const text = K.fmtClock(t);
     const st = timeEl('div', `stamp${!L.fits && t > lengthOf(root()) + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
+    // the start and the end say so above their times (when the time is too short, its end is the bar's)
+    if (t === 0) st.dataset['word'] = 'start';
+    else if (L.fits && Math.round(t) === Math.round(L.item.len)) st.dataset['word'] = 'end';
     // the start and the end matter most after the end of a length too short
     stamps.push({ m, st, rank: t === 0 || key === 'end' ? Math.max(rank, 2) : rank, w: textWidth(text, '--t-body') });
   };
@@ -541,6 +544,7 @@ export function renderNotation(): Geometry {
     svg.appendChild(bar);
     const st = timeEl('div', 'stamp endshort', K.fmtClock(given));
     st.dataset['key'] = 't:short';
+    st.dataset['word'] = 'end';
     st.title = `The duration ends here; this ${needsText(L.required)}`;
     stamps.push({ m: endAt, st, rank: 3, w: textWidth(K.fmtClock(given), '--t-body') });
   }

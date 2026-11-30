@@ -2610,3 +2610,23 @@ button.csectitle:hover {
   color: var(--muted);
   font-size: var(--t-note);
 }
+
+/* the start and the end say so above their times */
+.stamp[data-word]::before {
+  content: attr(data-word);
+  display: block;
+  text-align: center;
+  font-size: var(--t-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stamp.endshort[data-word]::before {
+  color: var(--warn);
+}
+/* too short to play: Play is red, as what cannot do its job on the score is */
+.play.short:disabled {
+  background: var(--warn);
+  color: var(--bg);
+  opacity: 1;
+}
