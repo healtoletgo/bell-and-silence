@@ -78,6 +78,11 @@ export function runsFit(it: Item): { most: number; said: string } {
 export function skipped(it: Item): boolean {
   return it.repeat != null && runsFit(it).most === 0 && it.iterations === 0;
 }
+/** A range as the score says it: its two ends on two rows (19m 48s– / 24m 48s), unless it is short (20–25m). */
+const rangeSaid = (r: K.Range): string => {
+  const t = K.fmtRange(r);
+  return /\d[hms].*–/.test(t) ? t.replace('–', '–\n') : t;
+};
 export function laidOut(path: readonly number[]): Item | null {
   let it: Item | undefined = lastLayout?.item;
   for (const i of path) it = it?.children?.[i];
@@ -479,7 +484,7 @@ export function renderNotation(): Geometry {
       const kind = r.it.kind;
       if (kind === 'sound' && r.it.lenRange)
         ann.appendChild(
-          timeEl('span', 'len', r.it.known === false ? K.fmtRange(r.it.lenRange) : K.fmtSeconds(r.it.len)),
+          timeEl('span', 'len', r.it.known === false ? rangeSaid(r.it.lenRange) : K.fmtSeconds(r.it.len)),
         );
       ann.style.marginLeft = land ? '0' : '16px';
       if (land) ann.style.textAlign = 'center';
@@ -495,7 +500,7 @@ export function renderNotation(): Geometry {
     } else if (r.type === 'silence') {
       line(r.main, r.main + r.size, sel, inSkipped(r.it.path));
       const n = node(r.it, sel);
-      const ann = timeEl('span', 'ann rest', r.it.lenRange ? K.fmtRange(r.it.lenRange) : '');
+      const ann = timeEl('span', 'ann rest', r.it.lenRange ? rangeSaid(r.it.lenRange) : '');
       // a silence is its length; a name of its own is shown beside it
       ownName(ann, r);
       n.appendChild(ann);
@@ -521,7 +526,7 @@ export function renderNotation(): Geometry {
       const ann = timeEl(
         'span',
         'ann rest',
-        r.it.known !== false ? K.fmtSeconds(r.it.len) : r.it.lenRange ? K.fmtRange(r.it.lenRange) : '',
+        r.it.known !== false ? K.fmtSeconds(r.it.len) : r.it.lenRange ? rangeSaid(r.it.lenRange) : '',
       );
       ownName(ann, r);
       n.appendChild(ann);
@@ -540,7 +545,7 @@ export function renderNotation(): Geometry {
   if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
   // a duration not known yet ends somewhere in its range: said as the range
   else if (last && L.fits && L.item.known === false && L.item.lenRange) {
-    const text = K.fmtRange(L.item.lenRange);
+    const text = rangeSaid(L.item.lenRange);
     const st = timeEl('div', 'stamp', text);
     st.dataset['key'] = 't:end';
     st.dataset['word'] = 'end';

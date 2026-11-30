@@ -2639,3 +2639,34 @@ button.csectitle:hover {
   color: var(--bg);
   opacity: 1;
 }
+
+/* a range in the score: its two ends on two rows */
+.nrow .ann.rest,
+.nrow .len {
+  white-space: pre-line;
+}
+.stamp {
+  white-space: pre;
+}
+
+/* the pill's value is said as times are (small, quiet unit letters); typed in, it is plain text */
+.durfield {
+  position: relative;
+  display: inline-flex;
+}
+.durshow {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: var(--t-body);
+  white-space: nowrap;
+}
+.prop .stepper input.durin:not(:focus) {
+  color: transparent;
+}
+.durfield:focus-within .durshow {
+  display: none;
+}

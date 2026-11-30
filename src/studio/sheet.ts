@@ -969,8 +969,11 @@ export function durationPill(kind: Kind, len: Duration, set: (v: Duration) => vo
     K.durationForms(kind),
   );
   choose.classList.add('durforms');
+  // shown as times are, with small quiet unit letters; typed in, the plain text
+  const field = el('span', 'durfield');
+  field.append(inp, timeEl('span', 'durshow', inp.value));
   const value = el('span', 'durvalue');
-  value.append(inp, choose);
+  value.append(field, choose);
   if (len === 'fill') {
     // nothing to step: the word alone
     const pill = el('div', 'stepper fillpill');
