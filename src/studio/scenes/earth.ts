@@ -388,6 +388,34 @@ const CITIES = (() => {
 /** Where on the limb the light stands (the day side, right of the top): bells ripple out from here. */
 const LIT = -Math.PI / 2 + 0.6;
 
+/**
+ * The sun, far off: seen where its direction points, drawn before the planet so the planet hides it
+ * when it is behind. It comes out from behind one limb (its glow round the edge first), swings out
+ * and round behind us (fading as it leaves the frame), and comes back to set behind the other.
+ */
+function drawTheSun(g: CanvasRenderingContext2D, s: Signals, sun: V3, cx: number, cy: number, R: number): void {
+  // in front of us when it is beyond the planet (z < 0); behind us, it is not seen
+  const seen = smooth(0.35, -0.1, sun.z);
+  if (seen <= 0.001) return;
+  const far = Math.max(s.W, s.H) * 0.62;
+  const x = cx + sun.x * far;
+  const y = cy + sun.y * far - R * 0.15;
+  const a0 = g.globalAlpha;
+  const r = Math.max(6, R * 0.05);
+  const glow = g.createRadialGradient(x, y, r * 0.6, x, y, r * 9);
+  glow.addColorStop(0, `rgba(255, 238, 200, ${0.55 * seen})`);
+  glow.addColorStop(0.25, `rgba(255, 220, 170, ${0.16 * seen})`);
+  glow.addColorStop(1, 'rgba(255, 220, 170, 0)');
+  g.fillStyle = glow;
+  g.fillRect(x - r * 9, y - r * 9, r * 18, r * 18);
+  g.globalAlpha = a0 * seen;
+  g.fillStyle = '#fff8ea';
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+  g.globalAlpha = a0;
+}
+
 export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const { W, H } = s;
   const a0 = g.globalAlpha;
@@ -396,6 +424,13 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   const cx = W / 2;
   const cy = H * 0.82;
   const R = Math.min(W * 0.46, H * 0.46);
+  // where the sun is, seen from here (x right, y down, z toward us): it goes once round the planet
+  // over the practice, behind it at the start and the end
+  const turn = (-180 + 360 * s.progress) * RAD;
+  // the sun stands a little above at midday and level at midnight, so night is whole at the ends
+  const tilt = 0.3 * Math.sin(Math.PI * s.progress);
+  const sun: V3 = { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
+  drawTheSun(g, s, sun, cx, cy, R);
 
   // the air: a halo whose reach and brightness swell with the breath (and a little with the sound),
   // dimming as night comes
@@ -418,6 +453,31 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   sea.addColorStop(1, css(SEA[1]));
   g.fillStyle = sea;
   g.fillRect(cx - R, cy - R, R * 2, R * 2);
+  // the sun's own light on the sea: a glint where the water faces halfway between the sun and us
+  const half = { x: sun.x, y: sun.y, z: sun.z + 1 };
+  const hl = Math.hypot(half.x, half.y, half.z);
+  if (hl > 0.05 && half.z / hl > 0.05) {
+    const nx = half.x / hl;
+    const ny = half.y / hl;
+    const nz = half.z / hl;
+    const gx = cx + nx * R;
+    const gy = cy + ny * R;
+    const gr = R * (0.1 + 0.16 * nz);
+    const glint = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    const strong = 0.55 * smooth(0.05, 0.5, nz);
+    glint.addColorStop(0, `rgba(255, 250, 235, ${strong})`);
+    glint.addColorStop(0.35, `rgba(255, 244, 220, ${strong * 0.35})`);
+    glint.addColorStop(1, 'rgba(255, 244, 220, 0)');
+    g.save();
+    g.translate(gx, gy);
+    // flattened along the way to the limb, as everything on the sphere is
+    g.rotate(Math.atan2(ny, nx));
+    g.scale(Math.max(0.2, nz), 1);
+    g.translate(-gx, -gy);
+    g.fillStyle = glint;
+    g.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    g.restore();
+  }
   // the land turns slowly under us with the practice, seen from a little north of the equator
   const at = globe(-15 + 55 * s.progress, 18);
   LAND.forEach((l, i) => {
@@ -464,10 +524,6 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   // a day on the planet over the practice: it begins and ends in night (the sun behind it), and day
   // comes round across the face between. The shadow's edge is a great circle on the sphere (an
   // ellipse's arc on the disc); twilight is a soft band either side of it, in layers
-  const turn = (-180 + 360 * s.progress) * RAD;
-  // the sun stands a little above at midday and level at midnight, so night is whole at the ends
-  const tilt = 0.3 * Math.sin(Math.PI * s.progress);
-  const sun: V3 = { x: Math.sin(turn) * Math.cos(tilt), y: -Math.sin(tilt), z: Math.cos(turn) * Math.cos(tilt) };
   const LAYERS = 40;
   // each layer's opacity, so that all of them together are as dark as night (0.88)
   const each = 1 - (1 - 0.88) ** (1 / LAYERS);
@@ -513,6 +569,23 @@ export function drawEarth(g: CanvasRenderingContext2D, s: Signals): Light {
   g.globalAlpha = a0;
   g.restore();
 
+  // the sun just behind the planet: its light comes round through the air, a thin bright ring at
+  // the limb, strongest on the side the sun stands
+  const behind = smooth(-0.55, -0.95, sun.z);
+  if (behind > 0.001) {
+    const toward = Math.atan2(sun.y, sun.x);
+    const lean = Math.hypot(sun.x, sun.y);
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * 2 * Math.PI;
+      // the side facing the sun's direction is brightest; with the sun dead behind, all round
+      const face = 1 - lean + lean * (0.5 + 0.5 * Math.cos(a - toward)) ** 2;
+      g.strokeStyle = `rgba(255, 228, 190, ${0.5 * behind * face})`;
+      g.lineWidth = Math.max(1.5, R * 0.018);
+      g.beginPath();
+      g.arc(cx, cy, R * 1.004, a, a + (2 * Math.PI) / 48 + 0.01);
+      g.stroke();
+    }
+  }
   // a bell: a ripple of light running round the air, both ways from where the light stands
   if (!s.still) {
     g.strokeStyle = css(AIR);
