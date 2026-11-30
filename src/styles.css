@@ -850,7 +850,9 @@ td.acts {
 }
 @media (prefers-reduced-motion: reduce) {
   .catalog,
-  .sheet {
+  .sheet,
+  .editor,
+  .canvas {
     transition: none;
   }
   .toast {
@@ -995,6 +997,8 @@ td.acts {
   display: grid;
   grid-template-rows: auto 1fr;
   background: var(--bg);
+  /* it gives its room to an opening panel as the panel slides in, on the panel's own timing */
+  transition: right 0.26s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 .editor[hidden],
 .player[hidden] {
@@ -1116,14 +1120,20 @@ td.acts {
 .editor.paneled .canvas {
   margin-bottom: var(--panel-h, 0px);
 }
+.canvas {
+  transition: margin-bottom 0.26s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
 @media (orientation: landscape) {
   .canvas {
     overflow: auto hidden;
     touch-action: pan-x;
   }
+  /* across, the panel is at the right, full height: the whole editor, its header too, narrows */
+  .editor.paneled {
+    right: min(400px, 44vw);
+  }
   .editor.paneled .canvas {
     margin-bottom: 0;
-    margin-right: min(400px, 44vw);
   }
   .scorebox {
     touch-action: pan-x;
@@ -1608,7 +1618,7 @@ body.dragging {
     font-size: var(--t-lead);
     min-height: 0;
   }
-  /* across, the sheets run the full height at the right, over the header */
+  /* across, the sheets run the full height at the right, beside the narrowed editor */
   .catalog,
   .sheet {
     transform: translateX(100%);
