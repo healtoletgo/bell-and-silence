@@ -2749,3 +2749,84 @@ body.widening {
   cursor: ew-resize;
   user-select: none;
 }
+
+/* in a sheet, the bell's controls are pills, like the sheet's own: filled to the value, the name
+   inside at the left, the value at the right; the range is the whole pill */
+.bellmore .ctl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  padding: 0 18px;
+  margin: 8px 0 0;
+  border-radius: 999px;
+  overflow: hidden;
+  cursor: ew-resize;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--sage) 26%, var(--bg)) calc(var(--p, 0) * 100%),
+    var(--sage) calc(var(--p, 0) * 100%) calc(var(--p, 0) * 100% + 2px),
+    color-mix(in srgb, var(--sage) 8%, var(--bg)) calc(var(--p, 0) * 100% + 2px)
+  );
+}
+.bellmore .ctl:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 55%, transparent);
+}
+.bellmore .ctl label,
+.bellmore .ctl output {
+  position: relative;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bellmore .ctl label {
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+.bellmore .ctl output {
+  color: var(--accent);
+  font-size: var(--t-small);
+}
+.bellmore .ctl input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+}
+.bellmore .ctl input:disabled {
+  cursor: default;
+}
+.bellmore .ctl:has(input:disabled) {
+  opacity: 0.45;
+  background: color-mix(in srgb, var(--sage) 8%, var(--bg));
+}
+/* the room is a choice, not a range: a plain line */
+.bellmore .ctl:has(select) {
+  background: none;
+  padding: 0;
+  cursor: default;
+  overflow: visible;
+}
+.bellmore .ctl:has(select) label {
+  pointer-events: auto;
+}
+.bellmore .ctl select {
+  margin: 0;
+}
+.bellmore .ctl.changed label::after {
+  content: " •";
+  color: var(--accent);
+}
+.bellmore details.sec summary .label {
+  font-size: var(--t-small);
+}
+.bellmore .row.size {
+  display: flex;
+  gap: 12px;
+}

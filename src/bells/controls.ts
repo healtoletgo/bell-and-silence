@@ -369,7 +369,13 @@ export function buildControls(): void {
       inp.min = String(logLike ? 0 : c.min);
       inp.max = String(logLike ? 1000 : c.max);
       inp.step = String(logLike ? 1 : (c.step ?? 1));
-      inp.addEventListener('input', () => setControl(c, fromSlider(c, Number(inp.value)), true));
+      inp.addEventListener('input', () => {
+        row.style.setProperty(
+          '--p',
+          String((Number(inp.value) - Number(inp.min)) / (Number(inp.max) - Number(inp.min) || 1)),
+        );
+        setControl(c, fromSlider(c, Number(inp.value)), true);
+      });
       inp.addEventListener('change', () => changed());
       inp.addEventListener('dblclick', () => resetControl(c));
       input = inp;
@@ -403,6 +409,9 @@ export function syncControls(): void {
     input.disabled = !ok || v == null;
     if (ok && v != null) {
       input.value = String(toSlider(c, v));
+      // how full its pill is, in a sheet
+      const r = input as HTMLInputElement;
+      row.style.setProperty('--p', String((Number(r.value) - Number(r.min)) / (Number(r.max) - Number(r.min) || 1)));
       out.textContent = minus(c.fmt(v));
     } else out.textContent = c.key.startsWith('shimmer') ? 'no beating partials' : '—';
     row.classList.toggle('changed', ok && isSet(c, p));
