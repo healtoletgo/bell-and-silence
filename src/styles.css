@@ -2532,8 +2532,9 @@ button.csectitle:hover {
 }
 /* a time's unit letters (h m s): lowercase, on the baseline, smaller and quieter than its numerals */
 .u {
-  font-size: 0.65em;
-  opacity: 0.62;
+  /* smaller than its number, but never too small to read */
+  font-size: max(0.65em, 12px);
+  opacity: 0.7;
   margin-left: 0.04em;
   letter-spacing: 0.02em;
 }

@@ -347,7 +347,16 @@ export function renderNotation(): Geometry {
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
   svg.setAttribute('aria-hidden', 'true');
+  // where a length too short ends (set once the rows are known): the line past it is drawn red
+  let endAt: number | null = null;
   const line = (m1: number, m2: number, sel = false, faint = false): void => {
+    if (endAt != null && !faint && m2 > endAt + 0.5) {
+      const cut = endAt;
+      if (m1 < cut - 0.5) segment(m1, cut, sel, false, false);
+      segment(Math.max(m1, cut), m2, sel, false, true);
+    } else segment(m1, m2, sel, faint, false);
+  };
+  const segment = (m1: number, m2: number, sel: boolean, faint: boolean, past: boolean): void => {
     const a = P(m1, axis);
     const b = P(m2, axis);
     const l = document.createElementNS(SVG, 'line');
@@ -355,7 +364,7 @@ export function renderNotation(): Geometry {
     l.setAttribute('y1', String(a.y));
     l.setAttribute('x2', String(b.x));
     l.setAttribute('y2', String(b.y));
-    l.style.stroke = sel ? 'var(--sage)' : INK;
+    l.style.stroke = past ? 'var(--warn)' : sel ? 'var(--sage)' : INK;
     l.setAttribute('stroke-width', sel ? '3.5' : '2');
     l.setAttribute('stroke-linecap', 'round');
     if (faint) {
@@ -431,7 +440,7 @@ export function renderNotation(): Geometry {
   const short = !L.fits;
   const over = (it: Item): boolean =>
     short && !inSkipped(it.path) && it.t != null && (it.t >= given - 1e-6 || it.t + it.len > given + 1e-6);
-  let endAt: number | null = null;
+  endAt = null;
   if (short)
     for (const r of rows) {
       const t = r.it.t;
