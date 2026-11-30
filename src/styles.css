@@ -1583,10 +1583,16 @@ body.dragging {
   color: var(--ink);
 }
 
+/* a short screen keeps its corners tight: every corner button moves in together */
+@media (max-height: 480px) {
+  :root {
+    --edge: 8px;
+  }
+}
+
 @media (orientation: landscape) {
   /* across, the header is one line: Back, the title with its length beside it, Play */
   .ehead {
-    padding-top: calc(4px + env(safe-area-inset-top, 0px));
     padding-bottom: 0;
   }
   .etitle {
