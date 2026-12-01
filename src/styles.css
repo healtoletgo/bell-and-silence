@@ -2154,6 +2154,10 @@ body.dragging {
   transition-duration: 1s;
 }
 /* a volume with its name under it */
+/* a volume the practice does not use is hidden (its flex would otherwise show it) */
+.player .volwrap[hidden] {
+  display: none;
+}
 .player .volwrap {
   display: flex;
   flex-direction: column;
