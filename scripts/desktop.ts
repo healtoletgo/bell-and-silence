@@ -1,9 +1,10 @@
 // The desktop apps: builds the site, bundles the shell (desktop/main.ts), then packages it.
-//   node scripts/desktop.ts            run it here (from the built site)
+//   node scripts/desktop.ts            open it here: the app itself, unpackaged (dist/desktop/mac*, win-unpacked),
+//                                      so it has its own name and icon (a bare Electron shows Electron's), in seconds
 //   node scripts/desktop.ts mac        dist/desktop: Bell & Silence for macOS (.dmg and .zip)
 //   node scripts/desktop.ts win        dist/desktop: for Windows (x64, an installer and a .zip)
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -24,10 +25,7 @@ await build({
   logLevel: 'warning',
 });
 
-if (target === 'run') {
-  const electron = (await import('electron')).default as unknown as string;
-  spawn(electron, [ROOT], { stdio: 'inherit' });
-} else {
+{
   // electron-builder's own types do not pass this project's strict check, so its CLI is given this
   // (the part of its configuration used here, typed here)
   interface Config {
@@ -63,10 +61,24 @@ if (target === 'run') {
   writeFileSync(file, JSON.stringify(config, null, 2));
   execFileSync(
     join(ROOT, 'node_modules/.bin/electron-builder'),
-    [`--${target}`, '--config', file, '--publish', 'never'],
+    // run: this machine's app, not packaged or signed (packaging is for mac and win)
+    target === 'run'
+      ? ['--dir', '--config', file, '--publish', 'never', '-c.mac.identity=null']
+      : [`--${target}`, '--config', file, '--publish', 'never'],
     {
       stdio: 'inherit',
       cwd: ROOT,
     },
   );
+}
+
+if (target === 'run') {
+  const out = join(ROOT, 'dist/desktop');
+  if (process.platform === 'darwin') {
+    const dir = readdirSync(out).find((d) => d.startsWith('mac') && existsSync(join(out, d, 'Bell & Silence.app')));
+    if (!dir) throw new Error('desktop: the app was not built');
+    spawn('open', [join(out, dir, 'Bell & Silence.app')], { stdio: 'inherit' });
+  } else {
+    spawn(join(out, 'win-unpacked', 'Bell & Silence.exe'), [], { stdio: 'inherit', detached: true }).unref();
+  }
 }
