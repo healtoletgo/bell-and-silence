@@ -5,7 +5,7 @@ import { stayAwake } from '../awake.ts';
 import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
-import { ICONS } from '../icons.ts';
+import { ICONS, iconButton } from '../icons.ts';
 import { playing, type Wanted } from '../native.ts';
 import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
@@ -19,7 +19,7 @@ import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { back, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
-import { durationOf, needsText, S } from './store.ts';
+import { durationOf, needsText, S, tryLayout } from './store.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
 interface Stretch {
@@ -105,12 +105,17 @@ const HUSH = 2;
 
 /** Preview anything: a bell in the bell player, anything else in the player, not remembered. */
 export function preview(id: string): void {
-  if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
+  if (K.kindOf(S, id) === 'bell') strike(id);
   // played as the whole: a score gets its own duration (anything else ignores it)
   else startPlayer(id, durationOf(id), false).catch((err: unknown) => fail('play this', err));
 }
-/** Play a score as the whole, at its own duration: remembered as a session. */
+/** Strike a bell, once, as it is now. */
+export const strike = (id: string): void => B.strikeBell(K.patchOf(S, id));
+/** Whether a score can be played as the whole (laid out as L): something in it, and room for it. */
+export const playable = (id: string, L: Layout | null): boolean => !!L?.fits && K.contents(S, id).length > 0;
+/** Play a score as the whole, at its own duration: remembered as a session; what cannot be played is not. */
 export function playWhole(id: string): void {
+  if (!playable(id, tryLayout(id).L)) return;
   startPlayer(id, durationOf(id), true).catch((err: unknown) => fail('play this', err));
 }
 
@@ -736,3 +741,22 @@ export function installPlayer(): void {
     togglePause();
   });
 }
+
+/**
+ * A thing's sound, as one button by its kind: a bell's Strike (its own glyph), a score's Play (the
+ * whole, remembered as a session). Row, page and Time's practice each draw this one.
+ */
+export function soundButton(id: string): HTMLButtonElement {
+  if (K.kindOf(S, id) === 'bell') return iconButton('bell', `Strike ${K.displayName(S, id)}`, () => strike(id));
+  const L = tryLayout(id).L;
+  const play = iconButton('play', `Play ${K.displayName(S, id)}`, () => playWhole(id), 'play');
+  play.disabled = !playable(id, L);
+  // too short to play: red, as what cannot do its job on the score is
+  if (L && !L.fits) {
+    play.classList.add('short');
+    play.title = `Too short to play: this ${needsText(L.required)}`;
+  }
+  return play;
+}
+/** A part of a score, played on its own to hear it: not remembered. */
+export const previewButton = (id: string): HTMLButtonElement => iconButton('play', 'Play', () => preview(id));

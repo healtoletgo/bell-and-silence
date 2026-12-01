@@ -9,12 +9,12 @@ import * as K from '../score/index.ts';
 import { forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { changedDraft, renderList } from './catalog.ts';
-import { openScore } from './edit.ts';
+import { open } from './edit.ts';
 import { amend, go } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
-import { lastPlayed, playerOpen } from './player.ts';
-import { drawProps, moreMenu, nameDot, playButton } from './sheet.ts';
-import { durationOf, held, layoutError, pushUndo, S } from './store.ts';
+import { lastPlayed, playerOpen, soundButton } from './player.ts';
+import { drawProps, moreMenu, nameDot } from './sheet.ts';
+import { held, layoutError, pushUndo, S } from './store.ts';
 import { drawTimeline, groupSaid, spans, whenSaid } from './timeline.ts';
 
 const DAY_MS = 86_400_000;
@@ -220,10 +220,10 @@ export function renderTime(): void {
  */
 function renderSheet(): void {
   const sheet = $('timeSheet');
-  const open = page !== null;
-  sheet.classList.toggle('open', open);
-  sheet.hidden = !open;
-  $('time').classList.toggle('paneled', open);
+  const up = page !== null;
+  sheet.classList.toggle('open', up);
+  sheet.hidden = !up;
+  $('time').classList.toggle('paneled', up);
   if (!page) return;
   sheet.textContent = '';
   // turning a page: what was there slides away the way the new page comes from
@@ -246,6 +246,7 @@ function catalogPage(sheet: HTMLElement): void {
   renderList(list, {
     sections: ['practice'],
     changed: changedDraft,
+    sound: true,
     tap: (of) => {
       // set for this run only: a copy of it, so the practice is as it was whatever is set here
       const id = K.instantiate(S, of);
@@ -280,13 +281,7 @@ function practicePage(sheet: HTMLElement, id: string, of: string): void {
   );
   const dot = nameDot(id);
   if (dot) head.appendChild(dot);
-  let L: Layout | null = null;
-  try {
-    L = K.layout(S, id, durationOf(id));
-  } catch {
-    // quiet: what cannot be laid out cannot be played, and Play is greyed
-  }
-  head.append(el('span', 'spacer'), playButton(id, L), closeButton());
+  head.append(el('span', 'spacer'), soundButton(id), closeButton());
   const props = el('div', 'sprops');
   sheet.append(head, props);
   drawProps(id, [], props, (fn) => {
@@ -419,10 +414,10 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   // the practice itself, while it is there: a session's, or a group's when they all played one
   const of = these[0]?.of;
   if (of && these.every((x) => x.of === of) && K.get(S, of)) {
-    const open = el('button', 'sopen', `Open ${these[0]?.name ?? ''}`) as HTMLButtonElement;
-    open.type = 'button';
-    open.addEventListener('click', () => openScore(of));
-    sheet.appendChild(open);
+    const btn = el('button', 'sopen', `Open ${these[0]?.name ?? ''}`) as HTMLButtonElement;
+    btn.type = 'button';
+    btn.addEventListener('click', () => open(of));
+    sheet.appendChild(btn);
   }
 }
 /** Delete sessions: their tombstones are kept, and Undo keeps them again. */

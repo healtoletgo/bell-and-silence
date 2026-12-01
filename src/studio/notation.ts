@@ -106,7 +106,8 @@ export function laidOut(path: readonly number[]): Item | null {
 /** Lay the open score out at its duration: what its notation and its sheet are drawn from. */
 export function layOut(): void {
   const r = root();
-  lastLayout = K.layout(S, r, durationOf(r));
+  // only a score is laid out: anything else opened (a bell) has no notation
+  lastLayout = K.kindOf(S, r) === 'score' ? K.layout(S, r, durationOf(r)) : null;
 }
 
 // ---------- the notation ----------

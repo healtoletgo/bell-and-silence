@@ -3029,3 +3029,32 @@ body::before {
     animation: none;
   }
 }
+
+/* a row of the list with its sound at its right (a practice's Play, a bell's Strike): the row is the
+   row's own button, the sound a button beside it */
+.crow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.crow > .citem {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.crow > button:last-child {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+/* anything but a score opened (a bell) is its page alone: its head and body, scrolled; no notation,
+   nothing to add into it */
+.editor.alone .canvas,
+.editor.alone #plus {
+  display: none;
+}
+.editor.alone .ehead {
+  overflow-y: auto;
+  min-height: 0;
+}

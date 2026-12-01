@@ -234,15 +234,16 @@ export function doUndo(): void {
   render();
   toast(last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.');
 }
-/** Why a score cannot be laid out, or null when it can. */
-export function layoutError(id: string): string | null {
+/** A score laid out at its own duration, as it is drawn and played; or why it cannot be. */
+export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null; error: string } {
   try {
-    K.layout(S, id, durationOf(id));
-    return null;
+    return { L: K.layout(S, id, durationOf(id)), error: null };
   } catch (err) {
-    return reason(err);
+    return { L: null, error: reason(err) };
   }
 }
+/** Why a score cannot be laid out, or null when it can. */
+export const layoutError = (id: string): string | null => tryLayout(id).error;
 /** Try an edit, let `draw` show the result, then put everything back: the drop preview. False when refused. */
 export function preview(fn: () => K.At, draw: (at: K.At) => void): boolean {
   const before = snap();

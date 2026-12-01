@@ -1,6 +1,5 @@
 // The editing actions the studio's controls call: each is a kernel verb inside mutate(), and the
 // selection follows the place it returns.
-import * as B from '../bells/index.ts';
 import { $, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { go } from './nav.ts';
@@ -37,10 +36,11 @@ export function showEditor(rootId: string): void {
   $('canvas').scrollTo(0, 0);
 }
 /**
- * Open a score: one of yours opens itself (changes save as they are made); a built-in opens its
- * draft, the one there is or a new one, so changes to it are never lost by opening it again.
+ * Open a thing (a practice, a bell, anything in the catalog): it is shown as the page. One of yours
+ * opens itself (changes save as they are made); a built-in opens its draft, the one there is or a
+ * new one, so changes to it are never lost by opening it again.
  */
-export function openScore(id: string): void {
+export function open(id: string): void {
   if (S.user[id]?.catalog || isDraft(id)) {
     openEditor(id);
     return;
@@ -52,12 +52,6 @@ export function openScore(id: string): void {
     if (o) o.draft = true;
   }
   openEditor(d);
-}
-/** Open a thing: a score in the editor (a built-in as a draft of it); a bell strikes. */
-export function open(id: string): void {
-  const kind = K.kindOf(S, id);
-  if (kind === 'score') openScore(id);
-  else if (kind === 'bell') B.strikeBell(K.patchOf(S, id));
 }
 
 /** The name of what is at a path, for a message about it. */

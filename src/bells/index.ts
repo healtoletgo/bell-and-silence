@@ -73,10 +73,6 @@ export function detachBell(): void {
     document.body.appendChild(more);
   }
 }
-/** Strike the bell the sheet shows (strikes overlap: a second one rings over the first). */
-export function strikeShown(): void {
-  strike('A');
-}
 /** Strike a bell, once. */
 export function strikeBell(p: Patch): void {
   if (JSON.stringify(state.slots.A) !== JSON.stringify(p)) {

@@ -1,18 +1,18 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, timeEl, toast } from '../dom.ts';
+import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, slide, timeEl, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { changedDraft, lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, open, openEditor, openScore, showEditor } from './edit.ts';
+import { deleteAt, open, openEditor, showEditor } from './edit.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, playerOpen, playState } from './player.ts';
+import { closePlayer, installPlayer, playerOpen, playState, strike } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
-import { baseOf, damageNote, doc, doUndo, isDraft, paintUndo, root, S } from './store.ts';
+import { baseOf, damageNote, doc, doUndo, isDraft, paintUndo, S } from './store.ts';
 import { installTime, noteTimeScroll, openTime, redrawTime, renderTime, showTime, toggleCatalog } from './timepage.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
@@ -35,14 +35,23 @@ function renderHome(): void {
   renderList($('homeList'), {
     sections: ['practice', 'bell'],
     tap: (id) => open(id),
+    sound: true,
     changed: changedDraft,
     plus: {
       practice: {
         title: 'A new practice: a bell, a silence that fills, a bell',
-        tap: () => openScore('score:new-practice'),
+        tap: () => open('score:new-practice'),
       },
     },
   });
+}
+
+/** The bell shown in the editor, if any: the open page's, or the open sheet's. */
+function shownBell(): string | null {
+  if (ui.view !== 'editor' || !doc.root) return null;
+  if (K.kindOf(S, doc.root) === 'bell') return doc.root;
+  const id = sheetOpen() && ui.sel ? K.at(S, doc.root, ui.sel) : null;
+  return id && K.kindOf(S, id) === 'bell' ? id : null;
 }
 
 // ---------- the editor ----------
@@ -62,6 +71,19 @@ function render(): void {
   if (!doc.root || !K.get(S, doc.root)) {
     // what was open is gone: Home, in its place
     go({ view: 'home' }, true);
+    return;
+  }
+  // anything but a score opened (a bell) is its page alone: no notation, nothing to add into it
+  const whole = K.kindOf(S, doc.root) === 'score';
+  $('editor').classList.toggle('alone', !whole);
+  if (!whole) {
+    ui.sel = null;
+    ui.panel = 'none';
+    $('editor').classList.remove('paneled');
+    renderHeader();
+    renderCatalog();
+    slide($('sheet'), false);
+    fitPanel();
     return;
   }
   // the panel's room first, so the score is laid out in the room it has
@@ -236,7 +258,7 @@ export function installStudio(): void {
     if (e.key === 'Escape') {
       // Esc undoes one level: the open sheet, then the selection, then the editor itself (Back);
       // a bell ringing from its sheet is hushed as its sheet goes
-      if (sheetOpen() && ui.sel && K.kindOf(S, K.at(S, root(), ui.sel) ?? '') === 'bell') B.hush();
+      if (shownBell()) B.hush();
       if (ui.panel !== 'none') ui.panel = 'none';
       else if (ui.sel) ui.sel = null;
       else return back();
@@ -244,10 +266,11 @@ export function installStudio(): void {
     }
     if (closest(e.target, KEY_OWNERS)) return;
     if ((e.key === 'Backspace' || e.key === 'Delete') && ui.sel?.length) deleteAt(ui.sel);
-    // Space strikes the bell whose sheet is open
-    if (e.key === ' ' && sheetOpen() && ui.sel && K.kindOf(S, K.at(S, root(), ui.sel) ?? '') === 'bell') {
+    // Space strikes the bell shown: its sheet's, or the page's
+    const bell = shownBell();
+    if (e.key === ' ' && bell) {
       e.preventDefault();
-      B.strikeShown();
+      strike(bell);
     }
   });
   // turned: drawn again once the window has its new size (the change can come before it does), what

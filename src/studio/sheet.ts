@@ -9,7 +9,7 @@ import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { pill } from '../pill.ts';
-import type { Choice, Duration, Kind, Layout, Media, PropKey } from '../score/index.ts';
+import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
@@ -17,10 +17,10 @@ import { addFromCatalog, deleteAt, duplicateAt, open, restoreAll, saveAt } from 
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { back } from './nav.ts';
-import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
-import { playWhole, preview } from './player.ts';
+import { glyphEl, laidOut, layOut, runsFit, skipped, titleAt } from './notation.ts';
+import { previewButton, soundButton } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
-import { baseOf, doc, doUndo, isDraft, keepBell, mutate, needsText, paintUndo, root, S } from './store.ts';
+import { baseOf, doc, doUndo, isDraft, keepBell, mutate, paintUndo, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -327,14 +327,21 @@ function renderPage(): void {
   const was = document.activeElement;
   const pressed =
     was instanceof HTMLButtonElement && host.contains(was) ? (was.getAttribute('aria-label') ?? was.textContent) : null;
-  const c = makeCtx(root(), 'score', [], host, editAt([]));
+  const kind = K.kindOf(S, root()) ?? 'score';
+  const c = makeCtx(root(), kind, [], host, editAt([]));
   host.replaceChildren(header(c, 'page'));
   // what it is, right under its name
   notesLine(c);
   kinStrip(c);
-  const props = el('div', 'sprops');
-  host.appendChild(props);
-  drawProps(c.id, [], props, c.edit);
+  // a score's properties in one wrapping row, its notation under the head; anything else opened as
+  // the page is its sheet's body, drawn here
+  if (kind === 'score') {
+    // a bell's details belong to a bell's page or sheet, not here
+    B.detachBell();
+    const props = el('div', 'sprops');
+    host.appendChild(props);
+    drawProps(c.id, [], props, c.edit);
+  } else drawBody(c, host);
   if (pressed)
     [...host.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => (b.getAttribute('aria-label') ?? b.textContent) === pressed)
@@ -377,18 +384,21 @@ export function renderSheet(): void {
   // what it is, right under its name; then its kin, and its properties one line each
   notesLine(c);
   kinStrip(c);
-  drawProps(id, path, sh, c.edit);
-  // a bell's details continue down its sheet: shape, pictures, partials, recording
-  if (kind === 'bell')
-    B.attachBell(sh, K.patchOf(S, id), K.basePatchOf(S, id), (p) =>
-      mutate(() => K.applyPatch(S, K.reach(S, root(), path), p)),
-    );
-  else B.detachBell();
+  drawBody(c, sh);
   // across, its inner edge drags to make it wider (a double-click toggles wide), to study a bell
   sh.appendChild(widener());
   sh.scrollTop = scroll;
 }
 
+/** A thing's body, under its head: its properties, then a bell's details (shape, pictures, partials, recording); in a sheet, or as the page. */
+function drawBody(c: Ctx, into: HTMLElement): void {
+  drawProps(c.id, c.path, into, c.edit);
+  if (c.kind === 'bell')
+    B.attachBell(into, K.patchOf(S, c.id), K.basePatchOf(S, c.id), (p) =>
+      mutate(() => K.applyPatch(S, K.reach(S, root(), c.path), p)),
+    );
+  else B.detachBell();
+}
 /**
  * A thing's properties, one row each in its kind's order, as its sheet draws them; `edit` changes
  * it (the guide draws a specimen with this, so it shows what the sheet does).
@@ -482,13 +492,14 @@ function header(c: Ctx, place: Place): HTMLElement {
       },
     ]),
   );
-  if (place === 'page') head.appendChild(playButton(c.id, lastLayout));
-  else {
+  // the page's score plays as the whole (a session); a part, as a preview
+  // the page's thing sounds as itself (a score played as the whole); a part's, previewed; a bell
+  // is struck either way, and Space strikes it here
+  const sound = place === 'panel' && c.kind !== 'bell' ? previewButton(c.id) : soundButton(c.id);
+  if (c.kind === 'bell') sound.title = sound.ariaLabel = `${sound.title} (Space)`;
+  head.appendChild(sound);
+  if (place === 'panel') {
     head.append(
-      // a bell strikes, with its own glyph: the score's Play beside it is not said twice
-      c.kind === 'bell'
-        ? iconButton('bell', 'Strike (Space)', () => B.strikeShown())
-        : iconButton('play', 'Play', () => preview(c.id)),
       iconButton('close', 'Close', () => {
         // closed, nothing is left looking chosen
         ui.panel = 'none';
@@ -514,17 +525,6 @@ export function nameDot(id: string): HTMLElement | null {
     ? `Changed from ${shownName(id)}; not saved yet`
     : `Changed from ${K.displayName(S, K.basedOn(S, id) ?? id)}`;
   return dot;
-}
-/** Play, for a score laid out at its duration (L): the whole, remembered as a session; greyed when there is nothing to play, red when it is too short. */
-export function playButton(id: string, L: Layout | null): HTMLButtonElement {
-  const play = iconButton('play', 'Play', () => playWhole(id), 'play');
-  play.disabled = !L?.fits || !K.contents(S, id).length;
-  // too short to play: red, as what cannot do its job on the score is
-  if (L && !L.fits) {
-    play.classList.add('short');
-    play.title = `Too short to play: this ${needsText(L.required)}`;
-  }
-  return play;
 }
 /** A menu item: what it says, what it does, and whether it can be done now. */
 export interface MenuItem {

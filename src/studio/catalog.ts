@@ -5,6 +5,7 @@ import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
+import { soundButton } from './player.ts';
 import { draftOf, durationOf, S } from './store.ts';
 
 /** A section of the catalog: a kind, with scores split into practices and pieces. */
@@ -73,6 +74,8 @@ interface ListOptions {
   exclude?: ReadonlySet<string>;
   /** rows carry data-proto, so they can be dragged into a score */
   draggable?: boolean;
+  /** each row carries its sound at its right: a practice's Play, a bell's Strike (of what it shows) */
+  sound?: boolean;
   /** a row with changes not saved (Home: a built-in with a draft): the changed copy's id, whose length it shows, with the dot; else null */
   changed?: (id: string) => string | null;
   /** the + on a section's title: a new one from nothing (its hover says what) */
@@ -127,16 +130,12 @@ function heading(sec: Section, o: ListOptions, plus: { title: string; tap: () =>
   return h;
 }
 
-function row(id: string, o: ListOptions): HTMLButtonElement {
+function row(id: string, o: ListOptions): HTMLElement {
   const b = el('button', 'citem');
   b.type = 'button';
   if (o.draggable) {
     b.dataset['proto'] = id;
     b.title = `Add ${K.displayName(S, id)}: tap to put it after the selection, or drag it into place`;
-  } else if (K.kindOf(S, id) === 'bell') {
-    // Home: a bell's row strikes it, and says so before it is tapped
-    b.title = `Strike ${K.displayName(S, id)}`;
-    b.setAttribute('aria-label', b.title);
   }
   const text = el('span', 'ctext');
   const name = el('span', 'cname', K.displayName(S, id));
@@ -153,5 +152,9 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   const len = lenText(changed ?? id);
   if (len) b.appendChild(timeEl('span', 'clen', len));
   b.addEventListener('click', () => o.tap(id));
-  return b;
+  if (!o.sound) return b;
+  // the row and its sound side by side: two buttons, neither inside the other
+  const r = el('div', 'crow');
+  r.append(b, soundButton(changed ?? id));
+  return r;
 }
