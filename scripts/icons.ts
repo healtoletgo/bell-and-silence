@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLOUD, type IconShape, iconSvg } from '../src/mark.ts';
+import { ICONS } from '../src/icons.ts';
+import { CLOUD, type IconShape, iconSvg, markSvg } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -72,4 +73,35 @@ png('desktop/icon.png', 1024, 0.5, { shape: 'rounded' });
 // the page on an iPhone's home screen
 png('src/apple-touch-icon.png', 180, 0.62, { opaque: true });
 
-process.stdout.write('icons: made for iPhone, Apple Watch, Android, the desktop and the page\n');
+// the app's own icons where SwiftUI draws (the watch, the Lock Screen's Live Activity), as vectors in
+// their asset catalogs: Play, Pause and the bell drawn as the page draws them (src/icons.ts), as
+// templates taking the colour they are drawn in; and the mark in its own colours. One drawing each.
+const vector = (catalog: string, name: string, svg: string, template: boolean): void => {
+  const dir = `${catalog}/${name}.imageset`;
+  mkdirSync(join(ROOT, dir), { recursive: true });
+  writeFileSync(join(ROOT, dir, `${name}.svg`), svg);
+  json(`${dir}/Contents.json`, {
+    images: [{ filename: `${name}.svg`, idiom: 'universal' }],
+    info: { author: 'xcode', version: 1 },
+    properties: {
+      'preserves-vector-representation': true,
+      ...(template ? { 'template-rendering-intent': 'template' } : {}),
+    },
+  });
+};
+/** A page icon as an SVG document: 24 pt, drawn in black (a template's colour is given where it is drawn). */
+const glyph = (name: keyof typeof ICONS): string =>
+  ICONS[name]
+    .replace('<svg ', "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' ")
+    .replace(' aria-hidden="true"', '')
+    .replaceAll('currentColor', '#000');
+const session = 'ios/App/Session/Assets.xcassets';
+json(`${session}/Contents.json`, { info: { author: 'xcode', version: 1 } });
+for (const catalog of [watch, session]) {
+  for (const name of ['play', 'pause', 'bell'] as const) vector(catalog, name, glyph(name), true);
+  vector(catalog, 'mark', markSvg().replace('<svg ', `<svg width='${100 / 4}' height='${72 / 4}' `), false);
+}
+
+process.stdout.write(
+  'icons: made for iPhone, Apple Watch, Android, the desktop and the page; the glyphs for the watch and the Lock Screen\n',
+);

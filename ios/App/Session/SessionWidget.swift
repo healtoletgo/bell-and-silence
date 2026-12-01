@@ -1,6 +1,7 @@
 // The Live Activity: the practice playing, on the Lock Screen and in the Dynamic Island. Its time
 // counts down by itself (no updates while it plays); the picture is the app's sky made simple: the
-// sun on its arc over a hill, where the practice is.
+// sun on its arc over a hill, where the practice is. Its icons are the app's own (Assets.xcassets,
+// from src/icons.ts and the mark by npm run icons), never the system's.
 import ActivityKit
 import SwiftUI
 import WidgetKit
@@ -33,11 +34,11 @@ struct SessionActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) { Left(state: ctx.state).font(.headline).monospacedDigit() }
                 DynamicIslandExpandedRegion(.bottom) { PressButton(state: ctx.state.state) }
             } compactLeading: {
-                Image(systemName: "leaf.fill").foregroundStyle(Brand.sage)
+                Image("mark")
             } compactTrailing: {
                 Left(state: ctx.state).monospacedDigit().frame(maxWidth: 52)
             } minimal: {
-                Image(systemName: "leaf.fill").foregroundStyle(Brand.sage)
+                Image("mark")
             }
         }
     }
@@ -50,7 +51,7 @@ struct PressButton: View {
         if #available(iOS 17.0, *), state != .complete {
             let playing = state == .playing
             Button(intent: Press(to: (playing ? SessionState.paused : .playing).rawValue)) {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
+                Image(playing ? "pause" : "play")
                     .foregroundStyle(Brand.buttonInk)
             }
             .buttonStyle(.borderedProminent)

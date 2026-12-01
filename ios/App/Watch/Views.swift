@@ -1,4 +1,5 @@
-// Home (Practices and Bells, as in the app), a practice, and the player.
+// Home (Practices and Bells, as in the app), a practice, and the player. Icons are the app's own
+// (Assets.xcassets, drawn from src/icons.ts by npm run icons), never the system's.
 import SwiftUI
 
 
@@ -49,7 +50,7 @@ struct PracticeView: View {
                 Button {
                     playing = true
                 } label: {
-                    Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Label { Text("Play") } icon: { Image("play") }.frame(maxWidth: .infinity)
                         .foregroundStyle(Brand.buttonInk)
                 }
                 // the one thing to do here: filled and bright, as the app's Play is at night
@@ -75,7 +76,7 @@ struct BellView: View {
                 Button {
                     Sound.shared.play(bell.bell, force: bell.force, from: library)
                 } label: {
-                    Label("Strike", systemImage: "bell.fill").frame(maxWidth: .infinity)
+                    Label { Text("Strike") } icon: { Image("bell") }.frame(maxWidth: .infinity)
                         .foregroundStyle(Brand.buttonInk)
                 }
                 .buttonStyle(.borderedProminent)
@@ -113,7 +114,7 @@ struct PlayerView: View {
                     Button {
                         player.togglePause()
                     } label: {
-                        Image(systemName: player.state == .playing ? "pause.fill" : "play.fill")
+                        Image(player.state == .playing ? "pause" : "play")
                             .foregroundStyle(Brand.buttonInk)
                     }
                     .accessibilityLabel(player.state == .playing ? "Pause" : "Resume")

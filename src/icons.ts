@@ -18,6 +18,9 @@ export function moonIcon(phase: number): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/><path d="${lit}" fill="currentColor"${flip}/></svg>`;
 }
 
+/** The bell, as one bowl and its striker: Strike's icon and every bell's glyph in the score (notation.ts). */
+export const BELL = '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3"/>';
+
 export const ICONS = {
   back: line('<path d="M15 5l-7 7 7 7"/>'),
   close: line('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -34,7 +37,7 @@ export const ICONS = {
   save: line('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>'),
   undo: line('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
   // a bell (the score's glyph for one): Strike
-  bell: line('<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3"/>'),
+  bell: line(BELL),
   // a question, drawn in the icons' line
   help: line('<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3v.5"/><path d="M12 18.5h.01"/>'),
 } as const;

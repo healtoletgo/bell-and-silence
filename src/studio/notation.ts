@@ -1,6 +1,7 @@
 // The notation: rows along a main axis (down in portrait, across in landscape): bells on the line,
 // silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
 import { $, cssVar, el, reducedMotion, timeEl } from '../dom.ts';
+import { BELL } from '../icons.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { durationOf, needsText, root, S } from './store.ts';
@@ -9,7 +10,7 @@ import { type Geometry, ui } from './ui.ts';
 // ---------- glyphs ----------
 const G: Readonly<Record<string, string>> = {
   // every bell, whatever its family, is drawn as one abstract bowl and striker
-  bell: '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3" />',
+  bell: BELL,
   text: '<path d="M7 7c-2 1-3 3-3 6h4v-4H5.5M17 7c-2 1-3 3-3 6h4v-4h-2.5" />',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5" />',
   sound: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />',
