@@ -575,3 +575,9 @@ body {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+
+/* the guide is a document: its prose selects (the app's specimens inside it do not) */
+.gmain :where(p, li, h1, h2, h3, figcaption, td, th, code) {
+  user-select: text;
+  -webkit-user-select: text;
+}

@@ -118,7 +118,8 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     '<html lang="en">',
     '<head>',
     '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+    // maximum-scale: iOS no longer zooms into a field when it is tapped (pinch still zooms there)
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">',
     '<meta name="theme-color" content="#fbf9f4">',
     `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
     ...headLines,

@@ -87,6 +87,34 @@ html,
 body {
   background: var(--bg);
 }
+/* An app, not a page: nothing selects or calls out on a long press but what you type into (and
+   a message, so a failure's words can be copied); a
+   double tap never zooms; the page never bounces or pulls to refresh; no grey flash on a tap. */
+html {
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+.toast {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
 body {
   color: var(--ink);
   font: 15px / 1.55 var(--f-body);
