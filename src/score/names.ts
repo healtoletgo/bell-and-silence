@@ -55,6 +55,21 @@ export function fmtClock(t: number): string {
   if (s >= 3600) return `${Math.floor(s / 3600)}h:${String(Math.floor(s / 60) % 60).padStart(2, '0')}m:${ss}`;
   return `${Math.floor(s / 60)}m:${ss}`;
 }
+// A civil time and a date: when in a day, and which day (Time). Lowercase am/pm with no space before
+// it; a date's year only when it is not the one around it.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+/** A civil time: 7:30am, 12pm, 4:05pm (minutes only when not :00). */
+export function fmtCivil(d: Date): string {
+  const h = d.getHours();
+  const m = d.getMinutes();
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`;
+}
+/** A date: Dec 1 2026; Dec 1 within `year` (the year around it). */
+export function fmtDate(d: Date, year?: number): string {
+  const md = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+  return d.getFullYear() === year ? md : `${md} ${d.getFullYear()}`;
+}
 /** A duration that is not known exactly: its least and most (10–20m when both are whole minutes). */
 export function fmtRange(r: Range): string {
   if (r.min === r.max) return fmtSeconds(r.min);

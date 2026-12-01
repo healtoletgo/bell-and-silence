@@ -771,3 +771,12 @@ test('open: as many as fit runs forever; playing, it is laid out to a horizon, e
   assert.ok(t.length > 300 && (t.at(-1) ?? 0) >= 11 * 3600, 'struck through the horizon');
   assert.ok(t.every(Number.isFinite), 'the closing bell never comes');
 });
+
+test('civil times and dates: 7:30am, 12pm, Dec 1 2026, Dec 1 within its year', () => {
+  assert.equal(K.fmtCivil(new Date(2026, 11, 1, 7, 30)), '7:30am');
+  assert.equal(K.fmtCivil(new Date(2026, 11, 1, 12, 0)), '12pm');
+  assert.equal(K.fmtCivil(new Date(2026, 11, 1, 0, 5)), '12:05am');
+  assert.equal(K.fmtCivil(new Date(2026, 11, 1, 16, 5)), '4:05pm');
+  assert.equal(K.fmtDate(new Date(2026, 11, 1)), 'Dec 1 2026');
+  assert.equal(K.fmtDate(new Date(2026, 11, 1), 2026), 'Dec 1');
+});

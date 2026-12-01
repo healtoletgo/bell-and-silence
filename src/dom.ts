@@ -73,15 +73,18 @@ export function $<K extends Id>(id: K): ElementOf<K> {
   return e as ElementOf<K>;
 }
 
-/** Set a time (a duration or a position) as text, its unit letters in spans the stylesheet sets smaller. */
+/**
+ * Set a time (a duration, a position or a civil time) as text, its unit letters and am/pm in spans
+ * the stylesheet sets smaller and quieter.
+ */
 export function setTime(node: HTMLElement, text: string): void {
   node.textContent = '';
-  // a unit letter follows a digit and ends the part: 1h 30m, 0m:05s, 10–20m
+  // a unit letter follows a digit and ends the part: 1h 30m, 0m:05s, 10–20m; am/pm follows one too (7:30am)
   // a range's dash is set quieter too, so it is not read as a minus
-  const parts = text.split(/(?<=\d)([hms])(?![a-z])|(–)/);
+  const parts = text.split(/((?<=\d)(?:[hms](?![a-z])|am|pm)|–)/);
   parts.forEach((p, i) => {
     if (!p) return;
-    if (i % 3) {
+    if (i % 2) {
       const u = document.createElement('span');
       // a range is drawn from one end to the other: its dash is an arrow (typed, it stays a dash)
       u.className = p === '–' ? 'dash' : 'u';

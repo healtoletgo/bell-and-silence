@@ -1708,3 +1708,198 @@ scripts/electron.ts, so there is one way to each. **build**,
   Android archives are not packaged.
 Reviewed by orin before it was built, with its changes (sync for native; package for every
 distributable; desktop timed as ios is; these docs).
+
+# Time: remembered and intended (2026-12-01)
+
+The brief ("A unified language of time", Shawn, Dec 1 2026; 3,253 lines) asks the app to remember
+what was played and to hold what is intended, in the notation it already speaks. This is its
+design after an adversarial review (mine, and orin's independently). The brief's kernel is kept
+whole: **potential and actual** are the axis (not past and future); one notation draws a score, a
+session and a day; a timestamp is the control for its time; no goals, badges, guilt or Save; empty
+time is the line; local first, no account, nothing paid. What it adds beside that kernel is cut to
+what the kernel cannot already say.
+
+## What the kernel already says
+
+- **Potential** is a layout with nothing drawn (`layout(S, id, want)`); **actual** is the same
+  layout with its chances taken, cut where it stopped. So a performed score is not a journal of
+  events: it is the layout Play made, written once as it plays and cut to the stretches that
+  played. Not replayed from a seed: layout changes on purpose (the duration law, below), and the
+  past must not change with it. The brief's "performed event" and its progressive journal go.
+- **A session** is already a word (the watch's "session", the toast "Session ended at"): one play
+  of a practice. It is a record, not an object of the score grammar: it cannot be placed in a score.
+- **fill** already says "the room that is left", and a piece played alone already has no end.
+- **Positions and durations** are already two notations (`4m:30s`, `4m 30s`; no leading zero on the
+  top unit, quiet units). New: a civil time (`7:30am`) and a date (`Dec 1 2026`, `Dec 1` within its
+  year), in the same typography (numerals first, am/pm and units quiet, no space before am).
+
+## Records (outside the score grammar)
+
+- **Session** `{id, of, name, played, names, want, tz, stretches: [{at, to, wall}], how}`.
+  `of` is the score's id (it may be deleted later: the session stays whole); `name` its name then;
+  `played` the layout Play made (its `Item` tree), and `names` the least the drawing needs of each
+  object in it (name, kind, glyph), so it draws without the store; media by reference (a missing
+  asset is a named hole); `want` the duration asked (∞ for an open piece); `stretches` what played
+  (position from, position to, and the wall instant it began); `how` is **complete**, **stopped**
+  (Close before the end) or **interrupted**. Time played = Σ(to − at): a pause is between
+  stretches and is not counted; silence inside a stretch is practice; what End skips is not played
+  (drawn outlined: the potential not taken).
+- **What changes in a session:** stretches are appended and `how` is the last written, while it is
+  the open session (Resume after Close continues it and makes it open again). It is final when the
+  next session begins. Delete leaves a tombstone `{id, deleted}` from the first day, so a later merge
+  can tell deleted from never had.
+- **Intention** `{id, practice, time, days | date, remind}`: a practice placed in civil time. Its
+  practice is an instance (`instantiate`), as a score's child is, so a duration of its own is an own
+  value, not an override property. It is named by its practice. `days` is a set of weekdays
+  (every day is all seven); `date` makes it once. `remind` is this device's alone, never synced.
+  Its occurrences are a function, `occurrences(intention, window)`, never stored.
+- **merge(a, b)** is the one way two stores become one: sessions and snapshots by union of ids (a
+  delete leaves a tombstone); objects and intentions per key of `own`, the later write winning; a
+  score's `contents` whole, and on a conflict both kept, the second named by the existing rule
+  ("Sit 2"). Import, and any sync later, are `merge`.
+
+## Recording
+
+- A session begins when a score is played as the whole (Home's play, the editor's Play) and its
+  first run starts; striking a bell, or playing a child from its sheet, is a preview and is not kept.
+  Resume after Back continues the same session; Again starts a new one. No threshold.
+- Again (played through, the one button starts it over) closes the session complete and opens a
+  new one.
+- The open session is written at each stretch's start and end, and every 15 s while it plays
+  (IndexedDB). One unclosed whose last write is older than 30 s (not playing in another tab) ends
+  there, **interrupted**: never extended. The clock is passed in, so this is tested.
+- Sessions live in IndexedDB (`bellsilence-time`, beside `bellsilence-assets`), not localStorage;
+  export is the backup against a browser's eviction, so it comes early.
+- Undo is one stack: an entry is `{label, undo}`, so a session's Delete undoes as an edit does.
+- Words taken in code first: the player's `Run` (a stretch of playback) becomes `Stretch`, since
+  "run" is a repeat's iteration in the layout; breathing.ts's `Session` (the breath and heart toggles)
+  becomes `SessionChoices`.
+
+## Time (the one new page)
+
+- **Time** is a page beside the editor and the player, opened from Home's header (a quiet control,
+  not a tab bar). One space forward in time: earlier above (left), later below (right), never
+  reversed; it opens at **Now** (a line across), a little past the middle so recent days show.
+  Scrolled away, a quiet **Now** returns.
+- Days are the score's boxes: a day is a group with its date on the time side, its sessions on the
+  line at their civil times, each in the practice's glyph disc, name and time played on the
+  descriptive side. Empty days are the line. Before Now, sessions are **solid** (the actual form);
+  after it, intentions' occurrences are **outlined** (the potential form). Selection keeps its one
+  look, and neither form looks disabled or rewarded. ("Solid", not "filled": fill is taken.)
+- A session's sheet: **Started** (a date and civil time), **Time played**, **Duration** (what was
+  asked; absent for an open piece), **How** (complete / stopped / interrupted: plain, never an
+  error), **Score** (opens it, if it is still there), and its played notation drawn solid, cut where
+  it stopped. Verb: Delete, with Undo.
+- **One notation:** the renderer draws a layout it is given (`renderNotation(store, layout, form)`),
+  not the editor's globals. A session draws its `played`; a day is laid out as a tree the same
+  renderer draws (a box per day; its sessions on the line at their civil times). No second
+  renderer, and no record kind among the score's kinds (a session cannot be placed).
+- The outlined form is ink, never sage (sage is selection).
+- **Scales** (later): day, week, month, year, behind one accessible control; past a day, a
+  day's sessions become one bar on the descriptive side whose length is time played; a range says
+  sessions, time played, and days with practice. No current or longest streak: a streak exists to
+  be broken (the brief's own §3.1), and days with practice says the same without a debt.
+
+## Intentions and reminders (later)
+
+- `+` on Time opens the catalog sheet (Practices); a tap places the practice on the viewed day,
+  and its sheet opens: Practice, At (the stepper pill: − 7:30am +, steps of 5m, typed with its
+  am/pm, since a bare 7:30 is a duration), Days (seven weekday chips; none and a date is once),
+  Remind me.
+- Past occurrences that were not played are not drawn: an intention passing is not a failure.
+  An intention never becomes a session; a session begun from its reminder remembers it.
+- Reminders are local notifications, native only (iOS now): gentle words ("A moment of
+  stillness?"), never escalating. iOS keeps 64 pending; a repeating weekday trigger is one each, so
+  about nine every-day intentions fit, and the sheet says so when it is reached. The web cannot keep
+  a reminder with the page closed, and says so instead of pretending.
+
+## A score's duration, honoured inside another (later)
+
+The brief's anchors ("a bell at 10m:00s whatever comes before") reduce to a hole closed: a nested
+score's `duration` is now ignored inside another (the parent's allocation decides), so one property
+means two things by position. The law: **a score's duration means one thing everywhere**: exact or a
+range is its time; fill is the time its place gives it. Then "at 10m" is a 10m score followed by the
+bell, and the brief's constraint solver is the layout that exists; a conflict is the existing
+"needs at least" bar. The editor's sugar: a stamp offers "Starts at 10m:00s", which wraps what comes
+before into a score of that duration (Unwrap undoes it). No Placement mode, no anchor property. The
+score root's default becomes fill, with a migration so user scores that rely on the inherited 20m
+keep it; a layout snapshot test proves the built-ins unchanged.
+
+## Health (later)
+
+The app's records are the authority for its own sessions; Apple Health is a sink, and a view of
+others' records. Write first: one mindful sample per run, its sync identifier the session id
+(idempotent). Then read others' mindful samples into Time, outlined by their source, never stored
+or synced (Apple forbids health data in iCloud and restricts its disclosure, so health-derived sync
+is out of scope, not pending). The watch writes its own samples; the phone sees them through the
+read, deduped by session id: no watch history channel. Android Health Connect is a named hole.
+
+## Sync (only if wanted)
+
+First, **Export everything** and **Import** (Home's ⋯ menu): one file, merged in. Then a folder
+(iCloud Drive or any synced folder) that each device merges with: travel with you, no account, no
+server, the person's own storage. A server and sign-in only if adoption ever pays for them, and then
+the same `merge` over another transport. The brief's Supabase, providers, identity linking, device
+enrollment and E2E key design are deferred whole: each brings obligations (in-app account deletion,
+a privacy policy, provider parity, a free tier that pauses) that a local-first app does not need yet.
+
+## Where this departs from the brief, and why
+
+- **Cut:** streaks (they are a debt); a calendar grid (a second view of the same data); the
+  schematic/proportional switch (scale decides it); a Connections destination (one Health switch and
+  Export/Import until there is sync); intention Name; "Repeat: Every day" (Repeat is a count; Days is
+  its own row); Placement/anchor (the duration law); the performed-event journal (`realize`); health
+  import into storage (read-through); the server.
+- **Deferred:** the drag ruler and snapping (placing is timestamp-first, then the ruler calls the
+  same placing); continuous zoom (four scales first); Android health; sync.
+- **Kept, decided:** a position under a minute keeps its colon (`0m:08s`): the brief's table shows
+  `8s`, but its own rule says the colon is what tells a position from a duration. A range is typed
+  with a dash and drawn with an arrow, as it already is (`20–30m` shows `20 → 30m`); dates too
+  (`Nov 28 → Dec 4`): one range notation.
+
+## Phases (each ships whole)
+
+1. **Remembered sessions and Time.** The renames (Stretch, SessionChoices); the Session record in
+   `bellsilence-time` with tombstones and an injected clock; the recorder (opens at the first
+   stretch, appends, checkpoints, Close stopped, Resume continues, Again new, interrupted); the
+   played layout saved; `renderNotation` given its layout, store and form, the day drawn through
+   it; civil time and date; the toast's position said as a position; the Time page (PAGES, Home's
+   control, days, Now, sessions solid); the session sheet; Delete with Undo through one stack; tests
+   of the recorder (fake clock), interrupted, and the played layout's round trip.
+2. **Export everything / Import** through `merge`.
+3. **The duration law** and "Starts at".
+4. **Intentions** and iOS reminders.
+5. **Scales** and range totals.
+6. **Apple Health**: write, then read-through; the watch's sessions.
+7. **Folder sync.**
+8. The ruler and drag; corrections and entries by hand.
+
+## Language check
+
+- **Words (phase 1):** new: Time, Now; Started, Time played, How and its complete / stopped /
+  interrupted (complete is the Lock Screen's word already); solid and outlined (the two forms;
+  "solid" in code, never "filled"); stretch (code). Kept: session, Duration, Score, Delete, Undo,
+  fill, ∞. Later phases: intention, At, Days, Remind me (4). Rejected: Placement, anchor,
+  realization, aggregate, streak, Connections, intention Name, Asked, Repeat for a calendar.
+- **Kinds:** the score kinds are unchanged. Session and intention are records with every verb a
+  record needs (open its sheet, Delete, Undo), and are not placeable, on purpose.
+- **Kernel:** no change to `layout`; new functions `occurrences` and `merge` (later). The duration
+  law removes a meaning instead of adding one.
+- **Second paths removed:** a journal beside the layout; an override beside own values; a mode
+  beside nesting; a health store beside the read; a watch channel beside Health.
+- **Holes:** closed: a nested score's duration ignored by position. Opened, named: reminders native
+  only (iOS cap 64); no Android health; no drag ruler before phase 8; a played layout's missing
+  asset; an intention for "any practice" opens Home; the watch's own sessions unrecorded until
+  phase 6; civil times in 12-hour form only (24-hour locales later); phase 3's fill default makes
+  Home's + create pieces unless + sets a duration; phase 4's intention instances are roots for
+  `collect`.
+
+## Review (orin): approved with changes, taken
+
+Ten changes, all taken above: keep the played layout, not a seed (layout will change, the past must
+not); `stretch`, since `run` is a repeat's; breathing's `Session` renamed; which parts of a session
+change, and Again; tombstones and one undo stack in phase 1; interrupted only past 30 s (two tabs);
+the renderer given its layout (most of phase 1); Duration not Asked, Score not Practice, and the
+sheet's words listed; range notation settled (drawn with an arrow, as the grammar says);
+`bellsilence-time`, and At for an intention's time. Also: the toast said a position as a duration
+(fixed), a civil time always carries am/pm, Duplicate dropped (never specified).

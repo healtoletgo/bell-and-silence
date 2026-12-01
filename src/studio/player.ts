@@ -573,7 +573,7 @@ export function closePlayer(): void {
   const at = p && p.state !== 'preparing' ? posOf(p) : 0;
   if (p && at > 1 && at < p.L.length - 1) {
     const left: Left = { id: p.id, L: p.L, patches: p.patches, at };
-    toast(`Session ended at ${K.fmtSeconds(Math.round(at))}.`, {
+    toast(`Session stopped at ${K.fmtClock(at)}.`, {
       label: 'Resume',
       run: () => {
         openPlayer(left).catch((err: unknown) => fail('resume this', err));
