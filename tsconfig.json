@@ -25,5 +25,5 @@
     "noUncheckedSideEffectImports": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "scripts", "tests", "capacitor.config.ts"]
+  "include": ["src", "scripts", "tests", "capacitor.config.ts", "desktop"]
 }

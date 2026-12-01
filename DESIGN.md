@@ -1624,3 +1624,16 @@ Asked: the Live Activity (Lock Screen, Dynamic Island expanded) gets the session
 ### As built
 As reviewed. iOS 17+ shows the button on the Lock Screen and in the expanded Dynamic Island.
 Verified: it compiles (app and widget). Not verified: pressing it on a device.
+
+## The app on the desktop (2026-11-30)
+Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
+(type-checked and linted), packaged by scripts/desktop.ts:
+`npm run desktop` runs it here; `npm run desktop -- mac` makes dist/desktop/*.dmg and *-mac.zip
+(Apple silicon); `npm run desktop -- win` makes the Windows x64 installer (Setup .exe) and a zip,
+from a Mac (unsigned, the .exe's details left as Electron's: both need Windows tools).
+The window is sandboxed (no Node in the page); links out open in the browser; the menu is the
+platform's own without Undo and Redo, so ⌘Z / Ctrl+Z reach the app's Undo. Nothing in src knows
+it is here (native.ts finds no Capacitor plugin and does nothing). No new word, so no orin review.
+Verified: the Mac app opens on Home with every practice and no error. Not verified: the Windows
+app on Windows. Not yet: signing and notarising (the Mac app is signed ad hoc, so another Mac's
+Gatekeeper refuses it until it is notarised), an app icon (Electron's for now).
