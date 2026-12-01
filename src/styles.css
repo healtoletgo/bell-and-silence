@@ -666,6 +666,10 @@ td.acts {
 }
 .ehead > .shead .glyph {
   margin: 0 4px 0 0;
+  /* the header's controls are one size: Back, this, More and Play are all a button's 44px; Play
+     says it is the one to press by its colour, not by its size */
+  width: 44px;
+  height: 44px;
 }
 .ehead > .shead h3,
 .ehead > .shead .sname {
@@ -697,15 +701,6 @@ td.acts {
   max-width: 720px;
   padding-top: 0;
 }
-/* where the header sits in the title band (the desktop app), Play is too big for its line: it
-   hangs from it, down beside the notes, which keep clear of it. Elsewhere these are all 0. */
-.ehead > .shead > .play {
-  align-self: flex-start;
-  margin: calc(4 * var(--in-band)) 0 calc(-16 * var(--in-band));
-}
-.ehead > .notesline {
-  padding-right: calc(64 * var(--in-band));
-}
 @media (max-width: 600px) {
   /* narrow: the properties and notes start at the edge, under Back */
   .ehead {
@@ -722,8 +717,8 @@ td.acts {
 .play {
   /* never squeezed by a crowded header: it stays round */
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: var(--button);
@@ -739,8 +734,8 @@ td.acts {
 }
 .play svg,
 .fab svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
 }
 .canvas {
   position: relative;
@@ -1096,10 +1091,11 @@ body.dragging {
 }
 .fab {
   position: fixed;
-  right: max(var(--edge), env(safe-area-inset-right, 0px));
-  bottom: calc(var(--edge) + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
+  /* in the desktop app's window, the window's controls' 20px from its edges, as the header's right */
+  right: max(var(--edge), env(safe-area-inset-right, 0px), calc(20 * var(--in-band)));
+  bottom: max(calc(var(--edge) + env(safe-area-inset-bottom, 0px)), calc(20 * var(--in-band)));
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: var(--button);
