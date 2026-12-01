@@ -5,6 +5,8 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var library: Library
+    /** The row at the top: each new one clicks, as a list does under the crown. */
+    @State private var top: String?
     var body: some View {
         NavigationStack {
             // as the app's Home: the mark and the name, which scroll away; then each section, its
@@ -52,6 +54,18 @@ struct HomeView: View {
                     }
                 }
                 .padding(.horizontal, 4)
+                .scrollTargetLayout()
+            }
+            // the crown moves row by row, and each row it reaches clicks
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $top)
+            .sensoryFeedback(.selection, trigger: top)
+            // under the clock nothing shows: what has scrolled past a held title never shows above it
+            .overlay(alignment: .top) {
+                GeometryReader { g in
+                    Color.black.frame(height: g.safeAreaInsets.top).offset(y: -g.safeAreaInsets.top)
+                }
+                .allowsHitTesting(false)
             }
             .navigationDestination(for: Practice.self) { p in PracticeView(practice: p) }
         }
