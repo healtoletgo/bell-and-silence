@@ -1717,7 +1717,8 @@ body.dragging {
 .player .px {
   color: var(--w-ink, #f7f2e6);
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  /* in a desktop window's title band, on its row (beside the window's buttons) */
+  top: max(calc(12px + env(safe-area-inset-top, 0px)), var(--bar-row));
   left: max(14px, env(safe-area-inset-left, 0px), var(--bar-left));
   z-index: 3;
 }
@@ -1729,9 +1730,16 @@ body.dragging {
 }
 .player .pname {
   position: absolute;
-  top: calc(24px + env(safe-area-inset-top, 0px));
-  left: 0;
-  right: 0;
+  top: max(calc(24px + env(safe-area-inset-top, 0px)), calc(var(--bar-row) + 14px));
+  /* centred, and clear of Back and of a window's buttons on either side: the same room both sides */
+  --pclear: calc(max(14px, env(safe-area-inset-left, 0px), var(--bar-left), var(--bar-right)) + 52px);
+  left: var(--pclear);
+  right: var(--pclear);
+  /* one line: cut short (…) where there is not room for it */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
   text-align: center;
   font-family: var(--f-display);
   font-weight: 500;
@@ -2115,7 +2123,7 @@ body.dragging {
   padding: 0;
   border: 0;
   position: absolute;
-  top: calc(52px + env(safe-area-inset-top, 0px));
+  top: max(calc(52px + env(safe-area-inset-top, 0px)), calc(var(--bar-row) + 52px));
   left: 50%;
   translate: -50% 0;
   display: flex;
