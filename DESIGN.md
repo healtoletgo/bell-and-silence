@@ -1809,8 +1809,10 @@ what the kernel cannot already say.
   sessions every minute draw as one stroke and only the label tells them apart (zoom separates).
 - Time's line is time itself, without end: it runs from edge to edge, and what is on it sits in the
   middle (a score's line is a closed interval: it begins and ends at its outer events).
-- The session sheet takes a group: its head names them (the shared name, or the count), says when
-  (Today, 1pm to 1:58pm) and the time played as the figure; a group's body is its own stretch of
+- The session sheet takes a group: its head names them (the shared name, or the count) and the time
+  played as the figure; a session's head says when in words (Today, 11:38am), a group's leaves it to
+  its line (Shawn: date and times shown, not said: the line names its date where it begins, the
+  ruler its times); a group's body is its own stretch of
   Time's line, down the sheet, zoomed until its sessions are labelled apart (Shawn: the same line, not
   a list; the ruler names minutes at that scale by the same rule), and picking a label narrows the
   sheet to it, Back returning to the group. Delete (⋯) takes

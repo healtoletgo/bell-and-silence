@@ -145,6 +145,15 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       // across: above the line, centred on its tick (a date starts at it); down: left of the line
       across ? (cls === 'tday' ? 'translate(4px, -100%)' : 'translate(-50%, -100%)') : 'translate(-100%, -50%)',
     );
+  // a stretch of the line that begins after a midnight names its date where it begins, so the
+  // date is on the line however far it is zoomed
+  if (v.window && at(midnight(start) + DAY_MS) > 40)
+    place(
+      el('div', 'tday', dateSaid(start, v.now)),
+      0,
+      cross - (across ? 20 : 12),
+      across ? 'translate(4px, -100%)' : 'translate(-100%, 0)',
+    );
   for (let day = midnight(start); day < end; day = midnight(day + DAY_MS + DAY_MS / 2)) {
     if (day >= start) {
       tick(at(day), 16, INK);

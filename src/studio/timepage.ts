@@ -173,7 +173,8 @@ function renderSessionSheet(): void {
     }),
   );
   sheet.appendChild(head);
-  sheet.appendChild(timeEl('p', 'swhen', whenSaid(these, Date.now())));
+  // a session says when in words; a group's when is its line's to show (its date, its ruler)
+  if (s) sheet.appendChild(timeEl('p', 'swhen', whenSaid(these, Date.now())));
   // how long, as one figure; a session's ask and ending only when it did not end as asked (a
   // group's count is its label's and its list's to say)
   const figure = el('div', 'sfigure');
