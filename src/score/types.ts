@@ -61,6 +61,12 @@ export interface Props extends Shaping {
   contents: string[];
   repeat: Repeat;
 }
+/** A heart that beats, as heartOf gives it: beats a minute, variability (ms), coherence with the breath (0..1). */
+export interface Heart {
+  rate: number;
+  variability: number;
+  coherence: number;
+}
 export type PropKey = keyof Props;
 export type Own = Partial<Props>;
 

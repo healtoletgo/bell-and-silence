@@ -317,7 +317,7 @@ function renderControls(): void {
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
 }
 
-/** The last event of a kind reached: a text, an image or a breath lasts until the next of its kind. */
+/** The last event of a kind reached: a text, an image, a breath or a heart lasts until the next of its kind. */
 function lastAt(p: Playing, pos: number, kind: 'text' | 'image' | 'breath' | 'heart'): number {
   let found = -1;
   p.L.events.forEach((ev, i) => {

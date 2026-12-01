@@ -287,3 +287,22 @@ test('the player body keeps time at any frame rate', async () => {
     Object.assign(session, was);
   }
 });
+
+test('a heartbeat volume kept before hearts (version 1) is dropped; the others are kept', async () => {
+  const kept = JSON.stringify({ bells: -3, breath: -9, heart: -40 });
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: () => kept, setItem: () => undefined },
+  });
+  try {
+    // a fresh copy of the module, reading these kept volumes
+    const A = (await import(`../src/bells/audio.ts?v1=${Date.now()}`)) as typeof import('../src/bells/audio.ts');
+    assert.equal(A.volume('bells'), -3);
+    assert.equal(A.volume('breath'), -9);
+    assert.equal(A.volume('heart'), -12, 'the old kept-off heartbeat gives way to the new default');
+  } finally {
+    if (was) Object.defineProperty(globalThis, 'localStorage', was);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+});

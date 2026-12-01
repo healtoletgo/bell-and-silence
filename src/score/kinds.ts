@@ -137,15 +137,6 @@ export function patternOf(p: {
   const q = { inhale: p.inhale ?? 0, holdIn: p.holdIn ?? 0, exhale: p.exhale ?? 0, holdOut: p.holdOut ?? 0 };
   return q.inhale <= 0 && q.exhale <= 0 ? null : q;
 }
-/** A heart's settings; null when it is no heartbeat (a rate of 0, the one rule). */
-export function heartbeatOf(p: {
-  rate: number | undefined;
-  variability: number | undefined;
-  coherence: number | undefined;
-}): { rate: number; variability: number; coherence: number } | null {
-  const rate = p.rate ?? 0;
-  return rate <= 0 ? null : { rate, variability: p.variability ?? 0, coherence: p.coherence ?? 0 };
-}
 /** Which form a duration is. */
 export const formOf = (len: Duration): DurationForm =>
   len === 'fill' ? 'fill' : len.min === len.max ? 'exact' : 'between';

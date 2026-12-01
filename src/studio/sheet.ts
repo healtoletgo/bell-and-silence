@@ -74,7 +74,7 @@ export function renderCatalogList(): void {
       silence: { title: 'A new silence', tap: () => addFromCatalog('silence') },
       piece: { title: 'A new piece, here', tap: () => addFromCatalog('score:new-piece') },
       practice: { title: 'A new practice, here', tap: () => addFromCatalog('score:new-practice') },
-      breath: { title: 'New breathing', tap: () => addFromCatalog('breath') },
+      breath: { title: 'A new breath', tap: () => addFromCatalog('breath') },
       heart: { title: 'A new heart', tap: () => addFromCatalog('heart') },
       text: { title: 'Your own text', tap: () => addFromCatalog('text') },
       image: { title: 'Your own images', tap: () => addFromCatalog('image') },
@@ -170,10 +170,11 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   exhale: phaseEditor('exhale', 'Breathe out'),
   holdOut: phaseEditor('holdOut', 'Hold, empty'),
   voice: voiceEditor,
-  // a heart's rate: none (all the way down), else 40 to 130 a minute
+  // a heart's rate: 40 to 130 a minute; all the way down (39 on the slider, never stored) is 0, no
+  // heartbeat, as the built-in No heartbeat is
   rate: (c) => {
     const v = K.resolve(S, c.id, 'rate') ?? 0;
-    const text = (x: number): string => (x < 40 ? 'none' : `${x} a minute`);
+    const text = (x: number): string => (x < 40 ? 'none' : `${x}/min`);
     sliderRow(c, 'Rate', 'rate', text, [39, 130, 1], v < 40 ? 39 : v, (x) =>
       c.edit((oid) => K.set(S, oid, 'rate', x < 40 ? 0 : x)),
     );
@@ -199,7 +200,8 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
       (x) => `${Math.round(x * 100)}%`,
       [0, 1, 0.05],
       v,
-      (x) => c.edit((oid) => K.set(S, oid, 'coherence', x)),
+      // kept in twentieths, so the 0.05 steps leave no float noise in the store
+      (x) => c.edit((oid) => K.set(S, oid, 'coherence', Math.round(x * 20) / 20)),
     );
   },
 };

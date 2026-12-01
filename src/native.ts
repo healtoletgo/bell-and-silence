@@ -33,7 +33,8 @@ interface Struck {
   force: number;
 }
 /** What a practice on the watch plays, in the layout's own shape: bells at their times, and the breath it guides, the
- *  text it shows and the scene it shows, each lasting until the next of its kind (a breath of null guides none). */
+ *  text it shows and the scene it shows, each lasting until the next of its kind (a breath of null guides none).
+ *  Hearts are not sent: the watch plays none (a named hole, DESIGN.md: Hearts). */
 type WatchEvent =
   | ({ t: number; kind: 'bell' } & Struck)
   | { t: number; kind: 'breath'; pattern: ReturnType<typeof K.breathOf> }

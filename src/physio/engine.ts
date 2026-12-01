@@ -549,8 +549,9 @@ export class Body {
   /** for the checks: the intervals between beats of the last 320 s */
   readonly intervals: Interval[] = [];
   /**
-   * for the checks: set values, or give them back to the body with null. Throws on a value
-   * outside its range, setting none. The app guides only the pattern (setPattern).
+   * Set values, or give them back to the body with null. Throws on a value outside its range,
+   * setting none. The app guides the pattern (setPattern) and sets the heart (meanRate, rmssd,
+   * coherence, from a placed heart); the checks set anything.
    */
   set(values: Given): void {
     const keys = Object.keys(values) as (keyof Settings)[];
