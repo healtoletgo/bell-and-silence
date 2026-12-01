@@ -44,10 +44,22 @@ struct Practice: Decodable, Identifiable, Hashable {
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 
-struct Bell: Decodable, Identifiable {
+struct Bell: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
+    let notes: String
     let bell: String
+    private enum Keys: String, CodingKey { case id, name, notes, bell }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        // a catalog kept from before bells had notes reads as none
+        notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        bell = try c.decode(String.self, forKey: .bell)
+    }
+    static func == (a: Bell, b: Bell) -> Bool { a.id == b.id }
+    func hash(into h: inout Hasher) { h.combine(id) }
 }
 
 /** A star of the real sky, as the app draws it: x, y −1..1 of half the longer side (y up), radius, brightness, colour. */
@@ -134,6 +146,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     }
     /** A failure, shown on the watch: what could not be done, and why. */
     func report(_ doing: String, _ error: Error) {
-        DispatchQueue.main.async { self.problem = "Could not \(doing): \(error.localizedDescription)." }
+        let reason = error.localizedDescription.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        DispatchQueue.main.async { self.problem = "Could not \(doing): \(reason)." }
     }
 }

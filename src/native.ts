@@ -36,7 +36,7 @@ interface Catalog {
   /** the real stars, as every sky in the app draws them (stars.ts) */
   stars: ReturnType<typeof chart>;
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[] }[];
-  bells: { id: string; name: string; bell: string }[];
+  bells: { id: string; name: string; notes: string; bell: string }[];
 }
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
@@ -83,7 +83,8 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
   const bells: Catalog['bells'] = [];
   for (const id of listed) {
     const kind = K.kindOf(S, id);
-    if (kind === 'bell') bells.push({ id, name: K.displayName(S, id), bell: soundOf(id) });
+    if (kind === 'bell')
+      bells.push({ id, name: K.displayName(S, id), notes: K.resolve(S, id, 'notes') ?? '', bell: soundOf(id) });
     if (kind !== 'score' || K.isPiece(S, id)) continue;
     const L = K.layout(S, id, durationOf(id), K.BY_CHANCE);
     if (!L.fits || L.length <= 0) continue;

@@ -51,8 +51,10 @@ struct PressButton: View {
             let playing = state == .playing
             Button(intent: Press(to: (playing ? SessionState.paused : .playing).rawValue)) {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .foregroundStyle(Brand.buttonInk)
             }
-            .tint(Brand.sage)
+            .buttonStyle(.borderedProminent)
+            .tint(Brand.button)
             .accessibilityLabel(playing ? "Pause" : "Resume")
         }
     }

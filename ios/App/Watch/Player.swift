@@ -8,6 +8,8 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
     let practice: Practice
     private let library: Library
     @Published private(set) var state: SessionState = .playing
+    /** what has gone wrong while it plays, said on the player (it plays on) */
+    @Published private(set) var problem: String?
     private var started = Date()
     private var held: Double = 0
     private var next = 0
@@ -112,8 +114,10 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
     func extendedRuntimeSession(_ s: WKExtendedRuntimeSession, didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {
         // ended by the person (none) or because it was done (sessionInProgress is another starting): not failures
         guard reason != .none, reason != .sessionInProgress else { return }
-        library.report("keep the practice running when the screen is down", error ?? NSError(
-            domain: "WKExtendedRuntimeSession", code: reason.rawValue,
-            userInfo: [NSLocalizedDescriptionKey: "watchOS ended it (\(reason.rawValue))"]))
+        // the practice plays on while the screen is up; said here, where it matters, with watchOS's reason
+        let why = error.map { e in "\((e as NSError).domain) \((e as NSError).code)" } ?? "reason \(reason.rawValue)"
+        DispatchQueue.main.async {
+            self.problem = "Keep your wrist raised: watchOS would not keep the practice running with the screen down (\(why))."
+        }
     }
 }

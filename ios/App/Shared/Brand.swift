@@ -10,6 +10,9 @@ enum SessionState: String, Codable, Hashable {
 enum Brand {
     static let sage = Color(red: 0.48, green: 0.56, blue: 0.39)
     static let gilded = Color(red: 0.84, green: 0.65, blue: 0.29)
+    /** the primary button on a dark ground, as Night draws it (--button #b5c391, its ink --sage-ink #1d241b) */
+    static let button = Color(red: 0.71, green: 0.76, blue: 0.57)
+    static let buttonInk = Color(red: 0.11, green: 0.14, blue: 0.11)
 }
 
 /** Seconds as a clock: 4:05, or 1:02:05 past an hour. */

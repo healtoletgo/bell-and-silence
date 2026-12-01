@@ -21,12 +21,7 @@ struct HomeView: View {
                     }
                     Section("Bells") {
                         ForEach(c.bells) { b in
-                            Button {
-                                Sound.shared.play(b.bell, from: library)
-                            } label: {
-                                Label(b.name, systemImage: "play.fill")
-                            }
-                            .accessibilityLabel("Play \(b.name)")
+                            NavigationLink(value: b) { Text(b.name) }
                         }
                     }
                 } else {
@@ -36,6 +31,7 @@ struct HomeView: View {
             }
             .navigationTitle("Bell & Silence")
             .navigationDestination(for: Practice.self) { p in PracticeView(practice: p) }
+            .navigationDestination(for: Bell.self) { b in BellView(bell: b) }
         }
     }
 }
@@ -54,12 +50,37 @@ struct PracticeView: View {
                     playing = true
                 } label: {
                     Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity)
+                        .foregroundStyle(Brand.buttonInk)
                 }
-                .tint(Color(red: 0.25, green: 0.33, blue: 0.23))
+                // the one thing to do here: filled and bright, as the app's Play is at night
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.button)
             }
         }
         .fullScreenCover(isPresented: $playing) {
             PlayerView(player: Player(practice, library: library), stars: library.catalog?.stars ?? [])
+        }
+    }
+}
+
+/** A bell, as a practice is shown: its name, its notes, and Strike, the one thing to do. */
+struct BellView: View {
+    @EnvironmentObject var library: Library
+    let bell: Bell
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(bell.name).font(.headline)
+                if !bell.notes.isEmpty { Text(bell.notes).font(.footnote) }
+                Button {
+                    Sound.shared.play(bell.bell, from: library)
+                } label: {
+                    Label("Strike", systemImage: "bell.fill").frame(maxWidth: .infinity)
+                        .foregroundStyle(Brand.buttonInk)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.button)
+            }
         }
     }
 }
@@ -77,12 +98,17 @@ struct PlayerView: View {
                         player.togglePause()
                     } label: {
                         Image(systemName: player.state == .playing ? "pause.fill" : "play.fill")
+                            .foregroundStyle(Brand.buttonInk)
                     }
                     .accessibilityLabel(player.state == .playing ? "Pause" : "Resume")
                     .disabled(player.state == .complete)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Brand.button)
                     .frame(width: 56)
                     Text(said).font(.footnote).monospacedDigit().foregroundStyle(.white.opacity(0.85))
+                    if let problem = player.problem {
+                        Text(problem).font(.caption2).multilineTextAlignment(.center).foregroundStyle(Brand.gilded)
+                    }
                 }
             }
         }
