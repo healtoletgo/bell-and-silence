@@ -3,7 +3,7 @@
 // practice or a bell; a session's page, to see what played and write about it. Intentions (outlined,
 // after Now) come later: DESIGN.md, "Home".
 import { builtins } from '../catalog.ts';
-import { $, CALM_MS, el, fail, revealIn, timeEl } from '../dom.ts';
+import { $, CALM_MS, el, fail, reducedMotion, revealIn, shownOf, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -16,7 +16,7 @@ import { landscape, renderNotation } from './notation.ts';
 import { lastPlayed, playerOpen } from './player.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { baseOf, doc, isDraft, pushUndo, S } from './store.ts';
-import { drawTimeline, groupSaid, spans, whenSaid } from './timeline.ts';
+import { drawTimeline, groupSaid, NOW_GAP, spans, whenSaid } from './timeline.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -105,6 +105,71 @@ export function noteLineScroll(): void {
   const c = $('timeCanvas');
   const centre = drawnAcross ? c.scrollLeft + c.clientWidth / 2 : c.scrollTop + c.clientHeight / 2;
   middle = (centre - nowAt) / drawnDayPx;
+  placeToNow();
+}
+/** Now's mark on the line, as last drawn. */
+const nowMark = (): Element | null => document.querySelector('#timeNotation .tnow');
+/** Go to Now: Now in the middle of what shows of the line. */
+export function goToNow(): void {
+  revealIn($('timeCanvas'), nowMark(), [$('homeSheet')]);
+}
+let toNowHide = 0;
+/** Go to Now placed again once the sheet has settled (its room eases in). */
+let settled = 0;
+/**
+ * While Now's mark is out of what shows of the line, Go to Now waits at the edge on Now's side,
+ * across the line: a chevron toward Now, and Now. It fades in and out; gone, it is hidden.
+ */
+export function placeToNow(): void {
+  const b = $('toNow');
+  const mark = nowMark();
+  const room = shownOf($('timeCanvas'), [$('homeSheet')]);
+  const m = mark?.getBoundingClientRect();
+  const across = drawnAcross;
+  // the side Now lies on, or none while any of it shows
+  const side = !m
+    ? null
+    : across
+      ? m.right < room.left
+        ? 'left'
+        : m.left > room.right
+          ? 'right'
+          : null
+      : m.bottom < room.top
+        ? 'up'
+        : m.top > room.bottom
+          ? 'down'
+          : null;
+  if (!side || !m || ui.view !== 'home') {
+    if (!b.classList.contains('shown')) return;
+    b.classList.remove('shown');
+    clearTimeout(toNowHide);
+    toNowHide = window.setTimeout(
+      () => {
+        if (!b.classList.contains('shown')) b.hidden = true;
+      },
+      reducedMotion() ? 0 : 300,
+    );
+    return;
+  }
+  clearTimeout(toNowHide);
+  const home = $('home').getBoundingClientRect();
+  // across the line: Now's word stands NOW_GAP from it
+  const line = across ? m.bottom + NOW_GAP : m.right + NOW_GAP;
+  const EDGE = 12;
+  b.dataset['side'] = side;
+  if (across) {
+    b.style.top = `${line - home.top}px`;
+    b.style.left = side === 'left' ? `${room.left - home.left + EDGE}px` : `${room.right - home.left - EDGE}px`;
+  } else {
+    b.style.left = `${line - home.left}px`;
+    b.style.top = side === 'up' ? `${room.top - home.top + EDGE}px` : `${room.bottom - home.top - EDGE}px`;
+  }
+  if (b.hidden) {
+    b.hidden = false;
+    void b.offsetWidth;
+  }
+  b.classList.add('shown');
 }
 function reload(toNow = false): Promise<void> {
   return sessions()
@@ -220,6 +285,10 @@ export function renderHome(): void {
   // the place keeps its selection, so a return to it finds it as it was left
   notePlace({ view: 'home', sel: label()?.head ?? null });
   renderSheet();
+  // what shows of the line changes as the sheet comes and goes, with no scroll: Go to Now follows
+  requestAnimationFrame(placeToNow);
+  clearTimeout(settled);
+  settled = window.setTimeout(placeToNow, CALM_MS);
 }
 
 /**

@@ -8,6 +8,7 @@ export const IDS = {
   timeCanvas: 'div',
   timeNotation: 'div',
   homeSheet: 'aside',
+  toNow: 'button',
   ctop: 'div',
   csearch: 'input',
   clist: 'div',
@@ -216,12 +217,15 @@ export function fail(act: string, err: unknown, action?: Action): void {
 
 /** How long a panel takes to come in (the stylesheet's --calm), and a frame more. */
 export const CALM_MS = 600;
-/**
- * Scroll `target` into the middle of what shows of `scroller`: its own box, less whatever of it the
- * open panels cover. Left where it is when it already shows whole, with a little room around it.
- */
-export function revealIn(scroller: HTMLElement, target: Element | null, panels: readonly HTMLElement[]): void {
-  if (!target) return;
+/** A box on the screen. */
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+/** What shows of `scroller`: its own box, less whatever of it the open panels cover. */
+export function shownOf(scroller: HTMLElement, panels: readonly HTMLElement[]): Box {
   const box = scroller.getBoundingClientRect();
   let { left, top, right, bottom } = box;
   for (const p of panels) {
@@ -232,10 +236,19 @@ export function revealIn(scroller: HTMLElement, target: Element | null, panels: 
     if (r.top > top + 1 && r.left <= left + 1) bottom = Math.min(bottom, r.top);
     else if (r.left > left + 1) right = Math.min(right, r.left);
   }
+  return { left, top, right, bottom };
+}
+/**
+ * Scroll `target` into the middle of what shows of `scroller` (shownOf). Left where it is when it
+ * already shows whole, with a little room around it. Smooth, unless motion is reduced.
+ */
+export function revealIn(scroller: HTMLElement, target: Element | null, panels: readonly HTMLElement[]): void {
+  if (!target) return;
+  const { left, top, right, bottom } = shownOf(scroller, panels);
   const t = target.getBoundingClientRect();
   const ROOM = 24;
   const fits = (lo: number, hi: number, a: number, b: number): boolean => a >= lo + ROOM && b <= hi - ROOM;
   const dx = fits(left, right, t.left, t.right) ? 0 : (t.left + t.right) / 2 - (left + right) / 2;
   const dy = fits(top, bottom, t.top, t.bottom) ? 0 : (t.top + t.bottom) / 2 - (top + bottom) / 2;
-  if (dx || dy) scroller.scrollBy({ left: dx, top: dy, behavior: 'smooth' });
+  if (dx || dy) scroller.scrollBy({ left: dx, top: dy, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }

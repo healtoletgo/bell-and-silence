@@ -1789,7 +1789,9 @@ what the kernel cannot already say.
 - **Home is the line** (Shawn: "Time just is. You are here on the timeline, and that is the home
   page"): the sessions played, one space forward in time, earlier above (left), later below
   (right), never reversed; it opens at **Now**, a little past the middle of what shows of it, so
-  recent days show. Its head is the brand, small, Undo and day or night. There is no Time page and
+  recent days show. Scrolled away, a quiet **Go to Now** waits at the edge on Now's side (a chevron
+  toward it, and Now, in Now's blue); a tap puts Now in the exact middle of what shows (opening puts
+  it a little past the middle; every reveal of a place is instant when motion is reduced). Its head is the brand, small, Undo and day or night. There is no Time page and
   no hills: what you come back to is where you are.
 - **One sheet beside it.** Its floor is the **catalog**: the draft you were changing (Continue),
   then Practices (+ a new one) and Bells, each row with its sound at its right (Play, Strike); a tap

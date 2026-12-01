@@ -7,7 +7,7 @@ import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showEditor } from './edit.ts';
-import { installHome, lineAcross, noteLineScroll, redrawHome, renderHome, showHome } from './home.ts';
+import { goToNow, installHome, lineAcross, noteLineScroll, redrawHome, renderHome, showHome } from './home.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playState, strike } from './player.ts';
@@ -129,6 +129,7 @@ export function installStudio(): void {
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
+  $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
     renderThemeSwitch();

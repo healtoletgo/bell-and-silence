@@ -3003,3 +3003,71 @@ body::before {
     margin-right: auto;
   }
 }
+
+/* Go to Now: at the edge of what shows of the line, on Now's side, across the line; Now's own blue
+   and type, on a soft ground. It fades in and out (home.ts placeToNow) */
+.tonow {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--select) 22%, transparent);
+  color: var(--select);
+  font-family: var(--f-display);
+  font-size: var(--t-note);
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  white-space: nowrap;
+}
+.tonow.shown {
+  opacity: 1;
+}
+.tonow:hover {
+  background: color-mix(in srgb, var(--select) 10%, var(--bg));
+}
+.tonow svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tonow[data-side="up"] {
+  transform: translate(-50%, 0);
+}
+.tonow[data-side="down"] {
+  transform: translate(-50%, -100%);
+}
+.tonow[data-side="down"] svg {
+  transform: rotate(180deg);
+}
+.tonow[data-side="left"] {
+  transform: translate(0, -50%);
+}
+.tonow[data-side="left"] svg {
+  transform: rotate(-90deg);
+}
+.tonow[data-side="right"] {
+  transform: translate(-100%, -50%);
+  flex-direction: row-reverse;
+  padding: 4px 8px 4px 12px;
+}
+.tonow[data-side="right"] svg {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tonow {
+    transition: none;
+  }
+}

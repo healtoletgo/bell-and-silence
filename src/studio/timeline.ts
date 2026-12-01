@@ -74,6 +74,8 @@ export function whenSaid(g: readonly T.Session[], now: number): string {
   return `${day} to ${toDay === daySaid(from, now) ? '' : `${toDay}, `}${K.fmtCivil(new Date(to))}`;
 }
 
+/** How far Now's word stands from the line, on the time side. */
+export const NOW_GAP = 26;
 /** Draw the line; returns where Now is along it (pixels from its start), and its labels' groups. */
 export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } {
   const { box, across, dayPx } = v;
@@ -189,7 +191,12 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   // Now: a mark of its own, where it is on this stretch of the line
   if (nowAt >= 0 && nowAt <= length) {
     segment(P(nowAt, cross - 13), P(nowAt, cross + 13), 2.5, 'var(--select)');
-    place(el('div', 'tnow', 'Now'), nowAt, cross - 26, across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
+    place(
+      el('div', 'tnow', 'Now'),
+      nowAt,
+      cross - NOW_GAP,
+      across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
+    );
   }
   // none yet: what the line is for, said beside Now, where the first will be
   if (!v.sessions.length && !v.window)
