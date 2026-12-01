@@ -20,8 +20,6 @@ export interface Line {
   now: number;
   /** the label selected, by its first session's id: its group is taken from this drawing */
   selHead: string | null;
-  /** one session of it, picked from the sheet: only its mark is drawn selected */
-  one: string | null;
   /** across (landscape's way) or down */
   across: boolean;
   /** how long a day is along the line, in pixels: the scale (a day, a week... are other numbers) */
@@ -214,7 +212,8 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     }
   }
   const selGroup = groups.find((g) => g[0]?.id === v.selHead);
-  const selected = new Set(v.one ? [v.one] : (selGroup ?? []).map((x) => x.id));
+  // the label stays selected while one of its sessions is open in the sheet: that is inside it
+  const selected = new Set((selGroup ?? []).map((x) => x.id));
   // the marks: each stretch a thicker stroke, as long as it played, never too short to see
   for (const s of v.sessions) {
     const c = cross + (trackOf.get(s.id) ?? 0) * TRACK;
@@ -230,7 +229,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     if (!head) continue;
     const m = at(T.startedAt(head));
     const said = groupSaid(g);
-    const isSel = g === selGroup && !v.one;
+    const isSel = g === selGroup;
     const b = el('button', `tsession${isSel ? ' sel' : ''}`) as HTMLButtonElement;
     b.type = 'button';
     // the name in name type when they share one; the count and the time played in time type

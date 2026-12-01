@@ -27,6 +27,8 @@ let selHead: string | null = null;
 let shown: readonly T.Session[] | null = null;
 /** One of them, picked from the group's sheet: the sheet narrows to it */
 let one: T.Session | null = null;
+/** The sheet turning a page: into one of the group, or back to the group (drawn once, then null) */
+let turn: 'in' | 'back' | null = null;
 
 /** Open Time: read the sessions, then draw them, Now (the latest) in view. */
 export function openTime(): void {
@@ -111,12 +113,12 @@ export function renderTime(): void {
     sessions: shownSessions,
     now: Date.now(),
     selHead,
-    one: one?.id ?? null,
     across,
     // a day is about a screen along the line
     dayPx: drawnDayPx,
     // picked again, the label is let go; picked while one of it is open, the sheet returns to it
     pick: (head) => {
+      if (one && head === selHead) turn = 'back';
       selHead = head === selHead && !one ? null : head;
       one = null;
       render();
@@ -146,11 +148,19 @@ function renderSessionSheet(): void {
   const these = s ? [s] : g;
   const said = groupSaid(these);
   sheet.textContent = '';
+  // turning a page: what was there slides away the way the new page comes from
+  sheet.classList.remove('turnin', 'turnback');
+  if (turn) {
+    void sheet.offsetWidth;
+    sheet.classList.add(turn === 'in' ? 'turnin' : 'turnback');
+    turn = null;
+  }
   sheet.classList.add('session');
   const head = el('div', 'shead');
   if (s && g.length > 1)
     head.appendChild(
       iconButton('back', 'Back to the group', () => {
+        turn = 'back';
         one = null;
         render();
       }),
@@ -220,11 +230,11 @@ function renderSessionSheet(): void {
       sessions: g,
       now: Date.now(),
       selHead: null,
-      one: null,
       across: false,
       dayPx: perMs * DAY_MS,
       window: { from: from - pad, to: to + pad },
       pick: (id) => {
+        turn = 'in';
         one = g.find((x) => x.id === id) ?? null;
         render();
         revealLabel();

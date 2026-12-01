@@ -2972,3 +2972,30 @@ body::before {
   overflow: visible;
   margin-top: 8px;
 }
+
+/* the session sheet turning a page: into one of a group from the right, back to the group from the
+   left, as a place inside and a way back out */
+.sheet.session.turnin > * {
+  animation: pagein 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sheet.session.turnback > * {
+  animation: pageback 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes pagein {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+@keyframes pageback {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet.session.turnin > *,
+  .sheet.session.turnback > * {
+    animation: none;
+  }
+}
