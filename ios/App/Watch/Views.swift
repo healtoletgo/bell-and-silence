@@ -57,6 +57,8 @@ struct PracticeView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Brand.button)
             }
+            // the column is the screen's width, not its longest line's, so the button is too
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .fullScreenCover(isPresented: $playing) {
             PlayerView(player: Player(practice, library: library), stars: library.catalog?.stars ?? [])
@@ -82,6 +84,8 @@ struct BellView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Brand.button)
             }
+            // the column is the screen's width, not its longest line's, so the button is too
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
