@@ -1455,5 +1455,7 @@ about 90 stars to magnitude 4.5, each at its J2000 place (stereographic, east to
 brightness and its colour (B−V). They lie in four layers by their real distance (to 60, 250 and
 800 light years, and beyond), and the layers drift against each other, the nearest most: across
 over the practice, and slowly about. The constellations stay themselves; the sky has depth.
-The night sky of Circle (Home's practice scene) keeps its own seeded stars. No new word: a pure
-change of what a scene draws, so no orin review.
+Every sky draws these same stars, one renderer (`drawStars`, `starsAt`): the deep of Space and
+Earth, and the night of Hills, Mountains and Ocean (above the horizon, the low ones fainter; the
+Ocean's reflections are of them). No new word: a pure change of what a scene draws, so no orin
+review.

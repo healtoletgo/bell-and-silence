@@ -8,7 +8,8 @@ import { cssVar } from '../../dom.ts';
 import { smooth } from '../../engine/math.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { type Body, bodyAt, drawBody, drawPath, drawSky, drawStars, STARS, seeded } from './circle.ts';
+import { type Body, bodyAt, drawBody, drawPath, drawSky, drawStars, seeded } from './circle.ts';
+import { starsAt } from './stars.ts';
 
 const DEEP = rgb('#0b2c5e');
 const INDIGO = rgb('#1b2149');
@@ -122,17 +123,18 @@ function drawStarReflections(g: CanvasRenderingContext2D, s: Signals, horizon: n
   if (out <= 0.01) return;
   const a0 = g.globalAlpha;
   g.fillStyle = '#fff8e8';
-  for (let i = 0; i < STARS.length; i += 2) {
-    const st = STARS[i];
+  const shown = starsAt(s, horizon * 0.95);
+  for (let i = 0; i < shown.length; i += 2) {
+    const st = shown[i];
     if (!st) continue;
-    const y = surface + (horizon - st.y * horizon * 0.95) * SQUASH;
+    const y = surface + (horizon - st.y) * SQUASH;
     if (y > s.H) continue;
     const t = s.still ? 0 : s.now;
-    const a = out * 0.3 * (1 - st.y * 0.6) * (0.5 + 0.5 * Math.sin(t / 640 + st.ph * 5));
+    const a = out * 0.3 * st.a * (1 - st.low * 0.6) * (0.5 + 0.5 * Math.sin(t / 640 + st.ph * 5));
     if (a <= 0.01) continue;
     const w = 2 + st.r * 3;
     g.globalAlpha = a0 * a;
-    g.fillRect(st.x * s.W - w / 2 + 2.5 * Math.sin(t / 1300 + st.ph), y, w, 1);
+    g.fillRect(st.x - w / 2 + 2.5 * Math.sin(t / 1300 + st.ph), y, w, 1);
   }
   g.globalAlpha = a0;
 }

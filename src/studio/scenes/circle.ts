@@ -11,6 +11,7 @@ import { DARK, LIGHT } from '../legible.ts';
 import { drawMoon, litFraction } from '../moon.ts';
 import type { Signals } from '../scene.ts';
 import { contrast, css, mix, type Palette, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
+import { drawStars as drawRealStars } from './stars.ts';
 
 /** The sky's own palette: a luminous blue, not the theme's. */
 export const SKY: Palette = {
@@ -155,27 +156,11 @@ export function seeded(seed: number): () => number {
     return n / 2147483647;
   };
 }
-/** The same stars every time (a fixed seed): x, y (0 top .. 1 the horizon), radius, twinkle phase. */
-export const STARS = (() => {
-  const next = seeded(7);
-  return Array.from({ length: 160 }, () => ({ x: next(), y: next() ** 1.4, r: 0.4 + next() * 1.1, ph: next() * 7 }));
-})();
-/** The stars, `out` 0..1 of the way out; lower ones come out last, and each twinkles a little. */
+/** The real stars over the sky, `out` 0..1 of the way out; the low ones show less, and now and then one falls. */
 export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
   if (out <= 0.01) return;
-  const ms = s.still ? 0 : s.now;
-  g.fillStyle = '#fff8e8';
-  const a0 = g.globalAlpha;
-  for (const st of STARS) {
-    const a = out * (1 - st.y * 0.6) * (0.75 + 0.25 * Math.sin(ms / 900 + st.ph * 3));
-    if (a <= 0.01) continue;
-    g.globalAlpha = a0 * a;
-    g.beginPath();
-    g.arc(st.x * s.W, st.y * horizon * 0.95, st.r, 0, 7);
-    g.fill();
-  }
+  drawRealStars(g, s, horizon * 0.95, out, 0.6);
   if (!s.still && out > 0.35) drawShootingStar(g, s, horizon, out);
-  g.globalAlpha = a0;
 }
 /** How long a shooting star's slot is, and how long one takes to cross, in ms. */
 const METEOR_SLOT = 9000;

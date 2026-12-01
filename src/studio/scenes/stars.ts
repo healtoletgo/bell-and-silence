@@ -179,31 +179,58 @@ function driftAt(progress: number, ms: number): { x: number; y: number } {
   return { x: (progress - 0.5) * 2 + 0.35 * Math.sin(t / 97), y: 0.45 * Math.sin(t / 131 + 1) };
 }
 
-/** The stars, drawn over the deep's dark: each layer drifted by its own share, the near most. */
-export function drawStars(
-  g: CanvasRenderingContext2D,
-  s: { W: number; H: number; progress: number; now: number; still: boolean },
-): void {
-  const { W, H } = s;
-  const a0 = g.globalAlpha;
-  const half = Math.max(W, H) / 2;
-  const short = Math.min(W, H);
-  const ms = s.still ? 0 : s.now;
-  const d = driftAt(s.progress, ms);
+/** What the stars are drawn from: the frame's width, the moment and the practice. */
+interface When {
+  W: number;
+  progress: number;
+  now: number;
+  still: boolean;
+}
+/** A star where it shows now, in a sky `h` high: x, y, and `low` (0 at the top of the sky, 1 at its foot). */
+export interface Shown {
+  x: number;
+  y: number;
+  low: number;
+  r: number;
+  a: number;
+  fill: string;
+  ph: number;
+}
+/** Each star where it shows now, in a sky the frame's width and `h` high: each layer drifted by its own share, the near most. */
+export function starsAt(s: When, h: number): Shown[] {
+  const { W } = s;
+  const half = Math.max(W, h) / 2;
+  const short = Math.min(W, h);
+  const d = driftAt(s.progress, s.still ? 0 : s.now);
+  const out: Shown[] = [];
   for (const st of READY) {
     const x = W / 2 + st.x * half + d.x * st.drift * short;
-    const y = H / 2 - st.y * half + d.y * st.drift * short;
-    if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
-    g.globalAlpha = a0 * st.a * (0.85 + 0.15 * Math.sin(ms / 1300 + st.ph * 3));
+    const y = h / 2 - st.y * half + d.y * st.drift * short;
+    if (x < -4 || y < -4 || x > W + 4 || y > h + 4) continue;
+    out.push({ x, y, low: Math.max(0, y / h), r: st.r, a: st.a, fill: st.fill, ph: st.ph });
+  }
+  return out;
+}
+/**
+ * The stars in a sky `h` high (the whole frame in space; above the horizon under a sky), `out` of
+ * the way out; with `fade`, the low ones show less (the air near the horizon).
+ */
+export function drawStars(g: CanvasRenderingContext2D, s: When & { H: number }, h = s.H, out = 1, fade = 0): void {
+  if (out <= 0.01) return;
+  const a0 = g.globalAlpha;
+  const ms = s.still ? 0 : s.now;
+  for (const st of starsAt(s, h)) {
+    const a = out * st.a * (1 - fade * st.low);
+    g.globalAlpha = a0 * a * (0.85 + 0.15 * Math.sin(ms / 1300 + st.ph * 3));
     g.fillStyle = st.fill;
     g.beginPath();
-    g.arc(x, y, st.r, 0, 7);
+    g.arc(st.x, st.y, st.r, 0, 7);
     g.fill();
     // the brightest have a soft halo
     if (st.r > 1.6) {
-      g.globalAlpha = a0 * st.a * 0.16;
+      g.globalAlpha = a0 * a * 0.16;
       g.beginPath();
-      g.arc(x, y, st.r * 3, 0, 7);
+      g.arc(st.x, st.y, st.r * 3, 0, 7);
       g.fill();
     }
   }
