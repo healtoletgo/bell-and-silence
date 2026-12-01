@@ -1,7 +1,6 @@
-// Time: the sessions played, one space forward in time (earlier above, later below), drawn by the
-// one notation. A day is a box with its date; its sessions are on the line at their civil times,
-// each solid (it happened). A session's sheet says when, how long and how it ended, and draws what
-// played. Intentions (outlined, after Now) come later: DESIGN.md, "Time".
+// Time: the sessions played, on time's own line (timeline.ts): proportional, without end, Now on
+// it. A session's sheet says when and how long, and draws what played in the score's notation.
+// Intentions (outlined, after Now) come later: DESIGN.md, "Time".
 import { builtins } from '../catalog.ts';
 import { $, el, fail, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
@@ -10,9 +9,10 @@ import * as K from '../score/index.ts';
 import { forget, keep, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { openScore } from './edit.ts';
-import { renderNotation } from './notation.ts';
+import { landscape, renderNotation } from './notation.ts';
 import { moreMenu } from './sheet.ts';
 import { pushUndo, S } from './store.ts';
+import { daySaid, drawTimeline } from './timeline.ts';
 import { render, ui } from './ui.ts';
 
 /** What Time shows, read from the store when it opens and after a change. */
@@ -31,37 +31,17 @@ function reload(toNow = false): void {
       // an open session (playing now, here or in another tab) is not on Time until it ends
       shownSessions = s.filter((x) => x.how !== null);
       render();
+      // Now in view, a little past the middle, so the recent past shows
       if (toNow) {
         const c = $('timeCanvas');
-        c.scrollTo(c.scrollWidth, c.scrollHeight);
+        const across = landscape.matches;
+        const room = across ? c.clientWidth : c.clientHeight;
+        c.scrollTo(across ? { left: nowAt - room * 0.6 } : { top: nowAt - room * 0.6 });
       }
     })
-    .catch((err: unknown) => fail('read the sessions shownSessions here', err));
+    .catch((err: unknown) => fail('read the sessions kept here', err));
 }
 
-const DAY = 86_400;
-const dayKey = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-};
-const secondsOfDay = (ms: number): number => {
-  const d = new Date(ms);
-  return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
-};
-/** A civil time, from seconds into a day. */
-/** A civil time, from a position on Time (each day DAY long, one after another): its time of day. */
-const civil = (s: number): string => K.fmtCivil(new Date(2000, 0, 1, 0, 0, Math.round(s % DAY)));
-const item = (path: number[], id: string, t: number | null, len: number, children?: Item[]): Item => ({
-  path,
-  id,
-  kind: 'score',
-  len,
-  known: true,
-  at: t ?? 0,
-  atKnown: t != null,
-  t,
-  ...(children ? { children } : {}),
-});
 const layoutOf = (root: Item): Layout => ({
   item: root,
   events: [],
@@ -76,66 +56,27 @@ const layoutOf = (root: Item): Layout => ({
 const storeOf = (names: Record<string, Obj>): Store =>
   K.createStore([...builtins.filter((o) => !names[o.id]), ...structuredClone(Object.values(names))]);
 
-/** The days as one tree: a box per day with sessions, each session closed (one glyph) at its civil time. */
-function days(): { store: Store; layout: Layout; byPath: Map<string, T.Session> } {
-  const names: Record<string, Obj> = {};
-  const byPath = new Map<string, T.Session>();
-  const groups = new Map<string, T.Session[]>();
-  for (const s of shownSessions) {
-    const k = dayKey(T.startedAt(s));
-    groups.set(k, [...(groups.get(k) ?? []), s]);
-  }
-  const year = new Date().getFullYear();
-  const boxes = [...groups.values()].map((ss, i) => {
-    const first = new Date(T.startedAt(ss[0] as T.Session));
-    const id = `day:${dayKey(first.getTime())}`;
-    const today = dayKey(Date.now()) === dayKey(first.getTime());
-    names[id] = {
-      id,
-      proto: 'score',
-      own: { name: today ? 'Today' : K.fmtDate(first, year) },
-    };
-    const children = ss.map((s, j) => {
-      byPath.set(`${i}.${j}`, s);
-      names[s.id] = { id: s.id, proto: 'score', own: { name: s.name } };
-      // placed by day and time of day, so the same time on two days is two times
-      return item([i, j], s.id, i * DAY + secondsOfDay(T.startedAt(s)), T.timePlayed(s));
-    });
-    return item([i], id, null, DAY, children);
-  });
-  names['time'] = { id: 'time', proto: 'score', own: { name: 'Time' } };
-  return { store: storeOf(names), layout: layoutOf(item([], 'time', 0, DAY * boxes.length, boxes)), byPath };
-}
-
-/** Draw Time: its days, and the open session's sheet. */
+/** Where Now was drawn along the line: where Time opens. */
+let nowAt = 0;
+/** Draw Time: its line, and the open session's sheet. */
 export function renderTime(): void {
-  const box = $('timeNotation');
-  const empty = $('timeEmpty');
-  empty.hidden = shownSessions.length > 0;
-  if (!shownSessions.length) {
-    box.textContent = '';
-    renderSessionSheet();
-    return;
-  }
-  const { store, layout, byPath } = days();
-  const sel = shown ? [...byPath].find(([, s]) => s.id === shown?.id)?.[0] : undefined;
-  renderNotation({
-    store,
-    layout,
-    box,
-    scroller: $('timeCanvas'),
-    sel: sel ? sel.split('.').map(Number) : null,
-    want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
-    stamp: civil,
-    form: (it) => (it.children ? null : 'solid'),
-    endless: true,
+  $('timeEmpty').hidden = shownSessions.length > 0;
+  const scroller = $('timeCanvas');
+  const across = landscape.matches;
+  nowAt = drawTimeline({
+    box: $('timeNotation'),
+    scroller,
+    sessions: shownSessions,
+    now: Date.now(),
+    sel: shown?.id ?? null,
+    across,
+    // a day is about a screen along the line
+    dayPx: Math.max(600, across ? scroller.clientWidth : scroller.clientHeight),
+    pick: (s) => {
+      shown = s.id === shown?.id ? null : s;
+      render();
+    },
   });
-  box.onclick = (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.nrow[data-path]');
-    const s = row ? byPath.get(row.dataset['path'] ?? '') : undefined;
-    shown = s && s.id !== shown?.id ? s : null;
-    render();
-  };
   renderSessionSheet();
 }
 
@@ -162,7 +103,9 @@ function renderSessionSheet(): void {
   );
   sheet.appendChild(head);
   // when: the day said as a person says it, and the time
-  sheet.appendChild(timeEl('p', 'swhen', `${daySaid(T.startedAt(s))}, ${K.fmtCivil(new Date(T.startedAt(s)))}`));
+  sheet.appendChild(
+    timeEl('p', 'swhen', `${daySaid(T.startedAt(s), Date.now())}, ${K.fmtCivil(new Date(T.startedAt(s)))}`),
+  );
   // how long, as one figure; what was asked, and how it ended, only when it did not end as asked
   const figure = el('div', 'sfigure');
   figure.appendChild(timeEl('span', 'played', K.fmtSeconds(T.timePlayed(s))));
@@ -198,14 +141,6 @@ function renderSessionSheet(): void {
     sheet.appendChild(open);
   }
 }
-/** A day as a person says it: Today, Yesterday, else its date. */
-function daySaid(ms: number): string {
-  const key = dayKey(ms);
-  if (key === dayKey(Date.now())) return 'Today';
-  if (key === dayKey(Date.now() - DAY * 1000)) return 'Yesterday';
-  return K.fmtDate(new Date(ms), new Date().getFullYear());
-}
-
 /** Delete a session: its tombstone is kept, and Undo keeps it again. */
 function del(s: T.Session): void {
   shown = null;

@@ -1783,11 +1783,14 @@ what the kernel cannot already say.
   not a tab bar). One space forward in time: earlier above (left), later below (right), never
   reversed; it opens at **Now** (a line across), a little past the middle so recent days show.
   Scrolled away, a quiet **Now** returns.
-- Days are the score's boxes: a day is a group with its date on the time side, its sessions on the
-  line at their civil times, each in the practice's glyph disc, name and time played on the
-  descriptive side. Empty days are the line. Before Now, sessions are **solid** (the actual form);
-  after it, intentions' occurrences are **outlined** (the potential form). Selection keeps its one
-  look, and neither form looks disabled or rewarded. ("Solid", not "filled": fill is taken.)
+- **Time's line is proportional** (Shawn and orin, 2026-12-01, replacing days as the score's
+  boxes): a position on it is a moment, not an order, so it is its own renderer (`timeline.ts`),
+  drawn in the score's ink, time typography and two forms. A day is about a screen along it (the
+  scale is one number: a week or a month later is another number, not another mode). Midnight is a
+  tick with the day's name (Today, Yesterday, Mon Nov 30) on the time side; Now is a mark; the line
+  is ink before Now and faint after it (the line's potential only: an occurrence is drawn outlined,
+  never faint). A session is a solid dot where it began and a stroke as long as it played, its name
+  and civil time beside it on two lines (no separator); labels near each other take the next lane.
 - Time's line is time itself, without end: it runs from edge to edge, and what is on it sits in the
   middle (a score's line is a closed interval: it begins and ends at its outer events).
 - A session's sheet is composed, not a table (Shawn, 2026-12-01): its practice's name; when, said as
@@ -1795,10 +1798,10 @@ what the kernel cannot already say.
   only when it did not end as asked ("4s of 5m, stopped"); what played, down the sheet, solid where
   it played; and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
   "score" here: beside a time and a figure it reads as a mark out of ten.
-- **One notation:** the renderer draws a layout it is given (`renderNotation(store, layout, form)`),
-  not the editor's globals. A session draws its `played`; a day is laid out as a tree the same
-  renderer draws (a box per day; its sessions on the line at their civil times). No second
-  renderer, and no record kind among the score's kinds (a session cannot be placed).
+- **Two renderers, one ink:** the score's notation draws a layout it is given
+  (`renderNotation(view)`), the editor's and a session's `played`; Time's line draws time. They
+  share the line's ink, the time typography, the two forms and the selection. No record kind among
+  the score's kinds (a session cannot be placed).
 - The outlined form is ink, never sage (sage is selection).
 - **Scales** (later): day, week, month, year, behind one accessible control; past a day, a
   day's sessions become one bar on the descriptive side whose length is time played; a range says
