@@ -2874,11 +2874,6 @@ body::before {
   color: var(--muted);
   font-size: var(--t-note);
 }
-/* on the sheet's ground (the glyph's own colour) a solid disc is filled a shade darker, so it reads
-   as solid, not as the outlined form's ring */
-.sheet.session .nrow.solid .glyph {
-  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
-}
 /* what played runs down the sheet, its own height: the sheet scrolls, not it */
 .sheet.session .canvas.played {
   overflow: visible;
@@ -2902,6 +2897,12 @@ body::before {
   color: var(--muted);
 }
 /* the two forms: solid (it happened), outlined (it may); outlined is ink, never sage */
+/* the two forms of what is drawn as it happened: solid, it happened (a disc of ink, its sign in the
+   ground's colour), unmistakably not the editor's pale potential; outlined, it did not (a ring) */
+.nrow.solid .glyph {
+  background: var(--ink);
+  color: var(--bg);
+}
 .nrow.outlined .glyph {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--ink);
