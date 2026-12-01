@@ -141,6 +141,8 @@ input {
      Window Controls Overlay): what a top bar must keep clear on its left and its right. 0 elsewhere. */
   --bar-left: env(titlebar-area-x, 0px);
   --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  /* and what a header stuck to the window's top must stay under: a phone's status bar, or that band */
+  --bar-top: max(env(safe-area-inset-top, 0px), calc(env(titlebar-area-y, 0px) + env(titlebar-area-height, 0px)));
   --sel-ground: color-mix(in srgb, var(--sage) 16%, transparent);
   /* a hovered control's ground: neutral, neither a choice nor a change */
   --hover-ground: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -1889,10 +1891,20 @@ body.dragging {
 }
 /* Home: practices are the large rows */
 .clist.roomy {
-  --csec-top: 0px;
+  --csec-top: var(--bar-top);
 }
 .clist.roomy .csec {
   background: var(--bg);
+}
+/* stuck, a title's ground reaches up to the window's top, so nothing scrolls by above it */
+.clist.roomy .csec::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--bar-top);
+  background: inherit;
 }
 .clist.roomy .citem .cname {
   font-family: var(--f-display);
