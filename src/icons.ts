@@ -33,6 +33,8 @@ export const ICONS = {
   copy: line('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/>'),
   save: line('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>'),
   undo: line('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
+  // a question, drawn in the icons' line
+  help: line('<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3v.5"/><path d="M12 18.5h.01"/>'),
 } as const;
 export type IconName = keyof typeof ICONS;
 

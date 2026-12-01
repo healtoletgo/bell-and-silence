@@ -16,7 +16,7 @@ import { renderList, type Section, sectionTitle } from './catalog.ts';
 import { addFromCatalog, deleteAt, duplicateAt, home, openKept, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
-import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
+import { glyphEl, glyphSvg, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playObject } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, doUndo, isDraft, keepBell, mutate, needsText, paintUndo, root, S } from './store.ts';
@@ -465,9 +465,7 @@ function header(c: Ctx, place: Place): HTMLElement {
     head.appendChild(play);
   } else {
     head.append(
-      c.kind === 'bell'
-        ? iconButton('play', 'Strike (Space)', () => B.strikeShown())
-        : iconButton('play', 'Play', () => playObject(c.id)),
+      c.kind === 'bell' ? strikeButton() : iconButton('play', 'Play', () => playObject(c.id)),
       iconButton('close', 'Close', () => {
         // closed, nothing is left looking chosen
         ui.panel = 'none';
@@ -825,6 +823,12 @@ function pillRow(
   row.appendChild(p.el);
   if (dot) row.appendChild(dot);
   c.into.appendChild(row);
+}
+/** A bell's Strike: its own glyph, not Play's triangle, so the score's Play beside it is not said twice. */
+function strikeButton(): HTMLButtonElement {
+  const b = iconButton('play', 'Strike (Space)', () => B.strikeShown());
+  b.innerHTML = glyphSvg('bell');
+  return b;
 }
 /** One property's value as built: what it would be without this object's own change. */
 function builtValue<K2 extends PropKey>(c: Ctx, key: K2): K.Props[K2] | undefined {

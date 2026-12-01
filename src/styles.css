@@ -766,6 +766,7 @@ td.acts {
 @media (orientation: landscape) {
   .canvas {
     overflow: auto hidden;
+    scrollbar-width: thin;
     touch-action: pan-x;
   }
   /* across, the panel is at the right, full height: the whole editor, its header too, narrows */
@@ -1441,6 +1442,10 @@ body.dragging {
   align-items: center;
   gap: 12px;
   padding: 8px 0 4px;
+}
+/* in a sheet the notes start under the name: past the glyph (46), its margin (8) and the header's gap (4) */
+.sheet .notesline {
+  padding-left: calc(46px + 8px + 4px);
 }
 .snotes {
   flex: 1;
@@ -2428,11 +2433,6 @@ button.csectitle:hover {
 .shead .iconbtn:disabled {
   opacity: 0.35;
   cursor: default;
-}
-.helpbtn {
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: 1;
 }
 .helpbtn[aria-expanded="true"] {
   color: var(--ink);

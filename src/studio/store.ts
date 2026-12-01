@@ -201,6 +201,8 @@ export function paintUndo(b: HTMLButtonElement): void {
   const what = undoLabel();
   b.innerHTML = ICONS.undo;
   b.disabled = what === null;
+  // nothing to undo: not shown (its place kept, so what is beside it does not move)
+  b.style.visibility = what === null ? 'hidden' : '';
   const said = what === null ? 'Nothing to undo' : what ? `Undo: ${what.replace(/\.$/, '')}` : 'Undo the last change';
   b.title = `${said} (⌘Z)`;
   b.setAttribute('aria-label', said);
