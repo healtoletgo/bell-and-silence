@@ -233,6 +233,7 @@ function renderSessionSheet(): void {
       across: false,
       dayPx: perMs * DAY_MS,
       window: { from: from - pad, to: to + pad },
+      times: true,
       pick: (id) => {
         turn = 'in';
         one = g.find((x) => x.id === id) ?? null;

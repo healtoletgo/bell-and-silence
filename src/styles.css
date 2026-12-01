@@ -2914,6 +2914,15 @@ body::before {
   color: var(--select);
   font-weight: 500;
 }
+/* a session's own start, zoomed in: on the ruler's side, in ink, where the ruler's time would be */
+.tstart {
+  position: absolute;
+  font-family: var(--f-display);
+  font-size: var(--t-note);
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
 /* the hours are the ruler's quieter words: the date is what places a day */
 .thour {
   font-size: var(--t-caption);

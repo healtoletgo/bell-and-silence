@@ -1812,7 +1812,8 @@ what the kernel cannot already say.
 - The session sheet takes a group: its head names them (the shared name, or the count) and the time
   played as the figure; a session's head says when in words (Today, 11:38am), a group's leaves it to
   its line (Shawn: date and times shown, not said: the line names its date where it begins, the
-  ruler its times); a group's body is its own stretch of
+  ruler its times, and each session's start is said at its mark, the ruler's nearby time giving way);
+  a group's body is its own stretch of
   Time's line, down the sheet, zoomed until its sessions are labelled apart (Shawn: the same line, not
   a list; the ruler names minutes at that scale by the same rule), and picking a label narrows the
   sheet to it, Back returning to the group. Delete (⋯) takes

@@ -27,6 +27,8 @@ export interface Line {
   /** only this stretch of time (a group's, zoomed in its sheet); else from the day before the first
    * session to the day after Now */
   window?: { from: number; to: number };
+  /** each session's start said on the time side, at its mark (zoomed in, where it can be read) */
+  times?: boolean;
   /** a label picked, by its first session's id */
   pick: (head: string) => void;
 }
@@ -131,10 +133,20 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   // the ruler, on the time side: midnight longest, named by its date; then the finest step of the
   // clock that leaves room for its words at this scale, named (6am, 11:40am); between them the
   // finest step that leaves room for a tick. One rule at every scale: zoomed in, minutes are named
+  const startsAt = v.times ? v.sessions.map((x) => at(T.startedAt(x))) : [];
   const minPx = dayPx / 1440;
   const STEPS = [1, 5, 10, 15, 30, 60, 180, 360, 720];
   const named = STEPS.find((n) => n * minPx >= (across ? 110 : 70)) ?? 1440;
   const minor = [...STEPS].reverse().find((n) => n < named && named % n === 0 && n * minPx >= 8) ?? named;
+  const timeWord = (x: T.Session): void => {
+    const n = timeEl('div', 'tstart', K.fmtCivil(new Date(T.startedAt(x))));
+    place(
+      n,
+      at(T.startedAt(x)),
+      cross - (across ? 20 : 12),
+      across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
+    );
+  };
   const word = (text: string, m: number, cls: string): void =>
     place(
       el('div', cls, text),
@@ -167,10 +179,13 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       const m = at(ms);
       if (mm % named === 0) {
         tick(m, 9, INK, 1.25);
-        word(K.fmtCivil(t), m, 'thour');
+        // a session's own time there says more: the ruler's gives way to it
+        if (!startsAt.some((x) => Math.abs(x - m) < (across ? 70 : 34))) word(K.fmtCivil(t), m, 'thour');
       } else tick(m, 5, INK, 1);
     }
   }
+  // the sessions' own times, where they began, in the ruler's place
+  for (const x of v.times ? v.sessions : []) timeWord(x);
   // Now: a mark of its own, where it is on this stretch of the line
   if (nowAt >= 0 && nowAt <= length) {
     segment(P(nowAt, cross - 13), P(nowAt, cross + 13), 2.5, 'var(--select)');
