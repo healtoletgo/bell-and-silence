@@ -11,14 +11,17 @@ export const theme = (): Theme => (document.documentElement.dataset['theme'] ===
 
 /** What covers the page's top now (the player, while it shows); null: the page itself. */
 let cover: HTMLElement | null = null;
+/** `el` now covers the page's top (the player opening), or null: nothing does. The colour follows. */
+export function coverTop(el: HTMLElement | null): void {
+  cover = el;
+  themeColor();
+}
 /**
  * Say the colour at the top of the window (theme-color, the web's word for it: a browser tints its
  * bar with it, the desktop shell its window buttons' strip). It is read from what is there: the
- * cover's background, else the page's (--bg); never a second list of colours. `from` covers the page
- * (the player opening) or, null, uncovers it; called with no argument it says the colour again.
+ * cover's background, else the page's (--bg); never a second list of colours.
  */
-export function themeColor(from?: HTMLElement | null): void {
-  if (from !== undefined) cover = from;
+export function themeColor(): void {
   const c = cover
     ? getComputedStyle(cover).backgroundColor
     : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();

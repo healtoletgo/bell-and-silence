@@ -1662,7 +1662,7 @@ body.dragging {
   /* a side sheet's top right is under the window's controls where they sit on the right (Windows) */
   .sheet > .shead,
   .ctop > .shead {
-    padding-right: var(--bar-right);
+    padding-right: max(0px, var(--bar-right));
   }
 }
 
