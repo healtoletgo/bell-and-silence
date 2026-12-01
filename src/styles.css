@@ -504,6 +504,23 @@ td.acts {
   padding: 0 max(20px, env(safe-area-inset-right, 0px), calc((100% - 600px) / 2)) 60px
     max(20px, env(safe-area-inset-left, 0px), calc((100% - 600px) / 2));
 }
+/* what scrolls up under the status bar or the window's controls dissolves there: the blur grows
+   and the page's ground closes over it toward the top, so it never competes with them. Nothing
+   where there is no bar (--bar-top is 0). Under Home's corner buttons, over its rows. */
+.home::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--bar-top);
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 15%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
 .hhead {
   padding-top: calc(28px + env(safe-area-inset-top, 0px));
   display: flex;
@@ -1895,16 +1912,6 @@ body.dragging {
 }
 .clist.roomy .csec {
   background: var(--bg);
-}
-/* stuck, a title's ground reaches up to the window's top, so nothing scrolls by above it */
-.clist.roomy .csec::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--bar-top);
-  background: inherit;
 }
 .clist.roomy .citem .cname {
   font-family: var(--f-display);
