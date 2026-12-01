@@ -11,6 +11,8 @@ import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
+import { keep } from '../time/db.ts';
+import * as T from '../time/session.ts';
 import { Breathing, choices } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
@@ -60,6 +62,12 @@ interface Playing {
   moon: number;
   /** this play's own number, drawn when it starts: what its scenes compose by chance (a sky of its own) */
   seed: number;
+  /** the duration asked */
+  want: Range;
+  /** what is remembered of this play (null: a preview, or not begun); see recording, below */
+  session: T.Session | null;
+  /** whether it is remembered: a score played as the whole, not a preview */
+  remember: boolean;
   L: Layout;
   patches: Map<string, Patch>;
   state: State;
@@ -94,13 +102,22 @@ const LEAD = 0.35;
 /** hush's fade: End starts the closing after it, so the closing falls in quiet */
 const HUSH = 2;
 
-/** Play any object: a bell in the bell player, anything else in the player. */
-export function playObject(id: string): void {
+/**
+ * Play any object: a bell in the bell player, anything else in the player. `remember`: a score
+ * played as the whole (the editor's Play) is remembered as a session; anything else is a preview.
+ */
+export function playObject(id: string, remember = false): void {
   if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
   // played as the whole: a score gets its own duration (anything else ignores it)
-  else startPlayer(id, durationOf(id)).catch((err: unknown) => fail('play this', err));
+  else startPlayer(id, durationOf(id), remember).catch((err: unknown) => fail('play this', err));
 }
 
+// ---------- recording: a play remembered as a session (src/time) ----------
+/** The session now, written: a failure to write is said, and the practice plays on. */
+function record(p: Playing, s: T.Session): void {
+  p.session = s;
+  keep(s).catch((err: unknown) => fail('remember this session', err));
+}
 /** A play's own number, drawn fresh each time it starts. */
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31) + 1;
 /** A session left by Back before its end: enough to play on from where it was, as it was laid out. */
@@ -111,10 +128,14 @@ interface Left {
   at: number;
   /** the play's own number: the same sky when it is resumed */
   seed: number;
+  /** the duration asked */
+  want: Range;
+  /** its session, when it is remembered: Resume continues it */
+  session: T.Session | null;
 }
 
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */
-async function startPlayer(id: string, len: Range): Promise<void> {
+async function startPlayer(id: string, len: Range, remember: boolean): Promise<void> {
   let L: Layout;
   const patches = new Map<string, Patch>();
   try {
@@ -125,11 +146,11 @@ async function startPlayer(id: string, len: Range): Promise<void> {
     fail('play this', err);
     return;
   }
-  await openPlayer({ id, L, patches, at: 0, seed: newSeed() });
+  await openPlayer({ id, L, patches, at: 0, seed: newSeed(), want: len, session: null }, remember);
 }
 
 /** Open the player on a laid-out practice and play it from `from.at` (0, or where Back left it). */
-async function openPlayer(from: Left): Promise<void> {
+async function openPlayer(from: Left, remember: boolean): Promise<void> {
   const { id, L, patches } = from;
   if (!L.fits) {
     toast(`This ${needsText(L.required)}.`);
@@ -141,6 +162,9 @@ async function openPlayer(from: Left): Promise<void> {
     theme: theme(),
     moon: moonPhase(Date.now()),
     seed: from.seed,
+    want: from.want,
+    session: from.session,
+    remember,
     L,
     patches,
     state: 'preparing',
@@ -184,6 +208,10 @@ async function openPlayer(from: Left): Promise<void> {
   if (player !== p) return;
   p.tick = window.setInterval(() => {
     if (p.stretch) scheduleSounds(p, p.stretch);
+    // while it plays, the session is written every CHECKPOINT_MS: a crash loses at most that
+    const s = p.session;
+    if (s && s.how === null && p.state === 'playing' && Date.now() - s.written >= T.CHECKPOINT_MS)
+      record(p, T.reach(s, Date.now(), posOf(p)));
   }, 250);
   p.hiddenTick = window.setInterval(breatheHidden, 100);
   playFrom(p, from.at, LEAD);
@@ -211,6 +239,16 @@ function posOf(p: Playing): number {
 function playFrom(p: Playing, at: number, lead: number, again = false): void {
   // a stretch begun afresh (not again after a stuck one) may say it is stuck once more
   if (!again) p.toldStuck = false;
+  // remembered: the session opens at its first stretch; a later one reaches where it was, then begins
+  if (p.remember) {
+    const now = Date.now();
+    record(
+      p,
+      p.session
+        ? T.begin(T.reach(p.session, now, p.stretch ? posOf(p) : p.held), now, at)
+        : T.open(S, p.id, p.L.item, p.want, now, at),
+    );
+  }
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
@@ -295,13 +333,15 @@ function togglePause(): void {
   const p = player;
   if (!p || !canPause(p)) return;
   if (done(p)) {
-    // again: a new play, under a sky of its own
+    // again: a new play, under a sky of its own, and a session of its own
     p.seed = newSeed();
+    p.session = null;
     playFrom(p, 0, LEAD);
   } else if (p.state === 'paused') playFrom(p, p.held, LEAD);
   else {
     p.held = posOf(p);
     p.state = 'paused';
+    if (p.session) record(p, T.reach(p.session, Date.now(), p.held));
     tell(p, 'paused', p.held);
     endStretch(p, HUSH);
     B.hush(HUSH);
@@ -398,6 +438,7 @@ function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step'
   // told here, not in drawing: a hidden page draws nothing, but the Lock Screen must still hear it
   if (complete && !p.toldComplete) {
     p.toldComplete = true;
+    if (p.session?.how === null) record(p, T.close(T.reach(p.session, Date.now(), p.L.length), Date.now(), 'complete'));
     tell(p, 'complete', p.L.length || 0);
   }
   const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
@@ -581,12 +622,14 @@ export function closePlayer(): void {
   // left before its end: said, with the way back to where it was
   const p = player;
   const at = p && p.state !== 'preparing' ? posOf(p) : 0;
+  // stopped before its end: the session says so (Resume makes it open again)
+  if (p?.session?.how === null) record(p, T.close(T.reach(p.session, Date.now(), at), Date.now(), 'stopped'));
   if (p && at > 1 && at < p.L.length - 1) {
-    const left: Left = { id: p.id, L: p.L, patches: p.patches, at, seed: p.seed };
+    const left: Left = { id: p.id, L: p.L, patches: p.patches, at, seed: p.seed, want: p.want, session: p.session };
     toast(`Session stopped at ${K.fmtClock(at)}.`, {
       label: 'Resume',
       run: () => {
-        openPlayer(left).catch((err: unknown) => fail('resume this', err));
+        openPlayer(left, p.remember).catch((err: unknown) => fail('resume this', err));
       },
     });
   }

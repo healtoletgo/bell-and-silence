@@ -1,0 +1,128 @@
+// A session: one play of a score as the whole, remembered (DESIGN.md, "Time: remembered and
+// intended"). What it played is kept as it was laid out, cut to what played, with the least of
+// each object the drawing needs, so it draws without the store and never changes when the score
+// does. Pure: the clock is passed in, so every rule here is tested.
+import type { Item, Obj, Range, Store } from '../score/index.ts';
+import * as K from '../score/index.ts';
+
+/** How a session ended: played through, stopped by Close, or found unclosed (never extended). */
+export type How = 'complete' | 'stopped' | 'interrupted';
+/** One stretch that played: from a position to a position, begun at a wall instant (ms since 1970). */
+export interface Stretch {
+  at: number;
+  to: number;
+  wall: number;
+}
+export interface Session {
+  id: string;
+  /** the score played; it may be deleted later, and the session stays whole */
+  of: string;
+  /** its name then */
+  name: string;
+  /** the layout Play made, cut where it stopped playing */
+  played: Item;
+  /** each object in it, flattened to what drawing it needs (its kind, name, glyph, duration, repeat) */
+  names: Record<string, Obj>;
+  /** the duration asked; ∞ for a piece played open */
+  want: Range;
+  /** the time zone it was played in */
+  tz: string;
+  stretches: Stretch[];
+  /** null while it is the open session */
+  how: How | null;
+  /** when it was last written (ms): an open one not written for INTERRUPTED_AFTER is interrupted */
+  written: number;
+}
+/** A deleted session: kept as its id, so a merge can tell deleted from never had. */
+export interface Tombstone {
+  id: string;
+  deleted: number;
+}
+export type Kept = Session | Tombstone;
+export const isTombstone = (k: Kept): k is Tombstone => 'deleted' in k;
+
+/** How often the open session is written while it plays (ms). */
+export const CHECKPOINT_MS = 15_000;
+/** An open session not written for this long is not playing anywhere (another tab writes every CHECKPOINT_MS). */
+export const INTERRUPTED_AFTER = 2 * CHECKPOINT_MS;
+
+/** A new session id: the time and a random tail, unique without coordination. */
+export const sessionId = (now: number): string =>
+  `s${now.toString(36)}${Math.floor(Math.random() * 36 ** 5)
+    .toString(36)
+    .padStart(5, '0')}`;
+
+/** Each object in a laid-out tree, flattened to what drawing it needs. */
+function namesOf(S: Store, root: Item): Record<string, Obj> {
+  const out: Record<string, Obj> = {};
+  const visit = (it: Item): void => {
+    if (it.kind !== 'fill' && !out[it.id]) {
+      const kind = K.kindOf(S, it.id);
+      if (kind) {
+        const own: Obj['own'] = { name: K.displayName(S, it.id) };
+        const icon = K.resolve(S, it.id, 'icon');
+        if (icon) own.icon = icon;
+        const duration = K.resolve(S, it.id, 'duration');
+        if (duration) own.duration = duration;
+        const repeat = K.resolve(S, it.id, 'repeat');
+        if (repeat != null) own.repeat = repeat;
+        out[it.id] = { id: it.id, proto: kind, own };
+      }
+    }
+    for (const c of it.children ?? []) visit(c);
+    for (const r of it.runs ?? []) visit(r);
+  };
+  visit(root);
+  return out;
+}
+/** A tree cut at a position: what starts after it is left out (a run, a child), the rest kept as it was. */
+export function cutAt(it: Item, until: number): Item {
+  const keep = (c: Item): boolean => c.t == null || c.t <= until;
+  const out: Item = { ...it };
+  if (it.children) out.children = it.children.filter(keep).map((c) => cutAt(c, until));
+  if (it.runs) out.runs = it.runs.filter(keep).map((c) => cutAt(c, until));
+  return out;
+}
+
+/** A session opened as its first stretch starts. */
+export function open(S: Store, id: string, played: Item, want: Range, now: number, at: number): Session {
+  return {
+    id: sessionId(now),
+    of: id,
+    name: K.displayName(S, id),
+    played,
+    names: namesOf(S, played),
+    want,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    stretches: [{ at, to: at, wall: now }],
+    how: null,
+    written: now,
+  };
+}
+/** A stretch begins (Resume, or Play again after Close): it is the open session again. */
+export const begin = (s: Session, now: number, at: number): Session => ({
+  ...s,
+  stretches: [...s.stretches, { at, to: at, wall: now }],
+  how: null,
+  written: now,
+});
+/** The last stretch has reached `pos` (a checkpoint, or its end). */
+export function reach(s: Session, now: number, pos: number): Session {
+  const last = s.stretches.at(-1);
+  if (!last) return s;
+  return { ...s, stretches: [...s.stretches.slice(0, -1), { ...last, to: Math.max(last.to, pos) }], written: now };
+}
+/** It ends: how, and the tree cut to where it got to. */
+export function close(s: Session, now: number, how: How): Session {
+  const until = Math.max(0, ...s.stretches.map((x) => x.to));
+  return { ...s, how, written: now, played: cutAt(s.played, until) };
+}
+/** An open session found not playing (not written for INTERRUPTED_AFTER): interrupted where it was last written. */
+export const stale = (s: Session, now: number): boolean => s.how === null && now - s.written > INTERRUPTED_AFTER;
+
+/** Time played: the stretches' lengths (a pause is between them; silence within one is practice). */
+export const timePlayed = (s: Session): number => s.stretches.reduce((a, x) => a + Math.max(0, x.to - x.at), 0);
+/** When it began: its first stretch's wall instant. */
+export const startedAt = (s: Session): number => s.stretches[0]?.wall ?? s.written;
+/** Whether a position was played: within a stretch (what End skipped, or what came after a stop, was not). */
+export const playedAt = (s: Session, pos: number): boolean => s.stretches.some((x) => pos >= x.at && pos <= x.to);

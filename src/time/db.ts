@@ -1,0 +1,58 @@
+// Where sessions are kept: this browser's IndexedDB (`bellsilence-time`, beside the assets' store),
+// not localStorage, which is small and shared with the scores. Structured clone keeps ∞ (an open
+// piece's duration) as it is.
+
+import * as T from './session.ts';
+import { type Kept, type Session, stale } from './session.ts';
+
+const DB = 'bellsilence-time';
+const STORE = 'sessions';
+let dbp: Promise<IDBDatabase> | null = null;
+function db(): Promise<IDBDatabase> {
+  dbp ??= new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  // quiet: the caller hears the failure from dbp itself; here it is only forgotten, so the next use tries again
+  dbp.catch(() => {
+    dbp = null;
+  });
+  return dbp;
+}
+const done = (t: IDBTransaction): Promise<void> =>
+  new Promise((res, rej) => {
+    t.oncomplete = () => res();
+    t.onerror = () => rej(t.error);
+    // a full disk aborts without an error event
+    t.onabort = () => rej(t.error ?? new Error('this browser has no room to remember the session'));
+  });
+
+/** Keep a session (or its tombstone), over what was kept under its id. */
+export async function keep(k: Kept): Promise<void> {
+  const t = (await db()).transaction(STORE, 'readwrite');
+  t.objectStore(STORE).put(k);
+  await done(t);
+}
+/** Everything kept, tombstones included. */
+export async function everything(): Promise<Kept[]> {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const r = d.transaction(STORE).objectStore(STORE).getAll();
+    r.onsuccess = () => res(r.result as Kept[]);
+    r.onerror = () => rej(r.error);
+  });
+}
+/** The sessions, oldest first (no tombstones). */
+export async function sessions(): Promise<Session[]> {
+  return (await everything())
+    .filter((k): k is Session => !T.isTombstone(k))
+    .sort((a, b) => T.startedAt(a) - T.startedAt(b));
+}
+/** At launch: an open session not written for a while is not playing anywhere; it ends where it was last written. */
+export async function settle(now: number): Promise<void> {
+  for (const s of await sessions()) if (stale(s, now)) await keep(T.close(s, s.written, 'interrupted'));
+}
+/** Delete a session: its tombstone is kept in its place. */
+export const forget = (id: string, now: number): Promise<void> => keep({ id, deleted: now });

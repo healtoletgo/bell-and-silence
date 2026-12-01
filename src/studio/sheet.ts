@@ -490,7 +490,8 @@ function header(c: Ctx, place: Place): HTMLElement {
   );
   if (place === 'page') {
     const L = lastLayout;
-    const play = iconButton('play', 'Play', () => playObject(c.id), 'play');
+    // the whole, played: remembered as a session
+    const play = iconButton('play', 'Play', () => playObject(c.id, true), 'play');
     play.disabled = !L?.fits || !K.contents(S, c.id).length;
     // too short to play: red, as what cannot do its job on the score is
     if (L && !L.fits) {
