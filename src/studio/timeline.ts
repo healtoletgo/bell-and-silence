@@ -234,6 +234,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       'aria-label',
       `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}, ${whenSaid(g, v.now)}`,
     );
+    b.dataset['head'] = head.id;
     b.addEventListener('click', () => v.pick(head.id));
     // on the descriptive side, past the tracks: below the line across, right of it down
     place(b, m, out, across ? 'translate(-12px, 0)' : 'translate(0, -50%)');

@@ -218,3 +218,29 @@ export function toast(msg: string, action?: Action): void {
 export function fail(act: string, err: unknown, action?: Action): void {
   show(`Could not ${act}: ${reason(err)}.`, 10_000, action);
 }
+
+/** How long a panel takes to come in (the stylesheet's --calm), and a frame more. */
+export const CALM_MS = 600;
+/**
+ * Scroll `target` into the middle of what shows of `scroller`: its own box, less whatever of it the
+ * open panels cover. Left where it is when it already shows whole, with a little room around it.
+ */
+export function revealIn(scroller: HTMLElement, target: Element | null, panels: readonly HTMLElement[]): void {
+  if (!target) return;
+  const box = scroller.getBoundingClientRect();
+  let { left, top, right, bottom } = box;
+  for (const p of panels) {
+    if (p.hidden || !p.classList.contains('open')) continue;
+    const r = p.getBoundingClientRect();
+    if (r.width === 0 || r.bottom <= top || r.top >= bottom || r.right <= left || r.left >= right) continue;
+    // a sheet from below takes the bottom; one from the side takes that side
+    if (r.top > top + 1 && r.left <= left + 1) bottom = Math.min(bottom, r.top);
+    else if (r.left > left + 1) right = Math.min(right, r.left);
+  }
+  const t = target.getBoundingClientRect();
+  const ROOM = 24;
+  const fits = (lo: number, hi: number, a: number, b: number): boolean => a >= lo + ROOM && b <= hi - ROOM;
+  const dx = fits(left, right, t.left, t.right) ? 0 : (t.left + t.right) / 2 - (left + right) / 2;
+  const dy = fits(top, bottom, t.top, t.bottom) ? 0 : (t.top + t.bottom) / 2 - (top + bottom) / 2;
+  if (dx || dy) scroller.scrollBy({ left: dx, top: dy, behavior: 'smooth' });
+}

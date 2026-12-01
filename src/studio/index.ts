@@ -1,7 +1,7 @@
 // Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, blurTarget, closest, el, fail, KEY_OWNERS, timeEl, toast } from '../dom.ts';
+import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, timeEl, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
@@ -54,6 +54,7 @@ function render(): void {
   $('time').hidden = ui.view !== 'time';
   if (ui.view === 'time') {
     renderTime();
+    fitPanel();
     return;
   }
   if (ui.view === 'home') {
@@ -86,6 +87,8 @@ function render(): void {
 function fitPanel(): void {
   const shown = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
   $('editor').style.setProperty('--panel-h', `${shown?.offsetHeight ?? 0}px`);
+  const time = $('timeSheet');
+  $('time').style.setProperty('--panel-h', `${time.classList.contains('open') ? time.offsetHeight : 0}px`);
 }
 function select(path: number[]): void {
   ui.sel = selectable(path);
@@ -96,15 +99,15 @@ function select(path: number[]): void {
   render();
   reveal(path, had ? 0 : CALM_MS);
 }
-/** How long the panel takes to come in (the stylesheet's --calm), and a frame more. */
-const CALM_MS = 600;
 /** Scroll the selection into what shows of the score, now that the panel has taken its room. */
 function reveal(path: number[], after = 0): void {
   if (!path.length) return;
   window.setTimeout(() => {
     if (ui.sel?.join('.') !== path.join('.')) return;
-    const node = document.querySelector(`#canvas [data-path="${path.join('.')}"]`);
-    node?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    revealIn($('canvas'), document.querySelector(`#canvas [data-path="${path.join('.')}"]`), [
+      $('sheet'),
+      $('catalog'),
+    ]);
   }, after);
 }
 function clearSel(): void {
@@ -275,6 +278,7 @@ export function installStudio(): void {
   const panels = new ResizeObserver(fitPanel);
   panels.observe($('sheet'));
   panels.observe($('catalog'));
+  panels.observe($('timeSheet'));
   render();
   const damage = damageNote();
   if (damage) toast(damage);

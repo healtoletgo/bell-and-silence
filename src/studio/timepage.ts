@@ -2,7 +2,7 @@
 // it. A session's sheet says when and how long, and draws what played in the score's notation.
 // Intentions (outlined, after Now) come later: DESIGN.md, "Time".
 import { builtins } from '../catalog.ts';
-import { $, el, fail, timeEl } from '../dom.ts';
+import { $, CALM_MS, el, fail, revealIn, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -89,6 +89,16 @@ let nowAt = 0;
 /** How the line was last drawn: across or down, and a day's length on it. */
 let drawnAcross = landscape.matches;
 let drawnDayPx = 600;
+/** Once the sheet has come in, the selected label (and its marks beside it) in the middle of what
+ * shows of the line. */
+function revealLabel(): void {
+  window.setTimeout(() => {
+    if (!selHead) return;
+    revealIn($('timeCanvas'), document.querySelector(`#timeNotation [data-head="${CSS.escape(selHead)}"]`), [
+      $('timeSheet'),
+    ]);
+  }, CALM_MS);
+}
 /** Draw Time: its line, and the open session's sheet. */
 export function renderTime(): void {
   const scroller = $('timeCanvas');
@@ -110,6 +120,7 @@ export function renderTime(): void {
       selHead = head === selHead && !one ? null : head;
       one = null;
       render();
+      revealLabel();
     },
   });
   nowAt = drawn.nowAt;
@@ -215,6 +226,7 @@ function renderSessionSheet(): void {
       pick: (id) => {
         one = g.find((x) => x.id === id) ?? null;
         render();
+        revealLabel();
       },
     });
   } else {
