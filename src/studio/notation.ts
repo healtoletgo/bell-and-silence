@@ -60,6 +60,12 @@ export function glyphEl(id: string, modified = false, st: Store = S): HTMLSpanEl
   return g;
 }
 
+/** A count of times as the repeat says it: 3×, or without end the sign ∞, as the Repeat control does. */
+const times = (n: number | string): string => {
+  const said = typeof n === 'number' ? countSaid(n) : n;
+  return said === '∞' ? said : `${said}×`;
+};
+
 /** Landscape: the score runs across. The stylesheet uses the same query. */
 export const landscape = window.matchMedia('(orientation: landscape)');
 
@@ -74,11 +80,13 @@ export function titleAt(id: string, path: readonly number[]): string {
   return it ? K.fmtSeconds(it.len) : K.displayName(S, id);
 }
 /** How many runs of a repeat fit the time it has: a count, or fewest–most while lengths are not drawn. */
+/** A count as said: its digits, or without end the sign ∞. */
+const countSaid = (n: number): string => (Number.isFinite(n) ? String(n) : '∞');
 export function runsFit(it: Item): { most: number; said: string } {
   const rr = it.runRange;
-  if (rr && rr.max > rr.min) return { most: rr.max, said: `${rr.min}–${rr.max}` };
+  if (rr && rr.max > rr.min) return { most: rr.max, said: `${rr.min}–${countSaid(rr.max)}` };
   const n = it.iterations ?? 0;
-  return { most: n, said: it.iterations == null ? '…' : String(n) };
+  return { most: n, said: it.iterations == null ? '…' : countSaid(n) };
 }
 /** A repeat that the time holds no run of: it is skipped. */
 export function skipped(it: Item): boolean {
@@ -445,13 +453,35 @@ export function renderNotation(v: View): Geometry {
    * duration too short, then the start and the end, then the earlier): that one is left out.
    */
   const placeStamps = (): void => {
+    // the start stands where the first thing drawn begins, the end where the last one ends (a
+    // strike's disc, a silence's stretch, a group's box); across, Start reads from there to the
+    // right and End to the left, so the score is framed by them
+    let firstEdge = Number.POSITIVE_INFINITY;
+    let lastEdge = Number.NEGATIVE_INFINITY;
+    for (const r of rows) {
+      const mid = r.main + r.size / 2;
+      firstEdge = Math.min(firstEdge, r.type === 'event' ? mid - 23 : r.main);
+      lastEdge = Math.max(lastEdge, r.type === 'event' ? mid + 23 : r.main + r.size);
+    }
+    for (const b of braces) {
+      firstEdge = Math.min(firstEdge, b.start + 4);
+      lastEdge = Math.max(lastEdge, b.end - 4);
+    }
+    for (const s of stamps) {
+      const w = s.st.dataset['word'];
+      if (s.st.classList.contains('endshort') || !Number.isFinite(firstEdge)) continue;
+      if (w === 'start') s.m = firstEdge;
+      else if (w === 'end') s.m = lastEdge;
+    }
     const kept: { lo: number; hi: number }[] = [];
     const order = stamps.map((s, i) => ({ ...s, i })).sort((a, b) => b.rank - a.rank || a.i - b.i);
     for (const s of order) {
       // across, as wide as its text and a gap; down, a line's height
+      const word = s.st.classList.contains('endshort') ? undefined : s.st.dataset['word'];
       const half = land ? s.w / 2 + 8 : 13;
-      const lo = s.m - half;
-      const hi = s.m + half;
+      // across, the start's text runs on from it and the end's runs back to it
+      const lo = land && word === 'start' ? s.m - 8 : land && word === 'end' ? s.m - s.w - 8 : s.m - half;
+      const hi = land && word === 'start' ? s.m + s.w + 8 : land && word === 'end' ? s.m + 8 : s.m + half;
       if (kept.some((other) => lo < other.hi && hi > other.lo)) continue;
       kept.push({ lo, hi });
       place(
@@ -459,8 +489,15 @@ export function renderNotation(v: View): Geometry {
         s.m,
         land ? axis - 62 - braceW * lanes - (lanes ? 26 : 0) : stampRight,
         // placed by its first row: a range's second row falls below, so every time's top lines up
-        land ? 'translate(-50%, -0.5lh)' : 'translate(-100%, -0.5lh)',
+        land
+          ? word === 'start'
+            ? 'translate(0, -0.5lh)'
+            : word === 'end'
+              ? 'translate(-100%, -0.5lh)'
+              : 'translate(-50%, -0.5lh)'
+          : 'translate(-100%, -0.5lh)',
       );
+      if (land && (word === 'start' || word === 'end')) s.st.classList.add(word);
     }
   };
   const ownName = (ann: HTMLElement, r: Row): void => {
@@ -669,7 +706,7 @@ export function renderNotation(v: View): Geometry {
     const lb = el(
       'div',
       `replabel${once ? ' faint' : ''}`,
-      skip ? 'skipped' : rep === 'fill' ? `${fits.said}×` : fewer ? `${fits.said} of ${rep}×` : `${rep}×`,
+      skip ? 'skipped' : rep === 'fill' ? times(fits.said) : fewer ? `${fits.said} of ${times(rep)}` : times(rep),
     );
     lb.dataset['key'] = `r:${it.id}`;
     lb.title = skip

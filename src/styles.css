@@ -2615,6 +2615,15 @@ button.csectitle:hover {
 .stamp.endshort[data-word]::before {
   color: var(--warn);
 }
+/* across, Start and its time read from the score's first edge, End and its time back to its last */
+.stamp.start,
+.stamp.start[data-word]::before {
+  text-align: left;
+}
+.stamp.end,
+.stamp.end[data-word]::before {
+  text-align: right;
+}
 /* too short to play: Play is red, as what cannot do its job on the score is */
 .play.short:disabled {
   background: var(--warn);
