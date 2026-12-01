@@ -1761,12 +1761,36 @@ what the kernel cannot already say.
   value, not an override property. It is named by its practice. `days` is a set of weekdays
   (every day is all seven); `date` makes it once. `remind` is this device's alone, never synced.
   Its occurrences are a function, `occurrences(intention, window)`, never stored.
-- **merge(a, b)** is the one way two stores become one: sessions and snapshots by union of ids (a
-  delete leaves a tombstone); objects and intentions per key of `own`, the later write winning; a
-  score's `contents` whole, and on a conflict both kept, the second named by the existing rule
-  ("Sit 2"). Import, and any sync later, are `merge`. A session and its tombstone under one id: the later write wins
-  (`written` against `deleted`), so a delete undone (a later write) comes back everywhere.
-
+- **merge(a, b)** is the one way two stores become one (src/merge.ts; Import is a merge, and so is
+  any sync later). What is kept is a thing or its **tombstone** `{id, deleted}`, one form for
+  objects and sessions alike; by id, **the later write wins whole**: a thing's `written` against a
+  tombstone's `deleted`; on equal stamps the tombstone, then the greater canonical JSON, so merge is
+  commutative, associative and idempotent (tested on generated cases). Files people add are kept by
+  id and merged by union (an id names one file, made once, never another); a file is never deleted
+  (a named hole). Per-key
+  merging of an object's values waits until it is needed.
+- **Ids are made unique everywhere:** `o:` and ten random base-36 characters (version 7 renamed the
+  counted ids once, every reference with them, the sessions' `of` after, the map kept until done).
+- **Written and deleted are decided in one place:** `persist` stamps each object that changed since
+  it was last kept, and leaves a tombstone for each of yours or each draft that went (a part of a
+  score goes with its score's own write: merge takes the score whole, and what nothing keeps is
+  collected, never tombstoned, so tombstones are as few as the things deleted); no edit says so
+  itself, and the kernel never reads `written`. Sessions merge in one step against what is kept,
+  tombstones too (`mergeIn`).
+- **One gate** (`admit`), at load and after a merge, the same on every device (newest first, then
+  id): a place in a score that would hold the score itself is let go from the newest; what cannot be
+  read is dropped; one draft per built-in (the newest stays it, any other becomes yours, named
+  apart: "Sit 2"); a name is one thing in its kind (the oldest keeps it, "Evening 2").
+- **A bundle** is a file's worth of what is kept: `{format: 'bellsilence', version, objects,
+  sessions, assets}`; its objects are read through the store's own migrations, and one from a newer
+  version is refused. **Export everything** (Home's ⋯) carries all of it; **Export definition** (any
+  thing's ⋯, a session's too) carries one thing and what it reaches (its bases, its contents, the
+  files they name; a session is whole in itself, drawn without the store); a bell has **Export sound** too (WAV; a score's sound later). **Import** (Home's ⋯)
+  takes any bundle, or a bell file of old, and says what came in and any name given way. Import
+  forgets Undo (Undo puts back the store as it was, and would delete what came in); before folder
+  sync, Undo will put back only what its edit changed. Holes: iOS's web view ignores a download link,
+  so Export there needs the share sheet (native, not built); a folder sync keeps files as write-once
+  files beside the bundles, not inside them.
 ## Recording
 
 - A session begins when a score is played as the whole (Home's play, the editor's Play) and its
@@ -1891,8 +1915,9 @@ keep it; a layout snapshot test proves the built-ins unchanged.
 ## Health (later)
 
 The app's records are the authority for its own sessions; Apple Health is a sink, and a view of
-others' records. Write first: one mindful sample per run, its sync identifier the session id
-(idempotent). Then read others' mindful samples into Time, outlined by their source, never stored
+others' records. Write first: one mindful sample per stretch (what played, without its pauses),
+written once the session is final, its sync identifier `${session}:${i}` (idempotent: sessions
+merged in from another device are written too, and nothing is written twice). Then read others' mindful samples into Time, outlined by their source, never stored
 or synced (Apple forbids health data in iCloud and restricts its disclosure, so health-derived sync
 is out of scope, not pending). The watch writes its own samples; the phone sees them through the
 read, deduped by session id: no watch history channel. Android Health Connect is a named hole.

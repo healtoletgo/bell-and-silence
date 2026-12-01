@@ -17,6 +17,7 @@ import { lastPlayed, playerOpen } from './player.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { baseOf, doc, isDraft, pushUndo, S } from './store.ts';
 import { drawTimeline, groupSaid, NOW_GAP, spans, whenSaid } from './timeline.ts';
+import { exportSession } from './transfer.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -391,6 +392,16 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   head.append(
     el('h3', '', said.name || said.count),
     moreMenu([
+      ...(s
+        ? [
+            {
+              label: 'Export definition',
+              title: 'This session, as a file to import anywhere',
+              can: true,
+              run: () => exportSession(s),
+            },
+          ]
+        : []),
       {
         label: s ? 'Delete' : `Delete ${said.count}`,
         title: s ? `Delete this session of ${s.name}` : `Delete these ${said.count}`,

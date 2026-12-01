@@ -42,7 +42,6 @@ export const IDS = {
   onset: 'canvas',
   ablate: 'div',
   vary: 'button',
-  exportJson: 'button',
   modeTable: 'table',
   modeCount: 'span',
   addMode: 'button',
@@ -251,4 +250,51 @@ export function revealIn(scroller: HTMLElement, target: Element | null, panels: 
   const dx = fits(left, right, t.left, t.right) ? 0 : (t.left + t.right) / 2 - (left + right) / 2;
   const dy = fits(top, bottom, t.top, t.bottom) ? 0 : (t.top + t.bottom) / 2 - (top + bottom) / 2;
   if (dx || dy) scroller.scrollBy({ left: dx, top: dy, behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+
+// ---------- files ----------
+interface Downloads {
+  save(o: { filename: string; data: Blob }): Promise<void>;
+}
+declare global {
+  interface Window {
+    claude?: { use(name: string): Promise<unknown> };
+  }
+}
+let downloads: Downloads | null = null;
+// asked for at once, so a save made from a click is still made within it (outside a page, as in tests, there is no viewer)
+(typeof window === 'undefined' ? undefined : window.claude)
+  ?.use('downloads')
+  .then((d) => {
+    downloads = (d as Downloads | null) ?? null;
+  })
+  // quiet: outside the artifact viewer there is no downloads tool, and a download link does the job
+  .catch(() => {});
+/** Hand a file to the person: the viewer's downloads where the page is an artifact, else a download link. */
+export async function saveFile(filename: string, blob: Blob): Promise<void> {
+  if (downloads) {
+    try {
+      await downloads.save({ filename, data: blob });
+      toast(`Saved ${filename}.`);
+    } catch (e) {
+      // quiet when the person said no: declining is not a failure
+      const code = typeof e === 'object' && e && 'code' in e ? e.code : null;
+      if (code !== 'declined') fail('save the file', e);
+    }
+    return;
+  }
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/** Bytes as base64 (a file carried in JSON, a sound passed to the shell). */
+export function base64Of(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
 }

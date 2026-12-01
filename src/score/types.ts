@@ -78,11 +78,13 @@ export interface Obj {
   catalog?: true;
   /** a draft: changes to a built-in score, not saved under a name yet (one per built-in) */
   draft?: true;
+  /** when it was last written (ms since 1970): stamped as it is kept (store.ts), read by merge
+   * (the later write wins); the kernel never reads it */
+  written?: number;
 }
 
 /** Built-ins are never written; user objects are. */
 export interface Store {
   builtin: Record<string, Obj>;
   user: Record<string, Obj>;
-  seq: number;
 }

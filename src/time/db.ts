@@ -2,6 +2,7 @@
 // not localStorage, which is small and shared with the scores. Structured clone keeps ∞ (an open
 // piece's duration) as it is.
 
+import { canonical, later } from '../merge.ts';
 import * as T from './session.ts';
 import { type Kept, type Session, stale } from './session.ts';
 
@@ -56,6 +57,29 @@ export async function amend(id: string, f: (kept: Session | undefined) => Sessio
   const kept: Session | null = out;
   if (kept) for (const h of hearing) h(kept);
   return kept;
+}
+/**
+ * Merge one kept session (or its tombstone) in, from elsewhere (Import, later a sync), against what
+ * is kept here, tombstones too: the later stays (merge.ts `later`), in one step. Whether it changed
+ * what is kept; what was kept is heard.
+ */
+export async function mergeIn(k: Kept): Promise<boolean> {
+  const t = (await db()).transaction(STORE, 'readwrite');
+  const st = t.objectStore(STORE);
+  let out: Kept | null = null;
+  const r = st.get(k.id);
+  r.onsuccess = () => {
+    const was = r.result as Kept | undefined;
+    const win = was ? later<Session>(was, k) : k;
+    if (win !== was && canonical(win) !== canonical(was)) {
+      st.put(win);
+      out = win;
+    }
+  };
+  await done(t);
+  const kept: Kept | null = out;
+  if (kept) for (const h of hearing) h(kept);
+  return !!kept;
 }
 const hearing = new Set<(k: Kept) => void>();
 /** Hear each thing kept, once it is written (a session, a checkpoint of one, a tombstone). */

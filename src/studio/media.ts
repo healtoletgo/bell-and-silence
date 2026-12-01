@@ -155,3 +155,49 @@ export async function soundMedia(file: File): Promise<Media> {
   const buf = await ensureAudio().ctx.decodeAudioData(await file.arrayBuffer());
   return { name: file.name, src: ASSET + (await putAsset(file)), duration: buf.duration };
 }
+
+// ---------- kept files, carried in and out (Export, Import) ----------
+/** The ids of the kept files a value names (`asset:<id>` anywhere in it). */
+export function assetsNamed(x: unknown): string[] {
+  const found = new Set<string>();
+  for (const m of JSON.stringify(x).matchAll(/"asset:([A-Za-z0-9]+)"/g)) if (m[1]) found.add(m[1]);
+  return [...found];
+}
+/** Kept files by id (all of them, or these): what Export carries. */
+export async function keptFiles(ids?: readonly string[]): Promise<Map<string, Blob>> {
+  const d = await db();
+  const s = d.transaction('files').objectStore('files');
+  const keys = await new Promise<IDBValidKey[]>((res, rej) => {
+    const r = s.getAllKeys();
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  const want = ids ? new Set(ids) : null;
+  const out = new Map<string, Blob>();
+  for (const k of keys) {
+    if (typeof k !== 'string' || (want && !want.has(k))) continue;
+    const blob = await new Promise<unknown>((res, rej) => {
+      const r = d.transaction('files').objectStore('files').get(k);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    if (blob instanceof Blob) out.set(k, blob);
+  }
+  return out;
+}
+/** Keep a file under its own id (one imported): a file is its id, so one already kept is left as it is. */
+export async function keepFileAs(id: string, blob: Blob): Promise<boolean> {
+  const d = await db();
+  const t = d.transaction('files', 'readwrite');
+  const s = t.objectStore('files');
+  let added = false;
+  const r = s.getKey(id);
+  r.onsuccess = () => {
+    if (r.result === undefined) {
+      s.put(blob, id);
+      added = true;
+    }
+  };
+  await done(t);
+  return added;
+}

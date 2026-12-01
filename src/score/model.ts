@@ -7,13 +7,17 @@ const has = (o: Own, key: PropKey): boolean => Object.hasOwn(o, key);
 const MAX_CHAIN = 1000;
 
 export function createStore(builtins: readonly Obj[], user: Record<string, Obj> = {}): Store {
-  const S: Store = { builtin: {}, user, seq: 0 };
+  const S: Store = { builtin: {}, user };
   for (const o of builtins) S.builtin[o.id] = o;
-  for (const id of Object.keys(user)) {
-    const n = Number.parseInt(id.split(':').pop() ?? '', 36);
-    if (n >= S.seq) S.seq = n + 1;
-  }
   return S;
+}
+/**
+ * A new object's id: `o:` and ten random base-36 characters (about 51 bits), so ids made on two
+ * devices never meet when their stores are merged.
+ */
+export function newId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return `o:${Array.from(bytes, (b) => (b % 36).toString(36)).join('')}`;
 }
 
 export const get = (S: Store, id: string | null | undefined): Obj | null =>
@@ -89,7 +93,7 @@ export function rebase(S: Store, id: string, protoId: string): void {
   o.own = ownOnly(o.own);
 }
 export function instantiate(S: Store, protoId: string | null): string {
-  const id = `o:${(S.seq++).toString(36)}`;
+  const id = newId();
   S.user[id] = { id, proto: protoId, own: {} };
   return id;
 }

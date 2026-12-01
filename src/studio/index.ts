@@ -11,8 +11,9 @@ import { goToNow, installHome, lineAcross, noteLineScroll, redrawHome, renderHom
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playState, strike } from './player.ts';
-import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
-import { damageNote, doc, doUndo, paintUndo, S } from './store.ts';
+import { moreMenu, narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
+import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
+import { exportEverything, importFile } from './transfer.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 /** The bell shown in the editor, if any: the open page's, or the open sheet's. */
@@ -129,6 +130,23 @@ export function installStudio(): void {
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
+  // what is kept, carried out and in: everything, as one file; any such file (or a bell file), merged in
+  $('theme').before(
+    moreMenu([
+      {
+        label: 'Export everything',
+        title: 'Your things, your sessions and the files they use, as one file',
+        can: true,
+        run: exportEverything,
+      },
+      {
+        label: 'Import',
+        title: 'A Bell & Silence file, merged in; or a bell file',
+        can: true,
+        run: () => importFile(redrawHome),
+      },
+    ]),
+  );
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
@@ -138,6 +156,8 @@ export function installStudio(): void {
   setRender(render);
   installPlayer();
   installHome();
+  // sessions naming a score by its id before version 7 are renamed with it (once; again if cut short)
+  renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({
     show: (p) => {
       // a score gone since is left by the editor's drawing (render), for Home in its place

@@ -1,0 +1,87 @@
+// merge: commutative, associative and idempotent; the later write wins; the gate fixes every device alike.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { builtins } from '../src/catalog.ts';
+import { admit, type Bundle, canonical, FORMAT, type Kept, merge } from '../src/merge.ts';
+import type { Obj } from '../src/score/index.ts';
+import * as K from '../src/score/index.ts';
+
+const obj = (id: string, written: number, name = id): Obj => ({
+  id,
+  proto: 'score:new-practice',
+  own: { name },
+  catalog: true,
+  written,
+});
+const bundle = (objects: Kept<Obj>[]): Bundle => ({ format: FORMAT, version: 7, objects, sessions: [], assets: {} });
+/** A small random bundle over a few ids, so the laws are tried on many cases. */
+function random(seed: number): Bundle {
+  let x = seed;
+  const r = (n: number): number => {
+    x = (x * 1103515245 + 12345) % 2 ** 31;
+    return x % n;
+  };
+  const objects: Kept<Obj>[] = [];
+  for (const id of ['o:a', 'o:b', 'o:c', 'o:d']) {
+    const c = r(4);
+    if (c === 0) continue;
+    // equal stamps on purpose: the ties must not depend on order
+    objects.push(c === 1 ? { id, deleted: r(3) } : obj(id, r(3), `${id}-${r(2)}`));
+  }
+  return bundle(objects);
+}
+
+test('merge: the same whichever way round, grouped, or repeated', () => {
+  for (let i = 1; i < 300; i++) {
+    const a = random(i);
+    const b = random(i * 7 + 3);
+    const c = random(i * 13 + 5);
+    assert.equal(canonical(merge(a, b)), canonical(merge(b, a)), 'commutative');
+    assert.equal(canonical(merge(merge(a, b), c)), canonical(merge(a, merge(b, c))), 'associative');
+    assert.equal(canonical(merge(a, a)), canonical(merge(a, bundle([...a.objects]))), 'idempotent');
+    assert.equal(canonical(merge(merge(a, b), b)), canonical(merge(a, b)), 'a repeat changes nothing');
+  }
+});
+
+test('merge: the later write wins; a delete is kept as a tombstone, and an edit after it wins', () => {
+  const m = merge(bundle([obj('o:a', 10, 'Old')]), bundle([obj('o:a', 20, 'New')]));
+  assert.equal((m.objects[0] as Obj).own.name, 'New');
+  const gone = merge(bundle([obj('o:a', 10)]), bundle([{ id: 'o:a', deleted: 15 }]));
+  assert.deepEqual(gone.objects, [{ id: 'o:a', deleted: 15 }]);
+  const back = merge(gone, bundle([obj('o:a', 30, 'Again')]));
+  assert.equal((back.objects[0] as Obj).own.name, 'Again', 'written after its deleting, it comes back');
+  const tie = merge(bundle([obj('o:a', 15)]), bundle([{ id: 'o:a', deleted: 15 }]));
+  assert.deepEqual(tie.objects, [{ id: 'o:a', deleted: 15 }], 'on a tie, the tombstone');
+});
+
+test('the gate: one draft per built-in, the other kept as yours; a name is one thing; a cycle let go', () => {
+  const S = K.createStore(builtins, {});
+  // two devices each changed Sit: two drafts of it
+  S.user['o:x'] = { id: 'o:x', proto: 'score:sit', own: { duration: { min: 600, max: 600 } }, draft: true, written: 5 };
+  S.user['o:y'] = { id: 'o:y', proto: 'score:sit', own: { duration: { min: 900, max: 900 } }, draft: true, written: 9 };
+  // two devices each made an Evening
+  S.user['o:e1'] = obj('o:e1', 1, 'Evening');
+  S.user['o:e2'] = obj('o:e2', 2, 'Evening');
+  // and each put one inside the other
+  S.user['o:p'] = { ...obj('o:p', 3, 'P'), own: { name: 'P', contents: ['o:q'] } };
+  S.user['o:q'] = { ...obj('o:q', 4, 'Q'), own: { name: 'Q', contents: ['o:p'] } };
+  const { renames } = admit(S);
+  assert.ok(K.obj(S, 'o:y').draft, 'the newest stays the draft');
+  assert.ok(K.obj(S, 'o:x').catalog && !K.obj(S, 'o:x').draft, 'the other is yours');
+  assert.equal(K.obj(S, 'o:x').own.name, 'Sit 2');
+  assert.equal(K.obj(S, 'o:e1').own.name, 'Evening', 'the oldest keeps its name');
+  assert.equal(K.obj(S, 'o:e2').own.name, 'Evening 2');
+  assert.deepEqual(K.obj(S, 'o:q').own.contents, [], 'the newest lets go of the place that closed the circle');
+  assert.deepEqual(K.obj(S, 'o:p').own.contents, ['o:q']);
+  assert.deepEqual(
+    renames.map((r) => `${r.from}→${r.to}`),
+    ['Sit→Sit 2', 'Evening→Evening 2'],
+  );
+});
+
+test('new ids are random: two stores never make the same one', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 2000; i++) seen.add(K.newId());
+  assert.equal(seen.size, 2000);
+  assert.match(K.newId(), /^o:[0-9a-z]{10}$/);
+});

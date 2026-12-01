@@ -11,7 +11,7 @@
 //   problem({ doing, error }): a failure no call waits for (passing things to the watch), shown
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
-import { fail } from './dom.ts';
+import { base64Of, fail } from './dom.ts';
 import type { Patch } from './engine/index.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
@@ -122,10 +122,7 @@ const SENT = 'bellsilence.watch.bells';
 /** A bell's sound for the watch, in base64 (see watch-sound.ts). */
 async function wavOf(p: Patch): Promise<string> {
   const pcm = await B.prepare(p);
-  const bytes = watchWav(pcm.L, pcm.R, pcm.rate);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
+  return base64Of(watchWav(pcm.L, pcm.R, pcm.rate));
 }
 
 /** Send the catalog, then each bell sound not yet sent. */

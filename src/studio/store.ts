@@ -4,8 +4,11 @@ import { builtins } from '../catalog.ts';
 import { fail, reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
-import type { Obj, Own, PropKey } from '../score/index.ts';
+import { admit, isGone, type Kept, type Rename } from '../merge.ts';
+import type { Obj, Own } from '../score/index.ts';
 import * as K from '../score/index.ts';
+import { amend, sessions } from '../time/db.ts';
+import type { Tombstone } from '../time/session.ts';
 import { render, ui } from './ui.ts';
 
 /**
@@ -15,7 +18,7 @@ import { render, ui } from './ui.ts';
 const STORE = 'bellsilence.objects.v2';
 const STORE_V1 = 'bellsilence.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
-const VERSION = 6;
+export const VERSION = 7;
 /** v3 kept bells, moved into the catalog once. */
 const OLD_LIBRARY = 'bellsilence.library.v1';
 /** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
@@ -25,6 +28,8 @@ interface Saved {
   version: number;
   user: Record<string, Obj>;
   root: string | null;
+  /** what was deleted, and when (version 7 on): so a merge can tell deleted from never had */
+  gone?: Tombstone[];
 }
 
 // ---------- reading what was kept ----------
@@ -44,6 +49,31 @@ const RETIRED: Readonly<Record<string, string>> = {
   'image:meadow': 'image:hills',
   'image:horizons': 'image:mountains',
 };
+const isTombstone = (t: unknown): t is Tombstone =>
+  K.isObj(t) && typeof t['id'] === 'string' && typeof t['deleted'] === 'number';
+/**
+ * Objects as a store of `version` kept them, read as this version keeps them: the one way objects
+ * come in (what this browser kept, and a file imported). What cannot be an object is left out.
+ */
+export function readObjects(list: readonly unknown[], version: number): Record<string, Obj> {
+  const user: Record<string, Obj> = {};
+  // what was based on, or listed, a built-in that is gone now names the one that took its place
+  const now = (id: string): string => RETIRED[id] ?? id;
+  for (const o of list) {
+    if (!K.isObj(o) || typeof o['id'] !== 'string' || !K.isObj(o['own'])) continue;
+    const v1 = version < 2 ? K.migrateOwn(o['own']) : o['own'];
+    const v5 = version < 5 ? K.renameDuration(v1) : v1;
+    const own = version < 6 ? K.fillRepeat(v5) : v5;
+    const kept = o as unknown as Obj;
+    const places = (own as Own).contents;
+    user[kept.id] = {
+      ...kept,
+      proto: kept.proto === null ? null : now(kept.proto),
+      own: (places ? { ...own, contents: places.map(now) } : own) as Own,
+    };
+  }
+  return user;
+}
 function readSaved(): Saved | null {
   const raw = localStorage.getItem(STORE) ?? localStorage.getItem(STORE_V1);
   if (!raw) return null;
@@ -56,69 +86,22 @@ function readSaved(): Saved | null {
       keepDamaged(raw, 'Your scores were kept by a newer version of Bell & Silence; this one cannot read them.');
       return null;
     }
-    const user: Record<string, Obj> = {};
-    // what was based on, or listed, a built-in that is gone now names the one that took its place
-    const now = (id: string): string => RETIRED[id] ?? id;
-    for (const [id, o] of Object.entries(x['user'])) {
-      if (!K.isObj(o) || o['id'] !== id || !K.isObj(o['own'])) continue;
-      const v1 = version < 2 ? K.migrateOwn(o['own']) : o['own'];
-      const v5 = version < 5 ? K.renameDuration(v1) : v1;
-      const own = version < 6 ? K.fillRepeat(v5) : v5;
-      const kept = o as unknown as Obj;
-      const list = (own as Own).contents;
-      user[id] = {
-        ...kept,
-        proto: kept.proto === null ? null : now(kept.proto),
-        own: (list ? { ...own, contents: list.map(now) } : own) as Own,
-      };
-    }
-    return { version, user, root: typeof x['root'] === 'string' ? x['root'] : null };
+    const gone = Array.isArray(x['gone']) ? (x['gone'] as unknown[]).filter(isTombstone) : [];
+    return {
+      version,
+      user: readObjects(Object.values(x['user']), version),
+      root: typeof x['root'] === 'string' ? x['root'] : null,
+      gone,
+    };
   } catch (err) {
     keepDamaged(raw, `Your kept scores could not be read: ${reason(err)}.`);
     return null;
   }
 }
-/**
- * Drop what cannot be read: objects whose chain does not end or that have no kind, values a kind
- * cannot have, and list entries naming objects that are gone.
- */
-function repair(store: K.Store): boolean {
-  let dropped = false;
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const id of Object.keys(store.user)) {
-      let kind: K.Kind | null = null;
-      try {
-        kind = K.hasCycle(store, id) ? null : K.kindOf(store, id);
-      } catch {
-        // quiet: an object whose kind cannot be read is dropped, and the dropping is said
-        kind = null;
-      }
-      const o = store.user[id];
-      if (!kind || !o) {
-        delete store.user[id];
-        changed = dropped = true;
-        continue;
-      }
-      for (const key of Object.keys(o.own) as PropKey[]) {
-        if (K.propError(kind, key, o.own[key]) === null) continue;
-        delete o.own[key];
-        changed = dropped = true;
-      }
-      const list = o.own.contents;
-      if (list?.some((c) => !K.get(store, c))) {
-        o.own.contents = list.filter((c) => K.get(store, c));
-        changed = dropped = true;
-      }
-    }
-  }
-  return dropped;
-}
-
 const saved = readSaved();
 export const S = K.createStore(builtins, saved?.user ?? {});
 if ((saved?.version ?? VERSION) < 3) K.untimeMedia(S);
-if (repair(S)) keepDamaged(localStorage.getItem(STORE), 'Some kept scores could not be read.');
+if (admit(S).dropped) keepDamaged(localStorage.getItem(STORE), 'Some kept scores could not be read.');
 /** What could not be read of what was kept, as sentences to show; null when all of it was read. */
 export const damageNote = (): string | null => damage;
 
@@ -150,6 +133,70 @@ function toDrafts(): void {
   }
 }
 if (saved && saved.version < 4) toDrafts();
+
+// ---------- what was written, and what was deleted, and when (for merge) ----------
+/** What is deleted: each id, and when. */
+let gone: Tombstone[] = saved?.gone ?? [];
+/** An object as it was last kept, less when: what tells a change from none. */
+const shapeOf = ({ written: _w, ...o }: Obj): string => JSON.stringify(o);
+/** Each object as it was last kept. */
+let keptShapes = new Map<string, string>();
+/** What was kept for its own sake (yours, a draft): only these leave a tombstone when they go. A
+ * part of a score is gone with its score's own write (merge takes the score whole), so no deleting
+ * of it needs keeping, and the tombstones stay as few as the things you deleted. */
+let keptRoots = new Set<string>();
+const noteKept = (): void => {
+  keptShapes = new Map(Object.values(S.user).map((o) => [o.id, shapeOf(o)]));
+  keptRoots = new Set(
+    Object.values(S.user)
+      .filter((o) => o.catalog || o.draft)
+      .map((o) => o.id),
+  );
+};
+/**
+ * Version 6 to 7: ids were counted on each device (o:5), so two devices made the same ones. Each is
+ * renamed once to a random one, every reference with it (bases, places in scores, the open score);
+ * the sessions that name one are renamed after (renameSessions), the map kept until they are, so
+ * every step can be done again. Everything is stamped written now.
+ */
+const RENAMED = 'bellsilence.renamed.v7';
+function newIds(): void {
+  const map: Record<string, string> = JSON.parse(localStorage.getItem(RENAMED) ?? '{}') as Record<string, string>;
+  const to = (id: string): string => map[id] ?? id;
+  // a map kept from a run cut short is used again, so a session renamed by it still names its score
+  for (const id of Object.keys(S.user)) if (/^o:[0-9a-z]{1,8}$/.test(id)) map[id] ??= K.newId();
+  const now = Date.now();
+  const user: Record<string, Obj> = {};
+  for (const o of Object.values(S.user)) {
+    const list = o.own.contents;
+    user[to(o.id)] = {
+      ...o,
+      id: to(o.id),
+      proto: o.proto === null ? null : to(o.proto),
+      own: list ? { ...o.own, contents: list.map(to) } : o.own,
+      written: now,
+    };
+  }
+  S.user = user;
+  if (doc.root) doc.root = to(doc.root);
+  localStorage.setItem(RENAMED, JSON.stringify(map));
+}
+/** Sessions naming a score by an id it had before version 7 name it by its new one; then the map goes. */
+export async function renameSessions(): Promise<void> {
+  const raw = localStorage.getItem(RENAMED);
+  // only once the store is kept under the new ids: else this runs again with the same map
+  const keptAs = (JSON.parse(localStorage.getItem(STORE) ?? '{}') as { version?: number }).version;
+  if (!raw || keptAs !== VERSION) return;
+  const map = JSON.parse(raw) as Record<string, string>;
+  for (const s of await sessions()) {
+    const of = map[s.of];
+    if (of) await amend(s.id, (k) => (k ? { ...k, of } : null));
+  }
+  localStorage.removeItem(RENAMED);
+}
+if (saved && saved.version < 7) newIds();
+noteKept();
+if (saved && saved.version < 7) persist();
 /** The draft of a built-in, if there is one. */
 export const draftOf = (base: string): string | null =>
   Object.values(S.user).find((o) => o.draft && o.proto === base)?.id ?? null;
@@ -171,13 +218,49 @@ export const durationOf = (id: string): K.Range => {
 /** The sentence for a score that does not fit its duration. */
 export const needsText = (required: number): string => `needs at least ${K.fmtSeconds(Math.ceil(required))}`;
 
+/**
+ * Keep everything in this browser. What changed since it was last kept is stamped written now; what
+ * is gone since leaves a tombstone (the one place either is decided: no edit says so itself).
+ */
 export function persist(): void {
   try {
     K.collect(S, doc.root ? [doc.root] : []);
-    localStorage.setItem(STORE, JSON.stringify({ version: VERSION, user: S.user, root: doc.root } satisfies Saved));
+    const now = Date.now();
+    for (const o of Object.values(S.user)) if (keptShapes.get(o.id) !== shapeOf(o)) o.written = now;
+    const left = [...keptRoots].filter((id) => !S.user[id]);
+    // back again (an Undo), its tombstone goes: it is written now, later than its deleting
+    gone = [...gone.filter((t) => !S.user[t.id] && !left.includes(t.id)), ...left.map((id) => ({ id, deleted: now }))];
+    noteKept();
+    localStorage.setItem(
+      STORE,
+      JSON.stringify({ version: VERSION, user: S.user, root: doc.root, gone } satisfies Saved),
+    );
   } catch (err) {
     fail('keep your scores in this browser', err);
   }
+}
+
+// ---------- merge: everything kept, as kept things, and a merge taken in ----------
+/** Your objects and what was deleted, as merge takes them. */
+export const keptObjects = (): Kept<Obj>[] => [...Object.values(S.user).map((o) => structuredClone(o)), ...gone];
+/**
+ * Take in what a merge made of your objects: the store becomes it, through the one gate (admit).
+ * Undo forgets what came before (it would put back the store as it was, and so delete what came
+ * in). Returns the names given way.
+ */
+export function takeMerged(objects: readonly Kept<Obj>[]): Rename[] {
+  S.user = Object.fromEntries(objects.filter((k): k is Obj => !isGone(k)).map((o) => [o.id, o]));
+  gone = objects.filter(isGone);
+  // what came in is as it was written; what the gate changes is written now. What nothing here keeps
+  // (another device's open score's parts) goes first, and leaves no tombstone
+  noteKept();
+  const { renames } = admit(S);
+  K.collect(S, doc.root && S.user[doc.root] ? [doc.root] : []);
+  keptRoots = new Set([...keptRoots].filter((id) => S.user[id]));
+  if (doc.root && !S.user[doc.root] && !S.builtin[doc.root]) doc.root = null;
+  undo.length = 0;
+  persist();
+  return renames;
 }
 
 // ---------- undo ----------
@@ -198,12 +281,10 @@ export function pushUndo(label: string, undoIt: () => void): void {
 }
 /** What Undo would undo now: null when there is nothing, '' when the change had no words. */
 export const undoLabel = (): string | null => (undo.length ? (undo.at(-1)?.label ?? '') : null);
-const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root });
+const snap = (): string => JSON.stringify({ user: S.user, root: doc.root });
 function restoreSnap(j: string): void {
-  const x = JSON.parse(j) as { user: Record<string, Obj>; seq: number; root: string | null };
+  const x = JSON.parse(j) as { user: Record<string, Obj>; root: string | null };
   S.user = x.user;
-  // ids are never handed out twice, even across an undo
-  S.seq = Math.max(S.seq, x.seq);
   doc.root = x.root;
 }
 /** The object at a path from the root, if there is one. */

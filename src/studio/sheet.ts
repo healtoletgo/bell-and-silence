@@ -1,7 +1,7 @@
 // The catalog sheet and the property sheet. The sheet is Based on, Name, then the kind's
 // properties as the kind table lists them (one editor per property), then the actions.
 
-import { parsePatchFile } from '../bells/files.ts';
+import { exportSound, parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
 import { $, el, fail, sentence, shown, slide, timeEl, toast } from '../dom.ts';
@@ -21,6 +21,7 @@ import { glyphEl, laidOut, layOut, runsFit, skipped, titleAt } from './notation.
 import { previewButton, soundButton } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, doUndo, isDraft, keepBell, mutate, paintUndo, root, S } from './store.ts';
+import { exportDefinition } from './transfer.ts';
 import { render, sheetOpen, ui } from './ui.ts';
 
 // ---------- the catalog ----------
@@ -483,6 +484,23 @@ function header(c: Ctx, place: Place): HTMLElement {
         run: () => restoreAll(c.path),
       },
       { label: 'Duplicate', title: 'A copy of it, beside it', can: !draft, run: () => duplicateAt(c.path) },
+      {
+        label: 'Export definition',
+        title: 'It, and what it uses, as a file to import anywhere',
+        // a built-in is in every Bell & Silence: there is nothing of it to carry
+        can: !!S.user[c.id],
+        run: () => exportDefinition(c.id),
+      },
+      ...(c.kind === 'bell'
+        ? [
+            {
+              label: 'Export sound',
+              title: 'One strike, ringing out to silence, as a WAV file (its options in File)',
+              can: true,
+              run: () => void exportSound(),
+            },
+          ]
+        : []),
       {
         label: 'Delete',
         title: `Delete ${K.displayName(S, c.id)}`,
