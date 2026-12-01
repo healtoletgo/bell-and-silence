@@ -12,8 +12,8 @@ export const MARK = {
     "<path d='M53 68c25 0 42-18 41-46-24 1-41 18-41 46z' fill='#7a8f63'/>",
 } as const;
 
-/** The ground an app icon stands on: the brand's cloud. */
-export const ICON_GROUND = '#fbf9f4';
+/** The brand's cloud (styles.css --cloud): Day's page, and the ground an app icon stands on. */
+export const CLOUD = '#fbf9f4';
 
 /** The mark alone, as an SVG document. */
 export const markSvg = (): string =>

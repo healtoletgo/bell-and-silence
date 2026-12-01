@@ -84,21 +84,10 @@ interface Playing {
 }
 let player: Playing | null = null;
 let frame = 0;
-const rand = {
-  draw: (_: string, r: Range): number => r.min + Math.random() * (r.max - r.min),
-  pick: (_: string, n: number): number => Math.floor(Math.random() * n),
-};
 /** Seconds between pressing Play (or Resume) and the first sound. */
 const LEAD = 0.35;
 /** hush's fade: End starts the closing after it, so the closing falls in quiet */
 const HUSH = 2;
-
-/** A practice's own number, from its id: the same practice, the same number every time. */
-function seedOfId(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 /** Play any object: a bell in the bell player, anything else in the player. */
 export function playObject(id: string): void {
@@ -120,7 +109,7 @@ async function startPlayer(id: string, len: Range): Promise<void> {
   let L: Layout;
   const patches = new Map<string, Patch>();
   try {
-    L = K.layout(S, id, len, rand);
+    L = K.layout(S, id, len, K.BY_CHANCE);
     // snapshot the bells now: edits made while it plays never reach it
     for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, K.patchOf(S, ev.id));
   } catch (err) {
@@ -454,15 +443,17 @@ function drawPlayer(nowMs: number): void {
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
   const body = breathe(p, t, dt);
+  const progress = total > 0 ? Math.min(1, t / total) : 0;
+  const placed: Placed = { origin: cv.getBoundingClientRect(), media: wordsBox($('pMedia')) };
   const signals: Signals = {
-    progress: total > 0 ? Math.min(1, t / total) : 0,
-    seed: seedOfId(p.id),
-    circle: circleAt(p.theme, total > 0 ? Math.min(1, t / total) : 0),
+    progress,
+    seed: K.hash(p.id),
+    circle: circleAt(p.theme, progress),
     moon: p.moon,
     strikes: p.ripples,
     level,
     ...body,
-    words: wordsSignal(cv),
+    words: wordsSignal(placed),
     now: nowMs,
     W,
     H,
@@ -470,7 +461,7 @@ function drawPlayer(nowMs: number): void {
   };
   const complete = isComplete(p, t);
   const light = p.stage.draw(g, signals, dt, complete);
-  readWords(g, dpr, nowMs, light, dt);
+  readWords(g, dpr, nowMs, light, dt, placed);
   const left = Math.max(0, total - t);
   const held = stuck(p);
   // made again and still held: that is a failure, said once with what the browser calls it
@@ -501,12 +492,15 @@ function drawPlayer(nowMs: number): void {
   frame = requestAnimationFrame(drawPlayer);
 }
 /** The guidance showing, for a scene that reflects it: its text, its box on the canvas, its opacity. */
-function wordsSignal(cv: HTMLCanvasElement): Signals['words'] {
+/** Where the words are, read once a frame: the canvas's place on the page, and the guidance's box. */
+interface Placed {
+  origin: DOMRect;
+  media: DOMRect | null;
+}
+function wordsSignal({ origin: o, media: b }: Placed): Signals['words'] {
   const m = $('pMedia');
   const text = m.textContent?.trim() ?? '';
-  const b = text ? wordsBox(m) : null;
-  if (!b) return { text: '', box: null, opacity: 0 };
-  const o = cv.getBoundingClientRect();
+  if (!text || !b) return { text: '', box: null, opacity: 0 };
   return {
     text,
     box: { x: b.left - o.left, y: b.top - o.top, w: b.width, h: b.height },
@@ -514,9 +508,15 @@ function wordsSignal(cv: HTMLCanvasElement): Signals['words'] {
   };
 }
 /** The words read the scene under them a few times a second, and ease every frame. */
-function readWords(g: CanvasRenderingContext2D, dpr: number, nowMs: number, light: Light | null, dt: number): void {
+function readWords(
+  g: CanvasRenderingContext2D,
+  dpr: number,
+  nowMs: number,
+  light: Light | null,
+  dt: number,
+  { origin, media: m }: Placed,
+): void {
   if (!wordsState.length) wordsState = WORDS.map((id) => words($(id)));
-  const origin = g.canvas.getBoundingClientRect();
   if (nowMs - judged > 250) {
     judged = nowMs;
     for (const w of wordsState) {
@@ -526,7 +526,6 @@ function readWords(g: CanvasRenderingContext2D, dpr: number, nowMs: number, ligh
   }
   for (const w of wordsState) settle(w, dt, still(), light?.colour);
   // the guidance leans warm toward the scene's light
-  const m = wordsBox($('pMedia'));
   if (light && m) {
     const deg = Math.round(
       (Math.atan2(light.x - (m.left - origin.left + m.width / 2), -(light.y - (m.top - origin.top + m.height / 2))) *

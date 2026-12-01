@@ -6,30 +6,29 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ICON_GROUND, type IconShape, iconSvg } from '../src/mark.ts';
+import { CLOUD, type IconShape, iconSvg } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Render one icon to a PNG at `path` (relative to the project); `opaque` drops the alpha channel (iOS refuses one). */
+/**
+ * Render one icon to a PNG at `path` (relative to the project), on the cloud; `layer`: no ground (a
+ * layer drawn over another, as Android's foreground is); `opaque`: no alpha channel (iOS refuses one).
+ */
 function png(
   path: string,
   size: number,
   share: number,
-  o: { shape?: IconShape; ground?: string | null; opaque?: boolean } = {},
+  o: { shape?: IconShape; layer?: boolean; opaque?: boolean } = {},
 ): void {
   const out = join(ROOT, path);
   mkdirSync(dirname(out), { recursive: true });
-  const svg = iconSvg(size, share, o.ground === undefined ? ICON_GROUND : o.ground, o.shape ?? 'square');
-  const args = [
-    '-background',
-    'none',
-    'svg:-',
-    ...(o.opaque ? ['-alpha', 'remove', '-alpha', 'off'] : []),
-    '-strip',
-    `PNG32:${out}`,
-  ];
-  if (o.opaque) args[args.length - 1] = `PNG24:${out}`;
-  execFileSync('magick', args, { input: svg });
+  const svg = iconSvg(size, share, o.layer ? null : CLOUD, o.shape ?? 'square');
+  const alpha = o.opaque ? ['-alpha', 'remove', '-alpha', 'off'] : [];
+  execFileSync(
+    'magick',
+    ['-background', 'none', 'svg:-', ...alpha, '-strip', `${o.opaque ? 'PNG24' : 'PNG32'}:${out}`],
+    { input: svg },
+  );
 }
 const json = (path: string, v: unknown): void => {
   mkdirSync(dirname(join(ROOT, path)), { recursive: true });
@@ -58,13 +57,13 @@ for (const [dir, k] of [
   ['xxhdpi', 3],
   ['xxxhdpi', 4],
 ] as const) {
-  png(`${res}/mipmap-${dir}/ic_launcher_foreground.png`, 108 * k, 0.5, { ground: null });
+  png(`${res}/mipmap-${dir}/ic_launcher_foreground.png`, 108 * k, 0.5, { layer: true });
   png(`${res}/mipmap-${dir}/ic_launcher.png`, 48 * k, 0.62);
   png(`${res}/mipmap-${dir}/ic_launcher_round.png`, 48 * k, 0.56, { shape: 'circle' });
 }
 writeFileSync(
   join(ROOT, res, 'values/ic_launcher_background.xml'),
-  `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${ICON_GROUND.toUpperCase()}</color>\n</resources>\n`,
+  `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${CLOUD.toUpperCase()}</color>\n</resources>\n`,
 );
 
 // the desktop: macOS's rounded square (electron-builder makes the .icns and the Windows .ico from it)

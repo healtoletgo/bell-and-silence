@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
-import { markSvg } from '../src/mark.ts';
+import { CLOUD, markSvg } from '../src/mark.ts';
 import { guideData } from './guide-data.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,16 +39,19 @@ const ICON = encodeURIComponent(markSvg());
 const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${readFileSync(join(ROOT, 'src/apple-touch-icon.png')).toString('base64')}">`;
 
 /** A whole document: the head lines, the styles, the body and a script. */
-function documentOf(title: string, headLines: string[], css: string, body: string, js: string): string {
+/** A whole page: the one head every page has, then its own (its title replaced, when given). */
+function documentOf(title: string | null, headLines: string[], css: string, body: string, js: string): string {
   return [
     '<!doctype html>',
     '<html lang="en">',
     '<head>',
     '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
+    // maximum-scale: iOS no longer zooms into a field when it is tapped (pinch still zooms there)
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">',
+    `<meta name="theme-color" content="${CLOUD}">`,
     `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
     TOUCH_ICON,
-    ...headLines.map((l) => (l.startsWith('<title>') ? `<title>${title}</title>` : l)),
+    ...headLines.map((l) => (title !== null && l.startsWith('<title>') ? `<title>${title}</title>` : l)),
     `<style>\n${css}</style>`,
     '</head>',
     '<body>',
@@ -122,26 +125,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const body = readFileSync(src('page.html'), 'utf8');
   const css = readFileSync(src('styles.css'), 'utf8');
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
-  const site = [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    // maximum-scale: iOS no longer zooms into a field when it is tapped (pinch still zooms there)
-    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">',
-    '<meta name="theme-color" content="#fbf9f4">',
-    `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
-    TOUCH_ICON,
-    ...headLines,
-    `<style>\n${css}</style>`,
-    '</head>',
-    '<body>',
-    body,
-    `<script>\n${scriptSafe(app)}</script>`,
-    '</body>',
-    '</html>',
-    '',
-  ].join('\n');
+  const site = documentOf(null, headLines, css, body, app);
   mkdirSync(join(DIST, 'site'), { recursive: true });
   writeFileSync(join(DIST, 'bell-and-silence.html'), fragment);
   writeFileSync(join(DIST, 'site', 'index.html'), site);

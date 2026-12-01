@@ -15,6 +15,7 @@ import { fail } from './dom.ts';
 import type { Patch } from './engine/index.ts';
 import { encodeWav } from './engine/wav.ts';
 import * as K from './score/index.ts';
+import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
 
@@ -61,22 +62,11 @@ export function playing(state: NowPlaying | null): void {
 
 // ---------- the watch's catalog ----------
 /** A bell's sound, as a short key: the same sound, the same key. */
-function keyOf(p: Patch): string {
-  const s = JSON.stringify(p);
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return (h >>> 0).toString(36);
-}
-/** The same draw as Play (a range drawn once). */
-const rand = {
-  draw: (_: string, r: K.Range): number => r.min + Math.random() * (r.max - r.min),
-  pick: (_: string, n: number): number => Math.floor(Math.random() * n),
-};
-/** A drawn scene's name from a scene choice ('scene:hills'), else hills (a photo or a colour has no drawn form on the watch). */
-const sceneName = (c: unknown): string => {
-  const src = typeof c === 'object' && c && 'src' in c && typeof c.src === 'string' ? c.src : '';
-  const name = src.startsWith('scene:') ? src.slice('scene:'.length) : '';
-  return ['hills', 'ocean', 'mountains', 'space', 'earth'].includes(name) ? name : 'hills';
+const keyOf = (p: Patch): string => K.hash(JSON.stringify(p)).toString(36);
+/** A drawn scene's name from a choice, else hills (a photo or a colour has no drawn form on the watch). */
+const sceneName = (c: K.Choice | null | undefined): string => {
+  const s = c && typeof c !== 'string' ? sceneOf(c) : null;
+  return s?.draw === 'drawn' ? s.name : 'hills';
 };
 
 /** The catalog now, and every bell sound it needs. */
@@ -95,7 +85,7 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
     const kind = K.kindOf(S, id);
     if (kind === 'bell') bells.push({ id, name: K.displayName(S, id), bell: soundOf(id) });
     if (kind !== 'score' || K.isPiece(S, id)) continue;
-    const L = K.layout(S, id, durationOf(id), rand);
+    const L = K.layout(S, id, durationOf(id), K.BY_CHANCE);
     if (!L.fits || L.length <= 0) continue;
     const events: WatchEvent[] = [];
     for (const ev of L.events) {

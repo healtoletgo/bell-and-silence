@@ -225,7 +225,7 @@ export const chart = (): { x: number; y: number; r: number; a: number; fill: str
       fill: st.fill,
     }));
 
-/** How far the view has drifted: across over the practice, and slowly about. `still`: only the practice's part. */
+/** How far the view has drifted: across over the practice, and slowly about (`ms` 0, when still: only the practice's part). */
 function driftAt(progress: number, ms: number): { x: number; y: number } {
   const t = ms / 1000;
   return { x: (progress - 0.5) * 2 + 0.35 * Math.sin(t / 97), y: 0.45 * Math.sin(t / 131 + 1) };
@@ -248,21 +248,33 @@ export interface Shown {
   fill: string;
   ph: number;
 }
+/** The stars shown, one buffer kept per view and written over each frame (read it within the frame). */
+const shownBuf: Record<View, Shown[]> = { ground: [], space: [] };
 /** Each star where it shows now, in a sky the frame's width and `h` high, seen as `view`: each layer drifted by its own share, the near most. */
-export function starsAt(s: When, h: number, view: View): Shown[] {
+export function starsAt(s: When, h: number, view: View): readonly Shown[] {
   const { W } = s;
   const half = Math.max(W, h) / 2;
   const short = Math.min(W, h);
   const d = driftAt(s.progress, s.still ? 0 : s.now);
   // in space the middle of the frame is the middle of the view; from the ground the horizon is the sky's foot
   const y0 = view === 'space' ? h / 2 : h;
-  const out: Shown[] = [];
+  const out = shownBuf[view];
+  let n = 0;
   for (const { x: px, y: py, st } of skyFor(view)) {
     const x = W / 2 + px * half + d.x * st.drift * short;
     const y = y0 - py * half + d.y * st.drift * short;
     if (x < -4 || y < -4 || x > W + 4 || y > h + 4) continue;
-    out.push({ x, y, low: Math.max(0, y / h), r: st.r, a: st.a, fill: st.fill, ph: st.ph });
+    const o = out[n] ?? { x: 0, y: 0, low: 0, r: 0, a: 0, fill: '', ph: 0 };
+    out[n++] = o;
+    o.x = x;
+    o.y = y;
+    o.low = Math.max(0, y / h);
+    o.r = st.r;
+    o.a = st.a;
+    o.fill = st.fill;
+    o.ph = st.ph;
   }
+  out.length = n;
   return out;
 }
 /** Which sky, how high (the whole frame in space; above the horizon under a sky), how far out (0..1), and how much the low ones fade (the air near the horizon). */

@@ -206,11 +206,23 @@ export interface Layout {
    */
   closingAt: number | null;
 }
-interface LayoutOptions {
+export interface LayoutOptions {
   /** given only when playing: random lengths are drawn; without it the maximum is used and marked unknown */
   draw?: (id: string, r: Range) => number;
   /** a random choice from a text/image/sound list (play) */
   pick?: (id: string, n: number) => number;
+}
+
+/** How Play lays a score out: each range drawn by chance, each list's choice picked by chance. */
+export const BY_CHANCE: Required<LayoutOptions> = {
+  draw: (_, r) => r.min + Math.random() * (r.max - r.min),
+  pick: (_, n) => Math.floor(Math.random() * n),
+};
+/** A string's own number (FNV-1a): the same string, the same number every time. */
+export function hash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
 }
 
 /**

@@ -2,11 +2,11 @@
 // knows it is here; the window, the menu and the app's life are the shell's.
 import { join } from 'node:path';
 import { app, BrowserWindow, Menu, shell } from 'electron';
+// Day's page colour shows before the first paint (Night's is set by the page itself)
+import { CLOUD } from '../src/mark.ts';
 
 /** The page, beside this file in the packaged app (dist/desktop-main/main.cjs → dist/site). */
 const PAGE = join(__dirname, '..', 'site', 'index.html');
-/** Day's page colour: what shows before the first paint (Night's is set by the page itself). */
-const PAGE_COLOUR = '#fbf9f4';
 
 function open(): void {
   const win = new BrowserWindow({
@@ -15,7 +15,7 @@ function open(): void {
     minWidth: 360,
     minHeight: 560,
     title: 'Bell & Silence',
-    backgroundColor: PAGE_COLOUR,
+    backgroundColor: CLOUD,
     show: false,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
