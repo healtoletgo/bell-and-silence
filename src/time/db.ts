@@ -34,7 +34,13 @@ export async function keep(k: Kept): Promise<void> {
   const t = (await db()).transaction(STORE, 'readwrite');
   t.objectStore(STORE).put(k);
   await done(t);
+  for (const f of hearing) f(k);
 }
+const hearing = new Set<(k: Kept) => void>();
+/** Hear each thing kept, once it is written (a session, a checkpoint of one, a tombstone). */
+export const onKept = (f: (k: Kept) => void): void => {
+  hearing.add(f);
+};
 /** Everything kept, tombstones included. */
 export async function everything(): Promise<Kept[]> {
   const d = await db();

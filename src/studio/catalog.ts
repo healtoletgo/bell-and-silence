@@ -5,7 +5,7 @@ import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
-import { durationOf, S } from './store.ts';
+import { draftOf, durationOf, S } from './store.ts';
 
 /** A section of the catalog: a kind, with scores split into practices and pieces. */
 export type Section = 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath' | 'heart';
@@ -54,6 +54,12 @@ function catalogObjects(): string[] {
       .filter((o) => o.catalog)
       .map((o) => o.id);
   return listed(S.user).concat(listed(S.builtin));
+}
+
+/** A built-in's draft, when it has changes not saved: the row shows its length, with the dot. */
+export function changedDraft(id: string): string | null {
+  const d = draftOf(id);
+  return d && K.isModified(S, d) ? d : null;
 }
 
 interface ListOptions {

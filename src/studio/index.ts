@@ -5,14 +5,14 @@ import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, timeEl
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
-import { lenText, renderList } from './catalog.ts';
+import { changedDraft, lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, open, openEditor, openScore } from './edit.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
-import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S } from './store.ts';
-import { noteTimeScroll, openTime, redrawTime, renderTime } from './timepage.ts';
+import { baseOf, damageNote, doc, doUndo, isDraft, paintUndo, root, S } from './store.ts';
+import { installTime, noteTimeScroll, openTime, redrawTime, renderTime, toggleCatalog } from './timepage.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -34,10 +34,7 @@ function renderHome(): void {
   renderList($('homeList'), {
     sections: ['practice', 'bell'],
     tap: (id) => open(id),
-    changed: (id) => {
-      const d = draftOf(id);
-      return d && K.isModified(S, d) ? d : null;
-    },
+    changed: changedDraft,
     plus: {
       practice: {
         title: 'A new practice: a bell, a silence that fills, a bell',
@@ -154,6 +151,7 @@ export function installStudio(): void {
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
   $('openTime').addEventListener('click', openTime);
+  $('timePlus').addEventListener('click', toggleCatalog);
   $('timeBack').addEventListener('click', () => {
     ui.view = 'home';
     render();
@@ -165,6 +163,7 @@ export function installStudio(): void {
   });
   setRender(render);
   installPlayer();
+  installTime();
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
     render();

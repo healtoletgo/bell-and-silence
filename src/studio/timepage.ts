@@ -2,16 +2,17 @@
 // it. A session's sheet says when and how long, and draws what played in the score's notation.
 // Intentions (outlined, after Now) come later: DESIGN.md, "Time".
 import { builtins } from '../catalog.ts';
-import { $, CALM_MS, el, fail, revealIn, timeEl } from '../dom.ts';
+import { $, CALM_MS, el, fail, reason, revealIn, sentence, timeEl, toast } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { forget, keep, sessions } from '../time/db.ts';
+import { forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
+import { changedDraft, renderList } from './catalog.ts';
 import { openScore } from './edit.ts';
-import { landscape, renderNotation } from './notation.ts';
-import { moreMenu } from './sheet.ts';
-import { pushUndo, S } from './store.ts';
+import { glyphEl, landscape, renderNotation } from './notation.ts';
+import { drawProps, moreMenu, nameDot, playButton } from './sheet.ts';
+import { durationOf, held, layoutError, pushUndo, S } from './store.ts';
 import { drawTimeline, groupSaid, spans, whenSaid } from './timeline.ts';
 
 const DAY_MS = 86_400_000;
@@ -20,28 +21,57 @@ import { render, ui } from './ui.ts';
 
 /** What Time shows, read from the store when it opens and after a change. */
 let shownSessions: T.Session[] = [];
-/** The label selected, by its first session's id: its group is taken from each drawing, so a turn
- * that draws the labels differently never leaves a selection no label shows (gone, the sheet closes) */
-let selHead: string | null = null;
-/** That label's sessions, as last drawn (one session is a group of one) */
+/**
+ * What Time's one sheet shows; null, it is closed.
+ * - a label of the line, by one of its sessions' ids (its group is taken from each drawing, so a turn
+ *   that draws the labels differently never leaves a selection no label shows: gone, the sheet
+ *   closes), and one of its sessions when the sheet is narrowed to it;
+ * - the catalog, to play a practice from (+);
+ * - a practice from it, to set and play.
+ */
+type Page =
+  | { kind: 'label'; head: string; one: T.Session | null }
+  | { kind: 'catalog' }
+  | { kind: 'practice'; id: string; of: string };
+let page: Page | null = null;
+/** The selected label's sessions, as last drawn (one session is a group of one) */
 let shown: readonly T.Session[] | null = null;
-/** One of them, picked from the group's sheet: the sheet narrows to it */
-let one: T.Session | null = null;
+const label = (): Extract<Page, { kind: 'label' }> | null => (page?.kind === 'label' ? page : null);
 /** The sheet turning a page: into one of the group, or back to the group (drawn once, then null) */
 let turn: 'in' | 'back' | null = null;
 
+/** + on Time: the sheet's catalog, to play a practice from; pressed again (or on a practice from it), closed. */
+export function toggleCatalog(): void {
+  page = page?.kind === 'catalog' || page?.kind === 'practice' ? null : { kind: 'catalog' };
+  render();
+}
+/**
+ * Time hears each session that ends just now while it is beneath the player (played from its sheet,
+ * or resumed there): it reads the sessions again, Now in view, and the session selected there. What
+ * is kept while one plays (its checkpoints), deleted, or kept again (Undo) is not one ending now.
+ */
+export function installTime(): void {
+  onKept((k) => {
+    if (ui.view !== 'time' || T.isTombstone(k) || k.how === null) return;
+    const last = k.stretches.at(-1);
+    if (!last || Date.now() - (last.wall + (last.to - last.at) * 1000) > JUST_MS) return;
+    page = { kind: 'label', head: k.id, one: k };
+    void reload(true).then(revealLabel);
+  });
+}
+/** How lately a session ended for it to be one ending now (ms). */
+const JUST_MS = 10_000;
 /** Open Time: read the sessions, then draw them, Now (the latest) in view. */
 export function openTime(): void {
   ui.view = 'time';
-  selHead = null;
+  page = null;
   shown = null;
-  one = null;
-  reload(true);
+  void reload(true);
 }
 /** Drawn again at a new size (turned, or the window resized): the same selection, and the same moment
  * in the middle of the screen as before. */
 export function redrawTime(): void {
-  reload(middle == null);
+  void reload(middle == null);
 }
 /** The moment in the middle of what is shown, in days from Now (kept as the line is scrolled): what a
  * turn keeps in the middle, so turning the phone keeps the place. Null until Time is first shown. */
@@ -54,8 +84,8 @@ export function noteTimeScroll(): void {
   const centre = drawnAcross ? c.scrollLeft + c.clientWidth / 2 : c.scrollTop + c.clientHeight / 2;
   middle = (centre - nowAt) / drawnDayPx;
 }
-function reload(toNow = false): void {
-  sessions()
+function reload(toNow = false): Promise<void> {
+  return sessions()
     .then((s) => {
       // an open session (playing now, here or in another tab) is not on Time until it ends
       shownSessions = s.filter((x) => x.how !== null);
@@ -72,10 +102,10 @@ function reload(toNow = false): void {
     .catch((err: unknown) => fail('read the sessions kept here', err));
 }
 
-const layoutOf = (root: Item): Layout => ({
-  item: root,
+const layoutOf = (top: Item): Layout => ({
+  item: top,
   events: [],
-  length: root.len,
+  length: top.len,
   fits: true,
   required: 0,
   requiredLow: 0,
@@ -120,10 +150,9 @@ let drawnDayPx = 600;
  * shows of the line. */
 function revealLabel(): void {
   window.setTimeout(() => {
-    if (!selHead) return;
-    revealIn($('timeCanvas'), document.querySelector(`#timeNotation [data-head="${CSS.escape(selHead)}"]`), [
-      $('timeSheet'),
-    ]);
+    const h = label()?.head;
+    if (!h) return;
+    revealIn($('timeCanvas'), document.querySelector(`#timeNotation [data-head="${CSS.escape(h)}"]`), [$('timeSheet')]);
   }, CALM_MS);
 }
 /** Draw Time: its line, and the open session's sheet. */
@@ -137,24 +166,30 @@ export function renderTime(): void {
     scroller,
     sessions: shownSessions,
     now: Date.now(),
-    selHead,
+    selHead: label()?.head ?? null,
     across,
     // a day is about a screen along the line
     dayPx: drawnDayPx,
     // picked again, the label is let go; picked while one of it is open, the sheet returns to it
     pick: (head) => {
-      if (one && head === selHead) turn = 'back';
-      selHead = head === selHead && !one ? null : head;
-      one = null;
+      const was = label();
+      if (was?.one && head === was.head) turn = 'back';
+      page = head === was?.head && !was.one ? null : { kind: 'label', head, one: null };
       render();
       revealLabel();
     },
   });
   nowAt = drawn.nowAt;
-  shown = drawn.groups.find((g) => g[0]?.id === selHead) ?? null;
-  if (!shown) selHead = null;
-  if (one && !shown?.some((x) => x.id === one?.id)) one = null;
-  renderSessionSheet();
+  // the label is the group its session is in, named by its first; narrowed to one no longer in it, not
+  const l = label();
+  shown = l ? (drawn.groups.find((g) => g.some((x) => x.id === l.head)) ?? null) : null;
+  if (l && !shown) page = null;
+  else if (l && shown) {
+    l.head = shown[0]?.id ?? l.head;
+    l.one = shown.find((x) => x.id === l.one?.id) ?? null;
+  }
+  $('timePlus').setAttribute('aria-expanded', String(page?.kind === 'catalog' || page?.kind === 'practice'));
+  renderSheet();
 }
 
 /**
@@ -162,31 +197,108 @@ export function renderTime(): void {
  * says when and how long they played; a session's body draws what played, a group's lists its
  * sessions, and picking one narrows the sheet to it (Back returns to the group).
  */
-function renderSessionSheet(): void {
+function renderSheet(): void {
   const sheet = $('timeSheet');
-  const g = shown;
-  sheet.classList.toggle('open', !!g);
-  sheet.hidden = !g;
-  $('time').classList.toggle('paneled', !!g);
-  if (!g) return;
-  const s = one ?? (g.length === 1 ? g[0] : undefined);
-  const these = s ? [s] : g;
-  const said = groupSaid(these);
+  const open = page !== null;
+  sheet.classList.toggle('open', open);
+  sheet.hidden = !open;
+  $('time').classList.toggle('paneled', open);
+  if (!page) return;
   sheet.textContent = '';
   // turning a page: what was there slides away the way the new page comes from
-  sheet.classList.remove('turnin', 'turnback');
+  sheet.classList.remove('turnin', 'turnback', 'session');
   if (turn) {
     void sheet.offsetWidth;
     sheet.classList.add(turn === 'in' ? 'turnin' : 'turnback');
     turn = null;
   }
+  if (page.kind === 'catalog') catalogPage(sheet);
+  else if (page.kind === 'practice') practicePage(sheet, page.id, page.of);
+  else if (shown) sessionPage(sheet, shown, page);
+}
+/** The catalog, to play a practice from: Home's list of practices; a tap turns to the practice. */
+function catalogPage(sheet: HTMLElement): void {
+  const head = el('div', 'shead');
+  head.append(el('span', 'spacer'), closeButton());
+  const list = el('div', 'clist');
+  sheet.append(head, list);
+  renderList(list, {
+    sections: ['practice'],
+    changed: changedDraft,
+    tap: (of) => {
+      // set for this run only: a copy of it, so the practice is as it was whatever is set here
+      const id = K.instantiate(S, of);
+      held.clear();
+      held.add(id);
+      turn = 'in';
+      page = { kind: 'practice', id, of };
+      render();
+    },
+  });
+}
+/**
+ * A practice set for one run: its name, Play, and its duration and repeat. What is set changes only
+ * this copy of it, so nothing here is undone or kept; the dots say how this run differs from it.
+ */
+function practicePage(sheet: HTMLElement, id: string, of: string): void {
+  // gone (deleted or saved under another id elsewhere): back to the list
+  if (!K.get(S, id)) {
+    page = { kind: 'catalog' };
+    catalogPage(sheet);
+    return;
+  }
+  const head = el('div', 'shead');
+  head.append(
+    iconButton('back', 'Back to the practices', () => {
+      turn = 'back';
+      page = { kind: 'catalog' };
+      render();
+    }),
+    glyphEl(id),
+    el('h3', 'sname', K.displayName(S, of)),
+  );
+  const dot = nameDot(id);
+  if (dot) head.appendChild(dot);
+  let L: Layout | null = null;
+  try {
+    L = K.layout(S, id, durationOf(id));
+  } catch {
+    // quiet: what cannot be laid out cannot be played, and Play is greyed
+  }
+  head.append(el('span', 'spacer'), playButton(id, L), closeButton());
+  const props = el('div', 'sprops');
+  sheet.append(head, props);
+  drawProps(id, [], props, (fn) => {
+    const was = structuredClone(K.obj(S, id).own);
+    try {
+      fn(id);
+      const bad = layoutError(id);
+      if (bad) throw new Error(`that would make a score that cannot be laid out: ${reason(bad)}`);
+    } catch (err) {
+      K.obj(S, id).own = was;
+      toast(sentence(reason(err)));
+    }
+    render();
+  });
+}
+/** Close: the sheet goes, nothing on the line selected. */
+const closeButton = (): HTMLButtonElement =>
+  iconButton('close', 'Close', () => {
+    page = null;
+    render();
+  });
+/** A label's page: a session, or a group of them (narrowed to one of it by `l.one`). */
+function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Page, { kind: 'label' }>): void {
+  const s = l.one ?? (g.length === 1 ? g[0] : undefined);
+  const these = s ? [s] : g;
+  const said = groupSaid(these);
   sheet.classList.add('session');
   const head = el('div', 'shead');
   if (s && g.length > 1)
     head.appendChild(
       iconButton('back', 'Back to the group', () => {
         turn = 'back';
-        one = null;
+        l.one = null;
         render();
       }),
     );
@@ -201,11 +313,7 @@ function renderSessionSheet(): void {
         danger: true,
       },
     ]),
-    iconButton('close', 'Close', () => {
-      selHead = null;
-      one = null;
-      render();
-    }),
+    closeButton(),
   );
   sheet.appendChild(head);
   // a session says when in words; a group's when is its line's to show (its date, its ruler)
@@ -261,7 +369,7 @@ function renderSessionSheet(): void {
       times: true,
       pick: (id) => {
         turn = 'in';
-        one = g.find((x) => x.id === id) ?? null;
+        l.one = g.find((x) => x.id === id) ?? null;
         render();
         revealLabel();
       },
@@ -301,8 +409,8 @@ function del(these: readonly T.Session[]): void {
   // the label loses them: what is left of it stays selected (a group of one is a session), else the
   // sheet closes; the next drawing takes the label again by its first session
   const left = [...(shown ?? [])].filter((x) => !ids.has(x.id)).sort((a, b) => T.startedAt(a) - T.startedAt(b));
-  selHead = left[0]?.id ?? null;
-  one = null;
+  const first = left[0];
+  page = first ? { kind: 'label', head: first.id, one: null } : null;
   Promise.all(these.map((x) => forget(x.id, now)))
     .then(() => {
       shownSessions = shownSessions.filter((x) => !ids.has(x.id));

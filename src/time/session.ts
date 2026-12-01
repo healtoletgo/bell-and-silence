@@ -89,7 +89,8 @@ export function cutAt(it: Item, until: number): Item {
 export function start(S: Store, id: string, played: Item, want: Range, now: number, at: number): Session {
   return {
     id: sessionId(now),
-    of: id,
+    // of the practice in the catalog: itself, or what its draft (or its copy set for one run) is of
+    of: K.isCatalog(S, id) ? id : (K.basedOn(S, id) ?? id),
     // its own name, without what was changed (Sit, not Sit · 20s): the session says how long itself
     name: K.nameParts(S, id).base,
     played,

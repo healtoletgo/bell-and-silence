@@ -18,7 +18,7 @@ export interface Line {
   scroller: HTMLElement;
   sessions: readonly T.Session[];
   now: number;
-  /** the label selected, by its first session's id: its group is taken from this drawing */
+  /** the label selected, by one of its sessions' ids: its group is taken from this drawing */
   selHead: string | null;
   /** across (landscape's way) or down */
   across: boolean;
@@ -226,7 +226,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       groupAt = m;
     }
   }
-  const selGroup = groups.find((g) => g[0]?.id === v.selHead);
+  const selGroup = groups.find((g) => g.some((x) => x.id === v.selHead));
   // the label stays selected while one of its sessions is open in the sheet: that is inside it
   const selected = new Set((selGroup ?? []).map((x) => x.id));
   // the marks: each stretch a thicker stroke, as long as it played, never too short to see

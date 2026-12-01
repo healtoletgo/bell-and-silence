@@ -12,6 +12,7 @@ export const IDS = {
   timeCanvas: 'div',
   timeNotation: 'div',
   timeSheet: 'aside',
+  timePlus: 'button',
   homeList: 'div',
   ctop: 'div',
   csearch: 'input',

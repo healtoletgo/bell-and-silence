@@ -9,7 +9,7 @@ import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { pill } from '../pill.ts';
-import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
+import type { Choice, Duration, Kind, Layout, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
@@ -437,19 +437,12 @@ function header(c: Ctx, place: Place): HTMLElement {
   head.appendChild(glyphEl(c.id));
   const draft = isDraft(c.id);
   const yours = !!S.user[c.id]?.catalog;
-  const baseName = K.resolve(S, baseOf(c.id), 'name') || K.displayName(S, c.id);
+  const baseName = shownName(c.id);
   const name = draft ? el('h3', 'sname', baseName) : nameInput(c, yours);
   head.appendChild(name);
-  // the dot means one thing, as on its properties: changed from what it is based on (Restore undoes
-  // it). A name you gave it is not a change; one of yours is its own base, so it has none
+  const dot = nameDot(c.id);
+  if (dot) head.appendChild(dot);
   const modified = K.restorable(S, c.id);
-  if (modified && (draft || (!S.builtin[c.id] && !yours))) {
-    const dot = el('span', 'dirty');
-    dot.title = draft
-      ? `Changed from ${baseName}; not saved yet`
-      : `Changed from ${K.displayName(S, K.basedOn(S, c.id) ?? c.id)}`;
-    head.appendChild(dot);
-  }
   head.appendChild(el('span', 'spacer'));
   // Undo, always at hand on the page: what it would undo in its title, greyed when nothing
   if (place === 'page') {
@@ -488,18 +481,8 @@ function header(c: Ctx, place: Place): HTMLElement {
       },
     ]),
   );
-  if (place === 'page') {
-    const L = lastLayout;
-    // the whole, played: remembered as a session
-    const play = iconButton('play', 'Play', () => playWhole(c.id), 'play');
-    play.disabled = !L?.fits || !K.contents(S, c.id).length;
-    // too short to play: red, as what cannot do its job on the score is
-    if (L && !L.fits) {
-      play.classList.add('short');
-      play.title = `Too short to play: this ${needsText(L.required)}`;
-    }
-    head.appendChild(play);
-  } else {
+  if (place === 'page') head.appendChild(playButton(c.id, lastLayout));
+  else {
     head.append(
       // a bell strikes, with its own glyph: the score's Play beside it is not said twice
       c.kind === 'bell'
@@ -516,6 +499,32 @@ function header(c: Ctx, place: Place): HTMLElement {
   return head;
 }
 
+/** An open score's name as it is shown: a draft's is the name of what it is a draft of. */
+export const shownName = (id: string): string => K.resolve(S, baseOf(id), 'name') || K.displayName(S, id);
+/**
+ * The dot by an open score's name: changed from what it is based on (Restore undoes it), as on its
+ * properties. A name you gave it is not a change; one of yours is its own base, so it has none.
+ */
+export function nameDot(id: string): HTMLElement | null {
+  const draft = isDraft(id);
+  if (!K.restorable(S, id) || !(draft || (!S.builtin[id] && !S.user[id]?.catalog))) return null;
+  const dot = el('span', 'dirty');
+  dot.title = draft
+    ? `Changed from ${shownName(id)}; not saved yet`
+    : `Changed from ${K.displayName(S, K.basedOn(S, id) ?? id)}`;
+  return dot;
+}
+/** Play, for a score laid out at its duration (L): the whole, remembered as a session; greyed when there is nothing to play, red when it is too short. */
+export function playButton(id: string, L: Layout | null): HTMLButtonElement {
+  const play = iconButton('play', 'Play', () => playWhole(id), 'play');
+  play.disabled = !L?.fits || !K.contents(S, id).length;
+  // too short to play: red, as what cannot do its job on the score is
+  if (L && !L.fits) {
+    play.classList.add('short');
+    play.title = `Too short to play: this ${needsText(L.required)}`;
+  }
+  return play;
+}
 /** A menu item: what it says, what it does, and whether it can be done now. */
 export interface MenuItem {
   label: string;

@@ -2992,12 +2992,12 @@ body::before {
   margin-top: 8px;
 }
 
-/* the session sheet turning a page: into one of a group from the right, back to the group from the
-   left, as a place inside and a way back out */
-.sheet.session.turnin > * {
+/* Time's sheet turning a page: in (one of a group, a practice from the list) from the right, back
+   from the left, as a place inside and a way back out */
+.sheet.turnin > * {
   animation: pagein 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.sheet.session.turnback > * {
+.sheet.turnback > * {
   animation: pageback 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 @keyframes pagein {
@@ -3013,8 +3013,8 @@ body::before {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet.session.turnin > *,
-  .sheet.session.turnback > * {
+  .sheet.turnin > *,
+  .sheet.turnback > * {
     animation: none;
   }
 }
