@@ -8,7 +8,7 @@ import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, open, openEditor, openScore } from './edit.ts';
-import { landscape, pathOf, renderNotation } from './notation.ts';
+import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
 import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S } from './store.ts';
@@ -70,7 +70,7 @@ function render(): void {
   $('editor').classList.toggle('paneled', paneled);
   try {
     renderHeader();
-    ui.geometry = renderNotation();
+    ui.geometry = renderNotation(editorView());
     edgeCue();
   } catch (err) {
     // a score kept before a limit existed: say so, and leave the way back open
@@ -154,12 +154,6 @@ export function installStudio(): void {
   $('timeBack').addEventListener('click', () => {
     ui.view = 'home';
     render();
-  });
-  // How it works: a few lines on Home, shown and hidden by the ?
-  $('help').addEventListener('click', () => {
-    const help = $('homehelp');
-    help.hidden = !help.hidden;
-    $('help').setAttribute('aria-expanded', String(!help.hidden));
   });
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {

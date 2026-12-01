@@ -187,9 +187,12 @@ export function persist(): void {
  */
 const undo: { label: string | null; undo: () => void }[] = [];
 /** A change made outside the store (a session deleted) joins the one stack, and is offered at once. */
-export function pushUndo(label: string, undoIt: () => void): void {
+function push(label: string | null, undoIt: () => void): void {
   undo.push({ label, undo: undoIt });
   if (undo.length > UNDO_DEPTH) undo.shift();
+}
+export function pushUndo(label: string, undoIt: () => void): void {
+  push(label, undoIt);
   render();
   toast(label, { label: 'Undo', run: doUndo });
 }
@@ -277,14 +280,10 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
     render();
     return out;
   }
-  undo.push({
-    label: label ?? null,
-    undo: () => {
-      restoreSnap(before);
-      persist();
-    },
+  push(label ?? null, () => {
+    restoreSnap(before);
+    persist();
   });
-  if (undo.length > UNDO_DEPTH) undo.shift();
   persist();
   render();
   if (label) toast(label, { label: 'Undo', run: doUndo });

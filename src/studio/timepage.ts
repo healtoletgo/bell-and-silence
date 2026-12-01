@@ -16,7 +16,7 @@ import { pushUndo, S } from './store.ts';
 import { render, ui } from './ui.ts';
 
 /** What Time shows, read from the store when it opens and after a change. */
-let kept: T.Session[] = [];
+let shownSessions: T.Session[] = [];
 let shown: T.Session | null = null;
 
 /** Open Time: read the sessions, then draw them, Now (the latest) in view. */
@@ -28,14 +28,15 @@ export function openTime(): void {
 function reload(toNow = false): void {
   sessions()
     .then((s) => {
-      kept = s.filter((x) => x.how !== null || T.stale(x, Date.now()) === false);
+      // an open session (playing now, here or in another tab) is not on Time until it ends
+      shownSessions = s.filter((x) => x.how !== null);
       render();
       if (toNow) {
         const c = $('timeCanvas');
         c.scrollTo(c.scrollWidth, c.scrollHeight);
       }
     })
-    .catch((err: unknown) => fail('read the sessions kept here', err));
+    .catch((err: unknown) => fail('read the sessions shownSessions here', err));
 }
 
 const DAY = 86_400;
@@ -48,7 +49,8 @@ const secondsOfDay = (ms: number): number => {
   return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
 };
 /** A civil time, from seconds into a day. */
-const civil = (s: number): string => K.fmtCivil(new Date(2000, 0, 1, 0, 0, Math.round(s)));
+/** A civil time, from a position on Time (each day DAY long, one after another): its time of day. */
+const civil = (s: number): string => K.fmtCivil(new Date(2000, 0, 1, 0, 0, Math.round(s % DAY)));
 const item = (path: number[], id: string, t: number | null, len: number, children?: Item[]): Item => ({
   path,
   id,
@@ -79,7 +81,7 @@ function days(): { store: Store; layout: Layout; byPath: Map<string, T.Session> 
   const names: Record<string, Obj> = {};
   const byPath = new Map<string, T.Session>();
   const groups = new Map<string, T.Session[]>();
-  for (const s of kept) {
+  for (const s of shownSessions) {
     const k = dayKey(T.startedAt(s));
     groups.set(k, [...(groups.get(k) ?? []), s]);
   }
@@ -96,7 +98,8 @@ function days(): { store: Store; layout: Layout; byPath: Map<string, T.Session> 
     const children = ss.map((s, j) => {
       byPath.set(`${i}.${j}`, s);
       names[s.id] = { id: s.id, proto: 'score', own: { name: s.name } };
-      return item([i, j], s.id, secondsOfDay(T.startedAt(s)), T.timePlayed(s));
+      // placed by day and time of day, so the same time on two days is two times
+      return item([i, j], s.id, i * DAY + secondsOfDay(T.startedAt(s)), T.timePlayed(s));
     });
     return item([i], id, null, DAY, children);
   });
@@ -108,8 +111,8 @@ function days(): { store: Store; layout: Layout; byPath: Map<string, T.Session> 
 export function renderTime(): void {
   const box = $('timeNotation');
   const empty = $('timeEmpty');
-  empty.hidden = kept.length > 0;
-  if (!kept.length) {
+  empty.hidden = shownSessions.length > 0;
+  if (!shownSessions.length) {
     box.textContent = '';
     renderSessionSheet();
     return;
@@ -122,7 +125,7 @@ export function renderTime(): void {
     box,
     scroller: $('timeCanvas'),
     sel: sel ? sel.split('.').map(Number) : null,
-    given: Number.POSITIVE_INFINITY,
+    want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
     stamp: civil,
     form: (it) => (it.children ? null : 'solid'),
   });
@@ -168,7 +171,8 @@ function renderSessionSheet(): void {
   row('Time played', K.fmtSeconds(T.timePlayed(s)));
   if (Number.isFinite(s.want.max))
     row('Duration', s.want.min === s.want.max ? K.fmtSeconds(s.want.min) : K.fmtRange(s.want));
-  row('How', s.how === 'complete' ? 'Complete' : s.how === 'stopped' ? 'Stopped' : 'Interrupted');
+  const how = { complete: 'Complete', stopped: 'Stopped', interrupted: 'Interrupted' } as const;
+  row('How', s.how ? how[s.how] : 'Playing');
   if (K.get(S, s.of)) {
     const open = el('button', 'linkbtn', s.name) as HTMLButtonElement;
     open.type = 'button';
@@ -181,25 +185,26 @@ function renderSessionSheet(): void {
   canvas.appendChild(notation);
   sheet.appendChild(canvas);
   renderNotation({
-    store: storeOf(s.names),
-    layout: layoutOf(s.played),
+    store: storeOf(s.objects),
+    layout: layoutOf(T.playedPart(s)),
     box: notation,
     scroller: canvas,
     sel: null,
-    given: Number.POSITIVE_INFINITY,
+    want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
     stamp: K.fmtClock,
     form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
   });
 }
 
-/** Delete a session: its tombstone is kept, and Undo keeps it again. */
+/** Delete a session: its tombstone is shownSessions, and Undo keeps it again. */
 function del(s: T.Session): void {
   shown = null;
   forget(s.id, Date.now())
     .then(() => {
-      kept = kept.filter((x) => x.id !== s.id);
+      shownSessions = shownSessions.filter((x) => x.id !== s.id);
       pushUndo(`Deleted ${s.name}, ${K.fmtCivil(new Date(T.startedAt(s)))}.`, () => {
-        keep(s)
+        // brought back as a write later than its tombstone, so a merge keeps it (DESIGN.md, merge)
+        keep({ ...s, written: Date.now() })
           .then(() => reload())
           .catch((err: unknown) => fail('keep the session again', err));
       });

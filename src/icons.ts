@@ -41,7 +41,6 @@ export const ICONS = {
   // a bell (the score's glyph for one): Strike
   bell: line(BELL),
   // a question, drawn in the icons' line
-  help: line('<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3v.5"/><path d="M12 18.5h.01"/>'),
 } as const;
 export type IconName = keyof typeof ICONS;
 

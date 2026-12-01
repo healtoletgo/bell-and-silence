@@ -7,7 +7,7 @@
 import { $ } from '../dom.ts';
 import * as K from '../score/index.ts';
 import { addFromCatalog, deleteAt, moveTo } from './edit.ts';
-import { type Drop, pathOf, renderNotation } from './notation.ts';
+import { type Drop, editorView, pathOf, renderNotation } from './notation.ts';
 import { renderHeader } from './sheet.ts';
 import { preview, root, S } from './store.ts';
 import { type Geometry, render, ui } from './ui.ts';
@@ -178,7 +178,7 @@ function show(d: Drag): void {
       () => K.insert(S, root(), drop.score, drop.index, 'proto' in src ? src.proto : (K.at(S, root(), src.path) ?? '')),
       (at) => {
         renderHeader();
-        renderNotation();
+        renderNotation(editorView());
         if (at.path) hole(at.path);
         stands = at.path ?? null;
         if ('path' in src) pale(shifted(src.path, drop.score, drop.index));
@@ -187,7 +187,7 @@ function show(d: Drag): void {
   if (!ok && !here) d.drop = null;
   if (!ok) {
     renderHeader();
-    renderNotation();
+    renderNotation(editorView());
     if ('path' in src) (here ? hole : pale)(src.path);
   }
   pin(d);

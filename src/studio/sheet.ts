@@ -17,7 +17,7 @@ import { addFromCatalog, deleteAt, duplicateAt, home, open, restoreAll, saveAt }
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
-import { playObject } from './player.ts';
+import { playWhole, preview } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, doUndo, isDraft, keepBell, mutate, needsText, paintUndo, root, S } from './store.ts';
 import { render, sheetOpen, ui } from './ui.ts';
@@ -491,7 +491,7 @@ function header(c: Ctx, place: Place): HTMLElement {
   if (place === 'page') {
     const L = lastLayout;
     // the whole, played: remembered as a session
-    const play = iconButton('play', 'Play', () => playObject(c.id, true), 'play');
+    const play = iconButton('play', 'Play', () => playWhole(c.id), 'play');
     play.disabled = !L?.fits || !K.contents(S, c.id).length;
     // too short to play: red, as what cannot do its job on the score is
     if (L && !L.fits) {
@@ -504,7 +504,7 @@ function header(c: Ctx, place: Place): HTMLElement {
       // a bell strikes, with its own glyph: the score's Play beside it is not said twice
       c.kind === 'bell'
         ? iconButton('bell', 'Strike (Space)', () => B.strikeShown())
-        : iconButton('play', 'Play', () => playObject(c.id)),
+        : iconButton('play', 'Play', () => preview(c.id)),
       iconButton('close', 'Close', () => {
         // closed, nothing is left looking chosen
         ui.panel = 'none';

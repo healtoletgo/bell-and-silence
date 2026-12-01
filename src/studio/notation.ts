@@ -205,7 +205,7 @@ function slideFrom(box: HTMLElement, ink: SVGElement, before: Map<string, Was>):
 
 /**
  * What the notation draws, and where: a layout of a store, into a box that scrolls, with what is
- * selected, the duration given (where a score too short ends), how a time is said, and each item's
+ * selected, the duration asked (where a score too short ends, at its least), how a time is said, and each item's
  * form (solid: it happened; outlined: it may; null: the score's own, potential as it is edited).
  * The editor's is the default; Time and a session's sheet pass their own.
  */
@@ -215,25 +215,26 @@ export interface View {
   box: HTMLElement;
   scroller: HTMLElement;
   sel: readonly number[] | null;
-  given: number;
+  want: K.Range;
   stamp: (t: number) => string;
+  /** null: unmarked (the editor's score, potential as it is edited) */
   form: (it: Item) => Form | null;
 }
 export type Form = 'solid' | 'outlined';
 /** The editor's view: the open score as laid out, in the page's notation. */
-const editorView = (): View => ({
+export const editorView = (): View => ({
   store: S,
   layout: lastLayout,
   box: $('notation'),
   scroller: $('canvas'),
   sel: ui.sel,
-  given: lastLayout ? durationOf(root()).min : 0,
+  want: lastLayout ? durationOf(root()) : { min: 0, max: 0 },
   stamp: K.fmtClock,
   form: () => null,
 });
 
 /** Draw the notation; returns where things can be dropped on it. */
-export function renderNotation(v: View = editorView()): Geometry {
+export function renderNotation(v: View): Geometry {
   const L = v.layout;
   if (!L) return ui.geometry;
   const NS = v.store;
@@ -424,7 +425,7 @@ export function renderNotation(v: View = editorView()): Geometry {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = v.stamp(t);
-    const st = timeEl('div', `stamp${!L.fits && t > v.given + 1e-6 ? ' over' : ''}`, text);
+    const st = timeEl('div', `stamp${!L.fits && t > v.want.min + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
     // the start and the end say so above their times (when the time is too short, its end is the bar's)
     if (t === 0) st.dataset['word'] = 'start';
@@ -469,7 +470,7 @@ export function renderNotation(v: View = editorView()): Geometry {
   // a duration too short: the score is drawn at what it needs, and the end where the duration falls;
   // what begins at or after the end, or runs past it, cannot do its job and is drawn red
   // too short: it is too short at its shortest
-  const given = v.given;
+  const given = v.want.min;
   const short = !L.fits;
   const over = (it: Item): boolean =>
     short && !inSkipped(it.path) && it.t != null && (it.t >= given - 1e-6 || it.t + it.len > given + 1e-6);

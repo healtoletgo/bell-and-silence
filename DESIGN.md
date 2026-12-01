@@ -1757,7 +1757,8 @@ what the kernel cannot already say.
 - **merge(a, b)** is the one way two stores become one: sessions and snapshots by union of ids (a
   delete leaves a tombstone); objects and intentions per key of `own`, the later write winning; a
   score's `contents` whole, and on a conflict both kept, the second named by the existing rule
-  ("Sit 2"). Import, and any sync later, are `merge`.
+  ("Sit 2"). Import, and any sync later, are `merge`. A session and its tombstone under one id: the later write wins
+  (`written` against `deleted`), so a delete undone (a later write) comes back everywhere.
 
 ## Recording
 

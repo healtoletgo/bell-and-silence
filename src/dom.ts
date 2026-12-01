@@ -13,8 +13,6 @@ export const IDS = {
   timeEmpty: 'p',
   timeNotation: 'div',
   timeSheet: 'aside',
-  help: 'button',
-  homehelp: 'div',
   homeList: 'div',
   ctop: 'div',
   csearch: 'input',

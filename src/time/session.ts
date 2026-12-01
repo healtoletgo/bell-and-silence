@@ -19,10 +19,10 @@ export interface Session {
   of: string;
   /** its name then */
   name: string;
-  /** the layout Play made, cut where it stopped playing */
+  /** the layout Play made, whole: what played is the stretches (drawn cut, by `playedPart`) */
   played: Item;
   /** each object in it, flattened to what drawing it needs (its kind, name, glyph, duration, repeat) */
-  names: Record<string, Obj>;
+  objects: Record<string, Obj>;
   /** the duration asked; ∞ for a piece played open */
   want: Range;
   /** the time zone it was played in */
@@ -53,7 +53,7 @@ export const sessionId = (now: number): string =>
     .padStart(5, '0')}`;
 
 /** Each object in a laid-out tree, flattened to what drawing it needs. */
-function namesOf(S: Store, root: Item): Record<string, Obj> {
+function objectsOf(S: Store, root: Item): Record<string, Obj> {
   const out: Record<string, Obj> = {};
   const visit = (it: Item): void => {
     if (it.kind !== 'fill' && !out[it.id]) {
@@ -75,23 +75,24 @@ function namesOf(S: Store, root: Item): Record<string, Obj> {
   visit(root);
   return out;
 }
-/** A tree cut at a position: what starts after it is left out (a run, a child), the rest kept as it was. */
+/** A tree cut at a position: what starts after it is left out (a run, a child; a bell at it struck), and what runs past it ends there. */
 export function cutAt(it: Item, until: number): Item {
   const keep = (c: Item): boolean => c.t == null || c.t <= until;
   const out: Item = { ...it };
+  if (it.t != null && it.t + it.len > until) out.len = Math.max(0, until - it.t);
   if (it.children) out.children = it.children.filter(keep).map((c) => cutAt(c, until));
   if (it.runs) out.runs = it.runs.filter(keep).map((c) => cutAt(c, until));
   return out;
 }
 
-/** A session opened as its first stretch starts. */
-export function open(S: Store, id: string, played: Item, want: Range, now: number, at: number): Session {
+/** A session started as its first stretch starts. */
+export function start(S: Store, id: string, played: Item, want: Range, now: number, at: number): Session {
   return {
     id: sessionId(now),
     of: id,
     name: K.displayName(S, id),
     played,
-    names: namesOf(S, played),
+    objects: objectsOf(S, played),
     want,
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     stretches: [{ at, to: at, wall: now }],
@@ -112,11 +113,10 @@ export function reach(s: Session, now: number, pos: number): Session {
   if (!last) return s;
   return { ...s, stretches: [...s.stretches.slice(0, -1), { ...last, to: Math.max(last.to, pos) }], written: now };
 }
-/** It ends: how, and the tree cut to where it got to. */
-export function close(s: Session, now: number, how: How): Session {
-  const until = Math.max(0, ...s.stretches.map((x) => x.to));
-  return { ...s, how, written: now, played: cutAt(s.played, until) };
-}
+/** It ends, and how (Resume may make it open again: so what it played is kept whole). */
+export const close = (s: Session, now: number, how: How): Session => ({ ...s, how, written: now });
+/** What it played, as drawn: the tree cut where its furthest stretch got to. */
+export const playedPart = (s: Session): Item => cutAt(s.played, Math.max(0, ...s.stretches.map((x) => x.to)));
 /** An open session found not playing (not written for INTERRUPTED_AFTER): interrupted where it was last written. */
 export const stale = (s: Session, now: number): boolean => s.how === null && now - s.written > INTERRUPTED_AFTER;
 

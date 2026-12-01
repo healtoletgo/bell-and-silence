@@ -20,12 +20,6 @@ const TITLE: Readonly<Record<Section, string>> = {
   breath: K.KIND.breath.plural,
   heart: K.KIND.heart.plural,
 };
-/** What a section is for, said under its title, where that is not plain from its name. */
-const CAPTION: Partial<Record<Section, string>> = {
-  practice: 'Sessions to sit with: open one, choose how long, press Play.',
-  piece: 'Parts to build your own practices from.',
-  bell: 'Tap one to strike it.',
-};
 /** The section an object's kind lists it in, or null when it is in none. */
 function sectionOf(id: string): Section | null {
   const k = K.kindOf(S, id);
@@ -99,8 +93,6 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     if (!rows.length && !(plus && !q)) continue;
     any = true;
     box.appendChild(heading(sec, o, plus));
-    const caption = CAPTION[sec];
-    if (caption && !q) box.appendChild(el('p', 'ccaption', caption));
     for (const id of rows) box.appendChild(row(id, o));
   }
   if (!any)

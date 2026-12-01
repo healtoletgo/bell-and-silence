@@ -51,7 +51,7 @@ export async function sessions(): Promise<Session[]> {
     .sort((a, b) => T.startedAt(a) - T.startedAt(b));
 }
 /** At launch: an open session not written for a while is not playing anywhere; it ends where it was last written. */
-export async function settle(now: number): Promise<void> {
+export async function interruptStale(now: number): Promise<void> {
   for (const s of await sessions()) if (stale(s, now)) await keep(T.close(s, s.written, 'interrupted'));
 }
 /** Delete a session: its tombstone is kept in its place. */

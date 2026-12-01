@@ -8,7 +8,7 @@ import { installInstrument } from '../bells/index.ts';
 import * as K from '../score/index.ts';
 import { openEditor } from '../studio/edit.ts';
 import { installStudio } from '../studio/index.ts';
-import { playObject } from '../studio/player.ts';
+import { preview } from '../studio/player.ts';
 import { drawScene, QUIET } from '../studio/scene.ts';
 import { S } from '../studio/store.ts';
 import { render, ui } from '../studio/ui.ts';
@@ -29,7 +29,7 @@ if (s === 'editor' && K.get(S, id)) {
   const box = document.getElementById('csearch');
   if (find && box instanceof HTMLInputElement) box.value = find;
   render();
-} else if (s === 'player' && K.get(S, id)) playObject(id);
+} else if (s === 'player' && K.get(S, id)) preview(id);
 else if (s === 'scene') {
   // one drawn scene, the whole frame, as the player draws it a few seconds in (for looking at a sky)
   //   #s=scene&name=space&seed=3[&progress=0.5]

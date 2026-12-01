@@ -102,17 +102,20 @@ const LEAD = 0.35;
 /** hush's fade: End starts the closing after it, so the closing falls in quiet */
 const HUSH = 2;
 
-/**
- * Play any object: a bell in the bell player, anything else in the player. `remember`: a score
- * played as the whole (the editor's Play) is remembered as a session; anything else is a preview.
- */
-export function playObject(id: string, remember = false): void {
+/** Preview anything: a bell in the bell player, anything else in the player, not remembered. */
+export function preview(id: string): void {
   if (K.kindOf(S, id) === 'bell') B.strikeBell(K.patchOf(S, id));
   // played as the whole: a score gets its own duration (anything else ignores it)
-  else startPlayer(id, durationOf(id), remember).catch((err: unknown) => fail('play this', err));
+  else startPlayer(id, durationOf(id), false).catch((err: unknown) => fail('play this', err));
+}
+/** Play a score as the whole, at its own duration: remembered as a session. */
+export function playWhole(id: string): void {
+  startPlayer(id, durationOf(id), true).catch((err: unknown) => fail('play this', err));
 }
 
 // ---------- recording: a play remembered as a session (src/time) ----------
+/** What Close left, while its Resume may still continue it: a new play makes it final. */
+let pendingResume: Left | null = null;
 /** The session now, written: a failure to write is said, and the practice plays on. */
 function record(p: Playing, s: T.Session): void {
   p.session = s;
@@ -132,6 +135,8 @@ interface Left {
   want: Range;
   /** its session, when it is remembered: Resume continues it */
   session: T.Session | null;
+  /** whether it is remembered (played as the whole) */
+  remember: boolean;
 }
 
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */
@@ -146,11 +151,12 @@ async function startPlayer(id: string, len: Range, remember: boolean): Promise<v
     fail('play this', err);
     return;
   }
-  await openPlayer({ id, L, patches, at: 0, seed: newSeed(), want: len, session: null }, remember);
+  pendingResume = null;
+  await openPlayer({ id, L, patches, at: 0, seed: newSeed(), want: len, session: null, remember });
 }
 
 /** Open the player on a laid-out practice and play it from `from.at` (0, or where Back left it). */
-async function openPlayer(from: Left, remember: boolean): Promise<void> {
+async function openPlayer(from: Left): Promise<void> {
   const { id, L, patches } = from;
   if (!L.fits) {
     toast(`This ${needsText(L.required)}.`);
@@ -164,7 +170,7 @@ async function openPlayer(from: Left, remember: boolean): Promise<void> {
     seed: from.seed,
     want: from.want,
     session: from.session,
-    remember,
+    remember: from.remember,
     L,
     patches,
     state: 'preparing',
@@ -210,8 +216,9 @@ async function openPlayer(from: Left, remember: boolean): Promise<void> {
     if (p.stretch) scheduleSounds(p, p.stretch);
     // while it plays, the session is written every CHECKPOINT_MS: a crash loses at most that
     const s = p.session;
-    if (s && s.how === null && p.state === 'playing' && Date.now() - s.written >= T.CHECKPOINT_MS)
-      record(p, T.reach(s, Date.now(), posOf(p)));
+    // paused too: an open player is not interrupted, however long it waits
+    if (s && s.how === null && Date.now() - s.written >= T.CHECKPOINT_MS)
+      record(p, T.reach(s, Date.now(), p.state === 'playing' ? posOf(p) : p.held));
   }, 250);
   p.hiddenTick = window.setInterval(breatheHidden, 100);
   playFrom(p, from.at, LEAD);
@@ -246,7 +253,7 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
       p,
       p.session
         ? T.begin(T.reach(p.session, now, p.stretch ? posOf(p) : p.held), now, at)
-        : T.open(S, p.id, p.L.item, p.want, now, at),
+        : T.start(S, p.id, p.L.item, p.want, now, at),
     );
   }
   const ctx = B.ensureAudio().ctx;
@@ -604,6 +611,9 @@ function readWords(
 function stopPlayer(silent: boolean): void {
   const p = player;
   if (!p) return;
+  // replaced by another play before Close said so: its session ends here, stopped
+  if (p.session?.how === null)
+    record(p, T.close(T.reach(p.session, Date.now(), p.stretch ? posOf(p) : p.held), Date.now(), 'stopped'));
   player = null;
   playing(null);
   stayAwake(false);
@@ -625,11 +635,26 @@ export function closePlayer(): void {
   // stopped before its end: the session says so (Resume makes it open again)
   if (p?.session?.how === null) record(p, T.close(T.reach(p.session, Date.now(), at), Date.now(), 'stopped'));
   if (p && at > 1 && at < p.L.length - 1) {
-    const left: Left = { id: p.id, L: p.L, patches: p.patches, at, seed: p.seed, want: p.want, session: p.session };
+    const left: Left = {
+      id: p.id,
+      L: p.L,
+      patches: p.patches,
+      at,
+      seed: p.seed,
+      want: p.want,
+      session: p.session,
+      remember: p.remember,
+    };
+    pendingResume = left;
     toast(`Session stopped at ${K.fmtClock(at)}.`, {
       label: 'Resume',
       run: () => {
-        openPlayer(left, p.remember).catch((err: unknown) => fail('resume this', err));
+        // a session begun since is the open one now: this one is final, and its Resume says so
+        if (pendingResume !== left) {
+          toast('A session has begun since: this one has ended.');
+          return;
+        }
+        openPlayer(left).catch((err: unknown) => fail('resume this', err));
       },
     });
   }
