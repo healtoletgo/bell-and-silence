@@ -24,8 +24,9 @@ const G: Readonly<Record<string, string>> = {
   breath: '<path d="M3 15c3 0 4-7 9-7s6 7 9 7" />',
   // a heart: one beat, as a pulse is traced
   heart: '<path d="M3 13h4l2-5 3 10 2-6h7" />',
-  // a silence that fills: the same, its wider middle broken by three dots as wide as it
-  fill: '<path d="M12 0v4.5M12 19.5V24" /><path class="wide" d="M12 4.5v3M12 16.5v3" /><circle cx="12" cy="9.4" r=".92" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r=".92" fill="currentColor" stroke="none"/><circle cx="12" cy="14.6" r=".92" fill="currentColor" stroke="none"/>',
+  // a silence that fills: the same, its wider middle broken by three dots as wide as it, spaced
+  // evenly: as much between the dots as between the stretch and the dots
+  fill: '<path d="M12 0v2.6M12 21.4V24" /><path class="wide" d="M12 2.6v2.8M12 18.6v2.8" /><circle cx="12" cy="8.7" r=".913" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r=".913" fill="currentColor" stroke="none"/><circle cx="12" cy="15.3" r=".913" fill="currentColor" stroke="none"/>',
 };
 /** Drawn across the whole disc, edge to edge: the silences, which are the line. */
 const EDGE = new Set(['silence', 'fill']);
@@ -564,10 +565,11 @@ export function renderNotation(v: View): Geometry {
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else {
-      // three dots about the line's width, close together, with clear space before the line resumes
-      line(r.main, mid - 22, sel, inSkipped(r.it.path));
-      line(mid + 22, r.main + r.size, sel, inSkipped(r.it.path));
-      for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6, sel);
+      // three dots about the line's width, in one even rhythm: as much space between the dots as
+      // between the line and the dots (4.8 px unselected, 3.6 selected; the dots stay put)
+      line(r.main, mid - 15.5, sel, inSkipped(r.it.path));
+      line(mid + 15.5, r.main + r.size, sel, inSkipped(r.it.path));
+      for (const off of [-8, 0, 8]) dot(mid + off, sel ? 2.2 : 1.6, sel);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
       const ann = timeEl(
