@@ -68,7 +68,7 @@ export function changedDraft(id: string): string | null {
   return d && K.isModified(S, d) ? d : null;
 }
 
-interface ListOptions {
+export interface ListOptions {
   /** the sections to show, in order */
   sections: readonly Section[];
   /** what a tap on a row does */
@@ -135,7 +135,8 @@ function heading(sec: Section, o: ListOptions, plus: { title: string; tap: () =>
   return h;
 }
 
-function row(id: string, o: ListOptions): HTMLElement {
+/** One row of the list: its glyph, name, a line of its notes, its length; with `sound`, its Play or Strike. */
+export function row(id: string, o: Omit<ListOptions, 'sections'>): HTMLElement {
   const b = el('button', 'citem');
   b.type = 'button';
   if (o.draggable) {

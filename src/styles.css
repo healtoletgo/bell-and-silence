@@ -1852,24 +1852,13 @@ body.dragging {
   font-size: var(--t-body);
   color: var(--ink);
 }
-.continue {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 16px 16px;
+/* the draft last open: a row as the others are, on its own ground */
+.crow.continue {
+  margin: 0 -12px 12px;
+  padding: 4px 12px;
   border: 0;
   border-radius: var(--r-l);
   background: color-mix(in srgb, var(--leaf) 22%, var(--bg));
-  color: var(--ink);
-  cursor: pointer;
-  text-align: left;
-}
-.continue .cname {
-  flex: 1;
-  font-family: var(--f-display);
-  font-size: var(--t-lead);
 }
 /* the grip: the selected object's handle; the one place a drag in the score starts */
 .grip {

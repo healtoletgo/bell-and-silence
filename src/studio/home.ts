@@ -9,7 +9,7 @@ import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
-import { changedDraft, lenText, renderList } from './catalog.ts';
+import { changedDraft, renderList, row } from './catalog.ts';
 import { open, openEditor } from './edit.ts';
 import { notePlace } from './nav.ts';
 import { landscape, renderNotation } from './notation.ts';
@@ -280,17 +280,20 @@ function catalogPage(sheet: HTMLElement): void {
     },
   });
 }
-/** The draft last open, called what it is a draft of, with the dot of changes not saved: a tap opens it. */
-function continueButton(): HTMLButtonElement | null {
+/**
+ * The draft last open, a row as every other is (its glyph, its notes, its length with the dot of
+ * changes not saved, its Play), called Continue and what it is a draft of, on its own ground: a tap
+ * opens it, Play plays it.
+ */
+function continueButton(): HTMLElement | null {
   const cont = doc.root;
   if (!(cont && K.get(S, cont) && isDraft(cont) && K.isModified(S, cont))) return null;
-  const c = el('button', 'continue');
-  c.type = 'button';
-  const name = el('span', 'cname', `Continue ${K.resolve(S, baseOf(cont), 'name') || K.displayName(S, cont)}`);
-  name.appendChild(el('span', 'dirty'));
-  c.append(name, timeEl('span', 'clen', lenText(cont)));
-  c.addEventListener('click', () => openEditor(cont));
-  return c;
+  const base = baseOf(cont);
+  const r = row(K.get(S, base) ? base : cont, { tap: () => openEditor(cont), sound: true, changed: () => cont });
+  r.classList.add('continue');
+  const name = r.querySelector('.cname')?.firstChild;
+  if (name) name.textContent = `Continue ${K.resolve(S, base, 'name') || K.displayName(S, cont)}`;
+  return r;
 }
 /** Close: the page shown goes, and the catalog beneath it shows; nothing on the line is selected. */
 const closeButton = (): HTMLButtonElement =>
