@@ -459,6 +459,7 @@ function drawPlayer(nowMs: number): void {
   const placed: Placed = { origin: cv.getBoundingClientRect(), media: wordsBox($('pMedia')) };
   const signals: Signals = {
     progress,
+    at: t,
     seed: K.hash(p.id),
     circle: circleAt(p.theme, progress),
     moon: p.moon,

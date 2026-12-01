@@ -17,7 +17,7 @@ import { between, drawNebulae } from '../nebulae.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { drawShootingStar, halfBody, MOON_SILVER } from './circle.ts';
-import { drawStars } from './stars.ts';
+import { drawStars, FAR_DRIFT, wrap } from './stars.ts';
 
 const DEEP_TOP = [rgb('#04050d'), rgb('#0a0612')] as const;
 const DEEP_BOTTOM = [rgb('#0a1024'), rgb('#160f26')] as const;
@@ -62,12 +62,14 @@ const SKIES: readonly (readonly Placed[])[] = [
 const made = SKIES.map((sky) => sky.map((p) => ({ p, n: p.family(p.seed) })));
 /** Warmer, toward the end: the colours the gas turns to. */
 const WARM = { outer: '#7a3f66', inner: '#ffd6ae' } as const;
-function nebulae(seed: number, progress: number): Nebula[] {
-  const drift = (progress - 0.5) * 0.12;
+function nebulae(s: Signals): Nebula[] {
+  const { seed, progress } = s;
+  // they drift with the farthest stars, a share of the width; gone past one side, back in at the other
+  const drift = s.still ? 0 : (s.at * FAR_DRIFT * Math.min(s.W, s.H)) / Math.max(1, s.W);
   const sky = made[seed % made.length] ?? [];
   return sky.map(({ p, n }) => ({
     ...n,
-    place: { ...n.place, x: p.x + drift, y: p.y, size: p.size, aspect: p.aspect },
+    place: { ...n.place, x: wrap(p.x + drift, -0.6, 2.2), y: p.y, size: p.size, aspect: p.aspect },
     colour: {
       ...n.colour,
       outer: between(n.colour.outer, WARM.outer, progress * 0.6),
@@ -100,7 +102,7 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
   const e = s.breath.expansion;
   const dark = drawDeep(g, s);
   // the nebula: its gas swells and brightens with the breath; without WebGL2, soft fields of colour
-  if (!drawNebulae(g, nebulae(s.seed, s.progress), s)) drawFields(g, s, e);
+  if (!drawNebulae(g, nebulae(s), s)) drawFields(g, s, e);
   // the body: crossing a shallow arc, cool at first and warm by the end; by Night it is the moon,
   // silver throughout. It comes in past the left edge at the start and goes out past the right at
   // the end, its glow and all

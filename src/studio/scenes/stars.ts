@@ -140,13 +140,18 @@ export const place = (
   at: Place = HERE,
 ): { x: number; y: number } | null => placeIn(ra, dec, view, frameOf(t, at));
 
-/** The layers, nearest first: up to how far (light years) each holds, and how far it drifts (a share of the shorter side). */
+/**
+ * The layers, nearest first: up to how far (light years) each holds, and how fast it drifts across
+ * (a share of the shorter side each second): like clouds, just to be seen moving, the near ones most.
+ */
 const LAYERS: readonly { upTo: number; drift: number }[] = [
-  { upTo: 60, drift: 0.05 },
-  { upTo: 250, drift: 0.03 },
-  { upTo: 800, drift: 0.016 },
-  { upTo: Infinity, drift: 0.006 },
+  { upTo: 60, drift: 0.004 },
+  { upTo: 250, drift: 0.0024 },
+  { upTo: 800, drift: 0.0012 },
+  { upTo: Infinity, drift: 0.0005 },
 ];
+/** The farthest layer's drift: what lies beyond the stars (a nebula) drifts with it. */
+export const FAR_DRIFT = 0.0005;
 
 type RGB3 = readonly [number, number, number];
 /** Colour (B−V) to RGB, from hot blue-white to cool red, softened toward white. */
@@ -205,28 +210,35 @@ function skyFor(view: View): (typeof placed)[View]['stars'] {
   return c.stars;
 }
 
-/** The chart, for a sky drawn elsewhere (the watch): tonight's sky from space, each star at rest, x and y in units of half the longer side (y up), its radius, brightness and colour. */
-export const chart = (): { x: number; y: number; r: number; a: number; fill: string }[] =>
+/**
+ * The chart, for a sky drawn elsewhere (the watch): tonight's sky from space, each star at rest, x
+ * and y in units of half the longer side (y up), its drift (a share of the shorter side each
+ * second, see LAYERS), radius, brightness and colour.
+ */
+export const chart = (): { x: number; y: number; d: number; r: number; a: number; fill: string }[] =>
   skyFor('space')
-    .filter((p) => Math.abs(p.x) <= 1.2 && Math.abs(p.y) <= 1.2)
+    .filter((p) => Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1.2)
     .map(({ x, y, st }) => ({
       x: +x.toFixed(4),
       y: +y.toFixed(4),
+      d: st.drift,
       r: +st.r.toFixed(2),
       a: +st.a.toFixed(2),
       fill: st.fill,
     }));
 
-/** How far the view has drifted: across over the practice, and slowly about (`ms` 0, when still: only the practice's part). */
-function driftAt(progress: number, ms: number): { x: number; y: number } {
+/** How far the view has drifted, in seconds of drift: across at one pace forever, and a little about (none when still). */
+function driftAt(at: number, ms: number): { x: number; y: number } {
   const t = ms / 1000;
-  return { x: (progress - 0.5) * 2 + 0.35 * Math.sin(t / 97), y: 0.45 * Math.sin(t / 131 + 1) };
+  return { x: at, y: 6 * Math.sin(t / 131 + 1) };
 }
+/** `v` brought into [lo, lo + span): what drifts off one side comes back in at the other. */
+export const wrap = (v: number, lo: number, span: number): number => lo + ((((v - lo) % span) + span) % span);
 
 /** What the stars are drawn from: the frame's width, the moment and the practice. */
 interface When {
   W: number;
-  progress: number;
+  at: number;
   now: number;
   still: boolean;
 }
@@ -247,13 +259,15 @@ export function starsAt(s: When, h: number, view: View): readonly Shown[] {
   const { W } = s;
   const half = Math.max(W, h) / 2;
   const short = Math.min(W, h);
-  const d = driftAt(s.progress, s.still ? 0 : s.now);
+  const d = s.still ? { x: 0, y: 0 } : driftAt(s.at, s.now);
   // in space the middle of the frame is the middle of the view; from the ground the horizon is the sky's foot
   const y0 = view === 'space' ? h / 2 : h;
   const out = shownBuf[view];
   let n = 0;
   for (const { x: px, y: py, st } of skyFor(view)) {
-    const x = W / 2 + px * half + d.x * st.drift * short;
+    // across, the sky is one turn of the view's width (half each side): drifting off, a star comes back
+    if (Math.abs(px) > 1) continue;
+    const x = W / 2 + wrap(px * half + d.x * st.drift * short, -half, 2 * half);
     const y = y0 - py * half + d.y * st.drift * short;
     if (x < -4 || y < -4 || x > W + 4 || y > h + 4) continue;
     const o = out[n] ?? { x: 0, y: 0, low: 0, r: 0, a: 0, fill: '', ph: 0 };

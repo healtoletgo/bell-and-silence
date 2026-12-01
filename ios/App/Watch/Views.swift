@@ -142,7 +142,7 @@ struct PlayerView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0 / 20)) { _ in
             ZStack(alignment: .bottom) {
-                SkyView(scene: player.scene, progress: player.practice.length > 0 ? player.at / player.practice.length : 0, breath: player.breath, stars: stars)
+                SkyView(scene: player.scene, progress: player.practice.length > 0 ? player.at / player.practice.length : 0, at: player.at, breath: player.breath, stars: stars)
                     .ignoresSafeArea()
                 // the practice's words, in the sky above the controls; each fades into the next
                 if let text = player.text {
@@ -195,6 +195,8 @@ struct PlayerView: View {
 struct SkyView: View {
     let scene: String
     let progress: Double
+    /** seconds into the practice: the stars drift across at one pace, however long it lasts */
+    let at: Double
     let breath: Double?
     let stars: [Star]
     var body: some View {
@@ -217,8 +219,12 @@ struct SkyView: View {
             // fitted above the horizon (faint) under a sky
             let skyH = space ? h : horizon
             let half = max(w, skyH) / 2
+            let short = min(w, skyH)
             for st in stars {
-                let x: CGFloat = w / 2 + CGFloat(st.x) * half
+                // drifting across, the near ones most; off one side, back in at the other
+                let span = 2 * half
+                let off = CGFloat(st.x) * half + CGFloat(at * st.d) * short + half
+                let x: CGFloat = w / 2 - half + (off.truncatingRemainder(dividingBy: span) + span).truncatingRemainder(dividingBy: span)
                 let y: CGFloat = skyH / 2 - CGFloat(st.y) * half
                 guard x >= 0, x <= w, y >= 0, y <= skyH else { continue }
                 let r = CGFloat(max(0.6, st.r * 0.6))

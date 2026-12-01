@@ -79,16 +79,20 @@ struct Star: Decodable {
     let y: Double
     let r: Double
     let a: Double
+    /** how fast it drifts across: a share of the shorter side each second (the near stars most) */
+    let d: Double
     /** its colour, read once from the rgb(r,g,b) the app wrote */
     let colour: Color
 
-    private enum Keys: String, CodingKey { case x, y, r, a, fill }
+    private enum Keys: String, CodingKey { case x, y, d, r, a, fill }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         x = try c.decode(Double.self, forKey: .x)
         y = try c.decode(Double.self, forKey: .y)
         r = try c.decode(Double.self, forKey: .r)
         a = try c.decode(Double.self, forKey: .a)
+        // a catalog from before the stars drifted: at rest
+        d = try c.decodeIfPresent(Double.self, forKey: .d) ?? 0
         let n = try c.decode(String.self, forKey: .fill).split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
         colour = n.count == 3 ? Color(red: n[0] / 255, green: n[1] / 255, blue: n[2] / 255) : .white
     }

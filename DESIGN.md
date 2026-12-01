@@ -1277,7 +1277,8 @@ light (emission) and shade (transmittance), and composited over the scene:
 
 ### In the app
 - **Space**: one or two nebulae per practice, the family and seed chosen from the practice (the same
-  practice, the same sky); a nebula drifts slowly across over the practice (scene traversal), its
+  practice, the same sky); a nebula drifts across with the farthest stars, at one pace in seconds
+  (`s.at`), coming back in at one side after it leaves by the other (a practice may have no end), its
   colours turning cool → warm with `progress` as now, breathing with `s.breath.expansion`; sometimes
   none, for the empty sky's sake.
 - **Earth**: a faint Ghostly Veil far behind the planet, low glow, no knots, so the planet stays the
@@ -1341,7 +1342,12 @@ Language check
 - Premultiplied output with alpha at least the light, so the colour is a valid premultiplied one
   over the dark sky the nebula is always drawn on.
 - Motion: breathing (size and glow) from `s.breath.expansion`, evolution (the texture's time),
-  drift (a slow wander); Space's nebulae also cross a little over the practice. `s.still` holds time at 0.
+  drift (a slow wander); Space's nebulae also cross with the farthest stars. `s.still` holds time at 0.
+- **The stars drift** wherever the real stars are drawn (every scene's sky, and the watch's), across
+  at a constant pace in seconds into the practice (`Signals.at`), not by `progress`: just to be seen
+  moving, like clouds, the near layers fastest (0.4% of the shorter side a second) down to the far
+  (0.05%), so the parallax is plain. Across, the sky is one turn of the view's width: a star that
+  drifts off one side comes back in at the other, so it drifts forever. Reduced motion: at rest.
 - Cost, measured in Chrome on this Mac: the CPU side of 6 family views and both scenes is 1.3 ms a
   frame (median), 1.7 ms at p95; the GPU work runs at half the canvas's CSS size.
 - Still to come: phase 3, the explorer in the guide.
