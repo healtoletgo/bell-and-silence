@@ -406,7 +406,13 @@ function fillText(p: Playing, i: number): void {
     return;
   }
   m.textContent = '';
-  m.appendChild(el('p', null, typeof ev.choice === 'string' ? ev.choice : ''));
+  const said = typeof ev.choice === 'string' ? ev.choice : '';
+  // a blank text: the words before it are gone, and nothing shows in their place
+  if (!said.trim()) {
+    m.classList.remove('show');
+    return;
+  }
+  m.appendChild(el('p', null, said));
   void m.offsetWidth; // start from transparent, so it emerges
   m.classList.add('show');
 }

@@ -224,6 +224,9 @@ export function nameParts(S: Store, id: string): { base: string; change: string 
 }
 function derivedParts(S: Store, id: string): { base: string; change: string | null } {
   const o = obj(S, id);
+  // a text with nothing to say is called what it is
+  if (kindOf(S, id) === 'text' && !(resolve(S, id, 'choices') ?? []).some((c) => String(c).trim()))
+    return { base: 'Blank', change: null };
   const base = o.proto ? displayName(S, o.proto) : o.id.charAt(0).toUpperCase() + o.id.slice(1);
   const ch = changedKeys(S, id).filter((k) => k !== 'name');
   const first = ch[0];

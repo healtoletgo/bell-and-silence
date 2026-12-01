@@ -169,6 +169,8 @@ proto('sound:yours', 'sound', { name: 'Sound', choices: [] });
 const soft = (bell: string, force = -12): Kid => [bell, { force }];
 const wait = (sec: number, name?: string): Kid => ['silence', { duration: S(sec), ...(name ? { name } : {}) }];
 const say = (name: string, line: string): Kid => ['text', { name, choices: [line] }];
+/** A text with nothing in it: the words before it fade, and nothing takes their place (it is named Blank). */
+const blank: Kid = ['text', {}];
 
 // three bells to open, each given room to ring
 score('score:three-chimes', 'Opening bells', ['bell:earth', wait(6), 'bell:earth', wait(6), 'bell:earth'], {
@@ -325,10 +327,12 @@ score(
   'score:open-eyes',
   'Gazing',
   [
+    // the picture from the first moment; the words for a while, then only the picture
+    'image:mountains',
     'bell:stillness',
     say('Gaze', 'Rest your eyes on the picture. When the mind wanders, come back to it.'),
-    wait(20),
-    'image:mountains',
+    wait(10),
+    blank,
     'silence:fill',
     'bell:stillness',
   ],
