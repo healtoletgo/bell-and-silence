@@ -328,7 +328,9 @@ export function renderNotation(v: View): Geometry {
     drops.push({ score: scorePath, index: items.length, main, depth });
   };
   // a whole score that repeats gets its arrow in a lane of its own, outside every box
-  const rootRep = L.item.children?.length ? K.repeatOf(NS, L.item.id) : null;
+  // a repeat is the layout's (every repeating score is laid out as its runs, carrying it): what is
+  // drawn as played, unrolled, has none
+  const rootRep = L.item.children?.length ? (L.item.repeat ?? null) : null;
   const rootStart = main;
   if (rootRep != null) main += PAD;
   walk(L.item.children ?? [], [], 0, false);
@@ -792,9 +794,12 @@ export function renderNotation(v: View): Geometry {
     backs.push(back);
     if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t, b.it.id);
     // its plain name, quietly, in its far corner: the repeat is on the arrow, so no change words
-    const nm = el('div', 'boxname', K.resolve(NS, b.it.id, 'name') || K.displayName(NS, b.it.id));
+    // a repeat unrolled (drawn as played) is no longer one: its name without the words that say it
+    const was = b.it.repeat == null ? K.repeatOf(NS, b.it.id) : null;
+    const named = K.resolve(NS, b.it.id, 'name') || K.displayName(NS, b.it.id);
+    const nm = el('div', 'boxname', was != null ? named.replace(` · ${K.repeatWord(was)}`, '') : named);
     nm.dataset['key'] = `n:${b.it.id}`;
-    const rep = K.repeatOf(NS, b.it.id);
+    const rep = b.it.repeat ?? null;
     // across, in its lower right corner, under everything in it
     if (land) place(nm, m2 - 12, c2 - 10, 'translate(-100%, -100%)');
     else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');

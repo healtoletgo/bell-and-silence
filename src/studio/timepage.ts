@@ -85,6 +85,31 @@ const layoutOf = (root: Item): Layout => ({
 /** A store of what drawing needs: the kinds, and each object named as it is shown (as built: nothing in it is a change). */
 const storeOf = (names: Record<string, Obj>): Store =>
   K.createStore([...builtins.filter((o) => !names[o.id]), ...structuredClone(Object.values(names))]);
+/**
+ * What played, as it happened: each repeat unrolled into the runs that played, one after another;
+ * each length that was chosen in playing (a fill, a length by chance) the exact silence it was.
+ */
+function asPlayed(it: Item, path: number[] = []): Item {
+  const { runs, repeat: _r, iterations: _i, runRange: _rr, children, ...rest } = it;
+  const out: Item = { ...rest, path };
+  if (it.kind === 'fill' || it.kind === 'silence') {
+    out.kind = 'silence';
+    out.known = true;
+    out.lenRange = { min: it.len, max: it.len };
+  }
+  const kids = runs ? runs.flatMap((r) => r.children ?? []) : children;
+  // a fill that had no room, or a silence cut before it began, played nothing: it is not there
+  if (kids)
+    out.children = kids
+      .filter((c) => !((c.kind === 'fill' || c.kind === 'silence') && c.len <= 0))
+      .map((c, i) => asPlayed(c, [...path, i]));
+  return out;
+}
+/** When a moment of what played happened, by the clock (11:38:06am); nothing for what did not play. */
+const clockAt = (s: T.Session, t: number): string => {
+  const x = s.stretches.find((y) => t >= y.at - 1e-6 && t <= y.to + 1e-6);
+  return x ? K.fmtCivil(new Date(x.wall + (t - x.at) * 1000), true) : '';
+};
 
 /** Where Now was drawn along the line: where Time opens. */
 let nowAt = 0;
@@ -242,19 +267,20 @@ function renderSessionSheet(): void {
       },
     });
   } else {
-    // what played, down the sheet: solid where it played, outlined where it did not
+    // what played, down the sheet, as it happened (repeats unrolled, lengths as they were), each
+    // moment at its clock time: solid where it played, outlined where it did not
     const canvas = el('div', 'canvas played');
     const notation = el('div', 'notation');
     canvas.appendChild(notation);
     sheet.appendChild(canvas);
     renderNotation({
       store: storeOf(s.objects),
-      layout: layoutOf(T.playedPart(s)),
+      layout: layoutOf(asPlayed(T.playedPart(s))),
       box: notation,
       scroller: canvas,
       sel: null,
       want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
-      stamp: K.fmtClock,
+      stamp: (t) => clockAt(s, t),
       form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
       across: false,
     });
