@@ -25,9 +25,21 @@ export function openTime(): void {
   shown = null;
   reload(true);
 }
-/** Drawn again at a new size (turned, or the window resized): the same selection, Now in view. */
+/** Drawn again at a new size (turned, or the window resized): the same selection, and the same moment
+ * in the middle of the screen as before. */
 export function redrawTime(): void {
-  reload(true);
+  reload(middle == null);
+}
+/** The moment in the middle of what is shown, in days from Now (kept as the line is scrolled): what a
+ * turn keeps in the middle, so turning the phone keeps the place. Null until Time is first shown. */
+let middle: number | null = null;
+/** Scrolled: note what is in the middle. Not while the line is drawn the other way than the screen
+ * is now (turned, not yet drawn again): what is there then is no place. */
+export function noteTimeScroll(): void {
+  if (ui.view !== 'time' || landscape.matches !== drawnAcross) return;
+  const c = $('timeCanvas');
+  const centre = drawnAcross ? c.scrollLeft + c.clientWidth / 2 : c.scrollTop + c.clientHeight / 2;
+  middle = (centre - nowAt) / drawnDayPx;
 }
 function reload(toNow = false): void {
   sessions()
@@ -35,13 +47,14 @@ function reload(toNow = false): void {
       // an open session (playing now, here or in another tab) is not on Time until it ends
       shownSessions = s.filter((x) => x.how !== null);
       render();
-      // Now in view, a little past the middle, so the recent past shows
-      if (toNow) {
-        const c = $('timeCanvas');
-        const across = landscape.matches;
-        const room = across ? c.clientWidth : c.clientHeight;
-        c.scrollTo(across ? { left: nowAt - room * 0.6 } : { top: nowAt - room * 0.6 });
-      }
+      const c = $('timeCanvas');
+      const across = landscape.matches;
+      const room = across ? c.clientWidth : c.clientHeight;
+      // opened: Now in view, a little past the middle, so the recent past shows; drawn again: the
+      // moment that was in the middle, in the middle
+      const to = toNow || middle == null ? nowAt - room * 0.6 : nowAt + middle * drawnDayPx - room / 2;
+      c.scrollTo(across ? { left: to } : { top: to });
+      noteTimeScroll();
     })
     .catch((err: unknown) => fail('read the sessions kept here', err));
 }
@@ -62,10 +75,15 @@ const storeOf = (names: Record<string, Obj>): Store =>
 
 /** Where Now was drawn along the line: where Time opens. */
 let nowAt = 0;
+/** How the line was last drawn: across or down, and a day's length on it. */
+let drawnAcross = landscape.matches;
+let drawnDayPx = 600;
 /** Draw Time: its line, and the open session's sheet. */
 export function renderTime(): void {
   const scroller = $('timeCanvas');
   const across = landscape.matches;
+  drawnAcross = across;
+  drawnDayPx = Math.max(600, across ? scroller.clientWidth : scroller.clientHeight);
   nowAt = drawTimeline({
     box: $('timeNotation'),
     scroller,
@@ -74,7 +92,7 @@ export function renderTime(): void {
     sel: shown?.id ?? null,
     across,
     // a day is about a screen along the line
-    dayPx: Math.max(600, across ? scroller.clientWidth : scroller.clientHeight),
+    dayPx: drawnDayPx,
     pick: (s) => {
       shown = s.id === shown?.id ? null : s;
       render();

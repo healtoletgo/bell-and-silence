@@ -848,6 +848,11 @@ td.acts {
   vector-effect: non-scaling-stroke;
   stroke-linecap: butt;
 }
+/* its wider middle: as wide as a selected silence's line */
+.glyph svg.edge path.wide {
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+}
 .moddot {
   position: absolute;
   top: 3px;

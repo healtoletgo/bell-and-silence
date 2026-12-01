@@ -18,14 +18,14 @@ const G: Readonly<Record<string, string>> = {
   // a practice: the mark itself (its leaves and its sun), in line
   practice: MARK_GLYPH,
   score: '<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M12 7h7M12 12h7M12 17h7" />',
-  // a silence: the line itself, edge to edge of its disc
-  silence: '<path d="M12 0v24" />',
+  // a silence: the line, edge to edge of its disc, wider through its middle (as a selected one looks)
+  silence: '<path d="M12 0v24" /><path class="wide" d="M12 5v14" />',
   // a breath: one swell, in and out
   breath: '<path d="M3 15c3 0 4-7 9-7s6 7 9 7" />',
   // a heart: one beat, as a pulse is traced
   heart: '<path d="M3 13h4l2-5 3 10 2-6h7" />',
-  // a silence that fills: the line, edge to edge, with a fatter stretch holding three dots, as in the score
-  fill: '<path d="M12 0v5.5M12 18.5V24" /><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.2 7.3a1.8 1.8 0 0 1 3.6 0v9.4a1.8 1.8 0 0 1-3.6 0zM11.15 8.6a.85.85 0 1 0 1.7 0a.85.85 0 1 0-1.7 0zM11.15 12a.85.85 0 1 0 1.7 0a.85.85 0 1 0-1.7 0zM11.15 15.4a.85.85 0 1 0 1.7 0a.85.85 0 1 0-1.7 0z" />',
+  // a silence that fills: the same, its wider middle broken by three dots as wide as it
+  fill: '<path d="M12 0v4.5M12 19.5V24" /><path class="wide" d="M12 4.5v3M12 16.5v3" /><circle cx="12" cy="9.4" r=".92" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r=".92" fill="currentColor" stroke="none"/><circle cx="12" cy="14.6" r=".92" fill="currentColor" stroke="none"/>',
 };
 /** Drawn across the whole disc, edge to edge: the silences, which are the line. */
 const EDGE = new Set(['silence', 'fill']);
@@ -391,26 +391,14 @@ export function renderNotation(v: View): Geometry {
     }
     svg.appendChild(l);
   };
-  /** A fill's mark: a fatter stretch of the line, centred at m, with three dots cut through it. */
-  const stretch = (m: number, sel: boolean, faint: boolean): void => {
-    const h = sel ? 4.5 : 4; // half its thickness
-    const half = 18; // half its length
-    // a capsule along the line, and three holes; the arcs' sweep flips when the line runs down
-    const sw = land ? 1 : 0;
-    const pt = (mm: number, c: number): string => {
-      const q = P(mm, axis + c);
-      return `${q.x} ${q.y}`;
-    };
-    let d = `M${pt(m - half + h, -h)}L${pt(m + half - h, -h)}A${h} ${h} 0 0 ${sw} ${pt(m + half - h, h)}L${pt(m - half + h, h)}A${h} ${h} 0 0 ${sw} ${pt(m - half + h, -h)}Z`;
-    const r = 1.6;
-    for (const off of [-8, 0, 8])
-      d += `M${pt(m + off - r, 0)}A${r} ${r} 0 1 0 ${pt(m + off + r, 0)}A${r} ${r} 0 1 0 ${pt(m + off - r, 0)}Z`;
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('fill-rule', 'evenodd');
-    path.style.fill = faint ? 'var(--muted)' : sel ? 'var(--select)' : INK;
-    if (faint) path.style.opacity = '0.5';
-    svg.appendChild(path);
+  const dot = (m: number, r: number, sel = false): void => {
+    const p = P(m, axis);
+    const c = document.createElementNS(SVG, 'circle');
+    c.setAttribute('cx', String(p.x));
+    c.setAttribute('cy', String(p.y));
+    c.setAttribute('r', String(r));
+    c.style.fill = sel ? 'var(--select)' : INK;
+    svg.appendChild(c);
   };
   if (!rows.length) {
     line(10, 70);
@@ -576,10 +564,10 @@ export function renderNotation(v: View): Geometry {
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     } else {
-      // the line runs on through it, a fatter stretch in its middle holding three dots
-      line(r.main, mid - 17, sel, inSkipped(r.it.path));
-      line(mid + 17, r.main + r.size, sel, inSkipped(r.it.path));
-      stretch(mid, sel, inSkipped(r.it.path));
+      // three dots about the line's width, close together, with clear space before the line resumes
+      line(r.main, mid - 22, sel, inSkipped(r.it.path));
+      line(mid + 22, r.main + r.size, sel, inSkipped(r.it.path));
+      for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6, sel);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
       const ann = timeEl(

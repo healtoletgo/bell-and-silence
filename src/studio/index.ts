@@ -12,7 +12,7 @@ import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
 import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S } from './store.ts';
-import { openTime, redrawTime, renderTime } from './timepage.ts';
+import { noteTimeScroll, openTime, redrawTime, renderTime } from './timepage.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -235,12 +235,24 @@ export function installStudio(): void {
       B.strikeShown();
     }
   });
-  // turned: drawn again once the window has its new size (the change can come before it does), and
-  // Time keeps Now in view
+  // turned: drawn again once the window has its new size (the change can come before it does), what
+  // was in the middle of the screen still in the middle
+  $('timeCanvas').addEventListener('scroll', noteTimeScroll, { passive: true });
+  $('canvas').addEventListener('scroll', noteScoreMiddle, { passive: true });
   landscape.addEventListener('change', () =>
     requestAnimationFrame(() => {
       if (ui.view === 'time') redrawTime();
-      else render();
+      else {
+        // the score is laid out again as the canvas settles at its new width: the place is set once
+        // drawn, and again once settled; what scrolls meanwhile is not noted
+        turning = true;
+        render();
+        keepScoreMiddle();
+        window.setTimeout(() => {
+          keepScoreMiddle();
+          turning = false;
+        }, 250);
+      }
     }),
   );
   // a window resized on Time: its line is drawn to the window's size
@@ -266,4 +278,47 @@ export function installStudio(): void {
   render();
   const damage = damageNote();
   if (damage) toast(damage);
+}
+
+/** The score's place in the middle of the screen: the item there, and how far into its stretch of the
+ * line. Kept as the score is scrolled, so a turn can put the same place in the middle. */
+let scoreMiddle: { path: string; frac: number } | null = null;
+/** How the score was drawn when its middle was noted: across or down. */
+let scoreAcross = landscape.matches;
+/** Turned, and the score not yet settled at its new size. */
+let turning = false;
+/** The middle of the canvas along the line, on the screen. */
+function canvasMiddle(c: HTMLElement, across: boolean): number {
+  const b = c.getBoundingClientRect();
+  return across ? b.left + c.clientWidth / 2 : b.top + c.clientHeight / 2;
+}
+/** Scrolled: note what is in the middle. Not between a turn and the score drawn again. */
+function noteScoreMiddle(): void {
+  if (ui.view !== 'editor' || turning || landscape.matches !== scoreAcross) return;
+  const c = $('canvas');
+  const mid = canvasMiddle(c, scoreAcross);
+  for (const n of c.querySelectorAll<HTMLElement>('.nrow[data-path]')) {
+    const r = n.getBoundingClientRect();
+    const a = scoreAcross ? r.left : r.top;
+    const size = scoreAcross ? r.width : r.height;
+    if (size > 0 && mid >= a && mid < a + size) {
+      scoreMiddle = { path: n.dataset['path'] ?? '', frac: (mid - a) / size };
+      return;
+    }
+  }
+}
+/** Drawn the other way: scroll so the place that was in the middle is in the middle again. */
+function keepScoreMiddle(): void {
+  scoreAcross = landscape.matches;
+  const c = $('canvas');
+  const m = scoreMiddle;
+  const n = m && c.querySelector<HTMLElement>(`.nrow[data-path="${CSS.escape(m.path)}"]`);
+  if (!m || !n) {
+    noteScoreMiddle();
+    return;
+  }
+  const r = n.getBoundingClientRect();
+  const at = (scoreAcross ? r.left : r.top) + m.frac * (scoreAcross ? r.width : r.height);
+  const by = at - canvasMiddle(c, scoreAcross);
+  c.scrollBy(scoreAcross ? { left: by } : { top: by });
 }
