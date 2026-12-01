@@ -460,8 +460,9 @@ function drawCursor(g: CanvasRenderingContext2D, X: (t: number) => number, top: 
   if (!a || !v || v.stopped || v.slot !== state.active) return;
   const t = a.ctx.currentTime - v.t0;
   if (t < 0 || t > v.length) return;
-  g.strokeStyle = cssVar('--ink');
-  g.lineWidth = 1;
+  // where the sound is now: the selection's colour (sage), as a play position is a place chosen in time
+  g.strokeStyle = cssVar('--sage');
+  g.lineWidth = 1.5;
   g.beginPath();
   g.moveTo(X(t) + 0.5, top);
   g.lineTo(X(t) + 0.5, top + H);
