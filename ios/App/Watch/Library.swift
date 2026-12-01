@@ -4,31 +4,39 @@ import Foundation
 import SwiftUI
 import WatchConnectivity
 
+/** A breath's pattern: seconds in, held in, out, held out. */
+struct Pattern: Decodable, Hashable {
+    let inhale: Double
+    let holdIn: Double
+    let exhale: Double
+    let holdOut: Double
+}
+
 /** One thing a practice does at its time, in the app's layout shape. */
 enum Event: Decodable {
     case bell(t: Double, bell: String, force: Double)
-    case breath(t: Double, len: Double, inhale: Double, holdIn: Double, exhale: Double, holdOut: Double)
+    /** the breath guided from here until the next; nil guides none */
+    case breath(t: Double, pattern: Pattern?)
+    /** the text shown from here until the next */
+    case text(t: Double, text: String)
     case image(t: Double, scene: String)
     case other
 
-    private enum K: String, CodingKey { case t, kind, bell, force, len, inhale, holdIn, exhale, holdOut, scene }
+    private enum K: String, CodingKey { case t, kind, bell, force, pattern, text, scene }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         let t = try c.decode(Double.self, forKey: .t)
         switch try c.decode(String.self, forKey: .kind) {
         case "bell": self = .bell(t: t, bell: try c.decode(String.self, forKey: .bell), force: try c.decodeIfPresent(Double.self, forKey: .force) ?? 0)
-        case "breath":
-            self = .breath(
-                t: t, len: try c.decode(Double.self, forKey: .len), inhale: try c.decode(Double.self, forKey: .inhale),
-                holdIn: try c.decode(Double.self, forKey: .holdIn), exhale: try c.decode(Double.self, forKey: .exhale),
-                holdOut: try c.decode(Double.self, forKey: .holdOut))
+        case "breath": self = .breath(t: t, pattern: try c.decodeIfPresent(Pattern.self, forKey: .pattern))
+        case "text": self = .text(t: t, text: try c.decode(String.self, forKey: .text))
         case "image": self = .image(t: t, scene: try c.decode(String.self, forKey: .scene))
         default: self = .other
         }
     }
     var t: Double {
         switch self {
-        case let .bell(t, _, _), let .breath(t, _, _, _, _, _), let .image(t, _): return t
+        case let .bell(t, _, _), let .breath(t, _), let .text(t, _), let .image(t, _): return t
         case .other: return 0
         }
     }

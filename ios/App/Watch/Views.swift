@@ -93,6 +93,22 @@ struct PlayerView: View {
             ZStack(alignment: .bottom) {
                 SkyView(scene: player.scene, progress: player.practice.length > 0 ? player.at / player.practice.length : 0, breath: player.breath, stars: stars)
                     .ignoresSafeArea()
+                // the practice's words, in the sky above the controls; each fades into the next
+                if let text = player.text {
+                    Text(text)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.6), radius: 3)
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                        .padding(.bottom, 70)
+                        .id(text)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 1.5), value: player.text)
+            .overlay(alignment: .bottom) {
                 VStack(spacing: 4) {
                     Button {
                         player.togglePause()

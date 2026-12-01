@@ -32,10 +32,12 @@ interface Struck {
   bell: string;
   force: number;
 }
-/** What a practice on the watch plays, in the layout's own shape: bells at their times, the breath it guides, the scene it shows. */
+/** What a practice on the watch plays, in the layout's own shape: bells at their times, and the breath it guides, the
+ *  text it shows and the scene it shows, each lasting until the next of its kind (a breath of null guides none). */
 type WatchEvent =
   | ({ t: number; kind: 'bell' } & Struck)
-  | { t: number; kind: 'breath'; len: number; inhale: number; holdIn: number; exhale: number; holdOut: number }
+  | { t: number; kind: 'breath'; pattern: ReturnType<typeof K.breathOf> }
+  | { t: number; kind: 'text'; text: string }
   | { t: number; kind: 'image'; scene: string };
 interface Catalog {
   /** the real stars, as every sky in the app draws them (stars.ts) */
@@ -95,13 +97,12 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
     for (const ev of L.events) {
       if (ev.kind === 'bell') events.push({ t: ev.t, kind: 'bell', ...struck(ev.id) });
       else if (ev.kind === 'image') events.push({ t: ev.t, kind: 'image', scene: sceneName(ev.choice) });
-      else if (ev.kind === 'breath') {
-        const b = K.breathOf(S, ev.id);
-        if (b) events.push({ t: ev.t, kind: 'breath', len: ev.len, ...b });
-      }
+      else if (ev.kind === 'breath') events.push({ t: ev.t, kind: 'breath', pattern: K.breathOf(S, ev.id) });
+      else if (ev.kind === 'text' && typeof ev.choice === 'string')
+        events.push({ t: ev.t, kind: 'text', text: ev.choice });
     }
     // only what the watch can play: a practice with no bell and no breath is left out
-    if (!events.some((e) => e.kind !== 'image')) continue;
+    if (!events.some((e) => e.kind === 'bell' || (e.kind === 'breath' && e.pattern))) continue;
     const notes = K.resolve(S, id, 'notes');
     practices.push({
       id,

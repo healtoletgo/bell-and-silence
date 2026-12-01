@@ -91,22 +91,30 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         return s
     }
 
+    /** The text showing at this moment: the last reached, as in the app; none once complete. */
+    var text: String? {
+        guard state != .complete else { return nil }
+        var s: String?
+        for e in practice.events { if case let .text(t, x) = e, t <= at { s = x } }
+        return s?.isEmpty == false ? s : nil
+    }
+
     /** The breath at this moment, 0 out .. 1 in, or nil when the practice is not guiding one. */
     var breath: Double? {
         let now = at
-        var found: Double?
-        for e in practice.events {
-            guard case let .breath(t, len, i, hi, ex, ho) = e, t <= now, now < t + len else { continue }
-            let cycle = i + hi + ex + ho
-            guard cycle > 0 else { continue }
-            let u = (now - t).truncatingRemainder(dividingBy: cycle)
-            let ease = { (x: Double) in 0.5 - 0.5 * cos(Double.pi * min(1, max(0, x))) }
-            if u < i { found = ease(u / i) }
-            else if u < i + hi { found = 1 }
-            else if u < i + hi + ex { found = 1 - ease((u - i - hi) / ex) }
-            else { found = 0 }
-        }
-        return found
+        // the last breath reached guides, as in the app; none once the practice is complete
+        guard state != .complete else { return nil }
+        var last: (t: Double, p: Pattern?)?
+        for e in practice.events { if case let .breath(t, p) = e, t <= now { last = (t, p) } }
+        guard let (t, p) = last, let p else { return nil }
+        let cycle = p.inhale + p.holdIn + p.exhale + p.holdOut
+        guard cycle > 0 else { return nil }
+        let u = (now - t).truncatingRemainder(dividingBy: cycle)
+        let ease = { (x: Double) in 0.5 - 0.5 * cos(Double.pi * min(1, max(0, x))) }
+        if u < p.inhale { return ease(u / p.inhale) }
+        if u < p.inhale + p.holdIn { return 1 }
+        if u < p.inhale + p.holdIn + p.exhale { return 1 - ease((u - p.inhale - p.holdIn) / p.exhale) }
+        return 0
     }
 
     func extendedRuntimeSessionDidStart(_ s: WKExtendedRuntimeSession) {}
