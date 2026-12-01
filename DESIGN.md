@@ -1912,15 +1912,33 @@ before into a score of that duration (Unwrap undoes it). No Placement mode, no a
 score root's default becomes fill, with a migration so user scores that rely on the inherited 20m
 keep it; a layout snapshot test proves the built-ins unchanged.
 
-## Health (later)
+## Health
 
 The app's records are the authority for its own sessions; Apple Health is a sink, and a view of
-others' records. Write first: one mindful sample per stretch (what played, without its pauses),
-written once the session is final, its sync identifier `${session}:${i}` (idempotent: sessions
-merged in from another device are written too, and nothing is written twice). Then read others' mindful samples into Time, outlined by their source, never stored
-or synced (Apple forbids health data in iCloud and restricts its disclosure, so health-derived sync
-is out of scope, not pending). The watch writes its own samples; the phone sees them through the
-read, deduped by session id: no watch history channel. Android Health Connect is a named hole.
+others' records.
+
+**Writing (built, iOS):** Home's ⋯ has **Apple Health** where Apple Health is (an iPhone); checked
+once it is allowed. Chosen before it is asked, Apple Health's own sheet asks (write mindful
+sessions; nothing is read), then every session already played is written, once; chosen after, it
+says where the choice is changed (Settings › Health), since the app cannot change it. A session is
+written once it is final: one mindful sample per stretch of a second or more (what played, without
+its pauses; `mindfulOf`), each named `${session}:${i}` (its sync identifier) and carrying its
+session, so the session's samples are found again. One message to the shell, `mindful(session,
+samples)`: the session's whole set replaces what was written of it, and `[]` is its deleting. One
+place sends it (health.ts): every session kept is heard with what was kept before, and only a
+session newly final, or with more stretches, or deleted, is sent; a note, a rename, a checkpoint
+are not, so a sample deleted in Health stays deleted (unless its session is resumed and gains a
+stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
+ends in a pocket) is kept and sent again when the app is back; the item's state is asked again then
+and on each choosing (it can change in Settings). Sessions merged in by Import are written too.
+Holes: the watch's own sessions are not recorded yet, so not written; an App Store release needs a
+privacy policy page (HealthKit apps must have one).
+
+**Reading (later):** others' mindful samples into Home's line, outlined by their source, never
+stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so
+health-derived sync is out of scope, not pending). The watch will write its own samples; the phone
+sees them through the read, deduped by session: no watch history channel. Android Health Connect is
+a named hole.
 
 ## Sync (only if wanted)
 

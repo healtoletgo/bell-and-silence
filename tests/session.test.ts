@@ -96,3 +96,20 @@ test('notes: written with the session, trimmed; empty, none; what the player wri
   assert.equal('notes' in T.withKeptNotes({ ...resumed, notes: 'old' }, emptied), false);
   assert.equal(T.withKeptNotes(resumed, undefined).stretches.length, 2, 'a new session is written whole');
 });
+
+test('Apple Health: each stretch of a final session, a second or more, named by session and place', () => {
+  const s = {
+    id: 's1',
+    how: 'ended',
+    stretches: [
+      { at: 0, to: 300, wall: 1_000_000 },
+      { at: 300, to: 300.4, wall: 2_000_000 },
+      { at: 300.4, to: 600, wall: 3_000_000 },
+    ],
+  } as unknown as T.Session;
+  assert.deepEqual(T.mindfulOf(s), [
+    { id: 's1:0', start: 1_000_000, end: 1_300_000 },
+    { id: 's1:2', start: 3_000_000, end: 3_299_600 },
+  ]);
+  assert.deepEqual(T.mindfulOf({ ...s, how: null } as T.Session), [], 'a session still open is not written');
+});

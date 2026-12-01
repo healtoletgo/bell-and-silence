@@ -33,9 +33,15 @@ const done = (t: IDBTransaction): Promise<void> =>
 /** Keep a session (or its tombstone), over what was kept under its id. */
 export async function keep(k: Kept): Promise<void> {
   const t = (await db()).transaction(STORE, 'readwrite');
-  t.objectStore(STORE).put(k);
+  const st = t.objectStore(STORE);
+  let was: Kept | undefined;
+  const r = st.get(k.id);
+  r.onsuccess = () => {
+    was = r.result as Kept | undefined;
+    st.put(k);
+  };
   await done(t);
-  for (const f of hearing) f(k);
+  for (const f of hearing) f(k, was);
 }
 /**
  * Change a session as it is kept now, in one step (read, change, write): each writer changes only
@@ -47,15 +53,16 @@ export async function amend(id: string, f: (kept: Session | undefined) => Sessio
   const t = (await db()).transaction(STORE, 'readwrite');
   const st = t.objectStore(STORE);
   let out: Session | null = null;
+  let was: Kept | undefined;
   const r = st.get(id);
   r.onsuccess = () => {
-    const k = r.result as Kept | undefined;
-    out = f(k && !T.isTombstone(k) ? k : undefined);
+    was = r.result as Kept | undefined;
+    out = f(was && !T.isTombstone(was) ? was : undefined);
     if (out) st.put(out);
   };
   await done(t);
   const kept: Session | null = out;
-  if (kept) for (const h of hearing) h(kept);
+  if (kept) for (const h of hearing) h(kept, was);
   return kept;
 }
 /**
@@ -67,9 +74,10 @@ export async function mergeIn(k: Kept): Promise<boolean> {
   const t = (await db()).transaction(STORE, 'readwrite');
   const st = t.objectStore(STORE);
   let out: Kept | null = null;
+  let was: Kept | undefined;
   const r = st.get(k.id);
   r.onsuccess = () => {
-    const was = r.result as Kept | undefined;
+    was = r.result as Kept | undefined;
     const win = was ? later<Session>(was, k) : k;
     if (win !== was && canonical(win) !== canonical(was)) {
       st.put(win);
@@ -78,12 +86,12 @@ export async function mergeIn(k: Kept): Promise<boolean> {
   };
   await done(t);
   const kept: Kept | null = out;
-  if (kept) for (const h of hearing) h(kept);
+  if (kept) for (const h of hearing) h(kept, was);
   return !!kept;
 }
-const hearing = new Set<(k: Kept) => void>();
-/** Hear each thing kept, once it is written (a session, a checkpoint of one, a tombstone). */
-export const onKept = (f: (k: Kept) => void): void => {
+const hearing = new Set<(k: Kept, was: Kept | undefined) => void>();
+/** Hear each thing kept, once it is written (a session, a checkpoint of one, a tombstone), and what was kept under its id before. */
+export const onKept = (f: (k: Kept, was: Kept | undefined) => void): void => {
   hearing.add(f);
 };
 /** Everything kept, tombstones included. */

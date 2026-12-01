@@ -3,6 +3,9 @@
 //   kept awake while it plays
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
 // - bell: a bell's sound (WAV), kept, and passed on to the watch when it asks for it
+// - mindful: a session's stretches, its whole set, as mindful sessions in Apple Health ([] when it is
+//   gone); health: whether Apple Health can be written ('unavailable', 'ask', 'on', 'off');
+//   connectHealth: ask the person once (write mindful sessions only; nothing is read)
 // - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
 //   problem { doing, error }, a failure the page did not ask about (passing things to the watch)
 // The watch asks for the sounds it lacks (need: [keys]) whenever practices reach it, so a watch
@@ -10,6 +13,7 @@
 import ActivityKit
 import Capacitor
 import Foundation
+import HealthKit
 import UIKit
 import WatchConnectivity
 
@@ -21,6 +25,9 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "playing", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "catalog", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "bell", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "mindful", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "health", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
     ]
 
     private static let catalogKey = "watch.catalog"
@@ -94,6 +101,57 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         // the person has turned Live Activities off for the app: nothing to show, which is not a failure
         guard ActivityAuthorizationInfo().areActivitiesEnabled, st != .complete else { return }
         _ = try Activity.request(attributes: SessionAttributes(id: id, name: name), content: content, pushType: nil)
+    }
+
+    // ---------- Apple Health: each stretch of a session, a mindful session ----------
+    private let healthStore = HKHealthStore()
+    private let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession)!
+    /// The session a sample belongs to: how a session's samples are found again, to replace or delete them.
+    private static let sessionKey = "BellSilenceSession"
+
+    private var healthState: String {
+        guard HKHealthStore.isHealthDataAvailable() else { return "unavailable" }
+        switch healthStore.authorizationStatus(for: mindfulType) {
+        case .sharingAuthorized: return "on"
+        case .sharingDenied: return "off"
+        default: return "ask"
+        }
+    }
+
+    @objc func health(_ call: CAPPluginCall) { call.resolve(["state": healthState]) }
+
+    @objc func connectHealth(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.resolve(["state": "unavailable"]) }
+        healthStore.requestAuthorization(toShare: [mindfulType], read: nil) { _, error in
+            if let error { return call.reject(error.localizedDescription) }
+            call.resolve(["state": self.healthState])
+        }
+    }
+
+    /// A session's samples, its whole set: what was written of it before goes, these take its place
+    /// (none: it is gone). Each carries the session, and its own sync identifier (session:i), so the
+    /// same stretch is never two samples.
+    @objc func mindful(_ call: CAPPluginCall) {
+        guard healthState == "on", let session = call.getString("session") else { return call.resolve() }
+        let samples: [HKCategorySample] = (call.getArray("samples") as? [JSObject] ?? []).compactMap { s in
+            guard let id = s["id"] as? String, let start = s["start"] as? Double, let end = s["end"] as? Double,
+                  end > start else { return nil }
+            return HKCategorySample(
+                type: mindfulType, value: HKCategoryValue.notApplicable.rawValue,
+                start: Date(timeIntervalSince1970: start / 1000), end: Date(timeIntervalSince1970: end / 1000),
+                metadata: [
+                    HKMetadataKeySyncIdentifier: id, HKMetadataKeySyncVersion: 1, Self.sessionKey: session,
+                ])
+        }
+        let these = HKQuery.predicateForObjects(withMetadataKey: Self.sessionKey, allowedValues: [session])
+        // quiet: nothing written of it yet is not a failure; what matters is the saving
+        healthStore.deleteObjects(of: mindfulType, predicate: these) { _, _, _ in
+            guard !samples.isEmpty else { return call.resolve() }
+            self.healthStore.save(samples) { _, error in
+                if let error { return call.reject(error.localizedDescription) }
+                call.resolve()
+            }
+        }
     }
 
     // ---------- the watch ----------

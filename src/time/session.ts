@@ -144,3 +144,20 @@ export const timePlayed = (s: Session): number => s.stretches.reduce((a, x) => a
 export const startedAt = (s: Session): number => s.stretches[0]?.wall ?? s.written;
 /** Whether a position was played: within a stretch (what End skipped, or what came after a stop, was not). */
 export const playedAt = (s: Session, pos: number): boolean => s.stretches.some((x) => pos >= x.at && pos <= x.to);
+
+/** A sample of mindful time, as Apple Health keeps it: its own id, from, to (ms). */
+export interface Mindful {
+  id: string;
+  start: number;
+  end: number;
+}
+/**
+ * What a session is in Apple Health: each stretch that played a second or more (its pauses are not
+ * practice), once the session is final; `${session}:${i}` names each, so it is written once.
+ */
+export function mindfulOf(s: Session): Mindful[] {
+  if (s.how === null) return [];
+  return s.stretches
+    .map((x, i) => ({ id: `${s.id}:${i}`, start: x.wall, end: x.wall + (x.to - x.at) * 1000 }))
+    .filter((m) => m.end - m.start >= 1000);
+}

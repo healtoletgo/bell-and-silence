@@ -3,15 +3,25 @@
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
+import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showEditor } from './edit.ts';
+import { healthChosen, installHealth } from './health.ts';
 import { goToNow, installHome, lineAcross, noteLineScroll, redrawHome, renderHome, showHome } from './home.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playState, strike } from './player.ts';
-import { moreMenu, narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
+import {
+  type MenuItem,
+  moreMenu,
+  narrowTo,
+  renderCatalog,
+  renderCatalogList,
+  renderHeader,
+  renderSheet,
+} from './sheet.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
 import { exportEverything, importFile } from './transfer.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
@@ -130,9 +140,12 @@ export function installStudio(): void {
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
-  // what is kept, carried out and in: everything, as one file; any such file (or a bell file), merged in
-  $('theme').before(
-    moreMenu([
+  // what is kept, carried out and in: everything, as one file; any such file (or a bell file), merged
+  // in; and, where there is Apple Health, the sessions written there (health.ts)
+  let homeMore = moreMenu([]);
+  $('theme').before(homeMore);
+  const homeMenu = (health: HealthState): void => {
+    const items: MenuItem[] = [
       {
         label: 'Export everything',
         title: 'Your things, your sessions and the files they use, as one file',
@@ -145,8 +158,21 @@ export function installStudio(): void {
         can: true,
         run: () => importFile(redrawHome),
       },
-    ]),
-  );
+    ];
+    if (health !== 'unavailable')
+      items.push({
+        label: 'Apple Health',
+        title: 'Each session written as mindful minutes',
+        can: true,
+        checked: health === 'on',
+        run: () => healthChosen(homeMenu),
+      });
+    const next = moreMenu(items);
+    homeMore.replaceWith(next);
+    homeMore = next;
+  };
+  homeMenu('unavailable');
+  installHealth(homeMenu);
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {

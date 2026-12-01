@@ -554,6 +554,8 @@ export interface MenuItem {
   danger?: boolean;
   /** one of several, the one it is now: marked ✓ */
   current?: boolean;
+  /** on or off, by itself (not one of several): marked ✓ when on */
+  checked?: boolean;
 }
 /**
  * A button and the menu it opens under it; Esc or a tap outside closes it. More (…) by default; the
@@ -576,8 +578,12 @@ export function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = '
   for (const it of items) {
     const b = el('button', it.danger ? 'danger' : null, it.label);
     b.type = 'button';
-    b.setAttribute('role', it.current === undefined ? 'menuitem' : 'menuitemradio');
-    if (it.current !== undefined) b.setAttribute('aria-checked', String(it.current));
+    const mark = it.current ?? it.checked;
+    b.setAttribute(
+      'role',
+      it.current !== undefined ? 'menuitemradio' : it.checked !== undefined ? 'menuitemcheckbox' : 'menuitem',
+    );
+    if (mark !== undefined) b.setAttribute('aria-checked', String(mark));
     b.title = it.title;
     b.disabled = !it.can;
     b.addEventListener('click', () => {
