@@ -21,8 +21,8 @@ function isFill(S: Store, id: string): boolean {
 export const isPiece = (S: Store, id: string): boolean =>
   kindOf(S, id) === 'score' && resolve(S, id, 'duration') === 'fill';
 export const repeatOf = (S: Store, id: string): Repeat => resolve(S, id, 'repeat') ?? null;
-/** The number of runs a repeat allows; 'all' is unbounded. */
-const limitOf = (rep: number | 'all'): number => (rep === 'all' ? Number.POSITIVE_INFINITY : rep);
+/** The number of runs a repeat allows; 'fill' is unbounded. */
+const limitOf = (rep: Exclude<Repeat, null>): number => (rep === 'fill' ? Number.POSITIVE_INFINITY : rep);
 /** An exact duration in seconds; null when the duration is a range, a fill, or there is none. */
 export function exactOf(S: Store, id: string): number | null {
   const v = resolve(S, id, 'duration');
@@ -128,7 +128,7 @@ function iterRange(S: Store, id: string, depth = 0): Range {
 function fixedRange(S: Store, id: string, depth: number): Range {
   const it = iterRange(S, id, depth);
   const rep = repeatOf(S, id);
-  const n = rep == null || rep === 'all' ? 1 : rep;
+  const n = rep == null || rep === 'fill' ? 1 : rep;
   return { min: it.min * n, max: it.max * n };
 }
 /** The mandatory time: random lengths at their maximum, or their minimum when `low`. */
@@ -146,7 +146,7 @@ export function range(S: Store, id: string): Range {
   const rep = repeatOf(S, id);
   if (rep != null) {
     const it = iterRange(S, id);
-    return { min: 0, max: rep === 'all' ? (it.max > 0 ? Number.POSITIVE_INFINITY : 0) : it.max * rep };
+    return { min: 0, max: rep === 'fill' ? (it.max > 0 ? Number.POSITIVE_INFINITY : 0) : it.max * rep };
   }
   let min = 0;
   let max = 0;
@@ -260,7 +260,7 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       const rep = repeatOf(S, id);
       if (rep == null) return seq(id, path, iter ? null : alloc, iter, depth);
       // inside an iteration, or without an allocation: bounded repeats run to their limit, unbounded once
-      if (iter || alloc == null) return runs(id, path, rep === 'all' ? 1 : rep, Number.POSITIVE_INFINITY, depth);
+      if (iter || alloc == null) return runs(id, path, rep === 'fill' ? 1 : rep, Number.POSITIVE_INFINITY, depth);
       return runs(id, path, limitOf(rep), alloc, depth);
     }
     if (isFill(S, id)) return leaf(path, id, 'fill', iter || alloc == null ? 0 : alloc, true);

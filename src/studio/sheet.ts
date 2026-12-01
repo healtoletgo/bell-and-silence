@@ -1141,11 +1141,11 @@ function repeatEditor(c: Ctx): void {
   const n = typeof rep === 'number' ? rep : 1;
   // only a count asked for can fall short; no repeat plays once
   const short = typeof rep === 'number' && !!fits && fits.most < n;
-  const count = skip ? 'skipped' : rep === 'all' ? `${fits?.said ?? '…'}×` : short ? `${fits.said} of ${n}×` : `${n}×`;
+  const count = skip ? 'skipped' : rep === 'fill' ? `${fits?.said ?? '…'}×` : short ? `${fits.said} of ${n}×` : `${n}×`;
   const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
   const said = skip
     ? 'Doesn’t fit in the time it has: skipped'
-    : rep === 'all'
+    : rep === 'fill'
       ? `As many as fit${fits ? `: ${times(fits.said)}` : ''}`
       : n === 1
         ? 'Plays once'
@@ -1161,7 +1161,7 @@ function repeatEditor(c: Ctx): void {
   value.setAttribute('aria-label', 'Times it plays');
   value.addEventListener('focus', () => {
     // typed in, the count alone: what was asked for (∞ for as many as fit)
-    value.value = rep === 'all' ? '∞' : String(n);
+    value.value = rep === 'fill' ? '∞' : String(n);
     value.select();
   });
   value.addEventListener('keydown', (e) => {
@@ -1169,7 +1169,7 @@ function repeatEditor(c: Ctx): void {
   });
   value.addEventListener('change', () => {
     const t = value.value.trim().toLowerCase().replace(/×$/, '').trim();
-    if (t === '∞' || t === 'all' || t === 'inf') return set('all');
+    if (t === '∞' || t === 'all' || t === 'inf') return set('fill');
     const k = Number(t);
     if (!Number.isInteger(k) || k < 1) {
       value.value = count;
@@ -1179,18 +1179,18 @@ function repeatEditor(c: Ctx): void {
     set(k === 1 ? null : k);
   });
   // with ∞, − and + leave it for a count, one fewer or one more than fit now
-  const now = rep === 'all' ? Math.max(1, fits?.most ?? 1) : n;
+  const now = rep === 'fill' ? Math.max(1, fits?.most ?? 1) : n;
   const box = stepper(
     value,
-    rep === 'all' || n > 1 ? () => set(now - 1 <= 1 ? null : now - 1) : null,
+    rep === 'fill' || n > 1 ? () => set(now - 1 <= 1 ? null : now - 1) : null,
     () => set(now + 1),
     ['Fewer times', 'More times'],
   );
   const all = el('button', 'infinity', '∞');
   all.type = 'button';
-  all.title = rep === 'all' ? 'As many as fit (tap for a count)' : 'As many as fit';
-  all.setAttribute('aria-pressed', String(rep === 'all'));
-  all.addEventListener('click', () => set(rep === 'all' ? null : 'all'));
+  all.title = rep === 'fill' ? 'As many as fit (tap for a count)' : 'As many as fit';
+  all.setAttribute('aria-pressed', String(rep === 'fill'));
+  all.addEventListener('click', () => set(rep === 'fill' ? null : 'fill'));
   box.appendChild(all);
   c.row('Repeat', ['repeat'], box, said).classList.add('line');
 }

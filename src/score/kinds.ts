@@ -150,7 +150,7 @@ const isRange = (v: unknown): v is Range =>
   nonNeg((v as Range).max) &&
   (v as Range).min <= (v as Range).max;
 const isDuration = (v: unknown): v is Duration => v === 'fill' || isRange(v);
-const isRepeat = (v: unknown): v is Repeat => v === null || v === 'all' || (Number.isInteger(v) && (v as number) >= 1);
+const isRepeat = (v: unknown): v is Repeat => v === null || v === 'fill' || (Number.isInteger(v) && (v as number) >= 1);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isIds = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 const isChoices = (v: unknown): v is Choice[] => Array.isArray(v) && v.every((c) => isText(c) || isMedia(c));

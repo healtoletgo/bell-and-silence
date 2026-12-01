@@ -143,7 +143,7 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
     }
     case 'repeat': {
       const v = resolve(S, id, 'repeat');
-      return v == null ? 'once' : v === 'all' ? 'as many as fit' : `${v}×`;
+      return v == null ? 'once' : v === 'fill' ? 'as many as fit' : `${v}×`;
     }
     case 'force': {
       const v = resolve(S, id, 'force');

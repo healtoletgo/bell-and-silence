@@ -584,7 +584,7 @@ export function renderNotation(): Geometry {
   /** A repeat: from the end, back along the side at `x`, into the line at the start, its count on it. */
   const arrow = (
     it: Item,
-    rep: number | 'all',
+    rep: Exclude<K.Repeat, null>,
     top: number,
     bot: number,
     x: number,
@@ -598,7 +598,7 @@ export function renderNotation(): Geometry {
     // repeat but only one run fits (the arrow back, faint and dashed); no run fits, so it is skipped
     // (the arrow turned forward: the line jumps over it)
     const skip = skipped(it);
-    const fewer = !skip && rep !== 'all' && fits.most < rep;
+    const fewer = !skip && rep !== 'fill' && fits.most < rep;
     const once = fewer && fits.most <= 1;
     // the arrow leaves the line at `from` and comes back down to it at `to`, its head there
     const [from, to] = skip ? [top, bot] : [bot, top];
@@ -623,12 +623,12 @@ export function renderNotation(): Geometry {
     const lb = el(
       'div',
       `replabel${once ? ' faint' : ''}`,
-      skip ? 'skipped' : rep === 'all' ? `${fits.said}×` : fewer ? `${fits.said} of ${rep}×` : `${rep}×`,
+      skip ? 'skipped' : rep === 'fill' ? `${fits.said}×` : fewer ? `${fits.said} of ${rep}×` : `${rep}×`,
     );
     lb.dataset['key'] = `r:${it.id}`;
     lb.title = skip
       ? 'Does not fit in the time it has: skipped'
-      : rep === 'all'
+      : rep === 'fill'
         ? 'As many times as fit'
         : fewer
           ? `Set to ${rep} times; ${fits.said} fit`

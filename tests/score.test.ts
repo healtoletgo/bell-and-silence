@@ -114,7 +114,7 @@ test('as many as fit, with random lengths: the editor says the fewest and the mo
   const piece = K.instantiate(S, 'score');
   K.insert(S, piece, [], 0, 'silence:2-5');
   K.insert(S, piece, [], 1, 'bell:temple');
-  K.set(S, piece, 'repeat', 'all');
+  K.set(S, piece, 'repeat', 'fill');
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, piece);
   const it = kid(K.layout(S, w, exactly(20 * MIN)).item, 0);
@@ -277,16 +277,16 @@ test('duration ranges (spec 10.5)', () => {
   assert.deepEqual(K.range(S, 'silence:fill'), { min: 0, max: Number.POSITIVE_INFINITY });
   assert.deepEqual(K.range(S, 'score:reminders'), { min: 0, max: 20 * MIN });
   const w = K.instantiate(S, 'score:reminders');
-  K.set(S, w, 'repeat', 'all');
+  K.set(S, w, 'repeat', 'fill');
   assert.deepEqual(K.range(S, w), { min: 0, max: Number.POSITIVE_INFINITY });
 });
 
 test('"as many as fit" survives being kept (JSON) and undone', () => {
   const S = fresh();
   const w = K.instantiate(S, 'score:reminders');
-  K.set(S, w, 'repeat', 'all');
+  K.set(S, w, 'repeat', 'fill');
   const back = K.createStore(structuredClone(builtins), JSON.parse(JSON.stringify(S.user)) as Record<string, Obj>);
-  assert.equal(K.repeatOf(back, w), 'all');
+  assert.equal(K.repeatOf(back, w), 'fill');
 });
 
 // the spec's §15 example
@@ -396,7 +396,7 @@ test('random iterations are drawn each time and start only if they fit', () => {
   const rem = K.instantiate(S, 'score');
   K.insert(S, rem, [], 0, 'silence:2-5');
   K.insert(S, rem, [], 1, 'bell:temple');
-  K.set(S, rem, 'repeat', 'all');
+  K.set(S, rem, 'repeat', 'fill');
   user(S, rem).catalog = true;
   const w = K.instantiate(S, 'score');
   ['bell:temple', rem, 'bell:bowl'].forEach((p, i) => {
@@ -428,7 +428,7 @@ test('inside an iteration: fills take nothing, inner repeats run their limit', (
 test('an empty unbounded repeat does not run forever', () => {
   const S = fresh();
   const r = K.instantiate(S, 'score');
-  K.set(S, r, 'repeat', 'all');
+  K.set(S, r, 'repeat', 'fill');
   user(S, r).catalog = true;
   const w = K.instantiate(S, 'score');
   K.insert(S, w, [], 0, r);
@@ -718,4 +718,9 @@ test('based on another: notes you wrote stay too, and on one of yours name and n
   K.set(S, mine, 'duration', { min: 30, max: 30 });
   K.restoreAll(S, mine);
   assert.deepEqual(K.obj(S, mine).own, { name: 'Evening quiet', notes: 'After work.' });
+});
+
+test('a repeat saved as many as fit ("all", before version 6) reads as fill', () => {
+  assert.deepEqual(K.fillRepeat({ repeat: 'all', name: 'x' }), { repeat: 'fill', name: 'x' });
+  assert.deepEqual(K.fillRepeat({ repeat: 3 }), { repeat: 3 });
 });

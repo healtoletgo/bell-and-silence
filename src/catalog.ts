@@ -297,7 +297,7 @@ score(
   'score:mindful-bell',
   'Mindfulness bell',
   // as many randomly spaced bells as fit, and quiet for whatever is left
-  ['image:ocean', ['score:random-bell', { repeat: 'all' }], 'silence:fill'],
+  ['image:ocean', ['score:random-bell', { repeat: 'fill' }], 'silence:fill'],
   { duration: S(2 * 60 * 60) },
 );
 score('score:work-rest', 'Work and rest', ['image:darkness', ['score:focus-round', { repeat: 4 }], 'bell:awakening'], {
@@ -339,7 +339,7 @@ score(
   'score:micropractices',
   'Sit with micropractices',
   // no opening bell: the first minute's soft bell begins it
-  ['image:hills', ['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
+  ['image:hills', ['score:micropractice-minute', { repeat: 'fill' }], 'silence:fill', 'bell:earth'],
   { duration: S(12 * 60) },
 );
 
@@ -353,7 +353,7 @@ retire('score:new-piece');
 // earlier practices, kept so scores saved from them still open
 score('score:reminders', 'Reminders', [['silence', { duration: S(240) }], 'bell:breath'], { repeat: 5 });
 score('score:random-reminders', 'Random reminders', ['silence:2-5', ['bell:breath', { force: -12 }]], {
-  repeat: 'all',
+  repeat: 'fill',
 });
 score(
   'score:guided',

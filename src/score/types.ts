@@ -14,8 +14,8 @@ export interface Range {
 }
 /** How long something lasts: a range of seconds, or the time that is left. Which forms a kind takes is in KIND. */
 export type Duration = Range | 'fill';
-/** How many times a score runs: once (null), up to n times, or as many as fit ('all'). */
-export type Repeat = null | number | 'all';
+/** How many times a score runs: once (null), up to n times, or as many as fit ('fill': the room that is left, as a duration's). */
+export type Repeat = null | number | 'fill';
 /** A picture or a recording: a URL, or `asset:<id>` for a file kept in this browser. Sounds know their duration. */
 export interface Media {
   name: string;

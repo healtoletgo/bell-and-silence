@@ -53,6 +53,11 @@ export function renameDuration(own: Loose): Loose {
   return out;
 }
 
+/** Version 6: a repeat as many as fit says it as a duration does, 'fill' (it was 'all'). */
+export function fillRepeat(own: Loose): Loose {
+  return own['repeat'] === 'all' ? { ...own, repeat: 'fill' } : own;
+}
+
 /** What texts and images lasted before version 3, where the built-ins said it. */
 const OLD_DURATION: Readonly<Record<string, number>> = {
   text: 30,

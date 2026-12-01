@@ -15,7 +15,7 @@ import { render, ui } from './ui.ts';
 const STORE = 'bellsilence.objects.v2';
 const STORE_V1 = 'bellsilence.objects.v1';
 /** The saved format's version. A blob without one is version 1. */
-const VERSION = 5;
+const VERSION = 6;
 /** v3 kept bells, moved into the catalog once. */
 const OLD_LIBRARY = 'bellsilence.library.v1';
 /** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
@@ -62,7 +62,8 @@ function readSaved(): Saved | null {
     for (const [id, o] of Object.entries(x['user'])) {
       if (!K.isObj(o) || o['id'] !== id || !K.isObj(o['own'])) continue;
       const v1 = version < 2 ? K.migrateOwn(o['own']) : o['own'];
-      const own = version < 5 ? K.renameDuration(v1) : v1;
+      const v5 = version < 5 ? K.renameDuration(v1) : v1;
+      const own = version < 6 ? K.fillRepeat(v5) : v5;
       const kept = o as unknown as Obj;
       const list = (own as Own).contents;
       user[id] = {
