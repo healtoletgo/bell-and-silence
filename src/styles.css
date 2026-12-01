@@ -2923,7 +2923,7 @@ body::before {
   color: var(--sand);
 }
 /* the sheet takes its own height from the bottom of the line, upright; lowered, its head's */
-.home.paneled .canvas {
+.home.paneled > .canvas {
   margin-bottom: var(--panel-h, 0px);
 }
 /* the catalog lowered to its head (upright): the line above has the screen; its head raises it */
@@ -2968,7 +2968,7 @@ body::before {
   .home.paneled {
     right: var(--sheet-w, min(400px, 44vw));
   }
-  .home.paneled .canvas {
+  .home.paneled > .canvas {
     margin-bottom: 0;
   }
   .sheet.lowered {
