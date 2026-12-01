@@ -2,7 +2,8 @@
 // - playing: the session, shown as a Live Activity (Lock Screen and Dynamic Island)
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
 // - bell: a bell's sound (WAV), kept and passed on to the watch
-// - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it)
+// - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
+//   problem { doing, error }, a failure the page did not ask about (passing things to the watch)
 // What the watch has is kept here too, so a watch paired or installed later gets it all.
 import ActivityKit
 import Capacitor
@@ -20,6 +21,14 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     ]
 
     private static let catalogKey = "watch.catalog"
+    /// the bells the watch has (their keys), so each is sent once; forgotten when the watch app goes
+    private static let deliveredKey = "watch.delivered"
+    private var delivered: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: Self.deliveredKey) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: Self.deliveredKey) }
+    }
+    /// the Live Activity's changes, one after another in the order the page sent them
+    private var shown: Task<Void, Never>?
     private var bellsDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("bells", isDirectory: true)
@@ -43,7 +52,9 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     @objc func playing(_ call: CAPPluginCall) {
         let state = call.getObject("state")
         guard #available(iOS 16.2, *) else { return call.resolve() }
-        Task {
+        let before = shown
+        shown = Task {
+            await before?.value
             do {
                 try await self.show(state)
                 call.resolve()
@@ -100,6 +111,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
             let url = bellsDir.appendingPathComponent("\(key).wav")
             try data.write(to: url, options: .atomic)
+            delivered.remove(key)
             if watchReady { WCSession.default.transferFile(url, metadata: ["key": key]) }
             call.resolve()
         } catch {
@@ -120,19 +132,31 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     /** Everything kept, to a watch that has just come (paired, or the app installed). */
     private func sendAll() {
         guard watchReady else { return }
-        try? sendCatalog()
+        do { try sendCatalog() } catch { problem("pass the practices to the watch", error) }
+        let done = delivered
         let pending = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["key"] as? String })
         let files = (try? FileManager.default.contentsOfDirectory(at: bellsDir, includingPropertiesForKeys: nil)) ?? []
         for url in files where url.pathExtension == "wav" {
             let key = url.deletingPathExtension().lastPathComponent
-            if !pending.contains(key) { WCSession.default.transferFile(url, metadata: ["key": key]) }
+            if !pending.contains(key) && !done.contains(key) { WCSession.default.transferFile(url, metadata: ["key": key]) }
         }
     }
 
     public func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         if state == .activated { sendAll() }
     }
-    public func sessionWatchStateDidChange(_ session: WCSession) { sendAll() }
+    public func sessionWatchStateDidChange(_ session: WCSession) {
+        if !session.isWatchAppInstalled { delivered = [] }
+        sendAll()
+    }
+    public func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        guard let key = fileTransfer.file.metadata?["key"] as? String else { return }
+        if let error { problem("pass a bell's sound to the watch", error) } else { delivered.insert(key) }
+    }
+    /// A failure no call is waiting for, told to the page (which shows it).
+    private func problem(_ doing: String, _ error: Error) {
+        notifyListeners("problem", data: ["doing": doing, "error": error.localizedDescription])
+    }
     public func sessionDidBecomeInactive(_ session: WCSession) {}
     public func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }
 }

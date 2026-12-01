@@ -91,7 +91,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
                 self.problem = nil
             }
         } catch {
-            DispatchQueue.main.async { self.problem = "Could not read what your iPhone sent: \(error.localizedDescription)." }
+            report("read what your iPhone sent", error)
         }
     }
 
@@ -104,7 +104,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     }
     private func received(_ json: String) {
         let data = Data(json.utf8)
-        try? data.write(to: catalogURL, options: .atomic)
+        do { try data.write(to: catalogURL, options: .atomic) } catch { report("keep the practices", error) }
         take(data)
     }
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
@@ -112,10 +112,15 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
         do {
             try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
             let to = soundURL(key)
+            // quiet: there is usually no old copy to remove; a real problem shows in the move below
             try? FileManager.default.removeItem(at: to)
             try FileManager.default.moveItem(at: file.fileURL, to: to)
         } catch {
-            DispatchQueue.main.async { self.problem = "Could not keep a bell's sound: \(error.localizedDescription)." }
+            report("keep a bell's sound", error)
         }
+    }
+    /** A failure, shown on the watch: what could not be done, and why. */
+    func report(_ doing: String, _ error: Error) {
+        DispatchQueue.main.async { self.problem = "Could not \(doing): \(error.localizedDescription)." }
     }
 }

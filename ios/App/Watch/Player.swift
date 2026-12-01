@@ -110,5 +110,11 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
 
     func extendedRuntimeSessionDidStart(_ s: WKExtendedRuntimeSession) {}
     func extendedRuntimeSessionWillExpire(_ s: WKExtendedRuntimeSession) {}
-    func extendedRuntimeSession(_ s: WKExtendedRuntimeSession, didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {}
+    func extendedRuntimeSession(_ s: WKExtendedRuntimeSession, didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {
+        // ended by the person (none) or because it was done (sessionInProgress is another starting): not failures
+        guard reason != .none, reason != .sessionInProgress else { return }
+        library.report("keep the practice running when the screen is down", error ?? NSError(
+            domain: "WKExtendedRuntimeSession", code: reason.rawValue,
+            userInfo: [NSLocalizedDescriptionKey: "watchOS ended it (\(reason.rawValue))"]))
+    }
 }

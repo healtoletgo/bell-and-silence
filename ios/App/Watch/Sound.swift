@@ -6,14 +6,23 @@ final class Sound {
     static let shared = Sound()
     private var players: [String: AVAudioPlayer] = [:]
 
-    init() {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+    /** Where failures are told (the watch shows them). */
+    var library: Library?
+
+    private func attempt(_ doing: String, _ body: () throws -> Void) {
+        do { try body() } catch { library?.report(doing, error) }
     }
 
     /** Ready the sounds a practice will need, so each plays on its time. */
     func prepare(_ keys: Set<String>, from library: Library) {
-        for k in keys where players[k] == nil {
-            if let p = try? AVAudioPlayer(contentsOf: library.soundURL(k)) {
+        self.library = library
+        attempt("set up the sound") {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        }
+        // a bell whose sound has not arrived yet is felt only (the tap): not a failure
+        for k in keys where players[k] == nil && FileManager.default.fileExists(atPath: library.soundURL(k).path) {
+            attempt("open a bell's sound") {
+                let p = try AVAudioPlayer(contentsOf: library.soundURL(k))
                 p.prepareToPlay()
                 players[k] = p
             }
@@ -25,7 +34,7 @@ final class Sound {
         WKInterfaceDevice.current().play(.notification)
         prepare([key], from: library)
         guard let p = players[key] else { return }
-        try? AVAudioSession.sharedInstance().setActive(true)
+        attempt("start the sound") { try AVAudioSession.sharedInstance().setActive(true) }
         p.currentTime = 0
         p.play()
     }

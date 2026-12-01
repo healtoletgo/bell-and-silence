@@ -7,7 +7,8 @@
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
-//   player decides (it does nothing when the session is already so, done, or closed)
+//   player decides (it does nothing when the session is already so, done, or closed); and
+//   problem({ doing, error }): a failure no call waits for (passing things to the watch), shown
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
 import { fail } from './dom.ts';
@@ -42,6 +43,10 @@ interface NativePlugin {
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(
+    event: 'problem',
+    fn: (e: { doing: string; error: string }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
 }
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
@@ -168,6 +173,9 @@ export function installNative(hooks: { press: (to: Wanted) => void }): void {
       if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);
     })
     .catch((err: unknown) => fail('listen for the Lock Screen', err));
+  plugin
+    .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
+    .catch((err: unknown) => fail('listen for the watch', err));
   let busy = false;
   const send = (): void => {
     if (busy) return;
