@@ -1788,10 +1788,13 @@ what the kernel cannot already say.
   descriptive side. Empty days are the line. Before Now, sessions are **solid** (the actual form);
   after it, intentions' occurrences are **outlined** (the potential form). Selection keeps its one
   look, and neither form looks disabled or rewarded. ("Solid", not "filled": fill is taken.)
-- A session's sheet: **Started** (a date and civil time), **Time played**, **Duration** (what was
-  asked; absent for an open piece), **How** (complete / stopped / interrupted: plain, never an
-  error), **Score** (opens it, if it is still there), and its played notation drawn solid, cut where
-  it stopped. Verb: Delete, with Undo.
+- Time's line is time itself, without end: it runs from edge to edge, and what is on it sits in the
+  middle (a score's line is a closed interval: it begins and ends at its outer events).
+- A session's sheet is composed, not a table (Shawn, 2026-12-01): its practice's name; when, said as
+  a person says it (Today, 11:38am); how long as one figure, with what was asked and how it ended
+  only when it did not end as asked ("4s of 5m, stopped"); what played, down the sheet, solid where
+  it played; and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
+  "score" here: beside a time and a figure it reads as a mark out of ten.
 - **One notation:** the renderer draws a layout it is given (`renderNotation(store, layout, form)`),
   not the editor's globals. A session draws its `played`; a day is laid out as a tree the same
   renderer draws (a box per day; its sessions on the line at their civil times). No second

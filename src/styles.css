@@ -2788,31 +2788,55 @@ body::before {
   text-align: center;
   margin: 20vh var(--edge) 0;
 }
-/* a session's played notation, inside its sheet: it scrolls along its own axis */
-.sheet .canvas.played {
-  max-height: 40vh;
-  margin-top: 8px;
+/* a session's sheet: its name, when, how long as one figure, what played, and the way to the practice */
+.sheet.session .swhen {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: var(--t-note);
 }
-@media (orientation: landscape) {
-  .sheet .canvas.played {
-    max-height: none;
-  }
+.sheet.session .sfigure {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 20px 0 8px;
+}
+.sheet.session .sfigure .played {
+  font-family: var(--f-display);
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+}
+.sheet.session .sfigure .of {
+  color: var(--muted);
+  font-size: var(--t-note);
+}
+/* what played runs down the sheet, its own height: the sheet scrolls, not it */
+.sheet.session .canvas.played {
+  overflow: visible;
+  padding-top: 12px;
+}
+.sheet.session .sopen {
+  display: block;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet.session .sopen::after {
+  content: " ›";
+  color: var(--muted);
 }
 /* the two forms: solid (it happened), outlined (it may); outlined is ink, never sage */
 .nrow.outlined .glyph {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
-}
-.linkbtn {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  font: inherit;
 }
 /* on Time nothing is moved: no grip */
 .timepage .grip {

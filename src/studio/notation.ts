@@ -219,6 +219,10 @@ export interface View {
   stamp: (t: number) => string;
   /** null: unmarked (the editor's score, potential as it is edited) */
   form: (it: Item) => Form | null;
+  /** which way the line runs: across (landscape's way) or down; unsaid, as the window is turned */
+  across?: boolean;
+  /** time without end (Time): the line runs from edge to edge, and what is on it sits in the middle */
+  endless?: boolean;
 }
 export type Form = 'solid' | 'outlined';
 /** The editor's view: the open score as laid out, in the page's notation. */
@@ -246,7 +250,7 @@ export function renderNotation(v: View): Geometry {
     if (!before.has(key)) before.set(key, wasOf(n));
   }
   box.textContent = '';
-  const land = landscape.matches;
+  const land = v.across ?? landscape.matches;
   const rows: Row[] = [];
   const braces: Brace[] = [];
   const drops: Drop[] = [];
@@ -315,12 +319,26 @@ export function renderNotation(v: View): Geometry {
   };
   // a whole score that repeats gets its arrow in a lane of its own, outside every box
   const rootRep = L.item.children?.length ? K.repeatOf(NS, L.item.id) : null;
-  const rootStart = main;
+  let rootStart = main;
   if (rootRep != null) main += PAD;
   walk(L.item.children ?? [], [], 0, false);
   if (rootRep != null) main += PAD;
-  const endMain = main;
+  let endMain = main;
   main += 40;
+  // endless: what is on the line sits in the middle of the room it has, and the line reaches its edges
+  const room = land ? canvas.clientWidth : canvas.clientHeight;
+  if (v.endless && main < room) {
+    const shift = (room - main) / 2;
+    for (const r of rows) r.main += shift;
+    for (const b of braces) {
+      b.start += shift;
+      b.end += shift;
+    }
+    for (const d of drops) d.main += shift;
+    rootStart += shift;
+    endMain += shift;
+    main = room;
+  }
   // cross-axis geometry
   const braceW = 22;
   const lanes = maxDepth + (rootRep != null ? 1 : 0);
@@ -582,6 +600,11 @@ export function renderNotation(v: View): Geometry {
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: far };
     }
+  }
+  // endless: before the first thing and after the last, the line goes on to the edges
+  if (v.endless && first && last) {
+    line(0, first.main + first.size / 2);
+    line(last.main + last.size / 2, main);
   }
   if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
   // a duration not known yet ends somewhere in its range: said as the range

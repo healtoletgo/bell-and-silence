@@ -90,7 +90,8 @@ export function start(S: Store, id: string, played: Item, want: Range, now: numb
   return {
     id: sessionId(now),
     of: id,
-    name: K.displayName(S, id),
+    // its own name, without what was changed (Sit, not Sit · 20s): the session says how long itself
+    name: K.nameParts(S, id).base,
     played,
     objects: objectsOf(S, played),
     want,

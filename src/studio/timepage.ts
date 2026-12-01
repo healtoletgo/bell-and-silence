@@ -128,6 +128,7 @@ export function renderTime(): void {
     want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
     stamp: civil,
     form: (it) => (it.children ? null : 'solid'),
+    endless: true,
   });
   box.onclick = (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>('.nrow[data-path]');
@@ -147,6 +148,7 @@ function renderSessionSheet(): void {
   $('time').classList.toggle('paneled', !!s);
   if (!s) return;
   sheet.textContent = '';
+  sheet.classList.add('session');
   const head = el('div', 'shead');
   head.append(
     el('h3', '', s.name),
@@ -159,27 +161,20 @@ function renderSessionSheet(): void {
     }),
   );
   sheet.appendChild(head);
-  const row = (label: string, value: HTMLElement | string): void => {
-    const d = el('div', 'prop line');
-    const h = el('div', 'ph');
-    h.appendChild(el('span', 'pl', label));
-    d.append(h, typeof value === 'string' ? timeEl('span', 'pv', value) : value);
-    sheet.appendChild(d);
-  };
-  const at = new Date(T.startedAt(s));
-  row('Started', `${K.fmtDate(at, new Date().getFullYear())}, ${K.fmtCivil(at)}`);
-  row('Time played', K.fmtSeconds(T.timePlayed(s)));
-  if (Number.isFinite(s.want.max))
-    row('Duration', s.want.min === s.want.max ? K.fmtSeconds(s.want.min) : K.fmtRange(s.want));
-  const how = { complete: 'Complete', stopped: 'Stopped', interrupted: 'Interrupted' } as const;
-  row('How', s.how ? how[s.how] : 'Playing');
-  if (K.get(S, s.of)) {
-    const open = el('button', 'linkbtn', s.name) as HTMLButtonElement;
-    open.type = 'button';
-    open.addEventListener('click', () => openScore(s.of));
-    row('Score', open);
-  }
-  // what played, drawn solid; what it did not reach is not there
+  // when: the day said as a person says it, and the time
+  sheet.appendChild(timeEl('p', 'swhen', `${daySaid(T.startedAt(s))}, ${K.fmtCivil(new Date(T.startedAt(s)))}`));
+  // how long, as one figure; what was asked, and how it ended, only when it did not end as asked
+  const figure = el('div', 'sfigure');
+  figure.appendChild(timeEl('span', 'played', K.fmtSeconds(T.timePlayed(s))));
+  const asked = Number.isFinite(s.want.max)
+    ? s.want.min === s.want.max
+      ? K.fmtSeconds(s.want.min)
+      : K.fmtRange(s.want)
+    : null;
+  if (s.how === 'stopped' || s.how === 'interrupted')
+    figure.appendChild(timeEl('span', 'of', `${asked ? `of ${asked}, ` : ''}${s.how}`));
+  sheet.appendChild(figure);
+  // what played, down the sheet: solid where it played, outlined where it did not
   const canvas = el('div', 'canvas played');
   const notation = el('div', 'notation');
   canvas.appendChild(notation);
@@ -193,10 +188,25 @@ function renderSessionSheet(): void {
     want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
     stamp: K.fmtClock,
     form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
+    across: false,
   });
+  // the practice itself, while it is there
+  if (K.get(S, s.of)) {
+    const open = el('button', 'sopen', `Open ${s.name}`) as HTMLButtonElement;
+    open.type = 'button';
+    open.addEventListener('click', () => openScore(s.of));
+    sheet.appendChild(open);
+  }
+}
+/** A day as a person says it: Today, Yesterday, else its date. */
+function daySaid(ms: number): string {
+  const key = dayKey(ms);
+  if (key === dayKey(Date.now())) return 'Today';
+  if (key === dayKey(Date.now() - DAY * 1000)) return 'Yesterday';
+  return K.fmtDate(new Date(ms), new Date().getFullYear());
 }
 
-/** Delete a session: its tombstone is shownSessions, and Undo keeps it again. */
+/** Delete a session: its tombstone is kept, and Undo keeps it again. */
 function del(s: T.Session): void {
   shown = null;
   forget(s.id, Date.now())
