@@ -398,12 +398,18 @@ export function drawWave(): void {
     g.lineWidth = 1;
     const step = which === 'onset' ? 0.01 : ([1, 2, 5, 10, 15, 30, 60].find((d) => span / d <= 5) ?? 120);
     g.textAlign = 'center';
+    // every line is drawn; a label only where it clears the last one drawn (the first 40 ms is narrow)
+    let clear = Number.NEGATIVE_INFINITY;
     for (let t = 0; t <= span + 1e-9; t += step) {
       g.beginPath();
       g.moveTo(X(t) + 0.5, padT);
       g.lineTo(X(t) + 0.5, padT + H);
       g.stroke();
-      g.fillText(which === 'onset' ? `${Math.round(t * 1000)}ms` : `${Math.round(t)}s`, X(t), h - 6);
+      const label = which === 'onset' ? `${Math.round(t * 1000)}ms` : `${Math.round(t)}s`;
+      const half = g.measureText(label).width / 2;
+      if (X(t) - half < clear + 6) continue;
+      g.fillText(label, X(t), h - 6);
+      clear = X(t) + half;
     }
     g.beginPath();
     g.moveTo(padL, mid + 0.5);
