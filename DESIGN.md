@@ -657,6 +657,10 @@ shows any value off these, so drift is visible at once.
 Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything changed (a
 property's and a name's). Sage marks controls and selection: sliders, switches, chosen options
 (a sage ring on a pill, everywhere a one-of-several choice appears), the selected object.
+Selection has one look (2026-12-01): a sage ring or edge, `--sel-ground` (sage at 16%) behind
+it, ink text, for the selected item and group, a chosen option, a pressed toggle, a table row, and
+selected text (sage at 38%). A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
+Keyboard focus is an ink ring with a 2 px gap: where the keyboard is, not a choice and not a change.
 "Changed" is the dot, never a word: a derived name carries a word only when one word says the
 change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.
 

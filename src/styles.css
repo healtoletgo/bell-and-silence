@@ -26,7 +26,6 @@
   --button: #b5c391;
   --verdigris: #8fb3a1;
   --warn: #e49a72;
-  --halo: rgba(220, 176, 90, 0.16);
   --leafL: #f3eee4;
   --leafR: #b5c391;
   --hill1: #2c3828;
@@ -67,7 +66,6 @@
   --button: #3f533a;
   --verdigris: #2f6f64;
   --warn: #a3451f;
-  --halo: rgba(184, 138, 53, 0.12);
   --leafL: #3f533a;
   --leafR: #7a8f63;
   --hill1: #dfe5cc;
@@ -136,9 +134,20 @@ input {
   font: inherit;
   color: inherit;
 }
+/* Selection is sage, one look everywhere (DESIGN.md: Scales and colour jobs): a sage ring or edge on
+   the ground below. Focus is the keyboard's place, not a choice: an ink ring. Gold is bells and changes. */
+:root {
+  --sel-ground: color-mix(in srgb, var(--sage) 16%, transparent);
+  /* a hovered control's ground: neutral, neither a choice nor a change */
+  --hover-ground: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+::selection {
+  background: color-mix(in srgb, var(--sage) 38%, transparent);
+  color: var(--ink);
+}
 :focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .num {
   font-family: var(--f-mono);
@@ -349,9 +358,9 @@ input[type="checkbox"] {
   border-color: var(--muted);
 }
 .btn[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  background: var(--sel-ground);
+  color: var(--ink);
+  border-color: var(--sage);
 }
 .chips {
   display: flex;
@@ -385,7 +394,7 @@ th.sorted::after {
   content: " ↓";
 }
 tr.sel td {
-  background: var(--surface);
+  background: var(--sel-ground);
 }
 tr.off td {
   opacity: 0.45;
@@ -477,7 +486,7 @@ td.acts {
   height: 24px;
 }
 .iconbtn:hover {
-  background: var(--halo);
+  background: var(--hover-ground);
 }
 .home {
   /* home scrolls inside itself, so an overscroll bounces the list and never the hills behind it */
@@ -885,7 +894,7 @@ td.acts {
   opacity: 0.7;
 }
 .nrow.sel::before {
-  background: color-mix(in srgb, var(--sage) 9%, transparent);
+  background: var(--sel-ground);
 }
 .nrow.sel .ann .nname,
 .nrow.sel .ann .nchange {
@@ -925,8 +934,9 @@ td.acts {
   cursor: pointer;
   touch-action: pan-y;
 }
+/* a group keeps its own ground, selected or not; selected, it is ringed in sage as an item's glyph is */
 .scorebox.sel {
-  background: color-mix(in srgb, var(--leaf) 38%, transparent);
+  box-shadow: 0 0 0 2px var(--sage);
 }
 .boxmark {
   position: absolute;
@@ -987,8 +997,9 @@ td.acts {
     overflow: visible;
     overflow-wrap: anywhere;
   }
+  /* pre-selected, a group shows the lighter ring an item's glyph shows */
   .scorebox:not(.sel):hover {
-    background: color-mix(in srgb, var(--leaf) 29%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 50%, transparent);
   }
   .replabel[data-path]:hover,
   .bracehit:hover + .replabel {
@@ -1379,7 +1390,7 @@ body.dragging {
 .kchip[aria-pressed="true"] {
   border-color: var(--sage);
   color: var(--ink);
-  background: var(--halo);
+  background: var(--sel-ground);
   cursor: default;
 }
 /* notes: a quiet line under the properties */
@@ -1431,7 +1442,8 @@ body.dragging {
 }
 .stepper .infinity[aria-pressed="true"] {
   color: var(--ink);
-  background: var(--halo);
+  background: var(--sel-ground);
+  box-shadow: inset 0 0 0 1px var(--sage);
 }
 .stepper .count.short {
   color: var(--muted);
@@ -1504,7 +1516,7 @@ body.dragging {
 .prop .seg button[aria-pressed="true"] {
   border-color: var(--sage);
   color: var(--ink);
-  background: var(--halo);
+  background: var(--sel-ground);
 }
 .prop .seg button:disabled {
   opacity: 0.4;
@@ -1913,7 +1925,7 @@ body.dragging {
   height: 24px;
 }
 .grip:hover {
-  background: color-mix(in srgb, var(--sage) 12%, transparent);
+  background: var(--hover-ground);
 }
 @media (orientation: landscape) {
   .nrow,
@@ -2303,7 +2315,7 @@ button.csectitle:hover {
 }
 .csecplus:hover {
   color: var(--ink);
-  background: color-mix(in srgb, var(--sage) 12%, transparent);
+  background: var(--hover-ground);
 }
 /* the section the search is narrowed to: a chip inside the field */
 .ctop {
@@ -2451,7 +2463,7 @@ button.csectitle:hover {
 }
 .menu button:hover:not(:disabled),
 .menu button:focus-visible {
-  background: color-mix(in srgb, var(--sage) 12%, transparent);
+  background: var(--hover-ground);
   outline: none;
 }
 .menu button.danger:not(:disabled) {
