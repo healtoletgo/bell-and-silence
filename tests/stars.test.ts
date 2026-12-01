@@ -64,3 +64,13 @@ test('the catalogue: every star to magnitude 4.5, each with a distance', () => {
     assert.ok(mag <= 4.5 && ly > 0 && ra >= 0 && ra < 360 && Math.abs(dec) <= 90, `HR ${n}`);
   }
 });
+
+test('the view looks toward the brightest part of the sky: on a winter evening, Orion is in it', () => {
+  // 22:00 local on 1 December (the sky shown by day): Orion is in the east, not the south the view
+  // used to face, and the view turns to it
+  const early = new Date('2026-12-02T03:00:00Z');
+  for (const s of [BETELGEUSE, RIGEL, SIRIUS]) {
+    const p = at(s, early);
+    assert.ok(p && Math.abs(p.x) < 0.6, JSON.stringify(p));
+  }
+});

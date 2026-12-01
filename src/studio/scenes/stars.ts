@@ -63,28 +63,90 @@ function stereo(lon: number, lat: number, lon0: number, lat0: number, flip: 1 | 
 /** Half the longer side, in the view's own units. */
 const halfOf = (v: View): number => 2 * Math.tan((FIELD[v] / 4) * RAD);
 
-/** A star placed in a view: x, y in units of half the longer side (y up), or null when it is below the horizon or behind. */
-export function place(ra: number, dec: number, view: View, t: Date, at: Place = HERE): { x: number; y: number } | null {
-  const lst = siderealDeg(t, at.lon);
-  if (view === 'space') {
-    // overhead, a little toward the equator: the season's sky (Orion on a winter evening)
-    const p = stereo(ra, dec, lst, at.lat > 0 ? at.lat - 35 : at.lat + 35, -1);
-    return { x: p.x / halfOf(view), y: p.y / halfOf(view) };
-  }
-  // from the ground: its height and bearing, then the view toward the equator (south, or north below it)
+/** A point on the sky as seen from here: its height above the horizon and its bearing (from north, east +), degrees. */
+function horizontal(ra: number, dec: number, lst: number, lat: number): { alt: number; az: number } {
   const H = (lst - ra) * RAD;
   const d = dec * RAD;
-  const f = at.lat * RAD;
-  const alt = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H)) / RAD;
-  if (alt < 0) return null;
-  const az =
-    Math.atan2(-Math.sin(H) * Math.cos(d), Math.cos(f) * Math.sin(d) - Math.sin(f) * Math.cos(d) * Math.cos(H)) / RAD;
-  const az0 = at.lat >= 0 ? 180 : 0;
-  const p = stereo(az, alt, az0, GROUND_ALT, 1);
-  // the horizon below the middle sits at the foot of the sky
-  const foot = stereo(az0, 0, az0, GROUND_ALT, 1).y;
-  return { x: p.x / halfOf(view), y: (p.y - foot) / halfOf(view) };
+  const f = lat * RAD;
+  return {
+    alt: Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H)) / RAD,
+    az:
+      Math.atan2(-Math.sin(H) * Math.cos(d), Math.cos(f) * Math.sin(d) - Math.sin(f) * Math.cos(d) * Math.cos(H)) / RAD,
+  };
 }
+/** A light-weighted mean direction, degrees: the way most of the light lies. */
+function meanAngle(points: readonly { deg: number; w: number }[]): number {
+  let x = 0;
+  let y = 0;
+  for (const p of points) {
+    x += p.w * Math.cos(p.deg * RAD);
+    y += p.w * Math.sin(p.deg * RAD);
+  }
+  return Math.atan2(y, x) / RAD;
+}
+/** Where a sky is drawn from, for one moment and place: the clock, and where the view looks. */
+interface Frame {
+  lst: number;
+  lat: number;
+  /** from the ground: the bearing the view faces */
+  az0: number;
+  /** from space: the point overhead the view is centred on */
+  centre: { ra: number; dec: number };
+  /** from the ground: the horizon's height in the view */
+  foot: number;
+}
+/**
+ * Where the view looks: toward the brightest part of the sky that is up (each star weighed by its
+ * light), so the night's best known stars are in it (Orion and Sirius on a winter evening, Scorpius
+ * in summer). Chosen once a night, so the sky then turns through the view as the night does.
+ */
+const aims = new Map<string, { az0: number; centre: { ra: number; dec: number } }>();
+function aimOf(t: Date, at: Place): { az0: number; centre: { ra: number; dec: number } } {
+  const key = `${t.toDateString()} ${at.lat} ${at.lon}`;
+  const known = aims.get(key);
+  if (known) return known;
+  const lst = siderealDeg(t, at.lon);
+  const up = BRIGHT_STARS.map(([, ra, dec, mag]) => ({
+    ra,
+    dec,
+    w: 10 ** (-0.4 * mag),
+    ...horizontal(ra, dec, lst, at.lat),
+  })).filter((s) => s.alt > 15);
+  const aim = {
+    az0: meanAngle(up.map((s) => ({ deg: s.az, w: s.w }))),
+    centre: {
+      ra: meanAngle(up.map((s) => ({ deg: s.ra, w: s.w }))),
+      dec: up.reduce((a, s) => a + s.dec * s.w, 0) / (up.reduce((a, s) => a + s.w, 0) || 1),
+    },
+  };
+  aims.set(key, aim);
+  return aim;
+}
+function frameOf(t: Date, at: Place): Frame {
+  const { az0, centre } = aimOf(t, at);
+  return { lst: siderealDeg(t, at.lon), lat: at.lat, az0, centre, foot: stereo(az0, 0, az0, GROUND_ALT, 1).y };
+}
+/** A star placed in a view: x, y in units of half the longer side (y up), or null when it is below the horizon. */
+function placeIn(ra: number, dec: number, view: View, f: Frame): { x: number; y: number } | null {
+  const k = halfOf(view);
+  if (view === 'space') {
+    const p = stereo(ra, dec, f.centre.ra, f.centre.dec, -1);
+    return { x: p.x / k, y: p.y / k };
+  }
+  const { alt, az } = horizontal(ra, dec, f.lst, f.lat);
+  if (alt < 0) return null;
+  const p = stereo(az, alt, f.az0, GROUND_ALT, 1);
+  // the horizon below the middle sits at the foot of the sky
+  return { x: p.x / k, y: (p.y - f.foot) / k };
+}
+/** One star placed in a view at a moment, seen from a place (for the checks; a sky places all its stars at once). */
+export const place = (
+  ra: number,
+  dec: number,
+  view: View,
+  t: Date,
+  at: Place = HERE,
+): { x: number; y: number } | null => placeIn(ra, dec, view, frameOf(t, at));
 
 /** The layers, nearest first: up to how far (light years) each holds, and how far it drifts (a share of the shorter side). */
 const LAYERS: readonly { upTo: number; drift: number }[] = [
@@ -140,11 +202,11 @@ function skyFor(view: View): (typeof placed)[View]['stars'] {
   const now = Date.now();
   const c = placed[view];
   if (now - c.at > 5000) {
-    const t = skyTime(new Date(now));
+    const f = frameOf(skyTime(new Date(now)), HERE);
     c.at = now;
     c.stars = [];
     for (const st of READY) {
-      const p = place(st.ra, st.dec, view, t);
+      const p = placeIn(st.ra, st.dec, view, f);
       if (p) c.stars.push({ ...p, st });
     }
   }
