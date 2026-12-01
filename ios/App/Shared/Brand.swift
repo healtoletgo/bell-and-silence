@@ -10,6 +10,9 @@ enum SessionState: String, Codable, Hashable {
 enum Brand {
     static let sage = Color(red: 0.48, green: 0.56, blue: 0.39)
     static let gilded = Color(red: 0.84, green: 0.65, blue: 0.29)
+    /** the wordmark's ink on a dark ground (--sand #f3eee4), and its line under (--sagebrand #7a8f63) */
+    static let sand = Color(red: 0.953, green: 0.933, blue: 0.894)
+    static let sageBrand = Color(red: 0.478, green: 0.561, blue: 0.388)
     /** the primary button on a dark ground, as Night draws it (--button #b5c391, its ink --sage-ink #1d241b) */
     static let button = Color(red: 0.71, green: 0.76, blue: 0.57)
     static let buttonInk = Color(red: 0.11, green: 0.14, blue: 0.11)

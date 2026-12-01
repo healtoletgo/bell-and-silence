@@ -3,6 +3,35 @@
 import SwiftUI
 
 
+/** The app's wordmark, as Home draws it (styles.css .wordmark, Night): the mark over BELL & SILENCE,
+    wide-tracked caps in sand with the ampersand gilded, and MEDITATION TIMER between two rules in
+    sage. Montserrat is not on the watch: the system face, expanded, stands in for it. */
+struct Wordmark: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            Image("mark").resizable().scaledToFit().frame(height: 30)
+            (Text("BELL ").foregroundStyle(Brand.sand)
+                + Text("&").foregroundStyle(Brand.gilded)
+                + Text(" SILENCE").foregroundStyle(Brand.sand))
+                .font(.system(size: 15, weight: .medium).width(.expanded))
+                .tracking(3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            HStack(spacing: 5) {
+                Rectangle().frame(width: 10, height: 1).opacity(0.7)
+                Text("MEDITATION TIMER").font(.system(size: 8, weight: .medium).width(.expanded)).tracking(2.4)
+                Rectangle().frame(width: 10, height: 1).opacity(0.7)
+            }
+            .foregroundStyle(Brand.sageBrand)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Bell & Silence, meditation timer")
+    }
+}
+
 struct HomeView: View {
     @EnvironmentObject var library: Library
     /** The row at the top: each new one clicks, as a list does under the crown. */
@@ -13,11 +42,7 @@ struct HomeView: View {
             // title held at the top while its rows pass under it, so you know where you are
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6, pinnedViews: [.sectionHeaders]) {
-                    HStack(spacing: 8) {
-                        Image("mark").resizable().scaledToFit().frame(height: 22)
-                        Text("Bell & Silence").font(.title3)
-                    }
-                    .padding(.bottom, 6)
+                    Wordmark().padding(.bottom, 8)
                     if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
                     if let c = library.catalog {
                         Section {
