@@ -2,6 +2,7 @@
 // silences as lengths of it, a fill as three dots, scores as tinted boxes, a repeat as an arrow back to the start with its count on it.
 import { $, cssVar, el, reducedMotion, timeEl } from '../dom.ts';
 import { BELL } from '../icons.ts';
+import { MARK_GLYPH } from '../mark.ts';
 import type { Item, Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { durationOf, needsText, root, S } from './store.ts';
@@ -14,8 +15,8 @@ const G: Readonly<Record<string, string>> = {
   text: '<path d="M7 7c-2 1-3 3-3 6h4v-4H5.5M17 7c-2 1-3 3-3 6h4v-4h-2.5" />',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5" />',
   sound: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" />',
-  // a practice: the brand's two leaves
-  practice: '<path d="M12 20C7 18 5 13 6 7c5 1 7 6 6 13zM12 20c5-2 7-7 6-13-5 1-7 6-6 13z" />',
+  // a practice: the mark itself (its leaves and its sun), in line
+  practice: MARK_GLYPH,
   score: '<path d="M8 4c-2 0-2 2-2 4s0 3-2 4c2 1 2 2 2 4s0 4 2 4M12 7h7M12 12h7M12 17h7" />',
   silence: '<path d="M12 4v16" />',
   // a breath: one swell, in and out

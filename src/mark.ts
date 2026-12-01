@@ -2,15 +2,32 @@
 // One drawing for every icon the app has: the page's favicon (scripts/build.ts) and the app icons
 // on phones, the watch and the desktop (scripts/icons.ts).
 
-/** The mark's own box, and its shapes in it. */
+/** The mark's geometry, in its own 100 × 72 box: the sun, and the left and right leaves. */
+export const SUN = { cx: 50, cy: 11, r: 9.5 } as const;
+export const LEAVES = [
+  'M47 68C22 68 5 50 6 22c24 1 41 18 41 46z',
+  'M53 68c25 0 42-18 41-46-24 1-41 18-41 46z',
+] as const;
+
+/** The mark's own box, and its shapes in it, in the brand's colours. */
 export const MARK = {
   width: 100,
   height: 72,
   shapes:
-    "<circle cx='50' cy='11' r='9.5' fill='#d6a64b'/>" +
-    "<path d='M47 68C22 68 5 50 6 22c24 1 41 18 41 46z' fill='#3f533a'/>" +
-    "<path d='M53 68c25 0 42-18 41-46-24 1-41 18-41 46z' fill='#7a8f63'/>",
+    `<circle cx='${SUN.cx}' cy='${SUN.cy}' r='${SUN.r}' fill='#d6a64b'/>` +
+    `<path d='${LEAVES[0]}' fill='#3f533a'/>` +
+    `<path d='${LEAVES[1]}' fill='#7a8f63'/>`,
 } as const;
+
+/**
+ * The mark as a glyph on the icons' 24 grid: the same leaves, drawn in line as every glyph is, and the
+ * sun as a dot. Its strokes are the icons' 1.75, given in the mark's units (it is scaled to fit).
+ */
+const K = 20 / MARK.width;
+export const MARK_GLYPH =
+  `<g transform="translate(${(24 - MARK.width * K) / 2} ${(24 - MARK.height * K) / 2}) scale(${K})" stroke-width="${1.75 / K}">` +
+  `<path d="${LEAVES[0]}${LEAVES[1]}"/>` +
+  `<circle cx="${SUN.cx}" cy="${SUN.cy}" r="${SUN.r}" fill="currentColor" stroke="none"/></g>`;
 
 /** The brand's cloud (styles.css --cloud): Day's page, and the ground an app icon stands on. */
 export const CLOUD = '#fbf9f4';
