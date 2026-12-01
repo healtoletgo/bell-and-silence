@@ -34,7 +34,7 @@ function renderHome(): void {
     tap: (id) => openScore(id),
     changed: (id) => {
       const d = draftOf(id);
-      return !!d && K.isModified(S, d);
+      return d && K.isModified(S, d) ? d : null;
     },
     plus: {
       practice: {

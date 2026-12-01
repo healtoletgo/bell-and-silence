@@ -72,8 +72,8 @@ interface ListOptions {
   exclude?: ReadonlySet<string>;
   /** rows carry data-proto, so they can be dragged into a score */
   draggable?: boolean;
-  /** a row with changes not saved (Home: a built-in with a draft) carries the dot */
-  changed?: (id: string) => boolean;
+  /** a row with changes not saved (Home: a built-in with a draft): the changed copy's id, whose length it shows, with the dot; else null */
+  changed?: (id: string) => string | null;
   /** the + on a section's title: a new one from nothing (its hover says what) */
   plus?: Partial<Record<Section, { title: string; tap: () => void }>>;
   /** the one section shown, and what a tap on a section's title does (narrow to it) */
@@ -143,7 +143,8 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   }
   const text = el('span', 'ctext');
   const name = el('span', 'cname', K.displayName(S, id));
-  if (o.changed?.(id)) {
+  const changed = o.changed?.(id) ?? null;
+  if (changed) {
     const dot = el('span', 'dirty');
     dot.title = 'Changes not saved yet';
     name.appendChild(dot);
@@ -152,7 +153,7 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   const notes = K.resolve(S, id, 'notes');
   if (notes) text.appendChild(el('span', 'cnotes', notes));
   b.append(glyphEl(id), text);
-  const len = lenText(id);
+  const len = lenText(changed ?? id);
   if (len) b.appendChild(timeEl('span', 'clen', len));
   b.addEventListener('click', () => o.tap(id));
   return b;

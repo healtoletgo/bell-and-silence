@@ -1852,8 +1852,23 @@ body.dragging {
   font-size: var(--t-small);
   letter-spacing: 0.06em;
   color: var(--muted);
-  padding: 16px 2px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 2px 2px;
   border-bottom: 1px solid var(--line);
+}
+/* stuck at the top, the rows passing under it fade out below its rule instead of being cut */
+.csec::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 1px);
+  height: 12px;
+  background: linear-gradient(var(--surface), transparent);
+  pointer-events: none;
 }
 .citem {
   display: flex;
@@ -2445,14 +2460,6 @@ body.widening {
 }
 
 /* ---------- catalog sections: the title narrows, its + makes one from nothing ---------- */
-.csec {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 10px;
-  padding-bottom: 2px;
-}
 .csectitle {
   font: inherit;
   letter-spacing: inherit;
@@ -2812,5 +2819,12 @@ button.csectitle:hover {
 @media (pointer: coarse) {
   .btn {
     min-height: 44px;
+  }
+}
+
+/* on a phone the editor's header gives its glyph's room to the name */
+@media (max-width: 600px) {
+  .ehead > .shead .glyph {
+    display: none;
   }
 }
