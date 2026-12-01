@@ -2,10 +2,11 @@
 // - playing: the session, shown as a Live Activity (Lock Screen and Dynamic Island); the screen is
 //   kept awake while it plays
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
-// - bell: a bell's sound (WAV), kept and passed on to the watch
+// - bell: a bell's sound (WAV), kept, and passed on to the watch when it asks for it
 // - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
 //   problem { doing, error }, a failure the page did not ask about (passing things to the watch)
-// What the watch has is kept here too, so a watch paired or installed later gets it all.
+// The watch asks for the sounds it lacks (need: [keys]) whenever practices reach it, so a watch
+// paired, reinstalled or replaced later gets them all; nothing here keeps track of what it has.
 import ActivityKit
 import Capacitor
 import Foundation
@@ -23,12 +24,8 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     ]
 
     private static let catalogKey = "watch.catalog"
-    /// the bells the watch has (their keys), so each is sent once; forgotten when the watch app goes
-    private static let deliveredKey = "watch.delivered"
-    private var delivered: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: Self.deliveredKey) ?? []) }
-        set { UserDefaults.standard.set(Array(newValue), forKey: Self.deliveredKey) }
-    }
+    /// bells the watch asked for that are not here yet: sent as they come
+    private var wanted = Set<String>()
     /// the Live Activity's changes, one after another in the order the page sent them
     private var shown: Task<Void, Never>?
     private var bellsDir: URL {
@@ -116,8 +113,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
             let url = bellsDir.appendingPathComponent("\(key).wav")
             try data.write(to: url, options: .atomic)
-            delivered.remove(key)
-            if watchReady { WCSession.default.transferFile(url, metadata: ["key": key]) }
+            DispatchQueue.main.async { if self.wanted.remove(key) != nil { self.send(key) } }
             call.resolve()
         } catch {
             call.reject("\(error.localizedDescription)")
@@ -134,29 +130,43 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         try WCSession.default.updateApplicationContext(["catalog": json])
     }
 
-    /** Everything kept, to a watch that has just come (paired, or the app installed). */
+    /** The practices, to a watch that has just come (paired, or the app installed): it asks for the sounds. */
     private func sendAll() {
         guard watchReady else { return }
         do { try sendCatalog() } catch { problem("pass the practices to the watch", error) }
-        let done = delivered
-        let pending = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["key"] as? String })
-        let files = (try? FileManager.default.contentsOfDirectory(at: bellsDir, includingPropertiesForKeys: nil)) ?? []
-        for url in files where url.pathExtension == "wav" {
-            let key = url.deletingPathExtension().lastPathComponent
-            if !pending.contains(key) && !done.contains(key) { WCSession.default.transferFile(url, metadata: ["key": key]) }
+    }
+
+    /** One bell's sound to the watch, unless it is on its way already. */
+    private func send(_ key: String) {
+        guard watchReady else { return }
+        let url = bellsDir.appendingPathComponent("\(key).wav")
+        let pending = WCSession.default.outstandingFileTransfers.contains { ($0.file.metadata?["key"] as? String) == key }
+        if !pending { WCSession.default.transferFile(url, metadata: ["key": key]) }
+    }
+
+    /** The watch asks for the sounds it lacks (a message, or queued): those here go now, the rest when they come. */
+    public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { needed(message) }
+    public func session(_ session: WCSession, didReceiveUserInfo info: [String: Any] = [:]) { needed(info) }
+    private func needed(_ info: [String: Any]) {
+        guard let need = info["need"] as? [String] else { return }
+        DispatchQueue.main.async {
+            for key in need {
+                if FileManager.default.fileExists(atPath: self.bellsDir.appendingPathComponent("\(key).wav").path) {
+                    self.send(key)
+                } else {
+                    self.wanted.insert(key)
+                }
+            }
         }
     }
 
     public func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         if state == .activated { sendAll() }
     }
-    public func sessionWatchStateDidChange(_ session: WCSession) {
-        if !session.isWatchAppInstalled { delivered = [] }
-        sendAll()
-    }
+    public func sessionWatchStateDidChange(_ session: WCSession) { sendAll() }
     public func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         guard let key = fileTransfer.file.metadata?["key"] as? String else { return }
-        if let error { problem("pass a bell's sound to the watch", error) } else { delivered.insert(key) }
+        if let error { problem("pass a bell's sound to the watch (\(key))", error) }
     }
     /// A failure no call is waiting for, told to the page (which shows it).
     private func problem(_ doing: String, _ error: Error) {

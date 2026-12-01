@@ -31,7 +31,8 @@ final class Sound {
 
     /** Play a bell: its sound if it has arrived, and always a tap on the wrist. */
     func play(_ key: String, from library: Library) {
-        WKInterfaceDevice.current().play(.notification)
+        // felt on the wrist: a light click, not a chime that would sound like a second bell
+        WKInterfaceDevice.current().play(.click)
         prepare([key], from: library)
         guard let p = players[key] else { return }
         attempt("start the sound") { try AVAudioSession.sharedInstance().setActive(true) }

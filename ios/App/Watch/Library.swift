@@ -114,6 +114,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
             DispatchQueue.main.async {
                 self.catalog = c
                 self.problem = nil
+                self.askForSounds()
             }
         } catch {
             report("read what your iPhone sent", error)
@@ -121,8 +122,9 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        // what arrived while the app was closed
+        // what arrived while the app was closed; and the sounds still missing, asked for again
         if let json = session.receivedApplicationContext["catalog"] as? String { received(json) }
+        else { DispatchQueue.main.async { self.askForSounds() } }
     }
     func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
         if let json = context["catalog"] as? String { received(json) }
@@ -143,6 +145,27 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
         } catch {
             report("keep a bell's sound", error)
         }
+    }
+    /** Ask the phone for every sound the practices and bells use that is not here (it sends each, as it has it). */
+    private func askForSounds() {
+        guard let c = catalog, WCSession.default.activationState == .activated else { return }
+        var keys = Set(c.bells.map(\.bell))
+        for p in c.practices { for case let .bell(_, b) in p.events { keys.insert(b) } }
+        let missing = keys.filter { !FileManager.default.fileExists(atPath: soundURL($0).path) }
+        guard !missing.isEmpty else { return }
+        let need: [String: Any] = ["need": Array(missing)]
+        // the phone's app open: at once; else queued for when it next runs
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(need, replyHandler: nil) { error in
+                self.report("ask your iPhone for the bells' sounds", error)
+                WCSession.default.transferUserInfo(need)
+            }
+        } else {
+            WCSession.default.transferUserInfo(need)
+        }
+    }
+    func session(_ session: WCSession, didFinish transfer: WCSessionUserInfoTransfer, error: Error?) {
+        if let error { report("ask your iPhone for the bells' sounds", error) }
     }
     /** A failure, shown on the watch: what could not be done, and why. */
     func report(_ doing: String, _ error: Error) {
