@@ -1470,3 +1470,103 @@ is `playback` (bells sound with the silent switch on) mixing with other apps, an
 is declared, so a session goes on with the screen locked.
 Not yet: Android keeping a session going with the screen off (it needs a foreground service), app
 icons and splash, fonts bundled rather than fetched, and store signing.
+
+## Bell & Silence on the wrist and the Lock Screen (design for review)
+
+Asked: iOS supports Live Activities; an Apple Watch app plays meditations with simplified versions
+of the animated pictures; browse existing practices and start one from the watch; browse bells and
+play one from the watch.
+
+### What exists
+- The app is a web app (TypeScript, src/) wrapped by Capacitor 9 (ios/, android/). Nothing in src
+  knows it is wrapped. Words: practice (a score that is not a piece), piece, bell, Play (one verb
+  for a practice and for a bell: on a bell it strikes it), Pause / Resume, scene (the picture a
+  practice shows: hills, mountains, ocean, space, earth...), session (one play of a practice).
+- Bells are synthesised in JS (a worker renders PCM per bell patch); a practice is laid out by
+  `K.layout(S, id, duration)` into timed events: bell (id, t), breath phases, text, sound files.
+
+### The design
+### One bridge: `src/native.ts`
+A single module, the only place src knows about the native shell. It detects Capacitor
+(`Capacitor.isNativePlatform()`); on the web every call is a no-op. It registers one local plugin,
+`Native` (Swift, in ios/App/App), with three calls:
+- `session(state)`: the session's state as it changes: `{ id, name, scene, state: 'playing' |
+  'paused' | 'ended', startedAt, endsAt, at }`. The player calls it where it already changes state
+  (start, pause, resume, end). On iOS it drives the Live Activity.
+- `catalog(c)`: what the watch can offer, sent after the store changes (debounced) and at launch:
+  `{ practices: [{ id, name, notes, scene, length, events: [{ t, bell }], breath: [{ t, phase,
+  len }] }], bells: [{ id, name }] }`. Each practice is laid out once at its default length (a
+  range takes its middle).
+- `bell(id, wav)`: a bell's sound, rendered by the existing engine at 22.05 kHz mono, trimmed
+  below −60 dB, as WAV (the export path already makes WAV). Sent for each bell the catalog uses,
+  again when its patch changes (keyed by a hash of the patch, so unchanged bells are not resent).
+Native errors come back as rejected promises and reach the user through `fail()` like any other.
+
+### Live Activity (iOS 16.2+)
+A widget extension `Session` with `SessionAttributes { id, name, scene }` and
+`ContentState { state, startedAt, endsAt, at }`. Lock Screen: the practice's name, the time left
+counting down by itself (`Text(timerInterval:)`, no updates needed while it plays), "paused"
+when paused, and a simplified picture: the sun on its arc over a hill line (or the moon and stars
+for space/earth), its place from the progress. Dynamic Island: compact = leaf mark + time left;
+expanded = name, time left, the arc. Ended: shows "complete" and is dismissed after a minute.
+No buttons in it (no new action); tapping it opens the app.
+
+### The watch app (watchOS 11, SwiftUI, companion to the iOS app)
+Gets the catalog through WatchConnectivity (`updateApplicationContext` for the catalog,
+`transferFile` for bell WAVs); keeps them, so it works without the phone nearby.
+- Home: two sections, Practices and Bells, as in the app.
+- A practice row opens it: name, notes, length, Play.
+- Play: a session on the watch itself, in a mindfulness `WKExtendedRuntimeSession` (it stays
+  running with the wrist down). Bells sound from the watch speaker at their times, each with a
+  haptic tap (heard and felt). The picture is a simplified scene drawn with SwiftUI Canvas +
+  TimelineView: sky gradient, the sun crossing its arc over hills (space/earth: dark sky, stars,
+  the body crossing); with breath events, a circle that swells and settles with the breath. Time
+  left under it. Pause / Resume, and the crown-side back ends it (as Back does in the app).
+- A bell row: Play strikes it (sound + haptic). Nothing else.
+The watch does not edit anything and does not start a session on the phone.
+
+### Language check
+- Words: no new word in the UI. Practices, Bells, Play, Pause, Resume, paused, complete: all the
+  app's own. "Live Activity" is Apple's name for the surface, not a word in the app. `Native`
+  (the plugin) and `native.ts` are code names for the one boundary.
+- Kinds: none added. The catalog is a projection of practices and bells (read-only), the watch's
+  "practice" is the app's practice laid out; a bell is the app's bell rendered.
+- Kernel: reduces to layout (existing) + render (existing) + three messages across one boundary.
+- Second paths: the watch's player is a second player (Swift). It plays only bells at times and
+  breath phases from the same layout, so timing is decided once (in layout), not twice. The watch
+  picture is a second drawing of scenes, deliberately simpler; scene keys are shared.
+- Holes: the watch cannot play sound files, texts or guided voice in a practice (they are
+  skipped; a practice that is only those shows "Play this on your phone"). Pieces are not offered
+  on the watch (practices only), and nothing can be edited there.
+
+### Review (orin): approved with changes, taken
+- Scene is a timeline, not a field: scenes travel as image events; the Live Activity shows no
+  scene (the sun's arc only). A photo or a colour scene is drawn as hills on the watch (a hole).
+- One events list in the layout's own shape (bell, breath, image), not two lists.
+- Practices are laid out exactly as Play lays them out (the same draw), and ones that do not fit
+  are left out; a practice with nothing the watch plays is left out (no "play this on your phone").
+- States are the app's: playing, paused, complete; leaving is `playing(null)` (dismissed at once).
+- The position is said once: `{ id, name, state, at, length }`; Swift stamps it when it arrives.
+- `playing`, not `session` (that word already names the breath/heart settings in code).
+- One change to the review: a practice's bells are its own instances, not the catalog's, so
+  sounds are keyed by the bell's sound (a hash of its patch): events and the Bells list both carry
+  that key, and every key gets a WAV.
+- Holes, named: the watch has no Resume after leaving, no End, no Again; texts, guided voice and
+  sound files are skipped (timing is unchanged, as layout is).
+
+### As built
+- src/native.ts: three calls (`playing`, `catalog` as JSON, `bell`), iOS only (no plugin on
+  Android: nothing to tell). The catalog also carries the real star chart (`stars.ts`'s `chart()`),
+  so the watch draws the same sky. Sent 3 s after launch and whenever the app is put away; bell
+  sounds once each (remembered in `bellsilence.watch.bells`): 22.05 kHz mono, trimmed, ≤ 20 s.
+- iOS: NativePlugin (Live Activity by ActivityKit; the phone keeps the catalog and sounds and
+  passes them on with WatchConnectivity, again whenever a watch is paired or the app installed),
+  registered by BridgeViewController. Widget extension `Session`; watch app `Watch` (watchOS 10+,
+  mindfulness runtime session; bells heard and felt).
+- One sentence added on the watch, for when nothing has arrived yet: "Open Bell & Silence on your
+  iPhone."
+- Verified: every target compiles; on the iPhone simulator the catalog (11 practices, 8 bells) and
+  12 bell sounds are kept; on a watchOS 11 simulator the watch lists them from the same files; the
+  watch's scenes render (real stars included). Not verified: a Live Activity on screen, a session
+  on a watch, the phone-to-watch transfer (simulators cannot pair without the watchOS 26.2
+  platform), sound and haptics on a real watch.

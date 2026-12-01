@@ -5,6 +5,7 @@ import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
+import { playing } from '../native.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, type Theme, theme } from '../theme.ts';
@@ -75,6 +76,8 @@ interface Playing {
   hiddenTick: number;
   /** the sound stayed held after it was made again, and that was said */
   toldStuck?: boolean;
+  /** its completion was told to the shell (once per run) */
+  toldComplete?: boolean;
 }
 let player: Playing | null = null;
 let frame = 0;
@@ -181,6 +184,12 @@ async function openPlayer(from: Left): Promise<void> {
   runFrom(p, from.at, LEAD);
 }
 
+/** Tell the shell (the Lock Screen) where the session is. */
+function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number): void {
+  if (state === 'playing') p.toldComplete = false;
+  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length: p.L.length });
+}
+
 /** The position in the practice: off the clock while playing, held while paused. */
 function posOf(p: Playing): number {
   const r = p.run;
@@ -195,6 +204,7 @@ function runFrom(p: Playing, at: number, lead: number, again = false): void {
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
+  tell(p, 'playing', at);
   const r: Run = {
     t0: ctx.currentTime + lead - at,
     at,
@@ -279,6 +289,7 @@ function togglePause(): void {
   else {
     p.held = posOf(p);
     p.state = 'paused';
+    tell(p, 'paused', p.held);
     endRun(p, HUSH);
     B.hush(HUSH);
     p.body.hush();
@@ -427,6 +438,10 @@ function drawPlayer(nowMs: number): void {
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
   const complete = isComplete(p, t);
+  if (complete && !p.toldComplete) {
+    p.toldComplete = true;
+    tell(p, 'complete', total);
+  }
   const body = breathe(p, t, dt);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
@@ -515,6 +530,7 @@ function stopPlayer(silent: boolean): void {
   const p = player;
   if (!p) return;
   player = null;
+  playing(null);
   clearInterval(p.tick);
   clearInterval(p.hiddenTick);
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)

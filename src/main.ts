@@ -2,9 +2,11 @@
 // then the studio.
 import './uncaught.ts';
 import { installInstrument } from './bells/index.ts';
+import { installNative } from './native.ts';
 import { installPages } from './pages.ts';
 import { installStudio } from './studio/index.ts';
 
 installInstrument();
 installStudio();
 installPages();
+installNative();

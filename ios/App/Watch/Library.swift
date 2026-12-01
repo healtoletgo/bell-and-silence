@@ -1,0 +1,121 @@
+// What the phone sent (src/native.ts): the catalog, and each bell's sound. Kept, so the watch has
+// them without the phone nearby.
+import Foundation
+import WatchConnectivity
+
+/** One thing a practice does at its time, in the app's layout shape. */
+enum Event: Decodable {
+    case bell(t: Double, bell: String)
+    case breath(t: Double, len: Double, inhale: Double, holdIn: Double, exhale: Double, holdOut: Double)
+    case image(t: Double, scene: String)
+    case other
+
+    private enum K: String, CodingKey { case t, kind, bell, len, inhale, holdIn, exhale, holdOut, scene }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        let t = try c.decode(Double.self, forKey: .t)
+        switch try c.decode(String.self, forKey: .kind) {
+        case "bell": self = .bell(t: t, bell: try c.decode(String.self, forKey: .bell))
+        case "breath":
+            self = .breath(
+                t: t, len: try c.decode(Double.self, forKey: .len), inhale: try c.decode(Double.self, forKey: .inhale),
+                holdIn: try c.decode(Double.self, forKey: .holdIn), exhale: try c.decode(Double.self, forKey: .exhale),
+                holdOut: try c.decode(Double.self, forKey: .holdOut))
+        case "image": self = .image(t: t, scene: try c.decode(String.self, forKey: .scene))
+        default: self = .other
+        }
+    }
+    var t: Double {
+        switch self {
+        case let .bell(t, _), let .breath(t, _, _, _, _, _), let .image(t, _): return t
+        case .other: return 0
+        }
+    }
+}
+
+struct Practice: Decodable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let notes: String
+    let length: Double
+    let events: [Event]
+    static func == (a: Practice, b: Practice) -> Bool { a.id == b.id }
+    func hash(into h: inout Hasher) { h.combine(id) }
+}
+
+struct Bell: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let bell: String
+}
+
+/** A star of the real sky, as the app draws it: x, y −1..1 of half the longer side (y up), radius, brightness, colour. */
+struct Star: Decodable {
+    let x: Double
+    let y: Double
+    let r: Double
+    let a: Double
+    let fill: String
+}
+
+struct Catalog: Decodable {
+    let stars: [Star]
+    let practices: [Practice]
+    let bells: [Bell]
+}
+
+final class Library: NSObject, ObservableObject, WCSessionDelegate {
+    @Published private(set) var catalog: Catalog?
+    /** What went wrong with what the phone sent, said on Home. */
+    @Published private(set) var problem: String?
+
+    private let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    private var catalogURL: URL { docs.appendingPathComponent("catalog.json") }
+    var bellsDir: URL { docs.appendingPathComponent("bells", isDirectory: true) }
+    func soundURL(_ key: String) -> URL { bellsDir.appendingPathComponent("\(key).wav") }
+
+    override init() {
+        super.init()
+        if let data = try? Data(contentsOf: catalogURL) { take(data) }
+        if WCSession.isSupported() {
+            WCSession.default.delegate = self
+            WCSession.default.activate()
+        }
+    }
+
+    private func take(_ data: Data) {
+        do {
+            let c = try JSONDecoder().decode(Catalog.self, from: data)
+            DispatchQueue.main.async {
+                self.catalog = c
+                self.problem = nil
+            }
+        } catch {
+            DispatchQueue.main.async { self.problem = "Could not read what your iPhone sent: \(error.localizedDescription)." }
+        }
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        // what arrived while the app was closed
+        if let json = session.receivedApplicationContext["catalog"] as? String { received(json) }
+    }
+    func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        if let json = context["catalog"] as? String { received(json) }
+    }
+    private func received(_ json: String) {
+        let data = Data(json.utf8)
+        try? data.write(to: catalogURL, options: .atomic)
+        take(data)
+    }
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let key = file.metadata?["key"] as? String else { return }
+        do {
+            try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
+            let to = soundURL(key)
+            try? FileManager.default.removeItem(at: to)
+            try FileManager.default.moveItem(at: file.fileURL, to: to)
+        } catch {
+            DispatchQueue.main.async { self.problem = "Could not keep a bell's sound: \(error.localizedDescription)." }
+        }
+    }
+}

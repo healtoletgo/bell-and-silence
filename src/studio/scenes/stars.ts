@@ -173,6 +173,16 @@ const READY = STARS.map(([, ra, dec, mag, ly, bv], i) => {
   };
 });
 
+/** The chart, for a sky drawn elsewhere (the watch): each star at rest, x and y −1..1 of half the longer side (y up), its radius, brightness and colour. */
+export const chart = (): { x: number; y: number; r: number; a: number; fill: string }[] =>
+  READY.map(({ x, y, r, a, fill }) => ({
+    x: +x.toFixed(4),
+    y: +y.toFixed(4),
+    r: +r.toFixed(2),
+    a: +a.toFixed(2),
+    fill,
+  }));
+
 /** How far the view has drifted: across over the practice, and slowly about. `still`: only the practice's part. */
 function driftAt(progress: number, ms: number): { x: number; y: number } {
   const t = ms / 1000;

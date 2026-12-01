@@ -1,0 +1,114 @@
+// A practice played on the watch: its bells at their times (from the phone's layout, so timing is
+// decided once, there), the breath it guides, the scene it shows. It runs in a mindfulness session,
+// so it goes on with the wrist down.
+import Foundation
+import WatchKit
+
+final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate {
+    enum State { case playing, paused, complete }
+    let practice: Practice
+    private let library: Library
+    @Published private(set) var state: State = .playing
+    private var started = Date()
+    private var held: Double = 0
+    private var next = 0
+    private var tick: Timer?
+    private var runtime: WKExtendedRuntimeSession?
+    private let bells: [(t: Double, bell: String)]
+
+    init(_ p: Practice, library: Library) {
+        practice = p
+        self.library = library
+        bells = p.events.compactMap { if case let .bell(t, b) = $0 { return (t, b) } else { return nil } }.sorted { $0.t < $1.t }
+        super.init()
+    }
+
+    /** Where the practice is, seconds. */
+    var at: Double {
+        switch state {
+        case .playing: return min(practice.length, Date().timeIntervalSince(started))
+        case .paused: return held
+        case .complete: return practice.length
+        }
+    }
+
+    func start() {
+        Sound.shared.prepare(Set(bells.map(\.bell)), from: library)
+        let r = WKExtendedRuntimeSession()
+        r.delegate = self
+        r.start()
+        runtime = r
+        run(from: 0)
+    }
+
+    private func run(from pos: Double) {
+        started = Date().addingTimeInterval(-pos)
+        state = .playing
+        // a bell exactly at the start sounds; those passed do not
+        next = bells.firstIndex { $0.t >= pos - 0.01 } ?? bells.count
+        tick?.invalidate()
+        tick = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.step() }
+    }
+
+    private func step() {
+        guard state == .playing else { return }
+        let now = at
+        while next < bells.count, bells[next].t <= now {
+            Sound.shared.play(bells[next].bell, from: library)
+            next += 1
+        }
+        if now >= practice.length {
+            state = .complete
+            tick?.invalidate()
+        }
+    }
+
+    func togglePause() {
+        switch state {
+        case .playing:
+            held = at
+            state = .paused
+            Sound.shared.hush()
+        case .paused: run(from: held)
+        case .complete: break
+        }
+    }
+
+    /** Left (back): it stops, and the watch may rest. */
+    func stop() {
+        tick?.invalidate()
+        Sound.shared.hush()
+        runtime?.invalidate()
+        runtime = nil
+    }
+
+    /** The scene at this moment: the last image event's, else hills. */
+    var scene: String {
+        let now = at
+        var s = "hills"
+        for e in practice.events { if case let .image(t, sc) = e, t <= now { s = sc } }
+        return s
+    }
+
+    /** The breath at this moment, 0 out .. 1 in, or nil when the practice is not guiding one. */
+    var breath: Double? {
+        let now = at
+        var found: Double?
+        for e in practice.events {
+            guard case let .breath(t, len, i, hi, ex, ho) = e, t <= now, now < t + len else { continue }
+            let cycle = i + hi + ex + ho
+            guard cycle > 0 else { continue }
+            let u = (now - t).truncatingRemainder(dividingBy: cycle)
+            let ease = { (x: Double) in 0.5 - 0.5 * cos(Double.pi * min(1, max(0, x))) }
+            if u < i { found = ease(u / i) }
+            else if u < i + hi { found = 1 }
+            else if u < i + hi + ex { found = 1 - ease((u - i - hi) / ex) }
+            else { found = 0 }
+        }
+        return found
+    }
+
+    func extendedRuntimeSessionDidStart(_ s: WKExtendedRuntimeSession) {}
+    func extendedRuntimeSessionWillExpire(_ s: WKExtendedRuntimeSession) {}
+    func extendedRuntimeSession(_ s: WKExtendedRuntimeSession, didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason, error: Error?) {}
+}
