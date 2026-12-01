@@ -238,6 +238,33 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     b.addEventListener('click', () => v.pick(head.id));
     // on the descriptive side, past the tracks: below the line across, right of it down
     place(b, m, out, across ? 'translate(-12px, 0)' : 'translate(0, -50%)');
+    // its marks are it too: the stretch of line they cover (across every track, a finger wide at
+    // least) is pressed and hovered as its label is, and hovering either shows both
+    const m1 = Math.min(...g.flatMap((x) => spans(x).map((y) => at(y.from))));
+    const m2 = Math.max(...g.flatMap((x) => spans(x).map((y) => at(y.to))), m1 + 3);
+    const grow = Math.max(0, (28 - (m2 - m1)) / 2);
+    const lo = P(m1 - grow - 4, cross - 14);
+    const hi = P(m2 + grow + 4, cross + 14 + (tracks.length - 1) * TRACK);
+    const hit = el('div', `thit${isSel ? ' sel' : ''}`);
+    hit.setAttribute('aria-hidden', 'true');
+    Object.assign(hit.style, {
+      left: `${lo.x}px`,
+      top: `${lo.y}px`,
+      width: `${hi.x - lo.x}px`,
+      height: `${hi.y - lo.y}px`,
+    });
+    hit.addEventListener('click', () => v.pick(head.id));
+    for (const n of [hit, b]) {
+      n.addEventListener('pointerenter', () => {
+        hit.classList.add('hover');
+        b.classList.add('hover');
+      });
+      n.addEventListener('pointerleave', () => {
+        hit.classList.remove('hover');
+        b.classList.remove('hover');
+      });
+    }
+    box.appendChild(hit);
   }
   return { nowAt, groups };
 }

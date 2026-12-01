@@ -2942,7 +2942,18 @@ body::before {
   white-space: nowrap;
   cursor: pointer;
 }
-.tsession:hover {
+.tsession:hover,
+.tsession.hover,
+.thit.hover {
+  background: color-mix(in srgb, var(--select) 10%, transparent);
+}
+/* a label's marks, pressed and hovered as the label is (its ground the label's when hovered) */
+.thit {
+  position: absolute;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.thit.sel {
   background: color-mix(in srgb, var(--select) 10%, transparent);
 }
 .tsession.sel {
