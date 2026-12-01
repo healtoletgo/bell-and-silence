@@ -1798,8 +1798,10 @@ what the kernel cannot already say.
   catalog; the catalog's, the line alone (upright, the sheet lowered to its head, which raises it;
   across, there is room for both, so the catalog stays and has no Close).
   After playing, Home selects the session played last and its page is up, to write about it.
-- **Where it sits, which way the line runs:** the sheet is at the side when landscape (as the
-  editor's sheets are), below when upright, covering most of the screen with Now in view above it.
+- **Where it sits, which way the line runs:** the sheet is at the side when landscape, below when
+  upright. On a wide window the catalog is what you come for, so it has the room and the line is a
+  stripe at the left (Shawn: "this drawer is special"); on a phone on its side, the sheet is the
+  editor's width; covering most of the screen with Now in view above it.
   The line runs across only where there is little height (a phone on its side: `lineAcross`), else
   down, beside the sheet. A session's moments are stamped by the minute, said only where the minute
   changes, the start and the end always.

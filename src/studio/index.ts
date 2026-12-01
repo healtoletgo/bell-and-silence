@@ -264,6 +264,16 @@ export function installStudio(): void {
     lastWidth = w;
     render();
   }).observe($('canvas'));
+  // Home's line is drawn to its width: the sheet beside it takes its room after the first drawing
+  // (and a window resized changes it), so it is drawn again when its width changes
+  let lineWidth = 0;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e?.contentRect.width ?? 0);
+    if (!w || w === lineWidth) return;
+    const first = lineWidth === 0;
+    lineWidth = w;
+    if (!first && ui.view === 'home') redrawHome();
+  }).observe($('timeCanvas'));
   // a sheet grows and shrinks (More opened, a list longer): its room follows
   const panels = new ResizeObserver(fitPanel);
   panels.observe($('sheet'));

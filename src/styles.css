@@ -2874,7 +2874,6 @@ body::before {
   grid-template-rows: auto 1fr;
   grid-template-columns: minmax(0, 1fr);
   background: var(--bg);
-  transition: right var(--calm);
 }
 /* its head: the brand, small; Undo, and day or night */
 .hhead {
@@ -2984,5 +2983,24 @@ body::before {
   .home:not(.across) > .canvas {
     overflow: hidden auto;
     touch-action: pan-y;
+  }
+}
+/* a wide window (landscape, with height): the catalog is what you come for, so it has the room; the
+   line is a stripe at the left, down. (A phone on its side keeps the line across, the sheet at the
+   side as the editor's.) The sheet's contents stay a readable width, in its middle. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .home {
+    --line-w: clamp(320px, 30vw, 440px);
+  }
+  .home.paneled {
+    right: calc(100% - var(--line-w));
+  }
+  #homeSheet {
+    width: calc(100% - var(--line-w));
+  }
+  #homeSheet > * {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
   }
 }
