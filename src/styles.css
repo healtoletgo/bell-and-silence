@@ -143,6 +143,9 @@ input {
   --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
   /* and what a header stuck to the window's top must stay under: a phone's status bar, or that band */
   --bar-top: max(env(safe-area-inset-top, 0px), calc(env(titlebar-area-y, 0px) + env(titlebar-area-height, 0px)));
+  /* the top of a row of buttons (44px) centred in that band, on one line with the window's controls;
+     with no band, far down the page, so a min() with it keeps the usual place */
+  --bar-row: calc(env(titlebar-area-y, 0px) + (env(titlebar-area-height, 100vh) - 44px) / 2);
   --sel-ground: color-mix(in srgb, var(--sage) 16%, transparent);
   /* a hovered control's ground: neutral, neither a choice nor a change */
   --hover-ground: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -648,8 +651,8 @@ td.acts {
   /* where the name's text begins (Back, the glyph and their gaps): the properties and notes start there too */
   --indent: 100px;
   min-width: 0;
-  padding: calc(var(--edge) + env(safe-area-inset-top, 0px))
-    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+  padding: min(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
+    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), min(20px, env(titlebar-area-height, 0px))) 4px
     max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
 }
 .ehead > .shead {
@@ -690,6 +693,15 @@ td.acts {
 .ehead > .notesline {
   max-width: 720px;
   padding-top: 0;
+}
+/* where the header sits in the title band (the desktop app), Play is too big for its line: it
+   hangs from it, down beside the notes, which keep clear of it. Elsewhere these are all 0. */
+.ehead > .shead > .play {
+  align-self: flex-start;
+  margin: min(4px, env(titlebar-area-height, 0px)) 0 calc(-1 * min(16px, env(titlebar-area-height, 0px)));
+}
+.ehead > .notesline {
+  padding-right: min(64px, calc(2 * env(titlebar-area-height, 0px)));
 }
 @media (max-width: 600px) {
   /* narrow: the properties and notes start at the edge, under Back */
@@ -2418,7 +2430,7 @@ button.csectitle:hover {
 /* Home's corner: Undo, How it works, and day or night */
 .home > .homebar {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: min(calc(12px + env(safe-area-inset-top, 0px)), var(--bar-row));
   right: max(12px, var(--bar-right));
   z-index: 2;
   display: flex;
