@@ -745,7 +745,7 @@ export function installPlayer(): void {
 
 /**
  * A thing's sound, as one button by its kind: a bell's Strike (its own glyph), a score's Play (the
- * whole, remembered as a session). Row, page and Time's practice each draw this one.
+ * whole, remembered as a session). A row and a page each draw this one.
  */
 export function soundButton(id: string): HTMLButtonElement {
   if (K.kindOf(S, id) === 'bell') return iconButton('bell', `Strike ${K.displayName(S, id)}`, () => strike(id));

@@ -461,10 +461,17 @@ export function renderNotation(v: View): Geometry {
   const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
   // the times are gathered, then placed so none is drawn over another (see `placeStamps`)
   const stamps: { m: number; st: HTMLElement; rank: number; w: number }[] = [];
+  // a time said once is not said again (a session's moments said by the minute: only where the
+  // minute changes), but the start and the end always say theirs; nothing said, no stamp. (Known:
+  // should placing later drop the stamp that said a minute, that minute is said nowhere.)
+  const saidTimes = new Set<string>();
   const stamp = (m: number, t: number | null, key: string, rank = 1): void => {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
     const text = v.stamp(t);
+    const edge = t === 0 || key === 'end' || Math.round(t) === Math.round(L.item.len);
+    if (!text || (saidTimes.has(text) && !edge)) return;
+    saidTimes.add(text);
     const st = timeEl('div', `stamp${!L.fits && t > v.want.min + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
     // the start and the end say so above their times (when the time is too short, its end is the bar's)

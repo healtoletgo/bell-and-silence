@@ -4,16 +4,10 @@
 export const IDS = {
   // studio
   home: 'section',
-  continue: 'button',
   homeUndo: 'button',
-  openTime: 'button',
-  time: 'section',
-  timeBack: 'button',
   timeCanvas: 'div',
   timeNotation: 'div',
-  timeSheet: 'aside',
-  timePlus: 'button',
-  homeList: 'div',
+  homeSheet: 'aside',
   ctop: 'div',
   csearch: 'input',
   clist: 'div',

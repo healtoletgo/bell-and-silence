@@ -1784,12 +1784,25 @@ what the kernel cannot already say.
   "run" is a repeat's iteration in the layout; breathing.ts's `Session` (the breath and heart toggles)
   becomes `SessionChoices`.
 
-## Time (the one new page)
+## Home: time's line, and the catalog (Shawn, 2026-12-01)
 
-- **Time** is a page beside the editor and the player, opened from Home's header (a quiet control,
-  not a tab bar). One space forward in time: earlier above (left), later below (right), never
-  reversed; it opens at **Now** (a line across), a little past the middle so recent days show.
-  Scrolled away, a quiet **Now** returns.
+- **Home is the line** (Shawn: "Time just is. You are here on the timeline, and that is the home
+  page"): the sessions played, one space forward in time, earlier above (left), later below
+  (right), never reversed; it opens at **Now**, a little past the middle of what shows of it, so
+  recent days show. Its head is the brand, small, Undo and day or night. There is no Time page and
+  no hills: what you come back to is where you are.
+- **One sheet beside it.** Its floor is the **catalog**: the draft you were changing (Continue),
+  then Practices (+ a new one) and Bells, each row with its sound at its right (Play, Strike); a tap
+  opens it as the page (the editor), Back returning. A label picked on the line puts its page over
+  the catalog. **Close takes the page shown away and what is beneath shows**: a label's, the
+  catalog; the catalog's, the line alone (upright, the sheet lowered to its head, which raises it;
+  across, there is room for both, so the catalog stays and has no Close).
+  After playing, Home selects the session played last and its page is up, to write about it.
+- **Where it sits, which way the line runs:** the sheet is at the side when landscape (as the
+  editor's sheets are), below when upright, covering most of the screen with Now in view above it.
+  The line runs across only where there is little height (a phone on its side: `lineAcross`), else
+  down, beside the sheet. A session's moments are stamped by the minute, said only where the minute
+  changes, the start and the end always.
 - **Time's line is proportional** (Shawn and orin, 2026-12-01, replacing days as the score's
   boxes): a position on it is a moment, not an order, so it is its own renderer (`timeline.ts`),
   drawn in the score's ink, time typography and two forms. A day is about a screen along it (the
@@ -1847,8 +1860,9 @@ what the kernel cannot already say.
 
 ## Intentions and reminders (later)
 
-- `+` on Time opens the catalog sheet (Practices); a tap places the practice on the viewed day,
-  and its sheet opens: Practice, At (the stepper pill: − 7:30am +, steps of 5m, typed with its
+- Placing a practice on the line is its own gesture (to be decided: a row dragged onto the line, or
+  its own sheet), never a tap on a catalog row, which opens it; + keeps one meaning, a new one.
+  Placed, its sheet opens: Practice, At (the stepper pill: − 7:30am +, steps of 5m, typed with its
   am/pm, since a bare 7:30 is a duration), Days (seven weekday chips; none and a date is once),
   Remind me.
 - Past occurrences that were not played are not drawn: an intention passing is not a failure.

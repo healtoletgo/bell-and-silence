@@ -60,9 +60,6 @@ const USE: Record<string, string> = {
   '--hover-ground': 'Behind a hovered control: neutral, neither a choice nor a change.',
   '--leafL': 'The mark’s left leaf, per theme.',
   '--leafR': 'The mark’s right leaf, per theme.',
-  '--hill1': 'Home’s hills, far.',
-  '--hill2': 'Home’s hills, middle.',
-  '--hill3': 'Home’s hills, near.',
   '--sky1': 'The player’s sky, top.',
   '--sky2': 'The player’s sky, bottom.',
 };

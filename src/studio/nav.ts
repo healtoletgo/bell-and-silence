@@ -3,8 +3,8 @@
 // and pushes it; Back is history.back(); the browser's popstate shows the place it lands on.
 // Within a page (a selection, a sheet) nothing is pushed: the place is rewritten as it changes.
 
-/** A page: Home; Time, with its selection (a session's id); the editor, on a score; any of them with the player over it. */
-export type Place = { view: 'home' } | { view: 'time'; sel: string | null } | { view: 'editor'; root: string };
+/** A page: Home, with its selection (a session's id); the editor, on a thing; either with the player over it. */
+export type Place = { view: 'home'; sel: string | null } | { view: 'editor'; root: string };
 /** A place as history keeps it: how many places are beneath it, and whether the player is over it. */
 export type Entry = Place & { i: number; playing?: boolean };
 
@@ -16,18 +16,16 @@ let leavePlayer: () => void = () => {};
 let playing: () => { open: boolean; complete: boolean } = () => ({ open: false, complete: false });
 
 /** The place shown now. */
-let here: Entry = { view: 'home', i: 0 };
+let here: Entry = { view: 'home', sel: null, i: 0 };
 
 const isEntry = (x: unknown): x is Entry =>
   typeof x === 'object' && x !== null && 'view' in x && 'i' in x && typeof (x as Entry).i === 'number';
-/** The place without its history: what a page shows. */
+/** The place without its history: what a page shows (an entry kept before Time became Home is Home). */
 const placeOf = (e: Entry): Place =>
-  e.view === 'time'
-    ? { view: 'time', sel: e.sel }
-    : e.view === 'editor'
-      ? { view: 'editor', root: e.root }
-      : { view: 'home' };
+  e.view === 'editor' ? { view: 'editor', root: e.root } : { view: 'home', sel: 'sel' in e ? (e.sel ?? null) : null };
 
+/** An entry as kept, read as a place now is (an old Time entry is Home's). */
+const entry = (e: Entry): Entry => ({ ...placeOf(e), i: e.i, ...(e.playing ? { playing: true } : {}) });
 /**
  * Start where history is (a reload keeps its place, and the places beneath it); a first visit is
  * Home. A playing place reached without its player (a reload, Forward) is left at once for the place
@@ -43,7 +41,7 @@ export function installNav(o: {
   playing = o.playing;
   const st: unknown = history.state;
   window.addEventListener('popstate', (e) => {
-    const to: Entry = isEntry(e.state) ? e.state : { view: 'home', i: 0 };
+    const to: Entry = isEntry(e.state) ? entry(e.state) : { view: 'home', sel: null, i: 0 };
     const p = playing();
     const left = here;
     here = to;
@@ -51,7 +49,7 @@ export function installNav(o: {
     if (p.open && !to.playing) leavePlayer();
     if (to.playing) return history.back();
     // a session played to its end: Back returns past its practice, to where it was opened from
-    // (Time, the new session selected; Home); stopped before its end, to the practice
+    // (Home, the new session selected); stopped before its end, to the practice
     if (left.playing && p.complete && to.view === 'editor' && to.i > 0) return history.back();
     show(placeOf(to));
   });
@@ -60,7 +58,7 @@ export function installNav(o: {
     history.back();
     return;
   }
-  here = isEntry(st) ? st : { view: 'home', i: 0 };
+  here = isEntry(st) ? entry(st) : { view: 'home', sel: null, i: 0 };
   history.replaceState(here, '');
   show(placeOf(here));
 }
@@ -85,9 +83,9 @@ export function pushPlaying(): void {
 /** Back: to the place beneath, or Home when there is none. */
 export function back(): void {
   if (here.i > 0) history.back();
-  else go({ view: 'home' }, true);
+  else go({ view: 'home', sel: null }, true);
 }
-/** Rewrite the place shown as it changes within its page (Time's selection), so a return finds it as it was left. */
+/** Rewrite the place shown as it changes within its page (Home's selection), so a return finds it as it was left. */
 export function notePlace(p: Place): void {
   if (here.view !== p.view || here.playing) return;
   // only when it changes: a browser allows few rewrites in a while (Safari throws past ~100 in 30s)

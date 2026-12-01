@@ -171,11 +171,9 @@ export const durationOf = (id: string): K.Range => {
 /** The sentence for a score that does not fit its duration. */
 export const needsText = (required: number): string => `needs at least ${K.fmtSeconds(Math.ceil(required))}`;
 
-/** Objects kept while this page is open though nothing names them (a practice set for one run, while it may play or be resumed); not after. */
-export const held = new Set<string>();
 export function persist(): void {
   try {
-    K.collect(S, [...(doc.root ? [doc.root] : []), ...held]);
+    K.collect(S, doc.root ? [doc.root] : []);
     localStorage.setItem(STORE, JSON.stringify({ version: VERSION, user: S.user, root: doc.root } satisfies Saved));
   } catch (err) {
     fail('keep your scores in this browser', err);

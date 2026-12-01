@@ -1,50 +1,19 @@
-// Bell & Silence: home, the score editor, the catalog, the property sheet and the player.
+// Bell & Silence: Home (time's line and the catalog), the score editor, its sheets and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, slide, timeEl, toast } from '../dom.ts';
+import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
-import { changedDraft, lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, open, openEditor, showEditor } from './edit.ts';
+import { deleteAt, showEditor } from './edit.ts';
+import { installHome, lineAcross, noteLineScroll, redrawHome, renderHome, showHome } from './home.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, playState, strike } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
-import { baseOf, damageNote, doc, doUndo, isDraft, paintUndo, S } from './store.ts';
-import { installTime, noteTimeScroll, openTime, redrawTime, renderTime, showTime, toggleCatalog } from './timepage.ts';
+import { damageNote, doc, doUndo, paintUndo, S } from './store.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
-
-// ---------- home ----------
-/** Home is what you come for: the practices, to run one, and the bells, to strike one. Pieces and the
- * other kinds are the editor's (its + sheet). A tap opens a practice; a bell's strikes it. */
-function renderHome(): void {
-  paintUndo($('homeUndo'));
-  const cont = doc.root;
-  const c = $('continue');
-  // the draft last open, called what it is a draft of, with the dot of changes not saved
-  c.hidden = !(cont && K.get(S, cont) && isDraft(cont) && K.isModified(S, cont));
-  if (cont && !c.hidden) {
-    c.textContent = '';
-    const name = el('span', 'cname', `Continue ${K.resolve(S, baseOf(cont), 'name') || K.displayName(S, cont)}`);
-    name.appendChild(el('span', 'dirty'));
-    c.append(name, timeEl('span', 'clen', lenText(cont)));
-    c.onclick = () => openEditor(cont);
-  }
-  renderList($('homeList'), {
-    sections: ['practice', 'bell'],
-    tap: (id) => open(id),
-    sound: true,
-    changed: changedDraft,
-    plus: {
-      practice: {
-        title: 'A new practice: a bell, a silence that fills, a bell',
-        tap: () => open('score:new-practice'),
-      },
-    },
-  });
-}
 
 /** The bell shown in the editor, if any: the open page's, or the open sheet's. */
 function shownBell(): string | null {
@@ -58,19 +27,15 @@ function shownBell(): string | null {
 function render(): void {
   $('home').hidden = ui.view !== 'home';
   $('editor').hidden = ui.view !== 'editor';
-  $('time').hidden = ui.view !== 'time';
-  if (ui.view === 'time') {
-    renderTime();
-    fitPanel();
-    return;
-  }
   if (ui.view === 'home') {
+    paintUndo($('homeUndo'));
     renderHome();
+    fitPanel();
     return;
   }
   if (!doc.root || !K.get(S, doc.root)) {
     // what was open is gone: Home, in its place
-    go({ view: 'home' }, true);
+    go({ view: 'home', sel: null }, true);
     return;
   }
   // anything but a score opened (a bell) is its page alone: no notation, nothing to add into it
@@ -107,8 +72,11 @@ function render(): void {
 function fitPanel(): void {
   const shown = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
   $('editor').style.setProperty('--panel-h', `${shown?.offsetHeight ?? 0}px`);
-  const time = $('timeSheet');
-  $('time').style.setProperty('--panel-h', `${time.classList.contains('open') ? time.offsetHeight : 0}px`);
+  // Home's sheet, upright: its height; lowered, the head it is lowered to
+  const hs = $('homeSheet');
+  const head = hs.querySelector<HTMLElement>('.shead');
+  const h = hs.classList.contains('lowered') ? (head?.offsetHeight ?? 0) : hs.offsetHeight;
+  $('home').style.setProperty('--panel-h', `${h}px`);
 }
 function select(path: number[]): void {
   ui.sel = selectable(path);
@@ -154,28 +122,13 @@ function edgeCue(): void {
   c.classList.toggle('morebefore', at > 2);
   c.classList.toggle('moreafter', at < room - 2);
 }
-/**
- * Home's section titles that are stuck at the top now. Above a stuck title is only what has scrolled
- * past it, its own rows, which must not show there; the stylesheet closes that space (.csec.stuck).
- */
-function markStuck(): void {
-  const home = $('home');
-  for (const h of home.querySelectorAll<HTMLElement>('.clist.roomy .csec')) {
-    const at = Number.parseFloat(getComputedStyle(h).top) || 0;
-    h.classList.toggle('stuck', home.scrollTop > 0 && Math.abs(h.getBoundingClientRect().top - at) < 1);
-  }
-}
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
-  $('home').addEventListener('scroll', markStuck, { passive: true });
   window.addEventListener('resize', edgeCue);
   paintIcons();
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
-  $('openTime').addEventListener('click', openTime);
-  $('timePlus').addEventListener('click', toggleCatalog);
-  $('timeBack').addEventListener('click', back);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
     renderThemeSwitch();
@@ -183,17 +136,15 @@ export function installStudio(): void {
   });
   setRender(render);
   installPlayer();
-  installTime();
+  installHome();
   installNav({
     show: (p) => {
       // a score gone since is left by the editor's drawing (render), for Home in its place
       if (p.view === 'editor') showEditor(p.root);
-      else if (p.view === 'time') showTime(p.sel);
       else {
-        ui.view = 'home';
         ui.sel = null;
         ui.panel = 'none';
-        render();
+        showHome(p.sel);
       }
     },
     leavePlayer: closePlayer,
@@ -275,11 +226,11 @@ export function installStudio(): void {
   });
   // turned: drawn again once the window has its new size (the change can come before it does), what
   // was in the middle of the screen still in the middle
-  $('timeCanvas').addEventListener('scroll', noteTimeScroll, { passive: true });
+  $('timeCanvas').addEventListener('scroll', noteLineScroll, { passive: true });
   $('canvas').addEventListener('scroll', noteScoreMiddle, { passive: true });
   landscape.addEventListener('change', () =>
     requestAnimationFrame(() => {
-      if (ui.view === 'time') redrawTime();
+      if (ui.view === 'home') redrawHome();
       else {
         // the score is laid out again as the canvas settles at its new width: the place is set once
         // drawn, and again once settled; what scrolls meanwhile is not noted
@@ -293,12 +244,16 @@ export function installStudio(): void {
       }
     }),
   );
-  // a window resized on Time: its line is drawn to the window's size
+  // a window resized on Home: its line is drawn to the window's size (and turned, where it now runs
+  // the other way)
   let resized = 0;
   window.addEventListener('resize', () => {
-    if (ui.view !== 'time') return;
+    if (ui.view !== 'home') return;
     clearTimeout(resized);
-    resized = window.setTimeout(redrawTime, 150);
+    resized = window.setTimeout(redrawHome, 150);
+  });
+  lineAcross.addEventListener('change', () => {
+    if (ui.view === 'home') requestAnimationFrame(redrawHome);
   });
   // the score fits the canvas's width, so lay it out again when that changes (a window resized, or
   // first drawn before the page had a size), not only when the orientation turns
@@ -313,7 +268,7 @@ export function installStudio(): void {
   const panels = new ResizeObserver(fitPanel);
   panels.observe($('sheet'));
   panels.observe($('catalog'));
-  panels.observe($('timeSheet'));
+  panels.observe($('homeSheet'));
   render();
   const damage = damageNote();
   if (damage) toast(damage);

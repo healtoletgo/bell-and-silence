@@ -31,9 +31,6 @@
   --warn: #e49a72;
   --leafL: #f3eee4;
   --leafR: #b5c391;
-  --hill1: #2c3828;
-  --hill2: #34432f;
-  --hill3: #3f533a;
   --sky1: #2a2533;
   --sky2: #1d241b;
   --f-display: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
@@ -72,9 +69,6 @@
   --warn: #a3451f;
   --leafL: #3f533a;
   --leafR: #7a8f63;
-  --hill1: #dfe5cc;
-  --hill2: #c9d4ad;
-  --hill3: #b5c391;
   --sky1: #f6efe2;
   --sky2: #fbf9f4;
   color-scheme: light;
@@ -503,118 +497,6 @@ td.acts {
 }
 .iconbtn:hover {
   background: var(--hover-ground);
-}
-.home {
-  /* home scrolls inside itself, so an overscroll bounces the list and never the hills behind it */
-  position: fixed;
-  inset: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* no padding on top: section titles stick at the very top; the header carries the space */
-  padding: 0 max(20px, env(safe-area-inset-right, 0px), calc((100% - 600px) / 2)) 60px
-    max(20px, env(safe-area-inset-left, 0px), calc((100% - 600px) / 2));
-}
-/* what scrolls up under the status bar or the window's controls dissolves there: the blur grows
-   and the page's ground closes over it toward the top, so it never competes with them. Nothing
-   where there is no bar (--bar-top is 0). Under Home's corner buttons, over its rows. */
-.home::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--bar-top);
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--bg) 15%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent);
-}
-.hhead {
-  padding-top: calc(28px + env(safe-area-inset-top, 0px));
-  display: flex;
-  justify-content: center;
-  margin: 20px 0 40px;
-}
-.logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin: 0;
-  font-weight: 400;
-}
-.logo svg {
-  width: 92px;
-  height: 66px;
-  flex: none;
-}
-.wordmark {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.wordmark .wm {
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: clamp(24px, 6.4vw, 34px);
-  letter-spacing: 0.22em;
-  padding-left: 0.22em;
-  color: var(--forest);
-  line-height: 1;
-}
-.wordmark .wm b {
-  color: var(--gilded);
-  font-weight: 500;
-}
-.wordmark .sub {
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: var(--t-caption);
-  letter-spacing: 0.4em;
-  color: var(--sagebrand);
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.wordmark .sub::before,
-.wordmark .sub::after {
-  content: "";
-  width: 18px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-:root[data-theme="night"] .wordmark .wm {
-  color: var(--sand);
-}
-:root[data-theme="night"] .wordmark .sub {
-  color: var(--leaf);
-}
-.hills {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 26vh;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.6;
-}
-.home > :not(.hills) {
-  position: relative;
-  z-index: 1;
-}
-.home[hidden] .hills {
-  display: none;
-}
-.hills svg {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 /* a page comes in softly: it fades up from the ground each time it is shown (an animation runs
@@ -1715,17 +1597,6 @@ body.dragging {
   .sheet {
     transform: translateX(100%);
   }
-  /* across, the brand is smaller so the practices show */
-  .hhead {
-    margin: 4px 0 16px;
-  }
-  .logo {
-    gap: 8px;
-  }
-  .logo svg {
-    width: 54px;
-    height: 39px;
-  }
   .sheet {
     top: 0;
     left: auto;
@@ -1981,29 +1852,6 @@ body.dragging {
   font-size: var(--t-body);
   color: var(--ink);
 }
-/* Home: practices are the large rows */
-.clist.roomy {
-  --csec-top: var(--bar-top);
-}
-.clist.roomy .csec {
-  background: var(--bg);
-}
-/* stuck: what is above it has scrolled past it, its own rows, so the band above closes over them
-   (index.ts marks it); before it sticks, what is above shows, dissolving (.home::before) */
-.clist.roomy .csec.stuck::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: var(--bar-top);
-  background: var(--bg);
-}
-.clist.roomy .citem .cname {
-  font-family: var(--f-display);
-  font-size: var(--t-lead);
-  letter-spacing: 0.01em;
-}
 .continue {
   display: flex;
   align-items: baseline;
@@ -2236,11 +2084,8 @@ body.dragging {
   pointer-events: none;
 }
 #home.covered {
-  display: block !important;
+  display: grid !important;
   pointer-events: none;
-}
-#home.covered .hills {
-  display: block;
 }
 
 /* ---------- a bell in its sheet: its details under its properties ---------- */
@@ -2500,23 +2345,8 @@ button.csectitle:hover {
 }
 
 /* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
-/* Home's corner: Undo, How it works, and day or night */
-.home > .homebar {
-  position: absolute;
-  top: max(calc(12px + env(safe-area-inset-top, 0px)), var(--bar-row));
-  right: max(12px, var(--bar-right));
-  z-index: 2;
-  display: flex;
-  gap: 2px;
-}
-.homebar .iconbtn {
-  color: var(--muted);
-}
-.homebar .iconbtn:hover:not(:disabled) {
-  color: var(--ink);
-}
 /* an action that cannot be done now (Undo with nothing to undo) is greyed, as menu items are */
-.homebar .iconbtn:disabled,
+.hhead .iconbtn:disabled,
 .shead .iconbtn:disabled {
   opacity: 0.35;
   cursor: default;
@@ -2832,36 +2662,6 @@ body::before {
   app-region: no-drag;
 }
 
-/* ---------- Time: the sessions played (studio/timepage.ts) ---------- */
-.timepage {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
-}
-.thead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: max(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
-    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 4px
-    max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
-}
-.thead h2 {
-  font-size: var(--t-title);
-  font-weight: 400;
-}
-/* as the editor's: the open sheet takes its own height from the bottom of the line, no more */
-.timepage.paneled .canvas {
-  margin-bottom: var(--panel-h, 0px);
-}
-@media (orientation: landscape) {
-  .timepage.paneled .canvas {
-    margin-bottom: 0;
-  }
-}
 /* a session's sheet: its name, when, how long as one figure, what played, and the way to the practice */
 .sheet.session .swhen {
   margin: -4px 0 0;
@@ -3064,4 +2864,125 @@ body::before {
   display: block;
   width: 100%;
   margin: 4px 0 8px;
+}
+
+/* ---------- Home: time's line, and its sheet (studio/home.ts) ---------- */
+.home {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg);
+  transition: right var(--calm);
+}
+/* its head: the brand, small; Undo, and day or night */
+.hhead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: max(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
+    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+    max(calc(var(--edge) + 8px), env(safe-area-inset-left, 0px), var(--bar-left));
+}
+.hhead > .spacer {
+  flex: 1;
+}
+.hhead .iconbtn {
+  color: var(--muted);
+}
+.hhead .iconbtn:hover:not(:disabled) {
+  color: var(--ink);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 400;
+}
+.brand svg {
+  width: 30px;
+  height: 22px;
+  flex: none;
+}
+.brand .wm {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.22em;
+  color: var(--forest);
+  line-height: 1;
+  white-space: nowrap;
+}
+.brand .wm b {
+  color: var(--gilded);
+  font-weight: 500;
+}
+:root[data-theme="night"] .brand .wm {
+  color: var(--sand);
+}
+/* the sheet takes its own height from the bottom of the line, upright; lowered, its head's */
+.home.paneled .canvas {
+  margin-bottom: var(--panel-h, 0px);
+}
+/* the catalog lowered to its head (upright): the line above has the screen; its head raises it */
+.sheet.lowered {
+  transform: translateY(calc(100% - var(--peek, 44px)));
+}
+#homeSheet {
+  --peek: 44px;
+}
+#homeSheet > .shead:has(> .grab) {
+  padding: 0;
+  margin: 0 -20px;
+}
+.grab {
+  display: block;
+  width: 100%;
+  height: var(--peek, 44px);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.grab::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 4px;
+  margin: -2px 0 0 -20px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.grab:hover::before {
+  background: var(--muted);
+}
+#homeSheet > .continue {
+  margin-top: 4px;
+}
+@media (orientation: landscape) {
+  /* across, the sheet is a column at the right, always there: the line has the rest */
+  .home.paneled {
+    right: var(--sheet-w, min(400px, 44vw));
+  }
+  .home.paneled .canvas {
+    margin-bottom: 0;
+  }
+  .sheet.lowered {
+    transform: none;
+  }
+  #homeSheet > .shead:has(> .grab) {
+    display: none;
+  }
+  #homeSheet > .shead:has(> .grab) + * {
+    margin-top: calc(16px + env(safe-area-inset-top, 0px));
+  }
+  /* the line down beside it (only a phone on its side has it across): it scrolls down */
+  .home:not(.across) > .canvas {
+    overflow: hidden auto;
+    touch-action: pan-y;
+  }
 }
