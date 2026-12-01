@@ -1,7 +1,8 @@
-// The shell's side of src/native.ts: three one-way messages from the page.
+// The shell's side of src/native.ts: three messages from the page, and one back to it.
 // - playing: the session, shown as a Live Activity (Lock Screen and Dynamic Island)
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
 // - bell: a bell's sound (WAV), kept and passed on to the watch
+// - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it)
 // What the watch has is kept here too, so a watch paired or installed later gets it all.
 import ActivityKit
 import Capacitor
@@ -28,6 +29,13 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
+        }
+        if #available(iOS 17.0, *) {
+            Task { @MainActor [weak self] in
+                Press.handler = { to in
+                    self?.notifyListeners("press", data: ["to": to], retainUntilConsumed: true)
+                }
+            }
         }
     }
 

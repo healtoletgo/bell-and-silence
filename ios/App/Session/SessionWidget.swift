@@ -23,6 +23,7 @@ struct SessionActivity: Widget {
                     Left(state: ctx.state).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
+                PressButton(state: ctx.state.state)
             }
             .padding()
             .activityBackgroundTint(Color(red: 0.08, green: 0.1, blue: 0.14))
@@ -32,6 +33,7 @@ struct SessionActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) { Arc(progress: ctx.state.progress).frame(width: 56, height: 34) }
                 DynamicIslandExpandedRegion(.center) { Text(ctx.attributes.name).font(.headline).lineLimit(1) }
                 DynamicIslandExpandedRegion(.trailing) { Left(state: ctx.state).font(.headline).monospacedDigit() }
+                DynamicIslandExpandedRegion(.bottom) { PressButton(state: ctx.state.state) }
             } compactLeading: {
                 Image(systemName: "leaf.fill").foregroundStyle(leaf)
             } compactTrailing: {
@@ -39,6 +41,21 @@ struct SessionActivity: Widget {
             } minimal: {
                 Image(systemName: "leaf.fill").foregroundStyle(leaf)
             }
+        }
+    }
+}
+
+/** The player's own button: Pause while playing, Resume while paused; none when complete (Again is in the app). */
+struct PressButton: View {
+    let state: String
+    var body: some View {
+        if #available(iOS 17.0, *), state != "complete" {
+            let playing = state == "playing"
+            Button(intent: Press(to: playing ? "paused" : "playing")) {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+            }
+            .tint(leaf)
+            .accessibilityLabel(playing ? "Pause" : "Resume")
         }
     }
 }

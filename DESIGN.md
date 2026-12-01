@@ -1570,3 +1570,57 @@ The watch does not edit anything and does not start a session on the phone.
   watch's scenes render (real stars included). Not verified: a Live Activity on screen, a session
   on a watch, the phone-to-watch transfer (simulators cannot pair without the watchOS 26.2
   platform), sound and haptics on a real watch.
+
+## Pause / Resume on the Live Activity (design for review)
+
+Asked: the Live Activity (Lock Screen, Dynamic Island expanded) gets the session's Pause / Resume.
+
+### What exists
+- The player has one button under the scene: Pause while playing, Resume while paused, Again when
+  complete; one function, `togglePause()` (src/studio/player.ts). Space and the media key also
+  press it.
+- src/native.ts is the one boundary with the shell: three one-way messages out (`playing`,
+  `catalog`, `bell`), nothing back but failures. The Live Activity is drawn from `playing`'s state
+  `{ id, name, state: playing | paused | complete, at, length }`, stamped on arrival.
+
+### The design
+- The Live Activity shows the same button as the player, for the same states: Pause while
+  playing, Resume while paused; none when complete (Again is not offered there: starting over
+  is done in the app). One App Intent, `PressPause` (iOS 17+, a LiveActivityIntent, so it runs in
+  the app's process), labelled by the state it is drawn for.
+- One message back across the boundary: the shell tells the page the button was pressed:
+  `pressed('pause')` (a Capacitor listener event `pressed` with `{ button: 'pause' }`). The page
+  answers exactly as if its own button were pressed: `togglePause()`. Nothing else changes state;
+  the player then sends `playing(...)` as it always does, which redraws the Live Activity. So
+  the state is decided once, in the player; the shell never changes the activity itself.
+- Wiring: main.ts gives native.ts the player's press (`installNative({ pause: togglePause })`),
+  so native.ts imports nothing of the player and the player nothing of the listener.
+- The intent reaches the plugin through NotificationCenter (one name), as the intent and the
+  plugin live in different objects of the same process.
+- Below iOS 17 the activity has no button (as now).
+
+### Language check
+- Words: Pause, Resume: the app's own. `pressed` (event) and `PressPause` (intent): code names for
+  "the Pause/Resume button was pressed", one meaning; `button: 'pause'` names which button (the
+  only one today). No new UI word.
+- Kinds: none.
+- Kernel: a second place to press the existing button; reduces to `togglePause()`.
+- Second paths: none for state: the shell only relays the press; the player decides and reports.
+- Holes: no Again on the Lock Screen; no End. If iOS has suspended the page while paused (app in
+  the background, no sound playing), the press is delivered when the page runs again, and Resume
+  then plays from where it was; whether the audio may start without a touch in the app is up to
+  iOS (if it is held, the player's "tap to start the sound" says so in the app).
+
+### Review (orin): approved with changes, taken
+- A press says the state it asks for (`to: 'playing' | 'paused'`), not "toggle": a press drawn
+  from a stale activity, or near the end, does nothing wrong; the player's `press(to)` acts only
+  when the state differs, and never when the session is done or closed (Again stays in the app).
+- One word: `press` for the event and the intent (`Press`), carrying `{ to }`; no `button` field.
+- The boundary's comments name the one message back.
+- A press while the page is suspended is kept (`retainUntilConsumed`) until the page takes it.
+- The intent reaches the plugin by a static handler on the intent (`Press.handler`), not a
+  NotificationCenter name: no fourth word.
+
+### As built
+As reviewed. iOS 17+ shows the button on the Lock Screen and in the expanded Dynamic Island.
+Verified: it compiles (app and widget). Not verified: pressing it on a device.

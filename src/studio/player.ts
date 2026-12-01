@@ -5,7 +5,7 @@ import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
-import { playing } from '../native.ts';
+import { playing, type Wanted } from '../native.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, type Theme, theme } from '../theme.ts';
@@ -295,6 +295,12 @@ function togglePause(): void {
     p.body.hush();
     renderControls();
   }
+}
+/** A press from elsewhere (the Lock Screen) asking for a state: it acts only if the session is not already so, and never starts one over. */
+export function press(to: Wanted): void {
+  const p = player;
+  if (!p || !canPause(p) || done(p)) return;
+  if ((to === 'paused') === (p.state === 'playing')) togglePause();
 }
 function renderControls(): void {
   const p = player;

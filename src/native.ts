@@ -1,11 +1,13 @@
 // The one boundary with the native shell (Capacitor: iOS, Android). Nothing else in src knows the
 // app may be wrapped. On the web every call does nothing.
 //
-// Three one-way messages, nothing back but a failure (said through fail()):
+// Three messages out, and one back; nothing else but a failure (said through fail()):
 // - playing(state | null): the session as it changes, for the Live Activity; null when it is left
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
+// - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
+//   player decides (it does nothing when the session is already so, done, or closed)
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
 import { fail } from './dom.ts';
@@ -39,7 +41,10 @@ interface NativePlugin {
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
+  addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
 }
+/** The states a press can ask for. */
+export type Wanted = 'playing' | 'paused';
 
 // the shell's plugin is written for iOS (the Live Activity and the watch); elsewhere there is nothing to tell
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
@@ -156,8 +161,13 @@ async function sendCatalog(): Promise<void> {
 }
 
 /** On a phone: the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
-export function installNative(): void {
+export function installNative(hooks: { press: (to: Wanted) => void }): void {
   if (!plugin) return;
+  plugin
+    .addListener('press', (e) => {
+      if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);
+    })
+    .catch((err: unknown) => fail('listen for the Lock Screen', err));
   let busy = false;
   const send = (): void => {
     if (busy) return;
