@@ -747,29 +747,8 @@ function holdToHear(b: HTMLElement, then: () => void): void {
 
 /** Its notes: a quiet line under its properties, written in place. */
 function notesLine(c: Ctx): void {
-  // it wraps, and grows as it is written: nothing scrolls off the side
-  const inp = el('textarea', 'snotes');
-  inp.rows = 1;
-  const grow = (): void => {
-    inp.style.height = 'auto';
-    inp.style.height = `${inp.scrollHeight}px`;
-  };
-  inp.addEventListener('input', grow);
-  requestAnimationFrame(grow);
-  // one paragraph: Enter ends it
-  inp.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inp.blur();
-    }
-  });
-  inp.value = K.resolve(S, c.id, 'notes') ?? '';
-  inp.placeholder = 'Notes';
-  inp.setAttribute('aria-label', 'Notes');
-  inp.title = 'A line on what it is or does';
-  inp.addEventListener('change', () =>
+  const inp = notesField(K.resolve(S, c.id, 'notes') ?? '', 'A line on what it is or does', true, (v) =>
     c.edit((oid) => {
-      const v = inp.value.trim();
       if (v) K.set(S, oid, 'notes', v);
       else K.restore(S, oid, 'notes');
     }),
@@ -781,6 +760,44 @@ function notesLine(c: Ctx): void {
   c.into.appendChild(d);
 }
 
+// the page closing while notes are being written: left, so they are saved as when a field is left
+window.addEventListener('pagehide', () => {
+  const a = document.activeElement;
+  if (a instanceof HTMLTextAreaElement && a.classList.contains('snotes')) a.blur();
+});
+/**
+ * Notes, as a field: words about a thing, written where it is shown. It wraps and grows as it is
+ * written (nothing scrolls off the side); `oneLine`, Enter ends it (one paragraph); else Enter is a
+ * new line. Saved (trimmed) when it is left.
+ */
+export function notesField(
+  value: string,
+  title: string,
+  oneLine: boolean,
+  save: (v: string) => void,
+): HTMLTextAreaElement {
+  const inp = el('textarea', 'snotes');
+  inp.rows = 1;
+  const grow = (): void => {
+    inp.style.height = 'auto';
+    inp.style.height = `${inp.scrollHeight}px`;
+  };
+  inp.addEventListener('input', grow);
+  requestAnimationFrame(grow);
+  if (oneLine)
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        inp.blur();
+      }
+    });
+  inp.value = value;
+  inp.placeholder = 'Notes';
+  inp.setAttribute('aria-label', 'Notes');
+  inp.title = title;
+  inp.addEventListener('change', () => save(inp.value.trim()));
+  return inp;
+}
 /** The sheet's inner edge, across: drag it to make the sheet wider or narrower; a double-click toggles wide. */
 const SHEET_W = '--sheet-w';
 function widener(): HTMLElement {

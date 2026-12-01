@@ -36,6 +36,27 @@ export async function keep(k: Kept): Promise<void> {
   await done(t);
   for (const f of hearing) f(k);
 }
+/**
+ * Change a session as it is kept now, in one step (read, change, write): each writer changes only
+ * what is its own (the player its stretches and how, Time its notes), so neither undoes the other.
+ * `f` is given what is kept (nothing when there is none, or it was deleted) and returns what to
+ * keep, or null to keep nothing. What was kept is heard, as keep's is.
+ */
+export async function amend(id: string, f: (kept: Session | undefined) => Session | null): Promise<Session | null> {
+  const t = (await db()).transaction(STORE, 'readwrite');
+  const st = t.objectStore(STORE);
+  let out: Session | null = null;
+  const r = st.get(id);
+  r.onsuccess = () => {
+    const k = r.result as Kept | undefined;
+    out = f(k && !T.isTombstone(k) ? k : undefined);
+    if (out) st.put(out);
+  };
+  await done(t);
+  const kept: Session | null = out;
+  if (kept) for (const h of hearing) h(kept);
+  return kept;
+}
 const hearing = new Set<(k: Kept) => void>();
 /** Hear each thing kept, once it is written (a session, a checkpoint of one, a tombstone). */
 export const onKept = (f: (k: Kept) => void): void => {

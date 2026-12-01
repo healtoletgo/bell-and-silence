@@ -11,7 +11,7 @@ import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
-import { keep } from '../time/db.ts';
+import { amend } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { Breathing, choices } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
@@ -129,7 +129,8 @@ let pendingResume: Left | null = null;
 function record(p: Playing, s: T.Session): void {
   p.session = s;
   played = s.id;
-  keep(s).catch((err: unknown) => fail('remember this session', err));
+  // the player's own: its stretches and how; the notes written on Time meanwhile stay
+  amend(s.id, (k) => T.withKeptNotes(s, k)).catch((err: unknown) => fail('remember this session', err));
 }
 /** A play's own number, drawn fresh each time it starts. */
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31) + 1;

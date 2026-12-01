@@ -88,7 +88,7 @@ export function back(): void {
   else go({ view: 'home' }, true);
 }
 /** Rewrite the place shown as it changes within its page (Time's selection), so a return finds it as it was left. */
-export function amend(p: Place): void {
+export function notePlace(p: Place): void {
   if (here.view !== p.view || here.playing) return;
   // only when it changes: a browser allows few rewrites in a while (Safari throws past ~100 in 30s)
   if (JSON.stringify(placeOf(here)) === JSON.stringify(p)) return;

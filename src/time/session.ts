@@ -32,6 +32,22 @@ export interface Session {
   how: How | null;
   /** when it was last written (ms): an open one not written for INTERRUPTED_AFTER is interrupted */
   written: number;
+  /** what you wrote about it (Time writes these; the player, its stretches and how) */
+  notes?: string;
+}
+/**
+ * What the player writes of a session over what is kept: its own (stretches, how, all but the
+ * notes), and the notes as they are kept (Time's), never its own older copy of them.
+ */
+export function withKeptNotes(s: Session, kept: Session | undefined): Session {
+  const { notes: _own, ...own } = s;
+  return kept?.notes ? { ...own, notes: kept.notes } : own;
+}
+/** It, with these notes (none when they are empty), written now. */
+export function withNotes(s: Session, notes: string, now: number): Session {
+  const { notes: _was, ...rest } = s;
+  const v = notes.trim();
+  return v ? { ...rest, notes: v, written: now } : { ...rest, written: now };
 }
 /** A deleted session: kept as its id, so a merge can tell deleted from never had. */
 export interface Tombstone {

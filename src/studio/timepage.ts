@@ -6,14 +6,14 @@ import { $, CALM_MS, el, fail, reason, revealIn, sentence, timeEl, toast } from 
 import { iconButton } from '../icons.ts';
 import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { forget, keep, onKept, sessions } from '../time/db.ts';
+import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { changedDraft, renderList } from './catalog.ts';
 import { open } from './edit.ts';
-import { amend, go } from './nav.ts';
+import { go, notePlace } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
 import { lastPlayed, playerOpen, soundButton } from './player.ts';
-import { drawProps, moreMenu, nameDot } from './sheet.ts';
+import { drawProps, moreMenu, nameDot, notesField } from './sheet.ts';
 import { held, layoutError, pushUndo, S } from './store.ts';
 import { drawTimeline, groupSaid, spans, whenSaid } from './timeline.ts';
 
@@ -52,6 +52,8 @@ export function toggleCatalog(): void {
  * next time Time is shown, once: the one it last selected so is not taken again.
  */
 let taken: string | null = null;
+/** The session as Time last wrote it (its notes): heard back, it is Time's own write, not a play's. */
+let mine: T.Session | null = null;
 const fresh = (): string | null => {
   const id = lastPlayed();
   return id && id !== taken ? id : null;
@@ -61,6 +63,8 @@ export function installTime(): void {
   onKept((k) => {
     // still playing over Time (played to its end, not yet closed): Time takes it when it is shown
     if (ui.view !== 'time' || playerOpen() || T.isTombstone(k) || k.how === null || k.id !== lastPlayed()) return;
+    // Time's own write (its notes): nothing to select again, nothing redrawn under the typing
+    if (k === mine) return;
     taken = k.id;
     page = { kind: 'label', head: k.id, one: k };
     void reload(true).then(revealLabel);
@@ -208,7 +212,7 @@ export function renderTime(): void {
     l.one = shown.find((x) => x.id === l.one?.id) ?? null;
   }
   // the place keeps its selection, so a return to it finds it as it was left
-  amend({ view: 'time', sel: label()?.head ?? null });
+  notePlace({ view: 'time', sel: label()?.head ?? null });
   $('timePlus').setAttribute('aria-expanded', String(page?.kind === 'catalog' || page?.kind === 'practice'));
   renderSheet();
 }
@@ -348,6 +352,24 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       figure.appendChild(timeEl('span', 'of', `${asked ? `of ${asked}, ` : ''}${s.how}`));
   }
   sheet.appendChild(figure);
+  // what you would say about it: its notes, written here (several paragraphs; kept as it is left)
+  if (s) {
+    const notes = notesField(s.notes ?? '', 'What you would say about it', false, (v) => {
+      amend(s.id, (k) => {
+        mine = k ? T.withNotes(k, v, Date.now()) : null;
+        return mine;
+      })
+        .then((next) => {
+          if (!next) return;
+          shownSessions = shownSessions.map((x) => (x.id === next.id ? next : x));
+          shown = shown?.map((x) => (x.id === next.id ? next : x)) ?? null;
+          if (l.one?.id === next.id) l.one = next;
+        })
+        .catch((err: unknown) => fail('keep these notes', err));
+    });
+    notes.classList.add('sessionnotes');
+    sheet.appendChild(notes);
+  }
   if (!s) {
     // the group's own stretch of time, zoomed until its sessions are labelled apart, down the
     // sheet: the same line, ruler and labels (Time's line is one renderer); a label narrows the sheet

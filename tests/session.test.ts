@@ -78,3 +78,21 @@ test('interrupted is final: a paused session is still written, so it is never fo
     assert.equal(T.stale(s, now + 1000), false);
   }
 });
+
+test('notes: written with the session, trimmed; empty, none; what the player writes keeps them', () => {
+  const { S, L, want } = play();
+  const s = T.close(T.reach(T.start(S, 'score:sit', L.item, want, 1000, 0), 61_000, 60), 61_000, 'stopped');
+  const noted = T.withNotes(s, '  A quiet one.\n\nBirds outside.  ', 90_000);
+  assert.equal(noted.notes, 'A quiet one.\n\nBirds outside.');
+  assert.equal(noted.written, 90_000);
+  assert.equal('notes' in T.withNotes(noted, '   ', 95_000), false, 'emptied, it has none');
+  // resumed after the notes were written: the player's copy is older; what it writes keeps them
+  const resumed = T.close(T.reach(T.begin(s, 100_000, 60), 160_000, 120), 160_000, 'stopped');
+  const kept = T.withKeptNotes(resumed, noted);
+  assert.equal(kept.notes, 'A quiet one.\n\nBirds outside.');
+  assert.equal(kept.stretches.length, 2);
+  // the player's copy had notes since emptied on Time: they do not come back
+  const emptied = T.withNotes(noted, '', 170_000);
+  assert.equal('notes' in T.withKeptNotes({ ...resumed, notes: 'old' }, emptied), false);
+  assert.equal(T.withKeptNotes(resumed, undefined).stretches.length, 2, 'a new session is written whole');
+});

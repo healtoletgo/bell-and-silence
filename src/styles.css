@@ -3058,3 +3058,10 @@ body::before {
   overflow-y: auto;
   min-height: 0;
 }
+
+/* a session's notes, under its figure: as wide as the sheet, a little room around */
+.sheet.session .sessionnotes {
+  display: block;
+  width: 100%;
+  margin: 4px 0 8px;
+}

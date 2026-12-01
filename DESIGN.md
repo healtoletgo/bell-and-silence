@@ -1736,7 +1736,7 @@ what the kernel cannot already say.
 
 ## Records (outside the score grammar)
 
-- **Session** `{id, of, name, played, objects, want, tz, stretches: [{at, to, wall}], how}`.
+- **Session** `{id, of, name, played, objects, want, tz, stretches: [{at, to, wall}], how, notes?}`.
   `of` is the score's id (it may be deleted later: the session stays whole); `name` its name then;
   `played` the layout Play made (its `Item` tree), each moment with its `choice` (the line of text,
   picture or sound chosen for it: the value, not an index into a list that may change; a built-in
@@ -1747,6 +1747,11 @@ what the kernel cannot already say.
   (Close before the end) or **interrupted**. Time played = Σ(to − at): a pause is between
   stretches and is not counted; silence inside a stretch is practice; what End skips is not played
   (drawn outlined: the potential not taken).
+- **Who writes what:** the player writes a session's stretches and `how`, Time its `notes` (what you
+  wrote about it); each changes only its own, in one step (read, change, write), so neither undoes
+  the other. `written` is both the open session's heartbeat and the clock of "the later write
+  wins": notes written move it (tolerable: an open session is judged stale only at launch). A merge
+  takes a session whole, so notes written on another device lose to a later write here (known).
 - **What changes in a session:** stretches are appended and `how` is the last written, while it is
   the open session (Resume after Close continues it and makes it open again). It is final when the
   next session begins. Delete leaves a tombstone `{id, deleted}` from the first day, so a later merge
