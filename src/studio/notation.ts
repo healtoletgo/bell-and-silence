@@ -497,9 +497,16 @@ export function renderNotation(v: View): Geometry {
             : word === 'end'
               ? 'translate(-100%, -0.5lh)'
               : 'translate(-50%, -0.5lh)'
-          : 'translate(-100%, -0.5lh)',
+          : // down, the start's word and time hang from the first edge (tops aligned), the end's
+            // stand on the last (bottoms aligned)
+            word === 'start'
+            ? 'translate(-100%, 0)'
+            : word === 'end'
+              ? 'translate(-100%, -100%)'
+              : 'translate(-100%, -0.5lh)',
       );
       if (land && (word === 'start' || word === 'end')) s.st.classList.add(word);
+      if (!land && (word === 'start' || word === 'end')) s.st.classList.add('stacked');
     }
   };
   const ownName = (ann: HTMLElement, r: Row): void => {

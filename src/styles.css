@@ -2629,6 +2629,11 @@ button.csectitle:hover {
 .stamp.endshort[data-word]::before {
   color: var(--warn);
 }
+/* down, Start and End are a word over a time, together framing the score's first and last edges */
+.stamp.stacked[data-word]::before {
+  position: static;
+  display: block;
+}
 /* across, Start and its time read from the score's first edge, End and its time back to its last */
 .stamp.start,
 .stamp.start[data-word]::before {
