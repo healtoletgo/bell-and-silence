@@ -1,5 +1,6 @@
 // The shell's side of src/native.ts: three messages from the page, and one back to it.
-// - playing: the session, shown as a Live Activity (Lock Screen and Dynamic Island)
+// - playing: the session, shown as a Live Activity (Lock Screen and Dynamic Island); the screen is
+//   kept awake while it plays
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
 // - bell: a bell's sound (WAV), kept and passed on to the watch
 // - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
@@ -8,6 +9,7 @@
 import ActivityKit
 import Capacitor
 import Foundation
+import UIKit
 import WatchConnectivity
 
 @objc(NativePlugin)
@@ -51,6 +53,9 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     // ---------- the session, as a Live Activity ----------
     @objc func playing(_ call: CAPPluginCall) {
         let state = call.getObject("state")
+        // the screen stays awake while a practice plays (the web view's own wake lock is not to be relied on)
+        let awake = (state?["state"] as? String) == SessionState.playing.rawValue
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
         guard #available(iOS 16.2, *) else { return call.resolve() }
         let before = shown
         shown = Task {

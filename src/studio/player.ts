@@ -1,6 +1,7 @@
 // The player: the scene (scene.ts: an image, or Rolling hills before any), the words over it
 // (legible.ts), the controls, and the clock that runs the practice.
 
+import { stayAwake } from '../awake.ts';
 import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
@@ -181,6 +182,8 @@ async function openPlayer(from: Left): Promise<void> {
 function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number): void {
   if (state === 'playing') p.toldComplete = false;
   playing({ id: p.id, name: K.displayName(S, p.id), state, at, length: p.L.length });
+  // the screen stays awake only while it plays
+  stayAwake(state === 'playing');
 }
 
 /** The position in the practice: off the clock while playing, held while paused. */
@@ -543,6 +546,7 @@ function stopPlayer(silent: boolean): void {
   if (!p) return;
   player = null;
   playing(null);
+  stayAwake(false);
   clearInterval(p.tick);
   clearInterval(p.hiddenTick);
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)

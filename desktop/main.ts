@@ -52,10 +52,6 @@ Menu.setApplicationMenu(
 app.setName('Bell & Silence');
 void app.whenReady().then(() => {
   open();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) open();
-  });
 });
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+// one window is the app: closing it quits, on macOS too (not left running with no window)
+app.on('window-all-closed', () => app.quit());
