@@ -139,9 +139,9 @@
       <h2>Buttons</h2>
       <div class="rules">
         <p>
-          <b>Filled</b>: a 56 px circle in <code>--button</code> with a 26 px icon in <code>--sage-ink</code>, for what
-          a screen is for: Play in the practice editor and + floating over its score; Pause in the player. Nothing else
-          is filled.
+          <b>Filled</b>: a 44 px circle (a button's size) in <code>--button</code> with a 24 px icon in
+          <code>--sage-ink</code>, for what a screen is for: Play in the practice editor and + floating over its score;
+          Pause in the player. Nothing else is filled.
         </p>
         <p>
           <b>Secondary</b>: a 24 px icon in a 44 px target, no fill, a halo on hover. Back, Close, and a sheet’s
@@ -401,8 +401,9 @@
           <td>Duration</td>
           <td>
             How long it lasts, typed as it is shown: <code>20m</code>, <code>1h 30m</code>; a range <code>5–10m</code>,
-            chosen by chance each time; or <code>fill</code>. Each kind takes some of these: ▾ beside the value lists
-            them. A practice of a range lasts a different time each time it is played.
+            chosen by chance each time; or fill (∞). Each kind takes some of these: ▾ beside the value lists the forms
+            of a time, and ∞ at the pill's end is fill, as on Repeat. A practice of a range lasts a different time each
+            time it is played.
           </td>
         </tr>
         <tr>
@@ -415,7 +416,10 @@
         </tr>
         <tr>
           <td>Fill</td>
-          <td>A duration that takes whatever time is left.</td>
+          <td>
+            Whatever room is left, shown ∞: a duration that takes the time that is left, or a repeat as many times as
+            fit. One word, one control (the ∞ at a pill's end) for both.
+          </td>
         </tr>
         <tr>
           <td>Catalog</td>

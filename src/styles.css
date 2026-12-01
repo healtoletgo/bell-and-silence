@@ -2574,9 +2574,6 @@ button.csectitle:hover {
 .durforms .menu button[aria-checked="true"]::after {
   content: " ✓";
 }
-.fillpill {
-  padding: 0 4px 0 16px;
-}
 /* the start and the end say so above their times */
 .stamp[data-word]::before {
   /* above its time, taking no room: the times line up with their items whether or not they say so */

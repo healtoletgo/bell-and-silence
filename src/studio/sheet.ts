@@ -836,6 +836,18 @@ function stepper(
   return d;
 }
 /**
+ * A pill's ∞: fill, the room that is left (a duration's or a repeat's), at its top end. Pressed, it
+ * says what it is and how to leave it; leaving keeps what is shown now, as a time or a count.
+ */
+function fillSegment(box: HTMLElement, on: boolean, said: string, leave: string, toggle: () => void): void {
+  const b = el('button', 'infinity', '∞');
+  b.type = 'button';
+  b.title = on ? `${said} (tap for ${leave})` : said;
+  b.setAttribute('aria-pressed', String(on));
+  b.addEventListener('click', toggle);
+  box.appendChild(b);
+}
+/**
  * A property as one pill (pill.ts); a faint tick marks where it was built, once it is changed; its
  * dot (changed) sits after it.
  */
@@ -956,20 +968,24 @@ function durationEditor(c: Ctx): void {
     c.row('Duration', ['duration'], timeEl('span', 'lenfixed', K.fmtRange(K.range(S, c.id)))).classList.add('line');
     return;
   }
-  // fill → a time starts from the time it is laid out at
-  const laid = laidOut(c.path)?.len ?? K.range(S, c.id).min;
+  // fill → a time starts from the time it is laid out at (none: nothing lays it out, a piece opened alone)
+  const laid = laidOut(c.path)?.len ?? null;
   c.row('Duration', ['duration'], durationPill(c.kind, len, set, laid)).classList.add('line');
 }
 /**
- * The Duration pill: − value ▾ +, the value typed in its one notation (20m, 5–10m, fill); ▾ chooses
- * its form, each with the value it would become; − and + step it (a range moves whole). `laid` is the
- * time it is laid out at, where fill turned into a time starts.
+ * The Duration pill: − value ▾ + ∞, as Repeat's is. The value is typed in its one notation (20m,
+ * 5–10m, fill or ∞); ▾ chooses the form of a time, each with the value it would become; − and +
+ * step it (a range moves whole); ∞ is fill, showing what it fills now, as Repeat's shows the count
+ * that fits. `laid` is the time it is laid out at (null: nothing lays it out), where leaving fill
+ * starts.
  */
-function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, laid: number): HTMLElement {
+function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, laid: number | null): HTMLElement {
   const hint = K.durationHint(kind);
   const inp = el('input', 'durin');
   inp.type = 'text';
-  inp.value = K.fmtDuration(len);
+  // fill shows what it fills now, as a time; '…' when nothing lays it out
+  const asShown = len === 'fill' ? (laid == null ? '…' : K.fmtSeconds(Math.round(laid))) : K.fmtDuration(len);
+  inp.value = asShown;
   inp.setAttribute('aria-label', 'Duration');
   inp.title = hint;
   // a steady width, so − and + stay put as it changes (only a long value widens it)
@@ -978,20 +994,25 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   };
   fit();
   inp.addEventListener('input', fit);
+  inp.addEventListener('focus', () => {
+    // typed in, what was asked for: ∞ for fill
+    if (len === 'fill') inp.value = '∞';
+    inp.select();
+  });
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') inp.blur();
   });
   inp.addEventListener('change', () => {
     const v = K.parseDuration(inp.value);
     if (!v || !K.takesDuration(kind, v) || (v !== 'fill' && v.max <= 0)) {
-      inp.value = K.fmtDuration(len);
+      inp.value = asShown;
       toast(`${sentence(kind).slice(0, -1)}: try ${hint}.`);
       return;
     }
     set(v);
   });
-  const from = len === 'fill' ? Math.max(60, Math.ceil(laid / 60) * 60) : len.min;
-  const FORM: Record<K.DurationForm, () => { label: string; v: Duration; now: boolean }> = {
+  const from = len === 'fill' ? Math.max(60, Math.round((laid ?? 0) / 60) * 60) : len.min;
+  const FORM: Record<Exclude<K.DurationForm, 'fill'>, () => { label: string; v: Duration; now: boolean }> = {
     exact: () => ({
       label: `Exactly ${K.fmtSeconds(from)}`,
       v: { min: from, max: from },
@@ -1001,9 +1022,11 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
       const v = len !== 'fill' && len.min < len.max ? len : { min: from, max: from + durationStep(from, true) };
       return { label: `Between ${K.fmtRange(v)}`, v, now: len !== 'fill' && len.min < len.max };
     },
-    fill: () => ({ label: kind === 'score' ? 'Fill (a piece)' : 'Fill', v: 'fill', now: len === 'fill' }),
   };
-  const forms = K.KIND[kind].durations.map((f) => FORM[f]());
+  // ▾ is the forms of a time; fill is the ∞
+  const forms = K.KIND[kind].durations
+    .filter((f) => f !== 'fill')
+    .map((f) => FORM[f as Exclude<K.DurationForm, 'fill'>]());
   const choose = moreMenu(
     forms.map((f) => ({ label: f.label, title: f.label, can: true, current: f.now, run: () => set(f.v) })),
     'choose',
@@ -1015,23 +1038,24 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   field.append(inp, timeEl('span', 'durshow', inp.value));
   const value = el('span', 'durvalue');
   value.append(field, choose);
-  if (len === 'fill') {
-    // nothing to step: the word alone
-    const box = el('div', 'stepper fillpill');
-    box.appendChild(value);
-    return box;
-  }
-  const width = len.max - len.min;
-  const down = len.min - durationStep(len.min, false);
-  return stepper(
+  // with ∞, − and + leave it for a time, a step shorter or longer than it fills now
+  const at = len === 'fill' ? { min: from, max: from } : len;
+  const width = at.max - at.min;
+  const down = at.min - durationStep(at.min, false);
+  const box = stepper(
     value,
     down >= 5 ? () => set({ min: down, max: down + width }) : null,
     () => {
-      const up = len.min + durationStep(len.min, true);
+      const up = at.min + durationStep(at.min, true);
       set({ min: up, max: up + width });
     },
     ['Shorter', 'Longer'],
   );
+  if (K.KIND[kind].durations.includes('fill'))
+    fillSegment(box, len === 'fill', K.fillSaid(kind), 'a time', () =>
+      set(len === 'fill' ? { min: from, max: from } : 'fill'),
+    );
+  return box;
 }
 /** Choices: the list one is chosen from each time. Texts are lines; images and sounds are files. */
 function choicesEditor(c: Ctx): void {
@@ -1184,12 +1208,10 @@ function repeatEditor(c: Ctx): void {
     () => set(now + 1),
     ['Fewer times', 'More times'],
   );
-  const all = el('button', 'infinity', '∞');
-  all.type = 'button';
-  all.title = rep === 'fill' ? 'As many as fit (tap for a count)' : 'As many as fit';
-  all.setAttribute('aria-pressed', String(rep === 'fill'));
-  all.addEventListener('click', () => set(rep === 'fill' ? null : 'fill'));
-  box.appendChild(all);
+  // leaving ∞ keeps the count that fits now
+  fillSegment(box, rep === 'fill', 'As many as fit', 'a count', () =>
+    set(rep === 'fill' ? (now <= 1 ? null : now) : 'fill'),
+  );
   c.row('Repeat', ['repeat'], box, said).classList.add('line');
 }
 
