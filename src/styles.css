@@ -1514,7 +1514,9 @@ body.dragging {
   border-radius: 0 999px 999px 0;
   background: none;
   color: var(--muted);
-  font-size: var(--t-lead);
+  /* ∞ as large as the count beside it (see .inf) */
+  font-size: calc(var(--t-lead) * var(--inf-scale));
+  line-height: 1;
   cursor: pointer;
 }
 .stepper .infinity[aria-pressed="true"] {
@@ -2475,6 +2477,16 @@ button.csectitle:hover {
   letter-spacing: 0.02em;
 }
 
+/* ∞ is a count, like 3: as large as a numeral beside it (the font draws the sign at x-height); one
+   scale for every ∞ shown (a typed field shows its text as typed) */
+:root {
+  --inf-scale: 1.45;
+}
+.inf {
+  font-size: calc(1em * var(--inf-scale));
+  line-height: 0;
+}
+
 /* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
 /* Home's corner: Undo, How it works, and day or night */
 .home > .homebar {
@@ -2883,8 +2895,9 @@ body::before {
   color: var(--ink);
 }
 
-/* Time's line (studio/timeline.ts): days, Now, and the sessions on it */
+/* Time's line (studio/timeline.ts): the ruler (dates, hours), Now, and the sessions on it */
 .tday,
+.thour,
 .tnow {
   text-align: right;
   position: absolute;
@@ -2898,11 +2911,10 @@ body::before {
   color: var(--select);
   font-weight: 500;
 }
-.tdot.solid {
-  fill: var(--sage);
-}
-.tdot.sel {
-  fill: var(--select);
+/* the hours are the ruler's quieter words: the date is what places a day */
+.thour {
+  font-size: var(--t-caption);
+  opacity: 0.8;
 }
 .tempty {
   position: absolute;
@@ -2939,4 +2951,42 @@ body::before {
   font-weight: 300;
   font-size: var(--t-note);
   color: var(--muted);
+}
+
+/* a group's sheet: its sessions, one row each (their name only when they differ), when and how long */
+.slist {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+.srow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.srow:hover {
+  background: var(--hover-ground);
+}
+.srow .sname {
+  flex: 1;
+}
+.srow .sat {
+  color: var(--muted);
+  flex: 1;
+}
+.srow .sname + .sat {
+  flex: none;
+}
+.srow .splayed {
+  margin-left: auto;
+  font-family: var(--f-display);
 }

@@ -703,7 +703,7 @@ export function renderNotation(v: View): Geometry {
     }
     svg.appendChild(path);
     // a count asked for that the time cannot hold says how many do fit, out of it
-    const lb = el(
+    const lb = timeEl(
       'div',
       `replabel${once ? ' faint' : ''}`,
       skip ? 'skipped' : rep === 'fill' ? times(fits.said) : fewer ? `${fits.said} of ${times(rep)}` : times(rep),

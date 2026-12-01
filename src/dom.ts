@@ -84,14 +84,15 @@ export function $<K extends Id>(id: K): ElementOf<K> {
 export function setTime(node: HTMLElement, text: string): void {
   node.textContent = '';
   // a unit letter follows a digit and ends the part: 1h 30m, 0m:05s, 10–20m; am/pm follows one too (7:30am)
-  // a range's dash is set quieter too, so it is not read as a minus
-  const parts = text.split(/((?<=\d)(?:[hms](?![a-z])|am|pm)|–)/);
+  // a range's dash is set quieter too, so it is not read as a minus; ∞ is a count like 3, drawn as
+  // large as a numeral (the font's sign sits small, at the height of a lowercase letter)
+  const parts = text.split(/((?<=\d)(?:[hms](?![a-z])|am|pm)|–|∞)/);
   parts.forEach((p, i) => {
     if (!p) return;
     if (i % 2) {
       const u = document.createElement('span');
       // a range is drawn from one end to the other: its dash is an arrow (typed, it stays a dash)
-      u.className = p === '–' ? 'dash' : 'u';
+      u.className = p === '–' ? 'dash' : p === '∞' ? 'inf' : 'u';
       u.textContent = p === '–' ? '→' : p;
       node.appendChild(u);
     } else node.appendChild(document.createTextNode(p));

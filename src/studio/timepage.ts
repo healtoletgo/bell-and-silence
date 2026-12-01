@@ -12,17 +12,25 @@ import { openScore } from './edit.ts';
 import { landscape, renderNotation } from './notation.ts';
 import { moreMenu } from './sheet.ts';
 import { pushUndo, S } from './store.ts';
-import { daySaid, drawTimeline } from './timeline.ts';
+import { daySaid, drawTimeline, groupSaid, whenSaid } from './timeline.ts';
 import { render, ui } from './ui.ts';
 
 /** What Time shows, read from the store when it opens and after a change. */
 let shownSessions: T.Session[] = [];
-let shown: T.Session | null = null;
+/** The label selected, by its first session's id: its group is taken from each drawing, so a turn
+ * that draws the labels differently never leaves a selection no label shows (gone, the sheet closes) */
+let selHead: string | null = null;
+/** That label's sessions, as last drawn (one session is a group of one) */
+let shown: readonly T.Session[] | null = null;
+/** One of them, picked from the group's sheet: the sheet narrows to it */
+let one: T.Session | null = null;
 
 /** Open Time: read the sessions, then draw them, Now (the latest) in view. */
 export function openTime(): void {
   ui.view = 'time';
+  selHead = null;
   shown = null;
+  one = null;
   reload(true);
 }
 /** Drawn again at a new size (turned, or the window resized): the same selection, and the same moment
@@ -84,96 +92,160 @@ export function renderTime(): void {
   const across = landscape.matches;
   drawnAcross = across;
   drawnDayPx = Math.max(600, across ? scroller.clientWidth : scroller.clientHeight);
-  nowAt = drawTimeline({
+  const drawn = drawTimeline({
     box: $('timeNotation'),
     scroller,
     sessions: shownSessions,
     now: Date.now(),
-    sel: shown?.id ?? null,
+    selHead,
+    one: one?.id ?? null,
     across,
     // a day is about a screen along the line
     dayPx: drawnDayPx,
-    pick: (s) => {
-      shown = s.id === shown?.id ? null : s;
+    // picked again, the label is let go; picked while one of it is open, the sheet returns to it
+    pick: (head) => {
+      selHead = head === selHead && !one ? null : head;
+      one = null;
       render();
     },
   });
+  nowAt = drawn.nowAt;
+  shown = drawn.groups.find((g) => g[0]?.id === selHead) ?? null;
+  if (!shown) selHead = null;
+  if (one && !shown?.some((x) => x.id === one?.id)) one = null;
   renderSessionSheet();
 }
 
-/** A session's sheet: when, how long, what was asked, how it ended, its score, and what played. */
+/**
+ * The sheet of what is selected: one sheet for a session or a group of them. Its head names them,
+ * says when and how long they played; a session's body draws what played, a group's lists its
+ * sessions, and picking one narrows the sheet to it (Back returns to the group).
+ */
 function renderSessionSheet(): void {
   const sheet = $('timeSheet');
-  const s = shown;
-  sheet.classList.toggle('open', !!s);
-  sheet.hidden = !s;
-  $('time').classList.toggle('paneled', !!s);
-  if (!s) return;
+  const g = shown;
+  sheet.classList.toggle('open', !!g);
+  sheet.hidden = !g;
+  $('time').classList.toggle('paneled', !!g);
+  if (!g) return;
+  const s = one ?? (g.length === 1 ? g[0] : undefined);
+  const these = s ? [s] : g;
+  const said = groupSaid(these);
   sheet.textContent = '';
   sheet.classList.add('session');
   const head = el('div', 'shead');
+  if (s && g.length > 1)
+    head.appendChild(
+      iconButton('back', 'Back to the group', () => {
+        one = null;
+        render();
+      }),
+    );
   head.append(
-    el('h3', '', s.name),
+    el('h3', '', said.name || said.count),
     moreMenu([
-      { label: 'Delete', title: `Delete this session of ${s.name}`, can: true, run: () => del(s), danger: true },
+      {
+        label: s ? 'Delete' : `Delete ${said.count}`,
+        title: s ? `Delete this session of ${s.name}` : `Delete these ${said.count}`,
+        can: true,
+        run: () => del(these),
+        danger: true,
+      },
     ]),
     iconButton('close', 'Close', () => {
-      shown = null;
+      selHead = null;
+      one = null;
       render();
     }),
   );
   sheet.appendChild(head);
-  // when: the day said as a person says it, and the time
-  sheet.appendChild(
-    timeEl('p', 'swhen', `${daySaid(T.startedAt(s), Date.now())}, ${K.fmtCivil(new Date(T.startedAt(s)))}`),
-  );
-  // how long, as one figure; what was asked, and how it ended, only when it did not end as asked
+  sheet.appendChild(timeEl('p', 'swhen', whenSaid(these, Date.now())));
+  // how long, as one figure; a session's ask and ending only when it did not end as asked (a
+  // group's count is its label's and its list's to say)
   const figure = el('div', 'sfigure');
-  figure.appendChild(timeEl('span', 'played', K.fmtSeconds(T.timePlayed(s))));
-  const asked = Number.isFinite(s.want.max)
-    ? s.want.min === s.want.max
-      ? K.fmtSeconds(s.want.min)
-      : K.fmtRange(s.want)
-    : null;
-  if (s.how === 'stopped' || s.how === 'interrupted')
-    figure.appendChild(timeEl('span', 'of', `${asked ? `of ${asked}, ` : ''}${s.how}`));
+  figure.appendChild(timeEl('span', 'played', said.played));
+  if (s) {
+    const asked = Number.isFinite(s.want.max)
+      ? s.want.min === s.want.max
+        ? K.fmtSeconds(s.want.min)
+        : K.fmtRange(s.want)
+      : null;
+    if (s.how === 'stopped' || s.how === 'interrupted')
+      figure.appendChild(timeEl('span', 'of', `${asked ? `of ${asked}, ` : ''}${s.how}`));
+  }
   sheet.appendChild(figure);
-  // what played, down the sheet: solid where it played, outlined where it did not
-  const canvas = el('div', 'canvas played');
-  const notation = el('div', 'notation');
-  canvas.appendChild(notation);
-  sheet.appendChild(canvas);
-  renderNotation({
-    store: storeOf(s.objects),
-    layout: layoutOf(T.playedPart(s)),
-    box: notation,
-    scroller: canvas,
-    sel: null,
-    want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
-    stamp: K.fmtClock,
-    form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
-    across: false,
-  });
-  // the practice itself, while it is there
-  if (K.get(S, s.of)) {
-    const open = el('button', 'sopen', `Open ${s.name}`) as HTMLButtonElement;
+  if (!s) {
+    // the group's sessions, in the order they were: when, and how long, as the head says them
+    const list = el('div', 'slist');
+    const now = Date.now();
+    // across midnight, each row says its day too, so 11:50pm and 12:10am are not read as one evening
+    const days = new Set(g.map((x) => daySaid(T.startedAt(x), now))).size > 1;
+    for (const x of [...g].sort((a, b) => T.startedAt(a) - T.startedAt(b))) {
+      const row = el('button', 'srow') as HTMLButtonElement;
+      row.type = 'button';
+      if (!said.name) row.appendChild(el('span', 'sname', x.name));
+      row.append(
+        timeEl(
+          'span',
+          'sat',
+          `${days ? `${daySaid(T.startedAt(x), now)}, ` : ''}${K.fmtCivil(new Date(T.startedAt(x)))}`,
+        ),
+        timeEl('span', 'splayed', K.fmtSeconds(T.timePlayed(x))),
+      );
+      row.addEventListener('click', () => {
+        one = x;
+        render();
+      });
+      list.appendChild(row);
+    }
+    sheet.appendChild(list);
+  } else {
+    // what played, down the sheet: solid where it played, outlined where it did not
+    const canvas = el('div', 'canvas played');
+    const notation = el('div', 'notation');
+    canvas.appendChild(notation);
+    sheet.appendChild(canvas);
+    renderNotation({
+      store: storeOf(s.objects),
+      layout: layoutOf(T.playedPart(s)),
+      box: notation,
+      scroller: canvas,
+      sel: null,
+      want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
+      stamp: K.fmtClock,
+      form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
+      across: false,
+    });
+  }
+  // the practice itself, while it is there: a session's, or a group's when they all played one
+  const of = these[0]?.of;
+  if (of && these.every((x) => x.of === of) && K.get(S, of)) {
+    const open = el('button', 'sopen', `Open ${these[0]?.name ?? ''}`) as HTMLButtonElement;
     open.type = 'button';
-    open.addEventListener('click', () => openScore(s.of));
+    open.addEventListener('click', () => openScore(of));
     sheet.appendChild(open);
   }
 }
-/** Delete a session: its tombstone is kept, and Undo keeps it again. */
-function del(s: T.Session): void {
-  shown = null;
-  forget(s.id, Date.now())
+/** Delete sessions: their tombstones are kept, and Undo keeps them again. */
+function del(these: readonly T.Session[]): void {
+  const now = Date.now();
+  const ids = new Set(these.map((x) => x.id));
+  // the label loses them: what is left of it stays selected (a group of one is a session), else the
+  // sheet closes; the next drawing takes the label again by its first session
+  const left = [...(shown ?? [])].filter((x) => !ids.has(x.id)).sort((a, b) => T.startedAt(a) - T.startedAt(b));
+  selHead = left[0]?.id ?? null;
+  one = null;
+  Promise.all(these.map((x) => forget(x.id, now)))
     .then(() => {
-      shownSessions = shownSessions.filter((x) => x.id !== s.id);
-      pushUndo(`Deleted ${s.name}, ${K.fmtCivil(new Date(T.startedAt(s)))}.`, () => {
-        // brought back as a write later than its tombstone, so a merge keeps it (DESIGN.md, merge)
-        keep({ ...s, written: Date.now() })
+      shownSessions = shownSessions.filter((x) => !ids.has(x.id));
+      render();
+      const said = groupSaid(these);
+      pushUndo(`Deleted ${said.count || said.name}, ${whenSaid(these, Date.now())}.`, () => {
+        // brought back as writes later than their tombstones, so a merge keeps them (DESIGN.md, merge)
+        Promise.all(these.map((x) => keep({ ...x, written: Date.now() })))
           .then(() => reload())
-          .catch((err: unknown) => fail('keep the session again', err));
+          .catch((err: unknown) => fail('keep the sessions again', err));
       });
     })
-    .catch((err: unknown) => fail('delete this session', err));
+    .catch((err: unknown) => fail('delete the sessions', err));
 }

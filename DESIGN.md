@@ -1786,13 +1786,36 @@ what the kernel cannot already say.
 - **Time's line is proportional** (Shawn and orin, 2026-12-01, replacing days as the score's
   boxes): a position on it is a moment, not an order, so it is its own renderer (`timeline.ts`),
   drawn in the score's ink, time typography and two forms. A day is about a screen along it (the
-  scale is one number: a week or a month later is another number, not another mode). Midnight is a
-  tick with the day's name (Today, Yesterday, Mon Nov 30) on the time side; Now is a mark; the line
-  is ink before Now and faint after it (the line's potential only: an occurrence is drawn outlined,
-  never faint). A session is a solid dot where it began and a stroke as long as it played, its name
-  and civil time beside it on two lines (no separator); labels near each other take the next lane.
+  scale is one number: a week or a month later is another number, not another mode). Now is a
+  mark; the line is ink before Now and faint after it (the line's potential only: an occurrence is
+  drawn outlined, never faint).
+- **The line is a ruler** (Shawn and orin, 2026-12-01): each hour a small tick; every 3, 6 or 12
+  hours (the finest that leaves room for its words at the scale) a longer one named by the clock
+  (6am, `fmtCivil`); midnight longest, named by its date (Mon Nov 30, as `daySaid` says a date), on
+  the time side; at a scale where even 12 hours has no room, only dates are named, and below 8px an
+  hour the hour ticks go. Hours follow the local clock (a day of 23 or 25 hours is drawn as it was). The
+  line names dates, never Today or Yesterday; the session sheet, which speaks to a person, does.
+- **A session is what it played:** each stretch a thicker stroke along the line from its wall
+  instant, as long as it played (a pause leaves the line thin between them); never shorter than
+  3px, the same stroke, so a short session is not read as one of the ruler's ticks. No dot, no icon.
+- **Two passes, each deciding one thing:** *tracks* by overlap in time only (longest first, each on
+  the nearest track where it overlaps nothing; the line is track 0, the others beside it on the
+  descriptive side), so two devices at once are both drawn; *labels* by distance only, across
+  tracks: a session beginning within a label's room of the last label joins it. One label, one
+  sheet and one selection all take a **group** (a single session is a group of one). A label says
+  the name they share in name type, else the count; then the count (when there is a name) and the
+  time played, in time type: Sit / 20s; Sit / 12 sessions 6m; 5 sessions / 14m. Never "·" (a
+  derived name's change) or "×" (a repeat's count). At a day's scale a minute is under a pixel:
+  sessions every minute draw as one stroke and only the label tells them apart (zoom separates).
 - Time's line is time itself, without end: it runs from edge to edge, and what is on it sits in the
   middle (a score's line is a closed interval: it begins and ends at its outer events).
+- The session sheet takes a group: its head names them (the shared name, or the count), says when
+  (Today, 1pm to 1:58pm) and the time played as the figure; a group's body lists its sessions (when,
+  how long; their names only when they differ), and picking one narrows the sheet to it, Back
+  returning to the group (a row says its day too when the group crosses midnight). Delete (⋯) takes
+  the group too ("Delete 30 sessions"), with Undo; Open takes it when its sessions all played one
+  practice. The selection is a label, kept by its first session and taken again from each drawing:
+  a turn that draws the labels differently never leaves a sheet naming a group no label shows.
 - A session's sheet is composed, not a table (Shawn, 2026-12-01): its practice's name; when, said as
   a person says it (Today, 11:38am); how long as one figure, with what was asked and how it ended
   only when it did not end as asked ("4s of 5m, stopped"); what played, down the sheet, solid where
@@ -1803,8 +1826,9 @@ what the kernel cannot already say.
   share the line's ink, the time typography, the two forms and the selection. No record kind among
   the score's kinds (a session cannot be placed).
 - The outlined form is ink, never sage (sage is selection).
-- **Scales** (later): day, week, month, year, behind one accessible control; past a day, a
-  day's sessions become one bar on the descriptive side whose length is time played; a range says
+- **Scales** (later): day, week, month, year, behind one accessible control; past a day, labels
+  group by distance as they do now (so a day's sessions share one label), and whether their strokes
+  are drawn as one bar of total time played is decided then, from the same groups; a range says
   sessions, time played, and days with practice. No current or longest streak: a streak exists to
   be broken (the brief's own §3.1), and days with practice says the same without a debt.
 
