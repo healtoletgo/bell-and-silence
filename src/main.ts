@@ -6,8 +6,11 @@ import { installNative } from './native.ts';
 import { installPages } from './pages.ts';
 import { installStudio } from './studio/index.ts';
 import { press } from './studio/player.ts';
+import { themeColor } from './theme.ts';
 
 installInstrument();
 installStudio();
 installPages();
 installNative({ press });
+// the colour at the top of the window, now the theme is known (the build writes Day's)
+themeColor();

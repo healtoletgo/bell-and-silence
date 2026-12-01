@@ -1643,6 +1643,8 @@ Verified: the Mac app opens on Home with every practice and no error. Not verifi
 app on Windows. Not yet: signing and notarising (the Mac app is signed ad hoc, so another Mac's
 Gatekeeper refuses it until it is notarised), an app icon (Electron's for now).
 
+**The title bar is the page's.** The window has no title bar of its own (macOS and Windows; Linux keeps its own). Its controls float over the page, and the page reads where they are by the web's own words, the Window Controls Overlay: `env(titlebar-area-*)` gives `--bar-left` and `--bar-right` (styles.css), the room every top bar keeps clear, 0 on the web and phones. One strip the size of the band moves the window (`app-region: drag`); whatever can be pressed or typed in does not. On Windows the controls' strip takes the colour at the top of the page, which the page says as `theme-color` (theme.ts `themeColor`, read from `--bg`, or the player's black while it covers the page); the shell only listens. Holes: the controls do not fade while a practice plays (the page has no standard word for "playing" the shell could hear), and an installed web app with `window-controls-overlay` has not been tried.
+
 ## The app icon (2026-11-30)
 The mark (two leaves and the gilded sun, src/mark.ts) is every icon: the favicon (build.ts) and,
 by scripts/icons.ts (`npm run icons`, ImageMagick), the iPhone, Apple Watch, Android (adaptive

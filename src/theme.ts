@@ -9,6 +9,23 @@ const KEY = 'bellsilence.theme';
 
 export const theme = (): Theme => (document.documentElement.dataset['theme'] === 'day' ? 'day' : 'night');
 
+/** What covers the page's top now (the player, while it shows); null: the page itself. */
+let cover: HTMLElement | null = null;
+/**
+ * Say the colour at the top of the window (theme-color, the web's word for it: a browser tints its
+ * bar with it, the desktop shell its window buttons' strip). It is read from what is there: the
+ * cover's background, else the page's (--bg); never a second list of colours. `from` covers the page
+ * (the player opening) or, null, uncovers it; called with no argument it says the colour again.
+ */
+export function themeColor(from?: HTMLElement | null): void {
+  if (from !== undefined) cover = from;
+  const c = cover
+    ? getComputedStyle(cover).backgroundColor
+    : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta && c && meta.content !== c) meta.content = c;
+}
+
 const listeners: (() => void)[] = [];
 /** Run after the theme changes (pictures drawn in it redraw). */
 export const onTheme = (f: () => void): void => {
@@ -24,6 +41,7 @@ export function setTheme(t: Theme): void {
   }
   const apply = (): void => {
     document.documentElement.dataset['theme'] = t;
+    themeColor();
     for (const f of listeners) f();
   };
   const doc = document as Document & { startViewTransition?: (f: () => void) => unknown };

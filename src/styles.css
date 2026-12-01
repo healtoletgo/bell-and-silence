@@ -137,6 +137,10 @@ input {
 /* Selection is sage, one look everywhere (DESIGN.md: Scales and colour jobs): a sage ring or edge on
    the ground below. Focus is the keyboard's place, not a choice: an ink ring. Gold is bells and changes. */
 :root {
+  /* the window's own controls, where an app draws its title bar itself (the desktop app: the web's
+     Window Controls Overlay): what a top bar must keep clear on its left and its right. 0 elsewhere. */
+  --bar-left: env(titlebar-area-x, 0px);
+  --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
   --sel-ground: color-mix(in srgb, var(--sage) 16%, transparent);
   /* a hovered control's ground: neutral, neither a choice nor a change */
   --hover-ground: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -625,8 +629,9 @@ td.acts {
   /* where the name's text begins (Back, the glyph and their gaps): the properties and notes start there too */
   --indent: 100px;
   min-width: 0;
-  padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 4px
-    max(var(--edge), env(safe-area-inset-left, 0px));
+  padding: calc(var(--edge) + env(safe-area-inset-top, 0px))
+    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+    max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
 }
 .ehead > .shead {
   position: static;
@@ -1654,6 +1659,11 @@ body.dragging {
   .ctop {
     padding-top: calc(4px + env(safe-area-inset-top, 0px));
   }
+  /* a side sheet's top right is under the window's controls where they sit on the right (Windows) */
+  .sheet > .shead,
+  .ctop > .shead {
+    padding-right: var(--bar-right);
+  }
 }
 
 .player {
@@ -1676,7 +1686,7 @@ body.dragging {
   color: var(--w-ink, #f7f2e6);
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
-  left: max(14px, env(safe-area-inset-left, 0px));
+  left: max(14px, env(safe-area-inset-left, 0px), var(--bar-left));
   z-index: 3;
 }
 .player canvas {
@@ -2379,7 +2389,7 @@ button.csectitle:hover {
 .home > .homebar {
   position: absolute;
   top: calc(12px + env(safe-area-inset-top, 0px));
-  right: 12px;
+  right: max(12px, var(--bar-right));
   z-index: 2;
   display: flex;
   gap: 2px;
@@ -2700,4 +2710,22 @@ details.bfold > summary:hover {
 /* a control with nothing to do just now: not shown, its place kept so what is beside it stays put */
 .vacant {
   visibility: hidden;
+}
+
+/* The title bar's band, where an app draws its own (the desktop app): one strip that moves the
+   window, under everything; what can be pressed or typed in stays pressed or typed in. Nothing on
+   the web or a phone, where the band has no height. */
+body::before {
+  content: "";
+  position: fixed;
+  left: env(titlebar-area-x, 0px);
+  top: env(titlebar-area-y, 0px);
+  width: env(titlebar-area-width, 0px);
+  height: env(titlebar-area-height, 0px);
+  z-index: 100;
+  pointer-events: none;
+  app-region: drag;
+}
+:is(button, input, select, textarea, a, label, [contenteditable], [tabindex]) {
+  app-region: no-drag;
 }

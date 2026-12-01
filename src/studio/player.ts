@@ -10,7 +10,7 @@ import { playing, type Wanted } from '../native.ts';
 import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
-import { circleAt, type Theme, theme } from '../theme.ts';
+import { circleAt, type Theme, theme, themeColor } from '../theme.ts';
 import { Breathing, session } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
@@ -153,6 +153,7 @@ async function openPlayer(from: Left): Promise<void> {
   clearTimeout(leaving);
   $('player').classList.remove('leaving');
   $('player').hidden = false;
+  themeColor($('player'));
   // each volume is offered where the practice has something for it: a breath that guides, a heart that beats
   const has = (kind: 'breath' | 'heart'): boolean =>
     L.events.some((e) => e.kind === kind && (kind === 'breath' ? K.breathOf(S, e.id) : K.heartOf(S, e.id)));
@@ -579,6 +580,7 @@ export function closePlayer(): void {
   }
   stopPlayer(false);
   const pl = $('player');
+  themeColor(null);
   pl.classList.add('leaving');
   clearTimeout(leaving);
   leaving = window.setTimeout(() => {
