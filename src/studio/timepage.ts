@@ -12,7 +12,10 @@ import { openScore } from './edit.ts';
 import { landscape, renderNotation } from './notation.ts';
 import { moreMenu } from './sheet.ts';
 import { pushUndo, S } from './store.ts';
-import { daySaid, drawTimeline, groupSaid, whenSaid } from './timeline.ts';
+import { drawTimeline, groupSaid, spans, whenSaid } from './timeline.ts';
+
+const DAY_MS = 86_400_000;
+
 import { render, ui } from './ui.ts';
 
 /** What Time shows, read from the store when it opens and after a change. */
@@ -175,30 +178,45 @@ function renderSessionSheet(): void {
   }
   sheet.appendChild(figure);
   if (!s) {
-    // the group's sessions, in the order they were: when, and how long, as the head says them
-    const list = el('div', 'slist');
-    const now = Date.now();
-    // across midnight, each row says its day too, so 11:50pm and 12:10am are not read as one evening
-    const days = new Set(g.map((x) => daySaid(T.startedAt(x), now))).size > 1;
-    for (const x of [...g].sort((a, b) => T.startedAt(a) - T.startedAt(b))) {
-      const row = el('button', 'srow') as HTMLButtonElement;
-      row.type = 'button';
-      if (!said.name) row.appendChild(el('span', 'sname', x.name));
-      row.append(
-        timeEl(
-          'span',
-          'sat',
-          `${days ? `${daySaid(T.startedAt(x), now)}, ` : ''}${K.fmtCivil(new Date(T.startedAt(x)))}`,
-        ),
-        timeEl('span', 'splayed', K.fmtSeconds(T.timePlayed(x))),
-      );
-      row.addEventListener('click', () => {
-        one = x;
+    // the group's own stretch of time, zoomed until its sessions are labelled apart, down the
+    // sheet: the same line, ruler and labels (Time's line is one renderer); a label narrows the sheet
+    const from = Math.min(...g.map(T.startedAt));
+    const to = Math.max(...g.flatMap((x) => spans(x).map((y) => y.to)));
+    const starts = g.map(T.startedAt).sort((a, b) => a - b);
+    const gap = Math.min(
+      ...starts
+        .slice(1)
+        .map((x, k) => x - (starts[k] ?? x))
+        .filter((x) => x > 0),
+      to - from,
+    );
+    const span = Math.max(to - from, 60_000);
+    // as tall as the room the sheet has, or taller (the sheet scrolls) until the closest two clear a
+    // label; a little line before and after, the ruler's words' room
+    const room = Math.max(260, sheet.clientHeight - 200);
+    const perMs = Math.min(Math.max((room - 120) / span, 56 / Math.max(gap, 1)), 6000 / span);
+    const pad = 60 / perMs;
+    const px = span * perMs + 120;
+    const canvas = el('div', 'canvas zoom');
+    const box = el('div', 'notation');
+    canvas.appendChild(box);
+    sheet.appendChild(canvas);
+    canvas.style.height = `${px}px`;
+    drawTimeline({
+      box,
+      scroller: canvas,
+      sessions: g,
+      now: Date.now(),
+      selHead: null,
+      one: null,
+      across: false,
+      dayPx: perMs * DAY_MS,
+      window: { from: from - pad, to: to + pad },
+      pick: (id) => {
+        one = g.find((x) => x.id === id) ?? null;
         render();
-      });
-      list.appendChild(row);
-    }
-    sheet.appendChild(list);
+      },
+    });
   } else {
     // what played, down the sheet: solid where it played, outlined where it did not
     const canvas = el('div', 'canvas played');

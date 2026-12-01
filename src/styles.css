@@ -1517,6 +1517,8 @@ body.dragging {
   /* ∞ as large as the count beside it (see .inf) */
   font-size: calc(var(--t-lead) * var(--inf-scale));
   line-height: 1;
+  /* the font draws ∞ below the middle of its line: raised by that much, it sits centred */
+  padding: 0 0 0.2em;
   cursor: pointer;
 }
 .stepper .infinity[aria-pressed="true"] {
@@ -2953,40 +2955,8 @@ body::before {
   color: var(--muted);
 }
 
-/* a group's sheet: its sessions, one row each (their name only when they differ), when and how long */
-.slist {
-  display: flex;
-  flex-direction: column;
+/* a group's sheet: its own stretch of the line, zoomed, its full height (the sheet scrolls, not it) */
+.sheet.session .canvas.zoom {
+  overflow: visible;
   margin-top: 8px;
-}
-.srow {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.srow:hover {
-  background: var(--hover-ground);
-}
-.srow .sname {
-  flex: 1;
-}
-.srow .sat {
-  color: var(--muted);
-  flex: 1;
-}
-.srow .sname + .sat {
-  flex: none;
-}
-.srow .splayed {
-  margin-left: auto;
-  font-family: var(--f-display);
 }

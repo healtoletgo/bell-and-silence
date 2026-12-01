@@ -26,6 +26,9 @@ export interface Line {
   across: boolean;
   /** how long a day is along the line, in pixels: the scale (a day, a week... are other numbers) */
   dayPx: number;
+  /** only this stretch of time (a group's, zoomed in its sheet); else from the day before the first
+   * session to the day after Now */
+  window?: { from: number; to: number };
   /** a label picked, by its first session's id */
   pick: (head: string) => void;
 }
@@ -77,8 +80,8 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   box.textContent = '';
   // from the day before the first session to the day after Now
   const first = Math.min(v.now, ...v.sessions.map(T.startedAt));
-  const start = midnight(first) - DAY_MS;
-  const end = midnight(v.now) + 2 * DAY_MS;
+  const start = v.window?.from ?? midnight(first) - DAY_MS;
+  const end = v.window?.to ?? midnight(v.now) + 2 * DAY_MS;
   const at = (ms: number): number => ((ms - start) / DAY_MS) * dayPx;
   const length = at(end);
   // across: the line through the middle; down: room on its left for the ruler's words
@@ -122,14 +125,18 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     box.appendChild(n);
   };
   const nowAt = at(v.now);
+  const nowOn = Math.min(Math.max(nowAt, 0), length);
   // the line: what has been, in ink; what is still to come, faint (potential, never disabled)
-  stroke(0, nowAt, cross, 2, INK);
-  stroke(nowAt, length, cross, 2, INK, 0.35);
+  stroke(0, nowOn, cross, 2, INK);
+  if (nowOn < length) stroke(nowOn, length, cross, 2, INK, 0.35);
 
-  // the ruler, on the time side: each hour a small tick; every so many hours (as many as leave room
-  // for their words at this scale) a longer one, named; midnight longest, named by its date
-  const hourPx = dayPx / 24;
-  const named = [3, 6, 12].find((n) => n * hourPx >= (across ? 110 : 70)) ?? 24;
+  // the ruler, on the time side: midnight longest, named by its date; then the finest step of the
+  // clock that leaves room for its words at this scale, named (6am, 11:40am); between them the
+  // finest step that leaves room for a tick. One rule at every scale: zoomed in, minutes are named
+  const minPx = dayPx / 1440;
+  const STEPS = [1, 5, 10, 15, 30, 60, 180, 360, 720];
+  const named = STEPS.find((n) => n * minPx >= (across ? 110 : 70)) ?? 1440;
+  const minor = [...STEPS].reverse().find((n) => n < named && named % n === 0 && n * minPx >= 8) ?? named;
   const word = (text: string, m: number, cls: string): void =>
     place(
       el('div', cls, text),
@@ -138,27 +145,32 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       // across: above the line, centred on its tick (a date starts at it); down: left of the line
       across ? (cls === 'tday' ? 'translate(4px, -100%)' : 'translate(-50%, -100%)') : 'translate(-100%, -50%)',
     );
-  for (let d = start; d < end; d += DAY_MS) {
-    const day = midnight(d + DAY_MS / 2);
-    tick(at(day), 16, INK);
-    word(dateSaid(day, v.now), at(day), 'tday');
-    // the hours by the clock, so a day of 23 or 25 hours is drawn as it was
-    for (let h = 1; h < 24; h++) {
+  for (let day = midnight(start); day < end; day = midnight(day + DAY_MS + DAY_MS / 2)) {
+    if (day >= start) {
+      tick(at(day), 16, INK);
+      word(dateSaid(day, v.now), at(day), 'tday');
+    }
+    // by the clock, so a day of 23 or 25 hours is drawn as it was
+    for (let mm = minor; mm < 1440; mm += minor) {
       const t = new Date(day);
-      t.setHours(h);
-      if (midnight(t.getTime()) !== day) break;
-      const m = at(t.getTime());
-      if (h % named === 0) {
+      t.setHours(0, mm);
+      const ms = t.getTime();
+      if (midnight(ms) !== day || ms < start) continue;
+      if (ms > end) break;
+      const m = at(ms);
+      if (mm % named === 0) {
         tick(m, 9, INK, 1.25);
         word(K.fmtCivil(t), m, 'thour');
-      } else if (hourPx >= 8) tick(m, 5, INK, 1);
+      } else tick(m, 5, INK, 1);
     }
   }
-  // Now: a mark of its own
-  segment(P(nowAt, cross - 13), P(nowAt, cross + 13), 2.5, 'var(--select)');
-  place(el('div', 'tnow', 'Now'), nowAt, cross - 26, across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
+  // Now: a mark of its own, where it is on this stretch of the line
+  if (nowAt >= 0 && nowAt <= length) {
+    segment(P(nowAt, cross - 13), P(nowAt, cross + 13), 2.5, 'var(--select)');
+    place(el('div', 'tnow', 'Now'), nowAt, cross - 26, across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
+  }
   // none yet: what the line is for, said beside Now, where the first will be
-  if (!v.sessions.length)
+  if (!v.sessions.length && !v.window)
     place(
       el('div', 'tempty', 'Each practice you play will be here.'),
       nowAt,

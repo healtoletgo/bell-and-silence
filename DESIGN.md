@@ -1789,11 +1789,11 @@ what the kernel cannot already say.
   scale is one number: a week or a month later is another number, not another mode). Now is a
   mark; the line is ink before Now and faint after it (the line's potential only: an occurrence is
   drawn outlined, never faint).
-- **The line is a ruler** (Shawn and orin, 2026-12-01): each hour a small tick; every 3, 6 or 12
-  hours (the finest that leaves room for its words at the scale) a longer one named by the clock
-  (6am, `fmtCivil`); midnight longest, named by its date (Mon Nov 30, as `daySaid` says a date), on
-  the time side; at a scale where even 12 hours has no room, only dates are named, and below 8px an
-  hour the hour ticks go. Hours follow the local clock (a day of 23 or 25 hours is drawn as it was). The
+- **The line is a ruler** (Shawn and orin, 2026-12-01): midnight longest, named by its date (Mon
+  Nov 30, as `daySaid` says a date); then the finest step of the clock (1, 5, 10, 15, 30 minutes; 1,
+  3, 6, 12 hours) that leaves room for its words at the scale, a longer tick named by the clock
+  (6am, 11:40am, `fmtCivil`); between them the finest step that leaves 8px, a small tick; where even
+  12 hours has no room, only dates are named. All on the time side. Hours follow the local clock (a day of 23 or 25 hours is drawn as it was). The
   line names dates, never Today or Yesterday; the session sheet, which speaks to a person, does.
 - **A session is what it played:** each stretch a thicker stroke along the line from its wall
   instant, as long as it played (a pause leaves the line thin between them); never shorter than
@@ -1810,9 +1810,10 @@ what the kernel cannot already say.
 - Time's line is time itself, without end: it runs from edge to edge, and what is on it sits in the
   middle (a score's line is a closed interval: it begins and ends at its outer events).
 - The session sheet takes a group: its head names them (the shared name, or the count), says when
-  (Today, 1pm to 1:58pm) and the time played as the figure; a group's body lists its sessions (when,
-  how long; their names only when they differ), and picking one narrows the sheet to it, Back
-  returning to the group (a row says its day too when the group crosses midnight). Delete (⋯) takes
+  (Today, 1pm to 1:58pm) and the time played as the figure; a group's body is its own stretch of
+  Time's line, down the sheet, zoomed until its sessions are labelled apart (Shawn: the same line, not
+  a list; the ruler names minutes at that scale by the same rule), and picking a label narrows the
+  sheet to it, Back returning to the group. Delete (⋯) takes
   the group too ("Delete 30 sessions"), with Undo; Open takes it when its sessions all played one
   practice. The selection is a label, kept by its first session and taken again from each drawing:
   a turn that draws the labels differently never leaves a sheet naming a group no label shows.
