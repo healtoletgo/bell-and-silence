@@ -433,6 +433,9 @@ export function renderNotation(v: View): Geometry {
   let gripAt: { path: number[]; m: number; c: number } | null = null;
   // at the row's far end (down only: across, the selected object is its own handle)
   const far = width - 30;
+  /** Down, a selected row's grip: just past the row (its name), as a box's is in its corner; never past the page's. */
+  const gripBy = (n: HTMLElement): number =>
+    Math.min(far, n.getBoundingClientRect().right - box.getBoundingClientRect().left + 20);
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
   const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
@@ -590,7 +593,7 @@ export function renderNotation(v: View): Geometry {
       // it fills its slot along the line, so its ground meets its neighbours' and never overlaps them
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
-      if (sel) gripAt = { path: r.it.path, m: mid, c: far };
+      if (sel) gripAt = { path: r.it.path, m: mid, c: gripBy(n) };
     } else if (r.type === 'silence') {
       line(r.main, r.main + r.size, sel, inSkipped(r.it.path));
       const n = node(r.it, sel);
@@ -609,7 +612,7 @@ export function renderNotation(v: View): Geometry {
       }
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
-      if (sel) gripAt = { path: r.it.path, m: mid, c: far };
+      if (sel) gripAt = { path: r.it.path, m: mid, c: gripBy(n) };
     } else {
       // three dots about the line's width, in one even rhythm: as much space between the dots as
       // between the line and the dots (4.8 px unselected, 3.6 selected; the dots stay put)
@@ -634,7 +637,7 @@ export function renderNotation(v: View): Geometry {
       }
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
       place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
-      if (sel) gripAt = { path: r.it.path, m: mid, c: far };
+      if (sel) gripAt = { path: r.it.path, m: mid, c: gripBy(n) };
     }
   }
   if (last && last.type !== 'event' && L.item.known !== false) stamp(last.main + last.size, L.item.len, 'end');
@@ -782,12 +785,32 @@ export function renderNotation(v: View): Geometry {
     span(b.end - pad, land_, true);
     span(land_, b.end, !outer);
   }
+  // down, a box reaches only as far as what is in it (its rows and a selected one's grip, the boxes in it, its own name): not
+  // the page's edge; an inner box is drawn before the one it is in
+  const boxRect = box.getBoundingClientRect();
+  const rightOf = (n: Element): number => n.getBoundingClientRect().right - boxRect.left;
+  const reach = new Map<string, number>();
   for (const b of braces) {
     const inset = 5 * b.depth;
     const m1 = b.start + 4 + inset;
     const m2 = b.end - 4 - inset;
     const c1 = axis - braceW * (maxDepth - b.depth) - 30;
-    const c2 = (land ? height : width) - 8 - 8 * b.depth;
+    // its plain name, quietly, in its far corner: the repeat is on the arrow, so no change words
+    // a repeat unrolled (drawn as played) is no longer one: its name without the words that say it
+    const was = b.it.repeat == null ? K.repeatOf(NS, b.it.id) : null;
+    const named = K.resolve(NS, b.it.id, 'name') || K.displayName(NS, b.it.id);
+    const boxName = was != null ? named.replace(` · ${K.repeatWord(was)}`, '') : named;
+    let c2 = (land ? height : width) - 8 - 8 * b.depth;
+    if (!land) {
+      const pre = pathAttr(b.it.path);
+      const inside = (q: string | undefined): boolean => !!q?.startsWith(`${pre}.`);
+      let r = c1 + 16 + textWidth(boxName, '--t-note') + 14;
+      for (const n of box.querySelectorAll<HTMLElement>('.nrow'))
+        if (inside(n.dataset['path'])) r = Math.max(r, rightOf(n) + 34);
+      for (const [q, c] of reach) if (inside(q)) r = Math.max(r, c + 10);
+      c2 = Math.min(c2, Math.ceil(r));
+      reach.set(pre, c2);
+    }
     const sel = isSel(b.it);
     if (sel) gripAt = { path: b.it.path, m: m2 - 26, c: c2 - 26 };
     // the box is the score: tap it to select it; its grip, once selected, moves it
@@ -800,11 +823,7 @@ export function renderNotation(v: View): Geometry {
     Object.assign(back.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${z.x - a.x}px`, height: `${z.y - a.y}px` });
     backs.push(back);
     if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t, b.it.id);
-    // its plain name, quietly, in its far corner: the repeat is on the arrow, so no change words
-    // a repeat unrolled (drawn as played) is no longer one: its name without the words that say it
-    const was = b.it.repeat == null ? K.repeatOf(NS, b.it.id) : null;
-    const named = K.resolve(NS, b.it.id, 'name') || K.displayName(NS, b.it.id);
-    const nm = el('div', 'boxname', was != null ? named.replace(` · ${K.repeatWord(was)}`, '') : named);
+    const nm = el('div', 'boxname', boxName);
     nm.dataset['key'] = `n:${b.it.id}`;
     const rep = b.it.repeat ?? null;
     // across, in its lower right corner, under everything in it
