@@ -125,8 +125,20 @@ function edgeCue(): void {
   c.classList.toggle('morebefore', at > 2);
   c.classList.toggle('moreafter', at < room - 2);
 }
+/**
+ * Home's section titles that are stuck at the top now. Above a stuck title is only what has scrolled
+ * past it, its own rows, which must not show there; the stylesheet closes that space (.csec.stuck).
+ */
+function markStuck(): void {
+  const home = $('home');
+  for (const h of home.querySelectorAll<HTMLElement>('.clist.roomy .csec')) {
+    const at = Number.parseFloat(getComputedStyle(h).top) || 0;
+    h.classList.toggle('stuck', home.scrollTop > 0 && Math.abs(h.getBoundingClientRect().top - at) < 1);
+  }
+}
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
+  $('home').addEventListener('scroll', markStuck, { passive: true });
   window.addEventListener('resize', edgeCue);
   paintIcons();
   renderThemeSwitch();

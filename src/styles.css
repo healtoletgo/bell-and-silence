@@ -1913,6 +1913,17 @@ body.dragging {
 .clist.roomy .csec {
   background: var(--bg);
 }
+/* stuck: what is above it has scrolled past it, its own rows, so the band above closes over them
+   (index.ts marks it); before it sticks, what is above shows, dissolving (.home::before) */
+.clist.roomy .csec.stuck::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: var(--bar-top);
+  background: var(--bg);
+}
 .clist.roomy .citem .cname {
   font-family: var(--f-display);
   font-size: var(--t-lead);
