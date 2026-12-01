@@ -322,7 +322,8 @@ export function renderNotation(v: View): Geometry {
   walk(L.item.children ?? [], [], 0, false);
   if (rootRep != null) main += PAD;
   const endMain = main;
-  main += 40;
+  // across, room after the end to scroll the last item clear of the + floating at the corner
+  main += land ? 96 : 40;
   // cross-axis geometry
   const braceW = 22;
   const lanes = maxDepth + (rootRep != null ? 1 : 0);
@@ -350,7 +351,7 @@ export function renderNotation(v: View): Geometry {
   // a row's ground stops short of its neighbours' along the line, and reaches past it across
   box.style.setProperty('--ground', land ? '-8px 2px 0' : '2px -8px');
   box.style.height = `${height}px`;
-  box.style.margin = land ? `${Math.max(8, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
+  box.style.margin = land ? `${Math.max(18, (canvas.clientHeight - height) / 2 - 20)}px auto 0` : '0 auto';
   /** room for an item's name: beside it in portrait, under it in landscape */
   const nameRoom = (size: number): number => (land ? size - 6 : width - axis - 96);
 

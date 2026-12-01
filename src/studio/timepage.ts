@@ -25,6 +25,10 @@ export function openTime(): void {
   shown = null;
   reload(true);
 }
+/** Drawn again at a new size (turned, or the window resized): the same selection, Now in view. */
+export function redrawTime(): void {
+  reload(true);
+}
 function reload(toNow = false): void {
   sessions()
     .then((s) => {

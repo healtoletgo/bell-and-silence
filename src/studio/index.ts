@@ -12,7 +12,7 @@ import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
 import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S } from './store.ts';
-import { openTime, renderTime } from './timepage.ts';
+import { openTime, redrawTime, renderTime } from './timepage.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -235,7 +235,21 @@ export function installStudio(): void {
       B.strikeShown();
     }
   });
-  landscape.addEventListener('change', render);
+  // turned: drawn again once the window has its new size (the change can come before it does), and
+  // Time keeps Now in view
+  landscape.addEventListener('change', () =>
+    requestAnimationFrame(() => {
+      if (ui.view === 'time') redrawTime();
+      else render();
+    }),
+  );
+  // a window resized on Time: its line is drawn to the window's size
+  let resized = 0;
+  window.addEventListener('resize', () => {
+    if (ui.view !== 'time') return;
+    clearTimeout(resized);
+    resized = window.setTimeout(redrawTime, 150);
+  });
   // the score fits the canvas's width, so lay it out again when that changes (a window resized, or
   // first drawn before the page had a size), not only when the orientation turns
   let lastWidth = 0;
