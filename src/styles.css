@@ -279,11 +279,6 @@ input[type="checkbox"] {
   accent-color: var(--sage);
 }
 
-.scope canvas {
-  width: 100%;
-  display: block;
-  touch-action: pan-y;
-}
 .export {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -315,50 +310,7 @@ input[type="checkbox"] {
   font-size: var(--t-body);
   color: var(--ink);
 }
-details.more summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: var(--t-small);
-  padding: 4px 0 12px;
-}
 
-/* the bench: numbers, kept closed */
-details.bench {
-  margin-top: 56px;
-  border-top: 1px solid var(--line);
-}
-details.bench > summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  gap: 16px;
-  align-items: baseline;
-  padding: 16px 0;
-  flex-wrap: wrap;
-}
-details.bench > summary::-webkit-details-marker {
-  display: none;
-}
-details.bench > summary h3 {
-  font-size: var(--t-title);
-  font-weight: 400;
-}
-.benchbody {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.benchbody h4 {
-  margin: 0 0 4px;
-  font-weight: 500;
-  font-size: var(--t-small);
-}
-.benchbody label.check {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--muted);
-}
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -2111,8 +2063,12 @@ body.dragging {
 .player .psession[hidden] {
   display: flex;
   opacity: 0;
+  /* faded out, and out of reach (keys, screen readers) once it has faded */
+  visibility: hidden;
   pointer-events: none;
-  transition-duration: 1s;
+  transition:
+    opacity 1s ease,
+    visibility 0s linear 1s;
 }
 /* the volumes: the one slider (pill.ts), drawn over the scene in its ink, a veil behind */
 .player .pill {
@@ -2160,7 +2116,7 @@ body.dragging {
   display: block;
 }
 
-/* ---------- a bell in its sheet: its details in folds, under its properties ---------- */
+/* ---------- a bell in its sheet: its details under its properties ---------- */
 .bellmore {
   border-top: 1px solid var(--line);
   margin-top: 8px;
@@ -2727,4 +2683,9 @@ details.sec > summary:hover,
 details.more > summary:hover,
 details.bfold > summary:hover {
   color: var(--ink);
+}
+
+/* a control with nothing to do just now: not shown, its place kept so what is beside it stays put */
+.vacant {
+  visibility: hidden;
 }

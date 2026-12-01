@@ -83,6 +83,8 @@ interface Playing {
   toldComplete?: boolean;
 }
 let player: Playing | null = null;
+/** Each channel's volume (a pill), made once when the player is installed. */
+const volumes = new Map<B.Channel, HTMLElement>();
 let frame = 0;
 /** Seconds between pressing Play (or Resume) and the first sound. */
 const LEAD = 0.35;
@@ -152,8 +154,7 @@ async function openPlayer(from: Left): Promise<void> {
   $('player').hidden = false;
   // breathing is offered when the practice guides it; the heartbeat always
   const breathes = L.events.some((e) => e.kind === 'breath');
-  // (its line and its name together)
-  const breathVol = document.getElementById('pVol-breath')?.parentElement;
+  const breathVol = volumes.get('breath');
   if (breathVol) breathVol.hidden = !breathes;
   $('pSession').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -596,8 +597,8 @@ export function installPlayer(): void {
   // three volumes, one per channel, as the one slider (pill.ts); all the way left is off: the breath
   // and the heartbeat are then neither heard nor seen
   const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breathing', heart: 'Heartbeat' };
-  const set = (c: B.Channel, x: number): void => {
-    B.setVolume(c, x);
+  // the breath and the heartbeat are on while their volume is
+  const follow = (c: B.Channel, x: number): void => {
     const on = x > B.VOLUME_MIN;
     if (c === 'breath') session.breath = on;
     if (c === 'heart') session.heart = on;
@@ -608,11 +609,14 @@ export function installPlayer(): void {
       range: [B.VOLUME_MIN, 0, 1],
       value: B.volume(c),
       text: (x) => (x <= B.VOLUME_MIN ? 'off' : `${x < 0 ? '−' : ''}${Math.abs(x)} dB`),
-      input: (x) => set(c, x),
+      input: (x) => {
+        B.setVolume(c, x);
+        follow(c, x);
+      },
     });
-    p.input.id = `pVol-${c}`;
     p.el.title = `${NAME[c]} volume. Slide it; all the way left is off.`;
-    set(c, B.volume(c));
+    follow(c, B.volume(c));
+    volumes.set(c, p.el);
     $('pSession').appendChild(p.el);
   }
   document.addEventListener('keydown', (e) => {

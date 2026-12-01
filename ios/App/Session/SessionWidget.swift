@@ -33,11 +33,11 @@ struct SessionActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) { Left(state: ctx.state).font(.headline).monospacedDigit() }
                 DynamicIslandExpandedRegion(.bottom) { PressButton(state: ctx.state.state) }
             } compactLeading: {
-                Image(systemName: "Brand.leaf.fill").foregroundStyle(Brand.leaf)
+                Image(systemName: "leaf.fill").foregroundStyle(Brand.sage)
             } compactTrailing: {
                 Left(state: ctx.state).monospacedDigit().frame(maxWidth: 52)
             } minimal: {
-                Image(systemName: "Brand.leaf.fill").foregroundStyle(Brand.leaf)
+                Image(systemName: "leaf.fill").foregroundStyle(Brand.sage)
             }
         }
     }
@@ -52,7 +52,7 @@ struct PressButton: View {
             Button(intent: Press(to: (playing ? SessionState.paused : .playing).rawValue)) {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
             }
-            .tint(Brand.leaf)
+            .tint(Brand.sage)
             .accessibilityLabel(playing ? "Pause" : "Resume")
         }
     }
@@ -92,7 +92,7 @@ struct Arc: View {
             hill.addQuadCurve(to: CGPoint(x: w, y: h * 0.8), control: CGPoint(x: w * 0.4, y: h * 0.55))
             hill.addLine(to: CGPoint(x: w, y: h))
             hill.closeSubpath()
-            g.fill(hill, with: .color(Brand.leaf.opacity(0.85)))
+            g.fill(hill, with: .color(Brand.sage.opacity(0.85)))
             let a = Double.pi * (1 - progress)
             let s = CGPoint(x: c.x + r * cos(a), y: c.y - r * sin(a))
             g.fill(Path(ellipseIn: CGRect(x: s.x - 5, y: s.y - 5, width: 10, height: 10)), with: .color(Brand.gilded))

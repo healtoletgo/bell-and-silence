@@ -43,7 +43,6 @@ export const IDS = {
   ablate: 'div',
   vary: 'button',
   exportJson: 'button',
-  bench: 'details',
   modeTable: 'table',
   modeCount: 'span',
   addMode: 'button',

@@ -13,12 +13,12 @@ export interface PillOptions {
   input?: (x: number) => void;
   /** where it is let go */
   change?: (x: number) => void;
+  /** a faint tick at a value (where it was built), saying so on hover */
+  mark?: { at: number; title: string };
 }
 export interface Pill {
   el: HTMLLabelElement;
   input: HTMLInputElement;
-  /** a value's place along the track, as a CSS length (for marks on it) */
-  at: (x: number) => string;
 }
 export function pill(o: PillOptions): Pill {
   const [min, max, step] = o.range;
@@ -37,11 +37,18 @@ export function pill(o: PillOptions): Pill {
     val.textContent = o.text(x);
   };
   show(o.value);
-  box.append(fill, el('span', 'plabel', o.label), val, inp);
+  box.append(fill);
+  if (o.mark) {
+    const tick = el('span', 'ptick');
+    tick.style.left = at(o.mark.at);
+    tick.title = o.mark.title;
+    box.appendChild(tick);
+  }
+  box.append(el('span', 'plabel', o.label), val, inp);
   inp.addEventListener('input', () => {
     show(Number(inp.value));
     o.input?.(Number(inp.value));
   });
   inp.addEventListener('change', () => o.change?.(Number(inp.value)));
-  return { el: box, input: inp, at };
+  return { el: box, input: inp };
 }

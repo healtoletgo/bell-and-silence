@@ -42,7 +42,7 @@ export function siderealDeg(t: Date, lon: number): number {
   return (((280.46061837 + 360.98564736629 * days + lon) % 360) + 360) % 360;
 }
 
-/** How a sky is seen: from the ground looking toward the equator (above the horizon), or from space, overhead. */
+/** How a sky is seen: from the ground, above the horizon, or from space; either way toward the night's brightest stars (aimOf). */
 export type View = 'ground' | 'space';
 /** How much of the sky the longer side of the frame shows, in degrees. */
 const FIELD: Record<View, number> = { ground: 110, space: 95 };
@@ -74,16 +74,6 @@ function horizontal(ra: number, dec: number, lst: number, lat: number): { alt: n
       Math.atan2(-Math.sin(H) * Math.cos(d), Math.cos(f) * Math.sin(d) - Math.sin(f) * Math.cos(d) * Math.cos(H)) / RAD,
   };
 }
-/** A light-weighted mean direction, degrees: the way most of the light lies. */
-function meanAngle(points: readonly { deg: number; w: number }[]): number {
-  let x = 0;
-  let y = 0;
-  for (const p of points) {
-    x += p.w * Math.cos(p.deg * RAD);
-    y += p.w * Math.sin(p.deg * RAD);
-  }
-  return Math.atan2(y, x) / RAD;
-}
 /** Where a sky is drawn from, for one moment and place: the clock, and where the view looks. */
 interface Frame {
   lst: number;
@@ -96,35 +86,37 @@ interface Frame {
   foot: number;
 }
 /**
- * Where the view looks: toward the brightest part of the sky that is up (each star weighed by its
- * light), so the night's best known stars are in it (Orion and Sirius on a winter evening, Scorpius
- * in summer). Chosen once a night, so the sky then turns through the view as the night does.
+ * Where the view looks: toward the brightest part of the sky that is up (each star's direction
+ * weighed by its light, one mean of unit vectors), so the night's best known stars are in it (Orion
+ * and Sirius on a winter evening, Scorpius in summer). Chosen once a night (a night runs noon to
+ * noon), so the sky then turns through the view as the night does.
  */
-const aims = new Map<string, { az0: number; centre: { ra: number; dec: number } }>();
-function aimOf(t: Date, at: Place): { az0: number; centre: { ra: number; dec: number } } {
-  const key = `${t.toDateString()} ${at.lat} ${at.lon}`;
+const aims = new Map<string, { ra: number; dec: number }>();
+function aimOf(t: Date, at: Place): { ra: number; dec: number } {
+  const key = `${new Date(t.getTime() - 12 * 3600e3).toDateString()} ${at.lat} ${at.lon}`;
   const known = aims.get(key);
   if (known) return known;
   const lst = siderealDeg(t, at.lon);
-  const up = BRIGHT_STARS.map(([, ra, dec, mag]) => ({
-    ra,
-    dec,
-    w: 10 ** (-0.4 * mag),
-    ...horizontal(ra, dec, lst, at.lat),
-  })).filter((s) => s.alt > 15);
-  const aim = {
-    az0: meanAngle(up.map((s) => ({ deg: s.az, w: s.w }))),
-    centre: {
-      ra: meanAngle(up.map((s) => ({ deg: s.ra, w: s.w }))),
-      dec: up.reduce((a, s) => a + s.dec * s.w, 0) / (up.reduce((a, s) => a + s.w, 0) || 1),
-    },
-  };
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  for (const [, ra, dec, mag] of BRIGHT_STARS) {
+    if (horizontal(ra, dec, lst, at.lat).alt <= 15) continue;
+    const w = 10 ** (-0.4 * mag);
+    x += w * Math.cos(dec * RAD) * Math.cos(ra * RAD);
+    y += w * Math.cos(dec * RAD) * Math.sin(ra * RAD);
+    z += w * Math.sin(dec * RAD);
+  }
+  const aim = { ra: Math.atan2(y, x) / RAD, dec: Math.atan2(z, Math.hypot(x, y)) / RAD };
   aims.set(key, aim);
   return aim;
 }
 function frameOf(t: Date, at: Place): Frame {
-  const { az0, centre } = aimOf(t, at);
-  return { lst: siderealDeg(t, at.lon), lat: at.lat, az0, centre, foot: stereo(az0, 0, az0, GROUND_ALT, 1).y };
+  const centre = aimOf(t, at);
+  const lst = siderealDeg(t, at.lon);
+  // from the ground, the view faces the aim's bearing now
+  const az0 = horizontal(centre.ra, centre.dec, lst, at.lat).az;
+  return { lst, lat: at.lat, az0, centre, foot: stereo(az0, 0, az0, GROUND_ALT, 1).y };
 }
 /** A star placed in a view: x, y in units of half the longer side (y up), or null when it is below the horizon. */
 function placeIn(ra: number, dec: number, view: View, f: Frame): { x: number; y: number } | null {

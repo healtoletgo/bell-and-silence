@@ -32,7 +32,7 @@ test('winter evenings show Orion; summer evenings do not', () => {
   assert.equal(at(SIRIUS, SUMMER), null);
 });
 
-test('Orion as seen from the ground, looking south: Betelgeuse above and left of Rigel, the belt down to the left', () => {
+test('Orion as seen from the ground, facing it: Betelgeuse above and left of Rigel, the belt down to the left', () => {
   const [b, r, al, mi] = [BETELGEUSE, RIGEL, ALNITAK, MINTAKA].map((s) => at(s, WINTER));
   assert.ok(b && r && al && mi);
   assert.ok(b.y > r.y && b.x < r.x);

@@ -1,5 +1,5 @@
 // What the phone's Live Activity and the watch both say and show: the session's states, its clock,
-// and the brand's colours (src/styles.css: leaf, gilded).
+// and the brand's colours (src/styles.css: --sagebrand, --gilded).
 import SwiftUI
 
 /** A session's state, in the words the page sends (src/native.ts NowPlaying.state). */
@@ -8,7 +8,7 @@ enum SessionState: String, Codable, Hashable {
 }
 
 enum Brand {
-    static let leaf = Color(red: 0.48, green: 0.56, blue: 0.39)
+    static let sage = Color(red: 0.48, green: 0.56, blue: 0.39)
     static let gilded = Color(red: 0.84, green: 0.65, blue: 0.29)
 }
 

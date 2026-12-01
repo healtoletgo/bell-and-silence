@@ -1,4 +1,4 @@
-// The bells: one shown in a sheet (its details in folds under its properties), struck there, and
+// The bells: one shown in a sheet (its details under its properties), struck there, and
 // prepared bells struck on the audio clock while a score plays.
 
 import { $, toast } from '../dom.ts';
@@ -30,7 +30,7 @@ export {
 export { hush, prepare, strikeAt } from './play.ts';
 
 // ---------- a bell in a sheet ----------
-// The sheet shows one bell: its tone, its pictures, its partials and its file, in folds under its
+// The sheet shows one bell: its tone, its pictures (always shown), its modes and its file, under its
 // properties. The bell is slot A; what the folds change goes back through `onEdit`, which writes
 // it into the score. Pitch, ring, force and the mallet are the sheet's own pills, so the Tone
 // fold does not repeat them.
@@ -48,7 +48,7 @@ function quietly(f: () => void): void {
     attaching = false;
   }
 }
-/** Show a bell in `host`: slot A becomes it (unless it already is), and its folds go under the sheet's properties. */
+/** Show a bell in `host`: slot A becomes it (unless it already is), and its details go under the sheet's properties. */
 export function attachBell(host: HTMLElement, p: Patch, base: Patch, onEdit: (p: Patch) => void): void {
   const key = JSON.stringify([p, base]);
   if (key !== shownKey) {
@@ -64,7 +64,7 @@ export function attachBell(host: HTMLElement, p: Patch, base: Patch, onEdit: (p:
   host.appendChild(more);
   requestAnimationFrame(redrawPictures);
 }
-/** The sheet no longer shows a bell: its folds go back out of sight. */
+/** The sheet no longer shows a bell: its details go back out of sight. */
 export function detachBell(): void {
   attached = null;
   const more = $('bellmore');
