@@ -1,4 +1,4 @@
-// The built-in catalog: the six roots and the prototypes people start from. Objects only; no DOM.
+// The built-in catalog: the roots (one per kind) and the prototypes people start from. Objects only; no DOM.
 import { MICROPRACTICES } from './micropractices.ts';
 import { BUILT_IN } from './presets.ts';
 import {
@@ -127,6 +127,10 @@ proto('breath:equal', 'breath', { name: 'Equal breathing', inhale: 5, holdIn: 0,
 proto('breath:box', 'breath', { name: 'Box breathing', inhale: 4, holdIn: 4, exhale: 4, holdOut: 4 });
 proto('breath:478', 'breath', { name: '4·7·8 breathing', inhale: 4, holdIn: 7, exhale: 8, holdOut: 0 });
 proto('breath:none', 'breath', { name: 'No breathing', inhale: 0, holdIn: 0, exhale: 0, holdOut: 0 });
+// hearts: simulated heartbeats, each heard until the next (src/physio); the same body as the breath
+proto('heart:resting', 'heart', { name: 'Resting heart', rate: 62, variability: 35, coherence: 0.4 });
+proto('heart:calm', 'heart', { name: 'Calm heart', rate: 56, variability: 60, coherence: 0.9 });
+proto('heart:none', 'heart', { name: 'No heartbeat', rate: 0 });
 
 // scenes the player draws: an image's choice names one in its src (scene.ts). Rolling hills is the
 // scene before any image; Darkness is a colour
@@ -212,7 +216,7 @@ score(
 );
 
 score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { duration: S(20 * 60) });
-score('score:breathe', 'Breathe', [soft('bell:breath'), 'breath:gentle', 'silence:fill', 'bell:breath'], {
+score('score:breathe', 'Breathe', [soft('bell:breath'), 'breath:gentle', 'heart:calm', 'silence:fill', 'bell:breath'], {
   duration: S(10 * 60),
 });
 score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { duration: S(5 * 60) });
@@ -368,6 +372,9 @@ const NOTES: Readonly<Record<string, string>> = {
   'breath:box': 'In, hold, out, hold: four seconds each.',
   'breath:478': 'In for four, hold for seven, out for eight.',
   'breath:none': 'The guided breathing stops; the scene rests.',
+  'heart:resting': 'A heart at rest, about sixty a minute, varying a little on its own.',
+  'heart:calm': 'A slow heart that quickens a little as you breathe in and eases as you breathe out.',
+  'heart:none': 'The heartbeat stops.',
   'image:ocean': 'Open water under the day: the sun and the stars on it, rising with the breath.',
   'image:mountains': 'Peaks in layers, mist in the valleys gathering with the breath.',
   'image:space': 'Deep sky and slow light, a nebula that opens with the breath.',

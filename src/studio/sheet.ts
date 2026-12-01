@@ -43,7 +43,7 @@ function lineage(id: string): Set<string> {
   for (let b: string | null = id; b && !out.has(b); b = K.basedOn(S, b)) out.add(b);
   return out;
 }
-const ADD_SECTIONS = ['bell', 'silence', 'piece', 'practice', 'breath', 'text', 'image', 'sound'] as const;
+const ADD_SECTIONS = ['bell', 'silence', 'piece', 'practice', 'breath', 'heart', 'text', 'image', 'sound'] as const;
 export function renderCatalog(): void {
   const cat = $('catalog');
   slide(cat, ui.panel === 'catalog');
@@ -75,6 +75,7 @@ export function renderCatalogList(): void {
       piece: { title: 'A new piece, here', tap: () => addFromCatalog('score:new-piece') },
       practice: { title: 'A new practice, here', tap: () => addFromCatalog('score:new-practice') },
       breath: { title: 'New breathing', tap: () => addFromCatalog('breath') },
+      heart: { title: 'A new heart', tap: () => addFromCatalog('heart') },
       text: { title: 'Your own text', tap: () => addFromCatalog('text') },
       image: { title: 'Your own images', tap: () => addFromCatalog('image') },
       sound: { title: 'Your own sound', tap: () => addFromCatalog('sound') },
@@ -169,6 +170,38 @@ const EDITORS: Partial<Record<PropKey, (c: Ctx) => void>> = {
   exhale: phaseEditor('exhale', 'Breathe out'),
   holdOut: phaseEditor('holdOut', 'Hold, empty'),
   voice: voiceEditor,
+  // a heart's rate: none (all the way down), else 40 to 130 a minute
+  rate: (c) => {
+    const v = K.resolve(S, c.id, 'rate') ?? 0;
+    const text = (x: number): string => (x < 40 ? 'none' : `${x} a minute`);
+    sliderRow(c, 'Rate', 'rate', text, [39, 130, 1], v < 40 ? 39 : v, (x) =>
+      c.edit((oid) => K.set(S, oid, 'rate', x < 40 ? 0 : x)),
+    );
+  },
+  variability: (c) => {
+    const v = K.resolve(S, c.id, 'variability') ?? 0;
+    sliderRow(
+      c,
+      'Variability',
+      'variability',
+      (x) => (x ? `${x} ms` : 'none'),
+      [0, 100, 1],
+      v,
+      (x) => c.edit((oid) => K.set(S, oid, 'variability', x)),
+    );
+  },
+  coherence: (c) => {
+    const v = K.resolve(S, c.id, 'coherence') ?? 0;
+    sliderRow(
+      c,
+      'With the breath',
+      'coherence',
+      (x) => `${Math.round(x * 100)}%`,
+      [0, 1, 0.05],
+      v,
+      (x) => c.edit((oid) => K.set(S, oid, 'coherence', x)),
+    );
+  },
 };
 /** How a breath is heard: Ocean (not a person) or Person (a breath, far off). */
 function voiceEditor(c: Ctx): void {

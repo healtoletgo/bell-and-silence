@@ -153,10 +153,13 @@ async function openPlayer(from: Left): Promise<void> {
   clearTimeout(leaving);
   $('player').classList.remove('leaving');
   $('player').hidden = false;
-  // breathing is offered when the practice guides it; the heartbeat always
-  const breathes = L.events.some((e) => e.kind === 'breath');
-  const breathVol = volumes.get('breath');
-  if (breathVol) breathVol.hidden = !breathes;
+  // each volume is offered where the practice has something for it: a breath that guides, a heart that beats
+  const has = (kind: 'breath' | 'heart'): boolean =>
+    L.events.some((e) => e.kind === kind && (kind === 'breath' ? K.breathOf(S, e.id) : K.heartOf(S, e.id)));
+  for (const kind of ['breath', 'heart'] as const) {
+    const v = volumes.get(kind);
+    if (v) v.hidden = !has(kind);
+  }
   $('pSession').hidden = false;
   document.body.style.overflow = 'hidden';
   $('pName').textContent = K.displayName(S, id);
@@ -315,7 +318,7 @@ function renderControls(): void {
 }
 
 /** The last event of a kind reached: a text, an image or a breath lasts until the next of its kind. */
-function lastAt(p: Playing, pos: number, kind: 'text' | 'image' | 'breath'): number {
+function lastAt(p: Playing, pos: number, kind: 'text' | 'image' | 'breath' | 'heart'): number {
   let found = -1;
   p.L.events.forEach((ev, i) => {
     if (ev.kind === kind && ev.t <= pos) found = i;
@@ -386,11 +389,14 @@ function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step'
     tell(p, 'complete', p.L.length || 0);
   }
   const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
-  p.body.guide(
-    breathId ? K.breathOf(S, breathId) : null,
-    breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
+  const hi = lastAt(p, t, 'heart');
+  const heartId = hi >= 0 && !complete ? (p.L.events[hi]?.id ?? '') : null;
+  p.body.guide({
+    breath: breathId ? K.breathOf(S, breathId) : null,
+    voice: breathId ? (K.resolve(S, breathId, 'voice') ?? 'ocean') : 'ocean',
+    heart: heartId ? K.heartOf(S, heartId) : null,
     complete,
-  );
+  });
   return p.body.step(p.state === 'playing' ? dt : 0, B.now(), still());
 }
 /**

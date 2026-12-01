@@ -15,6 +15,7 @@ const rootOwn: Record<K.Kind, Own> = {
   image: {},
   sound: {},
   breath: { inhale: 4, holdIn: 0, exhale: 6, holdOut: 0, voice: 'ocean' },
+  heart: { rate: 60, variability: 40, coherence: 0.5 },
   score: { contents: [] },
 };
 const roots: Obj[] = K.KINDS.map((k) => ({ id: k, proto: null, own: rootOwn[k] }));

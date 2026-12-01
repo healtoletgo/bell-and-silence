@@ -19,6 +19,8 @@ const G: Readonly<Record<string, string>> = {
   silence: '<path d="M12 4v16" />',
   // a breath: one swell, in and out
   breath: '<path d="M3 15c3 0 4-7 9-7s6 7 9 7" />',
+  // a heart: one beat, as a pulse is traced
+  heart: '<path d="M3 13h4l2-5 3 10 2-6h7" />',
   // a silence that fills: three dots, as on the timeline
   fill: '<circle cx="12" cy="6" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18" r="1.4" fill="currentColor"/>',
 };

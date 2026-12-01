@@ -104,3 +104,17 @@ test('the property table and the engine agree on the mallet and on what must be 
   }
   for (const k of POSITIVE_SHAPING) assert.ok(K.PROPS[k](1) && !K.PROPS[k](0) && K.PROPS[k](null), k);
 });
+
+test('hearts: a rate of 0 is no heartbeat, a heart takes no time, and Breathe has one', () => {
+  const S = K.createStore(builtins);
+  assert.equal(K.kindOf(S, 'heart:calm'), 'heart');
+  assert.deepEqual(K.heartOf(S, 'heart:calm'), { rate: 56, variability: 60, coherence: 0.9 });
+  assert.equal(K.heartOf(S, 'heart:none'), null, 'No heartbeat');
+  assert.equal(K.propError('heart', 'rate', 20), 'that is not a rate', 'between none and 40 is not a rate');
+  assert.equal(K.propError('heart', 'rate', 0), null);
+  assert.equal(K.propError('breath', 'rate', 60), 'a breath has no rate');
+  const L = K.layout(S, 'score:breathe', { min: 600, max: 600 }, K.BY_CHANCE);
+  const heart = L.events.find((e) => e.kind === 'heart');
+  const breath = L.events.find((e) => e.kind === 'breath');
+  assert.ok(heart && breath && heart.t === breath.t, 'the heart comes in with the breath, taking no time');
+});

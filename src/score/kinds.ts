@@ -105,6 +105,16 @@ export const KIND: Readonly<Record<Kind, KindSpec>> = {
     choice: null,
     timedChoices: false,
   },
+  heart: {
+    plural: 'Hearts',
+    // a simulated heartbeat, heard until the next heart takes its place: it takes no time. One
+    // rule: a rate of 0 is no heartbeat (the built-in "No heartbeat")
+    defaults: { icon: 'heart', rate: 60, variability: 40, coherence: 0.5 },
+    sheet: ['rate', 'variability', 'coherence'],
+    durations: [],
+    choice: null,
+    timedChoices: false,
+  },
   score: {
     plural: 'Scores',
     // a score's duration is the time it is given when it is played as the whole
@@ -126,6 +136,15 @@ export function patternOf(p: {
 }): { inhale: number; holdIn: number; exhale: number; holdOut: number } | null {
   const q = { inhale: p.inhale ?? 0, holdIn: p.holdIn ?? 0, exhale: p.exhale ?? 0, holdOut: p.holdOut ?? 0 };
   return q.inhale <= 0 && q.exhale <= 0 ? null : q;
+}
+/** A heart's settings; null when it is no heartbeat (a rate of 0, the one rule). */
+export function heartbeatOf(p: {
+  rate: number | undefined;
+  variability: number | undefined;
+  coherence: number | undefined;
+}): { rate: number; variability: number; coherence: number } | null {
+  const rate = p.rate ?? 0;
+  return rate <= 0 ? null : { rate, variability: p.variability ?? 0, coherence: p.coherence ?? 0 };
 }
 /** Which form a duration is. */
 export const formOf = (len: Duration): DurationForm =>
@@ -178,6 +197,10 @@ export const PROPS: { readonly [K in PropKey]: Guard<Props[K]> } = {
   exhale: inBounds({ min: 0, max: 60 }),
   holdOut: inBounds({ min: 0, max: 60 }),
   voice: (v): v is Voice => VOICES.includes(v as Voice),
+  // no heartbeat, or a heart's own range
+  rate: (v): v is number => v === 0 || inBounds({ min: 40, max: 130 })(v),
+  variability: inBounds({ min: 0, max: 100 }),
+  coherence: inBounds({ min: 0, max: 1 }),
   contents: isIds,
   repeat: isRepeat,
 };

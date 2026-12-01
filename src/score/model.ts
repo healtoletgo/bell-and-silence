@@ -1,6 +1,6 @@
 // Prototype objects and composition. The kernel is resolve, set, restore, rebase and instantiate;
 // a score's list is localized (copied, children and all) on its first edit. DESIGN.md, v4.
-import { patternOf, propError } from './kinds.ts';
+import { heartbeatOf, patternOf, propError } from './kinds.ts';
 import { KINDS, type Kind, type Obj, type Own, type PropKey, type Props, type Store } from './types.ts';
 
 const has = (o: Own, key: PropKey): boolean => Object.hasOwn(o, key);
@@ -222,6 +222,14 @@ export const breathOf = (S: Store, id: string): ReturnType<typeof patternOf> =>
     holdIn: resolve(S, id, 'holdIn'),
     exhale: resolve(S, id, 'exhale'),
     holdOut: resolve(S, id, 'holdOut'),
+  });
+
+/** A heart object's settings, resolved through its prototypes; null when it is no heartbeat. */
+export const heartOf = (S: Store, id: string): ReturnType<typeof heartbeatOf> =>
+  heartbeatOf({
+    rate: resolve(S, id, 'rate'),
+    variability: resolve(S, id, 'variability'),
+    coherence: resolve(S, id, 'coherence'),
   });
 
 // ---------- names: unique among a kind's catalog objects ----------

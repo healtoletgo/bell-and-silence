@@ -19,13 +19,17 @@ let audio: Audio | null = null;
 /** A channel's volume in dB; at VOLUME_MIN it is silent. Kept between visits. */
 export const VOLUME_MIN = -40;
 const VOLUMES_KEY = 'bellsilence.volumes';
-// the heartbeat starts off (all the way down): it is offered, not imposed
-const volumes: Record<Channel, number> = { bells: 0, breath: -6, heart: VOLUME_MIN, ...readVolumes() };
+/** The kept volumes' shape: version 2 drops the heartbeat kept before hearts were placed (it was kept off). */
+const VOLUMES_VERSION = 2;
+// the heartbeat is heard only where a practice places a heart, so it starts on, quieter than the breath
+const volumes: Record<Channel, number> = { bells: 0, breath: -6, heart: -12, ...readVolumes() };
 function readVolumes(): Partial<Record<Channel, number>> {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(VOLUMES_KEY) ?? '{}') as Record<string, unknown>;
     const out: Partial<Record<Channel, number>> = {};
+    const old = v['version'] !== VOLUMES_VERSION;
     for (const c of CHANNELS) {
+      if (old && c === 'heart') continue;
       const db = v[c];
       if (typeof db === 'number' && Number.isFinite(db)) out[c] = Math.min(0, Math.max(VOLUME_MIN, db));
     }
@@ -123,7 +127,7 @@ export const volume = (c: Channel): number => volumes[c];
 export function setVolume(c: Channel, db: number): void {
   volumes[c] = Math.min(0, Math.max(VOLUME_MIN, db));
   try {
-    localStorage.setItem(VOLUMES_KEY, JSON.stringify(volumes));
+    localStorage.setItem(VOLUMES_KEY, JSON.stringify({ ...volumes, version: VOLUMES_VERSION }));
   } catch (err) {
     fail('keep the volume for your next visit', err);
   }

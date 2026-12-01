@@ -40,8 +40,8 @@ const STRIKE_GAP = 1;
 function strikeEdge(S: Store, id: string, end: boolean, depth = 0): boolean | null {
   const k = kindOf(S, id);
   if (k === 'bell') return true;
-  // what takes no time and strikes nothing is passed over: a text, an image, a breath
-  if (k === 'text' || k === 'image' || k === 'breath') return null;
+  // what takes no time and strikes nothing is passed over: a text, an image, a breath, a heart
+  if (k === 'text' || k === 'image' || k === 'breath' || k === 'heart') return null;
   if (k !== 'score') return false;
   if (depth > MAX_DEPTH) return false;
   if (end && repeatOf(S, id) != null && wraps(S, id, depth)) return false;

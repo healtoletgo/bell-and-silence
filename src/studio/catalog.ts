@@ -11,7 +11,17 @@ import { durationOf, S } from './store.ts';
  * A section of the catalog: a kind, with scores split into practices and pieces; and, where a
  * list asks for it (Home), yours: the scores you saved, first.
  */
-export type Section = 'yours' | 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath';
+export type Section =
+  | 'yours'
+  | 'practice'
+  | 'piece'
+  | 'bell'
+  | 'silence'
+  | 'text'
+  | 'image'
+  | 'sound'
+  | 'breath'
+  | 'heart';
 const TITLE: Readonly<Record<Section, string>> = {
   yours: 'Yours',
   practice: 'Practices',
@@ -22,6 +32,7 @@ const TITLE: Readonly<Record<Section, string>> = {
   image: K.KIND.image.plural,
   sound: K.KIND.sound.plural,
   breath: K.KIND.breath.plural,
+  heart: K.KIND.heart.plural,
 };
 /** What a section is for, said under its title, where that is not plain from its name. */
 const CAPTION: Partial<Record<Section, string>> = {
@@ -43,6 +54,10 @@ export function lenText(id: string): string {
   if (k === 'breath') {
     const p = K.breathOf(S, id);
     return p ? [p.inhale, p.holdIn, p.exhale, p.holdOut].join('·') : 'off';
+  }
+  if (k === 'heart') {
+    const h = K.heartOf(S, id);
+    return h ? `${h.rate}/min` : 'off';
   }
   if (k === 'score')
     return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtRange(durationOf(id)) : K.fmtRange(K.range(S, id));

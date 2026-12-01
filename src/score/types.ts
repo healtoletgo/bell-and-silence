@@ -1,7 +1,7 @@
 // The words of a score: kinds, their properties, objects and the store.
 import type { Bell, Shaping } from '../engine/index.ts';
 
-export const KINDS = ['bell', 'silence', 'text', 'image', 'sound', 'breath', 'score'] as const;
+export const KINDS = ['bell', 'silence', 'text', 'image', 'sound', 'breath', 'heart', 'score'] as const;
 export type Kind = (typeof KINDS)[number];
 /** How a breath is heard. */
 export const VOICES = ['ocean', 'person'] as const;
@@ -50,6 +50,13 @@ export interface Props extends Shaping {
   holdOut: number;
   /** how a breath is heard: not a person (the ocean), or a person's breath, far off */
   voice: Voice;
+  // heart: a simulated heartbeat, heard (never shown)
+  /** beats a minute: 40..130, or 0 for no heartbeat (the built-in "No heartbeat") */
+  rate: number;
+  /** how much the time between beats varies, 0..100 (the RMSSD it aims for, in ms) */
+  variability: number;
+  /** how much of that variation follows the breath, 0..1 */
+  coherence: number;
   // score
   contents: string[];
   repeat: Repeat;

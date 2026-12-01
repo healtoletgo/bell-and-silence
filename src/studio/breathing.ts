@@ -5,6 +5,21 @@
 
 import { type Eased, eased, toward } from '../ease.ts';
 import { Body, type BodySound, type BreathPattern, type BreathVoice, bodySound } from '../physio/index.ts';
+
+/** A heart as the practice places it (score/kinds.ts heartbeatOf): beats a minute, variability (ms), coherence (0..1). */
+export interface Heart {
+  rate: number;
+  variability: number;
+  coherence: number;
+}
+/** What the practice guides at a moment: the breath reached (null: none), its voice, the heart reached (null: none), and whether it is complete. */
+export interface Guide {
+  breath: BreathPattern | null;
+  voice: BreathVoice;
+  heart: Heart | null;
+  complete: boolean;
+}
+
 import type { Signals } from './scene.ts';
 
 /** What the person chose for this session only; never saved into the practice. */
@@ -15,7 +30,7 @@ interface Session {
   heart: boolean;
 }
 /** Set from the player's volumes: a channel all the way down is off. */
-export const session: Session = { breath: true, heart: false };
+export const session: Session = { breath: true, heart: true };
 
 export class Breathing {
   private body: Body;
@@ -36,13 +51,14 @@ export class Breathing {
   }
   /** the practice is complete: the heart, like the breath, falls quiet */
   private complete = false;
-  /**
-   * The breath the practice has reached: its pattern (null for no breathing) and its voice; and
-   * whether the practice is complete.
-   */
-  guide(p: BreathPattern | null, voice: BreathVoice = 'ocean', complete = false): void {
+  /** the practice's heart now; null before its first heart, and after No heartbeat */
+  private hearted: Heart | null = null;
+  private appliedHeart: Heart | null = null;
+  /** What the practice has reached (see Guide). */
+  guide({ breath: p, voice, heart, complete }: Guide): void {
     this.guided = p;
     this.complete = complete;
+    this.hearted = heart;
     if (voice !== this.voice) {
       this.voice = voice;
       this.sound?.voice(voice);
@@ -72,7 +88,17 @@ export class Breathing {
       toward(e, on ? 1 : 0, dt || 1 / 60, still ? Math.min(seconds, 1) : seconds);
     ease(this.shown, p !== null && session.breath, cycle);
     ease(this.heard, p !== null && session.breath, cycle);
-    ease(this.heart, session.heart && !this.complete, 2);
+    const h = this.hearted;
+    if (h !== this.appliedHeart && !(h && this.appliedHeart && sameHeart(h, this.appliedHeart))) {
+      this.appliedHeart = h;
+      // the one place the app's words meet the body's: rate is its meanRate, variability its rmssd
+      this.body.set(
+        h
+          ? { meanRate: h.rate, rmssd: h.variability, coherence: h.coherence }
+          : { meanRate: null, rmssd: null, coherence: null },
+      );
+    }
+    ease(this.heart, h !== null && session.heart && !this.complete, 2);
     if (dt > 0) {
       this.time += Math.min(dt, 1);
       this.body.advanceTo(this.time);
@@ -100,3 +126,6 @@ export class Breathing {
     this.sound = null;
   }
 }
+
+const sameHeart = (a: Heart, b: Heart): boolean =>
+  a.rate === b.rate && a.variability === b.variability && a.coherence === b.coherence;

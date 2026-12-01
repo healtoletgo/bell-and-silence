@@ -272,7 +272,7 @@ test('the player body keeps time at any frame rate', async () => {
     // a frame shorter than the body's step (120 Hz) and one longer (60 Hz)
     for (const hz of [120, 60]) {
       const b = new Breathing(3);
-      b.guide(pattern);
+      b.guide({ breath: pattern, voice: 'ocean', heart: null, complete: false });
       let out = b.step(0, null, true);
       for (let i = 1; i <= 7 * hz; i++) out = b.step(1 / hz, null, true);
       const at = out.breath.expansion / out.breath.presence;

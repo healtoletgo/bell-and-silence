@@ -1644,3 +1644,27 @@ by scripts/icons.ts (`npm run icons`, ImageMagick), the iPhone, Apple Watch, And
 foreground in its safe circle over the cloud ground, and the fixed square and round icons), the
 desktop (macOS's rounded square; electron-builder makes the .icns and .ico) and the page's
 home-screen icon. One drawing, so the mark is said once. The generated images are kept in git.
+
+# Hearts: a kind, placed like a breath (2026-12-01)
+The heartbeat was a volume with nothing to say what it beats like. Now a **heart** is a kind, as a
+breath is: placed in a score, it takes no time and is heard until the next heart takes its place.
+Its properties: **rate** (beats a minute, 40–130; 0 is no heartbeat, the one rule, as a breath's
+inhale and exhale both 0 is no breathing), **variability** (0–100: the RMSSD, in ms, it aims for)
+and **coherence** (0–1: how much of that variation follows the breath). `heartOf(S, id)` beside
+`breathOf`; the player's `lastAt` takes `'heart'`; `Breathing.guide({ breath, voice, heart, complete })`.
+The physio body keeps its own names (meanRate, rmssd); the one mapping is in Breathing.
+Built-ins: Resting heart, Calm heart (coherent with the breath), **No heartbeat**; Breathe places a
+Calm heart with its breath. The volume keeps its name, **Heartbeat** (what is heard); it shows only
+when the practice has a heart that beats, as **Breathing** shows only for a breath that guides
+("No breathing" alone no longer shows it). The Heartbeat volume starts at −12 dB; kept volumes
+gain `version: 2`, which drops the heartbeat's old kept-off value.
+
+## Language check
+- Words: **heart** (kind; UI Heart / Hearts), **rate**, **variability**, **coherence** (property
+  keys, one meaning each); **Heartbeat** stays the volume's name. **Resting heart**, **Calm heart**,
+  **No heartbeat** are catalog names.
+- Kinds: heart is named, saved, placed, duplicated, restored and deleted like every kind.
+- Kernel: the timeless event (no time, lasts until the next of its kind); the kernel grows by one kind.
+- Second paths: avoided: a "heart off" toggle beside No heartbeat; the engine's names in the UI.
+- Holes: closed: heartbeat. Open: the watch does not play hearts (it is sent none).
+Reviewed by orin before it was built.
