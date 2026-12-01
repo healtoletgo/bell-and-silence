@@ -161,7 +161,8 @@ input {
   color: var(--ink);
 }
 :focus-visible {
-  outline: 2px solid var(--ink);
+  /* where the keyboard is: the selection's colour, on every control */
+  outline: 2px solid var(--select);
   outline-offset: 2px;
 }
 .num {
@@ -974,8 +975,10 @@ td.acts {
   cursor: pointer;
   touch-action: pan-y;
 }
-/* a group keeps its own ground, selected or not; selected, it is ringed as an item's glyph is */
+/* a group selected takes the selection's ground over its own, as an item does, and is ringed as an
+   item's glyph is; what is in it keeps its own (each glyph its disc), unselected */
 .scorebox.sel {
+  background: color-mix(in srgb, var(--select) 16%, color-mix(in srgb, var(--leaf) 20%, var(--bg)));
   box-shadow: 0 0 0 2px var(--select);
 }
 .boxmark {

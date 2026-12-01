@@ -387,13 +387,13 @@ export function renderNotation(v: View): Geometry {
     }
     svg.appendChild(l);
   };
-  const dot = (m: number, r: number): void => {
+  const dot = (m: number, r: number, sel = false): void => {
     const p = P(m, axis);
     const c = document.createElementNS(SVG, 'circle');
     c.setAttribute('cx', String(p.x));
     c.setAttribute('cy', String(p.y));
     c.setAttribute('r', String(r));
-    c.style.fill = INK;
+    c.style.fill = sel ? 'var(--select)' : INK;
     svg.appendChild(c);
   };
   if (!rows.length) {
@@ -563,7 +563,7 @@ export function renderNotation(v: View): Geometry {
       // three dots about the line's width, close together, with clear space before the line resumes
       line(r.main, mid - 22, sel, inSkipped(r.it.path));
       line(mid + 22, r.main + r.size, sel, inSkipped(r.it.path));
-      for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6);
+      for (const off of [-7, 0, 7]) dot(mid + off, sel ? 2.2 : 1.6, sel);
       if (!r.inRep) stamp(r.main + 6, r.it.t, r.it.id);
       const n = node(r.it, sel);
       const ann = timeEl(
