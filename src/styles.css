@@ -2784,9 +2784,15 @@ body::before {
   }
 }
 .timeempty {
+  /* over the line, still: only the line scrolls */
+  position: absolute;
+  top: 22%;
+  left: var(--edge);
+  right: var(--edge);
+  margin: 0;
   color: var(--muted);
   text-align: center;
-  margin: 20vh var(--edge) 0;
+  pointer-events: none;
 }
 /* a session's sheet: its name, when, how long as one figure, what played, and the way to the practice */
 .sheet.session .swhen {
@@ -2850,7 +2856,7 @@ body::before {
   pointer-events: none;
 }
 .tnow {
-  color: var(--ink);
+  color: var(--sage);
   font-weight: 500;
 }
 .tdot.solid {

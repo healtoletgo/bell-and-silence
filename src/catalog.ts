@@ -1,5 +1,6 @@
 // The built-in catalog: the roots (one per kind) and the prototypes people start from. Objects only; no DOM.
 import { MICROPRACTICES } from './micropractices.ts';
+import { PASSAGES } from './passages.ts';
 import { BUILT_IN } from './presets.ts';
 import {
   type Duration,
@@ -98,6 +99,10 @@ proto('text:reflection', 'text', {
 proto('text:micropractice', 'text', {
   name: 'Micropractice',
   choices: [...MICROPRACTICES],
+});
+proto('text:passage', 'text', {
+  name: 'Buddhist passage',
+  choices: [...PASSAGES],
 });
 proto('text:yours', 'text', {
   name: 'Your own text',
@@ -208,6 +213,9 @@ score(
   { duration: 'fill' },
 );
 
+score('score:passage-minute', 'A passage a minute', [soft('bell:breath'), 'text:passage', 'silence:1'], {
+  duration: 'fill',
+});
 score(
   'score:micropractice-minute',
   'A micropractice a minute',
@@ -340,6 +348,13 @@ score(
 );
 
 score(
+  'score:passages',
+  'Sit with Buddhist passages',
+  // as the micropractices: a soft bell each minute, and a line to sit with
+  ['image:mountains', ['score:passage-minute', { repeat: 'fill' }], 'silence:fill', 'bell:earth'],
+  { duration: S(15 * 60) },
+);
+score(
   'score:micropractices',
   'Sit with micropractices',
   // no opening bell: the first minute's soft bell begins it
@@ -380,6 +395,7 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:instruction': 'A reminder to come back to the breath.',
   'text:reflection': 'A question to rest with.',
   'text:micropractice': 'A small invitation to notice what is here.',
+  'text:passage': 'A line from the sutras or a teacher, with where it is from.',
   'text:yours': 'One line to start from: change it to your own.',
   'image:hills': 'The sky, the hills and the sun crossing them.',
   'image:darkness': 'Black, and nothing else: the scene before any other.',
@@ -405,6 +421,8 @@ const NOTES: Readonly<Record<string, string>> = {
   'score:focus-round': 'Twenty-five minutes of focus, five of rest.',
   'score:micropractice-minute': 'A soft bell, and a micropractice to rest with for a minute.',
   'score:micropractices': 'A soft bell each minute, and something small to notice.',
+  'score:passage-minute': 'A soft bell, and a Buddhist passage to rest with for a minute.',
+  'score:passages': 'A soft bell each minute, and a line from the Buddhist teachings.',
   'score:sit': 'Opening bells, quiet, and a bell to end.',
   'score:breathe': 'A guided breath, in for four and out for six; the scene breathes with you.',
   'score:reset': 'A few minutes to stop and breathe.',
@@ -435,12 +453,14 @@ const order = [
   'score:wind-down',
   'score:open-eyes',
   'score:micropractices',
+  'score:passages',
   'score:three-chimes',
   'score:settling',
   'score:focus-round',
   'score:slow-breaths',
   'score:random-bell',
   'score:micropractice-minute',
+  'score:passage-minute',
 ];
 const rank = (id: string): number => order.indexOf(id) + 1;
 objs.sort((a, b) => rank(a.id) - rank(b.id));

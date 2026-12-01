@@ -112,7 +112,7 @@ export function drawTimeline(v: Line): number {
     );
   }
   // Now: a mark of its own
-  tick(nowAt, 26, 'var(--ink)', 2);
+  tick(nowAt, 26, 'var(--sage)', 2.5);
   place(el('div', 'tnow', 'Now'), nowAt, cross - 26, across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
   // sessions, earliest first: each label in the first lane where it clears the one before it there
   const lanes: number[] = [];
