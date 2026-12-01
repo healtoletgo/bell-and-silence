@@ -28,6 +28,24 @@ interface Run {
   sources: AudioBufferSourceNode[];
   /** this run's sound-file bus, faded when the run ends */
   sounds: GainNode;
+  /** when it began (performance.now()): a run whose sound has not started by STUCK_MS is stuck */
+  began: number;
+  /** a run begun again on a new sound after one stuck */
+  again: boolean;
+}
+/** How long a run may wait for its sound before the player says so and a tap makes the sound again. */
+const STUCK_MS = 1500;
+/** Playing, but the sound (and so its clock) has not started: iOS can hold it with no error. */
+const stuck = (p: Playing): boolean =>
+  p.state === 'playing' && !!p.run && !B.sounding() && performance.now() - p.run.began > STUCK_MS;
+/** A tap while stuck: make the sound again and play on from where it is, on the new clock. */
+function unstick(p: Playing): void {
+  const r = p.run;
+  if (!r) return;
+  const at = posOf(p);
+  endRun(p, 0);
+  B.restartAudio();
+  runFrom(p, at, LEAD, true);
 }
 type State = 'preparing' | 'playing' | 'paused';
 interface Playing {
@@ -55,6 +73,8 @@ interface Playing {
   tick: number;
   /** moves the body while the page is hidden (no frames are drawn then) */
   hiddenTick: number;
+  /** the sound stayed held after it was made again, and that was said */
+  toldStuck?: boolean;
 }
 let player: Playing | null = null;
 let frame = 0;
@@ -171,11 +191,20 @@ function posOf(p: Playing): number {
  * Play from a position: every bell at or after it goes on the audio clock now (timers in a
  * hidden tab may be throttled, the clock is not); sound files are started a little ahead.
  */
-function runFrom(p: Playing, at: number, lead: number): void {
+function runFrom(p: Playing, at: number, lead: number, again = false): void {
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
-  const r: Run = { t0: ctx.currentTime + lead - at, at, live: true, scheduled: new Set(), sources: [], sounds };
+  const r: Run = {
+    t0: ctx.currentTime + lead - at,
+    at,
+    live: true,
+    scheduled: new Set(),
+    sources: [],
+    sounds,
+    began: performance.now(),
+    again,
+  };
   p.run = r;
   p.state = 'playing';
   p.drawn = at;
@@ -416,14 +445,27 @@ function drawPlayer(nowMs: number): void {
   const light = p.stage.draw(g, signals, dt, complete);
   readWords(g, dpr, nowMs, light, dt);
   const left = Math.max(0, total - t);
+  const held = stuck(p);
+  // made again and still held: that is a failure, said once with what the browser calls it
+  if (held && p.run?.again && !p.toldStuck) {
+    p.toldStuck = true;
+    fail(
+      'start the sound',
+      new Error(`this browser keeps it ${B.soundState() ?? 'stopped'}; close other apps playing sound, then tap again`),
+    );
+  }
   const said =
     p.state === 'preparing'
       ? 'preparing'
-      : complete
-        ? 'complete'
-        : total > 0
-          ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
-          : '';
+      : held
+        ? B.soundState() === 'interrupted'
+          ? 'sound interrupted · tap to start'
+          : 'tap to start the sound'
+        : complete
+          ? 'complete'
+          : total > 0
+            ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
+            : '';
   // set only when it changes: it is drawn every frame
   if ($('pTime').dataset['said'] !== said) {
     $('pTime').dataset['said'] = said;
@@ -514,6 +556,16 @@ export const playerOpen = (): boolean => !$('player').hidden && !$('player').cla
 export function installPlayer(): void {
   $('pClose').addEventListener('click', closePlayer);
   $('pPause').addEventListener('click', togglePause);
+  // the sound held from starting: the first tap anywhere in the player makes it again, and does only that
+  $('player').addEventListener(
+    'click',
+    (e) => {
+      if (!player || !stuck(player)) return;
+      e.stopPropagation();
+      unstick(player);
+    },
+    { capture: true },
+  );
   // three volumes, one per channel, each with its icon as the handle; all the way left is off
   // (the icon is struck through): the breath and the heartbeat are then neither heard nor seen
   const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breathing', heart: 'Heartbeat' };

@@ -93,6 +93,23 @@ export function ensureAudio(): Audio {
 function resume(ctx: AudioContext): void {
   ctx.resume().catch((err: unknown) => fail('start the sound', err));
 }
+/** Whether the sound runs: its clock moves only then. iOS can leave it suspended or interrupted (another app's audio, a call) with no error, its resume never answering. */
+export const sounding = (): boolean => audio?.ctx.state === 'running';
+/** The sound's state, as the browser names it ('interrupted' on iOS), or null before it is made. */
+export const soundState = (): string | null => audio?.ctx.state ?? null;
+/**
+ * The sound made again, from a gesture: a context the browser keeps from running is let go and a
+ * new one takes its place (buffers carry over; volumes are kept). What was playing must be put on
+ * the new clock again by whoever played it.
+ */
+export function restartAudio(): void {
+  const old = audio;
+  audio = null;
+  // quiet: letting go of a context the browser holds stuck; its close may never answer either
+  old?.ctx.close().catch(() => {});
+  ensureAudio();
+  holdPlaybackSession();
+}
 /** The audio if it has started; null before the first gesture. */
 export const started = (): Audio | null => audio;
 export const now = (): number => audio?.ctx.currentTime ?? 0;

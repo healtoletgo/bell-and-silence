@@ -109,7 +109,12 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   };
   const app = await bundle(src('main.ts'), [virtualWorker]);
   // head.html: the title, metadata and font links; page.html: the markup
-  const headLines = readFileSync(src('head.html'), 'utf8').trimEnd().split('\n');
+  const first = `<script>\n${scriptSafe(await bundle(src('first.ts')))}</script>`;
+  const headLines = readFileSync(src('head.html'), 'utf8')
+    .trimEnd()
+    .split('\n')
+    .map((l) => (l.startsWith('<!-- first.ts') ? first : l));
+  if (!headLines.includes(first)) throw new Error('head.html has no <!-- first.ts --> line');
   const body = readFileSync(src('page.html'), 'utf8');
   const css = readFileSync(src('styles.css'), 'utf8');
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;

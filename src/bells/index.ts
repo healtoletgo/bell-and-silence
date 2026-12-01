@@ -20,7 +20,10 @@ export {
   meter,
   meterStep,
   now,
+  restartAudio,
   setVolume,
+  sounding,
+  soundState,
   VOLUME_MIN,
   volume,
 } from './audio.ts';
