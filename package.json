@@ -16,8 +16,10 @@
     "format": "biome check --write --error-on-warnings .",
     "test": "node --test \"tests/**/*.test.ts\"",
     "check": "node scripts/check.ts",
-    "native": "node scripts/build.ts && node scripts/watch-bells.ts && cap sync",
+    "sync": "node scripts/sync.ts",
+    "ios": "node scripts/ios.ts",
     "desktop": "node scripts/desktop.ts",
+    "package": "node scripts/desktop.ts package",
     "icons": "node scripts/icons.ts"
   },
   "devDependencies": {

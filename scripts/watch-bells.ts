@@ -1,6 +1,6 @@
 // The built-in bells' sounds, rendered into the watch app (ios/App/Watch/bells/<key>.wav), so the
 // watch plays them with no help from the phone. Your own bells still come from the phone, which
-// makes them the same way (src/watch-sound.ts), keyed the same way. Run by `npm run native`.
+// makes them the same way (src/watch-sound.ts), keyed the same way. Run by `npm run sync`.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

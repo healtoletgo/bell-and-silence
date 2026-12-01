@@ -1467,8 +1467,9 @@ review.
 ## The app on phones (2026-11-30)
 Capacitor 9 wraps the site (dist/site) as a native app for iOS (ios/) and Android (android/),
 id `io.github.shawnvincent.bellsilence`, configured in capacitor.config.ts (type-checked and
-linted with the rest). `npm run native` builds the site and copies it into both; open
-ios/App/App.xcodeproj in Xcode or android/ in Android Studio to run or sign. The web app is the
+linted with the rest). `npm run sync` builds the site and copies it into both (`npm run ios` opens it
+on the simulators; see The npm commands); open ios/App/App.xcodeproj in Xcode or android/ in
+Android Studio to sign. The web app is the
 same app: nothing in src knows it is wrapped. Native additions, iOS only so far: the audio session
 is `playback` (bells sound with the silent switch on) mixing with other apps, and background audio
 is declared, so a session goes on with the screen locked.
@@ -1632,8 +1633,8 @@ Verified: it compiles (app and widget). Not verified: pressing it on a device.
 ## The app on the desktop (2026-11-30)
 Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
 (type-checked and linted), packaged by scripts/desktop.ts:
-`npm run desktop` runs it here; `npm run desktop -- mac` makes dist/desktop/*.dmg and *-mac.zip
-(Apple silicon); `npm run desktop -- win` makes the Windows x64 installer (Setup .exe) and a zip,
+`npm run desktop` opens it here; `npm run package` makes dist/desktop/*.dmg and *-mac.zip
+(Apple silicon) and the Windows x64 installer (Setup .exe) and a zip,
 from a Mac (unsigned, the .exe's details left as Electron's: both need Windows tools).
 The window is sandboxed (no Node in the page); links out open in the browser; the menu is the
 platform's own without Undo and Redo, so ⌘Z / Ctrl+Z reach the app's Undo. Nothing in src knows
@@ -1672,3 +1673,21 @@ gain `version: 2`, which drops the heartbeat's old kept-off value.
 - Second paths: avoided: a "heart off" toggle beside No heartbeat; the engine's names in the UI.
 - Holes: closed: heartbeat. Open: the watch does not play hearts (it is sent none).
 Reviewed by orin before it was built.
+
+# The npm commands (2026-12-01)
+Platform nouns open the app here; verbs act. **desktop** opens the desktop app (built unpackaged,
+so it has its own name and icon, about 3 s); **ios** readies the iOS project, builds it for the
+Simulator (signed ad hoc), installs and launches it on a paired iPhone and its Apple Watch. Both
+say their time against a one-minute budget. **sync** readies the native projects (the site, the
+watch's built-in bells, Capacitor's sync; `sync ios` for one); it was `native`, an adjective in a
+noun's place. **package** makes every distributable: the desktop installers today. **build**,
+**dev**, **check** (with **typecheck**, **lint**, **test**), **format** and **icons** are unchanged.
+
+## Language check
+- Words: **ios** (open here, beside desktop), **sync** (Capacitor's own word for the step; replaces
+  native), **package** (every distributable; replaces `desktop.ts mac|win`).
+- Second paths removed: `desktop.ts mac|win` beside package.
+- Holes: android has no open command; the web has none (build and dev open nothing); iOS and
+  Android archives are not packaged.
+Reviewed by orin before it was built, with its changes (sync for native; package for every
+distributable; desktop timed as ios is; these docs).
