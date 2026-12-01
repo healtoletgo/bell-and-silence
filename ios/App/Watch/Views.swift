@@ -33,7 +33,7 @@ struct HomeView: View {
             // title held at the top while its rows pass under it, so you know where you are
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6, pinnedViews: [.sectionHeaders]) {
-                    Wordmark().padding(.bottom, 4)
+                    Wordmark().frame(maxWidth: .infinity).padding(.bottom, 4)
                     if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
                     if let c = library.catalog {
                         Section {
