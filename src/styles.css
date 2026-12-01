@@ -90,6 +90,10 @@ body {
 /* An app, not a page: nothing selects or calls out on a long press but what you type into (and
    a message, so a failure's words can be copied); a
    double tap never zooms; the page never bounces or pulls to refresh; no grey flash on a tap. */
+/* hidden is hidden, whatever a rule's display says; the player's volumes fade instead (.psession) */
+[hidden]:not(.psession) {
+  display: none !important;
+}
 html {
   touch-action: manipulation;
   overscroll-behavior: none;
@@ -684,10 +688,6 @@ td.acts {
   /* it gives its room to an opening panel as the panel slides in, on the panel's own timing */
   transition: right var(--calm);
 }
-.editor[hidden],
-.player[hidden] {
-  display: none;
-}
 /* the page's head: the open score's own sheet (sheet.ts renderPage), drawn in the page: the header
    line, then its properties in one wrapping row, and its notes, set in from the edge under its name */
 .ehead {
@@ -709,9 +709,6 @@ td.acts {
 .ehead > .shead .sname {
   flex: 0 1 auto;
   font-size: clamp(24px, 5vw, var(--t-head));
-}
-.ehead > .shead .sname {
-  field-sizing: content;
 }
 .ehead > .sprops {
   display: flex;
@@ -748,6 +745,8 @@ td.acts {
   font-family: var(--f-display);
 }
 .play {
+  /* never squeezed by a crowded header: it stays round */
+  flex: none;
   width: 56px;
   height: 56px;
   border-radius: 50%;
@@ -1156,12 +1155,12 @@ body.dragging {
   width: 24px;
   height: 24px;
 }
-.trash[hidden] {
-  display: none;
-}
 
 .catalog,
 .sheet {
+  /* a scrollbar that comes and goes never moves what is in the sheet */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   position: fixed;
   z-index: 5;
   background: var(--surface);
@@ -1184,10 +1183,6 @@ body.dragging {
   .sheet.turned > * {
     animation-name: none;
   }
-}
-.catalog[hidden],
-.sheet[hidden] {
-  display: none;
 }
 /* sheets slide in from their edge and back out */
 .catalog,
@@ -1291,6 +1286,11 @@ body.dragging {
   display: flex;
   align-items: center;
   gap: 12px;
+  /* the changed dot's place is kept when there is none, so every pill ends on one edge */
+  padding-right: 20px;
+}
+.pillrow:has(> .pdot) {
+  padding-right: 0;
 }
 .pill {
   position: relative;
@@ -1322,11 +1322,6 @@ body.dragging {
 /* a sheet's header holds its name and up to four acts: they sit close, so the name has room */
 .shead:has(.sname) {
   gap: 4px;
-}
-.shead:has(.sname) .iconbtn {
-  /* as tall as it is wide, so its circle is round */
-  width: 38px;
-  height: 38px;
 }
 .shead:has(.sname) .glyph {
   margin-right: 8px;
@@ -1422,6 +1417,7 @@ body.dragging {
   background: var(--surface);
 }
 .kchip {
+  position: relative;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -1959,9 +1955,6 @@ body.dragging {
   cursor: pointer;
   text-align: left;
 }
-.continue[hidden] {
-  display: none;
-}
 .continue .cname {
   flex: 1;
   font-family: var(--f-display);
@@ -2142,7 +2135,8 @@ body.dragging {
   translate: -50% 0;
   display: flex;
   justify-content: center;
-  gap: 20px;
+  /* apart enough that two volumes never read as one line with two handles */
+  gap: 40px;
   z-index: 4;
   opacity: 1;
   transition: opacity 0.4s ease;
@@ -2154,10 +2148,6 @@ body.dragging {
   transition-duration: 1s;
 }
 /* a volume with its name under it */
-/* a volume the practice does not use is hidden (its flex would otherwise show it) */
-.player .volwrap[hidden] {
-  display: none;
-}
 .player .volwrap {
   display: flex;
   flex-direction: column;
@@ -2165,7 +2155,7 @@ body.dragging {
   gap: 0;
 }
 .player .volname {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--w-ink, #f7f2e6);
   opacity: 0.75;
@@ -2180,9 +2170,6 @@ body.dragging {
   background: none;
   cursor: pointer;
   filter: var(--w-halo, none);
-}
-.player .vol[hidden] {
-  display: none;
 }
 .player .vol::-webkit-slider-runnable-track {
   height: 2px;
@@ -2330,10 +2317,6 @@ body.dragging {
   color: var(--muted);
   font-weight: 400;
   margin: 8px 0 4px;
-}
-.ctl[hidden],
-details.sec[hidden] {
-  display: none !important;
 }
 /* the sheet's inner edge, across: a grip to widen it */
 .widen {
@@ -2486,9 +2469,10 @@ button.csectitle:hover {
   color: var(--ink);
 }
 .csecplus {
-  width: 32px;
-  height: 32px;
-  margin-right: -6px;
+  /* a full-size target; the negative margin keeps its icon on the rows' right edge */
+  width: 44px;
+  height: 44px;
+  margin: -6px -13px -6px 0;
   display: grid;
   place-items: center;
   border: 0;
@@ -2642,9 +2626,6 @@ button.csectitle:hover {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
-}
-.menu[hidden] {
-  display: none;
 }
 .menu button {
   padding: 10px 14px;
@@ -2820,4 +2801,16 @@ button.csectitle:hover {
 /* a header with no spacer (the catalog's): its title takes the free room, so its ✕ sits at the end */
 .shead:not(:has(> .spacer)) > h3 {
   flex: 1;
+}
+
+/* a small control's target is a finger's size, however small it is drawn */
+.kchip::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
 }
