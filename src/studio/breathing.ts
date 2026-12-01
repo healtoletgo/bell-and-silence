@@ -17,14 +17,14 @@ export interface Guide {
 }
 
 /** What the person chose for this session only; never saved into the practice. */
-interface Session {
+interface SessionChoices {
   /** the guided breath, seen and heard (how loud is its channel's volume) */
   breath: boolean;
   /** a simulated heartbeat, heard (never shown) */
   heart: boolean;
 }
 /** Set from the player's volumes: a channel all the way down is off. */
-export const session: Session = { breath: true, heart: true };
+export const choices: SessionChoices = { breath: true, heart: true };
 
 export class Breathing {
   private body: Body;
@@ -87,9 +87,9 @@ export class Breathing {
     const cycle = p ? p.inhale + p.holdIn + p.exhale + p.holdOut : 8;
     const ease = (e: Eased, on: boolean, seconds: number): number =>
       toward(e, on ? 1 : 0, dt || 1 / 60, still ? Math.min(seconds, 1) : seconds);
-    ease(this.shown, p !== null && session.breath, cycle);
-    ease(this.heard, p !== null && session.breath, cycle);
-    ease(this.heart, this.hearted !== null && session.heart && !this.complete, 2);
+    ease(this.shown, p !== null && choices.breath, cycle);
+    ease(this.heard, p !== null && choices.breath, cycle);
+    ease(this.heart, this.hearted !== null && choices.heart && !this.complete, 2);
     if (dt > 0) {
       this.time += Math.min(dt, 1);
       this.body.advanceTo(this.time);

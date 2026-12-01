@@ -9,6 +9,7 @@ import {
   ghostlyVeil,
   hollowShell,
   type Nebula,
+  random,
   spiralVortex,
   stellarPillars,
 } from '../../nebula/index.ts';
@@ -28,52 +29,93 @@ const FIELDS: readonly { x: number; y: number; r: number; from: RGB; to: RGB }[]
   { x: 0.55, y: 0.22, r: 0.3, from: rgb('#4b3f8c'), to: rgb('#8a5a4a') },
 ];
 /**
- * The nebulae: each practice has its own sky (by its seed), the same every time it plays; their
- * colours turn warmer over the practice, and they cross a little of the sky as it goes.
+ * The nebulae: a sky of its own each time a practice plays, composed from the play's seed (Signals
+ * seed): one or two, of any family, placed, sized and lit by chance; now and then only a faint veil,
+ * for the empty sky's sake. Their colours turn warmer over the practice, and they drift with the
+ * farthest stars.
  */
 interface Placed {
-  family: (seed: number) => Nebula;
-  seed: number;
+  n: Nebula;
   x: number;
   y: number;
   size: number;
   aspect: number;
   glow: number;
 }
-const SKIES: readonly (readonly Placed[])[] = [
-  [
-    { family: diffuseCloud, seed: 11, x: 0.3, y: 0.36, size: 0.36, aspect: 1.3, glow: 0.55 },
-    { family: cosmicRibbon, seed: 5, x: 0.68, y: 0.64, size: 0.42, aspect: 1.6, glow: 0.65 },
-  ],
-  [
-    { family: hollowShell, seed: 4, x: 0.66, y: 0.4, size: 0.26, aspect: 1, glow: 0.6 },
-    { family: ghostlyVeil, seed: 9, x: 0.35, y: 0.7, size: 0.5, aspect: 2.2, glow: 0.4 },
-  ],
-  [{ family: spiralVortex, seed: 6, x: 0.4, y: 0.42, size: 0.34, aspect: 1.1, glow: 0.55 }],
-  [
-    { family: stellarPillars, seed: 2, x: 0.62, y: 0.55, size: 0.42, aspect: 1, glow: 0.7 },
-    { family: diffuseCloud, seed: 23, x: 0.25, y: 0.3, size: 0.25, aspect: 1.2, glow: 0.4 },
-  ],
-  [{ family: cosmicRibbon, seed: 17, x: 0.5, y: 0.5, size: 0.5, aspect: 1.8, glow: 0.6 }],
-  // a quiet sky: only a faint veil
-  [{ family: ghostlyVeil, seed: 31, x: 0.5, y: 0.4, size: 0.55, aspect: 2, glow: 0.3 }],
+type Family = (seed: number) => Nebula;
+/** The families, and the shape each is best seen at: how much wider than tall. */
+const FAMILY: readonly { make: Family; aspect: readonly [number, number] }[] = [
+  { make: diffuseCloud, aspect: [1.1, 1.4] },
+  { make: cosmicRibbon, aspect: [1.5, 2] },
+  { make: hollowShell, aspect: [1, 1.1] },
+  { make: spiralVortex, aspect: [1, 1.2] },
+  { make: stellarPillars, aspect: [1, 1.1] },
+  { make: ghostlyVeil, aspect: [1.8, 2.4] },
 ];
-/** Each sky's nebulae, made once from their families. */
-const made = SKIES.map((sky) => sky.map((p) => ({ p, n: p.family(p.seed) })));
+function compose(seed: number): Placed[] {
+  const r = random(seed);
+  const span = (lo: number, hi: number): number => lo + (hi - lo) * r();
+  const of = (i: number): (typeof FAMILY)[number] => FAMILY[i % FAMILY.length] as (typeof FAMILY)[number];
+  // a quiet sky: only a faint veil
+  if (r() < 1 / 7) {
+    const v = of(5);
+    return [
+      {
+        n: v.make(Math.floor(r() * 1e6)),
+        x: span(0.35, 0.65),
+        y: span(0.3, 0.5),
+        size: 0.55,
+        aspect: span(...v.aspect),
+        glow: 0.3,
+      },
+    ];
+  }
+  const first = Math.floor(r() * FAMILY.length);
+  const a = of(first);
+  const left = r() < 0.5;
+  const sky: Placed[] = [
+    {
+      n: a.make(Math.floor(r() * 1e6)),
+      x: left ? span(0.25, 0.45) : span(0.55, 0.75),
+      y: span(0.32, 0.62),
+      size: span(0.32, 0.5),
+      aspect: span(...a.aspect),
+      glow: span(0.5, 0.7),
+    },
+  ];
+  // a second, smaller, of another family, on the other side
+  if (r() < 0.6) {
+    const b = of(first + 1 + Math.floor(r() * (FAMILY.length - 1)));
+    sky.push({
+      n: b.make(Math.floor(r() * 1e6)),
+      x: left ? span(0.6, 0.8) : span(0.2, 0.4),
+      y: span(0.3, 0.7),
+      size: span(0.22, 0.36),
+      aspect: span(...b.aspect),
+      glow: span(0.35, 0.55),
+    });
+  }
+  return sky;
+}
+/** The sky of the play now showing, composed once for its seed. */
+let made: { seed: number; sky: Placed[] } | null = null;
+const skyOf = (seed: number): Placed[] => {
+  if (made?.seed !== seed) made = { seed, sky: compose(seed) };
+  return made.sky;
+};
 /** Warmer, toward the end: the colours the gas turns to. */
 const WARM = { outer: '#7a3f66', inner: '#ffd6ae' } as const;
 function nebulae(s: Signals): Nebula[] {
   const { seed, progress } = s;
   // they drift with the farthest stars, a share of the width; gone past one side, back in at the other
   const drift = s.still ? 0 : (s.at * FAR_DRIFT * Math.min(s.W, s.H)) / Math.max(1, s.W);
-  const sky = made[seed % made.length] ?? [];
-  return sky.map(({ p, n }) => ({
-    ...n,
-    place: { ...n.place, x: wrap(p.x + drift, -0.6, 2.2), y: p.y, size: p.size, aspect: p.aspect },
+  return skyOf(seed).map((p) => ({
+    ...p.n,
+    place: { ...p.n.place, x: wrap(p.x + drift, -0.6, 2.2), y: p.y, size: p.size, aspect: p.aspect },
     colour: {
-      ...n.colour,
-      outer: between(n.colour.outer, WARM.outer, progress * 0.6),
-      inner: between(n.colour.inner, WARM.inner, progress * 0.5),
+      ...p.n.colour,
+      outer: between(p.n.colour.outer, WARM.outer, progress * 0.6),
+      inner: between(p.n.colour.inner, WARM.inner, progress * 0.5),
       glow: p.glow,
     },
   }));

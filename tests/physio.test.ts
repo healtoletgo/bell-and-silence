@@ -261,9 +261,9 @@ test('a level glides to where it is set; the frame stays within its bounds', () 
 });
 
 test('the player body keeps time at any frame rate', async () => {
-  const { Breathing, session } = await import('../src/studio/breathing.ts');
-  const was = { ...session };
-  Object.assign(session, { breath: true, heart: false });
+  const { Breathing, choices } = await import('../src/studio/breathing.ts');
+  const was = { ...choices };
+  Object.assign(choices, { breath: true, heart: false });
   try {
     const pattern = { inhale: 4, holdIn: 0, exhale: 4, holdOut: 0 };
     const alone = new Body(3);
@@ -284,7 +284,7 @@ test('the player body keeps time at any frame rate', async () => {
       assert.equal(paused.breath.expansion / paused.breath.presence, at, 'paused, it holds');
     }
   } finally {
-    Object.assign(session, was);
+    Object.assign(choices, was);
   }
 });
 

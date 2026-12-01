@@ -50,7 +50,7 @@ export interface Signals {
   progress: number;
   /** seconds into the practice: what moves at its own pace however long it lasts (the stars' drift) */
   at: number;
-  /** the practice's own number (from its id): what a scene varies by practice, the same each time it plays */
+  /** the play's own number, drawn each time it starts: what a scene composes by chance (Space's sky) */
   seed: number;
   /** where on the circle of the sun and the moon it is (0..1): Day plays 0 to ½, Night ½ to 1 */
   circle: number;

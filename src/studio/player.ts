@@ -11,7 +11,7 @@ import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
-import { Breathing, session } from './breathing.ts';
+import { Breathing, choices } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
@@ -19,7 +19,7 @@ import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf
 import { durationOf, needsText, S } from './store.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
-interface Run {
+interface Stretch {
   /** the audio-clock time of position 0 */
   t0: number;
   /** the position it started from */
@@ -29,28 +29,28 @@ interface Run {
   /** sound-file events already started */
   scheduled: Set<number>;
   sources: AudioBufferSourceNode[];
-  /** this run's sound-file bus, faded when the run ends */
+  /** this stretch's sound-file bus, faded when the stretch ends */
   sounds: GainNode;
-  /** when it began (performance.now()): a run whose sound has not started by STUCK_MS is stuck */
+  /** when it began (performance.now()): a stretch whose sound has not started by STUCK_MS is stuck */
   began: number;
-  /** a run begun again on a new sound after one stuck */
+  /** a stretch begun again on a new sound after one stuck */
   again: boolean;
 }
-/** How long a run may wait for its sound before the player says so and a tap makes the sound again. */
+/** How long a stretch may wait for its sound before the player says so and a tap makes the sound again. */
 const STUCK_MS = 1500;
 /** Playing, but the sound (and so its clock) has not started: iOS can hold it with no error. */
 const stuck = (p: Playing): boolean =>
-  p.state === 'playing' && !!p.run && !B.sounding() && performance.now() - p.run.began > STUCK_MS;
+  p.state === 'playing' && !!p.stretch && !B.sounding() && performance.now() - p.stretch.began > STUCK_MS;
 /** A tap while stuck: make the sound again and play on from where it is, on the new clock. */
 function unstick(p: Playing): void {
-  const r = p.run;
+  const r = p.stretch;
   if (!r) return;
   const at = posOf(p);
-  endRun(p, 0);
+  endStretch(p, 0);
   // the body's sound was built on the old context: let it go, the next step builds it on the new one
   p.body.hush();
   B.restartAudio();
-  runFrom(p, at, LEAD, true);
+  playFrom(p, at, LEAD, true);
 }
 type State = 'preparing' | 'playing' | 'paused';
 interface Playing {
@@ -58,10 +58,12 @@ interface Playing {
   /** the sky it began under: Day or Night, and the moon's phase then; it keeps them to the end */
   theme: Theme;
   moon: number;
+  /** this play's own number, drawn when it starts: what its scenes compose by chance (a sky of its own) */
+  seed: number;
   L: Layout;
   patches: Map<string, Patch>;
   state: State;
-  run: Run | null;
+  stretch: Stretch | null;
   /** the position while paused (playing, it is read off the clock) */
   held: number;
   /** the position last drawn, so a strike draws its ripples once */
@@ -80,7 +82,7 @@ interface Playing {
   hiddenTick: number;
   /** the sound stayed held after it was made again, and that was said */
   toldStuck?: boolean;
-  /** its completion was told to the shell (once per run) */
+  /** its completion was told to the shell (once per stretch) */
   toldComplete?: boolean;
 }
 let player: Playing | null = null;
@@ -99,12 +101,16 @@ export function playObject(id: string): void {
   else startPlayer(id, durationOf(id)).catch((err: unknown) => fail('play this', err));
 }
 
+/** A play's own number, drawn fresh each time it starts. */
+const newSeed = (): number => Math.floor(Math.random() * 2 ** 31) + 1;
 /** A session left by Back before its end: enough to play on from where it was, as it was laid out. */
 interface Left {
   id: string;
   L: Layout;
   patches: Map<string, Patch>;
   at: number;
+  /** the play's own number: the same sky when it is resumed */
+  seed: number;
 }
 
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */
@@ -119,7 +125,7 @@ async function startPlayer(id: string, len: Range): Promise<void> {
     fail('play this', err);
     return;
   }
-  await openPlayer({ id, L, patches, at: 0 });
+  await openPlayer({ id, L, patches, at: 0, seed: newSeed() });
 }
 
 /** Open the player on a laid-out practice and play it from `from.at` (0, or where Back left it). */
@@ -134,10 +140,11 @@ async function openPlayer(from: Left): Promise<void> {
     id,
     theme: theme(),
     moon: moonPhase(Date.now()),
+    seed: from.seed,
     L,
     patches,
     state: 'preparing',
-    run: null,
+    stretch: null,
     held: 0,
     drawn: 0,
     showing: -1,
@@ -176,10 +183,10 @@ async function openPlayer(from: Left): Promise<void> {
   }
   if (player !== p) return;
   p.tick = window.setInterval(() => {
-    if (p.run) scheduleSounds(p, p.run);
+    if (p.stretch) scheduleSounds(p, p.stretch);
   }, 250);
   p.hiddenTick = window.setInterval(breatheHidden, 100);
-  runFrom(p, from.at, LEAD);
+  playFrom(p, from.at, LEAD);
 }
 
 /** Tell the shell (the Lock Screen) where the session is. */
@@ -193,7 +200,7 @@ function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number):
 
 /** The position in the practice: off the clock while playing, held while paused. */
 function posOf(p: Playing): number {
-  const r = p.run;
+  const r = p.stretch;
   if (p.state !== 'playing' || !r) return p.held;
   return Math.min(p.L.length, Math.max(r.at, B.now() - r.t0));
 }
@@ -201,14 +208,14 @@ function posOf(p: Playing): number {
  * Play from a position: every bell at or after it goes on the audio clock now (timers in a
  * hidden tab may be throttled, the clock is not); sound files are started a little ahead.
  */
-function runFrom(p: Playing, at: number, lead: number, again = false): void {
-  // a run begun afresh (not again after a stuck one) may say it is stuck once more
+function playFrom(p: Playing, at: number, lead: number, again = false): void {
+  // a stretch begun afresh (not again after a stuck one) may say it is stuck once more
   if (!again) p.toldStuck = false;
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
   tell(p, 'playing', at);
-  const r: Run = {
+  const r: Stretch = {
     t0: ctx.currentTime + lead - at,
     at,
     live: true,
@@ -218,7 +225,7 @@ function runFrom(p: Playing, at: number, lead: number, again = false): void {
     began: performance.now(),
     again,
   };
-  p.run = r;
+  p.stretch = r;
   p.state = 'playing';
   p.drawn = at;
   for (const ev of p.L.events) {
@@ -230,7 +237,7 @@ function runFrom(p: Playing, at: number, lead: number, again = false): void {
   renderControls();
 }
 /** Start the sound files that sound within the next 2 s, each at its place even if it is late. */
-function scheduleSounds(p: Playing, r: Run): void {
+function scheduleSounds(p: Playing, r: Stretch): void {
   const ctx = B.ensureAudio().ctx;
   const ahead = Math.max(r.at, ctx.currentTime - r.t0) + 2;
   p.L.events.forEach((ev, i) => {
@@ -246,7 +253,7 @@ function scheduleSounds(p: Playing, r: Run): void {
       })
       .then((a) => ctx.decodeAudioData(a))
       .then((buf) => {
-        if (!r.live || p.run !== r) return;
+        if (!r.live || p.stretch !== r) return;
         const when = r.t0 + ev.t;
         const start = Math.max(ctx.currentTime, when);
         const offset = start - when;
@@ -260,11 +267,11 @@ function scheduleSounds(p: Playing, r: Run): void {
       .catch((err) => fail(`play ${choice.name}`, err));
   });
 }
-/** End a run: its sound files fade like the bells, and anything still loading for it is dropped. */
-function endRun(p: Playing, fade: number): void {
-  const r = p.run;
+/** End a stretch: its sound files fade like the bells, and anything still loading for it is dropped. */
+function endStretch(p: Playing, fade: number): void {
+  const r = p.stretch;
   if (!r) return;
-  p.run = null;
+  p.stretch = null;
   r.live = false;
   const t = B.now();
   r.sounds.gain.setValueAtTime(r.sounds.gain.value, t);
@@ -287,13 +294,16 @@ const done = (p: Playing): boolean => p.state !== 'paused' && posOf(p) >= p.L.le
 function togglePause(): void {
   const p = player;
   if (!p || !canPause(p)) return;
-  if (done(p)) runFrom(p, 0, LEAD);
-  else if (p.state === 'paused') runFrom(p, p.held, LEAD);
+  if (done(p)) {
+    // again: a new play, under a sky of its own
+    p.seed = newSeed();
+    playFrom(p, 0, LEAD);
+  } else if (p.state === 'paused') playFrom(p, p.held, LEAD);
   else {
     p.held = posOf(p);
     p.state = 'paused';
     tell(p, 'paused', p.held);
-    endRun(p, HUSH);
+    endStretch(p, HUSH);
     B.hush(HUSH);
     p.body.hush();
     renderControls();
@@ -378,7 +388,7 @@ function wordsBox(e: HTMLElement): DOMRect | null {
 /** Played through: the position at the end and, while it plays, the clock past it (paused there, it is done). */
 function isComplete(p: Playing, t: number): boolean {
   const total = p.L.length || 0;
-  return total > 0 && t >= total && (!p.run || p.state !== 'playing' || B.now() - p.run.t0 >= total);
+  return total > 0 && t >= total && (!p.stretch || p.state !== 'playing' || B.now() - p.stretch.t0 >= total);
 }
 /** The body, guided by the breath the practice has reached, moved on by `dt` (it is heard as it moves). */
 function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step']> {
@@ -436,9 +446,9 @@ function drawPlayer(nowMs: number): void {
   const t = posOf(p);
   const total = p.L.length || 0;
   // strikes between the last frame and this one start their resonance; the text follows the position
-  if (p.state === 'playing' && p.run) {
-    // the clock itself, not the position: before a run's first sound the position waits at its start
-    const clock = B.now() - p.run.t0;
+  if (p.state === 'playing' && p.stretch) {
+    // the clock itself, not the position: before a stretch's first sound the position waits at its start
+    const clock = B.now() - p.stretch.t0;
     for (const ev of p.L.events)
       if (ev.kind === 'bell' && ev.t >= p.drawn && ev.t <= clock) {
         p.meter.peak = 1e-9;
@@ -460,7 +470,7 @@ function drawPlayer(nowMs: number): void {
   const signals: Signals = {
     progress,
     at: t,
-    seed: K.hash(p.id),
+    seed: p.seed,
     circle: circleAt(p.theme, progress),
     moon: p.moon,
     strikes: p.ripples,
@@ -478,7 +488,7 @@ function drawPlayer(nowMs: number): void {
   const left = Math.max(0, total - t);
   const held = stuck(p);
   // made again and still held: that is a failure, said once with what the browser calls it
-  if (held && p.run?.again && !p.toldStuck) {
+  if (held && p.stretch?.again && !p.toldStuck) {
     p.toldStuck = true;
     fail(
       'start the sound',
@@ -559,7 +569,7 @@ function stopPlayer(silent: boolean): void {
   clearInterval(p.tick);
   clearInterval(p.hiddenTick);
   // the same ending as the bells: a 2 s fade (a quick one when another play replaces it)
-  endRun(p, silent ? 0.03 : HUSH);
+  endStretch(p, silent ? 0.03 : HUSH);
   if (!silent) B.hush(HUSH);
   p.body.hush();
   clearTimeout(swap);
@@ -572,7 +582,7 @@ export function closePlayer(): void {
   const p = player;
   const at = p && p.state !== 'preparing' ? posOf(p) : 0;
   if (p && at > 1 && at < p.L.length - 1) {
-    const left: Left = { id: p.id, L: p.L, patches: p.patches, at };
+    const left: Left = { id: p.id, L: p.L, patches: p.patches, at, seed: p.seed };
     toast(`Session stopped at ${K.fmtClock(at)}.`, {
       label: 'Resume',
       run: () => {
@@ -614,8 +624,8 @@ export function installPlayer(): void {
   // the breath and the heartbeat are on while their volume is
   const follow = (c: B.Channel, x: number): void => {
     const on = x > B.VOLUME_MIN;
-    if (c === 'breath') session.breath = on;
-    if (c === 'heart') session.heart = on;
+    if (c === 'breath') choices.breath = on;
+    if (c === 'heart') choices.heart = on;
   };
   for (const c of B.CHANNELS) {
     const p = pill({

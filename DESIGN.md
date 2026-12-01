@@ -504,7 +504,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 
 - **The player has a position:** seconds into the practice, read off the audio clock while it
   plays and held while it is paused. Play, Resume and End each start a run from a position
-  (`runFrom`): every bell at or after it goes on the audio clock, a sound file under way starts at
+  (`playFrom`; a stretch): every bell at or after it goes on the audio clock, a sound file under way starts at
   its offset, and texts, images, the sun, the countdown and the strike arcs are drawn from the
   position. Each run has its own token and sound bus; nothing from an ended run plays.
 - **Pause** holds the position and hushes (2 s). **Resume** plays on from it; a ring that was
@@ -1276,8 +1276,9 @@ light (emission) and shade (transmittance), and composited over the scene:
   nebula never imposes its own breathing period), evolution and drift independent of breathing.
 
 ### In the app
-- **Space**: one or two nebulae per practice, the family and seed chosen from the practice (the same
-  practice, the same sky); a nebula drifts across with the farthest stars, at one pace in seconds
+- **Space**: a sky of its own each play, composed from the play's seed (drawn when it starts; Resume
+  keeps it, Again draws anew): one or two nebulae of any family, placed, sized and lit by chance, now
+  and then only a faint veil. There is no reason to see the same sky twice; a nebula drifts across with the farthest stars, at one pace in seconds
   (`s.at`), coming back in at one side after it leaves by the other (a practice may have no end), its
   colours turning cool → warm with `progress` as now, breathing with `s.breath.expansion`; sometimes
   none, for the empty sky's sake.
@@ -1838,7 +1839,13 @@ read, deduped by session id: no watch history channel. Android Health Connect is
 
 First, **Export everything** and **Import** (Home's ⋯ menu): one file, merged in. Then a folder
 (iCloud Drive or any synced folder) that each device merges with: travel with you, no account, no
-server, the person's own storage. A server and sign-in only if adoption ever pays for them, and then
+server, the person's own storage. Shawn's choice (2026-12-01): the folder is all sync needs to be.
+Writes at the same time are made impossible rather than resolved: **each device writes only its own
+file** in the folder (named by a device id it makes once), written whole to a temporary name and
+renamed into place, so no file has two writers and none is read half-written; each device reads
+every file there and merges it into its own store (`merge` is commutative and idempotent, so the
+order and the repeats do not matter). A folder service's own conflict copies are just more files to
+merge. A server and sign-in only if adoption ever pays for them, and then
 the same `merge` over another transport. The brief's Supabase, providers, identity linking, device
 enrollment and E2E key design are deferred whole: each brings obligations (in-app account deletion,
 a privacy policy, provider parity, a free tier that pauses) that a local-first app does not need yet.
