@@ -123,7 +123,7 @@ function drawStarReflections(g: CanvasRenderingContext2D, s: Signals, horizon: n
   if (out <= 0.01) return;
   const a0 = g.globalAlpha;
   g.fillStyle = '#fff8e8';
-  const shown = starsAt(s, horizon * 0.95);
+  const shown = starsAt(s, horizon * 0.95, 'ground');
   for (let i = 0; i < shown.length; i += 2) {
     const st = shown[i];
     if (!st) continue;

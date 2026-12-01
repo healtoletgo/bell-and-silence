@@ -159,7 +159,7 @@ export function seeded(seed: number): () => number {
 /** The real stars over the sky, `out` 0..1 of the way out; the low ones show less, and now and then one falls. */
 export function drawStars(g: CanvasRenderingContext2D, s: Signals, horizon: number, out: number): void {
   if (out <= 0.01) return;
-  drawRealStars(g, s, horizon * 0.95, out, 0.6);
+  drawRealStars(g, s, { view: 'ground', h: horizon * 0.95, out, fade: 0.6 });
   if (!s.still && out > 0.35) drawShootingStar(g, s, horizon, out);
 }
 /** How long a shooting star's slot is, and how long one takes to cross, in ms. */
