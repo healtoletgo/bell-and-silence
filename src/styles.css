@@ -26,7 +26,6 @@
   --button: #b5c391;
   --verdigris: #8fb3a1;
   --warn: #e49a72;
-  --scope: #1a2118;
   --halo: rgba(220, 176, 90, 0.16);
   --leafL: #f3eee4;
   --leafR: #b5c391;
@@ -68,7 +67,6 @@
   --button: #3f533a;
   --verdigris: #2f6f64;
   --warn: #a3451f;
-  --scope: #fdfcf8;
   --halo: rgba(184, 138, 53, 0.12);
   --leafL: #3f533a;
   --leafR: #7a8f63;
@@ -386,10 +384,6 @@ details.bench > summary h3 {
 .pictures canvas {
   width: 100%;
   display: block;
-}
-.wave2 canvas {
-  background: var(--scope);
-  border-radius: var(--r-s);
 }
 .btn {
   border: 1px solid var(--line);

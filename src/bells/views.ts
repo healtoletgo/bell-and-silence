@@ -379,34 +379,54 @@ export function drawDecay(): void {
 let waveCache: { r: Pcm; w: number; mm: Float32Array } | null = null;
 export function drawWave(): void {
   if (!picturesShown()) return;
-  for (const which of ['wave', 'onset'] as const) {
+  for (const which of ['onset', 'wave'] as const) {
     const { g, w, h } = prep($(which));
     g.clearRect(0, 0, w, h);
-    const mid = h / 2;
-    g.strokeStyle = cssVar('--line');
-    g.beginPath();
-    g.moveTo(0, mid + 0.5);
-    g.lineTo(w, mid + 0.5);
-    g.stroke();
+    // the plot's box, with its time scale under it; the first 40 ms starts where the charts below do
+    const padL = which === 'onset' ? 34 : 8;
+    const padB = 18;
+    const padT = 6;
+    const W = w - padL - 8;
+    const H = h - padB - padT;
+    const mid = padT + H / 2;
     const r = state.pcm;
+    // seconds shown: the first 40 ms, or the whole sound
+    const span = which === 'onset' ? 0.04 : r ? r.L.length / r.rate : 1;
+    const X = (t: number): number => padL + (W * t) / span;
+    g.strokeStyle = cssVar('--line');
+    g.fillStyle = cssVar('--muted');
+    g.lineWidth = 1;
+    const step = which === 'onset' ? 0.01 : ([1, 2, 5, 10, 15, 30, 60].find((d) => span / d <= 5) ?? 120);
+    g.textAlign = 'center';
+    for (let t = 0; t <= span + 1e-9; t += step) {
+      g.beginPath();
+      g.moveTo(X(t) + 0.5, padT);
+      g.lineTo(X(t) + 0.5, padT + H);
+      g.stroke();
+      g.fillText(which === 'onset' ? `${Math.round(t * 1000)}ms` : `${Math.round(t)}s`, X(t), h - 6);
+    }
+    g.beginPath();
+    g.moveTo(padL, mid + 0.5);
+    g.lineTo(padL + W, mid + 0.5);
+    g.stroke();
     if (!r) {
-      g.fillStyle = cssVar('--muted');
       g.textAlign = 'left';
-      g.fillText('rendering…', 8, 12);
+      g.fillText('rendering…', padL + 4, padT + 10);
       continue;
     }
-    const N = which === 'wave' ? r.L.length : Math.min(r.L.length, Math.round(0.04 * r.rate));
+    const N = Math.min(r.L.length, Math.round(span * r.rate));
     let peak = 1e-9;
     for (let i = 0; i < r.L.length; i += 7) peak = Math.max(peak, Math.abs(r.L[i] ?? 0));
-    const k = (h / 2 - 4) / peak;
+    const k = (H / 2 - 2) / peak;
     g.fillStyle = cssVar('--accent');
     g.strokeStyle = cssVar('--accent');
     if (which === 'wave') {
-      if (!waveCache || waveCache.r !== r || waveCache.w !== w) {
-        const mm = new Float32Array(w * 2);
-        for (let x = 0; x < w; x++) {
-          const a = Math.floor((x * N) / w);
-          const b = Math.max(a + 1, Math.floor(((x + 1) * N) / w));
+      // each pixel's least and most, kept until the sound or the width changes
+      if (!waveCache || waveCache.r !== r || waveCache.w !== W) {
+        const mm = new Float32Array(W * 2);
+        for (let x = 0; x < W; x++) {
+          const a = Math.floor((x * N) / W);
+          const b = Math.max(a + 1, Math.floor(((x + 1) * N) / W));
           let lo = 0;
           let hi = 0;
           for (let i = a; i < b; i++) {
@@ -417,28 +437,21 @@ export function drawWave(): void {
           mm[2 * x] = lo;
           mm[2 * x + 1] = hi;
         }
-        waveCache = { r, w, mm };
+        waveCache = { r, w: W, mm };
       }
       const mm = waveCache.mm;
-      for (let x = 0; x < w; x++) {
+      for (let x = 0; x < W; x++) {
         const lo = mm[2 * x] ?? 0;
         const hi = mm[2 * x + 1] ?? 0;
-        g.fillRect(x, mid - hi * k, 1, Math.max(1, (hi - lo) * k));
+        g.fillRect(padL + x, mid - hi * k, 1, Math.max(1, (hi - lo) * k));
       }
-      drawCursor(g, (t) => (w * t * r.rate) / N, 0, h);
     } else {
       g.beginPath();
-      for (let x = 0; x < w; x++) {
-        const y = mid - (r.L[Math.floor((x * N) / w)] ?? 0) * k;
-        g.lineTo(x, y); // the first, after beginPath, starts the line
-      }
+      for (let x = 0; x < W; x++) g.lineTo(padL + x, mid - (r.L[Math.floor((x * N) / W)] ?? 0) * k); // the first starts the line
       g.lineWidth = 1.2;
       g.stroke();
-      g.fillStyle = cssVar('--muted');
-      g.textAlign = 'right';
-      g.fillText('0–40 ms', w - 6, 10);
-      drawCursor(g, (t) => (w * t * r.rate) / N, 0, h);
     }
+    drawCursor(g, X, padT, H);
   }
 }
 function drawCursor(g: CanvasRenderingContext2D, X: (t: number) => number, top: number, H: number): void {

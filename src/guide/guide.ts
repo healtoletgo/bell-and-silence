@@ -55,7 +55,6 @@ const USE: Record<string, string> = {
   '--button': 'Primary buttons: Play, +, Pause.',
   '--verdigris': 'A second voice in a bell’s pictures.',
   '--warn': 'Delete, and a score that does not fit.',
-  '--scope': 'The ground of a bell’s pictures.',
   '--halo': 'Hover halo behind secondary icons.',
   '--leafL': 'The mark’s left leaf, per theme.',
   '--leafR': 'The mark’s right leaf, per theme.',
