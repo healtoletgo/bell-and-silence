@@ -411,6 +411,8 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       want: { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY },
       stamp: (t) => clockAt(s, t),
       form: (it) => (it.t != null && T.playedAt(s, it.t) ? 'solid' : 'outlined'),
+      // what it showed, where it played (a moment End skipped was chosen, not shown)
+      choice: (it) => (it.t != null && T.playedAt(s, it.t) ? it.choice : undefined),
       across: false,
     });
   }

@@ -1736,9 +1736,11 @@ what the kernel cannot already say.
 
 ## Records (outside the score grammar)
 
-- **Session** `{id, of, name, played, names, want, tz, stretches: [{at, to, wall}], how}`.
+- **Session** `{id, of, name, played, objects, want, tz, stretches: [{at, to, wall}], how}`.
   `of` is the score's id (it may be deleted later: the session stays whole); `name` its name then;
-  `played` the layout Play made (its `Item` tree), and `names` the least the drawing needs of each
+  `played` the layout Play made (its `Item` tree), each moment with its `choice` (the line of text,
+  picture or sound chosen for it: the value, not an index into a list that may change; a built-in
+  picture is its small drawing itself, an imported file a reference to its asset), and `objects` the least the drawing needs of each
   object in it (name, kind, glyph), so it draws without the store; media by reference (a missing
   asset is a named hole); `want` the duration asked (∞ for an open piece); `stretches` what played
   (position from, position to, and the wall instant it began); `how` is **complete**, **stopped**
@@ -1823,7 +1825,9 @@ what the kernel cannot already say.
 - A session's sheet is composed, not a table (Shawn, 2026-12-01): its practice's name; when, said as
   a person says it (Today, 11:38am); how long as one figure, with what was asked and how it ended
   only when it did not end as asked ("4s of 5m, stopped"); what played, down the sheet, solid where
-  it played; and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
+  it played, each played moment's choice under its name (a text's words, a file's name; a moment
+  End skipped was chosen, not shown, so says none; a choice that only says the moment's own name
+  again, as a picture named for itself, is not said twice); and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
   "score" here: beside a time and a figure it reads as a mark out of ten.
 - **Two renderers, one ink:** the score's notation draws a layout it is given
   (`renderNotation(view)`), the editor's and a session's `played`; Time's line draws time. They

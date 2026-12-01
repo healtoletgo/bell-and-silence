@@ -234,6 +234,8 @@ export interface View {
   form: (it: Item) => Form | null;
   /** which way the line runs: across (landscape's way) or down; unsaid, as the window is turned */
   across?: boolean;
+  /** what was chosen for it, said under its name (a session's: what it showed, where it played) */
+  choice?: (it: Item) => K.Choice | undefined;
 }
 export type Form = 'solid' | 'outlined';
 /** The editor's view: the open score as laid out, in the page's notation. */
@@ -270,6 +272,23 @@ export function renderNotation(v: View): Geometry {
   // larger in landscape when there is room for it (a tablet, not a phone on its side)
   const k = land && canvas.clientHeight > 520 ? 1.5 : 1;
   const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
+  /** What was chosen for it, in words: a line of text itself, a file by its name; '' when nothing is said. */
+  const saidOf = (it: Item): string => {
+    const c = v.choice?.(it);
+    const t = c === undefined ? '' : typeof c === 'string' ? c.trim() : c.name;
+    return t === K.nameParts(NS, it.id).base ? '' : t;
+  };
+  // down, what was chosen runs under the name, wrapped in the room beside the line (about SAID_W),
+  // and the row is as tall as it needs
+  const SAID_W = Math.max(120, Math.min(220, canvas.clientWidth - 230));
+  const SAID_LINE = 18;
+  /** Where a row's glyph (or its middle) is along the line: an event with words under its name keeps its glyph at its top, beside the name. */
+  const glyphAt = (r: Row): number =>
+    r.type === 'event' && !land && saidOf(r.it) ? r.main + SIZE.event / 2 : r.main + r.size / 2;
+  const saidRoom = (it: Item): number => {
+    const t = saidOf(it);
+    return t && !land ? (Math.ceil((textWidth(t, '--t-small') * 1.1) / SAID_W) + 0.5) * SAID_LINE : 0;
+  };
   // a silence (or a fill) shorter than BRIEF is drawn short, a longer one long: the eye tells a
   // breath between bells from a sitting
   const BRIEF = 30;
@@ -319,7 +338,7 @@ export function renderNotation(v: View): Geometry {
           type === 'event'
             ? Math.max(nameWidth(label), parts.change ? textWidth(parts.change, '--t-small') : 0)
             : nameWidth(label);
-        const base = type === 'event' ? SIZE.event : SPAN[type][it.len < BRIEF ? 0 : 1];
+        const base = type === 'event' ? SIZE.event + saidRoom(it) : SPAN[type][it.len < BRIEF ? 0 : 1];
         const size = land ? Math.max(base, Math.min(NAME_MAX, need) + 18) : base;
         rows.push({ type, it, main, size, depth, inRep });
         main += size;
@@ -464,7 +483,7 @@ export function renderNotation(v: View): Geometry {
     let firstEdge = Number.POSITIVE_INFINITY;
     let lastEdge = Number.NEGATIVE_INFINITY;
     for (const r of rows) {
-      const mid = r.main + r.size / 2;
+      const mid = glyphAt(r);
       firstEdge = Math.min(firstEdge, r.type === 'event' ? mid - 23 : r.main);
       lastEdge = Math.max(lastEdge, r.type === 'event' ? mid + 23 : r.main + r.size);
     }
@@ -552,7 +571,7 @@ export function renderNotation(v: View): Geometry {
     return n;
   };
   for (const r of rows) {
-    const mid = r.main + r.size / 2;
+    const mid = glyphAt(r);
     const sel = isSel(r.it);
     if (r.type === 'event' || r.type === 'empty') {
       // the line begins and ends at the outer events, never beyond them
@@ -578,6 +597,12 @@ export function renderNotation(v: View): Geometry {
         ch.style.maxWidth = `${nameRoom(r.size)}px`;
         ann.appendChild(ch);
       }
+      const said = land ? '' : saidOf(r.it);
+      if (said) {
+        const sd = el('span', 'nsaid', said);
+        sd.style.width = `${SAID_W}px`;
+        ann.appendChild(sd);
+      }
       const kind = r.it.kind;
       if (kind === 'sound' && r.it.lenRange)
         ann.appendChild(
@@ -590,9 +615,14 @@ export function renderNotation(v: View): Geometry {
         n.style.flexDirection = 'column';
         n.style.gap = '8px';
       }
-      // it fills its slot along the line, so its ground meets its neighbours' and never overlaps them
+      // it fills its slot along the line, so its ground meets its neighbours' and never overlaps them;
+      // with words under its name, its glyph and name stay at its top
       n.style[land ? 'width' : 'height'] = `${r.size}px`;
-      place(n, mid, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
+      if (said) {
+        n.style.alignItems = 'flex-start';
+        n.style.paddingTop = `${SIZE.event / 2 - 23}px`;
+      }
+      place(n, r.main + r.size / 2, axis, land ? 'translate(-50%, -23px)' : 'translate(-23px, -50%)');
       if (sel) gripAt = { path: r.it.path, m: mid, c: gripBy(n) };
     } else if (r.type === 'silence') {
       line(r.main, r.main + r.size, sel, inSkipped(r.it.path));

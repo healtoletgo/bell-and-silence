@@ -187,15 +187,19 @@ export interface Item {
   runRange?: Range;
   runs?: Item[];
   children?: Item[];
-  /** which entry of its list was chosen, when the choice decides the length (a sound) */
-  chosen?: number;
+  /**
+   * What was chosen for it from its list, laid out to play (a line of text, a picture, a sound):
+   * kept with what played, so a session shows what it showed. A sound's is chosen first (its length
+   * is the file's); the rest as they are placed.
+   */
+  choice?: Choice;
 }
 interface PlayEvent {
   t: number;
   kind: Kind;
   id: string;
   len: number;
-  choice?: Choice | null;
+  choice?: Choice;
 }
 export interface Layout {
   item: Item;
@@ -275,10 +279,10 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     const r = leafRange(S, id);
     // timed choices: the length is the chosen one's, so choose first
     if (KIND[kind].timedChoices && draw) {
-      const list = resolve(S, id, 'choices') ?? [];
-      const chosen = list.length > 1 && opts.pick ? opts.pick(id, list.length) : 0;
-      const c = list[chosen];
-      return { ...leaf(path, id, kind, c ? choiceLength(c) : 0, true), lenRange: r, chosen };
+      const c = choose(id);
+      const it: Item = { ...leaf(path, id, kind, c ? choiceLength(c) : 0, true), lenRange: r };
+      if (c !== undefined) it.choice = c;
+      return it;
     }
     const fixed = r.min === r.max;
     const len = fixed ? r.min : draw ? draw(id, r) : r.max;
@@ -402,6 +406,11 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       : whole;
   }
 
+  /** One entry of a thing's list, laid out to play: by chance, or its first (a list of one, or no chance given). */
+  function choose(id: string): Choice | undefined {
+    const list: readonly Choice[] = resolve(S, id, 'choices') ?? [];
+    return list[list.length > 1 && opts.pick ? opts.pick(id, list.length) : 0];
+  }
   // place: absolute times, and the events the player needs
   const events: PlayEvent[] = [];
   function place(item: Item, t: number | null): void {
@@ -410,9 +419,12 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     if (draw && t != null && t < OPEN && item.kind !== 'score' && item.kind !== 'fill') {
       const ev: PlayEvent = { t, kind: item.kind, id: item.id, len: item.len };
       if (KIND[item.kind].choice) {
-        const list: readonly Choice[] = resolve(S, item.id, 'choices') ?? [];
-        const i = item.chosen ?? (opts.pick && list.length ? opts.pick(item.id, list.length) : 0);
-        ev.choice = list[i] ?? null;
+        // a sound arrives chosen (its length is its file's); the rest are chosen as they are placed
+        if (item.choice === undefined) {
+          const c = choose(item.id);
+          if (c !== undefined) item.choice = c;
+        }
+        if (item.choice !== undefined) ev.choice = item.choice;
       }
       events.push(ev);
     }

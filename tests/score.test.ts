@@ -486,6 +486,33 @@ test('a chain that does not end is an error, not a silent stop', () => {
   assert.throws(() => K.resolve(S, b, 'force'), /does not end/);
 });
 
+test('playing keeps what was chosen for each moment, as its event plays it', () => {
+  const S = fresh();
+  const text = K.instantiate(S, 'text');
+  K.set(S, text, 'choices', ['one', 'two', 'three']);
+  const lone = K.instantiate(S, 'text');
+  K.set(S, lone, 'choices', ['only']);
+  const image = K.instantiate(S, 'image');
+  K.set(S, image, 'choices', [{ name: 'hills', src: 'asset:h' }]);
+  const sound = K.instantiate(S, 'sound');
+  K.set(S, sound, 'choices', [
+    { name: 'a', src: 'asset:a', duration: 5 },
+    { name: 'b', src: 'asset:b', duration: 7 },
+  ]);
+  const w = K.instantiate(S, 'score');
+  for (const [i, id] of [text, lone, image, sound, 'bell:temple'].entries()) K.insert(S, w, [], i, id);
+  const L = K.layout(S, w, exactly(0), { draw: (_, r) => r.max, pick: (_, n) => n - 1 });
+  const moments = kids(L.item).slice(0, 4);
+  assert.deepEqual(
+    moments.map((c) => c.choice),
+    ['three', 'only', { name: 'hills', src: 'asset:h' }, { name: 'b', src: 'asset:b', duration: 7 }],
+  );
+  for (const c of moments)
+    assert.deepEqual(L.events.find((e) => e.id === c.id)?.choice, c.choice, `${c.kind}: its event plays what it keeps`);
+  // not playing (the editor's layout), nothing is chosen
+  assert.ok(kids(K.layout(S, w, exactly(0)).item).every((c) => c.choice === undefined));
+});
+
 test('a sound lasts as long as the file chosen', () => {
   const S = fresh();
   const s = K.instantiate(S, 'sound');
@@ -500,7 +527,7 @@ test('a sound lasts as long as the file chosen', () => {
     const L = K.layout(S, w, exactly(0), { draw: (_, r) => r.max, pick: () => pick });
     const sound = L.events.find((e) => e.kind === 'sound');
     const bell = L.events.find((e) => e.kind === 'bell');
-    const file = sound?.choice as Media | null | undefined;
+    const file = sound?.choice as Media | undefined;
     assert.ok(file);
     assert.equal(bell?.t, file.duration, `the bell after ${file.name}`);
   }
