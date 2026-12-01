@@ -281,9 +281,9 @@ function catalogPage(sheet: HTMLElement): void {
   });
 }
 /**
- * The draft last open, a row as every other is (its glyph, its notes, its length with the dot of
- * changes not saved, its Play), called Continue and what it is a draft of, on its own ground: a tap
- * opens it, Play plays it.
+ * The draft last open, a row as every other is (its glyph, its name, its notes, its length with the
+ * dot of changes not saved, its Play), Continue above its name, on its own ground: a tap opens it,
+ * Play plays it.
  */
 function continueButton(): HTMLElement | null {
   const cont = doc.root;
@@ -291,8 +291,11 @@ function continueButton(): HTMLElement | null {
   const base = baseOf(cont);
   const r = row(K.get(S, base) ? base : cont, { tap: () => openEditor(cont), sound: true, changed: () => cont });
   r.classList.add('continue');
-  const name = r.querySelector('.cname')?.firstChild;
-  if (name) name.textContent = `Continue ${K.resolve(S, base, 'name') || K.displayName(S, cont)}`;
+  // its name, as the draft's own is; Continue said above it, small, in the dot's colour: what you
+  // were doing with it, not part of its name
+  const name = r.querySelector('.cname');
+  if (name?.firstChild) name.firstChild.textContent = K.resolve(S, base, 'name') || K.displayName(S, cont);
+  name?.before(el('span', 'ckicker', 'Continue'));
   return r;
 }
 /** Close: the page shown goes, and the catalog beneath it shows; nothing on the line is selected. */

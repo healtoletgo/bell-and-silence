@@ -1853,6 +1853,16 @@ body.dragging {
   color: var(--ink);
 }
 /* the draft last open: a row as the others are, on its own ground */
+.crow.continue .ckicker {
+  display: block;
+  font-family: var(--f-display);
+  font-size: var(--t-caption);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gilded);
+  margin-bottom: 2px;
+}
 .crow.continue {
   margin: 0 -12px 12px;
   padding: 4px 12px;
