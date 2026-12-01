@@ -50,8 +50,8 @@ export function openScore(id: string): void {
   }
   openEditor(d);
 }
-/** Open one of yours itself: a score in the editor; a bell strikes (changes are live wherever it is used). */
-export function openKept(id: string): void {
+/** Open a thing: a score in the editor (a built-in as a draft of it); a bell strikes. */
+export function open(id: string): void {
   const kind = K.kindOf(S, id);
   if (kind === 'score') openScore(id);
   else if (kind === 'bell') B.strikeBell(K.patchOf(S, id));

@@ -13,7 +13,7 @@ import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
-import { addFromCatalog, deleteAt, duplicateAt, home, openKept, restoreAll, saveAt } from './edit.ts';
+import { addFromCatalog, deleteAt, duplicateAt, home, open, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
@@ -532,14 +532,14 @@ interface MenuItem {
  */
 function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = 'more', word = 'More'): HTMLElement {
   const wrap = el('div', 'emore');
-  const btn = iconButton(icon, word, () => open(!!menu.hidden));
+  const btn = iconButton(icon, word, () => showMenu(!!menu.hidden));
   btn.setAttribute('aria-haspopup', 'menu');
   btn.setAttribute('aria-expanded', 'false');
   const menu = el('div', 'menu');
   menu.setAttribute('role', 'menu');
   menu.hidden = true;
   const enabled = (): HTMLButtonElement[] => [...menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
-  const open = (on: boolean): void => {
+  const showMenu = (on: boolean): void => {
     menu.hidden = !on;
     btn.setAttribute('aria-expanded', String(on));
     if (on) enabled()[0]?.focus();
@@ -552,7 +552,7 @@ function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = 'more', 
     b.title = it.title;
     b.disabled = !it.can;
     b.addEventListener('click', () => {
-      open(false);
+      showMenu(false);
       it.run();
     });
     menu.appendChild(b);
@@ -567,7 +567,7 @@ function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = 'more', 
       all[(at + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
     } else if (e.key === 'Escape' || e.key === 'Tab') {
       e.stopPropagation();
-      open(false);
+      showMenu(false);
       btn.focus();
     }
   });
@@ -703,11 +703,11 @@ function kinStrip(c: Ctx): void {
   if (base && S.user[base]) {
     const links = el('div', 'links');
     if (c.kind === 'score') {
-      const open = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
-      open.type = 'button';
-      open.title = 'Open your own itself; everything based on it changes with it';
-      open.addEventListener('click', () => openKept(base));
-      links.appendChild(open);
+      const b = el('button', 'quiet', `Open ${K.displayName(S, base)}`);
+      b.type = 'button';
+      b.title = 'Open your own itself; everything based on it changes with it';
+      b.addEventListener('click', () => open(base));
+      links.appendChild(b);
     }
     const rm = el('button', 'quiet', `Delete ${K.displayName(S, base)}`);
     rm.type = 'button';

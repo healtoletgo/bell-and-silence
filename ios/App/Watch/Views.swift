@@ -1,4 +1,4 @@
-// Home (Practices and Bells, as in the app), a practice, and the player. Icons are the app's own
+// Home (Practices and Bells, as in the app: a practice opens, a bell strikes), a practice, and the player. Icons are the app's own
 // (Assets.xcassets, drawn from src/icons.ts by npm run icons), never the system's.
 import SwiftUI
 
@@ -7,33 +7,80 @@ struct HomeView: View {
     @EnvironmentObject var library: Library
     var body: some View {
         NavigationStack {
-            List {
-                if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
-                if let c = library.catalog {
-                    Section("Practices") {
-                        ForEach(c.practices) { p in
-                            NavigationLink(value: p) {
-                                VStack(alignment: .leading) {
-                                    Text(p.name)
-                                    Text(clock(p.length)).font(.footnote).foregroundStyle(.secondary)
+            // as the app's Home: the mark and the name, which scroll away; then each section, its
+            // title held at the top while its rows pass under it, so you know where you are
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 6, pinnedViews: [.sectionHeaders]) {
+                    HStack(spacing: 8) {
+                        Image("mark").resizable().scaledToFit().frame(height: 22)
+                        Text("Bell & Silence").font(.title3)
+                    }
+                    .padding(.bottom, 6)
+                    if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+                    if let c = library.catalog {
+                        Section {
+                            ForEach(c.practices) { p in
+                                NavigationLink(value: p) {
+                                    Row {
+                                        Text(p.name)
+                                        Text(clock(p.length)).font(.footnote).foregroundStyle(.secondary)
+                                    }
                                 }
+                                .buttonStyle(.plain)
                             }
-                        }
+                        } header: { SectionTitle("Practices") }
+                        Section {
+                            // a bell's row strikes it, as on the app's Home
+                            ForEach(c.bells) { b in
+                                Button {
+                                    Sound.shared.play(b.bell, force: b.force, from: library)
+                                } label: {
+                                    Row {
+                                        Text(b.name)
+                                        if !b.notes.isEmpty {
+                                            Text(b.notes).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Strike \(b.name)")
+                            }
+                        } header: { SectionTitle("Bells") }
+                    } else {
+                        // nothing yet: the phone sends them when the app is opened there
+                        Text("Open Bell & Silence on your iPhone.").foregroundStyle(.secondary)
                     }
-                    Section("Bells") {
-                        ForEach(c.bells) { b in
-                            NavigationLink(value: b) { Text(b.name) }
-                        }
-                    }
-                } else {
-                    // nothing yet: the phone sends them when the app is opened there
-                    Text("Open Bell & Silence on your iPhone.").foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 4)
             }
-            .navigationTitle("Bell & Silence")
             .navigationDestination(for: Practice.self) { p in PracticeView(practice: p) }
-            .navigationDestination(for: Bell.self) { b in BellView(bell: b) }
         }
+    }
+}
+
+/** A row on Home: a rounded tile, as the watch draws a list's rows. */
+private struct Row<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) { content }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+/** A section's title: held at the top while its rows pass under it, on the black they vanish into. */
+private struct SectionTitle: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View {
+        Text(title)
+            .font(.headline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 4)
+            .padding(.horizontal, 4)
+            .background(Color.black)
     }
 }
 
@@ -62,30 +109,6 @@ struct PracticeView: View {
         }
         .fullScreenCover(isPresented: $playing) {
             PlayerView(player: Player(practice, library: library), stars: library.catalog?.stars ?? [])
-        }
-    }
-}
-
-/** A bell, as a practice is shown: its name, its notes, and Strike, the one thing to do. */
-struct BellView: View {
-    @EnvironmentObject var library: Library
-    let bell: Bell
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(bell.name).font(.headline)
-                if !bell.notes.isEmpty { Text(bell.notes).font(.footnote) }
-                Button {
-                    Sound.shared.play(bell.bell, force: bell.force, from: library)
-                } label: {
-                    Label { Text("Strike") } icon: { Image("bell") }.frame(maxWidth: .infinity)
-                        .foregroundStyle(Brand.buttonInk)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Brand.button)
-            }
-            // the column is the screen's width, not its longest line's, so the button is too
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -368,9 +368,10 @@ again), a silence plays its length, and a text, image or sound presents itself.
 
 ## Opening, keeping, persistence
 
-- **Home** is the catalog's Practices, Pieces and Bells (the same list as the + sheet; see the
-  UI's grammar). Opening a score opens it as "Built-in, draft, yours" says; opening a bell opens
-  the bell screen on it.
+- **Home** is what you come for, on every platform (web, phones, desktop, watch): **Practices**, to
+  run one, and **Bells**, to strike one. Pieces and the other kinds are the editor's (its + sheet).
+  Opening a practice opens it as "Built-in, draft, yours" says; a bell's row strikes it (`open`).
+  Yours list first in every list, before the built-ins.
 - **The draft last open is remembered** across launches, and offered on Home as "Continue".
 - **Opening one of yours opens it itself**, from Home or from Based on (**Open ‹name›**); its
   changes are live for everything based on it. There is no separate Update.
@@ -580,7 +581,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **The catalog** is one list wherever it appears: sections (Practices and Pieces for scores,
   split by duration; the kind's plural for the rest) whose titles stick at the top, each row a
   glyph, the name, a line of its notes and its duration. Its one parameter is what a tap does:
-  on Home it opens the thing's sheet (Home shows Practices and Pieces by default); in the +
+  on Home it opens a practice or strikes a bell (Home shows Practices and Bells); in the +
   sheet it adds, with a search box over name and notes (a section's title narrows to it, as a
   chip), and never lists the open score or what it is based on. A section's title carries + for
   a new one from nothing. Every built-in has notes. A nested score's box shows its plain name in
@@ -892,7 +893,7 @@ its foot is two acts. Nothing explains itself in prose; hover says the rest.
   Volume is the player's bells volume; Hush is a second tap on the glyph.
 
 **Catalogs.**
-- **Home** lists Practices and Pieces. Bells are met where they are used.
+- **Home** lists Practices and Bells (a tap strikes a bell). Pieces are met in the editor.
 - **A section's sticky title carries +** for a new one from nothing (New practice, New piece,
   Your own text, Your own image, Your own sound, a new bell from a file). The rows for them go.
 - **Tap a section's title to narrow to it:** it becomes a chip in the search field ("Bells ×");
@@ -1383,8 +1384,7 @@ Source: the report "Bell & Silence — first-time user review". Numbers are its 
   plays on from that moment. (One new word, Resume; Back stays the one way out.)
 
 ### Home orients a newcomer (8, 9, 10, 11)
-- Your own practices first, under their own heading **Yours**; built-ins under **Practices**; no
-  italics.
+- Your own practices first, in **Practices**, before the built-ins; no italics.
 - One line under the title: "Open a practice, choose how long, and press Play." (moved up from the
   foot of the page, not added).
 - A caption under each heading: Practices — "Sessions to sit with."; Pieces — "Parts to build your

@@ -7,7 +7,7 @@ import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, openEditor, openScore } from './edit.ts';
+import { deleteAt, open, openEditor, openScore } from './edit.ts';
 import { landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
@@ -15,7 +15,8 @@ import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S }
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
-/** Home is the catalog's practices, pieces and bells: a tap opens one (a bell on the bell screen). */
+/** Home is what you come for: the practices, to run one, and the bells, to strike one. Pieces and the
+ * other kinds are the editor's (its + sheet). A tap opens a practice; a bell's strikes it. */
 function renderHome(): void {
   paintUndo($('homeUndo'));
   const cont = doc.root;
@@ -30,8 +31,8 @@ function renderHome(): void {
     c.onclick = () => openEditor(cont);
   }
   renderList($('homeList'), {
-    sections: ['yours', 'practice', 'piece'],
-    tap: (id) => openScore(id),
+    sections: ['practice', 'bell'],
+    tap: (id) => open(id),
     changed: (id) => {
       const d = draftOf(id);
       return d && K.isModified(S, d) ? d : null;
@@ -41,7 +42,6 @@ function renderHome(): void {
         title: 'A new practice: a bell, a silence that fills, a bell',
         tap: () => openScore('score:new-practice'),
       },
-      piece: { title: 'A new piece, to put inside practices', tap: () => openScore('score:new-piece') },
     },
   });
 }
@@ -78,8 +78,8 @@ function render(): void {
 }
 /** Upright, the open panel's height is the room it takes from the bottom of the score. */
 function fitPanel(): void {
-  const open = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
-  $('editor').style.setProperty('--panel-h', `${open?.offsetHeight ?? 0}px`);
+  const shown = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
+  $('editor').style.setProperty('--panel-h', `${shown?.offsetHeight ?? 0}px`);
 }
 function select(path: number[]): void {
   ui.sel = selectable(path);

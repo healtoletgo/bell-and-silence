@@ -7,23 +7,9 @@ import * as K from '../score/index.ts';
 import { glyphEl } from './notation.ts';
 import { durationOf, S } from './store.ts';
 
-/**
- * A section of the catalog: a kind, with scores split into practices and pieces; and, where a
- * list asks for it (Home), yours: the scores you saved, first.
- */
-export type Section =
-  | 'yours'
-  | 'practice'
-  | 'piece'
-  | 'bell'
-  | 'silence'
-  | 'text'
-  | 'image'
-  | 'sound'
-  | 'breath'
-  | 'heart';
+/** A section of the catalog: a kind, with scores split into practices and pieces. */
+export type Section = 'practice' | 'piece' | 'bell' | 'silence' | 'text' | 'image' | 'sound' | 'breath' | 'heart';
 const TITLE: Readonly<Record<Section, string>> = {
-  yours: 'Yours',
   practice: 'Practices',
   piece: 'Pieces',
   bell: K.KIND.bell.plural,
@@ -36,9 +22,9 @@ const TITLE: Readonly<Record<Section, string>> = {
 };
 /** What a section is for, said under its title, where that is not plain from its name. */
 const CAPTION: Partial<Record<Section, string>> = {
-  yours: 'The practices and pieces you saved.',
   practice: 'Sessions to sit with: open one, choose how long, press Play.',
   piece: 'Parts to build your own practices from.',
+  bell: 'Tap one to strike it.',
 };
 /** The section an object's kind lists it in, or null when it is in none. */
 function sectionOf(id: string): Section | null {
@@ -67,13 +53,13 @@ export function lenText(id: string): string {
   return r.max > 0 ? K.fmtRange(r) : '';
 }
 
-/** Every catalog object, built-ins first (in their own order), then kept ones. */
+/** Every catalog object: yours first (what you made is what you come back to), then the built-ins, in their own order. */
 function catalogObjects(): string[] {
   const listed = (objs: Record<string, K.Obj>): string[] =>
     Object.values(objs)
       .filter((o) => o.catalog)
       .map((o) => o.id);
-  return listed(S.builtin).concat(listed(S.user));
+  return listed(S.user).concat(listed(S.builtin));
 }
 
 interface ListOptions {
@@ -102,15 +88,9 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
   const q = (o.query ?? '').trim().toLowerCase();
   const ids = catalogObjects().filter((id) => !o.exclude?.has(id));
   let any = false;
-  // a list with a Yours section lists your practices and pieces there, not under their kind
-  const yours = o.sections.includes('yours');
-  const listedIn = (id: string): Section | null => {
-    const sec = sectionOf(id);
-    return yours && S.user[id] && (sec === 'practice' || sec === 'piece') ? 'yours' : sec;
-  };
   for (const sec of o.narrow?.to ? [o.narrow.to] : o.sections) {
     const rows = ids.filter((id) => {
-      if (listedIn(id) !== sec) return false;
+      if (sectionOf(id) !== sec) return false;
       if (!q) return true;
       const text = `${K.displayName(S, id)} ${K.resolve(S, id, 'notes') ?? ''} ${TITLE[sec]}`.toLowerCase();
       return text.includes(q);
@@ -155,6 +135,10 @@ function row(id: string, o: ListOptions): HTMLButtonElement {
   if (o.draggable) {
     b.dataset['proto'] = id;
     b.title = `Add ${K.displayName(S, id)}: tap to put it after the selection, or drag it into place`;
+  } else if (K.kindOf(S, id) === 'bell') {
+    // Home: a bell's row strikes it, and says so before it is tapped
+    b.title = `Strike ${K.displayName(S, id)}`;
+    b.setAttribute('aria-label', b.title);
   }
   const text = el('span', 'ctext');
   const name = el('span', 'cname', K.displayName(S, id));

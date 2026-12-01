@@ -36,6 +36,10 @@ export const CLOUD = '#fbf9f4';
 export const markSvg = (): string =>
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${MARK.width} ${MARK.height}'>${MARK.shapes}</svg>`;
 
+/** The mark on a dark ground, as Night draws it (styles.css --leafL, --leafR at night). */
+export const markNightSvg = (): string =>
+  markSvg().replace("fill='#3f533a'", "fill='#f3eee4'").replace("fill='#7a8f63'", "fill='#b5c391'");
+
 /** How an icon's ground is cut: a full square (the platform rounds it), a circle, or macOS's rounded square inset in its frame. */
 export type IconShape = 'square' | 'circle' | 'rounded';
 

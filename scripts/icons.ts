@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from '../src/icons.ts';
-import { CLOUD, type IconShape, iconSvg, markSvg } from '../src/mark.ts';
+import { CLOUD, type IconShape, iconSvg, markNightSvg } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -99,7 +99,8 @@ const session = 'ios/App/Session/Assets.xcassets';
 json(`${session}/Contents.json`, { info: { author: 'xcode', version: 1 } });
 for (const catalog of [watch, session]) {
   for (const name of ['play', 'pause', 'bell'] as const) vector(catalog, name, glyph(name), true);
-  vector(catalog, 'mark', markSvg().replace('<svg ', `<svg width='${100 / 4}' height='${72 / 4}' `), false);
+  // the watch and the Dynamic Island are always dark: the mark as Night draws it
+  vector(catalog, 'mark', markNightSvg().replace('<svg ', `<svg width='${100 / 4}' height='${72 / 4}' `), false);
 }
 
 process.stdout.write(
