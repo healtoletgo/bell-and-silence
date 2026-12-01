@@ -121,7 +121,7 @@ textarea,
 }
 body {
   color: var(--ink);
-  font: 15px / 1.55 var(--f-body);
+  font: var(--t-body) / 1.55 var(--f-body);
 }
 h1,
 h2,
@@ -220,32 +220,6 @@ label.quiet {
 
 details.sec {
   padding: 0 0 12px;
-}
-details.sec summary {
-  cursor: pointer;
-  padding: 12px 0 4px;
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-details.sec summary::-webkit-details-marker {
-  display: none;
-}
-details.sec summary .label {
-  font-family: var(--f-accent);
-  font-style: italic;
-  font-size: var(--t-lead);
-  letter-spacing: 0;
-  color: var(--muted);
-  font-weight: 400;
-}
-details.sec summary::after {
-  content: "+";
-  color: var(--muted);
-}
-details.sec[open] summary::after {
-  content: "−";
 }
 .ctl {
   display: grid;
@@ -693,7 +667,8 @@ td.acts {
 /* the page's head: the open score's own sheet (sheet.ts renderPage), drawn in the page: the header
    line, then its properties in one wrapping row, and its notes, set in from the edge under its name */
 .ehead {
-  --indent: 108px;
+  /* where the name's text begins (Back, the glyph and their gaps): the properties and notes start there too */
+  --indent: 100px;
   min-width: 0;
   padding: calc(var(--edge) + env(safe-area-inset-top, 0px)) max(var(--edge), env(safe-area-inset-right, 0px)) 4px
     max(var(--edge), env(safe-area-inset-left, 0px));
@@ -724,6 +699,10 @@ td.acts {
 }
 .ehead > .sprops > .prop.line > :last-child {
   margin-left: 0;
+}
+/* one column for the names, so the controls after them start on one edge (Duration, its dot, and Repeat) */
+.ehead > .sprops > .prop.line > .ph {
+  min-width: 84px;
 }
 .ehead > .kin,
 .ehead > .notesline {
@@ -871,7 +850,7 @@ td.acts {
   width: max-content;
   max-width: 220px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-m);
   background: var(--surface);
   box-shadow:
     0 0 0 1px var(--line),
@@ -926,7 +905,7 @@ td.acts {
   position: absolute;
   inset: var(--ground, 0);
   z-index: -1;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: transparent;
   transition: background-color 0.15s ease;
 }
@@ -1496,7 +1475,7 @@ body.dragging {
   border-radius: 0 999px 999px 0;
   background: none;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--t-lead);
   cursor: pointer;
 }
 .stepper .infinity[aria-pressed="true"] {
@@ -2078,22 +2057,6 @@ body.dragging {
   border-top: 1px solid var(--line);
   margin-top: 6px;
 }
-.more summary {
-  cursor: pointer;
-  padding: 12px 0;
-  color: var(--muted);
-  font-size: var(--t-small);
-  list-style: none;
-}
-.more summary::-webkit-details-marker {
-  display: none;
-}
-.more summary::after {
-  content: " ›";
-}
-.more[open] summary::after {
-  content: " ⌄";
-}
 /* sliders: a thin track, light beyond the thumb */
 .sheet input[type="range"] {
   appearance: none;
@@ -2205,24 +2168,6 @@ body.dragging {
 }
 .bfold {
   border-bottom: 1px solid var(--line);
-}
-.bfold > summary {
-  padding: 12px 0;
-  cursor: pointer;
-  color: var(--muted);
-  font-size: var(--t-small);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  list-style: none;
-}
-.bfold > summary::after {
-  content: " ›";
-}
-.bfold[open] > summary::after {
-  content: " ⌄";
-}
-.bfold > summary:hover {
-  color: var(--ink);
 }
 .bfold[open] {
   padding-bottom: 12px;
@@ -2485,7 +2430,7 @@ button.csectitle:hover {
   cursor: default;
 }
 .helpbtn {
-  font-size: 17px;
+  font-size: var(--t-body);
   font-weight: 500;
   line-height: 1;
 }
@@ -2496,7 +2441,7 @@ button.csectitle:hover {
   max-width: 560px;
   margin: 0 auto 18px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-l);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--t-note);
@@ -2540,13 +2485,13 @@ button.csectitle:hover {
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-l);
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
 }
 .menu button {
   padding: 10px 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-m);
   background: none;
   color: var(--ink);
   font-family: var(--f-body);
@@ -2696,7 +2641,7 @@ button.csectitle:hover {
   place-items: center;
   background: var(--button);
   color: var(--bg);
-  font-size: 18px;
+  font-size: var(--t-lead);
   line-height: 1;
   opacity: 0;
   transition: opacity 0.15s;
@@ -2736,4 +2681,56 @@ button.csectitle:hover {
   .ehead > .shead .glyph {
     display: none;
   }
+}
+
+/* a fold's title: one look wherever there is one, as Home's section titles are: its name, quiet,
+   and a chevron at the right that turns down when it is open */
+details.sec > summary,
+details.more > summary,
+details.bfold > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  font-family: var(--f-display);
+  font-size: var(--t-small);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+details.sec > summary .label {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+details.sec > summary::-webkit-details-marker,
+details.more > summary::-webkit-details-marker,
+details.bfold > summary::-webkit-details-marker {
+  display: none;
+}
+details.sec > summary::after,
+details.more > summary::after,
+details.bfold > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--calm);
+}
+details.sec[open] > summary::after,
+details.more[open] > summary::after,
+details.bfold[open] > summary::after {
+  transform: rotate(45deg);
+}
+details.sec > summary:hover,
+details.more > summary:hover,
+details.bfold > summary:hover {
+  color: var(--ink);
 }

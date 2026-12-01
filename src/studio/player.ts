@@ -366,10 +366,10 @@ function wordsBox(e: HTMLElement): DOMRect | null {
   return b.width && b.height ? b : null;
 }
 
-/** Played through: the position at the end and the clock past it. */
+/** Played through: the position at the end and, while it plays, the clock past it (paused there, it is done). */
 function isComplete(p: Playing, t: number): boolean {
   const total = p.L.length || 0;
-  return total > 0 && t >= total && (!p.run || B.now() - p.run.t0 >= total);
+  return total > 0 && t >= total && (!p.run || p.state !== 'playing' || B.now() - p.run.t0 >= total);
 }
 /** The body, guided by the breath the practice has reached, moved on by `dt` (it is heard as it moves). */
 function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step']> {

@@ -629,7 +629,9 @@ export function renderNotation(): Geometry {
         : fewer
           ? `Set to ${rep} times; ${fits.said} fit`
           : `${rep} times`;
-    place(lb, (top + bot) / 2, x);
+    // down the page the count sits outside the arrow's run, never over the glyphs it passes (across, it
+    // sits on the run, above the line)
+    place(lb, (top + bot) / 2, x, land ? undefined : 'translate(calc(-100% - 4px), -50%)');
     if (!handle) return;
     // a nested score's arrow is its handle on a touch screen (the whole score has none)
     lb.dataset['path'] = pathAttr(it.path);
