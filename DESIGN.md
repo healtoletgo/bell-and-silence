@@ -1448,3 +1448,12 @@ Language check
   How it works no longer repeats the Practices caption. Undo reaches back across practices and
   shows the change where it was made (the editor goes to that practice), saying what was undone.
   Duplicate already puts the copy right after the original, the same place whereNew chooses.
+
+## The real sky (2026-11-30)
+Space and Earth's deep shows the real stars of the winter sky around Orion (src/studio/scenes/stars.ts):
+about 90 stars to magnitude 4.5, each at its J2000 place (stereographic, east to the left), its
+brightness and its colour (B−V). They lie in four layers by their real distance (to 60, 250 and
+800 light years, and beyond), and the layers drift against each other, the nearest most: across
+over the practice, and slowly about. The constellations stay themselves; the sky has depth.
+The night sky of Circle (Home's practice scene) keeps its own seeded stars. No new word: a pure
+change of what a scene draws, so no orin review.

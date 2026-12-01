@@ -1,4 +1,4 @@
-// Space: a deep dark with a few stars and soft fields of nebular colour. A distant luminous body
+// Space: a deep dark with the real stars and soft fields of nebular colour. A distant luminous body
 // crosses the whole frame slowly over the practice, in past the left edge and out past the right,
 // and the colours turn from cool to warm with it. The breath swells the nebula's light, a bell
 // sends rings out from the body, and its glow follows the sound.
@@ -16,15 +16,11 @@ import { drawMoon } from '../moon.ts';
 import { between, drawNebulae } from '../nebulae.ts';
 import type { Light, Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
-import { drawShootingStar, halfBody, MOON_SILVER, seeded } from './circle.ts';
+import { drawShootingStar, halfBody, MOON_SILVER } from './circle.ts';
+import { drawStars } from './stars.ts';
 
 const DEEP_TOP = [rgb('#04050d'), rgb('#0a0612')] as const;
 const DEEP_BOTTOM = [rgb('#0a1024'), rgb('#160f26')] as const;
-/** The same few stars every time: x, y 0..1 of the canvas, radius, twinkle phase. */
-const FAR_STARS = (() => {
-  const next = seeded(23);
-  return Array.from({ length: 70 }, () => ({ x: next(), y: next(), r: 0.4 + next() * 0.9, ph: next() * 7 }));
-})();
 /** Where no nebula can be drawn (no WebGL2), the sky's colour instead: where each field lies, how wide (a share of the longer side), its colours over the practice. */
 const FIELDS: readonly { x: number; y: number; r: number; from: RGB; to: RGB }[] = [
   { x: 0.28, y: 0.38, r: 0.42, from: rgb('#2c4f8f'), to: rgb('#5a3a86') },
@@ -82,25 +78,17 @@ function nebulae(seed: number, progress: number): Nebula[] {
 }
 const BODY = [rgb('#dfe8ff'), rgb('#ffd9b0')] as const;
 
-/** The deep itself (its dark and its stars), turning slowly with the practice: what lies behind anything in space. */
+/** The deep itself (its dark and the real stars of the winter sky), turning slowly with the practice: what lies behind anything in space. */
 export function drawDeep(g: CanvasRenderingContext2D, s: Signals): RGB {
   const { W, H } = s;
-  const a0 = g.globalAlpha;
   const bottom = mix(DEEP_BOTTOM[0], DEEP_BOTTOM[1], s.progress);
   const dark = g.createLinearGradient(0, 0, 0, H);
   dark.addColorStop(0, css(mix(DEEP_TOP[0], DEEP_TOP[1], s.progress)));
   dark.addColorStop(1, css(bottom));
   g.fillStyle = dark;
   g.fillRect(0, 0, W, H);
-  const ms = s.still ? 0 : s.now;
-  g.fillStyle = '#f4f1ff';
-  for (const st of FAR_STARS) {
-    g.globalAlpha = a0 * (0.35 + 0.4 * st.r) * (0.8 + 0.2 * Math.sin(ms / 1300 + st.ph * 3));
-    g.beginPath();
-    g.arc(st.x * W, st.y * H, st.r, 0, 7);
-    g.fill();
-  }
-  g.globalAlpha = a0;
+  // the real stars, in layers by their distance, drifting against each other
+  drawStars(g, s);
   // now and then a shooting star, as under the night sky (its start in the upper part of the frame)
   if (!s.still) drawShootingStar(g, s, H * 0.6, 1);
   return bottom;
