@@ -45,6 +45,8 @@ function unstick(p: Playing): void {
   if (!r) return;
   const at = posOf(p);
   endRun(p, 0);
+  // the body's sound was built on the old context: let it go, the next step builds it on the new one
+  p.body.hush();
   B.restartAudio();
   runFrom(p, at, LEAD, true);
 }
@@ -201,6 +203,8 @@ function posOf(p: Playing): number {
  * hidden tab may be throttled, the clock is not); sound files are started a little ahead.
  */
 function runFrom(p: Playing, at: number, lead: number, again = false): void {
+  // a run begun afresh (not again after a stuck one) may say it is stuck once more
+  if (!again) p.toldStuck = false;
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
@@ -382,6 +386,11 @@ function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step'
   const bi = lastAt(p, t, 'breath');
   // once the practice is complete the breath settles, and the breath and the heart fall quiet with the stage
   const complete = isComplete(p, t);
+  // told here, not in drawing: a hidden page draws nothing, but the Lock Screen must still hear it
+  if (complete && !p.toldComplete) {
+    p.toldComplete = true;
+    tell(p, 'complete', p.L.length || 0);
+  }
   const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
   p.body.guide(
     breathId ? K.breathOf(S, breathId) : null,
@@ -443,11 +452,6 @@ function drawPlayer(nowMs: number): void {
   p.ripples = p.ripples.filter((r0) => nowMs - r0 < 4200);
   const sc = sceneAt(p, t);
   if (sc) p.stage.show(sc.key, sc.spec);
-  const complete = isComplete(p, t);
-  if (complete && !p.toldComplete) {
-    p.toldComplete = true;
-    tell(p, 'complete', total);
-  }
   const body = breathe(p, t, dt);
   const signals: Signals = {
     progress: total > 0 ? Math.min(1, t / total) : 0,
@@ -463,6 +467,7 @@ function drawPlayer(nowMs: number): void {
     H,
     still: still(),
   };
+  const complete = isComplete(p, t);
   const light = p.stage.draw(g, signals, dt, complete);
   readWords(g, dpr, nowMs, light, dt);
   const left = Math.max(0, total - t);

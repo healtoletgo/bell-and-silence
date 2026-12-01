@@ -83,7 +83,8 @@ export function ensureAudio(): Audio {
     };
     // a call, Siri or another app can interrupt the context: take it back as soon as it is allowed
     ctx.onstatechange = () => {
-      if (ctx.state !== 'running' && document.visibilityState === 'visible') resume(ctx);
+      // a context let go (restartAudio) is not taken back
+      if (audio?.ctx === ctx && ctx.state !== 'running' && document.visibilityState === 'visible') resume(ctx);
     };
   }
   if (audio.ctx.state !== 'running') resume(audio.ctx);
@@ -105,6 +106,7 @@ export const soundState = (): string | null => audio?.ctx.state ?? null;
 export function restartAudio(): void {
   const old = audio;
   audio = null;
+  if (old) old.ctx.onstatechange = null;
   // quiet: letting go of a context the browser holds stuck; its close may never answer either
   old?.ctx.close().catch(() => {});
   ensureAudio();
