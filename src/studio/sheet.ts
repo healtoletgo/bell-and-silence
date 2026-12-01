@@ -1168,15 +1168,13 @@ function repeatEditor(c: Ctx): void {
     if (e.key === 'Enter') value.blur();
   });
   value.addEventListener('change', () => {
-    const t = value.value.trim().toLowerCase().replace(/×$/, '').trim();
-    if (t === '∞' || t === 'all' || t === 'inf') return set('fill');
-    const k = Number(t);
-    if (!Number.isInteger(k) || k < 1) {
+    const r = K.parseRepeat(value.value);
+    if (r === undefined) {
       value.value = count;
       toast('Times it plays: try 3, or ∞ for as many as fit.');
       return;
     }
-    set(k === 1 ? null : k);
+    set(r);
   });
   // with ∞, − and + leave it for a count, one fewer or one more than fit now
   const now = rep === 'fill' ? Math.max(1, fits?.most ?? 1) : n;

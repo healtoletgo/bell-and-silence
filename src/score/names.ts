@@ -2,7 +2,7 @@
 import { malletName } from '../presets.ts';
 import { formOf, KIND } from './kinds.ts';
 import { changedKeys, kindOf, obj, resolve } from './model.ts';
-import type { Duration, Kind, PropKey, Range, Store } from './types.ts';
+import type { Duration, Kind, PropKey, Range, Repeat, Store } from './types.ts';
 
 // Time is said two ways, told apart in plain text as well as on screen:
 // - a duration (how long): its parts with a space between, no zero padding: 5s, 1m 5s, 1h 30m;
@@ -61,6 +61,10 @@ export function fmtRange(r: Range): string {
   return `${fmtSeconds(r.min)}–${fmtSeconds(r.max)}`;
 }
 
+/** What can be typed for fill, a duration's or a repeat's: the room that is left. ∞ is how it is shown. */
+const FILL_WORDS: ReadonlySet<string> = new Set(['fill', '∞', 'all', 'inf']);
+const isFillWord = (t: string): boolean => FILL_WORDS.has(t);
+
 /** A duration as it is said and typed: exactly (20m), between (5–10m: chosen by chance), or fill. */
 export function fmtDuration(v: Duration): string {
   return v === 'fill' ? 'fill' : fmtRange(v);
@@ -73,7 +77,7 @@ export function fmtDuration(v: Duration): string {
 export function parseDuration(text: string): Duration | null {
   const t = text.trim().toLowerCase();
   if (!t) return null;
-  if (t === 'fill') return 'fill';
+  if (isFillWord(t)) return 'fill';
   const ends = t.split(/\s*(?:–|—|-|\bto\b)\s*/);
   if (ends.length > 2) return null;
   let [a = '', b] = ends;
@@ -85,6 +89,14 @@ export function parseDuration(text: string): Duration | null {
   const hi = b === undefined ? lo : parseSeconds(b);
   if (lo == null || hi == null || !Number.isFinite(lo) || !Number.isFinite(hi) || lo < 0 || hi < 0) return null;
   return { min: Math.round(Math.min(lo, hi)), max: Math.round(Math.max(lo, hi)) };
+}
+/** A repeat as it is typed: a count (`3`, `3×`; 1 is once, null), or fill (∞). Undefined when it is neither. */
+export function parseRepeat(text: string): Repeat | undefined {
+  const t = text.trim().toLowerCase().replace(/×$/, '').trim();
+  if (isFillWord(t)) return 'fill';
+  const k = Number(t);
+  if (!t || !Number.isInteger(k) || k < 1) return undefined;
+  return k === 1 ? null : k;
 }
 /** What a kind's duration can be typed as, from its forms: "20m, 5–10m or fill" (a score's fill makes it a piece). */
 export function durationHint(kind: Kind): string {

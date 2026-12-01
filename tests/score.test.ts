@@ -724,3 +724,13 @@ test('a repeat saved as many as fit ("all", before version 6) reads as fill', ()
   assert.deepEqual(K.fillRepeat({ repeat: 'all', name: 'x' }), { repeat: 'fill', name: 'x' });
   assert.deepEqual(K.fillRepeat({ repeat: 3 }), { repeat: 3 });
 });
+
+test('fill is typed the same way for a duration and a repeat: fill, ∞, all', () => {
+  for (const w of ['fill', '∞', 'all', ' FILL ']) {
+    assert.equal(K.parseDuration(w), 'fill');
+    assert.equal(K.parseRepeat(w), 'fill');
+  }
+  assert.equal(K.parseRepeat('3×'), 3);
+  assert.equal(K.parseRepeat('1'), null);
+  assert.equal(K.parseRepeat('0'), undefined);
+});
