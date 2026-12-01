@@ -28,7 +28,7 @@ function sectionOf(id: string): Section | null {
   return k;
 }
 
-/** How long a thing lasts, as its row says it; '' for things without a duration (a bell). */
+/** How long a thing lasts played on its own, as its row says it; '' for things without a duration (a bell). */
 export function lenText(id: string): string {
   const k = K.kindOf(S, id);
   if (k === 'bell' || k === 'sound') return '';
@@ -40,8 +40,13 @@ export function lenText(id: string): string {
     const h = K.heartOf(S, id);
     return h ? `${h.rate}/min` : 'off';
   }
-  if (k === 'score')
-    return K.isElastic(S, id) && !K.isPiece(S, id) ? K.fmtRange(durationOf(id)) : K.fmtRange(K.range(S, id));
+  if (k === 'score') {
+    // a practice for its duration; a piece as long as it is (alone, nothing bounds it: what stretches
+    // in it grows, so one that stretches without end plays forever)
+    if (!K.isPiece(S, id)) return K.fmtRange(K.isElastic(S, id) ? durationOf(id) : K.range(S, id));
+    const r = K.range(S, id);
+    return Number.isFinite(r.max) ? K.fmtRange(r) : '∞';
+  }
   if (K.resolve(S, id, 'duration') === 'fill') return 'fills';
   const r = K.range(S, id);
   // a text or a picture takes no time of its own: nothing to say
