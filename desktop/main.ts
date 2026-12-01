@@ -9,8 +9,9 @@ import { app, BrowserWindow, Menu, shell } from 'electron';
 // Day's page colour shows before the first paint (Night's is set by the page itself)
 import { CLOUD } from '../src/mark.ts';
 
-/** The title bar's band: a Mac toolbar's height; the page centres its first row of buttons in it. */
-const BAND = 52;
+/** The title bar's band: the page's first row of buttons (44px) with the window's 20px inset above
+ *  and below, as the page keeps from the window's other edges; the page centres that row in it. */
+const BAND = 84;
 /** The window controls' symbols on Day's ground and on Night's (styles.css --ink). */
 const INK_DAY = '#2b3527';
 const INK_NIGHT = '#f3eee4';
@@ -40,8 +41,8 @@ function open(): void {
       ? {}
       : {
           titleBarStyle: 'hidden' as const,
-          // macOS: the traffic lights centred in the band, on one line with the page's first row
-          trafficLightPosition: { x: 20, y: 19 }, // the page's header keeps the same 20px on its right (styles.css .ehead)
+          // macOS: the traffic lights centred in the band (their centre 8px below this), on one line with the page's first row
+          trafficLightPosition: { x: 20, y: 34 }, // the page's header keeps the same 20px on its right (styles.css .ehead)
           titleBarOverlay: { height: BAND, color: CLOUD, symbolColor: INK_DAY },
         }),
   });
