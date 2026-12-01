@@ -19,7 +19,7 @@
     "sync": "node scripts/sync.ts",
     "ios": "node scripts/ios.ts",
     "desktop": "node scripts/desktop.ts",
-    "package": "node scripts/desktop.ts package",
+    "package": "node scripts/package.ts",
     "icons": "node scripts/icons.ts"
   },
   "devDependencies": {

@@ -1,7 +1,8 @@
 // Open it on the iPhone and the Apple Watch: readies the iOS project (sync.ts ios), builds it for
 // the Simulator (signed ad hoc, so its entitlements apply: the watch's mindfulness session needs
 // them), installs the app on a paired iPhone simulator and the watch app on its watch, and launches
-// both. The pair: the first whose two are booted, else the first pair (booted here). Timed.
+// both, and brings the Simulator forward. The pair: the first whose two are booted, else the first
+// with either booted, else the first (booted here, and waited for). Timed.
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,9 +28,13 @@ interface Pairs {
 }
 const pairs = Object.values((JSON.parse(run('xcrun', ['simctl', 'list', 'pairs', '--json'])) as Pairs).pairs);
 const booted = (d: Device): boolean => d.state === 'Booted';
-const pair = pairs.find((p) => booted(p.phone) && booted(p.watch)) ?? pairs[0];
+const pair =
+  pairs.find((p) => booted(p.phone) && booted(p.watch)) ??
+  pairs.find((p) => booted(p.phone) || booted(p.watch)) ??
+  pairs[0];
 if (!pair) throw new Error('ios: no paired iPhone and Apple Watch simulators (make a pair in Xcode’s Devices)');
-for (const d of [pair.phone, pair.watch]) if (!booted(d)) run('xcrun', ['simctl', 'boot', d.udid]);
+// boots either if it is not up, and waits until it is (a device still booting is waited for too)
+for (const d of [pair.phone, pair.watch]) run('xcrun', ['simctl', 'bootstatus', d.udid, '-b']);
 
 // the build: into dist, where the products are found again
 const derived = join(ROOT, 'dist/ios');

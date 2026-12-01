@@ -1679,8 +1679,10 @@ Platform nouns open the app here; verbs act. **desktop** opens the desktop app (
 so it has its own name and icon, about 3 s); **ios** readies the iOS project, builds it for the
 Simulator (signed ad hoc), installs and launches it on a paired iPhone and its Apple Watch. Both
 say their time against a one-minute budget. **sync** readies the native projects (the site, the
-watch's built-in bells, Capacitor's sync; `sync ios` for one); it was `native`, an adjective in a
-noun's place. **package** makes every distributable: the desktop installers today. **build**,
+watch's built-in bells, Capacitor's sync; `sync ios` or `sync android` for one); it was `native`,
+an adjective in a noun's place. **package** makes every distributable: the desktop installers today.
+`ios` brings the Simulator forward. desktop.ts opens, package.ts packages; their shared steps are
+scripts/electron.ts, so there is one way to each. **build**,
 **dev**, **check** (with **typecheck**, **lint**, **test**), **format** and **icons** are unchanged.
 
 ## Language check

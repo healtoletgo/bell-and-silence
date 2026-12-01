@@ -1,5 +1,5 @@
-// The app on phones: the site (dist/site) in a native shell, for iOS and Android. `npm run native`
-// builds it and copies it into ios/ and android/; then open either in Xcode or Android Studio.
+// The app on phones: the site (dist/site) in a native shell, for iOS and Android. `npm run sync`
+// builds it and copies it into ios/ and android/; `npm run ios` opens it on the simulators.
 import type { CapacitorConfig } from '@capacitor/cli';
 import { CLOUD } from './src/mark.ts';
 
