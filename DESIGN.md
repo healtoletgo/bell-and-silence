@@ -1459,3 +1459,14 @@ Every sky draws these same stars, one renderer (`drawStars`, `starsAt`): the dee
 Earth, and the night of Hills, Mountains and Ocean (above the horizon, the low ones fainter; the
 Ocean's reflections are of them). No new word: a pure change of what a scene draws, so no orin
 review.
+
+## The app on phones (2026-11-30)
+Capacitor 9 wraps the site (dist/site) as a native app for iOS (ios/) and Android (android/),
+id `io.github.shawnvincent.bellsilence`, configured in capacitor.config.ts (type-checked and
+linted with the rest). `npm run native` builds the site and copies it into both; open
+ios/App/App.xcodeproj in Xcode or android/ in Android Studio to run or sign. The web app is the
+same app: nothing in src knows it is wrapped. Native additions, iOS only so far: the audio session
+is `playback` (bells sound with the silent switch on) mixing with other apps, and background audio
+is declared, so a session goes on with the screen locked.
+Not yet: Android keeping a session going with the screen off (it needs a foreground service), app
+icons and splash, fonts bundled rather than fetched, and store signing.

@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**", "scripts/**", "tests/**", "*.json", "!tests/fixtures"]
+    "includes": ["src/**", "scripts/**", "tests/**", "*.json", "capacitor.config.ts", "!tests/fixtures"]
   },
   "formatter": {
     "enabled": true,
