@@ -1859,17 +1859,6 @@ body.dragging {
   padding: 10px 2px 2px;
   border-bottom: 1px solid var(--line);
 }
-/* stuck at the top, the rows passing under it fade out below its rule instead of being cut */
-.csec::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 1px);
-  height: 12px;
-  background: linear-gradient(var(--surface), transparent);
-  pointer-events: none;
-}
 .citem {
   display: flex;
   align-items: center;
