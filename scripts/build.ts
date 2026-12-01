@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
+import { markSvg } from '../src/mark.ts';
 import { guideData } from './guide-data.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,8 +33,10 @@ async function bundle(entry: string, plugins: Plugin[] = []): Promise<string> {
 /** Inline text in a <script> safely. */
 const scriptSafe = (js: string): string => js.replaceAll('</script', '<\\/script');
 
-const ICON =
-  "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 72'%3E%3Ccircle cx='50' cy='11' r='9.5' fill='%23d6a64b'/%3E%3Cpath d='M47 68C22 68 5 50 6 22c24 1 41 18 41 46z' fill='%233f533a'/%3E%3Cpath d='M53 68c25 0 42-18 41-46-24 1-41 18-41 46z' fill='%237a8f63'/%3E%3C/svg%3E";
+/** The favicon: the mark (src/mark.ts), as a data URL. */
+const ICON = encodeURIComponent(markSvg());
+/** On an iPhone's home screen: the app icon (made by scripts/icons.ts), inline so the one-file app has it too. */
+const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${readFileSync(join(ROOT, 'src/apple-touch-icon.png')).toString('base64')}">`;
 
 /** A whole document: the head lines, the styles, the body and a script. */
 function documentOf(title: string, headLines: string[], css: string, body: string, js: string): string {
@@ -44,6 +47,7 @@ function documentOf(title: string, headLines: string[], css: string, body: strin
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
     `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
+    TOUCH_ICON,
     ...headLines.map((l) => (l.startsWith('<title>') ? `<title>${title}</title>` : l)),
     `<style>\n${css}</style>`,
     '</head>',
@@ -127,6 +131,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">',
     '<meta name="theme-color" content="#fbf9f4">',
     `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
+    TOUCH_ICON,
     ...headLines,
     `<style>\n${css}</style>`,
     '</head>',

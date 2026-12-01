@@ -17,7 +17,8 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "check": "node scripts/check.ts",
     "native": "node scripts/build.ts && cap sync",
-    "desktop": "node scripts/desktop.ts"
+    "desktop": "node scripts/desktop.ts",
+    "icons": "node scripts/icons.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

@@ -32,6 +32,7 @@
 		CF818E28DC32FE499B7B4B68 /* Session.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1D50906FDFA71F3B6D900921 /* Session.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D562995132318485A00AC7D4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E48672A10CEB36F37914B1F8 /* Foundation.framework */; };
 		D618780A997AF672E9EEADDF /* Press.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6EA1DFE951A2915F377043 /* Press.swift */; };
+		F16F8BFDAC9D95E3B3BCDC0B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 405BB1098F45C72C9BF55AF1 /* Assets.xcassets */; };
 		F615D5C49687C00B30D4F472 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61DFAD3E0A44A63D329E45C /* WatchApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -86,6 +87,7 @@
 		3269083DE61DFCF8C9C30F86 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		33F934A5A03FDEF410E09C9D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		3E46DAFA2AD8C55809DFC295 /* Sound.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sound.swift; sourceTree = "<group>"; };
+		405BB1098F45C72C9BF55AF1 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -230,6 +232,7 @@
 				DD7D7EC40D4A6F252683EBBA /* Player.swift */,
 				9B065A4CA2AE770C2ACB660F /* Views.swift */,
 				EB7F213D645B38A772ED1AAB /* Info.plist */,
+				405BB1098F45C72C9BF55AF1 /* Assets.xcassets */,
 			);
 			name = Watch;
 			path = Watch;
@@ -359,6 +362,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F16F8BFDAC9D95E3B3BCDC0B /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

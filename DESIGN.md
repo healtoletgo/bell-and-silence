@@ -1637,3 +1637,10 @@ it is here (native.ts finds no Capacitor plugin and does nothing). No new word, 
 Verified: the Mac app opens on Home with every practice and no error. Not verified: the Windows
 app on Windows. Not yet: signing and notarising (the Mac app is signed ad hoc, so another Mac's
 Gatekeeper refuses it until it is notarised), an app icon (Electron's for now).
+
+## The app icon (2026-11-30)
+The mark (two leaves and the gilded sun, src/mark.ts) is every icon: the favicon (build.ts) and,
+by scripts/icons.ts (`npm run icons`, ImageMagick), the iPhone, Apple Watch, Android (adaptive
+foreground in its safe circle over the cloud ground, and the fixed square and round icons), the
+desktop (macOS's rounded square; electron-builder makes the .icns and .ico) and the page's
+home-screen icon. One drawing, so the mark is said once. The generated images are kept in git.

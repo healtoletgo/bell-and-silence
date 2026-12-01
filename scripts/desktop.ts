@@ -35,15 +35,19 @@ if (target === 'run') {
     productName: string;
     directories: { output: string };
     files: string[];
-    mac: { category: string; target: string[] };
-    win: { target: { target: string; arch: string }[]; signAndEditExecutable: boolean };
+    mac: { category: string; target: string[]; icon: string };
+    win: { target: { target: string; arch: string }[]; signAndEditExecutable: boolean; icon: string };
   }
   const config: Config = {
     appId: 'io.github.shawnvincent.bellsilence',
     productName: 'Bell & Silence',
     directories: { output: join(ROOT, 'dist/desktop') },
     files: ['dist/site/**/*', 'dist/desktop-main/**/*', '!node_modules/**/*', 'package.json'],
-    mac: { category: 'public.app-category.healthcare-fitness', target: ['dmg', 'zip'] },
+    mac: {
+      category: 'public.app-category.healthcare-fitness',
+      target: ['dmg', 'zip'],
+      icon: join(ROOT, 'desktop/icon.png'),
+    },
     // built on a Mac: not signed, and the .exe's own details left as Electron's (both need Windows tools)
     win: {
       target: [
@@ -51,6 +55,7 @@ if (target === 'run') {
         { target: 'zip', arch: 'x64' },
       ],
       signAndEditExecutable: false,
+      icon: join(ROOT, 'desktop/icon.png'),
     },
   };
   mkdirSync(join(ROOT, 'dist'), { recursive: true });
