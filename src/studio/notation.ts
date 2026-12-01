@@ -377,7 +377,7 @@ export function renderNotation(v: View): Geometry {
     l.setAttribute('y1', String(a.y));
     l.setAttribute('x2', String(b.x));
     l.setAttribute('y2', String(b.y));
-    l.style.stroke = past ? 'var(--warn)' : sel ? 'var(--sage)' : INK;
+    l.style.stroke = past ? 'var(--warn)' : sel ? 'var(--select)' : INK;
     l.setAttribute('stroke-width', sel ? '3.5' : '2');
     l.setAttribute('stroke-linecap', 'round');
     if (faint) {
@@ -650,7 +650,7 @@ export function renderNotation(v: View): Geometry {
     );
     path.setAttribute('fill', 'none');
     // drawn as the timeline is: same colour, weight and opacity
-    path.style.stroke = sel ? 'var(--sage)' : INK;
+    path.style.stroke = sel ? 'var(--select)' : INK;
     path.setAttribute('stroke-width', sel ? '3.5' : '2');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');

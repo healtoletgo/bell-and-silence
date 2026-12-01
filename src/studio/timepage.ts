@@ -60,7 +60,6 @@ const storeOf = (names: Record<string, Obj>): Store =>
 let nowAt = 0;
 /** Draw Time: its line, and the open session's sheet. */
 export function renderTime(): void {
-  $('timeEmpty').hidden = shownSessions.length > 0;
   const scroller = $('timeCanvas');
   const across = landscape.matches;
   nowAt = drawTimeline({

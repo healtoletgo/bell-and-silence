@@ -51,7 +51,7 @@ export function drawTimeline(v: Line): number {
   const at = (ms: number): number => ((ms - start) / DAY_MS) * dayPx;
   const length = at(end);
   // across: the line through the middle; down: room on its left for the days' names
-  const cross = across ? Math.max(120, v.scroller.clientHeight * 0.38) : 120;
+  const cross = across ? Math.max(120, v.scroller.clientHeight * 0.38) : Math.max(110, v.scroller.clientWidth * 0.32);
   const P = (m: number, c: number): { x: number; y: number } => (across ? { x: m, y: c } : { x: c, y: m });
   box.style.position = 'relative';
   box.style.width = `${across ? length : v.scroller.clientWidth}px`;
@@ -107,13 +107,22 @@ export function drawTimeline(v: Line): number {
     place(
       el('div', 'tday', daySaid(d + DAY_MS / 2, v.now)),
       m,
-      cross - 22,
-      across ? 'translate(6px, -100%)' : 'translate(calc(-100% + 8px), 6px)',
+      cross - (across ? 22 : 14),
+      // across: above the line, just after its tick; down: left of the line, just under its tick
+      across ? 'translate(6px, -100%)' : 'translate(-100%, 4px)',
     );
   }
   // Now: a mark of its own
-  tick(nowAt, 26, 'var(--sage)', 2.5);
+  tick(nowAt, 26, 'var(--select)', 2.5);
   place(el('div', 'tnow', 'Now'), nowAt, cross - 26, across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)');
+  // none yet: what the line is for, said beside Now, where the first will be
+  if (!v.sessions.length)
+    place(
+      el('div', 'tempty', 'Each practice you play will be here.'),
+      nowAt,
+      cross + 18,
+      across ? 'translate(-50%, 0)' : 'translate(0, -50%)',
+    );
   // sessions, earliest first: each label in the first lane where it clears the one before it there
   const lanes: number[] = [];
   const LABEL = across ? 150 : 52;
@@ -122,13 +131,13 @@ export function drawTimeline(v: Line): number {
     const len = Math.max(0, (T.timePlayed(s) * 1000 * dayPx) / DAY_MS);
     const sel = s.id === v.sel;
     // what played, along the line, and a dot where it began
-    if (len > 1) stroke(m, m + len, cross, 7, sel ? 'var(--sage)' : INK);
+    if (len > 1) stroke(m, m + len, cross, 7, sel ? 'var(--select)' : INK);
     const dot = document.createElementNS(SVG, 'circle');
     const c = P(m, cross);
     dot.setAttribute('cx', String(c.x));
     dot.setAttribute('cy', String(c.y));
     dot.setAttribute('r', sel ? '7' : '5.5');
-    dot.setAttribute('class', 'tdot solid');
+    dot.setAttribute('class', `tdot solid${sel ? ' sel' : ''}`);
     svg.appendChild(dot);
     let lane = lanes.findIndex((free) => free <= m);
     if (lane < 0) lane = lanes.length;

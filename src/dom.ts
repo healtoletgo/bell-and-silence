@@ -10,7 +10,6 @@ export const IDS = {
   time: 'section',
   timeBack: 'button',
   timeCanvas: 'div',
-  timeEmpty: 'p',
   timeNotation: 'div',
   timeSheet: 'aside',
   homeList: 'div',

@@ -22,6 +22,9 @@
   --accent: #dcb05a;
   --accent-ink: #1d241b;
   --sage: #a9bb88;
+  /* what is selected: lake blue, its own hue, so it draws the eye apart from the green ink and the
+     gold of bells and changes (Shawn, 2026-12-01) */
+  --select: #7cc0dc;
   --sage-ink: #1d241b;
   --button: #b5c391;
   --verdigris: #8fb3a1;
@@ -62,6 +65,7 @@
   --accent: #b88a35;
   --accent-ink: #fbf9f4;
   --sage: #7a8f63;
+  --select: #1f6d92;
   --sage-ink: #fbf9f4;
   --button: #3f533a;
   --verdigris: #2f6f64;
@@ -148,12 +152,12 @@ input {
   --bar-row: calc(env(titlebar-area-y, 0px) + (env(titlebar-area-height, 44px) - 44px) / 2);
   /* 1px in that band, 0 elsewhere: a length that is only there in the band is calc(N * var(--in-band)) */
   --in-band: min(1px, env(titlebar-area-height, 0px));
-  --sel-ground: color-mix(in srgb, var(--sage) 16%, transparent);
+  --sel-ground: color-mix(in srgb, var(--select) 16%, transparent);
   /* a hovered control's ground: neutral, neither a choice nor a change */
   --hover-ground: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 ::selection {
-  background: color-mix(in srgb, var(--sage) 38%, transparent);
+  background: color-mix(in srgb, var(--select) 38%, transparent);
   color: var(--ink);
 }
 :focus-visible {
@@ -183,7 +187,7 @@ input {
   color: var(--ink);
   text-decoration: underline;
 }
-/* controls and selection are sage; gold marks bells and changes */
+/* controls are sage; selection is lake blue (--select); gold marks bells and changes */
 input[type="range"] {
   accent-color: var(--sage);
 }
@@ -864,10 +868,10 @@ td.acts {
   transform: translate(-50%, 0);
 }
 .nrow.sel .glyph {
-  box-shadow: 0 0 0 2px var(--sage);
+  box-shadow: 0 0 0 2px var(--select);
 }
 .nrow.sel .ann {
-  color: var(--sage);
+  color: var(--select);
 }
 .ann {
   font-family: var(--f-display);
@@ -970,9 +974,9 @@ td.acts {
   cursor: pointer;
   touch-action: pan-y;
 }
-/* a group keeps its own ground, selected or not; selected, it is ringed in sage as an item's glyph is */
+/* a group keeps its own ground, selected or not; selected, it is ringed as an item's glyph is */
 .scorebox.sel {
-  box-shadow: 0 0 0 2px var(--sage);
+  box-shadow: 0 0 0 2px var(--select);
 }
 .boxmark {
   position: absolute;
@@ -1016,13 +1020,13 @@ td.acts {
 }
 @media (hover: hover) {
   .nrow:not(.sel):hover::before {
-    background: color-mix(in srgb, var(--sage) 9%, transparent);
+    background: color-mix(in srgb, var(--select) 9%, transparent);
   }
   .nrow:not(.sel):hover .glyph {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 50%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--select) 50%, transparent);
   }
   .nrow:not(.sel):hover .ann {
-    color: color-mix(in srgb, var(--sage) 60%, var(--ink));
+    color: color-mix(in srgb, var(--select) 60%, var(--ink));
   }
   .nrow:hover {
     z-index: 3;
@@ -1035,7 +1039,7 @@ td.acts {
   }
   /* pre-selected, a group shows the lighter ring an item's glyph shows */
   .scorebox:not(.sel):hover {
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 50%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--select) 50%, transparent);
   }
   .replabel[data-path]:hover,
   .bracehit:hover + .replabel {
@@ -1976,7 +1980,7 @@ body.dragging {
   height: 44px;
   display: grid;
   place-items: center;
-  color: var(--sage);
+  color: var(--select);
   cursor: grab;
   touch-action: none;
   border-radius: 50%;
@@ -2424,7 +2428,7 @@ button.csectitle:hover {
   color: color-mix(in srgb, var(--sage) 75%, var(--ink));
 }
 .nrow.sel .ann.rest {
-  color: var(--sage);
+  color: var(--select);
 }
 /* a time's unit letters (h m s): lowercase, on the baseline, smaller and quieter than its numerals */
 .u {
@@ -2783,17 +2787,6 @@ body::before {
     margin-bottom: 0;
   }
 }
-.timeempty {
-  /* over the line, still: only the line scrolls */
-  position: absolute;
-  top: 22%;
-  left: var(--edge);
-  right: var(--edge);
-  margin: 0;
-  color: var(--muted);
-  text-align: center;
-  pointer-events: none;
-}
 /* a session's sheet: its name, when, how long as one figure, what played, and the way to the practice */
 .sheet.session .swhen {
   margin: -4px 0 0;
@@ -2848,6 +2841,7 @@ body::before {
 /* Time's line (studio/timeline.ts): days, Now, and the sessions on it */
 .tday,
 .tnow {
+  text-align: right;
   position: absolute;
   font-family: var(--f-display);
   font-size: var(--t-note);
@@ -2856,11 +2850,21 @@ body::before {
   pointer-events: none;
 }
 .tnow {
-  color: var(--sage);
+  color: var(--select);
   font-weight: 500;
 }
 .tdot.solid {
   fill: var(--sage);
+}
+.tdot.sel {
+  fill: var(--select);
+}
+.tempty {
+  position: absolute;
+  color: var(--muted);
+  font-size: var(--t-note);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .tsession {
   position: absolute;
@@ -2879,11 +2883,11 @@ body::before {
   cursor: pointer;
 }
 .tsession:hover {
-  background: color-mix(in srgb, var(--sage) 10%, transparent);
+  background: color-mix(in srgb, var(--select) 10%, transparent);
 }
 .tsession.sel {
-  background: color-mix(in srgb, var(--sage) 18%, transparent);
-  color: var(--sage);
+  background: color-mix(in srgb, var(--select) 18%, transparent);
+  color: var(--select);
 }
 .tsession .ttime {
   font-family: var(--f-display);
