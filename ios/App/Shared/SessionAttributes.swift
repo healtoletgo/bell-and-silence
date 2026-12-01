@@ -9,14 +9,15 @@ struct SessionAttributes: ActivityAttributes {
         var state: SessionState
         /** where the session is, seconds */
         var at: Double
-        /** how long it is, seconds */
-        var length: Double
+        /** how long it is, seconds; nil when it has no end (a piece played alone, until it is stopped) */
+        var length: Double?
         /** when `at` was true */
         var stamped: Date
 
         var startedAt: Date { stamped.addingTimeInterval(-at) }
-        var endsAt: Date { stamped.addingTimeInterval(length - at) }
-        var progress: Double { length > 0 ? min(1, max(0, at / length)) : 0 }
+        /** nil: it has no end */
+        var endsAt: Date? { length.map { stamped.addingTimeInterval($0 - at) } }
+        var progress: Double { if let l = length, l > 0 { min(1, max(0, at / l)) } else { 0 } }
     }
 
     /** the practice's id and name */

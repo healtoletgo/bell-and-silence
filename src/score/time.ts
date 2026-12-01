@@ -8,6 +8,12 @@ import type { Choice, Kind, Range, Repeat, Store } from './types.ts';
 const MAX_DEPTH = 64;
 /** Steps a layout may take; past it the score has too many repetitions to lay out, and says so. */
 const MAX_LAYOUT_WORK = 1_000_000;
+/**
+ * How far an open whole (one with no end: a piece played alone) is laid out for play: a repeat with
+ * no end runs this long, and is laid out again past it. The editor lays out its first run alone.
+ */
+const OPEN_HORIZON = 12 * 3600;
+const OPEN = Number.POSITIVE_INFINITY;
 const EPS = 1e-9;
 const ZERO: Range = { min: 0, max: 0 };
 
@@ -233,7 +239,8 @@ export function hash(s: string): number {
  */
 export function layout(S: Store, rootId: string, want: Range, opts: LayoutOptions = {}): Layout {
   const draw = opts.draw;
-  const spread = want.max - want.min;
+  // open (want is forever): no end; its fills take forever, and what follows them never comes
+  const spread = want.max === want.min ? 0 : want.max - want.min;
   const vague = !draw && spread > EPS;
   const given = draw && spread > EPS ? draw(rootId, want) : want.max;
   let work = 0;
@@ -283,7 +290,10 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     const out: Item[] = [];
     let used = 0;
     let known = true;
+    // a repeat with no end and no end to its room: playing, laid out to the horizon; editing, one run
+    const open = pool === OPEN && lim === OPEN;
     while (out.length < lim) {
+      if (open && (draw ? used >= OPEN_HORIZON : out.length >= 1)) break;
       const it = seq(id, path, null, true, depth + 1);
       if (it.len > EPS && used + it.len > pool + EPS) break;
       out.push(it);
@@ -292,10 +302,12 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       if (it.len <= EPS && lim === Number.POSITIVE_INFINITY) break; // an empty iteration runs once
     }
     const shape = out[0] ?? seq(id, path, null, true, depth + 1);
+    // open, and not empty: it runs forever
+    const forever = open && used > EPS;
     const item: Item = {
-      ...leaf(path, id, 'score', used, known),
+      ...leaf(path, id, 'score', forever ? OPEN : used, known),
       repeat: repeatOf(S, id),
-      iterations: out.length,
+      iterations: forever ? OPEN : out.length,
       runs: out,
     };
     // laid out at their longest, the runs are the fewest; at their shortest, the most that fit
@@ -334,7 +346,8 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       const it = lay(c, path.concat([i]), slack, false, depth + 1);
       if (vague) it.known = false;
       out[i] = it;
-      slack -= it.len;
+      // a repeat that runs forever leaves nothing for the fills (they come after forever)
+      slack = it.len === OPEN ? 0 : slack - it.len;
     });
     const fills = kids.map((_, i) => !!elastic[i] && !out[i]);
     const nFill = fills.filter(Boolean).length;
@@ -393,7 +406,8 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
   const events: PlayEvent[] = [];
   function place(item: Item, t: number | null): void {
     item.t = t;
-    if (draw && t != null && item.kind !== 'score' && item.kind !== 'fill') {
+    // what comes after forever is never played
+    if (draw && t != null && t < OPEN && item.kind !== 'score' && item.kind !== 'fill') {
       const ev: PlayEvent = { t, kind: item.kind, id: item.id, len: item.len };
       if (KIND[item.kind].choice) {
         const list: readonly Choice[] = resolve(S, item.id, 'choices') ?? [];

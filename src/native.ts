@@ -25,7 +25,8 @@ export interface NowPlaying {
   name: string;
   state: 'playing' | 'paused' | 'complete';
   at: number;
-  length: number;
+  /** null: it has no end (a piece played alone: it plays until it is stopped) */
+  length: number | null;
 }
 /** A bell as the watch strikes it: its sound (keyed, at unit force) and its force (dB), applied as a gain. */
 interface Struck {

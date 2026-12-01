@@ -70,12 +70,14 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     private func show(_ state: JSObject?) async throws {
         let running = Activity<SessionAttributes>.activities
         guard let s = state, let id = s["id"] as? String, let name = s["name"] as? String,
-              let st = (s["state"] as? String).flatMap(SessionState.init(rawValue:)), let at = s["at"] as? Double, let length = s["length"] as? Double
+              let st = (s["state"] as? String).flatMap(SessionState.init(rawValue:)), let at = s["at"] as? Double
         else {
             // left: gone at once
             for a in running { await a.end(nil, dismissalPolicy: .immediate) }
             return
         }
+        // none (null): it has no end
+        let length = s["length"] as? Double
         let content = ActivityContent(
             state: SessionAttributes.ContentState(state: st, at: at, length: length, stamped: Date()),
             staleDate: nil)

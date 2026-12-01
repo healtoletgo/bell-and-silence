@@ -185,7 +185,8 @@ async function openPlayer(from: Left): Promise<void> {
 /** Tell the shell (the Lock Screen) where the session is. */
 function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number): void {
   if (state === 'playing') p.toldComplete = false;
-  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length: p.L.length });
+  const length = Number.isFinite(p.L.length) ? p.L.length : null;
+  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length });
   // the screen stays awake only while it plays
   stayAwake(state === 'playing');
 }

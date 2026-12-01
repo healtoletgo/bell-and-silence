@@ -61,15 +61,22 @@ struct PressButton: View {
     }
 }
 
-/** The time left: counting down while it plays, held while paused, "complete" at the end. */
+/**
+ * The time left: counting down while it plays, held while paused, "complete" at the end. With no
+ * end, the time it has run, counting up.
+ */
 struct Left: View {
     let state: SessionAttributes.ContentState
     var body: some View {
         switch state.state {
         case .playing:
-            Text(timerInterval: Date()...max(Date(), state.endsAt), countsDown: true)
+            if let end = state.endsAt {
+                Text(timerInterval: Date()...max(Date(), end), countsDown: true)
+            } else {
+                Text(state.startedAt, style: .timer)
+            }
         case .paused:
-            Text("\(clock(state.length - state.at)) · paused")
+            Text("\(clock(state.length.map { $0 - state.at } ?? state.at)) · paused")
         case .complete:
             Text("complete")
         }

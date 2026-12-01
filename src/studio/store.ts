@@ -162,9 +162,11 @@ export function root(): string {
   return doc.root;
 }
 /** The duration a score is given when it is played as the whole: its own (exact or a range); 0 for a piece. */
+/** The duration it is played for, as the whole: fill alone has no end (forever: it plays until it is stopped). */
 export const durationOf = (id: string): K.Range => {
   const v = K.resolve(S, id, 'duration');
-  return v && v !== 'fill' ? v : { min: 0, max: 0 };
+  if (v === 'fill') return { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY };
+  return v ?? { min: 0, max: 0 };
 };
 /** The sentence for a score that does not fit its duration. */
 export const needsText = (required: number): string => `needs at least ${K.fmtSeconds(Math.ceil(required))}`;

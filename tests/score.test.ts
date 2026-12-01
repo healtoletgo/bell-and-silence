@@ -734,3 +734,40 @@ test('fill is typed the same way for a duration and a repeat: fill, ∞, all', (
   assert.equal(K.parseRepeat('1'), null);
   assert.equal(K.parseRepeat('0'), undefined);
 });
+
+const forever = exactly(Number.POSITIVE_INFINITY);
+test('open: a piece played alone has no end; its fill is forever, and what follows never comes', () => {
+  const S = fresh();
+  const w = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, 'bell:temple');
+  K.insert(S, w, [], 1, 'silence:fill');
+  K.insert(S, w, [], 2, 'bell:bowl');
+  const L = K.layout(S, w, forever, { ...atMin, pick: () => 0 });
+  assert.ok(L.fits);
+  assert.equal(L.length, Number.POSITIVE_INFINITY);
+  assert.deepEqual(times(L), [0]);
+  const E = K.layout(S, w, forever);
+  assert.equal(kid(E.item, 1).len, Number.POSITIVE_INFINITY);
+  assert.equal(kid(E.item, 2).t, Number.POSITIVE_INFINITY);
+  assert.equal(K.fmtClock(Number.POSITIVE_INFINITY), '∞');
+});
+
+test('open: as many as fit runs forever; playing, it is laid out to a horizon, editing, one run', () => {
+  const S = fresh();
+  const piece = K.instantiate(S, 'score');
+  K.insert(S, piece, [], 0, 'bell:temple');
+  K.insert(S, piece, [], 1, 'silence:2-5');
+  K.set(S, piece, 'repeat', 'fill');
+  const w = K.instantiate(S, 'score');
+  K.insert(S, w, [], 0, piece);
+  K.insert(S, w, [], 1, 'bell:bowl');
+  const E = kid(K.layout(S, w, forever).item, 0);
+  assert.equal(E.len, Number.POSITIVE_INFINITY);
+  assert.equal(E.iterations, Number.POSITIVE_INFINITY);
+  assert.equal(E.runs?.length, 1);
+  const L = K.layout(S, w, forever, { ...atMin, pick: () => 0 });
+  assert.equal(L.length, Number.POSITIVE_INFINITY);
+  const t = times(L);
+  assert.ok(t.length > 300 && (t.at(-1) ?? 0) >= 11 * 3600, 'struck through the horizon');
+  assert.ok(t.every(Number.isFinite), 'the closing bell never comes');
+});

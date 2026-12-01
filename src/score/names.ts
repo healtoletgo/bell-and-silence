@@ -11,7 +11,7 @@ import type { Duration, Kind, PropKey, Range, Repeat, Store } from './types.ts';
 
 /** A duration: each of hours, minutes and seconds that is not zero, space between (2h, 1h 30m, 2m 5s). */
 export function fmtSeconds(sec: number): string {
-  if (sec === Number.POSITIVE_INFINITY) return '';
+  if (sec === Number.POSITIVE_INFINITY) return '∞';
   const all = Math.round(sec);
   if (all < 60) return `${all}s`;
   const h = Math.floor(all / 3600);
@@ -49,6 +49,7 @@ export function parseSeconds(text: string): number | null {
 }
 /** A position: minutes and seconds (0m:05s), with hours past an hour (1h:00m:05s), colons between, padded. */
 export function fmtClock(t: number): string {
+  if (t === Number.POSITIVE_INFINITY) return '∞';
   const s = Math.round(t);
   const ss = `${String(s % 60).padStart(2, '0')}s`;
   if (s >= 3600) return `${Math.floor(s / 3600)}h:${String(Math.floor(s / 60) % 60).padStart(2, '0')}m:${ss}`;

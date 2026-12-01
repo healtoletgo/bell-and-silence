@@ -1011,7 +1011,13 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
     }
     set(v);
   });
-  const from = len === 'fill' ? Math.max(60, Math.round((laid ?? 0) / 60) * 60) : len.min;
+  // with no time laid out (alone, or forever), a sitting's
+  const from =
+    len === 'fill'
+      ? laid != null && Number.isFinite(laid)
+        ? Math.max(60, Math.round(laid / 60) * 60)
+        : 20 * 60
+      : len.min;
   const FORM: Record<Exclude<K.DurationForm, 'fill'>, () => { label: string; v: Duration; now: boolean }> = {
     exact: () => ({
       label: `Exactly ${K.fmtSeconds(from)}`,
