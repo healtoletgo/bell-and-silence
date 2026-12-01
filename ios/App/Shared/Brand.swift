@@ -13,6 +13,12 @@ enum Brand {
     /** the primary button on a dark ground, as Night draws it (--button #b5c391, its ink --sage-ink #1d241b) */
     static let button = Color(red: 0.71, green: 0.76, blue: 0.57)
     static let buttonInk = Color(red: 0.11, green: 0.14, blue: 0.11)
+    /** a row's glyph, as Night draws it (styles.css .glyph): on --surface #273024 ringed in --line
+        #36412f; a bell in --accent #dcb05a, anything else in --sage #a9bb88 */
+    static let glyphGround = Color(red: 0.153, green: 0.188, blue: 0.141)
+    static let glyphRing = Color(red: 0.212, green: 0.255, blue: 0.184)
+    static let glyphBell = Color(red: 0.863, green: 0.69, blue: 0.353)
+    static let glyphOther = Color(red: 0.663, green: 0.733, blue: 0.533)
 }
 
 /** Seconds as a clock: 4:05, or 1:02:05 past an hour. */

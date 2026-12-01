@@ -23,7 +23,7 @@ struct HomeView: View {
                         Section {
                             ForEach(c.practices) { p in
                                 NavigationLink(value: p) {
-                                    Row {
+                                    Row(glyph: "practice", tint: Brand.glyphOther) {
                                         Text(p.name)
                                         Text(clock(p.length)).font(.footnote).foregroundStyle(.secondary)
                                     }
@@ -37,7 +37,7 @@ struct HomeView: View {
                                 Button {
                                     Sound.shared.play(b.bell, force: b.force, from: library)
                                 } label: {
-                                    Row {
+                                    Row(glyph: "bell", tint: Brand.glyphBell) {
                                         Text(b.name)
                                         if !b.notes.isEmpty {
                                             Text(b.notes).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
@@ -72,11 +72,20 @@ struct HomeView: View {
     }
 }
 
-/** A row on Home: a rounded tile, as the watch draws a list's rows. */
+/** A row on Home: a rounded tile, as the watch draws a list's rows; its glyph first, as the app's rows. */
 private struct Row<Content: View>: View {
+    let glyph: String
+    let tint: Color
     @ViewBuilder let content: Content
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) { content }
+        HStack(spacing: 10) {
+            Image(glyph).resizable().scaledToFit().frame(width: 17, height: 17)
+                .foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(Brand.glyphGround, in: Circle())
+                .overlay(Circle().stroke(Brand.glyphRing, lineWidth: 1))
+            VStack(alignment: .leading, spacing: 2) { content }
+        }
             .padding(.vertical, 10)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, alignment: .leading)

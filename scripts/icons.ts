@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from '../src/icons.ts';
-import { CLOUD, type IconShape, iconSvg, markNightSvg } from '../src/mark.ts';
+import { CLOUD, type IconShape, iconSvg, MARK_GLYPH, markNightSvg } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -95,6 +95,13 @@ const glyph = (name: keyof typeof ICONS): string =>
     .replace('<svg ', "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' ")
     .replace(' aria-hidden="true"', '')
     .replaceAll('currentColor', '#000');
+// a practice's glyph on the watch's rows: the mark in line, as the page's rows draw it (notation.ts)
+vector(
+  watch,
+  'practice',
+  `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-linecap='round' stroke-linejoin='round'>${MARK_GLYPH.replaceAll('currentColor', '#000')}</svg>`,
+  true,
+);
 const session = 'ios/App/Session/Assets.xcassets';
 json(`${session}/Contents.json`, { info: { author: 'xcode', version: 1 } });
 for (const catalog of [watch, session]) {
