@@ -69,10 +69,10 @@ export function playing(state: NowPlaying | null): void {
 }
 
 // ---------- the watch's catalog ----------
-/** A drawn scene's name from a choice, else hills (a photo or a colour has no drawn form on the watch). */
+/** A drawn scene's name from a choice, else dark (a photo or a colour has no drawn form on the watch). */
 const sceneName = (c: K.Choice | null | undefined): string => {
   const s = c && typeof c !== 'string' ? sceneOf(c) : null;
-  return s?.draw === 'drawn' ? s.name : 'hills';
+  return s?.draw === 'drawn' ? s.name : 'dark';
 };
 
 /** The catalog now, and every bell sound it needs. */

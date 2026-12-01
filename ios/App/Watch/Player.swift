@@ -83,10 +83,10 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         runtime = nil
     }
 
-    /** The scene at this moment: the last image event's, else hills. */
+    /** The scene at this moment: the last image event's, else darkness (as in the app). */
     var scene: String {
         let now = at
-        var s = "hills"
+        var s = "dark"
         for e in practice.events { if case let .image(t, sc) = e, t <= now { s = sc } }
         return s
     }

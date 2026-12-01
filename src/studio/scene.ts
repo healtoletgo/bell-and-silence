@@ -1,7 +1,7 @@
 // The scene: what the player shows behind everything. An image is the scene; each image choice is
 // a picture (a file, still or a video, cover-fitted) or a scene the app draws, named in its src: `scene:hills`, or
 // `scene:colour:#rrggbb` (Darkness is a colour). Before the first image, the scene is the
-// catalog's Rolling hills (image:hills), not a copy of it. Scenes change by crossfade, emerge
+// catalog's Darkness (image:darkness), not a copy of it. Scenes change by crossfade, emerge
 // from black at the start and dissolve to black at the end; nothing changes abruptly (ease.ts).
 
 import { fail } from '../dom.ts';
@@ -41,8 +41,8 @@ export function sceneOf(m: Media): SceneSpec {
 }
 /** A picture's src: an app-drawn scene has none to load. */
 export const isDrawn = (m: Media): boolean => m.src.startsWith(SCENE);
-/** The scene before any image: the catalog's own Rolling hills. */
-export const DEFAULT_SCENE = 'image:hills';
+/** The scene before any image: the catalog's own Darkness. A practice that wants a scene says so. */
+export const DEFAULT_SCENE = 'image:darkness';
 
 // ---------- what every scene is told each frame ----------
 export interface Signals {

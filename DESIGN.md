@@ -743,16 +743,16 @@ are (`asset:<id>`): `scene:hills`, `scene:ocean`, `scene:colour:#rrggbb`, read a
 - Live image: `scene:hills`, `scene:ocean`: drawn by a renderer.
 - Solid colour / Darkness: `scene:colour:#000000`. Darkness is the built-in `image:darkness`.
 
-Built-ins: `image:hills` "Rolling hills" (the default), `image:ocean` "Ocean" (phase 3),
-`image:darkness` "Darkness". The existing picture `image:yours` stays, now full-bleed. Taken out:
+Built-ins: `image:hills` "Rolling hills", `image:ocean` "Ocean" (phase 3),
+`image:darkness` "Darkness" (the default). The existing picture `image:yours` stays, now full-bleed. Taken out:
 `image:meadow` and `image:horizons`; a saved score that named one names `image:hills` or
 `image:mountains` instead (RETIRED in src/studio/store.ts).
 
-**Default:** before the first image in a practice, the scene is the catalog's `image:hills`
-(resolved, not a copy of its settings in the player). An explicit image
-(Darkness included) replaces it. No author action needed; the editor shows nothing for the default
-(an implicit object in the notation would be a second way to say "hills"; opening Rolling hills
-from the + sheet is the one way to choose or customise it).
+**Default:** before the first image in a practice, the scene is the catalog's `image:darkness`:
+black (resolved, not a copy of its settings in the player). A scene is something a practice says,
+so it can be seen and changed in the editor like anything else; the editor shows nothing for the
+default. Every library practice opens on a scene of its own, so between them every scene is met
+(Loving-kindness on the Earth); a new practice starts dark. The watch draws darkness as black.
 
 Renderer-specific settings (terrain seed, wave activity, breathing amplitude) are **not** in this
 phase; when they come they are properties of image objects resolved through the prototype chain like

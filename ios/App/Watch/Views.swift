@@ -177,6 +177,12 @@ struct SkyView: View {
     var body: some View {
         Canvas { g, size in
             let w = size.width, h = size.height
+            // darkness (a practice with no scene, or one the watch cannot draw): black, and the breath
+            if scene == "dark" {
+                g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
+                if let b = breath { breathCircle(g, w, h, b) }
+                return
+            }
             let space = scene == "space" || scene == "earth"
             let p = min(1, max(0, progress))
             // the sky: day to dusk over the practice; in space, the dark
@@ -222,12 +228,14 @@ struct SkyView: View {
             let groundColour = scene == "ocean" ? Color(red: 0.12, green: 0.25, blue: 0.34) : scene == "earth" ? Color(red: 0.16, green: 0.34, blue: 0.5) : Color(red: 0.27, green: 0.35, blue: 0.23)
             g.fill(ground, with: .color(groundColour))
             // the breath: a circle that swells in and settles out
-            if let b = breath {
-                let rr = min(w, h) * (0.16 + 0.14 * b)
-                let c = CGPoint(x: w / 2, y: h * 0.42)
-                g.stroke(Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2)), with: .color(.white.opacity(0.75)), lineWidth: 2)
-            }
+            if let b = breath { breathCircle(g, w, h, b) }
         }
+    }
+    /** The breath: a circle that swells in and settles out. */
+    private func breathCircle(_ g: GraphicsContext, _ w: CGFloat, _ h: CGFloat, _ b: Double) {
+        let rr = min(w, h) * (0.16 + 0.14 * b)
+        let c = CGPoint(x: w / 2, y: h * 0.42)
+        g.stroke(Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: rr * 2, height: rr * 2)), with: .color(.white.opacity(0.75)), lineWidth: 2)
     }
 }
 

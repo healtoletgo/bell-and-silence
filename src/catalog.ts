@@ -132,8 +132,8 @@ proto('heart:resting', 'heart', { name: 'Resting heart', rate: 62, variability: 
 proto('heart:calm', 'heart', { name: 'Calm heart', rate: 56, variability: 60, coherence: 0.9 });
 proto('heart:none', 'heart', { name: 'No heartbeat', rate: 0 });
 
-// scenes the player draws: an image's choice names one in its src (scene.ts). Rolling hills is the
-// scene before any image; Darkness is a colour
+// scenes the player draws: an image's choice names one in its src (scene.ts). Darkness, a colour,
+// is the scene before any image; each library practice opens on its own, so every scene is met
 proto('image:hills', 'image', {
   name: 'Rolling hills',
   choices: [{ name: 'Rolling hills', src: 'scene:hills' }],
@@ -215,15 +215,24 @@ score(
   },
 );
 
-score('score:sit', 'Sit', ['score:three-chimes', 'silence:fill', 'bell:earth'], { duration: S(20 * 60) });
-score('score:breathe', 'Breathe', [soft('bell:breath'), 'breath:gentle', 'heart:calm', 'silence:fill', 'bell:breath'], {
-  duration: S(10 * 60),
+score('score:sit', 'Sit', ['image:hills', 'score:three-chimes', 'silence:fill', 'bell:earth'], {
+  duration: S(20 * 60),
 });
-score('score:reset', 'Short reset', [soft('bell:breath'), 'silence:fill', 'bell:breath'], { duration: S(5 * 60) });
+score(
+  'score:breathe',
+  'Breathe',
+  ['image:ocean', soft('bell:breath'), 'breath:gentle', 'heart:calm', 'silence:fill', 'bell:breath'],
+  {
+    duration: S(10 * 60),
+  },
+);
+score('score:reset', 'Short reset', ['image:mountains', soft('bell:breath'), 'silence:fill', 'bell:breath'], {
+  duration: S(5 * 60),
+});
 score(
   'score:morning',
   'Sit with a halfway bell',
-  ['score:three-chimes', 'silence:fill', soft('bell:breath'), 'silence:fill', 'bell:earth'],
+  ['image:space', 'score:three-chimes', 'silence:fill', soft('bell:breath'), 'silence:fill', 'bell:earth'],
   {
     duration: S(30 * 60),
   },
@@ -232,6 +241,7 @@ score(
   'score:body-scan',
   'Body scan',
   [
+    'image:hills',
     soft('bell:presence'),
     'score:settling',
     say(
@@ -263,6 +273,7 @@ score(
   'score:metta',
   'Loving-kindness',
   [
+    'image:earth',
     soft('bell:sanctuary'),
     'score:settling',
     say('Yourself', 'Begin with yourself. May I be safe. May I be well. May I be at ease.'),
@@ -286,16 +297,17 @@ score(
   'score:mindful-bell',
   'Mindfulness bell',
   // as many randomly spaced bells as fit, and quiet for whatever is left
-  [['score:random-bell', { repeat: 'all' }], 'silence:fill'],
+  ['image:ocean', ['score:random-bell', { repeat: 'all' }], 'silence:fill'],
   { duration: S(2 * 60 * 60) },
 );
-score('score:work-rest', 'Work and rest', [['score:focus-round', { repeat: 4 }], 'bell:awakening'], {
+score('score:work-rest', 'Work and rest', ['image:darkness', ['score:focus-round', { repeat: 4 }], 'bell:awakening'], {
   duration: S(4 * 30 * 60),
 });
 score(
   'score:wind-down',
   'Wind-down',
   [
+    'image:space',
     soft('bell:moonwater', -18),
     say('Arrive', 'Lie down, or sit back. Let the day be over for now.'),
     wait(30),
@@ -327,7 +339,7 @@ score(
   'score:micropractices',
   'Sit with micropractices',
   // no opening bell: the first minute's soft bell begins it
-  [['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
+  ['image:hills', ['score:micropractice-minute', { repeat: 'all' }], 'silence:fill', 'bell:earth'],
   { duration: S(12 * 60) },
 );
 
@@ -365,8 +377,8 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:reflection': 'A question to rest with.',
   'text:micropractice': 'A small invitation to notice what is here.',
   'text:yours': 'One line to start from: change it to your own.',
-  'image:hills': 'The sky, the hills and the sun crossing them: the scene before any other.',
-  'image:darkness': 'Black, and nothing else.',
+  'image:hills': 'The sky, the hills and the sun crossing them.',
+  'image:darkness': 'Black, and nothing else: the scene before any other.',
   'breath:gentle': 'In for four, out for six: a long, easy exhale.',
   'breath:equal': 'In for five, out for five.',
   'breath:box': 'In, hold, out, hold: four seconds each.',

@@ -1,4 +1,4 @@
-// The player: the scene (scene.ts: an image, or Rolling hills before any), the words over it
+// The player: the scene (scene.ts: an image, or Darkness before any), the words over it
 // (legible.ts), the controls, and the clock that runs the practice.
 
 import { stayAwake } from '../awake.ts';
@@ -352,7 +352,7 @@ function fillText(p: Playing, i: number): void {
   void m.offsetWidth; // start from transparent, so it emerges
   m.classList.add('show');
 }
-/** The scene at a position: the image reached, or before any, the catalog's Rolling hills. */
+/** The scene at a position: the image reached, or before any, the catalog's Darkness. */
 function sceneAt(p: Playing, pos: number): { key: string; spec: SceneSpec } | null {
   const i = lastAt(p, pos, 'image');
   const choice = i >= 0 ? p.L.events[i]?.choice : (K.resolve(S, DEFAULT_SCENE, 'choices') ?? [])[0];

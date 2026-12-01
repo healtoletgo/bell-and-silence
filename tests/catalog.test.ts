@@ -118,3 +118,28 @@ test('hearts: a rate of 0 is no heartbeat, a heart takes no time, and Breathe ha
   const breath = L.events.find((e) => e.kind === 'breath');
   assert.ok(heart && breath && heart.t === breath.t, 'the heart comes in with the breath, taking no time');
 });
+
+test('every scene is met in the library, each practice opening on its own; a new practice is dark', () => {
+  const S = K.createStore(builtins);
+  const practices = Object.values(S.builtin).filter(
+    (o) => o.catalog && K.kindOf(S, o.id) === 'score' && !K.isPiece(S, o.id),
+  );
+  const scenes = new Set<string>();
+  for (const p of practices) {
+    // each part is an instance; what it is based on is the catalog's scene
+    const images = K.contents(S, p.id).filter((c) => K.kindOf(S, c) === 'image');
+    assert.ok(images.length > 0, `${p.id} has a scene`);
+    for (const c of images) scenes.add(K.basedOn(S, c) ?? c);
+  }
+  for (const id of ['image:hills', 'image:ocean', 'image:mountains', 'image:space', 'image:earth', 'image:darkness'])
+    assert.ok(scenes.has(id), `some practice shows ${id}`);
+  assert.ok(
+    K.contents(S, 'score:metta').some((c) => K.basedOn(S, c) === 'image:earth'),
+    'Loving-kindness is the Earth',
+  );
+  assert.deepEqual(
+    K.contents(S, 'score:new-practice').filter((c) => K.kindOf(S, c) === 'image'),
+    [],
+    'a new practice plays on darkness',
+  );
+});
