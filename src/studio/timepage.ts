@@ -10,7 +10,9 @@ import { forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { changedDraft, renderList } from './catalog.ts';
 import { openScore } from './edit.ts';
+import { amend, go } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
+import { lastPlayed, playerOpen } from './player.ts';
 import { drawProps, moreMenu, nameDot, playButton } from './sheet.ts';
 import { durationOf, held, layoutError, pushUndo, S } from './store.ts';
 import { drawTimeline, groupSaid, spans, whenSaid } from './timeline.ts';
@@ -46,27 +48,44 @@ export function toggleCatalog(): void {
   render();
 }
 /**
- * Time hears each session that ends just now while it is beneath the player (played from its sheet,
- * or resumed there): it reads the sessions again, Now in view, and the session selected there. What
- * is kept while one plays (its checkpoints), deleted, or kept again (Undo) is not one ending now.
+ * The session played last (from Time, or from a practice opened there or anywhere) is selected the
+ * next time Time is shown, once: the one it last selected so is not taken again.
  */
+let taken: string | null = null;
+const fresh = (): string | null => {
+  const id = lastPlayed();
+  return id && id !== taken ? id : null;
+};
+/** Time hears the played session kept as it ends (Close writes it): shown now, it reads the sessions again and selects it. */
 export function installTime(): void {
   onKept((k) => {
-    if (ui.view !== 'time' || T.isTombstone(k) || k.how === null) return;
-    const last = k.stretches.at(-1);
-    if (!last || Date.now() - (last.wall + (last.to - last.at) * 1000) > JUST_MS) return;
+    // still playing over Time (played to its end, not yet closed): Time takes it when it is shown
+    if (ui.view !== 'time' || playerOpen() || T.isTombstone(k) || k.how === null || k.id !== lastPlayed()) return;
+    taken = k.id;
     page = { kind: 'label', head: k.id, one: k };
     void reload(true).then(revealLabel);
   });
 }
-/** How lately a session ended for it to be one ending now (ms). */
-const JUST_MS = 10_000;
-/** Open Time: read the sessions, then draw them, Now (the latest) in view. */
-export function openTime(): void {
+/** Open Time: a place gone to (Back returns). */
+export const openTime = (): void => go({ view: 'time', sel: null });
+/**
+ * Show Time: read the sessions, then draw them, Now (the latest) in view; `sel` selected, as it was
+ * left, unless a session has been played since: then that one.
+ */
+export function showTime(sel: string | null): void {
   ui.view = 'time';
-  page = null;
+  page = sel ? { kind: 'label', head: sel, one: null } : null;
   shown = null;
-  void reload(true);
+  void reload(true).then(() => {
+    const id = fresh();
+    const just = id ? shownSessions.find((x) => x.id === id) : undefined;
+    if (just) {
+      taken = just.id;
+      page = { kind: 'label', head: just.id, one: just };
+      render();
+    }
+    if (page) revealLabel();
+  });
 }
 /** Drawn again at a new size (turned, or the window resized): the same selection, and the same moment
  * in the middle of the screen as before. */
@@ -188,6 +207,8 @@ export function renderTime(): void {
     l.head = shown[0]?.id ?? l.head;
     l.one = shown.find((x) => x.id === l.one?.id) ?? null;
   }
+  // the place keeps its selection, so a return to it finds it as it was left
+  amend({ view: 'time', sel: label()?.head ?? null });
   $('timePlus').setAttribute('aria-expanded', String(page?.kind === 'catalog' || page?.kind === 'practice'));
   renderSheet();
 }

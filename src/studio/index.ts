@@ -7,12 +7,13 @@ import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { changedDraft, lenText, renderList } from './catalog.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, open, openEditor, openScore } from './edit.ts';
+import { deleteAt, open, openEditor, openScore, showEditor } from './edit.ts';
+import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, playerOpen } from './player.ts';
+import { closePlayer, installPlayer, playerOpen, playState } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
 import { baseOf, damageNote, doc, doUndo, isDraft, paintUndo, root, S } from './store.ts';
-import { installTime, noteTimeScroll, openTime, redrawTime, renderTime, toggleCatalog } from './timepage.ts';
+import { installTime, noteTimeScroll, openTime, redrawTime, renderTime, showTime, toggleCatalog } from './timepage.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -59,8 +60,8 @@ function render(): void {
     return;
   }
   if (!doc.root || !K.get(S, doc.root)) {
-    ui.view = 'home';
-    render();
+    // what was open is gone: Home, in its place
+    go({ view: 'home' }, true);
     return;
   }
   // the panel's room first, so the score is laid out in the room it has
@@ -152,10 +153,7 @@ export function installStudio(): void {
   $('homeUndo').addEventListener('click', doUndo);
   $('openTime').addEventListener('click', openTime);
   $('timePlus').addEventListener('click', toggleCatalog);
-  $('timeBack').addEventListener('click', () => {
-    ui.view = 'home';
-    render();
-  });
+  $('timeBack').addEventListener('click', back);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
     renderThemeSwitch();
@@ -164,6 +162,21 @@ export function installStudio(): void {
   setRender(render);
   installPlayer();
   installTime();
+  installNav({
+    show: (p) => {
+      // a score gone since is left by the editor's drawing (render), for Home in its place
+      if (p.view === 'editor') showEditor(p.root);
+      else if (p.view === 'time') showTime(p.sel);
+      else {
+        ui.view = 'home';
+        ui.sel = null;
+        ui.panel = 'none';
+        render();
+      }
+    },
+    leavePlayer: closePlayer,
+    playing: playState,
+  });
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
     render();
@@ -208,7 +221,7 @@ export function installStudio(): void {
   );
   document.addEventListener('keydown', (e) => {
     if (playerOpen() && e.key === 'Escape') {
-      closePlayer();
+      back();
       return;
     }
     if (playerOpen()) return;
@@ -226,7 +239,7 @@ export function installStudio(): void {
       if (sheetOpen() && ui.sel && K.kindOf(S, K.at(S, root(), ui.sel) ?? '') === 'bell') B.hush();
       if (ui.panel !== 'none') ui.panel = 'none';
       else if (ui.sel) ui.sel = null;
-      else ui.view = 'home';
+      else return back();
       render();
     }
     if (closest(e.target, KEY_OWNERS)) return;

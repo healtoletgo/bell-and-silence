@@ -3,6 +3,7 @@
 import * as B from '../bells/index.ts';
 import { $, toast } from '../dom.ts';
 import * as K from '../score/index.ts';
+import { go } from './nav.ts';
 import { titleAt } from './notation.ts';
 import { doc, draftOf, isDraft, mutate, persist, root, S } from './store.ts';
 import { render, selectable, ui } from './ui.ts';
@@ -23,8 +24,10 @@ function edit(fn: () => K.At, label?: string): K.At | undefined {
   return at;
 }
 
-/** Open a score in the editor as it is: one of yours, or a draft. */
-export function openEditor(rootId: string): void {
+/** Open a score in the editor as it is (one of yours, or a draft): a place gone to (Back returns). */
+export const openEditor = (rootId: string): void => go({ view: 'editor', root: rootId });
+/** Show the editor on a score (the editor's place, shown). */
+export function showEditor(rootId: string): void {
   doc.root = rootId;
   ui.sel = null;
   ui.panel = 'none';
@@ -108,13 +111,7 @@ export function restoreAll(path: number[]): void {
   const base = K.obj(S, K.at(S, root(), path) ?? root()).proto;
   mutate(() => K.restoreAll(S, K.reach(S, root(), path)), `Restored to ${base ? K.displayName(S, base) : 'as built'}.`);
 }
-/** Leave the editor for Home. */
-export function home(): void {
-  ui.view = 'home';
-  ui.sel = null;
-  ui.panel = 'none';
-  render();
-}
+
 /** Delete the open score, one of yours (scores using it keep a copy of it). */
 function deleteRoot(): void {
   const id = root();
@@ -124,7 +121,8 @@ function deleteRoot(): void {
     doc.root = null;
     return true;
   }, `Deleted ${name}.`);
-  if (done) home();
+  // what was open is gone: the editor's drawing leaves it for Home, in its place
+  if (done) render();
 }
 /** Duplicate the open score (one of yours) and open the copy. */
 function duplicateRoot(): void {

@@ -17,6 +17,7 @@ import { Breathing, choices } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
+import { back, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
 import { durationOf, needsText, S } from './store.ts';
 
@@ -114,11 +115,15 @@ export function playWhole(id: string): void {
 }
 
 // ---------- recording: a play remembered as a session (src/time) ----------
+/** The session played last on this page: Time selects it when it is next shown. */
+let played: string | null = null;
+export const lastPlayed = (): string | null => played;
 /** What Close left, while its Resume may still continue it: a new play makes it final. */
 let pendingResume: Left | null = null;
 /** The session now, written: a failure to write is said, and the practice plays on. */
 function record(p: Playing, s: T.Session): void {
   p.session = s;
+  played = s.id;
   keep(s).catch((err: unknown) => fail('remember this session', err));
 }
 /** A play's own number, drawn fresh each time it starts. */
@@ -163,6 +168,8 @@ async function openPlayer(from: Left): Promise<void> {
     return;
   }
   stopPlayer(true);
+  // a place of its own over the page: Back (the player's, Esc, the browser's) closes it
+  pushPlaying();
   const p: Playing = {
     id,
     theme: theme(),
@@ -207,7 +214,8 @@ async function openPlayer(from: Left): Promise<void> {
     await Promise.all([...patches.values()].map((x) => B.prepare(x)));
   } catch (err) {
     if (player !== p) return;
-    closePlayer();
+    // its place is left as any Back leaves it (the player closes on the way)
+    back();
     fail('prepare the bell', err);
     return;
   }
@@ -677,10 +685,15 @@ export function closePlayer(): void {
 }
 /** How long the player takes to fade out (the stylesheet's --calm-page). */
 const LEAVE_MS = 800;
+/** Whether the player is up, and whether its session has played to its end. */
+export const playState = (): { open: boolean; complete: boolean } => ({
+  open: playerOpen(),
+  complete: player?.session?.how === 'complete',
+});
 export const playerOpen = (): boolean => !$('player').hidden && !$('player').classList.contains('leaving');
 
 export function installPlayer(): void {
-  $('pClose').addEventListener('click', closePlayer);
+  $('pClose').addEventListener('click', back);
   $('pPause').addEventListener('click', togglePause);
   // the sound held from starting: the first tap anywhere in the player makes it again, and does only that
   $('player').addEventListener(

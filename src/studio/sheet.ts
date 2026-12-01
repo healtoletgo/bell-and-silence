@@ -13,9 +13,10 @@ import type { Choice, Duration, Kind, Layout, Media, PropKey } from '../score/in
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
 import { renderList, type Section, sectionTitle } from './catalog.ts';
-import { addFromCatalog, deleteAt, duplicateAt, home, open, restoreAll, saveAt } from './edit.ts';
+import { addFromCatalog, deleteAt, duplicateAt, open, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
+import { back } from './nav.ts';
 import { glyphEl, laidOut, lastLayout, layOut, runsFit, skipped, titleAt } from './notation.ts';
 import { playWhole, preview } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
@@ -433,7 +434,7 @@ type Place = 'page' | 'panel';
  */
 function header(c: Ctx, place: Place): HTMLElement {
   const head = el('div', 'shead');
-  if (place === 'page') head.appendChild(iconButton('back', 'Back to all scores', home));
+  if (place === 'page') head.appendChild(iconButton('back', 'Back', back));
   head.appendChild(glyphEl(c.id));
   const draft = isDraft(c.id);
   const yours = !!S.user[c.id]?.catalog;
