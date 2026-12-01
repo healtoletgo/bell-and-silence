@@ -6,17 +6,17 @@ import WatchConnectivity
 
 /** One thing a practice does at its time, in the app's layout shape. */
 enum Event: Decodable {
-    case bell(t: Double, bell: String)
+    case bell(t: Double, bell: String, force: Double)
     case breath(t: Double, len: Double, inhale: Double, holdIn: Double, exhale: Double, holdOut: Double)
     case image(t: Double, scene: String)
     case other
 
-    private enum K: String, CodingKey { case t, kind, bell, len, inhale, holdIn, exhale, holdOut, scene }
+    private enum K: String, CodingKey { case t, kind, bell, force, len, inhale, holdIn, exhale, holdOut, scene }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         let t = try c.decode(Double.self, forKey: .t)
         switch try c.decode(String.self, forKey: .kind) {
-        case "bell": self = .bell(t: t, bell: try c.decode(String.self, forKey: .bell))
+        case "bell": self = .bell(t: t, bell: try c.decode(String.self, forKey: .bell), force: try c.decodeIfPresent(Double.self, forKey: .force) ?? 0)
         case "breath":
             self = .breath(
                 t: t, len: try c.decode(Double.self, forKey: .len), inhale: try c.decode(Double.self, forKey: .inhale),
@@ -28,7 +28,7 @@ enum Event: Decodable {
     }
     var t: Double {
         switch self {
-        case let .bell(t, _), let .breath(t, _, _, _, _, _), let .image(t, _): return t
+        case let .bell(t, _, _), let .breath(t, _, _, _, _, _), let .image(t, _): return t
         case .other: return 0
         }
     }
@@ -49,7 +49,9 @@ struct Bell: Decodable, Identifiable, Hashable {
     let name: String
     let notes: String
     let bell: String
-    private enum Keys: String, CodingKey { case id, name, notes, bell }
+    /** how hard it is struck (dB, 0 the loudest), applied as a gain */
+    let force: Double
+    private enum Keys: String, CodingKey { case id, name, notes, bell, force }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -57,6 +59,7 @@ struct Bell: Decodable, Identifiable, Hashable {
         // a catalog kept from before bells had notes reads as none
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
         bell = try c.decode(String.self, forKey: .bell)
+        force = try c.decodeIfPresent(Double.self, forKey: .force) ?? 0
     }
     static func == (a: Bell, b: Bell) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
@@ -97,7 +100,12 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     private let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var catalogURL: URL { docs.appendingPathComponent("catalog.json") }
     var bellsDir: URL { docs.appendingPathComponent("bells", isDirectory: true) }
-    func soundURL(_ key: String) -> URL { bellsDir.appendingPathComponent("\(key).wav") }
+    /** A bell's sound: built into the app (the built-in bells), else as the phone sent it; nil if neither has it yet. */
+    func soundURL(_ key: String) -> URL? {
+        if let u = Bundle.main.url(forResource: key, withExtension: "wav", subdirectory: "bells") { return u }
+        let u = bellsDir.appendingPathComponent("\(key).wav")
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
 
     override init() {
         super.init()
@@ -138,7 +146,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
         guard let key = file.metadata?["key"] as? String else { return }
         do {
             try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
-            let to = soundURL(key)
+            let to = bellsDir.appendingPathComponent("\(key).wav")
             // quiet: there is usually no old copy to remove; a real problem shows in the move below
             try? FileManager.default.removeItem(at: to)
             try FileManager.default.moveItem(at: file.fileURL, to: to)
@@ -150,8 +158,8 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     private func askForSounds() {
         guard let c = catalog, WCSession.default.activationState == .activated else { return }
         var keys = Set(c.bells.map(\.bell))
-        for p in c.practices { for case let .bell(_, b) in p.events { keys.insert(b) } }
-        let missing = keys.filter { !FileManager.default.fileExists(atPath: soundURL($0).path) }
+        for p in c.practices { for case let .bell(_, b, _) in p.events { keys.insert(b) } }
+        let missing = keys.filter { soundURL($0) == nil }
         guard !missing.isEmpty else { return }
         let need: [String: Any] = ["need": Array(missing)]
         // the phone's app open: at once; else queued for when it next runs

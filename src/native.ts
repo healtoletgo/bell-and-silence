@@ -13,11 +13,11 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
 import { fail } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { encodeWav } from './engine/wav.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
+import { watchKey, watchWav } from './watch-sound.ts';
 
 /** The session, as the player has it: where it is (seconds) of how long. */
 export interface NowPlaying {
@@ -27,16 +27,21 @@ export interface NowPlaying {
   at: number;
   length: number;
 }
+/** A bell as the watch strikes it: its sound (keyed, at unit force) and its force (dB), applied as a gain. */
+interface Struck {
+  bell: string;
+  force: number;
+}
 /** What a practice on the watch plays, in the layout's own shape: bells at their times, the breath it guides, the scene it shows. */
 type WatchEvent =
-  | { t: number; kind: 'bell'; bell: string }
+  | ({ t: number; kind: 'bell' } & Struck)
   | { t: number; kind: 'breath'; len: number; inhale: number; holdIn: number; exhale: number; holdOut: number }
   | { t: number; kind: 'image'; scene: string };
 interface Catalog {
   /** the real stars, as every sky in the app draws them (stars.ts) */
   stars: ReturnType<typeof chart>;
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[] }[];
-  bells: { id: string; name: string; notes: string; bell: string }[];
+  bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
@@ -61,8 +66,6 @@ export function playing(state: NowPlaying | null): void {
 }
 
 // ---------- the watch's catalog ----------
-/** A bell's sound, as a short key: the same sound, the same key. */
-const keyOf = (p: Patch): string => K.hash(JSON.stringify(p)).toString(36);
 /** A drawn scene's name from a choice, else hills (a photo or a colour has no drawn form on the watch). */
 const sceneName = (c: K.Choice | null | undefined): string => {
   const s = c && typeof c !== 'string' ? sceneOf(c) : null;
@@ -72,11 +75,11 @@ const sceneName = (c: K.Choice | null | undefined): string => {
 /** The catalog now, and every bell sound it needs. */
 function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
   const sounds = new Map<string, Patch>();
-  const soundOf = (id: string): string => {
+  const struck = (id: string): Struck => {
     const p = K.patchOf(S, id);
-    const key = keyOf(p);
-    sounds.set(key, p);
-    return key;
+    const bell = watchKey(p);
+    sounds.set(bell, p);
+    return { bell, force: p.mallet?.strengthDb ?? 0 };
   };
   const listed = [...Object.values(S.builtin), ...Object.values(S.user)].filter((o) => o.catalog).map((o) => o.id);
   const practices: Catalog['practices'] = [];
@@ -84,13 +87,13 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
   for (const id of listed) {
     const kind = K.kindOf(S, id);
     if (kind === 'bell')
-      bells.push({ id, name: K.displayName(S, id), notes: K.resolve(S, id, 'notes') ?? '', bell: soundOf(id) });
+      bells.push({ id, name: K.displayName(S, id), notes: K.resolve(S, id, 'notes') ?? '', ...struck(id) });
     if (kind !== 'score' || K.isPiece(S, id)) continue;
     const L = K.layout(S, id, durationOf(id), K.BY_CHANCE);
     if (!L.fits || L.length <= 0) continue;
     const events: WatchEvent[] = [];
     for (const ev of L.events) {
-      if (ev.kind === 'bell') events.push({ t: ev.t, kind: 'bell', bell: soundOf(ev.id) });
+      if (ev.kind === 'bell') events.push({ t: ev.t, kind: 'bell', ...struck(ev.id) });
       else if (ev.kind === 'image') events.push({ t: ev.t, kind: 'image', scene: sceneName(ev.choice) });
       else if (ev.kind === 'breath') {
         const b = K.breathOf(S, ev.id);
@@ -113,31 +116,11 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
 
 /** The bell sounds already sent (the phone keeps them and passes them on to the watch). */
 const SENT = 'bellsilence.watch.bells';
-/** The watch's rate: light enough to send, high enough for a bell. */
-const RATE = 22050;
-/** A bell's sound for the watch: mono, at RATE, its tail trimmed below −60 dB, 20 s at most, 16-bit WAV in base64. */
+/** A bell's sound for the watch, in base64 (see watch-sound.ts). */
 async function wavOf(p: Patch): Promise<string> {
   const pcm = await B.prepare(p);
-  const src = pcm.L;
-  const step = pcm.rate / RATE;
-  const n = Math.min(Math.floor(src.length / step), RATE * 20);
-  const out = new Float32Array(n);
-  let peak = 0;
-  for (let i = 0; i < n; i++) {
-    // a box filter over the samples each output sample stands for (enough against aliasing for a bell)
-    const a = Math.floor(i * step);
-    const b = Math.max(a + 1, Math.floor((i + 1) * step));
-    let sum = 0;
-    for (let j = a; j < b; j++) sum += (src[j] ?? 0) + (pcm.R?.[j] ?? src[j] ?? 0);
-    const v = sum / (2 * (b - a));
-    out[i] = v;
-    peak = Math.max(peak, Math.abs(v));
-  }
-  let end = n;
-  while (end > 0 && Math.abs(out[end - 1] ?? 0) < peak * 0.001) end--;
-  const { buffer } = encodeWav([out.subarray(0, Math.min(n, end + Math.floor(RATE * 0.05)))], RATE, 16);
+  const bytes = watchWav(pcm.L, pcm.R, pcm.rate);
   let bin = '';
-  const bytes = new Uint8Array(buffer);
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }

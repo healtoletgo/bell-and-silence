@@ -21,6 +21,7 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		599994FA28F30A685885590C /* SessionWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD49C2D819563DBB8EE8B1E2 /* SessionWidget.swift */; };
 		78B83E6DCC34F29B9CAFB3F7 /* NativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5203F818492400E1EED3D6DA /* NativePlugin.swift */; };
+		8B2BA74BBB89CA1C1D1FBB89 /* bells in Resources */ = {isa = PBXBuildFile; fileRef = 0EBE3DEEC10806FACC3AC23A /* bells */; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
@@ -83,6 +84,7 @@
 
 /* Begin PBXFileReference section */
 		0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionAttributes.swift; sourceTree = "<group>"; };
+		0EBE3DEEC10806FACC3AC23A /* bells */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = bells; sourceTree = "<group>"; };
 		155554685A9590F5C1853662 /* BridgeViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BridgeViewController.swift; sourceTree = "<group>"; };
 		1D50906FDFA71F3B6D900921 /* Session.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Session.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2714DE6D104032133687086C /* Brand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
@@ -238,6 +240,7 @@
 				9B065A4CA2AE770C2ACB660F /* Views.swift */,
 				EB7F213D645B38A772ED1AAB /* Info.plist */,
 				405BB1098F45C72C9BF55AF1 /* Assets.xcassets */,
+				0EBE3DEEC10806FACC3AC23A /* bells */,
 			);
 			name = Watch;
 			path = Watch;
@@ -368,6 +371,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F16F8BFDAC9D95E3B3BCDC0B /* Assets.xcassets in Resources */,
+				8B2BA74BBB89CA1C1D1FBB89 /* bells in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

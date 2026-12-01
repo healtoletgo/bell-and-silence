@@ -73,7 +73,7 @@ struct BellView: View {
                 Text(bell.name).font(.headline)
                 if !bell.notes.isEmpty { Text(bell.notes).font(.footnote) }
                 Button {
-                    Sound.shared.play(bell.bell, from: library)
+                    Sound.shared.play(bell.bell, force: bell.force, from: library)
                 } label: {
                     Label("Strike", systemImage: "bell.fill").frame(maxWidth: .infinity)
                         .foregroundStyle(Brand.buttonInk)

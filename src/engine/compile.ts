@@ -42,6 +42,9 @@ interface Working {
   label: string;
 }
 
+/** A patch struck at unit force: how a bell is rendered, its force applied as a gain when it is played. */
+export const atUnitForce = (p: Patch): Patch => (p.mallet ? { ...p, mallet: { ...p.mallet, strengthDb: 0 } } : p);
+
 export function compile(patch: Patch, sampleRate: number, audition: Audition = DEFAULT_AUDITION): Plan {
   const bell = patch.bell;
   const errors = validateBell(bell);

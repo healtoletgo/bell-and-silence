@@ -2,7 +2,15 @@
 // Rendering is linear in force, so renders are made at 0 dB and force is applied as gain.
 import workerSource from 'virtual:worker';
 import { fail } from '../dom.ts';
-import { type Audition, compile, DEFAULT_SHAPING, dbToLin, type Patch, type Plan } from '../engine/index.ts';
+import {
+  type Audition,
+  atUnitForce,
+  compile,
+  DEFAULT_SHAPING,
+  dbToLin,
+  type Patch,
+  type Plan,
+} from '../engine/index.ts';
 import { ensureAudio, roomBuffer, started } from './audio.ts';
 import type { Reply, Request } from './protocol.ts';
 import type { Slot } from './state.ts';
@@ -146,7 +154,6 @@ export function cancel(j: Job | null): void {
 /** Complete renders kept for striking again: each is up to 3 minutes of PCM, so memory bounds the count. */
 const CACHE_RENDERS = 24;
 const cache = new Map<string, Pcm>();
-export const atUnitForce = (p: Patch): Patch => (p.mallet ? { ...p, mallet: { ...p.mallet, strengthDb: 0 } } : p);
 const forceGain = (p: Patch): number => (p.mallet ? dbToLin(p.mallet.strengthDb) : 1);
 /** The room is applied while playing, never rendered, so it is not part of the key. */
 export const keyOf = (p: Patch, aud: Audition, rate: number): string => {

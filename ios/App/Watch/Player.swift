@@ -15,12 +15,12 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
     private var next = 0
     private var tick: Timer?
     private var runtime: WKExtendedRuntimeSession?
-    private let bells: [(t: Double, bell: String)]
+    private let bells: [(t: Double, bell: String, force: Double)]
 
     init(_ p: Practice, library: Library) {
         practice = p
         self.library = library
-        bells = p.events.compactMap { if case let .bell(t, b) = $0 { return (t, b) } else { return nil } }.sorted { $0.t < $1.t }
+        bells = p.events.compactMap { if case let .bell(t, b, f) = $0 { return (t, b, f) } else { return nil } }.sorted { $0.t < $1.t }
         super.init()
     }
 
@@ -55,7 +55,7 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         guard state == .playing else { return }
         let now = at
         while next < bells.count, bells[next].t <= now {
-            Sound.shared.play(bells[next].bell, from: library)
+            Sound.shared.play(bells[next].bell, force: bells[next].force, from: library)
             next += 1
         }
         if now >= practice.length {

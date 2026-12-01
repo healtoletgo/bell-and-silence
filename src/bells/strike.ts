@@ -2,10 +2,9 @@
 // so the next strike is ready and the pictures show it.
 
 import { fail } from '../dom.ts';
-import type { Patch } from '../engine/index.ts';
+import { atUnitForce, type Patch } from '../engine/index.ts';
 import { ensureAudio, sampleRate } from './audio.ts';
 import {
-  atUnitForce,
   Cancelled,
   cached,
   cancel,
