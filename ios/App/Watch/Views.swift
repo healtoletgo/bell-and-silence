@@ -1,7 +1,6 @@
 // Home (Practices and Bells, as in the app), a practice, and the player.
 import SwiftUI
 
-private let gilded = Color(red: 0.84, green: 0.65, blue: 0.29)
 
 struct HomeView: View {
     @EnvironmentObject var library: Library
@@ -115,7 +114,8 @@ struct SkyView: View {
             let low = space ? Color(red: 0.06, green: 0.07, blue: 0.15) : Color(red: 0.55 + 0.25 * p, green: 0.5 - 0.1 * p, blue: 0.45 - 0.15 * p)
             g.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [top, low]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
             let horizon = h * 0.72
-            // the real stars, as the app draws them: over the whole sky in space, above the horizon (faint) under a sky
+            // the real stars: tonight's sky from space as the phone sent it, over the whole sky in space, and
+            // fitted above the horizon (faint) under a sky
             let skyH = space ? h : horizon
             let half = max(w, skyH) / 2
             for st in stars {
@@ -124,13 +124,13 @@ struct SkyView: View {
                 guard x >= 0, x <= w, y >= 0, y <= skyH else { continue }
                 let r = CGFloat(max(0.6, st.r * 0.6))
                 g.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                       with: .color(colour(st.fill).opacity(st.a * (space ? 1 : 0.45 * (1 - 0.6 * Double(y / skyH))))))
+                       with: .color(st.colour.opacity(st.a * (space ? 1 : 0.45 * (1 - 0.6 * Double(y / skyH))))))
             }
             // the body on its arc
             let a = Double.pi * (1 - p)
             let r = min(w, h) * 0.42
             let body = CGPoint(x: w / 2 + r * cos(a), y: horizon - r * sin(a) * 0.9)
-            g.fill(Path(ellipseIn: CGRect(x: body.x - 7, y: body.y - 7, width: 14, height: 14)), with: .color(space ? Color(white: 0.92) : gilded))
+            g.fill(Path(ellipseIn: CGRect(x: body.x - 7, y: body.y - 7, width: 14, height: 14)), with: .color(space ? Color(white: 0.92) : Brand.gilded))
             // the ground
             var ground = Path()
             switch scene {
@@ -161,15 +161,4 @@ struct SkyView: View {
     }
 }
 
-/** A colour the app wrote as rgb(r,g,b). */
-func colour(_ css: String) -> Color {
-    let n = css.split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
-    guard n.count == 3 else { return .white }
-    return Color(red: n[0] / 255, green: n[1] / 255, blue: n[2] / 255)
-}
 
-func clock(_ s: Double) -> String {
-    let t = Int(max(0, s.rounded()))
-    if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) }
-    return String(format: "%d:%02d", t / 60, t % 60)
-}

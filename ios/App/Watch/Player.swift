@@ -5,10 +5,9 @@ import Foundation
 import WatchKit
 
 final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate {
-    enum State { case playing, paused, complete }
     let practice: Practice
     private let library: Library
-    @Published private(set) var state: State = .playing
+    @Published private(set) var state: SessionState = .playing
     private var started = Date()
     private var held: Double = 0
     private var next = 0

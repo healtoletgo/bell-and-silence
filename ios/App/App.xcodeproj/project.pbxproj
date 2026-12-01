@@ -28,12 +28,15 @@
 		BE787C9CCE7622B96B284B2E /* Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 2E3B6766F386E577273C0563 /* Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C01D512621A5C0F79B753160 /* SessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */; };
 		C16A8D4F7C62064A92E63ED3 /* Press.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6EA1DFE951A2915F377043 /* Press.swift */; };
+		C358CF00A9E84026ED8F5029 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2714DE6D104032133687086C /* Brand.swift */; };
 		C880D806ECB017ED42798467 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B694E4E86CB411ED15B732 /* Library.swift */; };
 		CF818E28DC32FE499B7B4B68 /* Session.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1D50906FDFA71F3B6D900921 /* Session.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D0C7D57D39CF6288DF5DEF0E /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2714DE6D104032133687086C /* Brand.swift */; };
 		D562995132318485A00AC7D4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E48672A10CEB36F37914B1F8 /* Foundation.framework */; };
 		D618780A997AF672E9EEADDF /* Press.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6EA1DFE951A2915F377043 /* Press.swift */; };
 		F16F8BFDAC9D95E3B3BCDC0B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 405BB1098F45C72C9BF55AF1 /* Assets.xcassets */; };
 		F615D5C49687C00B30D4F472 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61DFAD3E0A44A63D329E45C /* WatchApp.swift */; };
+		F9431C2542729DE61A3EDAD1 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2714DE6D104032133687086C /* Brand.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -82,6 +85,7 @@
 		0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionAttributes.swift; sourceTree = "<group>"; };
 		155554685A9590F5C1853662 /* BridgeViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BridgeViewController.swift; sourceTree = "<group>"; };
 		1D50906FDFA71F3B6D900921 /* Session.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Session.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		2714DE6D104032133687086C /* Brand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
 		2E3B6766F386E577273C0563 /* Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Watch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		3269083DE61DFCF8C9C30F86 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -160,6 +164,7 @@
 			children = (
 				0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */,
 				5B6EA1DFE951A2915F377043 /* Press.swift */,
+				2714DE6D104032133687086C /* Brand.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -381,6 +386,7 @@
 				4B176309C58F39A2B2ED6813 /* BridgeViewController.swift in Sources */,
 				B6F5B33C17EEE780748E22B4 /* SessionAttributes.swift in Sources */,
 				C16A8D4F7C62064A92E63ED3 /* Press.swift in Sources */,
+				F9431C2542729DE61A3EDAD1 /* Brand.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -393,6 +399,7 @@
 				03147BB9F2202AF3DD1CB290 /* Sound.swift in Sources */,
 				124BAC10337F5963A1A80EA7 /* Player.swift in Sources */,
 				4C5188733EC36E401F168E5B /* Views.swift in Sources */,
+				C358CF00A9E84026ED8F5029 /* Brand.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,6 +410,7 @@
 				599994FA28F30A685885590C /* SessionWidget.swift in Sources */,
 				C01D512621A5C0F79B753160 /* SessionAttributes.swift in Sources */,
 				D618780A997AF672E9EEADDF /* Press.swift in Sources */,
+				D0C7D57D39CF6288DF5DEF0E /* Brand.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

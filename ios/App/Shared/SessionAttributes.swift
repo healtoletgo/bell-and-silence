@@ -6,8 +6,7 @@ import Foundation
 
 struct SessionAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
-        /** playing, paused or complete */
-        var state: String
+        var state: SessionState
         /** where the session is, seconds */
         var at: Double
         /** how long it is, seconds */

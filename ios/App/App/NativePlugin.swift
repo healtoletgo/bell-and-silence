@@ -68,7 +68,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     private func show(_ state: JSObject?) async throws {
         let running = Activity<SessionAttributes>.activities
         guard let s = state, let id = s["id"] as? String, let name = s["name"] as? String,
-              let st = s["state"] as? String, let at = s["at"] as? Double, let length = s["length"] as? Double
+              let st = (s["state"] as? String).flatMap(SessionState.init(rawValue:)), let at = s["at"] as? Double, let length = s["length"] as? Double
         else {
             // left: gone at once
             for a in running { await a.end(nil, dismissalPolicy: .immediate) }
@@ -80,7 +80,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         // another practice: the old one goes
         for a in running where a.attributes.id != id { await a.end(nil, dismissalPolicy: .immediate) }
         if let a = Activity<SessionAttributes>.activities.first(where: { $0.attributes.id == id }) {
-            if st == "complete" {
+            if st == .complete {
                 await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(60)))
             } else {
                 await a.update(content)
@@ -88,7 +88,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             return
         }
         // the person has turned Live Activities off for the app: nothing to show, which is not a failure
-        guard ActivityAuthorizationInfo().areActivitiesEnabled, st != "complete" else { return }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled, st != .complete else { return }
         _ = try Activity.request(attributes: SessionAttributes(id: id, name: name), content: content, pushType: nil)
     }
 

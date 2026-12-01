@@ -1,6 +1,7 @@
 // What the phone sent (src/native.ts): the catalog, and each bell's sound. Kept, so the watch has
 // them without the phone nearby.
 import Foundation
+import SwiftUI
 import WatchConnectivity
 
 /** One thing a practice does at its time, in the app's layout shape. */
@@ -55,7 +56,19 @@ struct Star: Decodable {
     let y: Double
     let r: Double
     let a: Double
-    let fill: String
+    /** its colour, read once from the rgb(r,g,b) the app wrote */
+    let colour: Color
+
+    private enum Keys: String, CodingKey { case x, y, r, a, fill }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        x = try c.decode(Double.self, forKey: .x)
+        y = try c.decode(Double.self, forKey: .y)
+        r = try c.decode(Double.self, forKey: .r)
+        a = try c.decode(Double.self, forKey: .a)
+        let n = try c.decode(String.self, forKey: .fill).split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
+        colour = n.count == 3 ? Color(red: n[0] / 255, green: n[1] / 255, blue: n[2] / 255) : .white
+    }
 }
 
 struct Catalog: Decodable {
