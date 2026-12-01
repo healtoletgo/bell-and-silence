@@ -120,24 +120,23 @@
       <button type="button" class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button>
     </div>
   </details>
-  <details class="bfold look">
-    <summary
-      title="Each line is one partial, taller is stronger; the faint curve is what the mallet lets through. Below, how it fades"
-    >
-      Pictures
-    </summary>
-    <canvas id="spectrum" height="190" tabindex="0" aria-label="The bell's partials"></canvas>
+  <!-- its pictures, always there: the sound (its first 40 ms, then the whole), how it fades, its partials -->
+  <section class="pictures" aria-label="Pictures of the bell">
+    <div class="wave2">
+      <canvas id="onset" height="110" aria-label="The first 40 ms of the sound"></canvas
+      ><canvas id="wave" height="110" aria-label="The whole sound"></canvas>
+    </div>
     <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
-    <label class="check" for="scales"><input type="checkbox" id="scales"> Show scales</label>
-  </details>
+    <canvas
+      id="spectrum"
+      height="190"
+      tabindex="0"
+      aria-label="The bell's partials: each line one partial, taller is stronger; the faint curve is what the mallet lets through"
+    ></canvas>
+  </section>
   <details class="bfold" id="bench">
     <summary title="The numbers behind the bell, and its modes, for close work">Partials</summary>
     <div class="facts" id="numbers"></div>
-    <div class="scope">
-      <h4>Waveform</h4>
-      <p class="hint">The whole sound, and its first 40 ms.</p>
-      <div class="wave2"><canvas id="wave" height="110"></canvas><canvas id="onset" height="110"></canvas></div>
-    </div>
     <div>
       <div class="row" style="justify-content: space-between;">
         <h4>Modes</h4>

@@ -40,7 +40,6 @@ export const IDS = {
   decay: 'canvas',
   wave: 'canvas',
   onset: 'canvas',
-  scales: 'input',
   ablate: 'div',
   vary: 'button',
   exportJson: 'button',

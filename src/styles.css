@@ -169,16 +169,6 @@ input {
 input[type="range"] {
   accent-color: var(--sage);
 }
-.vol {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: var(--t-note);
-}
-.vol input {
-  width: 92px;
-}
 #warnings {
   margin: 0;
   color: var(--warn);
@@ -408,8 +398,20 @@ details.bench > summary h3 {
 }
 .wave2 {
   display: grid;
-  grid-template-columns: 3fr 1fr;
+  /* the first 40 ms, then the whole sound */
+  grid-template-columns: 1fr 3fr;
   gap: 8px;
+}
+/* a bell's pictures: always shown, one under another */
+.pictures {
+  display: grid;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pictures canvas {
+  width: 100%;
+  display: block;
 }
 .wave2 canvas {
   background: var(--scope);
@@ -2139,8 +2141,7 @@ body.dragging {
   translate: -50% 0;
   display: flex;
   justify-content: center;
-  /* apart enough that two volumes never read as one line with two handles */
-  gap: 40px;
+  gap: 12px;
   z-index: 4;
   opacity: 1;
   transition: opacity 0.4s ease;
@@ -2151,112 +2152,31 @@ body.dragging {
   pointer-events: none;
   transition-duration: 1s;
 }
-/* a volume with its name under it */
-.player .volwrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-}
-.player .volname {
-  font-size: 12px;
-  letter-spacing: 0.04em;
+/* the volumes: the one slider (pill.ts), drawn over the scene in its ink, a veil behind */
+.player .pill {
+  flex: none;
+  width: clamp(120px, 26vw, 170px);
+  height: 40px;
+  padding: 0 14px;
   color: var(--w-ink, #f7f2e6);
-  opacity: 0.75;
-}
-/* a volume: a thin line, and the channel's icon as the handle (struck through at the far left: off) */
-.player .vol {
-  appearance: none;
-  -webkit-appearance: none;
-  width: clamp(80px, 22vw, 120px);
-  height: 32px;
-  margin: 0;
-  background: none;
-  cursor: pointer;
+  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 12%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   filter: var(--w-halo, none);
 }
-.player .vol::-webkit-slider-runnable-track {
-  height: 2px;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 55%, transparent);
+.player .pfill {
+  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 22%, transparent);
+  border-right-color: var(--w-ink, #f7f2e6);
 }
-.player .vol::-moz-range-track {
-  height: 2px;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 55%, transparent);
+.player .plabel {
+  color: inherit;
+  opacity: 0.85;
 }
-.player .vol::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 30px;
-  height: 30px;
-  margin-top: -14px;
-  border: 0;
-  border-radius: 50%;
-  background-color: #f7f2e6;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 20px 20px;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+.player .pval {
+  font-size: var(--t-small);
 }
-.player .vol::-moz-range-thumb {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background-color: #f7f2e6;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 20px 20px;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
-}
-.player .vol.off::-webkit-slider-thumb {
-  background-color: color-mix(in srgb, #f7f2e6 70%, transparent);
-}
-.player .vol.off::-moz-range-thumb {
-  background-color: color-mix(in srgb, #f7f2e6 70%, transparent);
-}
-.player .vol:focus-visible {
-  outline: none;
-}
-.player .vol:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.player .vol.v-bells::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3'/%3E%3C/svg%3E");
-}
-.player .vol.v-bells::-moz-range-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3'/%3E%3C/svg%3E");
-}
-.player .vol.v-bells.off::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
-}
-.player .vol.v-bells.off::-moz-range-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
-}
-.player .vol.v-breath::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15c3 0 4-7 9-7s6 7 9 7'/%3E%3C/svg%3E");
-}
-.player .vol.v-breath::-moz-range-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15c3 0 4-7 9-7s6 7 9 7'/%3E%3C/svg%3E");
-}
-.player .vol.v-breath.off::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15c3 0 4-7 9-7s6 7 9 7'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
-}
-.player .vol.v-breath.off::-moz-range-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 15c3 0 4-7 9-7s6 7 9 7'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
-}
-.player .vol.v-heart::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 13h5l2-5 3 10 2-8 1.5 3H22'/%3E%3C/svg%3E");
-}
-.player .vol.v-heart::-moz-range-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 13h5l2-5 3 10 2-8 1.5 3H22'/%3E%3C/svg%3E");
-}
-.player .vol.v-heart.off::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 13h5l2-5 3 10 2-8 1.5 3H22'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
-}
-.player .vol.v-heart.off::-moz-range-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f2619' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 13h5l2-5 3 10 2-8 1.5 3H22'/%3E%3Cpath d='M4 21L21 4' stroke='%23f7f2e6' stroke-width='4'/%3E%3Cpath d='M4 21L21 4'/%3E%3C/svg%3E");
+.player .pill.off .pval {
+  opacity: 0.7;
 }
 
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */

@@ -8,6 +8,7 @@ import { $, el, fail, sentence, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
+import { pill } from '../pill.ts';
 import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
@@ -799,9 +800,8 @@ function stepper(
   return d;
 }
 /**
- * A property as one pill, drawn as the player's volumes are: the track is the control, filled to
- * its value, with its name inside at the left and its value at the right; a faint tick marks where
- * it was built, once it is changed; its dot (changed) sits after it.
+ * A property as one pill (pill.ts); a faint tick marks where it was built, once it is changed; its
+ * dot (changed) sits after it.
  */
 function pillRow(
   c: Ctx,
@@ -813,41 +813,16 @@ function pillRow(
   built: number | null,
   commit: (x: number) => void,
 ): void {
-  const [min, max, step] = range;
-  const pct = (x: number): string => `${(100 * (Math.min(max, Math.max(min, x)) - min)) / (max - min || 1)}%`;
   const row = el('div', 'prop pillrow');
-  const pill = el('label', 'pill');
-  const fill = el('span', 'pfill');
-  const val = el('span', 'pval', text(x0));
-  const inp = el('input', 'pin');
-  inp.type = 'range';
-  inp.min = String(min);
-  inp.max = String(max);
-  inp.step = String(step);
-  inp.value = String(x0);
-  inp.setAttribute('aria-label', label);
-  const show = (x: number): void => {
-    fill.style.width = pct(x);
-    // at the bottom there is nothing filled, and no edge to draw
-    fill.classList.toggle('empty', x <= min);
-  };
-  show(x0);
+  const p = pill({ label, range, value: x0, text, change: commit });
   const dot = c.dot(keys);
-  pill.append(fill);
   if (dot && built != null) {
     const tick = el('span', 'ptick');
-    tick.style.left = pct(built);
+    tick.style.left = p.at(built);
     tick.title = `As built: ${text(built)}`;
-    pill.appendChild(tick);
+    p.el.insertBefore(tick, p.el.children[1] ?? null);
   }
-  pill.append(el('span', 'plabel', label), val, inp);
-  inp.addEventListener('input', () => {
-    const x = Number(inp.value);
-    show(x);
-    val.textContent = text(x);
-  });
-  inp.addEventListener('change', () => commit(Number(inp.value)));
-  row.appendChild(pill);
+  row.appendChild(p.el);
   if (dot) row.appendChild(dot);
   c.into.appendChild(row);
 }
@@ -1011,9 +986,9 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   value.append(field, choose);
   if (len === 'fill') {
     // nothing to step: the word alone
-    const pill = el('div', 'stepper fillpill');
-    pill.appendChild(value);
-    return pill;
+    const box = el('div', 'stepper fillpill');
+    box.appendChild(value);
+    return box;
   }
   const width = len.max - len.min;
   const down = len.min - durationStep(len.min, false);
@@ -1174,7 +1149,7 @@ function repeatEditor(c: Ctx): void {
   });
   // with ∞, − and + leave it for a count, one fewer or one more than fit now
   const now = rep === 'all' ? Math.max(1, fits?.most ?? 1) : n;
-  const pill = stepper(
+  const box = stepper(
     value,
     rep === 'all' || n > 1 ? () => set(now - 1 <= 1 ? null : now - 1) : null,
     () => set(now + 1),
@@ -1185,8 +1160,8 @@ function repeatEditor(c: Ctx): void {
   all.title = rep === 'all' ? 'As many as fit (tap for a count)' : 'As many as fit';
   all.setAttribute('aria-pressed', String(rep === 'all'));
   all.addEventListener('click', () => set(rep === 'all' ? null : 'all'));
-  pill.appendChild(all);
-  c.row('Repeat', ['repeat'], pill, said).classList.add('line');
+  box.appendChild(all);
+  c.row('Repeat', ['repeat'], box, said).classList.add('line');
 }
 
 /** An image choice, small: a picture's file (a video's first frame), or the scene drawn as it stands in the middle of a practice. */

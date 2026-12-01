@@ -114,8 +114,7 @@ function drawSpectrum(): void {
   if (!picturesShown()) return;
   const { g, w, h } = prep($('spectrum'));
   const plan = state.plan;
-  const sc = state.scales;
-  const padL = sc ? 34 : 8;
+  const padL = 34;
   const padB = 18;
   const padT = 16;
   const W = w - padL - 8;
@@ -129,31 +128,23 @@ function drawSpectrum(): void {
   g.strokeStyle = cssVar('--line');
   g.fillStyle = cssVar('--muted');
   g.lineWidth = 1;
-  if (sc)
-    for (let db = 0; db >= dbMin; db -= 12) {
-      g.beginPath();
-      g.moveTo(padL, Y(db) + 0.5);
-      g.lineTo(w - 8, Y(db) + 0.5);
-      g.stroke();
-      g.textAlign = 'right';
-      g.fillText(minus(db), padL - 5, Y(db));
-    }
-  g.textAlign = 'center';
-  if (!sc) {
+  for (let db = 0; db >= dbMin; db -= 12) {
     g.beginPath();
-    g.moveTo(padL, padT + H + 0.5);
-    g.lineTo(w - 8, padT + H + 0.5);
+    g.moveTo(padL, Y(db) + 0.5);
+    g.lineTo(w - 8, Y(db) + 0.5);
     g.stroke();
+    g.textAlign = 'right';
+    g.fillText(minus(db), padL - 5, Y(db));
   }
-  if (sc)
-    for (const d of [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
-      if (d < lo || d > hi) continue;
-      g.beginPath();
-      g.moveTo(X(d) + 0.5, padT);
-      g.lineTo(X(d) + 0.5, padT + H);
-      g.stroke();
-      g.fillText(d >= 1000 ? `${d / 1000}k` : String(d), X(d), h - 8);
-    }
+  g.textAlign = 'center';
+  for (const d of [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
+    if (d < lo || d > hi) continue;
+    g.beginPath();
+    g.moveTo(X(d) + 0.5, padT);
+    g.lineTo(X(d) + 0.5, padT + H);
+    g.stroke();
+    g.fillText(d >= 1000 ? `${d / 1000}k` : String(d), X(d), h - 8);
+  }
   if (!plan) return;
   // the mallet's response
   if (plan.pulse.length > 1) {
@@ -206,7 +197,7 @@ function drawSpectrum(): void {
     if (labelled.has(i) || isSel) {
       g.fillStyle = cssVar('--ink');
       g.textAlign = 'left';
-      g.fillText(sc ? fmtHz(f) : noteOnly(f), Math.min(x + 4, w - 60), Y(db) - 6);
+      g.fillText(fmtHz(f), Math.min(x + 4, w - 60), Y(db) - 6);
     }
   }
   g.globalAlpha = 1;
@@ -307,8 +298,7 @@ export function drawDecay(): void {
   if (!picturesShown()) return;
   const { g, w, h } = prep($('decay'));
   const plan = state.plan;
-  const sc = state.scales;
-  const padL = sc ? 34 : 8;
+  const padL = 34;
   const padB = 18;
   const padT = 8;
   const W = w - padL - 8;
@@ -323,16 +313,15 @@ export function drawDecay(): void {
   g.strokeStyle = cssVar('--line');
   g.fillStyle = cssVar('--muted');
   g.lineWidth = 1;
-  if (sc)
-    for (let db = 0; db >= dbMin; db -= 24) {
-      const y = Y(ref * dbToLin(db));
-      g.beginPath();
-      g.moveTo(padL, y + 0.5);
-      g.lineTo(w - 8, y + 0.5);
-      g.stroke();
-      g.textAlign = 'right';
-      g.fillText(minus(db), padL - 5, y);
-    }
+  for (let db = 0; db >= dbMin; db -= 24) {
+    const y = Y(ref * dbToLin(db));
+    g.beginPath();
+    g.moveTo(padL, y + 0.5);
+    g.lineTo(w - 8, y + 0.5);
+    g.stroke();
+    g.textAlign = 'right';
+    g.fillText(minus(db), padL - 5, y);
+  }
   const step = dur > 60 ? 15 : dur > 20 ? 5 : dur > 6 ? 2 : dur > 2 ? 0.5 : 0.1;
   g.textAlign = 'center';
   for (let t = 0; t <= dur + 1e-9; t += step) g.fillText(`${t.toFixed(step < 1 ? 1 : 0)}s`, X(t), h - 8);
@@ -374,16 +363,15 @@ export function drawDecay(): void {
     g.stroke();
   }
   g.globalAlpha = 1;
-  if (sc) {
-    g.setLineDash([2, 3]);
-    g.strokeStyle = cssVar('--muted');
-    const y = Y(ref * dbToLin(-90));
-    g.beginPath();
-    g.moveTo(padL, y);
-    g.lineTo(w - 8, y);
-    g.stroke();
-    g.setLineDash([]);
-  }
+  // the floor, -90 dB, where a partial is gone
+  g.setLineDash([2, 3]);
+  g.strokeStyle = cssVar('--muted');
+  const floor = Y(ref * dbToLin(-90));
+  g.beginPath();
+  g.moveTo(padL, floor);
+  g.lineTo(w - 8, floor);
+  g.stroke();
+  g.setLineDash([]);
   drawCursor(g, X, padT, H);
 }
 
@@ -449,6 +437,7 @@ export function drawWave(): void {
       g.fillStyle = cssVar('--muted');
       g.textAlign = 'right';
       g.fillText('0–40 ms', w - 6, 10);
+      drawCursor(g, (t) => (w * t * r.rate) / N, 0, h);
     }
   }
 }
@@ -740,13 +729,6 @@ export function installViews(): void {
   $('modeTable').addEventListener('click', onTable);
   $('modeTable').addEventListener('change', onTableEdit);
   $('addMode').addEventListener('click', addMode);
-  $('scales').addEventListener('change', () => {
-    state.scales = $('scales').checked;
-    drawSpectrum();
-    drawDecay();
-  });
-  $('bench').addEventListener('toggle', drawWave);
-  for (const d of document.querySelectorAll('details.look')) d.addEventListener('toggle', redrawPictures);
   window.addEventListener('resize', redrawPictures);
   new MutationObserver(redrawPictures).observe(document.documentElement, {
     attributes: true,

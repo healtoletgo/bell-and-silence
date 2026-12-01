@@ -6,6 +6,7 @@ import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast 
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
 import { playing, type Wanted } from '../native.ts';
+import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, type Theme, theme } from '../theme.ts';
@@ -593,31 +594,27 @@ export function installPlayer(): void {
     },
     { capture: true },
   );
-  // three volumes, one per channel, each with its icon as the handle; all the way left is off
-  // (the icon is struck through): the breath and the heartbeat are then neither heard nor seen
+  // three volumes, one per channel, as the one slider (pill.ts); all the way left is off: the breath
+  // and the heartbeat are then neither heard nor seen
   const NAME: Record<B.Channel, string> = { bells: 'Bells', breath: 'Breathing', heart: 'Heartbeat' };
-  const on = (c: B.Channel): boolean => B.volume(c) > B.VOLUME_MIN;
-  const reflect = (c: B.Channel, input: HTMLInputElement): void => {
-    input.classList.toggle('off', !on(c));
-    // it says what it is: a volume, on or off, and how to change it
-    input.title = `${NAME[c]} volume: ${on(c) ? 'on' : 'off'}. Slide it; all the way left is off.`;
-    if (c === 'breath') session.breath = on(c);
-    if (c === 'heart') session.heart = on(c);
+  const set = (c: B.Channel, x: number): void => {
+    B.setVolume(c, x);
+    const on = x > B.VOLUME_MIN;
+    if (c === 'breath') session.breath = on;
+    if (c === 'heart') session.heart = on;
   };
   for (const c of B.CHANNELS) {
-    const input = el('input', `vol v-${c}`);
-    Object.assign(input, { type: 'range', min: String(B.VOLUME_MIN), max: '0', step: '1', id: `pVol-${c}` });
-    input.value = String(B.volume(c));
-    input.setAttribute('aria-label', `${NAME[c]} volume`);
-    input.addEventListener('input', () => {
-      B.setVolume(c, Number(input.value));
-      reflect(c, input);
+    const p = pill({
+      label: NAME[c],
+      range: [B.VOLUME_MIN, 0, 1],
+      value: B.volume(c),
+      text: (x) => (x <= B.VOLUME_MIN ? 'off' : `${x < 0 ? '−' : ''}${Math.abs(x)} dB`),
+      input: (x) => set(c, x),
     });
-    reflect(c, input);
-    // named under its line, so it reads as a volume, not a button
-    const wrap = el('label', 'volwrap');
-    wrap.append(input, el('span', 'volname', NAME[c]));
-    $('pSession').appendChild(wrap);
+    p.input.id = `pVol-${c}`;
+    p.el.title = `${NAME[c]} volume. Slide it; all the way left is off.`;
+    set(c, B.volume(c));
+    $('pSession').appendChild(p.el);
   }
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;

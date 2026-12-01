@@ -38,8 +38,6 @@ export const state = {
   selected: null as string | null,
   sort: 'frequency' as Sort,
   varySeed: 1,
-  /** axes and dB scales on the pictures */
-  scales: false as boolean,
   /** the active bell's compiled plan, for the views; null when it does not compile */
   plan: null as Plan | null,
   /** the active bell's latest full render, for the views */
