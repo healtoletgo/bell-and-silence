@@ -1338,7 +1338,14 @@ Language check
   the app's one renderer and reports a failure once.
 - Forms are lobe and filament only; the shell is five arcs (filaments), the spiral is filaments
   along spirals; the bounds are 12 forms and 6 knots.
-- Dense gas dims its own light (emission × e^(−absorption·D/2)), so pillars stand dark with lit edges.
+- Dense gas dims its own light (emission × e^(−absorption·D/2)).
+- Thin gas breaks into wisps: ridged noise erodes every form's edge, so nothing ends in a smooth
+  outline (a blob of paint is the failure this prevents).
+- A form may be part **dust** (0..1): dust gives no light and shades the light behind it, so a
+  column stands dark against the lit cloud it is in, and over empty sky it is not drawn at all. Only
+  dust darkens: gas adds light and hides nothing. A knot lights the gas near it, the edges of dense
+  gas and the thinning rims of dust most (the faces turned to it). The pillars are dust in a lit cloud.
+- The stage draws one sky full frame for looking at it: `stage.html?n=1#s=scene&name=space&seed=3`.
 - Premultiplied output with alpha at least the light, so the colour is a valid premultiplied one
   over the dark sky the nebula is always drawn on.
 - Motion: breathing (size and glow) from `s.breath.expansion`, evolution (the texture's time),

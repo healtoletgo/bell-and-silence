@@ -18,6 +18,8 @@ export interface Lobe {
   peak: number;
   /** how quickly it thins toward its edge: 1 soft .. 4 sharp */
   falloff: number;
+  /** 0..1: how much of it is dust, which shades the light behind it and gives none (its edges lit by a knot near) */
+  dust?: number;
 }
 /** A soft curve of gas from `from` to `to`, bent toward `via`; wide, it is a veil. A negative `peak` carves. */
 export interface Filament {
@@ -29,6 +31,8 @@ export interface Filament {
   /** 0 even width .. 1 thinning to nothing at both ends */
   taper: number;
   peak: number;
+  /** as a lobe's */
+  dust?: number;
 }
 export type Form = Lobe | Filament;
 

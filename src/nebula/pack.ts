@@ -54,6 +54,8 @@ export function pack(n: Nebula, f: Frame): Packed {
     } else {
       forms.set([1, form.peak, form.width, form.taper, ...form.from, ...form.via, ...form.to], o);
     }
+    // the third vec4's z, free in both forms
+    forms[o + 10] = form.dust ?? 0;
   });
   const knots = new Float32Array(MAX_KNOTS * KNOT_VEC4 * 4);
   n.knots.forEach((k, i) => {

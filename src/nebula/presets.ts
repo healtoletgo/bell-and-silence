@@ -24,7 +24,15 @@ const lobe = (at: Point, radii: Point, angle: number, peak: number, falloff = 2)
   peak,
   falloff,
 });
-const filament = (from: Point, via: Point, to: Point, width: number, taper: number, peak: number): Filament => ({
+const filament = (
+  from: Point,
+  via: Point,
+  to: Point,
+  width: number,
+  taper: number,
+  peak: number,
+  dust = 0,
+): Filament => ({
   form: 'filament',
   from,
   via,
@@ -32,6 +40,7 @@ const filament = (from: Point, via: Point, to: Point, width: number, taper: numb
   width,
   taper,
   peak,
+  dust,
 });
 /** An arc of a circle as one filament (a quadratic curve through its middle): up to a third of the way round. */
 function arc(c: Point, radius: number, from: number, sweep: number, width: number, peak: number): Filament {
@@ -87,8 +96,8 @@ export function diffuseCloud(seed: number): Nebula {
       ),
     );
   forms.push(lobe([between(r, -0.3, 0.3), between(r, -0.2, 0.2)], [0.18, 0.14], 0, -0.7, 2.5));
-  const knots = [knot([between(r, -0.3, 0.3), between(r, -0.2, 0.2)], 0.1, 0.8, '#ffe6f2')];
-  return nebula(seed, forms, knots, { outer: '#3a5ba8', inner: '#e0a0c8', glow: 0.9, absorption: 0.35, core: 0.7 }, {});
+  const knots = [knot([between(r, -0.3, 0.3), between(r, -0.2, 0.2)], 0.06, 0.8, '#ffe6f2')];
+  return nebula(seed, forms, knots, { outer: '#3a5ba8', inner: '#d27aa8', glow: 0.9, absorption: 0.35, core: 0.9 }, {});
 }
 
 /** A long ribbon of gas, curving across, with fainter strands beside it. */
@@ -112,7 +121,7 @@ export function cosmicRibbon(seed: number): Nebula {
     seed,
     forms,
     knots,
-    { outer: '#2a8a9a', inner: '#f0d8a0', glow: 1.0, absorption: 0.25, core: 0.6 },
+    { outer: '#2a8a9a', inner: '#e8b070', glow: 0.75, absorption: 0.25, core: 0.75 },
     {
       strands: 0.6,
     },
@@ -155,26 +164,29 @@ export function hollowShell(seed: number): Nebula {
 /** Dark columns of dense gas rising into a lit cloud: absorption shows them. */
 export function stellarPillars(seed: number): Nebula {
   const r = random(seed);
-  const forms: Form[] = [lobe([0, -0.35], [0.9, 0.45], 0, 0.55, 1.4)];
+  // the lit cloud the columns stand in, wide enough to be behind them all
+  const forms: Form[] = [lobe([0, -0.05], [1.05, 0.75], 0, 0.45, 1.3)];
   for (let i = 0; i < 3; i++) {
     const x = between(r, -0.55, 0.55);
     forms.push(
       filament(
-        [x, 0.95],
+        [x, 0.8],
         [x + between(r, -0.15, 0.15), 0.3],
         [x + between(r, -0.1, 0.1), between(r, -0.3, 0.05)],
-        0.1,
-        0.5,
-        2.2,
+        between(r, 0.07, 0.11),
+        0.45,
+        1.6,
+        1,
       ),
     );
   }
-  const knots = [knot([between(r, -0.4, 0.4), -0.45], 0.12, 1.2, '#fff0c8')];
+  // the star above the columns' tips, lighting the faces turned to it
+  const knots = [knot([between(r, -0.3, 0.3), -0.55], 0.07, 1.1, '#fff0c8')];
   return nebula(
     seed,
     forms,
     knots,
-    { outer: '#8a5a3a', inner: '#f6c880', glow: 0.9, absorption: 2.4, core: 0.5 },
+    { outer: '#2c6e80', inner: '#f2b870', glow: 0.9, absorption: 2.0, core: 0.55 },
     {
       fine: 0.6,
     },

@@ -72,9 +72,9 @@ vec2 curve(vec2 p, vec2 a, vec2 b, vec2 c) {
   return vec2(best, at);
 }
 
-// the forms' gas at q: what they add, times what the cavities leave
-float shape(vec2 q) {
-  float gas = 0.0, kept = 1.0;
+// the forms' gas at q (x: what shines, y: the dust), each times what the cavities leave
+vec2 shape(vec2 q) {
+  float gas = 0.0, dust = 0.0, kept = 1.0;
   for (int i = 0; i < ${MAX_FORMS}; i++) {
     if (i >= formCount) break;
     vec4 a = forms[i * ${FORM_VEC4}], b = forms[i * ${FORM_VEC4} + 1], c = forms[i * ${FORM_VEC4} + 2];
@@ -87,10 +87,10 @@ float shape(vec2 q) {
       float w = max(a.z * (1.0 - a.w * abs(2.0 * d.y - 1.0)), 1e-4);
       g = exp(-(d.x / w) * (d.x / w));
     }
-    if (a.y >= 0.0) gas += a.y * g;
+    if (a.y >= 0.0) { gas += a.y * g * (1.0 - c.z); dust += a.y * g * c.z; }
     else kept *= 1.0 - min(-a.y * g, 0.98);
   }
-  return gas * kept;
+  return vec2(gas, dust) * kept;
 }
 
 void main() {
@@ -110,26 +110,45 @@ void main() {
   vec2 sp = turn(-strandAngle) * w;
   float strand = fbm(vec2(sp.x * 1.4, sp.y * 11.0) + o + 1.7, t * 0.5);
 
-  float D = shape(w)
+  vec2 sh = shape(w);
+  float D = sh.x
     * mix(1.0, 2.0 * broad, turbulence.y)
     * mix(1.0, 0.55 + 0.9 * fine, turbulence.z)
     * mix(1.0, 0.35 + 1.3 * strand, turbulence.w);
-  D = max(D, 0.0);
+  // thin gas breaks into wisps: ridged noise eats its edges, so no form ends in a smooth outline
+  float ridge = 1.0 - abs(2.0 * fbm(w * 4.3 + o + 21.0, t * 0.6) - 1.0);
+  float lace = ridge * ridge * (0.5 + fine);
+  D = max(D * (0.35 + 1.15 * lace) - 0.06 * (1.0 - lace), 0.0);
+  // the dust keeps its shape (columns), its edges ragged with the fine grain
+  float dust = sh.y * (0.6 + 0.8 * fine);
 
   vec3 hue = mix(outer, inner, smoothstep(tone.z, tone.z + 0.6, D));
   // dense gas hides its own light (the far side of it), so thick columns stand dark with lit edges
   vec3 E = tone.x * D * hue * exp(-0.5 * tone.y * D);
   // the grain shows in the light too, so dense gas never flattens into one even tone
   E *= 0.7 + 0.6 * fine;
+  vec3 rimE = vec3(0.0);
   for (int i = 0; i < ${MAX_KNOTS}; i++) {
     if (i >= knotCount) break;
     vec4 k = knots[i * ${KNOT_VEC4}], kc = knots[i * ${KNOT_VEC4} + 1];
     float d = length(q - k.xy) / max(k.z, 1e-4);
     // a knot shines only where there is gas about it
-    E += kc.rgb * k.w * (exp(-d * d) + 0.6 * exp(-d * d * 40.0)) * smoothstep(0.03, 0.25, D);
+    E += kc.rgb * k.w * (0.55 * exp(-d * d) + 0.6 * exp(-d * d * 40.0)) * smoothstep(0.03, 0.25, D);
+    // and it lights the gas about it, the edges of the dense gas most (the faces turned to it)
+    float near = exp(-d * d / 36.0);
+    float edge = smoothstep(0.12, 0.45, D) * (1.0 - smoothstep(0.55, 1.5, D));
+    E += mix(kc.rgb, inner, 0.5) * k.w * tone.x * 0.9 * near * edge;
+    // a column's rim, where its dust thins, turned toward the knot
+    float rim = smoothstep(0.08, 0.3, dust) * (1.0 - smoothstep(0.35, 0.9, dust));
+    rimE += inner * k.w * tone.x * 1.2 * exp(-d * d / 25.0) * rim;
   }
-  float T = exp(-tone.y * D);
-  vec3 lit = 1.0 - exp(-E * 1.55);
+  // the dust shades the light behind it; what it hides is what it shows (over empty sky, nothing)
+  float lum0 = max(E.r, max(E.g, E.b));
+  float Td = exp(-tone.y * dust);
+  E = E * Td + rimE;
+  // only the dust darkens what is behind it; gas gives light and hides nothing (no dark smudges on the sky)
+  float T = mix(1.0, Td, smoothstep(0.0, 0.15, lum0));
+  vec3 lit = 1.0 - exp(-E * 1.2);
   // to the canvas's sRGB (lit is never below 0, so the power is safe)
   vec3 srgb = pow(lit, vec3(1.0 / 2.2));
   // premultiplied: alpha at least the light, so a valid premultiplied colour over a dark sky
