@@ -23,7 +23,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # the site needs no desktop app: Electron's binary is not fetched
       - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - name: Check (types, lint, tests, build)
         run: npm run check
       - uses: actions/configure-pages@v5
