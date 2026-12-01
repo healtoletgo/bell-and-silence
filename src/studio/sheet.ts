@@ -517,7 +517,7 @@ function header(c: Ctx, place: Place): HTMLElement {
 }
 
 /** A menu item: what it says, what it does, and whether it can be done now. */
-interface MenuItem {
+export interface MenuItem {
   label: string;
   title: string;
   can: boolean;
@@ -531,7 +531,7 @@ interface MenuItem {
  * A button and the menu it opens under it; Esc or a tap outside closes it. More (…) by default; the
  * same menu chooses one of several (▾, with the current one marked).
  */
-function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = 'more', word = 'More'): HTMLElement {
+export function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = 'more', word = 'More'): HTMLElement {
   const wrap = el('div', 'emore');
   const btn = iconButton(icon, word, () => showMenu(!!menu.hidden));
   btn.setAttribute('aria-haspopup', 'menu');

@@ -181,8 +181,18 @@ export function persist(): void {
 }
 
 // ---------- undo ----------
-/** Each change undoable: the store before it, and what it was ("Deleted Evening sit."), when it was said. */
-const undo: { before: string; label: string | null }[] = [];
+/**
+ * Each change undoable, wherever it was made: what it was ("Deleted Evening sit."), when it was said,
+ * and how to undo it. An edit's puts the store back as it was; a session's Delete keeps it again.
+ */
+const undo: { label: string | null; undo: () => void }[] = [];
+/** A change made outside the store (a session deleted) joins the one stack, and is offered at once. */
+export function pushUndo(label: string, undoIt: () => void): void {
+  undo.push({ label, undo: undoIt });
+  if (undo.length > UNDO_DEPTH) undo.shift();
+  render();
+  toast(label, { label: 'Undo', run: doUndo });
+}
 /** What Undo would undo now: null when there is nothing, '' when the change had no words. */
 export const undoLabel = (): string | null => (undo.length ? (undo.at(-1)?.label ?? '') : null);
 const snap = (): string => JSON.stringify({ user: S.user, seq: S.seq, root: doc.root });
@@ -214,8 +224,7 @@ export function paintUndo(b: HTMLButtonElement): void {
 export function doUndo(): void {
   const last = undo.pop();
   if (!last) return;
-  restoreSnap(last.before);
-  persist();
+  last.undo();
   if (ui.sel && !validPath(ui.sel)) ui.sel = null;
   render();
   toast(last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.');
@@ -268,7 +277,13 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
     render();
     return out;
   }
-  undo.push({ before, label: label ?? null });
+  undo.push({
+    label: label ?? null,
+    undo: () => {
+      restoreSnap(before);
+      persist();
+    },
+  });
   if (undo.length > UNDO_DEPTH) undo.shift();
   persist();
   render();

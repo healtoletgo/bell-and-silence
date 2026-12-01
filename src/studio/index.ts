@@ -12,6 +12,7 @@ import { landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen } from './player.ts';
 import { narrowTo, renderCatalog, renderCatalogList, renderHeader, renderSheet } from './sheet.ts';
 import { baseOf, damageNote, doc, doUndo, draftOf, isDraft, paintUndo, root, S } from './store.ts';
+import { openTime, renderTime } from './timepage.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 // ---------- home ----------
@@ -50,6 +51,11 @@ function renderHome(): void {
 function render(): void {
   $('home').hidden = ui.view !== 'home';
   $('editor').hidden = ui.view !== 'editor';
+  $('time').hidden = ui.view !== 'time';
+  if (ui.view === 'time') {
+    renderTime();
+    return;
+  }
   if (ui.view === 'home') {
     renderHome();
     return;
@@ -144,6 +150,11 @@ export function installStudio(): void {
   renderThemeSwitch();
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
+  $('openTime').addEventListener('click', openTime);
+  $('timeBack').addEventListener('click', () => {
+    ui.view = 'home';
+    render();
+  });
   // How it works: a few lines on Home, shown and hidden by the ?
   $('help').addEventListener('click', () => {
     const help = $('homehelp');

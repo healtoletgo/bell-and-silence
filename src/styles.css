@@ -2777,3 +2777,68 @@ body::before {
 :is(button, input, select, textarea, a, label, [contenteditable], [tabindex]) {
   app-region: no-drag;
 }
+
+/* ---------- Time: the sessions played (studio/timepage.ts) ---------- */
+.timepage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg);
+}
+.thead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
+    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+    max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
+}
+.thead h2 {
+  font-size: var(--t-title);
+  font-weight: 400;
+}
+.timepage.paneled .canvas {
+  margin-bottom: 62vh;
+}
+@media (orientation: landscape) {
+  .timepage.paneled .canvas {
+    margin-bottom: 0;
+  }
+}
+.timeempty {
+  color: var(--muted);
+  text-align: center;
+  margin: 20vh var(--edge) 0;
+}
+/* a session's played notation, inside its sheet: it scrolls along its own axis */
+.sheet .canvas.played {
+  max-height: 40vh;
+  margin-top: 8px;
+}
+@media (orientation: landscape) {
+  .sheet .canvas.played {
+    max-height: none;
+  }
+}
+/* the two forms: solid (it happened), outlined (it may); outlined is ink, never sage */
+.nrow.outlined .glyph {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font: inherit;
+}
+/* on Time nothing is moved: no grip */
+.timepage .grip {
+  display: none;
+}

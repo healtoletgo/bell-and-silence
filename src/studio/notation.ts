@@ -3,7 +3,7 @@
 import { $, cssVar, el, reducedMotion, timeEl } from '../dom.ts';
 import { BELL } from '../icons.ts';
 import { MARK_GLYPH } from '../mark.ts';
-import type { Item, Layout } from '../score/index.ts';
+import type { Item, Layout, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { durationOf, needsText, root, S } from './store.ts';
 import { type Geometry, ui } from './ui.ts';
@@ -29,29 +29,29 @@ const G: Readonly<Record<string, string>> = {
 const glyphSvg = (name: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name] ?? G['score']}</svg>`;
 /** The dot that marks a thing changed here: hovered, it says what was changed. */
-function modDot(id: string, cls = ''): HTMLSpanElement {
+function modDot(id: string, cls = '', st: Store = S): HTMLSpanElement {
   const dot = el('span', `moddot ${cls}`.trim());
-  const said = K.changesSaid(S, id);
+  const said = K.changesSaid(st, id);
   if (said.length) dot.dataset['tip'] = `Changed\n${said.map((x) => `· ${x}`).join('\n')}`;
   return dot;
 }
 /** An object's glyph: its icon, or its kind's. */
-export function glyphEl(id: string, modified = false): HTMLSpanElement {
+export function glyphEl(id: string, modified = false, st: Store = S): HTMLSpanElement {
   const g = el('span', 'glyph');
-  const k = K.kindOf(S, id);
+  const k = K.kindOf(st, id);
   if (k !== 'bell') g.classList.add('media');
   if (modified) {
     g.classList.add('mod');
-    g.appendChild(modDot(id));
+    g.appendChild(modDot(id, '', st));
   }
   const name =
     k === 'bell'
       ? 'bell'
-      : k === 'silence' && K.resolve(S, id, 'duration') === 'fill'
+      : k === 'silence' && K.resolve(st, id, 'duration') === 'fill'
         ? 'fill'
-        : k === 'score' && !K.isPiece(S, id)
+        : k === 'score' && !K.isPiece(st, id)
           ? 'practice'
-          : (K.resolve(S, id, 'icon') ?? k ?? 'score');
+          : (K.resolve(st, id, 'icon') ?? k ?? 'score');
   g.insertAdjacentHTML('afterbegin', glyphSvg(name));
   return g;
 }
@@ -150,7 +150,7 @@ const NAME_MAX = 170;
 const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
 
 /** Changed by you: a built-in practice's own parts (its soft bells, its lines) are as it was written. */
-const changedHere = (id: string): boolean => !S.builtin[id] && K.isModified(S, id);
+const changedHere = (id: string, st: Store = S): boolean => !st.builtin[id] && K.isModified(st, id);
 
 /** The grip: six dots, the handle that moves the selected object. */
 const GRIP =
@@ -203,11 +203,41 @@ function slideFrom(box: HTMLElement, ink: SVGElement, before: Map<string, Was>):
   if (moved) ink.animate([{ opacity: 0.2 }, { opacity: 1 }], ease);
 }
 
+/**
+ * What the notation draws, and where: a layout of a store, into a box that scrolls, with what is
+ * selected, the duration given (where a score too short ends), how a time is said, and each item's
+ * form (solid: it happened; outlined: it may; null: the score's own, potential as it is edited).
+ * The editor's is the default; Time and a session's sheet pass their own.
+ */
+export interface View {
+  store: Store;
+  layout: Layout | null;
+  box: HTMLElement;
+  scroller: HTMLElement;
+  sel: readonly number[] | null;
+  given: number;
+  stamp: (t: number) => string;
+  form: (it: Item) => Form | null;
+}
+export type Form = 'solid' | 'outlined';
+/** The editor's view: the open score as laid out, in the page's notation. */
+const editorView = (): View => ({
+  store: S,
+  layout: lastLayout,
+  box: $('notation'),
+  scroller: $('canvas'),
+  sel: ui.sel,
+  given: lastLayout ? durationOf(root()).min : 0,
+  stamp: K.fmtClock,
+  form: () => null,
+});
+
 /** Draw the notation; returns where things can be dropped on it. */
-export function renderNotation(): Geometry {
-  const L = lastLayout;
+export function renderNotation(v: View = editorView()): Geometry {
+  const L = v.layout;
   if (!L) return ui.geometry;
-  const box = $('notation');
+  const NS = v.store;
+  const box = v.box;
   // where each keyed widget was, so the redraw can slide it from there (see `slideFrom`)
   const before = new Map<string, Was>();
   for (const n of box.querySelectorAll<HTMLElement>('[data-key]')) {
@@ -220,7 +250,7 @@ export function renderNotation(): Geometry {
   const braces: Brace[] = [];
   const drops: Drop[] = [];
   let maxDepth = 0;
-  const canvas = $('canvas');
+  const canvas = v.scroller;
   // larger in landscape when there is room for it (a tablet, not a phone on its side)
   const k = land && canvas.clientHeight > 520 ? 1.5 : 1;
   const SIZE: Record<RowType, number> = { event: 74 * k, silence: 62 * k, fill: 92 * k, empty: 48 * k };
@@ -241,8 +271,9 @@ export function renderNotation(): Geometry {
     items.forEach((it, i) => {
       drops.push({ score: scorePath, index: i, main, depth });
       const start = main;
-      if (it.kind === 'score') {
-        const kids = it.children ?? [];
+      // a score drawn closed (no children laid out: a session on Time) is one glyph on the line
+      if (it.kind === 'score' && it.children) {
+        const kids = it.children;
         // room inside the box at both ends, where a repeat's arrow meets the line
         main += padAt(depth);
         walk(kids, it.path, depth + 1, inRep || it.repeat != null);
@@ -258,7 +289,7 @@ export function renderNotation(): Geometry {
         // centred under it); down, the label has the width beside it
         // an item's width follows its name only so far: past NAME_MAX the name is cut short, and shown
         // whole (wrapped) when it is hovered or selected; the word for its change is a line of its own
-        const parts = K.nameParts(S, it.id);
+        const parts = K.nameParts(NS, it.id);
         const label =
           type === 'event'
             ? parts.base
@@ -282,7 +313,7 @@ export function renderNotation(): Geometry {
     drops.push({ score: scorePath, index: items.length, main, depth });
   };
   // a whole score that repeats gets its arrow in a lane of its own, outside every box
-  const rootRep = L.item.children?.length ? K.repeatOf(S, L.item.id) : null;
+  const rootRep = L.item.children?.length ? K.repeatOf(NS, L.item.id) : null;
   const rootStart = main;
   if (rootRep != null) main += PAD;
   walk(L.item.children ?? [], [], 0, false);
@@ -292,7 +323,11 @@ export function renderNotation(): Geometry {
   // cross-axis geometry
   const braceW = 22;
   const lanes = maxDepth + (rootRep != null ? 1 : 0);
-  const axis = (land ? 72 + 32 * k : 104) + braceW * lanes;
+  // upright, the times share one right edge, set by the longest: the line moves over to make room for it
+  const longest = Math.ceil(
+    Math.max(...[L.item.len, ...rows.map((r) => r.it.t ?? 0)].map((t) => textWidth(v.stamp(t), '--t-body'))),
+  );
+  const axis = (land ? 72 + 32 * k : Math.max(104, longest + 44)) + braceW * lanes;
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
   const place = (child: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
     const p = P(m, c);
@@ -306,7 +341,7 @@ export function renderNotation(): Geometry {
   // across, room under the names (a silence's own name too) for a box's name in its corner
   // across, room under the names for a change's line when any item shows one, so a group's own
   // name in its corner keeps clear of it
-  const changeLine = rows.some((r) => r.type === 'event' && K.nameParts(S, r.it.id).change !== null);
+  const changeLine = rows.some((r) => r.type === 'event' && K.nameParts(NS, r.it.id).change !== null);
   const height = land ? axis + 120 + (changeLine ? 22 : 0) : main;
   box.style.width = `${width}px`;
   // a row's ground stops short of its neighbours' along the line, and reaches past it across
@@ -369,7 +404,7 @@ export function renderNotation(): Geometry {
   }
   const first = rows[0];
   const last = rows[rows.length - 1];
-  const isSel = (it: Item): boolean => !!ui.sel && samePath(ui.sel, it.path);
+  const isSel = (it: Item): boolean => !!v.sel && samePath(v.sel, it.path);
   // a repeat that the time holds no run of is skipped: what is in it is drawn faded, on a faint
   // dashed line, and the line jumps over it (still all there to select and change)
   const skippedPaths = braces.filter((b) => skipped(b.it)).map((b) => b.it.path);
@@ -382,16 +417,14 @@ export function renderNotation(): Geometry {
   const far = width - 30;
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
-  // upright, the times share one right edge, set by the longest (the end), left of the braces
-  const longest = Math.ceil(textWidth(K.fmtClock(L.item.len), '--t-body'));
   const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
   // the times are gathered, then placed so none is drawn over another (see `placeStamps`)
   const stamps: { m: number; st: HTMLElement; rank: number; w: number }[] = [];
   const stamp = (m: number, t: number | null, key: string, rank = 1): void => {
     if (t == null || stamped.has(Math.round(t))) return;
     stamped.add(Math.round(t));
-    const text = K.fmtClock(t);
-    const st = timeEl('div', `stamp${!L.fits && t > durationOf(root()).min + 1e-6 ? ' over' : ''}`, text);
+    const text = v.stamp(t);
+    const st = timeEl('div', `stamp${!L.fits && t > v.given + 1e-6 ? ' over' : ''}`, text);
     st.dataset['key'] = `t:${key}`;
     // the start and the end say so above their times (when the time is too short, its end is the bar's)
     if (t === 0) st.dataset['word'] = 'start';
@@ -423,7 +456,7 @@ export function renderNotation(): Geometry {
     }
   };
   const ownName = (ann: HTMLElement, r: Row): void => {
-    const own = K.obj(S, r.it.id).own.name;
+    const own = K.obj(NS, r.it.id).own.name;
     if (!own) return;
     const s = el('span', 'sub', own);
     s.style.display = 'block';
@@ -436,7 +469,7 @@ export function renderNotation(): Geometry {
   // a duration too short: the score is drawn at what it needs, and the end where the duration falls;
   // what begins at or after the end, or runs past it, cannot do its job and is drawn red
   // too short: it is too short at its shortest
-  const given = durationOf(root()).min;
+  const given = v.given;
   const short = !L.fits;
   const over = (it: Item): boolean =>
     short && !inSkipped(it.path) && it.t != null && (it.t >= given - 1e-6 || it.t + it.len > given + 1e-6);
@@ -450,7 +483,11 @@ export function renderNotation(): Geometry {
       break;
     }
   const node = (it: Item, sel: boolean): HTMLDivElement => {
-    const n = el('div', `nrow${sel ? ' sel' : ''}${inSkipped(it.path) ? ' skipped' : ''}${over(it) ? ' over' : ''}`);
+    const form = v.form(it);
+    const n = el(
+      'div',
+      `nrow${sel ? ' sel' : ''}${inSkipped(it.path) ? ' skipped' : ''}${over(it) ? ' over' : ''}${form ? ` ${form}` : ''}`,
+    );
     n.dataset['path'] = pathAttr(it.path);
     n.dataset['key'] = it.id;
     // across, every row reaches as far down as the longest label, so all are hovered alike
@@ -471,11 +508,11 @@ export function renderNotation(): Geometry {
       }
       if (!r.inRep) stamp(mid, r.it.t, r.it.id);
       const n = node(r.it, sel);
-      const mod = changedHere(r.it.id);
-      n.appendChild(glyphEl(r.it.id, mod));
+      const mod = changedHere(r.it.id, NS);
+      n.appendChild(glyphEl(r.it.id, mod, NS));
       // its name beside it (what changed is in the name), and the length under it when it has one
       const ann = el('span', 'ann');
-      const { base, change } = K.nameParts(S, r.it.id);
+      const { base, change } = K.nameParts(NS, r.it.id);
       const name = el('span', 'nname', base);
       name.style.maxWidth = `${nameRoom(r.size)}px`;
       ann.appendChild(name);
@@ -641,7 +678,7 @@ export function renderNotation(): Geometry {
     lb.dataset['path'] = pathAttr(it.path);
     const hit = el('div', 'bracehit');
     hit.dataset['path'] = pathAttr(it.path);
-    hit.title = K.displayName(S, it.id);
+    hit.title = K.displayName(NS, it.id);
     const h1 = P(top, x - 12);
     const h2 = P(bot, x + 12);
     Object.assign(hit.style, {
@@ -702,21 +739,21 @@ export function renderNotation(): Geometry {
     const back = el('div', `scorebox${sel ? ' sel' : ''}${inSkipped(b.it.path) ? ' skipped' : ''}`);
     back.dataset['key'] = `b:${b.it.id}`;
     back.dataset['path'] = pathAttr(b.it.path);
-    back.title = K.displayName(S, b.it.id);
+    back.title = K.displayName(NS, b.it.id);
     const a = P(m1, c1);
     const z = P(m2, c2);
     Object.assign(back.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${z.x - a.x}px`, height: `${z.y - a.y}px` });
     backs.push(back);
     if (!b.inRep && b.it.t != null) stamp(b.start + 8, b.it.t, b.it.id);
     // its plain name, quietly, in its far corner: the repeat is on the arrow, so no change words
-    const nm = el('div', 'boxname', K.resolve(S, b.it.id, 'name') || K.displayName(S, b.it.id));
+    const nm = el('div', 'boxname', K.resolve(NS, b.it.id, 'name') || K.displayName(NS, b.it.id));
     nm.dataset['key'] = `n:${b.it.id}`;
-    const rep = K.repeatOf(S, b.it.id);
+    const rep = K.repeatOf(NS, b.it.id);
     // across, in its lower right corner, under everything in it
     if (land) place(nm, m2 - 12, c2 - 10, 'translate(-100%, -100%)');
     else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
     if (rep == null) {
-      if (changedHere(b.it.id)) place(modDot(b.it.id, 'boxmark'), m1 + 14, c1 + 14);
+      if (changedHere(b.it.id, NS)) place(modDot(b.it.id, 'boxmark', NS), m1 + 14, c1 + 14);
       continue;
     }
     arrow(b.it, rep, m1 + 10, m2 - 10, c1 + 14, sel, true);

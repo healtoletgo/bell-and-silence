@@ -12,6 +12,14 @@
       </svg>
     </div>
     <div class="homebar">
+      <button
+        type="button"
+        class="iconbtn"
+        id="openTime"
+        data-icon="time"
+        title="Time: the sessions played"
+        aria-label="Time"
+      ></button>
       <button type="button" class="iconbtn" id="homeUndo"></button>
       <button
         type="button"
@@ -48,6 +56,24 @@
     </div>
     <button type="button" class="continue" id="continue" hidden></button>
     <div class="clist roomy" id="homeList"></div>
+  </section>
+  <section class="timepage" id="time" hidden aria-label="Time">
+    <header class="thead">
+      <button
+        type="button"
+        class="iconbtn"
+        id="timeBack"
+        data-icon="back"
+        title="Back to all scores"
+        aria-label="Back to all scores"
+      ></button>
+      <h2>Time</h2>
+    </header>
+    <div class="canvas" id="timeCanvas">
+      <p class="timeempty" id="timeEmpty" hidden>A practice played from its page is remembered here.</p>
+      <div class="notation" id="timeNotation"></div>
+    </div>
+    <aside class="sheet" id="timeSheet" hidden aria-label="Session"></aside>
   </section>
   <section class="editor" id="editor" hidden aria-label="Practice editor">
     <header class="ehead" id="ehead"></header>
