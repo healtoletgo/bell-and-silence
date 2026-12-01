@@ -41,7 +41,7 @@ function open(): void {
       : {
           titleBarStyle: 'hidden' as const,
           // macOS: the traffic lights centred in the band, on one line with the page's first row
-          trafficLightPosition: { x: 20, y: 19 },
+          trafficLightPosition: { x: 20, y: 19 }, // the page's header keeps the same 20px on its right (styles.css .ehead)
           titleBarOverlay: { height: BAND, color: CLOUD, symbolColor: INK_DAY },
         }),
   });

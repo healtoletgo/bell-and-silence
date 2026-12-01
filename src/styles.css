@@ -146,6 +146,8 @@ input {
   /* the top of a row of buttons (44px) centred in that band, on one line with the window's controls;
      with no band, far down the page, so a min() with it keeps the usual place */
   --bar-row: calc(env(titlebar-area-y, 0px) + (env(titlebar-area-height, 100vh) - 44px) / 2);
+  /* 1px in that band, 0 elsewhere: a length that is only there in the band is calc(N * var(--in-band)) */
+  --in-band: min(1px, env(titlebar-area-height, 0px));
   --sel-ground: color-mix(in srgb, var(--sage) 16%, transparent);
   /* a hovered control's ground: neutral, neither a choice nor a change */
   --hover-ground: color-mix(in srgb, var(--ink) 7%, transparent);
@@ -647,12 +649,13 @@ td.acts {
 }
 /* the page's head: the open score's own sheet (sheet.ts renderPage), drawn in the page: the header
    line, then its properties in one wrapping row, and its notes, set in from the edge under its name */
+/* in the band its right keeps the window's controls' 20px on the left (desktop/main.ts trafficLightPosition) */
 .ehead {
   /* where the name's text begins (Back, the glyph and their gaps): the properties and notes start there too */
   --indent: 100px;
   min-width: 0;
   padding: min(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
-    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), min(20px, env(titlebar-area-height, 0px))) 4px
+    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), calc(20 * var(--in-band))) 4px
     max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
 }
 .ehead > .shead {
@@ -698,10 +701,10 @@ td.acts {
    hangs from it, down beside the notes, which keep clear of it. Elsewhere these are all 0. */
 .ehead > .shead > .play {
   align-self: flex-start;
-  margin: min(4px, env(titlebar-area-height, 0px)) 0 calc(-1 * min(16px, env(titlebar-area-height, 0px)));
+  margin: calc(4 * var(--in-band)) 0 calc(-16 * var(--in-band));
 }
 .ehead > .notesline {
-  padding-right: min(64px, calc(2 * env(titlebar-area-height, 0px)));
+  padding-right: calc(64 * var(--in-band));
 }
 @media (max-width: 600px) {
   /* narrow: the properties and notes start at the edge, under Back */
