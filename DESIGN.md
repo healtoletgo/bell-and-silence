@@ -1794,9 +1794,17 @@ what the kernel cannot already say.
   an Undo is a write, and wins as one. `mutate` still refuses an edit by the whole-store snapshot
   (nothing merges in during one synchronous edit). Hole, named: undoing an edit to a thing after a
   merge changed that same thing puts it back as it was before your edit, whole; the merged change
-  to it is lost. Holes: iOS's web view ignores a download link,
-  so Export there needs the share sheet (native, not built). A sync folder keeps files as write-once
-  files beside the bundles, not inside them ("Sync folder").
+  to it is lost. A sync folder keeps files as write-once files beside the bundles, not inside them
+  ("Sync folder").
+- **A file is handed to the person in one place** (dom.ts `saveFile`): by the artifact viewer's
+  downloads, else a download link; on iOS, iPhone and iPad (whose web view ignores a download link) by the
+  share sheet. The shell is one more `Downloads` (`setDownloads`, from native.ts; it wins over the
+  viewer's): two messages, `file(name, at, data)` writes a file's bytes a 512 KiB slice at a time
+  (`at` counts bytes; 0 begins the file again), so a 17 MB WAV is never one bridge string, and
+  `share(name)` shows it in the share sheet (on iPad a popover centred on the page) and ends when
+  it closes; closed without a choice is `declined`, quiet, as the viewer's is. "Saved name." means
+  handed on (the sheet may have sent it to Messages, not to Files). Hole: Android (no plugin
+  there) still has the download link.
 ## Recording
 
 - A session begins when a score is played as the whole (Home's play, the editor's Play) and its

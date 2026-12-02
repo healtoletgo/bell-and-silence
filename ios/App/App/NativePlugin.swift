@@ -1,4 +1,4 @@
-// The shell's side of src/native.ts: three messages from the page, and one back to it.
+// The shell's side of src/native.ts: the messages from the page, and the events back to it.
 // - playing: the session, shown as a Live Activity (Lock Screen and Dynamic Island); the screen is
 //   kept awake while it plays
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
@@ -6,6 +6,8 @@
 // - mindful: a session's stretches, its whole set, as mindful sessions in Apple Health ([] when it is
 //   gone), each with its name and notes; mindfulAbout: those said again on what is still there; health: whether Apple Health can be written ('unavailable', 'ask', 'on', 'off');
 //   connectHealth: ask the person once (write mindful sessions only; nothing is read)
+// - file: a file's bytes, a slice at a time, written under its name; share: that file in the share
+//   sheet (how a file is handed to the person here: the web view ignores a download link)
 // - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
 //   problem { doing, error }, a failure the page did not ask about (passing things to the watch)
 // The watch asks for the sounds it lacks (need: [keys]) whenever practices reach it, so a watch
@@ -29,6 +31,8 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "mindfulAbout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "health", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
     ]
 
     private static let catalogKey = "watch.catalog"
@@ -192,6 +196,61 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             self.replace(session, with: again, call)
         }
         healthStore.execute(query)
+    }
+
+    // ---------- a file, handed to the person: written in slices, then the share sheet ----------
+    /// Where files are written before they are handed on, each under its own name.
+    private var filesDir: URL { FileManager.default.temporaryDirectory.appendingPathComponent("files", isDirectory: true) }
+    /// Its own name, as the share sheet and Files show it, always inside filesDir (a slash cannot be
+    /// in a file's name; "." and ".." are no file's name).
+    private func fileURL(_ name: String) -> URL? {
+        let n = name.replacingOccurrences(of: "/", with: "-")
+        return n.isEmpty || n == "." || n == ".." ? nil : filesDir.appendingPathComponent(n)
+    }
+
+    /// Bytes of a file (base64), written at `at`, a count of bytes; at 0 the file begins again (what
+    /// was there under that name goes).
+    @objc func file(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"), let url = fileURL(name), let at = call.getInt("at"), at >= 0,
+              let b64 = call.getString("data"), let data = Data(base64Encoded: b64)
+        else { return call.reject("no file") }
+        do {
+            if at == 0 {
+                try FileManager.default.createDirectory(at: filesDir, withIntermediateDirectories: true)
+                guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
+                    return call.reject("could not begin \(name)")
+                }
+            }
+            let h = try FileHandle(forWritingTo: url)
+            defer { try? h.close() }
+            // what lay past here goes (a slice written again); at 0 the file is new and empty already
+            if at > 0 { try h.truncate(atOffset: UInt64(at)) }
+            try h.write(contentsOf: data)
+            call.resolve()
+        } catch {
+            call.reject("\(error.localizedDescription)")
+        }
+    }
+
+    /// The file written under this name, in the share sheet (on iPad a popover centred on the page);
+    /// resolved when the sheet closes having handed it on, `declined` when it closes without a
+    /// choice. The file goes then.
+    @objc func share(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"), let url = fileURL(name) else { return call.reject("no file") }
+        guard FileManager.default.fileExists(atPath: url.path) else { return call.reject("\(name) was not written") }
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController else { return call.reject("nothing to show the share sheet on") }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            self.setCenteredPopover(sheet)
+            sheet.completionWithItemsHandler = { chosen, done, _, error in
+                // a choice cancelled (Save to Files, then Cancel) leaves the sheet up: not yet ended
+                if !done, error == nil, chosen != nil { return }
+                try? FileManager.default.removeItem(at: url)
+                if let error { return call.reject(error.localizedDescription) }
+                if done { call.resolve() } else { call.reject("declined", "declined") }
+            }
+            host.present(sheet, animated: true)
+        }
     }
 
     // ---------- the watch ----------

@@ -1,7 +1,7 @@
 // The one boundary with the native shell (Capacitor: iOS, Android). Nothing else in src knows the
 // app may be wrapped. On the web every call does nothing.
 //
-// Three messages out, and one back; nothing else but a failure (said through fail()):
+// The messages out, and the events back; nothing else but a failure (said through fail()):
 // - playing(state | null): the session as it changes, for the Live Activity; null when it is left
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
@@ -10,12 +10,15 @@
 //   each sample saying its name, notes and rating; mindfulAbout(session, about): those said again on what is
 //   still there; with
 //   health() (can it be written: 'unavailable', 'ask', 'on', 'off') and connectHealth() (ask once)
+// - file(name, at, data): a file's bytes, a slice at a time, written under its name; share(name):
+//   that file in the share sheet. dom.ts's saveFile hands files here on iOS (setDownloads),
+//   where the web view ignores a download link
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
 //   player decides (it does nothing when the session is already so, done, or closed); and
 //   problem({ doing, error }): a failure no call waits for (passing things to the watch), shown
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
-import { base64Of, fail } from './dom.ts';
+import { base64Of, type Downloads, fail, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
@@ -61,6 +64,10 @@ interface NativePlugin {
   mindfulAbout(o: { session: string; about: About }): Promise<void>;
   health(): Promise<{ state: HealthState }>;
   connectHealth(): Promise<{ state: HealthState }>;
+  /** bytes of a file (base64), written at `at` (a count of bytes; 0 begins it again) */
+  file(o: { name: string; at: number; data: string }): Promise<void>;
+  /** the file written under this name, in the share sheet: rejects with code 'declined' when closed without a choice */
+  share(o: { name: string }): Promise<void>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(
     event: 'problem',
@@ -72,6 +79,30 @@ export type Wanted = 'playing' | 'paused';
 
 // the shell's plugin is written for iOS (the Live Activity and the watch); elsewhere there is nothing to tell
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
+
+// ---------- a file, handed to the person ----------
+/** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */
+const SLICE = 512 * 1024;
+/** The files being handed on, one after another. */
+let filing: Promise<unknown> = Promise.resolve();
+/** A file, written by the shell a slice at a time, then shown in the share sheet. */
+async function shareFile(name: string, data: Blob): Promise<void> {
+  if (!plugin) return;
+  for (let at = 0; at === 0 || at < data.size; at += SLICE) {
+    const bytes = new Uint8Array(await data.slice(at, at + SLICE).arrayBuffer());
+    await plugin.file({ name, at, data: base64Of(bytes) });
+  }
+  await plugin.share({ name });
+}
+/** The shell's downloads: each file shared after the one before has ended, however it ended (its caller hears how). */
+const shellDownloads: Downloads = {
+  save: ({ filename, data }) => {
+    const done = filing.then(() => shareFile(filename, data));
+    // quiet: the failure is the caller's, through `done`; the queue only waits for it
+    filing = done.catch(() => {});
+    return done;
+  },
+};
 
 // ---------- Apple Health ----------
 /** Whether sessions can be written to Apple Health: not here; not asked yet; allowed; not allowed. */
@@ -164,9 +195,11 @@ async function sendCatalog(): Promise<void> {
   }
 }
 
-/** On a phone: the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
+/** On iOS: files go to the share sheet; the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
 export function installNative(hooks: { press: (to: Wanted) => void }): void {
   if (!plugin) return;
+  // on iOS saveFile hands files to the share sheet (the web view ignores a download link)
+  setDownloads(shellDownloads);
   plugin
     .addListener('press', (e) => {
       if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);

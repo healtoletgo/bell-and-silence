@@ -253,7 +253,9 @@ export function revealIn(scroller: HTMLElement, target: Element | null, panels: 
 }
 
 // ---------- files ----------
-interface Downloads {
+/** Who takes a file saveFile hands over: the artifact viewer's downloads, or the native shell's share sheet (native.ts).
+ * It rejects with code 'declined' when the person says no. */
+export interface Downloads {
   save(o: { filename: string; data: Blob }): Promise<void>;
 }
 declare global {
@@ -266,11 +268,17 @@ let downloads: Downloads | null = null;
 (typeof window === 'undefined' ? undefined : window.claude)
   ?.use('downloads')
   .then((d) => {
-    downloads = (d as Downloads | null) ?? null;
+    // the shell's, when it was set (setDownloads), stays
+    downloads ??= (d as Downloads | null) ?? null;
   })
   // quiet: outside the artifact viewer there is no downloads tool, and a download link does the job
   .catch(() => {});
-/** Hand a file to the person: the viewer's downloads where the page is an artifact, else a download link. */
+/** Files go to the native shell's downloads (where the page is wrapped: a download link does nothing there). They win
+ * over the viewer's, whichever comes first. */
+export function setDownloads(d: Downloads): void {
+  downloads = d;
+}
+/** Hand a file to the person: the downloads set (the viewer's, where the page is an artifact; the shell's), else a download link. */
 export async function saveFile(filename: string, blob: Blob): Promise<void> {
   if (downloads) {
     try {
