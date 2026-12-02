@@ -1,13 +1,13 @@
 // The desktop app's half of the page's Shell (src/native.ts; DESIGN.md, "Devices"), in the main
 // process: Node's http on one named port (8742; the next free one only if it is taken), serving
 // /window and /sync and nothing else, each request handed to the page and its answer returned;
-// Bonjour (`_bellsilence._tcp`) to say this device is here and find the others; and a POST to
+// Bonjour (`_bellsilence._tcp`, mdns.ts) to say this device is here and find the others; and a POST to
 // another's /sync, which a page may not make. The page decides everything; this only carries.
 import { execFileSync } from 'node:child_process';
 import { createServer, type IncomingMessage, request } from 'node:http';
 import { hostname, networkInterfaces } from 'node:os';
-import { Bonjour } from 'bonjour-service';
 import { ipcMain, type WebContents } from 'electron';
+import { mdns } from './mdns.ts';
 
 /** The port a native listens on, so a browser's remembered addresses survive a restart. */
 const PORT = 8742;
@@ -125,41 +125,33 @@ export function installShell(page: () => WebContents | null): () => void {
   });
   ipcMain.handle('serve', () => listening);
 
-  const bonjour = new Bonjour();
+  const bonjour = mdns();
   let said: string | null = null;
   ipcMain.handle('say', async (_e, o: { id: string; v: number }) => {
     await listening;
     const now = `${o.id}:${o.v}:${port}`;
     if (said !== now) {
-      if (said) bonjour.unpublishAll();
-      bonjour.publish({ name: o.id, type: 'bellsilence', protocol: 'tcp', port, txt: { v: String(o.v) } });
+      bonjour.say(o.id, o.v, port);
       said = now;
     }
     return { name: computerName(), kind: 'computer', addresses: ipv4s().map((a) => `${a}:${port}`) };
   });
-  /** Browsing for the others, once asked; a page loaded again is told of each already found. */
-  let browser: ReturnType<Bonjour['find']> | null = null;
-  const found = (s: { name: string; port: number; addresses?: string[] }): void => {
-    const addresses = (s.addresses ?? []).filter((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a)).map((a) => `${a}:${s.port}`);
-    page()?.send('found', { id: s.name, addresses });
-  };
-  /** A device gone from the network is found with no address: it is absent until it says it is here again. */
-  const lost = (s: { name: string }): void => {
-    page()?.send('found', { id: s.name, addresses: [] });
-  };
+  /** The devices found, by id: their addresses (a page loaded again is told of each). */
+  const found = new Map<string, string[]>();
+  let finding = false;
+  /** A device found (found again; gone: no address, absent until it says it is here again). */
+  function heard(id: string, addresses: string[]): void {
+    if (addresses.length) found.set(id, addresses);
+    else found.delete(id);
+    page()?.send('found', { id, addresses });
+  }
   ipcMain.handle('find', () => {
-    if (browser) {
-      for (const s of browser.services) found(s);
+    if (finding) {
+      for (const [id, addresses] of found) page()?.send('found', { id, addresses });
       return;
     }
-    const b = bonjour.find({ type: 'bellsilence', protocol: 'tcp' });
-    b.on('up', found);
-    b.on('srv-update', found);
-    b.on('txt-update', found);
-    b.on('down', lost);
-    // asked again each minute: a device come back on a new address is heard
-    setInterval(() => b.update(), 60_000);
-    browser = b;
+    finding = true;
+    bonjour.find(heard);
   });
   ipcMain.handle(
     'post',
@@ -193,8 +185,5 @@ export function installShell(page: () => WebContents | null): () => void {
         rq.end(body);
       }),
   );
-  return () => {
-    bonjour.unpublishAll();
-    bonjour.destroy();
-  };
+  return () => bonjour.stop();
 }
