@@ -13,7 +13,7 @@ import { changedDraft, renderList, row } from './catalog.ts';
 import { open, openEditor } from './edit.ts';
 import { notePlace } from './nav.ts';
 import { landscape, renderNotation } from './notation.ts';
-import { lastPlayed, playerOpen } from './player.ts';
+import { playerOpen } from './player.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { baseOf, doc, isDraft, pushUndo, S } from './store.ts';
 import { drawTimeline, groupSaid, NOW_GAP, spans, whenSaid } from './timeline.ts';
@@ -49,45 +49,26 @@ const label = (): Extract<Page, { kind: 'label' }> | null => (page.kind === 'lab
 /** The sheet turning a page: into one of the group, or back to the group (drawn once, then null) */
 let turn: 'in' | 'back' | null = null;
 
-/**
- * The session played last (from Home, or from a practice opened there) is selected the next time Home
- * is shown, once: the one it last selected so is not taken again.
- */
-let taken: string | null = null;
 /** The session as Home last wrote it (its notes): heard back, it is Home's own write, not a play's. */
 let mine: T.Session | null = null;
-const fresh = (): string | null => {
-  const id = lastPlayed();
-  return id && id !== taken ? id : null;
-};
-/** Home hears the played session kept as it ends (Close writes it): shown now, it reads the sessions again and selects it. */
+/**
+ * Home hears a played session kept as it ends (leaving the player writes it as Home is shown again):
+ * the line is drawn again with it, where it is; nothing is selected (leaving returns where Play was
+ * pressed, as it was).
+ */
 export function installHome(): void {
   onKept((k) => {
-    // still playing over Home (played to its end, not yet closed): Home takes it when it is shown
-    if (ui.view !== 'home' || playerOpen() || T.isTombstone(k) || k.how === null || k.id !== lastPlayed()) return;
-    // Home's own write (its notes): nothing to select again, nothing redrawn under the typing
-    if (k === mine) return;
-    taken = k.id;
-    page = { kind: 'label', head: k.id, one: k };
-    void reload(true).then(revealLabel);
+    // still playing over Home; or Home's own write (its notes): nothing redrawn under the typing
+    if (ui.view !== 'home' || playerOpen() || T.isTombstone(k) || k.how === null || k === mine) return;
+    void reload();
   });
 }
-/**
- * Show Home: read the sessions, then draw them, Now (the latest) in view; `sel` selected, as it was
- * left, unless a session has been played since: then that one, its page up (to write about it).
- */
+/** Show Home: read the sessions, then draw them, Now (the latest) in view; `sel` selected, as it was left. */
 export function showHome(sel: string | null): void {
   ui.view = 'home';
   page = sel ? { kind: 'label', head: sel, one: null } : CATALOG;
   shown = null;
   void reload(true).then(() => {
-    const id = fresh();
-    const just = id ? shownSessions.find((x) => x.id === id) : undefined;
-    if (just) {
-      taken = just.id;
-      page = { kind: 'label', head: just.id, one: just };
-      render();
-    }
     if (page) revealLabel();
   });
 }

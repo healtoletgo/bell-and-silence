@@ -58,9 +58,9 @@ function withoutTime(s: Session): Session {
  * What the player writes of a session over what is kept: its own (stretches, how, all but what Time
  * writes), and what Time writes (TIME_OWN) as it is kept, never its own older copy.
  */
-export function withKept(s: Session, kept: Session | undefined): Session {
+export function withKept(s: Session, was: Session | undefined): Session {
   const own: TimeOwn = {};
-  for (const k of TIME_OWN) if (kept?.[k] !== undefined) Object.assign(own, { [k]: kept[k] });
+  for (const k of TIME_OWN) if (was?.[k] !== undefined) Object.assign(own, { [k]: was[k] });
   return { ...withoutTime(s), ...own };
 }
 /** It, with these notes (none when they are empty), written now. */
@@ -84,6 +84,12 @@ export const isTombstone = (k: Kept): k is Tombstone => 'deleted' in k;
 
 /** How often the open session is written while it plays (ms); the watch's too (ios/App/Watch/Player.swift Record.checkpoint). */
 export const CHECKPOINT_MS = 15_000;
+/**
+ * A play is kept (written, and so on the line, synced, in Health) once it has played this long (s), or
+ * when it plays to its end: before that, leaving the player is Cancel and keeps nothing. The watch
+ * keeps every play (a hole, named in DESIGN.md "Recording").
+ */
+export const KEEP_S = 30;
 /** An open session not written for this long is not playing anywhere (another tab writes every CHECKPOINT_MS). */
 export const INTERRUPTED_AFTER = 2 * CHECKPOINT_MS;
 
@@ -173,6 +179,16 @@ export const stale = (s: Session, now: number): boolean => s.how === null && now
 
 /** Time played: the stretches' lengths (a pause is between them; silence within one is practice). */
 export const timePlayed = (s: Session): number => s.stretches.reduce((a, x) => a + Math.max(0, x.to - x.at), 0);
+/** Whether a play is kept: it has played KEEP_S, or played to its end. */
+export const kept = (s: Session): boolean => s.how === 'complete' || timePlayed(s) >= KEEP_S;
+/**
+ * Leaving the player at `at` before its end: the session closed stopped, to be written, with Resume
+ * offered; null when it is not kept (Cancel: nothing written, nothing said, nothing to resume).
+ */
+export function leave(s: Session, now: number, at: number): Session | null {
+  const c = close(reach(s, now, at), now, 'stopped');
+  return kept(c) ? c : null;
+}
 /** When it began: its first stretch's wall instant. */
 export const startedAt = (s: Session): number => s.stretches[0]?.wall ?? s.written;
 /** Whether a position was played: within a stretch (what End skipped, or what came after a stop, was not). */

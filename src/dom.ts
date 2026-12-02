@@ -22,7 +22,7 @@ export const IDS = {
   plus: 'button',
   player: 'section',
   pName: 'div',
-  pClose: 'button',
+  pLeave: 'button',
   pRing: 'canvas',
   pMedia: 'div',
   pTime: 'div',
@@ -32,6 +32,7 @@ export const IDS = {
   theme: 'button',
   // a bell's details, shown in its sheet
   bellmore: 'div',
+  pictures: 'section',
   controls: 'div',
   facts: 'p',
   numbers: 'div',

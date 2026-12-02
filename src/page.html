@@ -61,14 +61,7 @@
   </section>
   <section class="player" id="player" hidden aria-label="Playing">
     <div class="pname" id="pName"></div>
-    <button
-      type="button"
-      class="iconbtn px"
-      id="pClose"
-      aria-label="End and go back"
-      title="End and go back"
-      data-icon="back"
-    ></button>
+    <button type="button" class="pleave px" id="pLeave">Cancel</button>
     <canvas id="pRing" aria-hidden="true"></canvas>
     <div class="media" id="pMedia"></div>
     <div class="pcontrols">
@@ -89,21 +82,21 @@
     <div class="actions">
       <button type="button" class="quiet" id="vary" title="A related bell, from a seed">Make a related bell</button>
     </div>
+    <!-- its pictures, with its tone: the sound (its first 40 ms, then the whole), how it fades, its partials -->
+    <section class="pictures" id="pictures" aria-label="Pictures of the bell">
+      <div class="wave2">
+        <canvas id="onset" height="110" aria-label="The first 40 ms of the sound"></canvas
+        ><canvas id="wave" height="110" aria-label="The whole sound"></canvas>
+      </div>
+      <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
+      <canvas
+        id="spectrum"
+        height="190"
+        tabindex="0"
+        aria-label="The bell's partials: each line one partial, taller is stronger; the faint curve is what the mallet lets through"
+      ></canvas>
+    </section>
   </details>
-  <!-- its pictures, always there: the sound (its first 40 ms, then the whole), how it fades, its partials -->
-  <section class="pictures" aria-label="Pictures of the bell">
-    <div class="wave2">
-      <canvas id="onset" height="110" aria-label="The first 40 ms of the sound"></canvas
-      ><canvas id="wave" height="110" aria-label="The whole sound"></canvas>
-    </div>
-    <canvas id="decay" height="150" aria-label="How the bell fades"></canvas>
-    <canvas
-      id="spectrum"
-      height="190"
-      tabindex="0"
-      aria-label="The bell's partials: each line one partial, taller is stronger; the faint curve is what the mallet lets through"
-    ></canvas>
-  </section>
   <details class="bfold">
     <summary title="The numbers behind the bell, and its modes, for close work">Modes</summary>
     <div class="facts" id="numbers"></div>

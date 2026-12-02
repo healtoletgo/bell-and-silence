@@ -512,9 +512,9 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **End** goes to the closing: it hushes, and the closing starts once the hush has faded. The
   closing is the root's end-anchored tail after something elastic (`Layout.closingAt`, null when
   there is none), a fixed wait before the last bell included. End is disabled when there is no
-  closing or it has begun. Close still leaves at once, without the closing.
-- Words: **Pause** / **Resume** (one action and its undo), **End** (go to the closing). Close,
-  hush and "complete" keep their meanings.
+  closing or it has begun. Leaving (Cancel or Done) still leaves at once, without the closing.
+- Words: **Pause** / **Resume** (one action and its undo), **End** (go to the closing). Hush
+  and "complete" keep their meanings (Close, for the player, became Cancel or Done).
 - Pause is disabled while preparing and once the practice is complete. `hush` cancels a strike
   not yet sounded outright (so a bell due during Pause's fade is not heard faintly, then again).
 - **Notation:** landscape (any width) runs the score across; portrait runs it down. The canvas
@@ -528,7 +528,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 # The UI's grammar (consistency pass)
 
 - **Pages and sheets, one way out each.** A page fills the screen (the practice editor, the
-  player): it has **‹ Back** (the player, ×), top left, and slides in from the right
+  player): it has **‹ Back** (the player: **Cancel** or **Done**, below), top left, and slides in from the right
   as it opens and back out as it goes. A sheet comes up over part of a page: it has **× Close**
   in its header, never a word. The + button is a toggle for the catalog, not a way out.
 - **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
@@ -564,7 +564,8 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 - **One icon family** (icons.ts): line glyphs on a 24 px grid, 1.75 px stroke, round caps, in
   the text colour; play and pause are filled. Primary actions are 56 px filled circles (Play, +,
   the player's Pause/Resume); secondary actions are 44 px targets with no fill (Back, Close, a
-  sheet's actions). Text stays where an icon would not be plain: End, Delete. More (…) is the one
+  sheet's actions, a catalog row's Play and Strike). Text stays where an icon would not be plain:
+  End, Delete, Cancel, Done. More (…) is the one
   menu of a thing's other acts: Save as your own, Restore, Duplicate, Delete (Delete in red), each
   greyed when it cannot be done yet. A changed thing's name has a dot after it, not change words.
 - **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
@@ -1393,7 +1394,7 @@ Source: the report "Bell & Silence — first-time user review". Numbers are its 
 ### The player explains itself (7, 12)
 - The strip's icons get titles and labels ("Breath, a bell", "Gentle breathing", "Breathing off");
   the one that is a toggle is a real button with aria-pressed; the rest are not buttons.
-- **Back ends a session, and says so**: the toast "Session ended at 3:12." offers **Resume**, which
+- **Done ends a session, and says so** (it was Back; see "Leaving the player"): the toast "Session stopped at 3:12." offers **Resume**, which
   plays on from that moment. (One new word, Resume; Back stays the one way out.)
 
 ### Home orients a newcomer (8, 9, 10, 11)
@@ -1809,7 +1810,10 @@ what the kernel cannot already say.
 
 - A session begins when a score is played as the whole (Home's play, the editor's Play) and its
   first run starts; striking a bell, or playing a child from its sheet, is a preview and is not kept.
-  Resume after Back continues the same session; Again starts a new one. No threshold.
+  Resume after Done continues the same session; Again starts a new one. A play is **kept** (written)
+  once it has played 30 s (`KEEP_S`, time played, a pause not counted) or played to its end
+  (`T.kept`, the one predicate); before that, leaving is **Cancel** and keeps nothing (see "Leaving the
+  player"). It is written the moment it becomes kept, then as below.
 - Again (played through, the one button starts it over) closes the session complete and opens a
   new one.
 - The open session is written at each stretch's start and end, and every 15 s while it plays
@@ -1833,8 +1837,9 @@ what the kernel cannot already say.
   (`Record.checkpoint`, as `CHECKPOINT_MS`); played through it closes complete, left before the end
   stopped; one found open at launch (the app was ended) closes interrupted where it was last
   written, and so does one whose timer stopped for over two checkpoints (the app suspended: what
-  passed did not play; Resume begins another). No threshold: no least length before a session is
-  kept. Ended, it is kept among the ended (a file each, named by when it ended) and goes to the phone
+  passed did not play; Resume begins another). No threshold yet: the watch keeps every play, the
+  phone only a kept one (`KEEP_S`). A hole, named: one rule for both waits for the watch's `Record`
+  to read the same 30 s (mirrored as `CHECKPOINT_MS` is, with a test pinning the two). Ended, it is kept among the ended (a file each, named by when it ended) and goes to the phone
   in that order by `transferUserInfo(["session": json])` once WatchConnectivity is active (queued by
   watchOS; it outlasts the app and a phone away). The shell keeps each in a file named by when it
   came and offers it to the page (event `session { json }`) at each launch and as it comes, in that
@@ -1864,7 +1869,9 @@ what the kernel cannot already say.
   the catalog. **Close takes the page shown away and what is beneath shows**: a label's, the
   catalog; the catalog's, the line alone (upright, the sheet lowered to its head, which raises it;
   across, there is room for both, so the catalog stays and has no Close).
-  After playing, Home selects the session played last and its page is up, to write about it.
+  Leaving the player returns where Play was pressed, as it was: the session played is on the line,
+  where it is, and a tap opens its page (Shawn, 2026-12-01: being put on the completed session was
+  awkward; see "Leaving the player").
 - **Where it sits, which way the line runs:** the sheet is at the side when landscape, below when
   upright. On a wide window the catalog is what you come for, so it has the room and the line is a
   stripe at the left (Shawn: "this drawer is special"); on a phone on its side, the sheet is the
@@ -1927,6 +1934,38 @@ what the kernel cannot already say.
   are drawn as one bar of total time played is decided then, from the same groups; a range says
   sessions, time played, and days with practice. No current or longest streak: a streak exists to
   be broken (the brief's own §3.1), and days with practice says the same without a debt.
+
+## Leaving the player (Shawn, 2026-12-01)
+
+Shawn: "maybe it should be like cancel from the playback page and if you cancel, it doesn't create an
+entry and then it goes back to where you were." One rule for where leaving goes, and a word that says
+what it does.
+- **Where:** the player's way out (it, Esc, the browser's Back: one Back) returns to the place Play was
+  pressed, as it was. Home no longer selects the session just played and raises its page; Back never
+  skips past the practice. The session is on the line, drawn where it is.
+- **What:** the way out is a word, top left. **Cancel** until the play is kept (30 s played, or played
+  to its end; `T.kept`): leaving keeps nothing, writes nothing (so nothing syncs or reaches Health),
+  says nothing. **Done** once it is kept: the session is kept (stopped, or complete), and left before
+  its end the toast offers Resume. A resumed session is kept already, so it shows Done from the start;
+  a preview (a part played from its sheet) is never kept, and shows Cancel. What leaving writes and
+  offers is one function, `T.leave` (null: Cancel). Again starts a new play,
+  Cancel again until it is kept; cancelling it leaves the complete one kept.
+- Language check: **Cancel** and **Done** are new, one meaning each (leave keeping nothing; leave
+  keeping it); "End and go back" goes. **kept** is the code's word already (`onKept`). No kind added.
+  Home's "select what was played" and nav's "skip past a completed practice" both went: where Back
+  lands is decided by history alone. Opens: a sit under 30 s is not remembered (deliberate).
+- Review (orin): approved with changes, taken: one predicate (`T.kept`, `KEEP_S`) read by the word,
+  the first write and leaving; written the moment it is kept; resumed shows Done; the dead paths
+  (`lastPlayed`, `playState.complete`, Home's `fresh`/`taken`) removed; the watch's asymmetry named
+  (Recording).
+
+## A quieter Home and bell page (Shawn: "minimalist, Zen: simple, elegant, obvious", 2026-12-01)
+- The empty line's sentence ("Each practice you play will be here.") went: no explanatory text; the
+  line with Now on it is the empty state.
+- A catalog row's Play is the secondary style (the icon in ink, no disc), as its Strike is: a
+  screen's one filled disc is its main act.
+- A bell's pictures (wave, fade, partials) are in its Tone fold, no longer always shown: at rest a
+  bell is its name, notes and four pills.
 
 ## A session's rating (Shawn: "1–5 rating on sessions", 2026-12-01)
 

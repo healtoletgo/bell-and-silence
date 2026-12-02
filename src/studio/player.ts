@@ -120,21 +120,18 @@ export function playWhole(id: string): void {
 }
 
 // ---------- recording: a play remembered as a session (src/time) ----------
-/** The session played last on this page: Time selects it when it is next shown. */
-let played: string | null = null;
-export const lastPlayed = (): string | null => played;
-/** What Close left, while its Resume may still continue it: a new play makes it final. */
+/** What Done left, while its Resume may still continue it: a new play makes it final. */
 let pendingResume: Left | null = null;
-/** The session now, written: a failure to write is said, and the practice plays on. */
+/** The session now, written once it is kept (until then it is the player's alone): a failure to write is said, and the practice plays on. */
 function record(p: Playing, s: T.Session): void {
   p.session = s;
-  played = s.id;
+  if (!T.kept(s)) return;
   // the player's own: its stretches and how; what Time wrote meanwhile (notes, rating) stays
   amend(s.id, (k) => T.withKept(s, k)).catch((err: unknown) => fail('remember this session', err));
 }
 /** A play's own number, drawn fresh each time it starts. */
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31) + 1;
-/** A session left by Back before its end: enough to play on from where it was, as it was laid out. */
+/** A session left by Done before its end: enough to play on from where it was, as it was laid out. */
 interface Left {
   id: string;
   L: Layout;
@@ -230,9 +227,13 @@ async function openPlayer(from: Left): Promise<void> {
     if (p.stretch) scheduleSounds(p, p.stretch);
     // while it plays, the session is written every CHECKPOINT_MS: a crash loses at most that
     const s = p.session;
-    // paused too: an open player is not interrupted, however long it waits
-    if (s && s.how === null && Date.now() - s.written >= T.CHECKPOINT_MS)
-      record(p, T.reach(s, Date.now(), p.state === 'playing' ? posOf(p) : p.held));
+    if (s && s.how === null) {
+      const now = Date.now();
+      const r = T.reach(s, now, p.state === 'playing' ? posOf(p) : p.held);
+      // written the moment it is kept, then every CHECKPOINT_MS (paused too: an open player is not
+      // interrupted, however long it waits)
+      if (T.kept(r) && (!T.kept(s) || now - s.written >= T.CHECKPOINT_MS)) record(p, r);
+    }
   }, 250);
   p.hiddenTick = window.setInterval(breatheHidden, 100);
   playFrom(p, from.at, LEAD);
@@ -388,6 +389,12 @@ function renderControls(): void {
     pause.innerHTML = ICONS[ended ? 'restart' : label === 'Pause' ? 'pause' : 'play'];
   }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
+  // the way out says what leaving does: Cancel keeps nothing (a preview, or a play not yet kept),
+  // Done keeps the session
+  const s = p?.session;
+  const word = s && T.kept(p.stretch && s.how === null ? T.reach(s, Date.now(), posOf(p)) : s) ? 'Done' : 'Cancel';
+  const leave = $('pLeave');
+  if (leave.textContent !== word) leave.textContent = word;
 }
 
 /** The last event of a kind reached: a text, an image, a breath or a heart lasts until the next of its kind. */
@@ -439,7 +446,7 @@ function sceneAt(p: Playing, pos: number): { key: string; spec: SceneSpec } | nu
 }
 
 // ---------- the words over the scene ----------
-const WORDS = ['pClose', 'pName', 'pMedia', 'pTime'] as const;
+const WORDS = ['pLeave', 'pName', 'pMedia', 'pTime'] as const;
 let wordsState: Words[] = [];
 let judged = 0;
 let lastMs = 0;
@@ -652,9 +659,11 @@ export function closePlayer(): void {
   // left before its end: said, with the way back to where it was
   const p = player;
   const at = p && p.state !== 'preparing' ? posOf(p) : 0;
-  // stopped before its end: the session says so (Resume makes it open again)
-  if (p?.session?.how === null) record(p, T.close(T.reach(p.session, Date.now(), at), Date.now(), 'stopped'));
-  if (p && at > 1 && at < p.L.length - 1) {
+  // stopped before its end and kept: the session says so (Resume makes it open again); not yet kept
+  // (or a preview), it is cancelled: nothing written, nothing said, nothing to resume
+  const ended = p?.session?.how === null ? T.leave(p.session, Date.now(), at) : null;
+  if (p && ended) record(p, ended);
+  if (p && ended && at > 1 && at < p.L.length - 1) {
     const left: Left = {
       id: p.id,
       L: p.L,
@@ -691,15 +700,10 @@ export function closePlayer(): void {
 }
 /** How long the player takes to fade out (the stylesheet's --calm-page). */
 const LEAVE_MS = 800;
-/** Whether the player is up, and whether its session has played to its end. */
-export const playState = (): { open: boolean; complete: boolean } => ({
-  open: playerOpen(),
-  complete: player?.session?.how === 'complete',
-});
 export const playerOpen = (): boolean => !$('player').hidden && !$('player').classList.contains('leaving');
 
 export function installPlayer(): void {
-  $('pClose').addEventListener('click', back);
+  $('pLeave').addEventListener('click', back);
   $('pPause').addEventListener('click', togglePause);
   // the sound held from starting: the first tap anywhere in the player makes it again, and does only that
   $('player').addEventListener(

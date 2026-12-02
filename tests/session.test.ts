@@ -153,3 +153,33 @@ test('Apple Health: each stretch of a final session, a second or more, named by 
   ]);
   assert.deepEqual(T.mindfulOf({ ...s, how: null } as T.Session), [], 'a session still open is not written');
 });
+
+test('kept: a play is kept once it has played KEEP_S (a pause not counted), or played to its end', () => {
+  const { S, L, want } = play();
+  let s = T.start(S, 'score:sit', L.item, want, 0, 0);
+  s = T.reach(s, 20_000, 20);
+  assert.equal(T.kept(s), false, 'an escape under KEEP_S is not kept');
+  assert.equal(T.kept(T.close(s, 20_000, 'stopped')), false, 'cancelled: stopped under KEEP_S keeps nothing');
+  // paused at 20 s for a minute, then on for 9 s: 29 s played, not kept
+  s = T.reach(T.begin(s, 80_000, 20), 89_000, 29);
+  assert.equal(T.kept(s), false, 'the pause is not counted');
+  assert.equal(T.kept(T.reach(s, 90_000, T.KEEP_S)), true);
+  assert.equal(
+    T.kept(T.close(T.start(S, 'score:sit', L.item, want, 0, 0), 5000, 'complete')),
+    true,
+    'played to its end',
+  );
+});
+
+test('leave: under KEEP_S it is Cancel (nothing to write, nothing to resume); kept, it is written stopped', () => {
+  const { S, L, want } = play();
+  const s = T.start(S, 'score:sit', L.item, want, 0, 0);
+  assert.equal(T.leave(s, 20_000, 20), null, 'cancelled: nothing written');
+  const left = T.leave(s, 45_000, 45);
+  assert.ok(left);
+  assert.equal(left.how, 'stopped');
+  assert.equal(T.timePlayed(left), 45);
+  // resumed, it is kept already: leaving again at once still writes it
+  const again = T.begin(left, 50_000, 45);
+  assert.ok(T.kept(again) && T.leave(again, 51_000, 46));
+});

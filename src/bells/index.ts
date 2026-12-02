@@ -30,7 +30,7 @@ export {
 export { hush, prepare, strikeAt } from './play.ts';
 
 // ---------- a bell in a sheet ----------
-// The sheet shows one bell: its tone, its pictures (always shown), its modes and its file, under its
+// The sheet shows one bell: its tone and its pictures (in the Tone fold), its modes and its file, under its
 // properties. The bell is slot A; what the folds change goes back through `onEdit`, which writes
 // it into the score. Pitch, ring, force and the mallet are the sheet's own pills, so the Tone
 // fold does not repeat them.

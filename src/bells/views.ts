@@ -750,6 +750,8 @@ export function installViews(): void {
   $('modeTable').addEventListener('change', onTableEdit);
   $('addMode').addEventListener('click', addMode);
   window.addEventListener('resize', redrawPictures);
+  // the pictures are in the Tone fold: drawn at their size as it opens
+  $('pictures').closest('details')?.addEventListener('toggle', redrawPictures);
   new MutationObserver(redrawPictures).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],

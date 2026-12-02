@@ -12,8 +12,8 @@ export type Entry = Place & { i: number; playing?: boolean };
 let show: (p: Place) => void = () => {};
 /** Leaving a playing place: close the player (the studio's). */
 let leavePlayer: () => void = () => {};
-/** Whether the player is up, and whether its session played to its end (the studio's). */
-let playing: () => { open: boolean; complete: boolean } = () => ({ open: false, complete: false });
+/** Whether the player is up (the studio's). */
+let playerOpen: () => boolean = () => false;
 
 /** The place shown now. */
 let here: Entry = { view: 'home', sel: null, i: 0 };
@@ -31,26 +31,17 @@ const entry = (e: Entry): Entry => ({ ...placeOf(e), i: e.i, ...(e.playing ? { p
  * Home. A playing place reached without its player (a reload, Forward) is left at once for the place
  * beneath it: nothing plays on its own, and no Back is spent on a copy of a page.
  */
-export function installNav(o: {
-  show: (p: Place) => void;
-  leavePlayer: () => void;
-  playing: () => { open: boolean; complete: boolean };
-}): void {
+export function installNav(o: { show: (p: Place) => void; leavePlayer: () => void; playerOpen: () => boolean }): void {
   show = o.show;
   leavePlayer = o.leavePlayer;
-  playing = o.playing;
+  playerOpen = o.playerOpen;
   const st: unknown = history.state;
   window.addEventListener('popstate', (e) => {
     const to: Entry = isEntry(e.state) ? entry(e.state) : { view: 'home', sel: null, i: 0 };
-    const p = playing();
-    const left = here;
     here = to;
-    // Back from the player closes it
-    if (p.open && !to.playing) leavePlayer();
+    // Back from the player closes it, and returns where Play was pressed, as it was
+    if (playerOpen() && !to.playing) leavePlayer();
     if (to.playing) return history.back();
-    // a session played to its end: Back returns past its practice, to where it was opened from
-    // (Home, the new session selected); stopped before its end, to the practice
-    if (left.playing && p.complete && to.view === 'editor' && to.i > 0) return history.back();
     show(placeOf(to));
   });
   if (isEntry(st) && st.playing) {

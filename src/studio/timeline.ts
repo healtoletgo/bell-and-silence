@@ -199,14 +199,6 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
     );
   }
-  // none yet: what the line is for, said beside Now, where the first will be
-  if (!v.sessions.length && !v.window)
-    place(
-      el('div', 'tempty', 'Each practice you play will be here.'),
-      nowAt,
-      cross + 18,
-      across ? 'translate(-50%, 0)' : 'translate(0, -50%)',
-    );
 
   // tracks, by overlap in time only: longest first, each on the nearest track where it overlaps
   // nothing; the line is track 0, the others beside it on the descriptive side

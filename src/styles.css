@@ -345,12 +345,11 @@ input[type="checkbox"] {
   grid-template-columns: 1fr 3fr;
   gap: 8px;
 }
-/* a bell's pictures: always shown, one under another */
+/* a bell's pictures, in its Tone fold: one under another */
 .pictures {
   display: grid;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--line);
 }
 .pictures canvas {
   width: 100%;
@@ -1647,6 +1646,22 @@ body.dragging {
   left: max(14px, env(safe-area-inset-left, 0px), var(--bar-left));
   z-index: 3;
 }
+/* the way out: a word, saying what leaving does (Cancel keeps nothing; Done keeps the session) */
+.player .pleave {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: var(--f-display);
+  font-size: var(--t-small);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.player .pleave:hover {
+  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 12%, transparent);
+}
 .player canvas {
   position: absolute;
   inset: 0;
@@ -2748,13 +2763,6 @@ body::before {
   font-size: var(--t-caption);
   opacity: 0.8;
 }
-.tempty {
-  position: absolute;
-  color: var(--muted);
-  font-size: var(--t-note);
-  white-space: nowrap;
-  pointer-events: none;
-}
 .tsession {
   position: absolute;
   display: flex;
@@ -2844,8 +2852,17 @@ body::before {
 }
 .crow > button:last-child {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+}
+/* a row's Play is a secondary act, as its Strike is: the icon alone, no disc (a screen's one filled
+   disc is its main act) */
+.crow > .play {
+  background: none;
+  color: var(--ink);
+}
+.crow > .play:hover {
+  background: var(--hover-ground);
 }
 /* anything but a score opened (a bell) is its page alone: its head and body, scrolled; no notation,
    nothing to add into it */

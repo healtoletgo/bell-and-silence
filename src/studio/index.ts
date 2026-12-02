@@ -12,7 +12,7 @@ import { healthChosen, installHealth } from './health.ts';
 import { goToNow, installHome, lineAcross, noteLineScroll, redrawHome, renderHome, showHome } from './home.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, playerOpen, playState, strike } from './player.ts';
+import { closePlayer, installPlayer, playerOpen, strike } from './player.ts';
 import {
   type MenuItem,
   moreMenu,
@@ -223,7 +223,7 @@ export function installStudio(): void {
       }
     },
     leavePlayer: closePlayer,
-    playing: playState,
+    playerOpen,
   });
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
