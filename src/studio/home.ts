@@ -1,6 +1,6 @@
 // Home: you are here, on time's line (timeline.ts): the sessions played, proportional, without end,
 // Now on it. Beside it (below, upright) its one sheet: the catalog where it rests, to play or open a
-// practice or a bell; a session's page, to see what played and write about it. Intentions (outlined,
+// practice or a bell; a session's page, to see what played and write about it; Devices (from ⋯). Intentions (outlined,
 // after Now) come later: DESIGN.md, "Home".
 import { builtins } from '../catalog.ts';
 import { $, CALM_MS, el, fail, reducedMotion, revealIn, shownOf, timeEl } from '../dom.ts';
@@ -10,6 +10,7 @@ import * as K from '../score/index.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
+import { devicesLeft, devicesPage } from './devices.ts';
 import { open, openEditor } from './edit.ts';
 import { notePlace } from './nav.ts';
 import { landscape, renderNotation } from './notation.ts';
@@ -34,11 +35,12 @@ let shownSessions: T.Session[] = [];
  * - the catalog, where it rests (its floor: nothing is beneath it);
  * - a label of the line, by one of its sessions' ids (its group is taken from each drawing, so a turn
  *   that draws the labels differently never leaves a selection no label shows: gone, the sheet
- *   returns to the catalog), and one of its sessions when the sheet is narrowed to it.
+ *   returns to the catalog), and one of its sessions when the sheet is narrowed to it;
+ * - Devices (devices.ts), from ⋯.
  * Close takes the page shown away and what is beneath shows: a label's, the catalog; the catalog's,
  * the line alone (upright: the sheet lowered to its head, which raises it again).
  */
-type Page = { kind: 'label'; head: string; one: T.Session | null } | { kind: 'catalog' };
+type Page = { kind: 'label'; head: string; one: T.Session | null } | { kind: 'catalog' } | { kind: 'devices' };
 const CATALOG: Page = { kind: 'catalog' };
 let page: Page = CATALOG;
 /** The catalog closed (upright): lowered to its head. */
@@ -71,6 +73,11 @@ export function showHome(sel: string | null): void {
   void reload(true).then(() => {
     if (page) revealLabel();
   });
+}
+/** Devices, from Home's ⋯: the sheet shows your devices; nothing on the line is selected. */
+export function showDevices(): void {
+  page = { kind: 'devices' };
+  render();
 }
 /** Drawn again at a new size (turned, or the window resized): the same selection, and the same moment
  * in the middle of the screen as before. */
@@ -286,13 +293,15 @@ function renderSheet(): void {
   $('home').classList.add('paneled');
   sheet.textContent = '';
   // turning a page: what was there slides away the way the new page comes from
-  sheet.classList.remove('turnin', 'turnback', 'session');
+  sheet.classList.remove('turnin', 'turnback', 'session', 'devices');
   if (turn) {
     void sheet.offsetWidth;
     sheet.classList.add(turn === 'in' ? 'turnin' : 'turnback');
     turn = null;
   }
+  if (page.kind !== 'devices') devicesLeft();
   if (page.kind === 'catalog') catalogPage(sheet);
+  else if (page.kind === 'devices') devicesPage(sheet, closeButton());
   else if (shown) sessionPage(sheet, shown, page);
 }
 /**

@@ -3,13 +3,23 @@
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
-import type { HealthState } from '../native.ts';
+import { type HealthState, shell } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
+import { installDevices } from './devices.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showEditor } from './edit.ts';
 import { healthChosen, installHealth } from './health.ts';
-import { goToNow, installHome, lineAcross, noteLineScroll, redrawHome, renderHome, showHome } from './home.ts';
+import {
+  goToNow,
+  installHome,
+  lineAcross,
+  noteLineScroll,
+  redrawHome,
+  renderHome,
+  showDevices,
+  showHome,
+} from './home.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, playerOpen, strike } from './player.ts';
@@ -171,7 +181,16 @@ export function installStudio(): void {
         checked: health === 'on',
         run: () => healthChosen(healthChanged),
       });
-    if (canSync())
+    // your devices, kept in step when they meet (a native's, until the window carries a browser's
+    // sync); the folder only in a browser that can choose one, until then
+    if (shell)
+      items.push({
+        label: 'Devices',
+        title: 'Your copies of Bell & Silence, kept in step when they meet',
+        can: true,
+        run: showDevices,
+      });
+    if (!shell && canSync())
       items.push({
         label: 'Sync folder',
         title: 'Everything kept in step with your other devices, through a folder they share',
@@ -197,10 +216,29 @@ export function installStudio(): void {
   };
   homeMenu();
   installHealth(healthChanged);
-  installSync(homeMenu, () => {
+  // what came in from your other devices, drawn; not under the typing (a session's notes): once it is left
+  let waiting = false;
+  const drawn = (): void => {
+    const typing = document.activeElement;
+    if (closest(typing, 'input,textarea,[contenteditable]') && typing instanceof HTMLElement) {
+      if (!waiting) {
+        waiting = true;
+        typing.addEventListener(
+          'focusout',
+          () => {
+            waiting = false;
+            drawn();
+          },
+          { once: true },
+        );
+      }
+      return;
+    }
     render();
     if (ui.view === 'home') redrawHome();
-  });
+  };
+  if (!shell) installSync(homeMenu, drawn);
+  installDevices(drawn);
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {

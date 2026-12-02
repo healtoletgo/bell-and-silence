@@ -8,6 +8,7 @@ import { join, sep } from 'node:path';
 import { app, BrowserWindow, Menu, session, shell } from 'electron';
 // Day's page colour shows before the first paint (Night's is set by the page itself)
 import { CLOUD } from '../src/mark.ts';
+import { installShell } from './shell.ts';
 
 /** The title bar's band: the page's first row of buttons (44px) with the window's 20px inset above
  *  and below, as the page keeps from the window's other edges; the page centres that row in it. */
@@ -27,6 +28,9 @@ function light(colour: string): boolean {
 /** The page, beside this file in the packaged app (dist/desktop-main/main.cjs → dist/site). */
 const PAGE = join(__dirname, '..', 'site', 'index.html');
 
+/** The window, while it is open: its page answers the shell's requests. */
+let shown: BrowserWindow | null = null;
+
 function open(): void {
   // the sync folder the person chose stays allowed across launches (a browser asks again; the app
   // need not). Only the file system is answered so: nothing else the page checks for is allowed
@@ -44,7 +48,14 @@ function open(): void {
     title: 'Bell & Silence',
     backgroundColor: CLOUD,
     show: false,
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: false,
+      // the page's Shell (DESIGN.md, "Devices"): its one way to the network beyond the page
+      preload: join(__dirname, 'preload.cjs'),
+    },
     ...(process.platform === 'linux'
       ? {}
       : {
@@ -71,6 +82,10 @@ function open(): void {
     }
   });
   win.once('ready-to-show', () => win.show());
+  shown = win;
+  win.on('closed', () => {
+    shown = null;
+  });
   void win.loadFile(PAGE);
 }
 
@@ -91,6 +106,8 @@ Menu.setApplicationMenu(
 
 app.setName('Bell & Silence');
 void app.whenReady().then(() => {
+  const stop = installShell(() => shown?.webContents ?? null);
+  app.on('will-quit', stop);
   open();
 });
 // one window is the app: closing it quits, on macOS too (not left running with no window)

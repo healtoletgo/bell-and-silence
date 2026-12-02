@@ -237,8 +237,15 @@ export function persist(): void {
     );
   } catch (err) {
     fail('keep your scores in this browser', err);
+    return;
   }
+  for (const f of persisted) f();
 }
+const persisted = new Set<() => void>();
+/** Hear each time your objects are kept (persist), as the sessions' are heard (time/db.ts onKept): your devices sync a few seconds after. */
+export const onKeptObjects = (f: () => void): void => {
+  persisted.add(f);
+};
 
 // ---------- merge: everything kept, as kept things, and a merge taken in ----------
 /** Your objects and what was deleted, as merge takes them. */

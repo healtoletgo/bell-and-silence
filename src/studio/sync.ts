@@ -6,6 +6,7 @@
 import { fail, toast } from '../dom.ts';
 import { type Bundle, deviceFile, isBundleName, isFileId } from '../merge.ts';
 import { everything } from '../time/db.ts';
+import { deviceId as device } from './devices.ts';
 import { keptFiles, keptIds } from './media.ts';
 import { keptObjects, VERSION } from './store.ts';
 import { bundleFrom, bundleOf, renamed, takeIn } from './transfer.ts';
@@ -60,17 +61,6 @@ const keepFolder = (f: Folder | null): Promise<unknown> =>
     else s.delete('folder');
     return undefined;
   });
-
-/** This device's own name in the folder, made once. */
-const DEVICE = 'bellsilence.device';
-function device(): string {
-  let id = localStorage.getItem(DEVICE);
-  if (!id) {
-    id = `d-${Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('')}`;
-    localStorage.setItem(DEVICE, id);
-  }
-  return id;
-}
 
 // ---------- sync ----------
 /** The folder, once it may be read and written; null while it waits for a press (or none is chosen). */

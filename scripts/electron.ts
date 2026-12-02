@@ -14,8 +14,10 @@ export const OUT = join(ROOT, 'dist/desktop');
 export async function electronBuild(args: string[]): Promise<void> {
   execFileSync(process.execPath, [join(ROOT, 'scripts/build.ts')], { stdio: 'inherit' });
   await build({
-    entryPoints: [join(ROOT, 'desktop/main.ts')],
-    outfile: join(ROOT, 'dist/desktop-main/main.cjs'),
+    // the shell, and the page's preload (its Shell)
+    entryPoints: { main: join(ROOT, 'desktop/main.ts'), preload: join(ROOT, 'desktop/preload.ts') },
+    outdir: join(ROOT, 'dist/desktop-main'),
+    outExtension: { '.js': '.cjs' },
     bundle: true,
     platform: 'node',
     format: 'cjs',

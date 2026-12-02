@@ -42,6 +42,11 @@ export const ICONS = {
   bell: line(BELL),
   // one step of a session's rating: a five-pointed star, outlined; filled (by its class) up to the rating
   rating: line('<path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/>'),
+  // what a device is (Devices): a computer, a phone, a tablet, a browser's window
+  computer: line('<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/>'),
+  phone: line('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+  tablet: line('<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M11 18.5h2"/>'),
+  browser: line('<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M6 6.8h.01M8.5 6.8h.01"/>'),
   // a question, drawn in the icons' line
 } as const;
 export type IconName = keyof typeof ICONS;

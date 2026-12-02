@@ -2320,6 +2320,29 @@ changes nothing kept but a device's `met`; the shown device keeps the agreed key
 has it (an answer lost, it scans again); a thing a newer version reads differently (migrated) hashes
 apart for good and is sent again each exchange, merge deciding the same each time.
 
+**As built (2), 2026-12-02.** `Shell` in native.ts (`shell`, null in a browser); the desktop app's is
+its preload (`contextBridge`, desktop/preload.ts) over its main process (desktop/shell.ts: Node's
+http on 8742 or the next free, bonjour-service). `say` answers what the system calls the device, its
+kind and its addresses, so the page names itself from the shell; `find` tells a page loaded again of
+each device already found, and a device gone from the network is found with no address (absent).
+`/sync` takes only a body sent as bytes (`application/octet-stream`), so another web page's POST
+needs a preflight no CORS answers; another device has four seconds to take a connection, thirty to
+answer. devices.ts gives the exchange what is kept here (`Here`) and keeps the devices known
+(localStorage `bellsilence.devices`) and the key (IndexedDB `bellsilence-key`; none is made before
+the one kept is read). Objects kept are heard (`onKeptObjects`, beside the sessions' `onKept`) to
+sync a few seconds after; the front is a page shown again or a desktop window focused again. Devices
+is a page of Home's one sheet (Close returns to the catalog), its rows the catalog's rows with nothing
+to press, when last met where a row's length goes. Its QR code's token is made as it is drawn, made
+again when it is used or lapses while shown, and let go when the page is left. The link is
+`#join=<IPv4s>/<port>/<id>/<token>`, the token in base64url. A native opened at a #join link joins at
+once (no press: no window to open); that is how two desktops were joined and tested (two instances,
+their own user data, CDP): edits reached the other within seconds, at launch, on a device found, and
+a few seconds after something was kept. One sync at a time, a join too. An automatic sync that fails
+is quiet (a device with another key, gone or asleep is simply absent); a join that fails is said.
+Said: "<name> joined."; refused, once: "Could not join: each of these already syncs with other
+devices." What comes in is drawn, but not under the typing (a session's notes): once it is left. Until
+step 3, Devices is a native's only and the folder stays only in a browser that can choose one.
+
 ## Where this departs from the brief, and why
 
 - **Cut:** streaks (they are a debt); a calendar grid (a second view of the same data); the

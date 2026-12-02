@@ -1,5 +1,6 @@
-// The one boundary with the native shell (Capacitor: iOS, Android). Nothing else in src knows the
-// app may be wrapped. On the web every call does nothing.
+// The one boundary with the native shell (Capacitor: iOS, Android; and the desktop app's preload,
+// for `shell` alone). Nothing else in src knows the app may be wrapped. On the web every call does
+// nothing, and there is no `shell`.
 //
 // The messages out, and the events back; nothing else but a failure (said through fail()):
 // - playing(state | null): the session as it changes, for the Live Activity; null when it is left
@@ -28,6 +29,7 @@ import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
+import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
 import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from './time/watch.ts';
 import { watchKey, watchWav } from './watch-sound.ts';
@@ -89,6 +91,26 @@ export type Wanted = 'playing' | 'paused';
 
 // the shell's plugin is written for iOS (the Live Activity and the watch); elsewhere there is nothing to tell
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
+
+// ---------- your other devices (DESIGN.md, "Devices") ----------
+/**
+ * What a native shell gives the page to meet your other devices on the network: Bonjour
+ * (`_bellsilence._tcp`) to say it is here and find the others, a listener for their requests, and a
+ * POST to theirs, which a page may not make. The exchange itself is the page's (sync.ts).
+ */
+export interface Shell {
+  /** say this device is here (the instance name its id, the TXT record only {v}); it answers what the system calls it, its kind, and where it can be called (IPv4 and port) */
+  say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
+  /** hear each device found on the network: found again, its addresses changed; gone, none */
+  find(f: (d: Pick<Device, 'id' | 'addresses'>) => void): Promise<void>;
+  /** listen (port 8742; the next free one if it is taken): each request to /window or /sync handed to `answer`, its answer returned (throwing: refused) */
+  serve(answer: (path: '/window' | '/sync', body: Uint8Array) => Promise<Uint8Array>): Promise<void>;
+  /** POST a body to another native's /sync (an address: IPv4 and port), and its answer */
+  post(address: string, body: Uint8Array): Promise<Uint8Array>;
+}
+/** The shell's, where there is one: the desktop app's (its preload puts it on the window); in a browser, none. */
+export const shell: Shell | null =
+  typeof window === 'undefined' ? null : ((window as Window & { shell?: Shell }).shell ?? null);
 
 // ---------- a file, handed to the person ----------
 /** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */

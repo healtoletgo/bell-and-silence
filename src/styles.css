@@ -2741,6 +2741,30 @@ body::before {
   content: " ›";
   color: var(--muted);
 }
+/* Devices (Home's ⋯): your devices as the catalog's rows are drawn (its glyph, its name, when it was
+   last met where a row's length goes), but nothing to press; on a native the QR code that joins
+   another, dark on light in either theme, as a camera reads it best */
+.sheet.devices .citem {
+  cursor: default;
+}
+.sheet.devices .citem:hover .cname {
+  color: inherit;
+}
+.sheet.devices .dqr {
+  width: min(240px, 72%);
+  margin: 32px auto 8px;
+  border-radius: 12px;
+  background: #fbf9f4;
+  color: #2b3527;
+}
+.sheet.devices .dqr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sheet.devices .hint {
+  margin: 20px 2px;
+}
 /* the two forms: solid (it happened), outlined (it may); outlined is ink, never sage */
 /* the two forms of what is drawn as it happened: solid, it happened (a disc of ink, its sign in the
    ground's colour), unmistakably not the editor's pale potential; outlined, it did not (a ring) */
