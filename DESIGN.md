@@ -1837,9 +1837,10 @@ what the kernel cannot already say.
   (`Record.checkpoint`, as `CHECKPOINT_MS`); played through it closes complete, left before the end
   stopped; one found open at launch (the app was ended) closes interrupted where it was last
   written, and so does one whose timer stopped for over two checkpoints (the app suspended: what
-  passed did not play; Resume begins another). No threshold yet: the watch keeps every play, the
-  phone only a kept one (`KEEP_S`). A hole, named: one rule for both waits for the watch's `Record`
-  to read the same 30 s (mirrored as `CHECKPOINT_MS` is, with a test pinning the two). Ended, it is kept among the ended (a file each, named by when it ended) and goes to the phone
+  passed did not play; Resume begins another). One rule with the phone: a play is kept once it has
+  played 30 s or to its end (`Record.kept`, `keepS` mirroring `KEEP_S`, a test pinning the two);
+  one not kept is let go on the watch, as Cancel is (and the phone lets go any such that still
+  comes). Ended, it is kept among the ended (a file each, named by when it ended) and goes to the phone
   in that order by `transferUserInfo(["session": json])` once WatchConnectivity is active (queued by
   watchOS; it outlasts the app and a phone away). The shell keeps each in a file named by when it
   came and offers it to the page (event `session { json }`) at each launch and as it comes, in that

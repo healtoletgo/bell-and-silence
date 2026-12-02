@@ -141,8 +141,13 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     func write(_ r: Record) {
         do { try JSONEncoder().encode(r).write(to: openURL, options: .atomic) } catch { report("keep this session", error) }
     }
-    /** A session ended: among the ended, no longer open, and sent (now, or once WatchConnectivity is active). */
+    /** A session ended: among the ended, no longer open, and sent (now, or once WatchConnectivity is active).
+     *  One not kept (shorter than Record.keepS, not played to its end) is let go: as Cancel on the phone. */
     func send(_ r: Record) {
+        guard r.kept else {
+            try? FileManager.default.removeItem(at: openURL)
+            return
+        }
         do {
             try FileManager.default.createDirectory(at: endedDir, withIntermediateDirectories: true)
             let name = String(format: "%015.0f-", Record.now()) + r.id + ".json"

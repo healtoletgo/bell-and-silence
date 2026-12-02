@@ -64,3 +64,10 @@ test('a session heard: its practice’s older draws go, its own is used, a later
     ],
   );
 });
+
+test('the watch keeps a play by the phone rule: the same 30 s (Record.keepS is session.ts KEEP_S)', () => {
+  const source = readFileSync(new URL('../ios/App/Watch/Player.swift', import.meta.url), 'utf8');
+  const m = /static let keepS = ([\d.]+)/.exec(source);
+  assert.ok(m, 'Player.swift names Record.keepS');
+  assert.equal(Number(m[1]), T.KEEP_S);
+});

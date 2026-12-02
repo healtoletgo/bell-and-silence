@@ -228,7 +228,10 @@ async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): P
     throw new Error('it is not a session');
   }
   const draws = keptDraws();
-  await keep(sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice'));
+  const s = sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
+  // one not kept (an older watch's, sent before it kept only these) is taken and let go, as Cancel is
+  if (!T.kept(s)) return void (await plugin.took({ id: r.id }));
+  await keep(s);
   localStorage.setItem(DRAWS, JSON.stringify(heard(keptDraws(), r)));
   await plugin.took({ id: r.id });
 }

@@ -60,6 +60,9 @@ struct Record: Codable {
         if let last = stretches.indices.last { stretches[last].to = max(stretches[last].to, pos) }
         written = Self.now()
     }
+    /** Whether it is kept: it played Record.keepS (pauses not counted) or to its end (src/time/session.ts kept, KEEP_S). */
+    static let keepS = 30.0
+    var kept: Bool { how == .complete || stretches.reduce(0) { $0 + ($1.to - $1.at) } >= Self.keepS }
     mutating func close(_ at: Double, _ h: How) {
         how = h
         written = at
