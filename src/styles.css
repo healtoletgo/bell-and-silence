@@ -2503,6 +2503,10 @@ button.csectitle:hover {
   color: var(--bg);
   opacity: 1;
 }
+.crow > .play.short:disabled {
+  background: none;
+  color: var(--warn);
+}
 
 /* a range in the score: its two ends on two rows */
 .nrow .ann.rest,
@@ -2592,6 +2596,23 @@ button.csectitle:hover {
   .btn {
     min-height: 44px;
   }
+  /* a stepper's ends, and a toast's act, a finger's height */
+  .stepper .iconbtn {
+    height: 44px;
+  }
+  .toast .toastaction {
+    min-height: 44px;
+    margin: -8px 0;
+  }
+}
+/* the ▾ is drawn small beside its value, and reached as a finger's size */
+.durforms > .iconbtn {
+  position: relative;
+}
+.durforms > .iconbtn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
 }
 
 /* on a phone the editor's header gives its glyph's room to the name */
