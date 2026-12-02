@@ -51,6 +51,13 @@ const answerFor = (host, ufrag) => [
 function watch(pc, label) {
   pc.oniceconnectionstatechange = () => log(`${label} ice: ${pc.iceConnectionState}`);
   pc.onconnectionstatechange = () => log(`${label} connection: ${pc.connectionState}`);
+  pc.onicecandidate = (e) => log(`${label} own candidate: ${e.candidate ? e.candidate.candidate : '(done)'}`);
+  pc.onicecandidateerror = (e) => log(`${label} candidate error ${e.errorCode} ${e.errorText} ${e.url ?? ''}`);
+  pc.addEventListener('iceconnectionstatechange', async () => {
+    if (pc.iceConnectionState !== 'failed') return;
+    const st = await pc.getStats();
+    st.forEach((r) => { if (r.type === 'candidate-pair' || r.type === 'local-candidate' || r.type === 'remote-candidate') log(`${label} stats ${r.type} ${r.state ?? ''} ${r.address ?? r.ip ?? ''}:${r.port ?? ''} ${r.candidateType ?? ''} sent=${r.requestsSent ?? ''} recv=${r.responsesReceived ?? ''}`); });
+  });
 }
 // once open: a round trip, then 1 MB through it, then the results so far go to the Mac
 function exercise(dc, label, done) {
