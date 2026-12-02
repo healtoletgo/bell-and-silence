@@ -3,3 +3,4 @@ dist/
 node_modules/
 refs/audio/*
 !refs/audio/CREDITS.md
+.claude/worktrees/
