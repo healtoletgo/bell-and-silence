@@ -12,9 +12,13 @@
 // - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
 //   problem { doing, error }, a failure the page did not ask about (passing things to the watch); and
 //   session { json }, a session the watch played (kept here and offered until the page took it)
+// - your devices (Devices.swift): say, find, serve and post, the page's Shell; answer, the page's
+//   answer to a request (back: request { n, path, body }, found { id, addresses }); scan, a QR code
+//   read by the camera ({ text }; none when Cancel is pressed)
 // The watch asks for the sounds it lacks (need: [keys]) whenever practices reach it, so a watch
 // paired, reinstalled or replaced later gets them all; nothing here keeps track of what it has.
 import ActivityKit
+import AVFoundation
 import Capacitor
 import Foundation
 import HealthKit
@@ -36,7 +40,15 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "took", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "say", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "find", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "serve", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "answer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "post", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise),
     ]
+    /// your devices: the listener, Bonjour, and the POST to another (Devices.swift)
+    private let devices = DevicesShell()
 
     private static let catalogKey = "watch.catalog"
     /// bells the watch asked for that are not here yet: sent as they come
@@ -49,6 +61,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
 
     override public func load() {
+        devices.tell = { [weak self] event, data in self?.notifyListeners(event, data: data) }
         offerKept()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
@@ -59,6 +72,59 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
                 Press.handler = { to in
                     self?.notifyListeners("press", data: ["to": to], retainUntilConsumed: true)
                 }
+            }
+        }
+    }
+
+    // ---------- your devices ----------
+    @objc func say(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), let v = call.getInt("v") else { return call.reject("say: no id or v") }
+        devices.say(id: id, v: v) { r in
+            switch r {
+            case .success(let me): call.resolve(me)
+            case .failure(let err): call.reject(err.localizedDescription)
+            }
+        }
+    }
+    @objc func find(_ call: CAPPluginCall) {
+        devices.find()
+        call.resolve()
+    }
+    @objc func serve(_ call: CAPPluginCall) {
+        devices.serve { r in
+            if case .failure(let err) = r { call.reject(err.localizedDescription) } else { call.resolve() }
+        }
+    }
+    @objc func answer(_ call: CAPPluginCall) {
+        guard let n = call.getInt("n") else { return call.reject("answer: no n") }
+        devices.answer(n, call.getString("body").flatMap { Data(base64Encoded: $0) })
+        call.resolve()
+    }
+    @objc func post(_ call: CAPPluginCall) {
+        guard let address = call.getString("address"), let body = call.getString("body").flatMap({ Data(base64Encoded: $0) })
+        else { return call.reject("post: no address or body") }
+        devices.post(address, body) { r in
+            switch r {
+            case .success(let data): call.resolve(["body": data.base64EncodedString()])
+            case .failure(let err): call.reject(err.localizedDescription)
+            }
+        }
+    }
+    @objc func scan(_ call: CAPPluginCall) {
+        guard ScanController.hasCamera else { return call.reject("this device has no camera") }
+        AVCaptureDevice.requestAccess(for: .video) { allowed in
+            DispatchQueue.main.async {
+                guard allowed else { return call.reject("the camera is not allowed (Settings, Bell & Silence)") }
+                // over whatever is shown; once (a second press while it is open does nothing)
+                var top = self.bridge?.viewController
+                while let shown = top?.presentedViewController { top = shown }
+                guard let top, !(top is ScanController) else { return call.reject("no window to scan in") }
+                top.present(ScanController { r in
+                    switch r {
+                    case .success(let text): call.resolve(text.map { ["text": $0] } ?? [:])
+                    case .failure(let err): call.reject(err.localizedDescription)
+                    }
+                }, animated: true)
             }
         }
     }

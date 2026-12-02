@@ -24,7 +24,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
 import { type Downloads, fail, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { base64Of, canonical } from './merge.ts';
+import { base64Of, bytesOf, canonical } from './merge.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
@@ -83,8 +83,26 @@ interface NativePlugin {
   ): Promise<{ remove: () => Promise<void> }>;
   /** a session the watch played, as it sent it (JSON: a WatchRecord), offered until the page says it took it */
   addListener(event: 'session', fn: (e: { json: string }) => void): Promise<{ remove: () => Promise<void> }>;
+  /** a device found on the network (found again, its addresses changed; gone, none) */
+  addListener(
+    event: 'found',
+    fn: (d: Pick<Device, 'id' | 'addresses'>) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
+  /** a request another device made of this one (its body base64), which the page answers (`answer`, by n; no body: refused) */
+  addListener(
+    event: 'request',
+    fn: (r: { n: number; path: '/window' | '/sync'; body: string }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
   /** the watch's session of this id is kept here: the shell forgets it */
   took(o: { id: string }): Promise<void>;
+  // your devices: the Shell below, its bytes in base64 across the bridge
+  say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
+  find(): Promise<void>;
+  serve(): Promise<void>;
+  answer(o: { n: number; body?: string }): Promise<void>;
+  post(o: { address: string; body: string }): Promise<{ body: string }>;
+  /** a QR code, read by the camera: its text; none when Cancel was pressed */
+  scan(): Promise<{ text?: string }>;
 }
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
@@ -108,9 +126,33 @@ export interface Shell {
   /** POST a body to another native's /sync (an address: IPv4 and port), and its answer */
   post(address: string, body: Uint8Array): Promise<Uint8Array>;
 }
-/** The shell's, where there is one: the desktop app's (its preload puts it on the window); in a browser, none. */
+/** The iPhone and iPad app's Shell: its plugin's, the bytes in base64 across the bridge. */
+const pluginShell = (p: NativePlugin): Shell => ({
+  say: (o) => p.say(o),
+  find: async (f) => {
+    await p.addListener('found', f);
+    await p.find();
+  },
+  serve: async (answer) => {
+    await p.addListener('request', (r) => {
+      answer(r.path, bytesOf(r.body))
+        .then((b) => p.answer({ n: r.n, body: base64Of(b) }))
+        // quiet: a request refused is answered with no body, and no word of why
+        .catch(() => p.answer({ n: r.n }));
+    });
+    await p.serve();
+  },
+  post: async (address, body) => bytesOf((await p.post({ address, body: base64Of(body) })).body),
+});
+/** The shell's, where there is one: the desktop app's (its preload puts it on the window), the iPhone and iPad app's (its plugin); in a browser, none. */
 export const shell: Shell | null =
-  typeof window === 'undefined' ? null : ((window as Window & { shell?: Shell }).shell ?? null);
+  typeof window === 'undefined'
+    ? null
+    : ((window as Window & { shell?: Shell }).shell ?? (plugin ? pluginShell(plugin) : null));
+/** Scan (the iPhone and iPad app): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
+export const scan: (() => Promise<string | null>) | null = plugin
+  ? async () => (await plugin.scan()).text ?? null
+  : null;
 
 // ---------- a file, handed to the person ----------
 /** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */

@@ -2762,6 +2762,10 @@ body::before {
   width: 100%;
   height: auto;
 }
+.sheet.devices .actions {
+  justify-content: center;
+  margin-top: 24px;
+}
 .sheet.devices .hint {
   margin: 20px 2px;
 }

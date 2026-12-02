@@ -1,4 +1,5 @@
-// The desktop app's half of the page's Shell (src/native.ts; DESIGN.md, "Devices"), in the main
+// The desktop app's half of the page's Shell (src/native.ts; DESIGN.md, "Devices"; the iPhone and
+// iPad app's is ios/App/App/Devices.swift, its port, cap, waits, routes and CSP kept the same), in the main
 // process: Node's http on one named port (8742; the next free one only if it is taken), serving
 // /window and /sync and nothing else, each request handed to the page and its answer returned;
 // Bonjour (`_bellsilence._tcp`, mdns.ts) to say this device is here and find the others; and a POST to
@@ -64,8 +65,8 @@ function bodyOf(rq: IncomingMessage): Promise<Uint8Array> {
 /** Hand the page's Shell its main-process half: `page` is the window whose page answers. Returns how to stop saying it is here. */
 export function installShell(page: () => WebContents | null): () => void {
   let asked = 0;
-  const waiting = new Map<number, (a: { body?: Uint8Array; error?: string }) => void>();
-  ipcMain.on('answer', (_e, a: { n: number; body?: Uint8Array; error?: string }) => {
+  const waiting = new Map<number, (a: { body?: Uint8Array }) => void>();
+  ipcMain.on('answer', (_e, a: { n: number; body?: Uint8Array }) => {
     waiting.get(a.n)?.(a);
     waiting.delete(a.n);
   });
@@ -75,7 +76,7 @@ export function installShell(page: () => WebContents | null): () => void {
       const wc = page();
       if (!wc) return rej(new Error('no page'));
       const n = ++asked;
-      waiting.set(n, (a) => (a.body ? res(a.body) : rej(new Error(a.error ?? 'refused'))));
+      waiting.set(n, (a) => (a.body ? res(a.body) : rej(new Error('refused'))));
       wc.send('request', { n, path, body });
       setTimeout(() => {
         if (waiting.delete(n)) rej(new Error('the page did not answer'));

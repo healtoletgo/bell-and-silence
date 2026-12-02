@@ -6,12 +6,13 @@
 // after something is kept, and each minute while in front. A browser cannot listen, nor call a
 // local address: it syncs on a press (Sync, in Home's ⋯), through a window a native serves (the
 // carrier), which carries the exchange to its own device and back. And Home's Devices page: your
-// devices, this one first, and on a native the QR code that joins another.
+// devices, this one first, and on a native the QR code that joins another (and on the iPhone and
+// iPad app, Scan: another's QR code, read by the camera, joins it).
 import { encode } from 'uqr';
 import { el, fail, timeEl, toast } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
-import { shell } from '../native.ts';
+import { scan, shell } from '../native.ts';
 import * as K from '../score/index.ts';
 import { answer, type Carrier, type Device, type Here, makeKey, makeToken, mergeDevices, sync } from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
@@ -478,6 +479,19 @@ function joinQr(): HTMLElement | null {
   }
   return qrOf(joinLink(me.addresses, shownToken.token));
 }
+/** Scan, pressed (the iPhone and iPad app): another device's QR code, read by the camera, joins it. */
+function scanned(): void {
+  const read = scan;
+  if (!read) return;
+  (async () => {
+    const text = await read();
+    // Cancel: nothing to say
+    if (text === null) return;
+    const join = text.startsWith(`${SITE}#`) ? joinOf(text.slice(SITE.length)) : null;
+    if (!join) throw new Error("it is not another device's QR code");
+    await joinAt(join);
+  })().catch((err: unknown) => fail('join your other device', err));
+}
 /** Home's Devices page is not shown: its QR code's token is let go (a new one is made when it shows again). */
 export function devicesLeft(): void {
   shownToken = null;
@@ -506,6 +520,14 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
     list.appendChild(row);
   }
   sheet.appendChild(list);
+  // the iPhone and iPad app: Scan first (a phone most often joins the computer showing its code)
+  if (scan) {
+    const row = el('div', 'actions');
+    const b = el('button', 'quiet strong', 'Scan');
+    b.addEventListener('click', scanned);
+    row.appendChild(b);
+    sheet.appendChild(row);
+  }
   if (!shell) sheet.appendChild(el('p', 'hint', "Scan the QR code in the app's Devices."));
   else {
     const qr = joinQr();

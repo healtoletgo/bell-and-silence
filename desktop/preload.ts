@@ -14,7 +14,8 @@ const shell: Shell = {
     ipcRenderer.on('request', (_e, r: { n: number; path: '/window' | '/sync'; body: Uint8Array }) => {
       answer(r.path, r.body).then(
         (body) => ipcRenderer.send('answer', { n: r.n, body }),
-        (err: unknown) => ipcRenderer.send('answer', { n: r.n, error: String(err) }),
+        // quiet: a request refused is answered with no body, and no word of why
+        () => ipcRenderer.send('answer', { n: r.n }),
       );
     });
     return ipcRenderer.invoke('serve');

@@ -29,6 +29,14 @@
 	</dict>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Bell &amp; Silence keeps your devices in step when they meet on this network.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_bellsilence._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Bell &amp; Silence reads the QR code your other device shows in Devices, to join it.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Bell &amp; Silence writes each session you play to Apple Health as mindful minutes.</string>
 	<key>UIBackgroundModes</key>

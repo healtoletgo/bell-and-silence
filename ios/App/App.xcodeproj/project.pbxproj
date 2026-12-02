@@ -22,6 +22,7 @@
 		599994FA28F30A685885590C /* SessionWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD49C2D819563DBB8EE8B1E2 /* SessionWidget.swift */; };
 		5AB84B23F9988AD707EDBC48 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6ECA13645D08266A873F0430 /* Assets.xcassets */; };
 		78B83E6DCC34F29B9CAFB3F7 /* NativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5203F818492400E1EED3D6DA /* NativePlugin.swift */; };
+		D5E71C0A2B1F4E6D00A1B2C3 /* Devices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E71C092B1F4E6D00A1B2C3 /* Devices.swift */; };
 		8B2BA74BBB89CA1C1D1FBB89 /* bells in Resources */ = {isa = PBXBuildFile; fileRef = 0EBE3DEEC10806FACC3AC23A /* bells */; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
@@ -103,6 +104,7 @@
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		5203F818492400E1EED3D6DA /* NativePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativePlugin.swift; sourceTree = "<group>"; };
+		D5E71C092B1F4E6D00A1B2C3 /* Devices.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Devices.swift; sourceTree = "<group>"; };
 		5B6EA1DFE951A2915F377043 /* Press.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Press.swift; sourceTree = "<group>"; };
 		6ECA13645D08266A873F0430 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
@@ -211,6 +213,7 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				5203F818492400E1EED3D6DA /* NativePlugin.swift */,
+				D5E71C092B1F4E6D00A1B2C3 /* Devices.swift */,
 				155554685A9590F5C1853662 /* BridgeViewController.swift */,
 			);
 			path = App;
@@ -391,6 +394,7 @@
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				78B83E6DCC34F29B9CAFB3F7 /* NativePlugin.swift in Sources */,
+				D5E71C0A2B1F4E6D00A1B2C3 /* Devices.swift in Sources */,
 				4B176309C58F39A2B2ED6813 /* BridgeViewController.swift in Sources */,
 				B6F5B33C17EEE780748E22B4 /* SessionAttributes.swift in Sources */,
 				C16A8D4F7C62064A92E63ED3 /* Press.swift in Sources */,

@@ -2377,6 +2377,40 @@ folder is gone: its module, its names in merge.ts, `beside` (an asset's `data` i
 desktop app's file-system permission and iCloud allowance, `spike/`, and the `bellsilence-folder`
 database (deleted at launch).
 
+**As built (4), 2026-12-02.** crypto.subtle is in the Capacitor page (`capacitor://localhost` is a
+secure context; HKDF and AES-GCM there), so the exchange runs in the iPhone and iPad app as it is.
+Its Shell is the app's plugin (native.ts `pluginShell`, bytes in base64 across the bridge;
+ios/App/App/Devices.swift): an `NWListener` on IPv4 (8742, the next free one if it is taken) that
+serves only /window and /sync (bytes only; 64 MB refused; the window's CSP), its Bonjour service set
+before it starts (set on one already started, it is not said, so saying anew starts it again on its
+port); an `NWBrowser`, each device found resolved by a connection made and let go (its IPv4 and
+port); and a POST by `URLSession` (four seconds to take the connection, thirty to answer, the
+answer capped at 64 MB; no ATS key: an IPv4 address is outside ATS, tested). The listener lets go a
+connection that sends nothing in a minute, and holds at most 64 MB of bodies at once. Its addresses
+are its Wi-Fi and Ethernet ones (`en*`: not the cellular network or a VPN). Its port, cap, waits,
+routes and CSP are the desktop's, kept the same by hand (each file names the other). Info.plist:
+`NSLocalNetworkUsageDescription`, `NSBonjourServices` (`_bellsilence._tcp`),
+`NSCameraUsageDescription`. **Scan** (Devices, above the QR code): the camera
+(AVFoundation, `AVCaptureMetadataOutput`, QR only) full screen with Cancel; what it reads is joined
+as a #join link would be; not another device's code: "Could not join your other device: it is not
+another device's QR code"; no camera (the Simulator): "…: this device has no camera"; not allowed:
+"…: the camera is not allowed (Settings, Bell & Silence)". Tested in the Simulator against two
+desktops on the Mac: joined (a #join put in its page, as no camera is there), everything taken;
+found by Bonjour both ways, and a thing kept on a desktop reached the iPhone through its listener
+in seconds. Not tested: Scan with a camera; a real iPhone's local-network prompt. The privacy page
+says the camera (in Devices). A request refused is answered with no body, on both shells (`{n}`).
+Named holes: the local network not allowed (the person said no) is said once, "the local network is
+not allowed (Settings, Bell & Silence)", and the device is absent until it is; a request or answer
+crosses the bridge as one base64 string (a 17 MB sound is about 23 MB of it, each way: untested on
+a device); Bonjour lets anyone on the network claim a known id (the exchange is sealed, so it
+learns nothing, but a device can be kept from being called there); each device found costs one
+empty connection to it (its listener answers 400).
+
+**Fix, 2026-12-02 (109e004).** The desktop app renamed the Mac ("aetherbox-6.local"): bonjour-service
+answered for the computer's own name beside mDNSResponder. On a Mac, Bonjour now goes through the
+system's responder (`dns-sd -R`, `-B`, `-L`, desktop/mdns.ts), each child dying with the app; on
+Windows and Linux, bonjour-service under a host named by the device's id.
+
 ## Where this departs from the brief, and why
 
 - **Cut:** streaks (they are a debt); a calendar grid (a second view of the same data); the
