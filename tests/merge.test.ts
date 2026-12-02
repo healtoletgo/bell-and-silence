@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { builtins } from '../src/catalog.ts';
-import { admit, type Bundle, canonical, FORMAT, type Kept, merge } from '../src/merge.ts';
+import { admit, type Bundle, canonical, changes, FORMAT, type Kept, merge, putBack } from '../src/merge.ts';
 import type { Obj } from '../src/score/index.ts';
 import * as K from '../src/score/index.ts';
 
@@ -84,4 +84,24 @@ test('new ids are random: two stores never make the same one', () => {
   for (let i = 0; i < 2000; i++) seen.add(K.newId());
   assert.equal(seen.size, 2000);
   assert.match(K.newId(), /^o:[0-9a-z]{10}$/);
+});
+
+test('Undo after a merge: only what the edit changed goes back; what came in stays', () => {
+  const before: Record<string, Obj> = { 'o:a': obj('o:a', 1, 'Evening'), 'o:b': obj('o:b', 1, 'Morning') };
+  // the edit: Evening renamed, a new one made
+  const after: Record<string, Obj> = { ...structuredClone(before), 'o:c': obj('o:c', 2, 'Noon') };
+  after['o:a'] = obj('o:a', 2, 'Dusk');
+  const was = changes(before, after);
+  assert.deepEqual([...was.keys()].sort(), ['o:a', 'o:c']);
+  // then a merge brings a change to Morning and a new thing from another device
+  const now = structuredClone(after);
+  now['o:b'] = obj('o:b', 3, 'Dawn');
+  now['o:d'] = obj('o:d', 3, 'Night');
+  putBack(now, was);
+  assert.deepEqual(
+    Object.values(now)
+      .map((o) => `${o.id}:${o.own.name}`)
+      .sort(),
+    ['o:a:Evening', 'o:b:Dawn', 'o:d:Night'],
+  );
 });

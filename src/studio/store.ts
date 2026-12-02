@@ -4,7 +4,7 @@ import { builtins } from '../catalog.ts';
 import { fail, reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS } from '../icons.ts';
-import { admit, isGone, type Kept, type Rename } from '../merge.ts';
+import { admit, changes, isGone, type Kept, putBack, type Rename } from '../merge.ts';
 import type { Obj, Own } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, sessions } from '../time/db.ts';
@@ -21,7 +21,7 @@ const STORE_V1 = 'bellsilence.objects.v1';
 export const VERSION = 7;
 /** v3 kept bells, moved into the catalog once. */
 const OLD_LIBRARY = 'bellsilence.library.v1';
-/** How many steps Undo goes back: whole-store snapshots, so memory bounds it. */
+/** How many steps Undo goes back: each keeps the objects its edit changed, so memory bounds it. */
 const UNDO_DEPTH = 80;
 
 interface Saved {
@@ -120,8 +120,8 @@ function toDrafts(): void {
   if (r && !r.catalog) {
     const base = r.proto ? S.user[r.proto] : undefined;
     if (base?.catalog) {
-      const { name: _name, ...changes } = r.own;
-      base.own = { ...base.own, ...changes };
+      const { name: _name, ...own } = r.own;
+      base.own = { ...base.own, ...own };
       delete S.user[r.id];
       doc.root = base.id;
     } else r.draft = true;
@@ -245,8 +245,8 @@ export function persist(): void {
 export const keptObjects = (): Kept<Obj>[] => [...Object.values(S.user).map((o) => structuredClone(o)), ...gone];
 /**
  * Take in what a merge made of your objects: the store becomes it, through the one gate (admit).
- * Undo forgets what came before (it would put back the store as it was, and so delete what came
- * in). Returns the names given way.
+ * Undo keeps what came before (it puts back only what its own edit changed). Returns the names
+ * given way.
  */
 export function takeMerged(objects: readonly Kept<Obj>[]): Rename[] {
   S.user = Object.fromEntries(objects.filter((k): k is Obj => !isGone(k)).map((o) => [o.id, o]));
@@ -258,7 +258,6 @@ export function takeMerged(objects: readonly Kept<Obj>[]): Rename[] {
   K.collect(S, doc.root && S.user[doc.root] ? [doc.root] : []);
   keptRoots = new Set([...keptRoots].filter((id) => S.user[id]));
   if (doc.root && !S.user[doc.root] && !S.builtin[doc.root]) doc.root = null;
-  undo.length = 0;
   persist();
   return renames;
 }
@@ -266,7 +265,7 @@ export function takeMerged(objects: readonly Kept<Obj>[]): Rename[] {
 // ---------- undo ----------
 /**
  * Each change undoable, wherever it was made: what it was ("Deleted Evening sit."), when it was said,
- * and how to undo it. An edit's puts the store back as it was; a session's Delete keeps it again.
+ * and how to undo it. An edit's puts back the objects it changed; a session's Delete keeps it again.
  */
 const undo: { label: string | null; undo: () => void }[] = [];
 /** A change made outside the store (a session deleted) joins the one stack, and is offered at once. */
@@ -323,6 +322,22 @@ export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null;
 }
 /** Why a score cannot be laid out, or null when it can. */
 export const layoutError = (id: string): string | null => tryLayout(id).error;
+/** What an edit changed: its objects as they were before it (merge.ts `changes`), and the open score. */
+interface Before {
+  objects: Map<string, Obj | undefined>;
+  root: string | null;
+}
+/**
+ * Undo an edit: only the objects it changed go back as they were (what a merge brought since stays),
+ * then the one gate (a merge may have made a name or a place clash with what comes back), and they
+ * are kept as written now: an Undo is a write, and wins as one.
+ */
+function undoEdit(was: Before): void {
+  putBack(S.user, was.objects);
+  doc.root = was.root && K.get(S, was.root) ? was.root : null;
+  admit(S);
+  persist();
+}
 /** Try an edit, let `draw` show the result, then put everything back: the drop preview. False when refused. */
 export function preview(fn: () => K.At, draw: (at: K.At) => void): boolean {
   const before = snap();
@@ -362,11 +377,10 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
     render();
     return out;
   }
-  push(label ?? null, () => {
-    restoreSnap(before);
-    persist();
-  });
   persist();
+  const was = JSON.parse(before) as { user: Record<string, Obj>; root: string | null };
+  const objects = changes(was.user, S.user);
+  push(label ?? null, () => undoEdit({ objects, root: was.root }));
   render();
   if (label) toast(label, { label: 'Undo', run: doUndo });
   return out;

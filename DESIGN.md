@@ -1786,9 +1786,15 @@ what the kernel cannot already say.
   version is refused. **Export everything** (Home's ⋯) carries all of it; **Export definition** (any
   thing's ⋯, a session's too) carries one thing and what it reaches (its bases, its contents, the
   files they name; a session is whole in itself, drawn without the store); a bell has **Export sound** too (WAV; a score's sound later). **Import** (Home's ⋯)
-  takes any bundle, or a bell file of old, and says what came in and any name given way. Import
-  forgets Undo (Undo puts back the store as it was, and would delete what came in); before folder
-  sync, Undo will put back only what its edit changed. Holes: iOS's web view ignores a download link,
+  takes any bundle, or a bell file of old, and says what came in and any name given way.
+- **Undo puts back only what its edit changed** (so a merge no longer forgets Undo): each Undo entry
+  keeps the objects its edit changed, as they were before it (or absent), and the open score; undone,
+  those go back over the store as it is now (what a merge brought since stays), the gate runs (what
+  comes back may clash in name or place with what came in), and `persist` stamps them written now:
+  an Undo is a write, and wins as one. `mutate` still refuses an edit by the whole-store snapshot
+  (nothing merges in during one synchronous edit). Hole, named: undoing an edit to a thing after a
+  merge changed that same thing puts it back as it was before your edit, whole; the merged change
+  to it is lost. Holes: iOS's web view ignores a download link,
   so Export there needs the share sheet (native, not built); a folder sync keeps files as write-once
   files beside the bundles, not inside them.
 ## Recording

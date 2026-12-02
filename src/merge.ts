@@ -76,6 +76,24 @@ export function merge(a: Bundle, b: Bundle): Bundle {
   };
 }
 
+// ---------- Undo, over what a merge brought ----------
+/** What an edit changed of a store's objects: each, as it was before (undefined: it was not there). */
+export function changes(
+  before: Readonly<Record<string, Obj>>,
+  after: Readonly<Record<string, Obj>>,
+): Map<string, Obj | undefined> {
+  const out = new Map<string, Obj | undefined>();
+  for (const id of new Set([...Object.keys(before), ...Object.keys(after)]))
+    if (JSON.stringify(before[id]) !== JSON.stringify(after[id])) out.set(id, before[id]);
+  return out;
+}
+/** Put back what an edit changed, over the objects as they are now: anything else (what a merge brought since) stays. */
+export function putBack(user: Record<string, Obj>, was: ReadonlyMap<string, Obj | undefined>): void {
+  for (const [id, o] of was)
+    if (o) user[id] = structuredClone(o);
+    else delete user[id];
+}
+
 // ---------- the one gate: what a store must be, after reading it and after a merge ----------
 /** A name a merge gave way: what it was, and what it is now. */
 export interface Rename {
