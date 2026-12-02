@@ -1821,6 +1821,33 @@ what the kernel cannot already say.
 - Words taken in code first: the player's `Run` (a stretch of playback) becomes `Stretch`, since
   "run" is a repeat's iteration in the layout; breathing.ts's `Session` (the breath and heart toggles)
   becomes `SessionChoices`.
+- **The watch records its own sessions** (built, 2026-12-01). It plays a practice as the phone laid
+  it out for the catalog: a **draw** (time/watch.ts), named by the instant it was drawn (`drawn`, in
+  each catalog practice) and laid out by chance seeded from it, so the same draw lays out the same
+  again. The phone keeps each practice's draws (`bellsilence.watch.draws`: its `{of, name, played,
+  objects, want}`, made by session.ts `playedOf`, as `start` makes them); a catalog sent again reuses
+  a practice's last draw while it lays out the same and no session of it has come, else draws anew.
+  The watch keeps a **record**, only what it alone knows: `{id, of, drawn, tz, stretches, how,
+  written}` (Player.swift `Record`; ids as `sessionId`), by the rules above: a stretch begins at Play
+  and Resume, ends at Pause; written to a file at each and every 15 s while it plays
+  (`Record.checkpoint`, as `CHECKPOINT_MS`); played through it closes complete, left before the end
+  stopped; one found open at launch (the app was ended) closes interrupted where it was last
+  written, and so does one whose timer stopped for over two checkpoints (the app suspended: what
+  passed did not play; Resume begins another). No threshold: no least length before a session is
+  kept. Ended, it is kept among the ended (a file each, named by when it ended) and goes to the phone
+  in that order by `transferUserInfo(["session": json])` once WatchConnectivity is active (queued by
+  watchOS; it outlasts the app and a phone away). The shell keeps each in a file named by when it
+  came and offers it to the page (event `session { json }`) at each launch and as it comes, in that
+  order, until the page answers `took({ id })`; what has no id is let go. The page takes them in one
+  after another (`intake`). The page reads it (`watchRecordOf`: what
+  is not a record is said and let go), makes it whole from its draw (`sessionOf`) and keeps it with
+  `mergeIn`, the one way a session from elsewhere comes in (so taking one twice is nothing), so
+  Home's line, the sync folder and Apple Health hear it through `onKept`; its practice's older draws
+  go then (sessions arrive in the order they ended, one at a time, so none of an older draw is still
+  to come), and the next catalog draws that practice anew. A record whose draw is gone (the phone's
+  storage cleared) is the practice as one item of the length played. Holes: the watch has no notes
+  or rating of its own (they are written on the phone); the draws of a practice changed often and
+  never played on the watch accumulate until one of its sessions comes.
 
 ## Home: time's line, and the catalog (Shawn, 2026-12-01)
 
@@ -1999,13 +2026,14 @@ and on each choosing (it can change in Settings). Sessions merged in by Import a
 The shell names each thing a session's About says `BellSilence` and its key capitalized
 (BellSilenceName, BellSilenceNotes, BellSilenceRating, a number), from the About itself: a new field
 of About needs no change there, nor in health.ts (`sameAbout` decides "changed").
-Holes: the watch's own sessions are not recorded yet, so not written.
+**The phone is the one writer to Health.** The watch's sessions come to the phone as records
+("Recording") and are written as every session is; the watch has no HealthKit. (This was to be the
+other way, the watch writing its own samples and the phone reading them; one writer and one record
+is simpler.) Hole: a session played on the watch reaches Health only when the phone's app next runs.
 
 **Reading (later):** others' mindful samples into Home's line, outlined by their source, never
 stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so
-health-derived sync is out of scope, not pending). The watch will write its own samples; the phone
-sees them through the read, deduped by session: no watch history channel. Android Health Connect is
-a named hole.
+health-derived sync is out of scope, not pending). Android Health Connect is a named hole.
 
 ## Sync (only if wanted)
 
@@ -2142,11 +2170,12 @@ beside the bundle's form, which is pure and tested; sync.ts reads the store.
 - **Kernel:** no change to `layout`; new functions `occurrences` and `merge` (later). The duration
   law removes a meaning instead of adding one.
 - **Second paths removed:** a journal beside the layout; an override beside own values; a mode
-  beside nesting; a health store beside the read; a watch channel beside Health.
+  beside nesting; a health store beside the read; a watch writer beside the phone's (the watch's
+  sessions come to the phone as records, 2026-12-01).
 - **Holes:** closed: a nested score's duration ignored by position. Opened, named: reminders native
   only (iOS cap 64); no Android health; no drag ruler before phase 8; a played layout's missing
   asset; an intention for "any practice" opens Home; the watch's own sessions unrecorded until
-  phase 6; civil times in 12-hour form only (24-hour locales later); phase 3's fill default makes
+  phase 6 (closed 2026-12-01); civil times in 12-hour form only (24-hour locales later); phase 3's fill default makes
   Home's + create pieces unless + sets a duration; phase 4's intention instances are roots for
   `collect`.
 

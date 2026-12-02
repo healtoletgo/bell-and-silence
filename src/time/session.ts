@@ -82,12 +82,12 @@ export interface Tombstone {
 export type Kept = Session | Tombstone;
 export const isTombstone = (k: Kept): k is Tombstone => 'deleted' in k;
 
-/** How often the open session is written while it plays (ms). */
+/** How often the open session is written while it plays (ms); the watch's too (ios/App/Watch/Player.swift Record.checkpoint). */
 export const CHECKPOINT_MS = 15_000;
 /** An open session not written for this long is not playing anywhere (another tab writes every CHECKPOINT_MS). */
 export const INTERRUPTED_AFTER = 2 * CHECKPOINT_MS;
 
-/** A new session id: the time and a random tail, unique without coordination. */
+/** A new session id: the time and a random tail, unique without coordination (the watch makes them so too: Player.swift Record.newId). */
 export const sessionId = (now: number): string =>
   `s${now.toString(36)}${Math.floor(Math.random() * 36 ** 5)
     .toString(36)
@@ -126,10 +126,11 @@ export function cutAt(it: Item, until: number): Item {
   return out;
 }
 
-/** A session started as its first stretch starts. */
-export function start(S: Store, id: string, played: Item, want: Range, now: number, at: number): Session {
+/** What a session is of, known before it plays: the score, its name, the layout Play made, its objects, the duration asked. */
+export type Played = Pick<Session, 'of' | 'name' | 'played' | 'objects' | 'want'>;
+/** What a session of this score, laid out so, would be of (the player's, and the watch's: native.ts keeps it per draw). */
+export function playedOf(S: Store, id: string, played: Item, want: Range): Played {
   return {
-    id: sessionId(now),
     // of the practice in the catalog: itself, or what its draft (or its copy set for one run) is of
     of: K.isCatalog(S, id) ? id : (K.basedOn(S, id) ?? id),
     // its own name, without what was changed (Sit, not Sit · 20s): the session says how long itself
@@ -137,6 +138,13 @@ export function start(S: Store, id: string, played: Item, want: Range, now: numb
     played,
     objects: objectsOf(S, played),
     want,
+  };
+}
+/** A session started as its first stretch starts. */
+export function start(S: Store, id: string, played: Item, want: Range, now: number, at: number): Session {
+  return {
+    id: sessionId(now),
+    ...playedOf(S, id, played, want),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     stretches: [{ at, to: at, wall: now }],
     how: null,

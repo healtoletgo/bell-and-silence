@@ -3,7 +3,8 @@
 //
 // The messages out, and the events back; nothing else but a failure (said through fail()):
 // - playing(state | null): the session as it changes, for the Live Activity; null when it is left
-// - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out
+// - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out, from a
+//   draw kept here (time/watch.ts) so a session played from it is made whole
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
 // - mindful(session, samples, about): a session as Apple Health keeps it, its whole set ([]: gone),
@@ -16,15 +17,19 @@
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
 //   player decides (it does nothing when the session is already so, done, or closed); and
 //   problem({ doing, error }): a failure no call waits for (passing things to the watch), shown
+// - session({ json }): a session the watch played (its record: time/watch.ts), made whole here from
+//   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
 import { base64Of, type Downloads, fail, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
+import { canonical } from './merge.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
-import type { About, Mindful } from './time/session.ts';
+import * as T from './time/session.ts';
+import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from './time/watch.ts';
 import { watchKey, watchWav } from './watch-sound.ts';
 
 /** The session, as the player has it: where it is (seconds) of how long. */
@@ -52,7 +57,8 @@ type WatchEvent =
 interface Catalog {
   /** the real stars, as every sky in the app draws them (stars.ts) */
   stars: ReturnType<typeof chart>;
-  practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[] }[];
+  /** each laid out from a draw (`drawn`: time/watch.ts), which a session played on the watch names */
+  practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
 interface NativePlugin {
@@ -60,8 +66,8 @@ interface NativePlugin {
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
-  mindful(o: { session: string; about?: About; samples: Mindful[] }): Promise<void>;
-  mindfulAbout(o: { session: string; about: About }): Promise<void>;
+  mindful(o: { session: string; about?: T.About; samples: T.Mindful[] }): Promise<void>;
+  mindfulAbout(o: { session: string; about: T.About }): Promise<void>;
   health(): Promise<{ state: HealthState }>;
   connectHealth(): Promise<{ state: HealthState }>;
   /** bytes of a file (base64), written at `at` (a count of bytes; 0 begins it again) */
@@ -73,6 +79,10 @@ interface NativePlugin {
     event: 'problem',
     fn: (e: { doing: string; error: string }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
+  /** a session the watch played, as it sent it (JSON: a WatchRecord), offered until the page says it took it */
+  addListener(event: 'session', fn: (e: { json: string }) => void): Promise<{ remove: () => Promise<void> }>;
+  /** the watch's session of this id is kept here: the shell forgets it */
+  took(o: { id: string }): Promise<void>;
 }
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
@@ -112,11 +122,11 @@ export const healthState = async (): Promise<HealthState> => (plugin ? (await pl
 export const connectHealth = async (): Promise<HealthState> =>
   plugin ? (await plugin.connectHealth()).state : 'unavailable';
 /** A session as Apple Health keeps it: its whole set of samples, each saying what it was ([]: it is gone, and says nothing). Done once written. */
-export const mindful = async (session: string, samples: Mindful[], about?: About): Promise<void> => {
+export const mindful = async (session: string, samples: T.Mindful[], about?: T.About): Promise<void> => {
   await plugin?.mindful(about ? { session, about, samples } : { session, samples });
 };
 /** What a session says, said again on its samples still in Health (one deleted there stays deleted). */
-export const mindfulAbout = async (session: string, about: About): Promise<void> => {
+export const mindfulAbout = async (session: string, about: T.About): Promise<void> => {
   await plugin?.mindfulAbout({ session, about });
 };
 
@@ -132,8 +142,30 @@ const sceneName = (c: K.Choice | undefined): string => {
   return s?.draw === 'drawn' ? s.name : 'dark';
 };
 
-/** The catalog now, and every bell sound it needs. */
-function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
+/** Each practice's draws for the watch (time/watch.ts), kept until no watch session can be of them. */
+const DRAWS = 'bellsilence.watch.draws';
+const keptDraws = (): Draws => JSON.parse(localStorage.getItem(DRAWS) ?? '{}') as Draws;
+/**
+ * A practice laid out for the watch: its last draw again, while no session of it has come and the
+ * practice lays out the same from it (unchanged); else drawn anew, and added to `d`.
+ */
+function drawFor(d: Draws, id: string): { L: K.Layout; drawn: number } {
+  const want = durationOf(id);
+  const mine = d[id] ?? [];
+  const last = mine.at(-1);
+  if (last && !last.used) {
+    const L = K.layout(S, id, want, chanceFrom(last.drawn));
+    if (canonical(T.playedOf(S, id, L.item, want)) === canonical(last.part)) return { L, drawn: last.drawn };
+  }
+  const drawn = Math.max(Date.now(), (last?.drawn ?? 0) + 1);
+  const L = K.layout(S, id, want, chanceFrom(drawn));
+  d[id] = [...mine, { drawn, part: T.playedOf(S, id, L.item, want) }];
+  return { L, drawn };
+}
+
+/** The catalog now, every bell sound it needs, and the draws it was laid out from. */
+function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch>; draws: Draws } {
+  const draws = keptDraws();
   const sounds = new Map<string, Patch>();
   const struck = (id: string): Struck => {
     const p = K.patchOf(S, id);
@@ -149,7 +181,7 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
     if (kind === 'bell')
       bells.push({ id, name: K.displayName(S, id), notes: K.resolve(S, id, 'notes') ?? '', ...struck(id) });
     if (kind !== 'score' || K.isPiece(S, id)) continue;
-    const L = K.layout(S, id, durationOf(id), K.BY_CHANCE);
+    const { L, drawn } = drawFor(draws, id);
     if (!L.fits || L.length <= 0) continue;
     const events: WatchEvent[] = [];
     for (const ev of L.events) {
@@ -168,9 +200,10 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch> } {
       notes: typeof notes === 'string' ? notes : '',
       length: L.length,
       events,
+      drawn,
     });
   }
-  return { catalog: { stars: chart(), practices, bells }, sounds };
+  return { catalog: { stars: chart(), practices, bells }, sounds, draws };
 }
 
 /** The bell sounds already sent (the phone keeps them and passes them on to the watch). */
@@ -181,10 +214,31 @@ async function wavOf(p: Patch): Promise<string> {
   return base64Of(watchWav(pcm.L, pcm.R, pcm.rate));
 }
 
+/** The watch's sessions being taken in, one after another. */
+let intakes: Promise<void> = Promise.resolve();
+/** A session the watch sent: made whole from its draw, kept, its practice's older draws let go, and the shell told. */
+async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): Promise<void> {
+  if (!plugin) return;
+  const x: unknown = JSON.parse(json);
+  const r = watchRecordOf(x);
+  if (!r) {
+    // what cannot be read is let go, and said: offered again, it would never read
+    const id = typeof x === 'object' && x && 'id' in x && typeof x.id === 'string' ? x.id : null;
+    if (id) await plugin.took({ id });
+    throw new Error('it is not a session');
+  }
+  const draws = keptDraws();
+  await keep(sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice'));
+  localStorage.setItem(DRAWS, JSON.stringify(heard(keptDraws(), r)));
+  await plugin.took({ id: r.id });
+}
+
 /** Send the catalog, then each bell sound not yet sent. */
 async function sendCatalog(): Promise<void> {
   if (!plugin) return;
-  const { catalog, sounds } = catalogNow();
+  const { catalog, sounds, draws } = catalogNow();
+  // kept before it goes (nothing else is written between: a watch session comes in after), so a session of it finds its draw
+  localStorage.setItem(DRAWS, JSON.stringify(draws));
   await plugin.catalog({ json: JSON.stringify(catalog) });
   const sent = new Set<string>(JSON.parse(localStorage.getItem(SENT) ?? '[]') as string[]);
   for (const [key, p] of sounds) {
@@ -196,7 +250,11 @@ async function sendCatalog(): Promise<void> {
 }
 
 /** On iOS: files go to the share sheet; the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
-export function installNative(hooks: { press: (to: Wanted) => void }): void {
+export function installNative(hooks: {
+  press: (to: Wanted) => void;
+  /** a session the watch played, to keep (merged in, as one from elsewhere is) */
+  keep: (s: T.Session) => Promise<unknown>;
+}): void {
   if (!plugin) return;
   // on iOS saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
@@ -207,6 +265,14 @@ export function installNative(hooks: { press: (to: Wanted) => void }): void {
     .catch((err: unknown) => fail('listen for the Lock Screen', err));
   plugin
     .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
+    .catch((err: unknown) => fail('listen for the watch', err));
+  plugin
+    .addListener('session', (e) => {
+      // one after another, in the order they came: a later draw's session lets an older draw go
+      intakes = intakes
+        .then(() => intake(e.json, hooks.keep))
+        .catch((err: unknown) => fail('keep a session from your watch', err));
+    })
     .catch((err: unknown) => fail('listen for the watch', err));
   let busy = false;
   const send = (): void => {

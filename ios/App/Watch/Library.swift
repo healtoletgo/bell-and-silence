@@ -48,6 +48,8 @@ struct Practice: Decodable, Identifiable, Hashable {
     let notes: String
     let length: Double
     let events: [Event]
+    /** the draw it was laid out from (src/time/watch.ts), named again by a session of it; none in a catalog from before */
+    let drawn: Double?
     static func == (a: Practice, b: Practice) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -122,9 +124,54 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     override init() {
         super.init()
         if let data = try? Data(contentsOf: catalogURL) { take(data) }
+        // one left open (the app was ended while it played) ends, interrupted, before any other begins
+        endOpen()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
+        }
+    }
+
+    // ---------- the sessions played here, kept and sent to the phone ----------
+    /** The open session, written as it plays (Record), so one the app was ended in is found again. */
+    private var openURL: URL { docs.appendingPathComponent("session.json") }
+    /** The sessions ended and not yet handed to watchOS, a file each, named by when they ended (sent in that order). */
+    private var endedDir: URL { docs.appendingPathComponent("ended", isDirectory: true) }
+    /** Keep the open session (at each stretch's start and end, and every Record.checkpoint while it plays). */
+    func write(_ r: Record) {
+        do { try JSONEncoder().encode(r).write(to: openURL, options: .atomic) } catch { report("keep this session", error) }
+    }
+    /** A session ended: among the ended, no longer open, and sent (now, or once WatchConnectivity is active). */
+    func send(_ r: Record) {
+        do {
+            try FileManager.default.createDirectory(at: endedDir, withIntermediateDirectories: true)
+            let name = String(format: "%015.0f-", Record.now()) + r.id + ".json"
+            try JSONEncoder().encode(r).write(to: endedDir.appendingPathComponent(name), options: .atomic)
+            try? FileManager.default.removeItem(at: openURL)
+        } catch {
+            report("keep this session", error)
+        }
+        sendEnded()
+    }
+    /** The one left open: interrupted where it was last written, and among the ended. */
+    private func endOpen() {
+        guard let data = try? Data(contentsOf: openURL) else { return }
+        guard var r = try? JSONDecoder().decode(Record.self, from: data) else {
+            try? FileManager.default.removeItem(at: openURL)
+            return
+        }
+        if r.how == nil { r.close(r.written, .interrupted) }
+        send(r)
+    }
+    /** Every ended session to the phone, oldest first, by transferUserInfo (queued by watchOS: it outlasts the app and a phone away). */
+    private func sendEnded() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let files = ((try? FileManager.default.contentsOfDirectory(at: endedDir, includingPropertiesForKeys: nil)) ?? [])
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        for f in files {
+            guard let data = try? Data(contentsOf: f) else { continue }
+            WCSession.default.transferUserInfo(["session": String(decoding: data, as: UTF8.self)])
+            try? FileManager.default.removeItem(at: f)
         }
     }
 
@@ -142,6 +189,9 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        guard state == .activated else { return }
+        // the sessions ended while it was not active go to the phone
+        DispatchQueue.main.async { self.sendEnded() }
         // what arrived while the app was closed; and the sounds still missing, asked for again
         if let json = session.receivedApplicationContext["catalog"] as? String { received(json) }
         else { DispatchQueue.main.async { self.askForSounds() } }
@@ -185,7 +235,9 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
     func session(_ session: WCSession, didFinish transfer: WCSessionUserInfoTransfer, error: Error?) {
-        if let error { report("ask your iPhone for the bells' sounds", error) }
+        guard let error else { return }
+        // watchOS keeps a transfer that failed for want of the phone; this is one it gave up
+        report(transfer.userInfo["session"] != nil ? "send a session to your iPhone" : "ask your iPhone for the bells' sounds", error)
     }
     /** A failure, shown on the watch: what could not be done, and why. */
     func report(_ doing: String, _ error: Error) {

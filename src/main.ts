@@ -8,12 +8,12 @@ import { installPages } from './pages.ts';
 import { installStudio } from './studio/index.ts';
 import { press } from './studio/player.ts';
 import { themeColor } from './theme.ts';
-import { interruptStale } from './time/db.ts';
+import { interruptStale, mergeIn } from './time/db.ts';
 
 installInstrument();
 installStudio();
 installPages();
-installNative({ press });
+installNative({ press, keep: mergeIn });
 // the colour at the top of the window, now the theme is known (the build writes Day's)
 themeColor();
 // a session left open by a page that went away ends where it was last written

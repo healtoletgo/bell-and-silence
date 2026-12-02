@@ -8,8 +8,10 @@
 //   connectHealth: ask the person once (write mindful sessions only; nothing is read)
 // - file: a file's bytes, a slice at a time, written under its name; share: that file in the share
 //   sheet (how a file is handed to the person here: the web view ignores a download link)
+// - took { id }: the page keeps the watch's session of this id (below)
 // - back: press { to }, the Live Activity's Pause / Resume (kept until the page takes it); and
-//   problem { doing, error }, a failure the page did not ask about (passing things to the watch)
+//   problem { doing, error }, a failure the page did not ask about (passing things to the watch); and
+//   session { json }, a session the watch played (kept here and offered until the page took it)
 // The watch asks for the sounds it lacks (need: [keys]) whenever practices reach it, so a watch
 // paired, reinstalled or replaced later gets them all; nothing here keeps track of what it has.
 import ActivityKit
@@ -33,6 +35,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "took", returnType: CAPPluginReturnPromise),
     ]
 
     private static let catalogKey = "watch.catalog"
@@ -46,6 +49,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
 
     override public func load() {
+        offerKept()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -305,7 +309,51 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
 
     /** The watch asks for the sounds it lacks (a message, or queued): those here go now, the rest when they come. */
     public func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { needed(message) }
-    public func session(_ session: WCSession, didReceiveUserInfo info: [String: Any] = [:]) { needed(info) }
+    public func session(_ session: WCSession, didReceiveUserInfo info: [String: Any] = [:]) {
+        if let json = info["session"] as? String { kept(json) } else { needed(info) }
+    }
+
+    // ---------- the watch's sessions: kept here until the page has them ----------
+    private var sessionsDir: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("watch-sessions", isDirectory: true)
+    }
+    /// A session the watch sent (its record, as JSON): kept in a file of its own, named by when it came
+    /// and its id, and offered to the page, which says when it took it (`took`); what it has not
+    /// taken is offered again at each launch, in the order it came. What has no id is no session: let go.
+    private func kept(_ json: String) {
+        guard let o = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+              let id = o["id"] as? String, !id.isEmpty, !id.contains("/")
+        else {
+            return problem("keep a session from your watch", NSError(
+                domain: "BellSilence", code: 1, userInfo: [NSLocalizedDescriptionKey: "it is not a session"]))
+        }
+        let name = String(format: "%015.0f-", (Date().timeIntervalSince1970 * 1000).rounded()) + id + ".json"
+        do {
+            try FileManager.default.createDirectory(at: sessionsDir, withIntermediateDirectories: true)
+            try Data(json.utf8).write(to: sessionsDir.appendingPathComponent(name), options: .atomic)
+        } catch {
+            problem("keep a session from your watch", error)
+        }
+        offer(json)
+    }
+    private func offer(_ json: String) {
+        notifyListeners("session", data: ["json": json], retainUntilConsumed: true)
+    }
+    private func keptFiles() -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: sessionsDir, includingPropertiesForKeys: nil)) ?? [])
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+    /// Every session from the watch the page has not taken yet, in the order they came.
+    private func offerKept() {
+        for f in keptFiles() { if let d = try? Data(contentsOf: f) { offer(String(decoding: d, as: UTF8.self)) } }
+    }
+    /// The page keeps the watch's session of this id: its file goes.
+    @objc func took(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { return call.reject("no session") }
+        for f in keptFiles() where f.lastPathComponent.hasSuffix("-\(id).json") { try? FileManager.default.removeItem(at: f) }
+        call.resolve()
+    }
     private func needed(_ info: [String: Any]) {
         guard let need = info["need"] as? [String] else { return }
         DispatchQueue.main.async {

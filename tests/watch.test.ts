@@ -1,0 +1,66 @@
+// The watch's sessions: a record as Swift writes it (the fixture is Player.swift's Record, encoded by
+// JSONEncoder), made whole from the draw it names, and the draws let go once a session of them came.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { builtins } from '../src/catalog.ts';
+import { canonical } from '../src/merge.ts';
+import * as K from '../src/score/index.ts';
+import * as T from '../src/time/session.ts';
+import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from '../src/time/watch.ts';
+
+const swift: unknown = JSON.parse(readFileSync(new URL('./fixtures/watch-session.json', import.meta.url), 'utf8'));
+const S = K.createStore(builtins);
+const want = { min: 20 * 60, max: 20 * 60 };
+const drawOfSit = (drawn: number) => ({
+  drawn,
+  part: T.playedOf(S, 'score:sit', K.layout(S, 'score:sit', want, chanceFrom(drawn)).item, want),
+});
+
+test('a record as the watch writes it is read; anything else is not', () => {
+  const r = watchRecordOf(swift);
+  assert.ok(r);
+  assert.equal(r.of, 'score:sit');
+  assert.equal(r.how, 'complete');
+  assert.equal(r.stretches.length, 2);
+  assert.match(r.id, /^s[0-9a-z]+$/, 'an id as session.ts makes them');
+  assert.equal(watchRecordOf({ ...(swift as object), how: null }), null, 'an open one is never sent');
+  assert.equal(watchRecordOf({ ...(swift as object), stretches: [{ at: 0 }] }), null);
+  assert.equal(watchRecordOf('nothing'), null);
+});
+
+test('made whole from its draw: a session as the player makes one, time played as the watch played it', () => {
+  const r = watchRecordOf(swift);
+  assert.ok(r);
+  const draws: Draws = { 'score:sit': [drawOfSit(r.drawn)] };
+  const s = sessionOf(r, drawOf(draws, r), 'unused');
+  assert.equal(s.name, 'Sit');
+  assert.equal(s.id, r.id);
+  assert.equal(T.timePlayed(s), 1200);
+  assert.ok(!('drawn' in s), 'the draw is the phone’s: a session does not name it');
+  assert.deepEqual(T.mindfulOf(s).length, 2, 'each stretch goes to Apple Health');
+  // without its draw: the practice as one item of the length played
+  const bare = sessionOf(r, undefined, 'Sit');
+  assert.equal(bare.played.len, 1200);
+  assert.equal(bare.name, 'Sit');
+});
+
+test('the same draw lays a practice out the same way again; another may not', () => {
+  const a = K.layout(S, 'score:sit', want, chanceFrom(42)).item;
+  assert.equal(canonical(a), canonical(K.layout(S, 'score:sit', want, chanceFrom(42)).item));
+});
+
+test('a session heard: its practice’s older draws go, its own is used, a later one stays', () => {
+  const r = watchRecordOf(swift);
+  assert.ok(r);
+  const d: Draws = { 'score:sit': [drawOfSit(r.drawn - 5), drawOfSit(r.drawn), drawOfSit(r.drawn + 5)] };
+  const after = heard(d, r)['score:sit'];
+  assert.ok(after);
+  assert.deepEqual(
+    after.map((x) => [x.drawn - r.drawn, !!x.used]),
+    [
+      [0, true],
+      [5, false],
+    ],
+  );
+});

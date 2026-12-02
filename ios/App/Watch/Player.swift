@@ -4,6 +4,68 @@
 import Foundation
 import WatchKit
 
+/** How a session ended, in the app's words (src/time/session.ts How). */
+enum How: String, Codable {
+    case complete, stopped, interrupted
+}
+/** A stretch that played: from a position to a position (s), begun at a wall instant (ms since 1970). */
+struct Stretch: Codable {
+    let at: Double
+    var to: Double
+    let wall: Double
+}
+/**
+ * What the watch alone knows of a session it played (src/time/watch.ts WatchRecord): the phone
+ * makes it whole from the draw it names. Its rules are the app's (src/time/session.ts): a stretch
+ * begins at Play and Resume and ends at Pause; written at each, and every `checkpoint` while it
+ * plays; `written` is when it was last written.
+ */
+struct Record: Codable {
+    /** as session.ts CHECKPOINT_MS (15 s): how often the open session is written while it plays */
+    static let checkpoint: Double = 15
+    let id: String
+    let of: String
+    let drawn: Double
+    let tz: String
+    var stretches: [Stretch]
+    var how: How?
+    var written: Double
+
+    /** ms since 1970, as the app's clock */
+    static func now() -> Double { (Date().timeIntervalSince1970 * 1000).rounded() }
+    /** A new session id, as session.ts sessionId: `s`, the time and five random characters, in base 36. */
+    static func newId(_ now: Double) -> String {
+        let tail = String(Int.random(in: 0..<60_466_176), radix: 36)
+        return "s" + String(Int64(now), radix: 36) + String(repeating: "0", count: 5 - tail.count) + tail
+    }
+    /** begun as its first stretch begins */
+    init(of p: Practice, at: Double) {
+        let now = Self.now()
+        id = Self.newId(now)
+        of = p.id
+        drawn = p.drawn ?? 0
+        tz = TimeZone.current.identifier
+        stretches = [Stretch(at: at, to: at, wall: now)]
+        written = now
+    }
+    /** a stretch begins (Resume): open again */
+    mutating func begin(_ at: Double) {
+        let now = Self.now()
+        stretches.append(Stretch(at: at, to: at, wall: now))
+        how = nil
+        written = now
+    }
+    /** the last stretch has reached `pos` */
+    mutating func reach(_ pos: Double) {
+        if let last = stretches.indices.last { stretches[last].to = max(stretches[last].to, pos) }
+        written = Self.now()
+    }
+    mutating func close(_ at: Double, _ h: How) {
+        how = h
+        written = at
+    }
+}
+
 final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate {
     let practice: Practice
     private let library: Library
@@ -16,6 +78,10 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
     private var tick: Timer?
     private var runtime: WKExtendedRuntimeSession?
     private let bells: [(t: Double, bell: String, force: Double)]
+    /** this play's session, kept as it plays and sent to the phone when it ends; nil once sent */
+    private var record: Record?
+    /** when the timer last ticked: a long gap is the app suspended */
+    private var ticked = Date()
 
     init(_ p: Practice, library: Library) {
         practice = p
@@ -40,10 +106,29 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         r.start()
         runtime = r
         run(from: 0)
+        record = Record(of: practice, at: 0)
+        save(nil)
+    }
+
+    /** The session written, its last stretch reaching `pos` (nil: where it is already). */
+    private func save(_ pos: Double?) {
+        guard var r = record else { return }
+        if let pos { r.reach(pos) }
+        record = r
+        library.write(r)
+    }
+    /** The session ends, its last stretch reaching `pos` (nil: where it was last written), and how: sent to the phone. */
+    private func finish(_ pos: Double?, _ how: How) {
+        guard var r = record else { return }
+        if let pos { r.reach(pos) }
+        r.close(r.written, how)
+        record = nil
+        library.send(r)
     }
 
     private func run(from pos: Double) {
         started = Date().addingTimeInterval(-pos)
+        ticked = Date()
         state = .playing
         // a bell exactly at the start sounds; those passed do not
         next = bells.firstIndex { $0.t >= pos - 0.01 } ?? bells.count
@@ -53,6 +138,16 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
 
     private func step() {
         guard state == .playing else { return }
+        // the app was suspended (no tick for a long while): what passed did not play. The session ends
+        // where it was last written, interrupted; Resume begins another
+        if Date().timeIntervalSince(ticked) > 2 * Record.checkpoint {
+            held = record.flatMap { $0.stretches.last?.to } ?? held
+            finish(nil, .interrupted)
+            state = .paused
+            Sound.shared.hush()
+            return
+        }
+        ticked = Date()
         let now = at
         while next < bells.count, bells[next].t <= now {
             Sound.shared.play(bells[next].bell, force: bells[next].force, from: library)
@@ -61,6 +156,9 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         if now >= practice.length {
             state = .complete
             tick?.invalidate()
+            finish(practice.length, .complete)
+        } else if let r = record, Record.now() - r.written >= Record.checkpoint * 1000 {
+            save(now)
         }
     }
 
@@ -68,15 +166,22 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         switch state {
         case .playing:
             held = at
+            save(held)
             state = .paused
             Sound.shared.hush()
-        case .paused: run(from: held)
+        case .paused:
+            // after an interruption, a session of its own
+            if record == nil { record = Record(of: practice, at: held) } else { record?.begin(held) }
+            save(nil)
+            run(from: held)
         case .complete: break
         }
     }
 
     /** Left (back): it stops, and the watch may rest. */
     func stop() {
+        // left before the end: stopped where it was (played through, it has gone already)
+        finish(state == .playing ? at : nil, .stopped)
         tick?.invalidate()
         Sound.shared.hush()
         runtime?.invalidate()
