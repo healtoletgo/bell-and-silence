@@ -37,6 +37,22 @@ const scriptSafe = (js: string): string => js.replaceAll('</script', '<\\/script
 /** The favicon: the mark (src/mark.ts), as a data URL. */
 const ICON = encodeURIComponent(markSvg());
 /** On an iPhone's home screen: the app icon (made by scripts/icons.ts), inline so the one-file app has it too. */
+/** The typefaces, carried in the page (Latin; SIL Open Font License, src/fonts): nothing is fetched to draw text. */
+const FACES: [family: string, file: string, weight: string, style: string][] = [
+  ['Montserrat', 'montserrat', '300 600', 'normal'],
+  ['Lato', 'lato-300', '300', 'normal'],
+  ['Lato', 'lato-400', '400', 'normal'],
+  ['Lato', 'lato-700', '700', 'normal'],
+  ['Lato', 'lato-300-italic', '300', 'italic'],
+  ['Lato', 'lato-400-italic', '400', 'italic'],
+  ['IBM Plex Mono', 'plex-mono-400', '400', 'normal'],
+  ['IBM Plex Mono', 'plex-mono-500', '500', 'normal'],
+];
+const fonts = (): string =>
+  `<style>\n${FACES.map(
+    ([family, file, weight, style]) =>
+      `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(join(ROOT, 'src/fonts', `${file}.woff2`)).toString('base64')}) format('woff2')}`,
+  ).join('\n')}\n</style>`;
 const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${readFileSync(join(ROOT, 'src/apple-touch-icon.png')).toString('base64')}">`;
 
 /** A whole document: the head lines, the styles, the body and a script. */
@@ -121,8 +137,10 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const headLines = readFileSync(src('head.html'), 'utf8')
     .trimEnd()
     .split('\n')
-    .map((l) => (l.startsWith('<!-- first.ts') ? first : l));
+    .map((l) => (l.startsWith('<!-- first.ts') ? first : l.startsWith('<!-- fonts:') ? fonts() : l));
   if (!headLines.includes(first)) throw new Error('head.html has no <!-- first.ts --> line');
+  if (!headLines.some((l) => l.startsWith('<style>\n@font-face')))
+    throw new Error('head.html has no <!-- fonts: --> line');
   const body = readFileSync(src('page.html'), 'utf8');
   const css = readFileSync(src('styles.css'), 'utf8');
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;

@@ -1959,12 +1959,10 @@ nothing, so it takes no stylesheet), system fonts. It says what the code does: e
 (local storage, IndexedDB); no account, analytics, ads or tracking; Export and Import only the file
 you choose; the sync folder only the folder you pick; Apple Health written (name, notes, rating),
 never read, readable by apps you allow; the watch given practices and bells over Apple's connection;
-no location, microphone or camera; and what does reach the network: the typefaces from Google Fonts,
-and the web host. Questions go to the repository's public issues. Home's ⋯ has **Privacy**, last
+no location, microphone or camera; and what does reach the network: only the web host serving the page
+(the typefaces are carried in the page, src/fonts). Questions go to the repository's public issues. Home's ⋯ has **Privacy**, last
 (Apple's guideline 5.1.1 asks for a link in the app), opening it outside the app (the desktop shell
 and Capacitor's open an https window in the system browser). Words: **Privacy**, one meaning.
-Hole, named: the typefaces come from Google Fonts; kept with the app, the page could say nothing
-reaches the network (Shawn's call).
 
 Reviewed by orin before it was built (approved with changes, all taken: `TIME_OWN`, one list of what
 Time writes; the shell's metadata keys from About's own keys; `sameAbout`; `ratingOf` at the edge,
