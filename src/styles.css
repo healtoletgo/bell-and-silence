@@ -1983,24 +1983,24 @@ body.dragging {
   margin-top: 6px;
 }
 /* sliders: a thin track, light beyond the thumb */
-.sheet input[type="range"] {
+.sheet input[type="range"]:not(.pin) {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
   height: 28px;
   background: none;
 }
-.sheet input[type="range"]::-webkit-slider-runnable-track {
+.sheet input[type="range"]:not(.pin)::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: var(--r-s);
   background: var(--line);
 }
-.sheet input[type="range"]::-moz-range-track {
+.sheet input[type="range"]:not(.pin)::-moz-range-track {
   height: 4px;
   border-radius: var(--r-s);
   background: var(--line);
 }
-.sheet input[type="range"]::-webkit-slider-thumb {
+.sheet input[type="range"]:not(.pin)::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 20px;
   height: 20px;
@@ -2010,7 +2010,7 @@ body.dragging {
   border: 2px solid var(--surface);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
-.sheet input[type="range"]::-moz-range-thumb {
+.sheet input[type="range"]:not(.pin)::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;

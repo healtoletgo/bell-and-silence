@@ -50,5 +50,63 @@ export function pill(o: PillOptions): Pill {
     o.input?.(Number(inp.value));
   });
   inp.addEventListener('change', () => o.change?.(Number(inp.value)));
+  slide(inp, box);
   return { el: box, input: inp };
+}
+
+/**
+ * A range input moved from anywhere on `area` (its pill or row, which it covers): a touch browser
+ * (iOS) moves a range only from its thumb, which a pill hides, so the input takes no presses itself
+ * and the area moves it. A move across takes it to the finger; a tap sets it there; a finger's move
+ * up or down is left to the page (it scrolls, and nothing changes). Keys still move the input.
+ */
+export function slide(inp: HTMLInputElement, area: HTMLElement): void {
+  inp.style.pointerEvents = 'none';
+  area.style.touchAction = 'pan-y';
+  area.addEventListener('pointerdown', (e) => {
+    // a button on the row (its changed dot) is its own
+    if (inp.disabled || e.button !== 0 || (e.target instanceof Element && e.target.closest('button'))) return;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const was = inp.value;
+    // a mouse slides at once; a finger first says which way it means
+    let moving = e.pointerType === 'mouse';
+    let scrolling = false;
+    const to = (x: number): void => {
+      const r = area.getBoundingClientRect();
+      const min = Number(inp.min);
+      const max = Number(inp.max);
+      const u = Math.min(1, Math.max(0, (x - r.left) / (r.width || 1)));
+      inp.value = String(min + u * (max - min));
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const move = (m: PointerEvent): void => {
+      if (m.pointerId !== e.pointerId || scrolling) return;
+      if (!moving) {
+        const dx = Math.abs(m.clientX - x0);
+        const dy = Math.abs(m.clientY - y0);
+        if (Math.max(dx, dy) < 6) return;
+        scrolling = dy > dx;
+        if (scrolling) return;
+        moving = true;
+      }
+      m.preventDefault();
+      to(m.clientX);
+    };
+    const end = (u: PointerEvent): void => {
+      if (u.pointerId !== e.pointerId) return;
+      area.removeEventListener('pointermove', move);
+      area.removeEventListener('pointerup', end);
+      area.removeEventListener('pointercancel', end);
+      if (u.type === 'pointerup' && !scrolling) to(u.clientX);
+      if (inp.value !== was) inp.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    e.preventDefault();
+    inp.focus({ preventScroll: true });
+    area.setPointerCapture(e.pointerId);
+    area.addEventListener('pointermove', move);
+    area.addEventListener('pointerup', end);
+    area.addEventListener('pointercancel', end);
+    if (moving) to(x0);
+  });
 }

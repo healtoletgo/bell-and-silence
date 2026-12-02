@@ -3,6 +3,7 @@
 
 import { $, el } from '../dom.ts';
 import { DEFAULT_SHAPING, type Mallet, measure, type Patch, type ShapingKey } from '../engine/index.ts';
+import { slide } from '../pill.ts';
 import { brightWord, dynamic, fmtMs, fmtS, malletName, minus, noteName, pct } from './format.ts';
 import { changed, liveChanged, measured, onChange, origin, patch } from './state.ts';
 
@@ -381,6 +382,7 @@ function buildControls(): void {
         setControl(c, fromSlider(c, Number(inp.value)), true);
       });
       inp.addEventListener('change', () => changed());
+      slide(inp, row);
       input = inp;
     }
     input.id = id;
