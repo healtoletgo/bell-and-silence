@@ -2,7 +2,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { builtins } from '../src/catalog.ts';
-import { admit, type Bundle, canonical, changes, FORMAT, type Kept, merge, putBack } from '../src/merge.ts';
+import {
+  admit,
+  type Bundle,
+  blobOf,
+  canonical,
+  changes,
+  deviceFile,
+  FORMAT,
+  isBundleName,
+  isFileId,
+  type Kept,
+  merge,
+  mergeKept,
+  putBack,
+} from '../src/merge.ts';
 import type { Obj } from '../src/score/index.ts';
 import * as K from '../src/score/index.ts';
 
@@ -104,4 +118,54 @@ test('Undo after a merge: only what the edit changed goes back; what came in sta
       .sort(),
     ['o:a:Evening', 'o:b:Dawn', 'o:d:Night'],
   );
+});
+
+test('a sync folder: every device that takes in every bundle there ends with the same, in any order', () => {
+  const devices = [1, 2, 3, 4].map((i) => random(i * 31 + 7));
+  const all = devices.reduce(merge);
+  // each device takes the others in, in its own order, some twice
+  for (const [i, own] of devices.entries()) {
+    const others = [...devices.slice(i + 1), ...devices.slice(0, i)].reverse();
+    const seen = [...others, others[0] as Bundle].reduce(merge, own);
+    assert.equal(canonical(seen), canonical(all));
+  }
+  // and a device that writes back what it took in changes nothing for the others
+  assert.equal(canonical(merge(devices[0] as Bundle, all)), canonical(all));
+});
+
+test('a delete on one device stays deleted on all, though the others still hold the thing', () => {
+  const a = bundle([obj('o:a', 10, 'Evening')]);
+  const b = bundle([obj('o:a', 10, 'Evening')]);
+  const aDeleted = bundle([{ id: 'o:a', deleted: 20 }]);
+  for (const order of [
+    [a, b, aDeleted],
+    [aDeleted, b, a],
+    [b, aDeleted, a, b],
+  ])
+    assert.deepEqual(order.reduce(merge).objects, [{ id: 'o:a', deleted: 20 }]);
+});
+
+test("the folder's names: a device's bundle, which files are bundles, which ids name files", () => {
+  assert.equal(deviceFile('d-abc'), 'd-abc.json');
+  assert.ok(
+    isBundleName('d-abc.json') && isBundleName('Bell & Silence 2026-12-01.json') && isBundleName('d-abc 2.json'),
+  );
+  assert.ok(!isBundleName('d-abc.json.crswap') && !isBundleName('files'));
+  assert.ok(isFileId('a1b2C3') && !isFileId('../x') && !isFileId('a/b') && !isFileId(''));
+  assert.deepEqual(
+    mergeKept([obj('o:b', 1), obj('o:a', 1)], []).map((k) => k.id),
+    ['o:a', 'o:b'],
+    'a bundle is written in id order, so the same things are the same text',
+  );
+});
+
+test('a file comes in from the bundle (an export) or from beside it (a sync folder), as its bundle types it', async () => {
+  const inBundle = await blobOf({ type: 'image/jpeg', data: btoa('abc') }, async () => null);
+  assert.equal(inBundle?.type, 'image/jpeg');
+  assert.equal(await inBundle?.text(), 'abc');
+  const besideIt = await blobOf({ type: 'audio/webm;codecs=opus' }, async () => new Blob(['xyz']));
+  assert.equal(besideIt?.type, 'audio/webm;codecs=opus');
+  assert.equal(await besideIt?.text(), 'xyz');
+  assert.equal(await blobOf({ type: 'image/png' }, async () => null), null, 'in neither: missing');
+  assert.equal(await blobOf({ data: 'abc' }, async () => new Blob(['x'])), null, 'no type: not a file');
 });

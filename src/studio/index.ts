@@ -23,6 +23,7 @@ import {
   renderSheet,
 } from './sheet.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
+import { canSync, folderChosen, installSync, syncChosen } from './sync.ts';
 import { exportEverything, importFile } from './transfer.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
@@ -144,7 +145,8 @@ export function installStudio(): void {
   // in; and, where there is Apple Health, the sessions written there (health.ts)
   let homeMore = moreMenu([]);
   $('theme').before(homeMore);
-  const homeMenu = (health: HealthState): void => {
+  let health: HealthState = 'unavailable';
+  const homeMenu = (): void => {
     const items: MenuItem[] = [
       {
         label: 'Export everything',
@@ -165,14 +167,30 @@ export function installStudio(): void {
         title: 'Each session written as mindful minutes',
         can: true,
         checked: health === 'on',
-        run: () => healthChosen(homeMenu),
+        run: () => healthChosen(healthChanged),
+      });
+    if (canSync())
+      items.push({
+        label: 'Sync folder',
+        title: 'Everything kept in step with your other devices, through a folder they share',
+        can: true,
+        checked: folderChosen(),
+        run: syncChosen,
       });
     const next = moreMenu(items);
     homeMore.replaceWith(next);
     homeMore = next;
   };
-  homeMenu('unavailable');
-  installHealth(homeMenu);
+  const healthChanged = (s: HealthState): void => {
+    health = s;
+    homeMenu();
+  };
+  homeMenu();
+  installHealth(healthChanged);
+  installSync(homeMenu, () => {
+    render();
+    if (ui.view === 'home') redrawHome();
+  });
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {

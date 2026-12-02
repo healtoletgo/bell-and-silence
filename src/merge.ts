@@ -20,13 +20,34 @@ export interface Bundle {
   version: number;
   objects: Kept<Obj>[];
   sessions: Kept<Session>[];
-  /** files people added, by their ids: their type, and their bytes in base64 */
+  /** files people added, by their ids: their type, and their bytes */
   assets: Record<string, Asset>;
 }
+/**
+ * A file people added, as a bundle carries it: its type, and its bytes in base64 (a bundle that is
+ * one file: Export); or none, when its bytes lie beside the bundle (a sync folder's files/<id>).
+ */
 export interface Asset {
   type: string;
-  data: string;
+  data?: string;
 }
+
+// ---------- the sync folder's names ----------
+/** A device's bundle in the sync folder: named by the device, which alone writes it. */
+export const deviceFile = (device: string): string => `${device}.json`;
+/** Which of the folder's files are bundles to take in: every .json (another device's, a conflict copy, an export dropped in). */
+export const isBundleName = (name: string): boolean => name.endsWith('.json');
+/** A file as a bundle carries it, as bytes of its type: from the bundle (base64), or from beside it; null when it is in neither, or is no file. */
+export async function blobOf(a: unknown, beside: () => Promise<Blob | null>): Promise<Blob | null> {
+  if (!K.isObj(a) || typeof a['type'] !== 'string') return null;
+  const type = a['type'];
+  if (typeof a['data'] === 'string')
+    return new Blob([Uint8Array.from(atob(a['data']), (c) => c.charCodeAt(0))], { type });
+  const b = await beside();
+  return b ? new Blob([b], { type }) : null;
+}
+/** Whether an id can name a file in the folder as it is (ids are letters and digits; one from elsewhere may not be). */
+export const isFileId = (id: string): boolean => /^[A-Za-z0-9]{1,64}$/.test(id);
 
 /** When it was last written: a thing's `written`, a tombstone's `deleted`; never written, 0. */
 const stamp = (k: Kept<{ written?: number }>): number => (isGone(k) ? k.deleted : (k.written ?? 0));

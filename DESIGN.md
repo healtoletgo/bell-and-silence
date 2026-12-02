@@ -1481,7 +1481,7 @@ review.
 ## The app on phones (2026-11-30)
 Capacitor 9 wraps the site (dist/site) as a native app for iOS (ios/) and Android (android/),
 id `io.github.shawnvincent.bellsilence`, configured in capacitor.config.ts (type-checked and
-linted with the rest). `npm run sync` builds the site and copies it into both (`npm run ios` opens it
+linted with the rest). `npm run wrap` builds the site and copies it into both (`npm run ios` opens it
 on the simulators; see The npm commands); open ios/App/App.xcodeproj in Xcode or android/ in
 Android Studio to sign. The web app is the
 same app: nothing in src knows it is wrapped. Native additions, iOS only so far: the audio session
@@ -1694,15 +1694,15 @@ Reviewed by orin before it was built.
 Platform nouns open the app here; verbs act. **desktop** opens the desktop app (built unpackaged,
 so it has its own name and icon, about 3 s); **ios** readies the iOS project, builds it for the
 Simulator (signed ad hoc), installs and launches it on a paired iPhone and its Apple Watch. Both
-say their time against a one-minute budget. **sync** readies the native projects (the site, the
-watch's built-in bells, Capacitor's sync; `sync ios` or `sync android` for one); it was `native`,
-an adjective in a noun's place. **package** makes every distributable: the desktop installers today.
+say their time against a one-minute budget. **wrap** readies the native projects (the site, the
+watch's built-in bells, Capacitor's sync; `wrap ios` or `wrap android` for one); it was `native`,
+an adjective in a noun's place, then `sync` (until the sync folder took that word, 2026-12-01). **package** makes every distributable: the desktop installers today.
 `ios` brings the Simulator forward. desktop.ts opens, package.ts packages; their shared steps are
 scripts/electron.ts, so there is one way to each. **build**,
 **dev**, **check** (with **typecheck**, **lint**, **test**), **format** and **icons** are unchanged.
 
 ## Language check
-- Words: **ios** (open here, beside desktop), **sync** (Capacitor's own word for the step; replaces
+- Words: **ios** (open here, beside desktop), **wrap** (was sync, Capacitor's word for the step, until the sync folder took it; replaces
   native), **package** (every distributable; replaces `desktop.ts mac|win`).
 - Second paths removed: `desktop.ts mac|win` beside package.
 - Holes: android has no open command; the web has none (build and dev open nothing); iOS and
@@ -1795,8 +1795,8 @@ what the kernel cannot already say.
   (nothing merges in during one synchronous edit). Hole, named: undoing an edit to a thing after a
   merge changed that same thing puts it back as it was before your edit, whole; the merged change
   to it is lost. Holes: iOS's web view ignores a download link,
-  so Export there needs the share sheet (native, not built); a folder sync keeps files as write-once
-  files beside the bundles, not inside them.
+  so Export there needs the share sheet (native, not built). A sync folder keeps files as write-once
+  files beside the bundles, not inside them ("Sync folder").
 ## Recording
 
 - A session begins when a score is played as the whole (Home's play, the editor's Play) and its
@@ -1961,6 +1961,83 @@ the same `merge` over another transport. The brief's Supabase, providers, identi
 enrollment and E2E key design are deferred whole: each brings obligations (in-app account deletion,
 a privacy policy, provider parity, a free tier that pauses) that a local-first app does not need yet.
 
+### Sync folder (built, 2026-12-01)
+
+**What it is.** A folder the person chooses (in iCloud Drive, Dropbox, or anywhere their devices
+share) that every device keeps in step with by merging: no account, no server. Home's ⋯ has **Sync
+folder** (checked while one is chosen), only where a folder can be chosen. Chosen when off: the
+system's folder picker, then a sync at once. Chosen when on: it is let go (unchecked; nothing in the
+folder is touched). To change the folder: off, then on.
+
+**What is in the folder.**
+- `d-<ten base-36>.json`, one per device (the id made once, kept in localStorage; no `:`, which
+  Windows' file names refuse): a bundle, the same form Export everything makes, of everything this
+  device keeps, tombstones included, in id order (the same things are the same text, so an
+  unchanged store writes nothing). Only this device writes its file: no file has two writers.
+- `files/<id>`: each file people added, its bytes as they are. Its type is in the bundles
+  (`assets[id] = {type}`, with no `data`): **a file in a bundle has two forms**, its bytes in base64
+  inside it (a bundle that is one file: Export) or beside it (the folder); taking in reads both
+  (`blobOf`), so an Export everything dropped in the folder brings its files. Write-once: an id is
+  its bytes, so a file already there is not written again, and none is deleted.
+- **Every `.json` in the folder is taken in**, whoever wrote it: other devices', a folder service's
+  conflict copies, an export dropped in. One that is not a bundle is left alone; one from a newer
+  version is skipped, and said once.
+
+**sync** (`src/studio/sync.ts`, the one verb): take in each bundle whose size or time changed since
+this device last saw it (all at launch), its own too, exactly as Import does (`takeIn`, the one way:
+files kept by id, objects through `merge` and the gate, sessions through `mergeIn`); then copy out
+each file the folder has not; then write this device's bundle when it is not what is kept (written
+whole: the browser writes a swap file and moves it into place on close, so none is read
+half-written). When: on choosing, at launch, when the app comes back, when it is put away, and each
+minute while in front; one at a time (asked while one runs, one more runs after it). Nothing is
+said but a name given way ("Evening became Evening 2.", Import's words) and a failure.
+
+**Where.** One path: the File System Access API (`showDirectoryPicker`; the folder's handle kept in
+IndexedDB, `bellsilence-folder`): Chrome, Edge and the desktop app (Electron is Chromium). The
+desktop shell answers the page's permission checks yes (as Electron does by default for the rest),
+so the folder stays allowed across launches, and lets the page into iCloud Drive (which lives in
+~/Library, otherwise kept from pages); nothing in src knows. In Chrome after a restart the
+permission must be asked with a press: the item stays checked, and the first click or key asks (Chrome's
+own prompt; "Allow on every visit" ends that); refused, the folder is let go.
+
+**Privacy.** Sessions are the app's own records and go; nothing read from Apple Health is kept, so
+nothing of Health reaches the folder.
+
+**Language check**
+- Words: **Sync folder** (UI) and **sync** (code), one meaning: keeping in step through the folder.
+  The npm command that readies the native projects, which was `sync`, is now **wrap**. **device**
+  (code: one install, whose file it is). **take in** (`takeIn`: what Import and sync share). Kept:
+  bundle, merge, tombstone, written, Import, Undo, file. Rejected: round.
+- Kinds: none new. A device's file is a bundle (the file kind Export makes); a folder file is a kept
+  file under its id.
+- Kernel: none new: sync is Import repeated over a folder; `merge` and the gate unchanged.
+- Second paths removed: Import's own taking-in is `takeIn`, which sync calls; Undo's whole-store
+  snapshot (see Records). Named, allowed: a file's two forms in a bundle (inside, beside).
+- Holes: closed: Undo after a merge. Named: no sync folder on iOS (no signing team, so no iCloud
+  entitlement; and its web view has no folder picker), nor in Safari or Firefox (no File System
+  Access): Export and Import there. Files are never deleted from the folder. A device's file is
+  rewritten whole (it grows with the sessions; split by year if it must). A device no longer used
+  leaves its file (harmless: taking it in again changes nothing). A sync started as the app is put
+  away may not finish (the next launch's covers it). A session's notes written on two devices: the
+  later write wins whole (as Import). A file named by a thing but in no bundle's folder stays
+  missing (as Import).
+
+Reviewed by orin before it was built (approved with nine changes, all taken: sync the one word and
+`npm run wrap`; no "round"; `d-` not `d:`; the type in the bundle, not the path; takeIn the one way;
+Undo as its own commit; one sync at a time; the press after a restart; a file's two forms named and
+tested).
+
+Build review (orin), fixes taken: a bundle is read again until every file it names has reached
+the folder (a service may deliver the bundle first); a bundle is read only when its size or time
+changed, and only files not kept here are read; one tab syncs at a time (Web Locks: tabs share a
+device's file); a folder moved, deleted or no longer allowed is let go and said once; this device's
+file missing is written again; what was seen is of the folder now (forgotten on choosing); the
+press that may ask is a click or a key, asked again if refused as no press; a press answered after
+the folder was let go does nothing; `bundleOf` makes Export's bundle and the folder's (files inside
+or beside, in id order both); the desktop shell allows only file-system checks; `folderChosen`.
+Kept, with reason: the folder's names (`deviceFile`, `isBundleName`, `isFileId`) stay in merge.ts
+beside the bundle's form, which is pure and tested; sync.ts reads the store.
+
 ## Where this departs from the brief, and why
 
 - **Cut:** streaks (they are a debt); a calendar grid (a second view of the same data); the
@@ -1969,7 +2046,7 @@ a privacy policy, provider parity, a free tier that pauses) that a local-first a
   its own row); Placement/anchor (the duration law); the performed-event journal (`realize`); health
   import into storage (read-through); the server.
 - **Deferred:** the drag ruler and snapping (placing is timestamp-first, then the ruler calls the
-  same placing); continuous zoom (four scales first); Android health; sync.
+  same placing); continuous zoom (four scales first); Android health.
 - **Kept, decided:** a position under a minute keeps its colon (`0m:08s`): the brief's table shows
   `8s`, but its own rule says the colon is what tells a position from a duration. A range is typed
   with a dash and drawn with an arrow, as it already is (`20–30m` shows `20 → 30m`); dates too

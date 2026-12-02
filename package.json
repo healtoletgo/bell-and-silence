@@ -16,7 +16,7 @@
     "format": "biome check --write --error-on-warnings .",
     "test": "node --test \"tests/**/*.test.ts\"",
     "check": "node scripts/check.ts",
-    "sync": "node scripts/sync.ts",
+    "wrap": "node scripts/wrap.ts",
     "ios": "node scripts/ios.ts",
     "desktop": "node scripts/desktop.ts",
     "package": "node scripts/package.ts",

@@ -1,4 +1,4 @@
-// Open it on the iPhone and the Apple Watch: readies the iOS project (sync.ts ios), builds it for
+// Open it on the iPhone and the Apple Watch: readies the iOS project (wrap.ts ios), builds it for
 // the Simulator (signed ad hoc, so its entitlements apply: the watch's mindfulness session needs
 // them), installs the app on a paired iPhone simulator and the watch app on its watch, and launches
 // both, and brings the Simulator forward. The pair: the first whose two are booted, else the first
@@ -15,7 +15,7 @@ const t0 = performance.now();
 const run = (cmd: string, args: string[]): string =>
   execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 });
 
-execFileSync(process.execPath, [join(ROOT, 'scripts/sync.ts'), 'ios'], { stdio: 'inherit', cwd: ROOT });
+execFileSync(process.execPath, [join(ROOT, 'scripts/wrap.ts'), 'ios'], { stdio: 'inherit', cwd: ROOT });
 
 // the pair
 interface Device {

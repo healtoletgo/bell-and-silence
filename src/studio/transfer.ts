@@ -1,9 +1,10 @@
 // Export and Import: what is kept, carried out as one file and merged back in (merge.ts). Export
 // everything (Home's ⋯), Export definition (any thing's ⋯: it, and what it uses), and Import (Home's
-// ⋯: any such file, or a bell file of old). A bell exports its sound too (bells/files.ts).
+// ⋯: any such file, or a bell file of old). A bell exports its sound too (bells/files.ts). Taking a
+// bundle in (takeIn) is shared with the sync folder (sync.ts), and so is making one (bundleOf).
 import { parsePatchFile } from '../bells/files.ts';
 import { base64Of, el, fail, saveFile, toast } from '../dom.ts';
-import { type Bundle, FORMAT, isGone, type Kept, merge } from '../merge.ts';
+import { type Bundle, blobOf, canonical, FORMAT, isGone, type Kept, merge, mergeKept, type Rename } from '../merge.ts';
 import type { Obj } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { everything, mergeIn } from '../time/db.ts';
@@ -14,10 +15,27 @@ import { render } from './ui.ts';
 
 // ---------- out ----------
 const toBase64 = async (b: Blob): Promise<string> => base64Of(new Uint8Array(await b.arrayBuffer()));
-async function bundleOf(objects: Kept<Obj>[], sessions: Kept<Session>[], files: Map<string, Blob>): Promise<Bundle> {
+/**
+ * A bundle of these things, in id order (the same things are the same text), and these files: inside
+ * it (base64: a bundle that is one file) or, `beside`, only their types (a sync folder's: their
+ * bytes lie beside it).
+ */
+export async function bundleOf(
+  objects: Kept<Obj>[],
+  sessions: Kept<Session>[],
+  files: Map<string, Blob>,
+  beside = false,
+): Promise<Bundle> {
   const assets: Bundle['assets'] = {};
-  for (const [id, b] of files) assets[id] = { type: b.type, data: await toBase64(b) };
-  return { format: FORMAT, version: VERSION, objects, sessions, assets };
+  for (const [id, b] of [...files].sort(([x], [y]) => (x < y ? -1 : 1)))
+    assets[id] = beside ? { type: b.type } : { type: b.type, data: await toBase64(b) };
+  return {
+    format: FORMAT,
+    version: VERSION,
+    objects: mergeKept(objects, []),
+    sessions: mergeKept(sessions, []),
+    assets,
+  };
 }
 const save = (name: string, b: Bundle): Promise<void> =>
   saveFile(`${name}.json`, new Blob([JSON.stringify(b)], { type: 'application/json' }));
@@ -90,6 +108,12 @@ async function importText(text: string): Promise<void> {
     mutate(() => keepBell(p, K.freeName(S, 'bell', p.bell.name || 'Bell')), `Imported ${p.bell.name || 'the bell'}.`);
     return;
   }
+  const t = await takeIn(bundleFrom(x));
+  toast(said(t.objects, t.sessions, t.files, t.renames));
+}
+/** A bundle as a file has it (parsed), read as this version keeps one: it throws when it is not one, or is newer. */
+export function bundleFrom(x: Record<string, unknown>): Bundle {
+  if (x['format'] !== FORMAT) throw new Error('it is not a Bell & Silence file');
   const version = x['version'];
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
     throw new Error('it does not say which version made it');
@@ -101,31 +125,58 @@ async function importText(text: string): Promise<void> {
   );
   // a stamp that is not a time would break the order merge keeps: it is no stamp
   for (const o of Object.values(live)) if (!Number.isFinite(o.written)) delete o.written;
-  const incoming: Bundle = {
+  return {
     format: FORMAT,
     version,
     objects: [...Object.values(live), ...list.filter(isTombstone)],
     sessions: (Array.isArray(x['sessions']) ? (x['sessions'] as unknown[]) : []).filter(isSessionKept),
     assets: K.isObj(x['assets']) ? (x['assets'] as Bundle['assets']) : {},
   };
-  // files first: what comes in names them
+}
+/** What taking a bundle in brought: your things it changed, the sessions and files new here, and the names given way. */
+export interface TakenIn {
+  objects: Obj[];
+  sessions: number;
+  files: number;
+  renames: Rename[];
+  /** whether anything kept here changed (a deleting too, which the counts leave out) */
+  changed: boolean;
+}
+/**
+ * Take a bundle in (Import, and a sync): its files kept by id, its objects merged
+ * with yours through the one gate, its sessions merged one by one against what is kept here.
+ */
+export async function takeIn(
+  incoming: Bundle,
+  beside: (id: string) => Promise<Blob | null> = async () => null,
+): Promise<TakenIn> {
+  // files first: what comes in names them. In the bundle (base64), or beside it (a sync folder's)
   let files = 0;
   for (const [id, a] of Object.entries(incoming.assets)) {
-    if (!K.isObj(a) || typeof a.data !== 'string' || typeof a.type !== 'string') continue;
-    const bytes = Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0));
-    if (await keepFileAs(id, new Blob([bytes], { type: a.type }))) files++;
+    const blob = await blobOf(a, () => beside(id));
+    if (blob && (await keepFileAs(id, blob))) files++;
   }
-  // objects: the merge of yours and theirs, taken in through the one gate
+  // objects: the merge of yours and theirs, taken in through the one gate (only when it changes them)
   const mine = keptObjects();
   const merged = merge({ format: FORMAT, version: VERSION, objects: mine, sessions: [], assets: {} }, incoming);
-  const before = new Map(mine.map((k) => [k.id, JSON.stringify(k)]));
-  const changed = merged.objects.filter((k) => !isGone(k) && before.get(k.id) !== JSON.stringify(k)) as Obj[];
-  const renames = takeMerged(merged.objects);
-  // sessions: each by id against what is kept here, tombstones too: the later stays
+  const before = new Map(mine.map((k) => [k.id, canonical(k)]));
+  const objects = merged.objects.filter((k) => !isGone(k) && before.get(k.id) !== canonical(k)) as Obj[];
+  const same = merged.objects.length === mine.length && merged.objects.every((k) => before.get(k.id) === canonical(k));
+  const renames = same ? [] : takeMerged(merged.objects);
+  // sessions: each by id against what is kept here, tombstones too: the later stays (only those that differ are tried)
+  const kept = new Map((await everything()).map((k) => [k.id, canonical(k)]));
   let sessions = 0;
-  for (const s of incoming.sessions) if ((await mergeIn(s)) && !isGone(s)) sessions++;
-  toast(said(changed, sessions, files, renames));
+  let changed = !same || files > 0;
+  for (const s of incoming.sessions)
+    if (kept.get(s.id) !== canonical(s) && (await mergeIn(s))) {
+      changed = true;
+      if (!isGone(s)) sessions++;
+    }
+  return { objects, sessions, files, renames, changed };
 }
+/** The names a merge gave way, in words: "Evening became Evening 2." (Import says them, and a sync). */
+export const renamed = (renames: readonly { from: string; to: string }[]): string =>
+  renames.map((r) => `${r.from} became ${r.to}.`).join(' ');
 /** What an Import brought, in words: "Merged 12 sessions and 3 practices. Evening became Evening 2." */
 function said(
   objs: readonly Obj[],
@@ -150,5 +201,5 @@ function said(
   const what = parts.length
     ? `Merged ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`
     : 'Nothing new in it.';
-  return [what, ...renames.map((r) => `${r.from} became ${r.to}.`)].join(' ');
+  return renames.length ? `${what} ${renamed(renames)}` : what;
 }
