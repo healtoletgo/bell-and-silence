@@ -151,6 +151,9 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   writeFileSync(join(DIST, 'site', '.nojekyll'), '');
   mkdirSync(join(DIST, 'site', 'privacy'), { recursive: true });
   writeFileSync(join(DIST, 'site', 'privacy', 'index.html'), readFileSync(src('privacy.html'), 'utf8'));
+  // a throwaway test of local WebRTC from the public site (spike/rtc.html); goes when sync is built
+  mkdirSync(join(DIST, 'site', 'spike', 'rtc'), { recursive: true });
+  writeFileSync(join(DIST, 'site', 'spike', 'rtc', 'index.html'), readFileSync('spike/rtc.html', 'utf8'));
   await buildGuide(headLines, css, body, virtualWorker);
   return { ms: performance.now() - t0, bytes: Buffer.byteLength(fragment) };
 }
