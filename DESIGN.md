@@ -2165,6 +2165,141 @@ or beside, in id order both); the desktop shell allows only file-system checks; 
 Kept, with reason: the folder's names (`deviceFile`, `isBundleName`, `isFileId`) stay in merge.ts
 beside the bundle's form, which is pure and tested; sync.ts reads the store.
 
+
+### Devices (design, 2026-12-02): replaces the sync folder
+
+**What it is.** Your copies of Bell & Silence keep in step by meeting on the same network: no
+server, no account, no folder, nothing stored anywhere but your devices (and Apple Health, if
+chosen). You are in one place at a time, so meeting is enough: the phone that went on retreat
+catches up when it is home with the Mac. The sync folder, its picker and its files are deleted.
+
+**Native and browser, one exchange.**
+- A **native** device (the desktop app; the iPhone and iPad app) listens on the local network,
+  says it is there (Bonjour, `_bellsilence._tcp`; the instance name is its device id, the TXT
+  record only `{v}`, the store's VERSION: nothing readable about you), finds the others, and syncs
+  with each it finds, by itself: when one appears, when the app comes to the front, a few seconds
+  after something is kept, and each minute while in front. Only while the app is open: a closed or
+  backgrounded app is simply absent.
+- A **browser** (the official site, https) cannot listen and may not reach a local address
+  (Safari forbids it, WebRTC too: tested 2026-12-02 on iOS 26.6). It reaches a native device
+  through a window that device serves (`http://<IPv4>:<port>/window`): the page opens it on a press,
+  hands it the exchange, the window carries it to its own device (same origin, plain HTTP, allowed)
+  and back, and closes (tested: 1 MB each way in 1.8 s on an iPhone). So in a browser, sync is a
+  press: **Sync** in Home's ⋯ (and only there), shown once this browser knows a native device. The
+  browser keeps its data where it always has (the official site); there is no second copy.
+- One native device met is enough: natives sync among themselves, so what a browser gave one
+  reaches the rest. The watch is unchanged (it goes through its phone).
+
+**The exchange** (`sync`, the one verb; the same for both). Two requests, each an HTTP POST to the
+other device's `/sync`, each body sealed (below), each carrying `version` and `devices` (every
+device the sender knows, itself first):
+1. The caller sends `{version, devices, have}`. `have` is a **digest**: each of its things' and
+   sessions' ids (tombstones included) → SHA-256 of `canonical(k)`, first 16 bytes; and its files'
+   ids. The callee answers `{version, devices, give, want}`: `give` is a bundle (Export's form,
+   files inside) of what the caller lacks or holds differently; `want` the **ids** the callee lacks
+   or holds differently.
+2. The caller takes `give` in (`takeIn`, as Import does) and sends `{version, devices, give}` with
+   what was wanted; the callee takes it in.
+Differing hashes are sent both ways and `merge` decides, the same way on both (commutative,
+idempotent, later wins, tombstones win), so no exchange loses a change and a replayed or repeated
+one changes nothing. `digest` and `lacking(bundle, have) → {give, want}` are pure, in merge.ts.
+- **Versions differ:** the newer device takes from the older (it can read it) and gives nothing;
+  the older says once "Another of your devices has a newer Bell & Silence; update this one to sync
+  with it."
+- **Size:** files are given up to a budget per exchange (8 MB); the rest stay wanted and come next
+  time, so it still converges.
+
+**Devices are kept like everything else.** A device record `{id, name, kind, addresses, met}`:
+`kind` is only its icon (computer, phone, tablet, browser); whether it can be called is whether it
+has addresses (IPv4 and port); `met` is the latest time any of your devices finished an exchange
+with it, and plays `written`'s part: the lists in `devices` combine by `mergeKept`, the one merge
+(and tombstones are there for forgetting, later). Names are the system's (the computer's name;
+"iPhone"; "Safari on iPhone"), not edited.
+
+**Your devices share one key.** Every body is sealed with it: AES-256-GCM (WebCrypto, in the page
+on every device) with a random 96-bit IV each time. A body that does not open is refused, quietly.
+Nothing more: a replay can only re-offer what merge already holds.
+
+**Joining.** In **Devices** a native device shows a QR code: an address on the official site,
+`https://…/#join=<its IPv4 addresses, port, id, token>`, the token 128 random bits, living two
+minutes, used once. The device showing it makes the key if it has none. Whatever scans it calls the
+device shown, the first exchange sealed with HKDF(token): if one side has the key, it gives it to
+the other; if both have different keys, it is refused, said once. The device shown lists the
+newcomer at once ("Safari on iPhone joined"), so a stranger who joined is seen.
+- A phone or tablet's camera opens the link in its browser: that browser joins (one press, which
+  opens the window).
+- The iPhone or iPad app joins with its own **Scan** (in Devices).
+- A browser whose storage was cleared, or whose remembered addresses all fail, scans again.
+
+**Addresses.** Natives find each other by Bonjour each time. A native listens on one named port
+(8742; the next free one only if it is taken), so a browser's remembered addresses survive a
+restart. A browser opens the window at the address met most recently; if it has not answered in
+four seconds, the page navigates the same window to the next (a navigation, not a new window).
+
+**The window, hardened.** `/window` is a fixed page with a strict CSP, and the shell serves nothing
+else but `/sync`. The window takes messages only from the official origin and posts only to it; the
+page takes answers only from the window it opened (`event.source`); the window keeps nothing. The
+page opens it synchronously in the press, before any await. `/sync` sends no CORS headers and
+refuses a body over a cap (64 MB) before opening it.
+
+**Devices** (Home's ⋯, where Sync folder was): your devices, this one first, each with its icon,
+name, and when it was last met (drawn, as Home draws time). On a native: the QR code to scan, and on
+the iPhone and iPad app **Scan**. On a browser: how to add one (scan a native device's QR code).
+
+**Where it lives.** All of it (digest, exchange, sealing, joining, Devices) is page code
+(`src/studio/devices.ts`, replacing `sync.ts`), the same on every device; the window is its
+`carrier` in code. A native shell gives the page one interface, `Shell { say, find, serve, post }`
+(say and find: Bonjour; serve: `/window` and `/sync`, each request handed to the page and its answer
+returned; post: an HTTP POST to another native, which a page may not make), reached only through
+native.ts, the one boundary: the Capacitor plugin implements it, and an Electron preload
+(`contextBridge`) the same shape. Electron: Node's http and a pure-JS mDNS. iOS: Network.framework
+(`NWListener`, `NWBrowser`), with `NSLocalNetworkUsageDescription`, `NSBonjourServices` and
+`NSCameraUsageDescription`.
+
+**Privacy.** Nothing leaves your devices but to your devices, sealed. The key is kept on each
+device (IndexedDB; the system keychain later). The privacy page says so, and drops the folder.
+
+**Order.** (1) `digest`, `lacking`, seal and open, and the exchange against an injected carrier,
+tested in `node:test` with two bundles; (2) `Shell`, the Electron preload, Devices: desktop ↔
+desktop; (3) the window, hardened, browser ↔ desktop on an iPhone, and in the same commit the
+folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`'s and `takeIn`'s
+`beside` (a file in a bundle has one form again: inside it), the `bellsilence-folder` database
+(deleted at launch), the test page (`spike/`); (4) the iOS shell and Scan (first checking
+`crypto.subtle` in the Capacitor page).
+
+**Language check**
+- Words: **Devices** (UI; `device` is already the code's word for one install), **Sync** (UI, a
+  browser's press, in ⋯ only; `sync` the code's one verb, now keeping in step with your devices),
+  **join** (code and prose; the URL's `#join`), **Scan**, **key**, **token**, **met**, **digest**
+  (`have`), **native** and **browser** (prose only, not a field), **carrier** (code: the window; the
+  path stays `/window`), **address** (IPv4 and port). Kept: bundle, merge, take in, tombstone,
+  device, written. Gone: Sync folder, set. Rejected: network, gateway, peer, participant, household,
+  pair, pairing, add (as a verb), code (for the QR: "QR code").
+- Kinds: none new in the store; device records join the kept forms, merged by `mergeKept`. Message
+  forms: four: digest (`have`), ids (`want`), bundle (`give`, the existing file kind), device records
+  (`devices`).
+- Kernel: none new: sync is Import over a connection; `merge`, `mergeKept`, `takeIn` and the gate
+  unchanged; `digest` and `lacking` are pure beside them.
+- Second paths: one exchange for both; one way to join (the QR code); one `Shell` boundary for both
+  shells; Sync in one place.
+- Holes: closed: sync on iOS and in Safari and Firefox (the folder's holes). Named: a browser syncs
+  only on a press; one key (zero-one-infinity broken: the unified form, later, is a list of keys,
+  the newest sealing, any opening, the newest handed on, which covers both "Start over" and two sets
+  meeting); a device cannot be forgotten, and a stolen one keeps the key; someone who recorded the
+  joining traffic and later sees a photo of the QR code learns the key (closing it takes ECDH); two
+  natives without a camera between them cannot join (copy the link); the iPhone app and Safari on
+  the same iPhone cannot sync (one is always in the background); the window tested only in iOS
+  Safari (desktop Chrome's Local Network Access and HTTPS-First, and Firefox's HTTPS-Only, are
+  unverified); the firewall prompt on macOS and Windows; Android's shell later; networks that keep
+  devices apart (they catch up at home); a native in the background is absent.
+
+Reviewed by orin before it was built: approved with fourteen changes, all taken (no freshness
+window or seen cache; no `set` in Bonjour; `devices` in every message, one shape; device records
+merged by `mergeKept` on `met`; `kind` only the icon; four message forms, the hash named, `digest`
+and `lacking` pure; join the one word, `carrier` in code; a named port, IPv4; the version rule; one
+`Shell` boundary; the window hardened; who makes the key and the token's strength; the holes named;
+a give's budget, and the folder's subtractions in the step that ships the window).
+
 ## Where this departs from the brief, and why
 
 - **Cut:** streaks (they are a debt); a calendar grid (a second view of the same data); the
