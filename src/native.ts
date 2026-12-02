@@ -6,7 +6,9 @@
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
-// - mindful(session, samples): a session as Apple Health keeps it, its whole set ([]: gone); with
+// - mindful(session, samples, about): a session as Apple Health keeps it, its whole set ([]: gone),
+//   each sample saying its name and notes; mindfulAbout(session, about): those said again on what is
+//   still there; with
 //   health() (can it be written: 'unavailable', 'ask', 'on', 'off') and connectHealth() (ask once)
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
 //   player decides (it does nothing when the session is already so, done, or closed); and
@@ -19,7 +21,7 @@ import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
-import type { Mindful } from './time/session.ts';
+import type { About, Mindful } from './time/session.ts';
 import { watchKey, watchWav } from './watch-sound.ts';
 
 /** The session, as the player has it: where it is (seconds) of how long. */
@@ -55,7 +57,8 @@ interface NativePlugin {
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
-  mindful(o: { session: string; samples: Mindful[] }): Promise<void>;
+  mindful(o: { session: string; about?: About; samples: Mindful[] }): Promise<void>;
+  mindfulAbout(o: { session: string; about: About }): Promise<void>;
   health(): Promise<{ state: HealthState }>;
   connectHealth(): Promise<{ state: HealthState }>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
@@ -77,9 +80,13 @@ export const healthState = async (): Promise<HealthState> => (plugin ? (await pl
 /** Ask the person, once (Apple Health's own sheet): write mindful sessions, read nothing. */
 export const connectHealth = async (): Promise<HealthState> =>
   plugin ? (await plugin.connectHealth()).state : 'unavailable';
-/** A session as Apple Health keeps it: its whole set of samples ([]: it is gone). Done once written. */
-export const mindful = async (session: string, samples: Mindful[]): Promise<void> => {
-  await plugin?.mindful({ session, samples });
+/** A session as Apple Health keeps it: its whole set of samples, each saying what it was ([]: it is gone, and says nothing). Done once written. */
+export const mindful = async (session: string, samples: Mindful[], about?: About): Promise<void> => {
+  await plugin?.mindful(about ? { session, about, samples } : { session, samples });
+};
+/** What a session says, said again on its samples still in Health (one deleted there stays deleted). */
+export const mindfulAbout = async (session: string, about: About): Promise<void> => {
+  await plugin?.mindfulAbout({ session, about });
 };
 
 /** The session changed (or was left: null). */

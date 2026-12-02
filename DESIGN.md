@@ -1929,11 +1929,14 @@ sessions; nothing is read), then every session already played is written, once; 
 says where the choice is changed (Settings › Health), since the app cannot change it. A session is
 written once it is final: one mindful sample per stretch of a second or more (what played, without
 its pauses; `mindfulOf`), each named `${session}:${i}` (its sync identifier) and carrying its
-session, so the session's samples are found again. One message to the shell, `mindful(session,
+session (so the session's samples are found again), what played (its name) and its notes, which
+Health shows with each sample (and any app allowed to read mindful minutes can read); a rating, when
+there is one, goes with them. One message to the shell, `mindful(session,
 samples)`: the session's whole set replaces what was written of it, and `[]` is its deleting. One
 place sends it (health.ts): every session kept is heard with what was kept before, and only a
-session newly final, or with more stretches, or deleted, is sent; a note, a rename, a checkpoint
-are not, so a sample deleted in Health stays deleted (unless its session is resumed and gains a
+session newly final, or with more stretches, or deleted, is sent; a checkpoint is not; notes
+changed are said again only on the samples still there (`mindfulAbout(session, about)`, its own
+message), so a sample deleted in Health stays deleted (unless its session is resumed and gains a
 stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
 ends in a pocket) is kept and sent again when the app is back; the item's state is asked again then
 and on each choosing (it can change in Settings). Sessions merged in by Import are written too.

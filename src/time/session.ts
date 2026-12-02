@@ -145,6 +145,12 @@ export const startedAt = (s: Session): number => s.stretches[0]?.wall ?? s.writt
 /** Whether a position was played: within a stretch (what End skipped, or what came after a stop, was not). */
 export const playedAt = (s: Session, pos: number): boolean => s.stretches.some((x) => pos >= x.at && pos <= x.to);
 
+/** What a session's samples say of it in Apple Health: what played, and its notes. */
+export interface About {
+  name: string;
+  notes?: string;
+}
+export const aboutOf = (s: Session): About => (s.notes ? { name: s.name, notes: s.notes } : { name: s.name });
 /** A sample of mindful time, as Apple Health keeps it: its own id, from, to (ms). */
 export interface Mindful {
   id: string;

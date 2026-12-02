@@ -1,46 +1,53 @@
 // Apple Health: each session, once final, written as mindful minutes (native.ts mindful); a session
 // deleted, its minutes gone. Written in one place: what is kept is heard, with what was kept before,
-// and only what changes what Health holds is sent (a note written, a rename, a checkpoint are not):
-// a session newly final, or with stretches it did not have, or deleted. A write Health refuses (the
+// and only what changes what Health holds is sent (a checkpoint is not): a session newly final, or
+// with stretches it did not have, or deleted, as its whole set; its notes changed, said again on what
+// is still in Health (a sample deleted there stays deleted). A write Health refuses (the
 // phone locked, as when a session ends in a pocket) is kept to send again when the app is back.
 // Nothing is read from Health yet. DESIGN.md, "Health".
 import { fail, toast } from '../dom.ts';
-import { connectHealth, type HealthState, healthState, mindful } from '../native.ts';
+import { connectHealth, type HealthState, healthState, mindful, mindfulAbout } from '../native.ts';
 import { everything, onKept } from '../time/db.ts';
 import * as T from '../time/session.ts';
 
-/** Sessions whose writing Health refused, to send again: kept across launches. */
-const PENDING = 'bellsilence.health.pending';
-const pending = (): Set<string> => new Set(JSON.parse(localStorage.getItem(PENDING) ?? '[]') as string[]);
-const setPending = (ids: Set<string>): void => {
-  if (ids.size) localStorage.setItem(PENDING, JSON.stringify([...ids]));
+/** Sessions whose writing Health refused, to send again, and what was refused: the whole set, or
+ * only what it says (the whole set wins: it says it too). Kept across launches. */
+type Owed = 'set' | 'about';
+const PENDING = 'bellsilence.health.owed';
+const owed = (): Map<string, Owed> =>
+  new Map(Object.entries(JSON.parse(localStorage.getItem(PENDING) ?? '{}') as Record<string, Owed>));
+const setOwed = (m: Map<string, Owed>): void => {
+  if (m.size) localStorage.setItem(PENDING, JSON.stringify(Object.fromEntries(m)));
   else localStorage.removeItem(PENDING);
 };
-/** What Health is to hold of a kept session: its samples, or none (deleted, or not final). */
-const samplesOf = (k: T.Kept): T.Mindful[] => (T.isTombstone(k) ? [] : T.mindfulOf(k));
 
-/** Send a session's set; refused, keep it to send again. Whether it was written. */
-async function send(id: string, samples: T.Mindful[]): Promise<boolean> {
+/** Send what a kept session is to Health (`what`: its whole set, or what it says); one still owed
+ * its whole set is sent whole. Refused, it is owed. Whether it was written. */
+async function send(k: T.Kept, what: Owed): Promise<boolean> {
+  const was = owed().get(k.id);
+  const whole = what === 'set' || was === 'set';
   try {
-    await mindful(id, samples);
-    const p = pending();
-    if (p.delete(id)) setPending(p);
+    if (T.isTombstone(k)) await mindful(k.id, []);
+    else if (whole) await mindful(k.id, T.mindfulOf(k), T.aboutOf(k));
+    else await mindfulAbout(k.id, T.aboutOf(k));
+    const m = owed();
+    if (m.delete(k.id)) setOwed(m);
     return true;
   } catch {
     // quiet: Health refuses while the phone is locked; sent again when the app is back
-    setPending(pending().add(id));
+    setOwed(owed().set(k.id, whole ? 'set' : 'about'));
     return false;
   }
 }
 /** Send again what Health refused before; a refusal now (the app in front) is said. */
 async function retry(): Promise<void> {
-  const ids = pending();
-  if (!ids.size) return;
+  const m = owed();
+  if (!m.size) return;
   const kept = new Map((await everything()).map((k) => [k.id, k]));
   const sent: boolean[] = [];
-  for (const id of ids) {
+  for (const [id, what] of m) {
     const k = kept.get(id);
-    sent.push(await send(id, k ? samplesOf(k) : []));
+    sent.push(await send(k ?? { id, deleted: Date.now() }, what));
   }
   const refused = sent.filter((w) => !w).length;
   if (refused) fail('write to Apple Health', new Error(`${refused} session${refused === 1 ? '' : 's'} not written`));
@@ -55,7 +62,10 @@ export function installHealth(changed: (s: HealthState) => void): void {
       !T.isTombstone(k) &&
       k.how !== null &&
       (!before || before.how === null || before.stretches.length < k.stretches.length);
-    if (deleted || grew) send(k.id, samplesOf(k)).catch((err: unknown) => fail('write to Apple Health', err));
+    // only its notes changed: what is still in Health says them
+    const noted = !T.isTombstone(k) && k.how !== null && !!before && before.how !== null && before.notes !== k.notes;
+    if (deleted || grew || noted)
+      send(k, deleted || grew ? 'set' : 'about').catch((err: unknown) => fail('write to Apple Health', err));
   });
   const look = (): void => {
     healthState()
@@ -92,7 +102,7 @@ export function healthChosen(changed: (s: HealthState) => void): void {
     changed(s);
     if (s !== 'on') return;
     const all = (await everything()).filter((k): k is T.Session => !T.isTombstone(k) && k.how !== null);
-    const written = await Promise.all(all.map((x) => send(x.id, T.mindfulOf(x))));
+    const written = await Promise.all(all.map((x) => send(x, 'set')));
     const refused = written.filter((w) => !w).length;
     toast(
       refused
