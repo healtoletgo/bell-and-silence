@@ -163,15 +163,6 @@ export function assetsNamed(x: unknown): string[] {
   for (const m of JSON.stringify(x).matchAll(/"asset:([A-Za-z0-9]+)"/g)) if (m[1]) found.add(m[1]);
   return [...found];
 }
-/** The ids of the kept files. */
-export async function keptIds(): Promise<Set<string>> {
-  const d = await db();
-  return new Promise((res, rej) => {
-    const r = d.transaction('files').objectStore('files').getAllKeys();
-    r.onsuccess = () => res(new Set(r.result.filter((k): k is string => typeof k === 'string')));
-    r.onerror = () => rej(r.error);
-  });
-}
 /** Kept files by id (all of them, or these): what Export carries. */
 export async function keptFiles(ids?: readonly string[]): Promise<Map<string, Blob>> {
   const d = await db();

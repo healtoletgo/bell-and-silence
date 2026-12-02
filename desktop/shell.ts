@@ -15,9 +15,9 @@ const PORT = 8742;
 const CAP = 64 * 1024 * 1024;
 /** How long a request waits for the page's answer, or another device's. */
 const WAIT_MS = 30_000;
-/** The window's own policy: its one inline script, a fetch to its own origin, nothing else. */
+/** The window's own policy: its one inline script (inline, not hashed: the page hands it over, and only the official origin is written into it), a fetch to its own origin, nothing else. */
 const CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 /** How long another device has to take a connection: one asleep or gone is passed over quickly. */
 const CONNECT_MS = 4000;

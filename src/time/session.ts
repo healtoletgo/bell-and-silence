@@ -42,7 +42,7 @@ export const RATINGS = [1, 2, 3, 4, 5] as const;
 export type Rating = (typeof RATINGS)[number];
 /** The most a rating can be: a rating is 1 to this. */
 export const RATING_MAX = RATINGS.length;
-/** A rating as read from anywhere (a file, a folder): an integer 1 to RATING_MAX, else none. */
+/** A rating as read from anywhere (a file, another device): an integer 1 to RATING_MAX, else none. */
 export const ratingOf = (x: unknown): Rating | undefined =>
   typeof x === 'number' && Number.isInteger(x) && x >= 1 && x <= RATING_MAX ? (x as Rating) : undefined;
 /** What Time writes of a session, its own (what you say about it); the player writes the rest. */

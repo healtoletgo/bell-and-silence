@@ -124,7 +124,7 @@ test('rating: set, changed, cleared; what the player writes keeps it; Health hea
   assert.equal(same(s, rated), false);
   assert.equal(same(rated, T.withRating(rated, 3, 99_000)), false);
   assert.equal(same(both, T.withRating(both, 4, 99_000)), true, 'the same rating again says the same');
-  // read from a file or a folder: only an integer 1 to 5 is a rating
+  // read from a file or another device: only an integer 1 to 5 is a rating
   assert.deepEqual([0, 1, 2.5, 5, 6, '3', null].map(T.ratingOf), [
     undefined,
     1,

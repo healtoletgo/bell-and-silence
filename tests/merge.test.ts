@@ -8,10 +8,7 @@ import {
   blobOf,
   canonical,
   changes,
-  deviceFile,
   FORMAT,
-  isBundleName,
-  isFileId,
   type Kept,
   merge,
   mergeKept,
@@ -121,7 +118,7 @@ test('Undo after a merge: only what the edit changed goes back; what came in sta
   );
 });
 
-test('a sync folder: every device that takes in every bundle there ends with the same, in any order', () => {
+test("devices that take in each other's bundles, in any order, end the same", () => {
   const devices = [1, 2, 3, 4].map((i) => random(i * 31 + 7));
   const all = devices.reduce(merge);
   // each device takes the others in, in its own order, some twice
@@ -146,13 +143,7 @@ test('a delete on one device stays deleted on all, though the others still hold 
     assert.deepEqual(order.reduce(merge).objects, [{ id: 'o:a', deleted: 20 }]);
 });
 
-test("the folder's names: a device's bundle, which files are bundles, which ids name files", () => {
-  assert.equal(deviceFile('d-abc'), 'd-abc.json');
-  assert.ok(
-    isBundleName('d-abc.json') && isBundleName('Bell & Silence 2026-12-01.json') && isBundleName('d-abc 2.json'),
-  );
-  assert.ok(!isBundleName('d-abc.json.crswap') && !isBundleName('files'));
-  assert.ok(isFileId('a1b2C3') && !isFileId('../x') && !isFileId('a/b') && !isFileId(''));
+test('a bundle is written in id order', () => {
   assert.deepEqual(
     mergeKept([obj('o:b', 1), obj('o:a', 1)], [], written).map((k) => k.id),
     ['o:a', 'o:b'],
@@ -160,13 +151,10 @@ test("the folder's names: a device's bundle, which files are bundles, which ids 
   );
 });
 
-test('a file comes in from the bundle (an export) or from beside it (a sync folder), as its bundle types it', async () => {
-  const inBundle = await blobOf({ type: 'image/jpeg', data: btoa('abc') }, async () => null);
+test('a file comes in from the bundle, as its bundle types it', async () => {
+  const inBundle = blobOf({ type: 'image/jpeg', data: btoa('abc') });
   assert.equal(inBundle?.type, 'image/jpeg');
   assert.equal(await inBundle?.text(), 'abc');
-  const besideIt = await blobOf({ type: 'audio/webm;codecs=opus' }, async () => new Blob(['xyz']));
-  assert.equal(besideIt?.type, 'audio/webm;codecs=opus');
-  assert.equal(await besideIt?.text(), 'xyz');
-  assert.equal(await blobOf({ type: 'image/png' }, async () => null), null, 'in neither: missing');
-  assert.equal(await blobOf({ data: 'abc' }, async () => new Blob(['x'])), null, 'no type: not a file');
+  assert.equal(blobOf({ type: 'image/png' }), null, 'no bytes: not a file');
+  assert.equal(blobOf({ data: 'abc' }), null, 'no type: not a file');
 });

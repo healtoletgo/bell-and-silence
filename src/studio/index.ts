@@ -3,10 +3,10 @@
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
 import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
-import { type HealthState, shell } from '../native.ts';
+import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
-import { installDevices } from './devices.ts';
+import { canSync, installDevices, syncPressed } from './devices.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showEditor } from './edit.ts';
 import { healthChosen, installHealth } from './health.ts';
@@ -33,7 +33,6 @@ import {
   renderSheet,
 } from './sheet.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
-import { canSync, folderChosen, installSync, syncChosen } from './sync.ts';
 import { exportEverything, importFile } from './transfer.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
@@ -181,22 +180,19 @@ export function installStudio(): void {
         checked: health === 'on',
         run: () => healthChosen(healthChanged),
       });
-    // your devices, kept in step when they meet (a native's, until the window carries a browser's
-    // sync); the folder only in a browser that can choose one, until then
-    if (shell)
+    // your devices, kept in step when they meet; a browser syncs on a press, once it knows a native device
+    items.push({
+      label: 'Devices',
+      title: 'Your copies of Bell & Silence, kept in step when they meet',
+      can: true,
+      run: showDevices,
+    });
+    if (canSync())
       items.push({
-        label: 'Devices',
-        title: 'Your copies of Bell & Silence, kept in step when they meet',
+        label: 'Sync',
+        title: 'Everything kept in step with your other devices',
         can: true,
-        run: showDevices,
-      });
-    if (!shell && canSync())
-      items.push({
-        label: 'Sync folder',
-        title: 'Everything kept in step with your other devices, through a folder they share',
-        can: true,
-        checked: folderChosen(),
-        run: syncChosen,
+        run: syncPressed,
       });
     // what the app keeps, and where: the site's page, opened outside the app (the shells open an
     // https window in the system's browser)
@@ -237,8 +233,7 @@ export function installStudio(): void {
     render();
     if (ui.view === 'home') redrawHome();
   };
-  if (!shell) installSync(homeMenu, drawn);
-  installDevices(drawn);
+  installDevices(drawn, homeMenu);
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {

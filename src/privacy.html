@@ -77,7 +77,7 @@
   <body>
     <main>
       <h1>Privacy</h1>
-      <p class="when">Bell &amp; Silence · December 1, 2026</p>
+      <p class="when">Bell &amp; Silence · December 2, 2026</p>
 
       <p>
         Bell &amp; Silence keeps what you make and play on your device. It has no accounts, no analytics, no ads and no
@@ -94,18 +94,23 @@
       <h2>Export and Import</h2>
       <p>Export writes a file where you choose. Import reads a file you choose. Nothing else is read or written.</p>
 
-      <h2>Sync folder</h2>
+      <h2>Devices</h2>
       <p>
-        If you choose a sync folder (one in iCloud Drive, Dropbox, or anywhere your devices share), the app writes its
-        file and the files you added there, and reads the files it finds there. It writes nowhere else. The service that
-        keeps that folder carries it under its own terms.
+        Your devices keep in step by meeting on the same network: nothing goes through a server or a cloud, and nothing
+        is kept anywhere but on your devices. The app on a computer says on the local network that it is there (by
+        Bonjour, with only a random id for the device and the app's version) and listens there for your other devices.
+        What they exchange (your practices, sessions and files) is sealed with a key only your devices hold, kept on
+        each of them; a device joins yours by scanning another's QR code, which carries a one-time token that lapses in
+        two minutes. In a browser, a press on Sync opens a small window served by one of your devices on the network,
+        which carries the exchange to it and back, and keeps nothing.
       </p>
 
       <h2>Apple Health</h2>
       <p>
         On iPhone, if you allow it, the app writes each session to Apple Health as mindful minutes, with the practice's
         name, your notes and your rating. It reads nothing from Apple Health. Other apps you allow to read mindful
-        minutes can read what it wrote. Nothing from Apple Health goes to the sync folder, an export or anywhere else.
+        minutes can read what it wrote. Nothing from Apple Health goes to your other devices, an export or anywhere
+        else.
       </p>
 
       <h2>Apple Watch</h2>
@@ -123,6 +128,7 @@
         <li>
           On the web, the app is served by GitHub Pages, which sees the request for the page, as any web host does.
         </li>
+        <li>Your devices, to each other, on your local network only, sealed (see Devices).</li>
       </ul>
 
       <h2>Questions</h2>

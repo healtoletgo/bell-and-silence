@@ -23,13 +23,10 @@ export interface Bundle {
   /** files people added, by their ids: their type, and their bytes */
   assets: Record<string, Asset>;
 }
-/**
- * A file people added, as a bundle carries it: its type, and its bytes in base64 (a bundle that is
- * one file: Export); or none, when its bytes lie beside the bundle (a sync folder's files/<id>).
- */
+/** A file people added, as a bundle carries it: its type, and its bytes in base64. */
 export interface Asset {
   type: string;
-  data?: string;
+  data: string;
 }
 
 /** Bytes as base64 (a file carried in a bundle, a sound passed to the shell, a sealed key). */
@@ -41,21 +38,11 @@ export function base64Of(bytes: Uint8Array): string {
 /** Base64 as bytes: what base64Of made, back. */
 export const bytesOf = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-// ---------- the sync folder's names ----------
-/** A device's bundle in the sync folder: named by the device, which alone writes it. */
-export const deviceFile = (device: string): string => `${device}.json`;
-/** Which of the folder's files are bundles to take in: every .json (another device's, a conflict copy, an export dropped in). */
-export const isBundleName = (name: string): boolean => name.endsWith('.json');
-/** A file as a bundle carries it, as bytes of its type: from the bundle (base64), or from beside it; null when it is in neither, or is no file. */
-export async function blobOf(a: unknown, beside: () => Promise<Blob | null>): Promise<Blob | null> {
-  if (!K.isObj(a) || typeof a['type'] !== 'string') return null;
-  const type = a['type'];
-  if (typeof a['data'] === 'string') return new Blob([bytesOf(a['data'])], { type });
-  const b = await beside();
-  return b ? new Blob([b], { type }) : null;
+/** A file as a bundle carries it, as bytes of its type; null when it is no file. */
+export function blobOf(a: unknown): Blob | null {
+  if (!K.isObj(a) || typeof a['type'] !== 'string' || typeof a['data'] !== 'string') return null;
+  return new Blob([bytesOf(a['data'])], { type: a['type'] });
 }
-/** Whether an id can name a file in the folder as it is (ids are letters and digits; one from elsewhere may not be). */
-export const isFileId = (id: string): boolean => /^[A-Za-z0-9]{1,64}$/.test(id);
 
 /** When a thing was last written (its `written`; never written, 0): the stamp things and sessions merge by (a device's is its `met`). */
 export const written = (t: { written?: number }): number => t.written ?? 0;

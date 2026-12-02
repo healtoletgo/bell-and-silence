@@ -4,8 +4,8 @@
 // Window Controls Overlay, which the page reads to keep clear of them and to drag the window by),
 // and on Windows their strip takes the page's colour at the top (theme-color, as the page says it).
 // Linux keeps its title bar.
-import { join, sep } from 'node:path';
-import { app, BrowserWindow, Menu, session, shell } from 'electron';
+import { join } from 'node:path';
+import { app, BrowserWindow, Menu, shell } from 'electron';
 // Day's page colour shows before the first paint (Night's is set by the page itself)
 import { CLOUD } from '../src/mark.ts';
 import { installShell } from './shell.ts';
@@ -32,14 +32,6 @@ const PAGE = join(__dirname, '..', 'site', 'index.html');
 let shown: BrowserWindow | null = null;
 
 function open(): void {
-  // the sync folder the person chose stays allowed across launches (a browser asks again; the app
-  // need not). Only the file system is answered so: nothing else the page checks for is allowed
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'fileSystem');
-  // Chromium keeps the page out of ~/Library; iCloud Drive lives there (Mobile Documents), and is
-  // where a sync folder is most likely chosen: that one place is let in, the rest kept out
-  session.defaultSession.on('file-system-access-restricted', (_e, d, answer) =>
-    answer(d.path.startsWith(join(app.getPath('home'), 'Library', 'Mobile Documents', sep)) ? 'allow' : 'deny'),
-  );
   const win = new BrowserWindow({
     width: 1100,
     height: 780,

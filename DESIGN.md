@@ -1795,8 +1795,8 @@ what the kernel cannot already say.
   an Undo is a write, and wins as one. `mutate` still refuses an edit by the whole-store snapshot
   (nothing merges in during one synchronous edit). Hole, named: undoing an edit to a thing after a
   merge changed that same thing puts it back as it was before your edit, whole; the merged change
-  to it is lost. A sync folder keeps files as write-once files beside the bundles, not inside them
-  ("Sync folder").
+  to it is lost. (The sync folder, which kept files beside its bundles, was replaced by Devices,
+  2026-12-02: a file in a bundle has one form again, inside it.)
 - **A file is handed to the person in one place** (dom.ts `saveFile`): by the artifact viewer's
   downloads, else a download link; on iOS, iPhone and iPad (whose web view ignores a download link) by the
   share sheet. The shell is one more `Downloads` (`setDownloads`, from native.ts; it wins over the
@@ -1848,7 +1848,7 @@ what the kernel cannot already say.
   after another (`intake`). The page reads it (`watchRecordOf`: what
   is not a record is said and let go), makes it whole from its draw (`sessionOf`) and keeps it with
   `mergeIn`, the one way a session from elsewhere comes in (so taking one twice is nothing), so
-  Home's line, the sync folder and Apple Health hear it through `onKept`; its practice's older draws
+  Home's line, your devices (a sync soon after) and Apple Health hear it through `onKept`; its practice's older draws
   go then (sessions arrive in the order they ended, one at a time, so none of an older draw is still
   to come), and the next catalog draws that practice anew. A record whose draw is gone (the phone's
   storage cleared) is the practice as one item of the length played. Holes: the watch has no notes
@@ -1997,7 +1997,7 @@ shawn-vincent.github.io/bell-and-silence/privacy/), the page Apple asks of a Hea
 colours (a copy of styles.css's day and night inks, kept by hand: the page stands alone and fetches
 nothing, so it takes no stylesheet), system fonts. It says what the code does: everything kept on the device
 (local storage, IndexedDB); no account, analytics, ads or tracking; Export and Import only the file
-you choose; the sync folder only the folder you pick; Apple Health written (name, notes, rating),
+you choose; your devices only to each other, on the local network, sealed (Devices); Apple Health written (name, notes, rating),
 never read, readable by apps you allow; the watch given practices and bells over Apple's connection;
 no location, microphone or camera; and what does reach the network: only the web host serving the page
 (the typefaces are carried in the page, src/fonts). Questions go to the repository's public issues. Home's ⋯ has **Privacy**, last
@@ -2089,6 +2089,8 @@ enrollment and E2E key design are deferred whole: each brings obligations (in-ap
 a privacy policy, provider parity, a free tier that pauses) that a local-first app does not need yet.
 
 ### Sync folder (built, 2026-12-01)
+
+Replaced by Devices, 2026-12-02 (below): kept as the record of what was built.
 
 **What it is.** A folder the person chooses (in iCloud Drive, Dropbox, or anywhere their devices
 share) that every device keeps in step with by merging: no account, no server. Home's ⋯ has **Sync
@@ -2279,11 +2281,13 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   forms: five: digest (`have`), ids (`want`), bundle (`give`, the existing file kind), device records
   (`devices`), and in a join only, the key (`key`). In code, `Here` (what the exchange is given of
   this device, beside `Shell`, what the page is given of the shell) and `answer` (the callee's half of
-  `sync`).
+  `sync`). As built, the carrier's own envelope through the window (the shell's IPC has the same
+  shape): `'ready'`, then `{n, body}` each way, or `{n, error}`.
 - Kernel: none new: sync is Import over a connection; `merge`, `mergeKept`, `takeIn` and the gate
   unchanged; `digest` and `lacking` are pure beside them.
 - Second paths: one exchange for both; one way to join (the QR code); one `Shell` boundary for both
-  shells; Sync in one place.
+  shells; Sync in one place (⋯; as built, a #join link's toast offers the same press, once, as the
+  join's one press).
 - Holes: closed: sync on iOS and in Safari and Firefox (the folder's holes). Named: a browser syncs
   only on a press; one key (zero-one-infinity broken: the unified form, later, is a list of keys,
   the newest sealing, any opening, the newest handed on, which covers both "Start over" and two sets
@@ -2293,7 +2297,15 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   the same iPhone cannot sync (one is always in the background); the window tested only in iOS
   Safari (desktop Chrome's Local Network Access and HTTPS-First, and Firefox's HTTPS-Only, are
   unverified); the firewall prompt on macOS and Windows; Android's shell later; networks that keep
-  devices apart (they catch up at home); a native in the background is absent.
+  devices apart (they catch up at home); a native in the background is absent. Named in building:
+  a #join link made by someone on your own network takes your key and what is kept, on one press
+  (only private addresses are called, so no one off your network; closing it takes the device
+  shown being confirmed: ECDH and a check of its name); the official origin
+  (`shawn-vincent.github.io`) is shared with every GitHub Pages site of that account, which pass the
+  window's origin check as they share the key's IndexedDB (a custom domain closes it); the window can
+  navigate the page that opened it (only a device at a private address you joined or met); the
+  window's script is `'unsafe-inline'`, not hashed (the page hands it over; only the origin is
+  written into it).
 
 Reviewed by orin before it was built: approved with fourteen changes, all taken (no freshness
 window or seen cache; no `set` in Bonjour; `devices` in every message, one shape; device records
@@ -2342,6 +2354,28 @@ is quiet (a device with another key, gone or asleep is simply absent); a join th
 Said: "<name> joined."; refused, once: "Could not join: each of these already syncs with other
 devices." What comes in is drawn, but not under the typing (a session's notes): once it is left. Until
 step 3, Devices is a native's only and the folder stays only in a browser that can choose one.
+
+**As built (3), 2026-12-02.** The window is page code (devices.ts `WINDOW`), served by the shell as
+the page answers `/window`: blank, it posts `'ready'` to the official origin on load, takes
+`{n, body}` only from that origin and from its opener, POSTs the body to its own `/sync`, and posts
+back `{n, body}` or `{n, error}`. The page opens it in the press (`window.open`, a popup where the
+browser has them), waits four seconds for `'ready'` from that window at that origin, else navigates
+it to the next address (a join's addresses, or those of the native devices it knows, the one met
+most recently first), then carries the exchange through it (`carrierOf`), each answer taken only
+from that window, and closes it. **Sync** is in Home's ⋯ in a browser once it knows a native device
+or holds a join; Devices is in ⋯ everywhere. A #join link in a browser is held until its press: "Join
+your other device." with Sync on the toast (and Sync in ⋯). A failure is said ("Could not sync with
+your other devices: …": "none of them answered", "your other device refused", "its window was
+blocked"); the window closed by the person is quiet. One press at a time; the key kept here is read
+before the exchange. Only private IPv4 addresses (10/8, 172.16/12, 192.168/16) are joined or
+remembered.
+Tested in Chrome on the Mac against two desktop instances, the official host mapped to a local
+https copy of the site: the join (both ways, "Chrome on Mac joined."), a later Sync from ⋯ (passed
+on desktop to desktop by itself), a dead address first (passed over after four seconds), and a
+page of another origin that opens the window and posts to it (nothing heard, nothing carried). The
+folder is gone: its module, its names in merge.ts, `beside` (an asset's `data` is required), the
+desktop app's file-system permission and iCloud allowance, `spike/`, and the `bellsilence-folder`
+database (deleted at launch).
 
 ## Where this departs from the brief, and why
 

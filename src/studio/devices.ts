@@ -3,15 +3,17 @@
 // (sync.ts) given what is kept here. On a native (the desktop app; the iPhone and iPad app), through
 // the shell (native.ts): it says it is here, finds the others, answers their requests, and syncs
 // with each it finds, by itself: when one appears, when the app comes to the front, a few seconds
-// after something is kept, and each minute while in front. And Home's Devices page: your devices,
-// this one first, and on a native the QR code that joins another.
+// after something is kept, and each minute while in front. A browser cannot listen, nor call a
+// local address: it syncs on a press (Sync, in Home's ⋯), through a window a native serves (the
+// carrier), which carries the exchange to its own device and back. And Home's Devices page: your
+// devices, this one first, and on a native the QR code that joins another.
 import { encode } from 'uqr';
 import { el, fail, timeEl, toast } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
 import { shell } from '../native.ts';
 import * as K from '../score/index.ts';
-import { answer, type Device, type Here, makeKey, makeToken, mergeDevices, sync } from '../sync.ts';
+import { answer, type Carrier, type Device, type Here, makeKey, makeToken, mergeDevices, sync } from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
 import { keptFiles } from './media.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
@@ -20,6 +22,8 @@ import { bundleFrom, renamed, takeIn } from './transfer.ts';
 
 /** The site a QR code opens: the official one, where a browser keeps its data. */
 const SITE = 'https://shawn-vincent.github.io/bell-and-silence/';
+/** The official site's origin: the only one the window takes a body from, or gives an answer to. */
+const ORIGIN = new URL(SITE).origin;
 
 // ---------- this device, and the devices it knows ----------
 const DEVICE = 'bellsilence.device';
@@ -174,14 +178,26 @@ const joinLink = (addresses: readonly string[], token: Uint8Array): string => {
   const port = addresses[0]?.split(':')[1] ?? '';
   return `${SITE}#join=${addresses.map((a) => a.split(':')[0]).join(',')}/${port}/${deviceId()}/${url64(token)}`;
 };
-/** A link's #join, read; null when it is not one. */
+/**
+ * Whether an address is on a private network (10/8, 172.16/12, 192.168/16): the only places your
+ * devices are called, so a link made elsewhere cannot carry what is kept off your network.
+ */
+const isPrivate = (address: string): boolean => {
+  const [a = -1, b = -1] = address.split(/[.:]/).map(Number);
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+};
+/** A link's #join, read; null when it is not one (or names no private address). */
 export function joinOf(hash: string): Join | null {
   const m = /^#join=([\d.,]+)\/(\d+)\/(d-[a-z0-9]+)\/([\w-]+)$/.exec(hash);
   if (!m?.[1] || !m[2] || !m[3] || !m[4]) return null;
   try {
     const token = bytesOf(m[4].replaceAll('-', '+').replaceAll('_', '/'));
     if (token.length !== 16) return null;
-    return { addresses: m[1].split(',').map((ip) => `${ip}:${m[2]}`), id: m[3], token };
+    const addresses = m[1]
+      .split(',')
+      .map((ip) => `${ip}:${m[2]}`)
+      .filter(isPrivate);
+    return addresses.length ? { addresses, id: m[3], token } : null;
   } catch {
     // quiet: a link that is not one is ignored
     return null;
@@ -262,19 +278,29 @@ async function say(): Promise<void> {
 
 /**
  * At launch: on a native, listen, say this device is here, find the others and sync with each, by
- * itself; a #join link (the QR code's) joins the device it names. `after` draws Home again when
- * something came in.
+ * itself; a #join link (the QR code's) joins the device it names. In a browser, a #join link waits
+ * for its press (Sync). `after` draws Home again when something came in; `drawMenu` its ⋯.
  */
-export function installDevices(after: () => void): void {
+export function installDevices(after: () => void, drawMenu: () => void): void {
   redraw = after;
-  const s = shell;
-  if (!s) return;
+  menu = drawMenu;
+  // the sync folder's database, gone with it
+  indexedDB.deleteDatabase('bellsilence-folder');
   const join = joinOf(location.hash);
   if (join) history.replaceState(null, '', `${location.pathname}${location.search}`);
+  const s = shell;
+  if (!s) {
+    if (join) {
+      pending = join;
+      menu();
+      toast('Join your other device.', { label: 'Sync', run: syncPressed });
+    }
+    return;
+  }
   (async () => {
     await keyRead;
     await s.serve((path, body) =>
-      path === '/sync' ? answer(here, body) : Promise.reject(new Error('there is no window here yet')),
+      path === '/sync' ? answer(here, body) : Promise.resolve(new TextEncoder().encode(WINDOW)),
     );
     await say();
     await s.find(heard);
@@ -296,6 +322,136 @@ export function installDevices(after: () => void): void {
   }, 60_000);
   onKeptObjects(soon);
   onKept(soon);
+}
+
+// ---------- a browser: the window ----------
+/**
+ * The window (`/window`, as a native serves it, under a strict CSP): it takes a body only from the
+ * official site's page that opened it, carries it to its own device's /sync (the same origin), and
+ * hands the answer back to that page alone. It keeps nothing, and shows nothing.
+ */
+const WINDOW = `<!doctype html><meta charset="utf-8"><title>Bell &amp; Silence</title><script>
+const SITE = ${JSON.stringify(ORIGIN)};
+addEventListener('message', async (e) => {
+  if (e.origin !== SITE || e.source !== opener) return;
+  const n = e.data && e.data.n;
+  if (typeof n !== 'number' || !(e.data.body instanceof Uint8Array)) return;
+  try {
+    const r = await fetch('/sync', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: e.data.body });
+    if (!r.ok) return opener.postMessage({ n, error: 'your other device refused' }, SITE);
+    opener.postMessage({ n, body: new Uint8Array(await r.arrayBuffer()) }, SITE);
+  } catch {
+    // quiet: its device did not answer, which is all the page is told
+    opener.postMessage({ n, error: 'none of them answered' }, SITE);
+  }
+});
+if (opener) opener.postMessage('ready', SITE);
+</script>`;
+/** How long the window at one address has to say it is ready before the next is tried; and an answer, to come (longer than the shell waits for its page, so its refusal comes first). */
+const READY_MS = 4000;
+const ANSWER_MS = 35_000;
+/** The first message from `w` (from `origin`) that `take` takes, or undefined after `ms`, or once `w` is closed. */
+function heardFrom<T>(
+  w: Window,
+  origin: string,
+  take: (d: unknown) => T | undefined,
+  ms: number,
+): Promise<T | undefined> {
+  return new Promise((res) => {
+    const done = (v: T | undefined): void => {
+      removeEventListener('message', on);
+      clearTimeout(timer);
+      clearInterval(watch);
+      res(v);
+    };
+    const on = (e: MessageEvent): void => {
+      if (e.source !== w || e.origin !== origin) return;
+      const v = take(e.data);
+      if (v !== undefined) done(v);
+    };
+    addEventListener('message', on);
+    const timer = setTimeout(() => done(undefined), ms);
+    const watch = setInterval(() => {
+      if (w.closed) done(undefined);
+    }, 250);
+  });
+}
+/** The window at the first of these addresses to say it is ready (opened at the first, in the press; navigated to each next): its origin; null when it was closed. */
+async function windowAt(w: Window, addresses: readonly string[]): Promise<string | null> {
+  for (const [i, a] of addresses.entries()) {
+    const origin = new URL(`http://${a}`).origin;
+    const ready = heardFrom(w, origin, (d) => (d === 'ready' ? true : undefined), READY_MS);
+    if (i > 0) w.location.href = `${origin}/window`;
+    if (await ready) return origin;
+    if (w.closed) return null;
+  }
+  throw new Error('none of them answered');
+}
+/** The carrier through the window at `origin`: each body posted to it, its answer taken from it alone. */
+function carrierOf(w: Window, origin: string): Carrier {
+  let n = 0;
+  return async (body) => {
+    const k = ++n;
+    const back = heardFrom(
+      w,
+      origin,
+      (d) =>
+        typeof d === 'object' && d !== null && (d as { n?: unknown }).n === k
+          ? (d as { body?: unknown; error?: unknown })
+          : undefined,
+      ANSWER_MS,
+    );
+    w.postMessage({ n: k, body }, origin);
+    const a = await back;
+    if (!a) throw new Error('none of them answered');
+    if (a.body instanceof Uint8Array) return a.body;
+    throw new Error(typeof a.error === 'string' ? a.error : 'your other device refused');
+  };
+}
+/** The join a #join link brought to this browser, until it is used: its press is Sync. */
+let pending: Join | null = null;
+/** Draw Home's ⋯ again (Sync shows once this browser knows a native device). */
+let menu: () => void = () => undefined;
+/** The addresses of the native devices this browser knows, the one met most recently first. */
+function remembered(): string[] {
+  const natives = devices().filter((d): d is Device => !isGone(d) && d.kind !== 'browser' && d.addresses.length > 0);
+  return [...new Set(natives.sort((a, b) => b.met - a.met).flatMap((d) => d.addresses))].filter(isPrivate);
+}
+/** Whether this browser has a device to sync with: one it knows, or one it is joining. */
+export const canSync = (): boolean => !shell && (!!pending || remembered().length > 0);
+/**
+ * Sync, pressed in a browser: the window opened at once (before any await, or it is refused), at
+ * the address met most recently; the exchange carried through it; the window closed after.
+ */
+let pressing = false;
+export function syncPressed(): void {
+  if (pressing) return;
+  const join = pending;
+  const addresses = join ? join.addresses : remembered();
+  const first = addresses[0];
+  if (!first) return;
+  const w = window.open(`http://${first}/window`, '_blank', 'popup');
+  if (!w) {
+    fail('sync with your other devices', new Error('its window was blocked'));
+    return;
+  }
+  pressing = true;
+  // the first address's 'ready' is listened for at once, in the press; the key kept here is read before the exchange
+  const at = windowAt(w, addresses);
+  (async () => {
+    try {
+      await keyRead;
+      const origin = await at;
+      // closed by the person: nothing to say
+      if (!origin) return;
+      await sync(here, carrierOf(w, origin), join?.token);
+      if (join) pending = null;
+    } finally {
+      pressing = false;
+      w.close();
+      menu();
+    }
+  })().catch((err: unknown) => fail('sync with your other devices', err));
 }
 
 // ---------- Home's Devices page ----------

@@ -1,7 +1,7 @@
 // Export and Import: what is kept, carried out as one file and merged back in (merge.ts). Export
 // everything (Home's ⋯), Export definition (any thing's ⋯: it, and what it uses), and Import (Home's
 // ⋯: any such file, or a bell file of old). A bell exports its sound too (bells/files.ts). Taking a
-// bundle in (takeIn) is shared with the sync folder (sync.ts), and so is making one (bundleOf).
+// bundle in (takeIn) is shared with sync (devices.ts).
 import { parsePatchFile } from '../bells/files.ts';
 import { el, fail, saveFile, toast } from '../dom.ts';
 import {
@@ -27,20 +27,11 @@ import { render } from './ui.ts';
 
 // ---------- out ----------
 const toBase64 = async (b: Blob): Promise<string> => base64Of(new Uint8Array(await b.arrayBuffer()));
-/**
- * A bundle of these things, in id order (the same things are the same text), and these files: inside
- * it (base64: a bundle that is one file) or, `beside`, only their types (a sync folder's: their
- * bytes lie beside it).
- */
-export async function bundleOf(
-  objects: Kept<Obj>[],
-  sessions: Kept<Session>[],
-  files: Map<string, Blob>,
-  beside = false,
-): Promise<Bundle> {
+/** A bundle of these things, in id order (the same things are the same text), and these files inside it (base64). */
+async function bundleOf(objects: Kept<Obj>[], sessions: Kept<Session>[], files: Map<string, Blob>): Promise<Bundle> {
   const assets: Bundle['assets'] = {};
   for (const [id, b] of [...files].sort(([x], [y]) => (x < y ? -1 : 1)))
-    assets[id] = beside ? { type: b.type } : { type: b.type, data: await toBase64(b) };
+    assets[id] = { type: b.type, data: await toBase64(b) };
   return {
     format: FORMAT,
     version: VERSION,
@@ -164,14 +155,11 @@ export interface TakenIn {
  * Take a bundle in (Import, and a sync): its files kept by id, its objects merged
  * with yours through the one gate, its sessions merged one by one against what is kept here.
  */
-export async function takeIn(
-  incoming: Bundle,
-  beside: (id: string) => Promise<Blob | null> = async () => null,
-): Promise<TakenIn> {
-  // files first: what comes in names them. In the bundle (base64), or beside it (a sync folder's)
+export async function takeIn(incoming: Bundle): Promise<TakenIn> {
+  // files first: what comes in names them
   let files = 0;
   for (const [id, a] of Object.entries(incoming.assets)) {
-    const blob = await blobOf(a, () => beside(id));
+    const blob = blobOf(a);
     if (blob && (await keepFileAs(id, blob))) files++;
   }
   // objects: the merge of yours and theirs, taken in through the one gate (only when it changes them)
