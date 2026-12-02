@@ -18,6 +18,7 @@
 <button id="a-name">2. Direct, by .local name</button>
 <button id="cam">3. Allow camera, then try 1 and 2 again</button>
 <button id="b">4. Through a small window</button>
+<button id="c">5. Sync through a small window, no WebRTC</button>
 <div id="summary"></div>
 <pre id="log"></pre>
 <script>
@@ -148,6 +149,23 @@ $('cam').onclick = async () => {
   } catch (err) { log(`camera: ${err.name}`); }
 };
 $('b').onclick = () => relay('Through a window');
+// the window from the Mac carries the data itself (and this page's log, so the Mac can read it)
+$('c').onclick = () => {
+  const label = 'Window sync';
+  log(`--- ${label}`);
+  const origin = `http://${T.ip}:${T.relay}`;
+  const w = window.open(`${origin}/bridge`, 'bridge');
+  if (!w) { log(`${label}: the window was blocked`); say(label, false, '(window blocked)'); return; }
+  const t = performance.now();
+  let over = false;
+  const timer = setTimeout(() => { if (!over) { over = true; log(`${label} gave up after 20s`); say(label, false, '(timed out)'); } }, 20000);
+  window.addEventListener('message', function on(e) {
+    if (e.origin !== origin) return;
+    if (e.data === 'ready') { log(`${label}: window ready after ${(performance.now() - t).toFixed(0)} ms; sending 1 MB`); w.postMessage({ send: 'x'.repeat(1024 * 1024), log: [navigator.userAgent, ...results, '', ...lines].join('\n') }, origin); }
+    else if (e.data?.back !== undefined) { window.removeEventListener('message', on); over = true; clearTimeout(timer); log(`${label}: 1 MB each way in ${(performance.now() - t).toFixed(0)} ms (Mac side ${e.data.ms.toFixed(0)} ms)`); say(label, true, `(1 MB each way, ${(performance.now() - t).toFixed(0)} ms in all)`); }
+    else if (e.data?.error) log(`${label}: window error ${e.data.error}`);
+  });
+};
 if (q.get('auto')) direct(T.ip, 'Direct by IP');
 </script>
 </body>
