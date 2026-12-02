@@ -1,0 +1,329 @@
+// sync: the one exchange between two of your devices (DESIGN.md, "Devices"), the same for every
+// device and whatever carries it. Two requests, each a body sealed with your devices' key and each
+// carrying `version` and `devices`: the caller's digest (`have`), answered with a bundle of what it
+// lacks or holds differently (`give`) and the ids wanted back (`want`); then what was wanted. Each
+// side takes in what it is given, as Import does, and merge decides the same way on both, so no
+// exchange loses a change and one repeated changes nothing. What is kept here, and how a body
+// travels (the carrier), are given to it: it knows no page and no network.
+import {
+  type Bundle,
+  base64Of,
+  bytesOf,
+  type Digest,
+  digest,
+  FORMAT,
+  isGone,
+  type Kept,
+  lacking,
+  mergeKept,
+} from './merge.ts';
+import type { Obj } from './score/index.ts';
+import type { Session } from './time/session.ts';
+
+/** What a device is, as its icon draws it. */
+export const KINDS = ['computer', 'phone', 'tablet', 'browser'] as const;
+/**
+ * One of your devices, as your devices know it. `kind` is only its icon; `addresses` are where it
+ * can be called (IPv4 and port; a browser has none); `met` is the latest time any of your devices
+ * finished an exchange with it, and is what merging two lists of them goes by.
+ */
+export interface Device {
+  id: string;
+  name: string;
+  kind: (typeof KINDS)[number];
+  addresses: string[];
+  met: number;
+}
+/** Two lists of devices as one: by id, the one met latest (merge.ts mergeKept, on `met`). */
+export const mergeDevices = (a: readonly Kept<Device>[], b: readonly Kept<Device>[]): Kept<Device>[] =>
+  mergeKept(a, b, (d) => d.met);
+
+/** What carries a sealed body to the other device's /sync and brings back its answer. */
+export type Carrier = (body: Uint8Array) => Promise<Uint8Array>;
+
+/** This device, as the exchange sees it: what it keeps, its key, and what it is told. */
+export interface Here {
+  /** the store's version (store.ts VERSION) */
+  version: number;
+  /** the time now (a clock, so a test can set it) */
+  now(): number;
+  /** your devices' key (32 bytes), if this device has one */
+  key(): Uint8Array | null;
+  /** the token this device's QR code shows while it lives (null: none shown) */
+  token(): Uint8Array | null;
+  /** every device this one knows, itself first (with its addresses now) */
+  devices(): Kept<Device>[];
+  /** everything kept here: things and sessions (tombstones too), and the files by id */
+  kept(): Promise<{ objects: Kept<Obj>[]; sessions: Kept<Session>[]; files: Map<string, Blob> }>;
+  /** a bundle given, taken in as Import takes one in (it throws when it is not one) */
+  takeIn(b: unknown): Promise<void>;
+  /** device records to keep, merged with those kept (mergeDevices) */
+  meet(ds: Kept<Device>[]): void;
+  /** the key a join agreed, kept */
+  keepKey(k: Uint8Array): Promise<void>;
+  /** the token was used: it is let go */
+  used(): void;
+  /** the other device has a newer Bell & Silence (said once) */
+  newer(): void;
+  /** a newcomer joined through this device's QR code */
+  joined(d: Device): void;
+  /** a join was refused: each side already shares another key with other devices (said once) */
+  refused(): void;
+}
+
+/** How many bytes of files one exchange gives: the rest stay wanted, and come next time. */
+export const BUDGET = 8 * 1024 * 1024;
+
+// ---------- sealing ----------
+const aes = (raw: Uint8Array, use: KeyUsage): Promise<CryptoKey> =>
+  crypto.subtle.importKey('raw', new Uint8Array(raw), 'AES-GCM', false, [use]);
+/** A new key for your devices: 256 random bits. */
+export const makeKey = (): Uint8Array => crypto.getRandomValues(new Uint8Array(32));
+/** A new token for a QR code: 128 random bits. */
+export const makeToken = (): Uint8Array => crypto.getRandomValues(new Uint8Array(16));
+/** The key a join's first exchange is sealed with: HKDF of the token. */
+export async function tokenKey(token: Uint8Array): Promise<Uint8Array> {
+  const base = await crypto.subtle.importKey('raw', new Uint8Array(token), 'HKDF', false, ['deriveBits']);
+  const info = new TextEncoder().encode('bell-and-silence join');
+  return new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info }, base, 256),
+  );
+}
+/** A value sealed with a key: AES-256-GCM, a random 96-bit IV before the sealed JSON. */
+export async function seal(key: Uint8Array, x: unknown): Promise<Uint8Array> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const out = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    await aes(key, 'encrypt'),
+    new TextEncoder().encode(JSON.stringify(x)),
+  );
+  const body = new Uint8Array(12 + out.byteLength);
+  body.set(iv);
+  body.set(new Uint8Array(out), 12);
+  return body;
+}
+/** A sealed body opened with a key: it throws when the body does not open with it (another key, or changed). */
+export async function open(key: Uint8Array, body: Uint8Array): Promise<unknown> {
+  if (body.length < 12 + 16) throw new Error('it is not sealed');
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: new Uint8Array(body.subarray(0, 12)) },
+    await aes(key, 'decrypt'),
+    new Uint8Array(body.subarray(12)),
+  );
+  return JSON.parse(new TextDecoder().decode(plain)) as unknown;
+}
+const same = (a: Uint8Array | null, b: Uint8Array | null): boolean =>
+  !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
+
+// ---------- the messages ----------
+/** What a request or an answer carries; every one has `version` and `devices`. */
+interface Message {
+  version: number;
+  devices: Kept<Device>[];
+  /** the caller's digest (the first request) */
+  have?: Digest;
+  /** what the other lacks or holds differently */
+  give?: Bundle;
+  /** the ids wanted back (the first answer) */
+  want?: string[];
+  /** a join: the caller's key, if it has one; in the answer, the key agreed (none: refused) */
+  key?: string;
+}
+const isDevice = (d: unknown): d is Kept<Device> =>
+  typeof d === 'object' &&
+  d !== null &&
+  typeof (d as { id?: unknown }).id === 'string' &&
+  (isGone(d as Kept<Device>) ||
+    (typeof (d as Device).name === 'string' &&
+      (KINDS as readonly string[]).includes((d as Device).kind) &&
+      Array.isArray((d as Device).addresses) &&
+      (d as Device).addresses.every((a) => typeof a === 'string') &&
+      Number.isFinite((d as Device).met)));
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string');
+const isDigest = (x: unknown): x is Digest =>
+  isRecord(x) &&
+  [x['objects'], x['sessions']].every((r) => isRecord(r) && Object.values(r).every((h) => typeof h === 'string')) &&
+  strings(x['files']);
+/** A key as a message carries it: 32 bytes in base64; anything else is none. */
+const keyOf = (s: unknown): Uint8Array | null => {
+  if (typeof s !== 'string') return null;
+  try {
+    const k = bytesOf(s);
+    return k.length === 32 ? k : null;
+  } catch {
+    // quiet: not base64 is no key, and a join with no key agreed is refused
+    return null;
+  }
+};
+/** A message as opened: what cannot be one throws; what it carries is of its form, or not there. */
+function messageOf(x: unknown): Message {
+  if (!isRecord(x) || typeof x['version'] !== 'number' || !Array.isArray(x['devices']))
+    throw new Error('it is not a message from Bell & Silence');
+  const { have, give, want, key } = x;
+  return {
+    version: x['version'],
+    devices: x['devices'].filter(isDevice),
+    ...(isDigest(have) ? { have } : {}),
+    ...(isRecord(give) ? { give: give as unknown as Bundle } : {}),
+    ...(strings(want) ? { want } : {}),
+    ...(typeof key === 'string' ? { key } : {}),
+  };
+}
+
+/** A bundle of these ids of what is kept: things, sessions, and files inside it up to the budget (always one, so a large file still goes). */
+async function bundleOf(
+  version: number,
+  kept: Awaited<ReturnType<Here['kept']>>,
+  ids: readonly string[],
+): Promise<Bundle> {
+  const want = new Set(ids);
+  const assets: Bundle['assets'] = {};
+  let size = 0;
+  for (const [id, b] of [...kept.files].sort(([x], [y]) => (x < y ? -1 : 1))) {
+    if (!want.has(id) || (size > 0 && size + b.size > BUDGET)) continue;
+    size += b.size;
+    assets[id] = { type: b.type, data: base64Of(new Uint8Array(await b.arrayBuffer())) };
+  }
+  return {
+    format: FORMAT,
+    version,
+    objects: kept.objects.filter((k) => want.has(k.id)),
+    sessions: kept.sessions.filter((k) => want.has(k.id)),
+    assets,
+  };
+}
+/** The device that sent a message, as it said itself (its first), met now. */
+const sender = (m: Message, now: number): Device | null => {
+  const d = m.devices[0];
+  return d && !isGone(d) ? { ...d, met: now } : null;
+};
+/** This device's own record, met now. */
+const self = (here: Here, now: number): Kept<Device>[] => {
+  const d = here.devices()[0];
+  return d && !isGone(d) ? [{ ...d, met: now }] : [];
+};
+/** Whether a device knows only itself: it has met none of your devices. */
+const alone = (ds: readonly Kept<Device>[]): boolean => ds.filter((d) => !isGone(d)).length < 2;
+/**
+ * The key a join agrees on, or null when it is refused. One side without a key takes the other's;
+ * two different keys: a side that has met no other device takes the other's (the device shown's
+ * when neither has: it made its own to show the code); both have met others: refused.
+ */
+export function agreed(
+  shown: { key: Uint8Array | null; alone: boolean },
+  caller: { key: Uint8Array | null; alone: boolean },
+): Uint8Array | null {
+  if (!caller.key || same(shown.key, caller.key)) return shown.key;
+  if (!shown.key) return caller.key;
+  if (caller.alone) return shown.key;
+  if (shown.alone) return caller.key;
+  return null;
+}
+
+// ---------- the caller ----------
+/**
+ * Sync with another device through `carry`: the first request sealed with your devices' key, or,
+ * joining with the token from its QR code, with the token's key (the key itself then agreed; refused,
+ * `here` is told and nothing is exchanged). It throws when a body does not open or does not come.
+ */
+export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Promise<void> {
+  const kept = await here.kept();
+  const joining = token ? await tokenKey(token) : null;
+  const first = joining ?? here.key();
+  if (!first) throw new Error('this device has not joined your others');
+  const own = here.key();
+  const ask: Message = {
+    version: here.version,
+    devices: here.devices(),
+    have: await digest({ ...kept, files: kept.files.keys() }),
+    ...(joining && own ? { key: base64Of(own) } : {}),
+  };
+  const back = messageOf(await open(first, await carry(await seal(first, ask))));
+  let key = own;
+  if (joining) {
+    key = keyOf(back.key);
+    if (!key) {
+      here.refused();
+      return;
+    }
+    if (!same(key, own)) await here.keepKey(key);
+  }
+  if (!key) throw new Error('this device has not joined your others');
+  // the newer takes from the older (it can read it) and gives nothing; the older says so, once
+  if (back.version > here.version) here.newer();
+  else if (back.give) await here.takeIn(back.give);
+  const give = back.version < here.version ? [] : (back.want ?? []);
+  const then: Message = {
+    version: here.version,
+    devices: here.devices(),
+    give: await bundleOf(here.version, await here.kept(), give),
+  };
+  const done = messageOf(await open(key, await carry(await seal(key, then))));
+  const now = here.now();
+  const them = sender(done, now);
+  here.meet([...done.devices, ...(them ? [them] : []), ...self(here, now)]);
+}
+
+// ---------- the callee ----------
+/**
+ * Answer a request to this device's /sync: opened with your devices' key, or with the token's while
+ * this device shows its QR code (a join: the token is used, the key agreed, the newcomer listed at
+ * once). It throws when the body does not open (refused, quietly) or is no message.
+ */
+export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> {
+  const own = here.key();
+  let sealer = own;
+  let m: Message | null = null;
+  if (own)
+    try {
+      m = messageOf(await open(own, body));
+    } catch {
+      // quiet: not sealed with the key; it may be a join, sealed with the token's
+      m = null;
+    }
+  let joining = false;
+  if (!m) {
+    const token = here.token();
+    if (!token) throw new Error('it did not open');
+    sealer = await tokenKey(token);
+    m = messageOf(await open(sealer, body));
+    // the token opens only a join's first request: anything else sealed with it is refused
+    if (!m.have) throw new Error('it did not open');
+    here.used();
+    joining = true;
+  }
+  if (!sealer) throw new Error('it did not open');
+  const now = here.now();
+  const them = sender(m, now);
+  if (m.have) {
+    // the older side says so; the newer gives nothing, and takes what it is given
+    if (m.version > here.version) here.newer();
+    let key: string | undefined;
+    if (joining) {
+      const k = agreed({ key: own, alone: alone(here.devices()) }, { key: keyOf(m.key), alone: alone(m.devices) });
+      if (!k) {
+        here.refused();
+        return seal(sealer, { version: here.version, devices: here.devices() } satisfies Message);
+      }
+      if (!same(k, own)) await here.keepKey(k);
+      key = base64Of(k);
+      if (them) {
+        here.meet([...m.devices, them, ...self(here, now)]);
+        here.joined(them);
+      }
+    }
+    const kept = await here.kept();
+    const { give, want } = lacking(await digest({ ...kept, files: kept.files.keys() }), m.have);
+    return seal(sealer, {
+      version: here.version,
+      devices: here.devices(),
+      give: await bundleOf(here.version, kept, m.version < here.version ? [] : give),
+      want: m.version > here.version ? [] : want,
+      ...(key ? { key } : {}),
+    } satisfies Message);
+  }
+  if (m.give && m.version <= here.version) await here.takeIn(m.give);
+  here.meet([...m.devices, ...(them ? [them] : []), ...self(here, now)]);
+  return seal(sealer, { version: here.version, devices: here.devices() } satisfies Message);
+}

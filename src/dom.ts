@@ -300,10 +300,3 @@ export async function saveFile(filename: string, blob: Blob): Promise<void> {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-
-/** Bytes as base64 (a file carried in JSON, a sound passed to the shell). */
-export function base64Of(bytes: Uint8Array): string {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}

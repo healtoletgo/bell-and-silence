@@ -16,16 +16,17 @@ import {
   merge,
   mergeKept,
   putBack,
+  written,
 } from '../src/merge.ts';
 import type { Obj } from '../src/score/index.ts';
 import * as K from '../src/score/index.ts';
 
-const obj = (id: string, written: number, name = id): Obj => ({
+const obj = (id: string, at: number, name = id): Obj => ({
   id,
   proto: 'score:new-practice',
   own: { name },
   catalog: true,
-  written,
+  written: at,
 });
 const bundle = (objects: Kept<Obj>[]): Bundle => ({ format: FORMAT, version: 7, objects, sessions: [], assets: {} });
 /** A small random bundle over a few ids, so the laws are tried on many cases. */
@@ -153,7 +154,7 @@ test("the folder's names: a device's bundle, which files are bundles, which ids 
   assert.ok(!isBundleName('d-abc.json.crswap') && !isBundleName('files'));
   assert.ok(isFileId('a1b2C3') && !isFileId('../x') && !isFileId('a/b') && !isFileId(''));
   assert.deepEqual(
-    mergeKept([obj('o:b', 1), obj('o:a', 1)], []).map((k) => k.id),
+    mergeKept([obj('o:b', 1), obj('o:a', 1)], [], written).map((k) => k.id),
     ['o:a', 'o:b'],
     'a bundle is written in id order, so the same things are the same text',
   );

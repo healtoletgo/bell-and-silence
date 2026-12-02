@@ -3,8 +3,20 @@
 // ⋯: any such file, or a bell file of old). A bell exports its sound too (bells/files.ts). Taking a
 // bundle in (takeIn) is shared with the sync folder (sync.ts), and so is making one (bundleOf).
 import { parsePatchFile } from '../bells/files.ts';
-import { base64Of, el, fail, saveFile, toast } from '../dom.ts';
-import { type Bundle, blobOf, canonical, FORMAT, isGone, type Kept, merge, mergeKept, type Rename } from '../merge.ts';
+import { el, fail, saveFile, toast } from '../dom.ts';
+import {
+  type Bundle,
+  base64Of,
+  blobOf,
+  canonical,
+  FORMAT,
+  isGone,
+  type Kept,
+  merge,
+  mergeKept,
+  type Rename,
+  written,
+} from '../merge.ts';
 import type { Obj } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { everything, mergeIn } from '../time/db.ts';
@@ -32,8 +44,8 @@ export async function bundleOf(
   return {
     format: FORMAT,
     version: VERSION,
-    objects: mergeKept(objects, []),
-    sessions: mergeKept(sessions, []),
+    objects: mergeKept(objects, [], written),
+    sessions: mergeKept(sessions, [], written),
     assets,
   };
 }

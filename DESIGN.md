@@ -2276,8 +2276,10 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   device, written. Gone: Sync folder, set. Rejected: network, gateway, peer, participant, household,
   pair, pairing, add (as a verb), code (for the QR: "QR code").
 - Kinds: none new in the store; device records join the kept forms, merged by `mergeKept`. Message
-  forms: four: digest (`have`), ids (`want`), bundle (`give`, the existing file kind), device records
-  (`devices`).
+  forms: five: digest (`have`), ids (`want`), bundle (`give`, the existing file kind), device records
+  (`devices`), and in a join only, the key (`key`). In code, `Here` (what the exchange is given of
+  this device, beside `Shell`, what the page is given of the shell) and `answer` (the callee's half of
+  `sync`).
 - Kernel: none new: sync is Import over a connection; `merge`, `mergeKept`, `takeIn` and the gate
   unchanged; `digest` and `lacking` are pure beside them.
 - Second paths: one exchange for both; one way to join (the QR code); one `Shell` boundary for both
@@ -2299,6 +2301,24 @@ merged by `mergeKept` on `met`; `kind` only the icon; four message forms, the ha
 and `lacking` pure; join the one word, `carrier` in code; a named port, IPv4; the version rule; one
 `Shell` boundary; the window hardened; who makes the key and the token's strength; the holes named;
 a give's budget, and the folder's subtractions in the step that ships the window).
+
+**As built (1), 2026-12-02.** `digest` and `lacking` in merge.ts; `lacking` takes the two digests
+and returns ids both ways (`give`, `want`), and the exchange makes the `give` bundle from those ids,
+so a file is read only when it is given (the budget counts its bytes then). Sealing, the join and the
+exchange itself (`sync`, and `answer`, its callee half) are `src/sync.ts`, beside merge.ts and free of
+the page, so `node:test` runs them against a carrier that is a function (tests/sync.test.ts); what is
+kept here is given to it as `Here` (devices.ts, step 2). Two files are named sync.ts until step 3
+deletes the folder's (`src/studio/sync.ts`). One base64 pair, `base64Of` and `bytesOf`, in merge.ts.
+`mergeKept` and `later` are told the stamp to go by (`written`; a device's `met`, as `mergeDevices`).
+A join's first request carries the caller's key if it has one, and its answer the key agreed (none,
+or not 32 bytes: refused); the token opens only that first request. Which key: one side without a
+key takes the other's; two different keys, the side that has met no other device takes the other's
+(so a device that made its key only to show its QR code, or a browser whose storage was cleared,
+joins); both have met others: refused. Holes named: whether a caller has met others is its own
+`devices` claim (harmless: whoever holds the token is given the key anyway); a replayed request
+changes nothing kept but a device's `met`; the shown device keeps the agreed key before the newcomer
+has it (an answer lost, it scans again); a thing a newer version reads differently (migrated) hashes
+apart for good and is sent again each exchange, merge deciding the same each time.
 
 ## Where this departs from the brief, and why
 

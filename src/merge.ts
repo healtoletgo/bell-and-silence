@@ -1,5 +1,5 @@
-// merge: the one way two stores become one (DESIGN.md, "Records"). Import is a merge; a sync folder
-// later is merges. Pure: commutative, associative and idempotent, so order and repeats never matter.
+// merge: the one way two stores become one (DESIGN.md, "Records"). Import is a merge; a sync with
+// another of your devices is merges (sync.ts). Pure: commutative, associative and idempotent, so order and repeats never matter.
 // What is kept is a thing (an object, a session) or its tombstone ({id, deleted}); by id, the later
 // write wins whole: a thing's `written` against a tombstone's `deleted`. On equal stamps the
 // tombstone wins, then the greater canonical JSON, so every device decides the same way.
@@ -32,6 +32,15 @@ export interface Asset {
   data?: string;
 }
 
+/** Bytes as base64 (a file carried in a bundle, a sound passed to the shell, a sealed key). */
+export function base64Of(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+/** Base64 as bytes: what base64Of made, back. */
+export const bytesOf = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
 // ---------- the sync folder's names ----------
 /** A device's bundle in the sync folder: named by the device, which alone writes it. */
 export const deviceFile = (device: string): string => `${device}.json`;
@@ -41,16 +50,17 @@ export const isBundleName = (name: string): boolean => name.endsWith('.json');
 export async function blobOf(a: unknown, beside: () => Promise<Blob | null>): Promise<Blob | null> {
   if (!K.isObj(a) || typeof a['type'] !== 'string') return null;
   const type = a['type'];
-  if (typeof a['data'] === 'string')
-    return new Blob([Uint8Array.from(atob(a['data']), (c) => c.charCodeAt(0))], { type });
+  if (typeof a['data'] === 'string') return new Blob([bytesOf(a['data'])], { type });
   const b = await beside();
   return b ? new Blob([b], { type }) : null;
 }
 /** Whether an id can name a file in the folder as it is (ids are letters and digits; one from elsewhere may not be). */
 export const isFileId = (id: string): boolean => /^[A-Za-z0-9]{1,64}$/.test(id);
 
-/** When it was last written: a thing's `written`, a tombstone's `deleted`; never written, 0. */
-const stamp = (k: Kept<{ written?: number }>): number => (isGone(k) ? k.deleted : (k.written ?? 0));
+/** When a thing was last written (its `written`; never written, 0): the stamp things and sessions merge by (a device's is its `met`). */
+export const written = (t: { written?: number }): number => t.written ?? 0;
+/** When it was last written, by `on`: a thing's own stamp, a tombstone's `deleted`. */
+const stamp = <T>(k: Kept<T>, on: (t: T) => number): number => (isGone(k) ? k.deleted : on(k));
 /** JSON with its keys in order: the same value is the same text on every device. */
 export function canonical(x: unknown): string {
   return JSON.stringify(x, (_k, v: unknown) =>
@@ -59,23 +69,28 @@ export function canonical(x: unknown): string {
       : v,
   );
 }
-/** Of two kept under one id, the one that stays. */
-export function later<T extends { id: string; written?: number }>(a: Kept<T>, b: Kept<T>): Kept<T> {
-  const sa = stamp(a);
-  const sb = stamp(b);
+/** Of two kept under one id, the one that stays: the later by `on` (`written`; a device's `met`). */
+export function later<T extends { id: string; written?: number }>(
+  a: Kept<T>,
+  b: Kept<T>,
+  on: (t: T) => number,
+): Kept<T> {
+  const sa = stamp(a, on);
+  const sb = stamp(b, on);
   if (sa !== sb) return sa > sb ? a : b;
   if (isGone(a) !== isGone(b)) return isGone(a) ? a : b;
   return canonical(a) >= canonical(b) ? a : b;
 }
-/** Two lists of what is kept, as one: by id, the later of each. In id order. */
+/** Two lists of what is kept, as one: by id, the later of each (by `on`). In id order. */
 export function mergeKept<T extends { id: string; written?: number }>(
   a: readonly Kept<T>[],
   b: readonly Kept<T>[],
+  on: (t: T) => number,
 ): Kept<T>[] {
   const by = new Map<string, Kept<T>>();
   for (const k of [...a, ...b]) {
     const was = by.get(k.id);
-    by.set(k.id, was ? later(was, k) : k);
+    by.set(k.id, was ? later(was, k, on) : k);
   }
   return [...by.values()].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
@@ -91,10 +106,55 @@ export function merge(a: Bundle, b: Bundle): Bundle {
   return {
     format: FORMAT,
     version: Math.max(a.version, b.version),
-    objects: mergeKept(a.objects, b.objects),
-    sessions: mergeKept(a.sessions, b.sessions),
+    objects: mergeKept(a.objects, b.objects, written),
+    sessions: mergeKept(a.sessions, b.sessions, written),
     assets,
   };
+}
+
+// ---------- sync: what a device has, and what another lacks ----------
+/**
+ * What a device keeps, as two devices compare it (`have`): each thing's and session's id (tombstones
+ * too) → the SHA-256 of its canonical JSON, its first 16 bytes in hex; and the ids of its files (an
+ * id is its bytes, so the id is enough).
+ */
+export interface Digest {
+  objects: Record<string, string>;
+  sessions: Record<string, string>;
+  files: string[];
+}
+const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const hashOf = async (k: unknown): Promise<string> =>
+  hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical(k)))).subarray(0, 16));
+/** The digest of what a device keeps: its things and sessions, and the ids of its files. */
+export async function digest(kept: {
+  objects: readonly Kept<{ id: string }>[];
+  sessions: readonly Kept<{ id: string }>[];
+  files: Iterable<string>;
+}): Promise<Digest> {
+  const of = async (list: readonly Kept<{ id: string }>[]): Promise<Record<string, string>> =>
+    Object.fromEntries(await Promise.all(list.map(async (k) => [k.id, await hashOf(k)] as const)));
+  return { objects: await of(kept.objects), sessions: await of(kept.sessions), files: [...kept.files].sort() };
+}
+/**
+ * Of two digests, what each side should send: `give`, the ids `mine` holds that `have` lacks or holds
+ * differently; `want`, the ids `have` holds that `mine` lacks or holds differently. A thing held
+ * differently is in both, so each side gets the other's and merge decides, the same way on both.
+ */
+export function lacking(mine: Digest, have: Digest): { give: string[]; want: string[] } {
+  const give = new Set<string>();
+  const want = new Set<string>();
+  for (const part of ['objects', 'sessions'] as const) {
+    const a = mine[part];
+    const b = have[part];
+    for (const [id, h] of Object.entries(a)) if (!Object.hasOwn(b, id) || b[id] !== h) give.add(id);
+    for (const [id, h] of Object.entries(b)) if (!Object.hasOwn(a, id) || a[id] !== h) want.add(id);
+  }
+  const theirs = new Set(have.files);
+  const ours = new Set(mine.files);
+  for (const id of ours) if (!theirs.has(id)) give.add(id);
+  for (const id of theirs) if (!ours.has(id)) want.add(id);
+  return { give: [...give].sort(), want: [...want].sort() };
 }
 
 // ---------- Undo, over what a merge brought ----------

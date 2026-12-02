@@ -21,9 +21,9 @@
 //   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import * as B from './bells/index.ts';
-import { base64Of, type Downloads, fail, setDownloads } from './dom.ts';
+import { type Downloads, fail, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { canonical } from './merge.ts';
+import { base64Of, canonical } from './merge.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';

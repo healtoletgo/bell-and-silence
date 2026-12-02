@@ -2,7 +2,7 @@
 // not localStorage, which is small and shared with the scores. Structured clone keeps ∞ (an open
 // piece's duration) as it is.
 
-import { canonical, later } from '../merge.ts';
+import { canonical, later, written } from '../merge.ts';
 import * as T from './session.ts';
 import { type Kept, type Session, stale } from './session.ts';
 
@@ -78,7 +78,7 @@ export async function mergeIn(k: Kept): Promise<boolean> {
   const r = st.get(k.id);
   r.onsuccess = () => {
     was = r.result as Kept | undefined;
-    const win = was ? later<Session>(was, k) : k;
+    const win = was ? later<Session>(was, k, written) : k;
     if (win !== was && canonical(win) !== canonical(was)) {
       st.put(win);
       out = win;
