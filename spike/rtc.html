@@ -27,7 +27,8 @@ const fpColon = T.fp.toUpperCase().match(/../g)?.join(':') ?? '';
 const $ = (id) => document.getElementById(id);
 $('target').textContent = `Mac: ${T.name} (${T.ip}), port ${T.port}`;
 const t0 = performance.now();
-const log = (s) => { $('log').textContent += `${((performance.now() - t0) / 1000).toFixed(2)}s ${s}\n`; };
+const lines = [];
+const log = (s) => { lines.push(`${((performance.now() - t0) / 1000).toFixed(2)}s ${s}`); $('log').textContent = [...lines].reverse().join('\n'); };
 const results = [];
 const say = (label, ok, extra = '') => {
   results.push(`${label}: ${ok ? 'CONNECTED' : 'FAILED'} ${extra}`);
@@ -78,7 +79,7 @@ function exercise(dc, label, done) {
       const ms = (performance.now() - m.bulkTook).toFixed(0);
       log(`${label} 1 MB acknowledged after ${ms} ms`);
       done(true, `(round trip and 1 MB in ${ms} ms)`);
-      dc.send(JSON.stringify({ report: [navigator.userAgent, ...results, `${label}: CONNECTED`], log: $('log').textContent }));
+      dc.send(JSON.stringify({ report: [navigator.userAgent, ...results, `${label}: CONNECTED`], log: lines.join('\n') }));
     }
   };
 }
@@ -148,7 +149,7 @@ $('cam').onclick = async () => {
   } catch (err) { log(`camera: ${err.name}`); }
 };
 $('b').onclick = () => relay('Through a window');
-if (q.get('auto')) { direct(T.ip, 'Direct by IP'); setTimeout(() => direct(T.name, 'Direct by name'), 16000); }
+if (q.get('auto')) direct(T.ip, 'Direct by IP');
 </script>
 </body>
 </html>
