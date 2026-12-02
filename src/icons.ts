@@ -40,6 +40,8 @@ export const ICONS = {
   undo: line('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
   // a bell (the score's glyph for one): Strike
   bell: line(BELL),
+  // one step of a session's rating: a five-pointed star, outlined; filled (by its class) up to the rating
+  rating: line('<path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62l-5.1 2.68.97-5.68L3.75 9.6l5.7-.83z"/>'),
   // a question, drawn in the icons' line
 } as const;
 export type IconName = keyof typeof ICONS;

@@ -6,6 +6,7 @@
 // shorter than a few pixels). Sessions overlapping in time go on tracks beside the line; sessions
 // too close to label apart share one label, which names them together.
 import { el, timeEl } from '../dom.ts';
+import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
 import * as T from '../time/session.ts';
 import { INK } from './notation.ts';
@@ -259,10 +260,17 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     const second = el('span', 'ttime');
     if (said.name && said.count) second.append(`${said.count} `);
     second.appendChild(timeEl('span', 'tplayed', said.played));
+    // a session's rating, as that many stars, filled (a group has none: a rating is one session's)
+    const rating = g.length === 1 ? head.rating : undefined;
+    if (rating) {
+      const stars = el('span', 'trating');
+      stars.innerHTML = ICONS.rating.repeat(rating);
+      second.appendChild(stars);
+    }
     b.append(el('span', 'tname', said.name || said.count), second);
     b.setAttribute(
       'aria-label',
-      `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}, ${whenSaid(g, v.now)}`,
+      `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}${rating ? `, ${rating} of ${T.RATING_MAX}` : ''}, ${whenSaid(g, v.now)}`,
     );
     b.dataset['head'] = head.id;
     b.addEventListener('click', () => v.pick(head.id));

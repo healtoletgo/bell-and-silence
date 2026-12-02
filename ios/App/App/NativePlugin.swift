@@ -109,9 +109,6 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     private let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession)!
     /// The session a sample belongs to: how a session's samples are found again, to replace or delete them.
     private static let sessionKey = "BellSilenceSession"
-    /// What played, and the person's notes on it: shown with each sample in Health.
-    private static let nameKey = "BellSilenceName"
-    private static let notesKey = "BellSilenceNotes"
 
     private var healthState: String {
         guard HKHealthStore.isHealthDataAvailable() else { return "unavailable" }
@@ -133,11 +130,15 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
 
     /// What a session says with each of its samples: the session (so its samples are found again),
-    /// what played and the person's notes.
+    /// and each thing its About says (session.ts: what played, the person's notes, their rating), as
+    /// BellSilence and the key capitalized (BellSilenceName, BellSilenceNotes, BellSilenceRating).
     private func said(_ session: String, _ about: JSObject?) -> [String: Any] {
         var m: [String: Any] = [Self.sessionKey: session]
-        if let name = about?["name"] as? String, !name.isEmpty { m[Self.nameKey] = name }
-        if let notes = about?["notes"] as? String, !notes.isEmpty { m[Self.notesKey] = notes }
+        for (k, v) in about ?? [:] {
+            let key = "BellSilence" + k.prefix(1).uppercased() + k.dropFirst()
+            if let text = v as? String, !text.isEmpty { m[key] = text }
+            else if let n = v as? NSNumber { m[key] = n }
+        }
         return m
     }
     private func sample(_ id: String, _ start: Date, _ end: Date, _ said: [String: Any]) -> HKCategorySample {

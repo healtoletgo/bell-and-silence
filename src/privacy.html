@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bell &amp; Silence: Privacy</title>
+    <meta name="description" content="What Bell &amp; Silence keeps, and where.">
+    <style>
+    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts, so the
+     page fetches nothing */
+    :root {
+      --bg: #fbf9f4;
+      --ink: #2b3527;
+      --muted: #6d7364;
+      --line: #e2dbcc;
+      --select: #1f6d92;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1d241b;
+        --ink: #f3eee4;
+        --muted: #a9b09d;
+        --line: #36412f;
+        --select: #7cc0dc;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        17px / 1.6 "Avenir Next",
+        "Segoe UI",
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 48px 16px 64px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      font-weight: 400;
+    }
+    h2 {
+      margin: 32px 0 4px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    p,
+    li {
+      margin: 0 0 10px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    .when {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    a {
+      color: var(--select);
+    }
+    footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p class="when">Bell &amp; Silence · December 1, 2026</p>
+
+      <p>
+        Bell &amp; Silence keeps what you make and play on your device. It has no accounts, no analytics, no ads and no
+        tracking, and it sends nothing of yours to any server.
+      </p>
+
+      <h2>On your device</h2>
+      <p>
+        Your practices and settings are kept in the app's local storage; your sessions (what you played, when, and what
+        you wrote about them) and the files you add are kept in its database (IndexedDB), on this device only. Deleting
+        the app, or clearing the site's data in a browser, deletes them.
+      </p>
+
+      <h2>Export and Import</h2>
+      <p>Export writes a file where you choose. Import reads a file you choose. Nothing else is read or written.</p>
+
+      <h2>Sync folder</h2>
+      <p>
+        If you choose a sync folder (one in iCloud Drive, Dropbox, or anywhere your devices share), the app writes its
+        file and the files you added there, and reads the files it finds there. It writes nowhere else. The service that
+        keeps that folder carries it under its own terms.
+      </p>
+
+      <h2>Apple Health</h2>
+      <p>
+        On iPhone, if you allow it, the app writes each session to Apple Health as mindful minutes, with the practice's
+        name, your notes and your rating. It reads nothing from Apple Health. Other apps you allow to read mindful
+        minutes can read what it wrote. Nothing from Apple Health goes to the sync folder, an export or anywhere else.
+      </p>
+
+      <h2>Apple Watch</h2>
+      <p>
+        The phone sends your practices and bell sounds to your watch, over Apple's own connection between them, so the
+        watch can play them.
+      </p>
+
+      <h2>What the app does not use</h2>
+      <p>No location (the sky is drawn for the place your time zone names), no microphone, no camera, no contacts.</p>
+
+      <h2>What does reach the network</h2>
+      <ul>
+        <li>
+          The app's typefaces are loaded from Google Fonts when you are online. Google sees that request (your network
+          address and browser), as with any page that uses Google Fonts; nothing of yours from the app goes with it.
+        </li>
+        <li>
+          On the web, the app is served by GitHub Pages, which sees the request for the page, as any web host does.
+        </li>
+      </ul>
+
+      <h2>Questions</h2>
+      <p>
+        Ask on the project's <a href="https://github.com/shawn-vincent/bell-and-silence/issues">GitHub issues</a> (they
+        are public).
+      </p>
+
+      <footer>If this changes, this page will say so, with its date.</footer>
+    </main>
+  </body>
+</html>

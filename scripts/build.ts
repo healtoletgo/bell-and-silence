@@ -2,6 +2,7 @@
 // the markup, the styles and the app bundle in one file. Writes:
 //   dist/bell-and-silence.html   the page as the claude.ai artifact takes it (the viewer adds the skeleton)
 //   dist/site/index.html         the same page as a whole document, for GitHub Pages
+//   dist/site/privacy/index.html the privacy page (src/privacy.html, as it is), linked from Home's ⋯
 // --watch rebuilds on every change under src/.
 import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -130,6 +131,8 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   writeFileSync(join(DIST, 'bell-and-silence.html'), fragment);
   writeFileSync(join(DIST, 'site', 'index.html'), site);
   writeFileSync(join(DIST, 'site', '.nojekyll'), '');
+  mkdirSync(join(DIST, 'site', 'privacy'), { recursive: true });
+  writeFileSync(join(DIST, 'site', 'privacy', 'index.html'), readFileSync(src('privacy.html'), 'utf8'));
   await buildGuide(headLines, css, body, virtualWorker);
   return { ms: performance.now() - t0, bytes: Buffer.byteLength(fragment) };
 }

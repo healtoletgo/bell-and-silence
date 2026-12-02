@@ -8,7 +8,7 @@ import { type Bundle, blobOf, canonical, FORMAT, isGone, type Kept, merge, merge
 import type { Obj } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { everything, mergeIn } from '../time/db.ts';
-import type { Session } from '../time/session.ts';
+import { ratingOf, type Session } from '../time/session.ts';
 import { assetsNamed, keepFileAs, keptFiles } from './media.ts';
 import { keepBell, keptObjects, mutate, readObjects, S, takeMerged, VERSION } from './store.ts';
 import { render } from './ui.ts';
@@ -100,6 +100,12 @@ const isSessionKept = (k: unknown): k is Kept<Session> =>
     Array.isArray(k['stretches']) &&
     K.isObj(k['played']) &&
     Number.isFinite(k['written']));
+/** A session read from a file keeps a rating only when it is one (1 to RATING_MAX): any other is none. */
+function ratedRight(k: Kept<Session>): Kept<Session> {
+  if (isTombstone(k) || !('rating' in k) || ratingOf(k.rating) !== undefined) return k;
+  const { rating: _not, ...rest } = k;
+  return rest;
+}
 async function importText(text: string): Promise<void> {
   const x = JSON.parse(text) as Record<string, unknown>;
   if (x['format'] !== FORMAT) {
@@ -129,7 +135,7 @@ export function bundleFrom(x: Record<string, unknown>): Bundle {
     format: FORMAT,
     version,
     objects: [...Object.values(live), ...list.filter(isTombstone)],
-    sessions: (Array.isArray(x['sessions']) ? (x['sessions'] as unknown[]) : []).filter(isSessionKept),
+    sessions: (Array.isArray(x['sessions']) ? (x['sessions'] as unknown[]) : []).filter(isSessionKept).map(ratedRight),
     assets: K.isObj(x['assets']) ? (x['assets'] as Bundle['assets']) : {},
   };
 }

@@ -129,8 +129,8 @@ let pendingResume: Left | null = null;
 function record(p: Playing, s: T.Session): void {
   p.session = s;
   played = s.id;
-  // the player's own: its stretches and how; the notes written on Time meanwhile stay
-  amend(s.id, (k) => T.withKeptNotes(s, k)).catch((err: unknown) => fail('remember this session', err));
+  // the player's own: its stretches and how; what Time wrote meanwhile (notes, rating) stays
+  amend(s.id, (k) => T.withKept(s, k)).catch((err: unknown) => fail('remember this session', err));
 }
 /** A play's own number, drawn fresh each time it starts. */
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31) + 1;

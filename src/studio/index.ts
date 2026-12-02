@@ -134,6 +134,8 @@ function edgeCue(): void {
   c.classList.toggle('morebefore', at > 2);
   c.classList.toggle('moreafter', at < room - 2);
 }
+/** The privacy page (src/privacy.html, built to the site's privacy/). */
+const PRIVACY = 'https://shawn-vincent.github.io/bell-and-silence/privacy/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
   window.addEventListener('resize', edgeCue);
@@ -177,6 +179,14 @@ export function installStudio(): void {
         checked: folderChosen(),
         run: syncChosen,
       });
+    // what the app keeps, and where: the site's page, opened outside the app (the shells open an
+    // https window in the system's browser)
+    items.push({
+      label: 'Privacy',
+      title: 'What the app keeps, and where',
+      can: true,
+      run: () => window.open(PRIVACY, '_blank', 'noopener'),
+    });
     const next = moreMenu(items);
     homeMore.replaceWith(next);
     homeMore = next;

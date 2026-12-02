@@ -429,11 +429,12 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       figure.appendChild(timeEl('span', 'of', `${asked ? `of ${asked}, ` : ''}${s.how}`));
   }
   sheet.appendChild(figure);
-  // what you would say about it: its notes, written here (several paragraphs; kept as it is left)
+  // what you would say about it: its rating and its notes, written here (Time's own: T.TIME_OWN)
   if (s) {
-    const notes = notesField(s.notes ?? '', 'What you would say about it', false, (v) => {
+    /** Write what Time writes of it (`f`), over what is kept, and show it so. */
+    const say = (f: (k: T.Session) => T.Session, what: string, then?: (next: T.Session) => void): void => {
       amend(s.id, (k) => {
-        mine = k ? T.withNotes(k, v, Date.now()) : null;
+        mine = k ? f(k) : null;
         return mine;
       })
         .then((next) => {
@@ -441,9 +442,31 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
           shownSessions = shownSessions.map((x) => (x.id === next.id ? next : x));
           shown = shown?.map((x) => (x.id === next.id ? next : x)) ?? null;
           if (l.one?.id === next.id) l.one = next;
+          then?.(next);
         })
-        .catch((err: unknown) => fail('keep these notes', err));
-    });
+        .catch((err: unknown) => {
+          // not kept: what shows goes back to what is
+          render();
+          fail(what, err);
+        });
+    };
+    sheet.appendChild(
+      ratingControl(s.rating ?? null, (r, star) =>
+        say(
+          (k) => T.withRating(k, r, Date.now()),
+          'keep this rating',
+          // the line's label shows it too: drawn again, the star pressed keeps the keyboard
+          () => {
+            const focused = document.activeElement?.closest('.srating') != null;
+            render();
+            if (focused) document.querySelectorAll<HTMLElement>('#homeSheet .srating button')[star]?.focus();
+          },
+        ),
+      ),
+    );
+    const notes = notesField(s.notes ?? '', 'What you would say about it', false, (v) =>
+      say((k) => T.withNotes(k, v, Date.now()), 'keep these notes'),
+    );
     notes.classList.add('sessionnotes');
     sheet.appendChild(notes);
   }
@@ -518,6 +541,32 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
     btn.addEventListener('click', () => open(of));
     sheet.appendChild(btn);
   }
+}
+/**
+ * A session's rating, one control: a star for each step, filled up to the rating in the selection's
+ * colour, the rest outlined. A star taps its rating; the rated star again, none.
+ */
+function ratingControl(now: T.Rating | null, chose: (r: T.Rating | null, star: number) => void): HTMLElement {
+  const group = el('div', 'srating');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Rating');
+  let rating = now;
+  const stars = T.RATINGS.map((r) => {
+    const b = iconButton('rating', `${r} of ${T.RATING_MAX}`, () => {
+      rating = rating === r ? null : r;
+      show();
+      chose(rating, r - 1);
+    });
+    return b;
+  });
+  const show = (): void =>
+    stars.forEach((b, i) => {
+      b.classList.toggle('on', rating != null && i < rating);
+      b.setAttribute('aria-pressed', String(rating === i + 1));
+    });
+  show();
+  group.append(...stars);
+  return group;
 }
 /** Delete sessions: their tombstones are kept, and Undo keeps them again. */
 function del(these: readonly T.Session[]): void {

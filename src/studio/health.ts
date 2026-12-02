@@ -1,9 +1,10 @@
 // Apple Health: each session, once final, written as mindful minutes (native.ts mindful); a session
 // deleted, its minutes gone. Written in one place: what is kept is heard, with what was kept before,
 // and only what changes what Health holds is sent (a checkpoint is not): a session newly final, or
-// with stretches it did not have, or deleted, as its whole set; its notes changed, said again on what
-// is still in Health (a sample deleted there stays deleted). A write Health refuses (the
-// phone locked, as when a session ends in a pocket) is kept to send again when the app is back.
+// with stretches it did not have, or deleted, as its whole set; what it says changed (its notes, its
+// rating), said again on what is still in Health (a sample deleted there stays deleted). A write
+// Health refuses (the phone locked, as when a session ends in a pocket) is kept to send again when
+// the app is back.
 // Nothing is read from Health yet. DESIGN.md, "Health".
 import { fail, toast } from '../dom.ts';
 import { connectHealth, type HealthState, healthState, mindful, mindfulAbout } from '../native.ts';
@@ -62,9 +63,14 @@ export function installHealth(changed: (s: HealthState) => void): void {
       !T.isTombstone(k) &&
       k.how !== null &&
       (!before || before.how === null || before.stretches.length < k.stretches.length);
-    // only its notes changed: what is still in Health says them
-    const noted = !T.isTombstone(k) && k.how !== null && !!before && before.how !== null && before.notes !== k.notes;
-    if (deleted || grew || noted)
+    // only what it says changed (its notes, its rating): what is still in Health says it
+    const resaid =
+      !T.isTombstone(k) &&
+      k.how !== null &&
+      !!before &&
+      before.how !== null &&
+      !T.sameAbout(T.aboutOf(before), T.aboutOf(k));
+    if (deleted || grew || resaid)
       send(k, deleted || grew ? 'set' : 'about').catch((err: unknown) => fail('write to Apple Health', err));
   });
   const look = (): void => {

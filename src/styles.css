@@ -2858,6 +2858,31 @@ body::before {
   min-height: 0;
 }
 
+/* a session's rating, under its figure: a star for each step, filled up to it in the selection's
+   colour, the rest outlined in ink */
+.sheet.session .srating {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 4px -10px;
+}
+.sheet.session .srating .iconbtn.on {
+  color: var(--select);
+}
+.sheet.session .srating .iconbtn.on path,
+.tsession .trating path {
+  fill: currentColor;
+}
+/* on the line, a session's rating after its time played: small, filled, in the label's colour */
+.tsession .trating {
+  display: inline-flex;
+  gap: 1px;
+  margin-left: 6px;
+  vertical-align: -1px;
+}
+.tsession .trating svg {
+  width: 10px;
+  height: 10px;
+}
 /* a session's notes, under its figure: as wide as the sheet, a little room around */
 .sheet.session .sessionnotes {
   display: block;

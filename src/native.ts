@@ -7,7 +7,7 @@
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
 // - mindful(session, samples, about): a session as Apple Health keeps it, its whole set ([]: gone),
-//   each sample saying its name and notes; mindfulAbout(session, about): those said again on what is
+//   each sample saying its name, notes and rating; mindfulAbout(session, about): those said again on what is
 //   still there; with
 //   health() (can it be written: 'unavailable', 'ask', 'on', 'off') and connectHealth() (ask once)
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the

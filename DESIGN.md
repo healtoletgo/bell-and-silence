@@ -656,12 +656,11 @@ with its glyph discs); spacing sits on a 4 px grid, with 2 and 6 for fine work. 
 shows any value off these, so drift is visible at once.
 
 Gold (`--accent`) marks bells and changes: the bell glyph, the dot on anything changed (a
-property's and a name's). Sage marks controls and selection: sliders, switches, chosen options
-(a sage ring on a pill, everywhere a one-of-several choice appears), the selected object.
-Selection has one look (2026-12-01): a sage ring or edge, `--sel-ground` (sage at 16%) behind
-it, ink text, for the selected item and group, a chosen option, a pressed toggle, a table row, and
-selected text (sage at 38%). A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
-Keyboard focus is an ink ring with a 2 px gap: where the keyboard is, not a choice and not a change.
+property's and a name's). Sage marks controls: sliders, switches. Lake blue (`--select`, Shawn,
+2026-12-01) marks selection and choice, one look: its ring or edge, `--sel-ground` (it at 16%)
+behind, for the selected item and group, a chosen option, a pressed toggle, a table row, a
+session's rating (its stars filled up to it), and selected text (it at 38%). A value shown, not chosen (a rating on Home's line), is in its label's colour. A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
+Keyboard focus is a lake-blue ring with a 2 px gap (styles.css `:focus-visible`): where the keyboard is.
 "Changed" is the dot, never a word: a derived name carries a word only when one word says the
 change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.
 
@@ -1736,7 +1735,7 @@ what the kernel cannot already say.
 
 ## Records (outside the score grammar)
 
-- **Session** `{id, of, name, played, objects, want, tz, stretches: [{at, to, wall}], how, notes?}`.
+- **Session** `{id, of, name, played, objects, want, tz, stretches: [{at, to, wall}], how, notes?, rating?}`.
   `of` is the score's id (it may be deleted later: the session stays whole); `name` its name then;
   `played` the layout Play made (its `Item` tree), each moment with its `choice` (the line of text,
   picture or sound chosen for it: the value, not an index into a list that may change; a built-in
@@ -1747,11 +1746,12 @@ what the kernel cannot already say.
   (Close before the end) or **interrupted**. Time played = Σ(to − at): a pause is between
   stretches and is not counted; silence inside a stretch is practice; what End skips is not played
   (drawn outlined: the potential not taken).
-- **Who writes what:** the player writes a session's stretches and `how`, Time its `notes` (what you
-  wrote about it); each changes only its own, in one step (read, change, write), so neither undoes
+- **Who writes what:** the player writes a session's stretches and `how`, Time what you say about it,
+  its `notes` and its `rating` (1 to 5; `TIME_OWN`, the one list of them); each changes only its own, in one step (read, change, write), so neither undoes
   the other. `written` is both the open session's heartbeat and the clock of "the later write
   wins": notes written move it (tolerable: an open session is judged stale only at launch). A merge
-  takes a session whole, so notes written on another device lose to a later write here (known).
+  takes a session whole, so notes or a rating written on another device lose to a later write here
+  (known). A rating read from a file or a folder is one only when it is an integer 1 to 5 (`ratingOf`).
 - **What changes in a session:** stretches are appended and `how` is the last written, while it is
   the open session (Resume after Close continues it and makes it open again). It is final when the
   next session begins. Delete leaves a tombstone `{id, deleted}` from the first day, so a later merge
@@ -1879,7 +1879,8 @@ what the kernel cannot already say.
   only when it did not end as asked ("4s of 5m, stopped"); what played, down the sheet, solid where
   it played, each played moment's choice under its name (a text's words, a file's name; a moment
   End skipped was chosen, not shown, so says none; a choice that only says the moment's own name
-  again, as a picture named for itself, is not said twice); and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
+  again, as a picture named for itself, is not said twice); its **rating** and its notes, under the
+  figure; and **Open Sit ›**, while the practice is there. Delete (⋯) with Undo. Not the word
   "score" here: beside a time and a figure it reads as a mark out of ten.
 - **Two renderers, one ink:** the score's notation draws a layout it is given
   (`renderNotation(view)`), the editor's and a session's `played`; Time's line draws time. They
@@ -1891,6 +1892,53 @@ what the kernel cannot already say.
   are drawn as one bar of total time played is decided then, from the same groups; a range says
   sessions, time played, and days with practice. No current or longest streak: a streak exists to
   be broken (the brief's own §3.1), and days with practice says the same without a debt.
+
+## A session's rating (Shawn: "1–5 rating on sessions", 2026-12-01)
+
+- **What it is:** `rating?: 1…5` on a session (`RATING_MAX`, `RATINGS`), none when absent; Time's to
+  write, as the notes are (`TIME_OWN`; `withRating`, stamped `written`; the player's `withKept`
+  keeps both as kept). Merged, exported and synced with the session, whole.
+- **On a session's page** (not a group's), under the figure, before the notes: one control, a star
+  for each step (the `rating` glyph, drawn in the icons' line), filled up to the rating in lake blue,
+  the rest outlined in ink. A star taps its rating; the rated star again, none. No word shows;
+  screen readers hear "Rating", and each star "3 of 5", the rated one pressed. Not undoable (notes
+  are not either; tapping again undoes it).
+- **On Home's line:** a label of one rated session shows that many small filled stars after its time
+  played, in the label's colour (Sit / 20m ★★★★); none when unrated, none on a group's label (a
+  group's sheet draws its own line, where each session's label shows its own).
+- **Apple Health:** About carries it (`aboutOf`); a change of it is said again on the samples still
+  there, as notes are.
+
+Language check: words **rating** (code, DESIGN, "Rating" to screen readers; not "score", which is a
+practice and reads as a mark; not "stars", the sky's). No new kind; a field of Session and of About.
+Kernel: none (written as notes are). Second paths removed: what Time owns is one list
+(`TIME_OWN`), "changed" in Health one comparison (`sameAbout`), the shell's metadata keys one rule.
+Holes, named: a group is not rated at once; a rating is not undoable.
+
+## The privacy page (2026-12-01)
+
+`src/privacy.html`, built as it is to `dist/site/privacy/` (GitHub Pages:
+shawn-vincent.github.io/bell-and-silence/privacy/), the page Apple asks of a HealthKit app; its own
+colours (a copy of styles.css's day and night inks, kept by hand: the page stands alone and fetches
+nothing, so it takes no stylesheet), system fonts. It says what the code does: everything kept on the device
+(local storage, IndexedDB); no account, analytics, ads or tracking; Export and Import only the file
+you choose; the sync folder only the folder you pick; Apple Health written (name, notes, rating),
+never read, readable by apps you allow; the watch given practices and bells over Apple's connection;
+no location, microphone or camera; and what does reach the network: the typefaces from Google Fonts,
+and the web host. Questions go to the repository's public issues. Home's ⋯ has **Privacy**, last
+(Apple's guideline 5.1.1 asks for a link in the app), opening it outside the app (the desktop shell
+and Capacitor's open an https window in the system browser). Words: **Privacy**, one meaning.
+Hole, named: the typefaces come from Google Fonts; kept with the app, the page could say nothing
+reaches the network (Shawn's call).
+
+Reviewed by orin before it was built (approved with changes, all taken: `TIME_OWN`, one list of what
+Time writes; the shell's metadata keys from About's own keys; `sameAbout`; `ratingOf` at the edge,
+Import and the folder; `RATING_MAX`; the colour jobs said again (selection is lake blue); the stars
+drawn as a glyph, not a character; the watch "over Apple's connection", not "directly"; the iOS shell
+checked to open the link outside, in Capacitor's own code). Build review (orin), fixes taken: the
+ratings one list (`RATINGS`; `Rating` and `RATING_MAX` from it); stars that a failed write did not
+keep drawn back; `resaid` for what Health is told again; focus said once; the page's copy of the
+colours named. Not tried: Android opening the link.
 
 ## Intentions and reminders (later)
 
@@ -1940,8 +1988,10 @@ message), so a sample deleted in Health stays deleted (unless its session is res
 stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
 ends in a pocket) is kept and sent again when the app is back; the item's state is asked again then
 and on each choosing (it can change in Settings). Sessions merged in by Import are written too.
-Holes: the watch's own sessions are not recorded yet, so not written; an App Store release needs a
-privacy policy page (HealthKit apps must have one).
+The shell names each thing a session's About says `BellSilence` and its key capitalized
+(BellSilenceName, BellSilenceNotes, BellSilenceRating, a number), from the About itself: a new field
+of About needs no change there, nor in health.ts (`sameAbout` decides "changed").
+Holes: the watch's own sessions are not recorded yet, so not written.
 
 **Reading (later):** others' mindful samples into Home's line, outlined by their source, never
 stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so

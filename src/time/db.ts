@@ -45,7 +45,7 @@ export async function keep(k: Kept): Promise<void> {
 }
 /**
  * Change a session as it is kept now, in one step (read, change, write): each writer changes only
- * what is its own (the player its stretches and how, Time its notes), so neither undoes the other.
+ * what is its own (the player its stretches and how, Time its notes and rating), so neither undoes the other.
  * `f` is given what is kept (nothing when there is none, or it was deleted) and returns what to
  * keep, or null to keep nothing. What was kept is heard, as keep's is.
  */

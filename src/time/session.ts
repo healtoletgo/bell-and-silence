@@ -32,22 +32,47 @@ export interface Session {
   how: How | null;
   /** when it was last written (ms): an open one not written for INTERRUPTED_AFTER is interrupted */
   written: number;
-  /** what you wrote about it (Time writes these; the player, its stretches and how) */
+  /** what you wrote about it (Time writes these and its rating; the player, its stretches and how) */
   notes?: string;
+  /** how it was, 1 to RATING_MAX; none when absent */
+  rating?: Rating;
+}
+/** Each rating, 1 to RATING_MAX: the one list of them. */
+export const RATINGS = [1, 2, 3, 4, 5] as const;
+export type Rating = (typeof RATINGS)[number];
+/** The most a rating can be: a rating is 1 to this. */
+export const RATING_MAX = RATINGS.length;
+/** A rating as read from anywhere (a file, a folder): an integer 1 to RATING_MAX, else none. */
+export const ratingOf = (x: unknown): Rating | undefined =>
+  typeof x === 'number' && Number.isInteger(x) && x >= 1 && x <= RATING_MAX ? (x as Rating) : undefined;
+/** What Time writes of a session, its own (what you say about it); the player writes the rest. */
+export const TIME_OWN = ['notes', 'rating'] as const;
+type TimeOwn = Pick<Session, (typeof TIME_OWN)[number]>;
+/** A session without what Time writes. */
+function withoutTime(s: Session): Session {
+  const out = { ...s };
+  for (const k of TIME_OWN) delete out[k];
+  return out;
 }
 /**
- * What the player writes of a session over what is kept: its own (stretches, how, all but the
- * notes), and the notes as they are kept (Time's), never its own older copy of them.
+ * What the player writes of a session over what is kept: its own (stretches, how, all but what Time
+ * writes), and what Time writes (TIME_OWN) as it is kept, never its own older copy.
  */
-export function withKeptNotes(s: Session, kept: Session | undefined): Session {
-  const { notes: _own, ...own } = s;
-  return kept?.notes ? { ...own, notes: kept.notes } : own;
+export function withKept(s: Session, kept: Session | undefined): Session {
+  const own: TimeOwn = {};
+  for (const k of TIME_OWN) if (kept?.[k] !== undefined) Object.assign(own, { [k]: kept[k] });
+  return { ...withoutTime(s), ...own };
 }
 /** It, with these notes (none when they are empty), written now. */
 export function withNotes(s: Session, notes: string, now: number): Session {
   const { notes: _was, ...rest } = s;
   const v = notes.trim();
   return v ? { ...rest, notes: v, written: now } : { ...rest, written: now };
+}
+/** It, with this rating (none when null), written now. */
+export function withRating(s: Session, rating: Rating | null, now: number): Session {
+  const { rating: _was, ...rest } = s;
+  return rating ? { ...rest, rating, written: now } : { ...rest, written: now };
 }
 /** A deleted session: kept as its id, so a merge can tell deleted from never had. */
 export interface Tombstone {
@@ -145,12 +170,22 @@ export const startedAt = (s: Session): number => s.stretches[0]?.wall ?? s.writt
 /** Whether a position was played: within a stretch (what End skipped, or what came after a stop, was not). */
 export const playedAt = (s: Session, pos: number): boolean => s.stretches.some((x) => pos >= x.at && pos <= x.to);
 
-/** What a session's samples say of it in Apple Health: what played, and its notes. */
+/** What a session's samples say of it in Apple Health: what played, its notes and its rating. */
 export interface About {
   name: string;
   notes?: string;
+  rating?: Rating;
 }
-export const aboutOf = (s: Session): About => (s.notes ? { name: s.name, notes: s.notes } : { name: s.name });
+export const aboutOf = (s: Session): About => ({
+  name: s.name,
+  ...(s.notes ? { notes: s.notes } : {}),
+  ...(s.rating ? { rating: s.rating } : {}),
+});
+/** Whether two Abouts say the same: every key, the same value. */
+export function sameAbout(a: About, b: About): boolean {
+  const ka = Object.keys(a) as (keyof About)[];
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+}
 /** A sample of mindful time, as Apple Health keeps it: its own id, from, to (ms). */
 export interface Mindful {
   id: string;

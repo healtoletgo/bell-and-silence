@@ -88,13 +88,53 @@ test('notes: written with the session, trimmed; empty, none; what the player wri
   assert.equal('notes' in T.withNotes(noted, '   ', 95_000), false, 'emptied, it has none');
   // resumed after the notes were written: the player's copy is older; what it writes keeps them
   const resumed = T.close(T.reach(T.begin(s, 100_000, 60), 160_000, 120), 160_000, 'stopped');
-  const kept = T.withKeptNotes(resumed, noted);
+  const kept = T.withKept(resumed, noted);
   assert.equal(kept.notes, 'A quiet one.\n\nBirds outside.');
   assert.equal(kept.stretches.length, 2);
   // the player's copy had notes since emptied on Time: they do not come back
   const emptied = T.withNotes(noted, '', 170_000);
-  assert.equal('notes' in T.withKeptNotes({ ...resumed, notes: 'old' }, emptied), false);
-  assert.equal(T.withKeptNotes(resumed, undefined).stretches.length, 2, 'a new session is written whole');
+  assert.equal('notes' in T.withKept({ ...resumed, notes: 'old' }, emptied), false);
+  assert.equal(T.withKept(resumed, undefined).stretches.length, 2, 'a new session is written whole');
+});
+
+test('rating: set, changed, cleared; what the player writes keeps it; Health hears it with the notes', () => {
+  const { S, L, want } = play();
+  const s = T.close(T.reach(T.start(S, 'score:sit', L.item, want, 1000, 0), 61_000, 60), 61_000, 'complete');
+  const rated = T.withRating(s, 4, 90_000);
+  assert.equal(rated.rating, 4);
+  assert.equal(rated.written, 90_000);
+  assert.equal(T.withRating(rated, 2, 91_000).rating, 2);
+  const cleared = T.withRating(rated, null, 95_000);
+  assert.equal('rating' in cleared, false, 'cleared, it has none');
+  assert.equal(cleared.written, 95_000, 'clearing is a write');
+  // resumed after it was rated: the player's copy is older; what it writes keeps the rating and the notes
+  const resumed = T.close(T.reach(T.begin(s, 100_000, 60), 160_000, 120), 160_000, 'stopped');
+  const both = T.withNotes(rated, 'Still.', 96_000);
+  const kept = T.withKept(resumed, both);
+  assert.equal(kept.rating, 4);
+  assert.equal(kept.notes, 'Still.');
+  assert.equal(kept.stretches.length, 2);
+  // cleared on Time: the player's older rating does not come back
+  assert.equal('rating' in T.withKept({ ...resumed, rating: 5 }, cleared), false);
+  // what its samples say: the name, the notes and the rating, each only when there is one
+  assert.deepEqual(T.aboutOf(s), { name: s.name });
+  assert.deepEqual(T.aboutOf(both), { name: s.name, notes: 'Still.', rating: 4 });
+  const same = (a: T.Session, b: T.Session): boolean => T.sameAbout(T.aboutOf(a), T.aboutOf(b));
+  assert.equal(same(s, cleared), true, 'a rating set and cleared says the same');
+  assert.equal(same(s, rated), false);
+  assert.equal(same(rated, T.withRating(rated, 3, 99_000)), false);
+  assert.equal(same(both, T.withRating(both, 4, 99_000)), true, 'the same rating again says the same');
+  // read from a file or a folder: only an integer 1 to 5 is a rating
+  assert.deepEqual([0, 1, 2.5, 5, 6, '3', null].map(T.ratingOf), [
+    undefined,
+    1,
+    undefined,
+    5,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  assert.deepEqual(T.RATINGS, [1, 2, 3, 4, 5]);
 });
 
 test('Apple Health: each stretch of a final session, a second or more, named by session and place', () => {
