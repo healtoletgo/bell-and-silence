@@ -3,11 +3,10 @@
 import { compile, cxMag, renderAll } from '../engine/index.ts';
 import type { Bell } from '../engine/types.ts';
 import { BUILT_IN } from '../presets.ts';
-import { VOICE, type Voice } from './modem.ts';
+import { OPENS_AFTER_S, VOICE, type Voice } from './modem.ts';
 
-const LEAD_S = 0.1; // where chime() strikes its opening
-/** seconds after the bowl's strike that the chimes' opening comes */
-const ENTER_S = 0.8; // the listener listens for an opening only just after the bowl is struck (modem.ts)
+/** where the bowl is struck, as chime() strikes its opening at the same lead */
+const LEAD_S = 0.1;
 /** the bowl (the app's medium one, which a phone's small speaker carries), and the note it is tuned to */
 export const BELL = { name: 'Presence', note: 246.94 }; // B3, near its own 250 Hz and in the chimes' key
 
@@ -25,7 +24,8 @@ export function withBell(
   const [l, r] = renderAll(compile({ ...bowl, bell, render: { maxSeconds: 9 } }, rate));
   // the bowl first; the chimes enter once it rings steadily, so its strike is not heard as theirs
   const lead = Math.round(rate * LEAD_S);
-  const enter = Math.round(rate * (ENTER_S - LEAD_S));
+  // the chimes' opening OPENS_AFTER_S after the bowl's strike, where the listener listens for it
+  const enter = Math.round(rate * OPENS_AFTER_S);
   const out = new Float32Array(Math.max(enter + chime.length, lead + (l?.length ?? 0)));
   let peak = 0;
   for (const x of chime) peak = Math.max(peak, Math.abs(x));

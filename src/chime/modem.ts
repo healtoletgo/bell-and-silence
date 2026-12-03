@@ -47,8 +47,15 @@ export const SURE = 1.6;
 /** the bowl is struck when it is heard and its overtones have risen this many times over in BOWL_RISE_S */
 const BOWL_RISE = 4;
 const BOWL_RISE_S = 0.15;
-/** seconds after the bowl is struck within which a phrase may open: the chimes enter 0.7 s after it
- *  (bell.ts), and only then, so neither the bowl's own strike nor its long ring opens a phrase */
+/** seconds after the bowl's strike that the chimes' opening comes (bell.ts places it so) */
+export const OPENS_AFTER_S = 0.7;
+/** how much later than it sounds the bowl's strike, and a phrase's opening, are stamped (measured) */
+const BOWL_LATE_S = 0.05;
+const OPEN_LATE_S = 0.02;
+/** seconds a phrase's beat is kept after its last strike is due */
+const BEAT_AFTER_S = 0.5;
+/** seconds after the bowl is struck within which a phrase may open: about OPENS_AFTER_S, and only then,
+ *  so neither the bowl's own strike nor its long ring opens a phrase */
 const OPEN_FROM_S = 0.5;
 const OPEN_UNTIL_S = 0.95;
 /** how surely the bowl must sound to count as heard, 0..1 */
@@ -70,7 +77,7 @@ const CLEAR_SHARE = 0.6;
 /** with a bowl, its strike has found where the phrase is: it is shown if one of its first CLEAR_BY
  *  strikes is heard this surely */
 const CLEAR_SURE = 2 * SURE;
-const CLEAR_BY = 2;
+export const CLEAR_BY = 2;
 /** seconds a phrase lost is still shown */
 const LOST_S = 1.5;
 /** rows (of HOP_S) over which a band's floor is found */
@@ -78,8 +85,6 @@ const FLOOR = 250;
 const HOP_S = 0.002;
 const WIN_S = 0.06;
 const LEAD_S = 0.004;
-/** how long after a strike begins it can be read: its window must first have passed */
-export const READ_S = LEAD_S + WIN_S;
 
 function choose(n: number, k: number): number {
   if (k < 0 || k > n) return 0;
@@ -386,6 +391,26 @@ export class Listener {
   /** how surely the bowl sounds now, 0..1: its overtones standing over what is either side of them */
   get bowl(): number {
     return this.bowlNow;
+  }
+
+  /** how much sound it has heard, in seconds: the clock beat is on */
+  get clock(): number {
+    return (this.rowBase + this.rows.length - 1) * HOP_S + WIN_S;
+  }
+  /** when the phrase it is listening for opens (its first strike), on its clock: foretold from the
+   *  bowl's strike before the opening is heard, then from the opening; null if none is due or sounding.
+   *  Its strikes follow a period apart, so each can be shown as it sounds, before it can be read */
+  get beat(): number | null {
+    const fixed =
+      this.hearings.find((h) => h.sure.length > 0 && h.at > this.bowlStruck) ??
+      (this.shown && !this.shown.end ? this.shown : null);
+    const beat = fixed
+      ? fixed.at * HOP_S - OPEN_LATE_S
+      : this.v.bowl?.length && this.bowlStruck > -Infinity
+        ? this.bowlStruck * HOP_S - BOWL_LATE_S + OPENS_AFTER_S
+        : null;
+    const over = beat === null || this.clock > beat + (this.plan.strikes + 1) * this.period * HOP_S + BEAT_AFTER_S;
+    return over ? null : beat;
   }
 
   get phrase(): Phrase | null {
