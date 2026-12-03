@@ -189,6 +189,7 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
     <li><b>The medium shows.</b> Light travels point to point to anything that has a place: a body on this screen, or the other device in the room (sound, toward the nearest edge). For what has no place, the network, it leaves past every edge and comes in from every edge.</li>
     <li><b>One side leads at a time.</b> Two devices take turns, as in call and response. While one acts, the other waits, and the turn passes when the light lands.</li>
     <li><b>Waiting is alive, and ends.</b> A waiting body is curious. Its attention, a soft light within it, glances about and blinks; it leans, reaches slowly, tilts, holds its breath and rises a little, each move leaving a soft ripple; more and more toward where the answer will come from as it nears. It runs on a script drawn from the seed, so it never loops. As the answer closes in it goes still and leans in; when it lands it is glad (a bloom, a small swell), and settles round into its light. There is no spinner and no wait without an end: every wait ends in what it waited for, or greys.</li>
+    <li><b>The ink is alive.</b> A body is round at rest. When it carries events in time it unrolls into a line, a stroke drawn out of its own ink by a brush, each event a dot pinched off at the head; when they are understood it gathers back, the exact inverse, to its natural round. The sender unrolls as it strikes; the listener, curious until the carrier bell, unrolls as it hears it, puts the strikes in order, and gathers back once their meaning is found.</li>
     <li><b>Unity is entrainment.</b> Two things become one when their rhythms lock, as coupled oscillators do, not when a tick appears.</li>
     <li><b>Shared means identical.</b> What two devices share they draw the same, frame for frame, from a shared seed and a shared clock.</li>
     <li><b>The drawing has no words.</b> Minimal and still: no labels, no explanation in the picture. An outcome is said in one sentence beside it, in the app's grammar.</li>
@@ -260,7 +261,7 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
   <h3>The rules</h3>
   <ul>
     <li><b>A sentence is verbs on bodies, each with a start and a length.</b> Verbs on different bodies may overlap; on one body they follow one another. Swell and glint are not events: they run under everything, as the body's life.</li>
-    <li><b>Turn-taking.</b> Across devices only one side does event verbs (lay, send, gather, warm) at a time. The other waits, curious (lean, in every direction, and swell). The turn passes when a receive lands, and the waiting body blooms. The band over each lane above shows who leads.</li>
+    <li><b>Turn-taking.</b> Across devices only one side does event verbs (unroll, lay, send, gather, warm) at a time. The other waits, curious (lean, in every direction, and swell). The turn passes when a receive lands, and the waiting body blooms. The band over each lane above shows who leads.</li>
     <li><b>Every send is answered by a receive</b> on the other screen. By sound, the same strike: the spark leaves over the first half of its flight and lands over the second, as the strike is read (300 ms here). By network, three legs: out past the edges (750 ms), the wire (220 ms, nothing drawn on either screen), in from the edges (650 ms).</li>
     <li><b>Ink first, then light.</b> Light comes out of a body only once it is one body: gather ends, then warm begins.</li>
     <li><b>Every ending is a verb.</b> Success ends in settle; a refusal in grey then dry; nothing heard in dry. The loop never just stops.</li>
@@ -280,6 +281,7 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
   <div class="tablewrap"><table>
     <thead><tr><th>What</th><th>Length</th><th>Easing</th></tr></thead>
     <tbody>
+      <tr><td>Unroll (divide along a path)</td><td>to the path 400–500 ms; then the brush's pace (one strike period a quarter turn); gathering back one breath, 1.6 s</td><td>ease-in-out cubic to the path; then the head's own pace</td></tr>
       <tr><td>Arriving (lay, confirm, a landing)</td><td>lay 80–160 ms; confirm 160 ms, its flash 400 ms</td><td>ease-out cubic, 1 − (1 − t)³</td></tr>
       <tr><td>Travelling (gather, divide, settle, a spark)</td><td>gather one breath in, 1.6 s; settle 0.9 s; divide 1.4 s</td><td>ease-in-out cubic</td></tr>
       <tr><td>Light going out (bloom, a wave)</td><td>bloom 1.1 s; a wave 0.7 s; a ring heard 1.4 s</td><td>radius ∝ √t, strength (1 − t)^1.5; a ring sin(πt)</td></tr>
@@ -480,6 +482,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
     <li><b>Second paths, open in the code</b> (section 9): five strike rings, five random sources, five reduced-motion fallbacks, about twenty glows, three silvers; and names that say one thing two ways or two things one way: <code>glow</code>, <code>light</code>, <code>still</code>, <code>INK</code>, <code>Frame</code>, <code>Sky</code>, <code>drawStars</code>, <code>wrap</code>, <code>between</code>, the comments' <code>day.ts</code>.</li>
     <li><b>The mark:</b> its sun is a full body and its behaviours reuse the verbs and states (gather, divide, warm, swell, bloom, send and receive by sound and network, lean with attention while waiting, glad, turn, entrain and glint, grey, dry, settle); none needs a new word. Parting (divide, then the other's part dries) is the one ending where ink leaves the mark; it returns to the exact frame by settling. One form is new: a leaf is ink whose outline is given, drawn as a shape rather than as field bodies, and growing it is lay along its own outline. Whether that is a second form of ink (it does not merge) is for <b>orin</b>. Whether this device's light on Devices is the mark's sun is for <b>Shawn</b>.</li>
     <li><b>Curiosity (this round), for orin:</b> one new property, <b>attention</b> (a body's direction, drawn as a light within it); the alternative, a third form (light inside ink), was refused because it adds a kind where a property does. <b>lean</b> widens from one move to one verb with a direction and a width, absorbing <i>peek</i> (removed from the guide) and the review's <i>look, sniff, tilt, hop</i> (code words there; if they stay in visual.html they are second words for lean). <b>curious</b> names how a body waits, not a state or verb. <b>glad</b> (the review's <i>perk</i>) is a sentence, receive then bloom; it takes no verb slot, but two names for it (perk in the review's code, glad in its captions) is a second word: pick one. <b>Attention is light in ink that has not warmed</b> (the leader's blob, unlit): this bends principle 2 (light comes out of warmed ink); it is read as the body's own light, small and inward, and needs orin's ruling. <b>Heard</b> is a spiral, which is bloom staggered by 55 ms: stagger is timing, not a word.</li>
+    <li><b>Unroll is not a word.</b> A body carrying events in time unrolls: that is divide along a path (a stroke is already a row of bodies, so divide into a row is its own form), and gathering back is gather, its exact inverse. Laying each event as a dot pinched off the head is divide too: no ink enters, so it is not lay, which keeps its one meaning (ink entering). Listening and sending now both begin round and unroll; the stroke that turned from nothing is gone, which closes a conservation leak the old listening tile had (ink appeared with no lay). The lanes and captions say “unroll” as a gloss for divide along a path; if orin wants one word on screen and in code, it is divide, and the gloss goes. <b>Mark:</b> the sun unrolls when listening, instead of a second stroke turning round it, because a second stroke would be a second body for one meaning and ink from nowhere; the cost is that the sun is not a disc while it listens, so the header, where it would be a smudge, stays still. For <b>orin</b>: whether a stroke's dots are laid (expected, faint, by the listener) or divided (pinched off, by the sender) is now decided by who knows the event; that split should be checked.</li>
     <li><b>Dust is not a word.</b> A whole body that dries crumbles: divide into 20 to 40 grains (each its share of the ink, so ink is conserved), then each grain dries on its own seeded delay, the edges first. It is divide plus dry, used in dry, refused and unheard (finest there). Dry to faint keeps the plain fade, since dust is all or nothing; so does the mark's “Could not”. Reduced motion: the plain fade.</li>
     <li><b>Holes:</b> no verb for a measured amount (a file 40% sent): the stroke's reach could carry it, as it carries the listener's sense of time. A bloom of shade is possible and unused. No state for “working here, no one to wait for” (a long local job); it would be turn.</li>
     <li><b>Review:</b> this adds a language (two kinds, sixteen verbs, a sign) and proposes UI behaviour (the live mark). It needs an <code>orin</code> review before any of it is built, and the unification of section 9 needs orin's review and Shawn's decision before any code changes.</li>
@@ -745,16 +748,43 @@ function inkOf(R, head, trail, dotAngles, rd) {
   const Qd = dots.reduce((t, d) => t + d.q, 0);
   return { R, U, head, trail, samples, dots, rd, rf: Math.sqrt(Qs + Qd) };
 }
-/** gather by surface tension: the stroke beads toward its bodies while the ring flows in; one field, so every meeting merges */
-function tensionInk(G, ink, cx, cy, m) {
+/**
+ * unroll (divide along a path): a round body drawn out by a brush into its stroke, the exact inverse of gather. G is the stroke it
+ * becomes (inkOf); its ink is the body's. The laid part runs from the head back trail (its heavy end at the head, as the brush leaves
+ * it); what is not yet laid is the brush's drop, riding at the head, rho from the centre. The first `laid` of G's bodies have been
+ * pinched off where the head passed them; the caller draws those. o: { c, a (the stroke's weight), w (its warmth), warm, weight }
+ */
+function unrollInk(G, ink, cx, cy, head, trail, rho, laid, o = {}) {
+  const k = Math.min(1, trail / G.trail), src = [];
+  let used = 0;
+  for (const s of G.samples) {
+    const p = (G.head - s.a) / G.trail;
+    if (p > k) continue;
+    const a = head - p * G.trail;
+    src.push({ x: cx + Math.cos(a) * G.R, y: cy + Math.sin(a) * G.R, q: s.q, c: o.c ?? ink.gold, a: o.a ?? 1, w: o.w ?? 0.5 });
+    used += s.q;
+  }
+  for (let i = 0; i < laid; i++) used += G.dots[i].q;
+  const rem = Math.max(0, G.rf * G.rf - used);
+  if (rem > 0.01) src.push(body(ink, cx + Math.cos(head) * rho, cy + Math.sin(head) * rho, Math.sqrt(rem), { warm: o.warm ?? 1, weight: o.weight ?? 1, c: o.drop }));
+  return src;
+}
+/** a stroke's ink scaled to a mass Q (the mark's sun unrolls into a stroke of its own gold, no more) */
+function inkScaled(G, Q) {
+  const Qs = G.samples.reduce((t, s) => t + s.q, 0), Qd = G.dots.reduce((t, d) => t + d.q, 0), f = Math.max(0, Q - Qd) / Qs;
+  return { ...G, samples: G.samples.map((s) => ({ ...s, q: s.q * f })), rf: Math.sqrt(Q) };
+}
+/** gather by surface tension: the stroke beads toward its bodies while the ring flows in; one field, so every meeting merges.
+ *  o.a: the stroke's weight when it was drawn as field ink (unrolled), so the gather starts from exactly that frame */
+function tensionInk(G, ink, cx, cy, m, o = {}) {
   const drift = easeIO(clamp(m / 0.75)) * 0.85;
   const rho = G.R * (1 - easeIO(clamp((m - 0.18) / 0.72)));
   const spin = 0.35 * Math.PI * easeIO(m);
-  const wS = clamp(m / 0.12);
+  const wS = o.a !== undefined ? o.a + (1 - o.a) * clamp(m / 0.4) : clamp(m / 0.12);
   const src = [];
   for (const s of G.samples) {
     const a = s.a + wrapA(G.dots[s.near].a - s.a) * drift + spin;
-    src.push({ x: cx + Math.cos(a) * rho, y: cy + Math.sin(a) * rho, q: s.q, c: ink.gold, a: wS, w: 0.5 * wS });
+    src.push({ x: cx + Math.cos(a) * rho, y: cy + Math.sin(a) * rho, q: s.q, c: o.c ?? ink.gold, a: wS, w: 0.5 * wS });
   }
   for (const d of G.dots) src.push(body(ink, cx + Math.cos(d.a + spin) * rho, cy + Math.sin(d.a + spin) * rho, Math.sqrt(d.q), { warm: 1 }));
   return src;
@@ -1033,6 +1063,16 @@ function crestQ(φ, T) { return ((((φ - Math.PI) / TAU) % 1 + 1) % 1) * T / 140
 const ringAt = (cx, cy, R, a) => [cx + Math.cos(a) * R, cy + Math.sin(a) * R];
 
 const SPIRAL = 55; // heard: bodies light in turn, first to last, this far apart
+/** the strokes the state tiles unroll into, made once a size: listening (no bodies), sending (four, a strike each) */
+const stCache = new Map();
+function stateInk(kind, R, S) {
+  const k = kind + R.toFixed(1);
+  if (!stCache.has(k)) stCache.set(k, kind === 'li' ? inkOf(R, -Math.PI / 2 + TRAIL, TRAIL, [], S * 0.04) : inkOf(R, -Math.PI / 2 + 0.95 * FULL, 0.95 * FULL, [0, 1, 2, 3].map(ANG), S * 0.042));
+  return stCache.get(k);
+}
+// (ANG, the four strikes' angles, is the worked example's; it is read when a tile is drawn)
+const LISTEN_DEMO = { ch: 8, start: 0, done: 1500, land: 1800, toward: Math.PI };
+const SEND_WAIT = { ch: 9, start: 1000 + (0.95 * (TAU - 0.22)) / (Math.PI / 2 / 350) + 1600, done: 8400, land: Infinity, toward: 0 };
 /** the lean tile: one of each lean, in turn, its attention following; then still */
 const LEAN_DEMO = { ch: 5, start: 0, done: 8000, land: Infinity, toward: 0, script: [
   { t: 300, kind: 'look', dir: -0.9, amp: 0.65, dur: 900 }, { t: 1300, kind: 'lean', dir: 0, amp: 0.65, dur: 1700 },
@@ -1088,7 +1128,7 @@ const VERBS = [
       }
       paint(g, whole(w, h), ink, { under, ink: src });
     } },
-  { key: 'gather', mean: 'Bodies run together into one, whose ink is their sum: many have become one result.',
+  { key: 'gather', mean: 'Bodies run together into one, whose ink is their sum: many have become one result. A stroke gathering back to round is the exact inverse of its unrolling: its events are understood.',
     ink: 'yes', light: 'no: lights do not merge, they add', still: 'The bodies fade as the one body fades in, in place.', L: 5600,
     draw(g, w, h, t, T, ink, rm) {
       const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, r0 = S * 0.055;
@@ -1103,7 +1143,7 @@ const VERBS = [
       else src.push(body(ink, cx, cy, 2 * r0 * (1 + 0.04 * b * k), { warm: 0.6 + 0.4 * k }));
       paint(g, whole(w, h), ink, { under: m >= 1 ? [litLight(cx, cy, 2 * r0, k, b)] : [], ink: src });
     } },
-  { key: 'divide', mean: 'One body parts into several, sharing its ink: one has become many, or something has left.',
+  { key: 'divide', mean: 'One body parts into several, sharing its ink: one has become many, or something has left. Along a path it unrolls: a round body drawn out by a brush into a stroke, its drop riding at the head, each event pinched off as a dot: a line of events in time.',
     ink: 'yes', light: 'no: light has no mass to share', still: 'The one fades as the parts fade in, in place.', L: 4400,
     draw(g, w, h, t, T, ink, rm) {
       const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, Q = (S * 0.11) ** 2, src = [];
@@ -1240,25 +1280,43 @@ function sendReceive(g, w, h, t, ink, rm) {
 const STATES = [
   { key: 'idle', doing: 'Nothing running; ready.', look: 'One faint body, swelling slowly. No light.', verbs: 'swell', says: '—', L: 0,
     draw(g, w, h, t, T, ink, rm) { const S = Math.min(w, h), b = swellOf(T, 3200, rm); paint(g, whole(w, h), ink, { ink: [body(ink, w / 2, h / 2, S * 0.08 * (1 + 0.05 * b), { weight: 0.55 })] }); } },
-  { key: 'listening', doing: 'The microphone is open; time passes.', look: 'A faint stroke turns once a phrase; an expected strike is laid faint at its head.', verbs: 'turn, lay', says: '“Listening.”', L: 7000,
+  { key: 'listening', doing: 'The microphone is open; time passes.', look: 'It begins as a round body, curious. When it hears the carrier bell it is glad, and unrolls: drawn out by a brush into a faint stroke that turns once a phrase; an expected strike is laid faint at its head.', verbs: 'lean, then receive, bloom; unroll (divide along a path), turn, lay', says: '“Listening.”', L: 9000,
     draw(g, w, h, t, T, ink, rm) {
-      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2;
-      const head = rm ? -Math.PI / 2 + TRAIL : -Math.PI / 2 + (TAU * t) / 3500;
-      const src = [];
-      for (const born of [1200, 4700]) { if (t < born) continue; const a = rm ? -Math.PI / 2 + 1.4 : -Math.PI / 2 + (TAU * born) / 3500; const [x, y] = ringAt(cx, cy, R, a); src.push(body(ink, x, y, S * 0.04, { warm: 0.5, weight: 0.38 * (1 - ease((t - born - 900) / 400)) })); }
-      paint(g, whole(w, h), ink, { strokes: [{ cx, cy, R, U: R / 0.36, head, trail: TRAIL, c: mix(ink.ink, ink.gold, 0.2), a: 0.4, t: T, stir: 0.35, warm: 0.1, rm }], ink: src });
-    } },
-  { key: 'sending', doing: 'Playing a phrase to another device.', look: 'Each body is laid full as its strike is played; a wave leaves it, and a spark crosses toward the other device.', verbs: 'lay, send', says: '—', L: 4200,
-    draw(g, w, h, t, T, ink, rm) {
-      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, src = [], light = [], under = [];
-      for (let i = 0; i < 4; i++) {
-        const born = 400 + i * 350; if (t < born) continue;
-        const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + i * TAU / 4);
-        src.push(body(ink, x, y, S * 0.045 * (rm ? 1 : ease((t - born) / 120)), { warm: 1, weight: rm ? ease((t - born) / 200) : 1 }));
-        under.push(waveLight(x, y, S, (t - born) / 700, rm));
-        if (!rm) light.push(...spark(x, y, w + S * 0.05, y, (t - born) / 300, S * 0.05));
+      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, G = stateInk('li', R, S), cw = LISTEN_DEMO, tu = 2400, ω = TAU / 3500;
+      const sc = { ink: [], under: [], draw: [] }, c = mix(ink.ink, ink.gold, 0.2), o = { c, a: 0.4, w: 0.05, warm: 0.2 };
+      sc.under.push(bloomLight(cx, cy, G.rf, G.rf * 3, (t - cw.land) / 1100, rm, 0.6));
+      if (t < tu - 400) {
+        const hand = gladHand(cw, t);
+        if (hand > 0) sc.ink.push(body(ink, cx, cy, G.rf, { warm: 0.2, weight: hand }));
+        if (hand < 1) sc.draw.push((g) => drawCurious(g, cw, t, cx, cy, G.rf, G.rf, ink, rm, 1 - hand, { c }));
+      } else if (rm) {
+        const x = clamp((t - tu) / 600);
+        sc.ink.push(body(ink, cx, cy, G.rf, { warm: 0.2, weight: 1 - x }), ...unrollInk(G, ink, cx, cy, -Math.PI / 2 + TRAIL, TRAIL, R, 0, { ...o, a: 0.4 * x, weight: x }));
+      } else {
+        const head = -Math.PI / 2 + ω * Math.max(0, t - tu), trail = Math.min(TRAIL, head + Math.PI / 2);
+        sc.ink.push(...unrollInk(G, ink, cx, cy, head, trail, R * easeIO((t - tu + 400) / 400), 0, o));
+        const born = 6200;
+        if (t >= born) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + ω * (born - tu)); sc.ink.push(...dust(ink, x, y, S * 0.04, (t - born - 900) / DUST.length, S, { warm: 0.5, weight: 0.38, fine: true, rm }, 40)); }
       }
-      paint(g, whole(w, h), ink, { under, ink: src, light });
+      paint(g, whole(w, h), ink, sc);
+    } },
+  { key: 'sending', doing: 'Playing a phrase to another device.', look: 'A calm round body. Its first strike draws it out along its path as a brush, and each strike pinches a full dot off it; a wave leaves each, and a spark crosses toward the other device. The phrase ended, the stroke gathers back to round, and waits, curious.', verbs: 'unroll (divide along a path), send; gather; then lean', says: '—', L: 8400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, G = stateInk('se', R, S), t0 = 1000, ω = Math.PI / 2 / 350, tEnd = t0 + (0.95 * FULL) / ω;
+      const sc = { ink: [], under: [], light: [], draw: [] };
+      const laid = [0, 1, 2, 3].filter((i) => t >= t0 + 350 * i).length;
+      const dots = (wt) => { for (let i = 0; i < laid; i++) { const at = t0 + 350 * i, [x, y] = ringAt(cx, cy, R, ANG(i)); sc.ink.push(body(ink, x, y, G.rd, { warm: 1, weight: wt })); sc.under.push(waveLight(x, y, S, (t - at) / 700, rm)); if (!rm) sc.light.push(...spark(x, y, w + S * 0.05, y, (t - at) / 300, S * 0.05)); } };
+      const m = clamp((t - tEnd) / 1600), o = { c: ink.gold, a: 0.85, w: 0.4 };
+      if (t < t0 - 500) { sc.ink.push(body(ink, cx, cy, G.rf * (1 + 0.03 * swellOf(t, 3200, rm)), { warm: 0.7 })); sc.under.push(litLight(cx, cy, G.rf, 0.25, 0.5)); }
+      else if (m <= 0) {
+        if (rm) { const x = clamp((t - t0) / 600); sc.ink.push(body(ink, cx, cy, G.rf, { warm: 0.7, weight: 1 - x }), ...unrollInk(G, ink, cx, cy, G.head, G.trail, R, laid, { ...o, a: 0.85 * x, weight: x })); }
+        else { const head = Math.min(G.head, -Math.PI / 2 + ω * Math.max(0, t - t0)); sc.ink.push(...unrollInk(G, ink, cx, cy, head, head + Math.PI / 2, R * easeIO((t - t0 + 500) / 500), laid, o)); }
+        dots(1);
+      } else if (m < 1) {
+        if (rm) { sc.ink.push(...unrollInk(G, ink, cx, cy, G.head, G.trail, R, 4, { ...o, a: 0.85 * (1 - m), weight: 1 - m }), body(ink, cx, cy, G.rf, { warm: 1, weight: m })); dots(1 - m); }
+        else sc.ink.push(...tensionInk(G, ink, cx, cy, m, { a: 0.85 }));
+      } else sc.draw.push((g) => drawCurious(g, SEND_WAIT, t, cx, cy, G.rf, G.rf, ink, rm, 1));
+      paint(g, whole(w, h), ink, sc);
     } },
   { key: 'waiting', doing: 'Sent; the other side is working.', look: 'Curious: the body\'s attention (a soft light within it) glances about; it leans, reaches, tilts, holds its breath and rises a little, more toward the answer as it nears. As light closes in it goes still and leans in; when it lands it is glad, and settles round into its light.', verbs: 'lean, swell (held), then receive, bloom', says: '—', L: 9000,
     draw(g, w, h, t, T, ink, rm) {
@@ -1272,7 +1330,7 @@ const STATES = [
       const S = Math.min(w, h), r = S * 0.09, land = 400 + 650, k = t < land ? 0 : ease((t - land) / 800), B = whole(w, h);
       paint(g, B, ink, { under: [litLight(w / 2, h / 2, r, k), bloomLight(w / 2, h / 2, r, S * 0.3, (t - land) / 1100, rm)], ink: [body(ink, w / 2, h / 2, r, { warm: k, weight: 0.6 + 0.4 * k })], light: [netLight(w / 2, h / 2, r * 1.1, (t - 400) / 650, false, B, S, rm)] });
     } },
-  { key: 'heard', doing: 'A whole phrase was read: its meaning is found.', look: 'A spiral: its bodies bloom in turn, first to last, 55 ms apart; then the ring glows once.', verbs: 'bloom (staggered)', says: '“Heard.”', L: 3600,
+  { key: 'heard', doing: 'A whole phrase was read: its meaning is found.', look: 'A spiral: its bodies bloom in turn, first to last, 55 ms apart; then the ring glows once. Understood, the stroke then gathers back to round (gathering).', verbs: 'bloom (staggered)', says: '“Heard.”', L: 3600,
     draw(g, w, h, t, T, ink, rm) {
       const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, src = [], under = [];
       for (let i = 0; i < 6; i++) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + 0.3 + i * 0.95), at = 600 + SPIRAL * i; src.push(body(ink, x, y, S * 0.04, { warm: 1, weight: t < at ? 0.75 : 1 })); under.push(bloomLight(x, y, S * 0.03, S * 0.11, (t - at) / 700, rm)); under.push({ x, y, r: S * 0.07, a: 0.5 * ease((t - at) / 200) }); }
@@ -1406,6 +1464,8 @@ function markPaint(g, w, h, ink, M, o) {
   paint(g, whole(w, h), ink, { paths: [leaf(L, ink.leafL), leaf(R, ink.leafR)], under: o.under || [], strokes: o.strokes || [], ink: src, light: o.light || [], draw: o.draw || [] });
 }
 // the sun waiting, curious: from 0.4 s; the other side sends at 6.4 s; its answer lands at 7.4 s
+const MARK_LISTEN = { ch: 11, start: 0, done: 1300, land: 1600, toward: Math.PI };
+const mlCache = new Map();
 const MARK_WAIT = { ch: 7, start: 400, done: 6400, land: 7400, toward: -Math.PI / 4 };
 const sunRest = (M, T, rm) => litLight(M.sx, M.sy, M.sr, 0.55, swellOf(T, 3200, rm));
 // header: what reads at Home's 30 × 22 px ('yes', 'faint' or 'no'), and why
@@ -1432,10 +1492,28 @@ const MARK_BEHAVIOURS = [
       markPaint(g, w, h, ink, M, { sunW: 1, ink: [], under: [sunRest(M, T, rm), rd >= 0 ? { x: M.sx, y: M.sy, r: M.sr * 2.6, a: (rm ? Math.sin(Math.PI * clamp(rd / 1200)) : 0.7 * (1 - ease(rd / 1400))) } : null],
         light: rm ? [] : spark(-M.sr, M.sy, M.sx, M.sy, (t - 600) / 300, M.sr * 0.6), sun: true, grey: 0, sunR: 1 + 0.06 * fl });
     } },
-  { key: 'Listening', state: 'turn', text: 'The microphone is open: a faint stroke turns round the sun once a phrase.', still: 'The stroke holds, its dry tip at the top.', header: 'no: a stroke round a 3 px sun is a smudge; Home shows listening in words', L: 0,
+  { key: 'Listening', state: 'lean; unroll, turn; gather', text: 'The microphone is open. The sun is curious; at the carrier bell it is glad, and unrolls: its own gold drawn out by a brush into a small stroke where it sat, turning once a phrase. The phrase understood, it gathers back to round, the exact inverse. There is no second stroke round the sun: the sun is the ink that listens.', still: 'The sun fades out as its stroke fades in, in place, and back.', header: 'no: a 3 px sun unrolled is a smudge; Home shows listening in words', L: 9000,
     draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), R = M.sr * 2.1;
-      markPaint(g, w, h, ink, M, { strokes: [{ cx: M.sx, cy: M.sy, R, U: R / 0.36, head: rm ? -Math.PI / 2 + TRAIL : -Math.PI / 2 + (TAU * T) / 3500, trail: TRAIL, c: mix(ink.ink, ink.gold, 0.3), a: 0.45, t: T, stir: 0.3, warm: 0.2, rm }], under: [litLight(M.sx, M.sy, M.sr, 0.35, 0.5)] });
+      const M = markGeom(w, h), R = M.sr * 1.5, cw = MARK_LISTEN, ω = TAU / 3500, tu = 2200, tb = 6400;
+      const key = R.toFixed(2);
+      if (!mlCache.has(key)) mlCache.set(key, inkScaled(inkOf(R, -Math.PI / 2 + TRAIL, TRAIL, [], 1), M.sr * M.sr));
+      const G = mlCache.get(key), o = { c: ink.sun, a: 0.9, w: 0.3, drop: ink.sun };
+      const under = [bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - cw.land) / 1100, rm, 0.6)], src = [], draw = [];
+      if (t < tu - 400) {
+        const hand = gladHand(cw, t);
+        if (hand > 0) src.push(body(ink, M.sx, M.sy, M.sr, { c: ink.sun, warm: 1, weight: hand }));
+        if (hand < 1) draw.push((g) => drawCurious(g, cw, t, M.sx, M.sy, M.sr, M.sr, ink, rm, 1 - hand, { c: ink.sun }));
+      } else if (rm) {
+        const x = clamp((t - tu) / 600) * (1 - clamp((t - tb) / 600));
+        src.push(body(ink, M.sx, M.sy, M.sr, { c: ink.sun, warm: 1, weight: 1 - x }), ...unrollInk(G, ink, M.sx, M.sy, -Math.PI / 2 + TRAIL, TRAIL, R, 0, { ...o, a: 0.9 * x, weight: x }));
+      } else {
+        // out: the drop to the path, then drawn out behind the head; back: the tail drawn into the head, the drop home (the inverse)
+        const head = -Math.PI / 2 + ω * Math.max(0, t - tu);
+        const back = clamp((t - tb) / 1400), trail = Math.min(TRAIL, head + Math.PI / 2) * (1 - easeIO(back));
+        const rho = R * easeIO((t - tu + 400) / 400) * (1 - easeIO((t - tb - 1400) / 500));
+        src.push(...unrollInk(G, ink, M.sx, M.sy, head, trail, rho, 0, o));
+      }
+      markPaint(g, w, h, ink, M, { sun: false, ink: src, under: [litLight(M.sx, M.sy, M.sr, 0.35, 0.5), ...under], draw });
     } },
   { key: 'Sending', state: 'send by network', text: 'The app sends over the network (a sync, a join\'s reply): a ring leaves the sun and runs out past every edge. The leaves let it pass.', still: 'The edges brighten and fade.', header: 'faint: one soft ring', L: 3200,
     draw(g, w, h, t, T, ink, rm) {
@@ -1639,7 +1717,8 @@ contrastTable();
 // ================================================================ the worked example: call and response
 const CH = (() => {
   const P = 600, n = 4, TURN = n * P, BREATH = 1600, WARM = 800, OUT = 750, GAP = 220, IN = 650, GLAD = CURIOUS.glad.length;
-  const send = [0, 1, 2, 3].map((i) => 850 + i * P);
+  const carrier = 1500, unroll = carrier + 800;                // the carrier bell, heard by the follower; then its body unrolls
+  const send = [0, 1, 2, 3].map((i) => 3050 + i * P);
   const read = send.map((s) => s + 300);
   const heard = read[3] + 300;                                  // the meaning found: the spiral, then the ring's glow
   const lGather = send[3] + 400, lBlob = lGather + BREATH;      // the leader, its phrase sent, gathers into one body, and waits curious
@@ -1649,17 +1728,20 @@ const CH = (() => {
   const conf = lSend + OUT + GAP + IN, fLitAgain = conf + GLAD; // landing on the follower, waiting curious in its turn: joined
   const lock = conf + 2 * 2600;
   const rows = lock + 900, settle = rows + 400, landed = settle + 900, L = landed + 2200;
-  return { P, n, TURN, BREATH, WARM, OUT, GAP, IN, GLAD, send, read, heard, lGather, lBlob, fGather, fLit, fSend, lLand, lLit, lSend, conf, fLitAgain, lock, rows, settle, landed, L };
+  return { P, n, TURN, BREATH, WARM, OUT, GAP, IN, GLAD, carrier, unroll, send, read, heard, lGather, lBlob, fGather, fLit, fSend, lLand, lLit, lSend, conf, fLitAgain, lock, rows, settle, landed, L };
 })();
 // whoever has sent, and waits, is curious: the leader from its blob until the reach back lands; the follower from its ring's leaving until the answer lands
 const CW = {
+  F0: { ch: 4, start: 0, done: CH.carrier - 300, land: CH.carrier, toward: Math.PI, lit: false }, // listening begins curious
   L: { ch: 1, start: CH.lBlob, done: CH.fSend + CH.OUT, land: CH.lLand, toward: 0, lit: false },
   F: { ch: 2, start: CH.fSend + CH.OUT, done: CH.lSend + CH.OUT, land: CH.conf, toward: Math.PI, lit: true },
 };
 const CH_MOMENTS = [
-  ['Call', CH.send[1] + 150, '<b>Call.</b> The leader plays: each strike takes a body from its drop and lays it on the circle, full (it knows its strikes). A wave leaves it and a spark crosses the room toward the follower, which lays a faint body as the strike is due and confirms it as it is read.'],
-  ['Sent', CH.lBlob + 200, '<b>Sent.</b> Its phrase played, the leader gathers its four bodies into one: the ring\'s shape meant sending. The follower has heard: its bodies light in turn, first to last, and its ring glows once.'],
-  ['Curious', CH.lBlob + 1800, '<b>Curious.</b> The leader waits, and its waiting is alive: its attention, a soft light within it, glances about; it leans, reaches toward the follower, tilts, holds its breath, rises a little; more toward the follower as the answer nears. The follower gathers its stroke and bodies into one drop, and warms.'],
+  ['Listen', 700, '<b>Listen.</b> Both bodies are round, at rest. The leader is calm; the follower, listening, is curious: its attention glances about, and it leans and reaches toward the room.'],
+  ['Carrier', CH.carrier + 300, '<b>Carrier.</b> The leader rings the carrier bell: a wave, and a spark across the room. The follower hears it and is glad; then its body unrolls, drawn out by a brush into the turning stroke: the ink that will carry the phrase in time.'],
+  ['Call', CH.send[1] + 150, '<b>Call.</b> The leader plays. Its first strike draws its round body out along its path, the brush\'s drop riding at the head, and each strike pinches a dot off it: the ensō, a line of distinct events. A wave leaves each, and a spark crosses toward the follower, which lays a faint body as the strike is due and confirms it as it is read, in order.'],
+  ['Sent', CH.lBlob + 200, '<b>Sent.</b> Its phrase played, the leader gathers its stroke back into one round body, the exact inverse of its unrolling. The follower has heard: its bodies light in turn, first to last, and its ring glows once.'],
+  ['Curious', CH.lBlob + 1800, '<b>Curious.</b> The leader waits, and its waiting is alive: its attention, a soft light within it, glances about; it leans, reaches toward the follower, tilts, holds its breath, rises a little; more toward the follower as the answer nears. The follower, its events in order and understood, gathers its stroke and bodies back into its natural round, and warms.'],
   ['Reach back', CH.fSend + 800, '<b>Reach back.</b> The follower sends over the network: a ring past every edge; 220 ms of wire, drawn nowhere. Light closes in on the leader from every edge: it goes still and leans in, and as it lands it is glad, and settles round into its light. The turn passes.'],
   ['Answer', CH.lSend + 900, '<b>Answer.</b> The leader answers with a ring of its own. Now the follower waits, curious in the same way, its attention turned toward the leader.'],
   ['One', CH.lock - 400, '<b>One.</b> The answer lands: the follower is glad and settles; joined. The two swells, each its own until now, lock over two breaths into one; then both glint alike, from one seed and one clock.'],
@@ -1667,8 +1749,8 @@ const CH_MOMENTS = [
 ];
 const LEAD = [[0, CH.heard, 0], [CH.heard, CH.lLand, 1], [CH.lLand, CH.conf, 0], [CH.conf, CH.L, 2]];
 const LANES = [
-  ['Leader', [[0, CH.send[0] - 250, 'rest'], [CH.send[0] - 250, CH.read[3], 'lay · send'], [CH.lGather, CH.lBlob, 'gather'], [CH.lBlob, CH.lLand - CH.IN, 'wait: curious'], [CH.lLand - CH.IN, CH.lLand, 'receive'], [CH.lLand, CH.lLit, 'glad'], [CH.lSend, CH.lSend + CH.OUT, 'send'], [CH.conf, CH.lock, 'entrain'], [CH.lock, CH.settle, 'glint'], [CH.settle, CH.landed, 'settle']]],
-  ['Follower', [[0, CH.send[0], 'turn'], [CH.send[0], CH.heard, 'turn · receive · confirm'], [CH.heard, CH.fGather, 'heard: spiral'], [CH.fGather, CH.fGather + CH.BREATH, 'gather'], [CH.fGather + CH.BREATH, CH.fLit, 'warm'], [CH.fSend, CH.fSend + CH.OUT, 'send'], [CH.fSend + CH.OUT, CH.conf - CH.IN, 'wait: curious'], [CH.conf - CH.IN, CH.conf, 'receive'], [CH.conf, CH.fLitAgain, 'glad'], [CH.fLitAgain, CH.lock, 'entrain'], [CH.lock, CH.settle, 'glint'], [CH.settle, CH.landed, 'settle']]],
+  ['Leader', [[0, CH.carrier - 150, 'rest'], [CH.carrier - 150, CH.carrier + 150, 'send'], [CH.send[0] - 500, CH.lGather, 'unroll · send'], [CH.lGather, CH.lBlob, 'gather'], [CH.lBlob, CH.lLand - CH.IN, 'wait: curious'], [CH.lLand - CH.IN, CH.lLand, 'receive'], [CH.lLand, CH.lLit, 'glad'], [CH.lSend, CH.lSend + CH.OUT, 'send'], [CH.conf, CH.lock, 'entrain'], [CH.lock, CH.settle, 'glint'], [CH.settle, CH.landed, 'settle']]],
+  ['Follower', [[0, CH.carrier - CH.IN, 'wait: curious'], [CH.carrier - 150, CH.carrier, 'receive'], [CH.carrier, CH.carrier + CH.GLAD, 'glad'], [CH.unroll - 400, CH.send[0], 'unroll · turn'], [CH.send[0], CH.heard, 'turn · receive · confirm'], [CH.heard, CH.fGather, 'heard: spiral'], [CH.fGather, CH.fGather + CH.BREATH, 'gather'], [CH.fGather + CH.BREATH, CH.fLit, 'warm'], [CH.fSend, CH.fSend + CH.OUT, 'send'], [CH.fSend + CH.OUT, CH.conf - CH.IN, 'wait: curious'], [CH.conf - CH.IN, CH.conf, 'receive'], [CH.conf, CH.fLitAgain, 'glad'], [CH.fLitAgain, CH.lock, 'entrain'], [CH.lock, CH.settle, 'glint'], [CH.settle, CH.landed, 'settle']]],
 ];
 const WIRES = [[CH.fSend + CH.OUT, CH.fSend + CH.OUT + CH.GAP], [CH.lSend + CH.OUT, CH.lSend + CH.OUT + CH.GAP]];
 const ch = { t: 0, playing: !page.reduced, last: null };
@@ -1693,14 +1775,21 @@ function chGeom(R, S) {
   if (!chG.has(k)) { const head = fHead(CH.fGather); chG.set(k, inkOf(R, head, fTrail(CH.fGather, head), [0, 1, 2, 3].map(ANG), S * 0.042)); }
   return chG.get(k);
 }
+/** the leader's ensō: drawn from ANG(0) as it strikes, to where its head is when the phrase ends */
+const chGL = new Map();
+function chGeomL(R, S) {
+  const k = R.toFixed(1);
+  if (!chGL.has(k)) { const head = fLin(CH.lGather); chGL.set(k, inkOf(R, head, head - ANG(0), [0, 1, 2, 3].map(ANG), S * 0.042)); }
+  return chGL.get(k);
+}
 const OWN = [{ t0: CH.lLit, T: 2300, off: 2.1 }, { t0: CH.fGather + CH.BREATH, T: 3200, off: 0 }];
 function choreo(cv, who, τ) {
   const { g, w, h } = fit(cv);
   if (!g) return;
   const ink = material(), rm = page.reduced, box = whole(w, h);
   const S = Math.min(w, h), cx = w / 2, cy = h * 0.44, R = S * 0.3, U = S;
-  const G = chGeom(R, S), rf = G.rf;
   const lead = who === 'L', cw = CW[who];
+  const G = lead ? chGeomL(R, S) : chGeom(R, S), rf = G.rf;
   const sc = { under: [], strokes: [], ink: [], light: [], rows: [], draw: [] };
   // the settled place: a row of a list that comes in under the light
   const ra = ease((τ - CH.rows) / 600);
@@ -1727,53 +1816,73 @@ function choreo(cv, who, τ) {
   };
   const curious = () => { if (curA > 0.002 && τ < cw.land + CH.GLAD) sc.draw.push((g) => drawCurious(g, cw, τ, cx, cy, rf, rf, ink, rm, curA)); };
 
-  if (lead) {
-    const rp = rf / 2;
-    if (m >= 1 || (rm && m > 0)) {
-      if (rm && m < 1) { for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, R, ANG(i)); sc.ink.push(body(ink, x, y, rp, { warm: 1, weight: 1 - m })); } sc.ink.push(body(ink, cx, cy, rf, { warm: 1, weight: m })); }
-      else if (τ < cw.start) sc.ink.push(body(ink, cx, cy, rf, { warm: 1 }));
-      else { curious(); if (dropA > 0.002) drop(dropA); }
-    } else {
-      const rho = R * (1 - easeIO(clamp((m - 0.1) / 0.9))), spin = rm ? 0 : 0.3 * Math.PI * easeIO(m);
-      for (let i = 0; i < 4; i++) {
-        const st = CH.send[i] - 250;
-        const out = rm ? (τ >= st ? 1 : 0) : ease((τ - st) / 250);
-        const [x, y] = ringAt(cx, cy, m > 0 ? rho : R * out, ANG(i) + spin);
-        const warm = τ < st ? 0 : ease((τ - st) / 250);
-        sc.ink.push(body(ink, x, y, rp, { warm, weight: 0.55 + 0.45 * warm }));
-        if (τ >= CH.send[i]) {
-          sc.under.push(waveLight(x, y, U, (τ - CH.send[i]) / 700, rm));
-          if (!rm) sc.light.push(...spark(x, y, w + U * 0.05, y, (τ - CH.send[i]) / 150, U * 0.05));
-        }
+  // the strokes' dots: laid where the head passes them, at their strikes
+  const dotsAt = (wt = 1, fl = false) => {
+    for (let i = 0; i < 4; i++) {
+      if (τ < CH.send[i]) continue;
+      const [x, y] = ringAt(cx, cy, R, ANG(i));
+      if (lead) {
+        sc.ink.push(body(ink, x, y, G.rd, { warm: 1, weight: wt }));
+        sc.under.push(waveLight(x, y, U, (τ - CH.send[i]) / 700, rm));
+        if (!rm) sc.light.push(...spark(x, y, w + U * 0.05, y, (τ - CH.send[i]) / 150, U * 0.05));
+        continue;
       }
+      const rd = τ - CH.read[i];
+      const on = rd < 0 ? 0 : ease(rd / 160), flash = rm || rd < 0 ? 0 : 0.5 * (1 - ease(rd / 400));
+      sc.ink.push(body(ink, x, y, G.rd, { warm: 1, weight: (0.38 + 0.62 * on) * wt, flash }));
+      if (rd >= 0) sc.under.push({ x, y, r: U * 0.06, a: 0.4 * on * wt });
+      if (!rm) sc.light.push(...spark(-U * 0.05, y, x, y, (τ - CH.send[i] - 150) / 150, U * 0.05));
+      const at = CH.heard + SPIRAL * i; // heard: the spiral, first to last
+      sc.under.push(bloomLight(x, y, U * 0.03, U * 0.1, (τ - at) / 700, rm, wt), { x, y, r: U * 0.085, a: 0.6 * ease((τ - at) / 200) * wt });
     }
+  };
+  const laidN = CH.send.filter((t) => τ >= t).length;
+  // the stroke as it is drawn (unrolled): head and trail now; the stroke's weight and warmth
+  const strokeNow = (head, trail, rho, wt) => {
+    const warm = lead ? 1 : ease((τ - CH.send[0] + 250) / 250);
+    return unrollInk(G, ink, cx, cy, head, trail, rho, laidN, { c: mix(ink.ink, ink.gold, warm), a: (lead ? 0.85 : 0.25 + 0.55 * warm) * wt, w: 0.4 * warm * wt, warm: lead ? 1 : 0.4 + 0.6 * warm, weight: wt });
+  };
+  const unrolling = lead ? τ >= CH.send[0] - 500 : τ >= CH.unroll - 400;
+  if (m <= 0 && unrolling) {
+    // unrolled: a round body drawn out by a brush into its stroke (rm: the stroke fades in as the body fades out, in place)
+    let head, trail, rho;
+    if (lead) { head = Math.min(fLin(Math.max(τ, CH.send[0])), G.head); trail = head - ANG(0); rho = R * easeIO((τ - CH.send[0] + 500) / 500); }
+    else {
+      const h0 = fHead(CH.unroll);
+      head = τ < CH.unroll ? h0 : fHead(τ); trail = Math.min(fTrail(τ, head), head - h0); rho = R * easeIO((τ - CH.unroll + 400) / 400);
+    }
+    if (rm) {
+      const x = clamp((τ - (lead ? CH.send[0] : CH.unroll)) / 600);
+      if (x < 1) sc.ink.push(body(ink, cx, cy, rf, { warm: lead ? 0.7 : 0.4, weight: 1 - x }));
+      if (x > 0) sc.ink.push(...strokeNow(G.head, G.trail, R, x)); // in place: the whole stroke, its dots laid as they come
+    } else sc.ink.push(...strokeNow(head, trail, rho, 1));
+    dotsAt();
+    if (!lead) { const q = (τ - CH.heard - 3 * SPIRAL) / 1400; if (q >= 0 && q <= 1) sc.under.push({ x: cx, y: cy, r: R, ring: U * 0.07, a: 0.7 * Math.sin(Math.PI * q) }); }
+  } else if (m <= 0) {
+    // at rest, round: the leader calm; the follower curious, until the carrier lands and it is glad
+    if (lead) {
+      sc.ink.push(body(ink, cx, cy, rf * (1 + 0.03 * swellOf(τ, 3200, rm)), { warm: 0.7 }));
+      sc.under.push(litLight(cx, cy, rf, 0.25, 0.5), bloomLight(cx, cy, rf, rf * 3, (τ - CH.carrier + 150) / 1100, rm, 0.7), waveLight(cx, cy, U, (τ - CH.carrier + 150) / 700, rm));
+      if (!rm) sc.light.push(...spark(cx + rf, cy, w + U * 0.05, cy, (τ - CH.carrier + 150) / 150, U * 0.05));
+    } else {
+      const c0 = CW.F0, hand = gladHand(c0, τ);
+      if (!rm) sc.light.push(...spark(-U * 0.05, cy, cx - rf, cy, (τ - CH.carrier + 150) / 150, U * 0.05));
+      sc.under.push(bloomLight(cx, cy, rf, rf * 3, (τ - CH.carrier) / 1100, rm, 0.7));
+      if (hand > 0) sc.ink.push(body(ink, cx, cy, rf, { warm: 0.4, weight: hand }));
+      if (hand < 1) sc.draw.push((g) => drawCurious(g, c0, τ, cx, cy, rf, rf, ink, rm, 1 - hand, { c: mix(ink.ink, ink.gold, 0.4) }));
+    }
+  } else if (m < 1) {
+    // gathered back: the exact inverse (rm: the stroke fades out as the round body fades in, in place)
+    const wA = lead ? 0.85 : 0.8;
+    if (rm) { sc.ink.push(...strokeNow(G.head, G.trail, R, 1 - m), body(ink, cx, cy, rf, { warm: 1, weight: m })); dotsAt(1 - m); sc.under.push(litLight(cx, cy, rf, m * k, 0.5)); }
+    else sc.ink.push(...tensionInk(G, ink, cx, cy, m, { a: wA, c: ink.gold }));
+  } else if (τ >= cw.start) { curious(); if (dropA > 0.002) drop(dropA); }
+  else if (lead) sc.ink.push(body(ink, cx, cy, rf, { warm: 1 }));
+  else drop();
+  if (lead) {
     sc.light.push(netLight(cx, cy, rf * 1.1, (τ - CH.lLand + CH.IN) / CH.IN, false, box, U, rm));
     sc.light.push(netLight(cx, cy, rf * 1.2, (τ - CH.lSend) / CH.OUT, true, box, U, rm));
   } else {
-    let head = fHead(τ);
-    const trail = fTrail(τ, head);
-    if (rm) head = -Math.PI / 2 + trail;
-    const warm = ease((τ - CH.send[0] + 250) / 250);
-    const ensoA = m > 0 ? (rm ? 1 - m : 1 - clamp(m / 0.12)) : 1;
-    if (ensoA > 0.002) sc.strokes.push({ cx, cy, R, U: R / 0.36, head, trail, c: mix(ink.ink, ink.gold, warm), a: (0.2 + 0.6 * warm) * ensoA, t: τ, stir: 0.2, warm, rm });
-    if (m <= 0 || rm) {
-      for (let i = 0; i < 4; i++) {
-        if (τ < CH.send[i]) continue;
-        const [x, y] = ringAt(cx, cy, R, ANG(i));
-        const rd = τ - CH.read[i];
-        const on = rd < 0 ? 0 : ease(rd / 160), flash = rm || rd < 0 ? 0 : 0.5 * (1 - ease(rd / 400));
-        sc.ink.push(body(ink, x, y, G.rd, { warm: 1, weight: (0.38 + 0.62 * on) * ensoA, flash }));
-        if (rd >= 0) sc.under.push({ x, y, r: U * 0.06, a: 0.4 * on * ensoA });
-        if (!rm) sc.light.push(...spark(-U * 0.05, y, x, y, (τ - CH.send[i] - 150) / 150, U * 0.05));
-        // heard: the spiral, first to last
-        const at = CH.heard + SPIRAL * i;
-        sc.under.push(bloomLight(x, y, U * 0.03, U * 0.1, (τ - at) / 700, rm, ensoA), { x, y, r: U * 0.085, a: 0.6 * ease((τ - at) / 200) * ensoA });
-      }
-      const q = (τ - CH.heard - 3 * SPIRAL) / 1400;
-      if (q >= 0 && q <= 1 && m <= 0) sc.under.push({ x: cx, y: cy, r: R, ring: U * 0.07, a: 0.7 * Math.sin(Math.PI * q) });
-      if (rm && m > 0) { sc.ink.push(body(ink, cx, cy, rf, { warm: 1, weight: m })); sc.under.push(litLight(cx, cy, rf, m * k, 0.5)); }
-    } else if (m < 1) sc.ink.push(...tensionInk(G, ink, cx, cy, m));
-    if (m >= 1) { if (τ >= cw.start) { curious(); if (dropA > 0.002) drop(dropA); } else drop(); }
     sc.light.push(netLight(cx, cy, rf * 1.2, (τ - CH.fSend) / CH.OUT, true, box, U, rm));
     sc.light.push(netLight(cx, cy, rf * 1.1, (τ - CH.conf + CH.IN) / CH.IN, false, box, U, rm));
   }
