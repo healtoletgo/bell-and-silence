@@ -25,8 +25,7 @@ export function withBell(chime: Float32Array, rate: number, level = 0.12): Float
   const mono = Float32Array.from(l ?? [], (x, i) => (x + (r?.[i] ?? x)) / 2);
   let bp = 0;
   for (const x of mono) bp = Math.max(bp, Math.abs(x));
-  for (let i = 0; i < mono.length; i++)
-    out[lead + i] = (out[lead + i] ?? 0) + (mono[i] ?? 0) / bp;
+  for (let i = 0; i < mono.length; i++) out[lead + i] = (out[lead + i] ?? 0) + (mono[i] ?? 0) / bp;
   let all = 0;
   for (const x of out) all = Math.max(all, Math.abs(x));
   for (let i = 0; i < out.length; i++) out[i] = ((out[i] ?? 0) / all) * 0.9;
