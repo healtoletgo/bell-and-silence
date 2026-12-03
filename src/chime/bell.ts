@@ -6,8 +6,8 @@ import { BUILT_IN } from '../presets.ts';
 const D3 = 146.83;
 const LEAD_S = 0.1; // where chime() strikes its opening
 
-/** the chime with the bell struck under its opening; `level` is the chimes' level against the bell */
-export function withBell(chime: Float32Array, rate: number, level = 0.5): Float32Array<ArrayBuffer> {
+/** the chime with the bell struck under its opening; `level` is the chimes' peak against the bell's */
+export function withBell(chime: Float32Array, rate: number, level = 0.12): Float32Array<ArrayBuffer> {
   const earth = BUILT_IN.find((p) => p.bell.name === 'Earth') ?? BUILT_IN[0];
   if (!earth) return Float32Array.from(chime);
   const pitch = earth.bell.modes.reduce((lo, m) => Math.min(lo, m.frequencyHz), Infinity);
@@ -26,7 +26,7 @@ export function withBell(chime: Float32Array, rate: number, level = 0.5): Float3
   let bp = 0;
   for (const x of mono) bp = Math.max(bp, Math.abs(x));
   for (let i = 0; i < mono.length; i++)
-    out[lead + i] = (out[lead + i] ?? 0) + ((mono[i] ?? 0) / bp) * (1 - level * 0.6);
+    out[lead + i] = (out[lead + i] ?? 0) + (mono[i] ?? 0) / bp;
   let all = 0;
   for (const x of out) all = Math.max(all, Math.abs(x));
   for (let i = 0; i < out.length; i++) out[i] = ((out[i] ?? 0) / all) * 0.9;
