@@ -3,6 +3,7 @@
 import { compile, cxMag, renderAll } from '../engine/index.ts';
 import type { Bell } from '../engine/types.ts';
 import { BUILT_IN } from '../presets.ts';
+import { VOICE, type Voice } from './modem.ts';
 
 const LEAD_S = 0.1; // where chime() strikes its opening
 /** seconds after the bowl's strike that the chimes' opening comes */
@@ -45,7 +46,7 @@ function tuned(bell: Bell, note: number): Bell {
 }
 
 /** the bowl's overtones loud enough to cover a chime (within 15 dB of its loudest), Hz: what the
- *  chimes keep clear of (the voice's `clear`) */
+ *  chimes keep clear of (the voice's `bowl`) */
 export function overtones(name = BELL.name, note = BELL.note): number[] {
   const bowl = BUILT_IN.find((p) => p.bell.name === name) ?? BUILT_IN[0];
   if (!bowl) return [];
@@ -56,3 +57,6 @@ export function overtones(name = BELL.name, note = BELL.note): number[] {
   const loudest = Math.max(...modes.map((m) => m.level));
   return modes.filter((m) => m.level >= loudest * 10 ** (-15 / 20)).map((m) => m.f);
 }
+
+/** the chime's voice over the bowl: clear of its overtones, listening while they sound */
+export const OVER_BOWL: Voice = { ...VOICE, bowl: overtones() };

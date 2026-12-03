@@ -20,11 +20,11 @@ export interface Voice {
   period: number;
   /** a note's ring, the time constant of its decay, in seconds */
   ring: number;
-  /** frequencies (Hz) the chimes keep clear of, such as a bowl's overtones ringing under them: a note
-   *  on one is not struck, and a note's partial on one is not listened for */
-  clear?: readonly number[];
+  /** the bowl's loud overtones, Hz: the chimes keep clear of them (a note on one is not struck, a
+   *  note's partial on one is not listened for), and phrases are heard only while they sound */
+  bowl?: readonly number[];
 }
-export const VOICE: Voice = { notes: 6, parity: 4, period: 0.25, ring: 0.2 };
+export const VOICE: Voice = { notes: 6, parity: 4, period: 0.35, ring: 0.3 };
 export const PAYLOAD_BYTES = 7;
 
 const SEMIS = [0, 2, 4, 7, 9];
@@ -38,6 +38,14 @@ const TAIL_RING = 0.8;
 const OPENING = [0, 5, 10, 15];
 /** how near (Hz) to a frequency to keep clear of is on it: about a band's width */
 const NEAR = 25;
+/** a strike this sure (its k-th note over the next) is heard; less, it is doubtful (an erasure) */
+export const SURE = 1.6;
+/** seconds after the bowl was last heard that a phrase may still open */
+const BOWL_HOLD_S = 4;
+/** how surely the bowl must sound to count as heard, 0..1 */
+const BOWL_HEARD = 0.5;
+/** seconds a phrase heard is shown as the phrase, before others under way */
+const HELD_S = 3;
 /** rows (of HOP_S) over which a band's floor is found */
 const FLOOR = 250;
 const HOP_S = 0.002;
@@ -82,7 +90,7 @@ interface Plan {
   opening: number[];
 }
 function planOf(v: Voice): Plan {
-  const on = (f: number): boolean => (v.clear ?? []).some((c) => Math.abs(c - f) < NEAR);
+  const on = (f: number): boolean => (v.bowl ?? []).some((c) => Math.abs(c - f) < NEAR);
   const kept = SCALE.map((f, i) => [f, i] as const).filter(([f]) => !on(f));
   const notes = kept.map(([f]) => f);
   const heed = notes.map((f) => !on(f * PARTIAL));
@@ -132,6 +140,9 @@ export function wordOf(payload: Uint8Array, v: Voice = VOICE): number[] {
 }
 
 /** seconds the chime lasts, its last ring included */
+/** strikes in a phrase, after its opening */
+export const strikesOf = (v: Voice): number => planOf(v).strikes;
+
 export const lengthOf = (v: Voice): number => (planOf(v).strikes + 1) * v.period + 4 * v.ring;
 
 /** The chime carrying `payload` (PAYLOAD_BYTES), as samples at `rate`. */
@@ -201,6 +212,19 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
 }
 
 /** Hears chimes in a stream of samples: push them as they come; `heard` is called with each payload. */
+/** a phrase being heard: each strike's sureness as it comes, and how it ended */
+export interface Phrase {
+  sure: number[];
+  end: 'heard' | 'lost' | null;
+}
+interface Hearing extends Phrase {
+  /** the row its opening is at */
+  at: number;
+  word: number[];
+  erasures: number[];
+}
+
+/** Hears chimes in a stream of samples: push them as they come; `heard` is called with each payload. */
 export class Listener {
   private readonly v: Voice;
   private readonly plan: Plan;
@@ -215,15 +239,28 @@ export class Listener {
   private readonly back: number;
   /** notes in the voice's scale */
   private readonly n: number;
+  /** the bowl's overtones, and either side of each, as bands after the notes' */
+  private readonly bowlBands: number;
   private buf = new Float32Array(0);
   private base = 0;
   private next = 0;
   private rows: Float32Array[] = [];
   private rowBase = 0;
   private quietUntil = -1;
+  private bowlUntil = -1;
+  /** every opening heard, each scored strike by strike as it comes; a false one does not hide a true */
+  private hearings: Hearing[] = [];
+  private ended: Hearing | null = null;
+  /** the row the last phrase was heard at: it is shown a while after */
+  private heardAt = -Infinity;
+  private newest = 0;
+  /** the microphone's level (RMS) */
   level = 0;
-  /** what the last attempt saw, for testing: erasures and whether it was mended */
-  last: { erasures: number; mended: boolean; sure: number[]; word: number[] } | null = null;
+  /** how surely the bowl sounds now, 0..1: its overtones standing over what is either side of them */
+  bowl = 0;
+  private bowlOn = 0;
+  private bowlLo = 0;
+  private bowlHi = 0;
 
   constructor(rate: number, heard: (payload: Uint8Array) => void, v: Voice = VOICE) {
     this.v = v;
@@ -236,16 +273,41 @@ export class Listener {
       (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (this.win - 1)),
     );
     this.n = this.plan.notes.length;
+    const bowl = (v.bowl ?? []).filter(
+      (f, i, all) => f < rate * 0.4 && all.findIndex((g) => Math.abs(g - f) < 5) === i,
+    );
+    this.bowlBands = bowl.length;
     this.coeffs = [
       ...this.plan.notes,
       ...this.plan.notes.map((f) => (f * PARTIAL < rate * 0.45 ? f * PARTIAL : f)),
+      ...bowl,
+      ...bowl.map((f) => f - 70),
+      ...bowl.map((f) => f + 70),
     ].map((f) => 2 * Math.cos((2 * Math.PI * f) / rate));
     this.period = Math.round(v.period / HOP_S);
     this.lead = Math.round(LEAD_S / HOP_S);
-    // how much of a strike's energy is left one period later, in each band
     this.back = Math.ceil(WIN_S / HOP_S) + 1;
+    // how much of a strike's energy is left from the window before it to the window after, in each band
     const dt = (this.lead + this.back) * HOP_S;
     this.fade = [Math.exp((-2 * dt) / v.ring), Math.exp((-2 * dt) / (v.ring * 0.55))];
+  }
+
+  /** the phrase being heard: one just heard, for a few seconds; else the likeliest of those under way
+   *  (the most strikes heard surely); else the last to end */
+  get phrase(): Phrase | null {
+    if (this.ended?.end === 'heard' && this.newest - this.heardAt < HELD_S / HOP_S)
+      return { sure: this.ended.sure, end: 'heard' };
+    let best: Hearing | null = null;
+    let most = -1;
+    for (const h of this.hearings) {
+      const sure = h.sure.filter((x) => x >= SURE).length;
+      if (h.sure.length >= 2 && sure > most) {
+        best = h;
+        most = sure;
+      }
+    }
+    const p = best ?? this.ended;
+    return p ? { sure: p.sure, end: p.end } : null;
   }
 
   push(samples: Float32Array): void {
@@ -266,7 +328,7 @@ export class Listener {
       this.buf = this.buf.slice(drop);
       this.base += drop;
     }
-    const keep = (this.plan.strikes + 4) * this.period;
+    const keep = FLOOR + 4 * this.period;
     if (this.rows.length > keep) {
       this.rowBase += this.rows.length - keep;
       this.rows = this.rows.slice(this.rows.length - keep);
@@ -284,6 +346,30 @@ export class Listener {
       }
       return s1 * s1 + s2 * s2 - c * s1 * s2;
     });
+  }
+
+  /** take a row's measure of the bowl: its overtones' energy, and what is either side of them (the
+   *  lesser side, so a chime beside an overtone is not counted), each averaged over about 0.1 s */
+  private measureBowl(row: Float32Array): void {
+    const b = this.bowlBands;
+    if (!b) return;
+    const o = 2 * this.n;
+    let on = 0;
+    let lo = 0;
+    let hi = 0;
+    for (let i = 0; i < b; i++) {
+      on += row[o + i] ?? 0;
+      lo += row[o + b + i] ?? 0;
+      hi += row[o + 2 * b + i] ?? 0;
+    }
+    const k = 0.02;
+    this.bowlOn += (on - this.bowlOn) * k;
+    this.bowlLo += (lo - this.bowlLo) * k;
+    this.bowlHi += (hi - this.bowlHi) * k;
+    const side = Math.min(this.bowlLo, this.bowlHi);
+    // too faint to be anything (a full-scale tone is about (win/4)^2)
+    const r = this.bowlOn < (this.win * 1e-4) ** 2 ? 0 : this.bowlOn / (this.bowlOn + 4 * side);
+    this.bowl = Math.min(1, Math.max(0, (r - 0.6) / 0.35));
   }
 
   /** each note's share of what is new at the strike starting at row s: its fundamental's and its partial's */
@@ -318,42 +404,69 @@ export class Listener {
     );
   }
 
+  private openAt(t: number): number {
+    const sc = this.scores(t);
+    return sc ? this.plan.opening.reduce((u, o) => u + (sc[o] ?? 0), 0) : 0;
+  }
+
   private look(): void {
     const newest = this.rowBase + this.rows.length - 1;
+    this.newest = newest;
+    const latest = this.rows[this.rows.length - 1];
+    if (latest) this.measureBowl(latest);
+    if (this.bowl >= BOWL_HEARD) this.bowlUntil = newest + Math.round(BOWL_HOLD_S / HOP_S);
+    // an opening: its notes hold most of what is new; the phrase is read from where they hold most.
+    // With a bowl, only while it has lately been heard: it marks where a phrase may be
     const SEARCH = 12;
-    const s0 = newest - this.lead - this.plan.strikes * this.period - SEARCH;
-    if (s0 <= this.quietUntil) return;
-    // the opening: its four notes hold most of what is new; the phrase is read from where they hold most
-    const openAt = (t: number): number => {
-      const sc = this.scores(t);
-      return sc ? this.plan.opening.reduce((u, o) => u + (sc[o] ?? 0), 0) : 0;
-    };
-    if (openAt(s0) < 1.2) return;
-    let s = s0;
-    for (let t = s0 + 1; t <= s0 + SEARCH; t++) if (openAt(t) > openAt(s)) s = t;
+    const t = newest - this.lead - SEARCH;
+    const listening = !this.v.bowl?.length || t <= this.bowlUntil;
+    if (listening && t > this.quietUntil && this.openAt(t) >= 1.2) {
+      let at = t;
+      for (let u = t + 1; u <= t + SEARCH; u++) if (this.openAt(u) > this.openAt(at)) at = u;
+      if (!this.hearings.some((h) => Math.abs(h.at - at) <= 3))
+        this.hearings.push({ at, sure: [], end: null, word: [], erasures: [] });
+      // too many at once: let go of the least likely (fewest strikes heard surely)
+      if (this.hearings.length > 32) {
+        const sureOf = (h: Hearing): number => h.sure.filter((x) => x >= SURE).length;
+        const least = this.hearings.reduce((a, h) => (sureOf(h) <= sureOf(a) ? h : a));
+        this.hearings = this.hearings.filter((h) => h !== least);
+      }
+    }
+    for (const h of [...this.hearings]) this.hear(h, newest);
+  }
+
+  /** score each of a hearing's strikes whose window has come; at its last, decode it */
+  private hear(h: Hearing, newest: number): void {
     const k = this.v.notes;
-    const word: number[] = [];
-    const erasures: number[] = [];
-    const sures: number[] = [];
-    for (let i = 0; i < this.plan.strikes; i++) {
-      const sc = this.scores(s + (i + 1) * this.period);
+    while (h.sure.length < this.plan.strikes) {
+      const s = h.at + (h.sure.length + 1) * this.period;
+      if (s + this.lead > newest) return;
+      const sc = this.scores(s);
       if (!sc) return;
       const order = sc.map((x, n) => [x, n] as const).sort((p, q) => q[0] - p[0]);
       const sure = (order[k - 1]?.[0] ?? 0) / Math.max(1e-9, order[k]?.[0] ?? 0);
       const r = rankOf(order.slice(0, k).map((o) => o[1]));
-      sures.push(Math.round(sure * 10) / 10);
-      if (sure < 1.6 || r >= this.plan.field.size) erasures.push(i);
-      word.push(r < this.plan.field.size ? r : 0);
+      if (sure < SURE || r >= this.plan.field.size) h.erasures.push(h.sure.length);
+      h.word.push(r < this.plan.field.size ? r : 0);
+      h.sure.push(Math.round(sure * 10) / 10);
     }
     // keep two parity strikes' worth unspent, so that what is mended is checked too
     const data =
-      erasures.length <= this.v.parity - 2
-        ? rsDecode(this.plan.field, veiled(word, this.plan), this.v.parity, erasures)
+      h.erasures.length <= this.v.parity - 2
+        ? rsDecode(this.plan.field, veiled(h.word, this.plan), this.v.parity, h.erasures)
         : null;
     const payload = data ? payloadOf(data, this.plan) : null;
-    this.last = { erasures: erasures.length, mended: payload !== null, sure: sures, word };
-    if (!payload) return;
+    this.hearings = this.hearings.filter((x) => x !== h);
+    h.end = payload ? 'heard' : 'lost';
+    if (!payload) {
+      // lost: shown only if it was likely a phrase (a third of its strikes heard surely), not noise
+      if (h.sure.filter((x) => x >= SURE).length * 3 >= h.sure.length) this.ended = h;
+      return;
+    }
+    this.ended = h;
+    this.heardAt = newest;
     this.quietUntil = newest;
+    this.hearings = [];
     this.heard(payload);
   }
 }

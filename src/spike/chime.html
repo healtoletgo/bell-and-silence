@@ -50,17 +50,11 @@
       font-family: ui-monospace, Menlo, monospace;
       font-size: 0.95rem;
     }
-    .bar {
-      height: 6px;
-      background: #ebe4d6;
-      border-radius: 3px;
-      overflow: hidden;
-      margin: 0.5rem 0;
-    }
-    #meter {
-      height: 100%;
-      width: 0;
-      background: #b88a35;
+    #enso {
+      display: block;
+      width: min(80vw, 300px);
+      aspect-ratio: 1;
+      margin: 1rem auto;
     }
     ul {
       padding-left: 1.2rem;
@@ -78,15 +72,6 @@
         Play on one device, listen on another: phone to laptop, laptop to phone, or phone to phone. Each chime carries 7
         random bytes (as many as a join needs); the listener shows the ones it heard whole.
       </p>
-      <p>
-        <label
-          >Pace, the same on both
-          <select id="pace">
-            <option value="calm">Calm</option>
-            <option value="slow">Slow</option>
-          </select></label
-        >
-      </p>
       <h2>Play</h2>
       <button id="play" type="button">Play</button><button id="repeat" type="button">Repeat every 8 s</button>
       <div>
@@ -95,7 +80,7 @@
       <p class="code" id="played"></p>
       <h2>Listen</h2>
       <button id="listen" type="button">Listen</button>
-      <div class="bar"><div id="meter"></div></div>
+      <canvas id="enso"></canvas>
       <p id="count"></p>
       <ul id="heard"></ul>
     </main>

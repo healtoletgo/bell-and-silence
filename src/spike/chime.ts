@@ -1,17 +1,13 @@
 // spike/chime: one device plays a chime carrying 7 random bytes (as many as a join needs); another listens and shows
 // what it heard, either way round. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
 // microphone, before Devices uses it.
-import { overtones, withBell } from '../chime/bell.ts';
-import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/modem.ts';
+import { OVER_BOWL, withBell } from '../chime/bell.ts';
+import { chime, Listener, PAYLOAD_BYTES, strikesOf } from '../chime/modem.ts';
+import { Enso } from './enso.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-/** the voice over the bowl: clear of its overtones */
-const OVER_BOWL: Voice = { ...VOICE, clear: overtones() };
 const grouped = (h: string): string => h.match(/.{1,4}/g)?.join(' ') ?? h;
-/** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s), over the Presence bowl */
-const voice = (): Voice =>
-  $<HTMLSelectElement>('pace').value === 'slow' ? { ...OVER_BOWL, period: 0.35, ring: 0.3 } : OVER_BOWL;
 
 // ---------- play ----------
 let ctx: AudioContext | null = null;
@@ -29,7 +25,7 @@ function audio(): AudioContext {
 function playOnce(): void {
   const c = audio();
   const payload = crypto.getRandomValues(new Uint8Array(PAYLOAD_BYTES));
-  const x = withBell(chime(payload, c.sampleRate, voice()), c.sampleRate);
+  const x = withBell(chime(payload, c.sampleRate, OVER_BOWL), c.sampleRate);
   const buf = c.createBuffer(1, x.length, c.sampleRate);
   buf.copyToChannel(x, 0);
   const src = c.createBufferSource();
@@ -61,6 +57,24 @@ const WORKLET = `registerProcessor('tap', class extends AudioWorkletProcessor {
   process(inputs) { const ch = inputs[0] && inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true; }
 });`;
 let heardCount = 0;
+/** the listener once listening; the ensō is drawn from the first, idle until then */
+let heard: Listener | null = null;
+const enso = new Enso($<HTMLCanvasElement>('enso'));
+const strikes = strikesOf(OVER_BOWL);
+const draw = (now: number): void => {
+  enso.draw(
+    {
+      level: heard?.level ?? 0,
+      bowl: heard?.bowl ?? 0,
+      strikes,
+      period: OVER_BOWL.period,
+      phrase: heard?.phrase ?? null,
+    },
+    now,
+  );
+  requestAnimationFrame(draw);
+};
+requestAnimationFrame(draw);
 $('listen').addEventListener('click', async () => {
   const btn = $<HTMLButtonElement>('listen');
   btn.disabled = true;
@@ -84,9 +98,8 @@ $('listen').addEventListener('click', async () => {
         $('heard').prepend(li);
         $('count').textContent = `heard ${heardCount}`;
       },
-      voice(),
+      OVER_BOWL,
     );
-    $<HTMLSelectElement>('pace').disabled = true;
     let chunks = 0;
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
       chunks++;
@@ -94,12 +107,7 @@ $('listen').addEventListener('click', async () => {
     };
     // for testing from outside: what has arrived
     Object.assign(window, { chime: { listener, chunks: () => chunks, make: chime } });
-    const meter = $('meter');
-    const draw = (): void => {
-      meter.style.width = `${Math.min(100, listener.level * 400)}%`;
-      requestAnimationFrame(draw);
-    };
-    draw();
+    heard = listener;
     btn.textContent = `Listening (${c.sampleRate} Hz)`;
   } catch (err) {
     btn.disabled = false;
