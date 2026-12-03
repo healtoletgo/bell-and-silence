@@ -290,7 +290,7 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
     <li><b>One.</b> The join made, the playing device's ensō gathers into its own dot in one breath, and the listener's dot takes the same
     breath with it, so both arrive at the same moment as the same dot (same size, same light), then pulse once together and breathe in
     unison. One sentence under each, in the grammar's success form: the playing device "Safari on iPhone joined." (as built), the listener
-    "Joined MacBook Pro.", which names the device joined. Then the dot dims away into Devices, the new device in its list.</li>
+    "Joined MacBook Pro.", which names the device joined. Then the light travels to its place: the list of Devices comes in under it, and the light settles beside the device just joined as its gold mark, the same mark the Devices screen gives a device found.</li>
     <li><b>Not heard.</b> No dot forms. Marks not read fade; a lost phrase's marks go to the muted colour and fade; the brush keeps turning. The
     playing device plays again every 8 s while its token lives (two minutes, as the QR code's). Nothing is said. In a room too loud, the QR
     code is still in Devices (the same join, carried by sight).</li>
@@ -1613,7 +1613,8 @@ function plan(kind) {
     t.one = t.join + BREATH; // both the same dot
     t.textAt = t.one + 400;
     t.fadeAt = t.textAt + 3200;
-    t.listAt = t.fadeAt + 900;
+    t.listAt = t.fadeAt + 200; // the list comes in as the light travels to its place in it
+    t.landAt = t.fadeAt + 1100; // the light settles beside the device just joined
   }
   t.moments = [
     ['Play', 800], ['Bowl', last.bowl + 200], ['A strike read', last.dots[4].read + 200], ['Heard', rest + 300],
@@ -1630,9 +1631,9 @@ const CAPTIONS = {
   'A strike read': '<b>A strike read.</b> The listener\'s dot goes gold and a pale gold glow blooms out of it. The player\'s marks do not glow: it has nothing to confirm.',
   Heard: '<b>Heard.</b> All the dots glow together and the ring glows once. The microphone stops; the brush slows.',
   Gathered: '<b>Gathered.</b> In one breath the ensō becomes one body: the stroke beads toward the dots, the beads run together, the ring flows in to one drop of its own ink. Then the drop warms and the light comes out of it. In a browser, the light is the press (Sync); the app goes on by itself.',
-  Pressed: '<b>Pressed.</b> The press opens the window to the other device. The light holds its breath, drawn in and still, while the exchange runs.',
+  Pressed: '<b>Pressed.</b> The light draws in as it is pressed (no outline, no ripple), and holds its breath, drawn in and still, while the exchange opens to the other device.',
   One: '<b>One.</b> The join made, the player\'s ensō gathers in the same breath the listener\'s light takes: both screens arrive at the same dot at the same moment, pulse once together, and breathe in unison. One sentence each.',
-  Devices: '<b>Devices.</b> The light dims away; the list holds both devices, this one first.',
+  Devices: '<b>Devices.</b> The light travels to its place: it settles beside the device just joined as its gold mark. This device keeps its own small light.',
   Lost: '<b>Lost.</b> The phrase was lost: its marks go to the muted colour and fade. No dot forms; nothing is said. The listener keeps turning.',
   'Plays again': '<b>Plays again.</b> The player chimes again 8 s after the last, while its token lives. This time it is heard.',
   Refused: '<b>Refused.</b> The light goes out: it greys and dims to nothing. One sentence says why. The player\'s ensō dries away and its Play disc returns.',
@@ -1682,6 +1683,7 @@ function list(g, rows, x0, y0, w, sc, a) {
   g.fillText('Devices', x0, y0);
   rows.forEach(([name, icon], i) => {
     const y = y0 + 40 + i * 44;
+    if (i === 0 && rows.ink) lightBody(g, x0 - 13, y, 3.2, rows.ink, 1, { a: 1, breath: 0.5 });
     g.strokeStyle = sc.text; g.lineWidth = 1.5;
     if (icon === 'phone') { g.strokeRect(x0 + 4, y - 9, 10, 18); } else { g.strokeRect(x0, y - 7, 18, 12); g.beginPath(); g.moveTo(x0 - 2, y + 7); g.lineTo(x0 + 20, y + 7); g.stroke(); }
     g.fillStyle = sc.text; g.font = '14px Montserrat, "Avenir Next", system-ui, sans-serif'; g.textAlign = 'left';
@@ -1732,9 +1734,13 @@ function sbState(pl, who, τ) {
     if (pl.ps.length > 1 && cur === pl.ps[0]) dots = dots.map((d) => ({ ...d, life: 1 - ease((τ - (pl.ps[1].bowl - 600)) / 500) }));
     end = null;
   }
+  // the stroke's dry tail always reaches the first mark laid, so no mark sits on bare paper
+  let span = 0;
+  for (const d of dots) if (τ >= d.born && (d.gone === null || τ < d.gone)) span = Math.max(span, (((head - d.angle) % TAU) + TAU) % TAU);
+  const reachT = Math.min(FULL, Math.max(trail, span + 0.18));
   // the player refused: its ensō, never gathered, dries away
   const fade = !listener && pl.refused ? 1 - ease((τ - pl.fail - 800) / 1500) : 1;
-  return { head, trail, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, fade, solid: !listener, noDry: cur === lastP };
+  return { head, trail: reachT, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, fade, solid: !listener, noDry: cur === lastP };
 }
 
 
@@ -1765,8 +1771,12 @@ function drawSide(cv, who, τ) {
   const G = sbGeom(R, s.head, s.trail, alive.map((d) => d.angle));
   if (listener) sb.rf = G.rf;
   const rf = sb.rf ?? G.rf; // the same light on both screens: the listener's
-  if (m <= 0) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ);
-  else if (rm) { s.fade *= 1 - m; if (s.fade > 0.002) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ); }
+  if (m <= 0) {
+    ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ);
+    // the player, its phrase played, breathes faintly while it waits for an answer
+    const played = pl.ps[pl.ps.length - 1].beat + N * P;
+    if (!listener && !rm && τ > played) annulus(g, cx, cy, R, U * 0.05, ink.glow, ink.glowA * 0.4 * ease((τ - played) / 800) * (0.5 - 0.5 * Math.cos((TAU * (τ - played)) / SLOW)) * s.fade, ink.add);
+  } else if (rm) { s.fade *= 1 - m; if (s.fade > 0.002) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ); }
   else if (m < 1) drawTension(g, G, cx, cy, m, tk, τ, s.fade);
   // the light: out of the one body, once it is one; warming over 0.8 s
   let lit = rm ? m : smooth(0.9, 1, m);
@@ -1779,19 +1789,31 @@ function drawSide(cv, who, τ) {
       if (listener && τ >= pl.fail) { held = false; greyT = ease((τ - pl.fail) / 600); lit *= 1 - ease((τ - pl.fail) / 1500); }
     } else {
       if (listener && τ >= pl.hold && τ < pl.join) held = true;
-      if (listener && τ >= pl.join && τ < pl.one) breath = rm ? 0.5 : Math.sin((Math.PI * (τ - pl.join)) / BREATH); // the same breath as the player's gathering
+      // while the player gathers, the listener's light breathes in (dims, draws in), so both arrive together at one
+      if (listener && τ >= pl.join && τ < pl.one && !rm) { const q = Math.sin((Math.PI * (τ - pl.join)) / BREATH); held = true; lit *= 1 - 0.15 * q; }
       if (τ >= pl.one) {
         breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * (τ - pl.one)) / SLOW); // in unison from the moment of one
         pulseQ = rm ? -1 : (τ - pl.one) / 1400;
       }
-      lit *= 1 - ease((τ - pl.fadeAt) / 900);
     }
     // the drop arrives: one pulse of light as it becomes one (unless another pulse is due)
     if (pulseQ < 0 && !rm && !(pl.join !== undefined && τ >= pl.join && listener)) pulseQ = (τ - g0 - BREATH * 0.95) / 1400;
     // the player's drop, its own ink, settles to the listener's size as it lights: one dot on both screens
-    lightBody(g, cx, cy, G.rf + (rf - G.rf) * warm, ink, warm, { a: lit, breath, held, greyT, pulseQ });
-    // the press: the light itself (a browser); its ripple as it is pressed
-    if (listener && pl.press !== null && !rm) ripple(g, cx, cy, rf * 1.6, sc, (τ - pl.press) / 450);
+    const size = listener ? G.rf : G.rf + (rf - G.rf) * smooth(0.9, 1, m);
+    // 1: joined, the light travels to its place beside the device just joined, and settles there as its mark
+    let x = cx, y = cy, r = size;
+    const toRow = !pl.refused && pl.landAt !== undefined ? easeIO((τ - pl.fadeAt) / (pl.landAt - pl.fadeAt)) : 0;
+    const row = listRow(listener, w, h);
+    if (toRow > 0) { x = cx + (row.x - cx) * toRow; y = cy + (row.y - cy) * toRow; r = size + (3.6 - size) * toRow; if (rm) { x = row.x; y = row.y; r = 3.6; lit *= toRow; } }
+    const landed = pl.landAt !== undefined ? ease((τ - pl.landAt) / 400) : 0;
+    const maxR = Math.min(x, w - x, y, h - y) * 0.98;
+    if (landed < 1) lightBody(g, x, y, r, ink, toRow > 0 ? 1 : warm, { a: lit * (1 - landed), breath, held, greyT, pulseQ, maxR });
+    if (landed > 0) mark(g, row.x, row.y, 3.6 / 0.021, ink, 'lit', landed, rm ? -1 : (τ - pl.landAt) / 1100);
+    // 4: the press: the light draws in (a glow closing on it), no outline
+    if (listener && pl.press !== null && !rm) {
+      const q = (τ - pl.press) / 450;
+      if (q >= 0 && q <= 1) glow(g, cx, cy, size * (4 - 2.6 * easeIO(q)), ink.glow, ink.glowA * Math.sin(Math.PI * q), ink.add);
+    }
   }
   if (!listener) {
     // Play, at the start, and again after a refusal
@@ -1809,9 +1831,14 @@ function drawSide(cv, who, τ) {
     const la = ease((τ - pl.listAt) / 600);
     const me = listener ? [app ? 'iPhone' : 'Safari on iPhone', 'phone'] : ['MacBook Pro', 'laptop'];
     const other = listener ? ['MacBook Pro', 'laptop'] : [app ? 'iPhone' : 'Safari on iPhone', 'phone'];
-    list(g, [me, other], w * 0.1, listener ? h * 0.12 : h * 0.16, w * 0.8, sc, la);
+    const rows = [me, other]; rows.ink = ink;
+    list(g, rows, w * 0.1, listener ? h * 0.12 : h * 0.16, w * 0.8, sc, la);
   }
   cv.setAttribute('aria-label', (listener ? 'The device that listens: ' : 'The device that plays: ') + momentAt(τ));
+}
+function listRow(listener, w, h) {
+  const x0 = w * 0.1, y0 = listener ? h * 0.12 : h * 0.16;
+  return { x: x0 - 13, y: y0 + 40 + 44 };
 }
 function momentAt(τ) {
   let m = sb.plan.moments[0][0];
@@ -2354,15 +2381,15 @@ function field(g, src, x0, y0, size, cS, cD, alpha, reach = 0, n = 150, halo = n
 
 /** the drop, once it is one body: its ink, warming (0..1) into light that comes out of its edge */
 function lightBody(g, cx, cy, rf, ink, warm, o = {}) {
-  const { a = 1, breath = 0.5, held = false, greyT = 0, pulseQ = -1 } = o;
+  const { a = 1, breath = 0.5, held = false, greyT = 0, pulseQ = -1, maxR = Infinity } = o;
   if (a <= 0.002) return;
   const glowC = mix(ink.glow, ink.lost, greyT);
   const bodyC = mix(ink.gold, ink.dot, 0.45); // the ink as it merged: stroke and dots
   const lightC = mix(ink.dot, ink.glow, ink.add ? 0.5 : 0.15);
-  const c = mix(mix(bodyC, lightC, warm), ink.lost, greyT);
+  const c = mix(mix(bodyC, lightC, 0.55 + 0.45 * warm), ink.lost, greyT);
   const r = rf * (held ? 0.92 : 1 + 0.04 * breath * warm);
-  glow(g, cx, cy, r * (2.2 + (0.3 + 0.5 * breath) * warm), glowC, ink.glowA * (0.8 + 0.2 * warm) * (held ? 1 : 0.75 + 0.25 * breath) * a, ink.add);
-  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, r * (1.2 + 6 * Math.sqrt(pulseQ)), glowC, Math.min(1, ink.glowA * 1.4) * (1 - pulseQ) ** 1.5 * a, ink.add);
+  glow(g, cx, cy, Math.min(maxR, r * (2.2 + (0.3 + 0.5 * breath) * warm)), glowC, ink.glowA * (0.8 + 0.2 * warm) * (held ? 1 : 0.75 + 0.25 * breath) * a, ink.add);
+  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, Math.min(maxR, r * (1.2 + 6 * Math.sqrt(pulseQ))), glowC, Math.min(1, ink.glowA * 1.4) * (1 - pulseQ) ** 1.5 * a, ink.add);
   const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.12);
   grad.addColorStop(0, rgba(mix(c, ink.glow, (held ? 0.45 : 0.3) * warm), a));
   grad.addColorStop(0.85, rgba(c, a));
