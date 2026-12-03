@@ -1,0 +1,1656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ink Language</title>
+<meta name="description" content="A guide to Bell &amp; Silence's visual language: ink that has mass and merges, light that has no edge, and the verbs, states and sequences they draw.">
+<style>
+:root {
+  --bg: #fbf9f4; --surface: #f3eee4; --sunk: #ebe4d6; --ink: #2b3527; --muted: #6d7364; --line: #e2dbcc;
+  --accent: #b88a35; --select: #1f6d92;
+  --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+    --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+  --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--f-body); }
+main { max-width: 64rem; margin: 0 auto; padding: 40px 16px 120px; }
+h1 { font-weight: 300; font-size: 34px; letter-spacing: 0.03em; margin: 0 0 6px; }
+h2 { font-weight: 400; font-size: 23px; letter-spacing: 0.01em; margin: 88px 0 10px; scroll-margin-top: 70px; }
+h2 .n { color: var(--accent); font-weight: 300; margin-right: 10px; }
+h3 { font-weight: 500; font-size: 17px; margin: 36px 0 6px; }
+p, li { max-width: 44rem; }
+a { color: var(--select); }
+.lead { color: var(--muted); font-family: var(--f-accent); font-style: italic; font-size: 19px; margin: 0 0 8px; max-width: 40rem; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+code, pre { font-family: var(--f-mono); font-size: 13px; }
+code { background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunk); padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.55; max-width: 100%; }
+pre code { background: none; padding: 0; }
+.label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+/* the bar of settings, kept in reach */
+.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 64rem; margin: 0 auto; padding: 8px 16px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+.seg button, button.pill {
+  font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-radius: 999px;
+  padding: 5px 12px; cursor: pointer; min-height: 32px;
+}
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--select) 16%, transparent); box-shadow: inset 0 0 0 1px var(--select); }
+.seg button:hover, button.pill:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+button.pill { border: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+
+/* drawings */
+canvas { display: block; }
+.hero { width: 100%; aspect-ratio: 2 / 1; border-radius: 18px; margin: 28px 0 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 20px; margin-top: 20px; }
+@media (max-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; gap: 14px; } .hero { aspect-ratio: 1 / 1; } }
+.tile { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.tile canvas { width: 100%; aspect-ratio: 1; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.tile.wide canvas { aspect-ratio: 2 / 1; max-width: 560px; }
+.tile.wide p { max-width: 40rem; }
+.tile h3 { margin: 6px 0 0; font-size: 16px; }
+.tile p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.tile .on { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.wide-row { grid-column: 1 / -1; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 16px; }
+.card { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; }
+.card p { margin: 0; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair canvas { width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.sw { display: flex; flex-wrap: wrap; gap: 4px 10px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.sw i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+
+.principles { padding-left: 0; list-style: none; counter-reset: p; display: grid; gap: 14px; }
+.principles li { counter-increment: p; position: relative; padding-left: 42px; }
+.principles li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 28px; text-align: right; color: var(--accent); font-weight: 300; font-size: 20px; line-height: 1.3; }
+.principles b { font-weight: 600; }
+
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+td.y { color: var(--accent); }
+td.no { color: var(--muted); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+
+/* the worked example */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px auto 0; max-width: 720px; }
+.duo figure { margin: 0; }
+.duo canvas { width: 100%; aspect-ratio: 1; border-radius: 16px; }
+.duo figcaption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 6px; }
+.lanes { width: 100%; height: 150px; margin-top: 14px; }
+.scrub { display: grid; gap: 10px; margin-top: 12px; }
+.scrub input[type=range] { width: 100%; accent-color: var(--accent); }
+.moments { display: flex; flex-wrap: wrap; gap: 6px; }
+.moments button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 32px; }
+.moments button.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.caption { min-height: 4.6em; font-size: 15px; text-align: center; max-width: 40rem; margin: 0 auto; }
+.readout { font-family: var(--f-mono); font-size: 13px; text-align: center; color: var(--muted); }
+.gs canvas { filter: grayscale(1); }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.strip figure { margin: 0; }
+.strip canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; }
+.strip figcaption { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.3; margin-top: 4px; }
+@media (max-width: 520px) { .strip { grid-template-columns: repeat(3, 1fr); } }
+.proposal { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; }
+.check li { margin-bottom: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+nav.toc { margin-top: 28px; font-size: 14px; columns: 2; column-gap: 24px; max-width: 34rem; }
+nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 0; break-inside: avoid; }
+.duo canvas, .pair canvas { box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 520px) { .bar .label { display: none; } }
+nav.toc a:hover { color: var(--select); }
+nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
+</style>
+</head>
+<body>
+<div class="bar" role="region" aria-label="Settings for every drawing">
+  <div class="in">
+    <div class="controls" role="group" aria-label="Material">
+      <span class="label">Material</span>
+      <div class="seg" id="setMat">
+        <button type="button" data-v="gilded" aria-pressed="true">Gilded glow</button>
+        <button type="button" data-v="water" aria-pressed="false">Ink in water</button>
+        <button type="button" data-v="ember" aria-pressed="false">Ember</button>
+        <button type="button" data-v="frost" aria-pressed="false">Frost</button>
+      </div>
+    </div>
+    <div class="controls" role="group" aria-label="Theme">
+      <div class="seg" id="setTheme">
+        <button type="button" data-v="auto" aria-pressed="true">Auto</button>
+        <button type="button" data-v="day" aria-pressed="false">Day</button>
+        <button type="button" data-v="night" aria-pressed="false">Night</button>
+      </div>
+    </div>
+    <div class="controls" role="group" aria-label="Motion">
+      <div class="seg" id="setMotion">
+        <button type="button" data-v="full" aria-pressed="true">Full</button>
+        <button type="button" data-v="reduced" aria-pressed="false">Reduced</button>
+      </div>
+    </div>
+  </div>
+</div>
+<main>
+  <header>
+    <h1>The ink language</h1>
+    <p class="lead">A way of drawing what an app is doing: bodies of ink that have mass and run together, and light that has no edge.</p>
+    <p class="small muted">It grew out of the chime that joins two devices (see <a href="https://claude.ai/artifact/7XHvvaWgJaUmAAMG5bnkmf">the chime's visual review</a>).
+    This guide states it without the chime, so that any state of the app can be said in it. Every drawing here is live, drawn on the page; nothing makes a sound.
+    The bar at the top changes every drawing at once: the material (its palette), Day or Night, and Full or Reduced motion.</p>
+  </header>
+
+  <canvas class="hero" id="hero" role="img" aria-label="Four bodies of ink run together into one drop, warm into light, and part again"></canvas>
+  <p class="small muted" style="text-align:center;margin:0">“You just say these four dots move to the centre, and when it's rendering it takes care of all the mercury effects.”</p>
+
+  <nav class="toc" aria-label="Contents">
+    <a href="#principles"><span>1</span>Principles</a>
+    <a href="#materials"><span>2</span>Materials</a>
+    <a href="#verbs"><span>3</span>Verbs</a>
+    <a href="#states"><span>4</span>States</a>
+    <a href="#grammar"><span>5</span>Grammar</a>
+    <a href="#sync"><span>6</span>Two devices, one drawing</a>
+    <a href="#access"><span>7</span>Accessibility</a>
+    <a href="#library"><span>8</span>Toward a library</a>
+    <a href="#across"><span>9</span>Across the app</a>
+    <a href="#mark"><span>10</span>The mark, alive</a>
+    <a href="#check"><span>11</span>Language check</a>
+  </nav>
+
+  <!-- ======================================================== 1 -->
+  <h2 id="principles"><span class="n">1</span>Principles</h2>
+  <ol class="principles">
+    <li><b>Mirror, never decorate.</b> Every change on screen is a change in what the app is or is doing. When nothing happens, nothing moves but the slow swell that says the app is alive.</li>
+    <li><b>Ink is matter; light is what happens.</b> Ink shows the things that are: a strike heard, a device known, a record kept. Light shows events, attention and connection. Light comes out of ink that has warmed; it never stands on its own.</li>
+    <li><b>Ink is conserved.</b> Bodies run together and divide, and the ink is always the sum of what made it, so size is earned. Ink enters only when something is laid down, and leaves only by drying or greying. Nothing pops in or blinks out.</li>
+    <li><b>Light has no edge.</b> Every light falls off to nothing: a radial fade, never a disc or a line. Lights add up where they meet (added by Night, laid over by Day), so many never make a seam.</li>
+    <li><b>Ink stays; light travels.</b> Ink never leaves its screen. Whatever crosses between places, or between devices, is light.</li>
+    <li><b>The medium shows.</b> Light travels point to point to anything that has a place: a body on this screen, or the other device in the room (sound, toward the nearest edge). For what has no place, the network, it leaves past every edge and comes in from every edge.</li>
+    <li><b>One side leads at a time.</b> Two devices take turns, as in call and response. While one acts, the other waits, and the turn passes when the light lands.</li>
+    <li><b>Waiting is alive, and ends.</b> A waiting side leans toward where the answer will come from, and its swell quickens. There is no spinner and no wait without an end: every wait ends in what it waited for, or greys.</li>
+    <li><b>Unity is entrainment.</b> Two things become one when their rhythms lock, as coupled oscillators do, not when a tick appears.</li>
+    <li><b>Shared means identical.</b> What two devices share they draw the same, frame for frame, from a shared seed and a shared clock.</li>
+    <li><b>The drawing has no words.</b> Minimal and still: no labels, no explanation in the picture. An outcome is said in one sentence beside it, in the app's grammar.</li>
+    <li><b>States differ by light, not only by hue;</b> and stillness keeps every meaning: with reduced motion, travel becomes a cross-fade in place, and nothing that matters is lost.</li>
+  </ol>
+
+  <!-- ======================================================== 2 -->
+  <h2 id="materials"><span class="n">2</span>Materials</h2>
+  <p>There are two kinds, and a sign. Everything drawn is one of them.</p>
+
+  <div class="cards">
+    <article class="card">
+      <span class="label">Kind</span>
+      <h3>Ink</h3>
+      <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:ink" role="img" aria-label="Two bodies of ink meet, bridge and run together, then part" style="aspect-ratio:2/1"></canvas></div>
+      <p>A <b>body</b> of matter. It has a place, a <b>mass</b> (its area: a body of mass q is √q across, as a radius), a <b>weight</b> (how solid it is: faint while expected, full when known), a <b>warmth</b> (from the theme's ink to the material's gold, and the light it gives off), and <b>grey</b> (how far it has gone to the muted colour).</p>
+      <p class="small muted">Drawn as one field: every body adds q / d² at each point, and the point is ink where the sum passes 1 (softly, from 0.8 to 1.25). So bodies near each other bridge and merge like mercury, and nothing is drawn over anything else. A stroke is ink too: a row of small bodies along a path.</p>
+    </article>
+    <article class="card">
+      <span class="label">Kind</span>
+      <h3>Light</h3>
+      <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:light" role="img" aria-label="Three lights drift through one another and add up, with no edge" style="aspect-ratio:2/1"></canvas></div>
+      <p>Energy, with no mass. It has a place, a <b>radius</b> and a <b>strength</b>, and fades to nothing at its radius. Lights add: two lights are one brighter light, never a lens with a seam. Light is not conserved; it comes out of warm ink and dies away.</p>
+      <p class="small muted">Drawn as a radial gradient (strength at the centre, 60% of it at 0.3 of the radius, nothing at the rim), or as a ring when it is travelling: the same fade across a band. By Night it is added (<code>'lighter'</code>); by Day it is laid over, because adding light to paper does nothing.</p>
+    </article>
+    <article class="card">
+      <span class="label">Sign</span>
+      <h3>Shade</h3>
+      <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:shade" role="img" aria-label="Shade gathers at the edges and a body's light stays small" style="aspect-ratio:2/1"></canvas></div>
+      <p>Not a third kind: light with a negative sign. It darkens where light would brighten, with the same falloff and no edge, and moves as light does. It is used for one meaning, <b>unreachable</b>: when there is no network, shade comes in from the edges where the network would.</p>
+      <p class="small muted">Why not a dark ink that moves on its own? Because that would be matter with no thing behind it, which breaks the first principle. A sign on light costs no new word for how it moves, as a cavity in the nebula library is a form with a negative sign.</p>
+    </article>
+  </div>
+
+  <h3>The palette is a parameter</h3>
+  <p>A material is six colours and two numbers for each of Day and Night: the ground, the ink, the gold it warms to, the brightest body, the light, the muted grey, and the shade; the light's strength, and whether light is added. Nothing in the language names a colour. Below, the same scene in four materials: four bodies run together, warm, and part.</p>
+  <div class="cards" id="matCards"></div>
+
+  <!-- ======================================================== 3 -->
+  <h2 id="verbs"><span class="n">3</span>Verbs</h2>
+  <p>Sixteen verbs, each with one meaning. A verb is an eased change to a body's or a light's properties over a time. Each tile below does one verb, over and over. The table after them says which kind each works on, and why not where it does not.</p>
+  <div class="tiles" id="verbTiles"></div>
+  <div class="tablewrap"><table id="verbTable"></table></div>
+
+  <!-- ======================================================== 4 -->
+  <h2 id="states"><span class="n">4</span>States</h2>
+  <p>The mapping from what the app is doing to how it looks. Each state is a few verbs on a few bodies; none needs a word in the picture. The last column is what a screen reader hears (section 7).</p>
+  <div class="tablewrap"><table id="stateTable"></table></div>
+  <div class="tiles" id="stateTiles"></div>
+
+  <!-- ======================================================== 5 -->
+  <h2 id="grammar"><span class="n">5</span>Grammar</h2>
+  <p>Verbs compose into sentences on a timeline. The worked example is the chime's join, with the chime taken away: two devices, four bodies, one drop. The leader calls by sound, one body a strike; the follower hears, gathers, and reaches back over the network; the leader answers; their rhythms lock; the light settles where it is kept.</p>
+
+  <div class="duo">
+    <figure><canvas id="chL" role="img" aria-label="The leader"></canvas><figcaption>Leader</figcaption></figure>
+    <figure><canvas id="chF" role="img" aria-label="The follower"></canvas><figcaption>Follower</figcaption></figure>
+  </div>
+  <canvas class="lanes" id="lanes" role="img" aria-label="The timeline: who does which verb when"></canvas>
+  <div class="scrub">
+    <div class="controls" style="justify-content:center">
+      <button type="button" class="pill" id="chPlay" aria-pressed="true">Pause</button>
+      <input type="range" id="chT" min="0" max="22000" step="10" value="0" aria-label="Time in the worked example" style="flex:1;min-width:160px">
+    </div>
+    <div class="moments" id="chMoments"></div>
+    <p class="caption" id="chCaption" aria-live="polite"></p>
+  </div>
+
+  <h3>The rules</h3>
+  <ul>
+    <li><b>A sentence is verbs on bodies, each with a start and a length.</b> Verbs on different bodies may overlap; on one body they follow one another. Swell and glint are not events: they run under everything, as the body's life.</li>
+    <li><b>Turn-taking.</b> Across devices only one side does event verbs (lay, send, gather, warm) at a time. The other does waiting verbs (lean, swell). The turn passes when a receive lands. The band over each lane above shows who leads.</li>
+    <li><b>Every send is answered by a receive</b> on the other screen. By sound, the same strike: the spark leaves over the first half of its flight and lands over the second, as the strike is read (300 ms here). By network, three legs: out past the edges (750 ms), the wire (220 ms, nothing drawn on either screen), in from the edges (650 ms).</li>
+    <li><b>Ink first, then light.</b> Light comes out of a body only once it is one body: gather ends, then warm begins.</li>
+    <li><b>Every ending is a verb.</b> Success ends in settle; a refusal in grey then dry; nothing heard in dry. The loop never just stops.</li>
+  </ul>
+
+  <h3>Timing</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>What</th><th>Length</th><th>Easing</th></tr></thead>
+    <tbody>
+      <tr><td>Arriving (lay, confirm, a landing)</td><td>lay 80–160 ms; confirm 160 ms, its flash 400 ms</td><td>ease-out cubic, 1 − (1 − t)³</td></tr>
+      <tr><td>Travelling (gather, divide, settle, a spark)</td><td>gather one breath in, 1.6 s; settle 0.9 s; divide 1.4 s</td><td>ease-in-out cubic</td></tr>
+      <tr><td>Light going out (bloom, a wave)</td><td>bloom 1.1 s; a wave 0.7 s; a ring heard 1.4 s</td><td>radius ∝ √t, strength (1 − t)^1.5; a ring sin(πt)</td></tr>
+      <tr><td>The network</td><td>out 750 ms · wire 220 ms · in 650 ms</td><td>out 1 − (1 − t)²; in (1 − t)^1.7</td></tr>
+      <tr><td>Warm</td><td>0.8 s</td><td>ease-out cubic</td></tr>
+      <tr><td>Swell</td><td>at rest 3.2 s; waiting quickens 3.2 → 1.3 s; joined 2.6 s</td><td>cosine</td></tr>
+      <tr><td>Entrain</td><td>two shared breaths, 5.2 s</td><td>ease-in-out cubic on the phase offset</td></tr>
+      <tr><td>Stagger</td><td>one strike period between bodies laid (350 ms in the chime, 600 ms here); light back last to first over 450 ms; parts of a divide 120 ms apart</td><td>—</td></tr>
+      <tr><td>Grey, then dry</td><td>grey 0.6 s; dry 1.5 s</td><td>ease-out cubic</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ======================================================== 6 -->
+  <h2 id="sync"><span class="n">6</span>Two devices, one drawing</h2>
+  <p>Once joined, two devices draw the same light, glint for glint. Nothing is sent per frame. Each draws from two things they share: a <b>seed</b> (a number in the join's reply, which both hold) and a <b>clock</b> (the time of joining, stamped in that reply, and the wall clock, corrected by the exchange's own round trip).</p>
+  <div class="duo">
+    <figure><canvas id="syA" role="img" aria-label="Device A's light"></canvas><figcaption>Device A</figcaption></figure>
+    <figure><canvas id="syB" role="img" aria-label="Device B's light"></canvas><figcaption>Device B</figcaption></figure>
+  </div>
+  <div class="controls" style="justify-content:center;margin-top:12px">
+    <span class="label">B's clock off by</span>
+    <input type="range" id="sySkew" min="0" max="600" step="10" value="0" aria-label="Device B's clock error, in milliseconds" style="width:min(220px,50vw);accent-color:var(--accent)">
+    <span class="readout" id="sySkewV">0 ms</span>
+    <div class="seg" id="sySeed" role="group" aria-label="Seed">
+      <button type="button" data-v="shared" aria-pressed="true">One seed</button>
+      <button type="button" data-v="own" aria-pressed="false">Own seeds</button>
+    </div>
+  </div>
+  <p class="readout" id="syDiff" aria-live="off">frames differ by —</p>
+  <ul>
+    <li><b>Deterministic noise.</b> Every glint is <code>noise(seed, channel, t, period)</code>: a hash of the seed, the channel and the whole period number, smoothed between periods. No <code>Math.random</code> in anything shared. With one seed and no clock error the frames above are the same to the pixel (the readout compares them).</li>
+    <li><b>What is shared and what is not.</b> Before joining, each side's swell is its own (its tempo and phase). From joining, everything is a function of shared time: the one swell, its crest blooms, the glints.</li>
+    <li><b>Skew.</b> A clock error e after the round-trip correction shifts everything on B by e. The design keeps that invisible below about 100 ms: a 2.6 s swell moves 14°, and a glint kindles over 420 ms or more. Past a few hundred milliseconds it reads as an echo, never as a different picture. Try the slider.</li>
+    <li><b>Where the lock begins.</b> If the two sides disagree about the moment of joining (not their clocks), each rounds it to the nearest breath of the shared tempo, so a disagreement under half a breath vanishes.</li>
+  </ul>
+
+  <!-- ======================================================== 7 -->
+  <h2 id="access"><span class="n">7</span>Accessibility</h2>
+  <h3>Reduced motion</h3>
+  <p>Stillness keeps every meaning. Nothing travels: a gather is the bodies fading as the one drop fades in, in place; a send by network is the edges brightening softly and going; a spark is the two bodies glowing together; settle is a fade from here to there. Swell holds at its middle, glint is off, lean is held. Each verb's tile says its still form. Below, one gather, both ways, whatever the bar says.</p>
+  <div class="duo">
+    <figure><canvas data-demo="rm:full" role="img" aria-label="Gathering, with full motion"></canvas><figcaption>Full</figcaption></figure>
+    <figure><canvas data-demo="rm:still" role="img" aria-label="Gathering, with reduced motion"></canvas><figcaption>Reduced</figcaption></figure>
+  </div>
+
+  <h3>Contrast</h3>
+  <p>A body that carries meaning is a graphic and needs 3 : 1 against its ground (WCAG 1.4.11). A faint body is faint on purpose (it is expected, not yet known) and is never the only sign: it is told from a full one by its light and, when it matters, its size. Computed here from each material:</p>
+  <div class="tablewrap"><table id="contrast"></table></div>
+
+  <h3>Screen readers</h3>
+  <p>Each canvas has <code>role="img"</code> and a label naming its state, which changes as the state does. One visually hidden <code>aria-live="polite"</code> region per screen says outcomes only, in the grammar's sentences: “Listening.” “Heard.” “Joined MacBook Pro.” “Could not join: …”. No verb is announced; a swell or a glint is not news.</p>
+
+  <h3>Colour-blind safety</h3>
+  <p>States differ by light and weight, not only by hue. The same six bodies, in colour and then in grey: expected, confirmed, joined, grey, drying, unreachable. Each is still told from the others.</p>
+  <div class="strip" id="stripC"></div>
+  <div class="strip gs" id="stripG" style="margin-top:6px"></div>
+
+  <!-- ======================================================== 8 -->
+  <h2 id="library"><span class="n">8</span>Toward a library</h2>
+  <div class="proposal">
+  <p><b>A proposal, not built.</b> The language as code: a scene is bodies and lights, verbs are eased changes on a timeline, and one renderer draws the field of ink and the light. The app names states; the renderer does the mercury.</p>
+<pre><code>// Proposal. Nothing here exists yet.
+import { scene, materials, ring, centre, lay, send, gather, warm, entrain, settle } from 'ink';
+
+const s = scene(canvas, {
+  material: materials.gilded,     // a palette; never named in a verb
+  theme: 'auto',                  // Day or Night, from the app's setting
+  seed, clock,                    // shared once joined: identical frames on both devices
+  still: reducedMotion(),         // every verb has its still form
+});
+
+const marks = s.ink(4, { at: ring(0.3), mass: 1, weight: 0 });
+
+s.play([
+  lay(marks, { stagger: 350, weight: 'faint' }),
+  send(marks, { by: 'sound', toward: 'right' }),       // light, point to point
+  gather(marks, { into: centre, over: 'breath' }),     // "these four dots move to the centre"
+  warm(),
+  send({ by: 'network' }),                             // a ring past every edge
+  entrain(s.remote, { breaths: 2 }),
+  settle({ into: row }),
+]);
+
+// States are named sentences, defined once, used everywhere:
+s.state('waiting', { toward: 'right' });   // = lean + swell quickening, until a receive lands</code></pre>
+  <ul>
+    <li><b>Kernel.</b> A body is <code>{ place, mass, weight, warmth, grey }</code>; a light is <code>{ place, radius, strength, sign }</code>; plus the clock and the seed. Every verb is a function from those and a time to those; a state is a list of verbs.</li>
+    <li><b>Renderer.</b> One pass for shade, one for light under the ink, one field for all ink (q / d², threshold 1, coloured by each body's share, with a fringe of light where it is warm), one for light over. A stroke is a row of bodies. A frame of a few hundred bodies on a 150 × 150 grid costs a few milliseconds on a phone; canvases off screen are not drawn.</li>
+    <li><b>What it would replace.</b> The chime's ensō, the Devices circle and the QR code's gathering would each be a scene; their timing constants would live in one table.</li>
+  </ul>
+  </div>
+
+  <!-- ======================================================== 9 -->
+  <h2 id="across"><span class="n">9</span>Across the app</h2>
+  <p>The app already draws in something close to this language, in six places written separately: the nebula, the sun and moon
+  answering a bell, the stars, the breathing earth and hills, the ocean, and the score and time lines. Each is below: what it says, what it
+  already is in the language's words, and where it has its own copy of something shared. File references are to <code>src/</code> as it stands.</p>
+
+  <div class="tiles" id="acrossTiles"></div>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Visual</th><th>What it says</th><th>In the language</th><th>Its own copies (DRY candidates)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Nebula</b><br><span class="small muted">nebula/ (WebGL2 shader); scenes/space.ts</span></td>
+        <td>A sky of its own each play; it swells with the breath and warms with the practice's progress.</td>
+        <td><b>Light</b>, as a field: lobes, filaments and knots summed with a Gaussian falloff, emitting and absorbing. It has density but no conserved mass and no threshold, so it is light, not ink. Its swell is <b>swell</b> on the breath; its <code>seed</code> is the language's seed.</td>
+        <td>GLSL <code>hash</code>/<code>fbm</code> (shader.ts:34); a mulberry32 <code>random</code> (presets.ts:6) beside the one in engine/math.ts; palettes as hex per family; its own still flag (<code>Frame.still</code>, pack.ts:64); swell ×(1 + 0.12·b).</td></tr>
+      <tr><td><b>The sun and moon answering a bell</b><br><span class="small muted">scenes/circle.ts <code>drawBody</code>; mountains, ocean, earth, space</span></td>
+        <td>A bell has struck; its sound goes out into the room.</td>
+        <td><b>send, by sound</b>: a wave out of a body, with no other device to reach. The sun or moon is the body.</td>
+        <td>The same rings written five times with different numbers: circle 4200 ms at 0.55, space 5200 at 0.5, earth 5200 at 0.6, ocean 4000 at 0.28, mountains 4200 with ramp ×8. Stroked arcs, so they have an edge (principle 4). <b>A likely bug:</b> player.ts:539 forgets a strike after 4200 ms, so the 5200 ms rings in space and earth are cut off while still faintly visible.</td></tr>
+      <tr><td><b>Stars</b><br><span class="small muted">scenes/stars.ts (a real catalogue)</span></td>
+        <td>The sky as it is now, slowly turning.</td>
+        <td><b>Light</b> at depth. Parallax is a property of place (each layer drifts at its own rate: 0.004, 0.0024, 0.0012, 0.0005), not a verb. Twinkling is a local <b>glint</b>: not shared, so it needs no seed.</td>
+        <td>A bright star's halo is a second disc at 3r (an edge), where a glow would do; twinkle sin(ms / 1300 + …), and the same 1300 ms in ocean.ts; <code>RAD</code> and <code>LAYERS</code> defined twice (earth.ts).</td></tr>
+      <tr><td><b>The breathing earth and hills</b><br><span class="small muted">scenes/earth.ts, hills.ts; studio/breathing.ts</span></td>
+        <td>The person's breathing, in and out.</td>
+        <td><b>swell</b>, with its tempo the breath's own. This is the case principle 1 asks for: a swell that mirrors a real rhythm.</td>
+        <td>Seven inline radial gradients in earth.ts; its own bell ripple (5200 ms); <code>seeded</code> (Park–Miller, circle.ts:152) for clouds and cities; the physio body seeded from <code>Math.random</code>.</td></tr>
+      <tr><td><b>The ocean</b><br><span class="small muted">scenes/ocean.ts</span></td>
+        <td>A calm surface, the light on it, and the bell's rings on the water.</td>
+        <td>A surface over time (seeded harmonics), not a body; its sun path is <b>light</b>; its glints are local <b>glint</b>; its rings are the bell's <b>send</b>.</td>
+        <td>Its own glints (seeded 11), its own silver (<code>#8f97bd</code>, beside circle.ts's <code>#e4e9f2</code> and breathviz.ts's <code>#c4cfdf</code>), <code>WHITE</code> defined three times, a 4000 ms ring.</td></tr>
+      <tr><td><b>Score and time lines</b><br><span class="small muted">studio/notation.ts, timeline.ts (SVG)</span></td>
+        <td>What a practice is, and what has been and will be.</td>
+        <td>Bodies <b>laid</b> on a path, as the ensō's marks are: what has happened is full; what is to come is faint (the line past Now at 0.35); Now is where the brush's head would be.</td>
+        <td><code>INK</code> names a sage mix here and a Day hex in enso.ts; the slide's <code>cubic-bezier(0.3, 0.7, 0.2, 1)</code> is a near-copy of styles.css's <code>(0.2, 0.7, 0.2, 1)</code>; <code>--calm</code> 0.55 s against <code>CALM_MS</code> 600.</td></tr>
+      <tr><td><b>The chime's ensō</b><br><span class="small muted">spike/enso.ts</span></td>
+        <td>Listening; a strike due, then read; the phrase heard.</td>
+        <td>turn, lay, confirm, bloom: the language's first sentence.</td>
+        <td>Its own <code>mix</code>, <code>rgba</code> and cubic <code>ease</code>; smoothing per frame, so its speed depends on the frame rate; Day's hex hard-coded, so Night is nearly blank; no reduced-motion path at all.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Shared everywhere, written separately</h3>
+  <ul>
+    <li><b>Randomness:</b> Park–Miller <code>seeded</code> (circle.ts:152), mulberry32 twice (nebula/presets.ts:6, engine/math.ts <code>rng</code>), GLSL <code>hash</code>, and <code>Math.random</code> for seeds (player.ts:133, 192). (The FNV hash in score/time.ts makes ids; it is not drawing.)</li>
+    <li><b>Easing:</b> <code>toward</code> and <code>cosEase</code> (ease.ts), <code>smooth</code> (engine/math.ts), enso's cubic <code>ease</code>, breathing.ts's own <code>ease</code>, and two CSS bezier families.</li>
+    <li><b>Light:</b> no shared helper: about twenty inline radial gradients, two halo-by-disc, and <code>'lighter'</code> used nowhere, so by Night lights never add.</li>
+    <li><b>Reduced motion:</b> <code>reducedMotion()</code> (dom.ts), <code>Signals.still</code>, nebula's <code>Frame.still</code>, six CSS blocks; fallbacks of 0, 120 ms, 0.3 s, 1 s and 1.5 s; the ensō has none.</li>
+    <li><b>Palette:</b> three silvers, three near-identical light inks, two dark inks, <code>WHITE</code> three times, sRGB-to-linear twice (sky.ts:23, pack.ts:19).</li>
+  </ul>
+
+  <h3>Unifying them</h3>
+  <div class="proposal">
+  <p><b>A proposal; nothing has been changed.</b> Six shared primitives: <b>palette</b> (the material record of section 2), <b>easing</b>, <b>seeded noise</b>, <b>light</b> (glow and ring), <b>breath and phase</b> (swell, entrain), and the <b>ink field</b> with <b>paths with marks</b>. In order, least risk first, each one step that ships alone:</p>
+  <ol>
+    <li><b>Names, with no change in behaviour.</b> <code>glow</code> means four things (Sky's gold amount, the meter's level, a nebula colour, a placement), <code>light</code> three (an amount, the <code>Light</code> interface, a breathviz style), and <code>still</code>, <code>INK</code>, <code>Frame</code>, <code>Sky</code>, <code>drawStars</code>, <code>wrap</code> and <code>between</code> two each. Three scenes' comments still name a <code>day.ts</code> that is now circle.ts.</li>
+    <li><b>Colours.</b> One module of the theme's colours as data, in the material's shape: the silvers become one, the inks become the theme's, the ensō reads the theme.</li>
+    <li><b>Easing.</b> ease.ts holds them all: <code>toward</code>, <code>cosEase</code>, the cubic ease, smoothstep. CSS keeps one <code>--calm</code> and one slide curve; <code>CALM_MS</code> is read from <code>--calm</code>.</li>
+    <li><b>Reduced motion.</b> One check, passed down as <code>Signals.still</code>; one table of still forms (section 3's last column) with one fallback length.</li>
+    <li><b>Seeded noise.</b> One <code>rng(seed, stream)</code> and one <code>noise(seed, channel, t, period)</code>; Park–Miller and the second mulberry32 go. The shader keeps its GLSL copy (it runs on the GPU), named as the same family.</li>
+    <li><b>Light.</b> One <code>glow</code> and one <code>ring</code>, added by Night; the inline gradients and the halo discs become calls to them.</li>
+    <li><b>The bell's wave.</b> One function for a strike's wave, one length, used by every scene; a strike is kept as long as its wave is drawn, which ends the 4200 / 5200 ms cut.</li>
+    <li><b>Breath and phase.</b> One swell from <code>Signals.breath</code>; joined's entrain uses the same phase code.</li>
+    <li><b>The ink field</b> (section 8): the ensō, the Devices circle and the QR code's gathering become scenes of one renderer.</li>
+  </ol>
+  <p><b>What stays distinct, and why.</b> The nebula's shader: it is volume light with absorption on the GPU, not a mass with a threshold; it shares the seed, palette and breath, not the renderer. The star catalogue and the earth's geography: they are data about the world, not words. The SVG notation and time line: they are editable, focusable and read by screen readers, so they share the grammar of marks on a path, not the canvas. The sky's sun path: it is the practice's clock, and it is not a body of ink.</p>
+  </div>
+
+  <!-- ======================================================== 10 -->
+  <h2 id="mark"><span class="n">10</span>The mark, alive</h2>
+  <p>The mark (src/mark.ts: two leaves and the gilded sun above them, in a 100 × 72 box) is the favicon, every app icon, Home's header (30 × 22 px),
+  the practice glyph and the centre of the QR code. In the ink language its parts already have their kinds: the sun is a body of gold ink that gives
+  light; the leaves are ink whose outline is given. So it can do what bodies do, and only that. Each behaviour below is one of the states of
+  section 4 at the mark's scale, with no new verb. Day and Night side by side; the bar's material applies (Gilded glow is the brand's own colours).</p>
+  <div class="cards" id="markCards"></div>
+
+  <h3>Where it would live</h3>
+  <ul>
+    <li><b>Launch:</b> the gathering, once, as the app opens, ending on the still mark. A native splash screen is a still image, so the splash is the still mark and the page takes over with the gathering's last frames: it must end exactly on that image.</li>
+    <li><b>Home's header:</b> still, except that its sun blooms and sends its wave when a bell rings on Home. At 30 × 22 px a swell is invisible and glints are noise, so the header keeps to the two verbs that read at that size.</li>
+    <li><b>Devices:</b> this device's light at the centre of the circle could be the mark's sun, with the leaves below it: joined, syncing (light out and back from the sun), error and unreachable are then the Devices states drawn on the mark. That makes the brand's sun and this device's light one thing; whether it should is a decision (below).</li>
+    <li><b>Notifications, the Live Activity, the watch:</b> still images. They keep the still mark.</li>
+  </ul>
+  <p><b>What the still mark keeps.</b> An app icon cannot move, so the still mark is the resting frame at the middle of its swell, with no light: light is an event, and an icon is never one. The three shapes, their colours and the sun as a solid gilded disc stay exactly as src/mark.ts draws them; every behaviour starts from that frame and returns to it.</p>
+
+  <!-- ======================================================== 11 -->
+  <h2 id="check"><span class="n">11</span>Language check</h2>
+  <ul class="check">
+    <li><b>Words, new, each one meaning, against DESIGN.md:</b>
+      <ul>
+        <li><b>ink</b> (the kind: matter with mass that merges). <b>Collides:</b> DESIGN.md uses ink for the text colour (“sand ink”, “ink at 7%”, the score's ink). It can be read as one meaning widened (what marks; an idle body is drawn in the theme's ink), or the kind renamed. <b>Shawn and orin.</b></li>
+        <li><b>light</b> (the kind: no mass, no edge, adds). <b>Collides:</b> the nebula review took <code>light</code> out as a shader word (“knot stays the only light word”), and the code already uses <code>light</code> for three things. If this becomes a library beside src/nebula, the two need one light word. <b>orin.</b></li>
+        <li><b>shade</b> (light with a negative sign). New. Chosen over “shadow”, which DESIGN.md uses for the words' halo.</li>
+        <li><b>body</b> (one connected piece of ink). Second job beside the physio body (src/physio). Low risk if namespaced; <b>orin</b>.</li>
+        <li><b>The sixteen verbs</b> (lay, confirm, warm, bloom, gather, divide, send, receive, turn, lean, swell, entrain, glint, settle, dry, grey) are code words, never on screen. Four were chosen to avoid the registry: <b>bloom</b>, not pulse (the mallet's pulse); <b>glint</b>, not shimmer (a bell's shimmer is its beat rate); <b>divide</b>, not split (split a mode); <b>confirm</b>, not firm (the mallet's Soft and Firm). Still close: <b>swell</b> (the hills swell with the breath: the same meaning, so in a practice with a breath the ink should swell with that breath, not its own tempo: <b>Shawn</b>); <b>dry</b> (the room's dry/wet mix: another domain; <b>orin</b>); <b>grey</b> (DESIGN.md's “greyed when it cannot be done yet”: the same meaning, kept).</li>
+        <li><b>States</b> (idle … offline) are the guide's names for what the app is doing, not words on screen. Joined and sync are the registry's. The live region's “Listening.” and “Heard.” are new screen-reader words (from the chime review); every other sentence is the grammar's.</li>
+      </ul></li>
+    <li><b>One look, two jobs:</b> a gold dot means “changed” in the editor and “a thing that is” in ink. They never share a screen today; <b>orin</b>.</li>
+    <li><b>Kinds:</b> two, ink and light, with shade as light's sign. Both are closed: ink with ink is ink (gather), light with light is light (lights add). Ink cannot cross screens and light cannot gather: both by design (principles 3 and 5), listed per verb in section 3's table.</li>
+    <li><b>Kernel:</b> a body (place, mass, weight, warmth, grey), a light (place, radius, strength, sign), a shared clock and a seed. Every verb is an eased change to these; a stroke is a row of bodies; a state is a list of verbs. The app's kernel does not grow: this is a view of state the app already has (the one new piece of state the chime review named, devices not yours, is unchanged here).</li>
+    <li><b>Second paths, settled:</b> light travels point to point to anything with a place and past every edge for what has none (principle 6), so Devices' point-to-point sync and the chime's rings are one rule, not two. A ring heard is a bloom of a stroke, not a new verb. Grey and dry are kept apart on purpose: grey is “could not”, dry is “over”.</li>
+    <li><b>Second paths, open in the code</b> (section 9): five strike rings, five random sources, five reduced-motion fallbacks, about twenty glows, three silvers; and names that say one thing two ways or two things one way: <code>glow</code>, <code>light</code>, <code>still</code>, <code>INK</code>, <code>Frame</code>, <code>Sky</code>, <code>drawStars</code>, <code>wrap</code>, <code>between</code>, the comments' <code>day.ts</code>.</li>
+    <li><b>The mark:</b> its behaviours reuse the verbs and states (gather, warm, swell, bloom and send by sound, turn, entrain and glint, grey and dry); none needs a new word. One form is new: a leaf is ink whose outline is given, drawn as a shape rather than as field bodies, and growing it is lay along its own outline. Whether that is a second form of ink (it does not merge) is for <b>orin</b>. Whether this device's light on Devices is the mark's sun is for <b>Shawn</b>.</li>
+    <li><b>Holes:</b> no verb for a measured amount (a file 40% sent): the stroke's reach could carry it, as it carries the listener's sense of time. A bloom of shade is possible and unused. No state for “working here, no one to wait for” (a long local job); it would be turn.</li>
+    <li><b>Review:</b> this adds a language (two kinds, sixteen verbs, a sign) and proposes UI behaviour (the live mark). It needs an <code>orin</code> review before any of it is built, and the unification of section 9 needs orin's review and Shawn's decision before any code changes.</li>
+  </ul>
+
+
+  <div class="sr" aria-live="polite" id="live"></div>
+</main>
+
+<script>
+'use strict';
+// ================================================================ basics
+const TAU = Math.PI * 2;
+const clamp = (t) => Math.min(1, Math.max(0, t));
+const ease = (t) => 1 - (1 - clamp(t)) ** 3;
+const easeIO = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${clamp(a).toFixed(3)})`;
+const wrapA = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+const swellOf = (t, period, rm) => (rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * t) / period));
+
+// ================================================================ the settings
+const page = { mat: 'gilded', theme: 'auto', reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const isNight = () => page.theme === 'night' || (page.theme === 'auto' && darkMQ.matches);
+
+// ================================================================ materials: a palette is a parameter, never the language
+const MATERIALS = {
+  gilded: { name: 'Gilded glow', note: 'The app\'s own: the theme\'s ink warming to gold, and pale gold light.',
+    day:   { ground: '#fbf9f4', ink: '#2b3527', gold: '#b88a35', dot: '#bf861a', glow: '#efc65a', lost: '#6d7364', shade: '#2b3527', glowA: 0.55, shadeA: 0.22, add: false },
+    night: { ground: '#1d241b', ink: '#f3eee4', gold: '#dcb05a', dot: '#f2c45e', glow: '#fbe3a4', lost: '#a9b09d', shade: '#050704', glowA: 0.5, shadeA: 0.8, add: true },
+    // the mark's own colours (styles.css --leafL, --leafR, --gilded)
+    mark: { day: { leafL: '#3f533a', leafR: '#7a8f63', sun: '#d6a64b' }, night: { leafL: '#f3eee4', leafR: '#b5c391', sun: '#d6a64b' } } },
+  water: { name: 'Ink in water', note: 'Sumi on damp paper: blue-black ink, light the colour of water.',
+    day:   { ground: '#f4f5f2', ink: '#1d2530', gold: '#2c5682', dot: '#1d5596', glow: '#7fb6e6', lost: '#6e7780', shade: '#1d2530', glowA: 0.5, shadeA: 0.22, add: false },
+    night: { ground: '#0f151c', ink: '#e2e8ee', gold: '#7eaedc', dot: '#9ccbfa', glow: '#d0e8ff', lost: '#8b96a1', shade: '#010203', glowA: 0.45, shadeA: 0.8, add: true } },
+  ember: { name: 'Ember', note: 'Charcoal that catches: ink warms to red-orange, light like a coal\'s.',
+    day:   { ground: '#f8f2ec', ink: '#2a2320', gold: '#ae4f28', dot: '#c0431a', glow: '#f2944f', lost: '#776c66', shade: '#2a2320', glowA: 0.5, shadeA: 0.22, add: false },
+    night: { ground: '#17110e', ink: '#f0e5db', gold: '#de793e', dot: '#ff8b4a', glow: '#ffc28c', lost: '#a29286', shade: '#030201', glowA: 0.5, shadeA: 0.8, add: true } },
+  frost: { name: 'Frost', note: 'Slate ink that clears to ice: cold light, no gold anywhere.',
+    day:   { ground: '#f2f6f7', ink: '#22303a', gold: '#3a7a94', dot: '#1b76a0', glow: '#86cfe9', lost: '#6a7880', shade: '#22303a', glowA: 0.5, shadeA: 0.22, add: false },
+    night: { ground: '#0e181d', ink: '#e4eef2', gold: '#8ccbe1', dot: '#b6ebfd', glow: '#e2f8ff', lost: '#8ea0a8', shade: '#010304', glowA: 0.42, shadeA: 0.8, add: true } },
+};
+const COLOURS = ['ground', 'ink', 'gold', 'dot', 'glow', 'lost', 'shade'];
+function material(key = page.mat, theme = isNight() ? 'night' : 'day') {
+  const p = MATERIALS[key][theme];
+  const o = { theme, add: p.add, glowA: p.glowA, shadeA: p.shadeA };
+  for (const k of COLOURS) o[k] = hx(p[k]);
+  // the mark: its own colours where the material has them, else the material's ink and gold
+  const mk = MATERIALS[key].mark?.[theme];
+  o.leafL = mk ? hx(mk.leafL) : o.ink;
+  o.leafR = mk ? hx(mk.leafR) : mix(o.ink, o.gold, 0.55);
+  o.sun = mk ? hx(mk.sun) : o.dot;
+  return o;
+}
+
+// ================================================================ drawing: light (and shade, its negative)
+function fit(cv) {
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return { g: null, w: 0, h: 0 };
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+/** a light: bright at (x, y), nothing at r; no edge anywhere */
+function glow(g, x, y, r, c, a, add) {
+  if (a <= 0.002 || r <= 0) return;
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, rgba(c, a)); grad.addColorStop(0.3, rgba(c, a * 0.6)); grad.addColorStop(1, rgba(c, 0));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  g.globalCompositeOperation = 'source-over';
+}
+/** a travelling light: the same fade across a band at radius rho */
+function annulus(g, x, y, rho, w, c, a, add) {
+  if (a <= 0.002) return;
+  const r0 = Math.max(0, rho - w);
+  const grad = g.createRadialGradient(x, y, r0, x, y, rho + w);
+  grad.addColorStop(0, rgba(c, 0)); grad.addColorStop((rho - r0) / (rho + w - r0), rgba(c, a)); grad.addColorStop(1, rgba(c, 0));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(x - rho - w, y - rho - w, 2 * (rho + w), 2 * (rho + w));
+  g.globalCompositeOperation = 'source-over';
+}
+/** light from every edge of a box toward its middle (a receive, or a send, when still) */
+function edgeLight(g, box, c, a, add) {
+  if (a <= 0.002) return;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const grad = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.4, cx, cy, Math.hypot(box.w, box.h) / 2);
+  grad.addColorStop(0, rgba(c, 0)); grad.addColorStop(1, rgba(c, a));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(box.x, box.y, box.w, box.h);
+  g.globalCompositeOperation = 'source-over';
+}
+/** one light entry: { x, y, r, a, ring?, edges?, grey?, sign? } (a is a share of the material's strength) */
+function lightOf(g, l, ink, box) {
+  if (!l) return;
+  if (l.sign < 0) {
+    // shade: light with a negative sign; laid over as darkness, the same falloff
+    const a = l.a * ink.shadeA;
+    if (l.edges) { const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      const grad = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.22, cx, cy, Math.hypot(box.w, box.h) / 2);
+      grad.addColorStop(0, rgba(ink.shade, 0)); grad.addColorStop(1, rgba(ink.shade, a));
+      g.fillStyle = grad; g.fillRect(box.x, box.y, box.w, box.h);
+    } else glow(g, l.x, l.y, l.r, ink.shade, a, false);
+    return;
+  }
+  const c = l.grey ? mix(ink.glow, ink.lost, l.grey) : ink.glow;
+  const a = ink.glowA * l.a;
+  if (l.edges) edgeLight(g, box, c, a * 0.9, ink.add);
+  else if (l.ring) annulus(g, l.x, l.y, l.r, l.ring, c, a, ink.add);
+  else glow(g, l.x, l.y, l.r, c, a, ink.add);
+}
+
+// ================================================================ drawing: ink, one field
+const fOff = document.createElement('canvas');
+const fCtx = fOff.getContext('2d');
+const FB = new Map();
+function bufs(n) {
+  let b = FB.get(n);
+  if (!b) {
+    const N = n * n;
+    b = { F: new Float32Array(N), R: new Float32Array(N), G: new Float32Array(N), B: new Float32Array(N), A: new Float32Array(N), W: new Float32Array(N),
+      img: fCtx.createImageData(n, n), halo: fCtx.createImageData(n, n) };
+    FB.set(n, b);
+  } else for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].fill(0);
+  return b;
+}
+const gridFor = (S) => Math.max(90, Math.min(170, Math.round(S / 2.1)));
+/** a body of ink: mass q = r², weight (faint..full), warmth (ink..gold, and its light), grey */
+function body(ink, x, y, r, o = {}) {
+  const { warm = 0, weight = 1, grey = 0, flash = 0 } = o;
+  let c = o.c ?? mix(ink.ink, ink.dot, warm);
+  if (flash) c = mix(c, ink.glow, flash);
+  if (grey) c = mix(c, ink.lost, grey);
+  return { x, y, q: Math.max(0, r) ** 2, c, a: weight, w: warm * (1 - grey) * weight };
+}
+/** every body adds q / d²; ink where the sum passes 1, coloured by each body's share; a fringe of light where it is warm */
+function field(g, src, x0, y0, size, n, ink, alpha = 1) {
+  const live = src.filter((s) => s && s.q > 0.01 && s.a > 0.002);
+  if (!live.length || alpha <= 0.002) return;
+  const b = bufs(n);
+  const { F, R, G, B, A, W } = b;
+  const cell = size / n, e2 = cell * cell * 0.25;
+  let warmAny = 0;
+  for (const s of live) {
+    const cut = Math.sqrt(s.q / 0.004), k = s.q / (cut * cut);
+    const gx0 = Math.max(0, Math.floor((s.x - cut - x0) / cell)), gx1 = Math.min(n - 1, Math.ceil((s.x + cut - x0) / cell));
+    const gy0 = Math.max(0, Math.floor((s.y - cut - y0) / cell)), gy1 = Math.min(n - 1, Math.ceil((s.y + cut - y0) / cell));
+    const w = s.w || 0;
+    if (w > warmAny) warmAny = w;
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const dy = y0 + (gy + 0.5) * cell - s.y, dy2 = dy * dy + e2, row = gy * n;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const dx = x0 + (gx + 0.5) * cell - s.x;
+        const v = s.q / (dx * dx + dy2) - k;
+        if (v <= 0) continue;
+        const i = row + gx;
+        F[i] += v; R[i] += v * s.c[0]; G[i] += v * s.c[1]; B[i] += v * s.c[2]; A[i] += v * s.a; W[i] += v * w;
+      }
+    }
+  }
+  if (fOff.width !== n) { fOff.width = n; fOff.height = n; }
+  g.save();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (warmAny > 0.01) {
+    const hp = b.halo.data, gc = ink.glow;
+    for (let i = 0; i < n * n; i++) {
+      const f = F[i], j = i * 4;
+      hp[j] = gc[0]; hp[j + 1] = gc[1]; hp[j + 2] = gc[2];
+      hp[j + 3] = f > 0.12 ? 255 * clamp((f - 0.12) / 0.88) ** 0.6 * (W[i] / f) : 0;
+    }
+    fCtx.putImageData(b.halo, 0, 0);
+    g.globalAlpha = Math.min(0.9, ink.glowA * 1.2) * alpha;
+    g.globalCompositeOperation = ink.add ? 'lighter' : 'source-over';
+    g.drawImage(fOff, x0, y0, size, size);
+    g.globalCompositeOperation = 'source-over';
+  }
+  const px = b.img.data;
+  for (let i = 0; i < n * n; i++) {
+    const f = F[i], j = i * 4;
+    if (f < 0.8) { px[j + 3] = 0; continue; }
+    px[j] = R[i] / f; px[j + 1] = G[i] / f; px[j + 2] = B[i] / f;
+    px[j + 3] = 255 * smooth(0.8, 1.25, f) * Math.min(1, A[i] / f);
+  }
+  fCtx.putImageData(b.img, 0, 0);
+  g.globalAlpha = alpha;
+  g.drawImage(fOff, x0, y0, size, size);
+  g.restore();
+}
+
+/** the stroke: the ensō's brush, ported from enso.ts by way of the review; U the size it was written for */
+function brush(g, cx, cy, R, U, head, trail, colour, alpha, now, stir, warm, rm) {
+  if (alpha <= 0.002 || trail <= 0.01) return;
+  const steps = 140;
+  const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
+  const t = rm ? 0 : now;
+  const wob = (a, k, p) => Math.sin(a * 7 + k) * 0.004 + Math.sin(a * 13 + k * 2 + t / 700) * 0.004 * (0.25 + stir + 0.5 * warm) + (k - 2) * 0.007 * p ** 2.5;
+  const span = Math.min(1, trail / TAU);
+  for (const [k, a0] of [[0, 1], [2.1, 0.35], [4.3, 0.25]]) {
+    g.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps, a = head - p * trail, r = R * (1 + wob(a, k, p)) + width(p) / 2;
+      if (i === 0) g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const p = i / steps, a = head - p * trail, r = Math.max(0, R * (1 + wob(a, k + 1, p)) - width(p) / 2);
+      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.closePath();
+    const grad = g.createConicGradient(head - trail, cx, cy);
+    grad.addColorStop(0, rgba(colour, 0));
+    grad.addColorStop(0.25 * span, rgba(colour, alpha * a0 * 0.3));
+    grad.addColorStop(0.6 * span, rgba(colour, alpha * a0 * 0.75));
+    grad.addColorStop(span, rgba(colour, alpha * a0));
+    if (span < 1) grad.addColorStop(Math.min(1, span + 0.001), rgba(colour, 0));
+    g.fillStyle = grad; g.fill();
+  }
+  g.beginPath();
+  g.arc(cx + Math.cos(head) * R, cy + Math.sin(head) * R, width(0) * 0.5, head, head + Math.PI);
+  g.fillStyle = rgba(colour, 1 - (1 - alpha) * (1 - 0.35 * alpha) * (1 - 0.25 * alpha));
+  g.fill();
+}
+const TRAIL = Math.PI * 1.5, FULL = TAU - 0.22;
+/** the ink of a stroke and its bodies, as bodies: the stroke in pieces (each its share of ink), each knowing its nearest body */
+function inkOf(R, head, trail, dotAngles, rd) {
+  const U = R / 0.36, S = 180;
+  const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
+  const ds = (R * trail) / S;
+  const dots = dotAngles.map((a) => ({ a, q: rd * rd }));
+  const samples = [];
+  let Qs = 0;
+  for (let i = 0; i < S; i++) {
+    const p = (i + 0.5) / S, u = 1 - p;
+    const prof = u < 0.25 ? (0.3 * u) / 0.25 : u < 0.6 ? 0.3 + (0.45 * (u - 0.25)) / 0.35 : 0.75 + (0.25 * (u - 0.6)) / 0.4;
+    const al = 0.8 * prof, dark = 1 - (1 - al) * (1 - 0.35 * al) * (1 - 0.25 * al);
+    const q = ((width(p) / 2) * ds * (0.35 + 0.65 * dark)) / Math.PI;
+    const a = head - p * trail;
+    let near = 0, best = Infinity;
+    dots.forEach((d, j) => { const x = Math.abs(wrapA(d.a - a)); if (x < best) { best = x; near = j; } });
+    samples.push({ a, q, near });
+    Qs += q;
+  }
+  const Qd = dots.reduce((t, d) => t + d.q, 0);
+  return { R, U, head, trail, samples, dots, rd, rf: Math.sqrt(Qs + Qd) };
+}
+/** gather by surface tension: the stroke beads toward its bodies while the ring flows in; one field, so every meeting merges */
+function tensionInk(G, ink, cx, cy, m) {
+  const drift = easeIO(clamp(m / 0.75)) * 0.85;
+  const rho = G.R * (1 - easeIO(clamp((m - 0.18) / 0.72)));
+  const spin = 0.35 * Math.PI * easeIO(m);
+  const wS = clamp(m / 0.12);
+  const src = [];
+  for (const s of G.samples) {
+    const a = s.a + wrapA(G.dots[s.near].a - s.a) * drift + spin;
+    src.push({ x: cx + Math.cos(a) * rho, y: cy + Math.sin(a) * rho, q: s.q, c: ink.gold, a: wS, w: 0.5 * wS });
+  }
+  for (const d of G.dots) src.push(body(ink, cx + Math.cos(d.a + spin) * rho, cy + Math.sin(d.a + spin) * rho, Math.sqrt(d.q), { warm: 1 }));
+  return src;
+}
+
+// ================================================================ drawing: a scene in a box
+function rrect(g, x, y, w, h, r) {
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+/** sc: { shade: [lights with sign -1], under: [lights], strokes: [...], ink: [bodies], inkA, light: [lights], rows: [...] } */
+function paint(g, box, ink, sc) {
+  g.save();
+  g.beginPath(); rrect(g, box.x, box.y, box.w, box.h, box.r || 0); g.clip();
+  g.fillStyle = rgba(ink.ground, 1); g.fillRect(box.x, box.y, box.w, box.h);
+  for (const r of sc.rows || []) { g.strokeStyle = rgba(ink.lost, 0.35 * r.a); g.lineWidth = 1; g.beginPath(); g.moveTo(r.x0, r.y); g.lineTo(r.x1, r.y); g.stroke(); }
+  for (const l of sc.shade || []) lightOf(g, l, ink, box);
+  for (const l of sc.under || []) lightOf(g, l, ink, box);
+  for (const p of sc.paths || []) {
+    // ink whose outline is given (the mark's leaves), in its own units; grow 0..1 lays it from (p.ox, p.oy) outward
+    if (p.a <= 0.002) continue;
+    g.save(); g.translate(p.x, p.y); g.scale(p.k, p.k);
+    if (p.grow !== undefined && p.grow < 1) { g.beginPath(); g.arc(p.ox, p.oy, 90 * p.grow, 0, TAU); g.clip(); }
+    g.fillStyle = rgba(p.c, p.a); g.fill(p.path); g.restore();
+  }
+  for (const s of sc.strokes || []) brush(g, s.cx, s.cy, s.R, s.U, s.head, s.trail, s.c, s.a, s.t, s.stir ?? 0.1, s.warm ?? 0, s.rm);
+  if (sc.ink && sc.ink.length) {
+    const S = Math.max(box.w, box.h);
+    field(g, sc.ink, box.x + (box.w - S) / 2, box.y + (box.h - S) / 2, S, gridFor(S), ink, sc.inkA ?? 1);
+  }
+  for (const l of sc.light || []) lightOf(g, l, ink, box);
+  g.restore();
+}
+const whole = (w, h) => ({ x: 0, y: 0, w, h });
+/** two screens side by side, the room between them */
+function twoScreens(w, h) {
+  const gap = Math.max(6, w * 0.05), sw = (w - gap) / 2, r = Math.min(12, sw * 0.08);
+  return [{ x: 0, y: 0, w: sw, h, r }, { x: sw + gap, y: 0, w: sw, h, r }];
+}
+
+// ================================================================ light, as verbs make it
+const litLight = (x, y, r, warm, breath = 0.5, grey = 0) => ({ x, y, r: r * (2.2 + (0.3 + 0.5 * breath) * warm), a: warm * (0.75 + 0.25 * breath), grey });
+/** bloom: one burst of light from a body, q 0..1 over 1.1 s */
+function bloomLight(x, y, r0, span, q, rm, a = 1) {
+  if (q < 0 || q > 1) return null;
+  return rm ? { x, y, r: r0 + span, a: Math.sin(Math.PI * q) * a } : { x, y, r: r0 + span * Math.sqrt(q), a: (1 - q) ** 1.5 * a };
+}
+/** a wave out of a body as it is sent by sound, q 0..1 over 0.7 s */
+function waveLight(x, y, U, q, rm) {
+  if (q < 0 || q > 1) return null;
+  return rm ? { x, y, r: U * 0.09, a: Math.sin(Math.PI * q) } : { x, y, r: U * (0.025 + 0.11 * Math.sqrt(q)), ring: U * 0.018, a: (1 - q) ** 1.5 };
+}
+/** a spark: a light and its tail between two points, u 0..1 */
+function spark(x0, y0, x1, y1, u, r) {
+  const out = [];
+  for (const [k, f] of [[0, 1], [0.06, 0.5], [0.12, 0.25]]) {
+    const v = u - k;
+    if (v < 0 || v > 1) continue;
+    out.push({ x: x0 + (x1 - x0) * v, y: y0 + (y1 - y0) * v, r: r * (1 - 2 * k), a: f });
+  }
+  return out;
+}
+/** a network leg in a box. Out: a ring leaves (x, y) past every edge. In: light closes from every edge onto r1 */
+function netLight(x, y, r1, q, out, box, U, rm, a = 1) {
+  if (q < 0 || q > 1) return null;
+  if (rm) return { edges: true, a: 0.45 * Math.sin(Math.PI * q) * a };
+  const far = Math.hypot(Math.max(x - box.x, box.x + box.w - x), Math.max(y - box.y, box.y + box.h - y)) + U * 0.25;
+  const rho = out ? r1 + (far - r1) * (1 - (1 - q) ** 2) : r1 + (far - r1) * (1 - q) ** 1.7;
+  const width = U * (out ? 0.05 + 0.14 * q : 0.2 - 0.14 * q);
+  const al = out ? Math.min(1, q * 5) * (1 - 0.4 * q) : Math.min(1, q * 3) * (0.6 + 0.4 * q);
+  return { x, y, r: rho, ring: width, a: 1.2 * al * a };
+}
+/** deterministic noise of (seed, channel, time): the same seed and clock, the same frames */
+function hash32(n) { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(seed, ch, t, period) {
+  const x = t / period, i = Math.floor(x), f = x - i, k = (seed * 31 + ch * 977) | 0;
+  const a = hash32(k + i * 7919), b = hash32(k + (i + 1) * 7919);
+  return a + (b - a) * f * f * (3 - 2 * f);
+}
+const SEED = 0x2b3527;
+/** glint: small lights that kindle and go out round a body, from the seed and the clock only */
+function glints(x, y, r, t, a, seed = SEED) {
+  const out = [];
+  if (a <= 0.002) return out;
+  for (let k = 0; k < 7; k++) {
+    const on = clamp((noise(seed, k, t, 420 + 60 * k) - 0.55) / 0.3);
+    if (on <= 0) continue;
+    const ang = TAU * noise(seed, k + 20, t, 2600) * 2;
+    const d = r * (1.25 + 1.1 * noise(seed, k + 40, t, 1700));
+    out.push({ x: x + Math.cos(ang) * d, y: y + Math.sin(ang) * d, r: r * (0.35 + 0.25 * on), a: on * a });
+  }
+  return out;
+}
+/** lean: a body reaching toward dir, k 0..1; ink conserved (the reach is taken from the body) */
+function leanInk(ink, x, y, r, dir, k, o) {
+  const sq = 0.2 * r * r * smooth(0, 0.25, k), d = r * (0.35 + 1.05 * k);
+  const mr = Math.sqrt(r * r - sq);
+  const sx = x + Math.cos(dir) * d, sy = y + Math.sin(dir) * d;
+  return { ink: [body(ink, x + Math.cos(dir) * r * 0.1 * k, y + Math.sin(dir) * r * 0.1 * k, mr, o), body(ink, sx, sy, Math.sqrt(sq), o)], tip: [sx, sy] };
+}
+const peek = (t, period, rm) => (rm ? 0.55 : 0.3 + 0.7 * Math.max(0, Math.sin((TAU * t) / period)) ** 3);
+/** a breath whose tempo changes: its phase, integrated */
+function phaseRun(t0, t, tempo) { let ph = 0; for (let s = t0; s < t; s += 40) ph += (TAU * Math.min(40, t - s)) / tempo(s); return ph; }
+/** crest blooms: a bloom each time a swell crests */
+function crestQ(φ, T) { return ((((φ - Math.PI) / TAU) % 1 + 1) % 1) * T / 1400; }
+const ringAt = (cx, cy, R, a) => [cx + Math.cos(a) * R, cy + Math.sin(a) * R];
+
+// ================================================================ the verbs: one meaning each, one tile each
+// on: which kinds it works on; still: its reduced-motion form
+const VERBS = [
+  { key: 'lay', mean: 'Put a body of ink down where something now is (full) or is expected (faint). The only way ink enters.',
+    ink: 'yes', light: 'no: light is never put down; it comes out of warm ink, or arrives', still: 'Fades in over 200 ms, in place.', L: 3400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.28, r = S * 0.05, src = [];
+      for (let i = 0; i < 4; i++) {
+        const born = 400 + i * 350; if (t < born) continue;
+        const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + i * TAU / 4);
+        src.push(body(ink, x, y, r * (rm ? 1 : ease((t - born) / 160)), { warm: 0.8, weight: rm ? ease((t - born) / 200) : 1 }));
+      }
+      paint(g, whole(w, h), ink, { ink: src });
+    } },
+  { key: 'confirm', mean: 'A faint body becomes full: what was expected is now known. It flashes toward light and keeps a little.',
+    ink: 'yes', light: 'no: light has strength, not weight', still: 'The same, without the flash.', L: 3800,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.28, r = S * 0.05, src = [], under = [];
+      const jit = [0, 140, 60, 200];
+      for (let i = 0; i < 4; i++) {
+        const born = 300 + i * 350; if (t < born) continue;
+        const read = born + 320 + jit[i];
+        const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + i * TAU / 4);
+        const on = t < read ? 0 : ease((t - read) / 160);
+        const flash = rm || t < read ? 0 : 0.5 * (1 - ease((t - read) / 400));
+        src.push(body(ink, x, y, r * (rm ? 1 : ease((t - born) / 120)), { warm: 1, weight: 0.38 + 0.62 * on, flash }));
+        if (t >= read) under.push({ x, y, r: S * 0.08, a: 0.6 * ease((t - read) / 250) });
+      }
+      paint(g, whole(w, h), ink, { under, ink: src });
+    } },
+  { key: 'warm', mean: 'Ink turns from the theme\'s ink toward gold and gives off light: it is active, alive, done well.',
+    ink: 'yes', light: 'no: light is what warming makes', still: 'The same: a change of colour in place.', L: 4200,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.1;
+      const k = ease((t - 600) / 800) * (1 - ease((t - 2900) / 800));
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, k)], ink: [body(ink, w / 2, h / 2, r, { warm: k })] });
+    } },
+  { key: 'bloom', mean: 'One burst of light from a body, gone with no edge: something happened here, now.',
+    ink: 'no: ink does not spread; it is conserved', light: 'yes', still: 'Brightens and fades at one size.', L: 3400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), src = [], under = [];
+      for (let i = 0; i < 3; i++) {
+        const x = w * (0.25 + 0.25 * i), y = h / 2;
+        src.push(body(ink, x, y, S * 0.045, { warm: 0.85 }));
+        under.push(bloomLight(x, y, S * 0.035, S * 0.17, (t - 400 - i * 500) / 1100, rm));
+      }
+      paint(g, whole(w, h), ink, { under, ink: src });
+    } },
+  { key: 'gather', mean: 'Bodies run together into one, whose ink is their sum: many have become one result.',
+    ink: 'yes', light: 'no: lights do not merge, they add', still: 'The bodies fade as the one body fades in, in place.', L: 5600,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, r0 = S * 0.055;
+      const m = clamp((t - 400) / 1600);
+      const rho = R * (1 - easeIO(clamp((m - 0.1) / 0.9))), spin = 0.35 * Math.PI * easeIO(m);
+      const k = ease((t - 2050) / 800), b = swellOf(T, 3200, rm);
+      const src = [];
+      if (rm) {
+        for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + i * TAU / 4); src.push(body(ink, x, y, r0, { warm: 0.6, weight: 1 - m })); }
+        src.push(body(ink, cx, cy, 2 * r0, { warm: 0.6 + 0.4 * k, weight: m }));
+      } else if (m < 1) for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, rho, -Math.PI / 2 + i * TAU / 4 + spin); src.push(body(ink, x, y, r0, { warm: 0.6 })); }
+      else src.push(body(ink, cx, cy, 2 * r0 * (1 + 0.04 * b * k), { warm: 0.6 + 0.4 * k }));
+      paint(g, whole(w, h), ink, { under: m >= 1 ? [litLight(cx, cy, 2 * r0, k, b)] : [], ink: src });
+    } },
+  { key: 'divide', mean: 'One body parts into several, sharing its ink: one has become many, or something has left.',
+    ink: 'yes', light: 'no: light has no mass to share', still: 'The one fades as the parts fade in, in place.', L: 4400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, Q = (S * 0.11) ** 2, src = [];
+      let p̄ = 0;
+      for (let i = 0; i < 3; i++) {
+        const p = rm ? clamp((t - 700) / 900) : easeIO((t - 600 - i * 120) / 1400);
+        p̄ += p / 3;
+        const [x, y] = ringAt(cx, cy, rm ? R : R * p, -Math.PI / 2 + i * TAU / 3);
+        src.push(body(ink, x, y, Math.sqrt(Q / 3), { warm: 0.7, weight: rm ? p : 1 }));
+      }
+      if (rm) src.push(body(ink, cx, cy, Math.sqrt(Q), { warm: 0.7, weight: 1 - p̄ }));
+      paint(g, whole(w, h), ink, { under: [{ x: cx, y: cy, r: Math.sqrt(Q) * 2.6, a: 0.7 * (1 - p̄) }], ink: src });
+    } },
+  { key: 'send', mean: 'Light leaves a body for another place. By sound: a wave, and a spark toward the other device. By network: a ring past every edge.',
+    ink: 'no: ink stays on its screen', light: 'yes', still: 'By sound, the body glows in place; by network, the edges brighten and go.', L: 3600, wide: true,
+    draw(g, w, h, t, T, ink, rm) { sendReceive(g, w, h, t, ink, rm, 'both'); } },
+  { key: 'receive', mean: 'Light arrives. By sound: a spark from the near edge closes on the body as it is read. By network: light closes in from every edge.',
+    ink: 'no: ink stays on its screen', light: 'yes; and shade (offline)', still: 'By sound, the body glows in place; by network, the edges brighten and the light settles on the body.', L: 3600, wide: true,
+    draw(g, w, h, t, T, ink, rm) { sendReceive(g, w, h, t, ink, rm, 'both'); } },
+  { key: 'turn', mean: 'A stroke runs round once a period: the app is attending over time (listening, finding).',
+    ink: 'yes (a stroke)', light: 'possible (a ring of light turning); not used', still: 'The stroke holds, its dry tip at the top; its reach still shows time.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.3;
+      const head = rm ? -Math.PI / 2 + TRAIL : -Math.PI / 2 + (TAU * T) / 3500;
+      paint(g, whole(w, h), ink, { strokes: [{ cx: w / 2, cy: h / 2, R, U: R / 0.36, head, trail: TRAIL, c: mix(ink.ink, ink.gold, 0.3), a: 0.5, t: T, stir: 0.3, warm: 0.2, rm }] });
+    } },
+  { key: 'lean', mean: 'A body reaches toward where an answer will come from, and peeks: attention, curiosity.',
+    ink: 'yes', light: 'yes: a light at the tip leans with it', still: 'Held half-reached, without peeking.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.1, b = swellOf(T, 1800, rm), k = peek(T, 2400, rm);
+      const { ink: src, tip } = leanInk(ink, w / 2 - S * 0.06, h / 2, r * (1 + 0.04 * b), 0, k, { warm: 0.4, weight: 0.85 });
+      paint(g, whole(w, h), ink, { under: [{ x: tip[0], y: tip[1], r: r * 1.3, a: 0.6 * k }], ink: src });
+    } },
+  { key: 'swell', mean: 'A body\'s size and light rise and fall slowly: it is alive. The tempo is the state: rest 3.2 s, waiting quickens, joined 2.6 s.',
+    ink: 'yes (size)', light: 'yes (strength)', still: 'Holds at the middle of its swell.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), src = [], under = [];
+      for (const [x, period] of [[0.3, 3250], [0.7, 1300]]) {
+        const b = swellOf(T, period, rm), r = S * 0.075 * (1 + 0.07 * b);
+        src.push(body(ink, w * x, h / 2, r, { warm: 0.6 }));
+        under.push(litLight(w * x, h / 2, r, 0.6, b));
+      }
+      paint(g, whole(w, h), ink, { under, ink: src });
+    } },
+  { key: 'entrain', mean: 'Two swells pull into one phase over two breaths, as coupled oscillators lock: two have become one.',
+    ink: 'yes (their swells)', light: 'yes (their crests)', still: 'Both steady; they brighten together once locked.', L: 15000, wide: true,
+    draw(g, w, h, t, T, ink, rm) {
+      const boxes = twoScreens(w, h), conf = 3000;
+      const own = [{ t0: 0, T: 3200, off: 0 }, { t0: 0, T: 2300, off: 2.1 }];
+      boxes.forEach((box, i) => {
+        const S = Math.min(box.w, box.h), x = box.x + box.w / 2, y = h / 2, r = S * 0.11;
+        const ph = entrainPhase(t, own[i], own, conf);
+        const b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(ph.φ);
+        const under = [litLight(x, y, r, 1, b)];
+        if (!rm) under.push(bloomLight(x, y, r * 1.2, r * 5, crestQ(ph.φ, ph.T), false, 0.9));
+        else under.push({ x, y, r: r * 3, a: 0.4 * ph.lock });
+        paint(g, box, ink, { under, ink: [body(ink, x, y, r * (1 + 0.04 * b), { warm: 1 })] });
+      });
+    } },
+  { key: 'glint', mean: 'Small lights kindle and go out round a body, drawn from a shared seed and clock: this light is shared, and identical wherever it is drawn.',
+    ink: 'no: ink does not kindle', light: 'yes', still: 'Off.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.085, b = swellOf(T, 2600, rm);
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, 1, b)], ink: [body(ink, w / 2, h / 2, r * (1 + 0.04 * b), { warm: 1 })], light: rm ? [] : glints(w / 2, h / 2, r, T, 1) });
+    } },
+  { key: 'settle', mean: 'A lit body travels to its place in a structure (a list, a circle) and becomes its small body there: the outcome is kept.',
+    ink: 'yes', light: 'yes: its light goes with it', still: 'Fades out here and in there.', L: 4400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r0 = S * 0.08, r1 = S * 0.024;
+      const rows = [0.62, 0.74, 0.86].map((y) => ({ x0: w * 0.22, x1: w * 0.88, y: h * y, a: 1 }));
+      const p = rm ? 0 : easeIO((t - 900) / 900), f = rm ? clamp((t - 900) / 600) : 0;
+      const x0 = w / 2, y0 = h * 0.3, x1 = w * 0.13, y1 = h * 0.74;
+      const x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p, r = r0 + (r1 - r0) * p;
+      const b = swellOf(T, 3200, rm);
+      const src = [body(ink, w * 0.13, h * 0.62, r1, { warm: 0.6, weight: 0.5 }), body(ink, w * 0.13, h * 0.86, r1, { warm: 0.6, weight: 0.5 })];
+      const under = [];
+      if (rm) { src.push(body(ink, x0, y0, r0, { warm: 1, weight: 1 - f }), body(ink, x1, y1, r1, { warm: 1, weight: f })); under.push(litLight(x0, y0, r0, 1 - f, 0.5), litLight(x1, y1, r1, f, 0.5)); }
+      else { src.push(body(ink, x, y, r * (1 + 0.04 * b * (1 - p)), { warm: 1 })); under.push(litLight(x, y, r, 1, b)); under.push(bloomLight(x1, y1, r1, S * 0.12, (t - 1800) / 1100, false)); }
+      paint(g, whole(w, h), ink, { rows, under, ink: src });
+    } },
+  { key: 'dry', mean: 'Ink loses its weight and is gone, keeping its colour: it is over, with no result. (Dry to faint: it is no longer live.)',
+    ink: 'yes', light: 'no: light goes out by itself; it never lasts', still: 'The same: a fade in place.', L: 4400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, d = ease((t - 1000) / 1500);
+      const src = [];
+      for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + 0.6 + i * 1.3); src.push(body(ink, x, y, S * 0.045, { warm: 0.6, weight: 0.8 * (1 - d) })); }
+      paint(g, whole(w, h), ink, { strokes: [{ cx, cy, R, U: R / 0.36, head: -Math.PI / 2 + 0.2 + FULL * 0.85, trail: FULL * 0.85 * (1 - 0.5 * d), c: mix(ink.ink, ink.gold, 0.5), a: 0.6 * (1 - d), t: 0, stir: 0, warm: 0, rm: true }], ink: src });
+    } },
+  { key: 'grey', mean: 'Ink and its light go to the muted colour; the light goes out and the swell stops: it could not be.',
+    ink: 'yes', light: 'yes: it greys, then goes out', still: 'The same: a change of colour in place.', L: 4400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.1, gr = ease((t - 1100) / 600);
+      const b = 0.5 + (swellOf(T, 3200, rm) - 0.5) * (1 - gr);
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, 1 - gr * 0.85, b, gr)], ink: [body(ink, w / 2, h / 2, r * (1 + 0.04 * b), { warm: 1, grey: gr })] });
+    } },
+];
+/** the entrained phase: each its own tempo until conf, then pulled into one over two breaths */
+function entrainPhase(t, own, both, conf, Tone = 2600) {
+  const free = (s, o) => (TAU * (s - o.t0)) / o.T + o.off;
+  if (t < conf) return { φ: free(t, own), T: own.T, lock: 0 };
+  const fA = free(conf, both[0]), fB = free(conf, both[1]);
+  const mid = fA + wrapA(fB - fA) / 2, dt = t - conf;
+  const e = easeIO(dt / (2 * Tone));
+  const offset = wrapA(free(conf, own) - mid) + (TAU / own.T - TAU / Tone) * dt;
+  return { φ: mid + (TAU * dt) / Tone + (1 - e) * offset, T: own.T + (Tone - own.T) * e, lock: e };
+}
+/** send and receive, by sound (top half's moments) and by network, on two screens */
+function sendReceive(g, w, h, t, ink, rm) {
+  const [A, B] = twoScreens(w, h), S = Math.min(A.w, h), U = S;
+  const ya = h / 2, xa = A.x + A.w / 2, xb = B.x + B.w / 2, r = S * 0.07;
+  const scA = { under: [], ink: [body(ink, xa, ya, r, { warm: 0.9 })], light: [] };
+  const scB = { under: [], ink: [], light: [] };
+  // by sound, at 400: a wave out, the spark across the room, landing as it is read
+  const s0 = 400, J = 560;
+  scA.under.push(waveLight(xa, ya, U, (t - s0) / 700, rm));
+  const u = (t - s0) / J;
+  if (!rm) { scA.light.push(...spark(xa, ya, A.x + A.w + U * 0.05, ya, u / 0.5, U * 0.05)); scB.light.push(...spark(B.x - U * 0.05, ya, xb, ya, (u - 0.5) / 0.5, U * 0.05)); }
+  const read = s0 + J;
+  const on = t < read ? 0 : ease((t - read) / 160);
+  // by network, at 1700: a ring out past the edges; 220 ms of wire; light in from the edges
+  const n0 = 1700, land = n0 + 750 + 220 + 650;
+  scA.light.push(netLight(xa, ya, r * 1.2, (t - n0) / 750, true, A, U, rm));
+  scB.light.push(netLight(xb, ya, r * 1.1, (t - n0 - 970) / 650, false, B, U, rm));
+  const k = t < land ? 0 : ease((t - land) / 800);
+  scB.ink.push(body(ink, xb, ya, r, { warm: 0.9, weight: 0.38 + 0.62 * on, flash: rm || t < read ? 0 : 0.5 * (1 - ease((t - read) / 400)) }));
+  if (t >= read) scB.under.push({ x: xb, y: ya, r: S * 0.12, a: 0.5 * on });
+  scB.under.push(bloomLight(xb, ya, r, S * 0.25, (t - land) / 1100, rm));
+  scB.under.push(litLight(xb, ya, r, k * 0.8));
+  paint(g, A, ink, scA);
+  paint(g, B, ink, scB);
+}
+
+// ================================================================ the states: what the app is doing, and how it looks
+const STATES = [
+  { key: 'idle', doing: 'Nothing running; ready.', look: 'One faint body, swelling slowly. No light.', verbs: 'swell', says: '—', L: 0,
+    draw(g, w, h, t, T, ink, rm) { const S = Math.min(w, h), b = swellOf(T, 3200, rm); paint(g, whole(w, h), ink, { ink: [body(ink, w / 2, h / 2, S * 0.08 * (1 + 0.05 * b), { weight: 0.55 })] }); } },
+  { key: 'listening', doing: 'The microphone is open; time passes.', look: 'A faint stroke turns once a phrase; an expected strike is laid faint at its head.', verbs: 'turn, lay', says: '“Listening.”', L: 7000,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2;
+      const head = rm ? -Math.PI / 2 + TRAIL : -Math.PI / 2 + (TAU * t) / 3500;
+      const src = [];
+      for (const born of [1200, 4700]) { if (t < born) continue; const a = rm ? -Math.PI / 2 + 1.4 : -Math.PI / 2 + (TAU * born) / 3500; const [x, y] = ringAt(cx, cy, R, a); src.push(body(ink, x, y, S * 0.04, { warm: 0.5, weight: 0.38 * (1 - ease((t - born - 900) / 400)) })); }
+      paint(g, whole(w, h), ink, { strokes: [{ cx, cy, R, U: R / 0.36, head, trail: TRAIL, c: mix(ink.ink, ink.gold, 0.2), a: 0.4, t: T, stir: 0.35, warm: 0.1, rm }], ink: src });
+    } },
+  { key: 'sending', doing: 'Playing a phrase to another device.', look: 'Each body is laid full as its strike is played; a wave leaves it, and a spark crosses toward the other device.', verbs: 'lay, send', says: '—', L: 4200,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, src = [], light = [], under = [];
+      for (let i = 0; i < 4; i++) {
+        const born = 400 + i * 350; if (t < born) continue;
+        const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + i * TAU / 4);
+        src.push(body(ink, x, y, S * 0.045 * (rm ? 1 : ease((t - born) / 120)), { warm: 1, weight: rm ? ease((t - born) / 200) : 1 }));
+        under.push(waveLight(x, y, S, (t - born) / 700, rm));
+        if (!rm) light.push(...spark(x, y, w + S * 0.05, y, (t - born) / 300, S * 0.05));
+      }
+      paint(g, whole(w, h), ink, { under, ink: src, light });
+    } },
+  { key: 'waiting', doing: 'Sent; the other side is working.', look: 'The body leans toward the other device and peeks; its swell quickens until the answer lands.', verbs: 'lean, swell', says: '—', L: 6000,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.1, tempo = (s) => 3200 - 1900 * clamp(s / 5000);
+      const b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(phaseRun(0, t, tempo));
+      const k = peek(t, tempo(t) * 0.9, rm);
+      const { ink: src, tip } = leanInk(ink, w / 2 - S * 0.05, h / 2, r * (1 + 0.05 * b), 0, k, { warm: 0.8 });
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2 - S * 0.05, h / 2, r, 0.6, b), { x: tip[0], y: tip[1], r: r * 1.2, a: 0.6 * k }], ink: src });
+    } },
+  { key: 'receiving', doing: 'Something has arrived over the network.', look: 'Light closes in from every edge onto the body, which warms.', verbs: 'receive, warm', says: '—', L: 3400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.09, land = 400 + 650, k = t < land ? 0 : ease((t - land) / 800), B = whole(w, h);
+      paint(g, B, ink, { under: [litLight(w / 2, h / 2, r, k), bloomLight(w / 2, h / 2, r, S * 0.3, (t - land) / 1100, rm)], ink: [body(ink, w / 2, h / 2, r, { warm: k, weight: 0.6 + 0.4 * k })], light: [netLight(w / 2, h / 2, r * 1.1, (t - 400) / 650, false, B, S, rm)] });
+    } },
+  { key: 'heard', doing: 'A whole phrase was read.', look: 'All its bodies bloom together, and the ring glows once.', verbs: 'bloom', says: '“Heard.”', L: 3600,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, src = [], under = [];
+      for (let i = 0; i < 6; i++) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + 0.3 + i * 0.95); src.push(body(ink, x, y, S * 0.04, { warm: 1 })); under.push(bloomLight(x, y, S * 0.03, S * 0.13, (t - 600) / 1100, rm)); under.push({ x, y, r: S * 0.07, a: 0.5 }); }
+      const q = (t - 600) / 1400;
+      if (q >= 0 && q <= 1) under.push({ x: cx, y: cy, r: R, ring: S * 0.07, a: 0.7 * Math.sin(Math.PI * q) });
+      paint(g, whole(w, h), ink, { under, strokes: [{ cx, cy, R, U: R / 0.36, head: -Math.PI / 2 + 0.3 + 5 * 0.95 + 0.1, trail: FULL, c: ink.gold, a: 0.75, t: T, stir: 0, warm: 1, rm }], ink: src });
+    } },
+  { key: 'unheard', doing: 'A phrase went by and was not heard.', look: 'Its faint bodies dry where they lie. Listening goes on; nothing is said.', verbs: 'dry', says: 'nothing', L: 4200,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.3, cx = w / 2, cy = h / 2, src = [];
+      const head = rm ? -Math.PI / 2 + TRAIL : -Math.PI / 2 + (TAU * T) / 3500;
+      for (let i = 0; i < 3; i++) { const born = 300 + i * 350; if (t < born) continue; const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + 0.4 + i * 0.63); src.push(body(ink, x, y, S * 0.04, { warm: 0.5, weight: 0.38 * (1 - ease((t - born - 900) / 1500)) })); }
+      paint(g, whole(w, h), ink, { strokes: [{ cx, cy, R, U: R / 0.36, head, trail: TRAIL, c: mix(ink.ink, ink.gold, 0.2), a: 0.35, t: T, stir: 0.3, warm: 0.1, rm }], ink: src });
+    } },
+  { key: 'gathering', doing: 'Many results become one: a phrase into a key, a code into a join.', look: 'The stroke beads toward its bodies; they run together into one drop of all their ink; then it warms.', verbs: 'gather, warm', says: '—', L: 4800,
+    draw(g, w, h, t, T, ink, rm) { gatheringFrame(g, w, h, t, T, ink, rm); } },
+  { key: 'joined', doing: 'Two devices are one: the join is made.', look: 'One lit drop, swelling on the shared breath with a bloom at each crest, and glints from the shared seed.', verbs: 'entrain, swell, glint', says: '“Joined MacBook Pro.” / “Safari on iPhone joined.”', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.085, φ = (TAU * T) / 2600, b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, 1, b), rm ? null : bloomLight(w / 2, h / 2, r * 1.2, r * 5, crestQ(φ, 2600), false, 0.8)], ink: [body(ink, w / 2, h / 2, r * (1 + 0.04 * b), { warm: 1 })], light: rm ? [] : glints(w / 2, h / 2, r, T, 1) });
+    } },
+  { key: 'syncing', doing: 'An exchange with a device shown on this screen.', look: 'Light leaves the centre for that device\'s body and comes back; each blooms as it arrives.', verbs: 'send, receive, bloom', says: 'nothing (it is routine)', L: 3800,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.32, cx = w / 2, cy = h / 2, r = S * 0.05;
+      const [mx, my] = ringAt(cx, cy, R, -Math.PI / 2 + TAU * 0.14), [fx, fy] = ringAt(cx, cy, R, -Math.PI / 2 + TAU * 0.55);
+      const under = [litLight(cx, cy, r, 1, 0.5), { x: mx, y: my, r: S * 0.06, a: 0.45 }], light = [];
+      if (rm) { const q = (t - 500) / 1300; if (q >= 0 && q <= 1) under.push({ x: mx, y: my, r: S * 0.12, a: Math.sin(Math.PI * q) }, { x: cx, y: cy, r: S * 0.16, a: 0.6 * Math.sin(Math.PI * q) }); }
+      else {
+        for (const [t0, back] of [[500, false], [1250, true]]) { const q = (t - t0) / 600; if (q >= 0 && q <= 1) { const p = back ? 1 - easeIO(q) : easeIO(q); light.push({ x: cx + (mx - cx) * p, y: cy + (my - cy) * p, r: S * 0.05, a: 0.9 }); } }
+        under.push(bloomLight(mx, my, S * 0.03, S * 0.12, (t - 1100) / 1100, false), bloomLight(cx, cy, r, S * 0.12, (t - 1850) / 1100, false, 0.7));
+      }
+      paint(g, whole(w, h), ink, { under, ink: [body(ink, cx, cy, r, { warm: 1 }), body(ink, mx, my, S * 0.028, { warm: 1 }), body(ink, fx, fy, S * 0.028, { warm: 1, weight: 0.4 })], light });
+    } },
+  { key: 'refused', doing: 'The other side said no.', look: 'The light greys, then the body dries to nothing over 1.5 s.', verbs: 'grey, dry', says: '“Could not join: each of these already syncs with other devices.”', L: 4400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.09, gr = ease((t - 900) / 600), d = ease((t - 1600) / 1500);
+      const b = 0.5 + (swellOf(T, 3200, rm) - 0.5) * (1 - gr);
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, (1 - gr * 0.85) * (1 - d), b, gr)], ink: [body(ink, w / 2, h / 2, r, { warm: 1, grey: gr, weight: 1 - d })] });
+    } },
+  { key: 'error', doing: 'This device could not do it: a fault here, not a refusal.', look: 'Everything falls faint and the stroke dries; the body stays, grey and still.', verbs: 'grey, dry (to faint)', says: '“Could not ‹act›: ‹reason›.”', L: 4600,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), R = S * 0.32, cx = w / 2, cy = h / 2, e = ease((t - 1000) / 900), src = [], under = [];
+      for (let i = 0; i < 3; i++) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + 0.9 + i * 1.6); src.push(body(ink, x, y, S * 0.03, { warm: 1 - e, weight: 1 - 0.6 * e })); under.push({ x, y, r: S * 0.07, a: 0.45 * (1 - e) }); }
+      src.push(body(ink, cx, cy, S * 0.06, { warm: 1, grey: e }));
+      under.push(litLight(cx, cy, S * 0.06, 1 - e, swellOf(T, 3200, rm) * (1 - e) + 0.5 * e, e));
+      paint(g, whole(w, h), ink, { under, strokes: [{ cx, cy, R, U: R / 0.36, head: -Math.PI / 2 + FULL, trail: FULL, c: mix(ink.ink, ink.gold, 0.5 * (1 - e)), a: 0.55 - 0.4 * e, t: 0, stir: 0, warm: 0, rm: true }], ink: src });
+    } },
+  { key: 'lost', doing: 'A joined device has gone (closed, or out of reach).', look: 'The glints go out; the swell drifts back to its own tempo; the light halves.', verbs: 'entrain, undone', says: '— (Devices shows it faint)', L: 7000,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.085, u = ease((t - 2000) / 2600);
+      const tempo = (s) => 2600 + 600 * ease((s - 2000) / 2600);
+      const φ = phaseRun(0, t, tempo), b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
+      const lightK = 1 - 0.5 * u;
+      paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, lightK, b), rm ? null : bloomLight(w / 2, h / 2, r * 1.2, r * 5, crestQ(φ, tempo(t)), false, 0.8 * (1 - u))], ink: [body(ink, w / 2, h / 2, r * (1 + 0.04 * b), { warm: lightK })], light: rm ? [] : glints(w / 2, h / 2, r, t, 1 - u) });
+    } },
+  { key: 'offline', doing: 'No network: nothing can come in or go out.', look: 'Shade comes in from every edge, where the network would; a ring sent dies in it.', verbs: 'receive (shade), send', says: '“Could not meet your other devices: …”', L: 4400,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), r = S * 0.08, B = whole(w, h), sh = rm ? ease(t / 600) : ease((t - 200) / 1200);
+      let ring = null;
+      const q = (t - 1800) / 1100;
+      if (q >= 0 && q <= 1) ring = rm ? { x: w / 2, y: h / 2, r: r * 2.6, a: 0.5 * Math.sin(Math.PI * q) } : { x: w / 2, y: h / 2, r: r * 1.2 + S * 0.26 * Math.sqrt(q), ring: S * 0.05, a: 1.1 * (1 - q) ** 2 * Math.min(1, q * 5) };
+      paint(g, B, ink, { shade: [{ sign: -1, edges: true, a: sh }], under: [litLight(w / 2, h / 2, r, 0.45, swellOf(T, 3200, rm))], ink: [body(ink, w / 2, h / 2, r, { warm: 0.45 })], light: [ring] });
+    } },
+];
+/** gathering: the stroke and its bodies, one drop, warming */
+const gCache = new Map();
+function gatheringFrame(g, w, h, t, T, ink, rm, box = whole(w, h)) {
+  const S = Math.min(box.w, box.h), R = S * 0.3, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const head = -Math.PI / 2 + TAU * 0.2, angles = [0, 1, 2, 3, 4, 5].map((i) => -Math.PI / 2 + 0.25 + i * 0.98);
+  const key = R.toFixed(1);
+  if (!gCache.has(key)) gCache.set(key, inkOf(R, head, FULL, angles, S * 0.038));
+  const G = gCache.get(key);
+  const m = clamp((t - 300) / 1600), k = ease((t - 1900) / 800), b = swellOf(T, 3200, rm);
+  const sc = { under: [], strokes: [], ink: [] };
+  const enso = (a) => { sc.strokes.push({ cx, cy, R, U: R / 0.36, head, trail: FULL, c: ink.gold, a: 0.8 * a, t: T, stir: 0, warm: 1, rm }); for (const d of G.dots) { const [x, y] = ringAt(cx, cy, R, d.a); sc.ink.push(body(ink, x, y, G.rd, { warm: 1, weight: a })); } };
+  if (rm) { enso(1 - m); sc.ink.push(body(ink, cx, cy, G.rf, { warm: 1, weight: m })); sc.under.push(litLight(cx, cy, G.rf, m * k, 0.5)); }
+  else if (m <= 0) enso(1);
+  else if (m < 1) { if (m < 0.12) sc.strokes.push({ cx, cy, R, U: R / 0.36, head, trail: FULL, c: ink.gold, a: 0.8 * (1 - m / 0.12), t: T, stir: 0, warm: 1, rm }); sc.ink.push(...tensionInk(G, ink, cx, cy, m)); }
+  else { sc.ink.push(body(ink, cx, cy, G.rf * (1 + 0.04 * b * k), { warm: 1 })); sc.under.push(litLight(cx, cy, G.rf, k, b), bloomLight(cx, cy, G.rf * 1.2, G.rf * 5, (t - 300 - 1600 * 0.95) / 1400, false, 0.9)); }
+  paint(g, box, ink, sc);
+}
+
+// ================================================================ materials section: ink, light, shade, and the four palettes
+const MAT_DEMOS = {
+  'mat:ink': { L: 6000, draw(g, w, h, t, T, ink, rm) {
+    const S = Math.min(w, h), r = S * 0.13, cy = h / 2;
+    const p = rm ? (t > 1500 && t < 4500 ? 1 : 0) : easeIO((t - 500) / 1500) * (1 - easeIO((t - 3600) / 1500));
+    const d = w * 0.27 * (1 - p);
+    const src = rm ? (p ? [body(ink, w / 2, cy, r * Math.SQRT2, { warm: 0.3 })] : [body(ink, w / 2 - w * 0.27, cy, r, { warm: 0.3 }), body(ink, w / 2 + w * 0.27, cy, r, { warm: 0.3 })])
+      : [body(ink, w / 2 - d, cy, r, { warm: 0.3 }), body(ink, w / 2 + d, cy, r, { warm: 0.3 })];
+    paint(g, whole(w, h), ink, { ink: src });
+  } },
+  'mat:light': { L: 0, draw(g, w, h, t, T, ink, rm) {
+    const S = Math.min(w, h), under = [];
+    for (let i = 0; i < 3; i++) { const a = rm ? i * 2.1 : T / (2400 + 500 * i) + i * 2.1; under.push({ x: w / 2 + Math.cos(a) * w * 0.2, y: h / 2 + Math.sin(a * 1.3) * h * 0.18, r: S * 0.38, a: 0.85 }); }
+    paint(g, whole(w, h), ink, { under });
+  } },
+  'mat:shade': { L: 0, draw(g, w, h, t, T, ink, rm) {
+    const S = Math.min(w, h), b = swellOf(T, 3200, rm);
+    paint(g, whole(w, h), ink, { shade: [{ sign: -1, edges: true, a: 0.75 + 0.25 * b }], under: [litLight(w / 2, h / 2, S * 0.09, 0.5, b)], ink: [body(ink, w / 2, h / 2, S * 0.09, { warm: 0.5 })] });
+  } },
+};
+/** the hero: four bodies gather, warm, swell, and part again; the same scene is each material's specimen */
+function heroScene(g, w, h, t, T, ink, rm) {
+  const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, r0 = S * 0.06;
+  const m = rm ? 0 : easeIO((t - 800) / 1600) * (1 - easeIO((t - 6800) / 1600));
+  const fade = rm ? smooth(800, 2000, t) * (1 - smooth(6800, 8000, t)) : 0;
+  const k = ease((t - 2400) / 800) * (1 - ease((t - 6400) / 800)), b = swellOf(T, 3200, rm);
+  const spin = 0.35 * Math.PI * m, rho = R * (1 - m), src = [];
+  if (rm) { for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, R, -Math.PI / 2 + i * TAU / 4); src.push(body(ink, x, y, r0, { warm: 0.4, weight: 1 - fade })); } src.push(body(ink, cx, cy, 2 * r0, { warm: 0.4 + 0.6 * k, weight: fade })); }
+  else for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, rho, -Math.PI / 2 + i * TAU / 4 + spin); src.push(body(ink, x, y, r0 * (1 + 0.04 * b * k), { warm: 0.4 + 0.6 * k })); }
+  paint(g, whole(w, h), ink, { under: [litLight(cx, cy, 2 * r0, k * (rm ? fade : m), b)], ink: src });
+}
+
+
+// ================================================================ the mark (src/mark.ts), alive: its sun a body of gold ink, its leaves ink with a given outline
+const LEAF_PATHS = ['M47 68C22 68 5 50 6 22c24 1 41 18 41 46z', 'M53 68c25 0 42-18 41-46-24 1-41 18-41 46z'];
+let LEAF2D = null;
+const leafPaths = () => (LEAF2D ??= LEAF_PATHS.map((d) => new Path2D(d)));
+/** the mark in a w × h box: o = { sunR, sunW (weight), grey, leafA, leafGrey, grow, ink: [extra bodies], under, light, strokes, sun: false } */
+function markGeom(w, h) {
+  const k = Math.min((w * 0.56) / 100, (h * 0.56) / 72), x0 = (w - 100 * k) / 2, y0 = (h - 72 * k) / 2 + h * 0.04;
+  return { k, x0, y0, sx: x0 + 50 * k, sy: y0 + 11 * k, sr: 9.5 * k, P: (x, y) => [x0 + x * k, y0 + y * k] };
+}
+function markPaint(g, w, h, ink, M, o) {
+  const [L, R] = leafPaths();
+  const leaf = (path, c) => ({ path, x: M.x0, y: M.y0, k: M.k, c: mix(c, ink.lost, o.leafGrey ?? 0), a: o.leafA ?? 1, grow: o.grow, ox: 50, oy: 70 });
+  const src = [...(o.ink || [])];
+  if (o.sun !== false) src.push(body(ink, M.sx, M.sy, M.sr * (o.sunR ?? 1), { c: ink.sun, warm: 1, weight: o.sunW ?? 1, grey: o.grey ?? 0 }));
+  paint(g, whole(w, h), ink, { paths: [leaf(L, ink.leafL), leaf(R, ink.leafR)], under: o.under || [], strokes: o.strokes || [], ink: src, light: o.light || [] });
+}
+const MARK_BEHAVIOURS = [
+  { key: 'Launching', state: 'gathering, then warm', text: 'As the app opens: the leaves are laid from the stem outward, and four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark.', still: 'The whole mark fades in.', L: 4800,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h);
+      if (rm) { const a = ease((t - 200) / 700); return markPaint(g, w, h, ink, M, { leafA: a, sunW: a, under: [litLight(M.sx, M.sy, M.sr, 0.6 * a)] }); }
+      const grow = ease((t - 300) / 1200), m = clamp((t - 900) / 1600), k = ease((t - 2500) / 800);
+      const extra = [];
+      if (m < 1) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + Math.PI / 4 + (i * TAU) / 4 + 0.35 * Math.PI * easeIO(m); const rho = 24 * M.k * (1 - easeIO(m)); extra.push(body(ink, M.sx + Math.cos(a) * rho, M.sy + Math.sin(a) * rho, M.sr / 2, { c: ink.sun, warm: 0.6, weight: ease((t - 700) / 300) })); }
+      markPaint(g, w, h, ink, M, { grow, sun: m >= 1, ink: extra, under: [litLight(M.sx, M.sy, M.sr, 0.6 * k, 0.5), bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, (t - 2500) / 1400, false, 0.8)] });
+    } },
+  { key: 'Resting', state: 'idle', text: 'Nothing running: the sun swells slowly, with a little light. The leaves are still.', still: 'Still, at the middle of its swell.', L: 0,
+    draw(g, w, h, t, T, ink, rm) { const M = markGeom(w, h), b = swellOf(T, 3200, rm); markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55, b)] }); } },
+  { key: 'A bell rings', state: 'send, by sound', text: 'A bell strikes: the sun blooms and a wave leaves it, as the sun and moon answer a bell in the scenes. One strike, one wave.', still: 'The sun brightens and fades in place.', L: 3600,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), U = M.sr * 40;
+      markPaint(g, w, h, ink, M, { under: [litLight(M.sx, M.sy, M.sr, 0.55, 0.5), bloomLight(M.sx, M.sy, M.sr, M.sr * 4, (t - 500) / 1100, rm), waveLight(M.sx, M.sy, U, (t - 500) / 1100, rm)] });
+    } },
+  { key: 'Listening', state: 'listening', text: 'The microphone is open: a faint stroke turns round the sun once a phrase.', still: 'The stroke holds, its dry tip at the top.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), R = M.sr * 2.1;
+      markPaint(g, w, h, ink, M, { strokes: [{ cx: M.sx, cy: M.sy, R, U: R / 0.36, head: rm ? -Math.PI / 2 + TRAIL : -Math.PI / 2 + (TAU * T) / 3500, trail: TRAIL, c: mix(ink.ink, ink.gold, 0.3), a: 0.45, t: T, stir: 0.3, warm: 0.2, rm }], under: [litLight(M.sx, M.sy, M.sr, 0.35, 0.5)] });
+    } },
+  { key: 'Joined', state: 'joined', text: 'This device is one with another: the sun swells on the shared breath with a bloom at each crest, and glints from the shared seed: on Devices, the same frames on both.', still: 'Steady, lit; no glints.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), φ = (TAU * T) / 2600, b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
+      markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 1, b), rm ? null : bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, crestQ(φ, 2600), false, 0.7)], light: rm ? [] : glints(M.sx, M.sy, M.sr, T, 1) });
+    } },
+  { key: 'Could not', state: 'error', text: 'Something failed here: the sun greys and its light goes out, and the leaves dry to faint. It stays so while the fault lasts; the sentence beside it says why.', still: 'The same: a change in place.', L: 4600,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), e = ease((t - 1000) / 900), b = 0.5 + (swellOf(T, 3200, rm) - 0.5) * (1 - e);
+      markPaint(g, w, h, ink, M, { grey: e, leafA: 1 - 0.6 * e, leafGrey: 0.5 * e, sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55 * (1 - e), b, e)] });
+    } },
+];
+
+// ================================================================ across the app: four of its visuals said in the language
+const ACROSS = [
+  { key: 'A bell, in the sky', text: 'The sun answering a strike: send, by sound. One wave and one bloom, with no edge, where the scenes draw three stroked arcs.', L: 4200,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), x = w / 2, y = h * 0.62, r = S * 0.07;
+      const rows = [{ x0: 0, x1: w, y: h * 0.78, a: 1 }];
+      paint(g, whole(w, h), ink, { rows, under: [litLight(x, y, r, 0.7, 0.5), bloomLight(x, y, r, S * 0.25, (t - 600) / 1100, rm), waveLight(x, y, S * 2.4, (t - 600) / 1400, rm), waveLight(x, y, S * 2.4, (t - 1100) / 1400, rm)], ink: [body(ink, x, y, r, { c: ink.sun, warm: 1 })] });
+    } },
+  { key: 'Stars at depth', text: 'Lights at depth: each layer drifts at its own rate (the near fastest), and each star glints on its own. Parallax is a place, not a verb.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), light = [];
+      const layers = [[0.004, 1.4, 14], [0.0024, 1, 22], [0.0012, 0.7, 34]];
+      layers.forEach(([v, size, n], li) => {
+        for (let i = 0; i < n; i++) {
+          const u = hash32(li * 1000 + i * 7 + 1), vv = hash32(li * 1000 + i * 7 + 2);
+          const x = ((u * w + (rm ? 0 : T * v * w / 60)) % w), y = vv * h;
+          const tw = rm ? 0.8 : 0.6 + 0.4 * noise(SEED + li, i, T, 900 + 200 * li);
+          light.push({ x, y, r: S * 0.012 * size * 2, a: tw * size * 0.9 });
+        }
+      });
+      paint(g, whole(w, h), ink, { light });
+    } },
+  { key: 'The breathing earth', text: 'A body that swells with the person\'s breath (here 4 s in, 6 s out), its air a light whose reach grows on the in-breath. The one swell whose tempo is someone\'s own.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), c = T % 10000;
+      const e = rm ? 0.5 : c < 4000 ? 0.5 - 0.5 * Math.cos((Math.PI * c) / 4000) : 0.5 + 0.5 * Math.cos((Math.PI * (c - 4000)) / 6000);
+      const r = S * 0.2 * (1 + 0.05 * e);
+      paint(g, whole(w, h), ink, { under: [{ x: w / 2, y: h / 2, r: r * (1.25 + 0.35 * e), a: 0.35 + 0.45 * e }], ink: [body(ink, w / 2, h / 2, r, { c: mix(ink.ink, ink.gold, 0.35), warm: 0.3 })] });
+    } },
+  { key: 'A time line', text: 'Bodies laid on a path: sessions past are full, the line past Now is faint, and Now is the light at the head, where the ensō\'s brush would be.', L: 0,
+    draw(g, w, h, t, T, ink, rm) {
+      const S = Math.min(w, h), y = h / 2, now = w * 0.62, b = swellOf(T, 3200, rm);
+      const rows = [{ x0: w * 0.06, x1: now, y, a: 2 }, { x0: now, x1: w * 0.94, y, a: 0.7 }];
+      const src = [0.12, 0.25, 0.33, 0.47, 0.55].map((x, i) => body(ink, w * x, y, S * (0.022 + 0.012 * hash32(i + 9)), { warm: 0.5 }));
+      for (const x of [0.75, 0.88]) src.push(body(ink, w * x, y, S * 0.024, { warm: 0.5, weight: 0.35 }));
+      src.push(body(ink, now, y, S * 0.03 * (1 + 0.05 * b), { warm: 1 }));
+      paint(g, whole(w, h), ink, { rows, under: [litLight(now, y, S * 0.03, 0.8, b)], ink: src });
+    } },
+];
+
+// ================================================================ the registry of drawings; only what is on screen is drawn
+const demos = [];
+const io = new IntersectionObserver((es) => { for (const e of es) { const d = demos.find((x) => x.cv === e.target); if (d) { d.visible = e.isIntersecting; if (d.visible && d.fixed) drawDemo(d, 0); } } }, { rootMargin: '80px' });
+function addDemo(cv, spec) { const d = { cv, visible: false, ...spec }; demos.push(d); io.observe(cv); return d; }
+function drawDemo(d, T) {
+  const { g, w, h } = fit(d.cv);
+  if (!g) return;
+  const ink = material(d.mat, d.theme);
+  const rm = d.rm ?? page.reduced;
+  const t = d.L ? T % d.L : T;
+  d.draw(g, w, h, t, T, ink, rm);
+  if (d.L && !d.fixed) {
+    // the rest between takes: the drawing fades to its ground and begins again
+    const veil = Math.max(smooth(d.L - 500, d.L - 60, t), 1 - smooth(0, 200, t));
+    if (veil > 0.002) { g.fillStyle = rgba(ink.ground, veil); g.fillRect(0, 0, w, h); }
+  }
+}
+
+addDemo(document.getElementById('hero'), { L: 10000, noRest: true, draw: heroScene });
+for (const cv of document.querySelectorAll('[data-demo^="mat:"]')) addDemo(cv, MAT_DEMOS[cv.dataset.demo]);
+{
+  const box = document.getElementById('matCards');
+  for (const [key, m] of Object.entries(MATERIALS)) {
+    const el = document.createElement('article');
+    el.className = 'card';
+    const sw = (th) => ['ink', 'gold', 'dot', 'glow', 'lost'].map((k) => `<span><i style="background:${m[th][k]}"></i>${k}</span>`).join('');
+    el.innerHTML = `<h3>${m.name}</h3><div class="pair"><canvas role="img" aria-label="${m.name} by day"></canvas><canvas role="img" aria-label="${m.name} by night"></canvas></div><p>${m.note}</p><div class="sw">${sw('day')}</div>`;
+    box.append(el);
+    const [cd, cn] = el.querySelectorAll('canvas');
+    addDemo(cd, { L: 10000, mat: key, theme: 'day', draw: heroScene });
+    addDemo(cn, { L: 10000, mat: key, theme: 'night', draw: heroScene });
+  }
+}
+function tile(parent, title, text, on, spec, label) {
+  const f = document.createElement('figure');
+  f.className = 'tile' + (spec.wide ? ' wide wide-row' : '');
+  f.innerHTML = `<canvas role="img" aria-label="${label}"></canvas><h3>${title}</h3><p>${text}</p>${on ? `<p class="on">${on}</p>` : ''}`;
+  parent.append(f);
+  addDemo(f.querySelector('canvas'), spec);
+}
+{
+  const box = document.getElementById('verbTiles');
+  const done = new Set();
+  for (const v of VERBS) {
+    if (v.key === 'receive') continue; // drawn with send, as one tile: every send is answered by a receive
+    const title = v.key === 'send' ? 'send · receive' : v.key;
+    const text = v.key === 'send' ? `<b>send:</b> ${VERBS.find((x) => x.key === 'send').mean} <b>receive:</b> ${VERBS.find((x) => x.key === 'receive').mean}` : v.mean;
+    tile(box, title, text, `Still: ${v.still}`, v, `The verb ${title}`);
+    done.add(v.key);
+  }
+  const cell = (s) => s === 'yes' || s.startsWith('yes') ? `<td class="y">${s === 'yes' ? '✓' : '✓ ' + s.slice(3).replace(/^[ (:;]+|\)$/g, '')}</td>` : `<td class="no">${s.replace(/^no: /, '— ')}</td>`;
+  document.getElementById('verbTable').innerHTML = '<thead><tr><th>Verb</th><th>Ink</th><th>Light (and shade)</th><th>Still</th></tr></thead><tbody>'
+    + VERBS.map((v) => `<tr><td><b>${v.key}</b></td>${cell(v.ink)}${cell(v.light)}<td class="small">${v.still}</td></tr>`).join('') + '</tbody>';
+}
+{
+  const box = document.getElementById('stateTiles');
+  for (const s of STATES) tile(box, s.key, s.look, s.verbs, s, `The state ${s.key}`);
+  document.getElementById('stateTable').innerHTML = '<thead><tr><th>State</th><th>The app is doing</th><th>Drawn as</th><th>Verbs</th><th>A screen reader hears</th></tr></thead><tbody>'
+    + STATES.map((s) => `<tr><td><b>${s.key}</b></td><td>${s.doing}</td><td>${s.look}</td><td>${s.verbs}</td><td>${s.says}</td></tr>`).join('') + '</tbody>';
+}
+addDemo(document.querySelector('[data-demo="rm:full"]'), { L: 4800, rm: false, draw: gatheringFrame });
+addDemo(document.querySelector('[data-demo="rm:still"]'), { L: 4800, rm: true, draw: gatheringFrame });
+
+// the six bodies, in colour and in grey
+const STRIP = [
+  ['expected', (g, w, h, ink) => paint(g, whole(w, h), ink, { ink: [body(ink, w / 2, h / 2, w * 0.14, { warm: 1, weight: 0.38 })] })],
+  ['confirmed', (g, w, h, ink) => paint(g, whole(w, h), ink, { under: [{ x: w / 2, y: h / 2, r: w * 0.3, a: 0.6 }], ink: [body(ink, w / 2, h / 2, w * 0.14, { warm: 1 })] })],
+  ['joined', (g, w, h, ink) => paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, w * 0.14, 1, 1)], ink: [body(ink, w / 2, h / 2, w * 0.14, { warm: 1 })], light: glints(w / 2, h / 2, w * 0.14, 5200, 1) })],
+  ['grey', (g, w, h, ink) => paint(g, whole(w, h), ink, { ink: [body(ink, w / 2, h / 2, w * 0.13, { warm: 1, grey: 1 })] })],
+  ['drying', (g, w, h, ink) => paint(g, whole(w, h), ink, { ink: [body(ink, w / 2, h / 2, w * 0.14, { warm: 1, weight: 0.15 })] })],
+  ['unreachable', (g, w, h, ink) => paint(g, whole(w, h), ink, { shade: [{ sign: -1, edges: true, a: 1 }], under: [litLight(w / 2, h / 2, w * 0.13, 0.45)], ink: [body(ink, w / 2, h / 2, w * 0.13, { warm: 0.45 })] })],
+];
+for (const id of ['stripC', 'stripG']) {
+  const box = document.getElementById(id);
+  for (const [name, f] of STRIP) {
+    const el = document.createElement('figure');
+    el.innerHTML = `<canvas role="img" aria-label="${name}${id === 'stripG' ? ', in grey' : ''}"></canvas><figcaption>${name}</figcaption>`;
+    box.append(el);
+    addDemo(el.querySelector('canvas'), { fixed: true, L: 0, draw: (g, w, h, t, T, ink) => f(g, w, h, ink) });
+  }
+}
+
+
+{
+  const box = document.getElementById('acrossTiles');
+  for (const a of ACROSS) tile(box, a.key, a.text, '', a, a.key);
+}
+{
+  const box = document.getElementById('markCards');
+  for (const b of MARK_BEHAVIOURS) {
+    const el = document.createElement('article');
+    el.className = 'card';
+    el.innerHTML = `<span class="label">${b.state}</span><h3>${b.key}</h3><div class="pair"><canvas role="img" aria-label="The mark: ${b.key}, by day"></canvas><canvas role="img" aria-label="The mark: ${b.key}, by night"></canvas></div><p>${b.text}</p><p class="small muted">Still: ${b.still}</p>`;
+    box.append(el);
+    const [cd, cn] = el.querySelectorAll('canvas');
+    addDemo(cd, { ...b, theme: 'day' });
+    addDemo(cn, { ...b, theme: 'night' });
+  }
+}
+
+// ================================================================ contrast, computed from the materials
+function lum(c) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const over = (c, a, bg) => mix(bg, c, a);
+const added = (c, a, bg) => bg.map((v, i) => Math.min(255, v + c[i] * a));
+function contrastTable() {
+  const cell = (r, min) => `<td${r < min ? ' class="no"' : ''}>${r.toFixed(1)} : 1</td>`;
+  let rows = '';
+  for (const [key, m] of Object.entries(MATERIALS)) for (const th of ['day', 'night']) {
+    const k = material(key, th);
+    const glowOn = k.add ? added(k.glow, k.glowA, k.ground) : over(k.glow, k.glowA, k.ground);
+    rows += `<tr><td>${m.name}</td><td>${th === 'day' ? 'Day' : 'Night'}</td>${cell(ratio(k.dot, k.ground), 3)}${cell(ratio(over(k.dot, 0.38, k.ground), k.ground), 3)}${cell(ratio(k.lost, k.ground), 3)}${cell(ratio(glowOn, k.ground), 1)}</tr>`;
+  }
+  document.getElementById('contrast').innerHTML = '<thead><tr><th>Material</th><th></th><th>Body, full</th><th>Body, faint</th><th>Grey</th><th>Light at its centre</th></tr></thead><tbody>' + rows + '</tbody>';
+}
+contrastTable();
+
+// ================================================================ the worked example: call and response
+const CH = (() => {
+  const P = 600, n = 4, TURN = n * P, BREATH = 1600, WARM = 800, OUT = 750, GAP = 220, IN = 650;
+  const send = [0, 1, 2, 3].map((i) => 850 + i * P);
+  const read = send.map((s) => s + 300);
+  const heard = read[3] + 300;
+  const fGather = heard + 600, fLit = fGather + BREATH + WARM, fSend = fLit + 100;
+  const lRecv = fSend + OUT + GAP, lLand = lRecv + IN, lBack = lLand + 450;
+  const lGather = lBack + 250, lLit = lGather + BREATH + WARM, lSend = lLit + 100;
+  const fRecv = lSend + OUT + GAP, conf = fRecv + IN, lock = conf + 2 * 2600;
+  const rows = lock + 900, settle = rows + 400, landed = settle + 900, L = landed + 2200;
+  return { P, n, TURN, BREATH, WARM, OUT, GAP, IN, send, read, heard, fGather, fLit, fSend, lRecv, lLand, lBack, lGather, lLit, lSend, fRecv, conf, lock, rows, settle, landed, L };
+})();
+const CH_MOMENTS = [
+  ['Call', CH.send[1] + 150, '<b>Call.</b> The leader plays: each strike takes a body from its drop and lays it on the circle, full (it knows its strikes). A wave leaves it and a spark crosses the room toward the follower, which lays a faint body as the strike is due and confirms it as it is read.'],
+  ['Heard', CH.heard + 200, '<b>Heard.</b> The follower\'s bodies bloom together and its ring glows once. The leader has played; it waits, leaning toward the follower, its swell quickening.'],
+  ['Gathered', CH.fLit - 200, '<b>Gathered.</b> In one breath the follower\'s stroke and bodies run together into one drop of all their ink; only then does it warm and give light.'],
+  ['Reach back', CH.lRecv + 300, '<b>Reach back.</b> The follower sends over the network: a ring past every edge. 220 ms of wire, drawn nowhere. Light closes in on the leader from every edge, and its bodies light, last to first. The turn passes.'],
+  ['Answer', CH.lSend + 500, '<b>Answer.</b> The leader gathers its four bodies into one drop, the same size as the follower\'s, warms, and answers with a ring of its own. The follower, waiting now, leans toward it.'],
+  ['One', CH.lock - 400, '<b>One.</b> The answer lands: joined. The two swells, each its own until now, lock over two breaths into one; then both glint alike, from one seed and one clock.'],
+  ['Settled', CH.landed + 300, '<b>Settled.</b> A list comes in, and each light travels to its place beside the device just joined, and stays there as its small body.'],
+];
+const LEAD = [[0, CH.heard, 0], [CH.heard, CH.lLand, 1], [CH.lLand, CH.conf, 0], [CH.conf, CH.L, 2]];
+const LANES = [
+  ['Leader', [[0, CH.send[0] - 250, 'rest'], [CH.send[0] - 250, CH.read[3], 'lay · send'], [CH.read[3] + 100, CH.lRecv, 'wait: lean · swell quickens'], [CH.lRecv, CH.lBack, 'receive'], [CH.lGather, CH.lGather + CH.BREATH, 'gather'], [CH.lGather + CH.BREATH, CH.lLit, 'warm'], [CH.lSend, CH.lSend + CH.OUT, 'send'], [CH.conf, CH.lock, 'entrain'], [CH.lock, CH.settle, 'glint'], [CH.settle, CH.landed, 'settle']]],
+  ['Follower', [[0, CH.send[0], 'turn'], [CH.send[0], CH.heard, 'turn · receive · confirm'], [CH.heard, CH.fGather, 'bloom'], [CH.fGather, CH.fGather + CH.BREATH, 'gather'], [CH.fGather + CH.BREATH, CH.fLit, 'warm'], [CH.fSend, CH.fSend + CH.OUT, 'send'], [CH.fSend + CH.OUT + CH.GAP, CH.fRecv, 'wait: lean · swell quickens'], [CH.fRecv, CH.conf, 'receive'], [CH.conf, CH.lock, 'entrain'], [CH.lock, CH.settle, 'glint'], [CH.settle, CH.landed, 'settle']]],
+];
+const WIRES = [[CH.fSend + CH.OUT, CH.fSend + CH.OUT + CH.GAP], [CH.lSend + CH.OUT, CH.lSend + CH.OUT + CH.GAP]];
+const ch = { t: 0, playing: !page.reduced, last: null };
+const ANG = (i) => -Math.PI / 2 + (i * TAU) / 4;
+const chω = TAU / CH.TURN;
+const fLin = (t) => -Math.PI / 2 + chω * (t - CH.send[0]);
+function fHead(τ) { if (τ <= CH.heard) return fLin(τ); const dt = Math.min(τ - CH.heard, 900); return fLin(CH.heard) + chω * (dt - (dt * dt) / 1800); }
+const fReach = (() => { // the follower's stroke reaches further round with each strike read; eased as enso.ts eases it
+  const tab = [], target = (t) => (t >= CH.heard ? 1 : (CH.read.filter((r) => r <= t).length / 4) * 0.75);
+  let v = 0;
+  for (let t = 0; t <= CH.L + 16; t += 16) { v += (target(t) - v) * 0.05; tab.push(v); }
+  return (t) => tab[Math.max(0, Math.min(tab.length - 1, Math.round(t / 16)))];
+})();
+function fTrail(τ, head) {
+  let trail = TRAIL + (FULL - TRAIL) * fReach(τ);
+  if (τ >= CH.send[0]) trail = Math.max(trail, Math.min(FULL, ((((head - ANG(0)) % TAU) + TAU) % TAU) + 0.18));
+  return Math.min(FULL, trail);
+}
+const chG = new Map();
+function chGeom(R, S) {
+  const k = R.toFixed(1);
+  if (!chG.has(k)) { const head = fHead(CH.fGather); chG.set(k, inkOf(R, head, fTrail(CH.fGather, head), [0, 1, 2, 3].map(ANG), S * 0.042)); }
+  return chG.get(k);
+}
+const OWN = [{ t0: CH.lGather + CH.BREATH, T: 2300, off: 2.1 }, { t0: CH.fGather + CH.BREATH, T: 3200, off: 0 }];
+function choreo(cv, who, τ) {
+  const { g, w, h } = fit(cv);
+  if (!g) return;
+  const ink = material(), rm = page.reduced, box = whole(w, h);
+  const S = Math.min(w, h), cx = w / 2, cy = h * 0.44, R = S * 0.3, U = S;
+  const G = chGeom(R, S), rf = G.rf;
+  const lead = who === 'L';
+  const sc = { under: [], strokes: [], ink: [], light: [], rows: [] };
+  const toward = lead ? 0 : Math.PI;
+  // the settled place: a row of a list that comes in under the light
+  const ra = ease((τ - CH.rows) / 600);
+  if (ra > 0) for (const y of [0.8, 0.9]) sc.rows.push({ x0: w * 0.2, x1: w * 0.9, y: h * y, a: ra });
+  if (ra > 0) sc.ink.push(body(ink, w * 0.11, h * 0.9, S * 0.022, { warm: 0.6, weight: 0.45 * ra }));
+  // the drop, once one: where it is and how lit
+  const gather0 = lead ? CH.lGather : CH.fGather;
+  const m = clamp((τ - gather0) / CH.BREATH);
+  const k = ease((τ - gather0 - CH.BREATH) / CH.WARM);
+  const ph = entrainPhase(τ, OWN[lead ? 0 : 1], OWN, CH.conf);
+  const b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(ph.φ);
+  const sp = rm ? 0 : easeIO((τ - CH.settle) / 900), sf = rm ? clamp((τ - CH.settle) / 600) : 0;
+  const dx = cx + (w * 0.11 - cx) * sp, dy = cy + (h * 0.8 - cy) * sp, dr = rf + (S * 0.022 - rf) * sp;
+  const drop = () => {
+    if (rm && sf > 0) { sc.ink.push(body(ink, cx, cy, rf, { warm: 1, weight: 1 - sf }), body(ink, w * 0.11, h * 0.8, S * 0.022, { warm: 1, weight: sf })); sc.under.push(litLight(cx, cy, rf, k * (1 - sf), b), litLight(w * 0.11, h * 0.8, S * 0.022, sf, 0.5)); return; }
+    sc.ink.push(body(ink, dx, dy, dr * (1 + 0.04 * b * (1 - sp)), { warm: 1 }));
+    sc.under.push(litLight(dx, dy, dr, k, b));
+    if (!rm && τ > gather0 + CH.BREATH + 1400 && sp === 0) sc.under.push(bloomLight(dx, dy, dr * 1.2, dr * 5, crestQ(ph.φ, ph.T), false, 0.8));
+    if (!rm) sc.under.push(bloomLight(dx, dy, dr * 1.2, dr * 5, (τ - gather0 - CH.BREATH * 0.95) / 1400, false, 0.9));
+    if (!rm && ph.lock > 0) sc.light.push(...glints(dx, dy, dr, τ, ph.lock ** 2 * (1 - sp)));
+    if (sp >= 1) sc.under.push(bloomLight(dx, dy, dr, S * 0.12, (τ - CH.landed) / 1100, false));
+  };
+  // waiting: lean toward the other device and a swell that quickens, until the answer lands
+  const w0 = lead ? CH.read[3] + 100 : CH.fSend + CH.OUT + CH.GAP, w1 = lead ? CH.lRecv + CH.IN : CH.conf;
+  const waitOn = ease((τ - w0) / 900) * (1 - ease((τ - w1) / 500));
+  const tempo = (s) => 3200 - 1900 * clamp((s - w0) / (w1 - w0));
+  const wb = rm ? 0.5 : 0.5 - 0.5 * Math.cos(τ > w0 ? phaseRun(w0, Math.min(τ, w1), tempo) : 0);
+  const lk = waitOn * peek(τ - w0, tempo(Math.min(τ, w1)) * 0.9, rm);
+
+  if (lead) {
+    const qp = (rf * rf) / 4, rp = Math.sqrt(qp);
+    if (m >= 1 || (rm && m > 0)) {
+      if (rm && m < 1) for (let i = 0; i < 4; i++) { const [x, y] = ringAt(cx, cy, R, ANG(i)); sc.ink.push(body(ink, x, y, rp, { warm: 1, weight: 1 - m })); }
+      if (m >= 1 || rm) { if (m < 1) { sc.ink.push(body(ink, cx, cy, rf, { warm: 1, weight: m })); } else drop(); }
+    } else {
+      const rho = R * (1 - easeIO(clamp((m - 0.1) / 0.9))), spin = rm ? 0 : 0.3 * Math.PI * easeIO(m);
+      const shift = rm ? 0 : lk * R * 0.06;
+      for (let i = 0; i < 4; i++) {
+        const st = CH.send[i] - 250;
+        const out = rm ? (τ >= st ? 1 : 0) : ease((τ - st) / 250);
+        const rr = m > 0 ? rho : R * out;
+        const [x0, y0] = ringAt(cx, cy, rr, ANG(i) + spin);
+        const x = x0 + shift, y = y0;
+        const warm = τ < st ? 0 : ease((τ - st) / 250);
+        const weight = 0.55 + 0.45 * warm;
+        if (i === 1 && lk > 0.01 && m === 0) { const L = leanInk(ink, x, y, rp, toward, lk, { warm, weight }); sc.ink.push(...L.ink); sc.under.push({ x: L.tip[0], y: L.tip[1], r: rp * 1.4, a: 0.6 * lk }); }
+        else sc.ink.push(body(ink, x, y, rp, { warm, weight }));
+        if (τ >= CH.send[i]) {
+          sc.under.push(waveLight(x, y, U, (τ - CH.send[i]) / 700, rm));
+          if (!rm) sc.light.push(...spark(x, y, w + U * 0.05, y, (τ - CH.send[i]) / 150, U * 0.05));
+        }
+        // the reach back lands: its bodies light, last to first
+        const tb = CH.lLand + ((3 - i) / 3) * 450;
+        if (τ >= tb && m < 0.3) {
+          if (!rm) sc.under.push(bloomLight(x, y, U * 0.035, U * 0.1, (τ - tb) / 700, false));
+          sc.under.push({ x, y, r: U * 0.09, a: ease((τ - tb) / (rm ? 400 : 200)) * (1 - smooth(0, 0.3, m)) });
+        }
+      }
+      if (waitOn > 0) sc.under.push({ x: cx, y: cy, r: R, ring: U * 0.05, a: 0.4 * waitOn * (0.25 + 0.75 * wb) });
+    }
+    sc.light.push(netLight(cx, cy, R, (τ - CH.lRecv) / CH.IN, false, box, U, rm));
+    sc.light.push(netLight(cx, cy, rf * 1.2, (τ - CH.lSend) / CH.OUT, true, box, U, rm));
+  } else {
+    let head = fHead(τ);
+    const trail = fTrail(τ, head);
+    if (rm) head = -Math.PI / 2 + trail;
+    const warm = ease((τ - CH.send[0] + 250) / 250);
+    const ensoA = m > 0 ? (rm ? 1 - m : 1 - clamp(m / 0.12)) : 1;
+    if (ensoA > 0.002) sc.strokes.push({ cx, cy, R, U: R / 0.36, head, trail, c: mix(ink.ink, ink.gold, warm), a: (0.2 + 0.6 * warm) * ensoA, t: τ, stir: 0.2, warm, rm });
+    if (m <= 0 || rm) {
+      for (let i = 0; i < 4; i++) {
+        if (τ < CH.send[i]) continue;
+        const a = rm ? ANG(i) - head + head : ANG(i);
+        const [x, y] = ringAt(cx, cy, R, a);
+        const rd = τ - CH.read[i];
+        const on = rd < 0 ? 0 : ease(rd / 160), flash = rm || rd < 0 ? 0 : 0.5 * (1 - ease(rd / 400));
+        sc.ink.push(body(ink, x, y, G.rd, { warm: 1, weight: (0.38 + 0.62 * on) * ensoA, flash }));
+        if (rd >= 0) sc.under.push({ x, y, r: U * 0.07, a: 0.55 * on * ensoA });
+        if (!rm) sc.light.push(...spark(-U * 0.05, y, x, y, (τ - CH.send[i] - 150) / 150, U * 0.05));
+        sc.under.push(bloomLight(x, y, U * 0.03, U * 0.12, (τ - CH.heard) / 1100, rm, ensoA));
+      }
+      const q = (τ - CH.heard) / 1400;
+      if (q >= 0 && q <= 1 && m <= 0) sc.under.push({ x: cx, y: cy, r: R, ring: U * 0.07, a: 0.7 * Math.sin(Math.PI * q) });
+      if (rm && m > 0) { sc.ink.push(body(ink, cx, cy, rf, { warm: 1, weight: m })); }
+    } else if (m < 1) sc.ink.push(...tensionInk(G, ink, cx, cy, m));
+    if (m >= 1) {
+      if (lk > 0.01 && sp === 0) { const L = leanInk(ink, dx, dy, rf * (1 + 0.04 * wb), toward, lk, { warm: 1 }); sc.ink.push(...L.ink); sc.under.push(litLight(dx, dy, rf, k, wb), { x: L.tip[0], y: L.tip[1], r: rf * 1.2, a: 0.6 * lk }); }
+      else drop();
+    }
+    sc.light.push(netLight(cx, cy, rf * 1.2, (τ - CH.fSend) / CH.OUT, true, box, U, rm));
+    sc.light.push(netLight(cx, cy, rf * 1.1, (τ - CH.fRecv) / CH.IN, false, box, U, rm));
+    const q = (τ - CH.conf) / 900;
+    if (q >= 0 && q <= 1) sc.under.push({ x: cx, y: cy, r: rf * (1.5 + 3 * Math.sqrt(rm ? 0.5 : q)), a: rm ? Math.sin(Math.PI * q) : (1 - q) ** 1.5 });
+  }
+  paint(g, box, ink, sc);
+  cv.setAttribute('aria-label', `${lead ? 'The leader' : 'The follower'}: ${chMoment(τ)[0]}`);
+}
+function chMoment(τ) { let m = CH_MOMENTS[0]; for (const x of CH_MOMENTS) if (τ >= x[1] - 400) m = x; return m; }
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function drawLanes(τ) {
+  const cv = document.getElementById('lanes');
+  const { g, w, h } = fit(cv);
+  if (!g) return;
+  const ink = css('--ink'), muted = css('--muted'), accent = css('--accent'), line = css('--line');
+  const x0 = 70, x1 = w - 8, X = (t) => x0 + ((x1 - x0) * t) / CH.L;
+  const laneY = [26, 82], lh = 32;
+  g.font = '11px ' + css('--f-body'); g.textBaseline = 'middle';
+  LANES.forEach(([name, segs], li) => {
+    const y = laneY[li];
+    g.fillStyle = muted; g.textAlign = 'left'; g.fillText(name, 0, y + lh / 2);
+    for (const [a, b, label] of segs) {
+      g.beginPath(); rrect(g, X(a), y, Math.max(2, X(b) - X(a) - 1), lh, 5);
+      g.fillStyle = label.startsWith('wait') ? 'transparent' : accent; g.globalAlpha = label.startsWith('wait') ? 1 : 0.16; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = line; g.lineWidth = 1; g.stroke();
+      g.save(); g.beginPath(); g.rect(X(a) + 3, y, X(b) - X(a) - 6, lh); g.clip();
+      g.fillStyle = label.startsWith('wait') ? muted : ink; g.fillText(label, X(a) + 5, y + lh / 2); g.restore();
+    }
+    for (const [a, b, who] of LEAD) if (who === li || who === 2) { g.fillStyle = accent; g.fillRect(X(a), y - 6, X(b) - X(a) - 1, 3); }
+  });
+  for (const [a, b] of WIRES) { g.fillStyle = muted; g.globalAlpha = 0.5; g.fillRect(X(a), laneY[0] + lh + 4, Math.max(2, X(b) - X(a)), laneY[1] - laneY[0] - lh - 8); g.globalAlpha = 1; }
+  g.fillStyle = muted; g.textAlign = 'center';
+  for (let s = 0; s * 1000 <= CH.L; s += 4) g.fillText(`${s} s`, X(s * 1000), h - 12);
+  g.fillStyle = muted; g.textAlign = 'left'; g.fillText('wire', 0, (laneY[0] + lh + laneY[1]) / 2);
+  g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(τ), 14); g.lineTo(X(τ), laneY[1] + lh + 6); g.stroke();
+}
+{
+  const box = document.getElementById('chMoments');
+  for (const [k, t] of CH_MOMENTS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.addEventListener('click', () => { ch.t = t; chSetPlaying(false); }); box.append(b); }
+  const r = document.getElementById('chT'); r.max = String(CH.L);
+  r.addEventListener('input', () => { ch.t = Number(r.value); chSetPlaying(false); });
+  document.getElementById('chPlay').addEventListener('click', () => chSetPlaying(!ch.playing));
+  document.getElementById('lanes').addEventListener('click', (e) => { const rc = e.currentTarget.getBoundingClientRect(); ch.t = clamp((e.clientX - rc.left - 70) / (rc.width - 78)) * CH.L; chSetPlaying(false); });
+}
+function chSetPlaying(on) { ch.playing = on; const b = document.getElementById('chPlay'); b.textContent = on ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(on)); }
+chSetPlaying(ch.playing);
+let chShown = null;
+const chStage = document.querySelector('.duo');
+const chVis = { on: true };
+new IntersectionObserver((es) => { for (const e of es) chVis.on = e.isIntersecting; }, { rootMargin: '80px' }).observe(chStage);
+function chFrame(now) {
+  if (ch.playing) { if (ch.last !== null) ch.t += Math.min(64, now - ch.last); if (ch.t >= CH.L) ch.t = 0; }
+  ch.last = now;
+  document.getElementById('chT').value = String(Math.round(ch.t));
+  if (chVis.on) { choreo(document.getElementById('chL'), 'L', ch.t); choreo(document.getElementById('chF'), 'F', ch.t); drawLanes(ch.t); }
+  const m = chMoment(ch.t);
+  if (m !== chShown) {
+    chShown = m;
+    document.getElementById('chCaption').innerHTML = m[2];
+    for (const b of document.querySelectorAll('#chMoments button')) b.classList.toggle('now', b.dataset.k === m[0]);
+  }
+}
+
+// ================================================================ sync: one seed, one clock
+const sy = { skew: 0, own: false, lastDiff: 0, vis: true };
+new IntersectionObserver((es) => { for (const e of es) sy.vis = e.isIntersecting; }, { rootMargin: '80px' }).observe(document.getElementById('syA').parentElement.parentElement);
+function syDraw(cv, τ, seed) {
+  const { g, w, h } = fit(cv);
+  if (!g) return;
+  const ink = material(), rm = page.reduced, S = Math.min(w, h), r = S * 0.1;
+  const φ = (TAU * τ) / 2600, b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
+  paint(g, whole(w, h), ink, { under: [litLight(w / 2, h / 2, r, 1, b), rm ? null : bloomLight(w / 2, h / 2, r * 1.2, r * 4, crestQ(φ, 2600), false, 0.8)], ink: [body(ink, w / 2, h / 2, r * (1 + 0.04 * b), { warm: 1 })], light: rm ? [] : glints(w / 2, h / 2, r, τ, 1, seed) });
+}
+function syFrame(now) {
+  if (!sy.vis) return;
+  const A = document.getElementById('syA'), B = document.getElementById('syB');
+  syDraw(A, now, SEED);
+  syDraw(B, now + sy.skew, sy.own ? SEED + 7919 : SEED);
+  if (now - sy.lastDiff > 300 && A.width && A.width === B.width) {
+    sy.lastDiff = now;
+    const a = A.getContext('2d').getImageData(0, 0, A.width, A.height).data, b = B.getContext('2d').getImageData(0, 0, B.width, B.height).data;
+    let d = 0, n = 0;
+    for (let i = 0; i < a.length; i += 16) { d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); n += 3; }
+    document.getElementById('syDiff').textContent = `frames differ by ${(100 * d / (n * 255)).toFixed(2)}%`;
+  }
+}
+document.getElementById('sySkew').addEventListener('input', (e) => { sy.skew = Number(e.target.value); document.getElementById('sySkewV').textContent = `${sy.skew} ms`; });
+
+// ================================================================ the settings bar
+function seg(id, fn) {
+  const box = document.getElementById(id);
+  for (const b of box.querySelectorAll('button')) b.addEventListener('click', () => {
+    for (const x of box.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    fn(b.dataset.v);
+  });
+}
+const redrawStill = () => { for (const d of demos) if (d.fixed && d.visible) drawDemo(d, 0); };
+seg('setMat', (v) => { page.mat = v; redrawStill(); });
+seg('setTheme', (v) => {
+  page.theme = v;
+  if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v === 'night' ? 'dark' : 'light';
+  redrawStill();
+});
+seg('setMotion', (v) => { page.reduced = v === 'reduced'; chSetPlaying(!page.reduced); redrawStill(); });
+seg('sySeed', (v) => { sy.own = v === 'own'; });
+if (page.reduced) for (const b of document.querySelectorAll('#setMotion button')) b.setAttribute('aria-pressed', String(b.dataset.v === 'reduced'));
+darkMQ.addEventListener('change', redrawStill);
+
+// ================================================================ the one loop
+function frame(now) {
+  for (const d of demos) if (d.visible && !d.fixed) drawDemo(d, now);
+  chFrame(now);
+  syFrame(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// for a check: every drawing at one time, synchronously
+window.inkGuide = { drawAll(T, τ = ch.t) { for (const d of demos) drawDemo(d, d.fixed ? 0 : T); ch.t = τ; ch.playing = false; chFrame(0); sy.vis = true; syFrame(T); }, page, CH, ch };
+</script>
+</body>
+</html>
