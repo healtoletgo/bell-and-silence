@@ -1,14 +1,16 @@
 // The chime: a few bytes carried as a phrase of bell strikes, and heard back. Pure: no audio APIs.
 //
-// Each strike is a chord of `notes` notes chosen from 16 of a pentatonic scale on D (D5 to D8), so any
-// strike is consonant, as wind chimes are; which notes sound is the data (a strike of 4 notes is one
-// of 1,820 chords, 10 bits). Each note rings as a struck bar does, its fundamental and a partial at
-// 2.76 times it, and the listener weighs both, so a dip in a speaker's or a room's response at one
-// frequency cannot erase a note. Strikes ring on into the next; the listener hears what is new in
-// each (its energy over what the last strike left). The phrase opens with a fixed strike (D in four
-// octaves over a low hum), which the listener finds the phrase by, and its strikes are the symbols of
-// a Reed–Solomon code: a strike heard doubtfully is an erasure, one heard wrong an error, and
-// `parity` strikes mend 2 errors + erasures up to `parity`.
+// Each strike is a chord of `notes` notes from a pentatonic scale on D (D5 to D8), less any note on
+// the bowl's loud overtones: of all such chords, the 2^bits least rough are used (each note with each
+// and with the bowl), so every strike is consonant; which chord sounds is the data (6 of 15 notes: 4,096
+// chords, 12 bits). Each note rings as a struck chime does, its fundamental and partials at 2.76 and
+// 5.4 times it, and the listener weighs the first two, so a dip in a speaker's or a room's response at
+// one frequency cannot erase a note. Each strike is damped just before the next; the listener hears
+// what is new at each. A bowl is struck first; the phrase opens 0.7 s after it with a fixed strike (D
+// in each octave), and only there is a phrase listened for; it is shown
+// once one of its first strikes is heard clearly. Its strikes are the symbols of a
+// Reed–Solomon code: a strike heard doubtfully is an erasure, one heard wrong an error, and `parity`
+// strikes mend them, two always kept unspent as a check.
 import { Field, rsDecode, rsEncode } from './rs.ts';
 
 export interface Voice {
@@ -65,6 +67,10 @@ const HEARINGS = 32;
  *  that it may be noise */
 const CLEAR_STRIKES = 3;
 const CLEAR_SHARE = 0.6;
+/** with a bowl, its strike has found where the phrase is: it is shown if one of its first CLEAR_BY
+ *  strikes is heard this surely */
+const CLEAR_SURE = 2 * SURE;
+const CLEAR_BY = 2;
 /** seconds a phrase lost is still shown */
 const LOST_S = 1.5;
 /** rows (of HOP_S) over which a band's floor is found */
@@ -94,9 +100,53 @@ function chordOf(r: number, k: number): number[] {
   }
   return out;
 }
-function rankOf(chord: number[]): number {
-  return [...chord].sort((a, b) => b - a).reduce((r, c, j) => r + choose(c, chord.length - j), 0);
+
+/** a chime note's partials: ratio to the note, level, share of its ring, beat (Hz), bloom (s) */
+const PARTIALS = [
+  [1, 1, 1, 1.2, 0.006],
+  [PARTIAL, 0.4, 0.55, 2.4, 0.002],
+  [5.4, 0.08, 0.15, 3.7, 0.001],
+] as const;
+/** how rough two pure tones sound together (Plomp and Levelt, as Sethares models it) */
+function toneRoughness(f1: number, f2: number, a1: number, a2: number): number {
+  const s = 0.24 / (0.021 * Math.min(f1, f2) + 19);
+  const d = Math.abs(f2 - f1);
+  return Math.min(a1, a2) * (Math.exp(-3.5 * s * d) - Math.exp(-5.75 * s * d));
 }
+/** how rough two notes sound together, all their partials with all the other's */
+function noteRoughness(f: number, g: number): number {
+  let r = 0;
+  for (const [x, a] of PARTIALS) for (const [y, b] of PARTIALS) r += toneRoughness(f * x, g * y, a, b);
+  return r;
+}
+
+/** The chords a voice strikes: the 2^bits least rough of all its k-note chords (each note with each, and
+ *  with the bowl's overtones), in combinatorial order. Roughness is rounded, ties go by rank, and the
+ *  order is the rank's alone, so every device makes the same list from the same voice even if its
+ *  floating point differs a little. A chord heard that is not on it is no symbol (an erasure). */
+function chordsOf(notes: number[], k: number, bits: number, bowl: readonly number[]): number[][] {
+  const n = notes.length;
+  const pair = notes.map((f) => notes.map((g) => (f === g ? 0 : noteRoughness(f, g))));
+  const own = notes.map((f) =>
+    bowl.reduce((r, b) => r + PARTIALS.reduce((u, [x, a]) => u + toneRoughness(f * x, b, a, 1), 0), 0),
+  );
+  const all = Array.from({ length: choose(n, k) }, (_, r) => {
+    const c = chordOf(r, k);
+    // the chord's roughness
+    let rough = 0;
+    for (const [i, a] of c.entries()) {
+      rough += own[a] ?? 0;
+      for (const b of c.slice(i + 1)) rough += pair[a]?.[b] ?? 0;
+    }
+    return { c: [...c].sort((x, y) => x - y), rough: Math.round(rough * 1e4), r };
+  });
+  all.sort((x, y) => x.rough - y.rough || x.r - y.r);
+  return all
+    .slice(0, 2 ** bits)
+    .sort((x, y) => x.r - y.r)
+    .map((x) => x.c);
+}
+const keyOf = (chord: readonly number[]): string => [...chord].sort((a, b) => a - b).join(',');
 
 interface Plan {
   field: Field;
@@ -109,8 +159,15 @@ interface Plan {
   heed: boolean[];
   /** the opening's notes, as indices into notes */
   opening: number[];
+  /** each symbol's chord (as indices into notes), and each chord's symbol */
+  chords: number[][];
+  symbols: Map<string, number>;
 }
+const plans = new Map<string, Plan>();
 function planOf(v: Voice): Plan {
+  const key = JSON.stringify(v);
+  const known = plans.get(key);
+  if (known) return known;
   const on = (f: number): boolean => (v.bowl ?? []).some((c) => Math.abs(c - f) < NEAR);
   const kept = SCALE.map((f, i) => [f, i] as const).filter(([f]) => !on(f));
   const notes = kept.map(([f]) => f);
@@ -118,7 +175,11 @@ function planOf(v: Voice): Plan {
   const opening = kept.flatMap(([, i], j) => (OPENING.includes(i) ? [j] : []));
   const bits = bitsOf(v.notes, notes.length);
   const data = Math.ceil((PAYLOAD_BYTES * 8) / bits);
-  return { field: new Field(bits), bits, data, strikes: data + v.parity, notes, heed, opening };
+  const chords = chordsOf(notes, v.notes, bits, v.bowl ?? []);
+  const symbols = new Map(chords.map((c, s) => [keyOf(c), s]));
+  const plan = { field: new Field(bits), bits, data, strikes: data + v.parity, notes, heed, opening, chords, symbols };
+  plans.set(key, plan);
+  return plan;
 }
 
 function symbolsOf(payload: Uint8Array, p: Plan): number[] {
@@ -170,7 +231,7 @@ export const lengthOf = (v: Voice): number => (planOf(v).strikes + 1) * v.period
 export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Float32Array<ArrayBuffer> {
   const p = planOf(v);
   const word = veiled(rsEncode(p.field, symbolsOf(payload, p), v.parity), p);
-  const strikes = [p.opening, ...word.map((s) => chordOf(s, v.notes))];
+  const strikes = [p.opening, ...word.map((s) => p.chords[s] ?? [])];
   const step = Math.round(rate * HOP_S) * Math.round(v.period / HOP_S);
   const lead = Math.round(rate * 0.1);
   const out = new Float32Array(lead + strikes.length * step + Math.round(rate * (5 * v.ring + 4 * TAIL_RING)));
@@ -184,11 +245,7 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
   const strike = (at: number, f: number, amp: number, ring: number, until: number): void => {
     const len = Math.min(out.length - at, until - at, Math.round(rate * Math.max(ring * 6, TAIL_RING * 4)));
     const fadeFrom = until - at - damp;
-    for (const [ratio, a, r, beat, bloom] of [
-      [1, 1, 1, 1.2, 0.006],
-      [PARTIAL, 0.4, 0.55, 2.4, 0.002],
-      [5.4, 0.08, 0.15, 3.7, 0.001],
-    ] as const) {
+    for (const [ratio, a, r, beat, bloom] of PARTIALS) {
       const fr = f * ratio;
       if (fr > rate * 0.45) continue;
       const w1 = (2 * Math.PI * (fr - beat / 2)) / rate;
@@ -319,7 +376,7 @@ export class Listener {
     this.fade = [Math.exp((-2 * dt) / v.ring), Math.exp((-2 * dt) / (v.ring * 0.55))];
   }
 
-  /** the phrase being heard: shown once it is clearly one (CLEAR), and kept until a while after it ends */
+  /** the phrase being heard: shown once it is clearly one (CLEAR_SURE), and kept until a while after it ends */
   /** the microphone's level (RMS) */
   get level(): number {
     return this.levelNow;
@@ -482,6 +539,7 @@ export class Listener {
     if (this.shown && newest < this.shownUntil) return;
     const clear = (h: Hearing): number => {
       const sure = h.sure.filter((x) => x >= SURE).length;
+      if (this.v.bowl?.length) return h.sure.slice(0, CLEAR_BY).some((x) => x >= CLEAR_SURE) ? sure : -1;
       return sure >= CLEAR_STRIKES && sure >= CLEAR_SHARE * h.sure.length ? sure : -1;
     };
     let best: Hearing | null = null;
@@ -500,9 +558,9 @@ export class Listener {
       if (!sc) return;
       const order = sc.map((x, n) => [x, n] as const).sort((p, q) => q[0] - p[0]);
       const sure = (order[k - 1]?.[0] ?? 0) / Math.max(1e-9, order[k]?.[0] ?? 0);
-      const r = rankOf(order.slice(0, k).map((o) => o[1]));
-      if (sure < SURE || r >= this.plan.field.size) h.erasures.push(h.sure.length);
-      h.word.push(r < this.plan.field.size ? r : 0);
+      const sym = this.plan.symbols.get(keyOf(order.slice(0, k).map((o) => o[1])));
+      if (sure < SURE || sym === undefined) h.erasures.push(h.sure.length);
+      h.word.push(sym ?? 0);
       h.sure.push(Math.round(sure * 10) / 10);
     }
     // keep two parity strikes' worth unspent, so that what is mended is checked too
