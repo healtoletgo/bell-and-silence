@@ -1,0 +1,2152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecting, Walked Through</title>
+<meta name="description" content="A clickable walkthrough of every way Bell &amp; Silence connects, on the one Devices screen, in the ink language: nearby, by sound, by the QR code, and Apple Health.">
+<style>
+:root {
+  --bg: #fbf9f4; --surface: #f3eee4; --sunk: #ebe4d6; --ink: #2b3527; --muted: #6d7364; --line: #e2dbcc;
+  --accent: #b88a35; --select: #1f6d92;
+  --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+    --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+  --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--f-body); }
+main { max-width: 64rem; margin: 0 auto; padding: 36px 16px 120px; }
+h1 { font-weight: 300; font-size: 34px; letter-spacing: 0.03em; margin: 0 0 6px; }
+h2 { font-weight: 400; font-size: 23px; letter-spacing: 0.01em; margin: 72px 0 8px; scroll-margin-top: 64px; }
+h2 .n { color: var(--accent); font-weight: 300; margin-right: 10px; }
+h3 { font-weight: 500; font-size: 17px; margin: 28px 0 6px; }
+p, li { max-width: 44rem; }
+a { color: var(--select); }
+.lead { color: var(--muted); font-family: var(--f-accent); font-style: italic; font-size: 19px; margin: 0 0 8px; max-width: 42rem; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 64rem; margin: 0 auto; padding: 8px 16px; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; }
+.bar .links { margin-left: auto; font-size: 13px; display: flex; gap: 12px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+.seg button, button.pill {
+  font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-radius: 999px;
+  padding: 5px 12px; cursor: pointer; min-height: 32px;
+}
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--select) 16%, transparent); box-shadow: inset 0 0 0 1px var(--select); }
+.seg button:hover, button.pill:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+button.pill { border: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+
+/* the map */
+.map { position: relative; margin: 22px 0 4px; }
+.map canvas { display: block; width: 100%; height: clamp(190px, 30vw, 270px); cursor: pointer; }
+.map .tag { position: absolute; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
+  background: none; border: 0; padding: 4px 6px; cursor: pointer; font-family: inherit; white-space: nowrap; border-radius: 6px; }
+.map .tag[aria-current="true"] { color: var(--ink); }
+.map .tag:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* a path: its screens, and beside them one sentence for each step */
+.player { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 18px 28px; align-items: start; margin-top: 14px; }
+.player.one { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); }
+.stage canvas { display: block; width: 100%; aspect-ratio: 1 / 1.04; touch-action: pan-y; }
+.scrub { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.scrub input { flex: 1; accent-color: var(--accent); min-width: 0; }
+.scrub .play { min-width: 64px; }
+.ends { margin-bottom: 10px; }
+.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+.steps li { margin: 0; max-width: none; }
+.steps button { display: grid; grid-template-columns: 26px 1fr; gap: 6px; text-align: left; width: 100%; font: inherit; font-size: 15px; line-height: 1.5;
+  color: var(--muted); background: none; border: 0; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+.steps button .k { color: var(--accent); font-weight: 300; font-variant-numeric: tabular-nums; }
+.steps button[aria-current="step"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.steps button:hover { color: var(--ink); }
+.next { margin: 10px 0 0 8px; font-size: 14px; }
+.next button { font: inherit; color: var(--select); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+@media (max-width: 760px) { .player, .player.one { grid-template-columns: 1fr; } .steps button { font-size: 14.5px; } }
+.check { border-left: 2px solid var(--accent); padding: 2px 0 2px 16px; }
+.check li { margin: 6px 0; }
+.flag { color: var(--accent); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <div class="seg" role="group" aria-label="Theme"><button data-theme="auto" aria-pressed="true">Auto</button><button data-theme="day" aria-pressed="false">Day</button><button data-theme="night" aria-pressed="false">Night</button></div>
+  <div class="seg" role="group" aria-label="Motion"><button data-rm="0" aria-pressed="true">Full</button><button data-rm="1" aria-pressed="false">Reduced</button></div>
+  <div class="links"><a href="https://claude.ai/artifact/7XHvvaWgJaUmAAMG5bnkmf">The chime review</a><a href="https://claude.ai/artifact/FoxZBGm2ZaYpQFTosnWMhp">The ink guide</a></div>
+</div></div>
+<main>
+  <h1>Connecting</h1>
+  <p class="lead">Every way to connect lives on one screen, Devices: this device is the light at its centre, and everything it is joined to is a mark on its circle. Nothing here is a menu.</p>
+  <p class="small muted">A walkthrough, not a build: each path below plays on its own, can be scrubbed, and has a step for each sentence. The screens carry no words; the sentence beside them says what happens, in the ink language's verbs. The app's own sentences are in quotation marks. Screens are drawn phone-sized whatever the device.</p>
+
+  <div class="map" id="map">
+    <canvas role="img" aria-label="The map: Devices, then nearby, by sound and the QR code in turn, and Apple Health at the circle's foot"></canvas>
+  </div>
+  <p class="small muted" id="mapNote">The map: a light leaves this device and tries, in turn, a device found nearby, then the sound, then the QR code; whichever answers, the light comes home and lays a mark on the circle. Apple Health, at the foot, only ever receives. Tap a place to go to its path.</p>
+
+  <div id="paths"></div>
+
+  <h2 id="choosing"><span class="n">6</span>Choosing, in order</h2>
+  <p>Nobody picks a way to connect. Devices offers the next one only when the one before has nothing to give:</p>
+  <ol>
+    <li><b>Nearby first.</b> A device found on the network that is not yet yours is already on the circle, faint, where it would go. One press on it joins it.</li>
+    <li><b>By sound, when you ask.</b> With no faint mark to press, a press on the light itself asks to join another device: the light unrolls into the ensō and plays its phrase, and any device listening nearby answers.</li>
+    <li><b>The QR code, when sound fails.</b> After two tries with nothing heard (or on a device with no microphone), the brush lays the QR code quietly inside the same ensō. Nothing else changes: the same circle, the same light, now also readable by a camera.</li>
+    <li><b>Back, always to Devices.</b> Every ending lands on the circle. Joined: the newcomer's mark is laid, lit. Refused: the light greys, then warms again, and no mark is laid. Nothing heard: the code waits in the ensō, and a scan or a second press carries on from there.</li>
+  </ol>
+  <p>Apple Health is not a way to join, and sits apart: its place is at the circle's foot, a faint mark until it is allowed, and light only ever goes to it.</p>
+<script>
+'use strict';
+const TAU = Math.PI * 2;
+const clamp = (t) => Math.min(1, Math.max(0, t));
+const ease = (t) => 1 - (1 - clamp(t)) ** 3;
+const easeIO = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${clamp(a).toFixed(3)})`;
+const wrapA = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+const swellOf = (t, period, rm) => (rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * t) / period));
+
+// ================================================================ the settings (one material, Gilded glow)
+const page = { theme: 'auto', reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const isNight = () => page.theme === 'night' || (page.theme === 'auto' && darkMQ.matches);
+const GILDED = {
+  day:   { ground: '#fbf9f4', ink: '#2b3527', gold: '#b88a35', dot: '#bf861a', glow: '#efc65a', lost: '#6d7364', shade: '#2b3527', glowA: 0.55, shadeA: 0.22, add: false },
+  night: { ground: '#1d241b', ink: '#f3eee4', gold: '#dcb05a', dot: '#f2c45e', glow: '#fbe3a4', lost: '#a9b09d', shade: '#050704', glowA: 0.5, shadeA: 0.8, add: true },
+};
+const COLOURS = ['ground', 'ink', 'gold', 'dot', 'glow', 'lost', 'shade'];
+function material(theme = isNight() ? 'night' : 'day') {
+  const p = GILDED[theme], o = { theme, add: p.add, glowA: p.glowA, shadeA: p.shadeA };
+  for (const k of COLOURS) o[k] = hx(p[k]);
+  return o;
+}
+// ================================================================ drawing: light (and shade, its negative)
+function fit(cv) {
+  FRAME++; // a new drawing of a canvas: its offscreen pairs are free again
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return { g: null, w: 0, h: 0 };
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+/** a light: bright at (x, y), nothing at r; no edge anywhere */
+function glow(g, x, y, r, c, a, add) {
+  if (a <= 0.002 || r <= 0) return;
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, rgba(c, a)); grad.addColorStop(0.3, rgba(c, a * 0.6)); grad.addColorStop(1, rgba(c, 0));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  g.globalCompositeOperation = 'source-over';
+}
+/** a travelling light: the same fade across a band at radius rho */
+function annulus(g, x, y, rho, w, c, a, add) {
+  if (a <= 0.002) return;
+  const r0 = Math.max(0, rho - w);
+  const grad = g.createRadialGradient(x, y, r0, x, y, rho + w);
+  grad.addColorStop(0, rgba(c, 0)); grad.addColorStop((rho - r0) / (rho + w - r0), rgba(c, a)); grad.addColorStop(1, rgba(c, 0));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(x - rho - w, y - rho - w, 2 * (rho + w), 2 * (rho + w));
+  g.globalCompositeOperation = 'source-over';
+}
+/** light from every edge of a box toward its middle (a receive, or a send, when still) */
+function edgeLight(g, box, c, a, add) {
+  if (a <= 0.002) return;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const grad = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.4, cx, cy, Math.hypot(box.w, box.h) / 2);
+  grad.addColorStop(0, rgba(c, 0)); grad.addColorStop(1, rgba(c, a));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(box.x, box.y, box.w, box.h);
+  g.globalCompositeOperation = 'source-over';
+}
+/** one light entry: { x, y, r, a, ring?, edges?, grey?, sign? } (a is a share of the material's strength) */
+function lightOf(g, l, ink, box) {
+  if (!l) return;
+  if (l.sign < 0) {
+    // shade: light with a negative sign; laid over as darkness, the same falloff
+    const a = l.a * ink.shadeA;
+    if (l.edges) { const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      const grad = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.22, cx, cy, Math.hypot(box.w, box.h) / 2);
+      grad.addColorStop(0, rgba(ink.shade, 0)); grad.addColorStop(1, rgba(ink.shade, a));
+      g.fillStyle = grad; g.fillRect(box.x, box.y, box.w, box.h);
+    } else glow(g, l.x, l.y, l.r, ink.shade, a, false);
+    return;
+  }
+  const c = l.grey ? mix(ink.glow, ink.lost, l.grey) : ink.glow;
+  const a = ink.glowA * l.a;
+  if (l.edges) edgeLight(g, box, c, a * 0.9, ink.add);
+  else if (l.ring) annulus(g, l.x, l.y, l.r, l.ring, c, a, ink.add);
+  else glow(g, l.x, l.y, l.r, c, a, ink.add);
+}
+
+// ================================================================ drawing: ink, one field
+// Offscreen canvases: one pair (halo, ink) per target canvas, never shared or resized within a frame. WebKit defers
+// canvas-to-canvas drawImage, so a shared canvas that is resized or rewritten before the draw is flushed shows wrong frames.
+const OFF = new WeakMap();
+var FRAME = 0; // advanced by fit(), once per drawing of a canvas, so two fields on one canvas (two screens) take two pairs
+function offFor(target, n) {
+  let o = OFF.get(target);
+  if (!o) OFF.set(target, (o = { frame: -1, i: 0, pairs: [] }));
+  if (o.frame !== FRAME) { o.frame = FRAME; o.i = 0; }
+  const mk = () => { const c = document.createElement('canvas'); c.width = n; c.height = n; return { c, g: c.getContext('2d') }; };
+  let p = o.pairs[o.i];
+  if (!p || p.n !== n) o.pairs[o.i] = p = { n, halo: mk(), ink: mk() };
+  o.i++;
+  return p;
+}
+const fCtx = document.createElement('canvas').getContext('2d'); // only to make ImageData
+const FB = new Map();
+function bufs(n) {
+  let b = FB.get(n);
+  if (!b) {
+    const N = n * n;
+    b = { F: new Float32Array(N), R: new Float32Array(N), G: new Float32Array(N), B: new Float32Array(N), A: new Float32Array(N), W: new Float32Array(N),
+      img: fCtx.createImageData(n, n), halo: fCtx.createImageData(n, n) };
+    FB.set(n, b);
+  } else for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].fill(0);
+  return b;
+}
+const gridFor = (S) => Math.max(90, Math.min(260, Math.round(S / 1.6))); // finer than the guide's: these screens are small
+/** a body of ink: mass q = r², weight (faint..full), warmth (ink..gold, and its light), grey */
+function body(ink, x, y, r, o = {}) {
+  const { warm = 0, weight = 1, grey = 0, flash = 0 } = o;
+  let c = o.c ?? mix(ink.ink, ink.dot, warm);
+  if (flash) c = mix(c, ink.glow, flash);
+  if (grey) c = mix(c, ink.lost, grey);
+  return { x, y, q: Math.max(0, r) ** 2, c, a: weight, w: warm * (1 - grey) * weight };
+}
+/** every body adds q / d²; ink where the sum passes 1, coloured by each body's share; a fringe of light where it is warm */
+function field(g, src, x0, y0, size, n, ink, alpha = 1) {
+  const live = src.filter((s) => s && s.q > 0.01 && s.a > 0.002);
+  if (!live.length || alpha <= 0.002) return;
+  const b = bufs(n);
+  const { F, R, G, B, A, W } = b;
+  const cell = size / n, e2 = cell * cell * 0.25;
+  let warmAny = 0;
+  for (const s of live) {
+    const cut = Math.sqrt(s.q / 0.004), k = s.q / (cut * cut);
+    const gx0 = Math.max(0, Math.floor((s.x - cut - x0) / cell)), gx1 = Math.min(n - 1, Math.ceil((s.x + cut - x0) / cell));
+    const gy0 = Math.max(0, Math.floor((s.y - cut - y0) / cell)), gy1 = Math.min(n - 1, Math.ceil((s.y + cut - y0) / cell));
+    const w = s.w || 0;
+    if (w > warmAny) warmAny = w;
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const dy = y0 + (gy + 0.5) * cell - s.y, dy2 = dy * dy + e2, row = gy * n;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const dx = x0 + (gx + 0.5) * cell - s.x;
+        const v = s.q / (dx * dx + dy2) - k;
+        if (v <= 0) continue;
+        const i = row + gx;
+        F[i] += v; R[i] += v * s.c[0]; G[i] += v * s.c[1]; B[i] += v * s.c[2]; A[i] += v * s.a; W[i] += v * w;
+      }
+    }
+  }
+  const off = offFor(g.canvas, n);
+  g.save();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (warmAny > 0.01) {
+    const hp = b.halo.data, gc = ink.glow;
+    for (let i = 0; i < n * n; i++) {
+      const f = F[i], j = i * 4;
+      hp[j] = gc[0]; hp[j + 1] = gc[1]; hp[j + 2] = gc[2];
+      hp[j + 3] = f > 0.12 ? 255 * clamp((f - 0.12) / 0.88) ** 0.6 * (W[i] / f) : 0;
+    }
+    off.halo.g.putImageData(b.halo, 0, 0);
+    g.globalAlpha = Math.min(0.9, ink.glowA * 1.2) * alpha;
+    g.globalCompositeOperation = ink.add ? 'lighter' : 'source-over';
+    g.drawImage(off.halo.c, x0, y0, size, size);
+    g.globalCompositeOperation = 'source-over';
+  }
+  const px = b.img.data;
+  for (let i = 0; i < n * n; i++) {
+    const f = F[i], j = i * 4;
+    if (f < 0.8) { px[j + 3] = 0; continue; }
+    px[j] = R[i] / f; px[j + 1] = G[i] / f; px[j + 2] = B[i] / f;
+    px[j + 3] = 255 * smooth(0.8, 1.25, f) * Math.min(1, A[i] / f);
+  }
+  off.ink.g.putImageData(b.img, 0, 0);
+  g.globalAlpha = alpha;
+  g.drawImage(off.ink.c, x0, y0, size, size);
+  g.restore();
+}
+
+/** the stroke: the ensō's brush, ported from enso.ts by way of the review; U the size it was written for */
+function brush(g, cx, cy, R, U, head, trail, colour, alpha, now, stir, warm, rm) {
+  if (alpha <= 0.002 || trail <= 0.01) return;
+  const steps = 140;
+  const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
+  const t = rm ? 0 : now;
+  const wob = (a, k, p) => Math.sin(a * 7 + k) * 0.004 + Math.sin(a * 13 + k * 2 + t / 700) * 0.004 * (0.25 + stir + 0.5 * warm) + (k - 2) * 0.007 * p ** 2.5;
+  const span = Math.min(1, trail / TAU);
+  for (const [k, a0] of [[0, 1], [2.1, 0.35], [4.3, 0.25]]) {
+    g.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps, a = head - p * trail, r = R * (1 + wob(a, k, p)) + width(p) / 2;
+      if (i === 0) g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const p = i / steps, a = head - p * trail, r = Math.max(0, R * (1 + wob(a, k + 1, p)) - width(p) / 2);
+      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.closePath();
+    const grad = g.createConicGradient(head - trail, cx, cy);
+    grad.addColorStop(0, rgba(colour, 0));
+    grad.addColorStop(0.25 * span, rgba(colour, alpha * a0 * 0.3));
+    grad.addColorStop(0.6 * span, rgba(colour, alpha * a0 * 0.75));
+    grad.addColorStop(span, rgba(colour, alpha * a0));
+    if (span < 1) grad.addColorStop(Math.min(1, span + 0.001), rgba(colour, 0));
+    g.fillStyle = grad; g.fill();
+  }
+  g.beginPath();
+  g.arc(cx + Math.cos(head) * R, cy + Math.sin(head) * R, width(0) * 0.5, head, head + Math.PI);
+  g.fillStyle = rgba(colour, 1 - (1 - alpha) * (1 - 0.35 * alpha) * (1 - 0.25 * alpha));
+  g.fill();
+}
+const TRAIL = Math.PI * 1.5, FULL = TAU - 0.22;
+/** the ink of a stroke and its bodies, as bodies: the stroke in pieces (each its share of ink), each knowing its nearest body */
+function inkOf(R, head, trail, dotAngles, rd) {
+  const U = R / 0.36, S = 180;
+  const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
+  const ds = (R * trail) / S;
+  const dots = dotAngles.map((a) => ({ a, q: rd * rd }));
+  const samples = [];
+  let Qs = 0;
+  for (let i = 0; i < S; i++) {
+    const p = (i + 0.5) / S, u = 1 - p;
+    const prof = u < 0.25 ? (0.3 * u) / 0.25 : u < 0.6 ? 0.3 + (0.45 * (u - 0.25)) / 0.35 : 0.75 + (0.25 * (u - 0.6)) / 0.4;
+    const al = 0.8 * prof, dark = 1 - (1 - al) * (1 - 0.35 * al) * (1 - 0.25 * al);
+    const q = ((width(p) / 2) * ds * (0.35 + 0.65 * dark)) / Math.PI;
+    const a = head - p * trail;
+    let near = 0, best = Infinity;
+    dots.forEach((d, j) => { const x = Math.abs(wrapA(d.a - a)); if (x < best) { best = x; near = j; } });
+    samples.push({ a, q, near });
+    Qs += q;
+  }
+  const Qd = dots.reduce((t, d) => t + d.q, 0);
+  return { R, U, head, trail, samples, dots, rd, rf: Math.sqrt(Qs + Qd) };
+}
+/**
+ * unroll (divide along a path): a round body drawn out by a brush into its stroke, the exact inverse of gather. G is the stroke it
+ * becomes (inkOf); its ink is the body's. The laid part runs from the head back trail (its heavy end at the head, as the brush leaves
+ * it); what is not yet laid is the brush's drop, riding at the head, rho from the centre. The first `laid` of G's bodies have been
+ * pinched off where the head passed them; the caller draws those. o: { c, a (the stroke's weight), w (its warmth), warm, weight }
+ */
+function unrollInk(G, ink, cx, cy, head, trail, rho, laid, o = {}) {
+  const k = Math.min(1, trail / G.trail), src = [];
+  let used = 0;
+  for (const s of G.samples) {
+    const p = (G.head - s.a) / G.trail;
+    if (p > k) continue;
+    const a = head - p * G.trail;
+    src.push({ x: cx + Math.cos(a) * G.R, y: cy + Math.sin(a) * G.R, q: s.q, c: o.c ?? ink.gold, a: o.a ?? 1, w: o.w ?? 0.5 });
+    used += s.q;
+  }
+  for (let i = 0; i < laid; i++) used += G.dots[i].q;
+  const rem = Math.max(0, G.rf * G.rf - used);
+  if (rem > 0.01) src.push(body(ink, cx + Math.cos(head) * rho, cy + Math.sin(head) * rho, Math.sqrt(rem), { warm: o.warm ?? 1, weight: o.weight ?? 1, c: o.drop }));
+  return src;
+}
+/** a stroke's ink scaled to a mass Q (the mark's sun unrolls into a stroke of its own gold, no more) */
+function inkScaled(G, Q) {
+  const Qs = G.samples.reduce((t, s) => t + s.q, 0), Qd = G.dots.reduce((t, d) => t + d.q, 0), f = Math.max(0, Q - Qd) / Qs;
+  return { ...G, samples: G.samples.map((s) => ({ ...s, q: s.q * f })), rf: Math.sqrt(Q) };
+}
+/** gather by surface tension: the stroke beads toward its bodies while the ring flows in; one field, so every meeting merges.
+ *  o.a: the stroke's weight when it was drawn as field ink (unrolled), so the gather starts from exactly that frame */
+function tensionInk(G, ink, cx, cy, m, o = {}) {
+  const drift = easeIO(clamp(m / 0.75)) * 0.85;
+  const rho = G.R * (1 - easeIO(clamp((m - 0.18) / 0.72)));
+  const spin = 0.35 * Math.PI * easeIO(m);
+  const wS = o.a !== undefined ? o.a + (1 - o.a) * clamp(m / 0.4) : clamp(m / 0.12);
+  const src = [];
+  for (const s of G.samples) {
+    const a = s.a + wrapA(G.dots[s.near].a - s.a) * drift + spin;
+    src.push({ x: cx + Math.cos(a) * rho, y: cy + Math.sin(a) * rho, q: s.q, c: o.c ?? ink.gold, a: wS, w: 0.5 * wS });
+  }
+  for (const d of G.dots) src.push(body(ink, cx + Math.cos(d.a + spin) * rho, cy + Math.sin(d.a + spin) * rho, Math.sqrt(d.q), { warm: 1 }));
+  return src;
+}
+
+// ================================================================ drawing: a scene in a box
+function rrect(g, x, y, w, h, r) {
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+/** sc: { shade: [lights with sign -1], under: [lights], strokes: [...], ink: [bodies], inkA, light: [lights], rows: [...] } */
+function paint(g, box, ink, sc) {
+  g.save();
+  g.beginPath(); rrect(g, box.x, box.y, box.w, box.h, box.r || 0); g.clip();
+  g.fillStyle = rgba(ink.ground, 1); g.fillRect(box.x, box.y, box.w, box.h);
+  for (const r of sc.rows || []) { g.strokeStyle = rgba(ink.lost, 0.35 * r.a); g.lineWidth = 1; g.beginPath(); g.moveTo(r.x0, r.y); g.lineTo(r.x1, r.y); g.stroke(); }
+  for (const l of sc.shade || []) lightOf(g, l, ink, box);
+  for (const l of sc.under || []) lightOf(g, l, ink, box);
+  for (const p of sc.paths || []) {
+    // ink whose outline is given (the mark's leaves), in its own units; grow 0..1 lays it from (p.ox, p.oy) outward
+    if (p.a <= 0.002) continue;
+    g.save(); g.translate(p.x, p.y); g.scale(p.k, p.k);
+    if (p.grow !== undefined && p.grow < 1) { g.beginPath(); g.arc(p.ox, p.oy, 90 * p.grow, 0, TAU); g.clip(); }
+    g.fillStyle = rgba(p.c, p.a); g.fill(p.path); g.restore();
+  }
+  for (const s of sc.strokes || []) brush(g, s.cx, s.cy, s.R, s.U, s.head, s.trail, s.c, s.a, s.t, s.stir ?? 0.1, s.warm ?? 0, s.rm);
+  if (sc.ink && sc.ink.length) {
+    const S = Math.max(box.w, box.h);
+    field(g, sc.ink, box.x + (box.w - S) / 2, box.y + (box.h - S) / 2, S, gridFor(S), ink, sc.inkA ?? 1);
+  }
+  for (const f of sc.draw || []) f(g);
+  for (const l of sc.light || []) lightOf(g, l, ink, box);
+  g.restore();
+}
+const whole = (w, h) => ({ x: 0, y: 0, w, h });
+/** two screens side by side, the room between them */
+function twoScreens(w, h) {
+  const gap = Math.max(6, w * 0.05), sw = (w - gap) / 2, r = Math.min(12, sw * 0.08);
+  return [{ x: 0, y: 0, w: sw, h, r }, { x: sw + gap, y: 0, w: sw, h, r }];
+}
+
+// ================================================================ light, as verbs make it
+const litLight = (x, y, r, warm, breath = 0.5, grey = 0) => ({ x, y, r: r * (2.2 + (0.3 + 0.5 * breath) * warm), a: warm * (0.75 + 0.25 * breath), grey });
+/** bloom: one burst of light from a body, q 0..1 over 1.1 s */
+function bloomLight(x, y, r0, span, q, rm, a = 1) {
+  if (q < 0 || q > 1) return null;
+  return rm ? { x, y, r: r0 + span, a: Math.sin(Math.PI * q) * a } : { x, y, r: r0 + span * Math.sqrt(q), a: (1 - q) ** 1.5 * a };
+}
+/** a wave out of a body as it is sent by sound, q 0..1 over 0.7 s */
+function waveLight(x, y, U, q, rm) {
+  if (q < 0 || q > 1) return null;
+  return rm ? { x, y, r: U * 0.09, a: Math.sin(Math.PI * q) } : { x, y, r: U * (0.025 + 0.11 * Math.sqrt(q)), ring: U * 0.018, a: (1 - q) ** 1.5 };
+}
+/** a spark: a light and its tail between two points, u 0..1 */
+function spark(x0, y0, x1, y1, u, r) {
+  const out = [];
+  for (const [k, f] of [[0, 1], [0.06, 0.5], [0.12, 0.25]]) {
+    const v = u - k;
+    if (v < 0 || v > 1) continue;
+    out.push({ x: x0 + (x1 - x0) * v, y: y0 + (y1 - y0) * v, r: r * (1 - 2 * k), a: f });
+  }
+  return out;
+}
+/** a network leg in a box. Out: a ring leaves (x, y) past every edge. In: light closes from every edge onto r1 */
+function netLight(x, y, r1, q, out, box, U, rm, a = 1) {
+  if (q < 0 || q > 1) return null;
+  if (rm) return { edges: true, a: 0.45 * Math.sin(Math.PI * q) * a };
+  const far = Math.hypot(Math.max(x - box.x, box.x + box.w - x), Math.max(y - box.y, box.y + box.h - y)) + U * 0.25;
+  const rho = out ? r1 + (far - r1) * (1 - (1 - q) ** 2) : r1 + (far - r1) * (1 - q) ** 1.7;
+  const width = U * (out ? 0.05 + 0.14 * q : 0.2 - 0.14 * q);
+  const al = out ? Math.min(1, q * 5) * (1 - 0.4 * q) : Math.min(1, q * 3) * (0.6 + 0.4 * q);
+  return { x, y, r: rho, ring: width, a: 1.2 * al * a };
+}
+/** deterministic noise of (seed, channel, time): the same seed and clock, the same frames */
+function hash32(n) { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(seed, ch, t, period) {
+  const x = t / period, i = Math.floor(x), f = x - i, k = (seed * 31 + ch * 977) | 0;
+  const a = hash32(k + i * 7919), b = hash32(k + (i + 1) * 7919);
+  return a + (b - a) * f * f * (3 - 2 * f);
+}
+const SEED = 0x2b3527;
+/** glint: small lights that kindle and go out round a body, from the seed and the clock only */
+function glints(x, y, r, t, a, seed = SEED) {
+  const out = [];
+  if (a <= 0.002) return out;
+  for (let k = 0; k < 7; k++) {
+    const on = clamp((noise(seed, k, t, 420 + 60 * k) - 0.55) / 0.3);
+    if (on <= 0) continue;
+    const ang = TAU * noise(seed, k + 20, t, 2600) * 2;
+    const d = r * (1.25 + 1.1 * noise(seed, k + 40, t, 1700));
+    out.push({ x: x + Math.cos(ang) * d, y: y + Math.sin(ang) * d, r: r * (0.35 + 0.25 * on), a: on * a });
+  }
+  return out;
+}
+// ================================================================ curious: how a body waits (ported from the chime review's drawCurious)
+// Every number in one table, so that a calmer tuning is one edit. Amounts are shares of the body's radius; times are ms.
+const CURIOUS = {
+  first: 450,                                   // from the start of waiting to the first move
+  kinds: [['look', 0.28], ['lean', 0.22], ['reach', 0.18], ['tilt', 0.14], ['hold', 0.12], ['rise', 0.06]], // shares of the moves
+  toward: [0.4, 0.55],                          // chance a move turns toward the answer: a + b · build
+  spread: 1.3,                                  // toward it: within ± half this (rad)
+  away: [1.1, 1.7],                             // else this far to one side (rad): a + b · random
+  dur: { reach: [900, 500], rise: [1400, 0], look: [700, 700], other: [1100, 900] }, // a + b · random
+  amp: [0.65, 0.6, 0.4],                        // a move's amount: a · (b + c · random) ...
+  ampBuild: [0.75, 0.35],                       // ... · (a + b · build): more as the answer nears
+  blink: [0.12, 420],                           // chance of a blink with a move; its length
+  rest: [0.75, 0.2, 250, 700, 1.1, 0.4],        // the next move after: dur · (a + b·rnd) + c + d · rnd · (e − f · build)
+  turn: 480,                                    // attention turning to a move's direction
+  lean: { shift: 0.48, bulge: 0.28, width: 0.9, back: -0.1, backWidth: 1.1 },
+  reach: { bulge: 0.52, width: 0.34, shift: 0.08 }, // a slow reach (a pseudopod), out and in
+  tilt: { bulge: 0.22, width: 0.7, back: -0.1, backWidth: 0.9, shift: 0.2 },
+  rise: { lift: 0.22, top: 0.05, foot: -0.03 },
+  ripple: { amount: 0.022, decay: 260, period: 420, span: 1200 }, // what a move leaves behind it (n = 2)
+  closeIn: { still: 0.75, lean: 0.12 },        // the answer closing in: how far it stills, how far it leans in
+  glad: { length: 900, swell: 0.07, ripple: 0.045, decay: 380, period: 520, settleFrom: 0.35 }, // answered: glad, then round
+  breath: { period: 2100, depth: 0.035, held: 0.03, uneven: 1.7, unevenPeriod: 1300 },
+  wander: { amount: 0.022, period: 900, step: 140 },
+  eye: { at: 0.5, size: 0.2, grow: 0.04, litSize: 0.24, litGold: 0.3, drift: 0.3, driftPeriod: 1500, lid: 0.9, glow: 0.6 }, // lit: deeper gold, no glow
+  // these are the chime review's final, calmer numbers (visual.html, committed): copied as they are
+};
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const bump = (u) => (u <= 0 || u >= 1 ? 0 : 0.5 - 0.5 * Math.cos(TAU * u));
+const held3 = (u) => (u <= 0 || u >= 1 ? 0 : Math.min(1, easeIO(u / 0.4), easeIO((1 - u) / 0.45)));
+/**
+ * A waiting body's moves, drawn once from the seed: never a loop. Each is a lean (look: amount 0; reach: narrow; tilt: sideways;
+ * rise: up) or a held breath, with a direction its attention turns to; more often toward the answer, and more, as it nears.
+ * cw: { ch, start, done (the other side has sent), land (the answer lands), toward, lit?, fail?, script? }
+ */
+function curiousScript(cw) {
+  if (cw.script) return cw.script;
+  const C = CURIOUS, rnd = mulberry32(SEED ^ Math.imul(0x9e3779b9, cw.ch)), ev = [];
+  let t = cw.start + C.first;
+  while (t < cw.done) {
+    const k = clamp((t - cw.start) / (cw.done - cw.start));
+    let r = rnd(), kind = C.kinds[C.kinds.length - 1][0];
+    for (const [name, p] of C.kinds) { if (r < p) { kind = name; break; } r -= p; }
+    const toward = rnd() < C.toward[0] + C.toward[1] * k;
+    const dir = cw.toward + (toward ? (rnd() - 0.5) * C.spread : (rnd() < 0.5 ? -1 : 1) * (C.away[0] + rnd() * C.away[1]));
+    const [d0, d1] = C.dur[kind] ?? C.dur.other;
+    const dur = d0 + d1 * rnd();
+    ev.push({ t, kind, dir, amp: C.amp[0] * (C.amp[1] + C.amp[2] * rnd()) * (C.ampBuild[0] + C.ampBuild[1] * k), dur });
+    if (rnd() < C.blink[0]) ev.push({ t: t + dur * rnd(), kind: 'blink', dir, amp: 1, dur: C.blink[1] });
+    const R = C.rest;
+    t += dur * (R[0] + R[1] * rnd()) + R[2] + R[3] * rnd() * (R[4] - R[5] * k);
+  }
+  ev.sort((a, b) => a.t - b.t);
+  return (cw.script = ev);
+}
+/**
+ * A body waiting, curious: its outline r(θ) bends with its leans and the ripples they leave, and its area stays its ink (a reach is
+ * taken from the body). Its attention is a soft light within it, on the side it attends. As the answer closes in it stills and leans
+ * in; when it lands it is glad (a bloom, a swell and one ripple) and settles round. o: { c (its ink), eye (false: no attention drawn), closeIn (ms) }
+ */
+function drawCurious(g, cw, τ, cx, cy, rb, rf, ink, rm, a, o = {}) {
+  if (a <= 0.002) return;
+  const C = CURIOUS;
+  const bodyC = o.c ?? mix(ink.gold, ink.dot, 0.45), lightC = mix(o.c ?? ink.dot, ink.glow, ink.add ? 0.5 : 0.15);
+  const IN = o.closeIn ?? 650;
+  const build = cw.done > cw.start ? clamp((τ - cw.start) / (cw.done - cw.start)) : 0;
+  const perk = clamp((τ - cw.land) / C.glad.length);
+  const lean0 = clamp((τ - (cw.land - IN)) / IN);
+  const grey = cw.fail !== undefined ? ease((τ - cw.fail) / 700) : 0;
+  const lit0 = cw.lit ? 1 : 0;
+  if (rm) {
+    // still: no motion; curiosity is a slow brightening, the answer a soft settling into the light
+    const wb = Math.max(lit0, 0.15 * build + 0.85 * ease(perk));
+    const c = mix(mix(bodyC, lightC, 0.55 + 0.45 * wb), ink.lost, grey);
+    glow(g, cx, cy, rb * 2.4, mix(ink.glow, ink.lost, grey), ink.glowA * (0.25 + 0.45 * build) * a, ink.add);
+    const r = rb + (rf - rb) * perk, gr = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.1);
+    gr.addColorStop(0, rgba(c, a)); gr.addColorStop(0.85, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr; g.fillRect(cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2);
+    return;
+  }
+  let att = cw.toward, dx = 0, dy = 0, hold = 0, blink = 0;
+  const lobes = [], jelly = [];
+  for (const e of curiousScript(cw)) {
+    if (e.t > τ) break;
+    const u = (τ - e.t) / e.dur, A = e.amp;
+    if (e.kind === 'blink') { blink = Math.max(blink, bump(u)); continue; }
+    if (e.kind !== 'hold') att = att + wrapA(e.dir - att) * easeIO((τ - e.t) / C.turn);
+    if (e.kind === 'lean') { const v = held3(u) * A, L = C.lean; dx += Math.cos(e.dir) * rb * L.shift * v; dy += Math.sin(e.dir) * rb * L.shift * v; lobes.push([e.dir, L.bulge * v, L.width], [e.dir + Math.PI, L.back * v, L.backWidth]); }
+    if (e.kind === 'reach') { const v = bump(u) * A, L = C.reach; lobes.push([e.dir, L.bulge * v, L.width]); dx += Math.cos(e.dir) * rb * L.shift * v; dy += Math.sin(e.dir) * rb * L.shift * v; }
+    if (e.kind === 'tilt') { const v = held3(u) * A, L = C.tilt; lobes.push([e.dir + 0.9, L.bulge * v, L.width], [e.dir - 2.2, L.back * v, L.backWidth]); dx += Math.cos(e.dir - 1.2) * rb * L.shift * v; dy += Math.sin(e.dir - 1.2) * rb * L.shift * v; }
+    if (e.kind === 'hold') hold = Math.max(hold, held3(u));
+    if (e.kind === 'rise' && u < 1) { const v = Math.sin(Math.PI * u) ** 2, L = C.rise; dy -= rb * L.lift * A * v; lobes.push([-Math.PI / 2, L.top * v, 1.2], [Math.PI / 2, L.foot * v, 1.2]); }
+    for (const t0 of [e.t, e.t + e.dur]) {
+      const dt = τ - t0, R = C.ripple;
+      if (dt < 0 || dt > R.span) continue;
+      jelly.push([2, e.dir, R.amount * A * Math.exp(-dt / R.decay) * Math.sin((TAU * dt) / R.period)]);
+    }
+  }
+  const still = (1 - C.closeIn.still * lean0) * (1 - grey);
+  dx *= still; dy *= still;
+  for (const l of lobes) l[1] *= still;
+  for (const j of jelly) j[2] *= still;
+  att = att + wrapA(cw.toward - att) * ease(lean0 * 1.5);
+  dx += Math.cos(cw.toward) * rb * C.closeIn.lean * ease(lean0) * (1 - perk);
+  lobes.push([cw.toward, C.closeIn.lean * ease(lean0) * (1 - ease(perk / 0.3)), 0.8]);
+  const P = C.glad;
+  if (perk > 0 && perk < 1) { const d = perk * P.length; jelly.push([3, 0, P.ripple * Math.exp(-d / P.decay) * Math.sin((TAU * d) / P.period)]); }
+  const settle = ease(clamp((perk - P.settleFrom) / (1 - P.settleFrom)));
+  const B = C.breath;
+  const breath = (0.5 - 0.5 * Math.cos((TAU * (τ - cw.start)) / B.period + B.uneven * noise(SEED, 61 + cw.ch, τ, B.unevenPeriod))) * (1 - hold) * (1 - grey);
+  const r0 = (rb + (rf - rb) * settle) * (1 + B.depth * breath - B.held * hold + P.swell * Math.sin(Math.PI * clamp(perk / 0.55)));
+  const W = C.wander, wander = (n, ch) => W.amount * (noise(SEED, ch + 10 * cw.ch, τ, W.period + W.step * n) - 0.5) * 2 * (1 - settle) * (1 - grey);
+  const X = cx + dx * (1 - settle), Y = cy + dy * (1 - settle);
+  const ks = [];
+  for (let i = 0; i < 72; i++) {
+    const θ = (TAU * i) / 72;
+    let k = 1 + wander(2, 70) * Math.cos(2 * θ + 6 * noise(SEED, 71, τ, 2400)) + wander(3, 72) * Math.cos(3 * θ + 6 * noise(SEED, 73, τ, 2900));
+    for (const [ang, amt, wid] of lobes) k += amt * (1 - settle) * Math.exp(-((wrapA(θ - ang) / wid) ** 2));
+    for (const [n, ang, amp] of jelly) k += amp * Math.cos(n * (θ - ang));
+    ks.push(Math.max(0.2, k));
+  }
+  // ink is conserved: the outline's area is the body's, so a reach is taken from the rest of it
+  const area = ks.reduce((t, k) => t + k * k, 0) / 72;
+  const pts = ks.map((k, i) => { const θ = (TAU * i) / 72, r = (r0 * k) / Math.sqrt(area); return [X + Math.cos(θ) * r, Y + Math.sin(θ) * r]; });
+  const wb = Math.max(lit0, 0.12 * build + 0.88 * ease(perk / 0.5));
+  const c = mix(mix(bodyC, lightC, 0.55 + 0.45 * wb), ink.lost, grey);
+  glow(g, X, Y, r0 * (2 + 0.6 * build + 0.4 * lit0 + 1.2 * bump(perk)), mix(ink.glow, ink.lost, grey), ink.glowA * (0.22 + 0.3 * build + 0.4 * lit0 + 0.6 * bump(perk)) * a, ink.add);
+  g.beginPath();
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const m0 = mid(pts[71], pts[0]);
+  g.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < 72; i++) { const p = pts[i], m1 = mid(p, pts[(i + 1) % 72]); g.quadraticCurveTo(p[0], p[1], m1[0], m1[1]); }
+  g.closePath();
+  g.fillStyle = rgba(c, a); g.fill();
+  // its attention: a soft light within it, turned where it attends; it blinks, flickers a little, and goes into the light as it settles
+  const E = C.eye, eyeA = o.eye === false ? 0 : a * (0.55 + 0.45 * build) * (1 - settle) * (1 - grey);
+  if (eyeA > 0.002) {
+    const gaze = att + E.drift * (noise(SEED, 81 + cw.ch, τ, E.driftPeriod) - 0.5) * (1 - 0.8 * lean0);
+    const ex = X + Math.cos(gaze) * r0 * E.at, ey = Y + Math.sin(gaze) * r0 * E.at;
+    g.save(); g.translate(ex, ey); g.scale(1, 1 - E.lid * blink);
+    // in a lit body the attention is the deeper gold: it reads against the light, as the bright one reads against the ink
+    if (!cw.lit) glow(g, 0, 0, r0 * E.glow, ink.glow, Math.min(1, ink.glowA * 1.3) * eyeA, ink.add);
+    const nr = r0 * (cw.lit ? E.litSize : E.size + E.grow * build), nc = cw.lit ? mix(ink.dot, ink.gold, E.litGold) : mix(ink.glow, [255, 253, 246], ink.add ? 0.3 : 0.55);
+    const ng = g.createRadialGradient(0, 0, 0, 0, 0, nr);
+    ng.addColorStop(0, rgba(nc, eyeA)); ng.addColorStop(0.55, rgba(nc, eyeA * 0.85)); ng.addColorStop(1, rgba(nc, 0));
+    g.fillStyle = ng; g.fillRect(-nr, -nr, 2 * nr, 2 * nr);
+    g.restore();
+  }
+}
+/** how far a curious body has handed over to its light (0 curious, 1 its lit drop), over the end of its glad bloom */
+const gladHand = (cw, τ) => smooth(0.55, 1, (τ - cw.land) / CURIOUS.glad.length);
+/**
+ * dry, for a whole body: it divides into fine grains, each its share of the ink, and each grain dries on its own seeded delay, the
+ * edges first, so the body thins from the edges in. The grains drift a little apart and down: settling dust, never a burst.
+ * u 0..1 over DUST.length; S the box (a grain is kept above one field cell, so nothing twinkles). Reduced motion: the plain fade.
+ */
+const DUST = { length: 1500, grains: [20, 40], seams: [3, 5], drift: 0.35, loosen: 0.35, grain: 0.8, fall: 0.25, edgeFirst: 0.5, jitter: 0.15, each: 0.35, fine: 0.6 };
+function dust(ink, x, y, r, u, S, o = {}, seed = 1) {
+  const D = DUST, w0 = o.weight ?? 1;
+  if (u <= 0) return [body(ink, x, y, r, o)];
+  if (o.rm) return [body(ink, x, y, r, { ...o, weight: w0 * (1 - ease(u)) })];
+  const rnd = mulberry32(SEED ^ Math.imul(0x85ebca6b, seed));
+  const fine = o.fine ? D.fine : 1; // softest and finest: more grains, less drift
+  const N = Math.round((D.grains[0] + (D.grains[1] - D.grains[0]) * rnd()) / (o.fine ? 0.75 : 1));
+  const seams = D.seams[0] + Math.floor(rnd() * (D.seams[1] - D.seams[0] + 1)), off = rnd() * TAU;
+  const cell = S / gridFor(S), rg = Math.max(r / Math.sqrt(N), cell * 1.2);
+  const crack = ease(u / 0.12), out = [];
+  for (let i = 0; i < N; i++) {
+    const ρ = Math.sqrt((i + 0.5) / N), θ = i * 2.39996 + off + 0.3 * (rnd() - 0.5); // spread evenly over the disc
+    const shard = Math.floor((((θ - off) % TAU + TAU) % TAU) / (TAU / seams)), sd = off + (shard + 0.5) * (TAU / seams);
+    const v = easeIO(u) * fine, delay = D.edgeFirst * (1 - ρ) + D.jitter * rnd();
+    const sp = r * ρ * (0.85 + D.loosen * v);
+    const gx = x + Math.cos(θ) * sp + Math.cos(sd) * r * D.drift * v * crack;
+    const gy = y + Math.sin(θ) * sp + Math.sin(sd) * r * D.drift * v * crack + r * D.fall * v;
+    const wt = w0 * (1 - smooth(0, 1, (u - delay) / D.each));
+    out.push(body(ink, gx, gy, Math.max(cell * 1.2, rg * (1 - (1 - D.grain) * crack)), { ...o, weight: wt })); // its seams open: each grain draws a little inside its share
+  }
+  return out;
+}
+/** a breath whose tempo changes: its phase, integrated */
+function phaseRun(t0, t, tempo) { let ph = 0; for (let s = t0; s < t; s += 40) ph += (TAU * Math.min(40, t - s)) / tempo(s); return ph; }
+/** crest blooms: a bloom each time a swell crests */
+function crestQ(φ, T) { return ((((φ - Math.PI) / TAU) % 1 + 1) % 1) * T / 1400; }
+const ringAt = (cx, cy, R, a) => [cx + Math.cos(a) * R, cy + Math.sin(a) * R];
+
+const SPIRAL = 55; // heard: bodies light in turn, first to last, this far apart
+/** the entrained phase: each its own tempo until conf, then pulled into one over two breaths */
+function entrainPhase(t, own, both, conf, Tone = 2600) {
+  const free = (s, o) => (TAU * (s - o.t0)) / o.T + o.off;
+  if (t < conf) return { φ: free(t, own), T: own.T, lock: 0 };
+  const fA = free(conf, both[0]), fB = free(conf, both[1]);
+  const mid = fA + wrapA(fB - fA) / 2, dt = t - conf;
+  const e = easeIO(dt / (2 * Tone));
+  const offset = wrapA(free(conf, own) - mid) + (TAU / own.T - TAU / Tone) * dt;
+  return { φ: mid + (TAU * dt) / Tone + (1 - e) * offset, T: own.T + (Tone - own.T) * e, lock: e };
+}
+// uqr 0.1.3 (MIT; Anthony Fu, after Project Nayuki's QR Code generator), its encoder only, inlined as it is:
+// the same library the app's QR code (src/studio/qr.ts) is made with, so the codes drawn here are the app's.
+const QR = (() => {
+var QrCodeDataType = /* @__PURE__ */ ((QrCodeDataType2) => {
+  QrCodeDataType2[QrCodeDataType2["Border"] = -1] = "Border";
+  QrCodeDataType2[QrCodeDataType2["Data"] = 0] = "Data";
+  QrCodeDataType2[QrCodeDataType2["Function"] = 1] = "Function";
+  QrCodeDataType2[QrCodeDataType2["Position"] = 2] = "Position";
+  QrCodeDataType2[QrCodeDataType2["Timing"] = 3] = "Timing";
+  QrCodeDataType2[QrCodeDataType2["Alignment"] = 4] = "Alignment";
+  return QrCodeDataType2;
+})(QrCodeDataType || {});
+
+const LOW = [0, 1];
+const MEDIUM = [1, 0];
+const QUARTILE = [2, 3];
+const HIGH = [3, 2];
+const EccMap = {
+  L: LOW,
+  M: MEDIUM,
+  Q: QUARTILE,
+  H: HIGH
+};
+const NUMERIC_REGEX = /^\d*$/;
+const ALPHANUMERIC_REGEX = /^[A-Z0-9 $%*+./:-]*$/;
+const ALPHANUMERIC_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+const MIN_VERSION = 1;
+const MAX_VERSION = 40;
+const PENALTY_N1 = 3;
+const PENALTY_N2 = 3;
+const PENALTY_N3 = 40;
+const PENALTY_N4 = 10;
+const ECC_CODEWORDS_PER_BLOCK = [
+  // Version: (note that index 0 is for padding, and is set to an illegal value)
+  // 0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40    Error correction level
+  [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  // Low
+  [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  // Medium
+  [-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  // Quartile
+  [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]
+  // High
+];
+const NUM_ERROR_CORRECTION_BLOCKS = [
+  // Version: (note that index 0 is for padding, and is set to an illegal value)
+  // 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40    Error correction level
+  [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  // Low
+  [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  // Medium
+  [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
+  // Quartile
+  [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81]
+  // High
+];
+class QrCode {
+  /* -- Constructor (low level) and fields -- */
+  // Creates a new QR Code with the given version number,
+  // error correction level, data codeword bytes, and mask number.
+  // This is a low-level API that most users should not use directly.
+  // A mid-level API is the encodeSegments() function.
+  constructor(version, ecc, dataCodewords, msk) {
+    this.version = version;
+    this.ecc = ecc;
+    if (version < MIN_VERSION || version > MAX_VERSION)
+      throw new RangeError("Version value out of range");
+    if (msk < -1 || msk > 7)
+      throw new RangeError("Mask value out of range");
+    this.size = version * 4 + 17;
+    const row = Array.from({ length: this.size }).fill(false);
+    for (let i = 0; i < this.size; i++) {
+      this.modules.push(row.slice());
+      this.types.push(row.map(() => 0));
+    }
+    this.drawFunctionPatterns();
+    const allCodewords = this.addEccAndInterleave(dataCodewords);
+    this.drawCodewords(allCodewords);
+    if (msk === -1) {
+      let minPenalty = 1e9;
+      for (let i = 0; i < 8; i++) {
+        this.applyMask(i);
+        this.drawFormatBits(i);
+        const penalty = this.getPenaltyScore();
+        if (penalty < minPenalty) {
+          msk = i;
+          minPenalty = penalty;
+        }
+        this.applyMask(i);
+      }
+    }
+    this.mask = msk;
+    this.applyMask(msk);
+    this.drawFormatBits(msk);
+  }
+  /* -- Fields -- */
+  // The width and height of this QR Code, measured in modules, between
+  // 21 and 177 (inclusive). This is equal to version * 4 + 17.
+  size;
+  // The index of the mask pattern used in this QR Code, which is between 0 and 7 (inclusive).
+  // Even if a QR Code is created with automatic masking requested (mask = -1),
+  // the resulting object still has a mask value between 0 and 7.
+  mask;
+  // The modules of this QR Code (false = light, true = dark).
+  // Immutable after constructor finishes. Accessed through getModule().
+  modules = [];
+  types = [];
+  /* -- Accessor methods -- */
+  // Returns the color of the module (pixel) at the given coordinates, which is false
+  // for light or true for dark. The top left corner has the coordinates (x=0, y=0).
+  // If the given coordinates are out of bounds, then false (light) is returned.
+  getModule(x, y) {
+    return x >= 0 && x < this.size && y >= 0 && y < this.size && this.modules[y][x];
+  }
+  /* -- Private helper methods for constructor: Drawing function modules -- */
+  // Reads this object's version field, and draws and marks all function modules.
+  drawFunctionPatterns() {
+    for (let i = 0; i < this.size; i++) {
+      this.setFunctionModule(6, i, i % 2 === 0, QrCodeDataType.Timing);
+      this.setFunctionModule(i, 6, i % 2 === 0, QrCodeDataType.Timing);
+    }
+    this.drawFinderPattern(3, 3);
+    this.drawFinderPattern(this.size - 4, 3);
+    this.drawFinderPattern(3, this.size - 4);
+    const alignPatPos = this.getAlignmentPatternPositions();
+    const numAlign = alignPatPos.length;
+    for (let i = 0; i < numAlign; i++) {
+      for (let j = 0; j < numAlign; j++) {
+        if (!(i === 0 && j === 0 || i === 0 && j === numAlign - 1 || i === numAlign - 1 && j === 0))
+          this.drawAlignmentPattern(alignPatPos[i], alignPatPos[j]);
+      }
+    }
+    this.drawFormatBits(0);
+    this.drawVersion();
+  }
+  // Draws two copies of the format bits (with its own error correction code)
+  // based on the given mask and this object's error correction level field.
+  drawFormatBits(mask) {
+    const data = this.ecc[1] << 3 | mask;
+    let rem = data;
+    for (let i = 0; i < 10; i++)
+      rem = rem << 1 ^ (rem >>> 9) * 1335;
+    const bits = (data << 10 | rem) ^ 21522;
+    for (let i = 0; i <= 5; i++)
+      this.setFunctionModule(8, i, getBit(bits, i));
+    this.setFunctionModule(8, 7, getBit(bits, 6));
+    this.setFunctionModule(8, 8, getBit(bits, 7));
+    this.setFunctionModule(7, 8, getBit(bits, 8));
+    for (let i = 9; i < 15; i++)
+      this.setFunctionModule(14 - i, 8, getBit(bits, i));
+    for (let i = 0; i < 8; i++)
+      this.setFunctionModule(this.size - 1 - i, 8, getBit(bits, i));
+    for (let i = 8; i < 15; i++)
+      this.setFunctionModule(8, this.size - 15 + i, getBit(bits, i));
+    this.setFunctionModule(8, this.size - 8, true);
+  }
+  // Draws two copies of the version bits (with its own error correction code),
+  // based on this object's version field, iff 7 <= version <= 40.
+  drawVersion() {
+    if (this.version < 7)
+      return;
+    let rem = this.version;
+    for (let i = 0; i < 12; i++)
+      rem = rem << 1 ^ (rem >>> 11) * 7973;
+    const bits = this.version << 12 | rem;
+    for (let i = 0; i < 18; i++) {
+      const color = getBit(bits, i);
+      const a = this.size - 11 + i % 3;
+      const b = Math.floor(i / 3);
+      this.setFunctionModule(a, b, color);
+      this.setFunctionModule(b, a, color);
+    }
+  }
+  // Draws a 9*9 finder pattern including the border separator,
+  // with the center module at (x, y). Modules can be out of bounds.
+  drawFinderPattern(x, y) {
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const dist = Math.max(Math.abs(dx), Math.abs(dy));
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx >= 0 && xx < this.size && yy >= 0 && yy < this.size)
+          this.setFunctionModule(xx, yy, dist !== 2 && dist !== 4, QrCodeDataType.Position);
+      }
+    }
+  }
+  // Draws a 5*5 alignment pattern, with the center module
+  // at (x, y). All modules must be in bounds.
+  drawAlignmentPattern(x, y) {
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        this.setFunctionModule(
+          x + dx,
+          y + dy,
+          Math.max(Math.abs(dx), Math.abs(dy)) !== 1,
+          QrCodeDataType.Alignment
+        );
+      }
+    }
+  }
+  // Sets the color of a module and marks it as a function module.
+  // Only used by the constructor. Coordinates must be in bounds.
+  setFunctionModule(x, y, isDark, type = QrCodeDataType.Function) {
+    this.modules[y][x] = isDark;
+    this.types[y][x] = type;
+  }
+  /* -- Private helper methods for constructor: Codewords and masking -- */
+  // Returns a new byte string representing the given data with the appropriate error correction
+  // codewords appended to it, based on this object's version and error correction level.
+  addEccAndInterleave(data) {
+    const ver = this.version;
+    const ecl = this.ecc;
+    if (data.length !== getNumDataCodewords(ver, ecl))
+      throw new RangeError("Invalid argument");
+    const numBlocks = NUM_ERROR_CORRECTION_BLOCKS[ecl[0]][ver];
+    const blockEccLen = ECC_CODEWORDS_PER_BLOCK[ecl[0]][ver];
+    const rawCodewords = Math.floor(getNumRawDataModules(ver) / 8);
+    const numShortBlocks = numBlocks - rawCodewords % numBlocks;
+    const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+    const blocks = [];
+    const rsDiv = reedSolomonComputeDivisor(blockEccLen);
+    for (let i = 0, k = 0; i < numBlocks; i++) {
+      const dat = data.slice(k, k + shortBlockLen - blockEccLen + (i < numShortBlocks ? 0 : 1));
+      k += dat.length;
+      const ecc = reedSolomonComputeRemainder(dat, rsDiv);
+      if (i < numShortBlocks)
+        dat.push(0);
+      blocks.push(dat.concat(ecc));
+    }
+    const result = [];
+    for (let i = 0; i < blocks[0].length; i++) {
+      blocks.forEach((block, j) => {
+        if (i !== shortBlockLen - blockEccLen || j >= numShortBlocks)
+          result.push(block[i]);
+      });
+    }
+    return result;
+  }
+  // Draws the given sequence of 8-bit codewords (data and error correction) onto the entire
+  // data area of this QR Code. Function modules need to be marked off before this is called.
+  drawCodewords(data) {
+    if (data.length !== Math.floor(getNumRawDataModules(this.version) / 8))
+      throw new RangeError("Invalid argument");
+    let i = 0;
+    for (let right = this.size - 1; right >= 1; right -= 2) {
+      if (right === 6)
+        right = 5;
+      for (let vert = 0; vert < this.size; vert++) {
+        for (let j = 0; j < 2; j++) {
+          const x = right - j;
+          const upward = (right + 1 & 2) === 0;
+          const y = upward ? this.size - 1 - vert : vert;
+          if (!this.types[y][x] && i < data.length * 8) {
+            this.modules[y][x] = getBit(data[i >>> 3], 7 - (i & 7));
+            i++;
+          }
+        }
+      }
+    }
+  }
+  // XORs the codeword modules in this QR Code with the given mask pattern.
+  // The function modules must be marked and the codeword bits must be drawn
+  // before masking. Due to the arithmetic of XOR, calling applyMask() with
+  // the same mask value a second time will undo the mask. A final well-formed
+  // QR Code needs exactly one (not zero, two, etc.) mask applied.
+  applyMask(mask) {
+    if (mask < 0 || mask > 7)
+      throw new RangeError("Mask value out of range");
+    for (let y = 0; y < this.size; y++) {
+      for (let x = 0; x < this.size; x++) {
+        let invert;
+        switch (mask) {
+          case 0:
+            invert = (x + y) % 2 === 0;
+            break;
+          case 1:
+            invert = y % 2 === 0;
+            break;
+          case 2:
+            invert = x % 3 === 0;
+            break;
+          case 3:
+            invert = (x + y) % 3 === 0;
+            break;
+          case 4:
+            invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+            break;
+          case 5:
+            invert = x * y % 2 + x * y % 3 === 0;
+            break;
+          case 6:
+            invert = (x * y % 2 + x * y % 3) % 2 === 0;
+            break;
+          case 7:
+            invert = ((x + y) % 2 + x * y % 3) % 2 === 0;
+            break;
+          default:
+            throw new Error("Unreachable");
+        }
+        if (!this.types[y][x] && invert)
+          this.modules[y][x] = !this.modules[y][x];
+      }
+    }
+  }
+  // Calculates and returns the penalty score based on state of this QR Code's current modules.
+  // This is used by the automatic mask choice algorithm to find the mask pattern that yields the lowest score.
+  getPenaltyScore() {
+    let result = 0;
+    for (let y = 0; y < this.size; y++) {
+      let runColor = false;
+      let runX = 0;
+      const runHistory = [0, 0, 0, 0, 0, 0, 0];
+      for (let x = 0; x < this.size; x++) {
+        if (this.modules[y][x] === runColor) {
+          runX++;
+          if (runX === 5)
+            result += PENALTY_N1;
+          else if (runX > 5)
+            result++;
+        } else {
+          this.finderPenaltyAddHistory(runX, runHistory);
+          if (!runColor)
+            result += this.finderPenaltyCountPatterns(runHistory) * PENALTY_N3;
+          runColor = this.modules[y][x];
+          runX = 1;
+        }
+      }
+      result += this.finderPenaltyTerminateAndCount(runColor, runX, runHistory) * PENALTY_N3;
+    }
+    for (let x = 0; x < this.size; x++) {
+      let runColor = false;
+      let runY = 0;
+      const runHistory = [0, 0, 0, 0, 0, 0, 0];
+      for (let y = 0; y < this.size; y++) {
+        if (this.modules[y][x] === runColor) {
+          runY++;
+          if (runY === 5)
+            result += PENALTY_N1;
+          else if (runY > 5)
+            result++;
+        } else {
+          this.finderPenaltyAddHistory(runY, runHistory);
+          if (!runColor)
+            result += this.finderPenaltyCountPatterns(runHistory) * PENALTY_N3;
+          runColor = this.modules[y][x];
+          runY = 1;
+        }
+      }
+      result += this.finderPenaltyTerminateAndCount(runColor, runY, runHistory) * PENALTY_N3;
+    }
+    for (let y = 0; y < this.size - 1; y++) {
+      for (let x = 0; x < this.size - 1; x++) {
+        const color = this.modules[y][x];
+        if (color === this.modules[y][x + 1] && color === this.modules[y + 1][x] && color === this.modules[y + 1][x + 1]) {
+          result += PENALTY_N2;
+        }
+      }
+    }
+    let dark = 0;
+    for (const row of this.modules)
+      dark = row.reduce((sum, color) => sum + (color ? 1 : 0), dark);
+    const total = this.size * this.size;
+    const k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+    result += k * PENALTY_N4;
+    return result;
+  }
+  /* -- Private helper functions -- */
+  // Returns an ascending list of positions of alignment patterns for this version number.
+  // Each position is in the range [0,177), and are used on both the x and y axes.
+  // This could be implemented as lookup table of 40 variable-length lists of integers.
+  getAlignmentPatternPositions() {
+    if (this.version === 1) {
+      return [];
+    } else {
+      const numAlign = Math.floor(this.version / 7) + 2;
+      const step = this.version === 32 ? 26 : Math.ceil((this.version * 4 + 4) / (numAlign * 2 - 2)) * 2;
+      const result = [6];
+      for (let pos = this.size - 7; result.length < numAlign; pos -= step)
+        result.splice(1, 0, pos);
+      return result;
+    }
+  }
+  // Can only be called immediately after a light run is added, and
+  // returns either 0, 1, or 2. A helper function for getPenaltyScore().
+  finderPenaltyCountPatterns(runHistory) {
+    const n = runHistory[1];
+    const core = n > 0 && runHistory[2] === n && runHistory[3] === n * 3 && runHistory[4] === n && runHistory[5] === n;
+    return (core && runHistory[0] >= n * 4 && runHistory[6] >= n ? 1 : 0) + (core && runHistory[6] >= n * 4 && runHistory[0] >= n ? 1 : 0);
+  }
+  // Must be called at the end of a line (row or column) of modules. A helper function for getPenaltyScore().
+  finderPenaltyTerminateAndCount(currentRunColor, currentRunLength, runHistory) {
+    if (currentRunColor) {
+      this.finderPenaltyAddHistory(currentRunLength, runHistory);
+      currentRunLength = 0;
+    }
+    currentRunLength += this.size;
+    this.finderPenaltyAddHistory(currentRunLength, runHistory);
+    return this.finderPenaltyCountPatterns(runHistory);
+  }
+  // Pushes the given value to the front and drops the last value. A helper function for getPenaltyScore().
+  finderPenaltyAddHistory(currentRunLength, runHistory) {
+    if (runHistory[0] === 0)
+      currentRunLength += this.size;
+    runHistory.pop();
+    runHistory.unshift(currentRunLength);
+  }
+}
+function appendBits(val, len, bb) {
+  if (len < 0 || len > 31 || val >>> len !== 0)
+    throw new RangeError("Value out of range");
+  for (let i = len - 1; i >= 0; i--)
+    bb.push(val >>> i & 1);
+}
+function getBit(x, i) {
+  return (x >>> i & 1) !== 0;
+}
+class QrSegment {
+  // Creates a new QR Code segment with the given attributes and data.
+  // The character count (numChars) must agree with the mode and the bit buffer length,
+  // but the constraint isn't checked. The given bit buffer is cloned and stored.
+  constructor(mode, numChars, bitData) {
+    this.mode = mode;
+    this.numChars = numChars;
+    this.bitData = bitData;
+    if (numChars < 0)
+      throw new RangeError("Invalid argument");
+    this.bitData = bitData.slice();
+  }
+  /* -- Methods -- */
+  // Returns a new copy of the data bits of this segment.
+  getData() {
+    return this.bitData.slice();
+  }
+}
+const MODE_NUMERIC = [1, 10, 12, 14];
+const MODE_ALPHANUMERIC = [2, 9, 11, 13];
+const MODE_BYTE = [4, 8, 16, 16];
+function numCharCountBits(mode, ver) {
+  return mode[Math.floor((ver + 7) / 17) + 1];
+}
+function makeBytes(data) {
+  const bb = [];
+  for (const b of data)
+    appendBits(b, 8, bb);
+  return new QrSegment(MODE_BYTE, data.length, bb);
+}
+function makeNumeric(digits) {
+  if (!isNumeric(digits))
+    throw new RangeError("String contains non-numeric characters");
+  const bb = [];
+  for (let i = 0; i < digits.length; ) {
+    const n = Math.min(digits.length - i, 3);
+    appendBits(Number.parseInt(digits.substring(i, i + n), 10), n * 3 + 1, bb);
+    i += n;
+  }
+  return new QrSegment(MODE_NUMERIC, digits.length, bb);
+}
+function makeAlphanumeric(text) {
+  if (!isAlphanumeric(text))
+    throw new RangeError("String contains unencodable characters in alphanumeric mode");
+  const bb = [];
+  let i;
+  for (i = 0; i + 2 <= text.length; i += 2) {
+    let temp = ALPHANUMERIC_CHARSET.indexOf(text.charAt(i)) * 45;
+    temp += ALPHANUMERIC_CHARSET.indexOf(text.charAt(i + 1));
+    appendBits(temp, 11, bb);
+  }
+  if (i < text.length)
+    appendBits(ALPHANUMERIC_CHARSET.indexOf(text.charAt(i)), 6, bb);
+  return new QrSegment(MODE_ALPHANUMERIC, text.length, bb);
+}
+function makeSegments(text) {
+  if (text === "")
+    return [];
+  else if (isNumeric(text))
+    return [makeNumeric(text)];
+  else if (isAlphanumeric(text))
+    return [makeAlphanumeric(text)];
+  else
+    return [makeBytes(toUtf8ByteArray(text))];
+}
+function isNumeric(text) {
+  return NUMERIC_REGEX.test(text);
+}
+function isAlphanumeric(text) {
+  return ALPHANUMERIC_REGEX.test(text);
+}
+function getTotalBits(segs, version) {
+  let result = 0;
+  for (const seg of segs) {
+    const ccbits = numCharCountBits(seg.mode, version);
+    if (seg.numChars >= 1 << ccbits)
+      return Number.POSITIVE_INFINITY;
+    result += 4 + ccbits + seg.bitData.length;
+  }
+  return result;
+}
+function toUtf8ByteArray(str) {
+  str = encodeURI(str);
+  const result = [];
+  for (let i = 0; i < str.length; i++) {
+    if (str.charAt(i) !== "%") {
+      result.push(str.charCodeAt(i));
+    } else {
+      result.push(Number.parseInt(str.substring(i + 1, i + 3), 16));
+      i += 2;
+    }
+  }
+  return result;
+}
+function getNumRawDataModules(ver) {
+  if (ver < MIN_VERSION || ver > MAX_VERSION)
+    throw new RangeError("Version number out of range");
+  let result = (16 * ver + 128) * ver + 64;
+  if (ver >= 2) {
+    const numAlign = Math.floor(ver / 7) + 2;
+    result -= (25 * numAlign - 10) * numAlign - 55;
+    if (ver >= 7)
+      result -= 36;
+  }
+  return result;
+}
+function getNumDataCodewords(ver, ecl) {
+  return Math.floor(getNumRawDataModules(ver) / 8) - ECC_CODEWORDS_PER_BLOCK[ecl[0]][ver] * NUM_ERROR_CORRECTION_BLOCKS[ecl[0]][ver];
+}
+function reedSolomonComputeDivisor(degree) {
+  if (degree < 1 || degree > 255)
+    throw new RangeError("Degree out of range");
+  const result = [];
+  for (let i = 0; i < degree - 1; i++)
+    result.push(0);
+  result.push(1);
+  let root = 1;
+  for (let i = 0; i < degree; i++) {
+    for (let j = 0; j < result.length; j++) {
+      result[j] = reedSolomonMultiply(result[j], root);
+      if (j + 1 < result.length)
+        result[j] ^= result[j + 1];
+    }
+    root = reedSolomonMultiply(root, 2);
+  }
+  return result;
+}
+function reedSolomonComputeRemainder(data, divisor) {
+  const result = divisor.map((_) => 0);
+  for (const b of data) {
+    const factor = b ^ result.shift();
+    result.push(0);
+    divisor.forEach((coef, i) => result[i] ^= reedSolomonMultiply(coef, factor));
+  }
+  return result;
+}
+function reedSolomonMultiply(x, y) {
+  if (x >>> 8 !== 0 || y >>> 8 !== 0)
+    throw new RangeError("Byte out of range");
+  let z = 0;
+  for (let i = 7; i >= 0; i--) {
+    z = z << 1 ^ (z >>> 7) * 285;
+    z ^= (y >>> i & 1) * x;
+  }
+  return z;
+}
+function encodeSegments(segs, ecl, minVersion = 1, maxVersion = 40, mask = -1, boostEcl = true) {
+  if (!(MIN_VERSION <= minVersion && minVersion <= maxVersion && maxVersion <= MAX_VERSION) || mask < -1 || mask > 7) {
+    throw new RangeError("Invalid value");
+  }
+  let version;
+  let dataUsedBits;
+  for (version = minVersion; ; version++) {
+    const dataCapacityBits2 = getNumDataCodewords(version, ecl) * 8;
+    const usedBits = getTotalBits(segs, version);
+    if (usedBits <= dataCapacityBits2) {
+      dataUsedBits = usedBits;
+      break;
+    }
+    if (version >= maxVersion)
+      throw new RangeError("Data too long");
+  }
+  for (const newEcl of [MEDIUM, QUARTILE, HIGH]) {
+    if (boostEcl && dataUsedBits <= getNumDataCodewords(version, newEcl) * 8)
+      ecl = newEcl;
+  }
+  const bb = [];
+  for (const seg of segs) {
+    appendBits(seg.mode[0], 4, bb);
+    appendBits(seg.numChars, numCharCountBits(seg.mode, version), bb);
+    for (const b of seg.getData())
+      bb.push(b);
+  }
+  const dataCapacityBits = getNumDataCodewords(version, ecl) * 8;
+  appendBits(0, Math.min(4, dataCapacityBits - bb.length), bb);
+  appendBits(0, (8 - bb.length % 8) % 8, bb);
+  for (let padByte = 236; bb.length < dataCapacityBits; padByte ^= 236 ^ 17)
+    appendBits(padByte, 8, bb);
+  const dataCodewords = Array.from({ length: Math.ceil(bb.length / 8) }, () => 0);
+  bb.forEach((b, i) => dataCodewords[i >>> 3] |= b << 7 - (i & 7));
+  return new QrCode(version, ecl, dataCodewords, mask);
+}
+
+function encode(data, options) {
+  const {
+    ecc = "L",
+    boostEcc = false,
+    minVersion = 1,
+    maxVersion = 40,
+    maskPattern = -1,
+    border = 1
+  } = options || {};
+  const segment = typeof data === "string" ? makeSegments(data) : Array.isArray(data) ? [makeBytes(data)] : void 0;
+  if (!segment)
+    throw new Error(`uqr only supports encoding string and binary data, but got: ${typeof data}`);
+  const qr = encodeSegments(
+    segment,
+    EccMap[ecc],
+    minVersion,
+    maxVersion,
+    maskPattern,
+    boostEcc
+  );
+  const result = addBorder({
+    version: qr.version,
+    maskPattern: qr.mask,
+    size: qr.size,
+    data: qr.modules,
+    types: qr.types
+  }, border);
+  if (options?.invert)
+    result.data = result.data.map((row) => row.map((mod) => !mod));
+  options?.onEncoded?.(result);
+  return result;
+}
+function addBorder(input, border = 1) {
+  if (!border)
+    return input;
+  const { size } = input;
+  const newSize = size + border * 2;
+  input.size = newSize;
+  input.data.forEach((row) => {
+    for (let i = 0; i < border; i++) {
+      row.unshift(false);
+      row.push(false);
+    }
+  });
+  for (let i = 0; i < border; i++) {
+    input.data.unshift(Array.from({ length: newSize }, (_) => false));
+    input.data.push(Array.from({ length: newSize }, (_) => false));
+  }
+  const b = QrCodeDataType.Border;
+  input.types.forEach((row) => {
+    for (let i = 0; i < border; i++) {
+      row.unshift(b);
+      row.push(b);
+    }
+  });
+  for (let i = 0; i < border; i++) {
+    input.types.unshift(Array.from({ length: newSize }, (_) => b));
+    input.types.push(Array.from({ length: newSize }, (_) => b));
+  }
+  return input;
+}
+return { encode, QrCodeDataType };
+})();
+const PAPER = hx('#f3eee4'); // the code's ground, Day's surface, in both themes (as built)
+const QINK = hx('#5c4110'); // the modules: a deep gold, 8.2 : 1 on the paper
+const CLEAR = 0.145; // the clearing at the heart, as a share of the code across (as built)
+const QUIET = 4; // modules of quiet border (the standard's)
+const url64 = (b) => btoa(String.fromCharCode(...b)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+function codeOf(text) {
+  const q = QR.encode(text, { ecc: 'H', border: 0 });
+  const n = q.size;
+  const eye = (x, y) => (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
+  const mid = n / 2;
+  const mods = [];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++)
+      if (q.data[y][x] && !eye(x, y) && Math.hypot(x + 0.5 - mid, y + 0.5 - mid) >= n * CLEAR + 0.35) mods.push([x, y]);
+  return { text, n, mods, eyes: [[0, 0], [n - 7, 0], [0, n - 7]] };
+}
+const sweepOf = (dx, dy) => (Math.atan2(dy, dx) + Math.PI / 2 + TAU) % TAU;
+function drawCode(g, code, cx, cy, rd, laid, m, a, rm) {
+  if (a <= 0.002) return;
+  const k = rm ? 1 : 1 - easeIO(m) * 0.985;
+  const spin = rm ? 0 : easeIO(m) * 0.6 * Math.PI;
+  const fade = a * (rm ? 1 - m : 1 - ease((m - 0.55) / 0.45));
+  if (fade <= 0.002) return;
+  const R = rd * k;
+  g.save();
+  g.translate(cx, cy); g.rotate(spin); g.scale(k, k); g.translate(-cx, -cy);
+  // the paper: laid with the code, as the brush passes
+  g.beginPath();
+  if (rm || laid >= TAU) g.arc(cx, cy, rd, 0, TAU);
+  else { g.moveTo(cx, cy); g.arc(cx, cy, rd, -Math.PI / 2, -Math.PI / 2 + laid); g.closePath(); }
+  g.fillStyle = rgba(PAPER, fade);
+  g.fill();
+  const side = (rd * Math.SQRT2 * 0.985) / (code.n + 2 * QUIET) * code.n; // the code's square, inscribed with its quiet border
+  const u = side / code.n;
+  const x0 = cx - side / 2, y0 = cy - side / 2;
+  const seen = (px, py) => (rm || laid >= TAU ? 1 : clamp((laid - sweepOf(px - cx, py - cy)) / 0.35));
+  for (const [x, y] of code.mods) {
+    const px = x0 + (x + 0.5) * u, py = y0 + (y + 0.5) * u;
+    const s = seen(px, py);
+    if (s <= 0) continue;
+    g.beginPath(); g.arc(px, py, u * 0.42, 0, TAU);
+    g.fillStyle = rgba(QINK, fade * s); g.fill();
+  }
+  for (const [ex, ey] of code.eyes) {
+    const px = x0 + ex * u, py = y0 + ey * u;
+    const s = seen(px + 3.5 * u, py + 3.5 * u);
+    if (s <= 0) continue;
+    g.fillStyle = rgba(QINK, fade * s);
+    rrB(g, px, py, 7 * u, 7 * u, u * 0.2); g.fill();
+    g.fillStyle = rgba(PAPER, fade * s);
+    rrB(g, px + u, py + u, 5 * u, 5 * u, u * 0.15); g.fill();
+    g.fillStyle = rgba(QINK, fade * s);
+    rrB(g, px + 2 * u, py + 2 * u, 3 * u, 3 * u, u * 0.2); g.fill();
+  }
+  g.restore();
+  void R;
+}
+
+// ================================================================ the walkthrough: shared pieces
+const rrB = (g, x, y, w, h, r) => { g.beginPath(); rrect(g, x, y, w, h, r); };
+const JOIN = `https://bell.healtoletgo.com/#join=192.168.1.23/8742/d-k3v9q2m7xa/${url64(Uint8Array.from({ length: 16 }, (_, i) => i))}`;
+let CODE = null;
+const code = () => CODE || (CODE = codeOf(JOIN));
+const GOLD = (ink) => mix(ink.gold, ink.dot, 0.5);
+const at2a = (at) => -Math.PI / 2 + TAU * at; // a place on the circle: from the top, clockwise, 0..1
+
+// the join's phrase: a carrier, then four strikes, each a dot of the ensō (shares of the stroke, tail to head)
+const DOTF = [0.14, 0.38, 0.62, 0.86];
+const EMERGE = 700, LAYS = 3600, GATHER = 1600, J = 560; // the light drawing out; the stroke laid; gathered back; a sound's flight
+const strikeAt = (j) => EMERGE + DOTF[j] * LAYS; // ms after the carrier
+const NET = { out: 750, wire: 220, in: 650 };
+const ENSO = new Map();
+
+/** a screen's geometry: the Devices circle, the ensō inside it, and this device's light, which is exactly the ensō's ink */
+function geo(B) {
+  const U = B.w, cx = B.x + U / 2, cy = B.y + B.h * 0.4, Re = 0.25 * U, key = Re.toFixed(2);
+  let E = ENSO.get(key);
+  if (!E) ENSO.set(key, (E = inkOf(Re, -Math.PI / 2 + FULL, FULL, DOTF.map((f) => -Math.PI / 2 + f * FULL), Re * 0.09)));
+  return { B, U, cx, cy, Rd: 0.37 * U, Re, E, r0: E.rf, rk: 0.034 * U };
+}
+/** phone-sized screens, one or two side by side, the room between them */
+function phones(w, h, n) {
+  const gap = Math.max(12, w * 0.06);
+  const pw = Math.min((w - gap) / 2, h / 2.02), ph = pw * 2.02, y = (h - ph) / 2, r = pw * 0.13;
+  if (n === 1) return [{ x: (w - pw) / 2, y, w: pw, h: ph, r }];
+  const x0 = (w - 2 * pw - gap) / 2;
+  return [{ x: x0, y, w: pw, h: ph, r }, { x: x0 + pw + gap, y, w: pw, h: ph, r }];
+}
+function bezel(g, B, ink) {
+  g.save();
+  rrB(g, B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1, B.r); g.strokeStyle = rgba(ink.lost, 0.45); g.lineWidth = 1; g.stroke();
+  rrB(g, B.x + B.w * 0.39, B.y + B.w * 0.045, B.w * 0.22, B.w * 0.055, B.w * 0.0275); g.fillStyle = rgba(ink.lost, 0.2); g.fill();
+  g.restore();
+}
+const scene = () => ({ under: [], strokes: [], ink: [], draw: [], light: [] });
+const ln = (arr, l) => { if (l) arr.push(...(Array.isArray(l) ? l : [l])); };
+/** a fingertip (the walkthrough's, not the app's): a soft ring where the screen is pressed */
+function touch(sc, ink, x, y, U, t, t0) {
+  const u = (t - t0) / 800;
+  if (u < 0 || u > 1) return;
+  sc.draw.push((g) => {
+    const a = Math.sin(Math.PI * Math.min(1, u * 1.4)) ** 0.7 * (1 - ease((u - 0.6) / 0.4)), r = U * (0.08 - 0.02 * ease(u / 0.35));
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = rgba(ink.lost, 0.12 * a); g.fill();
+    g.lineWidth = 1.4; g.strokeStyle = rgba(ink.lost, 0.65 * a); g.stroke();
+  });
+}
+/** a point of light from one place to another on a screen (a sync's leg); still, a cross-fade in place */
+function travel(sc, G, x0, y0, x1, y1, t, t0, dur, rm) {
+  const q = (t - t0) / dur;
+  if (q < 0 || q > 1) return;
+  if (rm) { sc.under.push({ x: x0, y: y0, r: G.U * 0.09, a: 0.7 * Math.sin(Math.PI * q) * (1 - q) }, { x: x1, y: y1, r: G.U * 0.09, a: 0.7 * Math.sin(Math.PI * q) * q }); return; }
+  const p = easeIO(q);
+  sc.light.push({ x: x0 + (x1 - x0) * p, y: y0 + (y1 - y0) * p, r: G.U * 0.05, a: 0.9 });
+}
+/** the breath: each side its own tempo until they are joined, then one (entrain); 0..1 */
+const OWN = [{ t0: 0, T: 3200, off: 0 }, { t0: 0, T: 2800, off: 2.3 }];
+function breath(t, side, conf, rm) {
+  if (rm) return { b: 0.5, lock: conf === undefined ? 0 : clamp((t - conf) / 5200), φ: 0, T: 2600 };
+  const r = entrainPhase(t, OWN[side], OWN, conf ?? Infinity, 2600);
+  return { b: 0.5 - 0.5 * Math.cos(r.φ), lock: r.lock, φ: r.φ, T: r.T };
+}
+
+/**
+ * Devices: the circle the brush lays, this device's light at its centre, a mark for each device it knows, and Apple Health at the foot.
+ * o: { open (when the brush turns, finding), fade (0..1: the circle recedes while the light acts), centre (false: the light is drawn
+ *      by the caller), b (the light's breath), warmC, greyC, marks: [{ at, w (weight: faint 0.35, full 1), warm, flash, grey, laid, swell }] }
+ */
+function devices(sc, G, t, ink, rm, o = {}) {
+  const open = o.open ?? -1e9, p = rm ? clamp((t - open) / 300) : easeIO((t - open) / 1500), fade = o.fade ?? 0;
+  if (p > 0) sc.strokes.push({ cx: G.cx, cy: G.cy, R: G.Rd, U: (G.Rd / 0.36) * 0.45, head: at2a(0) + FULL * p, trail: FULL * p,
+    c: mix(ink.ink, ink.gold, 0.35), a: 0.3 * (1 - 0.65 * fade), t, stir: 0.05, warm: 0, rm });
+  for (const m of o.marks || []) {
+    // laid as the brush passes its place (or at m.laid): the lay verb, 160 ms
+    const lay = m.laid !== undefined ? (rm ? ease((t - m.laid) / 250) : ease((t - m.laid) / 160)) : rm ? ease((t - open) / 250) : ease(((p * FULL) / TAU - m.at) / 0.035);
+    if (lay <= 0) continue;
+    const [x, y] = ringAt(G.cx, G.cy, G.Rd, at2a(m.at));
+    const wt = (m.w ?? 1) * (1 - 0.55 * fade) * (rm ? lay : 1), warm = (m.warm ?? 0) * (1 - 0.4 * fade), sw = m.swell ? swellOf(t, 3200, rm) : 0;
+    sc.ink.push(body(ink, x, y, G.rk * (rm ? 1 : lay) * (1 + 0.08 * sw), { warm, weight: wt, flash: m.flash ?? 0, grey: m.grey ?? 0 }));
+    if (warm > 0.01) sc.under.push({ x, y, r: G.U * 0.085, a: 0.5 * warm * wt, grey: m.grey ?? 0 });
+  }
+  if (o.centre !== false) {
+    const b = o.b ?? swellOf(t, 3200, rm), w = o.warmC ?? 1, gr = o.greyC ?? 0;
+    sc.under.push(litLight(G.cx, G.cy, G.r0, w * (1 - 0.8 * gr), b, gr));
+    sc.ink.push({ x: G.cx, y: G.cy, q: (G.r0 * (1 + 0.035 * b)) ** 2, c: mix(GOLD(ink), ink.lost, gr), a: 1, w: 0.6 * (1 - gr) });
+  }
+}
+const markXY = (G, at) => ringAt(G.cx, G.cy, G.Rd, at2a(at));
+
+/**
+ * The light as the join's ink, u ms after the carrier. Round, it is this device's light. Struck, it draws out to the top of the ensō
+ * and becomes the brush head, laying the stroke as it turns; each strike pinches a dot from it. Played, it gathers back by surface
+ * tension, the exact inverse, into its round body. Ink is conserved throughout: stroke, dots and head are always the light's ink.
+ * o: { keep (the ensō stays laid), late (ms between the phrase's end and the gather), dot(j, since) → body options, a, grey, rm }
+ */
+function joinInk(G, ink, u, o = {}) {
+  const E = G.E, cx = G.cx, cy = G.cy, A = o.a ?? 1, gr = o.grey ?? 0, c = mix(GOLD(ink), ink.lost, gr), src = [];
+  const e = clamp(u / EMERGE), s = clamp((u - EMERGE) / LAYS), m = o.keep ? 0 : clamp((u - EMERGE - LAYS - (o.late ?? 200)) / GATHER);
+  const round = (k = 1) => ({ x: cx, y: cy, q: E.rf ** 2 * k, c, a: A, w: 0.6 * (1 - gr) });
+  const bead = (x, y, q, a = A) => ({ x, y, q, c, a, w: 0.5 * (1 - gr) });
+  const dotBody = (j, x, y, k = 1) => body(ink, x, y, Math.sqrt(E.dots[j].q * k), { warm: 1, grey: gr, weight: A, ...(o.dot ? o.dot(j, u - strikeAt(j)) : {}) });
+  if (u <= 0 || m >= 1) return [round()];
+  if (o.rm) {
+    // still: the ensō fades in where the light was, each dot as it is struck, and fades back out into the light
+    const x = m > 0 ? 1 - ease(m / 0.7) : ease(u / (EMERGE + 500));
+    src.push({ ...round(), a: A * (1 - x) });
+    for (const sm of E.samples) src.push(bead(cx + Math.cos(sm.a) * E.R, cy + Math.sin(sm.a) * E.R, sm.q, A * x));
+    E.dots.forEach((d, j) => { if (u >= strikeAt(j)) { const b = dotBody(j, cx + Math.cos(d.a) * E.R, cy + Math.sin(d.a) * E.R); b.a *= x; src.push(b); } });
+    return src;
+  }
+  if (m > 0) {
+    // gather: the stroke beads toward its dots as the ring flows in and turns; near the end the beads run into one drop
+    const drift = easeIO(clamp(m / 0.75)) * 0.85, rho = E.R * (1 - easeIO(clamp((m - 0.18) / 0.72))), spin = 0.35 * Math.PI * easeIO(m);
+    const merge = easeIO(clamp((m - 0.5) / 0.5));
+    for (const sm of E.samples) {
+      const a = sm.a + wrapA(E.dots[sm.near].a - sm.a) * drift + spin;
+      src.push(bead(cx + Math.cos(a) * rho, cy + Math.sin(a) * rho, sm.q * (1 - merge)));
+    }
+    E.dots.forEach((d, j) => src.push(dotBody(j, cx + Math.cos(d.a + spin) * rho, cy + Math.sin(d.a + spin) * rho, 1 - merge)));
+    if (merge > 0) src.push(round(merge));
+    return src;
+  }
+  // unrolling: what is laid stays on the ring; the rest is the head, a drop drawn round by the brush
+  const a0 = -Math.PI / 2, ah = a0 + s * FULL;
+  let qh = 0;
+  for (const sm of E.samples) {
+    if (e >= 1 && (sm.a - a0) / FULL <= s) src.push(bead(cx + Math.cos(sm.a) * E.R, cy + Math.sin(sm.a) * E.R, sm.q));
+    else qh += sm.q;
+  }
+  E.dots.forEach((d, j) => { if (e >= 1 && DOTF[j] <= s) src.push(dotBody(j, cx + Math.cos(d.a) * E.R, cy + Math.sin(d.a) * E.R)); else qh += d.q; });
+  if (e < 1) {
+    // the light draws out toward the top: a neck of surface tension between what stays and what leaves
+    const k = easeIO(e), tx = cx, ty = cy - E.R * k;
+    src.push({ ...round(), q: qh * (1 - k) }, { ...round(), x: tx, y: ty, q: qh * k });
+  } else src.push({ ...round(), x: cx + Math.cos(ah) * E.R, y: cy + Math.sin(ah) * E.R, q: qh });
+  return src;
+}
+/** where the head of the phrase is, u ms after the carrier (for the sound to leave from) */
+function headXY(G, u) {
+  const e = clamp(u / EMERGE), s = clamp((u - EMERGE) / LAYS);
+  if (e < 1) return [G.cx, G.cy - G.E.R * easeIO(e)];
+  return ringAt(G.cx, G.cy, G.E.R, -Math.PI / 2 + s * FULL);
+}
+const dotXY = (G, j) => ringAt(G.cx, G.cy, G.E.R, G.E.dots[j].a);
+/** a curious body, drawn over the field; a: how far it has taken over from the round light */
+function curious(sc, G, cw, t, ink, rm, a, toward) {
+  if (a <= 0.002) return;
+  sc.draw.push((g) => drawCurious(g, cw, t, G.cx, G.cy, G.r0, G.r0, ink, rm, a, { c: GOLD(ink) }));
+  void toward;
+}
+/** a sound from one screen to the other: the spark leaves over the first half of its flight and lands over the second */
+function sound(scA, scB, A, B, GA, x0, y0, x1, y1, t, t0, rm, unheard) {
+  if (rm) return;
+  const u = (t - t0) / J;
+  if (u < 0 || u > 1.05) return;
+  ln(scA.light, spark(x0, y0, A.x + A.w + GA.U * 0.06, y0, u / 0.5, GA.U * 0.045));
+  if (!unheard) ln(scB.light, spark(B.x - GA.U * 0.06, y1, x1, y1, (u - 0.5) / 0.5, GA.U * 0.045)); // out of earshot, it never arrives
+}
+/** joined: the shared breath's crests bloom, and the glints, from the shared seed and clock, are the same on both */
+function joinedLight(sc, G, t, br, rm, a = 1) {
+  if (br.lock <= 0) return;
+  if (!rm) ln(sc.under, bloomLight(G.cx, G.cy, G.r0 * 1.2, G.r0 * 4, crestQ(br.φ, br.T), false, 0.6 * br.lock * a));
+  ln(sc.light, glints(G.cx, G.cy, G.r0, t, br.lock * a));
+}
+/** the round light, drawn as ink with its light under it */
+function light(sc, G, ink, b, o = {}) {
+  const gr = o.grey ?? 0, a = o.a ?? 1;
+  sc.under.push(litLight(G.cx, G.cy, G.r0, (o.warm ?? 1) * (1 - 0.8 * gr) * a, b, gr));
+  sc.ink.push({ x: G.cx, y: G.cy, q: (G.r0 * (1 + 0.035 * b)) ** 2, c: mix(GOLD(ink), ink.lost, gr), a, w: 0.6 * (1 - gr) });
+}
+/** a network leg on a screen */
+const netOut = (sc, G, t, t0, rm, a = 1) => ln(sc.light, netLight(G.cx, G.cy, G.r0 * 1.2, (t - t0) / NET.out, true, G.B, G.U, rm, a));
+const netIn = (sc, G, t, t0, rm, a = 1) => ln(sc.light, netLight(G.cx, G.cy, G.r0 * 1.1, (t - t0) / NET.in, false, G.B, G.U, rm, a));
+const arrive = (t0) => t0 + NET.out + NET.wire + NET.in; // a send at t0 lands then
+
+// this device's circle (an iPhone): MacBook Pro found, iPad known but not here, Apple Health on
+const MINE = [{ at: 0.86, warm: 1 }, { at: 0.64, warm: 0 }, { at: 0.5, warm: 0.6 }];
+
+// ================================================================ the paths
+const PATHS = [];
+
+// ---------------------------------------------------------------- Devices: one place to start
+PATHS.push({
+  key: 'devices', n: 1, title: 'Devices, the one place', screens: 1,
+  intro: 'Everything connected is on one circle. This device is the light at its centre; its devices are marks, each where the brush laid it.',
+  ends: { only: { L: 9800, steps: [
+    [0, 'Devices opens: this device is the light at the centre, and the brush turns once, finding, laying a mark for each device it knows.'],
+    [2300, 'MacBook Pro is found on the network: its mark warms. iPad is known but not here: its mark is ink, unlit.'],
+    [3600, 'A device found nearby that is not yet yours is laid faint, where it would go.'],
+    [5000, 'A sync: light goes out to MacBook Pro and comes back, and each blooms as it arrives. It is routine, so nothing is said.'],
+    [7200, 'A session is kept: light goes out to Apple Health, at the foot, and stays there. Nothing comes back.'],
+  ] } },
+  draw(g, w, h, t, ink, rm) {
+    const [B] = phones(w, h, 1), G = geo(B), sc = scene();
+    const found = ease((t - 2300) / 800), near = 3600;
+    devices(sc, G, t, ink, rm, { open: 300, marks: [
+      { at: 0.86, warm: found, flash: rm ? 0 : 0.4 * Math.sin(Math.PI * clamp((t - 2300) / 500)) },
+      { at: 0.64 }, { at: 0.5, warm: 0.6 }, { at: 0.25, w: 0.35, laid: near, swell: true }] });
+    const [mx, my] = markXY(G, 0.86), [hx2, hy] = markXY(G, 0.5);
+    travel(sc, G, G.cx, G.cy, mx, my, t, 5000, 600, rm);
+    ln(sc.under, bloomLight(mx, my, G.rk, G.U * 0.12, (t - 5600) / 1100, rm));
+    travel(sc, G, mx, my, G.cx, G.cy, t, 5800, 600, rm);
+    ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 6400) / 1100, rm, 0.7));
+    travel(sc, G, G.cx, G.cy, hx2, hy, t, 7200, 650, rm);
+    ln(sc.under, bloomLight(hx2, hy, G.rk, G.U * 0.12, (t - 7850) / 1100, rm));
+    if (t > 7850) sc.under.push({ x: hx2, y: hy, r: G.U * 0.09, a: 0.35 * ease((t - 7850) / 600) });
+    paint(g, B, ink, sc); bezel(g, B, ink);
+  },
+});
+
+// ---------------------------------------------------------------- Nearby: one press joins a device found on the network
+const NB = (() => {
+  const press = 2000, send = 2250, land = arrive(send), reply = land + 200, back = arrive(reply);
+  return { press, send, land, reply, back, conf: back, done: back + 5200 + 300 };
+})();
+const cwNear = { ch: 5, start: NB.send + NET.out, done: NB.reply, land: NB.back, toward: 0 };
+const cwNearNo = { ch: 5, start: NB.send + NET.out, done: NB.reply, land: Infinity, fail: NB.back, toward: 0 };
+PATHS.push({
+  key: 'nearby', n: 2, title: 'Nearby', screens: 2,
+  intro: 'A device found on the network that is not yet yours is already on the circle, faint. One press on it joins it: this device sends, waits curious, and is glad when the answer lands.',
+  ends: {
+    joined: { label: 'Joined', L: NB.done + 2600, steps: [
+      [0, 'Both open on Devices. Each finds the other on the network and lays it faint, where it would go.'],
+      [NB.press, 'One press on the faint mark: this device sends, a ring out past every edge.'],
+      [NB.send + NET.out, 'It waits, curious, turned toward the mark.'],
+      [NB.land, 'iPad mini receives: light closes in from every edge, and its light blooms. It lays this device\'s mark full and answers.'],
+      [NB.back, 'The answer lands: glad, a bloom and a small swell, and the faint mark is laid full.'],
+      [NB.back + 900, 'Their swells pull into one breath, and their glints match: one drawing.'],
+      [NB.done, 'Each mark is lit on its Devices. “iPad mini joined.”'],
+    ] },
+    refused: { label: 'Refused', L: NB.back + 4200, steps: [
+      [0, 'Both open on Devices. Each finds the other on the network and lays it faint, where it would go.'],
+      [NB.press, 'One press on the faint mark: this device sends, a ring out past every edge.'],
+      [NB.send + NET.out, 'It waits, curious, turned toward the mark.'],
+      [NB.land, 'iPad mini receives, and answers no.'],
+      [NB.back, 'The no lands: the wait greys. “Could not join: each of these already syncs with other devices.”'],
+      [NB.back + 1500, 'The light warms again. The mark stays faint, nearby but not yours.'],
+    ] },
+  },
+  draw(g, w, h, t, ink, rm, end) {
+    const [A, B] = phones(w, h, 2), GA = geo(A), GB = geo(B), a = scene(), b = scene(), ok = end === 'joined';
+    const conf = ok ? NB.back : undefined, bA = breath(t, 0, conf, rm), bB = breath(t, 1, conf, rm);
+    const cw = ok ? cwNear : cwNearNo;
+    const cur = t < cw.start ? 0 : ease((t - cw.start) / 400) * (ok ? 1 - gladHand(cw, t) : 1 - ease((t - NB.back - 1500) / 900));
+    const grey = ok ? 0 : ease((t - NB.back) / 600) * (1 - ease((t - NB.back - 1500) / 1200));
+    // this device: the faint mark at the circle's east, toward the room
+    const full = ok ? ease((t - NB.back) / 400) : 0;
+    devices(a, GA, t, ink, rm, { open: 0, centre: false, fade: 0.5 * cur, marks: [...MINE,
+      { at: 0.25, w: 0.35 + 0.65 * full, warm: ok ? ease((t - NB.done) / 800) : 0, flash: rm ? 0 : 0.6 * Math.sin(Math.PI * clamp((t - NB.back) / 500)), swell: true }] });
+    light(a, GA, ink, bA.b, { a: 1 - cur, grey });
+    curious(a, GA, cw, t, ink, rm, cur);
+    const [mx, my] = markXY(GA, 0.25);
+    touch(a, ink, mx, my, GA.U, t, NB.press);
+    netOut(a, GA, t, NB.send, rm);
+    netIn(a, GA, t, NB.back - NET.in, rm, ok ? 1 : 0.6);
+    ln(a.under, bloomLight(GA.cx, GA.cy, GA.r0, GA.U * 0.16, (t - NB.back) / 1100, rm, ok ? 1 : 0));
+    if (ok) { joinedLight(a, GA, t, bA, rm); ln(a.under, bloomLight(mx, my, GA.rk, GA.U * 0.12, (t - NB.done) / 1100, rm)); }
+    // iPad mini: this device is faint at its west
+    const fullB = ease((t - NB.land) / 400);
+    devices(b, GB, t, ink, rm, { open: 0, centre: false, marks: [{ at: 0.75, w: ok ? 0.35 + 0.65 * fullB : 0.35, warm: ok ? ease((t - NB.done) / 800) : 0, swell: true }] });
+    light(b, GB, ink, bB.b, { grey: ok ? 0 : ease((t - NB.back) / 600) * (1 - ease((t - NB.back - 1500) / 1200)) });
+    netIn(b, GB, t, NB.land - NET.in, rm);
+    ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.16, (t - NB.land) / 1100, rm));
+    netOut(b, GB, t, NB.reply, rm, ok ? 1 : 0.6);
+    if (ok) { joinedLight(b, GB, t, bB, rm); const [nx, ny] = markXY(GB, 0.75); ln(b.under, bloomLight(nx, ny, GB.rk, GB.U * 0.12, (t - NB.done) / 1100, rm)); }
+    paint(g, A, ink, a); bezel(g, A, ink); paint(g, B, ink, b); bezel(g, B, ink);
+  },
+});
+
+// ---------------------------------------------------------------- By sound: the light unrolls into the ensō and plays it
+const SD = (() => {
+  const press = 900, C = 1500, heard = C + J, endS = C + EMERGE + LAYS, roundS = endS + 200 + GATHER;
+  const endL = heard + EMERGE + LAYS, spiral = endL + 150, glow = spiral + 4 * 55, roundL = endL + 1300 + GATHER;
+  const reply = roundL + 150, landS = arrive(reply), confirm = landS + 850, landL = arrive(confirm);
+  const home = landL + 5200 + 300;
+  return { press, C, heard, endS, roundS, endL, spiral, glow, roundL, reply, landS, confirm, landL, home,
+    C2: 12400, keep: 12400 + EMERGE + LAYS + 250 };
+})();
+const cwListen = { ch: 3, start: 0, done: SD.C, land: SD.heard, toward: Math.PI };
+const cwListenOn = { ch: 3, start: 0, done: 26000, land: Infinity, toward: Math.PI };
+const cwSendWait = { ch: 5, start: SD.roundS, done: SD.reply, land: SD.landS, toward: 0 };
+const cwSendNo = { ch: 5, start: SD.roundS, done: SD.reply, land: Infinity, fail: SD.landS, toward: 0 };
+const cwSendNone = { ch: 5, start: SD.roundS, done: 10200, land: Infinity, fail: 10600, toward: 0 };
+const cwAnswerWait = { ch: 7, start: SD.reply + NET.out, done: SD.confirm, land: SD.landL, toward: Math.PI };
+const cwAnswerNo = { ch: 7, start: SD.reply + NET.out, done: SD.landS + 300, land: Infinity, fail: arrive(SD.landS + 300), toward: Math.PI };
+PATHS.push({
+  key: 'sound', n: 3, title: 'By sound', screens: 2,
+  intro: 'For a device that is not found nearby. A press on the light asks: the light unrolls into the ensō as it plays the phrase, a line of strikes in time, and the listener lays each strike in order as it hears it, matches the phrase, and gathers back to its circle.',
+  ends: {
+    joined: { label: 'Joined', L: SD.home + 2700, steps: [
+      [0, 'This device\'s light is at the centre of Devices. The other device, not found nearby, listens: a curious blob.'],
+      [SD.press, 'A press on the light asks to join a device not shown: the circle recedes.'],
+      [SD.C, 'The bowl strikes, the carrier: the light draws out to the top of the ensō, its brush head, and the sound crosses the room.'],
+      [SD.heard, 'The listener hears the carrier: glad for a moment, it unrolls into its own ensō, the brush pulling out of its body.'],
+      [SD.C + strikeAt(0), 'Each strike pinches a dot from the stroke, and the listener lays each one, in order, as it is heard.'],
+      [SD.endS + 200, 'The phrase is played: the ensō gathers back into its round body, and waits, curious.'],
+      [SD.spiral, 'The listener matches the phrase: its dots bloom in turn, the ring glows once, and it gathers back to its natural circle.'],
+      [SD.reply, 'It answers over the network, then waits, curious, for the call back.'],
+      [SD.landS, 'The answer lands: glad. This device sends back.'],
+      [SD.landL, 'The listener is glad, and their swells pull into one breath.'],
+      [SD.home, 'The circle returns, and each lays the other\'s mark, lit. “Safari on Mac joined.”'],
+    ] },
+    refused: { label: 'Refused', L: SD.landS + 5600, steps: [
+      [0, 'This device\'s light is at the centre of Devices. The other device, not found nearby, listens: a curious blob.'],
+      [SD.press, 'A press on the light asks to join a device not shown: the circle recedes.'],
+      [SD.C, 'The light unrolls into the ensō as it plays the phrase.'],
+      [SD.heard, 'The listener hears it, unrolls, and lays each strike in order.'],
+      [SD.spiral, 'It matches the phrase, gathers back, and answers over the network.'],
+      [SD.landS, 'This device must say no: its wait greys, and the no goes back. “Could not join: each of these already syncs with other devices.”'],
+      [SD.landS + 2600, 'Each light warms again in its circle, and no mark is laid.'],
+    ] },
+    unheard: { label: 'Nothing heard', L: SD.keep + 3600, next: 'qr', steps: [
+      [0, 'This device\'s light is at the centre of Devices. The other device, out of earshot, listens: a curious blob.'],
+      [SD.press, 'A press on the light asks to join a device not shown: the circle recedes.'],
+      [SD.C, 'The light unrolls into the ensō as it plays the phrase. Nothing on the other side hears it.'],
+      [SD.endS + 200, 'Played: it gathers back into its round body, and waits, curious.'],
+      [10600, 'Nothing comes back: the wait greys.'],
+      [SD.C2, 'A second try: the same phrase.'],
+      [SD.keep, 'Still nothing heard: the ensō stays, and the brush lays the QR code quietly inside it.'],
+    ] },
+  },
+  draw(g, w, h, t, ink, rm, end) {
+    const [A, B] = phones(w, h, 2), GA = geo(A), GB = geo(B), a = scene(), b = scene();
+    const ok = end === 'joined', no = end === 'refused', none = end === 'unheard';
+    const conf = ok ? SD.landL : undefined, bA = breath(t, 0, conf, rm), bB = breath(t, 1, conf, rm);
+    // ---- this device: it plays
+    const home = ok ? ease((t - SD.home) / 1200) : no ? ease((t - SD.landS - 2600) / 1200) : 0;
+    const fadeA = ease((t - SD.press) / 600) * (1 - home);
+    devices(a, GA, t, ink, rm, { centre: false, fade: fadeA, marks: ok ? [...MINE, { at: 0.25, laid: SD.home + 400, warm: 1, flash: rm ? 0 : 0.5 * (1 - ease((t - SD.home - 400) / 500)) }] : MINE });
+    touch(a, ink, GA.cx, GA.cy, GA.U, t, SD.press);
+    const C = none && t >= SD.C2 - 400 ? SD.C2 : SD.C, u = t - C;
+    const cw = ok ? cwSendWait : no ? cwSendNo : cwSendNone;
+    let cur = t < cw.start ? 0 : ease((t - cw.start) / 400);
+    if (ok) cur *= 1 - gladHand(cw, t);
+    if (no) cur *= 1 - ease((t - SD.landS - 2600) / 1000);
+    if (none) cur *= 1 - ease((t - (SD.C2 - 700)) / 600);
+    const greyA = no ? ease((t - SD.landS) / 600) * (1 - ease((t - SD.landS - 2600) / 1400)) : none ? ease((t - 10600) / 700) * (1 - ease((t - (SD.C2 - 700)) / 600)) : 0;
+    const keep = none && C === SD.C2;
+    if (cur < 1) {
+      const src = joinInk(GA, ink, u, { rm, keep, a: 1 - cur, grey: greyA });
+      a.ink.push(...src);
+      const round = u <= 0 || (!keep && u >= EMERGE + LAYS + 200 + GATHER);
+      if (round) a.under.push(litLight(GA.cx, GA.cy, GA.r0, (1 - cur) * (1 - 0.8 * greyA), bA.b, greyA));
+    }
+    curious(a, GA, cw, t, ink, rm, cur);
+    // the carrier and the strikes: a wave out of the head, and the sound toward the other device
+    for (const c0 of none ? [SD.C, SD.C2] : [SD.C]) {
+      const hs = [[-1, c0], ...DOTF.map((_, j) => [j, c0 + strikeAt(j)])];
+      for (const [j, ts] of hs) {
+        const [x0, y0] = j < 0 ? [GA.cx, GA.cy] : dotXY(GA, j);
+        ln(a.under, waveLight(x0, y0, GA.U, (t - ts) / 700, rm));
+        ln(a.under, bloomLight(x0, y0, GA.r0 * (j < 0 ? 1 : 0.3), GA.U * 0.1, (t - ts) / 1100, rm, j < 0 ? 0.8 : 0.6));
+        const [x1, y1] = j < 0 ? [GB.cx, GB.cy] : dotXY(GB, j);
+        sound(a, b, A, B, GA, x0, y0, x1, y1, t, ts, rm, none);
+      }
+    }
+    if (keep) {
+      const laid = rm ? (t >= SD.keep ? TAU : 0) : TAU * easeIO((t - SD.keep) / 1500);
+      const rd = GA.Re * 0.8;
+      a.draw.push((g) => drawCode(g, code(), GA.cx, GA.cy, rd, laid, 0, 1, rm));
+      if (laid > 0) a.light.push({ x: GA.cx, y: GA.cy, r: GA.r0 * 1.1, a: 0.7 * clamp(laid / TAU) });
+    }
+    if (ok) {
+      netIn(a, GA, t, SD.landS - NET.in, rm);
+      netOut(a, GA, t, SD.confirm, rm);
+      joinedLight(a, GA, t, bA, rm);
+      const [nx, ny] = markXY(GA, 0.25);
+      ln(a.under, bloomLight(nx, ny, GA.rk, GA.U * 0.12, (t - SD.home - 400) / 1100, rm));
+    }
+    if (no) { netIn(a, GA, t, SD.landS - NET.in, rm, 0.6); netOut(a, GA, t, SD.landS + 300, rm, 0.5); }
+    // ---- the other device: it listens
+    devices(b, GB, t, ink, rm, { centre: false, fade: 1 - (ok ? home : no ? ease((t - SD.landS - 2600) / 1200) : 0),
+      marks: ok ? [{ at: 0.75, laid: SD.home + 400, warm: 1, flash: rm ? 0 : 0.5 * (1 - ease((t - SD.home - 400) / 500)) }] : [] });
+    if (none) curious(b, GB, cwListenOn, t, ink, rm, 1);
+    else {
+      const uL = t - SD.heard, lateL = SD.roundL - GATHER - (SD.heard + EMERGE + LAYS);
+      const cw2 = ok ? cwAnswerWait : cwAnswerNo;
+      const curL = (1 - ease((t - SD.heard) / 350)) + (t < cw2.start ? 0 : ease((t - cw2.start) / 400) * (ok ? 1 - gladHand(cw2, t) : 1 - ease((t - SD.landS - 2600) / 1000)));
+      const greyB = no ? ease((t - cw2.fail) / 600) * (1 - ease((t - SD.landS - 2600) / 1400)) : 0;
+      if (t < SD.heard + 400) curious(b, GB, cwListen, t, ink, rm, 1 - ease((t - SD.heard) / 350));
+      else curious(b, GB, cw2, t, ink, rm, curL);
+      if (t >= SD.heard && curL < 1) {
+        const src = joinInk(GB, ink, uL, { rm, late: lateL, a: 1 - curL, grey: greyB, dot: (j, since) => ({ flash: rm ? 0 : 0.6 * (1 - ease(since / 450)) }) });
+        b.ink.push(...src);
+        const round = uL >= EMERGE + LAYS + lateL + GATHER;
+        if (round) b.under.push(litLight(GB.cx, GB.cy, GB.r0, (1 - curL) * (1 - 0.8 * greyB), bB.b, greyB));
+      }
+      ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.14, (t - SD.heard) / 1100, rm, 0.8));
+      // heard: each dot is a small receive; matched: the spiral, then the ring glows once
+      DOTF.forEach((_, j) => {
+        const [x, y] = dotXY(GB, j);
+        ln(b.under, bloomLight(x, y, GB.E.rd, GB.U * 0.06, (t - SD.C - strikeAt(j) - J) / 900, rm, 0.6));
+        ln(b.under, bloomLight(x, y, GB.E.rd, GB.U * 0.12, (t - SD.spiral - j * SPIRAL) / 1100, rm));
+      });
+      const q = (t - SD.glow) / 900;
+      if (q > 0 && q < 1) b.under.push({ x: GB.cx, y: GB.cy, r: GB.Re, ring: GB.U * 0.04, a: 0.45 * Math.sin(Math.PI * q) });
+      netOut(b, GB, t, SD.reply, rm);
+      if (ok) { netIn(b, GB, t, SD.landL - NET.in, rm); ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.16, (t - SD.landL) / 1100, rm)); joinedLight(b, GB, t, bB, rm);
+        const [nx, ny] = markXY(GB, 0.75); ln(b.under, bloomLight(nx, ny, GB.rk, GB.U * 0.12, (t - SD.home - 400) / 1100, rm)); }
+      if (no) netIn(b, GB, t, cw2.fail - NET.in, rm, 0.5);
+    }
+    paint(g, A, ink, a); bezel(g, A, ink); paint(g, B, ink, b); bezel(g, B, ink);
+  },
+});
+
+// ---------------------------------------------------------------- The QR code: inside the same ensō, read by a camera
+const QT = (() => {
+  const press = 900, cam = 1200, seen = 1700, read = 2700, readEnd = read + GATHER, send = readEnd + 200, landA = arrive(send);
+  const gathA = landA + GATHER, confirm = gathA + 150, landB = arrive(confirm), home = landB + 5200 + 300;
+  return { press, cam, seen, read, readEnd, send, landA, gathA, confirm, landB, home, noBack: landA + 300, fresh: landA + 2200 };
+})();
+const cwScan = { ch: 7, start: QT.send + NET.out, done: QT.confirm, land: QT.landB, toward: Math.PI };
+const cwScanNo = { ch: 7, start: QT.send + NET.out, done: QT.noBack, land: Infinity, fail: arrive(QT.noBack), toward: Math.PI };
+PATHS.push({
+  key: 'qr', n: 4, title: 'The QR code', screens: 2,
+  intro: 'When nothing is heard, or there is no microphone, the code is already waiting inside the same ensō. Another device\'s camera reads it; the code gathers into that device\'s light, and the dance is the same.',
+  ends: {
+    joined: { label: 'Joined', L: QT.home + 2700, steps: [
+      [0, 'The QR code waits inside the ensō, the light at its heart.'],
+      [QT.press, 'On the other device, a press on its own light opens the camera: Scan.'],
+      [QT.seen, 'The code comes into view, inside the finder\'s ring.'],
+      [QT.read, 'Read: the code gathers into the other device\'s light.'],
+      [QT.send, 'It sends over the network, then waits, curious.'],
+      [QT.landA, 'It lands: the code and its ensō gather into this device\'s light. Glad.'],
+      [QT.confirm, 'This device sends back; the other is glad, and their swells pull into one breath.'],
+      [QT.home, 'The circle returns, and each lays the other\'s mark, lit. “iPhone joined.”'],
+    ] },
+    refused: { label: 'Refused', L: QT.fresh + 3400, steps: [
+      [0, 'The QR code waits inside the ensō, the light at its heart.'],
+      [QT.press, 'On the other device, a press on its own light opens the camera: Scan.'],
+      [QT.read, 'Read: the code gathers into the other device\'s light, and it sends.'],
+      [QT.landA, 'The answer is no: the ensō greys and the code dries. “Could not join: each of these already syncs with other devices.”'],
+      [QT.fresh, 'The token was used, so the brush lays a fresh code in the ensō, which warms again.'],
+    ] },
+  },
+  draw(g, w, h, t, ink, rm, end) {
+    const [A, B] = phones(w, h, 2), GA = geo(A), GB = geo(B), a = scene(), b = scene(), ok = end === 'joined';
+    const conf = ok ? QT.landB : undefined, bA = breath(t, 0, conf, rm), bB = breath(t, 1, conf, rm);
+    const home = ok ? ease((t - QT.home) / 1200) : 0;
+    // ---- this device: the ensō with the code inside, as the sound path left it
+    devices(a, GA, t, ink, rm, { centre: false, fade: 1 - home, marks: ok ? [...MINE, { at: 0.25, laid: QT.home + 400, warm: 1, flash: rm ? 0 : 0.5 * (1 - ease((t - QT.home - 400) / 500)) }] : MINE });
+    const greyA = ok ? 0 : ease((t - QT.landA) / 600) * (1 - ease((t - QT.fresh) / 1200));
+    const m = ok ? clamp((t - QT.landA) / GATHER) : 0;
+    if (!(ok && m >= 1)) a.ink.push(...joinInk(GA, ink, ok && m > 0 ? EMERGE + LAYS + 200 + m * GATHER : 99999, { rm, keep: !(ok && m > 0), grey: greyA }));
+    const rd = GA.Re * 0.8;
+    if (ok) a.draw.push((g) => drawCode(g, code(), GA.cx, GA.cy, rd, TAU, m, 1, rm));
+    else {
+      const dry = ease((t - QT.landA - 600) / 900), laid = rm ? (t >= QT.fresh ? TAU : 0) : TAU * easeIO((t - QT.fresh) / 1500);
+      a.draw.push((g) => {
+        if (t < QT.fresh) { drawCode(g, code(), GA.cx, GA.cy, rd, TAU, 0, 1 - dry, rm); if (greyA > 0) { g.beginPath(); g.arc(GA.cx, GA.cy, rd, 0, TAU); g.fillStyle = rgba(ink.lost, 0.35 * greyA * (1 - dry)); g.fill(); } }
+        else drawCode(g, code(), GA.cx, GA.cy, rd, laid, 0, 1, rm);
+      });
+    }
+    a.light.push({ x: GA.cx, y: GA.cy, r: GA.r0 * 1.1, a: 0.7 * (1 - m) * (1 - greyA) });
+    if (ok && m >= 1) light(a, GA, ink, bA.b); else if (ok) a.under.push(litLight(GA.cx, GA.cy, GA.r0, 0.5 + 0.5 * m, bA.b));
+    netIn(a, GA, t, QT.landA - NET.in, rm, ok ? 1 : 0.6);
+    if (ok) {
+      ln(a.under, bloomLight(GA.cx, GA.cy, GA.r0, GA.U * 0.16, (t - QT.gathA) / 1100, rm));
+      netOut(a, GA, t, QT.confirm, rm); joinedLight(a, GA, t, bA, rm);
+      const [nx, ny] = markXY(GA, 0.25); ln(a.under, bloomLight(nx, ny, GA.rk, GA.U * 0.12, (t - QT.home - 400) / 1100, rm));
+    } else netOut(a, GA, t, QT.noBack, rm, 0.5);
+    // ---- the other device (an iPhone): its own circle, then the camera
+    const camA = ease((t - QT.cam) / 500) * (1 - ease((t - QT.readEnd) / 500));
+    devices(b, GB, t, ink, rm, { centre: false, fade: 1 - home, marks: ok ? [{ at: 0.75, laid: QT.home + 400, warm: 1, flash: rm ? 0 : 0.5 * (1 - ease((t - QT.home - 400) / 500)) }] : [] });
+    const mB = clamp((t - QT.read) / GATHER);
+    const cw = ok ? cwScan : cwScanNo;
+    const cur = t < cw.start ? 0 : ease((t - cw.start) / 400) * (ok ? 1 - gladHand(cw, t) : 1 - ease((t - QT.fresh) / 1000));
+    const greyB = ok ? 0 : ease((t - cw.fail) / 600) * (1 - ease((t - QT.fresh) / 1400));
+    touch(b, ink, GB.cx, GB.cy, GB.U, t, QT.press);
+    b.draw.push((g) => {
+      if (camA > 0.002) {
+        // the camera: the room, dim, with the other screen's code in it, and the finder's ring
+        const k = 0.9 + 0.1 * ease((t - QT.seen) / 800), seen = ease((t - QT.seen) / 700) * (1 - ease((mB - 0.55) / 0.45));
+        g.save(); rrB(g, GB.B.x, GB.B.y, GB.B.w, GB.B.h, GB.B.r); g.clip();
+        g.fillStyle = rgba(mix(ink.ground, [24, 27, 22], 0.82), camA); g.fillRect(GB.B.x, GB.B.y, GB.B.w, GB.B.h);
+        if (seen > 0.002 && mB < 1) { g.translate(GB.cx, GB.cy); g.rotate(-0.1 * (1 - ease((t - QT.seen) / 900))); g.translate(-GB.cx, -GB.cy); drawCode(g, code(), GB.cx, GB.cy, GB.Re * 0.62 * k, TAU, mB, seen * camA, rm); }
+        g.restore();
+        brush(g, GB.cx, GB.cy, GB.Re * 0.82, GB.U * 0.5, at2a(0) + FULL, FULL, mix(ink.glow, [255, 255, 255], 0.2), 0.55 * camA, t, 0.05, 0, rm);
+      }
+    });
+    // the read code becomes this device's light, its ink: the light swells into being as the code gathers
+    const grown = t < QT.read ? 1 : ease(mB);
+    const shown = 1 - cur;
+    b.under.push(litLight(GB.cx, GB.cy, GB.r0, shown * (1 - 0.8 * greyB) * (t < QT.read ? 1 : 0.4 + 0.6 * grown), bB.b, greyB));
+    if (t < QT.read) light(b, GB, ink, bB.b, { a: shown });
+    else b.draw.push((g) => { const r = GB.r0 * Math.sqrt(Math.max(0.02, grown)); field(g, [{ x: GB.cx, y: GB.cy, q: r * r * (1 + 0.035 * bB.b) ** 2, c: mix(GOLD(ink), ink.lost, greyB), a: shown, w: 0.6 * (1 - greyB) }], GB.cx - GB.U * 0.3, GB.cy - GB.U * 0.3, GB.U * 0.6, 120, ink); });
+    curious(b, GB, cw, t, ink, rm, cur);
+    ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.14, (t - QT.readEnd) / 1100, rm, 0.8));
+    netOut(b, GB, t, QT.send, rm);
+    if (ok) { netIn(b, GB, t, QT.landB - NET.in, rm); joinedLight(b, GB, t, bB, rm);
+      const [nx, ny] = markXY(GB, 0.75); ln(b.under, bloomLight(nx, ny, GB.rk, GB.U * 0.12, (t - QT.home - 400) / 1100, rm)); }
+    else netIn(b, GB, t, cw.fail - NET.in, rm, 0.5);
+    paint(g, A, ink, a); bezel(g, A, ink); paint(g, B, ink, b); bezel(g, B, ink);
+  },
+});
+
+// ---------------------------------------------------------------- Apple Health: allowed once, then light only goes out to it
+PATHS.push({
+  key: 'health', n: 5, title: 'Apple Health', screens: 1,
+  intro: 'On an iPhone, Apple Health\'s place is at the circle\'s foot. It is faint until it is allowed; once allowed, light only ever goes out to it. Health is written to, never read.',
+  ends: {
+    allowed: { label: 'Allowed', L: 9800, steps: [
+      [0, 'Devices on an iPhone: Apple Health\'s place, at the foot, is a faint mark.'],
+      [1800, 'A press on the faint mark: Apple Health\'s own sheet asks.'],
+      [3500, 'Allowed: the sheet goes, and the mark is laid full and warms.'],
+      [5200, 'The first sync: each session already played goes out as light, once. Nothing comes back.'],
+    ] },
+    denied: { label: 'Not allowed', L: 6600, steps: [
+      [0, 'Devices on an iPhone: Apple Health\'s place, at the foot, is a faint mark.'],
+      [1800, 'A press on the faint mark: Apple Health\'s own sheet asks.'],
+      [3500, 'Not allowed: the sheet goes and the mark stays faint. The app says where the choice is changed (Settings › Health).'],
+    ] },
+  },
+  draw(g, w, h, t, ink, rm, end) {
+    const [B] = phones(w, h, 1), G = geo(B), sc = scene(), ok = end === 'allowed';
+    const full = ok ? ease((t - 4500) / 400) : 0;
+    devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, warm: 1 }, { at: 0.64 }, { at: 0.5, w: 0.35 + 0.65 * full, warm: ok ? ease((t - 4500) / 800) * 0.8 : 0,
+      flash: rm || !ok ? 0 : 0.6 * (1 - ease((t - 4500) / 400)) * (t > 4500 ? 1 : 0), swell: !ok || t < 4500 }] });
+    const [hx2, hy] = markXY(G, 0.5);
+    touch(sc, ink, hx2, hy, G.U, t, 1800);
+    if (ok) for (let k = 0; k < 5; k++) {
+      const t0 = 5200 + k * 420;
+      travel(sc, G, G.cx, G.cy, hx2, hy, t, t0, 650, rm);
+      ln(sc.under, bloomLight(hx2, hy, G.rk, G.U * 0.1, (t - t0 - 650) / 1100, rm, 0.7));
+    }
+    // Apple's sheet: its own, drawn plainly, not in ink
+    const up = rm ? clamp((t - 2200) / 300) * (1 - clamp((t - 3900) / 300)) : easeIO((t - 2200) / 500) * (1 - easeIO((t - 3900) / 500));
+    sc.draw.push((g) => {
+      if (up <= 0.002) return;
+      const sh = B.h * 0.46, y = B.y + B.h - sh * (rm ? 1 : up), x = B.x;
+      g.fillStyle = rgba(ink.shade, (ink.add ? 0.45 : 0.12) * up); g.fillRect(B.x, B.y, B.w, B.h);
+      rrB(g, x + 4, y, B.w - 8, sh + 20, B.w * 0.08);
+      g.fillStyle = rgba(mix(ink.ground, ink.ink, ink.add ? 0.1 : 0.04), rm ? up : 1); g.fill();
+      g.fillStyle = rgba(ink.lost, 0.35 * (rm ? up : 1));
+      rrB(g, x + B.w * 0.42, y + 6, B.w * 0.16, 4, 2); g.fill();
+      for (const [k, wd] of [[0, 0.62], [1, 0.5], [2, 0.7], [3, 0.44]]) { rrB(g, x + B.w * 0.12, y + sh * (0.2 + 0.11 * k), B.w * wd, 5, 2.5); g.fill(); }
+      for (const k of [0, 1]) { rrB(g, x + B.w * 0.12, y + sh * (0.7 + 0.14 * k), B.w * 0.76, sh * 0.1, sh * 0.05); g.fillStyle = rgba(ink.lost, (k === 0 ? 0.28 : 0.14) * (rm ? up : 1)); g.fill(); }
+    });
+    touch(sc, ink, B.x + B.w / 2, B.y + B.h - B.h * 0.46 * (ok ? 0.25 : 0.11), G.U, t, 3500 - 300);
+    paint(g, B, ink, sc); bezel(g, B, ink);
+  },
+});
+
+// ================================================================ the map: Devices, the three ways to join in turn, and Apple Health
+const MAP_L = 13000;
+function mapGeo(w, h) {
+  const y = h * 0.5, R = Math.min(h * 0.34, w * 0.12), s = Math.min(h * 0.2, w * 0.075);
+  return { y, R, s, dv: { key: 'devices', x: w * 0.16, y, r: R }, nodes: [
+    { key: 'nearby', x: w * 0.4, y, r: s * 0.8 }, { key: 'sound', x: w * 0.62, y, r: s }, { key: 'qr', x: w * 0.85, y, r: s }],
+    health: { key: 'health', x: w * 0.16, y: y + R, r: s * 0.6 } };
+}
+/** a small body of ink, drawn directly (the map is small and still) */
+function dotInk(g, x, y, r, c, a) {
+  if (a <= 0.002 || r <= 0) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r * 1.15);
+  gr.addColorStop(0, rgba(c, a)); gr.addColorStop(0.82, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; g.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+}
+function mapDraw(g, w, h, T, ink, rm, sel) {
+  const M = mapGeo(w, h), { dv, nodes, health } = M, t = T % MAP_L;
+  g.fillStyle = rgba(ink.ground, 1); g.fillRect(0, 0, w, h);
+  // the way, from the circle through each in turn: a faint brush line
+  const x0 = dv.x + dv.r * 1.18, x1 = nodes[2].x;
+  const wave = (x) => M.y + Math.sin(((x - x0) / (x1 - x0)) * TAU * 1.5) * h * 0.035 * smooth(0, 0.08, (x - x0) / (x1 - x0));
+  g.beginPath();
+  for (let i = 0; i <= 120; i++) { const x = x0 + ((x1 - x0) * i) / 120; i ? g.lineTo(x, wave(x)) : g.moveTo(x, wave(x)); }
+  g.strokeStyle = rgba(ink.lost, 0.32); g.lineWidth = 1.2; g.lineCap = 'round'; g.stroke();
+  // the selected place: a soft light under it
+  const all = [dv, ...nodes, health], on = all.find((n) => n.key === sel);
+  if (on) glow(g, on.x, on.y, on.r * 2.2, ink.glow, ink.glowA * 0.35, ink.add);
+  // the light's journey: out along the way, trying each, home to lay a mark; then to Apple Health, and it stays
+  const leg = (a, b, t0, d) => { const q = (t - t0) / d; return q < 0 || q > 1 ? null : a + (b - a) * easeIO(q); };
+  const lights = [];
+  const at = (x) => ({ x, y: x < x0 ? M.y : wave(x) });
+  for (const [a, b, t0, d] of [[dv.x, nodes[0].x, 0, 1400], [nodes[0].x, nodes[1].x, 2400, 1200], [nodes[1].x, nodes[2].x, 5400, 1200], [nodes[2].x, dv.x, 7600, 2400]]) {
+    const x = rm ? null : leg(a, b, t0, d);
+    if (x !== null) lights.push(at(x));
+  }
+  const pulse = (t0, d) => { const q = (t - t0) / d; return q < 0 || q > 1 ? 0 : Math.sin(Math.PI * q); };
+  // Devices: the circle, its marks, the light
+  brush(g, dv.x, dv.y, dv.r, (dv.r / 0.36) * 0.45, at2a(0) + FULL, FULL, mix(ink.ink, ink.gold, 0.35), 0.35, T, 0.05, 0, rm);
+  const mk = (at, c, a, warm) => { const [x, y] = ringAt(dv.x, dv.y, dv.r, at2a(at)); if (warm) glow(g, x, y, dv.r * 0.3, ink.glow, ink.glowA * 0.45 * warm * a, ink.add); dotInk(g, x, y, dv.r * 0.085, c, a); };
+  mk(0.86, ink.dot, 1, 1); mk(0.64, ink.ink, 1, 0);
+  const newMark = ease((t - 10000) / 300) * (1 - ease((t - 12200) / 700));
+  if (newMark > 0) mk(0.25, ink.dot, newMark, 1);
+  glow(g, dv.x, dv.y, dv.r * 0.8, ink.glow, ink.glowA * (0.75 + 0.25 * swellOf(T, 3200, rm)), ink.add);
+  dotInk(g, dv.x, dv.y, dv.r * 0.24 * (1 + 0.035 * swellOf(T, 3200, rm)), GOLD(ink), 1);
+  // Apple Health, at the foot: light goes to it only
+  const hq = rm ? 1 : clamp((t - 10400) / 800), hx3 = health.x, hy3 = dv.y + (health.y - dv.y) * easeIO(hq);
+  const hStay = ease((t - 11200) / 400) * (1 - ease((t - 12400) / 600));
+  glow(g, health.x, health.y, dv.r * 0.3, ink.glow, ink.glowA * (0.35 + 0.5 * (rm ? pulse(10400, 2000) : hStay)), ink.add);
+  dotInk(g, health.x, health.y, dv.r * 0.085, ink.dot, 0.85);
+  if (!rm && t > 10400 && t < 11200) lights.push({ x: hx3, y: hy3 });
+  // nearby: a faint mark; it does not answer
+  const nb = nodes[0];
+  glow(g, nb.x, nb.y, nb.r * 1.6, ink.glow, ink.glowA * 0.6 * pulse(1300, 1100), ink.add);
+  dotInk(g, nb.x, nb.y, nb.r * 0.32 * (1 + 0.08 * swellOf(T, 3200, rm)), ink.ink, 0.35);
+  // by sound: an ensō with its four dots; they strike in turn
+  const sd = nodes[1];
+  brush(g, sd.x, sd.y, sd.r * 0.72, (sd.r * 0.72 / 0.36) * 0.6, at2a(0) + FULL, FULL, GOLD(ink), 0.8, T, 0.05, 0, rm);
+  DOTF.forEach((f, j) => { const [x, y] = ringAt(sd.x, sd.y, sd.r * 0.72, -Math.PI / 2 + f * FULL), p = pulse(3700 + j * 380, 700);
+    glow(g, x, y, sd.r * 0.45, ink.glow, ink.glowA * p, ink.add); dotInk(g, x, y, sd.r * 0.09, ink.dot, 1); });
+  // the QR code, inside the same ensō
+  const qn = nodes[2];
+  drawCode(g, code(), qn.x, qn.y, qn.r * 0.62, TAU, 0, 0.95, true);
+  brush(g, qn.x, qn.y, qn.r * 0.8, (qn.r * 0.8 / 0.36) * 0.6, at2a(0) + FULL, FULL, GOLD(ink), 0.7, T, 0.05, 0, rm);
+  glow(g, qn.x, qn.y, qn.r * 1.5, ink.glow, ink.glowA * 0.8 * pulse(6600, 1100), ink.add);
+  if (rm) { for (const [n, t0] of [[nodes[0], 0], [nodes[1], 2400], [nodes[2], 5400]]) glow(g, n.x, n.y, n.r * 1.4, ink.glow, ink.glowA * 0.6 * pulse(t0, 1400), ink.add);
+    glow(g, dv.x, dv.y, dv.r * 1.2, ink.glow, ink.glowA * 0.5 * pulse(8000, 2000), ink.add); }
+  for (const l of lights) { glow(g, l.x, l.y, h * 0.06, ink.glow, ink.glowA * 1.4, ink.add); glow(g, l.x, l.y, h * 0.02, mix(ink.glow, [255, 255, 255], 0.5), 0.9, ink.add); }
+  return M;
+}
+
+// ================================================================ the players
+const players = [];
+let mapSel = 'devices';
+function sentenceAt(st, t) { let k = 0; st.forEach((s, i) => { if (t >= s[0]) k = i; }); return k; }
+function buildPlayer(P) {
+  const ends = Object.keys(P.ends);
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2 id="${P.key}"><span class="n">${P.n}</span>${P.title}</h2><p>${P.intro}</p>
+    <div class="player">
+      <div class="stage"><canvas role="img"></canvas>
+        <div class="scrub"><button class="pill play" aria-label="Pause">Pause</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Time in ${P.title}"></div></div>
+      <div class="side">${ends.length > 1 ? `<div class="seg ends" role="group" aria-label="Ending">${ends.map((e, i) => `<button data-end="${e}" aria-pressed="${i === 0}">${P.ends[e].label}</button>`).join('')}</div>` : ''}
+        <ol class="steps"></ol><p class="next" hidden></p></div>
+    </div>`;
+  document.getElementById('paths').append(sec);
+  const p = { P, sec, cv: sec.querySelector('canvas'), end: ends[0], t: 0, playing: true, visible: false, k: -1,
+    play: sec.querySelector('.play'), range: sec.querySelector('input'), list: sec.querySelector('.steps'), next: sec.querySelector('.next') };
+  const E = () => P.ends[p.end];
+  p.fill = () => {
+    p.list.innerHTML = E().steps.map(([t0, s], i) => `<li><button data-t="${t0}"><span class="k">${i + 1}</span><span>${s}</span></button></li>`).join('');
+    p.k = -1;
+    const nx = E().next;
+    p.next.hidden = !nx;
+    if (nx) { p.next.innerHTML = `<button>Carry on with the QR code</button>, which starts where this ends.`; p.next.querySelector('button').onclick = () => go(nx, true); }
+  };
+  p.fill();
+  p.list.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; p.t = +b.dataset.t + 1; p.playing = true; p.sync(); });
+  sec.querySelectorAll('[data-end]').forEach((b) => b.addEventListener('click', () => {
+    p.end = b.dataset.end; sec.querySelectorAll('[data-end]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); p.t = 0; p.playing = true; p.fill(); p.sync();
+  }));
+  p.play.onclick = () => { if (!p.playing && p.t >= E().L) p.t = 0; p.playing = !p.playing; p.sync(); };
+  p.range.addEventListener('input', () => { p.playing = false; p.t = (p.range.value / 1000) * E().L; p.sync(); });
+  p.sync = () => {
+    p.play.textContent = p.playing ? 'Pause' : 'Play'; p.play.setAttribute('aria-label', p.playing ? 'Pause' : 'Play');
+    const k = sentenceAt(E().steps, p.t);
+    if (k !== p.k) {
+      p.k = k;
+      p.list.querySelectorAll('button').forEach((b, i) => (i === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+      p.cv.setAttribute('aria-label', `${P.title}, step ${k + 1}: ${E().steps[k][1].replace(/[“”]/g, '"')}`);
+    }
+    if (document.activeElement !== p.range) p.range.value = Math.round((Math.min(p.t, E().L) / E().L) * 1000);
+  };
+  p.draw = () => { const { g, w, h } = fit(p.cv); if (g) P.draw(g, w, h, Math.min(p.t, E().L), material(), page.reduced, p.end); };
+  io.observe(p.cv); byCv.set(p.cv, p);
+  players.push(p);
+  return p;
+}
+function go(key, restart) {
+  const p = players.find((x) => x.P.key === key);
+  mapSel = key; mapTags();
+  if (!p) return;
+  if (restart) { p.t = 0; p.playing = true; p.sync(); }
+  p.sec.querySelector('h2').scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth', block: 'start' });
+}
+const byCv = new Map();
+const io = new IntersectionObserver((es) => es.forEach((e) => { const p = byCv.get(e.target); if (p) { p.visible = e.isIntersecting; if (p.visible) { p.draw(); p.sync(); } } }), { rootMargin: '80px' });
+
+// the map's canvas and its names
+const mapEl = document.getElementById('map'), mapCv = mapEl.querySelector('canvas');
+const TAGS = [['devices', 'Devices'], ['nearby', 'Nearby'], ['sound', 'By sound'], ['qr', 'The QR code'], ['health', 'Apple Health']];
+const tagEls = TAGS.map(([k, name]) => { const b = document.createElement('button'); b.className = 'tag'; b.textContent = name; b.onclick = () => go(k); mapEl.append(b); return [k, b]; });
+let mapM = null, mapVisible = true;
+function mapTags() {
+  const w = mapCv.clientWidth, h = mapCv.clientHeight, M = mapGeo(w, h);
+  const pos = { devices: [M.dv.x, M.dv.y - M.dv.r - 34], health: [M.health.x, M.health.y + M.R * 0.25 + 4] };
+  for (const n of M.nodes) pos[n.key] = [n.x, n.y + n.r + 6];
+  for (const [k, b] of tagEls) { b.style.left = `${pos[k][0]}px`; b.style.top = `${pos[k][1]}px`; b.setAttribute('aria-current', String(k === mapSel)); }
+}
+mapCv.addEventListener('click', (ev) => {
+  if (!mapM) return;
+  const r = mapCv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  let best = null, bd = Infinity;
+  for (const n of [mapM.dv, ...mapM.nodes, mapM.health]) { const d = Math.hypot(n.x - x, n.y - y) - n.r; if (d < bd) { bd = d; best = n; } }
+  if (best && bd < 30) go(best.key);
+});
+new IntersectionObserver((es) => es.forEach((e) => (mapVisible = e.isIntersecting))).observe(mapCv);
+addEventListener('resize', mapTags);
+
+// ================================================================ the settings bar
+document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+  page.theme = b.dataset.theme;
+  document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (page.theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = page.theme === 'night' ? 'dark' : 'light';
+}));
+const syncRm = () => document.querySelectorAll('[data-rm]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.rm === (page.reduced ? '1' : '0'))));
+document.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { page.reduced = b.dataset.rm === '1'; syncRm(); }));
+syncRm();
+
+// ================================================================ a held frame, for checking (#sheet=key/end/t,t,t/theme/rm): drawn once, synchronously
+const HOLD = /sheet=([^&]+)/.exec(location.hash);
+if (HOLD) {
+  const [key, end, ts, theme, rm] = decodeURIComponent(HOLD[1]).split('/');
+  page.theme = theme || 'day'; page.reduced = rm === '1';
+  document.documentElement.dataset.theme = page.theme === 'night' ? 'dark' : 'light';
+  document.body.innerHTML = '<div id="sheet" style="display:grid;grid-template-columns:repeat(4,420px);gap:10px;padding:10px"></div>';
+  const S = document.getElementById('sheet');
+  if (key === 'map') S.style.gridTemplateColumns = 'repeat(2, 700px)';
+  for (const t of ts.split(',').map(Number)) {
+    const cell = document.createElement('div');
+    cell.innerHTML = `<canvas style="display:block;width:${key === 'map' ? 700 : 420}px;height:${key === 'map' ? 240 : 437}px"></canvas><div style="font:12px sans-serif;color:var(--muted)">${key} ${end} ${t}</div>`;
+    S.append(cell);
+    const cv = cell.querySelector('canvas'), { g, w, h } = fit(cv);
+    if (key === 'map') mapDraw(g, w, h, t, material(), page.reduced, 'sound');
+    else PATHS.find((p) => p.key === key).draw(g, w, h, t, material(), page.reduced, end);
+  }
+  document.title = 'held';
+} else {
+  for (const P of PATHS) buildPlayer(P);
+  mapTags();
+  for (const p of players) { p.t = p.P.key === 'devices' ? 2600 : 0; p.draw(); p.sync(); } // drawn once at once, before the first frame
+  let last = performance.now();
+  const frame = (now) => {
+    const dt = Math.min(64, now - last); last = now;
+    if (mapVisible) { const { g, w, h } = fit(mapCv); if (g) mapM = mapDraw(g, w, h, now, material(), page.reduced, mapSel); }
+    for (const p of players) {
+      if (p.playing) { p.t += dt; const L = p.P.ends[p.end].L; if (p.t > L + 1800) p.t = 0; }
+      if (p.visible) { p.draw(); p.sync(); }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+</script>
+
+  <h2 id="check"><span class="n">7</span>Language check</h2>
+  <ul class="check">
+    <li><b>Words.</b> None on screen: the screens carry no words, and the app's sentences are the ones DESIGN.md already has ("‹name› joined.", "Could not join: each of these already syncs with other devices.", Scan, Sync, Apple Health). In prose: <i>nearby</i> is DESIGN's <i>found</i> (a device found that does not share the key), so no new word. <span class="flag">Chime</span> already names a score ("Three chimes"); joining by sound should not reuse it. DESIGN's word for what carries the join is <i>carrier</i>, so this page says "by sound", and "chime" only for the review it came from. <i>Add</i> stays rejected: no screen says it, because a press on the light does that job.</li>
+    <li><b>Kinds.</b> None new. Device records are unchanged ({id, name, kind, addresses, met}). The faint mark for a device found nearby draws found entries that fail with another key. Today those are dropped quietly, so keeping them is the one new piece of state (as in the review's section 5).</li>
+    <li><b>Kernel.</b> One join, three carriers. The join link (addresses, port, id, a token used once) goes by the network (nearby), by sound, or by sight (the QR code), and the reply and the confirmation always go by the network. Apple Health is a sink: light goes out to it, and none comes back.</li>
+    <li><b>Unrolling (Shawn's change), no new verb.</b> The light becoming the ensō is <i>divide</i> along a path: one body parts into many (the stroke's beads and the dots), sharing its ink, with its leading part as the brush head. Each strike pinches off a dot, and laying the dot is <i>lay</i>. Gathering back is <i>gather</i>, its exact inverse. Divide with a path is still divide with a placement, so the guide's sixteen verbs stand. For orin: does divide's table need "along a path" said as a property?</li>
+    <li><b>Second paths.</b> (a) <span class="flag">Joining had one way (the QR code)</span> and now has three carriers of the one join. That is the point, but DESIGN's "one way to join" must change, and nearby and sound join without the token's two minutes on a screen. (b) Apple Health: a press on its mark on the circle, and its switch in Home's ⋯. Keep one (I'd keep the mark on a native with Devices open, and ⋯ where there is no Devices). (c) Sync: the light in a browser, and the press in ⋯ (as in the review). (d) Two presses that join: a faint mark (join <i>that</i> device) and the light (join a device not shown). These are one verb, with and without an object, so I count it as one meaning, not two.</li>
+    <li><b>Holes.</b> (a) <i>Faint</i> had two jobs: known-but-not-here (the review's section 5) and expected-but-not-yet (the guide's lay). Here a known device that is not here is full ink, unlit, and only an expected one is faint. That changes section 5. (b) A device found nearby may be a neighbour's: nothing on the circle tells yours-to-be from theirs. (c) Nearby with no answer (the network wait that ends with nothing) is not drawn; it would grey, as the sound wait does. (d) Apple Health, once not allowed, can be changed only in Settings, so the faint mark stays pressable and only says where.</li>
+    <li><b>New UI actions, each for orin before it is built:</b> <span class="flag">a press on the light</span> joins a device not shown (by sound, then the QR code). <span class="flag">A press on a faint mark</span> joins that device. <span class="flag">A press on Apple Health's mark</span> connects it (moved out of ⋯). <span class="flag">On the new device, a press on its own light</span> opens Scan, or listens. Also new, though not an action: <span class="flag">the QR code laid by itself</span> after two unheard tries.</li>
+  </ul>
+
+  <h2 id="open"><span class="n">8</span>Open decisions, for Shawn</h2>
+  <ul>
+    <li>Does sound start by itself when Devices opens with nothing nearby, or only on a press of the light? (Drawn: on the press.)</li>
+    <li>Does a device that is not yet joined listen by itself while Devices is open (the microphone), or only after a press? (Drawn: by itself, curious.)</li>
+    <li>Nearby: is one press on this side enough, or must the other device agree with a press too? A neighbour's device on the same network makes this a real question. (Drawn: one press, the other answers on its own.)</li>
+    <li>How many tries with nothing heard before the QR code: one or two? (Drawn: two.) Once laid, does the code stay while sound tries again?</li>
+    <li>Does Apple Health live on the Devices circle, widening "Devices" to "where what you keep goes", or stay in Home's ⋯ only?</li>
+    <li>Known-but-not-here: full ink unlit (drawn here), or faint (the review's section 5)?</li>
+    <li>The rows under the circle (the review's section 5) carry the names. They are left out here; is a name ever needed before joining, say for a faint mark?</li>
+  </ul>
+</main>
+</body>
+</html>

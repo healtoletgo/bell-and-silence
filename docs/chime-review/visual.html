@@ -275,8 +275,14 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
 
   <h3>The storyboard</h3>
   <ol class="board">
-    <li><b>Play.</b> On the device that has the key (in Devices, where the QR code is now), the one filled disc is Play. Pressed, it melts into
-    the ensō as the bowl strikes. The playing device draws its own ensō in step with what it plays: same brush, same marks, laid solid. It leads,
+    <li><b>Calm, then the bowl.</b> Each side's natural state is a round body of ink. On the device that has the key (in Devices, where the
+    QR code is now) the body swells slowly; it is not waiting, so it is not curious. The listener is listening, so it is: a curious blob, its
+    attention turned toward the room. A press on the player's body (Play) asks it to play, and as the bowl strikes the body unrolls into the
+    ensō: its ink draws out to the ring through a neck of surface tension and becomes the brush head, a drop that shrinks as it lays the
+    stroke behind it, and each strike pinches off a mark. The ensō is the phrase laid out in time, a line of separate events. The listener,
+    hearing the carrier, is glad for a moment and unrolls the same way, laying each strike in order as it reads it, until the phrase matches
+    and it gathers back to its natural circle (below). Ink is conserved throughout: unrolling and gathering are each other's inverse. The
+    playing device draws its own ensō in step with what it plays: same brush, same marks, laid solid. It leads,
     and only one side leads at a time: each strike is <i>sent</i>, a soft wave out of its mark and a spark of light leaving toward the other
     device, and each is <i>received</i>, the spark coming in from the listener's near edge and closing on the listener's mark as it is read.
     Sound is drawn as it goes, through the room: point to point. (The network, later, is drawn differently: rings.)</li>
@@ -317,7 +323,7 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
     code is still in Devices (the same join, carried by sight).</li>
     <li><b>Refused.</b> The dot goes out: its gold fades to the muted colour and it dims to nothing over 1.5 s, with the one failure sentence
     DESIGN.md already has: "Could not join: each of these already syncs with other devices." The playing device's ensō, never gathered, dries
-    away and its Play disc returns. A call that fails (no answer, the window blocked) goes out the same way with its own "Could not join your
+    away and its round body returns. A call that fails (no answer, the window blocked) goes out the same way with its own "Could not join your
     other device: …".</li>
   </ol>
 
@@ -652,6 +658,12 @@ const spin = 0.35 * Math.PI * easeInOut(m);
 // Still (reduced motion): no field; the ensō fades out as the lit drop fades in, in place.</code></pre>
 
 <pre><code>// 9. Call and response (the screen this device shows; the other device runs the same code with its own role).
+// The natural state is a round body: its ink is the whole ensō's (stroke and marks), radius rf. The player's swells slowly (3.2 s); the
+// listener, listening, is curious (channel 4, toward the player) until it hears the bowl, 200 ms after the strike, and is glad.
+// Unrolling (from the bowl; the listener from hearing it): over 450 ms the body draws out to the ring at the brush's head, two field
+// bodies (q (1 - k) at the centre, q k on the way out) with a neck between; then the head is a drop of q = rf^2 (1 - trail / TRAIL)
+// riding the ring, and the stroke's tail stays where the brush left the body, so the stroke is as long as the head has run. Each
+// strike pinches a mark at the head. Gathering (below) is the exact inverse. Still: the body cross-fades to the ensō in place.
 // Sound, point to point: as the player lays mark j it sends it (this.annulus(x, y, U * (0.025 + 0.11 * Math.sqrt(q)), ...),
 // q over 700 ms, and a spark toward the screen's edge nearest the other device); the listener, as it reads mark j, draws the spark
 // coming in from its near edge, closing on the mark over the last 260 ms before the read.
@@ -690,11 +702,13 @@ const spin = 0.35 * Math.PI * easeInOut(m);
 
   <h3>Language check (for the transition)</h3>
   <ul>
-    <li><b>Words:</b> none new. Play (the playing device's disc) and Sync (the dot's title: a browser's press) are the registry's words with
+    <li><b>Words:</b> none new. Play (the press on the playing device's round body: the one filled disc is gone) and Sync (the dot's title: a browser's press) are the registry's words with
     their one meaning each; "joined" and "Could not join: …" are the as-built sentences; "Joined ‹name›." is the grammar's success form for the
     joiner. Nothing on screen is a word but those sentences. Rejected: "Pair", "Connect", "Chime" as a button word, any visible code.</li>
     <li><b>One look, one job:</b> the dot is a primary action that is not a filled 56 px disc with a glyph. It keeps the 56 px target and the
     title, but its look departs from the grammar's one look for a screen's main act; this needs orin's word before it is built.</li>
+    <li><b>Unrolling:</b> no new verb. The body becoming the ensō is divide along a path (one body parts into the stroke's beads and its
+    marks, sharing its ink, its leading part the brush head); each mark pinched off is lay; gathering back is gather, its inverse.</li>
     <li><b>Kinds:</b> none. The chime is a second carrier of the one join (sight: the QR code; sound: the chime), as the window is a carrier
     of the one exchange.</li>
     <li><b>Kernel:</b> the join is unchanged except its first key: PAKE(secret) where it was HKDF(token). That is a change to the join's
@@ -1487,6 +1501,7 @@ function annulus(g, x, y, rho, w, c, a, add) {
 
 /** the stroke: enso.ts's brush(), ported as it is; U is the canvas width it was written for */
 function brush(g, cx, cy, R, U, head, trail, colour, alpha, now, stir, warm) {
+  if (trail <= 0.01) return; // nothing laid yet (a body before it unrolls)
   const steps = 160;
   const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
   const t = motion.reduced ? 0 : now;
@@ -1651,6 +1666,7 @@ const SB_ORIGIN = 1700;
 const BREATH = 1600; // gathering: one breath in
 const SPIRAL = 55; // heard: the marks light in turn, first to last, this far apart (0.5 s across ten)
 const PERK = 900; // answered: the blob perks up, ripples, and settles round
+const HEAR = 200, EMERGE = 450; // the listener hears the bowl this long after it strikes; a body draws out to its ring over this
 const NET_OUT = 750, NET_GAP = 220, NET_IN = 650; // a network leg: the ring out, the wire, the ring in
 const T_L = 3200, T_P = 2300, T_ONE = 2600; // each light's own breath before they meet; their one breath after
 const ENTRAIN = 2 * T_ONE; // two breaths to lock
@@ -1687,7 +1703,7 @@ function plan(kind) {
   }
   t.L = Math.max(c.L, (t.landAt ?? t.replay) + 2600);
   t.moments = [
-    ['Play', 800], ['Bowl', last.bowl + 200], ['A strike read', last.dots[4].read + 200], ['Heard', rest + 300],
+    ['Calm', 500], ['Bowl', ps[0].bowl + HEAR + 250], ['A strike read', last.dots[4].read + 200], ['Heard', rest + 300],
     ['Gathered', t.dot + 200], ['Waiting', t.pblob + 1400],
     ...(c.press ? [['Pressed', t.press + 150]] : []),
     ...(t.refused ? [['Refused', t.textAt + 600]] : [['One', t.one + 300], ['Devices', t.listAt + 1200]]),
@@ -1697,8 +1713,8 @@ function plan(kind) {
   return t;
 }
 const CAPTIONS = {
-  Play: '<b>Play.</b> The one filled disc on the playing device. Pressed, it melts into the ensō as the bowl strikes.',
-  Bowl: '<b>The bowl.</b> Both inks warm to gold. The player leads: it lays its own marks solid as it plays them; the listener lays faint ones, due.',
+  Calm: '<b>Calm.</b> Each side is a round body of ink, its natural state. The player\'s swells slowly: it is not waiting. The listener is listening, so it is curious, its attention turned toward the room. A press on the player\'s body (Play) asks it to play.',
+  Bowl: '<b>The bowl.</b> As it strikes, the player\'s body unrolls into the ensō: its ink draws out to the ring and becomes the brush head, a drop that lays the stroke as it turns, and each strike pinches off a mark. The listener hears the carrier, glad for a moment, and unrolls the same way, laying a faint mark, due, for each strike in turn. The ensō is the phrase laid out in time.',
   'A strike read': '<b>A strike read.</b> Sent and received: a wave leaves the player\'s mark and a spark of light crosses to the listener, closing on its mark as the strike is read.',
   Heard: '<b>Heard.</b> The meaning found: the listener\'s marks light in turn, the first to the last, and the ring glows once as the last lights. The player, its phrase sent, gathers into a blob: the ring\'s shape meant sending.',
   Waiting: '<b>Waiting.</b> The player\'s blob is curious: a soft nucleus within, like an eye, glances slowly about; it leans, reaches toward the other device, tilts, holds its breath, rises a little and settles, gently, as if under water; more and more toward the listener as the answer nears.',
@@ -1708,7 +1724,7 @@ const CAPTIONS = {
   Devices: '<b>Devices.</b> The light travels to its place: it settles beside the device just joined as its gold mark. This device keeps its own small light.',
   Lost: '<b>Lost.</b> The phrase was lost: its marks go to the muted colour and fade. No dot forms; nothing is said. The listener keeps turning.',
   'Plays again': '<b>Plays again.</b> The player chimes again 8 s after the last, while its token lives. This time it is heard.',
-  Refused: '<b>Refused.</b> The light goes out: it greys and dims to nothing. One sentence says why. The player\'s ensō dries away and its Play disc returns.',
+  Refused: '<b>Refused.</b> The light goes out: it greys and dims to nothing. One sentence says why. The player\'s ensō dries away and its round body returns.',
 };
 
 const sb = { kind: 'joined', theme: 'day', playing: !motion.reduced, t: 0, last: null, plan: plan('joined') };
@@ -1717,14 +1733,6 @@ const scrub = document.getElementById('sbT');
 
 function setTheme(th) {
   for (const id of ['scrP', 'scrL']) document.getElementById(id).style.background = SCREEN[th].bg;
-}
-function playDisc(g, x, y, r, sc, a) {
-  if (a <= 0) return;
-  g.globalAlpha = a;
-  g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = sc.button; g.fill();
-  g.beginPath(); g.moveTo(x - r * 0.28, y - r * 0.38); g.lineTo(x + r * 0.42, y); g.lineTo(x - r * 0.28, y + r * 0.38); g.closePath();
-  g.fillStyle = sc.buttonInk; g.fill();
-  g.globalAlpha = 1;
 }
 function ripple(g, x, y, r, sc, q) {
   if (q < 0 || q > 1) return;
@@ -1772,10 +1780,11 @@ function sbState(pl, who, τ) {
   const ω = TAU / TURN;
   const listener = who === 'L';
   const rest = pl.rest;
-  // the brush: the listener turns from the start; the player from its bowl. Both slow to rest once the phrase is heard
+  // the brush: each side's from its unrolling (the player's bowl; the listener's hearing it). Both slow to rest once the phrase is heard
   const lin = (t) => -Math.PI / 2 + ω * (t - SB_ORIGIN);
-  const startP = pl.ps[0].bowl;
-  const tt = listener ? τ : Math.max(τ, startP);
+  // each side's natural state is a round body: the player unrolls into its ensō as it strikes the bowl, the listener as it hears it
+  const onset = listener ? pl.ps[0].bowl + HEAR : pl.ps[0].bowl;
+  const tt = Math.max(τ, onset);
   let head;
   if (tt <= rest) head = lin(tt);
   else { const dt = Math.min(tt - rest, 900); head = lin(rest) + ω * (dt - (dt * dt) / 1800); }
@@ -1798,7 +1807,11 @@ function sbState(pl, who, τ) {
   };
   let reach = 0;
   for (let t = 0; t <= τ; t += 16) reach += (reachAt(t) - reach) * 0.05;
-  const trail = TRAIL + (FULL - TRAIL) * reach;
+  let trail = TRAIL + (FULL - TRAIL) * reach;
+  // unrolled from the body: the stroke's tail stays where the brush left the body, so the stroke is as long as the head has run since
+  const headAt = (t) => { if (t <= rest) return lin(t); const dt = Math.min(t - rest, 900); return lin(rest) + ω * (dt - (dt * dt) / 1800); };
+  const grown = rm ? (τ >= onset ? FULL : 0) : Math.max(0, head - headAt(onset + EMERGE));
+  trail = Math.min(trail, grown);
   if (rm) head = -Math.PI / 2 + trail; // still: the dry tip at the top, reaching clockwise
   let dots = cur.dots, end = cur.end;
   if (!listener) {
@@ -1809,10 +1822,11 @@ function sbState(pl, who, τ) {
   // the stroke's dry tail always reaches the first mark laid, so no mark sits on bare paper
   let span = 0;
   for (const d of dots) if (τ >= d.born && (d.gone === null || τ < d.gone)) span = Math.max(span, (((head - d.angle) % TAU) + TAU) % TAU);
-  const reachT = Math.min(FULL, Math.max(trail, span + 0.18));
+  const reachT = grown <= 0 ? 0 : Math.min(FULL, Math.max(trail, span + 0.18));
   // the player refused: its ensō, never gathered, dries away
   const fade = !listener && pl.refused ? 1 - ease((τ - pl.fail - 800) / 1500) : 1;
-  return { head, trail: reachT, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, fade, solid: !listener, noDry: cur === lastP };
+  return { head, trail: reachT, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, fade, solid: !listener, noDry: cur === lastP,
+    onset, unroll: { k: clamp((τ - onset) / EMERGE), drop: rm ? 0 : 1 - Math.min(1, grown / TRAIL) } };
 }
 
 
@@ -1973,6 +1987,10 @@ function curiousScript(cw) {
  * Whoever has sent, and waits, is curious. The player from its blob until the reach back lands (toward the listener, right);
  * the listener from the moment its own ring has left its screen until the answer lands (toward the player, left). Made once a plan.
  */
+/** the listener listening: curious from the start, toward the player, until it hears the bowl (glad, for a moment) */
+function hearsOf(pl) {
+  return pl.hears ?? (pl.hears = { ch: 4, start: 0, done: pl.ps[0].bowl + HEAR, land: pl.ps[0].bowl + HEAR, toward: Math.PI, lit: false });
+}
 function waits(pl, listener) {
   const k = listener ? 'waitL' : 'waitP';
   if (pl[k] !== undefined) return pl[k];
@@ -2122,7 +2140,28 @@ function drawSide(cv, who, τ) {
   const tk = { ...ink, theme: sb.theme };
   const alive = s.dots.filter((d) => τ >= d.born && (d.gone === null || τ < d.gone) && (s.solid || (d.read !== null && τ >= d.read)));
   const G = sbGeom(R, s.head, s.trail, alive.map((d) => d.angle));
-  if (listener) sb.rf = G.rf;
+  // the round body's ink: the whole ensō's (its stroke and its marks), so unrolling and gathering are each other's inverse
+  const RF = sbGeom(R, -Math.PI / 2, FULL, Array.from({ length: N }, (_, j) => -Math.PI / 2 + (TAU * j) / N)).rf;
+  if (listener) sb.rf = m > 0 ? G.rf : RF;
+  const u0 = τ - s.onset;
+  if (m <= 0 && !(pl.refused && !listener && τ >= pl.fail)) {
+    if (u0 < 0 || rm) {
+      // before: the natural round body. The player's swells slowly (it is not waiting); the listener listens, curious, until it hears
+      const a = rm ? 1 - ease(u0 / 600) : 1;
+      if (listener) drawCurious(g, hearsOf(pl), τ, cx, cy, RF, RF, ink, rm, a, U);
+      else lightBody(g, cx, cy, RF, ink, 0.5, { a, breath: rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * τ) / SLOW) });
+      if (rm) s.fade *= ease(u0 / 600); // still: the ensō fades in where the body was
+    } else if (s.unroll.drop > 0.002) {
+      // unrolling: the body draws out to the ring (a neck of surface tension), and becomes the brush head, a drop that shrinks as it
+      // lays the stroke behind it; each strike pinches a mark from it. Ink is conserved: the drop is what is not yet laid
+      const k = easeIO(s.unroll.k), q = RF * RF * s.unroll.drop, hx2 = cx + Math.cos(s.head) * R, hy2 = cy + Math.sin(s.head) * R;
+      const src = k < 1 ? [{ x: cx, y: cy, q: q * (1 - k), d: 0 }, { x: cx + (hx2 - cx) * k, y: cy + (hy2 - cy) * k, q: q * k, d: 0 }] : [{ x: hx2, y: hy2, q, d: 0 }];
+      const box = R * 1.75;
+      field(g, src, cx - box, cy - box, 2 * box, ink.gold, ink.dot, 1, 0, 150, { c: ink.glow, a: Math.min(0.9, ink.glowA * 1.3), add: ink.add });
+      // the listener, hearing the bowl, is glad for a moment as its curious body hands over to the unrolling
+      if (listener) drawCurious(g, hearsOf(pl), τ, cx, cy, RF, RF, ink, rm, 1 - ease(u0 / 350), U);
+    }
+  }
   const rf = sb.rf ?? G.rf; // the same light on both screens: the listener's
   if (m <= 0) {
     ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ);
@@ -2185,9 +2224,9 @@ function drawSide(cv, who, τ) {
   }
   if (!listener) {
     // Play, at the start, and again after a refusal
-    const playA = τ < 900 ? 1 : τ < 1150 ? 1 - ease((τ - 900) / 250) : pl.replay && τ > pl.replay ? ease((τ - pl.replay) / 500) : 0;
-    playDisc(g, cx, cy, U * 0.075, sc, playA);
-    if (!rm) ripple(g, cx, cy, U * 0.075, sc, (τ - 800) / 400);
+    // after a refusal the round body comes back, swelling slowly, as it was before it played
+    if (pl.replay && τ > pl.replay) lightBody(g, cx, cy, RF, ink, 0.5, { a: ease((τ - pl.replay) / 500), breath: rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * τ) / SLOW) });
+    if (!rm) ripple(g, cx, cy, RF * 1.15, sc, (τ - 800) / 400); // the press on the body (Play)
   }
   const th = cy + R + U * 0.11;
   if (pl.refused) {
