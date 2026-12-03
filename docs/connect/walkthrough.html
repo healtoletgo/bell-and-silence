@@ -52,12 +52,6 @@ button.pill { border: 1px solid var(--line); }
 :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
 
 /* the map */
-.map { position: relative; margin: 22px 0 4px; }
-.map canvas { display: block; width: 100%; height: clamp(190px, 30vw, 270px); cursor: pointer; }
-.map .tag { position: absolute; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.04em; color: var(--muted);
-  background: none; border: 0; padding: 4px 6px; cursor: pointer; font-family: inherit; white-space: nowrap; border-radius: 6px; }
-.map .tag[aria-current="true"] { color: var(--ink); }
-.map .tag:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
 
 /* a path: its screens, and beside them one sentence for each step */
 .player { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 18px 28px; align-items: start; margin-top: 14px; }
@@ -82,6 +76,9 @@ button.pill { border: 1px solid var(--line); }
 .flag { color: var(--accent); font-weight: 500; }
 .nb { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
 .notes { margin-top: 10px; }
+.player.two { grid-template-columns: minmax(0, 1fr); }
+.player.two .stage canvas { aspect-ratio: 1.75 / 1; }
+@media (max-width: 760px) { .player.two .stage canvas { aspect-ratio: 1.15 / 1; } }
 #journeys h3 { font-weight: 400; font-size: 20px; margin: 56px 0 6px; scroll-margin-top: 64px; }
 #journeys h3 .n { color: var(--accent); font-weight: 300; margin-right: 10px; }
 </style>
@@ -94,29 +91,33 @@ button.pill { border: 1px solid var(--line); }
 </div></div>
 <main>
   <h1>Connecting</h1>
-  <p class="lead">Every way to connect lives on one screen, Devices: this device is the light at its centre, and everything it is joined to is a mark on its circle, named. Nothing here is a menu.</p>
-  <p class="small muted">A walkthrough, not a build. Round 2: orin's changes, Shawn's comments, names and hints on every screen, Scan's viewfinder drawn in the ink, and journeys of real people (section 5). Each path plays on its own, can be scrubbed, and has a step for each sentence. On the screens, the only words are names, the registry's presses (Scan, Sync, Forget, Join) and one calm hint at the foot, in the app's type. Steps the app cannot do today are marked <span class="nb">not built</span>.</p>
+  <p class="lead">Every way to connect lives on one screen, Devices: this device is the light at its centre, and each device it knows is a named mark on its circle. Every action is a labelled press.</p>
+  <p class="small muted">A walkthrough, not a build. Round 3 answers an adversarial review and Shawn's comments: every motion has a cause you can see and is one of the ink's verbs (nothing spins or wipes in); every action is a labelled press; the line at each screen's foot says only what is true now, in the same words on both devices; the camera is a live picture; Apple Health goes both ways. Each path plays on its own, can be scrubbed, and has a step for each sentence. Steps the app cannot do today are marked <span class="nb">not built</span>.</p>
 
-  <div class="map" id="map">
-    <canvas role="img" aria-label="The map: Devices; one press sends light both ways at once, to a device nearby and into your light's ensō with its QR code; Apple Health at the circle's foot"></canvas>
-  </div>
-  <p class="small muted" id="mapNote">The map: everything at once. A device found nearby waits faint for its two presses; a press on your light offers sound and the QR code together. Whichever answers, the light comes home and lays a mark on the circle. Apple Health, at the foot, only ever receives. Tap a place to go to its path.</p>
+  <h2 id="read"><span class="n">0</span>How to read a screen</h2>
+  <ul>
+    <li><b>The light</b> at the centre is this device, named under it.</li>
+    <li><b>A mark</b> on the circle is a device it knows, named beside it: <b>lit</b> when it is here, <b>plain ink</b> when it is not (nothing is wrong: it is elsewhere, or asleep). <b>Faint, in italic</b>, is a device found nearby that is not yet yours, with its press, <b>Join</b>. Apple Health is a mark at the foot.</li>
+    <li><b>The line at the foot</b> says what is happening now. <b>The presses</b> under it are what can be done: <b>Show QR code</b> (this device, to be joined) and <b>Scan</b> (the camera, to join another).</li>
+    <li><b>Light moving</b> is always something sent: a small arc toward the other device (the network), a spark (sound), a point of light to a mark (a sync).</li>
+  </ul>
 
   <div id="paths"></div>
 
   <h2 id="journeys-h"><span class="n">5</span>Journeys</h2>
-  <p>Real people, real places: each journey is built from the paths above, with the devices and contexts (the app, the desktop app, a browser) it happens in. What a browser can and cannot do comes from DESIGN.md: it keeps its data where it always has, cannot be found (it has no address), reaches a native device only through the window, on a press, and cannot write Apple Health.</p>
+  <p>Real people, real places: each journey is built from the paths above, with the devices and contexts (the app, the desktop app, a browser) it happens in. What a browser can and cannot do comes from DESIGN.md: it keeps its data where it always has, cannot be reached (it has no address, so it cannot show a QR code), reaches a native device only on a press, and cannot reach Apple Health.</p>
   <div id="journeys"></div>
 
   <h2 id="choosing"><span class="n">6</span>Everything at once; whichever answers</h2>
   <p>Nobody picks a way to connect, and nothing waits for something else to fail:</p>
   <ul>
-    <li><b>Nearby.</b> A device found on the network that is not yet yours is already on the circle, faint and named, where it would go. A press on it asks; a press on this device's mark over there answers.</li>
-    <li><b>Your light.</b> One press means one thing: be found. From one token, the light plays the phrase (any device listening nearby, its Devices open, hears it) and the brush lays the QR code inside the same ensō (any camera can read it: Scan in the app, the Camera for a browser). Whichever answers first joins; the other simply goes when the ensō gathers.</li>
-    <li><b>Scan.</b> Its own press, at the foot, in the iPhone and iPad app: the light opens into the camera.</li>
-    <li><b>Back, always to Devices.</b> Joined: the newcomer's mark is laid, lit, named. Refused: the light greys, then warms again; faint marks grey and dry. No answer: the wait greys; the QR code lapses with its token.</li>
+    <li><b>Nearby.</b> A device found on the network that is not yet yours is already on the circle, faint and named, with <b>Join</b>. Join on one asks; Join on the other answers.</li>
+    <li><b>Show QR code.</b> One press, one meaning: be findable for two minutes. From one link, the QR code is laid whole inside the ensō, and the ensō's strikes play the same link as sound. Whichever answers first joins: a camera (Scan in the app; Apple's Camera for a browser) or a device listening nearby. The other simply ends when the ensō gathers.</li>
+    <li><b>Scan.</b> Its own press, in the iPhone and iPad app: the light opens into the camera.</li>
+    <li><b>Listening</b> is not a press: any Devices that is open listens, and says so.</li>
+    <li><b>Back, always to Devices.</b> Joined: both say “‹name› joined.” and lay each other's mark, lit. Refused or no answer: the light stays lit, and the line names the device, the reason and what to do next. The QR code expires with its link.</li>
   </ul>
-  <p>Apple Health is not a way to join, and sits apart: at the circle's foot, a faint mark until it is allowed, then light only ever goes to it. A press on any faint mark means the same thing: make this one yours. A press on any full mark offers Forget.</p>
+  <p>Apple Health is not a way to join: it is faint with <b>Allow</b> until it is allowed. A press on any full mark asks “Forget ‹name›?” with Forget and Cancel by it.</p>
 <script>
 'use strict';
 const TAU = Math.PI * 2;
@@ -1397,6 +1398,8 @@ function drawCode(g, code, cx, cy, rd, laid, m, a, rm) {
 }
 
 // ================================================================ the walkthrough: shared pieces
+// Round 3's rule for every motion: it has a cause a newcomer can see, and it is one of the language's verbs. Nothing spins or wipes
+// in for show. Every action is a labelled press; the light can be pressed too, and means what its press says.
 const rrB = (g, x, y, w, h, r) => { g.beginPath(); rrect(g, x, y, w, h, r); };
 const JOIN = `https://bell.healtoletgo.com/#join=192.168.1.23/8742/d-k3v9q2m7xa/${url64(Uint8Array.from({ length: 16 }, (_, i) => i))}`;
 let CODE = null;
@@ -1413,13 +1416,35 @@ const NET = { out: 750, wire: 220, in: 650 };
 const arrive = (t0) => t0 + NET.out + NET.wire + NET.in; // a send at t0 lands then
 const ENSO = new Map();
 
+// the words on screen (one table: the steps quote these)
+const W = {
+  show: 'Show QR code', scan: 'Scan', cancel: 'Cancel', join: 'Join', forget: 'Forget', allow: 'Allow', sync: 'Sync', store: 'App Store',
+  listening: 'Listening for a nearby device’s sound.',
+  showing: 'Scan this QR code, or hold a device near to hear it.',
+  heard: 'Heard a device nearby. Waiting for its answer.',
+  read: 'Read the QR code. Waiting for its answer.',
+  point: 'Point at the QR code.',
+  waitFor: (n) => `Waiting for ${n}.`,
+  joined: (n) => `${n} joined.`,
+  asks: (n) => `${n} asks to join.`,
+  refused: (n) => `Could not join ${n}: each already syncs with other devices. Forget the other devices on one of them, then try again.`,
+  noAnswer: (n) => `${n} did not answer. Press Join again, and Join on ${n}.`,
+  expired: 'The QR code expired. Press Show QR code to try again.',
+  forgetQ: (n) => `Forget ${n}? It will no longer sync.`,
+  forgot: (n) => `${n} forgotten.`,
+  healthQ: 'Forget Apple Health? Sessions are no longer written there or read from it.',
+  healthNo: 'Apple Health is not allowed. Change it in Settings › Health.',
+  healthApp: 'Apple Health needs the iPhone app.',
+  browser: 'Your sessions are kept only in this browser.',
+};
+
 // ---------------------------------------------------------------- screens: a phone, a tablet or a laptop; the app, the desktop app or a browser
-/** a screen: { form: phone | tablet | laptop, ctx: app | desktop | browser, name (this device's name), title (the page's header) } */
+/** a screen: { form: phone | tablet | laptop, ctx: app | desktop | browser, name (this device's name) } */
 const scr = (form, ctx, name, o = {}) => ({ form, ctx, name, ...o });
 const ASPECT = { phone: [1 / 2.02, 1], tablet: [0.62, 0.84], laptop: [0.92, 0.6] }; // width and height, as shares of the tallest
 function layout(w, h, specs) {
   const gap = Math.max(12, w * 0.05), sumW = specs.reduce((t, s) => t + ASPECT[s.form][0], 0);
-  const H = Math.min(h * 0.97, (w - gap * (specs.length - 1) - 4) / sumW);
+  const H = Math.min(h * 0.92, (w - gap * (specs.length - 1) - 4) / sumW);
   let x = (w - (sumW * H + gap * (specs.length - 1))) / 2;
   return specs.map((s) => {
     const [fw, fh] = ASPECT[s.form], bw = fw * H, bh = fh * H;
@@ -1430,32 +1455,87 @@ function layout(w, h, specs) {
 }
 /** a screen's geometry: the Devices circle, the ensō inside it, this device's light (exactly the ensō's ink), and where words go */
 function geo(B) {
-  const s = B.spec, phone = s.form === 'phone', U = Math.min(B.w, B.h * 0.6), Re = 0.25 * U, key = Re.toFixed(2);
-  const bar = s.ctx === 'browser' ? Math.max(16, U * 0.11) : 0; // Safari's bar: at the foot on a phone, at the top on a computer
-  const top = phone ? B.w * 0.16 : bar + Math.max(16, U * 0.1);
+  const s = B.spec, phone = s.form === 'phone', laptop = s.form === 'laptop';
+  const U = Math.min(B.w, B.h * (laptop ? 0.74 : 0.6)), Re = 0.31 * U, key = Re.toFixed(2);
+  const bar = s.ctx === 'browser' ? Math.max(16, U * 0.1) : 0; // Safari's bar: at the foot on a phone, at the top on a computer
+  const fs = Math.max(8.5, Math.min(12.5, (phone ? B.w : U) * 0.052));
+  const top = phone ? B.w * 0.17 : bar + fs * 2.4;
   let E = ENSO.get(key);
-  if (!E) ENSO.set(key, (E = inkOf(Re, -Math.PI / 2 + FULL, FULL, DOTF.map((f) => -Math.PI / 2 + f * FULL), Re * 0.09)));
-  const fs = Math.max(8.5, Math.min(12, U * 0.056));
-  const cy = phone ? B.y + B.h * 0.4 : B.y + top + (B.h - top) * 0.42;
-  const hintY = B.y + B.h - (phone ? Math.max(16, U * 0.1) + (s.ctx === 'browser' ? bar : 0) : Math.max(12, U * 0.07));
-  return { B, s, U, cx: B.x + B.w / 2, cy, Rd: 0.37 * U, Re, E, r0: E.rf, rk: 0.034 * U, fs, bar, top, hintY, pillY: hintY - fs * 3.4 };
+  if (!E) ENSO.set(key, (E = inkOf(Re, -Math.PI / 2 + FULL, FULL, DOTF.map((f) => -Math.PI / 2 + f * FULL), Re * 0.08)));
+  const hintY = B.y + B.h - (phone ? fs * 2.2 + (s.ctx === 'browser' ? bar + 4 : 0) : fs * 1.6);
+  const cy = laptop ? B.y + top + (hintY - fs - B.y - top) * 0.47 : B.y + B.h * 0.4;
+  return { B, s, U, cx: B.x + B.w / 2, cy, Rd: 0.37 * U, Re, E, r0: E.rf, rk: 0.03 * U, fs, bar, top, hintY, pillY: hintY - fs * 3.2 };
 }
-// a laptop's screen is short: its presses sit at the right of the hint's row
-const pillAt = (G, i, n) => G.s.form === 'laptop' ? [G.B.x + G.B.w - G.fs * 4 - (n - 1 - i) * G.fs * 7, G.hintY - G.fs * 0.2] : [G.cx + (i - (n - 1) / 2) * G.U * 0.4, G.pillY];
+// ---------------------------------------------------------------- words: one approximation of width, so presses are found where they are drawn
+const textW = (s, fs, italic) => s.length * fs * (italic ? 0.5 : 0.56);
+const pillW = (s, fs) => textW(s, fs) + fs * 2.2;
+function wrapText(s, fs, maxW) {
+  const out = []; let line = '';
+  for (const w of s.split(' ')) { const t = line ? `${line} ${w}` : w; if (textW(t, fs, true) > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
 function txt(g, s, x, y, o) {
   g.font = `${o.italic ? 'italic ' : ''}${o.weight || 400} ${o.size}px ${FONT}`;
   g.textAlign = o.align || 'center'; g.textBaseline = o.base || 'middle';
   g.fillStyle = rgba(o.c, o.a); g.fillText(s, x, y);
 }
-function wrapText(g, s, maxW) {
-  const out = []; let line = '';
-  for (const w of s.split(' ')) { const t = line ? `${line} ${w}` : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
-  if (line) out.push(line);
-  return out;
+/** a row of presses centred at (cx, y): their centres */
+function rowXs(texts, fs, cx) {
+  const ws = texts.map((s) => pillW(s, fs)), gap = fs * 0.8, all = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
+  let x = cx - all / 2;
+  return ws.map((w) => { const c = x + w / 2; x += w + gap; return c; });
 }
-/** the frame of a screen, and its chrome: the app's header (Devices), Safari's bar with the site, a laptop's base */
+const hintLines = (G, hint) => (hint ? wrapText(hint, G.fs, G.s.form === 'laptop' ? G.B.w * 0.52 : G.B.w * 0.84) : []);
+/** the foot's presses: centred above the hint on a phone or tablet (lifted over a long hint), at the right of the hint on a laptop */
+function footXY(G, texts, hint, i) {
+  if (G.s.form === 'laptop') { const right = G.B.x + G.B.w - G.fs; const ws = texts.map((s) => pillW(s, G.fs)); let x = right; for (let k = texts.length - 1; k > i; k--) x -= ws[k] + G.fs * 0.8; return [x - ws[i] / 2, G.hintY - G.fs * 0.2]; }
+  const extra = Math.max(0, hintLines(G, hint).length - 2) * G.fs * 1.35;
+  return [rowXs(texts, G.fs, G.cx)[i], G.pillY - extra];
+}
+function pill(g, G, ink, text, x, y, a = 1, on = false) {
+  const { fs } = G, w = pillW(text, fs), h = fs * 2.3;
+  rrB(g, x - w / 2, y - h / 2, w, h, h / 2);
+  g.fillStyle = rgba(ink.ground, 0.92 * a); g.fill();
+  g.strokeStyle = rgba(on ? ink.gold : ink.ink, (on ? 0.9 : 0.5) * a); g.lineWidth = 1; g.stroke();
+  txt(g, text, x, y + 0.5, { size: fs, weight: 500, c: on ? ink.gold : ink.ink, a: 0.92 * a });
+}
+/** the foot: one line that says what is true now, and the presses that can be made */
+function foot(sc, G, ink, o) {
+  const texts = (o.pills || []).map((p) => p.text);
+  sc.words.push((g) => {
+    const { fs } = G, laptop = G.s.form === 'laptop';
+    (o.pills || []).forEach((p, i) => { if ((p.a ?? 1) > 0.01) pill(g, G, ink, p.text, ...footXY(G, texts, o.hint, i), p.a ?? 1, p.on); });
+    if (o.hint && (o.hintA ?? 1) > 0.01) {
+      const lines = hintLines(G, o.hint), x = laptop ? G.B.x + fs * 1.2 : G.cx;
+      lines.forEach((l, i) => txt(g, l, x, G.hintY - (lines.length - 1 - i) * fs * 1.35, { size: fs, italic: true, align: laptop ? 'left' : 'center', c: o.grey ? ink.lost : ink.ink, a: 0.78 * (o.hintA ?? 1) }));
+    }
+  });
+}
+/** a question by the pressed thing, then its presses (the act, and Cancel): placed under (x, y), kept inside the screen */
+function askBy(G, x, y, q, texts) {
+  const { fs, B } = G, lines = wrapText(q, fs, B.w * 0.7), w = Math.min(B.w * 0.86, Math.max(...lines.map((l) => textW(l, fs, true)), texts.reduce((t, s) => t + pillW(s, fs) + fs * 0.8, 0)) + fs * 2);
+  const cx = Math.min(B.x + B.w - w / 2 - fs * 0.5, Math.max(B.x + w / 2 + fs * 0.5, x)), top = y;
+  const h = lines.length * fs * 1.35 + fs * 3.6;
+  const xs = rowXs(texts, fs, cx), py = top + lines.length * fs * 1.35 + fs * 1.9;
+  return { cx, top, w, h, lines, xs, py };
+}
+function ask(sc, G, ink, x, y, q, texts, a = 1) {
+  if (a <= 0.01) return;
+  const A = askBy(G, x, y, q, texts);
+  sc.words.push((g) => {
+    const { fs } = G;
+    rrB(g, A.cx - A.w / 2, A.top, A.w, A.h, fs * 0.9);
+    g.fillStyle = rgba(ink.ground, 0.94 * a); g.fill(); g.strokeStyle = rgba(ink.lost, 0.35 * a); g.lineWidth = 1; g.stroke();
+    A.lines.forEach((l, i) => txt(g, l, A.cx, A.top + fs * 1.2 + i * fs * 1.35, { size: fs, italic: true, c: ink.ink, a: 0.85 * a }));
+    texts.forEach((s, i) => pill(g, G, ink, s, A.xs[i], A.py, a, i === 0));
+  });
+}
+const askXY = (G, x, y, q, texts, i) => { const A = askBy(G, x, y, q, texts); return [A.xs[i], A.py]; };
+
+/** the frame of a screen, and its chrome: the header, Safari's bar with the site, a laptop's base */
 function frame(g, G, ink, title = 'Devices') {
-  const { B, s, U, fs } = G;
+  const { B, s, fs } = G;
   g.save();
   rrB(g, B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1, B.r); g.strokeStyle = rgba(ink.lost, 0.45); g.lineWidth = 1; g.stroke();
   if (s.form === 'phone') { rrB(g, B.x + B.w * 0.39, B.y + B.w * 0.045, B.w * 0.22, B.w * 0.055, B.w * 0.0275); g.fillStyle = rgba(ink.lost, 0.2); g.fill(); }
@@ -1465,35 +1545,11 @@ function frame(g, G, ink, title = 'Devices') {
     rrB(g, x, y, w, G.bar - 2, (G.bar - 2) / 2); g.fillStyle = rgba(ink.lost, 0.12); g.fill();
     txt(g, 'bell.healtoletgo.com', B.x + B.w / 2, y + (G.bar - 2) / 2, { size: fs * 0.85, c: ink.lost, a: 0.9 });
   }
-  if (title) txt(g, title, B.x + Math.max(10, U * 0.07), B.y + G.top - fs * 0.9, { size: fs * 1.15, weight: 500, c: ink.ink, a: 0.85, align: 'left' });
+  if (title) txt(g, title, B.x + fs * 1.2, B.y + G.top - fs * 1.1, { size: fs * 1.2, weight: 500, c: ink.ink, a: 0.88, align: 'left' });
   g.restore();
 }
-const scene = () => ({ under: [], strokes: [], ink: [], draw: [], light: [], words: [] });
+const scene = () => ({ under: [], strokes: [], ink: [], draw: [], light: [], words: [], net: [] });
 const ln = (arr, l) => { if (l) arr.push(...(Array.isArray(l) ? l : [l])); };
-/** words at a screen's foot: one hint (the app's own sentence) and its presses (registry words, in a quiet outline) */
-function foot(sc, G, ink, o) {
-  sc.words.push((g) => {
-    const { fs } = G;
-    // a hint longer than two lines lifts the presses above it (not on a laptop, where they sit beside it)
-    g.font = `italic 400 ${fs}px ${FONT}`;
-    const extra = o.hint && G.s.form !== 'laptop' ? Math.max(0, wrapText(g, o.hint, G.B.w * 0.84).length - 2) * fs * 1.35 : 0;
-    for (const [i, p] of (o.pills || []).entries()) {
-      if (!p || (p.a ?? 1) <= 0.01) continue;
-      const [x, y0] = pillAt(G, i, o.pills.length), a = p.a ?? 1, y = y0 - extra;
-      g.font = `500 ${fs}px ${FONT}`;
-      const w = g.measureText(p.text).width + fs * 2.2, h = fs * 2.3;
-      rrB(g, x - w / 2, y - h / 2, w, h, h / 2);
-      g.fillStyle = rgba(ink.ground, 0.9 * a); g.fill();
-      g.strokeStyle = rgba(p.on ? ink.gold : ink.ink, (p.on ? 0.9 : 0.45) * a); g.lineWidth = 1; g.stroke();
-      txt(g, p.text, x, y + 0.5, { size: fs, weight: 500, c: p.on ? ink.gold : ink.ink, a: 0.9 * a });
-    }
-    if (o.hint && (o.hintA ?? 1) > 0.01) {
-      g.font = `italic 400 ${fs}px ${FONT}`;
-      const lines = wrapText(g, o.hint, G.B.w * 0.84);
-      lines.forEach((l, i) => txt(g, l, G.cx, G.hintY - (lines.length - 1 - i) * fs * 1.35, { size: fs, italic: true, c: o.grey ? ink.lost : ink.ink, a: (o.grey ? 0.95 : 0.7) * (o.hintA ?? 1) }));
-    }
-  });
-}
 /** a fingertip (the walkthrough's, not the app's): a soft ring where the screen is pressed */
 function touch(sc, ink, x, y, U, t, t0) {
   const u = (t - t0) / 800;
@@ -1508,9 +1564,9 @@ function touch(sc, ink, x, y, U, t, t0) {
 function travel(sc, G, x0, y0, x1, y1, t, t0, dur, rm) {
   const q = (t - t0) / dur;
   if (q < 0 || q > 1) return;
-  if (rm) { sc.under.push({ x: x0, y: y0, r: G.U * 0.09, a: 0.7 * Math.sin(Math.PI * q) * (1 - q) }, { x: x1, y: y1, r: G.U * 0.09, a: 0.7 * Math.sin(Math.PI * q) * q }); return; }
+  if (rm) { sc.under.push({ x: x0, y: y0, r: G.U * 0.08, a: 0.7 * Math.sin(Math.PI * q) * (1 - q) }, { x: x1, y: y1, r: G.U * 0.08, a: 0.7 * Math.sin(Math.PI * q) * q }); return; }
   const p = easeIO(q);
-  sc.light.push({ x: x0 + (x1 - x0) * p, y: y0 + (y1 - y0) * p, r: G.U * 0.05, a: 0.9 });
+  sc.light.push({ x: x0 + (x1 - x0) * p, y: y0 + (y1 - y0) * p, r: G.U * 0.045, a: 0.9 });
 }
 /** the breath: each side its own tempo until they are joined, then one (entrain); 0..1 */
 const OWN = [{ t0: 0, T: 3200, off: 0 }, { t0: 0, T: 2800, off: 2.3 }];
@@ -1519,54 +1575,80 @@ function breath(t, side, conf, rm) {
   const r = entrainPhase(t, OWN[side], OWN, conf ?? Infinity, 2600);
   return { b: 0.5 - 0.5 * Math.cos(r.φ), lock: r.lock, φ: r.φ, T: r.T };
 }
+/** a network leg: a small, quiet arc of light, from this device toward the other one (out), or from it into this light (in) */
+const dirTo = (GA, GB) => (GB ? Math.atan2(GB.cy - GA.cy, GB.cx - GA.cx) : -Math.PI / 2);
+function net(sc, G, t, t0, out, other, rm, a = 1) {
+  const q = (t - t0) / (out ? NET.out : NET.in);
+  if (q < 0 || q > 1) return;
+  sc.net.push({ q, out, dir: dirTo(G, other), a, rm });
+}
+const netOut = (sc, G, t, t0, rm, a, other) => net(sc, G, t, t0, true, other, rm, a ?? 1);
+const netIn = (sc, G, t, t0, rm, a, other) => net(sc, G, t, t0, false, other, rm, a ?? 1);
+function drawNet(g, G, ink, n) {
+  const { cx, cy, r0, U } = G, span = 0.6;
+  const p = n.rm ? 0.5 : n.out ? easeIO(n.q) : 1 - easeIO(n.q);
+  const r = r0 * 1.5 + p * U * 0.42, al = (n.rm ? 0.5 : 0.6) * Math.sin(Math.PI * n.q) * n.a;
+  if (al <= 0.01) return;
+  g.save();
+  g.globalCompositeOperation = ink.add ? 'lighter' : 'source-over';
+  g.lineCap = 'round';
+  for (const [w, k] of [[U * 0.05, 0.25], [U * 0.018, 1]]) {
+    g.beginPath(); g.arc(cx, cy, r, n.dir - span / 2, n.dir + span / 2);
+    g.strokeStyle = rgba(ink.glow, al * k * (ink.add ? 0.9 : 1)); g.lineWidth = w; g.stroke();
+  }
+  g.restore();
+}
 
 /**
- * Devices: the circle the brush lays, this device's light at its centre, a mark for each device it knows, and Apple Health at the foot.
- * Each mark is named beside it; this device is named under its light. Faint (expected) names are italic.
- * o: { open, fade (0..1: the circle recedes while the light acts), centre (false: the light is drawn by the caller), b, warmC, greyC,
- *      marks: [{ at, name, sub, w (weight: faint 0.35, full 1), warm, flash, grey, laid, swell, dust }] }
+ * Devices: a closed circle, laid once as the screen opens and then at rest; this device's light at its centre, named under it; a mark
+ * for each device and for Apple Health. Two states and one expectation: lit (here), ink (known, not here), faint and italic (expected:
+ * a press makes it yours). A faint mark carries its press beside its name.
+ * o: { open, fade (0..1: the circle gives the screen to the light), centre (false: the light is drawn by the caller), b,
+ *      marks: [{ at, name, faint, lit, act (the press a faint mark carries), laid, dust, flash, grey }] }
  */
 function devices(sc, G, t, ink, rm, o = {}) {
-  const open = o.open ?? -1e9, p = rm ? clamp((t - open) / 300) : easeIO((t - open) / 1500), fade = o.fade ?? 0;
-  if (p > 0) sc.strokes.push({ cx: G.cx, cy: G.cy, R: G.Rd, U: (G.Rd / 0.36) * 0.45, head: at2a(0) + FULL * p, trail: FULL * p,
-    c: mix(ink.ink, ink.gold, 0.35), a: 0.3 * (1 - 0.65 * fade), t, stir: 0.05, warm: 0, rm });
+  const open = o.open ?? -1e9, p = rm ? clamp((t - open) / 300) : easeIO((t - open) / 700), fade = o.fade ?? 0, vis = 1 - fade;
+  if (p > 0 && vis > 0.01) sc.draw.push((g) => {
+    g.save(); g.beginPath(); g.arc(G.cx, G.cy, G.Rd, -Math.PI / 2, -Math.PI / 2 + TAU * p);
+    g.strokeStyle = rgba(mix(ink.ink, ink.gold, 0.3), 0.32 * vis); g.lineWidth = Math.max(1.2, G.U * 0.008); g.stroke(); g.restore();
+  });
   const names = [];
   for (const m of o.marks || []) {
-    const lay = m.laid !== undefined ? (rm ? ease((t - m.laid) / 250) : ease((t - m.laid) / 160)) : rm ? ease((t - open) / 250) : ease(((p * FULL) / TAU - m.at) / 0.035);
-    if (lay <= 0) continue;
+    const lay = m.laid !== undefined ? (rm ? ease((t - m.laid) / 250) : ease((t - m.laid) / 300)) : rm ? ease((t - open) / 250) : ease((p - m.at) / 0.05);
+    if (lay <= 0 || vis <= 0.01) continue;
     const [x, y] = ringAt(G.cx, G.cy, G.Rd, at2a(m.at));
-    const gone = m.dust ? clamp((t - m.dust) / DUST.length) : 0;
-    const wt = (m.w ?? 1) * (1 - 0.55 * fade) * (rm ? lay : 1), warm = (m.warm ?? 0) * (1 - 0.4 * fade), sw = m.swell ? swellOf(t, 3200, rm) : 0;
-    const opts = { warm, weight: wt, flash: m.flash ?? 0, grey: m.grey ?? 0, rm };
+    const gone = m.dust ? clamp((t - m.dust) / DUST.length) : 0, lit = (m.lit ?? 0) * (1 - (m.grey ?? 0));
+    const wt = (m.faint ? 0.3 : 1) * vis * (rm ? lay : 1);
+    const opts = { warm: lit, weight: wt, flash: m.flash ?? 0, grey: m.grey ?? 0, rm };
     if (gone > 0) ln(sc.ink, dust(ink, x, y, G.rk, gone, G.B.h, { ...opts, fine: true }, Math.round(m.at * 100)));
-    else sc.ink.push(body(ink, x, y, G.rk * (rm ? 1 : lay) * (1 + 0.08 * sw), opts));
-    if (warm > 0.01) sc.under.push({ x, y, r: G.U * 0.085, a: 0.5 * warm * wt * (1 - gone), grey: m.grey ?? 0 });
-    if (m.name) names.push({ m, x, y, a: lay * (1 - 0.6 * fade) * (1 - ease(gone / 0.5)) * (m.nameA ?? 1) });
+    else sc.ink.push(body(ink, x, y, G.rk * (rm ? 1 : lay), opts));
+    if (lit > 0.01) sc.under.push({ x, y, r: G.U * 0.08, a: 0.55 * lit * wt * (1 - gone) });
+    if (m.name) names.push({ m, x, y, a: lay * vis * (1 - ease(gone / 0.5)) });
   }
-  if (o.centre !== false) {
-    const b = o.b ?? swellOf(t, 3200, rm), w = o.warmC ?? 1, gr = o.greyC ?? 0;
-    sc.under.push(litLight(G.cx, G.cy, G.r0, w * (1 - 0.8 * gr), b, gr));
-    sc.ink.push({ x: G.cx, y: G.cy, q: (G.r0 * (1 + 0.035 * b)) ** 2, c: mix(GOLD(ink), ink.lost, gr), a: 1, w: 0.6 * (1 - gr) });
-  }
-  const nameA = (o.namesA ?? 1) * (1 - fade);
+  if (o.centre !== false) light(sc, G, ink, o.b ?? swellOf(t, 3200, rm));
   sc.words.push((g) => {
     const { fs } = G;
     for (const { m, x, y, a } of names) {
-      // centred under the mark (over it, in the circle's top half), kept inside the screen
-      const s = Math.sin(at2a(m.at)), faint = (m.w ?? 1) < 0.6;
-      g.font = `${faint ? 'italic ' : ''}400 ${fs * 0.92}px ${FONT}`;
-      const tw = Math.max(g.measureText(m.name).width, m.sub ? g.measureText(m.sub).width * 0.9 : 0) / 2 + 4;
-      const tx = Math.min(G.B.x + G.B.w - tw, Math.max(G.B.x + tw, x)), ty = s < -0.5 ? y - G.rk - fs * 0.8 - (m.sub ? fs * 1.15 : 0) : y + G.rk + fs * 0.85;
-      txt(g, m.name, tx, ty, { size: fs * 0.92, italic: faint, c: m.grey ? ink.lost : ink.ink, a: (faint ? 0.6 : 0.8) * a * Math.max(nameA, m.keepName ? 1 : 0) });
-      if (m.sub) txt(g, m.sub, tx, ty + fs * 1.15, { size: fs * 0.82, italic: true, c: ink.gold, a: a * (m.subA ?? 1) });
+      const s = Math.sin(at2a(m.at)), below = s > 0.5, w = textW(m.name, fs * 0.92, m.faint) / 2 + 4;
+      const tx = Math.min(G.B.x + G.B.w - w, Math.max(G.B.x + w, x)), ty = below ? y + G.rk + fs * 0.9 : y - G.rk - fs * 0.85;
+      txt(g, m.name, tx, ty, { size: fs * 0.92, italic: !!m.faint, c: m.grey ? ink.lost : ink.ink, a: (m.faint ? 0.7 : 0.85) * a });
+      if (m.act && (m.actA ?? 1) > 0.01) { const [px, py] = actXY(G, m); pill(g, G, ink, m.act, px, py, a * (m.actA ?? 1)); }
     }
-    if (G.s.name && nameA > 0.01) txt(g, G.s.name, G.cx, G.cy + G.r0 + fs * 1.3, { size: fs, weight: 500, c: ink.ink, a: 0.85 * nameA });
+    if (G.s.name && (o.nameA ?? 1) * vis > 0.01) txt(g, G.s.name, G.cx, G.cy + G.r0 + fs * 1.4, { size: fs, weight: 500, c: ink.ink, a: 0.85 * vis * (o.nameA ?? 1) });
   });
 }
 const markXY = (G, at) => ringAt(G.cx, G.cy, G.Rd, at2a(at));
+/** where a faint mark's press sits: beside its name, toward the inside of the screen */
+function actXY(G, m) {
+  const [x, y] = markXY(G, m.at), s = Math.sin(at2a(m.at)), below = s > 0.5, w = pillW(m.act, G.fs) / 2 + 4;
+  return [Math.min(G.B.x + G.B.w - w, Math.max(G.B.x + w, x)), below ? y + G.rk + G.fs * 2.9 : y + G.rk + G.fs * 1.6];
+}
 /** paint a screen: its ink and light, then its frame, then its words over everything */
 function show(g, G, ink, sc, title) {
   paint(g, G.B, ink, sc);
+  g.save(); g.beginPath(); rrect(g, G.B.x, G.B.y, G.B.w, G.B.h, G.B.r); g.clip();
+  for (const n of sc.net) drawNet(g, G, ink, n);
+  g.restore();
   frame(g, G, ink, title);
   g.save(); g.beginPath(); rrect(g, G.B.x, G.B.y, G.B.w, G.B.h, G.B.r); g.clip();
   for (const f of sc.words) f(g);
@@ -1575,16 +1657,16 @@ function show(g, G, ink, sc, title) {
 
 /**
  * The light as the join's ink, u ms after the opening tone. Round, it is this device's light. Struck, it draws out to the top of the
- * ensō and becomes the brush head, laying the stroke as it turns; each strike pinches a dot from it. Played, it gathers back by surface
- * tension, the exact inverse, into its round body. Ink is conserved throughout.
+ * ensō and becomes the brush head, laying the stroke as the phrase plays; each strike pinches a dot from it. Answered, it gathers back
+ * by surface tension, the exact inverse, straight in (no spin), into its round body. Ink is conserved throughout.
  * o: { keep (the ensō stays laid), late (ms between the phrase's end and the gather), dot(j, since) → body options, a, grey, rm }
  */
 function joinInk(G, ink, u, o = {}) {
-  const E = G.E, cx = G.cx, cy = G.cy, A = o.a ?? 1, gr = o.grey ?? 0, c = mix(GOLD(ink), ink.lost, gr), src = [];
+  const E = G.E, cx = G.cx, cy = G.cy, A = o.a ?? 1, gr = o.grey ?? 0, pale = o.pale ?? 0, c = mix(mix(GOLD(ink), ink.ground, pale), ink.lost, gr), src = [];
   const e = clamp(u / EMERGE), s = clamp((u - EMERGE) / LAYS), m = o.keep ? 0 : clamp((u - EMERGE - LAYS - (o.late ?? 200)) / GATHER);
   const round = (k = 1) => ({ x: cx, y: cy, q: E.rf ** 2 * k, c, a: A, w: 0.6 * (1 - gr) });
   const bead = (x, y, q, a = A) => ({ x, y, q, c, a, w: 0.5 * (1 - gr) });
-  const dotBody = (j, x, y, k = 1) => body(ink, x, y, Math.sqrt(E.dots[j].q * k), { warm: 1, grey: gr, weight: A, ...(o.dot ? o.dot(j, u - strikeAt(j)) : {}) });
+  const dotBody = (j, x, y, k = 1) => body(ink, x, y, Math.sqrt(E.dots[j].q * k), { warm: 1, grey: gr, weight: A, ...(pale ? { c } : {}), ...(o.dot ? o.dot(j, u - strikeAt(j)) : {}) });
   if (u <= 0 || m >= 1) return [round()];
   if (o.rm) {
     const x = m > 0 ? 1 - ease(m / 0.7) : ease(u / (EMERGE + 500));
@@ -1594,13 +1676,13 @@ function joinInk(G, ink, u, o = {}) {
     return src;
   }
   if (m > 0) {
-    const drift = easeIO(clamp(m / 0.75)) * 0.85, rho = E.R * (1 - easeIO(clamp((m - 0.18) / 0.72))), spin = 0.35 * Math.PI * easeIO(m);
+    const drift = easeIO(clamp(m / 0.75)) * 0.85, rho = E.R * (1 - easeIO(clamp((m - 0.18) / 0.72)));
     const merge = easeIO(clamp((m - 0.5) / 0.5));
     for (const sm of E.samples) {
-      const a = sm.a + wrapA(E.dots[sm.near].a - sm.a) * drift + spin;
+      const a = sm.a + wrapA(E.dots[sm.near].a - sm.a) * drift;
       src.push(bead(cx + Math.cos(a) * rho, cy + Math.sin(a) * rho, sm.q * (1 - merge)));
     }
-    E.dots.forEach((d, j) => src.push(dotBody(j, cx + Math.cos(d.a + spin) * rho, cy + Math.sin(d.a + spin) * rho, 1 - merge)));
+    E.dots.forEach((d, j) => src.push(dotBody(j, cx + Math.cos(d.a) * rho, cy + Math.sin(d.a) * rho, 1 - merge)));
     if (merge > 0) src.push(round(merge));
     return src;
   }
@@ -1612,16 +1694,30 @@ function joinInk(G, ink, u, o = {}) {
   }
   E.dots.forEach((d, j) => { if (e >= 1 && DOTF[j] <= s) src.push(dotBody(j, cx + Math.cos(d.a) * E.R, cy + Math.sin(d.a) * E.R)); else qh += d.q; });
   if (e < 1) {
-    const k = easeIO(e), tx = cx, ty = cy - E.R * k;
-    src.push({ ...round(), q: qh * (1 - k) }, { ...round(), x: tx, y: ty, q: qh * k });
+    const k = easeIO(e), ty = cy - E.R * k;
+    src.push({ ...round(), q: qh * (1 - k) }, { ...round(), x: cx, y: ty, q: qh * k });
   } else src.push({ ...round(), x: cx + Math.cos(ah) * E.R, y: cy + Math.sin(ah) * E.R, q: qh });
   return src;
 }
 const dotXY = (G, j) => ringAt(G.cx, G.cy, G.E.R, G.E.dots[j].a);
-/** a curious body, drawn over the field */
+/**
+ * The QR code inside the ensō: laid at once, whole and legible, as the light becomes the brush (the press is its cause); gathered
+ * straight into the light with the ensō when answered (m); dried (faded where it lies) when refused or expired (dry). Above the ink.
+ */
+function codeIn(sc, G, ink, t, laidAt, m, dry, rm) {
+  const lay = rm ? (t >= laidAt ? 1 : 0) : ease((t - laidAt) / 250);
+  if (lay <= 0 || m >= 1 || dry >= 1) return;
+  sc.words.unshift((g) => {
+    const k = 1 - 0.95 * easeIO(m), a = lay * (1 - ease((m - 0.4) / 0.5)) * (1 - dry);
+    g.save(); g.translate(G.cx, G.cy); g.scale(k, k); g.translate(-G.cx, -G.cy);
+    drawCode(g, code(), G.cx, G.cy, G.Re * 0.76, TAU, 0, a, true);
+    g.restore();
+  });
+}
+/** waiting for an answer: the curious body, calm at this size (no eye), drawn over the field */
 function curious(sc, G, cw, t, ink, rm, a) {
   if (a <= 0.002) return;
-  sc.draw.push((g) => drawCurious(g, cw, t, G.cx, G.cy, G.r0, G.r0, ink, rm, a, { c: GOLD(ink) }));
+  sc.draw.push((g) => drawCurious(g, cw, t, G.cx, G.cy, G.r0, G.r0, ink, rm, a, { c: GOLD(ink), eye: false }));
 }
 /** a sound from one screen to the other: the spark leaves over the first half of its flight and lands over the second */
 function sound(scA, scB, GA, GB, x0, y0, x1, y1, t, t0, rm, unheard) {
@@ -1629,611 +1725,620 @@ function sound(scA, scB, GA, GB, x0, y0, x1, y1, t, t0, rm, unheard) {
   const u = (t - t0) / J;
   if (u < 0 || u > 1.05) return;
   const A = GA.B, B = GB.B, right = B.x > A.x;
-  ln(scA.light, spark(x0, y0, right ? A.x + A.w + GA.U * 0.06 : A.x - GA.U * 0.06, y0, u / 0.5, GA.U * 0.045));
-  if (!unheard) ln(scB.light, spark(right ? B.x - GB.U * 0.06 : B.x + B.w + GB.U * 0.06, y1, x1, y1, (u - 0.5) / 0.5, GB.U * 0.045));
+  ln(scA.light, spark(x0, y0, right ? A.x + A.w + GA.U * 0.06 : A.x - GA.U * 0.06, y0, u / 0.5, GA.U * 0.04));
+  if (!unheard) ln(scB.light, spark(right ? B.x - GB.U * 0.06 : B.x + B.w + GB.U * 0.06, y1, x1, y1, (u - 0.5) / 0.5, GB.U * 0.04));
 }
-/** joined: the shared breath's crests bloom, and the glints, from the shared seed and clock, are the same on both */
+/** joined: one breath, its crests blooming in both lights at once */
 function joinedLight(sc, G, t, br, rm, a = 1) {
-  if (br.lock <= 0) return;
-  if (!rm) ln(sc.under, bloomLight(G.cx, G.cy, G.r0 * 1.2, G.r0 * 4, crestQ(br.φ, br.T), false, 0.6 * br.lock * a));
-  ln(sc.light, glints(G.cx, G.cy, G.r0, t, br.lock * a));
+  if (br.lock <= 0 || rm) return;
+  ln(sc.under, bloomLight(G.cx, G.cy, G.r0 * 1.2, G.r0 * 3, crestQ(br.φ, br.T), false, 0.5 * br.lock * a));
 }
 /** the round light, drawn as ink with its light under it */
 function light(sc, G, ink, b, o = {}) {
   const gr = o.grey ?? 0, a = o.a ?? 1, k = o.k ?? 1;
   if (a <= 0.002) return;
-  sc.under.push(litLight(G.cx, G.cy, G.r0 * k, (o.warm ?? 1) * (1 - 0.8 * gr) * a, b, gr));
+  sc.under.push(litLight(G.cx, G.cy, G.r0 * k, (o.warm ?? 1) * (1 - 0.6 * gr) * a, b, gr));
   sc.ink.push({ x: G.cx, y: G.cy, q: (G.r0 * k * (1 + 0.035 * b)) ** 2, c: mix(GOLD(ink), ink.lost, gr), a, w: 0.6 * (1 - gr) });
 }
-const netOut = (sc, G, t, t0, rm, a = 1) => ln(sc.light, netLight(G.cx, G.cy, G.r0 * 1.2, (t - t0) / NET.out, true, G.B, G.U, rm, a));
-const netIn = (sc, G, t, t0, rm, a = 1) => ln(sc.light, netLight(G.cx, G.cy, G.r0 * 1.1, (t - t0) / NET.in, false, G.B, G.U, rm, a));
-const landMark = (sc, G, at, t, t0, rm) => { const [x, y] = markXY(G, at); ln(sc.under, bloomLight(x, y, G.rk, G.U * 0.12, (t - t0) / 1100, rm)); };
+const landMark = (sc, G, at, t, t0, rm) => { const [x, y] = markXY(G, at); ln(sc.under, bloomLight(x, y, G.rk, G.U * 0.1, (t - t0) / 1100, rm)); };
 const fresh = (t, t0, rm) => (rm ? 0 : 0.5 * (1 - ease((t - t0) / 500)) * (t >= t0 ? 1 : 0));
 
+// ---------------------------------------------------------------- the camera: a live picture of the room, and of the other screen in it
+/** a small deterministic hash, for the sensor's noise */
+const hashN = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
 /**
- * Scan's live viewfinder, in the ink: the light opens like an iris into a round window onto the room, the ensō its rim. The room is
- * drawn (a wall, a window's light, a table, the other device on it with its QR code), drifting a little as a hand holds it. Read, the
- * code gathers into the light and the iris closes back into it. open 0..1, seen 0..1 (the code found), m 0..1 (gathered)
+ * The feed: a wall, a window's light, a table, and the other device on it, seen at an angle, a little soft and grainy; its screen shows
+ * what that device shows: its ensō with the QR code inside. clip(g) sets the window it is seen through. focus 0..1 sharpens it.
+ * Returns the code's corners on this screen, for the finder.
  */
-function viewfinder(sc, G, ink, t, open, seen, m, rm) {
+function feed(g, G, ink, t, clip, box, focus, rm, mac) {
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2, k = Math.max(box.w, box.h);
+  const dx = rm ? 0 : (noise(SEED, 91, t, 1700) - 0.5) * k * 0.025, dy = rm ? 0 : (noise(SEED, 92, t, 2100) - 0.5) * k * 0.02;
+  const night = ink.add, wall = night ? [48, 50, 44] : [205, 197, 182], floor = night ? [30, 31, 27] : [166, 152, 128];
+  g.save(); clip(g);
+  g.filter = rm ? 'none' : `blur(${(1 - focus) * 1.4 + 0.35}px)`;
+  g.fillStyle = rgba(wall, 1); g.fillRect(box.x, box.y, box.w, box.h);
+  const wx = box.x + box.w * 0.08 + dx, wy = box.y + box.h * 0.06 + dy;
+  const wg = g.createLinearGradient(wx, wy, wx + k * 0.3, wy + k * 0.4);
+  wg.addColorStop(0, rgba(night ? [86, 90, 78] : [246, 240, 222], 1)); wg.addColorStop(1, rgba(night ? [58, 61, 53] : [224, 214, 192], 1));
+  g.fillStyle = wg; g.fillRect(wx, wy, box.w * 0.24, box.h * 0.36);
+  const ty = cy + box.h * 0.2 + dy;
+  g.fillStyle = rgba(night ? [70, 58, 42] : [138, 108, 76], 1); g.fillRect(box.x, ty, box.w, box.h * 0.05);
+  g.fillStyle = rgba(floor, 1); g.fillRect(box.x, ty + box.h * 0.05, box.w, box.h);
+  // the laptop, turned a little away: its lid a sheared rectangle, its screen showing its Devices (the ensō and the code)
+  const lw = box.w * 0.66, lh = lw * 0.64, sx = cx + dx * 1.4, sy = cy - lh * 0.22 + dy * 1.4;
+  const M = [1, 0.06, -0.1, 0.96]; // the angle it is seen at
+  const P = (x, y) => [sx + M[0] * x + M[2] * y, sy + M[1] * x + M[3] * y];
+  g.save(); g.transform(M[0], M[1], M[2], M[3], sx, sy);
+  rrB(g, -lw / 2, -lh / 2, lw, lh, lw * 0.03); g.fillStyle = rgba(night ? [16, 18, 15] : [36, 38, 34], 1); g.fill();
+  const sw = lw * 0.92, sh = lh - lw * 0.08;
+  const scr = mac ?? (night ? [29, 36, 27] : [248, 246, 240]);
+  g.fillStyle = rgba(scr, 1); g.fillRect(-sw / 2, -sh / 2, sw, sh);
+  const rr = sh * 0.36;
+  g.beginPath(); g.arc(0, 0, rr, -Math.PI / 2, -Math.PI / 2 + FULL); g.strokeStyle = rgba(ink.gold, 0.9); g.lineWidth = rr * 0.08; g.stroke();
+  drawCode(g, code(), 0, 0, rr * 0.84, TAU, 0, 1, true);
+  g.restore();
+  g.fillStyle = rgba(night ? [60, 60, 56] : [112, 108, 100], 1);
+  g.beginPath(); g.moveTo(...P(-lw * 0.56, lh / 2)); g.lineTo(...P(lw * 0.56, lh / 2)); g.lineTo(...P(lw * 0.6, lh / 2 + lw * 0.04)); g.lineTo(...P(-lw * 0.6, lh / 2 + lw * 0.04)); g.fill();
+  g.filter = 'none';
+  // the sensor's grain, new each frame (a still under Reduced)
+  const fr = rm ? 1 : Math.floor(t / 70), n = Math.round(box.w * box.h / 260);
+  for (let i = 0; i < n; i++) {
+    const r1 = hashN(fr * 7919 + i * 3), r2 = hashN(fr * 104729 + i * 7 + 1), r3 = hashN(i * 13 + fr);
+    g.fillStyle = r3 > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)'; g.fillRect(box.x + r1 * box.w, box.y + r2 * box.h, 1.2, 1.2);
+  }
+  g.restore();
+  const h = (sh * 0.36 * 0.84 * Math.SQRT2 * 0.985) / 2 * 0.95;
+  return [P(-h, -h), P(h, -h), P(h, h), P(-h, h)];
+}
+/** a finder's corners: loose while it looks, snapped round the code once found */
+function finder(g, pts, ink, a, warm) {
+  if (a <= 0.01) return;
+  const c = mix(ink.ground, ink.gold, warm), L = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) * 0.22;
+  g.save(); g.strokeStyle = rgba(c, a); g.lineWidth = 2.2; g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) {
+    const p = pts[i], a1 = pts[(i + 1) % 4], a0 = pts[(i + 3) % 4];
+    const u = (q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) / d * L, p[1] + (q[1] - p[1]) / d * L]; };
+    g.beginPath(); g.moveTo(...u(a0)); g.lineTo(...p); g.lineTo(...u(a1)); g.stroke();
+  }
+  g.restore();
+}
+const lerpPts = (A, B, k) => A.map((p, i) => [p[0] + (B[i][0] - p[0]) * k, p[1] + (B[i][1] - p[1]) * k]);
+/**
+ * Scan, in the ink: the light opens like an iris into a round window on the room, filling most of the screen, the ensō its rim. The
+ * finder looks, then snaps round the code when found; read, the iris closes back into the light. open, seen, read: 0..1
+ */
+function viewfinder(sc, G, ink, t, open, seen, rm) {
   if (open <= 0.002) return;
   sc.words.push((g) => {
-    const R = G.r0 + (G.Rd * 1.02 - G.r0) * easeIO(open), cx = G.cx, cy = G.cy;
-    const dx = rm ? 0 : (noise(SEED, 91, t, 1700) - 0.5) * G.U * 0.05, dy = rm ? 0 : (noise(SEED, 92, t, 2100) - 0.5) * G.U * 0.04;
-    g.save();
-    g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip();
-    const night = ink.add, wall = night ? [44, 47, 40] : [214, 206, 190], floor = night ? [30, 32, 27] : [176, 164, 142];
-    const k = G.Rd * 1.6;
-    g.fillStyle = rgba(wall, 1); g.fillRect(cx - k, cy - k, 2 * k, 2 * k);
-    // the window's light on the wall, the table's edge, the floor
-    const wx = cx - k * 0.42 + dx, wy = cy - k * 0.38 + dy;
-    const wg = g.createLinearGradient(wx, wy, wx + k * 0.5, wy + k * 0.55);
-    wg.addColorStop(0, rgba(night ? [92, 96, 82] : [250, 244, 226], 1)); wg.addColorStop(1, rgba(night ? [60, 63, 54] : [232, 222, 200], 1));
-    g.fillStyle = wg; g.fillRect(wx, wy, k * 0.42, k * 0.5);
-    g.fillStyle = rgba(floor, 1); g.fillRect(cx - k, cy + k * 0.2 + dy, 2 * k, k);
-    g.fillStyle = rgba(night ? [70, 58, 42] : [150, 118, 82], 1); g.fillRect(cx - k, cy + k * 0.17 + dy, 2 * k, k * 0.07);
-    // the other device on the table, its screen showing the code
-    const lw = G.Rd * 1.15, lh = lw * 0.66, lx = cx - lw / 2 + dx * 1.4, ly = cy - lh * 0.62 + dy * 1.4;
-    rrB(g, lx, ly, lw, lh, lw * 0.03); g.fillStyle = rgba(night ? [18, 20, 16] : [40, 42, 38], 1); g.fill();
-    g.fillStyle = rgba(night ? [29, 36, 27] : [251, 249, 244], 1); g.fillRect(lx + lw * 0.04, ly + lw * 0.04, lw * 0.92, lh - lw * 0.08);
-    g.fillStyle = rgba(night ? [60, 60, 56] : [120, 116, 108], 1); g.fillRect(lx - lw * 0.08, ly + lh, lw * 1.16, lw * 0.03);
-    if (m < 1) drawCode(g, code(), lx + lw / 2, ly + lh / 2, lh * 0.36, TAU, m, 0.92, rm);
+    const Rmax = Math.min(G.B.w * 0.46, (G.hintY - G.B.y - G.top) * 0.45), R = G.r0 + (Rmax - G.r0) * easeIO(open), cx = G.cx, cy = G.cy;
+    const box = { x: cx - Rmax, y: cy - Rmax, w: 2 * Rmax, h: 2 * Rmax };
+    const pts = feed(g, G, ink, t, (g2) => { g2.beginPath(); g2.arc(cx, cy, R, 0, TAU); g2.clip(); }, box, seen, rm);
+    const s = Rmax * 0.3, loose = [[cx - s, cy - s], [cx + s, cy - s], [cx + s, cy + s], [cx - s, cy + s]];
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip();
+    finder(g, lerpPts(loose, pts, rm ? (seen > 0.5 ? 1 : 0) : easeIO(seen)), ink, ease((open - 0.7) / 0.3), seen);
     g.restore();
-    // the shade of the lens at its rim, and the rim: the ensō, warming as the code is found
-    const vg = g.createRadialGradient(cx, cy, R * 0.6, cx, cy, R);
-    vg.addColorStop(0, rgba(ink.shade, 0)); vg.addColorStop(1, rgba(ink.shade, 0.35));
-    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip(); g.fillStyle = vg; g.fillRect(cx - R, cy - R, 2 * R, 2 * R); g.restore();
-    brush(g, cx, cy, R, R / 0.36 * 0.5, at2a(0) + FULL, FULL, mix(ink.ink, ink.gold, 0.3 + 0.7 * seen), 0.55 + 0.4 * seen, t, 0.05, seen, rm);
-    if (seen > 0) glow(g, cx, cy, R * 1.25, ink.glow, ink.glowA * 0.35 * seen * (1 - m), ink.add);
+    brush(g, cx, cy, R, (R / 0.36) * 0.45, at2a(0) + FULL, FULL, mix(ink.ink, ink.gold, 0.3 + 0.7 * seen), 0.6 + 0.35 * seen, t, 0.05, seen, rm);
   });
 }
 
-// this device's circle (an iPhone): MacBook Pro found, iPad known but not here, Apple Health on
-const MINE = () => [{ at: 0.86, name: 'MacBook Pro', warm: 1 }, { at: 0.64, name: 'iPad' }, { at: 0.5, name: 'Apple Health', warm: 0.6 }];
+// ---------------------------------------------------------------- Home: the sessions, as rows (not a circle: a different screen)
+/** rows: [{ name, len, from (another app's name: outlined, muted) }] ; menu: Home's ⋯ open, with its items */
+function home(sc, G, ink, t, rows, o = {}) {
+  sc.words.push((g) => {
+    const { B, fs } = G, x = B.x + fs * 1.2, w = B.w - fs * 2.4;
+    txt(g, '⋯', B.x + B.w - fs * 1.6, B.y + G.top - fs * 1.1, { size: fs * 1.4, weight: 600, c: ink.ink, a: 0.8 });
+    rows.forEach((r, i) => {
+      const y = B.y + G.top + fs * 0.8 + i * fs * 3.3, a = r.a ?? 1;
+      if (a <= 0.01) return;
+      rrB(g, x, y, w, fs * 2.6, fs * 0.6);
+      if (r.from) { g.setLineDash([3, 3]); g.strokeStyle = rgba(ink.lost, 0.6 * a); g.lineWidth = 1; g.stroke(); g.setLineDash([]); }
+      else { g.fillStyle = rgba(mix(ink.ground, ink.ink, 0.06), a); g.fill(); }
+      txt(g, r.name, x + fs * 0.8, y + fs * 1.3, { size: fs, weight: r.from ? 400 : 500, italic: !!r.from, c: r.from ? ink.lost : ink.ink, a: 0.9 * a, align: 'left' });
+      txt(g, r.len, x + w - fs * 0.8, y + fs * 1.3, { size: fs * 0.85, c: ink.lost, a: 0.9 * a, align: 'right' });
+    });
+    if (o.menu) {
+      const mw = B.w * 0.62, mx = B.x + B.w - mw - fs * 0.8, my = B.y + G.top - fs * 0.2;
+      rrB(g, mx, my, mw, o.menu.length * fs * 2.4 + fs * 0.6, fs * 0.8);
+      g.fillStyle = rgba(mix(ink.ground, ink.ink, ink.add ? 0.12 : 0.03), o.menuA ?? 1); g.fill(); g.strokeStyle = rgba(ink.lost, 0.4 * (o.menuA ?? 1)); g.stroke();
+      o.menu.forEach((m, i) => txt(g, m, mx + fs, my + fs * 1.5 + i * fs * 2.4, { size: fs, c: ink.ink, a: 0.9 * (o.menuA ?? 1), align: 'left' }));
+    }
+  });
+}
+const menuXY = (G, i) => { const { B, fs } = G, mw = B.w * 0.62; return [B.x + B.w - mw - fs * 0.8 + fs + mw * 0.3, B.y + G.top - fs * 0.2 + fs * 1.5 + i * fs * 2.4]; };
+const ROWS = [{ name: 'Morning sit', len: '20 min' }, { name: 'Body scan', len: '12 min' }, { name: 'Gazing', len: '8 min' }];
+const THEIRS = [{ name: 'Mindfulness', len: '10 min', from: true }, { name: 'Another app', len: '5 min', from: true }]; // named by the app that wrote them
 
 // ================================================================ the paths
 const PATHS = [];
 const optsOf = (o, d) => ({ ...d, ...(o || {}) });
+const PHONE = scr('phone', 'app', 'iPhone 15'), MAC = scr('laptop', 'desktop', 'MacBook Pro');
+const FOOT_NATIVE = (ctx) => (ctx === 'app' ? [W.show, W.scan] : ctx === 'desktop' ? [W.show] : []);
 
 // ---------------------------------------------------------------- Devices: one place to start
 PATHS.push({
   key: 'devices', n: 1, title: 'Devices, the one place', screens: 1,
-  intro: 'Everything connected is on one circle. This device is the light at its centre, named under it. Each of its devices is a mark, named beside it: lit when found on the network, plain ink when known but not here, faint while only expected. Apple Health has its place at the foot.',
-  ends: { only: { L: 9800, steps: [
-    [0, 'Devices opens: this device is the light at the centre, and the brush turns once, finding, laying a mark for each device it knows, each with its name.'],
-    [2300, 'MacBook Pro is found on the network: its mark warms. iPad is known but not here: its mark is ink, unlit.'],
-    [3600, 'A device found nearby that is not yet yours is laid faint, where it would go, its name in italic. The hint says what a press does.'],
-    [5000, 'A sync: light goes out to MacBook Pro and comes back. It is routine, so nothing is said.'],
-    [7200, 'A session is kept: light goes out to Apple Health and stays there. Nothing comes back.'],
+  intro: `Everything connected is on one circle. This device is the light at its centre, named under it. Each device it knows is a mark, named beside it: lit when it is here, plain ink when it is not. A device found nearby that is not yet yours waits faint, in italic, with its press: <b>${W.join}</b>. At the foot, the two ways to join a device that is not nearby: <b>${W.show}</b> and <b>${W.scan}</b>.`,
+  ends: { only: { L: 9400, steps: [
+    [0, 'Devices opens: the circle is laid once, and closes. This device, iPhone 15, is the light at its centre.'],
+    [900, 'Its devices, each named: MacBook Pro and Apple Health are here, lit. iPad mini is known but not here: plain ink.'],
+    [2600, `Mac mini is found on the network but is not yet yours: it is laid faint, named in italic, with its press, ${W.join}.`],
+    [3800, `The foot says what is true now: “${W.listening}” (listening is automatic while Devices is open). The presses: ${W.show} and ${W.scan}.`],
+    [5200, 'A sync: light goes out to MacBook Pro and comes back. It is routine, so nothing is said.'],
+    [7000, 'A session is kept: light goes out to Apple Health. Sessions from other apps come back from it (section 4).'],
   ] } },
   draw(g, w, h, t, ink, rm, end, o) {
-    o = optsOf(o, { A: scr('phone', 'app', 'iPhone') });
+    o = optsOf(o, { A: PHONE });
     const [B] = layout(w, h, [o.A]), G = geo(B), sc = scene();
-    const found = ease((t - 2300) / 800), near = 3600;
-    devices(sc, G, t, ink, rm, { open: 300, marks: [
-      { at: 0.86, name: 'MacBook Pro', warm: found, flash: rm ? 0 : 0.4 * Math.sin(Math.PI * clamp((t - 2300) / 500)) },
-      { at: 0.64, name: 'iPad' }, { at: 0.5, name: 'Apple Health', warm: 0.6 }, { at: 0.25, name: 'Mac mini', w: 0.35, laid: near, swell: true }] });
-    const [mx, my] = markXY(G, 0.86), [hx2, hy] = markXY(G, 0.5);
-    travel(sc, G, G.cx, G.cy, mx, my, t, 5000, 600, rm);
-    ln(sc.under, bloomLight(mx, my, G.rk, G.U * 0.12, (t - 5600) / 1100, rm));
-    travel(sc, G, mx, my, G.cx, G.cy, t, 5800, 600, rm);
-    ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 6400) / 1100, rm, 0.7));
-    travel(sc, G, G.cx, G.cy, hx2, hy, t, 7200, 650, rm);
-    ln(sc.under, bloomLight(hx2, hy, G.rk, G.U * 0.12, (t - 7850) / 1100, rm));
-    foot(sc, G, ink, { pills: [{ text: 'Scan' }], hint: t < near ? 'Press your light to join another device.' : 'Mac mini is nearby. Press it to join.' });
+    devices(sc, G, t, ink, rm, { open: 200, marks: [
+      { at: 0.86, name: 'MacBook Pro', lit: 1 }, { at: 0.7, name: 'iPad mini' }, { at: 0.5, name: 'Apple Health', lit: 1 },
+      { at: 0.25, name: 'Mac mini', faint: true, act: W.join, laid: 2600 }] });
+    const [mx, my] = markXY(G, 0.86), [hx, hy] = markXY(G, 0.5);
+    travel(sc, G, G.cx, G.cy, mx, my, t, 5200, 600, rm); landMark(sc, G, 0.86, t, 5800, rm);
+    travel(sc, G, mx, my, G.cx, G.cy, t, 6000, 600, rm);
+    travel(sc, G, G.cx, G.cy, hx, hy, t, 7000, 600, rm); landMark(sc, G, 0.5, t, 7600, rm);
+    travel(sc, G, hx, hy, G.cx, G.cy, t, 7900, 600, rm);
+    foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text, a: ease((t - 3800) / 300) })), hint: t >= 3800 ? W.listening : '' });
     show(g, G, ink, sc);
   },
 });
 
-// ---------------------------------------------------------------- Nearby: each presses the other's faint mark
+// ---------------------------------------------------------------- Nearby: each presses Join by the other's faint mark
 const NB = (() => {
-  const press = 2000, send = 2250, ask = arrive(send), pressB = ask + 1700, sendB = pressB + 250, land = arrive(sendB);
-  return { press, send, ask, pressB, sendB, land, home: land + 5500, lapse: 10200 };
+  const press = 1800, send = 1950, ask = arrive(send), pressB = ask + 1800, sendB = pressB + 150, land = arrive(sendB);
+  return { press, send, ask, pressB, sendB, land, home: land + 1200, lapse: 9800 };
 })();
 const cwNear = { ch: 5, start: NB.send + NET.out, done: NB.sendB, land: NB.land, toward: 0 };
 const cwNearNo = { ch: 5, start: NB.send + NET.out, done: NB.sendB, land: Infinity, fail: NB.land, toward: 0 };
 const cwNearNone = { ch: 5, start: NB.send + NET.out, done: NB.lapse - 400, land: Infinity, fail: NB.lapse, toward: 0 };
 PATHS.push({
-  key: 'nearby', n: 2, title: 'Nearby: two presses', screens: 2,
-  intro: 'A device found on the network that is not yet yours is already on the circle, faint, where it would go. Joining takes a press on each side: each presses the other\'s faint mark. The first press asks; the second answers.',
+  key: 'nearby', n: 2, title: 'Nearby: Join on each', screens: 2,
+  intro: `A device found on the network that is not yet yours is already on the circle, faint, with ${W.join} beside it. Joining takes a press on each: the first asks, the second answers. Nobody types or scans.`,
   ends: {
-    joined: { label: 'Joined', L: NB.home + 2600, steps: [
-      [0, 'Both open on Devices. Each finds the other on the network and lays it faint, named in italic.'],
-      [NB.press, 'On the iPhone, a press on iPad mini\'s faint mark: it asks, a ring out past every edge, and waits, curious.'],
-      [NB.ask, 'On iPad mini, the iPhone\'s faint mark warms and asks to join; the hint says to press it.'],
-      [NB.pressB, 'A press there answers: a ring out past every edge.'],
-      [NB.land, 'The answer lands on the iPhone: glad. Both faint marks are laid full, and their swells pull into one breath.'],
-      [NB.home, 'Each mark is lit on its Devices. “iPad mini joined.”'],
+    joined: { label: 'Joined', L: NB.home + 3800, steps: [
+      [0, `Both open on Devices. Each finds the other on the network and lays it faint, in italic, with ${W.join}.`],
+      [NB.press, `On iPhone 15, a press on ${W.join} by iPad mini: it asks, a small light toward iPad mini, and waits, curious. “${W.waitFor('iPad mini')}”`],
+      [NB.ask, `On iPad mini, by iPhone 15's mark: “${W.asks('iPhone 15')}” and its presses, ${W.join} and ${W.cancel}.`],
+      [NB.pressB, `A press on ${W.join} answers.`],
+      [NB.land, 'The answer lands: glad. Each lays the other\'s mark, lit, and their breaths become one.'],
+      [NB.home, `Both say the same: “${W.joined('iPad mini')}” and “${W.joined('iPhone 15')}”`],
     ] },
-    unanswered: { label: 'No answer', L: NB.lapse + 3200, steps: [
-      [0, 'Both open on Devices. Each finds the other on the network and lays it faint, named in italic.'],
-      [NB.press, 'On the iPhone, a press on iPad mini\'s faint mark: it asks, and waits, curious.'],
-      [NB.ask, 'On iPad mini, the iPhone\'s mark asks to join, but nobody presses it.'],
-      [NB.lapse, 'The ask lapses: the wait greys, then the light warms again. “Could not join iPad mini: no answer.” Both marks stay faint.'],
+    unanswered: { label: 'No answer', L: NB.lapse + 3600, steps: [
+      [0, `Both open on Devices; each lays the other faint, with ${W.join}.`],
+      [NB.press, `On iPhone 15, a press on ${W.join}: it asks, and waits. “${W.waitFor('iPad mini')}”`],
+      [NB.ask, `On iPad mini: “${W.asks('iPhone 15')}”, but nobody presses.`],
+      [NB.lapse, `The wait ends: the curious body settles back into the light, which stays lit. “${W.noAnswer('iPad mini')}” Both marks stay faint, with ${W.join}.`],
     ] },
-    refused: { label: 'Refused', L: NB.land + 4200, steps: [
-      [0, 'Both open on Devices. Each finds the other on the network and lays it faint, named in italic.'],
-      [NB.press, 'On the iPhone, a press on iPad mini\'s faint mark: it asks, and waits, curious.'],
-      [NB.pressB, 'iPad mini answers, but each already syncs with other devices.'],
-      [NB.land, 'The no lands: the wait greys, and each faint mark greys and dries. “Could not join: each of these already syncs with other devices.”'],
+    refused: { label: 'Refused', L: NB.land + 4600, steps: [
+      [0, `Both open on Devices; each lays the other faint, with ${W.join}.`],
+      [NB.press, `On iPhone 15, a press on ${W.join}: it asks, and waits.`],
+      [NB.pressB, `iPad mini answers ${W.join}, but each already syncs with other devices.`],
+      [NB.land, `The no lands: the wait greys and settles back into the light. Each says why, and what to do: “${W.refused('iPad mini')}”`],
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
-    o = optsOf(o, { A: scr('phone', 'app', 'iPhone'), B: scr('tablet', 'app', 'iPad mini'), marksA: MINE(), marksB: [] });
+    o = optsOf(o, { A: PHONE, B: scr('tablet', 'app', 'iPad mini'), marksA: [{ at: 0.86, name: 'MacBook Pro', lit: 1 }, { at: 0.5, name: 'Apple Health', lit: 1 }], marksB: [] });
     const [A, B] = layout(w, h, [o.A, o.B]), GA = geo(A), GB = geo(B), a = scene(), b = scene();
     const ok = end === 'joined', no = end === 'refused', none = end === 'unanswered';
     const conf = ok ? NB.land : undefined, bA = breath(t, 0, conf, rm), bB = breath(t, 1, conf, rm);
     const cw = ok ? cwNear : no ? cwNearNo : cwNearNone, fail = none ? NB.lapse : NB.land;
-    const cur = t < cw.start ? 0 : ease((t - cw.start) / 400) * (ok ? 1 - gladHand(cw, t) : 1 - ease((t - fail - 1500) / 900));
-    const grey = ok ? 0 : ease((t - fail) / 600) * (1 - ease((t - fail - 1500) / 1200));
-    const full = ok ? ease((t - NB.land) / 400) : 0, lit = ok ? ease((t - NB.home) / 800) : 0;
-    const nameB = o.B.name, nameA = o.A.name;
-    const askB = t >= NB.ask && (ok ? t < NB.pressB + 300 : no ? t < NB.pressB + 300 : t < NB.lapse);
-    // this device: the other's faint mark at the circle's east, toward the room
-    devices(a, GA, t, ink, rm, { open: 0, centre: false, fade: 0.5 * cur, marks: [...o.marksA,
-      { at: 0.25, name: nameB, w: 0.35 + 0.65 * full, warm: lit, flash: fresh(t, NB.land, rm), swell: true, grey: no ? ease((t - NB.land) / 600) : 0, dust: no ? NB.land + 700 : 0, keepName: true }] });
-    light(a, GA, ink, bA.b, { a: 1 - cur, grey });
+    const cur = t < cw.start ? 0 : ease((t - cw.start) / 400) * (ok ? 1 - gladHand(cw, t) : 1 - ease((t - fail - 900) / 900));
+    const nA = o.A.name, nB = o.B.name, full = ok ? ease((t - NB.land) / 400) : 0;
+    const asked = t >= NB.ask && (none ? t < NB.lapse : t < NB.pressB + 300);
+    // this device: the other's faint mark at the circle's east, toward it
+    const markA = full > 0 ? { at: 0.25, name: nB, lit: 1, flash: fresh(t, NB.land, rm) } : { at: 0.25, name: nB, faint: true, act: t >= NB.press && t < fail + 900 ? '' : W.join };
+    devices(a, GA, t, ink, rm, { centre: false, marks: [...o.marksA, markA] });
+    light(a, GA, ink, bA.b, { a: 1 - cur });
     curious(a, GA, cw, t, ink, rm, cur);
-    const [mx, my] = markXY(GA, 0.25);
-    touch(a, ink, mx, my, GA.U, t, NB.press);
-    netOut(a, GA, t, NB.send, rm);
-    if (!none) { netIn(a, GA, t, NB.land - NET.in, rm, ok ? 1 : 0.6); ln(a.under, bloomLight(GA.cx, GA.cy, GA.r0, GA.U * 0.16, (t - NB.land) / 1100, rm, ok ? 1 : 0)); }
-    if (ok) { joinedLight(a, GA, t, bA, rm); landMark(a, GA, 0.25, t, NB.home, rm); }
-    const hintA = t < NB.press ? `${nameB} is nearby. Press it to join.` : ok && t >= NB.home ? `${nameB} joined.` : ok && t >= NB.land ? `Joining ${nameB}.` : !ok && t >= fail ? (no ? 'Could not join: each of these already syncs with other devices.' : `Could not join ${nameB}: no answer.`) : `Now press ${nameA} on ${nameB}.`;
-    foot(a, GA, ink, { pills: o.A.ctx === 'app' ? [{ text: 'Scan' }] : [], hint: hintA, grey: !ok && t >= fail });
-    // the other device: this device is faint at its west; once asked, it warms and asks
-    const fullB = ok ? ease((t - NB.pressB - 200) / 400) : 0;
-    const askW = askB ? (rm ? 1 : 0.6 + 0.4 * swellOf(t, 1400, rm)) : 0;
-    devices(b, GB, t, ink, rm, { open: 0, centre: false, marks: [...o.marksB, { at: 0.75, name: nameA, sub: askB ? 'asks to join' : '', w: 0.35 + 0.65 * fullB, warm: ok ? Math.max(lit, 0.6 * askW) : 0.6 * askW,
-      swell: true, grey: no ? ease((t - NB.land) / 600) : 0, dust: no ? NB.land + 700 : 0, keepName: true }] });
-    if (askB) { const [ax, ay] = markXY(GB, 0.75); GB && b.under.push({ x: ax, y: ay, r: GB.U * 0.13, a: 0.55 * askW }); }
-    light(b, GB, ink, bB.b, { grey: no ? ease((t - NB.land) / 600) * (1 - ease((t - NB.land - 1500) / 1200)) : 0 });
-    netIn(b, GB, t, NB.ask - NET.in, rm);
-    ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.16, (t - NB.ask) / 1100, rm));
-    if (!none) { const [nx, ny] = markXY(GB, 0.75); touch(b, ink, nx, ny, GB.U, t, NB.pressB); netOut(b, GB, t, NB.sendB, rm, ok ? 1 : 0.6); }
-    if (ok) { joinedLight(b, GB, t, bB, rm); landMark(b, GB, 0.75, t, NB.home, rm); }
-    const hintB = askB ? `${nameA} asks to join. Press it to join.` : ok && t >= NB.home ? `Joined ${nameA}.` : ok && t >= NB.pressB ? `Joining ${nameA}.` : no && t >= NB.land ? 'Could not join: each of these already syncs with other devices.' : `${nameA} is nearby. Press it to join.`;
-    foot(b, GB, ink, { pills: o.B.ctx === 'app' ? [{ text: 'Scan' }] : [], hint: hintB, grey: no && t >= NB.land });
+    touch(a, ink, ...actXY(GA, { at: 0.25, act: W.join }), GA.U, t, NB.press);
+    netOut(a, GA, t, NB.send, rm, 1, GB);
+    if (!none) { netIn(a, GA, t, NB.land - NET.in, rm, ok ? 1 : 0.6, GB); ln(a.under, bloomLight(GA.cx, GA.cy, GA.r0, GA.U * 0.14, (t - NB.land) / 1100, rm, ok ? 1 : 0)); }
+    if (ok) { joinedLight(a, GA, t, bA, rm); landMark(a, GA, 0.25, t, NB.land, rm); }
+    const hintA = t < NB.send ? W.listening : ok && t >= NB.home ? W.joined(nB) : !ok && t >= fail ? (no ? W.refused(nB) : W.noAnswer(nB)) : W.waitFor(nB);
+    foot(a, GA, ink, { pills: FOOT_NATIVE(o.A.ctx).map((text) => ({ text })), hint: hintA });
+    // the other device: this device is faint at its west; once asked, the question by it, with Join and Cancel
+    const markB = ok && t >= NB.land ? { at: 0.75, name: nA, lit: 1, flash: fresh(t, NB.land, rm) } : { at: 0.75, name: nA, faint: !asked, lit: asked ? 0.7 : 0, act: asked ? '' : W.join };
+    devices(b, GB, t, ink, rm, { centre: false, marks: [...o.marksB, markB] });
+    light(b, GB, ink, bB.b);
+    netIn(b, GB, t, NB.ask - NET.in, rm, 1, GA);
+    const [ax, ay] = markXY(GB, 0.75), askA = asked ? (rm ? 1 : ease((t - NB.ask) / 300) * (1 - ease((t - NB.pressB - 100) / 200))) : 0;
+    ask(b, GB, ink, ax, ay + GB.rk + GB.fs * 1.8, W.asks(nA), [W.join, W.cancel], askA);
+    if (!none) { touch(b, ink, ...askXY(GB, ax, ay + GB.rk + GB.fs * 1.8, W.asks(nA), [W.join, W.cancel], 0), GB.U, t, NB.pressB); netOut(b, GB, t, NB.sendB, rm, ok ? 1 : 0.6, GA); }
+    if (ok) { joinedLight(b, GB, t, bB, rm); landMark(b, GB, 0.75, t, NB.land, rm); }
+    const hintB = asked ? '' : ok && t >= NB.home ? W.joined(nA) : ok && t >= NB.pressB ? W.waitFor(nA) : no && t >= NB.land ? W.refused(nA) : W.listening;
+    foot(b, GB, ink, { pills: asked ? [] : FOOT_NATIVE(o.B.ctx).map((text) => ({ text })), hint: hintB });
     show(g, GA, ink, a); show(g, GB, ink, b);
   },
 });
 
-// ---------------------------------------------------------------- Your light: one press, found by sound and by sight at once
+// ---------------------------------------------------------------- Show QR code: one press, seen by a camera or heard nearby
 const FD = (() => {
-  const press = 900, C = 1500, heard = C + J, endS = C + EMERGE + LAYS;
+  const press = 900, C = 1300, laid = C + EMERGE, heard = C + J;
   const endL = heard + EMERGE + LAYS, spiral = endL + 150, glow = spiral + 4 * 55, roundL = endL + 1300 + GATHER;
-  const reply = roundL + 150, landS = arrive(reply), glad = landS + GATHER, confirm = glad + 100, landL = arrive(confirm);
-  // by Scan: the other device never hears; it scans instead
-  const scan = 6200, open = scan + 150, seen = 7100, read = 8300, readEnd = read + GATHER, sendQ = readEnd + 150, landQ = arrive(sendQ);
-  return { press, C, heard, endS, endL, spiral, glow, roundL, reply, landS, glad, confirm, landL, home: landL + 5500,
-    scan, open, seen, read, readEnd, sendQ, landQ, gladQ: landQ + GATHER, confirmQ: landQ + GATHER + 100, landLQ: arrive(landQ + GATHER + 100), homeQ: arrive(landQ + GATHER + 100) + 5500,
-    lapse: 12400 };
+  const reply = roundL + 150, landS = arrive(reply), confirm = landS + GATHER + 100, landL = arrive(confirm);
+  const scan = 6000, open = scan + 200, seen = 7300, read = 8100, close = read + 700, sendQ = close + 100, landQ = arrive(sendQ);
+  const confirmQ = landQ + GATHER + 100, landLQ = arrive(confirmQ);
+  return { press, C, laid, heard, endL, spiral, glow, roundL, reply, landS, confirm, landL, home: landL + 900,
+    scan, open, seen, read, close, sendQ, landQ, confirmQ, landLQ, homeQ: landLQ + 900, lapse: 9400 };
 })();
-const cwListen = { ch: 3, start: 0, done: FD.C, land: FD.heard, toward: Math.PI };
-const cwListenOn = { ch: 3, start: 0, done: 30000, land: Infinity, toward: Math.PI };
 const cwAnswer = { ch: 7, start: FD.reply + NET.out, done: FD.confirm, land: FD.landL, toward: Math.PI };
 const cwAnswerNo = { ch: 7, start: FD.reply + NET.out, done: FD.landS + 300, land: Infinity, fail: arrive(FD.landS + 300), toward: Math.PI };
 const cwScan = { ch: 7, start: FD.sendQ + NET.out, done: FD.confirmQ, land: FD.landLQ, toward: Math.PI };
 PATHS.push({
-  key: 'found', n: 3, title: 'Your light: sound and the QR code, at once', screens: 2,
-  intro: 'A press on your light means one thing: be found. The light unrolls into the ensō as it plays the phrase, and the brush lays the QR code inside it as it goes, both from one token. Whichever answers first joins: a device listening nearby (listening is automatic while its Devices is open), or a camera through Scan.',
+  key: 'found', n: 3, title: 'Show QR code: seen or heard', screens: 2,
+  intro: `${W.show} does one thing: it makes this device findable for a while. Its light unrolls into the ensō, the QR code is laid whole inside it, and the ensō's strikes play the same link as sound. Whichever answers first joins: a camera (${W.scan}, in the iPhone and iPad app) or a device listening nearby (any Devices that is open listens). The code expires after two minutes.`,
   ends: {
-    heard: { label: 'Heard', L: FD.home + 2700, steps: [
-      [0, 'MacBook Pro shows its Devices. A new iPhone, its Devices open, listens: a curious blob. Scan waits at its foot.'],
-      [FD.press, 'A press on MacBook Pro\'s light: be found. The circle recedes.'],
-      [FD.C, 'The opening tone: the light draws out to the top of the ensō as its brush head, and lays the QR code inside the stroke as it turns.'],
-      [FD.heard, 'The iPhone hears the opening tone: glad for a moment, it unrolls into its own ensō and lays each strike, in order, as it hears it.'],
-      [FD.spiral, 'It matches the phrase: its dots bloom in turn, the ring glows once, and it gathers back to its circle and answers over the network.'],
-      [FD.landS, 'The answer lands: the ensō and its code gather into MacBook Pro\'s light. Glad, it sends back.'],
-      [FD.landL, 'The iPhone is glad, and their swells pull into one breath.'],
-      [FD.home, 'The circle returns, and each lays the other\'s mark, lit. “iPhone joined.”'],
+    scanned: { label: 'Scanned', L: FD.homeQ + 3400, steps: [
+      [0, `MacBook Pro shows its Devices. A new iPhone 15 is open on Devices too, out of earshot: “${W.listening}”`],
+      [FD.press, `A press on ${W.show}: the circle gives the screen to the light, and the light draws out into the ensō.`],
+      [FD.laid, `The QR code is laid inside it, whole, at once; the strikes play as the stroke is laid. “${W.showing}” and ${W.cancel}.`],
+      [FD.scan, `On iPhone 15, a press on ${W.scan}: its light opens like an iris into the camera, filling the screen. “${W.point}” and ${W.cancel}.`],
+      [FD.seen, 'The live picture: the room, and MacBook Pro on the table, its ensō and code on its screen. The finder snaps round the code; the rim warms.'],
+      [FD.read, `Read: the iris closes back into the light, and it sends. “${W.read}”`],
+      [FD.landQ, 'It lands: the ensō and its code gather straight into MacBook Pro\'s light. Glad, it answers.'],
+      [FD.landLQ, `iPhone 15 is glad; their breaths become one. Each lays the other's mark, lit: “${W.joined('iPhone 15')}” and “${W.joined('MacBook Pro')}”`],
     ] },
-    scanned: { label: 'Scanned', L: FD.homeQ + 2700, steps: [
-      [0, 'MacBook Pro shows its Devices. A new iPhone, out of earshot, listens: a curious blob.'],
-      [FD.press, 'A press on MacBook Pro\'s light: the ensō unrolls with the QR code inside it, and plays.'],
-      [FD.scan, 'On the iPhone, a press on Scan: its light opens like an iris into the camera, the room seen through the ensō.'],
-      [FD.seen, 'MacBook Pro comes into view, its code on its screen; the rim warms as the code is found.'],
-      [FD.read, 'Read: the code gathers into the iPhone\'s light, and the iris closes back into it. It sends, and waits, curious.'],
-      [FD.landQ, 'It lands: the ensō and its code gather into MacBook Pro\'s light. Glad, it sends back.'],
-      [FD.landLQ, 'The iPhone is glad, and their swells pull into one breath.'],
-      [FD.homeQ, 'The circle returns, and each lays the other\'s mark, lit. “iPhone joined.”'],
+    heard: { label: 'Heard', L: FD.home + 3400, steps: [
+      [0, `MacBook Pro shows its Devices. A new iPhone 15 is open on Devices nearby: “${W.listening}”`],
+      [FD.press, `A press on ${W.show}: the light draws out into the ensō and the QR code is laid inside it.`],
+      [FD.heard, `iPhone 15 hears the opening tone: “${W.heard.split('.')[0]}.” It lays the strikes faintly as it hears them (no code: it only listens).`],
+      [FD.spiral, 'It matches the phrase: its dots light in turn, and it gathers back to its light and answers.'],
+      [FD.landS, 'The answer lands: the ensō and its code gather straight into MacBook Pro\'s light. Glad, it answers back.'],
+      [FD.landL, `iPhone 15 is glad; their breaths become one. Each lays the other's mark, lit: “${W.joined('iPhone 15')}” and “${W.joined('MacBook Pro')}”`],
     ] },
-    refused: { label: 'Refused', L: FD.landS + 5400, steps: [
-      [0, 'MacBook Pro shows its Devices. A new iPhone listens: a curious blob.'],
-      [FD.press, 'A press on MacBook Pro\'s light: the ensō unrolls with the QR code inside it, and plays.'],
-      [FD.heard, 'The iPhone hears it, unrolls, matches, gathers back, and answers.'],
-      [FD.landS, 'The answer is no: the ensō greys, the code dries, and the no goes back. “Could not join: each of these already syncs with other devices.”'],
-      [FD.landS + 1800, 'The ensō gathers back into the light, which warms again. No mark is laid.'],
+    refused: { label: 'Refused', L: FD.landS + 5600, steps: [
+      [0, `MacBook Pro shows its Devices. iPhone 15 listens nearby.`],
+      [FD.press, `A press on ${W.show}: the ensō and its code.`],
+      [FD.heard, 'iPhone 15 hears it, matches, gathers back, and answers.'],
+      [FD.landS, `The answer is no: the code dries where it lies, and the ensō gathers back into the light, which stays lit. Each says why and what to do: “${W.refused('iPhone 15')}”`],
     ] },
-    lapsed: { label: 'No answer', L: FD.lapse + 4600, steps: [
-      [0, 'MacBook Pro shows its Devices. Nothing is listening in earshot.'],
-      [FD.press, 'A press on MacBook Pro\'s light: the ensō unrolls with the QR code inside it, and plays. The code stays while its token lives.'],
-      [FD.lapse, 'Two minutes pass with no answer: the token lapses. The ensō greys, the code dries, and the ensō gathers back into the light. “The QR code lapsed.”'],
+    expired: { label: 'Expired', L: FD.lapse + 4400, steps: [
+      [0, 'MacBook Pro shows its Devices. Nothing is near.'],
+      [FD.press, `A press on ${W.show}: the ensō and its code, and the strikes play. The code stays while its link lives.`],
+      [FD.lapse, `Two minutes pass with no answer (drawn shorter): the code dries where it lies, and the ensō gathers back into the light. “${W.expired}”`],
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
-    o = optsOf(o, { A: scr('laptop', 'desktop', 'MacBook Pro'), B: scr('phone', 'app', 'iPhone'), marksA: [{ at: 0.86, name: 'iPad', warm: 1 }, { at: 0.7, name: 'iPhone 12' }], marksB: [] });
+    o = optsOf(o, { A: MAC, B: PHONE, marksA: [{ at: 0.86, name: 'iPad mini', lit: 1 }, { at: 0.7, name: 'Mac mini' }], marksB: [] });
     const [A, B] = layout(w, h, [o.A, o.B]), GA = geo(A), GB = geo(B), a = scene(), b = scene();
-    const heard = end === 'heard', scanned = end === 'scanned', no = end === 'refused', lapsed = end === 'lapsed';
-    const ok = heard || scanned;
+    const heard = end === 'heard', scanned = end === 'scanned', no = end === 'refused', lapsed = end === 'expired';
+    const ok = heard || scanned, near = heard || no;
     const landS = scanned ? FD.landQ : FD.landS, landL = scanned ? FD.landLQ : FD.landL, home = scanned ? FD.homeQ : FD.home;
     const conf = ok ? landL : undefined, bA = breath(t, 0, conf, rm), bB = breath(t, 1, conf, rm);
     const nA = o.A.name, nB = o.B.name;
-    // ---- this device: be found
-    const back = ok ? ease((t - home) / 1200) : no ? ease((t - landS - 3400) / 1200) : lapsed ? ease((t - FD.lapse - 2400) / 1200) : 0;
-    const fadeA = ease((t - FD.press) / 600) * (1 - back);
-    devices(a, GA, t, ink, rm, { centre: false, fade: fadeA, marks: ok ? [...o.marksA, { at: 0.25, name: nB, laid: home + 400, warm: 1, flash: fresh(t, home + 400, rm) }] : o.marksA });
-    touch(a, ink, GA.cx, GA.cy, GA.U, t, FD.press);
+    // ---- this device: findable
+    const endAt = ok ? landS : no ? landS + 900 : FD.lapse + 900; // when the ensō gathers back
+    const m = clamp((t - endAt) / GATHER), back = ease((t - endAt - GATHER) / 500);
+    const fadeA = t < FD.press ? 0 : ease((t - FD.press) / 400) * (1 - back);
+    devices(a, GA, t, ink, rm, { centre: false, fade: fadeA, marks: ok && t >= landS ? [...o.marksA, { at: 0.25, name: nB, laid: landS + GATHER, lit: 1, flash: fresh(t, landS + GATHER, rm) }] : o.marksA });
+    touch(a, ink, ...footXY(GA, FOOT_NATIVE(o.A.ctx), '', 0), GA.U, t, FD.press);
     const u = t - FD.C;
-    const endAt = ok ? landS : no ? landS + 1800 : FD.lapse + 900; // when the ensō starts to gather back
-    const m = clamp((t - endAt) / GATHER);
-    const greyA = no ? ease((t - landS) / 600) * (1 - ease((t - landS - 2600) / 1400)) : lapsed ? ease((t - FD.lapse) / 600) * (1 - ease((t - FD.lapse - 2200) / 1400)) : 0;
-    if (m < 1) a.ink.push(...joinInk(GA, ink, m > 0 ? EMERGE + LAYS + 200 + m * GATHER : u, { rm, keep: m <= 0, grey: greyA }));
+    if (u > 0 && m < 1) a.ink.push(...joinInk(GA, ink, m > 0 ? EMERGE + LAYS + 200 + m * GATHER : u, { rm, keep: m <= 0 }));
     else light(a, GA, ink, bA.b);
-    if (m > 0 && m < 1) a.under.push(litLight(GA.cx, GA.cy, GA.r0, m, bA.b));
-    // the QR code, laid by the brush inside the stroke as it turns; gathered with the ensō, or dried if refused or lapsed
-    const s = clamp((u - EMERGE) / LAYS), laid = rm ? (u >= 0 ? TAU : 0) : TAU * s;
-    const dry = no ? ease((t - landS - 600) / 900) : lapsed ? ease((t - FD.lapse - 300) / 900) : 0;
-    if (u > EMERGE && dry < 1) a.words.unshift((g) => drawCode(g, code(), GA.cx, GA.cy, GA.Re * 0.8, laid, ok ? m : 0, 1 - dry, rm));
-    if (u > EMERGE && m < 1) a.light.push({ x: GA.cx, y: GA.cy, r: GA.r0 * 1.1, a: 0.6 * s * (1 - m) * (1 - greyA) });
-    // the opening tone and the strikes: a wave out of the head, and the sound toward the other device
+    if (u > 0 && m < 1) a.under.push(litLight(GA.cx, GA.cy, GA.r0, 0.5 + 0.5 * m, bA.b));
+    const dry = no ? ease((t - landS) / 800) : lapsed ? ease((t - FD.lapse) / 800) : 0;
+    codeIn(a, GA, ink, t, FD.laid, ok ? m : 0, dry, rm);
+    // the opening tone and the strikes: a small wave from each, and the sound toward the other device
     const hs = [[-1, FD.C], ...DOTF.map((_, j) => [j, FD.C + strikeAt(j)])];
     for (const [j, ts] of hs) {
       const [x0, y0] = j < 0 ? [GA.cx, GA.cy] : dotXY(GA, j);
-      ln(a.under, waveLight(x0, y0, GA.U, (t - ts) / 700, rm));
-      ln(a.under, bloomLight(x0, y0, GA.r0 * (j < 0 ? 1 : 0.3), GA.U * 0.1, (t - ts) / 1100, rm, j < 0 ? 0.8 : 0.6));
+      ln(a.under, waveLight(x0, y0, GA.U * 0.7, (t - ts) / 700, rm));
       const [x1, y1] = j < 0 ? [GB.cx, GB.cy] : dotXY(GB, j);
-      sound(a, b, GA, GB, x0, y0, x1, y1, t, ts, rm, !(heard || no));
+      sound(a, b, GA, GB, x0, y0, x1, y1, t, ts, rm, !near);
     }
-    if (ok || no) netIn(a, GA, t, landS - NET.in, rm, ok ? 1 : 0.6);
-    if (ok) { ln(a.under, bloomLight(GA.cx, GA.cy, GA.r0, GA.U * 0.16, (t - landS - GATHER) / 1100, rm)); netOut(a, GA, t, landS + GATHER + 100, rm); joinedLight(a, GA, t, bA, rm); landMark(a, GA, 0.25, t, home + 400, rm); }
-    if (no) netOut(a, GA, t, landS + 300, rm, 0.5);
-    const hintA = t < FD.press ? 'Press your light to join another device.' : ok && t >= home ? `${nB} joined.` : no && t >= landS ? 'Could not join: each of these already syncs with other devices.'
-      : lapsed && t >= FD.lapse ? 'The QR code lapsed. Press your light to try again.' : 'Hold your other device near, or scan this QR code.';
-    foot(a, GA, ink, { hint: hintA, grey: (no && t >= landS) || (lapsed && t >= FD.lapse) });
-    // ---- the other device: it listens while its Devices is open, or scans
-    devices(b, GB, t, ink, rm, { centre: false, fade: 1 - (ok ? ease((t - home) / 1200) : no ? ease((t - landS - 3400) / 1200) : 1) * (heard || no || scanned ? 1 : 0),
-      marks: ok ? [...o.marksB, { at: 0.75, name: nA, laid: home + 400, warm: 1, flash: fresh(t, home + 400, rm) }] : o.marksB });
-    if (lapsed) curious(b, GB, cwListenOn, t, ink, rm, 1);
-    else if (scanned) {
-      // listening until Scan; the curious body settles into its light, which opens into the viewfinder
-      const settle = ease((t - FD.scan) / 300);
-      curious(b, GB, cwListenOn, t, ink, rm, 1 - settle);
-      const open = ease((t - FD.open) / 700) * (1 - easeIO((t - FD.read - 600) / 1000));
-      const seen = ease((t - FD.seen) / 800), mq = clamp((t - FD.read) / GATHER);
-      viewfinder(b, GB, ink, t, open, seen, mq, rm);
+    if (ok || no) netIn(a, GA, t, landS - NET.in, rm, ok ? 1 : 0.6, GB);
+    if (ok) { netOut(a, GA, t, landS + GATHER + 100, rm, 1, GB); joinedLight(a, GA, t, bA, rm); landMark(a, GA, 0.25, t, landS + GATHER, rm); }
+    if (no) netOut(a, GA, t, landS + 300, rm, 0.5, GB);
+    const showing = t >= FD.press && t < (lapsed ? FD.lapse : endAt);
+    const hintA = t < FD.press ? '' : ok && t >= landS + GATHER ? W.joined(nB) : ok && t >= landS ? W.waitFor(nB) : no && t >= landS ? W.refused(nB) : lapsed && t >= FD.lapse ? W.expired : W.showing;
+    foot(a, GA, ink, { pills: showing ? [{ text: W.cancel }] : t >= FD.press && t < endAt + GATHER ? [] : FOOT_NATIVE(o.A.ctx).map((text) => ({ text })), hint: hintA });
+    // ---- the other device: it listens while Devices is open; or it scans
+    const marksB = ok && t >= landL ? [...o.marksB, { at: 0.75, name: nA, laid: landL, lit: 1, flash: fresh(t, landL, rm) }] : o.marksB;
+    let hintB = W.listening, pillsB = FOOT_NATIVE(o.B.ctx), fadeB = 0;
+    if (scanned) {
+      const open = ease((t - FD.open) / 600) * (1 - easeIO((t - FD.read) / 700));
+      fadeB = Math.max(open, ease((t - FD.scan) / 300) * (1 - ease((t - FD.close) / 300)));
       const cur = t < cwScan.start ? 0 : ease((t - cwScan.start) / 400) * (1 - gladHand(cwScan, t));
-      if (t >= FD.scan) light(b, GB, ink, bB.b, { a: settle * (1 - cur), k: t < FD.read ? 1 : 1 });
+      devices(b, GB, t, ink, rm, { centre: false, fade: fadeB, marks: marksB });
+      viewfinder(b, GB, ink, t, open, ease((t - FD.seen) / 250), rm);
+      light(b, GB, ink, bB.b, { a: 1 - cur });
       curious(b, GB, cwScan, t, ink, rm, cur);
-      touch(b, ink, ...pillAt(GB, 0, 1), GB.U, t, FD.scan);
-      ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.14, (t - FD.readEnd) / 1100, rm, 0.8));
-      netOut(b, GB, t, FD.sendQ, rm);
-      netIn(b, GB, t, FD.landLQ - NET.in, rm); joinedLight(b, GB, t, bB, rm); landMark(b, GB, 0.75, t, home + 400, rm);
+      touch(b, ink, ...footXY(GB, pillsB, W.listening, 1), GB.U, t, FD.scan);
+      ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.12, (t - FD.close) / 1100, rm, 0.8));
+      netOut(b, GB, t, FD.sendQ, rm, 1, GA); netIn(b, GB, t, FD.landLQ - NET.in, rm, 1, GA);
+      if (t >= FD.scan && t < FD.close) { hintB = W.point; pillsB = [W.cancel]; } else if (t >= FD.close) { hintB = t >= landL ? W.joined(nA) : W.read; pillsB = t >= landL ? pillsB : []; }
     } else {
       const uL = t - FD.heard, lateL = FD.roundL - GATHER - (FD.heard + EMERGE + LAYS);
       const cw2 = heard ? cwAnswer : cwAnswerNo;
-      const curL = t < cw2.start ? 0 : ease((t - cw2.start) / 400) * (heard ? 1 - gladHand(cw2, t) : 1 - ease((t - landS - 3400) / 1000));
-      const greyB = no ? ease((t - cw2.fail) / 600) * (1 - ease((t - landS - 3400) / 1400)) : 0;
-      if (t < FD.heard + 400) curious(b, GB, cwListen, t, ink, rm, 1 - ease((t - FD.heard) / 350));
-      else curious(b, GB, cw2, t, ink, rm, curL);
-      if (t >= FD.heard && curL < 1) {
-        b.ink.push(...joinInk(GB, ink, uL, { rm, late: lateL, a: 1 - curL, grey: greyB, dot: (j, since) => ({ flash: rm ? 0 : 0.6 * (1 - ease(since / 450)) }) }));
-        if (uL >= EMERGE + LAYS + lateL + GATHER) b.under.push(litLight(GB.cx, GB.cy, GB.r0, (1 - curL) * (1 - 0.8 * greyB), bB.b, greyB));
+      const curL = !near || t < cw2.start ? 0 : ease((t - cw2.start) / 400) * (heard ? 1 - gladHand(cw2, t) : 1 - ease((t - cw2.fail - 900) / 900));
+      devices(b, GB, t, ink, rm, { centre: false, fade: near ? ease((t - FD.heard) / 300) * (1 - ease((t - FD.roundL) / 400)) : 0, marks: marksB });
+      if (near && t >= FD.heard && t < FD.roundL) b.ink.push(...joinInk(GB, ink, uL, { rm, late: lateL, pale: 0.6, dot: (j, since) => ({ flash: rm ? 0 : 0.6 * (1 - ease(since / 450)) }) }));
+      else light(b, GB, ink, bB.b, { a: 1 - curL });
+      curious(b, GB, cw2, t, ink, rm, near ? curL : 0);
+      if (near) {
+        ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.12, (t - FD.heard) / 1100, rm, 0.6));
+        DOTF.forEach((_, j) => { const [x, y] = dotXY(GB, j); ln(b.under, bloomLight(x, y, GB.E.rd, GB.U * 0.08, (t - FD.spiral - j * SPIRAL) / 1100, rm, 0.7)); });
+        netOut(b, GB, t, FD.reply, rm, 1, GA);
+        if (heard) netIn(b, GB, t, FD.landL - NET.in, rm, 1, GA);
+        if (no) netIn(b, GB, t, cw2.fail - NET.in, rm, 0.5, GA);
+        if (t >= FD.heard) hintB = heard && t >= landL ? W.joined(nA) : no && t >= cw2.fail ? W.refused(nA) : W.heard;
+        if (t >= FD.heard && !(heard && t >= landL) && !(no && t >= cw2.fail)) pillsB = [];
       }
-      ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.14, (t - FD.heard) / 1100, rm, 0.8));
-      DOTF.forEach((_, j) => {
-        const [x, y] = dotXY(GB, j);
-        ln(b.under, bloomLight(x, y, GB.E.rd, GB.U * 0.06, (t - FD.C - strikeAt(j) - J) / 900, rm, 0.6));
-        ln(b.under, bloomLight(x, y, GB.E.rd, GB.U * 0.12, (t - FD.spiral - j * SPIRAL) / 1100, rm));
-      });
-      const q = (t - FD.glow) / 900;
-      if (q > 0 && q < 1) b.under.push({ x: GB.cx, y: GB.cy, r: GB.Re, ring: GB.U * 0.04, a: 0.45 * Math.sin(Math.PI * q) });
-      netOut(b, GB, t, FD.reply, rm);
-      if (heard) { netIn(b, GB, t, FD.landL - NET.in, rm); ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.16, (t - FD.landL) / 1100, rm)); joinedLight(b, GB, t, bB, rm); landMark(b, GB, 0.75, t, home + 400, rm); }
-      if (no) netIn(b, GB, t, cw2.fail - NET.in, rm, 0.5);
     }
-    const scanOn = scanned && t >= FD.scan && t < FD.readEnd;
-    const hintB = ok && t >= home ? `Joined ${nA}.` : no && t >= cwAnswerNo.fail ? 'Could not join: each of these already syncs with other devices.'
-      : scanOn ? 'Hold the QR code inside the circle.' : (heard || no) && t >= FD.heard ? `Joining ${nA}.` : o.B.ctx === 'app' ? 'Press Scan, or hold this near your other device.' : 'Open the Camera to scan the QR code.';
-    foot(b, GB, ink, { pills: o.B.ctx === 'app' && !(ok && t >= home) ? [{ text: 'Scan', on: scanOn }] : [], hint: hintB, grey: no && t >= cwAnswerNo.fail });
+    if (ok) { joinedLight(b, GB, t, bB, rm); landMark(b, GB, 0.75, t, landL, rm); }
+    foot(b, GB, ink, { pills: pillsB.map((text) => ({ text, on: text === W.scan && scanned && t >= FD.scan && t < FD.scan + 400 })), hint: hintB });
     show(g, GA, ink, a); show(g, GB, ink, b);
   },
 });
 
-// ---------------------------------------------------------------- Apple Health: only on the circle
-/** Apple's own sheet: drawn plainly, not in ink */
-function appleSheet(sc, G, ink, up, rm, rows = 4) {
+// ---------------------------------------------------------------- Apple Health: on the circle, both ways
+/** Apple's own sheet, drawn plainly, not in ink: it asks to write and to read mindful minutes; Allow and Don't Allow */
+function appleSheet(sc, G, ink, up, rm) {
   sc.words.push((g) => {
     if (up <= 0.002) return;
-    const B = G.B, sh = B.h * 0.46, y = B.y + B.h - sh * (rm ? 1 : up), x = B.x;
+    const { B, fs } = G, sh = B.h * 0.52, y = B.y + B.h - sh * (rm ? 1 : easeIO(up)), x = B.x, a = rm ? up : 1;
     g.fillStyle = rgba(ink.shade, (ink.add ? 0.45 : 0.12) * up); g.fillRect(B.x, B.y, B.w, B.h);
     rrB(g, x + 4, y, B.w - 8, sh + 20, B.w * 0.08);
-    g.fillStyle = rgba(mix(ink.ground, ink.ink, ink.add ? 0.1 : 0.04), rm ? up : 1); g.fill();
-    g.fillStyle = rgba(ink.lost, 0.35 * (rm ? up : 1));
-    rrB(g, x + B.w * 0.42, y + 6, B.w * 0.16, 4, 2); g.fill();
-    for (const [k, wd] of [[0, 0.62], [1, 0.5], [2, 0.7], [3, 0.44]].slice(0, rows)) { rrB(g, x + B.w * 0.12, y + sh * (0.2 + 0.11 * k), B.w * wd, 5, 2.5); g.fill(); }
-    for (const k of [0, 1]) { rrB(g, x + B.w * 0.12, y + sh * (0.7 + 0.14 * k), B.w * 0.76, sh * 0.1, sh * 0.05); g.fillStyle = rgba(ink.lost, (k === 0 ? 0.28 : 0.14) * (rm ? up : 1)); g.fill(); }
+    g.fillStyle = rgba(mix(ink.ground, ink.ink, ink.add ? 0.1 : 0.04), a); g.fill();
+    txt(g, 'Health Access', B.x + B.w / 2, y + fs * 1.8, { size: fs * 1.05, weight: 600, c: ink.ink, a: 0.9 * a });
+    [['Allow “Bell & Silence” to write', 'Mindful Minutes'], ['Allow “Bell & Silence” to read', 'Mindful Minutes']].forEach(([h1, row], i) => {
+      const yy = y + fs * (3.8 + i * 4.2);
+      txt(g, h1, x + fs * 1.4, yy, { size: fs * 0.78, c: ink.lost, a: 0.9 * a, align: 'left' });
+      txt(g, row, x + fs * 1.4, yy + fs * 1.6, { size: fs * 0.95, c: ink.ink, a: 0.9 * a, align: 'left' });
+      rrB(g, x + B.w - fs * 4, yy + fs * 0.9, fs * 2.4, fs * 1.4, fs * 0.7); g.fillStyle = rgba([76, 175, 80], 0.85 * a); g.fill();
+    });
+    for (const k of [0, 1]) {
+      const [bx, by] = sheetBtn(G, k);
+      rrB(g, x + B.w * 0.1, by - fs * 1.1, B.w * 0.8, fs * 2.2, fs * 1.1); g.fillStyle = rgba(ink.lost, (k === 0 ? 0.25 : 0.1) * a); g.fill();
+      txt(g, k === 0 ? 'Allow' : 'Don’t Allow', bx, by, { size: fs, weight: 500, c: ink.ink, a: 0.9 * a });
+    }
   });
 }
-const sheetBtn = (G, k) => [G.B.x + G.B.w / 2, G.B.y + G.B.h - G.B.h * 0.46 * (k === 0 ? 0.25 : 0.11)];
+const sheetBtn = (G, k) => [G.B.x + G.B.w / 2, G.B.y + G.B.h - G.fs * (k === 0 ? 6 : 3)];
+const HL = { press: 1500, sheet: 1900, choose: 3500, gone: 3800, out: 4600, back: 5600, home: 7600 };
 PATHS.push({
   key: 'health', n: 4, title: 'Apple Health', screens: 1,
-  intro: 'Apple Health lives only on the circle, at its foot, on an iPhone; the switch in Home\'s ⋯ goes. It is faint while it is only offered. A press makes it yours, after Apple\'s own sheet; light then only ever goes out to it. A press on its full mark lets it go.',
+  intro: `Apple Health lives only on the circle, at its foot, on an iPhone (the switch in Home's ⋯ goes). It is faint, with ${W.allow}, until it is allowed. Then it goes both ways: each session played here is written to it, and mindful sessions other apps wrote come back from it, shown apart in Home. A session of ours that comes back is known by its own name and left out, so nothing is counted twice.`,
   ends: {
-    allowed: { label: 'Allowed', L: 9800, steps: [
-      [0, 'Devices on an iPhone: Apple Health\'s place, at the foot, is a faint mark, named.'],
-      [1800, 'A press on the faint mark: Apple Health\'s own sheet asks.'],
-      [3500, 'Allowed: the sheet goes, and the mark is laid full and warms.'],
-      [5200, 'The first sync: each session already played goes out as light, once. Nothing comes back.'],
+    allowed: { label: 'Allowed', L: HL.home + 3600, steps: [
+      [0, `Devices on iPhone 15: at the foot, Apple Health, faint, with ${W.allow}.`],
+      [HL.press, `A press on ${W.allow}: Apple Health's own sheet asks to write and to read mindful minutes.`],
+      [HL.choose, 'Allow: the sheet goes, and the mark is laid full and lit.'],
+      [HL.out, 'The first exchange: each session already played goes out to Apple Health, once.'],
+      [HL.back, 'And light comes back from it: mindful sessions other apps wrote. Our own, known by their names, are left out.'],
+      [HL.home, 'In Home, those sessions sit among ours with a quieter look: outlined, in italic, named by the app they came from. They are shown, never kept or synced.'],
     ] },
-    denied: { label: 'Not allowed', L: 7400, steps: [
-      [0, 'Devices on an iPhone: Apple Health\'s place, at the foot, is a faint mark, named.'],
-      [1800, 'A press on the faint mark: Apple Health\'s own sheet asks.'],
-      [3500, 'Not allowed: the sheet goes, the mark greys and dries, and the app says where the choice is changed: “Change it in Settings › Health.”'],
+    denied: { label: 'Not allowed', L: HL.gone + 3800, steps: [
+      [0, `Devices on iPhone 15: at the foot, Apple Health, faint, with ${W.allow}.`],
+      [HL.press, `A press on ${W.allow}: Apple Health's own sheet asks.`],
+      [HL.choose, `Don't Allow: the sheet goes. The mark stays faint, with ${W.allow}, and the foot says where the choice is changed: “${W.healthNo}”`],
     ] },
-    forget: { label: 'Let go', L: 13400, steps: [
-      [0, 'Apple Health is yours: its mark at the foot is full and warm.'],
-      [1500, 'A press on its full mark: under it, Forget.'],
-      [3600, 'A press on Forget: the mark greys and goes back to faint, offered again. What Apple Health holds stays there.'],
+    forget: { label: 'Forget', L: 7400, steps: [
+      [0, 'Apple Health is yours: its mark at the foot is lit.'],
+      [1300, `A press on its mark: by it, “${W.healthQ}” with ${W.forget} and ${W.cancel}.`],
+      [3600, `A press on ${W.forget}: the mark goes back to faint, with ${W.allow}. What Apple Health holds stays there. “${W.forgot('Apple Health')}”`],
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
-    o = optsOf(o, { A: scr('phone', 'app', 'iPhone'), others: [{ at: 0.86, name: 'MacBook Pro', warm: 1 }, { at: 0.64, name: 'iPad' }] });
-    const [B] = layout(w, h, [o.A]), G = geo(B), sc = scene(), ok = end === 'allowed', fg = end === 'forget';
-    const [hx2, hy] = markXY(G, 0.5);
-    if (fg) {
-      const grey = ease((t - 3600) / 600), back = ease((t - 4400) / 800);
-      devices(sc, G, t, ink, rm, { marks: [...o.others, { at: 0.5, name: 'Apple Health', w: 1 - 0.65 * back, warm: 0.7 * (1 - grey), grey: grey * (1 - back), swell: back > 0 }] });
-      touch(sc, ink, hx2, hy, G.U, t, 1500);
-      const pill = ease((t - 1700) / 300) * (1 - ease((t - 3800) / 300));
-      touch(sc, ink, ...pillAt(G, 0, 1), G.U, t, 3400);
-      foot(sc, G, ink, { pills: [pill > 0 ? { text: 'Forget', a: pill } : { text: 'Scan' }], hint: t < 1500 ? '' : t < 3600 ? 'Apple Health: stop writing your sessions there?' : 'Sessions are no longer written to Apple Health.' });
+    o = optsOf(o, { A: PHONE, others: [{ at: 0.86, name: 'MacBook Pro', lit: 1 }, { at: 0.7, name: 'iPad mini' }] });
+    const [B] = layout(w, h, [o.A]), G = geo(B), sc = scene(), ok = end === 'allowed';
+    const [hx, hy] = markXY(G, 0.5);
+    if (end === 'forget') {
+      const back = t >= 3600;
+      devices(sc, G, t, ink, rm, { marks: [...o.others, back ? { at: 0.5, name: 'Apple Health', faint: true, act: W.allow } : { at: 0.5, name: 'Apple Health', lit: 1 }] });
+      touch(sc, ink, hx, hy, G.U, t, 1300);
+      const qa = rm ? (t >= 1500 && t < 3600 ? 1 : 0) : ease((t - 1500) / 250) * (1 - ease((t - 3600) / 200));
+      const ay = hy + G.rk + G.fs * 2;
+      ask(sc, G, ink, hx, ay, W.healthQ, [W.forget, W.cancel], qa);
+      touch(sc, ink, ...askXY(G, hx, ay, W.healthQ, [W.forget, W.cancel], 0), G.U, t, 3200);
+      foot(sc, G, ink, { pills: qa > 0 ? [] : FOOT_NATIVE('app').map((text) => ({ text })), hint: back ? W.forgot('Apple Health') : qa > 0 ? '' : W.listening });
       show(g, G, ink, sc); return;
     }
-    const full = ok ? ease((t - 4500) / 400) : 0, grey = ok ? 0 : ease((t - 4500) / 600);
-    devices(sc, G, t, ink, rm, { marks: [...o.others, { at: 0.5, name: 'Apple Health', w: 0.35 + 0.65 * full, warm: ok ? ease((t - 4500) / 800) * 0.8 : 0,
-      flash: ok ? fresh(t, 4500, rm) : 0, swell: !ok || t < 4500, grey, dust: ok ? 0 : 5100, keepName: true }] });
-    touch(sc, ink, hx2, hy, G.U, t, 1800);
-    if (ok) for (let k = 0; k < 5; k++) {
-      const t0 = 5200 + k * 420;
-      travel(sc, G, G.cx, G.cy, hx2, hy, t, t0, 650, rm);
-      ln(sc.under, bloomLight(hx2, hy, G.rk, G.U * 0.1, (t - t0 - 650) / 1100, rm, 0.7));
+    const lit = ok && t >= HL.gone;
+    if (ok && t >= HL.home) {
+      const sc2 = scene(), k = ease((t - HL.home) / 400);
+      home(sc2, G, ink, t, [ROWS[0], { ...THEIRS[0], a: k }, ROWS[1], { ...THEIRS[1], a: k }, ROWS[2]]);
+      show(g, G, ink, sc2, 'Home'); return;
     }
-    const up = rm ? clamp((t - 2200) / 300) * (1 - clamp((t - 3900) / 300)) : easeIO((t - 2200) / 500) * (1 - easeIO((t - 3900) / 500));
-    foot(sc, G, ink, { pills: [{ text: 'Scan' }], hint: t < 3900 ? 'Press Apple Health to write your sessions there.' : ok ? '' : 'Change it in Settings › Health.', grey: !ok && t >= 3900 });
+    devices(sc, G, t, ink, rm, { marks: [...o.others, lit ? { at: 0.5, name: 'Apple Health', lit: 1, flash: fresh(t, HL.gone, rm) } : { at: 0.5, name: 'Apple Health', faint: true, act: W.allow }] });
+    touch(sc, ink, ...actXY(G, { at: 0.5, act: W.allow }), G.U, t, HL.press);
+    if (ok) {
+      for (let k = 0; k < 3; k++) { travel(sc, G, G.cx, G.cy, hx, hy, t, HL.out + k * 300, 600, rm); }
+      landMark(sc, G, 0.5, t, HL.out + 1200, rm);
+      for (let k = 0; k < 2; k++) travel(sc, G, hx, hy, G.cx, G.cy, t, HL.back + k * 380, 650, rm);
+      ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.12, (t - HL.back - 1000) / 1100, rm, 0.8));
+    }
+    const up = rm ? clamp((t - HL.sheet) / 300) * (1 - clamp((t - HL.gone) / 300)) : ease((t - HL.sheet) / 500) * (1 - ease((t - HL.gone) / 400));
+    foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text })), hint: !ok && t >= HL.gone ? W.healthNo : W.listening });
     appleSheet(sc, G, ink, up, rm);
-    touch(sc, ink, ...sheetBtn(G, ok ? 0 : 1), G.U, t, 3200);
+    touch(sc, ink, ...sheetBtn(G, ok ? 0 : 1), G.U, t, HL.choose - 300);
     show(g, G, ink, sc);
   },
 });
 
 // ================================================================ the journeys: the paths, played by real people in real places
 // A journey is scenes in turn. A scene plays a path's own drawing over a stretch of its timeline (with its own devices and places),
-// or draws something the app does not (an App Store page, a share sheet). Steps the app cannot do today say so.
+// or draws what the path does not (Home, the App Store, Apple's Camera). Steps the app cannot do today say so.
 const JOURNEYS = [];
 const P_ = (key) => PATHS.find((p) => p.key === key);
-/** a scene that plays a path from t0 for d ms */
 const play = (key, end, t0, d, o, say, nb) => ({ d, say, nb, draw: (g, w, h, t, ink, rm) => P_(key).draw(g, w, h, t0 + t, ink, rm, end, o) });
-
-/** the browser's own Devices: its light (a browser cannot be found: it has no address), its marks, Sync, and Apple Health offered elsewhere */
-function browserDevices(g, w, h, t, ink, rm, o) {
-  const [B] = layout(w, h, [o.A]), G = geo(B), sc = scene();
-  devices(sc, G, t, ink, rm, { marks: o.marks || [], b: swellOf(t, 3200, rm) });
-  if (o.extra) o.extra(sc, G, t);
-  foot(sc, G, ink, { pills: o.pills || [], hint: o.hint });
-  show(g, G, ink, sc, o.title);
-}
-/** two screens with a custom drawing on each */
+/** one screen, drawn by f(sc, G) → title */
+function one(g, w, h, spec, ink, f) { const [B] = layout(w, h, [spec]), G = geo(B), sc = scene(); const title = f(sc, G); show(g, G, ink, sc, title ?? 'Devices'); }
+/** two screens, each drawn by its own f(sc, G, other) → title */
 function pair(g, w, h, specs, fns, ink) {
-  const Bs = layout(w, h, specs);
-  Bs.forEach((B, i) => { const G = geo(B), sc = scene(); const title = fns[i](sc, G); show(g, G, ink, sc, title); });
+  const Bs = layout(w, h, specs), Gs = Bs.map(geo);
+  Gs.forEach((G, i) => { const sc = scene(); const title = fns[i](sc, G, Gs[1 - i]); show(g, G, ink, sc, title ?? 'Devices'); });
 }
-/** a plain page in someone else's look (the App Store, a share sheet): blocks, no ink */
-function plainPage(sc, G, ink, kind, t, t0) {
+/** the App Store's page: Apple's look, blocks, no ink */
+function storePage(sc, G, ink, t, t0) {
   sc.words.push((g) => {
-    const { B, fs } = G, x = B.x + B.w * 0.1;
-    if (kind === 'store') {
-      const s = B.w * 0.22, y = B.y + G.top + fs;
-      rrB(g, x, y, s, s, s * 0.22); g.fillStyle = rgba([63, 83, 58], 1); g.fill();
-      g.beginPath(); g.arc(x + s * 0.5, y + s * 0.42, s * 0.14, 0, TAU); g.fillStyle = rgba([214, 166, 75], 1); g.fill();
-      txt(g, 'Bell & Silence', x + s * 1.25, y + s * 0.3, { size: fs * 1.05, weight: 500, c: ink.ink, a: 0.9, align: 'left' });
-      g.fillStyle = rgba(ink.lost, 0.3);
-      rrB(g, x + s * 1.25, y + s * 0.55, B.w * 0.3, 5, 2.5); g.fill();
-      const p = clamp((t - t0) / 1600), gx = x + s * 1.25, gy = y + s * 0.95;
-      rrB(g, gx, gy - fs, fs * 4.6, fs * 2, fs); g.fillStyle = rgba(ink.select ?? [31, 109, 146], p > 0 ? 0.25 : 0.9); g.fill();
-      if (p <= 0) txt(g, 'Get', gx + fs * 2.3, gy, { size: fs, weight: 600, c: [255, 255, 255], a: 1 });
-      else { g.beginPath(); g.arc(gx + fs * 2.3, gy, fs * 0.65, -Math.PI / 2, -Math.PI / 2 + TAU * p); g.strokeStyle = rgba([31, 109, 146], 1); g.lineWidth = 2; g.stroke(); }
-      for (let k = 0; k < 5; k++) { g.fillStyle = rgba(ink.lost, 0.18); rrB(g, x, y + s * 1.5 + k * fs * 1.8, B.w * (0.8 - 0.1 * (k % 3)), 5, 2.5); g.fill(); }
-    }
+    const { B, fs } = G, x = B.x + B.w * 0.1, s = B.w * 0.22, y = B.y + G.top + fs;
+    rrB(g, x, y, s, s, s * 0.22); g.fillStyle = rgba([63, 83, 58], 1); g.fill();
+    g.beginPath(); g.arc(x + s * 0.5, y + s * 0.42, s * 0.14, 0, TAU); g.fillStyle = rgba([214, 166, 75], 1); g.fill();
+    txt(g, 'Bell & Silence', x + s * 1.25, y + s * 0.3, { size: fs * 1.05, weight: 500, c: ink.ink, a: 0.9, align: 'left' });
+    const p = clamp((t - t0) / 1600), gx = x + s * 1.25, gy = y + s * 0.85;
+    rrB(g, gx, gy - fs, fs * 4.6, fs * 2, fs); g.fillStyle = rgba([31, 109, 146], p > 0 ? 0.25 : 0.9); g.fill();
+    if (p <= 0) txt(g, 'Get', gx + fs * 2.3, gy, { size: fs, weight: 600, c: [255, 255, 255], a: 1 });
+    else { g.beginPath(); g.arc(gx + fs * 2.3, gy, fs * 0.65, -Math.PI / 2, -Math.PI / 2 + TAU * p); g.strokeStyle = rgba([31, 109, 146], 1); g.lineWidth = 2; g.stroke(); }
+    for (let k = 0; k < 5; k++) { g.fillStyle = rgba(ink.lost, 0.18); rrB(g, x, y + s * 1.5 + k * fs * 1.8, B.w * (0.8 - 0.1 * (k % 3)), 5, 2.5); g.fill(); }
   });
 }
+/** Apple's Camera, full screen: the same live picture, a yellow box round the code, and the link it read */
+function cameraApp(sc, G, ink, t, seen) {
+  sc.words.push((g) => {
+    const { B, fs } = G, box = { x: B.x, y: B.y, w: B.w, h: B.h };
+    const pts = feed(g, G, ink, t, (g2) => { rrB(g2, B.x, B.y, B.w, B.h, B.r); g2.clip(); }, box, seen, false);
+    if (seen > 0) { g.save(); g.strokeStyle = `rgba(255,204,0,${seen})`; g.lineWidth = 2; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.stroke(); g.restore(); }
+    if (seen > 0.5) { const w = B.w * 0.7, y = B.y + B.h * 0.72; rrB(g, B.x + (B.w - w) / 2, y, w, fs * 2.2, fs * 1.1); g.fillStyle = 'rgba(255,204,0,0.95)'; g.fill();
+      txt(g, 'bell.healtoletgo.com', B.x + B.w / 2, y + fs * 1.1, { size: fs * 0.9, weight: 500, c: [20, 20, 20], a: 1 }); }
+  });
+}
+const camChip = (G) => [G.B.x + G.B.w / 2, G.B.y + G.B.h * 0.72 + G.fs * 1.1];
+const SAFARI_PHONE = scr('phone', 'browser', 'Safari on iPhone'), SAFARI_MAC = scr('laptop', 'browser', 'Safari on Mac');
+const ensoShown = (sc, G, ink, t, rm, m = 0) => { const u = m > 0 ? EMERGE + LAYS + 200 + m * GATHER : 99999; if (m < 1) sc.ink.push(...joinInk(G, ink, u, { rm, keep: m <= 0 })); else light(sc, G, ink, swellOf(t, 3200, rm)); codeIn(sc, G, ink, t, -1e9, m, 0, rm); };
 
 JOURNEYS.push({
   key: 'j-health', n: '5.1', title: 'A first visit to the website, then Apple Health', screens: 1,
-  intro: 'Someone has been using the website in Safari on their iPhone. They want their sessions in Apple Health, which only the iPhone app can write. Their sessions are in the browser, so they must come along.',
+  intro: 'Someone has been using the website in Safari on their iPhone. They want their sessions in Apple Health, which only the iPhone app can reach. Their sessions are in Safari, so they must come along.',
   scenes: [
-    { d: 3200, say: 'Safari on iPhone, Devices: only its own light, and Apple Health\'s place at the foot, faint. “Your sessions are kept in this browser.”', nb: true,
-      draw: (g, w, h, t, ink, rm) => browserDevices(g, w, h, t, ink, rm, { A: scr('phone', 'browser', 'Safari on iPhone'), marks: [{ at: 0.5, name: 'Apple Health', w: 0.35, swell: true }], hint: 'Your sessions are kept in this browser.' }) },
-    { d: 3200, say: 'A press on Apple Health: “Apple Health needs the iPhone app.” One press: App Store.', nb: true,
-      draw: (g, w, h, t, ink, rm) => browserDevices(g, w, h, t, ink, rm, { A: scr('phone', 'browser', 'Safari on iPhone'), marks: [{ at: 0.5, name: 'Apple Health', w: 0.35, swell: true, warm: 0.3 * ease(t / 400) }],
-        hint: 'Apple Health needs the iPhone app.', pills: [{ text: 'App Store', a: ease((t - 200) / 300) }], extra: (sc, G) => { touch(sc, ink, ...markXY(G, 0.5), G.U, t, 0); touch(sc, ink, ...pillAt(G, 0, 1), G.U, t, 2200); } }) },
+    { d: 3000, say: `Safari on iPhone, Devices: its light, and Apple Health at the foot, faint, with ${W.allow}. “${W.browser}”`, nb: true,
+      draw: (g, w, h, t, ink, rm) => one(g, w, h, SAFARI_PHONE, ink, (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', faint: true, act: W.allow }] }); foot(sc, G, ink, { hint: W.browser }); }) },
+    { d: 3600, say: `A press on ${W.allow}: by it, “${W.healthApp}” with ${W.store} and ${W.cancel}.`, nb: true,
+      draw: (g, w, h, t, ink, rm) => one(g, w, h, SAFARI_PHONE, ink, (sc, G) => {
+        devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', faint: true, act: W.allow }] });
+        const [hx] = markXY(G, 0.5), ay = actXY(G, { at: 0.5, act: W.allow })[1] + G.fs * 1.6; touch(sc, ink, ...actXY(G, { at: 0.5, act: W.allow }), G.U, t, 0);
+        ask(sc, G, ink, hx, ay, W.healthApp, [W.store, W.cancel], rm ? 1 : ease((t - 300) / 250));
+        touch(sc, ink, ...askXY(G, hx, ay, W.healthApp, [W.store, W.cancel], 0), G.U, t, 2600); foot(sc, G, ink, { hint: W.browser }); }) },
     { d: 3000, say: 'The App Store (Apple\'s own page): Get, and it installs.',
-      draw: (g, w, h, t, ink) => { const [B] = layout(w, h, [scr('phone', 'app', '')]), G = geo(B), sc = scene(); plainPage(sc, G, ink, 'store', t, 900); touch(sc, ink, G.B.x + G.B.w * 0.55, G.B.y + G.top + G.fs + G.B.w * 0.21, G.U, t, 700); show(g, G, ink, sc, ''); } },
-    { d: 3000, say: 'The iPhone app opens on Devices: its own light, Apple Health faint. Its sessions are still in Safari: the app and Safari on one iPhone cannot sync, since one is always in the background.',
-      draw: (g, w, h, t, ink, rm) => browserDevices(g, w, h, t, ink, rm, { A: scr('phone', 'app', 'iPhone'), marks: [{ at: 0.5, name: 'Apple Health', w: 0.35, swell: true }], pills: [{ text: 'Scan' }], hint: 'Bring your sessions from Safari: Export there, then open the file here.' }) },
-    { d: 3600, say: 'Back in Safari: Home\'s ⋯ › Export everything. The browser\'s light sends its sessions as one file, out past the edge into the share sheet, to the app.',
-      draw: (g, w, h, t, ink, rm) => browserDevices(g, w, h, t, ink, rm, { A: scr('phone', 'browser', 'Safari on iPhone'), title: 'Home', marks: [], hint: 'Export everything.',
-        extra: (sc, G) => { netOut(sc, G, t, 500, rm); appleSheet(sc, G, ink, ease((t - 1300) / 500), rm, 2); } }) },
-    { d: 3000, say: 'The app takes the file in (Import): light closes in from every edge onto its light, which blooms. Every session is here now.',
-      draw: (g, w, h, t, ink, rm) => browserDevices(g, w, h, t, ink, rm, { A: scr('phone', 'app', 'iPhone'), marks: [{ at: 0.5, name: 'Apple Health', w: 0.35, swell: true }], pills: [{ text: 'Scan' }], hint: 'Press Apple Health to write your sessions there.',
-        extra: (sc, G) => { netIn(sc, G, t, 300, rm); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.16, (t - 950) / 1100, rm)); } }) },
-    { ...play('health', 'allowed', 1500, 7800, { A: scr('phone', 'app', 'iPhone'), others: [] }), say: 'A press on Apple Health: Apple\'s sheet, Allow, the mark laid full, and every session already played written once.' },
+      draw: (g, w, h, t, ink) => one(g, w, h, scr('phone', 'app', ''), ink, (sc, G) => { storePage(sc, G, ink, t, 900); touch(sc, ink, G.B.x + G.B.w * 0.55, G.B.y + G.top + G.fs + G.B.w * 0.19, G.U, t, 700); return ''; }) },
+    { d: 3200, say: `The iPhone app opens on Devices: its own light, Apple Health faint with ${W.allow}, nothing else yet. The sessions are still in Safari: on one iPhone, the app and Safari cannot sync (one is always in the background).`,
+      draw: (g, w, h, t, ink, rm) => one(g, w, h, PHONE, ink, (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', faint: true, act: W.allow }] }); foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text })), hint: W.listening }); }) },
+    { d: 3800, say: 'Today\'s way, built: back in Safari, Home (its sessions, as rows) › ⋯ › Export everything, to the app by the share sheet. (Better, not built: the app joins Safari like any device, and the first exchange brings everything.)',
+      draw: (g, w, h, t, ink, rm) => one(g, w, h, SAFARI_PHONE, ink, (sc, G) => { const mo = ease((t - 600) / 200);
+        home(sc, G, ink, t, ROWS, { menu: ['Export everything', 'Import', 'Sync'], menuA: mo * (1 - ease((t - 2200) / 200)) });
+        touch(sc, ink, G.B.x + G.B.w - G.fs * 1.6, G.B.y + G.top - G.fs * 1.1, G.U, t, 300); touch(sc, ink, ...menuXY(G, 0), G.U, t, 1700);
+        sc.words.push((g2) => { const up = ease((t - 2300) / 400); if (up <= 0) return; const sh = G.B.h * 0.3, y = G.B.y + G.B.h - sh * up; rrB(g2, G.B.x + 4, y, G.B.w - 8, sh, G.B.w * 0.08); g2.fillStyle = rgba(mix(ink.ground, ink.ink, ink.add ? 0.1 : 0.05), 1); g2.fill();
+          for (let k = 0; k < 4; k++) { const x = G.B.x + G.B.w * (0.14 + k * 0.2); rrB(g2, x, y + sh * 0.25, G.B.w * 0.13, G.B.w * 0.13, G.B.w * 0.03); g2.fillStyle = rgba(k === 0 ? [63, 83, 58] : ink.lost, k === 0 ? 1 : 0.25); g2.fill(); } });
+        return 'Home'; }) },
+    { d: 3000, say: 'The app takes the file in (Import): every session is here now, in its own Home.',
+      draw: (g, w, h, t, ink, rm) => one(g, w, h, PHONE, ink, (sc, G) => { home(sc, G, ink, t, ROWS.map((r, i) => ({ ...r, a: ease((t - 300 - i * 250) / 300) }))); return 'Home'; }) },
+    { ...play('health', 'allowed', 1200, HL.home + 3600 - 1200, { A: PHONE, others: [] }), say: `On Devices, a press on Apple Health's ${W.allow}: Apple's sheet asks to write and to read; Allow. Every session goes out once, others' mindful sessions come back, and Home shows them apart.` },
   ],
-  notes: 'Today: Health is in Home\'s ⋯ (built); the browser cannot write Health and says nothing about it; Export everything and Import are built. Not built: Health on the circle, the browser\'s pointer to the App Store, the app\'s hint. Hole kept: the app and Safari on the same iPhone cannot sync (DESIGN.md).',
+  notes: 'Today: Health is a switch in Home\'s ⋯, write only (built); the browser says nothing about Health; Export everything and Import are built. Not built: Health on the circle, reading from Health, the browser\'s pointer to the App Store, the app joining Safari on the same iPhone (a hole in DESIGN.md).',
 });
 
-const MAC = scr('laptop', 'desktop', 'MacBook Pro'), SAFARI_PHONE = scr('phone', 'browser', 'Safari on iPhone');
 JOURNEYS.push({
   key: 'j-out', n: '5.2', title: 'Everything is in a browser: getting it out', screens: 2,
-  intro: 'Someone has kept everything in a browser. To get it onto another device they join the browser to a native device (the desktop app, or the iPhone app), and the browser\'s first exchange gives it everything. Natives then pass it on by themselves. Which way depends on what the browser is on.',
+  intro: 'Someone has kept everything in a browser. To get it onto another device they join the browser to a native device (the desktop app, or the iPhone app), and the browser\'s first exchange gives it everything. A browser cannot show a QR code (nothing can reach it), so it is always the one that reads or hears.',
   ends: {
-    phone: { label: 'Browser on a phone: QR code', scenes: [
-      { d: 2600, say: 'Safari on iPhone holds every session. On the Mac, the desktop app is open on Devices.',
+    phone: { label: 'Browser on a phone: the Camera', scenes: [
+      { d: 2600, say: `Safari on iPhone holds every session. On MacBook Pro, the desktop app is open on Devices.`,
         draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, SAFARI_PHONE], [
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad' }] }); foot(sc, G, ink, { hint: 'Press your light to join another device.' }); },
-          (sc, G) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { hint: 'Your sessions are kept in this browser.' }); }], ink) },
-      { d: 4600, say: 'A press on the Mac\'s light: the ensō unrolls with the QR code inside it. (A browser on a phone rarely hears a laptop well; the code is the way.)',
-        draw: (g, w, h, t, ink, rm) => P_('found').draw(g, w, h, 600 + t, ink, rm, 'lapsed', { A: MAC, B: SAFARI_PHONE, marksA: [{ at: 0.86, name: 'iPad' }] }) },
-      { d: 3400, say: 'The iPhone\'s Camera (Apple\'s own) reads the code; its link opens the site in Safari, which joins MacBook Pro with one press.', nb: false,
+          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad mini', lit: 1 }] }); foot(sc, G, ink, { pills: [{ text: W.show }] }); },
+          (sc, G) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { hint: W.browser }); }], ink) },
+      { d: 4200, say: `A press on ${W.show} on the Mac: the ensō, the QR code laid whole inside it. (A browser on a phone is best reached by its camera.)`,
+        draw: (g, w, h, t, ink, rm) => P_('found').draw(g, w, h, 600 + t, ink, rm, 'expired', { A: MAC, B: SAFARI_PHONE, marksA: [{ at: 0.86, name: 'iPad mini', lit: 1 }] }) },
+      { d: 3600, say: 'On the iPhone, Apple\'s Camera: the live picture of the Mac\'s screen; it finds the code and offers its link. A press on the link opens the site in Safari.', nb: false,
         draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, SAFARI_PHONE], [
-          (sc, G) => { sc.ink.push(...joinInk(G, ink, 99999, { keep: true, rm })); sc.words.push((g2) => drawCode(g2, code(), G.cx, G.cy, G.Re * 0.8, TAU, 0, 1, rm)); devices(sc, G, t, ink, rm, { centre: false, fade: 1, marks: [{ at: 0.86, name: 'iPad' }] }); foot(sc, G, ink, { hint: 'Hold your other device near, or scan this QR code.' }); },
-          (sc, G) => { const cam = 1 - ease((t - 1600) / 400); devices(sc, G, t, ink, rm, { namesA: 1 - cam, fade: cam }); viewfinder(sc, G, ink, t, cam, ease(t / 600), 0, rm);
-            foot(sc, G, ink, { hint: t < 1600 ? '' : 'Join MacBook Pro?', pills: t < 1600 ? [] : [{ text: 'Join', a: ease((t - 1700) / 300) }] }); touch(sc, ink, ...pillAt(G, 0, 1), G.U, t, 2500); return t < 1600 ? 'Camera' : 'Devices'; }], ink) },
-      { d: 4400, say: 'The press opens the window: the browser\'s first exchange gives the Mac every session. The ensō and its code gather into the Mac\'s light. “Safari on iPhone joined.”',
+          (sc, G) => { devices(sc, G, t, ink, rm, { centre: false, fade: 1 }); ensoShown(sc, G, ink, t, rm); foot(sc, G, ink, { pills: [{ text: W.cancel }], hint: W.showing }); },
+          (sc, G) => { cameraApp(sc, G, ink, t, ease((t - 1000) / 300)); touch(sc, ink, ...camChip(G), G.U, t, 2600); return ''; }], ink) },
+      { d: 3000, say: `Safari opens on Devices and asks once, by its light: “Join MacBook Pro?” with ${W.join} and ${W.cancel}. A browser can only reach the Mac in a press, so this press is the one.`,
         draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, SAFARI_PHONE], [
-          (sc, G) => { const m = clamp((t - 1600) / GATHER); if (m < 1) sc.ink.push(...joinInk(G, ink, EMERGE + LAYS + 200 + m * GATHER, { rm })); else light(sc, G, ink, swellOf(t, 3200, rm));
-            sc.words.unshift((g2) => drawCode(g2, code(), G.cx, G.cy, G.Re * 0.8, TAU, m, 1, rm)); netIn(sc, G, t, 1000, rm);
-            devices(sc, G, t, ink, rm, { centre: false, fade: 1 - ease((t - 3200) / 800), marks: [{ at: 0.86, name: 'iPad' }, { at: 0.25, name: 'Safari on iPhone', laid: 3400, warm: 1 }] }); landMark(sc, G, 0.25, t, 3400, rm);
-            foot(sc, G, ink, { hint: t > 3200 ? 'Safari on iPhone joined.' : '' }); },
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'MacBook Pro', laid: 3400, warm: 1 }] }); netOut(sc, G, t, 100, rm); landMark(sc, G, 0.75, t, 3400, rm); foot(sc, G, ink, { hint: t > 3200 ? 'Joined MacBook Pro.' : '' }); }], ink) },
-      { d: 3600, say: 'From now on, a press on Sync carries what changes in Safari to the Mac, and the Mac passes it to the iPad by itself.',
+          (sc, G) => { devices(sc, G, t, ink, rm, { centre: false, fade: 1 }); ensoShown(sc, G, ink, t, rm); foot(sc, G, ink, { pills: [{ text: W.cancel }], hint: W.showing }); },
+          (sc, G, O) => { devices(sc, G, t, ink, rm, {}); const y = G.cy + G.r0 + G.fs * 2.6; ask(sc, G, ink, G.cx, y, 'Join MacBook Pro?', [W.join, W.cancel], rm ? 1 : ease(t / 300));
+            touch(sc, ink, ...askXY(G, G.cx, y, 'Join MacBook Pro?', [W.join, W.cancel], 0), G.U, t, 1800); netOut(sc, G, t, 2200, rm, 1, O); foot(sc, G, ink, {}); }], ink) },
+      { d: 4200, say: `It reaches the Mac with everything it holds: the ensō and its code gather straight into the Mac's light. Both say the same: “${W.joined('Safari on iPhone')}” and “${W.joined('MacBook Pro')}”`,
         draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, SAFARI_PHONE], [
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad', warm: 0.4 }, { at: 0.25, name: 'Safari on iPhone', warm: 1 }] }); const [ix, iy] = markXY(G, 0.86); travel(sc, G, G.cx, G.cy, ix, iy, t, 2300, 600, rm); },
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'MacBook Pro', warm: 1 }] }); touch(sc, ink, ...pillAt(G, 0, 1), G.U, t, 400); const [mx, my] = markXY(G, 0.75); travel(sc, G, G.cx, G.cy, mx, my, t, 800, 600, rm); travel(sc, G, mx, my, G.cx, G.cy, t, 1500, 600, rm); foot(sc, G, ink, { pills: [{ text: 'Sync' }] }); }], ink) },
+          (sc, G, O) => { const m = clamp((t - 600) / GATHER); devices(sc, G, t, ink, rm, { centre: false, fade: 1 - ease((t - 2300) / 500), marks: [{ at: 0.86, name: 'iPad mini', lit: 1 }, { at: 0.25, name: 'Safari on iPhone', laid: 2400, lit: 1 }] });
+            ensoShown(sc, G, ink, t, rm, m); netIn(sc, G, t, 0, rm, 1, O); landMark(sc, G, 0.25, t, 2400, rm); foot(sc, G, ink, { pills: t > 2300 ? [{ text: W.show }] : [], hint: t > 2300 ? W.joined('Safari on iPhone') : W.waitFor('Safari on iPhone') }); },
+          (sc, G, O) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'MacBook Pro', laid: 2600, lit: 1 }] }); netIn(sc, G, t, 1900, rm, 1, O); landMark(sc, G, 0.75, t, 2600, rm);
+            foot(sc, G, ink, { pills: t > 2600 ? [{ text: W.sync }] : [], hint: t > 2600 ? W.joined('MacBook Pro') : W.waitFor('MacBook Pro') }); }], ink) },
+      { d: 3600, say: `From now on, a press on ${W.sync} in Safari carries what changes to the Mac, and the Mac passes it to iPad mini by itself.`, nb: true,
+        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, SAFARI_PHONE], [
+          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad mini', lit: 1 }, { at: 0.25, name: 'Safari on iPhone', lit: 1 }] }); const [ix, iy] = markXY(G, 0.86); travel(sc, G, G.cx, G.cy, ix, iy, t, 2300, 600, rm); foot(sc, G, ink, { pills: [{ text: W.show }] }); },
+          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'MacBook Pro', lit: 1 }] }); touch(sc, ink, ...footXY(G, [W.sync], '', 0), G.U, t, 400); const [mx, my] = markXY(G, 0.75); travel(sc, G, G.cx, G.cy, mx, my, t, 800, 600, rm); travel(sc, G, mx, my, G.cx, G.cy, t, 1500, 600, rm); foot(sc, G, ink, { pills: [{ text: W.sync }] }); }], ink) },
     ] },
     laptop: { label: 'Browser on a laptop: sound', scenes: [
-      { d: 2800, say: 'Safari on the Mac holds every session; the Mac has no app. The iPhone app is open on Devices.',
-        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [scr('phone', 'app', 'iPhone'), scr('laptop', 'browser', 'Safari on Mac')], [
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', warm: 0.6 }] }); foot(sc, G, ink, { pills: [{ text: 'Scan' }], hint: 'Press your light to join another device.' }); },
-          (sc, G) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { hint: 'Your sessions are kept in this browser.' }); }], ink) },
-      { d: 2600, say: 'Safari\'s Devices asks once for the microphone (Safari\'s own prompt); allowed, its light listens, curious, while Devices is open.', nb: true,
-        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [scr('phone', 'app', 'iPhone'), scr('laptop', 'browser', 'Safari on Mac')], [
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', warm: 0.6 }] }); foot(sc, G, ink, { pills: [{ text: 'Scan' }], hint: 'Press your light to join another device.' }); },
-          (sc, G) => { const lis = ease((t - 1500) / 400); devices(sc, G, t, ink, rm, { centre: false }); light(sc, G, ink, 0.5, { a: 1 - lis }); curious(sc, G, cwListenOn, t, ink, rm, lis);
-            sc.words.push((g2) => { const a = 1 - ease((t - 1300) / 300); if (a <= 0) return; const bw = G.B.w * 0.5, bh = G.B.h * 0.3, x = G.B.x + (G.B.w - bw) / 2, y = G.B.y + G.bar + 6; rrB(g2, x, y, bw, bh, 8); g2.fillStyle = rgba(mix(ink.ground, ink.ink, 0.06), a); g2.fill(); g2.fillStyle = rgba(ink.lost, 0.3 * a); rrB(g2, x + 10, y + 12, bw * 0.7, 5, 2.5); g2.fill(); rrB(g2, x + bw - 60, y + bh - 22, 50, 14, 7); g2.fill(); });
-            touch(sc, ink, G.B.x + G.B.w * 0.75 - 35, G.B.y + G.bar + 6 + G.B.h * 0.3 - 15, G.U, t, 900);
-            foot(sc, G, ink, { hint: t > 1500 ? 'Listening for your other devices.' : '' }); }], ink) },
-      { d: 9000, say: 'A press on the iPhone\'s light: the ensō plays and lays its code. Safari hears the opening tone, unrolls, matches, gathers back.', nb: true,
-        draw: (g, w, h, t, ink, rm) => P_('found').draw(g, w, h, 600 + t, ink, rm, 'heard', { A: scr('phone', 'app', 'iPhone'), B: scr('laptop', 'browser', 'Safari on Mac'), marksA: [{ at: 0.5, name: 'Apple Health', warm: 0.6 }] }) },
-      { d: 3200, say: 'A browser may only open the window in a press, so Safari asks for one: “Join iPhone?” The press opens it, and the first exchange gives the iPhone every session.', nb: true,
-        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [scr('phone', 'app', 'iPhone'), scr('laptop', 'browser', 'Safari on Mac')], [
-          (sc, G) => { devices(sc, G, t, ink, rm, { centre: false, fade: 1, marks: [{ at: 0.5, name: 'Apple Health', warm: 0.6 }] }); sc.ink.push(...joinInk(G, ink, 99999, { keep: true, rm })); sc.words.unshift((g2) => drawCode(g2, code(), G.cx, G.cy, G.Re * 0.8, TAU, 0, 1, rm)); netIn(sc, G, t, 2300, rm); },
-          (sc, G) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { hint: 'Join iPhone?', pills: [{ text: 'Join' }] }); touch(sc, ink, ...pillAt(G, 0, 1), G.U, t, 900); netOut(sc, G, t, 1400, rm); }], ink) },
-      { d: 4400, say: 'The iPhone\'s ensō gathers into its light, glad; each lays the other\'s mark. “Safari on Mac joined.” Later, Sync in Safari carries what changes.',
-        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [scr('phone', 'app', 'iPhone'), scr('laptop', 'browser', 'Safari on Mac')], [
-          (sc, G) => { const m = clamp(t / GATHER); if (m < 1) sc.ink.push(...joinInk(G, ink, EMERGE + LAYS + 200 + m * GATHER, { rm })); else light(sc, G, ink, swellOf(t, 3200, rm)); sc.words.unshift((g2) => drawCode(g2, code(), G.cx, G.cy, G.Re * 0.8, TAU, m, 1, rm));
-            devices(sc, G, t, ink, rm, { centre: false, fade: 1 - ease((t - 2000) / 800), marks: [{ at: 0.5, name: 'Apple Health', warm: 0.6 }, { at: 0.25, name: 'Safari on Mac', laid: 2400, warm: 1 }] }); landMark(sc, G, 0.25, t, 2400, rm); foot(sc, G, ink, { pills: [{ text: 'Scan' }], hint: t > 2200 ? 'Safari on Mac joined.' : '' }); },
-          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'iPhone', laid: 2400, warm: 1 }] }); landMark(sc, G, 0.75, t, 2400, rm); foot(sc, G, ink, { pills: [{ text: 'Sync', a: ease((t - 2600) / 400) }], hint: t > 2200 ? 'Joined iPhone.' : '' }); }], ink) },
+      { d: 2600, say: 'Safari on a Mac holds every session; this Mac has no app. The iPhone app is open on Devices.',
+        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [PHONE, SAFARI_MAC], [
+          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', lit: 1 }] }); foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text })), hint: W.listening }); },
+          (sc, G) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { hint: W.browser }); }], ink) },
+      { d: 2800, say: `Safari's Devices asks once for the microphone (Safari's own prompt); allowed: “${W.listening}”`, nb: true,
+        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [PHONE, SAFARI_MAC], [
+          (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.5, name: 'Apple Health', lit: 1 }] }); foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text })), hint: W.listening }); },
+          (sc, G) => { devices(sc, G, t, ink, rm, {});
+            sc.words.push((g2) => { const a = 1 - ease((t - 1500) / 300); if (a <= 0) return; const { fs } = G, bw = G.B.w * 0.56, bh = fs * 6, x = G.B.x + G.B.w * 0.36, y = G.B.y + G.bar + 6;
+              rrB(g2, x, y, bw, bh, 8); g2.fillStyle = rgba(mix(ink.ground, ink.ink, ink.add ? 0.12 : 0.05), a); g2.fill(); g2.strokeStyle = rgba(ink.lost, 0.4 * a); g2.stroke();
+              txt(g2, 'Allow bell.healtoletgo.com to use your microphone?', x + fs, y + fs * 1.4, { size: fs * 0.8, c: ink.ink, a: 0.9 * a, align: 'left' });
+              rrB(g2, x + bw - fs * 5, y + bh - fs * 2.2, fs * 4.2, fs * 1.6, fs * 0.8); g2.fillStyle = rgba([31, 109, 146], 0.9 * a); g2.fill(); txt(g2, 'Allow', x + bw - fs * 2.9, y + bh - fs * 1.4, { size: fs * 0.8, c: [255, 255, 255], a });
+            });
+            touch(sc, ink, G.B.x + G.B.w * 0.36 + G.B.w * 0.56 - G.fs * 2.9, G.B.y + G.bar + 6 + G.fs * 4.6, G.U, t, 1100);
+            foot(sc, G, ink, { hint: t > 1500 ? W.listening : W.browser }); }], ink) },
+      { d: FD.spiral + 900 - 600, say: `A press on ${W.show} on the iPhone: the ensō, its code, and its strikes as sound. Safari hears the opening tone (“${W.heard.split('.')[0]}.”), lays the strikes faintly, matches them, and gathers back.`, nb: true,
+        draw: (g, w, h, t, ink, rm) => P_('found').draw(g, w, h, 600 + t, ink, rm, 'heard', { A: PHONE, B: SAFARI_MAC, marksA: [{ at: 0.5, name: 'Apple Health', lit: 1 }] }) },
+      { d: 3000, say: `It asks once, now, by its light: “Join iPhone 15?” with ${W.join} and ${W.cancel}. The press lets Safari reach the iPhone.`, nb: true,
+        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [PHONE, SAFARI_MAC], [
+          (sc, G) => { devices(sc, G, t, ink, rm, { centre: false, fade: 1 }); ensoShown(sc, G, ink, t, rm); foot(sc, G, ink, { pills: [{ text: W.cancel }], hint: W.showing }); },
+          (sc, G, O) => { devices(sc, G, t, ink, rm, {}); const y = G.cy - G.fs * 1.5; ask(sc, G, ink, G.cx + G.B.w * 0.26, y, 'Join iPhone 15?', [W.join, W.cancel], rm ? 1 : ease(t / 300));
+            touch(sc, ink, ...askXY(G, G.cx + G.B.w * 0.26, y, 'Join iPhone 15?', [W.join, W.cancel], 0), G.U, t, 1700); netOut(sc, G, t, 2100, rm, 1, O); foot(sc, G, ink, {}); }], ink) },
+      { d: 4200, say: `The iPhone's ensō and code gather straight into its light. Both say the same: “${W.joined('Safari on Mac')}” and “${W.joined('iPhone 15')}” Later, ${W.sync} in Safari carries what changes.`,
+        draw: (g, w, h, t, ink, rm) => pair(g, w, h, [PHONE, SAFARI_MAC], [
+          (sc, G, O) => { const m = clamp((t - 500) / GATHER); ensoShown(sc, G, ink, t, rm, m); netIn(sc, G, t, 0, rm, 1, O);
+            devices(sc, G, t, ink, rm, { centre: false, fade: 1 - ease((t - 2200) / 500), marks: [{ at: 0.5, name: 'Apple Health', lit: 1 }, { at: 0.25, name: 'Safari on Mac', laid: 2300, lit: 1 }] }); landMark(sc, G, 0.25, t, 2300, rm);
+            foot(sc, G, ink, { pills: t > 2200 ? FOOT_NATIVE('app').map((text) => ({ text })) : [], hint: t > 2200 ? W.joined('Safari on Mac') : W.waitFor('Safari on Mac') }); },
+          (sc, G, O) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'iPhone 15', laid: 2500, lit: 1 }] }); netIn(sc, G, t, 1800, rm, 1, O); landMark(sc, G, 0.75, t, 2500, rm);
+            foot(sc, G, ink, { pills: t > 2500 ? [{ text: W.sync }] : [], hint: t > 2500 ? W.joined('iPhone 15') : W.waitFor('iPhone 15') }); }], ink) },
     ] },
   },
-  notes: 'Today: a browser joins only by opening a native\'s QR code link (built), and syncs with Sync in Home\'s ⋯ (built). Not built: joining by sound, a browser listening, the browser\'s Join and Sync on its Devices circle. A laptop browser cannot use the QR code unless a phone\'s camera opens the link there, so sound is its way.',
+  notes: 'Today: a browser joins only by opening a native\'s QR code link (built; the #join toast\'s Join), and syncs with Sync in Home\'s ⋯ (built). Not built: joining by sound, a browser listening, the browser\'s Join and Sync on its Devices. A browser on a laptop has no camera to point, so sound is its way.',
 });
 
 JOURNEYS.push({
   key: 'j-home', n: '5.3', title: 'A second device at home', screens: 2,
-  intro: 'The desktop app on a MacBook Pro already holds everything. The iPad app is new, on the same network. Each sees the other faint; each presses the other\'s mark.',
+  intro: 'The desktop app on a MacBook Pro already holds everything. The iPad app is new, on the same network. Each sees the other faint, with Join; each presses it.',
   scenes: [
-    { ...play('nearby', 'joined', 0, NB.home + 2600, { A: MAC, B: scr('tablet', 'app', 'iPad'), marksA: [{ at: 0.86, name: 'iPhone', warm: 1 }], marksB: [] }), say: 'Both open on Devices; each finds the other faint. A press on the Mac asks; “Now press MacBook Pro on iPad.” A press there answers; glad, one breath, both marks lit. “iPad joined.”', nb: true },
-    { d: 3400, say: 'The first sync: everything the Mac keeps goes to the iPad, and the iPad\'s light blooms as it takes it in. From now on they meet by themselves.',
-      draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, scr('tablet', 'app', 'iPad')], [
-        (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPhone', warm: 1 }, { at: 0.25, name: 'iPad', warm: 1 }] }); const [x, y] = markXY(G, 0.25); for (let k = 0; k < 4; k++) travel(sc, G, G.cx, G.cy, x, y, t, 300 + k * 350, 600, rm); },
-        (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'MacBook Pro', warm: 1 }, { at: 0.86, name: 'iPhone', laid: 2400, warm: 1 }] }); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.16, (t - 1600) / 1100, rm)); foot(sc, G, ink, { pills: [{ text: 'Scan' }] }); }], ink) },
+    { ...play('nearby', 'joined', 0, NB.home + 2000, { A: MAC, B: scr('tablet', 'app', 'iPad mini'), marksA: [{ at: 0.86, name: 'iPhone 15', lit: 1 }], marksB: [] }), say: `Both open on Devices; each finds the other faint. ${W.join} on the Mac asks; on iPad mini, “${W.asks('MacBook Pro')}” and ${W.join} answers. Glad, one breath, both marks lit.`, nb: true },
+    { d: 3400, say: 'The first sync: everything the Mac keeps goes to iPad mini, and iPad mini\'s light blooms as it takes it in. It learns iPhone 15 too, as a mark. From now on they meet by themselves.',
+      draw: (g, w, h, t, ink, rm) => pair(g, w, h, [MAC, scr('tablet', 'app', 'iPad mini')], [
+        (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPhone 15', lit: 1 }, { at: 0.25, name: 'iPad mini', lit: 1 }] }); const [x, y] = markXY(G, 0.25); for (let k = 0; k < 4; k++) travel(sc, G, G.cx, G.cy, x, y, t, 300 + k * 350, 600, rm); foot(sc, G, ink, { pills: [{ text: W.show }] }); },
+        (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.75, name: 'MacBook Pro', lit: 1 }, { at: 0.86, name: 'iPhone 15', laid: 2400 }] }); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 1600) / 1100, rm)); foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text })), hint: W.listening }); }], ink) },
   ],
-  notes: 'Today: two natives join only through the QR code (and a native without a camera cannot scan: the desktop app has no Scan). Not built: the faint marks (a found device that is not yours is dropped quietly), the two presses.',
+  notes: 'Today: two natives join only through the QR code (and the desktop app has no Scan, so two computers cannot join). Not built: the faint marks (a found device that is not yours is dropped quietly), Join on each.',
 });
 
 JOURNEYS.push({
   key: 'j-phone', n: '5.4', title: 'A new phone', screens: 2,
-  intro: 'A new iPhone replaces an old one. The app is installed; the MacBook Pro at home has everything. Nearby joins them, the first sync brings everything over, and Apple Health is allowed again on the new phone.',
+  intro: 'A new iPhone 15 replaces an iPhone 12. The app is installed; the MacBook Pro at home has everything. Nearby joins them, the first sync brings everything over, and Apple Health is allowed again on the new phone.',
   scenes: [
-    { ...play('nearby', 'joined', 0, NB.home + 1800, { A: scr('phone', 'app', 'iPhone'), B: MAC, marksA: [], marksB: [{ at: 0.86, name: 'iPad', warm: 1 }, { at: 0.7, name: 'iPhone 12' }] }), say: 'The new iPhone sees MacBook Pro faint; a press asks. On the Mac, “iPhone asks to join.” A press answers. Glad, one breath: joined.', nb: true },
-    { d: 3200, say: 'The first sync brings every session to the new phone: light upon light from MacBook Pro\'s mark into the phone\'s light. The iPad is learnt too, as a mark.',
-      draw: null },
-    { ...play('health', 'allowed', 1500, 7800, { A: scr('phone', 'app', 'iPhone'), others: [{ at: 0.25, name: 'MacBook Pro', warm: 1 }, { at: 0.86, name: 'iPad' }] }), say: 'Apple Health, faint at the foot: a press, Apple\'s sheet, Allow. Every session already played is written once from this phone, the one writer.' },
+    { ...play('nearby', 'joined', 0, NB.home + 1800, { A: PHONE, B: MAC, marksA: [], marksB: [{ at: 0.86, name: 'iPad mini', lit: 1 }, { at: 0.7, name: 'iPhone 12' }] }), say: `The new iPhone 15 sees MacBook Pro faint; ${W.join} asks. On the Mac, “${W.asks('iPhone 15')}”; ${W.join} answers. Glad, one breath: joined.`, nb: true },
+    { d: 3200, say: 'The first sync brings every session to the new phone, light upon light from MacBook Pro\'s mark into its light. It learns iPad mini and iPhone 12 as marks.',
+      draw: (g, w, h, t, ink, rm) => pair(g, w, h, [PHONE, MAC], [
+        (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.25, name: 'MacBook Pro', lit: 1 }, { at: 0.86, name: 'iPad mini', laid: 1800 }, { at: 0.7, name: 'iPhone 12', laid: 2000 }] }); const [x, y] = markXY(G, 0.25); for (let k = 0; k < 6; k++) travel(sc, G, x, y, G.cx, G.cy, t, 200 + k * 260, 600, rm);
+          ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 1900) / 1100, rm)); foot(sc, G, ink, { pills: FOOT_NATIVE('app').map((text) => ({ text })), hint: W.listening }); },
+        (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad mini', lit: 1 }, { at: 0.7, name: 'iPhone 12' }, { at: 0.25, name: 'iPhone 15', lit: 1 }] }); foot(sc, G, ink, { pills: [{ text: W.show }] }); }], ink) },
+    { ...play('health', 'allowed', 1200, HL.home + 3600 - 1200, { A: PHONE, others: [{ at: 0.25, name: 'MacBook Pro', lit: 1 }, { at: 0.86, name: 'iPad mini' }, { at: 0.7, name: 'iPhone 12' }] }), say: `Apple Health, faint at the foot: ${W.allow}, Apple's sheet, Allow. Every session is written once from this phone, the one writer; others' sessions come back.` },
   ],
-  notes: 'Today: the new phone joins by scanning the Mac\'s QR code with Scan (built); the first exchange brings everything (built); Health is in Home\'s ⋯ (built). Not built: nearby\'s two presses, Health on the circle. Open: the old phone stays on the circle, unlit, until it is let go (5.5).',
+  notes: 'Today: the new phone joins by scanning the Mac\'s QR code with Scan (built); the first exchange brings everything (built); Health is in Home\'s ⋯, write only (built). Not built: Join on each, Health on the circle, reading from Health. iPhone 12 stays on the circle, unlit, until it is forgotten (5.5).',
 });
-// 5.4's second scene: everything coming over, drawn here (it needs both screens)
-JOURNEYS[JOURNEYS.length - 1].scenes[1].draw = (g, w, h, t, ink, rm) => pair(g, w, h, [scr('phone', 'app', 'iPhone'), MAC], [
-  (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.25, name: 'MacBook Pro', warm: 1 }, { at: 0.86, name: 'iPad', laid: 1800 }] }); const [x, y] = markXY(G, 0.25); for (let k = 0; k < 6; k++) travel(sc, G, x, y, G.cx, G.cy, t, 200 + k * 260, 600, rm);
-    ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.16, (t - 1900) / 1100, rm)); foot(sc, G, ink, { pills: [{ text: 'Scan' }] }); },
-  (sc, G) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad', warm: 1 }, { at: 0.7, name: 'iPhone 12' }, { at: 0.75, name: 'iPhone', warm: 1 }] }); }], ink);
 
 JOURNEYS.push({
-  key: 'j-leave', n: '5.5', title: 'Letting a device go', screens: 1,
-  intro: 'The old iPhone 12 was given away. On any of the other devices, a press on its full mark offers Forget.',
+  key: 'j-leave', n: '5.5', title: 'Forgetting a device', screens: 1,
+  intro: 'The old iPhone 12 was given away. On any of the other devices, a press on its mark asks whether to forget it.',
   scenes: [
-    { d: 6800, say: 'A press on iPhone 12\'s mark: under it, Forget. A press on Forget: the mark greys and dries away. “iPhone 12 forgotten.”', nb: true,
-      draw: (g, w, h, t, ink, rm) => { const [B] = layout(w, h, [MAC]), G = geo(B), sc = scene();
-        const grey = ease((t - 3300) / 600);
-        devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad', warm: 1 }, { at: 0.25, name: 'iPhone', warm: 1 }, { at: 0.7, name: 'iPhone 12', grey, dust: 3900 }] });
-        touch(sc, ink, ...markXY(G, 0.7), G.U, t, 900);
-        const pill = ease((t - 1100) / 300) * (1 - ease((t - 3400) / 300));
-        touch(sc, ink, ...pillAt(G, 0, 1), G.U, t, 2900);
-        foot(sc, G, ink, { pills: [{ text: 'Forget', a: pill }], hint: t < 900 ? '' : t < 3300 ? 'iPhone 12: forget it? It will no longer sync.' : 'iPhone 12 forgotten.' });
-        show(g, G, ink, sc); } },
+    { d: 6600, say: `A press on iPhone 12's mark: by it, “${W.forgetQ('iPhone 12')}” with ${W.forget} and ${W.cancel}. ${W.forget}: the mark greys and dries away. “${W.forgot('iPhone 12')}”`, nb: true,
+      draw: (g, w, h, t, ink, rm) => one(g, w, h, MAC, ink, (sc, G) => {
+        const grey = ease((t - 3400) / 500);
+        devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'iPad mini', lit: 1 }, { at: 0.25, name: 'iPhone 15', lit: 1 }, { at: 0.7, name: 'iPhone 12', grey, dust: 3900 }] });
+        const [x, y] = markXY(G, 0.7); touch(sc, ink, x, y, G.U, t, 800);
+        const qa = rm ? (t >= 1000 && t < 3400 ? 1 : 0) : ease((t - 1000) / 250) * (1 - ease((t - 3400) / 200)), ay = y + G.rk + G.fs * 0.8;
+        ask(sc, G, ink, x, ay, W.forgetQ('iPhone 12'), [W.forget, W.cancel], qa);
+        touch(sc, ink, ...askXY(G, x, ay, W.forgetQ('iPhone 12'), [W.forget, W.cancel], 0), G.U, t, 3000);
+        foot(sc, G, ink, { pills: [{ text: W.show }], hint: t >= 3400 ? W.forgot('iPhone 12') : '' }); }) },
   ],
-  notes: 'Not built, and a named hole in DESIGN.md: a device cannot be forgotten, and one that was stolen keeps the key. Forgetting here stops syncing with it; it does not take the key back (that needs a new key, handed on).',
+  notes: 'Not built, and a named hole in DESIGN.md: a device cannot be forgotten, and one given away keeps the key. Forgetting here stops syncing with it; it does not take the key back (that needs a new key, handed on).',
 });
-
-// ================================================================ the map: Devices, both ways offered at once, and Apple Health
-const MAP_L = 12000;
-function mapGeo(w, h) {
-  const R = Math.min(h * 0.32, w * 0.12), s = Math.min(h * 0.22, w * 0.08);
-  const dv = { key: 'devices', x: w * 0.17, y: h * 0.48, r: R };
-  return { R, s, dv, nodes: [{ key: 'nearby', x: w * 0.5, y: h * 0.26, r: s * 0.7 }, { key: 'found', x: w * 0.78, y: h * 0.55, r: s }],
-    health: { key: 'health', x: dv.x, y: dv.y + R, r: s * 0.6 } };
-}
-function dotInk(g, x, y, r, c, a) {
-  if (a <= 0.002 || r <= 0) return;
-  const gr = g.createRadialGradient(x, y, 0, x, y, r * 1.15);
-  gr.addColorStop(0, rgba(c, a)); gr.addColorStop(0.82, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
-  g.fillStyle = gr; g.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
-}
-const qpt = (a, c, b, u) => [(1 - u) ** 2 * a[0] + 2 * (1 - u) * u * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * c[1] + u * u * b[1]];
-function mapDraw(g, w, h, T, ink, rm, sel) {
-  const M = mapGeo(w, h), { dv, nodes, health } = M, t = T % MAP_L;
-  g.fillStyle = rgba(ink.ground, 1); g.fillRect(0, 0, w, h);
-  const [nb, fd] = nodes;
-  const from = [dv.x + dv.r * 1.12, dv.y];
-  const ways = [[from, [nb.x - w * 0.12, nb.y], [nb.x - nb.r * 1.4, nb.y]], [from, [fd.x - w * 0.2, fd.y + h * 0.05], [fd.x - fd.r * 1.15, fd.y]]];
-  for (const [a, c, b] of ways) { g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...c, ...b); g.strokeStyle = rgba(ink.lost, 0.32); g.lineWidth = 1.2; g.lineCap = 'round'; g.stroke(); }
-  const on = [dv, ...nodes, health].find((n) => n.key === sel);
-  if (on) glow(g, on.x, on.y, on.r * 2.2, ink.glow, ink.glowA * 0.35, ink.add);
-  const pulse = (t0, d) => { const q = (t - t0) / d; return q < 0 || q > 1 ? 0 : Math.sin(Math.PI * q); };
-  const lights = [];
-  // one press: light goes out both ways at once; nearby is only expected (it pulses, faint); the light's ensō answers; home, a mark
-  if (!rm) {
-    for (const way of ways) { const q = clamp(t / 1500); if (t < 1500) lights.push(qpt(...way, easeIO(q))); }
-    if (t > 5200 && t < 7200) lights.push(qpt(...ways[1], 1 - easeIO((t - 5200) / 2000)));
-    if (t > 8600 && t < 9400) lights.push([health.x, dv.y + (health.y - dv.y) * easeIO((t - 8600) / 800)]);
-  }
-  brush(g, dv.x, dv.y, dv.r, (dv.r / 0.36) * 0.45, at2a(0) + FULL, FULL, mix(ink.ink, ink.gold, 0.35), 0.35, T, 0.05, 0, rm);
-  const mk = (at, c, a, warm) => { const [x, y] = ringAt(dv.x, dv.y, dv.r, at2a(at)); if (warm) glow(g, x, y, dv.r * 0.3, ink.glow, ink.glowA * 0.45 * warm * a, ink.add); dotInk(g, x, y, dv.r * 0.085, c, a); };
-  mk(0.86, ink.dot, 1, 1); mk(0.64, ink.ink, 1, 0);
-  const newMark = ease((t - 7200) / 300) * (1 - ease((t - 11000) / 700));
-  if (newMark > 0) mk(0.25, ink.dot, newMark, 1);
-  glow(g, dv.x, dv.y, dv.r * 0.8, ink.glow, ink.glowA * (0.75 + 0.25 * swellOf(T, 3200, rm)), ink.add);
-  dotInk(g, dv.x, dv.y, dv.r * 0.24 * (1 + 0.035 * swellOf(T, 3200, rm)), GOLD(ink), 1);
-  const hStay = rm ? pulse(8600, 2400) : ease((t - 9400) / 400) * (1 - ease((t - 11000) / 600));
-  glow(g, health.x, health.y, dv.r * 0.3, ink.glow, ink.glowA * (0.35 + 0.5 * hStay), ink.add);
-  dotInk(g, health.x, health.y, dv.r * 0.085, ink.dot, 0.85);
-  glow(g, nb.x, nb.y, nb.r * 1.6, ink.glow, ink.glowA * 0.5 * pulse(1400, 1600), ink.add);
-  dotInk(g, nb.x, nb.y, nb.r * 0.4 * (1 + 0.08 * swellOf(T, 3200, rm)), ink.ink, 0.35);
-  // your light: the ensō with the QR code inside it; its strikes, then it answers
-  drawCode(g, code(), fd.x, fd.y, fd.r * 0.6, TAU, 0, 0.95, true);
-  brush(g, fd.x, fd.y, fd.r * 0.8, (fd.r * 0.8 / 0.36) * 0.6, at2a(0) + FULL, FULL, GOLD(ink), 0.75, T, 0.05, 0, rm);
-  DOTF.forEach((f, j) => { const [x, y] = ringAt(fd.x, fd.y, fd.r * 0.8, -Math.PI / 2 + f * FULL), p = pulse(1700 + j * 380, 700);
-    glow(g, x, y, fd.r * 0.4, ink.glow, ink.glowA * p, ink.add); dotInk(g, x, y, fd.r * 0.08, ink.dot, 1); });
-  glow(g, fd.x, fd.y, fd.r * 1.5, ink.glow, ink.glowA * 0.8 * pulse(4000, 1300), ink.add);
-  if (rm) { glow(g, nb.x, nb.y, nb.r * 1.4, ink.glow, ink.glowA * 0.5 * pulse(0, 1800), ink.add); glow(g, dv.x, dv.y, dv.r * 1.2, ink.glow, ink.glowA * 0.5 * pulse(5200, 2000), ink.add); }
-  for (const [x, y] of lights) { glow(g, x, y, h * 0.06, ink.glow, ink.glowA * 1.4, ink.add); glow(g, x, y, h * 0.02, mix(ink.glow, [255, 255, 255], 0.5), 0.9, ink.add); }
-  return M;
-}
-
 // ================================================================ the players
 const players = [];
-let mapSel = 'devices';
 function sentenceAt(st, t) { let k = 0; st.forEach((s, i) => { if (t >= s[0]) k = i; }); return k; }
 /** a journey, as a path: its scenes in turn, a step each */
 function journeyPath(Jn) {
@@ -2250,7 +2355,7 @@ function buildPlayer(P) {
   const sec = document.createElement('section');
   const H = P.journey ? 'h3' : 'h2';
   sec.innerHTML = `<${H} id="${P.key}"><span class="n">${P.n}</span>${P.title}</${H}><p>${P.intro}</p>
-    <div class="player">
+    <div class="player${P.screens === 2 ? ' two' : ''}">
       <div class="stage"><canvas role="img"></canvas>
         <div class="scrub"><button class="pill play" aria-label="Pause">Pause</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Time in ${P.title}"></div></div>
       <div class="side">${ends.length > 1 ? `<div class="seg ends" role="group" aria-label="Ending">${ends.map((e, i) => `<button data-end="${e}" aria-pressed="${i === 0}">${P.ends[e].label}</button>`).join('')}</div>` : ''}
@@ -2291,7 +2396,6 @@ function buildPlayer(P) {
 }
 function go(key, restart) {
   const p = players.find((x) => x.P.key === key);
-  mapSel = key; mapTags();
   if (!p) return;
   if (restart) { p.t = 0; p.playing = true; p.sync(); }
   p.sec.querySelector('h2, h3').scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth', block: 'start' });
@@ -2299,26 +2403,7 @@ function go(key, restart) {
 const byCv = new Map();
 const io = new IntersectionObserver((es) => es.forEach((e) => { const p = byCv.get(e.target); if (p) { p.visible = e.isIntersecting; if (p.visible) { p.draw(); p.sync(); } } }), { rootMargin: '80px' });
 
-// the map's canvas and its names
-const mapEl = document.getElementById('map'), mapCv = mapEl.querySelector('canvas');
-const TAGS = [['devices', 'Devices'], ['nearby', 'Nearby: two presses'], ['found', 'Your light: sound and QR code'], ['health', 'Apple Health']];
-const tagEls = TAGS.map(([k, name]) => { const b = document.createElement('button'); b.className = 'tag'; b.textContent = name; b.onclick = () => go(k); mapEl.append(b); return [k, b]; });
-let mapM = null, mapVisible = true;
-function mapTags() {
-  const w = mapCv.clientWidth, h = mapCv.clientHeight, M = mapGeo(w, h);
-  const pos = { devices: [M.dv.x, M.dv.y - M.dv.r - 32], health: [M.health.x, M.health.y + M.R * 0.22 + 2] };
-  for (const n of M.nodes) pos[n.key] = [n.x, n.y + n.r + 6];
-  for (const [k, b] of tagEls) { b.style.left = `${pos[k][0]}px`; b.style.top = `${pos[k][1]}px`; b.setAttribute('aria-current', String(k === mapSel)); }
-}
-mapCv.addEventListener('click', (ev) => {
-  if (!mapM) return;
-  const r = mapCv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-  let best = null, bd = Infinity;
-  for (const n of [mapM.dv, ...mapM.nodes, mapM.health]) { const d = Math.hypot(n.x - x, n.y - y) - n.r; if (d < bd) { bd = d; best = n; } }
-  if (best && bd < 30) go(best.key);
-});
-new IntersectionObserver((es) => es.forEach((e) => (mapVisible = e.isIntersecting))).observe(mapCv);
-addEventListener('resize', mapTags);
+
 
 // ================================================================ the settings bar
 document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
@@ -2338,25 +2423,23 @@ if (HOLD) {
   document.documentElement.dataset.theme = page.theme === 'night' ? 'dark' : 'light';
   document.body.innerHTML = '<div id="sheet" style="display:grid;grid-template-columns:repeat(4,420px);gap:10px;padding:10px"></div>';
   const S = document.getElementById('sheet');
-  if (key === 'map') S.style.gridTemplateColumns = 'repeat(2, 700px)';
+  const Pk = PATHS.find((p) => p.key === key) || journeyPath(JOURNEYS.find((j) => j.key === key)), two = Pk.screens === 2;
+  S.style.gridTemplateColumns = `repeat(${two ? 2 : 3}, ${two ? 640 : 420}px)`;
   for (const t of ts.split(',').map(Number)) {
     const cell = document.createElement('div');
-    cell.innerHTML = `<canvas style="display:block;width:${key === 'map' ? 700 : 420}px;height:${key === 'map' ? 240 : 437}px"></canvas><div style="font:12px sans-serif;color:var(--muted)">${key} ${end} ${t}</div>`;
+    cell.innerHTML = `<canvas style="display:block;width:${two ? 640 : 420}px;height:${two ? 360 : 437}px"></canvas><div style="font:12px sans-serif;color:var(--muted)">${key} ${end} ${t}</div>`;
     S.append(cell);
     const cv = cell.querySelector('canvas'), { g, w, h } = fit(cv);
-    if (key === 'map') mapDraw(g, w, h, t, material(), page.reduced, "found");
-    else try { (PATHS.find((p) => p.key === key) || journeyPath(JOURNEYS.find((j) => j.key === key))).draw(g, w, h, t, material(), page.reduced, end); } catch (e) { cell.lastChild.textContent += ` ${e.message} ${(e.stack || '').split('\n')[1]}`; }
+    try { Pk.draw(g, w, h, t, material(), page.reduced, end); } catch (e) { cell.lastChild.textContent += ` ${e.message} ${(e.stack || '').split('\n')[1]}`; }
   }
   document.title = 'held';
 } else {
   for (const P of PATHS) buildPlayer(P);
   for (const Jn of JOURNEYS) buildPlayer(journeyPath(Jn));
-  mapTags();
   for (const p of players) { p.t = p.P.key === 'devices' ? 2600 : 0; p.draw(); p.sync(); } // drawn once at once, before the first frame
   let last = performance.now();
   const frame = (now) => {
     const dt = Math.min(64, now - last); last = now;
-    if (mapVisible) { const { g, w, h } = fit(mapCv); if (g) mapM = mapDraw(g, w, h, now, material(), page.reduced, mapSel); }
     for (const p of players) {
       if (p.playing) { p.t += dt; const L = p.P.ends[p.end].L; if (p.t > L + 1800) p.t = 0; }
       if (p.visible) { p.draw(); p.sync(); }
@@ -2367,33 +2450,36 @@ if (HOLD) {
 }
 </script>
 
-  <h2 id="check"><span class="n">7</span>Language check</h2>
+  <h2 id="motion"><span class="n">7</span>Every motion, and its cause</h2>
+  <p>The rule: each motion has a cause a newcomer can see, and is one of the ink's verbs. Nothing spins or wipes in for show.</p>
   <ul class="check">
-    <li><b>Kernel.</b> One join link, sent by network, sound or sight; no noun for the medium. <i>Carrier</i> keeps its one meaning, the window (DESIGN.md, Devices). The phrase's first tone is <i>the opening tone</i>. The reply and the confirmation always go by network. Apple Health is a sink: light goes out to it, none comes back.</li>
-    <li><b>One press, one meaning.</b> A press on your light: be found (the phrase and the QR code, from one token). A press on a faint mark: make this one yours (a device nearby, or Apple Health). A press on a full mark: offers Forget. Scan is its own press (DESIGN.md: the app's Scan, in Devices); listening is automatic while Devices is open. The new device never presses its light to scan.</li>
-    <li><b>Ink.</b> Faint means expected, only. Refused, not allowed and error grey, then dry (faint marks) or warm again (a light). Known but not here is full ink, unlit. Unrolling is divide, placed along a path (the guide's divide row gains "placement: around, or along a path", added by the guide's own pass).</li>
-    <li><b>Words on screen, against the registry.</b> Reused: <i>Devices</i>, the devices' system names, <i>Apple Health</i>, <i>Scan</i>, <i>Sync</i>, <i>Export everything</i>, <i>Import</i>, “‹name› joined.”, “Could not join: each of these already syncs with other devices.”, “Change it in Settings › Health.” (the as-built pointer). <span class="flag">New, for orin:</span>
-      <i>Forget</i> (a press: this one is no longer yours; DESIGN's prose already says forgetting, and its tombstones exist for it) and “‹name› forgotten.”;
-      <i>Join</i> (a browser's press after hearing or opening a link, as built for the #join toast; the verb is the registry's, the press is new on Devices);
-      “asks to join” (under a faint mark that has asked);
-      “Could not join ‹name›: no answer.” (the grammar's failure form);
-      “The QR code lapsed. Press your light to try again.”;
-      the hints: “Press your light to join another device.”, “‹name› is nearby. Press it to join.”, “Now press ‹this› on ‹other›.”, “Press Scan, or hold this near your other device.”, “Hold your other device near, or scan this QR code.”, “Hold the QR code inside the circle.”, “Joining ‹name›.”, “Listening for your other devices.”, “Press Apple Health to write your sessions there.”, “Your sessions are kept in this browser.”, “Apple Health needs the iPhone app.”, “Bring your sessions from Safari: Export there, then open the file here.”;
-      <i>App Store</i> (a press, Apple's name). <i>Nearby</i> stays prose (found and not yours), never on screen.</li>
-    <li><b>Icons and forms, for orin.</b> <span class="flag">Names beside marks</span> (upright for full, italic for faint), <span class="flag">this device's name under its light</span>, <span class="flag">one hint line at the foot</span> (italic, muted; grey when it says a failure), <span class="flag">presses as quiet outlined pills</span> (Scan, Sync, Forget, Join, App Store): one look for every secondary press. No new icons: the kind glyphs stay in the rows. <span class="flag">Scan's viewfinder</span> is the light opened like an iris, the ensō its rim: a new drawing, but only ink, light and a picture.</li>
-    <li><b>Second paths.</b> (a) DESIGN.md's “one way to join (the QR code)” (Devices, Language check) must change to one join link with three ways of sending it; DESIGN.md is untouched here. (b) Apple Health moves onto the circle and its switch in Home's ⋯ goes, so one control. (c) Sync: a browser's press on its Devices and in Home's ⋯: one should go. (d) Join: the #join toast's press and the press after hearing are the same press, said once.</li>
-    <li><b>Holes.</b> Open: a faint mark's name needs the Bonjour record to carry the device's name and kind (it carries only <code>{v}</code> today, on purpose: nothing readable about you); Forget does not take the key back; the app and Safari on one iPhone cannot sync (journey 5.1 goes through Export and Import); the desktop app has no Scan, so two computers join only nearby or by sound; a browser must be pressed to open the window, so it can never finish a join by itself. Closed: the nearby wait with no answer (it greys); the QR code's lapse (it dries); Apple Health not allowed (it greys and dries).</li>
+    <li><b>Kept.</b> The Devices circle is laid once as the screen opens, then closed and still (lay). A mark is laid as the circle reaches it, warms when its device is found (warm). The light breathes; joined lights breathe as one, and their crests bloom together (swell, entrain). A press on Show QR code draws the light out into the ensō, whose strokes and dots are the sound being played (divide, along a path; send). An answer gathers the ensō straight into the light (gather). A sync is a point of light to a mark and back (send, receive). Waiting for an answer is the curious body, calmed (no eye) and always with its line. Scan's iris opens on a press and closes when the code is read; the picture drifts because a hand holds it; the finder snaps when it finds the code. Forgetting dries a mark away (dry). Apple's sheet rises because Apple's does.</li>
+    <li><b>Changed.</b> The QR code is laid whole at once (it used to wipe in wedge by wedge, then rotate as it gathered); it shrinks straight into the light. The gather no longer turns. The network is a small arc from one device toward the other (it was a ring past every edge). The Devices circle is a closed ring, not a brush stroke with an open head (which read as a spinner).</li>
+    <li><b>Cut.</b> The glints round joined lights (orbiting dots); the faint marks' swelling; the curious body's eye; the map and its travelling lights; the whole light greying on a failure (the line says what went wrong instead).</li>
   </ul>
 
-  <h2 id="open"><span class="n">8</span>Open decisions, for Shawn</h2>
+  <h2 id="check"><span class="n">8</span>Language check</h2>
+  <ul class="check">
+    <li><b>Kernel.</b> One join link, sent by network, sound or sight; no noun for the medium. <i>Carrier</i> keeps its one meaning, the window (DESIGN.md, Devices). The phrase's first tone is <i>the opening tone</i>. The reply and the confirmation always go by network. <span class="flag">Changed, for orin:</span> Apple Health is two-way, not a sink: each of our sessions is written once; others' mindful sessions are read back and shown in Home apart from ours (outlined, italic, named by the app that wrote them), never kept or synced (Apple forbids it); our own samples come back too and are left out by their sync identifiers, so nothing counts twice. DESIGN.md's Health says “a sink” and “Reading (later)”, and its sheet asks to write only: all three change.</li>
+    <li><b>One press, one meaning.</b> Every action is a labelled press. <i>Show QR code</i>: be findable for two minutes (the code and the sound, from one link); the light can be pressed too, and means the same. <i>Scan</i>: open the camera. <i>Join</i>: make this device yours (by a faint mark it asks; under “‹name› asks to join.” it answers; under “Join ‹name›?” in a browser it lets the browser reach it). <i>Allow</i>: make Apple Health yours (Apple's own sheet then asks). <i>Forget</i>: this one is no longer yours (devices and Apple Health alike). <i>Cancel</i>: leave the question, or stop showing the code. A question comes first, by the pressed thing, then its two presses: the act and Cancel.</li>
+    <li><b>Marks.</b> Two states and one expectation: lit (here), plain ink (known, not here: elsewhere or asleep, nothing wrong), faint and italic (expected: found nearby, or Apple Health offered), which always carries its press. Grey is only ever passing (a wait that ended); a failure says itself in words.</li>
+    <li><b>Lines, one per state, the same words on both devices.</b>
+      “Listening for a nearby device's sound.” · “Scan this QR code, or hold a device near to hear it.” · “Point at the QR code.” · “Heard a device nearby. Waiting for its answer.” · “Read the QR code. Waiting for its answer.” · “Waiting for ‹name›.” · “‹name› joined.” (both sides, the other's name) · “‹name› asks to join.” · “Join ‹name›?” · “Could not join ‹name›: each already syncs with other devices. Forget the other devices on one of them, then try again.” · “‹name› did not answer. Press Join again, and Join on ‹name›.” · “The QR code expired. Press Show QR code to try again.” · “Forget ‹name›? It will no longer sync.” · “‹name› forgotten.” · “Forget Apple Health? Sessions are no longer written there or read from it.” · “Apple Health is not allowed. Change it in Settings › Health.” · “Apple Health needs the iPhone app.” · “Your sessions are kept only in this browser.”</li>
+    <li><b>Against the registry.</b> Reused: Devices, the system's device names, Apple Health, Scan, Sync, join, Export everything, Import, “‹name› joined.”, Settings › Health. <span class="flag">New, for orin:</span> <i>Show QR code</i> (the registry says “QR code”, never “code”; <i>Show</i> is new; it names only the sight, and the sound comes with it: the alternative is a bare <i>Join</i> under the light, which would give Join a second job); <i>Allow</i> (the same word as Apple's sheet's button, with the same meaning); <i>Forget</i> (DESIGN's prose says forgetting; its tombstones exist for it); <i>Cancel</i>; <i>App Store</i> (Apple's name); <i>expired</i> (DESIGN.md says a link “lapses”: one word should win, in both); the refusal now names the device and the next step, where DESIGN.md's toast says “Could not join: each of these already syncs with other devices.” Others' sessions are never called “imported”: Import already means taking in an Export everything file.</li>
+    <li><b>Forms, for orin.</b> Names beside marks (upright when here or not, italic when faint); this device's name under its light; one line at the foot; one pill look for every press; a question with its two presses by the pressed thing; Scan's viewfinder (the light opened like an iris onto a live picture, the ensō its rim, a finder in the picture); Home's rows, with others' sessions outlined. No new icons.</li>
+    <li><b>Second paths.</b> (a) DESIGN.md's “one way to join (the QR code)” must change to one join link with three ways of sending it; DESIGN.md is untouched here. (b) Apple Health moves onto the circle, and its switch in Home's ⋯ goes. (c) Sync in a browser: on its Devices and in Home's ⋯: one should go. (d) Join: the #join toast's press and the browser's “Join ‹name›?” are one press, asked once, when the browser has found the other device. (e) Show QR code and a press on the light: two ways to one press; kept on purpose (the label teaches, the light is quick), for orin to rule on.</li>
+    <li><b>Holes.</b> Open: a faint mark's name needs the Bonjour record to carry the device's name and kind (it carries only <code>{v}</code> today, on purpose); Forget does not take the key back; the app and Safari on one iPhone cannot sync (5.1 goes through Export and Import, and marks the better way not built); the desktop app has no Scan, so two computers join only nearby or by sound; a browser must be pressed to reach a native, so it asks once. Closed: the nearby wait with no answer; the QR code's expiry; Apple Health not allowed (it stays faint and pressable).</li>
+  </ul>
+
+  <h2 id="open"><span class="n">9</span>Open decisions, for Shawn</h2>
   <ul>
-    <li>Faint marks with names: may the Bonjour record carry each device's name and kind? Without it, a faint mark can only say what kind it is, or nothing.</li>
-    <li>Forget: one press and a second on Forget (drawn), or a hold? And does forgetting also hand every other device a new key, so the forgotten one is shut out for good?</li>
-    <li>A browser listening: it needs the microphone, asked once by the browser. Does a browser listen while Devices is open (drawn), or only after a press?</li>
+    <li><b>Show QR code</b> as the light's label, or a bare <b>Join</b> under the light (one word for every way of joining, at the cost of not saying what happens)?</li>
+    <li>Faint marks with names: may the Bonjour record carry each device's name and kind? Without it, a faint mark can only say what kind it is.</li>
+    <li>Reading Apple Health: others' sessions shown in Home, outlined and named by their app (drawn). Do they count in totals and streaks, or are they only shown?</li>
+    <li>Forget: does it also hand every other device a new key, so the forgotten one is shut out for good?</li>
+    <li>A browser listening: it needs the microphone, asked once. While Devices is open (drawn), or only after a press?</li>
     <li>Sync in a browser: on its Devices (drawn) or in Home's ⋯ (built)? One of the two.</li>
-    <li>Apple Health in a browser: show its faint place with “Apple Health needs the iPhone app.” (drawn), or leave it off the circle?</li>
-    <li>The first visit on an iPhone: Export and Import to bring Safari's sessions into the app (drawn, built), or have the app open the site once in a view that shares Safari's storage (not possible today on iOS)?</li>
-    <li>The hints: one line, always there (drawn), or only until a person has joined their first device?</li>
+    <li>The first visit on an iPhone: Export and Import (built, drawn as today's way), or make the app join Safari on the same phone (not possible while one of them is in the background)?</li>
   </ul>
 </main>
 </body>
