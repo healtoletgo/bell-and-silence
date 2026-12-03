@@ -5,20 +5,10 @@
 // strike of the chimes leaves a dot where the brush is as it is heard, so a phrase lays its dots
 // around the circle one by one; a sure strike breathes a soft ring out of its dot, a doubtful one is
 // a pale ring. The phrase heard: the circle completes and glows. Lost: its dots grey and fade.
-import { type Phrase, SURE } from '../chime/modem.ts';
+import { type Listener, SURE, strikesOf, type Voice } from '../chime/modem.ts';
 
-/** what the listener hears now */
-export interface Heard {
-  /** the microphone's level (RMS) */
-  level: number;
-  /** how surely the bowl is ringing, 0..1 */
-  bowl: number;
-  /** strikes in a phrase, and seconds from one to the next: the brush turns once a phrase */
-  strikes: number;
-  period: number;
-  /** the phrase being heard: each strike's sureness so far, and how it ended */
-  phrase: Phrase | null;
-}
+/** what of the listener the ensō draws (none: not listening yet) */
+type Hearing = Pick<Listener, 'level' | 'bowl' | 'phrase'> | null;
 
 const INK = [43, 53, 39] as const; // #2b3527
 const GOLD = [184, 138, 53] as const; // #b88a35
@@ -37,8 +27,8 @@ interface Dot {
   angle: number;
   sure: number;
   born: number;
-  /** the phrase it belongs to (its sureness list) */
-  of: readonly number[];
+  /** the phrase it belongs to (its `at`) */
+  of: number;
 }
 
 export class Enso {
@@ -48,7 +38,7 @@ export class Enso {
   private stir = 0; // the level, eased
   private dots: Dot[] = [];
   /** how each phrase ended, and when */
-  private ends = new Map<readonly number[], { how: 'heard' | 'lost'; at: number }>();
+  private ends = new Map<number, { how: 'heard' | 'lost'; at: number }>();
   private t0: number | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -58,7 +48,7 @@ export class Enso {
     this.g = g;
   }
 
-  draw(h: Heard, now: number): void {
+  draw(l: Hearing, v: Voice, now: number): void {
     const { canvas, g } = this;
     const dpr = window.devicePixelRatio || 1;
     const css = canvas.clientWidth;
@@ -74,27 +64,30 @@ export class Enso {
     g.clearRect(0, 0, W, W);
     this.t0 ??= now;
 
-    this.warm += (Math.min(1, h.bowl) - this.warm) * 0.06;
-    this.stir += (Math.min(1, h.level * 30) - this.stir) * 0.2;
+    const bowl = l ? l.bowl : 0;
+    const level = l ? l.level : 0;
+    this.warm += (Math.min(1, bowl) - this.warm) * 0.06;
+    this.stir += (Math.min(1, level * 30) - this.stir) * 0.2;
 
     // the brush: once round a phrase (its strikes and its opening)
-    const turn = (h.strikes + 1) * h.period * 1000;
-    const step = (2 * Math.PI) / (h.strikes + 1);
+    const strikes = strikesOf(v);
+    const turn = (strikes + 1) * v.period * 1000;
+    const step = (2 * Math.PI) / (strikes + 1);
     const head = -Math.PI / 2 + (2 * Math.PI * (now - this.t0)) / turn;
 
     // each strike heard leaves a dot where the brush is
-    const p = h.phrase;
+    const p = l?.phrase ?? null;
     if (p) {
-      const mine = this.dots.filter((d) => d.of === p.sure).length;
+      const mine = this.dots.filter((d) => d.of === p.at).length;
       for (let i = mine; i < p.sure.length; i++) {
         // strikes heard together (a frame late) are laid back along the brush's path, a period apart
         const back = (p.sure.length - 1 - i) * step;
-        this.dots.push({ angle: head - back, sure: p.sure[i] ?? 0, born: now, of: p.sure });
+        this.dots.push({ angle: head - back, sure: p.sure[i] ?? 0, born: now, of: p.at });
       }
-      if (p.end && !this.ends.has(p.sure)) this.ends.set(p.sure, { how: p.end, at: now });
+      if (p.end && !this.ends.has(p.at)) this.ends.set(p.at, { how: p.end, at: now });
     }
     // a phrase's dots stay while it is heard; once over, or once another is heard, they fade
-    const current = p?.sure;
+    const current = p?.at;
     const life = (d: Dot): number => {
       const end = this.ends.get(d.of);
       if (end) return 1 - ease((now - end.at - (end.how === 'heard' ? 3000 : 600)) / 1500);

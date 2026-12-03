@@ -2,7 +2,7 @@
 // what it heard, either way round. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
 // microphone, before Devices uses it.
 import { OVER_BOWL, withBell } from '../chime/bell.ts';
-import { chime, Listener, PAYLOAD_BYTES, strikesOf } from '../chime/modem.ts';
+import { chime, Listener, PAYLOAD_BYTES } from '../chime/modem.ts';
 import { Enso } from './enso.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -57,21 +57,11 @@ const WORKLET = `registerProcessor('tap', class extends AudioWorkletProcessor {
   process(inputs) { const ch = inputs[0] && inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true; }
 });`;
 let heardCount = 0;
-/** the listener once listening; the ensō is drawn from the first, idle until then */
-let heard: Listener | null = null;
+/** the listener, once listening; the ensō is drawn from the first, idle until then */
+let listener: Listener | null = null;
 const enso = new Enso($<HTMLCanvasElement>('enso'));
-const strikes = strikesOf(OVER_BOWL);
 const draw = (now: number): void => {
-  enso.draw(
-    {
-      level: heard?.level ?? 0,
-      bowl: heard?.bowl ?? 0,
-      strikes,
-      period: OVER_BOWL.period,
-      phrase: heard?.phrase ?? null,
-    },
-    now,
-  );
+  enso.draw(listener, OVER_BOWL, now);
   requestAnimationFrame(draw);
 };
 requestAnimationFrame(draw);
@@ -89,7 +79,7 @@ $('listen').addEventListener('click', async () => {
     const node = new AudioWorkletNode(c, 'tap');
     c.createMediaStreamSource(stream).connect(node);
     const t0 = performance.now();
-    const listener = new Listener(
+    const l = new Listener(
       c.sampleRate,
       (payload) => {
         heardCount++;
@@ -103,11 +93,11 @@ $('listen').addEventListener('click', async () => {
     let chunks = 0;
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
       chunks++;
-      listener.push(e.data);
+      l.push(e.data);
     };
     // for testing from outside: what has arrived
-    Object.assign(window, { chime: { listener, chunks: () => chunks, make: chime } });
-    heard = listener;
+    Object.assign(window, { chime: { listener: l, chunks: () => chunks, make: chime } });
+    listener = l;
     btn.textContent = `Listening (${c.sampleRate} Hz)`;
   } catch (err) {
     btn.disabled = false;
