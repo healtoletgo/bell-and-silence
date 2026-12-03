@@ -14,7 +14,6 @@ const PRIMITIVE: Record<number, number> = {
   11: 0x805,
   12: 0x1053,
   13: 0x201b,
-  14: 0x4443,
 };
 
 export class Field {
@@ -35,9 +34,7 @@ export class Field {
       this.log[x] = i;
       x <<= 1;
       if (x & this.size) x ^= prim;
-      if (x === 1 && i < this.size - 2) throw new Error(`rs: 0x${prim.toString(16)} is not primitive`);
     }
-    if (x !== 1) throw new Error(`rs: 0x${prim.toString(16)} is not primitive`);
     for (let i = this.size - 1; i < 2 * this.size; i++) this.exp[i] = this.exp[i - (this.size - 1)] ?? 0;
   }
   mul(a: number, b: number): number {

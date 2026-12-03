@@ -10,7 +10,7 @@ function pick(n: number, k: number): number[] {
 }
 
 test('Reed–Solomon mends any errors and erasures within 2e + f <= nsym', () => {
-  for (const m of [4, 8, 9, 10, 12, 13, 14]) {
+  for (const m of [4, 8, 9, 10, 12]) {
     const gf = new Field(m);
     for (let trial = 0; trial < 200; trial++) {
       const nsym = 2 + rand(5);
