@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chime test</title>
+    <style>
+    body {
+      margin: 0;
+      padding: 32px 20px;
+      background: #fbf9f4;
+      color: #2b3527;
+      font:
+        17px / 1.5 -apple-system,
+        system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 32rem;
+      margin: 0 auto;
+    }
+    h1 {
+      font-weight: 400;
+      font-size: 1.5rem;
+      margin: 0 0 0.25rem;
+    }
+    h2 {
+      font-weight: 500;
+      font-size: 1rem;
+      margin: 2rem 0 0.5rem;
+    }
+    p {
+      color: #6d7364;
+      margin: 0.25rem 0 1rem;
+    }
+    button {
+      font: inherit;
+      padding: 0.6rem 1.1rem;
+      border-radius: 999px;
+      border: 0;
+      background: #3f533a;
+      color: #fbf9f4;
+      margin: 0 0.5rem 0.5rem 0;
+    }
+    button:disabled {
+      background: #7a8f63;
+    }
+    .code,
+    li {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.95rem;
+    }
+    .bar {
+      height: 6px;
+      background: #ebe4d6;
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    #meter {
+      height: 100%;
+      width: 0;
+      background: #b88a35;
+    }
+    ul {
+      padding-left: 1.2rem;
+    }
+    label {
+      color: #6d7364;
+      font-size: 0.9rem;
+    }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Chime test</h1>
+      <p>
+        Play on the phone; listen on the laptop. Each chime carries 16 random bytes; the laptop shows the ones it heard
+        whole.
+      </p>
+      <h2>Phone: play</h2>
+      <button id="play" type="button">Play</button><button id="repeat" type="button">Repeat every 5 s</button>
+      <div>
+        <label>Level <input id="vol" type="range" min="0.05" max="1" step="0.05" value="0.6"></label>
+      </div>
+      <p class="code" id="played"></p>
+      <h2>Laptop: listen</h2>
+      <button id="listen" type="button">Listen</button>
+      <div class="bar"><div id="meter"></div></div>
+      <p id="count"></p>
+      <ul id="heard"></ul>
+    </main>
+    <script>
+    /* chime.ts */
+    </script>
+  </body>
+</html>

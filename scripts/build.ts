@@ -131,7 +131,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
       }));
     },
   };
-  const app = await bundle(src('main.ts'), [virtualWorker]);
+  const [app, chimeJs] = await Promise.all([bundle(src('main.ts'), [virtualWorker]), bundle(src('spike/chime.ts'))]);
   // head.html: the title, metadata and font links; page.html: the markup
   const first = `<script>\n${scriptSafe(await bundle(src('first.ts')))}</script>`;
   const headLines = readFileSync(src('head.html'), 'utf8')
@@ -152,6 +152,12 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   mkdirSync(join(DIST, 'site', 'privacy'), { recursive: true });
   writeFileSync(join(DIST, 'site', 'privacy', 'index.html'), readFileSync(src('privacy.html'), 'utf8'));
   await buildGuide(headLines, css, body, virtualWorker);
+  // spike/chime: a test page for the chime, phone to laptop (src/spike)
+  mkdirSync(join(DIST, 'site', 'spike', 'chime'), { recursive: true });
+  writeFileSync(
+    join(DIST, 'site', 'spike', 'chime', 'index.html'),
+    readFileSync(src('spike/chime.html'), 'utf8').replace('/* chime.ts */', () => scriptSafe(chimeJs)),
+  );
   return { ms: performance.now() - t0, bytes: Buffer.byteLength(fragment) };
 }
 
