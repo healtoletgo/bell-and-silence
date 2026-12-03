@@ -112,15 +112,17 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
   const step = Math.round(rate * HOP_S) * Math.round(v.period / HOP_S);
   const lead = Math.round(rate * 0.1);
   const out = new Float32Array(lead + strikes.length * step + Math.round(rate * (5 * v.ring + 4 * TAIL_RING)));
-  // a struck bowl: a soft mallet, a bright ring that settles quickly into a long quiet hum, and each
-  // partial a pair a little apart, so it slowly beats (the warble of a singing bowl)
-  const attack = rate * 0.008;
+  // a struck bowl: the mallet's knock (a breath of noise, gone in a few hundredths of a second) and the
+  // bright overtones sound at once and fade fast, while the body of the note blooms in after them;
+  // each partial a pair a little apart, so it slowly beats (the warble of a singing bowl), and a share
+  // of each rings on quietly long after
   const strike = (at: number, f: number, amp: number, ring: number): void => {
     const len = Math.min(out.length - at, Math.round(rate * Math.max(ring * 6, TAIL_RING * 4)));
-    for (const [ratio, a, r, beat] of [
-      [1, 1, 1, 0.7],
-      [PARTIAL, 0.45, 0.55, 1.6],
-      [5.4, 0.05, 0.3, 2.9],
+    for (const [ratio, a, r, beat, bloom] of [
+      [1, 1, 1, 0.7, 0.025],
+      [PARTIAL, 0.45, 0.55, 1.6, 0.006],
+      [5.4, 0.06, 0.12, 2.9, 0.001],
+      [8.9, 0.03, 0.04, 4.1, 0.001],
     ] as const) {
       const fr = f * ratio;
       if (fr > rate * 0.45) continue;
@@ -128,18 +130,40 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
       const w2 = (2 * Math.PI * (fr + beat / 2)) / rate;
       const k = 1 / (rate * ring * r);
       const kt = 1 / (rate * TAIL_RING * r);
+      const rise = rate * bloom;
       for (let j = 0; j < len; j++) {
-        const rise = j < attack ? 0.5 - 0.5 * Math.cos((Math.PI * j) / attack) : 1;
+        const up = j < rise ? Math.sin((Math.PI / 2) * (j / rise)) : 1;
         const env = (1 - TAIL) * Math.exp(-j * k) + TAIL * Math.exp(-j * kt);
-        out[at + j] = (out[at + j] ?? 0) + amp * a * 0.5 * rise * env * (Math.sin(w1 * j) + Math.sin(w2 * j));
+        out[at + j] = (out[at + j] ?? 0) + amp * a * 0.5 * up * env * (Math.sin(w1 * j) + Math.sin(w2 * j));
       }
     }
   };
+  // the knock: noise through a resonator near 2.5 kHz, a few milliseconds long
+  let seed = 1;
+  const knock = (at: number, amp: number): void => {
+    const len = Math.min(out.length - at, Math.round(rate * 0.06));
+    const w = (2 * Math.PI * 2500) / rate;
+    const rr = 0.97;
+    let y1 = 0;
+    let y2 = 0;
+    for (let j = 0; j < len; j++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const x = (seed / 2 ** 32) * 2 - 1;
+      const y = x + 2 * rr * Math.cos(w) * y1 - rr * rr * y2;
+      y2 = y1;
+      y1 = y;
+      out[at + j] = (out[at + j] ?? 0) + amp * 0.03 * y * Math.exp(-j / (rate * 0.008));
+    }
+  };
+  // a hand meets several bowls a few milliseconds apart, low to high
+  const strum = Math.round(rate * 0.004);
   for (const [i, chord] of strikes.entries()) {
     const at = lead + i * step;
     const last = i === strikes.length - 1;
     const ring = last ? v.ring * 3 : v.ring;
-    for (const n of chord) strike(at, NOTES[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
+    knock(at, 1);
+    for (const [j, n] of [...chord].sort((x, y) => x - y).entries())
+      strike(at + j * strum, NOTES[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
     if (i === 0) strike(at, ROOT / 2, 0.5, v.ring * 4); // the low hum under the opening
   }
   let peak = 0;
