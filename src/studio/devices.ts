@@ -8,7 +8,6 @@
 // carrier), which carries the exchange to its own device and back. And Home's Devices page: your
 // devices, this one first, and on a native the QR code that joins another (and on the iPhone and
 // iPad app, Scan: another's QR code, read by the camera, joins it).
-import { encode } from 'uqr';
 import { el, fail, timeEl, toast } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
@@ -17,6 +16,7 @@ import * as K from '../score/index.ts';
 import { answer, type Carrier, type Device, type Here, makeKey, makeToken, mergeDevices, sync } from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
 import { keptFiles } from './media.ts';
+import { qrSvg } from './qr.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
 import { daySaid } from './timeline.ts';
 import { bundleFrom, renamed, takeIn } from './transfer.ts';
@@ -456,15 +456,12 @@ export function syncPressed(): void {
 }
 
 // ---------- Home's Devices page ----------
-/** A QR code of `text`: dark on light whatever the theme, as a camera reads it best. */
+/** A QR code of `text`, in the brand (qr.ts): dark on light whatever the theme, as a camera reads it best. */
 function qrOf(text: string): HTMLElement {
-  const { data, size } = encode(text, { ecc: 'M', border: 2 });
-  let d = '';
-  for (const [y, row] of data.entries()) for (const [x, on] of row.entries()) if (on) d += `M${x} ${y}h1v1h-1z`;
   const box = el('div', 'dqr');
   box.setAttribute('role', 'img');
   box.setAttribute('aria-label', 'QR code');
-  box.innerHTML = `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+  box.innerHTML = qrSvg(text);
   return box;
 }
 /** The QR code that joins another device to this one: made with a new token while none lives (and the key, if there is none); drawn anew when it lapses or is used. */
