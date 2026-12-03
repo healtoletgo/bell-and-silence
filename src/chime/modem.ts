@@ -1,6 +1,6 @@
 // The chime: a few bytes carried as a phrase of bell strikes, and heard back. Pure: no audio APIs.
 //
-// Each strike is a chord of `notes` notes chosen from 16 of a pentatonic scale on D (D4 to D7), so any
+// Each strike is a chord of `notes` notes chosen from 16 of a pentatonic scale on D (D5 to D8), so any
 // strike is consonant, as wind chimes are; which notes sound is the data (a strike of 4 notes is one
 // of 1,820 chords, 10 bits). Each note rings as a struck bar does, its fundamental and a partial at
 // 2.76 times it, and the listener weighs both, so a dip in a speaker's or a room's response at one
@@ -21,17 +21,19 @@ export interface Voice {
   /** a note's ring, the time constant of its decay, in seconds */
   ring: number;
 }
-export const VOICE: Voice = { notes: 6, parity: 4, period: 0.25, ring: 0.25 };
+export const VOICE: Voice = { notes: 6, parity: 4, period: 0.25, ring: 0.2 };
 export const PAYLOAD_BYTES = 7;
 
 const SEMIS = [0, 2, 4, 7, 9];
-const ROOT = 293.66; // D4
+const ROOT = 587.33; // D5
 const NOTES = Array.from({ length: 16 }, (_, i) => ROOT * 2 ** ((12 * Math.floor(i / 5) + (SEMIS[i % 5] ?? 0)) / 12));
 const PARTIAL = 2.76;
 /** the share of a note that rings on quietly after its strike, and how long it rings */
-const TAIL = 0.25;
-const TAIL_RING = 1.2;
+const TAIL = 0.12;
+const TAIL_RING = 0.8;
 const OPENING = [0, 5, 10, 15];
+/** rows (of HOP_S) over which a band's floor is found */
+const FLOOR = 250;
 const HOP_S = 0.002;
 const WIN_S = 0.06;
 const LEAD_S = 0.004;
@@ -95,10 +97,21 @@ function payloadOf(syms: number[], p: Plan): Uint8Array | null {
   );
 }
 
+/** The word under a fixed veil (each symbol XORed with a fixed pattern, its own inverse), so that no
+ *  steady sound, such as silence or a bell ringing on alone, makes a word: the all-zero payload would
+ *  otherwise be the same chord struck again and again. */
+function veiled(word: number[], p: Plan): number[] {
+  let x = 0x9e3779b9;
+  return word.map((s) => {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+    return s ^ ((x >>> 7) % p.field.size);
+  });
+}
+
 /** the strikes' symbols a payload makes (for testing) */
 export function wordOf(payload: Uint8Array, v: Voice = VOICE): number[] {
   const p = planOf(v);
-  return rsEncode(p.field, symbolsOf(payload, p), v.parity);
+  return veiled(rsEncode(p.field, symbolsOf(payload, p), v.parity), p);
 }
 
 /** seconds the chime lasts, its last ring included */
@@ -107,7 +120,7 @@ export const lengthOf = (v: Voice): number => (planOf(v).strikes + 1) * v.period
 /** The chime carrying `payload` (PAYLOAD_BYTES), as samples at `rate`. */
 export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Float32Array<ArrayBuffer> {
   const p = planOf(v);
-  const word = rsEncode(p.field, symbolsOf(payload, p), v.parity);
+  const word = veiled(rsEncode(p.field, symbolsOf(payload, p), v.parity), p);
   const strikes = [OPENING, ...word.map((s) => chordOf(s, v.notes))];
   const step = Math.round(rate * HOP_S) * Math.round(v.period / HOP_S);
   const lead = Math.round(rate * 0.1);
@@ -119,10 +132,9 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
   const strike = (at: number, f: number, amp: number, ring: number): void => {
     const len = Math.min(out.length - at, Math.round(rate * Math.max(ring * 6, TAIL_RING * 4)));
     for (const [ratio, a, r, beat, bloom] of [
-      [1, 1, 1, 0.7, 0.025],
-      [PARTIAL, 0.45, 0.55, 1.6, 0.006],
-      [5.4, 0.06, 0.12, 2.9, 0.001],
-      [8.9, 0.03, 0.04, 4.1, 0.001],
+      [1, 1, 1, 1.2, 0.006],
+      [PARTIAL, 0.4, 0.55, 2.4, 0.002],
+      [5.4, 0.08, 0.15, 3.7, 0.001],
     ] as const) {
       const fr = f * ratio;
       if (fr > rate * 0.45) continue;
@@ -164,7 +176,6 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
     knock(at, 1);
     for (const [j, n] of [...chord].sort((x, y) => x - y).entries())
       strike(at + j * strum, NOTES[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
-    if (i === 0) strike(at, ROOT / 2, 0.5, v.ring * 4); // the low hum under the opening
   }
   let peak = 0;
   for (const x of out) peak = Math.max(peak, Math.abs(x));
@@ -256,9 +267,17 @@ export class Listener {
     const now = this.rows[s + this.lead - this.rowBase];
     const before = this.rows[s + this.lead - this.period - this.rowBase];
     if (!now || !before) return null;
-    const nov = Array.from({ length: 32 }, (_, i) =>
-      Math.max(0, (now[i] ?? 0) - (before[i] ?? 0) * (this.fade[i < 16 ? 0 : 1] ?? 0)),
-    );
+    // what rings on for longer than a chime (a bowl under them) is the floor: the least each band held
+    // over the last half second; what is new is what rises over it
+    const floor = Float32Array.from(now);
+    for (let r = s + this.lead - FLOOR; r < s + this.lead; r++) {
+      const row = this.rows[r - this.rowBase];
+      if (row) for (let i = 0; i < 32; i++) floor[i] = Math.min(floor[i] ?? 0, row[i] ?? 0);
+    }
+    const nov = Array.from({ length: 32 }, (_, i) => {
+      const f = floor[i] ?? 0;
+      return Math.max(0, (now[i] ?? 0) - f - ((before[i] ?? 0) - f) * (this.fade[i < 16 ? 0 : 1] ?? 0));
+    });
     let a = 1e-15;
     let b = 1e-15;
     for (let i = 0; i < 16; i++) {
@@ -296,7 +315,10 @@ export class Listener {
       word.push(r < this.plan.field.size ? r : 0);
     }
     // keep two parity strikes' worth unspent, so that what is mended is checked too
-    const data = erasures.length <= this.v.parity - 2 ? rsDecode(this.plan.field, word, this.v.parity, erasures) : null;
+    const data =
+      erasures.length <= this.v.parity - 2
+        ? rsDecode(this.plan.field, veiled(word, this.plan), this.v.parity, erasures)
+        : null;
     const payload = data ? payloadOf(data, this.plan) : null;
     this.last = { erasures: erasures.length, mended: payload !== null, sure: sures, word };
     if (!payload) return;

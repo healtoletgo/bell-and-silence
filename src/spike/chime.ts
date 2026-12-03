@@ -1,14 +1,15 @@
 // spike/chime: one device plays a chime carrying 7 random bytes (as many as a join needs); another listens and shows
 // what it heard, either way round. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
 // microphone, before Devices uses it.
+import { withBell } from '../chime/bell.ts';
 import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/modem.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 const grouped = (h: string): string => h.match(/.{1,4}/g)?.join(' ') ?? h;
-/** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s) */
+/** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s), over the Earth bowl */
 const voice = (): Voice =>
-  $<HTMLSelectElement>('pace').value === 'slow' ? { ...VOICE, period: 0.35, ring: 0.35 } : VOICE;
+  $<HTMLSelectElement>('pace').value === 'slow' ? { ...VOICE, period: 0.35, ring: 0.3 } : VOICE;
 
 // ---------- play ----------
 let ctx: AudioContext | null = null;
@@ -26,7 +27,7 @@ function audio(): AudioContext {
 function playOnce(): void {
   const c = audio();
   const payload = crypto.getRandomValues(new Uint8Array(PAYLOAD_BYTES));
-  const x = chime(payload, c.sampleRate, voice());
+  const x = withBell(chime(payload, c.sampleRate, voice()), c.sampleRate);
   const buf = c.createBuffer(1, x.length, c.sampleRate);
   buf.copyToChannel(x, 0);
   const src = c.createBufferSource();
@@ -45,11 +46,11 @@ $('repeat').addEventListener('click', () => {
   if (repeat !== undefined) {
     clearInterval(repeat);
     repeat = undefined;
-    $('repeat').textContent = 'Repeat every 5 s';
+    $('repeat').textContent = 'Repeat every 8 s';
     return;
   }
   playOnce();
-  repeat = window.setInterval(playOnce, 5000);
+  repeat = window.setInterval(playOnce, 8000);
   $('repeat').textContent = 'Stop';
 });
 
