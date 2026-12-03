@@ -153,7 +153,7 @@ ol.board li { margin-bottom: 8px; }
     further round with each sure strike and nearly closing when the phrase is heard. It is legible without a word, which is
     the design's whole stance. Keep all of it.</li>
     <li><b>Due, then read.</b> A faint mark that firms up is the right two-step: it shows the listener's expectation and then its certainty.</li>
-    <li><b>The dry tip just shy of the brush.</b> The gap is the most ensō thing on the screen, and (below) the natural place for what comes next.</li>
+    <li><b>The dry tip just shy of the brush.</b> The gap is the most ensō thing on the screen.</li>
   </ul>
 
   <h3>What does not</h3>
@@ -175,7 +175,7 @@ ol.board li { margin-bottom: 8px; }
     <code>#bf861a</code> is more saturated than the stroke's <code>#b88a35</code> and holds 3.0 : 1, the WCAG minimum for a meaningful graphic.</li>
     <li><b>The shimmer is a flicker.</b> The whole stroke lightens toward paper and back together, on a 2.6 s sine. A shimmer travels; a whole
     surface brightening at once reads as the screen dimming. On Night the mix toward paper also cools the gold. Mix toward pale gold instead,
-    or (proposal C) let a sheen run along the stroke from the dry tip to the brush.</li>
+    or let it fall away when the bowl is silent.</li>
     <li><b>Lost is said by darkening.</b> A lost phrase's dots mix toward ink, so on Day they go darker, not grey, and on Night they vanish.
     Lost should go to the theme's muted colour (Day <code>#6d7364</code>, Night <code>#a9b09d</code>) and fade.</li>
     <li><b>Due and read differ only by opacity, and read and lost partly by hue</b> (green to dark green). For colour-blind eyes (gold, green and
@@ -187,45 +187,20 @@ ol.board li { margin-bottom: 8px; }
     ("Listening." "Heard.") costs no visible text.</li>
   </ul>
 
-  <!-- ===================================================== 2. proposals -->
-  <h2>2. Three palettes and glows</h2>
-  <p>All three take the stroke from the theme (Day: ink <code>#2b3527</code> warming to <code>#b88a35</code>; Night: sand <code>#f3eee4</code> warming
-  to <code>#dcb05a</code>), make the dots gold and brighter than the stroke, and draw every pulse as light: radial gradients, no edges. They differ in
-  how a read strike stays, and how the pulse moves.</p>
+  <!-- ===================================================== 2. the proposal -->
+  <h2>2. The palette and the glow: Gilded glow</h2>
+  <p>The stroke takes its colours from the theme (Day: ink <code>#2b3527</code> warming to <code>#b88a35</code>; Night: sand <code>#f3eee4</code>
+  warming to <code>#dcb05a</code>). The dots are gold, brighter than the stroke, and every pulse is light: a radial gradient, no edge.</p>
 
-  <div class="cards">
+  <div class="cards" style="grid-template-columns: minmax(0, 40rem)">
     <article class="card rec">
-      <span class="label">A · recommended</span>
-      <h3>Gilded glow</h3>
       <div class="pair" data-mock="A">
-        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Proposal A on Day"></canvas></div>
-        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Proposal A on Night"></canvas></div>
+        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Gilded glow on Day"></canvas></div>
+        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Gilded glow on Night"></canvas></div>
       </div>
       <p>The dot is a soft-edged disc of vivid gold that flashes toward pale gold as it is read; the pulse is a pale gold glow that blooms out of it
-      and fades, with no edge. All together at the end, the glows meet along the circle and the ring itself glows once. The fewest new parts.</p>
+      and fades, with no edge. All together at the end, the glows meet along the circle and the ring itself glows once.</p>
       <div class="swatches" data-sw="A"></div>
-    </article>
-    <article class="card">
-      <span class="label">B</span>
-      <h3>Lantern</h3>
-      <div class="pair" data-mock="B">
-        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Proposal B on Day"></canvas></div>
-        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Proposal B on Night"></canvas></div>
-      </div>
-      <p>Warmer, amber gold with a bright core. A read dot stays lit: a small halo remains around it, so read and due differ by light, not only
-      by opacity. The pulse swells the halo and lets it settle back rather than vanish. Richest at night; on Day the resting halos tint the paper.</p>
-      <div class="swatches" data-sw="B"></div>
-    </article>
-    <article class="card">
-      <span class="label">C</span>
-      <h3>Sun breath</h3>
-      <div class="pair" data-mock="C">
-        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Proposal C on Day"></canvas></div>
-        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Proposal C on Night"></canvas></div>
-      </div>
-      <p>Paler champagne gold. Keeps the original "breathes a ring out" but as a soft annulus of light (a radial gradient peaking at the ring's
-      radius), and replaces the shimmer with a sheen that runs along the stroke from the dry tip to the brush while the bowl rings.</p>
-      <div class="swatches" data-sw="C"></div>
     </article>
   </div>
 
@@ -255,9 +230,10 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
 
   <!-- ===================================================== 3. transition -->
   <h2>3. After the last chime</h2>
-  <p>The ensō does not hand over to a form. It already ends one stroke short of a circle; the join is that last stroke. The two
-  screens below are the device that plays (a Mac, the app, on its Devices page) and the one that listens (Safari on an iPhone).
-  Pick a case, scrub, or tap a moment.</p>
+  <p>The ensō does not hand over to a form. Once the phrase is heard, the whole ensō (stroke, brush and every dot) gathers in one breath
+  into a single point of pale gold light at its centre, and that light is the next step. When the join is made, the other device's ensō
+  gathers into the same light at the same moment: two screens, one dot. Separation of objects is an illusion. The two screens below are
+  the device that plays (a Mac, the app, on its Devices page) and the one that listens (Safari on an iPhone). Pick a case, scrub, or tap a moment.</p>
 
   <div class="controls" style="justify-content:center;margin-top:16px">
     <div class="seg" id="case" role="group" aria-label="Case">
@@ -269,11 +245,6 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
     <div class="seg" id="sbTheme" role="group" aria-label="Screens' theme">
       <button type="button" data-t="day" aria-pressed="true">Day</button>
       <button type="button" data-t="night" aria-pressed="false">Night</button>
-    </div>
-    <div class="seg" id="sbStyle" role="group" aria-label="Glow">
-      <button type="button" data-s="A" aria-pressed="true">A</button>
-      <button type="button" data-s="B" aria-pressed="false">B</button>
-      <button type="button" data-s="C" aria-pressed="false">C</button>
     </div>
   </div>
 
@@ -301,28 +272,27 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
   <ol class="board">
     <li><b>Play.</b> On the device that has the key (in Devices, where the QR code is now), the one filled disc is Play. Pressed, it melts into
     the ensō as the bowl strikes. The playing device draws its own ensō in step with what it plays: same brush, same marks, laid solid, no glow
-    (it knows its strikes; it has nothing to confirm). The listener, already listening, turns in the same time, so held side by side the two
-    screens move together.</li>
-    <li><b>Heard.</b> The listener's dots glow as each strike is read; on the last, all glow together and the stroke reaches round to the gap
-    (as built). The microphone stops here: the bowl falls quiet, the shimmer stops, the ink dries gold and stays.</li>
-    <li><b>The brush comes to rest.</b> It slows over a second and stops, its dry tip just shy of it. Nothing is replaced: the open gap is the
-    step that remains.</li>
-    <li><b>The one press (a browser only).</b> The brush head swells into the screen's one filled disc, in the gap, with a pale gold glow
-    breathing round it. Its title is <b>Sync</b>, the browser's existing word for this press. A browser must press, because it can reach
-    the other device only through a window opened in a press (DESIGN.md, Devices); the press is also the consent. No password, no code is typed:
-    the chime was the one-time code. In the iPhone or iPad app (<i>The app listens</i>) there is no window and no press: the gap closes by itself.</li>
-    <li><b>Closing is the exchange.</b> The disc sinks back into the brush and the brush runs on through the gap while the join's sealed first
-    exchange runs. The playing device's ensō closes in the same motion as the call reaches it. Progress is the stroke closing: it ends,
-    or it fails, never a spinner.</li>
-    <li><b>Joined.</b> Both circles close and glow once, pale gold, together. One sentence under each, in the grammar's success form:
-    the playing device "Safari on iPhone joined." (as built), the listener "Joined MacBook Pro.", which names the device joined, the check
-    DESIGN.md asks for. Then the closed ensō dries and fades into Devices, the new device in its list.</li>
-    <li><b>Not heard.</b> Dots that are not read fade; a lost phrase's dots grey and fade (as built, in the muted colour). The playing device
-    plays again every 8 s while its token lives (two minutes, as the QR code's); the listener keeps turning. Nothing is said. If the room is
-    too loud, the QR code is still in Devices (the same join, carried by sight instead of sound).</li>
-    <li><b>Refused.</b> The stroke starts into the gap, stops, and recedes to an open, dry arc; the dots grey and fade; the one failure sentence
-    DESIGN.md already has: "Could not join: each of these already syncs with other devices." The playing device, refused, simply goes back to
-    its Play disc. A call that fails (no answer, the window blocked) recedes the same way with its own "Could not join your other device: …".</li>
+    (it knows its strikes; it has nothing to confirm). The listener, already listening, turns in the same time.</li>
+    <li><b>Heard.</b> The listener's dots glow as each strike is read; on the last, all glow together and the ring glows once (as built, in
+    gold). The microphone stops here.</li>
+    <li><b>Gathered: one breath.</b> The brush slows, and the whole ensō draws inward over 1.6 s, turning a little as it goes: the stroke, the
+    brush and the ten dots contract together toward the centre and become one point of pale gold light. Nothing is replaced; everything that
+    was drawn is now in the dot. The dot breathes slowly (a 3.2 s swell of its glow). By itself the dot means <i>heard</i>: it appears only when a phrase was.</li>
+    <li><b>The dot is the press (a browser only).</b> A browser must press to open the window to the other device (DESIGN.md, Devices), and the
+    dot is that press: a 56 px target over it, titled <b>Sync</b> (its accessible name), no glyph, no code, no words. Pressed, the dot holds its
+    breath, drawn in and bright and still, for as long as the exchange runs, which always ends (the window's 4 s per address, the call's 30 s).
+    In the iPhone or iPad app (<i>The app listens</i>) there is no window and no press: the dot holds its breath at once.</li>
+    <li><b>One.</b> The join made, the playing device's ensō gathers into its own dot in one breath, and the listener's dot takes the same
+    breath with it, so both arrive at the same moment as the same dot (same size, same light), then pulse once together and breathe in
+    unison. One sentence under each, in the grammar's success form: the playing device "Safari on iPhone joined." (as built), the listener
+    "Joined MacBook Pro.", which names the device joined. Then the dot dims away into Devices, the new device in its list.</li>
+    <li><b>Not heard.</b> No dot forms. Marks not read fade; a lost phrase's marks go to the muted colour and fade; the brush keeps turning. The
+    playing device plays again every 8 s while its token lives (two minutes, as the QR code's). Nothing is said. In a room too loud, the QR
+    code is still in Devices (the same join, carried by sight).</li>
+    <li><b>Refused.</b> The dot goes out: its gold fades to the muted colour and it dims to nothing over 1.5 s, with the one failure sentence
+    DESIGN.md already has: "Could not join: each of these already syncs with other devices." The playing device's ensō, never gathered, dries
+    away and its Play disc returns. A call that fails (no answer, the window blocked) goes out the same way with its own "Could not join your
+    other device: …".</li>
   </ol>
 
   <h3>What the chime carries, and why no code is shown</h3>
@@ -336,10 +306,9 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
 
   <!-- ===================================================== 4. recommendation -->
   <h2>4. Recommendation</h2>
-  <p><b>Take A, Gilded glow,</b> with the theme's colours, a reduced-motion path, and the transition above. A answers each of your notes
-  directly (gold dots, brighter than the bar; pulses as pale gold light with no edge) and adds the least: one helper (<code>glow</code>),
-  one palette per theme. B's resting halo is the one idea worth keeping in mind if read and due are still hard to tell apart on a phone in daylight;
-  C's sheen is lovely but is a second moving thing while the brush is already moving.</p>
+  <p><b>Take Gilded glow,</b> with the theme's colours, a reduced-motion path, and the gathering into one dot as the transition. It answers
+  each of your notes directly (gold dots, brighter than the bar; pulses as pale gold light with no edge) and adds the least: one helper
+  (<code>glow</code>), one palette per theme. The dot is drawn by the same helper, so the transition adds no new way of drawing either.</p>
 
   <div class="tablewrap">
   <table>
@@ -428,15 +397,30 @@ private glow(x: number, y: number, r: number, c: readonly number[], a: number, a
 // Outside enso.ts, in chime.html: &lt;canvas id="enso" role="img" aria-label="Listening"&gt; and a visually
 // hidden aria-live region that says "Heard." when a phrase is heard.</code></pre>
 
-  <p>The transition is not an <code>enso.ts</code> change yet: it needs the join by chime to exist. When it is built, the ensō gains three
-  inputs and no new kind: <i>rest</i> (the phrase heard and the microphone stopped: the brush slows to a stop), <i>close</i> (0 to 1, driven by
-  the exchange) and <i>refused</i> (the stroke recedes). The Sync disc is the app's ordinary primary disc, placed at the brush head.</p>
+  <p>The transition can be drawn in <code>enso.ts</code> now and driven later by the join. It adds one input to <code>draw()</code> and no kind:
+  how far the ensō has gathered (0 to 1). Everything is drawn as it is, about the centre, at a radius and opacity scaled by it:</p>
+<pre><code>// 8. Gathering into one dot. m: 0 drawn as now, 1 one dot (eased by the caller: one breath, 1.6 s)
+const k = rm ? 1 : 1 - easeInOut(m) * 0.985;           // the radius, drawn in toward the centre
+const spin = rm ? 0 : easeInOut(m) * 0.6 * Math.PI;    // it turns a little as it gathers
+const over = rm ? 1 - m : 1 - ease((m - 0.55) / 0.45); // the ensō, fading as the dot takes its place
+//   draw the stroke and the dots as now, with R * k, W * k, head + spin and each d.angle + spin, alpha * over
+const lit = rm ? m : ease((m - 0.45) / 0.55);           // the dot
+const breath = rm ? 0.5 : 0.5 + 0.5 * Math.sin((2 * Math.PI * (now - this.gatheredAt)) / 3200);
+this.glow(cx, cy, W * (0.13 + 0.05 * breath), ink.glow, ink.glowA * (0.75 + 0.25 * breath) * lit, ink.add);
+//   and its core: the soft dot, ink.dot mixed half toward ink.glow, radius W * 0.034, at lit
+// Held (pressed, the exchange running): breath fixed at 1, the glow drawn in to W * 0.11 and brighter.
+// Refused: the core and glow mix toward ink.lost over 600 ms and fade over 1500 ms.
+// One: the shared moment's pulse, this.glow(cx, cy, W * (0.05 + 0.25 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5, ink.add), q over 1400 ms.</code></pre>
+  <p>In the page, the dot is a <code>&lt;button title="Sync"&gt;</code> of 56 px laid over the canvas's centre once the ensō has gathered
+  (a browser only), with no glyph of its own; the canvas draws the light.</p>
 
   <h3>Language check (for the transition)</h3>
   <ul>
-    <li><b>Words:</b> none new on screen. Play (the playing device's disc) and Sync (a browser's press) are the registry's words with their one
-    meaning each; "joined" and "Could not join: …" are the as-built sentences; "Joined ‹name›." is the grammar's success form for the joiner.
-    Rejected: "Pair", "Connect", "Chime" as a button word, any visible code.</li>
+    <li><b>Words:</b> none new. Play (the playing device's disc) and Sync (the dot's title: a browser's press) are the registry's words with
+    their one meaning each; "joined" and "Could not join: …" are the as-built sentences; "Joined ‹name›." is the grammar's success form for the
+    joiner. Nothing on screen is a word but those sentences. Rejected: "Pair", "Connect", "Chime" as a button word, any visible code.</li>
+    <li><b>One look, one job:</b> the dot is a primary action that is not a filled 56 px disc with a glyph. It keeps the 56 px target and the
+    title, but its look departs from the grammar's one look for a screen's main act; this needs orin's word before it is built.</li>
     <li><b>Kinds:</b> none. The chime is a second carrier of the one join (sight: the QR code; sound: the chime), as the window is a carrier
     of the one exchange.</li>
     <li><b>Kernel:</b> the join is unchanged except its first key: PAKE(secret) where it was HKDF(token). That is a change to the join's
@@ -458,7 +442,6 @@ const N = 10;             // strikes a phrase, the opening first (strikesOf(OVER
 const TURN = N * P;       // one turn of the brush (ms)
 const TRAIL = Math.PI * 1.5;
 const FULL = TAU - 0.22;
-const GAP = TAU - FULL;
 const clamp = (t) => Math.min(1, Math.max(0, t));
 const ease = (t) => 1 - (1 - clamp(t)) ** 3;
 const easeIO = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
@@ -474,16 +457,8 @@ const PAL = {
     day:   { ink: '#2b3527', gold: '#b88a35', dot: '#bf861a', glow: '#efc65a', glowA: 0.55, lost: '#6d7364', add: false },
     night: { ink: '#f3eee4', gold: '#dcb05a', dot: '#f2c45e', glow: '#fbe3a4', glowA: 0.5, lost: '#a9b09d', add: true },
   },
-  B: {
-    day:   { ink: '#2b3527', gold: '#b88a35', dot: '#c47f12', core: '#f1c25a', glow: '#f2b955', glowA: 0.5, lost: '#6d7364', add: false },
-    night: { ink: '#f3eee4', gold: '#dcb05a', dot: '#f5b84a', core: '#fff1cc', glow: '#ffd98a', glowA: 0.5, lost: '#a9b09d', add: true },
-  },
-  C: {
-    day:   { ink: '#2b3527', gold: '#b88a35', dot: '#c0952e', glow: '#e9cf86', glowA: 0.6, lost: '#6d7364', add: false },
-    night: { ink: '#f3eee4', gold: '#dcb05a', dot: '#f4d98e', glow: '#fff1c8', glowA: 0.55, lost: '#a9b09d', add: true },
-  },
 };
-const ROLE = { ink: 'Stroke, idle', gold: 'Stroke, warmed', dot: 'Dot', core: 'Dot core', glow: 'Glow', lost: 'Lost' };
+const ROLE = { ink: 'Stroke, idle', gold: 'Stroke, warmed', dot: 'Dot', glow: 'Glow', lost: 'Lost' };
 const SCREEN = { day: { bg: '#fbf9f4', text: '#2b3527', muted: '#6d7364', button: '#3f533a', buttonInk: '#fbf9f4', line: '#e2dbcc', warn: '#a3451f' },
   night: { bg: '#1d241b', text: '#f3eee4', muted: '#a9b09d', button: '#b5c391', buttonInk: '#1d241b', line: '#36412f', warn: '#e49a72' } };
 const pal = (style, theme) => {
@@ -497,7 +472,7 @@ const pal = (style, theme) => {
 for (const el of document.querySelectorAll('[data-sw]')) {
   const s = PAL[el.dataset.sw];
   let html = '<span class="h"></span><span class="h">Day</span><span class="h">Night</span>';
-  for (const k of ['ink', 'gold', 'dot', 'core', 'glow', 'lost']) {
+  for (const k of ['ink', 'gold', 'dot', 'glow', 'lost']) {
     if (!s.day[k]) continue;
     html += `<span>${ROLE[k]}</span>` + ['day', 'night'].map((t) => `<span class="sw"><i style="background:${s[t][k]}"></i>${s[t][k]}</span>`).join('');
   }
@@ -606,26 +581,9 @@ function brush(g, cx, cy, R, U, head, trail, colour, alpha, now, stir, warm) {
   return width(0) * 0.5;
 }
 
-/** a sheen running along the stroke from its dry tip to the brush (C) */
-function sheen(g, cx, cy, R, head, trail, c, a, now) {
-  if (a <= 0.01) return;
-  const ph = (now % 2200) / 2200;
-  const at = head - trail + trail * ph; // where the sheen is now
-  const grad = g.createConicGradient(at - 0.45, cx, cy);
-  const band = 0.9 / TAU;
-  grad.addColorStop(0, rgba(c, 0));
-  grad.addColorStop(band / 2, rgba(c, a));
-  grad.addColorStop(band, rgba(c, 0));
-  grad.addColorStop(1, rgba(c, 0));
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = grad;
-  g.fillRect(cx - R * 1.5, cy - R * 1.5, R * 3, R * 3);
-  g.globalCompositeOperation = 'source-over';
-}
-
 /**
- * one ensō frame. s: { head, trail, warm, stir, sounding, dots, end, ringAt?, closedGlowAt?, solid? (the player's dots) }
- * style: 'built' | 'A' | 'B' | 'C'; theme: 'day' | 'night'
+ * one ensō frame. s: { head, trail, warm, stir, sounding, dots, end, fade?, spin?, noDry?, lostAt?, solid? (the player's dots) }
+ * style: 'built' | 'A'; theme: 'day' | 'night'. s.spin turns the whole (gathering)
  */
 function ensoFrame(g, cx, cy, R, s, style, theme, now) {
   const U = R / 0.36;
@@ -637,16 +595,15 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
     brush(g, cx, cy, R, U, s.head, s.trail, colour, (0.2 + 0.6 * s.warm) * (s.fade ?? 1), now, s.stir, s.warm);
   } else {
     ink = pal(style, theme);
-    const colour = mix(mix(ink.ink, ink.gold, s.warm), ink.glow, style === 'C' ? 0 : 0.18 * shimmer);
-    brush(g, cx, cy, R, U, s.head, s.trail, colour, (0.2 + 0.6 * s.warm) * (s.fade ?? 1), now, s.stir, s.warm);
-    if (style === 'C' && !rm && s.sounding) sheen(g, cx, cy, R, s.head, s.trail, ink.glow, 0.7 * s.warm, now);
+    const colour = mix(mix(ink.ink, ink.gold, s.warm), ink.glow, 0.18 * shimmer);
+    brush(g, cx, cy, R, U, s.head + (s.spin ?? 0), s.trail, colour, (0.2 + 0.6 * s.warm) * (s.fade ?? 1), now, s.stir, s.warm);
   }
   const end = s.end;
   for (const d of s.dots) {
     let a = lifeOf(d, s.noDry ? null : end, now) * (s.fade ?? 1);
     if (d.life !== undefined) a *= d.life;
     if (a <= 0) continue;
-    const x = cx + Math.cos(d.angle) * R, y = cy + Math.sin(d.angle) * R;
+    const x = cx + Math.cos(d.angle + (s.spin ?? 0)) * R, y = cy + Math.sin(d.angle + (s.spin ?? 0)) * R;
     const lost = (end && end.how === 'lost' && now >= end.at ? ease((now - end.at) / 500) : 0) || (s.lostAt && now >= s.lostAt ? ease((now - s.lostAt) / 500) : 0);
     const times = d.read === null || lost ? [] : end && end.how === 'heard' && now >= end.at ? [d.read, end.at] : [d.read];
     if (style === 'built') {
@@ -667,22 +624,11 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
     }
     // the glow (none on the playing device: it knows its strikes)
     if (!s.solid) {
-      if (style === 'B' && d.read !== null && now >= d.read && !lost) {
-        // the lantern: a resting halo, swelled by each pulse
-        let sw = 0;
-        for (const t of times) { const q = (now - t) / 1200; if (q >= 0 && q <= 1) sw = Math.max(sw, Math.sin(Math.PI * q) ** 1.5); }
-        const lit = ease((now - d.read) / 300);
-        glow(g, x, y, U * (0.055 + (rm ? 0 : 0.06) * sw), ink.glow, (ink.glowA * 0.45 * lit + ink.glowA * 0.55 * sw) * a, ink.add);
-      } else {
-        for (const t of times) {
-          const q = (now - t) / 1100;
-          if (q < 0 || q > 1) continue;
-          if (rm) glow(g, x, y, U * 0.11, ink.glow, ink.glowA * Math.sin(Math.PI * q) * a, ink.add);
-          else if (style === 'C') {
-            annulus(g, x, y, U * (0.02 + 0.1 * Math.sqrt(q)), U * 0.03, ink.glow, ink.glowA * (1 - q) ** 1.4 * a, ink.add);
-            glow(g, x, y, U * 0.05, ink.glow, ink.glowA * 0.6 * (1 - q) ** 2 * a, ink.add);
-          } else glow(g, x, y, U * (0.035 + 0.11 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5 * a, ink.add);
-        }
+      for (const t of times) {
+        const q = (now - t) / 1100;
+        if (q < 0 || q > 1) continue;
+        if (rm) glow(g, x, y, U * 0.11, ink.glow, ink.glowA * Math.sin(Math.PI * q) * a, ink.add);
+        else glow(g, x, y, U * (0.035 + 0.11 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5 * a, ink.add);
       }
     }
     // the dot: soft-edged gold, flashing toward pale gold as it is read
@@ -693,22 +639,15 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
     const r = U * 0.021 * (rm ? 1 : ease((now - d.born) / 80)) * (1 - 0.25 * lost);
     const al = (0.35 + 0.65 * dark) * (1 - 0.5 * lost) * a * (rm ? ease((now - d.born) / 200) : 1);
     const grad = g.createRadialGradient(x, y, 0, x, y, r * 1.3);
-    if (style === 'B' && dark > 0 && !lost) {
-      const core = mix(ink.core, ink.dot, 1 - dark);
-      grad.addColorStop(0, rgba(core, al)); grad.addColorStop(0.45, rgba(c, al));
-    } else grad.addColorStop(0, rgba(c, al));
+    grad.addColorStop(0, rgba(c, al));
     grad.addColorStop(0.7, rgba(c, al)); grad.addColorStop(1, rgba(c, 0));
     g.fillStyle = grad;
     g.fillRect(x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
   }
-  // the ring glows once: the phrase heard (A, B, C) or the circle closed
+  // the ring glows once: the phrase heard
   if (style !== 'built') {
-    for (const [t0, k] of [[end && end.how === 'heard' ? end.at : null, 0.7], [s.ringAt ?? null, 1]]) {
-      if (t0 === null) continue;
-      const q = (now - t0) / 1400;
-      if (q < 0 || q > 1) continue;
-      annulus(g, cx, cy, R, U * 0.07, ink.glow, ink.glowA * k * Math.sin(Math.PI * q) * (s.fade ?? 1), ink.add);
-    }
+    const q = end && end.how === 'heard' ? (now - end.at) / 1400 : -1;
+    if (q >= 0 && q <= 1) annulus(g, cx, cy, R, U * 0.07, ink.glow, ink.glowA * 0.7 * Math.sin(Math.PI * q) * (s.fade ?? 1), ink.add);
   }
   return ink;
 }
@@ -760,29 +699,38 @@ function drawMocks(now) {
 const CASES = {
   joined: { L: 21000, phrases: [[1000, 'sure']], press: true, outcome: 'joined' },
   app: { L: 21000, phrases: [[1000, 'sure']], press: false, outcome: 'joined' },
-  unheard: { L: 24500, phrases: [[1000, 'lost'], [8700, 'sure']], press: true, outcome: 'joined' },
+  unheard: { L: 28000, phrases: [[1000, 'lost'], [8700, 'sure']], press: true, outcome: 'joined' },
   refused: { L: 21000, phrases: [[1000, 'sure']], press: true, outcome: 'refused' },
 };
 const SB_ORIGIN = 1700;
+const BREATH = 1600; // gathering: one breath in
+const SLOW = 3200; // the dot's breathing
 function plan(kind) {
   const c = CASES[kind];
   const ps = c.phrases.map(([b, k]) => phrase(b, k, SB_ORIGIN));
   const last = ps[ps.length - 1];
-  const rest = last.end.at;
-  const t = { L: c.L, ps, rest, kind };
-  t.discIn = c.press ? rest + 850 : null;
-  t.press = c.press ? rest + 2250 : null;
-  t.closeL = c.press ? [t.press + 200, t.press + 1200] : [rest + 1100, rest + 2100];
-  t.closeP = [t.closeL[0] + 400, t.closeL[1] + 400];
-  if (c.outcome === 'refused') { t.fail = t.closeL[0] + 550; t.closeP = null; }
-  t.textAt = c.outcome === 'refused' ? t.fail + 500 : t.closeP[1] + 300;
-  t.fadeAt = c.outcome === 'refused' ? null : t.textAt + 3600;
-  t.listAt = t.fadeAt ? t.fadeAt + 900 : null;
-  t.replay = c.outcome === 'refused' ? t.fail + 3000 : null;
+  const rest = last.end.at; // heard: all glow together
+  const t = { L: c.L, ps, rest, kind, refused: c.outcome === 'refused' };
+  t.gather = rest + 900; // the listener's ensō gathers into its dot
+  t.dot = t.gather + BREATH;
+  t.press = c.press ? t.dot + 1500 : null; // the dot is the press (a browser)
+  t.hold = c.press ? t.press : t.dot + 300; // the exchange runs: the dot holds its breath
+  if (t.refused) {
+    t.fail = t.hold + 1400;
+    t.textAt = t.fail + 300;
+    t.replay = t.fail + 3000;
+  } else {
+    t.join = t.hold + 1400; // the join made: the player gathers, the listener breathes with it
+    t.one = t.join + BREATH; // both the same dot
+    t.textAt = t.one + 400;
+    t.fadeAt = t.textAt + 3200;
+    t.listAt = t.fadeAt + 900;
+  }
   t.moments = [
     ['Play', 800], ['Bowl', last.bowl + 200], ['A strike read', last.dots[4].read + 200], ['Heard', rest + 300],
-    ...(c.press ? [['Sync', t.discIn + 900], ['Pressed', t.press + 120]] : []),
-    ...(c.outcome === 'refused' ? [['Refused', t.textAt + 600]] : [['Closing', t.closeL[0] + 600], ['Joined', t.textAt + 700], ['Devices', t.listAt + 1200]]),
+    ['Gathered', t.dot + 200],
+    ...(c.press ? [['Pressed', t.press + 150]] : []),
+    ...(t.refused ? [['Refused', t.textAt + 600]] : [['One', t.one + 500], ['Devices', t.listAt + 1200]]),
   ];
   if (kind === 'unheard') t.moments.splice(1, 0, ['Lost', ps[0].end.at + 300], ['Plays again', ps[1].bowl + 300]);
   return t;
@@ -791,18 +739,17 @@ const CAPTIONS = {
   Play: '<b>Play.</b> The one filled disc on the playing device. Pressed, it melts into the ensō as the bowl strikes.',
   Bowl: '<b>The bowl.</b> Both inks warm to gold. The player lays its own marks solid as it plays them; the listener lays faint ones, due.',
   'A strike read': '<b>A strike read.</b> The listener\'s dot goes gold and a pale gold glow blooms out of it. The player\'s marks do not glow: it has nothing to confirm.',
-  Heard: '<b>Heard.</b> All the dots glow together and the ring glows once. The microphone stops; the brush slows and comes to rest, one stroke short of a circle.',
-  Sync: '<b>The one press.</b> In a browser, the brush head swells into the screen\'s one filled disc, Sync, in the gap, breathing pale gold. Nothing to read, nothing to type.',
-  Pressed: '<b>Pressed.</b> The press opens the window to the other device (a browser may open it only in a press). The disc sinks back into the brush.',
-  Closing: '<b>Closing is the exchange.</b> The brush runs on through the gap while the sealed first exchange runs; the player\'s circle closes in the same motion as the call reaches it.',
-  Joined: '<b>Joined.</b> Both circles closed; both glow once, together. One sentence each, naming the other device.',
-  Devices: '<b>Devices.</b> The ensō dries and fades; the list holds both devices, this one first.',
-  Lost: '<b>Lost.</b> The phrase was lost: its marks go to the muted colour and fade. Nothing is said. The listener keeps turning.',
+  Heard: '<b>Heard.</b> All the dots glow together and the ring glows once. The microphone stops; the brush slows.',
+  Gathered: '<b>Gathered.</b> In one breath the whole ensō, stroke, brush and dots, draws in to its centre and becomes one point of pale gold light. It breathes. In a browser, the light is the press (Sync); the app goes on by itself.',
+  Pressed: '<b>Pressed.</b> The press opens the window to the other device. The light holds its breath, drawn in and still, while the exchange runs.',
+  One: '<b>One.</b> The join made, the player\'s ensō gathers in the same breath the listener\'s light takes: both screens arrive at the same dot at the same moment, pulse once together, and breathe in unison. One sentence each.',
+  Devices: '<b>Devices.</b> The light dims away; the list holds both devices, this one first.',
+  Lost: '<b>Lost.</b> The phrase was lost: its marks go to the muted colour and fade. No dot forms; nothing is said. The listener keeps turning.',
   'Plays again': '<b>Plays again.</b> The player chimes again 8 s after the last, while its token lives. This time it is heard.',
-  Refused: '<b>Refused.</b> The stroke starts into the gap, stops and recedes; the marks grey. One sentence says why. The player returns to its Play disc.',
+  Refused: '<b>Refused.</b> The light goes out: it greys and dims to nothing. One sentence says why. The player\'s ensō dries away and its Play disc returns.',
 };
 
-const sb = { kind: 'joined', theme: 'day', style: 'A', playing: !motion.reduced, t: 0, last: null, plan: plan('joined') };
+const sb = { kind: 'joined', theme: 'day', playing: !motion.reduced, t: 0, last: null, plan: plan('joined') };
 const cvP = document.getElementById('cvP'), cvL = document.getElementById('cvL');
 const scrub = document.getElementById('sbT');
 
@@ -817,35 +764,19 @@ function playDisc(g, x, y, r, sc, a) {
   g.fillStyle = sc.buttonInk; g.fill();
   g.globalAlpha = 1;
 }
-function syncDisc(g, x, y, r, sc, a) {
-  if (a <= 0 || r <= 0.5) return;
-  g.globalAlpha = a;
-  g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = sc.button; g.fill();
-  // the glyph: two arcs turning, a line glyph in the button's ink
-  g.strokeStyle = sc.buttonInk; g.lineWidth = Math.max(1.2, r * 0.09); g.lineCap = 'round'; g.lineJoin = 'round';
-  const k = r * 0.42;
-  for (const s of [0, Math.PI]) {
-    g.beginPath(); g.arc(x, y, k, s - 0.35 * Math.PI + 0.2, s + 0.55 * Math.PI); g.stroke();
-    const ea = s + 0.55 * Math.PI, ex = x + Math.cos(ea) * k, ey = y + Math.sin(ea) * k;
-    g.beginPath(); g.moveTo(ex + Math.cos(ea - 2.2) * k * 0.4, ey + Math.sin(ea - 2.2) * k * 0.4); g.lineTo(ex, ey);
-    g.lineTo(ex + Math.cos(ea - 0.6) * k * 0.4, ey + Math.sin(ea - 0.6) * k * 0.4); g.stroke();
-  }
-  g.globalAlpha = 1;
-}
 function ripple(g, x, y, r, sc, q) {
   if (q < 0 || q > 1) return;
   g.beginPath(); g.arc(x, y, r * (1 + 0.6 * q), 0, TAU);
-  g.strokeStyle = rgba(hx(sc.muted.length === 7 ? sc.muted : '#6d7364'), 0.5 * (1 - q)); g.lineWidth = 2; g.stroke();
+  g.strokeStyle = rgba(hx(sc.muted), 0.5 * (1 - q)); g.lineWidth = 2; g.stroke();
 }
-function sentence(g, text, x, y, maxW, sc, a, warn) {
+function sentence(g, text, x, y, maxW, sc, a) {
   if (a <= 0) return;
   g.globalAlpha = a;
-  g.fillStyle = warn ? sc.warn : sc.text;
+  g.fillStyle = sc.text;
   g.font = 'italic 14px Lato, "Helvetica Neue", system-ui, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'top';
-  const words = text.split(' ');
   let line = '', yy = y;
-  for (const w of words) {
+  for (const w of text.split(' ')) {
     const t = line ? line + ' ' + w : w;
     if (g.measureText(t).width > maxW && line) { g.fillText(line, x, yy); line = w; yy += 20; } else line = t;
   }
@@ -872,7 +803,7 @@ function list(g, rows, x0, y0, w, sc, a) {
   g.globalAlpha = 1;
 }
 
-/** what each device's ensō is at τ */
+/** what each device's ensō is at τ, before it gathers */
 function sbState(pl, who, τ) {
   const rm = motion.reduced;
   const ω = TAU / TURN;
@@ -881,112 +812,119 @@ function sbState(pl, who, τ) {
   // the brush: the listener turns from the start; the player from its bowl. Both slow to rest once the phrase is heard
   const lin = (t) => -Math.PI / 2 + ω * (t - SB_ORIGIN);
   const startP = pl.ps[0].bowl;
-  let head;
   const tt = listener ? τ : Math.max(τ, startP);
+  let head;
   if (tt <= rest) head = lin(tt);
   else { const dt = Math.min(tt - rest, 900); head = lin(rest) + ω * (dt - (dt * dt) / 1800); }
-  const restHead = lin(rest) + ω * 450;
-  // closing
-  let close = 0, closeHead = 0;
-  if (pl.fail) {
-    if (listener) { const up = ease((τ - pl.closeL[0]) / 500) * 0.45; closeHead = τ < pl.fail ? up : 0.45; close = τ < pl.fail ? up : 0.45 * (1 - ease((τ - pl.fail) / 900)); }
-  } else {
-    const [a, b] = listener ? pl.closeL : pl.closeP;
-    close = easeIO((τ - a) / (b - a)); closeHead = close;
-  }
-  head += GAP * closeHead;
-  // which phrase is current, and its dots
   let cur = pl.ps[0];
   for (const p of pl.ps) if (τ >= p.bowl - 200) cur = p;
-  // warmth: the bowl rings ~4.7 s; the ink dries gold and stays once heard
   const lastP = pl.ps[pl.ps.length - 1];
   let warm = 0;
   for (const p of pl.ps) {
-    const heardOne = p === lastP;
-    const w = τ < p.bowl ? 0 : heardOne ? ease((τ - p.bowl) / 250) : τ < p.bowl + 4700 ? ease((τ - p.bowl) / 250) : 1 - ease((τ - p.bowl - 4700) / 1500);
+    const w = τ < p.bowl ? 0 : p === lastP || τ < p.bowl + 4700 ? ease((τ - p.bowl) / 250) : 1 - ease((τ - p.bowl - 4700) / 1500);
     warm = Math.max(warm, w);
   }
   const sounding = pl.ps.some((p) => τ >= p.bowl && τ < p.bowl + 4700) && (listener ? τ < rest : true);
-  // reach
   const reachAt = (t) => {
     let c = pl.ps[0];
     for (const p of pl.ps) if (t >= p.bowl - 200) c = p;
-    if (!listener) {
-      if (t < c.beat) return 0;
-      return Math.min(1, (Math.floor((t - c.beat) / P) + 1) / N) * (t >= c.beat + N * P ? 1 / 1 : 0.75);
-    }
+    if (!listener) return t < c.beat ? 0 : t >= c.beat + N * P ? 1 : Math.min(1, (Math.floor((t - c.beat) / P) + 1) / N) * 0.75;
     if (c.end.how === 'heard' && t >= c.end.at) return 1;
     if (t >= c.end.at) return 0;
     return Math.min(1, c.dots.filter((d) => d.read !== null && d.read <= t).length / N) * 0.75;
   };
   let reach = 0;
   for (let t = 0; t <= τ; t += 16) reach += (reachAt(t) - reach) * 0.05;
-  if (pl.fail && listener && τ > pl.fail) reach *= 1 - ease((τ - pl.fail) / 1200);
-  const trail = TRAIL + (FULL - TRAIL) * reach + GAP * close;
+  const trail = TRAIL + (FULL - TRAIL) * reach;
   if (rm) head = -Math.PI / 2 + trail; // still: the dry tip at the top, reaching clockwise
-  // dots: the listener's as heard; the player's as played, solid
-  let dots = cur.dots, end = cur.end, lostAt = null;
+  let dots = cur.dots, end = cur.end;
   if (!listener) {
-    dots = cur.dots.map((d) => ({ ...d, read: d.born, gone: null, life: τ < lastP.bowl - 200 || cur === lastP ? 1 : 0 }));
-    // the player's marks of a phrase replaced fade as the next begins
-    end = null;
+    dots = cur.dots.map((d) => ({ ...d, read: d.born, gone: null }));
     if (pl.ps.length > 1 && cur === pl.ps[0]) dots = dots.map((d) => ({ ...d, life: 1 - ease((τ - (pl.ps[1].bowl - 600)) / 500) }));
-  } else if (cur === lastP && τ >= cur.end.at) {
-    end = { how: 'heard', at: cur.end.at };
+    end = null;
   }
-  if (pl.fail && τ >= pl.fail) lostAt = pl.fail;
-  const fade = pl.fadeAt ? 1 - ease((τ - pl.fadeAt) / 900) : pl.fail ? 1 - ease((τ - pl.fail - 4200) / 1200) : 1;
-  const ringAt = pl.fail ? null : listener ? pl.closeL[1] - 150 : pl.closeP[1] - 150;
-  // the heard phrase's dots do not dry while the join runs: they go with the ensō (fade)
-  const noDry = cur === lastP;
-  const s = { head, trail, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, lostAt, fade, ringAt, solid: !listener, noDry };
-  return s;
+  // the player refused: its ensō, never gathered, dries away
+  const fade = !listener && pl.refused ? 1 - ease((τ - pl.fail - 800) / 1500) : 1;
+  return { head, trail, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, fade, solid: !listener, noDry: cur === lastP };
 }
+
+/** the light the ensō gathers into */
+function light(g, cx, cy, U, ink, a, breath, held, greyT, pulseQ) {
+  if (a <= 0.002) return;
+  const c = mix(ink.glow, ink.lost, greyT);
+  // pale gold light; by day its core keeps more of the dot's gold, or it would not show on paper
+  const core = mix(mix(ink.dot, ink.glow, ink.add ? 0.5 : 0.15), ink.lost, greyT);
+  const r = held ? U * 0.11 : U * (0.13 + 0.05 * breath);
+  const ga = ink.glowA * (held ? 1 : 0.75 + 0.25 * breath) * a;
+  glow(g, cx, cy, r, c, ga, ink.add);
+  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, U * (0.05 + 0.25 * Math.sqrt(pulseQ)), c, ink.glowA * (1 - pulseQ) ** 1.5 * a, ink.add);
+  const rc = U * 0.034 * (held ? 0.9 : 1);
+  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, rc * 1.3);
+  grad.addColorStop(0, rgba(mix(core, ink.glow, held ? 0.4 : 0.2), a));
+  grad.addColorStop(0.7, rgba(core, a));
+  grad.addColorStop(1, rgba(core, 0));
+  g.fillStyle = grad;
+  g.fillRect(cx - rc * 1.3, cy - rc * 1.3, rc * 2.6, rc * 2.6);
+}
+
 function drawSide(cv, who, τ) {
   const pl = sb.plan;
   const sc = SCREEN[sb.theme];
+  const ink = pal('A', sb.theme);
+  const rm = motion.reduced;
   const { g, w, h } = fit(cv);
   const listener = who === 'L';
   const R = listener ? w * 0.3 : h * 0.26;
   const cx = w / 2, cy = listener ? h * 0.38 : h * 0.42;
-  const s = sbState(pl, who, τ);
-  ensoFrame(g, cx, cy, R, s, sb.style, sb.theme, τ);
-
   const U = R / 0.36;
-  const hx0 = cx + Math.cos(s.head) * R, hy0 = cy + Math.sin(s.head) * R;
-  const ink = pal(sb.style, sb.theme);
-  const rm = motion.reduced;
+  const s = sbState(pl, who, τ);
+  // gathering: m 0 (the ensō as drawn) to 1 (one dot). The listener gathers once heard; the player once joined
+  const g0 = listener ? pl.gather : pl.join ?? Infinity;
+  const m = clamp((τ - g0) / BREATH);
+  const k = rm ? 1 : 1 - easeIO(m) * 0.985;
+  s.spin = rm ? 0 : easeIO(m) * 0.6 * Math.PI;
+  s.fade *= rm ? 1 - m : 1 - ease((m - 0.55) / 0.45);
+  if (s.fade > 0.002) ensoFrame(g, cx, cy, R * k, s, 'A', sb.theme, τ);
+  // the light
+  let lit = rm ? m : ease((m - 0.45) / 0.55);
+  if (lit > 0) {
+    let breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * (τ - g0 - BREATH)) / SLOW);
+    let held = false, greyT = 0, pulseQ = -1;
+    if (pl.refused) {
+      if (listener && τ >= pl.hold) held = true;
+      if (listener && τ >= pl.fail) { held = false; greyT = ease((τ - pl.fail) / 600); lit *= 1 - ease((τ - pl.fail) / 1500); }
+    } else {
+      if (listener && τ >= pl.hold && τ < pl.join) held = true;
+      if (listener && τ >= pl.join && τ < pl.one) breath = rm ? 0.5 : Math.sin((Math.PI * (τ - pl.join)) / BREATH); // the same breath as the player's gathering
+      if (τ >= pl.one) {
+        breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * (τ - pl.one)) / SLOW); // in unison from the moment of one
+        pulseQ = rm ? -1 : (τ - pl.one) / 1400;
+      }
+      lit *= 1 - ease((τ - pl.fadeAt) / 900);
+    }
+    // the same light on both screens: one size, whatever the screen
+    light(g, cx, cy, 185, ink, lit, breath, held, greyT, pulseQ);
+    // the press: the light itself (a browser); its ripple as it is pressed
+    if (listener && pl.press !== null && !rm) ripple(g, cx, cy, 185 * 0.075, sc, (τ - pl.press) / 450);
+  }
   if (!listener) {
     // Play, at the start, and again after a refusal
     const playA = τ < 900 ? 1 : τ < 1150 ? 1 - ease((τ - 900) / 250) : pl.replay && τ > pl.replay ? ease((τ - pl.replay) / 500) : 0;
     playDisc(g, cx, cy, U * 0.075, sc, playA);
     if (!rm) ripple(g, cx, cy, U * 0.075, sc, (τ - 800) / 400);
   }
-  if (listener && pl.discIn !== null) {
-    // the brush head swells into the Sync disc, breathing pale gold; pressed, it sinks back
-    const grow = ease((τ - pl.discIn) / 600) * (1 - ease((τ - pl.press) / 300));
-    const r = U * 0.075 * grow;
-    if (grow > 0) {
-      const breath = rm ? 0.6 : 0.5 + 0.5 * Math.sin((τ - pl.discIn) / 380);
-      glow(g, hx0, hy0, r * 2.4, ink.glow, ink.glowA * 0.7 * grow * breath, ink.add);
-      syncDisc(g, hx0, hy0, r, sc, Math.min(1, grow * 1.4));
-      if (!rm) ripple(g, hx0, hy0, U * 0.075, sc, (τ - pl.press) / 400);
-    }
-  }
-  // the sentence
   const th = cy + R + U * 0.11;
-  if (CASES[pl.kind].outcome === 'refused') {
-    if (listener) sentence(g, 'Could not join: each of these already syncs with other devices.', cx, th, w * 0.8, sc, ease((τ - pl.textAt) / 500) * (1 - ease((τ - pl.fail - 4600) / 800)), false);
+  if (pl.refused) {
+    if (listener) sentence(g, 'Could not join: each of these already syncs with other devices.', cx, th, w * 0.8, sc, ease((τ - pl.textAt) / 500) * (1 - ease((τ - pl.fail - 4600) / 800)));
   } else {
     const a = ease((τ - pl.textAt) / 500) * (1 - ease((τ - pl.fadeAt) / 700));
     const app = pl.kind === 'app';
-    sentence(g, listener ? 'Joined MacBook Pro.' : app ? 'iPhone joined.' : 'Safari on iPhone joined.', cx, th, w * 0.85, sc, a, false);
+    sentence(g, listener ? 'Joined MacBook Pro.' : app ? 'iPhone joined.' : 'Safari on iPhone joined.', cx, th, w * 0.85, sc, a);
     const la = ease((τ - pl.listAt) / 600);
     const me = listener ? [app ? 'iPhone' : 'Safari on iPhone', 'phone'] : ['MacBook Pro', 'laptop'];
     const other = listener ? ['MacBook Pro', 'laptop'] : [app ? 'iPhone' : 'Safari on iPhone', 'phone'];
     list(g, [me, other], w * 0.1, listener ? h * 0.12 : h * 0.16, w * 0.8, sc, la);
   }
-  // caption for screen readers
   cv.setAttribute('aria-label', (listener ? 'The device that listens: ' : 'The device that plays: ') + momentAt(τ));
 }
 function momentAt(τ) {
@@ -1026,7 +964,6 @@ const seg = (id, attr, fn) => {
 };
 seg('case', 'case', (k) => { sb.kind = k; sb.plan = plan(k); sb.t = 0; buildMoments(); setPlaying(true); });
 seg('sbTheme', 't', (t) => { sb.theme = t; setTheme(t); });
-seg('sbStyle', 's', (s) => { sb.style = s; });
 seg('hold', 'hold', (h) => { hold = h; });
 const setMotion = (reduced) => {
   motion.reduced = reduced;
@@ -1053,7 +990,6 @@ buildMoments();
   if (q.get('t')) { sb.t = Number(q.get('t')); setPlaying(false); }
   if (q.get('hold')) hold = q.get('hold');
   if (q.get('theme')) { sb.theme = q.get('theme'); setTheme(sb.theme); }
-  if (q.get('style')) sb.style = q.get('style');
   if (q.get('rm')) setMotion(true);
 }
 
