@@ -78,6 +78,8 @@ const FLOOR = 250;
 const HOP_S = 0.002;
 const WIN_S = 0.06;
 const LEAD_S = 0.004;
+/** how long after a strike begins it can be read: its window must first have passed */
+export const READ_S = LEAD_S + WIN_S;
 
 function choose(n: number, k: number): number {
   if (k < 0 || k > n) return 0;

@@ -2,11 +2,12 @@
 //
 // A brush turns once a phrase, its stroke trailing behind it and running dry to a fine tip. Nothing
 // heard: faint ink, stirred by the microphone's level. The bowl heard: the ink warms to gold and
-// shimmers. Once the listener is sure a phrase is sounding, each strike it hears surely leaves a dot
-// where the brush is, breathing a soft ring out as it lands, and the stroke reaches further round.
+// shimmers. Once the listener has found a phrase, a faint dot is laid at the brush as each strike is
+// due; read surely, it darkens and breathes a soft ring out; doubtful, it fades. The stroke reaches
+// further round with each.
 // The phrase heard: the stroke reaches round to just shy of the brush, and the dots breathe again.
 // Lost: its dots grey and fade.
-import { type Listener, SURE, strikesOf, type Voice } from '../chime/modem.ts';
+import { type Listener, READ_S, SURE, strikesOf, type Voice } from '../chime/modem.ts';
 
 /** what of the listener the ensō draws (none: not listening yet) */
 type Hearing = Pick<Listener, 'level' | 'bowl' | 'phrase'> | null;
@@ -19,6 +20,10 @@ const PAPER = [251, 249, 244] as const; // #fbf9f4
 const TRAIL = Math.PI * 1.5;
 /** the furthest it trails: its dry tip just shy of the brush */
 const FULL = Math.PI * 2 - 0.22;
+/** how long a dot laid as its strike is due waits to be read surely before it fades (ms) */
+const UNREAD_MS = 400;
+/** how early a dot is laid as its strike is due, for the frame or so it takes to be drawn (ms) */
+const EARLY_MS = 25;
 
 const mix = (a: readonly number[], b: readonly number[], t: number): number[] =>
   a.map((x, i) => x + ((b[i] ?? 0) - x) * t);
@@ -29,8 +34,13 @@ const ease = (t: number): number => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 interface Dot {
   angle: number;
   born: number;
-  /** the phrase it belongs to (its `at`) */
+  /** the phrase it belongs to (its `at`), and which of its strikes */
   of: number;
+  i: number;
+  /** when its strike was read surely; null while it is only due */
+  read: number | null;
+  /** when its strike was heard doubtfully, or never came: it fades */
+  gone: number | null;
 }
 
 export class Enso {
@@ -44,6 +54,10 @@ export class Enso {
   private t0: number | null = null;
   /** how many of each phrase's strikes have been seen */
   private taken = new Map<number, number>();
+  /** how many of each phrase's strikes have dots laid */
+  private laid = new Map<number, number>();
+  /** when each phrase's first strike began, as near as the strikes read tell */
+  private began = new Map<number, number>();
   /** how far round the stroke reaches, 0 (TRAIL) to 1 (FULL), eased */
   private reach = 0;
 
@@ -81,22 +95,50 @@ export class Enso {
     const step = (2 * Math.PI) / (strikes + 1);
     const head = -Math.PI / 2 + (2 * Math.PI * (now - this.t0)) / turn;
 
-    // each strike heard surely leaves a dot where the brush is; a doubtful one leaves none
+    // A strike is read only a moment after it sounds, so once a phrase is found the ensō does not wait:
+    // when its next strike is due, a faint dot is laid at the brush at once. Read surely, the dot
+    // darkens and breathes; doubtfully, or never, it fades. Strikes read before the phrase was found
+    // are laid back along the brush's path, a period apart
     const p = l?.phrase ?? null;
     if (p) {
+      const mine = (i: number): Dot | undefined => this.dots.find((d) => d.of === p.at && d.i === i);
       for (let i = this.taken.get(p.at) ?? 0; i < p.sure.length; i++) {
-        // strikes heard together (a phrase shown once it is clearly one) are laid back along the
-        // brush's path, a period apart
-        const back = (p.sure.length - 1 - i) * step;
-        const sure = p.sure[i] ?? 0;
-        if (sure >= SURE) this.dots.push({ angle: head - back, born: now, of: p.at });
+        const sure = (p.sure[i] ?? 0) >= SURE;
+        const due = mine(i);
+        if (due) {
+          if (sure) due.read = now;
+          else due.gone = now;
+        } else if (sure) {
+          const back = (p.sure.length - 1 - i) * step;
+          this.dots.push({ angle: head - back, born: now, of: p.at, i, read: now, gone: null });
+        }
+        // when the phrase's first strike began, as near as its strikes tell: the earliest they say
+        const first = now - READ_S * 1000 - i * v.period * 1000;
+        this.began.set(p.at, Math.min(first, this.began.get(p.at) ?? first));
       }
       this.taken.set(p.at, p.sure.length);
+      this.laid.set(p.at, Math.max(this.laid.get(p.at) ?? 0, p.sure.length));
+      const next = p.sure.length;
+      const began = this.began.get(p.at);
+      if (
+        !p.end &&
+        next < strikes &&
+        next >= (this.laid.get(p.at) ?? 0) &&
+        began !== undefined &&
+        now >= began + next * v.period * 1000 - EARLY_MS
+      ) {
+        this.dots.push({ angle: head, born: now, of: p.at, i: next, read: null, gone: null });
+        this.laid.set(p.at, next + 1);
+      }
       if (p.end && !this.ends.has(p.at)) this.ends.set(p.at, { how: p.end, at: now });
     }
     // a phrase's dots stay while it is heard; once over, or once another is heard, they fade
     const current = p?.at;
+    // a dot due but not read in time fades
+    for (const d of this.dots)
+      if (d.read === null && d.gone === null && now - d.born > UNREAD_MS) d.gone = d.born + UNREAD_MS;
     const life = (d: Dot): number => {
+      if (d.gone !== null) return 1 - ease((now - d.gone) / 400);
       const end = this.ends.get(d.of);
       if (end) return 1 - ease((now - end.at - (end.how === 'heard' ? 3000 : 600)) / 1500);
       if (d.of !== current) return 1 - ease((now - d.born - turn) / 1200);
@@ -107,12 +149,14 @@ export class Enso {
       if (!this.dots.some((d) => d.of === k) && now - e.at > 6000) {
         this.ends.delete(k);
         this.taken.delete(k);
+        this.began.delete(k);
+        this.laid.delete(k);
       }
 
     // the stroke reaches further round as strikes are heard surely, and nearly closes when the phrase is
     // heard; it always runs to a dry tip just shy of the brush
     const heard = [...this.ends.values()].some((e) => e.how === 'heard' && now - e.at < 3500);
-    const sureNow = p && !p.end ? this.dots.filter((d) => d.of === p.at).length : 0;
+    const sureNow = p && !p.end ? this.dots.filter((d) => d.of === p.at && d.read !== null).length : 0;
     const reachTo = heard ? 1 : Math.min(1, sureNow / strikes) * 0.75;
     this.reach += (reachTo - this.reach) * 0.05;
     const trail = TRAIL + (FULL - TRAIL) * this.reach;
@@ -130,20 +174,22 @@ export class Enso {
       const y = cy + Math.sin(d.angle) * R;
       const end = this.ends.get(d.of);
       const lost = end?.how === 'lost' ? ease((now - end.at) / 500) : 0;
-      if (!lost) {
-        // a soft ring breathed out of the dot as it lands, and again as its phrase is heard
-        for (const t of end?.how === 'heard' ? [d.born, end.at] : [d.born]) {
-          const q = (now - t) / 1100;
+      if (!lost && d.read !== null) {
+        // a soft ring breathed out of the dot as its strike is read surely, and again as its phrase is heard
+        for (const t of end?.how === 'heard' ? [d.read, end.at] : [d.read]) {
+          const q = (now - t) / 900;
           if (q < 0 || q > 1) continue;
           g.beginPath();
-          g.arc(x, y, W * (0.02 + 0.09 * ease(q)), 0, Math.PI * 2);
-          g.fillStyle = rgba(GOLD, 0.2 * (1 - q) * a);
+          g.arc(x, y, W * (0.02 + 0.09 * Math.sqrt(q)), 0, Math.PI * 2);
+          g.fillStyle = rgba(GOLD, 0.24 * (1 - q) * a);
           g.fill();
         }
       }
       g.beginPath();
-      g.arc(x, y, W * 0.021 * ease((now - d.born) / 300), 0, Math.PI * 2);
-      g.fillStyle = rgba(mix(LEAF, INK, lost * 0.6), (0.9 - 0.5 * lost) * a);
+      // faint while only due, dark once read surely
+      const dark = d.read === null ? 0 : ease((now - d.read) / 120);
+      g.arc(x, y, W * 0.021 * ease((now - d.born) / 80), 0, Math.PI * 2);
+      g.fillStyle = rgba(mix(LEAF, INK, lost * 0.6), (0.3 + 0.6 * dark - 0.5 * lost) * a);
       g.fill();
     }
   }
