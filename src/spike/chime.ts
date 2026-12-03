@@ -1,5 +1,5 @@
-// spike/chime: the phone plays a chime carrying 7 random bytes (as many as a join needs); the laptop listens and shows what
-// it heard. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
+// spike/chime: one device plays a chime carrying 7 random bytes (as many as a join needs); another listens and shows
+// what it heard, either way round. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
 // microphone, before Devices uses it.
 import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/modem.ts';
 
@@ -12,12 +12,13 @@ const voice = (): Voice =>
 
 // ---------- play ----------
 let ctx: AudioContext | null = null;
+let listening = false;
 let repeat: number | undefined;
 let plays = 0;
 function audio(): AudioContext {
-  // Safari on iPhone: play even with the silent switch on
+  // Safari on iPhone: play even with the silent switch on; once listening, play and record both
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'playback';
+  if (session) session.type = listening ? 'play-and-record' : 'playback';
   ctx ??= new AudioContext();
   void ctx.resume();
   return ctx;
@@ -60,7 +61,9 @@ let heardCount = 0;
 $('listen').addEventListener('click', async () => {
   const btn = $<HTMLButtonElement>('listen');
   btn.disabled = true;
+  listening = true;
   try {
+    audio();
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
@@ -97,6 +100,7 @@ $('listen').addEventListener('click', async () => {
     btn.textContent = `Listening (${c.sampleRate} Hz)`;
   } catch (err) {
     btn.disabled = false;
+    listening = false;
     $('count').textContent = `could not listen: ${err instanceof Error ? err.message : String(err)}`;
   }
 });

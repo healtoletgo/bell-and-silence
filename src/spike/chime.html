@@ -75,8 +75,8 @@
     <main>
       <h1>Chime test</h1>
       <p>
-        Play on the phone; listen on the laptop. Each chime carries 7 random bytes (as many as a join needs); the laptop
-        shows the ones it heard whole.
+        Play on one device, listen on another: phone to laptop, laptop to phone, or phone to phone. Each chime carries 7
+        random bytes (as many as a join needs); the listener shows the ones it heard whole.
       </p>
       <p>
         <label
@@ -87,13 +87,13 @@
           </select></label
         >
       </p>
-      <h2>Phone: play</h2>
+      <h2>Play</h2>
       <button id="play" type="button">Play</button><button id="repeat" type="button">Repeat every 5 s</button>
       <div>
         <label>Level <input id="vol" type="range" min="0.05" max="1" step="0.05" value="0.6"></label>
       </div>
       <p class="code" id="played"></p>
-      <h2>Laptop: listen</h2>
+      <h2>Listen</h2>
       <button id="listen" type="button">Listen</button>
       <div class="bar"><div id="meter"></div></div>
       <p id="count"></p>
