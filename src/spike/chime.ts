@@ -7,7 +7,7 @@ import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/mode
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 const grouped = (h: string): string => h.match(/.{1,4}/g)?.join(' ') ?? h;
-/** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s), over the Earth bowl */
+/** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s), over the Presence bowl */
 const voice = (): Voice =>
   $<HTMLSelectElement>('pace').value === 'slow' ? { ...VOICE, period: 0.35, ring: 0.3 } : VOICE;
 

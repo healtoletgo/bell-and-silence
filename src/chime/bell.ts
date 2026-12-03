@@ -1,27 +1,38 @@
-// The bell under a chime: the app's Earth bowl, tuned to D3 (the chimes are pentatonic on D), struck
+// The bell under a chime: one of the app's bowls, tuned within the chimes' scale (pentatonic on D), struck
 // once as the phrase opens and left to ring while the chimes carry the data over it.
 import { compile, renderAll } from '../engine/index.ts';
 import { BUILT_IN } from '../presets.ts';
 
-const D3 = 146.83;
 const LEAD_S = 0.1; // where chime() strikes its opening
+/** seconds after the bowl's strike that the chimes' opening comes */
+const ENTER_S = 0.8;
+/** the bowl (the app's medium one, which a phone's small speaker carries), and the note it is tuned to */
+export const BELL = { name: 'Presence', note: 263 }; // near its own 250 Hz, where its overtones fall between the chimes' notes
 
 /** the chime with the bell struck under its opening; `level` is the chimes' peak against the bell's */
-export function withBell(chime: Float32Array, rate: number, level = 0.12): Float32Array<ArrayBuffer> {
-  const earth = BUILT_IN.find((p) => p.bell.name === 'Earth') ?? BUILT_IN[0];
-  if (!earth) return Float32Array.from(chime);
-  const pitch = earth.bell.modes.reduce((lo, m) => Math.min(lo, m.frequencyHz), Infinity);
-  const tune = D3 / pitch;
+export function withBell(
+  chime: Float32Array,
+  rate: number,
+  level = 0.12,
+  name = BELL.name,
+  note = BELL.note,
+): Float32Array<ArrayBuffer> {
+  const bowl = BUILT_IN.find((p) => p.bell.name === name) ?? BUILT_IN[0];
+  if (!bowl) return Float32Array.from(chime);
+  const pitch = bowl.bell.modes.reduce((lo, m) => Math.min(lo, m.frequencyHz), Infinity);
+  const tune = note / pitch;
   const bell = {
-    ...earth.bell,
-    modes: earth.bell.modes.map((m) => ({ ...m, frequencyHz: m.frequencyHz * tune })),
+    ...bowl.bell,
+    modes: bowl.bell.modes.map((m) => ({ ...m, frequencyHz: m.frequencyHz * tune })),
   };
-  const [l, r] = renderAll(compile({ ...earth, bell, render: { maxSeconds: 9 } }, rate));
+  const [l, r] = renderAll(compile({ ...bowl, bell, render: { maxSeconds: 9 } }, rate));
+  // the bowl first; the chimes enter once it rings steadily, so its strike is not heard as theirs
   const lead = Math.round(rate * LEAD_S);
-  const out = new Float32Array(Math.max(chime.length, lead + (l?.length ?? 0)));
+  const enter = Math.round(rate * (ENTER_S - LEAD_S));
+  const out = new Float32Array(Math.max(enter + chime.length, lead + (l?.length ?? 0)));
   let peak = 0;
   for (const x of chime) peak = Math.max(peak, Math.abs(x));
-  for (let i = 0; i < chime.length; i++) out[i] = ((chime[i] ?? 0) / peak) * level;
+  for (let i = 0; i < chime.length; i++) out[enter + i] = ((chime[i] ?? 0) / peak) * level;
   const mono = Float32Array.from(l ?? [], (x, i) => (x + (r?.[i] ?? x)) / 2);
   let bp = 0;
   for (const x of mono) bp = Math.max(bp, Math.abs(x));
