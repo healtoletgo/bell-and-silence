@@ -1,9 +1,11 @@
-// A QR code drawn in the brand: rounded square modules and rounded eyes in the dark leaf's green on the
-// cloud, and the mark, in full colour, at its heart. The code is made at the highest correction
+// A QR code drawn in the brand: rounded square modules and rounded eyes in the dark leaf's green on
+// Day's surface, and the mark, in full colour, at its heart. The code is made at the highest correction
 // (H, 30%), so the mark may cover its centre; the round clearing is kept to about a fifteenth of its area.
 import { encode } from 'uqr';
-import { CLOUD, MARK } from '../mark.ts';
+import { MARK } from '../mark.ts';
 
+/** the ground: Day's surface (styles.css --surface), the sheet the code is shown on, in either theme */
+const GROUND = '#f3eee4';
 /** the modules' ink: the dark leaf, deep enough on the cloud for a camera */
 const INK = '#3f533a';
 /** the eyes: the three 7 × 7 squares in the corners a camera finds the code by */
@@ -50,7 +52,7 @@ export function qrSvg(text: string): string {
   const my = mid - (MARK.height * s) / 2;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">` +
-    `<rect width="${size}" height="${size}" rx="${border}" fill="${CLOUD}"/>` +
+    `<rect width="${size}" height="${size}" rx="${border}" fill="${GROUND}"/>` +
     `<path fill="${INK}" d="${dots}"/>${eyeMarks}` +
     `<g transform="translate(${mx} ${my}) scale(${s})">${MARK.shapes.replaceAll("'", '"')}</g></svg>`
   );

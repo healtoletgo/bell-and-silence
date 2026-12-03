@@ -2754,7 +2754,7 @@ body::before {
   width: min(240px, 72%);
   margin: 32px auto 8px;
   border-radius: 12px;
-  background: #fbf9f4;
+  background: #f3eee4;
 }
 .sheet.devices .dqr svg {
   display: block;
