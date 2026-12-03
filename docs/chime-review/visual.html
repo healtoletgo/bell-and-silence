@@ -28,6 +28,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
 main { max-width: 68rem; margin: 0 auto; padding: 48px 16px 96px; }
@@ -72,6 +73,10 @@ button.pill { border: 1px solid var(--line); }
 .sw { display: inline-flex; align-items: center; gap: 6px; font-family: var(--f-mono); font-size: 12px; }
 .sw i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
 .current { max-width: 36rem; }
+.ob-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.ob input[type=range] { accent-color: var(--accent); }
+.strip canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; display: block; }
 
 .findings { list-style: none; padding: 0; display: grid; gap: 12px; }
 .findings li { background: var(--surface); border-radius: 8px; padding: 12px 16px; max-width: none; }
@@ -229,7 +234,7 @@ const ring = g.createRadialGradient(cx, cy, R - w, cx, cy, R + w);
 ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ring.addColorStop(1, rgba(glowC, 0));</code></pre>
 
   <!-- ===================================================== 3. transition -->
-  <h2>3. After the last chime</h2>
+  <h2 id="after">3. After the last chime</h2>
   <p>The ensō does not hand over to a form. Once the phrase is heard, the whole ensō (stroke, brush and every dot) gathers in one breath
   into a single point of pale gold light at its centre, and that light is the next step. When the join is made, the other device's ensō
   gathers into the same light at the same moment: two screens, one dot. Separation of objects is an illusion. The two screens below are
@@ -275,9 +280,9 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
     (it knows its strikes; it has nothing to confirm). The listener, already listening, turns in the same time.</li>
     <li><b>Heard.</b> The listener's dots glow as each strike is read; on the last, all glow together and the ring glows once (as built, in
     gold). The microphone stops here.</li>
-    <li><b>Gathered: one breath.</b> The brush slows, and the whole ensō draws inward over 1.6 s, turning a little as it goes: the stroke, the
-    brush and the ten dots contract together toward the centre and become one point of pale gold light. Nothing is replaced; everything that
-    was drawn is now in the dot. The dot breathes slowly (a 3.2 s swell of its glow). By itself the dot means <i>heard</i>: it appears only when a phrase was.</li>
+    <li><b>Gathered: one breath.</b> The brush slows, and in 1.6 s the ensō becomes one body (One body, below: surface tension): the
+    stroke beads toward the dots, the beads run together, the ring flows inward into one drop of its own ink. Only then does the drop warm
+    and the pale gold light come out of it. Nothing is replaced, and nothing waits at the centre: everything that was drawn is now the dot. The dot breathes slowly (a 3.2 s swell of its glow). By itself the dot means <i>heard</i>: it appears only when a phrase was.</li>
     <li><b>The dot is the press (a browser only).</b> A browser must press to open the window to the other device (DESIGN.md, Devices), and the
     dot is that press: a 56 px target over it, titled <b>Sync</b> (its accessible name), no glyph, no code, no words. Pressed, the dot holds its
     breath, drawn in and bright and still, for as long as the exchange runs, which always ends (the window's 4 s per address, the call's 30 s).
@@ -304,16 +309,94 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
   hole, and a #join link made by someone else on your network). With key confirmation in the PAKE, nothing needs to be compared or typed by a person:
   the sound in the room is the shared secret. So the screen never shows a code, and the only human act is the browser's one press.</p>
 
+  <!-- ===================================================== 3b. one body -->
+  <h2 id="onebody">One body</h2>
+  <p>What the gathering has to look like: the open ring and its ten gold dots run together into <i>one</i> dot made of their own ink.
+  At no moment is there a dot waiting at the centre while the ring closes in on it; there is only ever one body, changing shape. Its size
+  is earned: the stroke's ink (its width along its length, thinner where it runs dry) and the dots' ink are added up, and the dot it all
+  becomes has that much ink. Only once it is one body does it warm, and the pale gold light come out of its edge.</p>
+  <p>Four ways of getting there, each drawn live from the same heard ensō. The strip under each is seven moments: heard, four steps of
+  the gathering, the body formed, and the body lit.</p>
+
+  <div class="cards ob-cards">
+    <article class="card ob" data-ob="tension">
+      <span class="label">A · recommended</span>
+      <h3>Surface tension</h3>
+      <p>The ink behaves like mercury: the stroke beads up toward the dots, the beads run along the ring into one another, and the ring pinches and flows inward until it is a single drop. Drawn as one field summed from the stroke and the dots, so wherever two bodies near each other they bridge and merge; nothing is ever drawn on top of anything else.</p>
+      <div class="pair">
+        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Surface tension, by day"></canvas></div>
+        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Surface tension, by night"></canvas></div>
+      </div>
+      <div class="controls">
+        <button type="button" class="pill obPlay" aria-pressed="true">Pause</button>
+        <input type="range" class="obT" min="0" max="3600" step="10" value="0" aria-label="Surface tension: time" style="flex:1;min-width:120px">
+      </div>
+      <div class="strip" role="img" aria-label="Surface tension: seven moments, heard to light"></div>
+      <p class="muted" style="font-size:13px">A field of every piece of ink (each adds its amount over distance squared), drawn where it passes one. Points of ink that meet keep their area, so the drop is exactly the ink that made it. About 230 sources on a 150 × 150 grid: a few milliseconds a frame.</p>
+    </article>
+    <article class="card ob" data-ob="retract">
+      <span class="label">B</span>
+      <h3>Ink drawn back into the brush</h3>
+      <p>The stroke runs back along its own path, from the dry tip toward the brush. Its tip pools as it goes and swallows each dot it passes; the ring tightens as it shortens, until the pooled tip reaches the brush and the brush itself is the drop.</p>
+      <div class="pair">
+        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Ink drawn back into the brush, by day"></canvas></div>
+        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Ink drawn back into the brush, by night"></canvas></div>
+      </div>
+      <div class="controls">
+        <button type="button" class="pill obPlay" aria-pressed="true">Pause</button>
+        <input type="range" class="obT" min="0" max="3600" step="10" value="0" aria-label="Ink drawn back into the brush: time" style="flex:1;min-width:120px">
+      </div>
+      <div class="strip" role="img" aria-label="Ink drawn back into the brush: seven moments, heard to light"></div>
+      <p class="muted" style="font-size:13px">The calligraphic reading: the brush takes its ink back. Ink is carried, not merged: the pooled tip holds what the stroke has given up and each dot it has taken. Cheap: the brush as built, and one disc.</p>
+    </article>
+    <article class="card ob" data-ob="bead">
+      <span class="label">C</span>
+      <h3>Beading</h3>
+      <p>The stroke breaks into beads at the dots (a stream breaking into drops), then neighbouring drops coalesce pair by pair, ten to five to three to two to one, each pair meeting further in, the last at the centre.</p>
+      <div class="pair">
+        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Beading, by day"></canvas></div>
+        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Beading, by night"></canvas></div>
+      </div>
+      <div class="controls">
+        <button type="button" class="pill obPlay" aria-pressed="true">Pause</button>
+        <input type="range" class="obT" min="0" max="3600" step="10" value="0" aria-label="Beading: time" style="flex:1;min-width:120px">
+      </div>
+      <div class="strip" role="img" aria-label="Beading: seven moments, heard to light"></div>
+      <p class="muted" style="font-size:13px">The most legible as a count: you can see ten become one. Each drop holds its dot and its share of the stroke; pairs meet as a field, so they merge, not overlap. Rhythmic, but it reads as steps more than as one breath.</p>
+    </article>
+    <article class="card ob" data-ob="collapse">
+      <span class="label">D</span>
+      <h3>Collapse</h3>
+      <p>The stroke closes into an even ring and the ring draws in while its band thickens to keep its ink, sinking the dots into it, until the band's inner edge meets the centre and the ring is a filled disc.</p>
+      <div class="pair">
+        <div class="pane day"><span class="tag">Day</span><canvas role="img" aria-label="Collapse, by day"></canvas></div>
+        <div class="pane night"><span class="tag">Night</span><canvas role="img" aria-label="Collapse, by night"></canvas></div>
+      </div>
+      <div class="controls">
+        <button type="button" class="pill obPlay" aria-pressed="true">Pause</button>
+        <input type="range" class="obT" min="0" max="3600" step="10" value="0" aria-label="Collapse: time" style="flex:1;min-width:120px">
+      </div>
+      <div class="strip" role="img" aria-label="Collapse: seven moments, heard to light"></div>
+      <p class="muted" style="font-size:13px">An iris closing: the calmest and the most geometric. Exact in area (a band's area is its circumference times its width). But it reads as a shape changing, less as bodies merging, and the dots are absorbed rather than joined.</p>
+    </article>
+  </div>
+  <p><b>Recommended: A, surface tension.</b> It is the only one in which every frame is visibly one substance and the dots and the stroke
+  truly run <i>into each other</i> (bridges form, beads flow, the drop is their sum), which is what you asked for; B is lovely as calligraphy
+  but carries the dots rather than merging them, C counts rather than breathes, and D is a shape closing. A is used from here on: the
+  listener's gathering, the player's "One", the QR code (its modules are the dots), and the <code>enso.ts</code> change.</p>
+
   <!-- ===================================================== 4. the QR code -->
-  <h2>4. Joining by sight: the QR code</h2>
+  <h2 id="qr">4. Joining by sight: the QR code</h2>
   <p>As built (<code>src/studio/qr.ts</code>, under the device list in Devices on a native): made by uqr at the highest correction (H),
   rounded square modules and rounded eyes in forest <code>#3f533a</code> on Day's surface <code>#f3eee4</code> in both themes (a camera reads
   dark on light best), a quiet border of 2 modules, and the mark in a round clearing at its centre. It works, but it speaks another language
   from the ensō: a square badge below a list. And a browser that knows no native device gets the one hint sentence on the page.</p>
   <p>The same code, in the ensō's language: the paper disc is the code's ground (the same sand in both themes, so by night it hangs like the
   moon), the gold brush turns round it once and lays the modules as it passes, as it lays the chime's marks. The modules are round dots in a
-  deep gold ink, the eyes stay square-cornered and solid, and the clearing at the heart holds this device's light, the same point of pale gold the
-  chime ends in. Scanned (the join made), the code, its paper and the stroke gather into that light in one breath, exactly as the listener's ensō does.
+  deep gold ink, the eyes stay square-cornered and solid, and the clearing at the heart is left empty: the light is not there yet, it is what
+  the code becomes. Scanned (the join made), the modules lift off the paper, warm to gold and run together with the stroke into one drop,
+  exactly as the listener's ensō does (One body); the paper, which is ground and not ink, fades; the drop, which holds far more ink than a
+  ring, condenses as it lights.
   The joins by sight and by sound end in the same dot.</p>
 
   <div class="current" style="max-width:44rem">
@@ -341,14 +424,14 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
   </ul>
 
   <!-- ===================================================== 5. one Devices screen -->
-  <h2>5. One Devices screen</h2>
+  <h2 id="devices">5. One Devices screen</h2>
   <p>Today these are four places in four languages: the device list (rows: icon, name, when last met), the QR code (a badge under it), Sync
   (a browser's press, in Home's ⋯), and Apple Health (a check in Home's ⋯). Discovery (Bonjour, a native finding the others) and sync
   itself are invisible: a native syncs by itself, a failed automatic sync is quiet, and you see only "last met". One screen can hold all of
   it in the ensō's language:</p>
   <ul>
-    <li><b>This device is the light at the centre,</b> the same point of pale gold the chime and the code gather into. On a native the join's
-    code is drawn round it, on its paper disc; in a browser the light is the Sync press, as after the chime.</li>
+    <li><b>This device is the light at the centre,</b> the same point of pale gold the chime and the code become. On a native the join's
+    code stands in its place, on its paper disc, and becomes it when scanned; in a browser the light is the Sync press, as after the chime.</li>
     <li><b>Your other devices are marks on the circle,</b> laid by the brush as it turns: <i>found on the network now</i> is a lit gold mark
     with a soft glow; <i>known but not here</i> is the faint mark (as a chime mark is before it is read). A device found that is not yours
     is a small muted mark with no name.</li>
@@ -526,19 +609,26 @@ private glow(x: number, y: number, r: number, c: readonly number[], a: number, a
 // hidden aria-live region that says "Heard." when a phrase is heard.</code></pre>
 
   <p>The transition can be drawn in <code>enso.ts</code> now and driven later by the join. It adds one input to <code>draw()</code> and no kind:
-  how far the ensō has gathered (0 to 1). Everything is drawn as it is, about the centre, at a radius and opacity scaled by it:</p>
-<pre><code>// 8. Gathering into one dot. m: 0 drawn as now, 1 one dot (eased by the caller: one breath, 1.6 s)
-const k = rm ? 1 : 1 - easeInOut(m) * 0.985;           // the radius, drawn in toward the centre
-const spin = rm ? 0 : easeInOut(m) * 0.6 * Math.PI;    // it turns a little as it gathers
-const over = rm ? 1 - m : 1 - ease((m - 0.55) / 0.45); // the ensō, fading as the dot takes its place
-//   draw the stroke and the dots as now, with R * k, W * k, head + spin and each d.angle + spin, alpha * over
-const lit = rm ? m : ease((m - 0.45) / 0.55);           // the dot
-const breath = rm ? 0.5 : 0.5 + 0.5 * Math.sin((2 * Math.PI * (now - this.gatheredAt)) / 3200);
-this.glow(cx, cy, W * (0.13 + 0.05 * breath), ink.glow, ink.glowA * (0.75 + 0.25 * breath) * lit, ink.add);
-//   and its core: the soft dot, ink.dot mixed half toward ink.glow, radius W * 0.034, at lit
-// Held (pressed, the exchange running): breath fixed at 1, the glow drawn in to W * 0.11 and brighter.
-// Refused: the core and glow mix toward ink.lost over 600 ms and fade over 1500 ms.
-// One: the shared moment's pulse, this.glow(cx, cy, W * (0.05 + 0.25 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5, ink.add), q over 1400 ms.</code></pre>
+  how far the ensō has gathered (0 to 1). The stroke and the dots are drawn as one field of ink, which beads, runs together and flows inward
+  into one drop made of all of it (One body, A). No light is drawn until it is one; then the light comes out of that body.</p>
+<pre><code>// 8. One body (surface tension). m: 0 the heard ensō, 1 one drop at the centre (the caller eases it over 1.6 s)
+// The ink, taken once as the gathering starts: the stroke in 220 pieces, each its ink (half its width times its length,
+// times how dark it is there, over PI), each knowing its nearest dot; each dot its radius squared. The drop is all of it:
+const rf = Math.sqrt(pieces.reduce((t, p) =&gt; t + p.q, 0) + dots.reduce((t, d) =&gt; t + d.q, 0));
+// Each frame, where each piece of ink is: drawn toward its dot (beading), the ring flowing in, turning a little
+const drift = easeInOut(clamp(m / 0.75)) * 0.85;
+const rho = R * (1 - easeInOut(clamp((m - 0.18) / 0.72)));
+const spin = 0.35 * Math.PI * easeInOut(m);
+//   piece at angle p.a + wrap(dot.a - p.a) * drift + spin, radius rho; each dot at d.a + spin, radius rho
+// Drawn as one field, never as shapes on top of one another: on a 150 x 150 grid over the ensō, each cell sums
+// q / (dx * dx + dy * dy) over the ink near it, and is ink where the sum passes 1 (soft from 0.8 to 1.25), coloured
+// from the stroke's gold toward the dots' by the dots' share. Points of ink that meet keep their area, so the drop is rf.
+// (For m &lt; 0.12 the ensō as drawn fades out over its own field, which lies in the same places.)
+// Only once it is one (m &gt; 0.9): the drop warms over 0.8 s, its colour from the merged ink toward pale gold, and the
+// light comes out of its edge: this.glow(cx, cy, rf * (1 + 1.5 * warm), ink.glow, ink.glowA * warm, ink.add), under it.
+// Held (pressed, the exchange running): the drop drawn in to rf * 0.92 and brighter. Refused: toward ink.lost, then out.
+// One: the shared pulse, this.glow(cx, cy, rf * (1.2 + 5 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5, ink.add), q over 1400 ms.
+// Still (reduced motion): no field; the ensō fades out as the lit drop fades in, in place.</code></pre>
   <p>In the page, the dot is a <code>&lt;button title="Sync"&gt;</code> of 56 px laid over the canvas's centre once the ensō has gathered
   (a browser only), with no glyph of its own; the canvas draws the light.</p>
 
@@ -1353,7 +1443,7 @@ function brush(g, cx, cy, R, U, head, trail, colour, alpha, now, stir, warm) {
       if (i === 0) g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     }
     for (let i = steps; i >= 0; i--) {
-      const p = i / steps, a = head - p * trail, r = R * (1 + wob(a, k + 1, p)) - width(p) / 2;
+      const p = i / steps, a = head - p * trail, r = Math.max(0, R * (1 + wob(a, k + 1, p)) - width(p) / 2);
       g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     }
     g.closePath();
@@ -1378,7 +1468,9 @@ function brush(g, cx, cy, R, U, head, trail, colour, alpha, now, stir, warm) {
  * style: 'built' | 'A'; theme: 'day' | 'night'. s.spin turns the whole (gathering)
  */
 function ensoFrame(g, cx, cy, R, s, style, theme, now) {
-  const U = R / 0.36;
+  // s.U: the bodies' own size, held while the ensō gathers so they crowd and merge; s.swell: 0..1, gathering
+  const U = s.U ?? R / 0.36;
+  const swell = s.swell ?? 0;
   const rm = motion.reduced;
   const shimmer = rm || !s.sounding ? 0 : s.warm * (0.5 + 0.5 * Math.sin(now / 420));
   let ink;
@@ -1415,7 +1507,7 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
       continue;
     }
     // the glow (none on the playing device: it knows its strikes)
-    if (!s.solid) {
+    if (!s.solid && swell === 0) {
       for (const t of times) {
         const q = (now - t) / 1100;
         if (q < 0 || q > 1) continue;
@@ -1428,7 +1520,7 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
     const dark = s.solid ? 1 : readNow ? ease((now - d.read) / 160) : 0;
     const flash = !s.solid && readNow ? 0.5 * (1 - ease((now - d.read) / 400)) : 0;
     const c = mix(mix(ink.dot, ink.glow, flash), ink.lost, lost);
-    const r = U * 0.021 * (rm ? 1 : ease((now - d.born) / 80)) * (1 - 0.25 * lost);
+    const r = U * 0.021 * (rm ? 1 : ease((now - d.born) / 80)) * (1 - 0.25 * lost) * (1 + 0.6 * swell);
     const al = (0.35 + 0.65 * dark) * (1 - 0.5 * lost) * a * (rm ? ease((now - d.born) / 200) : 1);
     const grad = g.createRadialGradient(x, y, 0, x, y, r * 1.3);
     grad.addColorStop(0, rgba(c, al));
@@ -1439,7 +1531,7 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
   // the ring glows once: the phrase heard
   if (style !== 'built') {
     const q = end && end.how === 'heard' ? (now - end.at) / 1400 : -1;
-    if (q >= 0 && q <= 1) annulus(g, cx, cy, R, U * 0.07, ink.glow, ink.glowA * 0.7 * Math.sin(Math.PI * q) * (s.fade ?? 1), ink.add);
+    if (q >= 0 && q <= 1 && swell === 0) annulus(g, cx, cy, R, U * 0.07, ink.glow, ink.glowA * 0.7 * Math.sin(Math.PI * q) * (s.fade ?? 1), ink.add);
   }
   return ink;
 }
@@ -1532,7 +1624,7 @@ const CAPTIONS = {
   Bowl: '<b>The bowl.</b> Both inks warm to gold. The player lays its own marks solid as it plays them; the listener lays faint ones, due.',
   'A strike read': '<b>A strike read.</b> The listener\'s dot goes gold and a pale gold glow blooms out of it. The player\'s marks do not glow: it has nothing to confirm.',
   Heard: '<b>Heard.</b> All the dots glow together and the ring glows once. The microphone stops; the brush slows.',
-  Gathered: '<b>Gathered.</b> In one breath the whole ensō, stroke, brush and dots, draws in to its centre and becomes one point of pale gold light. It breathes. In a browser, the light is the press (Sync); the app goes on by itself.',
+  Gathered: '<b>Gathered.</b> In one breath the ensō becomes one body: the stroke beads toward the dots, the beads run together, the ring flows in to one drop of its own ink. Then the drop warms and the light comes out of it. In a browser, the light is the press (Sync); the app goes on by itself.',
   Pressed: '<b>Pressed.</b> The press opens the window to the other device. The light holds its breath, drawn in and still, while the exchange runs.',
   One: '<b>One.</b> The join made, the player\'s ensō gathers in the same breath the listener\'s light takes: both screens arrive at the same dot at the same moment, pulse once together, and breathe in unison. One sentence each.',
   Devices: '<b>Devices.</b> The light dims away; the list holds both devices, this one first.',
@@ -1640,25 +1732,14 @@ function sbState(pl, who, τ) {
   return { head, trail, warm, stir: listener ? 0.15 + 0.1 * Math.sin(τ / 260) : 0.05, sounding, dots, end, fade, solid: !listener, noDry: cur === lastP };
 }
 
-/** the light the ensō gathers into */
-function light(g, cx, cy, U, ink, a, breath, held, greyT, pulseQ) {
-  if (a <= 0.002) return;
-  const c = mix(ink.glow, ink.lost, greyT);
-  // pale gold light; by day its core keeps more of the dot's gold, or it would not show on paper
-  const core = mix(mix(ink.dot, ink.glow, ink.add ? 0.5 : 0.15), ink.lost, greyT);
-  const r = held ? U * 0.11 : U * (0.13 + 0.05 * breath);
-  const ga = ink.glowA * (held ? 1 : 0.75 + 0.25 * breath) * a;
-  glow(g, cx, cy, r, c, ga, ink.add);
-  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, U * (0.05 + 0.25 * Math.sqrt(pulseQ)), c, ink.glowA * (1 - pulseQ) ** 1.5 * a, ink.add);
-  const rc = U * 0.034 * (held ? 0.9 : 1);
-  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, rc * 1.3);
-  grad.addColorStop(0, rgba(mix(core, ink.glow, held ? 0.4 : 0.2), a));
-  grad.addColorStop(0.7, rgba(core, a));
-  grad.addColorStop(1, rgba(core, 0));
-  g.fillStyle = grad;
-  g.fillRect(cx - rc * 1.3, cy - rc * 1.3, rc * 2.6, rc * 2.6);
-}
 
+const sbGeoms = new Map();
+/** the ink of an ensō (One body), kept while it does not change */
+function sbGeom(R, head, trail, angles) {
+  const k = `${R.toFixed(1)}|${head.toFixed(3)}|${trail.toFixed(3)}|${angles.map((a) => a.toFixed(2)).join(',')}`;
+  if (!sbGeoms.has(k)) { if (sbGeoms.size > 60) sbGeoms.clear(); sbGeoms.set(k, inkOf(R, head, trail, angles)); }
+  return sbGeoms.get(k);
+}
 function drawSide(cv, who, τ) {
   const pl = sb.plan;
   const sc = SCREEN[sb.theme];
@@ -1670,17 +1751,23 @@ function drawSide(cv, who, τ) {
   const cx = w / 2, cy = listener ? h * 0.38 : h * 0.42;
   const U = R / 0.36;
   const s = sbState(pl, who, τ);
-  // gathering: m 0 (the ensō as drawn) to 1 (one dot). The listener gathers once heard; the player once joined
+  // gathering: m 0 (the ensō as drawn) to 1 (one drop). The listener gathers once heard; the player once joined.
+  // One body (surface tension): the ensō's own ink runs together into one drop; nothing waits at the centre
   const g0 = listener ? pl.gather : pl.join ?? Infinity;
   const m = clamp((τ - g0) / BREATH);
-  const k = rm ? 1 : 1 - easeIO(m) * 0.985;
-  s.spin = rm ? 0 : easeIO(m) * 0.6 * Math.PI;
-  s.fade *= rm ? 1 - m : 1 - ease((m - 0.55) / 0.45);
-  if (s.fade > 0.002) ensoFrame(g, cx, cy, R * k, s, 'A', sb.theme, τ);
-  // the light
-  let lit = rm ? m : ease((m - 0.45) / 0.55);
+  const tk = { ...ink, theme: sb.theme };
+  const alive = s.dots.filter((d) => τ >= d.born && (d.gone === null || τ < d.gone) && (s.solid || (d.read !== null && τ >= d.read)));
+  const G = sbGeom(R, s.head, s.trail, alive.map((d) => d.angle));
+  if (listener) sb.rf = G.rf;
+  const rf = sb.rf ?? G.rf; // the same light on both screens: the listener's
+  if (m <= 0) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ);
+  else if (rm) { s.fade *= 1 - m; if (s.fade > 0.002) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ); }
+  else if (m < 1) drawTension(g, G, cx, cy, m, tk, τ, s.fade);
+  // the light: out of the one body, once it is one; warming over 0.8 s
+  let lit = rm ? m : smooth(0.9, 1, m);
   if (lit > 0) {
-    let breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * (τ - g0 - BREATH)) / SLOW);
+    const warm = rm ? 1 : ease((τ - g0 - BREATH) / 800);
+    let breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * Math.max(0, τ - g0 - BREATH - 800)) / SLOW);
     let held = false, greyT = 0, pulseQ = -1;
     if (pl.refused) {
       if (listener && τ >= pl.hold) held = true;
@@ -1694,10 +1781,10 @@ function drawSide(cv, who, τ) {
       }
       lit *= 1 - ease((τ - pl.fadeAt) / 900);
     }
-    // the same light on both screens: one size, whatever the screen
-    light(g, cx, cy, 185, ink, lit, breath, held, greyT, pulseQ);
+    // the player's drop, its own ink, settles to the listener's size as it lights: one dot on both screens
+    lightBody(g, cx, cy, G.rf + (rf - G.rf) * warm, ink, warm, { a: lit, breath, held, greyT, pulseQ });
     // the press: the light itself (a browser); its ripple as it is pressed
-    if (listener && pl.press !== null && !rm) ripple(g, cx, cy, 185 * 0.075, sc, (τ - pl.press) / 450);
+    if (listener && pl.press !== null && !rm) ripple(g, cx, cy, rf * 1.6, sc, (τ - pl.press) / 450);
   }
   if (!listener) {
     // Play, at the start, and again after a refusal
@@ -1859,6 +1946,36 @@ function drawCode(g, code, cx, cy, rd, laid, m, a, rm) {
   void R;
 }
 
+/**
+ * The code, gathered (One body): its modules lift off the paper, warm to gold and run together, with the stroke round it if it has
+ * one, into one drop. The paper is ground, not ink: it fades. Returns the drop's radius (all the code's ink: it condenses as it lights).
+ */
+function codeGather(g, code, cx, cy, rd, m, ink, a, ringG, n = 120) {
+  const k = 1 - easeIO(clamp((m - 0.08) / 0.82));
+  const spin = 0.35 * Math.PI * easeIO(m);
+  const side = ((rd * Math.SQRT2 * 0.985) / (code.n + 2 * QUIET)) * code.n, u = side / code.n;
+  const pa = a * (1 - ease(m / 0.45));
+  if (pa > 0.002) { g.beginPath(); g.arc(cx, cy, rd * (0.4 + 0.6 * k), 0, TAU); g.fillStyle = rgba(PAPER, pa); g.fill(); }
+  const src = [];
+  const q = (0.42 * u) ** 2;
+  const cs = Math.cos(spin), sn = Math.sin(spin);
+  const add = (x, y, qq, d) => { const X = x * k, Y = y * k; src.push({ x: cx + X * cs - Y * sn, y: cy + X * sn + Y * cs, q: qq, d }); };
+  for (const [x, y] of code.mods) add((x + 0.5) * u - side / 2, (y + 0.5) * u - side / 2, q, 1);
+  for (const [ex, ey] of code.eyes)
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++)
+      if (x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4)) add((ex + x + 0.5) * u - side / 2, (ey + y + 0.5) * u - side / 2, q, 1);
+  if (ringG) for (const t of ringG.samples) add(Math.cos(t.a) * ringG.R, Math.sin(t.a) * ringG.R, t.q, 0);
+  const Q = src.reduce((t, x) => t + x.q, 0);
+  const box = Math.max(rd, ringG ? ringG.R : 0) * 1.25;
+  field(g, src, cx - box, cy - box, 2 * box, ink.gold, mix(QINK, ink.dot, ease(m / 0.5)), a * clamp(m / 0.12), Math.sqrt(Q) * 1.4 * clamp((m - 0.3) / 0.5), n);
+  return Math.sqrt(Q);
+}
+/** the code's whole ink as one drop's radius, without drawing it */
+const codeInk = (code, rd, ringG) => {
+  const side = ((rd * Math.SQRT2 * 0.985) / (code.n + 2 * QUIET)) * code.n, u = side / code.n;
+  return Math.sqrt((code.mods.length + 3 * 33) * (0.42 * u) ** 2 + (ringG ? ringG.Qs : 0));
+};
+
 // the mock-up: laid, held, scanned (gathered into the light), and laid again with a new token
 const QL = 14000;
 const qr = { code: null, loop: -1, hold: false };
@@ -1866,6 +1983,7 @@ function qrFrame(now) {
   let τ = now % QL;
   const loop = Math.floor(now / QL);
   if (qr.hold) τ = 6000;
+  if (qr.at !== undefined) τ = qr.at;
   if (!qr.code || (!qr.hold && loop !== qr.loop)) { qr.code = codeOf(joinLink()); qr.loop = loop; }
   const rm = motion.reduced;
   for (const [id, theme] of [['qrDay', 'day'], ['qrNight', 'night']]) {
@@ -1881,18 +1999,29 @@ function qrFrame(now) {
     // the stroke round it: the brush lays the code as it turns, its dry tip at the top
     const head = -Math.PI / 2 + (rm ? FULL : Math.min(laid, FULL));
     const trail = rm ? FULL : Math.max(0.01, Math.min(laid, FULL));
-    const k = rm ? 1 : 1 - easeIO(m) * 0.985;
-    const s = { head, trail, warm: 0.85, stir: 0.05, sounding: false, dots: [], end: null, spin: rm ? 0 : easeIO(m) * 0.6 * Math.PI,
-      fade: appear * out * (rm ? 1 - m : 1 - ease((m - 0.55) / 0.45)) };
-    if (s.fade > 0.002) ensoFrame(g, cx, cy, R * k, s, 'A', theme, τ);
-    drawCode(g, qr.code, cx, cy, rd, laid, m, appear * out, rm);
-    // this device's light at the heart: on the paper (Day's rules) until the paper has gone
-    const onPaper = (rm ? 1 - m : 1 - ease((m - 0.3) / 0.5)) > 0.5;
-    const lk = onPaper ? pal('A', 'day') : ink;
-    const lit = (rm ? 1 : clamp(laid / 1.2)) * appear * out;
-    const breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * τ) / SLOW);
-    const pulseQ = rm ? -1 : (τ - 9000 - BREATH) / 1400;
-    light(g, cx, cy, w * 0.3, lk, lit, breath, false, 0, pulseQ);
+    const tk = { ...ink, theme };
+    const ringG = sbGeom(R, head, trail, []);
+    const std = obGeom(R, head, FULL).rf; // the light a chime's ensō of this size makes: every gathering ends in it
+    if (m <= 0 || (rm && m < 1)) {
+      // the code as laid; still (reduced motion), it fades as the light fades in
+      const f = appear * out * (rm ? 1 - m : 1);
+      const s = { head, trail, warm: 0.85, stir: 0.05, sounding: false, dots: [], end: null, fade: f };
+      if (f > 0.002) { ensoFrame(g, cx, cy, R, s, 'A', theme, τ); drawCode(g, qr.code, cx, cy, rd, laid, 0, f, rm); }
+    } else if (m < 1) {
+      // the hand-over: the drawn code fades as its field (the same modules, the same places) comes in
+      if (m < 0.12) {
+        const f = 1 - m / 0.12;
+        ensoFrame(g, cx, cy, R, { head, trail, warm: 0.85, stir: 0.05, sounding: false, dots: [], end: null, fade: f }, 'A', theme, τ);
+        drawCode(g, qr.code, cx, cy, rd, laid, 0, f, rm);
+      }
+      codeGather(g, qr.code, cx, cy, rd, m, tk, out, ringG);
+    }
+    // the light: only out of the one body; its drop condenses to the chime's light as it warms
+    const big = codeInk(qr.code, rd, ringG);
+    const warm = rm ? 1 : ease((τ - 9000 - BREATH) / 800);
+    const lit = (rm ? m : smooth(0.9, 1, m)) * out;
+    const breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * Math.max(0, τ - 9000 - BREATH - 800)) / SLOW);
+    if (lit > 0) lightBody(g, cx, cy, rm ? std : big + (std - big) * warm, ink, warm, { a: lit, breath, pulseQ: rm ? -1 : (τ - 9000 - BREATH - 800) / 1400 });
   }
 }
 
@@ -2011,12 +2140,23 @@ function dvDraw(cv, theme, τ) {
   const laid = rm ? TAU : relaid ? TAU * clamp((τ - T.relay) / TURN) : TAU * turn;
   const mCode = relaid ? 0 : clamp((τ - T.scanned) / BREATH);
   const codeA = (rm ? (relaid ? ease((τ - T.relay) / 600) : ease(τ / 600)) : 1) * (1 - err);
-  drawCode(g, dv.code, cx, cy, rd, laid, mCode, codeA, rm);
-  // this device's light (Day's rules on the paper)
-  const paperUp = codeA > 0.5 && mCode < 0.6;
-  const lk = paperUp ? pal('A', 'day') : ink;
+  const tk = { ...ink, theme };
+  const std = obGeom(R, -Math.PI / 2, FULL).rf;
+  if (mCode <= 0 || rm) {
+    drawCode(g, dv.code, cx, cy, rd, laid, 0, codeA * (rm ? 1 - mCode : 1), rm);
+  } else if (mCode < 1) {
+    if (mCode < 0.12) drawCode(g, dv.code, cx, cy, rd, laid, 0, codeA * (1 - mCode / 0.12), rm);
+    codeGather(g, dv.code, cx, cy, rd, mCode, tk, codeA, null, 96);
+  }
+  // this device's light: only once the code has become it (and not while a code is laid round it); greyed in an error
+  const lk = ink;
   const breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * τ) / SLOW);
-  light(g, cx, cy, U * 0.4, lk, 0.5 + 0.5 * (1 - err), breath, false, err * 0.6, rm ? -1 : (τ - T.scanned - BREATH) / 1400);
+  const big = codeInk(dv.code, rd, null);
+  const warm = rm ? 1 : ease((τ - T.scanned - BREATH) / 800);
+  const fromCode = (rm ? mCode : smooth(0.9, 1, mCode)) * (1 - ease((τ - (T.relay - 500)) / 500));
+  const inError = ease((τ - T.error - 600) / 900) * (1 - ease((τ - T.ok) / 600));
+  if (fromCode > 0) lightBody(g, cx, cy, big + (std - big) * warm, ink, warm, { a: fromCode, breath, pulseQ: rm ? -1 : (τ - T.scanned - BREATH - 800) / 1400 });
+  if (inError > 0) lightBody(g, cx, cy, std, ink, 1, { a: inError, breath: 0.5, greyT: 0.6 });
   // a sync: light out to the device and back; Health: out only
   const comet = (at, t0, t1, back) => {
     const q = clamp((τ - t0) / (t1 - t0));
@@ -2045,7 +2185,7 @@ function dvDraw(cv, theme, τ) {
     const ra = r.joined !== undefined ? ease((τ - r.joined - 100) / 500) : 1;
     g.globalAlpha = ra;
     // its mark, drawn as on the circle
-    if (r.me) light(g, 22, y, 70, lk === ink ? ink : ink, 1, 0.5, false, 0, -1);
+    if (r.me) lightBody(g, 22, y, 3.2, ink, 1, { a: 1, breath: 0.5 });
     else {
       const st = inErr ? 'faint' : r.health || r.joined !== undefined || found(r) ? 'lit' : 'faint';
       mark(g, 22, y, 230, ink, st, 1, -1);
@@ -2087,13 +2227,16 @@ dvSetPlaying(dv.playing);
   if (q.get('dv')) { dv.t = Number(q.get('dv')); dvSetPlaying(false); }
   if (q.get('health') === 'off') { dv.health = false; for (const b of document.querySelectorAll('#dvHealth button')) b.setAttribute('aria-pressed', String(b.dataset.h === 'off')); }
   if (q.get('qrhold')) qr.hold = true;
+  if (q.get('qrt')) qr.at = Number(q.get('qrt'));
 }
 function dvFrame(now) {
   if (dv.playing) { if (dv.last !== null) dv.t += Math.min(64, now - dv.last); if (dv.t >= DL) dv.t = 0; }
   dv.last = now;
   document.getElementById('dvT').value = String(Math.round(dv.t));
-  dvDraw(document.getElementById('dvDay'), 'day', dv.t);
-  dvDraw(document.getElementById('dvNight'), 'night', dv.t);
+  if (isShown(dvStage)) {
+    dvDraw(document.getElementById('dvDay'), 'day', dv.t);
+    dvDraw(document.getElementById('dvNight'), 'night', dv.t);
+  }
   const m = dvMomentAt(dv.t);
   if (m !== dvShown) {
     dvShown = m;
@@ -2103,8 +2246,340 @@ function dvFrame(now) {
   }
 }
 
+// ---------------------------------------------------------------- one body: the ink of the ring and its dots, run together
+const wrapA = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI; // to [-π, π)
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+/**
+ * The ink of an ensō as it stands: its stroke in pieces (each its amount of ink: half its width times its length, times how
+ * dark the ink is there, over π), its dots (each its radius squared), and the radius of the one drop all of it makes.
+ */
+function inkOf(R, head, trail, dotAngles) {
+  const U = R / 0.36;
+  const S = 220;
+  const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
+  const ds = (R * trail) / S;
+  const rd = U * 0.021;
+  const dots = dotAngles.map((a) => ({ a, q: rd * rd }));
+  const samples = [];
+  let Qs = 0;
+  for (let i = 0; i < S; i++) {
+    const p = (i + 0.5) / S, u = 1 - p;
+    // how dark the stroke is here: the brush's conic stops, its three layers together
+    const prof = u < 0.25 ? (0.3 * u) / 0.25 : u < 0.6 ? 0.3 + (0.45 * (u - 0.25)) / 0.35 : 0.75 + (0.25 * (u - 0.6)) / 0.4;
+    const al = 0.8 * prof, dark = 1 - (1 - al) * (1 - 0.35 * al) * (1 - 0.25 * al);
+    const q = ((width(p) / 2) * ds * (0.35 + 0.65 * dark)) / Math.PI;
+    const a = head - p * trail;
+    let near = 0, best = Infinity;
+    dots.forEach((d, j) => { const x = Math.abs(wrapA(d.a - a)); if (x < best) { best = x; near = j; } });
+    samples.push({ a, q, near });
+    Qs += q;
+  }
+  const Qd = dots.reduce((t, d) => t + d.q, 0);
+  return { R, U, head, trail, samples, dots, rd, Qs, Qd, rf: Math.sqrt(Qs + Qd) };
+}
+
+// the field: each source adds q / d²; drawn where the sum passes 1 (soft over 0.8..1.25), coloured by the dots' share
+const obOff = document.createElement('canvas');
+const obCtx = obOff.getContext('2d');
+const obImg = new Map();
+function field(g, src, x0, y0, size, cS, cD, alpha, reach = 0, n = 150) {
+  if (alpha <= 0.002) return;
+  const F = new Float32Array(n * n), Fd = new Float32Array(n * n);
+  const cell = size / n, e2 = cell * cell * 0.25;
+  for (const s of src) {
+    if (s.q <= 0) continue;
+    const cut = Math.max(Math.sqrt(s.q / 0.004), reach);
+    const gx0 = Math.max(0, Math.floor((s.x - cut - x0) / cell)), gx1 = Math.min(n - 1, Math.ceil((s.x + cut - x0) / cell));
+    const gy0 = Math.max(0, Math.floor((s.y - cut - y0) / cell)), gy1 = Math.min(n - 1, Math.ceil((s.y + cut - y0) / cell));
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const dy = y0 + (gy + 0.5) * cell - s.y;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const dx = x0 + (gx + 0.5) * cell - s.x;
+        const v = s.q / (dx * dx + dy * dy + e2);
+        const i = gy * n + gx;
+        F[i] += v;
+        Fd[i] += v * s.d;
+      }
+    }
+  }
+  if (obOff.width !== n) { obOff.width = n; obOff.height = n; }
+  let img = obImg.get(n);
+  if (!img) { img = obCtx.createImageData(n, n); obImg.set(n, img); }
+  const px = img.data;
+  for (let i = 0; i < n * n; i++) {
+    const f = F[i];
+    const a = smooth(0.8, 1.25, f);
+    const k = f > 0 ? Fd[i] / f : 0;
+    px[i * 4] = cS[0] + (cD[0] - cS[0]) * k;
+    px[i * 4 + 1] = cS[1] + (cD[1] - cS[1]) * k;
+    px[i * 4 + 2] = cS[2] + (cD[2] - cS[2]) * k;
+    px[i * 4 + 3] = 255 * a;
+  }
+  obCtx.putImageData(img, 0, 0);
+  g.save();
+  g.globalAlpha = alpha;
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(obOff, x0, y0, size, size);
+  g.restore();
+}
+
+/** the drop, once it is one body: its ink, warming (0..1) into light that comes out of its edge */
+function lightBody(g, cx, cy, rf, ink, warm, o = {}) {
+  const { a = 1, breath = 0.5, held = false, greyT = 0, pulseQ = -1 } = o;
+  if (a <= 0.002) return;
+  const glowC = mix(ink.glow, ink.lost, greyT);
+  const bodyC = mix(ink.gold, ink.dot, 0.45); // the ink as it merged: stroke and dots
+  const lightC = mix(ink.dot, ink.glow, ink.add ? 0.5 : 0.15);
+  const c = mix(mix(bodyC, lightC, warm), ink.lost, greyT);
+  const r = rf * (held ? 0.92 : 1 + 0.04 * breath * warm);
+  glow(g, cx, cy, r * (1 + (1.5 + 0.5 * breath) * warm), glowC, ink.glowA * warm * (held ? 1 : 0.75 + 0.25 * breath) * a, ink.add);
+  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, r * (1.2 + 5 * Math.sqrt(pulseQ)), glowC, ink.glowA * (1 - pulseQ) ** 1.5 * a, ink.add);
+  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.12);
+  grad.addColorStop(0, rgba(mix(c, ink.glow, (held ? 0.45 : 0.3) * warm), a));
+  grad.addColorStop(0.85, rgba(c, a));
+  grad.addColorStop(1, rgba(c, 0));
+  g.fillStyle = grad;
+  g.fillRect(cx - r * 1.12, cy - r * 1.12, r * 2.24, r * 2.24);
+}
+
+// A: surface tension. The stroke beads toward the dots while the ring flows in; one field, so every meeting merges
+function tensionSources(G, cx, cy, m) {
+  const drift = easeIO(clamp(m / 0.75)) * 0.85;
+  const rho = G.R * (1 - easeIO(clamp((m - 0.18) / 0.72)));
+  const spin = 0.35 * Math.PI * easeIO(m);
+  const src = [];
+  for (const s of G.samples) {
+    const a = s.a + wrapA(G.dots[s.near].a - s.a) * drift + spin;
+    src.push({ x: cx + Math.cos(a) * rho, y: cy + Math.sin(a) * rho, q: s.q, d: 0 });
+  }
+  for (const d of G.dots) src.push({ x: cx + Math.cos(d.a + spin) * rho, y: cy + Math.sin(d.a + spin) * rho, q: d.q, d: 1 });
+  return { src, reach: G.rf * 1.4 * clamp((m - 0.25) / 0.5) };
+}
+/** the ensō as one body at m (0 heard, 1 one drop at the centre): the recommended gathering */
+function drawTension(g, G, cx, cy, m, ink, now, alpha = 1) {
+  if (m < 0.12) {
+    // at first the ensō as it is drawn, handing over to its field (the same shapes, the same place)
+    const s = { head: G.head, trail: G.trail, warm: 1, stir: 0, sounding: false, dots: G.dots.map((d, j) => ({ j, born: -1e9, read: -1e9, gone: null, angle: d.a })), end: null, solid: true, fade: alpha * (1 - m / 0.12) };
+    ensoFrame(g, cx, cy, G.R, s, 'A', ink.theme, now);
+  }
+  const { src, reach } = tensionSources(G, cx, cy, m);
+  const box = G.R * 1.25;
+  field(g, src, cx - box, cy - box, box * 2, ink.gold, ink.dot, alpha * clamp(m / 0.12), reach);
+}
+
+// B: drawn back into the brush. The tail runs back along the stroke, pooling, taking each dot it passes
+function drawRetract(g, G, cx, cy, m, ink) {
+  const rr = easeIO(clamp(m / 0.82));
+  const trail = G.trail * (1 - rr);
+  const rho = G.R * (1 - easeIO(clamp((m - 0.3) / 0.62)));
+  const turn = 0.3 * Math.PI * easeIO(m);
+  const head = G.head + turn;
+  const done = smooth(0.88, 1, m);
+  const fade = 1 - done;
+  if (trail > 0.02 && rho > 0.5) brush(g, cx, cy, rho, G.U, head, trail, ink.gold, 0.8 * fade, 0, 0, 1);
+  // the pooled tip: what the stroke has given up, and the dots it has passed
+  let q = G.Qs * rr, qd = 0;
+  for (const d of G.dots) {
+    const behind = (((G.head - d.a) % TAU) + TAU) % TAU; // how far behind the brush it lies
+    if (behind > G.trail) { qd += d.q * ease(clamp(m / 0.15)); continue; } // in the gap, by the brush: the brush takes it
+    if (trail < behind) { qd += d.q; continue; }
+    const x = cx + Math.cos(d.a + turn) * rho, y = cy + Math.sin(d.a + turn) * rho;
+    const grad = g.createRadialGradient(x, y, 0, x, y, G.rd * 1.3);
+    grad.addColorStop(0, rgba(ink.dot, fade)); grad.addColorStop(0.7, rgba(ink.dot, fade)); grad.addColorStop(1, rgba(ink.dot, 0));
+    g.fillStyle = grad; g.fillRect(x - G.rd * 1.3, y - G.rd * 1.3, G.rd * 2.6, G.rd * 2.6);
+  }
+  const tipA = head - trail;
+  const rt = Math.sqrt(q + qd);
+  if (rt > 0.5) {
+    const x = cx + Math.cos(tipA) * rho, y = cy + Math.sin(tipA) * rho;
+    const c = mix(ink.gold, ink.dot, qd / (q + qd || 1));
+    const grad = g.createRadialGradient(x, y, 0, x, y, rt * 1.12);
+    grad.addColorStop(0, rgba(c, fade)); grad.addColorStop(0.85, rgba(c, fade)); grad.addColorStop(1, rgba(c, 0));
+    g.fillStyle = grad; g.fillRect(x - rt * 1.12, y - rt * 1.12, rt * 2.24, rt * 2.24);
+  }
+  if (done > 0) lightBody(g, cx, cy, G.rf, ink, 0, { a: done });
+}
+
+// C: beading. Drops at the dots, then pairs of neighbours coalescing, ten to one
+function beadRounds(G) {
+  if (G.rounds) return G.rounds;
+  const S0 = G.dots.map((d, j) => {
+    const q = d.q + G.samples.filter((s) => s.near === j).reduce((t, s) => t + s.q, 0);
+    return { a: d.a, q, d: d.q / q };
+  });
+  const states = [S0];
+  while (states[states.length - 1].length > 1) {
+    const S = states[states.length - 1];
+    const next = [];
+    for (let i = 0; i < S.length; i += 2) {
+      const pair = S.slice(i, i + 2);
+      const q = pair.reduce((t, b) => t + b.q, 0);
+      const x = pair.reduce((t, b) => t + Math.cos(b.a) * b.q, 0), y = pair.reduce((t, b) => t + Math.sin(b.a) * b.q, 0);
+      next.push({ a: Math.atan2(y, x), q, d: pair.reduce((t, b) => t + b.d * b.q, 0) / q });
+      for (const b of pair) b.parent = next.length - 1;
+    }
+    states.push(next);
+  }
+  G.rounds = states;
+  return states;
+}
+function drawBead(g, G, cx, cy, m, ink, now) {
+  const states = beadRounds(G);
+  const K = states.length - 1;
+  const box = G.R * 1.25;
+  const src = [];
+  if (m < 0.3) {
+    // the stream breaks into drops at the dots
+    const k = easeIO(m / 0.3);
+    for (const s of G.samples) { const a = s.a + wrapA(G.dots[s.near].a - s.a) * k; src.push({ x: cx + Math.cos(a) * G.R, y: cy + Math.sin(a) * G.R, q: s.q, d: 0 }); }
+    for (const d of G.dots) src.push({ x: cx + Math.cos(d.a) * G.R, y: cy + Math.sin(d.a) * G.R, q: d.q, d: 1 });
+  } else {
+    const t = clamp((m - 0.3) / 0.6) * K;
+    const k = Math.min(K - 1, Math.floor(t));
+    const q = easeIO(t - k);
+    const rhoOf = (i) => G.R * (1 - i / K) ** 1.15;
+    const at = (b, rho) => [cx + Math.cos(b.a) * rho, cy + Math.sin(b.a) * rho];
+    for (const b of states[k]) {
+      const [x0, y0] = at(b, rhoOf(k));
+      const p = states[k + 1][b.parent];
+      const [x1, y1] = at(p, rhoOf(k + 1));
+      src.push({ x: x0 + (x1 - x0) * q, y: y0 + (y1 - y0) * q, q: b.q, d: b.d });
+    }
+  }
+  if (m < 0.12) {
+    const s = { head: G.head, trail: G.trail, warm: 1, stir: 0, sounding: false, dots: G.dots.map((d, j) => ({ j, born: -1e9, read: -1e9, gone: null, angle: d.a })), end: null, solid: true, fade: 1 - m / 0.12 };
+    ensoFrame(g, cx, cy, G.R, s, 'A', ink.theme, now);
+  }
+  field(g, src, cx - box, cy - box, box * 2, ink.gold, ink.dot, clamp(m / 0.12), G.rf * 1.4 * clamp((m - 0.3) / 0.3));
+}
+
+// D: collapse. The ring closes, even, and draws in while its band thickens to keep its ink
+function drawCollapse(g, G, cx, cy, m, ink, now) {
+  const close = easeIO(clamp(m / 0.22));
+  if (close < 1) {
+    const s = { head: G.head, trail: G.trail + (TAU - G.trail) * close, warm: 1, stir: 0, sounding: false, dots: [], end: null, fade: 1 - close };
+    ensoFrame(g, cx, cy, G.R, s, 'A', ink.theme, now);
+  }
+  const rho = G.R + (G.rf / 2 - G.R) * easeIO(clamp((m - 0.12) / 0.8));
+  // the dots sink into the band as it widens past them; their ink joins it
+  let q = G.Qs, qd = 0;
+  const w0 = G.Qs / (2 * rho);
+  const sunk = (w) => clamp((w / 2 - G.rd * 0.3) / G.rd);
+  for (const d of G.dots) qd += d.q * sunk(w0);
+  q += qd;
+  const w = q / (2 * rho);
+  const inner = Math.max(0, rho - w / 2), outer = rho + w / 2;
+  const c = mix(ink.gold, ink.dot, qd / q);
+  g.beginPath(); g.arc(cx, cy, outer, 0, TAU);
+  if (inner > 0.3) g.arc(cx, cy, inner, TAU, 0, true);
+  g.fillStyle = rgba(c, close); g.fill('evenodd');
+  for (const d of G.dots) {
+    const a = 1 - sunk(w);
+    if (a <= 0) continue;
+    const x = cx + Math.cos(d.a) * rho, y = cy + Math.sin(d.a) * rho;
+    const grad = g.createRadialGradient(x, y, 0, x, y, G.rd * 1.3);
+    grad.addColorStop(0, rgba(ink.dot, a)); grad.addColorStop(0.7, rgba(ink.dot, a)); grad.addColorStop(1, rgba(ink.dot, 0));
+    g.fillStyle = grad; g.fillRect(x - G.rd * 1.3, y - G.rd * 1.3, G.rd * 2.6, G.rd * 2.6);
+  }
+}
+
+// the study: the same heard ensō for all four; 0.2 s held, 1.6 s gathering, 0.8 s warming, then breathing
+const OB_L = 3600, OB_G0 = 200, OB_W0 = OB_G0 + 1600;
+const OB_DRAW = { tension: drawTension, retract: drawRetract, bead: drawBead, collapse: drawCollapse };
+/** one frame of an approach at time t: gathering m, then the body warming into light */
+function obFrame1(g, key, cx, cy, R, theme, t) {
+  const ink = { ...pal('A', theme), theme };
+  const head = -Math.PI / 2 + TAU * 0.2, trail = FULL;
+  const G = obGeom(R, head, trail);
+  const rm = motion.reduced;
+  const m = clamp((t - OB_G0) / 1600);
+  const warm = ease((t - OB_W0) / 800);
+  const breath = 0.5 - 0.5 * Math.cos((TAU * Math.max(0, t - OB_W0 - 800)) / SLOW);
+  if (rm) {
+    // still: the ensō fades and the lit body fades in, in place
+    const s = { head, trail, warm: 1, stir: 0, sounding: false, dots: G.dots.map((d, j) => ({ j, born: -1e9, read: -1e9, gone: null, angle: d.a })), end: null, solid: true, fade: 1 - m };
+    ensoFrame(g, cx, cy, R, s, 'A', theme, 0);
+    lightBody(g, cx, cy, G.rf, ink, 1, { a: m });
+    return;
+  }
+  if (m < 1) OB_DRAW[key](g, G, cx, cy, m, ink, 0);
+  if (m >= 0.9) lightBody(g, cx, cy, G.rf, ink, warm, { a: smooth(0.9, 1, m), breath: warm >= 1 ? breath : 0.5 });
+}
+const obCache = new Map();
+function obGeom(R, head, trail) {
+  const k = `${R.toFixed(2)}|${head.toFixed(3)}|${trail.toFixed(3)}`;
+  if (!obCache.has(k)) {
+    if (obCache.size > 40) obCache.clear();
+    obCache.set(k, inkOf(R, head, trail, Array.from({ length: N }, (_, j) => -Math.PI / 2 + (j * TAU) / N)));
+  }
+  return obCache.get(k);
+}
+const obCards = [...document.querySelectorAll('.card.ob')].map((el) => {
+  const c = { el, key: el.dataset.ob, t: 0, playing: !motion.reduced, last: null, visible: true, stripFor: '' };
+  c.panes = [...el.querySelectorAll('.pair canvas')].map((cv, i) => ({ cv, theme: i === 0 ? 'day' : 'night' }));
+  c.btn = el.querySelector('.obPlay');
+  c.range = el.querySelector('.obT');
+  const setP = (on) => { c.playing = on; c.btn.textContent = on ? 'Pause' : 'Play'; c.btn.setAttribute('aria-pressed', String(on)); };
+  c.setP = setP;
+  c.btn.addEventListener('click', () => setP(!c.playing));
+  c.range.addEventListener('input', () => { c.t = Number(c.range.value); setP(false); });
+  const strip = el.querySelector('.strip');
+  c.strip = [OB_G0 - 100, OB_G0 + 320, OB_G0 + 640, OB_G0 + 960, OB_G0 + 1280, OB_W0, OB_L - 200].map((t) => {
+    const cv = document.createElement('canvas');
+    strip.append(cv);
+    return { cv, t };
+  });
+  setP(c.playing);
+  return c;
+});
+{
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get('ob')) for (const c of obCards) { c.t = Number(q.get('ob')); c.setP(false); }
+}
+const obIO = new IntersectionObserver((es) => { for (const e of es) { const c = obCards.find((c) => c.el === e.target); if (c) c.visible = e.isIntersecting; } });
+for (const c of obCards) obIO.observe(c.el);
+const pageNight = () => matchMedia('(prefers-color-scheme: dark)').matches;
+function obFrame(now) {
+  for (const c of obCards) {
+    if (c.playing) { if (c.last !== null) c.t += Math.min(64, now - c.last); if (c.t >= OB_L + 600) c.t = 0; }
+    c.last = now;
+    c.range.value = String(Math.round(Math.min(c.t, OB_L)));
+    if (!c.visible) continue;
+    const t = Math.min(c.t, OB_L);
+    for (const p of c.panes) { const { g, w } = fit(p.cv); if (w > 0) obFrame1(g, c.key, w / 2, w / 2, w * 0.36, p.theme, t); }
+    // the strip: drawn again only when its size, the theme or the motion setting changes
+    const theme = pageNight() ? 'night' : 'day';
+    const key = `${c.strip[0].cv.clientWidth}|${theme}|${motion.reduced}`;
+    if (key !== c.stripFor && c.strip[0].cv.clientWidth > 0) {
+      c.stripFor = key;
+      for (const f of c.strip) {
+        const { g, w } = fit(f.cv);
+        g.fillStyle = SCREEN[theme].bg === '#fbf9f4' ? '#fbf9f4' : SCREEN[theme].bg;
+        g.fillRect(0, 0, w, w);
+        obFrame1(g, c.key, w / 2, w / 2, w * 0.36, theme, f.t);
+      }
+    }
+  }
+}
+
+// only what is on screen is drawn (the gatherings are fields: not free)
+const shown = new Map();
+const shownIO = new IntersectionObserver((es) => { for (const e of es) shown.set(e.target, e.isIntersecting); });
+const [storyStage, dvStage] = document.querySelectorAll('.stage');
+const qrPair = document.querySelector('[data-qr]');
+for (const el of [storyStage, dvStage, qrPair]) shownIO.observe(el);
+const isShown = (el) => shown.get(el) !== false;
+{
+  // for a still picture of one part (a check): #go=<a heading's id>
+  const go = new URLSearchParams(location.hash.slice(1)).get('go');
+  const at = go && document.getElementById(go);
+  // what comes before it is set aside, so the part is at the top of the page
+  if (at) for (const el of [...document.querySelector('main').children]) { if (el === at) break; el.hidden = true; }
+}
 function frame(now) {
-  qrFrame(now);
+  obFrame(now);
+  if (isShown(qrPair)) qrFrame(now);
   dvFrame(now);
   drawMocks(now);
   if (sb.playing) {
@@ -2113,8 +2588,10 @@ function frame(now) {
   }
   sb.last = now;
   scrub.value = String(Math.round(sb.t));
-  drawSide(cvP, 'P', sb.t);
-  drawSide(cvL, 'L', sb.t);
+  if (isShown(storyStage)) {
+    drawSide(cvP, 'P', sb.t);
+    drawSide(cvL, 'L', sb.t);
+  }
   const m = momentAt(sb.t);
   if (m !== shownMoment) {
     shownMoment = m;
