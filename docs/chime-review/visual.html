@@ -1781,6 +1781,8 @@ function drawSide(cv, who, τ) {
       }
       lit *= 1 - ease((τ - pl.fadeAt) / 900);
     }
+    // the drop arrives: one pulse of light as it becomes one (unless another pulse is due)
+    if (pulseQ < 0 && !rm && !(pl.join !== undefined && τ >= pl.join && listener)) pulseQ = (τ - g0 - BREATH * 0.95) / 1400;
     // the player's drop, its own ink, settles to the listener's size as it lights: one dot on both screens
     lightBody(g, cx, cy, G.rf + (rf - G.rf) * warm, ink, warm, { a: lit, breath, held, greyT, pulseQ });
     // the press: the light itself (a browser); its ripple as it is pressed
@@ -1967,7 +1969,7 @@ function codeGather(g, code, cx, cy, rd, m, ink, a, ringG, n = 120) {
   if (ringG) for (const t of ringG.samples) add(Math.cos(t.a) * ringG.R, Math.sin(t.a) * ringG.R, t.q, 0);
   const Q = src.reduce((t, x) => t + x.q, 0);
   const box = Math.max(rd, ringG ? ringG.R : 0) * 1.25;
-  field(g, src, cx - box, cy - box, 2 * box, ink.gold, mix(QINK, ink.dot, ease(m / 0.5)), a * clamp(m / 0.12), Math.sqrt(Q) * 1.4 * clamp((m - 0.3) / 0.5), n);
+  field(g, src, cx - box, cy - box, 2 * box, ink.gold, mix(QINK, ink.dot, ease(m / 0.5)), a * clamp(m / 0.12), Math.sqrt(Q) * 1.4 * clamp((m - 0.3) / 0.5), n, { c: ink.glow, a: ink.glowA * 0.8 * a * clamp(m / 0.3), add: ink.add });
   return Math.sqrt(Q);
 }
 /** the code's whole ink as one drop's radius, without drawing it */
@@ -2021,7 +2023,7 @@ function qrFrame(now) {
     const warm = rm ? 1 : ease((τ - 9000 - BREATH) / 800);
     const lit = (rm ? m : smooth(0.9, 1, m)) * out;
     const breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * Math.max(0, τ - 9000 - BREATH - 800)) / SLOW);
-    if (lit > 0) lightBody(g, cx, cy, rm ? std : big + (std - big) * warm, ink, warm, { a: lit, breath, pulseQ: rm ? -1 : (τ - 9000 - BREATH - 800) / 1400 });
+    if (lit > 0) lightBody(g, cx, cy, rm ? std : big + (std - big) * warm, ink, warm, { a: lit, breath, pulseQ: rm ? -1 : (τ - 9000 - BREATH * 0.95) / 1400 });
   }
 }
 
@@ -2155,7 +2157,7 @@ function dvDraw(cv, theme, τ) {
   const warm = rm ? 1 : ease((τ - T.scanned - BREATH) / 800);
   const fromCode = (rm ? mCode : smooth(0.9, 1, mCode)) * (1 - ease((τ - (T.relay - 500)) / 500));
   const inError = ease((τ - T.error - 600) / 900) * (1 - ease((τ - T.ok) / 600));
-  if (fromCode > 0) lightBody(g, cx, cy, big + (std - big) * warm, ink, warm, { a: fromCode, breath, pulseQ: rm ? -1 : (τ - T.scanned - BREATH - 800) / 1400 });
+  if (fromCode > 0) lightBody(g, cx, cy, big + (std - big) * warm, ink, warm, { a: fromCode, breath, pulseQ: rm ? -1 : (τ - T.scanned - BREATH * 0.95) / 1400 });
   if (inError > 0) lightBody(g, cx, cy, std, ink, 1, { a: inError, breath: 0.5, greyT: 0.6 });
   // a sync: light out to the device and back; Health: out only
   const comet = (at, t0, t1, back) => {
@@ -2281,8 +2283,9 @@ function inkOf(R, head, trail, dotAngles) {
 // the field: each source adds q / d²; drawn where the sum passes 1 (soft over 0.8..1.25), coloured by the dots' share
 const obOff = document.createElement('canvas');
 const obCtx = obOff.getContext('2d');
-const obImg = new Map();
-function field(g, src, x0, y0, size, cS, cD, alpha, reach = 0, n = 150) {
+const obImg = new Map(), obImgH = new Map();
+/** halo: { c, a, add }: the ink's own glow, a soft fringe that follows every piece as it moves and merges */
+function field(g, src, x0, y0, size, cS, cD, alpha, reach = 0, n = 150, halo = null) {
   if (alpha <= 0.002) return;
   const F = new Float32Array(n * n), Fd = new Float32Array(n * n);
   const cell = size / n, e2 = cell * cell * 0.25;
@@ -2303,6 +2306,24 @@ function field(g, src, x0, y0, size, cS, cD, alpha, reach = 0, n = 150) {
     }
   }
   if (obOff.width !== n) { obOff.width = n; obOff.height = n; }
+  if (halo && halo.a > 0.002) {
+    // the glow: where the field is weaker than the ink's edge, falling off as the field does
+    let hi = obImgH.get(n);
+    if (!hi) { hi = obCtx.createImageData(n, n); obImgH.set(n, hi); }
+    const hp = hi.data;
+    for (let i = 0; i < n * n; i++) {
+      hp[i * 4] = halo.c[0]; hp[i * 4 + 1] = halo.c[1]; hp[i * 4 + 2] = halo.c[2];
+      hp[i * 4 + 3] = 255 * smooth(0.3, 1, F[i]);
+    }
+    obCtx.putImageData(hi, 0, 0);
+    g.save();
+    g.globalAlpha = halo.a;
+    g.globalCompositeOperation = halo.add ? 'lighter' : 'source-over';
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(obOff, x0, y0, size, size);
+    g.restore();
+  }
   let img = obImg.get(n);
   if (!img) { img = obCtx.createImageData(n, n); obImg.set(n, img); }
   const px = img.data;
@@ -2333,8 +2354,8 @@ function lightBody(g, cx, cy, rf, ink, warm, o = {}) {
   const lightC = mix(ink.dot, ink.glow, ink.add ? 0.5 : 0.15);
   const c = mix(mix(bodyC, lightC, warm), ink.lost, greyT);
   const r = rf * (held ? 0.92 : 1 + 0.04 * breath * warm);
-  glow(g, cx, cy, r * (1 + (1.5 + 0.5 * breath) * warm), glowC, ink.glowA * warm * (held ? 1 : 0.75 + 0.25 * breath) * a, ink.add);
-  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, r * (1.2 + 5 * Math.sqrt(pulseQ)), glowC, ink.glowA * (1 - pulseQ) ** 1.5 * a, ink.add);
+  glow(g, cx, cy, r * (2.2 + (0.3 + 0.5 * breath) * warm), glowC, ink.glowA * (0.8 + 0.2 * warm) * (held ? 1 : 0.75 + 0.25 * breath) * a, ink.add);
+  if (pulseQ >= 0 && pulseQ <= 1) glow(g, cx, cy, r * (1.2 + 6 * Math.sqrt(pulseQ)), glowC, Math.min(1, ink.glowA * 1.4) * (1 - pulseQ) ** 1.5 * a, ink.add);
   const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.12);
   grad.addColorStop(0, rgba(mix(c, ink.glow, (held ? 0.45 : 0.3) * warm), a));
   grad.addColorStop(0.85, rgba(c, a));
@@ -2365,7 +2386,7 @@ function drawTension(g, G, cx, cy, m, ink, now, alpha = 1) {
   }
   const { src, reach } = tensionSources(G, cx, cy, m);
   const box = G.R * 1.25;
-  field(g, src, cx - box, cy - box, box * 2, ink.gold, ink.dot, alpha * clamp(m / 0.12), reach);
+  field(g, src, cx - box, cy - box, box * 2, ink.gold, ink.dot, alpha * clamp(m / 0.12), reach, 150, { c: ink.glow, a: ink.glowA * 0.8 * alpha, add: ink.add });
 }
 
 // B: drawn back into the brush. The tail runs back along the stroke, pooling, taking each dot it passes
@@ -2451,7 +2472,7 @@ function drawBead(g, G, cx, cy, m, ink, now) {
     const s = { head: G.head, trail: G.trail, warm: 1, stir: 0, sounding: false, dots: G.dots.map((d, j) => ({ j, born: -1e9, read: -1e9, gone: null, angle: d.a })), end: null, solid: true, fade: 1 - m / 0.12 };
     ensoFrame(g, cx, cy, G.R, s, 'A', ink.theme, now);
   }
-  field(g, src, cx - box, cy - box, box * 2, ink.gold, ink.dot, clamp(m / 0.12), G.rf * 1.4 * clamp((m - 0.3) / 0.3));
+  field(g, src, cx - box, cy - box, box * 2, ink.gold, ink.dot, clamp(m / 0.12), G.rf * 1.4 * clamp((m - 0.3) / 0.3), 150, { c: ink.glow, a: ink.glowA * 0.8, add: ink.add });
 }
 
 // D: collapse. The ring closes, even, and draws in while its band thickens to keep its ink
@@ -2504,7 +2525,7 @@ function obFrame1(g, key, cx, cy, R, theme, t) {
     return;
   }
   if (m < 1) OB_DRAW[key](g, G, cx, cy, m, ink, 0);
-  if (m >= 0.9) lightBody(g, cx, cy, G.rf, ink, warm, { a: smooth(0.9, 1, m), breath: warm >= 1 ? breath : 0.5 });
+  if (m >= 0.9) lightBody(g, cx, cy, G.rf, ink, warm, { a: smooth(0.9, 1, m), breath: warm >= 1 ? breath : 0.5, pulseQ: (t - OB_G0 - 1600 * 0.95) / 1400 });
 }
 const obCache = new Map();
 function obGeom(R, head, trail) {
