@@ -20,11 +20,13 @@
     "ios": "node scripts/ios.ts",
     "desktop": "node scripts/desktop.ts",
     "package": "node scripts/package.ts",
+    "release": "node scripts/release.ts",
     "icons": "node scripts/icons.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@capacitor/cli": "9.0.0",
+    "@googleapis/androidpublisher": "^42.3.1",
     "@types/node": "26.6.11",
     "electron": "45.5.0",
     "electron-builder": "26.18.0",

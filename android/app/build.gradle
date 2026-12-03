@@ -8,13 +8,16 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "io.github.shawnvincent.bellsilence"
+    namespace = "com.healtoletgo.bellsilence"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.shawnvincent.bellsilence"
+        applicationId "com.healtoletgo.bellsilence"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // the version comes from scripts/version.ts (package.json and the commit count) when packaged;
+        // these are placeholders for builds made in Android Studio
+        versionCode Integer.parseInt((project.findProperty('versionCode') ?: '1').toString())
+        versionName project.findProperty('versionName') ?: '1.0'
+
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +25,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // the upload key, given by `npm run package android` from ~/.config/healtoletgo/stores.json;
+    // without it the release bundle is unsigned (and Play refuses it)
+    if (project.hasProperty('keystoreFile')) {
+        signingConfigs {
+            release {
+                storeFile file(project.property('keystoreFile'))
+                storePassword project.property('keystorePassword')
+                keyAlias project.property('keyAlias')
+                keyPassword project.property('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (project.hasProperty('keystoreFile')) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

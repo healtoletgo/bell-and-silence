@@ -1,0 +1,25 @@
+// The app's version, from one source for every platform: the name people see is package.json's
+// `version`; the build number is the count of commits, so it always rises and names one commit.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+export interface Version {
+  /** what people see: 0.4.0 (iOS CFBundleShortVersionString, Android versionName) */
+  name: string;
+  /** what the stores order by: the commit count (iOS CFBundleVersion, Android versionCode) */
+  build: number;
+}
+
+const git = (...args: string[]): string => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+
+export function version(): Version {
+  const { version: name } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { version: string };
+  // a shallow clone counts only the commits it has
+  if (git('rev-parse', '--is-shallow-repository') === 'true')
+    throw new Error('version: a shallow clone (git fetch --unshallow)');
+  return { name, build: Number(git('rev-list', '--count', 'HEAD')) };
+}

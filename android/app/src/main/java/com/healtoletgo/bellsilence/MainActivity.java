@@ -1,4 +1,4 @@
-package io.github.shawnvincent.bellsilence;
+package com.healtoletgo.bellsilence;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

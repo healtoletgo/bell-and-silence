@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 import { CLOUD } from './src/mark.ts';
 
 const config: CapacitorConfig = {
-  appId: 'io.github.shawnvincent.bellsilence',
+  appId: 'com.healtoletgo.bellsilence',
   appName: 'Bell & Silence',
   webDir: 'dist/site',
   backgroundColor: CLOUD,

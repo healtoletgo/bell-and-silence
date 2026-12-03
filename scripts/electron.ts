@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { version } from './version.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** Where the apps and installers are made. */
@@ -29,6 +30,7 @@ export async function electronBuild(args: string[]): Promise<void> {
   // (the part of its configuration used here, typed here)
   interface Config {
     appId: string;
+    buildVersion: string;
     productName: string;
     directories: { output: string };
     files: string[];
@@ -36,7 +38,9 @@ export async function electronBuild(args: string[]): Promise<void> {
     win: { target: { target: string; arch: string }[]; signAndEditExecutable: boolean; icon: string };
   }
   const config: Config = {
-    appId: 'io.github.shawnvincent.bellsilence',
+    appId: 'com.healtoletgo.bellsilence',
+    // the version's name is package.json's, which electron-builder reads; the build number is version.ts's
+    buildVersion: String(version().build),
     productName: 'Bell & Silence',
     directories: { output: OUT },
     files: ['dist/site/**/*', 'dist/desktop-main/**/*', '!node_modules/**/*', 'package.json'],

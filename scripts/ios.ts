@@ -6,12 +6,14 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { version } from './version.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** A warm run's budget, as the loop's: a minute. */
 const BUDGET_S = 60;
-const APP = 'io.github.shawnvincent.bellsilence';
+const APP = 'com.healtoletgo.bellsilence';
 const t0 = performance.now();
+const v = version();
 const run = (cmd: string, args: string[]): string =>
   execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28 });
 
@@ -56,6 +58,8 @@ execFileSync(
     'CODE_SIGN_IDENTITY=-',
     'CODE_SIGNING_REQUIRED=YES',
     'CODE_SIGNING_ALLOWED=YES',
+    `MARKETING_VERSION=${v.name}`,
+    `CURRENT_PROJECT_VERSION=${v.build}`,
     'build',
   ],
   { cwd: join(ROOT, 'ios/App'), stdio: 'inherit' },

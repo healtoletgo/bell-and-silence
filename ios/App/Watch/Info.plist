@@ -23,7 +23,7 @@
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
-	<string>io.github.shawnvincent.bellsilence</string>
+	<string>com.healtoletgo.bellsilence</string>
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>mindfulness</string>

@@ -1480,7 +1480,7 @@ review.
 
 ## The app on phones (2026-11-30)
 Capacitor 9 wraps the site (dist/site) as a native app for iOS (ios/) and Android (android/),
-id `io.github.shawnvincent.bellsilence`, configured in capacitor.config.ts (type-checked and
+id `com.healtoletgo.bellsilence` (was io.github.shawnvincent.bellsilence until 2026-12-02), configured in capacitor.config.ts (type-checked and
 linted with the rest). `npm run wrap` builds the site and copies it into both (`npm run ios` opens it
 on the simulators; see The npm commands); open ios/App/App.xcodeproj in Xcode or android/ in
 Android Studio to sign. The web app is the
@@ -1696,7 +1696,7 @@ so it has its own name and icon, about 3 s); **ios** readies the iOS project, bu
 Simulator (signed ad hoc), installs and launches it on a paired iPhone and its Apple Watch. Both
 say their time against a one-minute budget. **wrap** readies the native projects (the site, the
 watch's built-in bells, Capacitor's sync; `wrap ios` or `wrap android` for one); it was `native`,
-an adjective in a noun's place, then `sync` (until the sync folder took that word, 2026-12-01). **package** makes every distributable: the desktop installers today.
+an adjective in a noun's place, then `sync` (until the sync folder took that word, 2026-12-01). **package** makes every distributable (desktop, ios, android; see Store releases).
 `ios` brings the Simulator forward. desktop.ts opens, package.ts packages; their shared steps are
 scripts/electron.ts, so there is one way to each. **build**,
 **dev**, **check** (with **typecheck**, **lint**, **test**), **format** and **icons** are unchanged.
@@ -1709,6 +1709,44 @@ scripts/electron.ts, so there is one way to each. **build**,
   Android archives are not packaged.
 Reviewed by orin before it was built, with its changes (sync for native; package for every
 distributable; desktop timed as ios is; these docs).
+
+# Store releases (2026-12-02)
+**package** `[desktop|ios|android]` makes every distributable into dist, or one: the desktop
+installers, the signed App Store build (dist/ios/export/App.ipa: an archive exported for App Store
+Connect, signed automatically by Xcode with an API key in place of a signed-in Xcode) and the
+signed Play build (dist/android/app-release.aab). **release** `[ios|android]` is package and the
+upload, nothing else: iOS to TestFlight with `asc` (the App Store Connect CLI, from Homebrew),
+Android to Play's internal testing track with Google's Play Developer API
+(@googleapis/androidpublisher). Review and the public are reached in the stores, not here. With no
+argument both mean every platform, as wrap does. release refuses uncommitted changes and says its
+time against the ten-minute budget.
+- **The version** has one source, scripts/version.ts: its name is package.json's `version`; the
+  build number is the commit count (`git rev-list --count HEAD`; a shallow clone is refused), so it
+  always rises and names one commit. ios, package (all three platforms) and release pass it in; the
+  projects' own 1.0 and 1 are placeholders for builds made in Xcode or Android Studio.
+- **The keys** live outside the repo in ~/.config/healtoletgo/stores.json (mode 600, shared by the
+  organisation's apps), read by scripts/stores.ts, which names each missing field and what to make:
+  `apple {team, keyId, issuer, keyFile}`, `google {serviceAccountFile, keystoreFile,
+  keystorePassword, keyAlias, keyPassword}`. Every path's name ends in File; the Gradle properties
+  have the JSON fields' names and come through the environment (never a command line).
+- Android builds with Android Studio's Java when JAVA_HOME is unset.
+- A rerun of one commit sends nothing new on either store. On Play, a release is a draft until the
+  app has first been published (Play's rule), and is rolled out by hand that once.
+- The app declares `ITSAppUsesNonExemptEncryption` false: its one cipher (Devices' AES-GCM) is the
+  system's own (WebCrypto), which Apple's export rules exempt. Shawn's to confirm in App Store Connect.
+- The desktop build carries the same build number (electron-builder's buildVersion).
+- `asc` stays the tool for account work (apps, TestFlight groups, metadata); release uses it only
+  to upload. Store listings and screenshots are not here yet.
+
+## Language check
+- Words: **release** (send to the stores' testers), new; **package** widened from the desktop to
+  every platform, as its word always said. Rejected: a second build path inside release.
+- File kinds: stores.json (keys, outside the repo).
+- Second paths removed: the version in the Xcode and Gradle projects (now placeholders).
+- Holes: closed: the iOS and Android archives. Open: listings and screenshots; Windows and macOS
+  signing.
+Reviewed by orin before it was built, with its changes (release is package plus the upload; no
+argument means every platform; one version helper used by ios too; paths named ...File).
 
 # Time: remembered and intended (2026-12-01)
 
