@@ -103,6 +103,8 @@ td.no { color: var(--muted); font-size: 13px; }
 .lanes { width: 100%; height: 150px; margin-top: 14px; }
 .scrub { display: grid; gap: 10px; margin-top: 12px; }
 .scrub input[type=range] { width: 100%; accent-color: var(--accent); }
+.landfig { margin: 16px 0 0; }
+.landfig canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
 .moments { display: flex; flex-wrap: wrap; gap: 6px; }
 .moments button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 32px; }
 .moments button.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -175,7 +177,8 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
     <a href="#library"><span>8</span>Toward a library</a>
     <a href="#across"><span>9</span>Across the app</a>
     <a href="#mark"><span>10</span>The mark, alive</a>
-    <a href="#check"><span>11</span>Language check</a>
+    <a href="#landscape"><span>11</span>The landscape</a>
+    <a href="#check"><span>12</span>Language check</a>
   </nav>
 
   <!-- ======================================================== 1 -->
@@ -464,7 +467,35 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   <p><b>What the still mark keeps.</b> An app icon cannot move, so the still mark is the resting frame at the middle of its swell, with no light: light is an event, and an icon is never one. The three shapes, their colours and the sun as a solid gilded disc stay exactly as src/mark.ts draws them; every behaviour starts from that frame and returns to it.</p>
 
   <!-- ======================================================== 11 -->
-  <h2 id="check"><span class="n">11</span>Language check</h2>
+  <h2 id="landscape"><span class="n">11</span>The landscape</h2>
+  <p>Rolling hills is the default scene (src/studio/scenes/hills.ts on circle.ts and sky.ts): a sky, the sun or the moon on its arc, the real stars, the sun's dotted path, and three hills that swell with the breath. Said in the language, every part is ink, light or the ground under them, and nothing moves unless something real does: the practice's clock, the breath, a bell. The scene below runs the whole circle, Day then Night, in under a minute; drag to scrub. A bell rings every twelve seconds and the breath runs at eight.</p>
+  <figure class="landfig"><canvas id="land" role="img" aria-label="The landscape"></canvas></figure>
+  <div class="scrub">
+    <div class="controls" style="justify-content:center">
+      <button type="button" class="pill" id="landPlay" aria-pressed="true">Pause</button>
+      <input type="range" id="landT" min="0" max="48000" step="10" value="0" aria-label="Where on the circle of the sun and the moon" style="flex:1;min-width:160px">
+    </div>
+    <p class="caption small muted" id="landNow" aria-live="off"></p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>In the language</th><th>How it moves (and what it mirrors)</th><th>Cost a frame</th></tr></thead>
+    <tbody>
+      <tr><td><b>Sky</b></td><td>The ground, not a thing: its colour is the circle's. Dawn and dusk are the sun's light, low and edgeless, laid on it.</td><td>Only with the practice's clock: day blue, then gold from well up, night from the top down (skyAt). A moon that is up lifts the night a little.</td><td>One linear gradient; one radial light when the sun is low</td></tr>
+      <tr><td><b>Sun</b></td><td>A body of gold ink that gives light: the mark's sun.</td><td>Across its arc with the clock, and nothing else (as the app has it: it does not swell). A bell: bloom and one wave from it.</td><td>The field, one body, in a small square round it (64 cells)</td></tr>
+      <tr><td><b>Bell</b></td><td>send, by sound: bloom and a wave.</td><td>One strike, one bloom and one wave. This replaces the three stroked arcs that copy each other (4.2 s) with the one wave every scene would share.</td><td>Two radial lights while it rings</td></tr>
+      <tr><td><b>Moon</b></td><td>The same place by night: ink with a given outline (its phase, from the date, as the leaves' outline is given), cooler, unwarmed. Its light is a halo.</td><td>Across its arc with the clock; its phase changes by the day, not in the practice.</td><td>Two path fills and one light</td></tr>
+      <tr><td><b>Stars</b></td><td>Lights whose ink is too far to see (the catalogue's places). Twinkling is glint.</td><td>Out as the sky darkens; glints from the seed. In the app each layer drifts at its own rate: parallax, a property of place.</td><td>One cached layer, drawn once; six glints</td></tr>
+      <tr><td><b>Cloud</b></td><td>Faint ink: a few bodies that gather and divide as they drift, conserved; laid at the start of a day and dried at its end.</td><td>With the wind, slowly, which nothing in the practice measures (below).</td><td>The field, five bodies, in a square round them (64 cells)</td></tr>
+      <tr><td><b>Hills</b></td><td>Ink with a given outline, three layers that do not merge, the far one fainter; the mark's leaves are the same kind.</td><td>They swell with the person's breath, the near hill most, the far least (as hills.ts does).</td><td>Three path fills</td></tr>
+      <tr><td><b>Sun's path</b></td><td>A row of faint bodies, laid ahead: where the sun will be (lay, faint: expected).</td><td>Still; the sun moves along it.</td><td>One path of 24 dots</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" id="landCost"></p>
+  <p><b>What the code has that the guide corrects.</b> The sky is not the theme's ground: the app gives it its own luminous palette, blended by the sun's height, and the guide keeps that (the sky is the circle's; the material sets the ink and how light lays on it). Only one body is up at a time, and a session draws only its half's: Day's sun or Night's moon. The sun never swells; the hills carry the breath. There are no clouds in the hills scene today (Earth has drifting cloud banks); the one here is a proposal. Shooting stars (one a nine-second slot) and the stars' drift “just to be seen moving” are decoration by the guide's first principle; the sky's turning with the night is not.</p>
+  <p><b>Reduced motion.</b> Nothing travels: the sun and moon hold their place for the circle and step between places as a cross-fade; the hills hold their middle; a bell is a bloom in place; glints and the cloud's drift stop.</p>
+
+  <!-- ======================================================== 12 -->
+  <h2 id="check"><span class="n">12</span>Language check</h2>
   <ul class="check">
     <li><b>Words, new, each one meaning, against DESIGN.md:</b>
       <ul>
@@ -483,6 +514,14 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
     <li><b>The mark:</b> its sun is a full body and its behaviours reuse the verbs and states (gather, divide, warm, swell, bloom, send and receive by sound and network, lean with attention while waiting, glad, turn, entrain and glint, grey, dry, settle); none needs a new word. Parting (divide, then the other's part dries) is the one ending where ink leaves the mark; it returns to the exact frame by settling. One form is new: a leaf is ink whose outline is given, drawn as a shape rather than as field bodies, and growing it is lay along its own outline. Whether that is a second form of ink (it does not merge) is for <b>orin</b>. Whether this device's light on Devices is the mark's sun is for <b>Shawn</b>.</li>
     <li><b>Curiosity (this round), for orin:</b> one new property, <b>attention</b> (a body's direction, drawn as a light within it); the alternative, a third form (light inside ink), was refused because it adds a kind where a property does. <b>lean</b> widens from one move to one verb with a direction and a width, absorbing <i>peek</i> (removed from the guide) and the review's <i>look, sniff, tilt, hop</i> (code words there; if they stay in visual.html they are second words for lean). <b>curious</b> names how a body waits, not a state or verb. <b>glad</b> (the review's <i>perk</i>) is a sentence, receive then bloom; it takes no verb slot, but two names for it (perk in the review's code, glad in its captions) is a second word: pick one. <b>Attention is light in ink that has not warmed</b> (the leader's blob, unlit): this bends principle 2 (light comes out of warmed ink); it is read as the body's own light, small and inward, and needs orin's ruling. <b>Heard</b> is a spiral, which is bloom staggered by 55 ms: stagger is timing, not a word.</li>
     <li><b>Unroll is not a word.</b> A body carrying events in time unrolls: that is divide along a path (a stroke is already a row of bodies, so divide into a row is its own form), and gathering back is gather, its exact inverse. Laying each event as a dot pinched off the head is divide too: no ink enters, so it is not lay, which keeps its one meaning (ink entering). Listening and sending now both begin round and unroll; the stroke that turned from nothing is gone, which closes a conservation leak the old listening tile had (ink appeared with no lay). The lanes and captions say “unroll” as a gloss for divide along a path; if orin wants one word on screen and in code, it is divide, and the gloss goes. <b>Mark:</b> the sun unrolls when listening, instead of a second stroke turning round it, because a second stroke would be a second body for one meaning and ink from nowhere; the cost is that the sun is not a disc while it listens, so the header, where it would be a smudge, stays still. For <b>orin</b>: whether a stroke's dots are laid (expected, faint, by the listener) or divided (pinched off, by the sender) is now decided by who knows the event; that split should be checked.</li>
+    <li><b>The landscape (section 11), for orin.</b> No new verb: the sun is a body, a bell is bloom and a wave, the hills and the moon are ink with a given outline, twinkling is glint, the path is faint bodies laid ahead. Five points need a ruling:
+      <ul>
+        <li><b>Stars are lights whose ink is too far to see.</b> That bends principle 2 (light never stands on its own). The reading that keeps it: the ink is there, below the field's threshold at that distance. If orin prefers, a star is a body too small to draw, and the language says so in the kernel (a body below one cell draws only its light).</li>
+        <li><b>Clouds are laid with no event behind them.</b> Principle 1 says nothing moves unless something real does; the practice measures no weather. Either weather gets its own sentence (the sky's time and wind, from the clock and the seed, like the stars' turning), or the cloud is cut. Earth's drifting cloud banks have the same question today.</li>
+        <li><b>The sky as ground.</b> The ground was a material's constant; here its colour follows the clock (the app's own sky palette, not the theme's). One word, ground, now with a value that changes: a parameter, or a second job?</li>
+        <li><b>The moon's phase as a given outline</b>, not shade, so shade keeps one meaning (the network's absence). Its dark part is the faint earthshine, ink at low weight.</li>
+        <li><b>Decoration in the code:</b> shooting stars (a nine-second slot) and the stars' drift “just to be seen moving” mirror nothing; the sky's turning with the night does. The bell's three stroked arcs become the one wave every scene shares (section 9's DRY list).</li>
+      </ul></li>
     <li><b>Dust is not a word.</b> A whole body that dries crumbles: divide into 20 to 40 grains (each its share of the ink, so ink is conserved), then each grain dries on its own seeded delay, the edges first. It is divide plus dry, used in dry, refused and unheard (finest there). Dry to faint keeps the plain fade, since dust is all or nothing; so does the mark's “Could not”. Reduced motion: the plain fade.</li>
     <li><b>Holes:</b> no verb for a measured amount (a file 40% sent): the stroke's reach could carry it, as it carries the listener's sense of time. A bloom of shade is possible and unused. No state for “working here, no one to wait for” (a long local job); it would be turn.</li>
     <li><b>Review:</b> this adds a language (two kinds, sixteen verbs, a sign) and proposes UI behaviour (the live mark). It needs an <code>orin</code> review before any of it is built, and the unification of section 9 needs orin's review and Shawn's decision before any code changes.</li>
@@ -1143,7 +1182,7 @@ const VERBS = [
       else src.push(body(ink, cx, cy, 2 * r0 * (1 + 0.04 * b * k), { warm: 0.6 + 0.4 * k }));
       paint(g, whole(w, h), ink, { under: m >= 1 ? [litLight(cx, cy, 2 * r0, k, b)] : [], ink: src });
     } },
-  { key: 'divide', mean: 'One body parts into several, sharing its ink: one has become many, or something has left. Along a path it unrolls: a round body drawn out by a brush into a stroke, its drop riding at the head, each event pinched off as a dot: a line of events in time.',
+  { key: 'divide', place: 'around, or along a path', mean: 'One body parts into several, sharing its ink: one has become many, or something has left. Along a path it unrolls: a round body drawn out by a brush into a stroke, its drop riding at the head, each event pinched off as a dot: a line of events in time.',
     ink: 'yes', light: 'no: light has no mass to share', still: 'The one fades as the parts fade in, in place.', L: 4400,
     draw(g, w, h, t, T, ink, rm) {
       const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, Q = (S * 0.11) ** 2, src = [];
@@ -1646,8 +1685,8 @@ function tile(parent, title, text, on, spec, label) {
     done.add(v.key);
   }
   const cell = (s) => s === 'yes' || s.startsWith('yes') ? `<td class="y">${s === 'yes' ? '✓' : '✓ ' + s.slice(3).replace(/^[ (:;]+|\)$/g, '')}</td>` : `<td class="no">${s.replace(/^no: /, '— ')}</td>`;
-  document.getElementById('verbTable').innerHTML = '<thead><tr><th>Verb</th><th>Ink</th><th>Light (and shade)</th><th>Still</th></tr></thead><tbody>'
-    + VERBS.map((v) => `<tr><td><b>${v.key}</b></td>${cell(v.ink)}${cell(v.light)}<td class="small">${v.still}</td></tr>`).join('') + '</tbody>';
+  document.getElementById('verbTable').innerHTML = '<thead><tr><th>Verb</th><th>Ink</th><th>Light (and shade)</th><th>Placement</th><th>Still</th></tr></thead><tbody>'
+    + VERBS.map((v) => `<tr><td><b>${v.key}</b></td>${cell(v.ink)}${cell(v.light)}<td class="small">${v.place ?? '—'}</td><td class="small">${v.still}</td></tr>`).join('') + '</tbody>';
 }
 {
   const box = document.getElementById('stateTiles');
@@ -1989,16 +2028,157 @@ seg('sySeed', (v) => { sy.own = v === 'own'; });
 if (page.reduced) for (const b of document.querySelectorAll('#setMotion button')) b.setAttribute('aria-pressed', String(b.dataset.v === 'reduced'));
 darkMQ.addEventListener('change', redrawStill);
 
+// ================================================================ the landscape: rolling hills (src/studio/scenes/hills.ts, circle.ts, sky.ts) in the language
+// The sky's palette and its blend by the sun's height are the app's (sky.ts skyAt); the bodies, the light and the bell are the language's.
+const LAND = { L: 48000, bell: 12000, bellAt: 3000, breath: 8000, grid: 64, step: 1 / 24 };
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const SKY_DAY = { sky1: hex('#3f7cc2'), sky2: hex('#b8d9f0'), hills: [hex('#86a56c'), hex('#62875a'), hex('#4a6d43')], sun: hex('#fff0c4') };
+const SKYC = { nTop: hex('#070a16'), nHor: hex('#18203a'), nHill: hex('#05070c'), gTop: hex('#3c3a66'), gHor: hex('#e59a62'), gHill: hex('#6a4a3c'), low: hex('#ef7f45'), silver: hex('#e4e9f2') };
+function skyAt(h) {
+  const d = smooth(0.15, 0.65, h), nTop = smooth(0.4, -0.14, h), n = smooth(0.1, -0.16, h), C = SKYC, D = SKY_DAY;
+  const blend = (N, Gd, Dy, night = n) => { const g = Math.max(0, 1 - d - night); return mix(mix(N, Gd, g / Math.max(1e-9, g + night)), Dy, d); };
+  return {
+    top: blend(C.nTop, mix(D.sky1, C.gTop, 0.7), D.sky1, nTop), horizon: blend(C.nHor, C.gHor, D.sky2),
+    hills: D.hills.map((c) => blend(mix(c, C.nHill, 0.75), mix(c, C.gHill, 0.35), c)),
+    glow: Math.max(0, 1 - d - n), stars: smooth(0.5, -0.1, h), lowSun: 1 - smooth(0.05, 0.45, h),
+  };
+}
+const ridgeY = (x, W, y0, amp, ph) => y0 + amp * Math.sin((x / W) * Math.PI * 1.6 + ph) + amp * 0.4 * Math.sin((x / W) * Math.PI * 3.3 + ph * 2);
+/** a body's height on its half of the circle (the sun 0..½, the moon ½..1): 1 at its top, 0 on the horizon, below 0 set */
+function arcAt(rise, at) { const u = (((at - rise) % 1) + 1) % 1; return { h: u <= 0.5 ? Math.sin(2 * Math.PI * u) : -Math.sin(2 * Math.PI * (u - 0.5)), u }; }
+const moonPhase = (t) => { const k = ((t - Date.UTC(2000, 0, 6, 18, 14)) / (29.530588853 * 864e5)) % 1; return k < 0 ? k + 1 : k; };
+const MOON_NOW = moonPhase(Date.now()); // tonight's, from the date: nothing is asked or sent
+/** the moon's lit part: an outline given, a half disc and the terminator's ellipse */
+function moonLit(g, x, y, r, phase) {
+  const wax = phase < 0.5, p = wax ? phase : 1 - phase, k = r * Math.cos(2 * Math.PI * p);
+  g.save(); g.translate(x, y); if (!wax) g.scale(-1, 1);
+  g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); g.ellipse(0, 0, Math.abs(k), r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+  g.restore();
+}
+const starLayers = new Map();
+function starLayer(w, h, horizon) {
+  const key = `${w}x${h}`;
+  if (starLayers.has(key)) return starLayers.get(key);
+  const dpr = Math.min(3, window.devicePixelRatio || 1), c = document.createElement('canvas');
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const rnd = mulberry32(SEED ^ 0x5157);
+  const stars = [];
+  for (let i = 0; i < 160; i++) {
+    const x = rnd() * w, y = rnd() ** 1.3 * horizon * 0.95, mag = rnd() ** 3, low = 1 - 0.6 * smooth(0.5, 1, y / horizon);
+    const tint = [[255, 244, 230], [228, 236, 255], [255, 236, 214]][Math.floor(rnd() * 3)];
+    g.fillStyle = rgba(tint, (0.35 + 0.65 * mag) * low); g.beginPath(); g.arc(x, y, 0.5 + 1.2 * mag, 0, TAU); g.fill();
+    stars.push({ x, y, mag });
+  }
+  const out = { c, glinting: stars.filter((s) => s.mag > 0.3).slice(0, 6) };
+  if (starLayers.size > 4) starLayers.clear();
+  starLayers.set(key, out);
+  return out;
+}
+/** one frame of the landscape at scene time t (ms; the circle is t / LAND.L) */
+function drawLand(g, w, h, t, ink, rm) {
+  const box = whole(w, h), horizon = h * 0.7, at = (t / LAND.L) % 1;
+  const exp = rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * t) / LAND.breath); // the breath being guided, 0 empty .. 1 full
+  const swell = exp * h;
+  const rx = Math.min(w * 0.42, 520), ry = Math.min(h * 0.42, 340), r = Math.max(5, Math.min(w, h) * 0.034), lift = ry * 0.92;
+  const ridge0 = (x) => ridgeY(x, w, horizon - 4, h * 0.035, 0.6);
+  const place = (rise) => { const { h: hh, u } = arcAt(rise, at); const x = u <= 0.5 ? w / 2 - rx * Math.cos(2 * Math.PI * u) : u < 0.75 ? w / 2 + rx : w / 2 - rx; return { x, y: ridge0(x) - hh * lift + (hh < 0 ? Math.min(1, -hh / 0.02) * r * 1.4 : 0), h: hh }; };
+  const sun = place(0), moon = place(0.5), day = at < 0.5;
+  const sky = skyAt(sun.h);
+  const moonLight = 0.12 + 0.3 * (1 - Math.cos(2 * Math.PI * MOON_NOW)) / 2;
+  const lifted = Math.max(0, moon.h) * moonLight * smooth(0.05, -0.2, sun.h);
+  // the sky: the ground, its colour the circle's; dusk and dawn are the low sun's light, with no edge
+  const sg = g.createLinearGradient(0, 0, 0, horizon);
+  sg.addColorStop(0, rgba(mix(sky.top, SKYC.silver, 0.07 * lifted), 1)); sg.addColorStop(1, rgba(mix(sky.horizon, SKYC.silver, 0.12 * lifted), 1));
+  g.fillStyle = sg; g.fillRect(0, 0, w, h);
+  const sunC = mix(ink.sun, SKYC.low, sky.lowSun);
+  if (sky.glow > 0.01) glow(g, sun.x, sun.y, Math.max(w, h) * 0.6, sunC, 0.45 * sky.glow, false);
+  // the stars: lights whose ink is too far to see; one cached layer, and a few glints
+  const out = sky.stars * (1 - 0.4 * lifted);
+  if (out > 0.01) {
+    const L = starLayer(w, h, horizon);
+    g.globalAlpha = out; g.drawImage(L.c, 0, 0, w, h); g.globalAlpha = 1;
+    if (!rm) L.glinting.forEach((st, i) => { const on = clamp((noise(SEED, 300 + i, t, 900 + 170 * i) - 0.5) / 0.35); if (on > 0) glow(g, st.x, st.y, 3 + 5 * st.mag, [255, 250, 236], 0.55 * on * out, true); });
+  }
+  // the half's path, dotted: faint bodies laid ahead, where its body will be
+  g.fillStyle = rgba(mix(sky.top, [245, 239, 226], 0.7), 0.6);
+  for (let i = 1; i < 24; i++) { const u = i / 24, x = w / 2 - rx * Math.cos(Math.PI * u), y = ridge0(x) - Math.sin(Math.PI * u) * lift; g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill(); }
+  // the moon by night: ink with a given outline (its phase), unwarmed; its light a halo
+  if (!day && moon.h > -0.05) {
+    glow(g, moon.x, moon.y, r * 9, SKYC.silver, 0.22 * moonLight, true);
+    g.fillStyle = 'rgba(150,165,190,0.16)'; g.beginPath(); g.arc(moon.x, moon.y, r, 0, TAU); g.fill();
+    moonLit(g, moon.x, moon.y, r, MOON_NOW); g.fillStyle = rgba(SKYC.silver, 1); g.fill();
+  }
+  // a bell: send by sound, from the body that is up: a bloom and one wave
+  const up = day ? sun : moon, sinceBell = (((t - LAND.bellAt) % LAND.bell) + LAND.bell) % LAND.bell;
+  const under = [], src = [], cloud = [];
+  if (up.h > -0.05) under.push(bloomLight(up.x, up.y, r, r * 5, sinceBell / 1100, rm), waveLight(up.x, up.y, Math.min(w, h) * 1.6, sinceBell / 1400, rm));
+  if (day && sun.h > -0.1) { under.push({ x: sun.x, y: sun.y, r: r * 3.2, a: 0.7 }); src.push(body(ink, sun.x, sun.y, r, { c: sunC, warm: 1 })); }
+  // a cloud: faint ink, laid as the day begins and dried as it ends; its parts gather and divide as it drifts
+  const cl = smooth(0.04, 0.1, at) * (1 - smooth(0.4, 0.47, at));
+  if (cl > 0.002) {
+    const cx = w * (0.12 + 0.75 * (rm ? 0.5 : at / 0.5)), cy = h * 0.24, cr = Math.min(w, h) * 0.05;
+    const cc = mix(sky.horizon, [255, 255, 255], 0.65);
+    for (let i = 0; i < 5; i++) {
+      const wob = rm ? 0 : (noise(SEED, 400 + i, t, 7000 + 900 * i) - 0.5) * 2;
+      cloud.push(body(ink, cx + (i - 2) * cr * (1.05 + 0.5 * wob), cy + (i % 2 ? -0.35 : 0.15) * cr + 0.2 * cr * wob, cr * (i === 2 ? 1.1 : 0.8), { c: cc, weight: 0.6 * cl }));
+    }
+  }
+  for (const l of under) lightOf(g, l, ink, box);
+  // each through the field in a small square round it (the sun and a cloud never meet: one is far behind the other)
+  if (src.length) { const S = r * 6; field(g, src, sun.x - S / 2, sun.y - S / 2, S, LAND.grid, ink); }
+  if (cloud.length) { const xs = cloud.map((b) => b.x), S = Math.max(...xs) - Math.min(...xs) + Math.min(w, h) * 0.3, mx = (Math.max(...xs) + Math.min(...xs)) / 2; field(g, cloud, mx - S / 2, cloud[2].y - S / 2, S, LAND.grid, ink); }
+  // the hills: ink with a given outline, three that do not merge; they swell with the breath, the near most
+  const hill = (lift, c, a) => { g.fillStyle = rgba(c, a); g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, lift(x)); g.lineTo(w, h); g.closePath(); g.fill(); };
+  const [far, mid, near] = sky.hills;
+  hill((x) => ridgeY(x, w, horizon - 4 - swell * 0.024, h * 0.035, 0.6), far, 1);
+  hill((x) => ridgeY(x, w, horizon + h * 0.08 - swell * 0.044, h * 0.03 * (1 + 0.5 * exp), 2.1), mid, 1);
+  hill((x) => ridgeY(x, w, horizon + h * 0.17 - swell * 0.068, h * 0.025 * (1 + 0.8 * exp), 4.0), near, 0.85);
+  return { at, day, sun, moon, exp };
+}
+const land = { t: 0, playing: !page.reduced, last: null, vis: true, ms: [] };
+new IntersectionObserver((es) => { for (const e of es) land.vis = e.isIntersecting; }, { rootMargin: '80px' }).observe(document.getElementById('land'));
+{
+  const r = document.getElementById('landT'); r.max = String(LAND.L);
+  r.addEventListener('input', () => { land.t = Number(r.value); landSetPlaying(false); });
+  document.getElementById('landPlay').addEventListener('click', () => landSetPlaying(!land.playing));
+}
+function landSetPlaying(on) { land.playing = on; const b = document.getElementById('landPlay'); b.textContent = on ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(on)); }
+landSetPlaying(land.playing);
+function landFrame(now) {
+  if (land.playing) { if (land.last !== null) land.t = (land.t + Math.min(64, now - land.last)) % LAND.L; }
+  land.last = now;
+  if (!land.vis) return;
+  document.getElementById('landT').value = String(Math.round(land.t));
+  const cv = document.getElementById('land'), { g, w, h } = fit(cv);
+  if (!g) return;
+  const ink = material(), rm = page.reduced, t0 = performance.now();
+  let st;
+  if (rm) {
+    // held: the circle in steps, each a cross-fade from the last
+    const S = LAND.step * LAND.L, k = Math.floor(land.t / S), f = smooth(0.8, 1, land.t / S - k);
+    st = drawLand(g, w, h, k * S, ink, true);
+    if (f > 0) { g.globalAlpha = f; drawLand(g, w, h, (k + 1) * S, ink, true); g.globalAlpha = 1; }
+  } else st = drawLand(g, w, h, land.t, ink, false);
+  land.ms.push(performance.now() - t0); if (land.ms.length > 60) land.ms.shift();
+  const mean = land.ms.reduce((a, b) => a + b, 0) / land.ms.length;
+  const body_ = st.day ? `the sun ${st.sun.h > 0 ? 'at ' + Math.round(st.sun.h * 100) + '% of its height' : 'under the hills'}` : `the moon ${st.moon.h > 0 ? 'at ' + Math.round(st.moon.h * 100) + '% of its height' : 'under the hills'}`;
+  document.getElementById('landNow').textContent = `${st.day ? 'Day' : 'Night'}: ${body_}; breathing ${page.reduced ? 'held at its middle' : Math.sin((TAU * land.t) / LAND.breath) > 0 ? 'in' : 'out'}.`;
+  document.getElementById('landCost').textContent = `This scene draws in ${mean.toFixed(1)} ms a frame on this device (the mean of the last ${land.ms.length}).`;
+  cv.setAttribute('aria-label', `The landscape. ${document.getElementById('landNow').textContent}`);
+}
+
 // ================================================================ the one loop
 function frame(now) {
   for (const d of demos) if (d.visible && !d.fixed) drawDemo(d, now);
   chFrame(now);
   syFrame(now);
+  landFrame(now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 // for a check: every drawing at one time, synchronously
-window.inkGuide = { drawAll(T, τ = ch.t) { for (const d of demos) drawDemo(d, d.fixed ? 0 : T); ch.t = τ; ch.playing = false; chFrame(0); sy.vis = true; syFrame(T); }, page, CH, ch };
+window.inkGuide = { drawAll(T, τ = ch.t) { for (const d of demos) drawDemo(d, d.fixed ? 0 : T); ch.t = τ; ch.playing = false; chFrame(0); sy.vis = true; syFrame(T); land.t = T % LAND.L; land.playing = false; land.vis = true; landFrame(0); }, page, CH, ch, land };
 </script>
 </body>
 </html>
