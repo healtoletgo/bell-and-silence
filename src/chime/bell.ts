@@ -1,30 +1,26 @@
 // The bell under a chime: one of the app's bowls, tuned within the chimes' scale (pentatonic on D), struck
 // once as the phrase opens and left to ring while the chimes carry the data over it.
-import { compile, renderAll } from '../engine/index.ts';
+import { compile, cxMag, renderAll } from '../engine/index.ts';
+import type { Bell } from '../engine/types.ts';
 import { BUILT_IN } from '../presets.ts';
 
 const LEAD_S = 0.1; // where chime() strikes its opening
 /** seconds after the bowl's strike that the chimes' opening comes */
 const ENTER_S = 0.8;
 /** the bowl (the app's medium one, which a phone's small speaker carries), and the note it is tuned to */
-export const BELL = { name: 'Presence', note: 263 }; // near its own 250 Hz, where its overtones fall between the chimes' notes
+export const BELL = { name: 'Presence', note: 246.94 }; // B3, near its own 250 Hz and in the chimes' key
 
 /** the chime with the bell struck under its opening; `level` is the chimes' peak against the bell's */
 export function withBell(
   chime: Float32Array,
   rate: number,
-  level = 0.12,
+  level = 0.08,
   name = BELL.name,
   note = BELL.note,
 ): Float32Array<ArrayBuffer> {
   const bowl = BUILT_IN.find((p) => p.bell.name === name) ?? BUILT_IN[0];
   if (!bowl) return Float32Array.from(chime);
-  const pitch = bowl.bell.modes.reduce((lo, m) => Math.min(lo, m.frequencyHz), Infinity);
-  const tune = note / pitch;
-  const bell = {
-    ...bowl.bell,
-    modes: bowl.bell.modes.map((m) => ({ ...m, frequencyHz: m.frequencyHz * tune })),
-  };
+  const bell = tuned(bowl.bell, note);
   const [l, r] = renderAll(compile({ ...bowl, bell, render: { maxSeconds: 9 } }, rate));
   // the bowl first; the chimes enter once it rings steadily, so its strike is not heard as theirs
   const lead = Math.round(rate * LEAD_S);
@@ -41,4 +37,22 @@ export function withBell(
   for (const x of out) all = Math.max(all, Math.abs(x));
   for (let i = 0; i < out.length; i++) out[i] = ((out[i] ?? 0) / all) * 0.9;
   return out;
+}
+
+function tuned(bell: Bell, note: number): Bell {
+  const pitch = bell.modes.reduce((lo, m) => Math.min(lo, m.frequencyHz), Infinity);
+  return { ...bell, modes: bell.modes.map((m) => ({ ...m, frequencyHz: (m.frequencyHz * note) / pitch })) };
+}
+
+/** the bowl's overtones loud enough to cover a chime (within 15 dB of its loudest), Hz: what the
+ *  chimes keep clear of (the voice's `clear`) */
+export function overtones(name = BELL.name, note = BELL.note): number[] {
+  const bowl = BUILT_IN.find((p) => p.bell.name === name) ?? BUILT_IN[0];
+  if (!bowl) return [];
+  const modes = tuned(bowl.bell, note).modes.map((m) => ({
+    f: m.frequencyHz,
+    level: Math.max(...m.channelCoefficients.map(cxMag)),
+  }));
+  const loudest = Math.max(...modes.map((m) => m.level));
+  return modes.filter((m) => m.level >= loudest * 10 ** (-15 / 20)).map((m) => m.f);
 }

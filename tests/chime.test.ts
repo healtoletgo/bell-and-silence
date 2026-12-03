@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { withBell } from '../src/chime/bell.ts';
+import { overtones, withBell } from '../src/chime/bell.ts';
 import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../src/chime/modem.ts';
 
 function hear(x: Float32Array, rate: number, v: Voice): Uint8Array[] {
@@ -40,12 +40,13 @@ test('a strike lost to silence is mended', () => {
 test('a chime over the bell is heard once, and the bell ringing on alone is not heard at all', () => {
   const rate = 48000;
   const p = crypto.getRandomValues(new Uint8Array(PAYLOAD_BYTES));
-  const c = withBell(chime(p, rate), rate);
+  const v: Voice = { ...VOICE, clear: overtones() };
+  const c = withBell(chime(p, rate, v), rate);
   const x = new Float32Array(c.length + rate);
   x.set(c, rate / 2);
-  const got = hear(x, rate, VOICE);
+  const got = hear(x, rate, v);
   assert.equal(got.length, 1);
   assert.deepEqual([...(got[0] ?? [])], [...p]);
   const alone = withBell(new Float32Array(rate), rate);
-  assert.equal(hear(alone, rate, VOICE).length, 0);
+  assert.equal(hear(alone, rate, v).length, 0);
 });

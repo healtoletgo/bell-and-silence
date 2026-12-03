@@ -20,18 +20,24 @@ export interface Voice {
   period: number;
   /** a note's ring, the time constant of its decay, in seconds */
   ring: number;
+  /** frequencies (Hz) the chimes keep clear of, such as a bowl's overtones ringing under them: a note
+   *  on one is not struck, and a note's partial on one is not listened for */
+  clear?: readonly number[];
 }
 export const VOICE: Voice = { notes: 6, parity: 4, period: 0.25, ring: 0.2 };
 export const PAYLOAD_BYTES = 7;
 
 const SEMIS = [0, 2, 4, 7, 9];
 const ROOT = 587.33; // D5
-const NOTES = Array.from({ length: 16 }, (_, i) => ROOT * 2 ** ((12 * Math.floor(i / 5) + (SEMIS[i % 5] ?? 0)) / 12));
+const SCALE = Array.from({ length: 16 }, (_, i) => ROOT * 2 ** ((12 * Math.floor(i / 5) + (SEMIS[i % 5] ?? 0)) / 12));
 const PARTIAL = 2.76;
 /** the share of a note that rings on quietly after its strike, and how long it rings */
 const TAIL = 0.12;
 const TAIL_RING = 0.8;
+/** the opening: D in each octave there is, struck together */
 const OPENING = [0, 5, 10, 15];
+/** how near (Hz) to a frequency to keep clear of is on it: about a band's width */
+const NEAR = 25;
 /** rows (of HOP_S) over which a band's floor is found */
 const FLOOR = 250;
 const HOP_S = 0.002;
@@ -44,8 +50,8 @@ function choose(n: number, k: number): number {
   for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
   return Math.round(r);
 }
-/** bits a strike of k notes carries */
-export const bitsOf = (k: number): number => Math.floor(Math.log2(choose(16, k)));
+/** bits a strike of k notes of n carries */
+export const bitsOf = (k: number, n = SCALE.length): number => Math.floor(Math.log2(choose(n, k)));
 
 /** the chord of rank r: k notes, by the combinatorial number system */
 function chordOf(r: number, k: number): number[] {
@@ -68,11 +74,22 @@ interface Plan {
   bits: number;
   data: number;
   strikes: number;
+  /** the notes struck, Hz: the scale, less any on a frequency kept clear of */
+  notes: number[];
+  /** whether each note's partial is listened for */
+  heed: boolean[];
+  /** the opening's notes, as indices into notes */
+  opening: number[];
 }
 function planOf(v: Voice): Plan {
-  const bits = bitsOf(v.notes);
+  const on = (f: number): boolean => (v.clear ?? []).some((c) => Math.abs(c - f) < NEAR);
+  const kept = SCALE.map((f, i) => [f, i] as const).filter(([f]) => !on(f));
+  const notes = kept.map(([f]) => f);
+  const heed = notes.map((f) => !on(f * PARTIAL));
+  const opening = kept.flatMap(([, i], j) => (OPENING.includes(i) ? [j] : []));
+  const bits = bitsOf(v.notes, notes.length);
   const data = Math.ceil((PAYLOAD_BYTES * 8) / bits);
-  return { field: new Field(bits), bits, data, strikes: data + v.parity };
+  return { field: new Field(bits), bits, data, strikes: data + v.parity, notes, heed, opening };
 }
 
 function symbolsOf(payload: Uint8Array, p: Plan): number[] {
@@ -121,7 +138,7 @@ export const lengthOf = (v: Voice): number => (planOf(v).strikes + 1) * v.period
 export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Float32Array<ArrayBuffer> {
   const p = planOf(v);
   const word = veiled(rsEncode(p.field, symbolsOf(payload, p), v.parity), p);
-  const strikes = [OPENING, ...word.map((s) => chordOf(s, v.notes))];
+  const strikes = [p.opening, ...word.map((s) => chordOf(s, v.notes))];
   const step = Math.round(rate * HOP_S) * Math.round(v.period / HOP_S);
   const lead = Math.round(rate * 0.1);
   const out = new Float32Array(lead + strikes.length * step + Math.round(rate * (5 * v.ring + 4 * TAIL_RING)));
@@ -175,7 +192,7 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
     const ring = last ? v.ring * 3 : v.ring;
     knock(at, 1);
     for (const [j, n] of [...chord].sort((x, y) => x - y).entries())
-      strike(at + j * strum, NOTES[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
+      strike(at + j * strum, p.notes[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
   }
   let peak = 0;
   for (const x of out) peak = Math.max(peak, Math.abs(x));
@@ -195,6 +212,9 @@ export class Listener {
   private readonly period: number;
   private readonly lead: number;
   private readonly fade: [number, number];
+  private readonly back: number;
+  /** notes in the voice's scale */
+  private readonly n: number;
   private buf = new Float32Array(0);
   private base = 0;
   private next = 0;
@@ -215,13 +235,17 @@ export class Listener {
       { length: this.win },
       (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (this.win - 1)),
     );
-    this.coeffs = [...NOTES, ...NOTES.map((f) => (f * PARTIAL < rate * 0.45 ? f * PARTIAL : f))].map(
-      (f) => 2 * Math.cos((2 * Math.PI * f) / rate),
-    );
+    this.n = this.plan.notes.length;
+    this.coeffs = [
+      ...this.plan.notes,
+      ...this.plan.notes.map((f) => (f * PARTIAL < rate * 0.45 ? f * PARTIAL : f)),
+    ].map((f) => 2 * Math.cos((2 * Math.PI * f) / rate));
     this.period = Math.round(v.period / HOP_S);
     this.lead = Math.round(LEAD_S / HOP_S);
     // how much of a strike's energy is left one period later, in each band
-    this.fade = [Math.exp((-2 * v.period) / v.ring), Math.exp((-2 * v.period) / (v.ring * 0.55))];
+    this.back = Math.ceil(WIN_S / HOP_S) + 1;
+    const dt = (this.lead + this.back) * HOP_S;
+    this.fade = [Math.exp((-2 * dt) / v.ring), Math.exp((-2 * dt) / (v.ring * 0.55))];
   }
 
   push(samples: Float32Array): void {
@@ -265,26 +289,33 @@ export class Listener {
   /** each note's share of what is new at the strike starting at row s: its fundamental's and its partial's */
   private scores(s: number): number[] | null {
     const now = this.rows[s + this.lead - this.rowBase];
-    const before = this.rows[s + this.lead - this.period - this.rowBase];
+    // just before the strike: the window that ends as it begins. A chime rises in a few ms; a bowl under
+    // it, even on the same note, barely changes in so short a time, so what rises is the chime alone
+    const before = this.rows[s + this.lead - this.back - this.rowBase];
     if (!now || !before) return null;
-    // what rings on for longer than a chime (a bowl under them) is the floor: the least each band held
-    // over the last half second; what is new is what rises over it
-    const floor = Float32Array.from(now);
-    for (let r = s + this.lead - FLOOR; r < s + this.lead; r++) {
+    // and what rings on for far longer than a chime (the bowl) is the floor: the least each band held
+    // over the last half second. Of what was over the floor, only a chime's share fades by the strike
+    const floor = Float32Array.from(before);
+    for (let r = s + this.lead - FLOOR; r < s + this.lead - this.back; r++) {
       const row = this.rows[r - this.rowBase];
-      if (row) for (let i = 0; i < 32; i++) floor[i] = Math.min(floor[i] ?? 0, row[i] ?? 0);
+      if (row) for (let i = 0; i < 2 * this.n; i++) floor[i] = Math.min(floor[i] ?? 0, row[i] ?? 0);
     }
-    const nov = Array.from({ length: 32 }, (_, i) => {
+    const n = this.n;
+    const nov = Array.from({ length: 2 * n }, (_, i) => {
       const f = floor[i] ?? 0;
-      return Math.max(0, (now[i] ?? 0) - f - ((before[i] ?? 0) - f) * (this.fade[i < 16 ? 0 : 1] ?? 0));
+      return Math.max(0, (now[i] ?? 0) - f - ((before[i] ?? 0) - f) * (this.fade[i < n ? 0 : 1] ?? 0));
     });
     let a = 1e-15;
     let b = 1e-15;
-    for (let i = 0; i < 16; i++) {
+    const heed = this.plan.heed;
+    for (let i = 0; i < n; i++) {
       a += nov[i] ?? 0;
-      b += nov[i + 16] ?? 0;
+      if (heed[i]) b += nov[i + n] ?? 0;
     }
-    return Array.from({ length: 16 }, (_, i) => (nov[i] ?? 0) / a + (nov[i + 16] ?? 0) / b);
+    // a note whose partial is not listened for is judged by its fundamental alone, counted twice
+    return Array.from({ length: n }, (_, i) =>
+      heed[i] ? (nov[i] ?? 0) / a + (nov[i + n] ?? 0) / b : (2 * (nov[i] ?? 0)) / a,
+    );
   }
 
   private look(): void {
@@ -295,7 +326,7 @@ export class Listener {
     // the opening: its four notes hold most of what is new; the phrase is read from where they hold most
     const openAt = (t: number): number => {
       const sc = this.scores(t);
-      return sc ? OPENING.reduce((u, n) => u + (sc[n] ?? 0), 0) : 0;
+      return sc ? this.plan.opening.reduce((u, o) => u + (sc[o] ?? 0), 0) : 0;
     };
     if (openAt(s0) < 1.2) return;
     let s = s0;

@@ -1,15 +1,17 @@
 // spike/chime: one device plays a chime carrying 7 random bytes (as many as a join needs); another listens and shows
 // what it heard, either way round. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
 // microphone, before Devices uses it.
-import { withBell } from '../chime/bell.ts';
+import { overtones, withBell } from '../chime/bell.ts';
 import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/modem.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+/** the voice over the bowl: clear of its overtones */
+const OVER_BOWL: Voice = { ...VOICE, clear: overtones() };
 const grouped = (h: string): string => h.match(/.{1,4}/g)?.join(' ') ?? h;
 /** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s), over the Presence bowl */
 const voice = (): Voice =>
-  $<HTMLSelectElement>('pace').value === 'slow' ? { ...VOICE, period: 0.35, ring: 0.3 } : VOICE;
+  $<HTMLSelectElement>('pace').value === 'slow' ? { ...OVER_BOWL, period: 0.35, ring: 0.3 } : OVER_BOWL;
 
 // ---------- play ----------
 let ctx: AudioContext | null = null;
