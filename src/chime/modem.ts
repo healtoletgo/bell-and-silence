@@ -44,7 +44,7 @@ export const SURE = 1.6;
 const BOWL_HOLD_S = 4;
 /** how surely the bowl must sound to count as heard, 0..1 */
 const BOWL_HEARD = 0.5;
-/** seconds a phrase heard is shown as the phrase, before others under way */
+/** seconds a phrase heard is still shown */
 const HELD_S = 3;
 /** Hz either side of each bowl overtone that the bowl is measured against */
 const BOWL_SIDE_HZ = 70;
@@ -54,8 +54,12 @@ const BOWL_LOW = 0.6;
 const BOWL_SPAN = 0.35;
 /** openings heard at once, at most: past it, the least likely is let go */
 const HEARINGS = 32;
-/** the share of a lost phrase's strikes heard surely for it to have been a phrase at all, not noise */
-const LIKELY = 1 / 3;
+/** a phrase is shown once this many of its strikes, and this share of them, are heard surely: before
+ *  that it may be noise */
+const CLEAR_STRIKES = 3;
+const CLEAR_SHARE = 0.6;
+/** seconds a phrase lost is still shown */
+const LOST_S = 1.5;
 /** rows (of HOP_S) over which a band's floor is found */
 const FLOOR = 250;
 const HOP_S = 0.002;
@@ -259,10 +263,9 @@ export class Listener {
   private bowlUntil = -1;
   /** every opening heard, each scored strike by strike as it comes; a false one does not hide a true */
   private hearings: Hearing[] = [];
-  private ended: Hearing | null = null;
-  /** the row the last phrase was heard at: it is shown a while after */
-  private heardAt = -Infinity;
-  private newest = 0;
+  /** the phrase shown, and the row it is shown until once it has ended */
+  private shown: Hearing | null = null;
+  private shownUntil = Infinity;
   private levelNow = 0;
   private bowlNow = 0;
   private bowlOn = 0;
@@ -299,8 +302,7 @@ export class Listener {
     this.fade = [Math.exp((-2 * dt) / v.ring), Math.exp((-2 * dt) / (v.ring * 0.55))];
   }
 
-  /** the phrase being heard: one just heard, for a few seconds; else the likeliest of those under way
-   *  (the most strikes heard surely); else the last to end */
+  /** the phrase being heard: shown once it is clearly one (CLEAR), and kept until a while after it ends */
   /** the microphone's level (RMS) */
   get level(): number {
     return this.levelNow;
@@ -311,18 +313,7 @@ export class Listener {
   }
 
   get phrase(): Phrase | null {
-    if (this.ended?.end === 'heard' && this.newest - this.heardAt < HELD_S / HOP_S)
-      return { at: this.ended.at, sure: this.ended.sure, end: 'heard' };
-    let best: Hearing | null = null;
-    let most = -1;
-    for (const h of this.hearings) {
-      const sure = h.sure.filter((x) => x >= SURE).length;
-      if (h.sure.length >= 2 && sure > most) {
-        best = h;
-        most = sure;
-      }
-    }
-    const p = best ?? this.ended;
+    const p = this.shown;
     return p ? { at: p.at, sure: p.sure, end: p.end } : null;
   }
 
@@ -427,7 +418,6 @@ export class Listener {
 
   private look(): void {
     const newest = this.rowBase + this.rows.length - 1;
-    this.newest = newest;
     const latest = this.rows[this.rows.length - 1];
     if (latest) this.measureBowl(latest);
     if (this.bowlNow >= BOWL_HEARD) this.bowlUntil = newest + Math.round(BOWL_HOLD_S / HOP_S);
@@ -449,6 +439,20 @@ export class Listener {
       }
     }
     for (const h of [...this.hearings]) this.hear(h, newest);
+    this.show(newest);
+  }
+
+  /** keep the phrase shown until a while after it ends; then show the next that is clearly a phrase */
+  private show(newest: number): void {
+    if (this.shown && newest < this.shownUntil) return;
+    const clear = (h: Hearing): number => {
+      const sure = h.sure.filter((x) => x >= SURE).length;
+      return sure >= CLEAR_STRIKES && sure >= CLEAR_SHARE * h.sure.length ? sure : -1;
+    };
+    let best: Hearing | null = null;
+    for (const h of this.hearings) if (clear(h) > (best ? clear(best) : -1)) best = h;
+    this.shown = best;
+    this.shownUntil = Infinity;
   }
 
   /** score each of a hearing's strikes whose window has come; at its last, decode it */
@@ -474,13 +478,11 @@ export class Listener {
     const payload = data ? payloadOf(data, this.plan) : null;
     this.hearings = this.hearings.filter((x) => x !== h);
     h.end = payload ? 'heard' : 'lost';
-    if (!payload) {
-      // lost: shown only if it was likely a phrase, not noise
-      if (h.sure.filter((x) => x >= SURE).length >= LIKELY * h.sure.length) this.ended = h;
-      return;
-    }
-    this.ended = h;
-    this.heardAt = newest;
+    if (h === this.shown) this.shownUntil = newest + (payload ? HELD_S : LOST_S) / HOP_S;
+    if (!payload) return;
+    // heard: shown, even if it had not yet looked clearly like one
+    this.shown = h;
+    this.shownUntil = newest + HELD_S / HOP_S;
     this.quietUntil = newest;
     this.hearings = [];
     this.heard(payload);
