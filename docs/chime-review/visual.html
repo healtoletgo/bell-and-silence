@@ -280,10 +280,16 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
     and only one side leads at a time: each strike is <i>sent</i>, a soft wave out of its mark and a spark of light leaving toward the other
     device, and each is <i>received</i>, the spark coming in from the listener's near edge and closing on the listener's mark as it is read.
     Sound is drawn as it goes, through the room: point to point. (The network, later, is drawn differently: rings.)</li>
-    <li><b>Heard.</b> The listener's dots glow as each strike is read; on the last, all glow together and the ring glows once (as built, in
-    gold). The microphone stops here. The player, played, now waits, and its waiting is alive: its ring draws taut (a few per cent smaller),
-    the brush tip holds a small light leaning toward the other device, and a faint glow round the ring breathes faster and faster (3.2 s
-    to 1.3 s a breath) while the listener is the one moving.</li>
+    <li><b>Heard.</b> The listener's dots glow as each strike is read. Then the meaning is found: the marks light in turn, the first to
+    the last (half a second round the ring), each a bloom and a lasting glow, the message understood from beginning to end, and the ring
+    glows once as the last one lights. The microphone stops here. The player, its phrase sent, gathers into a blob of its own ink (One body,
+    as the listener's will): the ring's shape meant <i>sending</i>, and it is no longer sending.</li>
+    <li><b>Waiting: curious.</b> While the listener gathers, lights and reaches back, the player's blob waits, and it is curious. A bright
+    highlight is its attention: it glances about, up, away, back toward the other device, and blinks. The body leans and stretches toward
+    where the answer will come from and settles back, sniffs (a quick bulge toward that edge, withdrawn), tilts like a head, holds its
+    breath, hops; every move leaves a small jelly ripple behind it. None of it loops: it is a script drawn from a seeded stream, irregular
+    in kind, direction and spacing, and it turns toward the other device more often and further as the answer nears. When the answer
+    starts coming in from the edges it goes still and leans in, attention fixed.</li>
     <li><b>Gathered: one breath.</b> The brush slows, and in 1.6 s the ensō becomes one body (One body, below: surface tension): the
     stroke beads toward the dots, the beads run together, the ring flows inward into one drop of its own ink. Only then does the drop warm
     and the pale gold light come out of it. Nothing is replaced, and nothing waits at the centre: everything that was drawn is now the dot. The dot breathes slowly (a 3.2 s swell of its glow). By itself the dot means <i>heard</i>: it appears only when a phrase was.</li>
@@ -292,9 +298,9 @@ ring.addColorStop(0, rgba(glowC, 0)); ring.addColorStop(0.5, rgba(glowC, a)); ri
     breath, drawn in and bright and still, for as long as the exchange runs, which always ends (the window's 4 s per address, the call's 30 s).
     In the iPhone or iPad app (<i>The app listens</i>) there is no window and no press: the dot holds its breath at once. Then it reaches
     back, over the network: a soft ring of light leaves the dot and runs off past every edge of its screen; a quarter of a second later,
-    light closes in from every edge of the player's screen onto its ensō, and its marks light up in answer, last to first, the call returned.</li>
-    <li><b>One.</b> Answered, the playing device's ensō gathers into its own dot (the same size and light as the listener's) and answers
-    over the network the same way: a ring out past its edges, then light closing in from the listener's edges onto its dot. That is the
+    light closes in from every edge of the player's screen onto its blob. It perks up as the light lands: it brightens, its attention turns to
+    the light, a little hop and a happy ripple run through it, and it settles round into its own light, the listener's size and colour.</li>
+    <li><b>One.</b> The playing device's new light answers over the network the same way: a ring out past its edges, then light closing in from the listener's edges onto its dot. That is the
     connection. Until now each light has breathed and pulsed on its own (3.2 s and 2.3 s, out of phase); now, over two breaths, the two
     rhythms pull into one, as coupled oscillators lock, and from then on they pulse together exactly. Locked, both shimmer: small glints kindle
     and go out round each light, the same glints in the same places at the same moments on both screens, because both draw them from the same
@@ -643,11 +649,20 @@ const spin = 0.35 * Math.PI * easeInOut(m);
 // Sound, point to point: as the player lays mark j it sends it (this.annulus(x, y, U * (0.025 + 0.11 * Math.sqrt(q)), ...),
 // q over 700 ms, and a spark toward the screen's edge nearest the other device); the listener, as it reads mark j, draws the spark
 // coming in from its near edge, closing on the mark over the last 260 ms before the read.
-// Waiting (the player, played, until the reach back lands): R * 0.95, a light at the brush tip, and a glow round the ring whose
-// breath runs from 3.2 s down to 1.3 s.
+// Heard (the listener): the meaning found, mark j lights at end.at + 55 * j (a bloom over 700 ms and a lasting glow, U * 0.085),
+// the first to the last; the ring's one glow starts as the last lights (end.at + 495). The gathering starts 1.2 s after end.at.
+// Sent (the player): 300 ms after its last strike its ensō gathers (One body) into a blob, 1.5 times the drop's radius while it waits.
+// Curious (the blob, until the reach back lands): a script drawn once from mulberry32(seed): events look, lean, sniff, tilt, hold, hop,
+// blink, each with a direction (toward the other device more often as it nears: p = 0.4 + 0.55 * k), an amount and a length, irregular
+// gaps. The outline is 72 points, r(θ) = r0 * (1 + lobes + jelly + wander): a lean shifts the body up to 0.5 r0 and stretches it that way;
+// a sniff is a narrow bulge (0.55 r0) in and out; a tilt is a lopsided pair of lobes; a hop lifts it 0.75 r0 with squash on landing;
+// every move's start and end leaves a damped ripple (n = 2, 3). The highlight (its attention) sits at 0.5 r0 toward the latest
+// direction, with a small noise flicker; a blink squashes it. As the answer comes in it stills (to a quarter), leans in, gaze fixed.
+// Perk (900 ms from the landing): brightens to the light's colour, a hop, a ripple (n = 3, 4), then settles round at the listener's rf;
+// lightBody takes over over the last 45%.
 // The network, a ring: out, this.annulus(cx, cy, rho, ...) with rho from the dot to past the farthest corner over 750 ms; in,
 // 220 ms after the other side's ring left its screen, a ring from past the corners closing onto this ensō (or dot) over 650 ms.
-// Legs: the listener's reach back (the press; or at once, in the app), and the player's answer once it has gathered. The answer's
+// Legs: the listener's reach back (the press; or at once, in the app), and the player's answer once it has settled into its light. The answer's
 // arrival is "connected" (conf) on both sides: the time the join's reply names, not each screen's own guess.
 // Coherence. Each light has its own breath until conf: phase = 2 * PI * (now - t0) / T + off (listener 3.2 s, player 2.3 s).
 // From conf both pull into one: mid = the two phases at conf, half way round the shorter arc; shared = mid + 2 * PI * (now - conf) / 2.6 s;
@@ -658,7 +673,8 @@ const spin = 0.35 * Math.PI * easeInOut(m);
 // to the nearest breath boundary: each device rounds its own conf to the 2.6 s grid of the other's stamp, so a skew under half
 // a breath reads as nothing, and the shimmer, being noise of the shared time, follows without drift.
 // Still (reduced motion): no sparks, no rings: the edges brighten softly and go (out), or brighten and settle on the light (in);
-// one steady breath; no shimmer.</code></pre>
+// the marks light in turn by fading in, in place; the gathering is a cross-fade to a still round blob; curiosity is a slow
+// brightening; one steady breath; no shimmer.</code></pre>
   <p>In the page, the dot is a <code>&lt;button title="Sync"&gt;</code> of 56 px laid over the canvas's centre once the ensō has gathered
   (a browser only), with no glyph of its own; the canvas draws the light.</p>
 
@@ -1519,7 +1535,7 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
     if (a <= 0) continue;
     const x = cx + Math.cos(d.angle + (s.spin ?? 0)) * R, y = cy + Math.sin(d.angle + (s.spin ?? 0)) * R;
     const lost = (end && end.how === 'lost' && now >= end.at ? ease((now - end.at) / 500) : 0) || (s.lostAt && now >= s.lostAt ? ease((now - s.lostAt) / 500) : 0);
-    const times = d.read === null || lost ? [] : end && end.how === 'heard' && now >= end.at ? [d.read, end.at] : [d.read];
+    const times = d.read === null || lost ? [] : end && end.how === 'heard' && now >= end.at && !s.noHeardGlow ? [d.read, end.at] : [d.read];
     if (style === 'built') {
       for (const t of times) {
         const q = (now - t) / 900;
@@ -1565,7 +1581,7 @@ function ensoFrame(g, cx, cy, R, s, style, theme, now) {
   }
   // the ring glows once: the phrase heard
   if (style !== 'built') {
-    const q = end && end.how === 'heard' ? (now - end.at) / 1400 : -1;
+    const q = end && end.how === 'heard' ? (now - end.at - (s.ringDelay ?? 0)) / 1400 : -1;
     if (q >= 0 && q <= 1 && swell === 0) annulus(g, cx, cy, R, U * 0.07, ink.glow, ink.glowA * 0.7 * Math.sin(Math.PI * q) * (s.fade ?? 1), ink.add);
   }
   return ink;
@@ -1623,6 +1639,8 @@ const CASES = {
 };
 const SB_ORIGIN = 1700;
 const BREATH = 1600; // gathering: one breath in
+const SPIRAL = 55; // heard: the marks light in turn, first to last, this far apart (0.5 s across ten)
+const PERK = 900; // answered: the blob perks up, ripples, and settles round
 const NET_OUT = 750, NET_GAP = 220, NET_IN = 650; // a network leg: the ring out, the wire, the ring in
 const T_L = 3200, T_P = 2300, T_ONE = 2600; // each light's own breath before they meet; their one breath after
 const ENTRAIN = 2 * T_ONE; // two breaths to lock
@@ -1634,21 +1652,22 @@ function plan(kind) {
   const last = ps[ps.length - 1];
   const rest = last.end.at; // heard: all glow together
   const t = { L: c.L, ps, rest, kind, refused: c.outcome === 'refused' };
-  t.gather = rest + 900; // the listener's ensō gathers into its dot
+  t.gather = rest + 1200; // the listener's ensō gathers into its dot (after the meaning is found: SPIRAL, then the ring's glow)
   t.dot = t.gather + BREATH;
+  t.pgather = last.beat + N * P + 300; // the player, its phrase sent, gathers into a blob (the ring's shape means sending)
+  t.pblob = t.pgather + BREATH; // ...and waits, curious
   t.press = c.press ? t.dot + 1200 : null; // the dot is the press (a browser)
   t.hold = c.press ? t.press : t.dot + 300; // the exchange runs: the dot holds its breath
   // the network, each leg a ring of light: out of the sender past its edges, then in from the receiver's edges
   t.reach = t.hold + (c.press ? 300 : 0); // the listener's leg out (NET_OUT long)
   t.back = t.reach + NET_OUT + NET_GAP + NET_IN; // ...landed on the player's ensō, which lights its marks back, last to first
+  t.pdot = t.back + PERK; // answered, the blob perks up and settles into its dot, the light (refused too: then the exchange fails)
   if (t.refused) {
-    t.fail = t.back + 1200;
+    t.fail = t.back + PERK + 300;
     t.textAt = t.fail + 300;
     t.replay = t.fail + 3000;
   } else {
-    t.join = t.back + 650; // the player gathers into its own dot
-    t.pdot = t.join + BREATH;
-    t.answer = t.pdot + 400; // the player's leg out: the answer
+    t.answer = t.pdot + 300; // the player's leg out: the answer
     t.conf = t.answer + NET_OUT + NET_GAP + NET_IN; // landed on the listener: connected. Two rhythms begin to lock
     t.one = t.conf + ENTRAIN; // locked: one breath, one pulse, one shimmer
     t.textAt = t.one + 200;
@@ -1659,21 +1678,23 @@ function plan(kind) {
   t.L = Math.max(c.L, (t.landAt ?? t.replay) + 2600);
   t.moments = [
     ['Play', 800], ['Bowl', last.bowl + 200], ['A strike read', last.dots[4].read + 200], ['Heard', rest + 300],
-    ['Gathered', t.dot + 200],
+    ['Gathered', t.dot + 200], ['Waiting', t.pblob + 1400],
     ...(c.press ? [['Pressed', t.press + 150]] : []),
     ...(t.refused ? [['Refused', t.textAt + 600]] : [['One', t.one + 300], ['Devices', t.listAt + 1200]]),
   ];
   if (kind === 'unheard') t.moments.splice(1, 0, ['Lost', ps[0].end.at + 300], ['Plays again', ps[1].bowl + 300]);
+  t.moments.sort((a, b) => a[1] - b[1]);
   return t;
 }
 const CAPTIONS = {
   Play: '<b>Play.</b> The one filled disc on the playing device. Pressed, it melts into the ensō as the bowl strikes.',
   Bowl: '<b>The bowl.</b> Both inks warm to gold. The player leads: it lays its own marks solid as it plays them; the listener lays faint ones, due.',
   'A strike read': '<b>A strike read.</b> Sent and received: a wave leaves the player\'s mark and a spark of light crosses to the listener, closing on its mark as the strike is read.',
-  Heard: '<b>Heard.</b> All the dots glow together and the ring glows once. The player, played, waits: its ring draws taut, its brush tip holds a light toward the listener, its breath quickens.',
+  Heard: '<b>Heard.</b> The meaning found: the listener\'s marks light in turn, the first to the last, and the ring glows once as the last lights. The player, its phrase sent, gathers into a blob: the ring\'s shape meant sending.',
+  Waiting: '<b>Waiting.</b> The player\'s blob is curious: its highlight glances about, it leans and sniffs toward the other device, tilts, holds its breath, hops, and jiggles after each move; more and more toward the listener as the answer nears.',
   Gathered: '<b>Gathered.</b> In one breath the ensō becomes one body: the stroke beads toward the dots, the beads run together, the ring flows in to one drop of its own ink. Then the drop warms and the light comes out of it. In a browser, the light is the press (Sync); the app goes on by itself.',
-  Pressed: '<b>Pressed.</b> The light draws in, then reaches back: a ring of light runs off its screen\'s edges, light closes in from the player\'s edges, and the player\'s marks light, last to first.',
-  One: '<b>One.</b> The player gathers into its own dot and answers with a ring of its own. Connected, the two rhythms lock over two breaths; then both pulse and shimmer as one. One sentence each.',
+  Pressed: '<b>Pressed.</b> The light draws in, then reaches back: a ring of light runs off its screen\'s edges. Light closes in from the player\'s edges; the blob goes still and leans in, then perks up as it lands: brighter, a hop, a happy ripple, and settles round into its light.',
+  One: '<b>One.</b> The player\'s new light answers with a ring of its own. Connected, the two rhythms lock over two breaths; then both pulse and shimmer as one. One sentence each.',
   Devices: '<b>Devices.</b> The light travels to its place: it settles beside the device just joined as its gold mark. This device keeps its own small light.',
   Lost: '<b>Lost.</b> The phrase was lost: its marks go to the muted colour and fade. No dot forms; nothing is said. The listener keeps turning.',
   'Plays again': '<b>Plays again.</b> The player chimes again 8 s after the last, while its token lives. This time it is heard.',
@@ -1876,6 +1897,22 @@ function dance(g, listener, τ, o) {
       if (!rm && q >= 0 && q <= 1) glow(g, x, y, U * (0.12 - 0.08 * q), ink.glow, ink.glowA * 0.7 * q, ink.add);
     }
   }
+  // heard: the meaning found. The marks light in turn, the first to the last, each a bloom and a lasting glow
+  if (listener) {
+    const ph = last;
+    if (ph.end.how === 'heard') {
+      const gone = 1 - smooth(0, 0.3, m);
+      for (const d of ph.dots) {
+        if (d.read === null) continue;
+        const t = ph.end.at + d.j * SPIRAL;
+        if (τ < t) continue;
+        const [x, y] = at(d.angle);
+        const q = (τ - t) / 700;
+        if (!rm && q <= 1) glow(g, x, y, U * (0.035 + 0.12 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5 * gone, ink.add);
+        glow(g, x, y, U * 0.085, ink.glow, ink.glowA * 0.85 * ease((τ - t) / (rm ? 400 : 160)) * gone, ink.add);
+      }
+    }
+  }
   if (pl.reach === undefined) return;
   const back0 = pl.back, back1 = pl.back + 450;
   const { h } = o;
@@ -1891,35 +1928,137 @@ function dance(g, listener, τ, o) {
     }
     return;
   }
-  // the player receives the reach back: light closing from every edge onto its ensō
-  netRing(g, cx, cy, R, inQ(pl.reach), false, w, h, U, ink, rm, fade);
-  // the player: anticipation, from the phrase played until the answer lands
-  const played = last.beat + N * P;
-  const dots = last.dots;
-  const a9 = dots[dots.length - 1].angle, a0 = dots[0].angle;
-  if (τ > played && τ < back1 + 600) {
-    const on = ease((τ - played) / 900) * (1 - ease((τ - back0) / 500)) * fade;
-    // the breath quickens (3.2 s to 1.3 s) as the listener hears, gathers and lights
-    let ph = 0;
-    for (let t = played; t < τ; t += 40) ph += (TAU * 40) / (SLOW - (SLOW - 1300) * ease(clamp((t - played) / (pl.reach - played))));
-    const br = rm ? 0.5 : 0.5 - 0.5 * Math.cos(ph);
-    annulus(g, cx, cy, R, U * 0.06, ink.glow, ink.glowA * 0.4 * on * (0.25 + 0.75 * br), ink.add);
-    // the brush tip waits, its light leaning toward the other device
-    const [hx, hy] = at(o.head);
-    glow(g, hx + U * 0.03, hy, U * (0.08 + 0.04 * br), ink.glow, ink.glowA * on * (0.5 + 0.5 * br), ink.add);
+  // the player's part from here on is the curious blob (drawCurious)
+}
+
+/** a seeded stream (mulberry32): the blob's behaviour is a script drawn from the seed, never a loop */
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/**
+ * What the waiting blob does, and when: glances, leans, sniffs toward the other device, head-tilts, held breaths, hops, blinks.
+ * Irregular gaps; it turns toward the other device more often, and further, as the answer nears. Made once a plan.
+ */
+function curiousScript(pl) {
+  if (pl.curious) return pl.curious;
+  const rnd = mulberry32(SEED ^ 0x9e3779b9);
+  const ev = [];
+  const done = pl.reach + NET_OUT; // the other side has reached out: from here it only listens for the answer
+  let t = pl.pblob + 450;
+  while (t < done) {
+    const k = clamp((t - pl.pblob) / (done - pl.pblob)); // curiosity builds
+    const r = rnd();
+    const kind = r < 0.26 ? 'look' : r < 0.46 ? 'lean' : r < 0.64 ? 'sniff' : r < 0.78 ? 'tilt' : r < 0.9 ? 'hold' : 'hop';
+    const toward = rnd() < 0.4 + 0.55 * k; // toward the other device (to the right)
+    const dir = toward ? (rnd() - 0.5) * 1.3 : (rnd() < 0.5 ? -1 : 1) * (1.1 + rnd() * 1.7);
+    const dur = kind === 'sniff' ? 240 + 140 * rnd() : kind === 'hop' ? 420 : kind === 'look' ? 300 + 500 * rnd() : 520 + 620 * rnd();
+    ev.push({ t, kind, dir, amp: (0.55 + 0.45 * rnd()) * (0.7 + 0.5 * k), dur });
+    if (rnd() < 0.35) ev.push({ t: t + dur * rnd(), kind: 'blink', dir, amp: 1, dur: 150 });
+    t += dur * (0.6 + 0.3 * rnd()) + (kind === 'hold' ? 60 : 80 + 520 * rnd() * (1.1 - 0.6 * k));
   }
-  const [x9, y9] = at(a9);
-  const v = (τ - back0) / (back1 - back0);
-  const end = 1 - smooth(0, 0.3, m);
-  if (!rm && v >= 0 && v <= 1) { const [x, y] = at(a9 - ((a9 - a0 + TAU) % TAU) * v); glow(g, x, y, U * 0.06, ink.glow, ink.glowA * fade, ink.add); }
-  dots.forEach((d, j) => {
-    const t = back0 + ((dots.length - 1 - j) / (dots.length - 1)) * (back1 - back0);
-    if (τ < t) return;
-    const [x, y] = at(d.angle);
-    const q = (τ - t) / 700;
-    if (!rm && q <= 1) glow(g, x, y, U * (0.035 + 0.1 * Math.sqrt(q)), ink.glow, ink.glowA * (1 - q) ** 1.5 * fade * end, ink.add);
-    glow(g, x, y, U * 0.09, ink.glow, ink.glowA * ease((τ - t) / (rm ? 400 : 200)) * fade * end, ink.add);
-  });
+  ev.sort((a, b) => a.t - b.t);
+  return (pl.curious = ev);
+}
+const bump = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2); // in and out
+const held3 = (u) => (u <= 0 || u >= 1 ? 0 : Math.min(1, ease(u / 0.3), ease((1 - u) / 0.35))); // in, hold, out
+/**
+ * The player's ensō, gathered, waiting: a blob of its own ink that is curious. It looks (a bright highlight, its attention), leans and
+ * stretches, sniffs toward the edge the answer will come from, tilts, holds its breath, hops; every move leaves a jelly ripple behind.
+ * As the answer comes in from the edges it goes still and leans in; when it lands it perks up (brightens, a happy ripple, a little hop),
+ * its attention turns to the light, and it settles round: the light. a: its alpha; it hands over to lightBody over the end of PERK.
+ */
+function drawCurious(g, pl, τ, cx, cy, rb, rf, ink, rm, a, U) {
+  if (a <= 0.002) return;
+  const bodyC = mix(ink.gold, ink.dot, 0.45), lightC = mix(ink.dot, ink.glow, ink.add ? 0.5 : 0.15);
+  const done = pl.reach + NET_OUT;
+  const build = clamp((τ - pl.pblob) / (done - pl.pblob));
+  const perk = clamp((τ - pl.back) / PERK);
+  const lean0 = clamp((τ - (pl.back - NET_IN)) / NET_IN); // the answer closing in: still, leaning in, listening
+  if (rm) {
+    // still: no motion; curiosity is a slow brightening, the answer a soft settling into the light
+    const wb = 0.15 * build + 0.85 * ease(perk);
+    const c = mix(bodyC, lightC, 0.55 + 0.45 * wb);
+    glow(g, cx, cy, rb * 2.4, ink.glow, ink.glowA * (0.25 + 0.45 * build) * a, ink.add);
+    g.beginPath(); g.arc(cx, cy, rb + (rf - rb) * perk, 0, TAU); g.fillStyle = rgba(c, a); g.fill();
+    return;
+  }
+  // attention (the highlight's direction) and the body's moves, from the script
+  let att = 0, prev = 0, dx = 0, dy = 0, hold = 0, blink = 0;
+  const lobes = []; // [angle, amount, width]: bulges and stretches
+  const jelly = []; // [n, angle, amplitude]: ripples left by moves
+  for (const e of curiousScript(pl)) {
+    if (e.t > τ) break;
+    const u = (τ - e.t) / e.dur;
+    if (e.kind === 'blink') { blink = Math.max(blink, bump(u)); continue; }
+    if (e.kind !== 'hold') { prev = att; att = prev + (e.dir - prev) * ease((τ - e.t) / 140); }
+    const A = e.amp;
+    if (e.kind === 'lean') { const v = held3(u) * A; dx += Math.cos(e.dir) * rb * 0.5 * v; dy += Math.sin(e.dir) * rb * 0.5 * v; lobes.push([e.dir, 0.3 * v, 0.85], [e.dir + Math.PI, -0.12 * v, 1]); }
+    if (e.kind === 'sniff') { const v = bump(u) * A; lobes.push([e.dir, 0.55 * v, 0.28]); dx += Math.cos(e.dir) * rb * 0.08 * v; dy += Math.sin(e.dir) * rb * 0.08 * v; }
+    if (e.kind === 'tilt') { const v = held3(u) * A; lobes.push([e.dir + 0.9, 0.22 * v, 0.7], [e.dir - 2.2, -0.1 * v, 0.9]); dx += Math.cos(e.dir - 1.2) * rb * 0.2 * v; dy += Math.sin(e.dir - 1.2) * rb * 0.2 * v; }
+    if (e.kind === 'hold') hold = Math.max(hold, held3(u));
+    if (e.kind === 'hop') {
+      const air = clamp(u / 0.7), land = clamp((u - 0.7) / 0.3);
+      if (u < 0.7) { dy -= rb * 0.75 * A * Math.sin(Math.PI * air); lobes.push([-Math.PI / 2, 0.1 * Math.sin(Math.PI * air), 1.2], [Math.PI / 2, 0.1 * Math.sin(Math.PI * air), 1.2]); }
+      else if (u < 1) lobes.push([0, 0.14 * bump(land), 1.1], [Math.PI, 0.14 * bump(land), 1.1], [Math.PI / 2, -0.12 * bump(land), 1]);
+    }
+    // the ripple a move leaves (secondary motion): at its start and its end, damped
+    for (const t0 of [e.t, e.t + e.dur]) {
+      const dt = τ - t0;
+      if (dt < 0 || dt > 900) continue;
+      jelly.push([2, e.dir, 0.05 * A * Math.exp(-dt / 230) * Math.sin((TAU * dt) / 190)], [3, e.dir + 0.5, 0.03 * A * Math.exp(-dt / 200) * Math.sin((TAU * dt) / 140)]);
+    }
+  }
+  // the answer closing in: it goes still and leans in toward the other device, eye wide; then it lands
+  const still = 1 - 0.75 * lean0;
+  dx *= still; dy *= still;
+  for (const l of lobes) l[1] *= still;
+  for (const j of jelly) j[2] *= still;
+  att = att + (0 - att) * ease(lean0 * 1.5);
+  dx += rb * 0.12 * ease(lean0) * (1 - perk); lobes.push([0, 0.12 * ease(lean0) * (1 - ease(perk / 0.3)), 0.8]);
+  // perked: a little hop, a happy ripple round it, and round again
+  if (perk > 0 && perk < 1) {
+    dy -= rb * 0.3 * bump(clamp(perk / 0.4));
+    const d = perk * PERK;
+    jelly.push([3, 0, 0.12 * Math.exp(-d / 260) * Math.sin((TAU * d) / 210)], [4, 0.4, 0.07 * Math.exp(-d / 220) * Math.sin((TAU * d) / 160)]);
+  }
+  const settle = ease(clamp((perk - 0.35) / 0.65));
+  // alive underneath it all: a slow uneven breath (held when it holds its breath), and a faint wander of the surface
+  const breath = (0.5 - 0.5 * Math.cos((TAU * (τ - pl.pblob)) / 2100 + 1.7 * noise(SEED, 61, τ, 1300))) * (1 - hold);
+  const r0 = (rb + (rf - rb) * settle) * (1 + 0.035 * breath - 0.04 * hold);
+  const wander = (n, ch) => 0.022 * (noise(SEED, ch, τ, 900 + 140 * n) - 0.5) * 2 * (1 - settle);
+  const X = cx + dx * (1 - settle), Y = cy + dy * (1 - settle);
+  const pts = [];
+  for (let i = 0; i < 72; i++) {
+    const θ = (TAU * i) / 72;
+    let k = 1 + wander(2, 70) * Math.cos(2 * θ + 6 * noise(SEED, 71, τ, 2400)) + wander(3, 72) * Math.cos(3 * θ + 6 * noise(SEED, 73, τ, 2900));
+    for (const [ang, amt, wid] of lobes) k += amt * (1 - settle) * Math.exp(-((wrapPi(θ - ang) / wid) ** 2));
+    for (const [n, ang, amp] of jelly) k += amp * Math.cos(n * (θ - ang));
+    pts.push([X + Math.cos(θ) * r0 * k, Y + Math.sin(θ) * r0 * k]);
+  }
+  // brighter as it builds; perked, it brightens to the light's colour
+  const wb = 0.12 * build + 0.88 * ease(perk / 0.5);
+  const c = mix(bodyC, lightC, 0.55 + 0.45 * wb);
+  glow(g, X, Y, r0 * (2 + 0.6 * build + 1.2 * bump(perk)), ink.glow, ink.glowA * (0.22 + 0.3 * build + 0.6 * bump(perk)) * a, ink.add);
+  g.beginPath();
+  // a smooth closed curve through the points (midpoints joined by quadratics)
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  let m0 = mid(pts[71], pts[0]);
+  g.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < 72; i++) { const p = pts[i], m1 = mid(p, pts[(i + 1) % 72]); g.quadraticCurveTo(p[0], p[1], m1[0], m1[1]); }
+  g.closePath();
+  g.fillStyle = rgba(c, a); g.fill();
+  // its attention: a highlight that looks, blinks, and is drawn into the light as it settles
+  const eyeA = a * (0.55 + 0.45 * build) * (1 - settle);
+  if (eyeA > 0.002) {
+    // and between moves its gaze keeps flicking a little (micro-glances), never still for long
+    const gaze = att + 0.7 * (noise(SEED, 81, τ, 520) - 0.5) * (1 - 0.8 * lean0);
+    const ex = X + Math.cos(gaze) * r0 * 0.5, ey = Y + Math.sin(gaze) * r0 * 0.5;
+    const lid = 1 - 0.9 * blink;
+    g.save(); g.translate(ex, ey); g.scale(1, lid);
+    glow(g, 0, 0, r0 * 0.55, ink.glow, Math.min(1, ink.glowA * 1.5) * eyeA, ink.add);
+    g.beginPath(); g.arc(0, 0, r0 * (0.17 + 0.04 * build), 0, TAU); g.fillStyle = rgba(mix(ink.glow, PAPER, ink.add ? 0.3 : 0.55), eyeA); g.fill();
+    g.restore();
+  }
 }
 
 const sbGeoms = new Map();
@@ -1940,14 +2079,15 @@ function drawSide(cv, who, τ) {
   const cx = w / 2, cy = listener ? h * 0.38 : h * 0.42;
   const U = R0 / 0.36;
   const s = sbState(pl, who, τ);
-  if (listener && !rm) s.noBloom = true;
+  if (listener) { s.noBloom = !rm; s.ringDelay = 9 * SPIRAL; s.noHeardGlow = true; }
   // the player, played, draws taut while it waits; it lets go as the answer lands
   const played = pl.ps[pl.ps.length - 1].beat + N * P;
-  const taut = listener || rm ? 0 : ease((τ - played) / 1200) * (1 - ease((τ - (pl.back ?? Infinity)) / 600));
+  const taut = 0; // (the player no longer waits as a ring: it gathers, and waits as a blob)
   const R = R0 * (1 - 0.05 * taut);
   // gathering: m 0 (the ensō as drawn) to 1 (one drop). The listener gathers once heard; the player once joined.
   // One body (surface tension): the ensō's own ink runs together into one drop; nothing waits at the centre
-  const g0 = listener ? pl.gather : pl.join ?? Infinity;
+  const g0 = listener ? pl.gather : pl.pgather;
+  const fade0 = s.fade; // the ensō's own fade (a refused player dries away), before any cross-fade
   const m = clamp((τ - g0) / BREATH);
   const tk = { ...ink, theme: sb.theme };
   const alive = s.dots.filter((d) => τ >= d.born && (d.gone === null || τ < d.gone) && (s.solid || (d.read !== null && τ >= d.read)));
@@ -1956,28 +2096,36 @@ function drawSide(cv, who, τ) {
   const rf = sb.rf ?? G.rf; // the same light on both screens: the listener's
   if (m <= 0) {
     ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ);
-  } else if (rm) { s.fade *= 1 - m; if (s.fade > 0.002) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ); }
+  } else if (rm) { s.fade = fade0 * (1 - m); if (s.fade > 0.002) ensoFrame(g, cx, cy, R, s, 'A', sb.theme, τ); }
   else if (m < 1) drawTension(g, G, cx, cy, m, tk, τ, s.fade);
-  if (m < 0.3) dance(g, listener, τ, { pl, cx, cy, R, U, w, h, ink, m, fade: s.fade * (rm ? 1 - m : 1), size: sb.rf ?? G.rf, rm, head: s.head });
-  else if (listener) dance(g, listener, τ, { pl, cx, cy, R, U, w, h, ink, m, fade: 1, size: G.rf, rm, head: s.head });
+  // the player, gathered, waits as a curious blob until the answer lands and it settles into its light
+  const blobA = listener ? 0 : (rm ? m : 1) * (m >= 1 || rm ? 1 : 0) * (1 - ease((τ - pl.back - PERK * 0.55) / (PERK * 0.45))) * fade0;
+  if (blobA > 0.002) {
+    // softer and fuller while it waits (its ink spread a little thinner); round to the light's size as it settles
+    drawCurious(g, pl, τ, cx, cy, G.rf * (1 + 0.5 * ease(m >= 1 ? (τ - pl.pblob) / 700 : 0)), sb.rf ?? G.rf, ink, rm, blobA, U);
+    // the answer coming in: light closing from every edge onto the blob
+  }
+  if (!listener && pl.reach !== undefined) netRing(g, cx, cy, G.rf * 1.4, (τ - pl.reach - NET_OUT - NET_GAP) / NET_IN, false, w, h, U, ink, rm, fade0);
+  if (m < 0.3 || listener) dance(g, listener, τ, { pl, cx, cy, R, U, w, h, ink, m, fade: listener && m >= 0.3 ? 1 : s.fade * (rm ? 1 - m : 1), size: sb.rf ?? G.rf, rm, head: s.head });
   // the light: out of the one body, once it is one; warming over 0.8 s
-  let lit = rm ? m : smooth(0.9, 1, m);
+  let lit = listener ? (rm ? m : smooth(0.9, 1, m)) : ease((τ - pl.back - PERK * 0.55) / (PERK * 0.45)) * fade0; // the player: its light once it has settled
   if (lit > 0) {
-    const warm = rm ? 1 : listener ? ease((τ - g0 - BREATH) / 800) : smooth(0.8, 1, m); // the player arrives as warm as the listener: one dot
+    const warm = rm || !listener ? 1 : ease((τ - g0 - BREATH) / 800); // the player arrives as warm as the listener: one dot
     // its own breath until connected, then locking into one; a pulse at each crest
     const ph = phaseOf(pl, listener, τ);
     let breath = rm ? 0.5 : 0.5 - 0.5 * Math.cos(ph.φ);
     let held = false, greyT = 0;
     let pulseQ = rm ? -1 : ((((ph.φ - Math.PI) / TAU) % 1 + 1) % 1) * ph.T / 1400;
-    if (τ < g0 + BREATH + 1400) pulseQ = -1; // its own pulses begin once it has settled
+    const arrived = listener ? g0 + BREATH * 0.95 : pl.back + PERK * 0.6;
+    if (τ < arrived + 1700) pulseQ = -1; // its own pulses begin once it has settled
     if (pl.refused) {
       if (listener && τ >= pl.hold) { held = true; pulseQ = -1; }
       if (listener && τ >= pl.fail) { held = false; greyT = ease((τ - pl.fail) / 600); lit *= 1 - ease((τ - pl.fail) / 1500); }
     } else if (listener && τ >= pl.hold && τ < pl.conf) { held = true; pulseQ = -1; } // reached out: waiting, drawn in
     // the drop arrives: one pulse of light as it becomes one
-    if (pulseQ < 0 && !rm && !held) { const q = (τ - g0 - BREATH * 0.95) / 1400; if (q >= 0 && q <= 1) pulseQ = q; }
+    if (pulseQ < 0 && !rm && !held) { const q = (τ - arrived) / 1400; if (q >= 0 && q <= 1) pulseQ = q; }
     // the player's drop, its own ink, settles to the listener's size as it lights: one dot on both screens
-    const size = listener ? G.rf : G.rf + (rf - G.rf) * smooth(0.9, 1, m);
+    const size = listener ? G.rf : rf;
     // 1: joined, the light travels to its place beside the device just joined, and settles there as its mark
     let x = cx, y = cy, r = size;
     const toRow = !pl.refused && pl.landAt !== undefined ? easeIO((τ - pl.fadeAt) / (pl.landAt - pl.fadeAt)) : 0;
