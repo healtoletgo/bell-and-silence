@@ -7,7 +7,7 @@ import { VOICE, type Voice } from './modem.ts';
 
 const LEAD_S = 0.1; // where chime() strikes its opening
 /** seconds after the bowl's strike that the chimes' opening comes */
-const ENTER_S = 0.8;
+const ENTER_S = 0.8; // the listener listens for an opening only just after the bowl is struck (modem.ts)
 /** the bowl (the app's medium one, which a phone's small speaker carries), and the note it is tuned to */
 export const BELL = { name: 'Presence', note: 246.94 }; // B3, near its own 250 Hz and in the chimes' key
 

@@ -34,14 +34,21 @@ const PARTIAL = 2.76;
 /** the share of a note that rings on quietly after its strike, and how long it rings */
 const TAIL = 0.12;
 const TAIL_RING = 0.8;
+/** seconds over which a strike is damped to silence before the next */
+const DAMP_S = 0.08;
 /** the opening: D in each octave there is, struck together */
 const OPENING = [0, 5, 10, 15];
 /** how near (Hz) to a frequency to keep clear of is on it: about a band's width */
 const NEAR = 25;
 /** a strike this sure (its k-th note over the next) is heard; less, it is doubtful (an erasure) */
 export const SURE = 1.6;
-/** seconds after the bowl was last heard that a phrase may still open */
-const BOWL_HOLD_S = 4;
+/** the bowl is struck when it is heard and its overtones have risen this many times over in BOWL_RISE_S */
+const BOWL_RISE = 4;
+const BOWL_RISE_S = 0.15;
+/** seconds after the bowl is struck within which a phrase may open: the chimes enter 0.7 s after it
+ *  (bell.ts), and only then, so neither the bowl's own strike nor its long ring opens a phrase */
+const OPEN_FROM_S = 0.5;
+const OPEN_UNTIL_S = 0.95;
 /** how surely the bowl must sound to count as heard, 0..1 */
 const BOWL_HEARD = 0.5;
 /** seconds a phrase heard is still shown */
@@ -171,8 +178,12 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
   // bright overtones sound at once and fade fast, while the body of the note blooms in after them;
   // each partial a pair a little apart, so it slowly beats (the warble of a singing bowl), and a share
   // of each rings on quietly long after
-  const strike = (at: number, f: number, amp: number, ring: number): void => {
-    const len = Math.min(out.length - at, Math.round(rate * Math.max(ring * 6, TAIL_RING * 4)));
+  // a strike sounds until `until` (the next strike), damped to silence just before it, so that no strike
+  // rings on into the next; the last rings out
+  const damp = Math.round(rate * DAMP_S);
+  const strike = (at: number, f: number, amp: number, ring: number, until: number): void => {
+    const len = Math.min(out.length - at, until - at, Math.round(rate * Math.max(ring * 6, TAIL_RING * 4)));
+    const fadeFrom = until - at - damp;
     for (const [ratio, a, r, beat, bloom] of [
       [1, 1, 1, 1.2, 0.006],
       [PARTIAL, 0.4, 0.55, 2.4, 0.002],
@@ -187,7 +198,8 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
       const rise = rate * bloom;
       for (let j = 0; j < len; j++) {
         const up = j < rise ? Math.sin((Math.PI / 2) * (j / rise)) : 1;
-        const env = (1 - TAIL) * Math.exp(-j * k) + TAIL * Math.exp(-j * kt);
+        const off = j > fadeFrom ? 0.5 + 0.5 * Math.cos((Math.PI * (j - fadeFrom)) / damp) : 1;
+        const env = ((1 - TAIL) * Math.exp(-j * k) + TAIL * Math.exp(-j * kt)) * off;
         out[at + j] = (out[at + j] ?? 0) + amp * a * 0.5 * up * env * (Math.sin(w1 * j) + Math.sin(w2 * j));
       }
     }
@@ -216,8 +228,9 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
     const last = i === strikes.length - 1;
     const ring = last ? v.ring * 3 : v.ring;
     knock(at, 1);
+    const until = last ? Infinity : lead + (i + 1) * step;
     for (const [j, n] of [...chord].sort((x, y) => x - y).entries())
-      strike(at + j * strum, p.notes[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
+      strike(at + j * strum, p.notes[n] ?? 0, 1 / Math.sqrt(chord.length), ring, until);
   }
   let peak = 0;
   for (const x of out) peak = Math.max(peak, Math.abs(x));
@@ -233,6 +246,8 @@ export interface Phrase {
   end: 'heard' | 'lost' | null;
 }
 interface Hearing extends Phrase {
+  /** how surely its opening was heard (its notes' share of what was new) */
+  open: number;
   word: number[];
   erasures: number[];
 }
@@ -260,7 +275,9 @@ export class Listener {
   private rows: Float32Array[] = [];
   private rowBase = 0;
   private quietUntil = -1;
-  private bowlUntil = -1;
+  /** the row the bowl was last struck at, and its overtones' energy over the last BOWL_RISE_S */
+  private bowlStruck = -Infinity;
+  private bowlPast: number[] = [];
   /** every opening heard, each scored strike by strike as it comes; a false one does not hide a true */
   private hearings: Hearing[] = [];
   /** the phrase shown, and the row it is shown until once it has ended */
@@ -420,17 +437,35 @@ export class Listener {
     const newest = this.rowBase + this.rows.length - 1;
     const latest = this.rows[this.rows.length - 1];
     if (latest) this.measureBowl(latest);
-    if (this.bowlNow >= BOWL_HEARD) this.bowlUntil = newest + Math.round(BOWL_HOLD_S / HOP_S);
+    // the bowl struck: heard, and risen sharply; it marks where a phrase may open
+    const rise = Math.round(BOWL_RISE_S / HOP_S);
+    this.bowlPast.push(this.bowlOn);
+    const before = this.bowlPast.length > rise ? (this.bowlPast.shift() ?? 0) : Infinity;
+    if (
+      this.bowlNow >= BOWL_HEARD &&
+      this.bowlOn > BOWL_RISE * before &&
+      newest - this.bowlStruck > OPEN_UNTIL_S / HOP_S
+    )
+      this.bowlStruck = newest;
     // an opening: its notes hold most of what is new; the phrase is read from where they hold most.
-    // With a bowl, only while it has lately been heard: it marks where a phrase may be
+    // With a bowl, only just after it is struck, and only one
     const SEARCH = 12;
     const t = newest - this.lead - SEARCH;
-    const listening = !this.v.bowl?.length || t <= this.bowlUntil;
+    const since = (t - this.bowlStruck) * HOP_S;
+    const listening = !this.v.bowl?.length || (since >= OPEN_FROM_S && since <= OPEN_UNTIL_S);
     if (listening && t > this.quietUntil && this.openAt(t) >= 1.2) {
       let at = t;
       for (let u = t + 1; u <= t + SEARCH; u++) if (this.openAt(u) > this.openAt(at)) at = u;
-      if (!this.hearings.some((h) => Math.abs(h.at - at) <= 3))
-        this.hearings.push({ at, sure: [], end: null, word: [], erasures: [] });
+      const open = this.openAt(at);
+      // with a bowl, one phrase a strike of it: the opening heard most surely, until its first strike
+      const mine = this.v.bowl?.length ? this.hearings.find((h) => h.at > this.bowlStruck) : undefined;
+      if (mine) {
+        if (!mine.sure.length && open > mine.open) {
+          mine.at = at;
+          mine.open = open;
+        }
+      } else if (!this.hearings.some((h) => Math.abs(h.at - at) <= 3))
+        this.hearings.push({ at, open, sure: [], end: null, word: [], erasures: [] });
       // too many at once: let go of the least likely (fewest strikes heard surely)
       if (this.hearings.length > HEARINGS) {
         const sureOf = (h: Hearing): number => h.sure.filter((x) => x >= SURE).length;
