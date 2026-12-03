@@ -1,6 +1,6 @@
 // The chime: a few bytes carried as a phrase of bell strikes, and heard back. Pure: no audio APIs.
 //
-// Each strike is a chord of `notes` notes chosen from 16 of a pentatonic scale on D (D5 to D8), so any
+// Each strike is a chord of `notes` notes chosen from 16 of a pentatonic scale on D (D4 to D7), so any
 // strike is consonant, as wind chimes are; which notes sound is the data (a strike of 4 notes is one
 // of 1,820 chords, 10 bits). Each note rings as a struck bar does, its fundamental and a partial at
 // 2.76 times it, and the listener weighs both, so a dip in a speaker's or a room's response at one
@@ -21,13 +21,16 @@ export interface Voice {
   /** a note's ring, the time constant of its decay, in seconds */
   ring: number;
 }
-export const VOICE: Voice = { notes: 6, parity: 4, period: 0.13, ring: 0.13 };
+export const VOICE: Voice = { notes: 6, parity: 4, period: 0.25, ring: 0.25 };
 export const PAYLOAD_BYTES = 7;
 
 const SEMIS = [0, 2, 4, 7, 9];
-const ROOT = 587.33; // D5
+const ROOT = 293.66; // D4
 const NOTES = Array.from({ length: 16 }, (_, i) => ROOT * 2 ** ((12 * Math.floor(i / 5) + (SEMIS[i % 5] ?? 0)) / 12));
 const PARTIAL = 2.76;
+/** the share of a note that rings on quietly after its strike, and how long it rings */
+const TAIL = 0.25;
+const TAIL_RING = 1.2;
 const OPENING = [0, 5, 10, 15];
 const HOP_S = 0.002;
 const WIN_S = 0.06;
@@ -108,21 +111,28 @@ export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Floa
   const strikes = [OPENING, ...word.map((s) => chordOf(s, v.notes))];
   const step = Math.round(rate * HOP_S) * Math.round(v.period / HOP_S);
   const lead = Math.round(rate * 0.1);
-  const out = new Float32Array(lead + strikes.length * step + Math.round(rate * 5 * v.ring));
+  const out = new Float32Array(lead + strikes.length * step + Math.round(rate * (5 * v.ring + 4 * TAIL_RING)));
+  // a struck bowl: a soft mallet, a bright ring that settles quickly into a long quiet hum, and each
+  // partial a pair a little apart, so it slowly beats (the warble of a singing bowl)
+  const attack = rate * 0.008;
   const strike = (at: number, f: number, amp: number, ring: number): void => {
-    const len = Math.min(out.length - at, Math.round(rate * ring * 6));
-    for (const [ratio, a, r] of [
-      [1, 1, 1],
-      [PARTIAL, 0.5, 0.55],
-      [5.4, 0.12, 0.3],
+    const len = Math.min(out.length - at, Math.round(rate * Math.max(ring * 6, TAIL_RING * 4)));
+    for (const [ratio, a, r, beat] of [
+      [1, 1, 1, 0.7],
+      [PARTIAL, 0.45, 0.55, 1.6],
+      [5.4, 0.05, 0.3, 2.9],
     ] as const) {
       const fr = f * ratio;
       if (fr > rate * 0.45) continue;
-      const w = (2 * Math.PI * fr) / rate;
+      const w1 = (2 * Math.PI * (fr - beat / 2)) / rate;
+      const w2 = (2 * Math.PI * (fr + beat / 2)) / rate;
       const k = 1 / (rate * ring * r);
-      for (let j = 0; j < len; j++)
-        out[at + j] =
-          (out[at + j] ?? 0) + amp * a * Math.min(1, j / (rate * 0.003)) * Math.exp(-j * k) * Math.sin(w * j);
+      const kt = 1 / (rate * TAIL_RING * r);
+      for (let j = 0; j < len; j++) {
+        const rise = j < attack ? 0.5 - 0.5 * Math.cos((Math.PI * j) / attack) : 1;
+        const env = (1 - TAIL) * Math.exp(-j * k) + TAIL * Math.exp(-j * kt);
+        out[at + j] = (out[at + j] ?? 0) + amp * a * 0.5 * rise * env * (Math.sin(w1 * j) + Math.sin(w2 * j));
+      }
     }
   };
   for (const [i, chord] of strikes.entries()) {

@@ -6,9 +6,9 @@ import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/mode
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 const grouped = (h: string): string => h.match(/.{1,4}/g)?.join(' ') ?? h;
-/** the pace, chosen the same on both devices: brisk (0.13 s a strike) or calm (0.2 s) */
+/** the pace, chosen the same on both devices: calm (0.25 s a strike) or slow (0.35 s) */
 const voice = (): Voice =>
-  $<HTMLSelectElement>('pace').value === 'calm' ? { ...VOICE, period: 0.2, ring: 0.2 } : VOICE;
+  $<HTMLSelectElement>('pace').value === 'slow' ? { ...VOICE, period: 0.35, ring: 0.35 } : VOICE;
 
 // ---------- play ----------
 let ctx: AudioContext | null = null;
