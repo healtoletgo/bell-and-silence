@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The chime: a code and architecture review</title>
+<style>
+  :root {
+    --paper: #fbf9f4; --ink: #2b3527; --soft: #6d7364; --line: #e4e0d4; --leaf: #3f533a;
+    --gold: #b88a35; --rust: #a1472f; --card: #f4f1e8; --code: #efebe0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #151813; --ink: #e3e6da; --soft: #9aa08f; --line: #2d332a; --leaf: #9cb88f;
+      --gold: #d9ae5c; --rust: #e08a70; --card: #1c2019; --code: #232820;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.6 -apple-system, system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 52rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+  h1 { font-weight: 400; font-size: 1.9rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
+  h2 { font-weight: 500; font-size: 1.25rem; margin: 3rem 0 .75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  h3 { font-weight: 600; font-size: 1rem; margin: 1.75rem 0 .5rem; }
+  p, li { max-width: 46rem; }
+  .sub { color: var(--soft); margin: 0 0 2rem; }
+  code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em; }
+  code { background: var(--code); padding: .05em .3em; border-radius: 4px; }
+  pre { background: var(--code); padding: 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.45; }
+  pre code { background: none; padding: 0; }
+  .verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: 1.5rem 0; }
+  .v { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; }
+  .v b { display: block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); }
+  .v span { font-size: 1.15rem; }
+  .no { color: var(--rust); } .mid { color: var(--gold); } .yes { color: var(--leaf); }
+  table { border-collapse: collapse; width: 100%; margin: .75rem 0 1.25rem; font-size: .92rem; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--soft); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  td.hole { color: var(--rust); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: .05rem .45rem; border-radius: 99px;
+    border: 1px solid currentColor; margin-right: .35rem; vertical-align: .08em; }
+  .p0 { color: var(--rust); } .p1 { color: var(--gold); } .p2 { color: var(--soft); }
+  ol.fixes > li { margin-bottom: .9rem; }
+  .ref { color: var(--soft); font-size: .88em; }
+  .note { background: var(--card); border-left: 3px solid var(--gold); padding: .75rem 1rem; border-radius: 0 8px 8px 0; margin: 1rem 0; }
+  .good { border-left-color: var(--leaf); }
+  nav ol { columns: 2; column-gap: 2rem; padding-left: 1.2rem; color: var(--soft); }
+  nav a { color: inherit; }
+  a { color: var(--leaf); }
+  footer { margin-top: 4rem; color: var(--soft); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>The chime: code and architecture</h1>
+<p class="sub">A review of <code>src/chime</code>, <code>src/spike</code> and their tests, and of what embedding them in Bell &amp; Silence as a way to join would take. 2026-12-03. The detection algorithm's DSP is reviewed separately and is not redesigned here.</p>
+
+<div class="verdicts">
+  <div class="v"><b>Production grade</b><span class="no">No</span></div>
+  <div class="v"><b>Architecture</b><span class="mid">DRIFTING</span></div>
+  <div class="v"><b>Language</b><span class="mid">ACCRETING</span></div>
+  <div class="v"><b>As a spike</b><span class="yes">Good</span></div>
+</div>
+
+<p><strong>In short.</strong> As a spike it works well. It decodes at 16, 24, 44.1 and 48 kHz, whatever size the chunks come in, and when two chimes come back to back (checked below). It has a real Reed–Solomon codec with erasures, and a pure modem that <code>node:test</code> can drive. But it is not production grade. The modem also decides presentation (how long a phrase stays "shown"). It quietly accepts payloads of the wrong length. It has no protocol version, although every constant is part of the wire format. It runs about 18% of a desktop core on the main thread and allocates on every audio callback. One test passes without testing anything (it feeds the listener NaN). Its audio session clashes with the app's. And the join it is meant to carry is not in DESIGN.md: the design has one way to join (a QR code with a 128-bit token), and 7 bytes cannot carry that token. Two things should come first: design the join (what 56 bits are, and what makes them safe to say out loud in a room), then split the code into wire format, listener and presentation.</p>
+
+<nav aria-label="Contents"><ol>
+  <li><a href="#measured">What was measured</a></li>
+  <li><a href="#layers">Layers and the critical flow</a></li>
+  <li><a href="#language">The language: kinds, forms, words</a></li>
+  <li><a href="#fixes">Prioritized fixes</a></li>
+  <li><a href="#perf">Memory and the audio thread</a></li>
+  <li><a href="#tests">Tests</a></li>
+  <li><a href="#embed">What an embedding needs</a></li>
+  <li><a href="#scratch">From scratch</a></li>
+  <li><a href="#plan">Smallest PR plan</a></li>
+</ol></nav>
+
+<h2 id="measured">1. What was measured</h2>
+<p>These are probes run in Node 22 from a scratch folder against the source as it is (no sound was played). They are on a desktop Mac, so a phone will be slower.</p>
+<table>
+  <tr><th>Probe</th><th>Result</th><th>Means</th></tr>
+  <tr><td>Synthesize chime + bowl, 48 kHz</td><td>346 ms, 9.12 s of audio</td><td>Done on the main thread, in the click handler; the bowl is rendered again by the full engine on every play.</td></tr>
+  <tr><td>Listen to the 9.12 s phrase in 128-sample pushes</td><td>1,666 ms, <strong>18% of one core</strong></td><td>On a phone's main thread, that competes with the ensō and the UI.</td></tr>
+  <tr><td><code>lengthOf(OVER_BOWL)</code></td><td>4.70 s (true length 9.12 s)</td><td>Dead and wrong; nothing calls it.</td></tr>
+  <tr><td><code>chime(new Uint8Array(3))</code>, <code>chime(new Uint8Array(20))</code></td><td>both accepted</td><td>The wrong length is accepted without error; 20 bytes are cut down silently (a negative BigInt shift).</td></tr>
+  <tr><td><code>withBell(new Float32Array(n))</code></td><td>437,760 of 437,760 samples NaN</td><td>A divide by a peak of 0. Test 3's "bell alone" half feeds the listener NaN, so it passes without testing anything. Rerun with a real bell alone, the listener still hears nothing (0 of 3), so the behaviour is right but the test proved nothing.</td></tr>
+  <tr><td>16 kHz and 24 kHz (Bluetooth headset microphones)</td><td>heard</td><td>Good. No test covers it.</td></tr>
+  <tr><td>Pushes of 128, 441 and 4096 samples</td><td>heard each time</td><td>Good: the result does not depend on chunk size. No test covers it.</td></tr>
+  <tr><td>Two chimes back to back</td><td>2 heard</td><td>Good.</td></tr>
+  <tr><td><code>node --test tests/chime.test.ts tests/rs.test.ts</code></td><td>14.3 s</td><td>The chime tests take about 12% of the 2-minute check budget, and their random payloads make them nondeterministic.</td></tr>
+</table>
+
+<h2 id="layers">2. Layers and the critical flow</h2>
+<table>
+  <tr><th>Layer</th><th>Should hold</th><th>Holds today</th></tr>
+  <tr><td>Domain (pure)</td><td>The wire format: payload ⇄ symbols ⇄ chords; RS; plan</td><td><code>modem.ts</code> 89–235 and <code>rs.ts</code>, mixed with synthesis (238–303), the listener (320–610) and display policy (63, 81, 564–576, 591)</td></tr>
+  <tr><td>Application</td><td>Join by chime: offer a payload, hear one, time out, cancel</td><td>Nothing; the spike's click handlers stand in for it</td></tr>
+  <tr><td>Interface</td><td>The ensō as a view of listener events</td><td><code>enso.ts</code>, which re-derives the listener's state machine</td></tr>
+  <tr><td>Infrastructure</td><td>Microphone, worklet, audio session, the app's bowl render</td><td><code>spike/chime.ts</code> inline; <code>bell.ts</code> imports <code>presets.ts</code> and the engine into the modem's package</td></tr>
+</table>
+
+<h3>Critical flow: a strike heard, to a dot drawn</h3>
+<pre><code>mic → AudioWorklet 'tap' (slice: 1 alloc / 128 frames)       spike/chime.ts:56-58
+    → postMessage → main thread (375 msgs/s)                   spike/chime.ts:94
+    → Listener.push (2 allocs) → row() per 2 ms (1 alloc)       modem.ts:421-457
+    → look() → scores() ×~26 per hop while listening            modem.ts:536-543
+    → hear() → heard() callback, synchronously, inside push    modem.ts:608
+    ⋯ rAF → Enso.draw polls level, bowl, clock, beat, phrase   enso.ts:87-103
+    → Enso infers "a new run" from beat jumping &gt; 1 s         enso.ts:104-107
+    → Enso re-thresholds sure with SURE, replays CLEAR_BY       enso.ts:116, 134</code></pre>
+<p>Two crossings are needed: audio thread to analysis, and analysis to view. Instead there is ping-pong. The view <em>polls</em> five getters and rebuilds identity, thresholds and phase from them, when the listener already knows each fact as an event. So the listener's state machine is copied into the view.</p>
+
+<h3>Boundary violations</h3>
+<ul>
+  <li><code>src/chime/modem.ts:63</code>, <code>:81</code>, <code>:348-349</code>, <code>:564-576</code>, <code>:601-605</code>: how long a phrase stays "shown" (<code>HELD_S</code>, <code>LOST_S</code>, <code>shown</code>, <code>shownUntil</code>) is UI policy, and it sits inside the pure modem.</li>
+  <li><code>src/chime/modem.ts:591</code>: <code>Math.round(sure * 10) / 10</code> rounds for display inside the decoder.</li>
+  <li><code>src/chime/modem.ts:80</code>: <code>CLEAR_BY</code> is exported only so <code>enso.ts:116</code> can replay the listener's rule; the same applies to <code>SURE</code> at <code>enso.ts:134</code>.</li>
+  <li><code>src/chime/bell.ts:3-5</code>: the chime package imports the app's preset catalog and the engine. The modem's wire format (<code>OVER_BOWL.bowl</code>, <code>bell.ts:62</code>) depends on a preset's mode table, so retuning the Presence preset silently changes which chords exist and breaks interop.</li>
+  <li><code>src/chime/bell.ts:62</code>: <code>OVER_BOWL</code> is computed when the module is imported (a side effect at import).</li>
+  <li><code>src/spike/enso.ts:10</code>, <code>:93</code>: the view takes a <code>Voice</code> and calls <code>strikesOf</code>, so it has to know the plan.</li>
+</ul>
+
+<h2 id="language">3. The language: kinds, forms, words</h2>
+<p>The principles are those in <code>~/.claude/skills/language-design/principles.md</code>.</p>
+
+<h3>Kinds × forms</h3>
+<table>
+  <tr><th>Kind</th><th>Name</th><th>Parameterize</th><th>Pass</th><th>Combine</th></tr>
+  <tr><td>Voice (the protocol's parameters)</td><td><code>Voice</code>, <code>VOICE</code>, <code>OVER_BOWL</code></td><td class="hole">partly: <code>bowl?</code> is a mode switch, not a variant; the scale, partials, veil and timing constants are module-level, outside Voice</td><td>yes</td><td class="hole">no version; two voices cannot be compared or negotiated</td></tr>
+  <tr><td>Payload</td><td class="hole"><code>Uint8Array</code>, unnamed</td><td class="hole">fixed at <code>PAYLOAD_BYTES</code>, not checked</td><td>yes</td><td>—</td></tr>
+  <tr><td>Plan (derived)</td><td><code>Plan</code>, private</td><td>from Voice</td><td class="hole">no: a hidden global cache (<code>modem.ts:173</code>)</td><td>—</td></tr>
+  <tr><td>Strike / chord / symbol</td><td class="hole">three words, one thing</td><td>—</td><td>indices into <code>notes</code></td><td>—</td></tr>
+  <tr><td>Phrase (seen from outside)</td><td><code>Phrase</code></td><td>—</td><td class="hole">aliased: <code>phrase.sure</code> is the live internal array (<code>:418</code>)</td><td>—</td></tr>
+  <tr><td>Listener events</td><td class="hole">none; there are five getters to poll</td><td>—</td><td class="hole">only <code>heard(payload)</code> is pushed</td><td class="hole">the view rebuilds them</td></tr>
+  <tr><td>Time</td><td class="hole">rows, seconds, samples, ms</td><td>—</td><td class="hole"><code>Phrase.at</code> is in rows; <code>clock</code> and <code>beat</code> in s; the ensō in ms</td><td class="hole">no one clock type</td></tr>
+  <tr><td>Bowl</td><td class="hole"><code>BELL</code>, <code>bowl</code>, <code>Bell</code>, <code>Voice.bowl</code>, <code>Listener.bowl</code></td><td>name + note, with a silent fallback</td><td>yes</td><td>—</td></tr>
+</table>
+
+<h3>Words: one word, several jobs</h3>
+<table>
+  <tr><th>Word</th><th>Meanings in use</th><th>Unified form</th></tr>
+  <tr><td><code>sure</code></td><td>a ratio per strike (<code>Phrase.sure</code>, <code>modem.ts:309</code>); a threshold (<code>SURE</code>, <code>:46</code>); a count (<code>show</code>'s <code>sure</code>, <code>:568</code>); a boolean (<code>enso.ts:134</code>); <code>sureNow</code> a count of dots (<code>enso.ts:162</code>)</td><td><code>margin</code> for the ratio; a strike's <em>reading</em>, <code>'read' | 'doubtful'</code>, decided once in the listener; counts named <code>read</code></td></tr>
+  <tr><td><code>notes</code></td><td>a count per chord (<code>Voice.notes</code>, <code>:18</code>); frequencies in Hz (<code>Plan.notes</code>, <code>:164</code>)</td><td><code>Voice.chord</code> (size); <code>Plan.pitches</code></td></tr>
+  <tr><td><code>at</code></td><td>a row and an identity (<code>Phrase.at</code>); a sample index (<code>chime</code>, tests); an angle function (<code>enso.ts:111</code>); a time in ms (<code>ends</code>, <code>enso.ts:56</code>)</td><td><code>Phrase.id</code> and <code>Phrase.opensAt</code> (in seconds of the listener clock)</td></tr>
+  <tr><td><code>LEAD_S</code></td><td>0.004 s window lead (<code>modem.ts:87</code>); 0.1 s bowl lead (<code>bell.ts:9</code>), also the bare <code>0.1</code> at <code>modem.ts:243</code> and in the tests</td><td>one exported <code>PHRASE_LEAD_S</code>; rename the window's to <code>ATTACK_S</code></td></tr>
+  <tr><td><code>period</code></td><td>seconds (<code>Voice.period</code>); rows (<code>Listener.period</code>, <code>:378</code>)</td><td>keep it in seconds; <code>periodRows</code></td></tr>
+  <tr><td><code>bowl</code></td><td>a list of overtones (<code>Voice.bowl</code>); a 0..1 presence (<code>Listener.bowl</code>, <code>:392</code>); a preset (<code>bell.ts:21</code>)</td><td><code>Voice.avoid</code> (Hz); <code>Listener.bowlPresence</code></td></tr>
+  <tr><td><code>Hearing</code></td><td>an opening being scored (<code>modem.ts:312</code>); the view's slice of the listener (<code>enso.ts:13</code>)</td><td><code>Candidate</code>; <code>ListenerView</code></td></tr>
+  <tr><td><code>strike</code></td><td>a chord in time (the doc); one note's partials (the inner <code>strike()</code>, <code>:252</code>); <code>strikes</code> as a count (<code>Plan</code>) and as an array of chords (<code>:241</code>)</td><td><code>ring(note)</code> for the inner function; <code>strikes</code> a count only</td></tr>
+  <tr><td><code>beat</code></td><td>when the phrase opens (<code>:403</code>), and also a partial's beating in Hz (<code>PARTIALS</code>, <code>:111</code>)</td><td><code>opensAt</code></td></tr>
+  <tr><td><code>level</code></td><td>mic RMS (<code>:388</code>); the chimes' gain against the bowl (<code>bell.ts:17</code>); the volume slider</td><td><code>rms</code>; <code>chimeGain</code></td></tr>
+  <tr><td><code>open</code></td><td>an opening's score (<code>Hearing.open</code>); the verb in <code>openAt</code>; <code>OPEN_*</code> as a window of time</td><td><code>openingScore</code></td></tr>
+  <tr><td><code>heard</code></td><td>the callback (<code>:323</code>); an ending (<code>end: 'heard'</code>); the ensō's boolean (<code>enso.ts:161</code>)</td><td><code>onPayload</code>; <code>end: 'decoded' | 'lost'</code></td></tr>
+</table>
+<p><strong>One meaning, several words:</strong> strike, chord and symbol are one thing. Bell and bowl are one thing (<code>BELL</code> holds a bowl). <code>found</code>, <code>clear</code> and <code>shown</code> are one thing (a phrase believed real). The rejected word list at <code>DESIGN.md:2316</code> includes <em>pair</em> and <em>pairing</em>, yet the work is spoken of as "chime pairing". Use <strong>join</strong>.</p>
+
+<h3>Language violations</h3>
+<table>
+  <tr><th>Principle</th><th>Where</th><th>Unified form</th><th>Cost</th></tr>
+  <tr><td>One way to say each thing</td><td><code>DESIGN.md:2326</code> "one way to join (the QR code)"; chime join undesigned</td><td>The chime as a <em>carrier</em> of the same join (see §7), designed and reviewed before it is built</td><td>A design entry; no code</td></tr>
+  <tr><td>Second path</td><td><code>Voice.bowl?</code> splits the listener in two (<code>:409</code>, <code>:539</code>, <code>:545</code>, <code>:569</code>); the app uses only the bowl path, and the tests mostly the other one</td><td>One voice, always over the bowl; the no-bowl branch deleted</td><td>About 30 lines out, and tests 1–2 move to <code>OVER_BOWL</code></td></tr>
+  <tr><td>Second path</td><td><code>chime()</code> at <code>modem.ts:238-303</code> is a hand-written modal synth (partials, beating, decay, a noise knock) beside the app's engine, which has <code>Mode</code>, <code>decayT60Seconds</code> and <code>Residual</code></td><td>Chime notes as engine <code>Bell</code>s, rendered by <code>renderAll</code>; the modem says only which and when</td><td>Medium; needs the DSP reviewer's agreement on the envelope (the damp before each strike)</td></tr>
+  <tr><td>Copies of one table</td><td><code>PARTIAL</code> (2.76) and <code>PARTIALS</code> are used by the synth, the roughness model and the listener; <code>0.45·rate</code> appears at <code>:257</code> and <code>:373</code>, but <code>0.4·rate</code> at <code>:368</code>; <code>0.8</code> and <code>0.1</code> in the tests</td><td>One <code>Protocol</code> object that all of them read</td><td>Small</td></tr>
+  <tr><td>Checker and runtime agree</td><td><code>chime(payload: Uint8Array)</code> accepts any length (<code>:192-201</code>)</td><td>A branded <code>Payload</code> made only by <code>payloadOf(bytes)</code>, which throws on a wrong length</td><td>Small</td></tr>
+  <tr><td>Compositionality</td><td>The chord table depends on <code>Math.exp</code> rounded to 1e-4 (<code>:148</code>) and on a preset's modes (<code>bell.ts:62</code>); "every device makes the same list" is asserted, not tested</td><td>A frozen table (generated, checked in), with a golden test of its hash</td><td>Small; this also removes the startup cost of <code>chordsOf</code></td></tr>
+  <tr><td>Zero, one, infinity</td><td><code>PAYLOAD_BYTES = 7</code>, <code>HEARINGS = 32</code>, <code>parity - 2</code> (<code>:595</code>)</td><td>Payload length a Voice field; <code>reserve</code> named</td><td>Small</td></tr>
+  <tr><td>Second-class</td><td>The listener's events can be polled but not passed</td><td>An event stream (§8)</td><td>Medium</td></tr>
+</table>
+
+<h3>Smallest kernel</h3>
+<p>Five pieces, from which everything else derives. (1) <code>Protocol</code>: frozen data covering scale, chord table, timing, veil and version. (2) <code>encode(protocol, payload) → Strike[]</code> and <code>decode(protocol, readings) → payload | null</code>: pure, RS inside. (3) <code>render(protocol, strikes) → Score</code>: a score the app's engine already plays. (4) <code>Listener(protocol).push(samples) → Event[]</code>, where Event is <code>opening | strike | phrase-end</code>. (5) Views as pure functions of events and time. <code>withBell</code>, <code>OVER_BOWL</code>, the ensō's run machine, <code>wordOf</code> and <code>lengthOf</code> all reduce to these or go away.</p>
+
+<h2 id="fixes">4. Prioritized fixes</h2>
+<ol class="fixes">
+  <li><span class="tag p0">P0</span><strong>Design the join before embedding.</strong> DESIGN.md's Devices section has no chime. Its join token is 128 bits (<code>DESIGN.md:2264</code>); the chime carries 56. A sound is heard by everyone in the room, and anyone can record it. The design has to say what 7 bytes hold (perhaps an IPv4 suffix, a port index and a short code). It also has to say why a 2<sup>−56</sup>-or-weaker secret said aloud is enough. The answer is a PAKE, or an ECDH whose short authentication string both screens show. A secret that is only a bearer token is not enough. The word is <em>join</em>, the chime a second carrier of the one join. Orin reviews it before it is built.</li>
+  <li><span class="tag p0">P0</span><strong>Version the wire format.</strong> Every constant in <code>modem.ts:32-88</code>, the roughness model (<code>:111-155</code>), the veil seed (<code>:218</code>) and the preset's modes (<code>bell.ts:62</code>) together define the protocol. Two app versions that differ in any of them fail silently. The fix: freeze the chord table and timing into a versioned <code>Protocol</code>, and add golden vectors (payload → symbols → chord indices) as a test. A breaking change then has to bump the version on purpose, and the opening chord can carry it.</li>
+  <li><span class="tag p0">P0</span><strong>Validate the payload</strong> at <code>modem.ts:192</code>, <code>:238</code>. A wrong length should throw, not truncate.</li>
+  <li><span class="tag p0">P0</span><strong>Fix the vacuous test and the NaN.</strong> <code>bell.ts:31-32</code>, <code>:39</code>: guard a peak of 0. Rewrite <code>tests/chime.test.ts:50</code> to use a real bowl alone, and assert that the samples are finite.</li>
+  <li><span class="tag p0">P0</span><strong>Resolve the audio session clash.</strong> <code>src/bells/audio.ts:55-61</code> forces <code>'playback'</code> on every <code>ensureAudio()</code>; <code>spike/chime.ts:20</code> sets <code>'play-and-record'</code>. Embedded, the next bell played would flip the session and cut the microphone on iOS. Worse, <code>play-and-record</code> routes output to the earpiece by default, so a phone listening for a chime plays its own bells quietly. Have one owner (<code>audio.ts</code>) with an explicit <code>withMicrophone(fn)</code> that sets the session, runs, and restores it.</li>
+  <li><span class="tag p1">P1</span><strong>Take presentation out of the modem.</strong> Delete <code>HELD_S</code>, <code>LOST_S</code>, <code>shown</code>, <code>shownUntil</code>, <code>show()</code> and the display rounding (<code>modem.ts:63</code>, <code>:81</code>, <code>:348-349</code>, <code>:564-576</code>, <code>:591</code>, <code>:601-605</code>). Emit events in their place: <code>{opening, id, opensAt}</code>, <code>{strike, id, i, reading}</code>, <code>{end, id, payload?}</code>. The ensō keeps its own fading.</li>
+  <li><span class="tag p1">P1</span><strong>Delete the second paths and dead code:</strong> the no-bowl branches (<code>:409</code>, <code>:539</code>, <code>:545</code>, <code>:569-570</code>, <code>CLEAR_STRIKES</code>, <code>CLEAR_SHARE</code>); <code>wordOf</code> (<code>:226</code>), which only tests used and none do now; <code>lengthOf</code> (<code>:235</code>), which is wrong; the silent preset fallback (<code>bell.ts:21</code>, <code>:51</code>), which should throw because a different bowl means different overtones; the <code>name</code>/<code>note</code> parameters (<code>bell.ts:18-19</code>, <code>:50</code>), which have one call site each; the double normalization (<code>modem.ts:299-301</code>, then <code>bell.ts:39</code>); the orphaned doc comment (<code>modem.ts:386</code>).</li>
+  <li><span class="tag p1">P1</span><strong>Name the magic numbers, and record what was measured.</strong> <code>:243</code> 0.1, <code>:368</code> 0.4 and 5, <code>:473</code> 0.02, <code>:479</code> 1e-4, <code>:536</code> <code>SEARCH</code> (a local in capitals), <code>:540</code> 1.2, <code>:551</code> 3; <code>bell.ts:17</code> 0.08, <code>:24</code> 9, <code>:58</code> −15 dB; <code>enso.ts:90</code> ×30, <code>:152</code> 3000/600/1500. <code>BOWL_LATE_S</code> and <code>OPEN_LATE_S</code> (<code>modem.ts:52-54</code>) say "measured" without saying on what, how, or how they vary with rate and device. Give each measured constant its provenance (device, date, method) and a test that re-derives it from synthesized audio.</li>
+  <li><span class="tag p1">P1</span><strong>Stop leaking mutable state.</strong> <code>phrase</code> returns the live <code>sure</code> array (<code>modem.ts:418</code>). The <code>heard</code> callback runs inside <code>push</code> (<code>:608</code>), so a throw from it leaves the listener half-updated. Queue events instead and return them from <code>push</code>.</li>
+  <li><span class="tag p1">P1</span><strong>Make <code>rsDecode</code> stop catching everything</strong> (<code>rs.ts:187</code>). A TypeError from a bug becomes "not heard". Throw a <code>DecodeFailure</code> internally and catch only that. Narrow <code>Field</code>'s public surface: <code>scale</code>, <code>add</code>, <code>times</code>, <code>evaluate</code>, <code>alpha</code>, <code>inv</code> and <code>m</code> are internal.</li>
+  <li><span class="tag p1">P1</span><strong>Make the ensō frame-rate independent.</strong> Easing by a fixed fraction per frame (<code>enso.ts:89-90</code>, <code>:165</code>) runs twice as fast at 120 Hz ProMotion. Use <code>1 − exp(−dt/τ)</code>.</li>
+  <li><span class="tag p1">P1</span><strong>Make the ensō accessible.</strong> The canvas (<code>chime.html:83</code>) has no <code>role="img"</code>, no label and no live region. It needs a short polite announcement ("Listening", "Heard the bowl", "Joined", "Didn't catch it, play again"). The state is carried by colour alone (gold). It also needs <code>prefers-reduced-motion</code> (the brush turns and shimmers without stopping, and the app already has a helper in <code>dom.ts</code>) and the app's day/night theme (<code>enso.ts:15-18</code> hard-codes paper). The rAF loop runs forever (<code>spike/chime.ts:63-67</code>); stop it when not listening.</li>
+  <li><span class="tag p2">P2</span><strong>Allocation and main-thread cost</strong> (§5).</li>
+  <li><span class="tag p2">P2</span><strong>Tests</strong> (§6).</li>
+  <li><span class="tag p2">P2</span><strong>Take the spike off the production site, and out of every build</strong> (<code>scripts/build.ts:134</code>, <code>:155-160</code>). The <code>window.chime</code> test hook (<code>spike/chime.ts:99</code>) ships with it. Build it only under a flag, or serve it from <code>dev</code>.</li>
+  <li><span class="tag p2">P2</span><strong>Spike hygiene, in case anything from it is copied.</strong> The <code>$</code> helper casts without a null check (<code>spike/chime.ts:8</code>). <code>void ctx.resume()</code> drops its rejection (<code>:22</code>). The stream is never stopped, and the blob URL is never revoked (<code>:78</code>). "Repeat every 8 s" (<code>:51</code>) is shorter than the 9.12 s that is played, so the bowls overlap.</li>
+</ol>
+
+<h2 id="perf">5. Memory and the audio thread</h2>
+<p>The listener runs on the main thread, which the AudioWorklet feeds one copy at a time. For a test page that is fine. In the app it shares the thread with layout, the ensō and the bell scheduler.</p>
+<table>
+  <tr><th>Where</th><th>Per</th><th>What</th></tr>
+  <tr><td><code>spike/chime.ts:57</code></td><td>128 frames, on the audio thread</td><td><code>ch.slice(0)</code> plus a structured clone in <code>postMessage</code>: garbage made on the real-time thread</td></tr>
+  <tr><td><code>modem.ts:425-428</code></td><td>push</td><td>A new <code>joined</code> buffer of about 3,000 floats</td></tr>
+  <tr><td><code>modem.ts:436</code></td><td>push</td><td><code>buf.slice(drop)</code>: a second copy</td></tr>
+  <tr><td><code>modem.ts:442</code></td><td>push, once full</td><td><code>rows.slice</code> over about 950 rows</td></tr>
+  <tr><td><code>modem.ts:447</code></td><td>2 ms hop</td><td><code>Float32Array.from</code> per row</td></tr>
+  <tr><td><code>modem.ts:492</code>, <code>:498</code>, <code>:510</code>, <code>:586</code></td><td><code>scores()</code> call</td><td>Four arrays, plus a sort</td></tr>
+  <tr><td><code>modem.ts:540-543</code></td><td>2 ms hop while listening</td><td><code>openAt</code> called about 26 times (it recomputes <code>openAt(at)</code> in the loop), each scanning about 250 rows × 30 bands</td></tr>
+  <tr><td><code>modem.ts:527</code>, <code>:560</code></td><td>hop</td><td><code>Array.shift</code>, and a copy of <code>hearings</code></td></tr>
+  <tr><td><code>enso.ts:112</code>, <code>:156</code>, <code>:161</code>, <code>:243</code></td><td>frame</td><td>A linear <code>find</code> per dot, a filter, <code>[...ends.values()]</code>, three conic gradients, and rgba strings</td></tr>
+</table>
+<p><strong>Fix, without touching the DSP:</strong> a preallocated ring buffer for samples, a preallocated ring of rows (a <code>Float32Array(rows × bands)</code>), no allocation in <code>push</code>, <code>scores</code> writing into scratch arrays it owns, and <code>openAt</code> computed once per row and cached. Then decide where it runs. Allocation-free, it can run <em>inside</em> the AudioWorkletProcessor, and only events cross to the main thread. If it is too heavy for a phone's 2.67 ms quantum, move it to a Worker, with the worklet posting transferred 20 ms batches (not copied 128-frame slices). <code>SharedArrayBuffer</code> needs COOP/COEP, which a static GitHub Pages site and the Capacitor page would both have to opt into.</p>
+
+<h2 id="tests">6. Tests</h2>
+<ul>
+  <li><strong>Vacuous:</strong> <code>tests/chime.test.ts:50</code> (NaN input, as above).</li>
+  <li><strong>Nondeterministic:</strong> random payloads and noise in every test (<code>:17</code>, <code>:21</code>, <code>:30</code>, <code>:42</code>, <code>:57</code>, <code>:60</code>). A failure is not reproducible. Use a seeded PRNG and print the seed.</li>
+  <li><strong>Wrong path:</strong> tests 1–2 use <code>VOICE</code> (no bowl), which the app never plays. Rates are tested only without the bowl.</li>
+  <li><strong>Copied constants:</strong> <code>:35</code> <code>0.1</code>, <code>:61</code> <code>0.8</code> ("the chimes enter 0.8 s after the bowl", in fact <code>LEAD_S + OPENS_AFTER_S</code>).</li>
+  <li><strong>Missing:</strong> golden vectors for the protocol; payload-length rejection; chunk-size independence; 16/24 kHz; a decode that is wrong but checks out (the rate of false payloads under noise, the number the join's security rests on); a hermetic replay of real recordings (keep a few phone-to-laptop captures in <code>tests/fixtures</code>, which beats any synthetic noise); ensō logic as a pure function of events.</li>
+  <li><strong>Speed:</strong> 14 s. Most of it is rendering the bowl by the engine for every case (about 350 ms each) and listening at 18% of real time. Render the bowl once per rate and reuse it. Keep one full-length case in the quick check and move the sweeps to the full pre-push run.</li>
+</ul>
+
+<h2 id="embed">7. What an embedding needs (none of it exists yet)</h2>
+<table>
+  <tr><th>Concern</th><th>Need</th></tr>
+  <tr><td>Where it lives</td><td><code>src/chime/</code> stays pure (protocol, encode/decode, listener). The join-by-chime use case goes in <code>src/sync.ts</code> beside the join, as another <code>carrier</code> of the same token exchange. UI goes in <code>src/studio/devices.ts</code>, next to the QR code, as one action ("Listen") beside "Scan". The microphone and session go through <code>src/bells/audio.ts</code> only.</td></tr>
+  <tr><td>Permissions</td><td>Microphone: <code>NSMicrophoneUsageDescription</code> in the iOS shell; the Electron <code>systemPreferences.askForMediaAccess</code> and its entitlement; a refused permission explained in one line, with the QR code as the fallback. Ask only on the press, never at launch.</td></tr>
+  <tr><td>iOS audio session</td><td>Use <code>play-and-record</code> only while listening, with output forced back to the speaker; then restore <code>playback</code>. Handle interruptions (a call, Siri) by stopping the listen, not by resuming it.</td></tr>
+  <tr><td>Lifecycle and cancellation</td><td><code>listen({signal, deadline}) → Promise&lt;Payload&gt;</code>: an <code>AbortSignal</code>; a deadline (e.g. 60 s); on settle, stop the tracks, disconnect the nodes and free the worklet; stop on <code>visibilitychange</code> to hidden (the app is absent in the background anyway); one listen at a time.</td></tr>
+  <tr><td>Play side</td><td>Through the app's mixer (the <code>bells</code> channel and master), not straight to <code>destination</code>; honour the user's volume, with a floor below which the chime is not offered. Cache the rendered bowl per rate. Render off the main thread, as the app's bells already are (<code>bells/worker.ts</code>).</td></tr>
+  <tr><td>Errors</td><td>Through the app's <code>fail()</code>; distinct outcomes: denied, no input device, timed out, heard but refused (wrong key, stale token).</td></tr>
+  <tr><td>Observability</td><td>Behind a debug flag, per listen: the rate, the openings found, readings per strike, erasures used, and the result. This is what the ensō shows, as data, so a field report can be read.</td></tr>
+  <tr><td>Security</td><td>As in fix 1: the chime's secret is short and public to the room, so it must be one that only a PAKE or a confirmed ECDH can use, and must be single-use and short-lived.</td></tr>
+</table>
+
+<h2 id="scratch">8. From scratch</h2>
+<p>If the chime were written again today, the work would split along the lines below. Each piece can be tested on its own, and only the first two are part of the wire format.</p>
+<pre><code>src/chime/
+  protocol.ts   frozen data, versioned: scale, chord table (generated, checked in),
+                timing in seconds, veil, payload length, reserve.  Golden-tested.
+  code.ts       encode(protocol, payload) → Strike[]       pure; RS inside
+                decode(protocol, Reading[]) → Payload|null pure
+  rs.ts         as now, surface narrowed to encode/decode
+  score.ts      toScore(protocol, strikes) → the app's Score of engine Bells
+                (chime notes are Bells; the bowl is the Presence preset by id)
+  listen.ts     class Listener(protocol, rate)
+                  push(samples) → Event[]   no allocation; ring buffers
+                Event = {kind:'opening', id, opensAt}
+                      | {kind:'strike',  id, i, reading:'read'|'doubtful', margin}
+                      | {kind:'end',     id, payload: Payload|null}
+                (time in seconds of samples heard; one clock)
+  worklet.ts    AudioWorkletProcessor hosting Listener; posts Event[] only
+src/bells/audio.ts
+  withMicrophone(signal, fn)   owns the session, the stream and its teardown
+src/sync.ts
+  joinByChime: offer(token) / listen({signal, deadline}) → a carrier for join
+src/studio/devices.ts
+  "Listen" beside "Scan"; the ensō as one view
+src/studio/enso.ts
+  state = fold(events, state); draw(state, now, theme, reducedMotion)   pure fold
+  plus a text twin (aria-live) fed by the same fold</code></pre>
+<h3>What would change, and why</h3>
+<ul>
+  <li><strong>Synthesis:</strong> the chime notes would not be a second synthesizer. The app already models modes, decay, beating pairs and a noise residual, so chime notes become engine <code>Bell</code>s scheduled in a score, and the modem chooses only which and when. That makes one sound vocabulary, and a retuned partial is a data change.</li>
+  <li><strong>The protocol as data:</strong> today the protocol comes out of code run at startup (<code>chordsOf</code>, <code>overtones()</code>), so it depends on floating point and on a preset's table. It would become a generated, versioned table, which can be diffed, hashed and tested.</li>
+  <li><strong>Recording:</strong> a single owner of the session and the stream, one cancellable promise, and the analysis inside the worklet or a Worker. The main thread sees events only.</li>
+  <li><strong>Listener API:</strong> push in, events out. No getters to poll, no callback inside <code>push</code>, no notion of "shown".</li>
+  <li><strong>Visualization:</strong> a pure fold over events, then a draw. The ensō would no longer rebuild runs from a beat that jumps; it would get <code>id</code>. It would take <code>dt</code>-based easing, the theme, reduced motion, and a text twin. It could be tested in <code>node:test</code> without a canvas.</li>
+  <li><strong>Naming:</strong> one word per idea: <em>strike</em> (a chord in time), <em>reading</em> (read/doubtful), <em>margin</em> (the ratio), <em>opening</em>, <em>phrase</em>, <em>join</em>. Units in names (<code>_S</code>, <code>Rows</code>, <code>Hz</code>) wherever a number crosses a boundary.</li>
+  <li><strong>Tests:</strong> seeded tests, golden vectors, real recordings as fixtures, and the sweep in the full run only.</li>
+</ul>
+<div class="note good"><strong>Keep:</strong> the pure-modem instinct and its <code>node:test</code> harness; RS with erasures; the veil, which stops a steady tone from forming a word; holding two parity strikes back as a check; the measured, iterate-on-hardware process. These are the core worth keeping.</div>
+
+<h2 id="plan">9. Smallest PR plan (each commit reversible)</h2>
+<ol>
+  <li><strong>Truth in tests:</strong> guard the zero peak in <code>bell.ts</code>; a real "bowl alone" test; seeded payloads; payload length checked; <code>wordOf</code> and <code>lengthOf</code> deleted; constants the tests copy exported and imported. Nothing changes on the wire.</li>
+  <li><strong>One path:</strong> delete the no-bowl branches; tests move to <code>OVER_BOWL</code>; the bowl render cached per rate; names fixed (<code>sure</code> → <code>margin</code>/<code>reading</code>, <code>Voice.notes</code> → <code>chord</code>, one <code>LEAD_S</code>, <code>Hearing</code> → <code>Candidate</code>). Nothing changes on the wire.</li>
+  <li><strong>Events out, presentation out:</strong> <code>push → Event[]</code>; <code>shown</code>, <code>HELD_S</code>, <code>LOST_S</code> and <code>CLEAR_BY</code> exports removed; the ensō becomes a fold over events, with <code>dt</code> easing, ARIA and reduced motion. Nothing changes on the wire.</li>
+  <li><strong>Protocol v1, frozen:</strong> a generated chord table and timing in <code>protocol.ts</code>, golden vectors, and the listener without allocation. This commit fixes the wire format, and it waits on the join design (fix 1) and on the DSP review.</li>
+</ol>
+<p>Only after these, and after a reviewed design, would the chime join live in <code>sync.ts</code> and <code>devices.ts</code>.</p>
+
+<footer>The file and line references are to the working tree on 2026-12-03. The probes ran against the source in a scratch folder. No sound was played, and nothing else in the project was changed.</footer>
+</main>
+</body>
+</html>
