@@ -75,8 +75,17 @@
     <main>
       <h1>Chime test</h1>
       <p>
-        Play on the phone; listen on the laptop. Each chime carries 16 random bytes; the laptop shows the ones it heard
-        whole.
+        Play on the phone; listen on the laptop. Each chime carries 7 random bytes (as many as a join needs); the laptop
+        shows the ones it heard whole.
+      </p>
+      <p>
+        <label
+          >Pace, the same on both
+          <select id="pace">
+            <option value="brisk">Brisk</option>
+            <option value="calm">Calm</option>
+          </select></label
+        >
       </p>
       <h2>Phone: play</h2>
       <button id="play" type="button">Play</button><button id="repeat" type="button">Repeat every 5 s</button>

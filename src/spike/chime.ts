@@ -1,11 +1,14 @@
-// spike/chime: the phone plays a chime carrying 16 random bytes; the laptop listens and shows what
+// spike/chime: the phone plays a chime carrying 7 random bytes (as many as a join needs); the laptop listens and shows what
 // it heard. A test of the chime (src/chime/modem.ts) from one device's speaker to another's
 // microphone, before Devices uses it.
-import { chime, Listener } from '../chime/modem.ts';
+import { chime, Listener, PAYLOAD_BYTES, VOICE, type Voice } from '../chime/modem.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const hex = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-const grouped = (h: string): string => h.match(/.{4}/g)?.join(' ') ?? h;
+const grouped = (h: string): string => h.match(/.{1,4}/g)?.join(' ') ?? h;
+/** the pace, chosen the same on both devices: brisk (0.13 s a strike) or calm (0.2 s) */
+const voice = (): Voice =>
+  $<HTMLSelectElement>('pace').value === 'calm' ? { ...VOICE, period: 0.2, ring: 0.2 } : VOICE;
 
 // ---------- play ----------
 let ctx: AudioContext | null = null;
@@ -21,8 +24,8 @@ function audio(): AudioContext {
 }
 function playOnce(): void {
   const c = audio();
-  const payload = crypto.getRandomValues(new Uint8Array(16));
-  const x = chime(payload, c.sampleRate);
+  const payload = crypto.getRandomValues(new Uint8Array(PAYLOAD_BYTES));
+  const x = chime(payload, c.sampleRate, voice());
   const buf = c.createBuffer(1, x.length, c.sampleRate);
   buf.copyToChannel(x, 0);
   const src = c.createBufferSource();
@@ -66,13 +69,18 @@ $('listen').addEventListener('click', async () => {
     const node = new AudioWorkletNode(c, 'tap');
     c.createMediaStreamSource(stream).connect(node);
     const t0 = performance.now();
-    const listener = new Listener(c.sampleRate, 16, (payload) => {
-      heardCount++;
-      const li = document.createElement('li');
-      li.textContent = `${((performance.now() - t0) / 1000).toFixed(1)} s  ${grouped(hex(payload))}`;
-      $('heard').prepend(li);
-      $('count').textContent = `heard ${heardCount}`;
-    });
+    const listener = new Listener(
+      c.sampleRate,
+      (payload) => {
+        heardCount++;
+        const li = document.createElement('li');
+        li.textContent = `${((performance.now() - t0) / 1000).toFixed(1)} s  ${grouped(hex(payload))}`;
+        $('heard').prepend(li);
+        $('count').textContent = `heard ${heardCount}`;
+      },
+      voice(),
+    );
+    $<HTMLSelectElement>('pace').disabled = true;
     let chunks = 0;
     node.port.onmessage = (e: MessageEvent<Float32Array>) => {
       chunks++;

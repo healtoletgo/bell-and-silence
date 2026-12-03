@@ -1,90 +1,187 @@
-// The chime: a few bytes carried as a phrase of tones, and heard back. Each symbol is one of 16
-// tones (a nibble), sounded with its octave above so that a dip in a speaker's or a room's response
-// at one frequency cannot erase it; the listener weighs both bands. A preamble marks the start and a
-// CRC-16 the end, so a phrase is either heard whole or not at all. Pure: no audio APIs here.
-// (A spike, 2026-12-03: tested speaker to microphone on a Mac, 37 of 37; spike/chime tests phone to laptop.)
+// The chime: a few bytes carried as a phrase of bell strikes, and heard back. Pure: no audio APIs.
+//
+// Each strike is a chord of `notes` notes chosen from 16 of a pentatonic scale on D (D5 to D8), so any
+// strike is consonant, as wind chimes are; which notes sound is the data (a strike of 4 notes is one
+// of 1,820 chords, 10 bits). Each note rings as a struck bar does, its fundamental and a partial at
+// 2.76 times it, and the listener weighs both, so a dip in a speaker's or a room's response at one
+// frequency cannot erase a note. Strikes ring on into the next; the listener hears what is new in
+// each (its energy over what the last strike left). The phrase opens with a fixed strike (D in four
+// octaves over a low hum), which the listener finds the phrase by, and its strikes are the symbols of
+// a Reed–Solomon code: a strike heard doubtfully is an erasure, one heard wrong an error, and
+// `parity` strikes mend 2 errors + erasures up to `parity`.
+import { Field, rsDecode, rsEncode } from './rs.ts';
 
-export const CHIME = { base: 1600, tone: 0.05, gap: 0.008 } as const;
-/** the hop the listener steps by, and the symbol's period in hops (58 ms = 29 hops of 2 ms) */
-const HOP_S = 0.002;
-const PERIOD = Math.round((CHIME.tone + CHIME.gap) / HOP_S);
-const PRE = [0, 15, 0, 15, 7];
-const FREQS = Array.from({ length: 16 }, (_, k) => CHIME.base * 2 ** (k / 12));
-
-export function crc16(b: Uint8Array): number {
-  let c = 0xffff;
-  for (const x of b) {
-    c ^= x << 8;
-    for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
-  }
-  return c;
+export interface Voice {
+  /** notes in each strike */
+  notes: number;
+  /** strikes of parity */
+  parity: number;
+  /** seconds from strike to strike */
+  period: number;
+  /** a note's ring, the time constant of its decay, in seconds */
+  ring: number;
 }
+export const VOICE: Voice = { notes: 6, parity: 4, period: 0.13, ring: 0.13 };
+export const PAYLOAD_BYTES = 7;
 
-const symbolsOf = (payload: Uint8Array): number[] => {
-  const c = crc16(payload);
-  const all = [...payload, c >> 8, c & 255];
-  return [...PRE, ...all.flatMap((x) => [x >> 4, x & 15])];
-};
+const SEMIS = [0, 2, 4, 7, 9];
+const ROOT = 587.33; // D5
+const NOTES = Array.from({ length: 16 }, (_, i) => ROOT * 2 ** ((12 * Math.floor(i / 5) + (SEMIS[i % 5] ?? 0)) / 12));
+const PARTIAL = 2.76;
+const OPENING = [0, 5, 10, 15];
+const HOP_S = 0.002;
+const WIN_S = 0.06;
+const LEAD_S = 0.004;
 
-/** The chime carrying `payload`, as samples at `rate`, with a little silence either side. */
-export function chime(payload: Uint8Array, rate: number): Float32Array<ArrayBuffer> {
-  const syms = symbolsOf(payload);
-  const n = Math.round(rate * HOP_S) * PERIOD;
-  const len = Math.round(rate * CHIME.tone);
-  const lead = Math.round(rate * 0.15);
-  const out = new Float32Array(lead * 2 + syms.length * n);
-  for (const [i, s] of syms.entries()) {
-    const f = FREQS[s] ?? 0;
-    const t0 = lead + i * n;
-    for (let j = 0; j < len; j++) {
-      const t = j / rate;
-      const env = Math.min(1, t / 0.004) * Math.exp(-t / (CHIME.tone * 0.9)) * Math.min(1, (len - j) / 96);
-      out[t0 + j] = 0.4 * env * (Math.sin(2 * Math.PI * f * t) + Math.sin(2 * Math.PI * 2 * f * t + 1));
-    }
+function choose(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+  return Math.round(r);
+}
+/** bits a strike of k notes carries */
+export const bitsOf = (k: number): number => Math.floor(Math.log2(choose(16, k)));
+
+/** the chord of rank r: k notes, by the combinatorial number system */
+function chordOf(r: number, k: number): number[] {
+  const out: number[] = [];
+  let rest = r;
+  for (let i = k; i >= 1; i--) {
+    let c = i - 1;
+    while (choose(c + 1, i) <= rest) c++;
+    out.push(c);
+    rest -= choose(c, i);
   }
   return out;
 }
+function rankOf(chord: number[]): number {
+  return [...chord].sort((a, b) => b - a).reduce((r, c, j) => r + choose(c, chord.length - j), 0);
+}
 
-/**
- * Hears chimes in a stream of samples: push samples as they come; `heard` is called with each
- * payload of `bytes` bytes whose CRC holds.
- */
+interface Plan {
+  field: Field;
+  bits: number;
+  data: number;
+  strikes: number;
+}
+function planOf(v: Voice): Plan {
+  const bits = bitsOf(v.notes);
+  const data = Math.ceil((PAYLOAD_BYTES * 8) / bits);
+  return { field: new Field(bits), bits, data, strikes: data + v.parity };
+}
+
+function symbolsOf(payload: Uint8Array, p: Plan): number[] {
+  let bitsLeft = 0;
+  let acc = 0n;
+  for (const b of payload) acc = (acc << 8n) | BigInt(b);
+  bitsLeft = payload.length * 8;
+  const total = p.data * p.bits;
+  acc <<= BigInt(total - bitsLeft); // the spare bits are zero, and are checked
+  return Array.from({ length: p.data }, (_, i) =>
+    Number((acc >> BigInt(total - (i + 1) * p.bits)) & ((1n << BigInt(p.bits)) - 1n)),
+  );
+}
+function payloadOf(syms: number[], p: Plan): Uint8Array | null {
+  let acc = 0n;
+  for (const s of syms) acc = (acc << BigInt(p.bits)) | BigInt(s);
+  const spare = p.data * p.bits - PAYLOAD_BYTES * 8;
+  if ((acc & ((1n << BigInt(spare)) - 1n)) !== 0n) return null;
+  acc >>= BigInt(spare);
+  return Uint8Array.from({ length: PAYLOAD_BYTES }, (_, i) =>
+    Number((acc >> BigInt((PAYLOAD_BYTES - 1 - i) * 8)) & 255n),
+  );
+}
+
+/** the strikes' symbols a payload makes (for testing) */
+export function wordOf(payload: Uint8Array, v: Voice = VOICE): number[] {
+  const p = planOf(v);
+  return rsEncode(p.field, symbolsOf(payload, p), v.parity);
+}
+
+/** seconds the chime lasts, its last ring included */
+export const lengthOf = (v: Voice): number => (planOf(v).strikes + 1) * v.period + 4 * v.ring;
+
+/** The chime carrying `payload` (PAYLOAD_BYTES), as samples at `rate`. */
+export function chime(payload: Uint8Array, rate: number, v: Voice = VOICE): Float32Array<ArrayBuffer> {
+  const p = planOf(v);
+  const word = rsEncode(p.field, symbolsOf(payload, p), v.parity);
+  const strikes = [OPENING, ...word.map((s) => chordOf(s, v.notes))];
+  const step = Math.round(rate * HOP_S) * Math.round(v.period / HOP_S);
+  const lead = Math.round(rate * 0.1);
+  const out = new Float32Array(lead + strikes.length * step + Math.round(rate * 5 * v.ring));
+  const strike = (at: number, f: number, amp: number, ring: number): void => {
+    const len = Math.min(out.length - at, Math.round(rate * ring * 6));
+    for (const [ratio, a, r] of [
+      [1, 1, 1],
+      [PARTIAL, 0.5, 0.55],
+      [5.4, 0.12, 0.3],
+    ] as const) {
+      const fr = f * ratio;
+      if (fr > rate * 0.45) continue;
+      const w = (2 * Math.PI * fr) / rate;
+      const k = 1 / (rate * ring * r);
+      for (let j = 0; j < len; j++)
+        out[at + j] =
+          (out[at + j] ?? 0) + amp * a * Math.min(1, j / (rate * 0.003)) * Math.exp(-j * k) * Math.sin(w * j);
+    }
+  };
+  for (const [i, chord] of strikes.entries()) {
+    const at = lead + i * step;
+    const last = i === strikes.length - 1;
+    const ring = last ? v.ring * 3 : v.ring;
+    for (const n of chord) strike(at, NOTES[n] ?? 0, 1 / Math.sqrt(chord.length), ring);
+    if (i === 0) strike(at, ROOT / 2, 0.5, v.ring * 4); // the low hum under the opening
+  }
+  let peak = 0;
+  for (const x of out) peak = Math.max(peak, Math.abs(x));
+  for (let i = 0; i < out.length; i++) out[i] = ((out[i] ?? 0) / peak) * 0.9;
+  return out;
+}
+
+/** Hears chimes in a stream of samples: push them as they come; `heard` is called with each payload. */
 export class Listener {
+  private readonly v: Voice;
+  private readonly plan: Plan;
+  private readonly heard: (payload: Uint8Array) => void;
   private readonly hop: number;
   private readonly win: number;
   private readonly hann: Float32Array;
   private readonly coeffs: number[];
+  private readonly period: number;
+  private readonly lead: number;
+  private readonly fade: [number, number];
   private buf = new Float32Array(0);
-  /** the start of buf, in samples since the first push */
   private base = 0;
-  /** the next window's start, in samples */
   private next = 0;
-  /** each hop's 16 scores: the tone's share of its band plus its octave's share of its band */
   private rows: Float32Array[] = [];
   private rowBase = 0;
   private quietUntil = -1;
-  private readonly count: number;
   level = 0;
+  /** what the last attempt saw, for testing: erasures and whether it was mended */
+  last: { erasures: number; mended: boolean; sure: number[]; word: number[] } | null = null;
 
-  private readonly bytes: number;
-  private readonly heard: (payload: Uint8Array) => void;
-
-  constructor(rate: number, bytes: number, heard: (payload: Uint8Array) => void) {
-    this.bytes = bytes;
+  constructor(rate: number, heard: (payload: Uint8Array) => void, v: Voice = VOICE) {
+    this.v = v;
+    this.plan = planOf(v);
     this.heard = heard;
     this.hop = Math.round(rate * HOP_S);
-    this.win = Math.round(rate * CHIME.tone * 0.8);
+    this.win = Math.round(rate * WIN_S);
     this.hann = Float32Array.from(
       { length: this.win },
       (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (this.win - 1)),
     );
-    this.coeffs = [...FREQS, ...FREQS.map((f) => 2 * f)].map((f) => 2 * Math.cos((2 * Math.PI * f) / rate));
-    this.count = PRE.length + (bytes + 2) * 2;
+    this.coeffs = [...NOTES, ...NOTES.map((f) => (f * PARTIAL < rate * 0.45 ? f * PARTIAL : f))].map(
+      (f) => 2 * Math.cos((2 * Math.PI * f) / rate),
+    );
+    this.period = Math.round(v.period / HOP_S);
+    this.lead = Math.round(LEAD_S / HOP_S);
+    // how much of a strike's energy is left one period later, in each band
+    this.fade = [Math.exp((-2 * v.period) / v.ring), Math.exp((-2 * v.period) / (v.ring * 0.55))];
   }
 
   push(samples: Float32Array): void {
     let e = 0;
-    for (const v of samples) e += v * v;
+    for (const x of samples) e += x * x;
     this.level = Math.sqrt(e / Math.max(1, samples.length));
     const joined = new Float32Array(this.buf.length + samples.length);
     joined.set(this.buf);
@@ -95,13 +192,12 @@ export class Listener {
       this.next += this.hop;
       this.look();
     }
-    // keep what the next window needs, and rows enough for a phrase and a little more
     const drop = this.next - this.base;
     if (drop > 0) {
       this.buf = this.buf.slice(drop);
       this.base += drop;
     }
-    const keep = this.count * PERIOD + 4 * PERIOD;
+    const keep = (this.plan.strikes + 4) * this.period;
     if (this.rows.length > keep) {
       this.rowBase += this.rows.length - keep;
       this.rows = this.rows.slice(this.rows.length - keep);
@@ -109,7 +205,7 @@ export class Listener {
   }
 
   private row(at: number): Float32Array {
-    const m = this.coeffs.map((c) => {
+    return Float32Array.from(this.coeffs, (c) => {
       let s1 = 0;
       let s2 = 0;
       for (let i = 0; i < this.win; i++) {
@@ -119,38 +215,58 @@ export class Listener {
       }
       return s1 * s1 + s2 * s2 - c * s1 * s2;
     });
-    let sa = 1e-12;
-    let sb = 1e-12;
-    for (let k = 0; k < 16; k++) {
-      sa += m[k] ?? 0;
-      sb += m[k + 16] ?? 0;
-    }
-    return Float32Array.from({ length: 16 }, (_, k) => (m[k] ?? 0) / sa + (m[k + 16] ?? 0) / sb);
   }
 
-  /** whether a phrase ends at the newest row: its preamble scores well and its CRC holds */
-  private look(): void {
-    const last = this.rowBase + this.rows.length - 1;
-    const start = last - (this.count - 1) * PERIOD;
-    if (start < this.rowBase || start <= this.quietUntil) return;
-    const at = (i: number): Float32Array | undefined => this.rows[start - this.rowBase + i * PERIOD];
-    let score = 0;
-    for (const [i, s] of PRE.entries()) score += at(i)?.[s] ?? 0;
-    if (score < 0.5 * 2 * PRE.length) return;
-    const syms: number[] = [];
-    for (let i = PRE.length; i < this.count; i++) {
-      const r = at(i);
-      let best = 0;
-      for (let k = 1; k < 16; k++) if ((r?.[k] ?? 0) > (r?.[best] ?? 0)) best = k;
-      syms.push(best);
-    }
-    const all = Uint8Array.from(
-      { length: this.bytes + 2 },
-      (_, i) => ((syms[2 * i] ?? 0) << 4) | (syms[2 * i + 1] ?? 0),
+  /** each note's share of what is new at the strike starting at row s: its fundamental's and its partial's */
+  private scores(s: number): number[] | null {
+    const now = this.rows[s + this.lead - this.rowBase];
+    const before = this.rows[s + this.lead - this.period - this.rowBase];
+    if (!now || !before) return null;
+    const nov = Array.from({ length: 32 }, (_, i) =>
+      Math.max(0, (now[i] ?? 0) - (before[i] ?? 0) * (this.fade[i < 16 ? 0 : 1] ?? 0)),
     );
-    const payload = all.slice(0, this.bytes);
-    if (crc16(payload) !== (((all[this.bytes] ?? 0) << 8) | (all[this.bytes + 1] ?? 0))) return;
-    this.quietUntil = last;
+    let a = 1e-15;
+    let b = 1e-15;
+    for (let i = 0; i < 16; i++) {
+      a += nov[i] ?? 0;
+      b += nov[i + 16] ?? 0;
+    }
+    return Array.from({ length: 16 }, (_, i) => (nov[i] ?? 0) / a + (nov[i + 16] ?? 0) / b);
+  }
+
+  private look(): void {
+    const newest = this.rowBase + this.rows.length - 1;
+    const SEARCH = 12;
+    const s0 = newest - this.lead - this.plan.strikes * this.period - SEARCH;
+    if (s0 <= this.quietUntil) return;
+    // the opening: its four notes hold most of what is new; the phrase is read from where they hold most
+    const openAt = (t: number): number => {
+      const sc = this.scores(t);
+      return sc ? OPENING.reduce((u, n) => u + (sc[n] ?? 0), 0) : 0;
+    };
+    if (openAt(s0) < 1.2) return;
+    let s = s0;
+    for (let t = s0 + 1; t <= s0 + SEARCH; t++) if (openAt(t) > openAt(s)) s = t;
+    const k = this.v.notes;
+    const word: number[] = [];
+    const erasures: number[] = [];
+    const sures: number[] = [];
+    for (let i = 0; i < this.plan.strikes; i++) {
+      const sc = this.scores(s + (i + 1) * this.period);
+      if (!sc) return;
+      const order = sc.map((x, n) => [x, n] as const).sort((p, q) => q[0] - p[0]);
+      const sure = (order[k - 1]?.[0] ?? 0) / Math.max(1e-9, order[k]?.[0] ?? 0);
+      const r = rankOf(order.slice(0, k).map((o) => o[1]));
+      sures.push(Math.round(sure * 10) / 10);
+      if (sure < 1.6 || r >= this.plan.field.size) erasures.push(i);
+      word.push(r < this.plan.field.size ? r : 0);
+    }
+    // keep two parity strikes' worth unspent, so that what is mended is checked too
+    const data = erasures.length <= this.v.parity - 2 ? rsDecode(this.plan.field, word, this.v.parity, erasures) : null;
+    const payload = data ? payloadOf(data, this.plan) : null;
+    this.last = { erasures: erasures.length, mended: payload !== null, sure: sures, word };
+    if (!payload) return;
+    this.quietUntil = newest;
     this.heard(payload);
   }
 }
