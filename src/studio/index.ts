@@ -144,7 +144,7 @@ function edgeCue(): void {
   c.classList.toggle('moreafter', at < room - 2);
 }
 /** The privacy page (src/privacy.html, built to the site's privacy/). */
-const PRIVACY = 'https://shawn-vincent.github.io/bell-and-silence/privacy/';
+const PRIVACY = 'https://bell.healtoletgo.com/privacy/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
   window.addEventListener('resize', edgeCue);

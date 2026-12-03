@@ -1993,7 +1993,7 @@ Holes, named: a group is not rated at once; a rating is not undoable.
 ## The privacy page (2026-12-01)
 
 `src/privacy.html`, built as it is to `dist/site/privacy/` (GitHub Pages:
-shawn-vincent.github.io/bell-and-silence/privacy/), the page Apple asks of a HealthKit app; its own
+bell.healtoletgo.com/privacy/), the page Apple asks of a HealthKit app; its own
 colours (a copy of styles.css's day and night inks, kept by hand: the page stands alone and fetches
 nothing, so it takes no stylesheet), system fonts. It says what the code does: everything kept on the device
 (local storage, IndexedDB); no account, analytics, ads or tracking; Export and Import only the file
@@ -2300,9 +2300,7 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   devices apart (they catch up at home); a native in the background is absent. Named in building:
   a #join link made by someone on your own network takes your key and what is kept, on one press
   (only private addresses are called, so no one off your network; closing it takes the device
-  shown being confirmed: ECDH and a check of its name); the official origin
-  (`shawn-vincent.github.io`) is shared with every GitHub Pages site of that account, which pass the
-  window's origin check as they share the key's IndexedDB (a custom domain closes it); the window can
+  shown being confirmed: ECDH and a check of its name); the window can
   navigate the page that opened it (only a device at a private address you joined or met); the
   window's script is `'unsafe-inline'`, not hashed (the page hands it over; only the origin is
   written into it).

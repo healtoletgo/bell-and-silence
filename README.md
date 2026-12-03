@@ -1,6 +1,6 @@
 # Bell & Silence
 
-**Meditation timer.** Open it at **https://shawn-vincent.github.io/bell-and-silence/**.
+**Meditation timer.** Open it at **https://bell.healtoletgo.com/**.
 
 A practice is a score: a thin line of bells and silences, with texts,
 images and sounds where you want them. Open one, choose how long, and press play.

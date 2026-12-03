@@ -22,7 +22,7 @@ import { daySaid } from './timeline.ts';
 import { bundleFrom, renamed, takeIn } from './transfer.ts';
 
 /** The site a QR code opens: the official one, where a browser keeps its data. */
-const SITE = 'https://shawn-vincent.github.io/bell-and-silence/';
+const SITE = 'https://bell.healtoletgo.com/';
 /** The official site's origin: the only one the window takes a body from, or gives an answer to. */
 const ORIGIN = new URL(SITE).origin;
 
