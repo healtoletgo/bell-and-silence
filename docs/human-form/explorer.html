@@ -1,0 +1,1182 @@
+<title>Human Form Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Plan
+   - The explorer first: a stage of four stacked canvases (ground, body, light, interface), then the controls.
+     Wide screens put the controls beside the stage; 700 px and 400 px stack them.
+   - Page tokens on :root; Night under prefers-color-scheme (when Auto) and under [data-theme="dark"].
+     The ink's own colours come from the material (a parameter), drawn inside the canvases.
+   - Touch: only the stage's top canvas has touch-action:none, so the page still scrolls everywhere else.
+   - Detail lives in <details>; the page stays short. */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap');
+:root{
+  --bg:#f7f1e8; --panel:#fbf7f1; --fg:#2c2a33; --muted:#6c6672; --line:#e2d8cb; --soft:#efe6da;
+  --accent:#5d5b7e; --accent-fg:#fbf7f1; --warn:#9a5a3a;
+  --serif:'Cormorant Garamond',ui-serif,Georgia,serif; --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#17161c; --panel:#1e1d25; --fg:#ebe5dc; --muted:#a39dab; --line:#34313d; --soft:#25232d;
+  --accent:#cfc8e4; --accent-fg:#17161c; --warn:#e29a72; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#17161c; --panel:#1e1d25; --fg:#ebe5dc; --muted:#a39dab; --line:#34313d; --soft:#25232d;
+  --accent:#cfc8e4; --accent-fg:#17161c; --warn:#e29a72; color-scheme:dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);-webkit-text-size-adjust:100%}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(5vw,16px,env(safe-area-inset-right,0px)) 64px max(5vw,16px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:.01em;margin:0}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1}
+h2{font-size:24px;margin:28px 0 8px}
+.lede{color:var(--muted);margin:4px 0 14px;max-width:62ch}
+.small{font-size:13px}.muted{color:var(--muted)}
+.explorer{display:grid;gap:16px;grid-template-columns:1fr}
+@media (min-width:980px){.explorer{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);align-items:start}}
+.stage{position:relative;width:100%;aspect-ratio:4/5;max-height:82vh;border-radius:14px;overflow:hidden;background:var(--soft);outline:none}
+.stage:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cvUi{touch-action:none;cursor:grab}
+#cvUi.dragging{cursor:grabbing}
+.hud{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);pointer-events:none;font-variant-numeric:tabular-nums}
+.hud span{background:color-mix(in srgb,var(--bg) 72%,transparent);padding:1px 7px;border-radius:9px}
+.controls{display:grid;gap:12px}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.group>.lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.group>.lab i{text-transform:none;letter-spacing:0;font-style:italic;font-family:var(--serif);font-size:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}
+.row label{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.say{min-height:1.5em;margin:10px 0 0;font-size:14px;color:var(--muted)}
+.breaks{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:18px 0}
+.breaks p{margin:4px 0}
+details{border-top:1px solid var(--line);padding:10px 0}
+details>summary{cursor:pointer;font-family:var(--serif);font-size:21px}
+details p,details li{max-width:72ch}
+pre.check{white-space:pre-wrap;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:5px 8px 5px 0;text-align:left;vertical-align:top}
+.tablewrap{overflow-x:auto}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Human Form Explorer</h1>
+    <p class="lede">One body, drawn in ink, that you can turn, pose and mark: phases 1 and 2 of the human-form spec, the form and its material. A design study; nothing here is in the app.</p>
+  </header>
+
+  <section class="explorer" aria-label="The explorer">
+    <div>
+      <div class="stage" id="stage" tabindex="0" aria-label="The figure. Drag to turn it, drag a ring to pose it, tap the body to place a field. Arrow keys turn and tilt.">
+        <canvas id="cvBg" aria-hidden="true"></canvas>
+        <canvas id="cvGl" aria-hidden="true"></canvas>
+        <canvas id="cvLight" aria-hidden="true"></canvas>
+        <canvas id="cvUi" role="img" aria-label="A human figure in ink"></canvas>
+        <div class="hud"><span id="hudView">front</span><span id="hudCost"></span></div>
+      </div>
+      <p class="say" id="say" aria-live="polite">Drag the figure to turn it. Drag a ring to pose. Tap the body to place a field.</p>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="group"><div class="lab">View</div><div class="seg" id="gView"></div></div>
+      <div class="group"><div class="lab">Style</div><div class="seg" id="gStyle"></div></div>
+      <div class="group"><div class="lab">Material <i>a palette, never a word</i></div><div class="seg" id="gMat"></div>
+        <div class="row"><div class="seg" id="gTheme"></div><div class="seg" id="gScene"></div></div></div>
+      <div class="group"><div class="lab">Overlays</div><div class="seg" id="gOv"></div>
+        <div class="row small muted" id="ovNote"></div></div>
+      <div class="group"><div class="lab">Pose <i>visual concept, not yoga instruction</i></div><div class="seg" id="gPose"></div>
+        <div class="row"><button class="btn" id="bMirror" type="button">Mirror</button><button class="btn" id="bReset" type="button">Reset</button>
+          <label><input type="checkbox" id="cPin"> Pin feet to the floor</label><label><input type="checkbox" id="cHandles" checked> Rings</label></div></div>
+    </div>
+  </section>
+
+  <div class="breaks">
+    <p><b>Where the rendering breaks.</b> Parts that share a joint run together near it, so a forearm folded flat onto its own upper arm loses its edge. Crossed shins are told apart only by depth, so where they cross at almost the same depth the edge between them can waver. Seams between cones show faintly as bands in Soft form and Luminous. A hand resting on a thigh stays distinct, but a hand pressed into the belly shows a hard edge where real flesh would yield. Folding forward squeezes the belly against the thighs with no crease or compression. Joint limits are simple cones and hinges, so some poses a person can do are refused and some a person cannot do are allowed.</p>
+  </div>
+
+  <p>The body is a skeleton of 19 bones carrying 48 soft volumes. Every frame they are projected straight onto the page and inked: parts that share a joint run together near it, and parts at different depths pass in front of one another without merging, as the ink language asks. Overlays and fields are stored on the bones, never as places on the screen, so they stay on the body as it turns and moves.</p>
+
+  <details>
+    <summary>How it's built</summary>
+    <ul>
+      <li><b>Skeleton.</b> 19 bones: pelvis, three spine segments (lumbar, lower ribs, chest), neck, head, a shoulder bone, upper arm, forearm and hand per side, and thigh, shin and foot per side. Proportions follow average adult ratios for a 1.70 m figure (shoulders 0.818 of height, knee 0.285, head 1/7.5). A pose is a root place and turn plus one rotation per bone.</li>
+      <li><b>Volumes.</b> 48 round cones (two spheres and the skin between them), each bound to a bone: two to five per part, offset for calf, glutes, chest and the trapezius slope. Wide parts (hips, ribs) are cones laid sideways, so their sides stay flat and their ends round.</li>
+      <li><b>Projection.</b> Orthographic. A sphere-swept volume projects exactly onto a 2D round cone with the same radii, so each frame the CPU turns 96 points and uploads one small table (64 × 8 floats). The depth of each pixel is the cone's surface toward you.</li>
+      <li><b>Ink.</b> One fragment shader reads the table and, per pixel, finds the nearest part and the field of all parts. Smooth union applies only to parts that share a joint, and only near that joint, so an arm by the side never melts into the ribs. Where a nearer part covers a farther one that it does not share a joint with, it gets a hair of contour (or of light, in Silhouette). Styles are settings of the same pass: fill, line, modelling, pooling and inner light.</li>
+      <li><b>Overlays.</b> A point is stored as a bone and a place in that bone's frame, plus its surface direction. It is drawn where the bone has gone, full where it faces you, and faint where the body hides it, by how see-through the style is.</li>
+      <li><b>Posing.</b> Arms and legs use analytic two-bone IK. The elbow and knee are true hinges (0–150°), and the shoulder and hip are cones. The spine and neck bend across four joints by a limited CCD. Dragging an elbow or knee turns the bend's plane and keeps the hand or foot where it is.</li>
+      <li><b>Cost.</b> Measured on a Mac (Apple M2 Max, headless Chrome, a 594 × 667 px body canvas, every overlay on), waiting each frame until the GPU has really finished (a WebGL readPixels and a 1-pixel getImageData on each 2D canvas). A whole frame takes 2.0 ms at the median and 2.7 ms at p95. The CPU's share (pose, projection, overlays and the table upload) is 0.3 ms. With the CPU throttled 4×, a frame takes 5.6 ms at the median and 6.8 ms at p95. The shader pass alone takes 0.5–0.8 ms by GPU timer query. A mid-range phone's GPU is roughly ten times slower and, with resolution capped at 1.5×, draws about 1.4× the pixels, so the estimate is 7–11 ms of shader time a frame: inside 60 fps, but not by much. This is not yet tested on a real phone. The Canvas 2D fallback takes 1.2 ms (4.7 ms throttled). If frames run long while the figure moves, the body redraws at a lower resolution (down to 0.6×), which the soft ink hides. Nothing uses shadow blur or filters. The loop sleeps when nothing moves. The readout under the figure shows the live cost.</li>
+      <li><b>Fallback.</b> Without WebGL2 it draws the same cones with Canvas 2D, far to near. That keeps rotation, posing and overlays but loses the smooth joins and the per-pixel modelling.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Language check <span class="small muted">(for orin)</span></summary>
+<pre class="check">Language check
+- Words: Style (Silhouette, Contour, Soft form, Wash, Luminous, Transparent),
+  Overlay (Bones, Path, Points, Field), Ring (a pose handle), Pose names, Pin.
+  "Soft form" is the board's word; the spec's yaml also says "sculptural"
+  for it: two words, one meaning. Use the board's. "Field" is the spec's
+  sensation field, drawn as light; "Points" are addresses, drawn as light.
+- Kinds: no new kind. The body is ink (strokes on a skeleton: the spec's
+  "structured ink"); fields, points and the path are light; rings, words and
+  buttons are the interface layer (no depth, never ink). An address is
+  {bone, place in the bone's frame, surface direction}, never screen XY.
+- Kernel: a body part is stroke(path, profile) with the path on a bone and
+  depth a number. Merging only at a shared joint is "ink runs together only
+  at its own depth", narrowed by anatomy: one rule, not a new verb.
+- Second paths: Transparent (a material) against Bones (a map). Resolved by
+  one rule: what is inside shows through by 1 - the style's opacity, so no
+  style draws bones itself. The six styles are presets over five settings;
+  naming them is a second path to those settings (the spec prefers settings).
+- Holes: shade is unused (it means unreachable; experience never borrows it).
+  Gold is unused (it means warm). Rings use the text colour, not gold.
+  No surface (mesh) addresses yet; a point near a joint belongs to one bone.
+  The Board palette is a fifth material: a parameter, not a word.</pre>
+    <p class="small muted">Against the guide: the spec's yaml quotes an older guide. The current one says “ink is what is known” (not “what is”), ink leaves by soaking away (not drying), words go beside the drawing (not “no words”), and adds “light falls on nearer ink” and “the interface is a layer above the scene”. This page follows the current guide: point names appear in the caption, never in the drawing; the rings and readouts sit in the interface layer; and in the hills the low sun's light rims the figure's edges.</p>
+  </details>
+
+  <details>
+    <summary>Where this may be wrong</summary>
+    <ul>
+      <li><b>Whether a procedural body can look like a real person.</b> Round cones give believable proportions and silhouettes from a distance and at the board's scale. Up close they read as smooth and tubular: no clavicle, no knee cap, no shoulder blade, no hand shape beyond a mitten and a thumb. The board's figures have surface anatomy this cannot reach without many more volumes or a real mesh.</li>
+      <li><b>Uncanny risk.</b> A faceless head that turns smoothly, with soft modelling, sits close to “shop mannequin”, one of the spec's named failures. Silhouette and Wash avoid it best; Soft form courts it most. Breath (phase 7) may help or may make it worse.</li>
+      <li><b>Whether rotation is worth its cost.</b> Turning is cheap here (see Cost) only because the body is 48 cones. A real mesh costs more, and most practice screens will show one view. Rotation may belong to the explorer and to body mapping, not to every screen.</li>
+      <li><b>The direction itself.</b> Shawn asked for “as realistic as possible given the medium”. Pushing realism means a mesh and its licences; pushing the ink means accepting a more iconic body. This page sits between them, and that middle may please no one.</li>
+      <li><b>Posing by dragging.</b> It is fun, but it lets a person make poses no body should be shown doing. A teacher-reviewed library of poses (spec, poses_and_movement) may be the real interface, with dragging kept for authors.</li>
+      <li><b>Anatomy on a moving surface.</b> Fields fixed to one bone are rigid. Near a bending joint a real sensation would stretch across it, which this cannot draw.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Next</summary>
+    <ol start="3">
+      <li><b>The articulation.</b> Import yoga pose data (Open Yoga Poses, CC-BY-SA, MakeHuman skeleton), coupled limits, floor contact and balance.</li>
+      <li><b>The address.</b> Brush and identify surface places; check that markings survive pose changes (this page's bone-local addresses are the start).</li>
+      <li><b>The experience.</b> Points, paths and volumes with intensity, texture, extent and movement.</li>
+      <li><b>The atlas.</b> Landmarks, meridians and points (Acu361) registered to the canonical body.</li>
+      <li><b>The living figure.</b> Breath, guided attention, transitions with contacts.</li>
+      <li><b>The integration.</b> The same figure in the meditation landscape, the score and the journal.</li>
+    </ol>
+    <p><b>Real assets.</b> The MakeHuman CC0 base mesh and rig would give a real surface: shoulder blades, collarbones, knees, hands with fingers, a natural neck. The same pipeline could then use it, with a skinned mesh drawn to depth, normal and part buffers, then inked by the same pass. It would also give a stable mesh topology for surface addresses. This needs Shawn's permission to download; nothing here was downloaded.</p>
+  </details>
+</main>
+
+<script>
+'use strict';
+// ================================================================ math
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const nrm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mx = (v, s) => [v[0] * s, v[1], v[2]];
+const Q0 = () => [0, 0, 0, 1];
+function qmul(a, b) {
+  const [ax, ay, az, aw] = a, [bx, by, bz, bw] = b;
+  return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz];
+}
+const qconj = (q) => [-q[0], -q[1], -q[2], q[3]];
+function qrot(q, v) {
+  const [x, y, z, w] = q;
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+function qaxis(ax, ang) { const n = nrm(ax), s = Math.sin(ang / 2); return [n[0] * s, n[1] * s, n[2] * s, Math.cos(ang / 2)]; }
+function qnorm(q) { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; }
+function qslerp(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], c = b;
+  if (d < 0) { d = -d; c = [-b[0], -b[1], -b[2], -b[3]]; }
+  if (d > 0.9995) return qnorm(a.map((x, i) => x + (c[i] - x) * t));
+  const th = Math.acos(d), s = Math.sin(th), wa = Math.sin((1 - t) * th) / s, wb = Math.sin(t * th) / s;
+  return a.map((x, i) => x * wa + c[i] * wb);
+}
+function qFromBasis(X, Y, Z) { // a rotation whose columns are X, Y, Z
+  const m00 = X[0], m10 = X[1], m20 = X[2], m01 = Y[0], m11 = Y[1], m21 = Y[2], m02 = Z[0], m12 = Z[1], m22 = Z[2];
+  const tr = m00 + m11 + m22; let x, y, z, w, s;
+  if (tr > 0) { s = Math.sqrt(tr + 1) * 2; w = s / 4; x = (m21 - m12) / s; y = (m02 - m20) / s; z = (m10 - m01) / s; }
+  else if (m00 > m11 && m00 > m22) { s = Math.sqrt(1 + m00 - m11 - m22) * 2; w = (m21 - m12) / s; x = s / 4; y = (m01 + m10) / s; z = (m02 + m20) / s; }
+  else if (m11 > m22) { s = Math.sqrt(1 + m11 - m00 - m22) * 2; w = (m02 - m20) / s; x = (m01 + m10) / s; y = s / 4; z = (m12 + m21) / s; }
+  else { s = Math.sqrt(1 + m22 - m00 - m11) * 2; w = (m10 - m01) / s; x = (m02 + m20) / s; y = (m12 + m21) / s; z = s / 4; }
+  return qnorm([x, y, z, w]);
+}
+function qBetween(u, v) {
+  u = nrm(u); v = nrm(v); const d = dot(u, v);
+  if (d > 0.999999) return Q0();
+  if (d < -0.999999) { let ax = cross([1, 0, 0], u); if (len(ax) < 1e-6) ax = cross([0, 1, 0], u); return qaxis(ax, Math.PI); }
+  const c = cross(u, v); return qnorm([c[0], c[1], c[2], 1 + d]);
+}
+const qAngle = (q) => 2 * Math.acos(Math.min(1, Math.abs(q[3])));
+function qLimit(q, max) { // shorten a rotation to at most max radians
+  if (q[3] < 0) q = q.map((x) => -x);
+  const a = qAngle(q); if (a <= max) return q;
+  return qaxis([q[0], q[1], q[2]], max);
+}
+// a bone's own rotation from degrees: twist about its length (y) first, then sideways (z), then forward-back (x)
+const euler = (x, y, z) => qmul(qmul(qaxis([1, 0, 0], x * DEG), qaxis([0, 0, 1], z * DEG)), qaxis([0, 1, 0], y * DEG));
+// a reflection across the body's midline (x -> -x) turns a rotation (x, y, z, w) into (x, -y, -z, w)
+const qmirror = (q) => [q[0], -q[1], -q[2], q[3]];
+
+// ================================================================ the skeleton (rest = standing, metres, y up, the body faces +z)
+const BONES = [], BI = {};
+function defBone(name, parent, head, joint) {
+  BI[name] = BONES.length;
+  BONES.push({ name, parent: parent == null ? -1 : BI[parent], head, R: joint ? joint[0] : 0.06, k: joint ? joint[1] : 0.03, kSame: 0.03 });
+}
+const ARM = nrm([0.065, -1, -0.01]), LEG = nrm([0.012, -1, -0.006]);
+const LIMB = { arm: [0.30, 0.25], leg: [0.415, 0.41] };
+defBone('pelvis', null, [0, 0.95, 0]);
+defBone('spine1', 'pelvis', [0, 1.0, -0.03], [0.15, 0.05]);
+defBone('spine2', 'spine1', [0, 1.12, -0.04], [0.15, 0.05]);
+defBone('chest', 'spine2', [0, 1.25, -0.04], [0.15, 0.05]);
+defBone('neck', 'chest', [0, 1.45, -0.035], [0.10, 0.045]);
+defBone('head', 'neck', [0, 1.545, -0.01], [0.06, 0.03]);
+for (const [S, sx] of [['L', 1], ['R', -1]]) {
+  const sh = [0.165 * sx, 1.39, -0.025], el = add(sh, mul(mx(ARM, sx), LIMB.arm[0])), wr = add(el, mul(mx(ARM, sx), LIMB.arm[1]));
+  defBone('clav.' + S, 'chest', [0.02 * sx, 1.405, -0.01], [0.17, 0.06]);
+  defBone('arm.' + S, 'clav.' + S, sh, [0.075, 0.04]);
+  defBone('fore.' + S, 'arm.' + S, el, [0.06, 0.025]);
+  defBone('hand.' + S, 'fore.' + S, wr, [0.04, 0.015]);
+}
+for (const [S, sx] of [['L', 1], ['R', -1]]) {
+  const hip = [0.088 * sx, 0.90, 0.01], kn = add(hip, mul(mx(LEG, sx), LIMB.leg[0])), an = add(kn, mul(mx(LEG, sx), LIMB.leg[1]));
+  defBone('thigh.' + S, 'pelvis', hip, [0.11, 0.045]);
+  defBone('shin.' + S, 'thigh.' + S, kn, [0.06, 0.03]);
+  defBone('foot.' + S, 'shin.' + S, an, [0.05, 0.02]);
+}
+for (const n of ['pelvis', 'spine1', 'spine2', 'chest', 'neck', 'head']) BONES[BI[n]].kSame = 0.05;
+for (const S of ['L', 'R']) { BONES[BI['hand.' + S]].kSame = 0.012; BONES[BI['foot.' + S]].kSame = 0.02; }
+const REST = BONES.map((b) => b.head);
+const MIRROR = BONES.map((b) => BI[b.name.replace(/\.L$/, '.X').replace(/\.R$/, '.L').replace(/\.X$/, '.R')]);
+const SIDE = (name) => (name.endsWith('.L') ? 1 : name.endsWith('.R') ? -1 : 0);
+const BONE_WORDS = { pelvis: 'pelvis', spine1: 'belly and lower back', spine2: 'lower ribs', chest: 'chest', neck: 'neck', head: 'head', clav: 'shoulder', arm: 'upper arm', fore: 'forearm', hand: 'hand', thigh: 'thigh', shin: 'shin', foot: 'foot' };
+const boneWords = (i) => { const n = BONES[i].name, [k, s] = n.split('.'); return (s ? (s === 'L' ? 'left ' : 'right ') : '') + BONE_WORDS[k]; };
+
+// ================================================================ the volumes: round cones (two spheres and the skin between), each on a bone
+const PRIMS = [];
+function P(bone, a, ra, b, rb) { PRIMS.push({ bone: BI[bone], a, ra, b, rb }); }
+const along = (bn, f, off = [0, 0, 0]) => { // a point f of the way down a bone toward its child, plus an offset
+  const i = BI[bn], child = BONES.findIndex((b) => b.parent === i);
+  return add(lerp3(REST[i], REST[child], f), off);
+};
+// torso: wide parts are cones laid sideways, so their sides stay flat and their ends round
+P('pelvis', [-0.068, 0.885, -0.005], 0.092, [0.068, 0.885, -0.005], 0.092);
+P('pelvis', [-0.056, 0.872, -0.032], 0.08, [0.056, 0.872, -0.032], 0.08);     // glutes
+P('pelvis', [0, 0.905, 0.028], 0.088, [0, 0.975, 0.022], 0.09);              // lower belly
+for (const sx of [1, -1]) P('spine1', [0.043 * sx, 0.955, -0.005], 0.098, [0.046 * sx, 1.075, -0.012], 0.09); // waist
+P('spine2', [-0.05, 1.16, -0.012], 0.1, [0.05, 1.16, -0.012], 0.1);           // lower ribs
+P('chest', [-0.055, 1.27, -0.016], 0.106, [0.055, 1.27, -0.016], 0.106);     // rib cage
+P('chest', [-0.06, 1.325, 0.018], 0.084, [0.06, 1.325, 0.018], 0.084);       // chest front
+P('chest', [-0.065, 1.36, -0.055], 0.074, [0.065, 1.36, -0.055], 0.074);     // upper back
+P('neck', [0, 1.42, -0.035], 0.061, [0, 1.555, -0.012], 0.051);
+P('head', [0, 1.625, -0.03], 0.082, [0, 1.62, 0.008], 0.079);                // cranium
+P('head', [0, 1.585, 0.018], 0.066, [0, 1.512, 0.038], 0.041);              // face and jaw (no detail)
+for (const [S, sx] of [['L', 1], ['R', -1]]) {
+  const M = (v) => mx(v, sx);
+  P('clav.' + S, M([0.03, 1.425, -0.034]), 0.064, M([0.168, 1.392, -0.026]), 0.057); // the trapezius slope to the shoulder
+  P('arm.' + S, along('arm.' + S, 0.03, M([0.012, 0, 0])), 0.058, along('arm.' + S, 0.42, [0, 0, -0.004]), 0.047);
+  P('arm.' + S, along('arm.' + S, 0.45), 0.045, along('arm.' + S, 1.0), 0.036);
+  P('fore.' + S, along('fore.' + S, 0.0), 0.037, along('fore.' + S, 0.3, [0, 0, 0.004]), 0.04);
+  P('fore.' + S, along('fore.' + S, 0.3), 0.04, along('fore.' + S, 1.0), 0.026);
+  const w = REST[BI['hand.' + S]], W = (v) => add(w, M(v));
+  P('hand.' + S, W([0.003, -0.012, 0.016]), 0.021, W([0.008, -0.085, 0.022]), 0.018);  // palm, index side
+  P('hand.' + S, W([0.003, -0.012, -0.017]), 0.02, W([0.008, -0.08, -0.021]), 0.016);  // palm, little side
+  P('hand.' + S, W([0.008, -0.09, 0.017]), 0.016, W([0.012, -0.172, 0.012]), 0.0095); // fingers
+  P('hand.' + S, W([0.008, -0.085, -0.016]), 0.015, W([0.012, -0.158, -0.019]), 0.0085);
+  P('hand.' + S, W([-0.006, -0.02, 0.03]), 0.014, W([-0.009, -0.072, 0.05]), 0.0088); // thumb
+  P('thigh.' + S, along('thigh.' + S, 0.06, M([0.0, 0, -0.004])), 0.082, along('thigh.' + S, 0.5, [0, 0, 0.01]), 0.069);
+  P('thigh.' + S, along('thigh.' + S, 0.5, [0, 0, 0.01]), 0.069, along('thigh.' + S, 0.93, [0, 0, 0.008]), 0.05);
+  P('shin.' + S, along('shin.' + S, 0.0, [0, 0, 0.008]), 0.048, along('shin.' + S, 0.35), 0.042);
+  P('shin.' + S, along('shin.' + S, 0.35), 0.042, along('shin.' + S, 0.93), 0.027);
+  P('shin.' + S, along('shin.' + S, 0.16, [0, 0, -0.034]), 0.048, along('shin.' + S, 0.52, [0, 0, -0.028]), 0.034); // calf
+  const a = REST[BI['foot.' + S]], A = (v) => add(a, M(v));
+  P('foot.' + S, A([0, 0, -0.006]), 0.034, A([0.002, -0.032, 0.07]), 0.03);           // ankle to instep
+  P('foot.' + S, A([-0.012, -0.04, -0.045]), 0.032, A([-0.02, -0.055, 0.165]), 0.017); // heel to big toe
+  P('foot.' + S, A([0.018, -0.045, -0.04]), 0.028, A([0.032, -0.057, 0.14]), 0.015);  // heel to little toe
+}
+const NP = PRIMS.length;
+// rest-pose distance to the body (used once, to find surface addresses)
+function sdRest(p) {
+  let d = 1e9;
+  for (const q of PRIMS) {
+    const ba = sub(q.b, q.a), h = Math.max(dot(ba, ba), 1e-9), t = clamp(dot(sub(p, q.a), ba) / h);
+    d = Math.min(d, len(sub(p, lerp3(q.a, q.b, t))) - (q.ra + (q.rb - q.ra) * t));
+  }
+  return d;
+}
+/** an address: a bone, a place in that bone's frame and the surface's direction there; never a place on the screen */
+function surfaceAddr(bone, origin, dir) {
+  dir = nrm(dir); let lo = 0, hi = 0.004;
+  while (sdRest(add(origin, mul(dir, hi))) < 0 && hi < 0.5) { lo = hi; hi += 0.004; }
+  for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (sdRest(add(origin, mul(dir, m))) < 0) lo = m; else hi = m; }
+  const p = add(origin, mul(dir, (lo + hi) / 2)), b = BI[bone];
+  return { bone: b, p: sub(p, REST[b]), n: dir };
+}
+
+// ================================================================ poses: a root place and turn, and one rotation per bone
+function restPose() { return { root: { p: [0, 0.95, 0], q: Q0() }, q: BONES.map(Q0) }; }
+const clonePose = (P0) => ({ root: { p: P0.root.p.slice(), q: P0.root.q.slice() }, q: P0.q.map((q) => q.slice()) });
+let pose = restPose();
+const WP = BONES.map(() => [0, 0, 0]), WQ = BONES.map(Q0);
+function fk(Pz = pose, wp = WP, wq = WQ) {
+  for (let i = 0; i < BONES.length; i++) {
+    const par = BONES[i].parent;
+    if (par < 0) { wq[i] = qmul(Pz.root.q, Pz.q[i]); wp[i] = Pz.root.p.slice(); }
+    else { wq[i] = qmul(wq[par], Pz.q[i]); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
+  }
+}
+const worldOf = (bone, local) => add(WP[bone], qrot(WQ[bone], local)); // a place in a bone's frame, in the world now
+
+// ---- two-bone IK with a true hinge, and a cone for the ball joint above it
+const CHAINS = {};
+for (const [S, sx] of [['L', 1], ['R', -1]]) {
+  CHAINS['arm.' + S] = { up: BI['arm.' + S], lo: BI['fore.' + S], end: BI['hand.' + S], restPole: [0, 0, -1], cone: { c: nrm([0.55 * sx, 0, 0.6]), cos: Math.cos(120 * DEG) } };
+  CHAINS['leg.' + S] = { up: BI['thigh.' + S], lo: BI['shin.' + S], end: BI['foot.' + S], restPole: [0, 0, 1], cone: { c: nrm([0.3 * sx, -0.55, 0.78]), cos: Math.cos(88 * DEG) } };
+}
+const MAXFLEX = 150 * DEG;
+for (const c of Object.values(CHAINS)) {
+  c.L1 = len(sub(REST[c.lo], REST[c.up])); c.L2 = len(sub(REST[c.end], REST[c.lo]));
+  c.restU = nrm(sub(REST[c.lo], REST[c.up]));
+  c.restP = nrm(sub(c.restPole, mul(c.restU, dot(c.restPole, c.restU))));
+  c.hinge = nrm(cross(c.restU, mul(c.restP, -1)));
+  c.restBasis = qFromBasis(c.restU, c.restP, cross(c.restU, c.restP));
+  c.dmin = Math.sqrt(c.L1 * c.L1 + c.L2 * c.L2 - 2 * c.L1 * c.L2 * Math.cos(Math.PI - MAXFLEX));
+}
+function limbIK(name, target, pole) {
+  const c = CHAINS[name]; fk();
+  const root = WP[c.up], par = BONES[c.up].parent;
+  let dir = sub(target, root); let d = len(dir); dir = d > 1e-6 ? mul(dir, 1 / d) : qrot(WQ[c.up], c.restU);
+  d = clamp(d, c.dmin + 1e-4, c.L1 + c.L2 - 1e-4);
+  const curPole = qrot(WQ[c.up], c.restP);
+  let pl = pole ? nrm(pole) : curPole;
+  let bend = sub(pl, mul(dir, dot(pl, dir)));
+  if (len(bend) < 1e-4) { bend = sub(curPole, mul(dir, dot(curPole, dir))); if (len(bend) < 1e-4) bend = cross(dir, [1, 0, 0]); }
+  bend = nrm(bend);
+  const cosA = clamp((c.L1 * c.L1 + d * d - c.L2 * c.L2) / (2 * c.L1 * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+  const U = nrm(add(mul(dir, cosA), mul(bend, sinA)));
+  const Pp = nrm(sub(bend, mul(U, dot(bend, U))));
+  let R = qmul(qFromBasis(U, Pp, cross(U, Pp)), qconj(c.restBasis));
+  // the ball joint's cone, in its parent's frame
+  const uL = qrot(qconj(WQ[par]), U);
+  if (dot(uL, c.cone.c) < c.cone.cos) {
+    const ang = Math.acos(clamp(dot(uL, c.cone.c), -1, 1)), lim = Math.acos(c.cone.cos);
+    const ax = nrm(cross(c.cone.c, uL)), clampedL = qrot(qaxis(ax, lim), c.cone.c);
+    const fix = qBetween(U, qrot(WQ[par], clampedL)); R = qmul(fix, R); void ang;
+  }
+  pose.q[c.up] = qmul(qconj(WQ[par]), R);
+  const cosB = clamp((c.L1 * c.L1 + c.L2 * c.L2 - d * d) / (2 * c.L1 * c.L2), -1, 1);
+  pose.q[c.lo] = qaxis(c.hinge, Math.PI - Math.acos(cosB));
+  fk();
+}
+/** the spine and neck bend across four joints toward a target for the head (limited CCD) */
+const SPINE = ['neck', 'chest', 'spine2', 'spine1'].map((n) => BI[n]);
+const SPINE_LIM = { neck: 45 * DEG, chest: 28 * DEG, spine2: 28 * DEG, spine1: 30 * DEG };
+const headCenter = () => worldOf(BI.head, [0, 0.075, -0.005]);
+function spineIK(target) {
+  for (let it = 0; it < 10; it++) for (const b of SPINE) {
+    fk(); const j = WP[b], e = headCenter();
+    const dq = qBetween(sub(e, j), sub(target, j)), par = BONES[b].parent;
+    pose.q[b] = qLimit(qmul(qconj(WQ[par]), qmul(dq, WQ[b])), SPINE_LIM[BONES[b].name]);
+  }
+  fk();
+}
+/** set a bone's world turn from two pairs of directions (rest -> now): used to lay hands and feet flat */
+function orient(bone, a0, a1, b0, b1) {
+  fk(); const R0 = qFromBasis(nrm(a0), nrm(sub(b0, mul(nrm(a0), dot(b0, nrm(a0))))), cross(nrm(a0), nrm(sub(b0, mul(nrm(a0), dot(b0, nrm(a0)))))));
+  const A1 = nrm(a1), B1 = nrm(sub(b1, mul(A1, dot(b1, A1))));
+  const R = qmul(qFromBasis(A1, B1, cross(A1, B1)), qconj(R0));
+  pose.q[bone] = qmul(qconj(WQ[BONES[bone].parent]), R); fk();
+}
+const flatFoot = (S, yaw) => orient(BI['foot.' + S], [0, 0, 1], [Math.sin(yaw * DEG), 0, Math.cos(yaw * DEG)], [0, 1, 0], [0, 1, 0]);
+
+// ---- the presets (visual concepts, not instruction): rotations, then reach targets solved by the same IK the rings use
+const POSES = {
+  standing: { label: 'Standing', j: { 'fore.L': [-8, 0, 0], 'fore.R': [-8, 0, 0], 'arm.L': [0, 0, 2], 'arm.R': [0, 0, -2] } },
+  seated: { label: 'Seated', root: { p: [0, 0.2, 0] },
+    j: { spine1: [3, 0, 0], neck: [4, 0, 0], 'foot.L': [30, 0, 0], 'foot.R': [30, 0, 0] },
+    ik: { 'leg.L': { t: [-0.13, 0.03, 0.3], pole: [1, 0.5, 0.35] }, 'leg.R': { t: [0.13, 0.08, 0.24], pole: [-1, 0.5, 0.35] },
+      'arm.L': { t: [0.33, 0.13, 0.27], pole: [0.4, -0.2, -1] }, 'arm.R': { t: [-0.33, 0.13, 0.27], pole: [-0.4, -0.2, -1] } } },
+  warrior: { label: 'Warrior-like', root: { p: [0, 0.6, 0] }, j: { head: [0, -70, 0], neck: [0, -15, 0] },
+    ik: { 'leg.R': { t: [-0.56, 0.075, 0.03], pole: [-1, 0, 0.25] }, 'leg.L': { t: [0.72, 0.075, -0.07], pole: [0.2, 0, 1] },
+      'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } },
+    feet: { L: -12, R: -85 } },
+  triangle: { label: 'Triangle-like', root: { p: [0, 0.84, 0], r: [[[0, 0, 1], 14]] },
+    j: { spine1: [0, 0, 16], spine2: [0, -6, 16], chest: [0, -10, 14], neck: [0, -10, 6], head: [-10, -30, 0] },
+    ik: { 'leg.R': { t: [-0.5, 0.075, 0.02], pole: [-0.3, 0, 1] }, 'leg.L': { t: [0.54, 0.075, -0.03], pole: [0.1, 0, 1] },
+      'arm.R': { dir: [-0.3, -1, 0.06], pole: [0, 0, -1] }, 'arm.L': { dir: [0.3, 1, -0.06], pole: [0, 0, -1] } },
+    feet: { L: -12, R: -85 } },
+  dog: { label: 'Downward-dog-like', root: { p: [0, 0.86, 0], r: [[[1, 0, 0], 112]] }, j: { neck: [-10, 0, 0], head: [-6, 0, 0] },
+    ik: { 'leg.L': { t: [0.1, 0.075, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.075, -0.62], pole: [0, -0.4, 1] },
+      'arm.L': { dir: [0.12, -0.62, 0.78], pole: [0.6, 0.4, -0.3] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], pole: [-0.6, 0.4, -0.3] } },
+    feet: { L: 0, R: 0 }, hands: true },
+  reach: { label: 'Reaching up', j: { spine1: [-4, 0, 0], spine2: [-4, 0, 0], chest: [-5, 0, 0], neck: [-8, 0, 0], head: [-12, 0, 0] },
+    ik: { 'arm.L': { dir: [0.14, 1, 0.08], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.14, 1, 0.08], pole: [-0.3, 0, -1] } }, feet: { L: 0, R: 0 } },
+  supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
+    j: { 'arm.L': [0, 80, 24], 'arm.R': [0, -80, -24], 'fore.L': [-6, 0, 0], 'fore.R': [-6, 0, 0], 'thigh.L': [0, 10, 6], 'thigh.R': [0, -10, -6],
+      'shin.L': [4, 0, 0], 'shin.R': [4, 0, 0], 'foot.L': [32, 18, 0], 'foot.R': [32, -18, 0], head: [-4, 0, 0] } },
+};
+function buildPose(key) {
+  const spec = POSES[key]; pose = restPose();
+  if (spec.root?.p) pose.root.p = spec.root.p.slice();
+  if (spec.root?.r) for (const [ax, deg] of spec.root.r) pose.root.q = qmul(qaxis(ax, deg * DEG), pose.root.q);
+  for (const [n, e] of Object.entries(spec.j || {})) pose.q[BI[n]] = euler(...e);
+  fk();
+  for (const [n, s] of Object.entries(spec.ik || {})) {
+    const c = CHAINS[n]; let t = s.t;
+    if (s.dir) t = add(WP[c.up], mul(nrm(s.dir), (c.L1 + c.L2) * 0.995));
+    limbIK(n, t, s.pole);
+  }
+  if (spec.feet) for (const [S, yaw] of Object.entries(spec.feet)) flatFoot(S, yaw);
+  if (spec.hands) for (const [S, sx] of [['L', 1], ['R', -1]]) orient(BI['hand.' + S], [0, -1, 0], [0.12 * sx, 0, 1], [-sx, 0, 0], [0, -1, 0]);
+  // ground it: the lowest skin touches the floor
+  fk(); let ymin = 1e9;
+  for (const q of PRIMS) { const a = worldOf(q.bone, sub(q.a, REST[q.bone])), b = worldOf(q.bone, sub(q.b, REST[q.bone])); ymin = Math.min(ymin, a[1] - q.ra, b[1] - q.rb); }
+  pose.root.p[1] -= ymin; fk();
+  return clonePose(pose);
+}
+const PRESET = {}; for (const k of Object.keys(POSES)) PRESET[k] = buildPose(k);
+pose = clonePose(PRESET.standing); fk();
+function mirrorPose(P0) {
+  const o = clonePose(P0);
+  o.root.p[0] = -P0.root.p[0]; o.root.q = qmirror(P0.root.q);
+  for (let i = 0; i < BONES.length; i++) o.q[i] = qmirror(P0.q[MIRROR[i]]);
+  return o;
+}
+
+// ================================================================ materials: a palette is a parameter, never a word (from the ink guide), plus the board's warm palette
+const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
+const MATERIALS = {
+  board: { name: 'Board (warm)',
+    day: { ground: '#f6eee4', ink: '#5d5b7e', gold: '#c4934a', dot: '#c46f4a', glow: '#eeae62', lost: '#8f8aa6', add: false },
+    night: { ground: '#1c1a25', ink: '#d6cfe6', gold: '#e0b36a', dot: '#f09a6c', glow: '#f6cf8f', lost: '#a49dbb', add: true } },
+  gilded: { name: 'Gilded glow',
+    day: { ground: '#fbf9f4', ink: '#2b3527', gold: '#b88a35', dot: '#bf861a', glow: '#efc65a', lost: '#6d7364', add: false },
+    night: { ground: '#1d241b', ink: '#f3eee4', gold: '#dcb05a', dot: '#f2c45e', glow: '#fbe3a4', lost: '#a9b09d', add: true } },
+  water: { name: 'Ink in water',
+    day: { ground: '#f4f5f2', ink: '#1d2530', gold: '#2c5682', dot: '#1d5596', glow: '#7fb6e6', lost: '#6e7780', add: false },
+    night: { ground: '#0f151c', ink: '#e2e8ee', gold: '#7eaedc', dot: '#9ccbfa', glow: '#d0e8ff', lost: '#8b96a1', add: true } },
+  ember: { name: 'Ember',
+    day: { ground: '#f8f2ec', ink: '#2a2320', gold: '#ae4f28', dot: '#c0431a', glow: '#f2944f', lost: '#776c66', add: false },
+    night: { ground: '#17110e', ink: '#f0e5db', gold: '#de793e', dot: '#ff8b4a', glow: '#ffc28c', lost: '#a29286', add: true } },
+  frost: { name: 'Frost',
+    day: { ground: '#f2f6f7', ink: '#22303a', gold: '#3a7a94', dot: '#1b76a0', glow: '#86cfe9', lost: '#6a7880', add: false },
+    night: { ground: '#0e181d', ink: '#e4eef2', gold: '#8ccbe1', dot: '#b6ebfd', glow: '#e2f8ff', lost: '#8ea0a8', add: true } },
+};
+const STYLES = { // five settings each; opacity decides how much of what is inside shows through
+  silhouette: { name: 'Silhouette', id: 0, op: 0.95 }, contour: { name: 'Contour', id: 1, op: 0.07 }, soft: { name: 'Soft form', id: 2, op: 0.86 },
+  wash: { name: 'Wash', id: 3, op: 0.4 }, luminous: { name: 'Luminous', id: 4, op: 0.9 }, transparent: { name: 'Transparent', id: 5, op: 0.1 },
+};
+const OVERLAYS = { bones: 'Bones', path: 'Path', points: 'Points', field: 'Field' };
+const OV_NOTE = { bones: 'Bones: schematic, not anatomy.', path: 'Path: illustrative, not a traditional map.', points: 'Points: addresses on the body; tap one to read it.', field: 'Field: tap the body to place one; it stays where you put it.' };
+const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', ov: { bones: true, path: false, points: false, field: true }, handles: true, pin: false, poseName: 'standing', fallback: false };
+const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
+const reduced = () => motionMQ.matches || state.reducedForce;
+function mat() { const m = MATERIALS[state.mat][isNight() ? 'night' : 'day']; const o = { add: m.add }; for (const k of ['ground', 'ink', 'gold', 'dot', 'glow', 'lost']) o[k] = hx(m[k]); return o; }
+const css = (c, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a.toFixed(3)})`;
+const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+// ================================================================ addresses: named points, the illustrative path, and placed fields
+const PT = [];
+const namePt = (id, words, bone, origin, dir) => PT.push({ id, words, ...surfaceAddr(bone, origin, dir) });
+namePt('crown', 'crown of the head', 'head', [0, 1.63, -0.012], [0, 1, 0]);
+namePt('throat', 'throat', 'neck', [0, 1.47, -0.026], [0, -0.15, 1]);
+namePt('sternum', 'sternum', 'chest', [0, 1.3, 0], [0, 0, 1]);
+namePt('belly', 'belly', 'spine1', [0, 1.01, 0], [0, 0, 1]);
+namePt('sacrum', 'base of the spine, at the back', 'pelvis', [0, 0.93, -0.03], [0, 0, -1]);
+namePt('blades', 'between the shoulder blades', 'chest', [0, 1.33, -0.04], [0, 0, -1]);
+for (const [S, sx, w] of [['L', 1, 'left'], ['R', -1, 'right']]) {
+  namePt('palm.' + S, w + ' palm', 'hand.' + S, add(REST[BI['hand.' + S]], [0.006 * sx, -0.055, 0]), [-sx, 0, 0]);
+  namePt('wrist.' + S, w + ' inner wrist', 'fore.' + S, along('fore.' + S, 0.86), [-0.5 * sx, 0, 1]);
+  namePt('knee.' + S, w + ' knee', 'shin.' + S, along('shin.' + S, 0.02), [0, 0.1, 1]);
+  namePt('sole.' + S, w + ' sole', 'foot.' + S, add(REST[BI['foot.' + S]], [0, -0.05, 0.05]), [0, -1, 0]);
+}
+const PTI = Object.fromEntries(PT.map((p, i) => [p.id, i]));
+const PATHS = [];
+{ const mid = []; for (const [b, y] of [['neck', 1.5], ['neck', 1.45], ['chest', 1.4], ['chest', 1.34], ['chest', 1.27], ['spine2', 1.19], ['spine2', 1.13], ['spine1', 1.06], ['spine1', 1.0], ['pelvis', 0.94], ['pelvis', 0.88]]) mid.push(surfaceAddr(b, [0, y, -0.015], [0, 0, 1]));
+  PATHS.push(mid);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) {
+    const arm = [surfaceAddr('clav.' + S, [0.12 * sx, 1.4, -0.03], [0.2 * sx, 0.3, -1])];
+    for (const f of [0.15, 0.4, 0.65, 0.9]) arm.push(surfaceAddr('arm.' + S, along('arm.' + S, f), [0, 0, -1]));
+    for (const f of [0.1, 0.4, 0.7, 0.95]) arm.push(surfaceAddr('fore.' + S, along('fore.' + S, f), [0.3 * sx, 0, -1]));
+    arm.push(surfaceAddr('hand.' + S, add(REST[BI['hand.' + S]], [0.006 * sx, -0.06, 0]), [sx, 0, 0]));
+    PATHS.push(arm);
+  }
+}
+let fields = []; // {bone, p, n, r}: stored in a bone's frame
+
+// ================================================================ the view: orthographic, a turn (yaw) and a little tilt (pitch)
+const view = { yaw: 0, pitch: 0, s: 300, cx: 0, cy: 0.85, cz: 0, ox: 0, oy: 0, W: 0, H: 0, vyaw: 0, lockFit: false, fitTarget: null };
+function toView(P) {
+  const x = P[0] - view.cx, y = P[1] - view.cy, z = P[2] - view.cz;
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
+}
+const viewDir = (v) => { const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch); const x1 = v[0] * cy + v[2] * sy, z1 = -v[0] * sy + v[2] * cy; return [x1, v[1] * cp - z1 * sp, v[1] * sp + z1 * cp]; };
+function project(P) { const v = toView(P); return [view.ox + v[0] * view.s, view.oy - v[1] * view.s, v[2] * view.s]; }
+function unproject(sx, sy, zpx) {
+  const v0 = (sx - view.ox) / view.s, v1 = (view.oy - sy) / view.s, v2 = zpx / view.s;
+  const cy = Math.cos(view.yaw), sy_ = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const y = v1 * cp + v2 * sp, z1 = -v1 * sp + v2 * cp;
+  return [v0 * cy - z1 * sy_ + view.cx, y + view.cy, v0 * sy_ + z1 * cy + view.cz];
+}
+function bounds() { // yaw-free bounds, so turning never zooms
+  let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const q of PRIMS) for (const [pt, r] of [[q.a, q.ra], [q.b, q.rb]]) {
+    const w = worldOf(q.bone, sub(pt, REST[q.bone]));
+    y0 = Math.min(y0, w[1] - r); y1 = Math.max(y1, w[1] + r); x0 = Math.min(x0, w[0] - r); x1 = Math.max(x1, w[0] + r); z0 = Math.min(z0, w[2] - r); z1 = Math.max(z1, w[2] + r);
+  }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  let R = 0;
+  for (const q of PRIMS) for (const [pt, r] of [[q.a, q.ra], [q.b, q.rb]]) { const w = worldOf(q.bone, sub(pt, REST[q.bone])); R = Math.max(R, Math.hypot(w[0] - cx, w[2] - cz) + r); }
+  return { cx, cz, cy: (y0 + y1) / 2, hy: y1 - y0, R, y0 };
+}
+function fitTarget() {
+  const b = bounds(), padY = 0.13, padX = 0.08;
+  const s = Math.min((view.H * (1 - 2 * padY)) / Math.max(b.hy, 0.6), (view.W * (1 - 2 * padX)) / Math.max(2 * b.R, 0.5));
+  return { s, cx: b.cx, cy: b.cy, cz: b.cz, R: b.R, y0: b.y0 };
+}
+
+// ================================================================ per frame: project the volumes
+const SCR = PRIMS.map(() => ({ a: [0, 0, 0], b: [0, 0, 0], ra: 0, rb: 0 }));
+const JSCR = BONES.map(() => [0, 0, 0]);
+let zRange = [0, 1];
+function projectAll() {
+  let z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < NP; i++) {
+    const q = PRIMS[i], o = SCR[i];
+    o.a = project(worldOf(q.bone, sub(q.a, REST[q.bone]))); o.b = project(worldOf(q.bone, sub(q.b, REST[q.bone])));
+    o.ra = q.ra * view.s; o.rb = q.rb * view.s;
+    z0 = Math.min(z0, o.a[2] - o.ra, o.b[2] - o.rb); z1 = Math.max(z1, o.a[2] + o.ra, o.b[2] + o.rb);
+  }
+  for (let i = 0; i < BONES.length; i++) { const p = project(WP[i]); JSCR[i] = [p[0], p[1], BONES[i].R * view.s]; }
+  zRange = [z0, z1];
+}
+/** the same per-pixel rule the shader uses, on the CPU, for picking and occlusion */
+function frontAt(x, y) {
+  let best = -1, bz = -1e9;
+  for (let i = 0; i < NP; i++) {
+    const o = SCR[i], ax = o.a[0], ay = o.a[1], bx = o.b[0] - ax, by = o.b[1] - ay, h = Math.max(bx * bx + by * by, 1e-4);
+    const t = clamp(((x - ax) * bx + (y - ay) * by) / h), r = o.ra + (o.rb - o.ra) * t;
+    const dx = x - (ax + bx * t), dy = y - (ay + by * t), d2 = dx * dx + dy * dy;
+    if (d2 < r * r) { const z = o.a[2] + (o.b[2] - o.a[2]) * t + Math.sqrt(r * r - d2); if (z > bz) { bz = z; best = i; } }
+  }
+  return best < 0 ? null : { prim: best, z: bz };
+}
+
+// ================================================================ WebGL2: one pass inks the whole body
+const VS = `#version 300 es
+void main(){ vec2 v=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(v*2.-1.,0.,1.); }`;
+const FS = `#version 300 es
+precision highp float; precision highp int;
+uniform highp sampler2D uD;
+uniform int uNB;
+uniform float uH, uR, uS, uMargin, uSoft, uLine, uGap, uStyle, uRim;
+uniform vec2 uZ, uSun;
+uniform vec3 uInk, uGround, uGlow;
+out vec4 outC;
+float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+float cone(vec2 p, vec2 a, vec2 b, float ra, float rb){
+  vec2 ba=b-a; float h=dot(ba,ba); float dr=ra-rb;
+  if(h<=dr*dr+1e-3) return ra>rb ? length(p-a)-ra : length(p-b)-rb;
+  p-=a; vec2 q=vec2(dot(p,vec2(ba.y,-ba.x)), dot(p,ba))/h; q.x=abs(q.x);
+  vec2 c=vec2(sqrt(h-dr*dr),dr); float k=c.x*q.y-c.y*q.x; float m=dot(c,q); float n=dot(q,q);
+  if(k<0.) return sqrt(h*n)-ra;
+  if(k>c.x) return sqrt(h*(n+1.-2.*q.y))-rb;
+  return m-ra;
+}
+float fade(int b, vec2 p){ vec4 J=texelFetch(uD,ivec2(b,3),0); return J.w*uS*(1.-smoothstep(J.z*.55,J.z*1.5,length(p-J.xy))); }
+int parentOf(int b){ return int(floor(texelFetch(uD,ivec2(b,4),0).z+.5)); }
+void main(){
+  vec2 p=vec2(gl_FragCoord.x, uH-gl_FragCoord.y)/uR;
+  // one field per bone: its own cones run together (smooth union); remember the nearest cone in front
+  float db[20]; float zb[20];
+  float D=1e4, fs=-1e9, fz=0.; int f=-1, fb=0;
+  for(int b=0;b<20;b++){ if(b>=uNB) break;
+    vec4 I=texelFetch(uD,ivec2(b,4),0); int s0=int(I.x+.5), cnt=int(I.y+.5); float ks=I.w*uS;
+    float bd=1e4, bz=-1e6;
+    for(int u=0;u<6;u++){ if(u>=cnt) break; int i=s0+u;
+      vec4 A=texelFetch(uD,ivec2(i,0),0), B=texelFetch(uD,ivec2(i,1),0);
+      float q=length(p-(A.xy+B.xy)*.5)-length(B.xy-A.xy)*.5-max(A.w,B.w);
+      if(q>uMargin){ bd=min(bd,q); continue; }
+      float di=cone(p,A.xy,B.xy,A.w,B.w);
+      vec2 ba=B.xy-A.xy; float t=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),1e-4),0.,1.);
+      float r=mix(A.w,B.w,t); vec2 o=p-mix(A.xy,B.xy,t);
+      float zi=mix(A.z,B.z,t)+sqrt(max(r*r-dot(o,o),0.));
+      bd=(abs(bd-di)<ks) ? smin(bd,di,ks) : min(bd,di);
+      if(di<0.) bz=max(bz,zi);
+      float sc= di<0. ? zi : -1e5-di;
+      if(sc>fs){ fs=sc; f=i; fz=zi; fb=b; }
+    }
+    db[b]=bd; zb[b]=bz; D=min(D,bd);
+  }
+  if(f<0 || D>uMargin) discard;
+  // a bone and its parent run together only near their joint (deep inside, a blend changes nothing)
+  if(D>-.065*uS-3.) for(int b=1;b<20;b++){ if(b>=uNB) break;
+    float a=db[b], c=db[parentOf(b)], kk=fade(b,p);
+    if(kk<.25 || abs(a-c)>=kk) continue;
+    D=min(D,smin(a,c,kk));
+  }
+  // the front bone's own edge, and whether a bone not joined to it lies behind
+  int fp=parentOf(fb);
+  float e=db[fb], layers=0.; bool behind=false;
+  float sig=.05*uS;
+  if(db[fb]>-sig-3.*uLine || uStyle==3.) for(int b=0;b<20;b++){ if(b>=uNB) break; if(b==fb) continue;
+    bool child=parentOf(b)==fb, par=b==fp;
+    if(child||par){ float kk=fade(child?b:fb,p); e=(kk>.25 && abs(e-db[b])<kk) ? smin(e,db[b],kk) : min(e,db[b]); }
+    else if(db[b]<0. && zb[b]<fz-uGap){ behind=true; layers+=1.; }
+  }
+  // smooth the modelling across the front bone's cones and its parent's, where they meet at one depth
+  vec2 nsum=vec2(0.); float wsum=0.;
+  for(int pass=0;pass<2;pass++){ int b= pass==0 ? fb : fp; if(b<0) continue;
+    vec4 I=texelFetch(uD,ivec2(b,4),0); int s0=int(I.x+.5), cnt=int(I.y+.5);
+    for(int u=0;u<6;u++){ if(u>=cnt) break; int j=s0+u; if(j==f) continue;
+      vec4 Aj=texelFetch(uD,ivec2(j,0),0), Bj=texelFetch(uD,ivec2(j,1),0); vec2 bj=Bj.xy-Aj.xy;
+      float tj=clamp(dot(p-Aj.xy,bj)/max(dot(bj,bj),1e-4),0.,1.); float rj=max(mix(Aj.w,Bj.w,tj),.5);
+      vec2 nj=(p-mix(Aj.xy,Bj.xy,tj))/rj; float lj=length(nj); if(lj>1.3) continue; if(lj>1.) nj/=lj;
+      float zj=mix(Aj.z,Bj.z,tj)+rj*sqrt(max(1.-lj*lj,0.));
+      float w=exp(-max(fz-zj,0.)/sig)*(1.-smoothstep(.9,1.2,lj)); nsum+=nj*w; wsum+=w; }
+  }
+  vec4 A=texelFetch(uD,ivec2(f,0),0), B=texelFetch(uD,ivec2(f,1),0);
+  vec2 ba=B.xy-A.xy; float t=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),1e-4),0.,1.);
+  float r=max(mix(A.w,B.w,t),.5); vec2 n2=(p-mix(A.xy,B.xy,t))/r; float nl=length(n2); if(nl>1.) n2/=nl;
+  n2=(n2+nsum)/(1.+wsum); nl=length(n2); if(nl>1.) n2/=nl;
+  float nz=sqrt(max(1.-dot(n2,n2),0.));
+  vec3 N=vec3(n2.x,-n2.y,nz);
+  float zn=clamp((fz-uZ.x)/max(uZ.y-uZ.x,1.),0.,1.), far=1.-zn;
+  float soft=uSoft*(1.+.9*far);
+  float a=1.-smoothstep(-soft,soft,D);
+  float lw=uLine;
+  float eo=1.-smoothstep(lw*.45,lw*1.35,abs(D+lw*.7));
+  float c= behind ? 1.-smoothstep(lw*.45,lw*1.5,-e-lw*.3) : 0.;
+  vec3 col=uInk; float al=0.;
+  int st=int(uStyle+.5);
+  if(st==0){ // silhouette: solid ink; far parts pale a little; a hair of ground between depths
+    col=mix(uInk,uGround,.13*far); col=mix(col,uGround,c*.55);
+    al=a*.95+(1.-a)*.1*(1.-smoothstep(0.,5.,D));
+  } else if(st==1){ // contour: a fine edge, a faint fill
+    col=mix(uInk,uGround,.15*far); al=max(a*.07,max(eo,c*.85)*.85);
+  } else if(st==2){ // soft form: low-contrast rounded modelling
+    vec3 L=normalize(vec3(-.45,.6,.66)); float lit=clamp(dot(N,L)*.5+.5,0.,1.);
+    vec3 hi=mix(uInk,uGround,.5), lo=mix(uInk,uGround,.06);
+    col=mix(lo,hi,smoothstep(.2,.95,lit)); col=mix(col,uGround,.16*far); col=mix(col,lo,c*.5);
+    al=a*.86;
+  } else if(st==3){ // wash: diluted ink pooling at its edges; overlaps deepen
+    float pool=1.-smoothstep(0.,9.,-D);
+    al=a*(.2+.2*pool+.1*min(layers,1.))+c*.14*a; col=mix(uInk,uGround,.08*far);
+  } else if(st==4){ // luminous: lit from within, brightest where the body is thickest; the light has no edge
+    float inner=smoothstep(.35,1.,nz); col=mix(uInk,uGlow,inner*inner*(.6+.3*zn)); col=mix(col,uInk,c*.75);
+    al=a*.92;
+    float halo=(1.-a)*.3*(1.-smoothstep(0.,22.,max(D,0.)));
+    col=mix(col,uGlow,1.-a); al=max(al,halo);
+  } else { // transparent: a faint outer body
+    col=uInk; al=a*.09+max(eo*.42,c*.26);
+  }
+  if(uRim>0.){ float rim=pow(1.-nz,2.)*max(dot(n2,uSun),0.)*uRim; col=mix(col,uGlow,clamp(rim,0.,1.)*a); }
+  outC=vec4(col*al,al);
+}`;
+const GL = { ok: false };
+function initGL(cv) {
+  const gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false });
+  if (!gl) return false;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  try {
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    const U = {}; for (const n of ['uD', 'uNB', 'uH', 'uR', 'uS', 'uMargin', 'uSoft', 'uLine', 'uGap', 'uStyle', 'uRim', 'uZ', 'uSun', 'uInk', 'uGround', 'uGlow']) U[n] = gl.getUniformLocation(pr, n);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const data = new Float32Array(64 * 8 * 4);
+    BONES.forEach((b, i) => { // each bone's cones are contiguous: start, count, parent, how much its own cones run together
+      const idx = PRIMS.map((q, k) => (q.bone === i ? k : -1)).filter((k) => k >= 0);
+      if (idx.length && idx[idx.length - 1] - idx[0] !== idx.length - 1) throw new Error('cones of ' + b.name + ' are not contiguous');
+      const o = (4 * 64 + i) * 4; data[o] = idx[0] ?? 0; data[o + 1] = idx.length; data[o + 2] = b.parent; data[o + 3] = b.kSame;
+    });
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 64, 8, 0, gl.RGBA, gl.FLOAT, data);
+    gl.uniform1i(U.uD, 0); gl.uniform1i(U.uNB, BONES.length);
+    gl.enable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    Object.assign(GL, { ok: true, gl, U, tex, data, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; state.fallback = true; wake(); });
+    return true;
+  } catch (err) { console.warn('WebGL2 unavailable, using Canvas 2D:', err.message); return false; }
+}
+function drawGL(M, st) {
+  const { gl, U, data } = GL, cv = CV.gl, R = view.rs;
+  const W = Math.round(view.W * R), H = Math.round(view.H * R);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < NP; i++) {
+    const o = SCR[i], a = i * 4, b = (64 + i) * 4;
+    data[a] = o.a[0]; data[a + 1] = o.a[1]; data[a + 2] = o.a[2]; data[a + 3] = o.ra;
+    data[b] = o.b[0]; data[b + 1] = o.b[1]; data[b + 2] = o.b[2]; data[b + 3] = o.rb;
+    x0 = Math.min(x0, o.a[0] - o.ra, o.b[0] - o.rb); x1 = Math.max(x1, o.a[0] + o.ra, o.b[0] + o.rb);
+    y0 = Math.min(y0, o.a[1] - o.ra, o.b[1] - o.rb); y1 = Math.max(y1, o.a[1] + o.ra, o.b[1] + o.rb);
+  }
+  for (let i = 0; i < BONES.length; i++) { const o = (3 * 64 + i) * 4; data[o] = JSCR[i][0]; data[o + 1] = JSCR[i][1]; data[o + 2] = JSCR[i][2]; data[o + 3] = BONES[i].k; }
+  gl.bindTexture(gl.TEXTURE_2D, GL.tex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 4, gl.RGBA, gl.FLOAT, data);
+  const margin = st.id === 4 ? 24 : Math.max(8, 0.065 * view.s);
+  gl.scissor(Math.max(0, Math.floor((x0 - margin) * R)), Math.max(0, Math.floor(H - (y1 + margin) * R)), Math.ceil((x1 - x0 + 2 * margin) * R), Math.ceil((y1 - y0 + 2 * margin) * R));
+  gl.uniform1f(U.uH, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uS, view.s); gl.uniform1f(U.uMargin, margin);
+  gl.uniform1f(U.uSoft, 0.65); gl.uniform1f(U.uLine, 1.15); gl.uniform1f(U.uGap, 0.012 * view.s); gl.uniform1f(U.uStyle, st.id);
+  gl.uniform2f(U.uZ, zRange[0], zRange[1]);
+  const rim = state.scene === 'hills' ? 0.55 : 0; gl.uniform1f(U.uRim, rim); gl.uniform2f(U.uSun, 0.55, -0.83);
+  gl.uniform3fv(U.uInk, M.ink); gl.uniform3fv(U.uGround, M.ground); gl.uniform3fv(U.uGlow, M.glow);
+  let q = null;
+  if (GL.tq && !state.bench) { q = gl.createQuery(); gl.beginQuery(GL.tq.TIME_ELAPSED_EXT, q); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (q) { gl.endQuery(GL.tq.TIME_ELAPSED_EXT); GL.queries.push(q); }
+  while (GL.queries.length) { // read finished GPU timings without waiting
+    const q0 = GL.queries[0];
+    if (!gl.getQueryParameter(q0, gl.QUERY_RESULT_AVAILABLE)) break;
+    if (!gl.getParameter(GL.tq.GPU_DISJOINT_EXT)) GL.gpuMs = GL.gpuMs * 0.8 + 0.2 * gl.getQueryParameter(q0, gl.QUERY_RESULT) / 1e6;
+    gl.deleteQuery(q0); GL.queries.shift();
+  }
+}
+
+// ================================================================ Canvas 2D fallback: the same cones, far to near (no smooth joins)
+function conePath(g, o) {
+  const ax = o.a[0], ay = o.a[1], bx = o.b[0], by = o.b[1], d = Math.hypot(bx - ax, by - ay);
+  g.beginPath();
+  if (d <= Math.abs(o.ra - o.rb) + 0.01) { const big = o.ra > o.rb; g.arc(big ? ax : bx, big ? ay : by, Math.max(o.ra, o.rb), 0, TAU); return; }
+  const ph = Math.atan2(by - ay, bx - ax), be = Math.acos(clamp((o.ra - o.rb) / d, -1, 1));
+  g.arc(ax, ay, o.ra, ph + be, ph + TAU - be); g.arc(bx, by, o.rb, ph - be, ph + be); g.closePath();
+}
+function draw2D(g, M, st) {
+  const order = SCR.map((o, i) => [i, (o.a[2] + o.b[2]) / 2]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  const zf = (i) => clamp(((SCR[i].a[2] + SCR[i].b[2]) / 2 - zRange[0]) / Math.max(zRange[1] - zRange[0], 1));
+  if (st.id === 1 || st.id === 5) {
+    g.lineWidth = 2.2; g.strokeStyle = css(M.ink, st.id === 1 ? 0.8 : 0.4);
+    for (const i of order) { conePath(g, SCR[i]); g.stroke(); }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+    for (const i of order) { conePath(g, SCR[i]); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    for (const i of order) { conePath(g, SCR[i]); g.lineWidth = 2.2; g.stroke(); }
+    g.globalCompositeOperation = 'destination-out'; for (const i of order) { conePath(g, SCR[i]); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    // the strokes inside are cut away; only the outline is left, then a faint fill
+    g.fillStyle = css(M.ink, st.id === 1 ? 0.07 : 0.09); for (const i of order) { conePath(g, SCR[i]); g.fill(); }
+    return;
+  }
+  for (const i of order) {
+    const z = zf(i); let c = M.ink, a = 1;
+    if (st.id === 0) c = mixc(M.ink, M.ground, 0.13 * (1 - z));
+    if (st.id === 2) c = mixc(M.ink, M.ground, 0.3 + 0.35 * z);
+    if (st.id === 3) a = 0.3;
+    if (st.id === 4) c = mixc(M.ink, M.glow, 0.5 * z);
+    conePath(g, SCR[i]); g.fillStyle = css(c, a); g.fill();
+  }
+}
+
+// ================================================================ the ground, and the hills
+function drawBg(g, M) {
+  const W = view.W, H = view.H;
+  g.fillStyle = css(M.ground); g.fillRect(0, 0, W, H);
+  const floorY = project([view.cx, 0, view.cz])[1];
+  if (state.scene === 'hills') {
+    const night = isNight();
+    const sky = g.createLinearGradient(0, 0, 0, floorY);
+    sky.addColorStop(0, css(night ? [0.1, 0.1, 0.17] : [0.93, 0.9, 0.92])); sky.addColorStop(1, css(night ? [0.2, 0.18, 0.28] : [0.99, 0.88, 0.76]));
+    g.fillStyle = sky; g.fillRect(0, 0, W, floorY + 2);
+    // the low sun (or moon) behind: light with no edge
+    const sx = W * 0.5 - 0.55 * W * 0.35, sy = floorY - H * 0.24, sr = Math.min(W, H) * 0.42;
+    const gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+    gr.addColorStop(0, css(M.glow, night ? 0.5 : 0.7)); gr.addColorStop(0.3, css(M.glow, night ? 0.3 : 0.42)); gr.addColorStop(1, css(M.glow, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const hill = (base, amp, ph, col, a) => {
+      g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 8) g.lineTo(x, base - amp * (0.55 + 0.45 * Math.sin(x / W * 5.1 + ph) * Math.cos(x / W * 2.3 - ph)));
+      g.lineTo(W, H); g.closePath(); g.fillStyle = css(col, a); g.fill();
+    };
+    const sky2 = night ? [0.2, 0.18, 0.28] : [0.99, 0.88, 0.76];
+    hill(floorY - H * 0.06, H * 0.12, 0.4, mixc(M.ink, sky2, 0.78), 1);
+    hill(floorY + H * 0.01, H * 0.08, 2.1, mixc(M.ink, sky2, 0.6), 1);
+    hill(floorY + H * 0.05, H * 0.05, 4.0, mixc(M.ink, sky2, 0.42), 1);
+  } else {
+    // a faint floor: the circle the figure stands in, seen from the view (a restrained depth cue)
+    const R = (view.fitTarget?.R ?? 0.5) + 0.12, pts = [];
+    for (let k = 0; k <= 48; k++) { const a = (k / 48) * TAU; pts.push(project([view.cx + R * Math.cos(a), 0, view.cz + R * Math.sin(a)])); }
+    g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+    g.fillStyle = css(M.ink, 0.045); g.fill();
+  }
+}
+
+// ================================================================ overlays: lights on the body, stored on bones
+/** what is inside shows through by how see-through the style is (one rule; no style draws bones itself) */
+const seeThrough = (st) => clamp((0.9 - st.op) / 0.8);
+function visibility(P, N) { // 1 where it faces you and nothing nearer covers it; 0 where the body hides it
+  const s = project(P), nv = viewDir(N);
+  if (nv[2] < -0.05) return { s, v: 0 };
+  const f = frontAt(s[0], s[1]);
+  return { s, v: !f || f.z <= s[2] + 0.03 * view.s ? 1 : 0 };
+}
+function glowAt(g, x, y, r, c, a) {
+  if (a <= 0.003 || r <= 0) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, css(c, a)); gr.addColorStop(0.3, css(c, a * 0.6)); gr.addColorStop(1, css(c, 0));
+  g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+function drawLights(g, M, st) {
+  const through = seeThrough(st) * 0.85 + 0.06; // how much shows through the body in this style
+  const night = isNight();
+  if (state.ov.bones) drawBones(g, M, st);
+  if (state.ov.path) for (const path of PATHS) {
+    const pts = path.map((ad) => visibility(worldOf(ad.bone, ad.p), qrot(WQ[ad.bone], ad.n)));
+    const pc = night ? M.glow : mixc(M.glow, M.ink, 0.3); // light, not gold: gold means warm
+    const mid = (k) => [(pts[k].s[0] + pts[k + 1].s[0]) / 2, (pts[k].s[1] + pts[k + 1].s[1]) / 2];
+    const n = pts.length;
+    for (const [w, a0] of [[7, 0.16], [1.6, 0.9]]) for (let k = 0; k < n; k++) { // midpoint to midpoint, through each point
+      const A = k ? mid(k - 1) : pts[0].s, B = k < n - 1 ? mid(k) : pts[k].s;
+      const v = Math.min(pts[k].v, pts[Math.max(0, k - 1)].v, pts[Math.min(n - 1, k + 1)].v);
+      g.strokeStyle = css(pc, a0 * (v ? 1 : through)); g.lineWidth = w; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(pts[k].s[0], pts[k].s[1], B[0], B[1]); g.stroke();
+    }
+  }
+  if (state.ov.points) for (const pt of PT) {
+    const { s, v } = visibility(worldOf(pt.bone, pt.p), qrot(WQ[pt.bone], pt.n)), a = v ? 1 : through;
+    glowAt(g, s[0], s[1], 9, M.glow, 0.55 * a); g.fillStyle = css(M.dot, a); g.beginPath(); g.arc(s[0], s[1], 2.2, 0, TAU); g.fill();
+  }
+  if (state.ov.field) for (const f of fields) {
+    const { s, v } = visibility(worldOf(f.bone, f.p), qrot(WQ[f.bone], f.n));
+    glowAt(g, s[0], s[1], f.r * view.s, M.glow, (night ? 0.75 : 0.62) * (v ? 1 : Math.max(through, 0.2)));
+  }
+}
+function drawBones(g, M, st) {
+  const a0 = seeThrough(st) * 0.9; if (a0 < 0.02) return;
+  const col = night => (night ? M.lost : mixc(M.lost, M.ink, 0.35));
+  const c = col(isNight());
+  const zA = (p) => 0.45 + 0.55 * clamp((p[2] - zRange[0]) / Math.max(zRange[1] - zRange[0], 1));
+  const line = (A, B, w) => { const p = project(A), q = project(B); g.strokeStyle = css(c, a0 * zA(p)); g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
+  const ring = (bone, ctr, rx, rz, w, arc = 1) => { // an ellipse in a bone's frame (rest coordinates), projected
+    g.lineWidth = w; let prev = null;
+    for (let k = 0; k <= 40 * arc; k++) {
+      const t = (k / 40) * TAU - (arc < 1 ? TAU * (0.25 + arc / 2) : 0) + (arc < 1 ? Math.PI : 0);
+      const P0 = worldOf(BI[bone], sub([ctr[0] + rx * Math.cos(t), ctr[1], ctr[2] + rz * Math.sin(t)], REST[BI[bone]])), p = project(P0);
+      if (prev) { g.strokeStyle = css(c, a0 * 0.8 * zA(p)); g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); }
+      prev = p;
+    }
+  };
+  g.lineCap = 'round';
+  // spine: a line of small vertebrae through the joints
+  const sp = ['pelvis', 'spine1', 'spine2', 'chest', 'neck', 'head'].map((n) => WP[BI[n]]);
+  for (let k = 0; k < sp.length - 1; k++) for (let u = 0; u < 4; u++) {
+    const P0 = lerp3(sp[k], sp[k + 1], u / 4), p = project(P0);
+    g.fillStyle = css(c, a0 * zA(p)); g.beginPath(); g.arc(p[0], p[1], Math.max(1.2, 0.007 * view.s), 0, TAU); g.fill();
+  }
+  // skull, rib-cage hint, pelvis bowl
+  const hc = project(headCenter()); g.strokeStyle = css(c, a0 * 0.9 * zA(hc)); g.lineWidth = 1.3; g.beginPath(); g.arc(hc[0], hc[1], 0.068 * view.s, 0, TAU); g.stroke();
+  for (const [y, rx, rz] of [[1.36, 0.085, 0.065], [1.31, 0.11, 0.08], [1.26, 0.12, 0.085], [1.21, 0.118, 0.082], [1.16, 0.105, 0.075]]) ring(y > 1.2 ? 'chest' : 'spine2', [0, y, -0.02], rx, rz, 1);
+  ring('pelvis', [0, 0.93, -0.01], 0.12, 0.075, 1.4); ring('pelvis', [0, 0.87, 0.0], 0.075, 0.05, 1);
+  for (const S of ['L', 'R']) {
+    const b = (n) => WP[BI[n + '.' + S]];
+    line(worldOf(BI.chest, sub([0.012 * (S === 'L' ? 1 : -1), 1.39, 0.05], REST[BI.chest])), b('arm'), 1.4); // collarbone
+    line(b('arm'), b('fore'), 2); line(b('fore'), b('hand'), 1.6);
+    line(b('hand'), worldOf(BI['hand.' + S], [0, -0.15, 0]), 1.2);
+    line(b('thigh'), b('shin'), 2.4); line(b('shin'), b('foot'), 2);
+    line(b('foot'), worldOf(BI['foot.' + S], [0, -0.05, 0.17]), 1.4);
+    line(WP[BI.pelvis], b('thigh'), 1.4);
+    for (const n of ['arm', 'fore', 'thigh', 'shin']) { const p = project(b(n)); g.strokeStyle = css(c, a0 * zA(p)); g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 0.018 * view.s, 0, TAU); g.stroke(); }
+  }
+}
+// rings: the interface layer (steady, no depth, the text colour)
+const HANDLES = [
+  { id: 'hand.L', at: () => WP[BI['hand.L']] }, { id: 'hand.R', at: () => WP[BI['hand.R']] },
+  { id: 'elbow.L', at: () => WP[BI['fore.L']] }, { id: 'elbow.R', at: () => WP[BI['fore.R']] },
+  { id: 'foot.L', at: () => WP[BI['foot.L']] }, { id: 'foot.R', at: () => WP[BI['foot.R']] },
+  { id: 'knee.L', at: () => WP[BI['shin.L']] }, { id: 'knee.R', at: () => WP[BI['shin.R']] },
+  { id: 'head', at: headCenter }, { id: 'pelvis', at: () => WP[BI.pelvis] },
+];
+function drawUi(g) {
+  if (!state.handles) return;
+  const fg = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#333';
+  for (const h of HANDLES) {
+    const p = project(h.at()), active = drag?.handle === h;
+    g.lineWidth = active ? 2 : 1.25; g.strokeStyle = fg; g.globalAlpha = active ? 0.95 : 0.55;
+    g.beginPath(); g.arc(p[0], p[1], active ? 11 : 8, 0, TAU); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+// ================================================================ the frame
+const CV = { bg: document.getElementById('cvBg'), gl: document.getElementById('cvGl'), light: document.getElementById('cvLight'), ui: document.getElementById('cvUi') };
+const CTX = { bg: CV.bg.getContext('2d'), light: CV.light.getContext('2d'), ui: CV.ui.getContext('2d'), fb: null };
+const stage = document.getElementById('stage');
+view.rs = Math.min(window.devicePixelRatio || 1, 1.5); // the ink is soft: 1.5 device px per CSS px is enough
+function sizeCanvas(cv, g) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(view.W * dpr), H = Math.round(view.H * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, view.W, view.H);
+}
+const cost = { cpu: 0, n: 0, shown: -1e9 };
+function render() {
+  const t0 = performance.now();
+  const M = mat(), st = STYLES[state.style];
+  fk(); projectAll();
+  sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
+  if (GL.ok && !state.fallback) drawGL(M, st);
+  else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); draw2D(CTX.fb, M, st); } }
+  sizeCanvas(CV.light, CTX.light); drawLights(CTX.light, M, st);
+  CV.light.style.mixBlendMode = M.add ? 'screen' : 'normal';
+  sizeCanvas(CV.ui, CTX.ui); drawUi(CTX.ui);
+  const dt = performance.now() - t0;
+  cost.n++; cost.cpu = cost.n <= 3 ? dt : cost.cpu * 0.9 + dt * 0.1; // the first frames carry the shader compile; the average forgets them
+  return dt;
+}
+function hud(now, force) {
+  const deg = ((Math.round(view.yaw / DEG) % 360) + 360) % 360;
+  const names = { 0: 'front', 45: '¾', 90: 'side', 180: 'back', 270: 'side' };
+  document.getElementById('hudView').textContent = `${names[deg] ?? deg + '°'} · tilt ${Math.round(view.pitch / DEG)}°`;
+  if (force || now - cost.shown > 300) {
+    cost.shown = now;
+    const eng = GL.ok && !state.fallback ? 'WebGL2' : 'Canvas 2D';
+    document.getElementById('hudCost').textContent = `${eng} · ${cost.cpu.toFixed(2)} ms CPU` + (GL.tq && GL.gpuMs ? ` · ${GL.gpuMs.toFixed(2)} ms GPU` : '');
+  }
+}
+
+// ---- motion: inertia, eased views, pose transitions; the loop sleeps when nothing moves
+let raf = 0, last = 0, viewTween = null, poseTween = null;
+function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function step(dt, now) {
+  let busy = false;
+  if (viewTween) {
+    const t = clamp((now - viewTween.t0) / viewTween.dur);
+    view.yaw = viewTween.y0 + (viewTween.y1 - viewTween.y0) * ease(t); view.pitch = viewTween.p0 + (viewTween.p1 - viewTween.p0) * ease(t);
+    if (t >= 1) viewTween = null; busy = true;
+  } else if (!drag && Math.abs(view.vyaw) > 0.002) {
+    view.yaw += view.vyaw * dt; view.vyaw *= Math.exp(-dt / 0.45); busy = true;
+  }
+  if (poseTween) {
+    const t = clamp((now - poseTween.t0) / poseTween.dur), e = ease(t), A = poseTween.from, B = poseTween.to;
+    pose.root.p = lerp3(A.root.p, B.root.p, e); pose.root.q = qslerp(A.root.q, B.root.q, e);
+    for (let i = 0; i < BONES.length; i++) pose.q[i] = qslerp(A.q[i], B.q[i], e);
+    if (t >= 1) { poseTween = null; pose = clonePose(B); if (state.pin) capturePins(); }
+    busy = true;
+  }
+  fk();
+  if (!view.lockFit) { // frame the figure, eased
+    const T = fitTarget(); view.fitTarget = T;
+    const k = reduced() && !poseTween ? 1 : 1 - Math.exp(-dt / 0.18);
+    for (const key of ['s', 'cx', 'cy', 'cz']) { const d = T[key] - view[key]; if (Math.abs(d) > (key === 's' ? 0.05 : 0.0003)) { view[key] += d * k; busy = true; } else view[key] = T[key]; }
+  }
+  view.ox = view.W / 2; view.oy = view.H / 2;
+  return busy;
+}
+let rafGaps = [];
+function frame(now) {
+  raf = 0;
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+  if (last && now - last < 100) { rafGaps.push(now - last); if (rafGaps.length > 30) adapt(); }
+  last = now;
+  const busy = step(dt, now) || drag;
+  render(); hud(now, !busy);
+  if (busy) wake(); else last = 0;
+}
+function adapt() { // if frames run long while moving, draw the body at a lower resolution (the ink is soft; it hides it)
+  const g = rafGaps.slice().sort((a, b) => a - b), med = g[g.length >> 1]; rafGaps = [];
+  if (med > 21 && view.rs > 0.6) { view.rs = Math.max(0.6, view.rs * 0.8); }
+}
+function animateView(yawDeg, pitchDeg = 0) {
+  let y1 = yawDeg * DEG; const y0 = view.yaw;
+  y1 = y0 + Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0)); // the short way round
+  view.vyaw = 0;
+  if (reduced()) { view.yaw = y1; view.pitch = pitchDeg * DEG; viewTween = null; }
+  else viewTween = { y0, y1, p0: view.pitch, p1: pitchDeg * DEG, t0: performance.now(), dur: 650 + 500 * Math.abs(y1 - y0) / Math.PI };
+  wake();
+}
+function goPose(target, label) {
+  if (reduced()) { pose = clonePose(target); poseTween = null; if (state.pin) capturePins(); }
+  else poseTween = { from: clonePose(pose), to: clonePose(target), t0: performance.now(), dur: 1300 };
+  if (label) say(label);
+  wake();
+}
+
+// ---- pins: feet stay where they are on the floor
+let pins = null;
+function capturePins() { fk(); pins = {}; for (const S of ['L', 'R']) pins[S] = { p: WP[BI['foot.' + S]].slice(), q: WQ[BI['foot.' + S]].slice() }; }
+function applyPins() {
+  if (!state.pin || !pins) return;
+  for (const S of ['L', 'R']) {
+    limbIK('leg.' + S, pins[S].p, null);
+    pose.q[BI['foot.' + S]] = qmul(qconj(WQ[BI['shin.' + S]]), pins[S].q); fk();
+  }
+}
+
+// ---- pointer: drag the figure to turn it, a ring to pose, tap the body to place a field
+let drag = null;
+const ptr = (e) => { const r = CV.ui.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+CV.ui.addEventListener('pointerdown', (e) => {
+  const [x, y] = ptr(e); try { CV.ui.setPointerCapture(e.pointerId); } catch {}
+  viewTween = null; view.vyaw = 0;
+  let handle = null, bd = 22;
+  if (state.handles) for (const h of HANDLES) { const p = project(h.at()), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; handle = h; } }
+  drag = { id: e.pointerId, x0: x, y0: y, x, y, t: performance.now(), moved: false, handle, samples: [] };
+  if (handle) {
+    poseTween = null; view.lockFit = true;
+    const p = project(handle.at()); drag.z = p[2]; drag.off = [p[0] - x, p[1] - y];
+    drag.start = clonePose(pose); drag.anchor = handle.at().slice();
+    if (handle.id.startsWith('elbow') || handle.id.startsWith('knee')) { const S = handle.id.slice(-1); const leg = handle.id.startsWith('knee'); drag.endPos = WP[BI[(leg ? 'foot.' : 'hand.') + S]].slice(); }
+  }
+  CV.ui.classList.add('dragging'); wake();
+});
+CV.ui.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = ptr(e), now = performance.now();
+  if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) < 5) return;
+  drag.moved = true;
+  if (drag.handle) poseBy(drag.handle, x + drag.off[0], y + drag.off[1]);
+  else {
+    const dx = x - drag.x, dy = y - drag.y;
+    view.yaw += dx * 0.55 * DEG; view.pitch = clamp(view.pitch + dy * 0.3 * DEG, -25 * DEG, 25 * DEG);
+    drag.samples.push([now, view.yaw]); while (drag.samples.length && now - drag.samples[0][0] > 90) drag.samples.shift();
+  }
+  drag.x = x; drag.y = y; wake();
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; CV.ui.classList.remove('dragging');
+  if (!d.moved) tap(d.x0, d.y0);
+  else if (d.handle) { view.lockFit = false; if (state.pin) capturePins(); say(`Posed by the ${d.handle.id.replace('.L', ', left').replace('.R', ', right')} ring.`); }
+  else if (!reduced() && d.samples.length > 1) { const a = d.samples[0], b = d.samples[d.samples.length - 1]; const s = (b[1] - a[1]) / Math.max((b[0] - a[0]) / 1000, 0.016); view.vyaw = clamp(s, -12, 12); }
+  view.lockFit = false; wake();
+}
+CV.ui.addEventListener('pointerup', endDrag); CV.ui.addEventListener('pointercancel', endDrag);
+function poseBy(h, x, y) {
+  const T = unproject(x, y, drag.z);
+  pose = clonePose(drag.start); fk();
+  const S = h.id.slice(-1);
+  if (h.id.startsWith('hand')) limbIK('arm.' + S, T, null);
+  else if (h.id.startsWith('foot')) {
+    if (state.pin) T[1] = Math.max(T[1], REST[BI['foot.L']][1]);
+    limbIK('leg.' + S, T, null); if (state.pin && pins) { pins[S].p = WP[BI['foot.' + S]].slice(); pose.q[BI['foot.' + S]] = qmul(qconj(WQ[BI['shin.' + S]]), pins[S].q); fk(); }
+  } else if (h.id.startsWith('elbow')) limbIK('arm.' + S, drag.endPos, sub(T, lerp3(WP[BI['arm.' + S]], drag.endPos, 0.5)));
+  else if (h.id.startsWith('knee')) { limbIK('leg.' + S, drag.endPos, sub(T, lerp3(WP[BI['thigh.' + S]], drag.endPos, 0.5))); }
+  else if (h.id === 'head') spineIK(T);
+  else if (h.id === 'pelvis') { pose.root.p = add(drag.start.root.p, sub(T, drag.anchor)); fk(); applyPins(); }
+  state.poseName = null; markPose();
+}
+function tap(x, y) {
+  // a point first (read its address), then the body (place a field)
+  if (state.ov.points) for (const pt of PT) { const { s, v } = visibility(worldOf(pt.bone, pt.p), qrot(WQ[pt.bone], pt.n)); if (v && Math.hypot(s[0] - x, s[1] - y) < 12) { say(`${cap(pt.words)}: stored on the ${boneWords(pt.bone)}, at ${fmt(pt.p)} m in its frame.`); return; } }
+  const f = frontAt(x, y);
+  if (!f) { say('That was the ground. Tap the body to place a field.'); return; }
+  if (!state.ov.field) { setOv('field', true); }
+  const q = PRIMS[f.prim], b = q.bone, P = unproject(x, y, f.z);
+  const A = worldOf(b, sub(q.a, REST[b])), B = worldOf(b, sub(q.b, REST[b])), ba = sub(B, A), t = clamp(dot(sub(P, A), ba) / Math.max(dot(ba, ba), 1e-9));
+  const n = nrm(sub(P, lerp3(A, B, t))), inv = qconj(WQ[b]);
+  fields.push({ bone: b, p: qrot(inv, sub(P, WP[b])), n: qrot(inv, n), r: 0.075 });
+  if (fields.length > 8) fields.shift();
+  const nl = qrot(inv, n), facing = Math.abs(nl[2]) > Math.abs(nl[0]) ? (nl[2] > 0 ? 'front' : 'back') : (nl[0] * (SIDE(BONES[b].name) || 1) > 0 ? 'outer side' : 'inner side');
+  say(`A field on the ${boneWords(b)}, ${facing}. It is kept in the bone's frame, so it stays there as the body turns and moves.`);
+  wake();
+}
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const fmt = (p) => `(${p.map((v) => v.toFixed(2)).join(', ')})`;
+function say(t) { document.getElementById('say').textContent = t; }
+stage.addEventListener('keydown', (e) => {
+  const k = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
+  if (!k) return; e.preventDefault();
+  animateView(view.yaw / DEG + k[0], clamp(view.pitch / DEG + k[1], -25, 25));
+});
+
+// ================================================================ controls
+function seg(id, items, get, set) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  for (const [k, label] of items) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = k;
+    b.addEventListener('click', () => { set(k); mark(); });
+    el.appendChild(b);
+  }
+  const mark = () => { for (const b of el.children) b.setAttribute('aria-pressed', String(get(b.dataset.k))); };
+  mark(); return mark;
+}
+const marks = [];
+marks.push(seg('gView', [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']], () => false, (k) => animateView(+k, 0)));
+marks.push(seg('gStyle', Object.entries(STYLES).map(([k, s]) => [k, s.name]), (k) => state.style === k, (k) => { state.style = k; wake(); }));
+marks.push(seg('gMat', Object.entries(MATERIALS).map(([k, m]) => [k, m.name]), (k) => state.mat === k, (k) => { state.mat = k; wake(); }));
+marks.push(seg('gTheme', [['auto', 'Auto'], ['day', 'Day'], ['night', 'Night']], (k) => state.theme === k, (k) => setTheme(k)));
+marks.push(seg('gScene', [['plain', 'Ground'], ['hills', 'Hills']], (k) => state.scene === k, (k) => { state.scene = k; wake(); }));
+const markOv = seg('gOv', Object.entries(OVERLAYS), (k) => state.ov[k], (k) => setOv(k, !state.ov[k]));
+const markPose = seg('gPose', Object.entries(POSES).map(([k, p]) => [k, p.label]), (k) => state.poseName === k, (k) => { state.poseName = k; goPose(PRESET[k], `${POSES[k].label}: a visual concept, not yoga instruction.`); });
+{ const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'btn'; clr.textContent = 'Clear fields'; clr.addEventListener('click', () => { fields = []; say('Fields cleared.'); wake(); }); document.getElementById('gOv').appendChild(clr); }
+function setOv(k, on) { state.ov[k] = on; markOv(); noteOv(); wake(); }
+function noteOv() { document.getElementById('ovNote').textContent = Object.keys(OVERLAYS).filter((k) => state.ov[k]).map((k) => OV_NOTE[k]).join(' '); }
+function setTheme(k) {
+  state.theme = k;
+  if (k === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', k === 'night' ? 'dark' : 'light');
+  wake();
+}
+document.getElementById('bMirror').addEventListener('click', () => { state.poseName = null; markPose(); goPose(mirrorPose(pose), 'Mirrored: left and right swap; fields stay on their bones.'); });
+document.getElementById('bReset').addEventListener('click', () => { state.poseName = 'standing'; markPose(); goPose(PRESET.standing, 'Reset to standing.'); animateView(0, 0); });
+document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis ring down to bend the knees.' : 'Feet free.'); });
+document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; wake(); });
+darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
+noteOv();
+
+// ================================================================ the hash hook, for checking: #yaw=45&pitch=0&pose=warrior&style=wash&mat=ember&theme=night&ov=bones,path&scene=hills&fields=sternum,palm.L&handles=0&fb=1&bench=200
+function applyHash() {
+  const h = new URLSearchParams(location.hash.slice(1)); if (![...h.keys()].length) return;
+  if (h.has('style') && STYLES[h.get('style')]) state.style = h.get('style');
+  if (h.has('mat') && MATERIALS[h.get('mat')]) state.mat = h.get('mat');
+  if (h.has('theme')) setTheme(h.get('theme'));
+  if (h.has('scene')) state.scene = h.get('scene');
+  if (h.has('ov')) { const on = h.get('ov').split(','); for (const k of Object.keys(OVERLAYS)) state.ov[k] = on.includes(k); }
+  if (h.has('handles')) { state.handles = h.get('handles') !== '0'; document.getElementById('cHandles').checked = state.handles; }
+  if (h.has('fb')) state.fallback = h.get('fb') === '1';
+  if (h.has('pose') && PRESET[h.get('pose')]) { state.poseName = h.get('pose'); pose = clonePose(PRESET[state.poseName]); poseTween = null; }
+  if (h.has('mirror')) pose = mirrorPose(pose);
+  if (h.has('yaw')) { view.yaw = +h.get('yaw') * DEG; viewTween = null; view.vyaw = 0; }
+  if (h.has('pitch')) view.pitch = +h.get('pitch') * DEG;
+  if (h.has('fields')) { fields = h.get('fields').split(',').filter((id) => id in PTI).map((id) => { const p = PT[PTI[id]]; return { bone: p.bone, p: p.p.slice(), n: p.n.slice(), r: 0.075 }; }); }
+  if (h.has('reduced')) state.reducedForce = true;
+  for (const m of [...marks, markOv, markPose]) m();
+  noteOv(); fk(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fitTarget: T });
+  if (h.has('bench')) setTimeout(() => bench(+h.get('bench') || 200), 50);
+  wake();
+}
+/** time real frames: turn the figure 3° a frame and wait for the GPU each time (readPixels forces it) */
+function bench(n) {
+  state.bench = true; const cpu = [], tot = [], px = new Uint8Array(4);
+  const gl = GL.ok && !state.fallback ? GL.gl : null;
+  for (let i = 0; i < n; i++) {
+    view.yaw += 3 * DEG; const t0 = performance.now();
+    const c = render();
+    if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    // 2D canvases draw later on the GPU too: a 1-pixel read waits until each has really finished
+    for (const g of [CTX.bg, CTX.light, CTX.ui, gl ? null : CTX.fb]) if (g) g.getImageData(0, 0, 1, 1);
+    tot.push(performance.now() - t0); cpu.push(c);
+  }
+  const q = (a, f) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; };
+  const out = { frames: n, engine: gl ? 'WebGL2' : 'Canvas 2D', renderer: GL.renderer || '', px: `${CV.gl.width}x${CV.gl.height}`, cpuMedian: +q(cpu, 0.5).toFixed(3), cpuP95: +q(cpu, 0.95).toFixed(3), totalMedian: +q(tot, 0.5).toFixed(3), totalP95: +q(tot, 0.95).toFixed(3) };
+  document.body.dataset.bench = JSON.stringify(out); console.log('BENCH', JSON.stringify(out));
+  state.bench = false;
+}
+
+// ================================================================ start
+function resize() {
+  const r = stage.getBoundingClientRect(); view.W = r.width; view.H = r.height; view.ox = view.W / 2; view.oy = view.H / 2;
+  fk(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fitTarget: T });
+  wake();
+}
+GL.ok = !/(^|[#&])fb=1/.test(location.hash) && initGL(CV.gl);
+if (!GL.ok) state.fallback = true;
+new ResizeObserver(resize).observe(stage);
+resize();
+window.addEventListener('hashchange', applyHash);
+applyHash();
+markPose();
+</script>
