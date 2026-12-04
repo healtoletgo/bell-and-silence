@@ -1,0 +1,799 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Living Rhythm</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a chart-recorder bench. Left, the living form over its strip chart; right, the body's controls. Reference tables below. */
+:root {
+  --bg: #eaeef2; --surface: #f6f8fa; --ink: #1b2430; --muted: #5a6877; --rule: #cbd3dc;
+  --breath: #0d777b; --heart: #bd2f56; --body: #8a5e0c; --good: #1f7a3d; --bad: #b3261e;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10151c; --surface: #171e27; --ink: #e2e8ee; --muted: #93a1b0; --rule: #2a3542;
+  --breath: #52c4c2; --heart: #f07693; --body: #e0b25a; --good: #62c483; --bad: #ff8a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10151c; --surface: #171e27; --ink: #e2e8ee; --muted: #93a1b0; --rule: #2a3542;
+  --breath: #52c4c2; --heart: #f07693; --body: #e0b25a; --good: #62c483; --bad: #ff8a80; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--text); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 4vw, 3rem); line-height: 1; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 500; font-size: 1.15rem; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 65ch; }
+.lede { color: var(--muted); font-size: 1.05rem; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.bench { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.left { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.right { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } .left { position: static; } }
+canvas { display: block; width: 100%; }
+#scene { aspect-ratio: 16 / 9; border-radius: 6px; background: #1a1d33; max-width: 100%; }
+#monitor { height: 300px; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+@media (max-width: 600px) { #scene { aspect-ratio: 4 / 3; } #monitor { height: 260px; } }
+.bar:empty { display: none; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+button, select, input[type="number"] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 5px; padding: 5px 11px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--ink); }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+:focus-visible { outline: 2px solid var(--breath); outline-offset: 2px; }
+input[type="number"] { width: 4.2em; padding: 4px 6px; font-family: var(--mono); font-size: 13px; }
+input[type="range"] { width: 100%; min-width: 0; accent-color: var(--ink); }
+.spacer { flex: 1 1 0; }
+.mono, output, .read b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+.read { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px 16px; border-block: 1px solid var(--rule); padding-block: 9px; }
+.read div { display: flex; flex-direction: column; min-width: 0; }
+.read span, .cap { font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.read b { font-weight: 500; font-size: 15px; }
+.read .b b { color: var(--breath); } .read .h b { color: var(--heart); }
+section.panel { display: flex; flex-direction: column; gap: 10px; border-top: 2px solid var(--ink); padding-top: 10px; }
+section.panel.breath { border-color: var(--breath); } section.panel.heart { border-color: var(--heart); } section.panel.bodyp { border-color: var(--body); }
+.note { color: var(--muted); font-size: 13px; }
+.row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 6.6em; gap: 10px; align-items: center; }
+.row label, .row .lab { font-size: 14px; }
+.row output { text-align: right; color: var(--muted); white-space: nowrap; }
+.param { display: grid; grid-template-columns: 3.4em 8.2em minmax(0, 1fr) 6.6em; gap: 8px; align-items: center; }
+.param .sw { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
+.param .ed { display: flex; gap: 4px; min-width: 0; align-items: center; }
+.param .ed select { width: 100%; min-width: 0; }
+.param.gen .ed { opacity: 0.55; }
+.param .lab small { display: block; color: var(--muted); font-size: 11px; line-height: 1.2; }
+.param output { text-align: right; color: var(--muted); }
+@media (max-width: 520px) { .row { grid-template-columns: 7.5em minmax(0, 1fr) 5.6em; } .param { grid-template-columns: 3.2em minmax(0, 1fr) 6.2em; } .param .lab { grid-column: 2 / 4; } .param .ed { grid-column: 1 / 3; } }
+.tablebox { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+th, td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td.mono { font-size: 12.5px; }
+.pass { color: var(--good); font-weight: 600; } .fail { color: var(--bad); font-weight: 600; }
+.lower { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px; }
+.lower section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+ul { margin: 0; padding-left: 1.2em; max-width: 65ch; } li { margin-block: 3px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Living Rhythm</h1>
+    <p class="lede">One simulated body, breathing and beating. The sound, the landscape and the traces all read the same signals, so nothing here keeps its own time.</p>
+  </header>
+
+  <div class="bench">
+    <div class="left">
+      <canvas id="scene" aria-label="Living form driven by the simulated breath and heartbeat"></canvas>
+      <div class="bar">
+        <button class="primary" id="btn-sound">Start sound</button>
+        <button id="btn-pause">Pause</button>
+        <span class="cap">Form</span>
+        <button id="form-ocean" aria-pressed="true">Ocean</button>
+        <button id="form-flower" aria-pressed="false">Flower</button>
+        <span class="spacer"></span>
+        <label class="cap" for="seed">Seed</label>
+        <input type="number" id="seed" value="98173" min="1" step="1" style="width:6.5em">
+        <button id="btn-restart">Restart from seed</button>
+      </div>
+      <div class="read" id="read">
+        <div><span>Time</span><b id="r-time">0:00</b></div>
+        <div class="b"><span>Breath</span><b id="r-phase">–</b></div>
+        <div class="b"><span>Breaths / min</span><b id="r-br">–</b></div>
+        <div class="h"><span>Heart, bpm</span><b id="r-hr">–</b></div>
+        <div class="h"><span>Last interval</span><b id="r-ibi">–</b></div>
+        <div class="h"><span>RMSSD, 60 s</span><b id="r-rmssd">–</b></div>
+        <div class="h"><span>SDNN, 60 s</span><b id="r-sdnn">–</b></div>
+      </div>
+      <canvas id="monitor" aria-label="Strip chart of lung expansion, airflow, heart rate and pulse over the last 30 seconds"></canvas>
+    </div>
+
+    <div class="right">
+      <section class="panel bodyp">
+        <h2>Body</h2>
+        <p class="note">Tick <em>set</em> to steer a value. The body glides there, and the readout shows now → heading. Untick and it returns to its resting level. <span id="identity"></span></p>
+        <div class="bar" id="presets-body-rows"></div>
+        <div id="body-rows" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+      <section class="panel breath">
+        <h2>Breath</h2>
+        <p class="note">Unticked values are generated from the body and vary from breath to breath. Tick <em>set</em> to hold a value exactly. Changes apply from the next breath.</p>
+        <div class="bar" id="presets-breath-rows"></div>
+        <div id="breath-rows" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+      <section class="panel heart">
+        <h2>Heart</h2>
+        <p class="note">Rate, amount of variability and how much of it follows the breath are three separate values.</p>
+        <div class="bar" id="presets-heart-rows"></div>
+        <div id="heart-rows" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+      <section class="panel">
+        <h2>Sound and motion</h2>
+        <p class="note">These change how the body is heard and seen. They never change the body. Unticked, they follow what this device reports.</p>
+        <div class="bar" id="presets-sound-rows"></div>
+        <div id="sound-rows" style="display:flex;flex-direction:column;gap:8px"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="lower">
+    <section>
+      <h2>Bindings of this form</h2>
+      <p class="note">Each line feeds one signal into one property of the picture. Turn a line off and that movement fades out; the body carries on.</p>
+      <div class="tablebox"><table><thead><tr><th>On</th><th>Reads</th><th>Drives</th><th>Smoothing or life</th></tr></thead><tbody id="bindings"></tbody></table></div>
+    </section>
+    <section>
+      <h2>Checks</h2>
+      <p class="note">The engine runs with no sound and no picture. These run it that way and measure the result. <span id="check-time"></span></p>
+      <div class="tablebox"><table><thead><tr><th>Check</th><th>Measured</th><th></th></tr></thead><tbody id="checks"><tr><td colspan="3" class="note">Running…</td></tr></tbody></table></div>
+      <div><button id="btn-checks">Run checks</button></div>
+    </section>
+  </div>
+
+  <div class="lower">
+    <section>
+      <h2>Language check</h2>
+      <ul>
+        <li><strong>Words.</strong> Parameter, signal, event, binding, form, preset, identity. A parameter is <em>set</em> or <em>generated</em>; the verbs are put, release and apply. Breath phases are inhale, holdFull, exhale, holdEmpty; each event is the phase name plus Start.</li>
+        <li><strong>Kernel.</strong> One parameter shape with one resolver: the set value, else a generated one. The engine registers body, breath and heart parameters, generated from body and identity. The page registers sound and motion parameters, generated from what the device reports, which the seeded engine never reads. Every parameter has the same row. There are no modes.</li>
+        <li><strong>Presets.</strong> A label and a map of parameter to value, where an empty value releases. States and patterns were two kinds and are now this one. A preset's button appears in every panel whose parameters it touches. Combining presets is left out.</li>
+        <li><strong>One namespace for reading.</strong> A binding's source is a signal or a parameter. Signals, events and parameters share one set of names; claiming a taken name throws, and a binding that reads an unknown name fails when the page loads. heart.rate is the signal, heart.meanRate the parameter.</li>
+        <li><strong>Gliding.</strong> Where a parameter is heading is resolve; where it is now is value. They are equal unless the engine glides it, which it does for the six body values only.</li>
+        <li><strong>Bindings.</strong> Two forms: follow a source (ranges, smoothing, rest) or spawn on an event (lifetime). A form holds any number of either.</li>
+        <li><strong>Holes.</strong> Values are typed and a wrong one is refused. Bindings can be turned off but not edited here. The form itself is a button, not yet a parameter.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Not built yet</h2>
+      <ul>
+        <li>The sound uses the browser's built-in filters and oscillators, scheduled ahead on the audio clock. The engine is not yet inside an AudioWorklet.</li>
+        <li>Nobody has listened to this against recordings. The breath and heart timbres are first guesses from the design's tables.</li>
+        <li>Score objects, automation tracks, catalog prototypes and export of audio or trajectories.</li>
+        <li>Second heart sound splitting, a waveguide vocal tract, haptics and measured heartbeat input.</li>
+        <li>RMSSD and SDNN use a 60 second window so they respond while you explore; the design asks for five minutes.</li>
+      </ul>
+      <p class="note">Every number here is an engineering default for a synthetic body. None is a measurement or a statement about health.</p>
+    </section>
+  </div>
+</div>
+
+<script id="engine">
+(function (root) {
+'use strict';
+const DT = 0.01, FREF = 0.25, TAU = Math.PI * 2, SQ = Math.sqrt(DT);
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const alpha = tau => 1 - Math.exp(-DT / tau);
+
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// One independent stream per aspect, so muting or skipping one never shifts another.
+function rng(seed, name) {
+  let a = (seed ^ hash(name)) >>> 0, spare = null;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const n = () => { if (spare !== null) { const s = spare; spare = null; return s; } let x, y, r; do { x = u() * 2 - 1; y = u() * 2 - 1; r = x * x + y * y; } while (r >= 1 || r === 0); const m = Math.sqrt(-2 * Math.log(r) / r); spare = y * m; return x * m; };
+  return { u, n };
+}
+
+// Flow shapes: g integrates to one, G is its running integral.
+const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (6 * x - 15) + 10);
+const bump = x => x <= 0 || x >= 1 ? 0 : 16 * x * x * (1 - x) * (1 - x);
+const SHAPE_FN = {
+  balanced: u => u * u * (1 - u) * (1 - u),
+  passive: u => Math.pow(u, 1.5) * Math.pow(1 - u, 4),
+  sustained: u => ss(u / 0.22) * ss((1 - u) / 0.22),
+  double: u => 0.6 * bump(u / 0.56) + 0.45 * bump((u - 0.44) / 0.56)
+};
+const SHAPE_LABELS = { balanced: 'Balanced', passive: 'Passive release', sustained: 'Sustained', double: 'Double' };
+const N = 1024, SHAPES = {};
+for (const k in SHAPE_FN) {
+  const g = new Float64Array(N + 1), G = new Float64Array(N + 1);
+  for (let i = 0; i <= N; i++) g[i] = SHAPE_FN[k](i / N);
+  for (let i = 1; i <= N; i++) G[i] = G[i - 1] + (g[i] + g[i - 1]) / (2 * N);
+  const tot = G[N]; for (let i = 0; i <= N; i++) { g[i] /= tot; G[i] /= tot; }
+  SHAPES[k] = { g, G };
+}
+const look = (a, u) => { const x = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return a[i] + (a[i + 1] - a[i]) * (x - i); };
+
+// How fast the engine lets each body value move toward where it is heading, in seconds. Gliding belongs to the engine, not to the table.
+const GLIDE = { 'body.arousal': 20, 'body.respiratoryDrive': 15, 'body.cardiacActivation': 15, 'body.vagalModulation': 15, 'body.muscleTension': 30, 'body.restlessness': 20 };
+const GLIDES = Object.keys(GLIDE).map(key => ({ key, k: key.slice(5), a: alpha(GLIDE[key]) }));
+const level = (label, resting) => ({ label, kind: 'range', min: 0, max: 1, step: 0.01, gen: () => resting });
+// The engine's parameters: the type of each, and how it is generated from body and identity when it is not set.
+const PARAMS = {
+  'body.arousal': level('Arousal', 0.25), 'body.respiratoryDrive': level('Respiratory drive', 0.25), 'body.cardiacActivation': level('Cardiac activation', 0.25),
+  'body.vagalModulation': level('Vagal modulation', 0.65), 'body.muscleTension': level('Muscle tension', 0.2), 'body.restlessness': level('Restlessness', 0.15),
+  'breath.timing': { label: 'Timing', hint: 'in · hold · out · hold, s', kind: 'tuple', min: [0.5, 0, 0.5, 0], max: 30,
+    gen: (b, id) => { const rate = clamp(id.restingBreathRate + 8 * (b.arousal - 0.25) + 10 * (b.respiratoryDrive - 0.25), 4, 24), c = 60 / rate, pause = 0.08 * c, act = c - pause; return [act * 0.42, 0, act * 0.58, pause]; } },
+  'breath.depth': { label: 'Depth', kind: 'range', min: 0.15, max: 1, step: 0.01, gen: (b, id) => clamp(id.restingDepth + 0.3 * (b.respiratoryDrive - 0.25), 0.15, 1) },
+  'breath.inhaleShape': { label: 'Inhale shape', kind: 'choice', options: SHAPE_LABELS, gen: () => 'balanced' },
+  'breath.exhaleShape': { label: 'Exhale shape', kind: 'choice', options: SHAPE_LABELS, gen: () => 'passive' },
+  'breath.nasalMix': { label: 'Nose or mouth', hint: '0 mouth, 1 nose', kind: 'range', min: 0, max: 1, step: 0.01, gen: (b, id) => clamp(id.nasalPreference - 0.6 * Math.max(0, b.respiratoryDrive - 0.5), 0, 1) },
+  'heart.meanRate': { label: 'Mean rate', hint: 'beats per minute', kind: 'range', min: 40, max: 130, step: 1, gen: (b, id) => id.restingHeartRate + 24 * (b.arousal - 0.25) + 16 * (b.cardiacActivation - 0.25) },
+  'heart.rmssd': { label: 'Variability', hint: 'target RMSSD, ms', kind: 'range', min: 0, max: 100, step: 1, gen: (b, id) => id.baselineRmssd * (0.25 + 1.15 * b.vagalModulation) },
+  'heart.coherence': { label: 'Coherence', hint: 'share that follows the breath', kind: 'range', min: 0, max: 1, step: 0.01, gen: (b, id) => clamp(b.vagalModulation * id.couplingSensitivity, 0, 1) }
+};
+// Continuous signals on the bus, and the events. A name is a signal, an event or a parameter, never two of them.
+const SIGNALS = ['breath.expansion', 'breath.airflow', 'breath.flowMagnitude', 'breath.rate', 'breath.effort', 'heart.pulse', 'heart.contraction', 'heart.rate', 'heart.intervalMs'];
+const names = new Set();
+function claim(list) { for (const n of list) { if (names.has(n)) throw new Error('Name already taken: ' + n); names.add(n); } }
+const EVENTS = ['inhaleStart', 'holdFullStart', 'exhaleStart', 'holdEmptyStart', 'heartS1', 'heartS2'];
+claim(Object.keys(PARAMS)); claim(SIGNALS); claim(EVENTS);
+
+function typed(def, key, v) {
+  const num = (x, lo, hi) => typeof x === 'number' && isFinite(x) && x >= lo && x <= hi;
+  const ok = def.kind === 'choice' ? typeof v === 'string' && Object.prototype.hasOwnProperty.call(def.options, v)
+    : def.kind === 'tuple' ? Array.isArray(v) && v.length === def.min.length && v.every((x, i) => num(x, def.min[i], def.max))
+    : num(v, def.min, def.max);
+  if (!ok) throw new Error('Not a valid ' + key + ': ' + JSON.stringify(v));
+  return Array.isArray(v) ? v.slice() : v;
+}
+// The one parameter shape. The engine registers its table; a renderer registers its own. Same put, release and resolve.
+class Params {
+  constructor(defs, args) { this.defs = defs; this.args = args; this.set = {}; }
+  has(key) { return key in this.defs; }
+  isSet(key) { return this.set[key] != null; }
+  resolve(key) { const v = this.set[key]; return v != null ? v : this.defs[key].gen(...this.args()); }
+  put(key, v) { this.set[key] = typed(this.defs[key], key, v); }
+  release(key) { delete this.set[key]; }
+}
+// A preset is a label and a map of parameter to value; null releases. These are the engine's; a page may add its own.
+const PRESETS = [
+  { label: 'Deep stillness', values: { 'body.arousal': 0.08, 'body.respiratoryDrive': 0.05, 'body.cardiacActivation': 0, 'body.vagalModulation': 0.85, 'body.muscleTension': 0.05, 'body.restlessness': 0.05 } },
+  { label: 'Quiet presence', values: { 'body.arousal': null, 'body.respiratoryDrive': null, 'body.cardiacActivation': null, 'body.vagalModulation': null, 'body.muscleTension': null, 'body.restlessness': null } },
+  { label: 'Calm alertness', values: { 'body.arousal': 0.45, 'body.respiratoryDrive': 0.35, 'body.cardiacActivation': 0.55, 'body.vagalModulation': 0.55, 'body.muscleTension': 0.3, 'body.restlessness': 0.25 } },
+  { label: 'Heightened activation', values: { 'body.arousal': 0.8, 'body.respiratoryDrive': 0.65, 'body.cardiacActivation': 0.95, 'body.vagalModulation': 0.3, 'body.muscleTension': 0.6, 'body.restlessness': 0.45 } },
+  { label: 'Natural', values: { 'breath.timing': null } }, { label: 'Balanced 5·0·5·0', values: { 'breath.timing': [5, 0, 5, 0] } },
+  { label: 'Long exhale 4·0·6·0', values: { 'breath.timing': [4, 0, 6, 0] } }, { label: 'Box 4·4·4·4', values: { 'breath.timing': [4, 4, 4, 4] } },
+  { label: '4·7·8', values: { 'breath.timing': [4, 7, 8, 0] } }, { label: 'Gentle pause 4·0·6·1', values: { 'breath.timing': [4, 0, 6, 1] } }
+];
+
+function identity(seed) {
+  const r = rng(seed, 'identity'), j = (m, s, d) => +(m + s * clamp(r.n(), -2, 2)).toFixed(d);
+  return { restingHeartRate: j(65, 3, 0), restingBreathRate: j(12, 0.8, 1), restingDepth: j(0.6, 0.04, 2), baselineRmssd: j(40, 5, 0),
+    couplingSensitivity: j(1, 0.06, 2), tractScale: j(1, 0.04, 2), heartResonanceScale: j(1, 0.05, 2), nasalPreference: j(0.85, 0.05, 2) };
+}
+const rmssd = a => { if (a.length < 2) return 0; let s = 0; for (let i = 1; i < a.length; i++) s += (a[i] - a[i - 1]) ** 2; return Math.sqrt(s / (a.length - 1)); };
+const sdnn = a => { if (a.length < 2) return 0; let m = 0; for (const x of a) m += x; m /= a.length; let s = 0; for (const x of a) s += (x - m) ** 2; return Math.sqrt(s / (a.length - 1)); };
+
+const A_H = alpha(5), A_R = alpha(0.8), A_K = alpha(8), A_D = alpha(30);
+
+class Engine {
+  constructor(o = {}) {
+    this.seed = (o.seed >>> 0) || 1;
+    this.id = identity(this.seed);
+    this.body = {}; this.params = new Params(PARAMS, () => [this.body, this.id]); this.set = this.params.set;
+    for (const k in o.set || {}) if (o.set[k] != null) this.params.put(k, o.set[k]);
+    for (const g of GLIDES) this.body[g.k] = o.body && o.body[g.k] != null ? o.body[g.k] : this.resolve(g.key);
+    this.kFixed = o.k;
+    this.rT = rng(this.seed, 'breathTiming'); this.rD = rng(this.seed, 'breathDepth');
+    this.rC = rng(this.seed, 'cardiacTiming'); this.rS = rng(this.seed, 'cardiacStrength'); this.rX = rng(this.seed, 'drift');
+    this.n = 0; this.t = 0; this.events = []; this.eventId = 0;
+    this.z = { dur: 0, depth: 0, ratio: 0, pause: 0 }; this.dH = 0; this.dB = 0;
+    this.cycleId = 0; this.expansion = 0; this.airflow = 0;
+    this.planBreath(0);
+    this.H0 = this.resolve('heart.meanRate'); this.I = 60000 / this.H0; this.intervalMs = this.I;
+    this.phi = this.rC.u(); this.R = 0; this.lf = this.rC.u() * TAU; this.C = 0; this.jit = 0;
+    this.beatId = 0; this.lastBeat = null; this.cur = null; this.prev = null; this.s2 = null; this.pendingS2 = []; this.intervals = [];
+    this.k = 0; this.kT = 0; this.kUnit = 0; this.calKey = ''; this.updateScale(true);
+  }
+  resolve(key) { return this.params.resolve(key); }
+  value(key) { return key in GLIDE ? this.body[key.slice(5)] : this.resolve(key); }   // where it is now; equals resolve unless the engine glides it
+  put(key, v) { this.params.put(key, v); }
+  release(key) { this.params.release(key); }
+  emit(type, t, extra) { this.events.push(Object.assign({ id: ++this.eventId, type, t }, extra)); }
+
+  planBreath(t0) {
+    const b = this.body, rho = 0.7, q = Math.sqrt(1 - rho * rho), z = this.z;
+    z.dur = rho * z.dur + q * this.rT.n(); z.ratio = rho * z.ratio + q * this.rT.n(); z.pause = rho * z.pause + q * this.rT.n();
+    z.depth = rho * z.depth + q * this.rD.n();
+    let [ti, hf, te, he] = this.resolve('breath.timing');
+    if (this.set['breath.timing'] == null) {
+      const cv = 0.03 + 0.14 * b.restlessness, k = Math.exp(cv * z.dur - cv * cv / 2) / clamp(1 + this.dB * (0.02 + 0.1 * b.restlessness), 0.7, 1.4);
+      const fi = ti / (ti + te), f2 = 1 / (1 + Math.exp(-(Math.log(fi / (1 - fi)) + 0.2 * z.ratio))), act = (ti + te) * k;
+      ti = act * f2; te = act * (1 - f2); hf *= k; he *= k * Math.exp(0.4 * z.pause);
+    }
+    ti = Math.max(0.3, ti); te = Math.max(0.3, te); hf = Math.max(0, hf); he = Math.max(0, he);
+    let depth = this.resolve('breath.depth');
+    if (this.set['breath.depth'] == null) { const cv = 0.05 + 0.12 * b.restlessness; depth *= Math.exp(cv * z.depth); }
+    depth = clamp(depth, 0.05, 1);
+    this.plan = { depth, cycle: ti + hf + te + he, phases: [
+      { name: 'inhale', T: ti, from: this.expansion, to: depth, shape: SHAPES[this.resolve('breath.inhaleShape')] },
+      { name: 'holdFull', T: hf, from: depth, to: depth },
+      { name: 'exhale', T: te, from: depth, to: 0, shape: SHAPES[this.resolve('breath.exhaleShape')] },
+      { name: 'holdEmpty', T: he, from: 0, to: 0 }].filter(p => p.T > 0) };
+    this.cycleId++; this.pi = 0; this.phaseStart = this.cycleStart = t0;
+    this.emit('inhaleStart', t0, { cycleId: this.cycleId });
+  }
+  stepBreath(t) {
+    let p = this.plan.phases[this.pi];
+    while (t - this.phaseStart >= p.T) {
+      this.phaseStart += p.T; this.expansion = p.to;
+      if (++this.pi >= this.plan.phases.length) this.planBreath(this.phaseStart);
+      else this.emit(this.plan.phases[this.pi].name + 'Start', this.phaseStart, { cycleId: this.cycleId });
+      p = this.plan.phases[this.pi];
+    }
+    const u = (t - this.phaseStart) / p.T;
+    if (p.shape) { this.expansion = p.from + (p.to - p.from) * look(p.shape.G, u); this.airflow = (p.to - p.from) / p.T * look(p.shape.g, u); }
+    else { this.expansion = p.to; this.airflow = 0; }
+    this.phase = p.name; this.phaseProgress = u;
+  }
+  // Scale of interval variation, from a deterministic side simulation at unit scale. No feedback on realised HRV.
+  updateScale(init) {
+    if (this.kFixed != null) { this.k = this.kT = this.kFixed; return; }
+    const target = Math.max(0, this.resolve('heart.rmssd'));
+    if (target > 0) {
+      const key = [Math.round(this.H0 / 4), Math.round(this.resolve('heart.coherence') * 20), this.resolve('breath.timing').map(x => Math.round(x * 4)).join('/'),
+        Math.round(this.resolve('breath.depth') * 20), this.resolve('breath.inhaleShape'), this.resolve('breath.exhaleShape'), Math.round(this.body.restlessness * 10)].join(',');
+      if (key !== this.calKey) {
+        this.calKey = key;
+        const hold = {}; for (const g of GLIDES) hold[g.key] = clamp(this.body[g.k], 0, 1);
+        const c = new Engine({ seed: (this.seed ^ 0x9E3779B9) >>> 0, set: Object.assign({}, this.set, hold, { 'heart.meanRate': clamp(this.H0, 40, 130) }), k: 1 });
+        c.advanceTo(70);
+        this.kUnit = rmssd(c.intervals.filter(x => x.t > 8).map(x => x.ms));
+      }
+      this.kT = this.kUnit > 1e-6 ? target / this.kUnit : 0;
+    } else this.kT = 0;
+    if (init) this.k = this.kT;
+  }
+  stepHeart(t0) {
+    const b = this.body;
+    const Ht = this.resolve('heart.meanRate') + (this.set['heart.meanRate'] != null ? 0 : (0.8 + 4 * b.restlessness) * this.dH);
+    this.H0 += (Ht - this.H0) * A_H;
+    this.R += (Math.tanh(this.airflow / FREF) - this.R) * A_R;
+    this.lf += TAU * 0.1 * DT + 0.12 * SQ * this.rC.n();
+    this.C += -this.C / 3 * DT + Math.sqrt(2 * DT / 3) * this.rC.n();
+    if (this.n % 300 === 0) this.updateScale(false);
+    this.k += (this.kT - this.k) * A_K;
+    const coh = clamp(this.resolve('heart.coherence'), 0, 1), rest = 1 - coh;
+    const v = -coh * this.R + rest * (0.45 * Math.sin(this.lf) + 0.4 * this.C + 0.15 * this.jit);
+    const I = this.I = clamp(60000 / this.H0 + this.k * v, 430, 1580);
+    const p0 = this.phi, p1 = p0 + DT * 1000 / I;
+    if (p1 >= 1) { this.phi = p1 - 1; this.beat(t0 + DT * (1 - p0) / (p1 - p0), I); } else this.phi = p1;
+    while (this.pendingS2.length && this.pendingS2[0].t <= t0 + DT) {
+      const s = this.pendingS2.shift(); this.s2 = s; this.emit('heartS2', s.t, { beatId: s.beatId, strength: s.strength });
+    }
+  }
+  beat(tc, I) {
+    if (this.lastBeat != null) {
+      this.intervalMs = (tc - this.lastBeat) * 1000; this.intervals.push({ t: tc, ms: this.intervalMs });
+      while (this.intervals.length && this.intervals[0].t < tc - 320) this.intervals.shift();
+    }
+    this.lastBeat = tc; this.beatId++; this.jit = clamp(this.rC.n(), -2.5, 2.5);
+    const strength = clamp(0.5 + 0.4 * this.body.cardiacActivation + 0.04 * this.rS.n(), 0.1, 1);
+    const tsys = clamp(0.3 * Math.sqrt(I / 1000), 0.18, 0.45 * I / 1000);
+    this.prev = this.cur; this.cur = { t: tc, tsys, strength };
+    this.emit('heartS1', tc, { beatId: this.beatId, strength });
+    this.pendingS2.push({ t: tc + tsys, beatId: this.beatId, strength });
+  }
+  step() {
+    const t0 = this.t; this.n++; const t = this.n * DT;
+    for (const g of GLIDES) this.body[g.k] += (this.resolve(g.key) - this.body[g.k]) * g.a;
+    this.dH += -this.dH * A_D + Math.sqrt(2 * DT / 30) * this.rX.n();
+    this.dB += -this.dB * A_D + Math.sqrt(2 * DT / 30) * this.rX.n();
+    this.stepBreath(t); this.stepHeart(t0); this.t = t;
+  }
+  advanceTo(T, fn) { while ((this.n + 1) * DT <= T + 1e-9) { this.step(); if (fn) fn(this); } }
+  hrv(window = 60) {
+    const a = []; for (const x of this.intervals) if (x.t > this.t - window) a.push(x.ms);
+    const valid = a.length >= 20;
+    return { rmssdMs: valid ? rmssd(a) : null, sdnnMs: valid ? sdnn(a) : null, windowSeconds: window, intervalCount: a.length };
+  }
+  frame() {
+    const t = this.t, c = this.cur, p = this.prev, b = this.body; let contraction = 0, pulse = 0, s1 = 0, s2 = 0;
+    const pf = q => { const y = t - q.t - 0.09; return y > 0 ? q.strength * (y / 0.07) * Math.exp(1 - y / 0.07) : 0; };
+    if (c) { const x = (t - c.t) / (c.tsys * 1.15); contraction = x < 1 ? Math.sin(Math.PI * x) ** 2 : 0; pulse = pf(c) + (p ? pf(p) : 0); s1 = c.strength * Math.exp(-(t - c.t) / 0.08); }
+    if (this.s2) s2 = this.s2.strength * Math.exp(-(t - this.s2.t) / 0.06);
+    const flow = this.airflow / FREF;
+    return { timestamp: t, sequence: this.n, body: Object.assign({}, b),
+      breath: { cycleId: this.cycleId, phase: this.phase, phaseProgress: this.phaseProgress, cyclePhase: clamp((t - this.cycleStart) / this.plan.cycle, 0, 1),
+        expansion: this.expansion, airflow: flow, flowMagnitude: Math.abs(flow), rate: 60 / this.plan.cycle,
+        effort: clamp(0.2 + 0.25 * b.muscleTension + 0.2 * b.respiratoryDrive, 0, 1), isHolding: this.phase === 'holdFull' || this.phase === 'holdEmpty' },
+      heart: { beatId: this.beatId, phase: this.phi, rate: 60000 / this.I, intervalMs: this.intervalMs, contraction, pulse, strength: c ? c.strength : 0,
+        s1Envelope: s1, s2Envelope: s2, hrv: this.hrv() } };
+  }
+}
+
+// Advance in chunks, applying timed control changes at the same simulation step whatever the chunk size.
+function drive(e, T, chunk, script, fn) {
+  const s = (script || []).slice(); let t = 0;
+  while (t < T) {
+    t = Math.min(T, t + chunk);
+    while (s.length && s[0].t <= t) { e.advanceTo(s[0].t, fn); s.shift().fn(e); }
+    e.advanceTo(t, fn);
+  }
+}
+
+function checks() {
+  const out = [], add = (name, got, pass) => out.push({ name, got, pass: !!pass }), fx = (x, d = 2) => x.toFixed(d);
+  { const e = new Engine({ seed: 7 }); let acc = 0, err = 0; e.advanceTo(180, e => { acc += e.airflow * DT; err = Math.max(err, Math.abs(acc - e.expansion)); });
+    add('Integrated airflow equals the change in expansion', 'largest error ' + fx(err, 4) + ' over 180 s', err < 0.01); }
+  { const e = new Engine({ seed: 7, set: { 'breath.timing': [4, 4, 4, 4], 'breath.depth': 0.65 } }); let f = 0, lo = 9, hi = -9, f2 = 0, hi2 = 0;
+    e.advanceTo(64, e => { if (e.phase === 'holdFull') { f = Math.max(f, Math.abs(e.airflow)); lo = Math.min(lo, e.expansion); hi = Math.max(hi, e.expansion); }
+      if (e.phase === 'holdEmpty') { f2 = Math.max(f2, Math.abs(e.airflow)); hi2 = Math.max(hi2, e.expansion); } });
+    add('Full hold keeps expansion constant with no airflow', 'expansion ' + fx(lo) + ' to ' + fx(hi) + ', airflow ' + f, f === 0 && hi - lo < 1e-12 && Math.abs(hi - 0.65) < 1e-12);
+    add('Empty hold rests at baseline with no airflow', 'expansion ' + hi2 + ', airflow ' + f2, f2 === 0 && hi2 === 0); }
+  { const e = new Engine({ seed: 7, set: { 'breath.timing': [5, 0, 5, 0] } }); let last = 0, jump = 0, ok = true;
+    e.advanceTo(60, e => { jump = Math.max(jump, Math.abs(e.expansion - last)); last = e.expansion; if (!isFinite(e.expansion + e.airflow)) ok = false; });
+    const holds = e.events.filter(x => /^hold/.test(x.type)).length;
+    add('Zero-length holds leave no gap and no hold events', 'largest step ' + fx(jump, 4) + ', ' + holds + ' hold events', ok && holds === 0 && jump < 0.01); }
+  { const e = new Engine({ seed: 7, set: { 'breath.timing': [4, 7, 8, 0] } }); e.advanceTo(100);
+    const ev = e.events.filter(x => !/^heart/.test(x.type)); let err = 0; const want = { inhaleStart: 4, holdFullStart: 7, exhaleStart: 8 };
+    for (let i = 0; i + 1 < ev.length; i++) err = Math.max(err, Math.abs(ev[i + 1].t - ev[i].t - want[ev[i].type]));
+    add('Set timing 4·7·8 is kept exactly', 'largest phase error ' + err.toExponential(1) + ' s', err < 1e-9);
+    const s1 = e.events.filter(x => x.type === 'heartS1'), holdsAt = ev.filter(x => x.type === 'holdFullStart' && x.t + 7 < 100);
+    const least = Math.min(...holdsAt.map(h => s1.filter(b => b.t >= h.t && b.t < h.t + 7).length));
+    add('The heart keeps beating through a breath hold', 'at least ' + least + ' beats in every 7 s hold', least >= 5); }
+  { const e = new Engine({ seed: 7, set: { 'heart.meanRate': 60, 'heart.rmssd': 0 } }); e.advanceTo(120); const a = e.intervals.map(x => x.ms);
+    add('Fixed rate with no variability', a.length + ' intervals, mean ' + fx(a.reduce((x, y) => x + y, 0) / a.length, 3) + ' ms, RMSSD ' + fx(rmssd(a), 4) + ' ms', rmssd(a) < 0.01 && Math.abs(a[5] - 1000) < 0.01); }
+  { const e = new Engine({ seed: 7, set: { 'breath.timing': [5, 0, 5, 0], 'heart.coherence': 1, 'heart.rmssd': 50 } }); let si = 0, ni = 0, se = 0, ne = 0;
+    e.advanceTo(200, e => { if (e.t < 20) return; if (e.phase === 'inhale') { si += 60000 / e.I; ni++; } else { se += 60000 / e.I; ne++; } });
+    add('Heart rate follows the breath that was actually generated', 'inhale ' + fx(si / ni, 1) + ' bpm, exhale ' + fx(se / ne, 1) + ' bpm', si / ni > se / ne + 1); }
+  { const rows = [[55, 15, 0.1], [55, 70, 0.9], [95, 60, 0.9], [95, 15, 0.1], [70, 60, 0.1]], got = []; let ok = true;
+    for (const [hr, rm, co] of rows) { const e = new Engine({ seed: 11, set: { 'heart.meanRate': hr, 'heart.rmssd': rm, 'heart.coherence': co } }); e.advanceTo(300);
+      const a = e.intervals.filter(x => x.t > 20).map(x => x.ms), m = 60000 / (a.reduce((x, y) => x + y, 0) / a.length), r = rmssd(a);
+      got.push(hr + '/' + rm + '/' + co + ' → ' + fx(m, 0) + '/' + fx(r, 0)); if (Math.abs(m - hr) > 3 || Math.abs(r - rm) > 0.25 * rm) ok = false; }
+    add('Rate, RMSSD and coherence can be set independently (rate/RMSSD/coherence → realised over 300 s)', got.join('; '), ok); }
+  { const r = rng(3, 'edits'), script = []; for (let t = 0.05; t < 60; t += 0.05) { const v = 45 + 80 * r.u(); script.push({ t, fn: e => e.put('heart.meanRate', v) }); }
+    const e = new Engine({ seed: 7 }); drive(e, 60, 1 / 60, script);
+    const s1 = e.events.filter(x => x.type === 'heartS1'), s2 = e.events.filter(x => x.type === 'heartS2'); let ok = Math.abs(s1.length - s2.length) <= 1, lo = 9e9, hi = 0;
+    for (let i = 1; i < s1.length; i++) { const d = (s1[i].t - s1[i - 1].t) * 1000; lo = Math.min(lo, d); hi = Math.max(hi, d); if (s1[i].beatId !== s1[i - 1].beatId + 1 || d <= 0) ok = false; }
+    for (let i = 0; i < s2.length; i++) if (s2[i].beatId !== s1[i].beatId || s2[i].t <= s1[i].t || (s1[i + 1] && s2[i].t >= s1[i + 1].t)) ok = false;
+    add('1,200 rate edits a minute lose, double or reorder no beat', s1.length + ' beats, intervals ' + fx(lo, 0) + ' to ' + fx(hi, 0) + ' ms', ok && lo >= 429 && hi <= 1581); }
+  { const sig = (seed, chunk) => { const e = new Engine({ seed }); let h = 0;
+      drive(e, 90, chunk, [{ t: 10, fn: e => e.put('body.arousal', 0.7) }, { t: 30, fn: e => e.put('breath.timing', [4, 0, 6, 0]) }, { t: 60, fn: e => e.put('heart.rmssd', 20) }],
+        e => { h = (Math.imul(h, 31) + Math.round(e.expansion * 1e9) + Math.round(e.I * 1e6)) | 0; });
+      for (const b of e.intervals) h = (Math.imul(h, 31) + Math.round(b.t * 1e9)) | 0; return h; };
+    const a = sig(5, 1 / 60), b = sig(5, 1 / 30), c = sig(6, 1 / 60);
+    add('Same seed and edits give the same body at 30 or 60 frames a second', 'signatures ' + a + ', ' + b + '; another seed ' + c, a === b && a !== c); }
+  { const threw = f => { try { f(); return false; } catch (x) { return true; } }, e = new Engine({ seed: 7 }); let ok = true, n = 0;
+    for (const p of PRESETS) for (const k in p.values) { n++; if (!(k in PARAMS)) ok = false; else if (p.values[k] != null) typed(PARAMS[k], k, p.values[k]); }
+    const a = threw(() => claim(['heart.pulse'])), b = threw(() => e.put('breath.inhaleShape', 'huge')), c = threw(() => e.put('heart.meanRate', 400));
+    add('Names are unique and values are typed', n + ' preset values valid; duplicate name refused ' + a + '; unknown shape refused ' + b + '; rate of 400 refused ' + c, ok && a && b && c); }
+  { const e = new Engine({ seed: 7 }); let ok = true; for (const k in PARAMS) if (!(k in GLIDE) && String(e.value(k)) !== String(e.resolve(k))) ok = false;
+    e.put('body.arousal', 0.9); e.advanceTo(5); const now = e.value('body.arousal');
+    add('A value equals where it is heading unless the engine glides it', 'arousal 5 s after set to 0.9: ' + fx(now) + ' → ' + fx(e.resolve('body.arousal')), ok && now > 0.25 && now < 0.9); }
+  return out;
+}
+
+root.Physio = { DT, FREF, clamp, rng, Engine, Params, PARAMS, PRESETS, SIGNALS, EVENTS, GLIDE, claim, SHAPE_LABELS, rmssd, sdnn, checks };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+
+<script id="host">
+(function () {
+'use strict';
+const P = Physio, DT = P.DT, clamp = P.clamp, $ = id => document.getElementById(id);
+const CAP = 4096, ring = {}, PATHS = P.SIGNALS.map(s => [s].concat(s.split('.')));
+for (const s of P.SIGNALS) ring[s] = new Float32Array(CAP);
+let seed = 98173, engine = new P.Engine({ seed }), present = 0, running = true, lastClock = null, lastSrc = '', marks = [], vq = [];
+let audio = null, soundOn = false;
+// What the device reports. Only the renderers' parameters may read it; the seeded engine never does.
+const device = { reducedMotion: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), narrow: !!(window.matchMedia && matchMedia('(max-width: 600px)').matches) };
+const pct = (label, gen) => ({ label, kind: 'range', min: 0, max: 1, step: 0.01, gen });
+const RENDER = {
+  'sound.breathPresence': pct('Breath presence', () => 0.5), 'sound.heartPresence': pct('Heart presence', () => 0.5),
+  'sound.perspective': { label: 'Heart heard from', kind: 'choice', options: { internal: 'Inside the body', chest: 'Ear against chest', steth: 'Stethoscope' }, gen: () => 'chest' },
+  'sound.speakers': { label: 'Speakers', hint: 'small lifts the heart', kind: 'choice', options: { full: 'Full range', small: 'Small, like a phone' }, gen: d => d.narrow ? 'small' : 'full' },
+  'motion.breath': pct('Breath motion', d => d.reducedMotion ? 0.25 : 1), 'motion.heart': pct('Heart motion', d => d.reducedMotion ? 0.25 : 1)
+};
+P.claim(Object.keys(RENDER));
+const render = new P.Params(RENDER, () => [device]), R = key => render.resolve(key), owner = key => engine.params.has(key) ? engine.params : render;
+let form = 'ocean';
+const PERSP = { internal: { lp: 95, attack: 0.016, noise: 0.03 }, chest: { lp: 170, attack: 0.011, noise: 0.05 }, steth: { lp: 380, attack: 0.006, noise: 0.09 } };
+
+/* ---------- sound: two renderers of the bus ---------- */
+function makeAudio() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), sr = ctx.sampleRate, id = engine.id;
+  const rA = P.rng(seed, 'breathAcoustic'), rH = P.rng(seed, 'cardiacAcoustic'); let tex = 0, dirS = 0;
+  const noise = (sec, ch) => { const b = ctx.createBuffer(ch, Math.floor(sec * sr), sr); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = rA.u() * 2 - 1; } return b; };
+  const loop = buf => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const bq = (type, f, q, db) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q != null) n.Q.value = q; if (db != null) n.gain.value = db; return n; };
+  const chain = (...n) => { for (let i = 0; i + 1 < n.length; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
+  const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -8; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.2;
+  const master = gain(0); chain(master, limiter, ctx.destination);
+  // Breath: two persistent noise sources, oral and nasal branches always running, amplitude from airflow.
+  const pre = gain(1), outlet = gain(0.4), ts = id.tractScale;
+  chain(loop(noise(13, 2)), bq('highpass', 100, 0.7), bq('lowpass', 2600, 0.4), pre);
+  chain(loop(noise(9.1, 2)), bq('highpass', 500, 0.7), bq('lowpass', 6000, 0.7), outlet, pre);
+  const oralG = gain(0.4), nasalG = gain(0.9), mix = gain(1);
+  chain(pre, ...[[550, 300, 2], [900, 350, 2], [1400, 400, 2], [1750, 450, 4], [2250, 500, 2], [2650, 550, 1], [3650, 700, 1]].map(([f, bw, db]) => bq('peaking', f * ts, f / bw, db)), oralG, mix);
+  chain(pre, bq('peaking', 300 * ts, 1.2, 5), bq('peaking', 650 * ts, 2, -8), bq('peaking', 1000 * ts, 2.5, 3), bq('peaking', 1900 * ts, 2.5, -6), bq('peaking', 2500 * ts, 3, 2), bq('peaking', 3800 * ts, 3, -5), bq('lowpass', 3400, 0.5), nasalG, mix);
+  const dir = bq('highshelf', 2200, null, 0), bright = bq('lowpass', 2500, 0.5), amp = gain(0), bPres = gain(R('sound.breathPresence'));
+  chain(mix, dir, bright, amp, bPres, master);
+  // Heart: damped resonant modes per sound, through a body filter.
+  const heartBus = gain(1), bodyLP = bq('lowpass', 170, 0.6), hPres = gain(R('sound.heartPresence')), hnLP = bq('lowpass', 240, 0.7), hnBuf = noise(2, 1);
+  chain(heartBus, bodyLP, hPres, master); hnLP.connect(heartBus);
+  const A = { ctx, t0: 0, get latency() { return ctx.outputLatency || ctx.baseLatency || 0; } };
+  const at = s => Math.max(ctx.currentTime, A.t0 + s);
+  A.step = (e, f) => {
+    const t = at(e.t), mag = Math.min(2.2, f.breath.flowMagnitude);
+    tex += -tex * DT / 0.25 + Math.sqrt(2 * DT / 0.25) * rA.n();
+    amp.gain.linearRampToValueAtTime(0.5 * Math.pow(mag, 0.83) * (0.45 + 0.9 * f.breath.effort) * (1 + 0.16 * clamp(tex, -2, 2)), t);
+    if (e.n % 4) return;
+    dirS += (Math.tanh(f.breath.airflow * 3) - dirS) * 0.12;
+    dir.gain.linearRampToValueAtTime(dirS > 0 ? 4 * dirS : 3 * dirS, t);
+    bright.frequency.linearRampToValueAtTime((1500 + 3000 * Math.sqrt(mag) + 700 * dirS) * (1 - 0.3 * (1 - f.breath.effort)), t);
+    const nm = e.resolve('breath.nasalMix') * Math.PI / 2;
+    oralG.gain.linearRampToValueAtTime(0.45 * Math.cos(nm), t); nasalG.gain.linearRampToValueAtTime(0.95 * Math.sin(nm), t);
+    outlet.gain.linearRampToValueAtTime(0.3 + 0.5 * f.breath.effort, t);
+  };
+  A.heart = ev => {
+    const t = Math.max(ctx.currentTime + 0.005, A.t0 + ev.t), per = PERSP[R('sound.perspective')], S1 = ev.type === 'heartS1';
+    const modes = S1 ? [[45, 0.045, 1], [70, 0.032, 0.7], [110, 0.022, 0.45]] : [[60, 0.032, 0.85], [95, 0.024, 0.7], [145, 0.016, 0.5]];
+    const scale = id.heartResonanceScale * ((R('sound.speakers') === 'small') ? 2.3 : 1) * (1 + 0.02 * clamp(rH.n(), -2, 2));
+    const env = (dur, attack, tau, a) => { const c = new Float32Array(64); for (let i = 0; i < 63; i++) { const s = i / 63 * dur; let v = s < attack ? Math.sin(Math.PI / 2 * s / attack) ** 2 : Math.exp(-(s - attack) / tau); const tail = (s / dur - 0.75) / 0.25; if (tail > 0) v *= 0.5 + 0.5 * Math.cos(Math.PI * tail); c[i] = v * a; } return c; };
+    modes.forEach(([f, tau, a], k) => {
+      const dur = per.attack + 6 * tau, o = ctx.createOscillator(), g = gain(0);
+      o.frequency.value = f * scale; g.gain.setValueCurveAtTime(env(dur, per.attack, tau, a * ((R('sound.speakers') === 'small') ? [0.6, 1, 1.3][k] : 1) * ev.strength * 0.42 * (S1 ? 1 : 0.8)), t, dur);
+      chain(o, g, heartBus); o.start(t); o.stop(t + dur + 0.02);
+    });
+    const n = ctx.createBufferSource(), ng = gain(0); n.buffer = hnBuf;
+    ng.gain.setValueCurveAtTime(env(0.07, 0.012, 0.012, per.noise * ev.strength), t, 0.07); chain(n, ng, hnLP); n.start(t, rH.u() * 1.8, 0.09);
+  };
+  A.refresh = () => { const t = ctx.currentTime; bPres.gain.setTargetAtTime(R('sound.breathPresence'), t, 0.12); hPres.gain.setTargetAtTime(R('sound.heartPresence'), t, 0.12);
+    bodyLP.frequency.setTargetAtTime(PERSP[R('sound.perspective')].lp * ((R('sound.speakers') === 'small') ? 2.6 : 1), t, 0.2); master.gain.setTargetAtTime(soundOn && running ? 0.9 : 0, t, 0.12); };
+  A.reset = () => { for (const p of [amp.gain, dir.gain, bright.frequency, oralG.gain, nasalG.gain, outlet.gain]) p.cancelScheduledValues(0); amp.gain.setValueAtTime(0, ctx.currentTime); };
+  A.refresh(); return A;
+}
+
+/* ---------- the one clock ---------- */
+function onStep(e) {
+  const i = e.n % CAP, f = e.frame();
+  for (const [s, g, k] of PATHS) ring[s][i] = f[g][k];
+  if (audio) audio.step(e, f);
+}
+function pump() {
+  const src = audio && audio.ctx.state === 'running' ? 'a' : 'p', now = src === 'a' ? audio.ctx.currentTime : performance.now() / 1000;
+  if (src !== lastSrc || lastClock == null) { lastSrc = src; lastClock = now; }
+  if (running) present += clamp(now - lastClock, 0, 3);
+  lastClock = now;
+  if (!running) return;
+  if (audio) audio.t0 = audio.ctx.currentTime - present;
+  engine.advanceTo(present + (document.hidden ? 2.2 : 0.2), onStep);
+  for (const ev of engine.events) if (ev.type === 'heartS1' || ev.type === 'heartS2') { if (audio) audio.heart(ev); marks.push(ev); if (ev.type === 'heartS1') vq.push(ev); }
+  engine.events.length = 0;
+  while (marks.length && marks[0].t < present - 45) marks.shift();
+}
+const visTime = () => Math.max(0, present - (audio && soundOn ? audio.latency : 0));
+const stepAt = tv => clamp(Math.round(tv / DT), Math.max(0, engine.n - CAP + 1), engine.n);
+
+/* ---------- bindings: signal → scene property ---------- */
+const COMMON = [
+  { source: 'body.arousal', target: 'sky.warmth', drives: 'Sky colour, dusk to day', inputRange: [0, 1], outputRange: [0, 1], smoothingSeconds: 1, rest: 0.25 },
+  { source: 'breath.airflow', target: 'motes.drift', drives: 'Motes drift in or out', inputRange: [-1.5, 1.5], outputRange: [-1, 1], smoothingSeconds: 0.3, rest: 0 },
+  { source: 'heart.pulse', target: 'stars.light', drives: 'Star brightness', inputRange: [0, 1], outputRange: [0, 0.45], smoothingSeconds: 0, rest: 0 },
+  { source: 'heart.coherence', target: 'glow.steady', drives: 'Steady glow around the form', inputRange: [0, 1], outputRange: [0, 1], smoothingSeconds: 1, rest: 0.5 }
+];
+const BINDINGS = {
+  ocean: [
+    { source: 'breath.expansion', target: 'sun.height', drives: 'Sun rises and sinks', inputRange: [0, 1], outputRange: [0, 1], smoothingSeconds: 0, rest: 0.4 },
+    { source: 'heart.pulse', target: 'sun.glow', drives: 'Pulse of light around the sun', inputRange: [0, 1], outputRange: [0, 0.4], smoothingSeconds: 0, rest: 0 },
+    { source: 'breath.flowMagnitude', target: 'wave.height', drives: 'Wave height', inputRange: [0, 1.5], outputRange: [0, 1], smoothingSeconds: 0.6, rest: 0.2 },
+    { source: 'breath.airflow', target: 'wave.drift', drives: 'Direction the waves travel', inputRange: [-1.5, 1.5], outputRange: [-1, 1], smoothingSeconds: 0.5, rest: 0 },
+    { target: 'ripple', drives: 'A ripple on the water', event: 'heartS1', lifetimeSeconds: 2 }
+  ].concat(COMMON),
+  flower: [
+    { source: 'breath.expansion', target: 'petals.open', drives: 'Petals open and close', inputRange: [0, 1], outputRange: [0, 1], smoothingSeconds: 0, rest: 0.4 },
+    { source: 'heart.pulse', target: 'centre.glow', drives: 'Golden pulse at the centre', inputRange: [0, 1], outputRange: [0, 0.5], smoothingSeconds: 0, rest: 0 },
+    { source: 'breath.airflow', target: 'flower.turn', drives: 'Slight turn of the flower', inputRange: [-1.5, 1.5], outputRange: [-1, 1], smoothingSeconds: 0.5, rest: 0 },
+    { target: 'ripple', drives: 'A ring of light', event: 'heartS1', lifetimeSeconds: 2 }
+  ].concat(COMMON)
+};
+const signal = (name, i) => name in ring ? ring[name][i] : engine.params.has(name) ? engine.value(name) : render.resolve(name);
+// Motion parameters scale what moves with the breath or the heart: signals and events, not parameters.
+const motionOf = name => name in ring || P.EVENTS.includes(name) ? R(name.startsWith('heart') ? 'motion.heart' : 'motion.breath') : 1;
+for (const f in BINDINGS) BINDINGS[f] = BINDINGS[f].map(b => {
+  if (b.event ? !P.EVENTS.includes(b.event) : !(b.source in ring || engine.params.has(b.source) || render.has(b.source))) throw new Error('Binding reads an unknown name: ' + (b.event || b.source));
+  return Object.assign({ on: true, fade: 1, y: null }, b); });
+const props = {};
+// One namespace: a source is a signal on the bus or a parameter, read where it is now.
+function evalBindings(dt, i) {
+  for (const k in props) props[k] = 0;
+  for (const b of BINDINGS[form]) {
+    b.fade += ((b.on ? 1 : 0) - b.fade) * (1 - Math.exp(-dt / 0.4));
+    if (b.event) continue;
+    const x = clamp((signal(b.source, i % CAP) - b.inputRange[0]) / (b.inputRange[1] - b.inputRange[0]), 0, 1);
+    let y = b.outputRange[0] + (b.outputRange[1] - b.outputRange[0]) * x;
+    b.y = b.y == null || !b.smoothingSeconds ? y : b.y + (y - b.y) * (1 - Math.exp(-dt / b.smoothingSeconds));
+    const m = b.fade * motionOf(b.source);
+    props[b.target] = (props[b.target] || 0) + b.rest + (b.y - b.rest) * m;
+  }
+}
+
+/* ---------- scene ---------- */
+function oklch(L, C, h, a) {
+  const hr = h * Math.PI / 180, A = C * Math.cos(hr), B = C * Math.sin(hr);
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  const c = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+    .map(x => { x = clamp(x, 0, 1); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)); });
+  return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a == null ? 1 : a) + ')';
+}
+function lch(stops, x) {
+  let i = 0; while (i < stops.length - 2 && x > stops[i + 1][0]) i++;
+  const [x0, a] = stops[i], [x1, b] = stops[i + 1], u = clamp((x - x0) / (x1 - x0), 0, 1), dh = ((b[2] - a[2] + 540) % 360) - 180;
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + dh * u];
+}
+const SKY_TOP = [[0, [0.17, 0.05, 280]], [0.4, [0.42, 0.10, 265]], [1, [0.68, 0.11, 240]]], SKY_LOW = [[0, [0.36, 0.09, 320]], [0.4, [0.80, 0.10, 55]], [1, [0.93, 0.05, 95]]];
+const env = P.rng(1, 'environment'), stars = [], motes = [], S = { wave: 0, turn: 0, ripples: [] };
+for (let i = 0; i < 70; i++) stars.push({ x: env.u(), y: env.u() * 0.55, b: 0.3 + 0.7 * env.u(), f: 0.3 + env.u(), o: env.u() * 6 });
+for (let i = 0; i < 44; i++) motes.push({ x: env.u(), y: env.u(), s: 0.6 + env.u(), o: env.u() * 6 });
+const sc = $('scene'), sx = sc.getContext('2d'), mc = $('monitor'), mx = mc.getContext('2d');
+function fit(cv, c) { const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } c.setTransform(d, 0, 0, d, 0, 0); return [r.width, r.height]; }
+const bell = x => Math.sin(Math.PI * clamp(x, 0, 1)) ** 2, easeOut = x => 1 - (1 - x) ** 3;
+
+function drawScene(dt, tv, time) {
+  const c = sx, [w, h] = fit(sc, c); if (!w) return;
+  const a = props['sky.warmth'] || 0, ocean = form === 'ocean', hz = ocean ? h * 0.6 : h, cx = w / 2;
+  const top = lch(SKY_TOP, a), low = lch(SKY_LOW, a);
+  let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, oklch(top[0], top[1], top[2])); g.addColorStop(1, oklch(low[0], low[1], low[2]));
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const sa = clamp(1 - a / 0.45, 0, 1);
+  if (sa > 0) { c.fillStyle = '#fff'; for (const s of stars) { c.globalAlpha = sa * s.b * clamp(0.45 + (props['stars.light'] || 0) + 0.15 * Math.sin(time * s.f + s.o), 0, 1); c.fillRect(s.x * w, s.y * h, 1.6, 1.6); } c.globalAlpha = 1; }
+  while (vq.length && vq[0].t <= tv) { const ev = vq.shift(); for (const b of BINDINGS[form]) if (b.event === ev.type) S.ripples.push({ t: ev.t, strength: ev.strength, b }); }
+  S.ripples = S.ripples.filter(r => tv - r.t < r.b.lifetimeSeconds && tv >= r.t - 1);
+  const sun = oklch(0.93, 0.11, 85), R0 = Math.min(w, h);
+  let fx = cx, fy = h * 0.5;
+  if (ocean) {
+    const r = R0 * 0.085, sy = hz + r * 0.5 - (props['sun.height'] || 0) * h * 0.36, gl = props['sun.glow'] || 0;
+    g = c.createRadialGradient(cx, sy, r * 0.5, cx, sy, r * (4.5 + 2 * gl)); g.addColorStop(0, oklch(0.93, 0.11, 85, 0.12 + 0.3 * (props['glow.steady'] || 0) + 0.5 * gl)); g.addColorStop(1, oklch(0.93, 0.11, 85, 0));
+    c.fillStyle = g; c.fillRect(0, 0, w, hz);
+    c.fillStyle = sun; c.beginPath(); c.arc(cx, sy, r * (1 + 0.06 * gl), 0, 7); c.fill();
+    g = c.createLinearGradient(0, hz, 0, h); g.addColorStop(0, oklch(low[0] * 0.6, 0.07, 245)); g.addColorStop(1, oklch(0.1 + 0.16 * a, 0.05, 255));
+    c.fillStyle = g; c.fillRect(0, hz, w, h - hz);
+    S.wave += dt * (0.3 + 1.5 * (props['wave.drift'] || 0));
+    const lit = clamp((hz - sy + r) / (h * 0.36), 0, 1);
+    c.fillStyle = sun; for (let j = 0; j < 15; j++) { const y = hz + (j + 0.5) / 15 * (h - hz), ww = r * (1.5 + j * 0.12) * (0.75 + 0.3 * Math.sin(time * 1.1 + j * 1.7 + S.wave)); c.globalAlpha = 0.34 * (1 - j / 16) * (0.25 + 0.75 * lit); c.fillRect(cx - ww, y, ww * 2, 2); }
+    c.globalAlpha = 1; c.lineWidth = 1.2;
+    for (let L = 0; L < 6; L++) {
+      const y0 = hz + (h - hz) * Math.pow((L + 0.5) / 6, 1.4), A = (1 + L * 1.6) * (0.4 + 1.3 * (props['wave.height'] || 0)), k = (9 - L) * 0.004 + 0.008, ph = S.wave * (1 + L * 0.3) + L * 2 + time * 0.2;
+      c.strokeStyle = 'rgba(255,255,255,' + (0.1 + 0.035 * L) + ')'; c.beginPath();
+      for (let x = 0; x <= w + 8; x += 8) { const y = y0 + A * (Math.sin(x * k + ph) + 0.5 * Math.sin(x * k * 2.3 + ph * 1.7)); x ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+    c.save(); c.beginPath(); c.rect(0, hz, w, h - hz); c.clip(); c.lineWidth = 1.5;
+    for (const rp of S.ripples) { const age = (tv - rp.t) / rp.b.lifetimeSeconds; if (age < 0) continue; const rx = w * 0.44 * easeOut(age) + 2; c.strokeStyle = 'rgba(255,255,255,' + (0.55 * bell(age) * rp.strength * rp.b.fade * motionOf(rp.b.event)) + ')'; c.beginPath(); c.ellipse(cx, hz + (h - hz) * 0.34, rx, rx * 0.2, 0, 0, 7); c.stroke(); }
+    c.restore(); fy = sy;
+  } else {
+    c.fillStyle = oklch(low[0] * 0.35, 0.05, 150); c.beginPath(); c.ellipse(cx, h * 1.12, w * 0.8, h * 0.3, 0, 0, 7); c.fill();
+    const R = R0 * 0.34, o = props['petals.open'] || 0, gl = props['centre.glow'] || 0, rot = (props['flower.turn'] || 0) * 0.22 + 0.05 * Math.sin(time * 0.13);
+    c.lineWidth = 1.5; for (const rp of S.ripples) { const age = (tv - rp.t) / rp.b.lifetimeSeconds; if (age < 0) continue; c.strokeStyle = oklch(0.9, 0.12, 85, 0.5 * bell(age) * rp.strength * rp.b.fade * motionOf(rp.b.event)); c.beginPath(); c.arc(fx, fy, R * (0.15 + 1.5 * easeOut(age)), 0, 7); c.stroke(); }
+    const ring2 = (n, len, wid, col, off) => { c.fillStyle = col; for (let i = 0; i < n; i++) { c.save(); c.translate(fx, fy); c.rotate(rot + off + i * 2 * Math.PI / n); c.beginPath(); c.ellipse(len * 0.52, 0, len * 0.5, wid, 0, 0, 7); c.fill(); c.restore(); } };
+    const len = R * (0.48 + 0.52 * o);
+    ring2(10, len, len * (0.17 + 0.13 * o), oklch(0.64, 0.15, 352, 0.8), 0);
+    ring2(7, len * 0.64, len * 0.64 * (0.2 + 0.14 * o), oklch(0.8, 0.11, 15, 0.86), 0.3);
+    const cr = R * 0.13 * (1 + 0.16 * gl);
+    g = c.createRadialGradient(fx, fy, cr * 0.4, fx, fy, cr * (3 + 2.5 * gl)); g.addColorStop(0, oklch(0.9, 0.14, 85, 0.12 + 0.36 * (props['glow.steady'] || 0) + 0.5 * gl)); g.addColorStop(1, oklch(0.9, 0.14, 85, 0));
+    c.fillStyle = g; c.beginPath(); c.arc(fx, fy, cr * 6, 0, 7); c.fill();
+    c.fillStyle = oklch(0.86, 0.15, 85); c.beginPath(); c.arc(fx, fy, cr, 0, 7); c.fill();
+  }
+  const drift = props['motes.drift'] || 0; c.fillStyle = '#fff';
+  for (const m of motes) {
+    let dx = m.x - fx / w, dy = m.y - fy / h; const d = Math.hypot(dx, dy) || 1;
+    m.x += dt * (-dx / d * drift * 0.05 * m.s + 0.006 * Math.sin(time * 0.3 + m.o)); m.y += dt * (-dy / d * drift * 0.05 * m.s + 0.005 * Math.cos(time * 0.23 + m.o));
+    if (d < 0.04 || m.x < -0.02 || m.x > 1.02 || m.y < -0.02 || m.y > 1.02) { m.x = env.u(); m.y = env.u(); }
+    c.globalAlpha = 0.16 + 0.2 * m.s * clamp(d * 3, 0, 1); c.beginPath(); c.arc(m.x * w, m.y * h, 1.1 * m.s, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+
+/* ---------- strip chart: four traces, one time axis ---------- */
+let tok = null, tokAt = 0;
+function tokens(time) { if (!tok || time - tokAt > 1) { const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); tok = { ink: v('--ink'), muted: v('--muted'), rule: v('--rule'), breath: v('--breath'), heart: v('--heart') }; tokAt = time; } return tok; }
+function drawMonitor(tv, time) {
+  const c = mx, [w, h] = fit(mc, c); if (!w) return; const T = tokens(time), span = 30, axis = 18, rh = (h - axis) / 4, n1 = stepAt(tv), n0 = Math.max(0, engine.n - CAP + 1, n1 - span / DT);
+  c.clearRect(0, 0, w, h); c.font = '10px "JetBrains Mono", ui-monospace, monospace'; c.textBaseline = 'top';
+  const X = n => w - (n1 - n) * DT / span * w;
+  c.strokeStyle = T.rule; c.fillStyle = T.muted; c.lineWidth = 1; c.textAlign = 'center';
+  for (let s = 0; s <= span; s += 5) { const x = Math.round(w - s / span * w) + 0.5; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h - axis); c.stroke(); c.globalAlpha = 1; if (s > 0 && s < span) c.fillText('−' + s + ' s', x, h - axis + 4); }
+  c.textAlign = 'right'; c.fillText('now', w - 4, h - axis + 4); c.textAlign = 'left';
+  let lo = 1e9, hi = -1e9; for (let n = n0; n <= n1; n += 4) { const v = ring['heart.rate'][n % CAP]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4; } lo -= 1; hi += 1;
+  const rows = [['breath.expansion', 'Lung expansion', T.breath, 0, 1, true], ['breath.airflow', 'Airflow · in ↑ out ↓', T.breath, -1.7, 1.7, false], ['heart.rate', 'Heart rate ' + Math.round(lo) + '–' + Math.round(hi) + ' bpm', T.heart, lo, hi, false], ['heart.pulse', 'Pulse · tall tick S1, short tick S2', T.heart, 0, 1.15, false]];
+  rows.forEach(([k, label, col, mn, mxv, fill], r) => {
+    const y0 = r * rh, Y = v => y0 + rh - 5 - (clamp(v, mn, mxv) - mn) / (mxv - mn) * (rh - 20);
+    c.strokeStyle = T.rule; c.beginPath(); c.moveTo(0, y0 + rh + 0.5); c.lineTo(w, y0 + rh + 0.5); c.stroke();
+    if (k === 'breath.airflow') { c.setLineDash([2, 3]); c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(w, Y(0)); c.stroke(); c.setLineDash([]); }
+    if (k === 'heart.pulse') { c.strokeStyle = T.heart; c.globalAlpha = 0.45; for (const m of marks) { if (m.t > tv || m.t < tv - span) continue; const x = w - (tv - m.t) / span * w; c.beginPath(); c.moveTo(x, y0 + rh - 5); c.lineTo(x, y0 + rh - 5 - (m.type === 'heartS1' ? rh - 22 : (rh - 22) * 0.45)); c.stroke(); } c.globalAlpha = 1; }
+    c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath();
+    for (let n = n0; n <= n1; n += 2) { const x = X(n), y = Y(ring[k][n % CAP]); n === n0 ? c.moveTo(x, y) : c.lineTo(x, y); }
+    c.stroke();
+    if (fill) { c.lineTo(X(n1), Y(mn)); c.lineTo(X(n0), Y(mn)); c.closePath(); c.globalAlpha = 0.14; c.fillStyle = col; c.fill(); c.globalAlpha = 1; }
+    c.lineWidth = 1; c.fillStyle = T.muted; c.fillText(label, 6, y0 + 4);
+  });
+}
+
+/* ---------- controls, built from the engine's tables ---------- */
+const el = (tag, attrs, html) => { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; };
+const slug = k => k.replace('.', '-'), f2 = v => (+v).toFixed(2);
+const fmt = (p, v) => p.step >= 1 ? String(Math.round(v)) : f2(v), prefix = key => key.slice(0, key.indexOf('.'));
+const paramRows = {}, PANEL = { body: 'body-rows', breath: 'breath-rows', heart: 'heart-rows', sound: 'sound-rows', motion: 'sound-rows' };
+const changed = () => { if (audio) audio.refresh(); };
+function apply(preset) { for (const key in preset.values) { const v = preset.values[key]; if (v == null) owner(key).release(key); else owner(key).put(key, v); syncParam(key, true); } changed(); }
+function build() {
+  P.PRESETS.forEach((p, i) => { for (const where of new Set(Object.keys(p.values).map(k => PANEL[prefix(k)]))) { const b = el('button', { id: 'preset-' + i + '-' + where }, p.label); b.onclick = () => apply(p); $('presets-' + where).append(b); } });
+  for (const key of Object.keys(P.PARAMS).concat(Object.keys(RENDER))) {
+    const p = owner(key).defs[key], id = slug(key), row = el('div', { class: 'param gen' }), sw = el('label', { class: 'sw' }), chk = el('input', { type: 'checkbox', id: 'set-' + id, 'aria-label': 'Set ' + p.label });
+    sw.append(chk, 'set'); const ed = el('div', { class: 'ed' }), out = el('output'), inputs = [];
+    if (p.kind === 'tuple') ['in', 'hold', 'out', 'hold'].forEach((n, i) => inputs.push(el('input', { type: 'number', id: id + '-' + i, min: p.min[i], max: p.max, step: 0.5, 'aria-label': n + ' seconds' })));
+    else if (p.kind === 'choice') { const s = el('select', { id: 'ed-' + id, 'aria-label': p.label }); for (const o in p.options) s.append(el('option', { value: o }, p.options[o])); inputs.push(s); }
+    else inputs.push(el('input', { type: 'range', id: 'ed-' + id, min: p.min, max: p.max, step: p.step, 'aria-label': p.label }));
+    ed.append(...inputs); row.append(sw, el('div', { class: 'lab' }, p.label + (p.hint ? '<small>' + p.hint + '</small>' : '')), ed, out);
+    const read = () => p.kind === 'tuple' ? inputs.map((x, i) => clamp(+x.value || 0, p.min[i], p.max)) : p.kind === 'choice' ? inputs[0].value : clamp(+inputs[0].value, p.min, p.max);
+    chk.onchange = () => { if (chk.checked) owner(key).put(key, read()); else owner(key).release(key); syncParam(key, true); changed(); };
+    inputs.forEach(x => x.oninput = () => { if (chk.checked) { owner(key).put(key, read()); syncParam(key, false); changed(); } });
+    paramRows[key] = { row, chk, inputs, out, p }; $(PANEL[prefix(key)]).append(row);
+  }
+  for (const key in paramRows) syncParam(key, true);
+}
+function syncParam(key, write) {
+  const r = paramRows[key], o = owner(key), isSet = o.isSet(key), v = o.resolve(key), now = o === render ? v : engine.value(key);
+  r.chk.checked = isSet; r.row.classList.toggle('gen', !isSet); r.inputs.forEach(x => x.disabled = !isSet);
+  if (write || !isSet) { if (r.p.kind === 'tuple') r.inputs.forEach((x, i) => { if (document.activeElement !== x) x.value = isSet ? v[i] : Math.round(v[i] * 10) / 10; }); else if (document.activeElement !== r.inputs[0] || !isSet) r.inputs[0].value = v; }
+  r.out.textContent = r.p.kind === 'tuple' ? (60 / v.reduce((a, b) => a + b, 0)).toFixed(1) + '/min' : r.p.kind === 'choice' ? v : Math.abs(now - v) >= 0.005 ? fmt(r.p, now) + ' → ' + fmt(r.p, v) : fmt(r.p, v);
+}
+const PHASE = { inhale: 'Inhale', holdFull: 'Hold, full', exhale: 'Exhale', holdEmpty: 'Hold, empty' };
+function ui() {
+  const f = engine.frame(), t = Math.floor(present);
+  $('r-time').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  $('r-phase').textContent = PHASE[f.breath.phase]; $('r-br').textContent = f.breath.rate.toFixed(1); $('r-hr').textContent = f.heart.rate.toFixed(0); $('r-ibi').textContent = f.heart.intervalMs.toFixed(0) + ' ms';
+  const hv = f.heart.hrv; $('r-rmssd').textContent = hv.rmssdMs != null ? hv.rmssdMs.toFixed(0) + ' ms' : 'wait ' + hv.intervalCount + '/20'; $('r-sdnn').textContent = hv.rmssdMs != null ? hv.sdnnMs.toFixed(0) + ' ms' : 'wait ' + hv.intervalCount + '/20';
+  for (const key in paramRows) syncParam(key, false);
+}
+function bindingsTable() {
+  const tb = $('bindings'); tb.textContent = '';
+  BINDINGS[form].forEach((b, i) => { const tr = el('tr'), td = el('td'), chk = el('input', { type: 'checkbox', id: 'bind-' + form + '-' + i, 'aria-label': b.drives }); chk.checked = b.on; chk.onchange = () => b.on = chk.checked; td.append(chk);
+    tr.append(td, el('td', { class: 'mono' }, b.event || b.source), el('td', null, b.drives), el('td', { class: 'mono' }, b.event ? 'lives ' + b.lifetimeSeconds + ' s' : b.smoothingSeconds ? b.smoothingSeconds + ' s' : 'none')); tb.append(tr); });
+}
+function runChecks() {
+  const t0 = performance.now(), res = P.checks(), ms = performance.now() - t0, tb = $('checks'); tb.textContent = '';
+  for (const r of res) { const tr = el('tr'); tr.append(el('td', null, r.name), el('td', { class: 'mono' }, r.got), el('td', { class: r.pass ? 'pass' : 'fail' }, r.pass ? 'Pass' : 'Fail')); tb.append(tr); }
+  $('check-time').textContent = res.filter(r => r.pass).length + ' of ' + res.length + ' pass, in ' + (ms / 1000).toFixed(2) + ' s.';
+}
+function setForm(f) { form = f; $('form-ocean').setAttribute('aria-pressed', f === 'ocean'); $('form-flower').setAttribute('aria-pressed', f === 'flower'); bindingsTable(); }
+function showIdentity() { const i = engine.id; $('identity').textContent = 'This seed\'s body rests at ' + i.restingHeartRate + ' bpm and ' + i.restingBreathRate + ' breaths a minute.'; }
+function wire() {
+  $('btn-sound').onclick = () => { if (!audio) audio = makeAudio(); soundOn = !soundOn; if (soundOn) audio.ctx.resume(); audio.refresh(); $('btn-sound').textContent = soundOn ? 'Mute sound' : 'Start sound'; };
+  $('btn-pause').onclick = () => { running = !running; lastClock = null; if (audio) audio.refresh(); $('btn-pause').textContent = running ? 'Pause' : 'Resume'; };
+  $('form-ocean').onclick = () => setForm('ocean'); $('form-flower').onclick = () => setForm('flower');
+  $('btn-restart').onclick = () => {
+    seed = Math.max(1, Math.floor(+$('seed').value) || 1); $('seed').value = seed;
+    engine = new P.Engine({ seed, set: engine.set }); present = 0; lastClock = null; marks = []; vq = []; S.ripples = [];
+    for (const k in ring) ring[k].fill(0); if (audio) audio.reset(); showIdentity();
+  };
+  $('btn-checks').onclick = runChecks;
+}
+let lastTs = 0, lastUi = -1e9;
+function tick(ts) {
+  pump(); const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0.016), tv = visTime(), time = ts / 1000; lastTs = ts;
+  evalBindings(dt, stepAt(tv)); drawScene(dt, tv, time); drawMonitor(tv, time);
+  if (ts - lastUi > 200) { ui(); lastUi = ts; }
+  requestAnimationFrame(tick);
+}
+build(); wire(); setForm('ocean'); showIdentity();
+present = 12; engine.advanceTo(12.2, onStep); pump();   // open on a body already breathing, with traces on the chart
+setInterval(pump, 25); requestAnimationFrame(tick); setTimeout(runChecks, 400);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,444 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Whirlpool Yin-Yang</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a quiet studio tool for a mark
+   IDEA a sumi-e ink study: one black and one white body, nothing else
+   PICTURE the live mark drawn large on its ground, redrawn as every control moves
+   COLOUR white page (ink-black at night), pure black and paper white in the mark, ground swatches behind it
+   TYPE Figtree 700 + Figtree
+   LAYOUT laptop: mark square on the left, controls column right; phone: title, mark, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111110);--ink:light-dark(#151514,#ecebe7);--mute:light-dark(#6d6b66,#9b9890);--line:light-dark(#e3e1dc,#2c2b29);--panel:light-dark(#f6f5f2,#1a1918)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(16px,2.5vw,32px);height:100%;padding-block:clamp(16px,2.5vw,28px);padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.stage{display:grid;place-items:center;border-radius:6px;background:var(--ground);transition:background .3s;min-height:0;overflow:hidden}
+.stage canvas{display:block}
+aside{display:flex;flex-direction:column;gap:18px;overflow-y:auto;padding-right:4px}
+h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.group{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:6px;background:var(--panel)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;-webkit-appearance:none;appearance:none;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-8px;border:3px solid var(--panel)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--panel)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:36px;height:36px;padding:0;border-radius:50%;background:var(--c);border:1px solid var(--line)}
+.sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;background:var(--c)}
+.toggles{display:flex;gap:6px;flex-wrap:wrap}
+.stage.sheetmode{display:block;overflow:auto;background:var(--back) center/cover no-repeat;background-image:var(--backimg,none)}
+.stage.sheetmode canvas#c{display:none}
+#sheet{padding:16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 12px;border-radius:6px;background:var(--panel);margin-bottom:16px;position:sticky;top:0;z-index:2}
+.bar .sw{width:28px;height:28px}
+.file{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.file input{display:none}
+.mini{display:flex;align-items:center;gap:6px;font-size:13px}
+.mini input{width:70px;height:20px}
+.tiles{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end}
+.tile{margin:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.pic{display:flex;align-items:flex-end;gap:14px}
+.pic canvas,.pic img{display:block}
+.zoom{image-rendering:pixelated;outline:1px dashed color-mix(in srgb,var(--ink) 25%,transparent)}
+.tile figcaption{font-size:13px;line-height:1.35;background:var(--panel);color:var(--ink);padding:6px 9px;border-radius:5px;display:flex;gap:10px;align-items:center}
+.tile figcaption b{font-weight:600}
+.tile figcaption span{color:var(--mute)}
+.tile figcaption button{min-height:28px;padding:3px 10px;font-size:12px}
+.seedrow{display:flex;align-items:center;gap:8px;font-size:14px}
+.seedrow input{font:inherit;font-size:16px;width:7em;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+@media(max-width:760px){html,body{height:auto}.wrap{grid-template-columns:1fr;height:auto}.stage{aspect-ratio:1;position:sticky;top:env(safe-area-inset-top,0px);z-index:1}aside{overflow:visible}h1{order:-1}}
+</style>
+
+<div class="wrap">
+  <div class="stage" id="stage"><canvas id="c" aria-label="A black and a white whirlpool shape wrapped around each other"></canvas>
+    <div id="sheet" hidden>
+      <div class="bar">
+        <div class="swatches" id="backs"></div>
+        <label class="file">Image…<input type="file" id="backimg" accept="image/*"></label>
+        <label class="mini">32 px streaks <input type="range" id="s32" min="0" max="4" step="1"><output id="o32"></output></label>
+        <label class="mini">16 px streaks <input type="range" id="s16" min="0" max="4" step="1"><output id="o16"></output></label>
+        <button id="zip">Save all</button>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </div>
+  <aside>
+    <h1>Whirlpool yin-yang</h1>
+    <div class="presets" id="presets"></div>
+    <div class="group" id="shape"></div>
+    <div class="group" id="split"></div>
+    <div class="group">
+      <div class="swatches" id="grounds"></div>
+      <div class="seedrow"><label for="seed">Seed</label><input type="number" id="seed" min="1" max="99999" step="1" inputmode="numeric"></div>
+      <div class="toggles">
+        <button id="exports" aria-pressed="false">Exports</button>
+        <button id="reseed">Reshuffle streaks</button>
+        <button id="copy">Copy settings</button>
+        <button id="svg">Save SVG</button>
+        <button id="svgcopy">Copy SVG</button>
+      </div>
+      <pre id="copied" hidden style="margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;max-height:8em;overflow-y:auto"></pre>
+    </div>
+  </aside>
+</div>
+
+<script>
+{
+const START = {twist:.297, core:.02, centre:.1, ends:.1, tail:.12, reach:0, tails:2, split:.082, slen:1, spos:.37, stagger:-.55, hend:.17, tend:.78, s32:1, s16:0};
+const P = {...START, seed:7};
+const PRESETS = {
+  'Start': START,
+  'Classic': {twist:0, tail:0, tails:0},
+};
+const SLIDERS = {
+  shape: [['twist','Twist',0,2,.005],['core','Curl at the centre',.02,.6,.01],['centre','Centre thickness',.1,4,.05],['ends','Tail thickness',.1,4,.05],['tail','Tail length',0,4,.02],['reach','Reaches the centre',0,1,.01]],
+  split: [['tails','Streaks',0,12,1],['split','Width',0,.12,.002],['slen','Length',.1,1,.01],['spos','Centre or tip',0,1,.01],['stagger','Stagger',-1,1,.01],['hend','Stretch toward centre',0,1,.01],['tend','Stretch toward tip',0,1,.01]],
+};
+const GROUNDS = [['Stone','#9b968c'],['Sea','#557a82'],['Dusk','#6b6479'],['Clay','#a7735a'],['Paper','#fbfaf6'],['Ink','#111111']];
+let ground = GROUNDS[4][1];
+const INK = [17,17,17], PAPER = [251,250,246];
+
+const fmt = (k,v) => k==='tails' ? String(v) : (+v).toFixed(k==='twist' ? 3 : 2);
+for (const g in SLIDERS) document.getElementById(g).innerHTML = SLIDERS[g].map(([k,l,a,b,s]) =>
+  `<div class="row"><label for="s-${k}">${l}</label><output id="o-${k}"></output><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}"></div>`).join('');
+const sync = () => { document.getElementById('seed').value = P.seed; for (const g in SLIDERS) for (const [k] of SLIDERS[g]) { document.getElementById('s-'+k).value = P[k]; document.getElementById('o-'+k).textContent = fmt(k,P[k]); } };
+for (const g in SLIDERS) for (const [k] of SLIDERS[g]) document.getElementById('s-'+k).addEventListener('input', e => { P[k] = +e.target.value; document.getElementById('o-'+k).textContent = fmt(k,P[k]); markPreset(null); draft(); });
+
+const pre = document.getElementById('presets');
+pre.innerHTML = Object.keys(PRESETS).map(n => `<button aria-pressed="false">${n}</button>`).join('');
+const markPreset = name => pre.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent===name));
+pre.addEventListener('click', e => { const n = e.target.closest('button')?.textContent; if (!n) return; Object.assign(P, PRESETS[n]); markPreset(n); sync(); draft(); });
+
+const gr = document.getElementById('grounds');
+gr.innerHTML = GROUNDS.map(([n,c]) => `<button class="sw" style="--c:${c}" aria-label="${n} ground" title="${n}" aria-pressed="${c===ground}"></button>`).join('');
+gr.addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; ground = b.style.getPropertyValue('--c'); gr.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x===b)); setGround(); final(); });
+const stage = document.getElementById('stage');
+const setGround = () => stage.style.setProperty('--ground', ground);
+
+const seedIn = document.getElementById('seed');
+seedIn.addEventListener('input', () => { const v = Math.round(+seedIn.value); if (v >= 1) { P.seed = v; markPreset(null); draft(); } });
+document.getElementById('reseed').addEventListener('click', () => { P.seed = 1 + Math.floor(Math.random()*99999); seedIn.value = P.seed; markPreset(null); draft(); });
+
+const out = document.getElementById('copied');
+const flash = (b, text, label) => { b.textContent = text; setTimeout(() => { b.textContent = label; }, 1800); };
+const copyText = async (b, text, label) => {
+  try { await navigator.clipboard.writeText(text); out.hidden = true; flash(b, 'Copied', label); }
+  catch { out.textContent = text; out.hidden = false; flash(b, 'Select and copy below', label); }
+};
+document.getElementById('copy').addEventListener('click', e => copyText(e.currentTarget, JSON.stringify({...P, ground}), 'Copy settings'));
+
+// the classic yin-yang, as signed distance to its S curve (+ black, - white)
+const S = (x,y) => {
+  const h1 = Math.hypot(x,y-.5), h2 = Math.hypot(x,y+.5);
+  const a = x<=0 ? Math.abs(h1-.5) : Math.min(Math.hypot(x,y), Math.hypot(x,y-1));
+  const b = x>=0 ? Math.abs(h2-.5) : Math.min(Math.hypot(x,y), Math.hypot(x,y+1));
+  let d = Math.min(a,b);
+  if (!(h1<.5 || (x>0 && h2>.5))) d = -d;
+  return d;
+};
+
+// how far a point at radius r is wound, relative to the rim: the integral of 1/h from r to 1,
+// where h, a band's thickness, runs from the curl at the centre through Centre thickness to Tail thickness
+let WT = null, WK = '';
+const WN = 4096, WR = 1.2;
+const wind = r => {
+  const k = P.core+'|'+P.centre+'|'+P.ends;
+  if (k !== WK) {
+    WK = k; WT = new Float64Array(WN);
+    const ds = WR/(WN-1), h = s => { const t = Math.min(s,1); return P.core + s*(P.centre*(1-t) + P.ends*t); };
+    for (let i=1;i<WN;i++) WT[i] = WT[i-1] + ds*(1/h((i-1)*ds) + 1/h(i*ds))/2;
+    const one = WT[Math.round((WN-1)/WR)];
+    for (let i=0;i<WN;i++) WT[i] = one - WT[i];
+  }
+  const t = Math.min(r,WR)/WR*(WN-1), i = Math.min(WN-2, t|0), f = t-i;
+  return WT[i] + (WT[i+1]-WT[i])*f;
+};
+
+// the turn at radius r: Twist over the whole shape, plus Tail length (in turns). The tail's turn is measured along the classic
+// edge (its arc from the centre to the tip is asin(r)), as one smooth power curve: nothing at the centre, the full turn
+// at the tip. Reaches the centre sets the power: 1 stretches the whole shape evenly, 0 leaves all but the tip alone.
+const along = r => r < 1 ? Math.asin(r)/(Math.PI/2) : r;
+const spin = r => -P.twist*wind(r) + P.tail*2*Math.PI*Math.pow(along(r), 12**(1-P.reach));
+
+// streaks: each body split lengthwise into more tails. A streak is a thin lens of the other colour lying along the
+// body: across the body it sits at a fixed share of the body's width at that radius (so it runs parallel to the edges
+// however the shape is wound), and along the body it swells and tapers to a point at both ends.
+// Where streak i of n sits (c runs from -1/2 for the first to +1/2 for the last):
+//   across the body: evenly over Spread of its width, the group moved toward the inner or outer edge;
+//   along it: Length long, centred toward the centre or the tip, each next one Staggered further along;
+//   its width: Width, the first wider and the last narrower by Taper.
+// Randomness then jitters each of these from the Seed (at 1 it is the look the Seed alone gave before).
+let SL = [], SK = '';
+const streakList = () => {
+  const k = [P.tails,P.slen,P.spos,P.stagger,P.hend,P.tend,P.seed].join('|');
+  if (k === SK) return SL;
+  SK = k; let s = P.seed % 2147483647 || 1; const rnd = () => (s = s*16807 % 2147483647)/2147483647;
+  const n = P.tails, clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+  SL = Array.from({length:n}, (_,i) => {
+    const c = n > 1 ? i/(n-1) - .5 : 0;
+    const across = clamp((i+1)/(n+1) + (rnd()-.5)/(n+1), .03, .97);
+    const len = Math.min(1, P.slen*(1 - .6*rnd())), from = (1-len)*clamp(P.spos + P.stagger*c + (rnd()-.5), 0, 1);
+    // stretch: each end reaches that share of the way on toward the centre or the tip, so the streak winds on
+    // with the body. Its widest point stays put; the width falls off as t^a (1-t)^b, each power growing with its
+    // end's stretch, so a stretched end runs out long and fine.
+    const mid = from + len/2, start = from*(1 - P.hend), end = (from+len) + (1-from-len)*P.tend;
+    const a = .8*(mid-start)/(len/2), b = .8*(end-mid)/(len/2), m = a/(a+b);
+    return [across, start, end-start, 1 - .5*rnd(), a, b, 1/(m**a * (1-m)**b)];
+  });
+  return SL;
+};
+const streaked = (x,y) => {
+  const d = S(x,y), sg = d >= 0 ? 1 : -1, r = Math.hypot(x,y);
+  if (r >= 1) return d;
+  let th = Math.atan2(sg*y, sg*x) + Math.asin(r);
+  th = ((th % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+  const across = th/Math.PI, along = Math.asin(r)/(Math.PI/2);
+  let f = sg*d;
+  for (const [a, from, len, w, pa, pb, k] of streakList()) {
+    const t = (along-from)/len;
+    if (t <= 0 || t >= 1) continue;
+    const half = P.split*w*k*t**pa*(1-t)**pb;
+    f = Math.min(f, (Math.abs(across-a) - half)*Math.PI*r);
+  }
+  return sg*f;
+};
+
+// rotate each point by its turn, then read the streaked classic shape there.
+// Every step is odd under p -> -p, so the white body is the black one turned half a circle.
+const field = (x,y) => {
+  const r = Math.hypot(x,y), tb = Math.atan2(y,x) + spin(r), bx = r*Math.cos(tb), by = r*Math.sin(tb);
+  return P.tails ? streaked(bx,by) : S(bx,by);
+};
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let raf = 0, idle = 0;
+// one mark, n pixels square, on the ground: the disc's radius is frac of half the square
+function paint(n, frac) {
+  const R = n/2*frac, px = 1/R, m = n+1;
+  const F = new Float32Array(m*m);
+  for (let j=0;j<m;j++) for (let i=0;i<m;i++) { const x=(i-n/2)*px, y=(n/2-j)*px; F[j*m+i] = x*x+y*y > 1.3 ? 0 : field(x,y); }
+  const g = ground.match(/\w\w/g).map(h => parseInt(h,16));
+  const img = new ImageData(n,n), d = img.data;
+  for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
+    const x=(i+.5-n/2)*px, y=(n/2-j-.5)*px, r=Math.hypot(x,y), o=(j*n+i)*4;
+    let c = g;
+    if (r < 1+2*px) {
+      const f00=F[j*m+i], f10=F[j*m+i+1], f01=F[(j+1)*m+i], f11=F[(j+1)*m+i+1];
+      const f=(f00+f10+f01+f11)/4, gx=(f10+f11-f00-f01)/2, gy=(f01+f11-f00-f10)/2;
+      const k = Math.min(1, Math.max(0, .5 + f/(Math.hypot(gx,gy)+1e-6)));
+      const mk = Math.min(1, Math.max(0, .5 + (1-r)/px));
+      c = [0,1,2].map(q => g[q] + ((PAPER[q] + (INK[q]-PAPER[q])*k) - g[q])*mk);
+    }
+    d[o]=c[0]; d[o+1]=c[1]; d[o+2]=c[2]; d[o+3]=255;
+  }
+  return img;
+}
+function render(scale) {
+  const box = Math.min(stage.clientWidth, stage.clientHeight), dpr = Math.min(2, devicePixelRatio||1);
+  if (exporting) return scale === 1 && sheet();
+  const n = Math.max(64, Math.round(box*dpr*scale));
+  cv.width = cv.height = n; cv.style.width = cv.style.height = box+'px';
+  ctx.putImageData(paint(n, .92), 0, 0);
+}
+function draft() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render(.45)); clearTimeout(idle); idle = setTimeout(final, 160); }
+function final() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render(1)); }
+
+// SVG: trace the edge of the black (the field's zero line, clipped to the disc) by marching squares on a fine grid,
+// join the pieces into closed loops, thin them, and fill them even-odd over a white disc. The ground is left out.
+function svgOf() {
+  // the black is traced a little past the rim (to 1.02), and the disc's one round edge comes from the mask below,
+  // so the white never shows as a hairline where the black meets the rim
+  const N = 1400, L = 1.03, h = 2*L/N, M = N+1, V = new Float64Array(M*M);
+  for (let j=0;j<M;j++) for (let i=0;i<M;i++) { const x=-L+i*h, y=L-j*h, r=Math.hypot(x,y); V[j*M+i] = r>1.025 ? -(r-1.02) : Math.min(field(x,y), 1.02-r); }
+  const pt = new Map(), seg = [];
+  const P0 = (key, xa, ya, va, xb, yb, vb) => { if (!pt.has(key)) { const t = va/(va-vb); pt.set(key, [xa+(xb-xa)*t, ya+(yb-ya)*t]); } return key; };
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++) {
+    const a=V[j*M+i], b=V[j*M+i+1], c=V[(j+1)*M+i+1], d=V[(j+1)*M+i];
+    const idx=(a>0)|((b>0)<<1)|((c>0)<<2)|((d>0)<<3);
+    if (idx===0||idx===15) continue;
+    const x0=-L+i*h, x1=x0+h, y0=L-j*h, y1=y0-h;
+    const T=()=>P0('h'+j+'_'+i,x0,y0,a,x1,y0,b), R=()=>P0('v'+j+'_'+(i+1),x1,y0,b,x1,y1,c), B=()=>P0('h'+(j+1)+'_'+i,x0,y1,d,x1,y1,c), Lf=()=>P0('v'+j+'_'+i,x0,y0,a,x0,y1,d);
+    const mid = (a+b+c+d)/4 > 0;
+    switch (idx) {
+      case 1: case 14: seg.push([Lf(),T()]); break;
+      case 2: case 13: seg.push([T(),R()]); break;
+      case 3: case 12: seg.push([Lf(),R()]); break;
+      case 4: case 11: seg.push([R(),B()]); break;
+      case 6: case 9: seg.push([T(),B()]); break;
+      case 7: case 8: seg.push([Lf(),B()]); break;
+      case 5: if (mid) seg.push([Lf(),B()],[T(),R()]); else seg.push([Lf(),T()],[R(),B()]); break;
+      case 10: if (mid) seg.push([Lf(),T()],[R(),B()]); else seg.push([T(),B()],[Lf(),R()]); break;
+    }
+  }
+  const at = new Map();
+  seg.forEach((s,k) => { for (const e of s) { if (!at.has(e)) at.set(e,[]); at.get(e).push(k); } });
+  const used = new Uint8Array(seg.length), loops = [];
+  for (let k=0;k<seg.length;k++) {
+    if (used[k]) continue;
+    used[k] = 1; const loop = [seg[k][0], seg[k][1]];
+    for (;;) {
+      const e = loop[loop.length-1], next = (at.get(e)||[]).find(q => !used[q]);
+      if (next === undefined) break;
+      used[next] = 1; const s = seg[next]; loop.push(s[0]===e ? s[1] : s[0]);
+    }
+    if (loop.length > 3) loops.push(loop.map(e => pt.get(e)));
+  }
+  const thin = (ps, eps) => { // Douglas-Peucker
+    if (ps.length < 3) return ps;
+    const [ax,ay] = ps[0], [bx,by] = ps[ps.length-1], dx=bx-ax, dy=by-ay, l=Math.hypot(dx,dy)||1e-9;
+    let far = 0, at = 0;
+    for (let i=1;i<ps.length-1;i++) { const dd = Math.abs((ps[i][0]-ax)*dy-(ps[i][1]-ay)*dx)/l; if (dd>far) { far=dd; at=i; } }
+    return far > eps ? thin(ps.slice(0,at+1),eps).slice(0,-1).concat(thin(ps.slice(at),eps)) : [ps[0], ps[ps.length-1]];
+  };
+  const S500 = v => (v*500).toFixed(1);
+  const d = loops.map(lp => { let far = 0, k = 0; lp.forEach(([x,y],i) => { const dd = Math.hypot(x-lp[0][0], y-lp[0][1]); if (dd > far) { far = dd; k = i; } }); const q = thin(lp.slice(0,k+1), h*.35).slice(0,-1).concat(thin(lp.slice(k), h*.35)); return 'M' + q.map(([x,y]) => S500(x)+' '+S500(-y)).join('L') + 'Z'; }).join('');
+  const mark = `<defs><mask id="disc" maskUnits="userSpaceOnUse" x="-520" y="-520" width="1040" height="1040"><circle r="500" fill="#fff"/></mask></defs>\n<g mask="url(#disc)"><circle r="515" fill="#fbfaf6"/><path fill="#111111" fill-rule="evenodd" d="${d}"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 -500 1000 1000" width="1000" height="1000">\n${mark}\n</svg>\n`;
+}
+let downloads = null;
+window.claude?.use?.('downloads').then(x => { downloads = x; }).catch(() => {});
+document.getElementById('svg').addEventListener('click', async e => {
+  const b = e.currentTarget; b.textContent = 'Tracing…';
+  await new Promise(r => setTimeout(r, 20));
+  const svg = svgOf();
+  if (!downloads) { b.textContent = 'Save SVG'; return copyText(document.getElementById('svgcopy'), svg, 'Copy SVG'); }
+  try { await downloads.save({filename: 'whirlpool-yin-yang.svg', data: svg}); flash(b, 'Saved', 'Save SVG'); }
+  catch { flash(b, 'Not saved', 'Save SVG'); }
+});
+document.getElementById('svgcopy').addEventListener('click', async e => {
+  const b = e.currentTarget; b.textContent = 'Tracing…';
+  await new Promise(r => setTimeout(r, 20));
+  copyText(b, svgOf(), 'Copy SVG');
+});
+
+// Exports: every file the mark ships as, drawn as it will be saved, labelled, over a backdrop you choose.
+// Marks of 128 px and under are drawn by averaging 8 x 8 samples a pixel (area coverage, no sparkle), and the
+// favicons may carry fewer streaks than the full mark, since a streak thinner than a pixel only greys it.
+const FILES = [
+  {name:'avatar.png', w:1024, h:1024, d:1000, use:'organization picture', show:256},
+  {name:'logo-512.png', w:512, h:512, d:512, use:'general', show:256},
+  {name:'logo-192.png', w:192, h:192, d:192, use:'app icon'},
+  {name:'apple-touch-icon.png', w:180, h:180, d:160, bg:'#fbfaf6', use:'phone home screen'},
+  {name:'favicon-32.png', w:32, h:32, d:32, use:'browser tab, retina', tails:'s32', zoom:6},
+  {name:'favicon-16.png', w:16, h:16, d:16, use:'browser tab', tails:'s16', zoom:8},
+  {name:'social-day.png', w:1280, h:640, d:440, bg:'#fbfaf6', use:'link preview, day', show:480},
+  {name:'social-night.png', w:1280, h:640, d:440, bg:'#141413', use:'link preview, night', show:480},
+];
+const BACKS = [['Paper','#fbfaf6'],['White','#ffffff'],['GitHub night','#0d1117'],['Ink','#141413'],['Clay','#a7735a'],['Sea','#557a82']];
+let exporting = false, back = BACKS[0][1];
+const hex = c => c.match(/\w\w/g).map(h => parseInt(h,16));
+function drawFile(f) {
+  const keep = P.tails; if (f.tails) P.tails = Math.min(P.tails, P[f.tails]);
+  const {w, h, d} = f, bg = f.bg ? hex(f.bg) : null, img = new ImageData(w, h), px = img.data;
+  if (bg) for (let i=0;i<w*h;i++) { px[i*4]=bg[0]; px[i*4+1]=bg[1]; px[i*4+2]=bg[2]; px[i*4+3]=255; }
+  const R = d/2, cx = w/2, cy = h/2, x0 = Math.max(0, Math.floor(cx-R-2)), y0 = Math.max(0, Math.floor(cy-R-2));
+  const x1 = Math.min(w, Math.ceil(cx+R+2)), y1 = Math.min(h, Math.ceil(cy+R+2));
+  const put = (X, Y, k, mk) => { // k: share of ink in the disc, mk: share of the pixel the disc covers
+    const o = (Y*w+X)*4, col = [0,1,2].map(q => PAPER[q] + (INK[q]-PAPER[q])*k);
+    if (bg) for (let q=0;q<3;q++) px[o+q] = Math.round(bg[q] + (col[q]-bg[q])*mk);
+    else { for (let q=0;q<3;q++) px[o+q] = Math.round(col[q]); px[o+3] = Math.round(255*mk); }
+  };
+  if (d <= 128) {
+    const S = 8;
+    for (let Y=y0;Y<y1;Y++) for (let X=x0;X<x1;X++) {
+      let inside = 0, ink = 0;
+      for (let b=0;b<S;b++) for (let a=0;a<S;a++) { const x=(X+(a+.5)/S-cx)/R, y=(cy-Y-(b+.5)/S)/R; if (x*x+y*y <= 1) { inside++; if (field(x,y) > 0) ink++; } }
+      if (inside) put(X, Y, ink/inside, inside/(S*S));
+    }
+  } else {
+    const n = x1-x0, m = n+1, rows = y1-y0+1, F = new Float32Array(m*rows), pp = 1/R;
+    for (let j=0;j<rows;j++) for (let i=0;i<m;i++) { const x=(x0+i-cx)*pp, y=(cy-(y0+j))*pp; F[j*m+i] = x*x+y*y > 1.3 ? 0 : field(x,y); }
+    for (let Y=y0;Y<y1;Y++) for (let X=x0;X<x1;X++) {
+      const x=(X+.5-cx)*pp, y=(cy-Y-.5)*pp, r=Math.hypot(x,y), mk=Math.min(1,Math.max(0,.5+(1-r)/pp));
+      if (mk <= 0) continue;
+      const j=Y-y0, i=X-x0, f00=F[j*m+i], f10=F[j*m+i+1], f01=F[(j+1)*m+i], f11=F[(j+1)*m+i+1];
+      const f=(f00+f10+f01+f11)/4, gx=(f10+f11-f00-f01)/2, gy=(f01+f11-f00-f10)/2;
+      put(X, Y, Math.min(1,Math.max(0,.5+f/(Math.hypot(gx,gy)+1e-6))), mk);
+    }
+  }
+  P.tails = keep;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(img, 0, 0);
+  return c;
+}
+const sheetEl = document.getElementById('sheet'), tilesEl = document.getElementById('tiles');
+let made = {}, sheetRun = 0;
+async function sheet() {
+  const run = ++sheetRun; made = {};
+  tilesEl.innerHTML = FILES.map((f,i) => `<figure class="tile"><div class="pic" id="pic${i}"></div><figcaption><b>${f.name}</b><span>${f.w} × ${f.h} · ${f.use}</span><button data-i="${i}">Save</button></figcaption></figure>`).join('')
+    + `<figure class="tile"><div class="pic" id="picsvg"></div><figcaption><b>logo.svg</b><span>vector · any size</span><button data-i="svg">Save</button></figcaption></figure>`;
+  for (let i=0;i<FILES.length;i++) {
+    await new Promise(r => setTimeout(r));
+    if (run !== sheetRun) return;
+    const f = FILES[i], c = drawFile(f), pic = document.getElementById('pic'+i);
+    made[f.name] = c;
+    c.style.width = (f.show || f.w) + 'px';
+    pic.append(c);
+    if (f.zoom) { const z = document.createElement('canvas'); z.width = f.w; z.height = f.h; z.getContext('2d').drawImage(c,0,0); z.className = 'zoom'; z.style.width = f.w*f.zoom + 'px'; pic.append(z); }
+  }
+  await new Promise(r => setTimeout(r));
+  if (run !== sheetRun) return;
+  made['logo.svg'] = svgOf();
+  const im = new Image(); im.src = URL.createObjectURL(new Blob([made['logo.svg']], {type:'image/svg+xml'})); im.style.width = '256px';
+  document.getElementById('picsvg').append(im);
+}
+const blobOf = name => typeof made[name] === 'string' ? Promise.resolve(new Blob([made[name]])) : new Promise(r => made[name].toBlob(r, 'image/png'));
+tilesEl.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const name = b.dataset.i === 'svg' ? 'logo.svg' : FILES[+b.dataset.i].name;
+  if (!downloads || !made[name]) return flash(b, 'Not here', 'Save');
+  try { await downloads.save({filename: name, data: await blobOf(name)}); flash(b, 'Saved', 'Save'); } catch { flash(b, 'Not saved', 'Save'); }
+});
+// a zip of every file, stored uncompressed (PNGs are compressed already)
+const CRC = Array.from({length:256}, (_,n) => { let c=n; for (let k=0;k<8;k++) c = c&1 ? 0xedb88320^(c>>>1) : c>>>1; return c>>>0; });
+const crc32 = u => { let c = 0xffffffff; for (const x of u) c = CRC[(c^x)&255]^(c>>>8); return (c^0xffffffff)>>>0; };
+async function zipOf(names) {
+  const parts = [], dir = []; let off = 0;
+  for (const name of names) {
+    const data = new Uint8Array(await (await blobOf(name)).arrayBuffer()), nm = new TextEncoder().encode('healtoletgo-logo/'+name), c = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint32(14,c,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,nm.length,true);
+    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0,0x02014b50,true); e.setUint16(4,20,true); e.setUint16(6,20,true); e.setUint32(16,c,true); e.setUint32(20,data.length,true); e.setUint32(24,data.length,true); e.setUint16(28,nm.length,true); e.setUint32(42,off,true);
+    parts.push(h, nm, data); dir.push(e, nm); off += 30 + nm.length + data.length;
+  }
+  const size = dir.reduce((a,x) => a + x.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,names.length,true); end.setUint16(10,names.length,true); end.setUint32(12,size,true); end.setUint32(16,off,true);
+  return new Blob([...parts, ...dir, end]);
+}
+document.getElementById('zip').addEventListener('click', async e => {
+  const b = e.currentTarget, names = [...FILES.map(f => f.name), 'logo.svg'];
+  if (!downloads || names.some(n => !made[n])) return flash(b, 'Not ready', 'Save all');
+  try { await downloads.save({filename: 'healtoletgo-logo.zip', data: await zipOf(names)}); flash(b, 'Saved', 'Save all'); } catch { flash(b, 'Not saved', 'Save all'); }
+});
+const backsEl = document.getElementById('backs');
+backsEl.innerHTML = BACKS.map(([n,c]) => `<button class="sw" style="--c:${c}" aria-label="${n} backdrop" title="${n}" aria-pressed="${c===back}"></button>`).join('');
+const setBack = () => { stage.style.setProperty('--back', back); };
+backsEl.addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; back = b.style.getPropertyValue('--c'); stage.style.removeProperty('--backimg'); backsEl.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x===b)); setBack(); });
+document.getElementById('backimg').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; stage.style.setProperty('--backimg', `url("${URL.createObjectURL(f)}")`); backsEl.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', false)); });
+for (const k of ['s32','s16']) {
+  const r = document.getElementById(k), o = document.getElementById('o'+k.slice(1));
+  r.value = P[k]; o.textContent = P[k];
+  r.addEventListener('input', () => { P[k] = +r.value; o.textContent = P[k]; final(); });
+}
+document.getElementById('exports').addEventListener('click', e => {
+  exporting = !exporting; e.currentTarget.setAttribute('aria-pressed', exporting);
+  stage.classList.toggle('sheetmode', exporting); sheetEl.hidden = !exporting; setBack();
+  if (exporting) sheet(); else { sheetRun++; final(); }
+});
+
+const ro = new ResizeObserver(() => { if (!exporting) final(); }); ro.observe(stage);
+setGround(); sync(); markPreset('Start'); final();
+}
+</script>
+
+</body></html>
