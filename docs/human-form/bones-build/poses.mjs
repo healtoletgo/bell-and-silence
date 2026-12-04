@@ -9,7 +9,7 @@ mkdirSync(out, { recursive: true });
 const page = 'file://' + join(dirname(fileURLToPath(import.meta.url)), '..', 'explorer.html');
 export const CASES = {
   rest: '', standing: 'pose=standing', seated: 'pose=seated', fold: 'pose=fold', kneel: 'pose=kneel', warrior: 'pose=warrior',
-  triangle: 'pose=triangle', dog: 'pose=dog', reach: 'pose=reach', supine: 'pose=supine', lotus: 'pose=lotus&flex=veryflexible',
+  triangle: 'pose=triangle', dog: 'pose=dog', reach: 'pose=reach', supine: 'pose=supine', lotus: 'pose=lotus&flexibility=veryflexible',
   fist: 'pose=standing&fingers=fist', mouth_open: 'pose=standing&mouth=open', mouth_closed: 'pose=standing&mouth=closed',
   height0: 'pose=standing&height=0', height1: 'pose=standing&height=1', limbs0: 'pose=standing&limbs=-1', limbs1: 'pose=standing&limbs=1',
   fat0: 'pose=standing&fat=0', fat1: 'pose=standing&fat=1', muscle0: 'pose=standing&muscle=0', muscle1: 'pose=standing&muscle=1',

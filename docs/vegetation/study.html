@@ -127,7 +127,7 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
   <div class="in">
     <nav aria-label="Contents"><a href="#demo">Interface</a><a href="#light">Light</a><a href="#grow">Growing</a><a href="#air">In the air</a><a href="#needs">Renderer</a><a href="#findings">Findings</a><a href="#cost">Cost</a></nav>
     <div class="grp"><span class="label">Time</span><div class="seg" id="pTod"><button type="button" data-v="day">Day</button><button type="button" data-v="dusk">Dusk</button><button type="button" data-v="night">Night</button></div></div>
-    <div class="grp"><span class="label">Sun</span><div class="seg" id="pSun"><button type="button" data-v="ahead">In the sky</button><button type="button" data-v="behind">Behind you</button></div></div>
+    <div class="grp"><span class="label">Sun</span><div class="seg" id="pSun"><button type="button" data-v="ahead">Ahead</button><button type="button" data-v="behind">Behind you</button></div></div>
     <div class="grp"><span class="label">Veins</span><div class="seg" id="pVeins"><button type="button" data-v="off">Off</button><button type="button" data-v="mid">Midrib</button><button type="button" data-v="full">All</button></div></div>
     <div class="grp"><span class="label">Motion</span><div class="seg" id="pMo"><button type="button" data-v="full">Full</button><button type="button" data-v="reduced">Reduced</button></div></div>
   </div>
@@ -2162,14 +2162,13 @@ function checkStable() {
 }
 
 // ================================================================ the hash hook, for checking:
-// #tod=dusk&sun=0.6,0.5&light=behind&veins=full&through=85&mo=reduced&theme=dark&grow=0.7&t=12&no=4127&air=oneway&str=60&gust=30&from=right&bpm=6&show=all&shape=toothed&at=air
+// #tod=dusk&sun=0.6,0.5,behind&veins=full&through=85&mo=reduced&theme=dark&grow=0.7&t=12&no=4127&air=oneway&str=60&gust=30&from=right&bpm=6&show=all&shape=toothed&at=air
 //  &kind=conifer&age=40&bark=2&lichen=1&demo=Breath/With the bell&card=1&back=1&lose=1&bench=1&check=1
 function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.has('theme')) document.documentElement.dataset.theme = p.get('theme');
   if (p.has('tod')) { PAGE.tod = p.get('tod'); PAGE.sun = { ...PAGE.sun, v: SUN_V[PAGE.tod] ?? PAGE.sun.v }; }
-  if (p.has('sun')) { const [u, vv] = p.get('sun').split(',').map(Number); PAGE.sun = { u, v: vv }; }
-  if (p.has('light')) PAGE.ahead = p.get('light') !== 'behind';
+  if (p.has('sun')) { const [u, vv, w] = p.get('sun').split(','); if (isFinite(+u) && isFinite(+vv) && u !== '' && vv !== '') PAGE.sun = { u: +u, v: +vv }; if (w === 'ahead' || w === 'behind') PAGE.ahead = w === 'ahead'; } // one key for the sun: where, and Ahead or Behind you (light= is retired, not aliased)
   if (p.has('veins')) PAGE.veins = p.get('veins');
   if (p.has('soft')) PAGE.soft = p.get('soft') !== '0';
   if (p.has('diffuse')) PAGE.diffuse = p.get('diffuse') !== '0';

@@ -103,7 +103,7 @@ Hands and feet use one form: `finger1`–`finger5` (1 is the thumb) and `toe1`�
 | Lower back and pelvis | `L1`–`L5`, `hipbone`, `sacrum`, `coccyx` |
 | Leg and foot | `femur`, `patella`, `tibia`, `fibula`; `talus`, `calcaneus`, `navicular`, `cuboid`, `cuneiform-medial`, `cuneiform-intermediate`, `cuneiform-lateral`; `metatarsal1`–`5`; `toe1-proximal` … `toe5-distal` |
 
-The ids share the explorer's one id space (`chosen=`, `zoom=`) with Zoom words, named places, acupoint places and meridian codes:
+The ids share the explorer's one id space (`selected=`, `zoom=`) with Zoom words, named places, acupoint places and meridian codes:
 
 - Bone ids never meet an acupoint id (two capital letters and a number) or a meridian code.
 - `sternum` and `sacrum` were also named places on the skin. The explorer renames those places `chest` and `low-back`.
@@ -141,7 +141,7 @@ How the table was decided:
 - A vertebra moves with the spine or neck joint at the height of its centre.
 - A rib moves with its own vertebra's joint.
 - Anatomy and the rig count metacarpals differently. Anatomy's `metacarpal2` (the index finger's) moves with the rig's joint `metacarpal1`. These are two vocabularies, which is why the field is called `joint`.
-- `clavicle.L` is both a bone id and a joint name. That is a coincidence of anatomy, not a link: joint names never appear in `chosen=`.
+- `clavicle.L` is both a bone id and a joint name. That is a coincidence of anatomy, not a link: joint names never appear in `selected=`.
 
 ## Method
 
