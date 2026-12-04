@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bell &amp; Silence's Rules</title>
-<meta name="description" content="Bell &amp; Silence's dialect of Phylomorph: only what the meditation app narrows or assigns, each linked to the general rule it narrows.">
+<meta name="description" content="Bell &amp; Silence's dialect of Phylomorph: only what the meditation app narrows or assigns, each linked to the general rule it narrows, and its mark, alive.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@1,400&family=Montserrat:wght@300;400;500;600&display=swap">
 <style>
@@ -36,6 +36,23 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
 :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+/* the mark, alive: cards as the guide draws them */
+h3 { font-weight: 500; font-size: 17px; margin: 28px 0 6px; }
+.label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+canvas { display: block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 16px; }
+.card { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; }
+.card p { margin: 0; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair canvas { width: 100%; aspect-ratio: 1; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.hdr { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.hdr canvas.hd { width: 30px; height: 22px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); }
+details.more { margin: 10px 0 0; }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; list-style-position: inside; }
+details.more > summary:hover { color: var(--select); }
+details.more[open] > summary { margin-bottom: 6px; }
+.card details.more p { font-size: 13px; }
 </style>
 </head>
 <body>
@@ -64,11 +81,706 @@ th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.0
     <thead><tr><th>Indicator</th><th>What it shows</th></tr></thead>
     <tbody>
       <tr><td><b>The countdown's ring</b></td><td>The time left in the session, as a <a href="guide.html#open">measured amount</a>.</td></tr>
-      <tr><td><b>The mark</b></td><td>The brand, two leaves and a gilded sun. Its sun blooms for a bell, leans while an answer is due, and greys when something could not be done. <a href="guide.html#mark">The mark, alive</a></td></tr>
+      <tr><td><b>The mark</b></td><td>The brand, two leaves and a gilded sun. Its sun blooms for a bell, leans while an answer is due, and greys when something could not be done. <a href="#mark">The mark, below</a></td></tr>
       <tr><td><b>Devices' drops</b></td><td>Each known device, as <a href="guide.html#materials">a drop</a>: it warms while the device is here and blooms when something arrives. This device's drop is plain, not the mark's sun, so the sun keeps one meaning. Joined is <a href="guide.html#verbs">entrain</a>.</td></tr>
     </tbody>
   </table>
   <p class="small muted">Meaning is in plain words and familiar forms first: a newcomer must understand every screen without being told what any light means. The ink only responds.</p>
+
+  <h2 id="mark">The mark</h2>
+  <p>The mark is the app's brand: two leaves and a gilded sun, and one of its indicators above. Alive, it is the app's own drawing, said in the general language: each behaviour below is one of the general <a href="guide.html#states">sentences</a> at the mark's scale, built from the general <a href="guide.html#verbs">verbs</a>. It adds no word and no rule.</p>
+  <p>The sun is a drop of gold ink. Each leaf is a stroke of field ink. The leaves rest after the launch: they move only to open at launch and to fall faint when something could not be done.</p>
+  <div class="cards" id="markCards"></div>
+  <details class="more"><summary>More</summary>
+  <p>The mark (src/mark.ts: two leaves and the gilded sun above them, in a 100 × 72 box) is the favicon, every app icon, Home's header (30 × 22 px),
+  the practice glyph and the centre of the QR code. In the language its parts already have their kinds: the sun is a drop of gold ink that gives
+  light; each leaf is field ink too, a stroke along its midrib with the leaf's profile (<a href="guide.html#plants">Plants</a>), so it has mass, takes the theme's ink and merges like any drop at its depth. The two leaves and the sun are at three depths, the outer leaf nearest and the sun behind, so by <a href="guide.html#principles">the depth rule</a> they overlap and never run together, and the sun's light shows round the leaves' edges. So it can do what drops do, and only that. Each behaviour above is one of the general <a href="guide.html#states">sentences</a> at the mark's scale, with no new verb. The sun is a full drop: it can gather, divide, swell, bloom, send and receive (by sound and by network), wait (leaning toward the answer), entrain and glint, grey and soak, and settle. Day and Night side by side, gentle, at the mark's scale, with the mark at Home's header size (30 × 22 px) beneath, in Gilded glow, the brand's own colours (<a href="guide.html#materials">Materials</a>). Motion follows the system's setting; with reduced motion each card shows its still form.</p>
+  <p><b>What reads at 30 × 22 px.</b> By <a href="guide.html#things">the size rule</a>, small on screen the mark reads as one drop. The sun is about 3 px across there. Light reads (a bloom, a wave, a ring, grey); shape does not (a swell, a lean, glints, a stroke). So the header uses launch, a bell's bloom and wave, a strike's flash, a network ring faintly, the bloom of an answer, and grey. Waiting's lean, entrain, glints, dividing and listening belong on larger surfaces: Devices, the join, the launch at full size.</p>
+  <h3>Where it would live</h3>
+  <ul>
+    <li><b>Launch:</b> the leaves opening and the gathering, once, as the app opens, ending on the still mark. A native splash screen is a still image, so the splash is the still mark and the page takes over with the launch's last frames, which end a hair from that image.</li>
+    <li><b>Home's header:</b> still, except for what reads at 30 × 22 px (above): its sun blooms and sends its wave when a bell rings on Home, and greys when something could not be done.</li>
+    <li><b>The join and Devices:</b> the sun leans toward the answer while it is due, and blooms when it lands; at that size the lean reads.</li>
+    <li><b>Devices:</b> this device's drop is a plain drop, not the mark's sun, so the brand's sun keeps one meaning (as in the indicators above).</li>
+    <li><b>Notifications, the Live Activity, the watch:</b> still images. They keep the still mark.</li>
+  </ul>
+  <p><b>The still mark.</b> An icon cannot move, so the still mark is the resting frame, with no light. The icon and splash keep src/mark.ts's paths. The ink's resting leaves are a little narrower, with softer tips, so the launch ends a hair from the icon.</p>
+  </details>
 </main>
+<script>
+// The mark, alive: a copy of the few parts of Phylomorph's renderer it needs (guide.html is the source; keep them in step).
+'use strict';
+// ================================================================ basics
+const TAU = Math.PI * 2;
+const clamp = (t) => Math.min(1, Math.max(0, t));
+const ease = (t) => 1 - (1 - clamp(t)) ** 3;
+const easeIO = (t) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${clamp(a).toFixed(3)})`;
+const wrapA = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+const swellOf = (t, period, rm) => (rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * t) / period));
+
+// ================================================================ drawing: light (and shade, its negative)
+function fit(cv) {
+  FRAME++; // a new drawing of a canvas: its offscreen pairs are free again
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return { g: null, w: 0, h: 0 };
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  return { g, w, h };
+}
+/** a light: bright at (x, y), nothing at r; no edge anywhere */
+function glow(g, x, y, r, c, a, add) {
+  if (a <= 0.002 || r <= 0) return;
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, rgba(c, a)); grad.addColorStop(0.3, rgba(c, a * 0.6)); grad.addColorStop(1, rgba(c, 0));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  g.globalCompositeOperation = 'source-over';
+}
+/** a travelling light: the same fade across a band at radius rho */
+function annulus(g, x, y, rho, w, c, a, add) {
+  if (a <= 0.002) return;
+  const r0 = Math.max(0, rho - w);
+  const grad = g.createRadialGradient(x, y, r0, x, y, rho + w);
+  grad.addColorStop(0, rgba(c, 0)); grad.addColorStop((rho - r0) / (rho + w - r0), rgba(c, a)); grad.addColorStop(1, rgba(c, 0));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(x - rho - w, y - rho - w, 2 * (rho + w), 2 * (rho + w));
+  g.globalCompositeOperation = 'source-over';
+}
+/** light from every edge of a box toward its middle (a receive, or a send, when still) */
+function edgeLight(g, box, c, a, add) {
+  if (a <= 0.002) return;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const grad = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.4, cx, cy, Math.hypot(box.w, box.h) / 2);
+  grad.addColorStop(0, rgba(c, 0)); grad.addColorStop(1, rgba(c, a));
+  g.globalCompositeOperation = add ? 'lighter' : 'source-over';
+  g.fillStyle = grad; g.fillRect(box.x, box.y, box.w, box.h);
+  g.globalCompositeOperation = 'source-over';
+}
+/** one light entry: { x, y, r, a, ring?, edges?, grey?, sign? } (a is a share of the material's strength) */
+function lightOf(g, l, ink, box) {
+  if (!l) return;
+  if (l.sign < 0) {
+    // shade: light with a negative sign; laid over as darkness, the same falloff
+    const a = l.a * ink.shadeA;
+    if (l.edges) { const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      const grad = g.createRadialGradient(cx, cy, Math.min(box.w, box.h) * 0.22, cx, cy, Math.hypot(box.w, box.h) / 2);
+      grad.addColorStop(0, rgba(ink.shade, 0)); grad.addColorStop(1, rgba(ink.shade, a));
+      g.fillStyle = grad; g.fillRect(box.x, box.y, box.w, box.h);
+    } else glow(g, l.x, l.y, l.r, ink.shade, a, false);
+    return;
+  }
+  const c = l.grey ? mix(ink.glow, ink.lost, l.grey) : ink.glow;
+  const a = ink.glowA * l.a;
+  if (l.edges) edgeLight(g, box, c, a * 0.9, ink.add);
+  else if (l.ring) annulus(g, l.x, l.y, l.r, l.ring, c, a, ink.add);
+  else glow(g, l.x, l.y, l.r, c, a, ink.add);
+}
+
+// ================================================================ drawing: ink, one field
+// Offscreen canvases: one pair (halo, ink) per target canvas, never shared or resized within a frame. WebKit defers
+// canvas-to-canvas drawImage, so a shared canvas that is resized or rewritten before the draw is flushed shows wrong frames.
+const OFF = new WeakMap();
+var FRAME = 0; // advanced by fit(), once per drawing of a canvas, so two fields on one canvas (two screens) take two pairs
+function offFor(target, n) {
+  let o = OFF.get(target);
+  if (!o) OFF.set(target, (o = { frame: -1, i: 0, pairs: [] }));
+  if (o.frame !== FRAME) { o.frame = FRAME; o.i = 0; }
+  const mk = () => { const c = document.createElement('canvas'); c.width = n; c.height = n; return { c, g: c.getContext('2d') }; };
+  let p = o.pairs[o.i];
+  if (!p || p.n !== n) o.pairs[o.i] = p = { n, halo: mk(), ink: mk() };
+  o.i++;
+  return p;
+}
+const fCtx = document.createElement('canvas').getContext('2d'); // only to make ImageData
+const FB = new Map();
+function bufs(n) {
+  let b = FB.get(n);
+  if (!b) {
+    const N = n * n;
+    b = { F: new Float32Array(N), R: new Float32Array(N), G: new Float32Array(N), B: new Float32Array(N), A: new Float32Array(N), W: new Float32Array(N),
+      img: fCtx.createImageData(n, n), halo: fCtx.createImageData(n, n) };
+    FB.set(n, b);
+  } else for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].fill(0);
+  b.box = [n, -1, n, -1];
+  return b;
+}
+const gridFor = (S) => Math.max(90, Math.min(170, Math.round(S / 2.1)));
+/** a drop of ink: mass q = r², weight (faint..full), warmth (ink..gold, and its light), grey, and z, its depth (a part of its place) */
+function drop(ink, x, y, r, o = {}) {
+  const { warm = 0, weight = 1, grey = 0, flash = 0 } = o;
+  let c = o.c ?? mix(ink.ink, ink.dot, warm);
+  if (flash) c = mix(c, ink.glow, flash);
+  if (grey) c = mix(c, ink.lost, grey);
+  return { x, y, z: o.z, q: Math.max(0, r) ** 2, c, a: weight, w: warm * (1 - grey) * weight };
+}
+/**
+ * depth. z is part of a drop's place: 0 is the scene, positive farther, negative nearer. Ink sums only with ink at its own depth
+ * (a band), and bands are drawn back to front, so things at different depths pass in front of one another without merging.
+ * Cues: past z = far, ink fades toward the horizon sky (ink.horizon; with no sky, the ground); edges soften with distance from the scene, more for near ink (out of focus).
+ */
+const DEPTH = { far: 1, fade: 0.35, softFar: 0.05, softNear: 0.35 };
+function depthCue(z) {
+  if (!z) return null;
+  const fa = z > DEPTH.far ? 1 - Math.exp(-(z - DEPTH.far) * DEPTH.fade) : 0;
+  const soft = z > DEPTH.far ? (z - DEPTH.far) * DEPTH.softFar : z < 0 ? -z * DEPTH.softNear : 0;
+  return fa || soft ? { fa, lo: 0.8 - 0.5 * soft, hi: 1.25 + soft } : null;
+}
+/** drops that do not move (the mark's leaves at rest), summed once into their own buffers; a band starts from them */
+function fieldLayer(src, x0, y0, size, n, z = 0) {
+  const N = n * n, b = { z, box: [n, -1, n, -1], F: new Float32Array(N), R: new Float32Array(N), G: new Float32Array(N), B: new Float32Array(N), A: new Float32Array(N), W: new Float32Array(N) };
+  b.warm = accumulate(b, src.filter((s) => s && s.q > 0.01 && s.a > 0.002), x0, y0, size / n, n);
+  return b;
+}
+/** adds each drop's field into b; b.box grows to the cells it touched ([gx0, gx1, gy0, gy1]), so a small band draws only its own area */
+function accumulate(b, live, x0, y0, cell, n) {
+  const { F, R, G, B, A, W } = b, e2 = cell * cell * 0.25, bx = b.box;
+  let warmAny = 0;
+  for (const s of live) {
+    const cut = Math.sqrt(s.q / (s.cutAt ?? 0.004)), k = s.q / (cut * cut); // a row of small drops (a form) is cut nearer: its neighbours carry the far field
+    const gx0 = Math.max(0, Math.floor((s.x - cut - x0) / cell)), gx1 = Math.min(n - 1, Math.ceil((s.x + cut - x0) / cell));
+    const gy0 = Math.max(0, Math.floor((s.y - cut - y0) / cell)), gy1 = Math.min(n - 1, Math.ceil((s.y + cut - y0) / cell));
+    if (gx1 < gx0 || gy1 < gy0) continue;
+    if (gx0 < bx[0]) bx[0] = gx0; if (gx1 > bx[1]) bx[1] = gx1; if (gy0 < bx[2]) bx[2] = gy0; if (gy1 > bx[3]) bx[3] = gy1;
+    const w = s.w || 0;
+    if (w > warmAny) warmAny = w;
+    // read once: drops come in more than one shape, and the inner loop should not look them up per cell
+    const q = s.q, sx = s.x - x0 - 0.5 * cell, c0 = s.c[0], c1 = s.c[1], c2 = s.c[2], sa = s.a;
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const dy = y0 + (gy + 0.5) * cell - s.y, dy2 = dy * dy + e2, row = gy * n;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const dx = gx * cell - sx;
+        const v = q / (dx * dx + dy2) - k;
+        if (v <= 0) continue;
+        const i = row + gx;
+        F[i] += v; R[i] += v * c0; G[i] += v * c1; B[i] += v * c2; A[i] += v * sa; W[i] += v * w;
+      }
+    }
+  }
+  return warmAny;
+}
+function fieldDraw(g, b, x0, y0, size, n, ink, alpha, warmAny, z = 0, keep = null) {
+  const { F, R, G, B, A, W } = b;
+  // the band's own area, a cell wider each way so smoothing has its empty edge
+  const bx0 = Math.max(0, b.box[0] - 1), bx1 = Math.min(n - 1, b.box[1] + 1), by0 = Math.max(0, b.box[2] - 1), by1 = Math.min(n - 1, b.box[3] + 1);
+  if (bx1 < bx0 || by1 < by0) return;
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, cell = size / n, dx0 = x0 + bx0 * cell, dy0 = y0 + by0 * cell;
+  const off = offFor(g.canvas, n), cue = depthCue(z);
+  g.save();
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  if (warmAny > 0.01) {
+    const hp = b.halo.data, gc = ink.glow;
+    for (let gy = by0; gy <= by1; gy++) for (let i = gy * n + bx0, e = gy * n + bx1; i <= e; i++) {
+      const f = F[i], j = i * 4;
+      hp[j] = gc[0]; hp[j + 1] = gc[1]; hp[j + 2] = gc[2];
+      hp[j + 3] = f > 0.12 ? 255 * clamp((f - 0.12) / 0.88) ** 0.6 * (W[i] / f) : 0;
+    }
+    off.halo.g.putImageData(b.halo, 0, 0, bx0, by0, bw, bh);
+    g.globalAlpha = Math.min(0.9, ink.glowA * 1.2) * alpha;
+    g.globalCompositeOperation = ink.add ? 'lighter' : 'source-over';
+    g.drawImage(off.halo.c, bx0, by0, bw, bh, dx0, dy0, bw * cell, bh * cell);
+    g.globalCompositeOperation = 'source-over';
+  }
+  const px = b.img.data, lo = cue ? cue.lo : 0.8, hi = cue ? cue.hi : 1.25, fa = cue ? cue.fa : 0, gr = ink.horizon ?? ink.ground; // far ink fades toward the horizon sky
+  for (let gy = by0; gy <= by1; gy++) for (let i = gy * n + bx0, e = gy * n + bx1; i <= e; i++) {
+    const f = F[i], j = i * 4;
+    if (f < lo) { px[j + 3] = 0; continue; }
+    px[j] = R[i] / f; px[j + 1] = G[i] / f; px[j + 2] = B[i] / f;
+    if (fa) { px[j] += (gr[0] - px[j]) * fa; px[j + 1] += (gr[1] - px[j + 1]) * fa; px[j + 2] += (gr[2] - px[j + 2]) * fa; }
+    px[j + 3] = 255 * smooth(lo, hi, f) * Math.min(1, A[i] / f);
+  }
+  // a band that does not change (the mark's resting leaves) keeps its finished image, and later frames only draw it
+  let dst = off.ink.c;
+  if (keep) { dst = keep.c = document.createElement('canvas'); dst.width = dst.height = n; keep.cbox = [bx0, by0, bw, bh]; }
+  dst.getContext('2d').putImageData(b.img, 0, 0, bx0, by0, bw, bh);
+  g.globalAlpha = alpha;
+  g.drawImage(dst, bx0, by0, bw, bh, dx0, dy0, bw * cell, bh * cell);
+  g.restore();
+}
+/**
+ * the ink of a scene, by depth: drops grouped by z into bands, each summed alone and drawn back to front, with lights drawn
+ * at their own depth (a light with a z is drawn under the ink of that depth). bases: still bands summed once (fieldLayer).
+ */
+function fieldDepth(g, src, x0, y0, size, n, ink, alpha, bases, under, over, box) {
+  const bands = new Map(), band = (z) => { if (!bands.has(z)) bands.set(z, { z, live: [], base: null }); return bands.get(z); };
+  for (const s of src) if (s && s.q > 0.01 && s.a > 0.002) band(s.z ?? 0).live.push(s);
+  for (const b of bases || []) band(b.z).base = b;
+  const items = [];
+  for (const l of under || []) if (l) items.push({ z: l.z, k: 0, l });
+  for (const b of bands.values()) items.push({ z: b.z, k: 1, b });
+  for (const l of over || []) if (l) items.push({ z: l.z, k: 2, l });
+  items.sort((p, q) => q.z - p.z || p.k - q.k);
+  const cell = size / n;
+  for (const it of items) {
+    if (it.k !== 1) { lightOf(g, it.l, ink, box); continue; }
+    const { live, base, z } = it.b;
+    if (alpha <= 0.002 || (!live.length && !base)) continue;
+    if (base && !live.length && base.c) { // a still band, already drawn once: only its image
+      const [bx0, by0, bw, bh] = base.cbox;
+      g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(base.c, bx0, by0, bw, bh, x0 + bx0 * cell, y0 + by0 * cell, bw * cell, bh * cell); g.restore(); continue;
+    }
+    const b = bufs(n);
+    if (base) { for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].set(base[k]); b.box = [...base.box]; }
+    const warmAny = Math.max(base ? base.warm : 0, accumulate(b, live, x0, y0, cell, n));
+    fieldDraw(g, b, x0, y0, size, n, ink, alpha, warmAny, z, base && !live.length && warmAny <= 0.01 ? base : null);
+  }
+}
+
+const TRAIL = Math.PI * 1.5, FULL = TAU - 0.22;
+/** the ink of a stroke and its drops, as drops: the stroke in pieces (each its share of ink), each knowing its nearest drop */
+function inkOf(R, head, trail, dotAngles, rd) {
+  const U = R / 0.36, S = 180;
+  const width = (p) => U * (0.005 + 0.05 * (1 - p) ** 1.2 * (0.7 + 0.3 * Math.sin(p * 6 + 1.1) ** 2));
+  const ds = (R * trail) / S;
+  const dots = dotAngles.map((a) => ({ a, q: rd * rd }));
+  const samples = [];
+  let Qs = 0;
+  for (let i = 0; i < S; i++) {
+    const p = (i + 0.5) / S, u = 1 - p;
+    const prof = u < 0.25 ? (0.3 * u) / 0.25 : u < 0.6 ? 0.3 + (0.45 * (u - 0.25)) / 0.35 : 0.75 + (0.25 * (u - 0.6)) / 0.4;
+    const al = 0.8 * prof, dark = 1 - (1 - al) * (1 - 0.35 * al) * (1 - 0.25 * al);
+    const q = ((width(p) / 2) * ds * (0.35 + 0.65 * dark)) / Math.PI;
+    const a = head - p * trail;
+    let near = 0, best = Infinity;
+    dots.forEach((d, j) => { const x = Math.abs(wrapA(d.a - a)); if (x < best) { best = x; near = j; } });
+    samples.push({ a, q, near });
+    Qs += q;
+  }
+  const Qd = dots.reduce((t, d) => t + d.q, 0);
+  return { R, U, head, trail, samples, dots, rd, rf: Math.sqrt(Qs + Qd) };
+}
+/**
+ * unroll (divide along a path): a round drop drawn out by a brush into its stroke, the exact inverse of gather. G is the stroke it
+ * becomes (inkOf); its ink is the drop's. The laid part runs from the head back trail (its heavy end at the head, as the brush leaves
+ * it); what is not yet laid is the brush's drop, riding at the head, rho from the centre. The first `laid` of G's drops have been
+ * pinched off where the head passed them; the caller draws those. o: { c, a (the stroke's weight), w (its warmth), warm, weight }
+ */
+function unrollInk(G, ink, cx, cy, head, trail, rho, laid, o = {}) {
+  const k = Math.min(1, trail / G.trail), src = [];
+  let used = 0;
+  for (const s of G.samples) {
+    const p = (G.head - s.a) / G.trail;
+    if (p > k) continue;
+    const a = head - p * G.trail;
+    src.push({ x: cx + Math.cos(a) * G.R, y: cy + Math.sin(a) * G.R, q: s.q, c: o.c ?? ink.gold, a: o.a ?? 1, w: o.w ?? 0.5 });
+    used += s.q;
+  }
+  for (let i = 0; i < laid; i++) used += G.dots[i].q;
+  const rem = Math.max(0, G.rf * G.rf - used);
+  if (rem > 0.01) src.push(drop(ink, cx + Math.cos(head) * rho, cy + Math.sin(head) * rho, Math.sqrt(rem), { warm: o.warm ?? 1, weight: o.weight ?? 1, c: o.drop }));
+  return src;
+}
+/** a stroke's ink scaled to a mass Q (the mark's sun unrolls into a stroke of its own gold, no more) */
+function inkScaled(G, Q) {
+  const Qs = G.samples.reduce((t, s) => t + s.q, 0), Qd = G.dots.reduce((t, d) => t + d.q, 0), f = Math.max(0, Q - Qd) / Qs;
+  return { ...G, samples: G.samples.map((s) => ({ ...s, q: s.q * f })), rf: Math.sqrt(Q) };
+}
+
+// ================================================================ drawing: a scene in a box
+function rrect(g, x, y, w, h, r) {
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+/** sc: { under: [lights], ink: [drops], inkA, light: [lights], inkBase, draw: [functions] } */
+function paint(g, box, ink, sc) {
+  g.save();
+  g.beginPath(); rrect(g, box.x, box.y, box.w, box.h, box.r || 0); g.clip();
+  g.fillStyle = rgba(ink.ground, 1); g.fillRect(box.x, box.y, box.w, box.h);
+  for (const l of sc.under || []) if (l && l.z === undefined) lightOf(g, l, ink, box); // lights with no depth: behind everything
+  // the ink by depth, with the lights at theirs. inkBase (x0, y0, size, n): still bands, summed once for this grid
+  const S = Math.max(box.w, box.h), x0 = box.x + (box.w - S) / 2, y0 = box.y + (box.h - S) / 2, n = gridFor(S);
+  const bases = sc.inkBase ? sc.inkBase(x0, y0, S, n) : null, draws = sc.draw || [];
+  const ahead = (sc.light || []).filter((l) => l && l.z !== undefined), last = (sc.light || []).filter((l) => l && l.z === undefined);
+  fieldDepth(g, sc.ink || [], x0, y0, S, n, ink, sc.inkA ?? 1, bases, (sc.under || []).filter((l) => l && l.z !== undefined), ahead, box);
+  for (const f of draws) f(g);
+  for (const l of last) lightOf(g, l, ink, box);
+  g.restore();
+}
+const whole = (w, h) => ({ x: 0, y: 0, w, h });
+
+// ================================================================ light, as verbs make it
+const litLight = (x, y, r, warm, breath = 0.5, grey = 0) => ({ x, y, r: r * (2.2 + (0.3 + 0.5 * breath) * warm), a: warm * (0.75 + 0.25 * breath), grey });
+/** bloom: one burst of light from a drop, q 0..1 over 1.1 s */
+function bloomLight(x, y, r0, span, q, rm, a = 1) {
+  if (q < 0 || q > 1) return null;
+  return rm ? { x, y, r: r0 + span, a: Math.sin(Math.PI * q) * a } : { x, y, r: r0 + span * Math.sqrt(q), a: (1 - q) ** 1.5 * a };
+}
+/** a wave out of a drop as it is sent by sound, q 0..1 over 0.7 s */
+function waveLight(x, y, U, q, rm) {
+  if (q < 0 || q > 1) return null;
+  return rm ? { x, y, r: U * 0.09, a: Math.sin(Math.PI * q) } : { x, y, r: U * (0.025 + 0.11 * Math.sqrt(q)), ring: U * 0.018, a: (1 - q) ** 1.5 };
+}
+/** a spark: a light and its tail between two points, u 0..1 */
+function spark(x0, y0, x1, y1, u, r) {
+  const out = [];
+  for (const [k, f] of [[0, 1], [0.06, 0.5], [0.12, 0.25]]) {
+    const v = u - k;
+    if (v < 0 || v > 1) continue;
+    out.push({ x: x0 + (x1 - x0) * v, y: y0 + (y1 - y0) * v, r: r * (1 - 2 * k), a: f });
+  }
+  return out;
+}
+/** a network leg in a box. Out: a ring leaves (x, y) past every edge. In: light closes from every edge onto r1 */
+function netLight(x, y, r1, q, out, box, U, rm, a = 1) {
+  if (q < 0 || q > 1) return null;
+  if (rm) return { edges: true, a: 0.45 * Math.sin(Math.PI * q) * a };
+  const far = Math.hypot(Math.max(x - box.x, box.x + box.w - x), Math.max(y - box.y, box.y + box.h - y)) + U * 0.25;
+  const rho = out ? r1 + (far - r1) * (1 - (1 - q) ** 2) : r1 + (far - r1) * (1 - q) ** 1.7;
+  const width = U * (out ? 0.05 + 0.14 * q : 0.2 - 0.14 * q);
+  const al = out ? Math.min(1, q * 5) * (1 - 0.4 * q) : Math.min(1, q * 3) * (0.6 + 0.4 * q);
+  return { x, y, r: rho, ring: width, a: 1.2 * al * a };
+}
+/** deterministic noise of (seed, channel, time): the same seed and clock, the same frames */
+function hash32(n) { n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise(seed, ch, t, period) {
+  const x = t / period, i = Math.floor(x), f = x - i, k = (seed * 31 + ch * 977) | 0;
+  const a = hash32(k + i * 7919), b = hash32(k + (i + 1) * 7919);
+  return a + (b - a) * f * f * (3 - 2 * f);
+}
+const SEED = 0x2b3527;
+/** glint: small lights that kindle and go out round a drop, from the seed and the clock only */
+function glints(x, y, r, t, a, seed = SEED) {
+  const out = [];
+  if (a <= 0.002) return out;
+  for (let k = 0; k < 7; k++) {
+    const on = clamp((noise(seed, k, t, 420 + 60 * k) - 0.55) / 0.3);
+    if (on <= 0) continue;
+    const ang = TAU * noise(seed, k + 20, t, 2600) * 2;
+    const d = r * (1.25 + 1.1 * noise(seed, k + 40, t, 1700));
+    out.push({ x: x + Math.cos(ang) * d, y: y + Math.sin(ang) * d, r: r * (0.35 + 0.25 * on), a: on * a });
+  }
+  return out;
+}
+// ================================================================ waiting: how a drop waits
+// A lean toward where the answer will come from, more as it nears, and the waiting swell. Every number in one table.
+const WAITING = {
+  lean: { from: 0.3, amount: 0.9, shift: 0.48, bulge: 0.28, width: 0.9, back: -0.1, backWidth: 1.1 }, // from 30 % of its reach, all of it as the answer nears
+  closeIn: { still: 0.75, lean: 0.12 },        // the answer closing in: how far the lean holds, how far it leans in
+  answer: { length: 900, swell: 0.07, ripple: 0.045, decay: 380, period: 520, settleFrom: 0.35 }, // it lands: receive, bloom; then round
+  breath: { period: 2100, depth: 0.035 },      // the waiting swell
+};
+const bump = (u) => (u <= 0 || u >= 1 ? 0 : 0.5 - 0.5 * Math.cos(TAU * u));
+/**
+ * A drop waiting: it leans toward where the answer will come from (cw.toward), more as it nears, its area kept (the lean is taken
+ * from the rest of it), and swells at the waiting tempo. As the answer closes in it leans in; when it lands it blooms and settles round.
+ */
+function drawWaiting(g, cw, τ, cx, cy, rb, rf, ink, rm, a, o = {}) {
+  if (a <= 0.002) return;
+  const C = WAITING;
+  const bodyC = o.c ?? mix(ink.gold, ink.dot, 0.45), lightC = mix(o.c ?? ink.dot, ink.glow, ink.add ? 0.5 : 0.15);
+  const IN = o.closeIn ?? 650;
+  const build = cw.done > cw.start ? clamp((τ - cw.start) / (cw.done - cw.start)) : 0;
+  const perk = clamp((τ - cw.land) / C.answer.length);
+  const lean0 = clamp((τ - (cw.land - IN)) / IN);
+  const grey = cw.fail !== undefined ? ease((τ - cw.fail) / 700) : 0;
+  const lit0 = cw.lit ? 1 : 0;
+  if (rm) {
+    // still: no motion; waiting is a slow brightening, the answer a soft settling into the light
+    const wb = Math.max(lit0, 0.15 * build + 0.85 * ease(perk));
+    const c = mix(mix(bodyC, lightC, 0.55 + 0.45 * wb), ink.lost, grey);
+    glow(g, cx, cy, rb * 2.4, mix(ink.glow, ink.lost, grey), ink.glowA * (0.25 + 0.45 * build) * a, ink.add);
+    const r = rb + (rf - rb) * perk, gr = g.createRadialGradient(cx, cy, 0, cx, cy, r * 1.1);
+    gr.addColorStop(0, rgba(c, a)); gr.addColorStop(0.85, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr; g.fillRect(cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2);
+    return;
+  }
+  const L = C.lean, closing = ease(lean0), P = C.answer;
+  const settle = ease(clamp((perk - P.settleFrom) / (1 - P.settleFrom)));
+  const lean = ((L.from + (1 - L.from) * build) * L.amount * (1 - C.closeIn.still * closing) + C.closeIn.lean * closing) * (1 - ease(perk / 0.3)) * (1 - grey);
+  const lobes = [[cw.toward, L.bulge * lean, L.width], [cw.toward + Math.PI, L.back * lean, L.backWidth]], jelly = [];
+  if (perk > 0 && perk < 1) { const d = perk * P.length; jelly.push([3, 0, P.ripple * Math.exp(-d / P.decay) * Math.sin((TAU * d) / P.period)]); }
+  const B = C.breath, breath = (0.5 - 0.5 * Math.cos((TAU * (τ - cw.start)) / B.period)) * (1 - grey);
+  const r0 = (rb + (rf - rb) * settle) * (1 + B.depth * breath + P.swell * Math.sin(Math.PI * clamp(perk / 0.55)));
+  const X = cx + Math.cos(cw.toward) * rb * L.shift * lean * (1 - settle), Y = cy + Math.sin(cw.toward) * rb * L.shift * lean * (1 - settle);
+  const ks = [];
+  for (let i = 0; i < 72; i++) {
+    const θ = (TAU * i) / 72;
+    let k = 1;
+    for (const [ang, amt, wid] of lobes) k += amt * (1 - settle) * Math.exp(-((wrapA(θ - ang) / wid) ** 2));
+    for (const [n, ang, amp] of jelly) k += amp * Math.cos(n * (θ - ang));
+    ks.push(Math.max(0.2, k));
+  }
+  // ink is conserved: the outline's area is the drop's, so a reach is taken from the rest of it
+  const area = ks.reduce((t, k) => t + k * k, 0) / 72;
+  const pts = ks.map((k, i) => { const θ = (TAU * i) / 72, r = (r0 * k) / Math.sqrt(area); return [X + Math.cos(θ) * r, Y + Math.sin(θ) * r]; });
+  const wb = Math.max(lit0, 0.12 * build + 0.88 * ease(perk / 0.5));
+  const c = mix(mix(bodyC, lightC, 0.55 + 0.45 * wb), ink.lost, grey);
+  glow(g, X, Y, r0 * (2 + 0.6 * build + 0.4 * lit0 + 1.2 * bump(perk)), mix(ink.glow, ink.lost, grey), ink.glowA * (0.22 + 0.3 * build + 0.4 * lit0 + 0.6 * bump(perk)) * a, ink.add);
+  g.beginPath();
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const m0 = mid(pts[71], pts[0]);
+  g.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < 72; i++) { const p = pts[i], m1 = mid(p, pts[(i + 1) % 72]); g.quadraticCurveTo(p[0], p[1], m1[0], m1[1]); }
+  g.closePath();
+  g.fillStyle = rgba(c, a); g.fill();
+}
+/** how far a waiting drop has handed over to its light (0 waiting, 1 its lit drop), over the end of the answer's bloom */
+const answerHand = (cw, τ) => smooth(0.55, 1, (τ - cw.land) / WAITING.answer.length);
+/** crest blooms: a bloom each time a swell crests */
+function crestQ(φ, T) { return ((((φ - Math.PI) / TAU) % 1 + 1) % 1) * T / 1400; }
+
+// ================================================================ plant forms: a form is a row of drops along a midrib, and unfurl is divide along a curl
+/** the numbers of a leaf opening, in one place. Two springs: the roll's release (each point of the blade by its own, base first, tip last)
+ *  and the swing away from the stem. rolled: a rolled blade's width, as a share of the open one. turns: the bud's lengthwise coil */
+const PLANT = { roll: { period: 1300, damping: 0.6 }, swing: { period: 1600, damping: 0.62 }, along: 550, rolled: 0.22, turns: 2, inner: 260, stagger: 120 };
+/** a damped spring from 0 to 1, t in ms: a little past, then settled; not an ease curve */
+function spring(t, period, z) {
+  if (t <= 0) return 0;
+  if (t > period * 6) return 1;
+  const w = TAU / period, wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
+}
+/**
+ * a form along a midrib: n drops from (x, y), heading th, over len; prof(s) its half-width at s (0 base .. 1 tip); turn(s) how far
+ * the midrib bends per unit of s. Each drop is its share of the ink (a row of mass λ per length is ink out to πλ), so the row is the
+ * form's outline in the field, and it merges as every drop does. o: { c (a colour, or a function of s), a (weight), w (warmth), upto }
+ */
+const ROW_Q = 1.7; // the nearer cut loses a little of the far field; this gives it back, so the row fills its profile
+function midrib(x, y, th, len, n, prof, turn, o) {
+  const out = [], ds = len / n;
+  let a = th;
+  for (let i = 0; i < n; i++) {
+    const s = (i + 0.5) / n;
+    a += turn(s) / n;
+    const cx = x + (Math.cos(a) * ds) / 2, cy = y + (Math.sin(a) * ds) / 2;
+    x += Math.cos(a) * ds; y += Math.sin(a) * ds;
+    if (o.upto !== undefined && s > o.upto) continue;
+    const q = (Math.max(0, prof(s)) * ds) / Math.PI;
+    out.push({ x: cx, y: cy, z: o.z, q: q * ROW_Q, cutAt: 0.03, c: typeof o.c === 'function' ? o.c(s) : o.c, a: typeof o.a === 'function' ? o.a(s) : o.a ?? 1, w: o.w ?? 0 });
+  }
+  return out;
+}
+/**
+ * openLeaf: a leaf opening from the bud (divide along a curl), t ms after it begins. In the bud it is rolled along its length round its
+ * midrib (a narrow cylinder, dense, darker for its layers) and coiled lengthwise, tip innermost, pointing along th0. It peels away
+ * from the stem at its base (the swing spring, th0 to th1); its blade unrolls sideways, base first, each point by its own roll
+ * spring, so the tip stays curled longest and straightens last. side +1 or -1: which way it curls (toward its upper face).
+ * o.turns: how tightly it is coiled; the forms of one bud coil the same way, the inner more tightly, so they nest in one ball.
+ * o.from: where the bud sits, if not at the base (the base moves out to its place as the form swings). o.dark: the colour a rolled blade deepens to.
+ * o.grow (0..1): how far the form has grown. It lengthens and widens from its base, ink laid at its growing end; young and rolled, it is the bud.
+ */
+function openLeaf(x, y, th0, th1, len, n, prof, side, t, o) {
+  const P = PLANT, open = (s) => spring(t - P.along * s ** 1.2, P.roll.period, P.roll.damping);
+  const K = (side * (o.turns ?? P.turns) * TAU) / 1.2, sw = spring(t, P.swing.period, P.swing.damping);
+  const c = o.dark ? (s) => mix(o.c, o.dark, 0.45 * (1 - clamp(open(s)))) : o.c;
+  if (o.from) { x = o.from[0] + (x - o.from[0]) * sw; y = o.from[1] + (y - o.from[1]) * sw; }
+  const gr = o.grow ?? 1;
+  if (gr <= 0.002) return [];
+  return midrib(x, y, th0 + (th1 - th0) * sw, len * gr, n, (s) => gr * prof(s) * (P.rolled + (1 - P.rolled) * Math.min(1.05, open(s))), (s) => { const r = 1 - open(s); return K * (0.4 + 1.6 * s) * (r < 0 ? 0.12 * r : r); }, { ...o, c }); // past open, only a little give
+}
+// profiles: the mark's leaf is two cubic arcs, so its half-width is 0.912 · len · s(1 − s); a petal is narrow at its base and round at its tip
+const LEAF_PROF = (len) => (s) => 0.912 * len * s * (1 - s) * Math.min(1, s / 0.2);
+const OPEN = [Infinity, Infinity];
+
+// ================================================================ the mark (src/mark.ts), alive: its sun a drop of gold ink, its leaves field ink along their midribs
+// the leaves, in the mark's units (src/mark.ts's two lenses): base, heading, length and which way each curls
+// and each its depth: the left leaf is the outer one of the bud, so a little in front; the sun hangs behind them both
+const MARK_LEAVES = [{ x: 47, y: 68, th: Math.atan2(-46, -41), len: Math.hypot(41, 46), side: 1, c: 'leafL', z: -0.05 }, { x: 53, y: 68, th: Math.atan2(-46, 41), len: Math.hypot(41, 46), side: -1, c: 'leafR', z: 0.05 }];
+const MARK_SUN_Z = 0.5;
+const MARK_LEAF_N = 24;
+/** the mark in a w × h box: o = { sunR, sunW (weight), grey, leafA, leafGrey, leaves: [drops, in place of the resting leaves], ink: [extra drops], under, light, draw, sun: false } */
+function markGeom(w, h) {
+  const f = w < 80 ? 1 : 0.56; // at header size the mark fills its box, as the header's svg does
+  const k = Math.min((w * f) / 100, (h * f) / 72), x0 = (w - 100 * k) / 2, y0 = (h - 72 * k) / 2 + (f < 1 ? h * 0.04 : 0);
+  return { k, x0, y0, sx: x0 + 50 * k, sy: y0 + 11 * k, sr: 9.5 * k, P: (x, y) => [x0 + x * k, y0 + y * k] };
+}
+/** the leaves, ts[i] ms after each began to open (0: the bud; Infinity: at rest), in the box's pixels.
+ *  The left leaf is the outer one of the bud: looser in its coil, and first to open */
+function markLeaves(M, ink, ts = [Infinity, Infinity], o = {}) {
+  const out = [];
+  MARK_LEAVES.forEach((L, i) => {
+    const [x, y] = M.P(L.x, L.y), len = L.len * M.k, c = mix(ink[L.c], ink.lost, o.grey ?? 0);
+    out.push(...openLeaf(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1, grow: o.grow, z: L.z }));
+  });
+  return out;
+}
+const mlRest = new Map();
+function markPaint(g, w, h, ink, M, o) {
+  // depth: what is not a leaf (the sun, what gathers into it or leaves it, and its light) is at the sun's
+  const atSun = (x) => (x && x.z === undefined ? { ...x, z: MARK_SUN_Z } : x);
+  const src = [...(o.leaves || []), ...(o.ink || []).map(atSun)];
+  let inkBase = null;
+  if (!o.leaves) {
+    // the leaves at rest: their drops do not move, so the field they make is summed once per box and colour, and reused
+    const cl = mix(ink.leafL, ink.lost, o.leafGrey ?? 0), cr = mix(ink.leafR, ink.lost, o.leafGrey ?? 0), a = o.leafA ?? 1;
+    const rest = () => markLeaves(M, { leafL: cl, leafR: cr, lost: cl, ink: ink.ink }, OPEN, { a });
+    if (o.leafGrey || (o.leafA ?? 1) !== 1) src.push(...rest()); // changing (drying): summed each frame
+    else inkBase = (x0, y0, S, n) => {
+      const key = `${w}x${h},${n},${cl},${cr},${ink.ground}`;
+      if (!mlRest.has(key)) { if (mlRest.size > 48) mlRest.clear(); const r = rest(); mlRest.set(key, MARK_LEAVES.map((L) => fieldLayer(r.filter((b) => b.z === L.z), x0, y0, S, n, L.z))); }
+      return mlRest.get(key);
+    };
+  }
+  if (o.sun !== false) src.push(drop(ink, M.sx, M.sy, M.sr * (o.sunR ?? 1), { c: ink.sun, warm: 1, weight: o.sunW ?? 1, grey: o.grey ?? 0, z: MARK_SUN_Z }));
+  paint(g, whole(w, h), ink, { under: (o.under || []).map(atSun), ink: src, inkBase, light: o.light || [], draw: o.draw || [] });
+}
+// the sun waiting: from 0.4 s; the other side sends at 6.4 s; its answer lands at 7.4 s
+const MARK_LISTEN = { ch: 11, start: 0, done: 1300, land: 1600, toward: Math.PI };
+const mlCache = new Map();
+const MARK_WAIT = { ch: 7, start: 400, done: 6400, land: 7400, toward: -Math.PI / 4 };
+const sunRest = (M, T, rm) => litLight(M.sx, M.sy, M.sr, 0.55, swellOf(T, 3200, rm));
+// header: what reads at Home's 30 × 22 px ('yes', 'faint' or 'no'), and why
+const MARK_BEHAVIOURS = [
+  { key: 'Launching', state: 'lay, divide along a curl; the sun: gather, warm', text: 'As the app opens, a small bud grows where the leaves meet: the two young leaves, each rolled round its midrib, one inside the other. The outer leaf opens first, still growing. It peels away from the stem at its base, and its blade unrolls sideways, widening; its tip stays curled longest. The inner leaf follows. Then four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark, and the leaves rest.', still: 'The bud fades as the leaves fade in, in place; then the sun.', header: 'yes, as a whole: a dark bud that widens into the two leaves', L: 5200,
+    draw(g, w, h, t, T, ink, rm) {
+      // the bud grows where the leaves meet (the young leaves, rolled), then they unroll out of it while they finish growing
+      const M = markGeom(w, h), lay = 1, grow = 0.12 + 0.88 * ease((t - 150) / 1700);
+      if (rm) {
+        const f = smooth(700, 1400, t), a = ease((t - 1500) / 700);
+        const leaves = [...markLeaves(M, ink, [0, 0], { a: smooth(0, 500, t) * (1 - f), grow: 0.4 }), ...markLeaves(M, ink, [Infinity, Infinity], { a: f })];
+        return markPaint(g, w, h, ink, M, { leaves, sunW: a, under: [litLight(M.sx, M.sy, M.sr, 0.55 * a)] });
+      }
+      const t0 = 650, u = [t - t0, t - t0 - PLANT.inner];
+      const m = clamp((t - 1500) / 1600), k = ease((t - 3100) / 800);
+      const extra = [];
+      if (m < 1) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + Math.PI / 4 + (i * TAU) / 4 + 0.35 * Math.PI * easeIO(m); const rho = 24 * M.k * (1 - easeIO(m)); extra.push(drop(ink, M.sx + Math.cos(a) * rho, M.sy + Math.sin(a) * rho, M.sr / 2, { c: ink.sun, warm: 0.6, weight: ease((t - 1300) / 300) })); }
+      markPaint(g, w, h, ink, M, { leaves: markLeaves(M, ink, u, { a: lay, grow }), sun: m >= 1, ink: extra, under: [litLight(M.sx, M.sy, M.sr, 0.55 * k, 0.5), bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, (t - 3100) / 1400, false, 0.7)] });
+    } },
+  { key: 'Resting', state: 'swell', text: 'Nothing running: the sun swells slowly, 4 % over 3.2 s, with a little light. The leaves rest: no sway, no breeze.', still: 'Still, at the middle of its swell.', header: 'no: 4 % of a 3 px sun is a tenth of a pixel; the header is still', L: 0,
+    draw(g, w, h, t, T, ink, rm) { const M = markGeom(w, h), b = swellOf(T, 3200, rm); markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55, b)] }); } },
+  { key: 'A bell rings', state: 'bloom, send by sound', text: 'A bell strikes: the sun blooms and a wave leaves it, as the sun and moon answer a bell in the scenes. One strike, one wave.', still: 'The sun brightens and fades in place.', header: 'yes: the header\'s main word', L: 3600,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), U = M.sr * 40;
+      markPaint(g, w, h, ink, M, { under: [sunRest(M, T, rm), bloomLight(M.sx, M.sy, M.sr, M.sr * 4, (t - 500) / 1100, rm), waveLight(M.sx, M.sy, U, (t - 500) / 1100, rm)] });
+    } },
+  { key: 'A strike heard', state: 'receive by sound, confirm', text: 'Listening, a strike is read: a spark comes in from the side the sound came from and closes on the sun, which flashes toward light and keeps a little of it.', still: 'The sun brightens in place.', header: 'faint: the flash reads, the spark does not', L: 3000,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), rd = t - 900, fl = rm ? 0 : 0.5 * (1 - ease(rd / 400)) * (rd >= 0 ? 1 : 0);
+      markPaint(g, w, h, ink, M, { sunW: 1, ink: [], under: [sunRest(M, T, rm), rd >= 0 ? { x: M.sx, y: M.sy, r: M.sr * 2.6, a: (rm ? Math.sin(Math.PI * clamp(rd / 1200)) : 0.7 * (1 - ease(rd / 1400))) } : null],
+        light: rm ? [] : spark(-M.sr, M.sy, M.sx, M.sy, (t - 600) / 300, M.sr * 0.6), sun: true, grey: 0, sunR: 1 + 0.06 * fl });
+    } },
+  { key: 'Listening', state: 'lean; divide along a path, turn; gather', text: 'The microphone is open. The sun leans toward the room; at the carrier bell it blooms, and its own gold is drawn out by a brush into a small stroke where it sat, turning once a phrase. The phrase understood, it gathers back to round, the exact inverse. There is no second stroke round the sun: the sun is the ink that listens.', still: 'The sun fades out as its stroke fades in, in place, and back.', header: 'no: a 3 px sun drawn out is a smudge; Home shows listening in words', L: 9000,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), R = M.sr * 1.5, cw = MARK_LISTEN, ω = TAU / 3500, tu = 2200, tb = 6400;
+      const key = R.toFixed(2);
+      if (!mlCache.has(key)) mlCache.set(key, inkScaled(inkOf(R, -Math.PI / 2 + TRAIL, TRAIL, [], 1), M.sr * M.sr));
+      const G = mlCache.get(key), o = { c: ink.sun, a: 0.9, w: 0.3, drop: ink.sun };
+      const under = [bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - cw.land) / 1100, rm, 0.6)], src = [], draw = [];
+      if (t < tu - 400) {
+        const hand = answerHand(cw, t);
+        if (hand > 0) src.push(drop(ink, M.sx, M.sy, M.sr, { c: ink.sun, warm: 1, weight: hand }));
+        if (hand < 1) draw.push((g) => drawWaiting(g, cw, t, M.sx, M.sy, M.sr, M.sr, ink, rm, 1 - hand, { c: ink.sun }));
+      } else if (rm) {
+        const x = clamp((t - tu) / 600) * (1 - clamp((t - tb) / 600));
+        src.push(drop(ink, M.sx, M.sy, M.sr, { c: ink.sun, warm: 1, weight: 1 - x }), ...unrollInk(G, ink, M.sx, M.sy, -Math.PI / 2 + TRAIL, TRAIL, R, 0, { ...o, a: 0.9 * x, weight: x }));
+      } else {
+        // out: the drop to the path, then drawn out behind the head; back: the tail drawn into the head, the drop home (the inverse)
+        const head = -Math.PI / 2 + ω * Math.max(0, t - tu);
+        const back = clamp((t - tb) / 1400), trail = Math.min(TRAIL, head + Math.PI / 2) * (1 - easeIO(back));
+        const rho = R * easeIO((t - tu + 400) / 400) * (1 - easeIO((t - tb - 1400) / 500));
+        src.push(...unrollInk(G, ink, M.sx, M.sy, head, trail, rho, 0, o));
+      }
+      markPaint(g, w, h, ink, M, { sun: false, ink: src, under: [litLight(M.sx, M.sy, M.sr, 0.35, 0.5), ...under], draw });
+    } },
+  { key: 'Sending', state: 'send by network', text: 'The app sends over the network (a sync, a join\'s reply): a ring leaves the sun and runs out past every edge. The leaves let it pass.', still: 'The edges brighten and fade.', header: 'faint: one soft ring', L: 3200,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), B = whole(w, h), U = Math.min(w, h);
+      markPaint(g, w, h, ink, M, { under: [sunRest(M, T, rm), bloomLight(M.sx, M.sy, M.sr, M.sr * 2.5, (t - 700) / 1100, rm, 0.6)], light: [netLight(M.sx, M.sy, M.sr * 1.2, (t - 700) / 750, true, B, U, rm, 0.8)] });
+    } },
+  { key: 'Receiving', state: 'receive by network, bloom', text: 'An answer arrives over the network: light closes in from every edge onto the sun, which blooms as it lands.', still: 'The edges brighten, then the sun.', header: 'faint: the bloom as it lands', L: 3200,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), B = whole(w, h), U = Math.min(w, h);
+      markPaint(g, w, h, ink, M, { under: [sunRest(M, T, rm), bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - 1350) / 1100, rm)], light: [netLight(M.sx, M.sy, M.sr * 1.1, (t - 700) / 650, false, B, U, rm, 0.8)] });
+    } },
+  { key: 'Waiting', state: 'lean, swell; then receive, bloom, settle', text: 'Sent, and waiting for the answer: the sun leans toward where it will come from, more as it nears, the lean taken from its own gold, and swells at the waiting tempo. Light closes in: it leans in; it lands; the sun blooms and settles round into its exact place.', still: 'No motion; the sun slowly brightens, then settles into its light.', header: 'faint: a 3 px sun cannot show a lean, but its slow brightening and the answer\'s bloom read; the rest is for Devices and the join', L: 10000,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), B = whole(w, h), U = Math.min(w, h), cw = MARK_WAIT;
+      const hand = answerHand(cw, t), bl = bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - cw.land) / 1100, rm, 0.6);
+      markPaint(g, w, h, ink, M, { sunW: hand, under: [litLight(M.sx, M.sy, M.sr, 0.55 * hand, 0.5), bl],
+        draw: [(g) => drawWaiting(g, cw, t, M.sx, M.sy, M.sr, M.sr, ink, rm, 1 - hand, { c: ink.sun })],
+        light: [netLight(M.sx, M.sy, M.sr * 1.1, (t - cw.land + 650) / 650, false, B, U, rm, 0.7)] });
+    } },
+  { key: 'Joined', state: 'entrain, glint', text: 'This device becomes one with another: the sun\'s swell pulls into the shared breath over two breaths, a bloom at each crest, and glints kindle from the shared seed: on Devices, the same frames on both.', still: 'Steady, lit; no glints.', header: 'no: glints at that size are noise; the header stays still', L: 9000,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), lock = rm ? 1 : easeIO((t - 1500) / 5200);
+      const φ = (TAU * t) / (3200 + (2600 - 3200) * lock), b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
+      markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55 + 0.45 * lock, b), rm ? null : bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, crestQ(φ, 2600), false, 0.6 * lock)], light: rm ? [] : glints(M.sx, M.sy, M.sr, t, lock ** 2) });
+    } },
+  { key: 'Dividing', state: 'divide, soak, settle', text: 'A device that was joined leaves: the sun divides, sharing its gold; the other\'s share drifts toward its edge and soaks away, and what remains settles back, round, into the sun\'s exact place.', still: 'The share fades in place.', header: 'no: a 1 px share is lost; Devices shows it', L: 6400,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), r2 = M.sr * 0.55, R1 = Math.sqrt(M.sr * M.sr + r2 * r2);
+      const d = rm ? 1 : easeIO((t - 800) / 1400), dry = clamp((t - 2000) / 1500), set = rm ? clamp((t - 2000) / 1500) : easeIO((t - 2400) / 1200);
+      const r1 = R1 + (M.sr - R1) * set, a = 0.6 + Math.PI * 0.12;
+      const ox = Math.cos(a) * M.sr * 2.6 * d, oy = -Math.sin(a) * M.sr * 2.6 * d * 0.4;
+      const part = rm ? (t < 2000 ? [] : [drop(ink, M.sx + M.sr * 1.4, M.sy, r2, { c: ink.sun, warm: 0.6, weight: 1 - dry })]) : [drop(ink, M.sx + ox, M.sy + oy, r2, { c: ink.sun, warm: 0.6, weight: (1 - dry) * (t < 800 ? 0 : 1) })];
+      markPaint(g, w, h, ink, M, { sunR: (t < 800 && !rm) || (rm && t < 2000) ? R1 / M.sr : r1 / M.sr, ink: part, under: [sunRest(M, T, rm)] });
+    } },
+  { key: 'Could not', state: 'grey, then faint', text: 'Something failed here: the sun greys, its swell stops and its light goes out, and the leaves fall faint. It stays so while the fault lasts; the sentence beside it says why.', still: 'The same: a change in place.', header: 'yes: grey is a change of colour and light, which reads at any size', L: 4600,
+    draw(g, w, h, t, T, ink, rm) {
+      const M = markGeom(w, h), e = ease((t - 1000) / 900), b = 0.5 + (swellOf(T, 3200, rm) - 0.5) * (1 - e);
+      markPaint(g, w, h, ink, M, { grey: e, leafA: 1 - 0.6 * e, leafGrey: 0.5 * e, sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55 * (1 - e), b, e)] });
+    } },
+];
+
+// ================================================================ the settings: motion follows the system's setting
+const page = { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => { page.reduced = e.matches; });
+
+// ================================================================ the material: Gilded glow, the brand's own colours (guide.html, Materials)
+const GILDED = {
+  day:   { ground: '#fbf9f4', ink: '#2b3527', gold: '#b88a35', dot: '#bf861a', glow: '#efc65a', lost: '#6d7364', shade: '#2b3527', glowA: 0.55, shadeA: 0.22, add: false },
+  night: { ground: '#1d241b', ink: '#f3eee4', gold: '#dcb05a', dot: '#f2c45e', glow: '#fbe3a4', lost: '#a9b09d', shade: '#050704', glowA: 0.5, shadeA: 0.8, add: true },
+  // the mark's own colours (styles.css --leafL, --leafR, --gilded)
+  mark: { day: { leafL: '#3f533a', leafR: '#7a8f63', sun: '#d6a64b' }, night: { leafL: '#f3eee4', leafR: '#b5c391', sun: '#d6a64b' } },
+};
+const COLOURS = ['ground', 'ink', 'gold', 'dot', 'glow', 'lost', 'shade'];
+function material(theme) {
+  const p = GILDED[theme], mk = GILDED.mark[theme];
+  const o = { theme, add: p.add, glowA: p.glowA, shadeA: p.shadeA };
+  for (const k of COLOURS) o[k] = hx(p[k]);
+  o.leafL = hx(mk.leafL); o.leafR = hx(mk.leafR); o.sun = hx(mk.sun);
+  return o;
+}
+
+
+// ================================================================ the cards; only what is on screen is drawn
+const demos = [];
+const io = new IntersectionObserver((es) => { for (const e of es) { const d = demos.find((x) => x.cv === e.target); if (d) d.visible = e.isIntersecting; } }, { rootMargin: '80px' });
+function addDemo(cv, spec) { const d = { cv, visible: false, ...spec }; demos.push(d); io.observe(cv); return d; }
+function drawDemo(d, T) {
+  const { g, w, h } = fit(d.cv);
+  if (!g) return;
+  const ink = material(d.theme);
+  const rm = d.rm ?? page.reduced;
+  const t = d.L ? T % d.L : T;
+  d.draw(g, w, h, t, T, ink, rm);
+  if (d.L) {
+    // the rest between takes: the drawing fades to its ground and begins again
+    const veil = Math.max(smooth(d.L - 500, d.L - 60, t), 1 - smooth(0, 200, t));
+    if (veil > 0.002) { g.fillStyle = rgba(ink.ground, veil); g.fillRect(0, 0, w, h); }
+  }
+}
+/** the first sentence of a text: what a card shows; the rest goes under More */
+const firstOf = (t) => (t.match(/^.*?[.!?](?=\s|$)/) || [t])[0];
+const restOf = (t) => t.slice(firstOf(t).length).trim();
+{
+  const box = document.getElementById('markCards');
+  for (const b of MARK_BEHAVIOURS) {
+    const el = document.createElement('article');
+    el.className = 'card';
+    el.innerHTML = `<span class="label">${b.state}</span><h3>${b.key}</h3><div class="pair"><canvas role="img" aria-label="The mark: ${b.key}, by day"></canvas><canvas role="img" aria-label="The mark: ${b.key}, by night"></canvas></div><div class="hdr"><canvas class="hd" role="img" aria-label="At header size, by day"></canvas><canvas class="hd" role="img" aria-label="At header size, by night"></canvas><span class="small muted">At 30 × 22: ${b.header.split(/[:,]/)[0]}</span></div><p>${firstOf(b.text)}</p><details class="more"><summary>More</summary><p>${restOf(b.text)}</p><p class="small muted">Still: ${b.still}</p><p class="small muted">At 30 × 22: ${b.header}.</p></details>`;
+    box.append(el);
+    const [cd, cn, hd, hn] = el.querySelectorAll('canvas');
+    addDemo(cd, { ...b, theme: 'day' });
+    addDemo(cn, { ...b, theme: 'night' });
+    addDemo(hd, { ...b, theme: 'day' });
+    addDemo(hn, { ...b, theme: 'night' });
+  }
+}
+function frame(now) {
+  for (const d of demos) if (d.visible) drawDemo(d, now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// for a check: every card at one time, synchronously
+window.inkMark = { drawAll(T) { for (const d of demos) drawDemo(d, T); }, page, demos };
+</script>
 </body>
 </html>

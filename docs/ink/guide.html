@@ -192,9 +192,8 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><a href="#access"><span>9</span>Accessibility</a></li>
     <li><a href="#library"><span>10</span>Toward a library</a></li>
     <li><a href="#across"><span>11</span>Across Bell &amp; Silence</a></li>
-    <li><a href="#mark"><span>12</span>The mark, alive</a></li>
-    <li><a href="#landscape"><span>13</span>The landscape</a></li>
-    <li><a href="#open"><span>14</span>Open</a></li>
+    <li><a href="#landscape"><span>12</span>The landscape</a></li>
+    <li><a href="#open"><span>13</span>Open</a></li>
     <li><a class="sub" href="#check">Language check</a></li>
   </ol></nav>
 </dialog>
@@ -419,7 +418,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <p><b>Moving.</b> A part never drifts by itself. An eye inside a drop that leans is carried by the lean: one verb, on the drop. A part's place may move with the clock when the period mirrors something real: the moon on its arc with the night, a planet with its year. That is not a new verb, and a countdown is not one either: it is a measured amount, a stroke full to the time left.</p>
   <p><b>Streams.</b> A thing's one number (on screen “No. 4127”, never “seed”) makes all of it. Each part draws from its own stream, named by the address it was born at: <i>No. 4127 › stem › leaf 3 › veins</i>. The address starts from the number and is fixed at birth, so a part that later settles into another whole keeps its stream and its shape.</p>
   <p><b>Parts nothing refers to.</b> Veins, bark lines, lichen: parts the app never names, presses or ends a line on. One might call them paint, but that is a reading, not a word: they are parts like any other, with addresses, and carry no meaning. They are ink only, drawn from their stream or from data (meridians come from anatomy, not chance). When the app starts referring to one, nothing about it changes but that.</p>
-  <p><b>A whole's look.</b> A drop, a closed stroke, or nothing (a whole that is not drawn, such as the parts of a root web). Whether its inside shows is the size rule: small on screen it reads as one drop; large enough, its parts show. The mark at 30 × 22 px was the first case.</p>
+  <p><b>A whole's look.</b> A drop, a closed stroke, or nothing (a whole that is not drawn, such as the parts of a root web). Whether its inside shows is the size rule: small on screen it reads as one drop; large enough, its parts show. The mark at 30 × 22 px was the first case (<a href="bell-and-silence.html#mark">the mark</a>).</p>
   <p><b>Pressing a part.</b> <a href="#button-rule">The button rule</a> (section 7) applies; a dialect may forbid it.</p>
   </details>
 
@@ -526,7 +525,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
       <tr><td></td><td>Laptop, 992 px at 2×</td><td></td><td>0.30 ms</td><td>1.41 ms</td><td></td></tr>
       <tr><td>One space: the ring</td><td>Phone</td><td>0.08 ms</td><td>0.08 ms</td><td>0.15 ms</td><td>0.4 to 1 ms</td></tr>
       <tr><td></td><td>Laptop</td><td></td><td>0.09 ms</td><td>0.12 ms</td><td></td></tr>
-      <tr><td>Rolling hills (section 13)</td><td>Phone, 16 : 9</td><td>live, about 0.1 ms</td><td>0.09 ms</td><td>0.31 ms</td><td>1 to 3 ms</td></tr>
+      <tr><td>Rolling hills (section 12)</td><td>Phone, 16 : 9</td><td>live, about 0.1 ms</td><td>0.09 ms</td><td>0.31 ms</td><td>1 to 3 ms</td></tr>
       <tr><td></td><td>Laptop, 16 : 9</td><td></td><td>0.10 ms</td><td>0.48 ms</td><td></td></tr>
     </tbody>
   </table></div>
@@ -627,7 +626,7 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   </details>
 
   <!-- ======================================================== 11 -->
-  <p class="small muted" style="margin-top:88px">Sections 11 to 13 are worked examples from the first app, Bell &amp; Silence. Its stricter rules are on <a href="bell-and-silence.html">their own page</a>.</p>
+  <p class="small muted" style="margin-top:88px">Sections 11 and 12 are worked examples from the first app, Bell &amp; Silence. Its stricter rules, and its mark, alive, are on <a href="bell-and-silence.html">their own page</a>.</p>
   <h2 id="across" style="margin-top:20px"><span class="n">11</span>Across Bell &amp; Silence</h2>
   <p>The app already draws close to this language in several places, each written separately.</p>
   <div class="tiles" id="acrossTiles"></div>
@@ -696,30 +695,10 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   </div>
   </details>
 
-  <!-- ======================================================== 12 -->
-  <h2 id="mark"><span class="n">12</span>The mark, alive</h2>
-  <p>The mark is Bell &amp; Silence's brand: two leaves and a gilded sun. It is one of that app's indicators. Alive, it uses the same verbs as everything else.</p>
-  <p>The sun is a drop of gold ink. Each leaf is a stroke of field ink. The leaves rest after the launch: they move only to open at launch and to fall faint when something could not be done.</p>
-  <div class="cards" id="markCards"></div>
-  <details class="more"><summary>More</summary>
-  <p>The mark (src/mark.ts: two leaves and the gilded sun above them, in a 100 × 72 box) is the favicon, every app icon, Home's header (30 × 22 px),
-  the practice glyph and the centre of the QR code. In the language its parts already have their kinds: the sun is a drop of gold ink that gives
-  light; each leaf is field ink too, a stroke along its midrib with the leaf's profile (below), so it has mass, takes the theme's ink and merges like any drop at its depth. The two leaves and the sun are at three depths, the outer leaf nearest and the sun behind, so they overlap and never run together, and the sun's light shows round the leaves' edges. So it can do what drops do, and only that. Each behaviour below is one of the sentences of
-  section 4 at the mark's scale, with no new verb. The sun is a full drop: it can gather, divide, swell, bloom, send and receive (by sound and by network), wait (leaning toward the answer), entrain and glint, grey and soak, and settle. Day and Night side by side, gentle, at the mark's scale, with the mark at Home's header size (30 × 22 px) beneath; the bar's material applies (Gilded glow is the brand's own colours).</p>
-  <p><b>What reads at 30 × 22 px.</b> The sun is about 3 px across there. Light reads (a bloom, a wave, a ring, grey); shape does not (a swell, a lean, glints, a stroke). So the header uses launch, a bell's bloom and wave, a strike's flash, a network ring faintly, the bloom of an answer, and grey. Waiting's lean, entrain, glints, dividing and listening belong on larger surfaces: Devices, the join, the launch at full size.</p>
-  <h3>Where it would live</h3>
-  <ul>
-    <li><b>Launch:</b> the leaves opening and the gathering, once, as the app opens, ending on the still mark. A native splash screen is a still image, so the splash is the still mark and the page takes over with the launch's last frames, which end a hair from that image.</li>
-    <li><b>Home's header:</b> still, except for what reads at 30 × 22 px (above): its sun blooms and sends its wave when a bell rings on Home, and greys when something could not be done.</li>
-    <li><b>The join and Devices:</b> the sun leans toward the answer while it is due, and blooms when it lands; at that size the lean reads.</li>
-    <li><b>Devices:</b> this device's drop is a plain drop, not the mark's sun, so the brand's sun keeps one meaning.</li>
-    <li><b>Notifications, the Live Activity, the watch:</b> still images. They keep the still mark.</li>
-  </ul>
-  <p><b>The still mark.</b> An icon cannot move, so the still mark is the resting frame, with no light. The icon and splash keep src/mark.ts's paths. The ink's resting leaves are a little narrower, with softer tips, so the launch ends a hair from the icon.</p>
-  </details>
+  <p class="small muted">The Bell &amp; Silence mark lives in <a href="bell-and-silence.html#mark">Bell &amp; Silence's rules</a>.</p>
 
-  <!-- ======================================================== 13 -->
-  <h2 id="landscape"><span class="n">13</span>The landscape</h2>
+  <!-- ======================================================== 12 -->
+  <h2 id="landscape"><span class="n">12</span>The landscape</h2>
   <p>The default scene, said in the language. Nothing moves unless something real does: the clock, the breath, a bell.</p>
   <figure class="landfig"><canvas id="land" role="img" aria-label="The landscape"></canvas></figure>
   <div class="scrub">
@@ -749,8 +728,8 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   <p><b>Reduced motion.</b> Nothing travels: the sun and moon hold their place for the circle and step between places as a cross-fade; the hills hold their middle; a bell is a bloom in place; glints stop.</p>
   </details>
 
-  <!-- ======================================================== 14 -->
-  <h2 id="open"><span class="n">14</span>Open</h2>
+  <!-- ======================================================== 13 -->
+  <h2 id="open"><span class="n">13</span>Open</h2>
   <p>orin's reviews are answered in place. A few questions remain.</p>
   <details class="more"><summary>Settled</summary>
   <ul class="check">
@@ -783,7 +762,7 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   <details class="more"><summary>The check in full</summary>
   <ul class="check">
     <li><b>Words added.</b> <b>indicator</b> (ink the app refers to); <b>whole</b> (what a part is placed on); <b>line</b> (a named stroke, not a kind); <b>zoom</b> (the one camera move). Widened: <b>place</b> (measured on any thing, ending at the scene or the layout); <b>send</b> (by one route more: along a line). The name of the language is in the title and one sentence only.</li>
-    <li><b>Words removed or fixed.</b> mark now means only Bell &amp; Silence's brand; the ink it also named is an indicator, and the ensō's marks are dots. part is a noun only (as a verb it is divide; “part of it” is “some of its ink”). “Between places” is “between rooms”. Turn-taking is call and response, so turn keeps its one job. A device's drop, never its light. Not added: edge, membrane, paint, enter and leave for the viewer, address as the way back, cut, orbit, a wider turn, lean on a part, a line of light.</li>
+    <li><b>Words removed or fixed.</b> mark now means only Bell &amp; Silence's brand, which is drawn alive in <a href="bell-and-silence.html#mark">Bell &amp; Silence's rules</a>; the ink it also named is an indicator, and the ensō's marks are dots. part is a noun only (as a verb it is divide; “part of it” is “some of its ink”). “Between places” is “between rooms”. Turn-taking is call and response, so turn keeps its one job. A device's drop, never its light. Not added: edge, membrane, paint, enter and leave for the viewer, address as the way back, cut, orbit, a wider turn, lean on a part, a line of light.</li>
     <li><b>Kinds.</b> Still two: ink (drop, stroke, given outline) and light, shade being light's sign. Drop, stroke and given outline can each be a whole, a part, a line's end, a place for a button, and zoomed into. Light can be a part only: it has no outline, so it holds nothing, and as an event it is never referred to.</li>
     <li><b>Kernel.</b> The sixteen verbs and six primitives, unchanged, plus one rule (a place is measured on a thing; what is placed on another is its part) and three small ones: the size rule for every thing, two roots for places, and a stream fixed at birth. Inside, on, around, a part nothing refers to, and tension are readings.</li>
     <li><b>Second paths checked.</b> A line's direction shows while it is laid, at its growing end; a cord adds a direction that stays visible and one-way sends, and its thick end must be its growing end. Known-ness is weight; a line's mass means nothing. A countdown is a measured amount, not an orbit. An eye rides its whole's lean. A press is a button, wherever it sits. The verb table alone says which verb applies to which kind.</li>
@@ -1165,11 +1144,6 @@ function unrollInk(G, ink, cx, cy, head, trail, rho, laid, o = {}) {
   const rem = Math.max(0, G.rf * G.rf - used);
   if (rem > 0.01) src.push(drop(ink, cx + Math.cos(head) * rho, cy + Math.sin(head) * rho, Math.sqrt(rem), { warm: o.warm ?? 1, weight: o.weight ?? 1, c: o.drop }));
   return src;
-}
-/** a stroke's ink scaled to a mass Q (the mark's sun unrolls into a stroke of its own gold, no more) */
-function inkScaled(G, Q) {
-  const Qs = G.samples.reduce((t, s) => t + s.q, 0), Qd = G.dots.reduce((t, d) => t + d.q, 0), f = Math.max(0, Q - Qd) / Qs;
-  return { ...G, samples: G.samples.map((s) => ({ ...s, q: s.q * f })), rf: Math.sqrt(Q) };
 }
 /** gather by surface tension: the stroke beads toward its drops while the ring flows in; one field, so every meeting merges.
  *  o.a: the stroke's weight when it was drawn as field ink (unrolled), so the gather starts from exactly that frame */
@@ -1825,146 +1799,6 @@ const LEAF_PROF = (len) => (s) => 0.912 * len * s * (1 - s) * Math.min(1, s / 0.
 const PETAL_PROF = (len) => (s) => 0.5 * len * s ** 1.5 * Math.sqrt(Math.max(0, 1 - s ** 4));
 const STEM_PROF = (wd) => (s) => wd * (1 - 0.55 * s);
 
-// ================================================================ the mark (src/mark.ts), alive: its sun a drop of gold ink, its leaves field ink along their midribs
-// the leaves, in the mark's units (src/mark.ts's two lenses): base, heading, length and which way each curls
-// and each its depth: the left leaf is the outer one of the bud, so a little in front; the sun hangs behind them both
-const MARK_LEAVES = [{ x: 47, y: 68, th: Math.atan2(-46, -41), len: Math.hypot(41, 46), side: 1, c: 'leafL', z: -0.05 }, { x: 53, y: 68, th: Math.atan2(-46, 41), len: Math.hypot(41, 46), side: -1, c: 'leafR', z: 0.05 }];
-const MARK_SUN_Z = 0.5;
-const MARK_LEAF_N = 24;
-/** the mark in a w × h box: o = { sunR, sunW (weight), grey, leafA, leafGrey, leaves: [drops, in place of the resting leaves], ink: [extra drops], under, light, strokes, sun: false } */
-function markGeom(w, h) {
-  const f = w < 80 ? 1 : 0.56; // at header size the mark fills its box, as the header's svg does
-  const k = Math.min((w * f) / 100, (h * f) / 72), x0 = (w - 100 * k) / 2, y0 = (h - 72 * k) / 2 + (f < 1 ? h * 0.04 : 0);
-  return { k, x0, y0, sx: x0 + 50 * k, sy: y0 + 11 * k, sr: 9.5 * k, P: (x, y) => [x0 + x * k, y0 + y * k] };
-}
-/** the leaves, ts[i] ms after each began to open (0: the bud; Infinity: at rest), in the box's pixels.
- *  The left leaf is the outer one of the bud: looser in its coil, and first to open */
-function markLeaves(M, ink, ts = [Infinity, Infinity], o = {}) {
-  const out = [];
-  MARK_LEAVES.forEach((L, i) => {
-    const [x, y] = M.P(L.x, L.y), len = L.len * M.k, c = mix(ink[L.c], ink.lost, o.grey ?? 0);
-    out.push(...openLeaf(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1, grow: o.grow, z: L.z }));
-  });
-  return out;
-}
-const mlRest = new Map();
-function markPaint(g, w, h, ink, M, o) {
-  // depth: what is not a leaf (the sun, what gathers into it or leaves it, and its light) is at the sun's
-  const atSun = (x) => (x && x.z === undefined ? { ...x, z: MARK_SUN_Z } : x);
-  const src = [...(o.leaves || []), ...(o.ink || []).map(atSun)];
-  let inkBase = null;
-  if (!o.leaves) {
-    // the leaves at rest: their drops do not move, so the field they make is summed once per box and colour, and reused
-    const cl = mix(ink.leafL, ink.lost, o.leafGrey ?? 0), cr = mix(ink.leafR, ink.lost, o.leafGrey ?? 0), a = o.leafA ?? 1;
-    const rest = () => markLeaves(M, { leafL: cl, leafR: cr, lost: cl, ink: ink.ink }, OPEN, { a });
-    if (o.leafGrey || (o.leafA ?? 1) !== 1) src.push(...rest()); // changing (drying): summed each frame
-    else inkBase = (x0, y0, S, n) => {
-      const key = `${w}x${h},${n},${cl},${cr},${ink.ground}`;
-      if (!mlRest.has(key)) { if (mlRest.size > 48) mlRest.clear(); const r = rest(); mlRest.set(key, MARK_LEAVES.map((L) => fieldLayer(r.filter((b) => b.z === L.z), x0, y0, S, n, L.z))); }
-      return mlRest.get(key);
-    };
-  }
-  if (o.sun !== false) src.push(drop(ink, M.sx, M.sy, M.sr * (o.sunR ?? 1), { c: ink.sun, warm: 1, weight: o.sunW ?? 1, grey: o.grey ?? 0, z: MARK_SUN_Z }));
-  paint(g, whole(w, h), ink, { under: (o.under || []).map(atSun), strokes: o.strokes || [], ink: src, inkBase, light: o.light || [], draw: o.draw || [] });
-}
-// the sun waiting: from 0.4 s; the other side sends at 6.4 s; its answer lands at 7.4 s
-const MARK_LISTEN = { ch: 11, start: 0, done: 1300, land: 1600, toward: Math.PI };
-const mlCache = new Map();
-const MARK_WAIT = { ch: 7, start: 400, done: 6400, land: 7400, toward: -Math.PI / 4 };
-const sunRest = (M, T, rm) => litLight(M.sx, M.sy, M.sr, 0.55, swellOf(T, 3200, rm));
-// header: what reads at Home's 30 × 22 px ('yes', 'faint' or 'no'), and why
-const MARK_BEHAVIOURS = [
-  { key: 'Launching', state: 'lay, divide along a curl; the sun: gather, warm', text: 'As the app opens, a small bud grows where the leaves meet: the two young leaves, each rolled round its midrib, one inside the other. The outer leaf opens first, still growing. It peels away from the stem at its base, and its blade unrolls sideways, widening; its tip stays curled longest. The inner leaf follows. Then four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark, and the leaves rest.', still: 'The bud fades as the leaves fade in, in place; then the sun.', header: 'yes, as a whole: a dark bud that widens into the two leaves', L: 5200,
-    draw(g, w, h, t, T, ink, rm) {
-      // the bud grows where the leaves meet (the young leaves, rolled), then they unroll out of it while they finish growing
-      const M = markGeom(w, h), lay = 1, grow = 0.12 + 0.88 * ease((t - 150) / 1700);
-      if (rm) {
-        const f = smooth(700, 1400, t), a = ease((t - 1500) / 700);
-        const leaves = [...markLeaves(M, ink, [0, 0], { a: smooth(0, 500, t) * (1 - f), grow: 0.4 }), ...markLeaves(M, ink, [Infinity, Infinity], { a: f })];
-        return markPaint(g, w, h, ink, M, { leaves, sunW: a, under: [litLight(M.sx, M.sy, M.sr, 0.55 * a)] });
-      }
-      const t0 = 650, u = [t - t0, t - t0 - PLANT.inner];
-      const m = clamp((t - 1500) / 1600), k = ease((t - 3100) / 800);
-      const extra = [];
-      if (m < 1) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + Math.PI / 4 + (i * TAU) / 4 + 0.35 * Math.PI * easeIO(m); const rho = 24 * M.k * (1 - easeIO(m)); extra.push(drop(ink, M.sx + Math.cos(a) * rho, M.sy + Math.sin(a) * rho, M.sr / 2, { c: ink.sun, warm: 0.6, weight: ease((t - 1300) / 300) })); }
-      markPaint(g, w, h, ink, M, { leaves: markLeaves(M, ink, u, { a: lay, grow }), sun: m >= 1, ink: extra, under: [litLight(M.sx, M.sy, M.sr, 0.55 * k, 0.5), bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, (t - 3100) / 1400, false, 0.7)] });
-    } },
-  { key: 'Resting', state: 'swell', text: 'Nothing running: the sun swells slowly, 4 % over 3.2 s, with a little light. The leaves rest: no sway, no breeze.', still: 'Still, at the middle of its swell.', header: 'no: 4 % of a 3 px sun is a tenth of a pixel; the header is still', L: 0,
-    draw(g, w, h, t, T, ink, rm) { const M = markGeom(w, h), b = swellOf(T, 3200, rm); markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55, b)] }); } },
-  { key: 'A bell rings', state: 'bloom, send by sound', text: 'A bell strikes: the sun blooms and a wave leaves it, as the sun and moon answer a bell in the scenes. One strike, one wave.', still: 'The sun brightens and fades in place.', header: 'yes: the header\'s main word', L: 3600,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), U = M.sr * 40;
-      markPaint(g, w, h, ink, M, { under: [sunRest(M, T, rm), bloomLight(M.sx, M.sy, M.sr, M.sr * 4, (t - 500) / 1100, rm), waveLight(M.sx, M.sy, U, (t - 500) / 1100, rm)] });
-    } },
-  { key: 'A strike heard', state: 'receive by sound, confirm', text: 'Listening, a strike is read: a spark comes in from the side the sound came from and closes on the sun, which flashes toward light and keeps a little of it.', still: 'The sun brightens in place.', header: 'faint: the flash reads, the spark does not', L: 3000,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), rd = t - 900, fl = rm ? 0 : 0.5 * (1 - ease(rd / 400)) * (rd >= 0 ? 1 : 0);
-      markPaint(g, w, h, ink, M, { sunW: 1, ink: [], under: [sunRest(M, T, rm), rd >= 0 ? { x: M.sx, y: M.sy, r: M.sr * 2.6, a: (rm ? Math.sin(Math.PI * clamp(rd / 1200)) : 0.7 * (1 - ease(rd / 1400))) } : null],
-        light: rm ? [] : spark(-M.sr, M.sy, M.sx, M.sy, (t - 600) / 300, M.sr * 0.6), sun: true, grey: 0, sunR: 1 + 0.06 * fl });
-    } },
-  { key: 'Listening', state: 'lean; divide along a path, turn; gather', text: 'The microphone is open. The sun leans toward the room; at the carrier bell it blooms, and its own gold is drawn out by a brush into a small stroke where it sat, turning once a phrase. The phrase understood, it gathers back to round, the exact inverse. There is no second stroke round the sun: the sun is the ink that listens.', still: 'The sun fades out as its stroke fades in, in place, and back.', header: 'no: a 3 px sun drawn out is a smudge; Home shows listening in words', L: 9000,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), R = M.sr * 1.5, cw = MARK_LISTEN, ω = TAU / 3500, tu = 2200, tb = 6400;
-      const key = R.toFixed(2);
-      if (!mlCache.has(key)) mlCache.set(key, inkScaled(inkOf(R, -Math.PI / 2 + TRAIL, TRAIL, [], 1), M.sr * M.sr));
-      const G = mlCache.get(key), o = { c: ink.sun, a: 0.9, w: 0.3, drop: ink.sun };
-      const under = [bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - cw.land) / 1100, rm, 0.6)], src = [], draw = [];
-      if (t < tu - 400) {
-        const hand = answerHand(cw, t);
-        if (hand > 0) src.push(drop(ink, M.sx, M.sy, M.sr, { c: ink.sun, warm: 1, weight: hand }));
-        if (hand < 1) draw.push((g) => drawWaiting(g, cw, t, M.sx, M.sy, M.sr, M.sr, ink, rm, 1 - hand, { c: ink.sun }));
-      } else if (rm) {
-        const x = clamp((t - tu) / 600) * (1 - clamp((t - tb) / 600));
-        src.push(drop(ink, M.sx, M.sy, M.sr, { c: ink.sun, warm: 1, weight: 1 - x }), ...unrollInk(G, ink, M.sx, M.sy, -Math.PI / 2 + TRAIL, TRAIL, R, 0, { ...o, a: 0.9 * x, weight: x }));
-      } else {
-        // out: the drop to the path, then drawn out behind the head; back: the tail drawn into the head, the drop home (the inverse)
-        const head = -Math.PI / 2 + ω * Math.max(0, t - tu);
-        const back = clamp((t - tb) / 1400), trail = Math.min(TRAIL, head + Math.PI / 2) * (1 - easeIO(back));
-        const rho = R * easeIO((t - tu + 400) / 400) * (1 - easeIO((t - tb - 1400) / 500));
-        src.push(...unrollInk(G, ink, M.sx, M.sy, head, trail, rho, 0, o));
-      }
-      markPaint(g, w, h, ink, M, { sun: false, ink: src, under: [litLight(M.sx, M.sy, M.sr, 0.35, 0.5), ...under], draw });
-    } },
-  { key: 'Sending', state: 'send by network', text: 'The app sends over the network (a sync, a join\'s reply): a ring leaves the sun and runs out past every edge. The leaves let it pass.', still: 'The edges brighten and fade.', header: 'faint: one soft ring', L: 3200,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), B = whole(w, h), U = Math.min(w, h);
-      markPaint(g, w, h, ink, M, { under: [sunRest(M, T, rm), bloomLight(M.sx, M.sy, M.sr, M.sr * 2.5, (t - 700) / 1100, rm, 0.6)], light: [netLight(M.sx, M.sy, M.sr * 1.2, (t - 700) / 750, true, B, U, rm, 0.8)] });
-    } },
-  { key: 'Receiving', state: 'receive by network, bloom', text: 'An answer arrives over the network: light closes in from every edge onto the sun, which blooms as it lands.', still: 'The edges brighten, then the sun.', header: 'faint: the bloom as it lands', L: 3200,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), B = whole(w, h), U = Math.min(w, h);
-      markPaint(g, w, h, ink, M, { under: [sunRest(M, T, rm), bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - 1350) / 1100, rm)], light: [netLight(M.sx, M.sy, M.sr * 1.1, (t - 700) / 650, false, B, U, rm, 0.8)] });
-    } },
-  { key: 'Waiting', state: 'lean, swell; then receive, bloom, settle', text: 'Sent, and waiting for the answer: the sun leans toward where it will come from, more as it nears, the lean taken from its own gold, and swells at the waiting tempo. Light closes in: it leans in; it lands; the sun blooms and settles round into its exact place.', still: 'No motion; the sun slowly brightens, then settles into its light.', header: 'faint: a 3 px sun cannot show a lean, but its slow brightening and the answer\'s bloom read; the rest is for Devices and the join', L: 10000,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), B = whole(w, h), U = Math.min(w, h), cw = MARK_WAIT;
-      const hand = answerHand(cw, t), bl = bloomLight(M.sx, M.sy, M.sr, M.sr * 3, (t - cw.land) / 1100, rm, 0.6);
-      markPaint(g, w, h, ink, M, { sunW: hand, under: [litLight(M.sx, M.sy, M.sr, 0.55 * hand, 0.5), bl],
-        draw: [(g) => drawWaiting(g, cw, t, M.sx, M.sy, M.sr, M.sr, ink, rm, 1 - hand, { c: ink.sun })],
-        light: [netLight(M.sx, M.sy, M.sr * 1.1, (t - cw.land + 650) / 650, false, B, U, rm, 0.7)] });
-    } },
-  { key: 'Joined', state: 'entrain, glint', text: 'This device becomes one with another: the sun\'s swell pulls into the shared breath over two breaths, a bloom at each crest, and glints kindle from the shared seed: on Devices, the same frames on both.', still: 'Steady, lit; no glints.', header: 'no: glints at that size are noise; the header stays still', L: 9000,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), lock = rm ? 1 : easeIO((t - 1500) / 5200);
-      const φ = (TAU * t) / (3200 + (2600 - 3200) * lock), b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
-      markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55 + 0.45 * lock, b), rm ? null : bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, crestQ(φ, 2600), false, 0.6 * lock)], light: rm ? [] : glints(M.sx, M.sy, M.sr, t, lock ** 2) });
-    } },
-  { key: 'Dividing', state: 'divide, soak, settle', text: 'A device that was joined leaves: the sun divides, sharing its gold; the other\'s share drifts toward its edge and soaks away, and what remains settles back, round, into the sun\'s exact place.', still: 'The share fades in place.', header: 'no: a 1 px share is lost; Devices shows it', L: 6400,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), r2 = M.sr * 0.55, R1 = Math.sqrt(M.sr * M.sr + r2 * r2);
-      const d = rm ? 1 : easeIO((t - 800) / 1400), dry = clamp((t - 2000) / 1500), set = rm ? clamp((t - 2000) / 1500) : easeIO((t - 2400) / 1200);
-      const r1 = R1 + (M.sr - R1) * set, a = 0.6 + Math.PI * 0.12;
-      const ox = Math.cos(a) * M.sr * 2.6 * d, oy = -Math.sin(a) * M.sr * 2.6 * d * 0.4;
-      const part = rm ? (t < 2000 ? [] : [drop(ink, M.sx + M.sr * 1.4, M.sy, r2, { c: ink.sun, warm: 0.6, weight: 1 - dry })]) : [drop(ink, M.sx + ox, M.sy + oy, r2, { c: ink.sun, warm: 0.6, weight: (1 - dry) * (t < 800 ? 0 : 1) })];
-      markPaint(g, w, h, ink, M, { sunR: (t < 800 && !rm) || (rm && t < 2000) ? R1 / M.sr : r1 / M.sr, ink: part, under: [sunRest(M, T, rm)] });
-    } },
-  { key: 'Could not', state: 'grey, then faint', text: 'Something failed here: the sun greys, its swell stops and its light goes out, and the leaves fall faint. It stays so while the fault lasts; the sentence beside it says why.', still: 'The same: a change in place.', header: 'yes: grey is a change of colour and light, which reads at any size', L: 4600,
-    draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), e = ease((t - 1000) / 900), b = 0.5 + (swellOf(T, 3200, rm) - 0.5) * (1 - e);
-      markPaint(g, w, h, ink, M, { grey: e, leafA: 1 - 0.6 * e, leafGrey: 0.5 * e, sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55 * (1 - e), b, e)] });
-    } },
-];
-
 // ================================================================ the plant forms: six forms and no new verb. Plants grow (lay at the growing end, and unfurl); they never gather
 const SOIL = 0.86;
 /** the stem: a stroke laid upward from the soil, with a gentle lean; upto (0..1) is how far it has been laid */
@@ -2135,20 +1969,6 @@ for (const id of ['stripC', 'stripG']) {
 {
   const box = document.getElementById('plantTiles');
   for (const p of PLANT_FORMS) tile(box, p.key, `${p.form[0].toUpperCase()}${p.form.slice(1)}.`, `${p.text} <span class="on">Still: ${p.still}</span>`, p, `A ${p.key}: ${p.form}`);
-}
-{
-  const box = document.getElementById('markCards');
-  for (const b of MARK_BEHAVIOURS) {
-    const el = document.createElement('article');
-    el.className = 'card';
-    el.innerHTML = `<span class="label">${b.state}</span><h3>${b.key}</h3><div class="pair"><canvas role="img" aria-label="The mark: ${b.key}, by day"></canvas><canvas role="img" aria-label="The mark: ${b.key}, by night"></canvas></div><div class="hdr"><canvas class="hd" role="img" aria-label="At header size, by day"></canvas><canvas class="hd" role="img" aria-label="At header size, by night"></canvas><span class="small muted">At 30 × 22: ${b.header.split(/[:,]/)[0]}</span></div><p>${firstOf(b.text)}</p><details class="more"><summary>More</summary><p>${restOf(b.text)}</p><p class="small muted">Still: ${b.still}</p><p class="small muted">At 30 × 22: ${b.header}.</p></details>`;
-    box.append(el);
-    const [cd, cn, hd, hn] = el.querySelectorAll('canvas');
-    addDemo(cd, { ...b, theme: 'day' });
-    addDemo(cn, { ...b, theme: 'night' });
-    addDemo(hd, { ...b, theme: 'day' });
-    addDemo(hn, { ...b, theme: 'night' });
-  }
 }
 
 // ================================================================ contrast, computed from the materials
