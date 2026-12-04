@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Human Form Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -30,7 +31,7 @@ h2{font-size:24px;margin:28px 0 8px}
 .lede{color:var(--muted);margin:4px 0 14px;max-width:62ch}
 .small{font-size:13px}.muted{color:var(--muted)}
 .explorer{display:grid;gap:16px;grid-template-columns:1fr}
-@media (min-width:980px){.explorer{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);align-items:start}}
+@media (min-width:980px){.explorer{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);align-items:start}.explorer>div:first-child{position:sticky;top:8px}}
 .stage{position:relative;width:100%;aspect-ratio:4/5;max-height:82vh;border-radius:14px;overflow:hidden;background:var(--soft);outline:none}
 .stage:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -38,10 +39,12 @@ h2{font-size:24px;margin:28px 0 8px}
 #cvUi.dragging{cursor:grabbing}
 .hud{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);pointer-events:none;font-variant-numeric:tabular-nums}
 .hud span{background:color-mix(in srgb,var(--bg) 72%,transparent);padding:1px 7px;border-radius:9px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none}
 .controls{display:grid;gap:12px}
 .group{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .group>.lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
 .group>.lab i{text-transform:none;letter-spacing:0;font-style:italic;font-family:var(--serif);font-size:14px}
+.sub{font-size:12px;color:var(--muted);margin:9px 0 5px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button,.btn{font:inherit;font-size:14px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
@@ -49,6 +52,13 @@ h2{font-size:24px;margin:28px 0 8px}
 .row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}
 .row label{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
 .say{min-height:1.5em;margin:10px 0 0;font-size:14px;color:var(--muted)}
+.sliders{display:grid;gap:6px 14px;grid-template-columns:1fr}
+@media (min-width:520px){.sliders{grid-template-columns:1fr 1fr}}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:baseline;font-size:14px}
+.sl output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0 0}
+.sl .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
+.sl.off{opacity:.45}
 .breaks{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:18px 0}
 .breaks p{margin:4px 0}
 details{border-top:1px solid var(--line);padding:10px 0}
@@ -65,52 +75,68 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
 <main class="wrap">
   <header>
     <h1>Human Form Explorer</h1>
-    <p class="lede">One body, drawn in ink, that you can turn, pose and mark: phases 1 and 2 of the human-form spec, the form and its material. A design study; nothing here is in the app.</p>
+    <p class="lede">One body, drawn in ink, that you can turn, pose, shape and mark: phases 1 and 2 of the human-form spec, the form and its material. A design study; nothing here is in the app.</p>
   </header>
 
   <section class="explorer" aria-label="The explorer">
     <div>
-      <div class="stage" id="stage" tabindex="0" aria-label="The figure. Drag to turn it, drag a ring to pose it, tap the body to place a field. Arrow keys turn and tilt.">
+      <div class="stage" id="stage" tabindex="0" aria-label="The figure. Drag to turn it, drag a ring to pose it, tap the body to place a field. Arrow keys turn and tilt; plus and minus zoom.">
         <canvas id="cvBg" aria-hidden="true"></canvas>
         <canvas id="cvGl" aria-hidden="true"></canvas>
         <canvas id="cvLight" aria-hidden="true"></canvas>
         <canvas id="cvUi" role="img" aria-label="A human figure in ink"></canvas>
+        <div class="loading" id="loading">Loading the body…</div>
         <div class="hud"><span id="hudView">front</span><span id="hudCost"></span></div>
       </div>
-      <p class="say" id="say" aria-live="polite">Drag the figure to turn it. Drag a ring to pose. Tap the body to place a field.</p>
+      <p class="say" id="say" aria-live="polite">Drag the figure to turn it. Drag a ring to pose. Tap the body to place a field. Pinch or scroll to zoom.</p>
     </div>
 
     <div class="controls" id="controls">
-      <div class="group"><div class="lab">View</div><div class="seg" id="gView"></div></div>
+      <div class="group"><div class="lab">View</div><div class="seg" id="gAngle"></div>
+        <div class="sub">Zoom</div><div class="seg" id="gZoom"></div></div>
       <div class="group"><div class="lab">Style</div><div class="seg" id="gStyle"></div></div>
       <div class="group"><div class="lab">Material <i>a palette, never a word</i></div><div class="seg" id="gMat"></div>
         <div class="row"><div class="seg" id="gTheme"></div><div class="seg" id="gScene"></div></div></div>
       <div class="group"><div class="lab">Overlays</div><div class="seg" id="gOv"></div>
         <div class="row small muted" id="ovNote"></div></div>
       <div class="group"><div class="lab">Pose <i>visual concept, not yoga instruction</i></div><div class="seg" id="gPose"></div>
-        <div class="row"><button class="btn" id="bMirror" type="button">Mirror</button><button class="btn" id="bReset" type="button">Reset</button>
+        <div class="sub">Fingers</div><div class="seg" id="gFingers"></div>
+        <div class="sub">Toes</div><div class="seg" id="gToes"></div>
+        <div class="row"><button class="btn" id="bMirror" type="button">Mirror</button><button class="btn" id="bReset" type="button">Reset pose</button>
           <label><input type="checkbox" id="cPin"> Pin feet to the floor</label><label><input type="checkbox" id="cHandles" checked> Rings</label></div></div>
+      <div class="group"><div class="lab">Flexibility <i>how far the joints go</i></div><div class="seg" id="gFlex"></div>
+        <div class="row small muted" id="flexNote"></div></div>
+      <div class="group"><div class="lab">Body <i id="bodyReadout"></i></div><div class="sliders" id="gBody"></div>
+        <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button></div></div>
     </div>
   </section>
 
   <div class="breaks">
-    <p><b>Where the rendering breaks.</b> Parts that share a joint run together near it, so a forearm folded flat onto its own upper arm loses its edge. Crossed shins are told apart only by depth, so where they cross at almost the same depth the edge between them can waver. Seams between cones show faintly as bands in Soft form and Luminous. A hand resting on a thigh stays distinct, but a hand pressed into the belly shows a hard edge where real flesh would yield. Folding forward squeezes the belly against the thighs with no crease or compression. Joint limits are simple cones and hinges, so some poses a person can do are refused and some a person cannot do are allowed.</p>
+    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated: deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins at the armpit. Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is smoothed away, not designed: very close, in Silhouette, a trace of the old mouth line can show as a faint mark. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade does not move on its own, so arms overhead stop a little short of a real reach. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one.</p>
   </div>
 
-  <p>The body is a skeleton of 19 bones carrying 48 soft volumes. Every frame they are projected straight onto the page and inked: parts that share a joint run together near it, and parts at different depths pass in front of one another without merging, as the ink language asks. Overlays and fields are stored on the bones, never as places on the screen, so they stay on the body as it turns and moves.</p>
+  <p>The body is MakeHuman's open (CC0) human: a real mesh of 13,380 points with a skeleton of 92 bones, down to every joint of the fingers and toes. Each frame the skin follows its bones on the graphics card, then one pass inks it: the surface is abstracted, the anatomy is not. Joints move only as far as a real body does, at the flexibility you choose. Overlays and fields are stored as places on the skin itself, so they stay on the body as it turns, bends and changes shape.</p>
 
   <details>
     <summary>How it's built</summary>
     <ul>
-      <li><b>Skeleton.</b> 19 bones: pelvis, three spine segments (lumbar, lower ribs, chest), neck, head, a shoulder bone, upper arm, forearm and hand per side, and thigh, shin and foot per side. Proportions follow average adult ratios for a 1.70 m figure (shoulders 0.818 of height, knee 0.285, head 1/7.5). A pose is a root place and turn plus one rotation per bone.</li>
-      <li><b>Volumes.</b> 48 round cones (two spheres and the skin between them), each bound to a bone: two to five per part, offset for calf, glutes, chest and the trapezius slope. Wide parts (hips, ribs) are cones laid sideways, so their sides stay flat and their ends round.</li>
-      <li><b>Projection.</b> Orthographic. A sphere-swept volume projects exactly onto a 2D round cone with the same radii, so each frame the CPU turns 96 points and uploads one small table (64 × 8 floats). The depth of each pixel is the cone's surface toward you.</li>
-      <li><b>Ink.</b> One fragment shader reads the table and, per pixel, finds the nearest part and the field of all parts. Smooth union applies only to parts that share a joint, and only near that joint, so an arm by the side never melts into the ribs. Where a nearer part covers a farther one that it does not share a joint with, it gets a hair of contour (or of light, in Silhouette). Styles are settings of the same pass: fill, line, modelling, pooling and inner light.</li>
-      <li><b>Overlays.</b> A point is stored as a bone and a place in that bone's frame, plus its surface direction. It is drawn where the bone has gone, full where it faces you, and faint where the body hides it, by how see-through the style is.</li>
-      <li><b>Posing.</b> Arms and legs use analytic two-bone IK. The elbow and knee are true hinges (0–150°), and the shoulder and hip are cones. The spine and neck bend across four joints by a limited CCD. Dragging an elbow or knee turns the bend's plane and keeps the hand or foot where it is.</li>
-      <li><b>Cost.</b> Measured on a Mac (Apple M2 Max, headless Chrome, a 594 × 667 px body canvas, every overlay on), waiting each frame until the GPU has really finished (a WebGL readPixels and a 1-pixel getImageData on each 2D canvas). A whole frame takes 2.0 ms at the median and 2.7 ms at p95. The CPU's share (pose, projection, overlays and the table upload) is 0.3 ms. With the CPU throttled 4×, a frame takes 5.6 ms at the median and 6.8 ms at p95. The shader pass alone takes 0.5–0.8 ms by GPU timer query. A mid-range phone's GPU is roughly ten times slower and, with resolution capped at 1.5×, draws about 1.4× the pixels, so the estimate is 7–11 ms of shader time a frame: inside 60 fps, but not by much. This is not yet tested on a real phone. The Canvas 2D fallback takes 1.2 ms (4.7 ms throttled). If frames run long while the figure moves, the body redraws at a lower resolution (down to 0.6×), which the soft ink hides. Nothing uses shadow blur or filters. The loop sleeps when nothing moves. The readout under the figure shows the live cost.</li>
-      <li><b>Fallback.</b> Without WebGL2 it draws the same cones with Canvas 2D, far to near. That keeps rotation, posing and overlays but loses the smooth joins and the per-pixel modelling.</li>
+      <li><b>Body.</b> MakeHuman's base mesh (the skin only: helpers, eyes, teeth and eyelashes dropped). Its face is smoothed into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips; inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. The data is one file, <code>body.bin</code> (about 1.5 MB), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
+      <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. Face, jaw, tongue, eye and breast bones and the twist helpers of the upper arm and leg are merged into their parents, leaving 92 bones: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
+      <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Only Wash draws the mesh a second time, to count overlaps.</li>
+      <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
+      <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further, as it does when sitting cross-legged. Typical ranges follow AAOS goniometry norms (see the table below). Two coupled limits: with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit.</li>
+      <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip ring bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb.</li>
+      <li><b>Addresses.</b> A point, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; points and the path are lights above the body.</li>
+      <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
+      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once.</li>
     </ul>
+  </details>
+
+  <details>
+    <summary>Range of motion: the sources and the five settings</summary>
+    <p>Typical adult ranges, in degrees, from the American Academy of Orthopaedic Surgeons' goniometry norms (<i>Joint Motion: Method of Measuring and Recording</i>, AAOS 1965, and Greene &amp; Heckman, <i>The Clinical Measurement of Joint Motion</i>, AAOS 1994), as tabulated in Norkin &amp; White, <i>Measurement of Joint Motion: A Guide to Goniometry</i>. Where sources differ, the AAOS figure is used. The spine's regional totals are split across its joints by me, not by a source. The straight-leg limit on hip flexion (80°) is the usual normal value for a straight-leg raise; hypermobility values follow the thresholds of the Beighton score (elbows and knees past 10° of hyperextension, the little finger bending back past 90°).</p>
+    <div class="tablewrap"><table id="romTable"></table></div>
+    <p class="small muted">The settings scale each joint and each direction differently. Limited: much less in the spine, hips and shoulders, a little less in the knees and elbows. Limber: more in the hips, spine and shoulders. Very flexible: splits (hip extension 60°, abduction 90°, a straight-leg raise to 165°), deep back bends. Hypermobile: elbows, knees, fingers and thumbs bend past straight; the spine and hips go further. These are illustrative profiles, not measurements of any group.</p>
   </details>
 
   <details>
@@ -118,50 +144,54 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
 <pre class="check">Language check
 - Words: Style (Silhouette, Contour, Soft form, Wash, Luminous, Transparent),
   Overlay (Bones, Path, Points, Field), Ring (a pose handle), Pose names, Pin.
-  "Soft form" is the board's word; the spec's yaml also says "sculptural"
-  for it: two words, one meaning. Use the board's. "Field" is the spec's
-  sensation field, drawn as light; "Points" are addresses, drawn as light.
-- Kinds: no new kind. The body is ink (strokes on a skeleton: the spec's
-  "structured ink"); fields, points and the path are light; rings, words and
-  buttons are the interface layer (no depth, never ink). An address is
-  {bone, place in the bone's frame, surface direction}, never screen XY.
-- Kernel: a body part is stroke(path, profile) with the path on a bone and
-  depth a number. Merging only at a shared joint is "ink runs together only
-  at its own depth", narrowed by anatomy: one rule, not a new verb.
-- Second paths: Transparent (a material) against Bones (a map). Resolved by
-  one rule: what is inside shows through by 1 - the style's opacity, so no
-  style draws bones itself. The six styles are presets over five settings;
-  naming them is a second path to those settings (the spec prefers settings).
-- Holes: shade is unused (it means unreachable; experience never borrows it).
-  Gold is unused (it means warm). Rings use the text colour, not gold.
-  No surface (mesh) addresses yet; a point near a joint belongs to one bone.
-  The Board palette is a fifth material: a parameter, not a word.</pre>
-    <p class="small muted">Against the guide: the spec's yaml quotes an older guide. The current one says “ink is what is known” (not “what is”), ink leaves by soaking away (not drying), words go beside the drawing (not “no words”), and adds “light falls on nearer ink” and “the interface is a layer above the scene”. This page follows the current guide: point names appear in the caption, never in the drawing; the rings and readouts sit in the interface layer; and in the hills the low sun's light rims the figure's edges.</p>
+  New: View is two axes, Angle (Front, ¾, Side, Back) and Zoom (Whole, Hands,
+  Feet); an Angle keeps the Zoom. Fingers (Relaxed, Open, Fist, Thumb to
+  finger) and Toes (Relaxed, Lifted, Curled) are rows of Pose, not a second
+  way to pose: a pose is a rotation per bone and a row names a subset.
+  Flexibility (Limited, Typical, Limber, Very flexible, Hypermobile): one
+  word, one table of ranges, used by rings, presets and the rows alike.
+  Body: Height, Musculature, Body fat, Fat distribution, Female ↔ Male, Age,
+  Limbs, Shoulders. "Reset" never stands alone: Reset pose, Reset body.
+  The hash words come from the same tables as the labels.
+- Kinds: no new kind. The body is ink; fields, points and the path are light;
+  rings, words and buttons are the interface layer. An address is
+  {triangle, three weights}: one kind for points, paths and fields.
+- Kernel: a body is a mesh; a pose is a rotation per bone; a limit is per
+  joint and direction; a body parameter is a morph weight.
+- Second paths: fields are drawn in the ink pass (light on the skin, hidden by
+  the body) and points in the overlay (light above it): one kind, two
+  renderers, because a field lies on the skin and a point is a mark.
+  "Hypermobile" was challenged as clinical; kept, as the brief's own word,
+  with a plain caption and no diagnosis.
+- Holes: Fat distribution is dimmed and says so at low body fat. Toes have no
+  rings. Fallback draws no fields on the skin (glows instead).</pre>
+    <p class="small muted">Against the guide: point names appear in the caption, never in the drawing; the rings and readouts sit in the interface layer; and in the hills the low sun's light rims the figure's edges.</p>
   </details>
 
   <details>
     <summary>Where this may be wrong</summary>
     <ul>
-      <li><b>Whether a procedural body can look like a real person.</b> Round cones give believable proportions and silhouettes from a distance and at the board's scale. Up close they read as smooth and tubular: no clavicle, no knee cap, no shoulder blade, no hand shape beyond a mitten and a thumb. The board's figures have surface anatomy this cannot reach without many more volumes or a real mesh.</li>
-      <li><b>Uncanny risk.</b> A faceless head that turns smoothly, with soft modelling, sits close to “shop mannequin”, one of the spec's named failures. Silhouette and Wash avoid it best; Soft form courts it most. Breath (phase 7) may help or may make it worse.</li>
-      <li><b>Whether rotation is worth its cost.</b> Turning is cheap here (see Cost) only because the body is 48 cones. A real mesh costs more, and most practice screens will show one view. Rotation may belong to the explorer and to body mapping, not to every screen.</li>
-      <li><b>The direction itself.</b> Shawn asked for “as realistic as possible given the medium”. Pushing realism means a mesh and its licences; pushing the ink means accepting a more iconic body. This page sits between them, and that middle may please no one.</li>
-      <li><b>Posing by dragging.</b> It is fun, but it lets a person make poses no body should be shown doing. A teacher-reviewed library of poses (spec, poses_and_movement) may be the real interface, with dragging kept for authors.</li>
-      <li><b>Anatomy on a moving surface.</b> Fields fixed to one bone are rigid. Near a bending joint a real sensation would stretch across it, which this cannot draw.</li>
+      <li><b>Realism against the board.</b> A real mesh says “a person” at once, which the cones never did. It also brings the body closer to a shop mannequin, the spec's named failure, and closer to the uncanny when it turns smoothly with a faceless head. Silhouette and Wash keep it ink; Soft form, the most sculptural, courts the mannequin most. The board's figures are more iconic than this. It may be that the explorer wants this body and the practice screens want less of it.</li>
+      <li><b>Faceless is a choice with a cost.</b> A smoothed face reads as calm at a distance and as blank, even eerie, up close. Faces were deferred, not solved.</li>
+      <li><b>Norms are averages.</b> Clinical ranges vary with age, sex and the person; the five settings are illustrative profiles. Showing a body that “cannot” do a pose may read as judgement; the caption says “nearest version” quietly for that reason, and the setting is never named in a way that diagnoses.</li>
+      <li><b>One body, three ancestries averaged.</b> MakeHuman's targets come in three ancestry groups; averaging them gives a body that belongs to no one in particular, which suits a figure meant for anyone, but it is a choice.</li>
+      <li><b>Turning costs more now.</b> See Cost: a skinned mesh and a deferred ink pass cost several times the cones. Most practice screens will show one view.</li>
+      <li><b>Posing by dragging.</b> Limits make it safe; they do not make it right. A teacher-reviewed pose library (spec, poses_and_movement) may still be the real interface.</li>
     </ul>
   </details>
 
   <details>
     <summary>Next</summary>
     <ol start="3">
-      <li><b>The articulation.</b> Import yoga pose data (Open Yoga Poses, CC-BY-SA, MakeHuman skeleton), coupled limits, floor contact and balance.</li>
-      <li><b>The address.</b> Brush and identify surface places; check that markings survive pose changes (this page's bone-local addresses are the start).</li>
+      <li><b>The articulation.</b> Yoga pose data (Open Yoga Poses uses this same MakeHuman skeleton; needs permission and a licence check), floor contact and balance, the scapula's part in raising the arm, a midfoot.</li>
+      <li><b>The address.</b> Brush regions on the mesh; check that markings survive pose and shape changes (triangle addresses are the start).</li>
       <li><b>The experience.</b> Points, paths and volumes with intensity, texture, extent and movement.</li>
-      <li><b>The atlas.</b> Landmarks, meridians and points (Acu361) registered to the canonical body.</li>
+      <li><b>The atlas.</b> Landmarks, meridians and points (Acu361) registered to this mesh; hands and feet are now articulated enough to carry them.</li>
+      <li><b>The face.</b> A designed faceless face, or a minimal one, reviewed against the uncanny.</li>
       <li><b>The living figure.</b> Breath, guided attention, transitions with contacts.</li>
       <li><b>The integration.</b> The same figure in the meditation landscape, the score and the journal.</li>
     </ol>
-    <p><b>Real assets.</b> The MakeHuman CC0 base mesh and rig would give a real surface: shoulder blades, collarbones, knees, hands with fingers, a natural neck. The same pipeline could then use it, with a skinned mesh drawn to depth, normal and part buffers, then inked by the same pass. It would also give a stable mesh topology for surface addresses. This needs Shawn's permission to download; nothing here was downloaded.</p>
+    <p class="small muted">Body data: MakeHuman (makehumancommunity/makehuman, commit a8bc2d5), CC0 1.0. See ASSETS.md.</p>
   </details>
 </main>
 
@@ -178,7 +208,8 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
 const nrm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const mx = (v, s) => [v[0] * s, v[1], v[2]];
+const perp = (v, n) => sub(v, mul(n, dot(v, n)));
+const axm = (v) => [v[0], -v[1], -v[2]]; // a rotation axis reflected across the midline
 const Q0 = () => [0, 0, 0, 1];
 function qmul(a, b) {
   const [ax, ay, az, aw] = a, [bx, by, bz, bw] = b;
@@ -214,240 +245,514 @@ function qBetween(u, v) {
   if (d < -0.999999) { let ax = cross([1, 0, 0], u); if (len(ax) < 1e-6) ax = cross([0, 1, 0], u); return qaxis(ax, Math.PI); }
   const c = cross(u, v); return qnorm([c[0], c[1], c[2], 1 + d]);
 }
-const qAngle = (q) => 2 * Math.acos(Math.min(1, Math.abs(q[3])));
-function qLimit(q, max) { // shorten a rotation to at most max radians
-  if (q[3] < 0) q = q.map((x) => -x);
-  const a = qAngle(q); if (a <= max) return q;
-  return qaxis([q[0], q[1], q[2]], max);
+/** the rotation taking direction a0 to a1 and, around it, b0 to b1 */
+function basisMap(a0, b0, a1, b1) {
+  const A0 = nrm(a0), B0 = nrm(perp(b0, A0)), A1 = nrm(a1), B1 = nrm(perp(b1, A1));
+  return qmul(qFromBasis(A1, B1, cross(A1, B1)), qconj(qFromBasis(A0, B0, cross(A0, B0))));
 }
-// a bone's own rotation from degrees: twist about its length (y) first, then sideways (z), then forward-back (x)
-const euler = (x, y, z) => qmul(qmul(qaxis([1, 0, 0], x * DEG), qaxis([0, 0, 1], z * DEG)), qaxis([0, 1, 0], y * DEG));
-// a reflection across the body's midline (x -> -x) turns a rotation (x, y, z, w) into (x, -y, -z, w)
-const qmirror = (q) => [q[0], -q[1], -q[2], q[3]];
+const qmirror = (q) => [q[0], -q[1], -q[2], q[3]]; // a reflection across the midline (x -> -x)
+function segDist(p1, q1, p2, q2) { // closest distance between two segments
+  const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r);
+  let s, t;
+  if (a < 1e-12 && e < 1e-12) return len(r);
+  if (a < 1e-12) { s = 0; t = clamp(f / e); }
+  else { const c = dot(d1, r); if (e < 1e-12) { t = 0; s = clamp(-c / a); } else { const b = dot(d1, d2), den = a * e - b * b; s = den > 1e-12 ? clamp((b * f - c * e) / den) : 0; t = (b * s + f) / e; if (t < 0) { t = 0; s = clamp(-c / a); } else if (t > 1) { t = 1; s = clamp((b - c) / a); } } }
+  return len(sub(add(p1, mul(d1, s)), add(p2, mul(d2, t))));
+}
 
-// ================================================================ the skeleton (rest = standing, metres, y up, the body faces +z)
-const BONES = [], BI = {};
-function defBone(name, parent, head, joint) {
-  BI[name] = BONES.length;
-  BONES.push({ name, parent: parent == null ? -1 : BI[parent], head, R: joint ? joint[0] : 0.06, k: joint ? joint[1] : 0.03, kSame: 0.03 });
+// ================================================================ the body data (MakeHuman, CC0): one file beside the page
+let BODY = null;
+function f16(h) { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return e === 0 ? s * Math.pow(2, -14) * (f / 1024) : e === 31 ? NaN : s * Math.pow(2, e - 15) * (1 + f / 1024); }
+function parseBody(buf) {
+  const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o = 4 + hl;
+  const A = { uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array, float32: Float32Array };
+  const get = (k) => {
+    const b = H[k], n = b.shape.reduce((x, y) => x * y, 1);
+    if (b.type === 'float16') { const u = new Uint16Array(buf, o + b.off, n), f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = f16(u[i]); return f; }
+    return new A[b.type](buf, o + b.off, n);
+  };
+  const B = { H, bytes: buf.byteLength };
+  for (const k of ['pos', 'tri', 'skin_i', 'skin_w', 'part', 'radial', 'mirror', 'half', 'basis', 'basis_scale', 'coef', 'joints', 'joint_deltas', 'proxy_v', 'proxy_t']) B[k] = get(k);
+  Object.assign(B, { NV: H.pos.shape[0], NT: H.tri.shape[0], NG: H.ngood, NH: H.half.shape[0], K: H.K, NVEC: H.vectors.length, NBN: H.bones.length, NPV: H.proxy_v.shape[0], NPT: H.proxy_t.shape[0] });
+  const lo = H.pos_lo, hi = H.pos_hi; B.base = new Float32Array(B.NV * 3);
+  for (let i = 0; i < B.NV * 3; i++) { const a = i % 3; B.base[i] = lo[a] + (B.pos[i] / 65535) * (hi[a] - lo[a]); }
+  B.VI = Object.fromEntries(H.vectors.map((n, i) => [n, i]));
+  return B;
 }
-const ARM = nrm([0.065, -1, -0.01]), LEG = nrm([0.012, -1, -0.006]);
-const LIMB = { arm: [0.30, 0.25], leg: [0.415, 0.41] };
-defBone('pelvis', null, [0, 0.95, 0]);
-defBone('spine1', 'pelvis', [0, 1.0, -0.03], [0.15, 0.05]);
-defBone('spine2', 'spine1', [0, 1.12, -0.04], [0.15, 0.05]);
-defBone('chest', 'spine2', [0, 1.25, -0.04], [0.15, 0.05]);
-defBone('neck', 'chest', [0, 1.45, -0.035], [0.10, 0.045]);
-defBone('head', 'neck', [0, 1.545, -0.01], [0.06, 0.03]);
-for (const [S, sx] of [['L', 1], ['R', -1]]) {
-  const sh = [0.165 * sx, 1.39, -0.025], el = add(sh, mul(mx(ARM, sx), LIMB.arm[0])), wr = add(el, mul(mx(ARM, sx), LIMB.arm[1]));
-  defBone('clav.' + S, 'chest', [0.02 * sx, 1.405, -0.01], [0.17, 0.06]);
-  defBone('arm.' + S, 'clav.' + S, sh, [0.075, 0.04]);
-  defBone('fore.' + S, 'arm.' + S, el, [0.06, 0.025]);
-  defBone('hand.' + S, 'fore.' + S, wr, [0.04, 0.015]);
-}
-for (const [S, sx] of [['L', 1], ['R', -1]]) {
-  const hip = [0.088 * sx, 0.90, 0.01], kn = add(hip, mul(mx(LEG, sx), LIMB.leg[0])), an = add(kn, mul(mx(LEG, sx), LIMB.leg[1]));
-  defBone('thigh.' + S, 'pelvis', hip, [0.11, 0.045]);
-  defBone('shin.' + S, 'thigh.' + S, kn, [0.06, 0.03]);
-  defBone('foot.' + S, 'shin.' + S, an, [0.05, 0.02]);
-}
-for (const n of ['pelvis', 'spine1', 'spine2', 'chest', 'neck', 'head']) BONES[BI[n]].kSame = 0.05;
-for (const S of ['L', 'R']) { BONES[BI['hand.' + S]].kSame = 0.012; BONES[BI['foot.' + S]].kSame = 0.02; }
-const REST = BONES.map((b) => b.head);
-const MIRROR = BONES.map((b) => BI[b.name.replace(/\.L$/, '.X').replace(/\.R$/, '.L').replace(/\.X$/, '.R')]);
-const SIDE = (name) => (name.endsWith('.L') ? 1 : name.endsWith('.R') ? -1 : 0);
-const BONE_WORDS = { pelvis: 'pelvis', spine1: 'belly and lower back', spine2: 'lower ribs', chest: 'chest', neck: 'neck', head: 'head', clav: 'shoulder', arm: 'upper arm', fore: 'forearm', hand: 'hand', thigh: 'thigh', shin: 'shin', foot: 'foot' };
-const boneWords = (i) => { const n = BONES[i].name, [k, s] = n.split('.'); return (s ? (s === 'L' ? 'left ' : 'right ') : '') + BONE_WORDS[k]; };
 
-// ================================================================ the volumes: round cones (two spheres and the skin between), each on a bone
-const PRIMS = [];
-function P(bone, a, ra, b, rb) { PRIMS.push({ bone: BI[bone], a, ra, b, rb }); }
-const along = (bn, f, off = [0, 0, 0]) => { // a point f of the way down a bone toward its child, plus an offset
-  const i = BI[bn], child = BONES.findIndex((b) => b.parent === i);
-  return add(lerp3(REST[i], REST[child], f), off);
-};
-// torso: wide parts are cones laid sideways, so their sides stay flat and their ends round
-P('pelvis', [-0.068, 0.885, -0.005], 0.092, [0.068, 0.885, -0.005], 0.092);
-P('pelvis', [-0.056, 0.872, -0.032], 0.08, [0.056, 0.872, -0.032], 0.08);     // glutes
-P('pelvis', [0, 0.905, 0.028], 0.088, [0, 0.975, 0.022], 0.09);              // lower belly
-for (const sx of [1, -1]) P('spine1', [0.043 * sx, 0.955, -0.005], 0.098, [0.046 * sx, 1.075, -0.012], 0.09); // waist
-P('spine2', [-0.05, 1.16, -0.012], 0.1, [0.05, 1.16, -0.012], 0.1);           // lower ribs
-P('chest', [-0.055, 1.27, -0.016], 0.106, [0.055, 1.27, -0.016], 0.106);     // rib cage
-P('chest', [-0.06, 1.325, 0.018], 0.084, [0.06, 1.325, 0.018], 0.084);       // chest front
-P('chest', [-0.065, 1.36, -0.055], 0.074, [0.065, 1.36, -0.055], 0.074);     // upper back
-P('neck', [0, 1.42, -0.035], 0.061, [0, 1.555, -0.012], 0.051);
-P('head', [0, 1.625, -0.03], 0.082, [0, 1.62, 0.008], 0.079);                // cranium
-P('head', [0, 1.585, 0.018], 0.066, [0, 1.512, 0.038], 0.041);              // face and jaw (no detail)
-for (const [S, sx] of [['L', 1], ['R', -1]]) {
-  const M = (v) => mx(v, sx);
-  P('clav.' + S, M([0.03, 1.425, -0.034]), 0.064, M([0.168, 1.392, -0.026]), 0.057); // the trapezius slope to the shoulder
-  P('arm.' + S, along('arm.' + S, 0.03, M([0.012, 0, 0])), 0.058, along('arm.' + S, 0.42, [0, 0, -0.004]), 0.047);
-  P('arm.' + S, along('arm.' + S, 0.45), 0.045, along('arm.' + S, 1.0), 0.036);
-  P('fore.' + S, along('fore.' + S, 0.0), 0.037, along('fore.' + S, 0.3, [0, 0, 0.004]), 0.04);
-  P('fore.' + S, along('fore.' + S, 0.3), 0.04, along('fore.' + S, 1.0), 0.026);
-  const w = REST[BI['hand.' + S]], W = (v) => add(w, M(v));
-  P('hand.' + S, W([0.003, -0.012, 0.016]), 0.021, W([0.008, -0.085, 0.022]), 0.018);  // palm, index side
-  P('hand.' + S, W([0.003, -0.012, -0.017]), 0.02, W([0.008, -0.08, -0.021]), 0.016);  // palm, little side
-  P('hand.' + S, W([0.008, -0.09, 0.017]), 0.016, W([0.012, -0.172, 0.012]), 0.0095); // fingers
-  P('hand.' + S, W([0.008, -0.085, -0.016]), 0.015, W([0.012, -0.158, -0.019]), 0.0085);
-  P('hand.' + S, W([-0.006, -0.02, 0.03]), 0.014, W([-0.009, -0.072, 0.05]), 0.0088); // thumb
-  P('thigh.' + S, along('thigh.' + S, 0.06, M([0.0, 0, -0.004])), 0.082, along('thigh.' + S, 0.5, [0, 0, 0.01]), 0.069);
-  P('thigh.' + S, along('thigh.' + S, 0.5, [0, 0, 0.01]), 0.069, along('thigh.' + S, 0.93, [0, 0, 0.008]), 0.05);
-  P('shin.' + S, along('shin.' + S, 0.0, [0, 0, 0.008]), 0.048, along('shin.' + S, 0.35), 0.042);
-  P('shin.' + S, along('shin.' + S, 0.35), 0.042, along('shin.' + S, 0.93), 0.027);
-  P('shin.' + S, along('shin.' + S, 0.16, [0, 0, -0.034]), 0.048, along('shin.' + S, 0.52, [0, 0, -0.028]), 0.034); // calf
-  const a = REST[BI['foot.' + S]], A = (v) => add(a, M(v));
-  P('foot.' + S, A([0, 0, -0.006]), 0.034, A([0.002, -0.032, 0.07]), 0.03);           // ankle to instep
-  P('foot.' + S, A([-0.012, -0.04, -0.045]), 0.032, A([-0.02, -0.055, 0.165]), 0.017); // heel to big toe
-  P('foot.' + S, A([0.018, -0.045, -0.04]), 0.028, A([0.032, -0.057, 0.14]), 0.015);  // heel to little toe
-}
-const NP = PRIMS.length;
-// rest-pose distance to the body (used once, to find surface addresses)
-function sdRest(p) {
-  let d = 1e9;
-  for (const q of PRIMS) {
-    const ba = sub(q.b, q.a), h = Math.max(dot(ba, ba), 1e-9), t = clamp(dot(sub(p, q.a), ba) / h);
-    d = Math.min(d, len(sub(p, lerp3(q.a, q.b, t))) - (q.ra + (q.rb - q.ra) * t));
+// ================================================================ body parameters: one table makes the sliders, their words in the hash, and the morph
+const PARAMS = [
+  { k: 'height', label: 'Height', min: 0, max: 1, step: 0.01, def: 0.5, ends: ['Shorter', 'Taller'] },
+  { k: 'muscle', label: 'Musculature', min: 0, max: 1, step: 0.01, def: 0.5, ends: ['Less', 'More'] },
+  { k: 'fat', label: 'Body fat', min: 0, max: 1, step: 0.01, def: 0.5, ends: ['Less', 'More'] },
+  { k: 'fatdist', label: 'Fat distribution', min: -1, max: 1, step: 0.02, def: 0, ends: ['Belly', 'Hips and thighs'] },
+  { k: 'sex', label: 'Female ↔ Male', min: 0, max: 1, step: 0.01, def: 0.5, ends: ['Female', 'Male'], title: 'A blend of body shape, not a category.' },
+  { k: 'age', label: 'Age', min: 25, max: 80, step: 1, def: 30, ends: ['25', '80'] },
+  { k: 'limbs', label: 'Limbs', min: -1, max: 1, step: 0.02, def: 0, ends: ['Shorter', 'Longer'] },
+  { k: 'shoulders', label: 'Shoulders', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrow', 'Broad'] },
+];
+const fatActive = (b) => clamp((b.fat - 0.2) / 0.35);
+function morphWeights(b) {
+  const u = new Float32Array(BODY.NVEC), I = (n) => BODY.VI[n];
+  const g = { female: 1 - b.sex, male: b.sex };
+  const av = 0.5 + ((b.age - 25) / 65) * 0.5, a = { young: 1 - (av - 0.5) * 2, old: (av - 0.5) * 2 };
+  const tri = (x) => (x < 0.5 ? { min: 1 - 2 * x, average: 2 * x, max: 0 } : { min: 0, average: 2 - 2 * x, max: 2 * x - 1 });
+  const lift = (x, lo) => (x < 0.5 ? lo + (0.5 - lo) * 2 * x : x);
+  const m = tri(lift(b.muscle, 0.15)), w = tri(lift(b.fat, 0.2)), // MakeHuman's lowest corner is emaciated: the sliders start a little way in
+    h = b.height < 0.5 ? { min: (1 - 2 * b.height) * 0.6, max: 0 } : { min: 0, max: (2 * b.height - 1) * 0.5 }; // MakeHuman's full height range is wider than adults usually are
+  for (const G of ['female', 'male']) for (const A of ['young', 'old']) {
+    const ga = g[G] * a[A]; if (!ga) continue;
+    for (const M of ['min', 'average', 'max']) for (const W of ['min', 'average', 'max']) u[I(`n:${G}:${A}:${M}:${W}`)] += ga * m[M] * w[W];
+    for (const H of ['min', 'max']) u[I(`h:${G}:${A}:${H}`)] += ga * h[H];
   }
-  return d;
+  const fa = fatActive(b);
+  u[I('belly')] = Math.max(0, -b.fatdist) * 0.55 * fa; u[I('hips')] = Math.max(0, b.fatdist) * 0.7 * fa;
+  u[I('shoulders+')] = Math.max(0, b.shoulders); u[I('shoulders-')] = Math.max(0, -b.shoulders);
+  u[I('limbs+')] = Math.max(0, b.limbs) * 0.6; u[I('limbs-')] = Math.max(0, -b.limbs) * 0.4;
+  return u;
 }
-/** an address: a bone, a place in that bone's frame and the surface's direction there; never a place on the screen */
-function surfaceAddr(bone, origin, dir) {
-  dir = nrm(dir); let lo = 0, hi = 0.004;
-  while (sdRest(add(origin, mul(dir, hi))) < 0 && hi < 0.5) { lo = hi; hi += 0.004; }
-  for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (sdRest(add(origin, mul(dir, m))) < 0) lo = m; else hi = m; }
-  const p = add(origin, mul(dir, (lo + hi) / 2)), b = BI[bone];
-  return { bone: b, p: sub(p, REST[b]), n: dir };
+let POS, NRM, JNT, PX, PXS, SKN; // rest positions and normals (morphed), joints, proxy (world), proxy (screen), CPU-skinned full mesh
+const morphCost = { ms: 0 };
+function applyMorph() {
+  const t0 = performance.now(), B = BODY, u = morphWeights(state.body), K = B.K, c = new Float32Array(K);
+  for (let n = 0; n < B.NVEC; n++) if (u[n]) for (let k = 0; k < K; k++) c[k] += u[n] * B.coef[n * K + k];
+  const NH3 = B.NH * 3, acc = new Float32Array(NH3), BS = B.basis;
+  for (let k = 0; k < K; k++) { const ck = c[k] * B.basis_scale[k], off = k * NH3; if (Math.abs(ck) < 1e-12) continue; for (let j = 0; j < NH3; j++) acc[j] += ck * BS[off + j]; }
+  const base = B.base, mir = B.mirror, half = B.half;
+  for (let h = 0; h < B.NH; h++) {
+    const v = half[h], w = mir[v], x = base[v * 3] + acc[h * 3], y = base[v * 3 + 1] + acc[h * 3 + 1], z = base[v * 3 + 2] + acc[h * 3 + 2];
+    POS[v * 3] = x; POS[v * 3 + 1] = y; POS[v * 3 + 2] = z;
+    if (w !== v) { POS[w * 3] = -x; POS[w * 3 + 1] = y; POS[w * 3 + 2] = z; }
+  }
+  const NJ = B.NBN * 6;
+  for (let i = 0; i < NJ; i++) JNT[i] = B.joints[i];
+  for (let n = 0; n < B.NVEC; n++) if (u[n]) { const o = n * NJ; for (let i = 0; i < NJ; i++) JNT[i] += u[n] * B.joint_deltas[o + i]; }
+  for (let i = 0; i < B.NBN; i++) { REST[i] = [JNT[i * 6], JNT[i * 6 + 1], JNT[i * 6 + 2]]; TAIL[i] = [JNT[i * 6 + 3], JNT[i * 6 + 4], JNT[i * 6 + 5]]; }
+  let top = -1e9; for (let v = 1; v < B.NV * 3; v += 3) if (POS[v] > top) top = POS[v]; bodyH = top;
+  computeNormals();
+  computeAnatomy();
+  computeCapsules();
+  if (GL.ok) uploadMesh();
+  morphCost.ms = performance.now() - t0;
+}
+const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
+function computeNormals() {
+  const B = BODY, T = B.tri, P = POS; NRM.fill(0);
+  for (let t = 0; t < B.NG; t++) {
+    const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const o of [a, b, c]) { NRM[o] += nx; NRM[o + 1] += ny; NRM[o + 2] += nz; }
+  }
+  const sc = add(REST[BI.head], skullLocal()); // the smoothed face's sunk places face outward from the skull's centre
+  for (let v = 0; v < B.NV; v++) {
+    const o = v * 3;
+    let l = Math.hypot(NRM[o], NRM[o + 1], NRM[o + 2]);
+    const w = B.radial[v] / 255;
+    if (w > 0) { // the face leans toward the skull's round: smooth shading, no features
+      const rx = P[o] - sc[0], ry = P[o + 1] - sc[1], rz = P[o + 2] - sc[2], rl = Math.hypot(rx, ry, rz) || 1, k = (l || 1) * 0.9 * w / rl;
+      NRM[o] = NRM[o] * (1 - 0.9 * w) + rx * k; NRM[o + 1] = NRM[o + 1] * (1 - 0.9 * w) + ry * k; NRM[o + 2] = NRM[o + 2] * (1 - 0.9 * w) + rz * k;
+      l = Math.hypot(NRM[o], NRM[o + 1], NRM[o + 2]);
+    }
+    if (l > 1e-12) { NRM[o] /= l; NRM[o + 1] /= l; NRM[o + 2] /= l; } else { NRM[o + 2] = 1; }
+  }
 }
 
-// ================================================================ poses: a root place and turn, and one rotation per bone
-function restPose() { return { root: { p: [0, 0.95, 0], q: Q0() }, q: BONES.map(Q0) }; }
+// ================================================================ the skeleton (MakeHuman's, 92 bones): rest frames are world-aligned; a pose is a root place and turn and one rotation per bone
+let BONES = [], BI = {}, REST = [], TAIL = [], MIRROR = [], NB = 0;
+function initSkeleton() {
+  const H = BODY.H; NB = BODY.NBN;
+  BONES = H.bones.map((name, i) => ({ name, parent: H.parents[i] }));
+  BI = Object.fromEntries(BONES.map((b, i) => [b.name, i]));
+  REST = BONES.map(() => [0, 0, 0]); TAIL = BONES.map(() => [0, 0, 0]);
+  MIRROR = BONES.map((b) => BI[b.name.replace(/\.L$/, '.X').replace(/\.R$/, '.L').replace(/\.X$/, '.R')]);
+}
+const restPose = () => ({ root: { p: REST[0].slice(), q: Q0() }, q: BONES.map(Q0) });
 const clonePose = (P0) => ({ root: { p: P0.root.p.slice(), q: P0.root.q.slice() }, q: P0.q.map((q) => q.slice()) });
-let pose = restPose();
-const WP = BONES.map(() => [0, 0, 0]), WQ = BONES.map(Q0);
+let pose = null, WP = [], WQ = [];
 function fk(Pz = pose, wp = WP, wq = WQ) {
-  for (let i = 0; i < BONES.length; i++) {
+  for (let i = 0; i < NB; i++) {
     const par = BONES[i].parent;
     if (par < 0) { wq[i] = qmul(Pz.root.q, Pz.q[i]); wp[i] = Pz.root.p.slice(); }
     else { wq[i] = qmul(wq[par], Pz.q[i]); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
   }
 }
 const worldOf = (bone, local) => add(WP[bone], qrot(WQ[bone], local)); // a place in a bone's frame, in the world now
-
-// ---- two-bone IK with a true hinge, and a cone for the ball joint above it
-const CHAINS = {};
-for (const [S, sx] of [['L', 1], ['R', -1]]) {
-  CHAINS['arm.' + S] = { up: BI['arm.' + S], lo: BI['fore.' + S], end: BI['hand.' + S], restPole: [0, 0, -1], cone: { c: nrm([0.55 * sx, 0, 0.6]), cos: Math.cos(120 * DEG) } };
-  CHAINS['leg.' + S] = { up: BI['thigh.' + S], lo: BI['shin.' + S], end: BI['foot.' + S], restPole: [0, 0, 1], cone: { c: nrm([0.3 * sx, -0.55, 0.78]), cos: Math.cos(88 * DEG) } };
-}
-const MAXFLEX = 150 * DEG;
-for (const c of Object.values(CHAINS)) {
-  c.L1 = len(sub(REST[c.lo], REST[c.up])); c.L2 = len(sub(REST[c.end], REST[c.lo]));
-  c.restU = nrm(sub(REST[c.lo], REST[c.up]));
-  c.restP = nrm(sub(c.restPole, mul(c.restU, dot(c.restPole, c.restU))));
-  c.hinge = nrm(cross(c.restU, mul(c.restP, -1)));
-  c.restBasis = qFromBasis(c.restU, c.restP, cross(c.restU, c.restP));
-  c.dmin = Math.sqrt(c.L1 * c.L1 + c.L2 * c.L2 - 2 * c.L1 * c.L2 * Math.cos(Math.PI - MAXFLEX));
-}
-function limbIK(name, target, pole) {
-  const c = CHAINS[name]; fk();
-  const root = WP[c.up], par = BONES[c.up].parent;
-  let dir = sub(target, root); let d = len(dir); dir = d > 1e-6 ? mul(dir, 1 / d) : qrot(WQ[c.up], c.restU);
-  d = clamp(d, c.dmin + 1e-4, c.L1 + c.L2 - 1e-4);
-  const curPole = qrot(WQ[c.up], c.restP);
-  let pl = pole ? nrm(pole) : curPole;
-  let bend = sub(pl, mul(dir, dot(pl, dir)));
-  if (len(bend) < 1e-4) { bend = sub(curPole, mul(dir, dot(curPole, dir))); if (len(bend) < 1e-4) bend = cross(dir, [1, 0, 0]); }
-  bend = nrm(bend);
-  const cosA = clamp((c.L1 * c.L1 + d * d - c.L2 * c.L2) / (2 * c.L1 * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
-  const U = nrm(add(mul(dir, cosA), mul(bend, sinA)));
-  const Pp = nrm(sub(bend, mul(U, dot(bend, U))));
-  let R = qmul(qFromBasis(U, Pp, cross(U, Pp)), qconj(c.restBasis));
-  // the ball joint's cone, in its parent's frame
-  const uL = qrot(qconj(WQ[par]), U);
-  if (dot(uL, c.cone.c) < c.cone.cos) {
-    const ang = Math.acos(clamp(dot(uL, c.cone.c), -1, 1)), lim = Math.acos(c.cone.cos);
-    const ax = nrm(cross(c.cone.c, uL)), clampedL = qrot(qaxis(ax, lim), c.cone.c);
-    const fix = qBetween(U, qrot(WQ[par], clampedL)); R = qmul(fix, R); void ang;
+const tipOf = (b) => worldOf(b, sub(TAIL[b], REST[b]));
+const headCenter = () => worldOf(BI.head, skullLocal());
+let DQ = null; // per bone: rotation (4) and dual part (4)
+function updateDQ() {
+  for (let i = 0; i < NB; i++) {
+    const r = WQ[i], t = sub(WP[i], qrot(r, REST[i])), o = i * 8;
+    const d = qmul([t[0], t[1], t[2], 0], r);
+    DQ[o] = r[0]; DQ[o + 1] = r[1]; DQ[o + 2] = r[2]; DQ[o + 3] = r[3];
+    DQ[o + 4] = d[0] * 0.5; DQ[o + 5] = d[1] * 0.5; DQ[o + 6] = d[2] * 0.5; DQ[o + 7] = d[3] * 0.5;
   }
-  pose.q[c.up] = qmul(qconj(WQ[par]), R);
-  const cosB = clamp((c.L1 * c.L1 + c.L2 * c.L2 - d * d) / (2 * c.L1 * c.L2), -1, 1);
-  pose.q[c.lo] = qaxis(c.hinge, Math.PI - Math.acos(cosB));
-  fk();
 }
-/** the spine and neck bend across four joints toward a target for the head (limited CCD) */
-const SPINE = ['neck', 'chest', 'spine2', 'spine1'].map((n) => BI[n]);
-const SPINE_LIM = { neck: 45 * DEG, chest: 28 * DEG, spine2: 28 * DEG, spine1: 30 * DEG };
-const headCenter = () => worldOf(BI.head, [0, 0.075, -0.005]);
-function spineIK(target) {
-  for (let it = 0; it < 10; it++) for (const b of SPINE) {
-    fk(); const j = WP[b], e = headCenter();
-    const dq = qBetween(sub(e, j), sub(target, j)), par = BONES[b].parent;
-    pose.q[b] = qLimit(qmul(qconj(WQ[par]), qmul(dq, WQ[b])), SPINE_LIM[BONES[b].name]);
+/** skin one vertex on the CPU (the same dual-quaternion blend as the shader); writes position (and normal) */
+function skinVert(v, out, o, nout) {
+  const bi = BODY.skin_i, bw = BODY.skin_w, b0 = bi[v * 4] * 8;
+  let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
+  for (let k = 0; k < 4; k++) {
+    const w = bw[v * 4 + k] / 255; if (!w) continue;
+    const b = bi[v * 4 + k] * 8, s = DQ[b] * DQ[b0] + DQ[b + 1] * DQ[b0 + 1] + DQ[b + 2] * DQ[b0 + 2] + DQ[b + 3] * DQ[b0 + 3] < 0 ? -w : w;
+    rx += DQ[b] * s; ry += DQ[b + 1] * s; rz += DQ[b + 2] * s; rw += DQ[b + 3] * s; dx += DQ[b + 4] * s; dy += DQ[b + 5] * s; dz += DQ[b + 6] * s; dw += DQ[b + 7] * s;
   }
-  fk();
+  const l = Math.hypot(rx, ry, rz, rw) || 1; rx /= l; ry /= l; rz /= l; rw /= l; dx /= l; dy /= l; dz /= l; dw /= l;
+  const px = POS[v * 3], py = POS[v * 3 + 1], pz = POS[v * 3 + 2];
+  let cx = ry * pz - rz * py + rw * px, cy = rz * px - rx * pz + rw * py, cz = rx * py - ry * px + rw * pz;
+  out[o] = px + 2 * (ry * cz - rz * cy) + 2 * (rw * dx - dw * rx + ry * dz - rz * dy);
+  out[o + 1] = py + 2 * (rz * cx - rx * cz) + 2 * (rw * dy - dw * ry + rz * dx - rx * dz);
+  out[o + 2] = pz + 2 * (rx * cy - ry * cx) + 2 * (rw * dz - dw * rz + rx * dy - ry * dx);
+  if (nout) {
+    const nx = NRM[v * 3], ny = NRM[v * 3 + 1], nz = NRM[v * 3 + 2];
+    cx = ry * nz - rz * ny + rw * nx; cy = rz * nx - rx * nz + rw * ny; cz = rx * ny - ry * nx + rw * nz;
+    nout[0] = nx + 2 * (ry * cz - rz * cy); nout[1] = ny + 2 * (rz * cx - rx * cz); nout[2] = nz + 2 * (rx * cy - ry * cx);
+  }
 }
-/** set a bone's world turn from two pairs of directions (rest -> now): used to lay hands and feet flat */
-function orient(bone, a0, a1, b0, b1) {
-  fk(); const R0 = qFromBasis(nrm(a0), nrm(sub(b0, mul(nrm(a0), dot(b0, nrm(a0))))), cross(nrm(a0), nrm(sub(b0, mul(nrm(a0), dot(b0, nrm(a0)))))));
-  const A1 = nrm(a1), B1 = nrm(sub(b1, mul(A1, dot(b1, A1))));
-  const R = qmul(qFromBasis(A1, B1, cross(A1, B1)), qconj(R0));
-  pose.q[bone] = qmul(qconj(WQ[BONES[bone].parent]), R); fk();
-}
-const flatFoot = (S, yaw) => orient(BI['foot.' + S], [0, 0, 1], [Math.sin(yaw * DEG), 0, Math.cos(yaw * DEG)], [0, 1, 0], [0, 1, 0]);
+function skinProxy() { const pv = BODY.proxy_v; for (let i = 0; i < BODY.NPV; i++) skinVert(pv[i], PX, i * 3); }
+function skinAll() { for (let v = 0; v < BODY.NV; v++) skinVert(v, SKN, v * 3); return SKN; }
 
-// ---- the presets (visual concepts, not instruction): rotations, then reach targets solved by the same IK the rings use
-const POSES = {
-  standing: { label: 'Standing', j: { 'fore.L': [-8, 0, 0], 'fore.R': [-8, 0, 0], 'arm.L': [0, 0, 2], 'arm.R': [0, 0, -2] } },
-  seated: { label: 'Seated', root: { p: [0, 0.2, 0] },
-    j: { spine1: [3, 0, 0], neck: [4, 0, 0], 'foot.L': [30, 0, 0], 'foot.R': [30, 0, 0] },
-    ik: { 'leg.L': { t: [-0.13, 0.03, 0.3], pole: [1, 0.5, 0.35] }, 'leg.R': { t: [0.13, 0.08, 0.24], pole: [-1, 0.5, 0.35] },
-      'arm.L': { t: [0.33, 0.13, 0.27], pole: [0.4, -0.2, -1] }, 'arm.R': { t: [-0.33, 0.13, 0.27], pole: [-0.4, -0.2, -1] } } },
-  warrior: { label: 'Warrior-like', root: { p: [0, 0.6, 0] }, j: { head: [0, -70, 0], neck: [0, -15, 0] },
-    ik: { 'leg.R': { t: [-0.56, 0.075, 0.03], pole: [-1, 0, 0.25] }, 'leg.L': { t: [0.72, 0.075, -0.07], pole: [0.2, 0, 1] },
-      'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } },
-    feet: { L: -12, R: -85 } },
-  triangle: { label: 'Triangle-like', root: { p: [0, 0.84, 0], r: [[[0, 0, 1], 14]] },
-    j: { spine1: [0, 0, 16], spine2: [0, -6, 16], chest: [0, -10, 14], neck: [0, -10, 6], head: [-10, -30, 0] },
-    ik: { 'leg.R': { t: [-0.5, 0.075, 0.02], pole: [-0.3, 0, 1] }, 'leg.L': { t: [0.54, 0.075, -0.03], pole: [0.1, 0, 1] },
-      'arm.R': { dir: [-0.3, -1, 0.06], pole: [0, 0, -1] }, 'arm.L': { dir: [0.3, 1, -0.06], pole: [0, 0, -1] } },
-    feet: { L: -12, R: -85 } },
-  dog: { label: 'Downward-dog-like', root: { p: [0, 0.86, 0], r: [[[1, 0, 0], 112]] }, j: { neck: [-10, 0, 0], head: [-6, 0, 0] },
-    ik: { 'leg.L': { t: [0.1, 0.075, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.075, -0.62], pole: [0, -0.4, 1] },
-      'arm.L': { dir: [0.12, -0.62, 0.78], pole: [0.6, 0.4, -0.3] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], pole: [-0.6, 0.4, -0.3] } },
-    feet: { L: 0, R: 0 }, hands: true },
-  reach: { label: 'Reaching up', j: { spine1: [-4, 0, 0], spine2: [-4, 0, 0], chest: [-5, 0, 0], neck: [-8, 0, 0], head: [-12, 0, 0] },
-    ik: { 'arm.L': { dir: [0.14, 1, 0.08], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.14, 1, 0.08], pole: [-0.3, 0, -1] } }, feet: { L: 0, R: 0 } },
-  supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
-    j: { 'arm.L': [0, 80, 24], 'arm.R': [0, -80, -24], 'fore.L': [-6, 0, 0], 'fore.R': [-6, 0, 0], 'thigh.L': [0, 10, 6], 'thigh.R': [0, -10, -6],
-      'shin.L': [4, 0, 0], 'shin.R': [4, 0, 0], 'foot.L': [32, 18, 0], 'foot.R': [32, -18, 0], head: [-4, 0, 0] } },
+// ================================================================ range of motion: from the anatomical position, per joint and per direction
+// [flexion, extension, abduction, adduction, external rotation, internal rotation] in degrees (typical adult, AAOS norms; spine and neck split per joint)
+const ROM = {
+  lumbar: [20, 8, 8, 8, 2, 2], thoracic: [10, 3, 6, 6, 18, 18], neck: [10, 10, 12, 12, 10, 10], head: [15, 15, 9, 9, 30, 30],
+  clavicle: [30, 5, 15, 15, 5, 5], shoulder: [180, 60, 180, 45, 90, 70], elbow: [150, 0, 0, 0, 40, 40], forearm: [0, 0, 0, 0, 40, 40],
+  wrist: [80, 70, 20, 30, 2, 2], cmc: [10, 2, 2, 2, 2, 2], mcp: [90, 45, 20, 20, 5, 5], pip: [100, 0, 0, 0, 0, 0], dip: [90, 10, 0, 0, 0, 0],
+  thumbcmc: [50, 20, 70, 5, 20, 20], thumbmcp: [50, 10, 5, 5, 5, 5], thumbip: [80, 20, 0, 0, 0, 0],
+  hip: [120, 30, 45, 30, 45, 45], knee: [135, 0, 0, 0, 8, 8], ankle: [20, 50, 10, 10, 15, 35],
+  mtp1: [45, 70, 5, 5, 2, 2], ip1: [90, 0, 0, 0, 0, 0], mtp: [40, 40, 5, 5, 2, 2], pipt: [35, 0, 0, 0, 0, 0], dipt: [60, 0, 0, 0, 0, 0],
 };
-function buildPose(key) {
-  const spec = POSES[key]; pose = restPose();
-  if (spec.root?.p) pose.root.p = spec.root.p.slice();
-  if (spec.root?.r) for (const [ax, deg] of spec.root.r) pose.root.q = qmul(qaxis(ax, deg * DEG), pose.root.q);
-  for (const [n, e] of Object.entries(spec.j || {})) pose.q[BI[n]] = euler(...e);
+const ROM_ROWS = [ // for the table on the page: [words, class, what the directions mean]
+  ['Neck (cervical, total)', 'neck*', 'flexion, extension, side bending, rotation'], ['Spine (thoracolumbar, total)', 'spine*', 'flexion, extension, side bending, rotation'],
+  ['Shoulder', 'shoulder', 'flexion, extension, abduction, adduction across the body, external and internal rotation'], ['Elbow', 'elbow', 'flexion, extension'],
+  ['Forearm', 'forearm*', 'supination, pronation'], ['Wrist', 'wrist', 'flexion, extension, radial and ulnar deviation'],
+  ['Finger MCP', 'mcp', 'flexion, extension, spread'], ['Finger PIP', 'pip', 'flexion, extension'], ['Finger DIP', 'dip', 'flexion, extension'],
+  ['Thumb CMC', 'thumbcmc', 'flexion, extension, palmar abduction (a model)'], ['Thumb MCP', 'thumbmcp', 'flexion, extension'], ['Thumb IP', 'thumbip', 'flexion, extension'],
+  ['Hip', 'hip', 'flexion (knee bent; 80° with the knee straight), extension, abduction, adduction, external and internal rotation'], ['Knee', 'knee', 'flexion, extension'],
+  ['Ankle and subtalar', 'ankle', 'dorsiflexion, plantarflexion, toe-out and toe-in, eversion, inversion'], ['Big toe MTP', 'mtp1', 'flexion, extension'], ['Big toe IP', 'ip1', 'flexion'],
+];
+const GROUP = { lumbar: 'spine', thoracic: 'spine', neck: 'neck', head: 'neck', clavicle: 'shoulder', shoulder: 'shoulder', elbow: 'elbow', forearm: 'forearm', wrist: 'wrist', cmc: 'fingers', mcp: 'fingers', pip: 'fingers', dip: 'fingers', thumbcmc: 'thumb', thumbmcp: 'thumb', thumbip: 'thumb', hip: 'hip', knee: 'knee', ankle: 'ankle', mtp1: 'toes', ip1: 'toes', mtp: 'toes', pipt: 'toes', dipt: 'toes' };
+const GROUP_WORDS = { spine: 'spine', neck: 'neck', shoulder: 'shoulders', elbow: 'elbows', forearm: 'forearms', wrist: 'wrists', fingers: 'fingers', thumb: 'thumbs', hip: 'hips', knee: 'knees', ankle: 'ankles', toes: 'toes' };
+// the five settings: multipliers per group and direction (not uniform), plus extension past straight where hypermobility shows
+const FLEX = {
+  limited: { label: 'Limited', note: 'Limited: stiff joints, from little movement or a condition.', slr: 55,
+    g: { spine: [0.55, 0.45, 0.6, 0.6, 0.6, 0.6], neck: [0.7, 0.6, 0.65, 0.65, 0.7, 0.7], shoulder: [0.82, 0.65, 0.8, 0.75, 0.65, 0.7], elbow: [0.93, 1, 1, 1, 0.85, 0.85], forearm: [1, 1, 1, 1, 0.85, 0.85], wrist: [0.75, 0.7, 0.8, 0.8, 1, 1], fingers: [0.9, 0.6, 0.7, 0.7, 1, 1], thumb: [0.85, 0.6, 0.8, 0.8, 0.8, 0.8], hip: [0.78, 0.5, 0.65, 0.65, 0.6, 0.6], knee: [0.9, 1, 1, 1, 1, 1], ankle: [0.7, 0.75, 0.7, 0.7, 0.7, 0.7], toes: [0.7, 0.6, 0.8, 0.8, 1, 1] } },
+  typical: { label: 'Typical', note: 'Typical: usual adult ranges, from clinical norms.', slr: 80, g: {} },
+  limber: { label: 'Limber', note: 'Limber: athletic or limber; a little past typical, mostly hips, spine and shoulders.', slr: 100,
+    g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.2, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.2, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
+  veryflexible: { label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165,
+    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.6, 1.4], knee: [1.08, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
+  hypermobile: { label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120,
+    hyper: { elbow: 15, knee: 12, mcp: 90, pip: 10, dip: 25, thumbmcp: 35, thumbip: 50 },
+    g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 1.4, 1.4], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
+};
+function classOf(n) {
+  const b = n.split('.')[0];
+  if (/^spine0[345]$/.test(b)) return 'lumbar'; if (/^spine0[12]$/.test(b)) return 'thoracic';
+  if (b.startsWith('neck')) return 'neck'; if (b === 'head') return 'head';
+  if (b === 'clavicle') return 'clavicle'; if (b === 'upperarm01') return 'shoulder'; if (b === 'lowerarm01') return 'elbow'; if (b === 'lowerarm02') return 'forearm';
+  if (b === 'wrist') return 'wrist'; if (b.startsWith('metacarpal')) return 'cmc';
+  if (b.startsWith('finger1-')) return ['', 'thumbcmc', 'thumbmcp', 'thumbip'][+b[8]];
+  if (b.startsWith('finger')) return ['', 'mcp', 'pip', 'dip'][+b[8]];
+  if (b === 'upperleg01') return 'hip'; if (b === 'lowerleg01') return 'knee'; if (b === 'foot') return 'ankle';
+  if (b.startsWith('toe1-')) return ['', 'mtp1', 'ip1'][+b[5]];
+  if (b.startsWith('toe')) return ['', 'mtp', 'pipt', 'dipt'][+b[5]];
+  return null;
+}
+let JCLS = [], LN = [], AX = [], WN = [];
+/** the anatomical position (arms hanging, palms to the thighs, thumbs forward) and each joint's axes in its parent's frame */
+function computeAnatomy() {
+  JCLS = BONES.map((b) => classOf(b.name));
+  const N = BONES.map(Q0), Z = [0, 0, 1], X = [1, 0, 0], Y = [0, 1, 0];
+  const L = (n) => BI[n + '.L'];
+  const up = L('upperarm01'), lo = L('lowerarm01'), lo2 = L('lowerarm02'), wr = L('wrist');
+  const u0 = nrm(sub(REST[lo], REST[up])), f0 = nrm(sub(REST[wr], REST[lo])), h0 = nrm(cross(u0, f0));
+  const dU = nrm([0.07, -1, -0.015]);
+  N[up] = basisMap(u0, h0, dU, cross(dU, Z));
+  const rad0 = sub(REST[L('finger2-1')], REST[L('finger5-1')]);
+  N[lo] = basisMap(f0, rad0, dU, Z); N[lo2] = N[lo];
+  N[wr] = basisMap(sub(REST[L('finger3-1')], REST[wr]), rad0, dU, Z);
+  const under = (i, root) => { for (let p = i; p >= 0; p = BONES[p].parent) if (p === root) return true; return false; };
+  for (let i = 0; i < NB; i++) if (i !== wr && under(i, wr)) N[i] = N[wr];
+  for (let i = 0; i < NB; i++) if (BONES[i].name.endsWith('.R')) N[i] = qmirror(N[MIRROR[i]]);
+  WN = N;
+  LN = BONES.map((b, i) => (b.parent < 0 ? N[i] : qmul(qconj(N[b.parent]), N[i])));
+  const palmN = nrm(cross(dU, Z));
+  const thumbAcross = nrm(qrot(N[wr], sub(REST[L('finger5-1')], REST[L('finger1-1')])));
+  const DIRS = { // flexion direction, abduction direction, and the sign that makes positive rotation external (left side, anatomical position)
+    lumbar: [Z, X, 1], thoracic: [Z, X, 1], neck: [Z, X, 1], head: [Z, X, 1], clavicle: [Y, Z, 1], shoulder: [Z, X, -1], elbow: [Z, X, -1], forearm: [Z, X, -1],
+    wrist: [palmN, Z, 1], cmc: [palmN, Z, 1], mcp: [palmN, Z, 1], pip: [palmN, Z, 1], dip: [palmN, Z, 1],
+    thumbcmc: [thumbAcross, palmN, 1], thumbmcp: [thumbAcross, palmN, 1], thumbip: [thumbAcross, palmN, 1],
+    hip: [Z, X, -1], knee: [mul(Z, -1), X, -1], ankle: [Y, X, 1], mtp1: [mul(Y, -1), X, 1], ip1: [mul(Y, -1), X, 1], mtp: [mul(Y, -1), X, 1], pipt: [mul(Y, -1), X, 1], dipt: [mul(Y, -1), X, 1],
+  };
+  AX = BONES.map(() => null);
+  for (let i = 0; i < NB; i++) {
+    const cls = JCLS[i]; if (!cls || BONES[i].name.endsWith('.R')) continue;
+    const [fD, aD, sg] = DIRS[cls], par = BONES[i].parent, inv = qconj(N[par]);
+    const long = nrm(qrot(N[i], sub(TAIL[i], REST[i])));
+    const f1 = nrm(perp(fD, long)), a1 = nrm(perp(perp(aD, long), f1));
+    AX[i] = { fx: qrot(inv, nrm(cross(long, f1))), ab: qrot(inv, nrm(cross(long, a1))), tw: qrot(inv, mul(long, sg)) };
+  }
+  for (let i = 0; i < NB; i++) if (BONES[i].name.endsWith('.R') && AX[MIRROR[i]]) { const a = AX[MIRROR[i]]; AX[i] = { fx: axm(a.fx), ab: axm(a.ab), tw: axm(a.tw) }; }
+  // swing is measured from the middle of a ball joint's range, so its one blind direction (180 degrees away) is one the joint cannot reach
+  const REF = { shoulder: 90, hip: 45 };
+  for (let i = 0; i < NB; i++) { const a = AX[i]; if (!a) continue; const r = (REF[JCLS[i]] || 0) * DEG, rq = qaxis(a.fx, r); Object.assign(a, { ref: r, rq, abr: qrot(rq, a.ab), twr: qrot(rq, a.tw) }); }
+}
+function decompose(i, q) {
+  const ax = AX[i], R = qmul(qmul(q, qconj(LN[i])), qconj(ax.rq)), tw = ax.twr;
+  let t = 2 * Math.atan2(R[0] * tw[0] + R[1] * tw[1] + R[2] * tw[2], R[3]);
+  if (t > Math.PI) t -= TAU; if (t < -Math.PI) t += TAU;
+  let S = qmul(R, qconj(qaxis(tw, t))); if (S[3] < 0) S = S.map((x) => -x);
+  const sl = Math.hypot(S[0], S[1], S[2]), ang = 2 * Math.atan2(sl, S[3]);
+  const sv = sl > 1e-9 ? [(S[0] / sl) * ang, (S[1] / sl) * ang, (S[2] / sl) * ang] : [0, 0, 0];
+  return { f: ax.ref + dot(sv, ax.fx), a: dot(sv, ax.abr), t };
+}
+function compose(i, f, a, t) {
+  const ax = AX[i], sv = add(mul(ax.fx, f - ax.ref), mul(ax.abr, a)), th = len(sv);
+  return qmul(qmul(qmul(th > 1e-9 ? qaxis(sv, th) : Q0(), qaxis(ax.twr, t)), ax.rq), LN[i]);
+}
+const kneeOf = (i) => BI[BONES[i].name.replace(/^(upperleg01|foot)/, 'lowerleg01')];
+function limitsOf(i, Pz = pose) {
+  const cls = JCLS[i]; if (!cls) return null;
+  const F = FLEX[state.flex], m = F.g[GROUP[cls]], L = ROM[cls].map((d, k) => d * (m ? m[k] : 1));
+  if (F.hyper && F.hyper[cls] != null) L[1] = Math.max(L[1], F.hyper[cls]);
+  if (cls === 'hip' || cls === 'ankle') { // with the knee straight, the hamstrings limit the hip and the calf limits the ankle
+    const kf = Math.max(0, decompose(kneeOf(i), Pz.q[kneeOf(i)]).f / DEG);
+    if (cls === 'hip') { const s = Math.min(F.slr, L[0]); L[0] = s + (L[0] - s) * clamp(kf / 90); }
+    else L[0] *= 0.6 + 0.4 * clamp(kf / 30);
+  }
+  L[0] = Math.min(L[0], 178); L[2] = Math.min(L[2], 178); if (cls === 'shoulder') L[1] = Math.min(L[1], 85);
+  return L.map((d) => d * DEG);
+}
+const SOFTK = 0.8, softc = (x) => (x <= SOFTK ? x : SOFTK + (1 - SOFTK) * Math.tanh((x - SOFTK) / (1 - SOFTK)));
+function lim1(x, hi, lo, soft) { // one axis: [-lo, hi]
+  const q = Math.max(x >= 0 ? hi : lo, 1e-4), r = Math.abs(x) / q;
+  if (r <= (soft ? SOFTK : 1)) return x;
+  return Math.sign(x) * q * (soft ? softc(r) : 1);
+}
+/** keep joint i inside its range (a superellipse for a ball joint, a range for a hinge); soft slows it near the end. Returns how far it moved (radians). */
+function limitJoint(i, soft, Pz = pose) {
+  const L = limitsOf(i, Pz); if (!L) return 0;
+  let { f, a, t } = decompose(i, Pz.q[i]); const f0 = f, a0 = a, t0 = t;
+  const hingeA = L[2] < 1.5 * DEG && L[3] < 1.5 * DEG, hingeF = L[0] < 1.5 * DEG && L[1] < 1.5 * DEG;
+  if (hingeA || hingeF) { f = lim1(f, L[0], L[1], soft); a = lim1(a, L[2], L[3], soft); }
+  else {
+    if (JCLS[i] === 'hip' && f > 0) L[2] = Math.min(L[2] + 0.45 * f, L[2] * 2); // in flexion the hip opens further (sitting cross-legged)
+    const Fq = Math.max(f >= 0 ? L[0] : L[1], 1e-4), Aq = Math.max(a >= 0 ? L[2] : L[3], 1e-4), rho = Math.pow(Math.pow(Math.abs(f / Fq), 4) + Math.pow(Math.abs(a / Aq), 4), 0.25);
+    if (rho > (soft ? SOFTK : 1)) { const k = (soft ? softc(rho) : 1) / rho; f *= k; a *= k; }
+  }
+  t = lim1(t, L[4], L[5], soft);
+  const moved = Math.max(Math.abs(f - f0), Math.abs(a - a0), Math.abs(t - t0));
+  if (moved > 1e-7) Pz.q[i] = compose(i, f, a, t);
+  return moved;
+}
+function limitAll(soft, Pz = pose) { const hit = {}; for (let i = 0; i < NB; i++) { const m = limitJoint(i, soft, Pz); if (m > 4 * DEG) hit[GROUP[JCLS[i]]] = true; } return hit; }
+/** set joint i from anatomical angles in degrees: flexion (+) or extension (-), abduction (+) or adduction (-), external (+) or internal (-) rotation */
+const setJ = (name, f = 0, a = 0, t = 0) => { const i = BI[name]; pose.q[i] = compose(i, f * DEG, a * DEG, t * DEG); };
+const angJ = (name) => { const i = BI[name], d = decompose(i, pose.q[i]); return [d.f / DEG, d.a / DEG, d.t / DEG]; };
+
+// ================================================================ self-contact: rough capsules; a drag may not push a limb through the body or the other limb
+let CAPS = [], CPAIRS = [];
+function computeCapsules() {
+  const S = ['L', 'R'], b = (n) => BI[n];
+  const segs = [ // name, from (bone, t along to child or tail), to, bones that carry its skin
+    { n: 'belly', a: () => add(lerp3(WP[b('upperleg01.L')], WP[b('upperleg01.R')], 0.5), [0, 0.06, 0]), b: () => WP[b('spine02')], bones: ['root', 'spine05', 'spine04', 'spine03'] },
+    { n: 'chest', a: () => WP[b('spine02')], b: () => lerp3(WP[b('spine01')], WP[b('neck01')], 0.6), bones: ['spine02', 'spine01'] },
+    { n: 'head', a: () => headCenter(), b: () => headCenter(), bones: ['head'] },
+  ];
+  for (const s of S) segs.push(
+    { n: 'upperarm.' + s, a: () => lerp3(WP[b('upperarm01.' + s)], WP[b('lowerarm01.' + s)], 0.35), b: () => WP[b('lowerarm01.' + s)], bones: ['upperarm01.' + s] },
+    { n: 'forearm.' + s, a: () => WP[b('lowerarm01.' + s)], b: () => WP[b('wrist.' + s)], bones: ['lowerarm01.' + s, 'lowerarm02.' + s] },
+    { n: 'hand.' + s, a: () => WP[b('wrist.' + s)], b: () => WP[b('finger3-2.' + s)], bones: ['wrist.' + s, 'metacarpal2.' + s, 'metacarpal3.' + s] },
+    { n: 'thigh.' + s, a: () => lerp3(WP[b('upperleg01.' + s)], WP[b('lowerleg01.' + s)], 0.35), b: () => WP[b('lowerleg01.' + s)], bones: ['upperleg01.' + s] },
+    { n: 'shin.' + s, a: () => WP[b('lowerleg01.' + s)], b: () => WP[b('foot.' + s)], bones: ['lowerleg01.' + s] },
+    { n: 'foot.' + s, a: () => WP[b('foot.' + s)], b: () => WP[b('toe3-1.' + s)], bones: ['foot.' + s] });
+  // radii from the skin: the median distance of each part's points from its axis, in the anatomical position
+  const save = pose; pose = restPose(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i]; fk(); updateDQ();
+  for (const sg of segs) {
+    const ids = new Set(sg.bones.map((n) => BI[n])), A = sg.a(), B = sg.b(), d = [];
+    const tmp = [0, 0, 0];
+    for (let v = 0; v < BODY.NV; v += 3) if (ids.has(BODY.skin_i[v * 4])) { skinVert(v, tmp, 0); d.push(segDist(tmp, tmp, A, B)); }
+    d.sort((x, y) => x - y); sg.r = d.length ? d[d.length >> 1] * 0.8 : 0.04;
+  }
+  pose = save; if (pose) fk();
+  CAPS = segs; const C = Object.fromEntries(segs.map((s, i) => [s.n, i]));
+  CPAIRS = [];
+  for (const s of S) {
+    for (const l of ['upperarm', 'forearm', 'hand']) for (const t of ['belly', 'chest', 'head']) CPAIRS.push([C[l + '.' + s], C[t]]);
+    for (const l of ['shin', 'foot']) for (const t of ['belly', 'chest', 'head']) CPAIRS.push([C[l + '.' + s], C[t]]);
+  }
+  for (const l of ['thigh', 'shin', 'foot']) for (const m of ['thigh', 'shin', 'foot']) CPAIRS.push([C[l + '.L'], C[m + '.R']]);
+  for (const l of ['upperarm', 'forearm']) for (const m of ['upperarm', 'forearm']) CPAIRS.push([C[l + '.L'], C[m + '.R']]);
+}
+/** how far limbs press into the body or each other (metres, summed), beyond what soft flesh allows */
+function penetration() {
+  fk(); const P = CAPS.map((s) => [s.a(), s.b()]); let tot = 0;
+  for (const [i, j] of CPAIRS) { const d = segDist(P[i][0], P[i][1], P[j][0], P[j][1]), allow = (CAPS[i].r + CAPS[j].r) * 0.72; if (d < allow) tot += allow - d; }
+  return tot;
+}
+
+// ================================================================ posing: two-bone IK, then limits, then limited CCD
+const CHAINS = {};
+function initChains() {
+  for (const S of ['L', 'R']) {
+    CHAINS['arm.' + S] = { up: BI['upperarm01.' + S], lo: BI['lowerarm01.' + S], end: BI['wrist.' + S] };
+    CHAINS['leg.' + S] = { up: BI['upperleg01.' + S], lo: BI['lowerleg01.' + S], end: BI['foot.' + S] };
+  }
+}
+function ccdStep(chain, effector, target, iters, soft) {
+  for (let it = 0; it < iters; it++) for (const b of chain) {
+    fk(); const j = WP[b], e = effector(), par = BONES[b].parent;
+    if (len(sub(e, target)) < 0.002) return;
+    const dq = qBetween(sub(e, j), sub(target, j));
+    pose.q[b] = qnorm(qmul(qconj(WQ[par]), qmul(dq, WQ[b])));
+    limitJoint(b, soft);
+  }
+  fk();
+}
+function limbIK(name, target, pole, soft = true) {
+  const c = CHAINS[name]; fk();
+  const L1 = len(sub(REST[c.lo], REST[c.up])), L2 = len(sub(REST[c.end], REST[c.lo]));
+  const s = WP[c.up], curPole = sub(WP[c.lo], lerp3(WP[c.up], WP[c.end], 0.5));
+  const d = clamp(len(sub(target, s)), Math.abs(L1 - L2) + 0.02, L1 + L2 - 1e-4);
+  const cosB = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), bend = Math.PI - Math.acos(cosB);
+  const lo = decompose(c.lo, pose.q[c.lo]); pose.q[c.lo] = compose(c.lo, bend, 0, lo.t); limitJoint(c.lo, soft); fk();
+  // turn the whole limb at its root so the end points at the target, with the middle joint toward the pole
+  const e0 = sub(WP[c.end], s), R1 = qBetween(e0, sub(target, s)), ax = nrm(sub(target, s));
+  const m1 = perp(qrot(R1, sub(WP[c.lo], s)), ax), p1 = perp(pole ? nrm(pole) : curPole, ax);
+  let R = R1;
+  if (len(m1) > 1e-5 && len(p1) > 1e-5) { const ang = Math.atan2(dot(cross(nrm(m1), nrm(p1)), ax), dot(nrm(m1), nrm(p1))); R = qmul(qaxis(ax, ang), R1); }
+  const par = BONES[c.up].parent, q0 = pose.q[c.up].slice();
+  pose.q[c.up] = qnorm(qmul(qconj(WQ[par]), qmul(R, WQ[c.up])));
+  if (limitJoint(c.up, soft) > 20 * DEG && R !== R1) { // the pole asks for a turn the joint cannot make: aim without it
+    pose.q[c.up] = qnorm(qmul(qconj(WQ[par]), qmul(R1, qmul(WQ[par], q0)))); limitJoint(c.up, soft);
+  }
+  fk();
+  // a few limited CCD steps may get closer when a limit stopped the analytic answer; keep them only if they do
+  // (else the knee can unbend, the hamstrings then hold the hip, and the leg ratchets straight)
+  const keep = [pose.q[c.up].slice(), pose.q[c.lo].slice()], d1 = len(sub(WP[c.end], target));
+  ccdStep([c.lo, c.up], () => WP[c.end], target, 3, soft);
+  if (len(sub(WP[c.end], target)) > d1 - 1e-3) { pose.q[c.up] = keep[0]; pose.q[c.lo] = keep[1]; fk(); }
+}
+const SPINE = ['head', 'neck03', 'neck02', 'neck01', 'spine01', 'spine02', 'spine03', 'spine04', 'spine05'];
+function spineIK(target) { ccdStep(SPINE.map((n) => BI[n]), headCenter, target, 8, true); }
+function fingerChain(f, S) { return f === 1 ? [3, 2, 1].map((k) => BI[`finger1-${k}.${S}`]) : [3, 2, 1].map((k) => BI[`finger${f}-${k}.${S}`]); }
+function fingerIK(f, S, target) {
+  const ch = fingerChain(f, S), tip = () => tipOf(ch[0]);
+  for (let it = 0; it < 6; it++) {
+    ccdStep(ch, tip, target, 1, true);
+    if (f > 1) { const p = decompose(ch[1], pose.q[ch[1]]), dI = decompose(ch[0], pose.q[ch[0]]); pose.q[ch[0]] = compose(ch[0], Math.max(0, p.f) * 0.7, dI.a, dI.t); limitJoint(ch[0], true); }
+  }
+  fk();
+}
+/** lay a foot flat on the floor, turned by yaw degrees (then kept inside the ankle's range) */
+function flatFoot(S, yaw) {
+  fk(); const f = BI['foot.' + S]; pose.q[f] = qmul(qconj(WQ[BONES[f].parent]), qaxis([0, 1, 0], yaw * DEG)); limitJoint(f, false); fk();
+}
+function flatHand(S) { // palm down on the floor, fingers forward
+  fk(); const w = BI['wrist.' + S], sx = S === 'L' ? 1 : -1;
+  const R = basisMap([0, -1, 0], [-sx, 0, 0], [0.12 * sx, 0, 1], [0, -1, 0]);
+  pose.q[w] = qmul(qconj(WQ[BONES[w].parent]), qmul(R, WN[w])); limitJoint(w, false); fk();
+}
+
+// ---- hand and toe poses: rows of Pose (a pose names rotations for a subset of bones)
+const FINGERS = {
+  relaxed: { label: 'Relaxed', j: (S) => ({ mcp: [18, 0], pip: [28, 0], dip: [14, 0], cmc: [3, 0], t1: [12, 18, 0], t2: [12], t3: [10] }) },
+  open: { label: 'Open', j: (S) => ({ mcp: [0, 0], pip: [0, 0], dip: [0, 0], cmc: [0, 0], spread: true, t1: [-10, 40, 0], t2: [0], t3: [0] }) },
+  fist: { label: 'Fist', j: (S) => ({ mcp: [85, 0], pip: [100, 0], dip: [65, 0], cmc: [8, 0], t1: [40, 30, -15], t2: [45], t3: [35] }) },
+  thumb: { label: 'Thumb to finger', j: (S) => ({ mcp: [8, 0], pip: [12, 0], dip: [6, 0], index: [35, 45, 25], cmc: [2, 0], t1: [30, 45, -15], t2: [20], t3: [15], touch: true }) },
+};
+const TOES = {
+  relaxed: { label: 'Relaxed', mtp: 0, ip: 0 }, lifted: { label: 'Lifted', mtp: -35, ip: 0 }, curled: { label: 'Curled', mtp: 28, ip: 40 },
+};
+const SPREAD = { 2: 10, 3: 2, 4: -6, 5: -13 };
+function applyFingers(key, sides = ['L', 'R']) {
+  const spec = FINGERS[key];
+  for (const S of sides) {
+    const j = spec.j(S);
+    for (let f = 2; f <= 5; f++) {
+      const idx = f === 2 && j.index;
+      setJ(`finger${f}-1.${S}`, idx ? j.index[0] : j.mcp[0], j.spread ? SPREAD[f] : 0); setJ(`finger${f}-2.${S}`, idx ? j.index[1] : j.pip[0]); setJ(`finger${f}-3.${S}`, idx ? j.index[2] : j.dip[0]);
+      setJ(`metacarpal${f - 1}.${S}`, f >= 4 ? j.cmc[0] * (f - 3) : 0);
+    }
+    setJ(`finger1-1.${S}`, ...j.t1); setJ(`finger1-2.${S}`, j.t2[0]); setJ(`finger1-3.${S}`, j.t3[0]);
+    for (const n of ['finger1-1', 'finger1-2', 'finger1-3', 'finger2-1', 'finger2-2', 'finger2-3', 'finger3-1', 'finger3-2', 'finger3-3', 'finger4-1', 'finger4-2', 'finger4-3', 'finger5-1', 'finger5-2', 'finger5-3', 'metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4']) limitJoint(BI[`${n}.${S}`], false);
+    if (j.touch) { fk(); fingerIK(1, S, tipOf(BI['finger2-3.' + S])); }
+  }
+  fk();
+}
+function applyToes(key, sides = ['L', 'R']) {
+  const t = TOES[key];
+  for (const S of sides) for (let k = 1; k <= 5; k++) {
+    setJ(`toe${k}-1.${S}`, t.mtp); setJ(`toe${k}-2.${S}`, t.ip);
+    if (k > 1) setJ(`toe${k}-3.${S}`, t.ip * 0.8);
+    for (let m = 1; m <= (k === 1 ? 2 : 3); m++) limitJoint(BI[`toe${k}-${m}.${S}`], false);
+  }
+  fk();
+}
+
+// ---- the presets (visual concepts, not instruction): anatomical angles, then reach targets solved by the same limited IK the rings use
+const POSES = {
+  standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 4, 0], 'upperarm01.R': [0, 4, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } },
+  seated: { label: 'Seated', root: { p: [0, 0.13, 0] },
+    j: { spine05: [4, 0, 0], neck01: [4, 0, 0], 'foot.L': [-25, 0, -15], 'foot.R': [-25, 0, -15] },
+    ik: { 'leg.L': { t: [-0.12, 0.07, 0.3], pole: [1, 0.15, 0.4] }, 'leg.R': { t: [0.12, 0.1, 0.24], pole: [-1, 0.15, 0.4] },
+      'arm.L': { t: [0.3, 0.2, 0.3], pole: [0.4, -0.2, -1] }, 'arm.R': { t: [-0.3, 0.2, 0.3], pole: [-0.4, -0.2, -1] } } },
+  warrior: { label: 'Warrior-like', root: { p: [0, 0.6, 0] }, j: { head: [0, 0, -35], neck03: [0, 0, -12], neck02: [0, 0, -12], neck01: [0, 0, -6] },
+    ik: { 'leg.R': { t: [-0.56, 0.08, 0.03], pole: [-1, 0, 0.25] }, 'leg.L': { t: [0.7, 0.08, -0.07], pole: [0.2, 0, 1] },
+      'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: { L: -12, R: -85 } },
+  triangle: { label: 'Triangle-like', root: { p: [0, 0.82, 0], r: [[[0, 0, 1], 14]] },
+    j: { spine05: [0, -8, 0], spine04: [0, -8, 0], spine03: [0, -8, -3], spine02: [0, -8, -3], spine01: [0, -14, -10], neck01: [0, -2, -3], neck02: [0, -2, -3], neck03: [0, -2, -3], head: [-10, 0, -30] },
+    ik: { 'leg.R': { t: [-0.5, 0.08, 0.02], pole: [-0.3, 0, 1] }, 'leg.L': { t: [0.54, 0.08, -0.03], pole: [0.1, 0, 1] },
+      'arm.R': { dir: [-0.3, -1, 0.06], pole: [0, 0, -1] }, 'arm.L': { dir: [0.3, 1, -0.06], pole: [0, 0, -1] } }, feet: { L: -12, R: -85 } },
+  dog: { label: 'Downward-dog-like', root: { p: [0, 0.8, 0], r: [[[1, 0, 0], 138]] }, j: { 'upperarm01.L': [160, 8, 0], 'upperarm01.R': [160, 8, 0], neck01: [-5, 0, 0], neck02: [-5, 0, 0], head: [-6, 0, 0] },
+    ik: { 'leg.L': { t: [0.1, 0.08, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.08, -0.62], pole: [0, -0.4, 1] },
+      'arm.L': { dir: [0.12, -0.62, 0.78], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], floor: true, pole: [-0.3, 0, -1] } },
+    feet: { L: 0, R: 0 }, hands: true, drop: true },
+  reach: { label: 'Reaching up', j: { spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-4, 0, 0], neck02: [-4, 0, 0], head: [-10, 0, 0] },
+    ik: { 'arm.L': { dir: [0.14, 1, 0.08], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.14, 1, 0.08], pole: [-0.3, 0, -1] } }, feet: { L: 4, R: -4 } },
+  supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
+    j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
+      'upperleg01.L': [0, 6, 10], 'upperleg01.R': [0, 6, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-32, 18, 0], 'foot.R': [-32, 18, 0], head: [-4, 0, 0] } },
+};
+/** build a preset under the current flexibility: returns the pose and which parts stopped short */
+function buildPose(key) { // where the legs cannot reach (tight hamstrings in a forward fold), the nearest version drops the hips and bends the knees
+  let best = buildOnce(key, 0);
+  for (let k = 1; POSES[key].drop && best.miss > 0.04 && k <= 8; k++) { const r = buildOnce(key, k); r.hit.hip = true; if (r.miss < best.miss - 0.01) best = r; }
+  return best;
+}
+function buildOnce(key, k) { // k: how many steps eased (a less steep body, lower hips)
+  const spec = POSES[key]; pose = restPose(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i];
+  const hit = {}; let miss = 0;
+  const note = (m, i) => { if (m > 4 * DEG && JCLS[i]) hit[GROUP[JCLS[i]]] = true; };
+  if (spec.root?.p) pose.root.p = add(spec.root.p, [0, REST[0][1] - 0.87 - 0.03 * k, 0]);
+  if (spec.root?.r) spec.root.r.forEach(([ax, deg], j) => { pose.root.q = qmul(qaxis(ax, (deg - (j ? 0 : 6 * k)) * DEG), pose.root.q); });
+  for (const [n, e] of Object.entries(spec.j || {})) { setJ(n, ...e); note(limitJoint(BI[n], false), BI[n]); }
   fk();
   for (const [n, s] of Object.entries(spec.ik || {})) {
     const c = CHAINS[n]; let t = s.t;
-    if (s.dir) t = add(WP[c.up], mul(nrm(s.dir), (c.L1 + c.L2) * 0.995));
-    limbIK(n, t, s.pole);
+    const L1 = len(sub(REST[c.lo], REST[c.up])), L2 = len(sub(REST[c.end], REST[c.lo]));
+    if (s.dir && s.floor) { const d = nrm(s.dir), k = (0.06 - WP[c.up][1]) / d[1]; t = add(WP[c.up], mul(d, k)); } // reach along dir to the floor
+    else if (s.dir) t = add(WP[c.up], mul(nrm(s.dir), (L1 + L2) * 0.995));
+    else t = add(t, [0, 0, 0]);
+    limbIK(n, t, s.pole, false); fk();
+    const d = len(sub(WP[c.end], t)); miss += d;
+    if (d > 0.05) hit[n.startsWith('leg') ? 'hip' : 'shoulder'] = true;
   }
   if (spec.feet) for (const [S, yaw] of Object.entries(spec.feet)) flatFoot(S, yaw);
-  if (spec.hands) for (const [S, sx] of [['L', 1], ['R', -1]]) orient(BI['hand.' + S], [0, -1, 0], [0.12 * sx, 0, 1], [-sx, 0, 0], [0, -1, 0]);
-  // ground it: the lowest skin touches the floor
-  fk(); let ymin = 1e9;
-  for (const q of PRIMS) { const a = worldOf(q.bone, sub(q.a, REST[q.bone])), b = worldOf(q.bone, sub(q.b, REST[q.bone])); ymin = Math.min(ymin, a[1] - q.ra, b[1] - q.rb); }
-  pose.root.p[1] -= ymin; fk();
-  return clonePose(pose);
+  if (spec.hands) for (const S of ['L', 'R']) flatHand(S);
+  applyFingers(state.fingers); applyToes(state.toes);
+  Object.assign(hit, limitAll(false));
+  ground();
+  return { pose: clonePose(pose), hit, miss };
 }
-const PRESET = {}; for (const k of Object.keys(POSES)) PRESET[k] = buildPose(k);
-pose = clonePose(PRESET.standing); fk();
+/** the lowest skin touches the floor */
+function ground() { fk(); updateDQ(); const S = skinAll(); let y = 1e9; for (let v = 1; v < BODY.NV * 3; v += 3) if (S[v] < y) y = S[v]; pose.root.p[1] -= y; fk(); }
 function mirrorPose(P0) {
   const o = clonePose(P0);
   o.root.p[0] = -P0.root.p[0]; o.root.q = qmirror(P0.root.q);
-  for (let i = 0; i < BONES.length; i++) o.q[i] = qmirror(P0.q[MIRROR[i]]);
+  for (let i = 0; i < NB; i++) o.q[i] = qmirror(P0.q[MIRROR[i]]);
   return o;
 }
 
@@ -470,51 +775,89 @@ const MATERIALS = {
     day: { ground: '#f2f6f7', ink: '#22303a', gold: '#3a7a94', dot: '#1b76a0', glow: '#86cfe9', lost: '#6a7880', add: false },
     night: { ground: '#0e181d', ink: '#e4eef2', gold: '#8ccbe1', dot: '#b6ebfd', glow: '#e2f8ff', lost: '#8ea0a8', add: true } },
 };
-const STYLES = { // five settings each; opacity decides how much of what is inside shows through
+const STYLES = { // opacity decides how much of what is inside shows through
   silhouette: { name: 'Silhouette', id: 0, op: 0.95 }, contour: { name: 'Contour', id: 1, op: 0.07 }, soft: { name: 'Soft form', id: 2, op: 0.86 },
   wash: { name: 'Wash', id: 3, op: 0.4 }, luminous: { name: 'Luminous', id: 4, op: 0.9 }, transparent: { name: 'Transparent', id: 5, op: 0.1 },
 };
 const OVERLAYS = { bones: 'Bones', path: 'Path', points: 'Points', field: 'Field' };
-const OV_NOTE = { bones: 'Bones: schematic, not anatomy.', path: 'Path: illustrative, not a traditional map.', points: 'Points: addresses on the body; tap one to read it.', field: 'Field: tap the body to place one; it stays where you put it.' };
+const OV_NOTE = { bones: 'Bones: schematic, not anatomy.', path: 'Path: illustrative, not a traditional map.', points: 'Points: places on the skin; tap one to read it.', field: 'Field: tap the body to place one; it stays on the skin where you put it.' };
+const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
+const ZOOMS = { whole: 'Whole', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', ov: { bones: true, path: false, points: false, field: true }, handles: true, pin: false, poseName: 'standing', fallback: false };
+const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', ov: { bones: false, path: false, points: false, field: true }, handles: true, pin: false, poseName: 'standing', fallback: false,
+  flex: 'typical', fingers: 'relaxed', toes: 'relaxed', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
 function mat() { const m = MATERIALS[state.mat][isNight() ? 'night' : 'day']; const o = { add: m.add }; for (const k of ['ground', 'ink', 'gold', 'dot', 'glow', 'lost']) o[k] = hx(m[k]); return o; }
 const css = (c, a = 1) => `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a.toFixed(3)})`;
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-// ================================================================ addresses: named points, the illustrative path, and placed fields
-const PT = [];
-const namePt = (id, words, bone, origin, dir) => PT.push({ id, words, ...surfaceAddr(bone, origin, dir) });
-namePt('crown', 'crown of the head', 'head', [0, 1.63, -0.012], [0, 1, 0]);
-namePt('throat', 'throat', 'neck', [0, 1.47, -0.026], [0, -0.15, 1]);
-namePt('sternum', 'sternum', 'chest', [0, 1.3, 0], [0, 0, 1]);
-namePt('belly', 'belly', 'spine1', [0, 1.01, 0], [0, 0, 1]);
-namePt('sacrum', 'base of the spine, at the back', 'pelvis', [0, 0.93, -0.03], [0, 0, -1]);
-namePt('blades', 'between the shoulder blades', 'chest', [0, 1.33, -0.04], [0, 0, -1]);
-for (const [S, sx, w] of [['L', 1, 'left'], ['R', -1, 'right']]) {
-  namePt('palm.' + S, w + ' palm', 'hand.' + S, add(REST[BI['hand.' + S]], [0.006 * sx, -0.055, 0]), [-sx, 0, 0]);
-  namePt('wrist.' + S, w + ' inner wrist', 'fore.' + S, along('fore.' + S, 0.86), [-0.5 * sx, 0, 1]);
-  namePt('knee.' + S, w + ' knee', 'shin.' + S, along('shin.' + S, 0.02), [0, 0.1, 1]);
-  namePt('sole.' + S, w + ' sole', 'foot.' + S, add(REST[BI['foot.' + S]], [0, -0.05, 0.05]), [0, -1, 0]);
+// ================================================================ addresses: a triangle of the mesh and three weights within it (they move with the skin, across joints)
+function rayMesh(o, d, P) { // nearest hit of a ray on the mesh (positions P), or null
+  const T = BODY.tri; let best = null, bt = 1e9;
+  for (let t = 0; t < BODY.NG; t++) {
+    const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+    const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+    const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x, det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-12) continue;
+    const inv = 1 / det, sx = o[0] - P[a], sy = o[1] - P[a + 1], sz = o[2] - P[a + 2], u = (sx * px + sy * py + sz * pz) * inv;
+    if (u < 0 || u > 1) continue;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv;
+    if (v < 0 || u + v > 1) continue;
+    const tt = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    if (tt > 1e-5 && tt < bt) { bt = tt; best = { tri: t, b: [1 - u - v, u, v], t: tt }; }
+  }
+  return best;
 }
-const PTI = Object.fromEntries(PT.map((p, i) => [p.id, i]));
-const PATHS = [];
-{ const mid = []; for (const [b, y] of [['neck', 1.5], ['neck', 1.45], ['chest', 1.4], ['chest', 1.34], ['chest', 1.27], ['spine2', 1.19], ['spine2', 1.13], ['spine1', 1.06], ['spine1', 1.0], ['pelvis', 0.94], ['pelvis', 0.88]]) mid.push(surfaceAddr(b, [0, y, -0.015], [0, 0, 1]));
+const skinTmp = [0, 0, 0], skinN = [0, 0, 0];
+/** where an address is now, and the skin's direction there */
+function addrWorld(ad) {
+  const T = BODY.tri, p = [0, 0, 0], n = [0, 0, 0];
+  for (let k = 0; k < 3; k++) { const v = T[ad.tri * 3 + k]; skinVert(v, skinTmp, 0, skinN); for (let a = 0; a < 3; a++) { p[a] += skinTmp[a] * ad.b[k]; n[a] += skinN[a] * ad.b[k]; } }
+  return { p, n: nrm(n) };
+}
+function addrRest(ad) { const T = BODY.tri, p = [0, 0, 0]; for (let k = 0; k < 3; k++) { const v = T[ad.tri * 3 + k]; for (let a = 0; a < 3; a++) p[a] += POS[v * 3 + a] * ad.b[k]; } return p; }
+let PT = [], PTI = {}, PATHS = [], fields = [];
+/** named places, found once by casting a ray from inside the body, in the rest pose */
+function initAddresses() {
+  const at = (bone, t, child) => lerp3(REST[BI[bone]], child ? REST[BI[child]] : TAIL[BI[bone]], t);
+  const toRest = (bone, dirN) => qrot(qconj(WN[BI[bone]]), dirN); // a direction in the anatomical position, as it was in the rest pose
+  const cast = (o, d) => rayMesh(o, nrm(d), POS);
+  PT = [];
+  const named = (id, words, o, d) => { const h = cast(o, d); if (h) PT.push({ id, words, tri: h.tri, b: h.b }); };
+  const sc = add(REST[BI.head], skullLocal());
+  named('crown', 'crown of the head', sc, [0, 1, 0.1]);
+  named('throat', 'throat', at('neck01', 0.5, 'neck03'), [0, -0.15, 1]);
+  named('sternum', 'sternum', at('spine01', 0.35), [0, 0, 1]);
+  named('belly', 'belly', at('spine04', 0.2), [0, 0, 1]);
+  named('sacrum', 'base of the spine, at the back', at('spine05', 0.2), [0, -0.1, -1]);
+  named('blades', 'between the shoulder blades', at('spine01', 0.45), [0, 0, -1]);
+  for (const [S, sx, w] of [['L', 1, 'left'], ['R', -1, 'right']]) {
+    const palm = [-sx, -0.07, 0];
+    named('palm.' + S, w + ' palm', at('wrist.' + S, 0.5, 'finger3-1.' + S), toRest('wrist.' + S, palm));
+    named('wrist.' + S, w + ' inner wrist', at('lowerarm02.' + S, 0.85, 'wrist.' + S), toRest('lowerarm02.' + S, nrm([-0.6 * sx, 0, 0.8])));
+    named('tip.' + S, w + ' index fingertip', at('finger2-3.' + S, 0.7), toRest('finger2-3.' + S, [0, -1, 0]));
+    named('knee.' + S, w + ' knee', REST[BI['lowerleg01.' + S]], [0, 0.1, 1]);
+    named('sole.' + S, w + ' sole', at('foot.' + S, 0.9), [0, -1, 0]);
+    named('toe.' + S, w + ' big toe', at('toe1-2.' + S, 0.6), [0, 0.2, 1]);
+  }
+  PTI = Object.fromEntries(PT.map((p, i) => [p.id, i]));
+  PATHS = [];
+  const mid = [];
+  for (const [b, t, ch] of [['neck03', 0.2], ['neck01', 0.5], ['spine01', 0.85], ['spine01', 0.6], ['spine01', 0.35], ['spine02', 0.6], ['spine02', 0.2], ['spine03', 0.5], ['spine04', 0.4], ['spine05', 0.6], ['spine05', 0.1]]) { const h = cast(at(b, t, ch), [0, 0, 1]); if (h) mid.push({ tri: h.tri, b: h.b }); }
   PATHS.push(mid);
   for (const [S, sx] of [['L', 1], ['R', -1]]) {
-    const arm = [surfaceAddr('clav.' + S, [0.12 * sx, 1.4, -0.03], [0.2 * sx, 0.3, -1])];
-    for (const f of [0.15, 0.4, 0.65, 0.9]) arm.push(surfaceAddr('arm.' + S, along('arm.' + S, f), [0, 0, -1]));
-    for (const f of [0.1, 0.4, 0.7, 0.95]) arm.push(surfaceAddr('fore.' + S, along('fore.' + S, f), [0.3 * sx, 0, -1]));
-    arm.push(surfaceAddr('hand.' + S, add(REST[BI['hand.' + S]], [0.006 * sx, -0.06, 0]), [sx, 0, 0]));
+    const arm = [], back = (bone) => toRest(bone, [0, 0, -1]);
+    for (const [b, t, ch, dir] of [['clavicle.' + S, 0.75, null, [0.2 * sx, 0.4, -1]], ['upperarm01.' + S, 0.15, 'lowerarm01.' + S], ['upperarm01.' + S, 0.45, 'lowerarm01.' + S], ['upperarm01.' + S, 0.75, 'lowerarm01.' + S], ['lowerarm01.' + S, 0.1, 'wrist.' + S], ['lowerarm01.' + S, 0.45, 'wrist.' + S], ['lowerarm02.' + S, 0.3, 'wrist.' + S], ['lowerarm02.' + S, 0.9, 'wrist.' + S]]) {
+      const h = cast(at(b, t, ch), dir || back(b)); if (h) arm.push({ tri: h.tri, b: h.b });
+    }
+    const h = cast(at('wrist.' + S, 0.5, 'finger3-1.' + S), toRest('wrist.' + S, [sx, 0.07, 0])); if (h) arm.push({ tri: h.tri, b: h.b });
     PATHS.push(arm);
   }
 }
-let fields = []; // {bone, p, n, r}: stored in a bone's frame
 
-// ================================================================ the view: orthographic, a turn (yaw) and a little tilt (pitch)
-const view = { yaw: 0, pitch: 0, s: 300, cx: 0, cy: 0.85, cz: 0, ox: 0, oy: 0, W: 0, H: 0, vyaw: 0, lockFit: false, fitTarget: null };
+// ================================================================ the view: orthographic, a turn (yaw), a little tilt (pitch), and a zoom
+const view = { yaw: 0, pitch: 0, s: 300, cx: 0, cy: 0.85, cz: 0, ox: 0, oy: 0, W: 0, H: 0, vyaw: 0, lockFit: false, zoom: 1, focus: null, free: null, rs: 1 };
 function toView(P) {
   const x = P[0] - view.cx, y = P[1] - view.cy, z = P[2] - view.cz;
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
@@ -529,159 +872,146 @@ function unproject(sx, sy, zpx) {
   const y = v1 * cp + v2 * sp, z1 = -v1 * sp + v2 * cp;
   return [v0 * cy - z1 * sy_ + view.cx, y + view.cy, v0 * sy_ + z1 * cy + view.cz];
 }
-function bounds() { // yaw-free bounds, so turning never zooms
-  let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-  for (const q of PRIMS) for (const [pt, r] of [[q.a, q.ra], [q.b, q.rb]]) {
-    const w = worldOf(q.bone, sub(pt, REST[q.bone]));
-    y0 = Math.min(y0, w[1] - r); y1 = Math.max(y1, w[1] + r); x0 = Math.min(x0, w[0] - r); x1 = Math.max(x1, w[0] + r); z0 = Math.min(z0, w[2] - r); z1 = Math.max(z1, w[2] + r);
-  }
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  let R = 0;
-  for (const q of PRIMS) for (const [pt, r] of [[q.a, q.ra], [q.b, q.rb]]) { const w = worldOf(q.bone, sub(pt, REST[q.bone])); R = Math.max(R, Math.hypot(w[0] - cx, w[2] - cz) + r); }
-  return { cx, cz, cy: (y0 + y1) / 2, hy: y1 - y0, R, y0 };
-}
+let bodyH = 1.7; const REF_H = 1.85;
+/** one scale for every pose (it depends on the body's height and the stage, never on the pose), and the pose's centre */
 function fitTarget() {
-  const b = bounds(), padY = 0.13, padX = 0.08;
-  const s = Math.min((view.H * (1 - 2 * padY)) / Math.max(b.hy, 0.6), (view.W * (1 - 2 * padX)) / Math.max(2 * b.R, 0.5));
-  return { s, cx: b.cx, cy: b.cy, cz: b.cz, R: b.R, y0: b.y0 };
+  let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < BODY.NPV; i++) { const x = PX[i * 3], y = PX[i * 3 + 1], z = PX[i * 3 + 2]; if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const s0 = Math.min((view.H * 0.8) / REF_H, (view.W * 0.92) / (REF_H * 1.08)); // one scale for every body too, so height shows
+  const T = { s0, s: s0 * view.zoom, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, cz: (z0 + z1) / 2, R: Math.max(x1 - x0, z1 - z0) / 2 };
+  if (view.focus) { const f = focusPoint(view.focus); T.cx = f[0]; T.cy = f[1]; T.cz = f[2]; }
+  else if (view.free) { T.cx = view.free[0]; T.cy = view.free[1]; T.cz = view.free[2]; }
+  return T;
 }
+function focusPoint(k) { // the nearer hand or foot
+  const pick = (a, b) => (toView(a)[2] >= toView(b)[2] ? a : b);
+  if (k === 'hands') return pick(worldOf(BI['wrist.L'], sub(lerp3(REST[BI['wrist.L']], REST[BI['finger3-2.L']], 0.55), REST[BI['wrist.L']])), worldOf(BI['wrist.R'], sub(lerp3(REST[BI['wrist.R']], REST[BI['finger3-2.R']], 0.55), REST[BI['wrist.R']])));
+  return pick(lerp3(WP[BI['foot.L']], WP[BI['toe3-1.L']], 0.45), lerp3(WP[BI['foot.R']], WP[BI['toe3-1.R']], 0.45));
+}
+const ZOOM_OF = { whole: () => 1, hands: () => Math.min(view.W, view.H) * 0.62 / (0.2 * fitTarget().s0), feet: () => Math.min(view.W, view.H) * 0.62 / (0.27 * fitTarget().s0) };
 
-// ================================================================ per frame: project the volumes
-const SCR = PRIMS.map(() => ({ a: [0, 0, 0], b: [0, 0, 0], ra: 0, rb: 0 }));
-const JSCR = BONES.map(() => [0, 0, 0]);
-let zRange = [0, 1];
-function projectAll() {
+// ================================================================ per frame on the CPU: the proxy, projected; a small depth buffer for what is hidden
+let zRange = [0, 1], ZB = null, ZBW = 0, ZBH = 0, ZBK = 3, zDirty = true;
+function projectProxy() {
   let z0 = 1e9, z1 = -1e9;
-  for (let i = 0; i < NP; i++) {
-    const q = PRIMS[i], o = SCR[i];
-    o.a = project(worldOf(q.bone, sub(q.a, REST[q.bone]))); o.b = project(worldOf(q.bone, sub(q.b, REST[q.bone])));
-    o.ra = q.ra * view.s; o.rb = q.rb * view.s;
-    z0 = Math.min(z0, o.a[2] - o.ra, o.b[2] - o.rb); z1 = Math.max(z1, o.a[2] + o.ra, o.b[2] + o.rb);
-  }
-  for (let i = 0; i < BONES.length; i++) { const p = project(WP[i]); JSCR[i] = [p[0], p[1], BONES[i].R * view.s]; }
-  zRange = [z0, z1];
+  for (let i = 0; i < BODY.NPV; i++) { const p = project([PX[i * 3], PX[i * 3 + 1], PX[i * 3 + 2]]); PXS[i * 3] = p[0]; PXS[i * 3 + 1] = p[1]; PXS[i * 3 + 2] = p[2]; if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2]; }
+  zRange = [z0, z1]; zDirty = true;
 }
-/** the same per-pixel rule the shader uses, on the CPU, for picking and occlusion */
-function frontAt(x, y) {
-  let best = -1, bz = -1e9;
-  for (let i = 0; i < NP; i++) {
-    const o = SCR[i], ax = o.a[0], ay = o.a[1], bx = o.b[0] - ax, by = o.b[1] - ay, h = Math.max(bx * bx + by * by, 1e-4);
-    const t = clamp(((x - ax) * bx + (y - ay) * by) / h), r = o.ra + (o.rb - o.ra) * t;
-    const dx = x - (ax + bx * t), dy = y - (ay + by * t), d2 = dx * dx + dy * dy;
-    if (d2 < r * r) { const z = o.a[2] + (o.b[2] - o.a[2]) * t + Math.sqrt(r * r - d2); if (z > bz) { bz = z; best = i; } }
+function buildZB() {
+  if (!zDirty) return; zDirty = false;
+  ZBW = Math.ceil(view.W / ZBK); ZBH = Math.ceil(view.H / ZBK);
+  if (!ZB || ZB.length !== ZBW * ZBH) ZB = new Float32Array(ZBW * ZBH);
+  ZB.fill(-1e9); const T = BODY.proxy_t, S = PXS, k = 1 / ZBK;
+  for (let t = 0; t < BODY.NPT; t++) {
+    const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+    const ax = S[a] * k, ay = S[a + 1] * k, bx = S[b] * k, by = S[b + 1] * k, cx = S[c] * k, cy = S[c + 1] * k;
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(area) < 1e-6) continue;
+    const xa = Math.max(0, Math.floor(Math.min(ax, bx, cx))), xb = Math.min(ZBW - 1, Math.ceil(Math.max(ax, bx, cx))), ya = Math.max(0, Math.floor(Math.min(ay, by, cy))), yb = Math.min(ZBH - 1, Math.ceil(Math.max(ay, by, cy)));
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      const w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area, w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area, w2 = 1 - w0 - w1;
+      if (w0 < -0.02 || w1 < -0.02 || w2 < -0.02) continue;
+      const z = w0 * S[a + 2] + w1 * S[b + 2] + w2 * S[c + 2], o = y * ZBW + x; if (z > ZB[o]) ZB[o] = z;
+    }
   }
-  return best < 0 ? null : { prim: best, z: bz };
+}
+function visibility(P, N) { // 1 where it faces you and nothing nearer covers it; 0 where the body hides it
+  const s = project(P), nv = viewDir(N);
+  if (nv[2] < -0.1) return { s, v: 0 };
+  buildZB();
+  const x = Math.floor(s[0] / ZBK), y = Math.floor(s[1] / ZBK); if (x < 0 || y < 0 || x >= ZBW || y >= ZBH) return { s, v: 1 };
+  return { s, v: ZB[y * ZBW + x] <= s[2] + 0.03 * view.s ? 1 : 0 };
 }
 
-// ================================================================ WebGL2: one pass inks the whole body
-const VS = `#version 300 es
-void main(){ vec2 v=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(v*2.-1.,0.,1.); }`;
-const FS = `#version 300 es
+// ================================================================ WebGL2: the skin is skinned on the GPU, drawn to three buffers, then inked in one pass
+const GEO_VS = `#version 300 es
 precision highp float; precision highp int;
-uniform highp sampler2D uD;
-uniform int uNB;
-uniform float uH, uR, uS, uMargin, uSoft, uLine, uGap, uStyle, uRim;
-uniform vec2 uZ, uSun;
-uniform vec3 uInk, uGround, uGlow;
-out vec4 outC;
-float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
-float cone(vec2 p, vec2 a, vec2 b, float ra, float rb){
-  vec2 ba=b-a; float h=dot(ba,ba); float dr=ra-rb;
-  if(h<=dr*dr+1e-3) return ra>rb ? length(p-a)-ra : length(p-b)-rb;
-  p-=a; vec2 q=vec2(dot(p,vec2(ba.y,-ba.x)), dot(p,ba))/h; q.x=abs(q.x);
-  vec2 c=vec2(sqrt(h-dr*dr),dr); float k=c.x*q.y-c.y*q.x; float m=dot(c,q); float n=dot(q,q);
-  if(k<0.) return sqrt(h*n)-ra;
-  if(k>c.x) return sqrt(h*(n+1.-2.*q.y))-rb;
-  return m-ra;
-}
-float fade(int b, vec2 p){ vec4 J=texelFetch(uD,ivec2(b,3),0); return J.w*uS*(1.-smoothstep(J.z*.55,J.z*1.5,length(p-J.xy))); }
-int parentOf(int b){ return int(floor(texelFetch(uD,ivec2(b,4),0).z+.5)); }
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in uvec4 aBi; layout(location=3) in vec4 aBw; layout(location=4) in float aPart;
+uniform highp sampler2D uDQ; uniform mat3 uRot; uniform vec3 uC; uniform vec4 uVP; uniform vec2 uWH; uniform vec3 uLo; uniform float uBS;
+out vec3 vN; out vec3 vB; out float vZ; flat out float vPart;
 void main(){
-  vec2 p=vec2(gl_FragCoord.x, uH-gl_FragCoord.y)/uR;
-  // one field per bone: its own cones run together (smooth union); remember the nearest cone in front
-  float db[20]; float zb[20];
-  float D=1e4, fs=-1e9, fz=0.; int f=-1, fb=0;
-  for(int b=0;b<20;b++){ if(b>=uNB) break;
-    vec4 I=texelFetch(uD,ivec2(b,4),0); int s0=int(I.x+.5), cnt=int(I.y+.5); float ks=I.w*uS;
-    float bd=1e4, bz=-1e6;
-    for(int u=0;u<6;u++){ if(u>=cnt) break; int i=s0+u;
-      vec4 A=texelFetch(uD,ivec2(i,0),0), B=texelFetch(uD,ivec2(i,1),0);
-      float q=length(p-(A.xy+B.xy)*.5)-length(B.xy-A.xy)*.5-max(A.w,B.w);
-      if(q>uMargin){ bd=min(bd,q); continue; }
-      float di=cone(p,A.xy,B.xy,A.w,B.w);
-      vec2 ba=B.xy-A.xy; float t=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),1e-4),0.,1.);
-      float r=mix(A.w,B.w,t); vec2 o=p-mix(A.xy,B.xy,t);
-      float zi=mix(A.z,B.z,t)+sqrt(max(r*r-dot(o,o),0.));
-      bd=(abs(bd-di)<ks) ? smin(bd,di,ks) : min(bd,di);
-      if(di<0.) bz=max(bz,zi);
-      float sc= di<0. ? zi : -1e5-di;
-      if(sc>fs){ fs=sc; f=i; fz=zi; fb=b; }
-    }
-    db[b]=bd; zb[b]=bz; D=min(D,bd);
-  }
-  if(f<0 || D>uMargin) discard;
-  // a bone and its parent run together only near their joint (deep inside, a blend changes nothing)
-  if(D>-.065*uS-3.) for(int b=1;b<20;b++){ if(b>=uNB) break;
-    float a=db[b], c=db[parentOf(b)], kk=fade(b,p);
-    if(kk<.25 || abs(a-c)>=kk) continue;
-    D=min(D,smin(a,c,kk));
-  }
-  // the front bone's own edge, and whether a bone not joined to it lies behind
-  int fp=parentOf(fb);
-  float e=db[fb], layers=0.; bool behind=false;
-  float sig=.05*uS;
-  if(db[fb]>-sig-3.*uLine || uStyle==3.) for(int b=0;b<20;b++){ if(b>=uNB) break; if(b==fb) continue;
-    bool child=parentOf(b)==fb, par=b==fp;
-    if(child||par){ float kk=fade(child?b:fb,p); e=(kk>.25 && abs(e-db[b])<kk) ? smin(e,db[b],kk) : min(e,db[b]); }
-    else if(db[b]<0. && zb[b]<fz-uGap){ behind=true; layers+=1.; }
-  }
-  // smooth the modelling across the front bone's cones and its parent's, where they meet at one depth
-  vec2 nsum=vec2(0.); float wsum=0.;
-  for(int pass=0;pass<2;pass++){ int b= pass==0 ? fb : fp; if(b<0) continue;
-    vec4 I=texelFetch(uD,ivec2(b,4),0); int s0=int(I.x+.5), cnt=int(I.y+.5);
-    for(int u=0;u<6;u++){ if(u>=cnt) break; int j=s0+u; if(j==f) continue;
-      vec4 Aj=texelFetch(uD,ivec2(j,0),0), Bj=texelFetch(uD,ivec2(j,1),0); vec2 bj=Bj.xy-Aj.xy;
-      float tj=clamp(dot(p-Aj.xy,bj)/max(dot(bj,bj),1e-4),0.,1.); float rj=max(mix(Aj.w,Bj.w,tj),.5);
-      vec2 nj=(p-mix(Aj.xy,Bj.xy,tj))/rj; float lj=length(nj); if(lj>1.3) continue; if(lj>1.) nj/=lj;
-      float zj=mix(Aj.z,Bj.z,tj)+rj*sqrt(max(1.-lj*lj,0.));
-      float w=exp(-max(fz-zj,0.)/sig)*(1.-smoothstep(.9,1.2,lj)); nsum+=nj*w; wsum+=w; }
-  }
-  vec4 A=texelFetch(uD,ivec2(f,0),0), B=texelFetch(uD,ivec2(f,1),0);
-  vec2 ba=B.xy-A.xy; float t=clamp(dot(p-A.xy,ba)/max(dot(ba,ba),1e-4),0.,1.);
-  float r=max(mix(A.w,B.w,t),.5); vec2 n2=(p-mix(A.xy,B.xy,t))/r; float nl=length(n2); if(nl>1.) n2/=nl;
-  n2=(n2+nsum)/(1.+wsum); nl=length(n2); if(nl>1.) n2/=nl;
-  float nz=sqrt(max(1.-dot(n2,n2),0.));
-  vec3 N=vec3(n2.x,-n2.y,nz);
-  float zn=clamp((fz-uZ.x)/max(uZ.y-uZ.x,1.),0.,1.), far=1.-zn;
-  float soft=uSoft*(1.+.9*far);
-  float a=1.-smoothstep(-soft,soft,D);
-  float lw=uLine;
-  float eo=1.-smoothstep(lw*.45,lw*1.35,abs(D+lw*.7));
-  float c= behind ? 1.-smoothstep(lw*.45,lw*1.5,-e-lw*.3) : 0.;
-  vec3 col=uInk; float al=0.;
+  ivec4 bi=ivec4(aBi);
+  vec4 r0=texelFetch(uDQ,ivec2(bi.x,0),0), r=r0*aBw.x, d=texelFetch(uDQ,ivec2(bi.x,1),0)*aBw.x;
+  for(int k=1;k<4;k++){ float w=aBw[k]; if(w<=0.) continue; vec4 ri=texelFetch(uDQ,ivec2(bi[k],0),0), di=texelFetch(uDQ,ivec2(bi[k],1),0); float sg=dot(ri,r0)<0.?-w:w; r+=ri*sg; d+=di*sg; }
+  float l=length(r); r/=l; d/=l;
+  vec3 p=aPos+2.*cross(r.xyz,cross(r.xyz,aPos)+r.w*aPos)+2.*(r.w*d.xyz-d.w*r.xyz+cross(r.xyz,d.xyz));
+  vec3 n=aNrm+2.*cross(r.xyz,cross(r.xyz,aNrm)+r.w*aNrm);
+  vec3 v=uRot*(p-uC); vN=uRot*n; vB=(aPos-uLo)/uBS; vZ=v.z; vPart=aPart;
+  vec2 sp=vec2(uVP.y+v.x*uVP.x, uVP.z-v.y*uVP.x);
+  gl_Position=vec4(sp.x/uWH.x*2.-1., 1.-sp.y/uWH.y*2., -v.z/uVP.w, 1.);
+}`;
+const GEO_FS = `#version 300 es
+precision highp float;
+in vec3 vN; in vec3 vB; in float vZ; flat in float vPart;
+uniform float uZH, uLayer;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+void main(){
+  if(uLayer>.5){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,.07,0.,0.); return; }
+  vec3 n=normalize(vN); if(n.z<0.) n=normalize(vec3(n.xy,.02));
+  float z=clamp(.5+vZ/(2.*uZH),0.,1.)*65535.; float hi=floor(z/256.);
+  o0=vec4(n.xy*.5+.5, hi/255., (z-hi*256.)/255.); o1=vec4(clamp(vB,0.,1.), vPart/255.); o2=vec4(1.,0.,0.,1.);
+}`;
+const COMP_VS = `#version 300 es
+void main(){ vec2 v=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(v*2.-1.,0.,1.); }`;
+const COMP_FS = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D t0, t1, t2;
+uniform vec2 uRes, uSun, uZ;
+uniform float uR, uStyle, uLine, uGap, uRim, uFieldA;
+uniform vec3 uInk, uGround, uGlow;
+uniform vec4 uF[8]; uniform int uNF;
+out vec4 outC;
+float zOf(vec4 a){ return (a.z*255.*256.+a.w*255.)/65535.; }
+vec3 nOf(vec4 a){ vec2 xy=a.xy*2.-1.; return vec3(xy, sqrt(max(1.-dot(xy,xy),0.))); }
+float cov(ivec2 p){ return texelFetch(t2,p,0).r; }
+void main(){
+  ivec2 ip=ivec2(gl_FragCoord.xy); vec2 uv=gl_FragCoord.xy/uRes;
   int st=int(uStyle+.5);
-  if(st==0){ // silhouette: solid ink; far parts pale a little; a hair of ground between depths
-    col=mix(uInk,uGround,.13*far); col=mix(col,uGround,c*.55);
-    al=a*.95+(1.-a)*.1*(1.-smoothstep(0.,5.,D));
+  float covS=textureLod(t2,uv,.65).r;
+  float glow= st==4 ? textureLod(t2,uv,4.2).r : 0.;
+  if(covS<.003 && glow<.003) discard;
+  // the data under this pixel, or under the nearest covered neighbour (the soft edge reaches a little past the body)
+  ivec2 q=ip; bool has=cov(ip)>.5;
+  if(!has){ for(int k=0;k<16;k++){ int r=k<8?1:2; int a=k-(k/8)*8; ivec2 o=ivec2(a==0||a==1||a==7?r:a==3||a==4||a==5?-r:0, a==1||a==2||a==3?r:a==5||a==6||a==7?-r:0); if(cov(ip+o)>.5){ q=ip+o; has=true; break; } } }
+  vec4 A=texelFetch(t0,q,0), B=texelFetch(t1,q,0);
+  float z=zOf(A), part=B.a; vec3 N=nOf(A);
+  // inside the body: a nearer surface beside this one (contour), or a fold where two parts meet at one depth (crease)
+  float c=0., cr=0.; vec3 nb=N; float lw=max(1.,uLine*uR);
+  if(has) for(int k=0;k<8;k++){
+    vec2 d=k<4 ? vec2(k==0?1.:k==1?-1.:0., k==2?1.:k==3?-1.:0.) : vec2(k==4||k==5?.7:-.7, k==4||k==6?.7:-.7);
+    ivec2 r=q+ivec2(round(d*lw)); if(cov(r)<.5) continue;
+    vec4 An=texelFetch(t0,r,0); float zn=zOf(An), pn=texelFetch(t1,r,0).a; vec3 Nn=nOf(An);
+    float pa=part*255., pb=pn*255.; bool other=abs(pa-pb)>.5 && !(pa>7.5&&pa<9.5&&pb>7.5&&pb<9.5); float dz=zn-z; // head and neck fold as one part
+    if(dz>(other?uGap:(abs(pa-8.)<.5?14.:4.)*uGap)) c=1.; // the head (part 8): the smoothed face's old lip overlap draws no line
+    else if(other && abs(dz)<uGap){ cr=max(cr,clamp((.8-dot(N,Nn))/.8,0.,1.)); nb+=Nn*.6; }
+  }
+  N=normalize(nb); float nz=N.z;
+  float zn01=clamp((z-uZ.x)/max(uZ.y-uZ.x,1e-4),0.,1.), far=1.-zn01;
+  float a=clamp((covS-.5)*2.3+.5,0.,1.);
+  float covL=textureLod(t2,uv,1.).r, eo=1.-smoothstep(.1,.44,abs(covL-.5));
+  vec3 col=uInk; float al=0.;
+  if(st==0){ // silhouette: solid ink; far parts pale a little; a hair of ground between depths and in folds
+    col=mix(uInk,uGround,.13*far); col=mix(col,uGround,c*.55+cr*.3); al=a*.95;
   } else if(st==1){ // contour: a fine edge, a faint fill
-    col=mix(uInk,uGround,.15*far); al=max(a*.07,max(eo,c*.85)*.85);
+    col=mix(uInk,uGround,.15*far); al=max(a*.07,max(eo,max(c*.85,cr*.55))*.85);
   } else if(st==2){ // soft form: low-contrast rounded modelling
     vec3 L=normalize(vec3(-.45,.6,.66)); float lit=clamp(dot(N,L)*.5+.5,0.,1.);
     vec3 hi=mix(uInk,uGround,.5), lo=mix(uInk,uGround,.06);
-    col=mix(lo,hi,smoothstep(.2,.95,lit)); col=mix(col,uGround,.16*far); col=mix(col,lo,c*.5);
-    al=a*.86;
+    col=mix(lo,hi,smoothstep(.2,.95,lit)); col=mix(col,uGround,.16*far); col=mix(col,lo,c*.5+cr*.35); al=a*.86;
   } else if(st==3){ // wash: diluted ink pooling at its edges; overlaps deepen
-    float pool=1.-smoothstep(0.,9.,-D);
-    al=a*(.2+.2*pool+.1*min(layers,1.))+c*.14*a; col=mix(uInk,uGround,.08*far);
-  } else if(st==4){ // luminous: lit from within, brightest where the body is thickest; the light has no edge
-    float inner=smoothstep(.35,1.,nz); col=mix(uInk,uGlow,inner*inner*(.6+.3*zn)); col=mix(col,uInk,c*.75);
-    al=a*.92;
-    float halo=(1.-a)*.3*(1.-smoothstep(0.,22.,max(D,0.)));
-    col=mix(col,uGlow,1.-a); al=max(al,halo);
+    float pool=1.-smoothstep(.55,.98,textureLod(t2,uv,3.2).r);
+    float layers=clamp(texelFetch(t2,q,0).g/.07-1.,0.,2.);
+    al=a*(.2+.2*pool+.1*min(layers,1.))+(c*.14+cr*.08)*a; col=mix(uInk,uGround,.08*far);
+  } else if(st==4){ // luminous: lit from within, brightest where the body faces you; the light has no edge
+    float inner=smoothstep(.35,1.,nz); col=mix(uInk,uGlow,inner*inner*(.6+.3*zn01)); col=mix(col,uInk,c*.75+cr*.4); al=a*.92;
+    float halo=(1.-a)*.3*smoothstep(0.,.5,glow); col=mix(col,uGlow,1.-a); al=max(al,halo);
   } else { // transparent: a faint outer body
-    col=uInk; al=a*.09+max(eo*.42,c*.26);
+    col=uInk; al=a*.09+max(eo*.42,max(c*.26,cr*.18));
   }
-  if(uRim>0.){ float rim=pow(1.-nz,2.)*max(dot(n2,uSun),0.)*uRim; col=mix(col,uGlow,clamp(rim,0.,1.)*a); }
+  if(uRim>0. && has){ float rim=pow(1.-nz,2.)*max(dot(vec2(N.x,-N.y),uSun),0.)*uRim; col=mix(col,uGlow,clamp(rim,0.,1.)*a); }
+  // fields: light on the skin, by distance in body coordinates (so they stretch and bend with it)
+  if(uNF>0 && has){ float f=0.; for(int k=0;k<8;k++){ if(k>=uNF) break; vec3 d=B.rgb-uF[k].xyz; f+=exp(-dot(d,d)/(uF[k].w*uF[k].w)); }
+    f=clamp(f,0.,1.)*uFieldA*a; col=mix(col,uGlow,f); al=max(al,f*.95); }
   outC=vec4(col*al,al);
 }`;
 const GL = { ok: false };
@@ -689,96 +1019,139 @@ function initGL(cv) {
   const gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false });
   if (!gl) return false;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = (vs, fs, names) => {
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const U = {}; for (const n of names) U[n] = gl.getUniformLocation(p, n); return { p, U };
+  };
   try {
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    gl.useProgram(pr);
-    const U = {}; for (const n of ['uD', 'uNB', 'uH', 'uR', 'uS', 'uMargin', 'uSoft', 'uLine', 'uGap', 'uStyle', 'uRim', 'uZ', 'uSun', 'uInk', 'uGround', 'uGlow']) U[n] = gl.getUniformLocation(pr, n);
-    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const data = new Float32Array(64 * 8 * 4);
-    BONES.forEach((b, i) => { // each bone's cones are contiguous: start, count, parent, how much its own cones run together
-      const idx = PRIMS.map((q, k) => (q.bone === i ? k : -1)).filter((k) => k >= 0);
-      if (idx.length && idx[idx.length - 1] - idx[0] !== idx.length - 1) throw new Error('cones of ' + b.name + ' are not contiguous');
-      const o = (4 * 64 + i) * 4; data[o] = idx[0] ?? 0; data[o + 1] = idx.length; data[o + 2] = b.parent; data[o + 3] = b.kSame;
-    });
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 64, 8, 0, gl.RGBA, gl.FLOAT, data);
-    gl.uniform1i(U.uD, 0); gl.uniform1i(U.uNB, BONES.length);
-    gl.enable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
+    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uLayer']);
+    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF']);
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = (loc, data, size, type, norm, int, usage) => {
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc);
+      if (int) gl.vertexAttribIPointer(loc, size, type, 0, 0); else gl.vertexAttribPointer(loc, size, type, norm, 0, 0); return b;
+    };
+    const bPos = vb(0, POS, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW), bNrm = vb(1, NRM, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW);
+    vb(2, BODY.skin_i, 4, gl.UNSIGNED_BYTE, false, true); vb(3, BODY.skin_w, 4, gl.UNSIGNED_BYTE, true, false); vb(4, BODY.part, 1, gl.UNSIGNED_BYTE, false, false);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, BODY.tri, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    const dq = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, dq);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NB, 2, 0, gl.RGBA, gl.FLOAT, null);
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    Object.assign(GL, { ok: true, gl, U, tex, data, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
+    Object.assign(GL, { ok: true, gl, geo, comp, vao, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; state.fallback = true; wake(); });
     return true;
   } catch (err) { console.warn('WebGL2 unavailable, using Canvas 2D:', err.message); return false; }
 }
+function uploadMesh() {
+  const { gl } = GL;
+  gl.bindBuffer(gl.ARRAY_BUFFER, GL.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, POS);
+  gl.bindBuffer(gl.ARRAY_BUFFER, GL.bNrm); gl.bufferSubData(gl.ARRAY_BUFFER, 0, NRM);
+}
+function ensureFBO(W, H) {
+  const { gl } = GL; if (GL.fbo && GL.fw === W && GL.fh === H) return;
+  if (GL.fbo) { gl.deleteFramebuffer(GL.fbo); for (const t of GL.tex) gl.deleteTexture(t); gl.deleteRenderbuffer(GL.rb); }
+  const tex = [0, 1, 2].map((k) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    const levels = k === 2 ? Math.floor(Math.log2(Math.max(W, H))) + 1 : 1;
+    gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, W, H);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, k === 2 ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, k === 2 ? gl.LINEAR : gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  });
+  const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  tex.forEach((t, k) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, t, 0));
+  const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('incomplete framebuffer');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  Object.assign(GL, { fbo, tex, rb, fw: W, fh: H });
+}
+const ZHALF = 2.5;
 function drawGL(M, st) {
-  const { gl, U, data } = GL, cv = CV.gl, R = view.rs;
-  const W = Math.round(view.W * R), H = Math.round(view.H * R);
+  const { gl, geo, comp } = GL, cv = CV.gl, R = view.rs;
+  const W = Math.max(1, Math.round(view.W * R)), H = Math.max(1, Math.round(view.H * R));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  gl.viewport(0, 0, W, H);
-  gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (let i = 0; i < NP; i++) {
-    const o = SCR[i], a = i * 4, b = (64 + i) * 4;
-    data[a] = o.a[0]; data[a + 1] = o.a[1]; data[a + 2] = o.a[2]; data[a + 3] = o.ra;
-    data[b] = o.b[0]; data[b + 1] = o.b[1]; data[b + 2] = o.b[2]; data[b + 3] = o.rb;
-    x0 = Math.min(x0, o.a[0] - o.ra, o.b[0] - o.rb); x1 = Math.max(x1, o.a[0] + o.ra, o.b[0] + o.rb);
-    y0 = Math.min(y0, o.a[1] - o.ra, o.b[1] - o.rb); y1 = Math.max(y1, o.a[1] + o.ra, o.b[1] + o.rb);
-  }
-  for (let i = 0; i < BONES.length; i++) { const o = (3 * 64 + i) * 4; data[o] = JSCR[i][0]; data[o + 1] = JSCR[i][1]; data[o + 2] = JSCR[i][2]; data[o + 3] = BONES[i].k; }
-  gl.bindTexture(gl.TEXTURE_2D, GL.tex);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 64, 4, gl.RGBA, gl.FLOAT, data);
-  const margin = st.id === 4 ? 24 : Math.max(8, 0.065 * view.s);
-  gl.scissor(Math.max(0, Math.floor((x0 - margin) * R)), Math.max(0, Math.floor(H - (y1 + margin) * R)), Math.ceil((x1 - x0 + 2 * margin) * R), Math.ceil((y1 - y0 + 2 * margin) * R));
-  gl.uniform1f(U.uH, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uS, view.s); gl.uniform1f(U.uMargin, margin);
-  gl.uniform1f(U.uSoft, 0.65); gl.uniform1f(U.uLine, 1.15); gl.uniform1f(U.uGap, 0.012 * view.s); gl.uniform1f(U.uStyle, st.id);
-  gl.uniform2f(U.uZ, zRange[0], zRange[1]);
-  const rim = state.scene === 'hills' ? 0.55 : 0; gl.uniform1f(U.uRim, rim); gl.uniform2f(U.uSun, 0.55, -0.83);
-  gl.uniform3fv(U.uInk, M.ink); gl.uniform3fv(U.uGround, M.ground); gl.uniform3fv(U.uGlow, M.glow);
+  ensureFBO(W, H);
+  gl.bindTexture(gl.TEXTURE_2D, GL.dq);
+  const D = GL.dqData; for (let i = 0; i < NB; i++) for (let k = 0; k < 4; k++) { D[i * 4 + k] = DQ[i * 8 + k]; D[(NB + i) * 4 + k] = DQ[i * 8 + 4 + k]; }
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NB, 2, gl.RGBA, gl.FLOAT, D);
   let q = null;
   if (GL.tq && !state.bench) { q = gl.createQuery(); gl.beginQuery(GL.tq.TIME_ELAPSED_EXT, q); }
+  // 1. the skin, into three buffers
+  gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+  gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); // no culling: the smoothed face's old eye and mouth pockets must not show as holes
+  gl.useProgram(geo.p); gl.bindVertexArray(GL.vao);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq); gl.uniform1i(geo.U.uDQ, 0);
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  gl.uniformMatrix3fv(geo.U.uRot, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
+  gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
+  const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF); gl.uniform1f(geo.U.uLayer, 0);
+  gl.drawElements(gl.TRIANGLES, BODY.NT * 3, gl.UNSIGNED_SHORT, 0);
+  if (st.id === 3) { // Wash counts overlaps: the skin again, every layer, added
+    gl.drawBuffers([gl.NONE, gl.NONE, gl.COLOR_ATTACHMENT2]); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.colorMask(false, true, false, false); gl.uniform1f(geo.U.uLayer, 1);
+    gl.drawElements(gl.TRIANGLES, BODY.NG * 3, gl.UNSIGNED_SHORT, 0);
+    gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
+  }
+  gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  gl.bindTexture(gl.TEXTURE_2D, GL.tex[2]); gl.generateMipmap(gl.TEXTURE_2D);
+  // 2. ink the screen from them
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < BODY.NPV; i++) { const x = PXS[i * 3], y = PXS[i * 3 + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const margin = (st.id === 4 ? 30 : 6) + 0.04 * view.s;
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(Math.max(0, Math.floor((x0 - margin) * R)), Math.max(0, Math.floor(H - (y1 + margin) * R)), Math.ceil((x1 - x0 + 2 * margin) * R), Math.ceil((y1 - y0 + 2 * margin) * R));
+  gl.useProgram(comp.p);
+  for (let k = 0; k < 3; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, GL.tex[k]); gl.uniform1i(comp.U['t' + k], k); }
+  const U = comp.U;
+  gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uStyle, st.id); gl.uniform1f(U.uLine, 1.15);
+  gl.uniform1f(U.uGap, 0.012 / (2 * ZHALF)); gl.uniform2f(U.uSun, 0.55, -0.83); gl.uniform1f(U.uRim, state.scene === 'hills' ? 0.55 : 0);
+  gl.uniform2f(U.uZ, 0.5 + zRange[0] / view.s / (2 * ZHALF), 0.5 + zRange[1] / view.s / (2 * ZHALF));
+  gl.uniform3fv(U.uInk, M.ink); gl.uniform3fv(U.uGround, M.ground); gl.uniform3fv(U.uGlow, M.glow);
+  const F = new Float32Array(32), nf = state.ov.field ? Math.min(8, fields.length) : 0;
+  for (let k = 0; k < nf; k++) { const p = addrRest(fields[k]); F[k * 4] = (p[0] - lo[0]) / BODYBS; F[k * 4 + 1] = (p[1] - lo[1]) / BODYBS; F[k * 4 + 2] = (p[2] - lo[2]) / BODYBS; F[k * 4 + 3] = fields[k].r / BODYBS; }
+  gl.uniform4fv(U.uF, F); gl.uniform1i(U.uNF, nf); gl.uniform1f(U.uFieldA, isNight() ? 0.75 : 0.62);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.activeTexture(gl.TEXTURE0);
   if (q) { gl.endQuery(GL.tq.TIME_ELAPSED_EXT); GL.queries.push(q); }
   while (GL.queries.length) { // read finished GPU timings without waiting
     const q0 = GL.queries[0];
     if (!gl.getQueryParameter(q0, gl.QUERY_RESULT_AVAILABLE)) break;
-    if (!gl.getParameter(GL.tq.GPU_DISJOINT_EXT)) GL.gpuMs = GL.gpuMs * 0.8 + 0.2 * gl.getQueryParameter(q0, gl.QUERY_RESULT) / 1e6;
+    if (!gl.getParameter(GL.tq.GPU_DISJOINT_EXT)) GL.gpuMs = GL.gpuMs * 0.8 + (0.2 * gl.getQueryParameter(q0, gl.QUERY_RESULT)) / 1e6;
     gl.deleteQuery(q0); GL.queries.shift();
   }
 }
+let BODYBS = 2;
 
-// ================================================================ Canvas 2D fallback: the same cones, far to near (no smooth joins)
-function conePath(g, o) {
-  const ax = o.a[0], ay = o.a[1], bx = o.b[0], by = o.b[1], d = Math.hypot(bx - ax, by - ay);
-  g.beginPath();
-  if (d <= Math.abs(o.ra - o.rb) + 0.01) { const big = o.ra > o.rb; g.arc(big ? ax : bx, big ? ay : by, Math.max(o.ra, o.rb), 0, TAU); return; }
-  const ph = Math.atan2(by - ay, bx - ax), be = Math.acos(clamp((o.ra - o.rb) / d, -1, 1));
-  g.arc(ax, ay, o.ra, ph + be, ph + TAU - be); g.arc(bx, by, o.rb, ph - be, ph + be); g.closePath();
-}
+// ================================================================ Canvas 2D fallback: a still, simplified view (the proxy's flat triangles, far to near)
 function draw2D(g, M, st) {
-  const order = SCR.map((o, i) => [i, (o.a[2] + o.b[2]) / 2]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
-  const zf = (i) => clamp(((SCR[i].a[2] + SCR[i].b[2]) / 2 - zRange[0]) / Math.max(zRange[1] - zRange[0], 1));
-  if (st.id === 1 || st.id === 5) {
-    g.lineWidth = 2.2; g.strokeStyle = css(M.ink, st.id === 1 ? 0.8 : 0.4);
-    for (const i of order) { conePath(g, SCR[i]); g.stroke(); }
-    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
-    for (const i of order) { conePath(g, SCR[i]); g.fill(); }
-    g.globalCompositeOperation = 'source-over';
-    for (const i of order) { conePath(g, SCR[i]); g.lineWidth = 2.2; g.stroke(); }
-    g.globalCompositeOperation = 'destination-out'; for (const i of order) { conePath(g, SCR[i]); g.fill(); }
-    g.globalCompositeOperation = 'source-over';
-    // the strokes inside are cut away; only the outline is left, then a faint fill
-    g.fillStyle = css(M.ink, st.id === 1 ? 0.07 : 0.09); for (const i of order) { conePath(g, SCR[i]); g.fill(); }
-    return;
-  }
-  for (const i of order) {
-    const z = zf(i); let c = M.ink, a = 1;
-    if (st.id === 0) c = mixc(M.ink, M.ground, 0.13 * (1 - z));
-    if (st.id === 2) c = mixc(M.ink, M.ground, 0.3 + 0.35 * z);
-    if (st.id === 3) a = 0.3;
-    if (st.id === 4) c = mixc(M.ink, M.glow, 0.5 * z);
-    conePath(g, SCR[i]); g.fillStyle = css(c, a); g.fill();
+  const T = BODY.proxy_t, S = PXS, P = PX, n = BODY.NPT, order = new Array(n);
+  for (let t = 0; t < n; t++) order[t] = t;
+  const zc = (t) => S[T[t * 3] * 3 + 2] + S[T[t * 3 + 1] * 3 + 2] + S[T[t * 3 + 2] * 3 + 2];
+  order.sort((a, b) => zc(a) - zc(b));
+  const L = nrm([-0.45, 0.6, 0.66]);
+  for (const t of order) {
+    const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+    const ux = S[b] - S[a], uy = S[b + 1] - S[a + 1], vx = S[c] - S[a], vy = S[c + 1] - S[a + 1];
+    if (ux * vy - uy * vx > 0) continue; // facing away (screen y runs down)
+    const N = nrm(viewDir(cross(sub([P[b], P[b + 1], P[b + 2]], [P[a], P[a + 1], P[a + 2]]), sub([P[c], P[c + 1], P[c + 2]], [P[a], P[a + 1], P[a + 2]]))));
+    const z = clamp((zc(t) / 3 - zRange[0]) / Math.max(zRange[1] - zRange[0], 1));
+    let col = M.ink, al = 1;
+    if (st.id === 0) col = mixc(M.ink, M.ground, 0.13 * (1 - z));
+    else if (st.id === 2) col = mixc(mixc(M.ink, M.ground, 0.06), mixc(M.ink, M.ground, 0.5), clamp(dot(N, L) * 0.5 + 0.5));
+    else if (st.id === 4) col = mixc(M.ink, M.glow, clamp(N[2]) * 0.7);
+    else if (st.id === 3) al = 0.3; else { col = M.ink; al = 0.08; }
+    g.beginPath(); g.moveTo(S[a], S[a + 1]); g.lineTo(S[b], S[b + 1]); g.lineTo(S[c], S[c + 1]); g.closePath();
+    g.fillStyle = css(col, al); g.fill(); if (al === 1) { g.strokeStyle = css(col, 1); g.lineWidth = 0.6; g.stroke(); }
   }
 }
 
@@ -789,17 +1162,16 @@ function drawBg(g, M) {
   const floorY = project([view.cx, 0, view.cz])[1];
   if (state.scene === 'hills') {
     const night = isNight();
-    const sky = g.createLinearGradient(0, 0, 0, floorY);
+    const sky = g.createLinearGradient(0, 0, 0, Math.max(1, floorY));
     sky.addColorStop(0, css(night ? [0.1, 0.1, 0.17] : [0.93, 0.9, 0.92])); sky.addColorStop(1, css(night ? [0.2, 0.18, 0.28] : [0.99, 0.88, 0.76]));
     g.fillStyle = sky; g.fillRect(0, 0, W, floorY + 2);
-    // the low sun (or moon) behind: light with no edge
     const sx = W * 0.5 - 0.55 * W * 0.35, sy = floorY - H * 0.24, sr = Math.min(W, H) * 0.42;
     const gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
     gr.addColorStop(0, css(M.glow, night ? 0.5 : 0.7)); gr.addColorStop(0.3, css(M.glow, night ? 0.3 : 0.42)); gr.addColorStop(1, css(M.glow, 0));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     const hill = (base, amp, ph, col, a) => {
       g.beginPath(); g.moveTo(0, H);
-      for (let x = 0; x <= W; x += 8) g.lineTo(x, base - amp * (0.55 + 0.45 * Math.sin(x / W * 5.1 + ph) * Math.cos(x / W * 2.3 - ph)));
+      for (let x = 0; x <= W; x += 8) g.lineTo(x, base - amp * (0.55 + 0.45 * Math.sin((x / W) * 5.1 + ph) * Math.cos((x / W) * 2.3 - ph)));
       g.lineTo(W, H); g.closePath(); g.fillStyle = css(col, a); g.fill();
     };
     const sky2 = night ? [0.2, 0.18, 0.28] : [0.99, 0.88, 0.76];
@@ -807,23 +1179,16 @@ function drawBg(g, M) {
     hill(floorY + H * 0.01, H * 0.08, 2.1, mixc(M.ink, sky2, 0.6), 1);
     hill(floorY + H * 0.05, H * 0.05, 4.0, mixc(M.ink, sky2, 0.42), 1);
   } else {
-    // a faint floor: the circle the figure stands in, seen from the view (a restrained depth cue)
-    const R = (view.fitTarget?.R ?? 0.5) + 0.12, pts = [];
-    for (let k = 0; k <= 48; k++) { const a = (k / 48) * TAU; pts.push(project([view.cx + R * Math.cos(a), 0, view.cz + R * Math.sin(a)])); }
+    const R = (view.fit?.R ?? 0.5) + 0.15, pts = [];
+    const fx = view.fit?.cx ?? 0, fz = view.fit?.cz ?? 0;
+    for (let k = 0; k <= 48; k++) { const a = (k / 48) * TAU; pts.push(project([fx + R * Math.cos(a), 0, fz + R * Math.sin(a)])); }
     g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
     g.fillStyle = css(M.ink, 0.045); g.fill();
   }
 }
 
-// ================================================================ overlays: lights on the body, stored on bones
-/** what is inside shows through by how see-through the style is (one rule; no style draws bones itself) */
+// ================================================================ overlays: lights on the body, stored on the skin
 const seeThrough = (st) => clamp((0.9 - st.op) / 0.8);
-function visibility(P, N) { // 1 where it faces you and nothing nearer covers it; 0 where the body hides it
-  const s = project(P), nv = viewDir(N);
-  if (nv[2] < -0.05) return { s, v: 0 };
-  const f = frontAt(s[0], s[1]);
-  return { s, v: !f || f.z <= s[2] + 0.03 * view.s ? 1 : 0 };
-}
 function glowAt(g, x, y, r, c, a) {
   if (a <= 0.003 || r <= 0) return;
   const gr = g.createRadialGradient(x, y, 0, x, y, r);
@@ -831,15 +1196,13 @@ function glowAt(g, x, y, r, c, a) {
   g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 function drawLights(g, M, st) {
-  const through = seeThrough(st) * 0.85 + 0.06; // how much shows through the body in this style
-  const night = isNight();
+  const through = seeThrough(st) * 0.85 + 0.06, night = isNight();
   if (state.ov.bones) drawBones(g, M, st);
   if (state.ov.path) for (const path of PATHS) {
-    const pts = path.map((ad) => visibility(worldOf(ad.bone, ad.p), qrot(WQ[ad.bone], ad.n)));
+    const pts = path.map((ad) => { const w = addrWorld(ad); return visibility(w.p, w.n); });
     const pc = night ? M.glow : mixc(M.glow, M.ink, 0.3); // light, not gold: gold means warm
-    const mid = (k) => [(pts[k].s[0] + pts[k + 1].s[0]) / 2, (pts[k].s[1] + pts[k + 1].s[1]) / 2];
-    const n = pts.length;
-    for (const [w, a0] of [[7, 0.16], [1.6, 0.9]]) for (let k = 0; k < n; k++) { // midpoint to midpoint, through each point
+    const mid = (k) => [(pts[k].s[0] + pts[k + 1].s[0]) / 2, (pts[k].s[1] + pts[k + 1].s[1]) / 2], n = pts.length;
+    for (const [w, a0] of [[7, 0.16], [1.6, 0.9]]) for (let k = 0; k < n; k++) {
       const A = k ? mid(k - 1) : pts[0].s, B = k < n - 1 ? mid(k) : pts[k].s;
       const v = Math.min(pts[k].v, pts[Math.max(0, k - 1)].v, pts[Math.min(n - 1, k + 1)].v);
       g.strokeStyle = css(pc, a0 * (v ? 1 : through)); g.lineWidth = w; g.lineCap = 'round';
@@ -847,66 +1210,66 @@ function drawLights(g, M, st) {
     }
   }
   if (state.ov.points) for (const pt of PT) {
-    const { s, v } = visibility(worldOf(pt.bone, pt.p), qrot(WQ[pt.bone], pt.n)), a = v ? 1 : through;
+    const w = addrWorld(pt), { s, v } = visibility(w.p, w.n), a = v ? 1 : through;
     glowAt(g, s[0], s[1], 9, M.glow, 0.55 * a); g.fillStyle = css(M.dot, a); g.beginPath(); g.arc(s[0], s[1], 2.2, 0, TAU); g.fill();
   }
-  if (state.ov.field) for (const f of fields) {
-    const { s, v } = visibility(worldOf(f.bone, f.p), qrot(WQ[f.bone], f.n));
-    glowAt(g, s[0], s[1], f.r * view.s, M.glow, (night ? 0.75 : 0.62) * (v ? 1 : Math.max(through, 0.2)));
+  if (state.ov.field) for (const f of fields) { // on the GL path, a field is light on the skin; here only where the body hides it (or everywhere, without GL)
+    const w = addrWorld(f), { s, v } = visibility(w.p, w.n), gl = GL.ok && !state.fallback;
+    if (gl && v) continue;
+    glowAt(g, s[0], s[1], f.r * view.s * 1.3, M.glow, (night ? 0.75 : 0.62) * (v ? 1 : Math.max(through, 0.2) * (gl ? 0.6 : 1)));
   }
 }
 function drawBones(g, M, st) {
   const a0 = seeThrough(st) * 0.9; if (a0 < 0.02) return;
-  const col = night => (night ? M.lost : mixc(M.lost, M.ink, 0.35));
-  const c = col(isNight());
+  const c = isNight() ? M.lost : mixc(M.lost, M.ink, 0.35);
   const zA = (p) => 0.45 + 0.55 * clamp((p[2] - zRange[0]) / Math.max(zRange[1] - zRange[0], 1));
   const line = (A, B, w) => { const p = project(A), q = project(B); g.strokeStyle = css(c, a0 * zA(p)); g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
-  const ring = (bone, ctr, rx, rz, w, arc = 1) => { // an ellipse in a bone's frame (rest coordinates), projected
-    g.lineWidth = w; let prev = null;
-    for (let k = 0; k <= 40 * arc; k++) {
-      const t = (k / 40) * TAU - (arc < 1 ? TAU * (0.25 + arc / 2) : 0) + (arc < 1 ? Math.PI : 0);
-      const P0 = worldOf(BI[bone], sub([ctr[0] + rx * Math.cos(t), ctr[1], ctr[2] + rz * Math.sin(t)], REST[BI[bone]])), p = project(P0);
-      if (prev) { g.strokeStyle = css(c, a0 * 0.8 * zA(p)); g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); }
-      prev = p;
-    }
+  const ring = (bone, ctr, rx, rz, w) => {
+    g.lineWidth = w; let prev = null; const b = BI[bone];
+    for (let k = 0; k <= 40; k++) { const t = (k / 40) * TAU, p = project(worldOf(b, sub([ctr[0] + rx * Math.cos(t), ctr[1], ctr[2] + rz * Math.sin(t)], REST[b]))); if (prev) { g.strokeStyle = css(c, a0 * 0.8 * zA(p)); g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); } prev = p; }
   };
   g.lineCap = 'round';
-  // spine: a line of small vertebrae through the joints
-  const sp = ['pelvis', 'spine1', 'spine2', 'chest', 'neck', 'head'].map((n) => WP[BI[n]]);
-  for (let k = 0; k < sp.length - 1; k++) for (let u = 0; u < 4; u++) {
-    const P0 = lerp3(sp[k], sp[k + 1], u / 4), p = project(P0);
-    g.fillStyle = css(c, a0 * zA(p)); g.beginPath(); g.arc(p[0], p[1], Math.max(1.2, 0.007 * view.s), 0, TAU); g.fill();
-  }
-  // skull, rib-cage hint, pelvis bowl
-  const hc = project(headCenter()); g.strokeStyle = css(c, a0 * 0.9 * zA(hc)); g.lineWidth = 1.3; g.beginPath(); g.arc(hc[0], hc[1], 0.068 * view.s, 0, TAU); g.stroke();
-  for (const [y, rx, rz] of [[1.36, 0.085, 0.065], [1.31, 0.11, 0.08], [1.26, 0.12, 0.085], [1.21, 0.118, 0.082], [1.16, 0.105, 0.075]]) ring(y > 1.2 ? 'chest' : 'spine2', [0, y, -0.02], rx, rz, 1);
-  ring('pelvis', [0, 0.93, -0.01], 0.12, 0.075, 1.4); ring('pelvis', [0, 0.87, 0.0], 0.075, 0.05, 1);
+  const sp = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head'].map((n) => WP[BI[n]]);
+  for (let k = 0; k < sp.length - 1; k++) for (let u = 0; u < 3; u++) { const p = project(lerp3(sp[k], sp[k + 1], u / 3)); g.fillStyle = css(c, a0 * zA(p)); g.beginPath(); g.arc(p[0], p[1], Math.max(1.2, 0.006 * view.s), 0, TAU); g.fill(); }
+  const hc = project(headCenter()); g.strokeStyle = css(c, a0 * 0.9 * zA(hc)); g.lineWidth = 1.3; g.beginPath(); g.arc(hc[0], hc[1], 0.075 * view.s, 0, TAU); g.stroke();
+  const s2 = REST[BI.spine02], s1 = REST[BI.spine01], nk = REST[BI.neck01];
+  for (const [t, rx, rz] of [[0.95, 0.07, 0.06], [0.75, 0.1, 0.075], [0.5, 0.115, 0.085], [0.25, 0.12, 0.085]]) ring('spine01', [0, s1[1] + (nk[1] - s1[1]) * t, s1[2] - 0.01], rx, rz, 1);
+  for (const [t, rx, rz] of [[0.6, 0.115, 0.08], [0.2, 0.105, 0.075]]) ring('spine02', [0, s2[1] + (s1[1] - s2[1]) * t, s2[2] - 0.005], rx, rz, 1);
+  const hip = REST[BI['upperleg01.L']]; ring('root', [0, hip[1] + 0.05, hip[2] - 0.02], 0.13, 0.08, 1.4);
   for (const S of ['L', 'R']) {
-    const b = (n) => WP[BI[n + '.' + S]];
-    line(worldOf(BI.chest, sub([0.012 * (S === 'L' ? 1 : -1), 1.39, 0.05], REST[BI.chest])), b('arm'), 1.4); // collarbone
-    line(b('arm'), b('fore'), 2); line(b('fore'), b('hand'), 1.6);
-    line(b('hand'), worldOf(BI['hand.' + S], [0, -0.15, 0]), 1.2);
-    line(b('thigh'), b('shin'), 2.4); line(b('shin'), b('foot'), 2);
-    line(b('foot'), worldOf(BI['foot.' + S], [0, -0.05, 0.17]), 1.4);
-    line(WP[BI.pelvis], b('thigh'), 1.4);
-    for (const n of ['arm', 'fore', 'thigh', 'shin']) { const p = project(b(n)); g.strokeStyle = css(c, a0 * zA(p)); g.lineWidth = 1; g.beginPath(); g.arc(p[0], p[1], 0.018 * view.s, 0, TAU); g.stroke(); }
+    const W = (n) => WP[BI[n + '.' + S]];
+    line(lerp3(WP[BI.spine01], WP[BI.neck01], 0.6), W('upperarm01'), 1.4);
+    line(W('upperarm01'), W('lowerarm01'), 2); line(W('lowerarm01'), W('wrist'), 1.6);
+    line(lerp3(WP[BI['upperleg01.L']], WP[BI['upperleg01.R']], 0.5), W('upperleg01'), 1.4);
+    line(W('upperleg01'), W('lowerleg01'), 2.4); line(W('lowerleg01'), W('foot'), 2);
+    const thin = view.zoom > 1.6 ? 1.1 : 0.8;
+    for (let f = 1; f <= 5; f++) {
+      const ch = f === 1 ? ['finger1-1', 'finger1-2', 'finger1-3'] : [`metacarpal${f - 1}`, `finger${f}-1`, `finger${f}-2`, `finger${f}-3`];
+      let prev = W('wrist'); for (const n of ch) { const p = W(n); line(prev, p, thin); prev = p; } line(prev, tipOf(BI[ch[ch.length - 1] + '.' + S]), thin);
+      const tc = f === 1 ? ['toe1-1', 'toe1-2'] : [`toe${f}-1`, `toe${f}-2`, `toe${f}-3`];
+      prev = W('foot'); for (const n of tc) { const p = W(n); line(prev, p, thin); prev = p; } line(prev, tipOf(BI[tc[tc.length - 1] + '.' + S]), thin);
+    }
   }
 }
 // rings: the interface layer (steady, no depth, the text colour)
-const HANDLES = [
-  { id: 'hand.L', at: () => WP[BI['hand.L']] }, { id: 'hand.R', at: () => WP[BI['hand.R']] },
-  { id: 'elbow.L', at: () => WP[BI['fore.L']] }, { id: 'elbow.R', at: () => WP[BI['fore.R']] },
-  { id: 'foot.L', at: () => WP[BI['foot.L']] }, { id: 'foot.R', at: () => WP[BI['foot.R']] },
-  { id: 'knee.L', at: () => WP[BI['shin.L']] }, { id: 'knee.R', at: () => WP[BI['shin.R']] },
-  { id: 'head', at: headCenter }, { id: 'pelvis', at: () => WP[BI.pelvis] },
-];
+const HANDLES = [];
+function initHandles() {
+  HANDLES.length = 0;
+  for (const S of ['L', 'R']) {
+    HANDLES.push({ id: 'hand.' + S, at: () => WP[BI['wrist.' + S]] }, { id: 'elbow.' + S, at: () => WP[BI['lowerarm01.' + S]] }, { id: 'foot.' + S, at: () => WP[BI['foot.' + S]] }, { id: 'knee.' + S, at: () => WP[BI['lowerleg01.' + S]] });
+    for (let f = 1; f <= 5; f++) HANDLES.push({ id: `tip.${f}.${S}`, fine: true, at: () => tipOf(BI[`finger${f}-3.${S}`]) });
+  }
+  HANDLES.push({ id: 'head', at: headCenter }, { id: 'pelvis', at: () => lerp3(WP[BI['upperleg01.L']], WP[BI['upperleg01.R']], 0.5) });
+}
+const fineRings = () => view.zoom > 2.2;
 function drawUi(g) {
   if (!state.handles) return;
   const fg = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#333';
   for (const h of HANDLES) {
-    const p = project(h.at()), active = drag?.handle === h;
+    if (h.fine && !fineRings()) continue;
+    const p = project(h.at()), active = drag?.handle === h, r = h.fine ? 6 : 8;
     g.lineWidth = active ? 2 : 1.25; g.strokeStyle = fg; g.globalAlpha = active ? 0.95 : 0.55;
-    g.beginPath(); g.arc(p[0], p[1], active ? 11 : 8, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(p[0], p[1], active ? r + 3 : r, 0, TAU); g.stroke();
   }
   g.globalAlpha = 1;
 }
@@ -922,10 +1285,12 @@ function sizeCanvas(cv, g) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, view.W, view.H);
 }
 const cost = { cpu: 0, n: 0, shown: -1e9 };
+let ready = false;
 function render() {
+  if (!ready) return 0;
   const t0 = performance.now();
   const M = mat(), st = STYLES[state.style];
-  fk(); projectAll();
+  fk(); updateDQ(); skinProxy(); projectProxy();
   sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
   if (GL.ok && !state.fallback) drawGL(M, st);
   else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); draw2D(CTX.fb, M, st); } }
@@ -933,13 +1298,13 @@ function render() {
   CV.light.style.mixBlendMode = M.add ? 'screen' : 'normal';
   sizeCanvas(CV.ui, CTX.ui); drawUi(CTX.ui);
   const dt = performance.now() - t0;
-  cost.n++; cost.cpu = cost.n <= 3 ? dt : cost.cpu * 0.9 + dt * 0.1; // the first frames carry the shader compile; the average forgets them
+  cost.n++; cost.cpu = cost.n <= 3 ? dt : cost.cpu * 0.9 + dt * 0.1;
   return dt;
 }
 function hud(now, force) {
   const deg = ((Math.round(view.yaw / DEG) % 360) + 360) % 360;
   const names = { 0: 'front', 45: '¾', 90: 'side', 180: 'back', 270: 'side' };
-  document.getElementById('hudView').textContent = `${names[deg] ?? deg + '°'} · tilt ${Math.round(view.pitch / DEG)}°`;
+  document.getElementById('hudView').textContent = `${names[deg] ?? deg + '°'} · tilt ${Math.round(view.pitch / DEG)}°` + (view.zoom > 1.05 ? ` · ×${view.zoom.toFixed(1)}` : '');
   if (force || now - cost.shown > 300) {
     cost.shown = now;
     const eng = GL.ok && !state.fallback ? 'WebGL2' : 'Canvas 2D';
@@ -948,11 +1313,12 @@ function hud(now, force) {
 }
 
 // ---- motion: inertia, eased views, pose transitions; the loop sleeps when nothing moves
-let raf = 0, last = 0, viewTween = null, poseTween = null;
+let raf = 0, last = 0, viewTween = null, poseTween = null, morphDirty = false;
 function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function step(dt, now) {
   let busy = false;
+  if (morphDirty) { morphDirty = false; applyMorph(); groundKeep(); if (state.pin) capturePins(); }
   if (viewTween) {
     const t = clamp((now - viewTween.t0) / viewTween.dur);
     view.yaw = viewTween.y0 + (viewTween.y1 - viewTween.y0) * ease(t); view.pitch = viewTween.p0 + (viewTween.p1 - viewTween.p0) * ease(t);
@@ -963,13 +1329,14 @@ function step(dt, now) {
   if (poseTween) {
     const t = clamp((now - poseTween.t0) / poseTween.dur), e = ease(t), A = poseTween.from, B = poseTween.to;
     pose.root.p = lerp3(A.root.p, B.root.p, e); pose.root.q = qslerp(A.root.q, B.root.q, e);
-    for (let i = 0; i < BONES.length; i++) pose.q[i] = qslerp(A.q[i], B.q[i], e);
+    for (let i = 0; i < NB; i++) pose.q[i] = qslerp(A.q[i], B.q[i], e);
     if (t >= 1) { poseTween = null; pose = clonePose(B); if (state.pin) capturePins(); }
     busy = true;
   }
-  fk();
-  if (!view.lockFit) { // frame the figure, eased
-    const T = fitTarget(); view.fitTarget = T;
+  if (zoomTween) { const t = clamp((now - zoomTween.t0) / zoomTween.dur); view.zoom = zoomTween.z0 + (zoomTween.z1 - zoomTween.z0) * ease(t); if (t >= 1) zoomTween = null; busy = true; }
+  fk(); updateDQ(); skinProxy();
+  if (!view.lockFit) { // frame the figure, eased; the scale never depends on the pose
+    const T = fitTarget(); view.fit = T;
     const k = reduced() && !poseTween ? 1 : 1 - Math.exp(-dt / 0.18);
     for (const key of ['s', 'cx', 'cy', 'cz']) { const d = T[key] - view[key]; if (Math.abs(d) > (key === 's' ? 0.05 : 0.0003)) { view[key] += d * k; busy = true; } else view[key] = T[key]; }
   }
@@ -988,21 +1355,36 @@ function frame(now) {
 }
 function adapt() { // if frames run long while moving, draw the body at a lower resolution (the ink is soft; it hides it)
   const g = rafGaps.slice().sort((a, b) => a - b), med = g[g.length >> 1]; rafGaps = [];
-  if (med > 21 && view.rs > 0.6) { view.rs = Math.max(0.6, view.rs * 0.8); }
+  if (med > 21 && view.rs > 0.6) view.rs = Math.max(0.6, view.rs * 0.8);
 }
 function animateView(yawDeg, pitchDeg = 0) {
   let y1 = yawDeg * DEG; const y0 = view.yaw;
   y1 = y0 + Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0)); // the short way round
   view.vyaw = 0;
   if (reduced()) { view.yaw = y1; view.pitch = pitchDeg * DEG; viewTween = null; }
-  else viewTween = { y0, y1, p0: view.pitch, p1: pitchDeg * DEG, t0: performance.now(), dur: 650 + 500 * Math.abs(y1 - y0) / Math.PI };
+  else viewTween = { y0, y1, p0: view.pitch, p1: pitchDeg * DEG, t0: performance.now(), dur: 650 + (500 * Math.abs(y1 - y0)) / Math.PI };
   wake();
+}
+let zoomTween = null;
+function setZoom(k, z) { // Whole, Hands or Feet (or a free zoom from wheel and pinch)
+  state.zoom = k; view.focus = k === 'whole' || k === 'free' ? null : k; if (k !== 'free') view.free = null;
+  const z1 = z ?? ZOOM_OF[k]();
+  if (reduced()) { view.zoom = z1; zoomTween = null; } else zoomTween = { z0: view.zoom, z1, t0: performance.now(), dur: 700 };
+  markZoom?.(); wake();
 }
 function goPose(target, label) {
   if (reduced()) { pose = clonePose(target); poseTween = null; if (state.pin) capturePins(); }
   else poseTween = { from: clonePose(pose), to: clonePose(target), t0: performance.now(), dur: 1300 };
   if (label) say(label);
   wake();
+}
+function groundKeep() { ground(); } // after a change of shape, the same pose stands on the floor again
+function presetSay(key, hit) {
+  const words = Object.keys(hit).map((g) => GROUP_WORDS[g]).filter(Boolean);
+  const base = `${POSES[key].label}: a visual concept, not yoga instruction.`;
+  if (!words.length) return base;
+  const list = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0];
+  return `${base} At ${FLEX[state.flex].label.toLowerCase()} flexibility the ${list} stop short, so this is the nearest version.`;
 }
 
 // ---- pins: feet stay where they are on the floor
@@ -1012,28 +1394,39 @@ function applyPins() {
   if (!state.pin || !pins) return;
   for (const S of ['L', 'R']) {
     limbIK('leg.' + S, pins[S].p, null);
-    pose.q[BI['foot.' + S]] = qmul(qconj(WQ[BI['shin.' + S]]), pins[S].q); fk();
+    const f = BI['foot.' + S]; pose.q[f] = qmul(qconj(WQ[BONES[f].parent]), pins[S].q); limitJoint(f, true); fk();
   }
 }
 
-// ---- pointer: drag the figure to turn it, a ring to pose, tap the body to place a field
-let drag = null;
+// ---- pointer: drag the figure to turn it, a ring to pose, tap the body to place a field; pinch and wheel zoom
+let drag = null; const pointers = new Map(); let pinch = null;
 const ptr = (e) => { const r = CV.ui.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 CV.ui.addEventListener('pointerdown', (e) => {
+  if (!ready) return;
   const [x, y] = ptr(e); try { CV.ui.setPointerCapture(e.pointerId); } catch {}
+  pointers.set(e.pointerId, [x, y]);
+  if (pointers.size === 2) { // a second finger: pinch to zoom
+    const [a, b] = [...pointers.values()]; pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]), z0: view.zoom, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+    if (drag?.handle) { pose = clonePose(drag.start); } drag = null; CV.ui.classList.remove('dragging'); return;
+  }
   viewTween = null; view.vyaw = 0;
   let handle = null, bd = 22;
-  if (state.handles) for (const h of HANDLES) { const p = project(h.at()), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; handle = h; } }
+  if (state.handles) for (const h of HANDLES) { if (h.fine && !fineRings()) continue; const p = project(h.at()), d = Math.hypot(p[0] - x, p[1] - y); if (d < (h.fine ? 12 : 22) && d < bd) { bd = d; handle = h; } }
   drag = { id: e.pointerId, x0: x, y0: y, x, y, t: performance.now(), moved: false, handle, samples: [] };
   if (handle) {
     poseTween = null; view.lockFit = true;
     const p = project(handle.at()); drag.z = p[2]; drag.off = [p[0] - x, p[1] - y];
-    drag.start = clonePose(pose); drag.anchor = handle.at().slice();
-    if (handle.id.startsWith('elbow') || handle.id.startsWith('knee')) { const S = handle.id.slice(-1); const leg = handle.id.startsWith('knee'); drag.endPos = WP[BI[(leg ? 'foot.' : 'hand.') + S]].slice(); }
+    drag.start = clonePose(pose); drag.anchor = handle.at().slice(); drag.pen0 = penetration(); drag.good = clonePose(pose);
+    if (handle.id.startsWith('knee')) drag.endPos = WP[BI['foot.' + handle.id.slice(-1)]].slice();
   }
   CV.ui.classList.add('dragging'); wake();
 });
 CV.ui.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, ptr(e));
+  if (pinch && pointers.size === 2) {
+    const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    zoomAt(pinch.mid[0], pinch.mid[1], clamp((pinch.z0 * d) / Math.max(pinch.d0, 1), 1, 14), true); return;
+  }
   if (!drag || e.pointerId !== drag.id) return;
   const [x, y] = ptr(e), now = performance.now();
   if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) < 5) return;
@@ -1047,47 +1440,86 @@ CV.ui.addEventListener('pointermove', (e) => {
   drag.x = x; drag.y = y; wake();
 });
 function endDrag(e) {
+  pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null; CV.ui.classList.remove('dragging');
   if (!d.moved) tap(d.x0, d.y0);
-  else if (d.handle) { view.lockFit = false; if (state.pin) capturePins(); say(`Posed by the ${d.handle.id.replace('.L', ', left').replace('.R', ', right')} ring.`); }
+  else if (d.handle) { if (state.pin) capturePins(); say(d.refused ? 'The body stops there: a limb would pass through the body.' : d.limited ? `Posed by the ${ringWords(d.handle.id)} ring; a joint reached the end of its range.` : `Posed by the ${ringWords(d.handle.id)} ring.`); }
   else if (!reduced() && d.samples.length > 1) { const a = d.samples[0], b = d.samples[d.samples.length - 1]; const s = (b[1] - a[1]) / Math.max((b[0] - a[0]) / 1000, 0.016); view.vyaw = clamp(s, -12, 12); }
   view.lockFit = false; wake();
 }
+const ringWords = (id) => { const [k, f, s] = id.split('.'); const side = (x) => (x === 'L' ? 'left' : 'right'); if (k === 'tip') return `${side(s)} ${['', 'thumb', 'index', 'middle', 'ring', 'little'][+f]} fingertip`; return f ? `${side(f)} ${k}` : k; };
 CV.ui.addEventListener('pointerup', endDrag); CV.ui.addEventListener('pointercancel', endDrag);
+CV.ui.addEventListener('wheel', (e) => { if (!ready) return; e.preventDefault(); const [x, y] = ptr(e); zoomAt(x, y, clamp(view.zoom * Math.exp(-e.deltaY * 0.0015), 1, 14), true); }, { passive: false });
+function zoomAt(x, y, z, immediate) { // keep the place under the pointer where it is
+  const before = unproject(x, y, 0); view.zoom = z; zoomTween = null;
+  if (z <= 1.001) { setZoom('whole', 1); return; }
+  const s1 = fitTarget().s0 * z, c = view.free || view.focus && focusPoint(view.focus) || [view.cx, view.cy, view.cz];
+  // the new centre: shift so that "before" stays under (x, y)
+  const vx = (x - view.ox) / s1, vy = (view.oy - y) / s1, cyw = Math.cos(view.yaw), syw = Math.sin(view.yaw), cp = Math.cos(view.pitch), spp = Math.sin(view.pitch);
+  const off = [vx * cyw + vy * spp * syw, vy * cp, vx * syw - vy * spp * cyw];
+  view.free = sub(before, off); view.focus = null; state.zoom = 'free';
+  if (immediate) { view.s = s1; view.cx = view.free[0]; view.cy = view.free[1]; view.cz = view.free[2]; }
+  void c; markZoom?.(); wake();
+}
 function poseBy(h, x, y) {
   const T = unproject(x, y, drag.z);
   pose = clonePose(drag.start); fk();
-  const S = h.id.slice(-1);
-  if (h.id.startsWith('hand')) limbIK('arm.' + S, T, null);
-  else if (h.id.startsWith('foot')) {
-    if (state.pin) T[1] = Math.max(T[1], REST[BI['foot.L']][1]);
-    limbIK('leg.' + S, T, null); if (state.pin && pins) { pins[S].p = WP[BI['foot.' + S]].slice(); pose.q[BI['foot.' + S]] = qmul(qconj(WQ[BI['shin.' + S]]), pins[S].q); fk(); }
-  } else if (h.id.startsWith('elbow')) limbIK('arm.' + S, drag.endPos, sub(T, lerp3(WP[BI['arm.' + S]], drag.endPos, 0.5)));
-  else if (h.id.startsWith('knee')) { limbIK('leg.' + S, drag.endPos, sub(T, lerp3(WP[BI['thigh.' + S]], drag.endPos, 0.5))); }
+  const p = h.id.split('.'), S = h.id.slice(-1);
+  let lim = 0;
+  if (p[0] === 'hand') limbIK('arm.' + S, T, null);
+  else if (p[0] === 'foot') {
+    if (state.pin) T[1] = Math.max(T[1], pins ? pins[S].p[1] : 0);
+    limbIK('leg.' + S, T, null); if (state.pin && pins) { pins[S].p = WP[BI['foot.' + S]].slice(); const f = BI['foot.' + S]; pose.q[f] = qmul(qconj(WQ[BONES[f].parent]), pins[S].q); limitJoint(f, true); fk(); }
+  } else if (p[0] === 'knee' && state.pin) limbIK('leg.' + S, drag.endPos, sub(T, lerp3(WP[BI['upperleg01.' + S]], drag.endPos, 0.5))); // foot pinned: the knee swings around it
+  else if (p[0] === 'elbow' || p[0] === 'knee') { // the upper bone follows; the rest of the limb comes along (a lifted knee lets the shin hang)
+    const c = CHAINS[(p[0] === 'knee' ? 'leg.' : 'arm.') + S];
+    for (let k = 0; k < (p[0] === 'knee' ? 3 : 1); k++) {
+      ccdStep([c.up], () => WP[c.lo], T, 4, true);
+      if (p[0] === 'knee') { const hf = decompose(c.up, pose.q[c.up]).f, kd = decompose(c.lo, pose.q[c.lo]); pose.q[c.lo] = compose(c.lo, Math.max(kd.f, hf), 0, kd.t); limitJoint(c.lo, true); fk(); }
+    }
+  }
+  else if (p[0] === 'tip') fingerIK(+p[1], p[2], T);
   else if (h.id === 'head') spineIK(T);
   else if (h.id === 'pelvis') { pose.root.p = add(drag.start.root.p, sub(T, drag.anchor)); fk(); applyPins(); }
-  state.poseName = null; markPose();
+  // never through the body: refuse the part of a drag that would push a limb through it (bisect back toward the last good pose)
+  const pen = penetration();
+  if (pen > drag.pen0 + 0.004) {
+    const want = clonePose(pose); let lo = 0, hi = 1;
+    for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; blendPose(drag.good, want, m); if (penetration() > drag.pen0 + 0.004) hi = m; else lo = m; }
+    blendPose(drag.good, want, lo); drag.refused = true;
+  } else drag.refused = false;
+  for (let i = 0; i < NB; i++) { const L = limitsOf(i); if (!L) continue; const d = decompose(i, pose.q[i]); if (Math.abs(d.f) > (d.f >= 0 ? L[0] : L[1]) * 0.9 && (d.f >= 0 ? L[0] : L[1]) > 5 * DEG) lim++; }
+  drag.limited = lim > 0;
+  drag.good = clonePose(pose);
+  state.poseName = null; markPose(); fk();
 }
+function blendPose(A, B, t) { pose.root.p = lerp3(A.root.p, B.root.p, t); pose.root.q = qslerp(A.root.q, B.root.q, t); for (let i = 0; i < NB; i++) pose.q[i] = qslerp(A.q[i], B.q[i], t); fk(); }
 function tap(x, y) {
-  // a point first (read its address), then the body (place a field)
-  if (state.ov.points) for (const pt of PT) { const { s, v } = visibility(worldOf(pt.bone, pt.p), qrot(WQ[pt.bone], pt.n)); if (v && Math.hypot(s[0] - x, s[1] - y) < 12) { say(`${cap(pt.words)}: stored on the ${boneWords(pt.bone)}, at ${fmt(pt.p)} m in its frame.`); return; } }
-  const f = frontAt(x, y);
-  if (!f) { say('That was the ground. Tap the body to place a field.'); return; }
-  if (!state.ov.field) { setOv('field', true); }
-  const q = PRIMS[f.prim], b = q.bone, P = unproject(x, y, f.z);
-  const A = worldOf(b, sub(q.a, REST[b])), B = worldOf(b, sub(q.b, REST[b])), ba = sub(B, A), t = clamp(dot(sub(P, A), ba) / Math.max(dot(ba, ba), 1e-9));
-  const n = nrm(sub(P, lerp3(A, B, t))), inv = qconj(WQ[b]);
-  fields.push({ bone: b, p: qrot(inv, sub(P, WP[b])), n: qrot(inv, n), r: 0.075 });
-  if (fields.length > 8) fields.shift();
-  const nl = qrot(inv, n), facing = Math.abs(nl[2]) > Math.abs(nl[0]) ? (nl[2] > 0 ? 'front' : 'back') : (nl[0] * (SIDE(BONES[b].name) || 1) > 0 ? 'outer side' : 'inner side');
-  say(`A field on the ${boneWords(b)}, ${facing}. It is kept in the bone's frame, so it stays there as the body turns and moves.`);
+  if (state.ov.points) for (const pt of PT) { const w = addrWorld(pt), { s, v } = visibility(w.p, w.n); if (v && Math.hypot(s[0] - x, s[1] - y) < 12) { say(`${cap(pt.words)}: a place on the skin (triangle ${pt.tri}), so it moves with the body.`); return; } }
+  // a ray from the eye through the pointer, against the posed skin
+  fk(); updateDQ(); const P = skinAll();
+  const o = unproject(x, y, 10 * view.s), d = nrm(sub(unproject(x, y, -10 * view.s), o)), h = rayMesh(o, d, P);
+  if (!h) { say('That was the ground. Tap the body to place a field.'); return; }
+  if (!state.ov.field) setOv('field', true);
+  const f = { tri: h.tri, b: h.b, r: 0.075 }; fields.push(f); if (fields.length > 8) fields.shift();
+  const v = BODY.tri[h.tri * 3], bone = BONES[BODY.skin_i[v * 4]].name;
+  say(`A field on the ${placeWords(bone)}. It is kept on the skin, so it stays there as the body turns, bends and changes shape.`);
   wake();
 }
+function placeWords(n) {
+  const [b, s] = n.split('.'), side = s ? (s === 'L' ? 'left ' : 'right ') : '';
+  const W = { root: 'pelvis', spine05: 'lower back and belly', spine04: 'waist', spine03: 'lower ribs', spine02: 'ribs', spine01: 'chest', neck01: 'neck', neck02: 'neck', neck03: 'neck', head: 'head', clavicle: 'shoulder', upperarm01: 'upper arm', lowerarm01: 'forearm', lowerarm02: 'forearm', wrist: 'hand', upperleg01: 'thigh', lowerleg01: 'lower leg', foot: 'foot' };
+  if (W[b]) return side + W[b];
+  if (b.startsWith('finger1')) return side + 'thumb'; if (b.startsWith('finger')) return side + ['', '', 'index finger', 'middle finger', 'ring finger', 'little finger'][+b[6]];
+  if (b.startsWith('metacarpal')) return side + 'hand'; if (b.startsWith('toe1')) return side + 'big toe'; if (b.startsWith('toe')) return side + 'toes';
+  return side + b;
+}
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const fmt = (p) => `(${p.map((v) => v.toFixed(2)).join(', ')})`;
 function say(t) { document.getElementById('say').textContent = t; }
 stage.addEventListener('keydown', (e) => {
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(view.W / 2, view.H / 2, clamp(view.zoom * 1.25, 1, 14), false); return; }
+  if (e.key === '-') { e.preventDefault(); zoomAt(view.W / 2, view.H / 2, clamp(view.zoom / 1.25, 1, 14), false); return; }
   const k = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
   if (!k) return; e.preventDefault();
   animateView(view.yaw / DEG + k[0], clamp(view.pitch / DEG + k[1], -25, 25));
@@ -1105,14 +1537,40 @@ function seg(id, items, get, set) {
   mark(); return mark;
 }
 const marks = [];
-marks.push(seg('gView', [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']], () => false, (k) => animateView(+k, 0)));
-marks.push(seg('gStyle', Object.entries(STYLES).map(([k, s]) => [k, s.name]), (k) => state.style === k, (k) => { state.style = k; wake(); }));
-marks.push(seg('gMat', Object.entries(MATERIALS).map(([k, m]) => [k, m.name]), (k) => state.mat === k, (k) => { state.mat = k; wake(); }));
-marks.push(seg('gTheme', [['auto', 'Auto'], ['day', 'Day'], ['night', 'Night']], (k) => state.theme === k, (k) => setTheme(k)));
-marks.push(seg('gScene', [['plain', 'Ground'], ['hills', 'Hills']], (k) => state.scene === k, (k) => { state.scene = k; wake(); }));
-const markOv = seg('gOv', Object.entries(OVERLAYS), (k) => state.ov[k], (k) => setOv(k, !state.ov[k]));
-const markPose = seg('gPose', Object.entries(POSES).map(([k, p]) => [k, p.label]), (k) => state.poseName === k, (k) => { state.poseName = k; goPose(PRESET[k], `${POSES[k].label}: a visual concept, not yoga instruction.`); });
-{ const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'btn'; clr.textContent = 'Clear fields'; clr.addEventListener('click', () => { fields = []; say('Fields cleared.'); wake(); }); document.getElementById('gOv').appendChild(clr); }
+let markZoom = null, markPose = () => {}, markOv = () => {};
+function initControls() {
+  marks.push(seg('gAngle', ANGLES, () => false, (k) => animateView(+k, 0)));
+  markZoom = seg('gZoom', Object.entries(ZOOMS), (k) => state.zoom === k, (k) => { setZoom(k); say(k === 'whole' ? 'The whole body.' : `Zoomed to the nearer ${k === 'hands' ? 'hand' : 'foot'}${state.handles && k === 'hands' ? '; drag a fingertip ring to bend a finger' : ''}.`); });
+  marks.push(markZoom);
+  marks.push(seg('gStyle', Object.entries(STYLES).map(([k, s]) => [k, s.name]), (k) => state.style === k, (k) => { state.style = k; wake(); }));
+  marks.push(seg('gMat', Object.entries(MATERIALS).map(([k, m]) => [k, m.name]), (k) => state.mat === k, (k) => { state.mat = k; wake(); }));
+  marks.push(seg('gTheme', [['auto', 'Auto'], ['day', 'Day'], ['night', 'Night']], (k) => state.theme === k, (k) => setTheme(k)));
+  marks.push(seg('gScene', [['plain', 'Ground'], ['hills', 'Hills']], (k) => state.scene === k, (k) => { state.scene = k; wake(); }));
+  markOv = seg('gOv', Object.entries(OVERLAYS), (k) => state.ov[k], (k) => setOv(k, !state.ov[k]));
+  markPose = seg('gPose', Object.entries(POSES).map(([k, p]) => [k, p.label]), (k) => state.poseName === k, (k) => choosePose(k));
+  marks.push(seg('gFingers', Object.entries(FINGERS).map(([k, p]) => [k, p.label]), (k) => state.fingers === k, (k) => { state.fingers = k; const from = clonePose(pose); applyFingers(k); const to = clonePose(pose); pose = from; goPose(to, k === 'thumb' ? 'Thumb to finger: a visual concept, not instruction.' : `Fingers: ${FINGERS[k].label.toLowerCase()}.`); }));
+  marks.push(seg('gToes', Object.entries(TOES).map(([k, p]) => [k, p.label]), (k) => state.toes === k, (k) => { state.toes = k; const from = clonePose(pose); applyToes(k); const to = clonePose(pose); pose = from; goPose(to, `Toes: ${TOES[k].label.toLowerCase()}.`); }));
+  marks.push(seg('gFlex', Object.entries(FLEX).map(([k, f]) => [k, f.label]), (k) => state.flex === k, (k) => setFlex(k)));
+  { const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'btn'; clr.textContent = 'Clear fields'; clr.addEventListener('click', () => { fields = []; say('Fields cleared.'); wake(); }); document.getElementById('gOv').appendChild(clr); }
+  buildSliders();
+  document.getElementById('bMirror').addEventListener('click', () => { state.poseName = null; markPose(); goPose(mirrorPose(pose), 'Mirrored: left and right swap; fields stay on the skin.'); });
+  document.getElementById('bReset').addEventListener('click', () => { state.fingers = 'relaxed'; state.toes = 'relaxed'; for (const m of marks) m(); choosePose('standing', 'Pose reset to standing.'); animateView(0, 0); });
+  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); morphDirty = true; say('Body reset.'); wake(); });
+  document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis ring down to bend the knees.' : 'Feet free.'); });
+  document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; wake(); });
+  darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
+  noteOv(); noteFlex(); romTable();
+}
+function choosePose(k, label) { state.poseName = k; markPose(); poseBefore = clonePose(pose); const r = buildPose(k); pose = clonePose(poseBefore); goPose(r.pose, label || presetSay(k, r.hit)); }
+let poseBefore = null;
+function setFlex(k) {
+  state.flex = k; noteFlex();
+  const from = clonePose(pose), hit = limitAll(false); const to = clonePose(pose); pose = from;
+  const moved = Object.keys(hit).map((g) => GROUP_WORDS[g]);
+  if (state.poseName) { poseBefore = from; const r = buildPose(state.poseName); pose = clonePose(poseBefore); goPose(r.pose, `${FLEX[k].note} ${presetSay(state.poseName, r.hit)}`); }
+  else goPose(to, `${FLEX[k].note}` + (moved.length ? ` The ${moved.join(', ')} moved back into range.` : ''));
+}
+function noteFlex() { document.getElementById('flexNote').textContent = FLEX[state.flex].note; }
 function setOv(k, on) { state.ov[k] = on; markOv(); noteOv(); wake(); }
 function noteOv() { document.getElementById('ovNote').textContent = Object.keys(OVERLAYS).filter((k) => state.ov[k]).map((k) => OV_NOTE[k]).join(' '); }
 function setTheme(k) {
@@ -1120,15 +1578,40 @@ function setTheme(k) {
   if (k === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', k === 'night' ? 'dark' : 'light');
   wake();
 }
-document.getElementById('bMirror').addEventListener('click', () => { state.poseName = null; markPose(); goPose(mirrorPose(pose), 'Mirrored: left and right swap; fields stay on their bones.'); });
-document.getElementById('bReset').addEventListener('click', () => { state.poseName = 'standing'; markPose(); goPose(PRESET.standing, 'Reset to standing.'); animateView(0, 0); });
-document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis ring down to bend the knees.' : 'Feet free.'); });
-document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; wake(); });
-darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
-noteOv();
+const SL = {};
+function buildSliders() {
+  const box = document.getElementById('gBody'); box.innerHTML = '';
+  for (const p of PARAMS) {
+    const w = document.createElement('label'); w.className = 'sl'; if (p.title) w.title = p.title;
+    w.innerHTML = `<span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${p.step}"><span class="ends"><span>${p.ends[0]}</span><span>${p.ends[1]}</span></span>`;
+    const inp = w.querySelector('input'), out = w.querySelector('output');
+    inp.setAttribute('aria-label', p.label + (p.title ? ' (' + p.title + ')' : ''));
+    inp.addEventListener('input', () => { state.body[p.k] = +inp.value; showSlider(p); morphDirty = true; wake(); });
+    inp.addEventListener('change', () => { say(sliderSay(p)); });
+    box.appendChild(w); SL[p.k] = { w, inp, out };
+  }
+  syncSliders();
+}
+function showSlider(p) {
+  const v = state.body[p.k], o = SL[p.k].out;
+  o.textContent = p.k === 'age' ? `${v}` : p.min < 0 ? (Math.abs(v) < 0.01 ? 'even' : (v < 0 ? p.ends[0] : p.ends[1]) + ' ' + Math.round(Math.abs(v) * 100) + '%') : Math.round(((v - p.min) / (p.max - p.min)) * 100) + '%';
+  const off = p.k === 'fatdist' && fatActive(state.body) < 0.05;
+  SL.fatdist && SL.fatdist.w.classList.toggle('off', fatActive(state.body) < 0.05);
+  if (p.k === 'fatdist' && off) o.textContent = 'no effect at this body fat';
+}
+const sliderSay = (p) => (p.k === 'fatdist' && fatActive(state.body) < 0.05 ? 'Fat distribution has no effect at this body fat.' : `${p.label}: ${SL[p.k].out.textContent}.` + (p.k === 'sex' ? ' A blend of body shape, not a category.' : ''));
+function syncSliders() { for (const p of PARAMS) { SL[p.k].inp.value = state.body[p.k]; showSlider(p); } }
+function romTable() {
+  const T = document.getElementById('romTable');
+  const tot = (cls) => (cls === 'neck*' ? ROM.neck.map((v, k) => v * 3 + ROM.head[k]) : cls === 'spine*' ? ROM.lumbar.map((v, k) => v * 3 + ROM.thoracic[k] * 2) : cls === 'forearm*' ? [0, 0, 0, 0, ROM.elbow[4] + ROM.forearm[4], ROM.elbow[5] + ROM.forearm[5]] : ROM[cls]);
+  let h = '<tr><th>Joint</th><th>Typical range (°)</th><th>Directions</th></tr>';
+  for (const [w, cls, dirs] of ROM_ROWS) { const r = tot(cls).filter((v, k) => v || k < 2); h += `<tr><td>${w}</td><td>${r.join(' / ')}</td><td class="small">${dirs}</td></tr>`; }
+  T.innerHTML = h;
+}
 
-// ================================================================ the hash hook, for checking: #yaw=45&pitch=0&pose=warrior&style=wash&mat=ember&theme=night&ov=bones,path&scene=hills&fields=sternum,palm.L&handles=0&fb=1&bench=200
+// ================================================================ the hash hook, for checking: #yaw=45&pitch=0&pose=warrior&style=wash&mat=ember&theme=night&ov=bones,path&scene=hills&fields=sternum,palm.L&handles=0&fb=1&flex=limited&zoom=hands&fingers=fist&toes=curled&height=0.8&...&bench=200&benchmode=turn
 function applyHash() {
+  if (!ready) return;
   const h = new URLSearchParams(location.hash.slice(1)); if (![...h.keys()].length) return;
   if (h.has('style') && STYLES[h.get('style')]) state.style = h.get('style');
   if (h.has('mat') && MATERIALS[h.get('mat')]) state.mat = h.get('mat');
@@ -1137,31 +1620,42 @@ function applyHash() {
   if (h.has('ov')) { const on = h.get('ov').split(','); for (const k of Object.keys(OVERLAYS)) state.ov[k] = on.includes(k); }
   if (h.has('handles')) { state.handles = h.get('handles') !== '0'; document.getElementById('cHandles').checked = state.handles; }
   if (h.has('fb')) state.fallback = h.get('fb') === '1';
-  if (h.has('pose') && PRESET[h.get('pose')]) { state.poseName = h.get('pose'); pose = clonePose(PRESET[state.poseName]); poseTween = null; }
+  let body = false; for (const p of PARAMS) if (h.has(p.k)) { state.body[p.k] = clamp(+h.get(p.k), p.min, p.max); body = true; }
+  if (body) { applyMorph(); syncSliders(); }
+  if (h.has('flex') && FLEX[h.get('flex')]) { state.flex = h.get('flex'); noteFlex(); }
+  if (h.has('fingers') && FINGERS[h.get('fingers')]) state.fingers = h.get('fingers');
+  if (h.has('toes') && TOES[h.get('toes')]) state.toes = h.get('toes');
+  if (h.has('pose') && POSES[h.get('pose')]) { state.poseName = h.get('pose'); const r = buildPose(state.poseName); pose = r.pose; poseTween = null; say(presetSay(state.poseName, r.hit)); }
+  else if (body || h.has('fingers') || h.has('toes') || h.has('flex')) { const r = buildPose(state.poseName || 'standing'); pose = r.pose; poseTween = null; }
   if (h.has('mirror')) pose = mirrorPose(pose);
   if (h.has('yaw')) { view.yaw = +h.get('yaw') * DEG; viewTween = null; view.vyaw = 0; }
   if (h.has('pitch')) view.pitch = +h.get('pitch') * DEG;
-  if (h.has('fields')) { fields = h.get('fields').split(',').filter((id) => id in PTI).map((id) => { const p = PT[PTI[id]]; return { bone: p.bone, p: p.p.slice(), n: p.n.slice(), r: 0.075 }; }); }
+  if (h.has('fields')) fields = h.get('fields').split(',').filter((id) => id in PTI).map((id) => ({ tri: PT[PTI[id]].tri, b: PT[PTI[id]].b.slice(), r: 0.075 }));
   if (h.has('reduced')) state.reducedForce = true;
+  fk(); updateDQ(); skinProxy();
+  if (h.has('zoom') && ZOOMS[h.get('zoom')]) { state.zoom = h.get('zoom'); view.focus = state.zoom === 'whole' ? null : state.zoom; view.zoom = ZOOM_OF[state.zoom](); zoomTween = null; }
   for (const m of [...marks, markOv, markPose]) m();
-  noteOv(); fk(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fitTarget: T });
-  if (h.has('bench')) setTimeout(() => bench(+h.get('bench') || 200), 50);
+  noteOv(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T });
+  if (h.has('bench')) setTimeout(() => bench(+h.get('bench') || 200, h.get('benchmode') || 'turn'), 50);
   wake();
 }
-/** time real frames: turn the figure 3° a frame and wait for the GPU each time (readPixels forces it) */
-function bench(n) {
-  state.bench = true; const cpu = [], tot = [], px = new Uint8Array(4);
+/** time real frames, waiting for the GPU each time (readPixels forces it). turn: 3° a frame; pose: drag a hand in a circle; morph: change a body parameter */
+function bench(n, mode) {
+  state.bench = true; const cpu = [], tot = [], px = new Uint8Array(4), mor = [];
   const gl = GL.ok && !state.fallback ? GL.gl : null;
+  const start = clonePose(pose);
   for (let i = 0; i < n; i++) {
-    view.yaw += 3 * DEG; const t0 = performance.now();
+    const t0 = performance.now();
+    if (mode === 'turn') view.yaw += 3 * DEG;
+    else if (mode === 'pose') { pose = clonePose(start); fk(); const s = WP[BI['upperarm01.L']], a = (i / 20) * TAU; limbIK('arm.L', add(s, [0.35 + 0.1 * Math.cos(a), -0.2 + 0.25 * Math.sin(a), 0.25]), null); penetration(); }
+    else if (mode === 'morph') { state.body.fat = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(i / 7)); applyMorph(); ground(); mor.push(morphCost.ms); }
     const c = render();
     if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    // 2D canvases draw later on the GPU too: a 1-pixel read waits until each has really finished
     for (const g of [CTX.bg, CTX.light, CTX.ui, gl ? null : CTX.fb]) if (g) g.getImageData(0, 0, 1, 1);
     tot.push(performance.now() - t0); cpu.push(c);
   }
   const q = (a, f) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * f))]; };
-  const out = { frames: n, engine: gl ? 'WebGL2' : 'Canvas 2D', renderer: GL.renderer || '', px: `${CV.gl.width}x${CV.gl.height}`, cpuMedian: +q(cpu, 0.5).toFixed(3), cpuP95: +q(cpu, 0.95).toFixed(3), totalMedian: +q(tot, 0.5).toFixed(3), totalP95: +q(tot, 0.95).toFixed(3) };
+  const out = { mode, frames: n, engine: gl ? 'WebGL2' : 'Canvas 2D', renderer: GL.renderer || '', px: `${CV.gl.width}x${CV.gl.height}`, renderMedian: +q(cpu, 0.5).toFixed(3), totalMedian: +q(tot, 0.5).toFixed(3), totalP95: +q(tot, 0.95).toFixed(3), morphMedian: mor.length ? +q(mor, 0.5).toFixed(3) : null, bytes: BODY.bytes };
   document.body.dataset.bench = JSON.stringify(out); console.log('BENCH', JSON.stringify(out));
   state.bench = false;
 }
@@ -1169,14 +1663,32 @@ function bench(n) {
 // ================================================================ start
 function resize() {
   const r = stage.getBoundingClientRect(); view.W = r.width; view.H = r.height; view.ox = view.W / 2; view.oy = view.H / 2;
-  fk(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fitTarget: T });
+  if (!ready) return;
+  if (state.zoom !== 'whole' && state.zoom !== 'free') view.zoom = ZOOM_OF[state.zoom]();
+  fk(); updateDQ(); skinProxy(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T });
   wake();
 }
-GL.ok = !/(^|[#&])fb=1/.test(location.hash) && initGL(CV.gl);
-if (!GL.ok) state.fallback = true;
 new ResizeObserver(resize).observe(stage);
 resize();
-window.addEventListener('hashchange', applyHash);
-applyHash();
-markPose();
+(async function start() {
+  try { BODY = parseBody(await (await fetch('body.bin')).arrayBuffer()); }
+  catch (err) { document.getElementById('loading').textContent = 'The body data (body.bin) could not be loaded. It is published beside this page.'; console.error(err); return; }
+  POS = new Float32Array(BODY.NV * 3); NRM = new Float32Array(BODY.NV * 3); SKN = new Float32Array(BODY.NV * 3); JNT = new Float32Array(BODY.NBN * 6);
+  PX = new Float32Array(BODY.NPV * 3); PXS = new Float32Array(BODY.NPV * 3); DQ = new Float32Array(BODY.NBN * 8);
+  BODYBS = Math.max(...BODY.H.pos_hi.map((h, i) => h - BODY.H.pos_lo[i])) + 0.4;
+  initSkeleton(); initChains(); initHandles();
+  pose = restPose(); applyMorph(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i]; fk();
+  GL.ok = !/(^|[#&])fb=1/.test(location.hash) && initGL(CV.gl);
+  if (!GL.ok) state.fallback = true; else uploadMesh();
+  initAddresses();
+  ready = true;
+  initControls();
+  pose = buildPose('standing').pose;
+  document.getElementById('loading').remove();
+  resize();
+  window.addEventListener('hashchange', applyHash);
+  applyHash();
+  markPose();
+  wake();
+})();
 </script>
