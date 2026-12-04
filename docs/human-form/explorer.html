@@ -133,6 +133,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <ul>
       <li><b>Body.</b> MakeHuman's base mesh, with its eyeballs, teeth and tongue (eyelashes and other helpers dropped). Faceless smooths the face into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips (within the face each body shape's change is filled in smoothly from the face's edge, so no shape brings a feature back); inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. In the same way the nipples and the genital region are smoothed into quiet form, in the base and in every body shape, so they stay quiet at every slider setting while breast, chest and hip still change shape. The data is one file, <code>body.b64.txt</code> (2.35 MB as text, 1.76 MB of data), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
       <li><b>Shoulder.</b> Skinning alone turned the raised arm's shoulder into one smooth web from the neck to the elbow: MakeHuman's weights blend the girdle and the arm over a wide band, so skin on the slope to the neck and on the chest wall under the armpit was carried halfway up with the arm. Three fixes. The weights are redrawn near the joint: skin on the arm's side of a plane 4.5 cm inside the shoulder joint's centre follows the arm (the deltoid is attached to the arm), skin inside it and the chest wall under the armpit follow the body, and a band between goes to a helper, MakeHuman's shoulder bone kept as a leaf, which turns about the shoulder joint by half the arm's swing (not its twist); the weights are smoothed over the skin and blend back into MakeHuman's own at 17 cm. Then, for eight arm directions (hanging, forward, forward and up, overhead, out, out and up, behind, across), the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): smoothed, with the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) put back on it, turned with the skin; the difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere) into the rest shape the graphics card skins. MakeHuman's skeleton has no separate deltoid, pectoral or latissimus bones; the helper and the correctives do their work. Matched by eye against anatomy references of the raised arm: the deltoid's cap stays above the arm with a notch where it meets the trapezius, the armpit hollows between the chest's fold in front and the back's fold behind, the collarbone line rises with the girdle (up to 32°) and does not bend into the arm.</li>
+      <li><b>Faces.</b> Six starting faces (Face 1 to Face 6) and Faceless. Each face is a fixed blend of the three macro face shapes MakeHuman models, taken from its CC0 targets as each shape's difference from their average, for the head only (faded out down the neck, with the head's own movement removed, so the body keeps its sliders' shape): Face 1 is their equal blend, the face of earlier rounds, exactly; the others lean 0.8 or about half toward one or two of them, never all the way (a full single shape tends toward a type rather than a person). Choosing a face eases to it over 0.6 s; the face sliders stay where they are, offsets on top. Six more sliders by dimension: Nose bridge, Lid fold, Cheekbones, Brow ridge, Jaw width (with a face), and Head depth (a body slider, with or without the face). Brow ridge's end is 0.4 of MakeHuman's full target, whose forward brow is a caricature. The faces are named by number on purpose: no name for an ancestry appears anywhere in the page or its link. Skin tone is the material's ink: Sienna and Umber are warm and deep browns, by day and by night (at night their ink stays brown, lighter than the ground). By day, Soft form and Wash dilute any ink toward the paper, so Umber reads as a mid brown there; it is deep in Silhouette and Luminous and at night.</li>
       <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lips, the mouth's corners and the tongue from MakeHuman's face pose units (JawDrop for Open; JawDropStretched with TongueOut, lifted a little, for Tongue out), converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a ring at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule, and every face mark is darker than the skin under it, in the skin's own hue, in every style, day and night (never the page's ink, which turns light at night); there are no nostril marks, the eyes show no white, and a closed mouth is one soft line. Each style treats the face its own way: Silhouette only the profile, Wash pooled tone and no strokes, Contour strokes, Soft form and Luminous tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
       <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. The face's small muscle bones, the breast bones and the twist helpers of the upper arm and leg are merged into their parents; the jaw, the lips and the mouth's corners and levators, eyes, four lids, two brows and the tongue's chain are kept, and so is MakeHuman's shoulder bone as a helper, 139 bones in all, of which the body's 92 are: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
       <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is: a shade, not a line, its width scaled with the zoom. Soft form, Wash and Luminous share one key light, soft, from above and a little to one side of the viewer: light and theme change its tone, never its direction. A half-resolution pass walks each pixel's depth toward the light for soft cast shadow (the nose onto the lip, the brow onto the eye, the chin and jaw onto the neck, the breasts, buttocks and knees) and gathers a crease's occlusion; both are blurred within one surface (by depth), so a shadow never bleeds across an edge, and the light moves the shading smoothly, never in steps. Shade is always darker than the lit skin, by day and by night, and edges turned from the light go darker, with no light rim (Luminous keeps its soft halo; Silhouette its hair of light). The outline is the coverage blurred and then sharpened smoothly, so it has no stair steps. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. The skin has one tone on every part, in every style: only the light and the creases change it.</li>
@@ -248,6 +249,17 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   the pose and the rows (eyes back to Lowered, mouth to Closed, gaze ahead);
   Reset body clears the sliders and sets Face. Mirror mirrors the rows and
   the gaze. Presets keep the rows.
+- Faces (round 10, reviewed by orin): Face 1 to Face 6 and Faceless are one
+  row; "Face" keeps its one meaning and the number says which (link:
+  face=1..6|faceless; the old face=face is gone, as ov=points went). A face
+  holds a blend; no word names an ancestry, in the page, link or code
+  words. New sliders by dimension: Nose bridge, Lid fold, Cheekbones, Brow
+  ridge, Jaw width (keys nosebridge, lidfold, cheekbones, browridge, jawwid)
+  and Head depth (headdepth, a body slider: "Skull" belongs to Bones).
+  Sienna and Umber are materials like the others: a material's ink is the
+  skin's tone, so there is no Skin control and no shader special case. No new
+  kind. Open: the blend is not in the link (six fixed faces only, by choice);
+  skin and ground are one choice (no deep skin on the Frost ground).
 - Holes: Fat distribution is dimmed and says so at low body fat. Toes have no
   rings. Fallback draws no fields on the skin (glows instead) and no face.
   The eye ring shows only zoomed in, with Face on. On the face the
@@ -365,7 +377,7 @@ function parseBody(buf) {
   };
   const B = { H, bytes: buf.byteLength };
   for (const k of ['pos', 'tri', 'skin_i', 'skin_w', 'part', 'radial', 'mirror', 'half', 'basis', 'basis_scale', 'coef', 'joints', 'joint_deltas', 'proxy_v', 'proxy_t',
-    'face_v', 'face_mirror', 'face_half', 'face_basis', 'face_basis_scale', 'face_coef', 'face_delta', 'ft_i', 'ft_v', 'face_joint_deltas', 'feat']) B[k] = get(k);
+    'face_v', 'face_mirror', 'face_half', 'face_basis', 'face_basis_scale', 'face_coef', 'face_delta', 'ft_i', 'ft_v', 'face_joint_deltas', 'feat', 'bt_i', 'bt_v', 'bt_joint_deltas']) B[k] = get(k);
   Object.assign(B, { NV: H.pos.shape[0], NT: H.tri.shape[0], NG: H.ngood, NH: H.half.shape[0], K: H.K, NVEC: H.vectors.length, NBN: H.bones.length, NPV: H.proxy_v.shape[0], NPT: H.proxy_t.shape[0],
     NBODY: H.nbody, NBT: H.nbodytri, KC: H.KC, NFV: H.face_v.shape[0], NFH: H.face_half.shape[0] });
   // per vertex: socket and brow tone, lip tone, and what it is (0 skin, 1 eye, 2 teeth, 3 tongue, 4 inside the mouth); zero outside the face
@@ -395,9 +407,22 @@ const PARAMS = [
   { k: 'lips', label: 'Lip fullness', min: -1, max: 1, step: 0.02, def: 0, ends: ['Thinner', 'Fuller'], face: true },
   { k: 'chin', label: 'Chin', min: -1, max: 1, step: 0.02, def: 0, ends: ['Receding', 'Prominent'], face: true },
   { k: 'brow', label: 'Brow height', min: -1, max: 1, step: 0.02, def: 0, ends: ['Lower', 'Higher'], face: true },
+  { k: 'nosebridge', label: 'Nose bridge', min: -1, max: 1, step: 0.02, def: 0, ends: ['Lower', 'Higher'], face: true },
+  { k: 'lidfold', label: 'Lid fold', min: -1, max: 1, step: 0.02, def: 0, ends: ['Less', 'More'], face: true },
+  { k: 'cheekbones', label: 'Cheekbones', min: -1, max: 1, step: 0.02, def: 0, ends: ['Flatter', 'Fuller'], face: true },
+  { k: 'browridge', label: 'Brow ridge', min: -1, max: 1, step: 0.02, def: 0, ends: ['Softer', 'Stronger'], face: true },
+  { k: 'jawwid', label: 'Jaw width', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrower', 'Wider'], face: true },
+  { k: 'headdepth', label: 'Head depth', min: -1, max: 1, step: 0.02, def: 0, ends: ['Shallower', 'Deeper'] }, // a body slider: the back of the head, with or without the face
 ];
-/** Face or Faceless: a body choice. The face exists or not; the size rule alone decides which of its features are drawn. */
-const FACES = { face: 'Face', faceless: 'Faceless' };
+/** A face (1 to 6) or Faceless: a body choice. The face exists or not; the size rule alone decides which of its features are drawn.
+    Each numbered face is a fixed blend of MakeHuman's three macro face shapes (weights in its files' order, summing to one; Face 1
+    is their equal blend, the face of earlier rounds). The face sliders are offsets on top of any of them. */
+const FACES = {
+  1: { label: 'Face 1', w: [1 / 3, 1 / 3, 1 / 3] }, 2: { label: 'Face 2', w: [0.8, 0.1, 0.1] }, 3: { label: 'Face 3', w: [0.1, 0.8, 0.1] },
+  4: { label: 'Face 4', w: [0.1, 0.1, 0.8] }, 5: { label: 'Face 5', w: [0.5, 0.05, 0.45] }, 6: { label: 'Face 6', w: [0.05, 0.5, 0.45] },
+  faceless: { label: 'Faceless' } };
+const hasFace = (k) => k !== 'faceless';
+let faceBlend = FACES[1].w.slice(), blendTween = null; // the blend now (eased between faces)
 const fatActive = (b) => clamp((b.fat - 0.2) / 0.35);
 function morphWeights(b) {
   const u = new Float32Array(BODY.NVEC), I = (n) => BODY.VI[n];
@@ -436,6 +461,12 @@ function applyMorph() {
   const NJ = B.NBN * 6;
   for (let i = 0; i < NJ; i++) JNT[i] = B.joints[i];
   for (let n = 0; n < B.NVEC; n++) if (u[n]) { const o = n * NJ; for (let i = 0; i < NJ; i++) JNT[i] += u[n] * B.joint_deltas[o + i]; }
+  B.H.body_params.forEach((key, pi) => { // body targets beyond the basis (Head depth), sparse and exact, with or without the face
+    const x = state.body[key] || 0; if (!x) return;
+    const i = 2 * pi + (x > 0 ? 0 : 1), w = Math.abs(x) * B.H.bt_scale[i];
+    for (let e = B.H.bt_off[i]; e < B.H.bt_off[i + 1]; e++) { const h = B.bt_i[e] * 3; POS[h] += w * B.bt_v[e * 3]; POS[h + 1] += w * B.bt_v[e * 3 + 1]; POS[h + 2] += w * B.bt_v[e * 3 + 2]; }
+    for (let i2 = 0; i2 < NJ; i2++) JNT[i2] += Math.abs(x) * B.bt_joint_deltas[i * NJ + i2];
+  });
   // the face: one exact basis over the head, used only with the face. It holds the faceless-to-face change, what the body
   // shapes do to the face beyond the body basis, and the face proportions; the skin takes it by the face amount, the eyes, teeth and tongue fully.
   const fa = faceAmt;
@@ -444,12 +475,16 @@ function applyMorph() {
     for (let n = 0; n < B.NVEC; n++) if (u[n]) for (let k = 0; k < KC; k++) cf[k] += u[n] * B.face_coef[n * KC + k];
     for (let k = 0; k < KC; k++) { const ck = cf[k] * B.face_basis_scale[k], off = k * NF3; for (let j = 0; j < NF3; j++) fac[j] += ck * B.face_basis[off + j]; }
     const ds = H.face_delta_scale; for (let j = 0; j < NF3; j++) fac[j] += ds * B.face_delta[j];
-    H.face_params.forEach((key, pi) => {
-      const x = state.body[key] || 0; if (!x) return;
-      const i = 2 * pi + (x > 0 ? 0 : 1), w = Math.abs(x) * H.ft_scale[i];
+    const addT = (i, x) => { // one stored face target, by amount x
+      const w = x * H.ft_scale[i];
       for (let e = H.ft_off[i]; e < H.ft_off[i + 1]; e++) { const h = B.ft_i[e] * 3; fac[h] += w * B.ft_v[e * 3]; fac[h + 1] += w * B.ft_v[e * 3 + 1]; fac[h + 2] += w * B.ft_v[e * 3 + 2]; }
-      for (let i2 = 0; i2 < NJ; i2++) JNT[i2] += fa * Math.abs(x) * B.face_joint_deltas[i * NJ + i2];
-    });
+      for (let i2 = 0; i2 < NJ; i2++) JNT[i2] += fa * x * B.face_joint_deltas[i * NJ + i2];
+    };
+    H.face_params.forEach((key, pi) => { const x = state.body[key] || 0; if (x) addT(2 * pi + (x > 0 ? 0 : 1), Math.abs(x)); });
+    // the blend: per sex and age corner, the first two shapes' differences from their average are stored (the third's is minus their
+    // sum), so a blend w adds (w0 - w2) and (w1 - w2) of them; the equal blend adds nothing
+    const gw = { female: 1 - state.body.sex, male: state.body.sex }, av = 0.5 + ((state.body.age - 25) / 65) * 0.5, aw = { young: 1 - (av - 0.5) * 2, old: (av - 0.5) * 2 };
+    H.ancestry.forEach((n, j) => { const [, G, A] = n.split(':'), x = gw[G] * aw[A] * (faceBlend[j % 2] - faceBlend[2]); if (Math.abs(x) > 1e-6) addT(H.ancestry_off + j, x); });
     for (let hh = 0; hh < B.NFH; hh++) {
       const r = B.face_half[hh], v = B.face_v[r], m = B.face_v[B.face_mirror[r]], wt = v >= B.NBODY ? 1 : fa;
       POS[v * 3] += wt * fac[hh * 3]; POS[v * 3 + 1] += wt * fac[hh * 3 + 1]; POS[v * 3 + 2] += wt * fac[hh * 3 + 2];
@@ -1312,6 +1347,13 @@ const MATERIALS = {
   frost: { name: 'Frost',
     day: { ground: '#f2f6f7', ink: '#22303a', gold: '#3a7a94', dot: '#1b76a0', glow: '#86cfe9', lost: '#6a7880', add: false },
     night: { ground: '#0e181d', ink: '#e4eef2', gold: '#8ccbe1', dot: '#b6ebfd', glow: '#e2f8ff', lost: '#8ea0a8', add: true } },
+  // a material's ink is the skin's tone: these two keep a brown skin by day and by night (at night the ink stays brown, lighter than its ground)
+  sienna: { name: 'Sienna',
+    day: { ground: '#f8efe4', ink: '#8a4521', gold: '#a8641f', dot: '#bb4f1c', glow: '#eb9a55', lost: '#a5836f', add: false },
+    night: { ground: '#1c1410', ink: '#d0946c', gold: '#e2a35c', dot: '#f2894c', glow: '#f6c48e', lost: '#a3826e', add: true } },
+  umber: { name: 'Umber',
+    day: { ground: '#f6eee4', ink: '#45210f', gold: '#9c6a26', dot: '#ad4c22', glow: '#e3a45a', lost: '#8c7466', add: false },
+    night: { ground: '#15100d', ink: '#a2684a', gold: '#d49a52', dot: '#e58250', glow: '#efb67c', lost: '#86695a', add: true } },
 };
 const STYLES = { // opacity decides how much of what is inside shows through; face: how the face's tone and strokes ink in this style
   // face = [tone weight, stroke weight, how (0 darken, 1 as a line, 2 pooled), strokes pooled into tone]
@@ -1328,7 +1370,7 @@ const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', ov: { bones: false, path: false, places: false, field: true, meridians: false }, handles: true, pin: false, poseName: 'standing', fallback: false,
-  flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: 'face', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
+  flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: '1', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
 function mat() { const m = MATERIALS[state.mat][isNight() ? 'night' : 'day']; const o = { add: m.add }; for (const k of ['ground', 'ink', 'gold', 'dot', 'glow', 'lost']) o[k] = hx(m[k]); return o; }
@@ -2240,6 +2282,7 @@ function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function step(dt, now) {
   let busy = false;
+  if (blendTween) { const t = clamp((now - blendTween.t0) / blendTween.dur), e = ease(t); faceBlend = blendTween.a.map((x, i) => x + (blendTween.b[i] - x) * e); if (t >= 1) blendTween = null; morphDirty = true; busy = true; }
   if (faceTween) { const t = clamp((now - faceTween.t0) / faceTween.dur); faceAmt = faceTween.a + (faceTween.b - faceTween.a) * ease(t); if (t >= 1) faceTween = null; morphDirty = true; busy = true; }
   { const to = state.ov.bones && SKEL.state === 'ready' ? 1 : 0; if (bonesSee !== to) { bonesSee = reduced() ? to : to > bonesSee ? Math.min(to, bonesSee + dt / 0.4) : Math.max(to, bonesSee - dt / 0.4); busy = true; } }
   if (morphDirty) { morphDirty = false; applyMorph(); groundKeep(); if (state.pin) capturePins(); }
@@ -2698,13 +2741,13 @@ function initControls() {
   marks.push(seg('gToes', Object.entries(TOES).map(([k, p]) => [k, p.label]), (k) => state.toes === k, (k) => { state.toes = k; const from = clonePose(pose); applyToes(k); const to = clonePose(pose); pose = from; goPose(to, `Toes: ${TOES[k].label.toLowerCase()}.`); }));
   marks.push(seg('gEyes', Object.entries(EYES).map(([k, p]) => [k, p.label]), (k) => state.eyes === k, (k) => { state.eyes = k; const from = clonePose(pose); applyEyes(k); const to = clonePose(pose); pose = from; goPose(to, faceAmt ? `Eyes: ${EYES[k].label.toLowerCase()}.` : 'Eyes: no effect while the body is faceless.'); }));
   marks.push(seg('gMouth', Object.entries(MOUTH).map(([k, p]) => [k, p.label]), (k) => state.mouth === k, (k) => { state.mouth = k; const from = clonePose(pose); applyMouth(k); const to = clonePose(pose); pose = from; goPose(to, faceAmt ? `Mouth: ${MOUTH[k].label.toLowerCase()}.` : 'Mouth: no effect while the body is faceless.'); }));
-  marks.push(seg('gFace', Object.entries(FACES), (k) => state.face === k, (k) => setFace(k)));
+  marks.push(seg('gFace', Object.entries(FACES).map(([k, f]) => [k, f.label]), (k) => state.face === k, (k) => setFace(k)));
   marks.push(seg('gFlex', Object.entries(FLEX).map(([k, f]) => [k, f.label]), (k) => state.flex === k, (k) => setFlex(k)));
   { const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'btn'; clr.textContent = 'Clear fields'; clr.addEventListener('click', () => { fields = []; say('Fields cleared.'); wake(); }); document.getElementById('gOv').appendChild(clr); }
   buildSliders();
   document.getElementById('bMirror').addEventListener('click', () => { state.poseName = null; markPose(); goPose(mirrorPose(pose), 'Mirrored: left and right swap; fields stay on the skin.'); });
   document.getElementById('bReset').addEventListener('click', () => { state.fingers = 'relaxed'; state.toes = 'relaxed'; state.eyes = 'lowered'; state.mouth = 'closed'; for (const m of marks) m(); choosePose('standing', 'Pose reset to standing.'); animateView(0, 0); });
-  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); if (state.face !== 'face') setFace('face', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with the face.'); wake(); });
+  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); if (state.face !== '1') setFace('1', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with Face 1.'); wake(); });
   document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis ring down to bend the knees.' : 'Feet free.'); });
   document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; wake(); });
   darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
@@ -2735,11 +2778,12 @@ function noteFlex() { document.getElementById('flexNote').textContent = FLEX[sta
 let faceTween = null;
 let bonesSee = 0; // with Bones on, the skin turns see-through (0 the style's own skin, 1 Transparent's), eased over 0.4 s
 function setFace(k, quiet) {
-  state.face = k; const to = k === 'face' ? 1 : 0;
+  state.face = k; const to = hasFace(k) ? 1 : 0;
   if (reduced()) { faceAmt = to; faceTween = null; morphDirty = true; } else faceTween = { a: faceAmt, b: to, t0: performance.now(), dur: 600 };
-  for (const p of PARAMS) if (p.face && SL[p.k]) SL[p.k].w.classList.toggle('off', k !== 'face');
-  for (const id of ['gEyes', 'gMouth']) document.getElementById(id).classList.toggle('off', k !== 'face');
-  if (!quiet) say(k === 'face' ? 'Face: its features show as the head grows on screen (the size rule).' : 'Faceless: the head is smoothed, with no features; Eyes, Mouth and the face sliders wait for the face.');
+  if (hasFace(k)) { const b = FACES[k].w; if (reduced() || faceAmt === 0) { faceBlend = b.slice(); blendTween = null; morphDirty = true; } else blendTween = { a: faceBlend.slice(), b, t0: performance.now(), dur: 600 }; } // the same 0.6 s as Face and Faceless
+  for (const p of PARAMS) if (p.face && SL[p.k]) SL[p.k].w.classList.toggle('off', !hasFace(k));
+  for (const id of ['gEyes', 'gMouth']) document.getElementById(id).classList.toggle('off', !hasFace(k));
+  if (!quiet) say(hasFace(k) ? `${FACES[k].label}: one of six starting faces; the face sliders shape it further. Its features show as the head grows on screen (the size rule).` : 'Faceless: the head is smoothed, with no features; Eyes, Mouth and the face sliders wait for a face.');
   wake();
 }
 function setOv(k, on) { state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); if (k === 'bones' && on) loadSkeleton(); markOv(); noteOv(); buildMerList(); wake(); }
@@ -2803,7 +2847,7 @@ function applyHash() {
   if (h.has('toes') && TOES[h.get('toes')]) state.toes = h.get('toes');
   if (h.has('eyes') && EYES[h.get('eyes')]) state.eyes = h.get('eyes');
   if (h.has('mouth') && MOUTH[h.get('mouth')]) state.mouth = h.get('mouth');
-  if (h.has('face') && FACES[h.get('face')]) { state.face = h.get('face'); faceAmt = state.face === 'face' ? 1 : 0; faceTween = null; setFace(state.face, true); applyMorph(); }
+  if (h.has('face') && FACES[h.get('face')]) { state.face = h.get('face'); faceAmt = hasFace(state.face) ? 1 : 0; faceTween = null; if (hasFace(state.face)) faceBlend = FACES[state.face].w.slice(); blendTween = null; setFace(state.face, true); applyMorph(); }
   if (h.has('pose') && POSES[h.get('pose')]) { state.poseName = h.get('pose'); if (POSES[state.poseName].rows && !h.has('fingers')) Object.assign(state, POSES[state.poseName].rows); const r = buildPose(state.poseName); pose = r.pose; route = null; say(presetSay(state.poseName, r.hit)); }
   else if (body || h.has('fingers') || h.has('toes') || h.has('flex') || h.has('eyes') || h.has('mouth') || h.has('face')) { const r = buildPose(state.poseName || 'standing'); pose = r.pose; route = null; }
   if (h.has('mirror')) pose = mirrorPose(pose);
