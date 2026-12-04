@@ -444,6 +444,7 @@ function morphWeights(b) {
   return u;
 }
 let faceAmt = 1; // 0 faceless, 1 the face (between only while Face and Faceless change over)
+let SDISP = null, JSD = null; // the skin's change from the face sliders, the blend and Head depth (rest space), and its joints': the bones of the head follow it
 let POS, NRM, JNT, PX, PXS, SKN; // rest positions and normals (morphed), joints, proxy (world), proxy (screen), CPU-skinned full mesh
 const morphCost = { ms: 0 };
 function applyMorph() {
@@ -461,11 +462,12 @@ function applyMorph() {
   const NJ = B.NBN * 6;
   for (let i = 0; i < NJ; i++) JNT[i] = B.joints[i];
   for (let n = 0; n < B.NVEC; n++) if (u[n]) { const o = n * NJ; for (let i = 0; i < NJ; i++) JNT[i] += u[n] * B.joint_deltas[o + i]; }
+  if (!SDISP || SDISP.length !== B.NV * 3) { SDISP = new Float32Array(B.NV * 3); JSD = new Float32Array(NJ); } else { SDISP.fill(0); JSD.fill(0); }
   B.H.body_params.forEach((key, pi) => { // body targets beyond the basis (Head depth), sparse and exact, with or without the face
     const x = state.body[key] || 0; if (!x) return;
     const i = 2 * pi + (x > 0 ? 0 : 1), w = Math.abs(x) * B.H.bt_scale[i];
-    for (let e = B.H.bt_off[i]; e < B.H.bt_off[i + 1]; e++) { const h = B.bt_i[e] * 3; POS[h] += w * B.bt_v[e * 3]; POS[h + 1] += w * B.bt_v[e * 3 + 1]; POS[h + 2] += w * B.bt_v[e * 3 + 2]; }
-    for (let i2 = 0; i2 < NJ; i2++) JNT[i2] += Math.abs(x) * B.bt_joint_deltas[i * NJ + i2];
+    for (let e = B.H.bt_off[i]; e < B.H.bt_off[i + 1]; e++) { const h = B.bt_i[e] * 3; for (let c = 0; c < 3; c++) { const d = w * B.bt_v[e * 3 + c]; POS[h + c] += d; SDISP[h + c] += d; } }
+    for (let i2 = 0; i2 < NJ; i2++) { const d = Math.abs(x) * B.bt_joint_deltas[i * NJ + i2]; JNT[i2] += d; JSD[i2] += d; }
   });
   // the face: one exact basis over the head, used only with the face. It holds the faceless-to-face change, what the body
   // shapes do to the face beyond the body basis, and the face proportions; the skin takes it by the face amount, the eyes, teeth and tongue fully.
@@ -475,20 +477,24 @@ function applyMorph() {
     for (let n = 0; n < B.NVEC; n++) if (u[n]) for (let k = 0; k < KC; k++) cf[k] += u[n] * B.face_coef[n * KC + k];
     for (let k = 0; k < KC; k++) { const ck = cf[k] * B.face_basis_scale[k], off = k * NF3; for (let j = 0; j < NF3; j++) fac[j] += ck * B.face_basis[off + j]; }
     const ds = H.face_delta_scale; for (let j = 0; j < NF3; j++) fac[j] += ds * B.face_delta[j];
+    const fs = new Float32Array(NF3); // the sliders' and the blend's part, kept apart so the head's bones can follow it
     const addT = (i, x) => { // one stored face target, by amount x
       const w = x * H.ft_scale[i];
-      for (let e = H.ft_off[i]; e < H.ft_off[i + 1]; e++) { const h = B.ft_i[e] * 3; fac[h] += w * B.ft_v[e * 3]; fac[h + 1] += w * B.ft_v[e * 3 + 1]; fac[h + 2] += w * B.ft_v[e * 3 + 2]; }
-      for (let i2 = 0; i2 < NJ; i2++) JNT[i2] += fa * x * B.face_joint_deltas[i * NJ + i2];
+      for (let e = H.ft_off[i]; e < H.ft_off[i + 1]; e++) { const h = B.ft_i[e] * 3; fs[h] += w * B.ft_v[e * 3]; fs[h + 1] += w * B.ft_v[e * 3 + 1]; fs[h + 2] += w * B.ft_v[e * 3 + 2]; }
+      for (let i2 = 0; i2 < NJ; i2++) { const d = fa * x * B.face_joint_deltas[i * NJ + i2]; JNT[i2] += d; JSD[i2] += d; }
     };
     H.face_params.forEach((key, pi) => { const x = state.body[key] || 0; if (x) addT(2 * pi + (x > 0 ? 0 : 1), Math.abs(x)); });
     // the blend: per sex and age corner, the first two shapes' differences from their average are stored (the third's is minus their
     // sum), so a blend w adds (w0 - w2) and (w1 - w2) of them; the equal blend adds nothing
     const gw = { female: 1 - state.body.sex, male: state.body.sex }, av = 0.5 + ((state.body.age - 25) / 65) * 0.5, aw = { young: 1 - (av - 0.5) * 2, old: (av - 0.5) * 2 };
     H.ancestry.forEach((n, j) => { const [, G, A] = n.split(':'), x = gw[G] * aw[A] * (faceBlend[j % 2] - faceBlend[2]); if (Math.abs(x) > 1e-6) addT(H.ancestry_off + j, x); });
+    for (let j = 0; j < NF3; j++) fac[j] += fs[j];
     for (let hh = 0; hh < B.NFH; hh++) {
       const r = B.face_half[hh], v = B.face_v[r], m = B.face_v[B.face_mirror[r]], wt = v >= B.NBODY ? 1 : fa;
       POS[v * 3] += wt * fac[hh * 3]; POS[v * 3 + 1] += wt * fac[hh * 3 + 1]; POS[v * 3 + 2] += wt * fac[hh * 3 + 2];
       if (m !== v) { POS[m * 3] -= wt * fac[hh * 3]; POS[m * 3 + 1] += wt * fac[hh * 3 + 1]; POS[m * 3 + 2] += wt * fac[hh * 3 + 2]; }
+      if (v < B.NBODY) { SDISP[v * 3] += fa * fs[hh * 3]; SDISP[v * 3 + 1] += fa * fs[hh * 3 + 1]; SDISP[v * 3 + 2] += fa * fs[hh * 3 + 2];
+        if (m !== v) { SDISP[m * 3] -= fa * fs[hh * 3]; SDISP[m * 3 + 1] += fa * fs[hh * 3 + 1]; SDISP[m * 3 + 2] += fa * fs[hh * 3 + 2]; } }
     }
   }
   for (let i = 0; i < B.NBN; i++) { REST[i] = [JNT[i * 6], JNT[i * 6 + 1], JNT[i * 6 + 2]]; TAIL[i] = [JNT[i * 6 + 3], JNT[i * 6 + 4], JNT[i * 6 + 5]]; }
@@ -1448,7 +1454,7 @@ function loadSkeleton() {
       }
       Object.assign(SKEL, { NV, NT: IX.length / 3, off, joint, part, tri, list, I, pos: new Float32Array(NV * 3), ver: -1 });
       for (const b of list) { let c = [0, 0, 0]; for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) c = add(c, [off[v * 3], off[v * 3 + 1], off[v * 3 + 2]]); b.c = mul(c, 1 / b.v[1]); b.r = 0; for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) b.r = Math.max(b.r, len(sub([off[v * 3], off[v * 3 + 1], off[v * 3 + 2]], b.c))); }
-      skelPlace(); if (GL.ok) skelUpload();
+      skelFollow(); skelPlace(); if (GL.ok) skelUpload();
       checkIds(); SKEL.state = 'ready';
     } catch (e) { SKEL.state = 'refused'; SKEL.msg = e.message; }
     noteOv(); wake();
@@ -1458,10 +1464,29 @@ function loadSkeleton() {
 /** a bone's offset at this body's size: along its joint for a limb, as a whole for the trunk, girdle and head */
 function skelScaleOf(j) { const J = BODY.joints, l0 = Math.hypot(J[j * 6 + 3] - J[j * 6], J[j * 6 + 4] - J[j * 6 + 1], J[j * 6 + 5] - J[j * 6 + 2]), l1 = Math.hypot(JNT[j * 6 + 3] - JNT[j * 6], JNT[j * 6 + 4] - JNT[j * 6 + 1], JNT[j * 6 + 5] - JNT[j * 6 + 2]); return l0 > 1e-6 ? l1 / l0 : 1; }
 function skelOffset(b, o) { const s = skelScaleOf(b.j); if (!b.limb) return mul(o, s); const u = nrm(sub(TAIL[b.j], REST[b.j])), a = dot(o, u); return add(o, mul(u, (s - 1) * a)); }
+/** the head's bones follow the face sliders, the blend and Head depth: each of their points moves by a weighted mean of the change of
+    the 8 nearest skin points (weights fixed once, by distance), less what its joint already moved */
+function skelFollow() {
+  const S = SKEL, inHead = (j) => { for (let i = j; i >= 0; i = BONES[i].parent) if (BONES[i].name === 'head') return true; return false; };
+  const skin = []; const ny = REST[BI.neck01][1] - 0.03;
+  for (let v = 0; v < BODY.NBODY; v++) if (POS[v * 3 + 1] > ny) skin.push(v);
+  S.fol = new Uint8Array(S.NV); S.nn = new Uint32Array(S.NV * 8); S.nw = new Float32Array(S.NV * 8);
+  const bd = new Float32Array(8), bi = new Uint32Array(8);
+  for (const b of S.list) { if (!inHead(b.j)) continue;
+    for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) {
+      const r = REST[b.j], o = skelOffset(b, [S.off[v * 3], S.off[v * 3 + 1], S.off[v * 3 + 2]]), x = r[0] + o[0], y = r[1] + o[1], z = r[2] + o[2];
+      bd.fill(1e9);
+      for (const u of skin) { const dx = POS[u * 3] - x, dy = POS[u * 3 + 1] - y, dz = POS[u * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz;
+        if (d < bd[7]) { let k = 7; while (k > 0 && bd[k - 1] > d) { bd[k] = bd[k - 1]; bi[k] = bi[k - 1]; k--; } bd[k] = d; bi[k] = u; } }
+      let ws = 0; for (let k = 0; k < 8; k++) { const w = 1 / (bd[k] + 2.5e-5); S.nw[v * 8 + k] = w; S.nn[v * 8 + k] = bi[k]; ws += w; }
+      for (let k = 0; k < 8; k++) S.nw[v * 8 + k] /= ws; S.fol[v] = 1;
+    } }
+}
 function skelPlace() {
   if (SKEL.ver === morphVer) return false;
   const { off, pos } = SKEL;
-  for (const b of SKEL.list) for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) { const o = skelOffset(b, [off[v * 3], off[v * 3 + 1], off[v * 3 + 2]]), r = REST[b.j]; pos[v * 3] = r[0] + o[0]; pos[v * 3 + 1] = r[1] + o[1]; pos[v * 3 + 2] = r[2] + o[2]; }
+  for (const b of SKEL.list) for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) { const o = skelOffset(b, [off[v * 3], off[v * 3 + 1], off[v * 3 + 2]]), r = REST[b.j]; pos[v * 3] = r[0] + o[0]; pos[v * 3 + 1] = r[1] + o[1]; pos[v * 3 + 2] = r[2] + o[2];
+    if (SKEL.fol && SKEL.fol[v] && SDISP) for (let c = 0; c < 3; c++) { let d = -JSD[b.j * 6 + c]; for (let k = 0; k < 8; k++) d += SKEL.nw[v * 8 + k] * SDISP[SKEL.nn[v * 8 + k] * 3 + c]; pos[v * 3 + c] += d; } }
   SKEL.ver = morphVer; return true;
 }
 function skelUpload() {
