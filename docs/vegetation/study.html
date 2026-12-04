@@ -100,7 +100,7 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
 
 <div class="bar" role="region" aria-label="Settings for every drawing">
   <div class="in">
-    <nav aria-label="Contents"><a href="#light">Light</a><a href="#grow">Growing</a><a href="#air">In the air</a><a href="#findings">Findings</a><a href="#cost">Cost</a></nav>
+    <nav aria-label="Contents"><a href="#light">Light</a><a href="#grow">Growing</a><a href="#air">In the air</a><a href="#findings">Findings</a><a href="#next">Next</a><a href="#cost">Cost</a></nav>
     <div class="grp"><span class="label">Time</span><div class="seg" id="pTod"><button type="button" data-v="day">Day</button><button type="button" data-v="dusk">Dusk</button><button type="button" data-v="night">Night</button></div></div>
     <div class="grp"><span class="label">Sun</span><div class="seg" id="pSun"><button type="button" data-v="ahead">In the sky</button><button type="button" data-v="behind">Behind you</button></div></div>
     <div class="grp"><span class="label">Veins</span><div class="seg" id="pVeins"><button type="button" data-v="off">Off</button><button type="button" data-v="mid">Midrib</button><button type="button" data-v="full">All</button></div></div>
@@ -116,11 +116,14 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
   <div class="panel" id="heroPanel"></div>
   <details><summary>How the light works</summary>
     <ul>
-      <li><b>Through.</b> Each stroke first darkens what is already drawn behind it by its own tint (a multiply), then lays its face over that, thinner where the sun is close behind it. So a leaf over the sun's glow glows yellow-green, two leaves over each other glow darker (light through two layers), and a leaf over a dark hill stays dark. No lookup of the background is needed: the drawing order, back to front, does it.</li>
-      <li><b>Veins.</b> Drawn on the leaf: darker than the glow when the sun is behind (thicker tissue lets less through), paler than the face when it is not, as on a real leaf.</li>
-      <li><b>Rim.</b> A thin crescent inside each outline, on the side facing the sun, strongest near it. It is orin's proposed medium rule, "light falls on nearer ink".</li>
+      <li><b>No outlines.</b> A leaf, petal or blade is only fill, value and light. Its edge is soft, like wet ink: the whole shape is first laid as a blurred copy in the colour it shows, then its body on top, a little inside. Only bark keeps a faint darker edge, where a round twig turns from the light.</li>
+      <li><b>Soft by depth.</b> How soft an edge is follows depth: far parts softest, the near focus (about depth 0.85) sharpest, the very nearest soft again, out of focus.</li>
+      <li><b>Seen through, diffused.</b> Leaf tissue scatters light, so what shows through a leaf is blurred: the sun becomes a soft glow, and a leaf or stem behind becomes a soft shadow, not an edge. The page keeps a sixth-size copy of what has been drawn (already soft), begun from a blurred backdrop. A see-through stroke shows that copy, then tints it by its own colour (a multiply), so two layers still deepen the colour.</li>
+      <li><b>The glow.</b> Brightest and warmest toward the sun, falling off softly and greener. Thick parts (stems, wood) let little through.</li>
+      <li><b>Veins stay crisp.</b> Darker than the glowing tissue when the sun is behind; lighter and slightly raised (a light ridge with a little shade beside it) when lit from the front.</li>
+      <li><b>Rim.</b> Thin tissue at the edge facing the sun catches a soft bright rim, strongest near the sun. This is orin's proposed medium rule, "light falls on nearer ink".</li>
       <li><b>In the sky or behind you.</b> With the sun in the sky we see every face from its shade side: dark, with light coming through. With the sun behind you the faces are lit, greener, and nothing shines through.</li>
-      <li><b>Depth.</b> Far ink is smaller, fainter and nearer the horizon's colour, lets less light through and has no rim. Each leaf, blade and petal is at its own depth and drawn back to front, so nothing merges across depths.</li>
+      <li><b>Depth.</b> Far ink is smaller, fainter and nearer the horizon's colour, and lets less light through. Each leaf, blade and petal is at its own depth and drawn back to front, so nothing merges across depths.</li>
       <li><b>Undersides.</b> A leaf turned over shows its paler, more translucent underside.</li>
     </ul>
   </details>
@@ -160,8 +163,9 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
   <h2 id="findings">Findings</h2>
   <div class="cards">
     <div class="card"><h3>Reads as real at phone size</h3><ul>
-      <li><b>Outlines.</b> Real leaf shapes (lance, oval, toothed), blades that are parallel-sided and then taper to a point, and heads that droop with their weight. These do the most for the least.</li>
-      <li><b>Light through.</b> Back-lit glow and the rim. This is what makes the scene feel 2.5D, and it costs two fills.</li>
+      <li><b>Shapes.</b> Real leaf shapes (lance, oval, toothed), blades that are parallel-sided and then taper to a point, and heads that droop with their weight. These do the most for the least.</li>
+      <li><b>Light through, diffused.</b> A soft glow where the sun is behind, leaves behind showing as soft shadows, and a soft rim. This is what makes the scene feel 2.5D.</li>
+      <li><b>No outlines, soft edges.</b> Silhouettes from value and light alone read as ink and as real leaves at once.</li>
       <li><b>Growth order.</b> Base-first unrolling, buds swelling before they break, petals untwisting and a bud that nods then rises. These read clearly even at 300 px.</li>
       <li><b>Undersides flashing in air.</b> A cheap, strong sign of moving air.</li>
     </ul></div>
@@ -169,12 +173,14 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
       <li><b>Side veins</b> vanish on a leaf under about 40 px long. Keep them for near, large leaves. The midrib alone carries "leaf".</li>
       <li><b>Toothed edges</b> need about three times the points and blur below about 60 px.</li>
       <li><b>Hairlines</b> (bristles, awns, plume barbs) are cheap to stroke, but at a phone's 3× scale they cost fill. Keep under about 150 a head.</li>
-      <li><b>The rim's clip</b> is the costliest step per stroke. Batch it per depth band for far parts, or give far parts no rim.</li>
+      <li><b>Soft edges</b> (a blurred copy of each shape) add about a third per stroke; <b>diffusion</b> adds about a seventh more. Both are worth it near the sun; far parts could be pre-blurred once instead.</li>
+      <li><b>The rim's clip</b> is still the costliest single step. Give far parts no rim.</li>
     </ul></div>
     <div class="card"><h3>Where this may be wrong</h3><ul>
-      <li><b>Realism against calm.</b> Botanical outlines settle the eye, but veins, toothed edges and many hairlines start to read as illustration, not ink. The ink's abstraction may be the point; push the light, not the detail.</li>
+      <li><b>Realism against calm.</b> Botanical shapes settle the eye, but veins, toothed edges and many hairlines start to read as illustration, not ink. The ink's abstraction may be the point; push the light, not the detail.</li>
       <li><b>Front lighting has no sun to show.</b> In a 2.5D scene the visible sun is always behind the plants, so the lit, front-facing look only comes with a sun you cannot see.</li>
-      <li><b>Given outlines, not field ink.</b> These are outlines, honest only where a field would draw the same shape (each part at its own depth). Veins cannot exist in field ink: they would merge into the leaf.</li>
+      <li><b>Soft fills, not field ink.</b> The soft edge is a blurred copy of each shape, not a field: two parts of one depth that touch do not run together as field ink would. Veins are crisp marks on the soft stroke; in field ink they would merge into the leaf.</li>
+      <li><b>Diffusion is approximate.</b> What shows through a leaf comes from a sixth-size copy of the drawing, retaken at most ten times a frame. In a dense cluster a leaf may show a slightly stale copy.</li>
       <li><b>Growth is compressed.</b> A season becomes 20 seconds, and some motions (the hook straightening, sepals reflexing) are faster than any real plant.</li>
       <li><b>Costs</b> are measured on a Mac. Phone figures are estimates (see Cost).</li>
     </ul></div>
@@ -188,7 +194,9 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
       <tr><td data-l="Finding"><span>Grass blade</span></td><td data-l="Stroke"><span>A blade profile: parallel, then a point</span></td><td data-l="Rule"><span>None new</span></td></tr>
       <tr><td data-l="Finding"><span>Seed heads: foxtail, wheat, plume</span></td><td data-l="Stroke"><span>A head stroke with hairline strokes along it (bristles, awns, barbs)</span></td><td data-l="Rule"><span>An arrangement, like the foreground's plume</span></td></tr>
       <tr><td data-l="Finding"><span>Flower</span></td><td data-l="Stroke"><span>Petal and sepal strokes turned round an axis; each at its own depth</span></td><td data-l="Rule"><span>None new (orin cut flower as a form)</span></td></tr>
-      <tr><td data-l="Finding"><span>Veins</span></td><td data-l="Stroke"><span>Hairline strokes drawn on a stroke</span></td><td data-l="Rule"><span>Only in given outline; a field would merge them</span></td></tr>
+      <tr><td data-l="Finding"><span>Veins</span></td><td data-l="Stroke"><span>Crisp hairline strokes drawn on a soft stroke</span></td><td data-l="Rule"><span>A mark on a stroke; in field ink they would merge</span></td></tr>
+      <tr><td data-l="Finding"><span>Soft edges, softer far and very near</span></td><td data-l="Stroke"><span>The edge's softness is a function of z</span></td><td data-l="Rule"><span>depth, a number; no new word</span></td></tr>
+      <tr><td data-l="Finding"><span>What is behind shows blurred</span></td><td data-l="Stroke"><span>Any stroke that lets light through</span></td><td data-l="Rule"><span>Part of the new rule below</span></td></tr>
       <tr><td data-l="Finding"><span>Tip growth, bud swelling</span></td><td data-l="Stroke"><span>The path lengthens; a profile grows in place</span></td><td data-l="Rule"><span><b>lay</b> at the growing end</span></td></tr>
       <tr><td data-l="Finding"><span>Grass grows from its base</span></td><td data-l="Stroke"><span>The path lengthens from its start</span></td><td data-l="Rule"><span><b>lay</b>, at the base: the growing end is not always the tip</span></td></tr>
       <tr><td data-l="Finding"><span>Leaf unrolling, folded leaves opening</span></td><td data-l="Stroke"><span>Width opens base first; the path's tip uncurls</span></td><td data-l="Rule"><span><b>divide</b> along a curl</span></td></tr>
@@ -203,12 +211,28 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
 
   <h3 style="margin-top:26px">For orin: words this study would need</h3>
   <ul>
-    <li><b>Light through thin ink</b> <span class="flag">new medium rule</span> "Light behind thin ink shows through it, tinted by it." It is a property of a stroke (how much passes), next to the rim rule. The code calls it <code>through</code>.</li>
+    <li><b>Light through thin ink</b> <span class="flag">new medium rule</span> "Light behind thin ink shows through it, tinted and diffused by it." It is a property of a stroke (how much passes), next to the rim rule. The code calls it <code>through</code>.</li>
     <li><b>Two faces</b> <span class="flag">new property</span> A stroke with an underside (a second colour and more light through), shown when it turns over. Today a stroke has one colour.</li>
     <li><b>One-way air and gusts</b> <span class="flag">study only</span> orin cut "wind" and "gust": the app's only air is the breath's. Nothing in the app drives a one-way air, so these stay as study controls unless a driver is chosen.</li>
     <li><b>Head</b> <span class="flag">check</span> Used here for a grass's flowering top (foxtail, wheat, plume). It is an arrangement, not a form, like the foreground's plume. In prose only.</li>
   </ul>
   <p class="small muted">No new kind. Seed is the plant word on screen ("From a seed"). Randomness is a number ("No. 4127", "Grow another").</p>
+</div></div>
+
+<hr>
+<!-- ============================================================ next -->
+<div class="band"><div class="wrap">
+  <h2 id="next">Next, for realism</h2>
+  <ul>
+    <li><b>Thickness inside a leaf.</b> Let less light through near the base and along the midrib, and more at the thin margins, which also shift the glow from deep green at the centre to yellow at the edge.</li>
+    <li><b>Grass blades that twist.</b> A blade turns along its length, so one blade shows both faces and catches the light in bands. It is the same stroke with a turning width.</li>
+    <li><b>Light wrap.</b> Near the sun, let the sky's glow bleed a little over the silhouettes in front of it, as a camera and an eye both see.</li>
+    <li><b>Fine hairs at the edges.</b> A fuzzy, glowing margin on hairy leaves and stems against a low sun, from the same hairline strokes the seed heads use.</li>
+    <li><b>Sheen when lit from the front.</b> A soft highlight on glossy upper faces, absent on undersides.</li>
+    <li><b>Dappled shade.</b> With the sun behind you, near leaves casting soft shadows onto those behind them.</li>
+    <li><b>Autumn.</b> Leaves that warm to yellow and red let warmer light through. Only if a season ever matters to the app.</li>
+  </ul>
+  <p class="small muted">Performance is left for the separate review. The obvious step is to keep each grown, still plant as a soft picture per light, and move only what the air moves.</p>
 </div></div>
 
 <hr>
@@ -219,11 +243,11 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
   <div class="scroll"><table class="stack" id="costs"><thead><tr><th>Drawing</th><th class="num">Strokes</th><th class="num">ms a frame, here</th></tr></thead><tbody></tbody></table></div>
   <h3 style="margin-top:22px">Measured at a phone's size</h3>
   <p class="small">A phone's foreground budget is about 1 ms a frame. These were drawn at 358 px wide and 3× scale (a phone), and at 700 px and 2×, fully grown, on a Mac in headless Chrome. A phone is roughly 3 to 5 times slower, so a part fits the budget if it is under about 0.25 ms here.</p>
-  <div class="scroll"><table class="stack" id="benchT"><thead><tr><th>Drawing</th><th class="num">358 px, 3×</th><th class="num">700 px, 2×</th><th>Fits 1 ms on a phone?</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table class="stack" id="benchT"><thead><tr><th>Drawing</th><th class="num">358 px, 3×</th><th class="num">700 px, 2×</th><th class="num">Version 1 (outlines), 358 px</th><th>Fits 1 ms on a phone?</th></tr></thead><tbody></tbody></table></div>
   <ul id="fits">
-    <li><b>Cost follows the number of strokes, not the size.</b> About 8.5 µs a stroke here with everything on; the canvas size hardly matters (358 px at 3× costs the same as 700 px at 2×). It is the work of building and drawing each path, not filling pixels.</li>
-    <li><b>Where it goes</b> (the full scene, 401 strokes): plain strokes 1.6 ms; light through and the rim add 0.6 ms; veins add 0.5 to 0.7 ms more; together 3.4 ms.</li>
-    <li><b>What fits a phone's 1 ms:</b> about 30 lit strokes. That is one tuft with three heads (0.28 ms), a seedling, a flower or a seed head. It is not a branch of 100 leaves, a shrub, or the whole scene.</li>
+    <li><b>Cost follows the number of strokes, not the size.</b> About 11 µs a stroke here with everything on (8.5 µs in version 1, with outlines and no softness); the canvas size hardly matters (358 px at 3× costs the same as 700 px at 2×). It is the work of building and drawing each path, not filling pixels.</li>
+    <li><b>Where it goes</b> (the full scene, 401 strokes): crisp, lit strokes with veins and no outlines 2.9 ms; soft edges add 1.0 ms; diffusion adds 0.6 ms; together 4.5 ms (version 1: 3.4 ms).</li>
+    <li><b>What fits a phone's 1 ms:</b> about 20 to 25 soft, lit strokes. That is a seedling, a flower or a seed head; a tuft with three heads (0.51 ms) no longer does. It is not a branch of 100 leaves, a shrub, or the whole scene.</li>
     <li><b>To fit more:</b> draw a grown, still plant once per light and keep it (stamped, as the foreground study does), moving only what the air moves; put far blades of one depth into one path and one fill; give far parts no veins and no rim; keep veins for the two or three nearest leaves.</li>
   </ul>
   <pre id="bench" hidden></pre>
@@ -282,7 +306,7 @@ const BLADE = (s) => (0.78 + 0.22 * smooth(0, 0.12, s)) * (s < 0.5 ? 1 : Math.po
 // ================================================================ the page's light
 const reducedPref = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SUN_V = { day: 0.34, dusk: 0.56, night: 0.3 };
-const PAGE = { tod: 'day', sun: { u: 0.64, v: 0.34 }, ahead: true, reduced: reducedPref, veins: 'full', through: 0.85, frozen: false };
+const PAGE = { tod: 'day', sun: { u: 0.64, v: 0.34 }, ahead: true, reduced: reducedPref, veins: 'full', through: 0.85, soft: true, diffuse: true, frozen: false };
 const TOD = {
   day: { top: hex('#4a84c4'), hor: hex('#d2e4ee'), sun: hex('#fff3d4'), str: 1, rimA: 0.62, amb: 0.6, lit: 1.08, hill: [hex('#a6bdb0'), hex('#86a37e')], ground: hex('#4f6a3a'), ink: hex('#141c10') },
   dusk: { top: hex('#34386b'), hor: hex('#f1a465'), sun: hex('#ffc679'), str: 1, rimA: 0.95, amb: 0.4, lit: 0.9, hill: [hex('#926e73'), hex('#5f4a4e')], ground: hex('#332e2b'), ink: hex('#17110e') },
@@ -324,9 +348,11 @@ function at(P, s) {
 }
 function outline(P, hl, hr, sharp, path = new Path2D()) {
   const n = P.length - 1, A = [], B = [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i <= n; i++) {
     const s = i / n, p = P[i], nx = -Math.sin(p.a), ny = Math.cos(p.a), l = Math.max(0, hl(s)), r = Math.max(0, hr(s));
     A.push(p.x + nx * l, p.y + ny * l); B.push(p.x - nx * r, p.y - ny * r);
+    x0 = Math.min(x0, p.x - l - r); x1 = Math.max(x1, p.x + l + r); y0 = Math.min(y0, p.y - l - r); y1 = Math.max(y1, p.y + l + r);
   }
   const run = (Q, back) => {
     const pt = (k) => (back ? n - k : k);
@@ -340,36 +366,93 @@ function outline(P, hl, hr, sharp, path = new Path2D()) {
   path.moveTo(A[0], A[1]); run(A, false);
   path.lineTo(B[2 * n], B[2 * n + 1]); run(B, true);
   path.closePath();
+  path.bb = [x0, y0, x1, y1];
   return path;
 }
-/** o: { P, hw | hwL+hwR, col, T, through, veins: 'net'|'parallel'|'fan', z, line, rim } */
+/** how soft a stroke's edge is, in px, from its depth: far parts soft, the focus plane (about 0.85) sharpest, very near soft again */
+const softAt = (z) => 0.95 + 5 * Math.max(0, 0.8 - z) + 22 * Math.max(0, z - 0.92);
+/** o: { P, hw | hwL+hwR, col, T, through, veins: 'net'|'parallel'|'fan', z, rim, bark } */
 function stroke(E, o) {
   const hl = o.hwL || o.hw, hr = o.hwR || hl, path = outline(o.P, hl, hr, o.sharp), c = o.P[(o.P.length * 0.5) | 0];
-  paint(E, path, c.x, c.y, { ...o, hwL: hl, hwR: hr });
+  // the crisp body sits a little inside the soft one, so the edge is all bleed and no line
+  const soft = E.soft ? softAt(o.z ?? 1) * (o.softK ?? 1) : 0, inset = soft * 0.55;
+  const inner = soft > 0.3 ? outline(o.P, (s) => { const v = hl(s); return v - Math.min(inset, v * 0.32); }, (s) => { const v = hr(s); return v - Math.min(inset, v * 0.32); }, o.sharp) : path;
+  paint(E, path, c.x, c.y, { ...o, hwL: hl, hwR: hr }, inner, soft);
   return path;
 }
-function paint(E, path, cx, cy, o) {
+/** draw a path only as its blurred shadow: wet ink's soft edge (the shape itself is drawn far off the canvas) */
+const OFF = 5000;
+function softFill(E, path, c, a, blur, rule) {
+  const g = E.g; g.save();
+  g.shadowColor = rgba(c, a); g.shadowBlur = blur * E.dpr;
+  g.shadowOffsetX = OFF * E.dpr; g.shadowOffsetY = 0; g.translate(-OFF, 0); g.fillStyle = '#000';
+  rule ? g.fill(path, rule) : g.fill(path); g.restore();
+}
+/** what is behind, seen through tissue: a "veil", the drawing so far kept at a sixth of the size (so it is already soft),
+ *  begun from a blurred copy of the backdrop; every stroke also lays its silhouette there. It is never read back from the drawing itself. */
+const VEIL = { px: 6, max: 10 }, VEILS = new Map();
+function veilOf(E) {
+  if (E.veil) return E.veil;
+  const sw = Math.ceil(E.w / VEIL.px) + 1, sh = Math.ceil(E.h / VEIL.px) + 1, key = sw + 'x' + sh;
+  let c = VEILS.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = sw; c.height = sh; if (VEILS.size > 12) VEILS.clear(); VEILS.set(key, c); }
+  const vg = c.getContext('2d');
+  vg.setTransform(1, 0, 0, 1, 0, 0); vg.clearRect(0, 0, sw, sh);
+  if (E.backSoft) vg.drawImage(E.backSoft, 0, 0, sw, sh);
+  vg.setTransform(1 / VEIL.px, 0, 0, 1 / VEIL.px, 0, 0);
+  E.veil = { c, vg, since: [], pat: null };
+  return E.veil;
+}
+/** the veil as a pattern, taken again only when this stroke overlaps one laid since (and at most VEIL.max times a frame) */
+function seenThrough(E, bb) {
+  const V = veilOf(E);
+  const stale = !V.pat || (E.snaps < VEIL.max && V.since.some((b) => b[0] < bb[2] && b[2] > bb[0] && b[1] < bb[3] && b[3] > bb[1]));
+  if (stale) { V.pat = E.g.createPattern(V.c, 'no-repeat'); V.pat.setTransform(new DOMMatrix([VEIL.px, 0, 0, VEIL.px, 0, 0])); V.since = []; E.snaps++; }
+  return V.pat;
+}
+function glowGrad(E, T) {
+  const L = E.L, key = T.join();
+  let gr = E.grads.get(key);
+  if (!gr) { // warmest and brightest toward the sun, greener as it falls off
+    gr = E.g.createRadialGradient(L.sx, L.sy, 0, L.sx, L.sy, L.R * 0.7);
+    for (const [d, a] of GLOW) gr.addColorStop(d, rgba(mulv(L.sunC, mix(T, [1, 1, 1], 0.5 * (1 - smooth(0, 0.3, d)))), a * L.str));
+    E.grads.set(key, gr);
+  }
+  return gr;
+}
+function paint(E, path, cx, cy, o, inner = path, soft = 0) {
   const g = E.g, L = E.L, z = o.z ?? 1;
   E.n++;
   const blr = L.bl(cx, cy), th = (o.through ?? 0) * E.through * (0.45 + 0.55 * z), bl = blr * th;
   const col = o.flat ? mul(o.col, L.night ? 0.4 : 0.82) : o.minLit ? mix(surf(L, o.col, z), mulv(o.col, L.tint), clamp(o.minLit - L.lit)) : surf(L, o.col, z);
-  if (bl > 0.012) { g.globalCompositeOperation = 'multiply'; g.fillStyle = rgba(mul(mix(o.T || TR.leaf, [1, 1, 1], (1 - z) * 0.5), 255)); g.fill(path); g.globalCompositeOperation = 'source-over'; }
-  g.fillStyle = rgba(col, 1 - Math.min(0.86, bl * 1.15)); g.fill(path);
-  if (bl > 0.02) { // the sun's own glow, seen through the stroke and tinted by it: strongest nearest the sun
-    const T = o.T || TR.leaf, key = T.join();
-    let gr = E.grads.get(key);
-    if (!gr) { gr = g.createRadialGradient(L.sx, L.sy, 0, L.sx, L.sy, L.R * 0.7); const c = mulv(L.sunC, T); for (const [d, a] of GLOW) gr.addColorStop(d, rgba(c, a * L.str)); E.grads.set(key, gr); }
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, th * 0.75); g.fillStyle = gr; g.fill(path); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  const T = o.T || TR.leaf, Tz = mix(T, [1, 1, 1], (1 - z) * 0.5), face = 1 - Math.min(0.86, bl * 1.15);
+  // 1. the ink's bleed: the whole shape, blurred, in the colour it shows (its face, or the light through it)
+  if (soft > 0.3) {
+    const behind = mix(L.haze, L.sunC, clamp(blr * 1.4)), shows = mix(col, mul(mulv(behind, Tz), 1.1), (1 - face) * 0.6);
+    softFill(E, path, shows, 0.92, soft);
   }
+  const P = inner;
+  // 2. what is behind, diffused by the tissue: a leaf behind a leaf is a soft shadow, the sun a soft glow
+  if (E.diffuse && face < 0.97 && (o.through ?? 0) > 0.3) { g.globalAlpha = 0.9; g.fillStyle = seenThrough(E, path.bb || [0, 0, E.w, E.h]); g.fill(P); g.globalAlpha = 1; }
+  // 3. tinted by the tissue (two layers tint twice), 4. the face over it, thinner toward the sun, 5. the sun's glow through it
+  if (bl > 0.012) { g.globalCompositeOperation = 'multiply'; g.fillStyle = rgba(mul(Tz, 255)); g.fill(P); g.globalCompositeOperation = 'source-over'; }
+  g.fillStyle = rgba(col, face); g.fill(P);
+  if (bl > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, th * 0.8); g.fillStyle = glowGrad(E, T); g.fill(P); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  // 6. veins, crisp
   if (o.veins && E.veins !== 'off' && o.P) veinsOf(E, o, col, bl, z);
-  const ra = L.rimA * (o.rim ?? 1) * (0.14 + 0.95 * blr) * (z - 0.25) * 1.33;
+  // 7. the rim: thin tissue at the sun-facing edge catches the light, softly
+  const ra = L.rimA * (o.rim ?? 1) * (0.05 + 1.05 * blr) * (z - 0.25) * 1.33;
   if (ra > 0.04) {
-    const d = L.dir(cx, cy), k = (1.0 + 0.6 * z) * (o.rimPx ?? 1), Q = new Path2D();
+    const d = L.dir(cx, cy), k = (1.2 + 0.7 * z) * (o.rimPx ?? 1), Q = new Path2D();
     Q.addPath(path); Q.addPath(path, new DOMMatrix([1, 0, 0, 1, -d.dx * k, -d.dy * k]));
-    g.save(); g.clip(path); g.fillStyle = rgba(L.rim, Math.min(1, ra)); g.fill(Q, 'evenodd'); g.restore();
+    g.save(); g.clip(path);
+    if (E.soft) softFill(E, Q, L.rim, Math.min(1, ra * 1.35), 1.1 + 0.4 * soft, 'evenodd');
+    else { g.fillStyle = rgba(L.rim, Math.min(1, ra)); g.fill(Q, 'evenodd'); }
+    g.restore();
   }
-  const lw = o.line ?? 0.75;
-  if (lw > 0) { g.lineWidth = lw; g.strokeStyle = rgba(mix(col, L.ink, 0.6), 0.25 + 0.5 * z); g.stroke(path); }
+  // bark only: a slight darker edge, as the rounded side of a twig turns from the light
+  if (o.bark) { g.lineWidth = 0.6; g.strokeStyle = rgba(mix(col, L.ink, 0.5), 0.3 + 0.2 * z); g.stroke(P); }
+  if (E.diffuse) { const V = veilOf(E); V.vg.fillStyle = rgba(soft > 0.3 ? mix(col, mul(mulv(mix(L.haze, L.sunC, clamp(blr * 1.4)), Tz), 1.1), (1 - face) * 0.6) : col, 0.85); V.vg.fill(path); V.since.push(path.bb || [0, 0, E.w, E.h]); }
 }
 function veinsOf(E, o, col, back, z) {
   const g = E.g, L = E.L, P = o.P, hl = o.hwL, hr = o.hwR, vp = new Path2D(), end = o.veins === 'fan' ? 0.78 : 0.9;
@@ -400,8 +483,10 @@ function veinsOf(E, o, col, back, z) {
     }
   }
   g.lineWidth = Math.max(0.45, (o.veinW ?? 0.7) * (0.6 + 0.4 * z));
-  g.strokeStyle = back > 0.1 ? rgba(mix(col, L.ink, 0.45), 0.16 + 0.6 * Math.min(1, back)) : rgba(mix(col, [250, 250, 232], 0.38), 0.34 * z);
-  g.stroke(vp);
+  if (back > 0.1) { g.strokeStyle = rgba(mix(col, L.ink, 0.45), 0.16 + 0.6 * Math.min(1, back)); g.stroke(vp); return; }
+  // lit from the front: a raised vein, a little shade on its far side and a light ridge
+  g.save(); g.translate(0.55, 0.65); g.strokeStyle = rgba(mix(col, L.ink, 0.5), 0.18 * z); g.stroke(vp); g.restore();
+  g.strokeStyle = rgba(mix(col, [250, 250, 232], 0.4), 0.4 * z); g.stroke(vp);
 }
 /** the ink being laid: a small wet bead at a growing end */
 function bead(E, x, y, r, z, col, k) {
@@ -419,6 +504,7 @@ function glowAt(g, x, y, r, c, a) {
 }
 
 // ================================================================ the backdrop: sky, sun or moon, far hills, ground (kept per size and light)
+let BACKSOFT = null;
 const STARS = (() => { const r = mulberry32(0x5157), s = []; for (let i = 0; i < 70; i++) s.push([r(), r() ** 1.4, r() ** 3]); return s; })();
 function paintBack(g, w, h, L, opt) {
   const T = L.T, hz = h * opt.ground, m = Math.min(w, h);
@@ -461,10 +547,13 @@ function back(v, g, w, h, dpr, L, opt) {
   if (!c) {
     c = document.createElement('canvas'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     const cg = c.getContext('2d'); cg.scale(dpr, dpr); paintBack(cg, w, h, L, opt);
+    const sc = document.createElement('canvas'); sc.width = Math.ceil(w / VEIL.px) + 1; sc.height = Math.ceil(h / VEIL.px) + 1;
+    const sg = sc.getContext('2d'); sg.filter = 'blur(1px)'; sg.drawImage(c, 0, 0, sc.width - 1, sc.height - 1); c.soft = sc;
     if (v.backs.size > 6) v.backs.clear();
     v.backs.set(key, c);
   }
   g.drawImage(c, 0, 0, w, h);
+  BACKSOFT = c.soft;
 }
 
 // ================================================================ the air: what moves it, and each spring's answer (pure in time)
@@ -520,7 +609,7 @@ function heldPose(S) {
 }
 
 // ================================================================ parts: a leaf, a blade, a culm and its head
-function env(g, L, w, h, pose) { return { g, L, w, h, pose: pose || STILL, veins: PAGE.veins, through: PAGE.through, n: 0, grads: new Map(), photo: (x) => (L.ahead && !L.night ? clamp((L.sx - x) / (0.5 * w), -1, 1) : 0) }; }
+function env(g, L, w, h, pose, dpr = 1) { return { g, L, w, h, dpr, pose: pose || STILL, veins: PAGE.veins, through: PAGE.through, soft: PAGE.soft, diffuse: PAGE.diffuse, veil: null, backSoft: BACKSOFT, snaps: 0, n: 0, grads: new Map(), photo: (x) => (L.ahead && !L.night ? clamp((L.sx - x) / (0.5 * w), -1, 1) : 0) }; }
 /** a leaf: a petiole, then a blade stroke whose width opens base first and whose tip uncurls last */
 function leaf(E, x, y, a, o) {
   const z = o.z ?? 1, gs = Math.cos(a) >= 0 ? 1 : -1, op = o.open ?? 1, name = o.shape || 'oval', sh = SHAPES[name], pf = PF[name];
@@ -567,6 +656,7 @@ function culm(E, c, age, x0, y0, z, S, kind, opt) {
 function head(E, kind, x, y, a, len, st) {
   if (len < 1.5) return;
   const g = E.g, L = E.L, z = st.z;
+  const hairs = (path, colour) => { g.save(); g.strokeStyle = colour; if (E.soft) { g.shadowColor = colour; g.shadowBlur = softAt(z) * 1.2 * E.dpr; } g.stroke(path); g.restore(); };
   const P = spine(x, y, len, 10, (s) => a + st.side * st.nod * 1.15 * s + st.lag * s), mid = at(P, 0.5);
   const blr = L.bl(mid.x, mid.y), lit = clamp(blr * 1.4) * Math.min(1, L.rimA * 1.2) * (0.3 + 0.7 * z);
   const hair = (base) => rgba(mix(surf(L, base, z), L.rim, lit * 0.85), 0.5 + 0.4 * z);
@@ -580,7 +670,7 @@ function head(E, kind, x, y, a, len, st) {
       const sx = p.x - Math.sin(p.a) * sd * r0, sy = p.y + Math.cos(p.a) * sd * r0;
       bp.moveTo(sx, sy); bp.lineTo(sx + Math.cos(ang) * bl, sy + Math.sin(ang) * bl);
     }
-    g.lineWidth = 0.6; g.strokeStyle = hair(mix(base, C.straw, 0.4)); g.stroke(bp);
+    g.lineWidth = 0.6; hairs(bp, hair(mix(base, C.straw, 0.4)));
   } else if (kind === 'wheat') {
     const base = mix(C.wheatG, C.wheatR, st.ripe), N = Math.round(11 * st.full), sp = new Path2D(), aw = new Path2D();
     stroke(E, { P, hw: () => len * 0.012, col: base, T: TR.straw, through: 0.4, z, line: 0.4 });
@@ -591,8 +681,8 @@ function head(E, kind, x, y, a, len, st) {
       const tip = SP[4], al = len * 0.65 * st.open, aa = p.a + sd * 0.15;
       if (al > 1) { aw.moveTo(tip.x, tip.y); aw.lineTo(tip.x + Math.cos(aa) * al, tip.y + Math.sin(aa) * al); }
     }
-    paint(E, sp, mid.x, mid.y, { col: base, T: TR.straw, through: 0.6, z, line: 0.5 });
-    g.lineWidth = 0.55; g.strokeStyle = hair(mix(base, C.straw, 0.4)); g.stroke(aw);
+    paint(E, sp, mid.x, mid.y, { col: base, T: TR.straw, through: 0.6, z }, sp, E.soft ? softAt(z) : 0);
+    g.lineWidth = 0.55; hairs(aw, hair(mix(base, C.straw, 0.4)));
   } else {
     const base = mix(C.plumeY, C.plumeR, st.ripe * 0.7 + st.open * 0.3), bp = new Path2D(), N = Math.round(90 * st.full);
     stroke(E, { P, hw: (s) => len * 0.012 * (1 - 0.7 * s), col: mix(C.straw, C.stem, 0.3), T: TR.straw, through: 0.4, z, line: 0.4 });
@@ -602,7 +692,7 @@ function head(E, kind, x, y, a, len, st) {
       if (bl < 0.8) continue;
       bp.moveTo(p.x, p.y); bp.quadraticCurveTo(p.x + Math.cos(ang) * bl * 0.6, p.y + Math.sin(ang) * bl * 0.6, p.x + Math.cos(ang) * bl, p.y + Math.sin(ang) * bl + bl * 0.2 * st.open);
     }
-    g.lineWidth = 0.7; g.strokeStyle = hair(base); g.stroke(bp);
+    g.lineWidth = 0.7; hairs(bp, hair(base));
   }
   E.n++;
   if (lit > 0.04) glowAt(g, mid.x, mid.y, len * (kind === 'plume' ? 0.62 : 0.5), L.rim, (kind === 'plume' ? 0.3 : 0.2) * lit);
@@ -729,7 +819,7 @@ function drawShrub(E, no, age, x0, y0, z, S, P) {
   for (const ax of axes) {
     if (ax.pts.length < 2) continue;
     const np = ax.pts.length - 1, W = ax.w;
-    stroke(E, { P: ax.pts, hw: (s) => { const x = s * np, i = Math.min(np - 1, Math.floor(x)), f = x - i; return S * 0.0013 * Math.sqrt(W[i] + (W[i + 1] - W[i]) * f) + 0.45; }, col: mix(C.stem, C.wood, ax.order ? 0 : 0.35), T: TR.young, through: 0.4, z: ax.zz, line: 0.6 });
+    stroke(E, { P: ax.pts, hw: (s) => { const x = s * np, i = Math.min(np - 1, Math.floor(x)), f = x - i; return S * 0.0013 * Math.sqrt(W[i] + (W[i + 1] - W[i]) * f) + 0.45; }, col: mix(C.stem, C.wood, ax.order ? 0 : 0.35), bark: !ax.order, T: TR.young, through: 0.4, z: ax.zz, line: 0.6 });
     if (ax.growing) { const tp = ax.pts[np]; bead(E, tp.x, tp.y, S * 0.0038, ax.zz, C.stem, 1); }
   }
   for (const lf of leaves) if (lf.zz >= z) drawLeaf(lf);
@@ -742,12 +832,12 @@ function drawBranch(E, no, age, P, ox, oy, z, S, mir) {
   // Leonardo: the bough's area beyond a point is its tip's plus every twig's beyond it
   const boughHw = (s) => { let a = tipW * tipW + (1 - s) * S * S * 6e-5; twigDefs.forEach((t, i) => { a += twW[i] * twW[i] * smooth(t.s + 0.02, t.s - 0.02, s); }); return Math.sqrt(a) * 1.25; };
   const B = spine(ox, oy, S * 0.78, 18, (s) => a0 + mir * (0.1 * s + 0.32 * s * s) + bb * s);
-  stroke(E, { P: B, hw: boughHw, col: C.wood, T: TR.wood, through: 0.05, z, line: 0.8 });
+  stroke(E, { P: B, hw: boughHw, col: C.wood, bark: true, T: TR.wood, through: 0.05, z, line: 0.8 });
   const axesW = [{ P: B, len: S * 0.78, base: 0 }];
   twigDefs.forEach((t, i) => {
     const q = at(B, t.s), tw = E.pose.bend('twig', q.x, z) * 0.2, len = S * (0.3 - 0.13 * t.s);
     const TP = spine(q.x, q.y, len, 8, (s) => q.a + t.sd * 0.62 * mir + mir * 0.25 * s * s + tw * s);
-    stroke(E, { P: TP, hw: (s) => twW[i] * (1 - 0.55 * s) * 0.62 + 0.4, col: C.wood, T: TR.wood, through: 0.05, z: z - 0.001, line: 0.65 });
+    stroke(E, { P: TP, hw: (s) => twW[i] * (1 - 0.55 * s) * 0.62 + 0.4, col: C.wood, bark: true, T: TR.wood, through: 0.05, z: z - 0.001, line: 0.65 });
     axesW.push({ P: TP, len, base: t.s });
   });
   // buds along last year's wood, a bud at each tip; the far (upper) buds break first (acrotony)
@@ -886,7 +976,7 @@ const vHero = mkView(document.getElementById('vHero'), {
   name: 'Light through a leaf',
   draw(g, w, h, dpr) {
     const L = lightFor(w, h), m = Math.min(w, h); back(this, g, w, h, dpr, L, { ground: 0.8 });
-    const E = env(g, L, w, h, STILL);
+    const E = env(g, L, w, h, STILL, dpr);
     farRow(E, w, h * 0.81, 0.3, m * 0.35, 7);
     drawTuft(E, heroPlume, 1e3, w * 0.86, h * 1.01, 0.62, m * 0.78, 'plume', { droop: 0.4 });
     drawTuft(E, heroTuft, 1e3, w * 0.17, h * 1.01, 0.86, m * 0.82, 'foxtail', { droop: 0.55 });
@@ -895,7 +985,7 @@ const vHero = mkView(document.getElementById('vHero'), {
     const q1 = at(TW, 0.45), q2 = at(TW, 0.75), q3 = TW[TW.length - 1];
     leaf(E, q1.x, q1.y, PI * 0.62, { len: m * 0.33, shape: HERO.shape, z: 0.78, droop: 0.35, pet: m * 0.03, petW: 1.1 });
     if (HERO.under) leaf(E, q2.x, q2.y, PI * 0.42, { len: m * 0.27, shape: HERO.shape, z: 0.82, droop: 0.3, pet: m * 0.025, petW: 1.1, flip: 0.86 });
-    stroke(E, { P: TW, hw: (s) => m * 0.007 * (1 - 0.5 * s) + 0.5, col: C.wood, T: TR.wood, through: 0.05, z: 0.9, line: 0.7 });
+    stroke(E, { P: TW, hw: (s) => m * 0.007 * (1 - 0.5 * s) + 0.5, col: C.wood, bark: true, T: TR.wood, through: 0.05, z: 0.9, line: 0.7 });
     leaf(E, q3.x, q3.y, PI * 0.78, { len: m * 0.46, shape: HERO.shape, z: 0.96, droop: 0.28, pet: m * 0.035, petW: 1.4 });
     return E.n;
   },
@@ -904,6 +994,8 @@ const vHero = mkView(document.getElementById('vHero'), {
   const box = document.getElementById('heroPanel');
   HERO.sync = seg(box, 'Leaf', [['lance', 'Lance'], ['oval', 'Oval'], ['toothed', 'Toothed']], () => HERO.shape, (v) => { HERO.shape = v; allDirty(); });
   range(box, 'Light through', 0, 100, 5, () => Math.round(PAGE.through * 100), (v) => { PAGE.through = v / 100; allDirty(); }, (v) => (v ? v + '%' : 'None'));
+  HERO.syncSoft = seg(box, 'Edges', [['1', 'Soft ink'], ['0', 'Crisp']], () => (PAGE.soft ? '1' : '0'), (v) => { PAGE.soft = v === '1'; allDirty(); });
+  HERO.syncDiff = seg(box, 'Seen through a leaf', [['1', 'Diffused'], ['0', 'Clear']], () => (PAGE.diffuse ? '1' : '0'), (v) => { PAGE.diffuse = v === '1'; allDirty(); });
   seg(box, 'A leaf turned over', [['1', 'Show'], ['0', 'Hide']], () => (HERO.under ? '1' : '0'), (v) => { HERO.under = v === '1'; vHero.dirty = true; });
 }
 
@@ -958,7 +1050,7 @@ for (const sp of SHOPS) {
     name: sp.title, sp, no: 4127 + SHOPS.indexOf(sp) * 11, p: { ...sp.params }, grow: true, stageI: -1,
     draw(g, w, h, dpr) {
       const L = lightFor(w, h); back(this, g, w, h, dpr, L, { ground: sp.ground, soil: sp.soil });
-      const E = env(g, L, w, h, STILL);
+      const E = env(g, L, w, h, STILL, dpr);
       sp.draw(E, w, h, this.t, this.p, this.no);
       return E.n;
     },
@@ -999,7 +1091,7 @@ const vAir = mkView(document.getElementById('vAir'), {
     const L = lightFor(w, h), m = Math.min(w, h), port = h > w; back(this, g, w, h, dpr, L, { ground: 0.8 });
     const S0 = airS(), pose = PAGE.reduced ? heldPose(S0) : poseFor(this.t, S0, w);
     this.pose = pose;
-    const E = env(g, L, w, h, pose), sc = sceneOf(AIR.no), show = AIR.show, all = show === 'all';
+    const E = env(g, L, w, h, pose, dpr), sc = sceneOf(AIR.no), show = AIR.show, all = show === 'all';
     if (all || show === 'grass') farRow(E, w, h * 0.81, 0.3, m * 0.3, AIR.no);
     if (all || show === 'plants') drawShrub(E, AIR.no, 1e3, w * (port ? 0.68 : 0.63), h * 0.85, 0.52, m * (port ? 0.62 : 0.72), { phyl: 'alternate', angle: 0.8, dom: 0.4, shape: 'oval' });
     if (all || show === 'grass') drawTuft(E, sc.plume, 1e3, w * 0.36, h * 0.88, 0.6, m * 0.85, 'plume', { droop: 0.4 });
@@ -1096,11 +1188,12 @@ function showCosts() {
 }
 
 // ================================================================ measured at a phone's size (#bench=1 measures again)
-// measured 2026-12-04, headless Chrome on Shawn's Mac, fully grown, day, sun in the sky, all veins; #bench=1 measures again
-const BENCH_DONE = [['Light through a leaf', 0.88, 0.725, 112], ['A grass tuft, to seed heads', 0.28, 0.275, 28], ['A seedling, from a seed', 0.205, 0.155, 17], ['A branching plant', 1.26, 1.09, 120], ['A branch in spring', 1.08, 0.85, 101], ['A flower', 0.2, 0.155, 14], ['A seed head', 0.18, 0.075, 7], ['Grown, in moving air', 3.37, 3.425, 401]];
+// measured 2026-12-04 (version 2: no outlines, soft edges, diffused), headless Chrome on Shawn's Mac, fully grown, day, sun in the sky, all veins; #bench=1 measures again
+const BENCH_DONE = [['Light through a leaf', 1.295, 0.99, 112], ['A grass tuft, to seed heads', 0.51, 0.47, 28], ['A seedling, from a seed', 0.335, 0.345, 17], ['A branching plant', 1.605, 1.74, 120], ['A branch in spring', 1.31, 1.345, 101], ['A flower', 0.36, 0.295, 14], ['A seed head', 0.15, 0.115, 7], ['Grown, in moving air', 4.515, 4.33, 401]];
+const BENCH_V1 = { 'Light through a leaf': 0.88, 'A grass tuft, to seed heads': 0.28, 'A seedling, from a seed': 0.205, 'A branching plant': 1.26, 'A branch in spring': 1.08, 'A flower': 0.2, 'A seed head': 0.18, 'Grown, in moving air': 3.37 };
 function showBench(B) {
-  if (!B) { document.querySelector('#benchT tbody').innerHTML = '<tr><td colspan="4">Not measured yet: open this page with #bench=1.</td></tr>'; return; }
-  document.querySelector('#benchT tbody').innerHTML = B.map(([name, a, b, n]) => { const fitsP = a * 4 <= 1 ? 'Yes' : a * 3 <= 1 ? 'Just' : 'No'; return `<tr><td data-l="Drawing"><span>${name} <span class="muted">(${n} strokes)</span></span></td><td class="num${a > 0.33 ? ' over' : ''}" data-l="358 px, 3×"><span>${a.toFixed(2)} ms</span></td><td class="num" data-l="700 px, 2×"><span>${b.toFixed(2)} ms</span></td><td data-l="Fits on a phone?"><span>${fitsP}</span></td></tr>`; }).join('');
+  if (!B) { document.querySelector('#benchT tbody').innerHTML = '<tr><td colspan="5">Not measured yet: open this page with #bench=1.</td></tr>'; return; }
+  document.querySelector('#benchT tbody').innerHTML = B.map(([name, a, b, n]) => { const fitsP = a * 4 <= 1 ? 'Yes' : a * 3 <= 1 ? 'Just' : 'No'; return `<tr><td data-l="Drawing"><span>${name} <span class="muted">(${n} strokes)</span></span></td><td class="num${a > 0.33 ? ' over' : ''}" data-l="358 px, 3×"><span>${a.toFixed(2)} ms</span></td><td class="num" data-l="700 px, 2×"><span>${b.toFixed(2)} ms</span></td><td class="num" data-l="Version 1"><span>${BENCH_V1[name] != null ? BENCH_V1[name].toFixed(2) + ' ms' : '–'}</span></td><td data-l="Fits on a phone?"><span>${fitsP}</span></td></tr>`; }).join('');
 }
 function bench() {
   const out = [], frames = 20;
@@ -1135,6 +1228,8 @@ function fromHash() {
   if (p.has('sun')) { const [u, vv] = p.get('sun').split(',').map(Number); PAGE.sun = { u, v: vv }; }
   if (p.has('light')) PAGE.ahead = p.get('light') !== 'behind';
   if (p.has('veins')) PAGE.veins = p.get('veins');
+  if (p.has('soft')) PAGE.soft = p.get('soft') !== '0';
+  if (p.has('diffuse')) PAGE.diffuse = p.get('diffuse') !== '0';
   if (p.has('through')) PAGE.through = Number(p.get('through')) / 100;
   if (p.has('mo')) PAGE.reduced = p.get('mo') === 'reduced';
   if (p.has('shape')) { HERO.shape = p.get('shape'); for (const v of views) if (v.p && 'shape' in v.p) v.p.shape = HERO.shape; }
@@ -1149,7 +1244,7 @@ function fromHash() {
   if (p.has('grow')) { PAGE.frozen = true; for (const v of views) if (v.grow) { v.t = clamp(Number(p.get('grow'))) * v.sp.dur; v.playing = false; v.sync(); } }
   if (p.has('t')) { vAir.t = Number(p.get('t')); vAir.playing = false; PAGE.frozen = true; }
   if (PAGE.reduced) { vAir.playing = false; for (const v of views) if (v.grow) { v.playing = false; if (!p.has('grow')) v.t = v.sp.dur; v.sync(); } }
-  pSyncs.forEach((f) => f()); AIR.resync(); vAir.sync(); HERO.sync();
+  pSyncs.forEach((f) => f()); AIR.resync(); vAir.sync(); HERO.sync(); HERO.syncSoft(); HERO.syncDiff();
   if (p.has('at')) { const el = document.getElementById(p.get('at')); if (el) el.scrollIntoView(); }
   return p.has('bench');
 }
