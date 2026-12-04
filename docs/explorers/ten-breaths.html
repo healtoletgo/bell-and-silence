@@ -120,6 +120,7 @@ var Ink = (() => {
     cycle: () => cycle,
     detail: () => detail,
     divide: () => divide,
+    drawAt: () => drawAt,
     drop: () => drop,
     dropColour: () => dropColour,
     ease: () => ease,
@@ -551,11 +552,12 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.enable(gl.SCISSOR_TEST);
       const kx = G.fw / w;
       const ky = G.fh / h;
+      const m = 56;
       gl.scissor(
-        Math.floor(box[0] * kx),
-        Math.floor((h - box[3]) * ky),
-        Math.ceil((box[2] - box[0]) * kx) + 2,
-        Math.ceil((box[3] - box[1]) * ky) + 2
+        Math.floor((box[0] - m) * kx),
+        Math.floor((h - box[3] - m) * ky),
+        Math.ceil((box[2] - box[0] + 2 * m) * kx) + 2,
+        Math.ceil((box[3] - box[1] + 2 * m) * ky) + 2
       );
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1372,6 +1374,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     }
   }
   var loseContext = (s) => devOf(s)?.lose() ?? false;
+  function drawAt(s, t) {
+    devOf(s)?.frame(t);
+  }
 
   // src/ink/movers.ts
   var cycle = (periodMs) => (t) => (t / periodMs % 1 + 1) % 1;

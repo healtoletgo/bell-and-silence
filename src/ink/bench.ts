@@ -59,3 +59,8 @@ export function bench(
 
 /** For checks: lose the scene's context; it comes back by itself. */
 export const loseContext = (s: Scene): boolean => devOf(s)?.lose() ?? false;
+
+/** For checks: draw one frame now, at a time on the scene's clock. */
+export function drawAt(s: Scene, t: number): void {
+  devOf(s)?.frame(t);
+}

@@ -1,5 +1,5 @@
 // The ink core's one face (docs/ink/core.html): what the app imports, and what a design page has as the global Ink.
-export { type BenchResult, bench, loseContext } from './bench.ts';
+export { type BenchResult, bench, drawAt, loseContext } from './bench.ts';
 export {
   type Drop,
   drop,

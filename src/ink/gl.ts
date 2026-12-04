@@ -344,11 +344,14 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.enable(gl.SCISSOR_TEST);
     const kx = G.fw / w;
     const ky = G.fh / h;
+    // cleared wider than the inking pass reads (its slope, edge and shadow taps reach past its box), so no texel from an
+    // earlier frame is read
+    const m = 56;
     gl.scissor(
-      Math.floor(box[0] * kx),
-      Math.floor((h - box[3]) * ky),
-      Math.ceil((box[2] - box[0]) * kx) + 2,
-      Math.ceil((box[3] - box[1]) * ky) + 2,
+      Math.floor((box[0] - m) * kx),
+      Math.floor((h - box[3] - m) * ky),
+      Math.ceil((box[2] - box[0] + 2 * m) * kx) + 2,
+      Math.ceil((box[3] - box[1] + 2 * m) * ky) + 2,
     );
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
