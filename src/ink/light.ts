@@ -111,5 +111,18 @@ export const shadowShift = (L: readonly [number, number, number], gap: number): 
  * farthest ink of a scene, so ink that is lifted casts its shadow farther.
  */
 export const GROUND_GAP = 3;
+/**
+ * The ambient shadow (docs/ink/core.html, section 11), the ordinary elevation shadow: lifted ink always shadows the
+ * ground just beneath it, whether or not a light is in front. Its strength, its offset down the page (px) and its blur
+ * (ink-buffer texels between taps) all grow with the lift, up to a lift of 1. A key light in front moves it away from
+ * that light, blended by the key's strength, so the shadow is continuous as a light comes within reach; a lift counts as
+ * LIFT_DEPTH units of depth in how far a key's shadow falls.
+ */
+export const AMBIENT_SHADOW = 0.34;
+export const LIFT_DEPTH = 4;
+export function ambientShadow(lift: number): { strength: number; offset: number; blur: number } {
+  const k = clamp01(lift);
+  return { strength: AMBIENT_SHADOW * k, offset: 2 + 9 * k, blur: 2.5 + 3.5 * k };
+}
 /** The shadow: less light on what is behind, by nearer ink's coverage there, never darker than its share. */
 export const SHADOW = 0.16;

@@ -20,7 +20,7 @@ export const interactionOf = (x: Interaction): number => Math.max(0.5 * x.hover,
 /** What the states do to the ink: its lift (a depth offset), how much it brightens, how much it glows. */
 export function effectOf(x: States): { lift: number; bright: number; glow: number } {
   const a = interactionOf(x);
-  return { lift: 0.6 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), glow: a };
+  return { lift: 0.25 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), glow: a };
 }
 
 /** The rate every state eases at, per second. */

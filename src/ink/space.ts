@@ -32,7 +32,7 @@ export const PARALLAX = 0.3;
  * A lift (a depth offset δ, from interaction states) is drawn at rest a little larger, by 1 + LIFT·δ. This size is the
  * lift's own cue, not depth's: a thing placed at a greater depth is not larger at rest (docs/ink/core.html, section 11).
  */
-export const LIFT = 0.08;
+export const LIFT = 0.2;
 export const liftScale = (delta: number): number => 1 + LIFT * delta;
 
 /** How much ink at depth z is scaled by a zoom. */

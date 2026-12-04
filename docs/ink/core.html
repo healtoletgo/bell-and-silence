@@ -321,27 +321,32 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
         <li><b>press</b>, a press in progress.</li>
       </ul>
       Hover counts at half strength because the pointer already shows where it is; focus must be clearly visible (WCAG 2.4.7).</li>
-    <li><b>Selected</b> lasts: the page's selection, held until the page changes it. It shows in <b>place</b>: the thing is lifted, so it passes in front of what is near it and casts its soft shadow farther from any light in front of it. So selected never shows by hue alone (WCAG 1.4.1).</li>
+    <li><b>Selected</b> lasts: the page's selection, held until the page changes it. It shows in <b>place</b>: the thing is lifted, so it is drawn larger, passes in front of what is near it, and casts a long, soft shadow on the ground. That shadow is there with or without a light in front (below). So selected never shows by hue alone (WCAG 1.4.1).</li>
   </ul>
-  <p>A <b>lift</b> is a depth offset δ, added to the thing's depth. At rest (no zoom) a lift is also drawn larger, by 1 + 0.08·δ. That size is the lift's own cue, not depth's: a thing placed at a greater depth is not larger at rest. This is a stated departure from "depth only orders and fades". The alternative, making all depth larger at rest, would move every scene's layout.</p>
+  <p>A <b>lift</b> is a depth offset δ, added to the thing's depth. At rest (no zoom) a lift is also drawn larger, by 1 + 0.2·δ. That size is the lift's own cue, not depth's: a thing placed at a greater depth is not larger at rest. This is a stated departure from "depth only orders and fades". The alternative, making all depth larger at rest, would move every scene's layout.</p>
+  <p><b>The ambient shadow.</b> Lifted ink always casts an ambient shadow (the ordinary elevation shadow) on the ground just beneath it, whether or not a light is in front. Its strength, its offset down the page and its blur all grow with the lift, up to a lift of 1: from nothing at rest to 0.34 of the light, 11 px down and about twice the blur at a lift of 1. A key light in front moves the shadow away from that light, blended by how strongly the key is felt there, so the shadow never jumps as a light comes within reach. A lift counts as four more units of depth in how far a key's shadow falls. The ambient shadow is not a light in the scene's list: it is a fixed elevation shadow, and making ambient a light of its own (no place, from above) is open. The shadow is less light: on the night ground it is a darker pool, on the day paper a grey one.</p>
   <p>A selected thing that is hovered needs no special case: the two channels add, so it stays lifted and also glows ("this one, again").</p>
 
   <h3>The values</h3>
   <p>With interaction <i>i</i> = max(½·hover, focus, press), and selected <i>s</i>:</p>
   <div class="tablewrap"><table>
-    <thead><tr><th>State</th><th>Lift δ = 0.6·<i>i</i> + <i>s</i></th><th>Size at rest</th><th>Brighten = min(1, 0.6·<i>i</i> + 0.4·press)</th><th>Glow, own hue = <i>i</i></th></tr></thead>
+    <thead><tr><th>State</th><th>Lift δ = 0.25·<i>i</i> + <i>s</i></th><th>Size at rest</th><th>Brighten = min(1, 0.6·<i>i</i> + 0.4·press)</th><th>Glow, own hue = <i>i</i></th></tr></thead>
     <tbody>
       <tr><td>Rest</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
-      <tr><td>Hover</td><td>0.3</td><td>1.024</td><td>0.3</td><td>0.5</td></tr>
-      <tr><td>Focus</td><td>0.6</td><td>1.048</td><td>0.6</td><td>1</td></tr>
-      <tr><td>Selected</td><td>1</td><td>1.08</td><td>0</td><td>0</td></tr>
-      <tr><td>Selected and hovered</td><td>1.3</td><td>1.104</td><td>0.3</td><td>0.5</td></tr>
-      <tr><td>Press</td><td>0.6</td><td>1.048</td><td>1</td><td>1</td></tr>
+      <tr><td>Hover</td><td>0.125</td><td>1.025</td><td>0.3</td><td>0.5</td></tr>
+      <tr><td>Focus</td><td>0.25</td><td>1.05</td><td>0.6</td><td>1</td></tr>
+      <tr><td>Selected</td><td>1</td><td>1.2</td><td>0</td><td>0</td></tr>
+      <tr><td>Selected and hovered</td><td>1.125</td><td>1.225</td><td>0.3</td><td>0.5</td></tr>
+      <tr><td>Press</td><td>0.25</td><td>1.05</td><td>1</td><td>1</td></tr>
     </tbody>
   </table></div>
   <div class="states" id="statesDemo" aria-label="The six states, drawn by the core, by Day and by Night">
     <div class="srow" data-night="0"><span class="tag">Day</span><canvas></canvas><div class="cap"><span>Rest</span><span>Hover</span><span>Focus</span><span>Selected</span><span>Selected and hovered</span><span>Press</span></div></div>
     <div class="srow" data-night="1"><span class="tag">Night</span><canvas></canvas><div class="cap"><span>Rest</span><span>Hover</span><span>Focus</span><span>Selected</span><span>Selected and hovered</span><span>Press</span></div></div>
+  </div>
+  <div class="states" id="pickDemo" aria-label="Five drops by Day and by Night with no light in front; one is selected">
+    <div class="srow" data-night="0"><span class="tag">Day, no light in front</span><canvas></canvas></div>
+    <div class="srow" data-night="1"><span class="tag">Night, no light in front</span><canvas></canvas></div>
   </div>
   <p class="small muted">Drawn live by the core, each drop with its interaction pinned (<code>Ink.drawAt(s, 0, { states })</code>) and the selected two marked <code>aria-pressed="true"</code> on their buttons; a light in front, above and to the left, casts the shadows. Press a drop to select it or not; hover and Tab show the live states.</p>
   <p>Focus and selected are told apart by kind: light, and place. Warmth is not used: warmth is the light that comes out of ink, so a selected thing that was already warm would show nothing.</p>
@@ -400,7 +405,8 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     <li><b>Holes.</b>
       <ul>
         <li>Closed: a grown part showing its states alone; selected without a button.</li>
-        <li>Open: in a scene with no light in front, selected shows only by its 8% larger size. On a small thing that may be too little; such a scene should have a key light, or the page should also say the selection in words, as it says any state.</li>
+        <li>Closed after review: selected with no light in front (it showed only by 8% of size). Now a selected thing is a fifth larger and always has its lift's shadow; the five-drop row below has no light in front.</li>
+        <li>Open: on the night ground the ambient shadow is a dark pool on dark, so by Night the size carries most of it. The Canvas fallback draws no shadow, so there selected shows only by size.</li>
       </ul>
     </li>
   </ul>
@@ -703,6 +709,12 @@ var Ink = (() => {
     return [-L[0] * k, -L[1] * k];
   };
   var GROUND_GAP = 3;
+  var AMBIENT_SHADOW = 0.34;
+  var LIFT_DEPTH = 4;
+  function ambientShadow(lift) {
+    const k = clamp01(lift);
+    return { strength: AMBIENT_SHADOW * k, offset: 2 + 9 * k, blur: 2.5 + 3.5 * k };
+  }
   var SHADOW = 0.16;
 
   // src/ink/gl.ts
@@ -741,7 +753,7 @@ in vec2 vUv;
 uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
 uniform vec3 uHorizon, uGlowC, uEdgeInk; uniform float uGlowA;
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
-uniform vec3 uShadow;
+uniform vec4 uShadow;
 out vec4 o;
 float lum(vec3 c){ return dot(c, vec3(${LUMA.join(",")})); }
 vec3 tint(vec3 c){ return mix(c/max(max(c.r,max(c.g,c.b)),1e-3), vec3(1.), .25); }
@@ -757,7 +769,7 @@ void main(){
   float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.x*uRes.x);
   float lo=1.-min(${(1 - LO).toFixed(2)}, .75*gF)-.5*uSoft, hi=1.+min(${(HI - 1).toFixed(2)}, .75*gF)+uSoft;
   float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
-  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*2.5)*uTexel).x); Fs/=25.; }
+  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
   float halo=smoothstep(.12,lo,F);
   if(F<.12 && sa<.002) discard;
@@ -1082,7 +1094,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.uniform4fv(U["uL"] ?? null, L);
       gl.uniform2fv(U["uLs"] ?? null, Ls);
       const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
-      gl.uniform3f(U["uShadow"] ?? null, -sh[0] * G.fw / w, sh[1] * G.fh / h, sh[2]);
+      gl.uniform4f(U["uShadow"] ?? null, -sh[0] * G.fw / w, sh[1] * G.fh / h, sh[2], sh[3]);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.SCISSOR_TEST);
@@ -1098,15 +1110,17 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function shadowOf(reach, f, box, gap) {
     const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
     const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
+    const amb = ambientShadow(f.lift);
     const key = reach.find((l) => l.sign > 0 && l.depth > f.depth);
-    if (!key) return [0, 0, 0];
+    if (!key) return [0, amb.offset, amb.strength, amb.blur];
     const dz = (key.depth - f.depth) * DEPTH_PX;
     const dx = key.x - cx;
     const dy = key.y - cy;
     const n = Math.hypot(dx, dy, dz) || 1;
-    const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], gap);
+    const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], gap + LIFT_DEPTH * f.lift);
     const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
-    return [sx, sy, SHADOW * Math.min(1, a * 1.5)];
+    const k = Math.min(1, a * 1.5);
+    return [sx * k, amb.offset + (sy - amb.offset) * k, Math.max(SHADOW * k, amb.strength), amb.blur];
   }
   function drawCanvas(g, items, w, h, dpr, p) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1433,7 +1447,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   }
   var NO_ZOOM = { target: [0, 0], depth: 0, centre: [0, 0], Z: 1, k: 0 };
   var PARALLAX = 0.3;
-  var LIFT = 0.08;
+  var LIFT = 0.2;
   var liftScale = (delta) => 1 + LIFT * delta;
   var scaleAt = (zm, z) => zm.Z ** (zm.k * Math.exp((z - zm.depth) * PARALLAX));
   function project(zm, p, z) {
@@ -1450,7 +1464,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   var interactionOf = (x) => Math.max(0.5 * x.hover, x.focus, x.press);
   function effectOf(x) {
     const a = interactionOf(x);
-    return { lift: 0.6 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), glow: a };
+    return { lift: 0.25 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), glow: a };
   }
   var RATE = 14;
   function approach(x, want, dt, still) {
@@ -2083,6 +2097,27 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       states.set(th, PIN[i]);
     });
     Ink.drawAt(s, 0, { states });
+  }
+})();
+
+// five drops, one selected, with no light in front: selected must read without being told which
+(() => {
+  for (const row of document.querySelectorAll('#pickDemo .srow')) {
+    const night = row.dataset.night === '1', cv = row.querySelector('canvas');
+    const m = Ink.materials.gilded, p = Ink.paletteOf(m, night);
+    row.style.background = `rgb(${p.ground.join(',')})`;
+    row.style.color = `rgb(${p.ink.join(',')})`;
+    row.style.setProperty('--on', `rgb(${p.ground.join(',')})`);
+    const s = Ink.scene(cv, { clock: () => 0, number: 5 });
+    s.set({ material: m, night, still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    for (let i = 0; i < 5; i++) {
+      const th = s.add({ at: { box: [(i + 0.5) / 5, 0.5] }, depth: 1, drops: (f) => [Ink.drop(0, 0, (Math.min(f.w / 5, f.h) * 0.2) ** 2)] });
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sbtn'; b.textContent = 'Drop'; b.setAttribute('aria-pressed', String(i === 3));
+      b.addEventListener('click', () => { for (const x of row.querySelectorAll('.sbtn')) x.setAttribute('aria-pressed', String(x === b)); });
+      row.appendChild(b);
+      s.sit(b, th, { drop: 0, angle: 0, share: 0 });
+    }
   }
 })();
 

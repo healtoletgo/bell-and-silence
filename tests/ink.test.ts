@@ -5,7 +5,17 @@ import test from 'node:test';
 import { drop, given, radiusOf, spaced, stroke, totalMass } from '../src/ink/drops.ts';
 import { CUT, coverage, fieldAt, HI, LO, shareAt, thickness } from '../src/ink/field.ts';
 import { onInk, onTriangles, pick } from '../src/ink/hit.ts';
-import { falloff, inkLit, lightness, normalOf, outline, shadowShift, tint, toward } from '../src/ink/light.ts';
+import {
+  ambientShadow,
+  falloff,
+  inkLit,
+  lightness,
+  normalOf,
+  outline,
+  shadowShift,
+  tint,
+  toward,
+} from '../src/ink/light.ts';
 import { coloured, dropColour, type Material, materials, paletteOf, surfaceOf } from '../src/ink/material.ts';
 import { bell, breath, cycle, span } from '../src/ink/movers.ts';
 import { FLOOR_PX, fitName } from '../src/ink/name.ts';
@@ -436,4 +446,12 @@ test("a glow keeps its thing's hue: the tint is lighter, the same hue", () => {
   assert.ok(lightness(t) > lightness(umber), 'lighter');
   assert.ok(t[0] > t[1] && t[1] > t[2], 'the same order of channels: the same hue, never cream');
   assert.ok(near(t[0], 1), 'at full value');
+});
+
+test('the ambient shadow of a lift: none at rest, stronger, farther and softer as the lift grows, held past a lift of 1', () => {
+  assert.equal(ambientShadow(0).strength, 0);
+  const a = ambientShadow(0.5);
+  const b = ambientShadow(1);
+  assert.ok(b.strength > a.strength && b.offset > a.offset && b.blur > a.blur);
+  assert.deepEqual(ambientShadow(2), b);
 });

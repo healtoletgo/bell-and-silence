@@ -10,10 +10,12 @@
 import { CUT, coverage, HI, LO, PEAK, SOFT2, shareAt } from './field.ts';
 import {
   AGAINST,
+  ambientShadow,
   DEPTH_PX,
   EDGE,
   FACING,
   GROUND_GAP,
+  LIFT_DEPTH,
   type Light,
   LUMA,
   OUTLINE,
@@ -97,7 +99,7 @@ in vec2 vUv;
 uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
 uniform vec3 uHorizon, uGlowC, uEdgeInk; uniform float uGlowA;
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
-uniform vec3 uShadow;
+uniform vec4 uShadow;
 out vec4 o;
 float lum(vec3 c){ return dot(c, vec3(${LUMA.join(',')})); }
 vec3 tint(vec3 c){ return mix(c/max(max(c.r,max(c.g,c.b)),1e-3), vec3(1.), .25); }
@@ -113,7 +115,7 @@ void main(){
   float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.x*uRes.x);
   float lo=1.-min(${(1 - LO).toFixed(2)}, .75*gF)-.5*uSoft, hi=1.+min(${(HI - 1).toFixed(2)}, .75*gF)+uSoft;
   float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
-  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*2.5)*uTexel).x); Fs/=25.; }
+  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
   float halo=smoothstep(.12,lo,F);
   if(F<.12 && sa<.002) discard;
@@ -481,7 +483,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.uniform2fv(U['uLs'] ?? null, Ls);
     const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
     // the shadow at a point is the ink a shift back toward the light: sample there (the texture's v runs up the page)
-    gl.uniform3f(U['uShadow'] ?? null, (-sh[0] * G.fw) / w, (sh[1] * G.fh) / h, sh[2]);
+    gl.uniform4f(U['uShadow'] ?? null, (-sh[0] * G.fw) / w, (sh[1] * G.fh) / h, sh[2], sh[3]);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
@@ -504,18 +506,27 @@ function lightsFor(lights: readonly Light[], box: readonly number[]): Light[] {
 }
 
 /** Where a field's soft shadow falls (in CSS px, away from its strongest light in front), and how dark it is. */
-function shadowOf(reach: readonly Light[], f: Field, box: readonly number[], gap: number): [number, number, number] {
+function shadowOf(
+  reach: readonly Light[],
+  f: Field,
+  box: readonly number[],
+  gap: number,
+): [number, number, number, number] {
   const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
   const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
+  const amb = ambientShadow(f.lift);
   const key = reach.find((l) => l.sign > 0 && l.depth > f.depth);
-  if (!key) return [0, 0, 0];
+  // with no light in front, a lifted thing still shadows the ground just beneath it (the ambient shadow)
+  if (!key) return [0, amb.offset, amb.strength, amb.blur];
   const dz = (key.depth - f.depth) * DEPTH_PX;
   const dx = key.x - cx;
   const dy = key.y - cy;
   const n = Math.hypot(dx, dy, dz) || 1;
-  const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], gap);
+  const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], gap + LIFT_DEPTH * f.lift);
   const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
-  return [sx, sy, SHADOW * Math.min(1, a * 1.5)];
+  // the key moves the shadow as much as it is felt here, so a light coming within reach never makes it jump
+  const k = Math.min(1, a * 1.5);
+  return [sx * k, amb.offset + (sy - amb.offset) * k, Math.max(SHADOW * k, amb.strength), amb.blur];
 }
 
 /** No WebGL2: the same field on the CPU, on a coarse grid, unlit. */
