@@ -6,6 +6,7 @@ Each was also published as a private claude.ai page (the link column). The file 
 
 | Page | File | Published | What it is | State |
 |---|---|---|---|---|
+| Bell & Silence, Mocked Up | `app/mockup.html` | https://claude.ai/artifact/2guU21gkRtGU3JT7H5oDSh | The whole app in one page: every page sketched, and every way of connecting devices (and getting the app from a browser) played step by step in ink, each step marked today or not built. Supersedes the walkthrough's flows. | Current |
 | The Ink Language | `ink/guide.html` | https://claude.ai/artifact/FoxZBGm2ZaYpQFTosnWMhp | The visual language reference: field ink and light, the verbs, materials, the mark, the landscape, and its language check. | Current reference |
 | Connecting, Walked Through | `connect/walkthrough.html` | https://claude.ai/artifact/ERjWiWEYaTJsjtG2M7VkKD | Mockup and walkthrough of how devices connect (nearby, QR code, opt-in sound) and of Apple Health, by device kind, with real-user journeys and a five-person test script. | Current; round 5 |
 | Ensō Visual Review | `chime-review/visual.html` | https://claude.ai/artifact/7XHvvaWgJaUmAAMG5bnkmf | The join's visuals: the ensō unrolling, the listener, the curious body. Earlier than the ink guide; partly superseded by it and by the walkthrough. Still says "carrier" in places. | Historic, partly superseded |
