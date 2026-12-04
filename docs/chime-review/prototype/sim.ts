@@ -1,8 +1,8 @@
 // Silent offline trials: today's Listener and the grid prototype on simulated speaker-to-microphone paths.
 // node sim.ts [trials] [only-condition-substring]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { OVER_BOWL, withBell } from '/Users/svincent/projects/bellsynth/src/chime/bell.ts';
-import { chime, Listener, PAYLOAD_BYTES } from '/Users/svincent/projects/bellsynth/src/chime/modem.ts';
+import { OVER_BOWL, withBell } from '../../../src/chime/bell.ts';
+import { chime, Listener, PAYLOAD_BYTES } from '../../../src/chime/modem.ts';
 import { GridListener, type Opts } from './grid.ts';
 
 const RATE = 48000;

@@ -11,7 +11,7 @@
 // once one of its first strikes is heard clearly. Its strikes are the symbols of a
 // Reed–Solomon code: a strike heard doubtfully is an erasure, one heard wrong an error, and `parity`
 // strikes mend them, two always kept unspent as a check.
-import { Field, rsDecode, rsEncode } from '/Users/svincent/projects/bellsynth/src/chime/rs.ts';
+import { Field, rsDecode, rsEncode } from '../../../src/chime/rs.ts';
 
 export interface Voice {
   /** notes in each strike */

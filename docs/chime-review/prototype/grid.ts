@@ -2,7 +2,7 @@
 // then each strike is read once, at its known time, by two short spectra (before and after), and
 // decoded softly: the most likely chord in the codebook, its margin as reliability, and RS with the
 // least reliable strikes erased (GMD) plus a Chase flip to the runner-up chord.
-import { rsDecode } from '/Users/svincent/projects/bellsynth/src/chime/rs.ts';
+import { rsDecode } from '../../../src/chime/rs.ts';
 import { OPENS_AFTER_S, PARTIAL, type Plan, payloadOf, planOf, type Voice, veiled } from './modemx.ts';
 
 export interface Opts {
