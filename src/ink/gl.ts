@@ -1,0 +1,497 @@
+// The renderer (WebGL2). For each field (a thing and the parts grown from it), far to near: its drops are summed into the
+// ink buffer on the GPU (the same sums as field.ts), then one inking pass reads only that buffer and draws the ink, lit by
+// every light within reach (light.ts's model), with its soft shadow on what is behind and its glow. Lights also show where
+// they are, edgeless. A lost context is rebuilt from nothing kept on the GPU. With no WebGL2 (or no float targets), a plain
+// Canvas fallback draws the same field on the CPU, unlit.
+//
+// The ink buffer, per pixel of one field (section 4 of docs/ink/core.html): F, a value that passes 1 at the ink's edge; and
+// colour, weight, warmth, thickness, each weighted by F. The field fills it by summing drops; a thing drawn as its outline
+// would fill the same buffer, so light, edge, shadow and focus never need to know which.
+import { CUT, HI, LO, PEAK, SOFT2 } from './field.ts';
+import { AGAINST, DEPTH_PX, EDGE, FACING, type Light, SHADOW, SLOPE, THROUGH } from './light.ts';
+import type { Palette, Rgb } from './material.ts';
+
+/** A drop on the page: its place and radius in CSS px, its colour (its thing's material, warmed and greyed), weight, warmth. */
+export interface PageDrop {
+  x: number;
+  y: number;
+  mass: number;
+  rgb: Rgb;
+  weight: number;
+  warmth: number;
+}
+/** One field to ink: its drops, its depth, how it answers focus and press, and its depth cues. */
+export interface Field {
+  drops: PageDrop[];
+  depth: number;
+  /** focus and press, eased: brighten 0..1, glow 0..1 */
+  brighten: number;
+  glow: number;
+  fade: number;
+  soft: number;
+}
+export type Item = { field: Field } | { light: Light };
+
+/** How many lights each inking pass reads; the rest give way, weakest first (the budget). */
+export const LIGHTS = 8;
+/** Field texels per CSS px. */
+const FS = 0.5;
+const FL = 12; // floats a drop
+
+const VS_FIELD = `#version 300 es
+layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aDrop; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMore;
+uniform vec2 uRes;
+out vec2 vP; flat out vec4 vDrop; flat out vec4 vCol; flat out float vWarm;
+void main(){
+  float cut=sqrt(aDrop.z)*${CUT.toFixed(1)};
+  vec2 p=aDrop.xy+aCorner*cut; vP=p; vDrop=aDrop; vCol=aCol; vWarm=aMore.x;
+  gl_Position=vec4(p.x/uRes.x*2.-1., 1.-p.y/uRes.y*2., 0., 1.);
+}`;
+const FS_FIELD = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){
+  vec2 d=vP-vDrop.xy; float v=min(${PEAK.toFixed(1)}, vDrop.z/(dot(d,d)+${SOFT2.toFixed(3)}))-${(1 / (CUT * CUT)).toFixed(6)};
+  if(v<=0.) discard;
+  o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, 0., 0.);
+}`;
+const VS_FULL = `#version 300 es
+out vec2 vUv;
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUv=p; gl_Position=vec4(p*2.-1., 0., 1.); }`;
+const FS_INK = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uBright, uGlow, uNight;
+uniform vec3 uHorizon, uGlowC; uniform float uGlowA;
+uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
+uniform vec3 uShadow;
+out vec4 o;
+float thick(float F){ return F<=1. ? 0. : (F-1.)/(F+1.); }
+float hgt(float F){ return F<=1. ? 0. : 1.-inversesqrt(F); }
+float fall(float u){ if(u>=1.) return 0.; if(u<.3) return 1.-.4*u/.3; return .6*(1.-u)/.7; }
+void main(){
+  vec2 uv=vUv, p=vec2(vUv.x, 1.-vUv.y)*uRes; // the field texture's top row is v = 1, as the page's top
+  vec4 a=texture(uF0,uv), b=texture(uF1,uv);
+  float F=a.x;
+  // the soft edge (LO..HI of the field), never wider than about 1.5 px on screen, so a large drop is as crisp as a small one
+  float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.x*uRes.x);
+  float lo=1.-min(${(1 - LO).toFixed(2)}, .75*gF)-.5*uSoft, hi=1.+min(${(HI - 1).toFixed(2)}, .75*gF)+uSoft;
+  float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
+  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*2.5)*uTexel).x); Fs/=25.; }
+  float sa=uShadow.z*smoothstep(.15,1.2,Fs);
+  float halo=smoothstep(.12,lo,F);
+  if(F<.12 && sa<.002) discard;
+  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4);
+  float cov=smoothstep(lo,hi,F)*min(1.,wt);
+  float t=thick(F);
+  float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*uTexel.x*uRes.x);
+  float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.y*uRes.y);
+  vec3 n=normalize(vec3(-gx*${SLOPE.toFixed(1)},-gy*${SLOPE.toFixed(1)},1.));
+  float keep=1., against=0., through=0., shade=0.; vec3 thr=vec3(0.);
+  for(int i=0;i<${LIGHTS};i++){ if(i>=uN) break;
+    vec4 L=uL[i]; vec2 s=uLs[i]; vec3 d=vec3(L.xy-p, (L.z-uDepth)*${DEPTH_PX.toFixed(1)}); float a=s.x*fall(length(d.xy)/L.w);
+    if(a<=0.) continue;
+    if(s.y<0.){ shade+=a; continue; }
+    vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
+    keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC;
+  }
+  keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
+  vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
+  c*=1.-.6*clamp(shade,0.,1.);
+  c=mix(c, uHorizon, uFade);
+  float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), uBright);
+  // around the ink: its warm light, its glow when focused (its own hue), and its shadow
+  float ring=halo*(1.-cov);
+  float ga=ring*clamp(warm*uGlowA*1.2+uGlow*.55,0.,1.);
+  vec3 gc=mix(col, uGlowC, clamp(warm*2.,0.,1.));
+  float under=(1.-cov)*sa*(1.-ga);
+  vec3 rgb=c*cov+gc*ga;
+  float alpha=cov+under+(uNight>.5?0.:ga);
+  o=vec4(rgb, alpha);
+}`;
+const FS_LIGHT = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm;
+uniform vec2 uRes;
+out vec4 o;
+float fall(float u){ if(u>=1.) return 0.; if(u<.3) return 1.-.4*u/.3; return .6*(1.-u)/.7; }
+void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed(1)}));
+  // light has no edge, and the scene's border must not give it one: what a light shows fades out before the border
+  vec2 q=(vP-.5*uRes)/(.5*uRes); a*=1.-smoothstep(.55,1.,length(q));
+  if(a<=.002) discard;
+  // vCol.a: 1 added (Night), 0 laid over (Day)
+  o=vCol.a>.5 ? vec4(vCol.rgb*a, 0.) : vec4(vCol.rgb*a, a); }`;
+
+interface Gl {
+  gl: WebGL2RenderingContext;
+  field: WebGLProgram;
+  ink: WebGLProgram;
+  light: WebGLProgram;
+  U: Record<string, WebGLUniformLocation | null>;
+  vao: WebGLVertexArrayObject;
+  inst: WebGLBuffer;
+  fbo: WebGLFramebuffer;
+  tex: [WebGLTexture, WebGLTexture];
+  fw: number;
+  fh: number;
+  buf: Float32Array;
+}
+
+/** The renderer on one canvas. */
+export interface Renderer {
+  /** draw these, far to near, on a canvas of w × h CSS px at dpr */
+  draw(items: readonly Item[], w: number, h: number, dpr: number, p: Palette, night: boolean): void;
+  /** wait until the GPU has finished (a one-pixel read) */
+  finish(): void;
+  /** for checks: lose the context and have it back */
+  lose(): boolean;
+  readonly kind: 'webgl2' | 'canvas' | 'lost';
+}
+
+export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
+  let G: Gl | null = null;
+  let lost = false;
+  let ctx2d: CanvasRenderingContext2D | null = null;
+  const gl0 = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
+  if (gl0?.getExtension('EXT_color_buffer_float')) {
+    G = setUp(gl0);
+    cv.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      lost = true;
+      G = null;
+    });
+    cv.addEventListener('webglcontextrestored', () => {
+      lost = false;
+      G = setUp(gl0);
+      onBack();
+    });
+  } else if (!gl0) ctx2d = cv.getContext('2d');
+  return {
+    get kind() {
+      return lost ? 'lost' : G ? 'webgl2' : 'canvas';
+    },
+    draw(items, w, h, dpr, p, night) {
+      const W = Math.max(1, Math.round(w * dpr));
+      const H = Math.max(1, Math.round(h * dpr));
+      if (cv.width !== W || cv.height !== H) {
+        cv.width = W;
+        cv.height = H;
+      }
+      if (G) drawGl(G, items, w, h, p, night);
+      else if (ctx2d) drawCanvas(ctx2d, items, w, h, dpr, p);
+    },
+    finish() {
+      if (G) G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, new Uint8Array(4));
+    },
+    lose() {
+      const x = G?.gl.getExtension('WEBGL_lose_context');
+      if (!x) return false;
+      x.loseContext();
+      setTimeout(() => x.restoreContext(), 300);
+      return true;
+    },
+  };
+}
+
+function setUp(gl: WebGL2RenderingContext): Gl {
+  const sh = (type: number, src: string): WebGLShader => {
+    const s = gl.createShader(type);
+    if (!s) throw new Error('no shader');
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost())
+      throw new Error(`ink shader: ${gl.getShaderInfoLog(s) ?? ''}`);
+    return s;
+  };
+  const prog = (vs: string, fs: string): WebGLProgram => {
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error(`ink program: ${gl.getProgramInfoLog(p) ?? ''}`);
+    return p;
+  };
+  const field = prog(VS_FIELD, FS_FIELD);
+  const ink = prog(VS_FULL, FS_INK);
+  const light = prog(VS_FIELD, FS_LIGHT);
+  const U: Record<string, WebGLUniformLocation | null> = {};
+  for (const [k, p] of [
+    ['f', field],
+    ['l', light],
+  ] as const)
+    U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
+  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uBright uGlow uNight uHorizon uGlowC uGlowA uN uL uLs uShadow'.split(
+    ' ',
+  ))
+    U[n] = gl.getUniformLocation(ink, n);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const inst = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+  for (let i = 0; i < 3; i++) {
+    gl.enableVertexAttribArray(1 + i);
+    gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, FL * 4, i * 16);
+    gl.vertexAttribDivisor(1 + i, 1);
+  }
+  gl.bindVertexArray(null);
+  const fbo = gl.createFramebuffer();
+  const tex: [WebGLTexture, WebGLTexture] = [gl.createTexture(), gl.createTexture()];
+  return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, buf: new Float32Array(FL * 256) };
+}
+
+function fieldSize(G: Gl, w: number, h: number): void {
+  const fw = Math.max(1, Math.ceil(w * FS));
+  const fh = Math.max(1, Math.ceil(h * FS));
+  if (fw === G.fw && fh === G.fh) return;
+  const { gl } = G;
+  G.fw = fw;
+  G.fh = fh;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
+  G.tex.forEach((t, i) => {
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, fw, fh, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
+  });
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+function upload(G: Gl, n: number, fill: (b: Float32Array, i: number) => void): void {
+  if (G.buf.length < n * FL) G.buf = new Float32Array(n * FL * 2);
+  for (let i = 0; i < n; i++) fill(G.buf, i * FL);
+  const { gl } = G;
+  gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
+  gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * FL), gl.STREAM_DRAW);
+}
+
+/** The box round a field's ink, its glow and shadow, in CSS px, or null when it is empty. */
+function boxOf(f: Field, margin: number): [number, number, number, number] | null {
+  let x0 = Number.POSITIVE_INFINITY;
+  let y0 = Number.POSITIVE_INFINITY;
+  let x1 = Number.NEGATIVE_INFINITY;
+  let y1 = Number.NEGATIVE_INFINITY;
+  for (const d of f.drops) {
+    const r = Math.sqrt(d.mass) * 2.2 + margin;
+    x0 = Math.min(x0, d.x - r);
+    y0 = Math.min(y0, d.y - r);
+    x1 = Math.max(x1, d.x + r);
+    y1 = Math.max(y1, d.y + r);
+  }
+  return x0 < x1 ? [x0, y0, x1, y1] : null;
+}
+
+function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette, night: boolean): void {
+  const { gl } = G;
+  fieldSize(G, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.bindVertexArray(G.vao);
+  const lights = items.flatMap((it) => ('light' in it ? [it.light] : []));
+  const glowC: Rgb = [p.glow[0] / 255, p.glow[1] / 255, p.glow[2] / 255];
+  for (const it of items) {
+    if ('light' in it) {
+      const l = it.light;
+      const c = l.sign < 0 ? p.shade : p.glow;
+      const a = (l.sign < 0 ? p.shadeA : p.glowA) * l.strength;
+      if (a <= 0.002 || l.radius <= 0) continue;
+      gl.useProgram(G.light);
+      gl.uniform2f(G.U['lRes'] ?? null, w, h);
+      upload(G, 1, (b, o) => {
+        b.set(
+          [
+            l.x,
+            l.y,
+            (l.radius / CUT) ** 2,
+            0,
+            c[0] / 255,
+            c[1] / 255,
+            c[2] / 255,
+            l.sign > 0 && p.add ? 1 : 0,
+            a,
+            0,
+            0,
+            0,
+          ],
+          o,
+        );
+      });
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+      continue;
+    }
+    const f = it.field;
+    const box = boxOf(f, 48);
+    if (!box || !f.drops.length) continue;
+    // 1. the field, summed into the ink buffer (only over this field's box)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
+    gl.viewport(0, 0, G.fw, G.fh);
+    gl.enable(gl.SCISSOR_TEST);
+    const kx = G.fw / w;
+    const ky = G.fh / h;
+    gl.scissor(
+      Math.floor(box[0] * kx),
+      Math.floor((h - box[3]) * ky),
+      Math.ceil((box[2] - box[0]) * kx) + 2,
+      Math.ceil((box[3] - box[1]) * ky) + 2,
+    );
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(G.field);
+    gl.uniform2f(G.U['fRes'] ?? null, w, h);
+    upload(G, f.drops.length, (b, o) => {
+      const d = f.drops[o / FL];
+      if (d)
+        b.set([d.x, d.y, d.mass, 0, d.rgb[0] / 255, d.rgb[1] / 255, d.rgb[2] / 255, d.weight, d.warmth, 0, 0, 0], o);
+    });
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
+    // 2. inked and lit, over what is already drawn
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    const k = gl.drawingBufferWidth / w;
+    gl.scissor(
+      Math.floor(box[0] * k),
+      Math.floor((h - box[3]) * k),
+      Math.ceil((box[2] - box[0]) * k) + 2,
+      Math.ceil((box[3] - box[1]) * k) + 2,
+    );
+    gl.useProgram(G.ink);
+    const U = G.U;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, G.tex[1]);
+    gl.uniform1i(U['uF0'] ?? null, 0);
+    gl.uniform1i(U['uF1'] ?? null, 1);
+    gl.uniform2f(U['uRes'] ?? null, w, h);
+    gl.uniform2f(U['uTexel'] ?? null, 1 / G.fw, 1 / G.fh);
+    gl.uniform1f(U['uDepth'] ?? null, f.depth);
+    gl.uniform1f(U['uFade'] ?? null, f.fade);
+    gl.uniform1f(U['uSoft'] ?? null, f.soft);
+    gl.uniform1f(U['uBright'] ?? null, f.brighten);
+    gl.uniform1f(U['uGlow'] ?? null, f.glow);
+    gl.uniform1f(U['uNight'] ?? null, night ? 1 : 0);
+    gl.uniform3f(U['uHorizon'] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
+    gl.uniform3f(U['uGlowC'] ?? null, glowC[0], glowC[1], glowC[2]);
+    gl.uniform1f(U['uGlowA'] ?? null, p.glowA);
+    const reach = lightsFor(lights, box);
+    const L = new Float32Array(LIGHTS * 4);
+    const Ls = new Float32Array(LIGHTS * 2);
+    reach.forEach((l, i) => {
+      L.set([l.x, l.y, l.depth, l.radius], i * 4);
+      Ls.set([l.strength, l.sign], i * 2);
+    });
+    gl.uniform1i(U['uN'] ?? null, reach.length);
+    gl.uniform4fv(U['uL'] ?? null, L);
+    gl.uniform2fv(U['uLs'] ?? null, Ls);
+    const sh = shadowOf(reach, f, box);
+    gl.uniform3f(U['uShadow'] ?? null, (sh[0] * G.fw) / w, (-sh[1] * G.fh) / h, sh[2]);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
+  }
+  gl.bindVertexArray(null);
+}
+
+/** The lights that reach a field, strongest first, as many as the pass reads; shade included. */
+function lightsFor(lights: readonly Light[], box: readonly number[]): Light[] {
+  const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
+  const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
+  const half = Math.hypot((box[2] ?? 0) - cx, (box[3] ?? 0) - cy);
+  // a light falls only on nearer ink, or ink at its own depth that it is not part of (a warm drop's own light lights others)
+  return lights
+    .filter((l) => l.strength > 0 && l.radius > 0 && Math.hypot(l.x - cx, l.y - cy) < l.radius + half)
+    .map((l) => ({ l, s: l.strength * (1 - Math.min(1, Math.hypot(l.x - cx, l.y - cy) / (l.radius + half))) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, LIGHTS)
+    .map((x) => x.l);
+}
+
+/** Where a field's soft shadow falls (in CSS px, away from its strongest light in front), and how dark it is. */
+function shadowOf(reach: readonly Light[], f: Field, box: readonly number[]): [number, number, number] {
+  const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
+  const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
+  const key = reach.find((l) => l.sign > 0 && l.depth > f.depth);
+  if (!key) return [0, 0, 0];
+  const dz = (key.depth - f.depth) * DEPTH_PX;
+  const dx = key.x - cx;
+  const dy = key.y - cy;
+  const n = Math.hypot(dx, dy, dz) || 1;
+  const h = Math.max(0.25, dz / n);
+  const k = Math.min(28, (5 + 3 * (key.depth - f.depth)) / h);
+  const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
+  return [(-dx / n) * k, (-dy / n) * k, SHADOW * Math.min(1, a * 1.5)];
+}
+
+/** No WebGL2: the same field on the CPU, on a coarse grid, unlit. */
+function drawCanvas(
+  g: CanvasRenderingContext2D,
+  items: readonly Item[],
+  w: number,
+  h: number,
+  dpr: number,
+  p: Palette,
+): void {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const cell = 3;
+  const nx = Math.ceil(w / cell);
+  const ny = Math.ceil(h / cell);
+  const off = document.createElement('canvas');
+  off.width = nx;
+  off.height = ny;
+  const og = off.getContext('2d');
+  if (!og) return;
+  for (const it of items) {
+    if ('light' in it) continue;
+    const img = og.createImageData(nx, ny);
+    const px = img.data;
+    for (let gy = 0; gy < ny; gy++)
+      for (let gx = 0; gx < nx; gx++) {
+        const x = (gx + 0.5) * cell;
+        const y = (gy + 0.5) * cell;
+        let F = 0;
+        let r = 0;
+        let gg = 0;
+        let b = 0;
+        let wt = 0;
+        for (const d of it.field.drops) {
+          const dx = x - d.x;
+          const dy = y - d.y;
+          const v = Math.min(PEAK, d.mass / (dx * dx + dy * dy + SOFT2)) - 1 / (CUT * CUT);
+          if (v <= 0) continue;
+          F += v;
+          r += v * d.rgb[0];
+          gg += v * d.rgb[1];
+          b += v * d.rgb[2];
+          wt += v * d.weight;
+        }
+        if (F < LO) continue;
+        const j = (gy * nx + gx) * 4;
+        const t = Math.min(1, (F - LO) / (HI - LO));
+        px[j] = r / F + (p.ground[0] - r / F) * it.field.fade;
+        px[j + 1] = gg / F + (p.ground[1] - gg / F) * it.field.fade;
+        px[j + 2] = b / F + (p.ground[2] - b / F) * it.field.fade;
+        px[j + 3] = 255 * t * t * (3 - 2 * t) * Math.min(1, wt / F);
+      }
+    og.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(off, 0, 0, w, h);
+  }
+}

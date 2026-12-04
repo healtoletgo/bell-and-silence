@@ -251,8 +251,8 @@ test('the size rule: detail shows by size, with a margin; under a budget the far
 
 test('light: the side toward it is lighter, the side away darker, the edge dark', () => {
   const L = toward({ x: -100, y: 0, depth: 2, radius: 1000, strength: 1, sign: 1 }, 0, 0, 1);
-  const lit = inkLit(normalOf(0.05, 0), L, 1, 0.5).keep; // slope rising to the right: faces left, toward the light
-  const away = inkLit(normalOf(-0.05, 0), L, 1, 0.5).keep;
+  const lit = inkLit(normalOf(0.01, 0), L, 1, 0.5).keep; // a gentle slope rising to the right: faces left, toward the light
+  const away = inkLit(normalOf(-0.01, 0), L, 1, 0.5).keep;
   assert.ok(lit > 1 && away < 1 && away < lit);
   assert.ok(inkLit([0, 0, 1], L, 1, 0).keep < inkLit([0, 0, 1], L, 1, 0.6).keep, 'the edge is darker');
 });

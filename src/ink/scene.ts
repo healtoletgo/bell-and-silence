@@ -1,0 +1,505 @@
+// A scene on a canvas (ink and light, One space). The page holds the scene; the scene lends places. A thing sits at a place
+// on its whole (the scene is the root whole) and goes wherever its whole goes; its drops are in its own frame. Drops run
+// together only within a thing and the parts grown from it. Depth is a thing's: nearer larger, any real number.
+// Page elements sit on things by one call; a button sitting on a thing is its press and its text its name.
+import type { Drop } from './drops.ts';
+import type { Frame } from './frame.ts';
+import { type Field, type Item, type PageDrop, renderer } from './gl.ts';
+import { onInk, pick, type Target } from './hit.ts';
+import type { Light } from './light.ts';
+import { dropColour, type Material, materials, paletteOf } from './material.ts';
+import { FLOOR_PX, fitName } from './name.ts';
+import { boxOf, inFrame, measure, PAGE, type Place, partFrame, type Xf } from './places.ts';
+import { cue, NO_ZOOM, project, scaleAt, type Zoom } from './space.ts';
+
+type OrFrame<T> = T | ((f: Frame) => T);
+export interface ThingSpec {
+  /** the thing it sits on; the scene when left out */
+  whole?: Thing;
+  /** where on its whole its own frame begins (on the scene: { box: [u, v] }, a share of its width and height) */
+  at?: Place;
+  /** nearer larger; a grown part takes its whole's */
+  depth?: number;
+  /** grown from its whole: then it runs into it */
+  grown?: boolean;
+  /** its own material; the scene's when left out */
+  material?: Material;
+  /** ink the app drives (a thing with a button sitting on it is one without saying so) */
+  indicator?: boolean;
+  /** its drops, in its own frame */
+  drops?: OrFrame<Drop[]>;
+  /** a light: its radius (in its own frame), its strength, and −1 for shade */
+  light?: OrFrame<{ radius: number; strength: number; sign?: number }>;
+  /** for places { tri, weights }: three of its drops to a triangle */
+  tris?: number[];
+}
+export interface Thing {
+  readonly spec: ThingSpec;
+}
+
+export interface Inputs {
+  material?: Material;
+  night?: boolean;
+  still?: boolean;
+  text?: number;
+}
+export interface Scene {
+  add(spec: ThingSpec): Thing;
+  remove(thing: Thing): void;
+  set(inputs: Inputs): void;
+  /** set a page element at a place on a thing; a button is the thing's press and its text the thing's name */
+  sit(element: HTMLElement, thing: Thing, place: Place): void;
+  /** the camera's one move: toward a thing, by k from 0 (none) to 1 (it fills the view); null to come back */
+  zoom(thing: Thing | null, k: number): void;
+  /** where a place on a thing is this frame, on the page (CSS px of the canvas), with its depth and the thing's size */
+  where(thing: Thing, place: Place): { x: number; y: number; depth: number; size: number } | null;
+  /** the nearest thing whose drawn ink is under a point of the canvas (CSS px) */
+  hit(x: number, y: number, tol?: number): Thing | null;
+  /** ask for a frame (a scene whose clock is still draws only when asked or when something eases) */
+  draw(): void;
+  readonly canvas: HTMLCanvasElement;
+}
+
+interface Live {
+  spec: ThingSpec;
+  order: number;
+  local: Drop[];
+  xf: Xf;
+  depth: number;
+  page: Drop[];
+  root: Live;
+  size: number;
+  focus: number;
+  press: number;
+  want: { focus: number; press: number };
+}
+interface Sat {
+  el: HTMLElement;
+  th: Live;
+  place: Place;
+  button: boolean;
+  perPx: number;
+  named: boolean;
+  shown: number;
+}
+
+const all = new Set<{ step: (dt: number) => boolean; visible: boolean }>();
+let raf = 0;
+let last = -1;
+function wake(): void {
+  if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(loop);
+}
+function loop(now: number): void {
+  raf = 0;
+  const dt = last < 0 ? 0 : Math.min(0.1, (now - last) / 1000);
+  last = now;
+  let busy = false;
+  for (const s of all) if (s.visible && s.step(dt)) busy = true;
+  if (busy) wake();
+  else last = -1;
+}
+
+/** Internals the bench uses; not on the scene's face. */
+export interface Dev {
+  frame(t: number): void;
+  finish(): void;
+  size(w: number, h: number, dpr: number): void;
+  restore(): void;
+  lose(): boolean;
+  kind(): string;
+  counts(): { drops: number; fields: number; lights: number };
+}
+const devs = new WeakMap<Scene, Dev>();
+export const devOf = (s: Scene): Dev | undefined => devs.get(s);
+
+/**
+ * A scene on a canvas. clock: the time in ms (two joined devices share one; a check gives one that stands still); number:
+ * the shared number; live: whether its clock moves things (then it draws every frame while on screen).
+ */
+export function scene(
+  canvas: HTMLCanvasElement,
+  o: { clock?: () => number; number?: number; live?: boolean; maxDpr?: number } = {},
+): Scene {
+  let cv = canvas;
+  const clock = o.clock ?? (() => performance.now());
+  const inputs: Required<Inputs> = { material: materials.gilded, night: false, still: false, text: 1 };
+  const things: Live[] = [];
+  const sat: Sat[] = [];
+  let order = 0;
+  let zoomTo: { th: Live | null; k: number } = { th: null, k: 0 };
+  let fixed: { w: number; h: number; dpr: number } | null = null;
+  let dirty = true;
+  let counts = { drops: 0, fields: 0, lights: 0 };
+  let downOn: Live | null = null;
+  const live = o.live ?? true;
+
+  const onBack = (): void => {
+    dirty = true;
+    wake();
+  };
+  let R = renderer(cv, onBack);
+  // a context the browser never gives back: a new canvas in its place
+  cv.addEventListener('webglcontextlost', () => {
+    setTimeout(() => {
+      if (R.kind !== 'lost') return;
+      const fresh = cv.cloneNode(false) as HTMLCanvasElement;
+      cv.replaceWith(fresh);
+      io.unobserve(cv);
+      cv = fresh;
+      listen(cv);
+      io.observe(cv);
+      R = renderer(cv, onBack);
+      onBack();
+    }, 1500);
+  });
+
+  const frameOf = (t: number): Frame => {
+    const w = fixed?.w ?? cv.clientWidth;
+    const h = fixed?.h ?? cv.clientHeight;
+    return {
+      t,
+      w,
+      h,
+      night: inputs.night,
+      still: inputs.still,
+      text: inputs.text,
+      number: o.number ?? 0,
+      material: inputs.material,
+    };
+  };
+  const zoomOf = (f: Frame): Zoom => {
+    const z = zoomTo.th;
+    if (!z || zoomTo.k <= 0) return NO_ZOOM;
+    const Z = Math.max(1, (Math.min(f.w, f.h) * 0.6) / Math.max(1, z.size));
+    return {
+      target: [z.xf.x, z.xf.y],
+      depth: z.depth,
+      centre: [f.w / 2, f.h / 2],
+      Z,
+      k: f.still ? (zoomTo.k >= 0.5 ? 1 : 0) : zoomTo.k,
+    };
+  };
+  const value = <T>(v: OrFrame<T> | undefined, f: Frame): T | undefined =>
+    typeof v === 'function' ? (v as (f: Frame) => T)(f) : v;
+
+  /** Lay out every thing this frame: its drops, its frame on its whole, its depth, and its drops on the page. */
+  function layout(f: Frame): { items: Item[]; zm: Zoom } {
+    for (const th of things) {
+      const s = th.spec;
+      th.local = value(s.drops, f) ?? [];
+      const w0 = s.whole;
+      const whole = w0 ? things.find((x) => x.spec === w0.spec) : undefined;
+      const lift = f.still ? 1 : 1 + 0.035 * Math.max(th.focus, th.press);
+      if (whole) {
+        th.xf = partFrame(whole.xf, s.at ? measure(whole.local, s.at, whole.spec.tris) : [0, 0], lift);
+        th.depth = s.grown ? whole.depth : (s.depth ?? whole.depth);
+        th.root = s.grown ? whole.root : th;
+      } else {
+        const at = s.at && 'box' in s.at ? s.at.box : [0, 0];
+        th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], lift);
+        th.depth = s.depth ?? 0;
+        th.root = th;
+      }
+    }
+    const zm = zoomOf(f);
+    for (const th of things) {
+      const k = scaleAt(zm, th.depth);
+      th.page = th.local.map((d) => {
+        const p = project(zm, inFrame(th.xf, [d.x, d.y]), th.depth);
+        return { ...d, x: p[0], y: p[1], mass: d.mass * (th.xf.s * k) ** 2 };
+      });
+      const b = boxOf(th.page);
+      th.size = Math.max(b[2] - b[0], b[3] - b[1]);
+    }
+    // fields: each thing's root gathers the parts grown from it
+    const fields = new Map<Live, Field>();
+    const items: Item[] = [];
+    for (const th of things) {
+      if (!th.page.length) continue;
+      const pal = paletteOf(th.spec.material ?? f.material, f.night);
+      let fl = fields.get(th.root);
+      if (!fl) {
+        const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
+        fl = { drops: [], depth: th.root.depth, brighten: 0, glow: 0, fade: c.fade, soft: c.soft };
+        fields.set(th.root, fl);
+        items.push({ field: fl });
+      }
+      const answer = Math.max(th.focus, th.press);
+      fl.brighten = Math.max(fl.brighten, answer * (0.6 + 0.4 * th.press));
+      fl.glow = Math.max(fl.glow, f.still ? 0 : answer);
+      for (const d of th.page)
+        fl.drops.push({
+          x: d.x,
+          y: d.y,
+          mass: d.mass,
+          rgb: dropColour(pal, d.warmth, d.grey),
+          weight: d.weight,
+          warmth: d.warmth,
+        } satisfies PageDrop);
+    }
+    for (const th of things) {
+      const l = value(th.spec.light, f);
+      if (!l) continue;
+      const k = scaleAt(zm, th.depth);
+      const p = project(zm, [th.xf.x, th.xf.y], th.depth);
+      items.push({
+        light: {
+          x: p[0],
+          y: p[1],
+          depth: th.depth,
+          radius: l.radius * th.xf.s * k,
+          strength: l.strength,
+          sign: l.sign ?? 1,
+        } satisfies Light,
+      });
+    }
+    // far to near; at one depth a light goes under the ink, and things keep the order they were added in
+    const depthOf = (it: Item): number => ('light' in it ? it.light.depth - 1e-6 : it.field.depth);
+    items.sort((a, b) => depthOf(a) - depthOf(b));
+    counts = {
+      drops: items.reduce((a, it) => a + ('field' in it ? it.field.drops.length : 0), 0),
+      fields: fields.size,
+      lights: items.length - fields.size,
+    };
+    return { items, zm };
+  }
+
+  function placeAll(f: Frame, dt: number): boolean {
+    let busy = false;
+    for (const s of sat) {
+      const th = s.th;
+      const p = th.local.length ? measure(th.local, s.place, th.spec.tris) : [0, 0];
+      const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+      const floor = FLOOR_PX * f.text;
+      let want: number;
+      if (s.button) {
+        const fit = fitName({ perPx: s.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s.named });
+        s.named = fit.named;
+        s.el.style.fontSize = `${fit.px.toFixed(2)}px`;
+        want = fit.named ? 1 : 0;
+        s.el.tabIndex = fit.named ? 0 : -1;
+        s.el.setAttribute('aria-hidden', String(!fit.named));
+      } else want = th.size >= floor ? 1 : 0;
+      const step = f.still ? 1 : Math.min(1, dt * 8);
+      s.shown += (want - s.shown) * (dt <= 0 ? 1 : step);
+      if (Math.abs(want - s.shown) < 0.01) s.shown = want;
+      else busy = true;
+      s.el.style.opacity = s.shown.toFixed(3);
+      s.el.style.visibility = s.shown > 0 ? 'visible' : 'hidden';
+      const x = cv.offsetLeft + q[0] - s.el.offsetWidth / 2;
+      const y = cv.offsetTop + q[1] - s.el.offsetHeight / 2;
+      s.el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+    }
+    return busy;
+  }
+
+  function ease(dt: number): boolean {
+    let busy = false;
+    for (const th of things)
+      for (const k of ['focus', 'press'] as const) {
+        const d = th.want[k] - th[k];
+        if (Math.abs(d) < 0.003) th[k] = th.want[k];
+        else {
+          th[k] += d * (dt <= 0 ? 1 : Math.min(1, dt * 14));
+          busy = true;
+        }
+      }
+    return busy;
+  }
+
+  function render(t: number, dt: number): boolean {
+    const f = frameOf(t);
+    if (!f.w || !f.h) return false;
+    const busy = ease(dt);
+    const { items } = layout(f);
+    const dpr = fixed?.dpr ?? Math.min(o.maxDpr ?? 3, window.devicePixelRatio || 1);
+    R.draw(items, f.w, f.h, dpr, paletteOf(f.material, f.night), f.night);
+    return placeAll(f, dt) || busy;
+  }
+
+  const me = {
+    visible: false,
+    step(dt: number): boolean {
+      if (!(live || dirty)) return false;
+      dirty = false;
+      return render(clock(), dt) || live;
+    },
+  };
+  all.add(me);
+  const io = new IntersectionObserver(
+    (es) => {
+      for (const e of es) me.visible = e.isIntersecting;
+      dirty = true;
+      wake();
+    },
+    { rootMargin: '80px' },
+  );
+  io.observe(cv);
+  new ResizeObserver(() => {
+    dirty = true;
+    wake();
+  }).observe(cv);
+
+  const targets = (): Target<Live>[] =>
+    things
+      .filter((th) => sat.some((x) => x.th === th && x.button && x.named))
+      .map((th) => ({ item: th, depth: th.depth, order: th.order, under: (x, y) => onInk(th.page, x, y) }));
+  const buttonOf = (th: Live): HTMLElement | undefined => sat.find((x) => x.th === th && x.button)?.el;
+  function listen(c: HTMLCanvasElement): void {
+    const at = (e: PointerEvent): [number, number] => {
+      const r = c.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+    c.addEventListener('pointermove', (e) => {
+      const [x, y] = at(e);
+      c.style.cursor = pick(targets(), x, y, 6) ? 'pointer' : '';
+    });
+    c.addEventListener('pointerdown', (e) => {
+      const [x, y] = at(e);
+      downOn = pick(targets(), x, y, 6);
+      if (downOn) {
+        downOn.want.press = 1;
+        wake();
+      }
+    });
+    const up = (e: PointerEvent): void => {
+      const th = downOn;
+      downOn = null;
+      if (!th) return;
+      th.want.press = 0;
+      wake();
+      const [x, y] = at(e);
+      if (e.type === 'pointerup' && pick(targets(), x, y, 6) === th) buttonOf(th)?.click();
+    };
+    c.addEventListener('pointerup', up);
+    c.addEventListener('pointercancel', up);
+    c.addEventListener('pointerleave', up);
+  }
+  listen(cv);
+
+  const find = (t: Thing): Live | undefined => things.find((x) => x.spec === t.spec);
+  const s: Scene = {
+    get canvas() {
+      return cv;
+    },
+    add(spec) {
+      const th: Live = {
+        spec,
+        order: order++,
+        local: [],
+        xf: PAGE,
+        depth: spec.depth ?? 0,
+        page: [],
+        root: undefined as unknown as Live,
+        size: 0,
+        focus: 0,
+        press: 0,
+        want: { focus: 0, press: 0 },
+      };
+      th.root = th;
+      things.push(th);
+      dirty = true;
+      wake();
+      return { spec };
+    },
+    remove(t) {
+      const i = things.findIndex((x) => x.spec === t.spec);
+      if (i >= 0) things.splice(i, 1);
+      for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th.spec === t.spec) sat.splice(j, 1);
+      dirty = true;
+      wake();
+    },
+    set(inp) {
+      Object.assign(inputs, Object.fromEntries(Object.entries(inp).filter(([, v]) => v !== undefined)));
+      dirty = true;
+      wake();
+    },
+    sit(el, t, place) {
+      const th = find(t);
+      if (!th) throw new Error('sit: that thing is not in this scene');
+      const button = el instanceof HTMLButtonElement;
+      el.style.position = 'absolute';
+      el.style.left = '0';
+      el.style.top = '0';
+      el.style.whiteSpace = 'nowrap';
+      let perPx = 1;
+      if (button) {
+        el.style.pointerEvents = 'none'; // the press comes through the drawn ink, or the keyboard
+        const keep = el.style.fontSize;
+        el.style.fontSize = '100px';
+        perPx = Math.max(0.01, el.scrollWidth / 100);
+        el.style.fontSize = keep;
+        el.addEventListener('focus', () => {
+          th.want.focus = 1;
+          wake();
+        });
+        el.addEventListener('blur', () => {
+          th.want.focus = 0;
+          wake();
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            th.want.press = 1;
+            wake();
+          }
+        });
+        el.addEventListener('keyup', () => {
+          th.want.press = 0;
+          wake();
+        });
+      }
+      sat.push({ el, th, place, button, perPx, named: false, shown: 0 });
+      dirty = true;
+      wake();
+    },
+    zoom(t, k) {
+      zoomTo = { th: t ? (find(t) ?? null) : null, k };
+      dirty = true;
+      wake();
+    },
+    where(t, place) {
+      const th = find(t);
+      if (!th) return null;
+      const f = frameOf(clock());
+      const p = measure(th.local, place, th.spec.tris);
+      const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+      return { x: q[0], y: q[1], depth: th.depth, size: th.size };
+    },
+    hit(x, y, tol = 6) {
+      const th = pick(
+        things.map((t) => ({
+          item: t,
+          depth: t.depth,
+          order: t.order,
+          under: (px: number, py: number) => onInk(t.page, px, py),
+        })),
+        x,
+        y,
+        tol,
+      );
+      return th ? { spec: th.spec } : null;
+    },
+    draw() {
+      dirty = true;
+      wake();
+    },
+  };
+  devs.set(s, {
+    frame: (t) => {
+      render(t, 0);
+    },
+    finish: () => R.finish(),
+    size: (w, h, dpr) => {
+      fixed = { w, h, dpr };
+    },
+    restore: () => {
+      fixed = null;
+      dirty = true;
+      wake();
+    },
+    lose: () => R.lose(),
+    kind: () => R.kind,
+    counts: () => counts,
+  });
+  return s;
+}

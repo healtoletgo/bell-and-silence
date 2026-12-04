@@ -55,3 +55,6 @@ export const coverage = (s: Sum): number => smooth(LO, HI, s.F) * Math.min(1, s.
 
 /** Thickness: 0 at the edge (the field at 1), toward 1 deep inside. Light shows through thin ink by it. */
 export const thickness = (F: number): number => (F <= 1 ? 0 : (F - 1) / (F + 1));
+
+/** The height of ink's surface, for which way it faces a light: 0 at the edge, a dome over a drop (1 − 1/√F). */
+export const height = (F: number): number => (F <= 1 ? 0 : 1 - 1 / Math.sqrt(F));

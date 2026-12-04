@@ -64,8 +64,10 @@ export function inkLit(
   return { keep, through: clamp01(THROUGH * a * behind * thin) };
 }
 
-/** The surface direction of ink from the slope of its thickness (gx, gy per px), scaled so a drop reads as a bead. */
-export function normalOf(gx: number, gy: number, k = 14): [number, number, number] {
+/** How steep ink's surface is drawn: its height is 1 − 1/√F (a dome over a drop), its slope scaled by this. */
+export const SLOPE = 26;
+/** The surface direction of ink from the slope of its height (gx, gy per px), so a drop reads as a bead. */
+export function normalOf(gx: number, gy: number, k = SLOPE): [number, number, number] {
   const x = -gx * k;
   const y = -gy * k;
   const n = Math.hypot(x, y, 1);
@@ -79,4 +81,4 @@ export const shadowShift = (L: readonly [number, number, number], gap: number): 
   return [-L[0] * k, -L[1] * k];
 };
 /** The shadow: less light on what is behind, by nearer ink's coverage there, never darker than its share. */
-export const SHADOW = 0.22;
+export const SHADOW = 0.16;
