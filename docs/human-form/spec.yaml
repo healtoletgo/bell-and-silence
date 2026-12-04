@@ -1,0 +1,1182 @@
+%YAML 1.2
+---
+specification:
+  title: "Human Form in the Ink Language"
+  project: "Bell & Silence"
+  document_kind: "Conversation-derived requirements, design exploration, and research handoff"
+  status: "Extremely draft; exploratory; not an implementation contract"
+  scope: >-
+    Consolidation of the discussion about the human form, anatomical articulation,
+    overlays, sensation mapping, prior art, integration with the Ink Language,
+    and both generated visual style guides. Intended to be handed to another
+    designer or implementation agent without losing the breadth of the discussion.
+  provenance_policy:
+    - "Explicit user requirements are distinguished from assistant proposals."
+    - "The second generated style guide was explicitly accepted by the user."
+    - "Acceptance of that image does not imply acceptance of every earlier architectural or interaction proposal."
+    - "No additional product requirements or external research have been introduced in this compilation."
+    - "External project descriptions and licenses are recorded as reported in the earlier research, not as a fresh audit."
+    - "Schematic examples and generated illustrations are visual concepts, not validated anatomy or clinical guidance."
+    - "The attached Ink Language document is itself a work in progress; its existing principles and proposed human-form extensions are kept distinct."
+  decision_status_vocabulary:
+    explicit_requirement: "Directly requested by the user."
+    accepted_visual_direction: "Established by the user's correction and explicit approval of the second image."
+    proposal: "Suggested during the conversation; not explicitly adopted as a final decision."
+    research_candidate: "Identified external material to investigate or potentially reuse."
+    source_context: "Existing material in the supplied Ink Language draft."
+    open: "Unresolved or requiring evaluation."
+  source_material:
+    ink_language:
+      filename: "The Ink Language.html"
+      status: "Extremely draft, as described by the user."
+      relevant_sections:
+        - "1. Principles"
+        - "2. Materials"
+        - "3. Verbs"
+        - "5. Grammar"
+        - "6. Two devices, one drawing"
+        - "7. Accessibility"
+        - "8. Toward a library"
+        - "9. Across the app"
+        - "10. The mark, alive; Plant forms"
+        - "11. The landscape"
+        - "12. Open"
+      note: "This YAML captures the parts of the draft relevant to the human-form discussion, not a transcription of the entire HTML document or its JavaScript."
+    visual_assets:
+      first_style_board:
+        filename: "watercolor_human_body_visual_system_board.png"
+        status: "Superseded as the primary style target; useful conceptual reference."
+      second_style_board:
+        filename: "a_large_elegant_infographic_style_visual_style_g.png"
+        status: "Explicitly accepted; visual north star."
+        user_response: "Yes, perfect."
+
+user_intent:
+  status: explicit_requirement
+  guiding_context:
+    - "The Ink Language is extremely draft and very much a work in progress."
+    - "The goal is a really nice, beautiful human body representation in the same general style as the proposed ink language."
+    - "Humans are at the center of the various healing, contemplative, and somatic practices envisioned."
+    - "The human form should be useful as a common surface on which different modalities can be represented."
+  physical_form:
+    - "Some abstraction is acceptable and desirable."
+    - "The outline and articulation should be fairly natural."
+    - "Anatomically correct in the sense of realistic joint movement and physical articulation."
+    - "Explicit genital anatomy is not required."
+    - "Poses should somehow be based on the physical capabilities of human beings."
+    - "It should look like a real person rather than an arbitrary stick figure or stylized blob."
+  dimensions:
+    presentation: "Intended to inhabit a two-and-a-half-dimensional world, not necessarily a fully three-dimensional scene."
+    complication: "The body itself is three-dimensional and may need to be viewed from different angles."
+    original_user_position: "Uncertain how to reconcile these requirements; requested brainstorming."
+  required_uses:
+    - "Demonstrate yoga poses."
+    - "Depict people sitting in meditation, silhouetted against the sky."
+    - "Provide interactive displays of the human body."
+    - "Click the human form to add beautiful fields, dots, and related representations of felt experiences."
+    - "Make locations on the human form addressable."
+    - "Place and display acupuncture points."
+    - "Superimpose maps of bones, nerves, muscles, and related anatomy."
+    - "Superimpose acupuncture maps and other relevant maps used by healing modalities."
+  research_request:
+    - "Brainstorm how the form might work."
+    - "Research prior art and libraries attempting similar things."
+    - "Identify existing assets, datasets, and implementations that could be reused directly."
+    - "Explore existing human-body datasets that can be leveraged instead of rebuilding everything."
+  visual_request:
+    - "Produce an AI-generated style guide showing potential rendered human forms."
+    - "Show different poses and contexts, including silhouettes, see-through bodies, and yoga poses."
+    - "Focus the generated image on appearance, not how the underlying model is implemented."
+    - "Subsequently refine the image away from detailed realistic illustration toward procedural, SVG-like graphics."
+
+visual_direction:
+  status: accepted_visual_direction
+  central_statement: "Anatomically faithful, graphically abstract."
+  interpretation_of_user_correction: >-
+    The first board was too close to realistic hand-drawn human illustration.
+    Although the user's final sentence used the phrase 'one level less abstract',
+    the surrounding request explicitly asked for one step less realism, more
+    abstraction, and SVG-like generated shapes. The resulting second board was
+    accepted without further correction. The second board therefore resolves the
+    intended visual direction more reliably than that isolated phrase.
+  user_correction_verbatim: >-
+    I would say one step less realistic than that. Sensitivity somewhat abstract.
+    So like 2D generated shapes with transparency color glow those kinds of
+    primitives. So like think SVG style graphics but with an aim to be very
+    realistic looking. So like it should look like real people but clearly just
+    one step less. Like these are like really detailed and realistic fingers,
+    like drawings of actual realistic humans. I want it to be one level less
+    abstract but clearly as realistic as possible given the constraints of the
+    medium
+  target:
+    - "Real human proportions."
+    - "Natural articulation."
+    - "Recognizable human anatomy."
+    - "A little abstract, but as human-looking as possible within the medium."
+    - "Clearly composed from graphical primitives rather than realistic illustration."
+    - "Plausibly rendered procedurally and animated in real time."
+    - "Quiet, organic, contemplative, elegant, and slightly numinous."
+  graphical_primitives:
+    - "Smooth shapes."
+    - "Bézier curves."
+    - "Translucent fills."
+    - "Color and opacity."
+    - "Subtle tonal gradients."
+    - "Fine lines and organic contours."
+    - "Luminous dots and points."
+    - "Diffuse, edgeless fields of light."
+    - "Soft glow and restrained depth cues."
+    - "Layered and overlapping transparent geometry."
+  abstraction_rule: "Abstract the surface, not the anatomy."
+  retain:
+    - "Anatomical proportions and believable outlines."
+    - "Delicate shape of hands, without the detail level of a realistic drawing."
+    - "Slope of shoulders."
+    - "Curvature of spine."
+    - "Neck contours."
+    - "Foot contours."
+    - "Human posture and recognizable bodily structure."
+  omit_or_reduce:
+    - "Photographic textures."
+    - "Unnecessary surface detail."
+    - "Detailed skin texture."
+    - "Realistic eyes and facial detail."
+    - "Explicit sexual anatomy."
+    - "Clothing seams."
+    - "Shiny surfaces."
+    - "Hard shadows."
+    - "Overly detailed realistic fingers and hand-drawn illustration."
+  avoid_aesthetic_failure_modes:
+    - "Medical textbook explosion."
+    - "Generic 3D anatomy application."
+    - "Shop mannequin."
+    - "Video game character."
+    - "Unsettling synthetic person."
+    - "New Age clip-art poster."
+    - "Gamified avatar system."
+  implementation_boundary: >-
+    SVG-like is an appearance target and a vocabulary of primitives. It is not
+    a decision that the internal geometry must be SVG, or that the anatomical
+    model must be only two-dimensional.
+
+visual_style_boards:
+  first:
+    status: "Conceptually relevant; too realistic in execution."
+    title: "Human Body Visual System / Concept Style Guide"
+    appearance:
+      - "Warm parchment-like ground."
+      - "Watercolor and ink illustration."
+      - "Muted sage, dark green, blue-gray, and gold."
+      - "Mountain landscapes, quiet halos, and editorial style-guide layout."
+    depicted_modes:
+      silhouette: "Seated meditator within a misty landscape."
+      contour: "Standing figure with natural anatomical outlines."
+      yoga: "Standing warrior-like pose with shaded anatomical form."
+      anatomy: "Translucent figure with bones and muscles visible."
+      meridians: "Luminous lines and point markers on a figure."
+      sensation: "Colored, diffuse, overlapping experiential fields."
+      detail_study: "Hand and torso close-ups with addressable locations."
+      layering: "Base form, anatomy, meridians, and sensation presented as combinable maps."
+    rejection_reason: "Too much realistic illustration, including the fingers and human anatomical drawing detail."
+  second:
+    status: accepted_visual_direction
+    title: "Bell & Silence / Human Form Visual Style Guide"
+    description: "A unified, living human figure for anatomy, practice, energy, and felt experience."
+    appearance:
+      - "Simplified, neutral human forms."
+      - "Clean silhouettes and restrained contours."
+      - "Broad translucent areas of color and gentle gradients."
+      - "Subtle depth without realistic skin rendering."
+      - "Luminous paths and point markers."
+      - "Warm light ground, muted indigo, sepia, teal, lavender, gold, and terracotta."
+      - "Quiet, atmospheric mountain scenes and simple sun or halo shapes."
+      - "An editorial style-guide board, not a mandated application screen layout."
+    top_row:
+      - {name: "Silhouette", intent: "Context and meditation."}
+      - {name: "Contour", intent: "Clarity and instruction."}
+      - {name: "Soft form", intent: "Posture and movement."}
+      - {name: "Bones", intent: "Structure and alignment."}
+      - {name: "Muscles", intent: "Movement and function."}
+      - {name: "Nerves", intent: "Sensation and regulation."}
+      - {name: "Organs", intent: "Physiology and breath."}
+      - {name: "Meridians and points", intent: "Acupuncture and acupressure."}
+      - {name: "Chakras", intent: "Energy and subtle body, in a traditional or symbolic context."}
+      - {name: "Sensation field", intent: "Felt experience and body mapping."}
+    practice_and_movement:
+      - "Wide standing warrior-like pose."
+      - "Side-reaching triangle-like pose."
+      - "Downward-facing-dog-like pose."
+      - "Upright lunge with arms raised."
+      - "Cross-legged seated meditation."
+      - "Supine resting posture."
+    multiple_views:
+      - "Front."
+      - "Side profiles."
+      - "Oblique views."
+      - "Back."
+    layering_combinations:
+      - "Muscles plus meridians."
+      - "Bones plus organs."
+      - "Energy or chakra visualization plus nerves."
+    interactive_states:
+      - "Select a point, region, or system."
+      - "Edit or annotate a field or sensation."
+      - "Show multiple maps simultaneously."
+    context_and_mood:
+      - "Seated meditator against hills and warm sun."
+      - "Yoga practitioner against an atmospheric circular sky element."
+      - "Standing figure amid layered translucent flowing fields."
+    visual_language_swatches:
+      - {name: "Body fill", meaning: "Form and presence."}
+      - {name: "Field / glow", meaning: "Energy or sensation, depending on layer."}
+      - {name: "Path / channel", meaning: "Meridian, nerve, or flow, depending on layer."}
+      - {name: "Point", meaning: "Acupuncture point or data."}
+      - {name: "Focus / selection", meaning: "Active or editable."}
+      - {name: "Overlay", meaning: "Combined layers of meaning."}
+    caveats:
+      - "The image is a visual reference rather than a source of anatomical point coordinates or validated yoga technique."
+      - "The visual palette shown is illustrative, not an explicitly adopted replacement for the four Ink Language materials."
+      - "The assistant identified the second image as the visual north star for the Human Form library."
+
+ink_language_source_context:
+  status: source_context
+  source: "The Ink Language.html"
+  introductory_definition: "A way of drawing what an app is doing: ink that has mass and runs together, and light that has no edge."
+  relevant_principles:
+    mirror_never_decorate: "Every change on screen is a change in the app; when nothing happens, only the quiet living swell remains."
+    ink_and_light: "Ink is matter; light is what happens. Ink shows what is; light shows events, attention, and connection."
+    conservation: "Ink enters only when laid and leaves only by drying; bodies divide and merge while conserving their ink."
+    depth: "Depth is part of place; ink merges only at its own depth. Nearer ink passes in front of farther ink."
+    light_has_no_edge: "All light fades to nothing; overlapping lights add."
+    light_travels: "Ink stays on its screen; light crosses between places or devices."
+    medium_shows: "Light moves toward a located destination, or beyond every edge for the network."
+    turn_taking: "One side leads at a time."
+    waiting: "Waiting is alive and ends."
+    alive: "Ink is round at rest and unrolls into a line to carry events."
+    unity: "Unity is entrainment; rhythms lock."
+    shared: "Shared drawings use a common seed and clock."
+    words: "The drawing has no words; outcomes may be stated beside it."
+    accessibility: "States differ by light and weight rather than only hue; reduced motion keeps every meaning."
+  primitives:
+    ink:
+      properties: [place, mass, weight, warmth, grey]
+      place_includes_depth: true
+      source_field: "Each body contributes q / d^2; ink appears where the sum passes 1, softly across 0.8 to 1.25."
+      source_mass_relationship: "Radius proportional to square root of mass."
+      stroke: "Row of small bodies along a path."
+      note: "This is the source free-ink mechanism, not a recommendation for directly modelling a human as unconstrained metaballs."
+    light:
+      properties: [place, radius, strength, sign]
+      source_falloff: "Strength at center, 60 percent at 0.3 radius, zero at the rim."
+      traveling_form: "A band with the same soft falloff across a ring."
+      day: "Laid over the ground."
+      night: "Additive blending."
+      conservation: "Light is not conserved."
+    shade:
+      source_meaning: "Unreachable."
+      source_definition: "Light with a negative sign, rather than an additional material."
+      caution: "Do not silently reuse this meaning for numbness, pain, or other personal experiences."
+  palette_principle: "The palette is a parameter, never a word in the language."
+  materials:
+    - {name: "Gilded glow", description: "Theme ink warming to gold; pale gold light."}
+    - {name: "Ink in water", description: "Blue-black ink and watery light."}
+    - {name: "Ember", description: "Charcoal warming to red-orange, coal-like light."}
+    - {name: "Frost", description: "Slate ink clearing to ice, cold light."}
+  themes: [Day, Night, Auto]
+  motion_modes: [Full, Reduced]
+  plant_precedent:
+    - "Borrow the rules of nature rather than only its appearance."
+    - "Plants grow; they never gather."
+    - "Every plant part grows out of an existing part."
+    - "Leaves have midribs; plants have nodes; ink is laid at growing ends."
+    - "Leaves and petals can have separate depths and cross one another without melting together."
+    - "A plant form is an arrangement of bodies, not necessarily a new kind or verb."
+    - "Ink metaphors are retained only where they match the way plants actually grow."
+  landscape_precedent:
+    - "The landscape comprises sky, sun or moon, stars, dotted sun path, and hills at different depths."
+    - "Motion is intended to reflect real events, such as practice time, breathing, and bells."
+    - "Hills and moon already use prescribed outlines instead of relying entirely on free-ink fields."
+    - "The hills use outlines for efficiency and because they do not need to merge."
+    - "The moon uses its prescribed outline for phase geometry."
+    - "This is the precedent for allowing a human figure to have a prescribed, articulated structure."
+  shared_rendering_concepts:
+    - "Palette."
+    - "Easing."
+    - "Seeded noise."
+    - "Light helpers such as glow and ring."
+    - "Breath and phase, including swell and entrain."
+    - "Ink fields and paths with marks."
+  draft_caveat: "The source guide contains proposed library architecture and open questions; it is not evidence that the proposed unification has been implemented."
+
+human_form_concept:
+  status: proposal
+  names_used: ["Human Form", "Human Form library", "Human Form Explorer", "embodied ink"]
+  definition: >-
+    An addressable, articulated, living representation of the embodied self,
+    shared across different practices and contexts, rather than a collection of
+    independently implemented body widgets.
+  design_analogy: "The human form should borrow the rules of nature in the same manner as the plant forms."
+  intrinsic_properties: [continuity, articulation, balance, volume, boundaries, interior]
+  relationship_to_ink: "Ink expresses these properties rather than overriding them."
+  relationship_to_landscape:
+    landscape: "The world around the person."
+    human_form: "The embodied person within that world."
+    light: "What is experienced, noticed, or happening."
+    conceptual_transition: >-
+      The tiny person sitting among the hills could be the same person one
+      approaches, turns toward, inspects, and illuminates from within. Rather
+      than opening a different widget, the user is getting closer.
+  representation_vs_rendering:
+    recommendation: "Genuinely three-dimensional underneath, two-and-a-half-dimensional in appearance."
+    internal_representation: "A 3D anatomical mesh and articulated skeleton."
+    visual_representation: "A beautiful, almost flat, living ink drawing."
+    projection: "Orthographic projection, with restrained depth cues."
+    rationale:
+      - "Pure 2D becomes complicated when turning, clasping hands, crossing legs, twisting the torso, or bending forward."
+      - "Real 3D geometry handles multiple views, articulation, and occlusion consistently."
+      - "3D internal geometry need not look like a 3D game character."
+      - "Abstraction can change without replacing the underlying body."
+    pipeline: ["Anatomical structure", "Ink form", "Experience and other overlays"]
+    status_note: "Recommended, not an explicit user decision about the implementation stack."
+
+rendering_system:
+  status: proposal
+  abstraction_spectrum:
+    principle: "One body, multiple continuous expressions; render as much of the form as the practice needs."
+    suggested_parameterization: "Combinations of material properties, rather than a hard-coded enumeration of mutually exclusive styles."
+    expressions:
+      silhouette:
+        appearance: "Solid ink, iconic, clear from far away."
+        purpose: [landscapes, meditation, distant figures]
+      contour:
+        appearance: "Fine, elegant, organic edge."
+        purpose: [posture_demonstrations, instruction, clarity]
+      wash:
+        appearance: "Diluted ink; the ground remains visible."
+        purpose: [sensation_mapping, quiet_reference]
+      sculptural:
+        appearance: "Subtle rounded shading, softly modelled form."
+        purpose: [complex_yoga_poses, posture, movement]
+      luminous:
+        appearance: "Ink illuminated from within."
+        purpose: [attention, subjective_experience]
+      mapped:
+        appearance: "Points and flowing paths over the body."
+        purpose: [acupuncture, body_scans]
+      transparent:
+        appearance: "Faint outer body with internal forms visible."
+        purpose: [anatomical_maps, internal_structures]
+      x_ray_reveal:
+        appearance: "One selected internal map emphasized through the outer form."
+        purpose: [anatomy, focused_inspection]
+      field:
+        appearance: "Experiential or traditional energetic overlays dominate."
+        purpose: [body_mapping, contemplative_practice]
+      instruction:
+        appearance: "Simplified, highly readable."
+        purpose: [pose_teaching, movement_cues]
+      comparative:
+        appearance: "Two or more bodies side by side, or two maps compared."
+        purpose: [comparisons, multiple_views]
+  approach_and_reveal:
+    - "A distant person could be solid ink."
+    - "Approaching could make the body increasingly translucent."
+    - "Internal structures could become available as one deliberately attends to them."
+    - "The figure is not replaced; the relationship to it changes."
+  visual_hierarchy:
+    - {priority: 1, layer: "Body form", rule: "Silhouette, contour, or volume remains legible."}
+    - {priority: 2, layer: "Dominant overlay", rule: "Normally one map leads visually."}
+    - {priority: 3, layer: "Supporting overlays", rule: "Other maps remain quieter."}
+    - {priority: 4, layer: "Interaction", rule: "Selections, hover, editing handles, active points remain legible."}
+  examples:
+    - "In acupuncture mode, meridians and points lead; muscles or bones are ghosted behind."
+    - "In subjective sensation mode, fields lead; anatomy is quiet reference."
+    - "Seated meditator against the sky with a faint gold spinal line."
+    - "Standing yoga pose with contour body and softly visible bones for alignment."
+    - "Transparent body with muted earthy red-brown muscles and fine gold nerves."
+    - "Neutral body with softly painted sensation clouds for body scanning."
+    - "See-through acupuncture study body with meridian lines and selectable dots."
+    - "Rib cage, diaphragm, and abdomen subtly blooming with breath."
+    - "Luminous contact patches under feet, legs, pelvis, or hands."
+    - "Two simplified bodies with relational fields between them."
+
+body_addressing:
+  status: proposal
+  motivation: "The body is an entire spatial domain to which information can be attached, not simply a clickable mesh."
+  core_rule: "Never store a bodily location as an XY position on the screen."
+  persistence_requirements:
+    - "A point on the wrist stays on the wrist as the body rotates or changes posture."
+    - "Addresses should remain useful when body proportions change."
+    - "Content remains valid independently of how the body is drawn."
+    - "A canonical coordinate system is required."
+    - "Version mesh topology; maintain correspondence for different meshes and levels of detail."
+  address_types:
+    landmark: {example: "Tip of left index finger"}
+    surface_point: {example: "A specific spot on the forearm"}
+    interior_point: {example: "Deep behind the sternum"}
+    anatomical_region: {example: "Lower abdomen"}
+    anatomical_structure: {example: "Left trapezius muscle"}
+    path: {example: "A sensation moving from chest to jaw"}
+    surface_patch: {example: "The area touching a chair"}
+    volume: {example: "Diffuse sensation throughout the torso"}
+    external_field: {example: "A perceived sensation extending beyond the body"}
+  coordinate_systems:
+    mesh_surface:
+      representation: [triangle_id, barycentric_coordinates]
+      purpose: "Locate a point precisely on a deformable surface."
+      constraint: "Tied to a versioned canonical mesh topology."
+    anatomical:
+      representation: [named_structure, normalized_landmark_relative_position]
+      purpose: "Semantic and proportional anatomical location."
+    volumetric:
+      representation: [body_local_coordinates, skeletal_coordinate_frame, depth_beneath_skin]
+      purpose: "Interior fields and locations."
+    body_relative_external:
+      purpose: "Represent positions and fields around or outside the person."
+  subjective_boundaries:
+    - "Subjective experience need not respect physical anatomical boundaries."
+    - "A person may experience expansion beyond the body or an area as absent."
+    - "Represent the report without imposing an anatomical or metaphysical explanation."
+  api_sketch: |
+    body.point("sternum")
+    body.point("left.index.tip")
+    body.point("acupuncture:LU7:left")
+
+    body.region("abdomen.lower")
+    body.region("left.forearm.inner")
+
+    body.surface({
+      triangle: 1842,
+      barycentric: [0.2, 0.3, 0.5]
+    })
+
+    body.interior({
+      region: "chest",
+      depth: 0.4
+    })
+  api_note: "Illustrative TypeScript-like API, not an established namespace or coordinate standard."
+  prior_art: "DensePose, for image-to-canonical-surface correspondence."
+
+body_layers:
+  status: proposal
+  principle: "One base form with multiple independently composable epistemic layers."
+  rationale: >-
+    Different maps can be laid onto the same human without claiming they are
+    the same kind of truth. A nerve, a measured heartbeat, a chakra, and a
+    felt sensation are not equivalent entities merely because they occupy
+    the same drawing.
+  shared_requirements:
+    - "Share the same underlying human form and coordinate system."
+    - "Permit layers to be superimposed, revealed, combined, and compared."
+    - "Keep their meaning visually and conceptually distinct."
+  taxonomy:
+    form:
+      meaning: "Physical posture and exterior geometry."
+    anatomy:
+      meaning: "Physical structures beneath the skin."
+      examples: [bones, muscles, nerves, organs, fascia, connective_tissue, vessels, dermatomes]
+    physiology:
+      meaning: "Measured or explicitly simulated bodily processes."
+      examples: [breath, pulse, heartbeat, contact, alignment, balance]
+    tradition:
+      meaning: "Traditional medical, contemplative, or symbolic maps."
+      examples: [acupuncture_points, meridians, chakras, nadis, subtle_body_channels]
+    experience:
+      meaning: "What the person reports feeling."
+      examples: [pain, tightness, warmth, numbness, agitation, tingling, movement, release]
+    attention:
+      meaning: "Where the practice invites awareness."
+    interaction:
+      meaning: "Touches, selections, editable regions, hover, and active editing handles."
+  structural_anatomy:
+    purposes: [posture_teaching, movement_cues, somatic_awareness, rehab_like_exploration, locating_muscles]
+    visual_treatments:
+      bones: "Pale mineral ink; quiet, stable, lightly luminous."
+      muscles: "Fibrous, flowing bands; warmer and organic; muted earthy red-brown in one example."
+      nerves: "Branching fine gold or pale electric lines."
+      fascia_and_connective_tissue: "Web-like veils or translucent membranes."
+      organs: "Soft translucent interior shapes, almost watercolor-like but procedurally renderable."
+      vessels_and_dermatomes: "Mentioned as anatomy or data-pack candidates; specific visual treatment not decided."
+  traditional_and_energetic_maps:
+    purposes: [acupuncture, acupressure, meridian_visualization, chakra_oriented_practices, qi_or_prana_exploration]
+    visual_treatments:
+      acupuncture_points: "Small luminous dots; precise and addressable."
+      meridians: "Graceful flowing paths, thinner than muscles, more calligraphic."
+      chakras: "Broader luminous vortices or flower-like fields centered in torso or head."
+      nadis_and_subtle_channels: "Faint branching or braided threads."
+    epistemic_caution: "Traditional maps must remain distinguishable from anatomical structures and measured physiology."
+  experiential_maps:
+    purposes: [body_scan, symptom_journaling, trauma_or_somatic_work, meditation_support]
+    illustrative_treatments:
+      pain_or_contraction: "Denser, tighter, darker, or sharper-edged field."
+      warmth_or_aliveness: "Soft gold diffusion."
+      tingling_or_vibration: "Grainy or sparkling texture."
+      numbness_or_absence: "Faded or hollow regions."
+      flow_or_release: "Moving gradients or directed streams."
+    important_qualification: >-
+      These were suggestions, not a universal palette or emotional ontology.
+      Do not equate darkness with distress or brightness with wellness. Pain
+      could be luminous; pleasure could be cool and faint; absence of sensation
+      need not imply something is wrong. Shade has a different existing meaning
+      in the Ink Language. The person's report is authoritative for this layer.
+  practice_maps:
+    purposes: [yoga_instruction, seated_meditation, mudras, breathwork, grounding, partner_or_relational_work]
+    visual_treatments:
+      alignment: "Very subtle lines, plumb lines, or angle hints."
+      contact: "Softly brightened support patches."
+      breath: "Expanding translucent chest or belly fields, including diaphragm or rib-cage emphasis."
+      attention: "A moving point or glow showing where awareness is invited."
+  data_packs:
+    recommendation: "Different maps and traditions can be installable data packs rather than hardwired anatomy."
+    candidates:
+      - "Chinese meridians and acupuncture."
+      - "Tibetan subtle-body systems."
+      - "Yogic chakras and subtle channels."
+      - "Muscle groups."
+      - "Dermatomes."
+      - "Body-scan regions."
+      - "Personal bodily geographies."
+    registration: "External datasets need mapping into the canonical body coordinate system."
+
+sensation_fields:
+  status: proposal
+  rationale:
+    - "A sensation is rarely a mathematically precise point."
+    - "A spatial field can express extent, intensity, direction, boundaries, texture, and movement."
+    - "Use the Ink Language's existing light and nebula concepts rather than reduce everything to a colored marker."
+    - "A person should be able to express experience without having to identify or name an emotion."
+  proposed_properties:
+    location: [surface, interior, external]
+    extent: "Pinpoint through whole body."
+    shape: [sphere, elongated, patch, path, irregular]
+    intensity: "Faint through overwhelming."
+    boundary: [sharp, gradual, indistinct]
+    texture: [smooth, granular, vibrating, filamentous]
+    direction: [none, inward, outward, directional]
+    rhythm: [constant, pulsing, fluttering]
+    movement: [stationary, spreading, drifting, contracting]
+    certainty: [clear, approximate, uncertain]
+  examples:
+    - "Tight region around the throat."
+    - "Diffuse fluttering in the belly."
+    - "Warmth in the hands."
+    - "An ambiguous sensation whose location is difficult to determine."
+    - "A sensation moving from chest to jaw."
+    - "An expansive sensation outside the body."
+    - "A region of perceived absence."
+  interactive_concept_in_original_answer:
+    purpose: "Demonstrate parameterized fields rather than fixed heatmaps."
+    implementation: "Schematic SVG standing figure with a clipped field, not the real anatomical system."
+    location_options: [head, throat, chest, abdomen, hand, leg]
+    quality_options:
+      diffuse: "Broad elliptical soft glow."
+      concentrated: "Small radial glow with bright point."
+      tingling: "Multiple small glows distributed in a pattern."
+      flowing: "Overlapping glows arranged along a curved path."
+      cool: "Blue-toned soft glow."
+    controls:
+      intensity: {range: [0, 100], initial: 65}
+      extent: {range: [0, 100], initial: 45}
+      initial_location: chest
+      initial_quality: diffuse
+    note: "The prototype controls and initial values were illustrative, not prescribed defaults."
+  experience_mapping_vs_attention: "A reported sensation is not the same as a guided focus of attention, even if both are rendered as light."
+
+articulation_and_physical_plausibility:
+  status: proposal
+  fundamental_problem: "A rigged mesh and skeleton do not automatically behave like a real human."
+  goals:
+    - "Convincing natural movement and stable human proportions."
+    - "Respect physical capabilities and realistic joint movement."
+    - "Support yoga, meditation postures, and other articulated practices."
+  joint_examples:
+    elbow: "Hinge-like; primarily flexion and extension."
+    hips_and_shoulders: "Ball-and-socket; multiple rotational axes."
+    spine: "Distributed bending across multiple joints, not a single hinge."
+    balance: "Gravity, support, and weight distribution affect viable poses."
+  constraint_levels:
+    - {level: 1, constraint: "Fixed bone lengths"}
+    - {level: 2, constraint: "Anatomical joint axes"}
+    - {level: 3, constraint: "Joint rotation limits"}
+    - {level: 4, constraint: "Coupled and pose-dependent limits"}
+    - {level: 5, constraint: "Self-collision prevention"}
+    - {level: 6, constraint: "Floor and body contact constraints"}
+    - {level: 7, constraint: "Static balance and center of mass"}
+    - {level: 8, constraint: "Dynamic motion and muscle constraints"}
+  proposed_prioritization:
+    initial: "Levels 1 through 6 likely most useful initially."
+    standing_yoga: "Level 7 particularly valuable."
+    later: "Full musculoskeletal simulation and dynamic muscle constraints can wait."
+  coupled_limits_reference: "Akhter and Black, Pose-Conditioned Joint Angle Limits for 3D Human Pose Reconstruction."
+  forward_kinematics: "Specify joint rotations; compute limb positions."
+  inverse_kinematics: "Specify target positions; solve for joint motion."
+  recommendation: "Support both; IK is particularly valuable for intuitive pose editing."
+  api_sketch: |
+    body.pose("warrior-ii")
+
+    body.reach("left.hand", target)
+    body.pin("right.foot", floor)
+    body.pin("left.foot", floor)
+    body.align("head", upward)
+
+    body.solve({
+      jointLimits: true,
+      preventIntersection: true,
+      preserveContacts: true,
+      balance: true
+    })
+  solver_reference: "Three.js CCDIKSolver for individual chains and rotation limits; additional work for full-body contact-aware solving."
+  safety_and_variability:
+    - "A mechanically plausible model pose is not necessarily safe or achievable for a particular person."
+    - "Favor adjustable body capabilities and teacher-reviewed pose libraries."
+    - "Do not assume a universal definition of correct posture."
+
+poses_and_movement:
+  status: proposal
+  principle: "Poses are more than snapshots."
+  potential_pose_schema: |
+    interface Pose {
+      id: string
+      name: string
+      joints: JointRotations
+      root: Transform
+
+      contacts: Contact[]
+      gaze?: Direction
+      breath?: BreathProfile
+
+      variations?: PoseVariation[]
+      attention?: BodyLocation[]
+    }
+  schema_status: "Illustrative, not a finalized type definition."
+  pose_information:
+    - "Identity and name."
+    - "Joint rotations and root transform."
+    - "Contacts with the floor, other body parts, or supports."
+    - "Optional gaze direction."
+    - "Optional breath profile."
+    - "Optional variations."
+    - "Optional attention locations."
+  transitions:
+    - "Transitions can be authored practice-score events with duration."
+    - "Breathing instructions and changing contact points can accompany transitions."
+    - "Do not assume direct interpolation between arbitrary poses is valid."
+    - "Transitions may require weight transfer, repositioning a foot, or intermediate postures."
+    - "Support keyframes and changing contact constraints."
+  instructional_features:
+    - "Slow demonstrations."
+    - "Mirrored demonstrations."
+    - "Viewing any pose from different angles."
+    - "Breath-synchronized transitions."
+    - "Seated and accessible variations."
+    - "Silent visual instruction."
+    - "Teacher-authored movement sequences."
+  score_integration:
+    - "The score can specify pose transitions, holds, breaths, and bells."
+    - "Pose marks can appear along the practice timeline."
+    - "The schematic sequence in the earlier answer showed standing, arms raised, warrior-like posture, and seated meditation."
+  possible_future_authoring: "Capture a person's demonstrated pose using camera landmarks, retarget it to the canonical body, and correct errors."
+
+body_map_interaction:
+  status: proposal
+  interaction_philosophy: "Less like filling in a medical questionnaire, more like making a painting."
+  example_flow:
+    - "Open a practice with a quiet neutral ink figure."
+    - "Touch the chest; a small light appears."
+    - "Drag outward; the light spreads."
+    - "Hold to increase intensity in the illustrative narrative."
+    - "Draw a line toward the throat; the field follows the gesture."
+    - "Gently rotate the figure to inspect the field from the side."
+    - "Adjust perceived depth."
+    - "Add another sensation in the belly."
+    - "No need to name either sensation."
+    - "Return later, adjust existing fields, or draw new fields; earlier version remains in history if saved."
+  proposed_gesture_vocabulary:
+    tap: "Place a point."
+    brush: "Paint a field."
+    drag_from_point: "Extend or move a field."
+    pinch_selected_field: "Change extent."
+    hold: "Open intensity and quality controls."
+    drag_background: "Rotate the human."
+    select_region: "Work with a named anatomical area."
+    depth_control: "Move beneath or beyond the surface."
+    erase: "Remove part of a field."
+  interaction_open_issues:
+    - "These are suggestions, not final gesture assignments."
+    - "The narrative uses hold to increase intensity while the gesture table proposes hold to open controls; reconcile during exploration."
+    - "Rotation, zooming, and brushing must be disambiguated carefully on mobile."
+  observational_mode:
+    concept: "A body drawing made during meditation need not be stored."
+    ending: "Allow the drawing to fade away when the practice finishes."
+  longitudinal_mode:
+    concept: "Record and revisit evolving subjective bodily experience."
+    capability: "Replay saved records as a time series using body-relative addresses."
+    sample_timeline: ["Start", "2 min", "4 min", "6 min", "8 min"]
+    caveat: "Stored observations are distinct from visual interpolation; do not imply knowledge of unobserved intermediate states."
+  privacy:
+    - "These are potentially sensitive personal records."
+    - "Make saving deliberate."
+    - "Keep data local by default."
+
+practice_applications:
+  status: proposal
+  foundational_rule: "Reuse a common body primitive across practices rather than implementing independent figures."
+  applications:
+    body_scan: "Attention travels slowly through the human form."
+    walking_meditation: "Slow gait; attention alternates between feet."
+    breathing_meditation: "Rib cage and abdomen move with the breathing cycle."
+    progressive_relaxation: "Successive muscle groups are gently illuminated."
+    mudras: "Zoom into articulated hands and fingers."
+    loving_kindness: "Multiple figures within overlapping light fields."
+    visualization: "Seated person within an expanding field."
+    partner_meditation: "Two articulated figures face one another."
+    self_touch: "Demonstrate where and how a hand rests on the body."
+    grounding: "Illuminate actual points of contact with the ground."
+    movement_exploration: "Explore changes in posture and alignment."
+    somatic_journaling: "Record evolving bodily experience."
+    unified_mindfulness: "Identify location and qualities of sensory experience."
+    yoga: "Demonstrate poses, variations, and transitions."
+    acupuncture_and_acupressure: "Study addressable points and paths in a traditional map."
+    anatomical_exploration: "Inspect bones, muscles, nerves, and other physical structures."
+  silent_body_scan_example: >-
+    No spoken instruction is necessary: a light settles into the left hand,
+    remains for a while, fades, then settles into the right hand. The person
+    follows with their own awareness. The body itself becomes the instruction.
+
+ink_language_extensions:
+  status: proposal
+  caveat: "These are suggested refinements to an extremely draft visual language, not amendments accepted by the user."
+  free_ink_limitation:
+    warning: "Do not model the human literally as an unconstrained inverse-square metaball field."
+    undesirable_results:
+      - "Arm near torso could melt into it."
+      - "Crossed legs could merge unrelated anatomy."
+      - "Fingers could fuse."
+      - "Joints could stretch or lose mass."
+  proposed_geometry_categories:
+    free_ink:
+      description: "Field-based and naturally merging."
+      examples: [drops, marks, devices]
+    structured_ink:
+      description: "Bound to underlying intrinsic structure; governs movement, deformation, and continuity."
+      examples: [leaves, stems, human_beings]
+    surface_ink:
+      description: "Defined boundary or prescribed outline."
+      examples: [hills, moon, ground]
+  category_note: "Possibly three ways for the same ink material to acquire shape, not three separate materials."
+  continuity_and_contact:
+    - "Physical anatomy governs permissible deformation."
+    - "Touch does not imply merging bodies."
+    - "Two figures can touch or stand side by side without losing physical boundaries."
+    - "Their light fields can overlap while their bodies remain distinct."
+  light_inhabiting_ink:
+    existing_precedent: "Attention is already a soft light within ink in the source draft."
+    proposed_generalization: "Light can inhabit surface, interior, volume, path, or exterior of a form."
+  proposed_semantic_revision:
+    old: "Ink represents what is; light represents what happens."
+    new: "Ink expresses form and presence. Light expresses activity, attention and experience."
+    rationale: "Persistent sensations and sustained attention are not necessarily transient events."
+  semantic_constraints:
+    - "Do not conflate attention, sensation, and event."
+    - "Do not encode pain or wellness as universal brightness or darkness."
+    - "Respect the existing shade meaning of unreachable; experience needs its own context."
+    - "Use motion to express what is actually happening or what a practice explicitly models, rather than arbitrary decoration."
+  accessibility_context:
+    - "The draft already requires meaningful reduced-motion forms and distinctions beyond hue."
+    - "The human-form system should preserve the source design philosophy; no detailed new accessibility implementation was specified in this conversation."
+
+technical_architecture:
+  status: proposal
+  recommended_stack:
+    anatomical_engine: "Three.js"
+    asset_format: "glTF / GLB"
+    visual_engine: "Existing or unified Ink Language renderer"
+    anatomy_assets: "Start by investigating MakeHuman / MPFB CC0 assets."
+    pose_assets: "Start by investigating Open Yoga Poses."
+    acupuncture_assets: "Start by investigating Acu361."
+  gltf_rationale:
+    - "Supports skeletons and skinning."
+    - "Supports animations and morph targets."
+    - "Has a large existing tool ecosystem."
+  kernel_independence: "A pose, bodily sensation, or acupuncture point should remain valid data if the rendering library is replaced."
+  pipeline:
+    - stage: "Practice, score, body editor"
+      responsibilities: [application_state, practice_instructions]
+    - stage: "Human form kernel"
+      responsibilities:
+        - "Body shape."
+        - "Skeleton and joints."
+        - "Anatomical addresses."
+        - "Pose and constraints."
+        - "Surface annotations."
+        - "Spatial fields."
+    - stage: "Geometry and projection"
+      responsibilities: [three_js, skinning, raycasting, depth]
+    - stage: "Ink Language renderer"
+      responsibilities: [material, light, field, palette, motion, clock]
+    - stage: "Application contexts"
+      examples: [landscape, yoga, body_map]
+  rendering_strategy:
+    proposal: "Experiment with rendering the figure to offscreen buffers for subsequent ink compositing."
+    buffers:
+      - "Silhouette mask."
+      - "Depth."
+      - "Surface normals."
+      - "Anatomical surface coordinates."
+    ink_postprocessing:
+      - "Flat fills."
+      - "Gradients."
+      - "Edge softness."
+      - "Light and glow."
+      - "Transparency."
+      - "Internal fields."
+      - "Atmospheric depth."
+    occlusion_options:
+      - "Hide a field on the back of the body."
+      - "Show it faintly through the body."
+      - "Fully reveal it when the visualization mode calls for it."
+    landscape_compatibility: "The human can inhabit the existing 2.5D landscape without converting that entire landscape to a 3D scene."
+  unresolved_engine_details:
+    - "No final choice of body topology, rig, mesh registration method, or implementation of volumetric addresses."
+    - "No final numerical model for human joint limits or motion constraints."
+    - "No specific shader architecture, renderer API, mesh budget, or mobile performance target was agreed."
+    - "No requirement to ship OpenSim or any particular anatomical atlas engine."
+    - "SVG-like appearance does not mandate SVG rendering."
+
+external_references:
+  status: research_candidate
+  provenance: >-
+    The following resources, project names, URLs, research descriptions, license
+    statements, and recommendations are taken from the earlier research response
+    in this conversation. They have not been newly researched or independently
+    tested while preparing this YAML. The earlier answer reported verification
+    of project descriptions and principal license terms, but did not download,
+    execute, or test the assets together. A missing URL is left unspecified
+    rather than silently inventing one or adding a new source.
+  preferred_combination:
+    - MakeHuman_MPFB
+    - Open_Yoga_Poses
+    - Acu361
+  additional_high_value_reference: emBODY
+  resources:
+    MakeHuman_MPFB:
+      name: "MakeHuman / MPFB"
+      url: "https://static.makehumancommunity.org/mpfb/about.html"
+      category: "Human geometry and articulation"
+      described_capabilities:
+        - "Parametric human bodies."
+        - "Realistic proportions."
+        - "Adjustable body shapes."
+        - "Skeletons."
+        - "Skinning weights."
+      what_to_borrow: [body_mesh, rig, proportions, body_shape_parameters]
+      license_as_reported:
+        core_graphical_assets: CC0
+        authoring_software: "Separate open-source license."
+        interpretation: "Core CC0 graphical assets can be modified and distributed even in commercial or closed-source applications."
+      suitability: "Excellent; probably the best starting foundation."
+      research_citation_handles_from_prior_answer: [turn525955search1, turn525955search10, turn525955search12]
+    SMPL_and_SMPL_X:
+      name: "SMPL and SMPL-X"
+      url: "https://smpl-x.is.tue.mpg.de/"
+      category: "Parametric human-body modelling"
+      described_capabilities:
+        - "Mathematical models of human shape and pose."
+        - "Pose-dependent deformation corrections."
+        - "SMPL-X includes articulated hands and facial expressions."
+      what_to_borrow: "Ideas and research concerning deformation and shape/pose modelling."
+      license_as_reported: "Complete model and software have research restrictions; certain exported assets have separate licenses."
+      suitability: "Excellent research reference; licensing more complicated than MakeHuman."
+      research_citation_handles_from_prior_answer: [turn525955search5, turn525955search6, turn525955search11]
+    Z_Anatomy:
+      name: "Z-Anatomy"
+      url: "https://github.com/Z-Anatomy/Models-of-human-anatomy"
+      category: "Open anatomical atlas"
+      derived_from: "BodyParts3D"
+      described_capabilities: [muscles, bones, organs, vessels, nerves]
+      what_to_borrow: "Internal anatomical structures, names, and geometry as an optional anatomy layer."
+      license_as_reported: CC-BY-SA
+      suitability: "Optional data layer; useful for establishing what lies beneath the surface."
+      caveat: "Reference atlas, not a ready-to-animate character; registration and deformation need evaluation."
+      research_citation_handles_from_prior_answer: [turn646825search13, turn646825search19]
+    BodyParts3D:
+      name: "BodyParts3D"
+      url: null
+      category: "Anatomical data source"
+      reason_mentioned: "Source atlas underlying Z-Anatomy."
+      note: "No separate detailed evaluation or license audit was given in the conversation."
+    OpenSim:
+      name: "OpenSim"
+      url: "https://opensim.stanford.edu/"
+      category: "Biomechanics and musculoskeletal modelling"
+      described_capabilities:
+        - "Anatomical joint axes."
+        - "Ranges of motion."
+        - "Physical constraints."
+        - "Relationships between joints."
+        - "Musculoskeletal models."
+      what_to_borrow: "Investigate extracting useful biomechanical rules from models."
+      recommendation: "Use as a reference; do not necessarily ship OpenSim itself."
+      license_as_reported: "Not separately stated in the conversation."
+      suitability: "Reference for biomechanical constraints."
+      visual_search_reference: "OpenSim Rajagopal full-body musculoskeletal model."
+      research_citation_handles_from_prior_answer: [turn646825search11, turn853971search23]
+    Open_Yoga_Poses:
+      name: "Open Yoga Poses"
+      repository: "https://github.com/syntithenai/open-yoga-poses"
+      interactive_viewer: "https://syntithenai.github.io/open-yoga-poses/"
+      category: "Yoga poses and movement"
+      described_capabilities:
+        - "JSON files defining joint rotations for yoga poses."
+        - "Specifically compatible with the MakeHuman skeleton, as reported."
+        - "Floor contacts."
+        - "Sanskrit pose names."
+        - "Transitions."
+        - "Routines."
+        - "Interactive pose editor."
+        - "Twelve CC0 rigged bodies, as reported."
+      license_as_reported:
+        poses: CC-BY-SA-4.0
+        viewer_code: MIT
+        rigged_bodies: CC0
+      what_to_borrow: [poses, transitions, pose_editor, floor_contacts, compatible_rigged_assets]
+      suitability: "Excellent; first pose repository to investigate using directly."
+      caveat: "Authors acknowledge some poses require correction. Practical validation and licensing review needed."
+      visual_search_reference: "Open Yoga Poses / SynthYoga / 3D yoga pose viewer."
+      research_citation_handles_from_prior_answer: [turn646825view0]
+    MOYO:
+      name: "MOYO"
+      url: "https://moyo.is.tuebingen.mpg.de/"
+      category: "Yoga pose and balance research dataset"
+      described_capabilities:
+        - "Complex yoga poses."
+        - "Multiview video."
+        - "Fitted 3D bodies."
+        - "Pressure measurements."
+        - "Center-of-mass data."
+      what_to_borrow: "Research insight into balance and weight distribution in complex yoga poses."
+      license_as_reported: "Redistribution restricted."
+      suitability: "Research lead rather than freely redistributable pose library."
+      visual_search_reference: "MOYO / 3D Human Pose Estimation via Intuitive Physics."
+      research_citation_handles_from_prior_answer: [turn525955search15, turn853971search2]
+    MediaPipe_Pose_Landmarker:
+      name: "MediaPipe Pose Landmarker"
+      url: "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker"
+      category: "Camera-based pose estimation"
+      described_capabilities:
+        - "Detects 33 body landmarks in images or video."
+        - "Provides estimated three-dimensional coordinates."
+      potential_use: "Demonstrate a posture in front of a camera and have the ink figure reproduce it."
+      caveats: [retargeting, correction, occluded_limb_handling]
+      license_as_reported: "Not separately stated in the conversation."
+      suitability: "Future feature and possible pose-authoring tool."
+      visual_search_reference: "Google MediaPipe BlazePose 33 landmarks."
+      research_citation_handles_from_prior_answer: [turn646825search0]
+    emBODY:
+      name: "emBODY"
+      url: "https://emotion.utu.fi/softwaredata/"
+      category: "Subjective body mapping research and software"
+      described_capabilities:
+        - "Participants paint areas of increased and decreased bodily activity onto human silhouettes."
+        - "Research software and templates."
+        - "Datasets of subjective bodily experience."
+        - "A CC BY 4.0 dataset with 3954 body maps, as reported."
+      what_to_borrow:
+        - "Interaction concepts for painting onto silhouettes."
+        - "Storage concepts for subjective sensation mapping."
+        - "Reference templates and datasets where licensing allows."
+      license_as_reported: "CC BY 4.0 for the referenced dataset; not necessarily the license for every asset or software component."
+      suitability: "Excellent prior art for sensation mapping."
+      visual_search_reference: "Nummenmaa et al., Bodily Maps of Emotions (2014)."
+      research_citation_handles_from_prior_answer: [turn425635search0, turn425635search1, turn425635search2]
+    Acu361:
+      name: "Acu361"
+      viewer: "https://elwyn921.github.io/Acu361/"
+      repository: "https://github.com/Elwyn921/Acu361"
+      category: "Acupuncture points and meridian data"
+      described_capabilities:
+        - "2026 dataset mapping 361 standard acupuncture point codes onto an anatomical model, as reported."
+        - "670 individual locations when bilateral points are counted, as reported."
+        - "Three-dimensional coordinates."
+        - "Meridian paths."
+        - "Anatomical landmarks."
+        - "Proportional measurements."
+        - "Seven anatomical layers."
+        - "According to the project description, coordinates established by a panel of seven practitioners."
+      license_as_reported:
+        data: CC-BY-SA-4.0
+        code: MIT
+      what_to_borrow: [point_codes, point_coordinates, meridian_paths, landmarks, proportional_measurements]
+      suitability: "Excellent, unusually close match for the traditional-map layer."
+      caveat: "Evaluate actual data, mesh registration, location accuracy, and licensing; traditional map does not establish biological equivalence to anatomical structures."
+      research_citation_handles_from_prior_answer: [turn425635search4]
+    RehabMate:
+      name: "RehabMate"
+      url: "https://github.com/HUANGCHIHHUNGLeo/RehabMate"
+      category: "Interactive 3D pain mapping"
+      described_capabilities:
+        - "Three.js application."
+        - "Rotatable body."
+        - "Anatomical zones."
+        - "Precise surface pins."
+      license_as_reported:
+        code: MIT
+        body_asset: CC-BY-4.0
+      what_to_borrow: "Implementation patterns for region selection and precise surface picking."
+      suitability: "Implementation reference."
+      research_citation_handles_from_prior_answer: [turn425635search5]
+    Three_js:
+      name: "Three.js"
+      url: null
+      category: "3D geometry and rendering library"
+      what_to_borrow: [rendering, animation, skinning, raycasting, depth, projection]
+      suitability: "Excellent; proposed underlying web anatomy engine."
+      related_reference:
+        name: CCDIKSolver
+        url: "https://threejs.org/docs/pages/CCDIKSolver.html"
+        described_capability: "Individual inverse-kinematic chains with configurable rotation limits."
+        caveat: "A full-body contact-aware solver requires additional work."
+        research_citation_handles_from_prior_answer: [turn525955search16]
+    DensePose:
+      name: "DensePose"
+      url: null
+      category: "Canonical body surface correspondence"
+      what_to_borrow: "Ideas for mapping image positions to a canonical 3D human surface."
+      suitability: "Technical research reference, not a selected production dependency."
+      license_as_reported: "Not separately stated in the conversation."
+      research_citation_handles_from_prior_answer: [turn853971search14]
+    humanoid_kit:
+      name: "humanoid-kit"
+      url: "https://github.com/jbcom/humanoid-kit"
+      category: "TypeScript parametric human generation"
+      described_capabilities:
+        - "Repackages MakeHuman CC0 data."
+        - "Three.js-compatible parametric body generator."
+      caveat: "As reported in the original research, runtime posing and rigging were not yet implemented."
+      recommendation: "Watch rather than use as a core dependency today."
+      research_citation_handles_from_prior_answer: [turn646825view1]
+    pose_conditioned_joint_limits:
+      name: "Pose-Conditioned Joint Angle Limits for 3D Human Pose Reconstruction"
+      authors: "Akhter and Black"
+      url: "https://is.mpg.de/code/poseprior"
+      category: "Human joint constraint research"
+      described_insight: "Allowable joint angles can depend on the posture of the rest of the body."
+      what_to_borrow: "Research concepts for coupled and pose-dependent limits."
+      research_citation_handles_from_prior_answer: [turn853971search0, turn853971search24]
+    glTF_GLB:
+      name: "glTF / GLB"
+      url: null
+      category: "3D asset interchange"
+      described_capabilities: [skeletons, skinning, animations, morph_targets]
+      recommendation: "Initial asset format to investigate."
+      research_citation_handles_from_prior_answer: [turn853971search1]
+  citation_handle_note: "The turn-prefixed citation handles are historical references preserved from the research message; they are not durable external URLs. Prefer the explicit URLs for handoff."
+  licensing_caveats:
+    - "Verify each exact asset, version, data file, and code license before reuse or redistribution."
+    - "The code license and data/model license may differ."
+    - "Research-only datasets are not equivalent to commercially reusable assets."
+    - "Share-alike and attribution requirements need review before packaging transformed data."
+    - "No compatibility or redistribution audit was completed for the combined system."
+
+implementation_exploration:
+  status: proposal
+  first_deliverable:
+    name: "Human Form Explorer"
+    form: "Standalone interactive exploration, analogous to the Ink Language document."
+    scope: "Not initially a feature in the production application."
+    goal: "Establish that the common human form is beautiful and useful before expanding it."
+  phases:
+    - number: 1
+      name: "The form"
+      activities:
+        - "Load a CC0 MakeHuman rigged mesh."
+        - "Remove unnecessary detail."
+        - "Establish a genuinely beautiful ink silhouette."
+    - number: 2
+      name: "The material"
+      activities:
+        - "Explore outline, softness, wash, depth, shading, and transparency."
+        - "Explore all four existing Ink Language palettes."
+    - number: 3
+      name: "The articulation"
+      activities:
+        - "Import yoga pose data."
+        - "Rotate the figure."
+        - "Manipulate joints."
+        - "Explore constrained poses."
+    - number: 4
+      name: "The address"
+      activities:
+        - "Click, brush, and identify surface locations."
+        - "Verify markings survive pose changes."
+    - number: 5
+      name: "The experience"
+      activities:
+        - "Create points, paths, and volumetric fields."
+        - "Explore intensity, texture, extent, and movement."
+    - number: 6
+      name: "The atlas"
+      activities:
+        - "Import anatomical landmarks, meridians, and acupuncture points."
+        - "Register maps to the canonical body."
+    - number: 7
+      name: "The living figure"
+      activities:
+        - "Add breathing."
+        - "Add guided attention."
+        - "Add transitions and floor contacts."
+    - number: 8
+      name: "The integration"
+      activities:
+        - "Place the same figure in the meditation landscape."
+        - "Integrate with the practice score."
+        - "Integrate with the somatic journal."
+  explicitly_suggested_deferrals:
+    - "Full musculoskeletal simulation."
+    - "Camera-based motion capture."
+    - "Photorealism."
+    - "Facial animation."
+    - "Detailed internal anatomy until the core representation is beautiful and useful."
+  deferral_note: >-
+    Detailed internal anatomy was suggested as a later implementation phase,
+    not removed from scope. The user subsequently emphasized that bones, nerves,
+    muscles, and maps of these things are important to the overall concept.
+
+open_questions_and_risks:
+  status: open
+  user_original_uncertainty:
+    - "How best to represent a three-dimensional body within an otherwise two-and-a-half-dimensional world."
+  technical:
+    - "Registration between anatomical datasets using different meshes and coordinate systems."
+    - "Deformation quality in extreme yoga poses."
+    - "Rendering performance on mobile."
+    - "Personal body coordinates versus a standardized reference body."
+    - "Reliable canonical surface correspondence across shape changes and topology or LOD changes."
+    - "How volumetric anchors deform when the person moves."
+    - "Whether and how to implement pose-dependent joint limits, collision, contact, balance, and dynamics."
+    - "Practical compatibility of MakeHuman, Open Yoga Poses, and Acu361."
+    - "Whether the offscreen compositing strategy produces the accepted visual aesthetic."
+  design_and_semantics:
+    - "Whether the proposed free, structured, and surface ink categories should become formal Ink Language vocabulary."
+    - "Whether the proposed revised meaning of ink and light should be adopted."
+    - "How experience fields remain distinct from guided attention and measured physiological data."
+    - "How to show multiple simultaneous maps without obscuring human form or their different meanings."
+    - "How to adapt the existing four palettes to anatomy and experiential colors without assigning universal emotional meanings."
+    - "How rotation, zoom, brushing, hold, and pinch should coexist on touch devices."
+    - "How much anatomical detail is appropriate at different rendering scales."
+  practice_safety_and_data:
+    - "Teacher review of yoga poses and movement sequences."
+    - "Respect variation in personal physical capabilities."
+    - "Keep anatomy, physiology, traditional maps, and subjective experience conceptually distinct."
+    - "Protect sensitive personal body maps; deliberate saving and local-first storage are proposals."
+    - "Do not misrepresent interpolated playback as observed sensation history."
+    - "External asset licensing and registration must be evaluated before distribution."
+  not_decided:
+    - "Production implementation stack."
+    - "Specific canonical mesh and rig."
+    - "Final body addressing API and data schema."
+    - "Final gesture vocabulary."
+    - "Exact numerical constraints, material parameters, field algorithms, or rendering budgets."
+    - "Distribution format for third-party maps or data packs."
+    - "Release sequence and final feature scope."
+  central_status: "The visual direction is accepted; the rest is rich but deliberately exploratory."
