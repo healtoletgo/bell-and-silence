@@ -1,0 +1,71 @@
+// The verbs (ink and light, section 3), one line each over the six primitives, in one table. Each works on drops in a
+// thing's frame; k is always a mover's value (0..1). Sentences are verbs on things in time, written by the page.
+import { type Drop, type Point, radiusOf } from './drops.ts';
+import type { Frame } from './frame.ts';
+import type { Light } from './light.ts';
+import type { Mover } from './movers.ts';
+import { change, join, move, oscillate, split } from './primitives.ts';
+import { clamp01, ease } from './time.ts';
+
+type F = Pick<Frame, 'still'>;
+
+/** lay: ink enters, drop after drop, as k goes 0..1 (the only way ink enters). */
+export const lay = (ds: readonly Drop[], k: number): Drop[] =>
+  ds.map((d, i) => change([d], { mass: 0 }, 1 - ease(k * ds.length - i))[0] ?? d);
+/** confirm: what was expected becomes known (faint to full). */
+export const confirm = (ds: readonly Drop[], k: number): Drop[] => change(ds, { weight: 1 }, k);
+/** warm: from the material's ink toward its gold. */
+export const warm = (ds: readonly Drop[], k: number): Drop[] => change(ds, { warmth: 1 }, k);
+/** grey: toward the muted colour (a refusal, or what was lost). */
+export const grey = (ds: readonly Drop[], k: number): Drop[] => change(ds, { grey: 1 }, k);
+/** soak: ink leaves (the only way it leaves). */
+export const soak = (ds: readonly Drop[], k: number): Drop[] => change(ds, { mass: 0, weight: 0 }, k);
+/** settle: drops travel to another thing's places (counts matching). */
+export const settle = (ds: readonly Drop[], onto: readonly Point[], k: number, f: F, stagger = 0.3): Drop[] =>
+  move(ds, onto, k, f, stagger);
+/** divide: one drop splits and its parts travel to places. */
+export const divide = (d: Drop, to: readonly Point[], k: number, f: F, stagger = 0.3): Drop[] =>
+  move(split(d, to.length), to, k, f, stagger);
+/** gather: drops travel to one place and, there, join into one drop. */
+export const gather = (ds: readonly Drop[], into: Point, k: number, f: F, stagger = 0.3): Drop[] =>
+  k >= 1
+    ? [join(ds.map((d) => ({ ...d, x: into[0], y: into[1] })))]
+    : move(
+        ds,
+        ds.map(() => into),
+        k,
+        f,
+        stagger,
+      );
+/** swell: mass rises and falls with a mover (the breath); held at its middle when still. */
+export const swell = (ds: readonly Drop[], m: Mover, t: number, share: number, f: F): Drop[] => {
+  const s = oscillate(m, t, share, f);
+  return ds.map((d) => ({ ...d, mass: d.mass * s }));
+};
+/** turn: drops go round a centre by an angle (radians). Still form: they stay where they are. */
+export const turn = (ds: readonly Drop[], about: Point, angle: number, f: F): Drop[] => {
+  if (f.still) return [...ds];
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return ds.map((d) => {
+    const x = d.x - about[0];
+    const y = d.y - about[1];
+    return { ...d, x: about[0] + x * c - y * s, y: about[1] + x * s + y * c };
+  });
+};
+/** lean: toward a direction, each drop by its own share (more toward a thing's far end); held when still. */
+export const lean = (ds: readonly Drop[], toward: Point, k: number, share: (d: Drop) => number, f: F): Drop[] =>
+  f.still ? [...ds] : ds.map((d) => ({ ...d, x: d.x + toward[0] * k * share(d), y: d.y + toward[1] * k * share(d) }));
+/** bloom: light goes out from a drop and dies away: radius ∝ √k, strength (1 − k)^1.5. Still: it glows and fades in place. */
+export const bloom = (d: Drop, depth: number, k: number, f: F): Light => {
+  const u = clamp01(k);
+  const r = radiusOf(d);
+  return {
+    x: d.x,
+    y: d.y,
+    depth,
+    radius: f.still ? r * 3 : r * (1.2 + 3.5 * Math.sqrt(u)),
+    strength: (1 - u) ** 1.5,
+    sign: 1,
+  };
+};

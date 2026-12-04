@@ -1,0 +1,345 @@
+// The ink core's pure parts (src/ink): the field, places, hit tests, the primitives and verbs (mass conserved, still forms),
+// the name rule, the size rule, light (continuous in the light's place), one space, the movers.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { drop, given, radiusOf, spaced, stroke, totalMass } from '../src/ink/drops.ts';
+import { CUT, coverage, fieldAt, HI, LO, shareAt, thickness } from '../src/ink/field.ts';
+import { onInk, onTriangles, pick } from '../src/ink/hit.ts';
+import { falloff, inkLit, normalOf, toward } from '../src/ink/light.ts';
+import { dropColour, materials, paletteOf } from '../src/ink/material.ts';
+import { bell, breath, cycle, span } from '../src/ink/movers.ts';
+import { FLOOR_PX, fitName } from '../src/ink/name.ts';
+import { noise } from '../src/ink/number.ts';
+import { measure, PAGE, partFrame } from '../src/ink/places.ts';
+import { join, lock, move, split } from '../src/ink/primitives.ts';
+import { budget, detail } from '../src/ink/size.ts';
+import { cue, project, scaleAt, type Zoom } from '../src/ink/space.ts';
+import { spring } from '../src/ink/time.ts';
+import { divide, gather, lay, soak, swell, turn } from '../src/ink/verbs.ts';
+
+const near = (a: number, b: number, eps = 1e-6): boolean => Math.abs(a - b) <= eps;
+const moving = { still: false };
+const still = { still: true };
+
+test('the field: a drop is ink to about its radius, and nothing far away', () => {
+  const d = drop(0, 0, 100); // radius 10
+  assert.ok(coverage(fieldAt([d], 0, 0)) === 1, 'full at its centre');
+  assert.ok(coverage(fieldAt([d], 8, 0)) > 0.5, 'ink inside its radius');
+  assert.ok(coverage(fieldAt([d], 13, 0)) < 0.5, 'not ink well past it');
+  assert.equal(shareAt(d, 10 * CUT + 1, 0), 0, 'nothing past its cut');
+  assert.ok(LO < 1 && HI > 1, 'the soft edge straddles one');
+});
+
+test('the field: drops near each other run together; far apart they do not', () => {
+  const pair = (gap: number) => [drop(-gap / 2, 0, 64), drop(gap / 2, 0, 64)];
+  assert.ok(onInk(pair(14), 0, 0), 'close drops bridge between them');
+  assert.ok(!onInk(pair(40), 0, 0), 'far drops leave a gap');
+});
+
+test('thickness is 0 at the edge and grows inward, never past 1', () => {
+  assert.equal(thickness(1), 0);
+  assert.equal(thickness(0.5), 0);
+  let last = 0;
+  for (let F = 1; F < 100; F *= 1.3) {
+    const t = thickness(F);
+    assert.ok(t >= last && t < 1);
+    last = t;
+  }
+});
+
+test('a stroke is drops along its path, as wide as its profile', () => {
+  const ds = stroke(
+    [
+      [0, 0],
+      [100, 0],
+    ],
+    (s) => 2 + 6 * s,
+  );
+  assert.ok(ds.length > 10);
+  assert.ok(near(radiusOf(ds[0] ?? drop(0, 0, 0)), 2, 1e-6), "starts at the profile's width");
+  const last = ds[ds.length - 1] ?? drop(0, 0, 0);
+  assert.ok(Math.abs(radiusOf(last) - 8) < 0.5, 'ends near it');
+  assert.ok(onInk(ds, 50, 0) && !onInk(ds, 50, 20), 'the row fills its profile and no more');
+});
+
+test('spaced places and given outlines', () => {
+  const pts = spaced(
+    [
+      [
+        [0, 0],
+        [10, 0],
+      ],
+      [
+        [0, 5],
+        [10, 5],
+      ],
+    ],
+    10,
+  );
+  assert.equal(pts.length, 10);
+  assert.ok(near(pts[0]?.[0] ?? -1, 1), 'half a step in');
+  const g = given(pts, 4);
+  assert.equal(totalMass(g), 40);
+});
+
+test('places are measured on the thing: on a drop, on a stroke, on its box, on a triangle', () => {
+  const d = drop(10, 20, 25);
+  assert.deepEqual(measure([d], { drop: 0, angle: 0, share: 1 }), [15, 20]);
+  const ds = stroke(
+    [
+      [0, 0],
+      [100, 0],
+    ],
+    () => 4,
+  );
+  const a = measure(ds, { along: 0.5, across: 1 });
+  assert.ok(Math.abs(a[0] - 50) < 2 && Math.abs(a[1] - 4) < 0.01, `half along, at its edge: ${a}`);
+  assert.deepEqual(measure([drop(0, 0, 1), drop(10, 10, 1)], { box: [0.5, 0.5] }), [5, 5]);
+  const tri = [drop(0, 0, 1), drop(10, 0, 1), drop(0, 10, 1)];
+  assert.deepEqual(measure(tri, { tri: 0, weights: [0.5, 0.5, 0] }, [0, 1, 2]), [5, 0]);
+});
+
+test('a part goes wherever its whole goes', () => {
+  const whole = partFrame(PAGE, [100, 50], 2);
+  const part = partFrame(whole, [10, 0]);
+  assert.deepEqual([part.x, part.y, part.s], [120, 50, 2]);
+});
+
+test('hit tests: on what is drawn, nearer first, with a tolerance to the nearest edge', () => {
+  assert.deepEqual(
+    onTriangles(
+      [
+        [0, 0],
+        [10, 0],
+        [0, 10],
+      ],
+      [0, 1, 2],
+      2,
+      2,
+    )?.tri,
+    0,
+  );
+  assert.equal(
+    onTriangles(
+      [
+        [0, 0],
+        [10, 0],
+        [0, 10],
+      ],
+      [0, 1, 2],
+      9,
+      9,
+    ),
+    null,
+  );
+  const far = { item: 'far', depth: 0, order: 0, under: (x: number) => x < 50 };
+  const nearT = { item: 'near', depth: 1, order: 0, under: (x: number) => x < 20 };
+  assert.equal(pick([far, nearT], 10, 0), 'near');
+  assert.equal(pick([far, nearT], 30, 0), 'far');
+  assert.equal(pick([far, nearT], 55, 0), null);
+  assert.equal(pick([far, nearT], 55, 0, 8), 'far');
+});
+
+test('split and join keep the mass; join is at the centre of mass', () => {
+  const d = drop(0, 0, 90, { warmth: 0.5 });
+  const parts = split(d, 9);
+  assert.equal(parts.length, 9);
+  assert.ok(near(totalMass(parts), 90));
+  const j = join([drop(0, 0, 30), drop(10, 0, 10)]);
+  assert.ok(near(j.mass, 40) && near(j.x, 2.5));
+});
+
+test('move: only with matching counts; from where it is to its place; staggered; its still form fades in place', () => {
+  const ds = [drop(0, 0, 1), drop(0, 0, 1), drop(0, 0, 1)];
+  const to: [number, number][] = [
+    [10, 0],
+    [20, 0],
+    [30, 0],
+  ];
+  assert.throws(() => move(ds, to.slice(1), 0.5, moving));
+  assert.deepEqual(
+    move(ds, to, 0, moving).map((d) => d.x),
+    [0, 0, 0],
+  );
+  assert.deepEqual(
+    move(ds, to, 1, moving).map((d) => d.x),
+    [10, 20, 30],
+  );
+  const mid = move(ds, to, 0.4, moving, 0.5);
+  assert.ok((mid[0]?.x ?? 0) / 10 > (mid[2]?.x ?? 0) / 30, 'the first leads');
+  const s = move(ds, to, 0.25, still);
+  assert.equal(s.length, 6, 'both forms are there');
+  assert.ok(
+    s.every((d) => d.x === 0 || to.some((p) => p[0] === d.x)),
+    'nothing travels',
+  );
+  assert.ok(
+    near(
+      s.reduce((a, d) => a + d.weight, 0),
+      3,
+    ),
+    'the weight is shared between them',
+  );
+});
+
+test('the verbs: divide and gather keep the mass; lay and soak are where ink enters and leaves', () => {
+  const d = drop(0, 0, 100);
+  const to = spaced(
+    [
+      [
+        [0, 0],
+        [100, 0],
+      ],
+    ],
+    10,
+  );
+  const parts = divide(d, to, 0.6, moving);
+  assert.equal(parts.length, 10);
+  assert.ok(near(totalMass(parts), 100));
+  const back = gather(parts, [0, 0], 1, moving);
+  assert.equal(back.length, 1);
+  assert.ok(near(totalMass(back), 100));
+  assert.ok(near(totalMass(lay(parts, 0)), 0) && near(totalMass(lay(parts, 1)), 100));
+  assert.ok(near(totalMass(soak(parts, 1)), 0));
+  assert.deepEqual(
+    swell([d], () => 1, 0, 0.1, still),
+    [d],
+    'a swell is held when still',
+  );
+  assert.ok(near(totalMass(swell([d], () => 1, 0, 0.1, moving)), 110));
+  assert.deepEqual(turn([drop(1, 0, 1)], [0, 0], Math.PI / 2, still)[0]?.x, 1);
+  assert.ok(near(turn([drop(1, 0, 1)], [0, 0], Math.PI / 2, moving)[0]?.y ?? 0, 1));
+});
+
+test('lock draws one phase to another the short way round', () => {
+  assert.ok(near(lock(0.1, 2 * Math.PI - 0.1, 1), -0.1));
+});
+
+test('the name rule: shrinks to fit, down to 11 px times the text setting, with a margin', () => {
+  const fit = (room: number, named: boolean, text = 1) => fitName({ perPx: 5, room, text, most: 20, named });
+  assert.equal(fit(1000, false).px, 20, 'no larger than its most');
+  assert.equal(fit(70, false).px, 14);
+  assert.ok(fit(70, false).named);
+  assert.ok(!fit(50, false).named, 'below the floor: not named, not a button');
+  assert.ok(!fit(57, false).named && fit(57, true).named, 'inside the margin, it stays as it was');
+  assert.ok(!fit(70, false, 1.5).named, 'a larger text setting raises the floor');
+  assert.equal(fit(10, true).px, FLOOR_PX, 'never set below the floor');
+});
+
+test('the size rule: detail shows by size, with a margin; under a budget the far rungs go first, indicators last', () => {
+  const list = [
+    { name: 'veins', from: 40, rung: 4, cost: 2 },
+    { name: 'stars', from: 10, rung: 5, cost: 1 },
+    { name: 'nail', from: 60, rung: 1, cost: 1 },
+  ];
+  const at30 = detail(list, 30);
+  assert.equal(at30.get('veins'), 0);
+  assert.equal(at30.get('stars'), 1);
+  assert.ok((detail(list, 40).get('veins') ?? 0) > 0 && (detail(list, 40).get('veins') ?? 1) < 1, 'fading across it');
+  const tight = detail(list, 100, { budget: 2 });
+  assert.equal(tight.get('stars'), 0, 'the farthest rung gives way first');
+  assert.equal(tight.get('nail'), 1);
+  const gone = budget(
+    [
+      { id: 'ring', steps: [{ name: 'tick', from: 10, rung: 5, cost: 1 }], indicator: true },
+      { id: 'hand', steps: [{ name: 'nail', from: 10, rung: 1, cost: 1 }], indicator: false },
+    ],
+    1,
+  );
+  assert.deepEqual([...gone], ['hand/nail'], "an indicator's steps go last, whatever its rung");
+});
+
+test('light: the side toward it is lighter, the side away darker, the edge dark', () => {
+  const L = toward({ x: -100, y: 0, depth: 2, radius: 1000, strength: 1, sign: 1 }, 0, 0, 1);
+  const lit = inkLit(normalOf(0.05, 0), L, 1, 0.5).keep; // slope rising to the right: faces left, toward the light
+  const away = inkLit(normalOf(-0.05, 0), L, 1, 0.5).keep;
+  assert.ok(lit > 1 && away < 1 && away < lit);
+  assert.ok(inkLit([0, 0, 1], L, 1, 0).keep < inkLit([0, 0, 1], L, 1, 0.6).keep, 'the edge is darker');
+});
+
+test("light: through thin ink only from behind, and every answer continuous in the light's place", () => {
+  const at = (lx: number, ld: number) =>
+    inkLit(
+      normalOf(0.02, 0.01),
+      toward({ x: lx, y: -40, depth: ld, radius: 1000, strength: 1, sign: 1 }, 0, 0, 1),
+      1,
+      0.2,
+    );
+  assert.equal(at(0, 3).through, 0, 'none from in front');
+  assert.ok(at(0, -1).through > 0.1, 'thin ink glows with the light behind');
+  // continuous: the largest change between neighbouring places of the light shrinks with the step (a switch would not)
+  const worst = (h: number): number => {
+    let w = 0;
+    for (let d = 3; d > -1; d -= h / 200) {
+      const a = at(30, d);
+      const b = at(30, d - h / 200);
+      w = Math.max(w, Math.abs(a.keep - b.keep), Math.abs(a.through - b.through));
+    }
+    for (let x = -300; x < 300; x += h) {
+      const a = at(x, 1);
+      const b = at(x + h, 1);
+      w = Math.max(w, Math.abs(a.keep - b.keep), Math.abs(a.through - b.through));
+    }
+    return w;
+  };
+  const coarse = worst(2);
+  const fine = worst(0.25);
+  assert.ok(fine < coarse / 4 && fine < 0.01, `no step as the light moves (${coarse} at 2 px, ${fine} at 0.25 px)`);
+});
+
+test('light has no edge: its fade is 1 at its centre, 0 at its radius, and continuous between', () => {
+  assert.equal(falloff(0), 1);
+  assert.equal(falloff(1), 0);
+  assert.ok(near(falloff(0.3 - 1e-9), falloff(0.3), 1e-6));
+  for (let u = 0; u < 1; u += 0.01) assert.ok(falloff(u + 0.01) <= falloff(u));
+});
+
+test('one space: a zoom moves its target to the centre; nearer grows more; far ink fades', () => {
+  const zm: Zoom = { target: [100, 100], depth: 1, centre: [200, 150], Z: 3, k: 0 };
+  assert.deepEqual(project(zm, [120, 100], 1), [120, 100], 'no zoom at 0');
+  const z1 = { ...zm, k: 1 };
+  assert.deepEqual(project(z1, [100, 100], 1), [200, 150]);
+  assert.ok(near(scaleAt(z1, 1), 3));
+  assert.ok(scaleAt(z1, 2) > scaleAt(z1, 1) && scaleAt(z1, 0) < scaleAt(z1, 1));
+  assert.equal(cue(0, 0).fade, 0);
+  assert.ok(cue(-2, 0).fade > cue(-1, 0).fade && cue(-1, 0).fade > 0);
+});
+
+test('movers are 0..1; a breath swells in, holds, and empties out', () => {
+  const b = breath({ inMs: 4000, outMs: 6000, holdMs: 1000 });
+  for (let t = -5000; t < 40000; t += 137)
+    for (const m of [b.expansion, b.phase, b.inhale, b.exhale, cycle(3000), span(0, 1000), bell([0, 9000], 2000)]) {
+      const v = m(t);
+      assert.ok(v >= 0 && v <= 1, `${v} at ${t}`);
+    }
+  assert.equal(b.expansion(0), 0);
+  assert.ok(near(b.expansion(4500), 1));
+  assert.equal(b.exhale(3000), 0);
+  assert.ok(near(b.exhale(8000), 0.5));
+  assert.equal(b.count(10999), 0);
+  assert.equal(b.count(11000), 1);
+  assert.equal(bell([1000], 2000)(1000), 1);
+  assert.equal(bell([1000], 2000)(999), 0);
+});
+
+test('a spring overshoots only on a picture, never on an indicator', () => {
+  let pic = 0;
+  let ind = 0;
+  for (let x = 0; x < 3; x += 0.01) {
+    pic = Math.max(pic, spring(x));
+    ind = Math.max(ind, spring(x, { indicator: true }));
+  }
+  assert.ok(pic > 1 && ind <= 1);
+});
+
+test('one number: noise is the same for the same number, channel and time', () => {
+  assert.equal(noise(4127, 'glint', 1234, 500), noise(4127, 'glint', 1234, 500));
+  assert.notEqual(noise(4127, 'glint', 1234, 500), noise(4128, 'glint', 1234, 500));
+});
+
+test("a drop's colour is its material's, warmed and greyed", () => {
+  const p = paletteOf(materials.gilded, false);
+  assert.deepEqual(dropColour(p, 0, 0), p.ink);
+  assert.deepEqual(dropColour(p, 1, 0), p.dot);
+  assert.deepEqual(dropColour(p, 0, 1), p.lost);
+});
