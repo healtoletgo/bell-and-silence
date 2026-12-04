@@ -62,6 +62,7 @@ button.pill { border: 1px solid var(--line); }
 /* drawings */
 canvas { display: block; }
 .hero { width: 100%; aspect-ratio: 2 / 1; border-radius: 18px; margin: 28px 0 8px; }
+.hero.depth { aspect-ratio: 3 / 1; margin-top: 12px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 20px; margin-top: 20px; }
 @media (max-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; gap: 14px; } .hero { aspect-ratio: 1 / 1; } }
 .tile { margin: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -213,6 +214,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><b>Mirror, never decorate.</b> Every change on screen is a change in the app.</li>
     <li><b>Ink is matter; light is what happens.</b> Ink shows what is. Light shows events.</li>
     <li><b>Ink is conserved.</b> Ink enters only when it is laid, and leaves only by drying.</li>
+    <li><b>Ink has depth.</b> Ink runs together only with ink at its own depth. Nearer ink passes in front of farther.</li>
     <li><b>Light has no edge.</b> Every light fades to nothing, and lights add.</li>
     <li><b>Ink stays; light travels.</b> Only light crosses between places or devices.</li>
     <li><b>The medium shows.</b> Light goes point to point to a place, and past every edge for the network.</li>
@@ -224,11 +226,14 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><b>The drawing has no words.</b> An outcome is said in one sentence beside it.</li>
     <li><b>Light, not only hue.</b> States differ by light and weight. Reduced motion keeps every meaning.</li>
   </ol>
+  <canvas class="hero depth" id="depthDemo" role="img" aria-label="Two bodies meet and run together; a far body passes behind them and a near warm light passes in front, merging with neither"></canvas>
+  <p class="small muted">Two bodies in the scene meet and run together. A far one passes behind them and a near light passes in front, and neither merges with them.</p>
   <details class="more"><summary>The principles in full</summary>
   <ol class="principles">
     <li><b>Mirror, never decorate.</b> Every change on screen is a change in what the app is or is doing. When nothing happens, nothing moves but the slow swell that says the app is alive.</li>
     <li><b>Ink is matter; light is what happens.</b> Ink shows the things that are: a strike heard, a device known, a record kept. Light shows events, attention and connection. Light comes out of ink that has warmed; it never stands on its own.</li>
     <li><b>Ink is conserved.</b> Bodies run together and divide, and the ink is always the sum of what made it, so size is earned. Ink enters only when something is laid down, and leaves only by drying or greying. Nothing pops in or blinks out.</li>
+    <li><b>Ink has depth.</b> Depth is part of a body's place, as where it is on the screen is: from far (hills, the moon) through the scene (a stem, the mark's leaves) to near (a light just in front of the eyes). Ink runs together only with ink at its own depth. Things at different depths pass in front of and behind one another without merging, the nearer covering the farther, and a light behind still shows round the edges. Far ink is fainter and softer and moves least; near ink is softer too, as if out of focus, and moves most. Depth is not a kind or a verb.</li>
     <li><b>Light has no edge.</b> Every light falls off to nothing: a radial fade, never a disc or a line. Lights add up where they meet (added by Night, laid over by Day), so many never make a seam.</li>
     <li><b>Ink stays; light travels.</b> Ink never leaves its screen. Whatever crosses between places, or between devices, is light.</li>
     <li><b>The medium shows.</b> Light travels point to point to anything that has a place: a body on this screen, or the other device in the room (sound, toward the nearest edge). For what has no place, the network, it leaves past every edge and comes in from every edge.</li>
@@ -252,7 +257,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
       <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:ink" role="img" aria-label="Two bodies of ink meet, bridge and run together, then part" style="aspect-ratio:2/1"></canvas></div>
       <p>Matter with mass. Bodies near each other run together like mercury.</p>
       <details class="more"><summary>More</summary>
-      <p>A <b>body</b> of matter. It has a place, a <b>mass</b> (its area: a body of mass q is √q across, as a radius), a <b>weight</b> (how solid it is: faint while expected, full when known), a <b>warmth</b> (from the theme's ink to the material's gold, and the light it gives off), and <b>grey</b> (how far it has gone to the muted colour).</p>
+      <p>A <b>body</b> of matter. It has a place (where it is, and its <b>depth</b>: how near), a <b>mass</b> (its area: a body of mass q is √q across, as a radius), a <b>weight</b> (how solid it is: faint while expected, full when known), a <b>warmth</b> (from the theme's ink to the material's gold, and the light it gives off), and <b>grey</b> (how far it has gone to the muted colour).</p>
       <p class="small muted">Drawn as one field: every body adds q / d² at each point, and the point is ink where the sum passes 1 (softly, from 0.8 to 1.25). So bodies near each other bridge and merge like mercury, and nothing is drawn over anything else. A stroke is ink too: a row of small bodies along a path.</p>
       </details>
     </article>
@@ -463,7 +468,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
       <tr><td><b>The sun and moon answering a bell</b><br><span class="small muted">scenes/circle.ts <code>drawBody</code>; mountains, ocean, earth, space</span></td>
         <td>A bell has struck; its sound goes out into the room.</td>
         <td><b>send, by sound</b>: a wave out of a body, with no other device to reach. The sun or moon is the body.</td>
-        <td>The same rings written five times with different numbers: circle 4200 ms at 0.55, space 5200 at 0.5, earth 5200 at 0.6, ocean 4000 at 0.28, mountains 4200 with ramp ×8. Stroked arcs, so they have an edge (principle 4). <b>A likely bug:</b> player.ts:539 forgets a strike after 4200 ms, so the 5200 ms rings in space and earth are cut off while still faintly visible.</td></tr>
+        <td>The same rings written five times with different numbers: circle 4200 ms at 0.55, space 5200 at 0.5, earth 5200 at 0.6, ocean 4000 at 0.28, mountains 4200 with ramp ×8. Stroked arcs, so they have an edge (principle 5). <b>A likely bug:</b> player.ts:539 forgets a strike after 4200 ms, so the 5200 ms rings in space and earth are cut off while still faintly visible.</td></tr>
       <tr><td><b>Stars</b><br><span class="small muted">scenes/stars.ts (a real catalogue)</span></td>
         <td>The sky as it is now, slowly turning.</td>
         <td><b>Light</b> at depth. Parallax is a property of place (each layer drifts at its own rate: 0.004, 0.0024, 0.0012, 0.0005), not a verb. Twinkling is a local <b>glint</b>: not shared, so it needs no seed.</td>
@@ -522,7 +527,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   <details class="more"><summary>More</summary>
   <p>The mark (src/mark.ts: two leaves and the gilded sun above them, in a 100 × 72 box) is the favicon, every app icon, Home's header (30 × 22 px),
   the practice glyph and the centre of the QR code. In the ink language its parts already have their kinds: the sun is a body of gold ink that gives
-  light; each leaf is field ink too, a row of bodies along its midrib (the leaf form, below), so it has mass, takes the theme's ink and merges like any body. So it can do what bodies do, and only that. Each behaviour below is one of the states of
+  light; each leaf is field ink too, a row of bodies along its midrib (the leaf form, below), so it has mass, takes the theme's ink and merges like any body at its depth. The two leaves and the sun are at three depths, the outer leaf nearest and the sun behind, so they overlap and never run together, and the sun's light shows round the leaves' edges. So it can do what bodies do, and only that. Each behaviour below is one of the states of
   section 4 at the mark's scale, with no new verb. The sun is a full body: it can gather, divide, swell, bloom, send and receive (by sound and by network), wait curious, be glad, entrain and glint, grey and dry, and settle. Day and Night side by side, gentle, at the mark's scale, with the mark at Home's header size (30 × 22 px) beneath; the bar's material applies (Gilded glow is the brand's own colours).</p>
   <p><b>What reads at 30 × 22 px.</b> The sun is about 3 px across there. Light reads (a bloom, a wave, a ring, grey); shape does not (a swell, a reach, the attention, glints, a stroke). So the header uses launch, a bell's bloom and wave, a strike's flash, a network ring faintly, the glad bloom of an answer, and grey. Curiosity, entrain, glints, parting and listening belong on larger surfaces: Devices, the join, the launch at full size.</p>
   <h3>Where it would live</h3>
@@ -542,6 +547,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   <div class="tiles" id="plantTiles"></div>
   <details class="more"><summary>More</summary>
   <p>The leaves open a small family: the parts of a plant, said in ink. Each is a <b>form</b>, a way of arranging bodies, not a new kind or verb. A leaf is a row of bodies along a midrib, with widths that follow its profile. Growth uses the verbs the language has. A stem is <b>laid</b> upward from its tip. A bud is the stem's end thickening: ink <b>laid</b> at the tip. A leaf grows out of a node, lengthening and widening from its base, and opens by <b>divide</b> along a curl (<b>unfurl</b>). Petals grow out of the bud at the stem's end, and <b>warm</b>. Wilting is <b>grey</b>, then <b>dry</b>: the petals fall away. Going to seed is the heart swelling where the flower was, ink laid where it grows. Nothing in a plant converges from around it, so a plant never uses <b>gather</b>.</p>
+  <p><b>Depth.</b> A part that grows out of another is at its depth and runs into it: the bud into the stem's end. Parts that only touch are at their own depths: the outer leaf a little in front of the stem and the inner a little behind, each petal in front of the last, and the heart in front of them all. So leaves and petals cross the stem and one another without melting into them.</p>
   <p><b>How a leaf opens.</b> The bud is the young leaves themselves: each rolled round its midrib and coiled along its length, one inside the other, growing where they will open. The outer leaf opens first, still growing. It peels away from the stem at its base. Its blade unrolls sideways, so it widens before it lies flat. The tip stays curled longest. Two springs drive it: one for the roll's release, one for the swing away from the stem. With reduced motion, the bud fades as the open form fades in.</p>
   <p><b>Which real plants.</b> The rolled bud is convolute vernation, as in hostas and cannas: each leaf rolled round its midrib, the inner inside the outer, both rolled the same way. The tip that uncurls last is the fern's fiddlehead. Beech and hornbeam fold their leaves like a fan instead of rolling them; that would read as pleats, which a flat field cannot show. The flower's twisted bud is contorted petals, as in periwinkle and hibiscus.</p>
   </details>
@@ -568,7 +574,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
       <tr><td><b>Moon</b></td><td>The same place by night: ink with a given outline (its phase, from the date: a terminator, which a row of bodies cannot draw), cooler, unwarmed. Its light is a halo.</td><td>Across its arc with the clock; its phase changes by the day, not in the practice.</td><td>Two path fills and one light</td></tr>
       <tr><td><b>Stars</b></td><td>Lights whose ink is too far to see (the catalogue's places). Twinkling is glint.</td><td>Out as the sky darkens; glints from the seed. In the app each layer drifts at its own rate: parallax, a property of place.</td><td>One cached layer, drawn once; six glints</td></tr>
       <tr><td><b>Cloud</b></td><td>Faint ink: a few bodies that gather and divide as they drift, conserved; laid at the start of a day and dried at its end.</td><td>With the wind, slowly, which nothing in the practice measures (below).</td><td>The field, five bodies, in a square round them (64 cells)</td></tr>
-      <tr><td><b>Hills</b></td><td>Ink with a given outline, three layers that do not merge, the far one fainter. With the moon, the only ink whose outline is given (below).</td><td>They swell with the person's breath, the near hill most, the far least (as hills.ts does).</td><td>Three path fills</td></tr>
+      <tr><td><b>Hills</b></td><td>Ink with a given outline, three depths that do not merge, the far one fainter. With the moon, the only ink whose outline is given (below).</td><td>They swell with the person's breath, the near hill most, the far least (as hills.ts does).</td><td>Three path fills</td></tr>
       <tr><td><b>Sun's path</b></td><td>A row of faint bodies, laid ahead: where the sun will be (lay, faint: expected).</td><td>Still; the sun moves along it.</td><td>One path of 24 dots</td></tr>
     </tbody>
   </table></div>
@@ -591,6 +597,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
     <li><b>Curiosity.</b> Attention is light inside ink that has not warmed, which bends principle 2. <b>glad</b> and the review's <b>perk</b> are two names for one sentence; pick one. The review's look, sniff, tilt and hop are second words for lean. (orin)</li>
     <li><b>Laid or divided dots.</b> A stroke's dots are laid by the listener and divided by the sender: decided by who knows the event. Check it. (orin)</li>
     <li><b>The landscape.</b> Stars as lights whose ink is too far to see bend principle 2. Clouds are laid with no event behind them. The sky's ground colour follows the clock: a parameter, or a second job? Hills and the moon keep a given outline: a second form of ink, or a cheap rendering where nothing merges? Shooting stars and the stars' drift are decoration. (orin)</li>
+    <li><b>Depth.</b> Depth is part of a body's place, not a kind or a verb (principle 4). Is a number for depth right, or a few named depths (far, scene, near)? Is <b>band</b> a word, or only the renderer's (ink at one depth, summed alone)? Do two joined devices share one depth, so their bodies can run together across the room? Far ink fades toward the ground; should it also cool? The landscape paints back to front already (sky, moon, sun, cloud, hills far to near) and has no near light, since nothing real hovers there. (orin)</li>
     <li><b>Devices.</b> Should this device's light on Devices be the mark's sun? (Shawn)</li>
     <li><b>Holes.</b> No verb for a measured amount (a file 40 % sent). A bloom of shade is unused. No state for a long local job with no one to wait for.</li>
     <li><b>Review.</b> Nothing here is built in the app. It needs orin's review first, and section 9's unification needs orin and Shawn.</li>
@@ -736,39 +743,56 @@ function bufs(n) {
       img: fCtx.createImageData(n, n), halo: fCtx.createImageData(n, n) };
     FB.set(n, b);
   } else for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].fill(0);
+  b.box = [n, -1, n, -1];
   return b;
 }
 const gridFor = (S) => Math.max(90, Math.min(170, Math.round(S / 2.1)));
-/** a body of ink: mass q = r², weight (faint..full), warmth (ink..gold, and its light), grey */
+/** a body of ink: mass q = r², weight (faint..full), warmth (ink..gold, and its light), grey, and z, its depth (a part of its place) */
 function body(ink, x, y, r, o = {}) {
   const { warm = 0, weight = 1, grey = 0, flash = 0 } = o;
   let c = o.c ?? mix(ink.ink, ink.dot, warm);
   if (flash) c = mix(c, ink.glow, flash);
   if (grey) c = mix(c, ink.lost, grey);
-  return { x, y, q: Math.max(0, r) ** 2, c, a: weight, w: warm * (1 - grey) * weight };
+  return { x, y, z: o.z, q: Math.max(0, r) ** 2, c, a: weight, w: warm * (1 - grey) * weight };
 }
-/** every body adds q / d²; ink where the sum passes 1, coloured by each body's share; a fringe of light where it is warm */
+/**
+ * depth. z is part of a body's place: 0 is the scene, positive farther, negative nearer. Ink sums only with ink at its own depth
+ * (a band), and bands are drawn back to front, so things at different depths pass in front of one another without merging.
+ * Cues: past z = far, ink fades toward the ground; edges soften with distance from the scene, more for near ink (out of focus).
+ */
+const DEPTH = { far: 1, fade: 0.35, softFar: 0.05, softNear: 0.35 };
+function depthCue(z) {
+  if (!z) return null;
+  const fa = z > DEPTH.far ? 1 - Math.exp(-(z - DEPTH.far) * DEPTH.fade) : 0;
+  const soft = z > DEPTH.far ? (z - DEPTH.far) * DEPTH.softFar : z < 0 ? -z * DEPTH.softNear : 0;
+  return fa || soft ? { fa, lo: 0.8 - 0.5 * soft, hi: 1.25 + soft } : null;
+}
+/** every body adds q / d²; ink where the sum passes 1, coloured by each body's share; a fringe of light where it is warm. One depth. */
 function field(g, src, x0, y0, size, n, ink, alpha = 1, base = null) {
   const live = src.filter((s) => s && s.q > 0.01 && s.a > 0.002);
   if ((!live.length && !base) || alpha <= 0.002) return;
   const b = bufs(n);
   if (base) for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].set(base[k]);
+  if (base) b.box = [...base.box];
   const warmAny = Math.max(base ? base.warm : 0, accumulate(b, live, x0, y0, size / n, n));
   fieldDraw(g, b, x0, y0, size, n, ink, alpha, warmAny);
 }
-/** bodies that do not move (the mark's leaves at rest), summed once into their own buffers; field() starts from them */
-function fieldLayer(src, x0, y0, size, n) {
-  const N = n * n, b = { F: new Float32Array(N), R: new Float32Array(N), G: new Float32Array(N), B: new Float32Array(N), A: new Float32Array(N), W: new Float32Array(N) };
+/** bodies that do not move (the mark's leaves at rest), summed once into their own buffers; a band starts from them */
+function fieldLayer(src, x0, y0, size, n, z = 0) {
+  const N = n * n, b = { z, box: [n, -1, n, -1], F: new Float32Array(N), R: new Float32Array(N), G: new Float32Array(N), B: new Float32Array(N), A: new Float32Array(N), W: new Float32Array(N) };
   b.warm = accumulate(b, src.filter((s) => s && s.q > 0.01 && s.a > 0.002), x0, y0, size / n, n);
   return b;
 }
+/** adds each body's field into b; b.box grows to the cells it touched ([gx0, gx1, gy0, gy1]), so a small band draws only its own area */
 function accumulate(b, live, x0, y0, cell, n) {
-  const { F, R, G, B, A, W } = b, e2 = cell * cell * 0.25;
+  const { F, R, G, B, A, W } = b, e2 = cell * cell * 0.25, bx = b.box;
   let warmAny = 0;
   for (const s of live) {
     const cut = Math.sqrt(s.q / (s.cutAt ?? 0.004)), k = s.q / (cut * cut); // a row of small bodies (a form) is cut nearer: its neighbours carry the far field
     const gx0 = Math.max(0, Math.floor((s.x - cut - x0) / cell)), gx1 = Math.min(n - 1, Math.ceil((s.x + cut - x0) / cell));
     const gy0 = Math.max(0, Math.floor((s.y - cut - y0) / cell)), gy1 = Math.min(n - 1, Math.ceil((s.y + cut - y0) / cell));
+    if (gx1 < gx0 || gy1 < gy0) continue;
+    if (gx0 < bx[0]) bx[0] = gx0; if (gx1 > bx[1]) bx[1] = gx1; if (gy0 < bx[2]) bx[2] = gy0; if (gy1 > bx[3]) bx[3] = gy1;
     const w = s.w || 0;
     if (w > warmAny) warmAny = w;
     // read once: bodies come in more than one shape, and the inner loop should not look them up per cell
@@ -786,35 +810,72 @@ function accumulate(b, live, x0, y0, cell, n) {
   }
   return warmAny;
 }
-function fieldDraw(g, b, x0, y0, size, n, ink, alpha, warmAny) {
+function fieldDraw(g, b, x0, y0, size, n, ink, alpha, warmAny, z = 0, keep = null) {
   const { F, R, G, B, A, W } = b;
-  const off = offFor(g.canvas, n);
+  // the band's own area, a cell wider each way so smoothing has its empty edge
+  const bx0 = Math.max(0, b.box[0] - 1), bx1 = Math.min(n - 1, b.box[1] + 1), by0 = Math.max(0, b.box[2] - 1), by1 = Math.min(n - 1, b.box[3] + 1);
+  if (bx1 < bx0 || by1 < by0) return;
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, cell = size / n, dx0 = x0 + bx0 * cell, dy0 = y0 + by0 * cell;
+  const off = offFor(g.canvas, n), cue = depthCue(z);
   g.save();
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   if (warmAny > 0.01) {
     const hp = b.halo.data, gc = ink.glow;
-    for (let i = 0; i < n * n; i++) {
+    for (let gy = by0; gy <= by1; gy++) for (let i = gy * n + bx0, e = gy * n + bx1; i <= e; i++) {
       const f = F[i], j = i * 4;
       hp[j] = gc[0]; hp[j + 1] = gc[1]; hp[j + 2] = gc[2];
       hp[j + 3] = f > 0.12 ? 255 * clamp((f - 0.12) / 0.88) ** 0.6 * (W[i] / f) : 0;
     }
-    off.halo.g.putImageData(b.halo, 0, 0);
+    off.halo.g.putImageData(b.halo, 0, 0, bx0, by0, bw, bh);
     g.globalAlpha = Math.min(0.9, ink.glowA * 1.2) * alpha;
     g.globalCompositeOperation = ink.add ? 'lighter' : 'source-over';
-    g.drawImage(off.halo.c, x0, y0, size, size);
+    g.drawImage(off.halo.c, bx0, by0, bw, bh, dx0, dy0, bw * cell, bh * cell);
     g.globalCompositeOperation = 'source-over';
   }
-  const px = b.img.data;
-  for (let i = 0; i < n * n; i++) {
+  const px = b.img.data, lo = cue ? cue.lo : 0.8, hi = cue ? cue.hi : 1.25, fa = cue ? cue.fa : 0, gr = ink.ground;
+  for (let gy = by0; gy <= by1; gy++) for (let i = gy * n + bx0, e = gy * n + bx1; i <= e; i++) {
     const f = F[i], j = i * 4;
-    if (f < 0.8) { px[j + 3] = 0; continue; }
+    if (f < lo) { px[j + 3] = 0; continue; }
     px[j] = R[i] / f; px[j + 1] = G[i] / f; px[j + 2] = B[i] / f;
-    px[j + 3] = 255 * smooth(0.8, 1.25, f) * Math.min(1, A[i] / f);
+    if (fa) { px[j] += (gr[0] - px[j]) * fa; px[j + 1] += (gr[1] - px[j + 1]) * fa; px[j + 2] += (gr[2] - px[j + 2]) * fa; }
+    px[j + 3] = 255 * smooth(lo, hi, f) * Math.min(1, A[i] / f);
   }
-  off.ink.g.putImageData(b.img, 0, 0);
+  // a band that does not change (the mark's resting leaves) keeps its finished image, and later frames only draw it
+  let dst = off.ink.c;
+  if (keep) { dst = keep.c = document.createElement('canvas'); dst.width = dst.height = n; keep.cbox = [bx0, by0, bw, bh]; }
+  dst.getContext('2d').putImageData(b.img, 0, 0, bx0, by0, bw, bh);
   g.globalAlpha = alpha;
-  g.drawImage(off.ink.c, x0, y0, size, size);
+  g.drawImage(dst, bx0, by0, bw, bh, dx0, dy0, bw * cell, bh * cell);
   g.restore();
+}
+/**
+ * the ink of a scene, by depth: bodies grouped by z into bands, each summed alone and drawn back to front, with lights drawn
+ * at their own depth (a light with a z is drawn under the ink of that depth). bases: still bands summed once (fieldLayer).
+ */
+function fieldDepth(g, src, x0, y0, size, n, ink, alpha, bases, under, over, box) {
+  const bands = new Map(), band = (z) => { if (!bands.has(z)) bands.set(z, { z, live: [], base: null }); return bands.get(z); };
+  for (const s of src) if (s && s.q > 0.01 && s.a > 0.002) band(s.z ?? 0).live.push(s);
+  for (const b of bases || []) band(b.z).base = b;
+  const items = [];
+  for (const l of under || []) if (l) items.push({ z: l.z, k: 0, l });
+  for (const b of bands.values()) items.push({ z: b.z, k: 1, b });
+  for (const l of over || []) if (l) items.push({ z: l.z, k: 2, l });
+  items.sort((p, q) => q.z - p.z || p.k - q.k);
+  const cell = size / n;
+  for (const it of items) {
+    if (it.k !== 1) { lightOf(g, it.l, ink, box); continue; }
+    const { live, base, z } = it.b;
+    if (alpha <= 0.002 || (!live.length && !base)) continue;
+    if (base && !live.length && base.c) { // a still band, already drawn once: only its image
+      const [bx0, by0, bw, bh] = base.cbox;
+      g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(base.c, bx0, by0, bw, bh, x0 + bx0 * cell, y0 + by0 * cell, bw * cell, bh * cell); g.restore(); continue;
+    }
+    const b = bufs(n);
+    if (base) { for (const k of ['F', 'R', 'G', 'B', 'A', 'W']) b[k].set(base[k]); b.box = [...base.box]; }
+    const warmAny = Math.max(base ? base.warm : 0, accumulate(b, live, x0, y0, cell, n));
+    fieldDraw(g, b, x0, y0, size, n, ink, alpha, warmAny, z, base && !live.length && warmAny <= 0.01 ? base : null);
+  }
 }
 
 /** the stroke: the ensō's brush, ported from enso.ts by way of the review; U the size it was written for */
@@ -925,15 +986,15 @@ function paint(g, box, ink, sc) {
   g.fillStyle = rgba(ink.ground, 1); g.fillRect(box.x, box.y, box.w, box.h);
   for (const r of sc.rows || []) { g.strokeStyle = rgba(ink.lost, 0.35 * r.a); g.lineWidth = 1; g.beginPath(); g.moveTo(r.x0, r.y); g.lineTo(r.x1, r.y); g.stroke(); }
   for (const l of sc.shade || []) lightOf(g, l, ink, box);
-  for (const l of sc.under || []) lightOf(g, l, ink, box);
+  for (const l of sc.under || []) if (l && l.z === undefined) lightOf(g, l, ink, box); // lights with no depth: behind everything
   for (const s of sc.strokes || []) brush(g, s.cx, s.cy, s.R, s.U, s.head, s.trail, s.c, s.a, s.t, s.stir ?? 0.1, s.warm ?? 0, s.rm);
-  if ((sc.ink && sc.ink.length) || sc.inkBase) {
-    // inkBase (x0, y0, size, n): bodies that do not move, summed once for this grid (field() starts from them)
-    const S = Math.max(box.w, box.h), x0 = box.x + (box.w - S) / 2, y0 = box.y + (box.h - S) / 2, n = gridFor(S);
-    field(g, sc.ink || [], x0, y0, S, n, ink, sc.inkA ?? 1, sc.inkBase ? sc.inkBase(x0, y0, S, n) : null);
-  }
-  for (const f of sc.draw || []) f(g);
-  for (const l of sc.light || []) lightOf(g, l, ink, box);
+  // the ink by depth, with the lights at theirs. inkBase (x0, y0, size, n): still bands, summed once for this grid
+  const S = Math.max(box.w, box.h), x0 = box.x + (box.w - S) / 2, y0 = box.y + (box.h - S) / 2, n = gridFor(S);
+  const bases = sc.inkBase ? sc.inkBase(x0, y0, S, n) : null, draws = sc.draw || [];
+  const ahead = (sc.light || []).filter((l) => l && l.z !== undefined), last = (sc.light || []).filter((l) => l && l.z === undefined);
+  fieldDepth(g, sc.ink || [], x0, y0, S, n, ink, sc.inkA ?? 1, bases, (sc.under || []).filter((l) => l && l.z !== undefined), ahead, box);
+  for (const f of draws) f(g);
+  for (const l of last) lightOf(g, l, ink, box);
   g.restore();
 }
 const whole = (w, h) => ({ x: 0, y: 0, w, h });
@@ -1563,6 +1624,27 @@ function heroScene(g, w, h, t, T, ink, rm) {
   paint(g, whole(w, h), ink, { under: [litLight(cx, cy, 2 * r0, k * (rm ? fade : m), b)], ink: src });
 }
 
+const depthRidge = new Map();
+/** depth: far hills (z 3), a body passing behind (z 1.5), two in the scene that meet and run together (z 0), a near warm light passing in front (z −0.8) */
+function depthScene(g, w, h, t, T, ink, rm) {
+  const S = Math.min(w, h), y = h * 0.56, src = [];
+  // far: hills, still (summed once, as the mark's resting leaves are); fainter and softer for their distance
+  const ridge = () => midrib(-w * 0.05, h, 0, w * 1.1, 48, (s) => h * (0.52 + 0.08 * Math.sin(s * 9 + 1) + 0.05 * Math.sin(s * 23)), () => 0, { c: ink.ink, z: 3 });
+  const inkBase = (x0, y0, S, n) => {
+    const key = `${w}x${h},${n},${ink.ink},${ink.ground}`;
+    if (!depthRidge.has(key)) { if (depthRidge.size > 8) depthRidge.clear(); depthRidge.set(key, [fieldLayer(ridge(), x0, y0, S, n, 3)]); }
+    return depthRidge.get(key);
+  };
+  // the scene: two bodies meet, run together, and part (gather, divide); one band, so they merge
+  const m = rm ? 1 : easeIO((t - 600) / 2200) * (1 - easeIO((t - 5400) / 2200)), r = S * 0.12, d = w * 0.2 * (1 - m) + r * 0.2;
+  src.push(body(ink, w / 2 - d, y, r, { warm: 0.3 }), body(ink, w / 2 + d, y, r, { warm: 0.3 }));
+  // behind, slow: it passes behind the pair; in front, fast: a warm light passes before them. Neither merges with them
+  const u = rm ? 0.5 : t / 9000;
+  src.push({ ...body(ink, w * (-0.1 + 1.2 * u), y - S * 0.12, S * 0.16, { c: mix(ink.ink, ink.lost, 0.4), z: 1.5 }), cutAt: 0.05 }); // alone at its depth: its far field meets nothing, so it is cut near
+  const nx = w * (1.15 - 1.3 * u), ny = y + S * 0.14, nr = S * 0.15;
+  src.push({ ...body(ink, nx, ny, nr, { warm: 1, z: -0.8 }), cutAt: 0.05 });
+  paint(g, whole(w, h), ink, { under: [{ ...litLight(nx, ny, nr, 0.9), z: -0.8 }], ink: src, inkBase });
+}
 
 // ================================================================ plant forms: a form is a row of bodies along a midrib, and unfurl is divide along a curl
 /** the numbers of unfurl, in one place. Two springs: the roll's release (each point of the blade by its own, base first, tip last)
@@ -1591,7 +1673,7 @@ function midrib(x, y, th, len, n, prof, turn, o) {
     x += Math.cos(a) * ds; y += Math.sin(a) * ds;
     if (o.upto !== undefined && s > o.upto) continue;
     const q = (Math.max(0, prof(s)) * ds) / Math.PI;
-    out.push({ x: cx, y: cy, q: q * ROW_Q, cutAt: 0.03, c: typeof o.c === 'function' ? o.c(s) : o.c, a: typeof o.a === 'function' ? o.a(s) : o.a ?? 1, w: o.w ?? 0 });
+    out.push({ x: cx, y: cy, z: o.z, q: q * ROW_Q, cutAt: 0.03, c: typeof o.c === 'function' ? o.c(s) : o.c, a: typeof o.a === 'function' ? o.a(s) : o.a ?? 1, w: o.w ?? 0 });
   }
   return out;
 }
@@ -1620,7 +1702,9 @@ const STEM_PROF = (wd) => (s) => wd * (1 - 0.55 * s);
 
 // ================================================================ the mark (src/mark.ts), alive: its sun a body of gold ink, its leaves field ink along their midribs
 // the leaves, in the mark's units (src/mark.ts's two lenses): base, heading, length and which way each curls
-const MARK_LEAVES = [{ x: 47, y: 68, th: Math.atan2(-46, -41), len: Math.hypot(41, 46), side: 1, c: 'leafL' }, { x: 53, y: 68, th: Math.atan2(-46, 41), len: Math.hypot(41, 46), side: -1, c: 'leafR' }];
+// and each its depth: the left leaf is the outer one of the bud, so a little in front; the sun hangs behind them both
+const MARK_LEAVES = [{ x: 47, y: 68, th: Math.atan2(-46, -41), len: Math.hypot(41, 46), side: 1, c: 'leafL', z: -0.05 }, { x: 53, y: 68, th: Math.atan2(-46, 41), len: Math.hypot(41, 46), side: -1, c: 'leafR', z: 0.05 }];
+const MARK_SUN_Z = 0.5;
 const MARK_LEAF_N = 24;
 /** the mark in a w × h box: o = { sunR, sunW (weight), grey, leafA, leafGrey, leaves: [bodies, in place of the resting leaves], ink: [extra bodies], under, light, strokes, sun: false } */
 function markGeom(w, h) {
@@ -1634,27 +1718,29 @@ function markLeaves(M, ink, ts = [Infinity, Infinity], o = {}) {
   const out = [];
   MARK_LEAVES.forEach((L, i) => {
     const [x, y] = M.P(L.x, L.y), len = L.len * M.k, c = mix(ink[L.c], ink.lost, o.grey ?? 0);
-    out.push(...unfurl(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1, grow: o.grow }));
+    out.push(...unfurl(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1, grow: o.grow, z: L.z }));
   });
   return out;
 }
 const mlRest = new Map();
 function markPaint(g, w, h, ink, M, o) {
-  const src = [...(o.leaves || []), ...(o.ink || [])];
+  // depth: what is not a leaf (the sun, what gathers into it or leaves it, and its light) is at the sun's
+  const atSun = (x) => (x && x.z === undefined ? { ...x, z: MARK_SUN_Z } : x);
+  const src = [...(o.leaves || []), ...(o.ink || []).map(atSun)];
   let inkBase = null;
   if (!o.leaves) {
     // the leaves at rest: their bodies do not move, so the field they make is summed once per box and colour, and reused
     const cl = mix(ink.leafL, ink.lost, o.leafGrey ?? 0), cr = mix(ink.leafR, ink.lost, o.leafGrey ?? 0), a = o.leafA ?? 1;
-    const rest = () => markLeaves(M, { leafL: cl, leafR: cr, lost: cl }, [1, 1], { a });
+    const rest = () => markLeaves(M, { leafL: cl, leafR: cr, lost: cl, ink: ink.ink }, OPEN, { a });
     if (o.leafGrey || (o.leafA ?? 1) !== 1) src.push(...rest()); // changing (drying): summed each frame
     else inkBase = (x0, y0, S, n) => {
-      const key = `${w}x${h},${n},${cl},${cr}`;
-      if (!mlRest.has(key)) { if (mlRest.size > 48) mlRest.clear(); mlRest.set(key, fieldLayer(rest(), x0, y0, S, n)); }
+      const key = `${w}x${h},${n},${cl},${cr},${ink.ground}`;
+      if (!mlRest.has(key)) { if (mlRest.size > 48) mlRest.clear(); const r = rest(); mlRest.set(key, MARK_LEAVES.map((L) => fieldLayer(r.filter((b) => b.z === L.z), x0, y0, S, n, L.z))); }
       return mlRest.get(key);
     };
   }
-  if (o.sun !== false) src.push(body(ink, M.sx, M.sy, M.sr * (o.sunR ?? 1), { c: ink.sun, warm: 1, weight: o.sunW ?? 1, grey: o.grey ?? 0 }));
-  paint(g, whole(w, h), ink, { under: o.under || [], strokes: o.strokes || [], ink: src, inkBase, light: o.light || [], draw: o.draw || [] });
+  if (o.sun !== false) src.push(body(ink, M.sx, M.sy, M.sr * (o.sunR ?? 1), { c: ink.sun, warm: 1, weight: o.sunW ?? 1, grey: o.grey ?? 0, z: MARK_SUN_Z }));
+  paint(g, whole(w, h), ink, { under: (o.under || []).map(atSun), strokes: o.strokes || [], ink: src, inkBase, light: o.light || [], draw: o.draw || [] });
 }
 // the sun waiting, curious: from 0.4 s; the other side sends at 6.4 s; its answer lands at 7.4 s
 const MARK_LISTEN = { ch: 11, start: 0, done: 1300, land: 1600, toward: Math.PI };
@@ -1760,10 +1846,11 @@ const SOIL = 0.86;
 function plantStem(w, h, U, ink, len, o = {}) {
   return midrib(w / 2, h * SOIL, -Math.PI / 2, len * U, 44, STEM_PROF(U * 0.02), (s) => 0.45 * Math.sin(s * 5 - 1), { c: ink.leafL, a: o.a ?? 1, upto: o.upto });
 }
-/** a pair of forms opening from one bud at (x, y): ts = [outer, inner], ms since each began (0: the bud; Infinity: open) */
+/** a pair of forms opening from one bud at (x, y): ts = [outer, inner], ms since each began (0: the bud; Infinity: open).
+ *  The outer is a little in front of the stem and the inner a little behind it, so they cross it, and each other, without merging */
 function plantPair(x, y, len, prof, ts, spread, o) {
   const up = -Math.PI / 2;
-  return [...unfurl(x, y, up, up - spread, len, 20, prof(len), 1, ts[0], { ...o, c: o.cl, turns: 1.6 }), ...unfurl(x, y, up, up + spread, len, 20, prof(len), 1, ts[1], { ...o, c: o.cr, turns: 2.6 })];
+  return [...unfurl(x, y, up, up - spread, len, 20, prof(len), 1, ts[0], { ...o, c: o.cl, turns: 1.6, z: -0.05 }), ...unfurl(x, y, up, up + spread, len, 20, prof(len), 1, ts[1], { ...o, c: o.cr, turns: 2.6, z: 0.05 })];
 }
 const soilRow = (w, h) => [{ x0: 0, x1: w, y: h * SOIL, a: 1 }];
 /** each part's own time: the outer first, each next one gap ms later */
@@ -1818,14 +1905,14 @@ const PLANT_FORMS = [
       const ts = starts(t - 1100, 5, PLANT.stagger), f = smooth(800, 1500, t);
       for (let i = 0; i < 5; i++) {
         // twisted in the bud (each petal turned 0.9 rad round the heart, as contorted petals are), untwisting as it opens
-        // a drying petal falls away (drop: how far it has fallen)
-        const a = -Math.PI / 2 + (i * TAU) / 5, r0 = U * 0.035, part = (tt, wt, gr, drop = 0) => unfurl(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 + drop, a + 0.9, a, len, 14, PETAL_PROF(len), 1, tt, { c, dark: ink.ink, w: k * (1 - grey), a: wt, grow: gr });
+        // a drying petal falls away (drop: how far it has fallen). Each petal has its own depth, each overlapping the next, in front of the stem
+        const a = -Math.PI / 2 + (i * TAU) / 5, r0 = U * 0.035, part = (tt, wt, gr, drop = 0) => unfurl(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 + drop, a + 0.9, a, len, 14, PETAL_PROF(len), 1, tt, { c, dark: ink.ink, w: k * (1 - grey), a: wt, grow: gr, z: -0.04 * (i + 1) });
         if (rm) src.push(...part(0, lay * (1 - f) * (1 - dry), 0.4), ...part(Infinity, f * (1 - dry), 1));
         else src.push(...part(ts[i], 1 - dry, grown(t - 200), dry * U * (0.06 + 0.03 * (i % 3))));
       }
       // the heart (the ovary): small while the flower is open; going to seed, it swells where the flower was, ink laid where it grows
       const hr = U * 0.022, hc = mix(ink.leafL, ink.ink, 0.5), sw = rm ? smooth(7300, 8000, t) : ease((t - 6400) / 2000);
-      src.push(body(ink, cx, cy, hr * grown(t - 200, 1200) * (1 + 0.9 * sw), { c: hc }));
+      src.push(body(ink, cx, cy, hr * grown(t - 200, 1200) * (1 + 0.9 * sw), { c: hc, z: -0.3 })); // the heart, in front of its petals
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), under: [litLight(cx, cy, len * 0.6, k * (1 - grey) * (1 - dry)), bloomLight(cx, cy, len * 0.5, len * 1.6, (t - 2800) / 1100, rm, 0.7)], ink: src });
     } },
 ];
@@ -1889,6 +1976,7 @@ function drawDemo(d, T) {
 }
 
 addDemo(document.getElementById('hero'), { L: 10000, noRest: true, draw: heroScene });
+addDemo(document.getElementById('depthDemo'), { L: 9000, draw: depthScene });
 for (const cv of document.querySelectorAll('[data-demo^="mat:"]')) addDemo(cv, MAT_DEMOS[cv.dataset.demo]);
 {
   const box = document.getElementById('matCards');
