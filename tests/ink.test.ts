@@ -587,3 +587,24 @@ test('the mesh path: a close run of drops is drawn as its strip, which matches t
   assert.ok(worst < 0.02, `worst ${worst}`);
   assert.ok(jump < 0.05, `largest step ${jump}`);
 });
+
+test('a thing keeps its strips while its drops do not change, and never a stale one', async () => {
+  const { keptStrips } = await import('../src/ink/field.ts');
+  const key = {};
+  const laid = (dy: number, w = 1) =>
+    stroke(
+      [
+        [0, dy],
+        [60, dy],
+      ],
+      () => 3,
+      { weight: w },
+    );
+  const a = keptStrips(key, laid(0));
+  assert.equal(keptStrips(key, laid(0)), a, 'the same drops in a new array: kept');
+  assert.notEqual(keptStrips(key, laid(0.001)), a, 'moved');
+  assert.notEqual(keptStrips(key, laid(0, 0.9)), keptStrips(key, laid(0)), 'a value changed');
+  const more = laid(0);
+  more.push(drop(61, 0, 9));
+  assert.notEqual(keptStrips(key, more), keptStrips(key, laid(0)), 'a drop added');
+});

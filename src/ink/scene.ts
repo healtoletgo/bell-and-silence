@@ -207,9 +207,10 @@ export function scene(
     const zm = zoomOf(f);
     for (const th of things) {
       const k = scaleAt(zm, th.depth);
+      const m2 = (th.xf.s * k) ** 2;
       th.page = th.local.map((d) => {
         const p = project(zm, inFrame(th.xf, [d.x, d.y]), th.depth);
-        return { ...d, x: p[0], y: p[1], mass: d.mass * (th.xf.s * k) ** 2 };
+        return { x: p[0], y: p[1], mass: d.mass * m2, weight: d.weight, warmth: d.warmth, grey: d.grey };
       });
       const b = boxOf(th.page);
       th.size = Math.max(b[2] - b[0], b[3] - b[1]);
@@ -234,6 +235,7 @@ export function scene(
       if (!fl) {
         const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
         fl = {
+          key: th.root,
           drops: [],
           depth: th.root.depth,
           lift: effectOf(th.root.now).lift,
@@ -247,12 +249,21 @@ export function scene(
         items.push({ field: fl });
       }
       const { bright, halo } = effectOf(th.now);
-      for (const d of th.page)
+      // a thing's drops mostly share their warmth and grey: one colour for each run of the same
+      let cw = Number.NaN;
+      let cg = Number.NaN;
+      let rgb = surface;
+      for (const d of th.page) {
+        if (d.warmth !== cw || d.grey !== cg) {
+          cw = d.warmth;
+          cg = d.grey;
+          rgb = dropColour(surface, pal, cw, cg);
+        }
         fl.drops.push({
           x: d.x,
           y: d.y,
           mass: d.mass,
-          rgb: dropColour(surface, pal, d.warmth, d.grey),
+          rgb,
           weight: d.weight,
           warmth: d.warmth,
           grey: d.grey,
@@ -260,6 +271,7 @@ export function scene(
           bright,
           halo,
         } satisfies PageDrop);
+      }
     }
     for (const th of things) {
       const l = value(th.spec.light, f);

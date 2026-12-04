@@ -31,21 +31,26 @@ export interface Sum {
   warmth: number;
   grey: number;
 }
-/** Drops as strips, kept per array while its drops are unchanged (a sum over them says so): hits ask many points. */
-const kept = new WeakMap<readonly Drop[], { sig: number; st: ReturnType<typeof strips> }>();
-const sigOf = (ds: readonly Drop[]): number =>
-  ds.reduce(
-    (a, d, i) => a + (i + 1) * (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3),
-    ds.length,
-  );
-const stripsOf = (ds: readonly Drop[]): ReturnType<typeof strips> => {
-  const sig = sigOf(ds);
-  const k = kept.get(ds);
-  if (k && k.sig === sig) return k.st;
+/**
+ * Drops as strips, kept under a key (a thing, or the drops' own array) while its drops do not change: a sum over every
+ * drop's place, mass, values and thing, cheap beside finding the strips, says whether they have. Hits ask many points of
+ * the same drops; a scene's frame asks again of drops that have not moved.
+ */
+const kept = new WeakMap<object, { n: number; sig: number; st: ReturnType<typeof strips> }>();
+export function keptStrips<D extends StripDrop>(key: object, ds: readonly D[]): ReturnType<typeof strips> {
+  let sig = 0;
+  for (let i = 0; i < ds.length; i++) {
+    const d = ds[i] as D;
+    sig +=
+      (i + 1) *
+      (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3 + (d.of ?? 0) * 7.1);
+  }
+  const k = kept.get(key);
+  if (k && k.n === ds.length && k.sig === sig) return k.st;
   const st = strips(ds);
-  kept.set(ds, { sig, st });
+  kept.set(key, { n: ds.length, sig, st });
   return st;
-};
+}
 
 /**
  * The field of some drops at (x, y), with what they carry, weighted by each one's share. A close run of drops is summed
@@ -56,7 +61,7 @@ export function fieldAt(ds: readonly Drop[], x: number, y: number): Sum {
   let weight = 0;
   let warmth = 0;
   let grey = 0;
-  const { pieces, lone } = stripsOf(ds);
+  const { pieces, lone } = keptStrips(ds, ds);
   for (const k of lone) {
     const d = ds[k];
     if (!d) continue;

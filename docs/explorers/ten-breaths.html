@@ -238,24 +238,24 @@ var Ink = (() => {
     return Math.max(0, v);
   }
   var kept = /* @__PURE__ */ new WeakMap();
-  var sigOf = (ds) => ds.reduce(
-    (a, d, i) => a + (i + 1) * (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3),
-    ds.length
-  );
-  var stripsOf = (ds) => {
-    const sig = sigOf(ds);
-    const k = kept.get(ds);
-    if (k && k.sig === sig) return k.st;
+  function keptStrips(key, ds) {
+    let sig = 0;
+    for (let i = 0; i < ds.length; i++) {
+      const d = ds[i];
+      sig += (i + 1) * (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3 + (d.of ?? 0) * 7.1);
+    }
+    const k = kept.get(key);
+    if (k && k.n === ds.length && k.sig === sig) return k.st;
     const st = strips(ds);
-    kept.set(ds, { sig, st });
+    kept.set(key, { n: ds.length, sig, st });
     return st;
-  };
+  }
   function fieldAt(ds, x, y) {
     let F = 0;
     let weight = 0;
     let warmth = 0;
     let grey2 = 0;
-    const { pieces, lone } = stripsOf(ds);
+    const { pieces, lone } = keptStrips(ds, ds);
     for (const k of lone) {
       const d = ds[k];
       if (!d) continue;
@@ -1042,7 +1042,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE, gl.ONE);
-      const { pieces, lone } = strips(f.drops);
+      const { pieces, lone } = keptStrips(f.key, f.drops);
       G.counts.pieces += pieces.length;
       G.counts.drops += lone.length;
       if (pieces.length) {
@@ -1203,7 +1203,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     for (const it of items) {
       if ("light" in it) continue;
       const ds = it.field.drops;
-      const { pieces, lone } = strips(ds);
+      const { pieces, lone } = keptStrips(it.field.key, ds);
       const img = og.createImageData(nx, ny);
       const px = img.data;
       for (let gy = 0; gy < ny; gy++)
@@ -1386,11 +1386,25 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     const total = lengthOf(path);
     const out = [];
     if (total <= 0) return out;
+    let seg = 1;
+    let before = 0;
     let at = 0;
     for (let guard = 0; guard < 4096 && at <= total; guard++) {
       const s = at / total;
       const r = Math.max(0.05, profile(s));
-      const { p } = pointAlong(path, s);
+      const want = Math.min(1, Math.max(0, s)) * total;
+      let p = path[0] ?? [0, 0];
+      for (; seg < path.length; seg++) {
+        const a = path[seg - 1];
+        const b = path[seg];
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (want - before <= l || seg === path.length - 1) {
+          const u = l > 0 ? Math.min(1, (want - before) / l) : 0;
+          p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+          break;
+        }
+        before += l;
+      }
       out.push(drop(p[0], p[1], r * r, o));
       at += Math.max(0.35 * r, total / 4e3);
     }
@@ -1588,9 +1602,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const zm = zoomOf(f);
       for (const th of things) {
         const k = scaleAt(zm, th.depth);
+        const m2 = (th.xf.s * k) ** 2;
         th.page = th.local.map((d) => {
           const p = project(zm, inFrame(th.xf, [d.x, d.y]), th.depth);
-          return { ...d, x: p[0], y: p[1], mass: d.mass * (th.xf.s * k) ** 2 };
+          return { x: p[0], y: p[1], mass: d.mass * m2, weight: d.weight, warmth: d.warmth, grey: d.grey };
         });
         const b = boxOf2(th.page);
         th.size = Math.max(b[2] - b[0], b[3] - b[1]);
@@ -1613,6 +1628,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         if (!fl) {
           const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
           fl = {
+            key: th.root,
             drops: [],
             depth: th.root.depth,
             lift: effectOf(th.root.now).lift,
@@ -1626,12 +1642,20 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           items.push({ field: fl });
         }
         const { bright, halo } = effectOf(th.now);
-        for (const d of th.page)
+        let cw = Number.NaN;
+        let cg = Number.NaN;
+        let rgb = surface;
+        for (const d of th.page) {
+          if (d.warmth !== cw || d.grey !== cg) {
+            cw = d.warmth;
+            cg = d.grey;
+            rgb = dropColour(surface, pal2, cw, cg);
+          }
           fl.drops.push({
             x: d.x,
             y: d.y,
             mass: d.mass,
-            rgb: dropColour(surface, pal2, d.warmth, d.grey),
+            rgb,
             weight: d.weight,
             warmth: d.warmth,
             grey: d.grey,
@@ -1639,6 +1663,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             bright,
             halo
           });
+        }
       }
       for (const th of things) {
         const l = value(th.spec.light, f);

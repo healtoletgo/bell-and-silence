@@ -106,11 +106,26 @@ export function stroke(path: readonly Point[], profile: (s: number) => number, o
   const total = lengthOf(path);
   const out: Drop[] = [];
   if (total <= 0) return out;
+  // one walk along the path: the segment a place falls in only moves forward (what pointAlong finds for each place)
+  let seg = 1;
+  let before = 0; // the length of the path before segment seg
   let at = 0;
   for (let guard = 0; guard < 4096 && at <= total; guard++) {
     const s = at / total;
     const r = Math.max(0.05, profile(s));
-    const { p } = pointAlong(path, s);
+    const want = Math.min(1, Math.max(0, s)) * total;
+    let p: Point = path[0] ?? [0, 0];
+    for (; seg < path.length; seg++) {
+      const a = path[seg - 1] as Point;
+      const b = path[seg] as Point;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (want - before <= l || seg === path.length - 1) {
+        const u = l > 0 ? Math.min(1, (want - before) / l) : 0;
+        p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+        break;
+      }
+      before += l;
+    }
     out.push(drop(p[0], p[1], r * r, o));
     at += Math.max(0.35 * r, total / 4000);
   }

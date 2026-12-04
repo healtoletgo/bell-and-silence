@@ -12,7 +12,7 @@
 // The ink buffer is written down once, in docs/ink/core.html section 4. Drops fill it by summing their shares; the mesh
 // path fills it with triangles (a close run of drops as its strip, field.ts), so light, edge, shadow and focus never
 // need to know which.
-import { CUT, coverage, HI, LO, PEAK, type Piece, pieceAt, SOFT2, shareAt, strips, thickness } from './field.ts';
+import { CUT, coverage, HI, keptStrips, LO, PEAK, type Piece, pieceAt, SOFT2, shareAt, thickness } from './field.ts';
 import {
   AGAINST,
   ambientShadow,
@@ -49,6 +49,8 @@ export interface PageDrop {
 }
 /** One field to ink: its drops, its depth, and its depth cues. */
 export interface Field {
+  /** what it is drawn for (its root thing): its strips are kept under it while its drops do not change */
+  key: object;
   drops: PageDrop[];
   depth: number;
   /** its palette's ink, the contrast colour its outline is drawn in */
@@ -707,7 +709,7 @@ function drawGl(
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ONE, gl.ONE);
     // the mesh path: each close run of drops as its strip's pieces; the rest as drops
-    const { pieces, lone } = strips(f.drops);
+    const { pieces, lone } = keptStrips(f.key, f.drops);
     G.counts.pieces += pieces.length;
     G.counts.drops += lone.length;
     if (pieces.length) {
@@ -896,7 +898,7 @@ function drawCanvas(
   for (const it of items) {
     if ('light' in it) continue;
     const ds = it.field.drops;
-    const { pieces, lone } = strips(ds);
+    const { pieces, lone } = keptStrips(it.field.key, ds);
     const img = og.createImageData(nx, ny);
     const px = img.data;
     for (let gy = 0; gy < ny; gy++)
