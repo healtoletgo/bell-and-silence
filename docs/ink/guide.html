@@ -635,7 +635,30 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
     <li><b>Answers.</b> A press is a page event; the ink answers it in the interface layer (bloom, warm), as it answers a strike.</li>
     <li><b>Check.</b> Contrast of the words over the whole circle of the sky, VoiceOver order, the largest text size, reduced motion, and each frame's cost on the oldest phone.</li>
   </ol>
-  <p><b>Cost.</b> Here the scene draws in about 0.32 ms a frame and the interface layer's ring in about 0.08 ms, each in its own canvas. The page's words and buttons cost what they cost today.</p>
+  <p><b>Cost.</b> Measured until the GPU had finished, on a phone-sized canvas on a Mac, the scene costs about 1.3 ms a frame and the interface layer's ring about 0.15 ms, each in its own canvas; on a phone, as an estimate, about 5 to 11 ms and under 1 ms. <b>This replaces the earlier 0.32 and 0.08 ms</b>, which timed only the recording of the calls: the scene is over a phone's 1 ms already on the Mac. The page's words and buttons cost what they cost today.</p>
+  </details>
+  <details class="more"><summary>About the costs</summary>
+  <p><b>How cost is measured.</b> Each frame is timed until the GPU has finished it (the canvas copied into a WebGL texture and one pixel read), less the same wait on an empty canvas of the same size; cases interleaved, the median of 31 rounds of 6 frames, then the median of three runs. Headless Chrome 158 on an M2 Max (ANGLE on Metal), 2026-12-04: not a phone. Run it again with <code>inkGuide.bench()</code> in the console.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Drawing</th><th>Canvas</th><th>Stated before (recording only)</th><th>Recorded (CPU)</th><th>Until the GPU finished</th><th>A phone, estimated</th></tr></thead>
+    <tbody>
+      <tr><td>One space: the scene</td><td>Phone, 358 px at 3×</td><td>0.32 ms</td><td>0.30 ms</td><td>1.31 ms</td><td>5 to 11 ms</td></tr>
+      <tr><td></td><td>Laptop, 992 px at 2×</td><td></td><td>0.30 ms</td><td>1.41 ms</td><td></td></tr>
+      <tr><td>One space: the ring</td><td>Phone</td><td>0.08 ms</td><td>0.08 ms</td><td>0.15 ms</td><td>0.4 to 1 ms</td></tr>
+      <tr><td></td><td>Laptop</td><td></td><td>0.09 ms</td><td>0.12 ms</td><td></td></tr>
+      <tr><td>Rolling hills (above)</td><td>Phone, 16 : 9</td><td>live, about 0.1 ms</td><td>0.09 ms</td><td>0.31 ms</td><td>1 to 3 ms</td></tr>
+      <tr><td></td><td>Laptop, 16 : 9</td><td></td><td>0.10 ms</td><td>0.48 ms</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p>The phone estimate takes the recorded share as 1 to 4 times slower than here and the GPU's share as 5 to 10 times: a rough factor, not a measurement. Against a 1 ms budget, the scene of One space is over on the Mac itself; the ring and Rolling hills fit on the Mac and likely not on a phone.</p>
+  <p><b>What dominates</b>, found by turning one kind of call off at a time (there is no <code>shadowBlur</code> and no <code>filter</code> on this page):</p>
+  <ol>
+    <li><b>Field pictures scaled up at high quality.</b> Each field is summed on a coarse grid, put into a small canvas and drawn scaled up with <code>imageSmoothingQuality = 'high'</code>. One space draws five such pictures a frame (the sun, the plant's depths, their halos); with smoothing at low the scene costs 0.51 ms against 1.31, and Rolling hills 0.19 against 0.31.</li>
+    <li><b>The large radial lights</b> (the low sun's glow across the sky), and for the ring, its gradient fills: without gradient fills the ring costs 0.03 ms.</li>
+    <li>Not costly here: <code>putImageData</code> of the fields, <code>'lighter'</code>, and the clip of the spread view.</li>
+  </ol>
+  <p><b>Cheap fixes</b>, not yet made: draw the field pictures with <code>imageSmoothingQuality</code> at <code>'low'</code> or <code>'medium'</code> (the field is already smooth; check the edge by eye at 3×); and draw a still depth's field once and keep it, as the mark's resting leaves already do, so a frame only places it.</p>
+  <p><b>Why the old figures were low.</b> Chrome records Canvas 2D calls and draws them later, on the GPU, so timing the calls measures only the recording. A one-pixel <code>getImageData</code> forces the drawing too, but after one or two reads Chrome moves the canvas off the GPU and later frames time software drawing (16 ms for this scene); the copy into WebGL keeps it on the GPU.</p>
   </details>
 
   <!-- ======================================================== 12 -->
@@ -2419,7 +2442,7 @@ function landFrame(now) {
   const mean = land.ms.reduce((a, b) => a + b, 0) / land.ms.length;
   const body_ = st.day ? `the sun ${st.sun.h > 0 ? 'at ' + Math.round(st.sun.h * 100) + '% of its height' : 'under the hills'}` : `the moon ${st.moon.h > 0 ? 'at ' + Math.round(st.moon.h * 100) + '% of its height' : 'under the hills'}`;
   document.getElementById('landNow').textContent = `${st.day ? 'Day' : 'Night'}: ${body_}; breathing ${page.reduced ? 'held at its middle' : Math.sin((TAU * land.t) / LAND.breath) > 0 ? 'in' : 'out'}.`;
-  document.getElementById('landCost').textContent = `This scene draws in ${mean.toFixed(1)} ms a frame on this device (the mean of the last ${land.ms.length}).`;
+  document.getElementById('landCost').textContent = `This scene records its drawing in ${mean.toFixed(2)} ms a frame on this device (the CPU's share only, the mean of the last ${land.ms.length}). Measured until the GPU had finished, on a phone-sized canvas on a Mac, it costs about 0.3 ms; see About the costs, in One space.`;
   cv.setAttribute('aria-label', `The landscape. ${document.getElementById('landNow').textContent}`);
 }
 
@@ -2541,8 +2564,72 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ================================================================ cost, measured honestly
+// Chrome records Canvas 2D calls and draws them later, on the GPU, so timing the calls alone measures only the recording (the CPU's
+// share). Each sample times the drawing (recorded), then waits until the GPU has finished it: the canvas is copied into a WebGL
+// texture and one pixel read back (a 1-pixel getImageData where WebGL is missing). The wait has a cost of its own, so the same wait
+// on an empty canvas of the same size is sampled alongside and subtracted. Every case takes its turn, round after round; medians.
+const COST = (() => {
+  let gl = null, tex = null;
+  const px = new Uint8Array(4);
+  function wait(cv) {
+    if (gl === null) {
+      gl = document.createElement('canvas').getContext('webgl2') || false;
+      if (gl) { tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer()); }
+    }
+    if (gl) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    } else cv.getContext('2d').getImageData(0, 0, 1, 1);
+  }
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  /** cases: [{ key, cv, draw(round) }] → { key: { rec, done } }, ms a frame: rec = recording the calls (CPU), done = until the GPU has
+   *  finished, less the wait on an empty canvas of the same size */
+  function run(cases, rounds = 31, warm = 3, K = 6) {
+    const empty = new Map(), S = {};
+    for (const c of cases) {
+      const k = `${c.cv.width}x${c.cv.height}`;
+      if (!empty.has(k)) {
+        const e = document.createElement('canvas'); e.width = c.cv.width; e.height = c.cv.height;
+        const g = e.getContext('2d');
+        empty.set(k, { key: 'empty ' + k, cv: e, draw() { g.clearRect(0, 0, e.width, e.height); g.fillRect(0, 0, 1, 1); } });
+      }
+      c.base = 'empty ' + k;
+    }
+    const all = [...cases, ...empty.values()];
+    for (const c of all) S[c.key] = { rec: [], fin: [] };
+    // a sample is K frames, each waited for, so a coarse clock (0.1 ms without cross-origin isolation) still resolves
+    for (let r = 0; r < warm + rounds; r++) for (let j = 0; j < all.length; j++) {
+      const c = all[(j + r) % all.length];
+      wait(c.cv);
+      let rec = 0; const t0 = performance.now();
+      for (let k = 0; k < K; k++) { const a = performance.now(); c.draw(r * K + k); rec += performance.now() - a; wait(c.cv); }
+      const t2 = performance.now();
+      if (r >= warm) { S[c.key].rec.push(rec / K); S[c.key].fin.push((t2 - t0) / K); }
+    }
+    const out = {};
+    for (const c of cases) out[c.key] = { rec: +median(S[c.key].rec).toFixed(3), done: +Math.max(0, median(S[c.key].fin) - median(S[c.base].fin)).toFixed(3) };
+    for (const e of empty.values()) out[e.key] = { wait: +median(S[e.key].fin).toFixed(3) };
+    return out;
+  }
+  return { wait, run, median };
+})();
+/** the guide's bench: the landscape, the one-space scene and its ring, at a phone's size (358 CSS px wide at 3×) and a laptop's (992 at 2×) */
+function bench(rounds) {
+  const ink = material(), cases = [];
+  for (const [name, w, dpr, la, sa] of [['phone', 358, 3, 16 / 9, 3 / 4], ['laptop', 992, 2, 16 / 9, 16 / 10]]) {
+    const mk = (h) => { const cv = document.createElement('canvas'); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); return cv; };
+    const lh = Math.round(w / la), sh = Math.round(w / sa), L = mk(lh), S = mk(sh), U = mk(sh);
+    const on = (cv, h, draw) => (i) => { FRAME++; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); draw(g, h, i); };
+    cases.push({ key: `${name} landscape`, cv: L, draw: on(L, lh, (g, h, i) => drawLand(g, w, h, (i * 977) % LAND.L, ink, false)) });
+    cases.push({ key: `${name} space`, cv: S, draw: on(S, sh, (g, h, i) => spaceScene(g, w, h, 0, 1000 + i * 17, ink, false)) });
+    cases.push({ key: `${name} ring`, cv: U, draw: on(U, sh, (g, h, i) => spaceLayer(g, w, h, 0, 1000 + i * 17, ink, false)) });
+  }
+  return COST.run(cases, rounds);
+}
 // for a check: every drawing at one time, synchronously
-window.inkGuide = { drawAll(T, τ = ch.t) { for (const d of demos) drawDemo(d, d.fixed ? 0 : T); ch.t = τ; ch.playing = false; chFrame(0); sy.vis = true; syFrame(T); land.t = T % LAND.L; land.playing = false; land.vis = true; landFrame(0); }, page, CH, ch, land };
+window.inkGuide = { bench, drawAll(T, τ = ch.t) { for (const d of demos) drawDemo(d, d.fixed ? 0 : T); ch.t = τ; ch.playing = false; chFrame(0); sy.vis = true; syFrame(T); land.t = T % LAND.L; land.playing = false; land.vis = true; landFrame(0); }, page, CH, ch, land };
 </script>
 </body>
 </html>
