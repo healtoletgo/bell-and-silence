@@ -534,7 +534,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
   <p>Two values, one decision each:</p>
   <ul class="check">
     <li><b>The palette</b> is the scene's: for Day and for Night, the ground, the ink (in contrast to it), the gold, the light, and how strongly light shows. <code>s.set({ palette: Ink.palettes.gilded })</code>. Board, Gilded, Water, Ember and Frost are palettes.</li>
-    <li><b>The material</b> is the thing's: its colour, if any, and how it is drawn. <code>s.add({ material: { colour: Ink.hex('#3f7a34'), translucency: 0.8 }, … })</code>. The empty material <code>{}</code> is plain ink. "Material" is the ordinary 3D word for this; before this section one record did both jobs, and a thing could carry its own ground, which meant nothing.</li>
+    <li><b>The material</b> is the thing's: its colour, if any, and how it is drawn. <code>s.add({ material: { colour: Ink.hex('#3f7a34'), translucency: 0.8 }, … })</code>. The empty material <code>{}</code> is the Ink style, uncoloured. "Material" is the ordinary 3D word for this; before this section one record did both jobs, and a thing could carry its own ground, which meant nothing.</li>
   </ul>
 
   <h3>Six axes on the material</h3>
@@ -545,7 +545,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
       <tr><td><code>colour</code></td><td>none, or a colour</td><td>Uncoloured (contrast ink) or coloured (section 12).</td><td>none</td></tr>
       <tr><td><code>opacity</code></td><td>0..1</td><td>How much of what is behind its fill it hides: 1 is opaque, below 1 transparent. It is about the fill only.</td><td>1</td></tr>
       <tr><td><code>outline</code></td><td>0..1</td><td>How much its outline, in ink, is drawn: the greater of this and what the colour rule of section 12 asks where the colour fails to contrast. <code>opacity: 0, outline: 0</code> is legal: an invisible thing.</td><td>0</td></tr>
-      <tr><td><code>translucency</code></td><td>0..1</td><td>How much light passes through its thin parts, filtered by its tint: a leaf, a petal, an ear. It passes the light's colour only, never the shape of what is behind.</td><td>1 (ink is a thin medium)</td></tr>
+      <tr><td><code>translucency</code></td><td>0..1</td><td>How much light passes through it, filtered by its tint. Up to ink's own 0.35, only where it is thin (its margins); above, through its whole body as well, less where it is thick: at 1 a backlit leaf, petal or ear glows with the light, as in the vegetation study. It passes the light's colour only, never the shape of what is behind.</td><td>0.35 (ink: thin at its edges)</td></tr>
       <tr><td><code>glow</code></td><td>0..1</td><td>How much light it gives: its fill is lifted toward its glow and there is light around it.</td><td>0</td></tr>
       <tr><td><code>lit</code></td><td>0..1</td><td>How much light models its form: the side toward a light lighter, the side away and the thin edge darker. 0 is one tone, a silhouette.</td><td>1</td></tr>
     </tbody>
@@ -555,7 +555,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
 
   <h3>Glow, the colour rule, and warmth</h3>
   <ul class="check">
-    <li><b>Glow obeys the colour rule.</b> A coloured thing glows in its own hue (its tint): a glowing green plant glows green, and a glowing gold ensō is <code>{ colour: Ink.hex('#c08a1e'), glow: 1 }</code>, a gold of its own that is the same by Day and Night, not the palette's gold, which is the warmth colour and changes with the ground. An uncoloured thing glows in the palette's <code>light</code>, because the tint of dark day ink is dark, and dark light around it would be a shadow. By Day an uncoloured glowing thing has only the light around it: its fill lifted toward the light would look like warmed ink, and a glow must not read as warmth.</li>
+    <li><b>Glow obeys the colour rule.</b> A coloured thing glows in its own hue (its tint): a glowing green plant glows green, and a glowing gold ensō is <code>{ colour: Ink.hex('#c08a1e'), glow: 1 }</code>, a gold of its own that is the same by Day and Night, not the palette's gold, which is the warmth colour and changes with the ground. An uncoloured thing glows in the palette's <code>light</code>, because the tint of dark day ink is dark, and dark light around it would be a shadow. By Day an uncoloured glowing thing keeps its fill and shows its glow by the light around it, which is wide (the ink softened over about 25 px, so even a thin stroke lights a band of ground) and strong: its fill lifted toward the light would look like warmed ink, and a glow must not read as warmth.</li>
     <li><b>Warmth is not an axis.</b> Glow is the material's, and lasting. Warmth is the drop's, and changes in time: <code>warm</code> moves a drop's colour toward the palette's gold and gives light. Where both are present the light given is their sum, capped at 1, so warming a glowing thing still shows, as long as it is not already at full; at full, warmth shows only as its colour moving toward gold.</li>
     <li><b>A lasting glow is medium, not meaning.</b> Warmth is a meaning (something is happening: Meaning 2 of ink and light). A thing drawn glowing is how it is drawn and says nothing has happened, so a page must not use a glowing style where warmth would be read.</li>
   </ul>
@@ -572,17 +572,17 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
   <div class="tablewrap"><table>
     <thead><tr><th>Style</th><th>Axes</th><th>The explorer's</th></tr></thead>
     <tbody>
-      <tr><td>Plain</td><td>(the defaults)</td><td>Ink</td></tr>
+      <tr><td>Ink</td><td>(the defaults)</td><td>Ink</td></tr>
       <tr><td>Silhouette</td><td><code>lit: 0</code></td><td>Silhouette</td></tr>
       <tr><td>Outline</td><td><code>opacity: 0, outline: 1</code></td><td>Contour</td></tr>
       <tr><td>Transparent</td><td><code>opacity: 0.35, outline: 1</code></td><td>Transparent</td></tr>
       <tr><td>Glow</td><td><code>glow: 1</code></td><td>Glow</td></tr>
     </tbody>
   </table></div>
-  <p>"Plain" is the ordinary word for the default, and it keeps "ink" for the medium and the palette's contrast colour (a third job for "ink" otherwise). "Contour" becomes the ordinary "Outline"; Glow keeps the explorer's word (it was Luminous). Leaves, petals and stems are not kinds: they are materials, for example a leaf <code>{ colour: green, translucency: 0.8 }</code>, a petal <code>{ colour, translucency: 1 }</code>, a stem <code>{ colour, translucency: 0.2 }</code>.</p>
+  <p>Every style draws in ink; <b>Ink</b> is the plain, shaded one, the default. Shawn chose the word knowing it is also the medium's name and the palette's contrast colour; things with no colour of their own stay "uncoloured", never "plain ink". "Contour" becomes the ordinary "Outline"; Glow keeps the explorer's word (it was Luminous). Leaves, petals and stems are not kinds: they are materials, for example a leaf <code>{ colour: green, translucency: 0.8 }</code>, a petal <code>{ colour, translucency: 1 }</code>, a stem <code>{ colour, translucency: 0.2 }</code>.</p>
 
   <div class="drawn" id="drawnDemo" aria-label="A sprig, a figure and an ensō in each style, by Day and by Night, over a band of ink, lit from behind">
-    <div class="dhead"><span>Plain</span><span>Silhouette</span><span>Outline</span><span>Transparent</span><span>Glow</span></div>
+    <div class="dhead"><span>Ink</span><span>Silhouette</span><span>Outline</span><span>Transparent</span><span>Glow</span></div>
     <div class="drow" data-night="0"><span class="tag">Day</span><canvas></canvas></div>
     <div class="drow" data-night="1"><span class="tag">Night</span><canvas></canvas></div>
   </div>
@@ -593,14 +593,14 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     <div class="drow" data-night="0"><span class="tag">Day, lit from behind</span><canvas></canvas></div>
     <div class="drow" data-night="1"><span class="tag">Night, lit from behind</span><canvas></canvas></div>
   </div>
-  <p class="small muted">The same green leaf, opaque both times, with a light behind it: on the left it lets no light through; on the right its thin parts pass the light, filtered green. Neither shows the shape of anything behind it.</p>
+  <p class="small muted">The same green leaf, opaque both times, with a light behind it: on the left it lets no light through; on the right (translucency 1) the light comes through its whole body, filtered green and brightest where it is thinnest, as the vegetation study's leaves and petals do. Neither shows the shape of anything behind it.</p>
 
   <h3>Invariant</h3>
   <p>Only a material with opacity below 1 shows the shape or colour of anything behind it. Translucency passes only the colour of light, filtered by the thing's tint. So an opaque thing (the explorer's Wash, any plain ink, a silhouette, a glowing thing) hides what is behind it completely wherever it is fully ink. <code>npm run check</code> (ink-light) draws a drop in each style and reads its alpha mid-drop on the WebGL2 path: full for Plain, Silhouette and Glowing, less for Outline and Transparent.</p>
 
   <h3>Porting notes</h3>
   <ul class="check">
-    <li><b>The Human Form Explorer.</b> Its Style and Material controls become three: Palette (Board, Gilded, Water, Ember, Frost), Style (Plain, Silhouette, Outline, Transparent, Glow) and Colour (none, Sienna, Umber, …). Its STYLES give Ink and Glow an opacity of 0.9 and Silhouette 0.95, so bones show through those skins: that breaks the invariant, and they become 1 (the open item "see-through skin over bones in Silhouette, Ink and Glow" closes by that). What is not yet an axis is derived or goes:
+    <li><b>The Human Form Explorer.</b> Its Style and Material controls become three: Palette (Board, Gilded, Water, Ember, Frost), Style (Ink, Silhouette, Outline, Transparent, Glow) and Colour (none, Sienna, Umber, …). Its STYLES give Ink and Glow an opacity of 0.9 and Silhouette 0.95, so bones show through those skins: that breaks the invariant, and they become 1 (the open item "see-through skin over bones in Silhouette, Ink and Glow" closes by that). What is not yet an axis is derived or goes:
       <ul>
         <li>its face marks per style scale with <code>lit × opacity</code>;</li>
         <li>Contour's inner lines (a nearer surface over a farther one) are the outline axis at those edges;</li>
@@ -616,7 +616,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
 
   <h3>Language check</h3>
   <ul class="check">
-    <li><b>Words.</b> <b>Palette</b>, <b>material</b>, <b>opacity</b>, <b>outline</b>, <b>translucency</b>, <b>glow</b>, <b>silhouette</b>, <b>transparent</b>, <b>plain</b> and <b>style</b> are the ordinary words. <b>Lit</b> departs from the renderer's "unlit" by being narrower (above). In code the palette's colour of light is <code>uLight</code>, the material's glow <code>glow</code>, the interaction's ring <code>halo</code>, and the soft field just past the edge <code>rim</code>: one word each. Translucent and transparent keep their ordinary, distinct meanings. A drop's interaction halo, which was also called glow, is now <b>halo</b>, so glow has one job; it is not "focus", which already names a state. One ground's set of colours is <code>Colours</code>, and the pair is the <code>Palette</code>.</li>
+    <li><b>Words.</b> <b>Palette</b>, <b>material</b>, <b>opacity</b>, <b>outline</b>, <b>translucency</b>, <b>glow</b>, <b>silhouette</b>, <b>transparent</b> and <b>style</b> are the ordinary words; the default style is <b>Ink</b> (Shawn's word, above). <b>Lit</b> departs from the renderer's "unlit" by being narrower (above). In code the palette's colour of light is <code>uLight</code>, the material's glow <code>glow</code>, the interaction's ring <code>halo</code>, and the soft field just past the edge <code>rim</code>: one word each. Translucent and transparent keep their ordinary, distinct meanings. A drop's interaction halo, which was also called glow, is now <b>halo</b>, so glow has one job; it is not "focus", which already names a state. One ground's set of colours is <code>Colours</code>, and the pair is the <code>Palette</code>.</li>
     <li><b>Kinds.</b> None added: a style is a partial material, so styles combine by spreading.</li>
     <li><b>Kernel.</b> Palette (scene) × material {colour, opacity, outline, translucency, glow, lit}; the light given is warmth plus glow.</li>
     <li><b>Second paths closed.</b>
@@ -639,7 +639,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     </li>
   </ul>
   <p class="small muted">orin reviewed the code before commit, verdict accreting close to kernel. Required, and done: halo, rim and light each one word in the shader; the coloured flag's limit warned and listed; the invariant check derives its expectation from the styles; <code>Ink.hex</code> instead of a second <code>rgb</code>; the fallback's outline in ink and stated; stale glow words. Uncoloured ink by Day glows only around it, so a glow does not look warmed. Glow keeps the explorer's word for the style.</p>
-  <p class="small muted">orin reviewed the first draft (2026-12-04), verdict accreting. Required, and done: palette and material split; an outline axis, so opacity is about the fill only; the drop's halo renamed so glow has one job; uncoloured things glow in the palette's light; warmth and glow add, and a lasting glow is medium; the invariant worded exactly, and the explorer's opacities named; the explorer's leftovers listed; lit's scope stated; grown parts warned. Suggested, and done: Plain for the default style, and the tissues as materials. Departure: the halo is named "halo", not orin's "focus", which is a state.</p>
+  <p class="small muted">orin reviewed the first draft (2026-12-04), verdict accreting. Required, and done: palette and material split; an outline axis, so opacity is about the fill only; the drop's halo renamed so glow has one job; uncoloured things glow in the palette's light; warmth and glow add, and a lasting glow is medium; the invariant worded exactly, and the explorer's opacities named; the explorer's leftovers listed; lit's scope stated; grown parts warned. Suggested, and done: the tissues as materials. Suggested and not taken: Plain for the default style; Shawn chose Ink. Departure: the halo is named "halo", not orin's "focus", which is a state.</p>
 </main>
 <script id="ink-core">
 // The ink core (src/ink), set here by npm run build. Do not edit: change src/ink and build.
@@ -840,6 +840,75 @@ var Ink = (() => {
   }
   var SHADOW = 0.16;
 
+  // src/ink/material.ts
+  var hex = (s) => [
+    Number.parseInt(s.slice(1, 3), 16),
+    Number.parseInt(s.slice(3, 5), 16),
+    Number.parseInt(s.slice(5, 7), 16)
+  ];
+  var pal = ([ground, ink, gold, light, lost, shade, lightA, shadeA], add) => ({
+    ground: hex(ground),
+    ink: hex(ink),
+    gold: hex(gold),
+    light: hex(light),
+    lost: hex(lost),
+    shade: hex(shade),
+    lightA,
+    shadeA,
+    add
+  });
+  var palette = (name, day, night) => ({
+    name,
+    day: pal(day, false),
+    night: pal(night, true)
+  });
+  var palettes = {
+    gilded: palette(
+      "Gilded glow",
+      ["#fbf9f4", "#2b3527", "#bf861a", "#efc65a", "#6d7364", "#2b3527", 0.55, 0.22],
+      ["#1d241b", "#f3eee4", "#f2c45e", "#fbe3a4", "#a9b09d", "#050704", 0.5, 0.8]
+    ),
+    water: palette(
+      "Ink in water",
+      ["#f4f5f2", "#1d2530", "#1d5596", "#7fb6e6", "#6e7780", "#1d2530", 0.5, 0.22],
+      ["#0f151c", "#e2e8ee", "#9ccbfa", "#d0e8ff", "#8b96a1", "#010203", 0.45, 0.8]
+    ),
+    ember: palette(
+      "Ember",
+      ["#f8f2ec", "#2a2320", "#c0431a", "#f2944f", "#776c66", "#2a2320", 0.5, 0.22],
+      ["#17110e", "#f0e5db", "#ff8b4a", "#ffc28c", "#a29286", "#030201", 0.5, 0.8]
+    ),
+    frost: palette(
+      "Frost",
+      ["#f2f6f7", "#22303a", "#1b76a0", "#86cfe9", "#6a7880", "#22303a", 0.5, 0.22],
+      ["#0e181d", "#e4eef2", "#b6ebfd", "#e2f8ff", "#8ea0a8", "#010304", 0.42, 0.8]
+    )
+  };
+  var coloursOf = (p, night) => night ? p.night : p.day;
+  var mixRgb = (a, b, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+  ];
+  var surfaceOf = (m, c) => m.colour ?? c.ink;
+  var dropColour = (surface, c, warmth, grey2) => mixRgb(mixRgb(surface, c.gold, warmth), c.lost, grey2);
+  var INK_TRANSLUCENCY = 0.35;
+  var drawnOf = (m) => ({
+    opacity: m.opacity ?? 1,
+    outline: m.outline ?? 0,
+    translucency: m.translucency ?? INK_TRANSLUCENCY,
+    glow: m.glow ?? 0,
+    lit: m.lit ?? 1
+  });
+  var saysDrawn = (m) => m.opacity !== void 0 || m.outline !== void 0 || m.translucency !== void 0 || m.glow !== void 0 || m.lit !== void 0;
+  var styles = {
+    ink: {},
+    silhouette: { lit: 0 },
+    outline: { opacity: 0, outline: 1 },
+    transparent: { opacity: 0.35, outline: 1 },
+    glow: { glow: 1 }
+  };
+
   // src/ink/gl.ts
   var LIGHTS = 8;
   var FS = 0.5;
@@ -896,7 +965,7 @@ void main(){
   if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
   float rim=smoothstep(.12,lo,F);
-  if(F<.12 && sa<.002) discard;
+  if(F<.12 && sa<.002 && uDrawn.z<=0.) discard;
   vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), halo=b.w/max(F,1e-4);
   float full=smoothstep(lo,hi,F)*min(1.,wt);
   // its outline, about 2 px inside its edge, is always drawn; its fill hides what is behind as much as its opacity
@@ -916,8 +985,12 @@ void main(){
     if(a<=0.) continue;
     if(s.y<0.){ shade+=a; continue; }
     vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
-    keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
-    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); th*=uDrawn.y; through+=th; thr+=th*uLight*tint(col);
+    // translucency: up to ink's own (${INK_TRANSLUCENCY}) light comes through only where the ink is thin; past it, through the
+    // whole body too (a leaf, a petal), less where it is thick, and the body no longer darkens against the light
+    float body=smoothstep(${INK_TRANSLUCENCY.toFixed(2)},1.,uDrawn.y);
+    keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t*(1.-body);
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t)*min(1.,uDrawn.y/${INK_TRANSLUCENCY.toFixed(2)});
+    th+=.95*a*behind*body*mix(1.,.6,t)*smoothstep(0.,.06,t); through+=th; thr+=th*uLight*tint(col);
   }
   keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
   keep=mix(1.,keep,uDrawn.w); // lit 0: light does not model its form (one tone); all else light does is kept
@@ -935,6 +1008,14 @@ void main(){
   float ring=rim*(1.-full);
   float ga=ring*clamp(give*uLightA*1.2+halo*.55,0.,1.);
   vec3 gc=mix(mix(col, tint(col), clamp(warm*2.,0.,1.)), glowC, glow/max(warm+glow,1e-3));
+  // a glow also lights the ground well past the edge: wider and stronger than warmth's ring, so that uncoloured ink by
+  // Day (whose fill keeps its tone) still reads as glowing
+  // (the ink softened over about 30 px, as the shadow is, so even a thin stroke lights a wide band of ground)
+  // (its colour is the softened ink's too, since past the ink's own field there is no colour to read)
+  if(glow>0.){ float Fg=0.; vec4 Cg=vec4(0.);
+    for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec4 q=texture(uF0, uv+vec2(i,j)*3.*uTexel); float w=exp(-.1*float(i*i+j*j)); Fg+=min(1.,q.x)*w; Cg+=q*w; }
+    Fg/=28.8; float k=glow*smoothstep(0.,.6,Fg)*(1.-full)*mix(.9,.6,uNight);
+    if(k>ga){ ga=k; gc=uLine.y>.5 ? tint(Cg.yzw/max(Cg.x,1e-4)) : uLight; } }
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
   vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
@@ -1158,7 +1239,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.enable(gl.SCISSOR_TEST);
       const kx = G.fw / w;
       const ky = G.fh / h;
-      const m = 56;
+      const m = 84;
       gl.scissor(
         Math.floor((box[0] - m) * kx),
         Math.floor((h - box[3] - m) * ky),
@@ -1336,74 +1417,6 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           if (t.under(x + r * Math.cos(k * Math.PI / 6), y + r * Math.sin(k * Math.PI / 6))) return t.item;
     return null;
   }
-
-  // src/ink/material.ts
-  var hex = (s) => [
-    Number.parseInt(s.slice(1, 3), 16),
-    Number.parseInt(s.slice(3, 5), 16),
-    Number.parseInt(s.slice(5, 7), 16)
-  ];
-  var pal = ([ground, ink, gold, light, lost, shade, lightA, shadeA], add) => ({
-    ground: hex(ground),
-    ink: hex(ink),
-    gold: hex(gold),
-    light: hex(light),
-    lost: hex(lost),
-    shade: hex(shade),
-    lightA,
-    shadeA,
-    add
-  });
-  var palette = (name, day, night) => ({
-    name,
-    day: pal(day, false),
-    night: pal(night, true)
-  });
-  var palettes = {
-    gilded: palette(
-      "Gilded glow",
-      ["#fbf9f4", "#2b3527", "#bf861a", "#efc65a", "#6d7364", "#2b3527", 0.55, 0.22],
-      ["#1d241b", "#f3eee4", "#f2c45e", "#fbe3a4", "#a9b09d", "#050704", 0.5, 0.8]
-    ),
-    water: palette(
-      "Ink in water",
-      ["#f4f5f2", "#1d2530", "#1d5596", "#7fb6e6", "#6e7780", "#1d2530", 0.5, 0.22],
-      ["#0f151c", "#e2e8ee", "#9ccbfa", "#d0e8ff", "#8b96a1", "#010203", 0.45, 0.8]
-    ),
-    ember: palette(
-      "Ember",
-      ["#f8f2ec", "#2a2320", "#c0431a", "#f2944f", "#776c66", "#2a2320", 0.5, 0.22],
-      ["#17110e", "#f0e5db", "#ff8b4a", "#ffc28c", "#a29286", "#030201", 0.5, 0.8]
-    ),
-    frost: palette(
-      "Frost",
-      ["#f2f6f7", "#22303a", "#1b76a0", "#86cfe9", "#6a7880", "#22303a", 0.5, 0.22],
-      ["#0e181d", "#e4eef2", "#b6ebfd", "#e2f8ff", "#8ea0a8", "#010304", 0.42, 0.8]
-    )
-  };
-  var coloursOf = (p, night) => night ? p.night : p.day;
-  var mixRgb = (a, b, t) => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t
-  ];
-  var surfaceOf = (m, c) => m.colour ?? c.ink;
-  var dropColour = (surface, c, warmth, grey2) => mixRgb(mixRgb(surface, c.gold, warmth), c.lost, grey2);
-  var drawnOf = (m) => ({
-    opacity: m.opacity ?? 1,
-    outline: m.outline ?? 0,
-    translucency: m.translucency ?? 1,
-    glow: m.glow ?? 0,
-    lit: m.lit ?? 1
-  });
-  var saysDrawn = (m) => m.opacity !== void 0 || m.outline !== void 0 || m.translucency !== void 0 || m.glow !== void 0 || m.lit !== void 0;
-  var styles = {
-    plain: {},
-    silhouette: { lit: 0 },
-    outline: { opacity: 0, outline: 1 },
-    transparent: { opacity: 0.35, outline: 1 },
-    glow: { glow: 1 }
-  };
 
   // src/ink/size.ts
   var MARGIN = 0.08;
@@ -2268,7 +2281,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
 // how a thing is drawn: the same three things in each style, Day and Night (section 13)
 (() => {
   const m = Ink.palettes.gilded;
-  const STYLES = ['plain', 'silhouette', 'outline', 'transparent', 'glow'];
+  const STYLES = ['ink', 'silhouette', 'outline', 'transparent', 'glow'];
   const sprig = { colour: Ink.hex('#3f7a34') }, enso = { colour: Ink.hex('#c08a1e') };
   const leaf = (x, y, a, L) => Ink.stroke([[x, y], [x + Math.cos(a) * L, y + Math.sin(a) * L]], (t) => L * 0.12 * Math.sin(Math.PI * Math.min(1, t * 1.05)) + 0.01 * L);
   const shapes = {

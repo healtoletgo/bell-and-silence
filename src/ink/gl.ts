@@ -25,7 +25,7 @@ import {
   shadowShift,
   THROUGH,
 } from './light.ts';
-import type { Colours, Drawn, Rgb } from './material.ts';
+import { type Colours, type Drawn, INK_TRANSLUCENCY, type Rgb } from './material.ts';
 
 /** A drop on the page: its place and radius in CSS px, its colour (its thing's material, warmed and greyed), weight, warmth. */
 export interface PageDrop {
@@ -122,7 +122,7 @@ void main(){
   if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
   float rim=smoothstep(.12,lo,F);
-  if(F<.12 && sa<.002) discard;
+  if(F<.12 && sa<.002 && uDrawn.z<=0.) discard;
   vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), halo=b.w/max(F,1e-4);
   float full=smoothstep(lo,hi,F)*min(1.,wt);
   // its outline, about 2 px inside its edge, is always drawn; its fill hides what is behind as much as its opacity
@@ -142,8 +142,12 @@ void main(){
     if(a<=0.) continue;
     if(s.y<0.){ shade+=a; continue; }
     vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
-    keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
-    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); th*=uDrawn.y; through+=th; thr+=th*uLight*tint(col);
+    // translucency: up to ink's own (${INK_TRANSLUCENCY}) light comes through only where the ink is thin; past it, through the
+    // whole body too (a leaf, a petal), less where it is thick, and the body no longer darkens against the light
+    float body=smoothstep(${INK_TRANSLUCENCY.toFixed(2)},1.,uDrawn.y);
+    keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t*(1.-body);
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t)*min(1.,uDrawn.y/${INK_TRANSLUCENCY.toFixed(2)});
+    th+=.95*a*behind*body*mix(1.,.6,t)*smoothstep(0.,.06,t); through+=th; thr+=th*uLight*tint(col);
   }
   keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
   keep=mix(1.,keep,uDrawn.w); // lit 0: light does not model its form (one tone); all else light does is kept
@@ -161,6 +165,14 @@ void main(){
   float ring=rim*(1.-full);
   float ga=ring*clamp(give*uLightA*1.2+halo*.55,0.,1.);
   vec3 gc=mix(mix(col, tint(col), clamp(warm*2.,0.,1.)), glowC, glow/max(warm+glow,1e-3));
+  // a glow also lights the ground well past the edge: wider and stronger than warmth's ring, so that uncoloured ink by
+  // Day (whose fill keeps its tone) still reads as glowing
+  // (the ink softened over about 30 px, as the shadow is, so even a thin stroke lights a wide band of ground)
+  // (its colour is the softened ink's too, since past the ink's own field there is no colour to read)
+  if(glow>0.){ float Fg=0.; vec4 Cg=vec4(0.);
+    for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec4 q=texture(uF0, uv+vec2(i,j)*3.*uTexel); float w=exp(-.1*float(i*i+j*j)); Fg+=min(1.,q.x)*w; Cg+=q*w; }
+    Fg/=28.8; float k=glow*smoothstep(0.,.6,Fg)*(1.-full)*mix(.9,.6,uNight);
+    if(k>ga){ ga=k; gc=uLine.y>.5 ? tint(Cg.yzw/max(Cg.x,1e-4)) : uLight; } }
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
   vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
@@ -425,7 +437,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     const ky = G.fh / h;
     // cleared wider than the inking pass reads (its slope, edge and shadow taps reach past its box), so no texel from an
     // earlier frame is read
-    const m = 56;
+    const m = 84;
     gl.scissor(
       Math.floor((box[0] - m) * kx),
       Math.floor((h - box[3] - m) * ky),

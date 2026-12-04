@@ -424,11 +424,11 @@ test('answers ease at one rate toward their value; with reduced motion they jump
 });
 
 test('colour: an uncoloured thing flips with the ground; a coloured thing keeps its colour on both', () => {
-  const plain: Material = {};
+  const uncoloured: Material = {};
   const skin: Material = { colour: hex('#5a3a28') };
   const c = (night: boolean) => coloursOf(palettes.gilded, night);
   const ink = (m: Material, night: boolean) => dropColour(surfaceOf(m, c(night)), c(night), 0, 0);
-  assert.notDeepEqual(ink(plain, false), ink(plain, true), 'uncoloured ink is contrast, so it flips');
+  assert.notDeepEqual(ink(uncoloured, false), ink(uncoloured, true), 'uncoloured ink is contrast, so it flips');
   assert.deepEqual(ink(skin, false), ink(skin, true), 'a coloured thing is its colour by day and by night');
 });
 
@@ -466,9 +466,9 @@ test('the ambient shadow of a lift: none at rest, stronger, farther and softer a
   assert.deepEqual(ambientShadow(2), b);
 });
 
-test('how a thing is drawn: the empty material is plain ink, and each style says only its own axes', () => {
-  assert.deepEqual(drawnOf({}), { opacity: 1, outline: 0, translucency: 1, glow: 0, lit: 1 });
-  assert.deepEqual(drawnOf(styles.plain), drawnOf({}));
+test('how a thing is drawn: the empty material is the Ink style, and each style says only its own axes', () => {
+  assert.deepEqual(drawnOf({}), { opacity: 1, outline: 0, translucency: 0.35, glow: 0, lit: 1 });
+  assert.deepEqual(drawnOf(styles.ink), drawnOf({}));
   assert.equal(drawnOf(styles.silhouette).lit, 0);
   assert.deepEqual(drawnOf(styles.outline), { ...drawnOf({}), opacity: 0, outline: 1 });
   assert.ok(drawnOf(styles.transparent).opacity < 1 && drawnOf(styles.transparent).outline === 1);
@@ -482,7 +482,7 @@ test('how a thing is drawn: the empty material is plain ink, and each style says
   const opaque = Object.entries(styles).filter(([, m]) => drawnOf(m).opacity >= 1);
   assert.deepEqual(
     opaque.map(([k]) => k),
-    ['plain', 'silhouette', 'glow'],
+    ['ink', 'silhouette', 'glow'],
     'only Outline and Transparent show what is behind',
   );
 });

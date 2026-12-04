@@ -38,7 +38,8 @@ export interface Material {
   opacity?: number;
   /** how much its outline is drawn, in ink, beyond what the colour rule draws (default 0) */
   outline?: number;
-  /** how much light passes through its thin parts, filtered by its tint (default 1: ink is a thin medium) */
+  /** how much light passes through it, filtered by its tint: up to ink's own (the default) only its thin parts, past it
+   * its whole body, as a leaf or a petal (1) */
   translucency?: number;
   /** how much light it gives, in its own hue, or the palette's light if uncoloured (default 0) */
   glow?: number;
@@ -110,11 +111,14 @@ export const dropColour = (surface: Rgb, c: Colours, warmth: number, grey: numbe
   mixRgb(mixRgb(surface, c.gold, warmth), c.lost, grey);
 
 /** How a thing is drawn: a material's drawing axes, with their defaults (docs/ink/core.html, section 13). */
+/** Ink's own translucency: light comes through where it is thin, not through its body. */
+export const INK_TRANSLUCENCY = 0.35;
+
 export type Drawn = Required<Omit<Material, 'colour'>>;
 export const drawnOf = (m: Material): Drawn => ({
   opacity: m.opacity ?? 1,
   outline: m.outline ?? 0,
-  translucency: m.translucency ?? 1,
+  translucency: m.translucency ?? INK_TRANSLUCENCY,
   glow: m.glow ?? 0,
   lit: m.lit ?? 1,
 });
@@ -128,7 +132,7 @@ export const saysDrawn = (m: Material): boolean =>
 
 /** The ordinary styles, each a sentence over the drawing axes, spread into a material: { colour, ...styles.glow }. */
 export const styles = {
-  plain: {},
+  ink: {},
   silhouette: { lit: 0 },
   outline: { opacity: 0, outline: 1 },
   transparent: { opacity: 0.35, outline: 1 },
