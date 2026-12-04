@@ -238,12 +238,16 @@ var Ink = (() => {
     return Math.max(0, v);
   }
   var kept = /* @__PURE__ */ new WeakMap();
+  var sigOf = (ds) => ds.reduce(
+    (a, d, i) => a + (i + 1) * (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3),
+    ds.length
+  );
   var stripsOf = (ds) => {
-    let st = kept.get(ds);
-    if (!st) {
-      st = strips(ds, (d) => [d.weight, d.warmth, d.grey]);
-      kept.set(ds, st);
-    }
+    const sig = sigOf(ds);
+    const k = kept.get(ds);
+    if (k && k.sig === sig) return k.st;
+    const st = strips(ds);
+    kept.set(ds, { sig, st });
     return st;
   };
   function fieldAt(ds, x, y) {
@@ -278,8 +282,9 @@ var Ink = (() => {
   var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
   var JOIN = 0.6;
-  var TAPER = 1.6;
+  var TAPER = 1.4;
   function joins(a, b) {
+    if (a.of !== b.of) return false;
     const ra = Math.sqrt(a.mass);
     const rb = Math.sqrt(b.mass);
     const lo = Math.min(ra, rb);
@@ -289,7 +294,7 @@ var Ink = (() => {
   var STRAIGHT = 0.015;
   var LINEAR = 0.015;
   var LONGEST = 32;
-  function strips(ds, values = () => []) {
+  function strips(ds) {
     const pieces = [];
     const lone = [];
     const N = ds.length;
@@ -297,11 +302,7 @@ var Ink = (() => {
     const gap = new Float64Array(N);
     for (let k = 0; k + 1 < N; k++)
       if (joins(at(k), at(k + 1))) gap[k] = Math.hypot(at(k + 1).x - at(k).x, at(k + 1).y - at(k).y);
-    let vals = null;
-    const val = (k) => {
-      vals ??= ds.map(values);
-      return vals[k] ?? [];
-    };
+    const val = (k) => [at(k).weight, at(k).warmth, at(k).grey];
     const spacing = (k) => {
       const l = k > 0 ? gap[k - 1] ?? 0 : 0;
       const r = gap[k] ?? 0;
@@ -753,8 +754,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       get kind() {
         return S.lost ? "lost" : S.G ? "webgl2" : "canvas";
       },
-      get drawn() {
-        return S.G?.drawn ?? { pieces: 0, drops: 0 };
+      get counts() {
+        return S.G?.counts ?? { pieces: 0, drops: 0 };
       },
       draw(items, w, h, dpr0, p, night) {
         const G = S.G;
@@ -911,7 +912,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       fh: 0,
       most,
       buf: new Float32Array(FL * 256),
-      drawn: { pieces: 0, drops: 0 }
+      counts: { pieces: 0, drops: 0 }
     };
   }
   function fieldSize(G, w, h) {
@@ -955,7 +956,6 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.bindBuffer(gl.ARRAY_BUFFER, into);
     gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * per), gl.STREAM_DRAW);
   }
-  var carried = (d) => [d.rgb[0], d.rgb[1], d.rgb[2], d.weight, d.warmth, d.bright, d.halo];
   function boxOf(f, margin) {
     let x0 = Number.POSITIVE_INFINITY;
     let y0 = Number.POSITIVE_INFINITY;
@@ -973,7 +973,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function drawGl(G, items, w, h, W, H, p, night) {
     const { gl } = G;
     const [fw, fh] = fieldSize(G, w, h);
-    G.drawn = { pieces: 0, drops: 0 };
+    G.counts = { pieces: 0, drops: 0 };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.enable(gl.SCISSOR_TEST);
@@ -1042,9 +1042,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE, gl.ONE);
-      const { pieces, lone } = strips(f.drops, carried);
-      G.drawn.pieces += pieces.length;
-      G.drawn.drops += lone.length;
+      const { pieces, lone } = strips(f.drops);
+      G.counts.pieces += pieces.length;
+      G.counts.drops += lone.length;
       if (pieces.length) {
         gl.useProgram(G.piece);
         gl.uniform2f(G.U["pRes"] ?? null, w, h);
@@ -1203,7 +1203,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     for (const it of items) {
       if ("light" in it) continue;
       const ds = it.field.drops;
-      const { pieces, lone } = strips(ds, carried);
+      const { pieces, lone } = strips(ds);
       const img = og.createImageData(nx, ny);
       const px = img.data;
       for (let gy = 0; gy < ny; gy++)
@@ -1634,6 +1634,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             rgb: dropColour(surface, pal2, d.warmth, d.grey),
             weight: d.weight,
             warmth: d.warmth,
+            grey: d.grey,
+            of: th.order,
             bright,
             halo
           });
@@ -1912,7 +1914,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       pixels: () => R.pixels(),
       pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
       kind: () => R.kind,
-      counts: () => ({ ...counts, pieces: R.drawn.pieces })
+      counts: () => ({ ...counts, pieces: R.counts.pieces })
     });
     return s;
   }

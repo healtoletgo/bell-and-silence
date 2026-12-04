@@ -364,27 +364,27 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
   <p class="small muted">Design, 2026-12-04, the vegetation port's first stage. The study's petals, leaves and stems are triangle strips; the explorer's body is a skinned mesh. Both must fill the one ink buffer of section 4 and be inked by the one pass, alongside drops.</p>
   <ul class="check">
     <li><b>Triangles that write the ink buffer.</b> The mesh path is a second way to fill the <a href="#inkbuffer">ink buffer</a>, beside a quad per drop: triangles whose every pixel writes the same values, added into the same buffer, so the inking pass and everything after it are unchanged. This stage builds its first use, the strip; a given mesh is open (below).</li>
-    <li><b>A stroke as a strip, the renderer's choice, by one rule.</b> In the language a stroke stays drops along a path. <b>The rule:</b> the renderer may draw drops another way only where the result is their sum, within a stated tolerance, so the choice adds no meaning. Under it, any run of drops each close behind the last is drawn as a <b>strip</b>: the continuous line of ink those drops lay, which is what their sum tends to as they come closer. Two drops join when their centres are no farther apart than 0.6 of the smaller radius and their radii within 1.6×: the limits within which the strip's edge stays within 1% of the summed drops along the side and 0.03 radii at the tip (tested at the limits). A strip is straight pieces, each as long as the run stays straight (within 1.5% of a radius) and its mass, drops and values per length stay linear (within 1.5%), up to 32 drops, so a stem is a few long rectangles; each end of a run is half an end drop's spacing more (its one gap), so a strip weighs what its drops weigh. Drops that part (a plant dividing) stop joining and are drawn as drops. No API changes. The bench says how many pieces it drew, so a stroke spaced too widely to join shows.</li>
-    <li><b>Its field, exact at every pixel.</b> Each pixel finds its distance from the piece's line and how far along it lies, and from those the drops' own kernel (<i>q</i> / (<i>d</i>² + soft) − 1 / cut²) integrated along the piece, its mass per length running linearly from one drop to the next: a closed form (an arctangent and a logarithm). So the strip draws what its drops would: the same width (a distance mapped to 1 at the profile, as first planned, would give width a second meaning and thin every stroke on every page to a quarter), the same running together with other ink (it adds), and the same press (the CPU's field, <code>fieldAt</code>, sums the same pieces, and so does the Canvas fallback). Tested: near its edge a strip's field is within 2% of its drops' sum, along a straight stroke, a curved stem and a petal.</li>
-    <li><b>No vertices, no seam.</b> Nothing is interpolated across a triangle: the field is computed from the pixel's place, so the edge is as smooth as the path, with no corners where pieces meet and no crease along a rectangle's diagonal (the study's seam came from interpolating “how far across” over a tapering quad). Neighbouring pieces each integrate their own stretch, so they sum to the whole run with no overlap and no gap. Checked: unit tests (strip against drops; continuous across a joint and along the diagonal; mass kept), and the light check reads light along a lit strip, Day and Night, and fails at any step.</li>
+    <li><b>A stroke as a strip, the renderer's choice, by one rule.</b> In the language a stroke stays drops along a path. <b>The rule:</b> the renderer may draw drops another way only where the result is their sum, within a stated tolerance, so the choice adds no meaning. Under it, any run of drops each close behind the last is drawn as a <b>strip</b>: the continuous line of ink those drops lay, which is what their sum tends to as they come closer. Two drops of one thing join when their centres are no farther apart than 0.6 of the smaller radius and their radii within 1.4×: the limits within which the strip's edge stays within 1% of the summed drops along the side (at worst 0.94%, radii alternating at the limit) and 0.03 radii at the tip (both tested at the limits). A strip is straight pieces, each as long as the run stays straight (within 1.5% of a radius) and its mass, drops and values per length stay linear (within 1.5%), up to 32 gaps (33 drops), so a stem is a few long rectangles; each end of a run is half an end drop's spacing more (its one gap), so a strip weighs what its drops weigh. Drops that part (a plant dividing) stop joining and are drawn as drops. No API changes. The bench says how many pieces it drew, so a stroke spaced too widely to join shows.</li>
+    <li><b>Its field, exact at every pixel.</b> Each pixel finds its distance from the piece's line and how far along it lies, and from those the drops' own kernel (<i>q</i> / (<i>d</i>² + soft) − 1 / cut²) integrated along the piece, its mass per length running linearly from one drop to the next: a closed form (an arctangent and a logarithm). So the strip draws what its drops would: the same width (a distance mapped to 1 at the profile, as first planned, would give width a second meaning and thin every stroke on every page to a quarter), the same running together with other ink (it adds), and the same press (the CPU's field, <code>fieldAt</code>, splits and sums pieces by the same rule, and so does the Canvas fallback; a run never crosses from one thing to another, so a thing's hits and its drawing split alike). Tested: a straight stroke's edge within 1% of its drops' sum; near a curved petal's edge its field within 2%. Inside a stroke the strip's field runs higher than the drops' (a drop's share is capped at 64; a piece's is not), which nothing sees: thickness and height have long since saturated there.</li>
+    <li><b>No vertices, no seam.</b> Nothing is interpolated across a triangle: the field is computed from the pixel's place, so the edge is as smooth as the path, with no corners where pieces meet and no crease along a rectangle's diagonal (the study's seam came from interpolating “how far across” over a tapering quad). Neighbouring pieces each integrate their own stretch, so they sum to the whole run with no overlap and no gap. Checked: unit tests (strip against drops; a petal's field changing smoothly along it, across its joints; mass kept), and the light check reads light along a lit, curving, tapering strip, Day and Night, and fails at a step over 6/255 (on the WebGL2 path; the Canvas fallback sums the same pieces, unlit, and is not read along a strip).</li>
     <li><b>Cost.</b> A stroke of <i>n</i> drops was <i>n</i> quads, each 16 radii across, overlapping about 46 deep; as a strip a straight stretch is one rectangle per 32 drops, about 2.5 deep. A curved petal saves less (its pieces are short). Finding the strips costs the CPU a pass over the drops each frame. Measured below.</li>
     <li><b>A given mesh is open</b>, to design with the explorer's port. What it must answer, from orin's review: (1) a mesh writes nothing past its triangles, so it must also write the field past its silhouette (a skirt where its distance goes negative), or its edge is hard and nothing runs into it; (2) a skinned body's distance inside its silhouette depends on the view, so it cannot be stored per vertex; (3) where a body overlaps itself (an arm across the chest) additive writes double <i>F</i>; (4) a distance interpolated across triangles makes the slope jump at every edge, and light reads the slope, so its vertices would show; its own surface direction (section 4's optional input) is the likely answer.</li>
   </ul>
   <p><b>Proof.</b> A petal (a stroke whose profile rises and falls to points) and a stem, close up, in every style, Day and Night, lit from behind: smooth edges, no vertices, no seam; the same as before the change where drops were summed; and the cost of section 13's sprigs and the continuum before and after.</p>
   <p><b>Built, 2026-12-04.</b> <code>field.ts</code>: <code>strips</code> (runs, pieces, caps) and <code>pieceAt</code> (a piece's field), and <code>fieldAt</code> sums strips, so hits read what is drawn; <code>gl.ts</code>: a piece program writing the ink buffer's two targets, drawn beside the lone drops, and the Canvas fallback summing the same pieces; the bench counts pieces. Tests: the strip against the summed drops (a stroke's side and tip within 1%; at the join limit the tip within 0.03 radii; a petal within 2% near its edge, its field changing smoothly along it; its mass kept). The light check reads light along a lit, tapering, curving strip and finds no step above 1.2 of 6, Day and Night.</p>
-  <p><b>Proof.</b> A petal and a stem close up in all five styles, Day and Night, lit from behind, drawn before (drops summed) and after (strips): the two pictures agree to within 8/255 at all but 0.3% of pixels, and nowhere shows a vertex or a seam. Two hundred-odd blades of grass the same, but for a few pixels where blades meet at the canvas's edge.</p>
+  <p><b>Proof.</b> A petal and a stem close up in all five styles, Day and Night, lit from behind, drawn before (drops summed) and after (strips): the two pictures agree to within 8/255 at all but 0.16% of pixels (at most 45), and nowhere shows a vertex or a seam. Sixty blades of grass the same, but for a few pixels where blades meet at the canvas's edge. Section 13's styles (sprigs, figures and ensōs, all strokes): 0.18% of pixels differ by more than 8/255, at most 41.</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Until the GPU finished, CPU slowed 4× (load about 3)</th><th>Before: drops</th><th>After: strips</th></tr></thead>
     <tbody>
-      <tr><td>The petal and stem, 2 scenes of 1400 × 520 at 2×, 3,980 drops</td><td>14.8 ms; CPU 10.4</td><td>16.3 ms; CPU 12.2; 900 pieces</td></tr>
+      <tr><td>The petal and stem, 2 scenes of 1400 × 520 at 2×, 3,980 drops</td><td>14.8 ms; CPU 10.4</td><td>15.9 ms; CPU 11.9; 900 pieces</td></tr>
       <tr><td>Sixty blades of grass, 1200 × 600 at 2×, 31,666 drops</td><td>46.6 ms; CPU 41.4 (GPU about 5.2)</td><td>49.2 ms; CPU 48.1 (GPU about 1.1); 1,458 pieces</td></tr>
       <tr><td>Ten breaths, 358 × 358 at 3×</td><td>1.24 ms</td><td>1.30 ms (5 pieces)</td></tr>
       <tr><td>The continuum, 992 × 496 at 2×</td><td>1.32 ms</td><td>1.34 ms (no runs)</td></tr>
     </tbody>
   </table></div>
-  <p class="small muted">The strip cuts the GPU's fill about five times for long strokes; finding the strips costs the CPU about 15% more than laying the drops out already did, and laying drops out (about 1.3 µs a drop at 4×) is what these pages wait on. On a phone the GPU's share is several times larger, so the trade is likely better there; unmeasured. Next for cost: lay out drops without an object each, and keep strips while a thing's drops do not change.</p>
+  <p class="small muted"><b>Every page measured is a little slower overall</b> (1 to 10%): the strip cuts the GPU's fill about five times for long strokes, but finding the strips costs the CPU 14 to 16% more than laying the drops out already did, and laying drops out (about 1.3 µs a drop at 4×) is what these pages wait on. On a phone the GPU's share is several times larger, so the trade is likely better there; unmeasured. Next for cost: lay out drops without an object each, and keep strips while a thing's drops do not change.</p>
   <p class="small"><b>Language check.</b> <i>Words:</i> none on the face. “Strip” is the renderer's (the ordinary graphics word, and the study's), not the language's; a stroke stays a stroke. “Piece” is internal. “Mesh path” names the stage, and keeps “outline” to its two jobs. <i>Kinds:</i> none added: a strip is drops, drawn another way. <i>Kernel:</i> unchanged; the field gains its continuous limit for a close run, which is what a stroke already says (“close enough to run together, so the row fills its profile”). <i>Second paths closed:</i> the Canvas fallback's own sum (it reads the strips too); the study's strips go in stage 5. <i>Second paths opened:</i> none: drops and strips are one field, on the GPU and the CPU. <i>Holes:</i> two strokes of one thing laid end to end, closely, join (harmless: the same field); a strip's values run linearly between its drops; at the moment drops part, a tip moves by up to 0.03 radii (about 1 px on a close-up petal), within what a divide already does; the given mesh (above); a stroke's profile is its drops' radius, and its row is drawn about 3.8 times as wide: the language now says so, rather than changing every page's strokes; whether stroke should size its drops so the drawn edge is the profile is Shawn's to decide.</p>
-  <p class="small"><b>orin's review</b>, before building: verdict <b>kernel</b> (the strip changes cost, not meaning). Required, and done: the profile's meaning (section 3 now says it is the drops' radius, not the drawn width; changing stroke instead is left to Shawn, since every page's strokes would change); the ink buffer written once (section 4), the other places pointing to it; the join limits stated as a rule with its tolerance, and tested at the limits, the tip's jump bounded; the given mesh cut to an open item with its four gaps. Taken from the suggestions: the caps' spacing said; the bench counts pieces. Found while building: pieces one drop long overlapped as deeply as drops (each reaches 8 radii past its ends), so a strip's straight, linear stretches are joined into one piece; and drops per length must run linearly too, or a petal's tip came out half its length.</p>
+  <p class="small"><b>orin's review</b>, before building: verdict <b>kernel</b> (the strip changes cost, not meaning). Required, and done: the profile's meaning (section 3 now says it is the drops' radius, not the drawn width; changing stroke instead is left to Shawn, since every page's strokes would change); the ink buffer written once (section 4), the other places pointing to it; the join limits stated as a rule with its tolerance, and tested at the limits, the tip's jump bounded; the given mesh cut to an open item with its four gaps. Taken from the suggestions: the caps' spacing said; the bench counts pieces. orin's review of the code, before merge: built as reviewed; architecture clean, language kernel. Required, and done: the CPU field's kept strips are checked against the drops as they are now (a drop moved in place read the old strip); both paths split on one list, the drop's own weight, warmth and grey, with no run crossing from one thing to another (the renderer had split on colour, so hits and drawing could split differently); the taper limit tightened to 1.4×, where the 1% claim holds, and tested there; the renderer's count of what it drew named <code>counts</code>, not a second <code>drawn</code>; the claims above made to match the numbers. Found while building: pieces one drop long overlapped as deeply as drops (each reaches 8 radii past its ends), so a strip's straight, linear stretches are joined into one piece; and drops per length must run linearly too, or a petal's tip came out half its length.</p>
 
   <!-- ======================================================== 11 -->
   <h2 id="states"><span class="n">11</span>Interaction states: hover, focus, press, selected</h2>
@@ -872,12 +872,16 @@ var Ink = (() => {
     return Math.max(0, v);
   }
   var kept = /* @__PURE__ */ new WeakMap();
+  var sigOf = (ds) => ds.reduce(
+    (a, d, i) => a + (i + 1) * (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3),
+    ds.length
+  );
   var stripsOf = (ds) => {
-    let st = kept.get(ds);
-    if (!st) {
-      st = strips(ds, (d) => [d.weight, d.warmth, d.grey]);
-      kept.set(ds, st);
-    }
+    const sig = sigOf(ds);
+    const k = kept.get(ds);
+    if (k && k.sig === sig) return k.st;
+    const st = strips(ds);
+    kept.set(ds, { sig, st });
     return st;
   };
   function fieldAt(ds, x, y) {
@@ -912,8 +916,9 @@ var Ink = (() => {
   var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
   var JOIN = 0.6;
-  var TAPER = 1.6;
+  var TAPER = 1.4;
   function joins(a, b) {
+    if (a.of !== b.of) return false;
     const ra = Math.sqrt(a.mass);
     const rb = Math.sqrt(b.mass);
     const lo = Math.min(ra, rb);
@@ -923,7 +928,7 @@ var Ink = (() => {
   var STRAIGHT = 0.015;
   var LINEAR = 0.015;
   var LONGEST = 32;
-  function strips(ds, values = () => []) {
+  function strips(ds) {
     const pieces = [];
     const lone = [];
     const N = ds.length;
@@ -931,11 +936,7 @@ var Ink = (() => {
     const gap = new Float64Array(N);
     for (let k = 0; k + 1 < N; k++)
       if (joins(at(k), at(k + 1))) gap[k] = Math.hypot(at(k + 1).x - at(k).x, at(k + 1).y - at(k).y);
-    let vals = null;
-    const val = (k) => {
-      vals ??= ds.map(values);
-      return vals[k] ?? [];
-    };
+    const val = (k) => [at(k).weight, at(k).warmth, at(k).grey];
     const spacing = (k) => {
       const l = k > 0 ? gap[k - 1] ?? 0 : 0;
       const r = gap[k] ?? 0;
@@ -1387,8 +1388,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       get kind() {
         return S.lost ? "lost" : S.G ? "webgl2" : "canvas";
       },
-      get drawn() {
-        return S.G?.drawn ?? { pieces: 0, drops: 0 };
+      get counts() {
+        return S.G?.counts ?? { pieces: 0, drops: 0 };
       },
       draw(items, w, h, dpr0, p, night) {
         const G = S.G;
@@ -1545,7 +1546,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       fh: 0,
       most,
       buf: new Float32Array(FL * 256),
-      drawn: { pieces: 0, drops: 0 }
+      counts: { pieces: 0, drops: 0 }
     };
   }
   function fieldSize(G, w, h) {
@@ -1589,7 +1590,6 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.bindBuffer(gl.ARRAY_BUFFER, into);
     gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * per), gl.STREAM_DRAW);
   }
-  var carried = (d) => [d.rgb[0], d.rgb[1], d.rgb[2], d.weight, d.warmth, d.bright, d.halo];
   function boxOf(f, margin) {
     let x0 = Number.POSITIVE_INFINITY;
     let y0 = Number.POSITIVE_INFINITY;
@@ -1607,7 +1607,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function drawGl(G, items, w, h, W, H, p, night) {
     const { gl } = G;
     const [fw, fh] = fieldSize(G, w, h);
-    G.drawn = { pieces: 0, drops: 0 };
+    G.counts = { pieces: 0, drops: 0 };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.enable(gl.SCISSOR_TEST);
@@ -1676,9 +1676,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE, gl.ONE);
-      const { pieces, lone } = strips(f.drops, carried);
-      G.drawn.pieces += pieces.length;
-      G.drawn.drops += lone.length;
+      const { pieces, lone } = strips(f.drops);
+      G.counts.pieces += pieces.length;
+      G.counts.drops += lone.length;
       if (pieces.length) {
         gl.useProgram(G.piece);
         gl.uniform2f(G.U["pRes"] ?? null, w, h);
@@ -1837,7 +1837,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     for (const it of items) {
       if ("light" in it) continue;
       const ds = it.field.drops;
-      const { pieces, lone } = strips(ds, carried);
+      const { pieces, lone } = strips(ds);
       const img = og.createImageData(nx, ny);
       const px = img.data;
       for (let gy = 0; gy < ny; gy++)
@@ -2268,6 +2268,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             rgb: dropColour(surface, pal2, d.warmth, d.grey),
             weight: d.weight,
             warmth: d.warmth,
+            grey: d.grey,
+            of: th.order,
             bright,
             halo
           });
@@ -2546,7 +2548,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       pixels: () => R.pixels(),
       pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
       kind: () => R.kind,
-      counts: () => ({ ...counts, pieces: R.drawn.pieces })
+      counts: () => ({ ...counts, pieces: R.counts.pieces })
     });
     return s;
   }

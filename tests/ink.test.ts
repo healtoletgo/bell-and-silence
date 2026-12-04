@@ -538,9 +538,27 @@ test('the mesh path: a close run of drops is drawn as its strip, which matches t
   const sideA = edge((px, py) => summed(row, px, py), end / 2, 0, 0, 1, 0.001);
   const sideB = edge((px, py) => strip(row, px, py), end / 2, 0, 0, 1, 0.001);
   assert.ok(Math.abs(sideA - sideB) < 0.01 * r, `side ${sideA} against ${sideB}`);
-  // a run tapering by TAPER from one drop to the next still joins, and matches within 2% near its edge
-  const taper = [drop(0, 0, 16), drop(0.5 * JOIN * 4, 0, (4 / TAPER) ** 2 * 1.001)];
-  assert.equal(strips(taper).pieces.length, 3);
+  // at the taper limit, radii alternating by TAPER at the join limit (the worst a run can be): its side within 1%
+  const lo = r / TAPER;
+  const alt = Array.from({ length: 30 }, (_, i) => drop(i * 0.999 * JOIN * lo, 0, (i % 2 ? lo * 1.0001 : r) ** 2));
+  assert.equal(strips(alt).lone.length, 0);
+  const midAlt = 15 * 0.999 * JOIN * lo;
+  const altA = edge((px, py) => summed(alt, px, py), midAlt, 0, 0, 1, 0.001);
+  const altB = edge((px, py) => strip(alt, px, py), midAlt, 0, 0, 1, 0.001);
+  assert.ok(Math.abs(altA - altB) <= 0.01 * altA, `taper ${altA} against ${altB}`);
+  // a drop moved in place, or one added: the field reads the drops as they are now
+  const moved = stroke(
+    [
+      [0, 0],
+      [40, 0],
+    ],
+    () => 3,
+  );
+  const before = strip(moved, 20, 10);
+  (moved[10] as D).y = 30;
+  moved.push(drop(20, 14, 9));
+  assert.notEqual(strip(moved, 20, 10), before);
+  assert.ok(Math.abs(strip(moved, 20, 10) - summed(moved, 20, 10)) < 0.02 * summed(moved, 20, 10));
   // a strip weighs what its drops weigh: its mass per length integrated along its pieces
   const pet = stroke(
     [

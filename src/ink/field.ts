@@ -31,14 +31,19 @@ export interface Sum {
   warmth: number;
   grey: number;
 }
-/** Drops as strips, kept per array: hits ask many points of the same drops. */
-const kept = new WeakMap<readonly Drop[], ReturnType<typeof strips>>();
+/** Drops as strips, kept per array while its drops are unchanged (a sum over them says so): hits ask many points. */
+const kept = new WeakMap<readonly Drop[], { sig: number; st: ReturnType<typeof strips> }>();
+const sigOf = (ds: readonly Drop[]): number =>
+  ds.reduce(
+    (a, d, i) => a + (i + 1) * (d.x * 1.31 + d.y * 1.73 + d.mass * 2.11 + d.weight + d.warmth * 3.7 + d.grey * 5.3),
+    ds.length,
+  );
 const stripsOf = (ds: readonly Drop[]): ReturnType<typeof strips> => {
-  let st = kept.get(ds);
-  if (!st) {
-    st = strips(ds, (d) => [d.weight, d.warmth, d.grey]);
-    kept.set(ds, st);
-  }
+  const sig = sigOf(ds);
+  const k = kept.get(ds);
+  if (k && k.sig === sig) return k.st;
+  const st = strips(ds);
+  kept.set(ds, { sig, st });
   return st;
 };
 
@@ -96,7 +101,7 @@ export const height = (F: number): number => (F <= 1 ? 0 : 1 - 1 / Math.sqrt(F))
 /** Two drops are a piece of one strip when their centres are no farther apart than this share of the smaller radius. */
 export const JOIN = 0.6;
 /** ... and the larger radius is no more than this many times the smaller (a gentle taper). */
-export const TAPER = 1.6;
+export const TAPER = 1.4;
 
 /**
  * One piece of a strip: a straight stretch from a to b, its mass per unit length and its drops per unit length at each
@@ -116,8 +121,15 @@ export interface Piece {
   j: number;
 }
 
+/**
+ * What a strip is made of: drops, and on the page the thing each came from (a run never crosses from one thing to
+ * another, so the renderer, which draws a thing with the parts grown from it, splits as hits on one thing do).
+ */
+export type StripDrop = Pick<Drop, 'x' | 'y' | 'mass' | 'weight' | 'warmth' | 'grey'> & { of?: number };
+
 /** Whether drop b follows drop a closely enough to be the next piece of its strip. */
-export function joins(a: Pick<Drop, 'x' | 'y' | 'mass'>, b: Pick<Drop, 'x' | 'y' | 'mass'>): boolean {
+function joins(a: StripDrop, b: StripDrop): boolean {
+  if (a.of !== b.of) return false;
   const ra = Math.sqrt(a.mass);
   const rb = Math.sqrt(b.mass);
   const lo = Math.min(ra, rb);
@@ -128,7 +140,7 @@ export function joins(a: Pick<Drop, 'x' | 'y' | 'mass'>, b: Pick<Drop, 'x' | 'y'
 /** How far a drop may lie off its piece's line, as a share of its radius, and how far its values may stray from linear. */
 export const STRAIGHT = 0.015;
 export const LINEAR = 0.015;
-/** The most drops one piece spans: long enough that pieces overlap about 2.5 deep (a drop's field reaches 8 radii), short
+/** The most gaps between drops one piece spans: long enough that pieces overlap about 2.5 deep (a drop's field reaches 8 radii), short
  * enough that finding them stays linear in the drops. */
 export const LONGEST = 32;
 
@@ -136,10 +148,7 @@ export const LONGEST = 32;
  * Drops as strips and lone drops. Each run of two or more drops that join is pieces, as long as the run stays straight
  * and its mass per length and its other values (given by values) stay linear along them, with half a piece at each end.
  */
-export function strips<D extends Pick<Drop, 'x' | 'y' | 'mass'>>(
-  ds: readonly D[],
-  values: (d: D) => readonly number[] = () => [],
-): { pieces: Piece[]; lone: number[] } {
+export function strips<D extends StripDrop>(ds: readonly D[]): { pieces: Piece[]; lone: number[] } {
   const pieces: Piece[] = [];
   const lone: number[] = [];
   const N = ds.length;
@@ -148,11 +157,8 @@ export function strips<D extends Pick<Drop, 'x' | 'y' | 'mass'>>(
   const gap = new Float64Array(N);
   for (let k = 0; k + 1 < N; k++)
     if (joins(at(k), at(k + 1))) gap[k] = Math.hypot(at(k + 1).x - at(k).x, at(k + 1).y - at(k).y);
-  let vals: (readonly number[])[] | null = null;
-  const val = (k: number): readonly number[] => {
-    vals ??= ds.map(values);
-    return vals[k] ?? [];
-  };
+  // what a strip carries linearly between its drops: the drop's own values (its colour on the page follows from them)
+  const val = (k: number): readonly number[] => [at(k).weight, at(k).warmth, at(k).grey];
   // a drop's spacing within its run: the mean of its gaps (an end drop has one); its mass and drops per length from it
   const spacing = (k: number): number => {
     const l = k > 0 ? (gap[k - 1] ?? 0) : 0;
@@ -226,7 +232,8 @@ export function strips<D extends Pick<Drop, 'x' | 'y' | 'mass'>>(
     cap(i, i + 1);
     let k = i;
     while (k < j) {
-      // the longest piece from k that fits, trying LONGEST drops and halving: a straight stretch fits at once
+      // a piece from k that fits: LONGEST gaps, or half that, and so on (not always the longest that would fit, which
+      // costs pieces, never exactness)
       let m = Math.min(j, k + LONGEST);
       while (m > k + 1 && !fits(k, m)) m = k + ((m - k) >> 1);
       const a = at(k);

@@ -255,6 +255,8 @@ export function scene(
           rgb: dropColour(surface, pal, d.warmth, d.grey),
           weight: d.weight,
           warmth: d.warmth,
+          grey: d.grey,
+          of: th.order,
           bright,
           halo,
         } satisfies PageDrop);
@@ -548,7 +550,7 @@ export function scene(
     pixels: () => R.pixels(),
     pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
     kind: () => R.kind,
-    counts: () => ({ ...counts, pieces: R.drawn.pieces }),
+    counts: () => ({ ...counts, pieces: R.counts.pieces }),
   });
   return s;
 }

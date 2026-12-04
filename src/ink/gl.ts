@@ -40,6 +40,9 @@ export interface PageDrop {
   rgb: Rgb;
   weight: number;
   warmth: number;
+  /** its grey, and which thing it came from (a strip never crosses from one thing to another) */
+  grey: number;
+  of: number;
   /** its thing's interaction, eased: how much it brightens, and its halo in its own hue (0..1) */
   bright: number;
   halo: number;
@@ -264,7 +267,7 @@ interface Gl {
   most: number;
   buf: Float32Array;
   /** what the last frame drew: pieces of strips, and drops on their own */
-  drawn: { pieces: number; drops: number };
+  counts: { pieces: number; drops: number };
 }
 
 /** The renderer on one canvas. */
@@ -277,7 +280,7 @@ export interface Renderer {
   /** what this canvas's last frame drew, premultiplied RGBA, top row first: call straight after draw */
   pixels(): { width: number; height: number; data: Uint8Array };
   /** what its last frame drew: pieces of strips, and drops on their own */
-  readonly drawn: { pieces: number; drops: number };
+  readonly counts: { pieces: number; drops: number };
   readonly kind: 'webgl2' | 'canvas' | 'lost';
 }
 
@@ -388,8 +391,8 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
     get kind() {
       return S.lost ? 'lost' : S.G ? 'webgl2' : 'canvas';
     },
-    get drawn() {
-      return S.G?.drawn ?? { pieces: 0, drops: 0 };
+    get counts() {
+      return S.G?.counts ?? { pieces: 0, drops: 0 };
     },
     draw(items, w, h, dpr0, p, night) {
       const G = S.G;
@@ -550,7 +553,7 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     fh: 0,
     most,
     buf: new Float32Array(FL * 256),
-    drawn: { pieces: 0, drops: 0 },
+    counts: { pieces: 0, drops: 0 },
   };
 }
 
@@ -598,8 +601,6 @@ function upload(G: Gl, n: number, fill: (b: Float32Array, i: number) => void, pe
   gl.bindBuffer(gl.ARRAY_BUFFER, into);
   gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * per), gl.STREAM_DRAW);
 }
-/** What a strip carries linearly between its drops: colour, weight, warmth, brightness, halo. */
-const carried = (d: PageDrop): number[] => [d.rgb[0], d.rgb[1], d.rgb[2], d.weight, d.warmth, d.bright, d.halo];
 
 /** The box round a field's ink, its glow and shadow, in CSS px, or null when it is empty. */
 function boxOf(f: Field, margin: number): [number, number, number, number] | null {
@@ -630,7 +631,7 @@ function drawGl(
 ): void {
   const { gl } = G;
   const [fw, fh] = fieldSize(G, w, h);
-  G.drawn = { pieces: 0, drops: 0 };
+  G.counts = { pieces: 0, drops: 0 };
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, W, H);
   gl.enable(gl.SCISSOR_TEST);
@@ -706,9 +707,9 @@ function drawGl(
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ONE, gl.ONE);
     // the mesh path: each close run of drops as its strip's pieces; the rest as drops
-    const { pieces, lone } = strips(f.drops, carried);
-    G.drawn.pieces += pieces.length;
-    G.drawn.drops += lone.length;
+    const { pieces, lone } = strips(f.drops);
+    G.counts.pieces += pieces.length;
+    G.counts.drops += lone.length;
     if (pieces.length) {
       gl.useProgram(G.piece);
       gl.uniform2f(G.U['pRes'] ?? null, w, h);
@@ -895,7 +896,7 @@ function drawCanvas(
   for (const it of items) {
     if ('light' in it) continue;
     const ds = it.field.drops;
-    const { pieces, lone } = strips(ds, carried);
+    const { pieces, lone } = strips(ds);
     const img = og.createImageData(nx, ny);
     const px = img.data;
     for (let gy = 0; gy < ny; gy++)
