@@ -196,6 +196,8 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
 }
 
 function setUp(gl: WebGL2RenderingContext): Gl {
+  // extensions go with a lost context: ask again on every set-up, or the float ink buffer cannot be drawn into
+  gl.getExtension('EXT_color_buffer_float');
   const sh = (type: number, src: string): WebGLShader => {
     const s = gl.createShader(type);
     if (!s) throw new Error('no shader');

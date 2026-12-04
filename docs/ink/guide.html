@@ -834,6 +834,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     };
   }
   function setUp(gl) {
+    gl.getExtension("EXT_color_buffer_float");
     const sh = (type, src) => {
       const s = gl.createShader(type);
       if (!s) throw new Error("no shader");
