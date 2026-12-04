@@ -90,6 +90,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const r of rows) { const b = base[r.label]; if (!b) { fails.push(`${r.label}: not in the baseline`); continue; }
       for (const [k, m] of Object.entries(MARGIN)) { const lim = Array.isArray(m) ? b[k] * m[0] + 1 : b[k] + m; if (r[k] > lim) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} (baseline ${b[k]})`); }
       for (const [k, h] of Object.entries(HARD)) if (r[k] > h) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} past ${h}`);
+      for (const m of r.holdMiss || []) fails.push(`${r.label}: ${m} (a held contact the placement cannot keep)`);
       if (/^(seated → lotus|lotus → seated) /.test(r.label)) for (const k of ['footThrough', 'handThrough']) if (r[k] >= 1) fails.push(`${r.label}: ${k} ${r[k].toFixed(1)} (a foot or hand through a leg, into or out of the lotus)`); }
     console.log(fails.length ? `motion check FAILED, ${fails.length} regression(s):\n  ` + [...new Set(fails)].join('\n  ') : `motion check passed: ${rows.length} runs, none worse than the baseline`);
     console.log(`motion check: ${((Date.now() - T0) / 1000).toFixed(1)} s` + ((Date.now() - T0) / 1000 > BUDGET ? ` (OVER the ${BUDGET} s budget)` : ` (budget ${BUDGET} s)`));

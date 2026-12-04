@@ -25,8 +25,9 @@
   const TMP = [0, 0, 0];
   const contacts = () => { const F = floorSample(); updateDQ(); const pts = []; let low = 1e9;
     for (let i = 0; i < F.v.length; i++) { let y = 1e9; for (let k = 0; k < 4; k++) { const b = F.bb[i * 4 + k]; if (b >= 0) y = Math.min(y, WP[b][1] - F.dd[i * 4 + k]); }
+      y += F.soft[i]; // (the thigh's flesh may flatten on the floor, as the page allows)
       if (y > 0.03) { if (y < low) low = y; continue; } // (well clear of the floor: not a contact, and no lower than this)
-      skinVert(F.v[i], TMP, 0); if (TMP[1] < low) low = TMP[1]; if (TMP[1] < 0.02) pts.push([TMP[0], TMP[2]]); }
+      skinVert(F.v[i], TMP, 0); const h = TMP[1] + F.soft[i]; if (h < low) low = h; if (h < 0.02) pts.push([TMP[0], TMP[2]]); }
     return { pts, low }; };
   const hull = (P) => { if (P.length < 3) return P.slice(); const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     const lo = [], up = []; for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
@@ -111,7 +112,8 @@
   window.BAL = () => { const { pts } = contacts(), H = hull(pts), cm = com(); return { n: pts.length, out: +(outside([cm[0], cm[2]], H) * 1000).toFixed(0), com: [cm[0], cm[2]].map((x) => +x.toFixed(2)), hull: H.map((p) => p.map((x) => +x.toFixed(2))) }; }; // (for a trace)
   window.AUDIT = (jobs) => jobs.map((j) => {
     fake = 0;
-    if (j.kind === 'route') { hold(j.from, j.flex); const R = measure({ start: () => { selectPose(j.to); } }, `${j.from} → ${j.to} @${j.flex}`); R.path = route === null ? (planRoute(j.from, j.to) || planRoute(j.from, j.to, true) || []).map((e) => e[1]).join(' > ') : ''; return Object.assign(R, j); }
+    const m0 = HOLD_MISS.length;
+    if (j.kind === 'route') { hold(j.from, j.flex); const R = measure({ start: () => { selectPose(j.to); } }, `${j.from} → ${j.to} @${j.flex}`); R.path = route === null ? (planRoute(j.from, j.to) || planRoute(j.from, j.to, true) || []).map((e) => e[1]).join(' > ') : ''; R.holdMiss = HOLD_MISS.slice(m0); return Object.assign(R, j); }
     hold(j.pose, j.from); return Object.assign(measure({ start: () => setFlex(j.to) }, `${j.pose}: ${j.from} → ${j.to}`), j);
   });
   // one run, sampled for a strip: the pose at n even times (with the camera held)
