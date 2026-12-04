@@ -20,7 +20,7 @@ ZE1, ZE2 = ZB - ZA, ZC - ZA
 ZN = nrm(np.cross(ZE1, ZE2))
 
 BD = read_body()
-MV = BD['P']; MF = BD['tri'][:BD['NG']]
+MV = BD['P']; MF = BD['tri'][:BD['NBT']]  # every body triangle: with the face on, the face's skin includes those after ngood
 MA, MB, MC = MV[MF[:, 0]], MV[MF[:, 1]], MV[MF[:, 2]]
 MN = nrm(np.cross(MB - MA, MC - MA))
 PARTS = BD['H']['parts']; VPART = np.array([PARTS[i - 1] for i in BD['part']])  # 1-based
@@ -35,9 +35,32 @@ _, _lab = connected_components(coo_matrix((np.ones(len(_E)), (_E[:, 0], _E[:, 1]
 MAIN = _lab[MF[:, 0]] == np.bincount(_lab[MF[:, 0]]).argmax()  # triangles of the one connected skin (drops small islands)
 
 
+def _outer_head():
+    """head triangles that face the outside: a short ray from each along its own normal escapes the body. With the face on, the
+    mouth's inside, the nostrils and the lid pockets are body triangles too; places must not snap into them."""
+    fr = np.zeros(len(MV), bool); fr[BD['FV']] = True  # the face region: the only place with pockets
+    head = fr[MF].any(1)
+    idx = np.nonzero(head)[0]
+    near = idx  # test against the head's own triangles
+    A, E1, E2 = MA[near], (MB - MA)[near], (MC - MA)[near]
+    out = np.ones(len(MF), bool)
+    for t in idx:
+        o = (MA[t] + MB[t] + MC[t]) / 3 + MN[t] * 1e-4
+        if ray_first(o, MN[t], A, E1, E2) < 0.03: out[t] = False
+    out &= ~(BD['KIND'][MF] == 4).any(1)  # and nothing of the mouth's inside
+    # and only the one connected outer skin (drops what is left inside the nose and the lid pockets)
+    G = MF[out & MAIN]; E = np.vstack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]])
+    _, lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(MV),) * 2), directed=False)
+    big = np.bincount(lab[G[:, 0]]).argmax()
+    return out & MAIN & (lab[MF] == big).all(1)
+
+
+OUTER = _outer_head()
+
+
 def tri_part_mask(names):
     ok = np.isin(VPART, list(names))
-    return (ok[MF].sum(1) >= 2) & MAIN
+    return (ok[MF].sum(1) >= 2) & MAIN & OUTER
 
 
 def mh(bone, end='h'):
@@ -273,16 +296,22 @@ def map_point(pz, seg_name, side, force_seg=None, midline=False):
 
 
 if __name__ == '__main__':
+    import face
     P = json.load(open(ACU + '/data/points.json'))['points']
     out = {}
     for p in P:
-        side = 'L' if p['side'] in ('L', 'M') else 'R'
+        # a place's side is the side of the body it is on (Acu361 stores LI20 crossed over: its LI20_L lies on the right)
+        s = 'M' if p['side'] == 'M' else ('L' if p['pos'][0] > 0 else 'R')
+        side = 'R' if s == 'R' else 'L'
         pz = np.array(p['pos']) / 1000
         sg = segment_of(p)
-        r = map_point(pz, sg, side, midline=p['side'] == 'M')
-        out[p['id']] = dict(code=p['code'], side=p['side'], seg=r['seg'], tri=r['tri'], b=[float(x) for x in r['b']], q=[float(x) for x in r['q']], d=r['d'], z=[float(x) for x in pz])
+        r = map_point(pz, sg, side, midline=s == 'M')
+        out[p['code'] + '_' + s] = dict(code=p['code'], side=s, seg=r['seg'], tri=r['tri'], b=[float(x) for x in r['b']], q=[float(x) for x in r['q']], d=r['d'], z=[float(x) for x in pz])
+    cun = np.linalg.norm(np.array(out['ST8_L']['q']) - np.array(out['ST8_R']['q'])) / 9  # the head's cun: ST8 to ST8 is 9 cun
+    Lm, A, moved = face.refine(sys.modules[__name__], out, cun)
     json.dump(out, open(WORK + '/mapped.json', 'w'))
+    json.dump({'cun': cun, 'landmarks': {k: (v.tolist() if hasattr(v, 'tolist') else v) for k, v in Lm.items()}, 'anchors': A}, open(WORK + '/face.json', 'w'))
     ds = np.array([o['d'] for o in out.values()])
-    print(len(out), 'points; projection distance median %.1f mm, 95%% %.1f mm, max %.1f mm' % (np.median(ds) * 1000, np.percentile(ds, 95) * 1000, ds.max() * 1000))
-    for k, o in sorted(out.items(), key=lambda kv: -kv[1]['d'])[:15]:
-        print(k, o['seg'], round(o['d'] * 1000, 1))
+    print(len(out), 'places; projection distance median %.1f mm, 95%% %.1f mm, max %.1f mm' % (np.median(ds) * 1000, np.percentile(ds, 95) * 1000, ds.max() * 1000))
+    print('head cun %.1f mm; face registration moved %d head places, median %.1f mm, max %.1f mm (%s)' % (cun * 1000, len(moved), np.median(list(moved.values())) * 1000,
+          max(moved.values()) * 1000, max(moved, key=moved.get)))

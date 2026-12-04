@@ -30,6 +30,16 @@ def read_glb(path):
     return out
 
 
+# A meridian's line ends on the other side of the body at these points: the Large Intestine line crosses at the philtrum,
+# so the left arm's line ends at LI20.R (the right side's place) and the right arm's at LI20.L.
+CROSSED = {'LI20'}
+
+
+def line_side(code, side):
+    """the side of the place a line drawn on `side` passes through for `code`"""
+    return {'L': 'R', 'R': 'L'}[side] if code in CROSSED and side in ('L', 'R') else side
+
+
 def f16(u):
     return np.frombuffer(np.asarray(u, np.uint16).tobytes(), np.float16).astype(np.float32)
 
@@ -37,7 +47,8 @@ def f16(u):
 DEFAULT = dict(height=0.5, muscle=0.5, fat=0.5, fatdist=0, sex=0.65, age=30, limbs=0, shoulders=0)
 
 
-def read_body(params=DEFAULT):
+def read_body(params=DEFAULT, face=True):
+    """positions at the default body shape; with face=True (bell-human-body 2), the face applied as explorer.html applies it (Face on, face sliders at 0)"""
     buf = open(BODYBIN, 'rb').read()
     hl = struct.unpack_from('<I', buf, 0)[0]
     H = json.loads(buf[4:4 + hl]); o = 4 + hl
@@ -64,12 +75,25 @@ def read_body(params=DEFAULT):
     P[half] = x
     w = mir[half]; m = w != half
     P[w[m]] = x[m] * np.array([-1, 1, 1])
+    if face and 'face_v' in H:
+        F = {k: get(k) for k in ['face_v', 'face_mirror', 'face_half', 'face_basis', 'face_basis_scale', 'face_coef', 'face_delta']}
+        KC = H['KC']; NFH = F['face_half'].shape[0]
+        cf = (u[:, None] * F['face_coef'].reshape(len(u), KC)).sum(0)
+        fac = ((cf * F['face_basis_scale'])[:, None] * F['face_basis'].reshape(KC, NFH * 3).astype(np.float64)).sum(0)
+        fac = (fac + H['face_delta_scale'] * F['face_delta'].reshape(-1).astype(np.float64)).reshape(NFH, 3)
+        fv = F['face_v'].astype(np.int64); r = F['face_half'].astype(np.int64)
+        v = fv[r]; mm = fv[F['face_mirror'].astype(np.int64)[r]]
+        P[v] += fac
+        k = mm != v; P[mm[k]] += fac[k] * np.array([-1, 1, 1])
+    FV = get('face_v').astype(np.int64) if 'face_v' in H else np.zeros(0, np.int64)
+    KIND = np.zeros(len(P), np.uint8)  # body.bin's feat kind per vertex: 0 skin, 4 the mouth's inside (eyeballs, teeth, tongue are helpers)
+    if 'feat' in H: KIND[FV] = get('feat')[:, 3]
     NB = len(H['bones'])
     J = B['joints'].reshape(-1).astype(np.float64) + (u[:, None] * B['joint_deltas'].reshape(len(u), -1)).sum(0)
     J = J.reshape(NB, 6)
     bones = [b['name'] if isinstance(b, dict) else b for b in H['bones']]
     return dict(P=P, tri=B['tri'].reshape(-1, 3).astype(np.int64), NG=H['ngood'], REST=J[:, :3], TAIL=J[:, 3:], bones=bones,
-                BI={n: i for i, n in enumerate(bones)}, NBT=int(H.get('nbodytri', H['tri']['shape'][0])), skin_i=B['skin_i'], skin_w=B['skin_w'], part=B['part'], H=H)
+                BI={n: i for i, n in enumerate(bones)}, NBODY=int(H.get('nbody', len(P))), FV=FV, KIND=KIND, NBT=int(H.get('nbodytri', H['tri']['shape'][0])), skin_i=B['skin_i'], skin_w=B['skin_w'], part=B['part'], H=H)
 
 
 def morph_weights(b, VI, n):

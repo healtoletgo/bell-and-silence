@@ -3,7 +3,7 @@
 A point is one WHO code; a place is a point on one side (id "LI4.L", "LI4.R", or "GV20" on the midline)."""
 import hashlib, json, sys
 sys.path.insert(0, sys.argv[1])
-from common import ACU, read_body
+from common import ACU, read_body, line_side
 from notes import MERIDIANS, WHERE
 
 WORK, OUT = sys.argv[2], sys.argv[3]
@@ -29,25 +29,29 @@ meridians = []
 for code, m in mer.items():
     info = MERIDIANS[code]
     pts = []
-    for p in src:
-        if p['meridian'] != code: continue
-        a = addr(mapped[p['id']]); places[place_id(p['code'], p['side'])] = a
-        if p['side'] == 'R':
-            pts[-1]['at']['R'] = a; assert pts[-1]['code'] == p['code']
-            continue
-        pts.append({'code': p['code'], 'pinyin': p['name_pinyin'], 'zh': p['name_zh'], 'where': WHERE[p['code']], 'at': {p['side']: a}})
+    for c in dict.fromkeys(p['code'] for p in src if p['meridian'] == code):   # WHO order, each code once
+        p = next(q for q in src if q['code'] == c)
+        at = {}
+        for s in ('L', 'R', 'M'):
+            if c + '_' + s in mapped:
+                at[s] = addr(mapped[c + '_' + s]); places[place_id(c, s)] = at[s]
+        assert list(at) in (['L', 'R'], ['M']), c
+        pts.append({'code': c, 'pinyin': p['name_pinyin'], 'zh': p['name_zh'], 'where': WHERE[c], 'at': at})
     meridians.append({'code': code, 'name': info['name'], 'pinyin': info['pinyin'], 'zh': info['zh'], 'channel': info['channel'],
                       'polarity': info['polarity'], 'element': info['element'], 'points': pts, 'paths': []})
 for m in meridians:
     for s in paths[m['code']]:
         side = s['side']
-        through = [place_id(c, side if place_id(c, side) in places else 'M') for c in s['codes'] if not c.startswith('mid:')]
+        through = [place_id(c, line_side(c, side) if place_id(c, side) in places else 'M') for c in s['codes'] if not c.startswith('mid:')]
         at = [addr(a) for a in s['path']]
         for pid in through:  # every place a path names lies on it
             assert pid in places, pid
             assert places[pid] in at, f'{pid} not among the samples of its path'
         m['paths'].append({'through': through, 'at': at})
 assert len(places) == 670 and sum(len(m['points']) for m in meridians) == 361
+for pid, a in places.items():  # a place on the left lies on the body's left (x > 0), on the right at x < 0; midline at x = 0
+    x = float(sum(w * B['P'][v][0] for w, v in zip(a['b'], B['tri'][a['tri']])))
+    assert (x > 0.002) if pid.endswith('.L') else (x < -0.002) if pid.endswith('.R') else abs(x) < 0.006, (pid, x)
 tri_hash = hashlib.sha256(B['tri'][:NBT].astype('<u2').tobytes()).hexdigest()[:16]
 doc = {
     'format': 'bell-acupoints 2',

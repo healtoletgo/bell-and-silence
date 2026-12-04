@@ -5,18 +5,21 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 sys.path.insert(0, sys.argv[1])
-from common import ACU, WORK, read_body
+from common import ACU, WORK, line_side
 from geom import closest_on_tris, nrm
 
 STEP = float(sys.argv[2]) if len(sys.argv) > 2 else 0.025
-B = read_body(); V = B['P']; F = B['tri'][:B['NG']]
+import mapper as MP  # the same body and the same outer-skin rule as the places
+V = MP.MV; F = MP.MF
+OK = MP.MAIN & MP.OUTER  # paths run over the outer skin only (not into the mouth, nostrils or lid pockets)
 A_, B_, C_ = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
-E = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); E = np.unique(np.sort(E, 1), axis=0)
+FO = F[OK]
+E = np.vstack([FO[:, [0, 1]], FO[:, [1, 2]], FO[:, [2, 0]]]); E = np.unique(np.sort(E, 1), axis=0)
 w = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)
 G = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(len(V),) * 2).tocsr()
 VT = [[] for _ in V]
-for t, f in enumerate(F):
-    for v in f: VT[v].append(t)
+for t in np.nonzero(OK)[0]:
+    for v in F[t]: VT[v].append(int(t))
 M = json.load(open(WORK + '/mapped.json'))
 
 
@@ -58,9 +61,9 @@ def resolve(code, side):
     if code.startswith('mid:'):
         _, a, b = code.split(':')
         pa, pb = addr_pos(M[a + '_' + side]), addr_pos(M[b + '_' + side])
-        tri, bb, _ = snap((pa + pb) / 2, ring([near_vertex(M[a + '_' + side]), near_vertex(M[b + '_' + side])], 1) | set(range(len(F))))
+        tri, bb, _ = snap((pa + pb) / 2, set(np.nonzero(OK)[0].tolist()))
         return dict(tri=tri, b=list(bb))
-    for k in (code + '_' + side, code + '_M'):
+    for k in (code + '_' + line_side(code, side), code + '_M'):
         if k in M: return M[k]
     raise KeyError(code)
 

@@ -8,7 +8,7 @@ from geom import nrm
 import matplotlib.pyplot as plt
 
 DATA, OUT = sys.argv[2], sys.argv[3]
-B = read_body(); V, F = B['P'], B['tri'][:B['NG']]
+B = read_body(); V, F = B['P'], B['tri'][:B['NBT']]  # every body triangle: with the face on, the face's skin includes those after ngood
 T = B['tri']
 D = json.load(open(DATA))
 pos = lambda a: (np.array(a['b'])[:, None] * V[T[a['tri']]]).sum(0)
