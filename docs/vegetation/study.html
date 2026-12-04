@@ -99,10 +99,8 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
 .pin > * { transform:translate(-50%,-50%); }
 .names { width:100%; height:100%; pointer-events:none !important; overflow:visible; transition:opacity .25s linear; }
 .names text { font-family:"EB Garamond",Georgia,serif; font-style:italic; font-weight:500; letter-spacing:.01em; }
-.names .ring { fill:none; stroke:var(--select); stroke-width:2.5; transition:opacity .15s; } .names .ring.under { stroke:#fff; stroke-width:5; opacity:.8; }
-.pin.petal { pointer-events:none; } .pin > .pbtn, .pin > .nbtn { transform:none; border-radius:0; display:block; pointer-events:auto; }
 .pbtn, .nbtn { width:44px; height:44px; border:0; padding:0; border-radius:50%; background:transparent; color:transparent; font-size:1px; overflow:hidden; cursor:pointer; }
-.pbtn:focus-visible, .nbtn:focus-visible { outline:none; }
+.pbtn, .nbtn { pointer-events:none !important; } .pbtn:focus, .nbtn:focus { outline:none; } /* the canvas takes the pointer; focus is answered by the ink itself, never an outline */
 .pin.off { opacity:0; pointer-events:none; } .pin.off * { pointer-events:none; }
 .sunbtn { width:44px; height:44px; border-radius:50%; border:0; background:transparent; cursor:grab; }
 .sunbtn:active { cursor:grabbing; }
@@ -145,13 +143,13 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
     <ul>
       <li><b>Things.</b> Everything drawn is a thing: a set of strokes with its own number, a depth, and a little state (hovered, pressed, open, how far grown). The vine, each petal, each flower's centre and the meadow's tufts are things. A thing's strokes are kept on the GPU; while it grows they are rebuilt, and once grown they are only bent by the air. As the camera eases along, a flower laid earlier is moved and scaled as a picture (it is flat at its depth, so this is exact); only what grows, and the vines that span depths, are laid again.</li>
       <li><b>Depth.</b> Depth is a number, from far (the sun, the hills) to near. Things are drawn back to front by it. A flower that falls back moves to a farther depth, so it really pales toward the horizon, softens and shrinks; nothing vanishes.</li>
-      <li><b>The interface layer.</b> The nearest depth holds the interface. Its text is real text and its presses are real buttons, in the page, laid over the drawing (no text is drawn in WebGL). Each petal's name is its button, shaped like the petal: the one press, for pointer, Tab, Enter and VoiceOver alike.</li>
+      <li><b>The interface layer.</b> The nearest depth holds the interface. Its text is real text and its presses are real buttons, in the page, laid over the drawing (no text is drawn in WebGL). Each petal, and each flower behind, has one button: Tab, Enter and VoiceOver reach it, and a press on the drawing goes through it too.</li>
       <li><b>Places.</b> Every frame, after drawing, each thing reports where it is, posed by the air and its state: its centre, its box and any named place (where a petal's name goes). The names are moved to their places in the same frame, so they ride the swaying petals with no lag.</li>
       <li><b>Any depth.</b> A widget may follow a thing at any depth. The sun's note is placed at depth 0, the farthest thing there is. It still draws in front of the ink (the page is above the canvas); its place says where it is and that it follows, not that ink may cover it.</li>
-      <li><b>Hit testing.</b> The canvas tests the real shapes front to back on the same triangles the GPU draws (kept on the CPU too), posed the same way. The sun, far behind, is pressed and dragged this way; a petal is pressed only through its own button.</li>
-      <li><b>Growth, both ways.</b> A pressed petal closes (it rises toward the centre, so its seen length shortens and its blade narrows), then withdraws into the receptacle. From that place, behind the flower, a shoot grows out past the flower's edge, laid at its growing end along a path fixed in the world, so the stem behind never stretches or slides; leaves open at its nodes after the tip has passed, and a tendril reaches, then coils. At its end a bud swells, its sepals part, and its petals unfurl outer first, base first and tip last, on springs. Going back runs the same growth in reverse.</li>
+      <li><b>Hit testing.</b> What you press is exactly what you see. The canvas takes every press and tests the drawn shapes, front to back, on the same triangles the GPU draws (kept on the CPU too), posed the same way, the camera and the air included. The nearer ink wins where things overlap; a miss within 6 px finds the nearest edge, so small petals are still easy to press. What it finds is focused and pressed through its own button. The sun, far behind, is pressed and dragged the same way.</li>
+      <li><b>Growth, both ways.</b> A pressed petal closes (it rises toward the centre, so its seen length shortens and its blade narrows), then withdraws into the receptacle. From that place, behind the flower, a shoot grows out past the flower's edge, laid at its growing end along a path fixed in the world, so the stem behind never stretches or slides; leaves open at its nodes after the tip has passed, and a tendril reaches, then coils. At its end a bud swells; its five sepals part from the tip, spread as the petals swell out between them, then fold back behind the flower, as one motion; the bud ripens into the hub, and the petals unfurl outer first, base first and tip last, on springs. Going back runs the same growth in reverse.</li>
       <li><b>The camera.</b> The flowers have places in a small world, and the view eases along the vine to each new flower, a little ahead of the growing tip, so the flowers behind grow smaller, paler and softer by distance. Nothing is moved to make room.</li>
-      <li><b>Names on the flowers.</b> Each petal's name is real text in the page (an SVG text set along a path), not drawn ink. Its path is laid along the petal's midline, or across the petal when the petal stands upright, and comes from the petal's places every frame, so the name bends and sways with it; the petal is paler in the middle, name or no name. A flower's own name sits on its hub, on top of the flower, and stays there as the flower draws back: it is carried with it and never leaves it. As the name outgrows the shrinking hub, a ground that hugs its letters fades in, in the flower's own hue (a pale tint behind dark letters; by night the reverse). It never jumps or switches. Every name has one weight and one colour rule: its own petal's (or hub's) hue, very dark, fully opaque, never lit. No name is ever set below 13 px times the reader's text setting. A petal's name is set in one line or two on the petal while it fits; a change of setting waits a moment, then fades out and in, so nothing flickers. A flower behind is one button the shape of the whole flower: pressing anywhere on it goes back to it. Measured against what is drawn under them (the worst 15%), the names on petals and hubs hold 7:1 or more by day, at dusk and by night, with the sun round the sky, straight behind the flower, or behind you; a far flower's name on its full ground holds 12:1 or more.</li>
+      <li><b>Names on the flowers.</b> Each petal's name is real text in the page (an SVG text set along a path), not drawn ink. Its path is laid along the petal's midline, or across the petal when the petal stands upright, and comes from the petal's places every frame, so the name bends and sways with it; the petal is paler in the middle, name or no name. A flower's own name sits on its hub, on top of the flower, and stays there as the flower draws back: it is carried with it and never leaves it. As the name outgrows the shrinking hub, a ground that hugs its letters fades in, in the flower's own hue (a pale tint behind dark letters; by night the reverse). It never jumps or switches. Every name has one weight and one colour rule: its own petal's (or hub's) hue, very dark, fully opaque, never lit. One rule for every name: it sits on its thing, shrinking with it to fit. Below a readable floor (11 px times the reader's text setting) the thing is too small to be named: its name fades out, and it is no longer a button. A name is never put anywhere else. Named or not, and one line or two, change with a margin and a short fade, so nothing flickers. Pressing anywhere on a flower behind goes back to it. A focused or pressed thing answers in its own ink: it lifts a little toward you, brightens, and glows in its own hue just past its edge, and its name strengthens a touch (with reduced motion it only brightens). Nothing draws an outline round it. Measured against what is drawn under them (the worst 15%), the names on petals and hubs hold 7:1 or more by day, at dusk and by night, with the sun round the sky, straight behind the flower, or behind you; a far flower's name on its full ground holds 12:1 or more.</li>
       <li><b>The land.</b> Each plant stands on the ground of its own depth: small hazed tufts on the middle hills, and the plumes, the near tuft and the vine on the fourth hill, the nearest land, along the bottom of the frame.</li>
       <li><b>Reduced motion.</b> No air; growth, closing and the name's move become short cross-fades between the settled states.</li>
     </ul>
@@ -235,12 +233,13 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
   <ul>
     <li><b>The guide says the interface layer is steady:</b> no depth, blur, fade or wind. Here the interface is a flower in the air, its names swaying with it, and its parts fall back in depth. Either the guide's rule bends for an interface made of ink, or the flower should hold still while the meadow moves. This demo follows Shawn's ask; the rule needs a decision.</li>
     <li><b>The guide says nothing in the scene may look as if it asks for a press.</b> The sun here asks for one. Is a far thing that answers a press part of the interface layer, or does the layer reach into the scene?</li>
-    <li><b>A widget placed far away still draws in front of nearer ink (a name does not: it moves around its thing, or out).</b> Ordering widgets by depth among the ink would need the canvas split in two. Worth it only if a real use needs it.</li>
+    <li><b>A widget placed far away still draws in front of nearer ink (a far flower's name too, on its ground, where a nearer flower overlaps it).</b> Ordering widgets by depth among the ink would need the canvas split in two. Worth it only if a real use needs it.</li>
     <li><b>"Interface layer" or "HUD".</b> The guide's word is interface layer; this page uses it. HUD is the same thing said another way, and should not become a second word.</li>
     <li><b>New words in passing:</b> thing (strokes with one number, one depth, one state), place (where a thing, or a named spot on it, is this frame), open and grow (states the growth code reads). None is settled.</li>
     <li><b>Copying through one context</b> costs a picture copy per view a frame. A page with one drawing could draw straight into its own canvas.</li>
     <li><b>Text on ink (settled by orin's review, for the guide to adopt).</b> The button rule widens: the layout may set text or a button at a place, or along a path, measured on a thing. It is never ink.</li>
-    <li><b>A flower's name stays on its flower (Shawn, after orin's rule).</b> orin's rule sent a name that no longer fits around its thing. In use that read as the name vanishing and jumping, and it flickered near other flowers, so a flower's name now always stays on its hub, with a ground in its own hue as it outgrows it. orin's "around" is now limited to things too small to hold any name; here only a petal's name can still go around (past its tip), when the petal is too small for it at the reader's size.</li>
+    <li><b>One rule for names (Shawn, after orin's review).</b> orin's review sent a name that did not fit around its thing, at a fixed smallest size. In use that read as names vanishing, jumping and flickering, so Shawn chose one rule instead: a name stays on its thing and shrinks with it, down to a readable floor; below it, the thing is not named and not a button. "Around" is gone. Open: whether one floor reads well enough in the italic face at the smallest sizes.</li>
+    <li><b>Focus without outlines.</b> Focus is the thing's own ink answering (lift, brightening, a glow in its own hue). Checked by eye in day and night; whether that is enough for every reader under WCAG 2.4.7, at every size a petal can have, wants a test with people.</li>
     <li><b>A typeface for names on ink.</b> The names use EB Garamond italic, which Shawn likes. orin prefers the app's own upright face, in one weight: a second face makes the look say "this is on ink", and italic on a curve at small sizes loses legibility first. Kept for now; Shawn to decide.</li>
     <li><b>Growth back.</b> Going back plays growth in reverse. Is that ink soaking away, or ink gathering? The guide allows only the first.</li>
   </ul>
@@ -477,7 +476,7 @@ function stroke(E, o) {
   const isBark = o.bark != null && o.bark !== false;
   setK(E, { ...o, len: o.len ?? plen(P) }, o.line ? 1 : isBark ? 4 : o.tissue ? 6 : 0);
   if (o.line) { const pts = []; for (const p of P) pts.push(p.x, p.y); const m = hl(0.5); if (m * E.dpr < 0.5) K[11] *= Math.max(0.15, m * E.dpr / 0.5); lineStrip(E, pts, hl, 1); return; }
-  const soft = K[17], pad = soft > 0.3 ? soft + 1 : 1.5, kind = isBark ? 4 : o.tissue ? 6 : 0;
+  const soft = K[17], pad = Math.max(o.pad || 0, soft > 0.3 ? soft + 1 : 1.5), kind = isBark ? 4 : o.tissue ? 6 : 0;
   g.room(4 * (n + 1), 12 * n); const base = g.nv;
   for (let i = 0; i <= n; i++) {
     const s = i / n, p = P[i], nx = -Math.sin(p.a), ny = Math.cos(p.a), l = Math.max(0, hl(s)), r = Math.max(0, hr(s));
@@ -600,8 +599,11 @@ void main(){
   float ra=uRimA*vK.z*(.05+1.05*blr)*(z-.25)*1.33;
   if(ra>.04){ float facing=max(0.,dot(vN,sd)); float w=min(1.,ra*1.35)*(1.-smoothstep(0.,vK.w*(1.2+.7*z)*facing+.6+soft*.4,hw-ad))*smoothstep(0.,.2,facing); col=mix(col,uRim,w); }
   if(bark){ float eb=smoothstep(hw-.9,hw,ad); col=mix(col,mix(fc,uInk,.5),eb*.3); }
-  col=mix(col,col*vec3(1.1,1.,.84)+vec3(.07,.035,0.),uSt1.x);
-  float a=cov*al; o=vec4(col*a,a);
+  // focused or pressed: it brightens in its own hue, and a soft glow of that hue bleeds just past its edge (no outline is ever drawn)
+  float hl=uSt1.x/.55; col=mix(col,min(col*1.22+fc*.18+.05,vec3(1.)),hl);
+  float a=cov*al;
+  if(hl>.01&&!bark){ float g=hl*.8*pow(1.-smoothstep(hw,hw+9.,ad),1.5)*(1.-cov); vec3 gc=min(fc*1.3+.12,vec3(1.)); o=vec4(col*a+gc*g*al,a+g*al); return; }
+  o=vec4(col*a,a);
 }`;
 const QVS = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.; uv=p*.5+.5; uv.y=1.-uv.y; gl_Position=vec4(p,0.,1.); }`;
@@ -726,9 +728,11 @@ function inkOn(cv, opt = {}) {
   V.air = (o) => { Object.assign(V.airS, o); V.dirty = true; wake(); };
   V.draw = () => { V.dirty = true; wake(); };
   /** at(x, y): the nearest thing whose real shape is under the point (front to back, any depth), or the sun, or null */
-  V.at = (x, y) => {
+  /** at(x, y, tol): the nearest thing whose drawn shape is under the point, front to back; failing that, the one whose drawn edge is nearest within tol px */
+  V.at = (x, y, tol = 0) => {
     const list = [...V.things].filter((t) => t.hit && t.cur.alpha > 0.3).sort((a, b) => b.depth - a.depth || b.seq - a.seq);
     for (const th of list) if (hitThing(V, th, x, y)) return th;
+    for (let r = 2; r <= tol; r += 2) for (const th of list) for (let k = 0; k < 12; k++) if (hitThing(V, th, x + r * Math.cos(k * PI / 6), y + r * Math.sin(k * PI / 6))) return th;
     const L = V.L(); if (V.sun.hit && Math.hypot(x - L.sx, y - L.sy) < L.discR + 14) return V.sun;
     return null;
   };
@@ -769,14 +773,15 @@ function poseAt(V, th, j, px, py, withOffset) {
   const g0 = d[o + 27] * bendA(V, d[o + 31], d[o + 24], z) * d[o + 26]; if (g0) rot(d[o + 24], d[o + 25], g0);
   const S = stateOf(th), X = th.xf, qx = S[0] + (x - S[0]) * S[2], qy = S[1] + (y - S[1]) * S[2] - S[3]; return X ? [qx * X.s + X.tx, qy * X.s + X.ty] : [qx, qy];
 }
-function stateOf(th) { const c = th.cur, O = th.origin || th.originAuto || { x: 0, y: 0 }, red = th.view.airS.reduced; return [O.x, O.y, 1 + 0.035 * c.hover - 0.03 * c.press, red ? 0 : 3 * c.hover]; }
+/** a thing's state as the pose sees it: a focused or pressed thing answers in its own ink, lifting a little toward you about its origin (none with reduced motion) */
+function stateOf(th) { const c = th.cur, O = th.origin || th.originAuto || { x: 0, y: 0 }, red = th.view.airS.reduced; return [O.x, O.y, red ? 1 : 1 + 0.06 * c.hover - 0.03 * c.press, red ? 0 : 4 * c.hover]; }
 function posedAll(V, th) {
   if (th.posedAt === V.frameNo && th.posed) return th.posed;
   const P = th.posed && th.posed.length === th.nv * 2 ? th.posed : new Float32Array(th.nv * 2);
   for (let j = 0; j < th.nv; j++) { const q = poseAt(V, th, j, 0, 0, true); P[2 * j] = q[0]; P[2 * j + 1] = q[1]; }
   th.posed = P; th.posedAt = V.frameNo; return P;
 }
-function hitThing(V, th, x, y) {
+function hitThing(V, th, x, y, slack = 0.5) {
   const P = posedAll(V, th), I = th.idx, d = th.data, k = stateOf(th)[2] * (th.xf ? th.xf.s : 1);
   for (let i = 0; i < th.nIdx; i += 3) {
     const a = I[i], b = I[i + 1], c = I[i + 2], kind = d[a * FL + 7]; if (kind === 5) continue;
@@ -785,7 +790,7 @@ function hitThing(V, th, x, y) {
     const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den, l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den, l3 = 1 - l1 - l2;
     if (l1 < 0 || l2 < 0 || l3 < 0) continue;
     const dd = Math.abs(l1 * d[a * FL + 4] + l2 * d[b * FL + 4] + l3 * d[c * FL + 4]) * k, hw = (l1 * d[a * FL + 5] + l2 * d[b * FL + 5] + l3 * d[c * FL + 5]) * k;
-    if (dd <= hw + 2) return true; // the real shape, as the shader covers it, with 2 px to spare
+    if (dd <= hw + slack) return true; // the real shape, as the shader covers it
   }
   return false;
 }
@@ -838,7 +843,7 @@ function render(V) {
   gl.uniform3fv(U.uSunC, n3(L.sunC)); gl.uniform3fv(U.uRim, n3(L.rim)); gl.uniform3fv(U.uHaze, n3(L.haze)); gl.uniform3fv(U.uInk, n3(L.ink)); gl.uniform3fv(U.uTint, L.tint);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const list = [...V.things].filter((t) => t.nIdx > 0 && t.cur.alpha > 0.004).sort((a, b) => a.depth - b.depth || a.seq - b.seq);
-  const drawOne = (th) => { upload(gl, th); const s = stateOf(th), c = th.cur; gl.uniform4f(U.uSt0, s[0], s[1], s[2], s[3]); const X = th.xf; gl.uniform4f(U.uXf, X ? X.s : 1, X ? X.tx : 0, X ? X.ty : 0, X ? X.dz : 0); gl.uniform4f(U.uSt1, 0.55 * c.hover, 0, c.alpha, c.press); gl.bindVertexArray(th.gpu.vao); gl.drawElements(gl.TRIANGLES, th.nIdx, gl.UNSIGNED_INT, 0); };
+  const drawOne = (th) => { upload(gl, th); const s = stateOf(th), c = th.cur; gl.uniform4f(U.uSt0, s[0], s[1], s[2], s[3]); const X = th.xf; gl.uniform4f(U.uXf, X ? X.s : 1, X ? X.tx : 0, X ? X.ty : 0, X ? X.dz : 0); gl.uniform4f(U.uSt1, 0.55 * Math.max(c.hover, c.press), 0, c.alpha, c.press); gl.bindVertexArray(th.gpu.vao); gl.drawElements(gl.TRIANGLES, th.nIdx, gl.UNSIGNED_INT, 0); };
   for (let i = 0; i < list.length;) {
     let j = i; const b = band(list[i].depth); while (j < list.length && band(list[j].depth) === b) j++;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.uniform2f(U.uFb, W, H); gl.uniform1f(U.uVeilMode, 0); gl.bindTexture(gl.TEXTURE_2D, veil.t);
@@ -909,7 +914,7 @@ return { inkOn, stroke, glow, rng, partNo, hash, vnoise, at, quadPts, softAt, be
   info: () => ({ webgl2: glUp(), timer: !!G.tq, lost: G.lost }), lightOf };
 })();
 // ================================================================ end of the core
-const CORE_LINES = 611;
+const CORE_LINES = 617;
 
 // ================================================================ the plants: growth rules as plain code that makes strokes (outside the core)
 const { stroke, glow, rng, partNo, hash, vnoise, at } = Ink;
@@ -1598,13 +1603,13 @@ function petalStroke(E, N, i, th) {
   const col = hueRot(petalCol(N, i), hue), rec = recOf(N), pale = mix(col, [255, 255, 255], 0.68), throat = mix(col, [255, 244, 212], 0.62), deep = mix(sat(mul(col, 0.9), 0.4), pale, rec * 0.7);
   const colAt = (s) => (s < 0.3 ? mix(throat, pale, smooth(0.05, 0.3, s)) : s < 0.74 ? pale : mix(pale, deep, smooth(0.74, 1, s)));
   const z = c.z + (i % 2) * 0.002 + i * 0.0003;
-  stroke(E, { P, hwL, hwR, col: pale, colAt, T: mix([1, 0.94, 0.82], col.map((v) => v / 255), 0.5), through: 0.9, minLit: 1.6, alpha: 0.92, z, air, fl: [num, 0.05, 0.9], veins: op > 0.35 && L > 28 ? 'petal' : null, veinW: 0.6, tissue: true });
+  stroke(E, { P, hwL, hwR, col: pale, colAt, T: mix([1, 0.94, 0.82], col.map((v) => v / 255), 0.5), through: 0.9, minLit: 1.6, alpha: 0.92, z, air, fl: [num, 0.05, 0.9], veins: op > 0.35 && L > 28 ? 'petal' : null, veinW: 0.6, tissue: true, pad: 10 });
   // where the petal is, for a focus ring that follows its outline
   for (let k = 0; k < 7; k++) { const s = 0.08 + k * 0.145, q = at(P, s), nx = -Math.sin(q.a), ny = Math.cos(q.a); E.place('oL' + k, q.x + nx * hwL(s), q.y + ny * hwL(s)); E.place('oR' + k, q.x - nx * hwR(s), q.y - ny * hwR(s)); }
   E.place('tip', P[P.length - 1].x, P[P.length - 1].y);
   E.place('base', x0, y0);
   // its name: the places for it set along the petal (or across it, if the petal stands upright) on the paler middle of the blade, as one line and as two;
-  // which one it takes, or whether it goes around the petal instead, is decided where it is shown, at the reader's text size
+  // which one it takes, and how large (shrinking to fit, down to the readable floor), is decided where it is shown, at the reader's text size
   const nm = N.def.kids[i].name, q = at(P, 0.58), along = Math.abs(Math.cos(q.a)) >= 0.5, avail = along ? len * 0.62 : (hwL(0.58) + hwR(0.58)) * 0.84, fs = Math.min(19, L * 0.135);
   const sp = [...nm.matchAll(/ /g)].map((m) => m.index), mid = sp.length ? sp.reduce((b, x) => (Math.abs(x - nm.length / 2) < Math.abs(b - nm.length / 2) ? x : b)) : -1, split = mid > 0 ? [nm.slice(0, mid), nm.slice(mid + 1)] : null;
   const setOn = (t, key, li, nl) => {
@@ -1616,41 +1621,53 @@ function petalStroke(E, N, i, th) {
   };
   setOn(nm, 's', 0, 1); if (split) split.forEach((t, li) => setOn(t, 't' + li, li, 2));
   E.place('lc', q.x, q.y);
-  if (th) th.text = { name: nm, split, fs, avail, col, ink: inkOf(col), op: clamp((op - 0.72) / 0.28) * (1 - close) * (1 - fold) };
+  if (th) th.text = { name: nm, split, fs, avail, col, ink: inkOf(col), op: clamp((op - 0.72) / 0.28) * (1 - smooth(0, 0.4, close)) * (1 - smooth(0, 0.35, fold)) }; // a name goes quickly as its petal closes or folds, never lingering pale
 }
-/** under the petals: the receptacle, and the sepals once they have parted, laid back between the petals */
+/** the bud's opening, as one motion of one part: below the petals lie the bud (a green dome that ripens to the hub's colour and becomes the base under it)
+ *  and five sepals. Closed, the sepals meet over the bud's top; they part from the tip, spread out as the petals swell between them, then fold back and down
+ *  behind the flower, where the petals hide them. Each sepal is drawn from its seen inner end to its seen outer end, and both ends only ever move outward
+ *  then back in, smoothly, so it never vanishes, jumps or comes in front of the petals. */
+const budParts = (N) => { const T = timeline(N), a = N.age; return { T, bud: sig(a, T.b0, 1.0), part: sig(a, T.b0 + 0.45, 1.2), back: sig(a, T.tb(0) + 0.5, 1.8), ripe: sig(a, T.b0 + 0.5, 1.4), open: sig(a, T.tb(0) + 0.2, 1.6) }; };
 function calyxStroke(E, N) {
-  const c = seen(N), T = timeline(N), L = c.k, bud = sig(N.age, T.b0, 1.0), part = sig(N.age, T.b0 + 0.8, 1.0); if (bud < 0.01) return;
-  const air = [sway(), null], z = c.z - 0.004, rec = recOf(N), back = sig(N.age, T.tb(0), 1.2);
-  const rr = L * 0.13 * bud * (1 - 0.55 * sig(N.age, T.tb(0) + 0.2, 1.6)); // once open, the receptacle stays inside the hub
-  dot(E, c.x, c.y, rr, rr, 0, { col: mul(C.coty, 0.85), z, air, through: 0.3 });
-  if (part > 0.5) for (let k = 0; k < 5; k++) { const a = -PI / 2 + (k + 0.5) * TAU / 5, sl = L * 0.46 * (part - 0.5) * 2 * (1 - 0.25 * rec) * (1 - back); if (sl < 0.8) continue; stroke(E, { P: spine(c.x + Math.cos(a) * L * 0.06, c.y + Math.sin(a) * L * 0.06, sl, 8, (s) => a + 0.12 * s), hw: (s) => sl * 0.24 * PF.sepal(s) + 0.3, col: C.coty, T: TR.leaf, through: 0.55, z, air, fl: [partNo(D.no, N.id + ':sepal:' + k), 0.03, 0.8] }); }
+  const c = seen(N), L = c.k, { bud, part, back, ripe, open } = budParts(N); if (bud < 0.01) return;
+  const air = [sway(), null], z = c.z - 0.004, rb = L * 0.2 * bud, hub = hubCol(N);
+  // the bud, which ripens into the base under the hub
+  const rB = rb * (1 - 0.3 * open);
+  disc(E, c.x, c.y, rB, rB * 0.94, { col: mix(C.coty, hub, ripe), z, air, through: 0.35, rim: 1.1, minLit: 1.2 + 0.3 * ripe });
+  for (let k = 0; k < 5; k++) {
+    const a = -PI / 2 + (k + 0.5) * TAU / 5, n = partNo(D.no, N.id + ':sepal:' + k), j = (rng(n, 'sp')() - 0.5) * 0.12;
+    // seen ends of the sepal along its own direction: closed [tip near the centre, root at the bud's edge]; parted [root, tip well out]; folded back [both just past the hub, behind the petals]
+    const rIn = rb * lerp(lerp(0.06, 0.7, part), 0.25, back), rOut = rb * lerp(lerp(1.0, 1.75 + j, part), 0.55, back), len = rOut - rIn;
+    if (len < 0.5) continue;
+    const W = rb * lerp(0.62, 0.34, part) * (1 - 0.5 * back), ang = a + j, curl = (1 - part) * 0.0 + 0.1 * part;
+    const P = spine(c.x + Math.cos(ang) * rIn, c.y + Math.sin(ang) * rIn, len, 10, (s) => ang + curl * s);
+    // broad at the root, pointed at the tip, whichever way it lies
+    stroke(E, { P, hw: (u) => { const r = lerp(1 - u, u, part); return W * Math.pow(Math.sin(PI * clamp(u)), 0.5) * (0.3 + 0.7 * (1 - r) ** 0.8) + 0.3; }, col: mix(C.coty, mul(C.coty, 1.15), part), T: TR.leaf, through: 0.5, z: z + 0.0005, air, fl: [n, 0.03 * part, 0.8] });
+  }
 }
-/** the flower's centre: the bud (sepals closed over it, then parting), then a calm hub: a low dome of soft tissue, a little deeper at its rim, nothing sticking out.
- *  The flower's own name sits on it while it is the open flower, and goes out along one path to an arc across its petals as it draws back. */
+/** the flower's centre: a calm hub grown out of the ripened bud, a low dome of soft tissue, a little deeper at its rim, nothing sticking out.
+ *  The flower's own name sits on it, and stays on it as the flower draws back. */
 const hubCol = (N) => mix(mix(petalCol(N, 0), [255, 244, 212], 0.5), [254, 226, 150], 0.72);
 /** a smooth oval of tissue (a dot with enough samples to stay round when large) */
 const disc = (E, x, y, rx, ry, o) => stroke(E, { through: 0, rim: 0.6, ...o, P: spine(x - rx, y, 2 * rx, 24, () => 0), hw: (u) => ry * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) + 0.15 });
 function centreStroke(E, N, th) {
-  const c = seen(N), T = timeline(N), L = c.k, a = N.age, bud = sig(a, T.b0, 1.0), part = sig(a, T.b0 + 0.8, 1.0), open = sig(a, T.tb(0) + 0.2, 1.6), rec = recOf(N);
+  const c = seen(N), T = timeline(N), L = c.k, a = N.age, { bud, open } = budParts(N), rec = recOf(N);
   if (th) th.text = null;
   if (bud < 0.01) return;
   const air = [sway(), null], z = c.z + 0.006, first = petalCol(N, 0), hub = hubCol(N), txt = N.def.name, fsC = clamp(L * 0.105, 13 * textScale(), 17 * textScale()), twC = wOf(txt, fsC);
-  const rb = L * 0.2 * bud * (1 - 0.75 * open);
-  if (rb > 0.4) dot(E, c.x, c.y, rb, rb * 0.92, -PI / 2, { col: mix(C.coty, mix(first, [255, 255, 255], 0.2), sig(a, T.b0 + 0.4, 0.8)), z, air, through: 0.5, rim: 1.2 });
-  if (part < 0.5 && rb > 0.4) for (let k = 0; k < 5; k++) { const an = -PI / 2 + (k + 0.5) * TAU / 5, cl = rb * 0.95 * (1 - part * 2); if (cl > 0.4) stroke(E, { P: spine(c.x + Math.cos(an) * rb, c.y + Math.sin(an) * rb, cl, 5, () => an + PI), hw: (s) => rb * 0.55 * Math.pow(1 - s, 0.9) * Math.min(1, s * 6 + 0.3), col: C.coty, T: TR.leaf, through: 0.4, z: z + 0.001, air }); }
   if (open > 0.02) {
     // the hub: wide enough to hold the name while open, smaller once the flower has drawn back; a deeper rim, the dome, a paler crown
-    const rx = lerp(Math.max(L * 0.15, twC * 0.6), L * 0.11, rec) * open, ry = rx * lerp(0.82, 0.95, rec);
-    disc(E, c.x, c.y, rx, ry, { col: mix(hub, [205, 132, 58], 0.45), z, air, through: 0.15, minLit: 1.4, rim: 0.9, seed: 0.31 });
-    disc(E, c.x, c.y, rx * 0.93, ry * 0.92, { col: mix(hub, [205, 132, 58], 0.2), z: z + 0.0004, air, through: 0.15, minLit: 1.5, rim: 0.5, seed: 0.57, soft: Math.max(0.8, rx * 0.12) });
-    disc(E, c.x, c.y - ry * 0.02, rx * 0.8, ry * 0.78, { col: hub, z: z + 0.0007, air, through: 0.2, minLit: 1.6, rim: 0, tissue: true, seed: 0.83, soft: Math.max(0.8, rx * 0.16) });
-    disc(E, c.x, c.y - ry * 0.05, rx * 0.6, ry * 0.52, { col: mix(hub, [255, 250, 228], 0.4), z: z + 0.001, air, through: 0.2, minLit: 1.1, rim: 0, alpha: 0.7, soft: Math.max(0.8, rx * 0.2) });
+    // it grows out of the ripened bud: from the bud's size and colour to its own, fading in over the bud, so there is no dark phase and no pop
+    const rT = lerp(Math.max(L * 0.15, twC * 0.6), L * 0.11, rec), rx = lerp(Math.min(rT, L * 0.2 * bud * 0.8), rT, open), ry = rx * lerp(0.82, 0.95, rec), ha = smooth(0.02, 0.35, open);
+    disc(E, c.x, c.y, rx, ry, { col: mix(hub, [205, 132, 58], 0.45), alpha: ha, z, air, through: 0.15, minLit: 1.4, rim: 0.9, seed: 0.31 });
+    disc(E, c.x, c.y, rx * 0.93, ry * 0.92, { col: mix(hub, [205, 132, 58], 0.2), alpha: ha, z: z + 0.0004, air, through: 0.15, minLit: 1.5, rim: 0.5, seed: 0.57, soft: Math.max(0.8, rx * 0.12) });
+    disc(E, c.x, c.y - ry * 0.02, rx * 0.8, ry * 0.78, { col: hub, alpha: ha, z: z + 0.0007, air, through: 0.2, minLit: 1.6, rim: 0, tissue: true, seed: 0.83, soft: Math.max(0.8, rx * 0.16) });
+    disc(E, c.x, c.y - ry * 0.05, rx * 0.6, ry * 0.52, { col: mix(hub, [255, 250, 228], 0.4), z: z + 0.001, air, through: 0.2, minLit: 1.1, rim: 0, alpha: 0.7 * ha, soft: Math.max(0.8, rx * 0.2) });
   }
   // the name: always on the hub, on top of the flower, carried with it as it recedes; never moved off it
   E.place('nb', c.x, c.y + 1);
   const rxN = lerp(Math.max(L * 0.15, twC * 0.6), L * 0.11, rec);
-  if (th) th.text = { name: txt, fs: lerp(fsC, 13 * textScale(), rec), hubW: rxN * 2, col: hub, ink: inkOf(hub), op: open };
+  if (th) th.text = { name: txt, fs: lerp(fsC, 13 * textScale(), rec), hubW: rxN * 2, flowerW: L * (1.5 - 0.27 * rec), col: hub, ink: inkOf(hub), op: open };
 }
 /** the vine: laid at its growing end along a path fixed in the world (it never stretches or slides), with leaves at its nodes that open after the tip has passed,
  *  and a tendril that reaches, then coils. The first comes up from below the frame; each later one shoots from the place on its parent's receptacle where a petal withdrew. */
@@ -1687,7 +1704,6 @@ function vineStroke(E, N) {
 // ---------------------------------------------------------------- names on ink: real text in the page (SVG textPath), set each frame along paths from the places measured on things
 const SVGNS = 'http://www.w3.org/2000/svg', svgEl = (t, at = {}) => { const e = document.createElementNS(SVGNS, t); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); return e; };
 const namesSvg = svgEl('svg', { class: 'names', 'aria-hidden': 'true' }); hudEl.insertBefore(namesSvg, hudEl.firstChild);
-const ringU = svgEl('path', { class: 'ring under' }), ringP = svgEl('path', { class: 'ring' }); namesSvg.append(ringU, ringP);
 let nameN = 0;
 function mkName(cls) { const id = 'dw' + ++nameN, p = svgEl('path', { id, fill: 'none' }), t = svgEl('text', { class: cls, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }), tp = svgEl('textPath', { href: '#' + id, startOffset: '50%' }); t.appendChild(tp); namesSvg.append(p, t); return { p, t, tp, s: {} }; }
 function setName(W, a, b, c, fs, txt, col, op, ground, gop = 1) {
@@ -1696,7 +1712,7 @@ function setName(W, a, b, c, fs, txt, col, op, ground, gop = 1) {
   const set = (k, v, f) => { if (W.s[k] !== v) { W.s[k] = v; f(v); } };
   set('d', d, (v) => W.p.setAttribute('d', v)); set('txt', txt, (v) => (W.tp.textContent = v)); set('fs', fs.toFixed(1), (v) => W.t.setAttribute('font-size', v));
   set('col', col, (v) => W.t.setAttribute('fill', v)); set('op', op.toFixed(2), (v) => (W.t.style.opacity = v));
-  // around a thing, the name has a ground: the theme's ground colour, following the letters, whole whenever it is there
+  // a flower's name, as it outgrows its hub, has a ground in the flower's own hue that follows the letters and grows in with it
   set('ground', ground && gop > 0.01 ? ground : '', (v) => { if (v) { W.t.setAttribute('stroke', v); W.t.setAttribute('stroke-width', '4'); W.t.setAttribute('stroke-linejoin', 'round'); W.t.setAttribute('paint-order', 'stroke'); } else W.t.removeAttribute('stroke'); });
   set('gop', gop.toFixed(2), (v) => W.t.setAttribute('stroke-opacity', v));
 }
@@ -1707,53 +1723,45 @@ function groundNow() {
   const dark = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 128, g = L && L.night && !dark(bg) ? L.T.ground : bg;
   return { col: g, dark: dark(g), night: !!(L && L.night) };
 }
-/** a flower's outline, petal by petal round its hub: its buttons and its focus ring follow it */
-function flowerOutline(N) {
-  const o = []; for (const th of N.petals) { const P = DV.place(th); if (P && P.oL0) o.push(P.base, ...[0, 1, 2, 3, 4, 5, 6].map((k) => P['oL' + k]), P.tip, ...[6, 5, 4, 3, 2, 1, 0].map((k) => P['oR' + k])); }
-  return o.length ? o : null;
+/** the one rule for every name: it sits on its thing, shrinking with it to fit. Below the readable floor the thing is too small to be named:
+ *  the name fades out and the thing is no longer a button. Named or not changes with a margin either side of the floor, and fades over 0.2 s */
+function namedFade(S, fs, floor) {
+  const t = performance.now(), dt = Math.min(0.1, (t - (S.t || t)) / 1000); S.t = t;
+  if (S.on == null) { S.on = fs >= floor; S.f = S.on ? 1 : 0; }
+  if (S.on && fs < floor * 0.96) S.on = false; else if (!S.on && fs > floor * 1.04) S.on = true;
+  S.f = PAGE.reduced ? (S.on ? 1 : 0) : clamp(S.f + (S.on ? 1 : -1) * dt / 0.2);
+  return S.f;
 }
-let focusTh = null, focusN = null;
+function setButton(b, on) { if (b.on !== on) { b.on = on; b.btn.tabIndex = on ? 0 : -1; b.w.classList.toggle('off', !on); } }
 DV.onPin = () => {
-  const m = 13 * textScale(), { w } = geom(); let G0 = null; const G = () => G0 || (G0 = groundNow()), gc = () => rgbS(G().col), Top = top();
-  // a name set straight across, centred at p, just outside a thing; it is kept in the frame
-  const aroundAt = (p, fs, txt, out = { x: 0, y: -1 }) => { const half = wOf(txt, fs) * 0.55 + 2, x = clamp(p.x + out.x * (half + fs * 0.2) * Math.abs(out.x), half + 4, w - half - 4), y = p.y + out.y * fs * 0.6; return [{ x: x - half, y }, { x, y: y + 0.01 }, { x: x + half, y }]; };
+  const ts = textScale(), floor = 11 * ts; let G0 = null; const G = () => G0 || (G0 = groundNow());
   for (const N of D.nodes) {
     N.petals.forEach((th, i) => {
-      const nt = th.text, A = nt && nt.op > 0.01 ? DV.place(th) : null, W2 = N.pw[i], s = th.xf ? th.xf.s : 1;
-      if (!A || !A.sa) { W2.forEach(hideName); return; }
-      const fs = Math.max(m, Math.min(19 * m / 13, nt.fs * s)), room = nt.avail * s, col = rgbS(nt.ink);
-      const one = wOf(nt.name, fs) <= room, two = !one && nt.split && Math.max(...nt.split.map((t) => wOf(t, fs))) <= room;
-      // which way it is set (one line, two, or around) changes only after the new way has held for a moment, and then fades out and in over 0.2 s each: never a flicker
-      const want = one ? 1 : two ? 2 : 0, L8 = th.lay || (th.lay = { now: want, f: 1, want, since: 0 }), t = performance.now();
+      const nt = th.text, A = nt && nt.op > 0.01 ? DV.place(th) : null, W2 = N.pw[i], s = th.xf ? th.xf.s : 1, NS = th.named || (th.named = {});
+      if (!A || !A.sa) { W2.forEach(hideName); NS.on = null; setButton(N.btns[i], false); return; }
+      const pref = Math.min(19 * ts, Math.max(13 * ts, nt.fs * s)), room = nt.avail * s, col = rgbS(th.cur.hover > 0.01 ? mix(nt.ink, inkOf(nt.col, 0.1), th.cur.hover) : nt.ink); // a name strengthens a touch with its petal
+      const f1 = Math.min(pref, room / wOf(nt.name, 1)), f2 = nt.split ? Math.min(pref, room / Math.max(...nt.split.map((t) => wOf(t, 1)))) : 0;
+      // one line or two: whichever lets the name be larger (one line unless two is clearly larger); a change waits a moment, then fades out and in
+      const want = f2 > f1 * 1.15 ? 2 : 1, L8 = th.lay || (th.lay = { now: want, f: 1, want, since: 0 }), t = performance.now();
       if (want !== L8.want) { L8.want = want; L8.since = t; }
       const dtf = Math.min(0.1, (t - (L8.t || t)) / 1000); L8.t = t;
       if (L8.want !== L8.now && t - L8.since > 150) { L8.f -= dtf / 0.2; if (L8.f <= 0) { L8.f = 0; L8.now = L8.want; } } else if (L8.f < 1) L8.f = Math.min(1, L8.f + dtf / 0.2);
-      const lay = PAGE.reduced ? want : L8.now, op = nt.op * (PAGE.reduced ? 1 : L8.f);
-      if (lay === 1) { setName(W2[0], A.sa, A.sb, A.sc, fs, nt.name, col, op); hideName(W2[1]); }
-      else if (lay === 2 && nt.split) nt.split.forEach((t2, li) => setName(W2[li], A['t' + li + 'a'], A['t' + li + 'b'], A['t' + li + 'c'], fs, t2, col, op));
-      else {
-        // around the petal: past its tip, at the smallest size, on the ground
-        const dx = A.tip.x - A.lc.x, dy = A.tip.y - A.lc.y, dl = Math.hypot(dx, dy) || 1, out = { x: dx / dl, y: dy / dl }, p = { x: A.tip.x + out.x * m * 0.4, y: A.tip.y + out.y * m * 0.4 };
-        const pts = aroundAt(p, m, nt.name, out);
-        setName(W2[0], ...pts, m, nt.name, rgbS(G().dark ? inkOf(nt.col, 0.93) : nt.ink), op, gc()); hideName(W2[1]);
-      }
+      const lay = PAGE.reduced ? want : L8.now, fs = lay === 2 ? f2 : f1, nf = namedFade(NS, fs, floor), op = nt.op * (PAGE.reduced ? 1 : L8.f) * nf, fsD = Math.max(fs, floor * 0.96);
+      setButton(N.btns[i], !!N.live && NS.on);
+      if (op < 0.01) { W2.forEach(hideName); return; }
+      if (lay === 1) { setName(W2[0], A.sa, A.sb, A.sc, fsD, nt.name, col, op); hideName(W2[1]); }
+      else nt.split.forEach((t2, li) => setName(W2[li], A['t' + li + 'a'], A['t' + li + 'b'], A['t' + li + 'c'], fsD, t2, col, op));
     });
     const th = N.centre, nt = th.text, A = nt && nt.op > 0.01 ? DV.place(th) : null, s = th.xf ? th.xf.s : 1;
+    const NS = th.named || (th.named = {});
     if (A && A.nb) {
-      const fs = Math.max(m, nt.fs * s), tw = wOf(nt.name, fs), half = tw * 0.55 + fs, b = A.nb, g = smooth(1.0, 1.6, tw / Math.max(1, nt.hubW * s)), night = G().night;
+      const fs = Math.min(Math.max(nt.fs * s, 13 * ts), nt.flowerW * s / wOf(nt.name, 1)), nf = namedFade(NS, fs, floor), fsD = Math.max(fs, floor * 0.96), tw = wOf(nt.name, fsD), half = tw * 0.55 + fsD, b = A.nb, g = smooth(1.0, 1.6, tw / Math.max(1, nt.hubW * s)), night = G().night;
       // by day dark letters on a pale tint of the hub's own hue; by night the reverse. The ground grows with how far the name outgrows the hub, so it never switches
       const ink = night ? inkOf(nt.col, 0.95) : nt.ink, gr = inkOf(nt.col, night ? 0.3 : 0.94), col = rgbS(night ? mix(nt.ink, ink, g) : ink);
-      setName(N.nw, { x: b.x - half, y: b.y }, { x: b.x, y: b.y + 0.01 }, { x: b.x + half, y: b.y }, fs, nt.name, col, nt.op, rgbS(gr), g);
-    } else hideName(N.nw);
-    // a flower behind is one button, the shape of the whole flower: pressing anywhere on it goes back to it
-    if (N.nameW.classList.contains('off')) N.cp = null; else { const o = flowerOutline(N); if (o) { const B = N.nameBtn; if (B.style.width !== DV.w + 'px') { B.style.width = DV.w + 'px'; B.style.height = DV.h + 'px'; } const cp = `polygon(${o.map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(',')})`; if (N.cp !== cp) { N.cp = cp; B.style.clipPath = cp; } N.outline = o; } }
-    // each petal's button is the petal's own shape
-    if (ready(N)) N.btns.forEach((b) => { if (b.btn.style.width !== DV.w + 'px') { b.btn.style.width = DV.w + 'px'; b.btn.style.height = DV.h + 'px'; } const P = DV.place(b.th); if (!P || !P.oL0) { b.btn.style.clipPath = 'polygon(0 0)'; return; } const pts = [P.base, ...[0, 1, 2, 3, 4, 5, 6].map((k) => P['oL' + k]), P.tip, ...[6, 5, 4, 3, 2, 1, 0].map((k) => P['oR' + k])]; const cp = `polygon(${pts.map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(',')})`; if (b.cp !== cp) { b.cp = cp; b.btn.style.clipPath = cp; } });
+      if (nt.op * nf < 0.01) hideName(N.nw); else setName(N.nw, { x: b.x - half, y: b.y }, { x: b.x, y: b.y + 0.01 }, { x: b.x + half, y: b.y }, fsD, nt.name, col, nt.op * nf, rgbS(gr), g);
+    } else { hideName(N.nw); NS.on = null; }
+    setButton(N.nameB, !!N.anc && !!NS.on);
   }
-  const A = focusTh && DV.place(focusTh);
-  if (focusN && focusN.outline) { const d = 'M' + focusN.outline.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L') + 'Z'; ringU.setAttribute('d', d); ringP.setAttribute('d', d); ringU.style.opacity = ringP.style.opacity = 1; }
-  else if (A && A.oL0) { const pts = [...[0, 1, 2, 3, 4, 5, 6].map((k) => A['oL' + k]), A.tip, ...[6, 5, 4, 3, 2, 1, 0].map((k) => A['oR' + k])], m = (p, q) => `${((p.x + q.x) / 2).toFixed(1)} ${((p.y + q.y) / 2).toFixed(1)}`; let d = `M${m(pts[pts.length - 1], pts[0])}`; for (let k = 0; k < pts.length; k++) d += `Q${pts[k].x.toFixed(1)} ${pts[k].y.toFixed(1)} ${m(pts[k], pts[(k + 1) % pts.length])}`; ringU.setAttribute('d', d + 'Z'); ringP.setAttribute('d', d + 'Z'); ringU.style.opacity = ringP.style.opacity = 1; }
-  else ringU.style.opacity = ringP.style.opacity = 0;
 };
 
 // ---------------------------------------------------------------- nodes: a flower in the chain, its things and its widgets
@@ -1767,22 +1775,38 @@ function makeNode(def, parent, idx) {
   N.vine = add(0.9, vineStroke); N.calyx = add(0.93, calyxStroke);
   def.kids.forEach((kd, i) => {
     const th = add(0.95, (E, N2, t) => petalStroke(E, N2, i, t)); th.hit = true; th.petal = { N, i }; N.petals.push(th); N.pw.push([mkName('pw'), mkName('pw')]);
-    const w = mkPin(`<button type="button" class="pbtn" tabindex="-1" style="clip-path:polygon(0 0)">${kd.name}</button>`), btn = w.firstChild; w.classList.add('petal');
+    const w = mkPin(`<button type="button" class="pbtn" tabindex="-1">${kd.name}</button>`), btn = w.firstChild; DV.pin(w, th, 'lc');
     btn.setAttribute('aria-label', kd.name + (kd.kids ? `, opens ${kd.kids.length} more` : ''));
-    btn.addEventListener('click', () => press(N, i)); btn.addEventListener('focus', () => { focusTh = th; hover(th); DV.draw(); }); btn.addEventListener('blur', () => { focusTh = null; hover(null); DV.draw(); });
-    btn.addEventListener('pointerenter', () => hover(th)); btn.addEventListener('pointerleave', () => hover(null));
+    btn.addEventListener('click', () => press(N, i)); btn.addEventListener('focus', () => { focused = { N, i }; respond(); }); btn.addEventListener('blur', () => { focused = null; respond(); });
     N.btns.push({ w, th, i, btn });
   });
   N.centre = add(0.97, centreStroke); N.nw = mkName('name');
-  N.nameW = mkPin(`<button type="button" class="nbtn" tabindex="-1">Back to ${def.name}</button>`); N.nameBtn = N.nameW.firstChild; N.nameW.classList.add('petal'); N.nameBtn.style.clipPath = 'polygon(0 0)';
-  N.nameBtn.addEventListener('click', () => goTo(N)); N.nameBtn.addEventListener('focus', () => { focusN = N; DV.draw(); }); N.nameBtn.addEventListener('blur', () => { focusN = null; DV.draw(); });
+  N.nameW = mkPin(`<button type="button" class="nbtn" tabindex="-1">Back to ${def.name}</button>`); N.nameBtn = N.nameW.firstChild; DV.pin(N.nameW, N.centre, 'nb'); N.centre.hit = true; N.centre.flower = N;
+  N.nameB = { w: N.nameW, btn: N.nameBtn }; N.nameBtn.addEventListener('click', () => goTo(N)); N.nameBtn.addEventListener('focus', () => { focused = { N }; respond(); }); N.nameBtn.addEventListener('blur', () => { focused = null; respond(); });
   D.nodes.push(N); return N;
 }
 function dropNode(N) { for (const th of N.things) DV.remove(th); for (const p of N.btns) p.w.remove(); N.nameW.remove(); for (const W of [...N.pw.flat(), N.nw]) { W.p.remove(); W.t.remove(); } D.nodes = D.nodes.filter((x) => x !== N); }
 const top = () => D.nodes[D.nodes.length - 1];
 const ready = (N) => N === top() && N.dir > 0 && !N.child && N.age >= timeline(N).open;
-let hot = null;
-function hover(th) { if (hot === th) return; if (hot) DV.change(hot, { hover: 0 }); hot = th && th.petal && ready(th.petal.N) ? th : null; if (hot) DV.change(hot, { hover: 1 }); }
+/** what is pressable under a point, from the drawn shapes: a named petal of the open flower, or a flower behind (any part of it). Nearer ink wins, as drawn;
+ *  a near miss within 6 px finds the nearest edge. Something too small to be named is not pressable. */
+function pick(x, y) {
+  const t = DV.at(x, y, 6); if (!t || t === DV.sun) return t || null;
+  const N = t.petal ? t.petal.N : t.flower; if (!N) return null;
+  if (t.petal && N.live && N.btns[t.petal.i].on) return { N, i: t.petal.i };
+  if (N.anc && N.nameB.on) return { N };
+  return null;
+}
+/** the ink's answer to focus and to the pointer: the petal (or the whole flower behind) lifts a little, brightens and glows in its own hue. No outline anywhere. */
+let focused = null, pointed = null, lit = new Set();
+const thingsOf = (r) => (!r ? [] : r.i != null ? (r.N.live ? [r.N.petals[r.i]] : []) : r.N.anc ? [...r.N.petals, r.N.centre] : []);
+function respond() {
+  const now = new Set([...thingsOf(focused), ...thingsOf(pointed)].filter(Boolean));
+  for (const th of lit) if (!now.has(th)) DV.change(th, { hover: 0 });
+  for (const th of now) if (!lit.has(th)) DV.change(th, { hover: 1 });
+  lit = now;
+}
+function hover(r) { pointed = r && r !== DV.sun ? r : null; respond(); }
 function crossFade() {
   if (!PAGE.reduced) return;
   const old = hudEl.parentNode.querySelector('.snap'); if (old) old.remove();
@@ -1816,7 +1840,8 @@ backBtn.addEventListener('click', back); hudEl.appendChild(backBtn);
 /** Tab reaches the open flower's petals, and the names of the flowers before it (each a way back) */
 function syncTabs() {
   const T = top(); backBtn.hidden = !(T && T.parent && T.dir > 0);
-  for (const N of D.nodes) { const live = ready(N); N.btns.forEach((p) => { p.btn.tabIndex = live ? 0 : -1; p.w.classList.toggle('off', !live); }); const anc = N !== T && N.child && N.dir > 0; N.nameBtn.tabIndex = anc ? 0 : -1; N.nameW.classList.toggle('off', !anc); }
+  for (const N of D.nodes) { N.live = ready(N); N.anc = N !== T && !!N.child && N.dir > 0; N.btns.forEach((b, i) => setButton(b, N.live && !!(N.petals[i].named && N.petals[i].named.on))); setButton(N.nameB, N.anc && !!(N.centre.named && N.centre.named.on)); }
+  respond();
 }
 document.getElementById('vDemo').addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!cardW.classList.contains('closed')) toggleCard(false); else back(); } });
 
@@ -1838,16 +1863,17 @@ DV.pin(sunW, DV.sun, 'centre'); DV.pin(cardW, DV.sun, 'centre');
 // with the sun behind you there is no sun in the sky to press
 vDemo.onSunSide = (ahead) => { DV.sun.hit = ahead; sunW.classList.toggle('off', !ahead); if (!ahead) { cardW.classList.add('closed'); cardW.inert = true; } };
 
-// the pointer: on the canvas only the sun is pressed (and dragged); a petal's one press is its own button, shaped like the petal
+// the pointer: the canvas takes every press and asks the drawing what is there. The sun is pressed and dragged; anything else pressable is reached through its own button (focused, then pressed), so pointer, keyboard and screen reader share one press
 {
   const cv = DV.cv; let drag = null;
   const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointermove', (e) => {
     const [x, y] = xy(e);
     if (drag) { drag.moved = drag.moved || Math.hypot(x - drag.x, y - drag.y) > 5; if (drag.moved) DV.light({ sun: { u: clamp(x / DV.w, 0.03, 0.97), v: clamp(y / DV.h, 0.05, 0.75) } }); return; }
-    cv.style.cursor = DV.at(x, y) === DV.sun ? 'grab' : 'default';
+    const r = pick(x, y); hover(r); cv.style.cursor = r === DV.sun ? 'grab' : r ? 'pointer' : 'default';
   });
-  cv.addEventListener('pointerdown', (e) => { const [x, y] = xy(e), t = DV.at(x, y); if (t === DV.sun) { drag = { x, y, moved: false }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; } });
+  cv.addEventListener('pointerleave', () => { if (!drag) hover(null); });
+  cv.addEventListener('pointerdown', (e) => { const [x, y] = xy(e), r = pick(x, y); if (r === DV.sun) { drag = { x, y, moved: false }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; return; } if (!r) return; const b = r.i != null ? r.N.btns[r.i].btn : r.N.nameBtn; e.preventDefault(); b.focus({ preventScroll: true }); b.click(); });
   cv.addEventListener('pointerup', (e) => { if (!drag) return; const d = drag; drag = null; if (!d.moved) toggleCard(); cv.style.cursor = 'grab'; });
   cv.addEventListener('pointercancel', () => { drag = null; });
 }
@@ -1871,6 +1897,7 @@ function step(dt, force = false) {
   }
   return changed;
 }
+if (location.hash.includes('probe')) window.__probe = { D, DV, ready }; // for checks only
 vDemo.frame = (dt) => step(PAGE.reduced ? 1e3 : dt);
 function startDemo(grown) {
   for (const N of [...D.nodes]) dropNode(N);
@@ -1991,6 +2018,7 @@ function fromHash() {
   for (const v of views) if (v.grow) v.re();
   pushAll(); vAir.V.air(airS());
   pSyncs.forEach((f) => f()); AIR.resync(); vAir.sync(); HERO.sync(); HERO.syncSoft(); HERO.syncDiff(); SYNC.bark && SYNC.bark(); SYNC.lichen && SYNC.lichen();
+  if (p.has('focus')) setTimeout(() => { const b = [...document.querySelectorAll('.pbtn, .nbtn')].find((x) => x.textContent === p.get('focus')); if (b) b.focus(); }, 400); // for pictures of keyboard focus
   if (p.has('dsun')) { const [u, vv] = p.get('dsun').split(',').map(Number); vDemo.V.light({ sun: { u, v: vv } }); } // the demo keeps its own sun: for checks, set it here
   if (p.has('demo') || p.has('card')) { PAGE.frozen = true; demoPath(p.get('demo') ? p.get('demo').split('/') : []); if (p.has('back')) { back(); for (let i = 0; i < 3; i++) step(0.35); } if (p.has('card')) toggleCard(true); if (p.has('demot')) { top().age = Number(p.get('demot')); step(0, true); } }
   if (p.has('lose')) setTimeout(() => { report('context lost on purpose: ' + Ink.loseContext() + '; it comes back in 0.4 s'); }, 1500);
