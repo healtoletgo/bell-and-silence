@@ -15,7 +15,7 @@ export {
 export { coverage, fieldAt, thickness } from './field.ts';
 export type { Frame } from './frame.ts';
 export { onInk, onTriangles } from './hit.ts';
-export { dropColour, type Material, materials, type Palette, paletteOf } from './material.ts';
+export { coloured, dropColour, type Material, materials, type Palette, paletteOf, surfaceOf } from './material.ts';
 export { type Breath, bell, breath, cycle, type Mover, span } from './movers.ts';
 export { FLOOR_PX, fitName, textSetting } from './name.ts';
 export { hash01, noise, rng } from './number.ts';

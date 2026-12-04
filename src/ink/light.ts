@@ -3,7 +3,32 @@
 // thickness, tinted, and nothing behind is seen through. Nearer ink takes light from what is behind it: a soft shadow.
 // All of these are less light, never shade (shade is a light's negative sign, meaning unreachable). Every answer is
 // continuous in the light's place: there is no switch between lit from the front and from behind.
-import { clamp01, smooth } from './time.ts';
+import { clamp01, mix, smooth } from './time.ts';
+
+/** A colour with channels 0..1. */
+export type Rgb01 = readonly [number, number, number];
+/** Lightness (luma) weights; the shader uses the same. */
+export const LUMA = [0.3, 0.59, 0.11] as const;
+/** How light a colour is, 0..1. */
+export const lightness = (c: Rgb01): number => LUMA[0] * c[0] + LUMA[1] * c[1] + LUMA[2] * c[2];
+
+/**
+ * The outline (docs/ink/core.html, section 12): a thing too close to the ground in lightness is outlined in ink, the
+ * contrast colour. At its edge (thin ink, thickness t) its colour is mixed toward the ink, by as much as its colour
+ * (after warmth and grey, before light) fails to contrast with the ground: nothing when their lightness differs by
+ * OUTLINE_RANGE or more, up to OUTLINE at the very edge when they match. It is ink, not light, so it is drawn after the
+ * light (the dark edge included) and by Night it is a light line. Continuous in both colours.
+ */
+export const OUTLINE = 0.5;
+export const OUTLINE_RANGE = 0.35;
+export const outline = (colour: Rgb01, ground: Rgb01, t: number): number =>
+  OUTLINE * (1 - smooth(0, OUTLINE_RANGE, Math.abs(lightness(colour) - lightness(ground)))) * (1 - smooth(0, 0.35, t));
+
+/** A colour's tint: the same hue at full value, a quarter of the way to white. A glow keeps its thing's hue by it. */
+export function tint(c: Rgb01): Rgb01 {
+  const m = Math.max(c[0], c[1], c[2], 1e-3);
+  return [mix(c[0] / m, 1, 0.25), mix(c[1] / m, 1, 0.25), mix(c[2] / m, 1, 0.25)];
+}
 
 export interface Light {
   x: number;

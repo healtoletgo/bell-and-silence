@@ -8,7 +8,7 @@ import type { Frame } from './frame.ts';
 import { type Field, type Item, type PageDrop, renderer } from './gl.ts';
 import { onInk, pick, type Target } from './hit.ts';
 import type { Light } from './light.ts';
-import { dropColour, type Material, materials, paletteOf } from './material.ts';
+import { dropColour, type Material, materials, paletteOf, surfaceOf } from './material.ts';
 import { fitName } from './name.ts';
 import { boxOf, inFrame, measure, PAGE, type Place, partFrame, type Xf } from './places.ts';
 import { cue, liftScale, NO_ZOOM, project, scaleAt, type Zoom } from './space.ts';
@@ -221,11 +221,20 @@ export function scene(
     const items: Item[] = [];
     for (const th of things) {
       if (!th.page.length) continue;
-      const pal = paletteOf(th.spec.material ?? f.material, f.night);
+      const mat = th.spec.material ?? f.material;
+      const pal = paletteOf(mat, f.night);
+      const surface = surfaceOf(mat, f.night);
       let fl = fields.get(th.root);
       if (!fl) {
         const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
-        fl = { drops: [], depth: th.root.depth, lift: effectOf(th.root.now).lift, fade: c.fade, soft: c.soft };
+        fl = {
+          drops: [],
+          depth: th.root.depth,
+          lift: effectOf(th.root.now).lift,
+          ink: pal.ink,
+          fade: c.fade,
+          soft: c.soft,
+        };
         fields.set(th.root, fl);
         items.push({ field: fl });
       }
@@ -235,7 +244,7 @@ export function scene(
           x: d.x,
           y: d.y,
           mass: d.mass,
-          rgb: dropColour(pal, d.warmth, d.grey),
+          rgb: dropColour(surface, pal, d.warmth, d.grey),
           weight: d.weight,
           warmth: d.warmth,
           bright,

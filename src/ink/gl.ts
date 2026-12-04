@@ -15,6 +15,9 @@ import {
   FACING,
   GROUND_GAP,
   type Light,
+  LUMA,
+  OUTLINE,
+  OUTLINE_RANGE,
   SHADOW,
   SLOPE,
   shadowShift,
@@ -38,6 +41,8 @@ export interface PageDrop {
 export interface Field {
   drops: PageDrop[];
   depth: number;
+  /** its palette's ink, the contrast colour its outline is drawn in */
+  ink: Rgb;
   /** how much of its depth is a lift (interaction states): the ground is measured from below it */
   lift: number;
   fade: number;
@@ -90,10 +95,12 @@ const FS_INK = `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
-uniform vec3 uHorizon, uGlowC; uniform float uGlowA;
+uniform vec3 uHorizon, uGlowC, uEdgeInk; uniform float uGlowA;
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
 uniform vec3 uShadow;
 out vec4 o;
+float lum(vec3 c){ return dot(c, vec3(${LUMA.join(',')})); }
+vec3 tint(vec3 c){ return mix(c/max(max(c.r,max(c.g,c.b)),1e-3), vec3(1.), .25); }
 float thick(float F){ return F<=1. ? 0. : (F-1.)/(F+1.); }
 float hgt(float F){ return F<=1. ? 0. : 1.-inversesqrt(F); }
 ${FALL}
@@ -123,17 +130,19 @@ void main(){
     if(s.y<0.){ shade+=a; continue; }
     vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
     keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
-    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC;
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC*tint(col);
   }
   keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
   vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
   c*=1.-.6*clamp(shade,0.,1.);
+  // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline)
+  c=mix(c, uEdgeInk, ${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)));
   c=mix(c, uHorizon, uFade);
   float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
   // around the ink: its warm light, its glow when focused (its own hue), and its shadow
   float ring=halo*(1.-cov);
   float ga=ring*clamp(warm*uGlowA*1.2+glow*.55,0.,1.);
-  vec3 gc=mix(col, uGlowC, clamp(warm*2.,0.,1.));
+  vec3 gc=mix(col, tint(col), clamp(warm*2.,0.,1.));
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
   vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
@@ -265,7 +274,9 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
   U['lGround'] = gl.getUniformLocation(light, 'uGround');
   U['lPass'] = gl.getUniformLocation(light, 'uPass');
-  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uGlowA uN uL uLs uShadow'.split(' '))
+  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uEdgeInk uGlowA uN uL uLs uShadow'.split(
+    ' ',
+  ))
     U[n] = gl.getUniformLocation(ink, n);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -344,12 +355,12 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
   gl.bindVertexArray(G.vao);
   const lights = items.flatMap((it) => ('light' in it ? [it.light] : []));
   const farthest = Math.min(...items.flatMap((it) => ('field' in it ? [it.field.depth - it.field.lift] : [])));
-  const glowC: Rgb = [p.glow[0] / 255, p.glow[1] / 255, p.glow[2] / 255];
+  const glowC: Rgb = [p.light[0] / 255, p.light[1] / 255, p.light[2] / 255];
   for (const it of items) {
     if ('light' in it) {
       const l = it.light;
-      const c = l.sign < 0 ? p.shade : p.glow;
-      const a = (l.sign < 0 ? p.shadeA : p.glowA) * l.strength;
+      const c = l.sign < 0 ? p.shade : p.light;
+      const a = (l.sign < 0 ? p.shadeA : p.lightA) * l.strength;
       if (a <= 0.002 || l.radius <= 0) continue;
       gl.useProgram(G.light);
       gl.uniform2f(G.U['lRes'] ?? null, w, h);
@@ -455,8 +466,9 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.uniform1f(U['uSoft'] ?? null, f.soft);
     gl.uniform1f(U['uNight'] ?? null, night ? 1 : 0);
     gl.uniform3f(U['uHorizon'] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
+    gl.uniform3f(U['uEdgeInk'] ?? null, f.ink[0] / 255, f.ink[1] / 255, f.ink[2] / 255);
     gl.uniform3f(U['uGlowC'] ?? null, glowC[0], glowC[1], glowC[2]);
-    gl.uniform1f(U['uGlowA'] ?? null, p.glowA);
+    gl.uniform1f(U['uGlowA'] ?? null, p.lightA);
     const reach = lightsFor(lights, box);
     const L = new Float32Array(LIGHTS * 4);
     const Ls = new Float32Array(LIGHTS * 2);

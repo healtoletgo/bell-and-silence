@@ -5,22 +5,26 @@ export type Rgb = readonly [number, number, number];
 export interface Palette {
   /** the page's ground, and the horizon far ink fades toward */
   ground: Rgb;
+  /** the ink's colour on this ground, in contrast to it: lines, outlines, and the surface of an uncoloured thing */
   ink: Rgb;
   /** what ink warms toward: the brightest drop */
   gold: Rgb;
   /** the colour of light */
-  glow: Rgb;
+  light: Rgb;
   /** the muted grey of a drop that has greyed */
   lost: Rgb;
   /** light with a negative sign: unreachable */
   shade: Rgb;
-  glowA: number;
+  /** how strongly a light shows, and shade */
+  lightA: number;
   shadeA: number;
   /** light is added (Night) or laid over (Day) */
   add: boolean;
 }
 export interface Material {
   name: string;
+  /** a coloured thing's surface, the same by Day and by Night (docs/ink/core.html, section 12); none for uncoloured ink */
+  colour?: Rgb;
   day: Palette;
   night: Palette;
 }
@@ -31,14 +35,14 @@ const hex = (s: string): Rgb => [
   Number.parseInt(s.slice(5, 7), 16),
 ];
 type Row = [string, string, string, string, string, string, number, number];
-const pal = ([ground, ink, gold, glow, lost, shade, glowA, shadeA]: Row, add: boolean): Palette => ({
+const pal = ([ground, ink, gold, light, lost, shade, lightA, shadeA]: Row, add: boolean): Palette => ({
   ground: hex(ground),
   ink: hex(ink),
   gold: hex(gold),
-  glow: hex(glow),
+  light: hex(light),
   lost: hex(lost),
   shade: hex(shade),
-  glowA,
+  lightA,
   shadeA,
   add,
 });
@@ -80,6 +84,12 @@ export const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-/** A drop's colour: its material's ink, warmed toward its gold, greyed toward the muted colour. */
-export const dropColour = (p: Palette, warmth: number, grey: number): Rgb =>
-  mixRgb(mixRgb(p.ink, p.gold, warmth), p.lost, grey);
+/** A thing's surface on a ground: its material's colour if it has one, else the ink's (which contrasts with the ground). */
+export const surfaceOf = (m: Material, night: boolean): Rgb => m.colour ?? paletteOf(m, night).ink;
+
+/** A drop's colour: its surface, warmed toward its gold, greyed toward the muted colour. */
+export const dropColour = (surface: Rgb, p: Palette, warmth: number, grey: number): Rgb =>
+  mixRgb(mixRgb(surface, p.gold, warmth), p.lost, grey);
+
+/** Sugar: a material with a colour of its own (hex), the same by Day and by Night. */
+export const coloured = (m: Material, colour: string): Material => ({ ...m, colour: hex(colour) });

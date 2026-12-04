@@ -5,8 +5,8 @@ import test from 'node:test';
 import { drop, given, radiusOf, spaced, stroke, totalMass } from '../src/ink/drops.ts';
 import { CUT, coverage, fieldAt, HI, LO, shareAt, thickness } from '../src/ink/field.ts';
 import { onInk, onTriangles, pick } from '../src/ink/hit.ts';
-import { falloff, inkLit, normalOf, shadowShift, toward } from '../src/ink/light.ts';
-import { dropColour, materials, paletteOf } from '../src/ink/material.ts';
+import { falloff, inkLit, lightness, normalOf, outline, shadowShift, tint, toward } from '../src/ink/light.ts';
+import { coloured, dropColour, type Material, materials, paletteOf, surfaceOf } from '../src/ink/material.ts';
 import { bell, breath, cycle, span } from '../src/ink/movers.ts';
 import { FLOOR_PX, fitName } from '../src/ink/name.ts';
 import { noise } from '../src/ink/number.ts';
@@ -349,9 +349,9 @@ test('one number: noise is the same for the same number, channel and time', () =
 
 test("a drop's colour is its material's, warmed and greyed", () => {
   const p = paletteOf(materials.gilded, false);
-  assert.deepEqual(dropColour(p, 0, 0), p.ink);
-  assert.deepEqual(dropColour(p, 1, 0), p.gold, 'ink warms toward its gold');
-  assert.deepEqual(dropColour(p, 0, 1), p.lost);
+  assert.deepEqual(dropColour(p.ink, p, 0, 0), p.ink);
+  assert.deepEqual(dropColour(p.ink, p, 1, 0), p.gold, 'ink warms toward its gold');
+  assert.deepEqual(dropColour(p.ink, p, 0, 1), p.lost);
 });
 
 test('a shadow falls away from the light, farther as the gap of depth grows, and no farther than its cap', () => {
@@ -401,4 +401,39 @@ test('answers ease at one rate toward their value; with reduced motion they jump
   assert.ok(near(approach(0, 1, 1 / 60, false), RATE / 60), `at ${RATE} per second`);
   assert.equal(approach(0, 1, 1 / 60, true), 1, 'still: straight to its value');
   assert.equal(approach(0.3, 0, 0, false), 0, 'a frame drawn at one time is at its value');
+});
+
+test('colour: an uncoloured thing flips with the ground; a coloured thing keeps its colour on both', () => {
+  const plain = materials.gilded;
+  const skin = coloured(plain, '#5a3a28');
+  const ink = (m: Material, night: boolean) => dropColour(surfaceOf(m, night), paletteOf(m, night), 0, 0);
+  assert.notDeepEqual(ink(plain, false), ink(plain, true), 'uncoloured ink is contrast, so it flips');
+  assert.deepEqual(ink(skin, false), ink(skin, true), 'a coloured thing is its colour by day and by night');
+  assert.deepEqual(paletteOf(skin, true).ink, paletteOf(plain, true).ink, 'lines and edges keep the contrast ink');
+});
+
+test('the outline: none for ink in contrast, most where a colour matches the ground, continuous', () => {
+  const by = (c: string): [number, number, number] =>
+    [0, 1, 2].map((k) => Number.parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16) / 255) as [number, number, number];
+  const night = by('#1d241b');
+  const day = by('#fbf9f4');
+  assert.equal(outline(by('#f3eee4'), night, 0), 0, 'uncoloured ink at night: no change');
+  assert.equal(outline(by('#2b3527'), day, 0), 0, 'uncoloured ink by day: no change');
+  assert.ok(outline(by('#2a1e16'), night, 0) > 0.4, 'deep skin at night: it is outlined');
+  assert.ok(outline(by('#f3e6ea'), day, 0) > 0.4, 'a pale petal by day: it is outlined');
+  assert.equal(outline(by('#2a1e16'), night, 0.5), 0, 'only at the edge, not the fill');
+  let last = outline([0, 0, 0], night, 0);
+  for (let v = 0.01; v <= 1; v += 0.01) {
+    const s = outline([v, v, v], night, 0);
+    assert.ok(Math.abs(s - last) < 0.05, 'continuous in the colour');
+    last = s;
+  }
+});
+
+test("a glow keeps its thing's hue: the tint is lighter, the same hue", () => {
+  const umber: [number, number, number] = [0.35, 0.23, 0.16];
+  const t = tint(umber);
+  assert.ok(lightness(t) > lightness(umber), 'lighter');
+  assert.ok(t[0] > t[1] && t[1] > t[2], 'the same order of channels: the same hue, never cream');
+  assert.ok(near(t[0], 1), 'at full value');
 });

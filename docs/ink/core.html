@@ -26,6 +26,12 @@
 }
 * { box-sizing: border-box; }
 .states { margin-top: 14px; }
+.colours { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+@media (max-width: 640px) { .colours { grid-template-columns: 1fr; } }
+.crow { position: relative; border-radius: 10px; overflow: hidden; }
+.crow canvas { display: block; width: 100%; height: 120px; }
+.crow .cap { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-size: 12px; line-height: 1.3; padding: 0 4px 8px; }
+.crow .tag { position: absolute; left: 10px; top: 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 .srow { position: relative; border-radius: 10px; overflow: hidden; margin-top: 10px; }
 .srow canvas { display: block; width: 100%; height: 132px; touch-action: manipulation; }
 .srow .cap { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font-size: 12px; line-height: 1.3; padding: 0 4px 10px; }
@@ -424,6 +430,87 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     <li>The values are written once, in the table.</li>
     <li><code>chosen=</code> is an open line in section 10.</li>
   </ul>
+
+  <!-- ======================================================== 12 -->
+  <h2 id="colour"><span class="n">12</span>Uncoloured and coloured things</h2>
+  <p class="small muted">Design, 2026-12-04. Shawn: ink is dark on the day paper and light on the night ground, while a person or a flower keeps its own colour and only its light and shading change. This is the one rule for both. The explorer's styles cite it here.</p>
+
+  <h3>One rule</h3>
+  <p>A material has a palette for each ground (Day, Night). Each palette's <code>ink</code> is the ink's colour on that ground, in contrast to it: dark on the day paper, light on the night ground. A coloured material also has one <code>colour</code>, on the material itself, so it is the same on both grounds by construction.</p>
+  <ul class="check">
+    <li><b>A surface</b> is drawn in the material's <code>colour</code> if it has one; otherwise in its palette's <code>ink</code>.</li>
+    <li><b>Lines, outlines and bones</b> always use <code>ink</code>.</li>
+    <li><b>An uncoloured thing</b> (no <code>colour</code>) is ink whose job is contrast, so its value flips with the ground.</li>
+    <li><b>A coloured thing</b> (skin, a petal, a leaf, the moon) keeps its colour: an Umber person is Umber at noon and at midnight.</li>
+  </ul>
+  <p>Between Day and Night only three things change: the ground; the light that falls on the thing (its strength and colour, and Night adds where Day lays over); and how the thing is separated from the ground (below). So there are not two rules: an uncoloured thing is a thing with no <code>colour</code>.</p>
+  <p>In code:</p>
+  <ul class="check">
+    <li><code>Material.colour?</code> is the one new field.</li>
+    <li><code>Ink.surfaceOf(material, night)</code> gives the surface.</li>
+    <li><code>Ink.coloured(material, colour)</code> is sugar for <code>{ ...material, colour }</code>.</li>
+    <li>A thing carries it as its <code>material</code>, as before.</li>
+    <li>Warmth still warms the surface toward the palette's <code>gold</code>, and greying still goes toward <code>lost</code>.</li>
+  </ul>
+
+  <div class="colours" id="colourDemo" aria-label="Uncoloured ink, a deep skin, a pale petal and a dark leaf, by Day and by Night, lit from the front, the side and behind">
+    <div class="crow" data-night="0" data-lit="front"><span class="tag">Day, lit from front</span><canvas></canvas><div class="cap"><span>Uncoloured</span><span>Deep skin</span><span>Pale petal</span><span>Dark leaf</span></div></div>
+    <div class="crow" data-night="1" data-lit="front"><span class="tag">Night, lit from front</span><canvas></canvas><div class="cap"><span>Uncoloured</span><span>Deep skin</span><span>Pale petal</span><span>Dark leaf</span></div></div>
+    <div class="crow" data-night="0" data-lit="side"><span class="tag">Day, lit from the side</span><canvas></canvas><div class="cap"><span>Uncoloured</span><span>Deep skin</span><span>Pale petal</span><span>Dark leaf</span></div></div>
+    <div class="crow" data-night="1" data-lit="side"><span class="tag">Night, lit from the side</span><canvas></canvas><div class="cap"><span>Uncoloured</span><span>Deep skin</span><span>Pale petal</span><span>Dark leaf</span></div></div>
+    <div class="crow" data-night="0" data-lit="behind"><span class="tag">Day, lit from behind</span><canvas></canvas><div class="cap"><span>Uncoloured</span><span>Deep skin</span><span>Pale petal</span><span>Dark leaf</span></div></div>
+    <div class="crow" data-night="1" data-lit="behind"><span class="tag">Night, lit from behind</span><canvas></canvas><div class="cap"><span>Uncoloured</span><span>Deep skin</span><span>Pale petal</span><span>Dark leaf</span></div></div>
+  </div>
+  <p class="small muted">Drawn live by the core. The uncoloured ink flips with the ground; the skin, petal and leaf keep their colours (<code>Ink.coloured(material, colour)</code>), and where one matches its ground it is outlined in ink.</p>
+
+  <h3>When the colour matches the ground</h3>
+  <p>Umber at night, or a pale petal by day. The fill keeps its hue and is never lightened or darkened to stand out. Shape is carried by:</p>
+  <ul class="check">
+    <li><b>Its outline.</b> A thing too close to the ground in lightness is outlined in ink, the contrast colour.
+      <ul>
+        <li>At its edge (where its ink is thin), its colour is mixed toward the palette's <code>ink</code> by as much as it fails to contrast with the ground.</li>
+        <li>The colour measured is the drop's colour after warmth and grey, before light. Lightness is luma (0.3, 0.59, 0.11), one function in <code>light.ts</code> that the shader shares.</li>
+        <li>There is no outline when the lightnesses differ by 0.35 or more, and up to 0.5 at the very edge when they match. It is continuous in both.</li>
+        <li>It is ink, not light, so it is drawn after the light (the dark edge included). By Night it is a light line on Umber; by Day, a dark one on a pale petal.</li>
+        <li>Uncoloured ink is always in contrast with its ground, so the formula gives it no outline. A greyed drop near the ground's lightness gets one, as it should.</li>
+      </ul>
+    </li>
+    <li><b>Its light.</b> The side toward a light is lighter.</li>
+    <li><b>Its shadow</b> on what is behind it.</li>
+  </ul>
+
+  <h3>Less light</h3>
+  <p>For every thing, coloured or not, the side away from a light, the dark edge and the shadow are less light: they scale the thing's own colour (or, for a shadow, what lies behind) toward black. They never mix toward a darker ink, and never toward the ground.</p>
+
+  <h3>Glow and light through</h3>
+  <p>A glow never replaces a thing's hue. Its <b>tint</b> is its colour at full value, a quarter of the way to white: lighter, the same hue.</p>
+  <ul class="check">
+    <li><b>Light through a thin thing</b> is the light's colour filtered by the thing's tint. A backlit Umber hand glows a warm brown-red, not cream.</li>
+    <li><b>Focus glow</b> is in the thing's own colour, as before.</li>
+    <li><b>The warm glow</b> (light that comes out of warmed ink) is the tint of the warmed colour.</li>
+  </ul>
+  <p>So no glow turns deep skin pale cream. The light's own glow, where a light is, is still the palette's light colour: that is light, not the thing.</p>
+
+  <h3>Language check</h3>
+  <ul class="check">
+    <li><b>Words.</b> Departures, stated: <b>colour</b> and <b>coloured</b> are the ordinary words. <b>Uncoloured</b> is used instead of "plain ink", which would clash with a style named Ink. <b>Ink</b> keeps its one meaning, the medium; a palette's <code>ink</code> is the ink's colour, and uncoloured things are drawn in it. <b>Tint</b> is the ordinary word for a lighter version of a hue. <b>Outline</b> is the ordinary word for a line round a shape; it is drawn only where a thing is too close to the ground, and no interaction state draws one. <b>Light</b> is now the palette field for the colour of light (it was <code>glow</code>); <b>glow</b> is only the halo round ink.</li>
+    <li><b>Kinds.</b> None added: a coloured material is a material.</li>
+    <li><b>Kernel.</b> The rule adds one optional palette field. The outline and the tint are each one formula in <code>light.ts</code>, with their twins in the shader.</li>
+    <li><b>Second paths closed.</b> The explorer's skins (Sienna, Umber) were a palette whose <code>ink</code> was the skin's tone, so lines on skin flipped with it. A skin is now a <code>colour</code>; <code>ink</code> stays contrast. Glow colour was the palette's on every thing; it is now the thing's tint.</li>
+    <li><b>Second paths, opened and closed in review:</b> the first draft mixed the edge toward ink beside the dark edge, as light; it is now an outline drawn in ink, after the light.</li>
+    <li><b>Holes.</b> Open: <code>colour</code> is one colour per thing. A thing of two colours (a petal with a darker vein) is two things, or waits on the outline path's per-pixel colour.</li>
+  </ul>
+
+  <h3>orin's review</h3>
+  <p>Verdict: <b>accreting</b>. Applied:</p>
+  <ul class="check">
+    <li><code>colour</code> moved from the palette to the material, so it cannot differ between Day and Night.</li>
+    <li>The separation edge became an <b>outline</b> in ink, drawn after the light. Medium 5 is reworded: light never brightens an edge, and a light outline by Night is ink. The Light card in ink and light no longer says light gives edges a rim.</li>
+    <li>The measure is defined: the colour after warmth and grey, by one shared luma.</li>
+    <li>The palette's <code>glow</code> became <code>light</code>.</li>
+    <li>"Shading" became "less light".</li>
+  </ul>
+  <p>For the explorer: this matches its review's three choices. A glow on a coloured thing is its own lighter tint, never the palette's cream. A thing as dark as the ground keeps its hue and is separated by its outline and lit side. A surface uses <code>colour</code> if there is one, else <code>ink</code>, and lines use <code>ink</code>. The one difference is that <code>colour</code> lives on the material, not on each palette.</p>
 </main>
 <script id="ink-core">
 // The ink core (src/ink), set here by npm run build. Do not edit: change src/ink and build.
@@ -459,6 +546,7 @@ var Ink = (() => {
     breath: () => breath,
     budget: () => budget,
     change: () => change,
+    coloured: () => coloured,
     confirm: () => confirm,
     cosEase: () => cosEase,
     coverage: () => coverage,
@@ -507,6 +595,7 @@ var Ink = (() => {
     split: () => split,
     spring: () => spring,
     stroke: () => stroke,
+    surfaceOf: () => surfaceOf,
     swell: () => swell,
     textSetting: () => textSetting,
     thickness: () => thickness,
@@ -598,6 +687,9 @@ var Ink = (() => {
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
 
   // src/ink/light.ts
+  var LUMA = [0.3, 0.59, 0.11];
+  var OUTLINE = 0.5;
+  var OUTLINE_RANGE = 0.35;
   var DEPTH_PX = 240;
   var FACING = 0.32;
   var EDGE = 0.34;
@@ -646,10 +738,12 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUv=p; gl_Position=
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
-uniform vec3 uHorizon, uGlowC; uniform float uGlowA;
+uniform vec3 uHorizon, uGlowC, uEdgeInk; uniform float uGlowA;
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
 uniform vec3 uShadow;
 out vec4 o;
+float lum(vec3 c){ return dot(c, vec3(${LUMA.join(",")})); }
+vec3 tint(vec3 c){ return mix(c/max(max(c.r,max(c.g,c.b)),1e-3), vec3(1.), .25); }
 float thick(float F){ return F<=1. ? 0. : (F-1.)/(F+1.); }
 float hgt(float F){ return F<=1. ? 0. : 1.-inversesqrt(F); }
 ${FALL}
@@ -679,17 +773,19 @@ void main(){
     if(s.y<0.){ shade+=a; continue; }
     vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
     keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
-    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC;
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC*tint(col);
   }
   keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
   vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
   c*=1.-.6*clamp(shade,0.,1.);
+  // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline)
+  c=mix(c, uEdgeInk, ${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)));
   c=mix(c, uHorizon, uFade);
   float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
   // around the ink: its warm light, its glow when focused (its own hue), and its shadow
   float ring=halo*(1.-cov);
   float ga=ring*clamp(warm*uGlowA*1.2+glow*.55,0.,1.);
-  vec3 gc=mix(col, uGlowC, clamp(warm*2.,0.,1.));
+  vec3 gc=mix(col, tint(col), clamp(warm*2.,0.,1.));
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
   vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
@@ -790,7 +886,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       U[`${k}Res`] = gl.getUniformLocation(p, "uRes");
     U["lGround"] = gl.getUniformLocation(light, "uGround");
     U["lPass"] = gl.getUniformLocation(light, "uPass");
-    for (const n of "uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uGlowA uN uL uLs uShadow".split(" "))
+    for (const n of "uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uEdgeInk uGlowA uN uL uLs uShadow".split(
+      " "
+    ))
       U[n] = gl.getUniformLocation(ink, n);
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -864,12 +962,12 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.bindVertexArray(G.vao);
     const lights = items.flatMap((it) => "light" in it ? [it.light] : []);
     const farthest = Math.min(...items.flatMap((it) => "field" in it ? [it.field.depth - it.field.lift] : []));
-    const glowC = [p.glow[0] / 255, p.glow[1] / 255, p.glow[2] / 255];
+    const glowC = [p.light[0] / 255, p.light[1] / 255, p.light[2] / 255];
     for (const it of items) {
       if ("light" in it) {
         const l = it.light;
-        const c = l.sign < 0 ? p.shade : p.glow;
-        const a = (l.sign < 0 ? p.shadeA : p.glowA) * l.strength;
+        const c = l.sign < 0 ? p.shade : p.light;
+        const a = (l.sign < 0 ? p.shadeA : p.lightA) * l.strength;
         if (a <= 2e-3 || l.radius <= 0) continue;
         gl.useProgram(G.light);
         gl.uniform2f(G.U["lRes"] ?? null, w, h);
@@ -969,8 +1067,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.uniform1f(U["uSoft"] ?? null, f.soft);
       gl.uniform1f(U["uNight"] ?? null, night ? 1 : 0);
       gl.uniform3f(U["uHorizon"] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
+      gl.uniform3f(U["uEdgeInk"] ?? null, f.ink[0] / 255, f.ink[1] / 255, f.ink[2] / 255);
       gl.uniform3f(U["uGlowC"] ?? null, glowC[0], glowC[1], glowC[2]);
-      gl.uniform1f(U["uGlowA"] ?? null, p.glowA);
+      gl.uniform1f(U["uGlowA"] ?? null, p.lightA);
       const reach = lightsFor(lights, box);
       const L = new Float32Array(LIGHTS * 4);
       const Ls = new Float32Array(LIGHTS * 2);
@@ -1088,14 +1187,14 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     Number.parseInt(s.slice(3, 5), 16),
     Number.parseInt(s.slice(5, 7), 16)
   ];
-  var pal = ([ground, ink, gold, glow, lost, shade, glowA, shadeA], add) => ({
+  var pal = ([ground, ink, gold, light, lost, shade, lightA, shadeA], add) => ({
     ground: hex(ground),
     ink: hex(ink),
     gold: hex(gold),
-    glow: hex(glow),
+    light: hex(light),
     lost: hex(lost),
     shade: hex(shade),
-    glowA,
+    lightA,
     shadeA,
     add
   });
@@ -1132,7 +1231,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t
   ];
-  var dropColour = (p, warmth, grey2) => mixRgb(mixRgb(p.ink, p.gold, warmth), p.lost, grey2);
+  var surfaceOf = (m, night) => m.colour ?? paletteOf(m, night).ink;
+  var dropColour = (surface, p, warmth, grey2) => mixRgb(mixRgb(surface, p.gold, warmth), p.lost, grey2);
+  var coloured = (m, colour) => ({ ...m, colour: hex(colour) });
 
   // src/ink/size.ts
   var MARGIN = 0.08;
@@ -1467,11 +1568,20 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const items = [];
       for (const th of things) {
         if (!th.page.length) continue;
-        const pal2 = paletteOf(th.spec.material ?? f.material, f.night);
+        const mat = th.spec.material ?? f.material;
+        const pal2 = paletteOf(mat, f.night);
+        const surface = surfaceOf(mat, f.night);
         let fl = fields.get(th.root);
         if (!fl) {
           const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
-          fl = { drops: [], depth: th.root.depth, lift: effectOf(th.root.now).lift, fade: c.fade, soft: c.soft };
+          fl = {
+            drops: [],
+            depth: th.root.depth,
+            lift: effectOf(th.root.now).lift,
+            ink: pal2.ink,
+            fade: c.fade,
+            soft: c.soft
+          };
           fields.set(th.root, fl);
           items.push({ field: fl });
         }
@@ -1481,7 +1591,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             x: d.x,
             y: d.y,
             mass: d.mass,
-            rgb: dropColour(pal2, d.warmth, d.grey),
+            rgb: dropColour(surface, pal2, d.warmth, d.grey),
             weight: d.weight,
             warmth: d.warmth,
             bright,
@@ -1972,6 +2082,28 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       states.set(th, PIN[i]);
     });
     Ink.drawAt(s, 0, { states });
+  }
+})();
+
+// the colour demo: one uncoloured thing and three coloured ones, by Day and by Night, lit from the front, the side and behind
+(() => {
+  const m = Ink.materials.gilded;
+  const MATS = [m, Ink.coloured(m, '#4a2f22'), Ink.coloured(m, '#f3e6ea'), Ink.coloured(m, '#233a22')];
+  for (const row of document.querySelectorAll('#colourDemo .crow')) {
+    const night = row.dataset.night === '1', lit = row.dataset.lit, cv = row.querySelector('canvas');
+    const p = Ink.paletteOf(m, night);
+    row.style.background = `rgb(${p.ground.join(',')})`;
+    row.style.color = `rgb(${p.ink.join(',')})`;
+    const s = Ink.scene(cv, { clock: () => 0, number: 11 });
+    s.set({ material: m, night });
+    const R = (f) => Math.min(f.w / 4, f.h) * 0.16;
+    if (lit === 'front') s.add({ at: { box: [0.15, -0.5] }, depth: 4, light: (f) => ({ radius: Math.hypot(f.w, f.h) * 1.3, strength: 0.6 }) });
+    MATS.forEach((mat, i) => {
+      // a bean of three drops, so its shading shows
+      const th = s.add({ at: { box: [(i + 0.5) / 4, 0.42] }, depth: 1, material: mat, drops: (f) => { const r = R(f); return [Ink.drop(-0.7 * r, 0.1 * r, (0.8 * r) ** 2), Ink.drop(0, 0, r * r), Ink.drop(0.7 * r, -0.1 * r, (0.8 * r) ** 2)]; } });
+      if (lit === 'side') s.add({ whole: th, at: { box: [0, 0] }, depth: 1, light: (f) => ({ radius: R(f) * 6, strength: 0.9 }) });
+      if (lit === 'behind') s.add({ whole: th, at: { box: [0, 0] }, depth: 0.3, light: (f) => ({ radius: R(f) * 4, strength: 1 }) });
+    });
   }
 })();
 </script>
