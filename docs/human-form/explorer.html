@@ -135,7 +135,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Shoulder.</b> Skinning alone turned the raised arm's shoulder into one smooth web from the neck to the elbow: MakeHuman's weights blend the girdle and the arm over a wide band, so skin on the slope to the neck and on the chest wall under the armpit was carried halfway up with the arm. Three fixes. The weights are redrawn near the joint: skin on the arm's side of a plane 4.5 cm inside the shoulder joint's centre follows the arm (the deltoid is attached to the arm), skin inside it and the chest wall under the armpit follow the body, and a band between goes to a helper, MakeHuman's shoulder bone kept as a leaf, which turns about the shoulder joint by half the arm's swing (not its twist); the weights are smoothed over the skin and blend back into MakeHuman's own at 17 cm. Then, for eight arm directions (hanging, forward, forward and up, overhead, out, out and up, behind, across), the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): smoothed, with the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) put back on it, turned with the skin; the difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere) into the rest shape the graphics card skins. MakeHuman's skeleton has no separate deltoid, pectoral or latissimus bones; the helper and the correctives do their work. Matched by eye against anatomy references of the raised arm: the deltoid's cap stays above the arm with a notch where it meets the trapezius, the armpit hollows between the chest's fold in front and the back's fold behind, the collarbone line rises with the girdle (up to 32°) and does not bend into the arm.</li>
       <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lips, the mouth's corners and the tongue from MakeHuman's face pose units (JawDrop for Open; JawDropStretched with TongueOut, lifted a little, for Tongue out), converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a ring at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule, and every face mark is darker than the skin under it, in the skin's own hue, in every style, day and night (never the page's ink, which turns light at night); there are no nostril marks, the eyes show no white, and a closed mouth is one soft line. Each style treats the face its own way: Silhouette only the profile, Wash pooled tone and no strokes, Contour strokes, Soft form and Luminous tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
       <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. The face's small muscle bones, the breast bones and the twist helpers of the upper arm and leg are merged into their parents; the jaw, the lips and the mouth's corners and levators, eyes, four lids, two brows and the tongue's chain are kept, and so is MakeHuman's shoulder bone as a helper, 139 bones in all, of which the body's 92 are: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
-      <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is: a shade, not a line, its width scaled with the zoom. Soft form, Wash and Luminous share one key light, soft, from above and a little to one side of the viewer: light and theme change its tone, never its direction. A half-resolution pass walks each pixel's depth toward the light for soft cast shadow (the nose onto the lip, the brow onto the eye, the chin and jaw onto the neck, the breasts, buttocks and knees) and gathers a crease's occlusion; both are blurred by mipmaps. Shade is always darker than the lit skin, by day and by night, and edges turned from the light go darker, with no light rim (Luminous keeps its soft halo; Silhouette its hair of light). The outline is the coverage blurred and then sharpened smoothly, so it has no stair steps. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. Wash also draws the mesh a second time, to count overlaps.</li>
+      <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is: a shade, not a line, its width scaled with the zoom. Soft form, Wash and Luminous share one key light, soft, from above and a little to one side of the viewer: light and theme change its tone, never its direction. A half-resolution pass walks each pixel's depth toward the light for soft cast shadow (the nose onto the lip, the brow onto the eye, the chin and jaw onto the neck, the breasts, buttocks and knees) and gathers a crease's occlusion; both are blurred by mipmaps. Shade is always darker than the lit skin, by day and by night, and edges turned from the light go darker, with no light rim (Luminous keeps its soft halo; Silhouette its hair of light). The outline is the coverage blurred and then sharpened smoothly, so it has no stair steps. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. The skin has one tone on every part, in every style: only the light and the creases change it.</li>
       <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
       <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further and turns out further, as it does when sitting cross-legged (at Very flexible, up to about 105° of outward turn when fully bent, more than people measure, because this model's knee and foot are stiffer than a real one; standing, it stays near the clinical range). Typical ranges follow AAOS goniometry norms (see the table below). Coupled limits, all in one place: the hip's opening and outward turn grow with its bend; with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit. Raising an arm moves the shoulder girdle too: past 30° of elevation the collarbone and shoulder blade take about a third of further lift (up to 32°), as real shoulders do, and the arm's own limits apply to its share, so a full reach overhead is about 150° at the shoulder joint and 30° at the girdle. The shoulder's pivot sits 4.5 cm inside the outer skin of the shoulder, at the head of the upper-arm bone, refitted after every body change.</li>
       <li><b>Moving between poses.</b> Choosing a Pose moves the body there as a person would: Standing to Supine lowers through a squat to the seat, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first and rises from the seat through a squat (about 2.4 s at a natural pace for the rise, 5.5 s for the whole). A body whose flexibility cannot reach the squat (Limited) takes the longer way: onto the hands and knees, one knee, and up. Nothing goes below the floor: every frame the lowest point of the posed skin (a sparse sample of each bone's skin, not a capsule) is found, and a hand or foot below it is lifted on its own limb by the IK, the trunk by the root; measured over every route, the deepest any skin goes is 2 mm. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the rings, never by copying rotations. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Choosing again on the way finishes the step in progress first; dragging a ring stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
@@ -1633,13 +1633,12 @@ void main(){
 const GEO_FS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vB; in float vZ; flat in float vPart; in vec3 vFeat; flat in float vKind;
-uniform float uZH, uLayer, uBS; uniform vec3 uLo, uEyeL, uEyeR;
+uniform float uZH, uBS; uniform vec3 uLo, uEyeL, uEyeR;
 uniform float uLidsShut; // 1 when the eyes are closed: an eyeball sliver between the lids is lit as the lids
 uniform float uOpen; // the jaw's opening: closed lips hide the teeth, which can graze through them
 uniform vec4 uFace; // the size rule's weights: tone (15-40 px), strokes (40-120 px), iris (over 120 px); and the face amount
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 void main(){
-  if(uLayer>.5){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,abs(vPart-8.)<.5||vKind>.5?0.:.07,0.,0.); return; } // Wash's layer count: the face's folded triangles are not overlaps
   bool shut=vKind>1.5&&vKind<4.5&&uOpen<.5 || vKind==1.&&uLidsShut>.5; // closed lips: the teeth, tongue and the mouth's inside fill the seam in the lips' own light, a breath darker
   vec3 n=normalize(vN); bool inner=n.z<0.&&abs(vPart-8.)<.5&&vFeat.z>.05; // the lips' inner faces only if(n.z<0.) n=abs(vPart-8.)<.5 ? normalize(vec3(n.xy*.1,1.)) : normalize(vec3(n.xy,.02)); // the face's inward surfaces (the lips' seam) seen edge-on take the face's light: the seam is drawn by its one soft stroke
   if(shut) n=normalize(vec3(0.,-.62,.78));
@@ -1709,7 +1708,7 @@ void main(){
     ivec2 r=q+ivec2(round(d*lw)); if(cov(r)<.5) continue;
     vec4 An=texelFetch(t0,r,0); float zn=zOf(An), pn=texelFetch(t1,r,0).a; vec3 Nn=nOf(An);
     float pa=part*255., pb=pn*255.; bool other=abs(pa-pb)>.5 && !(pa>7.5&&pa<9.5&&pb>7.5&&pb<9.5); float dz=zn-z; // head and neck fold as one part
-    if(dz>(other?uGap:(abs(pa-8.)<.5?14.:4.)*uGap)){ c=1.; if(st==6) cw=max(cw, smoothstep(4.,10.,min(uBR[int(pa-19.5)], uBR[int(pb-19.5)]))); } // between two bones: as strong as the smaller is outlined // the head (part 8): the smoothed face's old lip overlap draws no line
+    if(dz>(other?uGap:(pa>7.5&&pa<9.5?14.:4.)*uGap)){ c=1.; if(st==6) cw=max(cw, smoothstep(4.,10.,min(uBR[int(pa-19.5)], uBR[int(pb-19.5)]))); } // between two bones: as strong as the smaller is outlined // the head (part 8): the smoothed face's old lip overlap draws no line
     else if(other && abs(dz)<uGap){ cr=max(cr,clamp((.8-dot(N,Nn))/.8,0.,1.)); nb+=Nn*.6; }
   }
   // overlap: where a nearer part lies over a farther part, the farther surface is shaded just beside the nearer edge
@@ -1731,7 +1730,7 @@ void main(){
       vec4 An=texelFetch(t0,r,0); float zn=zOf(An), pb=texelFetch(t1,r,0).a*255., dz=zn-z-dot(g,vec2(o));
       bool other=abs(pa-pb)>.5 && !(pa>7.5&&pa<9.5&&pb>7.5&&pb<9.5);
       if(!other && pa>7.5&&pa<9.5) continue; // the face is kept quiet: no shade or rim from its own folds (the lips)
-      float thr=(other?1.:abs(pa-8.)<.5?14.:2.5)*uGap;
+      float thr=(other?1.:pa>7.5&&pa<9.5?14.:2.5)*uGap; // head and neck alike: a threshold that changed at the face's edge drew its triangles on the neck
       if(dz>thr) sh+=(k<12?1.:.6)*smoothstep(thr,thr+2.*uGap,dz)*(1.-smoothstep(12.*uGap,40.*uGap,dz));
       else if(k<12 && dz< -thr) rimN+=1./12.;
     }
@@ -1743,7 +1742,10 @@ void main(){
   if(has && (st>=2&&st<=4)){
     vec4 F=texelFetch(t2,q,0); seamPx=hole?1.:step(.4,F.g)*step(abs(part*255.-8.),.5); // (.5, plus a layer or two that Wash counts behind it)
     if(seamPx>.5){ vec3 s=vec3(0.); for(int cx=-4;cx<=4;cx+=2) for(int k=1;k<12;k++) for(int sg=-1;sg<=1;sg+=2){ ivec2 r=q+ivec2(cx,sg*k); vec4 Fr=texelFetch(t2,r,0); if(Fr.r>.5 && Fr.g<.4) s+=nOf(texelFetch(t0,r,0))/float(k); } if(dot(s,s)>0.) nb=s; }
-    vec4 SH=textureLod(t4,uv,2.2); kshade=SH.r; ao=SH.g; // the key light's shade and the creases, from the soft shade buffer
+    vec2 SH=vec2(0.); float ws=0., zs=.018/(2.*uZH); // the soft shade buffer, blurred within one surface: taps across a depth edge (the jaw over the neck) are left out
+    for(int by=-2;by<=2;by++) for(int bx=-2;bx<=2;bx++){ ivec2 r=q+ivec2(bx,by)*4; vec4 Fr=texelFetch(t2,r,0); if(Fr.r<.5) continue;
+      float dzr=(zOf(texelFetch(t0,r,0))-z)/zs, w=exp(-.18*float(bx*bx+by*by)-dzr*dzr); SH+=w*textureLod(t4,(vec2(r)+.5)/uRes,1.).rg; ws+=w; }
+    SH/=max(ws,1e-4); kshade=SH.r; ao=SH.g;
     if(seamPx>.5){ ao=0.; kshade=0.; } // the seam takes the light of the lips around it: its outline (MakeHuman's saw-tooth) must not show
   }
   // light through the body: thickness from the back surface, when the light is behind (thin parts glow; thick stay opaque ink)
@@ -1763,8 +1765,8 @@ void main(){
   } else if(st>=2&&st<=4){ // soft form, wash, luminous: one lit tone, shaded by the key light
     float pool=0.;
     if(st==2){ col=mix(uInk,uGround,.42+.1*far); al=a*.86; } // soft form: low-contrast rounded modelling
-    else if(st==3){ pool=1.-smoothstep(.5,.86,textureLod(t2,uv,3.2).r); /* not so near full: the lips' pinholes must not pool */ float g=texelFetch(t2,q,0).g; g-=seamPx*.5; float layers=abs(part*255.-8.)<.5?0.:clamp(g/.07-1.,0.,2.); // wash: diluted ink, its edges pooling darker; overlaps deepen
-      al=a*(.24+.1*min(layers,1.)); col=mix(uInk,uGround,.08*far); }
+    else if(st==3){ pool=1.-smoothstep(.5,.86,textureLod(t2,uv,3.2).r); /* not so near full: the lips' pinholes must not pool */  // wash: diluted ink, its edges pooling darker; overlaps deepen
+      al=a*.28; col=mix(uInk,uGround,.08*far); } // one tone on every part: Wash no longer counts overlaps (the count differed at the face's edge and darkened the head)
     else { col=mix(mix(uInk,uGlow,.55),uGlow,.3*smoothstep(-.2,1.,nz)); al=a*.92; } // luminous: an even, calm glow from within
     float lam=dot(N,normalize(uKey)), form=smoothstep(.55,-.45,lam);
     float d=clamp(.34*form+.42*kshade*(.4+.6*smoothstep(-.1,.3,lam))+.3*ao+.12*sh+.18*cr+(st==3?.22*pool*(.4+.6*form):0.),0.,.8);
@@ -1809,17 +1811,19 @@ float zOf(vec4 a){ return (a.z*255.*256.+a.w*255.)/65535.; }
 float cov(ivec2 p){ return texelFetch(t2,p,0).r; }
 void main(){
   ivec2 q=ivec2(gl_FragCoord.xy*2.); if(cov(q)<.5){ o=vec4(0.); return; }
-  float z=zOf(texelFetch(t0,q,0)); bool face=abs(texelFetch(t1,q,0).a*255.-8.)<.5;
+  float z=zOf(texelFetch(t0,q,0));
   vec2 dl=normalize(uKey.xy), sd=vec2(-dl.y,dl.x); float tl=uKey.z/length(uKey.xy), smax=clamp(.07*uPpm,6.,90.);
   float j1=fract(sin(dot(gl_FragCoord.xy,vec2(39.35,11.13)))*24634.63), j2=fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.55);
-  float hz=-1e3;
-  for(int k=0;k<12;k++){
-    float t=(float(k)+j1)/12., d=smax*t*t+1.5; ivec2 r=q+ivec2(round(dl*d+sd*(j2-.5)*(3.+.25*d))); if(cov(r)<.5) continue;
-    float dzm=(zOf(texelFetch(t0,r,0))-z)*2.*uZH-(face?.007:.002);
-    hz=max(hz, dzm/(d/uPpm)-.5*t); }
-  float sh=smoothstep(tl-.3,tl+.6,hz), ao=0.;
+  float sh=0.;
+  for(int w=-1;w<=1;w++){ float hz=-1e3; // three rays side by side, a soft light's width: each finds its horizon, and their shades average
+    for(int k=0;k<8;k++){
+      float t=(float(k)+.5+.5*(j1-.5))/8., d=smax*t*t+1.5; ivec2 r=q+ivec2(round(dl*d+sd*float(w)*(1.5+.18*d))); if(cov(r)<.5) continue;
+      float dzm=(zOf(texelFetch(t0,r,0))-z)*2.*uZH-.005; /* one bias everywhere: a bias that changed at the face's edge drew that edge's triangles on the neck */
+      hz=max(hz, dzm/(d/uPpm)-.5*t); }
+    sh+=smoothstep(tl-.4,tl+.8,hz)/3.; }
+  float ao=0.;
   for(int k=0;k<12;k++){ float an=float(k)*.5236+j1; vec2 of=vec2(cos(an),sin(an))*uOccR*(k-(k/2)*2==0?.3:.55); ivec2 r=q+ivec2(round(of)); if(cov(r)<.5) continue;
-    float dz=(zOf(texelFetch(t0,r,0))-z)*2.*uZH; ao+=smoothstep(face?.006:.003,face?.018:.012,dz)*(1.-smoothstep(.04,.08,dz)); }
+    float dz=(zOf(texelFetch(t0,r,0))-z)*2.*uZH; ao+=smoothstep(.0045,.015,dz)*(1.-smoothstep(.04,.08,dz)); }
   o=vec4(sh, clamp(ao/6.,0.,1.), 0., 1.);
 }`;
 const GL = { ok: false };
@@ -1833,7 +1837,7 @@ function initGL(cv) {
     const U = {}; for (const n of names) U[n] = gl.getUniformLocation(p, n); return { p, U };
   };
   try {
-    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uLayer', 'uFace', 'uEyeL', 'uEyeR', 'uOpen', 'uLidsShut']);
+    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uFace', 'uEyeL', 'uEyeR', 'uOpen', 'uLidsShut']);
     const stroke = prog(STROKE_VS, STROKE_FS, ['uWH']);
     const shade = prog(COMP_VS, SHADE_FS, ['t0', 't1', 't2', 'uKey', 'uPpm', 'uZH', 'uOccR']);
     const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS', 'uKey', 'uPpm', 't4', 'uBR', 'uBone', 'uThrough', 'uChosenB']);
@@ -1952,7 +1956,7 @@ function drawGL(M, st) {
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   gl.uniformMatrix3fv(geo.U.uRot, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
-  const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF); gl.uniform1f(geo.U.uLayer, 0);
+  const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF);
   const lod = faceLOD(), nTri = faceAmt > 0 ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only with the face
   gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uLidsShut, state.eyes === 'closed' ? 1 : 0); gl.uniform1f(geo.U.uOpen, faceAmt < 0.5 ? 1 : qangle(pose.q[BI.jaw]) / (3 * DEG)); // (Faceless keeps its closed surface whole)
   const eL = REST[BI['eye.L']], eR = REST[BI['eye.R']]; gl.uniform3f(geo.U.uEyeL, eL[0], eL[1], eL[2]); gl.uniform3f(geo.U.uEyeR, eR[0], eR[1], eR[2]);
@@ -1970,12 +1974,6 @@ function drawGL(M, st) {
     gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); gl.useProgram(geo.p); gl.bindVertexArray(GL.vao);
   }
-  if (st.id === 3) { // Wash counts overlaps: the skin again, every layer, added
-    gl.drawBuffers([gl.NONE, gl.NONE, gl.COLOR_ATTACHMENT2]); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.colorMask(false, true, false, false); gl.uniform1f(geo.U.uLayer, 1);
-    gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0); // every triangle, so the face's folded ones count as they hide
-    gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
-  }
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.bindTexture(gl.TEXTURE_2D, GL.tex[2]); gl.generateMipmap(gl.TEXTURE_2D);
   // 1b. when the light is behind: the farthest surface's depth (always a back face of the closed body), for thickness
@@ -1983,7 +1981,7 @@ function drawGL(M, st) {
   if (back > 0) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, GL.bfbo); gl.viewport(0, 0, GL.bw, GL.bh); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
     gl.clearColor(0, 0, 0, 0); gl.clearDepth(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearDepth(1);
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GREATER); gl.useProgram(geo.p); gl.bindVertexArray(GL.vao); gl.uniform1f(geo.U.uLayer, 0);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GREATER); gl.useProgram(geo.p); gl.bindVertexArray(GL.vao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq);
     gl.drawElements(gl.TRIANGLES, BODY.NBT * 3, gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(null); gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST);
@@ -2025,7 +2023,7 @@ function drawGL(M, st) {
     gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, W, H);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.useProgram(geo.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq);
-    gl.uniform4f(geo.U.uFace, 0, 0, 0, 0); gl.uniform1f(geo.U.uLayer, 0); gl.uniform1f(geo.U.uLidsShut, 0); gl.uniform1f(geo.U.uOpen, 1);
+    gl.uniform4f(geo.U.uFace, 0, 0, 0, 0); gl.uniform1f(geo.U.uLidsShut, 0); gl.uniform1f(geo.U.uOpen, 1);
     gl.bindVertexArray(SKEL.vao); gl.drawElements(gl.TRIANGLES, SKEL.NT * 3, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
     gl.bindTexture(gl.TEXTURE_2D, GL.tex[2]); gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST);
