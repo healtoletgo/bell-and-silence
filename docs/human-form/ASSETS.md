@@ -1,6 +1,6 @@
 # Assets: the human body in the explorer
 
-`body.bin` (1,492,334 bytes), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
+`body.b64.txt` (base64 of a 1,492,334-byte binary, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
 
 ## Licence
 
@@ -39,6 +39,6 @@ All by scripts kept outside the download folder, reading the files as data:
 - **Shapes.** The 50 combined morph vectors (36 macro corners, 8 height, 2 fat-distribution, 2 shoulder, 2 limb) are compressed together: an SVD over the half of the body with x ≥ 0 (the other half mirrored exactly), 24 components, 16-bit. The worst error at the extreme corners is 16.7 mm, and 99% of points are within 4.9 mm. The joints' movement under each vector is stored exactly (half-floats), since MakeHuman places each joint at the mean of some mesh points.
 - **Proxy.** A 2,124-point clustered copy (4,347 triangles) of the mesh (2.8 cm cells), for framing, visibility and the Canvas 2D fallback.
 
-## Format of `body.bin`
+## Format of the decoded body data
 
 A 4-byte little-endian length, then a JSON header (names, shapes, types and offsets of each block, the bones and parents, the vector names and this source), then the blocks, each aligned to 4 bytes: `pos`, `tri`, `skin_i`, `skin_w`, `part`, `radial`, `mirror`, `half`, `basis`, `basis_scale`, `coef`, `joints`, `joint_deltas`, `proxy_v`, `proxy_t`.
