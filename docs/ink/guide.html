@@ -105,6 +105,15 @@ td.no { color: var(--muted); font-size: 13px; }
 .scrub { display: grid; gap: 10px; margin-top: 12px; }
 .scrub input[type=range] { width: 100%; accent-color: var(--accent); }
 .landfig { margin: 16px 0 0; }
+.space { position: relative; margin: 16px 0 0; }
+.space canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 520px) { .space canvas { aspect-ratio: 3 / 4; } }
+/* the camera plane's words and presses: ordinary text and buttons, placed in the frame, never drawn */
+.space .cam { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 16px 5%; pointer-events: none; }
+.space .cam p { margin: 0; color: #fff; font-size: 1.1rem; line-height: 1.35; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
+.space .cam .btns { display: flex; gap: 12px; pointer-events: auto; }
+.space .cam button { min-height: 44px; min-width: 96px; padding: 0 20px; border-radius: 22px; border: 0; background: rgba(255,255,255,.94); color: #1d1d1f; font: inherit; font-size: 1rem; cursor: pointer; }
+.space .cam button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .landfig canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
 .moments { display: flex; flex-wrap: wrap; gap: 6px; }
 .moments button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 32px; }
@@ -169,6 +178,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><a href="#mark"><span>10</span>The mark, alive</a></li>
     <li><a class="sub" href="#plants">Plant forms</a></li>
     <li><a href="#landscape"><span>11</span>The landscape</a></li>
+    <li><a class="sub" href="#onespace">One space</a></li>
     <li><a href="#open"><span>12</span>Open</a></li>
   </ol></nav>
 </dialog>
@@ -214,7 +224,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><b>Mirror, never decorate.</b> Every change on screen is a change in the app.</li>
     <li><b>Ink is matter; light is what happens.</b> Ink shows what is. Light shows events.</li>
     <li><b>Ink is conserved.</b> Ink enters only when it is laid, and leaves only by drying.</li>
-    <li><b>Ink has depth.</b> Ink runs together only with ink at its own depth. Nearer ink passes in front of farther.</li>
+    <li><b>Ink has depth.</b> Ink runs together only with ink at its own depth, and nearer passes in front. The interface is the nearest depth: a connect light and a branch in the wind are one ink.</li>
     <li><b>Light has no edge.</b> Every light fades to nothing, and lights add.</li>
     <li><b>Ink stays; light travels.</b> Only light crosses between places or devices.</li>
     <li><b>The medium shows.</b> Light goes point to point to a place, and past every edge for the network.</li>
@@ -233,7 +243,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><b>Mirror, never decorate.</b> Every change on screen is a change in what the app is or is doing. When nothing happens, nothing moves but the slow swell that says the app is alive.</li>
     <li><b>Ink is matter; light is what happens.</b> Ink shows the things that are: a strike heard, a device known, a record kept. Light shows events, attention and connection. Light comes out of ink that has warmed; it never stands on its own.</li>
     <li><b>Ink is conserved.</b> Bodies run together and divide, and the ink is always the sum of what made it, so size is earned. Ink enters only when something is laid down, and leaves only by drying or greying. Nothing pops in or blinks out.</li>
-    <li><b>Ink has depth.</b> Depth is part of a body's place, as where it is on the screen is: from far (hills, the moon) through the scene (a stem, the mark's leaves) to near (a light just in front of the eyes). Ink runs together only with ink at its own depth. Things at different depths pass in front of and behind one another without merging, the nearer covering the farther, and a light behind still shows round the edges. Far ink is fainter and softer and moves least; near ink is softer too, as if out of focus, and moves most. Depth is not a kind or a verb.</li>
+    <li><b>Ink has depth.</b> Depth is part of a body's place, as where it is on the screen is: from far (hills, the moon) through the scene (a stem, the mark's leaves) to near (a light just in front of the eyes). Ink runs together only with ink at its own depth. Things at different depths pass in front of and behind one another without merging, the nearer covering the farther, and a light behind still shows round the edges. Far ink is fainter and softer and moves least; near ink is softer too, as if out of focus, and moves most. Depth is not a kind or a verb. The interface is not an overlay on this space but its nearest depth, the camera's: the countdown's ring, the mark and Devices' lights are ink there, and the words and buttons are placed there. It keeps its own rules (section 11, One space).</li>
     <li><b>Light has no edge.</b> Every light falls off to nothing: a radial fade, never a disc or a line. Lights add up where they meet (added by Night, laid over by Day), so many never make a seam.</li>
     <li><b>Ink stays; light travels.</b> Ink never leaves its screen. Whatever crosses between places, or between devices, is light.</li>
     <li><b>The medium shows.</b> Light travels point to point to anything that has a place: a body on this screen, or the other device in the room (sound, toward the nearest edge). For what has no place, the network, it leaves past every edge and comes in from every edge.</li>
@@ -584,6 +594,44 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   <p><b>Reduced motion.</b> Nothing travels: the sun and moon hold their place for the circle and step between places as a cross-fade; the hills hold their middle; a bell is a bloom in place; glints and the cloud's drift stop.</p>
   </details>
 
+  <h3 id="onespace">One space</h3>
+  <p>The scene and the interface are one stack of depths, far to near: sky and far hills, the hills, the scene, the foreground, and the camera plane, where the interface is. Breath moves the grass; the camera plane holds still.</p>
+  <figure class="space" id="spaceFig">
+    <canvas id="space" role="img" aria-label="A session at dusk over rolling hills: grass at the corners leans with the breath; nearest, a countdown ring, a line of words, and Pause and Cancel"></canvas>
+    <div class="cam"><p id="spaceWords" aria-live="off">Breathe with the hills. 10:00 left</p><div class="btns"><button type="button" id="spacePause">Pause</button><button type="button" id="spaceCancel">Cancel</button></div></div>
+  </figure>
+  <div class="controls" style="justify-content:center;margin-top:10px"><button type="button" class="pill" id="spaceSpread" aria-pressed="false">Spread the planes</button></div>
+  <p class="small muted">The camera plane keeps four rules:</p>
+  <ul class="check">
+    <li><b>Words are text.</b> Plain, crisp, full contrast, and never ink. The ink only responds to them.</li>
+    <li><b>Presses are buttons.</b> Ordinary, familiar, with large targets.</li>
+    <li><b>It is steady.</b> No blur, no depth fade, no parallax, no wind.</li>
+    <li><b>It may warm, bloom and breathe</b> as ink does, only where that mirrors something real.</li>
+  </ul>
+  <details class="more"><summary>More</summary>
+  <p><b>The planes.</b> Sky and far hills (with the sun or moon, which sets behind the hills, so it is no nearer than they are); the near hills; the scene (a small plant, field ink); the foreground (grass, given outlines, as docs/landscape/foreground.html draws them); the camera plane (the ring, the words, the presses). Spread the planes fans them apart as an exploded view: every plane but the camera's shrinks back and up, and the camera plane does not move.</p>
+  <p><b>The rules against the principles.</b> Words are text: principle 13 (the drawing has no words) already keeps words out of ink, so this is that principle at the camera plane. Presses are buttons: nothing in the language presses; the ink answers a press (a bloom where it lands, a warm), as it answers a strike. Steady: principle 1 (mirror, never decorate) gives the camera plane no reason to move, since the camera does not move; a parallax there would be decoration. Warm, bloom and breathe: principles 1 and 2, as for every body. One tension: principle 4 says nearer ink is softer, as if out of focus; the camera plane is the one depth that is always in focus, because it is what is being read. That is a rule of its own, not a cue, and it is stated here so no one derives a blur.</p>
+  <p><b>Where making the interface ink can do harm.</b> It is a good model for drawing and a poor one for controls, and the line between them must hold.</p>
+  <ul>
+    <li><b>Legibility.</b> Text over a moving scene loses contrast where a light or the low sun passes behind it. The camera plane needs a guaranteed ground under its words (a shadow, a quiet band, or the keep-clear middle the foreground already reserves), checked against the brightest sky, not the average.</li>
+    <li><b>VoiceOver.</b> Ink has no role, name or focus. If a button is drawn, it disappears for VoiceOver and Switch Control. Every press stays a real button, in reading order, and the ring's meaning is said in words (“9:41 left”), not only drawn.</li>
+    <li><b>Dynamic Type.</b> Drawn text does not scale with the person's setting; DOM text does. A larger setting must reflow the words and buttons, and may push them over the scene: the scene yields (the keep-clear band grows), never the text.</li>
+    <li><b>Reduced motion.</b> The camera plane is already still. The spread view is an animation and becomes a cross-fade; the foreground holds at rest.</li>
+    <li><b>Contrast.</b> Contrast is computed per material and theme (section 7) for ink on the theme's ground; over a scene, the ground is the sky, which changes with the clock. The check must run across the whole circle.</li>
+    <li><b>Speed.</b> One stack means one frame for scene and interface. A slow scene must never delay a press: the buttons respond in the DOM at once, and the ink's answer may follow a frame later.</li>
+    <li><b>The model itself.</b> “A connect light and a branch are the same stuff” is true of how they are drawn, not of what they mean. A branch mirrors the air; a connect light mirrors a device. If one renderer makes them look alike, people may read the branch's sway as the app doing something. Same ink, different jobs: the camera plane is where meaning lives, and nothing in the deeper planes may look like it is asking for a press.</li>
+  </ul>
+  <p><b>One space, in the app.</b> Today the scenes (src/studio/scene.ts and its scenes) draw into one canvas, and the player's interface is HTML laid over it. The plan keeps both and orders them.</p>
+  <ol>
+    <li><b>One field.</b> Lift the guide's renderer (depth bands, back to front) into src/ink/, as foreground.html's plan already proposes, and the plant forms with it. The guide's tiles are its check.</li>
+    <li><b>One list of planes.</b> A scene returns its ink by plane (sky, hills, scene, foreground), not as one drawing; the foreground of foreground.html adds its plane to the list instead of drawing last.</li>
+    <li><b>The camera plane.</b> The ring, the mark and Devices' lights become ink in that plane, drawn in the same frame. The words and buttons stay DOM (for VoiceOver, Dynamic Type, focus and hit-testing), placed by the same layout that tells the scene where to keep clear (legible.ts), so the scene and the interface read one rectangle.</li>
+    <li><b>Answers.</b> A press is a DOM event; the ink answers it in the camera plane (bloom, warm), as it answers a strike.</li>
+    <li><b>Check.</b> Contrast of the words over the whole circle of the sky, VoiceOver order, the largest text size, reduced motion, and the frame cost on the oldest phone.</li>
+  </ol>
+  <p><b>Cost.</b> The camera plane adds the ring (a stroke, three paths) and a few bodies: about 0.07 ms for the ring here, of 0.40 ms for the whole frame. The DOM costs what it costs today. The risk is the shared frame: the scene's budget (about 1 ms for the foreground on a phone) now delays the ring too, so a scene that misses its budget must drop its own detail first, never the camera plane's.</p>
+  </details>
+
   <!-- ======================================================== 12 -->
   <h2 id="open"><span class="n">12</span>Open</h2>
   <p>Settled: the icon keeps src/mark.ts's paths; the leaves do not sway; <b>seed</b> is the plant form; plant growth is a lay at the growing end, so principle 3 holds.</p>
@@ -598,6 +646,7 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
     <li><b>Laid or divided dots.</b> A stroke's dots are laid by the listener and divided by the sender: decided by who knows the event. Check it. (orin)</li>
     <li><b>The landscape.</b> Stars as lights whose ink is too far to see bend principle 2. Clouds are laid with no event behind them. The sky's ground colour follows the clock: a parameter, or a second job? Hills and the moon keep a given outline: a second form of ink, or a cheap rendering where nothing merges? Shooting stars and the stars' drift are decoration. (orin)</li>
     <li><b>Depth.</b> Depth is part of a body's place, not a kind or a verb (principle 4). Is a number for depth right, or a few named depths (far, scene, near)? Is <b>band</b> a word, or only the renderer's (ink at one depth, summed alone)? Do two joined devices share one depth, so their bodies can run together across the room? Far ink fades toward the ground; should it also cool? The landscape paints back to front already (sky, moon, sun, cloud, hills far to near) and has no near light, since nothing real hovers there. (orin)</li>
+    <li><b>Plane and depth.</b> One word or two? Depth is a number on a body; a plane is a named depth (sky, hills, scene, foreground, camera). If planes are named, is the camera plane a word of its own, and is it the only named one? Do the interface's ink and the scene's ink share one renderer and one frame? (orin)</li>
     <li><b>Devices.</b> Should this device's light on Devices be the mark's sun? (Shawn)</li>
     <li><b>Holes.</b> No verb for a measured amount (a file 40 % sent). A bloom of shade is unused. No state for a long local job with no one to wait for.</li>
     <li><b>Review.</b> Nothing here is built in the app. It needs orin's review first, and section 9's unification needs orin and Shawn.</li>
@@ -2515,6 +2564,94 @@ function landFrame(now) {
     h.focus({ preventScroll: true });
   });
 }
+
+// ================================================================ one space: a session at dusk, its planes far to near, the camera plane nearest
+// the session's own clock: Pause holds it (and the breath it guides); Cancel dries the ring and begins again
+const SPACE = { L: 600000, paused: false, at: null, held: 0, heldAt: 0, cancelAt: null, spread: false, spreadAt: -1e9, words: '' };
+function spaceClock(T) {
+  const S = SPACE;
+  if (S.at === null) S.at = T;
+  if (S.cancelAt !== null && T - S.cancelAt > 3000) { S.cancelAt = null; S.at = T; S.held = 0; S.paused = false; spaceSync(); }
+  return Math.max(0, (S.paused ? S.heldAt : T) - S.at - S.held);
+}
+function spaceSync() { const b = document.getElementById('spacePause'); if (b) b.textContent = SPACE.paused ? 'Resume' : 'Pause'; }
+function spaceScene(g, w, h, t, T, ink, rm) {
+  const S = SPACE, el = spaceClock(T), cancelled = S.cancelAt !== null;
+  // the breath it guides, at session time; reduced motion holds it at its middle
+  const breath = (e) => (rm ? 0.5 : 0.5 - 0.5 * Math.cos((TAU * e) / LAND.breath));
+  const exp = breath(el), swell = exp * h, horizon = h * 0.6;
+  const sky = skyAt(0.06), sunC = mix(ink.sun, SKYC.low, sky.lowSun), [far, mid, near] = sky.hills, r = Math.max(5, Math.min(w, h) * 0.034);
+  const sx = w * 0.7, sy = ridgeY(w * 0.7, w, horizon - 4, h * 0.035, 0.6) - r * 1.4, box = whole(w, h);
+  // the spread: every plane but the camera's falls back and up (k: how far back a plane is, 4 the sky .. 0 the camera)
+  const sp = rm ? (S.spread ? 1 : 0) : S.spread ? easeIO((T - S.spreadAt) / 1100) : 1 - easeIO((T - S.spreadAt) / 1100);
+  const plane = (k, draw) => {
+    g.save();
+    if (sp > 0.001 && k > 0) {
+      const sc = 1 - sp * 0.085 * k;
+      g.translate(w / 2 - sp * w * 0.025 * k, h / 2 - sp * h * 0.05 * k); g.scale(sc, sc); g.translate(-w / 2, -h / 2);
+      g.beginPath(); g.rect(0, 0, w, h); g.clip();
+    }
+    draw();
+    if (sp > 0.001 && k > 0) { g.strokeStyle = `rgba(255,255,255,${(0.5 * sp).toFixed(3)})`; g.lineWidth = 1.5; g.strokeRect(0.5, 0.5, w - 1, h - 1); }
+    g.restore();
+  };
+  const hill = (lift, c) => { g.fillStyle = rgba(c, 1); g.beginPath(); g.moveTo(0, h); for (let x = 0; x < w + 8; x += 8) g.lineTo(x, lift(x)); g.lineTo(w, h); g.closePath(); g.fill(); };
+  const nearY = (x) => ridgeY(x, w, horizon + h * 0.19 - swell * 0.068, h * 0.025 * (1 + 0.8 * exp), 4.0);
+  g.fillStyle = rgba(ink.ground, 1); g.fillRect(0, 0, w, h);
+  // 4: the sky, the low sun (it sets behind the hills, so it is no nearer than they are) and the far hills
+  plane(4, () => {
+    const sg = g.createLinearGradient(0, 0, 0, horizon); sg.addColorStop(0, rgba(sky.top, 1)); sg.addColorStop(1, rgba(sky.horizon, 1));
+    g.fillStyle = sg; g.fillRect(0, 0, w, h); // past the horizon the gradient holds its last colour: no seam
+    glow(g, sx, sy, Math.max(w, h) * 0.6, sunC, 0.45 * sky.glow, false);
+    lightOf(g, { x: sx, y: sy, r: r * 3.2, a: 0.7 }, ink, box);
+    field(g, [body(ink, sx, sy, r, { c: sunC, warm: 1 })], sx - r * 3, sy - r * 3, r * 6, LAND.grid, ink);
+    hill((x) => ridgeY(x, w, horizon - 4 - swell * 0.024, h * 0.035, 0.6), far);
+  });
+  // 3: the hills, the near swelling most
+  plane(3, () => { hill((x) => ridgeY(x, w, horizon + h * 0.08 - swell * 0.044, h * 0.03 * (1 + 0.5 * exp), 2.1), mid); hill(nearY, near); });
+  // 2: the scene: a small plant on the near hill, field ink, its leaves at their own depths; it leans a little with the breath
+  plane(2, () => {
+    const bx = w * 0.2, by = nearY(bx) + 2, L = h * 0.16, cl = mix(ink.leafL, [34, 50, 30], 0.75), cr = mix(ink.leafR, [34, 50, 30], 0.65);
+    g.save(); g.translate(bx, by); g.rotate(0.06 * (exp - 0.5)); g.translate(-bx, -by);
+    const stem = midrib(bx, by, -Math.PI / 2, L, 20, STEM_PROF(h * 0.006), (s) => 0.25 * Math.sin(s * 4), { c: cl });
+    const node = stem[13], src = [...stem, ...plantPair(node.x, node.y, L * 0.55, LEAF_PROF, OPEN, 0.95, { cl, cr, a: 1 })];
+    const SZ = L * 1.4; fieldDepth(g, src, bx - SZ / 2, by - SZ * 0.9, SZ, 72, ink, 1, null, [], [], box);
+    g.restore();
+  });
+  // 1: the foreground: grass at the two bottom corners, given outlines; the breath's air reaches the far side a moment later
+  plane(1, () => {
+    g.fillStyle = rgba(mix(near, [0, 0, 0], 0.35), 1); g.beginPath();
+    for (let i = 0; i < 44; i++) {
+      const left = i < 22, u = hash32(i + 700), x = left ? u * w * 0.24 : w - u * w * 0.24, edge = 1 - u;
+      const hb = h * (0.08 + 0.2 * edge * hash32(i + 800) + 0.04), wb = Math.max(1.5, w * 0.004);
+      const a = (left ? 1 : -1) * (0.12 + 0.25 * hash32(i + 900)) + 0.14 * (breath(el - 1200 * (x / w)) - 0.5);
+      const tx = x + Math.sin(a) * hb, ty = h + 2 - Math.cos(a) * hb;
+      g.moveTo(x - wb, h + 2); g.quadraticCurveTo(x + Math.sin(a) * hb * 0.4, h - hb * 0.5, tx, ty); g.quadraticCurveTo(x + Math.sin(a) * hb * 0.4 + wb, h - hb * 0.5, x + wb, h + 2);
+    }
+    g.fill();
+  });
+  // 0: the camera plane: the countdown's ring, still (no wobble, no parallax, no wind); it dries if the session is cancelled
+  const f = 1 - (el % S.L) / S.L, R = Math.min(w, h) * 0.17, dry = cancelled ? ease((T - S.cancelAt) / 1200) : 0;
+  plane(0, () => brush(g, w / 2, h * 0.36, R, R / 0.36, -Math.PI / 2 + TAU * f, TAU * f, [246, 240, 228], 0.92 * (1 - dry), 0, 0, 0, true));
+  // its words are text, set beside the drawing (only when they change)
+  const left = Math.ceil((S.L - (el % S.L)) / 1000), words = cancelled ? 'Session cancelled.' : `${S.paused ? 'Paused. ' : 'Breathe with the hills. '}${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
+  if (words !== S.words) { S.words = words; const p = document.getElementById('spaceWords'); if (p) p.textContent = words; }
+}
+addDemo(document.getElementById('space'), { L: 0, noRest: true, draw: spaceScene });
+document.getElementById('spacePause').addEventListener('click', () => {
+  const S = SPACE, now = performance.now();
+  if (S.cancelAt !== null) return;
+  if (S.paused) { S.held += now - S.heldAt; S.paused = false; } else { S.heldAt = now; S.paused = true; }
+  spaceSync();
+});
+document.getElementById('spaceCancel').addEventListener('click', () => { if (SPACE.cancelAt === null) SPACE.cancelAt = performance.now(); });
+document.getElementById('spaceSpread').addEventListener('click', (e) => {
+  const S = SPACE, now = performance.now(), b = e.currentTarget;
+  // reversing mid-way starts from where it is
+  const p = clamp((now - S.spreadAt) / 1100);
+  S.spreadAt = p < 1 ? now - (1 - p) * 1100 : now;
+  S.spread = !S.spread; b.setAttribute('aria-pressed', String(S.spread));
+});
 
 // ================================================================ the one loop
 function frame(now) {
