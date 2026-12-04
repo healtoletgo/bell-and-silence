@@ -214,6 +214,7 @@ This section is for the explorer's builder. It was reviewed by `orin` and revise
 
 - **The mark.** A chakra is a mark of coloured ink with glow 1, in the core's words (*Uncoloured and coloured things*: glow and tint). Its fill is the **colour at full value**, and its halo is the **tint** (the colour at full value, a quarter of the way to white), so it reads as soft light with no hard edge and no dark centre. It is the same mark form as an acupoint dot (colour, radius, glow), at a different radius and glow, drawn by one function, `markAt`.
   - *As built, changed from the review:* the review lifted the fill to the tint. On the light skin at night the tint lost its hue, so the fill stays at full value and only the halo is the tint.
+  - *Round 12 (Shawn: "burn brighter"):* the fill is the colour at full value out to the mark's radius, then the halo runs in its own hue and then its tint, out to 2.6 radii for a major chakra and 2.2 for a minor one. An uncoloured chakra by day keeps an ink fill and shows its glow by the palette's light round it, as the core says of any uncoloured glowing thing (dark light round it would be a shadow); by night its fill is the light.
 - **By night.** The night palettes add their lights to the picture (screen), and a hue added over a light skin washes to white. So at night the chakras, the lines to their acupoints, and those acupoints' dots are drawn over the body on the interface canvas, as ink is, under the handles. By day they are drawn with the other lights. *As built, changed from the review*, which drew them with the other lights in every theme.
 - **Colour.** A chakra's colour word becomes a hue in one table, `CHAKRA_HUE`, with one hue per word for Day and Night alike, because a coloured thing keeps its colour. A chakra with no colour glows in the material's light (`M.light`), as GV and CV lines do. (Optional, recommended: make this the one `HUE[word]` table and have each element name a colour word, so "red" is one hue everywhere; `ELEMENT_HUE`'s day and night pair would go.)
 - **Within the body**, a chakra glows through the skin and is never covered as an opaque dot would be. Its strength comes from its aspects:
@@ -221,10 +222,11 @@ This section is for the explorer's builder. It was reviewed by `orin` and revise
   - for a `from` place with a negative offset (the crown wheel), from its one address.
 - **On the skin** it has the same visibility as an acupoint dot. **Beyond the body** it is in the air, hidden only by the body in front of it.
 - **Size rule.**
-  - **Radius.** The radius is a size in the world, about 4 cm for a major chakra and 2 cm for a minor one, times `view.s`, clamped to 6–40 px.
-  - **Fading.** A minor chakra fades in as its unclamped radius goes from 4 to 8 px, as acupoint dots fade in by their meridian's spacing. Major chakras always show.
+  - **Radius.** The radius is a size in the world, about 4.5 cm for a major chakra and 2.8 cm for a minor one, times `view.s`, clamped to 9–24 px (major) and 6–14 px (minor), so close up a mark stays light rather than a blot over the face.
+  - **Fading.** A minor chakra fades in as its unclamped radius goes from 2 to 4 px (a figure about 140 px tall), as acupoint dots fade in by their meridian's spacing; at the full-body view it is always fully drawn. Major chakras always show.
   - **What it never changes.** The size rule never changes a chakra's place or colour.
-  - **Strength.** Minor chakras draw at about 0.6 of a major one's strength, and uncoloured ones at half of that.
+  - **Strength.** Minor chakras draw at 0.8 of a major one's strength, coloured or not (round 12: at 0.6, and uncoloured at half that, they were all but invisible).
+- **With Skin off** (round 12) the body is invisible and the chakras stay. A chakra within the body or in the air shows at full strength; one on the skin is fainter and smaller as the skin under it turns away from the viewer, the rule every overlay follows with Skin off.
 - **Where traditions stack.** At the heart, two lights share a height: Anāhata in the spine and the Tibetan heart wheel in front of it, with Hṛt padma just below. The crown (Sahasrāra, the crown wheel, Soul Star) is the same. A selected chakra makes the others faint, as a selected meridian does: the selected one at full strength, the others at about a quarter.
 - **No words or petals on the body.** Names appear only in the caption, as for acupoints. Drawing petals close up could be a later step of the size rule; it is not proposed here.
 

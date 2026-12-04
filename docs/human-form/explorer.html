@@ -148,7 +148,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the five styles (Soft form and Wash merged in round 11) as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Glow. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is: a shade, not a line, its width scaled with the zoom. Wash and Glow share one key light, soft, from above and a little to one side of the viewer: light and theme change its tone, never its direction. A half-resolution pass walks each pixel's depth toward the light for soft cast shadow (the nose onto the lip, the brow onto the eye, the chin and jaw onto the neck, the breasts, buttocks and knees) and gathers a crease's occlusion; both are blurred within one surface (by depth), so a shadow never bleeds across an edge, and the light moves the shading smoothly, never in steps. Shade is always darker than the lit skin, by day and by night, and edges turned from the light go darker, with no light rim (Glow keeps its soft halo; Silhouette its hair of light). The outline is the coverage blurred and then sharpened smoothly, so it has no stair steps. It replaces the hairline contour inside Silhouette, Wash and Glow; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the sun Ahead, as Hills starts it) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. The skin has one tone on every part, in every style: only the light and the creases change it.</li>
       <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
       <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further and turns out further, as it does when sitting cross-legged (at Very flexible, up to about 105° of outward turn when fully bent, more than people measure, because this model's knee and foot are stiffer than a real one; standing, it stays near the clinical range). Typical ranges follow AAOS goniometry norms (see the table below). Coupled limits, all in one place: the hip's opening and outward turn grow with its bend; with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit. Raising an arm moves the shoulder girdle too: past 30° of elevation the collarbone and shoulder blade take about a third of further lift (up to 32°), as real shoulders do, and the arm's own limits apply to its share, so a full reach overhead is about 150° at the shoulder joint and 30° at the girdle. The shoulder's pivot sits 4.5 cm inside the outer skin of the shoulder, at the head of the upper-arm bone, refitted after every body change.</li>
-      <li><b>Moving between poses.</b> Selecting a Pose moves the body there as a person would: Standing to Supine lowers through a squat to the seat, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first and rises from the seat through a squat (about 2.4 s at a natural pace for the rise, 5.5 s for the whole). A body whose flexibility cannot reach the squat (Limited) takes the longer way: onto the hands and knees, one knee, and up. Nothing goes below the floor: every frame the lowest point of the posed skin (a sparse sample of each bone's skin, not a capsule) is found, and a hand or foot below it is lifted on its own limb by the IK, the trunk by the root; measured over every route, the deepest any skin goes is 2 mm. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the handles, never by copying rotations. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Selecting again on the way finishes the step in progress first; dragging a handle stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
+      <li><b>Moving between poses.</b> Selecting a Pose moves the body there as a person would: Standing to Supine lowers through a squat to the seat, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first and rises from the seat through a squat (about 2.4 s at a natural pace for the rise, 5.5 s for the whole). A body whose flexibility cannot reach the squat (Limited) takes the longer way: onto the hands and knees, one knee, and up. Nothing goes below the floor: every frame the lowest point of the posed skin (a sparse sample of each bone's skin, not a capsule) is found, and a hand or foot below it is lifted on its own limb by the IK, the trunk by the root; measured over every route, the deepest any skin goes is 2 mm. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the handles: the joints move by their anatomical angles (flexion, abduction, rotation), never by a straight blend of rotations that would pass a limb through the body, no joint turns faster than 250° a second, and a crossed seat (Full lotus) is entered and left one leg at a time. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Selecting again on the way finishes the step in progress first; dragging a handle stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
       <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip handle bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. A full lotus needs the hip to turn out a long way when bent (in this model about 105°; the knees stay up with less). The outward turn therefore grows with the hip's bend, from its standing range (Limber 54°, Very flexible 63°, Hypermobile 68°) at 45° of bend to its bent range at 90° (Limber 80°, Very flexible and Hypermobile 105°); the full lotus is found at about 100° and 113° of bend. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A place, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; places and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
@@ -237,11 +237,26 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   usable when its preset's legs reach at this flexibility (no second
   table). Durations are seconds, not breaths. goPose (rows, flexibility,
   Mirror) is a route of one phase, solved the same way.
+  Round 12 (Shawn: "natural motion"): no new word or control. A joint moves
+  between presets by its anatomical angles (flexion, abduction, rotation),
+  never by a straight blend of rotations through the body; a free limb
+  unfolds from its joints and a stepping one is solved to its place, at
+  the same hard limits the presets were built with. One bound, JOINT_SPEED
+  (250 degrees a second), is how fast a calm body turns a joint; a crossed
+  seat is entered and left one leg at a time; the feet step one after the
+  other; the presets rest on the floor (restOnFloor). The motion audit
+  (motion-build/) measures every route and every change of flexibility
+  and is a standing check against its baseline.
 - Layers (Shawn, round 11, reviewed by orin; replaces round 9's see-through
   skin): Skin and Bones are layers, each on or off, both, or neither (an
   empty stage, and the note says so). A frame is each layer on, inked by the
-  style; overlays mark the skin layer, so with Skin off they are not drawn,
-  their controls dim and say so, and a tap never places a field. Bones alone
+  style. Round 12 (Shawn: "an invisible body where nothing is visible"): no
+  new word; Skin off means the body is invisible and its overlays stay, drawn
+  on it as on a fully see-through skin (a mark on the far side fainter and
+  smaller, easing in as it turns away; one rule, FAR_A and FAR_R). With
+  neither layer, the overlays alone show (Chakras alone, Meridians alone);
+  taps select a mark by the hidden body's depth, a tap elsewhere selects
+  nothing and never places a field. Bones alone
   are a solid, shaded and lit like the skin (light, shadow, overlap shade,
   edges, glow, the size rule, every palette and colour). Under the skin, bones show at
   the style's own see-through, the rule every hidden mark follows: STYLES.op
@@ -300,7 +315,12 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   takes its tint as a halo; the selected chakra draws thin lines of its
   light to its points and the others go faint. By night the lights are
   added (screen), which washes a hue out on a light skin, so chakras are
-  painted over the body there. Not merged: ELEMENT_HUE keeps its day and
+  painted over the body there. Round 12 (Shawn: "burn brighter"; Minor
+  "basically invisible"): one mark, its fill its colour at full value out
+  to its radius, then a halo in its own hue and tint to 2.6 radii (Minor
+  2.2); an uncoloured one by day keeps an ink fill and glows in the
+  palette's light round it (core section 13). Minor is drawn from a 4 px
+  body (the size rule), 6 to 14 px, at 0.8 of Major's strength. Not merged: ELEMENT_HUE keeps its day and
   night pair (thin meridian lines need contrast on each ground); the
   chakra hues are one table, HUE.
 - Words (Shawn's rule, round 11: the ordinary word unless a domain's term
@@ -371,7 +391,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>The experience.</b> Places, paths and volumes with intensity, texture, extent and movement.</li>
       <li><b>The atlas.</b> Done this round: meridians and points (Acu361) placed on this mesh, under Meridians. Left: the face's points registered to the face's own features, and anatomical landmarks.</li>
       <li><b>The face.</b> Expressions, from MakeHuman's faceunits01 (named after ARKit; not downloaded, needs its own ask) mapped onto FACS action units, behind plain words. A review against the uncanny, with people.</li>
-      <li><b>The living figure.</b> Breath, blinks, small idle motion, guided attention. Transitions are begun (this round): left are hands cradling the shin on the way into the lotus, the lotus entry leg by leg, balance by the centre of mass (the weight shift is by rule), Mirror on the way (it stops the route), and the presets' own floor (still the lowest skin; the route's floor is the capsules').</li>
+      <li><b>The living figure.</b> Breath, blinks, small idle motion, guided attention. Transitions are begun (this round): left are hands cradling the shin on the way into the lotus, balance by the centre of mass (the weight shift is by rule), Mirror on the way (it stops the route), and the presets' own floor (still the lowest skin; the route's floor is the capsules').</li>
       <li><b>The integration.</b> The same figure in the meditation landscape, the score and the journal.</li>
     </ol>
     <p class="small muted">Body and face data: MakeHuman (makehumancommunity/makehuman, commit a8bc2d5), CC0 1.0: the base mesh, skeleton, weights, targets, the face pose units and the face proportion targets. See ASSETS.md.</p>
@@ -1128,6 +1148,14 @@ function ccdStep(chain, effector, target, iters, soft) {
   }
   fk();
 }
+/** the knee's or elbow's flexion that makes the limb's own angle (between its two bones) the given bend: the joint's zero is not
+    quite straight, so flexion and the angle differ by a few degrees, and the reach with them (Newton's method, a few steps) */
+function bendOf(c, q) { const u = sub(REST[c.lo], REST[c.up]), l = qrot(q, sub(REST[c.end], REST[c.lo])); return Math.acos(clamp(dot(u, l) / (len(u) * len(l)), -1, 1)); }
+function bendFlex(c, bend, t) {
+  let f = bend;
+  for (let k = 0; k < 4; k++) { const g = bendOf(c, compose(c.lo, f, 0, t)) - bend; if (Math.abs(g) < 2e-4) break; const dg = (bendOf(c, compose(c.lo, f + 1e-3, 0, t)) - bendOf(c, compose(c.lo, f, 0, t))) / 1e-3; if (Math.abs(dg) < 0.2) break; f -= g / dg; }
+  return f;
+}
 function limbIK(name, target, pole, soft = true) {
   const c = CHAINS[name]; fk();
   const L1 = len(sub(REST[c.lo], REST[c.up])), L2 = len(sub(REST[c.end], REST[c.lo]));
@@ -1136,12 +1164,12 @@ function limbIK(name, target, pole, soft = true) {
   const s = WP[c.up];
   const d = clamp(len(sub(target, s)), Math.abs(L1 - L2) + 0.02, L1 + L2 - 1e-4);
   const cosB = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), bend = Math.PI - Math.acos(cosB);
-  const lo = decompose(c.lo, pose.q[c.lo]); pose.q[c.lo] = compose(c.lo, bend, 0, lo.t); limitJoint(c.lo, soft); fk();
+  const lo = decompose(c.lo, pose.q[c.lo]); pose.q[c.lo] = compose(c.lo, bendFlex(c, bend, lo.t), 0, lo.t); limitJoint(c.lo, soft); fk();
   // turn the whole limb at its root so the end points at the target, with the middle joint toward the pole
   const e0 = sub(WP[c.end], s), R1 = qBetween(e0, sub(target, s)), ax = nrm(sub(target, s));
   const m1 = perp(qrot(R1, sub(WP[c.lo], s)), ax), p1 = perp(pole ? nrm(pole) : curPole, ax);
   let R = R1;
-  if (len(m1) > 1e-5 && len(p1) > 1e-5) { const ang = Math.atan2(dot(cross(nrm(m1), nrm(p1)), ax), dot(nrm(m1), nrm(p1))); R = qmul(qaxis(ax, ang), R1); }
+  if (len(m1) > 1e-5 && len(p1) > (pole ? 1e-5 : 0.01)) { const ang = Math.atan2(dot(cross(nrm(m1), nrm(p1)), ax), dot(nrm(m1), nrm(p1))); R = qmul(qaxis(ax, ang), R1); } // (a limb held straight has no bend to keep toward: its pole is noise)
   const par = BONES[c.up].parent, q0 = pose.q[c.up].slice();
   pose.q[c.up] = qnorm(qmul(qconj(WQ[par]), qmul(R, WQ[c.up])));
   if (limitJoint(c.up, soft) > 20 * DEG && R !== R1) { // the pole asks for a turn the joint cannot make: aim without it
@@ -1215,7 +1243,7 @@ function applyToes(key, sides = ['L', 'R']) {
 // ---- the presets (visual concepts, not instruction): anatomical angles, then reach targets solved by the same limited IK the handles use
 const POSES = {
   standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 4, 0], 'upperarm01.R': [0, 4, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } },
-  seated: { label: 'Seated', root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands on the knees: the seat every floor route passes through (it faces the side)
+  seated: { label: 'Seated', seat: true, root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands on the knees: the seat every floor route passes through (it faces the side)
     j: { spine05: [6, 0, 0], spine04: [5, 0, 0], spine03: [4, 0, 0], spine02: [3, 0, 0], neck01: [6, 0, 0], neck02: [4, 0, 0], head: [6, 0, 0] },
     ik: { 'leg.L': { t: [0.6, 0.07, -0.1], pole: [0, 1, -0.2] }, 'leg.R': { t: [0.6, 0.07, 0.1], pole: [0, 1, 0.2] },
       'arm.L': { t: [0.3, 0.46, -0.14], pole: [-0.5, -1, -0.3] }, 'arm.R': { t: [0.3, 0.46, 0.14], pole: [-0.5, -1, 0.3] } }, feet: { L: 90, R: 90 } }, // the hands rest on the knees (on the floor behind, the shoulders would pass their limit)
@@ -1246,7 +1274,7 @@ const POSES = {
     ik: { 'leg.L': { t: [0.1, 0.08, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.08, -0.62], pole: [0, -0.4, 1] },
       'arm.L': { dir: [0.12, -0.62, 0.78], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], floor: true, pole: [-0.3, 0, -1] } },
     feet: { L: 0, R: 0 }, hands: true, drop: true },
-  reach: { label: 'Reaching up', j: { spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-4, 0, 0], neck02: [-4, 0, 0], head: [-10, 0, 0] },
+  reach: { label: 'Reaching up', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-4, 0, 0], neck02: [-4, 0, 0], head: [-10, 0, 0] },
     ik: { 'arm.L': { dir: [0.07, 1, 0.06], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.07, 1, 0.06], pole: [-0.3, 0, -1] } }, feet: { L: 4, R: -4 } },
   supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
@@ -1374,6 +1402,7 @@ function seatOnce(level, back) {
   Object.assign(hit, limitAll(false));
   fk(); updateDQ(); const S_ = skinAll(); let low = 1e9; for (let v = 1; v < BODY.NV * 3; v += 3) if (S_[v] < low) low = S_[v];
   seatLow = low; // a check, not the floor: the skin under the seat sinks a little (flesh is not simulated)
+  { const lo = Math.min(...floorLow()); if (lo > 0.002) { pose.root.p[1] -= lo - 0.001; fk(); } } // but it never floats: the lowest skin rests on the floor
   let feetY = 1e9; for (const S of ['L', 'R']) for (const n of ['foot.', 'toe1-2.', 'toe5-3.', 'lowerleg01.']) feetY = Math.min(feetY, WP[BI[n + S]][1]);
   if (back) hit.hip = true;
   return { pose: clonePose(pose), hit, miss, feetY, back };
@@ -1409,8 +1438,22 @@ function buildOnce(key, k) { // k: how many steps eased (a less steep body, lowe
   if (spec.hands) for (const S of ['L', 'R']) flatHand(S);
   applyFingers(state.fingers); applyToes(state.toes); applyEyes(state.eyes); applyMouth(state.mouth);
   Object.assign(hit, limitAll(false));
-  ground();
+  ground(); restOnFloor(spec);
   return { pose: clonePose(pose), hit, miss, legMiss };
+}
+/** what a preset puts on the floor touches it (its lowest skin within 2 mm), not only its lowest part: each hand or foot meant to bear
+    weight is lowered onto it by its own limb, its turn kept, and a seat (Seated) lowers the pelvis onto the floor, the feet kept */
+function restOnFloor(spec) {
+  const onFloor = LIMBS.filter((c) => { const s = spec.ik?.[c]; return s && (s.floor || (s.t && s.t[1] < 0.15)); });
+  for (let it = 0; it < 10; it++) {
+    const lo = floorLow(); let moved = false;
+    if (spec.seat && lo[0] > 0.002) { // (a foot the leg cannot keep slides out along the floor, as a stiff body sits with its feet further out)
+      const keep = onFloor.map((c) => ({ p: WP[CHAINS[c].end].slice(), q: WQ[CHAINS[c].end].slice() })); pose.root.p[1] -= lo[0] - 0.001; fk();
+      onFloor.forEach((c, k) => { for (let j = 0; j < 4; j++) { placeEnd(c, keep[k]); const e = WP[CHAINS[c].end], m = len(sub(e, keep[k].p)); if (m < 0.004) break; const h = sub(keep[k].p, WP[CHAINS[c].up]); h[1] = 0; keep[k].p = add(keep[k].p, mul(nrm(h), m)); } }); moved = true; }
+    for (const c of onFloor) { const d = lo[5 + LIMBS.indexOf(c)], e = CHAINS[c].end; if (Math.abs(d - 0.001) > 0.0015) { placeEnd(c, { p: sub(WP[e], [0, d - 0.001, 0]), q: WQ[e].slice() }); moved = true; } } // (onto it, or up out of it)
+    if (!moved) break;
+  }
+  ground();
 }
 /** the lowest skin touches the floor */
 function ground() { fk(); updateDQ(); const S = skinAll(); let y = 1e9; for (let v = 1; v < BODY.NV * 3; v += 3) if (S[v] < y) y = S[v]; pose.root.p[1] -= y; fk(); }
@@ -1451,6 +1494,8 @@ const STYLES = { // opacity decides how much of what is inside shows through; fa
   transparent: { name: 'Transparent', id: 5, op: 0.1, face: [0, 0, 0, 0] }, // no face marks (they float on a see-through body); eyes, teeth and tongue behind the skin stay hidden
 };
 const LAYERS = { skin: 'Skin', bones: 'Bones' };
+const NOTHING = 'Nothing is shown: turn on Skin, Bones or an overlay.';
+const marksShown = () => Object.keys(OVERLAYS).some((k) => state.ov[k] && (k !== 'field' || fields.length)); // an overlay with something to draw
 const OVERLAYS = { path: 'Path', landmarks: 'Landmarks', field: 'Field', meridians: 'Meridians', chakras: 'Chakras' };
 const CHK_GROUPS = { major: 'Major', minor: 'Minor' };
 const LAYER_NOTE = { skin: 'Skin: the body\'s surface, in the style, colour and palette.', bones: 'Bones: a real adult skeleton, fitted to this body to about 1 cm, drawn in the style and palette. They move with the joints and take their size, but do not bend; the head\'s bones follow the face sliders. Under the skin they show as far as the style lets the skin be seen through. Tap a bone to name it.' };
@@ -1722,7 +1767,7 @@ function buildMerList() {
   }
   L.scrollTop = keep;
 }
-const chkOn = () => state.layers.skin && state.ov.chakras && CHAKRA.state === 'ready';
+const chkOn = () => state.ov.chakras && CHAKRA.state === 'ready';
 const chkShown = (c) => state.chakras[c.group];
 const chkColour = (c, M) => (c.colour ? hx(HUE[c.colour]) : M.light);
 function buildChkList() {
@@ -1739,7 +1784,7 @@ function buildChkList() {
   L.scrollTop = keep;
 }
 /** a group on or off; the overlay is on exactly while a group is (turning it on turns on Major; turning off the last group turns it off) */
-function setChkGroup(k, on) { state.chakras[k] = on; state.ov.chakras = Object.values(state.chakras).some(Boolean); if (state.ov.chakras) loadChakras(); markOv(); noteOv(); buildChkList(); wake(); }
+function setChkGroup(k, on) { state.chakras[k] = on; state.ov.chakras = Object.values(state.chakras).some(Boolean); if (state.ov.chakras) loadChakras(); markOv(); noteOv(); noteLayers(); buildChkList(); wake(); }
 /** named places, found once by casting a ray from inside the body, in the rest pose */
 function initAddresses() {
   const at = (bone, t, child) => lerp3(REST[BI[bone]], child ? REST[BI[child]] : TAIL[BI[bone]], t);
@@ -2381,17 +2426,26 @@ function drawBg(g, M) {
 
 // ================================================================ overlays: lights on the body, stored on the skin
 const seeThrough = (st) => clamp((0.9 - st.op) / 0.8);
+/** With Skin off the body is invisible and its overlays stay, drawn on it as on a fully see-through skin: a mark on the far side is
+    fainter (FAR_A) and smaller (FAR_R), easing in as it turns away, so the depth reads as the body turns. A mark in the air or within
+    the body (a chakra) is never far. Taps still use the hidden body's depth (visibility), as with every style. */
+const FAR_A = 0.35, FAR_R = 0.65;
+const nearOf = (n) => (n ? sstep(-0.35, 0.35, viewDir(n)[2]) : 1); // 1 facing you, 0 facing away
+const skinless = () => !state.layers.skin;
 function glowAt(g, x, y, r, c, a) {
   if (a <= 0.003 || r <= 0) return;
   const gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, css(c, a)); gr.addColorStop(0.3, css(c, a * 0.6)); gr.addColorStop(1, css(c, 0));
   g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
-/** one mark for a glowing place: its fill lifts to its tint and its halo is the tint (core.html#colour), so it reads as soft light */
-function markAt(g, x, y, r, c, glow, a) { // one gradient: the fill lifted to full value (so it keeps its hue on a light skin), then the tint's halo fading out
+/** one mark for a glowing place: its fill lifts to its colour at full value and its halo is that hue, then its tint, fading out
+    (core.html#colour), so it reads as light of its own hue and never washes to white. An uncoloured one by day keeps its ink fill
+    and shows its glow by the light round it, wide and strong (core.html section 13: dark light round it would be a shadow). */
+function markAt(g, x, y, r, c, fill, a, wide) {
   if (a <= 0.003 || r <= 0) return;
-  const m = Math.max(c[0], c[1], c[2], 1e-3), t = tintOf(c), f = c.map((x) => x / m), R = r * (1 + 0.8 * glow), k = 0.6 * r / R, gr = g.createRadialGradient(x, y, 0, x, y, R);
-  gr.addColorStop(0, css(f, 0.95 * a)); gr.addColorStop(k * 0.3, css(f, 0.75 * a)); gr.addColorStop(k, css(t, 0.42 * a)); gr.addColorStop(Math.min(0.99, k + (1 - k) * 0.35), css(t, 0.2 * glow * a)); gr.addColorStop(1, css(t, 0));
+  const m = Math.max(c[0], c[1], c[2], 1e-3), t = tintOf(c), f = c.map((x) => x / m), core = fill || f, R = r * wide, k = r / R, gr = g.createRadialGradient(x, y, 0, x, y, R);
+  gr.addColorStop(0, css(core, a)); gr.addColorStop(k * 0.22, css(core, a)); gr.addColorStop(k * 0.5, css(fill ? f : core, 0.85 * a));
+  gr.addColorStop(k, css(f, 0.62 * a)); gr.addColorStop(k + (1 - k) * 0.4, css(t, 0.3 * a)); gr.addColorStop(1, css(t, 0));
   g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R);
 }
 /** the chakras: glowing ink in their own colour, within the body through the skin; returns the acupoint places they tint. Painted
@@ -2407,15 +2461,17 @@ function drawChakras(g, M, through) {
   const lines = [];
   for (const c of CHK) for (const pt of c.places) {
     pt.drawn = 0; if (!chkShown(c)) continue;
-    const major = c.group === 'major', r0 = (major ? 0.04 : 0.02) * view.s, show = major ? 1 : sstep(4, 8, r0); if (show < 0.02) continue;
+    const major = c.group === 'major', r0 = (major ? 0.045 : 0.028) * view.s, show = major ? 1 : sstep(2, 4, r0); if (show < 0.02) continue; // a Minor one is drawn down to a 4 px body (about a 140 px tall figure)
     const w = wOf(pt), pl = pt.pl, s = project(w.p); let v;
-    if (pl.between && !pl.from) v = Math.max(...w.ends.map((e) => visibility(e.p, e.n).v)) ? 1 : glowThrough;
+    let near = 1; // with Skin off: how near the mark is (on the skin's far side, fainter and smaller)
+    if (skinless()) { v = 1; if (!pl.between && !pl.from) near = nearOf(w.n); else if (pl.from && pl.offset < 0) near = nearOf(placeWorld(pl.from).n); }
+    else if (pl.between && !pl.from) v = Math.max(...w.ends.map((e) => visibility(e.p, e.n).v)) ? 1 : glowThrough;
     else if (pl.from && pl.offset < 0) { const f = placeWorld(pl.from); v = visibility(f.p, f.n).v ? 1 : glowThrough; }
     else if (pl.from) v = visibility(w.p, null).v ? 1 : through; // in the air: hidden only by the body in front of it
     else v = visibility(w.p, w.n).v ? 1 : through;
-    const k = (major ? 1 : 0.6) * (c.colour ? 1 : 0.5), lift = selC === c || lifted.has(c), fade = selC && !lift ? 0.25 : 1;
-    const a = v * show * k * fade * (lift ? 1.25 : 1), col = chkColour(c, M), r = clamp(r0, 6, 40) * (lift ? 1.15 : 1);
-    marks.push([s[0], s[1], r, col, Math.min(1, a)]);
+    const k = major ? 1 : 0.8, lift = selC === c || lifted.has(c), fade = selC && !lift ? 0.3 : 1;
+    const a = v * (FAR_A + (1 - FAR_A) * near) * show * k * fade * (lift ? 1.2 : 1), col = chkColour(c, M), r = clamp(r0, major ? 9 : 6, major ? 24 : 14) * (lift ? 1.15 : 1) * (FAR_R + (1 - FAR_R) * near); // close up a mark stops growing: light, not a blot over the face
+    marks.push([s[0], s[1], r, col, Math.min(1, a), !c.colour && !M.add ? M.ink : null, major ? 2.6 : 2.2]); // the halo reaches 2.6 (Minor 2.2) times the mark
     pt.s = s; pt.v = v >= 1 ? 1 : 0; pt.drawn = show; pt.r = r;
     if (state.ov.meridians && ATLAS.state === 'ready') for (const code of c.points) { // an acupoint it names takes its tint as its halo
       const id = code in PTI ? code : code + '.' + (pt.side === 'R' ? 'R' : 'L'); if (!(id in PTI)) continue;
@@ -2424,33 +2480,34 @@ function drawChakras(g, M, through) {
     }
     if (selC === c && !(state.ov.meridians && ATLAS.state === 'ready')) for (const code of c.points) { const id = code in PTI ? code : code + '.' + (pt.side === 'R' ? 'R' : 'L'); if (id in PTI) lines.push([s, PT[PTI[id]], tintOf(col)]); }
   }
-  chkPaint = { marks, lines: lines.map(([s, q, c]) => { const w = addrWorld(q), e = visibility(w.p, w.n); return [s, e.s, c, 0.7 * (e.v ? 1 : glowThrough)]; }), dots: [] };
+  chkPaint = { marks, lines: lines.map(([s, q, c]) => { const w = addrWorld(q), e = visibility(w.p, w.n); return [s, e.s, c, 0.7 * (skinless() ? FAR_A + (1 - FAR_A) * nearOf(w.n) : e.v ? 1 : glowThrough)]; }), dots: [] };
   if (!M.add) { paintChakras(g); chkPaint = null; }
   return halo;
 }
 function paintChakras(g) {
   if (!chkPaint) return; const { marks, lines, dots } = chkPaint;
-  for (const [x, y, r, c, a] of marks) markAt(g, x, y, r, c, 1, a);
+  for (const [x, y, r, c, a, fill, wide] of marks) markAt(g, x, y, r, c, fill, a, wide);
   g.lineCap = 'round'; g.lineWidth = 1.1;
   for (const [s, e, c, a] of lines) { g.strokeStyle = css(c, a); g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(e[0], e[1]); g.stroke(); } // a thin line of its light to each of its acupoints
   for (const [x, y, c] of dots) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 1.9, 0, TAU); g.fill(); } // the acupoint's own dot stays on top of the light it sits in
 }
 function drawLights(g, M, st) {
-  if (!state.layers.skin) { for (const pt of PT) pt.drawn = 0; chkPaint = null; return; } // overlays are marks on the body
-  const through = seeThrough(st) * 0.85 + 0.06, night = isNight();
+  const off = skinless(), through = off ? FAR_A : seeThrough(st) * 0.85 + 0.06, night = isNight(); // Skin off: the body is invisible, its overlays stay
+  const nearA = (w, v) => (off ? FAR_A + (1 - FAR_A) * nearOf(w.n) : v ? 1 : through), nearR = (w) => (off ? FAR_R + (1 - FAR_R) * nearOf(w.n) : 1);
   const line = (pts, pc, k0, glow = true) => { // one renderer for every line on the skin: a wide faint glow, then the ink (seen and hidden stretches batched)
     const mid = (k) => [(pts[k].s[0] + pts[k + 1].s[0]) / 2, (pts[k].s[1] + pts[k + 1].s[1]) / 2], n = pts.length;
     const P = [new Path2D(), new Path2D()]; let last = -1;
     for (let k = 0; k < n; k++) {
       const A = k ? mid(k - 1) : pts[0].s, B = k < n - 1 ? mid(k) : pts[k].s;
-      const v = Math.min(pts[k].v, pts[Math.max(0, k - 1)].v, pts[Math.min(n - 1, k + 1)].v) ? 1 : 0;
+      const v = Math.min(pts[k].d, pts[Math.max(0, k - 1)].d, pts[Math.min(n - 1, k + 1)].d) ? 1 : 0;
       if (v !== last) P[v].moveTo(A[0], A[1]); last = v; // one stroke per unbroken stretch (no doubled caps)
       P[v].quadraticCurveTo(pts[k].s[0], pts[k].s[1], B[0], B[1]);
     }
     g.lineCap = 'round';
-    for (const [w, a0] of glow ? [[7, 0.16], [1.6, 0.9]] : [[1.6, 0.9]]) for (const v of [0, 1]) { g.strokeStyle = css(pc, k0 * a0 * (v ? 1 : through)); g.lineWidth = w; g.stroke(P[v]); }
+    for (const [w, a0] of glow ? [[7, 0.16], [1.6, 0.9]] : [[1.6, 0.9]]) for (const v of [0, 1]) { g.strokeStyle = css(pc, k0 * a0 * (v ? 1 : through)); g.lineWidth = w * (v || !off ? 1 : FAR_R); g.stroke(P[v]); }
   };
-  const seen = (ad) => { const w = addrWorld(ad); return visibility(w.p, w.n); };
+  const drawnAs = (w, e) => { e.d = off ? (viewDir(w.n)[2] > 0 ? 1 : 0) : e.v; return e; }; // a line's stretch is drawn near or far (d); taps use v
+  const seen = (ad) => { const w = addrWorld(ad); return drawnAs(w, visibility(w.p, w.n)); };
   if (state.ov.path) for (const path of PATHS) line(path.map(seen), night ? M.light : mixc(M.light, M.ink, 0.3), 1); // light, not gold: gold means warm
   const cm = selectedMer(), merOn = state.ov.meridians && ATLAS.state === 'ready';
   const wOf = (o, ad) => { if (o.wv !== skinVer || o.mv !== morphVer) { o.w = addrWorld(ad); o.wv = skinVer; o.mv = morphVer; } return o.w; };
@@ -2459,31 +2516,31 @@ function drawLights(g, M, st) {
   if (merOn) for (const m of MER) { // the selected meridian full, the others a faint trace; dots by the size rule
     const pc = merColor(m, M), k0 = cm ? (m.code === cm ? 1 : 0.22) : 0.65;
     if (!m.cache) m.cache = m.lines.map((l) => l.map(() => ({})));
-    m.seen = m.lines.map((l, i) => l.map((ad, k) => { const w = wOf(m.cache[i][k], ad); return visibility(w.p, w.n); }));
+    m.seen = m.lines.map((l, i) => l.map((ad, k) => { const w = wOf(m.cache[i][k], ad); return drawnAs(w, visibility(w.p, w.n)); }));
     for (const pts of m.seen) line(pts, pc, k0, m.code === cm); // only the selected one glows: fourteen glowing lines cost more than the body
   }
   const dots = new Map(); // the atlas's dots, one fill per colour and visibility
   for (const pt of PT) {
     if (pt.chakra || (pt.point ? !merOn : !state.ov.landmarks)) continue;
     const show = pt.point ? (pt.mer.code === cm ? 1 : sstep(16, 26, pt.mer.spacing * view.s) * (cm ? 0.5 : 1)) : 1; if (show < 0.02) continue;
-    const w = pt.point ? wOf(pt, pt) : addrWorld(pt), { s, v } = visibility(w.p, w.n), a = (v ? 1 : through) * show, c = pt.point ? merColor(pt.mer, M) : M.light;
-    pt.s = s; pt.v = v; pt.drawn = show;
-    if (!pt.point) { glowAt(g, s[0], s[1], 9, c, 0.55 * a); g.fillStyle = css(M.dot, a); g.beginPath(); g.arc(s[0], s[1], 2.2, 0, TAU); g.fill(); continue; }
-    const hc = halo.get(pt.id); if (hc) for (const [r, k] of [[10, 0.22], [6, 0.32]]) { const key = css(hc.c, Math.round(k * a * 40) / 40); let P = dots.get(key); if (!P) dots.set(key, P = new Path2D()); P.moveTo(s[0] + r, s[1]); P.arc(s[0], s[1], r, 0, TAU); } // in a chakra's light
-    else if (pt.mer.code === cm) for (const [r, k] of [[8, 0.1], [5, 0.16]]) { const key = css(c, Math.round(k * a * 40) / 40); let P = dots.get(key); if (!P) dots.set(key, P = new Path2D()); P.moveTo(s[0] + r, s[1]); P.arc(s[0], s[1], r, 0, TAU); } // a stepped glow, batched (a gradient or an image per dot costs more than the body)
+    const w = pt.point ? wOf(pt, pt) : addrWorld(pt), { s, v } = visibility(w.p, w.n), a = nearA(w, v) * show, rr = nearR(w), c = pt.point ? merColor(pt.mer, M) : M.light;
+    pt.s = s; pt.v = v; pt.drawn = show; pt.a = a; pt.rr = rr;
+    if (!pt.point) { glowAt(g, s[0], s[1], 9 * rr, c, 0.55 * a); g.fillStyle = css(M.dot, a); g.beginPath(); g.arc(s[0], s[1], 2.2 * rr, 0, TAU); g.fill(); continue; }
+    const hc = halo.get(pt.id); if (hc) for (const [r, k] of [[10 * rr, 0.22], [6 * rr, 0.32]]) { const key = css(hc.c, Math.round(k * a * 40) / 40); let P = dots.get(key); if (!P) dots.set(key, P = new Path2D()); P.moveTo(s[0] + r, s[1]); P.arc(s[0], s[1], r, 0, TAU); } // in a chakra's light
+    else if (pt.mer.code === cm) for (const [r, k] of [[8 * rr, 0.1], [5 * rr, 0.16]]) { const key = css(c, Math.round(k * a * 40) / 40); let P = dots.get(key); if (!P) dots.set(key, P = new Path2D()); P.moveTo(s[0] + r, s[1]); P.arc(s[0], s[1], r, 0, TAU); } // a stepped glow, batched (a gradient or an image per dot costs more than the body)
     const key = css(mixc(c, M.ink, 0.35), Math.round(a * 8) / 8); if (hc && chkPaint) chkPaint.dots.push([s[0], s[1], key]); let P = dots.get(key); if (!P) dots.set(key, P = new Path2D());
-    P.moveTo(s[0] + 1.9, s[1]); P.arc(s[0], s[1], 1.9, 0, TAU);
+    P.moveTo(s[0] + 1.9 * rr, s[1]); P.arc(s[0], s[1], 1.9 * rr, 0, TAU);
   }
   for (const [key, P] of dots) { g.fillStyle = key; g.fill(P); }
   const ch = selected in PTI ? PT[PTI[selected]] : null;
   if (ch && ch.drawn && !ch.chakra) { // the selected place's halo (a chakra's lift is its own) (kept, not drawn, while its overlay is off)
-    const c = ch.point ? merColor(ch.mer, M) : M.light, a = ch.v ? 1 : through;
+    const c = ch.point ? merColor(ch.mer, M) : M.light, a = off ? Math.max(ch.a, 0.6) : ch.v ? 1 : through; // (selected: never faint)
     glowAt(g, ch.s[0], ch.s[1], 22, c, 0.5 * a); g.strokeStyle = css(c, 0.9 * a); g.lineWidth = 1.5; g.beginPath(); g.arc(ch.s[0], ch.s[1], 8, 0, TAU); g.stroke();
   }
   if (state.ov.field) for (const f of fields) { // on the GL path, a field is light on the skin; here only where the body hides it (or everywhere, without GL)
     const w = addrWorld(f), { s, v } = visibility(w.p, w.n), gl = GL.ok && !state.fallback;
-    if (gl && v) continue;
-    glowAt(g, s[0], s[1], f.r * view.s * 1.3, M.light, (night ? 0.75 : 0.62) * (v ? 1 : Math.max(through, 0.2) * (gl ? 0.6 : 1)));
+    if (gl && v && !off) continue; // (Skin off: every field is drawn here, on the invisible body)
+    glowAt(g, s[0], s[1], f.r * view.s * 1.3 * nearR(w), M.light, (night ? 0.75 : 0.62) * (off ? nearA(w, v) : v ? 1 : Math.max(through, 0.2) * (gl ? 0.6 : 1)));
   }
 }
 // handles: the interface plane (steady, no depth, the text colour)
@@ -2629,18 +2686,18 @@ const EDGES = [
   ['kneel', 'standing', 'standing up from one knee', [{ to: 'standing', dur: 2.4, hold: ['leg.R'], lag: 'seatToStand', stroke: 'rise', steps: { 'leg.L': [0.45, 0.9] } }]],
   ['kneel', 'hands_knees', 'putting the hands down and the other knee back', [{ to: 'hands_knees', dur: 2.2, steps: { 'arm.L': [0, 0.4], 'arm.R': [0.05, 0.45], 'leg.R': [0.5, 0.9] } }]],
   ['hands_knees', 'kneel', 'bringing one foot forward and lifting the hands', [{ to: 'kneel', dur: 2.2, stroke: 'rise', steps: { 'leg.R': [0.05, 0.5], 'arm.L': [0.5, 0.9], 'arm.R': [0.55, 0.95] } }]],
-  ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'seated', dur: 2.4, steps: { 'leg.L': [0.3, 0.75], 'leg.R': [0.4, 0.85], 'arm.L': [0.6, 0.95], 'arm.R': [0.55, 0.9] } }]],
-  ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'hands_knees', dur: 2.0, stroke: 'rise', steps: { 'arm.L': [0, 0.35], 'arm.R': [0.05, 0.4], 'leg.L': [0.25, 0.7], 'leg.R': [0.35, 0.8] } }]],
+  ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'seated', dur: 3.0, joints: true, steps: { 'arm.L': [0.6, 0.95], 'arm.R': [0.55, 0.9] } }]],
+  ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'hands_knees', dur: 2.6, stroke: 'rise', joints: true, steps: { 'arm.L': [0, 0.35], 'arm.R': [0.05, 0.4] } }]],
   ['seated', 'supine', 'rolling down onto the back, then sliding the legs out', [{ to: 'supine_knees', dur: 1.9, pivot: true, spine: 'roll', steps: { 'arm.L': [0.05, 0.6], 'arm.R': [0.1, 0.65] } }, { to: 'supine', dur: 1.2, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }]],
   ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, pivot: true, spine: 'peel', lag: 'sitUp', pause: 0.6, steps: { 'arm.L': [0.3, 0.9], 'arm.R': [0.35, 0.95] } }]],
-  ['seated', 'lotus', 'turning on the seat and crossing the legs', [{ to: 'lotus', dur: 3.0, pivot: true }]],
-  ['lotus', 'seated', 'uncrossing the legs and turning on the seat', [{ to: 'seated', dur: 2.4, pivot: true }]],
+  ['seated', 'lotus', 'turning on the seat and crossing the legs', [{ to: 'lotus', dur: 3.4, pivot: true, joints: true }]],
+  ['lotus', 'seated', 'uncrossing the legs and turning on the seat', [{ to: 'seated', dur: 3.0, pivot: true, joints: true }]],
   ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['leg.L'], lag: 'fold', steps: { 'leg.R': [0.35, 0.6] } }]],
   ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.6, hold: ['leg.L'], lag: 'rise', stroke: 'rise', steps: { 'leg.R': [0.45, 0.75] } }]],
   ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 2.8, lag: 'fold' }]],
   ['triangle', 'warrior', 'rising and bending the front knee', [{ to: 'warrior', dur: 1.8, lag: 'rise', stroke: 'rise' }]],
-  ['seated', 'standing', 'rising through a squat', [{ to: 'squat', dur: 1.1, face: true, hold: ['leg.L', 'leg.R'], lag: 'seatToStand', stroke: 'rise', steps: { 'arm.L': [0.15, 0.65], 'arm.R': [0.2, 0.7] } }, { to: 'standing', dur: 1.3, hold: ['leg.L', 'leg.R'], lag: 'rise', stroke: 'rise' }]],
-  ['standing', 'seated', 'lowering through a squat to the seat', [{ to: 'squat', dur: 1.3, hold: ['leg.L', 'leg.R'], lag: 'fold' }, { to: 'seated', dur: 1.4, face: true, hold: ['leg.L', 'leg.R'], steps: { 'arm.L': [0.35, 0.9], 'arm.R': [0.4, 0.95] } }]],
+  ['seated', 'standing', 'drawing the feet in and rising through a squat', [{ to: 'squat', dur: 1.8, face: true, pivot: true, slide: true, lag: 'seatToStand', stroke: 'rise', steps: { 'leg.L': [0, 0.4], 'leg.R': [0.05, 0.45], 'arm.L': [0.15, 0.65], 'arm.R': [0.2, 0.7] } }, { to: 'standing', dur: 1.3, hold: ['leg.L', 'leg.R'], lag: 'rise', stroke: 'rise' }]],
+  ['standing', 'seated', 'lowering through a squat to the seat', [{ to: 'squat', dur: 1.3, hold: ['leg.L', 'leg.R'], lag: 'fold' }, { to: 'seated', dur: 1.8, face: true, pivot: true, slide: true, steps: { 'leg.L': [0.45, 0.95], 'leg.R': [0.5, 1], 'arm.L': [0.35, 0.9], 'arm.R': [0.4, 0.95] } }]], // the seat lowers straight down, then the feet slide out
   ['standing', 'reach', 'reaching up', [{ to: 'reach', dur: 1.5, lag: 'rise' }]],
   ['reach', 'standing', 'lowering the arms', [{ to: 'standing', dur: 1.5, lag: 'fold' }]],
   ['fold', 'dog', 'stepping back into the dog', [{ to: 'dog', dur: 2.4, steps: { 'leg.R': [0.1, 0.35], 'leg.L': [0.55, 0.8] } }]],
@@ -2651,8 +2708,9 @@ const EDGES = [
 const mj = (s) => (s <= 0 ? 0 : s >= 1 ? 1 : s * s * s * (10 + s * (-15 + 6 * s)));
 const STROKES = { one: mj, rise: (s) => 0.15 * mj(s / 0.45) + 0.85 * mj((s - 0.3) / 0.7) };
 const LIMBS = ['arm.L', 'arm.R', 'leg.L', 'leg.R'], FLOOR_NEAR = 0.18;
-let GRP = null;
-function boneGroups() { // which part each bone moves with: trunk, head, arms or legs (fingers with their arm, the face with the head)
+let GRP = null, SIDE = null;
+function boneGroups() {
+  SIDE = BONES.map((b) => b.name.slice(-2) === '.L' ? 'L' : b.name.slice(-2) === '.R' ? 'R' : 'M'); // which part each bone moves with: trunk, head, arms or legs (fingers with their arm, the face with the head)
   GRP = BONES.map((b, i) => { for (let p = i; p >= 0; p = BONES[p].parent) { const n = BONES[p].name; if (/^(clavicle|shoulder|upperarm)/.test(n)) return 'arms'; if (/^upperleg/.test(n)) return 'legs'; if (/^neck/.test(n)) return 'head'; } return 'trunk'; });
 }
 /** presets built once per flexibility, body and rows */
@@ -2682,6 +2740,7 @@ function endsOf(P) {
   const save = pose; pose = P; fk(); const o = {};
   for (const c of LIMBS) { const e = CHAINS[c].end; o[c] = { p: WP[e].slice(), q: WQ[e].slice() }; }
   o.piv = lerp3(ischium('L'), ischium('R'), 0.5); o.cap = CAPS.map((s) => Math.min(s.a()[1], s.b()[1]) - s.r);
+  o.cross = {}; for (const [S, X] of [['L', 'R'], ['R', 'L']]) { const f = WP[BI['foot.' + S]]; o.cross['leg.' + S] = segDist(f, f, WP[BI['upperleg01.' + X]], WP[BI['lowerleg01.' + X]]) < 0.13; } // a foot resting on (or under) the other leg, as in a crossed seat
   pose = save; fk(); return o;
 }
 const turnY = (P, yaw) => { const q = qaxis([0, 1, 0], yaw); P.root.q = qmul(q, P.root.q); P.root.p = qrot(q, P.root.p); return P; };
@@ -2689,7 +2748,9 @@ const turnY = (P, yaw) => { const q = qaxis([0, 1, 0], yaw); P.root.q = qmul(q, 
 const yawTo = (qA, qB) => { const a = qrot(qA, [1, 0, 0]), b = qrot(qB, [1, 0, 0]); return Math.atan2(b[2] * a[0] - b[0] * a[2], b[0] * a[0] + b[2] * a[2]); };
 /** where a preset stands for the body as it is now: the turn and the shift on the floor that put P on the body */
 function placeOf(P) { const yaw = yawTo(pose.root.q, P.root.q), r = qrot(qaxis([0, 1, 0], yaw), P.root.p); return [pose.root.p[0] - r[0], pose.root.p[2] - r[2], yaw]; }
-function startRoute(list, O) { route = { list, k: 0, O, next: null }; beginPhase(route); wake(); }
+function startRoute(list, O) { route = { list, k: 0, O, next: null, prevQ: pose.q.map((q) => q.slice()), prevNow: performance.now() }; beginPhase(route); wake(); }
+const JOINT_SPEED = 250 * DEG; // radians a second
+let IKJ = null; const IK_JOINTS = () => IKJ || (IKJ = LIMBS.flatMap((c) => [CHAINS[c].up, CHAINS[c].lo, CHAINS[c].end]));
 function beginPhase(R, now = performance.now()) {
   const ph = R.list[R.k], pace = FLEX[state.flex].pace;
   const A = clonePose(pose), B0 = ph.pose || built(ph.to).pose, yaw = ph.face ? yawTo(A.root.q, B0.root.q) : R.O[2] || 0, B = turnY(clonePose(B0), yaw), eA = endsOf(A), e0 = endsOf(B);
@@ -2703,42 +2764,64 @@ function beginPhase(R, now = performance.now()) {
   const eB = endsOf(B), mode = {}, win = {};
   for (const c of LIMBS) {
     const a = eA[c].p, b = eB[c].p, onA = a[1] < FLOOR_NEAR, onB = b[1] < FLOOR_NEAR;
-    mode[c] = ph.steps?.[c] && (onA || onB) ? 'step' : ph.hold?.includes(c) ? 'pin' : onA && onB && len(sub(a, b)) < 0.05 ? 'pin' : onA && onB ? 'step' : onA && !ph.steps?.[c] ? 'lift' : onB ? 'step' : 'free';
+    mode[c] = !ph.hold?.includes(c) && c[0] === 'l' && (ph.joints || eA.cross[c] || eB.cross[c]) ? 'free' : ph.steps?.[c] && (onA || onB) ? 'step' : ph.hold?.includes(c) ? 'pin' : onA && onB && len(sub(a, b)) < 0.05 ? 'pin' : onA && onB ? 'step' : onA && !ph.steps?.[c] ? 'lift' : onB ? 'step' : 'free';
     win[c] = ph.steps?.[c] || [0.1, 0.9];
   }
-  // a standing lift: the weight goes over the other foot first (~0.8 s before the foot leaves)
-  let stand = null; for (const [c, o] of [['leg.L', 'leg.R'], ['leg.R', 'leg.L']]) if (mode[c] === 'step' && mode[o] === 'pin' && mode['arm.L'] === 'free' && mode['arm.R'] === 'free') stand = { step: c, on: o };
+  // a crossed seat folds and unfolds by the joints, one leg at a time: out of it, the leg on top first; into it, the leg that goes under
+  const legWin = {};
+  if (mode['leg.L'] === 'free' && mode['leg.R'] === 'free' && (ph.joints || eA.cross['leg.L'] || eA.cross['leg.R'] || eB.cross['leg.L'] || eB.cross['leg.R'])) {
+    const hi = (e, S) => e['leg.' + S].p[1], crossA = ph.joints ? ph.to !== 'lotus' : eA.cross['leg.L'] || eA.cross['leg.R'];
+    const first = crossA ? (hi(eA, 'L') >= hi(eA, 'R') ? 'L' : 'R') : (hi(eB, 'L') <= hi(eB, 'R') ? 'L' : 'R');
+    legWin[first] = [0, 0.62]; legWin[first === 'L' ? 'R' : 'L'] = [0.38, 1];
+  }
+  // standing on the feet alone, one foot moves at a time (never a hop): the second waits for the first to land
+  const armsFree = mode['arm.L'] === 'free' && mode['arm.R'] === 'free';
+  if (armsFree && mode['leg.L'] === 'step' && mode['leg.R'] === 'step' && !ph.steps?.['leg.L'] && !ph.steps?.['leg.R']) { win['leg.L'] = [0.12, 0.52]; win['leg.R'] = [0.58, 0.95]; }
+  // a standing lift: the weight goes over the other foot first (~0.8 s before the foot leaves), then back between the feet
+  const stand = []; for (const [c, o] of [['leg.L', 'leg.R'], ['leg.R', 'leg.L']]) if (armsFree && mode[c] === 'step' && (mode[o] === 'pin' || (mode[o] === 'step' && (win[o][1] <= win[c][0] || win[o][0] >= win[c][1])))) stand.push({ step: c, on: mode[o] === 'pin' || win[o][0] >= win[c][1] ? eA[o] : eB[o] });
   const lag = LAGS[ph.lag || 'none'], lo = Math.min(0, ...Object.values(lag)), L = {};
   for (const g of ['trunk', 'head', 'arms', 'legs', 'pelvis']) L[g] = (((lag[g] ?? 0) - lo) / 1000) * pace;
   const D = ph.dur * pace, T = D + Math.max(...Object.values(L));
-  R.cur = { ph, A, B, eA, eB, mode, win, L, D, T, stand, t0: now, stroke: STROKES[ph.stroke || 'one'], pivL: qrot(qconj(A.root.q), sub(eA.piv, A.root.p)), pause: (ph.pause || 0) * pace };
+  // each joint moves by its own anatomical angles (bend, opening, turn), as a person moves a joint: between two poses inside the
+  // ranges every pose on the way is inside them too (a blend of rotations can pass outside, a wrist turning 90 degrees on the way)
+  const dA = [], dB = [];
+  for (let i = 0; i < NB; i++) if (AX[i] && JCLS[i]) { dA[i] = decompose(i, A.q[i]); const b = decompose(i, B.q[i]); let dt = b.t - dA[i].t; if (dt > Math.PI) dt -= TAU; if (dt < -Math.PI) dt += TAU; dB[i] = { f: b.f, a: b.a, dt }; }
+  R.cur = { ph, A, B, eA, eB, mode, win, legWin, L, D, T, stand, dA, dB, t0: now, stroke: STROKES[ph.stroke || 'one'], pivL: qrot(qconj(A.root.q), sub(eA.piv, A.root.p)), pause: (ph.pause || 0) * pace };
 }
+/** joint i a fraction k of the way from the phase's start to its end, by its anatomical angles (a joint without them, by rotation) */
+function jointAt(C, i, k) { const a = C.dA[i]; if (!a) return qslerp(C.A.q[i], C.B.q[i], k); const b = C.dB[i]; return compose(i, a.f + (b.f - a.f) * k, a.a + (b.a - a.a) * k, a.t + b.dt * k); }
 const SPINE_UP = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head'];
 function routeFrame(R, now) {
   const C = R.cur, ph = C.ph, A = C.A, B = C.B, tau = (now - C.t0) / 1000;
   const sg = (g) => clamp((tau - C.L[g]) / C.D), e = C.stroke, k = {};
   for (const g of ['trunk', 'head', 'arms', 'legs', 'pelvis']) k[g] = e(sg(g));
-  for (let i = 0; i < NB; i++) pose.q[i] = qslerp(A.q[i], B.q[i], k[GRP[i]]);
+  const kLeg = {}; for (const S in C.legWin) { const [w0, w1] = C.legWin[S]; kLeg[S] = e(clamp((sg('legs') - w0) / (w1 - w0))); }
+  for (let i = 0; i < NB; i++) pose.q[i] = jointAt(C, i, GRP[i] === 'legs' && SIDE[i] in kLeg ? kLeg[SIDE[i]] : k[GRP[i]]);
   if (ph.spine) { // the back lands (or lifts) one part at a time, rounding as it goes
     const s = sg('trunk'), n = SPINE_UP.length;
     SPINE_UP.forEach((nm, j) => { const i = BI[nm], o = ph.spine === 'roll' ? j : n - 1 - j, sj = clamp((s - 0.45 * o / (n - 1)) / 0.55);
-      const q = qslerp(A.q[i], B.q[i], e(sj)), d = decompose(i, q); pose.q[i] = compose(i, d.f + (nm.startsWith('spine') ? 11 : 6) * DEG * Math.sin(Math.PI * sj), d.a, d.t); });
+      const d = decompose(i, jointAt(C, i, e(sj))); pose.q[i] = compose(i, d.f + (nm.startsWith('spine') ? 11 : 6) * DEG * Math.sin(Math.PI * sj), d.a, d.t); });
   }
   pose.root.q = qslerp(A.root.q, B.root.q, k.trunk);
   if (ph.pivot) pose.root.p = sub(lerp3(C.eA.piv, C.eB.piv, k.pelvis), qrot(pose.root.q, C.pivL));
   else pose.root.p = lerp3(A.root.p, B.root.p, k.pelvis);
-  if (C.stand) { const s = sg('legs'), [w0, w1] = C.win[C.stand.step], f = C.eA[C.stand.on].p;
-    const env = s < w0 ? mj(s / w0) : s < w1 ? 1 : 1 - mj((s - w1) / Math.max(1 - w1, 1e-3));
+  for (const st of C.stand) { const s = sg('legs'), [w0, w1] = C.win[st.step], f = st.on.p, lead = Math.min(w0, 0.8 / C.D), back = Math.min(1 - w1, 0.8 / C.D);
+    const env = s < w0 - lead ? 0 : s < w0 ? mj((s - w0 + lead) / Math.max(lead, 1e-3)) : s < w1 ? 1 : s < w1 + back ? 1 - mj((s - w1) / Math.max(back, 1e-3)) : 0;
     pose.root.p[0] += (f[0] - pose.root.p[0]) * 0.55 * env; pose.root.p[2] += (f[2] - pose.root.p[2]) * 0.55 * env; }
   fk();
-  // the limbs: held where they bear weight; on an arc where they leave or reach the floor; otherwise turning with their joints
+  // the limbs: held where they bear weight; stepping on an arc from the floor to the floor; leaving or reaching the floor, eased between
+  // that place and where the joints alone would carry the hand or foot (so a limb in the air moves as its joints do, and never pops
+  // where it lets go or lands); otherwise turning with their joints
   const T = {};
   for (const c of LIMBS) {
     const m = C.mode[c], a = C.eA[c], b = C.eB[c]; if (m === 'free') continue;
-    const s = sg(c[0] === 'l' ? 'legs' : 'arms'), [w0, w1] = C.win[c], u = mj((s - w0) / (w1 - w0));
+    const s = sg(c[0] === 'l' ? 'legs' : 'arms'), [w0, w1] = C.win[c], u = mj((s - w0) / (w1 - w0)), e = CHAINS[c].end, free = { p: WP[e].slice(), q: WQ[e].slice() };
     if (m === 'pin') T[c] = a;
-    else if (m === 'lift') { if (u < 1) T[c] = { p: add(a.p, [0, 0.12 * u, 0]), q: a.q, fade: u }; }
-    else { const lift = ph.slide ? 0.012 : clamp(0.04 + 0.2 * len(sub(a.p, b.p)), 0.05, 0.14); T[c] = { p: add(lerp3(a.p, b.p, u), [0, lift * 4 * u * (1 - u), 0]), q: qslerp(a.q, b.q, u) }; }
+    else if (m === 'lift') { if (u < 1) T[c] = { p: lerp3(add(a.p, [0, 0.03 * Math.sin(Math.PI * u), 0]), free.p, u), q: qslerp(a.q, free.q, u) }; }
+    else if (a.p[1] >= FLOOR_NEAR) T[c] = { p: lerp3(free.p, b.p, u), q: qslerp(free.q, b.q, u) }; // reaching the floor from the air
+    else { // a step: lifted on an arc, and in mid-swing carried by the joints (a straight line can ask a hip past its range)
+      const lift = ph.slide ? 0.012 : clamp(0.04 + 0.2 * len(sub(a.p, b.p)), 0.05, 0.14), h = 4 * u * (1 - u), arc = add(lerp3(a.p, b.p, u), [0, lift * h, 0]);
+      T[c] = { p: ph.slide ? arc : lerp3(arc, add(free.p, [0, lift * h, 0]), h * h), q: qslerp(a.q, b.q, u) }; }
   }
   // the pelvis stays within reach of the feet that hold it
   let pull = [0, 0, 0], np = 0;
@@ -2746,15 +2829,27 @@ function routeFrame(R, now) {
   if (np) { pose.root.p = add(pose.root.p, mul(pull, 1 / np)); fk(); }
   const solve = () => {
     for (const c of LIMBS) if (T[c]) {
-      const t = T[c], end = CHAINS[c].end, q0 = pose.q[end].slice();
-      limbIK(c, t.p, null, true);
-      const qw = qmul(qconj(WQ[BONES[end].parent]), t.q); pose.q[end] = t.fade != null ? qslerp(qw, q0, t.fade) : qw; fk();
+      placeEnd(c, T[c]);
     }
   };
   solve();
   floorKeep(T, C);
+  // a calm body turns no joint faster than JOINT_SPEED: where the limbs' solve would (a limb meeting the end of its reach, where its
+  // bend changes ever faster), it follows at that speed
+  if (R.prevQ) { const dt = clamp((now - R.prevNow) / 1000, 0, 0.05), lim = JOINT_SPEED * dt;
+    for (const i of IK_JOINTS()) { const a = qangle(qmul(qconj(R.prevQ[i]), pose.q[i])); if (a > lim) pose.q[i] = qslerp(R.prevQ[i], pose.q[i], lim / a); }
+    fk(); floorRoot(); }
+  R.prevQ = pose.q.map((q) => q.slice()); R.prevNow = now;
   const last = R.k === R.list.length - 1;
   return tau >= (last ? C.T : C.T * 0.95) + C.pause;
+}
+/** a limb's hand or foot to its target on the way: reached by the limited IK, and turned as the target says only as far as the wrist or
+    ankle allows. Limits as the presets are built (hard): a softer rule here than there would move a preset's joints at a route's first
+    frame. */
+function placeEnd(c, t) {
+  const end = CHAINS[c].end;
+  limbIK(c, t.p, null, false);
+  pose.q[end] = qmul(qconj(WQ[BONES[end].parent]), t.q); limitJoint(end, false); fk();
 }
 /** The floor is y = 0, and the skin itself stays above it. A sparse sample of the skin stands in for it: for every bone of the body (not
     the face's), the vertices it carries that lie furthest out in 48 directions; for a part that turns rigidly, its lowest point is
@@ -2781,14 +2876,18 @@ function floorLow() { // the lowest sampled skin in each group
   for (let i = 0; i < F.v.length; i++) { skinVert(F.v[i], FLOOR_TMP, 0); if (FLOOR_TMP[1] < lo[F.g[i]]) lo[F.g[i]] = FLOOR_TMP[1]; }
   return lo;
 }
-/** Keep the skin above the floor inside the solve: a hand or foot that would pass below is carried up on its own limb (its turn in the
-    world kept, and kept as its target); only the trunk, a thigh or a shin below the floor raises the pelvis, and the limbs' targets
-    are solved again from there. */
+/** Keep the skin on and above the floor inside the solve: a hand or foot that would pass below is carried up on its own limb (its turn
+    in the world kept, and kept as its target); the trunk, a thigh or a shin below the floor raises the pelvis, a body that touches
+    nothing is lowered until its lowest skin is 1 mm above the floor (one target, no hysteresis), and the limbs' targets are solved
+    again from there. */
 function floorKeep(T, C) {
-  const solveC = (c) => { const t = T[c], e = CHAINS[c].end; limbIK(c, t.p, null, true); pose.q[e] = qmul(qconj(WQ[BONES[e].parent]), t.q); fk(); };
-  for (let it = 0; it < 4; it++) {
-    const lo = floorLow(), body = Math.min(lo[0], lo[1], lo[2], lo[3], lo[4]);
-    if (body < -0.0005) { pose.root.p[1] += 0.001 - body; fk(); for (const c of LIMBS) if (T[c]) solveC(c); continue; }
+  const solveC = (c) => placeEnd(c, T[c]);
+  for (let it = 0; it < 5; it++) {
+    const lo = floorLow(), body = Math.min(lo[0], lo[1], lo[2], lo[3], lo[4]), all = Math.min(...lo);
+    // the trunk, a thigh or a shin below the floor raises the pelvis; nothing touching it lowers the pelvis (the body rests on the
+    // floor, never floats): either way the lowest skin ends 1 mm above it, continuously, so the seat never jitters between the two
+    const dy = body < 0.0008 ? 0.001 - body : all > 0.0012 ? 0.001 - all : 0;
+    if (Math.abs(dy) > 1e-5) { pose.root.p[1] += dy; fk(); for (const c of LIMBS) if (T[c]) solveC(c); continue; }
     let moved = false;
     LIMBS.forEach((c, j) => { const d = lo[5 + j]; if (d > -0.0005) return; const e = CHAINS[c].end, w = WP[e];
       T[c] = { p: [w[0], w[1] + 0.001 - d, w[2]], q: WQ[e].slice() }; solveC(c); moved = true; });
@@ -2796,6 +2895,8 @@ function floorKeep(T, C) {
   }
   const body = Math.min(...floorLow()); if (body < -0.0005) { pose.root.p[1] += 0.001 - body; fk(); } // what a limb could not reach: the last resort
 }
+/** the floor once more, by the pelvis alone (after the joints' speed is bounded): nothing below it, nothing floating */
+function floorRoot() { const lo = floorLow(), all = Math.min(...lo); if (all < -0.0005 || all > 0.0012) { pose.root.p[1] += 0.001 - all; fk(); } }
 function routeStep(now) {
   const R = route;
   if (!routeFrame(R, now)) return;
@@ -2816,7 +2917,7 @@ function routeList(path, key, finalPose) {
 function goPose(target, label) {
   route = null;
   if (reduced()) { pose = clonePose(target); if (state.pin) capturePins(); }
-  else startRoute([{ pose: clonePose(target), dur: 1.0 }], placeOf(target));
+  else startRoute([{ pose: clonePose(target), dur: 1.0, joints: POSES[state.poseName]?.build === buildLotus }], placeOf(target)); // (a crossed seat changes by its joints)
   if (label) say(label);
   wake();
 }
@@ -2960,13 +3061,13 @@ function tap(x, y) {
     lastTap = [x, y]; select(again && i >= 0 ? ids[(i + 1) % ids.length] : ids[0]); return;
   }
   lastTap = null;
-  if (state.layers.skin && state.ov.meridians && ATLAS.state === 'ready') {
-    let bm = null; bd = 12;
+  if (state.ov.meridians && ATLAS.state === 'ready') {
+    let bm = null, bd = 12;
     for (const m of MER) for (const pts of m.seen || []) for (const q of pts) if (q.v) { const d = Math.hypot(q.s[0] - x, q.s[1] - y); if (d < bd) { bd = d; bm = m.code; } }
     if (bm) { select(bm); return; }
   }
   const hitBone = boneAt(x, y); if (hitBone) { select(hitBone); return; }
-  if (!state.layers.skin) { say(state.layers.bones ? 'Turn on Skin to place a field.' : 'Nothing is shown: turn on Skin or Bones.'); return; }
+  if (!state.layers.skin) { if (!state.layers.bones && !marksShown()) say(NOTHING); else if (state.ov.field) say('Turn on Skin to place a field.'); return; } // the invisible body is never selected
   // a ray from the eye through the pointer, against the posed skin
   fk(); updateDQ(); const P = skinAll();
   const o = unproject(x, y, 10 * view.s), d = nrm(sub(unproject(x, y, -10 * view.s), o)), h = rayMesh(o, d, P);
@@ -3080,7 +3181,7 @@ function setFace(k, quiet) {
 }
 function setOv(k, on) {
   if (k === 'chakras') { if (on && !Object.values(state.chakras).some(Boolean)) state.chakras.major = true; if (!on) for (const g in state.chakras) state.chakras[g] = false; if (on) loadChakras(); }
-  state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); markOv(); noteOv(); buildMerList(); buildChkList(); wake();
+  state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); markOv(); noteOv(); noteLayers(); buildMerList(); buildChkList(); wake();
 }
 function setLayer(k, on) { state.layers[k] = on; if (k === 'bones' && on) loadSkeleton(); markLayers(); noteLayers(); noteOv(); dimFace(); wake(); }
 /** the controls that act on the skin dim while it is off (or, for the face's rows, while the head is faceless), and say so */
@@ -3088,18 +3189,18 @@ function dimFace() {
   const face = hasFace(state.face) && state.layers.skin;
   for (const p of PARAMS) if (p.face && SL[p.k]) SL[p.k].w.classList.toggle('off', !face);
   for (const id of ['gEyes', 'gMouth']) document.getElementById(id).classList.toggle('off', !face);
-  for (const id of ['gFace', 'gOv', 'merList', 'chkList', 'chkGroups']) document.getElementById(id)?.classList.toggle('off', !state.layers.skin);
+  document.getElementById('gFace')?.classList.toggle('off', !state.layers.skin);
 }
 function noteLayers() {
   const L = state.layers;
-  let t = !L.skin && !L.bones ? 'Nothing is shown: turn on Skin or Bones.' : Object.keys(LAYERS).filter((k) => L[k]).map((k) => LAYER_NOTE[k]).join(' ');
+  let t = !L.skin && !L.bones ? (marksShown() ? 'The body is invisible: only its overlays show, the far side fainter.' : NOTHING) : Object.keys(LAYERS).filter((k) => L[k]).map((k) => LAYER_NOTE[k]).join(' ');
   if (L.bones) t += !GL.ok || state.fallback ? ' Bones need the graphics card.' : SKEL.state === 'loading' ? ' Loading the bones…' : SKEL.state === 'refused' ? ` The bones could not be used: ${SKEL.msg}.` : ' ' + SKEL_CREDIT;
-  if (!L.skin) t += ' With Skin off, Face, Eyes, Mouth and the face sliders have nothing to shape; they show again with Skin.';
+  if (!L.skin && t !== NOTHING) t += ' With Skin off, Face, Eyes, Mouth and the face sliders have nothing to shape; they show again with Skin.';
   document.getElementById('layerNote').textContent = t;
 }
 function noteOv() {
   let t = Object.keys(OVERLAYS).filter((k) => state.ov[k]).map((k) => OV_NOTE[k]).join(' ');
-  if (!state.layers.skin) t = 'Path, Landmarks, Field, Meridians and Chakras are marks on the body; they show again with Skin.';
+  if (!state.layers.skin && t) t += ' With Skin off the body is invisible and these stay, the far side fainter; a field is placed only on the skin.';
   if (state.ov.meridians || state.ov.chakras) t += ATLAS.state === 'loading' ? ' Loading the map…' : ATLAS.state === 'refused' ? ` The map could not be used: ${ATLAS.msg}.` : ' ' + ATLAS_CREDIT;
   if (state.ov.chakras) t += CHAKRA.state === 'loading' ? ' Loading the chakras…' : CHAKRA.state === 'refused' ? ` The chakras could not be used: ${CHAKRA.msg}.` : ' ' + CHAKRA_CREDIT;
   document.getElementById('ovNote').textContent = t;
