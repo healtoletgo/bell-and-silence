@@ -57,6 +57,8 @@ export type Item = { field: Field } | { light: Light };
 
 /** How many lights each inking pass reads; the rest give way, weakest first (the budget). */
 export const LIGHTS = 8;
+/** How many halvings of the ink buffer a glow softens through (level 1: 2 texels, 4 CSS px, to a texel). */
+const GLOW_LEVELS = 1;
 /** Field texels per CSS px. */
 const FS = 0.5;
 const FL = 12; // floats a drop
@@ -169,9 +171,12 @@ void main(){
   // Day (whose fill keeps its tone) still reads as glowing
   // (the ink softened over about 30 px, as the shadow is, so even a thin stroke lights a wide band of ground)
   // (its colour is the softened ink's too, since past the ink's own field there is no colour to read)
-  if(glow>0.){ float Fg=0.; vec4 Cg=vec4(0.);
-    for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec4 q=texture(uF0, uv+vec2(i,j)*3.*uTexel); float w=exp(-.1*float(i*i+j*j)); Fg+=min(1.,q.x)*w; Cg+=q*w; }
-    Fg/=28.8; float k=glow*smoothstep(0.,.6,Fg)*(1.-full)*mix(.9,.6,uNight);
+  // read from the ink buffer already averaged over 2 texels (its first mip level), so a stroke thinner than the taps are
+  // apart is still seen by every tap: no streaks, no grain
+  if(glow>0.){ float Fg=0., W=0.; vec4 Cg=vec4(0.);
+    for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec2 d=vec2(i,j)*2.5; float w=exp(-dot(d,d)/50.);
+      vec4 q=textureLod(uF0, uv+d*uTexel, ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
+    Fg/=W; float k=glow*pow(smoothstep(0.,.9,Fg),1.8)*(1.-full)*mix(.9,.6,uNight);
     if(k>ga){ ga=k; gc=uLine.y>.5 ? tint(Cg.yzw/max(Cg.x,1e-4)) : uLight; } }
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
@@ -338,8 +343,21 @@ function fieldSize(G: Gl, w: number, h: number): void {
   gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
   G.tex.forEach((t, i) => {
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, fw, fh, 0, gl.RGBA, gl.HALF_FLOAT, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    // levels below the first, for the glow's softened ink (filled only for a glowing field, by generateMipmap)
+    for (let l = 0; l <= GLOW_LEVELS; l++)
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        l,
+        gl.RGBA16F,
+        Math.max(1, fw >> l),
+        Math.max(1, fh >> l),
+        0,
+        gl.RGBA,
+        gl.HALF_FLOAT,
+        null,
+      );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, GLOW_LEVELS);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -427,7 +445,8 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
       continue;
     }
     const f = it.field;
-    const box = boxOf(f, 48);
+    // (a glow lights the ground farther out than a shadow falls)
+    const box = boxOf(f, f.drawn.glow > 0 ? 64 : 48);
     if (!box || !f.drops.length) continue;
     // 1. the field, summed into the ink buffer (only over this field's box)
     gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
@@ -437,7 +456,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     const ky = G.fh / h;
     // cleared wider than the inking pass reads (its slope, edge and shadow taps reach past its box), so no texel from an
     // earlier frame is read
-    const m = 84;
+    const m = 100;
     gl.scissor(
       Math.floor((box[0] - m) * kx),
       Math.floor((h - box[3] - m) * ky),
@@ -471,6 +490,10 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     });
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
+    if (f.drawn.glow > 0) {
+      gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
     // 2. inked and lit, over what is already drawn
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);

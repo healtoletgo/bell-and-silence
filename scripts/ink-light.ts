@@ -7,6 +7,7 @@
 //   2. Composited over the page's ground (as a compositor that clamps would), the light seen along rays from it, and
 //      around the drop past its edge, changes by no more than a small step from one pixel to the next.
 //   3. Only a material with opacity below 1 shows what is behind it: every other style hides it fully mid-drop.
+//   4. A glow's light along a thin stroke is the same all along it, so its taps leave no streaks.
 // Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
 // a folder, it also writes what each path shows there, as .ppm images.
 import { spawn } from 'node:child_process';
@@ -24,6 +25,8 @@ const CHROME = [
 ].find((p) => p && existsSync(p));
 /** the largest change between neighbouring pixels allowed in light, out of 255 */
 const STEP = 6;
+/** how much a glow's light may change along a line beside a thin stroke, out of 255 (premultiplied, before compositing) */
+const GLOW_SPREAD = 8;
 /** a channel may exceed its alpha by this much (rounding) */
 const SLACK = 2;
 
@@ -57,6 +60,31 @@ window.read = (night) => {
   }
   const g = Ink.coloursOf(Ink.palettes.gilded, night).ground;
   return { kind, W, H, ground: g, px: Array.from(out) };
+};
+// a glow's light along a thin glowing stroke: the same all along it (no streaks), read on lines beside it
+window.glowRing = (night) => {
+  const c3 = document.createElement('canvas');
+  c3.style.cssText = "width:120px;height:120px";
+  document.body.appendChild(c3);
+  const q = Ink.scene(c3, { clock: () => 0, number: 3 });
+  // a thin stroke, as a stem is: thinner than the glow's taps are apart
+  q.add({ at: { box: [0.5, 0.5] }, depth: 1, material: { colour: [63, 122, 52], glow: 1 }, drops: Ink.stroke([[-40, 0], [40, 0]], () => 0.8) });
+  q.set({ night, palette: Ink.palettes.gilded });
+  Ink.drawAt(q, 0);
+  const gl = c3.getContext('webgl2');
+  if (!gl) return null;
+  const W = c3.width, k = W / 120, px = new Uint8Array(4), rings = [];
+  // lines along the stroke, a little way off it, over its middle: the stroke is the same all along, so must its light be
+  for (const off of [-12, -7, 7, 12]) {
+    const ring = [];
+    for (let x = 35; x <= 85; x += 0.5) {
+      gl.readPixels(Math.round(x * k), Math.round((60 + off) * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      ring.push(0.3 * px[0] + 0.59 * px[1] + 0.11 * px[2]);
+    }
+    rings.push(ring);
+  }
+  c3.remove();
+  return rings;
 };
 // only a material with opacity below 1 shows what is behind it: each style's alpha at the middle of a drop
 window.opaque = () => {
@@ -230,6 +258,20 @@ async function main(): Promise<number> {
           `${bad.length ? 'FAIL' : 'ok  '} ${name} (drawn by ${r.kind})${bad.length ? `: ${bad.slice(0, 3).join('; ')}` : ''}\n`,
         );
       }
+    }
+    // a glow's light is the same all along a thin stroke, by Day and by Night: no streaks from its taps
+    await send('Page.navigate', { url: pathToFileURL(join(dir, 'gl.html')).href });
+    await sleep(400);
+    for (const night of [false, true]) {
+      const rings = (await send('Runtime.evaluate', { expression: `glowRing(${night})`, returnByValue: true })).result
+        ?.result?.value as number[][] | null | undefined;
+      if (!rings) continue;
+      const spread = Math.max(...rings.map((r) => Math.max(...r) - Math.min(...r)));
+      const ok = spread <= GLOW_SPREAD;
+      if (!ok) failed.push('glow');
+      process.stdout.write(
+        `${ok ? 'ok  ' : 'FAIL'} a glow is smooth along a thin stroke, ${night ? 'Night' : 'Day'} (largest change along a line ${spread.toFixed(1)} of ${GLOW_SPREAD})\n`,
+      );
     }
     // the opacity invariant (docs/ink/core.html, section 13), on the WebGL2 path
     await send('Page.navigate', { url: pathToFileURL(join(dir, 'gl.html')).href });
