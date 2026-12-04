@@ -199,7 +199,7 @@ The three Daoist dantian were researched with the chakras and placed by the same
 
 ## In the explorer: the design
 
-This section is for the explorer's builder. Nothing here is built yet. It was reviewed by `orin` and revised as below. The explorer's current words are used: Material (`material()`, `M.light`), Layers, Overlays.
+This section is for the explorer's builder. It was reviewed by `orin` and revised as below, and is built (round 11, published as version 20); where the build departs from the review, the text says so. The explorer's current words are used: Palette (`palette()`, `M.light`), Colour, Layers, Overlays.
 
 ### The control
 
@@ -212,7 +212,9 @@ This section is for the explorer's builder. Nothing here is built yet. It was re
 
 ### Drawing: glowing ink in its own colour
 
-- **The mark.** A chakra is a mark of coloured ink with glow 1, in the core's words (*Uncoloured and coloured things*: glow and tint). Its fill lifts to its **tint** (the colour at full value, a quarter of the way to white), and its halo is the tint, so it reads as soft light with no hard edge and no dark centre. It is the same mark form as an acupoint dot (colour, radius, glow), at a different radius and glow. Both overlays should share one mark function.
+- **The mark.** A chakra is a mark of coloured ink with glow 1, in the core's words (*Uncoloured and coloured things*: glow and tint). Its fill is the **colour at full value**, and its halo is the **tint** (the colour at full value, a quarter of the way to white), so it reads as soft light with no hard edge and no dark centre. It is the same mark form as an acupoint dot (colour, radius, glow), at a different radius and glow, drawn by one function, `markAt`.
+  - *As built, changed from the review:* the review lifted the fill to the tint. On the light skin at night the tint lost its hue, so the fill stays at full value and only the halo is the tint.
+- **By night.** The night palettes add their lights to the picture (screen), and a hue added over a light skin washes to white. So at night the chakras, the lines to their acupoints, and those acupoints' dots are drawn over the body on the interface canvas, as ink is, under the handles. By day they are drawn with the other lights. *As built, changed from the review*, which drew them with the other lights in every theme.
 - **Colour.** A chakra's colour word becomes a hue in one table, `CHAKRA_HUE`, with one hue per word for Day and Night alike, because a coloured thing keeps its colour. A chakra with no colour glows in the material's light (`M.light`), as GV and CV lines do. (Optional, recommended: make this the one `HUE[word]` table and have each element name a colour word, so "red" is one hue everywhere; `ELEMENT_HUE`'s day and night pair would go.)
 - **Within the body**, a chakra glows through the skin and is never covered as an opaque dot would be. Its strength comes from its aspects:
   - for a `between` place, from the more visible of its two aspects: full where that skin faces the viewer and is not hidden, at the style's see-through (`through`) where an arm or the body's far side is in the way;

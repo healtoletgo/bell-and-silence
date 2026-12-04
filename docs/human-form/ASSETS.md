@@ -1,6 +1,6 @@
 # Assets: the human body in the explorer
 
-`body.b64.txt` (2,832,873 bytes: base64 of the 2,124,652-byte `body.bin`, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
+`body.b64.txt` (2,843,837 bytes: base64 of the 2,132,876-byte `body.bin`, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
 
 ## Licence
 
