@@ -59,6 +59,20 @@ void main(){
 const VS_FULL = `#version 300 es
 out vec2 vUv;
 void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUv=p; gl_Position=vec4(p*2.-1., 0., 1.); }`;
+/** light.ts's falloff, in the shaders */
+const FALL = 'float fall(float u){ return u>=1. ? 0. : pow(1.-max(u,0.), 1.5); }';
+
+/**
+ * Light added (Night) on a canvas the page shows over its ground. The canvas must hold valid premultiplied colour (no
+ * channel above its alpha): a compositor may clamp, add or drop any other, so a glow written with no alpha is soft in
+ * one browser and a hard-edged disc in another. Where the canvas is clear, added light is the ground with alpha α plus
+ * the light, α the least that keeps it valid, so it shows as exactly the ground plus the light: g(1 − α) + g α + c a.
+ */
+const ADD = `vec4 added(vec3 c, float a, vec3 g){
+  vec3 need=c*a/max(vec3(1e-3), 1.-g);
+  float al=clamp(max(need.r, max(need.g, need.b)), 0., 1.);
+  return vec4(min(g*al+c*a, vec3(al)), al); }`;
+
 const FS_INK = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -69,7 +83,8 @@ uniform vec3 uShadow;
 out vec4 o;
 float thick(float F){ return F<=1. ? 0. : (F-1.)/(F+1.); }
 float hgt(float F){ return F<=1. ? 0. : 1.-inversesqrt(F); }
-float fall(float u){ if(u>=1.) return 0.; if(u<.3) return 1.-.4*u/.3; return .6*(1.-u)/.7; }
+${FALL}
+${ADD}
 void main(){
   vec2 uv=vUv, p=vec2(vUv.x, 1.-vUv.y)*uRes; // the field texture's top row is v = 1, as the page's top
   vec4 a=texture(uF0,uv), b=texture(uF1,uv);
@@ -107,22 +122,27 @@ void main(){
   float ga=ring*clamp(warm*uGlowA*1.2+uGlow*.55,0.,1.);
   vec3 gc=mix(col, uGlowC, clamp(warm*2.,0.,1.));
   float under=(1.-cov)*sa*(1.-ga);
-  vec3 rgb=c*cov+gc*ga;
-  float alpha=cov+under+(uNight>.5?0.:ga);
-  o=vec4(rgb, alpha);
+  // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
+  vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
+  float alpha=min(1., cov+under+g.a);
+  o=vec4(min(c*cov+g.rgb, vec3(alpha)), alpha);
 }`;
 const FS_LIGHT = `#version 300 es
 precision highp float;
 in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm;
-uniform vec2 uRes;
+uniform vec2 uRes; uniform vec3 uGround; uniform float uPass;
 out vec4 o;
-float fall(float u){ if(u>=1.) return 0.; if(u<.3) return 1.-.4*u/.3; return .6*(1.-u)/.7; }
+${FALL}
+${ADD}
 void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed(1)}));
   // light has no edge, and the scene's border must not give it one: what a light shows fades out before the border
   vec2 q=(vP-.5*uRes)/(.5*uRes); a*=1.-smoothstep(.55,1.,length(q));
   if(a<=.002) discard;
-  // vCol.a: 1 added (Night), 0 laid over (Day)
-  o=vCol.a>.5 ? vec4(vCol.rgb*a, 0.) : vec4(vCol.rgb*a, a); }`;
+  // vCol.a: 1 added (Night), 0 laid over (Day). Added light is drawn twice: first the ground it needs where the canvas
+  // is clear (blended by what is not yet covered), then the light itself, added to whatever is there, ink or ground
+  if(vCol.a<.5) o=vec4(vCol.rgb*a, a);
+  else if(uPass<.5){ float al=added(vCol.rgb, a, uGround).a; o=vec4(uGround*al, al); }
+  else o=vec4(vCol.rgb*a, 0.); }`;
 
 interface Gl {
   gl: WebGL2RenderingContext;
@@ -230,6 +250,8 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     ['l', light],
   ] as const)
     U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
+  U['lGround'] = gl.getUniformLocation(light, 'uGround');
+  U['lPass'] = gl.getUniformLocation(light, 'uPass');
   for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uBright uGlow uNight uHorizon uGlowC uGlowA uN uL uLs uShadow'.split(
     ' ',
   ))
@@ -319,6 +341,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
       if (a <= 0.002 || l.radius <= 0) continue;
       gl.useProgram(G.light);
       gl.uniform2f(G.U['lRes'] ?? null, w, h);
+      gl.uniform3f(G.U['lGround'] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
       upload(G, 1, (b, o) => {
         b.set(
           [
@@ -338,7 +361,15 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
           o,
         );
       });
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      if (l.sign > 0 && p.add) {
+        // added: the ground under the light where nothing covers it yet, then the light on top of everything there
+        gl.uniform1f(G.U['lPass'] ?? null, 0);
+        // (alpha adds in full, so the light that follows always has room: its colour never passes its alpha)
+        gl.blendFuncSeparate(gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+        gl.uniform1f(G.U['lPass'] ?? null, 1);
+        gl.blendFunc(gl.ONE, gl.ONE);
+      } else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
       continue;
     }

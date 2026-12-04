@@ -1,4 +1,4 @@
-// The checks run as work goes on, before each merge: types, lint, tests and the build, timed
+// The checks run as work goes on, before each merge: types, lint, tests, the build and the ink's light, timed
 // against the 2-minute budget. Says when it is over budget; fails when any check fails.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ const BUDGET_S = 120;
 const scripts = (
   JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> }
 ).scripts;
-const checks: [string, string[]][] = ['typecheck', 'lint', 'test', 'build'].map((name) => {
+const checks: [string, string[]][] = ['typecheck', 'lint', 'test', 'build', 'ink-light'].map((name) => {
   const cmd = scripts[name];
   if (!cmd) throw new Error(`package.json has no "${name}" script`);
   return [name, ['sh', '-c', cmd]];
@@ -36,7 +36,7 @@ function run(name: string, [cmd, ...args]: string[]): Promise<Result> {
 }
 
 const t0 = performance.now();
-// the four are independent; two at a time keeps each one fast on a laptop
+// they are independent; two at a time keeps each one fast on a laptop
 const results: Result[] = [];
 for (let i = 0; i < checks.length; i += 2) {
   const pair = checks.slice(i, i + 2).map(([n, c]) => run(n, c));

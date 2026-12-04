@@ -17,12 +17,13 @@ export interface Light {
   sign: number;
 }
 
-/** A light's fade with distance, as a share of its radius: no edge anywhere (60% of it at 0.3, nothing at 1). */
+/**
+ * A light's fade with distance, as a share of its radius: (1 − u)^1.5, about 60% of it at 0.3 and nothing at 1, where
+ * it arrives flat, so a light shows no edge and not even a crease (gl.ts's shaders use the same curve).
+ */
 export function falloff(u: number): number {
   if (u >= 1) return 0;
-  if (u <= 0) return 1;
-  if (u < 0.3) return 1 - (0.4 * u) / 0.3;
-  return (0.6 * (1 - u)) / 0.7;
+  return (1 - Math.max(0, u)) ** 1.5;
 }
 
 /** Pixels of the picture per unit of depth, for the light's direction toward ink. */

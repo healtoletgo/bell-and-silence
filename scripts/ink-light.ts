@@ -1,0 +1,223 @@
+// Light has no edge, on every path the core draws by (ink and light, Medium 5; docs/ink/core.html, section 6). One muted
+// headless Chrome draws a fixed scene (one drop, one light, Day and Night) through the WebGL2 renderer at 1× and 2× and
+// through the Canvas fallback, and reads back what the canvas holds. Two rules, on each path:
+//   1. Every pixel is a valid premultiplied colour (no channel above its alpha). A compositor may clamp, add or drop an
+//      invalid one, so a canvas that holds one looks different in each browser: that is how a soft glow became a hard
+//      disc in one Chrome and not in another.
+//   2. Composited over the page's ground (as a compositor that clamps would), the light seen along rays from it, and
+//      around the drop past its edge, changes by no more than a small step from one pixel to the next.
+// Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
+// a folder, it also writes what each path shows there, as .ppm images.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { inkBundle } from './ink-pages.ts';
+
+const CHROME = [
+  process.env['CHROME'],
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find((p) => p && existsSync(p));
+/** the largest change between neighbouring pixels allowed in light, out of 255 */
+const STEP = 6;
+/** a channel may exceed its alpha by this much (rounding) */
+const SLACK = 2;
+
+// the scene, and a reader that returns its pixels premultiplied, whichever path drew them
+const page = (core: string, noGl: boolean): string => `<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block;width:400px;height:300px}</style>
+<canvas id="c"></canvas>
+<script>${noGl ? "{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k==='webgl2'?null:g.call(this,k,...a)};}" : ''}</script>
+<script>${core}</script>
+<script>
+const cv = document.getElementById('c');
+const s = Ink.scene(cv, { clock: () => 0, number: 1 });
+const ink = s.add({ at: { box: [0.7, 0.5] }, depth: 1, drops: [Ink.drop(0, 0, 900)] });
+s.add({ at: { box: [0.3, 0.5] }, depth: 3, light: { radius: 220, strength: 0.8 } });
+s.add({ whole: ink, at: { box: [0.5, 0.5] }, depth: 1.5, light: { radius: 120, strength: 0.7 } });
+window.read = (night) => {
+  s.set({ night, material: Ink.materials.gilded });
+  Ink.drawAt(s, 0);
+  const W = cv.width, H = cv.height, out = new Uint8Array(W * H * 4);
+  const gl = cv.getContext('webgl2');
+  let kind = 'canvas';
+  if (gl) {
+    kind = 'webgl2';
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    // rows come bottom first
+    const row = W * 4, tmp = new Uint8Array(row);
+    for (let y = 0; y < H / 2; y++) { const a = y * row, b = (H - 1 - y) * row; tmp.set(out.subarray(a, a + row)); out.copyWithin(a, b, b + row); out.set(tmp, b); }
+  } else {
+    const d = cv.getContext('2d').getImageData(0, 0, W, H).data;
+    for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; out[i] = d[i] * a; out[i + 1] = d[i + 1] * a; out[i + 2] = d[i + 2] * a; out[i + 3] = d[i + 3]; }
+  }
+  const g = Ink.paletteOf(Ink.materials.gilded, night).ground;
+  return { kind, W, H, ground: g, px: Array.from(out) };
+};
+</script>`;
+
+interface Read {
+  kind: string;
+  W: number;
+  H: number;
+  ground: [number, number, number];
+  px: number[];
+}
+/** What a frame shows (RGB 0..255), composited over the ground the way a compositor that clamps does. */
+function composite(r: Read): Uint8Array {
+  const out = new Uint8Array(r.W * r.H * 3);
+  for (let i = 0; i < r.W * r.H; i++) {
+    const a = (r.px[i * 4 + 3] ?? 0) / 255;
+    r.ground.forEach((g, k) => {
+      out[i * 3 + k] = Math.min(r.px[i * 4 + k] ?? 0, a * 255) + g * (1 - a);
+    });
+  }
+  return out;
+}
+/** Its luminance at each pixel. */
+function shown(r: Read): Float32Array {
+  const c = composite(r);
+  const L = new Float32Array(r.W * r.H);
+  for (let i = 0; i < L.length; i++)
+    L[i] = 0.3 * (c[i * 3] ?? 0) + 0.59 * (c[i * 3 + 1] ?? 0) + 0.11 * (c[i * 3 + 2] ?? 0);
+  return L;
+}
+function judge(r: Read, dpr: number): string[] {
+  const bad: string[] = [];
+  let worst = 0;
+  let where = -1;
+  for (let i = 0; i < r.W * r.H; i++) {
+    const a = r.px[i * 4 + 3] ?? 0;
+    const over = Math.max(r.px[i * 4] ?? 0, r.px[i * 4 + 1] ?? 0, r.px[i * 4 + 2] ?? 0) - a;
+    if (over > worst) {
+      worst = over;
+      where = i;
+    }
+  }
+  if (worst > SLACK)
+    bad.push(`a colour above its alpha by ${worst} at (${where % r.W}, ${Math.floor(where / r.W)}): not premultiplied`);
+  const L = shown(r);
+  const at = (x: number, y: number): number => L[Math.round(y) * r.W + Math.round(x)] ?? 0;
+  // rays out from the light (away from the drop), and out from the drop past its edge (radius 30 px), in CSS px
+  const rays: [number, number, number, number][] = [];
+  for (const deg of [90, 135, 180, 225, 270]) rays.push([120, 150, deg, 10]);
+  for (let deg = 0; deg < 360; deg += 30) rays.push([280, 150, deg, 36]);
+  for (const [cx, cy, deg, from] of rays) {
+    const dx = Math.cos((deg * Math.PI) / 180);
+    const dy = Math.sin((deg * Math.PI) / 180);
+    let prev = Number.NaN;
+    for (let d = from * dpr; ; d++) {
+      const x = cx * dpr + dx * d;
+      const y = cy * dpr + dy * d;
+      if (x < 0 || y < 0 || x > r.W - 1 || y > r.H - 1) break;
+      const v = at(x, y);
+      if (Math.abs(v - prev) > STEP * Math.max(1, 1 / dpr)) {
+        bad.push(
+          `a step of ${Math.abs(v - prev).toFixed(1)} in light at (${(x / dpr).toFixed(0)}, ${(y / dpr).toFixed(0)}) px`,
+        );
+        break;
+      }
+      prev = v;
+    }
+  }
+  return bad;
+}
+
+async function main(): Promise<number> {
+  if (!CHROME) {
+    process.stdout.write('ink light: skipped (no Chrome; set CHROME to its path)\n');
+    return 0;
+  }
+  const core = await inkBundle();
+  const dir = mkdtempSync(join(tmpdir(), 'ink-light-'));
+  writeFileSync(join(dir, 'gl.html'), page(core, false));
+  writeFileSync(join(dir, 'canvas.html'), page(core, true));
+  const port = 9800 + Math.floor(Math.random() * 150);
+  const chrome = spawn(
+    CHROME,
+    [
+      '--headless=new',
+      '--mute-audio',
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${join(dir, 'profile')}`,
+      'about:blank',
+    ],
+    { stdio: 'ignore' },
+  );
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  try {
+    let url = '';
+    for (let i = 0; i < 100 && !url; i++) {
+      try {
+        const tabs = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as {
+          type: string;
+          webSocketDebuggerUrl: string;
+        }[];
+        url = tabs.find((t) => t.type === 'page')?.webSocketDebuggerUrl ?? '';
+      } catch {}
+      if (!url) await sleep(100);
+    }
+    const ws = new WebSocket(url);
+    await new Promise((r) => ws.addEventListener('open', r));
+    let id = 0;
+    const pend = new Map<
+      number,
+      (v: { result?: { result?: { value?: unknown }; exceptionDetails?: unknown } }) => void
+    >();
+    ws.addEventListener('message', (m) => {
+      const d = JSON.parse(String(m.data));
+      if (d.id) pend.get(d.id)?.(d);
+    });
+    const send = (method: string, params = {}) =>
+      new Promise<{ result?: { result?: { value?: unknown }; exceptionDetails?: unknown } }>((r) => {
+        const i = ++id;
+        pend.set(i, r);
+        ws.send(JSON.stringify({ id: i, method, params }));
+      });
+    await send('Page.enable');
+    const failed: string[] = [];
+    for (const [file, dpr] of [
+      ['gl.html', 1],
+      ['gl.html', 2],
+      ['canvas.html', 1],
+    ] as const) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: 400,
+        height: 300,
+        deviceScaleFactor: dpr,
+        mobile: false,
+      });
+      await send('Page.navigate', { url: pathToFileURL(join(dir, file)).href });
+      await sleep(400);
+      for (const night of [false, true]) {
+        const res = await send('Runtime.evaluate', { expression: `read(${night})`, returnByValue: true });
+        const r = res.result?.result?.value as Read | undefined;
+        const name = `${file === 'gl.html' ? 'WebGL2' : 'Canvas'} ${dpr}x ${night ? 'Night' : 'Day'}`;
+        if (!r) {
+          failed.push(name);
+          process.stdout.write(`FAIL ${name}: no pixels (${JSON.stringify(res.result?.exceptionDetails)})\n`);
+          continue;
+        }
+        const outDir = process.env['INK_LIGHT_OUT'];
+        if (outDir)
+          writeFileSync(
+            join(outDir, `${name.replaceAll(' ', '-')}.ppm`),
+            Buffer.concat([Buffer.from(`P6 ${r.W} ${r.H} 255\n`), composite(r)]),
+          );
+        const bad = judge(r, dpr);
+        if (bad.length) failed.push(name);
+        process.stdout.write(
+          `${bad.length ? 'FAIL' : 'ok  '} ${name} (drawn by ${r.kind})${bad.length ? `: ${bad.slice(0, 3).join('; ')}` : ''}\n`,
+        );
+      }
+    }
+    ws.close();
+    return failed.length ? 1 : 0;
+  } finally {
+    chrome.kill();
+  }
+}
+process.exit(await main());
