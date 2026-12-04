@@ -1,11 +1,12 @@
 // Light has no edge, on every path the core draws by (ink and light, Medium 5; docs/ink/core.html, section 6). One muted
 // headless Chrome draws a fixed scene (one drop, one light, Day and Night) through the WebGL2 renderer at 1× and 2× and
-// through the Canvas fallback, and reads back what the canvas holds. Two rules, on each path:
+// through the Canvas fallback, and reads back what the canvas holds. Two rules, on each path, and a third on WebGL2:
 //   1. Every pixel is a valid premultiplied colour (no channel above its alpha). A compositor may clamp, add or drop an
 //      invalid one, so a canvas that holds one looks different in each browser: that is how a soft glow became a hard
 //      disc in one Chrome and not in another.
 //   2. Composited over the page's ground (as a compositor that clamps would), the light seen along rays from it, and
 //      around the drop past its edge, changes by no more than a small step from one pixel to the next.
+//   3. Only a material with opacity below 1 shows what is behind it: every other style hides it fully mid-drop.
 // Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
 // a folder, it also writes what each path shows there, as .ppm images.
 import { spawn } from 'node:child_process';
@@ -39,7 +40,7 @@ const ink = s.add({ at: { box: [0.7, 0.5] }, depth: 1, drops: [Ink.drop(0, 0, 90
 s.add({ at: { box: [0.3, 0.5] }, depth: 3, light: { radius: 220, strength: 0.8 } });
 s.add({ whole: ink, at: { box: [0.5, 0.5] }, depth: 1.5, light: { radius: 120, strength: 0.7 } });
 window.read = (night) => {
-  s.set({ night, material: Ink.materials.gilded });
+  s.set({ night, palette: Ink.palettes.gilded });
   Ink.drawAt(s, 0);
   const W = cv.width, H = cv.height, out = new Uint8Array(W * H * 4);
   const gl = cv.getContext('webgl2');
@@ -54,8 +55,24 @@ window.read = (night) => {
     const d = cv.getContext('2d').getImageData(0, 0, W, H).data;
     for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; out[i] = d[i] * a; out[i + 1] = d[i + 1] * a; out[i + 2] = d[i + 2] * a; out[i + 3] = d[i + 3]; }
   }
-  const g = Ink.paletteOf(Ink.materials.gilded, night).ground;
+  const g = Ink.coloursOf(Ink.palettes.gilded, night).ground;
   return { kind, W, H, ground: g, px: Array.from(out) };
+};
+// only a material with opacity below 1 shows what is behind it: each style's alpha at the middle of a drop
+window.opaque = () => {
+  const c2 = document.createElement('canvas');
+  c2.style.cssText = 'width:400px;height:80px';
+  document.body.appendChild(c2);
+  const q = Ink.scene(c2, { clock: () => 0, number: 2 });
+  const names = Object.keys(Ink.styles);
+  names.forEach((k, i) => q.add({ at: { box: [(i + 0.5) / names.length, 0.5] }, depth: 1, material: { colour: [63, 122, 52], ...Ink.styles[k] }, drops: [Ink.drop(0, 0, 400)] }));
+  q.set({ night: true, palette: Ink.palettes.gilded });
+  Ink.drawAt(q, 0);
+  const gl = c2.getContext('webgl2');
+  if (!gl) return null;
+  const o = {}, px = new Uint8Array(4);
+  names.forEach((k, i) => { gl.readPixels(Math.round(((i + 0.5) / names.length) * c2.width), Math.round(c2.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); o[k] = [px[3], (Ink.styles[k].opacity ?? 1) >= 1]; });
+  return o;
 };
 </script>`;
 
@@ -213,6 +230,19 @@ async function main(): Promise<number> {
           `${bad.length ? 'FAIL' : 'ok  '} ${name} (drawn by ${r.kind})${bad.length ? `: ${bad.slice(0, 3).join('; ')}` : ''}\n`,
         );
       }
+    }
+    // the opacity invariant (docs/ink/core.html, section 13), on the WebGL2 path
+    await send('Page.navigate', { url: pathToFileURL(join(dir, 'gl.html')).href });
+    await sleep(400);
+    const op = (await send('Runtime.evaluate', { expression: 'opaque()', returnByValue: true })).result?.result
+      ?.value as Record<string, [number, boolean]> | null | undefined;
+    if (op) {
+      // each style's alpha mid-drop, and whether its opacity is 1, from Ink.styles itself
+      const wrong = Object.entries(op).filter(([, v]) => v[0] >= 254 !== v[1]);
+      if (wrong.length) failed.push('opacity');
+      process.stdout.write(
+        `${wrong.length ? 'FAIL' : 'ok  '} only opacity below 1 shows what is behind${wrong.length ? `: ${wrong.map(([k, v]) => `${k} alpha ${v[0]}`).join(', ')}` : ''}\n`,
+      );
     }
     ws.close();
     return failed.length ? 1 : 0;

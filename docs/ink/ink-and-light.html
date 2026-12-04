@@ -179,7 +179,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <h2 id="tocTitle">Contents</h2>
   <nav aria-labelledby="tocTitle"><ol>
     <li><a href="#principles"><span>1</span>Principles</a></li>
-    <li><a href="#materials"><span>2</span>Materials</a></li>
+    <li><a href="#materials"><span>2</span>Palettes and materials</a></li>
     <li><a href="#verbs"><span>3</span>Verbs</a></li>
     <li><a href="#states"><span>4</span>Sentences</a></li>
     <li><a href="#grammar"><span>5</span>Grammar</a></li>
@@ -281,7 +281,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
   </details>
 
   <!-- ======================================================== 2 -->
-  <h2 id="materials"><span class="n">2</span>Materials</h2>
+  <h2 id="materials"><span class="n">2</span>Palettes and materials</h2>
   <p>Everything drawn is ink or light. Shade is light with a negative sign.</p>
   <div class="cards">
     <article class="card">
@@ -317,10 +317,10 @@ h2[tabindex], h3[tabindex] { outline: none; }
   </div>
 
   <h3>The palette is a parameter</h3>
-  <p>The same scene in four materials. Colours are settings, never words of the language.</p>
+  <p>The same scene in four palettes. Colours are settings, never words of the language.</p>
   <div class="cards" id="matCards"></div>
   <details class="more"><summary>More</summary>
-  <p>A material is six colours and two numbers for each of Day and Night: the ground, the ink (in contrast to the ground), the gold it warms to, the light, the muted grey, and the shade; the light's strength, and whether light is added. A coloured material adds one colour of its own, the same by Day and by Night: a thing's surface is that colour if it has one, else the ink (<a href="core.html#colour">uncoloured and coloured things</a>). Nothing in the language names a colour. Gold means warm and nothing else: the editor's “changed” dot takes the text colour. Below, the same scene in four materials: four drops run together, warm, and divide.</p>
+  <p>A palette is the scene's: six colours and two numbers for each of Day and Night: the ground, the ink (in contrast to the ground), the gold it warms to, the light, the muted grey, and the shade; the light's strength, and whether light is added. A material is a thing's: a colour of its own if it has one, the same by Day and by Night (else its surface is the ink: <a href="core.html#colour">uncoloured and coloured things</a>), and how it is drawn: its opacity, outline, translucency, glow and lit (<a href="core.html#drawn">how a thing is drawn</a>). Nothing in the language names a colour. Gold means warm and nothing else: the editor's “changed” dot takes the text colour. Below, the same scene in four palettes: four drops run together, warm, and divide.</p>
   </details>
 
   <!-- ======================================================== 3 -->
@@ -618,10 +618,10 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <div class="proposal">
   <p><b>A proposal, not built.</b> The language as code: a scene is drops and lights, verbs are eased changes on a timeline, and one renderer draws the field of ink and the light. The app names states; the renderer does the mercury.</p>
 <pre><code>// Proposal. Nothing here exists yet.
-import { scene, materials, ring, centre, lay, send, gather, warm, entrain, settle } from 'ink';
+import { scene, palettes, ring, centre, lay, send, gather, warm, entrain, settle } from 'ink';
 
 const s = scene(canvas, {
-  material: materials.gilded,     // a palette; never named in a verb
+  palette: palettes.gilded,       // a parameter; never named in a verb
   theme: 'auto',                  // Day or Night, from the app's setting
   number, clock,                  // shared once joined: identical frames on both devices
   still: reducedMotion(),         // every verb has its still form

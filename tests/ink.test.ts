@@ -16,7 +16,17 @@ import {
   tint,
   toward,
 } from '../src/ink/light.ts';
-import { coloured, dropColour, type Material, materials, paletteOf, surfaceOf } from '../src/ink/material.ts';
+import {
+  coloursOf,
+  drawnOf,
+  dropColour,
+  hex,
+  type Material,
+  palettes,
+  saysDrawn,
+  styles,
+  surfaceOf,
+} from '../src/ink/material.ts';
 import { bell, breath, cycle, span } from '../src/ink/movers.ts';
 import { FLOOR_PX, fitName } from '../src/ink/name.ts';
 import { noise } from '../src/ink/number.ts';
@@ -358,7 +368,7 @@ test('one number: noise is the same for the same number, channel and time', () =
 });
 
 test("a drop's colour is its material's, warmed and greyed", () => {
-  const p = paletteOf(materials.gilded, false);
+  const p = coloursOf(palettes.gilded, false);
   assert.deepEqual(dropColour(p.ink, p, 0, 0), p.ink);
   assert.deepEqual(dropColour(p.ink, p, 1, 0), p.gold, 'ink warms toward its gold');
   assert.deepEqual(dropColour(p.ink, p, 0, 1), p.lost);
@@ -380,13 +390,13 @@ test('answers: attention (hover, focus, press) in light, selected in place, and 
   const selected = at({ selected: 1 });
   const both = at({ selected: 1, hover: 1 });
   const press = at({ press: 1 });
-  assert.deepEqual(rest, { lift: 0, bright: 0, glow: 0 }, 'at rest nothing changes');
-  assert.ok(near(hover.glow * 2, focus.glow) && near(hover.lift * 2, focus.lift), 'hover is focus at half strength');
-  assert.equal(selected.glow, 0, 'selected does not glow: it is held nearer');
+  assert.deepEqual(rest, { lift: 0, bright: 0, halo: 0 }, 'at rest nothing changes');
+  assert.ok(near(hover.halo * 2, focus.halo) && near(hover.lift * 2, focus.lift), 'hover is focus at half strength');
+  assert.equal(selected.halo, 0, 'selected has no halo: it is lifted');
   assert.ok(selected.lift > focus.lift, 'selected is held nearer than focus lifts');
   assert.ok(
-    both.lift > selected.lift && both.glow === hover.glow,
-    'hover on a selected thing: nearer still, and glowing',
+    both.lift > selected.lift && both.halo === hover.halo,
+    'hover on a selected thing: nearer still, with a halo',
   );
   assert.ok(press.bright > focus.bright && press.bright <= 1, 'press is the brightest');
   const all = [rest, hover, focus, selected, both, press].map((x) => JSON.stringify(x));
@@ -414,12 +424,12 @@ test('answers ease at one rate toward their value; with reduced motion they jump
 });
 
 test('colour: an uncoloured thing flips with the ground; a coloured thing keeps its colour on both', () => {
-  const plain = materials.gilded;
-  const skin = coloured(plain, '#5a3a28');
-  const ink = (m: Material, night: boolean) => dropColour(surfaceOf(m, night), paletteOf(m, night), 0, 0);
+  const plain: Material = {};
+  const skin: Material = { colour: hex('#5a3a28') };
+  const c = (night: boolean) => coloursOf(palettes.gilded, night);
+  const ink = (m: Material, night: boolean) => dropColour(surfaceOf(m, c(night)), c(night), 0, 0);
   assert.notDeepEqual(ink(plain, false), ink(plain, true), 'uncoloured ink is contrast, so it flips');
   assert.deepEqual(ink(skin, false), ink(skin, true), 'a coloured thing is its colour by day and by night');
-  assert.deepEqual(paletteOf(skin, true).ink, paletteOf(plain, true).ink, 'lines and edges keep the contrast ink');
 });
 
 test('the outline: none for ink in contrast, most where a colour matches the ground, continuous', () => {
@@ -454,4 +464,25 @@ test('the ambient shadow of a lift: none at rest, stronger, farther and softer a
   const b = ambientShadow(1);
   assert.ok(b.strength > a.strength && b.offset > a.offset && b.blur > a.blur);
   assert.deepEqual(ambientShadow(2), b);
+});
+
+test('how a thing is drawn: the empty material is plain ink, and each style says only its own axes', () => {
+  assert.deepEqual(drawnOf({}), { opacity: 1, outline: 0, translucency: 1, glow: 0, lit: 1 });
+  assert.deepEqual(drawnOf(styles.plain), drawnOf({}));
+  assert.equal(drawnOf(styles.silhouette).lit, 0);
+  assert.deepEqual(drawnOf(styles.outline), { ...drawnOf({}), opacity: 0, outline: 1 });
+  assert.ok(drawnOf(styles.transparent).opacity < 1 && drawnOf(styles.transparent).outline === 1);
+  assert.equal(drawnOf(styles.glow).glow, 1);
+  const green = hex('#3f7a34');
+  assert.deepEqual(drawnOf({ colour: green, ...styles.glow }), drawnOf(styles.glow), 'colour is its own axis');
+  assert.ok(
+    !saysDrawn({ colour: green }) && saysDrawn({ colour: green, glow: 0.5 }),
+    'a grown part may carry only a colour',
+  );
+  const opaque = Object.entries(styles).filter(([, m]) => drawnOf(m).opacity >= 1);
+  assert.deepEqual(
+    opaque.map(([k]) => k),
+    ['plain', 'silhouette', 'glow'],
+    'only Outline and Transparent show what is behind',
+  );
 });

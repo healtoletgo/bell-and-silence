@@ -85,7 +85,7 @@ export function inkLit(
   const behind = smooth(0, 0.6, -L[2]);
   const thin = (1 - t) ** 2 * smooth(0, 0.12, t);
   // measured against a face turned to the viewer, so flat ink keeps its own colour and only its slopes take or lose light;
-  // thick ink is darker against a light behind it, thin ink glows
+  // thick ink is darker against a light behind it, thin ink lets light through
   const keep = (1 + FACING * a * (facing - L[2])) * edge * (1 - AGAINST * a * behind * t);
   return { keep, through: clamp01(THROUGH * a * behind * thin) };
 }

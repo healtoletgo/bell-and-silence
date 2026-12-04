@@ -7,7 +7,7 @@
 // The ink buffer, per pixel of one field (section 4 of docs/ink/core.html): F, a value that passes 1 at the ink's edge; and
 // colour, weight, warmth, thickness, each weighted by F. The field fills it by summing drops; a thing drawn as its outline
 // would fill the same buffer, so light, edge, shadow and focus never need to know which.
-import { CUT, coverage, HI, LO, PEAK, SOFT2, shareAt } from './field.ts';
+import { CUT, coverage, HI, LO, PEAK, SOFT2, shareAt, thickness } from './field.ts';
 import {
   AGAINST,
   ambientShadow,
@@ -25,7 +25,7 @@ import {
   shadowShift,
   THROUGH,
 } from './light.ts';
-import type { Palette, Rgb } from './material.ts';
+import type { Colours, Drawn, Rgb } from './material.ts';
 
 /** A drop on the page: its place and radius in CSS px, its colour (its thing's material, warmed and greyed), weight, warmth. */
 export interface PageDrop {
@@ -35,9 +35,9 @@ export interface PageDrop {
   rgb: Rgb;
   weight: number;
   warmth: number;
-  /** its thing's answer to attention, eased: how much it brightens, and its glow in its own hue (0..1) */
+  /** its thing's interaction, eased: how much it brightens, and its halo in its own hue (0..1) */
   bright: number;
-  glow: number;
+  halo: number;
 }
 /** One field to ink: its drops, its depth, and its depth cues. */
 export interface Field {
@@ -47,6 +47,9 @@ export interface Field {
   ink: Rgb;
   /** how much of its depth is a lift (interaction states): the ground is measured from below it */
   lift: number;
+  /** how it is drawn: its material's axes (docs/ink/core.html, section 13), and whether it has a colour of its own */
+  drawn: Drawn;
+  coloured: boolean;
   fade: number;
   soft: number;
 }
@@ -97,7 +100,8 @@ const FS_INK = `#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
-uniform vec3 uHorizon, uGlowC, uEdgeInk; uniform float uGlowA;
+uniform vec3 uHorizon, uLight, uEdgeInk; uniform float uLightA;
+uniform vec4 uDrawn; uniform vec2 uLine; // opacity, translucency, glow, lit; outline, coloured
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
 uniform vec4 uShadow;
 out vec4 o;
@@ -117,10 +121,17 @@ void main(){
   float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
   if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
-  float halo=smoothstep(.12,lo,F);
+  float rim=smoothstep(.12,lo,F);
   if(F<.12 && sa<.002) discard;
-  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), glow=b.w/max(F,1e-4);
-  float cov=smoothstep(lo,hi,F)*min(1.,wt);
+  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), halo=b.w/max(F,1e-4);
+  float full=smoothstep(lo,hi,F)*min(1.,wt);
+  // its outline, about 2 px inside its edge, is always drawn; its fill hides what is behind as much as its opacity
+  // (only near the edge, where the field is thin: inside, where drops overlap, the field is steep but no edge)
+  float line=(1.-smoothstep(1.4,2.6,(F-1.)/max(gF,1e-3)))*(1.-smoothstep(1.6,2.6,F));
+  float cov=full*max(line*uLine.x,uDrawn.x);
+  // the light it gives: its warmth and its material's glow add; a glow is its own hue, or the palette's light if uncoloured
+  float glow=uDrawn.z, give=clamp(warm+glow,0.,1.);
+  vec3 glowC=uLine.y>.5 ? tint(col) : uLight;
   float t=thick(F);
   float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*uTexel.x*uRes.x);
   float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.y*uRes.y);
@@ -132,19 +143,24 @@ void main(){
     if(s.y<0.){ shade+=a; continue; }
     vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
     keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
-    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC*tint(col);
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); th*=uDrawn.y; through+=th; thr+=th*uLight*tint(col);
   }
   keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
+  keep=mix(1.,keep,uDrawn.w); // lit 0: light does not model its form (one tone); all else light does is kept
   vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
   c*=1.-.6*clamp(shade,0.,1.);
-  // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline)
-  c=mix(c, uEdgeInk, ${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)));
+  // a glowing thing's fill is lifted toward its glow; uncoloured ink by Day glows only around it, since its fill lifted
+  // toward the light would look warmed (a meaning), and a glow is the medium
+  c=mix(c, glowC, .6*glow*max(uLine.y,uNight));
+  // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline), or as
+  // much as its material's outline asks, the greater
+  c=mix(c, uEdgeInk, max(${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)), uLine.x*line));
   c=mix(c, uHorizon, uFade);
   float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
-  // around the ink: its warm light, its glow when focused (its own hue), and its shadow
-  float ring=halo*(1.-cov);
-  float ga=ring*clamp(warm*uGlowA*1.2+glow*.55,0.,1.);
-  vec3 gc=mix(col, tint(col), clamp(warm*2.,0.,1.));
+  // around the ink: the light it gives, its halo in interaction (its own hue), and its shadow
+  float ring=rim*(1.-full);
+  float ga=ring*clamp(give*uLightA*1.2+halo*.55,0.,1.);
+  vec3 gc=mix(mix(col, tint(col), clamp(warm*2.,0.,1.)), glowC, glow/max(warm+glow,1e-3));
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
   vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
@@ -186,7 +202,7 @@ interface Gl {
 /** The renderer on one canvas. */
 export interface Renderer {
   /** draw these, far to near, on a canvas of w × h CSS px at dpr */
-  draw(items: readonly Item[], w: number, h: number, dpr: number, p: Palette, night: boolean): void;
+  draw(items: readonly Item[], w: number, h: number, dpr: number, p: Colours, night: boolean): void;
   /** wait until the GPU has finished (a one-pixel read) */
   finish(): void;
   /** for checks: lose the context and have it back */
@@ -276,7 +292,7 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
   U['lGround'] = gl.getUniformLocation(light, 'uGround');
   U['lPass'] = gl.getUniformLocation(light, 'uPass');
-  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uEdgeInk uGlowA uN uL uLs uShadow'.split(
+  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uLight uEdgeInk uLightA uDrawn uLine uN uL uLs uShadow'.split(
     ' ',
   ))
     U[n] = gl.getUniformLocation(ink, n);
@@ -345,7 +361,7 @@ function boxOf(f: Field, margin: number): [number, number, number, number] | nul
   return x0 < x1 ? [x0, y0, x1, y1] : null;
 }
 
-function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette, night: boolean): void {
+function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours, night: boolean): void {
   const { gl } = G;
   fieldSize(G, w, h);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -357,7 +373,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
   gl.bindVertexArray(G.vao);
   const lights = items.flatMap((it) => ('light' in it ? [it.light] : []));
   const farthest = Math.min(...items.flatMap((it) => ('field' in it ? [it.field.depth - it.field.lift] : [])));
-  const glowC: Rgb = [p.light[0] / 255, p.light[1] / 255, p.light[2] / 255];
+  const light: Rgb = [p.light[0] / 255, p.light[1] / 255, p.light[2] / 255];
   for (const it of items) {
     if ('light' in it) {
       const l = it.light;
@@ -435,7 +451,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
             d.weight,
             d.warmth,
             d.bright,
-            d.glow,
+            d.halo,
             0,
           ],
           o,
@@ -469,8 +485,10 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.uniform1f(U['uNight'] ?? null, night ? 1 : 0);
     gl.uniform3f(U['uHorizon'] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
     gl.uniform3f(U['uEdgeInk'] ?? null, f.ink[0] / 255, f.ink[1] / 255, f.ink[2] / 255);
-    gl.uniform3f(U['uGlowC'] ?? null, glowC[0], glowC[1], glowC[2]);
-    gl.uniform1f(U['uGlowA'] ?? null, p.lightA);
+    gl.uniform3f(U['uLight'] ?? null, light[0], light[1], light[2]);
+    gl.uniform1f(U['uLightA'] ?? null, p.lightA);
+    gl.uniform4f(U['uDrawn'] ?? null, f.drawn.opacity, f.drawn.translucency, f.drawn.glow, f.drawn.lit);
+    gl.uniform2f(U['uLine'] ?? null, f.drawn.outline, f.coloured ? 1 : 0);
     const reach = lightsFor(lights, box);
     const L = new Float32Array(LIGHTS * 4);
     const Ls = new Float32Array(LIGHTS * 2);
@@ -536,7 +554,7 @@ function drawCanvas(
   w: number,
   h: number,
   dpr: number,
-  p: Palette,
+  p: Colours,
 ): void {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
@@ -570,12 +588,17 @@ function drawCanvas(
           b += v * d.rgb[2];
           wt += v * d.weight;
         }
-        const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 });
+        // its outline: a band of thin ink at its edge, in the field's ink (cruder than the WebGL2 path's 2 px line)
+        const line = it.field.drawn.outline * (1 - Math.min(1, Math.max(0, (thickness(F) - 0.08) / 0.2)));
+        const a =
+          coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 }) * Math.max(it.field.drawn.opacity, line);
         if (a <= 0) continue;
         const j = (gy * nx + gx) * 4;
-        px[j] = r / F + (p.ground[0] - r / F) * it.field.fade;
-        px[j + 1] = gg / F + (p.ground[1] - gg / F) * it.field.fade;
-        px[j + 2] = b / F + (p.ground[2] - b / F) * it.field.fade;
+        const ink = it.field.ink;
+        [r / F, gg / F, b / F].forEach((v, k) => {
+          const c = v + ((ink[k] ?? 0) - v) * line;
+          px[j + k] = c + ((p.ground[k] ?? 0) - c) * it.field.fade;
+        });
         px[j + 3] = 255 * a;
       }
     og.putImageData(img, 0, 0);

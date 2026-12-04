@@ -8,7 +8,16 @@ import type { Frame } from './frame.ts';
 import { type Field, type Item, type PageDrop, renderer } from './gl.ts';
 import { onInk, pick, type Target } from './hit.ts';
 import type { Light } from './light.ts';
-import { dropColour, type Material, materials, paletteOf, surfaceOf } from './material.ts';
+import {
+  coloursOf,
+  drawnOf,
+  dropColour,
+  type Material,
+  type Palette,
+  palettes,
+  saysDrawn,
+  surfaceOf,
+} from './material.ts';
 import { fitName } from './name.ts';
 import { boxOf, inFrame, measure, PAGE, type Place, partFrame, type Xf } from './places.ts';
 import { cue, liftScale, NO_ZOOM, project, scaleAt, type Zoom } from './space.ts';
@@ -24,7 +33,7 @@ export interface ThingSpec {
   depth?: number;
   /** grown from its whole: then it runs into it */
   grown?: boolean;
-  /** its own material; the scene's when left out */
+  /** its material: its colour and how it is drawn (plain ink when left out); a grown part may carry only a colour */
   material?: Material;
   /** its drops, in its own frame */
   drops?: OrFrame<Drop[]>;
@@ -38,7 +47,7 @@ export interface Thing {
 }
 
 export interface Inputs {
-  material?: Material;
+  palette?: Palette;
   night?: boolean;
   still?: boolean;
   text?: number;
@@ -123,7 +132,7 @@ export function scene(
 ): Scene {
   let cv = canvas;
   const clock = o.clock ?? (() => performance.now());
-  const inputs: Required<Inputs> = { material: materials.gilded, night: false, still: false, text: 1 };
+  const inputs: Required<Inputs> = { palette: palettes.gilded, night: false, still: false, text: 1 };
   const things: Live[] = [];
   const sat: Sat[] = [];
   let order = 0;
@@ -133,6 +142,7 @@ export function scene(
   let counts = { drops: 0, fields: 0, lights: 0 };
   let downOn: Live | null = null;
   let hovered: Live | null = null;
+  const warned = new WeakSet<Live>();
   const live = o.live ?? true;
 
   const onBack = (): void => {
@@ -168,7 +178,7 @@ export function scene(
       still: inputs.still,
       text: inputs.text,
       number: o.number ?? 0,
-      material: inputs.material,
+      palette: inputs.palette,
     };
   };
   const zoomOf = (f: Frame): Zoom => {
@@ -221,9 +231,17 @@ export function scene(
     const items: Item[] = [];
     for (const th of things) {
       if (!th.page.length) continue;
-      const mat = th.spec.material ?? f.material;
-      const pal = paletteOf(mat, f.night);
-      const surface = surfaceOf(mat, f.night);
+      const mat = th.spec.material ?? {};
+      const pal = coloursOf(f.palette, f.night);
+      const surface = surfaceOf(mat, pal);
+      const mixed = (mat.colour === undefined) !== (th.root.spec.material?.colour === undefined);
+      if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
+        warned.add(th);
+        // biome-ignore lint/suspicious/noConsole: the one place a page is told it said something the core will not draw
+        console.warn(
+          'ink: a grown part is drawn as its whole is (and glows as its whole does); only its colour is its own',
+        );
+      }
       let fl = fields.get(th.root);
       if (!fl) {
         const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
@@ -231,6 +249,8 @@ export function scene(
           drops: [],
           depth: th.root.depth,
           lift: effectOf(th.root.now).lift,
+          drawn: drawnOf(th.root.spec.material ?? {}),
+          coloured: th.root.spec.material?.colour !== undefined,
           ink: pal.ink,
           fade: c.fade,
           soft: c.soft,
@@ -238,7 +258,7 @@ export function scene(
         fields.set(th.root, fl);
         items.push({ field: fl });
       }
-      const { bright, glow } = effectOf(th.now);
+      const { bright, halo } = effectOf(th.now);
       for (const d of th.page)
         fl.drops.push({
           x: d.x,
@@ -248,7 +268,7 @@ export function scene(
           weight: d.weight,
           warmth: d.warmth,
           bright,
-          glow,
+          halo,
         } satisfies PageDrop);
     }
     for (const th of things) {
@@ -320,7 +340,7 @@ export function scene(
     const busy = ease(dt);
     const { items } = layout(f);
     const dpr = fixed?.dpr ?? Math.min(o.maxDpr ?? 3, window.devicePixelRatio || 1);
-    R.draw(items, f.w, f.h, dpr, paletteOf(f.material, f.night), f.night);
+    R.draw(items, f.w, f.h, dpr, coloursOf(f.palette, f.night), f.night);
     return placeAll(f, dt) || busy;
   }
 

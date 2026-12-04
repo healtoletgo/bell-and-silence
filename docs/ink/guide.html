@@ -537,7 +537,7 @@ var Ink = (() => {
     breath: () => breath,
     budget: () => budget,
     change: () => change,
-    coloured: () => coloured,
+    coloursOf: () => coloursOf,
     confirm: () => confirm,
     cosEase: () => cosEase,
     coverage: () => coverage,
@@ -557,13 +557,13 @@ var Ink = (() => {
     given: () => given,
     grey: () => grey,
     hash01: () => hash01,
+    hex: () => hex,
     join: () => join,
     lay: () => lay,
     lean: () => lean,
     lengthOf: () => lengthOf,
     lock: () => lock,
     loseContext: () => loseContext,
-    materials: () => materials,
     measure: () => measure,
     mix: () => mix,
     move: () => move,
@@ -571,7 +571,7 @@ var Ink = (() => {
     onInk: () => onInk,
     onTriangles: () => onTriangles,
     oscillate: () => oscillate,
-    paletteOf: () => paletteOf,
+    palettes: () => palettes,
     pointAlong: () => pointAlong,
     project: () => project,
     radiusOf: () => radiusOf,
@@ -586,6 +586,7 @@ var Ink = (() => {
     split: () => split,
     spring: () => spring,
     stroke: () => stroke,
+    styles: () => styles,
     surfaceOf: () => surfaceOf,
     swell: () => swell,
     textSetting: () => textSetting,
@@ -735,7 +736,8 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUv=p; gl_Position=
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
-uniform vec3 uHorizon, uGlowC, uEdgeInk; uniform float uGlowA;
+uniform vec3 uHorizon, uLight, uEdgeInk; uniform float uLightA;
+uniform vec4 uDrawn; uniform vec2 uLine; // opacity, translucency, glow, lit; outline, coloured
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
 uniform vec4 uShadow;
 out vec4 o;
@@ -755,10 +757,17 @@ void main(){
   float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
   if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
-  float halo=smoothstep(.12,lo,F);
+  float rim=smoothstep(.12,lo,F);
   if(F<.12 && sa<.002) discard;
-  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), glow=b.w/max(F,1e-4);
-  float cov=smoothstep(lo,hi,F)*min(1.,wt);
+  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), halo=b.w/max(F,1e-4);
+  float full=smoothstep(lo,hi,F)*min(1.,wt);
+  // its outline, about 2 px inside its edge, is always drawn; its fill hides what is behind as much as its opacity
+  // (only near the edge, where the field is thin: inside, where drops overlap, the field is steep but no edge)
+  float line=(1.-smoothstep(1.4,2.6,(F-1.)/max(gF,1e-3)))*(1.-smoothstep(1.6,2.6,F));
+  float cov=full*max(line*uLine.x,uDrawn.x);
+  // the light it gives: its warmth and its material's glow add; a glow is its own hue, or the palette's light if uncoloured
+  float glow=uDrawn.z, give=clamp(warm+glow,0.,1.);
+  vec3 glowC=uLine.y>.5 ? tint(col) : uLight;
   float t=thick(F);
   float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*uTexel.x*uRes.x);
   float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.y*uRes.y);
@@ -770,19 +779,24 @@ void main(){
     if(s.y<0.){ shade+=a; continue; }
     vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
     keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
-    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC*tint(col);
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); th*=uDrawn.y; through+=th; thr+=th*uLight*tint(col);
   }
   keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
+  keep=mix(1.,keep,uDrawn.w); // lit 0: light does not model its form (one tone); all else light does is kept
   vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
   c*=1.-.6*clamp(shade,0.,1.);
-  // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline)
-  c=mix(c, uEdgeInk, ${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)));
+  // a glowing thing's fill is lifted toward its glow; uncoloured ink by Day glows only around it, since its fill lifted
+  // toward the light would look warmed (a meaning), and a glow is the medium
+  c=mix(c, glowC, .6*glow*max(uLine.y,uNight));
+  // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline), or as
+  // much as its material's outline asks, the greater
+  c=mix(c, uEdgeInk, max(${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)), uLine.x*line));
   c=mix(c, uHorizon, uFade);
   float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
-  // around the ink: its warm light, its glow when focused (its own hue), and its shadow
-  float ring=halo*(1.-cov);
-  float ga=ring*clamp(warm*uGlowA*1.2+glow*.55,0.,1.);
-  vec3 gc=mix(col, tint(col), clamp(warm*2.,0.,1.));
+  // around the ink: the light it gives, its halo in interaction (its own hue), and its shadow
+  float ring=rim*(1.-full);
+  float ga=ring*clamp(give*uLightA*1.2+halo*.55,0.,1.);
+  vec3 gc=mix(mix(col, tint(col), clamp(warm*2.,0.,1.)), glowC, glow/max(warm+glow,1e-3));
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
   vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
@@ -883,7 +897,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       U[`${k}Res`] = gl.getUniformLocation(p, "uRes");
     U["lGround"] = gl.getUniformLocation(light, "uGround");
     U["lPass"] = gl.getUniformLocation(light, "uPass");
-    for (const n of "uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uEdgeInk uGlowA uN uL uLs uShadow".split(
+    for (const n of "uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uLight uEdgeInk uLightA uDrawn uLine uN uL uLs uShadow".split(
       " "
     ))
       U[n] = gl.getUniformLocation(ink, n);
@@ -959,7 +973,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.bindVertexArray(G.vao);
     const lights = items.flatMap((it) => "light" in it ? [it.light] : []);
     const farthest = Math.min(...items.flatMap((it) => "field" in it ? [it.field.depth - it.field.lift] : []));
-    const glowC = [p.light[0] / 255, p.light[1] / 255, p.light[2] / 255];
+    const light = [p.light[0] / 255, p.light[1] / 255, p.light[2] / 255];
     for (const it of items) {
       if ("light" in it) {
         const l = it.light;
@@ -1032,7 +1046,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
               d.weight,
               d.warmth,
               d.bright,
-              d.glow,
+              d.halo,
               0
             ],
             o
@@ -1065,8 +1079,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.uniform1f(U["uNight"] ?? null, night ? 1 : 0);
       gl.uniform3f(U["uHorizon"] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
       gl.uniform3f(U["uEdgeInk"] ?? null, f.ink[0] / 255, f.ink[1] / 255, f.ink[2] / 255);
-      gl.uniform3f(U["uGlowC"] ?? null, glowC[0], glowC[1], glowC[2]);
-      gl.uniform1f(U["uGlowA"] ?? null, p.lightA);
+      gl.uniform3f(U["uLight"] ?? null, light[0], light[1], light[2]);
+      gl.uniform1f(U["uLightA"] ?? null, p.lightA);
+      gl.uniform4f(U["uDrawn"] ?? null, f.drawn.opacity, f.drawn.translucency, f.drawn.glow, f.drawn.lit);
+      gl.uniform2f(U["uLine"] ?? null, f.drawn.outline, f.coloured ? 1 : 0);
       const reach = lightsFor(lights, box);
       const L = new Float32Array(LIGHTS * 4);
       const Ls = new Float32Array(LIGHTS * 2);
@@ -1139,12 +1155,15 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             b += v * d.rgb[2];
             wt += v * d.weight;
           }
-          const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 });
+          const line = it.field.drawn.outline * (1 - Math.min(1, Math.max(0, (thickness(F) - 0.08) / 0.2)));
+          const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 }) * Math.max(it.field.drawn.opacity, line);
           if (a <= 0) continue;
           const j = (gy * nx + gx) * 4;
-          px[j] = r / F + (p.ground[0] - r / F) * it.field.fade;
-          px[j + 1] = gg / F + (p.ground[1] - gg / F) * it.field.fade;
-          px[j + 2] = b / F + (p.ground[2] - b / F) * it.field.fade;
+          const ink = it.field.ink;
+          [r / F, gg / F, b / F].forEach((v, k) => {
+            const c = v + ((ink[k] ?? 0) - v) * line;
+            px[j + k] = c + ((p.ground[k] ?? 0) - c) * it.field.fade;
+          });
           px[j + 3] = 255 * a;
         }
       og.putImageData(img, 0, 0);
@@ -1197,42 +1216,56 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     shadeA,
     add
   });
-  var material = (name, day, night) => ({
+  var palette = (name, day, night) => ({
     name,
     day: pal(day, false),
     night: pal(night, true)
   });
-  var materials = {
-    gilded: material(
+  var palettes = {
+    gilded: palette(
       "Gilded glow",
       ["#fbf9f4", "#2b3527", "#bf861a", "#efc65a", "#6d7364", "#2b3527", 0.55, 0.22],
       ["#1d241b", "#f3eee4", "#f2c45e", "#fbe3a4", "#a9b09d", "#050704", 0.5, 0.8]
     ),
-    water: material(
+    water: palette(
       "Ink in water",
       ["#f4f5f2", "#1d2530", "#1d5596", "#7fb6e6", "#6e7780", "#1d2530", 0.5, 0.22],
       ["#0f151c", "#e2e8ee", "#9ccbfa", "#d0e8ff", "#8b96a1", "#010203", 0.45, 0.8]
     ),
-    ember: material(
+    ember: palette(
       "Ember",
       ["#f8f2ec", "#2a2320", "#c0431a", "#f2944f", "#776c66", "#2a2320", 0.5, 0.22],
       ["#17110e", "#f0e5db", "#ff8b4a", "#ffc28c", "#a29286", "#030201", 0.5, 0.8]
     ),
-    frost: material(
+    frost: palette(
       "Frost",
       ["#f2f6f7", "#22303a", "#1b76a0", "#86cfe9", "#6a7880", "#22303a", 0.5, 0.22],
       ["#0e181d", "#e4eef2", "#b6ebfd", "#e2f8ff", "#8ea0a8", "#010304", 0.42, 0.8]
     )
   };
-  var paletteOf = (m, night) => night ? m.night : m.day;
+  var coloursOf = (p, night) => night ? p.night : p.day;
   var mixRgb = (a, b, t) => [
     a[0] + (b[0] - a[0]) * t,
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t
   ];
-  var surfaceOf = (m, night) => m.colour ?? paletteOf(m, night).ink;
-  var dropColour = (surface, p, warmth, grey2) => mixRgb(mixRgb(surface, p.gold, warmth), p.lost, grey2);
-  var coloured = (m, colour) => ({ ...m, colour: hex(colour) });
+  var surfaceOf = (m, c) => m.colour ?? c.ink;
+  var dropColour = (surface, c, warmth, grey2) => mixRgb(mixRgb(surface, c.gold, warmth), c.lost, grey2);
+  var drawnOf = (m) => ({
+    opacity: m.opacity ?? 1,
+    outline: m.outline ?? 0,
+    translucency: m.translucency ?? 1,
+    glow: m.glow ?? 0,
+    lit: m.lit ?? 1
+  });
+  var saysDrawn = (m) => m.opacity !== void 0 || m.outline !== void 0 || m.translucency !== void 0 || m.glow !== void 0 || m.lit !== void 0;
+  var styles = {
+    plain: {},
+    silhouette: { lit: 0 },
+    outline: { opacity: 0, outline: 1 },
+    transparent: { opacity: 0.35, outline: 1 },
+    glow: { glow: 1 }
+  };
 
   // src/ink/size.ts
   var MARGIN = 0.08;
@@ -1448,7 +1481,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   var interactionOf = (x) => Math.max(0.5 * x.hover, x.focus, x.press);
   function effectOf(x) {
     const a = interactionOf(x);
-    return { lift: 0.25 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), glow: a };
+    return { lift: 0.25 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), halo: a };
   }
   var RATE = 14;
   function approach(x, want, dt, still) {
@@ -1477,7 +1510,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function scene(canvas, o = {}) {
     let cv = canvas;
     const clock = o.clock ?? (() => performance.now());
-    const inputs = { material: materials.gilded, night: false, still: false, text: 1 };
+    const inputs = { palette: palettes.gilded, night: false, still: false, text: 1 };
     const things = [];
     const sat = [];
     let order = 0;
@@ -1487,6 +1520,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     let counts = { drops: 0, fields: 0, lights: 0 };
     let downOn = null;
     let hovered = null;
+    const warned = /* @__PURE__ */ new WeakSet();
     const live = o.live ?? true;
     const onBack = () => {
       dirty = true;
@@ -1519,7 +1553,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         still: inputs.still,
         text: inputs.text,
         number: o.number ?? 0,
-        material: inputs.material
+        palette: inputs.palette
       };
     };
     const zoomOf = (f) => {
@@ -1567,9 +1601,16 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const items = [];
       for (const th of things) {
         if (!th.page.length) continue;
-        const mat = th.spec.material ?? f.material;
-        const pal2 = paletteOf(mat, f.night);
-        const surface = surfaceOf(mat, f.night);
+        const mat = th.spec.material ?? {};
+        const pal2 = coloursOf(f.palette, f.night);
+        const surface = surfaceOf(mat, pal2);
+        const mixed = mat.colour === void 0 !== (th.root.spec.material?.colour === void 0);
+        if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
+          warned.add(th);
+          console.warn(
+            "ink: a grown part is drawn as its whole is (and glows as its whole does); only its colour is its own"
+          );
+        }
         let fl = fields.get(th.root);
         if (!fl) {
           const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
@@ -1577,6 +1618,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             drops: [],
             depth: th.root.depth,
             lift: effectOf(th.root.now).lift,
+            drawn: drawnOf(th.root.spec.material ?? {}),
+            coloured: th.root.spec.material?.colour !== void 0,
             ink: pal2.ink,
             fade: c.fade,
             soft: c.soft
@@ -1584,7 +1627,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           fields.set(th.root, fl);
           items.push({ field: fl });
         }
-        const { bright, glow } = effectOf(th.now);
+        const { bright, halo } = effectOf(th.now);
         for (const d of th.page)
           fl.drops.push({
             x: d.x,
@@ -1594,7 +1637,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             weight: d.weight,
             warmth: d.warmth,
             bright,
-            glow
+            halo
           });
       }
       for (const th of things) {
@@ -1661,7 +1704,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const busy = ease2(dt);
       const { items } = layout(f);
       const dpr = fixed?.dpr ?? Math.min(o.maxDpr ?? 3, window.devicePixelRatio || 1);
-      R.draw(items, f.w, f.h, dpr, paletteOf(f.material, f.night), f.night);
+      R.draw(items, f.w, f.h, dpr, coloursOf(f.palette, f.night), f.night);
       return placeAll(f, dt) || busy;
     }
     const me = {
@@ -2153,7 +2196,7 @@ function say() {
   if (held === null) requestAnimationFrame(say);
 }
 requestAnimationFrame(say);
-const apply = () => s.set({ material: Ink.materials[page.mat], night: isNight(), still: page.reduced });
+const apply = () => s.set({ palette: Ink.palettes[page.mat], night: isNight(), still: page.reduced });
 darkMQ.addEventListener('change', apply);
 apply();
 
