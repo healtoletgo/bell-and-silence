@@ -81,5 +81,10 @@ export const shadowShift = (L: readonly [number, number, number], gap: number): 
   const k = Math.min(28, (5 + 3 * gap) / h);
   return [-L[0] * k, -L[1] * k];
 };
+/**
+ * The gap a shadow falls across is ink's depth above what lies behind it. The page's ground lies this far behind the
+ * farthest ink of a scene, so ink that is lifted casts its shadow farther.
+ */
+export const GROUND_GAP = 3;
 /** The shadow: less light on what is behind, by nearer ink's coverage there, never darker than its share. */
 export const SHADOW = 0.16;

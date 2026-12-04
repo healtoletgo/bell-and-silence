@@ -13,7 +13,8 @@ import { noise } from '../src/ink/number.ts';
 import { measure, PAGE, partFrame } from '../src/ink/places.ts';
 import { emit, join, lock, move, split } from '../src/ink/primitives.ts';
 import { budget, detail } from '../src/ink/size.ts';
-import { cue, project, scaleAt, type Zoom } from '../src/ink/space.ts';
+import { cue, liftScale, project, scaleAt, type Zoom } from '../src/ink/space.ts';
+import { approach, effectOf, interactionOf, RATE, REST, type States } from '../src/ink/states.ts';
 import { spring } from '../src/ink/time.ts';
 import { bloom, divide, gather, lay, lean, soak, swell, turn } from '../src/ink/verbs.ts';
 
@@ -359,4 +360,45 @@ test('a shadow falls away from the light, farther as the gap of depth grows, and
   const [x3] = shadowShift(L, 3);
   assert.ok(x1 < 0 && x3 < x1, 'away from the light, and farther with the gap');
   assert.ok(shadowShift([1, 0, 0], 100)[0] >= -28, 'capped');
+});
+
+test('answers: attention (hover, focus, press) in light, selected in place, and the two combine', () => {
+  const at = (o: Partial<States>) => effectOf({ ...REST, ...o });
+  const rest = at({});
+  const hover = at({ hover: 1 });
+  const focus = at({ focus: 1 });
+  const selected = at({ selected: 1 });
+  const both = at({ selected: 1, hover: 1 });
+  const press = at({ press: 1 });
+  assert.deepEqual(rest, { lift: 0, bright: 0, glow: 0 }, 'at rest nothing changes');
+  assert.ok(near(hover.glow * 2, focus.glow) && near(hover.lift * 2, focus.lift), 'hover is focus at half strength');
+  assert.equal(selected.glow, 0, 'selected does not glow: it is held nearer');
+  assert.ok(selected.lift > focus.lift, 'selected is held nearer than focus lifts');
+  assert.ok(
+    both.lift > selected.lift && both.glow === hover.glow,
+    'hover on a selected thing: nearer still, and glowing',
+  );
+  assert.ok(press.bright > focus.bright && press.bright <= 1, 'press is the brightest');
+  const all = [rest, hover, focus, selected, both, press].map((x) => JSON.stringify(x));
+  assert.equal(new Set(all).size, 6, 'the six states differ');
+  assert.equal(interactionOf({ hover: 1, focus: 1, press: 0 }), 1, 'sources take the strongest, not a sum');
+  assert.ok(liftScale(1) > 1 && liftScale(0) === 1, 'held nearer is drawn a little larger at rest');
+});
+
+test('answers ease at one rate toward their value; with reduced motion they jump', () => {
+  let x = 0;
+  const seen: number[] = [];
+  for (let i = 0; i < 60; i++) {
+    x = approach(x, 1, 1 / 60, false);
+    seen.push(x);
+  }
+  assert.ok(
+    seen.every((v, i) => i === 0 || v >= (seen[i - 1] ?? 0)),
+    'never turns back',
+  );
+  assert.ok(seen[0] !== undefined && seen[0] > 0 && seen[0] < 0.5, 'eases, not a jump');
+  assert.equal(seen.at(-1), 1, 'arrives');
+  assert.ok(near(approach(0, 1, 1 / 60, false), RATE / 60), `at ${RATE} per second`);
+  assert.equal(approach(0, 1, 1 / 60, true), 1, 'still: straight to its value');
+  assert.equal(approach(0.3, 0, 0, false), 0, 'a frame drawn at one time is at its value');
 });

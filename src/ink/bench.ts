@@ -1,6 +1,8 @@
 // An honest stopwatch, for development (ink and light, One space: about the costs). Frames are timed as issued, then again
 // waiting each time until the GPU has finished (a one-pixel read), less the read's own cost. Off the scene's face.
-import { devOf, type Scene } from './scene.ts';
+
+import { devOf, type Scene, type Thing } from './scene.ts';
+import type { Interaction } from './states.ts';
 
 export interface BenchResult {
   /** ms a frame to issue its work (the CPU's share) */
@@ -60,7 +62,10 @@ export function bench(
 /** For checks: lose the scene's context; it comes back by itself. */
 export const loseContext = (s: Scene): boolean => devOf(s)?.lose() ?? false;
 
-/** For checks: draw one frame now, at a time on the scene's clock. */
-export function drawAt(s: Scene, t: number): void {
-  devOf(s)?.frame(t);
+/**
+ * For checks: draw one frame now, at a time on the scene's clock; states pins given things' interaction (hover, focus,
+ * press) at those values from now on. Selection is the button's own ARIA state: a check sets it there.
+ */
+export function drawAt(s: Scene, t: number, o: { states?: ReadonlyMap<Thing, Partial<Interaction>> } = {}): void {
+  devOf(s)?.frame(t, o.states);
 }

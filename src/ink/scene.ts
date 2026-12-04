@@ -2,6 +2,7 @@
 // on its whole (the scene is the root whole) and goes wherever its whole goes; its drops are in its own frame. Drops run
 // together only within a thing and the parts grown from it. Depth is a thing's: nearer larger, any real number.
 // Page elements sit on things by one call; a button sitting on a thing is its press and its text its name.
+
 import type { Drop } from './drops.ts';
 import type { Frame } from './frame.ts';
 import { type Field, type Item, type PageDrop, renderer } from './gl.ts';
@@ -10,7 +11,8 @@ import type { Light } from './light.ts';
 import { dropColour, type Material, materials, paletteOf } from './material.ts';
 import { fitName } from './name.ts';
 import { boxOf, inFrame, measure, PAGE, type Place, partFrame, type Xf } from './places.ts';
-import { cue, NO_ZOOM, project, scaleAt, type Zoom } from './space.ts';
+import { cue, liftScale, NO_ZOOM, project, scaleAt, type Zoom } from './space.ts';
+import { approach, effectOf, type Interaction, REST, type States } from './states.ts';
 
 type OrFrame<T> = T | ((f: Frame) => T);
 export interface ThingSpec {
@@ -68,9 +70,9 @@ interface Live {
   page: Drop[];
   root: Live;
   size: number;
-  focus: number;
-  press: number;
-  want: { focus: number; press: number };
+  /** its interaction states now, eased, and what they ease toward */
+  now: States;
+  want: States;
 }
 interface Sat {
   el: HTMLElement;
@@ -100,7 +102,7 @@ function loop(now: number): void {
 
 /** Internals the bench uses; not on the scene's face. */
 export interface Dev {
-  frame(t: number): void;
+  frame(t: number, states?: ReadonlyMap<Thing, Partial<Interaction>>): void;
   finish(): void;
   size(w: number, h: number, dpr: number): void;
   restore(): void;
@@ -130,6 +132,7 @@ export function scene(
   let dirty = true;
   let counts = { drops: 0, fields: 0, lights: 0 };
   let downOn: Live | null = null;
+  let hovered: Live | null = null;
   const live = o.live ?? true;
 
   const onBack = (): void => {
@@ -190,15 +193,16 @@ export function scene(
       th.local = value(s.drops, f) ?? [];
       const w0 = s.whole;
       const whole = w0 ? things.find((x) => x.spec === w0.spec) : undefined;
-      const lift = f.still ? 1 : 1 + 0.035 * Math.max(th.focus, th.press);
+      // its lift: a depth offset, drawn at rest a little larger (the lift's own cue)
+      const { lift } = effectOf(th.now);
       if (whole) {
-        th.xf = partFrame(whole.xf, s.at ? measure(whole.local, s.at, whole.spec.tris) : [0, 0], lift);
-        th.depth = s.grown ? whole.depth : (s.depth ?? whole.depth);
+        th.xf = partFrame(whole.xf, s.at ? measure(whole.local, s.at, whole.spec.tris) : [0, 0], liftScale(lift));
+        th.depth = s.grown ? whole.depth : (s.depth ?? whole.depth) + lift;
         th.root = s.grown ? whole.root : th;
       } else {
         const at = s.at && 'box' in s.at ? s.at.box : [0, 0];
-        th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], lift);
-        th.depth = s.depth ?? 0;
+        th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], liftScale(lift));
+        th.depth = (s.depth ?? 0) + lift;
         th.root = th;
       }
     }
@@ -221,13 +225,11 @@ export function scene(
       let fl = fields.get(th.root);
       if (!fl) {
         const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
-        fl = { drops: [], depth: th.root.depth, brighten: 0, glow: 0, fade: c.fade, soft: c.soft };
+        fl = { drops: [], depth: th.root.depth, lift: effectOf(th.root.now).lift, fade: c.fade, soft: c.soft };
         fields.set(th.root, fl);
         items.push({ field: fl });
       }
-      const answer = Math.max(th.focus, th.press);
-      fl.brighten = Math.max(fl.brighten, answer * (0.6 + 0.4 * th.press));
-      fl.glow = Math.max(fl.glow, f.still ? 0 : answer);
+      const { bright, glow } = effectOf(th.now);
       for (const d of th.page)
         fl.drops.push({
           x: d.x,
@@ -236,6 +238,8 @@ export function scene(
           rgb: dropColour(pal, d.warmth, d.grey),
           weight: d.weight,
           warmth: d.warmth,
+          bright,
+          glow,
         } satisfies PageDrop);
     }
     for (const th of things) {
@@ -294,13 +298,9 @@ export function scene(
   function ease(dt: number): boolean {
     let busy = false;
     for (const th of things)
-      for (const k of ['focus', 'press'] as const) {
-        const d = th.want[k] - th[k];
-        if (Math.abs(d) < 0.003) th[k] = th.want[k];
-        else {
-          th[k] += d * (dt <= 0 ? 1 : Math.min(1, dt * 14));
-          busy = true;
-        }
+      for (const k of ['hover', 'focus', 'press', 'selected'] as const) {
+        th.now[k] = approach(th.now[k], th.want[k], dt, inputs.still);
+        if (th.now[k] !== th.want[k]) busy = true;
       }
     return busy;
   }
@@ -349,10 +349,21 @@ export function scene(
       const r = c.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top];
     };
+    // hover: a pointer that can hover (not touch) over a thing's drawn ink
+    const hoverOn = (th: Live | null): void => {
+      if (th === hovered) return;
+      if (hovered) hovered.want.hover = 0;
+      if (th) th.want.hover = 1;
+      hovered = th;
+      c.style.cursor = th ? 'pointer' : '';
+      wake();
+    };
     c.addEventListener('pointermove', (e) => {
       const [x, y] = at(e);
-      c.style.cursor = pick(targets(), x, y, 6) ? 'pointer' : '';
+      hoverOn(e.pointerType === 'touch' ? null : pick(targets(), x, y, 6));
     });
+    c.addEventListener('pointerleave', () => hoverOn(null));
+    c.addEventListener('pointercancel', () => hoverOn(null));
     c.addEventListener('pointerdown', (e) => {
       const [x, y] = at(e);
       downOn = pick(targets(), x, y, 6);
@@ -393,9 +404,8 @@ export function scene(
         page: [],
         root: undefined as unknown as Live,
         size: 0,
-        focus: 0,
-        press: 0,
-        want: { focus: 0, press: 0 },
+        now: { ...REST },
+        want: { ...REST },
       };
       th.root = th;
       things.push(th);
@@ -432,9 +442,22 @@ export function scene(
       el.style.fontSize = keep;
       if (button) {
         el.style.pointerEvents = 'none'; // the press comes through the drawn ink, or the keyboard
+        // focus as :focus-visible shows it, so a pointer's press does not leave the thing answering
         el.addEventListener('focus', () => {
-          th.want.focus = 1;
+          th.want.focus = el.matches(':focus-visible') ? 1 : 0;
           wake();
+        });
+        // selected is the button's own ARIA state, which the page keeps for screen readers: ARIA says it with one word
+        // per role (aria-pressed on a toggle button, aria-selected on a tab or option, aria-checked on a radio or switch)
+        const ARIA = ['aria-pressed', 'aria-selected', 'aria-checked'];
+        const readSelected = (): void => {
+          th.want.selected = ARIA.some((k) => el.getAttribute(k) === 'true') ? 1 : 0;
+          wake();
+        };
+        readSelected();
+        new MutationObserver(readSelected).observe(el, {
+          attributes: true,
+          attributeFilter: ARIA,
         });
         el.addEventListener('blur', () => {
           th.want.focus = 0;
@@ -488,7 +511,11 @@ export function scene(
     },
   };
   devs.set(s, {
-    frame: (t) => {
+    frame: (t, states) => {
+      for (const [thing, a] of states ?? []) {
+        const th = find(thing);
+        if (th) Object.assign(th.want, a);
+      }
       render(t, 0);
     },
     finish: () => R.finish(),

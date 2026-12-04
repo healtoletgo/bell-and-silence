@@ -25,6 +25,14 @@
   --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
 }
 * { box-sizing: border-box; }
+.states { margin-top: 14px; }
+.srow { position: relative; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+.srow canvas { display: block; width: 100%; height: 132px; touch-action: manipulation; }
+.srow .cap { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; font-size: 12px; line-height: 1.3; padding: 0 4px 10px; }
+.srow .tag { position: absolute; left: 10px; top: 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.sbtn { background: none; border: 0; padding: 0 2px; font: inherit; color: var(--on); cursor: pointer; }
+.sbtn:focus-visible { outline: none; }
+
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--f-body); overflow-x: clip; }
 main { max-width: 64rem; margin: 0 auto; padding: 40px 16px 120px; }
@@ -67,7 +75,7 @@ th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.0
     <li><b>Things sit on wholes.</b> A thing is placed at a place on its whole (the scene is the root whole), its drops are in its own frame, and it goes wherever its whole goes. Drops run together only within a thing and the parts grown from it.</li>
     <li><b>One space.</b> Depth is any number, nearer larger, and belongs to a thing, never to a drop. Nearer passes in front; depth only orders and fades. The camera's one move is a zoom toward a thing. The page holds the scene; the scene lends places; a page element sits at a place and moves in the same frame as the drawing.</li>
     <li><b>Every light falls on nearer ink.</b> The side toward a light is lighter, the side away darker, edges stay dark; thin ink glows by its thickness when a light is behind it, and nothing behind is seen through it. Nearer ink takes light from what is behind it, as a soft shadow. All of it is less light, never shade, and all of it changes smoothly with each light's place. Shade stays light with a negative sign, meaning unreachable.</li>
-    <li><b>Presses are buttons; text is text.</b> A page element sits on a thing by one call. A button sitting on a thing is its press and its text is its name: tested against what is drawn, answered in the thing's own ink (it lifts, brightens and glows), never by an outline, and named only above 11 px times the text setting.</li>
+    <li><b>Presses are buttons; text is text.</b> A page element sits on a thing by one call. A button sitting on a thing is its press and its text is its name: tested against what is drawn, its <a href="#states">interaction states</a> shown in the thing's own ink, never by an outline, and named only above 11 px times the text setting.</li>
     <li><b>Detail follows size.</b> The size rule reads each kind's list, which the ladder orders; under a cost budget the far rungs give way first and an indicator's steps last. Whether a thing is an indicator is said to the budget per thing, not per step.</li>
     <li><b>Honest cost, and a lost context comes back.</b> A bench, kept off the scene's face, times frames until the GPU has finished them. A lost WebGL context is rebuilt from what the core keeps.</li>
     <li><b>Time, the number, Day or Night, reduced motion and the text setting are inputs.</b> The scene takes its clock and its number (two joined devices share both); the rest the page sets, and every frame carries them. The core never reads a media query.</li>
@@ -139,7 +147,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
   <p>Every light falls on nearer ink, within its radius and fading to nothing at it. Ink is lit by its own field's slope: the side toward a light lighter, the side away darker, the rim dark. When a light is farther than the ink (behind it), thin ink glows by its thickness, tinted by that light, and what lies behind never shows through. Nearer ink takes light from what is behind it: a soft shadow, always darker than the lit ink. The dark side, the dark rim and the shadow are all less light; none of them is shade. Every answer changes smoothly with each light's place: there is no switch between lit from the front and lit from behind. A light also shows where it is, edgeless, added by Night and laid over by Day. Shade is a light with a negative sign and means one thing, unreachable. Cost is real: each light is a loop in the inking pass, so lights are under the size rule's budget like any detail, and a part (the natural world) may narrow a scene to one sun or moon.</p>
 
   <h3>Page elements on things</h3>
-  <p><code>s.sit(element, thing, place)</code> is the one way to set a page element on ink. If the element is a button, it is the thing's press, and its text is the thing's name: shrunk to fit the thing, down to 11 px times the text setting; below that the name fades out and the button leaves the tab order. Any other element is fitted by the same rule and fades out below the same floor; only a button leaves the tab order. The floor is a step of the size rule and crosses with the size rule's margin. Either moves only as its place does, in the same frame as the drawing, and takes none of depth's cues. A pointer on the canvas is tested against the drawn ink, nearer first, with a few pixels' tolerance, and what it finds is focused and pressed through its button; the button itself takes no pointer, so keyboard, screen reader and pointer reach one handler. Focus and press ease toward their states and the thing answers in its own ink: it lifts a little toward you, brightens, and glows in its own hue just past its edge; with reduced motion it only brightens.</p>
+  <p><code>s.sit(element, thing, place)</code> is the one way to set a page element on ink. If the element is a button, it is the thing's press, and its text is the thing's name: shrunk to fit the thing, down to 11 px times the text setting; below that the name fades out and the button leaves the tab order. Any other element is fitted by the same rule and fades out below the same floor; only a button leaves the tab order. The floor is a step of the size rule and crosses with the size rule's margin. Either moves only as its place does, in the same frame as the drawing, and takes none of depth's cues. A pointer on the canvas is tested against the drawn ink, nearer first, with a few pixels' tolerance, and what it finds is focused and pressed through its button; the button itself takes no pointer, so keyboard, screen reader and pointer reach one handler. Hover, focus, press and selected show in the thing's own ink, by <a href="#states">interaction states</a>.</p>
 
   <h3>The size rule and the ladder</h3>
   <p><code>Ink.detail(list, sizePx, { budget })</code> takes a kind's list of steps (each shown from an on-screen size, with its rung and its cost) and says how much of each to show, fading over a small margin so nothing flickers. Under a budget, steps go by rung, farthest first; the steps of a thing that is an indicator go last. The name rule is one use of it.</p>
@@ -272,12 +280,14 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
   <ul class="check">
     <li><b>Maps over directly.</b> <code>inkOn(canvas)</code> is <code>Ink.scene</code>; <code>V.add({ build, depth })</code> is <code>s.add({ drops, depth })</code>, the plant rules (about 400 lines) kept as they are, emitting strokes; <code>V.at</code> is <code>s.hit</code>; <code>V.place</code> is <code>s.where</code>; <code>V.pin(el, thing, name)</code> is <code>s.sit(el, thing, place)</code>, its named spots becoming places along and across a stroke; the per-thing <code>uXf</code> (the view easing along the vine) is a thing's frame on its whole and <code>s.zoom</code>; its sun is a light behind the plants, and light through tissue is the core's; the bench, context loss and the new-canvas fallback are the core's.</li>
     <li><b>Does not fit yet.</b> (1) Strokes drawn as triangle strips with each pixel's distance across: the outline path of section 4, not built. (2) Its tissue looks (veins, petal striation, bark, lichen) are per-kind shader code; in the core they would be inputs to the inking pass or a thing's material, and neither has a place for them. (3) The air: strokes bent in the vertex shader by springs answering a texture of the air's past, with a CPU copy for places and hits; the breath's air as a mover of strokes is a hole in the core. (4) One shared WebGL context drawing nine views and copying each into a 2D canvas; the core has a context per canvas, which a page of many views would exhaust on iOS. (5) The veil: what is behind, blurred and tinted, shows through petals; the core's rule is that nothing behind is seen through ink, so one of the two must change. (6) Its numbers: <code>partNo</code> hashes differently from <code>rng(number, stream)</code>, so every plant's shape changes unless the stream hash is kept; depth 0..1 with the sun at 0 maps to nearer-larger by a rescale; names at 13 px in EB Garamond become 11 px in the app's face.</li>
+    <li><b>Interaction states.</b> Each petal is a part of its flower, grown into its field, with its own button (its name) sitting on it. Hover and focus brighten and glow that petal alone, since states are per thing. A petal the page selects (<code>aria-pressed</code> on its button) is lifted: it passes in front of its neighbours and its shadow falls on them from the study's sun. With the sun behind, that shadow falls toward the viewer and shows little, so the size cue carries it.</li>
     <li><b>Cost of the port.</b> The outline path and the air come first (a few days); then the port itself is a day or two.</li>
   </ul>
   <h3>The Human Form Explorer</h3>
   <ul class="check">
     <li><b>Maps over directly.</b> Places <code>{ tri, b }</code> are the core's <code>{ tri, weights }</code>; its materials are the core's (the same data); the key light, soft cast shadow and overlap shade follow the core's light model (lights falling, the side away darker, the shadow as less light); felt senses are light things at places on the skin; a chosen place's caption sits on it by <code>s.sit</code>; the face's size thresholds (marks from 100 px of head height, the iris from 450) are a list for <code>Ink.detail</code>; its bench and context loss become the core's (today a lost context falls to a still and never comes back). The body as drops already works: <code>Ink.given</code> at places sampled on the skinned mesh, which the explorer has on the CPU.</li>
     <li><b>Does not fit yet.</b> (1) A skinned mesh (dual quaternions in a texture, 92 bones, morph targets): the core has no mesh; it needs the outline path fed by a mesh pass. (2) The ink buffer of section 4 has no surface direction: the core takes it from the field's slope, and a mesh needs its own normals, so the outline path adds one optional input to the ink buffer. Section 4 said it would add none; it adds that one. (3) Turning: the explorer's yaw and pitch are a camera move; by the language they are the body turning (a pose of the whole), so a thing's frame needs a rotation, and a mesh thing a 3D one; the core's frames have only a place and a scale. (4) Depth within one thing (contours, overlap shade, creases) stays in the mesh pass; the core's depth is per thing. (5) The six styles are how ink lays, a setting beside the material that the core does not have. (6) Choosing bones by an id buffer read back from the GPU; the core hit-tests on the CPU.</li>
+    <li><b>Interaction states.</b> A selected bone or place is lifted; the page keeps <code>selected=</code> in its link and sets <code>aria-pressed</code> on the bone's or place's button from it. A place is a thing on the body at <code>{ tri, weights }</code>, so its lift moves it in front of the skin, and its button carries its name. A bone is drawn in the mesh pass, so its lift needs the mesh path's depth per pixel, and hover there needs the id buffer's hit test (section 10, items 4 and 6). Until then, a selected bone keeps the explorer's own strongest-glow look, which is the interaction channel, not the selected one: a second path, to close in the port.</li>
     <li><b>Cost of the port.</b> The mesh path, normals in the ink buffer and frames that turn: about a week before the port begins.</li>
   </ul>
   <h3>Still open in the core</h3>
@@ -286,8 +296,1684 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     <li>A name on two lines (the rule's “one line and two”) is not built; a name that does not fit on one line is not named.</li>
     <li>A place on a drop is by its index, which changes while drops divide or join (orin's suggestion: by its stream).</li>
     <li>The app does not import the core yet; the first use would be the Devices drops or the ensō of the chime, as section 11 of ink and light plans.</li>
+    <li>The explorer's <code>chosen=</code> link word becomes <code>selected=</code> in the explorer's own round (section 11).</li>
     <li>Lights beyond the eight an inking pass reads give way, weakest first: a budget, not yet read from the size rule's.</li>
   </ul>
+
+  <!-- ======================================================== 11 -->
+  <h2 id="states"><span class="n">11</span>Interaction states: hover, focus, press, selected</h2>
+  <p id="answers" class="small muted">Design, 2026-12-04, revised after two orin reviews (below). Asked for: a hover state on pressable ink, a lasting selected state, and hover on a selected thing. Before this, a thing showed focus and press only.</p>
+
+  <h3>Two channels, not one scale</h3>
+  <p>A thing's states form two channels that combine. Neither is ordered against the other: one passes and one lasts, and they show as different kinds of change.</p>
+  <ul class="check">
+    <li><b>Interaction</b> passes: where the person is now. It shows in <b>light</b>: the thing brightens and glows in its own hue just past its edge, and lifts a little. It has three sources:
+      <ul>
+        <li><b>hover</b>, a pointer over its drawn ink;</li>
+        <li><b>focus</b>, keyboard focus on its button, as <code>:focus-visible</code> shows it;</li>
+        <li><b>press</b>, a press in progress.</li>
+      </ul>
+      Hover counts at half strength because the pointer already shows where it is; focus must be clearly visible (WCAG 2.4.7).</li>
+    <li><b>Selected</b> lasts: the page's selection, held until the page changes it. It shows in <b>place</b>: the thing is lifted, so it passes in front of what is near it and casts its soft shadow farther from any light in front of it. So selected never shows by hue alone (WCAG 1.4.1).</li>
+  </ul>
+  <p>A <b>lift</b> is a depth offset δ, added to the thing's depth. At rest (no zoom) a lift is also drawn larger, by 1 + 0.08·δ. That size is the lift's own cue, not depth's: a thing placed at a greater depth is not larger at rest. This is a stated departure from "depth only orders and fades". The alternative, making all depth larger at rest, would move every scene's layout.</p>
+  <p>A selected thing that is hovered needs no special case: the two channels add, so it stays lifted and also glows ("this one, again").</p>
+
+  <h3>The values</h3>
+  <p>With interaction <i>i</i> = max(½·hover, focus, press), and selected <i>s</i>:</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>State</th><th>Lift δ = 0.6·<i>i</i> + <i>s</i></th><th>Size at rest</th><th>Brighten = min(1, 0.6·<i>i</i> + 0.4·press)</th><th>Glow, own hue = <i>i</i></th></tr></thead>
+    <tbody>
+      <tr><td>Rest</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+      <tr><td>Hover</td><td>0.3</td><td>1.024</td><td>0.3</td><td>0.5</td></tr>
+      <tr><td>Focus</td><td>0.6</td><td>1.048</td><td>0.6</td><td>1</td></tr>
+      <tr><td>Selected</td><td>1</td><td>1.08</td><td>0</td><td>0</td></tr>
+      <tr><td>Selected and hovered</td><td>1.3</td><td>1.104</td><td>0.3</td><td>0.5</td></tr>
+      <tr><td>Press</td><td>0.6</td><td>1.048</td><td>1</td><td>1</td></tr>
+    </tbody>
+  </table></div>
+  <div class="states" id="statesDemo" aria-label="The six states, drawn by the core, by Day and by Night">
+    <div class="srow" data-night="0"><span class="tag">Day</span><canvas></canvas><div class="cap"><span>Rest</span><span>Hover</span><span>Focus</span><span>Selected</span><span>Selected and hovered</span><span>Press</span></div></div>
+    <div class="srow" data-night="1"><span class="tag">Night</span><canvas></canvas><div class="cap"><span>Rest</span><span>Hover</span><span>Focus</span><span>Selected</span><span>Selected and hovered</span><span>Press</span></div></div>
+  </div>
+  <p class="small muted">Drawn live by the core, each drop with its interaction pinned (<code>Ink.drawAt(s, 0, { states })</code>) and the selected two marked <code>aria-pressed="true"</code> on their buttons; a light in front, above and to the left, casts the shadows. Press a drop to select it or not; hover and Tab show the live states.</p>
+  <p>Focus and selected are told apart by kind: light, and place. Warmth is not used: warmth is the light that comes out of ink, so a selected thing that was already warm would show nothing.</p>
+  <p><b>Easing.</b> Every state eases as focus and press eased before: an exponential approach, at 14 per second.</p>
+  <p><b>Reduced motion</b> removes the easing, not the state. Each state jumps to its value; the glow stays, because it is light and not motion; a lift is a cut to its place, as the zoom's still form is.</p>
+  <p><b>Per thing.</b> States are drawn per thing, not per field. A part grown into its whole's field (a petal of a flower) shows its states alone, and its whole does not. Each drop carries its thing's brightening and glow into the ink buffer's two spare channels, as it carries its weight and warmth. The outline path's surface direction (section 10) then needs a third target in the ink buffer.</p>
+
+  <h3>Touch</h3>
+  <p>Touch has no hover, and nothing replaces it:</p>
+  <ul class="check">
+    <li>A pointer of type <code>touch</code> never sets hover. A pen or mouse hovers.</li>
+    <li>The press shows from the moment of touch.</li>
+    <li>A press that becomes a scroll (<code>pointercancel</code>) is dropped, and so is any hover, as when the pointer leaves the canvas.</li>
+    <li>Selected stays after the finger lifts.</li>
+  </ul>
+
+  <h3>The API: nothing new on the face</h3>
+  <ul class="check">
+    <li><b>Selected is read from the button sitting on the thing,</b> as its name is read from that button's text. A thing is selected when its button says so in ARIA's word for its role: <code>aria-pressed="true"</code> on a toggle button, <code>aria-selected="true"</code> on an element with role tab, option, row or gridcell, <code>aria-checked="true"</code> with role radio or switch. These are ARIA's three spellings of one state by role, so all three are read. The page writes the attribute it must keep for screen readers anyway; the scene watches it and wakes to draw.
+      <ul>
+        <li>There is no <code>s.select(thing)</code>: the button is the one place the state lives, and a page reads it there.</li>
+        <li>A button with none of the three is not a toggle (Restart).</li>
+        <li>A thing with no button is not pressable, so it cannot be selected.</li>
+      </ul>
+    </li>
+    <li><b>Hover is the scene's own,</b> from the pointer on the canvas, tested against the drawn ink as presses are, nearer first. The cursor is a pointer over the same things.</li>
+    <li><b>For checks and the demo,</b> the one development form widens: <code>Ink.drawAt(scene, t, { states })</code> draws at a time with given things' interaction pinned (<code>states</code> maps a thing to its <code>{ hover, focus, press }</code>). A check of selected sets the ARIA attribute on the real button: one source.</li>
+  </ul>
+
+  <h3>Ten breaths</h3>
+  <p>Ten breaths has one pressable thing, the drop (Restart), and nothing to select among. So it takes hover, and no selected state.</p>
+
+  <h3>Language check</h3>
+  <ul class="check">
+    <li><b>Words.</b>
+      <ul>
+        <li>The rule: the ordinary industry word, unless a domain's own established term is the better reason; any other departure is stated here.</li>
+        <li><b>State</b>, <b>hover</b>, <b>focus</b>, <b>press</b> and <b>selected</b> are the ordinary words (interaction states in every toolkit; <code>:hover</code>, <code>:focus-visible</code>, pressed, <code>aria-selected</code>), each with one meaning.</li>
+        <li><b>Selected</b> replaces <b>chosen</b>; the explorer's <code>chosen=</code> is renamed in its own round (an open line in section 10).</li>
+        <li><b>Interaction</b> names the passing channel. It is not <i>attention</i>, which the human form uses for the meditation word.</li>
+        <li><b>Lift</b> is the one word for the depth offset.</li>
+        <li><b>Answer</b> is not used, because it has two other jobs (the network reply, and light's response).</li>
+        <li><b>Focus</b> means keyboard focus only. The camera's is now the <b>focal depth</b> (space.ts).</li>
+      </ul>
+    </li>
+    <li><b>Kinds.</b> None added.</li>
+    <li><b>Kernel.</b> Selected reduces to depth, plus the lift's at-rest size, a stated departure. Interaction is the former focus answer with a strength. The renderer gains no pass.</li>
+    <li><b>Second paths closed.</b>
+      <ul>
+        <li>The lift was a scale beside depth; it is now a depth offset.</li>
+        <li>Brighten and glow were per field; they are now per drop.</li>
+        <li>Selected state lives once, on the button.</li>
+        <li>The states are described once, in this section. The button rule in ink and light, its "text on ink", the human form's rows and the assessment now link here.</li>
+      </ul>
+    </li>
+    <li><b>Holes.</b>
+      <ul>
+        <li>Closed: a grown part showing its states alone; selected without a button.</li>
+        <li>Open: in a scene with no light in front, selected shows only by its 8% larger size. On a small thing that may be too little; such a scene should have a key light, or the page should also say the selection in words, as it says any state.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>orin's reviews</h3>
+  <p><b>First, accreting</b> (on the draft that said "chosen" and answered selection with warmth). Applied:</p>
+  <ul class="check">
+    <li>Selected is lifted, not warmed.</li>
+    <li>The lift is depth.</li>
+    <li>Selected is read from the button's ARIA; there is no property.</li>
+    <li>Focus is <code>:focus-visible</code>.</li>
+    <li>Reduced motion keeps the glow.</li>
+    <li>A third target is noted for the surface direction.</li>
+    <li><code>drawAt</code> widens.</li>
+    <li>One description of the states.</li>
+  </ul>
+  <p><b>Second, accreting</b> (on the revised draft, checking each word by the industry-word rule). Applied:</p>
+  <ul class="check">
+    <li>"Answer" became "state", and <code>drawAt</code>'s option <code>states</code>.</li>
+    <li>"Attention" became "interaction".</li>
+    <li>"Held nearer" was dropped for "lift".</li>
+    <li>The three old copies of the focus answer and the assessment row now link here.</li>
+    <li>The lift's at-rest size is stated as a departure (its option b).</li>
+    <li>The no-light hole is named.</li>
+    <li><code>aria-selected</code> is tied to its roles, and <code>aria-checked</code> is read.</li>
+    <li>The camera's focus is renamed focal depth.</li>
+    <li>pointercancel clears hover.</li>
+    <li>The values are written once, in the table.</li>
+    <li><code>chosen=</code> is an open line in section 10.</li>
+  </ul>
 </main>
+<script id="ink-core">
+// The ink core (src/ink), set here by npm run build. Do not edit: change src/ink and build.
+"use strict";
+var Ink = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all2) => {
+    for (var name in all2)
+      __defProp(target, name, { get: all2[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/ink/index.ts
+  var index_exports = {};
+  __export(index_exports, {
+    FLOOR_PX: () => FLOOR_PX,
+    TAU: () => TAU,
+    bell: () => bell,
+    bench: () => bench,
+    bloom: () => bloom,
+    boxOf: () => boxOf2,
+    breath: () => breath,
+    budget: () => budget,
+    change: () => change,
+    confirm: () => confirm,
+    cosEase: () => cosEase,
+    coverage: () => coverage,
+    cue: () => cue,
+    cycle: () => cycle,
+    detail: () => detail,
+    divide: () => divide,
+    drawAt: () => drawAt,
+    drop: () => drop,
+    dropColour: () => dropColour,
+    ease: () => ease,
+    easeIO: () => easeIO,
+    emit: () => emit,
+    fieldAt: () => fieldAt,
+    fitName: () => fitName,
+    gather: () => gather,
+    given: () => given,
+    grey: () => grey,
+    hash01: () => hash01,
+    join: () => join,
+    lay: () => lay,
+    lean: () => lean,
+    lengthOf: () => lengthOf,
+    lock: () => lock,
+    loseContext: () => loseContext,
+    materials: () => materials,
+    measure: () => measure,
+    mix: () => mix,
+    move: () => move,
+    noise: () => noise,
+    onInk: () => onInk,
+    onTriangles: () => onTriangles,
+    oscillate: () => oscillate,
+    paletteOf: () => paletteOf,
+    pointAlong: () => pointAlong,
+    project: () => project,
+    radiusOf: () => radiusOf,
+    rng: () => rng,
+    scaleAt: () => scaleAt,
+    scene: () => scene,
+    settle: () => settle,
+    smooth: () => smooth,
+    soak: () => soak,
+    spaced: () => spaced,
+    span: () => span,
+    split: () => split,
+    spring: () => spring,
+    stroke: () => stroke,
+    swell: () => swell,
+    textSetting: () => textSetting,
+    thickness: () => thickness,
+    totalMass: () => totalMass,
+    turn: () => turn,
+    warm: () => warm,
+    wrap: () => wrap
+  });
+
+  // src/engine/math.ts
+  var LN1000 = Math.log(1e3);
+  var clamp01 = (x) => Math.min(1, Math.max(0, x));
+  function hashString(str) {
+    let h1 = 3735928559 ^ str.length;
+    let h2 = 1103547991 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507) ^ Math.imul(h2 ^ h2 >>> 13, 3266489909);
+    h2 = Math.imul(h2 ^ h2 >>> 16, 2246822507) ^ Math.imul(h1 ^ h1 >>> 13, 3266489909);
+    return h1 >>> 0 ^ (h2 & 2097151) * 4294967296 >>> 0;
+  }
+  function rng(seed, stream) {
+    let a = hashString(stream === void 0 ? String(seed) : `${seed}/${stream}`) >>> 0;
+    const next = () => {
+      a = a + 1831565813 >>> 0;
+      let t = a;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    return Object.assign(next, {
+      signed: () => next() * 2 - 1,
+      normal: () => (next() + next() + next() + next() - 2) * Math.sqrt(3)
+    });
+  }
+
+  // src/ink/time.ts
+  var smooth = (a, b, x) => {
+    const t = clamp01((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  };
+  var ease = (t) => 1 - (1 - clamp01(t)) ** 3;
+  var easeIO = (t) => {
+    const u = clamp01(t);
+    return u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
+  };
+  var cosEase = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(t));
+  var mix = (a, b, t) => a + (b - a) * t;
+  var TAU = Math.PI * 2;
+  var wrap = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
+  function spring(x, o = {}) {
+    if (x <= 0) return 0;
+    if (o.indicator) return 1 - Math.exp(-6 * x) * (1 + 6 * x);
+    return 1 - Math.exp(-6 * x) * (Math.cos(9.5 * x) + 0.63 * Math.sin(9.5 * x));
+  }
+
+  // src/ink/field.ts
+  var LO = 0.8;
+  var HI = 1.25;
+  var CUT = 8;
+  var SOFT2 = 0.25;
+  var PEAK = 64;
+  function shareAt(d, x, y) {
+    if (d.mass <= 0) return 0;
+    const dx = x - d.x;
+    const dy = y - d.y;
+    const v = Math.min(PEAK, d.mass / (dx * dx + dy * dy + SOFT2)) - 1 / (CUT * CUT);
+    return Math.max(0, v);
+  }
+  function fieldAt(ds, x, y) {
+    let F = 0;
+    let weight = 0;
+    let warmth = 0;
+    let grey2 = 0;
+    for (const d of ds) {
+      const v = shareAt(d, x, y);
+      if (!v) continue;
+      F += v;
+      weight += v * d.weight;
+      warmth += v * d.warmth;
+      grey2 += v * d.grey;
+    }
+    return F > 0 ? { F, weight: weight / F, warmth: warmth / F, grey: grey2 / F } : { F: 0, weight: 0, warmth: 0, grey: 0 };
+  }
+  var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
+  var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
+
+  // src/ink/light.ts
+  var DEPTH_PX = 240;
+  var FACING = 0.32;
+  var EDGE = 0.34;
+  var THROUGH = 0.85;
+  var AGAINST = 0.3;
+  var SLOPE = 26;
+  var shadowShift = (L, gap) => {
+    const h = Math.max(0.25, Math.abs(L[2]));
+    const k = Math.min(28, (5 + 3 * gap) / h);
+    return [-L[0] * k, -L[1] * k];
+  };
+  var GROUND_GAP = 3;
+  var SHADOW = 0.16;
+
+  // src/ink/gl.ts
+  var LIGHTS = 8;
+  var FS = 0.5;
+  var FL = 12;
+  var VS_FIELD = `#version 300 es
+layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aDrop; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMore;
+uniform vec2 uRes;
+out vec2 vP; flat out vec4 vDrop; flat out vec4 vCol; flat out float vWarm; flat out vec2 vAns;
+void main(){
+  float cut=sqrt(aDrop.z)*${CUT.toFixed(1)};
+  vec2 p=aDrop.xy+aCorner*cut; vP=p; vDrop=aDrop; vCol=aCol; vWarm=aMore.x; vAns=aMore.yz;
+  gl_Position=vec4(p.x/uRes.x*2.-1., 1.-p.y/uRes.y*2., 0., 1.);
+}`;
+  var FS_FIELD = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm; flat in vec2 vAns;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){
+  vec2 d=vP-vDrop.xy; float v=min(${PEAK.toFixed(1)}, vDrop.z/(dot(d,d)+${SOFT2.toFixed(3)}))-${(1 / (CUT * CUT)).toFixed(6)};
+  if(v<=0.) discard;
+  o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, v*vAns.x, v*vAns.y);
+}`;
+  var VS_FULL = `#version 300 es
+out vec2 vUv;
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUv=p; gl_Position=vec4(p*2.-1., 0., 1.); }`;
+  var FALL = "float fall(float u){ return u>=1. ? 0. : pow(1.-max(u,0.), 1.5); }";
+  var ADD = `vec4 added(vec3 c, float a, vec3 g){
+  vec3 need=c*a/max(vec3(1e-3), 1.-g);
+  float al=clamp(max(need.r, max(need.g, need.b)), 0., 1.);
+  return vec4(min(g*al+c*a, vec3(al)), al); }`;
+  var FS_INK = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
+uniform vec3 uHorizon, uGlowC; uniform float uGlowA;
+uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
+uniform vec3 uShadow;
+out vec4 o;
+float thick(float F){ return F<=1. ? 0. : (F-1.)/(F+1.); }
+float hgt(float F){ return F<=1. ? 0. : 1.-inversesqrt(F); }
+${FALL}
+${ADD}
+void main(){
+  vec2 uv=vUv, p=vec2(vUv.x, 1.-vUv.y)*uRes; // the field texture's top row is v = 1, as the page's top
+  vec4 a=texture(uF0,uv), b=texture(uF1,uv);
+  float F=a.x;
+  // the soft edge (LO..HI of the field), never wider than about 1.5 px on screen, so a large drop is as crisp as a small one
+  float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.x*uRes.x);
+  float lo=1.-min(${(1 - LO).toFixed(2)}, .75*gF)-.5*uSoft, hi=1.+min(${(HI - 1).toFixed(2)}, .75*gF)+uSoft;
+  float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
+  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*2.5)*uTexel).x); Fs/=25.; }
+  float sa=uShadow.z*smoothstep(.15,1.2,Fs);
+  float halo=smoothstep(.12,lo,F);
+  if(F<.12 && sa<.002) discard;
+  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), glow=b.w/max(F,1e-4);
+  float cov=smoothstep(lo,hi,F)*min(1.,wt);
+  float t=thick(F);
+  float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*uTexel.x*uRes.x);
+  float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.y*uRes.y);
+  vec3 n=normalize(vec3(-gx*${SLOPE.toFixed(1)},-gy*${SLOPE.toFixed(1)},1.));
+  float keep=1., against=0., through=0., shade=0.; vec3 thr=vec3(0.);
+  for(int i=0;i<${LIGHTS};i++){ if(i>=uN) break;
+    vec4 L=uL[i]; vec2 s=uLs[i]; vec3 d=vec3(L.xy-p, (L.z-uDepth)*${DEPTH_PX.toFixed(1)}); float a=s.x*fall(length(d.xy)/L.w);
+    if(a<=0.) continue;
+    if(s.y<0.){ shade+=a; continue; }
+    vec3 Lv=normalize(d); float behind=smoothstep(0.,.6,-Lv.z);
+    keep+=${FACING.toFixed(2)}*a*(dot(n,Lv)-Lv.z); against+=${AGAINST.toFixed(2)}*a*behind*t;
+    float th=${THROUGH.toFixed(2)}*a*behind*(1.-t)*(1.-t)*smoothstep(0.,.12,t); through+=th; thr+=th*uGlowC;
+  }
+  keep*=(1.-${EDGE.toFixed(2)}*(1.-smoothstep(0.,.35,t)))*max(0.,1.-against);
+  vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
+  c*=1.-.6*clamp(shade,0.,1.);
+  c=mix(c, uHorizon, uFade);
+  float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
+  // around the ink: its warm light, its glow when focused (its own hue), and its shadow
+  float ring=halo*(1.-cov);
+  float ga=ring*clamp(warm*uGlowA*1.2+glow*.55,0.,1.);
+  vec3 gc=mix(col, uGlowC, clamp(warm*2.,0.,1.));
+  float under=(1.-cov)*sa*(1.-ga);
+  // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
+  vec4 g=uNight>.5 ? added(gc, ga, uHorizon) : vec4(gc*ga, ga);
+  float alpha=min(1., cov+under+g.a);
+  o=vec4(min(c*cov+g.rgb, vec3(alpha)), alpha);
+}`;
+  var FS_LIGHT = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm;
+uniform vec2 uRes; uniform vec3 uGround; uniform float uPass;
+out vec4 o;
+${FALL}
+${ADD}
+void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed(1)}));
+  // light has no edge, and the scene's border must not give it one: what a light shows fades out before the border
+  vec2 q=(vP-.5*uRes)/(.5*uRes); a*=1.-smoothstep(.55,1.,length(q));
+  if(a<=.002) discard;
+  // vCol.a: 1 added (Night), 0 laid over (Day). Added light is drawn twice: first the ground it needs where the canvas
+  // is clear (blended by what is not yet covered), then the light itself, added to whatever is there, ink or ground
+  if(vCol.a<.5) o=vec4(vCol.rgb*a, a);
+  else if(uPass<.5){ float al=added(vCol.rgb, a, uGround).a; o=vec4(uGround*al, al); }
+  else o=vec4(vCol.rgb*a, 0.); }`;
+  function renderer(cv, onBack) {
+    let G = null;
+    let lost = false;
+    let ctx2d = null;
+    const probe = document.createElement("canvas").getContext("webgl2");
+    const floats = !!probe?.getExtension("EXT_color_buffer_float");
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    const gl0 = floats ? cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false }) : null;
+    if (gl0?.getExtension("EXT_color_buffer_float")) {
+      G = setUp(gl0);
+      cv.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        lost = true;
+        G = null;
+      });
+      cv.addEventListener("webglcontextrestored", () => {
+        lost = false;
+        G = setUp(gl0);
+        onBack();
+      });
+    } else if (!gl0) ctx2d = cv.getContext("2d");
+    return {
+      get kind() {
+        return lost ? "lost" : G ? "webgl2" : "canvas";
+      },
+      draw(items, w, h, dpr, p, night) {
+        const W = Math.max(1, Math.round(w * dpr));
+        const H = Math.max(1, Math.round(h * dpr));
+        if (cv.width !== W || cv.height !== H) {
+          cv.width = W;
+          cv.height = H;
+        }
+        if (G) drawGl(G, items, w, h, p, night);
+        else if (ctx2d) drawCanvas(ctx2d, items, w, h, dpr, p);
+      },
+      finish() {
+        if (G) G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, new Uint8Array(4));
+      },
+      lose() {
+        const x = G?.gl.getExtension("WEBGL_lose_context");
+        if (!x) return false;
+        x.loseContext();
+        setTimeout(() => x.restoreContext(), 300);
+        return true;
+      }
+    };
+  }
+  function setUp(gl) {
+    gl.getExtension("EXT_color_buffer_float");
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      if (!s) throw new Error("no shader");
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost())
+        throw new Error(`ink shader: ${gl.getShaderInfoLog(s) ?? ""}`);
+      return s;
+    };
+    const prog = (vs, fs) => {
+      const p = gl.createProgram();
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+        throw new Error(`ink program: ${gl.getProgramInfoLog(p) ?? ""}`);
+      return p;
+    };
+    const field = prog(VS_FIELD, FS_FIELD);
+    const ink = prog(VS_FULL, FS_INK);
+    const light = prog(VS_FIELD, FS_LIGHT);
+    const U = {};
+    for (const [k, p] of [
+      ["f", field],
+      ["l", light]
+    ])
+      U[`${k}Res`] = gl.getUniformLocation(p, "uRes");
+    U["lGround"] = gl.getUniformLocation(light, "uGround");
+    U["lPass"] = gl.getUniformLocation(light, "uPass");
+    for (const n of "uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uGlowA uN uL uLs uShadow".split(" "))
+      U[n] = gl.getUniformLocation(ink, n);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const quad = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const inst = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+    for (let i = 0; i < 3; i++) {
+      gl.enableVertexAttribArray(1 + i);
+      gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, FL * 4, i * 16);
+      gl.vertexAttribDivisor(1 + i, 1);
+    }
+    gl.bindVertexArray(null);
+    const fbo = gl.createFramebuffer();
+    const tex = [gl.createTexture(), gl.createTexture()];
+    return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, buf: new Float32Array(FL * 256) };
+  }
+  function fieldSize(G, w, h) {
+    const fw = Math.max(1, Math.ceil(w * FS));
+    const fh = Math.max(1, Math.ceil(h * FS));
+    if (fw === G.fw && fh === G.fh) return;
+    const { gl } = G;
+    G.fw = fw;
+    G.fh = fh;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
+    G.tex.forEach((t, i) => {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, fw, fh, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
+    });
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function upload(G, n, fill) {
+    if (G.buf.length < n * FL) G.buf = new Float32Array(n * FL * 2);
+    for (let i = 0; i < n; i++) fill(G.buf, i * FL);
+    const { gl } = G;
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
+    gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * FL), gl.STREAM_DRAW);
+  }
+  function boxOf(f, margin) {
+    let x0 = Number.POSITIVE_INFINITY;
+    let y0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let y1 = Number.NEGATIVE_INFINITY;
+    for (const d of f.drops) {
+      const r = Math.sqrt(d.mass) * 2.2 + margin;
+      x0 = Math.min(x0, d.x - r);
+      y0 = Math.min(y0, d.y - r);
+      x1 = Math.max(x1, d.x + r);
+      y1 = Math.max(y1, d.y + r);
+    }
+    return x0 < x1 ? [x0, y0, x1, y1] : null;
+  }
+  function drawGl(G, items, w, h, p, night) {
+    const { gl } = G;
+    fieldSize(G, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.bindVertexArray(G.vao);
+    const lights = items.flatMap((it) => "light" in it ? [it.light] : []);
+    const farthest = Math.min(...items.flatMap((it) => "field" in it ? [it.field.depth - it.field.lift] : []));
+    const glowC = [p.glow[0] / 255, p.glow[1] / 255, p.glow[2] / 255];
+    for (const it of items) {
+      if ("light" in it) {
+        const l = it.light;
+        const c = l.sign < 0 ? p.shade : p.glow;
+        const a = (l.sign < 0 ? p.shadeA : p.glowA) * l.strength;
+        if (a <= 2e-3 || l.radius <= 0) continue;
+        gl.useProgram(G.light);
+        gl.uniform2f(G.U["lRes"] ?? null, w, h);
+        gl.uniform3f(G.U["lGround"] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
+        upload(G, 1, (b, o) => {
+          b.set(
+            [
+              l.x,
+              l.y,
+              (l.radius / CUT) ** 2,
+              0,
+              c[0] / 255,
+              c[1] / 255,
+              c[2] / 255,
+              l.sign > 0 && p.add ? 1 : 0,
+              a,
+              0,
+              0,
+              0
+            ],
+            o
+          );
+        });
+        if (l.sign > 0 && p.add) {
+          gl.uniform1f(G.U["lPass"] ?? null, 0);
+          gl.blendFuncSeparate(gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+          gl.uniform1f(G.U["lPass"] ?? null, 1);
+          gl.blendFunc(gl.ONE, gl.ONE);
+        } else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1);
+        continue;
+      }
+      const f = it.field;
+      const box = boxOf(f, 48);
+      if (!box || !f.drops.length) continue;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
+      gl.viewport(0, 0, G.fw, G.fh);
+      gl.enable(gl.SCISSOR_TEST);
+      const kx = G.fw / w;
+      const ky = G.fh / h;
+      const m = 56;
+      gl.scissor(
+        Math.floor((box[0] - m) * kx),
+        Math.floor((h - box[3] - m) * ky),
+        Math.ceil((box[2] - box[0] + 2 * m) * kx) + 2,
+        Math.ceil((box[3] - box[1] + 2 * m) * ky) + 2
+      );
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(G.field);
+      gl.uniform2f(G.U["fRes"] ?? null, w, h);
+      upload(G, f.drops.length, (b, o) => {
+        const d = f.drops[o / FL];
+        if (d)
+          b.set(
+            [
+              d.x,
+              d.y,
+              d.mass,
+              0,
+              d.rgb[0] / 255,
+              d.rgb[1] / 255,
+              d.rgb[2] / 255,
+              d.weight,
+              d.warmth,
+              d.bright,
+              d.glow,
+              0
+            ],
+            o
+          );
+      });
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      const k = gl.drawingBufferWidth / w;
+      gl.scissor(
+        Math.floor(box[0] * k),
+        Math.floor((h - box[3]) * k),
+        Math.ceil((box[2] - box[0]) * k) + 2,
+        Math.ceil((box[3] - box[1]) * k) + 2
+      );
+      gl.useProgram(G.ink);
+      const U = G.U;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, G.tex[1]);
+      gl.uniform1i(U["uF0"] ?? null, 0);
+      gl.uniform1i(U["uF1"] ?? null, 1);
+      gl.uniform2f(U["uRes"] ?? null, w, h);
+      gl.uniform2f(U["uTexel"] ?? null, 1 / G.fw, 1 / G.fh);
+      gl.uniform1f(U["uDepth"] ?? null, f.depth);
+      gl.uniform1f(U["uFade"] ?? null, f.fade);
+      gl.uniform1f(U["uSoft"] ?? null, f.soft);
+      gl.uniform1f(U["uNight"] ?? null, night ? 1 : 0);
+      gl.uniform3f(U["uHorizon"] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
+      gl.uniform3f(U["uGlowC"] ?? null, glowC[0], glowC[1], glowC[2]);
+      gl.uniform1f(U["uGlowA"] ?? null, p.glowA);
+      const reach = lightsFor(lights, box);
+      const L = new Float32Array(LIGHTS * 4);
+      const Ls = new Float32Array(LIGHTS * 2);
+      reach.forEach((l, i) => {
+        L.set([l.x, l.y, l.depth, l.radius], i * 4);
+        Ls.set([l.strength, l.sign], i * 2);
+      });
+      gl.uniform1i(U["uN"] ?? null, reach.length);
+      gl.uniform4fv(U["uL"] ?? null, L);
+      gl.uniform2fv(U["uLs"] ?? null, Ls);
+      const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
+      gl.uniform3f(U["uShadow"] ?? null, sh[0] * G.fw / w, -sh[1] * G.fh / h, sh[2]);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.SCISSOR_TEST);
+    }
+    gl.bindVertexArray(null);
+  }
+  function lightsFor(lights, box) {
+    const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
+    const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
+    const half = Math.hypot((box[2] ?? 0) - cx, (box[3] ?? 0) - cy);
+    return lights.filter((l) => l.strength > 0 && l.radius > 0 && Math.hypot(l.x - cx, l.y - cy) < l.radius + half).map((l) => ({ l, s: l.strength * (1 - Math.min(1, Math.hypot(l.x - cx, l.y - cy) / (l.radius + half))) })).sort((a, b) => b.s - a.s).slice(0, LIGHTS).map((x) => x.l);
+  }
+  function shadowOf(reach, f, box, gap) {
+    const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
+    const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
+    const key = reach.find((l) => l.sign > 0 && l.depth > f.depth);
+    if (!key) return [0, 0, 0];
+    const dz = (key.depth - f.depth) * DEPTH_PX;
+    const dx = key.x - cx;
+    const dy = key.y - cy;
+    const n = Math.hypot(dx, dy, dz) || 1;
+    const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], gap);
+    const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
+    return [sx, sy, SHADOW * Math.min(1, a * 1.5)];
+  }
+  function drawCanvas(g, items, w, h, dpr, p) {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const cell = 3;
+    const nx = Math.ceil(w / cell);
+    const ny = Math.ceil(h / cell);
+    const off = document.createElement("canvas");
+    off.width = nx;
+    off.height = ny;
+    const og = off.getContext("2d");
+    if (!og) return;
+    for (const it of items) {
+      if ("light" in it) continue;
+      const img = og.createImageData(nx, ny);
+      const px = img.data;
+      for (let gy = 0; gy < ny; gy++)
+        for (let gx = 0; gx < nx; gx++) {
+          const x = (gx + 0.5) * cell;
+          const y = (gy + 0.5) * cell;
+          let F = 0;
+          let r = 0;
+          let gg = 0;
+          let b = 0;
+          let wt = 0;
+          for (const d of it.field.drops) {
+            const v = shareAt(d, x, y);
+            if (!v) continue;
+            F += v;
+            r += v * d.rgb[0];
+            gg += v * d.rgb[1];
+            b += v * d.rgb[2];
+            wt += v * d.weight;
+          }
+          const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 });
+          if (a <= 0) continue;
+          const j = (gy * nx + gx) * 4;
+          px[j] = r / F + (p.ground[0] - r / F) * it.field.fade;
+          px[j + 1] = gg / F + (p.ground[1] - gg / F) * it.field.fade;
+          px[j + 2] = b / F + (p.ground[2] - b / F) * it.field.fade;
+          px[j + 3] = 255 * a;
+        }
+      og.putImageData(img, 0, 0);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(off, 0, 0, w, h);
+    }
+  }
+
+  // src/ink/hit.ts
+  var onInk = (ds, x, y) => coverage(fieldAt(ds, x, y)) >= 0.5;
+  function onTriangles(pts, tris, x, y) {
+    for (let t = 0; t + 2 < tris.length; t += 3) {
+      const a = pts[tris[t] ?? -1];
+      const b = pts[tris[t + 1] ?? -1];
+      const c = pts[tris[t + 2] ?? -1];
+      if (!a || !b || !c) continue;
+      const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+      if (!den) continue;
+      const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den;
+      const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den;
+      const w = 1 - u - v;
+      if (u >= 0 && v >= 0 && w >= 0) return { tri: t / 3, weights: [u, v, w] };
+    }
+    return null;
+  }
+  function pick(targets, x, y, tol = 0) {
+    const near = [...targets].sort((a, b) => b.depth - a.depth || b.order - a.order);
+    for (const t of near) if (t.under(x, y)) return t.item;
+    for (let r = 2; r <= tol; r += 2)
+      for (const t of near)
+        for (let k = 0; k < 12; k++)
+          if (t.under(x + r * Math.cos(k * Math.PI / 6), y + r * Math.sin(k * Math.PI / 6))) return t.item;
+    return null;
+  }
+
+  // src/ink/material.ts
+  var hex = (s) => [
+    Number.parseInt(s.slice(1, 3), 16),
+    Number.parseInt(s.slice(3, 5), 16),
+    Number.parseInt(s.slice(5, 7), 16)
+  ];
+  var pal = ([ground, ink, gold, glow, lost, shade, glowA, shadeA], add) => ({
+    ground: hex(ground),
+    ink: hex(ink),
+    gold: hex(gold),
+    glow: hex(glow),
+    lost: hex(lost),
+    shade: hex(shade),
+    glowA,
+    shadeA,
+    add
+  });
+  var material = (name, day, night) => ({
+    name,
+    day: pal(day, false),
+    night: pal(night, true)
+  });
+  var materials = {
+    gilded: material(
+      "Gilded glow",
+      ["#fbf9f4", "#2b3527", "#bf861a", "#efc65a", "#6d7364", "#2b3527", 0.55, 0.22],
+      ["#1d241b", "#f3eee4", "#f2c45e", "#fbe3a4", "#a9b09d", "#050704", 0.5, 0.8]
+    ),
+    water: material(
+      "Ink in water",
+      ["#f4f5f2", "#1d2530", "#1d5596", "#7fb6e6", "#6e7780", "#1d2530", 0.5, 0.22],
+      ["#0f151c", "#e2e8ee", "#9ccbfa", "#d0e8ff", "#8b96a1", "#010203", 0.45, 0.8]
+    ),
+    ember: material(
+      "Ember",
+      ["#f8f2ec", "#2a2320", "#c0431a", "#f2944f", "#776c66", "#2a2320", 0.5, 0.22],
+      ["#17110e", "#f0e5db", "#ff8b4a", "#ffc28c", "#a29286", "#030201", 0.5, 0.8]
+    ),
+    frost: material(
+      "Frost",
+      ["#f2f6f7", "#22303a", "#1b76a0", "#86cfe9", "#6a7880", "#22303a", 0.5, 0.22],
+      ["#0e181d", "#e4eef2", "#b6ebfd", "#e2f8ff", "#8ea0a8", "#010304", 0.42, 0.8]
+    )
+  };
+  var paletteOf = (m, night) => night ? m.night : m.day;
+  var mixRgb = (a, b, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+  ];
+  var dropColour = (p, warmth, grey2) => mixRgb(mixRgb(p.ink, p.gold, warmth), p.lost, grey2);
+
+  // src/ink/size.ts
+  var MARGIN = 0.08;
+  function detail(list, sizePx, o = {}) {
+    const out = /* @__PURE__ */ new Map();
+    for (const s of list) out.set(s.name, smooth(s.from * (1 - MARGIN), s.from * (1 + MARGIN), sizePx));
+    if (o.budget === void 0) return out;
+    const gone = budget([{ id: "", steps: list.filter((s) => (out.get(s.name) ?? 0) > 0), indicator: false }], o.budget);
+    for (const key of gone) out.set(key.slice(1), 0);
+    return out;
+  }
+  function budget(things, limit) {
+    const all2 = things.flatMap((t) => t.steps.map((s) => ({ key: `${t.id}/${s.name}`, s, ind: t.indicator })));
+    let cost = all2.reduce((a, x) => a + (x.s.cost ?? 0), 0);
+    const order = [...all2].sort((a, b) => Number(a.ind) - Number(b.ind) || b.s.rung - a.s.rung || b.s.from - a.s.from);
+    const gone = /* @__PURE__ */ new Set();
+    for (const x of order) {
+      if (cost <= limit) break;
+      gone.add(x.key);
+      cost -= x.s.cost ?? 0;
+    }
+    return gone;
+  }
+
+  // src/ink/name.ts
+  var FLOOR_PX = 11;
+  function fitName(o) {
+    const floor = FLOOR_PX * o.text;
+    const want = Math.min(o.most * o.text, o.room / Math.max(1e-6, o.perPx));
+    const named = o.named ? want >= floor * (1 - MARGIN) : want >= floor * (1 + MARGIN);
+    return { px: Math.max(floor, want), named };
+  }
+  var textSetting = (rootPx) => Math.max(0.5, rootPx / 16);
+
+  // src/ink/drops.ts
+  var drop = (x, y, mass, o = {}) => ({
+    x,
+    y,
+    mass: Math.max(0, mass),
+    weight: o.weight ?? 1,
+    warmth: o.warmth ?? 0,
+    grey: o.grey ?? 0
+  });
+  var radiusOf = (d) => Math.sqrt(d.mass);
+  var totalMass = (ds) => ds.reduce((a, d) => a + d.mass, 0);
+  function lengthOf(path) {
+    let l = 0;
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1];
+      const b = path[i];
+      if (a && b) l += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    return l;
+  }
+  function pointAlong(path, s) {
+    const total = lengthOf(path);
+    let want = Math.min(1, Math.max(0, s)) * total;
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1];
+      const b = path[i];
+      if (!a || !b) continue;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (want <= l || i === path.length - 1) {
+        const u = l > 0 ? Math.min(1, want / l) : 0;
+        return {
+          p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u],
+          dir: l > 0 ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [1, 0]
+        };
+      }
+      want -= l;
+    }
+    const only = path[0] ?? [0, 0];
+    return { p: only, dir: [1, 0] };
+  }
+  function spaced(paths, n) {
+    const segs = [];
+    let total = 0;
+    for (const pl of paths)
+      for (let i = 1; i < pl.length; i++) {
+        const a = pl[i - 1];
+        const b = pl[i];
+        if (!a || !b) continue;
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        segs.push([a, b, l]);
+        total += l;
+      }
+    const out = [];
+    if (n <= 0 || total <= 0) return out;
+    const step = total / n;
+    let at = step / 2;
+    let acc = 0;
+    for (const [a, b, l] of segs) {
+      while (at <= acc + l && out.length < n) {
+        const u = (at - acc) / l;
+        out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+        at += step;
+      }
+      acc += l;
+    }
+    const last2 = out[out.length - 1] ?? segs[0]?.[0] ?? [0, 0];
+    while (out.length < n) out.push(last2);
+    return out;
+  }
+  function stroke(path, profile, o = {}) {
+    const total = lengthOf(path);
+    const out = [];
+    if (total <= 0) return out;
+    let at = 0;
+    for (let guard = 0; guard < 4096 && at <= total; guard++) {
+      const s = at / total;
+      const r = Math.max(0.05, profile(s));
+      const { p } = pointAlong(path, s);
+      out.push(drop(p[0], p[1], r * r, o));
+      at += Math.max(0.35 * r, total / 4e3);
+    }
+    return out;
+  }
+  var given = (places, mass, o = {}) => places.map((p, i) => drop(p[0], p[1], typeof mass === "function" ? mass(i) : mass, o));
+
+  // src/ink/places.ts
+  var PAGE = { x: 0, y: 0, s: 1 };
+  var inFrame = (f, p) => [f.x + p[0] * f.s, f.y + p[1] * f.s];
+  var partFrame = (whole, at, lift = 1) => {
+    const [x, y] = inFrame(whole, at);
+    return { x, y, s: whole.s * lift };
+  };
+  function boxOf2(ds) {
+    let x0 = Number.POSITIVE_INFINITY;
+    let y0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let y1 = Number.NEGATIVE_INFINITY;
+    for (const d of ds) {
+      const r = radiusOf(d);
+      x0 = Math.min(x0, d.x - r);
+      y0 = Math.min(y0, d.y - r);
+      x1 = Math.max(x1, d.x + r);
+      y1 = Math.max(y1, d.y + r);
+    }
+    return x0 <= x1 ? [x0, y0, x1, y1] : [0, 0, 0, 0];
+  }
+  function measure(ds, place, tris = []) {
+    if ("drop" in place) {
+      const d = ds[place.drop];
+      if (!d) return [0, 0];
+      const r = radiusOf(d) * place.share;
+      return [d.x + Math.cos(place.angle) * r, d.y + Math.sin(place.angle) * r];
+    }
+    if ("box" in place) {
+      const [x0, y0, x1, y1] = boxOf2(ds);
+      return [x0 + (x1 - x0) * place.box[0], y0 + (y1 - y0) * place.box[1]];
+    }
+    if ("tri" in place) {
+      const a = ds[tris[place.tri * 3] ?? -1];
+      const b = ds[tris[place.tri * 3 + 1] ?? -1];
+      const c = ds[tris[place.tri * 3 + 2] ?? -1];
+      if (!a || !b || !c) return [0, 0];
+      const [u, v, w] = place.weights;
+      return [a.x * u + b.x * v + c.x * w, a.y * u + b.y * v + c.y * w];
+    }
+    return onStroke(ds, place.along, place.across);
+  }
+  function onStroke(ds, along, across) {
+    const first = ds[0];
+    if (!first) return [0, 0];
+    if (ds.length === 1) return [first.x, first.y + radiusOf(first) * across];
+    let total = 0;
+    for (let i = 1; i < ds.length; i++) {
+      const a = ds[i - 1];
+      const b = ds[i];
+      if (a && b) total += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    let want = Math.min(1, Math.max(0, along)) * total;
+    for (let i = 1; i < ds.length; i++) {
+      const a = ds[i - 1];
+      const b = ds[i];
+      if (!a || !b) continue;
+      const l = Math.hypot(b.x - a.x, b.y - a.y);
+      if (want <= l || i === ds.length - 1) {
+        const u = l > 0 ? Math.min(1, want / l) : 0;
+        const r = radiusOf(a) + (radiusOf(b) - radiusOf(a)) * u;
+        const nx = l > 0 ? -(b.y - a.y) / l : 0;
+        const ny = l > 0 ? (b.x - a.x) / l : 1;
+        return [a.x + (b.x - a.x) * u + nx * r * across, a.y + (b.y - a.y) * u + ny * r * across];
+      }
+      want -= l;
+    }
+    return [first.x, first.y];
+  }
+
+  // src/ink/space.ts
+  var CUES = { fade: 0.35, softFar: 0.05, softNear: 0.18, near: 2 };
+  function cue(z, focal = 0) {
+    const behind = Math.max(0, focal - z);
+    const front = Math.max(0, z - focal - CUES.near);
+    return { fade: 1 - Math.exp(-behind * CUES.fade), soft: behind * CUES.softFar + front * CUES.softNear };
+  }
+  var NO_ZOOM = { target: [0, 0], depth: 0, centre: [0, 0], Z: 1, k: 0 };
+  var PARALLAX = 0.3;
+  var LIFT = 0.08;
+  var liftScale = (delta) => 1 + LIFT * delta;
+  var scaleAt = (zm, z) => zm.Z ** (zm.k * Math.exp((z - zm.depth) * PARALLAX));
+  function project(zm, p, z) {
+    if (zm.k <= 0 || zm.Z === 1) return p;
+    const s = scaleAt(zm, z);
+    const k = clamp01(zm.k);
+    const cx = mix(zm.target[0], zm.centre[0], k);
+    const cy = mix(zm.target[1], zm.centre[1], k);
+    return [cx + (p[0] - zm.target[0]) * s, cy + (p[1] - zm.target[1]) * s];
+  }
+
+  // src/ink/states.ts
+  var REST = { hover: 0, focus: 0, press: 0, selected: 0 };
+  var interactionOf = (x) => Math.max(0.5 * x.hover, x.focus, x.press);
+  function effectOf(x) {
+    const a = interactionOf(x);
+    return { lift: 0.6 * a + x.selected, bright: Math.min(1, 0.6 * a + 0.4 * x.press), glow: a };
+  }
+  var RATE = 14;
+  function approach(x, want, dt, still) {
+    if (still || dt <= 0 || Math.abs(want - x) < 3e-3) return want;
+    return x + (want - x) * Math.min(1, dt * RATE);
+  }
+
+  // src/ink/scene.ts
+  var all = /* @__PURE__ */ new Set();
+  var raf = 0;
+  var last = -1;
+  function wake() {
+    if (!raf && typeof requestAnimationFrame === "function") raf = requestAnimationFrame(loop);
+  }
+  function loop(now) {
+    raf = 0;
+    const dt = last < 0 ? 0 : Math.min(0.1, (now - last) / 1e3);
+    last = now;
+    let busy = false;
+    for (const s of all) if (s.visible && s.step(dt)) busy = true;
+    if (busy) wake();
+    else last = -1;
+  }
+  var devs = /* @__PURE__ */ new WeakMap();
+  var devOf = (s) => devs.get(s);
+  function scene(canvas, o = {}) {
+    let cv = canvas;
+    const clock = o.clock ?? (() => performance.now());
+    const inputs = { material: materials.gilded, night: false, still: false, text: 1 };
+    const things = [];
+    const sat = [];
+    let order = 0;
+    let zoomTo = { th: null, k: 0 };
+    let fixed = null;
+    let dirty = true;
+    let counts = { drops: 0, fields: 0, lights: 0 };
+    let downOn = null;
+    let hovered = null;
+    const live = o.live ?? true;
+    const onBack = () => {
+      dirty = true;
+      wake();
+    };
+    let R = renderer(cv, onBack);
+    cv.addEventListener("webglcontextlost", () => {
+      setTimeout(() => {
+        if (R.kind !== "lost") return;
+        const fresh = cv.cloneNode(false);
+        cv.replaceWith(fresh);
+        io.unobserve(cv);
+        ro.unobserve(cv);
+        cv = fresh;
+        listen(cv);
+        io.observe(cv);
+        ro.observe(cv);
+        R = renderer(cv, onBack);
+        onBack();
+      }, 1500);
+    });
+    const frameOf = (t) => {
+      const w = fixed?.w ?? cv.clientWidth;
+      const h = fixed?.h ?? cv.clientHeight;
+      return {
+        t,
+        w,
+        h,
+        night: inputs.night,
+        still: inputs.still,
+        text: inputs.text,
+        number: o.number ?? 0,
+        material: inputs.material
+      };
+    };
+    const zoomOf = (f) => {
+      const z = zoomTo.th;
+      if (!z || zoomTo.k <= 0) return NO_ZOOM;
+      const Z = Math.max(1, Math.min(f.w, f.h) * 0.6 / Math.max(1, z.size));
+      return {
+        target: [z.xf.x, z.xf.y],
+        depth: z.depth,
+        centre: [f.w / 2, f.h / 2],
+        Z,
+        k: f.still ? zoomTo.k >= 0.5 ? 1 : 0 : zoomTo.k
+      };
+    };
+    const value = (v, f) => typeof v === "function" ? v(f) : v;
+    function layout(f) {
+      for (const th of things) {
+        const s2 = th.spec;
+        th.local = value(s2.drops, f) ?? [];
+        const w0 = s2.whole;
+        const whole = w0 ? things.find((x) => x.spec === w0.spec) : void 0;
+        const { lift } = effectOf(th.now);
+        if (whole) {
+          th.xf = partFrame(whole.xf, s2.at ? measure(whole.local, s2.at, whole.spec.tris) : [0, 0], liftScale(lift));
+          th.depth = s2.grown ? whole.depth : (s2.depth ?? whole.depth) + lift;
+          th.root = s2.grown ? whole.root : th;
+        } else {
+          const at = s2.at && "box" in s2.at ? s2.at.box : [0, 0];
+          th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], liftScale(lift));
+          th.depth = (s2.depth ?? 0) + lift;
+          th.root = th;
+        }
+      }
+      const zm = zoomOf(f);
+      for (const th of things) {
+        const k = scaleAt(zm, th.depth);
+        th.page = th.local.map((d) => {
+          const p = project(zm, inFrame(th.xf, [d.x, d.y]), th.depth);
+          return { ...d, x: p[0], y: p[1], mass: d.mass * (th.xf.s * k) ** 2 };
+        });
+        const b = boxOf2(th.page);
+        th.size = Math.max(b[2] - b[0], b[3] - b[1]);
+      }
+      const fields = /* @__PURE__ */ new Map();
+      const items = [];
+      for (const th of things) {
+        if (!th.page.length) continue;
+        const pal2 = paletteOf(th.spec.material ?? f.material, f.night);
+        let fl = fields.get(th.root);
+        if (!fl) {
+          const c = cue(th.root.depth, zm.k > 0 ? zm.depth : 0);
+          fl = { drops: [], depth: th.root.depth, lift: effectOf(th.root.now).lift, fade: c.fade, soft: c.soft };
+          fields.set(th.root, fl);
+          items.push({ field: fl });
+        }
+        const { bright, glow } = effectOf(th.now);
+        for (const d of th.page)
+          fl.drops.push({
+            x: d.x,
+            y: d.y,
+            mass: d.mass,
+            rgb: dropColour(pal2, d.warmth, d.grey),
+            weight: d.weight,
+            warmth: d.warmth,
+            bright,
+            glow
+          });
+      }
+      for (const th of things) {
+        const l = value(th.spec.light, f);
+        if (!l) continue;
+        const k = scaleAt(zm, th.depth);
+        const p = project(zm, [th.xf.x, th.xf.y], th.depth);
+        items.push({
+          light: {
+            x: p[0],
+            y: p[1],
+            depth: th.depth,
+            radius: l.radius * th.xf.s * k,
+            strength: l.strength,
+            sign: l.sign ?? 1
+          }
+        });
+      }
+      const depthOf = (it) => "light" in it ? it.light.depth - 1e-6 : it.field.depth;
+      items.sort((a, b) => depthOf(a) - depthOf(b));
+      counts = {
+        drops: items.reduce((a, it) => a + ("field" in it ? it.field.drops.length : 0), 0),
+        fields: fields.size,
+        lights: items.length - fields.size
+      };
+      return { items, zm };
+    }
+    function placeAll(f, dt) {
+      let busy = false;
+      for (const s2 of sat) {
+        const th = s2.th;
+        const p = th.local.length ? measure(th.local, s2.place, th.spec.tris) : [0, 0];
+        const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+        const fit = fitName({ perPx: s2.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s2.named });
+        s2.named = fit.named;
+        s2.el.style.fontSize = `${fit.px.toFixed(2)}px`;
+        const want = fit.named ? 1 : 0;
+        if (s2.button) s2.el.tabIndex = fit.named ? 0 : -1;
+        s2.el.setAttribute("aria-hidden", String(!fit.named));
+        const step = f.still ? 1 : Math.min(1, dt * 8);
+        s2.shown += (want - s2.shown) * (dt <= 0 ? 1 : step);
+        if (Math.abs(want - s2.shown) < 0.01) s2.shown = want;
+        else busy = true;
+        s2.el.style.opacity = s2.shown.toFixed(3);
+        s2.el.style.visibility = s2.shown > 0 ? "visible" : "hidden";
+        const x = cv.offsetLeft + q[0] - s2.el.offsetWidth / 2;
+        const y = cv.offsetTop + q[1] - s2.el.offsetHeight / 2;
+        s2.el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+      }
+      return busy;
+    }
+    function ease2(dt) {
+      let busy = false;
+      for (const th of things)
+        for (const k of ["hover", "focus", "press", "selected"]) {
+          th.now[k] = approach(th.now[k], th.want[k], dt, inputs.still);
+          if (th.now[k] !== th.want[k]) busy = true;
+        }
+      return busy;
+    }
+    function render(t, dt) {
+      const f = frameOf(t);
+      if (!f.w || !f.h) return false;
+      const busy = ease2(dt);
+      const { items } = layout(f);
+      const dpr = fixed?.dpr ?? Math.min(o.maxDpr ?? 3, window.devicePixelRatio || 1);
+      R.draw(items, f.w, f.h, dpr, paletteOf(f.material, f.night), f.night);
+      return placeAll(f, dt) || busy;
+    }
+    const me = {
+      visible: false,
+      step(dt) {
+        if (!(live || dirty)) return false;
+        dirty = false;
+        return render(clock(), dt) || live;
+      }
+    };
+    all.add(me);
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) me.visible = e.isIntersecting;
+        dirty = true;
+        wake();
+      },
+      { rootMargin: "80px" }
+    );
+    io.observe(cv);
+    const ro = new ResizeObserver(() => {
+      dirty = true;
+      wake();
+    });
+    ro.observe(cv);
+    const targets = () => things.filter((th) => sat.some((x) => x.th === th && x.button && x.named)).map((th) => ({ item: th, depth: th.depth, order: th.order, under: (x, y) => onInk(th.page, x, y) }));
+    const buttonOf = (th) => sat.find((x) => x.th === th && x.button)?.el;
+    function listen(c) {
+      const at = (e) => {
+        const r = c.getBoundingClientRect();
+        return [e.clientX - r.left, e.clientY - r.top];
+      };
+      const hoverOn = (th) => {
+        if (th === hovered) return;
+        if (hovered) hovered.want.hover = 0;
+        if (th) th.want.hover = 1;
+        hovered = th;
+        c.style.cursor = th ? "pointer" : "";
+        wake();
+      };
+      c.addEventListener("pointermove", (e) => {
+        const [x, y] = at(e);
+        hoverOn(e.pointerType === "touch" ? null : pick(targets(), x, y, 6));
+      });
+      c.addEventListener("pointerleave", () => hoverOn(null));
+      c.addEventListener("pointercancel", () => hoverOn(null));
+      c.addEventListener("pointerdown", (e) => {
+        const [x, y] = at(e);
+        downOn = pick(targets(), x, y, 6);
+        if (downOn) {
+          downOn.want.press = 1;
+          wake();
+        }
+      });
+      const up = (e) => {
+        const th = downOn;
+        downOn = null;
+        if (!th) return;
+        th.want.press = 0;
+        wake();
+        const [x, y] = at(e);
+        if (e.type === "pointerup" && pick(targets(), x, y, 6) === th) buttonOf(th)?.click();
+      };
+      c.addEventListener("pointerup", up);
+      c.addEventListener("pointercancel", up);
+      c.addEventListener("pointerleave", up);
+    }
+    listen(cv);
+    const handles = /* @__PURE__ */ new WeakMap();
+    const find = (t) => handles.get(t);
+    const s = {
+      get canvas() {
+        return cv;
+      },
+      add(spec) {
+        const th = {
+          spec,
+          handle: { spec },
+          order: order++,
+          local: [],
+          xf: PAGE,
+          depth: spec.depth ?? 0,
+          page: [],
+          root: void 0,
+          size: 0,
+          now: { ...REST },
+          want: { ...REST }
+        };
+        th.root = th;
+        things.push(th);
+        handles.set(th.handle, th);
+        dirty = true;
+        wake();
+        return th.handle;
+      },
+      remove(t) {
+        const th = find(t);
+        if (!th) return;
+        things.splice(things.indexOf(th), 1);
+        handles.delete(t);
+        for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th === th) sat.splice(j, 1);
+        dirty = true;
+        wake();
+      },
+      set(inp) {
+        Object.assign(inputs, Object.fromEntries(Object.entries(inp).filter(([, v]) => v !== void 0)));
+        dirty = true;
+        wake();
+      },
+      sit(el, t, place) {
+        const th = find(t);
+        if (!th) throw new Error("sit: that thing is not in this scene");
+        const button = el instanceof HTMLButtonElement;
+        el.style.position = "absolute";
+        el.style.left = "0";
+        el.style.top = "0";
+        el.style.whiteSpace = "nowrap";
+        const keep = el.style.fontSize;
+        el.style.fontSize = "100px";
+        const perPx = Math.max(0.01, el.scrollWidth / 100);
+        el.style.fontSize = keep;
+        if (button) {
+          el.style.pointerEvents = "none";
+          el.addEventListener("focus", () => {
+            th.want.focus = el.matches(":focus-visible") ? 1 : 0;
+            wake();
+          });
+          const ARIA = ["aria-pressed", "aria-selected", "aria-checked"];
+          const readSelected = () => {
+            th.want.selected = ARIA.some((k) => el.getAttribute(k) === "true") ? 1 : 0;
+            wake();
+          };
+          readSelected();
+          new MutationObserver(readSelected).observe(el, {
+            attributes: true,
+            attributeFilter: ARIA
+          });
+          el.addEventListener("blur", () => {
+            th.want.focus = 0;
+            wake();
+          });
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              th.want.press = 1;
+              wake();
+            }
+          });
+          el.addEventListener("keyup", () => {
+            th.want.press = 0;
+            wake();
+          });
+        }
+        sat.push({ el, th, place, button, perPx, named: false, shown: 0 });
+        dirty = true;
+        wake();
+      },
+      zoom(t, k) {
+        zoomTo = { th: t ? find(t) ?? null : null, k };
+        dirty = true;
+        wake();
+      },
+      where(t, place) {
+        const th = find(t);
+        if (!th) return null;
+        const f = frameOf(clock());
+        const p = measure(th.local, place, th.spec.tris);
+        const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+        return { x: q[0], y: q[1], depth: th.depth, size: th.size };
+      },
+      hit(x, y, tol = 6) {
+        const th = pick(
+          things.map((t) => ({
+            item: t,
+            depth: t.depth,
+            order: t.order,
+            under: (px, py) => onInk(t.page, px, py)
+          })),
+          x,
+          y,
+          tol
+        );
+        return th ? th.handle : null;
+      },
+      draw() {
+        dirty = true;
+        wake();
+      }
+    };
+    devs.set(s, {
+      frame: (t, states) => {
+        for (const [thing, a] of states ?? []) {
+          const th = find(thing);
+          if (th) Object.assign(th.want, a);
+        }
+        render(t, 0);
+      },
+      finish: () => R.finish(),
+      size: (w, h, dpr) => {
+        fixed = { w, h, dpr };
+      },
+      restore: () => {
+        fixed = null;
+        dirty = true;
+        wake();
+      },
+      lose: () => R.lose(),
+      kind: () => R.kind,
+      counts: () => counts
+    });
+    return s;
+  }
+
+  // src/ink/bench.ts
+  var median = (xs) => {
+    const s = [...xs].sort((a, b) => a - b);
+    return s[Math.floor(s.length / 2)] ?? 0;
+  };
+  function bench(s, size) {
+    const d = devOf(s);
+    if (!d) throw new Error("bench: not a scene");
+    const n = size.frames ?? 60;
+    const t0 = size.from ?? 0;
+    d.size(size.w, size.h, size.dpr);
+    try {
+      d.frame(t0);
+      d.finish();
+      let a = performance.now();
+      for (let i = 0; i < 8; i++) d.finish();
+      const fence = (performance.now() - a) / 8;
+      const cpu = [];
+      const fin = [];
+      for (let round = 0; round < 3; round++) {
+        a = performance.now();
+        for (let i = 0; i < n; i++) d.frame(t0 + i * 1e3 / 60);
+        cpu.push((performance.now() - a) / n);
+        d.finish();
+        a = performance.now();
+        for (let i = 0; i < n; i++) {
+          d.frame(t0 + i * 1e3 / 60);
+          d.finish();
+        }
+        fin.push((performance.now() - a) / n - fence);
+      }
+      const c = median(cpu);
+      return { cpu: c, finished: Math.max(c, median(fin)), fence, ...d.counts(), kind: d.kind() };
+    } finally {
+      d.restore();
+    }
+  }
+  var loseContext = (s) => devOf(s)?.lose() ?? false;
+  function drawAt(s, t, o = {}) {
+    devOf(s)?.frame(t, o.states);
+  }
+
+  // src/ink/movers.ts
+  var cycle = (periodMs) => (t) => (t / periodMs % 1 + 1) % 1;
+  var span = (from, to) => (t) => to <= from ? t >= to ? 1 : 0 : clamp01((t - from) / (to - from));
+  var bell = (strikes, lengthMs) => (t) => {
+    let last2 = Number.NEGATIVE_INFINITY;
+    for (const s of strikes) if (s <= t && s > last2) last2 = s;
+    const u = (t - last2) / lengthMs;
+    return u >= 1 || !Number.isFinite(u) ? 0 : (1 - u) ** 1.5;
+  };
+  function breath(pace) {
+    const hold = pace.holdMs ?? 0;
+    const P = pace.inMs + hold + pace.outMs;
+    const within = (t) => (t % P + P) % P;
+    const inhale = (t) => clamp01(within(t) / pace.inMs);
+    const exhale = (t) => clamp01((within(t) - pace.inMs - hold) / pace.outMs);
+    return {
+      expansion: (t) => cosEase(inhale(t)) * (1 - cosEase(exhale(t))),
+      phase: (t) => within(t) / P,
+      inhale,
+      exhale,
+      count: (t) => Math.floor(t / P),
+      periodMs: P
+    };
+  }
+
+  // src/ink/number.ts
+  function hash01(n) {
+    let h = Math.imul(n ^ n >>> 16, 73244475);
+    h = Math.imul(h ^ h >>> 16, 73244475);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+  }
+  function noise(number, channel, t, period) {
+    const ch = typeof channel === "string" ? hashString(channel) : channel;
+    const x = t / period;
+    const i = Math.floor(x);
+    const f = x - i;
+    const k = number * 31 + ch * 977 | 0;
+    const a = hash01(k + i * 7919);
+    const b = hash01(k + (i + 1) * 7919);
+    return a + (b - a) * f * f * (3 - 2 * f);
+  }
+
+  // src/ink/primitives.ts
+  var change = (ds, to, k) => ds.map((d) => ({
+    ...d,
+    mass: to.mass === void 0 ? d.mass : mix(d.mass, to.mass, k),
+    weight: to.weight === void 0 ? d.weight : mix(d.weight, to.weight, k),
+    warmth: to.warmth === void 0 ? d.warmth : mix(d.warmth, to.warmth, k),
+    grey: to.grey === void 0 ? d.grey : mix(d.grey, to.grey, k)
+  }));
+  function move(ds, to, k, f, stagger = 0) {
+    if (ds.length !== to.length)
+      throw new RangeError(`move: ${ds.length} drops to ${to.length} places; divide or join first`);
+    if (f.still) {
+      const there = clamp01(k);
+      const out = [];
+      ds.forEach((d, i) => {
+        const p = to[i] ?? [d.x, d.y];
+        if (there < 1) out.push({ ...d, weight: d.weight * (1 - there) });
+        if (there > 0) out.push({ ...d, x: p[0], y: p[1], weight: d.weight * there });
+      });
+      return out;
+    }
+    const n = ds.length;
+    return ds.map((d, i) => {
+      const p = to[i] ?? [d.x, d.y];
+      const start = n > 1 ? stagger * i / (n - 1) : 0;
+      const u = easeIO((k - start) / Math.max(1e-6, 1 - stagger));
+      return { ...d, x: mix(d.x, p[0], u), y: mix(d.y, p[1], u) };
+    });
+  }
+  var split = (d, n) => n <= 0 ? [] : Array.from({ length: n }, () => ({ ...d, mass: d.mass / n }));
+  function join(ds) {
+    const m = totalMass(ds);
+    const by = (k) => m > 0 ? ds.reduce((a, d) => a + k(d) * d.mass, 0) / m : ds.reduce((a, d) => a + k(d), 0) / Math.max(1, ds.length);
+    return {
+      x: by((d) => d.x),
+      y: by((d) => d.y),
+      mass: m,
+      weight: by((d) => d.weight),
+      warmth: by((d) => d.warmth),
+      grey: by((d) => d.grey)
+    };
+  }
+  function emit(d, rising = 0.5) {
+    return {
+      radius: radiusOf(d) * (2.2 + (0.3 + 0.5 * rising) * d.warmth * 2),
+      strength: d.warmth * (0.75 + 0.25 * rising)
+    };
+  }
+  var oscillate = (k, share, f) => f.still ? 1 : 1 + share * (2 * clamp01(k) - 1);
+  var lock = (a, b, k) => {
+    const v = a + wrap(TAU * (b - a)) / TAU * clamp01(k);
+    return (v % 1 + 1) % 1;
+  };
+
+  // src/ink/verbs.ts
+  var lay = (ds, k) => ds.map((d, i) => change([d], { mass: 0 }, 1 - ease(k * ds.length - i))[0] ?? d);
+  var confirm = (ds, k) => change(ds, { weight: 1 }, k);
+  var warm = (ds, k) => change(ds, { warmth: 1 }, k);
+  var grey = (ds, k) => change(ds, { grey: 1 }, k);
+  var soak = (ds, k) => change(ds, { mass: 0, weight: 0 }, k);
+  var settle = (ds, onto, k, f, stagger = 0.3) => move(ds, onto, k, f, stagger);
+  var divide = (d, to, k, f, stagger = 0.3) => move(split(d, to.length), to, k, f, stagger);
+  var gather = (ds, into, k, f, stagger = 0.3) => k >= 1 ? [join(ds.map((d) => ({ ...d, x: into[0], y: into[1] })))] : move(
+    ds,
+    ds.map(() => into),
+    k,
+    f,
+    stagger
+  );
+  var swell = (ds, k, share, about, f) => {
+    const s = oscillate(k, share, f);
+    return ds.map((d) => ({
+      ...d,
+      x: about[0] + (d.x - about[0]) * s,
+      y: about[1] + (d.y - about[1]) * s,
+      mass: d.mass * s * s
+    }));
+  };
+  var turn = (ds, about, k, f) => {
+    if (f.still) return [...ds];
+    const c = Math.cos(TAU * k);
+    const s = Math.sin(TAU * k);
+    return ds.map((d) => {
+      const x = d.x - about[0];
+      const y = d.y - about[1];
+      return { ...d, x: about[0] + x * c - y * s, y: about[1] + x * s + y * c };
+    });
+  };
+  var lean = (ds, reach, k, share, f) => f.still ? [...ds] : ds.map((d) => ({ ...d, x: d.x + reach[0] * clamp01(k) * share(d), y: d.y + reach[1] * clamp01(k) * share(d) }));
+  var bloom = (d, k, f) => {
+    const u = clamp01(k);
+    const r = radiusOf(d);
+    return { radius: f.still ? r * 3 : r * (1.2 + 3.5 * Math.sqrt(u)), strength: (1 - u) ** 1.5 };
+  };
+  return __toCommonJS(index_exports);
+})();
+</script>
+<script>
+// the states demo: six drops by Day and by Night, each pinned in one interaction state; the selected two say so on their buttons
+(() => {
+  const NAMES = ['Rest', 'Hover', 'Focus', 'Selected', 'Selected and hovered', 'Press'];
+  const PIN = [{}, { hover: 1 }, { focus: 1 }, {}, { hover: 1 }, { press: 1 }];
+  for (const row of document.querySelectorAll('#statesDemo .srow')) {
+    const night = row.dataset.night === '1', cv = row.querySelector('canvas');
+    const m = Ink.materials.gilded, p = Ink.paletteOf(m, night);
+    row.style.background = `rgb(${p.ground.join(',')})`;
+    row.style.color = `rgb(${p.ink.join(',')})`;
+    row.style.setProperty('--on', `rgb(${p.ground.join(',')})`);
+    const s = Ink.scene(cv, { clock: () => 0, number: 7 });
+    s.set({ material: m, night, still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    s.add({ at: { box: [0.1, -0.6] }, depth: 4, light: (f) => ({ radius: Math.hypot(f.w, f.h) * 1.2, strength: 0.55 }) });
+    const states = new Map();
+    NAMES.forEach((name, i) => {
+      const th = s.add({ at: { box: [(i + 0.5) / 6, 0.42] }, depth: 1, drops: (f) => [Ink.drop(0, 0, (Math.min(f.w / 6, f.h) * 0.2) ** 2)] });
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sbtn'; b.textContent = 'Drop'; b.setAttribute('aria-label', `${name} drop`);
+      b.setAttribute('aria-pressed', String(i === 3 || i === 4));
+      b.addEventListener('click', () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')));
+      row.appendChild(b);
+      s.sit(b, th, { drop: 0, angle: 0, share: 0 });
+      states.set(th, PIN[i]);
+    });
+    Ink.drawAt(s, 0, { states });
+  }
+})();
+</script>
 </body>
 </html>

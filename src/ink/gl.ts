@@ -8,7 +8,18 @@
 // colour, weight, warmth, thickness, each weighted by F. The field fills it by summing drops; a thing drawn as its outline
 // would fill the same buffer, so light, edge, shadow and focus never need to know which.
 import { CUT, coverage, HI, LO, PEAK, SOFT2, shareAt } from './field.ts';
-import { AGAINST, DEPTH_PX, EDGE, FACING, type Light, SHADOW, SLOPE, shadowShift, THROUGH } from './light.ts';
+import {
+  AGAINST,
+  DEPTH_PX,
+  EDGE,
+  FACING,
+  GROUND_GAP,
+  type Light,
+  SHADOW,
+  SLOPE,
+  shadowShift,
+  THROUGH,
+} from './light.ts';
 import type { Palette, Rgb } from './material.ts';
 
 /** A drop on the page: its place and radius in CSS px, its colour (its thing's material, warmed and greyed), weight, warmth. */
@@ -19,14 +30,16 @@ export interface PageDrop {
   rgb: Rgb;
   weight: number;
   warmth: number;
+  /** its thing's answer to attention, eased: how much it brightens, and its glow in its own hue (0..1) */
+  bright: number;
+  glow: number;
 }
-/** One field to ink: its drops, its depth, how it answers focus and press, and its depth cues. */
+/** One field to ink: its drops, its depth, and its depth cues. */
 export interface Field {
   drops: PageDrop[];
   depth: number;
-  /** focus and press, eased: brighten 0..1, glow 0..1 */
-  brighten: number;
-  glow: number;
+  /** how much of its depth is a lift (interaction states): the ground is measured from below it */
+  lift: number;
   fade: number;
   soft: number;
 }
@@ -41,20 +54,20 @@ const FL = 12; // floats a drop
 const VS_FIELD = `#version 300 es
 layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aDrop; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMore;
 uniform vec2 uRes;
-out vec2 vP; flat out vec4 vDrop; flat out vec4 vCol; flat out float vWarm;
+out vec2 vP; flat out vec4 vDrop; flat out vec4 vCol; flat out float vWarm; flat out vec2 vAns;
 void main(){
   float cut=sqrt(aDrop.z)*${CUT.toFixed(1)};
-  vec2 p=aDrop.xy+aCorner*cut; vP=p; vDrop=aDrop; vCol=aCol; vWarm=aMore.x;
+  vec2 p=aDrop.xy+aCorner*cut; vP=p; vDrop=aDrop; vCol=aCol; vWarm=aMore.x; vAns=aMore.yz;
   gl_Position=vec4(p.x/uRes.x*2.-1., 1.-p.y/uRes.y*2., 0., 1.);
 }`;
 const FS_FIELD = `#version 300 es
 precision highp float;
-in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm;
+in vec2 vP; flat in vec4 vDrop; flat in vec4 vCol; flat in float vWarm; flat in vec2 vAns;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){
   vec2 d=vP-vDrop.xy; float v=min(${PEAK.toFixed(1)}, vDrop.z/(dot(d,d)+${SOFT2.toFixed(3)}))-${(1 / (CUT * CUT)).toFixed(6)};
   if(v<=0.) discard;
-  o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, 0., 0.);
+  o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, v*vAns.x, v*vAns.y);
 }`;
 const VS_FULL = `#version 300 es
 out vec2 vUv;
@@ -76,7 +89,7 @@ const ADD = `vec4 added(vec3 c, float a, vec3 g){
 const FS_INK = `#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uBright, uGlow, uNight;
+uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
 uniform vec3 uHorizon, uGlowC; uniform float uGlowA;
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
 uniform vec3 uShadow;
@@ -97,7 +110,7 @@ void main(){
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
   float halo=smoothstep(.12,lo,F);
   if(F<.12 && sa<.002) discard;
-  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4);
+  vec3 col=a.yzw/max(F,1e-4); float wt=b.x/max(F,1e-4), warm=b.y/max(F,1e-4), bright=b.z/max(F,1e-4), glow=b.w/max(F,1e-4);
   float cov=smoothstep(lo,hi,F)*min(1.,wt);
   float t=thick(F);
   float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*uTexel.x*uRes.x);
@@ -116,10 +129,10 @@ void main(){
   vec3 c=col*keep; through=clamp(through,0.,1.); c=mix(c, thr/max(through,1e-4), through);
   c*=1.-.6*clamp(shade,0.,1.);
   c=mix(c, uHorizon, uFade);
-  float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), uBright);
+  float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
   // around the ink: its warm light, its glow when focused (its own hue), and its shadow
   float ring=halo*(1.-cov);
-  float ga=ring*clamp(warm*uGlowA*1.2+uGlow*.55,0.,1.);
+  float ga=ring*clamp(warm*uGlowA*1.2+glow*.55,0.,1.);
   vec3 gc=mix(col, uGlowC, clamp(warm*2.,0.,1.));
   float under=(1.-cov)*sa*(1.-ga);
   // Night adds the glow (as light, over the ground); Day lays it over. Either way the colour stays premultiplied.
@@ -252,9 +265,7 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
   U['lGround'] = gl.getUniformLocation(light, 'uGround');
   U['lPass'] = gl.getUniformLocation(light, 'uPass');
-  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uBright uGlow uNight uHorizon uGlowC uGlowA uN uL uLs uShadow'.split(
-    ' ',
-  ))
+  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uGlowC uGlowA uN uL uLs uShadow'.split(' '))
     U[n] = gl.getUniformLocation(ink, n);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -332,6 +343,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
   gl.enable(gl.BLEND);
   gl.bindVertexArray(G.vao);
   const lights = items.flatMap((it) => ('light' in it ? [it.light] : []));
+  const farthest = Math.min(...items.flatMap((it) => ('field' in it ? [it.field.depth - it.field.lift] : [])));
   const glowC: Rgb = [p.glow[0] / 255, p.glow[1] / 255, p.glow[2] / 255];
   for (const it of items) {
     if ('light' in it) {
@@ -398,7 +410,23 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     upload(G, f.drops.length, (b, o) => {
       const d = f.drops[o / FL];
       if (d)
-        b.set([d.x, d.y, d.mass, 0, d.rgb[0] / 255, d.rgb[1] / 255, d.rgb[2] / 255, d.weight, d.warmth, 0, 0, 0], o);
+        b.set(
+          [
+            d.x,
+            d.y,
+            d.mass,
+            0,
+            d.rgb[0] / 255,
+            d.rgb[1] / 255,
+            d.rgb[2] / 255,
+            d.weight,
+            d.warmth,
+            d.bright,
+            d.glow,
+            0,
+          ],
+          o,
+        );
     });
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
@@ -425,8 +453,6 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.uniform1f(U['uDepth'] ?? null, f.depth);
     gl.uniform1f(U['uFade'] ?? null, f.fade);
     gl.uniform1f(U['uSoft'] ?? null, f.soft);
-    gl.uniform1f(U['uBright'] ?? null, f.brighten);
-    gl.uniform1f(U['uGlow'] ?? null, f.glow);
     gl.uniform1f(U['uNight'] ?? null, night ? 1 : 0);
     gl.uniform3f(U['uHorizon'] ?? null, p.ground[0] / 255, p.ground[1] / 255, p.ground[2] / 255);
     gl.uniform3f(U['uGlowC'] ?? null, glowC[0], glowC[1], glowC[2]);
@@ -441,7 +467,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.uniform1i(U['uN'] ?? null, reach.length);
     gl.uniform4fv(U['uL'] ?? null, L);
     gl.uniform2fv(U['uLs'] ?? null, Ls);
-    const sh = shadowOf(reach, f, box);
+    const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
     gl.uniform3f(U['uShadow'] ?? null, (sh[0] * G.fw) / w, (-sh[1] * G.fh) / h, sh[2]);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -465,7 +491,7 @@ function lightsFor(lights: readonly Light[], box: readonly number[]): Light[] {
 }
 
 /** Where a field's soft shadow falls (in CSS px, away from its strongest light in front), and how dark it is. */
-function shadowOf(reach: readonly Light[], f: Field, box: readonly number[]): [number, number, number] {
+function shadowOf(reach: readonly Light[], f: Field, box: readonly number[], gap: number): [number, number, number] {
   const cx = ((box[0] ?? 0) + (box[2] ?? 0)) / 2;
   const cy = ((box[1] ?? 0) + (box[3] ?? 0)) / 2;
   const key = reach.find((l) => l.sign > 0 && l.depth > f.depth);
@@ -474,7 +500,7 @@ function shadowOf(reach: readonly Light[], f: Field, box: readonly number[]): [n
   const dx = key.x - cx;
   const dy = key.y - cy;
   const n = Math.hypot(dx, dy, dz) || 1;
-  const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], key.depth - f.depth);
+  const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], gap);
   const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
   return [sx, sy, SHADOW * Math.min(1, a * 1.5)];
 }
