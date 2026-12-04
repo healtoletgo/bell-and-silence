@@ -58,7 +58,7 @@ h2{font-size:24px;margin:28px 0 8px}
 .sl output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sl input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0 0}
 .sl .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
-.sl.off{opacity:.45}
+.sl.off,.seg.off{opacity:.45}
 .breaks{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:18px 0}
 .breaks p{margin:4px 0}
 details{border-top:1px solid var(--line);padding:10px 0}
@@ -102,18 +102,20 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <div class="group"><div class="lab">Pose <i>visual concept, not yoga instruction</i></div><div class="seg" id="gPose"></div>
         <div class="sub">Fingers</div><div class="seg" id="gFingers"></div>
         <div class="sub">Toes</div><div class="seg" id="gToes"></div>
+        <div class="sub">Eyes</div><div class="seg" id="gEyes"></div>
+        <div class="sub">Mouth</div><div class="seg" id="gMouth"></div>
         <div class="row"><button class="btn" id="bMirror" type="button">Mirror</button><button class="btn" id="bReset" type="button">Reset pose</button>
           <label><input type="checkbox" id="cPin"> Pin feet to the floor</label><label><input type="checkbox" id="cHandles" checked> Rings</label></div></div>
       <div class="group"><div class="lab">Flexibility <i>how far the joints go</i></div><div class="seg" id="gFlex"></div>
         <div class="row small muted" id="flexNote"></div></div>
-      <div class="group"><div class="lab">Body <i id="bodyReadout"></i></div><div class="sliders" id="gBody"></div>
+      <div class="group"><div class="lab">Body <i id="bodyReadout"></i></div><div class="seg" id="gFace" style="margin-bottom:8px"></div><div class="sliders" id="gBody"></div>
         <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button></div>
-        <div class="row small muted">The default sits between female and male (0.65 on MakeHuman's scale, where its blend reads most neutral), with middling fat and muscle; at every setting the nipples and genitals are smoothed, as the face is, so the figure is a person and no one in particular.</div></div>
+        <div class="row small muted">The default sits between female and male (0.65 on MakeHuman's scale, where its blend reads most neutral), with middling fat and muscle; at every setting the nipples and genitals are smoothed, so the figure is a person and no one in particular. Face draws a quiet face whose marks appear only as the head grows large on screen; Faceless smooths it away (the eye and mouth rows and the face sliders then rest).</div></div>
     </div>
   </section>
 
   <div class="breaks">
-    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated: deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is smoothed away, not designed: very close, in Soft form, a trace of the old mouth line still shows as a faint light mark (Silhouette no longer shows it). The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a true lotus at Very flexible and Hypermobile; at Limber the hips stop short even of a half lotus in this model, so it shows the easy cross-legged seat, as Typical and Limited do. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
+    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated: deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen, from nothing (under 15 px) to soft tone, then strokes at lids, brows, nostrils and mouth (from 40 px), then iris and lips (from 120 px). The faint light mouth mark of the old faceless form in Soft form is replaced by the real lips' seam, which very close shows small breaks along its length (the stroke dipping behind the lips); in Faceless the old mark can still show very close. The open mouth does not yet read as open: the jaw drops and the lower lip turns, but the lips stay sealed and push forward, because only the jaw and lower-lip bones move and MakeHuman's open mouth also moves the upper lip and the corners (bones merged into the head here). Tongue out shows the tongue as a pale shape over the lips. Both need the lip bones kept and moved; until then the Mouth row is best left at Closed. A proportion slider at its end can break the mouth stroke into dashes where the fuller lips rise through it. The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the knees stay a hand's width off the floor and the soles face back more than up: closing that needs more outward turn at the hip than these limits allow, or a sickled ankle, which is refused. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
   </div>
 
   <p>The body is MakeHuman's open (CC0) human: a real mesh of 13,380 points with a skeleton of 92 bones, down to every joint of the fingers and toes. Each frame the skin follows its bones on the graphics card, then one pass inks it: the surface is abstracted, the anatomy is not. Joints move only as far as a real body does, at the flexibility you choose. Overlays and fields are stored as places on the skin itself, so they stay on the body as it turns, bends and changes shape.</p>
@@ -121,15 +123,16 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   <details>
     <summary>How it's built</summary>
     <ul>
-      <li><b>Body.</b> MakeHuman's base mesh (the skin only: helpers, eyes, teeth and eyelashes dropped). Its face is smoothed into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips (within the face each body shape's change is filled in smoothly from the face's edge, so no shape brings a feature back); inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. In the same way the nipples and the genital region are smoothed into quiet form, in the base and in every body shape, so they stay quiet at every slider setting while breast, chest and hip still change shape. The data is one file, <code>body.b64.txt</code> (about 2 MB as text), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
-      <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. Face, jaw, tongue, eye and breast bones and the twist helpers of the upper arm and leg are merged into their parents, leaving 92 bones: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
+      <li><b>Body.</b> MakeHuman's base mesh, with its eyeballs, teeth and tongue (eyelashes and other helpers dropped). Faceless smooths the face into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips (within the face each body shape's change is filled in smoothly from the face's edge, so no shape brings a feature back); inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. In the same way the nipples and the genital region are smoothed into quiet form, in the base and in every body shape, so they stay quiet at every slider setting while breast, chest and hip still change shape. The data is one file, <code>body.b64.txt</code> (2.35 MB as text, 1.76 MB of data), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
+      <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lower lip and tongue from MakeHuman's face pose units, converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a ring at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule; each style treats the face its own way: Silhouette only the profile, Wash pooled tone and no strokes, Contour strokes, Soft form and Luminous tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
+      <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. The face's small muscle bones, the breast bones and the twist helpers of the upper arm and leg are merged into their parents; the jaw, lower lip, eyes, four lids, two brows and the tongue's chain are kept, 113 bones in all, of which the body's 92 are: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
       <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is, and the nearer edge catches a little light: a shade, not a line, its width scaled with the zoom. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. Wash also draws the mesh a second time, to count overlaps.</li>
       <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
       <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further, as it does when sitting cross-legged. Typical ranges follow AAOS goniometry norms (see the table below). Two coupled limits: with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit. Raising an arm moves the shoulder girdle too: past 30° of elevation the collarbone and shoulder blade take about a third of further lift (up to 32°), as real shoulders do, and the arm's own limits apply to its share, so a full reach overhead is about 150° at the shoulder joint and 30° at the girdle. The shoulder's pivot sits 4.5 cm inside the outer skin of the shoulder, at the head of the upper-arm bone, refitted after every body change.</li>
-      <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip ring bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which.</li>
+      <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip ring bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A point, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; points and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
-      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 70 to 90 ms, once, on the press.</li>
+      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from 40 px of head height.</li>
     </ul>
   </details>
 
@@ -138,6 +141,22 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <p>Typical adult ranges, in degrees, from the American Academy of Orthopaedic Surgeons' goniometry norms (<i>Joint Motion: Method of Measuring and Recording</i>, AAOS 1965, and Greene &amp; Heckman, <i>The Clinical Measurement of Joint Motion</i>, AAOS 1994), as tabulated in Norkin &amp; White, <i>Measurement of Joint Motion: A Guide to Goniometry</i>. Where sources differ, the AAOS figure is used. The spine's regional totals are split across its joints by me, not by a source. The straight-leg limit on hip flexion (80°) is the usual normal value for a straight-leg raise; hypermobility values follow the thresholds of the Beighton score (elbows and knees past 10° of hyperextension, the little finger bending back past 90°).</p>
     <div class="tablewrap"><table id="romTable"></table></div>
     <p class="small muted">The settings scale each joint and each direction differently. Limited: much less in the spine, hips and shoulders, a little less in the knees and elbows. Limber: more in the hips, spine and shoulders. Very flexible: splits (hip extension 60°, abduction 90°, a straight-leg raise to 165°), deep back bends. Hypermobile: elbows, knees, fingers and thumbs bend past straight; the spine and hips go further. These are illustrative profiles, not measurements of any group.</p>
+  </details>
+
+  <details>
+    <summary>Seats: classic instruction, and what this gets right or wrong</summary>
+    <p>The instruction followed: B. K. S. Iyengar, <i>Light on Yoga</i> (1966), for Padmasana, Siddhasana and jnana mudra; Swami Satyananda Saraswati, <i>Asana Pranayama Mudra Bandha</i> (Bihar School of Yoga, 1969), for Sukhasana and Ardha Padmasana. Both seat the body on the floor with the spine erect, the head level and the hands on the knees.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Taught</th><th>Here</th></tr>
+      <tr><td>Padmasana: each foot on the opposite thigh at the hip crease, heels near the lower belly, soles up.</td><td>Right: each foot is placed at the opposite hip crease. Short: the soles face back more than up, and the knees rest a hand's width above the floor rather than on it (the hip limits stop there).</td></tr>
+      <tr><td>Ankles not sickled: the foot continues the shin's line.</td><td>Right: inversion is kept within 12°; the shin turns instead, by up to 30° once the knee is bent past 90°.</td></tr>
+      <tr><td>Toes just past the outer thigh, not sticking out to the sides.</td><td>Right at Very flexible and Hypermobile: the toes end about 3 cm past the thigh.</td></tr>
+      <tr><td>Ardha Padmasana: one foot up, the other under the opposite knee.</td><td>Right, at Limber.</td></tr>
+      <tr><td>Sukhasana: shins crossed, each foot below the opposite knee.</td><td>Mostly right: the ankles cross at the middle under the shins, so a stiffer body's knees ride higher.</td></tr>
+      <tr><td>Sit on the sitting bones, not hovering on the feet.</td><td>Right in every variant: the sitting bones carry the seat (checked from the side).</td></tr>
+      <tr><td>Spine tall, pelvis upright or a little forward.</td><td>Right at Limber and above; at Typical the pelvis rolls back a little and at Limited about 40°, where a teacher would add a folded blanket under the seat (not drawn).</td></tr>
+      <tr><td>Jnana mudra: thumb and index touching, palms up, the backs of the wrists on the knees, arms soft.</td><td>Right: the thumb-to-finger row, palms turned up, wrists on the knees, elbows bent.</td></tr>
+    </table></div>
   </details>
 
   <details>
@@ -152,7 +171,15 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   Flexibility (Limited, Typical, Limber, Very flexible, Hypermobile): one
   word, one table of ranges, used by rings, presets and the rows alike.
   Body: Height, Musculature, Body fat, Fat distribution, Female ↔ Male, Age,
-  Limbs, Shoulders. This round adds one Pose name, Full lotus, whose nearest
+  Limbs, Shoulders. Face round: Face / Faceless (a Body choice); Head (a
+  Zoom stop); Eyes (Open, Lowered, Closed) and Mouth (Closed, Open, Tongue
+  out), rows of Pose like Fingers and Toes; the sliders Eye size, Eye
+  spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow
+  height, named by dimension. Cut: Always / Near only / Never (the size rule
+  alone decides which marks are drawn). Gaze is an internal word (the eye
+  ring); Blink and Expression are deferred. No ARKit or FACS names: the
+  face's state is rotations in the pose. The feature strokes are addresses,
+  never "lines". An earlier round added one Pose name, Full lotus, whose nearest
   versions (half lotus, easy cross-legged seat) are caption words, not
   poses. The overlap shade and the light through the body add no word: the
   shade belongs to every style, and the glow is what the hills' low sun does. "Reset" never stands alone: Reset pose, Reset body.
@@ -167,8 +194,15 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   renderers, because a field lies on the skin and a point is a mark.
   "Hypermobile" was challenged as clinical; kept, as the brief's own word,
   with a plain caption and no diagnosis.
+- State in the link: the page reads its #hash on load (it does not yet write
+  it back as you go): angle, zoom, style, pose name, the rows (fingers, toes,
+  eyes, mouth), gaze, flexibility, face, every body slider. Reset pose clears
+  the pose and the rows (eyes back to Lowered, mouth to Closed, gaze ahead);
+  Reset body clears the sliders and sets Face. Mirror mirrors the rows and
+  the gaze. Presets keep the rows.
 - Holes: Fat distribution is dimmed and says so at low body fat. Toes have no
-  rings. Fallback draws no fields on the skin (glows instead).</pre>
+  rings. Fallback draws no fields on the skin (glows instead) and no face.
+  The eye ring shows only zoomed in, with Face on.</pre>
     <p class="small muted">Against the guide: point names appear in the caption, never in the drawing; the rings and readouts sit in the interface layer; and in the hills the low sun's light rims the figure's edges.</p>
   </details>
 
@@ -176,7 +210,9 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <summary>Where this may be wrong</summary>
     <ul>
       <li><b>Realism against the board.</b> A real mesh says “a person” at once, which the cones never did. It also brings the body closer to a shop mannequin, the spec's named failure, and closer to the uncanny when it turns smoothly with a faceless head. Silhouette and Wash keep it ink; Soft form, the most sculptural, courts the mannequin most. The board's figures are more iconic than this. It may be that the explorer wants this body and the practice screens want less of it.</li>
-      <li><b>Faceless is a choice with a cost.</b> A smoothed face reads as calm at a distance and as blank, even eerie, up close. Faces were deferred, not solved.</li>
+      <li><b>A face is a choice with a cost.</b> MakeHuman's face is a particular face, softened by the size rule and the default lowered eyes; close up in Soft form it is near the mannequin and the uncanny. Faceless reads as calm far off and blank close in. Which one the practice screens want is open; the default is Face because the review asked for it.</li>
+      <li><b>The face's rules are guesses.</b> The pixel steps (15, 40, 120 px), the eyes' 15° before the neck takes over, and the lids following the eyes are reasoned, not tested with people.</li>
+      <li><b>Seats are drawn from instruction, not from bodies.</b> The hip's extra outward turn when bent (a quarter more at 90°) is a modelling rule standing for the slack capsule, not a measured value; the pelvis rolled back at Limited is what stiff bodies do, but a teacher would give a cushion.</li>
       <li><b>Norms are averages.</b> Clinical ranges vary with age, sex and the person; the five settings are illustrative profiles. Showing a body that “cannot” do a pose may read as judgement; the caption says “nearest version” quietly for that reason, and the setting is never named in a way that diagnoses.</li>
       <li><b>One body, three ancestries averaged.</b> MakeHuman's targets come in three ancestry groups; averaging them gives a body that belongs to no one in particular, which suits a figure meant for anyone, but it is a choice.</li>
       <li><b>Turning costs more now.</b> See Cost: a skinned mesh and a deferred ink pass cost several times the cones. Most practice screens will show one view.</li>
@@ -191,11 +227,11 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>The address.</b> Brush regions on the mesh; check that markings survive pose and shape changes (triangle addresses are the start).</li>
       <li><b>The experience.</b> Points, paths and volumes with intensity, texture, extent and movement.</li>
       <li><b>The atlas.</b> Landmarks, meridians and points (Acu361) registered to this mesh; hands and feet are now articulated enough to carry them.</li>
-      <li><b>The face.</b> A designed faceless face, or a minimal one, reviewed against the uncanny.</li>
-      <li><b>The living figure.</b> Breath, guided attention, transitions with contacts.</li>
+      <li><b>The face.</b> Expressions, from MakeHuman's faceunits01 (named after ARKit; not downloaded, needs its own ask) mapped onto FACS action units, behind plain words. A review against the uncanny, with people.</li>
+      <li><b>The living figure.</b> Breath, blinks, small idle motion, guided attention, transitions with contacts.</li>
       <li><b>The integration.</b> The same figure in the meditation landscape, the score and the journal.</li>
     </ol>
-    <p class="small muted">Body data: MakeHuman (makehumancommunity/makehuman, commit a8bc2d5), CC0 1.0. See ASSETS.md.</p>
+    <p class="small muted">Body and face data: MakeHuman (makehumancommunity/makehuman, commit a8bc2d5), CC0 1.0: the base mesh, skeleton, weights, targets, the face pose units and the face proportion targets. See ASSETS.md.</p>
   </details>
 </main>
 
@@ -276,8 +312,12 @@ function parseBody(buf) {
     return new A[b.type](buf, o + b.off, n);
   };
   const B = { H, bytes: buf.byteLength };
-  for (const k of ['pos', 'tri', 'skin_i', 'skin_w', 'part', 'radial', 'mirror', 'half', 'basis', 'basis_scale', 'coef', 'joints', 'joint_deltas', 'proxy_v', 'proxy_t']) B[k] = get(k);
-  Object.assign(B, { NV: H.pos.shape[0], NT: H.tri.shape[0], NG: H.ngood, NH: H.half.shape[0], K: H.K, NVEC: H.vectors.length, NBN: H.bones.length, NPV: H.proxy_v.shape[0], NPT: H.proxy_t.shape[0] });
+  for (const k of ['pos', 'tri', 'skin_i', 'skin_w', 'part', 'radial', 'mirror', 'half', 'basis', 'basis_scale', 'coef', 'joints', 'joint_deltas', 'proxy_v', 'proxy_t',
+    'face_v', 'face_mirror', 'face_half', 'face_basis', 'face_basis_scale', 'face_coef', 'face_delta', 'ft_i', 'ft_v', 'face_joint_deltas', 'feat']) B[k] = get(k);
+  Object.assign(B, { NV: H.pos.shape[0], NT: H.tri.shape[0], NG: H.ngood, NH: H.half.shape[0], K: H.K, NVEC: H.vectors.length, NBN: H.bones.length, NPV: H.proxy_v.shape[0], NPT: H.proxy_t.shape[0],
+    NBODY: H.nbody, NBT: H.nbodytri, KC: H.KC, NFV: H.face_v.shape[0], NFH: H.face_half.shape[0] });
+  // per vertex: socket and brow tone, lip tone, and what it is (0 skin, 1 eye, 2 teeth, 3 tongue, 4 inside the mouth); zero outside the face
+  B.featAll = new Uint8Array(B.NV * 4); for (let i = 0; i < B.NFV; i++) for (let k = 0; k < 4; k++) B.featAll[B.face_v[i] * 4 + k] = B.feat[i * 4 + k];
   const lo = H.pos_lo, hi = H.pos_hi; B.base = new Float32Array(B.NV * 3);
   for (let i = 0; i < B.NV * 3; i++) { const a = i % 3; B.base[i] = lo[a] + (B.pos[i] / 65535) * (hi[a] - lo[a]); }
   B.VI = Object.fromEntries(H.vectors.map((n, i) => [n, i]));
@@ -294,7 +334,18 @@ const PARAMS = [
   { k: 'age', label: 'Age', min: 25, max: 80, step: 1, def: 30, ends: ['25', '80'] },
   { k: 'limbs', label: 'Limbs', min: -1, max: 1, step: 0.02, def: 0, ends: ['Shorter', 'Longer'] },
   { k: 'shoulders', label: 'Shoulders', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrow', 'Broad'] },
+  // face proportions (MakeHuman's face targets): only with the face
+  { k: 'eyesize', label: 'Eye size', min: -1, max: 1, step: 0.02, def: 0, ends: ['Smaller', 'Larger'], face: true },
+  { k: 'eyespace', label: 'Eye spacing', min: -1, max: 1, step: 0.02, def: 0, ends: ['Closer', 'Wider'], face: true },
+  { k: 'noselen', label: 'Nose length', min: -1, max: 1, step: 0.02, def: 0, ends: ['Shorter', 'Longer'], face: true },
+  { k: 'nosewid', label: 'Nose width', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrower', 'Wider'], face: true },
+  { k: 'mouthwid', label: 'Mouth width', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrower', 'Wider'], face: true },
+  { k: 'lips', label: 'Lip fullness', min: -1, max: 1, step: 0.02, def: 0, ends: ['Thinner', 'Fuller'], face: true },
+  { k: 'chin', label: 'Chin', min: -1, max: 1, step: 0.02, def: 0, ends: ['Receding', 'Prominent'], face: true },
+  { k: 'brow', label: 'Brow height', min: -1, max: 1, step: 0.02, def: 0, ends: ['Lower', 'Higher'], face: true },
 ];
+/** Face or Faceless: a body choice. The face exists or not; the size rule alone decides which of its features are drawn. */
+const FACES = { face: 'Face', faceless: 'Faceless' };
 const fatActive = (b) => clamp((b.fat - 0.2) / 0.35);
 function morphWeights(b) {
   const u = new Float32Array(BODY.NVEC), I = (n) => BODY.VI[n];
@@ -315,6 +366,7 @@ function morphWeights(b) {
   u[I('limbs+')] = Math.max(0, b.limbs) * 0.6; u[I('limbs-')] = Math.max(0, -b.limbs) * 0.4;
   return u;
 }
+let faceAmt = 1; // 0 faceless, 1 the face (between only while Face and Faceless change over)
 let POS, NRM, JNT, PX, PXS, SKN; // rest positions and normals (morphed), joints, proxy (world), proxy (screen), CPU-skinned full mesh
 const morphCost = { ms: 0 };
 function applyMorph() {
@@ -328,9 +380,30 @@ function applyMorph() {
     POS[v * 3] = x; POS[v * 3 + 1] = y; POS[v * 3 + 2] = z;
     if (w !== v) { POS[w * 3] = -x; POS[w * 3 + 1] = y; POS[w * 3 + 2] = z; }
   }
+  for (let i = B.NBODY * 3; i < B.NV * 3; i++) POS[i] = base[i]; // eyes, teeth, tongue: their own place (drawn only with the face)
   const NJ = B.NBN * 6;
   for (let i = 0; i < NJ; i++) JNT[i] = B.joints[i];
   for (let n = 0; n < B.NVEC; n++) if (u[n]) { const o = n * NJ; for (let i = 0; i < NJ; i++) JNT[i] += u[n] * B.joint_deltas[o + i]; }
+  // the face: one exact basis over the head, used only with the face. It holds the faceless-to-face change, what the body
+  // shapes do to the face beyond the body basis, and the face proportions; the skin takes it by the face amount, the eyes, teeth and tongue fully.
+  const fa = faceAmt;
+  if (fa > 0) {
+    const KC = B.KC, NF3 = B.NFH * 3, cf = new Float32Array(KC), fac = new Float32Array(NF3), H = B.H;
+    for (let n = 0; n < B.NVEC; n++) if (u[n]) for (let k = 0; k < KC; k++) cf[k] += u[n] * B.face_coef[n * KC + k];
+    for (let k = 0; k < KC; k++) { const ck = cf[k] * B.face_basis_scale[k], off = k * NF3; for (let j = 0; j < NF3; j++) fac[j] += ck * B.face_basis[off + j]; }
+    const ds = H.face_delta_scale; for (let j = 0; j < NF3; j++) fac[j] += ds * B.face_delta[j];
+    H.face_params.forEach((key, pi) => {
+      const x = state.body[key] || 0; if (!x) return;
+      const i = 2 * pi + (x > 0 ? 0 : 1), w = Math.abs(x) * H.ft_scale[i];
+      for (let e = H.ft_off[i]; e < H.ft_off[i + 1]; e++) { const h = B.ft_i[e] * 3; fac[h] += w * B.ft_v[e * 3]; fac[h + 1] += w * B.ft_v[e * 3 + 1]; fac[h + 2] += w * B.ft_v[e * 3 + 2]; }
+      for (let i2 = 0; i2 < NJ; i2++) JNT[i2] += fa * Math.abs(x) * B.face_joint_deltas[i * NJ + i2];
+    });
+    for (let hh = 0; hh < B.NFH; hh++) {
+      const r = B.face_half[hh], v = B.face_v[r], m = B.face_v[B.face_mirror[r]], wt = v >= B.NBODY ? 1 : fa;
+      POS[v * 3] += wt * fac[hh * 3]; POS[v * 3 + 1] += wt * fac[hh * 3 + 1]; POS[v * 3 + 2] += wt * fac[hh * 3 + 2];
+      if (m !== v) { POS[m * 3] -= wt * fac[hh * 3]; POS[m * 3 + 1] += wt * fac[hh * 3 + 1]; POS[m * 3 + 2] += wt * fac[hh * 3 + 2]; }
+    }
+  }
   for (let i = 0; i < B.NBN; i++) { REST[i] = [JNT[i * 6], JNT[i * 6 + 1], JNT[i * 6 + 2]]; TAIL[i] = [JNT[i * 6 + 3], JNT[i * 6 + 4], JNT[i * 6 + 5]]; }
   refitShoulders();
   let top = -1e9; for (let v = 1; v < B.NV * 3; v += 3) if (POS[v] > top) top = POS[v]; bodyH = top;
@@ -356,18 +429,19 @@ function refitShoulders() {
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
-  const B = BODY, T = B.tri, P = POS; NRM.fill(0);
-  for (let t = 0; t < B.NG; t++) {
+  const B = BODY, T = B.tri, P = POS, fa = faceAmt; NRM.fill(0);
+  for (let t = 0; t < B.NT; t++) {
+    const k = t < B.NG || t >= B.NBT ? 1 : fa; if (!k) continue; // the face's folded triangles (lid and lip pockets) count only with the face
     const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
     const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    for (const o of [a, b, c]) { NRM[o] += nx; NRM[o + 1] += ny; NRM[o + 2] += nz; }
+    const nx = (uy * vz - uz * vy) * k, ny = (uz * vx - ux * vz) * k, nz = (ux * vy - uy * vx) * k;
+    NRM[a] += nx; NRM[a + 1] += ny; NRM[a + 2] += nz; NRM[b] += nx; NRM[b + 1] += ny; NRM[b + 2] += nz; NRM[c] += nx; NRM[c + 1] += ny; NRM[c + 2] += nz;
   }
   const sc = add(REST[BI.head], skullLocal()); // the smoothed face's sunk places face outward from the skull's centre
   for (let v = 0; v < B.NV; v++) {
     const o = v * 3;
     let l = Math.hypot(NRM[o], NRM[o + 1], NRM[o + 2]);
-    const w = B.radial[v] / 255;
+    const w = (B.radial[v] / 255) * (1 - 0.6 * fa); // with the face, less: its form shows a little, its features come from strokes
     if (w > 0) { // the face leans toward the skull's round: smooth shading, no features
       const rx = P[o] - sc[0], ry = P[o + 1] - sc[1], rz = P[o + 2] - sc[2], rl = Math.hypot(rx, ry, rz) || 1, k = (l || 1) * 0.9 * w / rl;
       NRM[o] = NRM[o] * (1 - 0.9 * w) + rx * k; NRM[o + 1] = NRM[o + 1] * (1 - 0.9 * w) + ry * k; NRM[o + 2] = NRM[o + 2] * (1 - 0.9 * w) + rz * k;
@@ -391,7 +465,7 @@ const clonePose = (P0) => ({ root: { p: P0.root.p.slice(), q: P0.root.q.slice() 
 let pose = null, WP = [], WQ = [];
 function fk(Pz = pose, wp = WP, wq = WQ) {
   for (let i = 0; i < NB; i++) {
-    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : Pz.q[i];
+    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : Pz.q[i];
     if (par < 0) { wq[i] = qmul(Pz.root.q, q); wp[i] = Pz.root.p.slice(); }
     else { wq[i] = qmul(wq[par], q); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
   }
@@ -415,6 +489,71 @@ function girdle(r, Pz) {
   const c = girdleDeg(elevation(r.up, Pz) / DEG) * DEG; if (c < 1e-6) return Q0();
   return qmul(qaxis([0, 0, r.sx], c), qaxis([0, r.sx, 0], 0.3 * c));
 }
+// ---- the face's bones: jaw, eyes, lids, brows, tongue. Their rotations are pose, like any joint; with Faceless they do nothing.
+// The upper and lower lids follow the eye's pitch (a derived rule, like the girdle): looking down lowers the lids.
+let FACEB = [], LIDF = [], UNITQ = {};
+function qpow(q, s) { // a rotation scaled: s times its angle about the same axis
+  let w = clamp(q[3], -1, 1), v = [q[0], q[1], q[2]]; if (w < 0) { w = -w; v = mul(v, -1); }
+  const a = 2 * Math.acos(w), l = len(v); return l < 1e-9 ? Q0() : qaxis(v, a * s);
+}
+const qangle = (q) => 2 * Math.acos(clamp(Math.abs(q[3]), 0, 1));
+function initFace() {
+  FACEB = BONES.map((b) => /^(jaw|eye\.|orbicularis|oculi|oris|tongue)/.test(b.name));
+  const U = BODY.H.units_face; UNITQ = U;
+  LIDF = BONES.map(() => null);
+  for (const [S, W] of [['L', 'Left'], ['R', 'Right']]) {
+    const eye = BI['eye.' + S], down = U[W + 'EyeDown'], per = qangle(down['eye.' + S]);
+    LIDF[BI['orbicularis03.' + S]] = { eye, unit: down['orbicularis03.' + S], per, closed: qangle(U[W + 'UpperLidClosed']['orbicularis03.' + S]) };
+    LIDF[BI['orbicularis04.' + S]] = { eye, unit: down['orbicularis04.' + S], per, closed: 0 };
+  }
+}
+/** the eye's pitch (down positive), from its rotation in the head */
+function eyePitch(q) { const f = qrot(q, [0, 0, 1]); return Math.atan2(-f[1], Math.hypot(f[0], f[2])); }
+function faceBone(i, Pz) {
+  let q = Pz.q[i]; const L = LIDF[i];
+  if (L) { // the lid follows the eye, less as it closes
+    const c = L.closed ? clamp(qangle(q) / L.closed) : 0, s = (eyePitch(Pz.q[L.eye]) / L.per) * (1 - c);
+    q = qmul(qpow(L.unit, s), q);
+  }
+  return faceAmt < 1 ? qslerp(Q0(), q, faceAmt) : q;
+}
+/** Eyes and Mouth: rows of Pose, like Fingers and Toes (a row names rotations for a few bones), from MakeHuman's face pose units */
+const EYES = { open: { label: 'Open', pitch: 0, close: 0, low: 0 }, lowered: { label: 'Lowered', pitch: 17, close: 0.28, low: 0.15 }, closed: { label: 'Closed', pitch: 8, close: 1, low: 0.3 } };
+const MOUTH = { closed: { label: 'Closed', jaw: 0, tongue: 0 }, open: { label: 'Open', jaw: 1, tongue: 0 }, tongue: { label: 'Tongue out', jaw: 1.1, tongue: 1 } };
+function applyEyes(key, Pz = pose) {
+  const e = EYES[key];
+  for (const [S, W] of [['L', 'Left'], ['R', 'Right']]) {
+    Pz.q[BI['eye.' + S]] = qaxis([1, 0, 0], e.pitch * DEG);
+    Pz.q[BI['orbicularis03.' + S]] = qpow(UNITQ[W + 'UpperLidClosed']['orbicularis03.' + S], e.close);
+    Pz.q[BI['orbicularis04.' + S]] = qpow(UNITQ[W + 'LowerLidUp']['orbicularis04.' + S], e.low);
+  }
+}
+function applyMouth(key, Pz = pose) {
+  const m = MOUTH[key];
+  Pz.q[BI.jaw] = qpow(UNITQ.JawDrop.jaw, m.jaw); Pz.q[BI.oris01] = qpow(UNITQ.JawDrop.oris01, m.jaw); // the lower lip turns back a little as the jaw drops
+  for (const [b, q] of Object.entries(UNITQ.TongueOut)) Pz.q[BI[b]] = qpow(q, 0.6 * m.tongue);
+  Pz.q[BI.tongue01] = qmul(qpow(UNITQ.TongueDown.tongue01, 0.6 * m.tongue), Pz.q[BI.tongue01]); // out over the lower lip, tip a little down
+}
+/** gaze: the eyes turn toward a direction (world); past about 15 degrees the neck and head take the rest; the eyes stay inside a rounded box */
+const EYE_LIM = { side: 40, up: 25, down: 40 }, EYE_EASY = 15;
+function gazeAt(dir) {
+  const head = BI.head, toHead = () => { fk(); return qrot(qconj(WQ[head]), nrm(dir)); };
+  let d = toHead(), yaw = Math.atan2(d[0], d[2]), pitch = Math.atan2(-d[1], Math.hypot(d[0], d[2]));
+  const over = (a) => Math.sign(a) * Math.max(0, Math.abs(a) - EYE_EASY * DEG);
+  const hy = over(yaw), hp = over(pitch);
+  if (Math.abs(hy) + Math.abs(hp) > 0) {
+    for (const [n, k] of [['head', 0.55], ['neck03', 0.2], ['neck02', 0.15], ['neck01', 0.1]]) {
+      const i = BI[n]; pose.q[i] = qmul(qmul(qaxis([0, 1, 0], hy * k), qaxis([1, 0, 0], hp * k)), pose.q[i]); limitJoint(i, true);
+    }
+    d = toHead(); yaw = Math.atan2(d[0], d[2]); pitch = Math.atan2(-d[1], Math.hypot(d[0], d[2]));
+  }
+  const Y = yaw / (EYE_LIM.side * DEG), P = pitch / ((pitch > 0 ? EYE_LIM.down : EYE_LIM.up) * DEG), rho = Math.pow(Y ** 4 + P ** 4, 0.25);
+  if (rho > 1) { yaw /= rho; pitch /= rho; }
+  for (const S of ['L', 'R']) pose.q[BI['eye.' + S]] = qmul(qaxis([0, 1, 0], yaw), qaxis([1, 0, 0], pitch));
+  fk();
+}
+const eyesMid = () => lerp3(WP[BI['eye.L']], WP[BI['eye.R']], 0.5);
+const gazePoint = () => add(eyesMid(), mul(qrot(WQ[BI['eye.L']], [0, 0, 1]), 0.1));
 /** the arm's own share of a total range of raising (the girdle gives the rest) */
 function ghShare(L) { if (L <= RHY_START) return L; const g = (L + RHY_RATE * RHY_START) / (1 + RHY_RATE); return girdleDeg(g) >= RHY_MAX ? L - RHY_MAX : g; }
 const worldOf = (bone, local) => add(WP[bone], qrot(WQ[bone], local)); // a place in a bone's frame, in the world now
@@ -482,10 +621,10 @@ const FLEX = {
   limber: { label: 'Limber', note: 'Limber: athletic or limber; a little past typical, mostly hips, spine and shoulders.', slr: 100,
     g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.45, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.2, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
   veryflexible: { label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165,
-    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 2.4, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
+    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.5, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
   hypermobile: { label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120,
     hyper: { elbow: 15, knee: 12, mcp: 90, pip: 10, dip: 25, thumbmcp: 35, thumbip: 50 },
-    g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 2.4, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
+    g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 1.45, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
 };
 function classOf(n) {
   const b = n.split('.')[0];
@@ -536,11 +675,22 @@ function computeAnatomy() {
   }
   for (let i = 0; i < NB; i++) if (BONES[i].name.endsWith('.R') && AX[MIRROR[i]]) { const a = AX[MIRROR[i]]; AX[i] = { fx: axm(a.fx), ab: axm(a.ab), tw: axm(a.tw) }; }
   // swing is measured from the middle of a ball joint's range, so its one blind direction (180 degrees away) is one the joint cannot reach
-  const REF = { shoulder: 90, hip: 45 };
+  const REF = { shoulder: 90 };
   for (let i = 0; i < NB; i++) { const a = AX[i]; if (!a) continue; const r = (REF[JCLS[i]] || 0) * DEG, rq = qaxis(a.fx, r); Object.assign(a, { ref: r, rq, abr: qrot(rq, a.ab), twr: qrot(rq, a.tw) }); }
+  // the hip is measured as the clinic measures it, in the ISB joint coordinate system (Wu et al. 2002): flexion about the pelvis's
+  // side-to-side axis, then abduction about the floating axis, then rotation about the thigh's own length (Euler angles, in that order)
+  for (let i = 0; i < NB; i++) if (JCLS[i] === 'hip') { const a = AX[i], e3 = cross(a.fx, a.ab); Object.assign(a, { isb: true, e3, s3: Math.sign(dot(e3, a.tw)) || 1 }); }
+  PALM_A = nrm(cross(dU, Z)); FING_A = dU;
 }
+let PALM_A = [-1, 0, 0], FING_A = [0, -1, 0]; // the left palm's facing and the fingers' direction, in the anatomical position
 function decompose(i, q) {
-  const ax = AX[i], R = qmul(qmul(q, qconj(LN[i])), qconj(ax.rq)), tw = ax.twr;
+  const ax = AX[i];
+  if (ax.isb) {
+    const R = qmul(q, qconj(LN[i])), r1 = qrot(R, ax.fx), r2 = qrot(R, ax.ab), r3 = qrot(R, ax.e3);
+    const a = Math.asin(clamp(dot(ax.fx, r3), -1, 1)), f = Math.atan2(-dot(ax.ab, r3), dot(ax.e3, r3)), t = Math.atan2(-dot(ax.fx, r2), dot(ax.fx, r1));
+    return { f, a, t: t * ax.s3 };
+  }
+  const R = qmul(qmul(q, qconj(LN[i])), qconj(ax.rq)), tw = ax.twr;
   let t = 2 * Math.atan2(R[0] * tw[0] + R[1] * tw[1] + R[2] * tw[2], R[3]);
   if (t > Math.PI) t -= TAU; if (t < -Math.PI) t += TAU;
   let S = qmul(R, qconj(qaxis(tw, t))); if (S[3] < 0) S = S.map((x) => -x);
@@ -549,7 +699,9 @@ function decompose(i, q) {
   return { f: ax.ref + dot(sv, ax.fx), a: dot(sv, ax.abr), t };
 }
 function compose(i, f, a, t) {
-  const ax = AX[i], sv = add(mul(ax.fx, f - ax.ref), mul(ax.abr, a)), th = len(sv);
+  const ax = AX[i];
+  if (ax.isb) return qmul(qmul(qmul(qaxis(ax.fx, f), qaxis(ax.ab, a)), qaxis(ax.e3, t * ax.s3)), LN[i]);
+  const sv = add(mul(ax.fx, f - ax.ref), mul(ax.abr, a)), th = len(sv);
   return qmul(qmul(qmul(th > 1e-9 ? qaxis(sv, th) : Q0(), qaxis(ax.twr, t)), ax.rq), LN[i]);
 }
 const kneeOf = (i) => BI[BONES[i].name.replace(/^(upperleg01|foot)/, 'lowerleg01')];
@@ -559,12 +711,12 @@ function limitsOf(i, Pz = pose) {
   if (F.hyper && F.hyper[cls] != null) L[1] = Math.max(L[1], F.hyper[cls]);
   if (cls === 'hip' || cls === 'ankle') { // with the knee straight, the hamstrings limit the hip and the calf limits the ankle
     const kf = Math.max(0, decompose(kneeOf(i), Pz.q[kneeOf(i)]).f / DEG);
-    if (cls === 'hip') { const s = Math.min(F.slr, L[0]); L[0] = s + (L[0] - s) * clamp(kf / 90); }
+    if (cls === 'hip') { const s = Math.min(F.slr, L[0]); L[0] = s + (L[0] - s) * clamp(kf / 90); L[4] *= 1 + 0.25 * clamp((decompose(i, Pz.q[i]).f / DEG - 45) / 45); } // the capsule slackens in flexion: the hip turns out further when bent
     else L[0] *= 0.6 + 0.4 * clamp(kf / 30);
   }
-  if (cls === 'knee') { const kf = Math.max(0, decompose(i, Pz.q[i]).f / DEG); L[4] += 30 * clamp(kf / 90); L[5] += 20 * clamp(kf / 90); } // the shin turns on the thigh only when the knee is bent
+  if (cls === 'knee') { const kf = Math.max(0, decompose(i, Pz.q[i]).f / DEG); L[4] += 8 * clamp(kf / 60) + 14 * clamp((kf - 80) / 20); L[5] += 20 * clamp(kf / 90); } // the shin turns on the thigh only when the knee is bent: about 30 degrees outward past 90 of bend
   if (cls === 'shoulder') { L[0] = ghShare(L[0]); L[2] = ghShare(L[2]); L[1] = Math.min(L[1], 85); } // the table's ranges are the whole shoulder; the girdle supplies part
-  L[0] = Math.min(L[0], 178); L[2] = Math.min(L[2], 178);
+  L[0] = Math.min(L[0], 178); L[2] = Math.min(L[2], cls === 'hip' ? 85 : 178); // (the hip's Euler angles have no meaning at 90 of abduction)
   return L.map((d) => d * DEG);
 }
 const SOFTK = 0.8, softc = (x) => (x <= SOFTK ? x : SOFTK + (1 - SOFTK) * Math.tanh((x - SOFTK) / (1 - SOFTK)));
@@ -580,7 +732,7 @@ function limitJoint(i, soft, Pz = pose) {
   const hingeA = L[2] < 1.5 * DEG && L[3] < 1.5 * DEG, hingeF = L[0] < 1.5 * DEG && L[1] < 1.5 * DEG;
   if (hingeA || hingeF) { f = lim1(f, L[0], L[1], soft); a = lim1(a, L[2], L[3], soft); }
   else {
-    if (JCLS[i] === 'hip' && f > 0) L[2] = Math.min(L[2] + 0.45 * f, L[2] * 2); // in flexion the hip opens further (sitting cross-legged)
+    if (JCLS[i] === 'hip' && f > 0) L[2] = Math.min(L[2] + 0.45 * f, L[2] * 2, 85 * DEG); // in flexion the hip opens further (sitting cross-legged)
     const Fq = Math.max(f >= 0 ? L[0] : L[1], 1e-4), Aq = Math.max(a >= 0 ? L[2] : L[3], 1e-4), rho = Math.pow(Math.pow(Math.abs(f / Fq), 4) + Math.pow(Math.abs(a / Aq), 4), 0.25);
     if (rho > (soft ? SOFTK : 1)) { const k = (soft ? softc(rho) : 1) / rho; f *= k; a *= k; }
   }
@@ -740,10 +892,7 @@ function applyToes(key, sides = ['L', 'R']) {
 // ---- the presets (visual concepts, not instruction): anatomical angles, then reach targets solved by the same limited IK the rings use
 const POSES = {
   standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 4, 0], 'upperarm01.R': [0, 4, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } },
-  seated: { label: 'Seated', root: { p: [0, 0.13, 0] },
-    j: { spine05: [4, 0, 0], neck01: [4, 0, 0], 'foot.L': [-25, 0, -15], 'foot.R': [-25, 0, -15] },
-    ik: { 'leg.L': { t: [-0.12, 0.07, 0.3], pole: [1, 0.15, 0.4] }, 'leg.R': { t: [0.12, 0.1, 0.24], pole: [-1, 0.15, 0.4] },
-      'arm.L': { t: [0.3, 0.2, 0.3], pole: [0.4, -0.2, -1] }, 'arm.R': { t: [-0.3, 0.2, 0.3], pole: [-0.4, -0.2, -1] } } },
+  seated: { label: 'Seated', build: () => buildSeat(2) }, // the easy cross-legged seat
   warrior: { label: 'Warrior-like', root: { p: [0, 0.6, 0] }, j: { head: [0, 0, -35], neck03: [0, 0, -12], neck02: [0, 0, -12], neck01: [0, 0, -6] },
     ik: { 'leg.R': { t: [-0.56, 0.08, 0.03], pole: [-1, 0, 0.25] }, 'leg.L': { t: [0.7, 0.08, -0.07], pole: [0.2, 0, 1] },
       'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: { L: -12, R: -85 } },
@@ -760,61 +909,134 @@ const POSES = {
   supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
       'upperleg01.L': [0, 6, 10], 'upperleg01.R': [0, 6, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-32, 18, 0], 'foot.R': [-32, 18, 0], head: [-4, 0, 0] } },
-  lotus: { label: 'Full lotus', build: buildLotus },
+  lotus: { label: 'Full lotus', build: buildLotus, rows: { fingers: 'thumb' } }, // with the hands in a mudra (Thumb to finger)
 };
-/** Full lotus: each foot on the opposite thigh near the hip crease, soles up, knees toward the floor, hands on the knees.
-    It asks the most of the hips (flexion with wide outward rotation) and knees (deep bending). Where the limits do not allow it,
-    the nearest version is a half lotus (one foot up), then an easy cross-legged seat, and the caption says so. Limits are never loosened. */
+/** The seats, as classic instruction teaches them (Iyengar, Light on Yoga; Satyananda, Asana Pranayama Mudra Bandha):
+    Full lotus (Padmasana): each foot high on the opposite thigh at the hip crease, heels toward the lower belly, soles up, the foot
+    continuing the shin's line (not sickled), knees down, shins crossing near their middle. Half lotus (Ardha Padmasana): one foot so,
+    the other under the opposite knee. Easy seat (Sukhasana): shins crossed, each foot under the opposite knee. In every seat the
+    weight is on the sitting bones, the pelvis tipped a little forward, the spine tall, the head level, the hands resting on the knees.
+    Where the limits do not allow a seat, the nearest one is shown and the caption says which. Limits are never loosened. */
 const LOTUS_LEVELS = ['full lotus', 'half lotus', 'easy cross-legged seat'];
 function buildLotus() {
   let r = null;
-  for (let level = 0; level < 3; level++) { r = lotusOnce(level); if (r.miss < 0.055 * (level === 0 ? 2 : 1)) break; } // each raised foot within a few cm of its place
+  for (let level = 0; level < 3; level++) { r = buildSeat(level); if (r.miss < 0.045 * (level === 0 ? 1.5 : 1)) { r.level = level; break; } r.level = level; } // each raised foot within a few cm of its place
+  if (r.level > 0) { r.hit.hip = true; r.hit.knee = true; }
+  r.hit.version = LOTUS_LEVELS[r.level];
   return r;
 }
-/** place a foot for a seat: search the hip's bend, opening and outward turn and the knee's bend, each kept inside the current limits */
-function seatLeg(S, t) {
+/** the sitting bones (ischial tuberosities): about 6 cm below, 4.5 cm behind and 3.5 cm inside each hip joint, carried by the pelvis */
+function ischium(S) { const sx = S === 'L' ? 1 : -1, h = REST[BI['upperleg01.' + S]]; return worldOf(0, sub([h[0] - sx * 0.035, h[1] - 0.06, h[2] - 0.045], REST[0])); }
+/** a seat rests on the sitting bones, with about 1.5 cm of soft tissue under them; not on the lowest point of the skin */
+const SEAT_TISSUE = 0.015;
+function seatOnIschia() { fk(); const y = Math.min(ischium('L')[1], ischium('R')[1]); pose.root.p[1] -= y - SEAT_TISSUE; fk(); }
+function legFK(S) { // the leg's three bones only (the hip's parent is the pelvis), for searching
+  for (const n of ['upperleg01.', 'lowerleg01.', 'foot.']) { const i = BI[n + S], par = BONES[i].parent; WQ[i] = qmul(WQ[par], pose.q[i]); WP[i] = add(WP[par], qrot(WQ[par], sub(REST[i], REST[par]))); }
+}
+/** place one leg of a seat: search the hip's bend, opening and outward turn (ISB angles), the knee's bend and the shin's turn,
+    each kept inside the current limits; the hip should supply the turn (teachers' cue), knees low, nothing below the floor */
+const SEATW = { knee: 0.3, floor: 10 };
+let SEAT_TILT = 4;
+function seatLeg(S, t, up) {
   const h = BI['upperleg01.' + S], k = BI['lowerleg01.' + S], f = BI['foot.' + S];
-  let best = null, bd = 1e9, bc = 1e9, bp = null;
-  const tryP = (fl, ab, er, kn) => {
-    setJ('upperleg01.' + S, fl, ab, er); setJ('lowerleg01.' + S, kn, 0, 0);
-    limitJoint(k, false); limitJoint(h, false); fk();
-    const d = len(sub(WP[f], t)), cost = d + 0.25 * Math.max(0, WP[k][1] - WP[h][1]); // knees toward the floor
-    if (cost < bc) { bc = cost; bd = d; bp = [fl, ab, er, kn]; best = [pose.q[h].slice(), pose.q[k].slice()]; }
+  let bc = 1e9, bd = 1e9, bp = null, best = null;
+  const tryP = (fl, ab, er, kn, tib) => {
+    pose.q[h] = compose(h, fl * DEG, ab * DEG, er * DEG); pose.q[k] = compose(k, kn * DEG, 0, tib * DEG);
+    limitJoint(k, false); limitJoint(h, false); legFK(S);
+    const d = len(sub(WP[f], t)), tw = Math.abs(decompose(k, pose.q[k]).t / DEG);
+    const cost = d + SEATW.knee * Math.max(0, WP[k][1] - WP[h][1] + (up ? 0.02 : -0.04)) + 0.0006 * tw + SEATW.floor * (Math.max(0, 0.055 - WP[k][1]) + Math.max(0, 0.055 - WP[f][1]));
+    if (cost < bc) { bc = cost; bd = d; bp = [fl, ab, er, kn, tib]; best = [pose.q[h].slice(), pose.q[k].slice()]; }
   };
-  for (const fl of [55, 75, 95, 115]) for (const ab of [-30, -10, 10, 30, 50]) for (let er = 20; er <= 116; er += 8) for (const kn of [125, 140, 152, 162]) tryP(fl, ab, er, kn);
-  for (const st of [6, 3]) { const c = bp.slice(); for (const a of [-st, 0, st]) for (const b2 of [-st, 0, st]) for (const e of [-st, 0, st]) for (const n of [-st, 0, st]) tryP(c[0] + a, c[1] + b2, c[2] + e, c[3] + n); }
+  // (the shin's own turn does not move the ankle, so it is left to the foot's placing)
+  for (const fl of [70, 90, 110, 130, 150]) for (const ab of [0, 20, 40, 60, 80]) for (let er = 10; er <= 100; er += 10) for (const kn of [125, 140, 150, 160]) tryP(fl, ab, er, kn, 0);
+  for (const st of [6, 3, 1.5]) { const c = bp.slice(); for (const a of [-st, 0, st]) for (const b2 of [-st, 0, st]) for (const e of [-st, 0, st]) for (const n of [-st, 0, st]) tryP(c[0] + a, c[1] + b2, c[2] + e, c[3] + n, 0); }
   pose.q[h] = best[0]; pose.q[k] = best[1]; fk();
   return bd;
 }
-function lotusOnce(level) {
-  if (level === 2) { const r = buildOnce('seated', 0); r.hit.hip = true; r.hit.knee = true; r.hit.version = LOTUS_LEVELS[2]; r.miss = 0; return r; } // the easy seat is the Seated preset
-  pose = restPose(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i];
-  pose.root.p = [0, REST[0][1] - 0.87 + 0.13, 0];
-  pose.root.q = qaxis([1, 0, 0], 16 * DEG); // the pelvis tips forward and the lower back arches, keeping the torso upright
-  for (const n of ['spine05', 'spine04', 'spine03']) { setJ(n, -6, 0, 0); limitJoint(BI[n], false); }
-  setJ('spine02', -3, 0, 0); setJ('spine01', -3, 0, 0); setJ('neck01', 3, 0, 0); fk();
-  const hit = {}; let miss = 0;
-  const hip = (S) => WP[BI['upperleg01.' + S]], sxOf = (S) => (S === 'L' ? 1 : -1);
-  const onThigh = (S, top) => { const O = S === 'L' ? 'R' : 'L', h = hip(O); return add(h, [sxOf(O) * 0.03, top ? 0.06 : 0.03, 0.1]); }; // the ankle at the opposite hip crease
-  const onFloor = (S) => [-sxOf(S) * 0.13, 0.07, 0.27 - (S === 'L' ? 0 : 0.04)];
-  // the lower foot goes up first (right on left thigh), then the upper one
-  const plan = level === 0 ? [['R', onThigh('R', false), true], ['L', onThigh('L', true), true]]
-    : level === 1 ? [['R', onThigh('R', false), true], ['L', onFloor('L'), false]] // half lotus: one foot up
-    : [['L', onFloor('L'), false], ['R', onFloor('R'), false]];
-  for (const [S, t0, up] of plan) { const t = typeof t0 === 'function' ? t0() : t0; // seed with the shape of the seat (hip bent, open, turned out; knee deeply bent), then limited CCD to the place
-    seatLeg(S, t);
-    const d = len(sub(WP[BI['foot.' + S]], t)); if (up) miss += d;
-    setJ('foot.' + S, up ? -30 : -15, 0, up ? -25 : -15); limitJoint(BI['foot.' + S], false);
+/** a foot in a seat: raised (on the thigh, sole up, pointed along the shin, not sickled) or resting on its outer edge under the other knee */
+function seatFoot(S, up) {
+  const f = BI['foot.' + S], k = BI['lowerleg01.' + S], kd = decompose(k, pose.q[k]);
+  if (!up) { // resting on its outer edge: the sole turned in toward the other leg, the toes clear of the floor
+    const sx = S === 'L' ? 1 : -1, soleW = () => qrot(WQ[f], qrot(qconj(WN[f]), [0, -1, 0]));
+    let bc = 1e9, best = null;
+    for (let pf = -40; pf <= 20; pf += 10) for (let inv = -30; inv <= 10; inv += 8) {
+      setJ('foot.' + S, pf, 0, inv); limitJoint(f, false); fk();
+      let ty = 1e9; for (const n of ['toe1-2.', 'toe5-3.', 'toe3-3.']) ty = Math.min(ty, WP[BI[n + S]][1]);
+      const c = 40 * Math.max(0, 0.03 - ty) + Math.acos(clamp(dot(soleW(), nrm([-sx, 0.4, 0])), -1, 1));
+      if (c < bc) { bc = c; best = pose.q[f].slice(); }
+    }
+    pose.q[f] = best; fk(); return;
   }
-  fk();
-  for (const S of ['L', 'R']) { limbIK('arm.' + S, add(WP[BI['lowerleg01.' + S]], [0, 0.07, -0.02]), [sxOf(S) * 0.3, -0.2, -1], false); fk(); }
-  applyFingers(state.fingers); applyToes(state.toes);
-  Object.assign(hit, limitAll(false));
-  if (level > 0) { hit.hip = true; hit.knee = true; }
-  hit.version = LOTUS_LEVELS[level];
-  ground();
-  return { pose: clonePose(pose), hit, miss };
+  // raised: the sole faces up, by the shin's turn and the ankle's point, with little inversion (a sickled ankle strains it)
+  const soleOut = () => qrot(WQ[f], qrot(qconj(WN[f]), [0, -1, 0]));
+  let bc = 1e9, best = null;
+  for (let tib = -30; tib <= 30; tib += 6) for (let pf = -50; pf <= -20; pf += 10) for (let inv = -12; inv <= 4; inv += 4) {
+    pose.q[k] = compose(k, kd.f, 0, tib * DEG); limitJoint(k, false); setJ('foot.' + S, pf, 0, inv); limitJoint(f, false); fk();
+    const c = Math.acos(clamp(dot(soleOut(), [0, 1, 0]), -1, 1)) + 0.012 * Math.abs(inv) + 0.004 * Math.abs(tib);
+    if (c < bc) { bc = c; best = [pose.q[k].slice(), pose.q[f].slice()]; }
+  }
+  [pose.q[k], pose.q[f]] = best; fk();
 }
+/** a hand resting on its knee, the back of the wrist on the knee, palm up, fingers forward and out */
+function handOnKnee(S) {
+  const sx = S === 'L' ? 1 : -1, k = WP[BI['lowerleg01.' + S]], wr = BI['wrist.' + S], l1 = BI['lowerarm01.' + S], l2 = BI['lowerarm02.' + S];
+  limbIK('arm.' + S, add(k, [sx * 0.01, 0.075, -0.03]), [sx * 0.5, -0.35, -1], false); fk();
+  const palmW = () => qrot(WQ[wr], qrot(qconj(WN[wr]), S === 'L' ? PALM_A : [-PALM_A[0], PALM_A[1], PALM_A[2]]));
+  const fingW = () => qrot(WQ[wr], qrot(qconj(WN[wr]), S === 'L' ? FING_A : [-FING_A[0], FING_A[1], FING_A[2]]));
+  const want = nrm([sx * 0.55, -0.35, 0.75]); let bc = 1e9, best = null;
+  const e1 = decompose(l1, pose.q[l1]), e2 = decompose(l2, pose.q[l2]);
+  for (let t1 = -40; t1 <= 40; t1 += 10) for (let t2 = -40; t2 <= 40; t2 += 10) for (let wf = -40; wf <= 50; wf += 15) for (let wa = -20; wa <= 20; wa += 10) {
+    pose.q[l1] = compose(l1, e1.f, e1.a, t1 * DEG); pose.q[l2] = compose(l2, e2.f, e2.a, t2 * DEG); limitJoint(l1, false); limitJoint(l2, false);
+    setJ('wrist.' + S, wf, wa, 0); limitJoint(wr, false); fk();
+    const c = Math.acos(clamp(dot(palmW(), [0, 1, 0]), -1, 1)) + 0.5 * Math.acos(clamp(dot(fingW(), want), -1, 1));
+    if (c < bc) { bc = c; best = [pose.q[l1].slice(), pose.q[l2].slice(), pose.q[wr].slice()]; }
+  }
+  [pose.q[l1], pose.q[l2], pose.q[wr]] = best; fk();
+}
+/** a seat: 0 full lotus, 1 half lotus, 2 easy cross-legged seat */
+function buildSeat(level) {
+  let r = null;
+  for (const back of level === 2 ? [0, 6, 12, 18, 24, 30, 36, 42, 48] : [0]) { // without a cushion, a stiff body sits by rolling the pelvis back until the feet clear the floor
+    r = seatOnce(level, back); if (r.feetY > 0.015) break;
+  }
+  return r;
+}
+function seatOnce(level, back) {
+  pose = restPose(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i];
+  pose.root.p = [0, REST[0][1] - 0.6, 0];
+  pose.root.q = qaxis([1, 0, 0], (SEAT_TILT - back) * DEG); // the pelvis tips forward, onto the front of the sitting bones; the lower back keeps its curve
+  for (const n of ['spine05', 'spine04', 'spine03']) { setJ(n, -4 + back / 3, 0, 0); limitJoint(BI[n], false); } // the back stays upright over the pelvis
+  setJ('spine02', -1, 0, 0); setJ('spine01', 0, 0, 0); setJ('neck01', 2, 0, 0); setJ('head', -2, 0, 0);
+  setJ('clavicle.L', 0, -4, 0); setJ('clavicle.R', 0, -4, 0); // shoulders relaxed, a little down
+  seatOnIschia();
+  const hit = {}; let miss = 0;
+  const hip = (S) => WP[BI['upperleg01.' + S]], sxOf = (S) => (S === 'L' ? 1 : -1), O = (S) => (S === 'L' ? 'R' : 'L');
+  // a raised foot: the ankle at the opposite hip crease, the heel toward the lower belly
+  const onThigh = (S, top) => { const h = hip(O(S)); return add(h, [-sxOf(O(S)) * 0.035, top ? 0.1 : 0.075, 0.12]); };
+  const under = (S) => { const kn = WP[BI['lowerleg01.' + O(S)]]; return [kn[0] * 0.8, 0.07, kn[2] - 0.02]; }; // under the other knee
+  const guess = (S) => [-sxOf(S) * 0.14, 0.07, 0.27 - (S === 'L' ? 0 : 0.04)];
+  if (level === 0) { // the right foot up first, then the left over it
+    miss += seatLeg('R', onThigh('R', false), true); miss += seatLeg('L', onThigh('L', true), true);
+  } else if (level === 1) { // the right foot up; the left foot under the right knee
+    const onL = () => onThigh('R', false); // the raised foot high on the other thigh, as in the full seat
+    seatLeg('L', [-0.03, 0.07, 0.3], false); seatLeg('R', onL(), true); seatLeg('L', under('L'), false);
+    miss += seatLeg('R', onL(), true);
+  } else { // shins crossed, each foot under the other knee
+    // the ankles cross at the middle, each foot under the other shin; a stiffer body's knees ride higher
+    seatLeg('L', [-0.03, 0.07, 0.3], false); seatLeg('R', [0.03, 0.07, 0.26], false);
+  }
+  seatFoot('R', level <= 1); seatFoot('L', level === 0);
+  fk();
+  for (const S of ['L', 'R']) handOnKnee(S);
+  applyFingers(state.fingers); applyToes(state.toes); applyEyes(state.eyes); applyMouth(state.mouth);
+  Object.assign(hit, limitAll(false));
+  fk(); updateDQ(); const S_ = skinAll(); let low = 1e9; for (let v = 1; v < BODY.NV * 3; v += 3) if (S_[v] < low) low = S_[v];
+  seatLow = low; // a check, not the floor: the skin under the seat sinks a little (flesh is not simulated)
+  let feetY = 1e9; for (const S of ['L', 'R']) for (const n of ['foot.', 'toe1-2.', 'toe5-3.', 'lowerleg01.']) feetY = Math.min(feetY, WP[BI[n + S]][1]);
+  if (back) hit.hip = true;
+  return { pose: clonePose(pose), hit, miss, feetY, back };
+}
+let seatLow = 0;
 /** build a preset under the current flexibility: returns the pose and which parts stopped short */
 function buildPose(key) { // where the legs cannot reach (tight hamstrings in a forward fold), the nearest version drops the hips and bends the knees
   if (POSES[key].build) return POSES[key].build();
@@ -843,7 +1065,7 @@ function buildOnce(key, k) { // k: how many steps eased (a less steep body, lowe
   }
   if (spec.feet) for (const [S, yaw] of Object.entries(spec.feet)) flatFoot(S, yaw);
   if (spec.hands) for (const S of ['L', 'R']) flatHand(S);
-  applyFingers(state.fingers); applyToes(state.toes);
+  applyFingers(state.fingers); applyToes(state.toes); applyEyes(state.eyes); applyMouth(state.mouth);
   Object.assign(hit, limitAll(false));
   ground();
   return { pose: clonePose(pose), hit, miss };
@@ -876,17 +1098,22 @@ const MATERIALS = {
     day: { ground: '#f2f6f7', ink: '#22303a', gold: '#3a7a94', dot: '#1b76a0', glow: '#86cfe9', lost: '#6a7880', add: false },
     night: { ground: '#0e181d', ink: '#e4eef2', gold: '#8ccbe1', dot: '#b6ebfd', glow: '#e2f8ff', lost: '#8ea0a8', add: true } },
 };
-const STYLES = { // opacity decides how much of what is inside shows through
-  silhouette: { name: 'Silhouette', id: 0, op: 0.95 }, contour: { name: 'Contour', id: 1, op: 0.07 }, soft: { name: 'Soft form', id: 2, op: 0.86 },
-  wash: { name: 'Wash', id: 3, op: 0.4 }, luminous: { name: 'Luminous', id: 4, op: 0.9 }, transparent: { name: 'Transparent', id: 5, op: 0.1 },
+const STYLES = { // opacity decides how much of what is inside shows through; face: how the face's tone and strokes ink in this style
+  // face = [tone weight, stroke weight, how (0 darken, 1 as a line, 2 pooled), strokes pooled into tone]
+  silhouette: { name: 'Silhouette', id: 0, op: 0.95, face: [0, 0, 0, 0] },      // the profile only
+  contour: { name: 'Contour', id: 1, op: 0.07, face: [0.16, 0.9, 1, 0] },       // strokes; tone barely
+  soft: { name: 'Soft form', id: 2, op: 0.86, face: [0.4, 0.72, 0, 0] },        // soft tone, strokes only near
+  wash: { name: 'Wash', id: 3, op: 0.4, face: [0.75, 0.7, 2, 1] },             // pooled tone, no lines
+  luminous: { name: 'Luminous', id: 4, op: 0.9, face: [0.35, 0.8, 0, 0] },      // dark crescents in the glow
+  transparent: { name: 'Transparent', id: 5, op: 0.1, face: [0.06, 0.6, 1, 0] }, // the strokes; eyes, teeth and tongue behind the skin stay hidden
 };
 const OVERLAYS = { bones: 'Bones', path: 'Path', points: 'Points', field: 'Field' };
 const OV_NOTE = { bones: 'Bones: schematic, not anatomy.', path: 'Path: illustrative, not a traditional map.', points: 'Points: places on the skin; tap one to read it.', field: 'Field: tap the body to place one; it stays on the skin where you put it.' };
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
-const ZOOMS = { whole: 'Whole', hands: 'Hands', feet: 'Feet' };
+const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', ov: { bones: false, path: false, points: false, field: true }, handles: true, pin: false, poseName: 'standing', fallback: false,
-  flex: 'typical', fingers: 'relaxed', toes: 'relaxed', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
+  flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: 'face', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
 function mat() { const m = MATERIALS[state.mat][isNight() ? 'night' : 'day']; const o = { add: m.add }; for (const k of ['ground', 'ink', 'gold', 'dot', 'glow', 'lost']) o[k] = hx(m[k]); return o; }
@@ -984,12 +1211,13 @@ function fitTarget() {
   else if (view.free) { T.cx = view.free[0]; T.cy = view.free[1]; T.cz = view.free[2]; }
   return T;
 }
-function focusPoint(k) { // the nearer hand or foot
+function focusPoint(k) { // the head, or the nearer hand or foot
+  if (k === 'head') return add(lerp3(headCenter(), eyesMid(), 0.6), [0, -0.025, 0]);
   const pick = (a, b) => (toView(a)[2] >= toView(b)[2] ? a : b);
   if (k === 'hands') return pick(worldOf(BI['wrist.L'], sub(lerp3(REST[BI['wrist.L']], REST[BI['finger3-2.L']], 0.55), REST[BI['wrist.L']])), worldOf(BI['wrist.R'], sub(lerp3(REST[BI['wrist.R']], REST[BI['finger3-2.R']], 0.55), REST[BI['wrist.R']])));
   return pick(lerp3(WP[BI['foot.L']], WP[BI['toe3-1.L']], 0.45), lerp3(WP[BI['foot.R']], WP[BI['toe3-1.R']], 0.45));
 }
-const ZOOM_OF = { whole: () => 1, hands: () => Math.min(view.W, view.H) * 0.62 / (0.2 * fitTarget().s0), feet: () => Math.min(view.W, view.H) * 0.62 / (0.27 * fitTarget().s0) };
+const ZOOM_OF = { whole: () => 1, head: () => Math.min(view.W, view.H) * 0.62 / (0.3 * fitTarget().s0), hands: () => Math.min(view.W, view.H) * 0.62 / (0.2 * fitTarget().s0), feet: () => Math.min(view.W, view.H) * 0.62 / (0.27 * fitTarget().s0) };
 
 // ================================================================ per frame on the CPU: the proxy, projected; a small depth buffer for what is hidden
 let zRange = [0, 1], ZB = null, ZBW = 0, ZBH = 0, ZBK = 3, zDirty = true;
@@ -1027,11 +1255,11 @@ function visibility(P, N) { // 1 where it faces you and nothing nearer covers it
 // ================================================================ WebGL2: the skin is skinned on the GPU, drawn to three buffers, then inked in one pass
 const GEO_VS = `#version 300 es
 precision highp float; precision highp int;
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in uvec4 aBi; layout(location=3) in vec4 aBw; layout(location=4) in float aPart;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in uvec4 aBi; layout(location=3) in vec4 aBw; layout(location=4) in float aPart; layout(location=5) in vec4 aFeat;
 uniform highp sampler2D uDQ; uniform mat3 uRot; uniform vec3 uC; uniform vec4 uVP; uniform vec2 uWH; uniform vec3 uLo; uniform float uBS;
-out vec3 vN; out vec3 vB; out float vZ; flat out float vPart;
+out vec3 vN; out vec3 vB; out float vZ; flat out float vPart; out vec3 vFeat; flat out float vKind;
 void main(){
-  ivec4 bi=ivec4(aBi);
+  ivec4 bi=ivec4(aBi); vFeat=aFeat.xyz; vKind=floor(aFeat.w*255.+.5);
   vec4 r0=texelFetch(uDQ,ivec2(bi.x,0),0), r=r0*aBw.x, d=texelFetch(uDQ,ivec2(bi.x,1),0)*aBw.x;
   for(int k=1;k<4;k++){ float w=aBw[k]; if(w<=0.) continue; vec4 ri=texelFetch(uDQ,ivec2(bi[k],0),0), di=texelFetch(uDQ,ivec2(bi[k],1),0); float sg=dot(ri,r0)<0.?-w:w; r+=ri*sg; d+=di*sg; }
   float l=length(r); r/=l; d/=l;
@@ -1043,15 +1271,38 @@ void main(){
 }`;
 const GEO_FS = `#version 300 es
 precision highp float;
-in vec3 vN; in vec3 vB; in float vZ; flat in float vPart;
-uniform float uZH, uLayer;
+in vec3 vN; in vec3 vB; in float vZ; flat in float vPart; in vec3 vFeat; flat in float vKind;
+uniform float uZH, uLayer, uBS; uniform vec3 uLo, uEyeL, uEyeR;
+uniform float uOpen; // the jaw's opening: closed lips hide the teeth, which can graze through them
+uniform vec4 uFace; // the size rule's weights: tone (15-40 px), strokes (40-120 px), iris (over 120 px); and the face amount
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 void main(){
   if(uLayer>.5){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,.07,0.,0.); return; }
   vec3 n=normalize(vN); if(n.z<0.) n=normalize(vec3(n.xy,.02));
   float z=clamp(.5+vZ/(2.*uZH),0.,1.)*65535.; float hi=floor(z/256.);
-  o0=vec4(n.xy*.5+.5, hi/255., (z-hi*256.)/255.); o1=vec4(clamp(vB,0.,1.), vPart/255.); o2=vec4(1.,0.,0.,1.);
+  // the face's own ink, by the size rule: tone where the eye sockets, brows and mouth are; the iris and pupil painted on the eyeball
+  float ln=0., ar=0.;
+  if(vKind==2.&&uOpen<.5) discard;
+  if(uFace.w>0.){
+    if(vKind==1.){ vec3 rp=vB*uBS+uLo, d=normalize(rp-(rp.x>0.?uEyeL:uEyeR)); float an=acos(clamp(d.z,-1.,1.));
+      float iris=1.-smoothstep(.40,.47,an), pupil=1.-smoothstep(.12,.17,an);
+      ln=uFace.z*(.45*iris+.5*pupil); ar=uFace.y*(1.-uFace.z)*.35*(.4+.6*iris)+uFace.x*(1.-uFace.y)*.25; } // mid-size: a dark almond, no iris
+    else if(vKind==2.) ar=.55*uFace.x;               // the teeth, in the mouth's shadow
+    else if(vKind==3.) ar=.75*uFace.x;               // the tongue
+    else if(vKind==4.) ar=1.6*uFace.x;               // inside the mouth: a pool
+    else if(vKind==0.) ar=uFace.x*(.55*vFeat.x+.3*vFeat.y)*(1.-.45*uFace.y)+uFace.z*.28*vFeat.z; // sockets and brow, then the lips' tone
+    ln*=uFace.w; ar*=uFace.w;
+  }
+  o0=vec4(n.xy*.5+.5, hi/255., (z-hi*256.)/255.); o1=vec4(clamp(vB,0.,1.), vPart/255.); o2=vec4(1.,0.,ln,ar);
 }`;
+// feature strokes: ribbons in screen space, drawn into the coverage buffer's third channel (as ink tone), hidden by the skin in front
+const STROKE_VS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec2 aA; uniform vec2 uWH; out vec2 vA;
+void main(){ vA=aA; gl_Position=vec4(aP.x/uWH.x*2.-1., 1.-aP.y/uWH.y*2., aP.z, 1.); }`;
+const STROKE_FS = `#version 300 es
+precision highp float; in vec2 vA;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
+void main(){ float e=1.-smoothstep(.45,1.,abs(vA.y)); o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,0.,vA.x*e,0.); }`;
 const COMP_VS = `#version 300 es
 void main(){ vec2 v=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(v*2.-1.,0.,1.); }`;
 const COMP_FS = `#version 300 es
@@ -1059,6 +1310,7 @@ precision highp float; precision highp int;
 uniform sampler2D t0, t1, t2, t3;
 uniform vec2 uRes, uSun, uZ;
 uniform float uR, uStyle, uLine, uGap, uRim, uFieldA, uOccR, uBack, uZH;
+uniform vec4 uFS; // the style's face: tone weight, stroke weight, how it inks (0 darken, 1 line, 2 pool), strokes pooled (Wash)
 uniform vec3 uInk, uGround, uGlow;
 uniform vec4 uF[8]; uniform int uNF;
 out vec4 outC;
@@ -1139,6 +1391,13 @@ void main(){
     col=uInk; al=a*.09+max(eo*.42,max(c*.26,cr*.18))+sh*.08;
   }
   if(st==0||st==2||st==3){ col=mix(col,mix(uGround,uGlow,.5),rimN*.2*(1.-trans)); col=mix(col,warm,clamp(trans,0.,1.)*.85); if(st==3) al=max(al,trans*.5*a); }
+  // the face's features, in this style's way (the table is data: STYLES[...].face)
+  if(has && uFS.x+uFS.y>0.){
+    vec4 F2=texelFetch(t2,q,0); float fl=F2.b, fa2=F2.a;
+    if(uFS.w>.5) fl=max(fl*.3, textureLod(t2,uv,1.4).b*1.25);
+    float d=clamp(fa2*uFS.x+fl*uFS.y,0.,1.);
+    if(uFS.z<.5) col=mix(col,uInk,d); else if(uFS.z<1.5){ col=mix(col,uInk,d); al=max(al,d*a); } else al=clamp(al+d*.45*a,0.,1.);
+  }
   if(uRim>0. && has){ float rim=pow(1.-nz,2.)*max(dot(vec2(N.x,-N.y),uSun),0.)*uRim; col=mix(col,uGlow,clamp(rim,0.,1.)*a); }
   // fields: light on the skin, by distance in body coordinates (so they stretch and bend with it)
   if(uNF>0 && has){ float f=0.; for(int k=0;k<8;k++){ if(k>=uNF) break; vec3 d=B.rgb-uF[k].xyz; f+=exp(-dot(d,d)/(uF[k].w*uF[k].w)); }
@@ -1156,22 +1415,27 @@ function initGL(cv) {
     const U = {}; for (const n of names) U[n] = gl.getUniformLocation(p, n); return { p, U };
   };
   try {
-    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uLayer']);
-    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH']);
+    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uLayer', 'uFace', 'uEyeL', 'uEyeR', 'uOpen']);
+    const stroke = prog(STROKE_VS, STROKE_FS, ['uWH']);
+    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS']);
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = (loc, data, size, type, norm, int, usage) => {
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc);
       if (int) gl.vertexAttribIPointer(loc, size, type, 0, 0); else gl.vertexAttribPointer(loc, size, type, norm, 0, 0); return b;
     };
     const bPos = vb(0, POS, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW), bNrm = vb(1, NRM, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW);
-    vb(2, BODY.skin_i, 4, gl.UNSIGNED_BYTE, false, true); vb(3, BODY.skin_w, 4, gl.UNSIGNED_BYTE, true, false); vb(4, BODY.part, 1, gl.UNSIGNED_BYTE, false, false);
+    vb(2, BODY.skin_i, 4, gl.UNSIGNED_BYTE, false, true); vb(3, BODY.skin_w, 4, gl.UNSIGNED_BYTE, true, false); vb(4, BODY.part, 1, gl.UNSIGNED_BYTE, false, false); vb(5, BODY.featAll, 4, gl.UNSIGNED_BYTE, true, false);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, BODY.tri, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    const svao = gl.createVertexArray(); gl.bindVertexArray(svao);
+    const sbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sbuf); gl.bufferData(gl.ARRAY_BUFFER, 4096 * 4, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const dq = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, dq);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NB, 2, 0, gl.RGBA, gl.FLOAT, null);
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    Object.assign(GL, { ok: true, gl, geo, comp, vao, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
+    Object.assign(GL, { ok: true, gl, geo, comp, stroke, svao, sbuf, sbufN: 4096, vao, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; state.fallback = true; wake(); });
     return true;
   } catch (err) { console.warn('WebGL2 unavailable, using Canvas 2D:', err.message); return false; }
@@ -1210,6 +1474,36 @@ function ensureFBO(W, H) {
   Object.assign(GL, { fbo, tex, rb, fw: W, fh: H, bfbo, btex, brb, bw, bh });
 }
 const ZHALF = 2.5;
+/** the size rule, for the face: how tall the head is on screen decides what is drawn (never what exists) */
+const headPx = () => 0.133 * bodyH * view.s;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function faceLOD() { const h = headPx(); return [sstep(15, 24, h), sstep(38, 50, h), sstep(110, 135, h)]; }
+/** feature strokes (lid margins, brows, the mouth, the nostrils' wings): skin addresses, skinned like any point, drawn as tapered ribbons */
+let STROKEBUF = new Float32Array(4096);
+const STROKE_LOOK = { 'lid upper': [1.0, 0.95], 'lid lower': [0.55, 0.4], brow: [2.4, 0.32], mouth: [1.0, 0.8], nostril: [0.75, 0.5] }; // width, ink
+function buildStrokes(w) {
+  const T = BODY.tri, tmp = [0, 0, 0], h = headPx(), base = clamp(h * 0.009, 0.7, 3.2);
+  let n = 0; const push = (x, y, z, a, s) => { if (n * 5 + 5 > STROKEBUF.length) { const b = new Float32Array(STROKEBUF.length * 2); b.set(STROKEBUF); STROKEBUF = b; } STROKEBUF.set([x, y, z, a, s], n * 5); n++; };
+  for (const sk of BODY.H.strokes) {
+    const look = STROKE_LOOK[sk.k], P = sk.pts.map((ad) => { const p = [0, 0, 0]; for (let k = 0; k < 3; k++) { skinVert(T[ad[0] * 3 + k], tmp, 0); for (let a = 0; a < 3; a++) p[a] += tmp[a] * ad[k + 1]; } return project(p); });
+    // a smooth curve through the points (Catmull-Rom, three steps a span)
+    const C = []; for (let i = 0; i < P.length - 1; i++) for (let s = 0; s < 3; s++) {
+      const t = s / 3, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], t2 = t * t, t3 = t2 * t;
+      C.push([0, 1, 2].map((a) => 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)));
+    }
+    C.push(P[P.length - 1]);
+    const m = C.length, alpha = look[1] * w;
+    for (let i = 0; i < m - 1; i++) {
+      const side = (j) => { const a = C[Math.max(0, j - 1)], b = C[Math.min(m - 1, j + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1, u = j / (m - 1);
+        const hw = 0.5 * base * look[0] * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * u), 0.6)) + 0.6; // tapered, with a pixel of soft edge
+        return [-ty / l * hw, tx / l * hw, -(C[j][2] / view.s + 0.004) / ZHALF]; };
+      const A = C[i], B = C[i + 1], sa = side(i), sb = side(i + 1);
+      const a0 = [A[0] + sa[0], A[1] + sa[1], sa[2], alpha, 1], a1 = [A[0] - sa[0], A[1] - sa[1], sa[2], alpha, -1], b0 = [B[0] + sb[0], B[1] + sb[1], sb[2], alpha, 1], b1 = [B[0] - sb[0], B[1] - sb[1], sb[2], alpha, -1];
+      for (const v of [a0, a1, b0, b0, a1, b1]) push(...v);
+    }
+  }
+  return n;
+}
 /** how much light comes from behind the figure: the hills' low sun stands behind it; on the plain ground the light is in front */
 const backLight = () => (state.scene === 'hills' ? 0.9 : 0);
 function drawGL(M, st) {
@@ -1233,11 +1527,27 @@ function drawGL(M, st) {
   gl.uniformMatrix3fv(geo.U.uRot, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
   const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF); gl.uniform1f(geo.U.uLayer, 0);
-  gl.drawElements(gl.TRIANGLES, BODY.NT * 3, gl.UNSIGNED_SHORT, 0);
+  const lod = faceLOD(), nTri = faceAmt > 0 ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only with the face
+  gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uOpen, qangle(pose.q[BI.jaw]) / (3 * DEG));
+  const eL = REST[BI['eye.L']], eR = REST[BI['eye.R']]; gl.uniform3f(geo.U.uEyeL, eL[0], eL[1], eL[2]); gl.uniform3f(geo.U.uEyeR, eR[0], eR[1], eR[2]);
+  gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0);
+  // the face's feature strokes: on the skin, hidden by what is in front of them
+  const nS = st.face[1] > 0 && faceAmt > 0 && lod[1] > 0.01 ? buildStrokes(lod[1]) : 0;
+  if (nS) {
+    gl.useProgram(GL.stroke.p); gl.uniform2f(GL.stroke.U.uWH, view.W, view.H); gl.bindVertexArray(GL.svao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, GL.sbuf);
+    if (STROKEBUF.length > GL.sbufN) { gl.bufferData(gl.ARRAY_BUFFER, STROKEBUF.byteLength, gl.DYNAMIC_DRAW); GL.sbufN = STROKEBUF.length; }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, STROKEBUF, 0, nS * 5);
+    gl.drawBuffers([gl.NONE, gl.NONE, gl.COLOR_ATTACHMENT2]); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.colorMask(false, false, true, false);
+    gl.drawArrays(gl.TRIANGLES, 0, nS);
+    gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); gl.useProgram(geo.p); gl.bindVertexArray(GL.vao);
+  }
   if (st.id === 3) { // Wash counts overlaps: the skin again, every layer, added
     gl.drawBuffers([gl.NONE, gl.NONE, gl.COLOR_ATTACHMENT2]); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.colorMask(false, true, false, false); gl.uniform1f(geo.U.uLayer, 1);
-    gl.drawElements(gl.TRIANGLES, BODY.NT * 3, gl.UNSIGNED_SHORT, 0); // every triangle, so the face's folded ones count as they hide
+    gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0); // every triangle, so the face's folded ones count as they hide
     gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
   }
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -1249,7 +1559,7 @@ function drawGL(M, st) {
     gl.clearColor(0, 0, 0, 0); gl.clearDepth(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearDepth(1);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.GREATER); gl.useProgram(geo.p); gl.bindVertexArray(GL.vao); gl.uniform1f(geo.U.uLayer, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq);
-    gl.drawElements(gl.TRIANGLES, BODY.NT * 3, gl.UNSIGNED_SHORT, 0);
+    gl.drawElements(gl.TRIANGLES, BODY.NBT * 3, gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(null); gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST);
   }
   // 2. ink the screen from them
@@ -1267,6 +1577,7 @@ function drawGL(M, st) {
   gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uStyle, st.id); gl.uniform1f(U.uLine, 1.15);
   gl.uniform1f(U.uGap, 0.012 / (2 * ZHALF)); gl.uniform2f(U.uSun, 0.55, -0.83); gl.uniform1f(U.uRim, state.scene === 'hills' ? 0.55 : 0);
   gl.uniform2f(U.uZ, 0.5 + zRange[0] / view.s / (2 * ZHALF), 0.5 + zRange[1] / view.s / (2 * ZHALF));
+  gl.uniform4fv(U.uFS, faceAmt > 0 ? st.face : [0, 0, 0, 0]);
   gl.uniform3fv(U.uInk, M.ink); gl.uniform3fv(U.uGround, M.ground); gl.uniform3fv(U.uGlow, M.glow);
   const F = new Float32Array(32), nf = state.ov.field ? Math.min(8, fields.length) : 0;
   for (let k = 0; k < nf; k++) { const p = addrRest(fields[k]); F[k * 4] = (p[0] - lo[0]) / BODYBS; F[k * 4 + 1] = (p[1] - lo[1]) / BODYBS; F[k * 4 + 2] = (p[2] - lo[2]) / BODYBS; F[k * 4 + 3] = fields[k].r / BODYBS; }
@@ -1411,6 +1722,7 @@ function initHandles() {
     HANDLES.push({ id: 'hand.' + S, at: () => WP[BI['wrist.' + S]] }, { id: 'elbow.' + S, at: () => WP[BI['lowerarm01.' + S]] }, { id: 'foot.' + S, at: () => WP[BI['foot.' + S]] }, { id: 'knee.' + S, at: () => WP[BI['lowerleg01.' + S]] });
     for (let f = 1; f <= 5; f++) HANDLES.push({ id: `tip.${f}.${S}`, fine: true, at: () => tipOf(BI[`finger${f}-3.${S}`]) });
   }
+  HANDLES.push({ id: 'eyes', fine: true, face: true, at: gazePoint });
   HANDLES.push({ id: 'head', at: headCenter }, { id: 'pelvis', at: () => lerp3(WP[BI['upperleg01.L']], WP[BI['upperleg01.R']], 0.5) });
 }
 const fineRings = () => view.zoom > 2.2;
@@ -1418,7 +1730,7 @@ function drawUi(g) {
   if (!state.handles) return;
   const fg = getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() || '#333';
   for (const h of HANDLES) {
-    if (h.fine && !fineRings()) continue;
+    if (h.fine && !fineRings() || h.face && faceAmt < 0.5) continue;
     const p = project(h.at()), active = drag?.handle === h, r = h.fine ? 6 : 8;
     g.lineWidth = active ? 2 : 1.25; g.strokeStyle = fg; g.globalAlpha = active ? 0.95 : 0.55;
     g.beginPath(); g.arc(p[0], p[1], active ? r + 3 : r, 0, TAU); g.stroke();
@@ -1470,6 +1782,7 @@ function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function step(dt, now) {
   let busy = false;
+  if (faceTween) { const t = clamp((now - faceTween.t0) / faceTween.dur); faceAmt = faceTween.a + (faceTween.b - faceTween.a) * ease(t); if (t >= 1) faceTween = null; morphDirty = true; busy = true; }
   if (morphDirty) { morphDirty = false; applyMorph(); groundKeep(); if (state.pin) capturePins(); }
   if (viewTween) {
     const t = clamp((now - viewTween.t0) / viewTween.dur);
@@ -1566,7 +1879,7 @@ CV.ui.addEventListener('pointerdown', (e) => {
   }
   viewTween = null; view.vyaw = 0;
   let handle = null, bd = 22;
-  if (state.handles) for (const h of HANDLES) { if (h.fine && !fineRings()) continue; const p = project(h.at()), d = Math.hypot(p[0] - x, p[1] - y); if (d < (h.fine ? 12 : 22) && d < bd) { bd = d; handle = h; } }
+  if (state.handles) for (const h of HANDLES) { if (h.fine && !fineRings() || h.face && faceAmt < 0.5) continue; const p = project(h.at()), d = Math.hypot(p[0] - x, p[1] - y); if (d < (h.fine ? 12 : 22) && d < bd) { bd = d; handle = h; } }
   drag = { id: e.pointerId, x0: x, y0: y, x, y, t: performance.now(), moved: false, handle, samples: [] };
   if (handle) {
     poseTween = null; view.lockFit = true;
@@ -1603,7 +1916,7 @@ function endDrag(e) {
   else if (!reduced() && d.samples.length > 1) { const a = d.samples[0], b = d.samples[d.samples.length - 1]; const s = (b[1] - a[1]) / Math.max((b[0] - a[0]) / 1000, 0.016); view.vyaw = clamp(s, -12, 12); }
   view.lockFit = false; wake();
 }
-const ringWords = (id) => { const [k, f, s] = id.split('.'); const side = (x) => (x === 'L' ? 'left' : 'right'); if (k === 'tip') return `${side(s)} ${['', 'thumb', 'index', 'middle', 'ring', 'little'][+f]} fingertip`; return f ? `${side(f)} ${k}` : k; };
+const ringWords = (id) => { if (id === 'eyes') return 'eyes'; const [k, f, s] = id.split('.'); const side = (x) => (x === 'L' ? 'left' : 'right'); if (k === 'tip') return `${side(s)} ${['', 'thumb', 'index', 'middle', 'ring', 'little'][+f]} fingertip`; return f ? `${side(f)} ${k}` : k; };
 CV.ui.addEventListener('pointerup', endDrag); CV.ui.addEventListener('pointercancel', endDrag);
 CV.ui.addEventListener('wheel', (e) => { if (!ready) return; e.preventDefault(); const [x, y] = ptr(e); zoomAt(x, y, clamp(view.zoom * Math.exp(-e.deltaY * 0.0015), 1, 14), true); }, { passive: false });
 function zoomAt(x, y, z, immediate) { // keep the place under the pointer where it is
@@ -1635,6 +1948,7 @@ function poseBy(h, x, y) {
     }
   }
   else if (p[0] === 'tip') fingerIK(+p[1], p[2], T);
+  else if (h.id === 'eyes') gazeAt(sub(T, eyesMid()));
   else if (h.id === 'head') spineIK(T);
   else if (h.id === 'pelvis') { pose.root.p = add(drag.start.root.p, sub(T, drag.anchor)); fk(); applyPins(); }
   // never through the body: refuse the part of a drag that would push a limb through it (bisect back toward the last good pose)
@@ -1705,18 +2019,21 @@ function initControls() {
   markPose = seg('gPose', Object.entries(POSES).map(([k, p]) => [k, p.label]), (k) => state.poseName === k, (k) => choosePose(k));
   marks.push(seg('gFingers', Object.entries(FINGERS).map(([k, p]) => [k, p.label]), (k) => state.fingers === k, (k) => { state.fingers = k; const from = clonePose(pose); applyFingers(k); const to = clonePose(pose); pose = from; goPose(to, k === 'thumb' ? 'Thumb to finger: a visual concept, not instruction.' : `Fingers: ${FINGERS[k].label.toLowerCase()}.`); }));
   marks.push(seg('gToes', Object.entries(TOES).map(([k, p]) => [k, p.label]), (k) => state.toes === k, (k) => { state.toes = k; const from = clonePose(pose); applyToes(k); const to = clonePose(pose); pose = from; goPose(to, `Toes: ${TOES[k].label.toLowerCase()}.`); }));
+  marks.push(seg('gEyes', Object.entries(EYES).map(([k, p]) => [k, p.label]), (k) => state.eyes === k, (k) => { state.eyes = k; const from = clonePose(pose); applyEyes(k); const to = clonePose(pose); pose = from; goPose(to, faceAmt ? `Eyes: ${EYES[k].label.toLowerCase()}.` : 'Eyes: no effect while the body is faceless.'); }));
+  marks.push(seg('gMouth', Object.entries(MOUTH).map(([k, p]) => [k, p.label]), (k) => state.mouth === k, (k) => { state.mouth = k; const from = clonePose(pose); applyMouth(k); const to = clonePose(pose); pose = from; goPose(to, faceAmt ? `Mouth: ${MOUTH[k].label.toLowerCase()}.` : 'Mouth: no effect while the body is faceless.'); }));
+  marks.push(seg('gFace', Object.entries(FACES), (k) => state.face === k, (k) => setFace(k)));
   marks.push(seg('gFlex', Object.entries(FLEX).map(([k, f]) => [k, f.label]), (k) => state.flex === k, (k) => setFlex(k)));
   { const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'btn'; clr.textContent = 'Clear fields'; clr.addEventListener('click', () => { fields = []; say('Fields cleared.'); wake(); }); document.getElementById('gOv').appendChild(clr); }
   buildSliders();
   document.getElementById('bMirror').addEventListener('click', () => { state.poseName = null; markPose(); goPose(mirrorPose(pose), 'Mirrored: left and right swap; fields stay on the skin.'); });
-  document.getElementById('bReset').addEventListener('click', () => { state.fingers = 'relaxed'; state.toes = 'relaxed'; for (const m of marks) m(); choosePose('standing', 'Pose reset to standing.'); animateView(0, 0); });
-  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); morphDirty = true; say('Body reset.'); wake(); });
+  document.getElementById('bReset').addEventListener('click', () => { state.fingers = 'relaxed'; state.toes = 'relaxed'; state.eyes = 'lowered'; state.mouth = 'closed'; for (const m of marks) m(); choosePose('standing', 'Pose reset to standing.'); animateView(0, 0); });
+  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); if (state.face !== 'face') setFace('face', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with the face.'); wake(); });
   document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis ring down to bend the knees.' : 'Feet free.'); });
   document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; wake(); });
   darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
   noteOv(); noteFlex(); romTable();
 }
-function choosePose(k, label) { state.poseName = k; markPose(); poseBefore = clonePose(pose); const r = buildPose(k); pose = clonePose(poseBefore); goPose(r.pose, label || presetSay(k, r.hit)); }
+function choosePose(k, label) { state.poseName = k; markPose(); if (POSES[k].rows) { Object.assign(state, POSES[k].rows); for (const m of marks) m(); } poseBefore = clonePose(pose); const r = buildPose(k); pose = clonePose(poseBefore); goPose(r.pose, label || presetSay(k, r.hit)); }
 let poseBefore = null;
 function setFlex(k) {
   state.flex = k; noteFlex();
@@ -1726,6 +2043,16 @@ function setFlex(k) {
   else goPose(to, `${FLEX[k].note}` + (moved.length ? ` The ${moved.join(', ')} moved back into range.` : ''));
 }
 function noteFlex() { document.getElementById('flexNote').textContent = FLEX[state.flex].note; }
+/** Face or Faceless: the geometry changes over in about half a second (at once under reduced motion); the face's rows wait for the face */
+let faceTween = null;
+function setFace(k, quiet) {
+  state.face = k; const to = k === 'face' ? 1 : 0;
+  if (reduced()) { faceAmt = to; faceTween = null; morphDirty = true; } else faceTween = { a: faceAmt, b: to, t0: performance.now(), dur: 600 };
+  for (const p of PARAMS) if (p.face && SL[p.k]) SL[p.k].w.classList.toggle('off', k !== 'face');
+  for (const id of ['gEyes', 'gMouth']) document.getElementById(id).classList.toggle('off', k !== 'face');
+  if (!quiet) say(k === 'face' ? 'Face: its features show as the head grows on screen (the size rule).' : 'Faceless: the head is smoothed, with no features; Eyes, Mouth and the face sliders wait for the face.');
+  wake();
+}
 function setOv(k, on) { state.ov[k] = on; markOv(); noteOv(); wake(); }
 function noteOv() { document.getElementById('ovNote').textContent = Object.keys(OVERLAYS).filter((k) => state.ov[k]).map((k) => OV_NOTE[k]).join(' '); }
 function setTheme(k) {
@@ -1780,11 +2107,15 @@ function applyHash() {
   if (h.has('flex') && FLEX[h.get('flex')]) { state.flex = h.get('flex'); noteFlex(); }
   if (h.has('fingers') && FINGERS[h.get('fingers')]) state.fingers = h.get('fingers');
   if (h.has('toes') && TOES[h.get('toes')]) state.toes = h.get('toes');
-  if (h.has('pose') && POSES[h.get('pose')]) { state.poseName = h.get('pose'); const r = buildPose(state.poseName); pose = r.pose; poseTween = null; say(presetSay(state.poseName, r.hit)); }
-  else if (body || h.has('fingers') || h.has('toes') || h.has('flex')) { const r = buildPose(state.poseName || 'standing'); pose = r.pose; poseTween = null; }
+  if (h.has('eyes') && EYES[h.get('eyes')]) state.eyes = h.get('eyes');
+  if (h.has('mouth') && MOUTH[h.get('mouth')]) state.mouth = h.get('mouth');
+  if (h.has('face') && FACES[h.get('face')]) { state.face = h.get('face'); faceAmt = state.face === 'face' ? 1 : 0; faceTween = null; setFace(state.face, true); applyMorph(); }
+  if (h.has('pose') && POSES[h.get('pose')]) { state.poseName = h.get('pose'); if (POSES[state.poseName].rows && !h.has('fingers')) Object.assign(state, POSES[state.poseName].rows); const r = buildPose(state.poseName); pose = r.pose; poseTween = null; say(presetSay(state.poseName, r.hit)); }
+  else if (body || h.has('fingers') || h.has('toes') || h.has('flex') || h.has('eyes') || h.has('mouth') || h.has('face')) { const r = buildPose(state.poseName || 'standing'); pose = r.pose; poseTween = null; }
   if (h.has('mirror')) pose = mirrorPose(pose);
   if (h.has('yaw')) { view.yaw = +h.get('yaw') * DEG; viewTween = null; view.vyaw = 0; }
   if (h.has('pitch')) view.pitch = +h.get('pitch') * DEG;
+  if (h.has('gaze')) { const [gy, gp] = h.get('gaze').split(',').map(Number); fk(); const hq = WQ[BI.head]; gazeAt(qrot(hq, [Math.sin(gy * DEG) * Math.cos(gp * DEG), -Math.sin(gp * DEG), Math.cos(gy * DEG) * Math.cos(gp * DEG)])); }
   if (h.has('fields')) fields = h.get('fields').split(',').filter((id) => id in PTI).map((id) => ({ tri: PT[PTI[id]].tri, b: PT[PTI[id]].b.slice(), r: 0.075 }));
   if (h.has('reduced')) state.reducedForce = true;
   fk(); updateDQ(); skinProxy();
@@ -1794,7 +2125,7 @@ function applyHash() {
   if (h.has('bench')) setTimeout(() => bench(+h.get('bench') || 200, h.get('benchmode') || 'turn'), 50);
   wake();
 }
-/** time real frames, waiting for the GPU each time (readPixels forces it). turn: 3° a frame; pose: drag a hand in a circle; morph: change a body parameter */
+/** time real frames, waiting for the GPU each time (readPixels forces it). turn: 3° a frame; pose: drag a hand in a circle; morph: change a body parameter; face: change a face proportion */
 function bench(n, mode) {
   state.bench = true; const cpu = [], tot = [], px = new Uint8Array(4), mor = [];
   const gl = GL.ok && !state.fallback ? GL.gl : null;
@@ -1803,6 +2134,7 @@ function bench(n, mode) {
     const t0 = performance.now();
     if (mode === 'turn') view.yaw += 3 * DEG;
     else if (mode === 'pose') { pose = clonePose(start); fk(); const s = WP[BI['upperarm01.L']], a = (i / 20) * TAU; limbIK('arm.L', add(s, [0.35 + 0.1 * Math.cos(a), -0.2 + 0.25 * Math.sin(a), 0.25]), null); penetration(); }
+    else if (mode === 'face') { state.body.eyesize = Math.sin(i / 7); applyMorph(); mor.push(morphCost.ms); }
     else if (mode === 'morph') { state.body.fat = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(i / 7)); applyMorph(); ground(); mor.push(morphCost.ms); }
     const c = render();
     if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -1831,7 +2163,7 @@ resize();
   POS = new Float32Array(BODY.NV * 3); NRM = new Float32Array(BODY.NV * 3); SKN = new Float32Array(BODY.NV * 3); JNT = new Float32Array(BODY.NBN * 6);
   PX = new Float32Array(BODY.NPV * 3); PXS = new Float32Array(BODY.NPV * 3); DQ = new Float32Array(BODY.NBN * 8);
   BODYBS = Math.max(...BODY.H.pos_hi.map((h, i) => h - BODY.H.pos_lo[i])) + 0.4;
-  initSkeleton(); initRhythm(); initChains(); initHandles();
+  initSkeleton(); initRhythm(); initFace(); initChains(); initHandles();
   pose = restPose(); applyMorph(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i]; fk();
   GL.ok = !/(^|[#&])fb=1/.test(location.hash) && initGL(CV.gl);
   if (!GL.ok) state.fallback = true; else uploadMesh();

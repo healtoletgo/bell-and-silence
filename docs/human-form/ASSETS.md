@@ -1,6 +1,6 @@
 # Assets: the human body in the explorer
 
-`body.b64.txt` (base64 of a 1,492,334-byte binary, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
+`body.b64.txt` (2,351,521 bytes: base64 of the 1,763,640-byte `body.bin`, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
 
 ## Licence
 
@@ -11,7 +11,7 @@ The MakeHuman assets are released under **CC0 1.0** (public domain dedication). 
 - Repository: <https://github.com/makehumancommunity/makehuman>
 - Commit: `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` (2024-06-26)
 - Fetched as raw files from `https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/<path>`
-- 86 files, 19.8 MB in all. Nothing else was downloaded.
+- First round: 86 files, 19.8 MB. Face round: 177 files, 1,182,455 bytes (below). Nothing else was downloaded.
 
 | Path under `makehuman/` | Files | Bytes | Used for |
 |---|---|---|---|
@@ -29,18 +29,30 @@ The MakeHuman assets are released under **CC0 1.0** (public domain dedication). 
 | `data/targets/armslegs/{l,r}-upperleg-fat-incr.target` | 2 | 43,442 | hips and thighs |
 | `data/targets/buttocks/buttocks-volume-incr.target` | 1 | 22,351 | hips and thighs |
 
+Face round (same commit and URL base; every target carries the header "This asset was explicitly released as CC0 in september 2020", and `face-poseunits.json` says `"license": "CC0"`; the `.bvh` has no header of its own and is the data that JSON describes, covered by `LICENSE.md`'s "poses and expressions" clause). Only `.target` files from the target folders, none of the `images/` thumbnails (AGPL). The cheek and forehead targets and the low-poly eye proxy were approved but not fetched (not needed). The full URL list is kept with the build scripts.
+
+| Path under `makehuman/` | Files | Bytes | Used for |
+|---|---|---|---|
+| `data/poseunits/face-poseunits.{bvh,json}` | 2 | 312,416 | the jaw, lower lip, lids, eyes and tongue units behind the Eyes and Mouth rows |
+| `data/targets/eyes/*.target` | 68 | 332,269 | Eye size, Eye spacing (`l-`/`r-eye-scale-incr/decr`, `-trans-in/out`) |
+| `data/targets/nose/*.target` | 42 | 176,157 | Nose length, Nose width (`nose-scale-vert`, `-horiz`) |
+| `data/targets/mouth/*.target` | 44 | 255,408 | Mouth width, Lip fullness (`mouth-scale-horiz`, `-upperlip-` and `-lowerlip-volume`) |
+| `data/targets/chin/*.target` | 15 | 67,358 | Chin (`chin-prominent`) |
+| `data/targets/eyebrows/*.target` | 6 | 38,847 | Brow height (`eyebrows-trans-up/down`) |
+
 ## What was changed
 
 All by scripts kept outside the download folder, reading the files as data:
 
-- **Mesh.** Only the body (vertices 0 to 13,379, quads split into 26,756 triangles); helper geometry, eyes, teeth, tongue and eyelashes dropped. Positions are quantised to 16 bits over the bounding box (sub-0.1 mm steps).
-- **Faceless head.** Seen from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out (a soft nose and brow) and none of what is sunk (eyes, mouth, nostrils). Ears and skull are unchanged. Sunk places are pushed just behind the new skin; the triangles that fold there (2,175, all in the face) are drawn last and kept out of the normals.
+- **Mesh.** The body (vertices 0 to 13,379, quads split into 26,756 triangles) plus, from the face round, the eyeballs (`helper-l-eye`, `helper-r-eye`, 72 points each), the upper and lower teeth (68 each) and the tongue (226): 506 points, 920 triangles, appended after the body. Other helper geometry and the eyelashes are dropped. Positions are quantised to 16 bits over the bounding box (sub-0.1 mm steps).
+- **Faceless head** (the Faceless choice, and the base the face is stored against). Seen from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out (a soft nose and brow) and none of what is sunk (eyes, mouth, nostrils). Ears and skull are unchanged. Sunk places are pushed just behind the new skin; the triangles that fold there (2,175, all in the face) are drawn last and kept out of the normals.
   Relief is kept only above the mouth (nose and brow), none at the lips. Inside the face every body shape's delta is replaced by the harmonic fill from the face's edge (a Laplace solve), blended out at the edge, so no slider brings a feature back. The `radial` block is a 0–255 weight: how far each face vertex's normal leans toward the skull centre's.
 - **Quiet form.** The nipples (2 to 4.5 cm falloff around each breast apex, found from the original breast-bone weights) and the genital region (by position around the hip centre, front and underside) are smoothed by 60 Taubin iterations, applied to the base and to all 50 targets alike, so they stay smooth at every slider value. 370 vertices.
-- **Skeleton.** 163 bones reduced to 92. Face, jaw, tongue, eye and breast bones, and the upper-arm and upper-leg twist bones, are merged into their parents; their weights are merged with them. Four weights per vertex at most, 8-bit.
+- **Skeleton.** 163 bones reduced to 113: the body's 92, plus the jaw, the lower lip (`oris01`), both eyes, the four lids (`orbicularis03/04`), both brows (`oculi01`) and the tongue (`tongue00` to `04`, `05` to `07` left and right). The other face bones merge into their nearest kept ancestor, the breast bones and the upper-arm and upper-leg twist bones into their parents; their weights are merged with them. The head's tail (and so the faceless form's skull centre) is still computed as if every face bone were merged into it, so Faceless is unchanged from the first round; that centre sits about 2.6 cm right of the midline because MakeHuman's head tail comes from a right-side face bone. Face features use the same centre moved to the midline. Four weights per vertex at most, 8-bit.
 - **Shapes.** The 50 combined morph vectors (36 macro corners, 8 height, 2 fat-distribution, 2 shoulder, 2 limb) are compressed together: an SVD over the half of the body with x ≥ 0 (the other half mirrored exactly), 24 components, 16-bit. The worst error at the extreme corners is 16.7 mm, and 99% of points are within 4.9 mm. The joints' movement under each vector is stored exactly (half-floats), since MakeHuman places each joint at the mean of some mesh points.
+- **Face.** Stored only for the face region (3,580 points including the 506 helpers, mirror-symmetric, half stored): `face_delta` is the real face minus the faceless form, exact to 16 bits; the body shapes' effect on the real face (the original target deltas minus what the 24 body shapes reconstruct, and the whole delta for the helpers) is an SVD of 12 components (worst 2.1 mm, 99% within 0.45 mm; lids 0.19 mm, lips 0.44 mm); the eight face sliders' targets (MakeHuman `incr`/`decr` pairs) are stored sparse and exact (4,600 entries) with their joint movements. `feat` gives each region point its eye-socket, brow and lip weight and its kind (skin, eyeball, teeth, tongue, mouth's inside), used for the face's tone. `strokes` lists the feature strokes as skin addresses (triangle and three weights): upper and lower lids (from the lid openings), the mouth (from the closed lips' seam), the brows and the nostrils (cast onto the skin from the front). `units_face` holds the pose units converted to rotations in the explorer's world-aligned bone frames: JawDrop (jaw and lower lip), TongueOut, TongueDown, the lids closed, open and raised, and EyeDown.
 - **Proxy.** A 2,124-point clustered copy (4,347 triangles) of the mesh (2.8 cm cells), for framing, visibility and the Canvas 2D fallback.
 
 ## Format of the decoded body data
 
-A 4-byte little-endian length, then a JSON header (names, shapes, types and offsets of each block, the bones and parents, the vector names and this source), then the blocks, each aligned to 4 bytes: `pos`, `tri`, `skin_i`, `skin_w`, `part`, `radial`, `mirror`, `half`, `basis`, `basis_scale`, `coef`, `joints`, `joint_deltas`, `proxy_v`, `proxy_t`.
+A 4-byte little-endian length, then a JSON header (names, shapes, types and offsets of each block, the bones and parents, the vector names and this source), then the blocks, each aligned to 4 bytes: `pos`, `tri`, `skin_i`, `skin_w`, `part`, `radial`, `mirror`, `half`, `basis`, `basis_scale`, `coef`, `joints`, `joint_deltas`, `proxy_v`, `proxy_t`, and from the face round `face_v`, `face_mirror`, `face_half`, `face_basis`, `face_basis_scale`, `face_coef`, `face_delta`, `ft_i`, `ft_v`, `face_joint_deltas`, `feat`. The header's format is `bell-human-body 2`; it adds `nbody`, `nbodytri`, `KC`, `face_delta_scale`, `ft_off`, `ft_scale`, `face_vectors`, `face_params`, `strokes` and `units_face`.
