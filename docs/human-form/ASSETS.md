@@ -29,7 +29,7 @@ The MakeHuman assets are released under **CC0 1.0** (public domain dedication). 
 | `data/targets/armslegs/{l,r}-upperleg-fat-incr.target` | 2 | 43,442 | hips and thighs |
 | `data/targets/buttocks/buttocks-volume-incr.target` | 1 | 22,351 | hips and thighs |
 
-Face round (same commit and URL base; every target carries the header "This asset was explicitly released as CC0 in september 2020", and `face-poseunits.json` says `"license": "CC0"`; the `.bvh` has no header of its own and is the data that JSON describes, covered by `LICENSE.md`'s "poses and expressions" clause). Only `.target` files from the target folders, none of the `images/` thumbnails (AGPL). The cheek and forehead targets and the low-poly eye proxy were approved but not fetched (not needed). The full URL list is kept with the build scripts.
+Face round (same commit and URL base; every target carries the header "This asset was explicitly released as CC0 in september 2020", and `face-poseunits.json` says `"license": "CC0"`; the `.bvh` has no header of its own and is the data that JSON describes, covered by `LICENSE.md`'s "poses and expressions" clause). Only `.target` files from the target folders, none of the `images/` thumbnails (AGPL). The cheek and forehead targets and the low-poly eye proxy were approved but not fetched (not needed). The files the build reads are listed, with checksums, in `body-build/files.txt`.
 
 | Path under `makehuman/` | Files | Bytes | Used for |
 |---|---|---|---|
@@ -52,6 +52,19 @@ Faces round (round 10; same commit and URL base; each file carries the header "T
 | `head/head-back-scale-depth-decr.target` | 8,977 | Head depth |
 
 Already on hand from the face round and now used too: `nose/nose-greek-{incr,decr}` (Nose bridge), `eyes/{l,r}-eye-epicanthus-{in,out}` (Lid fold), `eyebrows/eyebrows-trans-{forward,backward}` (Brow ridge, at 0.4), `chin/chin-bones-{incr,decr}` (Jaw width).
+
+## Rebuilding
+
+The build is `body-build/` (Python 3 with numpy and scipy; about three seconds on an M2 Max):
+
+```
+MAKEHUMAN=/path/to/makehuman/data sh docs/human-form/body-build/make.sh [out.bin]
+```
+
+- **Input.** `MAKEHUMAN` names a folder laid out as `makehuman/data` at the pinned commit above, holding the 113 files listed in `body-build/files.txt` (18.2 MB): `3dobjs/base.obj`, the two rig files, the two face pose-unit files, and the targets in the tables above. Each comes from `https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/<path>`. They are not in this repository, and the build fetches nothing: `make.sh` checks every file against its SHA-256 in `files.txt` and stops, naming them, if any is missing or different.
+- **Output.** `body.bin` and `body.b64.txt` (its base64 plus a newline) beside the page, or `out.bin` and `out.b64.txt`. Nothing else is written: no caches.
+- **Files.** `build.py` (the whole build, in the order of "What was changed" below), `mh.py` (readers for the `.obj`, `.target`, rig and weight files, as data), `morphs.py` (the 50 body morph vectors), `frames.py` and `bvh.py` (the face pose units as joint rotations), `files.txt` (the inputs), `make.sh`.
+- **Check.** A clean run reproduces the published `body.bin` byte for byte. After a rebuild, the checks that read it are `bones-build/symmetry.mjs` and `bones-build/clearance.mjs`. If the triangles change, `acupoints.json`, `bones.json` and `chakras.json`, which are fitted to the mesh, refuse to load until they are rebuilt.
 
 ## What was changed
 

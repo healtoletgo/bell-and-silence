@@ -1,0 +1,632 @@
+"""Convert the MakeHuman CC0 data (read as data only) into docs/human-form/body.bin, with a face.
+
+body.bin = 4-byte little-endian header length, a JSON header, then binary blocks (offsets in the header).
+The faceless body is built exactly as before (build_old.py); the face adds: the face bones, the eye, teeth and
+tongue helpers, one exact face basis (used only when Face is on), per-vertex feature tones, feature strokes as
+skin addresses, and the pose units the face rows use.
+"""
+import sys, os
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)   # mh (the readers; MAKEHUMAN names the data folder), morphs, frames, bvh
+import json, struct, collections
+import numpy as np
+from scipy import sparse
+from mh import read_obj, read_skel, read_weights, read_target
+from morphs import build as build_vecs
+from frames import unit as bvh_unit
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'body.bin')
+K = int(os.environ.get('K', 24)); KF = int(os.environ.get('KF', 40))
+FACE_ITERS = int(os.environ.get('FACE_ITERS', 60))
+from mh import DL as MHDL
+FDL = NDL = os.path.join(MHDL, 'targets')  # the face rounds' targets, in the same data folder
+
+V, F, G = read_obj(); NV = len(V)
+quads = np.array([f for f, g in zip(F, G) if g == 'body'])
+NB = int(quads.max()) + 1                     # body vertices are 0..NB-1
+tris = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
+skel = read_skel(); SB = skel['bones']; SJ = skel['joints']
+W = read_weights()
+
+# ---------------------------------------------------------------- helpers kept: eyes, teeth, tongue (appended after the body, in this order)
+HELP = [('helper-l-eye', 1), ('helper-r-eye', 1), ('helper-upper-teeth', 2), ('helper-lower-teeth', 2), ('helper-tongue', 3)]
+hold = []; hkind = []; hq = []
+for g, kd in HELP:
+    fs = [f for f, gg in zip(F, G) if gg == g]; vs = sorted(set(v for f in fs for v in f))
+    hold += vs; hkind += [kd] * len(vs); hq += fs
+NEW = {v: v for v in range(NB)}
+for k, v in enumerate(hold): NEW[v] = NB + k
+NA = NB + len(hold)                            # all kept vertices
+OLDI = np.array(list(range(NB)) + hold)
+hq = np.array([[NEW[v] for v in f] for f in hq])
+htris = np.concatenate([hq[:, [0, 1, 2]], hq[:, [0, 2, 3]]])
+htris = htris[(htris[:, 0] != htris[:, 1]) & (htris[:, 1] != htris[:, 2]) & (htris[:, 0] != htris[:, 2])]
+print('helpers', len(hold), 'tris', len(htris))
+
+# ---------------------------------------------------------------- bones kept, and where dropped bones' weights go
+FACE = ('eye', 'levator', 'oculi', 'orbicularis', 'oris', 'risorius', 'temporalis', 'tongue', 'special0', 'jaw')
+KEEPF = {'jaw', 'oris01', 'eye.L', 'eye.R', 'orbicularis03.L', 'orbicularis03.R', 'orbicularis04.L', 'orbicularis04.R', 'oculi01.L', 'oculi01.R',
+         'tongue00', 'tongue01', 'tongue02', 'tongue03', 'tongue04', 'tongue05.L', 'tongue05.R', 'tongue06.L', 'tongue06.R', 'tongue07.L', 'tongue07.R'}
+MOUTHB = ['oris03', 'oris04', 'oris06', 'oris07', 'levator02', 'levator03', 'levator04', 'levator05', 'levator06', 'risorius02', 'risorius03']
+KEEPF |= {b + s_ for b in MOUTHB for s_ in ('.L', '.R')} | {'oris05', 'oris06'}   # the lips' and corners' bones, moved by the mouth units
+MERGE = {'pelvis': 'root', 'upperleg02': 'upperleg01', 'lowerleg02': 'lowerleg01', 'upperarm02': 'upperarm01',
+         'shoulder01': 'clavicle', 'breast': 'spine02'}
+def base(n): return n.split('.')[0]
+def side(n): return ('.' + n.split('.')[1]) if '.' in n else ''
+def old_target_of(n):                            # the faceless build: every face bone into the head
+    if base(n).startswith(FACE): return 'head'
+    if base(n) in MERGE: return MERGE[base(n)] + ('' if MERGE[base(n)] in ('root', 'spine02') else side(n))
+    return n
+HELPB = ('shoulder01',)                          # helper bones kept as leaves: they follow part of the arm (derived in the explorer)
+def kept(n): return (n in KEEPF) if base(n).startswith(FACE) else (base(n) in HELPB or base(n) not in MERGE)
+def target_of(n):
+    if base(n).startswith(FACE):
+        while not kept(n): n = SB[n]['parent']
+        return n
+    if base(n) in HELPB: return n
+    return old_target_of(n)
+order = []
+def walk(n):
+    if kept(n): order.append(n)
+    for k in sorted(c for c, b in SB.items() if b['parent'] == n): walk(k)
+walk('root')
+BI = {n: i for i, n in enumerate(order)}
+def kept_parent(n):
+    p = SB[n]['parent']
+    while p is not None and not kept(p): p = SB[p]['parent']
+    return p
+def kept_parent2(n):  # a helper is a leaf: its children hang from the helper's own parent
+    p = kept_parent(n)
+    return kept_parent(p) if p and base(p) in HELPB else p
+parents = [BI[kept_parent2(n)] if kept_parent2(n) else -1 for n in order]
+HEADJ = {n: SB[n]['head'] for n in order}
+for n in order:  # the helper turns about the joint it follows (the shoulder's head of the arm)
+    if base(n) in HELPB: HEADJ[n] = SB['upperarm01' + side(n)]['head']
+TAILJ = {}                                       # as before (the head's tail is unchanged, so the skull centre is too)
+for n in order:
+    t = n
+    for c, b in SB.items():
+        if b['parent'] == n and old_target_of(c) == n: t = c
+    TAILJ[n] = SB[t]['tail']
+for n in order:
+    if base(n) in HELPB: TAILJ[n] = SB['upperarm01' + side(n)]['tail']
+print('bones', len(order))
+
+# ---------------------------------------------------------------- weights: merge, top 4, renormalise
+acc = [collections.defaultdict(float) for _ in range(NA)]
+whead = np.zeros(NB)                             # weight the faceless build put on the head (all face bones merged)
+wbone = collections.defaultdict(lambda: np.zeros(NA))
+for bn, lst in W.items():
+    tgt = BI[target_of(bn)]
+    for vi, w in lst:
+        if vi in NEW:
+            acc[NEW[vi]][tgt] += w; wbone[bn][NEW[vi]] += w
+            if vi < NB and old_target_of(bn) == 'head': whead[vi] += w
+# ---------------------------------------------------------------- the shoulder's weights, redrawn (see ASSETS.md)
+# MakeHuman's weights blend the girdle and the arm over a wide band, so a raised arm pulls the slope from the neck into one web.
+# The deltoid is attached to the arm: skin lateral of a plane a little inside the acromion follows the arm; skin medial of it
+# follows the girdle; a 4 cm band between goes to the shoulder helper (which turns with half the arm). Other bones keep their share.
+SHW = os.environ.get('SHW', '1') == '1'
+if SHW:
+    PV = V[:NB] * 0.1
+    nbr = [set() for _ in range(NB)]
+    for t in tris:
+        if max(t) >= NB: continue
+        for i in range(3): nbr[t[i]].add(t[(i + 1) % 3]); nbr[t[(i + 1) % 3]].add(t[i])
+    for sd in ('.L', '.R'):
+        cl, sh, ua = BI['clavicle' + sd], BI['shoulder01' + sd], BI['upperarm01' + sd]
+        G = (V * 0.1)[SJ[SB['upperarm01' + sd]['head']]].mean(0); E = (V * 0.1)[SJ[SB['upperarm01' + sd]['tail']]].mean(0)
+        ax = (E - G) / np.linalg.norm(E - G)
+        sv = (PV - G) @ ax                                  # along the arm from the shoulder joint's centre
+        d = np.linalg.norm(PV - G, axis=1)
+        reg = [v for v in range(NB) if d[v] < 0.17 and (acc[v].get(cl, 0) + acc[v].get(sh, 0) + acc[v].get(ua, 0)) > 1e-6]
+        t = np.clip((sv + 0.045) / 0.045, 0, 1); wa = t * t * (3 - 2 * t)     # arm from 4.5 cm inside the joint's centre to its centre
+        rad = np.linalg.norm((PV - G) - np.outer(np.maximum(sv, 0), ax), axis=1)  # distance from the arm's axis
+        t2 = np.clip((rad - 0.06) / 0.035, 0, 1); wa = wa * (1 - t2 * t2 * (3 - 2 * t2))  # the chest wall under the armpit stays with the body
+        fall = np.clip((0.17 - d) / 0.05, 0, 1)                                 # blended into MakeHuman's own weights at the edge
+        new = {}
+        for v in reg:
+            tot = acc[v].get(cl, 0) + acc[v].get(sh, 0) + acc[v].get(ua, 0)
+            h = 0.7 * 4 * wa[v] * (1 - wa[v])
+            mine = np.array([(1 - wa[v]) * (1 - h), h, wa[v] * (1 - h)])
+            old = np.array([acc[v].get(cl, 0), acc[v].get(sh, 0), acc[v].get(ua, 0)]) / tot
+            new[v] = [tot, fall[v] * mine + (1 - fall[v]) * old]
+        for it in range(6):                                 # smoothed over the skin
+            nx = {}
+            for v in reg:
+                ns = [new[u][1] for u in nbr[v] if u in new]
+                nx[v] = [new[v][0], 0.5 * new[v][1] + 0.5 * (np.mean(ns, 0) if ns else new[v][1])]
+            new = nx
+        for v, (tot, w3) in new.items():
+            w3 = w3 / w3.sum()
+            for b_, w_ in zip((cl, sh, ua), w3): acc[v][b_] = tot * w_
+        print('shoulder weights redrawn', sd, len(reg))
+SKI = np.zeros((NA, 4), np.uint8); SKW = np.zeros((NA, 4), np.uint8)
+for v in range(NA):
+    it = sorted(acc[v].items(), key=lambda x: -x[1])[:4]
+    s = sum(w for _, w in it) or 1
+    ws = [w / s for _, w in it]; q = [int(round(w * 255)) for w in ws]
+    q[0] += 255 - sum(q)
+    for k, (b, _) in enumerate(it): SKI[v, k] = b; SKW[v, k] = q[k]
+print('unweighted verts', sum(1 for a in acc if not a))
+
+# ---------------------------------------------------------------- morph vectors (metres) and joints as linear functions of vertices
+vecs = build_vecs(); VN = list(vecs)
+Mfull = np.stack([vecs[n] for n in VN]) * 0.1            # (50, NV, 3)
+V0 = V * 0.1
+def joint(P, name): return P[..., SJ[name], :].mean(-2)
+J0 = np.stack([[joint(V0, HEADJ[n]), joint(V0, TAILJ[n])] for n in order])        # (nb, 2, 3)
+JD = np.stack([[[joint(Mfull[k], HEADJ[n]), joint(Mfull[k], TAILJ[n])] for n in order] for k in range(len(VN))])
+
+# ---------------------------------------------------------------- faceless head (unchanged from the faceless build)
+E = np.concatenate([quads[:, [0, 1]], quads[:, [1, 2]], quads[:, [2, 3]], quads[:, [3, 0]]])
+A = sparse.coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(NB, NB)).tocsr()
+A.data[:] = 1; deg = np.asarray(A.sum(1)).ravel(); An = sparse.diags(1 / deg) @ A
+def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+hh0, ht0 = J0[BI['head'], 0], J0[BI['head'], 1]
+c0 = hh0 + (ht0 - hh0) * 0.45 + np.array([0, 0, -0.01])
+R0 = V0[:NB] - c0; u0 = R0 / np.linalg.norm(R0, axis=1, keepdims=True)
+fwd = np.array([0, -0.25, 1.0]); fwd /= np.linalg.norm(fwd)
+s_face = sstep(np.cos(68 * np.pi / 180), np.cos(52 * np.pi / 180), u0 @ fwd) * sstep(0.35, 0.75, whead)
+for _ in range(3): s_face = np.maximum(s_face, 0.5 * (An @ s_face)) * (whead > 0.2)
+Xs = np.concatenate([V0[None, :NB], Mfull[:, :NB]])      # (51, NB, 3)
+X = Xs.transpose(1, 0, 2).reshape(NB, -1).copy()
+S = s_face[:, None]
+D = X[:, 3:]
+from scipy.sparse.linalg import splu
+Fi = np.where(s_face > 0.02)[0]; Bd = np.where(s_face <= 0.02)[0]
+Lap = sparse.identity(NB, format='csr') - An
+Dh = D.copy(); Dh[Fi] = splu(Lap[Fi][:, Fi].tocsc()).solve(-(Lap[Fi][:, Bd] @ D[Bd]))
+D = D + S * (Dh - D)
+X[:, 3:] = D
+P = X[:, :3].copy()
+c = c0
+reg = np.where(((u0 @ fwd) > np.cos(88 * np.pi / 180)) & (whead > 0.3))[0]
+R = P[reg] - c; r = np.linalg.norm(R, axis=1); u = R / r[:, None]
+cosang = np.clip(u @ u.T, -1, 1); ang = np.arccos(cosang)
+SIG = float(os.environ.get('SIG', 0.16))
+Kw = np.exp(-(ang / SIG) ** 2)
+use = np.ones(len(reg), bool)
+for it in range(4):
+    rs = (Kw * use[None]) @ r / ((Kw * use[None]).sum(1) + 1e-12)
+    use = np.abs(r - rs) < 0.0035
+RELIEF = float(os.environ.get('RELIEF', 0.25))
+up = np.clip((u[:, 1] + 0.3) / 0.15, 0, 1)
+rf = rs + RELIEF * up * np.clip(r - rs, 0, None)
+Pr = P.copy(); Pr[reg] = c + u * rf[:, None]
+X[:, :3] = P + S * (Pr - P)
+Pb = X[:, :3]; S2 = np.maximum(S, 0.6 * (An @ S))
+for it in range(int(os.environ.get('IRON', 30))):
+    lam = 0.55 if it % 2 == 0 else -0.58
+    Pb = Pb + lam * S2 * (An @ Pb - Pb)
+X[:, :3] = Pb
+# ---------------------------------------------------------------- quiet form (unchanged); applied to the original too, so Face changes only the face
+wbr = np.zeros(NB)
+for bn, lst in W.items():
+    if base(bn) == 'breast':
+        for vi, w in lst:
+            if vi < NB: wbr[vi] += w
+Pq = X[:, :3]
+s_quiet = np.zeros(NB)
+for sx in (1, -1):
+    brs = (Pq[:, 0] * sx > 0.01) & (wbr > 0.3)
+    apex = Pq[brs][np.argmax(Pq[brs, 2])]
+    d = np.linalg.norm(Pq - apex, axis=1)
+    s_quiet = np.maximum(s_quiet, sstep(0.045, 0.02, d) * (wbr > 0.05))
+hipL, hipR = J0[BI['upperleg01.L'], 0], J0[BI['upperleg01.R'], 0]
+hipc = (hipL + hipR) / 2
+gx = sstep(0.085, 0.05, np.abs(Pq[:, 0])); gy = sstep(hipc[1] - 0.17, hipc[1] - 0.10, Pq[:, 1]) * sstep(hipc[1] + 0.06, hipc[1] - 0.0, Pq[:, 1])
+gz = sstep(hipc[2] - 0.06, hipc[2] - 0.0, Pq[:, 2])
+s_quiet = np.maximum(s_quiet, gx * gy * gz)
+for _ in range(2): s_quiet = np.maximum(s_quiet, 0.6 * (An @ s_quiet))
+Sq = s_quiet[:, None]
+for it in range(int(os.environ.get('QUIET', 60))):
+    lam = 0.6 if it % 2 == 0 else -0.62
+    X = X + lam * Sq * (An @ X - X)
+print('quiet verts', int((s_quiet > 0.05).sum()))
+Pn = X[:, :3]; tn = np.cross(Pn[tris[:, 1]] - Pn[tris[:, 0]], Pn[tris[:, 2]] - Pn[tris[:, 0]])
+tc = Pn[tris].mean(1); radial = tc - c; inface = s_face[tris].min(1) > 0.03
+facing = (tn * radial).sum(1) / (np.linalg.norm(tn, axis=1) * np.linalg.norm(radial, axis=1) + 1e-12)
+deep = np.zeros(NB, bool); deep[reg] = r < rs - 0.006; deep &= s_face > 0.6
+drop = inface & ((facing < -0.05) | deep[tris].all(1))
+Rd = X[deep, :3] - c; X[deep, :3] = c + Rd * (1 - 0.003 / np.linalg.norm(Rd, axis=1, keepdims=True))
+NGOOD = int((~drop).sum())
+radn = np.clip(s_face, 0, 1)
+tris = np.concatenate([tris[~drop], tris[drop]])   # folded ones after the good ones: their normals count only with the face
+NBT = len(tris)
+print('dropped tris', int(drop.sum()))
+Xs = X.reshape(NB, -1, 3).transpose(1, 0, 2)
+P0 = Xs[0]; MB = Xs[1:]
+FLOOR = -P0[:, 1].min()
+P0 = P0 + [0, FLOOR, 0]; J0 = J0 + [0, FLOOR, 0]; c = c + [0, FLOOR, 0]
+
+# ---------------------------------------------------------------- symmetric half, SVD basis (the faceless body, as before)
+from scipy.spatial import cKDTree as _KD
+_B = read_obj()[0][:13380]; mir = _KD(_B).query(_B * [-1, 1, 1])[1]  # each body point's mirror partner (the base mesh is symmetric)
+# the default body must be mirror-symmetric: MakeHuman's base is, but its default targets and the smoothing above leave the two
+# sides a few mm apart (most in the face), which reads as a lopsided face. Average each vertex with its mirror's reflection.
+_asym = np.linalg.norm(P0 - P0[mir] * [-1, 1, 1], axis=1); _hd = P0[:, 1] > J0[BI['neck01'], 0, 1]
+_asym0 = np.linalg.norm(Xs[0] - Xs[0][mir] * [-1, 1, 1], axis=1)
+print('default body asymmetry before symmetrizing, head: p50 %.2f p95 %.2f max %.2f mm; whole body max %.2f mm' % (np.median(_asym[_hd]) * 1e3, np.percentile(_asym[_hd], 95) * 1e3, _asym[_hd].max() * 1e3, _asym.max() * 1e3))
+P0 = (P0 + P0[mir] * [-1, 1, 1]) / 2
+# Faceless has no eyes or lips: the lid and lip pockets, which the faceless form leaves folded against its surface (slits and a lip
+# line), are closed in it. Each pocket's own points (those used only by its triangles) are placed on the smooth membrane its rim spans
+# (a harmonic fill over the pocket's triangles, the rim fixed), so the pocket lies flat across the opening instead of folding into it.
+# Stored apart, as the closing's displacement (faceless_i, faceless_v), which the page adds only as the face goes (by 1 - face amount):
+# the form, the face and everything fitted to them are the bytes they were, so Face 1-6 are exactly unchanged.
+def _close_pockets(P):
+    OR = V0[OLDI] + [0, FLOOR, 0]; To_ = OR[tris]; rad_ = To_.mean(1) - c; cm_ = c * [0, 1, 1]
+    tno_ = np.cross(To_[:, 1] - To_[:, 0], To_[:, 2] - To_[:, 0]); fo_ = (tno_ * rad_).sum(1) / (np.linalg.norm(tno_, axis=1) * np.linalg.norm(rad_, axis=1) + 1e-12)
+    pk = (fo_ < 0) & (To_.mean(1)[:, 2] > cm_[2] + 0.03) & (np.linalg.norm(rad_, axis=1) < 0.16) & (To_.mean(1)[:, 1] < cm_[1] + 0.06)
+    tp = tris[pk]; tp = tp[(tp < NB).all(1)]; inP = np.zeros(NB, bool); inP[tp.ravel()] = True
+    outside = np.zeros(NB, bool); to_ = tris[~pk]; to_ = to_[(to_ < NB).all(1)]; outside[to_.ravel()] = True
+    free = np.where(inP & ~outside)[0]; fixed = np.where(inP & outside)[0]
+    E_ = np.concatenate([tp[:, [0, 1]], tp[:, [1, 2]], tp[:, [2, 0]]])
+    Ap = sparse.coo_matrix((np.ones(len(E_) * 2), (np.r_[E_[:, 0], E_[:, 1]], np.r_[E_[:, 1], E_[:, 0]])), shape=(NB, NB)).tocsr(); Ap.data[:] = 1
+    Lp = sparse.diags(np.asarray(Ap.sum(1)).ravel()) - Ap
+    # the rims meet first: each aperture (the mouth, each eye) has an upper and a lower rim, either side of a curve fitted through
+    # them (on the open face); a rim point goes to the middle of itself and the other rim at the same place across
+    Q = P.copy(); R_ = OR[fixed]
+    mouth, eyes = (R_[:, 1] > 1.475) & (R_[:, 1] < 1.515), (R_[:, 1] > 1.528) & (R_[:, 1] < 1.57) # the lips' and the lids' rims (the mouth's deeper pocket edges and the nostrils stay)
+    for grp in (mouth, eyes & (R_[:, 0] > 0), eyes & (R_[:, 0] <= 0)):
+        g = fixed[grp]
+        if len(g) < 6: continue
+        x, y = OR[g, 0], OR[g, 1]; cf = np.polyfit(x, y, 2); up = y > np.polyval(cf, x)
+        for side, other in ((up, ~up), (~up, up)):
+            o = g[other]; oo = o[np.argsort(OR[o, 0])]
+            for v in g[side]: Q[v] = 0.5 * P[v] + 0.5 * np.array([np.interp(OR[v, 0], OR[oo, 0], P[oo, k]) for k in range(3)])
+    Q[free] = splu(Lp[free][:, free].tocsc()).solve(-(Lp[free][:, fixed] @ Q[fixed]))
+    return Q, len(free), len(fixed)
+_Pc, _nf, _nr = _close_pockets(P0)
+_Pc = (_Pc + _Pc[mir] * [-1, 1, 1]) / 2
+FLESS_D = _Pc - P0; FLESS_I = np.where(np.abs(FLESS_D).max(1) > 1e-7)[0]
+print('faceless: lid and lip pockets laid flat across their openings (%d points, rims of %d)' % (_nf, _nr))
+half = np.where((P0[:, 0] >= -1e-6) | (mir == np.arange(NB)))[0]; assert len(set(half) | set(mir[half])) == NB
+Mh = MB[:, half].reshape(len(VN), -1)
+U, Sv, Vt = np.linalg.svd(Mh, full_matrices=False)
+Bk = Vt[:K]; C = U[:, :K] * Sv[:K]
+err = np.abs(C @ Bk - Mh).reshape(len(VN), -1, 3)
+print('K', K, 'max err mm', round(err.max() * 1000, 2), 'p99 mm', round(np.percentile(np.linalg.norm(err, axis=2), 99) * 1000, 2))
+bscale = np.abs(Bk).max(1) / 32767
+Bq = np.round(Bk / bscale[:, None]).astype(np.int16)
+# what the runtime reconstructs, per vector, on the whole body (quantised as stored)
+Bdeq = Bq * bscale[:, None]
+Rh = (C.astype(np.float32) @ Bdeq).reshape(len(VN), len(half), 3)
+RECON = np.zeros((len(VN), NB, 3)); RECON[:, half] = Rh
+m2 = mir[half]; RECON[:, m2] = Rh * [-1, 1, 1]
+
+# ---------------------------------------------------------------- the face: one exact basis over the head, used only when Face is on
+ORIG = V0[OLDI] + [0, FLOOR, 0]                            # original positions of every kept vertex
+MO = Mfull[:, OLDI]                                        # original deltas
+neck_y0 = J0[BI['neck01'], 0, 1]
+fadeN = sstep(neck_y0 - 0.01, neck_y0 + 0.02, ORIG[:NB, 1])           # nothing below the face region's lower edge
+def feather(D, rings=6):
+    """MakeHuman's face targets often stop with the skin still moved at their edge (a step). Keep each target exact where it is
+    defined and carry it smoothly to zero over the next rings of the mesh (a harmonic fill, zero at the last ring)."""
+    Db = D[:NB]; sup = np.abs(Db).max(1) > 1e-9
+    if not sup.any(): return D
+    ring = np.zeros(NB, int); ring[~sup] = rings + 1; cur = sup.copy()
+    for k in range(1, rings + 2):
+        nxt = (A @ cur.astype(float) > 0) & ~cur & ~sup
+        if k <= rings: ring[nxt] = k
+        else: ring[nxt] = rings + 1
+        cur = cur | nxt
+    U_ = np.where((ring >= 1) & (ring <= rings))[0]; Fx = np.where(sup)[0]
+    out = D.copy()
+    if len(U_):
+        X_ = splu(Lap[U_][:, U_].tocsc()).solve(-(Lap[U_][:, Fx] @ Db[Fx]))
+        out[U_] = X_
+    out[:NB] *= fadeN[:, None]
+    return out
+RAWSUP = np.zeros(NA, bool)   # where the first eight pairs' own targets reach (the earlier face region is built from these)
+def tgt(rel, raw=False):
+    i, d = read_target(os.path.join(NDL if rel.split('/')[0] in ('cheek', 'head') else FDL, rel)); Dn = np.zeros((NV, 3))
+    if len(i): Dn[i] = d
+    if raw: return Dn[OLDI] * 0.1
+    return feather(Dn[OLDI] * 0.1)
+def jaw_width(sign):
+    """Jaw width: MakeHuman has no such target (its chin-bones pair lowers the jaw's angle), so it is drawn from the mesh: the
+    mandible's angle moves sideways, most at the angle (a soft bump about it), tapering to nothing at the midline, the chin and the
+    ear, and carried down the neck's sides, so the soft tissue below follows."""
+    P_ = ORIG[:NB]; D = np.zeros((NA, 3))
+    hj = J0[BI['jaw'], 0]
+    gy, gz = hj[1] - 0.06, hj[2] - 0.02                                   # the jaw's angle, below and behind the jaw joint
+    bump = np.exp(-((P_[:, 1] - gy) / 0.032) ** 2 - ((P_[:, 2] - gz) / 0.045) ** 2)
+    D[:NB, 0] = np.sign(P_[:, 0]) * sstep(0.0, 0.05, np.abs(P_[:, 0])) * bump * (0.009 if sign > 0 else 0.006) * sign
+    D[:NB] *= fadeN[:, None]
+    return D
+FPARAMS = [  # key, (incr targets), (decr targets)
+    ('eyesize', ['eyes/l-eye-scale-incr.target', 'eyes/r-eye-scale-incr.target'], ['eyes/l-eye-scale-decr.target', 'eyes/r-eye-scale-decr.target']),
+    ('eyespace', ['eyes/l-eye-trans-out.target', 'eyes/r-eye-trans-out.target'], ['eyes/l-eye-trans-in.target', 'eyes/r-eye-trans-in.target']),
+    ('noselen', ['nose/nose-scale-vert-incr.target'], ['nose/nose-scale-vert-decr.target']),
+    ('nosewid', ['nose/nose-scale-horiz-incr.target'], ['nose/nose-scale-horiz-decr.target']),
+    ('mouthwid', ['mouth/mouth-scale-horiz-incr.target'], ['mouth/mouth-scale-horiz-decr.target']),
+    ('lips', ['mouth/mouth-upperlip-volume-incr.target', 'mouth/mouth-lowerlip-volume-incr.target'], ['mouth/mouth-upperlip-volume-decr.target', 'mouth/mouth-lowerlip-volume-decr.target']),
+    ('chin', ['chin/chin-prominent-incr.target'], ['chin/chin-prominent-decr.target']),
+    ('brow', ['eyebrows/eyebrows-trans-up.target'], ['eyebrows/eyebrows-trans-down.target']),
+    # round 10: features that differ most between faces
+    ('nosebridge', ['nose/nose-greek-incr.target'], ['nose/nose-greek-decr.target']),
+    ('lidfold', ['eyes/l-eye-epicanthus-in.target', 'eyes/r-eye-epicanthus-in.target'], ['eyes/l-eye-epicanthus-out.target', 'eyes/r-eye-epicanthus-out.target']),
+    ('cheekbones', ['cheek/l-cheek-bones-incr.target', 'cheek/r-cheek-bones-incr.target'], ['cheek/l-cheek-bones-decr.target', 'cheek/r-cheek-bones-decr.target']),
+    ('browridge', ['eyebrows/eyebrows-trans-forward.target'], ['eyebrows/eyebrows-trans-backward.target'], 0.4),  # MakeHuman's full forward brow is a caricature: the slider's end is 0.4 of it
+    ('jawwid', [], []),  # drawn from the mesh (jaw_width): MakeHuman's chin-bones lowers the angle into a shelf
+]
+FT = []; FTN = []
+for k, inc, dec, *gain in FPARAMS:
+    gn = gain[0] if gain else 1.0
+    if k == 'jawwid': FT.append(jaw_width(1)); FT.append(jaw_width(-1)); FTN += [k + '+', k + '-']; continue
+    FT.append(gn * sum(tgt(x) for x in inc)); FTN.append(k + '+')
+    FT.append(gn * sum(tgt(x) for x in dec)); FTN.append(k + '-')
+# the three ancestries' differences from their average (the body's own macro shape), per sex and age, for the head only:
+# faded out from 6 cm above the base of the neck down to it, so the body below keeps its sliders' shape
+from mh import DL as MHDL
+def mtgt(rel):
+    i, d = read_target(os.path.join(MHDL, 'targets', rel)); Dn = np.zeros((NV, 3))
+    if len(i): Dn[i] = d
+    return Dn[OLDI] * 0.1
+ANC = []
+ny = None
+for g_ in ('female', 'male'):
+    for a_ in ('young', 'old'):
+        T3 = [mtgt(f'macrodetails/{r_}-{g_}-{a_}.target') for r_ in ('african', 'asian', 'caucasian')]
+        avg = sum(T3) / 3
+        for r_, Tr in zip(('african', 'asian'), T3[:2]): ANC.append((f'{r_}:{g_}:{a_}', Tr - avg))  # the third is minus the sum of these two (the three differences from their average sum to zero)
+FT = np.stack(FT)                                          # (2 x params, NA, 3)
+NPAIR = len(FT)
+corr = np.zeros((len(VN), NA, 3)); corr[:, :NB] = MO[:, :NB] - RECON; corr[:, NB:] = MO[:, NB:]
+fvec = np.zeros((NA, 3)); fvec[:NB] = ORIG[:NB] - P0          # faceless -> face
+neck_y = J0[BI['neck01'], 0, 1]
+fadeA = np.ones(NA); fadeA[:NB] = sstep(neck_y, neck_y + 0.06, ORIG[:NB, 1])
+hv_ = np.zeros(NA, bool); hv_[:NB] = ORIG[:NB, 1] > neck_y + 0.06; hv_[NB:] = True
+ANC = [(n_, d_ - d_[hv_].mean(0)) for n_, d_ in ANC]   # the shape only: the head's translation (the body's height differs) is the body's, not the face's
+FT = np.concatenate([FT, np.stack([d_ * fadeA[:, None] for _, d_ in ANC])]); FTN = FTN + ['anc:' + n_ for n_, _ in ANC]
+headv = np.zeros(NA, bool); headv[:NB] = ORIG[:NB, 1] > neck_y - 0.01; headv[NB:] = True
+touched = (np.abs(fvec).max(1) > 2e-5) | (np.abs(FT).max((0, 2)) > 1e-6)
+dd = np.zeros(NA, bool); dd[:NB] = np.abs(MO[:, :NB] - MB).max((0, 2)) > 2e-5
+REG = np.where(headv & (touched | dd | (np.arange(NA) >= NB)))[0]
+from scipy.spatial import cKDTree
+amir = cKDTree(ORIG).query(ORIG * [-1, 1, 1])[1]
+REG = np.unique(np.r_[REG, amir[REG]])
+touched0 = (np.abs(fvec).max(1) > 2e-5) | (np.abs(np.stack([tgt(x, True) for _, inc, dec, *g in FPARAMS[:8] for x in inc + dec])).max((0, 2)) > 1e-6)   # the region of round 7 (the first eight pairs): only it carries the face's own change
+REG0 = np.where(headv & (touched0 | dd | (np.arange(NA) >= NB)))[0]; REG0 = np.unique(np.r_[REG0, amir[REG0]])
+old = np.zeros(NA, bool); old[REG0] = True
+corr[:, ~old] = 0; fvec[~old] = 0
+print('region before ancestries', len(REG0))
+print('face region verts', len(REG), 'of which helpers', int((REG >= NB).sum()), 'targets touch helpers', int((np.abs(FT[:, NB:]).max((0, 2)) > 0).sum()))
+# a mirror of the region (nearest reflected original point), so the basis is stored for one half
+from scipy.spatial import cKDTree
+Pr_ = ORIG[REG]; tree = cKDTree(Pr_); dm, im = tree.query(Pr_ * [-1, 1, 1])
+print('region mirror worst mm', round(dm.max() * 1000, 3))
+fmir = im
+fhalf = np.where((Pr_[:, 0] >= -1e-6) | (fmir == np.arange(len(REG))))[0]
+assert len(set(fhalf) | set(fmir[fhalf])) == len(REG)
+FVN = VN + ['face'] + FTN
+KC = int(os.environ.get('KC', 12))
+CH_ = corr[:, REG][:, fhalf].reshape(len(VN), -1)          # the body shapes' original face, beyond what the body basis gives
+U2, S2v, Vt2 = np.linalg.svd(CH_, full_matrices=False)
+FB = Vt2[:KC]; FC = U2[:, :KC] * S2v[:KC]
+e2 = np.linalg.norm(((FC @ FB) - CH_).reshape(len(VN), -1, 3), axis=2)
+print('face corrections KC', KC, 'max err mm', round(e2.max() * 1000, 3), 'p99', round(np.percentile(e2, 99) * 1000, 3))
+fscale = np.abs(FB).max(1) / 32767
+FBq = np.round(FB / fscale[:, None]).astype(np.int16)
+FD = fvec[REG][fhalf]; fdscale = float(np.abs(FD).max() / 32767); FDq = np.round(FD / fdscale).astype(np.int16)
+print('face delta step %.3f um' % (fdscale * 1e6))
+FTi = []; FTv = []; FToff = [0]; FTs = []
+for k in range(len(FT)):                                   # proportion targets: exact and sparse
+    h = FT[k][REG][fhalf]; nzi = np.where(np.abs(h).max(1) > (5e-5 if k >= NPAIR else 1e-7))[0]; sc = float(np.abs(h[nzi]).max() / 32767) if len(nzi) else 1.0
+    FTi.append(nzi); FTv.append(np.round(h[nzi] / sc)); FToff.append(FToff[-1] + len(nzi)); FTs.append(sc)
+FTi = np.concatenate(FTi).astype(np.uint16); FTv = np.concatenate(FTv).astype(np.int16)
+print('target entries', len(FTi))
+# joints under the face targets (MakeHuman places each joint at the mean of some original vertices)
+FTfull = np.zeros((len(FT), NV, 3)); FTfull[:, OLDI] = FT
+FJD = np.stack([[[joint(FTfull[k], HEADJ[n]), joint(FTfull[k], TAILJ[n])] for n in order] for k in range(len(FT))])
+
+# ---------------------------------------------------------------- per-vertex features: socket and brow tone, lip tone, and what the vertex is
+def wsum(names): return sum(wbone[n] for n in names if n in wbone)
+socket = np.clip(wsum(['orbicularis03.L', 'orbicularis03.R', 'orbicularis04.L', 'orbicularis04.R']) * 1.4, 0, 1)
+brow = np.clip(wsum(['oculi01.L', 'oculi01.R', 'oculi02.L', 'oculi02.R']) * 1.2, 0, 1)
+lipw = wsum(['oris01', 'oris05', 'oris03.L', 'oris03.R', 'oris07.L', 'oris07.R', 'oris02', 'oris06', 'oris04.L', 'oris04.R', 'oris06.L', 'oris06.R'])
+kind = np.zeros(NA, np.uint8); kind[NB:] = hkind
+# the insides of the eye and mouth pockets (they face the skull centre in the original): dark when seen
+cm = c * [0, 1, 1]                                        # the skull centre on the midline (the faceless build's sits 2.6 cm right of it)
+To = ORIG[tris]; tno = np.cross(To[:, 1] - To[:, 0], To[:, 2] - To[:, 0]); rad = To.mean(1) - c
+fo = (tno * rad).sum(1) / (np.linalg.norm(tno, axis=1) * np.linalg.norm(rad, axis=1) + 1e-12)
+pocketT = (fo < 0) & (To.mean(1)[:, 2] > cm[2] + 0.03) & (np.linalg.norm(rad, axis=1) < 0.16) & (To.mean(1)[:, 1] < cm[1] + 0.06)
+inner = np.zeros(NA, bool); inner[np.unique(tris[pocketT])] = True
+mouthy = ORIG[:, 1] < cm[1] - 0.03
+kind[inner & mouthy & (np.arange(NA) < NB)] = 4
+lip = np.clip((lipw - 0.35) / 0.4, 0, 1) * (kind == 0)
+FEAT = np.stack([np.round(socket * 255), np.round(brow * 255), np.round(lip * 255), kind], 1).astype(np.uint8)
+
+# ---------------------------------------------------------------- feature strokes: polylines of skin addresses {triangle, three weights}, on the face's form
+PF = ORIG[:NB]                                             # the face's rest form
+Tb = tris                                                  # body triangles, final order
+def closest_on_tris(p, cand):
+    best = None
+    for t in cand:
+        a, b, cc = PF[Tb[t, 0]], PF[Tb[t, 1]], PF[Tb[t, 2]]
+        # closest point on triangle (Ericson)
+        ab, ac, ap = b - a, cc - a, p - a
+        d1, d2 = ab @ ap, ac @ ap
+        if d1 <= 0 and d2 <= 0: w = (1, 0, 0)
+        else:
+            bp = p - b; d3, d4 = ab @ bp, ac @ bp
+            if d3 >= 0 and d4 <= d3: w = (0, 1, 0)
+            else:
+                cp = p - cc; d5, d6 = ab @ cp, ac @ cp
+                if d6 >= 0 and d5 <= d6: w = (0, 0, 1)
+                else:
+                    vc = d1 * d4 - d3 * d2; vb = d5 * d2 - d1 * d6; va = d3 * d6 - d5 * d4
+                    if vc <= 0 and d1 >= 0 and d3 <= 0: v = d1 / (d1 - d3); w = (1 - v, v, 0)
+                    elif vb <= 0 and d2 >= 0 and d6 <= 0: v = d2 / (d2 - d6); w = (1 - v, 0, v)
+                    elif va <= 0 and d4 - d3 >= 0 and d5 - d6 >= 0: v = (d4 - d3) / ((d4 - d3) + (d5 - d6)); w = (0, 1 - v, v)
+                    else: den = 1 / (va + vb + vc); v = vb * den; ww = vc * den; w = (1 - v - ww, v, ww)
+        q = a * w[0] + b * w[1] + cc * w[2]; dd_ = np.linalg.norm(q - p)
+        if best is None or dd_ < best[0]: best = (dd_, int(t), [round(float(x), 4) for x in w])
+    return best
+tcen = PF[Tb].mean(1)
+def address(p, facing=None):
+    cand = np.where(np.linalg.norm(tcen - p, axis=1) < 0.012)[0]
+    if facing is not None:   # only skin facing the given way (not the pocket's inside)
+        tn_ = np.cross(PF[Tb[cand, 1]] - PF[Tb[cand, 0]], PF[Tb[cand, 2]] - PF[Tb[cand, 0]])
+        cand = cand[(tn_ @ facing) > 0]
+    b = closest_on_tris(p, cand); return [b[1]] + b[2], b[0]
+def ray_front(x, y):          # the first skin hit by a ray from in front, along -z
+    o = np.array([x, y, cm[2] + 0.4]); dvec = np.array([0, 0, -1.0]); best = None
+    cand = np.where((np.abs(tcen[:, 0] - x) < 0.02) & (np.abs(tcen[:, 1] - y) < 0.02) & (tcen[:, 2] > cm[2]))[0]
+    for t in cand:
+        a, b, cc = PF[Tb[t]]; e1, e2 = b - a, cc - a; pv = np.cross(dvec, e2); det = e1 @ pv
+        if abs(det) < 1e-14: continue
+        s = o - a; uu = (s @ pv) / det
+        if uu < 0 or uu > 1: continue
+        qv = np.cross(s, e1); vv = (dvec @ qv) / det
+        if vv < 0 or uu + vv > 1: continue
+        tt = (e2 @ qv) / det
+        if tt > 0 and (best is None or tt < best[0]): best = (tt, int(t), [round(1 - uu - vv, 4), round(uu, 4), round(vv, 4)])
+    return [best[1]] + best[2] if best else None
+def resample(pts, n):
+    pts = np.array(pts); dl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    s = np.linspace(0, dl[-1], n); return np.stack([np.interp(s, dl, pts[:, k]) for k in range(3)], 1)
+# pocket-edge loops on the original face: the lid apertures and the mouth's
+own = collections.defaultdict(list)
+for ti, t in enumerate(tris):
+    for k in range(3): own[tuple(sorted((t[k], t[(k + 1) % 3])))].append(ti)
+edges = [e for e, ts in own.items() if len(ts) == 2 and pocketT[ts[0]] != pocketT[ts[1]]]
+eadj = collections.defaultdict(list)
+for a, b in edges: eadj[a].append(b); eadj[b].append(a)
+def comps():
+    seen = set(); out = []
+    for s in list(eadj):
+        if s in seen: continue
+        comp = []; st = [s]
+        while st:
+            x = st.pop()
+            if x in seen: continue
+            seen.add(x); comp.append(x); st += eadj[x]
+        out.append(np.array(comp))
+    return out
+STROKES = []
+eyeC = {S: J0[BI['eye.' + S], 0] for S in 'LR'}
+for comp in comps():
+    p = ORIG[comp]; m = p.mean(0)
+    for S, sx in (('L', 1), ('R', -1)):
+        if np.linalg.norm(m[[0, 1]] - eyeC[S][[0, 1]]) < 0.012 and m[2] > eyeC[S][2] and len(comp) >= 20:   # a lid aperture
+            cy = m[1]
+            for nm, sel, wid in (('lid upper', p[:, 1] >= cy - 0.0005, 1.0), ('lid lower', p[:, 1] < cy + 0.0005, 0.45)):
+                q = p[sel]; q = q[np.argsort(q[:, 0] * sx)]
+                pts = resample(q, 9)
+                STROKES.append({'k': nm, 'side': S, 'w': wid, 'pts': [address(x, facing=None)[0] for x in pts]})
+    if abs(m[0]) < 0.005 and m[1] < cm[1] - 0.03 and len(comp) < 80 and (p.max(0) - p.min(0))[0] > 0.03:        # the mouth: its front edge
+        zmax = p[:, 2].max(); q = p[(p[:, 2] > zmax - 0.012)]
+        xs = np.linspace(q[:, 0].min() + 0.001, q[:, 0].max() - 0.001, 11); pts = []
+        for x in xs:
+            nb = q[np.argsort(np.abs(q[:, 0] - x))[:4]]; pts.append(nb.mean(0))
+        STROKES.append({'k': 'mouth', 'side': '', 'w': 1.0, 'pts': [address(x, facing=np.array([0, 0, 1.0]))[0] for x in pts]})
+# brows: an arc above each eye, cast from in front
+for S, sx in (('L', 1), ('R', -1)):
+    E_ = eyeC[S]; pts = []
+    for t in np.linspace(0, 1, 9):
+        dx = -0.013 + 0.036 * t; arch = 0.004 * (1 - ((t - 0.4) / 0.6) ** 2)
+        h = ray_front(E_[0] + sx * dx, E_[1] + 0.0125 + arch - 0.004 * t)
+        if h: pts.append(h)
+    STROKES.append({'k': 'brow', 'side': S, 'w': 1.0, 'pts': pts})
+# nostrils: the wing's crease, a short arc each side of the nose base, cast from in front
+mid = np.where((np.abs(ORIG[:NB, 0]) < 0.004) & (ORIG[:NB, 1] < eyeC['L'][1] - 0.02) & (ORIG[:NB, 1] > eyeC['L'][1] - 0.075))[0]
+tip = ORIG[mid[np.argmax(ORIG[mid, 2])]]
+for S, sx in (('L', 1), ('R', -1)):
+    pts = []
+    for th in np.radians(np.linspace(115, -105, 7)):   # a C around the nose's wing, open toward the midline
+        pts.append(ray_front(sx * (0.0125 + 0.0052 * np.cos(th)), tip[1] - 0.002 + 0.0052 * np.sin(th)))
+    STROKES.append({'k': 'nostril', 'side': S, 'w': 0.7, 'pts': [p for p in pts if p]})
+print('strokes', [(s['k'], s['side'], len(s['pts'])) for s in STROKES])
+
+# ---------------------------------------------------------------- pose units for the face rows (MakeHuman's face pose units, as world-aligned rotations)
+UNITS = {}
+MOUTHK = ['jaw', 'oris01', 'oris05', 'oris06'] + [b + s_ for b in MOUTHB for s_ in ('.L', '.R')]
+for u_, bones in [('JawDrop', MOUTHK), ('JawDropStretched', MOUTHK), ('TongueDown', ['tongue01']), ('TongueOut', ['tongue00', 'tongue01', 'tongue02', 'tongue06.L', 'tongue06.R']),
+                  ('LeftUpperLidClosed', ['orbicularis03.L']), ('RightUpperLidClosed', ['orbicularis03.R']),
+                  ('LeftLowerLidUp', ['orbicularis04.L']), ('RightLowerLidUp', ['orbicularis04.R']),
+                  ('LeftEyeDown', ['eye.L', 'orbicularis03.L', 'orbicularis04.L']), ('RightEyeDown', ['eye.R', 'orbicularis03.R', 'orbicularis04.R']),
+                  ('LeftUpperLidOpen', ['orbicularis03.L']), ('RightUpperLidOpen', ['orbicularis03.R'])]:
+    UNITS[u_] = {b: [round(x, 6) for x in q] for b, q in bvh_unit(u_, bones, world=u_.startswith(('JawDrop', 'Tongue'))).items()}
+
+# ---------------------------------------------------------------- parts (for contours): as before; eyes, teeth and tongue are the head's
+PART_OF_BONE = []
+for n in order:
+    b = base(n); s = side(n)
+    if b in ('root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'clavicle', 'shoulder01'): p = 'torso'
+    elif b.startswith('neck'): p = 'neck'
+    elif b == 'head' or b.startswith(FACE): p = 'head'
+    elif b == 'upperarm01': p = 'upperarm' + s
+    elif b.startswith('lowerarm'): p = 'forearm' + s
+    elif b in ('wrist',) or b.startswith('metacarpal'): p = 'palm' + s
+    elif b.startswith('finger'): p = 'finger' + b[6] + s
+    elif b == 'upperleg01': p = 'thigh' + s
+    elif b == 'lowerleg01': p = 'shin' + s
+    else: p = 'foot' + s
+    PART_OF_BONE.append(p)
+PARTS = sorted(set(PART_OF_BONE), key=lambda p: (p.endswith('.R'), p))
+PART = np.array([PARTS.index(PART_OF_BONE[SKI[v, 0]]) + 1 for v in range(NA)], np.uint8)
+print('head part', PARTS.index('head') + 1)
+
+# ---------------------------------------------------------------- proxy (body only, as before)
+def proxy(P, cell, tris):
+    key = np.floor(P / cell).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+    nc = inv.max() + 1; cen = np.zeros((nc, 3)); np.add.at(cen, inv, P); cen /= np.bincount(inv)[:, None]
+    d = np.linalg.norm(P - cen[inv], axis=1); rep = np.full(nc, -1); best = np.full(nc, 1e9)
+    for v in range(len(P)):
+        cc_ = inv[v]
+        if d[v] < best[cc_]: best[cc_] = d[v]; rep[cc_] = v
+    T = inv[tris]; ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])
+    T = np.unique(np.sort(T[ok], axis=1), axis=0, return_index=True)[1]
+    return rep, inv[tris][ok][np.sort(T)]
+prep, ptris = proxy(P0, 0.028, tris)
+print('proxy verts', len(prep), 'tris', len(ptris))
+
+# ---------------------------------------------------------------- write
+PA = np.concatenate([P0, ORIG[NB:]])                       # helpers: their original place (drawn only with the face)
+alltris = np.concatenate([tris, htris])
+blocks = []; header = {}
+def put(name, arr):
+    arr = np.ascontiguousarray(arr); off = sum(len(b) for b in blocks)
+    pad = (-off) % 4
+    if pad: blocks.append(b'\0' * pad); off += pad
+    blocks.append(arr.tobytes()); header[name] = {'off': off, 'type': str(arr.dtype), 'shape': list(arr.shape)}
+lo = PA.min(0) - 0.01; hi = PA.max(0) + 0.01
+pq = np.round((PA - lo) / (hi - lo) * 65535).astype(np.uint16)
+radA = np.zeros(NA); radA[:NB] = radn
+put('pos', pq); put('tri', alltris.astype(np.uint16)); put('skin_i', SKI); put('skin_w', SKW); put('part', PART); put('radial', np.round(radA * 255).astype(np.uint8))
+put('mirror', mir.astype(np.uint16)); put('half', half.astype(np.uint16))
+put('basis', Bq); put('basis_scale', bscale.astype(np.float32)); put('coef', C.astype(np.float32))
+put('joints', J0.astype(np.float32)); put('joint_deltas', JD.astype(np.float16))
+put('proxy_v', prep.astype(np.uint16)); put('proxy_t', ptris.astype(np.uint16))
+put('face_v', REG.astype(np.uint16)); put('face_mirror', fmir.astype(np.uint16)); put('face_half', fhalf.astype(np.uint16))
+put('face_basis', FBq); put('face_basis_scale', fscale.astype(np.float32)); put('face_coef', FC.astype(np.float32))
+flscale = float(np.abs(FLESS_D[FLESS_I]).max() / 32767); put('faceless_i', FLESS_I.astype(np.uint16)); put('faceless_v', np.round(FLESS_D[FLESS_I] / flscale).astype(np.int16)); print('faceless closing: %d points, step %.2f um' % (len(FLESS_I), flscale * 1e6))
+put('face_delta', FDq); put('ft_i', FTi); put('ft_v', FTv)
+put('face_joint_deltas', FJD.astype(np.float16)); put('feat', FEAT[REG])
+BT = [tgt('head/head-back-scale-depth-incr.target')[:NB], tgt('head/head-back-scale-depth-decr.target')[:NB]]
+BTi = []; BTv = []; BToff = [0]; BTs = []
+for d_ in BT:
+    nzi = np.where(np.abs(d_).max(1) > 1e-7)[0]; sc_ = float(np.abs(d_[nzi]).max() / 32767)
+    BTi.append(nzi); BTv.append(np.round(d_[nzi] / sc_)); BToff.append(BToff[-1] + len(nzi)); BTs.append(sc_)
+BTfull = np.zeros((2, NV, 3)); BTfull[:, OLDI[:NB]] = BT
+BJD = np.stack([[[joint(BTfull[k], HEADJ[n]), joint(BTfull[k], TAILJ[n])] for n in order] for k in range(2)])
+put('bt_i', np.concatenate(BTi).astype(np.uint16)); put('bt_v', np.concatenate(BTv).astype(np.int16)); put('bt_joint_deltas', BJD.astype(np.float16))
+print('head depth entries', BToff)
+header.update({
+    'format': 'bell-human-body 2', 'units': 'metres, y up, the body faces +z; rest is MakeHuman\'s A-pose',
+    'pos_lo': lo.tolist(), 'pos_hi': hi.tolist(), 'vectors': VN, 'bones': order, 'parents': parents, 'parts': PARTS,
+    'K': K, 'KC': KC, 'face_delta_scale': fdscale, 'faceless_scale': flscale, 'ft_off': FToff, 'ft_scale': FTs, 'ngood': NGOOD, 'nbody': NB, 'nbodytri': NBT, 'face_vectors': FVN, 'face_params': [p[0] for p in FPARAMS], 'ancestry': [n_ for n_, _ in ANC], 'ancestry_off': NPAIR, 'body_params': ['headdepth'], 'bt_off': BToff, 'bt_scale': BTs,
+    'strokes': STROKES, 'units_face': UNITS,
+    'skull_centre': 'head joint + 0.45 (head tail - head joint) + (0, 0, -0.01)', 'source': {
+        'project': 'MakeHuman (makehumancommunity/makehuman)', 'commit': 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482',
+        'licence': 'CC0 1.0 Universal (LICENSE.ASSETS.md; each target file states CC0; the face pose units\' json states CC0)',
+        'files': 'makehuman/data/3dobjs/base.obj, rigs/default.mhskel, default_weights.mhw, macrodetails, measure, stomach, buttocks and armslegs targets; targets/eyes, nose, mouth, chin, eyebrows; poseunits/face-poseunits.bvh and .json (see ASSETS.md)',
+        'changes': 'body group plus the eye, teeth and tongue helpers; a faceless form as the base, and one exact face basis (the face, the body targets\' original face deltas, eight proportion pairs) used with the face; face bones kept for the jaw, eyes, lids, brows and tongue, the rest merged; morph targets combined per macro corner and compressed by SVD over the symmetric half; units to metres'}})
+hj = json.dumps(header, separators=(',', ':')).encode()
+hj += b' ' * ((-len(hj)) % 4)
+with open(OUT, 'wb') as f:
+    f.write(struct.pack('<I', len(hj))); f.write(hj)
+    for b in blocks: f.write(b)
+print('wrote', OUT, os.path.getsize(OUT), 'bytes; header', len(hj))
