@@ -1,6 +1,7 @@
 #!/bin/sh
 # Rebuild ../acupoints.json from a local copy of Acu361 (see ../ACUPOINTS.md):
 #   ACU361=/path/to/Acu361 sh docs/human-form/acupoints-build/make.sh [check.png]
+# BODY_BIN=<file> builds against another copy of body.bin (default ../body.bin).
 # Needs python3 with numpy and scipy (matplotlib for the check image). About a minute.
 set -e
 D=$(cd "$(dirname "$0")" && pwd)

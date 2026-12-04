@@ -1,5 +1,5 @@
 """Meridian paths on our body: for each Acu361 segment (its ordered codes and waypoints), the shortest path over our skin
-between consecutive mapped points, smoothed on the surface and resampled; every sample stored as a surface address."""
+between consecutive places, smoothed on the surface and resampled; every sample stored as a surface address."""
 import json, sys
 import numpy as np
 from scipy.sparse import coo_matrix

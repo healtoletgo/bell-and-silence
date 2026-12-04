@@ -8,13 +8,18 @@ from geom import nrm, perp
 
 D = json.load(open(sys.argv[2]))
 T = M.BD['tri']; V = M.MV
-P = {(p['code'], p['side']): p for p in D['points']}
+PARTS = M.BD['H']['parts']; VP = M.BD['part']
+P = {(p['code'], side): a for m in D['meridians'] for p in m['points'] for side, a in p['at'].items()}  # places by (code, side)
+
+
+def part(tri):  # the mesh part most of the triangle lies on (for these checks only)
+    k = [PARTS[VP[v] - 1] for v in T[tri]]; return max(set(k), key=k.count)
 
 
 def at(code, side='L'):
-    a = P[(code, side)]['at']; tri = a['tri']; pos = (np.array(a['b'])[:, None] * V[T[tri]]).sum(0)
+    a = P[(code, side)]; tri = a['tri']; pos = (np.array(a['b'])[:, None] * V[T[tri]]).sum(0)
     n = nrm(np.cross(V[T[tri][1]] - V[T[tri][0]], V[T[tri][2]] - V[T[tri][0]]))
-    return pos, n, P[(code, side)]['region']
+    return pos, n, part(tri)
 
 
 def segc(code, seg):

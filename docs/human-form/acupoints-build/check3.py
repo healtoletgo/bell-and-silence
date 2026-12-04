@@ -1,4 +1,4 @@
-"""The check image: our body with all points and meridian paths, read back from the output file's addresses."""
+"""The check image: our body with every place and meridian path, read back from the output file's addresses."""
 import json, sys
 import numpy as np
 sys.path.insert(0, sys.argv[1])
@@ -12,8 +12,8 @@ B = read_body(); V, F = B['P'], B['tri'][:B['NG']]
 T = B['tri']
 D = json.load(open(DATA))
 pos = lambda a: (np.array(a['b'])[:, None] * V[T[a['tri']]]).sum(0)
-pts = [(pos(p['at']), COL[p['meridian']], p['code']) for p in D['points']]
-lines = [(np.array([pos(a) for a in seg['path']]), COL[m['code']]) for m in D['meridians'] for seg in m['paths']]
+pts = [(pos(a), COL[m['code']], p['code']) for m in D['meridians'] for p in m['points'] for a in p['at'].values()]  # every place
+lines = [(np.array([pos(a) for a in seg['at']]), COL[m['code']]) for m in D['meridians'] for seg in m['paths']]
 mh = lambda n, e=0: (B['REST'] if e == 0 else B['TAIL'])[B['BI'][n]]
 front = np.eye(3); back = np.array([[-1, 0, 0], [0, 1, 0], [0, 0, -1.]]); left = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0.]])
 # hand frame

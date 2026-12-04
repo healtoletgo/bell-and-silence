@@ -1,4 +1,4 @@
-"""Map Acu361 points (Z-Anatomy body, mm) onto our MakeHuman body (m) as triangle + barycentric addresses.
+"""Map Acu361 places (a point on one side; Z-Anatomy body, mm) onto our MakeHuman body (m) as triangle + barycentric addresses.
 
 Method: each point belongs to a body segment (by its nearest bone). In that segment it has
 coordinates (t along the segment axis, offset across it in an anatomical frame); the offset is

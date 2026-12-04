@@ -4,3 +4,6 @@ node_modules/
 refs/audio/*
 !refs/audio/CREDITS.md
 .claude/worktrees/
+
+# acupoints build (python)
+docs/human-form/acupoints-build/__pycache__/

@@ -4,7 +4,7 @@ import numpy as np
 
 ACU = os.environ['ACU361']  # a local copy of Acu361 (see ACUPOINTS.md); read as data only
 WORK = os.environ.get('ACU_WORK', os.path.join(os.environ.get('TMPDIR', '/tmp'), 'acupoints-work'))  # intermediate files
-BODYBIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'body.bin')
+BODYBIN = os.environ.get('BODY_BIN', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'body.bin'))  # the body the addresses refer to
 
 
 def read_glb(path):
@@ -69,7 +69,7 @@ def read_body(params=DEFAULT):
     J = J.reshape(NB, 6)
     bones = [b['name'] if isinstance(b, dict) else b for b in H['bones']]
     return dict(P=P, tri=B['tri'].reshape(-1, 3).astype(np.int64), NG=H['ngood'], REST=J[:, :3], TAIL=J[:, 3:], bones=bones,
-                BI={n: i for i, n in enumerate(bones)}, skin_i=B['skin_i'], skin_w=B['skin_w'], part=B['part'], H=H)
+                BI={n: i for i, n in enumerate(bones)}, NBT=int(H.get('nbodytri', H['tri']['shape'][0])), skin_i=B['skin_i'], skin_w=B['skin_w'], part=B['part'], H=H)
 
 
 def morph_weights(b, VI, n):

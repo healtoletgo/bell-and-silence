@@ -1,23 +1,23 @@
-"""Short location notes, written for this project in plain words (not the WHO text). Meridian facts: names, limb, yin/yang, element."""
+"""Where each point is, in plain words written for this project (not the WHO text); and the meridians' facts: names, channel, yin/yang, element."""
 
 MERIDIANS = {
-    'LU': dict(name='Lung', zh='手太阴肺经', channel='hand taiyin', polarity='yin', element='metal', colour='#dfe6ee'),
-    'LI': dict(name='Large Intestine', zh='手阳明大肠经', channel='hand yangming', polarity='yang', element='metal', colour='#c9d3dc'),
-    'ST': dict(name='Stomach', zh='足阳明胃经', channel='foot yangming', polarity='yang', element='earth', colour='#e8b04a'),
-    'SP': dict(name='Spleen', zh='足太阴脾经', channel='foot taiyin', polarity='yin', element='earth', colour='#d9a441'),
-    'HT': dict(name='Heart', zh='手少阴心经', channel='hand shaoyin', polarity='yin', element='fire', colour='#e8574a'),
-    'SI': dict(name='Small Intestine', zh='手太阳小肠经', channel='hand taiyang', polarity='yang', element='fire', colour='#f07a5a'),
-    'BL': dict(name='Bladder', zh='足太阳膀胱经', channel='foot taiyang', polarity='yang', element='water', colour='#4f7fd9'),
-    'KI': dict(name='Kidney', zh='足少阴肾经', channel='foot shaoyin', polarity='yin', element='water', colour='#3a5cb0'),
-    'PC': dict(name='Pericardium', zh='手厥阴心包经', channel='hand jueyin', polarity='yin', element='fire', colour='#e0607e'),
-    'TE': dict(name='Triple Energizer', zh='手少阳三焦经', channel='hand shaoyang', polarity='yang', element='fire', colour='#f08a6e'),
-    'GB': dict(name='Gallbladder', zh='足少阳胆经', channel='foot shaoyang', polarity='yang', element='wood', colour='#5fb86a'),
-    'LR': dict(name='Liver', zh='足厥阴肝经', channel='foot jueyin', polarity='yin', element='wood', colour='#3f9a5a'),
-    'GV': dict(name='Governor Vessel', zh='督脉', channel='du mai', polarity='yang', element=None, colour='#f2c75c'),
-    'CV': dict(name='Conception Vessel', zh='任脉', channel='ren mai', polarity='yin', element=None, colour='#9fd6d0'),
+    'LU': dict(name='Lung', pinyin='Shou Taiyin Fei Jing', zh='手太阴肺经', channel='hand taiyin', polarity='yin', element='metal'),
+    'LI': dict(name='Large Intestine', pinyin='Shou Yangming Dachang Jing', zh='手阳明大肠经', channel='hand yangming', polarity='yang', element='metal'),
+    'ST': dict(name='Stomach', pinyin='Zu Yangming Wei Jing', zh='足阳明胃经', channel='foot yangming', polarity='yang', element='earth'),
+    'SP': dict(name='Spleen', pinyin='Zu Taiyin Pi Jing', zh='足太阴脾经', channel='foot taiyin', polarity='yin', element='earth'),
+    'HT': dict(name='Heart', pinyin='Shou Shaoyin Xin Jing', zh='手少阴心经', channel='hand shaoyin', polarity='yin', element='fire'),
+    'SI': dict(name='Small Intestine', pinyin='Shou Taiyang Xiaochang Jing', zh='手太阳小肠经', channel='hand taiyang', polarity='yang', element='fire'),
+    'BL': dict(name='Bladder', pinyin='Zu Taiyang Pangguang Jing', zh='足太阳膀胱经', channel='foot taiyang', polarity='yang', element='water'),
+    'KI': dict(name='Kidney', pinyin='Zu Shaoyin Shen Jing', zh='足少阴肾经', channel='foot shaoyin', polarity='yin', element='water'),
+    'PC': dict(name='Pericardium', pinyin='Shou Jueyin Xinbao Jing', zh='手厥阴心包经', channel='hand jueyin', polarity='yin', element='fire'),
+    'TE': dict(name='Triple Energizer', pinyin='Shou Shaoyang Sanjiao Jing', zh='手少阳三焦经', channel='hand shaoyang', polarity='yang', element='fire'),
+    'GB': dict(name='Gallbladder', pinyin='Zu Shaoyang Dan Jing', zh='足少阳胆经', channel='foot shaoyang', polarity='yang', element='wood'),
+    'LR': dict(name='Liver', pinyin='Zu Jueyin Gan Jing', zh='足厥阴肝经', channel='foot jueyin', polarity='yin', element='wood'),
+    'GV': dict(name='Governor Vessel', pinyin='Du Mai', zh='督脉', channel=None, polarity='yang', element=None),
+    'CV': dict(name='Conception Vessel', pinyin='Ren Mai', zh='任脉', channel=None, polarity='yin', element=None),
 }
 
-NOTES = {
+WHERE = {
  'LU1': 'Upper chest below the outer end of the collarbone, level with the first rib space.',
  'LU2': 'In the hollow just below the outer end of the collarbone.',
  'LU3': 'Front-outer upper arm, a third of the way down from the armpit fold.',
