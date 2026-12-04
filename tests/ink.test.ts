@@ -486,3 +486,15 @@ test('how a thing is drawn: the empty material is the Ink style, and each style 
     'only Outline and Transparent show what is behind',
   );
 });
+
+test('one context for many views: a scene is copied from the lower-left corner, the buffer only grows, the DPR fits', async () => {
+  const { dprFit, grown, sourceOf } = await import('../src/ink/gl.ts');
+  // WebGL's rows run up: a 300 × 200 picture in a hidden canvas 900 px tall starts 700 px down
+  assert.deepEqual(sourceOf(300, 200, 900), [0, 700, 300, 200]);
+  assert.deepEqual(sourceOf(300, 900, 900), [0, 0, 300, 900]);
+  assert.equal(grown(800, 600), 800);
+  assert.equal(grown(800, 1200), 1200);
+  assert.equal(dprFit(400, 300, 3, 16384), 3);
+  // a scene too large for the GPU's largest viewport draws at a lower DPR
+  assert.equal(dprFit(8192, 300, 3, 16384), 2);
+});

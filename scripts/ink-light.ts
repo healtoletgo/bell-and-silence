@@ -8,6 +8,8 @@
 //      around the drop past its edge, changes by no more than a small step from one pixel to the next.
 //   3. Only a material with opacity below 1 shows what is behind it: every other style hides it fully mid-drop.
 //   4. A glow's light along a thin stroke is the same all along it, so its taps leave no streaks.
+//   5. One context draws many views (docs/ink/core.html, section 10, stage 3): a page of 24 scenes all draw, all draw
+//      again after their one context is lost, and all draw at their new size after a resize.
 // Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
 // a folder, it also writes what each path shows there, as .ppm images.
 import { spawn } from 'node:child_process';
@@ -44,22 +46,10 @@ s.add({ at: { box: [0.3, 0.5] }, depth: 3, light: { radius: 220, strength: 0.8 }
 s.add({ whole: ink, at: { box: [0.5, 0.5] }, depth: 1.5, light: { radius: 120, strength: 0.7 } });
 window.read = (night) => {
   s.set({ night, palette: Ink.palettes.gilded });
-  Ink.drawAt(s, 0);
-  const W = cv.width, H = cv.height, out = new Uint8Array(W * H * 4);
-  const gl = cv.getContext('webgl2');
-  let kind = 'canvas';
-  if (gl) {
-    kind = 'webgl2';
-    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, out);
-    // rows come bottom first
-    const row = W * 4, tmp = new Uint8Array(row);
-    for (let y = 0; y < H / 2; y++) { const a = y * row, b = (H - 1 - y) * row; tmp.set(out.subarray(a, a + row)); out.copyWithin(a, b, b + row); out.set(tmp, b); }
-  } else {
-    const d = cv.getContext('2d').getImageData(0, 0, W, H).data;
-    for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; out[i] = d[i] * a; out[i + 1] = d[i + 1] * a; out[i + 2] = d[i + 2] * a; out[i + 3] = d[i + 3]; }
-  }
+  // as the renderer drew it, premultiplied, whichever path drew it
+  const { kind, W, H, px } = Ink.pixels(s, 0);
   const g = Ink.coloursOf(Ink.palettes.gilded, night).ground;
-  return { kind, W, H, ground: g, px: Array.from(out) };
+  return { kind, W, H, ground: g, px: Array.from(px) };
 };
 // a glow's light along a thin glowing stroke: the same all along it (no streaks), read on lines beside it
 window.glowRing = (night) => {
@@ -70,16 +60,15 @@ window.glowRing = (night) => {
   // a thin stroke, as a stem is: thinner than the glow's taps are apart
   q.add({ at: { box: [0.5, 0.5] }, depth: 1, material: { colour: [63, 122, 52], glow: 1 }, drops: Ink.stroke([[-40, 0], [40, 0]], () => 0.8) });
   q.set({ night, palette: Ink.palettes.gilded });
-  Ink.drawAt(q, 0);
-  const gl = c3.getContext('webgl2');
-  if (!gl) return null;
-  const W = c3.width, k = W / 120, px = new Uint8Array(4), rings = [];
+  const r = Ink.pixels(q, 0);
+  if (r.kind !== 'webgl2') return null;
+  const W = r.W, k = W / 120, rings = [];
   // lines along the stroke, a little way off it, over its middle: the stroke is the same all along, so must its light be
   for (const off of [-12, -7, 7, 12]) {
     const ring = [];
     for (let x = 35; x <= 85; x += 0.5) {
-      gl.readPixels(Math.round(x * k), Math.round((60 + off) * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      ring.push(0.3 * px[0] + 0.59 * px[1] + 0.11 * px[2]);
+      const i = (Math.round((60 - off) * k) * W + Math.round(x * k)) * 4;
+      ring.push(0.3 * r.px[i] + 0.59 * r.px[i + 1] + 0.11 * r.px[i + 2]);
     }
     rings.push(ring);
   }
@@ -95,13 +84,41 @@ window.opaque = () => {
   const names = Object.keys(Ink.styles);
   names.forEach((k, i) => q.add({ at: { box: [(i + 0.5) / names.length, 0.5] }, depth: 1, material: { colour: [63, 122, 52], ...Ink.styles[k] }, drops: [Ink.drop(0, 0, 400)] }));
   q.set({ night: true, palette: Ink.palettes.gilded });
-  Ink.drawAt(q, 0);
-  const gl = c2.getContext('webgl2');
-  if (!gl) return null;
-  const o = {}, px = new Uint8Array(4);
-  names.forEach((k, i) => { gl.readPixels(Math.round(((i + 0.5) / names.length) * c2.width), Math.round(c2.height / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); o[k] = [px[3], (Ink.styles[k].opacity ?? 1) >= 1]; });
+  const r = Ink.pixels(q, 0);
+  if (r.kind !== 'webgl2') return null;
+  const o = {};
+  names.forEach((k, i) => { const j = (Math.round(r.H / 2) * r.W + Math.round(((i + 0.5) / names.length) * r.W)) * 4; o[k] = [r.px[j + 3], (Ink.styles[k].opacity ?? 1) >= 1]; });
   return o;
 };
+</script>`;
+
+// 24 scenes on one page, more than a browser keeps contexts for; each reports whether its canvas shows ink
+const views = (core: string): string => `<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;background:#f1ead8}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:960px}canvas{display:block;width:100%;aspect-ratio:3/2}</style>
+<div id="g"></div>
+<script>${core}</script>
+<script>
+const g = document.getElementById('g'), STY = Object.keys(Ink.styles), scenes = [];
+for (let i = 0; i < 24; i++) {
+  const cv = document.createElement('canvas'); g.appendChild(cv);
+  const s = Ink.scene(cv, { clock: () => 0, number: 100 + i });
+  s.set({ palette: Ink.palettes.gilded, night: i % 2 === 1 });
+  const U = (f) => Math.min(f.w, f.h) * 0.3;
+  s.add({ at: { box: [0.3, 0.2] }, depth: 3, light: (f) => ({ radius: U(f) * 4, strength: 0.7 }) });
+  s.add({ at: { box: [0.5, 0.55] }, depth: 1, material: { ...(i % 3 ? { colour: Ink.hex(['#3f7a34', '#c08a1e', '#5b7fa6'][i % 3]) } : {}), ...Ink.styles[STY[i % STY.length]] },
+    drops: (f) => [Ink.drop(-0.6 * U(f), 0, (0.5 * U(f)) ** 2), ...Ink.stroke([[-0.6 * U(f), 0], [0.2 * U(f), -0.5 * U(f)], [0.9 * U(f), 0.2 * U(f)]], (t) => U(f) * (0.05 + 0.08 * Math.sin(Math.PI * t)))] });
+  scenes.push(s);
+}
+// how many canvases show ink at their own size (CSS size × DPR)
+window.drawn = () => scenes.filter((s) => {
+  const c = s.canvas, W = Math.round(c.clientWidth * devicePixelRatio), H = Math.round(c.clientHeight * devicePixelRatio);
+  if (c.width !== W || c.height !== H) return false;
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < d.length; i += 16) if (d[i] > 0) return true;
+  return false;
+}).length;
+window.loseAndClear = () => { const ok = Ink.loseContext(); for (const s of scenes) s.canvas.getContext('2d').clearRect(0, 0, 1e5, 1e5); return ok && drawn() === 0; };
+window.kind = () => Ink.bench([scenes[0]], { page: true, frames: 1 }).frame.kind;
 </script>`;
 
 interface Read {
@@ -180,6 +197,7 @@ async function main(): Promise<number> {
   const dir = mkdtempSync(join(tmpdir(), 'ink-light-'));
   writeFileSync(join(dir, 'gl.html'), page(core, false));
   writeFileSync(join(dir, 'canvas.html'), page(core, true));
+  writeFileSync(join(dir, 'views.html'), views(core));
   const port = 9800 + Math.floor(Math.random() * 150);
   const chrome = spawn(
     CHROME,
@@ -286,6 +304,25 @@ async function main(): Promise<number> {
         `${wrong.length ? 'FAIL' : 'ok  '} only opacity below 1 shows what is behind${wrong.length ? `: ${wrong.map(([k, v]) => `${k} alpha ${v[0]}`).join(', ')}` : ''}\n`,
       );
     }
+    // one context for many views: all draw, again after a lost context, and at a new size
+    await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, deviceScaleFactor: 2, mobile: false });
+    await send('Page.navigate', { url: pathToFileURL(join(dir, 'views.html')).href });
+    await sleep(600);
+    const ev = async (e: string): Promise<unknown> =>
+      (await send('Runtime.evaluate', { expression: e, returnByValue: true })).result?.result?.value;
+    const first = await ev('drawn()');
+    const cleared = await ev('loseAndClear()');
+    await sleep(1200);
+    const again = await ev('drawn()');
+    const kindAfter = await ev('kind()');
+    await ev("document.getElementById('g').style.width = '600px'");
+    await sleep(500);
+    const resized = await ev('drawn()');
+    const okViews = first === 24 && cleared === true && again === 24 && kindAfter === 'webgl2' && resized === 24;
+    if (!okViews) failed.push('views');
+    process.stdout.write(
+      `${okViews ? 'ok  ' : 'FAIL'} one context draws 24 views (${first} drawn; after a lost context ${again}, by ${kindAfter}; after a resize ${resized})\n`,
+    );
     ws.close();
     return failed.length ? 1 : 0;
   } finally {

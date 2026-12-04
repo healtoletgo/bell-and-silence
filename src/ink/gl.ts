@@ -4,6 +4,11 @@
 // they are, edgeless. A lost context is rebuilt from nothing kept on the GPU. With no WebGL2 (or no float targets), a plain
 // Canvas fallback draws the same field on the CPU, unlit.
 //
+// One context for every scene on the page (docs/ink/core.html, section 10, stage 3): a canvas never in the document holds
+// it and the ink buffer, both as large as the largest scene drawn so far. Each scene is drawn in its lower-left corner at
+// its own size, then copied at once into the scene's own canvas (2D, drawImage). A lost context is lost for every scene at
+// once; each canvas keeps its last picture until it is back.
+//
 // The ink buffer, per pixel of one field (section 4 of docs/ink/core.html): F, a value that passes 1 at the ink's edge; and
 // colour, weight, warmth, thickness, each weighted by F. The field fills it by summing drops; a thing drawn as its outline
 // would fill the same buffer, so light, edge, shadow and focus never need to know which.
@@ -101,7 +106,7 @@ const ADD = `vec4 added(vec3 c, float a, vec3 g){
 const FS_INK = `#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel; uniform float uDepth, uFade, uSoft, uNight;
+uniform sampler2D uF0, uF1; uniform vec2 uRes, uTexel, uSpan; uniform float uDepth, uFade, uSoft, uNight;
 uniform vec3 uHorizon, uLight, uEdgeInk; uniform float uLightA;
 uniform vec4 uDrawn; uniform vec2 uLine; // opacity, translucency, glow, lit; outline, coloured
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
@@ -114,11 +119,12 @@ float hgt(float F){ return F<=1. ? 0. : 1.-inversesqrt(F); }
 ${FALL}
 ${ADD}
 void main(){
-  vec2 uv=vUv, p=vec2(vUv.x, 1.-vUv.y)*uRes; // the field texture's top row is v = 1, as the page's top
+  // the scene's part of the ink buffer is its lower-left uSpan; its top row is the page's top
+  vec2 uv=vUv*uSpan, p=vec2(vUv.x, 1.-vUv.y)*uRes, tp=uTexel*uRes/uSpan; // tp: CSS px a texel
   vec4 a=texture(uF0,uv), b=texture(uF1,uv);
   float F=a.x;
   // the soft edge (LO..HI of the field), never wider than about 1.5 px on screen, so a large drop is as crisp as a small one
-  float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.x*uRes.x);
+  float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*tp.x);
   float lo=1.-min(${(1 - LO).toFixed(2)}, .75*gF)-.5*uSoft, hi=1.+min(${(HI - 1).toFixed(2)}, .75*gF)+uSoft;
   float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
   if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
@@ -135,8 +141,8 @@ void main(){
   float glow=uDrawn.z, give=clamp(warm+glow,0.,1.);
   vec3 glowC=uLine.y>.5 ? tint(col) : uLight;
   float t=thick(F);
-  float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*uTexel.x*uRes.x);
-  float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*uTexel.y*uRes.y);
+  float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*tp.x);
+  float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*tp.y);
   vec3 n=normalize(vec3(-gx*${SLOPE.toFixed(1)},-gy*${SLOPE.toFixed(1)},1.));
   float keep=1., against=0., through=0., shade=0.; vec3 thr=vec3(0.);
   for(int i=0;i<${LIGHTS};i++){ if(i>=uN) break;
@@ -211,8 +217,11 @@ interface Gl {
   inst: WebGLBuffer;
   fbo: WebGLFramebuffer;
   tex: [WebGLTexture, WebGLTexture];
+  /** the ink buffer's size in texels (as large as the largest scene's) */
   fw: number;
   fh: number;
+  /** the GPU's largest viewport, in device px */
+  most: number;
   buf: Float32Array;
 }
 
@@ -220,59 +229,172 @@ interface Gl {
 export interface Renderer {
   /** draw these, far to near, on a canvas of w × h CSS px at dpr */
   draw(items: readonly Item[], w: number, h: number, dpr: number, p: Colours, night: boolean): void;
-  /** wait until the GPU has finished (a one-pixel read) */
+  /** wait until the GPU has finished this canvas's last frame, its copy included */
   finish(): void;
-  /** for checks: lose the context and have it back */
-  lose(): boolean;
+  /** what this canvas's last frame drew, premultiplied RGBA, top row first: call straight after draw */
+  pixels(): { W: number; H: number; px: Uint8Array };
   readonly kind: 'webgl2' | 'canvas' | 'lost';
 }
 
+/** The one context: a canvas never in the document, its renderer state, and what to tell when it comes back. */
+interface Shared {
+  cv: HTMLCanvasElement;
+  G: Gl | null;
+  lost: boolean;
+  /** the renderer that drew last, whose picture is in the lower-left corner */
+  last: object | null;
+  backs: Set<() => void>;
+}
+let one: Shared | null = null;
+
+/** Where a scene's w × h device px picture is in the hidden canvas of height H0: its source rectangle for drawImage. */
+export const sourceOf = (W: number, H: number, H0: number): [number, number, number, number] => [0, H0 - H, W, H];
+/** The size the hidden canvas or ink buffer must be to hold a scene: it only grows. */
+export const grown = (now: number, need: number): number => Math.max(now, need);
+/** The DPR a scene draws at: no more than it asks, and its canvas no larger than the GPU's largest viewport. */
+export const dprFit = (w: number, h: number, dpr: number, most: number): number =>
+  Math.min(dpr, most / Math.max(1, w), most / Math.max(1, h));
+
+function shared(): Shared {
+  if (one) return one;
+  const S: Shared = { cv: document.createElement('canvas'), G: null, lost: false, last: null, backs: new Set() };
+  one = S;
+  make(S);
+  return S;
+}
+function back(S: Shared): void {
+  for (const f of S.backs) f();
+}
+/** A context on a new hidden canvas; with no WebGL2 or no float targets, every scene draws by the Canvas fallback. */
+function make(S: Shared): void {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 1;
+  S.cv = cv;
+  S.lost = false;
+  S.last = null;
+  const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
+  S.G = gl?.getExtension('EXT_color_buffer_float') ? setUp(gl) : null;
+  if (!gl) return;
+  cv.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    S.lost = true;
+    S.G = null;
+    // a context the browser never gives back: a new one on a new hidden canvas
+    setTimeout(() => {
+      if (S.cv !== cv || !S.lost) return;
+      make(S);
+      back(S);
+    }, 1500);
+  });
+  cv.addEventListener('webglcontextrestored', () => {
+    if (S.cv !== cv) return;
+    S.lost = false;
+    S.G = gl.getExtension('EXT_color_buffer_float') ? setUp(gl) : null;
+    back(S);
+  });
+}
+/** For checks: lose the one context (every scene's); it comes back by itself. */
+export function loseShared(): boolean {
+  const x = one?.G?.gl.getExtension('WEBGL_lose_context');
+  if (!x) return false;
+  x.loseContext();
+  setTimeout(() => x.restoreContext(), 300);
+  return true;
+}
+/** After a bench: let the hidden canvas and the ink buffer grow again only to what the page draws. */
+export function shrinkShared(): void {
+  const S = one;
+  if (!S?.G) return;
+  S.cv.width = S.cv.height = 1;
+  S.G.fw = S.G.fh = 0;
+}
+
+// the bench's wait for a canvas's copy: read it through a small context of its own (a 2D read would move the canvas off
+// the GPU)
+let fence: { gl: WebGL2RenderingContext; t: WebGLTexture } | null | undefined;
+function waitFor(cv: HTMLCanvasElement): void {
+  if (fence === undefined) {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    fence = gl ? { gl, t: gl.createTexture() } : null;
+  }
+  if (!fence) return;
+  const { gl, t } = fence;
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
+
 export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
-  let G: Gl | null = null;
-  let lost = false;
-  let ctx2d: CanvasRenderingContext2D | null = null;
-  // the ink buffer needs float targets: ask a spare canvas first, since a canvas that has given a WebGL context cannot
-  // then give a 2D one for the fallback
-  const probe = document.createElement('canvas').getContext('webgl2');
-  const floats = !!probe?.getExtension('EXT_color_buffer_float');
-  probe?.getExtension('WEBGL_lose_context')?.loseContext();
-  const gl0 = floats ? cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false }) : null;
-  if (gl0?.getExtension('EXT_color_buffer_float')) {
-    G = setUp(gl0);
-    cv.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      lost = true;
-      G = null;
-    });
-    cv.addEventListener('webglcontextrestored', () => {
-      lost = false;
-      G = setUp(gl0);
-      onBack();
-    });
-  } else if (!gl0) ctx2d = cv.getContext('2d');
+  const S = shared();
+  S.backs.add(onBack);
+  const g2 = cv.getContext('2d');
+  // a 2D canvas the browser cleared to save memory: draw it again
+  cv.addEventListener('contextrestored', onBack);
+  const me = {};
+  let W = 1;
+  let H = 1;
   return {
     get kind() {
-      return lost ? 'lost' : G ? 'webgl2' : 'canvas';
+      return S.lost ? 'lost' : S.G ? 'webgl2' : 'canvas';
     },
-    draw(items, w, h, dpr, p, night) {
-      const W = Math.max(1, Math.round(w * dpr));
-      const H = Math.max(1, Math.round(h * dpr));
+    draw(items, w, h, dpr0, p, night) {
+      const G = S.G;
+      const dpr = G ? dprFit(w, h, dpr0, G.most) : dpr0;
+      W = Math.max(1, Math.round(w * dpr));
+      H = Math.max(1, Math.round(h * dpr));
+      if (S.lost || !g2) return; // each canvas keeps its last picture until the context is back
       if (cv.width !== W || cv.height !== H) {
         cv.width = W;
         cv.height = H;
       }
-      if (G) drawGl(G, items, w, h, p, night);
-      else if (ctx2d) drawCanvas(ctx2d, items, w, h, dpr, p);
+      if (!G) {
+        g2.globalCompositeOperation = 'source-over';
+        drawCanvas(g2, items, w, h, dpr, p);
+        return;
+      }
+      const cw = grown(S.cv.width, W);
+      const ch = grown(S.cv.height, H);
+      if (S.cv.width !== cw || S.cv.height !== ch) {
+        S.cv.width = cw;
+        S.cv.height = ch;
+      }
+      drawGl(G, items, w, h, W, H, p, night);
+      S.last = me;
+      g2.setTransform(1, 0, 0, 1, 0, 0);
+      g2.globalCompositeOperation = 'copy';
+      const [sx, sy, sw, sh] = sourceOf(W, H, S.cv.height);
+      g2.drawImage(S.cv, sx, sy, sw, sh, 0, 0, W, H);
     },
     finish() {
+      const G = S.G;
       if (G) G.gl.readPixels(0, 0, 1, 1, G.gl.RGBA, G.gl.UNSIGNED_BYTE, new Uint8Array(4));
+      waitFor(cv);
     },
-    lose() {
-      const x = G?.gl.getExtension('WEBGL_lose_context');
-      if (!x) return false;
-      x.loseContext();
-      setTimeout(() => x.restoreContext(), 300);
-      return true;
+    pixels() {
+      const px = new Uint8Array(W * H * 4);
+      const G = S.G;
+      if (G && S.last === me) {
+        G.gl.bindFramebuffer(G.gl.FRAMEBUFFER, null);
+        G.gl.readPixels(0, 0, W, H, G.gl.RGBA, G.gl.UNSIGNED_BYTE, px);
+        // rows come bottom first
+        const row = W * 4;
+        const tmp = new Uint8Array(row);
+        for (let y = 0; y < H / 2; y++) {
+          const a = y * row;
+          const b = (H - 1 - y) * row;
+          tmp.set(px.subarray(a, a + row));
+          px.copyWithin(a, b, b + row);
+          px.set(tmp, b);
+        }
+      } else if (g2 && cv.width === W && cv.height === H) {
+        const d = g2.getImageData(0, 0, W, H).data;
+        for (let i = 0; i < d.length; i += 4) {
+          const a = (d[i + 3] ?? 0) / 255;
+          for (let k = 0; k < 3; k++) px[i + k] = (d[i + k] ?? 0) * a;
+          px[i + 3] = d[i + 3] ?? 0;
+        }
+      }
+      return { W, H, px };
     },
   };
 }
@@ -309,7 +431,7 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
   U['lGround'] = gl.getUniformLocation(light, 'uGround');
   U['lPass'] = gl.getUniformLocation(light, 'uPass');
-  for (const n of 'uF0 uF1 uRes uTexel uDepth uFade uSoft uNight uHorizon uLight uEdgeInk uLightA uDrawn uLine uN uL uLs uShadow'.split(
+  for (const n of 'uF0 uF1 uRes uTexel uSpan uDepth uFade uSoft uNight uHorizon uLight uEdgeInk uLightA uDrawn uLine uN uL uLs uShadow'.split(
     ' ',
   ))
     U[n] = gl.getUniformLocation(ink, n);
@@ -330,13 +452,19 @@ function setUp(gl: WebGL2RenderingContext): Gl {
   gl.bindVertexArray(null);
   const fbo = gl.createFramebuffer();
   const tex: [WebGLTexture, WebGLTexture] = [gl.createTexture(), gl.createTexture()];
-  return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, buf: new Float32Array(FL * 256) };
+  const most = Math.min(
+    ...(gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array),
+    gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
+  );
+  return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, most, buf: new Float32Array(FL * 256) };
 }
 
-function fieldSize(G: Gl, w: number, h: number): void {
-  const fw = Math.max(1, Math.ceil(w * FS));
-  const fh = Math.max(1, Math.ceil(h * FS));
-  if (fw === G.fw && fh === G.fh) return;
+/** The ink buffer grown to hold a scene of w × h CSS px; gives the scene's part of it, in texels. */
+function fieldSize(G: Gl, w: number, h: number): [number, number] {
+  const need: [number, number] = [Math.max(1, Math.ceil(w * FS)), Math.max(1, Math.ceil(h * FS))];
+  const fw = grown(G.fw, need[0]);
+  const fh = grown(G.fh, need[1]);
+  if (fw === G.fw && fh === G.fh) return need;
   const { gl } = G;
   G.fw = fw;
   G.fh = fh;
@@ -365,6 +493,7 @@ function fieldSize(G: Gl, w: number, h: number): void {
   });
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return need;
 }
 
 function upload(G: Gl, n: number, fill: (b: Float32Array, i: number) => void): void {
@@ -391,14 +520,26 @@ function boxOf(f: Field, margin: number): [number, number, number, number] | nul
   return x0 < x1 ? [x0, y0, x1, y1] : null;
 }
 
-function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours, night: boolean): void {
+/** One scene of w × h CSS px, drawn into the lower-left W × H device px of the one context. */
+function drawGl(
+  G: Gl,
+  items: readonly Item[],
+  w: number,
+  h: number,
+  W: number,
+  H: number,
+  p: Colours,
+  night: boolean,
+): void {
   const { gl } = G;
-  fieldSize(G, w, h);
+  const [fw, fh] = fieldSize(G, w, h);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-  gl.disable(gl.SCISSOR_TEST);
+  gl.viewport(0, 0, W, H);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, 0, W, H);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.bindVertexArray(G.vao);
   const lights = items.flatMap((it) => ('light' in it ? [it.light] : []));
@@ -450,10 +591,10 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     if (!box || !f.drops.length) continue;
     // 1. the field, summed into the ink buffer (only over this field's box)
     gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
-    gl.viewport(0, 0, G.fw, G.fh);
+    gl.viewport(0, 0, fw, fh);
     gl.enable(gl.SCISSOR_TEST);
-    const kx = G.fw / w;
-    const ky = G.fh / h;
+    const kx = fw / w;
+    const ky = fh / h;
     // cleared wider than the inking pass reads (its slope, edge and shadow taps reach past its box), so no texel from an
     // earlier frame is read
     const m = 100;
@@ -496,8 +637,8 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     }
     // 2. inked and lit, over what is already drawn
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    const k = gl.drawingBufferWidth / w;
+    gl.viewport(0, 0, W, H);
+    const k = W / w;
     gl.scissor(
       Math.floor(box[0] * k),
       Math.floor((h - box[3]) * k),
@@ -514,6 +655,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     gl.uniform1i(U['uF1'] ?? null, 1);
     gl.uniform2f(U['uRes'] ?? null, w, h);
     gl.uniform2f(U['uTexel'] ?? null, 1 / G.fw, 1 / G.fh);
+    gl.uniform2f(U['uSpan'] ?? null, fw / G.fw, fh / G.fh);
     gl.uniform1f(U['uDepth'] ?? null, f.depth);
     gl.uniform1f(U['uFade'] ?? null, f.fade);
     gl.uniform1f(U['uSoft'] ?? null, f.soft);
@@ -536,7 +678,7 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Colours,
     gl.uniform2fv(U['uLs'] ?? null, Ls);
     const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
     // the shadow at a point is the ink a shift back toward the light: sample there (the texture's v runs up the page)
-    gl.uniform4f(U['uShadow'] ?? null, (-sh[0] * G.fw) / w, (sh[1] * G.fh) / h, sh[2], sh[3]);
+    gl.uniform4f(U['uShadow'] ?? null, (-sh[0] * fw) / w, (sh[1] * fh) / h, sh[2], sh[3]);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);

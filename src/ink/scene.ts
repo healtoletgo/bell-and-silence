@@ -115,7 +115,10 @@ export interface Dev {
   finish(): void;
   size(w: number, h: number, dpr: number): void;
   restore(): void;
-  lose(): boolean;
+  /** what the last frame drew, premultiplied RGBA, top row first */
+  pixels(): { W: number; H: number; px: Uint8Array };
+  /** its size on the page now, in CSS px, and its DPR */
+  pageSize(): { w: number; h: number; dpr: number };
   kind(): string;
   counts(): { drops: number; fields: number; lights: number };
 }
@@ -130,7 +133,8 @@ export function scene(
   canvas: HTMLCanvasElement,
   o: { clock?: () => number; number?: number; live?: boolean; maxDpr?: number } = {},
 ): Scene {
-  let cv = canvas;
+  // the page's own canvas, always: every scene draws through the one context and is copied here (gl.ts)
+  const cv = canvas;
   const clock = o.clock ?? (() => performance.now());
   const inputs: Required<Inputs> = { palette: palettes.gilded, night: false, still: false, text: 1 };
   const things: Live[] = [];
@@ -149,23 +153,7 @@ export function scene(
     dirty = true;
     wake();
   };
-  let R = renderer(cv, onBack);
-  // a context the browser never gives back: a new canvas in its place
-  cv.addEventListener('webglcontextlost', () => {
-    setTimeout(() => {
-      if (R.kind !== 'lost') return;
-      const fresh = cv.cloneNode(false) as HTMLCanvasElement;
-      cv.replaceWith(fresh);
-      io.unobserve(cv);
-      ro.unobserve(cv);
-      cv = fresh;
-      listen(cv);
-      io.observe(cv);
-      ro.observe(cv);
-      R = renderer(cv, onBack);
-      onBack();
-    }, 1500);
-  });
+  const R = renderer(cv, onBack);
 
   const frameOf = (t: number): Frame => {
     const w = fixed?.w ?? cv.clientWidth;
@@ -334,12 +322,13 @@ export function scene(
     return busy;
   }
 
+  const pageDpr = (): number => Math.min(o.maxDpr ?? 3, window.devicePixelRatio || 1);
   function render(t: number, dt: number): boolean {
     const f = frameOf(t);
     if (!f.w || !f.h) return false;
     const busy = ease(dt);
     const { items } = layout(f);
-    const dpr = fixed?.dpr ?? Math.min(o.maxDpr ?? 3, window.devicePixelRatio || 1);
+    const dpr = fixed?.dpr ?? pageDpr();
     R.draw(items, f.w, f.h, dpr, coloursOf(f.palette, f.night), f.night);
     return placeAll(f, dt) || busy;
   }
@@ -556,7 +545,8 @@ export function scene(
       dirty = true;
       wake();
     },
-    lose: () => R.lose(),
+    pixels: () => R.pixels(),
+    pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
     kind: () => R.kind,
     counts: () => counts,
   });
