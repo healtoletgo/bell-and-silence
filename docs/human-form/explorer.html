@@ -65,7 +65,7 @@ h2{font-size:24px;margin:28px 0 8px}
 .sl output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sl input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0 0}
 .sl .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
-.sl.off,.seg.off{opacity:.45}
+.sl.off,.seg.off,.merlist.off{opacity:.45}
 .breaks{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:18px 0}
 .breaks p{margin:4px 0}
 details{border-top:1px solid var(--line);padding:10px 0}
@@ -101,6 +101,8 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <div class="controls" id="controls">
       <div class="group"><div class="lab">View</div><div class="seg" id="gAngle"></div>
         <div class="sub">Zoom</div><div class="seg" id="gZoom"></div></div>
+      <div class="group"><div class="lab">Layers</div><div class="seg" id="gLayers"></div>
+        <div class="row small muted" id="layerNote"></div></div>
       <div class="group"><div class="lab">Style</div><div class="seg" id="gStyle"></div></div>
       <div class="group"><div class="lab">Material <i>a palette, never a word</i></div><div class="seg" id="gMat"></div>
         <div class="row"><div class="seg" id="gTheme"></div><div class="seg" id="gScene"></div></div></div>
@@ -1370,12 +1372,14 @@ const STYLES = { // opacity decides how much of what is inside shows through; fa
   luminous: { name: 'Luminous', id: 4, op: 0.9, face: [0.35, 0.8, 0, 0] },      // dark crescents in the glow
   transparent: { name: 'Transparent', id: 5, op: 0.1, face: [0, 0, 0, 0] }, // no face marks (they float on a see-through body); eyes, teeth and tongue behind the skin stay hidden
 };
-const OVERLAYS = { bones: 'Bones', path: 'Path', places: 'Places', field: 'Field', meridians: 'Meridians' };
-const OV_NOTE = { bones: 'Bones: a real adult skeleton, fitted to this body to about 1 cm. With Bones on, the skin turns see-through so you can see them. They move with the joints and take their size, but do not bend. Tap a bone to name it.', path: 'Path: illustrative, not a traditional map.', places: 'Places: named places on the skin; tap one to read it.', meridians: 'Meridians: a traditional map placed on this body, to about 1 cm (on the face, points are placed by proportion); not anatomy, not medical advice. Choose a meridian or a point in the list, or tap a dot or a line.', field: 'Field: tap the body to place one; it stays on the skin where you put it.' };
+const LAYERS = { skin: 'Skin', bones: 'Bones' };
+const OVERLAYS = { path: 'Path', places: 'Places', field: 'Field', meridians: 'Meridians' };
+const LAYER_NOTE = { skin: 'Skin: the body\'s surface, in the style and material.', bones: 'Bones: a real adult skeleton, fitted to this body to about 1 cm, drawn in the style and material. They move with the joints and take their size, but do not bend; the head\'s bones follow the face sliders. Under the skin they show as far as the style lets the skin be seen through. Tap a bone to name it.' };
+const OV_NOTE = { path: 'Path: illustrative, not a traditional map.', places: 'Places: named places on the skin; tap one to read it.', meridians: 'Meridians: a traditional map placed on this body, to about 1 cm (on the face, points are placed by proportion); not anatomy, not medical advice. Choose a meridian or a point in the list, or tap a dot or a line.', field: 'Field: tap the body to place one; it stays on the skin where you put it.' };
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', ov: { bones: false, path: false, places: false, field: true, meridians: false }, handles: true, pin: false, poseName: 'standing', fallback: false,
+const state = { style: 'soft', mat: 'board', theme: 'auto', scene: 'plain', layers: { skin: true, bones: false }, ov: { path: false, places: false, field: true, meridians: false }, handles: true, pin: false, poseName: 'standing', fallback: false,
   flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: '1', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
@@ -1749,7 +1753,7 @@ const COMP_FS = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D t0, t1, t2, t3, t4;
 uniform vec2 uRes, uSun, uZ;
-uniform float uR, uStyle, uLine, uGap, uRim, uFieldA, uOccR, uBack, uZH, uPpm, uBone, uThrough, uChosenB, uSee, uSeeK; uniform float uBR[232]; uniform vec3 uKey; /* the bones' pass: on, see-through, the chosen bone, each bone's radius on screen (px) */ // the key light (view space: from above, a little to the left); pixels per metre
+uniform float uR, uStyle, uLine, uGap, uRim, uFieldA, uOccR, uBack, uZH, uPpm, uBone, uThrough, uChosenB; uniform float uBR[232]; uniform vec3 uKey; /* the bones' pass: on, see-through, the chosen bone, each bone's radius on screen (px) */ // the key light (view space: from above, a little to the left); pixels per metre
 uniform vec4 uFS; // the style's face: tone weight, stroke weight, how it inks (0 darken, 1 line, 2 pool), strokes pooled (Wash)
 uniform vec3 uInk, uGround, uGlow;
 uniform vec4 uF[8]; uniform int uNF;
@@ -1859,7 +1863,7 @@ void main(){
   } else { // transparent: a faint outer body
     col=uInk; al=a*.09+max(eo*.42,max(c*.26,cr*.18))+sh*.08;
   }
-  if(uSee>0. && st<=5) al=mix(al, max(al*uSeeK, eo*.3*a), uSee); // Bones on: the skin as see-through as Transparent's, its fill thinned, its own lines kept
+  if(uBone<.5 && uChosenB>=0. && part*255.>19.5 && abs(part*255.-20.-uChosenB)>.5) al*=.45; // Bones alone, one chosen: the others step back
   if(st==0) col=mix(col,mix(uGround,uGlow,.5),rimN*.2*(1.-trans)); // the silhouette's nearer edge catches a hair of light: its whole idea is the edge
   if(st==0||st==2||st==3){ col=mix(col,warm,clamp(trans,0.,1.)*.85); if(st==3) al=max(al,trans*.5*a); }
   // the face's features, in this style's way (the table is data: STYLES[...].face)
@@ -1918,7 +1922,7 @@ function initGL(cv) {
     const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uFace', 'uEyeL', 'uEyeR', 'uOpen', 'uLidsShut']);
     const stroke = prog(STROKE_VS, STROKE_FS, ['uWH']);
     const shade = prog(COMP_VS, SHADE_FS, ['t0', 't1', 't2', 'uKey', 'uPpm', 'uZH', 'uOccR']);
-    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS', 'uKey', 'uPpm', 't4', 'uBR', 'uBone', 'uThrough', 'uChosenB', 'uSee', 'uSeeK']);
+    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS', 'uKey', 'uPpm', 't4', 'uBR', 'uBone', 'uThrough', 'uChosenB', ]);
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = (loc, data, size, type, norm, int, usage) => {
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc);
@@ -2013,6 +2017,7 @@ function buildStrokes(w, close = 0) {
   return n;
 }
 /** how much light comes from behind the figure: the hills' low sun stands behind it; on the plain ground the light is in front */
+const KEY = [-0.38, 0.78, 0.5]; // the key light, in view space: from above, a little to the left (one place, so a check can mirror it)
 const backLight = () => (state.scene === 'hills' ? 0.9 : 0);
 function drawGL(M, st) {
   const { gl, geo, comp } = GL, cv = CV.gl, R = view.rs;
@@ -2036,11 +2041,18 @@ function drawGL(M, st) {
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
   const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF);
   const lod = faceLOD(), nTri = faceAmt > 0 ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only with the face
+  const skinOn = state.layers.skin, bonesOn = state.layers.bones && SKEL.state === 'ready';
+  if (bonesOn && (skelPlace() || SKEL.gpuVer !== SKEL.ver)) { gl.bindBuffer(gl.ARRAY_BUFFER, SKEL.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, SKEL.pos); SKEL.gpuVer = SKEL.ver; }
+  if (skinOn) {
   gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uLidsShut, state.eyes === 'closed' ? 1 : 0); gl.uniform1f(geo.U.uOpen, faceAmt < 0.5 ? 1 : qangle(pose.q[BI.jaw]) / (3 * DEG)); // (Faceless keeps its closed surface whole)
   const eL = REST[BI['eye.L']], eR = REST[BI['eye.R']]; gl.uniform3f(geo.U.uEyeL, eL[0], eL[1], eL[2]); gl.uniform3f(geo.U.uEyeR, eR[0], eR[1], eR[2]);
   gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0);
+  } else if (bonesOn) { // Bones alone: the skeleton takes the skin's place in the ink buffers, and the style inks it as it inks the skin
+    gl.uniform4f(geo.U.uFace, 0, 0, 0, 0); gl.uniform1f(geo.U.uLidsShut, 0); gl.uniform1f(geo.U.uOpen, 1);
+    gl.bindVertexArray(SKEL.vao); gl.drawElements(gl.TRIANGLES, SKEL.NT * 3, gl.UNSIGNED_SHORT, 0);
+  }
   // the face's feature strokes: on the skin, hidden by what is in front of them
-  const nS = st.face[1] > 0 && faceAmt > 0 && lod[1] > 0.01 ? buildStrokes(lod[1], lod[2]) : 0;
+  const nS = skinOn && st.face[1] > 0 && faceAmt > 0 && lod[1] > 0.01 ? buildStrokes(lod[1], lod[2]) : 0;
   if (nS) {
     gl.useProgram(GL.stroke.p); gl.uniform2f(GL.stroke.U.uWH, view.W, view.H); gl.bindVertexArray(GL.svao);
     gl.bindBuffer(gl.ARRAY_BUFFER, GL.sbuf);
@@ -2055,7 +2067,7 @@ function drawGL(M, st) {
   gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   gl.bindTexture(gl.TEXTURE_2D, GL.tex[2]); gl.generateMipmap(gl.TEXTURE_2D);
   // 1b. when the light is behind: the farthest surface's depth (always a back face of the closed body), for thickness
-  const back = backLight();
+  const back = skinOn ? backLight() : 0; // light through the body's thickness: the skin's
   if (back > 0) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, GL.bfbo); gl.viewport(0, 0, GL.bw, GL.bh); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
     gl.clearColor(0, 0, 0, 0); gl.clearDepth(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearDepth(1);
@@ -2069,13 +2081,15 @@ function drawGL(M, st) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, GL.sfbo); gl.viewport(0, 0, GL.bw, GL.bh); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(GL.shade.p);
     for (let k = 0; k < 3; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, GL.tex[k]); gl.uniform1i(GL.shade.U['t' + k], k); }
-    gl.uniform3f(GL.shade.U.uKey, -0.38, 0.78, 0.5); gl.uniform1f(GL.shade.U.uPpm, view.s * R); gl.uniform1f(GL.shade.U.uZH, ZHALF); gl.uniform1f(GL.shade.U.uOccR, clamp(0.03 * view.s * R, 3, 22));
+    gl.uniform3f(GL.shade.U.uKey, KEY[0], KEY[1], KEY[2]); gl.uniform1f(GL.shade.U.uPpm, view.s * R); gl.uniform1f(GL.shade.U.uZH, ZHALF); gl.uniform1f(GL.shade.U.uOccR, clamp(0.03 * view.s * R, 3, 22));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, GL.stex); gl.generateMipmap(gl.TEXTURE_2D);
   }
   // 2. ink the screen from them
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  GL.bonesDrawn = false;
+  if (!skinOn && !bonesOn) { gl.activeTexture(gl.TEXTURE0); if (q) { gl.endQuery(GL.tq.TIME_ELAPSED_EXT); GL.queries.push(q); } return; } // no layer: an empty stage
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < BODY.NPV; i++) { const x = PXS[i * 3], y = PXS[i * 3 + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const margin = (st.id === 4 ? 30 : 6) + 0.04 * view.s;
@@ -2084,21 +2098,23 @@ function drawGL(M, st) {
   gl.useProgram(comp.p);
   for (let k = 0; k < 5; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, k < 3 ? GL.tex[k] : k === 3 ? GL.btex : GL.stex); gl.uniform1i(comp.U['t' + k], k); }
   const U = comp.U;
-  gl.uniform3f(U.uKey, -0.38, 0.78, 0.5); gl.uniform1f(U.uPpm, view.s * R); gl.uniform1f(U.uOccR, clamp(0.03 * view.s * R, 3, 22)); gl.uniform1f(U.uBack, back); gl.uniform1f(U.uZH, ZHALF);
+  gl.uniform3f(U.uKey, KEY[0], KEY[1], KEY[2]); gl.uniform1f(U.uPpm, view.s * R); gl.uniform1f(U.uOccR, clamp(0.03 * view.s * R, 3, 22)); gl.uniform1f(U.uBack, back); gl.uniform1f(U.uZH, ZHALF);
   gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uStyle, st.id); gl.uniform1f(U.uLine, 1.15);
   gl.uniform1f(U.uGap, 0.012 / (2 * ZHALF)); gl.uniform2f(U.uSun, 0.55, -0.83); gl.uniform1f(U.uRim, state.scene === 'hills' ? 0.55 : 0);
   gl.uniform2f(U.uZ, 0.5 + zRange[0] / view.s / (2 * ZHALF), 0.5 + zRange[1] / view.s / (2 * ZHALF));
-  gl.uniform4fv(U.uFS, faceAmt > 0 ? st.face.map((x) => x * (1 - bonesSee)) : [0, 0, 0, 0]);
-  gl.uniform1f(U.uSee, ease(bonesSee)); gl.uniform1f(U.uSeeK, Math.min(1, STYLES.transparent.op / st.op));
+  gl.uniform4fv(U.uFS, skinOn && faceAmt > 0 ? st.face : [0, 0, 0, 0]);
+  const BR = GL.boneR || (GL.boneR = new Float32Array(232)); if (bonesOn) SKEL.list.forEach((b, k) => { BR[k] = b.r * skelScaleOf(b.j) * view.s * R; }); // the size rule: each bone's radius on screen
+  gl.uniform1fv(U.uBR, BR); gl.uniform1f(U.uChosenB, !skinOn && chosen in SKEL.I ? SKEL.I[chosen] : -1);
   gl.uniform3fv(U.uInk, M.ink); gl.uniform3fv(U.uGround, M.ground); gl.uniform3fv(U.uGlow, M.glow);
-  const F = new Float32Array(32), nf = state.ov.field ? Math.min(8, fields.length) : 0;
+  const F = new Float32Array(32), nf = skinOn && state.ov.field ? Math.min(8, fields.length) : 0;
   for (let k = 0; k < nf; k++) { const p = addrRest(fields[k]); F[k * 4] = (p[0] - lo[0]) / BODYBS; F[k * 4 + 1] = (p[1] - lo[1]) / BODYBS; F[k * 4 + 2] = (p[2] - lo[2]) / BODYBS; F[k * 4 + 3] = fields[k].r / BODYBS; }
   gl.uniform4fv(U.uF, F); gl.uniform1i(U.uNF, nf); gl.uniform1f(U.uFieldA, isNight() ? 0.75 : 0.62);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.uniform1f(U.uBone, 0); GL.bonesDrawn = false;
-  // 3. the bones: through the skin's own shader into the ink buffers (tested among themselves only), inked over the body at the style's see-through
-  if (state.ov.bones && SKEL.state === 'ready') {
-    if (skelPlace() || SKEL.gpuVer !== SKEL.ver) { gl.bindBuffer(gl.ARRAY_BUFFER, SKEL.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, SKEL.pos); SKEL.gpuVer = SKEL.ver; }
+  gl.uniform1f(U.uBone, 0); GL.bonesDrawn = bonesOn && !skinOn;
+  // 3. Skin and Bones: the bones under the skin, through the skin's own shader into the ink buffers (tested among themselves only),
+  // inked over the body at the style's own see-through, the rule every hidden mark follows
+  const through = seeThrough(st) * 0.85 + 0.06;
+  if (skinOn && bonesOn) {
     gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, W, H);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.useProgram(geo.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq);
@@ -2108,12 +2124,11 @@ function drawGL(M, st) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST);
     gl.useProgram(comp.p);
     for (let k = 0; k < 3; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, GL.tex[k]); }
-    const BR = GL.boneR || (GL.boneR = new Float32Array(232)); SKEL.list.forEach((b, k) => { BR[k] = b.r * skelScaleOf(b.j) * view.s * R; }); // the size rule: each bone's radius on screen
-    gl.uniform1fv(U.uBR, BR); gl.uniform1f(U.uBone, 1); gl.uniform1f(U.uThrough, seeThrough({ op: st.op + (Math.min(st.op, STYLES.transparent.op) - st.op) * ease(bonesSee) }) * 0.85 + 0.06); gl.uniform1f(U.uChosenB, chosen in SKEL.I ? SKEL.I[chosen] : -1);
+    gl.uniform1f(U.uBone, 1); gl.uniform1f(U.uThrough, through); gl.uniform1f(U.uChosenB, chosen in SKEL.I ? SKEL.I[chosen] : -1);
     gl.uniform3fv(U.uInk, M.lost); gl.uniform4fv(U.uFS, [0, 0, 0, 0]); gl.uniform1i(U.uNF, 0); gl.uniform1f(U.uBack, 0); gl.uniform1f(U.uRim, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.BLEND); gl.uniform1f(U.uBone, 0); GL.bonesDrawn = true;
+    gl.disable(gl.BLEND); gl.uniform1f(U.uBone, 0); GL.bonesDrawn = seeThrough(st) > 0.02; // a bone the skin hides cannot be tapped
   }
   gl.disable(gl.SCISSOR_TEST);
   gl.activeTexture(gl.TEXTURE0);
@@ -2191,6 +2206,7 @@ function glowAt(g, x, y, r, c, a) {
   g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
 function drawLights(g, M, st) {
+  if (!state.layers.skin) { for (const pt of PT) pt.drawn = 0; return; } // overlays are marks on the skin
   const through = seeThrough(st) * 0.85 + 0.06, night = isNight();
   const line = (pts, pc, k0, glow = true) => { // one renderer for every line on the skin: a wide faint glow, then the ink (seen and hidden stretches batched)
     const mid = (k) => [(pts[k].s[0] + pts[k + 1].s[0]) / 2, (pts[k].s[1] + pts[k + 1].s[1]) / 2], n = pts.length;
@@ -2282,7 +2298,7 @@ function render() {
   fk(); updateDQ(); skinProxy(); projectProxy();
   sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
   if (GL.ok && !state.fallback) { if (shcDirty && !state.bench && (!SHC || performance.now() - shcAt > 300)) buildShoulderCorr(); shoulderApply(); drawGL(M, st); }
-  else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); draw2D(CTX.fb, M, st); } }
+  else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); if (state.layers.skin) draw2D(CTX.fb, M, st); else CTX.fb.clearRect(0, 0, CV.gl.width, CV.gl.height); } }
   sizeCanvas(CV.light, CTX.light); drawLights(CTX.light, M, st);
   CV.light.style.mixBlendMode = M.add ? 'screen' : 'normal';
   sizeCanvas(CV.ui, CTX.ui); drawUi(CTX.ui);
@@ -2309,7 +2325,6 @@ function step(dt, now) {
   let busy = false;
   if (blendTween) { const t = clamp((now - blendTween.t0) / blendTween.dur), e = ease(t); faceBlend = blendTween.a.map((x, i) => x + (blendTween.b[i] - x) * e); if (t >= 1) blendTween = null; morphDirty = true; busy = true; }
   if (faceTween) { const t = clamp((now - faceTween.t0) / faceTween.dur); faceAmt = faceTween.a + (faceTween.b - faceTween.a) * ease(t); if (t >= 1) faceTween = null; morphDirty = true; busy = true; }
-  { const to = state.ov.bones && SKEL.state === 'ready' ? 1 : 0; if (bonesSee !== to) { bonesSee = reduced() ? to : to > bonesSee ? Math.min(to, bonesSee + dt / 0.4) : Math.max(to, bonesSee - dt / 0.4); busy = true; } }
   if (morphDirty) { morphDirty = false; applyMorph(); groundKeep(); if (state.pin) capturePins(); }
   if (viewTween) {
     const t = clamp((now - viewTween.t0) / viewTween.dur);
@@ -2691,7 +2706,7 @@ function poseBy(h, x, y) {
 function blendPose(A, B, t) { pose.root.p = lerp3(A.root.p, B.root.p, t); pose.root.q = qslerp(A.root.q, B.root.q, t); for (let i = 0; i < NB; i++) pose.q[i] = qslerp(A.q[i], B.q[i], t); fk(); }
 /** the bone under the finger: one small read of the bones' id buffer (drawn last into the ink buffers each frame Bones is on) */
 function boneAt(x, y) {
-  if (!state.ov.bones || SKEL.state !== 'ready' || !GL.ok || state.fallback || !GL.bonesDrawn) return null;
+  if (!state.layers.bones || SKEL.state !== 'ready' || !GL.ok || state.fallback || !GL.bonesDrawn) return null;
   const { gl } = GL, R = view.rs, n = 7, px = new Uint8Array(n * n * 4), cx = Math.round(x * R), cy = Math.round(GL.fh - y * R);
   gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.readBuffer(gl.COLOR_ATTACHMENT1);
   gl.readPixels(clamp(cx - 3, 0, GL.fw - n), clamp(cy - 3, 0, GL.fh - n), n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -2703,12 +2718,13 @@ function tap(x, y) {
   let best = null, bd = 12;
   for (const pt of PT) if (pt.drawn > 0.3 && pt.v) { const d = Math.hypot(pt.s[0] - x, pt.s[1] - y); if (d < bd) { bd = d; best = pt.id; } }
   if (best) { choose(best); return; }
-  if (state.ov.meridians && ATLAS.state === 'ready') {
+  if (state.layers.skin && state.ov.meridians && ATLAS.state === 'ready') {
     let bm = null; bd = 12;
     for (const m of MER) for (const pts of m.seen || []) for (const q of pts) if (q.v) { const d = Math.hypot(q.s[0] - x, q.s[1] - y); if (d < bd) { bd = d; bm = m.code; } }
     if (bm) { choose(bm); return; }
   }
   const hitBone = boneAt(x, y); if (hitBone) { choose(hitBone); return; }
+  if (!state.layers.skin) { say(state.layers.bones ? 'Turn on Skin to place a field.' : 'Nothing is shown: turn on Skin or Bones.'); return; }
   // a ray from the eye through the pointer, against the posed skin
   fk(); updateDQ(); const P = skinAll();
   const o = unproject(x, y, 10 * view.s), d = nrm(sub(unproject(x, y, -10 * view.s), o)), h = rayMesh(o, d, P);
@@ -2751,7 +2767,7 @@ function seg(id, items, get, set) {
   mark(); return mark;
 }
 const marks = [];
-let markZoom = null, markPose = () => {}, markOv = () => {};
+let markZoom = null, markPose = () => {}, markOv = () => {}, markLayers = () => {};
 function initControls() {
   marks.push(seg('gAngle', ANGLES, () => false, (k) => animateView(+k, 0)));
   markZoom = seg('gZoom', Object.entries(ZOOMS), (k) => state.zoom === k, (k) => { setZoom(k); say(k === 'whole' ? 'The whole body.' : `Zoomed to the nearer ${k === 'hands' ? 'hand' : 'foot'}${state.handles && k === 'hands' ? '; drag a fingertip ring to bend a finger' : ''}.`); });
@@ -2760,6 +2776,7 @@ function initControls() {
   marks.push(seg('gMat', Object.entries(MATERIALS).map(([k, m]) => [k, m.name]), (k) => state.mat === k, (k) => { state.mat = k; wake(); }));
   marks.push(seg('gTheme', [['auto', 'Auto'], ['day', 'Day'], ['night', 'Night']], (k) => state.theme === k, (k) => setTheme(k)));
   marks.push(seg('gScene', [['plain', 'Ground'], ['hills', 'Hills']], (k) => state.scene === k, (k) => { state.scene = k; wake(); }));
+  markLayers = seg('gLayers', Object.entries(LAYERS), (k) => state.layers[k], (k) => setLayer(k, !state.layers[k]));
   markOv = seg('gOv', Object.entries(OVERLAYS), (k) => state.ov[k], (k) => setOv(k, !state.ov[k]));
   markPose = seg('gPose', Object.entries(POSES).filter(([, p]) => p.label).map(([k, p]) => [k, p.label]), (k) => state.poseName === k, (k) => choosePose(k));
   marks.push(seg('gFingers', Object.entries(FINGERS).map(([k, p]) => [k, p.label]), (k) => state.fingers === k, (k) => { state.fingers = k; const from = clonePose(pose); applyFingers(k); const to = clonePose(pose); pose = from; goPose(to, k === 'thumb' ? 'Thumb to finger: a visual concept, not instruction.' : `Fingers: ${FINGERS[k].label.toLowerCase()}.`); }));
@@ -2801,20 +2818,33 @@ function setFlex(k) {
 function noteFlex() { document.getElementById('flexNote').textContent = FLEX[state.flex].note; }
 /** Face or Faceless: the geometry changes over in about half a second (at once under reduced motion); the face's rows wait for the face */
 let faceTween = null;
-let bonesSee = 0; // with Bones on, the skin turns see-through (0 the style's own skin, 1 Transparent's), eased over 0.4 s
 function setFace(k, quiet) {
   state.face = k; const to = hasFace(k) ? 1 : 0;
   if (reduced()) { faceAmt = to; faceTween = null; morphDirty = true; } else faceTween = { a: faceAmt, b: to, t0: performance.now(), dur: 600 };
   if (hasFace(k)) { const b = FACES[k].w; if (reduced() || faceAmt === 0) { faceBlend = b.slice(); blendTween = null; morphDirty = true; } else blendTween = { a: faceBlend.slice(), b, t0: performance.now(), dur: 600 }; } // the same 0.6 s as Face and Faceless
-  for (const p of PARAMS) if (p.face && SL[p.k]) SL[p.k].w.classList.toggle('off', !hasFace(k));
-  for (const id of ['gEyes', 'gMouth']) document.getElementById(id).classList.toggle('off', !hasFace(k));
+  dimFace();
   if (!quiet) say(hasFace(k) ? `${FACES[k].label}: one of six starting faces; the face sliders shape it further. Its features show as the head grows on screen (the size rule).` : 'Faceless: the head is smoothed, with no features; Eyes, Mouth and the face sliders wait for a face.');
   wake();
 }
-function setOv(k, on) { state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); if (k === 'bones' && on) loadSkeleton(); markOv(); noteOv(); buildMerList(); wake(); }
+function setOv(k, on) { state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); markOv(); noteOv(); buildMerList(); wake(); }
+function setLayer(k, on) { state.layers[k] = on; if (k === 'bones' && on) loadSkeleton(); markLayers(); noteLayers(); noteOv(); dimFace(); wake(); }
+/** the controls that act on the skin dim while it is off (or, for the face's rows, while the head is faceless), and say so */
+function dimFace() {
+  const face = hasFace(state.face) && state.layers.skin;
+  for (const p of PARAMS) if (p.face && SL[p.k]) SL[p.k].w.classList.toggle('off', !face);
+  for (const id of ['gEyes', 'gMouth']) document.getElementById(id).classList.toggle('off', !face);
+  for (const id of ['gFace', 'gOv', 'merList']) document.getElementById(id)?.classList.toggle('off', !state.layers.skin);
+}
+function noteLayers() {
+  const L = state.layers;
+  let t = !L.skin && !L.bones ? 'Nothing is shown: turn on Skin or Bones.' : Object.keys(LAYERS).filter((k) => L[k]).map((k) => LAYER_NOTE[k]).join(' ');
+  if (L.bones) t += !GL.ok || state.fallback ? ' Bones need the graphics card.' : SKEL.state === 'loading' ? ' Loading the bones…' : SKEL.state === 'refused' ? ` The bones could not be used: ${SKEL.msg}.` : ' ' + SKEL_CREDIT;
+  if (!L.skin) t += ' With Skin off, Face, Eyes, Mouth and the face sliders have nothing to shape; they show again with Skin.';
+  document.getElementById('layerNote').textContent = t;
+}
 function noteOv() {
   let t = Object.keys(OVERLAYS).filter((k) => state.ov[k]).map((k) => OV_NOTE[k]).join(' ');
-  if (state.ov.bones) t += !GL.ok || state.fallback ? ' Bones need the graphics card.' : SKEL.state === 'loading' ? ' Loading the bones…' : SKEL.state === 'refused' ? ` The bones could not be used: ${SKEL.msg}.` : ' ' + SKEL_CREDIT;
+  if (!state.layers.skin) t = 'Path, Places, Field and Meridians are marks on the skin; they show again with Skin.';
   if (state.ov.meridians) t += ATLAS.state === 'loading' ? ' Loading the map…' : ATLAS.state === 'refused' ? ` The map could not be used: ${ATLAS.msg}.` : ' ' + ATLAS_CREDIT;
   document.getElementById('ovNote').textContent = t;
 }
@@ -2854,7 +2884,7 @@ function romTable() {
   T.innerHTML = h;
 }
 
-// ================================================================ the hash hook, for checking: #yaw=45&pitch=0&pose=warrior&style=wash&mat=ember&theme=night&ov=bones,path,places,meridians&chosen=LI4.L&scene=hills&fields=sternum,palm.L&handles=0&fb=1&flex=limited&zoom=hands&fingers=fist&toes=curled&height=0.8&...&bench=200&benchmode=turn
+// ================================================================ the hash hook, for checking: #yaw=45&pitch=0&pose=warrior&style=wash&mat=ember&theme=night&layers=skin,bones&ov=path,places,meridians&chosen=LI4.L&scene=hills&fields=sternum,palm.L&handles=0&fb=1&flex=limited&zoom=hands&fingers=fist&toes=curled&height=0.8&...&bench=200&benchmode=turn
 function applyHash() {
   if (!ready) return;
   const h = new URLSearchParams(location.hash.slice(1)); if (![...h.keys()].length) return;
@@ -2862,6 +2892,7 @@ function applyHash() {
   if (h.has('mat') && MATERIALS[h.get('mat')]) state.mat = h.get('mat');
   if (h.has('theme')) setTheme(h.get('theme'));
   if (h.has('scene')) state.scene = h.get('scene');
+  if (h.has('layers')) { const on = h.get('layers').split(','); for (const k of Object.keys(LAYERS)) state.layers[k] = on.includes(k); }
   if (h.has('ov')) { const on = h.get('ov').split(','); for (const k of Object.keys(OVERLAYS)) state.ov[k] = on.includes(k); }
   if (h.has('handles')) { state.handles = h.get('handles') !== '0'; document.getElementById('cHandles').checked = state.handles; }
   if (h.has('fb')) state.fallback = h.get('fb') === '1';
@@ -2896,9 +2927,9 @@ function applyHash() {
     markZoom?.(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T }); wake();
   });
   if (state.ov.meridians) loadAtlas();
-  if (state.ov.bones) loadSkeleton();
-  for (const m of [...marks, markOv, markPose]) m();
-  noteOv(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T });
+  if (state.layers.bones) loadSkeleton();
+  for (const m of [...marks, markLayers, markOv, markPose]) m();
+  noteLayers(); noteOv(); dimFace(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T });
   if (h.has('bench')) setTimeout(() => bench(+h.get('bench') || 200, h.get('benchmode') || 'turn'), 50);
   wake();
 }
