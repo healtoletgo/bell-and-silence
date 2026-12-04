@@ -1448,7 +1448,7 @@ function seatOnce(level, back) {
   Object.assign(hit, limitAll(false));
   fk(); updateDQ(); const S_ = skinAll(); let low = 1e9; for (let v = 1; v < BODY.NV * 3; v += 3) if (S_[v] < low) low = S_[v];
   seatLow = low; // a check, not the floor: the skin under the seat sinks a little (flesh is not simulated)
-  { const lo = Math.min(...floorLow()), d = Math.min(lo - 0.001, Math.min(ischium('L')[1], ischium('R')[1]) - SEAT_TISSUE); if (lo > 0.002 && d > 0) { pose.root.p[1] -= d; fk(); } } // but it never floats: the lowest skin rests on the floor (or the sitting bones on their flesh)
+  { const lo = Math.min(...floorLow()); if (lo > 0.002) { pose.root.p[1] -= lo - 0.001; fk(); } } // but it never floats: the lowest skin rests on the floor
   let feetY = 1e9; for (const S of ['L', 'R']) for (const n of ['foot.', 'toe1-2.', 'toe5-3.', 'lowerleg01.']) feetY = Math.min(feetY, WP[BI[n + S]][1]);
   if (back) hit.hip = true;
   return { pose: clonePose(pose), hit, miss, feetY, back };
@@ -2864,7 +2864,7 @@ function beginPhase(R, now = performance.now()) {
   if (ph.hold) for (const n of hold) { const m = Math.hypot(eA.at[n][0] - eB.at[n][0], eA.at[n][2] - eB.at[n][2]); if (m > 0.05) HOLD_MISS.push(`→ ${ph.to || 'a pose'} @${state.flex}: ${n} held but lands ${Math.round(m * 1000)} mm from its place`); }
   for (const c of LIMBS) {
     const a = eA[c].p, b = eB[c].p, onA = a[1] < FLOOR_NEAR, onB = b[1] < FLOOR_NEAR;
-    mode[c] = !held.has(c) && c[0] === 'l' && (ph.joints || eA.cross[c] || eB.cross[c]) ? 'free' : steps[c] && (onA || onB) ? 'step' : held.has(c) ? 'pin' : onA && onB && len(sub(a, b)) < 0.05 ? 'pin' : onA && onB ? 'step' : onA && !steps[c] ? 'lift' : onB ? 'step' : 'free';
+    mode[c] = !held.has(c) && c[0] === 'l' && (ph.joints || eA.cross[c] || eB.cross[c]) ? 'free' : steps[c] && (onA || onB) ? 'step' : held.has(c) ? 'pin' : onA && onB && Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.05 ? 'pin' : onA && onB ? 'step' : onA && !steps[c] ? 'lift' : onB ? 'step' : 'free';
     win[c] = steps[c] || [0.1, 0.9];
   }
   // held contacts that are no hand or foot (the seat, a knee, a forearm): the body moves so their middle keeps its way (each one
@@ -3032,9 +3032,9 @@ function routeFrame(R, now) {
 /** a limb's hand or foot to its target on the way: reached by the limited IK, and turned as the target says only as far as the wrist or
     ankle allows. Limits as the presets are built (hard): a softer rule here than there would move a preset's joints at a route's first
     frame. */
-function placeEnd(c, t) {
+function placeEnd(c, t, pole = null) {
   const end = CHAINS[c].end;
-  limbIK(c, t.p, null, false);
+  limbIK(c, t.p, pole, false);
   pose.q[end] = qmul(qconj(WQ[BONES[end].parent]), t.q); limitJoint(end, false); fk();
 }
 /** The floor is y = 0, and the skin itself stays above it. A sparse sample of the skin stands in for it: for every bone of the body (not
@@ -3078,7 +3078,10 @@ function floorLow() { // the lowest sampled skin in each group
     nothing is lowered until its lowest skin is 1 mm above the floor (one target, no hysteresis), and the limbs' targets are solved
     again from there. */
 function floorKeep(T, C) {
-  const solveC = (c) => placeEnd(c, T[c]);
+  // a leg solved again keeps the way its knee points as it came in (solving from where the last solve left it would turn it a little
+  // more each time, against the hip's limit, and bring the knees in together)
+  const pole = Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c]; return [c, c[0] === 'l' ? sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)) : null]; }));
+  const solveC = (c) => placeEnd(c, T[c], pole[c]);
   for (let it = 0; it < 5; it++) {
     const lo = floorLow(), body = Math.min(lo[0], lo[1], lo[2], lo[3], lo[4]), all = Math.min(...lo);
     // the trunk, a thigh or a shin below the floor raises the pelvis; nothing touching it lowers the pelvis (the body rests on the

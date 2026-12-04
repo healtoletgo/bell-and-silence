@@ -25,9 +25,8 @@
   const TMP = [0, 0, 0];
   const contacts = () => { const F = floorSample(); updateDQ(); const pts = []; let low = 1e9;
     for (let i = 0; i < F.v.length; i++) { let y = 1e9; for (let k = 0; k < 4; k++) { const b = F.bb[i * 4 + k]; if (b >= 0) y = Math.min(y, WP[b][1] - F.dd[i * 4 + k]); }
-      y += F.soft[i]; // (the thigh's flesh may flatten on the floor, as the page allows)
-      if (y > 0.03) { if (y < low) low = y; continue; } // (well clear of the floor: not a contact, and no lower than this)
-      skinVert(F.v[i], TMP, 0); const h = TMP[1] + F.soft[i]; if (h < low) low = h; if (h < 0.02) pts.push([TMP[0], TMP[2]]); }
+      if (y > 0.03) { if (y + F.soft[i] < low) low = y + F.soft[i]; continue; } // (well clear of the floor: not a contact, and no lower than this)
+      skinVert(F.v[i], TMP, 0); const h = TMP[1] + F.soft[i]; if (h < low) low = h; if (TMP[1] < 0.02) pts.push([TMP[0], TMP[2]]); } // (the low: below the floor past what flesh allows; the thigh's flesh may flatten on it)
     return { pts, low }; };
   const hull = (P) => { if (P.length < 3) return P.slice(); const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     const lo = [], up = []; for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
