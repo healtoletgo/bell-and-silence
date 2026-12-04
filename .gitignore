@@ -8,3 +8,4 @@ refs/audio/*
 # acupoints build (python)
 docs/human-form/acupoints-build/__pycache__/
 docs/human-form/bones-build/__pycache__/
+docs/human-form/chakras-build/__pycache__/
