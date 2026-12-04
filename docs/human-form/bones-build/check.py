@@ -4,6 +4,7 @@ import base64, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'acupoints-build'))
+sys.path.insert(0, HERE)
 from common import read_body
 import matplotlib
 matplotlib.use('Agg')
@@ -11,16 +12,24 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 
 SRC, OUT = sys.argv[1], sys.argv[2]
-B = read_body(); BV, BF = B['P'], B['tri'][:B['NBT']]
+from rig import explorer_rest
+B = read_body(); BV, BF = B['P'], B['tri'][:B['NBT']]; REST = explorer_rest(B)
 
 
 def load(path):
+    """-> [(id, rest-pose vertices, triangles)]; a vertex is REST[joint] + offset (the rest pose: worldOf with no turn)"""
     if path.endswith('.npz'):
         z = np.load(path); return [(i, z[f'v_{k}'], z[f'f_{k}']) for k, i in enumerate(z['ids'])]
     d = json.load(open(path)); q = d['quant']; lo, hi = np.array(q['lo']), np.array(q['hi'])
-    pos = np.frombuffer(base64.b64decode(d['positions']), '<u2').reshape(-1, 3) / 65535 * (hi - lo) + lo
+    off = np.frombuffer(base64.b64decode(d['positions']), '<u2').reshape(-1, 3) / 65535 * (hi - lo) + lo
     idx = np.frombuffer(base64.b64decode(d['indices']), '<u2')
-    return [(b['id'], pos[b['v'][0]:b['v'][0] + b['v'][1]], idx[b['t'][0] * 3:(b['t'][0] + b['t'][1]) * 3].reshape(-1, 3).astype(int)) for b in d['bones']]
+    out = []
+    for b in d['bones']:
+        for side, a in b['at'].items():
+            v0, nv = a['v']; t0, nt = a['t']
+            out.append((b['name'] + ('' if side == 'M' else '.' + side), off[v0:v0 + nv] + REST[B['BI'][a['joint']]],
+                        idx[t0 * 3:(t0 + nt) * 3].reshape(-1, 3).astype(int)))
+    return out
 
 
 bones = load(SRC)

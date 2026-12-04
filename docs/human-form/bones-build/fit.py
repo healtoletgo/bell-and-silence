@@ -24,7 +24,6 @@ from scipy.spatial import cKDTree
 BUDGET = int(os.environ.get('BONE_TRIS', 56000))
 G = read_glb(ACU + '/data/body/bone.glb')
 ORD = {'first': 1, 'second': 2, 'third': 3, 'fourth': 4, 'fifth': 5}
-FINGER = {1: 'thumb', 2: 'index', 3: 'middle', 4: 'ring', 5: 'little'}
 NUM = {w: i + 1 for i, w in enumerate('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split())}
 SKULL = re.compile(r'^(Frontal bone|Occipital bone|Sphenoid bone|Ethmoid bone|Vomer|(Parietal|Temporal|Nasal|Lacrimal|Maxilla|Zygomatic|Palatine) bone|Maxilla|Lacrimal bone|Nasal bone|Zygomatic bone|Palatine bone)(\.[lr])?$')
 DROP = re.compile(r'tooth|incisor|canine|premolar|molar|Incus|Malleus|Stapes|Sinus|cells of ethmoid|concha', re.I)
@@ -57,8 +56,8 @@ def bone_id(name):
     c = re.match(r'(Proximal|Middle|Distal) phalanx of (\w+) finger of (hand|foot)$', base)
     if c:
         k, f = c.group(1).lower(), ORD[c.group(2)]
-        return (f'{FINGER[f]}-{k}' if c.group(3) == 'hand' else f'toe{f}-{k}') + sfx
-    if base == 'Sesamoid bones of foot': return 'sesamoids' + sfx
+        return f"{'finger' if c.group(3) == 'hand' else 'toe'}{f}-{k}" + sfx
+    if base == 'Sesamoid bones of foot': return None  # two 5 mm bones outside the standard 206
     raise KeyError(name)
 
 
@@ -73,15 +72,14 @@ def placement(i):
     m = re.match(r'metacarpal(\d)', b)
     if m:
         f = int(m.group(1)); return ('f1_0', 'finger1-1' + S) if f == 1 else ('hand', f'metacarpal{f - 1}' + S)
-    for f, w in FINGER.items():
-        m = re.match(w + r'-(proximal|middle|distal)$', b)
-        if m:
-            k = {'proximal': 0, 'middle': 1, 'distal': 2}[m.group(1)]
-            if f == 1: k = {0: 1, 2: 2}[k]
-            return f'f{f}_{k}', f'finger{f}-{k + 1}' + S if f != 1 else f'finger1-{k + 1}' + S
+    m = re.match(r'finger(\d)-(proximal|middle|distal)$', b)
+    if m:
+        f, k = int(m.group(1)), {'proximal': 0, 'middle': 1, 'distal': 2}[m.group(2)]
+        if f == 1: k = {0: 1, 2: 2}[k]   # the thumb's metacarpal rides finger1-1, its two phalanges finger1-2 and finger1-3
+        return f'f{f}_{k}', f'finger{f}-{k + 1}' + S
     if b in ('femur', 'patella'): return 'thigh', 'upperleg01' + S
     if b in ('tibia', 'fibula'): return 'shank', 'lowerleg01' + S
-    if b in ('talus', 'calcaneus', 'navicular', 'cuboid', 'sesamoids') or b.startswith(('cuneiform', 'metatarsal')): return 'foot', 'foot' + S
+    if b in ('talus', 'calcaneus', 'navicular', 'cuboid') or b.startswith(('cuneiform', 'metatarsal')): return 'foot', 'foot' + S
     m = re.match(r'toe(\d)-(proximal|middle|distal)$', b)
     if m:
         t, k = int(m.group(1)), {'proximal': 0, 'middle': 1, 'distal': 2}[m.group(2)]
@@ -205,11 +203,9 @@ for i, (V, F) in dec.items():
     P = warp(V) if seg == 'warp' else seg_map(V, side, seg)
     fit[i] = [P, F, rig]
 for i in fit:
-    if fit[i][2] is None:
-        if not i.startswith('rib'): fit[i][2] = by_height(fit[i][0][:, 1].mean())
+    if fit[i][2] is None and not i.startswith('rib'): fit[i][2] = by_height(fit[i][0][:, 1].mean())
 for i in fit:
-    if i.startswith('rib'):
-        fit[i][2] = 'spine01'  # the rib cage is one rigid piece on the chest bone, with the sternum
+    if i.startswith('rib'): fit[i][2] = fit['T' + re.match(r'rib(\d+)', i).group(1)][2]  # a rib moves with its own vertebra's joint
 
 # ---------------------------------------------------------------- clearance: signed distance to our outer skin (negative inside)
 SK = np.nonzero(M.OUTER)[0]
