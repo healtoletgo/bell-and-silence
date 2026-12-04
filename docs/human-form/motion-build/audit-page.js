@@ -102,6 +102,7 @@
   }
   const ROWS0 = { fingers: state.fingers, toes: state.toes, eyes: state.eyes, mouth: state.mouth };
   function hold(key, flex) { route = null; state.flex = flex; Object.assign(state, ROWS0); if (POSES[key].rows) Object.assign(state, POSES[key].rows); state.poseName = key; pose = clonePose(built(key).pose); pose.root.p[0] = 0; pose.root.p[2] = 0; fk(); }
+  window.BAL = () => { const { pts } = contacts(), H = hull(pts), cm = com(); return { n: pts.length, out: +(outside([cm[0], cm[2]], H) * 1000).toFixed(0), com: [cm[0], cm[2]].map((x) => +x.toFixed(2)), hull: H.map((p) => p.map((x) => +x.toFixed(2))) }; }; // (for a trace)
   window.AUDIT = (jobs) => jobs.map((j) => {
     fake = 0;
     if (j.kind === 'route') { hold(j.from, j.flex); const R = measure({ start: () => { selectPose(j.to); } }, `${j.from} → ${j.to} @${j.flex}`); R.path = route === null ? (planRoute(j.from, j.to) || planRoute(j.from, j.to, true) || []).map((e) => e[1]).join(' > ') : ''; return Object.assign(R, j); }
