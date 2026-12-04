@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@1,500;1,600&family=Lato:ital,wght@1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* PLAN
    VOICE   a design study for Shawn and orin: calm, plain words, demo first, detail folded away
@@ -97,12 +97,12 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
 .hud > * { pointer-events:auto; position:absolute; left:0; top:0; will-change:transform; }
 .pin { transition:opacity .35s ease; }
 .pin > * { transform:translate(-50%,-50%); }
-.plabel { font:inherit; font-size:13.5px; font-weight:500; line-height:1.2; color:var(--ink); border:0; cursor:pointer; padding:7px 11px; border-radius:999px; max-width:8.5em; text-align:center;
-  background:radial-gradient(closest-side, color-mix(in srgb,var(--bg) 92%,transparent) 62%, color-mix(in srgb,var(--bg) 0%,transparent)); min-height:34px; display:block; white-space:normal; }
-.plabel:hover, .plabel.hot { color:var(--ink); background:radial-gradient(closest-side, var(--bg) 66%, color-mix(in srgb,var(--bg) 0%,transparent)); }
-.plabel .more { font-weight:400; color:var(--muted); }
-.ptitle { font-family:"Lato","Helvetica Neue",sans-serif; font-style:italic; font-size:16px; color:var(--ink); padding:6px 12px; pointer-events:none; white-space:nowrap;
-  background:radial-gradient(closest-side, color-mix(in srgb,var(--bg) 88%,transparent) 55%, color-mix(in srgb,var(--bg) 0%,transparent)); }
+.words { width:100%; height:100%; pointer-events:none !important; overflow:visible; transition:opacity .25s linear; }
+.words text { font-family:"EB Garamond",Georgia,serif; font-style:italic; font-weight:500; letter-spacing:.01em; }
+.words text.name { font-weight:600; letter-spacing:.03em; }
+.words .ring { fill:none; stroke:var(--select); stroke-width:2.5; transition:opacity .15s; } .words .ring.under { stroke:#fff; stroke-width:5; opacity:.8; }
+.pbtn, .nbtn { width:44px; height:44px; border:0; padding:0; border-radius:50%; background:transparent; color:transparent; font-size:1px; overflow:hidden; cursor:pointer; }
+.pbtn:focus-visible { outline:none; }
 .pin.off { opacity:0; pointer-events:none; } .pin.off * { pointer-events:none; }
 .sunbtn { width:44px; height:44px; border-radius:50%; border:0; background:transparent; cursor:grab; }
 .sunbtn:active { cursor:grabbing; }
@@ -137,10 +137,10 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
 <!-- ============================================================ the organic interface -->
 <div class="band"><div class="wrap">
   <h2 id="demo">An organic interface</h2>
-  <p>A vine grows in over a misty meadow and opens a flower. Each petal is a choice: press one and it grows forward into a flower of its own while the others fold back and fall away into the distance. The sun is far behind everything; drag it, or press it.</p>
+  <p>A vine grows up from the bank in front of you and opens a flower. Each petal is a choice, its name written on it. Press one and it closes as petals do at dusk and draws back into the flower; a shoot grows out from where it went, and at its end a bud opens into a flower of its own. The flowers you came through stay along the vine with their names on them: press one to go back to it. The sun is far behind everything; drag it, or press it.</p>
   <div class="cv demo" id="vDemo"><canvas aria-hidden="true"></canvas><div class="hud" id="demoHud"></div><span class="ms"></span></div>
   <p class="demo-status" id="demoStatus" aria-live="polite"></p>
-  <div class="tools"><button type="button" class="btn" id="demoAgain">Grow it again</button><span class="small muted">Tab moves through the petals, Enter opens one, Escape goes back. Arrow keys move the sun when it has focus.</span></div>
+  <div class="tools"><button type="button" class="btn" id="demoAgain">Grow it again</button><span class="small muted">Tab moves through the petals and the names of the flowers behind, Enter opens one, Escape goes back. Arrow keys move the sun when it has focus.</span></div>
   <details><summary>How it works</summary>
     <ul>
       <li><b>Things.</b> Everything drawn is a thing: a set of strokes with its own number, a depth, and a little state (hovered, pressed, open, how far grown). The vine, each petal, each flower's centre and the meadow's tufts are things. A thing's strokes are kept on the GPU; while it grows they are rebuilt, and once grown they are only bent by the air.</li>
@@ -149,8 +149,11 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
       <li><b>Anchors.</b> Every frame, after drawing, each thing reports where it is, posed by the air and its state: its centre, its box and any named spot (a petal's label spot). The labels are moved to their anchors in the same frame, so they ride the swaying petals with no lag.</li>
       <li><b>Any depth.</b> A widget may follow a thing at any depth. The sun's note is anchored at depth 0, the farthest thing there is. It still draws in front of the ink (the page is above the canvas); its anchor says where it is and that it follows, not that ink may cover it.</li>
       <li><b>Hit testing.</b> A press goes to the nearest thing whose real shape is under the pointer, tested front to back on the same triangles the GPU draws (kept on the CPU too) and posed the same way, so far things such as the sun can be dragged and pressed.</li>
-      <li><b>Growth.</b> A petal that opens into a flower lengthens at its growing end into a stalk; a bud forms at the tip, swells, and its petals unfurl outer first, base first and tip last, swinging out on springs. Going back plays the growth in reverse until only the petal is left.</li>
-      <li><b>Reduced motion.</b> No air; growth and folding become short cross-fades.</li>
+      <li><b>Growth, both ways.</b> A pressed petal closes (it rises toward the centre, so its seen length shortens and its blade narrows), then withdraws into the receptacle. From that place a shoot grows out, laid at its growing end along a path fixed in the world, so the stem behind never stretches or slides; leaves open at its nodes after the tip has passed, and a tendril reaches, then coils. At its end a bud swells, its sepals part, and its petals unfurl outer first, base first and tip last, on springs. Going back runs the same growth in reverse.</li>
+      <li><b>The camera.</b> The flowers have places in a small world, and the view eases along the vine to each new flower, so the flowers behind grow smaller, paler and softer by distance. Nothing is moved to make room.</li>
+      <li><b>Words on the flowers.</b> Each petal's name is real text in the page (an SVG text set along a path), not drawn ink. Its path is laid along the petal's midline, or across the petal when the petal stands upright, and comes from the petal's anchors every frame, so the word bends and sways with it; the petal is paler where the word sits. A flower's own name sits at its centre while it is open, and moves on one path out to an arc across its upper petals as it draws back; when the flower is too small to hold it, the name sits beside the flower. Measured against what is drawn under them, the words hold 4.5:1 or more by day and at dusk.</li>
+      <li><b>The land.</b> Each plant stands on the ground of its own depth: small hazed tufts on the middle hills, and the plumes, the near tuft and the vine on the fourth hill, the nearest land, along the bottom of the frame.</li>
+      <li><b>Reduced motion.</b> No air; growth, closing and the name's move become short cross-fades between the settled states.</li>
     </ul>
   </details>
 </div></div>
@@ -236,6 +239,9 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
     <li><b>"Interface layer" or "HUD".</b> The guide's word is interface layer; this page uses it. HUD is the same thing said another way, and should not become a second word.</li>
     <li><b>New words in passing:</b> thing (strokes with one number, one depth, one state), anchor (where a thing is this frame), open and grow (states the growth code reads). None is settled.</li>
     <li><b>Copying through one context</b> costs a picture copy per view a frame. A page with one drawing could draw straight into its own canvas.</li>
+    <li><b>Words on ink.</b> The guide places words only by layout, never on ink. Here, at Shawn's direction, the words are written on the petals and on the flowers, and a flower's name rides it as it recedes. This is a question for the guide, not a settled rule: the words stay real text in the page, at 4.5:1 or more, but they now sway with the air and fade with the ink.</li>
+    <li><b>A name beside a flower.</b> When a far flower is too small to hold its name, the name sits beside it with a thin pale edge (as a map's labels do), so it reads on grass or sky. Is that edge a box by another name?</li>
+    <li><b>A typeface for words on ink.</b> The petals' words use EB Garamond italic, a second face on the page. Words written on a plant may want a hand of their own, or the app's face.</li>
     <li><b>Growth back.</b> Going back plays growth in reverse. Is that ink soaking away, or ink gathering? The guide allows only the first.</li>
   </ul>
 </div></div>
@@ -352,6 +358,13 @@ function paintHills(g, w, h, L, o) {
     const gg = g.createLinearGradient(0, hz, 0, h); gg.addColorStop(0, rgba(o.mist ? mix(T.ground, T.hor, 0.3) : T.ground)); gg.addColorStop(1, rgba(mix(T.ground, [0, 0, 0], 0.35)));
     g.fillStyle = gg; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w + 8; x += 8) g.lineTo(x, hz + h * 0.006 * Math.sin(x / w * 7)); g.lineTo(w, h); g.closePath(); g.fill();
   }
+  if (o.fourth) {
+    // the fourth hill: the nearest land, its crest low in the frame, fuller and warmer than the hills behind, lit along its crest
+    const top = (x) => o.fourth(w, h, x), gg = g.createLinearGradient(0, h * 0.82, 0, h);
+    gg.addColorStop(0, rgba(mix(T.ground, [120, 140, 70], L.night ? 0.05 : 0.22))); gg.addColorStop(1, rgba(mix(T.ground, [0, 0, 0], 0.45)));
+    g.fillStyle = gg; g.beginPath(); g.moveTo(-2, h + 2); for (let x = -2; x <= w + 8; x += 6) g.lineTo(x, top(x)); g.lineTo(w + 8, h + 2); g.closePath(); g.fill();
+    g.strokeStyle = rgba(mix(T.ground, [255, 250, 225], L.night ? 0.05 : 0.3), 0.6); g.lineWidth = 1.2; g.beginPath(); for (let x = -2; x <= w + 8; x += 6) x < 0 ? g.moveTo(x, top(x)) : g.lineTo(x, top(x)); g.stroke();
+  }
 }
 
 // ---------------------------------------------------------------- the air: what moves it, and each spring's answer, pure in time (computed on the CPU, a few hundred numbers a frame)
@@ -434,7 +447,7 @@ const quadPts = (x0, y0, cx, cy, x1, y1, n = 5) => { const o = []; for (let i = 
 function veins(E, o, hl, hr) {
   const P = o.P, n = P.length - 1, z = o.z ?? 1, vw = Math.max(0.45, (o.veinW ?? 0.7) * (0.6 + 0.4 * z)), end = o.veins === 'fan' ? 0.78 : 0.9, al = K[11];
   const nrm = (p, sd) => [-Math.sin(p.a) * sd, Math.cos(p.a) * sd];
-  if (o.veins !== 'fan') { const pts = []; for (let i = 0; i <= n; i++) { if (i / n > end) { const q = at(P, end); pts.push(q.x, q.y); break; } pts.push(P[i].x, P[i].y); } lineStrip(E, pts, (s) => vw * 0.5 * (1.3 - 0.85 * s), 2); }
+  if (o.veins !== 'fan' && o.veins !== 'petal') { const pts = []; for (let i = 0; i <= n; i++) { if (i / n > end) { const q = at(P, end); pts.push(q.x, q.y); break; } pts.push(P[i].x, P[i].y); } lineStrip(E, pts, (s) => vw * 0.5 * (1.3 - 0.85 * s), 2); }
   K[11] = al * 0.75;
   if (o.veins === 'net') {
     const nv = o.nv || 6;
@@ -444,6 +457,15 @@ function veins(E, o, hl, hr) {
     }
   } else if (o.veins === 'parallel') {
     for (const f of [0.5, -0.5]) { const pts = []; for (let i = 0; i <= n; i++) { const s = i / n; if (s > 0.85) break; const p = P[i], hf = f > 0 ? hl : hr, nn = nrm(p, 1); pts.push(p.x + nn[0] * hf(s) * f, p.y + nn[1] * hf(s) * f); } lineStrip(E, pts, (s) => vw * 0.3 * (1 - 0.6 * s), 3); }
+  } else if (o.veins === 'petal') {
+    // a petal's venation: many fine veins fanning from the base, the outer ones forking, all faint
+    const nv = o.nv || 9; K[11] = al * 0.5;
+    for (let k = 0; k < nv; k++) {
+      const f = (k / (nv - 1)) * 2 - 1, hf = f > 0 ? hl : hr, se = 0.9 - 0.12 * f * f, E1 = at(P, se), M = at(P, 0.42), n1 = nrm(E1, 1), nm = nrm(M, 1), h = hf(se) * f * 0.92, hm = hf(0.42) * f * 0.62;
+      const pts = quadPts(P[0].x, P[0].y, M.x + nm[0] * hm, M.y + nm[1] * hm, E1.x + n1[0] * h, E1.y + n1[1] * h, 10);
+      lineStrip(E, pts, (s) => vw * 0.26 * (1 - 0.75 * s), 3);
+      if (Math.abs(f) > 0.3) { const j = Math.floor(pts.length * 0.3) & ~1, F = at(P, 0.97 - 0.1 * f * f), nf = nrm(F, 1), hh = hf(0.97 - 0.1 * f * f) * (f + 0.18 * Math.sign(f)) * 0.8; lineStrip(E, quadPts(pts[j], pts[j + 1], (pts[j] + F.x + nf[0] * hh) / 2, (pts[j + 1] + F.y + nf[1] * hh) / 2, F.x + nf[0] * hh, F.y + nf[1] * hh, 6), (s) => vw * 0.18 * (1 - 0.8 * s), 3); }
+    }
   } else if (o.veins === 'fan') {
     const B = at(P, end), m = at(P, 0.45);
     for (const f of [-0.6, -0.28, 0, 0.28, 0.6]) { const hf = f > 0 ? hl : hr, nn = nrm(B, 1), h = hf(end) * f, hm = hf(0.45) * f * 0.8, nm = nrm(m, 1); lineStrip(E, quadPts(P[0].x, P[0].y, m.x + nm[0] * hm, m.y + nm[1] * hm, B.x + nn[0] * h, B.y + nn[1] * h), (s) => vw * 0.32 * (1 - 0.6 * s), 3); }
@@ -463,6 +485,7 @@ function stroke(E, o) {
   g.room(4 * (n + 1), 12 * n); const base = g.nv;
   for (let i = 0; i <= n; i++) {
     const s = i / n, p = P[i], nx = -Math.sin(p.a), ny = Math.cos(p.a), l = Math.max(0, hl(s)), r = Math.max(0, hr(s));
+    if (o.colAt) { const c = o.colAt(s); K[8] = c[0] / 255; K[9] = c[1] / 255; K[10] = c[2] / 255; } // colour along the stroke (a petal pale at its throat, deeper at its tip)
     vtx(g, p.x + nx * (l + pad), p.y + ny * (l + pad), nx, ny, l + pad, l, s, kind);
     vtx(g, p.x, p.y, nx, ny, 0, l, s, kind);
     vtx(g, p.x, p.y, -nx, -ny, 0, r, s, kind);
@@ -473,7 +496,7 @@ function stroke(E, o) {
   const I = g.i;
   for (let i = 0; i < n; i++) { const a = base + 4 * i, b = a + 4; I[g.ni++] = a; I[g.ni++] = a + 1; I[g.ni++] = b; I[g.ni++] = a + 1; I[g.ni++] = b + 1; I[g.ni++] = b; I[g.ni++] = a + 2; I[g.ni++] = a + 3; I[g.ni++] = b + 2; I[g.ni++] = a + 3; I[g.ni++] = b + 3; I[g.ni++] = b + 2; }
   g.parts.push([base, 4 * (n + 1), kind, 4]);
-  if (o.veins) veins(E, o, hl, hr);
+  if (o.veins) { if (o.colAt) { const c = o.colAt(0.5); K[8] = c[0] / 255; K[9] = c[1] / 255; K[10] = c[2] / 255; } veins(E, o, hl, hr); }
 }
 /** light, not ink: a soft additive glow that shows only where the sun is behind (seed heads, a bead catching the light) */
 function glow(E, x, y, r, a, o = {}) {
@@ -786,7 +809,7 @@ function render(V) {
   if (G.cv.width < W || G.cv.height < H) { G.cv.width = Math.max(G.cv.width, W); G.cv.height = Math.max(G.cv.height, H); }
   let q = null; if (G.tq && V.timing !== false && !G.benching) { q = gl.createQuery(); gl.beginQuery(G.tq.TIME_ELAPSED_EXT, q); }
   // the kept backdrop: two pictures, painted again only when the time of day, side of the sun or size changes (not when the sun moves)
-  const bo = V.opt.back || {}, bkey = `${V.w}x${V.h}x${V.dpr}|${LS.tod}|${LS.ahead}|${bo.ground}|${bo.soil}|${bo.mist}|${G.gen}`;
+  const bo = V.opt.back || {}, bkey = `${V.w}x${V.h}x${V.dpr}|${LS.tod}|${LS.ahead}|${bo.ground}|${bo.soil}|${bo.mist}|${bo.fourth ? 4 : 0}|${G.gen}`;
   if (!V.back || V.back.key !== bkey) {
     if (V.back && V.back.gen === G.gen) { gl.deleteTexture(V.back.sky); gl.deleteTexture(V.back.hills); }
     const mk = (f) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.scale(W / V.w, H / V.h); f(g, V.w, V.h, L, bo); return texFrom(gl, c, true); };
@@ -829,6 +852,7 @@ function render(V) {
 }
 function pinAll(V) {
   for (const p of V.pins) { const a = anchorOf(V, p.th); if (!a) continue; const s = a[p.name] || a.centre; p.el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; }
+  if (V.onPin) V.onPin(V); // widgets drawn from several anchors (a word set along a petal) follow in the same frame
 }
 /** no WebGL2: a still picture from the same kept strokes (flat fills, no light through), with the same widgets and hits */
 function still(V) {
@@ -881,7 +905,7 @@ return { inkOn, stroke, glow, rng, partNo, hash, vnoise, at, quadPts, softAt, be
   info: () => ({ webgl2: glUp(), timer: !!G.tq, lost: G.lost }), lightOf };
 })();
 // ================================================================ end of the core
-const CORE_LINES = 589;
+const CORE_LINES = 607;
 
 // ================================================================ the plants: growth rules as plain code that makes strokes (outside the core)
 const { stroke, glow, rng, partNo, hash, vnoise, at } = Ink;
@@ -1286,7 +1310,7 @@ const SUN_V = { day: 0.34, dusk: 0.56, night: 0.3 };
 const PAGE = { tod: 'day', sun: { u: 0.64, v: 0.34 }, ahead: true, reduced: reducedPref, veins: 'full', through: 0.85, soft: true, diffuse: true, frozen: false, bark: 1, lichen: false };
 const views = [];
 const lightS = () => ({ tod: PAGE.tod, sun: PAGE.sun, ahead: PAGE.ahead, veins: PAGE.veins, through: PAGE.through, soft: PAGE.soft, diffuse: PAGE.diffuse, bark: PAGE.bark, lichen: PAGE.lichen });
-function pushAll() { for (const v of views) { if (v.ownSun) v.V.light({ ...lightS(), sun: v.V.lightS.sun, ahead: true }); else v.V.light(lightS()); v.V.air({ reduced: PAGE.reduced }); } }
+function pushAll() { for (const v of views) { if (v.ownSun) { v.V.light({ ...lightS(), sun: v.V.lightS.sun }); if (v.onSunSide) v.onSunSide(PAGE.ahead); } else v.V.light(lightS()); v.V.air({ reduced: PAGE.reduced }); } }
 function sunDrag(cv) {
   let down = false;
   const set = (e) => { const r = cv.getBoundingClientRect(); PAGE.sun = { u: clamp((e.clientX - r.left) / r.width, 0.02, 0.98), v: clamp((e.clientY - r.top) / r.height, 0.04, 0.78) }; pushAll(); };
@@ -1476,161 +1500,274 @@ vAir.frame = () => { drawTrace(); return false; };
 
 // ================================================================ an organic interface: a vine, a flower of choices, a sun you can press
 const MENU = { label: 'A quiet hour', kids: [
-  { label: 'Rest', col: '#8fa3d6', kids: [{ label: 'Lie down' }, { label: 'Body scan' }, { label: 'A short nap' }, { label: 'Before sleep' }] },
-  { label: 'Breath', col: '#a3cfe3', kids: [{ label: 'Count to ten' }, { label: 'Long out-breath' }, { label: 'Box breath' }, { label: 'With the bell', kids: [{ label: 'One bell' }, { label: 'Three bells' }, { label: 'A bell each breath' }] }] },
-  { label: 'Body', col: '#efb187', kids: [{ label: 'Stretch' }, { label: 'Walk slowly' }, { label: 'Shoulders' }, { label: 'Hands' }] },
-  { label: 'Sound', col: '#f0cc66', kids: [{ label: 'The bell' }, { label: 'Rain' }, { label: 'Birdsong' }, { label: 'Room tone' }] },
-  { label: 'Kindness', col: '#e99cb1', kids: [{ label: 'For yourself' }, { label: 'For a friend' }, { label: 'For a stranger' }, { label: 'For everyone' }] },
-  { label: 'Silence', col: '#c7bce6', kids: [{ label: 'Five minutes' }, { label: 'Ten minutes' }, { label: 'Twenty minutes' }, { label: 'Open-ended', kids: [{ label: 'A bell to end' }, { label: 'No end' }, { label: 'End at dusk' }] }] },
+  { label: 'Rest', col: '#93a6dc', kids: [{ label: 'Lie down' }, { label: 'Body scan' }, { label: 'A short nap' }, { label: 'Before sleep' }] },
+  { label: 'Breath', col: '#9fd0e6', kids: [{ label: 'Count to ten' }, { label: 'Long out-breath' }, { label: 'Box breath' }, { label: 'With the bell', kids: [{ label: 'One bell' }, { label: 'Three bells' }, { label: 'A bell each breath' }] }] },
+  { label: 'Body', col: '#f1b088', kids: [{ label: 'Stretch' }, { label: 'Walk slowly' }, { label: 'Shoulders' }, { label: 'Hands' }] },
+  { label: 'Sound', col: '#f2cf6a', kids: [{ label: 'The bell' }, { label: 'Rain' }, { label: 'Birdsong' }, { label: 'Room tone' }] },
+  { label: 'Kindness', col: '#eb9db4', kids: [{ label: 'For yourself' }, { label: 'For a friend' }, { label: 'For a stranger' }, { label: 'For everyone' }] },
+  { label: 'Silence', col: '#c4b8e8', kids: [{ label: 'Five minutes' }, { label: 'Ten minutes' }, { label: 'Twenty minutes' }, { label: 'Open-ended', kids: [{ label: 'A bell to end' }, { label: 'No end' }, { label: 'End at dusk' }] }] },
 ] };
 const D0 = 6151;
 const hudEl = document.getElementById('demoHud'), statusEl = document.getElementById('demoStatus');
-const vDemo = mkView(document.getElementById('vDemo'), { name: 'An organic interface', live: true, ownSun: true, hud: hudEl, air: { kind: 'breath', bpm: 6, str: 0.35, gust: 0.15, no: 77 }, back: { ground: 0.74, mist: 1 } });
+/** the fourth hill: the nearest land, a low rise across the bottom of the frame, highest on the left where the vine comes up; what grows near us roots on it */
+const fourthTop = (w, h, x) => { const u = x / w; return h * (0.885 + 0.05 * u * u - 0.035 * Math.exp(-(((u - 0.12) / 0.22) ** 2)) + 0.006 * Math.sin(u * 9.4)); };
+const vDemo = mkView(document.getElementById('vDemo'), { name: 'An organic interface', live: true, ownSun: true, hud: hudEl, air: { kind: 'breath', bpm: 6, str: 0.35, gust: 0.15, no: 77 }, back: { ground: 0.74, mist: 1, fourth: fourthTop } });
 const DV = vDemo.V;
 DV.light({ sun: { u: 0.72, v: 0.5 }, sunR: 1.5 });
-// the meadow: far grass, two plumes and a near tuft, grown once and only bent by the air
+// the meadow, each plant on the ground of its own depth: small hazed tufts on the middle hills, plumes and a tuft on the fourth hill
 {
-  const g = (W, H) => Math.min(W, H), plume = tuftGenome(partNo(D0, 'plume'), 8, 3, 1), plume2 = tuftGenome(partNo(D0, 'plume2'), 6, 2, 1), near = tuftGenome(partNo(D0, 'near'), 14, 3, 1);
-  DV.add({ depth: 0.3, build: (E, W, H) => farRow(E, W, H * 0.75, 0.3, g(W, H) * 0.3, D0) });
-  DV.add({ depth: 0.55, build: (E, W, H) => drawTuft(E, plume, 1e3, W * 0.14, H * 0.86, 0.55, g(W, H) * 0.7, 'plume', { droop: 0.45 }) });
-  DV.add({ depth: 0.62, build: (E, W, H) => drawTuft(E, plume2, 1e3, W * 0.84, H * 0.9, 0.62, g(W, H) * 0.62, 'plume', { droop: 0.4 }) });
-  DV.add({ depth: 0.88, build: (E, W, H) => drawTuft(E, near, 1e3, W * 0.96, H * 1.02, 0.88, g(W, H) * 0.75, 'foxtail', { droop: 0.5 }) });
+  const g = (W, H) => Math.min(W, H), plume = tuftGenome(partNo(D0, 'plume'), 8, 3, 1), plume2 = tuftGenome(partNo(D0, 'plume2'), 6, 2, 1), near = tuftGenome(partNo(D0, 'near'), 14, 3, 1), mid = tuftGenome(partNo(D0, 'mid'), 6, 2, 1);
+  DV.add({ depth: 0.3, build: (E, W, H) => farRow(E, W, H * 0.745, 0.3, g(W, H) * 0.2, D0) });
+  DV.add({ depth: 0.45, build: (E, W, H) => drawTuft(E, mid, 1e3, W * 0.33, H * 0.76, 0.45, g(W, H) * 0.2, 'plume', { droop: 0.4 }) });
+  DV.add({ depth: 0.86, build: (E, W, H) => drawTuft(E, plume2, 1e3, W * 0.8, fourthTop(W, H, W * 0.8) + 3, 0.86, g(W, H) * 0.5, 'plume', { droop: 0.4 }) });
+  DV.add({ depth: 0.88, build: (E, W, H) => drawTuft(E, plume, 1e3, W * 0.05, fourthTop(W, H, W * 0.05) + 4, 0.88, g(W, H) * 0.62, 'plume', { droop: 0.45 }) });
+  DV.add({ depth: 0.9, build: (E, W, H) => drawTuft(E, near, 1e3, W * 0.95, fourthTop(W, H, W * 0.95) + 4, 0.9, g(W, H) * 0.55, 'foxtail', { droop: 0.5 }) });
 }
 DV.sun.hit = true;
-// stack places: the top flower, one fallen back, two back
-const PLACE = { y: [0.47, 0.87, 1.04, 1.14], s: [1, 0.55, 0.38, 0.3], z: [0.95, 0.8, 0.66, 0.56] };
-const placeAt = (k) => { const i = Math.min(2, Math.floor(clamp(k, 0, 2.999))), f = clamp(k - i, 0, 1), L = (a) => a[i] + (a[i + 1] - a[i]) * f; return { y: L(PLACE.y), s: L(PLACE.s), z: L(PLACE.z) }; };
+
+// ---------------------------------------------------------------- the world: flowers have places (x, y, d) in petal lengths; d is distance from us. The camera eases along the vine.
 const D = { nodes: [], started: false, no: 4127 };
 const geom = () => { const w = DV.w || 600, h = DV.h || 400; return { w, h, m: Math.min(w, h) }; };
-function centreOf(N) { const { w, h, m } = geom(), p = placeAt(N.k); return { x: w * 0.5, y: h * p.y, s: p.s, z: p.z, L: m * 0.31 * p.s }; }
-const vineBase = () => { const { w, h } = geom(); return { x: -0.04 * w, y: 1.04 * h }; };
-const sway = () => { const b = vineBase(); return bone('stem', 0.07, b.x, b.y, 1); };
-const angOf = (n, i) => (n === 6 ? -PI / 2 + i * TAU / 6 : n === 4 ? -PI / 4 + i * PI / 2 : -PI / 2 + i * TAU / n);
-const timeline = (N) => { const sd = N.parent ? 1.1 : 3.0, n = N.def.kids.length; return { sd, tb: (i) => sd + 0.15 + (i % 2) * 0.5 + (i >> 1) * 0.12, dur: sd + 0.15 + 0.5 + (n >> 1) * 0.12 + 2.4 }; };
-const petalCol = (N, i) => { const d = N.def.kids[i]; if (d.col) return hex(d.col); const pc = N.parentCol, n = N.def.kids.length; return mix(hueRot(pc, (i - (n - 1) / 2) * 16), [255, 255, 255], 0.12 + 0.05 * (i % 2)); };
+const K0 = () => geom().m * 0.34;
+const sat = (c, k) => { const g = (c[0] + c[1] + c[2]) / 3; return c.map((v) => clamp(g + (v - g) * (1 + k), 0, 255)); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const lerpP = (p, q, t) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
+/** where a flower's petal points: the first flower's six from the top; a later flower turns so a gap between its petals faces the flower it came from, where its vine comes in */
+const angOf = (N, i) => { const n = N.def.kids.length; return N.parent ? N.rot + (i + 0.5) * TAU / n : -PI / 2 + i * TAU / n; };
+/** each stage about 1.5 to 2.5 s: (for a child) its petal closes and withdraws, the vine grows out, the camera follows, a bud forms, the petals unfurl */
+const timeline = (N) => {
+  const child = !!N.parent, n = N.def.kids.length, v0 = child ? 1.2 : 0, vD = child ? 2.0 : 2.6, b0 = v0 + vD - 0.4;
+  const tb = (i) => b0 + 1.1 + (i % 2) * 0.35 + (i >> 1) * 0.1;
+  return { v0, vD, c0: child ? 1.15 : 0, cD: 2.4, b0, tb, open: tb(n - 1) + 1.3, dur: tb(n - 1) + 2.4 };
+};
+function camera() {
+  const R = D.nodes[0]; if (!R) return { x: 0, y: 0, d: 0 };
+  let c = { x: R.x, y: R.y, d: R.d - 1 };
+  for (const N of D.nodes) { if (!N.parent) continue; const T = timeline(N), t = sig(N.age, T.c0, T.cD); c = { x: lerp(c.x, N.x, t), y: lerp(c.y, N.y, t), d: lerp(c.d, N.d - 1, t) }; }
+  return c;
+}
+function proj(x, y, d, cam = camera()) { const { w, h } = geom(), dist = Math.max(0.2, d - cam.d), k = K0() / dist; return { x: w * 0.5 + (x - cam.x) * k, y: h * 0.45 + (y - cam.y) * k, k, dist }; }
+const zOf = (dist) => clamp(0.965 - 0.15 * (dist - 1), 0.45, 0.975);
+const place = (N) => { const p = proj(N.x, N.y, N.d); p.z = zOf(p.dist); return p; };
+const rootBase = (R) => ({ x: R.x - 1.3, y: R.y + 2.3, d: R.d });
+/** the air: the whole plant bends about where the vine comes up, more the farther along it */
+function sway() { const R = D.nodes[0]; if (!R) return null; const b = rootBase(R), B = proj(b.x, b.y, b.d), C0 = proj(R.x, R.y, R.d), L = Math.hypot(C0.x - B.x, C0.y - B.y) || 1; return bone('stem', 0.05, B.x, B.y, (s, x, y) => clamp(Math.hypot(x - B.x, y - B.y) / L)); }
+const petalCol = (N, i) => { const d = N.def.kids[i]; if (d.col) return hex(d.col); const pc = N.parentCol, n = N.def.kids.length; return mix(hueRot(pc, (i - (n - 1) / 2) * 18), [255, 255, 255], 0.08 + 0.05 * (i % 2)); };
+const inkOf = (col) => mix(sat(col, 0.8), [16, 12, 26], 0.84);
+const rgbS = (c) => `rgb(${c.map((v) => Math.round(v)).join(',')})`;
+const wOf = (t, fs) => t.length * fs * 0.45; // EB Garamond italic is narrow
+/** how a flower has drawn back for its open child: its petals close a little, its name goes out from the centre to the arc */
+const recOf = (N) => (N.child ? sig(N.child.age, 0.3, 1.8) : 0);
 
-/** a petal: from the centre outward; grows base first, opens base first, its tip uncurls last, and it swings to its place on a spring.
- *  When its own flower opens it lengthens at its tip into a stalk to the new flower; when a sibling opens it folds back. */
-function petalStroke(E, N, i) {
-  const c = centreOf(N), n = N.def.kids.length, T = timeline(N), a = N.age, tb = T.tb(i), g = sig(a, tb, 1.6), op = sig(a, tb + 0.25, 1.5), sw = spr((a - tb) / 2.2);
+/** a petal: grows base first from under the bud, opens, its tip uncurls last on a spring. Pressed, it closes as petals do at dusk (rising toward
+ *  the centre, so its seen length shortens and its blade narrows), then withdraws into the receptacle: growth in reverse, never another shape. */
+function petalStroke(E, N, i, th) {
+  const T = timeline(N), c = place(N), n = N.def.kids.length, a = N.age, tb = T.tb(i), r = rng(partNo(D.no, N.id + ':petal:' + i), 'look');
+  const size = 0.92 + 0.16 * r(), hue = (r() - 0.5) * 14, cup = (r() - 0.5) * 0.2, turn = (r() - 0.5) * 0.12, rf = 13 + 9 * r(), rp = r() * TAU, cb = (r() - 0.5) * 0.16;
+  const g = sig(a, tb, 1.5), op = sig(a, tb + 0.2, 1.4), un = spr((a - tb - 0.3) / 2.0);
+  if (th) th.word = null;
   if (g <= 0.002) return;
-  const col = petalCol(N, i), base = angOf(n, i), L = c.L, z = c.z + (i % 2) * 0.003 + i * 0.0004, num = partNo(D.no, N.id + ':petal:' + i);
-  const kid = N.child && N.child.idx === i ? N.child : null, gs = kid ? sig(kid.age, 0, 1.1) : 0;
-  let fold = N.fold; if (kid) fold = 0;
-  const other = N.child ? N.child.idx : null, push = other == null || kid ? 0 : Math.sign(Math.sin(base - angOf(n, other))) || 1;
-  const ang = base + (1 - sw) * 0.9 * (i % 2 ? -1 : 1) + push * 0.32 * fold;
-  const len = L * (0.12 + 0.88 * g) * (1 - 0.42 * fold), r0 = L * 0.06, x0 = c.x + Math.cos(ang) * r0, y0 = c.y + Math.sin(ang) * r0;
-  const curl = (1 - op) * 2.2 * (i % 2 ? 1 : -1), air = [sway(), null];
-  let P = spine(x0, y0, len, 24, (s) => ang + curl * Math.pow(s, 2.4));
-  const pw = (s) => L * 0.37 * PF.petalRound(s) * clamp(op * 1.8 - s * 0.8, 0.07, 1) * (1 - 0.28 * fold);
-  let hw = pw, pc = col;
-  if (gs > 0.001) {
-    // the stalk: laid at the growing end, from this petal's tip toward the new flower
-    const k = centreOf(kid), tip = P[P.length - 1], tx = tip.x + (k.x - tip.x) * gs, ty = tip.y + (k.y - tip.y) * gs, cx = c.x + Math.cos(ang) * L * 0.9, cy = c.y + Math.sin(ang) * L * 0.9;
-    P = ptsP(Ink.quadPts(x0, y0, cx, cy, tx, ty, 16));
-    const sw2 = geom().m * 0.007; hw = (s) => pw(s) * (1 - gs) + (sw2 * (1 - 0.35 * s)) * gs; pc = mix(col, C.vine, gs * 0.65);
-    if (gs < 0.98) bead(E, tx, ty, sw2 * 1.2, z, C.vine, 1 - gs, air);
-  }
-  stroke(E, { P, hw, col: pc, T: mix([1, 0.95, 0.8], [0.9, 1, 0.7], gs), through: 0.92, minLit: 1.15, z, air, fl: [num, 0.05, 0.9] });
-  const q = at(P, 0.66); E.anchor('label', q.x, q.y);
-}
-function calyxStroke(E, N) {
-  const c = centreOf(N), T = timeline(N), bud = sig(N.age, T.sd - 0.35, 1.0), open = sig(N.age, T.sd + 0.1, 1.6); if (bud < 0.01) return;
-  const air = [sway(), null];
-  for (let k = 0; k < 5; k++) { const a = -PI / 2 + (k + 0.5) * TAU / 5, sl = c.L * (0.16 + 0.14 * open) * bud; stroke(E, { P: spine(c.x, c.y, sl, 6, () => a), hw: (s) => sl * 0.24 * PF.sepal(s), col: C.coty, T: TR.leaf, through: 0.5, z: c.z - 0.006, air }); }
-}
-function centreStroke(E, N) {
-  const c = centreOf(N), T = timeline(N), bud = sig(N.age, T.sd - 0.35, 1.0), open = sig(N.age, T.sd + 0.3, 1.8); if (bud < 0.01) return;
-  const air = [sway(), null], first = petalCol(N, 0);
-  // the bud: swells and colours, then sinks into the flower's centre as the petals open
-  const rb = c.L * 0.15 * bud * (1 - 0.45 * open);
-  dot(E, c.x, c.y, rb, rb, -PI / 2, { col: mix(mix(C.coty, first, sig(N.age, T.sd - 0.1, 0.8)), C.centre, open), z: c.z + 0.01, air, through: 0.4 });
-  if (open > 0.05) for (let k = 0; k < 12; k++) { const t = k / 12 * TAU, rr = rb * 1.15; dot(E, c.x + Math.cos(t) * rr, c.y + Math.sin(t) * rr, Math.max(0.7, c.L * 0.014), Math.max(0.7, c.L * 0.014), 0, { col: C.anther, z: c.z + 0.011, air, rim: 2, alpha: open }); }
-  E.anchor('title', c.x, c.y);
-}
-/** the vine: laid at its tip from the corner to the first flower, with leaves that swing out as the tip passes, and a tendril */
-function vineStroke(E, N) {
-  const { m } = geom(), b = vineBase(), c = centreOf(N), age = N.age, g = sig(age, 0, 2.6);
-  if (g < 0.003) return;
-  const c1 = { x: b.x + (c.x - b.x) * 0.15, y: b.y - (b.y - c.y) * 0.95 }, c2 = { x: b.x + (c.x - b.x) * 0.72, y: c.y + (b.y - c.y) * 0.55 };
-  const full = []; for (let i = 0; i <= 48; i++) { const t = i / 48, u = 1 - t; full.push(u * u * u * b.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * c.x, u * u * u * b.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * c.y); }
-  const cut = Math.max(2, Math.round(48 * g)), P = ptsP(full.slice(0, 2 * cut + 2)), L = Math.hypot(c.x - b.x, c.y - b.y);
-  const air = [bone('stem', 0.07, b.x, b.y, (s, x, y) => clamp(Math.hypot(x - b.x, y - b.y) / L)), null], z = c.z - 0.03;
-  const w0 = m * 0.012 * c.s ** 0.3;
-  stroke(E, { P, hw: (s) => w0 * (1 - 0.6 * s * g) + 0.6, col: C.vine, T: TR.young, through: 0.4, z, air, bark: 0.05, seed: 0.61 });
-  const full0 = ptsP(full);
-  [[0.3, 1, 'a'], [0.48, -1, 'b'], [0.66, 1, 'c'], [0.8, -1, 'd']].forEach(([f, sd, id]) => {
-    if (g < f + 0.02) return;
-    const q = at(full0, f), tl = 2.6 * f, n = partNo(D.no, 'vine:leaf:' + id);
-    leaf(E, q.x, q.y, q.a + sd * (0.2 + 0.9 * spr((age - tl) / 2)), { len: m * 0.11 * (0.25 + 0.75 * sig(age, tl, 2.4)) * (0.7 + 0.3 * c.s), shape: 'oval', open: sig(age, tl + 0.1, 2), mature: sig(age, tl + 0.6, 3), z: z + sd * 0.002, droop: 0.3, pet: m * 0.012, petW: 1, n, parent: air[0], fl: [n, 0.3, 0.6], flipAir: true });
+  const kid = N.child && N.child.idx === i ? N.child : null, ka = kid ? kid.age : 0;
+  const close = kid ? 1 - (1 - clamp(ka / 1.0)) ** 2 : 0, wd = kid ? sig(ka, 0.55, 1.1) : 0, fold = N.child && !kid ? recOf(N) : 0;
+  const L = c.k * size, base = angOf(N, i) + turn + (kid ? 0 : fold * 0.1 * (i % 2 ? 1 : -1)), sd = i % 2 ? 1 : -1;
+  const len = L * (0.12 + 0.88 * g) * (1 - 0.5 * close) * (1 - 0.96 * wd) * (1 - 0.18 * fold);
+  if (len < 0.6) return; // withdrawn under the stamens
+  const r0 = L * 0.05, x0 = c.x + Math.cos(base) * r0, y0 = c.y + Math.sin(base) * r0, air = [sway(), null], num = partNo(D.no, N.id + ':petal:' + i);
+  const P = spine(x0, y0, len, 22, (s) => base + (sd * ((1 - un) * 0.9 + close * 0.5 + fold * 0.2) + cb) * Math.pow(s, 2.2));
+  const W = L * 0.37 * clamp(op * 1.7, 0.1, 1) * (1 - 0.5 * close) * (1 - 0.15 * fold), pf = PF.petalRound;
+  const hwL = (s) => W * pf(s) * (1 + cup) * (1 + 0.05 * Math.sin(s * rf + rp) * smooth(0.45, 1, s));
+  const hwR = (s) => W * pf(s) * (1 - cup) * (1 + 0.05 * Math.sin(s * rf + rp + 2.1) * smooth(0.45, 1, s));
+  const col = hueRot(petalCol(N, i), hue), rec = recOf(N), pale = mix(col, [255, 255, 255], 0.58), throat = mix(col, [255, 244, 212], 0.62), deep = mix(sat(mul(col, 0.9), 0.4), pale, rec * 0.7);
+  const colAt = (s) => (s < 0.3 ? mix(throat, pale, smooth(0.05, 0.3, s)) : s < 0.74 ? pale : mix(pale, deep, smooth(0.74, 1, s)));
+  const z = c.z + (i % 2) * 0.002 + i * 0.0003;
+  stroke(E, { P, hwL, hwR, col: pale, colAt, T: mix([1, 0.94, 0.82], col.map((v) => v / 255), 0.5), through: 0.9, minLit: 1.1, alpha: 0.92, z, air, fl: [num, 0.05, 0.9], veins: op > 0.35 && L > 28 ? 'petal' : null, nv: 9, veinW: 0.6 });
+  // where the petal is, for a focus ring that follows its outline
+  for (let k = 0; k < 7; k++) { const s = 0.08 + k * 0.145, q = at(P, s), nx = -Math.sin(q.a), ny = Math.cos(q.a); E.anchor('oL' + k, q.x + nx * hwL(s), q.y + ny * hwL(s)); E.anchor('oR' + k, q.x - nx * hwR(s), q.y - ny * hwR(s)); }
+  E.anchor('tip', P[P.length - 1].x, P[P.length - 1].y);
+  // its word, set along the petal (or across it, if the petal stands upright), written on the paler middle of the blade
+  const lab = N.def.kids[i].label, q = at(P, 0.58), along = Math.abs(Math.cos(q.a)) >= 0.5, avail = along ? len * 0.62 : (hwL(0.58) + hwR(0.58)) * 0.84;
+  let fs = clamp(L * 0.135, 13, 19), lines = [lab];
+  if (wOf(lab, fs) > avail) { const sp = [...lab.matchAll(/ /g)].map((m) => m.index); if (sp.length) { const mid = sp.reduce((b, x) => (Math.abs(x - lab.length / 2) < Math.abs(b - lab.length / 2) ? x : b)); lines = [lab.slice(0, mid), lab.slice(mid + 1)]; } }
+  fs = Math.max(11, Math.min(fs, avail / Math.max(...lines.map((t) => wOf(t, 1)))));
+  lines.forEach((t, li) => {
+    const up = along ? (Math.cos(q.a) >= 0 ? 1 : -1) : (-Math.sin(q.a) > 0 ? -1 : 1), off = up * (li - (lines.length - 1) / 2) * fs * 1.08, half = wOf(t, fs) * 0.55 + fs;
+    let pts;
+    if (along) { const s0 = clamp(0.58 - half / len, 0.12, 0.6), s1 = clamp(0.58 + half / len, 0.56, 0.97); pts = [s0, 0.58, s1].map((s) => { const p = at(P, s); return { x: p.x - Math.sin(p.a) * off, y: p.y + Math.cos(p.a) * off }; }); }
+    else { const sc = clamp(0.58 + off / len, 0.3, 0.85), p = at(P, sc), nx = -Math.sin(p.a), ny = Math.cos(p.a), hw = Math.min((hwL(sc) + hwR(sc)) * 0.46, half), bow = hw * 0.14; pts = [{ x: p.x + nx * hw + Math.cos(p.a) * bow, y: p.y + ny * hw + Math.sin(p.a) * bow }, { x: p.x, y: p.y }, { x: p.x - nx * hw + Math.cos(p.a) * bow, y: p.y - ny * hw + Math.sin(p.a) * bow }]; }
+    pts.forEach((p, j) => E.anchor('w' + li + 'abc'[j], p.x, p.y));
   });
-  if (g > 0.6) { const q = at(full0, 0.56), tg = sig(age, 1.8, 2), side = -1; const TP = spine(q.x, q.y, m * 0.16 * tg * c.s ** 0.5, 24, (s) => q.a + side * (0.6 + 9 * Math.pow(s, 1.6) * tg)); stroke(E, { P: TP, hw: (s) => 1.1 * (1 - 0.6 * s) + 0.3, col: mix(C.vine, C.young, 0.3), T: TR.young, through: 0.5, z, air }); }
-  if (g < 0.995) { const tp = P[P.length - 1]; bead(E, tp.x, tp.y, w0 * 0.9, z, C.vine, 1 - g, air); }
+  E.anchor('lc', q.x, q.y);
+  if (th) th.word = { lines, fs, col: inkOf(col), op: clamp((op - 0.72) / 0.28) * (1 - close) * (1 - fold) };
+}
+/** under the petals: the receptacle, and the sepals once they have parted, laid back between the petals */
+function calyxStroke(E, N) {
+  const c = place(N), T = timeline(N), L = c.k, bud = sig(N.age, T.b0, 1.0), part = sig(N.age, T.b0 + 0.8, 1.0); if (bud < 0.01) return;
+  const air = [sway(), null], z = c.z - 0.004, rec = recOf(N);
+  dot(E, c.x, c.y, L * 0.13 * bud, L * 0.13 * bud, 0, { col: mul(C.coty, 0.85), z, air, through: 0.3 });
+  if (part > 0.5) for (let k = 0; k < 5; k++) { const a = -PI / 2 + (k + 0.5) * TAU / 5, sl = L * 0.46 * (part - 0.5) * 2 * (1 - 0.25 * rec); stroke(E, { P: spine(c.x + Math.cos(a) * L * 0.06, c.y + Math.sin(a) * L * 0.06, sl, 8, (s) => a + 0.12 * s), hw: (s) => sl * 0.24 * PF.sepal(s) + 0.3, col: C.coty, T: TR.leaf, through: 0.55, z, air, fl: [partNo(D.no, N.id + ':sepal:' + k), 0.03, 0.8] }); }
+}
+/** the flower's centre: the bud (sepals closed over it, then parting), then a pale disc ringed with stamens whose anthers catch the light; and the flower's own name,
+ *  at the centre while it is the open flower, out on an arc across its upper petals as it draws back, beside it when it is too small to hold the words */
+function centreStroke(E, N, th) {
+  const c = place(N), T = timeline(N), L = c.k, a = N.age, bud = sig(a, T.b0, 1.0), part = sig(a, T.b0 + 0.8, 1.0), open = sig(a, T.tb(0) + 0.2, 1.6), rec = recOf(N);
+  if (th) th.word = null;
+  if (bud < 0.01) return;
+  const air = [sway(), null], z = c.z + 0.006, first = petalCol(N, 0), txt = N.def.label, fsC = clamp(L * 0.105, 12, 17), twC = wOf(txt, fsC);
+  const rb = L * 0.2 * bud * (1 - 0.75 * open);
+  if (rb > 0.4) dot(E, c.x, c.y, rb, rb * 0.92, -PI / 2, { col: mix(C.coty, mix(first, [255, 255, 255], 0.2), sig(a, T.b0 + 0.4, 0.8)), z, air, through: 0.5, rim: 1.2 });
+  if (part < 0.5 && rb > 0.4) for (let k = 0; k < 5; k++) { const an = -PI / 2 + (k + 0.5) * TAU / 5, cl = rb * 0.95 * (1 - part * 2); if (cl > 0.4) stroke(E, { P: spine(c.x + Math.cos(an) * rb, c.y + Math.sin(an) * rb, cl, 5, () => an + PI), hw: (s) => rb * 0.55 * Math.pow(1 - s, 0.9) * Math.min(1, s * 6 + 0.3), col: C.coty, T: TR.leaf, through: 0.4, z: z + 0.001, air }); }
+  if (open > 0.02) {
+    const rd = lerp(Math.max(L * 0.22, twC * 0.56), L * 0.2, rec) * open, sr = rng(partNo(D.no, N.id + ':stamens'), 'st');
+    dot(E, c.x, c.y, rd, rd * 0.96, 0, { col: [240, 233, 190], z, air, through: 0.6, minLit: 1.1, rim: 0.6 });
+    for (let k = 0; k < 32; k++) {
+      const t = k / 32 * TAU + (sr() - 0.5) * 0.16, fl = L * (0.13 + 0.1 * sr()) * open, x0 = c.x + Math.cos(t) * rd * 0.92, y0 = c.y + Math.sin(t) * rd * 0.92, bend = (sr() - 0.5) * 0.5;
+      const P = spine(x0, y0, fl, 5, (s) => t + bend * s), tp = P[P.length - 1], ra = Math.max(0.7, L * 0.016);
+      stroke(E, { P, hw: () => Math.max(0.35, L * 0.0035), line: true, col: [226, 220, 170], T: [1, 0.95, 0.7], through: 0.8, rim: 1.5, z: z + 0.001, air });
+      dot(E, tp.x, tp.y, ra, ra * 0.8, t, { col: C.anther, z: z + 0.002, air, rim: 2, through: 0.5 });
+      if (k % 3 === 0) glow(E, tp.x, tp.y, ra * 4, 0.12, { z: z + 0.002, air });
+    }
+    for (let k = 0; k < 3; k++) { const t = -PI / 2 + k * TAU / 3, rr = L * 0.02; dot(E, c.x + Math.cos(t) * rr * 1.3, c.y + Math.sin(t) * rr * 1.3, rr, rr, t, { col: mix(C.young, [255, 255, 255], 0.45), z: z + 0.002, air, alpha: 0.6 }); }
+  }
+  // the name: one line whose path moves from the centre to the arc (and beside), never two copies
+  const Ra = 0.8 * L * (1 - 0.12 * rec), fsA = clamp(Ra * 0.16, 12, 16), twA = wOf(txt, fsA), th0 = clamp(twA * 0.62 / Ra, 0.3, 1.2);
+  const ctr = [{ x: c.x - twC * 0.56 - 2, y: c.y + 1 }, { x: c.x, y: c.y + twC * 0.05 }, { x: c.x + twC * 0.56 + 2, y: c.y + 1 }];
+  const arc = [-th0, 0, th0].map((d) => ({ x: c.x + Math.cos(-PI / 2 + d) * Ra, y: c.y + Math.sin(-PI / 2 + d) * Ra }));
+  const bes = Math.max(smooth(1, 1.3, wOf(txt, 12) * 1.15 / (1.9 * Ra)), smooth(56, 42, Ra)), { w } = geom(), tw12 = wOf(txt, 12) * 1.1, gap = Ra * 0.95 + 6, fitsAt = (sd) => (sd > 0 ? c.x + gap + tw12 < w - 6 : c.x - gap - tw12 > 6);
+  // beside it, on the side away from where its vine went on if that fits in the frame, else the other side, else just below it
+  let side = N.child ? (Math.cos(angOf(N, N.child.idx)) > 0 ? -1 : 1) : c.x < w * 0.5 ? 1 : -1; if (!fitsAt(side)) side = fitsAt(-side) ? -side : 0;
+  const x0 = side ? c.x + side * gap : c.x - tw12 / 2, yb = side ? c.y - 0.2 * Ra : c.y + Ra * 0.95 + 10;
+  const bside = side >= 0 ? [{ x: x0, y: yb }, { x: x0 + tw12 / 2, y: yb + 2 }, { x: x0 + tw12, y: yb }] : [{ x: x0 - tw12, y: yb }, { x: x0 - tw12 / 2, y: yb + 2 }, { x: x0, y: yb }];
+  const pts = ctr.map((p, j) => lerpP(lerpP(p, arc[j], rec), bside[j], bes * rec));
+  pts.forEach((p, j) => E.anchor('n' + 'abc'[j], p.x, p.y));
+  if (th) th.word = { lines: [txt], fs: lerp(fsC, lerp(fsA, 12, bes), rec), col: mix([62, 54, 22], inkOf(first), rec), op: open, halo: bes * rec };
+}
+/** the vine: laid at its growing end along a path fixed in the world (it never stretches or slides), with leaves at its nodes that open after the tip has passed,
+ *  and a tendril that reaches, then coils. The first comes up from below the frame; each later one shoots from the place on its parent's receptacle where a petal withdrew. */
+function vineStroke(E, N) {
+  const T = timeline(N), age = N.age, g = sig(age, T.v0, T.vD); if (g < 0.003) return;
+  let S, C1, C2; const Ew = { x: N.x, y: N.y, d: N.d };
+  if (!N.parent) { S = rootBase(N); C1 = { x: S.x + 0.15, y: S.y - 1.4, d: S.d }; C2 = { x: Ew.x - 0.95, y: Ew.y + 0.75, d: Ew.d }; }
+  else { const Pn = N.parent, a = angOf(Pn, N.idx), dx = Math.cos(a), dy = Math.sin(a); S = { x: Pn.x + dx * 0.04, y: Pn.y + dy * 0.04, d: Pn.d }; C1 = { x: S.x + dx * 0.85, y: S.y + dy * 0.85, d: Pn.d - 0.25 }; C2 = { x: Ew.x - N.sx * 0.25, y: Ew.y + 0.85, d: Ew.d + 0.3 }; }
+  const cam = camera(), M = 64, W3 = [], Q = []; let acc = 0;
+  for (let i = 0; i <= M; i++) { const t = i / M, u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t], p = ['x', 'y', 'd'].reduce((o, k) => ((o[k] = b[0] * S[k] + b[1] * C1[k] + b[2] * C2[k] + b[3] * Ew[k]), o), {}); if (i) acc += Math.hypot(p.x - W3[i - 1].x, p.y - W3[i - 1].y, p.d - W3[i - 1].d); p.l = acc; W3.push(p); Q.push(proj(p.x, p.y, p.d, cam)); }
+  const total = acc, upto = g * total; let cut = W3.findIndex((p) => p.l >= upto); if (cut < 0) cut = M; cut = Math.max(1, cut);
+  const flat = []; for (let i = 0; i <= cut; i++) flat.push(Q[i].x, Q[i].y);
+  const P = ptsP(flat), n = P.length - 1, z = place(N).z - 0.02, air = [sway(), null], growing = g < 0.995;
+  const ww = (i) => Q[i].k * 0.042 * (1 - 0.4 * W3[i].l / total) * (growing ? 0.55 + 0.45 * clamp((upto - W3[i].l) / (0.12 * total)) : 1);
+  stroke(E, { P, hw: (s) => { const x = s * n, i = Math.min(n - 1, Math.floor(x)); return lerp(ww(i), ww(i + 1), x - i) + 0.4; }, col: C.vine, colAt: (s) => mix(C.vine, C.young, growing ? smooth(0.7, 1, s) * 0.8 : 0), T: TR.young, through: 0.45, z, air, bark: 0.05, seed: 0.61 });
+  if (growing) bead(E, P[n].x, P[n].y, ww(n) * 1.1, z, C.young, 1 - g, air);
+  const idx = (f) => Math.min(M, Math.max(0, W3.findIndex((p) => p.l >= f * total)));
+  const nodes = N.parent ? [[0.42, 1, 'a'], [0.7, -1, 'b']] : [[0.3, 1, 'a'], [0.52, -1, 'b'], [0.74, 1, 'c']];
+  for (const [f, sd, id] of nodes) {
+    if (g < f + 0.02) continue;
+    const j = idx(f), q = Q[j], hd = Math.atan2(Q[Math.min(M, j + 1)].y - Q[Math.max(0, j - 1)].y, Q[Math.min(M, j + 1)].x - Q[Math.max(0, j - 1)].x), tl = tAt(f, T.v0, T.vD), num = partNo(D.no, N.id + ':vine:leaf:' + id);
+    leaf(E, q.x, q.y, hd + sd * (0.25 + 0.85 * spr((age - tl) / 2)), { len: q.k * 0.4 * (0.25 + 0.75 * sig(age, tl, 2.2)), shape: 'oval', open: sig(age, tl + 0.1, 1.8), mature: sig(age, tl + 0.6, 2.6), z: z + sd * 0.002, droop: 0.3, pet: q.k * 0.04, petW: 1, n: num, parent: air[0], fl: [num, 0.3, 0.6], flipAir: true });
+  }
+  const tf = N.parent ? 0.56 : 0.62;
+  if (g > tf + 0.03) {
+    const j = idx(tf), q = Q[j], hd = Math.atan2(Q[j + 1].y - Q[j - 1].y, Q[j + 1].x - Q[j - 1].x), tt = tAt(tf, T.v0, T.vD), reach = sig(age, tt, 1.2), coil = sig(age, tt + 0.8, 1.6), side = N.parent ? -N.sx : -1;
+    const TP = spine(q.x, q.y, q.k * 0.55 * reach, 28, (s) => hd + side * (0.7 + 11 * Math.pow(s, 1.7) * coil));
+    stroke(E, { P: TP, hw: (s) => Math.max(0.5, q.k * 0.007) * (1 - 0.6 * s) + 0.25, col: mix(C.vine, C.young, 0.35), T: TR.young, through: 0.5, z, air });
+  }
 }
 
-// ---------------------------------------------------------------- nodes: a flower open in the stack, its things and its widgets
-function mkPin(cls, html, label) { const w = document.createElement('div'); w.className = 'pin off'; w.innerHTML = html; hudEl.appendChild(w); return w; }
+// ---------------------------------------------------------------- words on ink: real text in the page (SVG textPath), set each frame along paths from the things' anchors
+const SVGNS = 'http://www.w3.org/2000/svg', svgEl = (t, at = {}) => { const e = document.createElementNS(SVGNS, t); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); return e; };
+const wordsSvg = svgEl('svg', { class: 'words', 'aria-hidden': 'true' }); hudEl.insertBefore(wordsSvg, hudEl.firstChild);
+const ringU = svgEl('path', { class: 'ring under' }), ringP = svgEl('path', { class: 'ring' }); wordsSvg.append(ringU, ringP);
+let wordN = 0;
+function mkWord(cls) { const id = 'dw' + ++wordN, p = svgEl('path', { id, fill: 'none' }), t = svgEl('text', { class: cls, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }), tp = svgEl('textPath', { href: '#' + id, startOffset: '50%' }); t.appendChild(tp); wordsSvg.append(p, t); return { p, t, tp, s: {} }; }
+function setWord(W, a, b, c, fs, txt, col, op, halo = 0) {
+  if (a.x > c.x) [a, c] = [c, a];
+  const cx = 2 * b.x - (a.x + c.x) / 2, cy = 2 * b.y - (a.y + c.y) / 2, d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`;
+  const set = (k, v, f) => { if (W.s[k] !== v) { W.s[k] = v; f(v); } };
+  set('d', d, (v) => W.p.setAttribute('d', v)); set('txt', txt, (v) => (W.tp.textContent = v)); set('fs', fs.toFixed(1), (v) => W.t.setAttribute('font-size', v));
+  set('col', col, (v) => W.t.setAttribute('fill', v)); set('halo', halo.toFixed(2), (v) => { if (+v > 0.01) { W.t.setAttribute('stroke', `rgba(246,242,230,${(0.85 * v).toFixed(2)})`); W.t.setAttribute('stroke-width', '4'); W.t.setAttribute('stroke-linejoin', 'round'); W.t.setAttribute('paint-order', 'stroke'); } else W.t.removeAttribute('stroke'); }); set('op', op.toFixed(2), (v) => (W.t.style.opacity = v));
+}
+const hideWord = (W) => { if (W.s.op !== '0') { W.s.op = '0'; W.t.style.opacity = 0; } };
+let focusTh = null;
+DV.onPin = () => {
+  for (const N of D.nodes) {
+    N.petals.forEach((th, i) => { const wd = th.word, A = wd && wd.op > 0.01 ? DV.anchor(th) : null; N.pw[i].forEach((W, li) => { if (!A || li >= wd.lines.length || !A['w' + li + 'a']) return hideWord(W); setWord(W, A['w' + li + 'a'], A['w' + li + 'b'], A['w' + li + 'c'], wd.fs, wd.lines[li], rgbS(wd.col), wd.op); }); });
+    const wd = N.centre.word, A = wd && wd.op > 0.01 ? DV.anchor(N.centre) : null;
+    if (A && A.na) setWord(N.nw, A.na, A.nb, A.nc, wd.fs, wd.lines[0], rgbS(wd.col), wd.op, wd.halo); else hideWord(N.nw);
+  }
+  const A = focusTh && DV.anchor(focusTh);
+  if (A && A.oL0) { const pts = [...[0, 1, 2, 3, 4, 5, 6].map((k) => A['oL' + k]), A.tip, ...[6, 5, 4, 3, 2, 1, 0].map((k) => A['oR' + k])], m = (p, q) => `${((p.x + q.x) / 2).toFixed(1)} ${((p.y + q.y) / 2).toFixed(1)}`; let d = `M${m(pts[pts.length - 1], pts[0])}`; for (let k = 0; k < pts.length; k++) d += `Q${pts[k].x.toFixed(1)} ${pts[k].y.toFixed(1)} ${m(pts[k], pts[(k + 1) % pts.length])}`; ringU.setAttribute('d', d + 'Z'); ringP.setAttribute('d', d + 'Z'); ringU.style.opacity = ringP.style.opacity = 1; }
+  else ringU.style.opacity = ringP.style.opacity = 0;
+};
+
+// ---------------------------------------------------------------- nodes: a flower in the chain, its things and its widgets
+function mkPin(html) { const w = document.createElement('div'); w.className = 'pin'; w.innerHTML = html; hudEl.appendChild(w); return w; }
 function makeNode(def, parent, idx) {
-  const N = { def, parent, idx, id: parent ? parent.id + '/' + idx : 'root', age: 0, dir: 1, k: 0, fold: 0, child: null, things: [], pins: [], petals: [] };
+  const N = { def, parent, idx, id: parent ? parent.id + '/' + idx : 'root', age: 0, dir: 1, child: null, things: [], petals: [], pw: [], btns: [] };
+  if (!parent) Object.assign(N, { x: 0, y: 0, d: 1 });
+  else { const a = angOf(parent, idx), dx = Math.cos(a), dy = Math.sin(a), sx = dx > 0.2 ? 1 : dx < -0.2 ? -1 : idx % 2 ? 1 : -1; Object.assign(N, { sx, x: parent.x + sx * 1.15 + dx * 0.35, y: parent.y - 2.05 + dy * 0.3, d: parent.d - 1.2 }); N.rot = Math.atan2(parent.y - N.y, parent.x - N.x); }
   N.parentCol = parent ? petalCol(parent, idx) : null;
-  const add = (depth, build) => { const th = DV.add({ depth, build: (E) => build(E, N) }); N.things.push(th); return th; };
-  if (!parent) N.vine = add(0.9, vineStroke);
-  N.calyx = add(0.94, calyxStroke);
+  const add = (depth, f) => { const th = DV.add({ depth, build: (E, w, h, t) => f(E, N, t) }); N.things.push(th); return th; };
+  N.vine = add(0.9, vineStroke); N.calyx = add(0.93, calyxStroke);
   def.kids.forEach((kd, i) => {
-    const th = add(0.95 + (i % 2) * 0.003 + i * 0.0004, (E) => petalStroke(E, N, i)); th.petal = { N, i }; N.petals.push(th);
-    const w = mkPin('', `<button type="button" class="plabel">${kd.label}${kd.kids ? '<span class="more" aria-hidden="true"> ›</span>' : ''}</button>`);
-    const btn = w.firstChild; btn.setAttribute('aria-label', kd.label + (kd.kids ? `, opens ${kd.kids.length} more` : ''));
-    btn.addEventListener('click', () => press(N, i)); btn.addEventListener('focus', () => hover(th)); btn.addEventListener('blur', () => hover(null));
+    const th = add(0.95, (E, N2, t) => petalStroke(E, N2, i, t)); th.hit = true; th.petal = { N, i }; N.petals.push(th); N.pw.push([mkWord('pw'), mkWord('pw')]);
+    const w = mkPin(`<button type="button" class="pbtn" tabindex="-1">${kd.label}</button>`), btn = w.firstChild;
+    btn.setAttribute('aria-label', kd.label + (kd.kids ? `, opens ${kd.kids.length} more` : ''));
+    btn.addEventListener('click', () => press(N, i)); btn.addEventListener('focus', () => { focusTh = th; hover(th); DV.draw(); }); btn.addEventListener('blur', () => { focusTh = null; hover(null); DV.draw(); });
     btn.addEventListener('pointerenter', () => hover(th)); btn.addEventListener('pointerleave', () => hover(null));
-    DV.pin(w, th, 'label'); N.pins.push({ w, th, i, btn });
+    DV.pin(w, th, 'lc'); N.btns.push({ w, th, i, btn });
   });
-  N.centre = add(0.97, centreStroke);
-  const tw = mkPin('', `<div class="ptitle">${def.label}</div>`); DV.pin(tw, N.centre, 'title'); N.title = tw;
+  N.centre = add(0.97, centreStroke); N.nw = mkWord('name');
+  N.nameW = mkPin(`<button type="button" class="nbtn" tabindex="-1">Back to ${def.label}</button>`); N.nameBtn = N.nameW.firstChild;
+  N.nameBtn.addEventListener('click', () => goTo(N)); DV.pin(N.nameW, N.centre, 'nb');
   D.nodes.push(N); return N;
 }
-function dropNode(N) { for (const th of N.things) DV.remove(th); for (const p of N.pins) p.w.remove(); N.title.remove(); D.nodes = D.nodes.filter((x) => x !== N); }
+function dropNode(N) { for (const th of N.things) DV.remove(th); for (const p of N.btns) p.w.remove(); N.nameW.remove(); for (const W of [...N.pw.flat(), N.nw]) { W.p.remove(); W.t.remove(); } D.nodes = D.nodes.filter((x) => x !== N); }
 const top = () => D.nodes[D.nodes.length - 1];
+const ready = (N) => N === top() && N.dir > 0 && !N.child && N.age >= timeline(N).open;
 let hot = null;
-function hover(th) { if (hot === th) return; if (hot) DV.change(hot, { hover: 0 }); hot = th && th.petal && th.petal.N === top() && th.petal.N.age >= timeline(th.petal.N).dur - 0.6 ? th : null; if (hot) DV.change(hot, { hover: 1 }); for (const p of top() ? top().pins : []) p.btn.classList.toggle('hot', p.th === hot); }
+function hover(th) { if (hot === th) return; if (hot) DV.change(hot, { hover: 0 }); hot = th && th.petal && ready(th.petal.N) ? th : null; if (hot) DV.change(hot, { hover: 1 }); }
 function crossFade() {
   if (!PAGE.reduced) return;
   const old = hudEl.parentNode.querySelector('.snap'); if (old) old.remove();
   const c = document.createElement('canvas'), src = DV.cv; c.width = src.width; c.height = src.height; c.className = 'snap'; c.getContext('2d').drawImage(src, 0, 0);
-  hudEl.parentNode.insertBefore(c, hudEl); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = '0'; setTimeout(() => c.remove(), 320); }));
+  hudEl.parentNode.insertBefore(c, hudEl); wordsSvg.style.opacity = 0; requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = '0'; wordsSvg.style.opacity = 1; setTimeout(() => c.remove(), 320); }));
 }
 function press(N, i) {
-  if (N !== top() || N.age < timeline(N).dur - 0.6) return;
+  if (!ready(N)) return;
   const def = N.def.kids[i];
   DV.change(N.petals[i], { press: 1 }); setTimeout(() => DV.change(N.petals[i], { press: 0 }), 160);
   if (!def.kids) { statusEl.textContent = `Chosen: ${def.label}. In the app this would begin; here nothing starts.`; return; }
   crossFade();
   const K = makeNode(def, N, i); N.child = K;
-  D.nodes.forEach((x, j) => { x.kWant = D.nodes.length - 1 - j; });
-  if (PAGE.reduced) settle();
-  statusEl.textContent = `${def.label} opened: ${def.kids.length} choices. Back, or Escape, returns.`;
-  hover(null); syncBack(); DV.draw();
-  setTimeout(() => { const b = K.pins[0] && K.pins[0].btn; if (b && document.activeElement && hudEl.contains(document.activeElement)) b.focus(); }, PAGE.reduced ? 50 : 2600);
+  if (PAGE.reduced) settle(); else step(0, true);
+  statusEl.textContent = `${def.label} opened: ${def.kids.length} choices. Back, Escape, or a flower's name returns.`;
+  hover(null); syncTabs(); DV.draw();
+  setTimeout(() => { const b = K.btns[0] && K.btns[0].btn; if (b && document.activeElement && hudEl.contains(document.activeElement)) b.focus(); }, PAGE.reduced ? 50 : timeline(K).open * 1000);
 }
-function back() {
-  const N = top(); if (!N || !N.parent || N.dir < 0) return;
-  crossFade(); N.dir = -1; hover(null);
-  N.parent.kWant = 0; D.nodes.forEach((x, j) => { if (x !== N && x !== N.parent) x.kWant = D.nodes.length - 2 - j; });
+/** back to a flower in the chain: everything after it grows back the way it came (the flower closes into its bud, the vine withdraws, the petal unfurls again) */
+function goTo(N) {
+  const k = D.nodes.indexOf(N); if (k < 0 || N === top()) return;
+  crossFade(); hover(null);
+  for (const x of D.nodes.slice(k + 1)) x.dir = -1;
   if (PAGE.reduced) settle();
-  statusEl.textContent = `Back to ${N.parent.def.label}.`; syncBack(); DV.draw();
+  statusEl.textContent = `Back to ${N.def.label}.`; syncTabs(); DV.draw();
 }
-function settle() { for (const N of [...D.nodes]) { N.age = N.dir > 0 ? timeline(N).dur : 0; N.k = N.kWant ?? N.k; N.fold = N.child && N.child.dir > 0 ? 1 : 0; } step(0, true); }
+function back() { const N = top(); if (N && N.parent && N.dir > 0) goTo(N.parent); }
+function settle() { for (const N of [...D.nodes]) N.age = N.dir > 0 ? timeline(N).dur : 0; step(0, true); }
 const backBtn = document.createElement('button'); backBtn.type = 'button'; backBtn.className = 'btn backbtn'; backBtn.textContent = '‹ Back'; backBtn.hidden = true; backBtn.style.background = 'var(--bg)';
 backBtn.addEventListener('click', back); hudEl.appendChild(backBtn);
-function syncBack() { const N = top(); backBtn.hidden = !(N && N.parent && N.dir > 0); }
+/** Tab reaches the open flower's petals, and the names of the flowers before it (each a way back) */
+function syncTabs() {
+  const T = top(); backBtn.hidden = !(T && T.parent && T.dir > 0);
+  for (const N of D.nodes) { const live = ready(N); N.btns.forEach((p) => { p.btn.tabIndex = live ? 0 : -1; p.w.classList.toggle('off', !live); }); const anc = N !== T && N.child && N.dir > 0; N.nameBtn.tabIndex = anc ? 0 : -1; N.nameW.classList.toggle('off', !anc); }
+}
 document.getElementById('vDemo').addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!cardW.classList.contains('closed')) toggleCard(false); else back(); } });
 
 // the sun: a far thing that answers a press, with a note anchored at its depth
-const sunW = mkPin('', '<button type="button" class="sunbtn" aria-label="The sun. Press for a note; arrow keys move it."></button>'); sunW.classList.remove('off'); sunW.querySelector('button').style.pointerEvents = 'none';
+const sunW = mkPin('<button type="button" class="sunbtn" aria-label="The sun. Press for a note; arrow keys move it."></button>'); sunW.querySelector('button').style.pointerEvents = 'none';
 const cardW = document.createElement('div'); cardW.className = 'pin cardw closed'; cardW.innerHTML = '<div class="card" role="dialog" aria-label="A note from the sun"><p>The sun is far behind everything, at depth 0. This note follows it wherever you drag it.</p><button type="button" class="btn">Close</button></div>';
-hudEl.insertBefore(cardW, hudEl.firstChild);
-const card = cardW.querySelector('.card');
+hudEl.insertBefore(cardW, wordsSvg.nextSibling);
+const card = cardW.querySelector('.card'); cardW.inert = true; // a closed note is out of the Tab order
 function toggleCard(open = cardW.classList.contains('closed')) {
-  cardW.classList.toggle('closed', !open); const L = DV.lightS.sun, right = L.u > 0.55, below = L.v < 0.45;
+  cardW.classList.toggle('closed', !open); cardW.inert = !open; const L = DV.lightS.sun, right = L.u > 0.55, below = L.v < 0.45;
   card.style.position = 'absolute'; card.style.left = right ? 'auto' : '16px'; card.style.right = right ? '16px' : 'auto'; card.style.top = below ? '16px' : 'auto'; card.style.bottom = below ? 'auto' : '16px';
   card.style.transformOrigin = `${right ? '100%' : '0'} ${below ? '0' : '100%'}`;
   if (open) { card.querySelector('button').focus({ preventScroll: true }); statusEl.textContent = 'A note opened from the sun.'; } else sunW.querySelector('button').focus({ preventScroll: true });
@@ -1639,6 +1776,8 @@ card.querySelector('button').addEventListener('click', () => toggleCard(false));
 sunW.querySelector('button').addEventListener('click', () => toggleCard());
 sunW.querySelector('button').addEventListener('keydown', (e) => { const d = { ArrowLeft: [-0.03, 0], ArrowRight: [0.03, 0], ArrowUp: [0, -0.03], ArrowDown: [0, 0.03] }[e.key]; if (!d) return; e.preventDefault(); const s = DV.lightS.sun; DV.light({ sun: { u: clamp(s.u + d[0], 0.03, 0.97), v: clamp(s.v + d[1], 0.05, 0.75) } }); });
 DV.pin(sunW, DV.sun, 'centre'); DV.pin(cardW, DV.sun, 'centre');
+// with the sun behind you there is no sun in the sky to press
+vDemo.onSunSide = (ahead) => { DV.sun.hit = ahead; sunW.classList.toggle('off', !ahead); if (!ahead) { cardW.classList.add('closed'); cardW.inert = true; } };
 
 // the pointer: hit testing on the real shapes, front to back, any depth
 {
@@ -1647,38 +1786,36 @@ DV.pin(sunW, DV.sun, 'centre'); DV.pin(cardW, DV.sun, 'centre');
   cv.addEventListener('pointermove', (e) => {
     const [x, y] = xy(e);
     if (drag) { drag.moved = drag.moved || Math.hypot(x - drag.x, y - drag.y) > 5; if (drag.moved) DV.light({ sun: { u: clamp(x / DV.w, 0.03, 0.97), v: clamp(y / DV.h, 0.05, 0.75) } }); return; }
-    const t = DV.at(x, y); hover(t && t.petal ? t : null); cv.style.cursor = t === DV.sun ? 'grab' : t && t.petal && t.petal.N === top() ? 'pointer' : 'default';
+    const t = DV.at(x, y); hover(t && t.petal ? t : null); cv.style.cursor = t === DV.sun ? 'grab' : t && t.petal && ready(t.petal.N) ? 'pointer' : 'default';
   });
-  cv.addEventListener('pointerdown', (e) => { const [x, y] = xy(e), t = DV.at(x, y); if (t === DV.sun) { drag = { x, y, moved: false }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; } else if (t && t.petal) { drag = { petal: t }; DV.change(t, { press: 1 }); } });
-  cv.addEventListener('pointerup', (e) => { if (!drag) return; const d = drag; drag = null; if (d.petal) { DV.change(d.petal, { press: 0 }); const [x, y] = xy(e); if (DV.at(x, y) === d.petal) press(d.petal.petal.N, d.petal.petal.i); } else if (!d.moved) toggleCard(); cv.style.cursor = 'grab'; });
+  cv.addEventListener('pointerdown', (e) => { const [x, y] = xy(e), t = DV.at(x, y); if (t === DV.sun) { drag = { x, y, moved: false }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; } else if (t && t.petal && ready(t.petal.N)) { drag = { petal: t }; press(t.petal.N, t.petal.i); } });
+  cv.addEventListener('pointerup', (e) => { if (!drag) return; const d = drag; drag = null; if (!d.petal && !d.moved) toggleCard(); cv.style.cursor = 'grab'; });
   cv.addEventListener('pointercancel', () => { drag = null; });
   cv.addEventListener('pointerleave', () => { if (!drag) hover(null); });
 }
 
-// ---------------------------------------------------------------- the clock of the demo: ages, places and folds, then the things that changed are rebuilt
+// ---------------------------------------------------------------- the clock: ages run (backward when going back); when any changed, the camera moved, so every flower is laid again
 function step(dt, force = false) {
-  let busy = false;
-  for (const N of [...D.nodes]) {
-    const T = timeline(N), a0 = N.age, k0 = N.k, f0 = N.fold;
-    if (D.started) N.age = clamp(N.age + dt * N.dir * (N.dir < 0 ? 1.7 : 1), 0, T.dur);
-    const kw = N.kWant ?? 0; N.k += (kw - N.k) * Math.min(1, dt * 3); if (Math.abs(kw - N.k) < 0.002) N.k = kw;
-    const fw = N.child && N.child.dir > 0 ? 1 : 0; N.fold += (fw - N.fold) * Math.min(1, dt * 3.5); if (Math.abs(fw - N.fold) < 0.003) N.fold = fw;
-    const changed = N.age !== a0 || N.k !== k0 || N.fold !== f0 || force;
-    if (changed) { busy = true; for (const th of N.things) DV.change(th); if (N.parent) DV.change(N.parent.petals[N.idx]); }
-    if (N.dir < 0 && N.age <= 0) { N.parent.child = null; dropNode(N); syncBack(); busy = true; }
-    // widgets: a label shows on the top flower once its petal is grown; nothing far back keeps one
-    const live = N === top() && N.dir > 0 && N.k < 0.3;
-    N.pins.forEach((p) => { const g = sig(N.age, T.tb(p.i) + 0.6, 1); const on = live && g > 0.5 && !N.child; p.w.classList.toggle('off', !on); p.btn.tabIndex = on ? 0 : -1; });
-    N.title.classList.toggle('off', !(live && sig(N.age, T.sd + 0.3, 1.8) > 0.6));
+  let changed = force;
+  for (const N of D.nodes) { const a0 = N.age; if (D.started) N.age = clamp(N.age + dt * N.dir * (N.dir < 0 ? 1.6 : 1), 0, timeline(N).dur); if (N.age !== a0) changed = true; }
+  for (const N of [...D.nodes]) if (N.dir < 0 && N.age <= 0) { if (N.parent) N.parent.child = null; dropNode(N); changed = true; }
+  if (changed) {
+    const cam = camera();
+    for (const N of D.nodes) {
+      const z = zOf(N.d - cam.d);
+      DV.change(N.vine, { depth: z - 0.02 }); DV.change(N.calyx, { depth: z - 0.004 });
+      N.petals.forEach((th, i) => DV.change(th, { depth: z + (i % 2) * 0.002 + i * 0.0003 })); DV.change(N.centre, { depth: z + 0.006 });
+    }
+    syncTabs();
   }
-  return busy;
+  return changed;
 }
 vDemo.frame = (dt) => step(PAGE.reduced ? 1e3 : dt);
 function startDemo(grown) {
   for (const N of [...D.nodes]) dropNode(N);
-  D.started = true; const R = makeNode(MENU, null, 0); R.kWant = 0;
+  D.started = true; const R = makeNode(MENU, null, 0);
   if (grown || PAGE.reduced) R.age = timeline(R).dur;
-  statusEl.textContent = ''; syncBack(); step(0, true); DV.draw();
+  statusEl.textContent = ''; step(0, true); DV.draw();
 }
 document.getElementById('demoAgain').addEventListener('click', () => { crossFade(); startDemo(false); });
 const demoSeen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && !D.started) { demoSeen.disconnect(); startDemo(PAGE.frozen); } }, { threshold: 0.3 });
@@ -1707,9 +1844,9 @@ function showCosts() {
 }
 setInterval(showCosts, 1000);
 // measured on Shawn's Mac (M2 Max, headless Chrome 158, ANGLE on Metal, #bench=1), 2026-12-04: [name, cpu358, fin358, cpu1300, fin1300, gpu358, strokes]
-const BENCH_DONE = [["Light through a leaf (kept, still)", 0.05, 1.7, 0.03, 1.76, null, 1799], ["A grass tuft, to seed heads, growing", 2.52, 3.6, 2.2, 3.59, null, 946], ["A seedling, from a seed, growing", 0.36, 1.34, 0.31, 1.7, null, 33], ["A branching plant, growing", 1.75, 2.99, 1.83, 2.42, null, 113], ["A branch in spring, growing", 1.51, 3.3, 1.59, 2.24, null, 99], ["A flower, growing", 0.28, 1.29, 0.41, 1.78, null, 29], ["A seed head, growing", 0.77, 1.75, 0.9, 1.85, null, 388], ["A branch, conifer, growing", 50.7, 55.9, 51.43, 57.18, null, 9032], ["A branch, grown, bark off", 0.03, 1.33, 0.03, 1.85, null, 99], ["A branch, grown, bark more", 0.02, 1.33, 0.03, 1.75, null, 99], ["Grown, in moving air (kept, bent on the GPU)", 0.12, 1.93, 0.1, 2.07, null, 3249], ["Grown, in moving air, rebuilt every frame", 12.95, 17.02, 13.62, 17.18, null, 3249], ["An organic interface, growing", 0.45, 2.51, 0.35, 1.98, null, 3018], ["An organic interface, a flower opening", 0.65, 2.0, 0.41, 1.99, null, 3040], ["An organic interface, at rest in the air", 0.26, 1.85, 0.25, 2.02, null, 3018]];
+const BENCH_DONE = [["Light through a leaf (kept, still)", 0.05, 1.7, 0.03, 1.76, null, 1799], ["A grass tuft, to seed heads, growing", 2.52, 3.6, 2.2, 3.59, null, 946], ["A seedling, from a seed, growing", 0.36, 1.34, 0.31, 1.7, null, 33], ["A branching plant, growing", 1.75, 2.99, 1.83, 2.42, null, 113], ["A branch in spring, growing", 1.51, 3.3, 1.59, 2.24, null, 99], ["A flower, growing", 0.28, 1.29, 0.41, 1.78, null, 29], ["A seed head, growing", 0.77, 1.75, 0.9, 1.85, null, 388], ["A branch, conifer, growing", 50.7, 55.9, 51.43, 57.18, null, 9032], ["A branch, grown, bark off", 0.03, 1.33, 0.03, 1.85, null, 99], ["A branch, grown, bark more", 0.02, 1.33, 0.03, 1.75, null, 99], ["Grown, in moving air (kept, bent on the GPU)", 0.12, 1.93, 0.1, 2.07, null, 3249], ["Grown, in moving air, rebuilt every frame", 12.95, 17.02, 13.62, 17.18, null, 3249], ["An organic interface, growing", 0.57, 2.91, 0.43, 1.77, null, 3881], ["An organic interface, a flower opening", 1.41, 3.58, 0.8, 1.94, null, 3966], ["An organic interface, at rest in the air", 0.27, 1.4, 0.34, 1.87, null, 3881]];
 const BENCH_NOTE = "Headless Chrome on Shawn's Mac (M2 Max, ANGLE over Metal), 2026-12-04; the machine was not idle (load about 4.5, another agent working), so treat these as upper bounds. <b>CPU</b> is the time to issue a frame (build what changed, upload it, record the GPU's work). <b>Finished</b> waits every frame until the GPU is done: a 1-pixel read of the shared WebGL canvas, then a copy of the view's own canvas into a small separate WebGL context and a 1-pixel read there, less that read's own cost measured on a finished canvas. Finished has a floor of about 1.3 to 1.9 ms on any drawing, even one that costs nothing: that is the round trip of waiting, not drawing, and a real page never waits like this. Before, the same way: version 4 (Canvas 2D) took 41 ms finished for the light study and 86 ms (358 px 3\u00d7) to 95 ms (1300 px 2\u00d7) for the moving air scene, with 1.2 and 4.7 ms of CPU; now 1.7 and 1.9 ms finished (most of it the wait's floor), with 0.05 and 0.12 ms of CPU. Timer queries are left out of this run (on ANGLE over Metal they stalled a later read when run back to back); the live table above has them.";
-const BENCH_FITS = "<li><b>Fit a phone's 1 ms of CPU</b> (allowing a phone 3 to 4 times slower): every kept drawing, still or bending in the air (0.02 to 0.24 ms), and the organic interface growing or opening a flower (0.35 to 0.65 ms, Just).</li><li><b>Do not fit</b>: rebuilding while growing for the grass tuft (2.5 ms), the branching plant (1.8 ms) and the branch (1.5 ms); rebuilding the whole air scene every frame (13 ms, which is why it is kept and bent on the GPU instead); and the growing conifer (51 ms: 9,000 needle strokes rebuilt every frame; needs one stroke per needle row, or growing the needles in the shader).</li><li><b>Bark</b>: the bark treatment (Off against More) is lost in the noise: within 0.2 ms finished at 1300 px 2\u00d7, and the live timer query read 0.6 ms with it off and 0.4 ms with it on.</li><li><b>Needs a device test</b>: the GPU side on a phone (fill rate at 3\u00d7, the veil passes) and the copy from the shared context into each view's canvas, which these numbers cannot separate from the wait.</li>";
+const BENCH_FITS = "<li><b>Fit a phone's 1 ms of CPU</b> (allowing a phone 3 to 4 times slower): every kept drawing, still or bending in the air (0.02 to 0.24 ms), and the organic interface growing (0.57 ms, Just).</li><li><b>Do not fit</b>: the organic interface while a flower opens (1.4 ms: as the camera moves, every flower is laid again each frame); rebuilding while growing for the grass tuft (2.5 ms), the branching plant (1.8 ms) and the branch (1.5 ms); rebuilding the whole air scene every frame (13 ms, which is why it is kept and bent on the GPU instead); and the growing conifer (51 ms: 9,000 needle strokes rebuilt every frame; needs one stroke per needle row, or growing the needles in the shader).</li><li><b>Bark</b>: the bark treatment (Off against More) is lost in the noise: within 0.2 ms finished at 1300 px 2\u00d7, and the live timer query read 0.6 ms with it off and 0.4 ms with it on.</li><li><b>Needs a device test</b>: the GPU side on a phone (fill rate at 3\u00d7, the veil passes) and the copy from the shared context into each view's canvas, which these numbers cannot separate from the wait.</li>";
 function showBench(B) {
   const tb = document.querySelector('#benchT tbody');
   if (!B) { tb.innerHTML = '<tr><td colspan="6">Not measured yet: open this page with #bench=1.</td></tr>'; return; }
@@ -1793,7 +1930,7 @@ function fromHash() {
   for (const v of views) if (v.grow) v.re();
   pushAll(); vAir.V.air(airS());
   pSyncs.forEach((f) => f()); AIR.resync(); vAir.sync(); HERO.sync(); HERO.syncSoft(); HERO.syncDiff(); SYNC.bark && SYNC.bark(); SYNC.lichen && SYNC.lichen();
-  if (p.has('demo') || p.has('card')) { PAGE.frozen = true; demoPath(p.get('demo') ? p.get('demo').split('/') : []); if (p.has('back')) { back(); for (let i = 0; i < 3; i++) step(0.35); } if (p.has('card')) toggleCard(true); if (p.has('demot')) { D.nodes[0].age = Number(p.get('demot')); step(0); } }
+  if (p.has('demo') || p.has('card')) { PAGE.frozen = true; demoPath(p.get('demo') ? p.get('demo').split('/') : []); if (p.has('back')) { back(); for (let i = 0; i < 3; i++) step(0.35); } if (p.has('card')) toggleCard(true); if (p.has('demot')) { top().age = Number(p.get('demot')); step(0, true); } }
   if (p.has('lose')) setTimeout(() => { report('context lost on purpose: ' + Ink.loseContext() + '; it comes back in 0.4 s'); }, 1500);
   if (p.has('at')) { const el = document.getElementById(p.get('at')); if (el) el.scrollIntoView(); }
   return p.has('bench');
