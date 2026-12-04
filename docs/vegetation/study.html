@@ -168,11 +168,12 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
       <li><b>No outlines, soft edges.</b> Silhouettes from value and light alone read as ink and as real leaves at once.</li>
       <li><b>Growth order.</b> Base-first unrolling, buds swelling before they break, petals untwisting and a bud that nods then rises. These read clearly even at 300 px.</li>
       <li><b>Undersides flashing in air.</b> A cheap, strong sign of moving air.</li>
+      <li><b>Seed heads as volumes (version 3).</b> A head is no longer a shape with hairs stuck on: it is a soft mass that fades to its edges plus many fine, faint fibres, each varied in length, angle, curl and strength by the head's number. A plume is a loose, one-sided, drooping cloud, densest at its axis and thinning to wisps; a foxtail a darker core in a glowing halo of bristles; wheat a stack of overlapping glumes with long straight awns. Back-lit, the fibres glow and only the sun-side ones catch a crisp rim.</li>
     </ul></div>
     <div class="card"><h3>Too fine, or too costly</h3><ul>
       <li><b>Side veins</b> vanish on a leaf under about 40 px long. Keep them for near, large leaves. The midrib alone carries "leaf".</li>
       <li><b>Toothed edges</b> need about three times the points and blur below about 60 px.</li>
-      <li><b>Hairlines</b> (bristles, awns, plume barbs) are cheap to stroke, but at a phone's 3× scale they cost fill. Keep under about 150 a head.</li>
+      <li><b>Fibres</b> (bristles, awns, plume hairs) number 250 to 500 a head, too many to draw each frame. Each head is drawn once into two small pictures, its mass and its wisps, kept until its growth or light changes (0.1 to 0.5 ms to make), then drawn turned by the air; the wisps turn further, so they trail. A swaying head costs two image draws.</li>
       <li><b>Soft edges</b> (a blurred copy of each shape) add about a third per stroke; <b>diffusion</b> adds about a seventh more. Both are worth it near the sun; far parts could be pre-blurred once instead.</li>
       <li><b>The rim's clip</b> is still the costliest single step. Give far parts no rim.</li>
     </ul></div>
@@ -181,6 +182,7 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
       <li><b>Front lighting has no sun to show.</b> In a 2.5D scene the visible sun is always behind the plants, so the lit, front-facing look only comes with a sun you cannot see.</li>
       <li><b>Soft fills, not field ink.</b> The soft edge is a blurred copy of each shape, not a field: two parts of one depth that touch do not run together as field ink would. Veins are crisp marks on the soft stroke; in field ink they would merge into the leaf.</li>
       <li><b>Diffusion is approximate.</b> What shows through a leaf comes from a sixth-size copy of the drawing, retaken at most ten times a frame. In a dense cluster a leaf may show a slightly stale copy.</li>
+      <li><b>Seed heads are kept pictures.</b> A head's fibres keep their shape while it sways: only the whole and its wisps turn, and the light on them is redrawn only once the sun's side or strength has moved well past what they were drawn for. Close up, a fast gust could show this.</li>
       <li><b>Growth is compressed.</b> A season becomes 20 seconds, and some motions (the hook straightening, sepals reflexing) are faster than any real plant.</li>
       <li><b>Costs</b> are measured on a Mac. Phone figures are estimates (see Cost).</li>
     </ul></div>
@@ -192,7 +194,7 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
     <tbody>
       <tr><td data-l="Finding"><span>Leaf shapes, toothed edge</span></td><td data-l="Stroke"><span>Profile values: lance, oval, toothed (a profile with teeth)</span></td><td data-l="Rule"><span>None new</span></td></tr>
       <tr><td data-l="Finding"><span>Grass blade</span></td><td data-l="Stroke"><span>A blade profile: parallel, then a point</span></td><td data-l="Rule"><span>None new</span></td></tr>
-      <tr><td data-l="Finding"><span>Seed heads: foxtail, wheat, plume</span></td><td data-l="Stroke"><span>A head stroke with hairline strokes along it (bristles, awns, barbs)</span></td><td data-l="Rule"><span>An arrangement, like the foreground's plume</span></td></tr>
+      <tr><td data-l="Finding"><span>Seed heads: foxtail, wheat, plume</span></td><td data-l="Stroke"><span>A soft mass along the head's path, and many faint hairline strokes from it (bristles, awns, hairs), kept as a picture</span></td><td data-l="Rule"><span>An arrangement, like the foreground's plume; keeping a picture is how it is drawn, not a new word</span></td></tr>
       <tr><td data-l="Finding"><span>Flower</span></td><td data-l="Stroke"><span>Petal and sepal strokes turned round an axis; each at its own depth</span></td><td data-l="Rule"><span>None new (orin cut flower as a form)</span></td></tr>
       <tr><td data-l="Finding"><span>Veins</span></td><td data-l="Stroke"><span>Crisp hairline strokes drawn on a soft stroke</span></td><td data-l="Rule"><span>A mark on a stroke; in field ink they would merge</span></td></tr>
       <tr><td data-l="Finding"><span>Soft edges, softer far and very near</span></td><td data-l="Stroke"><span>The edge's softness is a function of z</span></td><td data-l="Rule"><span>depth, a number; no new word</span></td></tr>
@@ -246,7 +248,8 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
   <div class="scroll"><table class="stack" id="benchT"><thead><tr><th>Drawing</th><th class="num">358 px, 3×</th><th class="num">700 px, 2×</th><th class="num">Version 1 (outlines), 358 px</th><th>Fits 1 ms on a phone?</th></tr></thead><tbody></tbody></table></div>
   <ul id="fits">
     <li><b>Cost follows the number of strokes, not the size.</b> About 11 µs a stroke here with everything on (8.5 µs in version 1, with outlines and no softness); the canvas size hardly matters (358 px at 3× costs the same as 700 px at 2×). It is the work of building and drawing each path, not filling pixels.</li>
-    <li><b>Where it goes</b> (the full scene, 401 strokes): crisp, lit strokes with veins and no outlines 2.9 ms; soft edges add 1.0 ms; diffusion adds 0.6 ms; together 4.5 ms (version 1: 3.4 ms).</li>
+    <li><b>Seed heads (version 3)</b> are now kept pictures: the heads' drawings got a little cheaper even with ten times the fibres (the scene 4.7 to 4.5 ms, the light study 1.3 to 1.2 ms, the tuft 0.51 to 0.46 ms, against version 2 measured the same way), and a swaying head is never redrawn. Making a head's picture costs 0.1 to 0.5 ms, only while it grows or the light moves. <code>#bench=1</code> also counts head pictures made a frame (the last number); it is 0 in the moving scene.</li>
+    <li><b>Where it goes</b> (the full scene in version 2, 401 strokes): crisp, lit strokes with veins and no outlines 2.9 ms; soft edges add 1.0 ms; diffusion adds 0.6 ms; together 4.5 ms (version 1: 3.4 ms).</li>
     <li><b>What fits a phone's 1 ms:</b> about 20 to 25 soft, lit strokes. That is a seedling, a flower or a seed head; a tuft with three heads (0.51 ms) no longer does. It is not a branch of 100 leaves, a shrub, or the whole scene.</li>
     <li><b>To fit more:</b> draw a grown, still plant once per light and keep it (stamped, as the foreground study does), moving only what the air moves; put far blades of one depth into one path and one fill; give far parts no veins and no rim; keep veins for the two or three nearest leaves.</li>
   </ul>
@@ -609,7 +612,7 @@ function heldPose(S) {
 }
 
 // ================================================================ parts: a leaf, a blade, a culm and its head
-function env(g, L, w, h, pose, dpr = 1) { return { g, L, w, h, dpr, pose: pose || STILL, veins: PAGE.veins, through: PAGE.through, soft: PAGE.soft, diffuse: PAGE.diffuse, veil: null, backSoft: BACKSOFT, snaps: 0, n: 0, grads: new Map(), photo: (x) => (L.ahead && !L.night ? clamp((L.sx - x) / (0.5 * w), -1, 1) : 0) }; }
+function env(g, L, w, h, pose, dpr = 1) { return { g, L, w, h, dpr, pose: pose || STILL, veins: PAGE.veins, through: PAGE.through, soft: PAGE.soft, diffuse: PAGE.diffuse, veil: null, backSoft: BACKSOFT, snaps: 0, built: 0, n: 0, grads: new Map(), photo: (x) => (L.ahead && !L.night ? clamp((L.sx - x) / (0.5 * w), -1, 1) : 0) }; }
 /** a leaf: a petiole, then a blade stroke whose width opens base first and whose tip uncurls last */
 function leaf(E, x, y, a, o) {
   const z = o.z ?? 1, gs = Math.cos(a) >= 0 ? 1 : -1, op = o.open ?? 1, name = o.shape || 'oval', sh = SHAPES[name], pf = PF[name];
@@ -652,52 +655,117 @@ function culm(E, c, age, x0, y0, z, S, kind, opt) {
     head(E, kind, tp.x, tp.y, tp.a, S * HEADL[kind] * (opt.hl ?? 1) * hd, { open: op, ripe, z: z + 0.002, nod, side: c.side, lag, n: c.n, full: opt.full ?? 1 });
   }
 }
-/** a head: a stroke with hairline strokes along it (bristles, awns or barbs) */
+/** a head: a volume of fine fibres, not a shape with hairs. It is drawn once (per light and growth stage) into two small
+ *  pictures, its body (the soft mass and inner fibres) and its wisps (outer fibres, bristles or awns), and these are then
+ *  drawn turned by the head's spring; the wisps trail a little further. */
+let HEAD_BUILT = 0;
+const HEADS = new Map(), HEAD_T = { plume: [1, 0.96, 0.84], foxtail: [1, 0.93, 0.62], wheat: [1, 0.88, 0.5] }, HEAD_LAG = { plume: [0.5, 1.25], foxtail: [0.5, 0.8], wheat: [0.5, 0.65] };
 function head(E, kind, x, y, a, len, st) {
   if (len < 1.5) return;
-  const g = E.g, L = E.L, z = st.z;
-  const hairs = (path, colour) => { g.save(); g.strokeStyle = colour; if (E.soft) { g.shadowColor = colour; g.shadowBlur = softAt(z) * 1.2 * E.dpr; } g.stroke(path); g.restore(); };
-  const P = spine(x, y, len, 10, (s) => a + st.side * st.nod * 1.15 * s + st.lag * s), mid = at(P, 0.5);
-  const blr = L.bl(mid.x, mid.y), lit = clamp(blr * 1.4) * Math.min(1, L.rimA * 1.2) * (0.3 + 0.7 * z);
-  const hair = (base) => rgba(mix(surf(L, base, z), L.rim, lit * 0.85), 0.5 + 0.4 * z);
-  g.lineCap = 'round';
-  if (kind === 'foxtail') {
-    const base = mix(C.fox, C.straw, st.ripe), hw = (s) => len * 0.07 * Math.pow(Math.sin(PI * clamp(s * 1.03)), 0.55) * (0.55 + 0.45 * st.open);
-    stroke(E, { P, hw, col: base, T: TR.straw, through: 0.6, z, line: 0.55 });
-    const bp = new Path2D(), N = Math.round(44 * st.full);
-    for (let i = 0; i < N; i++) {
-      const s = (i + 0.5) / N, p = at(P, s), sd = i % 2 ? 1 : -1, hh = hash(st.n, i, 3), ang = p.a + sd * (0.95 - 0.35 * s + 0.45 * (hh - 0.5)), bl = len * (0.1 + 0.08 * hh) * (0.3 + 0.7 * st.open), r0 = hw(s) * 0.7;
-      const sx = p.x - Math.sin(p.a) * sd * r0, sy = p.y + Math.cos(p.a) * sd * r0;
-      bp.moveTo(sx, sy); bp.lineTo(sx + Math.cos(ang) * bl, sy + Math.sin(ang) * bl);
-    }
-    g.lineWidth = 0.6; hairs(bp, hair(mix(base, C.straw, 0.4)));
-  } else if (kind === 'wheat') {
-    const base = mix(C.wheatG, C.wheatR, st.ripe), N = Math.round(11 * st.full), sp = new Path2D(), aw = new Path2D();
-    stroke(E, { P, hw: () => len * 0.012, col: base, T: TR.straw, through: 0.4, z, line: 0.4 });
-    for (let i = 0; i < N; i++) {
-      const s = 0.04 + 0.9 * i / N, p = at(P, s), sd = i % 2 ? 1 : -1, sl = len * 0.17 * (0.6 + 0.4 * st.open), ang = p.a + sd * 0.42;
-      const SP = spine(p.x, p.y, sl, 4, () => ang), pf = PF.spikelet;
-      outline(SP, (u) => sl * 0.36 * pf(u), (u) => sl * 0.36 * pf(u), false, sp);
-      const tip = SP[4], al = len * 0.65 * st.open, aa = p.a + sd * 0.15;
-      if (al > 1) { aw.moveTo(tip.x, tip.y); aw.lineTo(tip.x + Math.cos(aa) * al, tip.y + Math.sin(aa) * al); }
-    }
-    paint(E, sp, mid.x, mid.y, { col: base, T: TR.straw, through: 0.6, z }, sp, E.soft ? softAt(z) : 0);
-    g.lineWidth = 0.55; hairs(aw, hair(mix(base, C.straw, 0.4)));
-  } else {
-    const base = mix(C.plumeY, C.plumeR, st.ripe * 0.7 + st.open * 0.3), bp = new Path2D(), N = Math.round(90 * st.full);
-    stroke(E, { P, hw: (s) => len * 0.012 * (1 - 0.7 * s), col: mix(C.straw, C.stem, 0.3), T: TR.straw, through: 0.4, z, line: 0.4 });
-    for (let i = 0; i < N; i++) {
-      const s = (i + 0.5) / N, p = at(P, s), sd = i % 2 ? 1 : -1, hh = hash(st.n, i, 7), env2 = Math.pow(Math.sin(PI * clamp(s * 1.04)), 0.8);
-      const ang = p.a + sd * (0.2 + 0.5 * st.open) * (0.7 + 0.6 * hh), bl = len * 0.3 * env2 * (0.3 + 0.7 * st.open) * (0.65 + 0.6 * hh);
-      if (bl < 0.8) continue;
-      bp.moveTo(p.x, p.y); bp.quadraticCurveTo(p.x + Math.cos(ang) * bl * 0.6, p.y + Math.sin(ang) * bl * 0.6, p.x + Math.cos(ang) * bl, p.y + Math.sin(ang) * bl + bl * 0.2 * st.open);
-    }
-    g.lineWidth = 0.7; hairs(bp, hair(base));
+  const g = E.g, L = E.L, z = st.z, lenQ = Math.max(4, Math.round(len / 4) * 4);
+  const mx = x + Math.cos(a) * len * 0.5, my = y + Math.sin(a) * len * 0.5, blr = L.bl(mx, my), d = L.dir(mx, my);
+  const sunA = Math.atan2(d.dy, d.dx) - a, down = PI / 2 - a, q = (v, k) => Math.round(v * k);
+  const key = [kind, st.n, lenQ, q(st.open, 12), q(st.ripe, 10), q(st.nod, 16), st.side, q(st.full ?? 1, 10), q(z, 10), L.key, E.dpr, E.through, E.soft].join('|');
+  // kept until the light or the sun's side has moved well past what it was drawn for (so a swaying head is not redrawn)
+  const da = (u, v) => Math.abs(Math.atan2(Math.sin(u - v), Math.cos(u - v)));
+  let S = HEADS.get(key);
+  if (!S || Math.abs(S.blr - blr) > 0.12 || da(S.sunA, sunA) > 0.6 || da(S.down, down) > 0.6) {
+    S = headSprite(E, kind, lenQ, st, blr, sunA, down); S.blr = blr; S.sunA = sunA; S.down = down;
+    if (HEADS.size > 300) HEADS.clear(); HEADS.set(key, S); HEAD_BUILT++;
   }
+  const k = len / lenQ, lag = st.lag || 0, [lb, lw] = HEAD_LAG[kind];
+  for (const [cv, f] of [[S.body, lb], [S.wisp, lw]]) { g.save(); g.translate(x, y); g.rotate(a + lag * f); g.scale(k, k); g.drawImage(cv, -S.ox, -S.oy, S.w, S.h); g.restore(); }
   E.n++;
-  if (lit > 0.04) glowAt(g, mid.x, mid.y, len * (kind === 'plume' ? 0.62 : 0.5), L.rim, (kind === 'plume' ? 0.3 : 0.2) * lit);
+  const lit = clamp(blr * 1.4) * Math.min(1, L.rimA * 1.2) * (0.3 + 0.7 * z);
+  if (lit > 0.04 && kind !== 'wheat') glowAt(g, mx, my, len * (kind === 'plume' ? 0.6 : 0.45), L.rim, (kind === 'plume' ? 0.26 : 0.16) * lit * (0.4 + 0.6 * st.open));
 }
-
+function headSprite(E, kind, len, st, blr, sunA, down) {
+  const L = E.L, z = st.z, dpr = E.dpr, open = st.open, full = st.full ?? 1, r = mulberry32((st.n * 7919) ^ 0x5eed);
+  const pad = len * 0.35 + 6, W = len + 2 * pad, H = len * 1.2 + 2 * pad, ox = pad, oy = H / 2;
+  const mk = () => { const c = document.createElement('canvas'); c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr); const cg = c.getContext('2d'); cg.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr); cg.lineCap = 'round'; return [c, cg]; };
+  const [body, bg] = mk(), [wisp, wg] = mk();
+  const P = spine(0, 0, len, 12, (s) => st.side * st.nod * 1.15 * s);
+  // light: what the fibres show, from the shade side; thin fibres let much light through; the sun-side ones catch a rim
+  const thK = { plume: 1, foxtail: 0.85, wheat: 0.7 }[kind], back = clamp(blr * E.through * thK * (0.45 + 0.55 * z) * 1.35);
+  const youngC = { plume: C.plumeY, foxtail: C.fox, wheat: C.wheatG }[kind], ripeC = { plume: C.plumeR, foxtail: C.straw, wheat: C.wheatR }[kind];
+  const base = mix(youngC, ripeC, kind === 'plume' ? clamp(st.ripe * 0.7 + open * 0.4) : st.ripe), lit = surf(L, base, z);
+  const glowC = mix(mulv(L.sunC, HEAD_T[kind]), [255, 250, 236], 0.2), inner = mix(lit, glowC, back * 0.5), outer = mix(lit, glowC, Math.min(1, back * 1.15));
+  const rimK = L.rimA * (0.15 + 1.1 * blr) * (0.35 + 0.65 * z), rimC = mix(L.rim, glowC, 0.3), sx = Math.cos(sunA), sy = Math.sin(sunA), gx = Math.cos(down), gy = Math.sin(down);
+  const soft = (cg, path, c, a, blur) => { cg.save(); cg.shadowColor = rgba(c, a); cg.shadowBlur = blur * dpr; cg.shadowOffsetX = OFF * dpr; cg.translate(-OFF, 0); cg.fillStyle = '#000'; cg.fill(path); cg.restore(); };
+  const F = { in: new Path2D(), out: new Path2D(), rim: new Path2D(), n: [0, 0, 0] };
+  /** one fibre, from (x0,y0) heading ang, length l, curl c; where it goes by how far out it is and whether it faces the sun */
+  const fibre = (x0, y0, ang, l, c, outness, layer) => {
+    const ex = x0 + Math.cos(ang) * l, ey = y0 + Math.sin(ang) * l, mxp = (x0 + ex) / 2 - Math.sin(ang) * l * c, myp = (y0 + ey) / 2 + Math.cos(ang) * l * c;
+    const facing = (Math.cos(ang) * sx + Math.sin(ang) * sy) * 0.6 + ((ex - x0) * sx + (ey - y0) * sy > 0 ? 0.2 : 0) + outness * 0.4;
+    const b = rimK > 0.05 && facing > 0.62 && r() < 0.55 ? 'rim' : layer;
+    F[b].moveTo(x0, y0); F[b].quadraticCurveTo(mxp, myp, ex, ey); F.n[b === 'in' ? 0 : b === 'out' ? 1 : 2]++;
+  };
+  if (kind === 'plume') {
+    // a loose panicle: branchlets carrying silky hairs; a soft cloud densest at the axis, thinning to wisps; one-sided and drooping
+    const env = (s) => Math.pow(Math.sin(PI * clamp(s * 1.04)), 0.75), spread = 0.35 + 0.65 * open;
+    soft(bg, outline(P, (s) => len * 0.2 * env(s) * spread * (st.side > 0 ? 1.15 : 0.7), (s) => len * 0.2 * env(s) * spread * (st.side > 0 ? 0.7 : 1.15)), outer, 0.08 + 0.14 * open, len * 0.09);
+    soft(bg, outline(P, (s) => len * 0.06 * env(s) * spread, (s) => len * 0.06 * env(s) * spread), inner, 0.22 + 0.15 * open, len * 0.03);
+    F.in.moveTo(0, 0); for (const p of P) F.in.lineTo(p.x, p.y);
+    const NB = Math.round(30 * full);
+    for (let i = 0; i < NB; i++) {
+      const s = clamp(0.03 + 0.94 * (i + r() * 0.8) / NB), p = at(P, s), sd = r() < 0.68 ? st.side : -st.side;
+      let ang = p.a + sd * (0.22 + 0.5 * open) * (0.6 + 0.7 * r());
+      ang += 0.22 * open * Math.sin(Math.atan2(gy, gx) - ang); // droop
+      const bl = len * (0.12 + 0.26 * env(s)) * (0.35 + 0.65 * open) * (0.7 + 0.5 * r());
+      fibre(p.x, p.y, ang, bl, (r() - 0.5) * 0.15, 0.2, 'in');
+      const nh = Math.round((8 + 8 * r()) * full);
+      for (let j = 0; j < nh; j++) {
+        const t = 0.12 + 0.88 * r(), x0 = p.x + Math.cos(ang) * bl * t, y0 = p.y + Math.sin(ang) * bl * t;
+        let ha = ang + (r() - 0.5) * (0.5 + 0.8 * open); ha += 0.3 * open * Math.sin(Math.atan2(gy, gx) - ha);
+        const hl = len * (0.035 + 0.075 * r()) * (0.3 + 0.7 * open), outness = t * (bl / (len * 0.3));
+        fibre(x0, y0, ha, hl, (r() - 0.5) * 0.6, outness, outness > 0.55 || s > 0.85 ? 'out' : 'in');
+      }
+    }
+  } else if (kind === 'foxtail') {
+    // a dense spike: a darker core of spikelets, a fuzzy halo of many fine bristles
+    const hw = (s) => len * 0.05 * Math.pow(Math.sin(PI * Math.min(1, s * 1.03)), 0.5) * (0.6 + 0.4 * open), bl0 = len * 0.17 * (0.35 + 0.65 * open);
+    soft(bg, outline(P, (s) => hw(s) + bl0 * 0.75 * Math.pow(Math.sin(PI * clamp(s * 1.03)), 0.4), (s) => hw(s) + bl0 * 0.75 * Math.pow(Math.sin(PI * clamp(s * 1.03)), 0.4)), outer, 0.2 + 0.3 * back, len * 0.05);
+    const core = mix(mix(lit, L.ink, 0.25 * back), inner, 0.25);
+    soft(bg, outline(P, hw, hw), core, 0.92, Math.max(1, len * 0.018));
+    for (let i = 0; i < 46; i++) { const s = 0.04 + 0.92 * r(), p = at(P, s), off = (r() - 0.5) * 1.4 * hw(s); bg.fillStyle = rgba(mix(core, r() < 0.5 ? L.ink : inner, 0.3), 0.45); bg.beginPath(); bg.ellipse(p.x - Math.sin(p.a) * off, p.y + Math.cos(p.a) * off, len * 0.016, len * 0.011, p.a, 0, TAU); bg.fill(); }
+    const NB = Math.round(260 * full);
+    for (let i = 0; i < NB; i++) {
+      const s = 0.02 + 0.96 * r(), p = at(P, s), sd = r() < 0.5 ? -1 : 1, az = r(), proj = Math.sqrt(az);
+      const ang = p.a + sd * (0.45 + 0.85 * r()) * proj, l = (len * 0.12 + bl0 * r()) * (0.5 + 0.5 * proj) * Math.min(1, Math.sin(PI * clamp(s * 1.05)) * 1.6 + 0.2);
+      const o = hw(s) * 0.7 * proj * sd, x0 = p.x - Math.sin(p.a) * o, y0 = p.y + Math.cos(p.a) * o;
+      fibre(x0, y0, ang, l, (r() - 0.5) * 0.08, proj, 'out');
+    }
+  } else {
+    // wheat: a stack of plump spikelets of overlapping glumes, no outline; long straight awns fanning out
+    const N = Math.max(4, Math.round(11 * full)), sl = len * 0.15 * (0.65 + 0.35 * open);
+    soft(bg, outline(P, () => len * 0.06, () => len * 0.06), inner, 0.45, len * 0.03);
+    F.in.moveTo(0, 0); for (const p of P) F.in.lineTo(p.x, p.y);
+    const glume = (qx, qy, ang, size, c) => {
+      const path = outline(spine(qx, qy, size, 5, () => ang), (u) => size * 0.34 * PF.spikelet(u), (u) => size * 0.34 * PF.spikelet(u));
+      if (rimK > 0.05) { bg.save(); bg.translate(sx * 0.9, sy * 0.9); bg.fillStyle = rgba(rimC, Math.min(1, rimK * 0.9)); bg.fill(path); bg.restore(); }
+      soft(bg, path, c, 0.9, 0.8); bg.fillStyle = rgba(c, 0.82); bg.fill(path);
+    };
+    for (let i = N - 1; i >= 0; i--) {
+      for (const sd of [-1, 1]) {
+        const s = 0.05 + 0.88 * (i + (sd > 0 ? 0.5 : 0)) / N, p = at(P, s), qx = p.x - Math.sin(p.a) * sd * len * 0.03, qy = p.y + Math.cos(p.a) * sd * len * 0.03, ang = p.a + sd * 0.36;
+        const shade = 0.85 + 0.25 * r(), gl = mix(inner, outer, 0.5);
+        glume(qx, qy, ang - sd * 0.12, sl, mix(mul(gl, shade * 0.88), L.ink, 0.06));
+        glume(qx, qy, ang + sd * 0.1, sl * 0.9, mul(gl, shade));
+        glume(qx + Math.cos(ang) * sl * 0.12, qy + Math.sin(ang) * sl * 0.12, ang, sl * 0.72, mix(mul(gl, shade * 1.08), outer, 0.3));
+        const al = len * (0.6 + 0.35 * r()) * open, aa = p.a + sd * (0.1 + 0.12 * s) + (r() - 0.5) * 0.05, tx = qx + Math.cos(ang) * sl * 0.9, ty = qy + Math.sin(ang) * sl * 0.9;
+        if (al > 1) fibre(tx, ty, aa, al, 0, 0.8, 'out');
+      }
+    }
+  }
+  // the fibres: very thin, low alpha; outer ones carry the glow, sun-side ones the rim; crisp only there
+  const draw = (cg, path, c, a, lw) => { cg.lineWidth = lw; cg.strokeStyle = rgba(c, a); cg.stroke(path); };
+  const fa = kind === 'wheat' ? 0.8 : kind === 'foxtail' ? 0.45 : 0.42;
+  draw(bg, F.in, inner, fa, kind === 'plume' ? 0.5 : 0.6);
+  if (E.soft && kind !== 'wheat') { wg.save(); wg.shadowColor = rgba(outer, fa * 0.8); wg.shadowBlur = (kind === 'plume' ? 2.2 : 1.5) * dpr; draw(wg, F.out, outer, fa * 0.85, 0.4); wg.restore(); }
+  draw(wg, F.out, outer, Math.min(1, fa * (0.7 + 0.5 * back)), kind === 'wheat' ? 0.6 : 0.5);
+  if (F.n[2]) draw(wg, F.rim, rimC, Math.min(0.9, 0.25 + rimK * 0.8), 0.45);
+  return { body, wisp, ox, oy, w: W, h: H };
+}
 // ================================================================ growths: each a pure function of (number, settings, age)
 function tuftGenome(no, n, nh, height) {
   const r = mulberry32(no * 9301 + 49297), B = [], Cm = [];
@@ -1189,7 +1257,7 @@ function showCosts() {
 
 // ================================================================ measured at a phone's size (#bench=1 measures again)
 // measured 2026-12-04 (version 2: no outlines, soft edges, diffused), headless Chrome on Shawn's Mac, fully grown, day, sun in the sky, all veins; #bench=1 measures again
-const BENCH_DONE = [['Light through a leaf', 1.295, 0.99, 112], ['A grass tuft, to seed heads', 0.51, 0.47, 28], ['A seedling, from a seed', 0.335, 0.345, 17], ['A branching plant', 1.605, 1.74, 120], ['A branch in spring', 1.31, 1.345, 101], ['A flower', 0.36, 0.295, 14], ['A seed head', 0.15, 0.115, 7], ['Grown, in moving air', 4.515, 4.33, 401]];
+const BENCH_DONE = [['Light through a leaf', 1.19, 0.925, 107], ['A grass tuft, to seed heads', 0.455, 0.465, 25], ['A seedling, from a seed', 0.345, 0.3, 17], ['A branching plant', 1.675, 1.65, 120], ['A branch in spring', 1.34, 1.32, 101], ['A flower', 0.375, 0.33, 14], ['A seed head', 0.125, 0.12, 6], ['Grown, in moving air', 4.53, 4.375, 386]];
 const BENCH_V1 = { 'Light through a leaf': 0.88, 'A grass tuft, to seed heads': 0.28, 'A seedling, from a seed': 0.205, 'A branching plant': 1.26, 'A branch in spring': 1.08, 'A flower': 0.2, 'A seed head': 0.18, 'Grown, in moving air': 3.37 };
 function showBench(B) {
   if (!B) { document.querySelector('#benchT tbody').innerHTML = '<tr><td colspan="5">Not measured yet: open this page with #bench=1.</td></tr>'; return; }
@@ -1200,22 +1268,22 @@ function bench() {
   const saveT = views.map((v) => v.t);
   for (const v of views) {
     const asp = v.cv.clientHeight / v.cv.clientWidth || 1, row = [v.name];
-    let n = 0;
+    let n = 0, b0 = 0;
     for (const [w, dpr] of [[358, 3], [700, 2]]) {
       const h = Math.round(w * (v === vAir ? 1.25 : v === vHero ? 1 : asp)), c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr;
       const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (v.grow) v.t = v.sp.dur;
       v.draw(g, w, h, dpr); // the kept backdrop is made once, outside the timing
-      const t0 = performance.now();
+      b0 = HEAD_BUILT; const t0 = performance.now();
       for (let i = 0; i < frames; i++) { if (v.live) v.t = 3 + i * 0.37; n = v.draw(g, w, h, dpr); }
       row.push((performance.now() - t0) / frames);
     }
-    row.push(n);
+    row.push(n, (HEAD_BUILT - b0) / frames);
     out.push(row);
   }
   views.forEach((v, i) => { v.t = saveT[i]; v.dirty = true; });
   const pre = document.getElementById('bench'); pre.hidden = false;
-  pre.textContent = JSON.stringify(out.map(([a, b, c, n]) => [a, +b.toFixed(3), +c.toFixed(3), n]));
+  pre.textContent = JSON.stringify(out.map(([a, b, c, n, hb]) => [a, +b.toFixed(3), +c.toFixed(3), n, hb]));
   showBench(out);
 }
 
@@ -1233,6 +1301,7 @@ function fromHash() {
   if (p.has('through')) PAGE.through = Number(p.get('through')) / 100;
   if (p.has('mo')) PAGE.reduced = p.get('mo') === 'reduced';
   if (p.has('shape')) { HERO.shape = p.get('shape'); for (const v of views) if (v.p && 'shape' in v.p) v.p.shape = HERO.shape; }
+  if (p.has('head')) for (const v of views) if (v.p && 'kind' in v.p) v.p.kind = p.get('head');
   if (p.has('air')) AIR.kind = p.get('air');
   if (p.has('str')) AIR.str = Number(p.get('str')) / 100;
   if (p.has('gust')) AIR.gust = Number(p.get('gust')) / 100;
