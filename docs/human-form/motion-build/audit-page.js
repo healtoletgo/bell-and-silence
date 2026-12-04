@@ -24,7 +24,9 @@
   // the skin that touches the floor (the floor rule's sample, within 2 cm), and the lowest skin
   const TMP = [0, 0, 0];
   const contacts = () => { const F = floorSample(); updateDQ(); const pts = []; let low = 1e9;
-    for (let i = 0; i < F.v.length; i++) { skinVert(F.v[i], TMP, 0); if (TMP[1] < low) low = TMP[1]; if (TMP[1] < 0.02) pts.push([TMP[0], TMP[2]]); }
+    for (let i = 0; i < F.v.length; i++) { let y = 1e9; for (let k = 0; k < 4; k++) { const b = F.bb[i * 4 + k]; if (b >= 0) y = Math.min(y, WP[b][1] - F.dd[i * 4 + k]); }
+      if (y > 0.03) { if (y < low) low = y; continue; } // (well clear of the floor: not a contact, and no lower than this)
+      skinVert(F.v[i], TMP, 0); if (TMP[1] < low) low = TMP[1]; if (TMP[1] < 0.02) pts.push([TMP[0], TMP[2]]); }
     return { pts, low }; };
   const hull = (P) => { if (P.length < 3) return P.slice(); const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     const lo = [], up = []; for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
@@ -50,7 +52,11 @@
     return [w, wp]; };
   const qang = (q) => 2 * Math.acos(Math.min(1, Math.abs(q[3])));
   const logv = (q) => { const s = q[3] < 0 ? -1 : 1, v = [q[0] * s, q[1] * s, q[2] * s], l = Math.hypot(...v), a = 2 * Math.atan2(l, Math.abs(q[3])); return l > 1e-9 ? mul(v, a / l) : [0, 0, 0]; };
-  const bendN = (c) => { const C = CHAINS[c], u = sub(WP[C.lo], WP[C.up]), l = sub(WP[C.end], WP[C.lo]), n = cross(u, l), s = len(n) / (len(u) * len(l)); return s > Math.sin(20 * DEG) ? nrm(n) : null; };
+  // the way an elbow or knee points (from the line shoulder-hand or hip-foot), in the chest's or the pelvis's frame, while it is bent by
+  // 20 degrees or more: across a moment held straight it should come back pointing much the same way (not the world's plane of the
+  // limb, which turns whenever the limb is moved)
+  const bendN = (c) => { const C = CHAINS[c], u = sub(WP[C.lo], WP[C.up]), l = sub(WP[C.end], WP[C.lo]), s = len(cross(u, l)) / (len(u) * len(l)); if (s <= Math.sin(20 * DEG)) return null;
+    const e = sub(WP[C.lo], lerp3(WP[C.up], WP[C.end], 0.5)), f = WQ[c[0] === 'a' ? BI.spine01 : BI.root]; return nrm(qrot([-f[0], -f[1], -f[2], f[3]], e)); };
   // past a joint's range, beyond how far past it was when the run began (a change of flexibility starts outside the new ranges and
   // eases back into them: that is the run's job, not a fault)
   let base = {};

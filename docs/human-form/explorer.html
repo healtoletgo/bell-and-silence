@@ -664,6 +664,19 @@ function initSkeleton() {
 const restPose = () => ({ root: { p: REST[0].slice(), q: Q0() }, q: BONES.map(Q0) });
 const clonePose = (P0) => ({ root: { p: P0.root.p.slice(), q: P0.root.q.slice() }, q: P0.q.map((q) => q.slice()) });
 let pose = null, WP = [], WQ = [];
+/** fk for one bone's subtree only (the rest of the body unchanged since the last fk): a limb's own solve redoes just its limb */
+let SUBT = null;
+function fkSub(r) {
+  if (!SUBT) { SUBT = []; for (let i = 0; i < NB; i++) { SUBT[i] = [i]; for (let p = BONES[i].parent; p >= 0; p = BONES[p].parent) SUBT[p].push(i); } SUBT.forEach((a) => a.sort((x, y) => x - y)); } // (parents come before children)
+  fkList(SUBT[r]);
+}
+function fkList(list, Pz = pose, wp = WP, wq = WQ) {
+  for (const i of list) {
+    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
+    if (par < 0) { wq[i] = qmul(Pz.root.q, q); wp[i] = Pz.root.p.slice(); }
+    else { wq[i] = qmul(wq[par], q); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
+  }
+}
 function fk(Pz = pose, wp = WP, wq = WQ) {
   for (let i = 0; i < NB; i++) {
     const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
@@ -1158,14 +1171,14 @@ function bendFlex(c, bend, t) {
   return f;
 }
 function limbIK(name, target, pole, soft = true) {
-  const c = CHAINS[name]; fk();
+  const c = CHAINS[name]; fk(); const R0 = RHYTHM[BONES[c.up].parent] ? BONES[c.up].parent : c.up, fkL = () => fkSub(R0); // (only this limb moves: its subtree is all that changes)
   const L1 = len(sub(REST[c.lo], REST[c.up])), L2 = len(sub(REST[c.end], REST[c.lo]));
   const curPole = sub(WP[c.lo], lerp3(WP[c.up], WP[c.end], 0.5));
   for (let pass = 0; pass < (RHYTHM[BONES[c.up].parent] ? 3 : 1); pass++) { // an arm's shoulder moves with it (the girdle), so aim again from where it went
   const s = WP[c.up];
   const d = clamp(len(sub(target, s)), Math.abs(L1 - L2) + 0.02, L1 + L2 - 1e-4);
   const cosB = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), bend = Math.PI - Math.acos(cosB);
-  const lo = decompose(c.lo, pose.q[c.lo]); pose.q[c.lo] = compose(c.lo, bendFlex(c, bend, lo.t), 0, lo.t); limitJoint(c.lo, soft); fk();
+  const lo = decompose(c.lo, pose.q[c.lo]); pose.q[c.lo] = compose(c.lo, bendFlex(c, bend, lo.t), 0, lo.t); limitJoint(c.lo, soft); fkL();
   // turn the whole limb at its root so the end points at the target, with the middle joint toward the pole
   const e0 = sub(WP[c.end], s), R1 = qBetween(e0, sub(target, s)), ax = nrm(sub(target, s));
   const m1 = perp(qrot(R1, sub(WP[c.lo], s)), ax), p1 = perp(pole ? nrm(pole) : curPole, ax);
@@ -1176,13 +1189,14 @@ function limbIK(name, target, pole, soft = true) {
   if (limitJoint(c.up, soft) > 20 * DEG && R !== R1) { // the pole asks for a turn the joint cannot make: aim without it
     pose.q[c.up] = qnorm(qmul(qconj(WQ[par]), qmul(R1, qmul(WQ[par], q0)))); limitJoint(c.up, soft);
   }
-  fk();
+  fkL();
   }
   // a few limited CCD steps may get closer when a limit stopped the analytic answer; keep them only if they do
   // (else the knee can unbend, the hamstrings then hold the hip, and the leg ratchets straight)
   const keep = [pose.q[c.up].slice(), pose.q[c.lo].slice()], d1 = len(sub(WP[c.end], target));
+  if (d1 < 5e-4) return; // (already there)
   ccdStep([c.lo, c.up], () => WP[c.end], target, 3, soft);
-  if (len(sub(WP[c.end], target)) > d1 - 1e-3) { pose.q[c.up] = keep[0]; pose.q[c.lo] = keep[1]; fk(); }
+  if (len(sub(WP[c.end], target)) > d1 - 1e-3) { pose.q[c.up] = keep[0]; pose.q[c.lo] = keep[1]; fkL(); }
 }
 const SPINE = ['head', 'neck03', 'neck02', 'neck01', 'spine01', 'spine02', 'spine03', 'spine04', 'spine05'];
 function spineIK(target) { ccdStep(SPINE.map((n) => BI[n]), headCenter, target, 8, true); }
@@ -2748,7 +2762,7 @@ const EDGES = [
   ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'seated', dur: 3.0, joints: true, steps: { 'arm.L': [0.6, 0.95], 'arm.R': [0.55, 0.9] } }]],
   ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'hands_knees', dur: 2.6, stroke: 'rise', joints: true, steps: { 'arm.L': [0, 0.35], 'arm.R': [0.05, 0.4] } }]],
   ['seated', 'supine', 'rolling down onto the back, then sliding the legs out', [{ to: 'supine_knees', dur: 1.9, pivot: true, spine: 'roll', steps: { 'arm.L': [0.05, 0.6], 'arm.R': [0.1, 0.65] } }, { to: 'supine', dur: 1.2, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }]],
-  ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, pivot: true, spine: 'peel', lag: 'sitUp', pause: 0.6, steps: { 'arm.L': [0.3, 0.9], 'arm.R': [0.35, 0.95] } }]],
+  ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, pivot: true, spine: 'peel', lag: 'sitUp', pause: 0.4, steps: { 'arm.L': [0.3, 0.9], 'arm.R': [0.35, 0.95] } }]],
   ['seated', 'lotus', 'turning on the seat and crossing the legs, one foot over at a time', [{ to: 'half_lotus', dur: 2.8, pivot: true, joints: true, steps: { 'arm.L': [0, 0.35], 'arm.R': [0.02, 0.37] } }, { to: 'lotus', dur: 2.2, pivot: true, joints: true, steps: { 'arm.L': [0.72, 1], 'arm.R': [0.7, 0.98] } }]],
   ['lotus', 'seated', 'lifting the feet down one at a time and turning on the seat', [{ to: 'half_lotus', dur: 2.2, pivot: true, joints: true, steps: { 'arm.L': [0, 0.28], 'arm.R': [0.02, 0.3] } }, { to: 'seated', dur: 2.8, pivot: true, joints: true, steps: { 'arm.L': [0.65, 0.98], 'arm.R': [0.67, 1] } }]],
   ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['leg.L'], lag: 'fold', steps: { 'leg.R': [0.35, 0.6] } }]],
@@ -3011,12 +3025,20 @@ function floorSample() {
     for (let d = 0; d < N; d++) { const sc = x * dirs[d][0] + y * dirs[d][1] + z * dirs[d][2]; if (sc > e[d][0]) { e[d][0] = sc; e[d][1] = v; } }
   }
   const vs = [], gs = []; for (const [b, e] of best) for (const v of new Set(e.map((x) => x[1]))) { vs.push(v); gs.push(grp[b]); }
-  return (FS = { ver: morphVer, v: Int32Array.from(vs), g: Uint8Array.from(gs) });
+  // each sample's bones and its distance from each (a bone's turn keeps that distance, so the skin there is no lower than the lowest
+  // bone less it): a sample well clear of the floor is passed over without skinning it
+  const bb = new Int32Array(vs.length * 4).fill(-1), dd = new Float32Array(vs.length * 4);
+  vs.forEach((v, i) => { for (let k = 0; k < 4; k++) { if (!BODY.skin_w[v * 4 + k]) continue; const b = BODY.skin_i[v * 4 + k]; bb[i * 4 + k] = b; dd[i * 4 + k] = Math.hypot(POS[v * 3] - REST[b][0], POS[v * 3 + 1] - REST[b][1], POS[v * 3 + 2] - REST[b][2]); } });
+  return (FS = { ver: morphVer, v: Int32Array.from(vs), g: Uint8Array.from(gs), bb, dd });
 }
 const FLOOR_TMP = [0, 0, 0];
 function floorLow() { // the lowest sampled skin in each group
-  const F = floorSample(), lo = new Array(9).fill(1e9); updateDQ();
-  for (let i = 0; i < F.v.length; i++) { skinVert(F.v[i], FLOOR_TMP, 0); if (FLOOR_TMP[1] < lo[F.g[i]]) lo[F.g[i]] = FLOOR_TMP[1]; }
+  const F = floorSample(), lo = new Array(9).fill(1e9), lb = new Array(9).fill(1e9); updateDQ();
+  for (let i = 0; i < F.v.length; i++) {
+    let y = 1e9; for (let k = 0; k < 4; k++) { const b = F.bb[i * 4 + k]; if (b >= 0) y = Math.min(y, WP[b][1] - F.dd[i * 4 + k]); }
+    if (y > 0.25) { if (y < lb[F.g[i]]) lb[F.g[i]] = y; continue; } // (clear of the floor: its group's lowest is only bounded, not measured)
+    skinVert(F.v[i], FLOOR_TMP, 0); if (FLOOR_TMP[1] < lo[F.g[i]]) lo[F.g[i]] = FLOOR_TMP[1]; }
+  for (let g = 0; g < 9; g++) if (lo[g] > lb[g]) lo[g] = Math.min(lo[g], lb[g] < 1e9 ? Math.max(lb[g], 0.25) : 1e9);
   return lo;
 }
 /** Keep the skin on and above the floor inside the solve: a hand or foot that would pass below is carried up on its own limb (its turn
@@ -3030,7 +3052,7 @@ function floorKeep(T, C) {
     // the trunk, a thigh or a shin below the floor raises the pelvis; nothing touching it lowers the pelvis (the body rests on the
     // floor, never floats): either way the lowest skin ends 1 mm above it, continuously, so the seat never jitters between the two
     const dy = body < 0.0008 ? 0.001 - body : all > 0.0012 ? 0.001 - all : 0;
-    if (Math.abs(dy) > 1e-5) { pose.root.p[1] += dy; fk(); for (const c of LIMBS) if (T[c]) solveC(c); continue; }
+    if (Math.abs(dy) > 2e-4) { pose.root.p[1] += dy; fk(); for (const c of LIMBS) if (T[c]) solveC(c); continue; } // (within 0.2 mm is close enough: another pass costs a whole solve)
     let moved = false;
     LIMBS.forEach((c, j) => { const d = lo[5 + j]; if (d > -0.0005) return; const e = CHAINS[c].end, w = WP[e];
       T[c] = { p: [w[0], w[1] + 0.001 - d, w[2]], q: WQ[e].slice() }; solveC(c); moved = true; });
@@ -3040,9 +3062,11 @@ function floorKeep(T, C) {
 }
 /** the floor once more, by the pelvis alone (after the joints' speed is bounded): nothing below it, nothing floating */
 function keepSeat() {
-  for (let it = 0; it < 3; it++) { const lo = floorLow(); pose.root.p[1] += 0.001 - lo[0]; fk(); const L = floorLow(); let moved = false;
+  let lo = floorLow();
+  for (let it = 0; it < 3; it++) { if (Math.abs(lo[0] - 0.001) < 0.0015 && Math.min(lo[3], lo[4], lo[7], lo[8]) > -0.001) break;
+    const dy = 0.001 - lo[0]; pose.root.p[1] += dy; fk(); const L = lo.map((v) => v + dy); let moved = false;
     for (let g = 3; g <= 8; g++) if (g !== 5 && g !== 6 && L[g] < -0.001) { const c = LIMBS[g < 5 ? g - 1 : g - 5], e = CHAINS[c].end; placeEnd(c, { p: add(WP[e], [0, -L[g] + 0.001, 0]), q: WQ[e].slice() }); moved = true; }
-    if (!moved) break; }
+    if (!moved) break; lo = floorLow(); }
 }
 function floorRoot() { const lo = floorLow(), all = Math.min(...lo); if (all < -0.0005 || all > 0.0012) { pose.root.p[1] += 0.001 - all; fk(); } return lo.map((v) => v - all); }
 function routeStep(now) {
