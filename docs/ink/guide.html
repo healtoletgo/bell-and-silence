@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Ink Language</title>
-<meta name="description" content="A guide to Bell &amp; Silence's visual language: ink that has mass and merges, light that has no edge, and the verbs, sentences and sequences they draw.">
+<title>Phylomorph</title>
+<meta name="description" content="A general language for organic interfaces: ink that has mass and merges, light that has no edge, things with parts, lines between them, and the verbs and sentences they draw. Each app speaks a stricter dialect.">
 <style>
 :root {
   --bg: #fbf9f4; --surface: #f3eee4; --sunk: #ebe4d6; --ink: #2b3527; --muted: #6d7364; --line: #e2dbcc;
@@ -158,6 +158,17 @@ details.more[open] > summary { margin-bottom: 6px; }
 h2[tabindex], h3[tabindex] { outline: none; }
 .duo canvas, .pair canvas { box-shadow: 0 0 0 1px var(--line); }
 @media (max-width: 520px) { .bar .label { display: none; } }
+/* section 6: a whole and its parts, a line, going in */
+.partsfig, .linefig, .zoomfig { position: relative; margin: 16px 0 0; }
+.partsfig canvas, .linefig canvas, .zoomfig canvas { width: 100%; aspect-ratio: 2 / 1; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 520px) { .partsfig canvas, .linefig canvas, .zoomfig canvas { aspect-ratio: 4 / 3; } }
+.partsfig .pt { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 0; background: none; cursor: pointer; padding: 0; }
+.partsfig .pt:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.partsfig .ptname { position: absolute; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; white-space: nowrap; }
+.trail { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; font-size: 14px; margin-bottom: 6px; }
+.trail button { font: inherit; font-size: 14px; background: none; border: 0; color: var(--select); cursor: pointer; padding: 4px 6px; min-height: 32px; border-radius: 6px; }
+.trail button[aria-current] { color: var(--ink); font-weight: 500; cursor: default; }
+.trail i { color: var(--muted); font-style: normal; }
 </style>
 </head>
 <body>
@@ -172,15 +183,19 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><a href="#verbs"><span>3</span>Verbs</a></li>
     <li><a href="#states"><span>4</span>Sentences</a></li>
     <li><a href="#grammar"><span>5</span>Grammar</a></li>
-    <li><a href="#sync"><span>6</span>Two devices, one drawing</a></li>
-    <li><a href="#access"><span>7</span>Accessibility</a></li>
-    <li><a href="#library"><span>8</span>Toward a library</a></li>
-    <li><a href="#across"><span>9</span>Across the app</a></li>
-    <li><a href="#mark"><span>10</span>The mark, alive</a></li>
+    <li><a href="#things"><span>6</span>Things, parts and lines</a></li>
+    <li><a class="sub" href="#lines">Lines</a></li>
+    <li><a class="sub" href="#goingin">Going in</a></li>
     <li><a class="sub" href="#plants">Plants</a></li>
-    <li><a href="#landscape"><span>11</span>The landscape</a></li>
-    <li><a class="sub" href="#onespace">One space</a></li>
-    <li><a href="#open"><span>12</span>Open</a></li>
+    <li><a href="#onespace"><span>7</span>One space</a></li>
+    <li><a href="#sync"><span>8</span>Two devices, one drawing</a></li>
+    <li><a href="#access"><span>9</span>Accessibility</a></li>
+    <li><a href="#library"><span>10</span>Toward a library</a></li>
+    <li><a href="#across"><span>11</span>Across Bell &amp; Silence</a></li>
+    <li><a href="#mark"><span>12</span>The mark, alive</a></li>
+    <li><a href="#landscape"><span>13</span>The landscape</a></li>
+    <li><a href="#open"><span>14</span>Open</a></li>
+    <li><a class="sub" href="#check">Language check</a></li>
   </ol></nav>
 </dialog>
 <div class="bar" role="region" aria-label="Settings for every drawing">
@@ -211,17 +226,18 @@ h2[tabindex], h3[tabindex] { outline: none; }
 </div>
 <main>
   <header>
-    <h1>The ink language</h1>
-    <p class="lead">A way of drawing what an app is doing: ink that has mass and runs together, and light that has no edge.</p>
-    <p class="small muted">Every drawing is live and silent. The bar at the top sets the palette, Day or Night, and motion for all of them.</p>
+    <h1>Phylomorph</h1>
+    <p class="lead">Phylomorph is a general language for organic interfaces: it draws with ink that has mass and runs together, and with light that has no edge.</p>
+    <p>Each app speaks a dialect of it, which only narrows it: it adds restrictions and gives its own indicators their meanings, and never redefines a word. The first is <a href="bell-and-silence.html">Bell &amp; Silence's rules</a>. This page calls it “the language” from here on.</p>
+    <p class="small muted">Every drawing is live and silent. The bar at the top sets the palette, Day or Night, and motion for all of them. The name's trademark and domain availability are unchecked.</p>
   </header>
 
-  <canvas class="hero" id="hero" role="img" aria-label="Four drops of ink run together into one drop, warm into light, and part again"></canvas>
+  <canvas class="hero" id="hero" role="img" aria-label="Four drops of ink run together into one drop, warm into light, and divide again"></canvas>
   <p class="small muted" style="text-align:center;margin:0">“You just say these four dots move to the centre, and when it's rendering it takes care of all the mercury effects.”</p>
 
   <!-- ======================================================== 1 -->
   <h2 id="principles"><span class="n">1</span>Principles</h2>
-  <p>Two lists. The medium holds everywhere. The meaning holds only for the marks that carry what the app is doing: the countdown's ring, the mark, Devices' lights. The scene (sky, land, plants) carries no meaning, and moves only with the clock, the breath and a bell.</p>
+  <p>Two lists. The medium holds everywhere. The meaning holds for <b>indicators</b>: ink the app refers to, because it carries what the app is or is doing. All other ink carries no meaning: it changes only by growing, and moves only with its whole, the clock, the breath and a bell. A dialect says which of its ink are indicators.</p>
   <h3>Medium</h3>
   <ol class="principles">
     <li><b>Ink is a field.</b> Drops near each other run together: ink is where their fields sum past one.</li>
@@ -229,15 +245,15 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <li><b>Ink runs together only at its own depth.</b> Nearer passes in front. Far ink fades toward the horizon sky.</li>
     <li><b>Light has no edge.</b> Every light fades to nothing, and lights add.</li>
     <li><b>Light falls on nearer ink.</b> Edges turned toward a light take it, as a rim.</li>
-    <li><b>Ink stays; light travels.</b> Only light crosses between places or devices.</li>
+    <li><b>Ink stays; light travels.</b> Only light crosses between rooms or devices.</li>
   </ol>
   <canvas class="hero depth" id="depthDemo" role="img" aria-label="Two drops meet and run together; a far drop passes behind them and a near warm light passes in front, merging with neither"></canvas>
   <p class="small muted">Two drops in the scene meet and run together. A far one passes behind them and a near light passes in front, and neither merges with them.</p>
   <h3>Meaning</h3>
   <ol class="principles">
-    <li><b>Mirror, never decorate.</b> Every change in a mark is a change in the app.</li>
+    <li><b>Mirror, never decorate.</b> Every change in an indicator is a change in the app.</li>
     <li><b>Ink is what is known; light is what happens.</b> Light comes out of ink that has warmed.</li>
-    <li><b>Words go beside the drawing.</b> An outcome is said in one sentence next to it, never in it.</li>
+    <li><b>Words go beside the drawing; presses are buttons.</b> Ink is never the press: at most, it is where the button sits, and it answers.</li>
     <li><b>The medium shows.</b> Light goes toward a place for sound, and past every edge for the network.</li>
     <li><b>One side leads; the other waits, leaning toward it.</b> Every wait ends.</li>
     <li><b>Unity is entrainment.</b> Two things become one when their rhythms lock.</li>
@@ -247,21 +263,21 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <ol class="principles">
     <li><b>Ink is a field.</b> Every drop adds its field (q / d²), and a point is ink where the fields sum past one. So drops near each other bridge and run together like mercury, and nothing at one depth is drawn over anything else. A stroke is drops along a path, with a width profile.</li>
     <li><b>Ink is conserved.</b> Drops run together and divide, and the ink is always the sum of what made it, so size is earned. Ink enters only when it is laid, and leaves only by soaking away or greying. Nothing pops in or blinks out.</li>
-    <li><b>Ink runs together only at its own depth.</b> Depth is a number, part of a drop's place, from far (hills, the moon) to near. Drops at different depths pass in front of and behind one another without merging, the nearer covering the farther. Far ink fades toward the sky at the horizon, so it pales and cools, softens a little, and moves least; near ink moves most. Depth is the scene's: the interface is a layer above it (section 11, One space).</li>
+    <li><b>Ink runs together only at its own depth.</b> Depth is a number, part of a drop's place, from far (hills, the moon) to near. Drops at different depths pass in front of and behind one another without merging, the nearer covering the farther. Far ink fades toward the sky at the horizon, so it pales and cools, softens a little, and moves least; near ink moves most. Depth is the scene's: the interface is a layer above it (section 7, One space).</li>
     <li><b>Light has no edge.</b> Every light falls off to nothing: a radial fade, never a disc or a line. Lights add up where they meet (added by Night, laid over by Day), so many never make a seam.</li>
     <li><b>Light falls on nearer ink.</b> The edges of ink turned toward a light take it, as a rim: the low sun behind grass. A light behind a drop still shows round its edges.</li>
-    <li><b>Ink stays; light travels.</b> Ink never leaves its screen. Whatever crosses between places, or between devices, is light. So two joined devices never share a depth: their drops never run together across a room.</li>
+    <li><b>Ink stays; light travels.</b> Ink never leaves its screen. Whatever crosses between rooms, or between devices, is light. So two joined devices never share a depth: their drops never run together across a room.</li>
   </ol>
-  <p><b>Meaning</b>: only for marks that carry what the app is doing.</p>
+  <p><b>Meaning</b>: only for indicators. The app refers to ink when it drives it from its state, names it with a button, or ends a line on it. Ink nothing refers to (a leaf's veins, the hills) is not an indicator, wherever it is.</p>
   <ol class="principles">
-    <li><b>Mirror, never decorate.</b> Every change in a mark is a change in what the app is or is doing. When nothing happens, nothing moves but the slow swell that says the app is alive. A mark never overshoots: that would show a value past its truth.</li>
+    <li><b>Mirror, never decorate.</b> Every change in an indicator is a change in what the app is or is doing. When nothing happens, nothing moves but the slow swell that says the app is alive. An indicator never overshoots: that would show a value past its truth.</li>
     <li><b>Ink is what is known; light is what happens.</b> Ink shows the things that are: a strike heard, a device known, a record kept. Light shows events and connection. It comes out of ink that has warmed.</li>
-    <li><b>Words go beside the drawing.</b> No labels in the picture. An outcome is said in one sentence beside it, in the app's grammar. Words and buttons are never ink.</li>
+    <li><b>Words go beside the drawing; presses are buttons.</b> No labels in the picture. An outcome is said in one sentence beside it, in the app's grammar. Words and buttons are never ink. A button may sit where an indicator is (section 7), but the button is the press, and the ink only answers it.</li>
     <li><b>The medium shows.</b> Light travels point to point to anything that has a place: a drop on this screen, or the other device in the room (sound, toward the nearest edge). For what has no place, the network, it leaves past every edge and comes in from every edge.</li>
     <li><b>One side leads; the other waits, leaning toward it.</b> Two devices take turns, as in call and response. While one acts, the other waits: it leans toward where the answer will come from, more as it nears, and swells at the waiting tempo. Every wait ends in what it waited for, or greys. There is no spinner.</li>
     <li><b>Unity is entrainment.</b> Two things become one when their rhythms lock, as coupled oscillators do, not when a tick appears.</li>
   </ol>
-  <p>Elsewhere: two devices draw what they share the same, frame for frame (section 6). States differ by light and weight, and reduced motion keeps every meaning (section 7). A drop carries events in time as a stroke, and gathers back when they are understood (section 5).</p>
+  <p>Elsewhere: two devices draw what they share the same, frame for frame (section 8). States differ by light and weight, and reduced motion keeps every meaning (section 9). A drop carries events in time as a stroke, and gathers back when they are understood (section 5).</p>
   </details>
 
   <!-- ======================================================== 2 -->
@@ -271,7 +287,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
     <article class="card">
       <span class="label">Kind</span>
       <h3>Ink</h3>
-      <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:ink" role="img" aria-label="Two drops of ink meet, bridge and run together, then part" style="aspect-ratio:2/1"></canvas></div>
+      <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:ink" role="img" aria-label="Two drops of ink meet, bridge and run together, then divide" style="aspect-ratio:2/1"></canvas></div>
       <p>Matter with mass. Drops near each other run together like mercury.</p>
       <details class="more"><summary>More</summary>
       <p>A <b>drop</b> of matter. It has a place (where it is, and its <b>depth</b>: how near), a <b>mass</b> (its area: a drop of mass q is √q across, as a radius), a <b>weight</b> (how solid it is: faint while expected, full when known), a <b>warmth</b> (from the theme's ink to the material's gold, and the light it gives off), and <b>grey</b> (how far it has gone to the muted colour).</p>
@@ -304,7 +320,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <p>The same scene in four materials. Colours are settings, never words of the language.</p>
   <div class="cards" id="matCards"></div>
   <details class="more"><summary>More</summary>
-  <p>A material is six colours and two numbers for each of Day and Night: the ground, the ink, the gold it warms to, the brightest drop, the light, the muted grey, and the shade; the light's strength, and whether light is added. Nothing in the language names a colour. Gold means warm and nothing else: the editor's “changed” dot takes the text colour. Below, the same scene in four materials: four drops run together, warm, and part.</p>
+  <p>A material is six colours and two numbers for each of Day and Night: the ground, the ink, the gold it warms to, the brightest drop, the light, the muted grey, and the shade; the light's strength, and whether light is added. Nothing in the language names a colour. Gold means warm and nothing else: the editor's “changed” dot takes the text colour. Below, the same scene in four materials: four drops run together, warm, and divide.</p>
   </details>
 
   <!-- ======================================================== 3 -->
@@ -312,8 +328,8 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <p>Sixteen verbs, each with one meaning, each one line over six primitives. Each tile does one verb, over and over.</p>
   <div class="tiles" id="verbTiles"></div>
   <details class="more"><summary>All verbs: what they work on, and their still forms</summary>
-  <p><b>Six primitives.</b> Every verb is one line over these: <b>change</b> a property over a time (weight, warmth, grey); <b>move</b> a drop or part of it; <b>join</b> and <b>split</b> mass; <b>emit</b> light at a drop; <b>oscillate</b> a property; and a <b>phase change</b> on two oscillations. The table gives each verb's line, which kind it works on, and why not where it does not.</p>
-  <p><b>Timing.</b> <code>ease</code> for a verb with a known length; <code>spring</code> for motion driven by an input (a leaf's growth, the foreground's air). A spring may overshoot only on a drawing of a physical thing, never on a mark that carries what the app is doing.</p>
+  <p><b>Six primitives.</b> Every verb is one line over these: <b>change</b> a property over a time (weight, warmth, grey); <b>move</b> a drop or some of its ink; <b>join</b> and <b>split</b> mass; <b>emit</b> light at a drop; <b>oscillate</b> a property; and a <b>phase change</b> on two oscillations. The table gives each verb's line, which kind it works on, and why not where it does not.</p>
+  <p><b>Timing.</b> <code>ease</code> for a verb with a known length; <code>spring</code> for motion driven by an input (a leaf's growth, the foreground's air). A spring may overshoot only on a drawing of a physical thing, never on an indicator.</p>
   <div class="tablewrap"><table id="verbTable"></table></div>
   </details>
 
@@ -322,7 +338,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <p>What the app is doing is a named sentence: a few verbs on a few drops.</p>
   <div class="tiles" id="stateTiles"></div>
   <details class="more"><summary>All sentences: what each looks like, and what a screen reader hears</summary>
-  <p>The mapping from what the app is doing to how it looks. A sentence is a list of timed verbs (section 5); these are the named ones. None needs a word in the picture. The last column is what a screen reader hears (section 7).</p>
+  <p>The mapping from what the app is doing to how it looks. A sentence is a list of timed verbs (section 5); these are the named ones. None needs a word in the picture. The last column is what a screen reader hears (section 9).</p>
   <div class="tablewrap"><table id="stateTable"></table></div>
   </details>
 
@@ -348,7 +364,7 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <ul>
     <li><b>A sentence is verbs on drops, each with a start and a length.</b> Verbs on different drops may overlap; on one drop they follow one another. Swell and glint are not events: they run under everything, as the drop's life.</li>
     <li><b>A drop carries events as a stroke.</b> It divides along a path: drawn out by a brush, each event a dot pinched off at the head. When the events are understood it gathers back, the exact inverse, to its round.</li>
-    <li><b>Turn-taking.</b> Across devices only one side does event verbs (divide, lay, send, gather, warm) at a time. The other waits: it leans toward the answer, and swells. The turn passes when a receive lands, and the waiting drop blooms. The band over each lane above shows who leads.</li>
+    <li><b>Call and response.</b> Across devices only one side does event verbs (divide, lay, send, gather, warm) at a time. The other waits: it leans toward the answer, and swells. The lead passes when a receive lands, and the waiting drop blooms. The band over each lane above shows who leads.</li>
     <li><b>Every send is answered by a receive</b> on the other screen. By sound, the same strike: the spark leaves over the first half of its flight and lands over the second, as the strike is read (300 ms here). By network, three legs: out past the edges (750 ms), the wire (220 ms, nothing drawn on either screen), in from the edges (650 ms).</li>
     <li><b>Ink first, then light.</b> Light comes out of a drop only once it is one drop: gather ends, then warm begins.</li>
     <li><b>Every ending is a verb.</b> Success ends in settle; a refusal in grey then soak; nothing heard in soak. The loop never just stops.</li>
@@ -381,7 +397,152 @@ h2[tabindex], h3[tabindex] { outline: none; }
   </details>
 
   <!-- ======================================================== 6 -->
-  <h2 id="sync"><span class="n">6</span>Two devices, one drawing</h2>
+  <h2 id="things"><span class="n">6</span>Things, parts and lines</h2>
+  <p>Anything drawn is a thing: a drop, a stroke, a given outline, or a light. A thing placed on another is its <b>part</b>; the other is its <b>whole</b>, and the part goes wherever its whole goes.</p>
+  <figure class="partsfig" id="partsFig">
+    <canvas id="partsDemo" role="img" aria-label="A drop and its parts: a bud grown from it, veins, an eye of light inside it, three points, and a moon going round it"></canvas>
+    <button type="button" class="pt" data-i="0" aria-label="Point 1"></button><button type="button" class="pt" data-i="1" aria-label="Point 2"></button><button type="button" class="pt" data-i="2" aria-label="Point 3"></button>
+    <span class="ptname" aria-hidden="true">Point 1</span><span class="ptname" aria-hidden="true">Point 2</span><span class="ptname" aria-hidden="true">Point 3</span>
+  </figure>
+  <p class="small muted">The drop leans and comes back. Its bud grew out of it, so it runs into it; its veins and its eye of light ride the lean; the moon's place goes round with the clock, behind and in front. Each point is a button sitting on the ink: press one and its ink answers.</p>
+  <p class="sr" aria-live="polite" id="partsLive"></p>
+  <ul class="check">
+    <li><b>A place is measured on a thing,</b> in the thing's own frame, so it moves, bends and grows with it.</li>
+    <li><b>Each thing has one whole.</b> Following wholes up always ends at one of two roots: the scene, or the layout.</li>
+    <li><b>A part moves with its whole, by settle, or with the clock, the breath or a bell.</b> Nothing else moves it.</li>
+    <li><b>One number per thing, and a stream per part,</b> fixed when the part is born. Light, air, time and redrawing never change a shape.</li>
+    <li><b>A thing shows its parts only when it is large enough on screen</b> to read them.</li>
+  </ul>
+  <details class="more"><summary>The rules in full</summary>
+  <p><b>Places.</b> A drop measures its places by angle and share of its radius; a stroke by how far along and how far across; a given outline by its own box, or by data the app supplies (a body's coordinates are data, as the star catalogue is). Inside, on and around are readings of a place against the thing's outline, not words: inside is within it, on is within a tenth of the radius of it, around is beyond it. A light has no outline, so a part of a light is only near it.</p>
+  <p><b>Depth.</b> A part's depth follows the Plants rule below: grown out of its whole, it is at its depth and runs into it; only touching, it is a little nearer or farther. Depth is part of a place, so a part whose place goes round with the clock passes behind its whole and in front of it.</p>
+  <p><b>Moving.</b> A part never drifts by itself. An eye inside a drop that leans is carried by the lean: one verb, on the drop. A part's place may move with the clock when the period mirrors something real: the moon on its arc with the night, a planet with its year. That is not a new verb, and a countdown is not one either: it is a measured amount, a stroke full to the time left.</p>
+  <p><b>Streams.</b> A thing's one number (on screen “No. 4127”, never “seed”) makes all of it. Each part draws from its own stream, named by the address it was born at: <i>No. 4127 › stem › leaf 3 › veins</i>. The address starts from the number and is fixed at birth, so a part that later settles into another whole keeps its stream and its shape.</p>
+  <p><b>Parts nothing refers to.</b> Veins, bark lines, lichen: parts the app never names, presses or ends a line on. One might call them paint, but that is a reading, not a word: they are parts like any other, with addresses, and carry no meaning. They are ink only, drawn from their stream or from data (meridians come from anatomy, not chance). When the app starts referring to one, nothing about it changes but that.</p>
+  <p><b>A whole's look.</b> A drop, a closed stroke, or nothing (a whole that is not drawn, such as the parts of a root web). Whether its inside shows is the size rule: small on screen it reads as one drop; large enough, its parts show. The mark at 30 × 22 px was the first case.</p>
+  <p><b>Pressing a part.</b> The press is a button the layout puts where the part is on screen, with its name in words beside it (One space). The part only answers. A dialect may forbid it.</p>
+  </details>
+
+  <h3 id="lines">Lines</h3>
+  <p>A <b>line</b> is a named stroke whose two ends are parts of two things. It says that they are related, and how known that is.</p>
+  <figure class="linefig" id="lineFig">
+    <canvas id="lineDemo" role="img" aria-label="Two drops joined by a line"></canvas>
+    <div class="controls" style="justify-content:center;margin-top:10px">
+      <div class="seg" id="lineLook" role="group" aria-label="Profile of the line">
+        <button type="button" data-v="plain" aria-pressed="true">Plain</button>
+        <button type="button" data-v="vine" aria-pressed="false">Vine</button>
+        <button type="button" data-v="cord" aria-pressed="false">Cord</button>
+      </div>
+      <button type="button" class="pill" id="lineFar" aria-pressed="false">Move apart</button>
+      <button type="button" class="pill" id="lineSend">Send</button>
+      <button type="button" class="pill" id="lineEnd">End</button>
+    </div>
+    <p class="caption small" id="lineCap"></p>
+  </figure>
+  <p class="sr" aria-live="polite" id="lineLive"></p>
+  <details class="more"><summary>More</summary>
+  <p><b>Everything it says is a word the language has.</b> Its weight says how known the relation is: faint while expected, full when known. It is laid from its growing end, as a plant is. A send between its ends travels along it rather than straight (send, widened by one route). It ends as any carried thing does: it divides and each half gathers back into its end, or soaks away if it is over with no result. Its ink is conserved, so the same line drawn longer is thinner and taut, and nearer it slackens; that is physics, and means nothing.</p>
+  <p><b>Profiles.</b> Like a leaf or a petal, a line's profile is its width along it. Plain says nothing more. A line may take a plant's look or a cord's only when the relation is what the look says:</p>
+  <ul>
+    <li><b>vine:</b> one thing grows from the other. Its root end is the end it grew from; its leaves are parts nothing refers to.</li>
+    <li><b>cord:</b> one thing feeds the other, one way. It is thickest at the feeding end, which is also its growing end, and every send runs from there.</li>
+  </ul>
+  <p>A profile carries only the meaning stated here. A vine is the one way a plant carries meaning, and then only its line's. There is no line of light (light is never a line), and ink never spans two screens: across devices, a relation is a send by network.</p>
+  <p><b>Two ends.</b> A path has two ends. Many things that share are parts of one whole, which may be drawn as nothing.</p>
+  </details>
+
+  <h3 id="goingin">Going in</h3>
+  <p>A <b>zoom</b> changes the scene to a thing's inside, and keeps the way back. It is the one move of the camera.</p>
+  <figure class="zoomfig" id="zoomFig">
+    <div class="trail" id="zoomTrail" role="navigation" aria-label="The way back"></div>
+    <canvas id="zoomDemo" role="img" aria-label="Inside Practice"></canvas>
+    <div class="controls" id="zoomParts" style="margin-top:8px"></div>
+  </figure>
+  <p class="sr" aria-live="polite" id="zoomLive"></p>
+  <details class="more"><summary>More</summary>
+  <p><b>What a zoom is.</b> The press is a button with the thing's name, in the layout; the zoom is the ink's answer. The camera moves toward the thing until its inside is the scene, and back out along the way back, which the layout keeps in words (<i>Practice › Body › Chest</i>). Inside, the thing's parts are the scene: the size rule shows their own parts, so going in shows new structure, not the same thing bigger. Depth inside is its parts' depths, as in any scene. The layout is never zoomed.</p>
+  <p><b>Reduced motion.</b> A cross-fade from here to there. <b>Who may.</b> A dialect may keep the camera still; then going in is an ordinary page change. The things here are drawn plainly, to show only the structure.</p>
+  </details>
+
+  <h3 id="plants">Plants</h3>
+  <p>A plant is strokes: one form, a stroke along a path with a width profile. A stem is a stroke laid upward; a leaf is a stroke with the leaf's profile, grown from a node.</p>
+  <p>A plant grows: ink is laid at its growing end, so ink stays conserved.</p>
+  <div class="tiles" id="plantTiles"></div>
+  <details class="more"><summary>More</summary>
+  <p><b>One form.</b> <code>stroke(path, profile)</code>: drops along a path, each its share of the ink, so the row fills its profile and merges as drops do. A leaf and a petal are profiles, not forms. A plant nothing refers to carries no meaning, so meaning verbs such as gather never apply to it; it grows. A vine that is a line carries its line's meaning, and only that (Lines, above).</p>
+  <p><b>How a leaf opens.</b> In the bud the young leaves are rolled round their midribs and coiled along their length, one inside the other, growing where they will open. The outer leaf opens first, still growing. It peels away from the stem at its base. Its blade unrolls sideways, so it widens before it lies flat, and its tip straightens last: divide along a curl. Two springs drive it, one for the roll's release and one for the swing from the stem. A leaf is a physical thing, so its spring may overshoot. With reduced motion the bud fades as the open leaf fades in.</p>
+  <p><b>Depth.</b> A part that grows out of another is at its depth and runs into it. Parts that only touch are at their own depths: the outer leaf a little in front of the stem and the inner a little behind, so they cross it without melting into it.</p>
+  <p><b>Which real plants.</b> The rolled bud is convolute vernation, as in hostas and cannas: each leaf rolled round its midrib, the inner inside the outer, both rolled the same way. The tip that uncurls last is the fern's fiddlehead. Beech and hornbeam fold their leaves like a fan instead; that would read as pleats, which a flat field cannot show.</p>
+  <p>If a seed is ever drawn, <b>seed</b> is its word. The language never calls randomness a seed: that is a shared number.</p>
+  </details>
+
+
+  <!-- ======================================================== 7 -->
+  <h2 id="onespace"><span class="n">7</span>One space</h2>
+  <p>The scene has depth. The interface is a layer above it, drawn with the same ink in a frame of its own: the layout. A branch in the wind and a device's drop share a medium, not a meaning.</p>
+  <figure class="space" id="spaceFig">
+    <canvas id="space" role="img" aria-label="A session at dusk over rolling hills: grass at the corners leans with the breath"></canvas>
+    <canvas id="spaceUi" class="ui" role="img" aria-label="The session's countdown ring"></canvas>
+    <div class="cam"><p id="spaceWords" aria-live="off">Breathe with the hills. 10:00 left</p><div class="btns"><button type="button" id="spacePause">Pause</button><button type="button" id="spaceCancel">Cancel</button></div></div>
+  </figure>
+  <div class="controls" style="justify-content:center;margin-top:10px"><button type="button" class="pill" id="spaceSpread" aria-pressed="false">Spread the depths</button></div>
+  <p class="small muted">Five rules join the scene and the layout:</p>
+  <ul class="check">
+    <li><b>Words are text; presses are buttons.</b> Plain, crisp, full contrast; ordinary buttons with large targets and a name, reached by keyboard and screen reader. Neither is ink. Words are placed only by the layout, beside the drawing, never on ink.</li>
+    <li><b>A button may sit where ink is.</b> The layout reads where an indicator is on screen and puts its button there, its name in words beside it. The button is the press; the ink is where it sits, and only answers (warm, bloom). Ink with no button never looks as if it asks for a press.</li>
+    <li><b>The layout is steady.</b> It has no depth: no blur, fade, parallax or wind. It may warm, bloom and breathe as ink does, where that mirrors something real.</li>
+    <li><b>The camera moves only by a zoom.</b> A zoom changes the scene to a thing's inside and keeps the way back (section 6, Going in). Nothing else moves the camera.</li>
+    <li><b>A dialect may forbid any of these,</b> never add a second way to say them. <a href="bell-and-silence.html">Bell &amp; Silence</a> keeps every button in the layout and the camera still.</li>
+  </ul>
+  <details class="more"><summary>More</summary>
+  <p><b>The demo.</b> The scene, far to near: sky, low sun and far hill (the sun sets behind the hills, so it is no nearer than they are); the hills, swelling with the breath; a small plant (field ink); grass at the corners (given outlines, as docs/landscape/foreground.html draws them). Above it, the interface layer: the countdown's ring in a canvas of its own, and the words and buttons in the page. Spread the depths fans the scene apart, an exploded view of the model and not in it; the interface layer does not move.</p>
+  <p><b>The rules against the principles.</b> Words and presses are not ink: Meaning 3. A button on ink keeps that true, because the press is still a real button with a name; the ink only marks where it is and answers, as it answers a strike. Steady: the layout has no depth, so depth's cues (Medium 3) never reach it, and a parallax there would be decoration (Meaning 1). Places end at two roots, the scene and the layout: ink may be placed by the layout (<code>settle({ into: row })</code>), and the layout may read a place from the scene to put a button there; a button never becomes a part of the ink it sits on.</p>
+  <p><b>Where it can do harm.</b> The model is good for drawing and poor for controls, and the line between them must hold.</p>
+  <ul>
+    <li><b>Legibility.</b> Text over a moving scene loses contrast where a light or the low sun passes behind it. The words need a guaranteed ground (a shadow, a quiet band, or the keep-clear middle the foreground already reserves), checked against the brightest sky, not the average.</li>
+    <li><b>VoiceOver.</b> Ink has no role, name or focus. Every press stays a real button, in reading order, and the ring's meaning is said in words (“9:41 left”), not only drawn.</li>
+    <li><b>Dynamic Type.</b> Drawn text does not scale with the person's setting; page text does. A larger setting reflows the words and buttons and may push them over the scene: the scene yields (the keep-clear band grows), never the text.</li>
+    <li><b>Reduced motion.</b> The interface layer is already still. The spread is an animation and becomes a cut; the foreground holds at rest.</li>
+    <li><b>Contrast.</b> Section 9 computes contrast for ink on the theme's ground; over a scene the ground is a sky that changes with the clock, so the check runs across the whole circle.</li>
+    <li><b>Speed.</b> Two frames: the scene and the interface layer draw separately, so a slow scene never delays the ring or a press.</li>
+    <li><b>Meaning.</b> A branch mirrors the air; a device's drop mirrors a device. One library could make them look alike, and the branch's sway could read as the app doing something. Same medium, different jobs.</li>
+  </ul>
+  <p><b>In the app.</b> Today the scenes (src/studio/scene.ts and its scenes) draw into one canvas, and the player's interface is HTML laid over it. The plan keeps both and orders them.</p>
+  <ol>
+    <li><b>One library.</b> Lift the guide's renderer (one field per depth, back to front) into src/ink/, as foreground.html's plan proposes, with the stroke and its profiles. The guide's tiles are its check.</li>
+    <li><b>Scenes give their ink with depths.</b> The foreground of foreground.html adds its ink at its depths among them, instead of drawing last.</li>
+    <li><b>The interface layer.</b> The ring, the mark and Devices' drops are drawn with the same library in a canvas of their own, above the scene. The words and buttons stay page elements (for VoiceOver, Dynamic Type, focus and hit-testing), placed by the layout that also tells the scene where to keep clear (legible.ts).</li>
+    <li><b>Answers.</b> A press is a page event; the ink answers it in the interface layer (bloom, warm), as it answers a strike.</li>
+    <li><b>Check.</b> Contrast of the words over the whole circle of the sky, VoiceOver order, the largest text size, reduced motion, and each frame's cost on the oldest phone.</li>
+  </ol>
+  <p><b>Cost.</b> Measured until the GPU had finished, on a phone-sized canvas on a Mac, the scene costs about 1.3 ms a frame and the interface layer's ring about 0.15 ms, each in its own canvas; on a phone, as an estimate, about 5 to 11 ms and under 1 ms. <b>This replaces the earlier 0.32 and 0.08 ms</b>, which timed only the recording of the calls: the scene is over a phone's 1 ms already on the Mac. The page's words and buttons cost what they cost today.</p>
+  </details>
+  <details class="more"><summary>About the costs</summary>
+  <p><b>How cost is measured.</b> Each frame is timed until the GPU has finished it (the canvas copied into a WebGL texture and one pixel read), less the same wait on an empty canvas of the same size; cases interleaved, the median of 31 rounds of 6 frames, then the median of three runs. Headless Chrome 158 on an M2 Max (ANGLE on Metal), 2026-12-04: not a phone. Run it again with <code>inkGuide.bench()</code> in the console.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Drawing</th><th>Canvas</th><th>Stated before (recording only)</th><th>Recorded (CPU)</th><th>Until the GPU finished</th><th>A phone, estimated</th></tr></thead>
+    <tbody>
+      <tr><td>One space: the scene</td><td>Phone, 358 px at 3×</td><td>0.32 ms</td><td>0.30 ms</td><td>1.31 ms</td><td>5 to 11 ms</td></tr>
+      <tr><td></td><td>Laptop, 992 px at 2×</td><td></td><td>0.30 ms</td><td>1.41 ms</td><td></td></tr>
+      <tr><td>One space: the ring</td><td>Phone</td><td>0.08 ms</td><td>0.08 ms</td><td>0.15 ms</td><td>0.4 to 1 ms</td></tr>
+      <tr><td></td><td>Laptop</td><td></td><td>0.09 ms</td><td>0.12 ms</td><td></td></tr>
+      <tr><td>Rolling hills (section 13)</td><td>Phone, 16 : 9</td><td>live, about 0.1 ms</td><td>0.09 ms</td><td>0.31 ms</td><td>1 to 3 ms</td></tr>
+      <tr><td></td><td>Laptop, 16 : 9</td><td></td><td>0.10 ms</td><td>0.48 ms</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p>The phone estimate takes the recorded share as 1 to 4 times slower than here and the GPU's share as 5 to 10 times: a rough factor, not a measurement. Against a 1 ms budget, the scene of One space is over on the Mac itself; the ring and Rolling hills fit on the Mac and likely not on a phone.</p>
+  <p><b>What dominates</b>, found by turning one kind of call off at a time (there is no <code>shadowBlur</code> and no <code>filter</code> on this page):</p>
+  <ol>
+    <li><b>Field pictures scaled up at high quality.</b> Each field is summed on a coarse grid, put into a small canvas and drawn scaled up with <code>imageSmoothingQuality = 'high'</code>. One space draws five such pictures a frame (the sun, the plant's depths, their halos); with smoothing at low the scene costs 0.51 ms against 1.31, and Rolling hills 0.19 against 0.31.</li>
+    <li><b>The large radial lights</b> (the low sun's glow across the sky), and for the ring, its gradient fills: without gradient fills the ring costs 0.03 ms.</li>
+    <li>Not costly here: <code>putImageData</code> of the fields, <code>'lighter'</code>, and the clip of the spread view.</li>
+  </ol>
+  <p><b>Cheap fixes</b>, not yet made: draw the field pictures with <code>imageSmoothingQuality</code> at <code>'low'</code> or <code>'medium'</code> (the field is already smooth; check the edge by eye at 3×); and draw a still depth's field once and keep it, as the mark's resting leaves already do, so a frame only places it.</p>
+  <p><b>Why the old figures were low.</b> Chrome records Canvas 2D calls and draws them later, on the GPU, so timing the calls measures only the recording. A one-pixel <code>getImageData</code> forces the drawing too, but after one or two reads Chrome moves the canvas off the GPU and later frames time software drawing (16 ms for this scene); the copy into WebGL keeps it on the GPU.</p>
+  </details>
+
+  <!-- ======================================================== 8 -->
+  <h2 id="sync"><span class="n">8</span>Two devices, one drawing</h2>
   <p>Once joined, two devices draw the same light from a shared number and a shared clock. Nothing is sent per frame.</p>
   <div class="duo">
     <figure><canvas id="syA" role="img" aria-label="Device A's light"></canvas><figcaption>Device A</figcaption></figure>
@@ -407,8 +568,8 @@ h2[tabindex], h3[tabindex] { outline: none; }
   </ul>
   </details>
 
-  <!-- ======================================================== 7 -->
-  <h2 id="access"><span class="n">7</span>Accessibility</h2>
+  <!-- ======================================================== 9 -->
+  <h2 id="access"><span class="n">9</span>Accessibility</h2>
   <p>With reduced motion nothing travels, and every meaning stays.</p>
   <div class="duo">
     <figure><canvas data-demo="rm:full" role="img" aria-label="Gathering, with full motion"></canvas><figcaption>Full</figcaption></figure>
@@ -427,8 +588,8 @@ h2[tabindex], h3[tabindex] { outline: none; }
   <p>Each canvas has <code>role="img"</code> and a label naming its state, which changes as the state does. One visually hidden <code>aria-live="polite"</code> region per screen says outcomes only, in the grammar's sentences: “Listening.” “Heard.” “Joined MacBook Pro.” “Could not join: …”. No verb is announced; a swell or a glint is not news.</p>
   </details>
 
-  <!-- ======================================================== 8 -->
-  <h2 id="library"><span class="n">8</span>Toward a library</h2>
+  <!-- ======================================================== 10 -->
+  <h2 id="library"><span class="n">10</span>Toward a library</h2>
   <p>A proposal, not built: the app names sentences, and one renderer draws the ink and the light.</p>
   <details class="more"><summary>The proposal</summary>
   <div class="proposal">
@@ -465,8 +626,9 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   </div>
   </details>
 
-  <!-- ======================================================== 9 -->
-  <h2 id="across"><span class="n">9</span>Across the app</h2>
+  <!-- ======================================================== 11 -->
+  <p class="small muted" style="margin-top:88px">Sections 11 to 13 are worked examples from the first app, Bell &amp; Silence. Its stricter rules are on <a href="bell-and-silence.html">their own page</a>.</p>
+  <h2 id="across" style="margin-top:20px"><span class="n">11</span>Across Bell &amp; Silence</h2>
   <p>The app already draws close to this language in several places, each written separately.</p>
   <div class="tiles" id="acrossTiles"></div>
   <details class="more"><summary>Each visual, its copies, and how to unify them</summary>
@@ -498,7 +660,7 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
         <td>Its own glints (seeded 11), its own silver (<code>#8f97bd</code>, beside circle.ts's <code>#e4e9f2</code> and breathviz.ts's <code>#c4cfdf</code>), <code>WHITE</code> defined three times, a 4000 ms ring.</td></tr>
       <tr><td><b>Score and time lines</b><br><span class="small muted">studio/notation.ts, timeline.ts (SVG)</span></td>
         <td>What a practice is, and what has been and will be.</td>
-        <td>Drops <b>laid</b> on a path, as the ensō's marks are: what has happened is full; what is to come is faint (the line past Now at 0.35); Now is where the brush's head would be.</td>
+        <td>Drops <b>laid</b> on a path, as the ensō's dots are: what has happened is full; what is to come is faint (the line past Now at 0.35); Now is where the brush's head would be.</td>
         <td><code>INK</code> names a sage mix here and a Day hex in enso.ts; the slide's <code>cubic-bezier(0.3, 0.7, 0.2, 1)</code> is a near-copy of styles.css's <code>(0.2, 0.7, 0.2, 1)</code>; <code>--calm</code> 0.55 s against <code>CALM_MS</code> 600.</td></tr>
       <tr><td><b>The chime's ensō</b><br><span class="small muted">spike/enso.ts</span></td>
         <td>Listening; a strike due, then read; the phrase heard.</td>
@@ -518,7 +680,7 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
 
   <h3>Unifying them</h3>
   <div class="proposal">
-  <p><b>Approved by orin in this order; nothing has been changed yet.</b> Six shared primitives: <b>palette</b> (the material record of section 2), <b>easing</b>, <b>seeded noise</b>, <b>light</b> (glow and ring), <b>breath and phase</b> (swell, entrain), and the <b>ink field</b> with <b>paths with marks</b>. In order, least risk first, each one step that ships alone:</p>
+  <p><b>Approved by orin in this order; nothing has been changed yet.</b> Six shared primitives: <b>palette</b> (the material record of section 2), <b>easing</b>, <b>seeded noise</b>, <b>light</b> (glow and ring), <b>breath and phase</b> (swell, entrain), and the <b>ink field</b> with <b>paths with dots</b>. In order, least risk first, each one step that ships alone:</p>
   <ol>
     <li><b>Names, with no change in behaviour.</b> <code>glow</code> means four things (Sky's gold amount, the meter's level, a nebula colour, a placement), <code>light</code> three (an amount, the <code>Light</code> interface, a breathviz style), and <code>still</code>, <code>INK</code>, <code>Frame</code>, <code>Sky</code>, <code>drawStars</code>, <code>wrap</code> and <code>between</code> two each. Three scenes' comments still name a <code>day.ts</code> that is now circle.ts.</li>
     <li><b>Colours.</b> One module of the theme's colours as data, in the material's shape: the silvers become one, the inks become the theme's, the ensō reads the theme.</li>
@@ -528,23 +690,23 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
     <li><b>Light.</b> One <code>glow</code> and one <code>ring</code>, added by Night; the inline gradients and the halo discs become calls to them.</li>
     <li><b>The bell's wave.</b> One function for a strike's wave, one length, used by every scene; a strike is kept as long as its wave is drawn, which ends the 4200 / 5200 ms cut.</li>
     <li><b>Breath and phase.</b> One swell from <code>Signals.breath</code>; joined's entrain uses the same phase code.</li>
-    <li><b>The ink field</b> (section 8): the ensō, the Devices circle and the QR code's gathering become scenes of one renderer.</li>
+    <li><b>The ink field</b> (section 10): the ensō, the Devices circle and the QR code's gathering become scenes of one renderer.</li>
   </ol>
-  <p><b>What stays distinct, and why.</b> The nebula's shader: it is volume light with absorption on the GPU, not a mass with a threshold; it shares the number, palette and breath, not the renderer. The star catalogue and the earth's geography: they are data about the world, not words. The SVG notation and time line: they are editable, focusable and read by screen readers, so they share the grammar of marks on a path, not the canvas. The sky's sun path: it is the practice's clock, and it is not a drop of ink.</p>
+  <p><b>What stays distinct, and why.</b> The nebula's shader: it is volume light with absorption on the GPU, not a mass with a threshold; it shares the number, palette and breath, not the renderer. The star catalogue and the earth's geography: they are data about the world, not words. The SVG notation and time line: they are editable, focusable and read by screen readers, so they share the grammar of dots on a path, not the canvas. The sky's sun path: it is the practice's clock, and it is not a drop of ink.</p>
   </div>
   </details>
 
-  <!-- ======================================================== 10 -->
-  <h2 id="mark"><span class="n">10</span>The mark, alive</h2>
-  <p>The mark is two leaves and a gilded sun. Alive, it uses the same verbs as everything else.</p>
+  <!-- ======================================================== 12 -->
+  <h2 id="mark"><span class="n">12</span>The mark, alive</h2>
+  <p>The mark is Bell &amp; Silence's brand: two leaves and a gilded sun. It is one of that app's indicators. Alive, it uses the same verbs as everything else.</p>
   <p>The sun is a drop of gold ink. Each leaf is a stroke of field ink. The leaves rest after the launch: they move only to open at launch and to fall faint when something could not be done.</p>
   <div class="cards" id="markCards"></div>
   <details class="more"><summary>More</summary>
   <p>The mark (src/mark.ts: two leaves and the gilded sun above them, in a 100 × 72 box) is the favicon, every app icon, Home's header (30 × 22 px),
-  the practice glyph and the centre of the QR code. In the ink language its parts already have their kinds: the sun is a drop of gold ink that gives
+  the practice glyph and the centre of the QR code. In the language its parts already have their kinds: the sun is a drop of gold ink that gives
   light; each leaf is field ink too, a stroke along its midrib with the leaf's profile (below), so it has mass, takes the theme's ink and merges like any drop at its depth. The two leaves and the sun are at three depths, the outer leaf nearest and the sun behind, so they overlap and never run together, and the sun's light shows round the leaves' edges. So it can do what drops do, and only that. Each behaviour below is one of the sentences of
   section 4 at the mark's scale, with no new verb. The sun is a full drop: it can gather, divide, swell, bloom, send and receive (by sound and by network), wait (leaning toward the answer), entrain and glint, grey and soak, and settle. Day and Night side by side, gentle, at the mark's scale, with the mark at Home's header size (30 × 22 px) beneath; the bar's material applies (Gilded glow is the brand's own colours).</p>
-  <p><b>What reads at 30 × 22 px.</b> The sun is about 3 px across there. Light reads (a bloom, a wave, a ring, grey); shape does not (a swell, a lean, glints, a stroke). So the header uses launch, a bell's bloom and wave, a strike's flash, a network ring faintly, the bloom of an answer, and grey. Waiting's lean, entrain, glints, parting and listening belong on larger surfaces: Devices, the join, the launch at full size.</p>
+  <p><b>What reads at 30 × 22 px.</b> The sun is about 3 px across there. Light reads (a bloom, a wave, a ring, grey); shape does not (a swell, a lean, glints, a stroke). So the header uses launch, a bell's bloom and wave, a strike's flash, a network ring faintly, the bloom of an answer, and grey. Waiting's lean, entrain, glints, dividing and listening belong on larger surfaces: Devices, the join, the launch at full size.</p>
   <h3>Where it would live</h3>
   <ul>
     <li><b>Launch:</b> the leaves opening and the gathering, once, as the app opens, ending on the still mark. A native splash screen is a still image, so the splash is the still mark and the page takes over with the launch's last frames, which end a hair from that image.</li>
@@ -556,20 +718,8 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   <p><b>The still mark.</b> An icon cannot move, so the still mark is the resting frame, with no light. The icon and splash keep src/mark.ts's paths. The ink's resting leaves are a little narrower, with softer tips, so the launch ends a hair from the icon.</p>
   </details>
 
-  <h3 id="plants">Plants</h3>
-  <p>A plant is strokes: one form, a stroke along a path with a width profile. A stem is a stroke laid upward; a leaf is a stroke with the leaf's profile, grown from a node.</p>
-  <p>A plant grows: ink is laid at its growing end, so ink stays conserved.</p>
-  <div class="tiles" id="plantTiles"></div>
-  <details class="more"><summary>More</summary>
-  <p><b>One form.</b> <code>stroke(path, profile)</code>: drops along a path, each its share of the ink, so the row fills its profile and merges as drops do. A leaf and a petal are profiles, not forms. A plant carries no meaning, so meaning verbs such as gather never apply to it; it grows.</p>
-  <p><b>How a leaf opens.</b> In the bud the young leaves are rolled round their midribs and coiled along their length, one inside the other, growing where they will open. The outer leaf opens first, still growing. It peels away from the stem at its base. Its blade unrolls sideways, so it widens before it lies flat, and its tip straightens last: divide along a curl. Two springs drive it, one for the roll's release and one for the swing from the stem. A leaf is a physical thing, so its spring may overshoot. With reduced motion the bud fades as the open leaf fades in.</p>
-  <p><b>Depth.</b> A part that grows out of another is at its depth and runs into it. Parts that only touch are at their own depths: the outer leaf a little in front of the stem and the inner a little behind, so they cross it without melting into it.</p>
-  <p><b>Which real plants.</b> The rolled bud is convolute vernation, as in hostas and cannas: each leaf rolled round its midrib, the inner inside the outer, both rolled the same way. The tip that uncurls last is the fern's fiddlehead. Beech and hornbeam fold their leaves like a fan instead; that would read as pleats, which a flat field cannot show.</p>
-  <p>If a seed is ever drawn, <b>seed</b> is its word. The language never calls randomness a seed: that is a shared number.</p>
-  </details>
-
-  <!-- ======================================================== 11 -->
-  <h2 id="landscape"><span class="n">11</span>The landscape</h2>
+  <!-- ======================================================== 13 -->
+  <h2 id="landscape"><span class="n">13</span>The landscape</h2>
   <p>The default scene, said in the language. Nothing moves unless something real does: the clock, the breath, a bell.</p>
   <figure class="landfig"><canvas id="land" role="img" aria-label="The landscape"></canvas></figure>
   <div class="scrub">
@@ -599,95 +749,71 @@ s.sentence('waiting', { toward: 'right' });   // = lean toward the right, and sw
   <p><b>Reduced motion.</b> Nothing travels: the sun and moon hold their place for the circle and step between places as a cross-fade; the hills hold their middle; a bell is a bloom in place; glints stop.</p>
   </details>
 
-  <h3 id="onespace">One space</h3>
-  <p>The scene has depth. The interface is a layer above it, drawn with the same ink in a frame of its own. A branch in the wind and a connect light share a medium, not a meaning.</p>
-  <figure class="space" id="spaceFig">
-    <canvas id="space" role="img" aria-label="A session at dusk over rolling hills: grass at the corners leans with the breath"></canvas>
-    <canvas id="spaceUi" class="ui" role="img" aria-label="The session's countdown ring"></canvas>
-    <div class="cam"><p id="spaceWords" aria-live="off">Breathe with the hills. 10:00 left</p><div class="btns"><button type="button" id="spacePause">Pause</button><button type="button" id="spaceCancel">Cancel</button></div></div>
-  </figure>
-  <div class="controls" style="justify-content:center;margin-top:10px"><button type="button" class="pill" id="spaceSpread" aria-pressed="false">Spread the depths</button></div>
-  <p class="small muted">The interface layer keeps four rules:</p>
-  <ul class="check">
-    <li><b>Its marks are the only ink that carries meaning.</b> Nothing in the scene may look as if it asks for a press.</li>
-    <li><b>Words are text; presses are buttons.</b> Plain, crisp, full contrast; ordinary buttons with large targets. Neither is ink.</li>
-    <li><b>It is steady.</b> It has no depth: no blur, fade, parallax or wind.</li>
-    <li><b>It may warm, bloom and breathe</b> as ink does, where that mirrors something real.</li>
-  </ul>
-  <details class="more"><summary>More</summary>
-  <p><b>The demo.</b> The scene, far to near: sky, low sun and far hill (the sun sets behind the hills, so it is no nearer than they are); the hills, swelling with the breath; a small plant (field ink); grass at the corners (given outlines, as docs/landscape/foreground.html draws them). Above it, the interface layer: the countdown's ring in a canvas of its own, and the words and buttons in the page. Spread the depths fans the scene apart, an exploded view of the model and not part of it; the interface layer does not move.</p>
-  <p><b>The rules against the principles.</b> Only the interface's marks carry meaning, so the Meaning list binds them and nothing else. Words and presses are not ink: Meaning 3. Steady: the camera does not move, so a parallax there would be decoration (Meaning 1), and the layer has no depth, so depth's cues (Medium 3) never reach it.</p>
-  <p><b>Where it can do harm.</b> The model is good for drawing and poor for controls, and the line between them must hold.</p>
-  <ul>
-    <li><b>Legibility.</b> Text over a moving scene loses contrast where a light or the low sun passes behind it. The words need a guaranteed ground (a shadow, a quiet band, or the keep-clear middle the foreground already reserves), checked against the brightest sky, not the average.</li>
-    <li><b>VoiceOver.</b> Ink has no role, name or focus. Every press stays a real button, in reading order, and the ring's meaning is said in words (“9:41 left”), not only drawn.</li>
-    <li><b>Dynamic Type.</b> Drawn text does not scale with the person's setting; page text does. A larger setting reflows the words and buttons and may push them over the scene: the scene yields (the keep-clear band grows), never the text.</li>
-    <li><b>Reduced motion.</b> The interface layer is already still. The spread is an animation and becomes a cut; the foreground holds at rest.</li>
-    <li><b>Contrast.</b> Section 7 computes contrast for ink on the theme's ground; over a scene the ground is a sky that changes with the clock, so the check runs across the whole circle.</li>
-    <li><b>Speed.</b> Two frames: the scene and the interface layer draw separately, so a slow scene never delays the ring or a press.</li>
-    <li><b>Meaning.</b> A branch mirrors the air; a connect light mirrors a device. One library could make them look alike, and the branch's sway could read as the app doing something. Same medium, different jobs.</li>
-  </ul>
-  <p><b>In the app.</b> Today the scenes (src/studio/scene.ts and its scenes) draw into one canvas, and the player's interface is HTML laid over it. The plan keeps both and orders them.</p>
-  <ol>
-    <li><b>One library.</b> Lift the guide's renderer (one field per depth, back to front) into src/ink/, as foreground.html's plan proposes, with the stroke and its profiles. The guide's tiles are its check.</li>
-    <li><b>Scenes give their ink with depths.</b> The foreground of foreground.html adds its ink at its depths among them, instead of drawing last.</li>
-    <li><b>The interface layer.</b> The ring, the mark and Devices' lights are drawn with the same library in a canvas of their own, above the scene. The words and buttons stay page elements (for VoiceOver, Dynamic Type, focus and hit-testing), placed by the layout that also tells the scene where to keep clear (legible.ts).</li>
-    <li><b>Answers.</b> A press is a page event; the ink answers it in the interface layer (bloom, warm), as it answers a strike.</li>
-    <li><b>Check.</b> Contrast of the words over the whole circle of the sky, VoiceOver order, the largest text size, reduced motion, and each frame's cost on the oldest phone.</li>
-  </ol>
-  <p><b>Cost.</b> Measured until the GPU had finished, on a phone-sized canvas on a Mac, the scene costs about 1.3 ms a frame and the interface layer's ring about 0.15 ms, each in its own canvas; on a phone, as an estimate, about 5 to 11 ms and under 1 ms. <b>This replaces the earlier 0.32 and 0.08 ms</b>, which timed only the recording of the calls: the scene is over a phone's 1 ms already on the Mac. The page's words and buttons cost what they cost today.</p>
-  </details>
-  <details class="more"><summary>About the costs</summary>
-  <p><b>How cost is measured.</b> Each frame is timed until the GPU has finished it (the canvas copied into a WebGL texture and one pixel read), less the same wait on an empty canvas of the same size; cases interleaved, the median of 31 rounds of 6 frames, then the median of three runs. Headless Chrome 158 on an M2 Max (ANGLE on Metal), 2026-12-04: not a phone. Run it again with <code>inkGuide.bench()</code> in the console.</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>Drawing</th><th>Canvas</th><th>Stated before (recording only)</th><th>Recorded (CPU)</th><th>Until the GPU finished</th><th>A phone, estimated</th></tr></thead>
-    <tbody>
-      <tr><td>One space: the scene</td><td>Phone, 358 px at 3×</td><td>0.32 ms</td><td>0.30 ms</td><td>1.31 ms</td><td>5 to 11 ms</td></tr>
-      <tr><td></td><td>Laptop, 992 px at 2×</td><td></td><td>0.30 ms</td><td>1.41 ms</td><td></td></tr>
-      <tr><td>One space: the ring</td><td>Phone</td><td>0.08 ms</td><td>0.08 ms</td><td>0.15 ms</td><td>0.4 to 1 ms</td></tr>
-      <tr><td></td><td>Laptop</td><td></td><td>0.09 ms</td><td>0.12 ms</td><td></td></tr>
-      <tr><td>Rolling hills (above)</td><td>Phone, 16 : 9</td><td>live, about 0.1 ms</td><td>0.09 ms</td><td>0.31 ms</td><td>1 to 3 ms</td></tr>
-      <tr><td></td><td>Laptop, 16 : 9</td><td></td><td>0.10 ms</td><td>0.48 ms</td><td></td></tr>
-    </tbody>
-  </table></div>
-  <p>The phone estimate takes the recorded share as 1 to 4 times slower than here and the GPU's share as 5 to 10 times: a rough factor, not a measurement. Against a 1 ms budget, the scene of One space is over on the Mac itself; the ring and Rolling hills fit on the Mac and likely not on a phone.</p>
-  <p><b>What dominates</b>, found by turning one kind of call off at a time (there is no <code>shadowBlur</code> and no <code>filter</code> on this page):</p>
-  <ol>
-    <li><b>Field pictures scaled up at high quality.</b> Each field is summed on a coarse grid, put into a small canvas and drawn scaled up with <code>imageSmoothingQuality = 'high'</code>. One space draws five such pictures a frame (the sun, the plant's depths, their halos); with smoothing at low the scene costs 0.51 ms against 1.31, and Rolling hills 0.19 against 0.31.</li>
-    <li><b>The large radial lights</b> (the low sun's glow across the sky), and for the ring, its gradient fills: without gradient fills the ring costs 0.03 ms.</li>
-    <li>Not costly here: <code>putImageData</code> of the fields, <code>'lighter'</code>, and the clip of the spread view.</li>
-  </ol>
-  <p><b>Cheap fixes</b>, not yet made: draw the field pictures with <code>imageSmoothingQuality</code> at <code>'low'</code> or <code>'medium'</code> (the field is already smooth; check the edge by eye at 3×); and draw a still depth's field once and keep it, as the mark's resting leaves already do, so a frame only places it.</p>
-  <p><b>Why the old figures were low.</b> Chrome records Canvas 2D calls and draws them later, on the GPU, so timing the calls measures only the recording. A one-pixel <code>getImageData</code> forces the drawing too, but after one or two reads Chrome moves the canvas off the GPU and later frames time software drawing (16 ms for this scene); the copy into WebGL keeps it on the GPU.</p>
-  </details>
-
-  <!-- ======================================================== 12 -->
-  <h2 id="open"><span class="n">12</span>Open</h2>
-  <p>orin's review is answered in place. A few questions remain.</p>
+  <!-- ======================================================== 14 -->
+  <h2 id="open"><span class="n">14</span>Open</h2>
+  <p>orin's reviews are answered in place. A few questions remain.</p>
   <details class="more"><summary>Settled</summary>
   <ul class="check">
     <li><b>Words.</b> <b>drop</b>, not body (body is the physio body's). <b>soak</b>, not dry (dry is the room's dry/wet). <b>divide</b> along a path or a curl, not unroll or unfurl. <b>lean</b>, not look, sniff, tilt or hop; no glad or perk. Gold means warm only. DESIGN.md's <code>--ink</code> is this ink's colour.</li>
     <li><b>Seed</b> is the plant word, if one is drawn; randomness is a shared number.</li>
-    <li><b>Principles.</b> Two lists, Medium and Meaning; the scene moves only with the clock, the breath and a bell.</li>
-    <li><b>Kernel.</b> Sixteen verbs over six primitives; <code>ease</code> for timed verbs, <code>spring</code> for driven motion, overshoot only on pictures. A state is a named sentence.</li>
-    <li><b>Form.</b> One form, the stroke; leaf and petal are profiles. Seed, bud, petal and flower are not forms, and the flower's life is cut until something needs it.</li>
-    <li><b>Depth.</b> A number. <b>band</b> is the renderer's word only. Planes are cut. Joined devices never share a depth. Far ink fades toward the horizon sky.</li>
-    <li><b>The interface</b> is a layer above the scene: the same library, its own frame.</li>
-    <li><b>Swell and the breath.</b> In a practice with a breath, every swell is the breath; the swells' own tempos are for marks outside a practice.</li>
+    <li><b>Principles.</b> Two lists, Medium and Meaning. Meaning binds indicators; other ink moves only with its whole, the clock, the breath and a bell.</li>
+    <li><b>Kernel.</b> Sixteen verbs over six primitives; <code>ease</code> for timed verbs, <code>spring</code> for driven motion, overshoot only on pictures. A state is a named sentence. Which verb applies to which kind is the verb table's alone.</li>
+    <li><b>Form.</b> One form, the stroke; leaf and petal are profiles, and a line's profiles are plain, vine and cord. Seed, bud, petal and flower are not forms, and the flower's life is cut until something needs it.</li>
+    <li><b>Depth.</b> A number, part of a place. <b>band</b> is the renderer's word only. Planes are cut. Joined devices never share a depth. Far ink fades toward the horizon sky.</li>
+    <li><b>The interface</b> is a layer above the scene: the same library, its own frame. Places end at the scene or the layout.</li>
+    <li><b>Swell and the breath.</b> In a practice with a breath, every swell is the breath; the swells' own tempos are for indicators outside a practice.</li>
     <li><b>The landscape.</b> No cloud, shooting stars or star drift. A given outline only where a field would draw the same picture.</li>
     <li><b>Waiting</b> is a lean toward where the answer will come from, and the waiting swell.</li>
     <li><b>Laid or divided dots.</b> As written: the sender divides (it holds the phrase); the listener lays (each event enters as it is heard).</li>
-    <li><b>Devices.</b> This device's light is a plain drop, not the mark's sun.</li>
     <li><b>Holes.</b> A measured amount (a file 40 % sent) is a stroke full to the amount and faint beyond it. A long local job is turn with no lean. A bloom of shade stays unused.</li>
-    <li><b>Section 9's unification</b> is approved, in its stated order.</li>
+    <li><b>Section 11's unification</b> is approved, in its stated order.</li>
   </ul>
   </details>
   <details class="more"><summary>Still open</summary>
   <ul class="check">
     <li><b>number</b> as the word for the shared random value, now that seed is the plant's. (orin)</li>
-    <li><b>light</b> in the app: rename the Light interface and the breathviz style, so light keeps its one meaning (section 9's names step).</li>
-    <li><b>The breath's air.</b> If the foreground's air is the breath, a cloud could drift on it later. (Shawn)</li>
+    <li><b>light</b> in the app: rename the Light interface and the breathviz style, so light keeps its one meaning (section 11's names step).</li>
+    <li><b>The breath's air.</b> If the foreground's air is the breath, a cloud could drift on it later. Until then air moves nothing. (Shawn)</li>
+    <li><b>A drag.</b> Dragging ink (a sun moved by hand) has no rule yet. It would need what a press needs: a real control, by keyboard too, with the ink answering.</li>
   </ul>
+  </details>
+
+  <h3 id="check">Language check, for orin</h3>
+  <p>Four words added (indicator, whole, line, zoom), none taken from another meaning; the kinds and the kernel unchanged but for the part rule.</p>
+  <details class="more"><summary>The check in full</summary>
+  <ul class="check">
+    <li><b>Words added.</b> <b>indicator</b> (ink the app refers to); <b>whole</b> (what a part is placed on); <b>line</b> (a named stroke, not a kind); <b>zoom</b> (the one camera move). Widened: <b>place</b> (measured on any thing, ending at the scene or the layout); <b>send</b> (by one route more: along a line). The name of the language is in the title and one sentence only.</li>
+    <li><b>Words removed or fixed.</b> mark now means only Bell &amp; Silence's brand; the ink it also named is an indicator, and the ensō's marks are dots. part is a noun only (as a verb it is divide; “part of it” is “some of its ink”). “Between places” is “between rooms”. Turn-taking is call and response, so turn keeps its one job. A device's drop, never its light. Not added: edge, membrane, paint, enter and leave for the viewer, address as the way back, cut, orbit, a wider turn, lean on a part, a line of light.</li>
+    <li><b>Kinds.</b> Still two: ink (drop, stroke, given outline) and light, shade being light's sign. Drop, stroke and given outline can each be a whole, a part, a line's end, a place for a button, and zoomed into. Light can be a part only: it has no outline, so it holds nothing, and as an event it is never referred to.</li>
+    <li><b>Kernel.</b> The sixteen verbs and six primitives, unchanged, plus one rule (a place is measured on a thing; what is placed on another is its part) and three small ones: the size rule for every thing, two roots for places, and a stream fixed at birth. Inside, on, around, a part nothing refers to, and tension are readings.</li>
+    <li><b>Second paths checked.</b> A line's direction is its growing end; a cord must agree with it and adds nothing. Known-ness is weight; a line's mass means nothing. A countdown is a measured amount, not an orbit. An eye rides its whole's lean. A press is a button, wherever it sits. The verb table alone says which verb applies to which kind.</li>
+    <li><b>Holes.</b> Air as a mover; a drag; several wholes per thing (say it in words, or draw a line); a given outline as a whole, which may hold parts only at other depths, since nothing may merge with it; a zoom on two joined devices.</li>
+  </ul>
+  </details>
+  <details class="more"><summary>What each of orin's findings on the parts and lines proposal became</summary>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Finding</th><th>Now</th></tr></thead>
+    <tbody>
+      <tr><td>Edge and membrane</td><td>Applied: cut. A whole is a drop, a closed stroke or nothing; the size rule decides what shows.</td></tr>
+      <tr><td>Paint as a word</td><td>Applied: a reading, a part nothing refers to; ink only, from its stream or from data. No promotion rules.</td></tr>
+      <tr><td>“Every kind gets every verb”</td><td>Applied: deleted; the verb table stands.</td></tr>
+      <tr><td>Air as a fourth mover; light as a mover</td><td>Applied: air waits on the open question; light is a rim, not a mover.</td></tr>
+      <tr><td>Turn widened to orbits</td><td>Applied: no orbit verb. Shawn's orbits stay, as a rule: a part's place may move with the clock when the period mirrors something real.</td></tr>
+      <tr><td>Lean on a part (the eye)</td><td>Applied: the eye is a part, carried by its whole's lean.</td></tr>
+      <tr><td>Enter, leave, address as the way back</td><td>Applied: no new jobs. Overridden in part by Shawn: going in is allowed in general, as a zoom that keeps the way back, said in words by the layout. Bell &amp; Silence forbids it.</td></tr>
+      <tr><td>The camera does not move</td><td>Moved: Bell &amp; Silence keeps a still camera. In general the camera moves only by a zoom, a cross-fade with reduced motion.</td></tr>
+      <tr><td>Address has two roots; stream by address</td><td>Applied: the address starts at the thing's number and is fixed at birth.</td></tr>
+      <tr><td>Cut as a word</td><td>Applied: a line ends by divide then gather, or soak.</td></tr>
+      <tr><td>Send along a line</td><td>Applied: listed as widened.</td></tr>
+      <tr><td>Places on words and on the layout</td><td>Applied: two roots, the scene and the layout; words are placed only by the layout.</td></tr>
+      <tr><td>Pressing ink</td><td>Overridden by Shawn, with a rule: a button may sit where an indicator is, with its name in words beside it; the button is the press and the ink answers. Bell &amp; Silence forbids it.</td></tr>
+      <tr><td>Vine and cord profiles</td><td>Overridden by Shawn, with a rule: allowed only when the relation is what the look says, carrying only the stated meaning. Bell &amp; Silence draws plain lines and keeps plants without meaning.</td></tr>
+      <tr><td>Line mass as “how established”; the light line</td><td>Applied: cut.</td></tr>
+      <tr><td>Petal menu and sun card rows</td><td>Overridden in part: both are legal in general under the button rule, with labels beside the ink, never on it. Bell &amp; Silence forbids both.</td></tr>
+      <tr><td>Several wholes per thing</td><td>Applied: one whole; other membership in words or as a line.</td></tr>
+      <tr><td>Guide fixes: part as a verb, “part of it”, mark's two senses, “between places”, the Devices row</td><td>Applied, as listed under words. A device is a drop (Bell &amp; Silence's rules).</td></tr>
+    </tbody>
+  </table></div>
   </details>
 
   <div class="sr" aria-live="polite" id="live"></div>
@@ -1321,7 +1447,7 @@ const VERBS = [
       else src.push(drop(ink, cx, cy, 2 * r0 * (1 + 0.04 * b * k), { warm: 0.6 + 0.4 * k }));
       paint(g, whole(w, h), ink, { under: m >= 1 ? [litLight(cx, cy, 2 * r0, k, b)] : [], ink: src });
     } },
-  { key: 'divide', place: 'around, or along a path or a curl', mean: 'One drop parts into several, sharing its ink: one has become many, or something has left. Along a path, a round drop is drawn out by a brush into a stroke, its last ink riding at the head, each event pinched off as a dot: a line of events in time. Along a curl, a young leaf opens out of the bud (section 10).',
+  { key: 'divide', place: 'around, or along a path or a curl', mean: 'One drop becomes several, sharing its ink: one has become many, or something has left. Along a path, a round drop is drawn out by a brush into a stroke, its last ink riding at the head, each event pinched off as a dot: a line of events in time. Along a curl, a young leaf opens out of the bud (section 6, Plants).',
     ink: 'yes', light: 'no: light has no mass to share', still: 'The one fades as the parts fade in, in place.', L: 4400,
     draw(g, w, h, t, T, ink, rm) {
       const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, Q = (S * 0.11) ** 2, src = [];
@@ -1611,7 +1737,7 @@ const MAT_DEMOS = {
     paint(g, whole(w, h), ink, { shade: [{ sign: -1, edges: true, a: 0.75 + 0.25 * b }], under: [litLight(w / 2, h / 2, S * 0.09, 0.5, b)], ink: [drop(ink, w / 2, h / 2, S * 0.09, { warm: 0.5 })] });
   } },
 };
-/** the hero: four drops gather, warm, swell, and part again; the same scene is each material's specimen */
+/** the hero: four drops gather, warm, swell, and divide again; the same scene is each material's specimen */
 function heroScene(g, w, h, t, T, ink, rm) {
   const S = Math.min(w, h), cx = w / 2, cy = h / 2, R = S * 0.3, r0 = S * 0.06;
   const m = rm ? 0 : easeIO((t - 800) / 1600) * (1 - easeIO((t - 6800) / 1600));
@@ -1823,7 +1949,7 @@ const MARK_BEHAVIOURS = [
       const φ = (TAU * t) / (3200 + (2600 - 3200) * lock), b = rm ? 0.5 : 0.5 - 0.5 * Math.cos(φ);
       markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55 + 0.45 * lock, b), rm ? null : bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, crestQ(φ, 2600), false, 0.6 * lock)], light: rm ? [] : glints(M.sx, M.sy, M.sr, t, lock ** 2) });
     } },
-  { key: 'Parting', state: 'divide, soak, settle', text: 'A device that was joined leaves: the sun divides, sharing its gold; the other\'s part drifts toward its edge and soaks away, and what remains settles back, round, into the sun\'s exact place.', still: 'The part fades in place.', header: 'no: a 1 px part is lost; Devices shows it', L: 6400,
+  { key: 'Dividing', state: 'divide, soak, settle', text: 'A device that was joined leaves: the sun divides, sharing its gold; the other\'s share drifts toward its edge and soaks away, and what remains settles back, round, into the sun\'s exact place.', still: 'The share fades in place.', header: 'no: a 1 px share is lost; Devices shows it', L: 6400,
     draw(g, w, h, t, T, ink, rm) {
       const M = markGeom(w, h), r2 = M.sr * 0.55, R1 = Math.sqrt(M.sr * M.sr + r2 * r2);
       const d = rm ? 1 : easeIO((t - 800) / 1400), dry = clamp((t - 2000) / 1500), set = rm ? clamp((t - 2000) / 1500) : easeIO((t - 2400) / 1200);
@@ -1858,7 +1984,7 @@ const OPEN = [Infinity, Infinity], BUD = [0, 0];
 /** how far a form has grown, t ms after it began: young and small, then full; the ink is laid at its growing end */
 const grown = (t, over = 1800) => 0.12 + 0.88 * ease(t / over);
 const PLANT_FORMS = [
-  { key: 'stem', form: 'a stroke laid upward', text: 'Laid from the ground up, the head leading, each part full where it has been laid: lay along a path, as the score lays its marks.', still: 'The stem fades in, whole.', L: 4000,
+  { key: 'stem', form: 'a stroke laid upward', text: 'Laid from the ground up, the head leading, each part full where it has been laid: lay along a path, as the score lays its dots.', still: 'The stem fades in, whole.', L: 4000,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), head = rm ? 1 : easeIO((t - 400) / 1800), a = rm ? smooth(300, 1000, t) : 1;
       const src = plantStem(w, h, U, ink, 0.62, { upto: head, a: rm ? a : (s) => ease((head - s) / 0.06) });
@@ -1969,7 +2095,7 @@ function tile(parent, title, text, more, spec, label) {
   }
   const cell = (s) => s === 'yes' || s.startsWith('yes') ? `<td class="y">${s === 'yes' ? '✓' : '✓ ' + s.slice(3).replace(/^[ (:;]+|\)$/g, '')}</td>` : `<td class="no">${s.replace(/^no: /, '— ')}</td>`;
   // each verb, one line over the six primitives: change, move, join / split, emit, oscillate, and a phase change
-  const LINE = { lay: 'change weight, up from 0', confirm: 'change weight to full; emit (a flash)', warm: 'change warmth; emit', bloom: 'emit, once', gather: 'join', divide: 'split', send: 'emit, travelling out', receive: 'emit, travelling in', turn: 'oscillate a stroke\'s head, round', lean: 'move part of the mass', swell: 'oscillate size and light', entrain: 'a phase change on two oscillations', glint: 'oscillate small lights', settle: 'move, and change mass', soak: 'change weight to 0', grey: 'change grey' };
+  const LINE = { lay: 'change weight, up from 0', confirm: 'change weight to full; emit (a flash)', warm: 'change warmth; emit', bloom: 'emit, once', gather: 'join', divide: 'split', send: 'emit, travelling out', receive: 'emit, travelling in', turn: 'oscillate a stroke\'s head, round', lean: 'move some of its ink', swell: 'oscillate size and light', entrain: 'a phase change on two oscillations', glint: 'oscillate small lights', settle: 'move, and change mass', soak: 'change weight to 0', grey: 'change grey' };
   document.getElementById('verbTable').innerHTML = '<thead><tr><th>Verb</th><th>Its line</th><th>Ink</th><th>Light (and shade)</th><th>Placement</th><th>Still</th></tr></thead><tbody>'
     + VERBS.map((v) => `<tr><td><b>${v.key}</b></td><td class="small">${LINE[v.key] ?? '—'}</td>${cell(v.ink)}${cell(v.light)}<td class="small">${v.place ?? '—'}</td><td class="small">${v.still}</td></tr>`).join('') + '</tbody>';
 }
@@ -2554,6 +2680,197 @@ document.getElementById('spaceSpread').addEventListener('click', (e) => {
   S.spreadAt = p < 1 ? now - (1 - p) * 1100 : now;
   S.spread = !S.spread; b.setAttribute('aria-pressed', String(S.spread));
 });
+
+// ================================================================ things, parts and lines (section 6)
+// A whole and its parts: every part's place is measured on the whole, so it goes where the whole goes.
+const PARTS = { T: 0, lit: [-1e9, -1e9, -1e9], lean: 8000, moon: 12000 };
+{
+  const vr = mulberry32(4127); // No. 4127 › veins: the veins' own stream, drawn once; light and time never draw from it
+  PARTS.veins = Array.from({ length: 6 }, (_, i) => ({ a: (i / 6) * TAU + 0.4 + vr() * 0.3, bend: 0.1 + vr() * 0.2, reach: 0.7 + vr() * 0.18 }));
+}
+function partsScene(g, w, h, t, T, ink, rm) {
+  PARTS.T = T;
+  const S = Math.min(w, h), R = S * 0.27;
+  const k = rm ? 0 : 0.5 - 0.5 * Math.cos((TAU * T) / PARTS.lean); // the whole leans right and back
+  const cx = w * 0.46 + R * 0.28 * k, cy = h * 0.52;
+  const at = (a, s) => [cx + Math.cos(a) * s * R, cy + Math.sin(a) * s * R];
+  const src = [drop(ink, cx, cy, R * Math.sqrt(1 - 0.2 * k), { warm: 0 })];
+  if (k > 0.01) src.push(drop(ink, cx + R * 0.55, cy, R * 0.45 * Math.sqrt(k), { warm: 0 })); // the lean, taken from its own ink
+  const [bx, by] = at(-2.3, 1.0); src.push(drop(ink, bx, by, R * 0.27, { warm: 0 })); // the bud: grown out of it, same depth
+  const POINTS = [[0.5, 0.6], [2.5, 0.62], [4.35, 0.58]], under = [], light = [];
+  POINTS.forEach(([a, s], i) => {
+    const [x, y] = at(a, s), q = (T - PARTS.lit[i]) / 1100;
+    src.push(drop(ink, x, y, R * 0.09, { warm: 1, z: -0.05 }));
+    { const b = bloomLight(x, y, R * 0.08, R * 0.7, q, rm); if (b) light.push({ ...b, z: -0.06 }); }
+  });
+  const ma = rm ? -0.6 : (TAU * T) / PARTS.moon, mz = 0.6 * Math.sin(ma); // its place goes round with the clock; depth is part of it
+  src.push(drop(ink, cx + Math.cos(ma) * R * 1.95, cy + Math.sin(ma) * R * 0.55, R * 0.2, { c: mix(ink.ink, ink.lost, 0.45), z: mz }));
+  const [ex, ey] = at(0, 0.32 * k); light.push({ x: ex, y: ey, r: R * 0.55, a: 0.8, z: -0.01 }); // the eye: a light, carried by the lean
+  const veins = (g2) => {
+    g2.save(); g2.strokeStyle = rgba(ink.ground, 0.45); g2.lineCap = 'round'; g2.lineWidth = Math.max(1, S * 0.004);
+    for (const v of PARTS.veins) { g2.beginPath(); g2.moveTo(...at(v.a, 0.15)); g2.quadraticCurveTo(...at(v.a + v.bend, 0.5), ...at(v.a + v.bend * 0.4, v.reach)); g2.stroke(); }
+    g2.restore();
+  };
+  paint(g, whole(w, h), ink, { ink: src, under, light, draw: [veins] });
+  // the layout reads where each point is, and puts its button there, its name beside it
+  const fig = g.canvas.parentElement;
+  if (fig && fig.id === 'partsFig') {
+    const bs = fig.querySelectorAll('.pt'), ns = fig.querySelectorAll('.ptname');
+    POINTS.forEach(([a, s], i) => {
+      const [x, y] = at(a, s), [nx, ny] = at(a, 1.32);
+      if (bs[i]) { bs[i].style.left = `${x}px`; bs[i].style.top = `${y}px`; }
+      if (ns[i]) { ns[i].style.left = `${nx}px`; ns[i].style.top = `${ny}px`; }
+    });
+  }
+}
+addDemo(document.getElementById('partsDemo'), { L: 0, noRest: true, draw: partsScene });
+for (const b of document.querySelectorAll('#partsFig .pt')) b.addEventListener('click', () => {
+  const i = Number(b.dataset.i); PARTS.lit[i] = PARTS.T;
+  document.getElementById('partsLive').textContent = `Point ${i + 1}. Its ink answers.`;
+});
+
+// A line: a named stroke whose ends are parts of two things
+const LINEDEMO = { T: 0, look: 'plain', far: false, farAt: -1e9, send: null, next: 'A', ended: false, endAt: -1e9 };
+const LINE_CAP = {
+  plain: '<b>Plain:</b> a known relation, and nothing more. Move the ends apart: the same ink drawn longer is thinner and taut.',
+  vine: '<b>Vine:</b> the right drop grows from the left. Its leaves are parts nothing refers to.',
+  cord: '<b>Cord:</b> the left drop feeds the right, one way. It is thickest at the feeding end, and every send runs from there.',
+};
+function lineScene(g, w, h, t, T, ink, rm) {
+  const L = LINEDEMO; L.T = T;
+  const S = Math.min(w, h), r0 = S * 0.075;
+  const f = rm ? (L.far ? 1 : 0) : (L.far ? easeIO((T - L.farAt) / 900) : 1 - easeIO((T - L.farAt) / 900));
+  const A = { x: w * 0.2, y: h * 0.45 }, B = { x: w * (0.5 + 0.3 * f), y: h * (0.5 + 0.04 * f) };
+  // the path sags when there is ink to spare
+  const d = Math.hypot(B.x - A.x, B.y - A.y), L0 = w * 0.52, sag = d < L0 ? Math.sqrt(L0 * L0 - d * d) * 0.5 : 0;
+  const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2 + sag, N = 64, pts = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, v = 1 - u; pts.push({ u, x: v * v * A.x + 2 * v * u * mx + u * u * B.x, y: v * v * A.y + 2 * v * u * my + u * u * B.y }); }
+  for (let i = 0; i <= N; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; pts[i].nx = -(b.y - a.y) / l; pts[i].ny = (b.x - a.x) / l; }
+  let len = 0; for (let i = 1; i <= N; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  // ended: it divides at the middle and each half gathers back into its end; joined again: it is laid from the growing end (left)
+  const e = rm ? (L.ended ? 1 : 0) : (L.ended ? easeIO((T - L.endAt) / 1300) : 1 - easeIO((T - L.endAt) / 1300));
+  const shown = (u) => (L.ended ? u <= 0.5 * (1 - e) || u >= 0.5 + 0.5 * e : u <= 1 - e);
+  const mass = L0 * S * 0.022, half = Math.max(1.2, Math.min(S * 0.03, mass / Math.max(len, 1))), step = len / N;
+  const back = Math.sqrt(r0 * r0 + (e * mass * step * 2.2) / (TAU * 6)); // the ink gathered back makes the ends a little larger
+  const src = [drop(ink, A.x, A.y, back, { warm: 0.3 }), drop(ink, B.x, B.y, back, { warm: 0.3 })];
+  if (rm && e > 0 && e < 1) { /* still: the line fades */ }
+  for (const p of pts) {
+    if (!shown(p.u)) continue;
+    let wd = half; const lk = L.look;
+    if (lk === 'cord') wd = half * (1.7 - 0.9 * p.u);
+    const q = wd * step * 0.37;
+    if (lk === 'cord') { const tw = Math.sin((p.u * len) / (S * 0.05)) * wd * 0.8; src.push({ ...drop(ink, p.x + p.nx * tw, p.y + p.ny * tw, Math.sqrt(q * 0.6)), cutAt: 0.02 }, { ...drop(ink, p.x - p.nx * tw, p.y - p.ny * tw, Math.sqrt(q * 0.6)), cutAt: 0.02 }); }
+    else if (lk === 'vine') { const cw = Math.sin((p.u * len) / (S * 0.09)) * half; src.push({ ...drop(ink, p.x + p.nx * cw, p.y + p.ny * cw, Math.sqrt(q)), cutAt: 0.02 }); }
+    else src.push({ ...drop(ink, p.x, p.y, Math.sqrt(q)), cutAt: 0.02 });
+  }
+  if (L.look === 'vine') [0.24, 0.42, 0.6, 0.78].forEach((u, i) => { // leaves: small strokes of drops off the vine, at their own depth
+    if (!shown(u)) return;
+    const p = pts[Math.round(u * N)], s = i % 2 ? 1 : -1;
+    for (let j = 1; j <= 4; j++) src.push(drop(ink, p.x + p.nx * s * j * S * 0.019 + (pts[Math.min(N, Math.round(u * N) + 2)].x - p.x) * j * 0.25, p.y + p.ny * s * j * S * 0.019, S * 0.016 * (1.3 - j * 0.22), { z: -0.04 }));
+  });
+  const under = [litLight(A.x, A.y, back, 0.3), litLight(B.x, B.y, back, 0.3)], light = [];
+  if (L.send) { // light travels the line's path; still, both ends glow in place
+    const q = (T - L.send.t0) / 950, from = L.send.from, to = from === 'A' ? B : A;
+    if (rm) { const a = Math.max(0, 1 - (T - L.send.t0) / 900); light.push({ x: A.x, y: A.y, r: r0 * 3, a: 0.6 * a }, { x: B.x, y: B.y, r: r0 * 3, a: 0.6 * a }); if (a <= 0) L.send = null; }
+    else {
+      if (q < 1) { const u = easeIO(q), p = pts[Math.round((from === 'A' ? u : 1 - u) * N)]; light.push({ x: p.x, y: p.y, r: r0 * 1.6, a: 0.9 }); }
+      else light.push(bloomLight(to.x, to.y, back, S * 0.2, (q - 1) * 0.86, rm));
+      if (q > 2.2) L.send = null;
+    }
+  }
+  paint(g, whole(w, h), ink, { ink: src, under, light });
+}
+addDemo(document.getElementById('lineDemo'), { L: 0, noRest: true, draw: lineScene });
+{
+  const cap = document.getElementById('lineCap'), live = document.getElementById('lineLive');
+  const say = (s) => { live.textContent = s; };
+  cap.innerHTML = LINE_CAP.plain;
+  seg('lineLook', (v) => { LINEDEMO.look = v; cap.innerHTML = LINE_CAP[v]; say(cap.textContent); });
+  document.getElementById('lineFar').addEventListener('click', (e) => {
+    LINEDEMO.far = !LINEDEMO.far; LINEDEMO.farAt = LINEDEMO.T; e.currentTarget.setAttribute('aria-pressed', String(LINEDEMO.far));
+    say(LINEDEMO.far ? 'Apart: the line is thinner and taut.' : 'Near: the line slackens.');
+  });
+  document.getElementById('lineSend').addEventListener('click', () => {
+    if (LINEDEMO.ended) { say('Nothing to send along: the line has ended.'); return; }
+    const from = LINEDEMO.look === 'cord' ? 'A' : LINEDEMO.next; LINEDEMO.next = from === 'A' ? 'B' : 'A';
+    LINEDEMO.send = { t0: LINEDEMO.T, from }; say(from === 'A' ? 'Sent from the left drop to the right.' : 'Sent from the right drop to the left.');
+  });
+  document.getElementById('lineEnd').addEventListener('click', (e) => {
+    LINEDEMO.ended = !LINEDEMO.ended; LINEDEMO.endAt = LINEDEMO.T; e.currentTarget.textContent = LINEDEMO.ended ? 'Join' : 'End';
+    say(LINEDEMO.ended ? 'Ended: each half gathers back into its end.' : 'Joined again: the line is laid from the left.');
+  });
+}
+
+// Going in: a zoom changes the scene to a thing's inside and keeps the way back
+const ZOOM = (() => {
+  const P = (name, at, size, parts = []) => ({ name, at, size, parts });
+  const root = P('Practice', [0, 0], 1, [
+    P('Body', [-0.36, 0.08], 0.46, [
+      P('Chest', [0, -0.36], 0.42, [P('Left lung', [-0.42, -0.04], 0.36), P('Right lung', [0.42, -0.04], 0.36), P('Heart', [0.1, 0.46], 0.2)]),
+      P('Belly', [0, 0.38], 0.36, [P('Breath low', [0, 0], 0.4)]),
+      P('Hands', [-0.62, 0.18], 0.16)]),
+    P('Bells', [0.46, -0.32], 0.3, [P('Bell 1', [-0.45, 0.1], 0.26), P('Bell 2', [0.05, -0.4], 0.26), P('Bell 3', [0.42, 0.28], 0.26)]),
+    P('Breath', [0.44, 0.46], 0.26),
+  ]);
+  (function lay(n, x, y, r, up) { n.x = x; n.y = y; n.r = r; n.up = up; for (const c of n.parts) lay(c, x + c.at[0] * r, y + c.at[1] * r, c.size * r, n); })(root, 0, 0, 1, null);
+  return { root, cur: root, from: root, t0: -1e9, T: 0, hot: null };
+})();
+const zoomWay = (n) => { const a = []; for (let m = n; m; m = m.up) a.unshift(m); return a; };
+function zoomScene(g, w, h, t, T, ink, rm) {
+  const Z = ZOOM; Z.T = T;
+  paint(g, whole(w, h), ink, {});
+  const M = Math.min(w, h) * 0.47, camFor = (n) => ({ x: n.x, y: n.y, s: M / n.r });
+  const draw = (n, cam, alpha) => {
+    const X = (n.x - cam.x) * cam.s + w / 2, Y = (n.y - cam.y) * cam.s + h / 2, R = n.r * cam.s;
+    if (R < 2 || X + R < 0 || X - R > w || Y + R < 0 || Y - R > h) return;
+    const open = smooth(34, 150, R), screen = smooth(0.62 * M, 0.95 * M, R); // small: a drop; large: a closed stroke, its parts showing
+    const c = n === Z.hot ? ink.dot : ink.ink;
+    g.globalAlpha = alpha;
+    g.fillStyle = rgba(c, (0.78 * (1 - open) + 0.05) * (1 - 0.7 * screen)); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.fill();
+    const lw = 1 + 2.2 * open; g.strokeStyle = rgba(c, (0.25 + 0.6 * open) * (1 - 0.85 * screen)); g.lineWidth = lw; g.beginPath(); g.arc(X, Y, Math.max(0, R - lw / 2), 0, TAU); g.stroke();
+    const pk = smooth(42, 110, R); // parts show only when they would read: the size rule
+    if (pk > 0.01) for (const p of n.parts) draw(p, cam, alpha * pk);
+    g.globalAlpha = 1;
+  };
+  const k = clamp((T - Z.t0) / (rm ? 500 : 950));
+  if (rm) { // still: a cross-fade from here to there
+    if (k < 1) draw(Z.root, camFor(Z.from), 1 - k);
+    draw(Z.root, camFor(Z.cur), k);
+    return;
+  }
+  const a = camFor(Z.from), b = camFor(Z.cur), u = easeIO(k), s = Math.exp(Math.log(a.s) + (Math.log(b.s) - Math.log(a.s)) * u);
+  const m = Math.abs(b.s - a.s) < 1e-6 ? u : (1 / s - 1 / a.s) / (1 / b.s - 1 / a.s); // the centre moves in screen terms, so the zoom does not swing
+  draw(Z.root, { x: a.x + (b.x - a.x) * m, y: a.y + (b.y - a.y) * m, s }, 1);
+}
+addDemo(document.getElementById('zoomDemo'), { L: 0, noRest: true, draw: zoomScene });
+{
+  const trail = document.getElementById('zoomTrail'), list = document.getElementById('zoomParts'), live = document.getElementById('zoomLive'), cv = document.getElementById('zoomDemo');
+  const go = (n) => {
+    const Z = ZOOM; if (n === Z.cur) return;
+    const out = zoomWay(Z.cur).includes(n);
+    Z.from = Z.cur; Z.cur = n; Z.t0 = Z.T; Z.hot = null; ui();
+    live.textContent = `${out ? 'Back in' : 'Inside'} ${n.name}. ` + (n.parts.length ? `${n.parts.length} part${n.parts.length > 1 ? 's' : ''}: ${n.parts.map((p) => p.name).join(', ')}.` : 'Nothing inside.');
+  };
+  function ui() {
+    const Z = ZOOM; trail.innerHTML = ''; list.innerHTML = '';
+    zoomWay(Z.cur).forEach((n, i) => {
+      if (i) { const s = document.createElement('i'); s.textContent = '›'; s.setAttribute('aria-hidden', 'true'); trail.append(s); }
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = n.name;
+      if (n === Z.cur) b.setAttribute('aria-current', 'location'); else b.addEventListener('click', () => go(n));
+      trail.append(b);
+    });
+    if (!Z.cur.parts.length) { const p = document.createElement('span'); p.className = 'small muted'; p.textContent = 'Nothing inside.'; list.append(p); }
+    for (const c of Z.cur.parts) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = c.name;
+      b.addEventListener('click', () => go(c));
+      b.addEventListener('mouseenter', () => { ZOOM.hot = c; }); b.addEventListener('focus', () => { ZOOM.hot = c; });
+      b.addEventListener('mouseleave', () => { ZOOM.hot = null; }); b.addEventListener('blur', () => { ZOOM.hot = null; });
+      list.append(b);
+    }
+    cv.setAttribute('aria-label', `Inside ${Z.cur.name}: ` + (Z.cur.parts.length ? Z.cur.parts.map((p) => p.name).join(', ') : 'nothing') + '.');
+  }
+  ui();
+}
 
 // ================================================================ the one loop
 function frame(now) {
