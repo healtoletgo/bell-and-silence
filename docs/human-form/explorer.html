@@ -115,7 +115,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   </section>
 
   <div class="breaks">
-    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated: deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen, from nothing (under 15 px) to soft tone, then strokes at lids, brows, nostrils and mouth (from 40 px), then iris and lips (from 120 px). The faint light mouth mark of the old faceless form in Soft form is replaced by the real lips' seam, which very close shows small breaks along its length (the stroke dipping behind the lips); in Faceless the old mark can still show very close. The open mouth does not yet read as open: the jaw drops and the lower lip turns, but the lips stay sealed and push forward, because only the jaw and lower-lip bones move and MakeHuman's open mouth also moves the upper lip and the corners (bones merged into the head here). Tongue out shows the tongue as a pale shape over the lips. Both need the lip bones kept and moved; until then the Mouth row is best left at Closed. A proportion slider at its end can break the mouth stroke into dashes where the fuller lips rise through it. The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the knees stay a hand's width off the floor and the soles face back more than up: closing that needs more outward turn at the hip than these limits allow, or a sickled ankle, which is refused. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
+    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated (the shoulder has a helper and correctives, below): deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen, from nothing (under 15 px) to soft tone, then strokes at lids, brows, nostrils and mouth (from 40 px), then iris and lips (from 120 px). In Faceless, very close, a faint light mark still shows at the mouth: the folded triangles of the smoothed lips, which cannot be dropped without opening a hole. Open and Tongue out move the whole mouth by MakeHuman's own units (jaw, both lips, the corners and the cheeks' levators); the inside is drawn as dark tone, the teeth and tongue as shadowed shapes, not modelled gums or a throat. The closed lips meet by overlapping in MakeHuman's mesh, which very close in Soft form still shows as a ragged seam.  The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the lower knee rests about 10 cm off the floor (its centre 16 cm up) and the upper one higher, as it crosses over the first foot; the soles face up and back (about 20° above level), not straight up. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
   </div>
 
   <p>The body is MakeHuman's open (CC0) human: a real mesh of 13,380 points with a skeleton of 92 bones, down to every joint of the fingers and toes. Each frame the skin follows its bones on the graphics card, then one pass inks it: the surface is abstracted, the anatomy is not. Joints move only as far as a real body does, at the flexibility you choose. Overlays and fields are stored as places on the skin itself, so they stay on the body as it turns, bends and changes shape.</p>
@@ -124,15 +124,16 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <summary>How it's built</summary>
     <ul>
       <li><b>Body.</b> MakeHuman's base mesh, with its eyeballs, teeth and tongue (eyelashes and other helpers dropped). Faceless smooths the face into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips (within the face each body shape's change is filled in smoothly from the face's edge, so no shape brings a feature back); inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. In the same way the nipples and the genital region are smoothed into quiet form, in the base and in every body shape, so they stay quiet at every slider setting while breast, chest and hip still change shape. The data is one file, <code>body.b64.txt</code> (2.35 MB as text, 1.76 MB of data), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
-      <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lower lip and tongue from MakeHuman's face pose units, converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a ring at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule; each style treats the face its own way: Silhouette only the profile, Wash pooled tone and no strokes, Contour strokes, Soft form and Luminous tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
-      <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. The face's small muscle bones, the breast bones and the twist helpers of the upper arm and leg are merged into their parents; the jaw, lower lip, eyes, four lids, two brows and the tongue's chain are kept, 113 bones in all, of which the body's 92 are: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
+      <li><b>Shoulder.</b> Skinning alone turned the raised arm's shoulder into one smooth web from the neck to the elbow: MakeHuman's weights blend the girdle and the arm over a wide band, so skin on the slope to the neck and on the chest wall under the armpit was carried halfway up with the arm. Three fixes. The weights are redrawn near the joint: skin on the arm's side of a plane 4.5 cm inside the shoulder joint's centre follows the arm (the deltoid is attached to the arm), skin inside it and the chest wall under the armpit follow the body, and a band between goes to a helper, MakeHuman's shoulder bone kept as a leaf, which turns about the shoulder joint by half the arm's swing (not its twist); the weights are smoothed over the skin and blend back into MakeHuman's own at 17 cm. Then, for eight arm directions (hanging, forward, forward and up, overhead, out, out and up, behind, across), the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): smoothed, with the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) put back on it, turned with the skin; the difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere) into the rest shape the graphics card skins. MakeHuman's skeleton has no separate deltoid, pectoral or latissimus bones; the helper and the correctives do their work. Matched by eye against anatomy references of the raised arm: the deltoid's cap stays above the arm with a notch where it meets the trapezius, the armpit hollows between the chest's fold in front and the back's fold behind, the collarbone line rises with the girdle (up to 32°) and does not bend into the arm.</li>
+      <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lips, the mouth's corners and the tongue from MakeHuman's face pose units (JawDrop for Open; JawDropStretched with TongueOut, lifted a little, for Tongue out), converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a ring at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule; each style treats the face its own way: Silhouette only the profile, Wash pooled tone and no strokes, Contour strokes, Soft form and Luminous tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
+      <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. The face's small muscle bones, the breast bones and the twist helpers of the upper arm and leg are merged into their parents; the jaw, the lips and the mouth's corners and levators, eyes, four lids, two brows and the tongue's chain are kept, and so is MakeHuman's shoulder bone as a helper, 139 bones in all, of which the body's 92 are: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
       <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is, and the nearer edge catches a little light: a shade, not a line, its width scaled with the zoom. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. Wash also draws the mesh a second time, to count overlaps.</li>
       <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
       <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further, as it does when sitting cross-legged. Typical ranges follow AAOS goniometry norms (see the table below). Two coupled limits: with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit. Raising an arm moves the shoulder girdle too: past 30° of elevation the collarbone and shoulder blade take about a third of further lift (up to 32°), as real shoulders do, and the arm's own limits apply to its share, so a full reach overhead is about 150° at the shoulder joint and 30° at the girdle. The shoulder's pivot sits 4.5 cm inside the outer skin of the shoulder, at the head of the upper-arm bone, refitted after every body change.</li>
-      <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip ring bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
+      <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip ring bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. A full lotus needs the hip to turn out a long way when bent (in this model about 105°; the knees stay up with less), so Very flexible and Hypermobile allow 2.3 times the typical outward turn and Limber 1.8 times, enough for a half lotus; no other rule opens the hip. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A point, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; points and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
-      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from 40 px of head height.</li>
+      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from 40 px of head height. With the shoulder helper and correctives (this round): turning 1.8 ms, posing 2.3 ms (the correctives' blend and upload add about 0.3 ms when an arm moves), a body change 3.1 ms and 6.9 ms with the frame; the correctives are rebuilt once the body stops changing, in about 40 ms (about 0.2 s with the CPU slowed four times), and once at load.</li>
     </ul>
   </details>
 
@@ -148,7 +149,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <p>The instruction followed: B. K. S. Iyengar, <i>Light on Yoga</i> (1966), for Padmasana, Siddhasana and jnana mudra; Swami Satyananda Saraswati, <i>Asana Pranayama Mudra Bandha</i> (Bihar School of Yoga, 1969), for Sukhasana and Ardha Padmasana. Both seat the body on the floor with the spine erect, the head level and the hands on the knees.</p>
     <div class="tablewrap"><table>
       <tr><th>Taught</th><th>Here</th></tr>
-      <tr><td>Padmasana: each foot on the opposite thigh at the hip crease, heels near the lower belly, soles up.</td><td>Right: each foot is placed at the opposite hip crease. Short: the soles face back more than up, and the knees rest a hand's width above the floor rather than on it (the hip limits stop there).</td></tr>
+      <tr><td>Padmasana: each foot on the opposite thigh at the hip crease, heels near the lower belly, soles up.</td><td>Right: each foot is placed at the opposite hip crease, the soles turned up and back. Short: the lower knee rests about 10 cm above the floor and the upper one higher, rather than both on it.</td></tr>
       <tr><td>Ankles not sickled: the foot continues the shin's line.</td><td>Right: inversion is kept within 12°; the shin turns instead, by up to 30° once the knee is bent past 90°.</td></tr>
       <tr><td>Toes just past the outer thigh, not sticking out to the sides.</td><td>Right at Very flexible and Hypermobile: the toes end about 3 cm past the thigh.</td></tr>
       <tr><td>Ardha Padmasana: one foot up, the other under the opposite knee.</td><td>Right, at Limber.</td></tr>
@@ -212,7 +213,8 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Realism against the board.</b> A real mesh says “a person” at once, which the cones never did. It also brings the body closer to a shop mannequin, the spec's named failure, and closer to the uncanny when it turns smoothly with a faceless head. Silhouette and Wash keep it ink; Soft form, the most sculptural, courts the mannequin most. The board's figures are more iconic than this. It may be that the explorer wants this body and the practice screens want less of it.</li>
       <li><b>A face is a choice with a cost.</b> MakeHuman's face is a particular face, softened by the size rule and the default lowered eyes; close up in Soft form it is near the mannequin and the uncanny. Faceless reads as calm far off and blank close in. Which one the practice screens want is open; the default is Face because the review asked for it.</li>
       <li><b>The face's rules are guesses.</b> The pixel steps (15, 40, 120 px), the eyes' 15° before the neck takes over, and the lids following the eyes are reasoned, not tested with people.</li>
-      <li><b>Seats are drawn from instruction, not from bodies.</b> The hip's extra outward turn when bent (a quarter more at 90°) is a modelling rule standing for the slack capsule, not a measured value; the pelvis rolled back at Limited is what stiff bodies do, but a teacher would give a cushion.</li>
+      <li><b>Seats are drawn from instruction, not from bodies.</b> The outward turn given to Limber (1.8×), Very flexible and Hypermobile (2.3×) is what this model needs for a half and a full lotus, not a measured range; real lotus sitters get part of it from the knee and the foot, which are modelled stiffer. The pelvis rolled back at Limited is what stiff bodies do, but a teacher would give a cushion.</li>
+      <li><b>The shoulder is shaped by rule, not by sculpting.</b> The weight plane, the helper's half share and the delta mush correctives were checked by eye in a few poses and styles; an artist's sculpted correctives, or a muscle simulation, would hold up better at the extremes (overhead, and behind the back).</li>
       <li><b>Norms are averages.</b> Clinical ranges vary with age, sex and the person; the five settings are illustrative profiles. Showing a body that “cannot” do a pose may read as judgement; the caption says “nearest version” quietly for that reason, and the setting is never named in a way that diagnoses.</li>
       <li><b>One body, three ancestries averaged.</b> MakeHuman's targets come in three ancestry groups; averaging them gives a body that belongs to no one in particular, which suits a figure meant for anyone, but it is a choice.</li>
       <li><b>Turning costs more now.</b> See Cost: a skinned mesh and a deferred ink pass cost several times the cones. Most practice screens will show one view.</li>
@@ -411,6 +413,7 @@ function applyMorph() {
   computeAnatomy();
   computeCapsules();
   if (GL.ok) uploadMesh();
+  shcDirty = true; shcW = ''; shcAt = performance.now(); setTimeout(wake, 320); // rebuilt once the body stops changing
   morphCost.ms = performance.now() - t0;
 }
 /** MakeHuman puts the shoulder joint about 8 cm inside the outer shoulder; a humeral head sits about 4.5 cm under the deltoid.
@@ -465,7 +468,7 @@ const clonePose = (P0) => ({ root: { p: P0.root.p.slice(), q: P0.root.q.slice() 
 let pose = null, WP = [], WQ = [];
 function fk(Pz = pose, wp = WP, wq = WQ) {
   for (let i = 0; i < NB; i++) {
-    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : Pz.q[i];
+    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
     if (par < 0) { wq[i] = qmul(Pz.root.q, q); wp[i] = Pz.root.p.slice(); }
     else { wq[i] = qmul(wq[par], q); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
   }
@@ -476,7 +479,19 @@ function fk(Pz = pose, wp = WP, wq = WQ) {
 const RHY_START = 30, RHY_RATE = 0.35, RHY_MAX = 32;
 let RHYTHM = [];
 const girdleDeg = (eDeg) => Math.min(RHY_MAX, Math.max(0, eDeg - RHY_START) * RHY_RATE);
+/** The shoulder helper (MakeHuman's shoulder01, kept as a leaf of the collarbone): it turns about the shoulder joint by a share of
+    the arm's swing (not its twist), so the deltoid and the front and back of the armpit carry part of the arm's movement and do not
+    stretch into one web from the neck to the elbow. */
+const SH_SHARE = 0.5;
+let SHH = [];
+function qfromto(a, b) { const c = cross(a, b), d = dot(a, b); if (d < -0.9999) return qaxis(Math.abs(a[0]) < 0.9 ? nrm(cross(a, [1, 0, 0])) : nrm(cross(a, [0, 1, 0])), Math.PI); return qnorm([c[0], c[1], c[2], 1 + d]); }
+function shoulderHelper(h, Pz) {
+  const L0 = sub(TAIL[h.up], REST[h.up]), a = nrm(qrot(LN[h.up], L0)), b = nrm(qrot(Pz.q[h.up], L0));
+  return qmul(qpow(qfromto(a, b), SH_SHARE), LN[h.i]);
+}
 function initRhythm() {
+  SHH = BONES.map(() => null);
+  for (const S of ['L', 'R']) if (BI['shoulder01.' + S] != null) SHH[BI['shoulder01.' + S]] = { i: BI['shoulder01.' + S], up: BI['upperarm01.' + S] };
   RHYTHM = BONES.map(() => null);
   for (const S of ['L', 'R']) { const up = BI['upperarm01.' + S]; RHYTHM[BI['clavicle.' + S]] = { up, sx: S === 'L' ? 1 : -1 }; }
 }
@@ -498,7 +513,7 @@ function qpow(q, s) { // a rotation scaled: s times its angle about the same axi
 }
 const qangle = (q) => 2 * Math.acos(clamp(Math.abs(q[3]), 0, 1));
 function initFace() {
-  FACEB = BONES.map((b) => /^(jaw|eye\.|orbicularis|oculi|oris|tongue)/.test(b.name));
+  FACEB = BONES.map((b) => /^(jaw|eye\.|orbicularis|oculi|oris|levator|risorius|tongue)/.test(b.name));
   const U = BODY.H.units_face; UNITQ = U;
   LIDF = BONES.map(() => null);
   for (const [S, W] of [['L', 'Left'], ['R', 'Right']]) {
@@ -519,7 +534,7 @@ function faceBone(i, Pz) {
 }
 /** Eyes and Mouth: rows of Pose, like Fingers and Toes (a row names rotations for a few bones), from MakeHuman's face pose units */
 const EYES = { open: { label: 'Open', pitch: 0, close: 0, low: 0 }, lowered: { label: 'Lowered', pitch: 17, close: 0.28, low: 0.15 }, closed: { label: 'Closed', pitch: 8, close: 1, low: 0.3 } };
-const MOUTH = { closed: { label: 'Closed', jaw: 0, tongue: 0 }, open: { label: 'Open', jaw: 1, tongue: 0 }, tongue: { label: 'Tongue out', jaw: 1.1, tongue: 1 } };
+const MOUTH = { closed: { label: 'Closed', jaw: 0, tongue: 0 }, open: { label: 'Open', jaw: 0.6, tongue: 0, unit: 'JawDrop' }, tongue: { label: 'Tongue out', jaw: 0.8, tongue: 1, unit: 'JawDropStretched' } };
 function applyEyes(key, Pz = pose) {
   const e = EYES[key];
   for (const [S, W] of [['L', 'Left'], ['R', 'Right']]) {
@@ -530,9 +545,10 @@ function applyEyes(key, Pz = pose) {
 }
 function applyMouth(key, Pz = pose) {
   const m = MOUTH[key];
-  Pz.q[BI.jaw] = qpow(UNITQ.JawDrop.jaw, m.jaw); Pz.q[BI.oris01] = qpow(UNITQ.JawDrop.oris01, m.jaw); // the lower lip turns back a little as the jaw drops
-  for (const [b, q] of Object.entries(UNITQ.TongueOut)) Pz.q[BI[b]] = qpow(q, 0.6 * m.tongue);
-  Pz.q[BI.tongue01] = qmul(qpow(UNITQ.TongueDown.tongue01, 0.6 * m.tongue), Pz.q[BI.tongue01]); // out over the lower lip, tip a little down
+  // the jaw drops; the lips part, the corners stretch and the lower lip turns back, by MakeHuman's own unit for the whole mouth
+  for (const b of Object.keys(UNITQ.JawDrop)) Pz.q[BI[b]] = m.unit ? qpow(UNITQ[m.unit][b], m.jaw) : Q0();
+  for (const [b, q] of Object.entries(UNITQ.TongueOut)) Pz.q[BI[b]] = qpow(q, m.tongue);
+  Pz.q[BI.tongue01] = qmul(qpow(UNITQ.TongueDown.tongue01, -0.5 * m.tongue), Pz.q[BI.tongue01]); // lifted a little, so it rides out over the lower lip
 }
 /** gaze: the eyes turn toward a direction (world); past about 15 degrees the neck and head take the rest; the eyes stay inside a rounded box */
 const EYE_LIM = { side: 40, up: 25, down: 40 }, EYE_EASY = 15;
@@ -592,6 +608,128 @@ function skinVert(v, out, o, nout) {
 function skinProxy() { const pv = BODY.proxy_v; for (let i = 0; i < BODY.NPV; i++) skinVert(pv[i], PX, i * 3); }
 function skinAll() { for (let v = 0; v < BODY.NV; v++) skinVert(v, SKN, v * 3); return SKN; }
 
+// ================================================================ the shoulder's pose-space correctives
+/** Skinning alone turns the skin about the bones; at the shoulder, where the arm swings far on a ball joint under a moving girdle,
+    that stretches the deltoid, the armpit and the slope to the neck into one smooth web. For a few arm directions (forward, forward
+    and up, overhead, out to the side, behind) the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): the posed skin is
+    smoothed and the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) is put back on it, turned with the
+    skin. The difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere), on the graphics
+    card's input only: nothing per vertex runs per frame but an add over the shoulder. Rebuilt after a body change. */
+const SHC_DIRS = (sx) => [[0, -1, 0], [0, 0, 1], [0, 0.71, 0.71], [sx * 0.17, 0.98, 0], [sx, 0, 0], [sx * 0.71, 0.71, 0], [0, -0.71, -0.71], [-sx * 0.55, -0.2, 0.81]];
+const SHC_SIG = 32 * DEG, SHC_IT = 24;
+let SHC = null, POSC = null, NRMC = null, shcDirty = true, shcW = '';
+function skinRot(v) { // the blended rotation of one vertex (the real part of its dual quaternion)
+  const bi = BODY.skin_i, bw = BODY.skin_w, b0 = bi[v * 4] * 8; let r = [0, 0, 0, 0];
+  for (let k = 0; k < 4; k++) {
+    const w = bw[v * 4 + k] / 255; if (!w) continue;
+    const b = bi[v * 4 + k] * 8, s = DQ[b] * DQ[b0] + DQ[b + 1] * DQ[b0 + 1] + DQ[b + 2] * DQ[b0 + 2] + DQ[b + 3] * DQ[b0 + 3] < 0 ? -w : w;
+    r[0] += DQ[b] * s; r[1] += DQ[b + 1] * s; r[2] += DQ[b + 2] * s; r[3] += DQ[b + 3] * s;
+  }
+  return qnorm(r);
+}
+function shcSide(S) {
+  const B = BODY, sx = S === 'L' ? 1 : -1, up = BI['upperarm01.' + S], gh = REST[up];
+  const mine = new Set([BI['clavicle.' + S], BI['shoulder01.' + S], up]);
+  // the region: within 24 cm of the shoulder joint, fading out from 14 cm; and only this side's half
+  const idx = [], f = [];
+  for (let v = 0; v < B.NBODY; v++) {
+    const dx = POS[v * 3] - gh[0], dy = POS[v * 3 + 1] - gh[1], dz = POS[v * 3 + 2] - gh[2], d = Math.hypot(dx, dy, dz);
+    if (d > 0.27 || POS[v * 3] * sx < 0.01) continue;
+    let near = false; for (let k = 0; k < 4; k++) if (B.skin_w[v * 4 + k] && mine.has(B.skin_i[v * 4 + k])) near = true;
+    idx.push(v); f.push(1 - sstep(near ? 0.17 : 0.12, 0.27, d));
+  }
+  const n = idx.length, loc = new Map(idx.map((v, i) => [v, i]));
+  const nb = Array.from({ length: n }, () => new Set());
+  for (let t = 0; t < B.NBT; t++) {
+    const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2];
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) { if (loc.has(p)) nb[loc.get(p)].add(q); if (loc.has(q)) nb[loc.get(q)].add(p); }
+  }
+  // local numbering: the region first, then the points just outside it (which hold still); neighbours as flat arrays
+  const all = idx.slice(), li = new Map(loc);
+  for (const S_ of nb) for (const v of S_) if (!li.has(v)) { li.set(v, all.length); all.push(v); }
+  const off = new Int32Array(n + 1), nbr = [];
+  for (let i = 0; i < n; i++) { for (const v of nb[i]) nbr.push(li.get(v)); off[i + 1] = nbr.length; }
+  const NBR = Int32Array.from(nbr), na = all.length;
+  const gather = (src) => { const o = new Float32Array(na * 3); for (let j = 0; j < na; j++) { const v = all[j] * 3; o[j * 3] = src[v]; o[j * 3 + 1] = src[v + 1]; o[j * 3 + 2] = src[v + 2]; } return o; };
+  const smooth = (A) => { // Laplacian smoothing inside the region; the points outside hold still
+    let cur = A.slice(), nx = A.slice();
+    for (let it = 0; it < SHC_IT; it++) {
+      for (let i = 0; i < n; i++) {
+        const a = off[i], b = off[i + 1], m = b - a; if (!m) continue;
+        let x = 0, y = 0, z = 0; for (let k = a; k < b; k++) { const j = NBR[k] * 3; x += cur[j]; y += cur[j + 1]; z += cur[j + 2]; }
+        nx[i * 3] = 0.5 * cur[i * 3] + 0.5 * x / m; nx[i * 3 + 1] = 0.5 * cur[i * 3 + 1] + 0.5 * y / m; nx[i * 3 + 2] = 0.5 * cur[i * 3 + 2] + 0.5 * z / m;
+      }
+      const t = cur; cur = nx; nx = t; for (let j = n * 3; j < na * 3; j++) nx[j] = cur[j];
+    }
+    return cur;
+  };
+  const P0 = gather(POS), S0 = smooth(P0), D = new Float32Array(n * 3);
+  for (let i = 0; i < n * 3; i++) D[i] = P0[i] - S0[i];
+  const PS = new Float32Array(na * 3);
+  const keep = pose, L0 = sub(TAIL[up], REST[up]), a0 = nrm(qrot(LN[up], L0));
+  const dirs = SHC_DIRS(sx).map(nrm), C = [];
+  for (const d of dirs) {
+    pose = restPose(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i];
+    pose.q[up] = qmul(qfromto(a0, d), LN[up]); fk(); updateDQ();
+    for (let j = 0; j < na; j++) skinVert(all[j], PS, j * 3);
+    const Sp = smooth(PS), c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const v = idx[i], r = skinRot(v), dd = qrot(r, [D[i * 3], D[i * 3 + 1], D[i * 3 + 2]]);
+      const tgt = [Sp[i * 3] + dd[0], Sp[i * 3 + 1] + dd[1], Sp[i * 3 + 2] + dd[2]];
+      const back = qrot(qconj(r), mul(sub(tgt, [PS[i * 3], PS[i * 3 + 1], PS[i * 3 + 2]]), f[i]));
+      c[i * 3] = back[0]; c[i * 3 + 1] = back[1]; c[i * 3 + 2] = back[2];
+    }
+    C.push(c);
+  }
+  pose = keep; fk(); updateDQ();
+  // the normals each corrected rest shape would have, over the region's triangles, against the plain rest's
+  const tris = []; for (let t = 0; t < B.NBT; t++) { const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2]; if (loc.has(a) || loc.has(b) || loc.has(c)) tris.push(a, b, c); }
+  const nrmOf = (corr) => {
+    const get = (v) => { const i = loc.get(v); const p = [POS[v * 3], POS[v * 3 + 1], POS[v * 3 + 2]]; return i == null || !corr ? p : add(p, [corr[i * 3], corr[i * 3 + 1], corr[i * 3 + 2]]); };
+    const N = new Float32Array(n * 3);
+    for (let t = 0; t < tris.length; t += 3) {
+      const A = get(tris[t]), Bp = get(tris[t + 1]), Cp = get(tris[t + 2]), nn = cross(sub(Bp, A), sub(Cp, A));
+      for (let j = 0; j < 3; j++) { const i = loc.get(tris[t + j]); if (i != null) { N[i * 3] += nn[0]; N[i * 3 + 1] += nn[1]; N[i * 3 + 2] += nn[2]; } }
+    }
+    for (let i = 0; i < n; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; N[i * 3] /= l; N[i * 3 + 1] /= l; N[i * 3 + 2] /= l; }
+    return N;
+  };
+  const N0 = nrmOf(null), DN = C.map((c) => { const N = nrmOf(c); for (let j = 0; j < N.length; j++) N[j] -= N0[j]; return N; });
+  return { S, up, idx, f, dirs, C, DN };
+}
+function buildShoulderCorr() {
+  const t0 = performance.now();
+  SHC = ['L', 'R'].filter((S) => BI['shoulder01.' + S] != null).map(shcSide);
+  shcDirty = false; shcW = ''; shcCost = performance.now() - t0;
+}
+let shcCost = 0, shcAt = 0;
+/** blend the correctives for the arms' directions now, and give the graphics card the corrected rest shape (only when it changed) */
+function shoulderApply() {
+  if (!SHC || !GL.ok) return;
+  let key = '';
+  const ws = SHC.map((s) => {
+    const L0 = sub(TAIL[s.up], REST[s.up]), d = nrm(qrot(pose.q[s.up], L0));
+    const w = s.dirs.map((e) => { const a = Math.acos(clamp(dot(d, e), -1, 1)) / SHC_SIG; return Math.exp(-a * a); });
+    const sum = w.reduce((x, y) => x + y, 0) || 1; const out = w.map((x) => x / sum); key += out.map((x) => x.toFixed(3)).join(','); return out;
+  });
+  if (key === shcW) return; shcW = key;
+  if (!POSC) { POSC = new Float32Array(POS.length); NRMC = new Float32Array(NRM.length); }
+  POSC.set(POS); NRMC.set(NRM);
+  SHC.forEach((s, j) => {
+    const w = ws[j];
+    for (let i = 0; i < s.idx.length; i++) {
+      const o = s.idx[i] * 3; let cx = 0, cy = 0, cz = 0, nx = 0, ny = 0, nz = 0;
+      for (let k = 0; k < w.length; k++) { if (w[k] < 1e-4) continue; const c = s.C[k], dn = s.DN[k]; cx += w[k] * c[i * 3]; cy += w[k] * c[i * 3 + 1]; cz += w[k] * c[i * 3 + 2]; nx += w[k] * dn[i * 3]; ny += w[k] * dn[i * 3 + 1]; nz += w[k] * dn[i * 3 + 2]; }
+      POSC[o] += cx; POSC[o + 1] += cy; POSC[o + 2] += cz;
+      const ax = NRMC[o] + nx, ay = NRMC[o + 1] + ny, az = NRMC[o + 2] + nz, l = Math.hypot(ax, ay, az) || 1;
+      NRMC[o] = ax / l; NRMC[o + 1] = ay / l; NRMC[o + 2] = az / l;
+    }
+  });
+  const { gl } = GL;
+  gl.bindBuffer(gl.ARRAY_BUFFER, GL.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, POSC);
+  gl.bindBuffer(gl.ARRAY_BUFFER, GL.bNrm); gl.bufferSubData(gl.ARRAY_BUFFER, 0, NRMC);
+}
+
 // ================================================================ range of motion: from the anatomical position, per joint and per direction
 // [flexion, extension, abduction, adduction, external rotation, internal rotation] in degrees (typical adult, AAOS norms; spine and neck split per joint)
 const ROM = {
@@ -619,12 +757,12 @@ const FLEX = {
     g: { spine: [0.55, 0.45, 0.6, 0.6, 0.6, 0.6], neck: [0.7, 0.6, 0.65, 0.65, 0.7, 0.7], shoulder: [0.82, 0.65, 0.8, 0.75, 0.65, 0.7], elbow: [0.93, 1, 1, 1, 0.85, 0.85], forearm: [1, 1, 1, 1, 0.85, 0.85], wrist: [0.75, 0.7, 0.8, 0.8, 1, 1], fingers: [0.9, 0.6, 0.7, 0.7, 1, 1], thumb: [0.85, 0.6, 0.8, 0.8, 0.8, 0.8], hip: [0.78, 0.5, 0.65, 0.65, 0.6, 0.6], knee: [0.9, 1, 1, 1, 1, 1], ankle: [0.7, 0.75, 0.7, 0.7, 0.7, 0.7], toes: [0.7, 0.6, 0.8, 0.8, 1, 1] } },
   typical: { label: 'Typical', note: 'Typical: usual adult ranges, from clinical norms.', slr: 80, g: {} },
   limber: { label: 'Limber', note: 'Limber: athletic or limber; a little past typical, mostly hips, spine and shoulders.', slr: 100,
-    g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.45, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.2, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
+    g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.8, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.2, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
   veryflexible: { label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165,
-    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.5, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
+    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 2.3, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
   hypermobile: { label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120,
     hyper: { elbow: 15, knee: 12, mcp: 90, pip: 10, dip: 25, thumbmcp: 35, thumbip: 50 },
-    g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 1.45, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
+    g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 2.3, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
 };
 function classOf(n) {
   const b = n.split('.')[0];
@@ -711,7 +849,7 @@ function limitsOf(i, Pz = pose) {
   if (F.hyper && F.hyper[cls] != null) L[1] = Math.max(L[1], F.hyper[cls]);
   if (cls === 'hip' || cls === 'ankle') { // with the knee straight, the hamstrings limit the hip and the calf limits the ankle
     const kf = Math.max(0, decompose(kneeOf(i), Pz.q[kneeOf(i)]).f / DEG);
-    if (cls === 'hip') { const s = Math.min(F.slr, L[0]); L[0] = s + (L[0] - s) * clamp(kf / 90); L[4] *= 1 + 0.25 * clamp((decompose(i, Pz.q[i]).f / DEG - 45) / 45); } // the capsule slackens in flexion: the hip turns out further when bent
+    if (cls === 'hip') { const s = Math.min(F.slr, L[0]); L[0] = s + (L[0] - s) * clamp(kf / 90); }
     else L[0] *= 0.6 + 0.4 * clamp(kf / 30);
   }
   if (cls === 'knee') { const kf = Math.max(0, decompose(i, Pz.q[i]).f / DEG); L[4] += 8 * clamp(kf / 60) + 14 * clamp((kf - 80) / 20); L[5] += 20 * clamp(kf / 90); } // the shin turns on the thigh only when the knee is bent: about 30 degrees outward past 90 of bend
@@ -1282,14 +1420,14 @@ void main(){
   float z=clamp(.5+vZ/(2.*uZH),0.,1.)*65535.; float hi=floor(z/256.);
   // the face's own ink, by the size rule: tone where the eye sockets, brows and mouth are; the iris and pupil painted on the eyeball
   float ln=0., ar=0.;
-  if(vKind==2.&&uOpen<.5) discard;
+  if((vKind==2.||vKind==4.)&&uOpen<.5) discard; // closed lips: the teeth and the mouth's inside never show through the seam
   if(uFace.w>0.){
     if(vKind==1.){ vec3 rp=vB*uBS+uLo, d=normalize(rp-(rp.x>0.?uEyeL:uEyeR)); float an=acos(clamp(d.z,-1.,1.));
       float iris=1.-smoothstep(.40,.47,an), pupil=1.-smoothstep(.12,.17,an);
       ln=uFace.z*(.45*iris+.5*pupil); ar=uFace.y*(1.-uFace.z)*.35*(.4+.6*iris)+uFace.x*(1.-uFace.y)*.25; } // mid-size: a dark almond, no iris
-    else if(vKind==2.) ar=.55*uFace.x;               // the teeth, in the mouth's shadow
-    else if(vKind==3.) ar=.75*uFace.x;               // the tongue
-    else if(vKind==4.) ar=1.6*uFace.x;               // inside the mouth: a pool
+    else if(vKind==2.) { ar=.3*uFace.x; ln=.12*uFace.x; }  // the teeth, a little in the mouth's shadow
+    else if(vKind==3.) { ar=.8*uFace.x; ln=.45*uFace.x; }  // the tongue, in the mouth's shadow
+    else if(vKind==4.) { ar=uFace.x; ln=uFace.x; }         // inside the mouth: dark, in every style that shows tone
     else if(vKind==0.) ar=uFace.x*(.55*vFeat.x+.3*vFeat.y)*(1.-.45*uFace.y)+uFace.z*.28*vFeat.z; // sockets and brow, then the lips' tone
     ln*=uFace.w; ar*=uFace.w;
   }
@@ -1492,11 +1630,11 @@ function buildStrokes(w) {
       C.push([0, 1, 2].map((a) => 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)));
     }
     C.push(P[P.length - 1]);
-    const m = C.length, alpha = look[1] * w;
+    const m = C.length, alpha = look[1] * w, zb = sk.k === 'mouth' ? 0.009 : 0.004; // the lips' seam sits between two curved lips: lift it further, or it dips behind them in dashes
     for (let i = 0; i < m - 1; i++) {
       const side = (j) => { const a = C[Math.max(0, j - 1)], b = C[Math.min(m - 1, j + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1, u = j / (m - 1);
         const hw = 0.5 * base * look[0] * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * u), 0.6)) + 0.6; // tapered, with a pixel of soft edge
-        return [-ty / l * hw, tx / l * hw, -(C[j][2] / view.s + 0.004) / ZHALF]; };
+        return [-ty / l * hw, tx / l * hw, -(C[j][2] / view.s + zb) / ZHALF]; };
       const A = C[i], B = C[i + 1], sa = side(i), sb = side(i + 1);
       const a0 = [A[0] + sa[0], A[1] + sa[1], sa[2], alpha, 1], a1 = [A[0] - sa[0], A[1] - sa[1], sa[2], alpha, -1], b0 = [B[0] + sb[0], B[1] + sb[1], sb[2], alpha, 1], b1 = [B[0] - sb[0], B[1] - sb[1], sb[2], alpha, -1];
       for (const v of [a0, a1, b0, b0, a1, b1]) push(...v);
@@ -1528,7 +1666,7 @@ function drawGL(M, st) {
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
   const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF); gl.uniform1f(geo.U.uLayer, 0);
   const lod = faceLOD(), nTri = faceAmt > 0 ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only with the face
-  gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uOpen, qangle(pose.q[BI.jaw]) / (3 * DEG));
+  gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uOpen, faceAmt < 0.5 ? 1 : qangle(pose.q[BI.jaw]) / (3 * DEG)); // (Faceless keeps its closed surface whole)
   const eL = REST[BI['eye.L']], eR = REST[BI['eye.R']]; gl.uniform3f(geo.U.uEyeL, eL[0], eL[1], eL[2]); gl.uniform3f(geo.U.uEyeR, eR[0], eR[1], eR[2]);
   gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0);
   // the face's feature strokes: on the skin, hidden by what is in front of them
@@ -1756,7 +1894,7 @@ function render() {
   const M = mat(), st = STYLES[state.style];
   fk(); updateDQ(); skinProxy(); projectProxy();
   sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
-  if (GL.ok && !state.fallback) drawGL(M, st);
+  if (GL.ok && !state.fallback) { if (shcDirty && !state.bench && (!SHC || performance.now() - shcAt > 300)) buildShoulderCorr(); shoulderApply(); drawGL(M, st); }
   else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); draw2D(CTX.fb, M, st); } }
   sizeCanvas(CV.light, CTX.light); drawLights(CTX.light, M, st);
   CV.light.style.mixBlendMode = M.add ? 'screen' : 'normal';
