@@ -537,11 +537,12 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   </details>
 
   <h3 id="plants">Plant forms</h3>
-  <p>Plant parts are forms: ways of arranging bodies, not new verbs. A leaf opens from a small rolled bud, outer leaf first, tip last.</p>
+  <p>Plants grow; they never gather. Every part grows out of a part already there: ink is laid at its growing end, and a leaf or petal opens by divide along a curl (unfurl).</p>
+  <p>Ink's own metaphors are kept only where they match how plants really grow.</p>
   <div class="tiles" id="plantTiles"></div>
   <details class="more"><summary>More</summary>
-  <p>The leaves open a small family: the parts of a plant, said in ink. Each is a <b>form</b>, a way of arranging bodies, not a new kind or verb. A leaf is a row of bodies along a midrib, with widths that follow its profile. Growth uses the verbs the language has: seeds and stems are <b>laid</b>, a bud is <b>gathered</b>, a leaf or petal opens by <b>divide</b> along a curl (<b>unfurl</b>), a petal <b>warms</b>. Wilting is <b>grey</b>, then <b>dry</b>. Going to seed is <b>gather</b>.</p>
-  <p><b>How a leaf opens.</b> In the bud, each leaf is rolled round its midrib and coiled along its length, and the leaves nest in one small, dense ball. The outer leaf opens first. It peels away from the stem at its base. Its blade unrolls sideways, so it widens before it lies flat. The tip stays curled longest. Two springs drive it: one for the roll's release, one for the swing away from the stem. With reduced motion, the bud fades as the open form fades in.</p>
+  <p>The leaves open a small family: the parts of a plant, said in ink. Each is a <b>form</b>, a way of arranging bodies, not a new kind or verb. A leaf is a row of bodies along a midrib, with widths that follow its profile. Growth uses the verbs the language has. A stem is <b>laid</b> upward from its tip. A bud is the stem's end thickening: ink <b>laid</b> at the tip. A leaf grows out of a node, lengthening and widening from its base, and opens by <b>divide</b> along a curl (<b>unfurl</b>). Petals grow out of the bud at the stem's end, and <b>warm</b>. Wilting is <b>grey</b>, then <b>dry</b>: the petals fall away. Going to seed is the heart swelling where the flower was, ink laid where it grows. Nothing in a plant converges from around it, so a plant never uses <b>gather</b>.</p>
+  <p><b>How a leaf opens.</b> The bud is the young leaves themselves: each rolled round its midrib and coiled along its length, one inside the other, growing where they will open. The outer leaf opens first, still growing. It peels away from the stem at its base. Its blade unrolls sideways, so it widens before it lies flat. The tip stays curled longest. Two springs drive it: one for the roll's release, one for the swing away from the stem. With reduced motion, the bud fades as the open form fades in.</p>
   <p><b>Which real plants.</b> The rolled bud is convolute vernation, as in hostas and cannas: each leaf rolled round its midrib, the inner inside the outer, both rolled the same way. The tip that uncurls last is the fern's fiddlehead. Beech and hornbeam fold their leaves like a fan instead of rolling them; that would read as pleats, which a flat field cannot show. The flower's twisted bud is contorted petals, as in periwinkle and hibiscus.</p>
   </details>
 
@@ -579,13 +580,12 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
 
   <!-- ======================================================== 12 -->
   <h2 id="open"><span class="n">12</span>Open</h2>
-  <p>Settled: the icon keeps src/mark.ts's paths; the leaves do not sway; <b>seed</b> is the plant form.</p>
+  <p>Settled: the icon keeps src/mark.ts's paths; the leaves do not sway; <b>seed</b> is the plant form; plant growth is a lay at the growing end, so principle 3 holds.</p>
   <details class="more"><summary>Open questions, for orin and Shawn</summary>
   <ul class="check">
     <li><b>Words that collide.</b> <b>ink</b> is also DESIGN.md's text colour (Shawn and orin). <b>light</b> needs one meaning across this and the nebula code (orin). <b>body</b> has a second job beside the physio body (orin). <b>dry</b> is also the room's dry/wet mix (orin). A gold dot means "changed" in the editor and "a thing that is" here (orin).</li>
     <li><b>Swell and the breath.</b> In a practice with a breath, should ink swell with that breath instead of its own tempo? (Shawn)</li>
     <li><b>Glosses for divide.</b> <b>unroll</b> (along a path) and <b>unfurl</b> (along a curl) are glosses for divide. If orin wants one word, it is divide.</li>
-    <li><b>Unfurl hides a lay.</b> A rolled blade is drawn 22 % as wide as an open one, so the bud is small and dense, and ink enters as the blade widens. Conserving ink would make the bud as big as both leaves laid flat. Is "a rolled blade holds its ink in depth" a fair reading of principle 3? (orin)</li>
     <li><b>Springs.</b> Unfurl moves by springs, not by the easing table. Allowed for unfurl only, or for every verb? Does a spring's overshoot break principle 1? (orin)</li>
     <li><b>Is "form" a word?</b> A stroke and the six plant forms are named arrangements of bodies. Six forms may be a vocabulary with one speaker: leaf and bud may be enough until a second use. Plants are pictures of things, and invite drawing for its own sake. (orin, Shawn)</li>
     <li><b>Curiosity.</b> Attention is light inside ink that has not warmed, which bends principle 2. <b>glad</b> and the review's <b>perk</b> are two names for one sentence; pick one. The review's look, sniff, tilt and hop are second words for lean. (orin)</li>
@@ -1602,13 +1602,16 @@ function midrib(x, y, th, len, n, prof, turn, o) {
  * spring, so the tip stays curled longest and straightens last. side +1 or -1: which way it curls (toward its upper face).
  * o.turns: how tightly it is coiled; the forms of one bud coil the same way, the inner more tightly, so they nest in one ball.
  * o.from: where the bud sits, if not at the base (the base moves out to its place as the form swings). o.dark: the colour a rolled blade deepens to.
+ * o.grow (0..1): how far the form has grown. It lengthens and widens from its base, ink laid at its growing end; young and rolled, it is the bud.
  */
 function unfurl(x, y, th0, th1, len, n, prof, side, t, o) {
   const P = PLANT, open = (s) => spring(t - P.along * s ** 1.2, P.roll.period, P.roll.damping);
   const K = (side * (o.turns ?? P.turns) * TAU) / 1.2, sw = spring(t, P.swing.period, P.swing.damping);
   const c = o.dark ? (s) => mix(o.c, o.dark, 0.45 * (1 - clamp(open(s)))) : o.c;
   if (o.from) { x = o.from[0] + (x - o.from[0]) * sw; y = o.from[1] + (y - o.from[1]) * sw; }
-  return midrib(x, y, th0 + (th1 - th0) * sw, len, n, (s) => prof(s) * (P.rolled + (1 - P.rolled) * Math.min(1.05, open(s))), (s) => { const r = 1 - open(s); return K * (0.4 + 1.6 * s) * (r < 0 ? 0.12 * r : r); }, { ...o, c }); // past open, only a little give
+  const gr = o.grow ?? 1;
+  if (gr <= 0.002) return [];
+  return midrib(x, y, th0 + (th1 - th0) * sw, len * gr, n, (s) => gr * prof(s) * (P.rolled + (1 - P.rolled) * Math.min(1.05, open(s))), (s) => { const r = 1 - open(s); return K * (0.4 + 1.6 * s) * (r < 0 ? 0.12 * r : r); }, { ...o, c }); // past open, only a little give
 }
 // profiles: the mark's leaf is two cubic arcs, so its half-width is 0.912 · len · s(1 − s); a petal is narrow at its base and round at its tip
 const LEAF_PROF = (len) => (s) => 0.912 * len * s * (1 - s) * Math.min(1, s / 0.2);
@@ -1631,7 +1634,7 @@ function markLeaves(M, ink, ts = [Infinity, Infinity], o = {}) {
   const out = [];
   MARK_LEAVES.forEach((L, i) => {
     const [x, y] = M.P(L.x, L.y), len = L.len * M.k, c = mix(ink[L.c], ink.lost, o.grey ?? 0);
-    out.push(...unfurl(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1 }));
+    out.push(...unfurl(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1, grow: o.grow }));
   });
   return out;
 }
@@ -1660,19 +1663,20 @@ const MARK_WAIT = { ch: 7, start: 400, done: 6400, land: 7400, toward: -Math.PI 
 const sunRest = (M, T, rm) => litLight(M.sx, M.sy, M.sr, 0.55, swellOf(T, 3200, rm));
 // header: what reads at Home's 30 × 22 px ('yes', 'faint' or 'no'), and why
 const MARK_BEHAVIOURS = [
-  { key: 'Launching', state: 'lay, unfurl (divide), gather, warm', text: 'As the app opens, a small dense bud is laid where the leaves meet: the two leaves, each rolled round its midrib, wrapped round each other. The outer leaf opens first. It peels away from the stem at its base, and its blade unrolls sideways, widening; its tip stays curled longest. The inner leaf follows. Then four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark, and the leaves rest.', still: 'The bud fades as the leaves fade in, in place; then the sun.', header: 'yes, as a whole: a dark bud that widens into the two leaves', L: 5200,
+  { key: 'Launching', state: 'lay, unfurl; the sun: gather, warm', text: 'As the app opens, a small bud grows where the leaves meet: the two young leaves, each rolled round its midrib, one inside the other. The outer leaf opens first, still growing. It peels away from the stem at its base, and its blade unrolls sideways, widening; its tip stays curled longest. The inner leaf follows. Then four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark, and the leaves rest.', still: 'The bud fades as the leaves fade in, in place; then the sun.', header: 'yes, as a whole: a dark bud that widens into the two leaves', L: 5200,
     draw(g, w, h, t, T, ink, rm) {
-      const M = markGeom(w, h), lay = ease((t - 150) / 450);
+      // the bud grows where the leaves meet (the young leaves, rolled), then they unroll out of it while they finish growing
+      const M = markGeom(w, h), lay = 1, grow = 0.12 + 0.88 * ease((t - 150) / 1700);
       if (rm) {
         const f = smooth(700, 1400, t), a = ease((t - 1500) / 700);
-        const leaves = [...markLeaves(M, ink, [0, 0], { a: lay * (1 - f) }), ...markLeaves(M, ink, [Infinity, Infinity], { a: f })];
+        const leaves = [...markLeaves(M, ink, [0, 0], { a: smooth(0, 500, t) * (1 - f), grow: 0.4 }), ...markLeaves(M, ink, [Infinity, Infinity], { a: f })];
         return markPaint(g, w, h, ink, M, { leaves, sunW: a, under: [litLight(M.sx, M.sy, M.sr, 0.55 * a)] });
       }
       const t0 = 650, u = [t - t0, t - t0 - PLANT.inner];
       const m = clamp((t - 1500) / 1600), k = ease((t - 3100) / 800);
       const extra = [];
       if (m < 1) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + Math.PI / 4 + (i * TAU) / 4 + 0.35 * Math.PI * easeIO(m); const rho = 24 * M.k * (1 - easeIO(m)); extra.push(body(ink, M.sx + Math.cos(a) * rho, M.sy + Math.sin(a) * rho, M.sr / 2, { c: ink.sun, warm: 0.6, weight: ease((t - 1300) / 300) })); }
-      markPaint(g, w, h, ink, M, { leaves: markLeaves(M, ink, u, { a: lay }), sun: m >= 1, ink: extra, under: [litLight(M.sx, M.sy, M.sr, 0.55 * k, 0.5), bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, (t - 3100) / 1400, false, 0.7)] });
+      markPaint(g, w, h, ink, M, { leaves: markLeaves(M, ink, u, { a: lay, grow }), sun: m >= 1, ink: extra, under: [litLight(M.sx, M.sy, M.sr, 0.55 * k, 0.5), bloomLight(M.sx, M.sy, M.sr * 1.2, M.sr * 4, (t - 3100) / 1400, false, 0.7)] });
     } },
   { key: 'Resting', state: 'swell', text: 'Nothing running: the sun swells slowly, 4 % over 3.2 s, with a little light. The leaves rest: no sway, no breeze.', still: 'Still, at the middle of its swell.', header: 'no: 4 % of a 3 px sun is a tenth of a pixel; the header is still', L: 0,
     draw(g, w, h, t, T, ink, rm) { const M = markGeom(w, h), b = swellOf(T, 3200, rm); markPaint(g, w, h, ink, M, { sunR: 1 + 0.04 * b, under: [litLight(M.sx, M.sy, M.sr, 0.55, b)] }); } },
@@ -1750,7 +1754,7 @@ const MARK_BEHAVIOURS = [
     } },
 ];
 
-// ================================================================ the plant forms: six forms and no new verb. Each tile grows one with lay, divide (unfurl), gather, warm, grey and dry
+// ================================================================ the plant forms: six forms and no new verb. Plants grow (lay at the growing end, and unfurl); they never gather
 const SOIL = 0.86;
 /** the stem: a stroke laid upward from the soil, with a gentle lean; upto (0..1) is how far it has been laid */
 function plantStem(w, h, U, ink, len, o = {}) {
@@ -1765,8 +1769,10 @@ const soilRow = (w, h) => [{ x0: 0, x1: w, y: h * SOIL, a: 1 }];
 /** each part's own time: the outer first, each next one gap ms later */
 const starts = (t, n, gap) => Array.from({ length: n }, (_, i) => t - i * gap);
 const OPEN = [Infinity, Infinity], BUD = [0, 0];
+/** how far a form has grown, t ms after it began: young and small, then full; the ink is laid at its growing end */
+const grown = (t, over = 1800) => 0.12 + 0.88 * ease(t / over);
 const PLANT_FORMS = [
-  { key: 'seed', form: 'a small dense body', text: 'Small and full: all its weight in little room. Seeds are laid; a seed is where growth begins and, by gather, where it ends.', still: 'Each seed fades in where it lies.', L: 3600,
+  { key: 'seed', form: 'a small dense body', text: 'Small and full: all its weight in little room. Seeds are laid. Growth begins from a seed, and a flower ends by swelling into one.', still: 'Each seed fades in where it lies.', L: 3600,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), r = U * 0.03, src = [];
       [0.3, 0.5, 0.7].forEach((fx, i) => { const e = rm ? smooth(0, 500, t - 400 - i * 600) : ease((t - 400 - i * 600) / 160); src.push(body(ink, w * fx, h * SOIL - r * 1.1, r * (rm ? 1 : 0.7 + 0.3 * e), { c: mix(ink.leafL, ink.ink, 0.5), weight: e })); });
@@ -1778,47 +1784,48 @@ const PLANT_FORMS = [
       const src = plantStem(w, h, U, ink, 0.62, { upto: head, a: rm ? a : (s) => ease((head - s) / 0.06) });
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), ink: src });
     } },
-  { key: 'bud', form: 'a gathered body at a tip', text: 'Drops run together at the stem\'s tip into one body: gather. A bud holds the ink of what will open from it.', still: 'The drops fade as the bud fades in.', L: 4000,
+  { key: 'bud', form: 'the stem\'s end, thickening', text: 'The stem grows up, and then its end thickens: ink laid at the tip. Nothing comes from around it.', still: 'The stem, then its thickened end, fade in.', L: 4400,
     draw(g, w, h, t, T, ink, rm) {
-      const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.55), tip = stem[stem.length - 1], br = U * 0.05, m = clamp((t - 600) / 1600);
-      const src = [...stem];
-      if (rm) { const f = smooth(800, 1600, t); for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i * TAU) / 3; src.push(body(ink, tip.x + Math.cos(a) * br * 1.6, tip.y - br + Math.sin(a) * br * 1.6, br / Math.sqrt(3), { c: ink.leafR, weight: 1 - f })); } src.push(body(ink, tip.x, tip.y - br, br, { c: ink.leafR, weight: f })); }
-      else for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i * TAU) / 3 + 0.35 * Math.PI * easeIO(m), rho = br * 1.6 * (1 - easeIO(m)); src.push(body(ink, tip.x + Math.cos(a) * rho, tip.y - br * easeIO(m) + Math.sin(a) * rho, br / Math.sqrt(3), { c: ink.leafR, weight: ease((t - 200) / 300) })); }
-      paint(g, whole(w, h), ink, { rows: soilRow(w, h), ink: src });
+      const U = Math.min(w, h), head = rm ? 1 : easeIO((t - 300) / 1400), br = U * 0.05;
+      const stem = plantStem(w, h, U, ink, 0.55, { upto: head, a: rm ? smooth(200, 800, t) : (s) => ease((head - s) / 0.06) });
+      const tip = plantStem(w, h, U, ink, 0.55).at(-1), k = rm ? smooth(1200, 1800, t) : ease((t - 1700) / 1300);
+      // the thickening end: one body at the tip, its ink laid as it grows; it rises a little as it swells
+      const bud = k > 0.002 ? [body(ink, tip.x, tip.y - br * 0.6 * k, br * (rm ? 1 : Math.sqrt(k)), { c: mix(ink.leafR, ink.leafL, 0.35), weight: rm ? k : 1 })] : [];
+      paint(g, whole(w, h), ink, { rows: soilRow(w, h), ink: [...stem, ...bud] });
     } },
-  { key: 'leaf', form: 'a rolled stroke that opens, widening', text: 'In the bud each leaf is rolled round its midrib, and the two are wrapped round each other. The outer leaf peels away from the stem first; its blade unrolls sideways, base first, and its tip uncurls last. Then the inner one.', still: 'The bud fades as the leaves fade in.', L: 4600,
+  { key: 'leaf', form: 'a stroke that grows from a node and opens', text: 'A bud grows at a node on the stem: two young leaves, rolled round their midribs, one inside the other. They lengthen and widen from their base as they grow, and unroll out of the bud: outer leaf first, base first, tip last.', still: 'A small bud, then the leaves, fade in.', L: 4600,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.6), node = stem[24], lay = ease((t - 200) / 400), o = { cl: ink.leafL, cr: ink.leafR, dark: ink.ink };
-      const leaves = rm ? [...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, BUD, 0.95, { ...o, a: lay * (1 - smooth(800, 1500, t)) }), ...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, OPEN, 0.95, { ...o, a: smooth(800, 1500, t) })]
-        : plantPair(node.x, node.y, U * 0.3, LEAF_PROF, starts(t - 800, 2, PLANT.inner), 0.95, { ...o, a: lay });
+      const leaves = rm ? [...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, BUD, 0.95, { ...o, a: lay * (1 - smooth(800, 1500, t)), grow: 0.4 }), ...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, OPEN, 0.95, { ...o, a: smooth(800, 1500, t) })]
+        : plantPair(node.x, node.y, U * 0.3, LEAF_PROF, starts(t - 1100, 2, PLANT.inner), 0.95, { ...o, a: 1, grow: grown(t - 200) });
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), ink: [...stem, ...leaves] });
     } },
-  { key: 'petal', form: 'a leaf form, warm', text: 'The leaf\'s form, narrow at its base and round at its tip: it opens as a leaf does, then warms to the material\'s gold and gives its light.', still: 'The bud fades as the petals fade in; then they warm in place.', L: 5000,
+  { key: 'petal', form: 'a leaf form, warm', text: 'The leaf\'s form, narrow at its base and round at its tip. Petals grow out of the bud at the stem\'s end and open as leaves do; then they warm to the material\'s gold and give their light.', still: 'A small bud, then the petals, fade in; then they warm in place.', L: 5000,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.5), tip = stem[stem.length - 1], lay = ease((t - 200) / 400), k = ease((t - 2600) / 800);
       const c = mix(ink.leafR, ink.dot, k), o = { cl: c, cr: c, w: k, dark: ink.ink }, len = U * 0.27;
-      const petals = rm ? [...plantPair(tip.x, tip.y, len, PETAL_PROF, BUD, 0.7, { ...o, a: lay * (1 - smooth(800, 1500, t)) }), ...plantPair(tip.x, tip.y, len, PETAL_PROF, OPEN, 0.7, { ...o, a: smooth(800, 1500, t) })]
-        : plantPair(tip.x, tip.y, len, PETAL_PROF, starts(t - 800, 2, PLANT.inner), 0.7, { ...o, a: lay });
+      const petals = rm ? [...plantPair(tip.x, tip.y, len, PETAL_PROF, BUD, 0.7, { ...o, a: lay * (1 - smooth(800, 1500, t)), grow: 0.4 }), ...plantPair(tip.x, tip.y, len, PETAL_PROF, OPEN, 0.7, { ...o, a: smooth(800, 1500, t) })]
+        : plantPair(tip.x, tip.y, len, PETAL_PROF, starts(t - 1100, 2, PLANT.inner), 0.7, { ...o, a: 1, grow: grown(t - 200) });
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), under: [litLight(tip.x, tip.y - len * 0.5, len * 0.3, 0.8 * k)], ink: [...stem, ...petals] });
     } },
-  { key: 'flower', form: 'petals divided round a bud', text: 'In the bud the five petals are rolled and twisted round each other. They untwist as they open, each a moment after the last, unrolling sideways, tips last; they warm and give light, a bloom as they open. Wilting is grey, then dry; what is left gathers into a seed.', still: 'Cross-fades in place: bud to flower, warm, grey, the petals fading, the heart to a seed.', L: 9800,
+  { key: 'flower', form: 'petals grown round a bud', text: 'The bud at the stem\'s end grows five petals, rolled and twisted round each other. They untwist as they open, each a moment after the last, tips last; they warm and give light. Wilting is grey, then dry: the petals fall away, and the heart swells into a seed where the flower was.', still: 'Cross-fades in place: bud to flower, warm, grey, the petals fading, the heart swelling.', L: 9800,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.46), tip = stem[stem.length - 1], cx = tip.x, cy = tip.y - U * 0.13;
-      const lay = ease((t - 200) / 400), k = ease((t - 2800) / 800), grey = ease((t - 5200) / 600), dry = ease((t - 5800) / 1500), m = clamp((t - 7300) / 1600);
+      const lay = ease((t - 200) / 400), k = ease((t - 2800) / 800), grey = ease((t - 5200) / 600), dry = ease((t - 5800) / 1500);
       const c = mix(mix(ink.leafR, ink.dot, k), ink.lost, grey), len = U * 0.22, src = [...stem];
       // the neck: a short stroke from the stem's tip to the flower
       src.push(...midrib(tip.x, tip.y, -Math.PI / 2, U * 0.13, 12, STEM_PROF(U * 0.016), () => 0, { c: ink.leafL }));
-      const ts = starts(t - 800, 5, PLANT.stagger), f = smooth(800, 1500, t);
+      const ts = starts(t - 1100, 5, PLANT.stagger), f = smooth(800, 1500, t);
       for (let i = 0; i < 5; i++) {
         // twisted in the bud (each petal turned 0.9 rad round the heart, as contorted petals are), untwisting as it opens
-        const a = -Math.PI / 2 + (i * TAU) / 5, r0 = U * 0.035, part = (tt, wt) => unfurl(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, a + 0.9, a, len, 14, PETAL_PROF(len), 1, tt, { c, dark: ink.ink, w: k * (1 - grey), a: wt });
-        if (rm) src.push(...part(0, lay * (1 - f) * (1 - dry)), ...part(Infinity, f * (1 - dry)));
-        else src.push(...part(ts[i], lay * (1 - dry)));
+        // a drying petal falls away (drop: how far it has fallen)
+        const a = -Math.PI / 2 + (i * TAU) / 5, r0 = U * 0.035, part = (tt, wt, gr, drop = 0) => unfurl(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 + drop, a + 0.9, a, len, 14, PETAL_PROF(len), 1, tt, { c, dark: ink.ink, w: k * (1 - grey), a: wt, grow: gr });
+        if (rm) src.push(...part(0, lay * (1 - f) * (1 - dry), 0.4), ...part(Infinity, f * (1 - dry), 1));
+        else src.push(...part(ts[i], 1 - dry, grown(t - 200), dry * U * (0.06 + 0.03 * (i % 3))));
       }
-      // the heart: three small bodies of the bud that stay; going to seed, they gather into one
-      const hr = U * 0.022, hc = mix(ink.leafL, ink.ink, 0.5);
-      if (rm) { const f = smooth(7300, 8300, t); for (let i = 0; i < 3; i++) { const a = (i * TAU) / 3; src.push(body(ink, cx + Math.cos(a) * hr * 1.4, cy + Math.sin(a) * hr * 1.4, hr, { c: hc, weight: lay * (1 - f) })); } src.push(body(ink, cx, cy, hr * Math.sqrt(3), { c: hc, weight: f })); }
-      else for (let i = 0; i < 3; i++) { const a = (i * TAU) / 3 + 0.35 * Math.PI * easeIO(m), rho = hr * 1.4 * (1 - easeIO(m)); src.push(body(ink, cx + Math.cos(a) * rho, cy + Math.sin(a) * rho, hr, { c: hc, weight: lay })); }
+      // the heart (the ovary): small while the flower is open; going to seed, it swells where the flower was, ink laid where it grows
+      const hr = U * 0.022, hc = mix(ink.leafL, ink.ink, 0.5), sw = rm ? smooth(7300, 8000, t) : ease((t - 6400) / 2000);
+      src.push(body(ink, cx, cy, hr * grown(t - 200, 1200) * (1 + 0.9 * sw), { c: hc }));
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), under: [litLight(cx, cy, len * 0.6, k * (1 - grey) * (1 - dry)), bloomLight(cx, cy, len * 0.5, len * 1.6, (t - 2800) / 1100, rm, 0.7)], ink: src });
     } },
 ];
