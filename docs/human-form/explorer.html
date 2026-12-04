@@ -530,7 +530,7 @@ function applyMorph() {
   // the face: one exact basis over the head, used only with the face. It holds the faceless-to-face change, what the body
   // shapes do to the face beyond the body basis, and the face proportions; the skin takes it by the face amount, the eyes, teeth and tongue fully.
   const fa = faceAmt;
-  if (fa > 0) {
+  { // worked out without the face too: the bones were fitted to the face, so without it they follow the skin back to the faceless form
     const KC = B.KC, NF3 = B.NFH * 3, cf = new Float32Array(KC), fac = new Float32Array(NF3), H = B.H;
     for (let n = 0; n < B.NVEC; n++) if (u[n]) for (let k = 0; k < KC; k++) cf[k] += u[n] * B.face_coef[n * KC + k];
     for (let k = 0; k < KC; k++) { const ck = cf[k] * B.face_basis_scale[k], off = k * NF3; for (let j = 0; j < NF3; j++) fac[j] += ck * B.face_basis[off + j]; }
@@ -549,6 +549,8 @@ function applyMorph() {
     for (let j = 0; j < NF3; j++) fac[j] += fs[j];
     for (let hh = 0; hh < B.NFH; hh++) {
       const r = B.face_half[hh], v = B.face_v[r], m = B.face_v[B.face_mirror[r]], wt = v >= B.NBODY ? 1 : fa;
+      if (v < B.NBODY) for (let c = 0; c < 3; c++) { const d = (fa - 1) * (fac[hh * 3 + c] - fs[hh * 3 + c]); SDISP[v * 3 + c] += d; if (m !== v) SDISP[m * 3 + c] += c ? d : -d; }
+      if (fa <= 0) continue;
       POS[v * 3] += wt * fac[hh * 3]; POS[v * 3 + 1] += wt * fac[hh * 3 + 1]; POS[v * 3 + 2] += wt * fac[hh * 3 + 2];
       if (m !== v) { POS[m * 3] -= wt * fac[hh * 3]; POS[m * 3 + 1] += wt * fac[hh * 3 + 1]; POS[m * 3 + 2] += wt * fac[hh * 3 + 2]; }
       if (v < B.NBODY) { SDISP[v * 3] += fa * fs[hh * 3]; SDISP[v * 3 + 1] += fa * fs[hh * 3 + 1]; SDISP[v * 3 + 2] += fa * fs[hh * 3 + 2];

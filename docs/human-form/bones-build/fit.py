@@ -207,6 +207,61 @@ for i in fit:
 for i in fit:
     if i.startswith('rib'): fit[i][2] = fit['T' + re.match(r'rib(\d+)', i).group(1)][2]  # a rib moves with its own vertebra's joint
 
+# ---------------------------------------------------------------- the skull and mandible to the head's soft-tissue depths
+# The thin-plate warp places the skull by skin correspondences, which leaves the vault's tissue thin (3-4 mm) and the face's thick
+# (the cheekbone 16 mm, the jaw's angle 21 mm, the nasion 23 mm). Forensic facial tissue-depth tables (adult means, e.g. Rhine and
+# Campbell's and Stephan's pooled tables; values rounded) give the depth from the skin, along its inward normal, to the bone at
+# standard landmarks. Each landmark below is a point on our skin (the default shape, face on); the bone is moved so that it lies
+# at that depth, by one smooth thin-plate field shared by the skull and the mandible (so the jaw joint stays together), anchored
+# where the skull meets the spine. Where the skin's inward ray finds no bone within 4 cm (the cheek's hollow) nothing is asked.
+TISSUE = [  # name, skin point (x >= 0, m, rest pose, face on), depth (m)
+    ('vertex', (0.0, 1.676, 0.063), 0.0060), ('frontal eminence', (0.030, 1.655, 0.110), 0.0050), ('supraglabella', (0.0, 1.620, 0.140), 0.0045),
+    ('glabella', (0.0, 1.583, 0.146), 0.0055), ('nasion', (0.0, 1.566, 0.141), 0.0065), ('rhinion', (0.0, 1.548, 0.153), 0.0030),
+    ('mid-philtrum', (0.0, 1.512, 0.155), 0.0110), ('chin', (0.0, 1.472, 0.144), 0.0110), ('menton', (0.0, 1.452, 0.125), 0.0070),
+    ('supraorbital', (0.034, 1.586, 0.141), 0.0060), ('infraorbital', (0.032, 1.552, 0.134), 0.0080), ('cheekbone', (0.052, 1.548, 0.118), 0.0070),
+    ('zygomatic arch', (0.066, 1.557, 0.084), 0.0070), ('jaw angle', (0.052, 1.482, 0.060), 0.0120), ('mid-ramus', (0.060, 1.505, 0.074), 0.0170),
+    ('mental foramen', (0.022, 1.472, 0.134), 0.0100), ('side of the head', (0.072, 1.630, 0.057), 0.0060), ('parietal', (0.050, 1.665, 0.020), 0.0060),
+    ('back of the head', (0.0, 1.634, -0.038), 0.0060), ('inion', (0.0, 1.598, -0.048), 0.0070), ('temple', (0.064, 1.600, 0.100), 0.0080)]
+def _refit_head():
+    import trimesh
+    sk_tris = np.nonzero(M.OUTER & (M.MA[:, 1] > 1.40))[0]
+    skin = trimesh.Trimesh(np.vstack([M.MA[sk_tris], M.MB[sk_tris], M.MC[sk_tris]]), np.arange(3 * len(sk_tris)).reshape(3, -1).T, process=False)
+    S_, F_ = fit['skull'][0], fit['skull'][1]; Mn, Fm = fit['mandible'][0], fit['mandible'][1]
+    bone = trimesh.Trimesh(np.vstack([S_, Mn]), np.vstack([F_, Fm + len(S_)]), process=False)
+    def measure(bone):
+      out = []
+      for name, q, depth in TISSUE:
+        for sx in ((1,) if q[0] == 0 else (1, -1)):
+            p0 = np.array(q) * [sx, 1, 1]
+            cp, _, ti = trimesh.proximity.closest_point(skin, [p0]); p = cp[0]; n = M.MN[sk_tris[ti[0]]]
+            hit, _, _ = bone.ray.intersects_location([p - n * 1e-4], [-n])
+            t = np.linalg.norm(hit - p, axis=1).min() if len(hit) else None
+            out.append((name, sx, depth, p, n, t))
+      return out
+    src, dsp, rep = [], [], measure(bone)
+    for name, sx, depth, p, n, t in rep:
+        # asked only where the bone is found within 4 cm and within 12 mm of its depth: a larger gap is the ray missing the bone it
+        # means (the nose's cartilage beyond the nasal bones, the gap between the teeth), not a misplaced skull
+        if t is None or t > 0.04 or abs(t - depth) > 0.012: continue
+        src.append(p - n * t); dsp.append(n * (t - depth))
+    # anchors: where the skull meets the spine (the occipital condyles), and the mandible's condyles in their sockets move as the skull does
+    base = S_[np.argsort(S_[:, 1])[:40]]
+    for a in base[::8]: src.append(a); dsp.append(np.zeros(3))
+    src, dsp = np.array(src), np.array(dsp); n_ = len(src)
+    K = np.linalg.norm(src[:, None] - src[None], axis=2)
+    Pm = np.hstack([np.ones((n_, 1)), src]); L = np.zeros((n_ + 4, n_ + 4)); L[:n_, :n_] = K + 2e-3 * np.eye(n_); L[:n_, n_:] = Pm; L[n_:, :n_] = Pm.T
+    W_ = np.linalg.solve(L, np.vstack([dsp, np.zeros((4, 3))]))
+    def field(P): return np.linalg.norm(P[:, None] - src[None], axis=2) @ W_[:n_] + np.hstack([np.ones((len(P), 1)), P]) @ W_[n_:]
+    show = lambda r: '; '.join(f"{nm} {t * 1000:.1f}/{d * 1000:.1f}" if t is not None and t < 0.04 else f"{nm} -" for nm, sx, d, p, n, t in r if sx > 0)
+    print('soft-tissue depth along the skin normal, before the head refit (mm, measured/target): ' + show(rep))
+    fit['skull'][0] = S_ + field(S_); fit['mandible'][0] = Mn + field(Mn)
+    after = trimesh.Trimesh(np.vstack([fit['skull'][0], fit['mandible'][0]]), np.vstack([F_, Fm + len(S_)]), process=False)
+    print('soft-tissue depth after (- : no bone within 4 cm; asked only within 12 mm of the target): ' + show(measure(after)))
+    for b_ in ('hyoid',):
+        if b_ in fit: pass  # the hyoid sits in the neck, below the field's reach: left as fitted
+    return src, dsp
+_refit_head()
+
 # ---------------------------------------------------------------- clearance: signed distance to our outer skin (negative inside)
 SK = np.nonzero(M.OUTER)[0]
 SA, SB, SC = M.MA[SK], M.MB[SK], M.MC[SK]
