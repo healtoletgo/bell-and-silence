@@ -112,6 +112,9 @@ uniform vec4 uDrawn; uniform vec2 uLine; // opacity, translucency, glow, lit; ou
 uniform int uN; uniform vec4 uL[${LIGHTS}]; uniform vec2 uLs[${LIGHTS}];
 uniform vec4 uShadow;
 out vec4 o;
+// every read of the ink buffer stays in this scene's part of it (other scenes' ink, or nothing, lies past it), as the
+// texture's own edge clamps at the other two sides
+vec4 f0(vec2 q){ return texture(uF0, clamp(q, .5*uTexel, uSpan-.5*uTexel)); }
 float lum(vec3 c){ return dot(c, vec3(${LUMA.join(',')})); }
 vec3 tint(vec3 c){ return mix(c/max(max(c.r,max(c.g,c.b)),1e-3), vec3(1.), .25); }
 float thick(float F){ return F<=1. ? 0. : (F-1.)/(F+1.); }
@@ -121,13 +124,13 @@ ${ADD}
 void main(){
   // the scene's part of the ink buffer is its lower-left uSpan; its top row is the page's top
   vec2 uv=vUv*uSpan, p=vec2(vUv.x, 1.-vUv.y)*uRes, tp=uTexel*uRes/uSpan; // tp: CSS px a texel
-  vec4 a=texture(uF0,uv), b=texture(uF1,uv);
+  vec4 a=f0(uv), b=texture(uF1,clamp(uv,.5*uTexel,uSpan-.5*uTexel));
   float F=a.x;
   // the soft edge (LO..HI of the field), never wider than about 1.5 px on screen, so a large drop is as crisp as a small one
-  float gF=length(vec2(texture(uF0,uv+vec2(uTexel.x,0.)).x-texture(uF0,uv-vec2(uTexel.x,0.)).x, texture(uF0,uv+vec2(0.,uTexel.y)).x-texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*tp.x);
+  float gF=length(vec2(f0(uv+vec2(uTexel.x,0.)).x-f0(uv-vec2(uTexel.x,0.)).x, f0(uv+vec2(0.,uTexel.y)).x-f0(uv-vec2(0.,uTexel.y)).x))/(2.*tp.x);
   float lo=1.-min(${(1 - LO).toFixed(2)}, .75*gF)-.5*uSoft, hi=1.+min(${(HI - 1).toFixed(2)}, .75*gF)+uSoft;
   float Fs=0.; // nearer ink takes light from what is behind it: the field a little away from the light, softened
-  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,texture(uF0, uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
+  if(uShadow.z>0.){ for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) Fs+=min(2.,f0( uv+(uShadow.xy+vec2(i,j)*uShadow.w)*uTexel).x); Fs/=25.; }
   float sa=uShadow.z*smoothstep(.15,1.2,Fs);
   float rim=smoothstep(.12,lo,F);
   if(F<.12 && sa<.002 && uDrawn.z<=0.) discard;
@@ -141,8 +144,8 @@ void main(){
   float glow=uDrawn.z, give=clamp(warm+glow,0.,1.);
   vec3 glowC=uLine.y>.5 ? tint(col) : uLight;
   float t=thick(F);
-  float gx=(hgt(texture(uF0,uv+vec2(uTexel.x,0.)).x)-hgt(texture(uF0,uv-vec2(uTexel.x,0.)).x))/(2.*tp.x);
-  float gy=-(hgt(texture(uF0,uv+vec2(0.,uTexel.y)).x)-hgt(texture(uF0,uv-vec2(0.,uTexel.y)).x))/(2.*tp.y);
+  float gx=(hgt(f0(uv+vec2(uTexel.x,0.)).x)-hgt(f0(uv-vec2(uTexel.x,0.)).x))/(2.*tp.x);
+  float gy=-(hgt(f0(uv+vec2(0.,uTexel.y)).x)-hgt(f0(uv-vec2(0.,uTexel.y)).x))/(2.*tp.y);
   vec3 n=normalize(vec3(-gx*${SLOPE.toFixed(1)},-gy*${SLOPE.toFixed(1)},1.));
   float keep=1., against=0., through=0., shade=0.; vec3 thr=vec3(0.);
   for(int i=0;i<${LIGHTS};i++){ if(i>=uN) break;
@@ -181,7 +184,7 @@ void main(){
   // apart is still seen by every tap: no streaks, no grain
   if(glow>0.){ float Fg=0., W=0.; vec4 Cg=vec4(0.);
     for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec2 d=vec2(i,j)*2.5; float w=exp(-dot(d,d)/50.);
-      vec4 q=textureLod(uF0, uv+d*uTexel, ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
+      vec4 q=textureLod(uF0, clamp(uv+d*uTexel, uTexel, uSpan-uTexel), ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
     Fg/=W; float k=glow*pow(smoothstep(0.,.9,Fg),1.8)*(1.-full)*mix(.9,.6,uNight);
     if(k>ga){ ga=k; gc=uLine.y>.5 ? tint(Cg.yzw/max(Cg.x,1e-4)) : uLight; } }
   float under=(1.-cov)*sa*(1.-ga);
@@ -229,10 +232,11 @@ interface Gl {
 export interface Renderer {
   /** draw these, far to near, on a canvas of w × h CSS px at dpr */
   draw(items: readonly Item[], w: number, h: number, dpr: number, p: Colours, night: boolean): void;
-  /** wait until the GPU has finished this canvas's last frame, its copy included */
+  /** for the bench: wait until the GPU has finished this canvas's last frame, its copy included (the first call makes the
+   * bench's own small context, to read the canvas through) */
   finish(): void;
   /** what this canvas's last frame drew, premultiplied RGBA, top row first: call straight after draw */
-  pixels(): { W: number; H: number; px: Uint8Array };
+  pixels(): { width: number; height: number; data: Uint8Array };
   readonly kind: 'webgl2' | 'canvas' | 'lost';
 }
 
@@ -257,24 +261,28 @@ export const dprFit = (w: number, h: number, dpr: number, most: number): number 
 
 function shared(): Shared {
   if (one) return one;
-  const S: Shared = { cv: document.createElement('canvas'), G: null, lost: false, last: null, backs: new Set() };
+  const S: Shared = { cv: make(), G: null, lost: false, last: null, backs: new Set() };
   one = S;
-  make(S);
+  start(S);
   return S;
 }
 function back(S: Shared): void {
   for (const f of S.backs) f();
 }
-/** A context on a new hidden canvas; with no WebGL2 or no float targets, every scene draws by the Canvas fallback. */
-function make(S: Shared): void {
+function make(): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 1;
-  S.cv = cv;
+  return cv;
+}
+/** A context on a hidden canvas; with no WebGL2 or no float targets, every scene draws by the Canvas fallback. */
+function start(S: Shared): void {
+  const cv = S.cv;
   S.lost = false;
   S.last = null;
   const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
   S.G = gl?.getExtension('EXT_color_buffer_float') ? setUp(gl) : null;
-  if (!gl) return;
+  // a context no scene draws with is not watched: its loss would only stop the fallback
+  if (!(gl && S.G)) return;
   cv.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     S.lost = true;
@@ -282,7 +290,8 @@ function make(S: Shared): void {
     // a context the browser never gives back: a new one on a new hidden canvas
     setTimeout(() => {
       if (S.cv !== cv || !S.lost) return;
-      make(S);
+      S.cv = make();
+      start(S);
       back(S);
     }, 1500);
   });
@@ -328,6 +337,7 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
   const S = shared();
   S.backs.add(onBack);
   const g2 = cv.getContext('2d');
+  if (!g2) throw new Error("ink: a scene draws through its canvas's 2D context; this canvas already has another kind");
   // a 2D canvas the browser cleared to save memory: draw it again
   cv.addEventListener('contextrestored', onBack);
   const me = {};
@@ -342,7 +352,7 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
       const dpr = G ? dprFit(w, h, dpr0, G.most) : dpr0;
       W = Math.max(1, Math.round(w * dpr));
       H = Math.max(1, Math.round(h * dpr));
-      if (S.lost || !g2) return; // each canvas keeps its last picture until the context is back
+      if (S.lost) return; // each canvas keeps its last picture until the context is back
       if (cv.width !== W || cv.height !== H) {
         cv.width = W;
         cv.height = H;
@@ -358,11 +368,20 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
         S.cv.width = cw;
         S.cv.height = ch;
       }
+      // the browser may give a smaller drawing buffer than asked (memory): then the scene draws at a DPR that fits it
+      const { drawingBufferWidth: bw, drawingBufferHeight: bh } = G.gl;
+      if (W > bw || H > bh) {
+        const k = Math.min(bw / W, bh / H);
+        W = Math.max(1, Math.floor(W * k));
+        H = Math.max(1, Math.floor(H * k));
+        cv.width = W;
+        cv.height = H;
+      }
       drawGl(G, items, w, h, W, H, p, night);
       S.last = me;
       g2.setTransform(1, 0, 0, 1, 0, 0);
       g2.globalCompositeOperation = 'copy';
-      const [sx, sy, sw, sh] = sourceOf(W, H, S.cv.height);
+      const [sx, sy, sw, sh] = sourceOf(W, H, bh);
       g2.drawImage(S.cv, sx, sy, sw, sh, 0, 0, W, H);
     },
     finish() {
@@ -390,11 +409,11 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
         const d = g2.getImageData(0, 0, W, H).data;
         for (let i = 0; i < d.length; i += 4) {
           const a = (d[i + 3] ?? 0) / 255;
-          for (let k = 0; k < 3; k++) px[i + k] = (d[i + k] ?? 0) * a;
+          for (let k = 0; k < 3; k++) px[i + k] = Math.round((d[i + k] ?? 0) * a);
           px[i + 3] = d[i + 3] ?? 0;
         }
       }
-      return { W, H, px };
+      return { width: W, height: H, data: px };
     },
   };
 }

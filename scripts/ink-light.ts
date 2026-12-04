@@ -8,7 +8,9 @@
 //      around the drop past its edge, changes by no more than a small step from one pixel to the next.
 //   3. Only a material with opacity below 1 shows what is behind it: every other style hides it fully mid-drop.
 //   4. A glow's light along a thin stroke is the same all along it, so its taps leave no streaks.
-//   5. One context draws many views (docs/ink/core.html, section 10, stage 3): a page of 24 scenes all draw, all draw
+//   5. A small scene reads only its own part of the shared ink buffer: ink crossing its left and right edges, drawn after a
+//      larger scene, is drawn the same at both (the left is the texture's own edge, the right is where other ink lies).
+//   6. One context draws many views (docs/ink/core.html, section 10, stage 3): a page of 24 scenes all draw, all draw
 //      again after their one context is lost, and all draw at their new size after a resize.
 // Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
 // a folder, it also writes what each path shows there, as .ppm images.
@@ -29,6 +31,8 @@ const CHROME = [
 const STEP = 6;
 /** how much a glow's light may change along a line beside a thin stroke, out of 255 (premultiplied, before compositing) */
 const GLOW_SPREAD = 8;
+/** how much a small scene's left and right edges may differ, out of 255 (its pixels and texels do not line up the same) */
+const EDGE_SLACK = 12;
 /** a channel may exceed its alpha by this much (rounding) */
 const SLACK = 2;
 
@@ -47,7 +51,7 @@ s.add({ whole: ink, at: { box: [0.5, 0.5] }, depth: 1.5, light: { radius: 120, s
 window.read = (night) => {
   s.set({ night, palette: Ink.palettes.gilded });
   // as the renderer drew it, premultiplied, whichever path drew it
-  const { kind, W, H, px } = Ink.pixels(s, 0);
+  const { kind, width: W, height: H, data: px } = Ink.pixels(s, 0);
   const g = Ink.coloursOf(Ink.palettes.gilded, night).ground;
   return { kind, W, H, ground: g, px: Array.from(px) };
 };
@@ -62,18 +66,37 @@ window.glowRing = (night) => {
   q.set({ night, palette: Ink.palettes.gilded });
   const r = Ink.pixels(q, 0);
   if (r.kind !== 'webgl2') return null;
-  const W = r.W, k = W / 120, rings = [];
+  const W = r.width, k = W / 120, rings = [];
   // lines along the stroke, a little way off it, over its middle: the stroke is the same all along, so must its light be
   for (const off of [-12, -7, 7, 12]) {
     const ring = [];
     for (let x = 35; x <= 85; x += 0.5) {
       const i = (Math.round((60 - off) * k) * W + Math.round(x * k)) * 4;
-      ring.push(0.3 * r.px[i] + 0.59 * r.px[i + 1] + 0.11 * r.px[i + 2]);
+      ring.push(0.3 * r.data[i] + 0.59 * r.data[i + 1] + 0.11 * r.data[i + 2]);
     }
     rings.push(ring);
   }
   c3.remove();
   return rings;
+};
+// ink crossing both side edges of a small scene, drawn after the larger one: the two edges must mirror each other
+window.edges = () => {
+  read(false);
+  const c4 = document.createElement('canvas');
+  c4.style.cssText = 'width:120px;height:80px';
+  document.body.appendChild(c4);
+  const q = Ink.scene(c4, { clock: () => 0, number: 4 });
+  for (const u of [0, 1]) q.add({ at: { box: [u, 0.5] }, depth: 1, drops: [Ink.drop(0, 0, 400)] });
+  q.set({ night: false, palette: Ink.palettes.gilded });
+  const r = Ink.pixels(q, 0);
+  if (r.kind !== 'webgl2') return null;
+  let worst = 0;
+  for (let y = 0; y < r.height; y++) for (let x = 0; x < 30; x++) for (let k = 0; k < 4; k++) {
+    const a = r.data[(y * r.width + x) * 4 + k], b = r.data[(y * r.width + r.width - 1 - x) * 4 + k];
+    worst = Math.max(worst, Math.abs(a - b));
+  }
+  c4.remove();
+  return worst;
 };
 // only a material with opacity below 1 shows what is behind it: each style's alpha at the middle of a drop
 window.opaque = () => {
@@ -87,7 +110,7 @@ window.opaque = () => {
   const r = Ink.pixels(q, 0);
   if (r.kind !== 'webgl2') return null;
   const o = {};
-  names.forEach((k, i) => { const j = (Math.round(r.H / 2) * r.W + Math.round(((i + 0.5) / names.length) * r.W)) * 4; o[k] = [r.px[j + 3], (Ink.styles[k].opacity ?? 1) >= 1]; });
+  names.forEach((k, i) => { const j = (Math.round(r.height / 2) * r.width + Math.round(((i + 0.5) / names.length) * r.width)) * 4; o[k] = [r.data[j + 3], (Ink.styles[k].opacity ?? 1) >= 1]; });
   return o;
 };
 </script>`;
@@ -289,6 +312,16 @@ async function main(): Promise<number> {
       if (!ok) failed.push('glow');
       process.stdout.write(
         `${ok ? 'ok  ' : 'FAIL'} a glow is smooth along a thin stroke, ${night ? 'Night' : 'Day'} (largest change along a line ${spread.toFixed(1)} of ${GLOW_SPREAD})\n`,
+      );
+    }
+    // a small scene's edges, drawn after a larger scene, mirror each other
+    const edge = (await send('Runtime.evaluate', { expression: 'edges()', returnByValue: true })).result?.result
+      ?.value as number | null | undefined;
+    if (typeof edge === 'number') {
+      const ok = edge <= EDGE_SLACK;
+      if (!ok) failed.push('edges');
+      process.stdout.write(
+        `${ok ? 'ok  ' : 'FAIL'} a small scene reads only its own part of the ink buffer (its edges differ by ${edge} of ${EDGE_SLACK})\n`,
       );
     }
     // the opacity invariant (docs/ink/core.html, section 13), on the WebGL2 path

@@ -116,7 +116,7 @@ export interface Dev {
   size(w: number, h: number, dpr: number): void;
   restore(): void;
   /** what the last frame drew, premultiplied RGBA, top row first */
-  pixels(): { W: number; H: number; px: Uint8Array };
+  pixels(): { width: number; height: number; data: Uint8Array };
   /** its size on the page now, in CSS px, and its DPR */
   pageSize(): { w: number; h: number; dpr: number };
   kind(): string;

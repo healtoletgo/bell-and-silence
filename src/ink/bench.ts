@@ -6,7 +6,7 @@ import { loseShared, shrinkShared } from './gl.ts';
 import { type Dev, devOf, type Scene, type Thing } from './scene.ts';
 import type { Interaction } from './states.ts';
 
-export interface BenchResult {
+export interface Timing {
   /** ms a frame to issue its work (the CPU's share) */
   cpu: number;
   /** ms a frame until the GPU had finished it */
@@ -19,9 +19,9 @@ export interface BenchResult {
   kind: string;
 }
 /** A bench of a page's scenes: each scene timed alone, and the page's frame (every scene drawn once, then one wait). */
-export interface Bench {
-  frame: BenchResult;
-  views: BenchResult[];
+export interface BenchResult {
+  frame: Timing;
+  scenes: Timing[];
 }
 /** Every scene at one size, or every scene at its own size and DPR on the page. */
 export type BenchSize = ({ w: number; h: number; dpr: number } | { page: true }) & { frames?: number; from?: number };
@@ -37,7 +37,7 @@ function time(
   wait: () => void,
   n: number,
   t0: number,
-): Omit<BenchResult, 'drops' | 'fields' | 'lights' | 'kind'> {
+): Omit<Timing, 'drops' | 'fields' | 'lights' | 'kind'> {
   draw(t0);
   wait();
   let a = performance.now();
@@ -62,7 +62,8 @@ function time(
 }
 
 /** Time a page's scenes at a size, frames at a time, from a start time stepping 1/60 s. One scene is [s]. */
-export function bench(scenes: readonly Scene[], size: BenchSize): Bench {
+export function bench(scenes: readonly Scene[], size: BenchSize): BenchResult {
+  if (!scenes.length) throw new Error('bench: no scenes');
   const ds = scenes.map((s) => {
     const d = devOf(s);
     if (!d) throw new Error('bench: not a scene');
@@ -74,12 +75,12 @@ export function bench(scenes: readonly Scene[], size: BenchSize): Bench {
     const z = 'page' in size ? d.pageSize() : size;
     d.size(z.w, z.h, z.dpr);
   }
-  const counts = (d: Dev): Pick<BenchResult, 'drops' | 'fields' | 'lights' | 'kind'> => ({
+  const counts = (d: Dev): Pick<Timing, 'drops' | 'fields' | 'lights' | 'kind'> => ({
     ...d.counts(),
     kind: d.kind(),
   });
   try {
-    const views = ds.map((d) => ({
+    const each = ds.map((d) => ({
       ...time(
         (t) => d.frame(t),
         () => d.finish(),
@@ -98,12 +99,12 @@ export function bench(scenes: readonly Scene[], size: BenchSize): Bench {
         n,
         t0,
       ),
-      drops: views.reduce((a, v) => a + v.drops, 0),
-      fields: views.reduce((a, v) => a + v.fields, 0),
-      lights: views.reduce((a, v) => a + v.lights, 0),
-      kind: views[0]?.kind ?? 'none',
+      drops: each.reduce((a, v) => a + v.drops, 0),
+      fields: each.reduce((a, v) => a + v.fields, 0),
+      lights: each.reduce((a, v) => a + v.lights, 0),
+      kind: ds[0]?.kind() ?? '',
     };
-    return { frame, views };
+    return { frame, scenes: each };
   } finally {
     shrinkShared();
     for (const d of ds) d.restore();
@@ -129,7 +130,7 @@ export function pixels(
   s: Scene,
   t: number,
   o: { states?: ReadonlyMap<Thing, Partial<Interaction>> } = {},
-): { W: number; H: number; px: Uint8Array; kind: string } {
+): { width: number; height: number; data: Uint8Array; kind: string } {
   const d = devOf(s);
   if (!d) throw new Error('pixels: not a scene');
   d.frame(t, o.states);
