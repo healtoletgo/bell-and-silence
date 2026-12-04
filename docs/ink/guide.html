@@ -1072,7 +1072,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.uniform4fv(U["uL"] ?? null, L);
       gl.uniform2fv(U["uLs"] ?? null, Ls);
       const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
-      gl.uniform3f(U["uShadow"] ?? null, sh[0] * G.fw / w, -sh[1] * G.fh / h, sh[2]);
+      gl.uniform3f(U["uShadow"] ?? null, -sh[0] * G.fw / w, sh[1] * G.fh / h, sh[2]);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.SCISSOR_TEST);

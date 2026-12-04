@@ -302,6 +302,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     <li>A name on two lines (the rule's “one line and two”) is not built; a name that does not fit on one line is not named.</li>
     <li>A place on a drop is by its index, which changes while drops divide or join (orin's suggestion: by its stream).</li>
     <li>The app does not import the core yet; the first use would be the Devices drops or the ensō of the chime, as section 11 of ink and light plans.</li>
+    <li>Fixed 2026-12-04: a key light's soft shadow was sampled on the wrong side, so it fell toward the light; it now falls away from it, in every scene with a light in front.</li>
     <li>The explorer's <code>chosen=</code> link word becomes <code>selected=</code> in the explorer's own round (section 11).</li>
     <li>Lights beyond the eight an inking pass reads give way, weakest first: a budget, not yet read from the size rule's.</li>
   </ul>
@@ -1081,7 +1082,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.uniform4fv(U["uL"] ?? null, L);
       gl.uniform2fv(U["uLs"] ?? null, Ls);
       const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
-      gl.uniform3f(U["uShadow"] ?? null, sh[0] * G.fw / w, -sh[1] * G.fh / h, sh[2]);
+      gl.uniform3f(U["uShadow"] ?? null, -sh[0] * G.fw / w, sh[1] * G.fh / h, sh[2]);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.SCISSOR_TEST);

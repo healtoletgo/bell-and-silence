@@ -480,7 +480,8 @@ function drawGl(G: Gl, items: readonly Item[], w: number, h: number, p: Palette,
     gl.uniform4fv(U['uL'] ?? null, L);
     gl.uniform2fv(U['uLs'] ?? null, Ls);
     const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
-    gl.uniform3f(U['uShadow'] ?? null, (sh[0] * G.fw) / w, (-sh[1] * G.fh) / h, sh[2]);
+    // the shadow at a point is the ink a shift back toward the light: sample there (the texture's v runs up the page)
+    gl.uniform3f(U['uShadow'] ?? null, (-sh[0] * G.fw) / w, (sh[1] * G.fh) / h, sh[2]);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
