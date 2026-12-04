@@ -155,6 +155,9 @@ pre#bench { white-space:pre-wrap; font-size:12px; background:var(--sunk); paddin
       <li><b>Smooth edges at any size.</b> A body's spine is split until no step is longer than about 2.5 px on screen, and split again where its width turns fast (a petal's rounded tip, the ends of a hub), so outlines are curves, never a run of corners; small things stay cheap. A petal's fine striation fans from its base to its margin, as its veins do.</li>
       <li><b>Not glass.</b> Petals and leaves are opaque. Light from behind shows only as tissue glowing: what passes through is gathered from two wide rings of what lies behind, from a picture of the sky drawn without the sun's or moon's disc, plus a smooth glow from where the light is. So the moon behind a petal warms and brightens it, and its shape never shows through.</li>
       <li><b>The moon.</b> The same moon Bell &amp; Silence draws: tonight's phase from the date, its terminator an ellipse across the disc, the face a little darker toward its rim, the seas once it is gibbous or fuller, Tycho, earthshine on the dark part, and a silver glow. It hides the stars behind it.</li>
+      <li><b>A rooted stem.</b> The first flower's stem is rooted far below, in the near bank, at a seed fixed in the world. Below the bank it is older stem, already grown, with a leaf at every node (spaced as the vine's leaves are) and now and then a tendril, so however far the camera pulls back the stem always leaves the bottom of the view.</li>
+      <li><b>One motion.</b> Every change of place moves as one: the camera, the petals closing and withdrawing, the vines growing or drawing back, the buds and the names all start together. Only what truly depends on something waits, and only until it has begun: a vine is already shooting as its petal starts to withdraw, and a deeper flower starts as soon as its parent's bud forms. All choices unfolds in about 3 s; folding back takes about 2 s, alongside the zoom, and a flower folding away soaks out of view as its vine draws back.</li>
+      <li><b>Light without seams.</b> No shading switches on which side the light is: a stem's lit side follows the light's direction smoothly, so where the light runs along a curving stem the two sides meet half-lit over its width; veins, translucency and the rim blend the same way. Swept across the sky in 60 steps, no part of any plant changes by a jump.</li>
       <li><b>Growth, both ways.</b> A pressed petal closes (it rises toward the centre, so its seen length shortens and its blade narrows), then withdraws into the receptacle. From that place, behind the flower, a shoot grows out past the flower's edge, laid at its growing end along a path fixed in the world, so the stem behind never stretches or slides; leaves open at its nodes after the tip has passed, and a tendril reaches, then coils. At its end a bud swells; its five sepals part from the tip, spread as the petals swell out between them, then fold back behind the flower, as one motion; the bud ripens into the hub, and the petals unfurl outer first, base first and tip last, on springs. Going back runs the same growth in reverse.</li>
       <li><b>The camera.</b> The flowers have places in a small world, and the view eases along the vine to each new flower, a little ahead of the growing tip, so the flowers behind grow smaller, paler and softer by distance. Nothing is moved to make room.</li>
       <li><b>Names on the flowers.</b> Each petal's name is real text in the page (an SVG text set along a path), not drawn ink. Its path is laid along the petal's midline, or across the petal when the petal stands upright, and comes from the petal's places every frame, so the name bends and sways with it; the petal is paler in the middle, name or no name. A flower's own name sits on its hub, on top of the flower, and stays there as the flower draws back: it is carried with it and never leaves it. As the name outgrows the shrinking hub, a ground that hugs its letters fades in, in the flower's own hue (a pale tint behind dark letters; by night the reverse). It never jumps or switches. Every name has one weight and one colour rule: its own petal's (or hub's) hue, very dark, fully opaque, never lit. One rule for every name: it sits on its thing, shrinking with it to fit. Below a readable floor (11 px times the reader's text setting) the thing is too small to be named: its name fades out, and it is no longer a button. A name is never put anywhere else. Named or not, and one line or two, change with a margin and a short fade, so nothing flickers. Pressing anywhere on a flower behind goes back to it. A focused or pressed thing answers in its own ink: it lifts a little toward you, brightens, and glows in its own hue just past its edge, and its name strengthens a touch (with reduced motion it only brightens). Nothing draws an outline round it. Measured against what is drawn under them (the worst 15%), the names on petals and hubs hold 7:1 or more by day, at dusk and by night, with the sun round the sky, straight behind the flower, or behind you; a far flower's name on its full ground holds 12:1 or more.</li>
@@ -597,7 +600,8 @@ void main(){
   if(kind==2.||kind==3.){
     if(uVeilMode>.5||uVeins<kind-1.) discard;
     float cov=clamp((hw-ad)/aa+.5,0.,1.), back=blr*th, a; vec3 col;
-    if(back>.1){ col=mix(fc,uInk,.45); a=.16+.6*min(1.,back); } else { col=mix(fc,vec3(.98,.98,.91),.4); a=.4*z; }
+    float bk=smoothstep(.04,.18,back); // dark against light behind, pale in front light: one blend, never a switch
+    col=mix(mix(fc,vec3(.98,.98,.91),.4),mix(fc,uInk,.45),bk); a=mix(.4*z,.16+.6*min(1.,back),bk);
     a*=cov*al*(kind==3.?1.-.7*s:1.); o=vec4(col*a,a); return;
   }
   if(kind==1.){
@@ -622,11 +626,11 @@ void main(){
     fc*=(.95+.1*st)*(.95+.1*fl)*(1.-.06*crease);
     fc=mix(fc,min(fc*1.1+.04,vec3(1.)),mg*.55); th*=1.+.4*mg;
   }
-  float bl=blr*th, face=1.-min(.86,bl*1.15);
+  float bl=blr*th, face=1.-min(kind==6.?.66:.86,bl*1.15);
   vec3 T=mix(vT.rgb,vec3(1.),(1.-z)*.5); if(!bark) T=mix(T,T*vec3(1.05,1.05,.74),e*e*.7);
   if(bark&&uBark>0.){
     // stylised bark: rounded across the width toward the sun, striations stretched along the axis, older wood rougher near the base, lichen. It fades out in back-light.
-    float side=(dot(vN,sd)>0.?1.:-1.)*e, ag=vF.z*(1.-.6*s), front=1.-clamp(blr*1.6,0.,1.)*step(.01,uStr), ac=vD.x/max(hw,.6)*(dot(vN,sd)>0.?1.:-1.);
+    float side=clamp(dot(vN,sd)/.45,-1.,1.)*e, ag=vF.z*(1.-.6*s), front=1.-clamp(blr*1.6,0.,1.)*smoothstep(0.,.02,uStr), ac=vD.x/max(hw,.6); // the lit side follows the light smoothly: where the light runs along the stem, both sides meet half-lit over a stem's width or more
     float round=.5+.5*side, k=uBark>1.5?1.:.55;
     float st=vn2(vec2(vL*.035,ac*4.+vB.x*91.))*.6+vn2(vec2(vL*.09,ac*9.+vB.x*37.))*.4;          // striations: long along the axis, fine across it
     float crack=smoothstep(.8,.96,1.-abs(vn2(vec2(vL*.025,ac*5.5+vB.x*13.))*2.-1.));          // fissures in old wood
@@ -639,15 +643,15 @@ void main(){
   vec3 col;
   if(uVeilMode>.5){ vec3 behind=mix(uHaze,uSunC,clamp(blr*1.4,0.,1.)); col=mix(fc,behind*T*1.1,(1.-face)*.6); float a=.85*cov*al; o=vec4(col*a,a); return; }
   vec3 seen=uDiffuse>.5?behindSoft(gl_FragCoord.xy):mix(uHaze,uSunC,clamp(blr*1.4,0.,1.));
-  col=fc*face+seen*(bl>.012?T:vec3(1.))*(1.-face);
-  if(bl>.02){ float dd=dist/(uR*.7); col+=uSunC*mix(T,vec3(1.),.5*(1.-smoothstep(0.,.3,dd)))*glowS(dd)*uStr*min(1.,th*.8)*mix(1.,2.4,uNight); }
+  col=fc*face+seen*mix(vec3(1.),T,smoothstep(.004,.03,bl))*(1.-face);
+  { float dd=dist/(uR*.7); col+=smoothstep(.0,.04,bl)*uSunC*mix(T,vec3(1.),.5*(1.-smoothstep(0.,.3,dd)))*glowS(dd)*uStr*min(1.,th*.8)*mix(1.,2.4,uNight); }
   float ra=uRimA*vK.z*(.05+1.05*blr)*(z-.25)*1.33;
-  if(ra>.04){ float facing=max(0.,dot(vN,sd)); float w=min(1.,ra*1.35)*(1.-smoothstep(0.,vK.w*(1.2+.7*z)*facing+.6+soft*.4,hw-ad))*smoothstep(0.,.2,facing); col=mix(col,uRim,w); }
+  if(ra>0.){ float facing=max(0.,dot(vN,sd)); float w=smoothstep(.0,.06,ra)*min(1.,ra*1.35)*(1.-smoothstep(0.,vK.w*(1.2+.7*z)*facing+.6+soft*.4,hw-ad))*smoothstep(0.,.2,facing); col=mix(col,uRim,w); }
   if(bark){ float eb=smoothstep(hw-.9,hw,ad); col=mix(col,mix(fc,uInk,.5),eb*.3); }
   // focused or pressed: it brightens in its own hue, and a soft glow of that hue bleeds just past its edge (no outline is ever drawn)
-  float hl=uSt1.x/.55; col=mix(col,min(col*1.14+fc*.12+.03,vec3(1.)),hl);
+  float hl=uSt1.x/.55; float lu=dot(col,vec3(.3,.59,.11)); vec3 hue=clamp(fc+(fc-dot(fc,vec3(.3,.59,.11)))*2.6,0.,1.); col=mix(col,clamp(col+(col-lu)*.9+(hue-col)*.12+.02,0.,1.),hl); // its own colour, deepened: a focused flower stays clearly coloured
   float a=cov*al;
-  if(hl>.01&&!bark){ float g=hl*.8*pow(1.-smoothstep(hw,hw+9.,ad),1.5)*(1.-cov); vec3 gc=min(fc*1.3+.12,vec3(1.)); o=vec4(col*a+gc*g*al,a+g*al); return; }
+  if(hl>.01&&!bark){ float g=hl*.8*pow(1.-smoothstep(hw,hw+9.,ad),1.5)*(1.-cov); vec3 gc=hue; o=vec4(col*a+gc*g*al,a+g*al); return; }
   o=vec4(col*a,a);
 }`;
 const QVS = `#version 300 es
@@ -974,11 +978,11 @@ async function bench(V, w, h, dpr, frames, stepFn) {
 function record(fn, w, h, dpr = 1) { const E = { geo: new Geo(), n: 0, dpr, w, h, alpha: 1, rec: [], air: null, photo: () => 0, place() {} }; fn(E); return E.rec; }
 function loseContext() { const x = G.gl && G.gl.getExtension('WEBGL_lose_context'); if (!x) return false; x.loseContext(); setTimeout(() => x.restoreContext(), 400); return true; }
 
-return { inkOn, stroke, glow, rng, partNo, hash, vnoise, at, quadPts, softAt, bench, record, loseContext, glUp, KI, VIEWS, wake,
+return { renderNow: render, inkOn, stroke, glow, rng, partNo, hash, vnoise, at, quadPts, softAt, bench, record, loseContext, glUp, KI, VIEWS, wake,
   info: () => ({ webgl2: glUp(), timer: !!G.tq, lost: G.lost }), lightOf };
 })();
 // ================================================================ end of the core
-const CORE_LINES = 671;
+const CORE_LINES = 672;
 
 // ================================================================ the plants: growth rules as plain code that makes strokes (outside the core)
 const { stroke, glow, rng, partNo, hash, vnoise, at } = Ink;
@@ -1615,12 +1619,15 @@ function fanDir(parent, idx) {
   const out = parent.out, diff = Math.atan2(Math.sin(a - out), Math.cos(a - out));
   return out + clamp(diff, -0.4, 0.4);
 }
-/** each stage about 1.5 to 2.5 s: (for a child) its petal closes and withdraws, the vine grows out, the camera follows, a bud forms, the petals unfurl */
+/** one motion, its parts overlapping: (for a child) its petal closes and, as it starts to withdraw, the vine is already shooting; the camera sets off with
+ *  the petal; the bud forms while the vine is still reaching, and the petals unfurl as the sepals part. Only what truly depends on something waits for it, and
+ *  only until that has begun. */
 const timeline = (N) => {
-  const child = !!N.parent, n = N.def.kids.length, v0 = child ? 1.2 : 0, vD = child ? 2.0 : 2.6, b0 = v0 + vD - 0.4;
-  const tb = (i) => b0 + 1.1 + (i % 2) * 0.35 + (i >> 1) * 0.1;
-  return { v0, vD, c0: child ? 0.85 : 0, cD: 2.3, b0, tb, open: tb(n - 1) + 1.3, dur: tb(n - 1) + 2.4 };
+  const child = !!N.parent, n = N.def.kids.length, v0 = child ? 0.4 : 0, vD = child ? 1.8 : 2.6, b0 = v0 + vD - 0.6;
+  const tb = (i) => b0 + 0.7 + (i % 2) * 0.22 + (i >> 1) * 0.06;
+  return { v0, vD, c0: child ? 0.15 : 0, cD: 2.6, b0, tb, open: tb(n - 1) + 1.0, dur: tb(n - 1) + 1.8 };
 };
+const PACE = { whole: 2.4, fold: 2.5 }; // All choices unfolds about twice as fast as a single flower opens; anything folds back at twice its pace
 function camera() {
   const R = D.nodes[0]; if (!R) return { x: 0, y: 0, d: 0, f: 1 };
   let c = { x: R.x, y: R.y, d: R.d - 1, f: 1 };
@@ -1656,7 +1663,7 @@ const PLACES = {};
   PLACES[id] = P; def.kids.forEach((k, i) => k.kids && placeAll(k, P, i));
 })(MENU, null, 0);
 /** the air: the whole plant bends about where the vine comes up, more the farther along it */
-function sway() { const R = D.nodes[0]; if (!R) return null; const b = rootBase(R), B = proj(b.x, b.y, b.d), C0 = proj(R.x, R.y, R.d), L = Math.hypot(C0.x - B.x, C0.y - B.y) || 1; return bone('stem', 0.05, B.x, B.y, (s, x, y) => clamp(Math.hypot(x - B.x, y - B.y) / L)); }
+function sway() { const R = D.nodes[0]; if (!R) return null; const b = rootBase(R), B = proj(b.x, b.y, b.d), C0 = proj(R.x, R.y, R.d), L = Math.hypot(C0.x - B.x, C0.y - B.y) || 1; return bone('stem', 0.05, B.x, B.y, (s, x, y) => (y > B.y ? 0 : clamp(Math.hypot(x - B.x, y - B.y) / L))); } // below the bank the stem is held by the ground
 const petalCol = (N, i) => { const d = N.def.kids[i]; if (d.col) return hex(d.col); const pc = N.parentCol, n = N.def.kids.length; return mix(hueRot(pc, (i - (n - 1) / 2) * 18), [255, 255, 255], 0.08 + 0.05 * (i % 2)); };
 /** a name's colour: its own petal's (or hub's) hue, deepened to OKLab lightness 0.19 (about L* 6), chroma kept or a little raised, inside sRGB */
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, gam = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -1700,7 +1707,7 @@ function petalStroke(E, N, i, th) {
   const col = hueRot(petalCol(N, i), hue), rec = recOf(N), pale = mix(col, [255, 255, 255], 0.68), throat = mix(col, [255, 244, 212], 0.62), deep = mix(sat(mul(col, 0.9), 0.4), pale, rec * 0.7);
   const colAt = (s) => (s < 0.3 ? mix(throat, pale, smooth(0.05, 0.3, s)) : s < 0.74 ? pale : mix(pale, deep, smooth(0.74, 1, s)));
   const z = c.z + (i % 2) * 0.002 + i * 0.0003;
-  stroke(E, { P, hwL, hwR, col: pale, colAt, T: mix([1, 0.94, 0.82], col.map((v) => v / 255), 0.5), through: 0.9, minLit: 1.6, alpha: 1, z, air, fl: [num, 0.05, 0.9], veins: op > 0.35 && L > 28 ? 'petal' : null, veinW: 0.6, tissue: true, pad: 10 });
+  stroke(E, { P, hwL, hwR, col: pale, colAt, T: mix([1, 0.94, 0.82], col.map((v) => v / 255), 0.75), through: 0.9, minLit: 1.6, alpha: 1, z, air, fl: [num, 0.05, 0.9], veins: op > 0.35 && L > 28 ? 'petal' : null, veinW: 0.6, tissue: true, pad: 10 });
   // where the petal is, for a focus ring that follows its outline
   for (let k = 0; k < 7; k++) { const s = 0.08 + k * 0.145, q = at(P, s), nx = -Math.sin(q.a), ny = Math.cos(q.a); E.place('oL' + k, q.x + nx * hwL(s), q.y + ny * hwL(s)); E.place('oR' + k, q.x - nx * hwR(s), q.y - ny * hwR(s)); }
   E.place('tip', P[P.length - 1].x, P[P.length - 1].y);
@@ -1765,6 +1772,28 @@ function centreStroke(E, N, th) {
   E.place('nb', c.x, c.y + 1);
   const rxN = lerp(Math.max(L * 0.15, Math.min(twC * 0.6, L * 0.4)), L * 0.11, rec);
   if (th) th.text = { name: txt, fs: lerp(fsC, 13 * textScale(), rec), hubW: rxN * 2, flowerW: L * (1.5 - 0.27 * rec), col: hub, ink: inkOf(hub), op: open };
+}
+/** the first flower's stem below the bank: rooted far below, so it leaves the bottom of the view however far the camera pulls back. Its seed is fixed in the
+ *  world; what is below the bank is older stem, already grown, with a leaf at every node (a node every 0.62 petal lengths, sides alternating, as the vine's
+ *  leaves are spaced) and now and then a tendril. */
+const STEM = { deep: 26, node: 0.62 };
+function oldStem(E, S, C1, z, cam) {
+  const P0 = { x: S.x - 0.7, y: S.y + STEM.deep, d: S.d }, P1 = { x: S.x - 0.55, y: S.y + STEM.deep * 0.55, d: S.d }, P2 = { x: 2 * S.x - C1.x, y: 2 * S.y - C1.y, d: S.d };
+  const at3 = (t) => { const u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return ['x', 'y', 'd'].reduce((o, k) => ((o[k] = b[0] * P0[k] + b[1] * P1[k] + b[2] * P2[k] + b[3] * S[k]), o), {}); };
+  const M = 120, W3 = []; let acc = 0;
+  for (let i = 0; i <= M; i++) { const p = at3(i / M); if (i) acc += Math.hypot(p.x - W3[i - 1].x, p.y - W3[i - 1].y); p.l = acc; W3.push(p); }
+  const total = acc, Q = W3.map((p) => proj(p.x, p.y, p.d, cam)), air = [null, null];
+  // all of it is laid (it is flat at one depth, so the camera moves it as a picture, and no part of it may go missing as the view widens)
+  const i0 = 0;
+  const flat = []; for (let i = i0; i <= M; i++) flat.push(Q[i].x, Q[i].y);
+  const Pp = ptsP(flat), n = Pp.length - 1, ww = (i) => Q[i0 + i].k * 0.042 * (1 + 0.35 * (1 - W3[i0 + i].l / total));
+  stroke(E, { P: Pp, hw: (s2) => { const x = s2 * n, i = Math.min(n - 1, Math.floor(x)); return lerp(ww(i), ww(i + 1), x - i) + 0.4; }, col: mul(C.vine, 0.92), T: TR.young, through: 0.4, z: z - 0.001, air, bark: 0.1, seed: 0.47 });
+  for (let k = 1, L = total - STEM.node * 0.5; L > 0; k++, L -= STEM.node) {
+    const j = W3.findIndex((p) => p.l >= L); if (j < i0 + 1 || j >= M) continue;
+    const q = Q[j], hd = Math.atan2(Q[j + 1].y - Q[j - 1].y, Q[j + 1].x - Q[j - 1].x), sd = k % 2 ? 1 : -1, num = partNo(D.no, 'root:stem:leaf:' + k), r = rng(num, 'look');
+    leaf(E, q.x, q.y, hd + sd * (1.0 + 0.25 * r()), { len: q.k * 0.4 * (0.85 + 0.3 * r()), shape: 'oval', open: 1, mature: 1, z: z + sd * 0.002, droop: 0.3, pet: q.k * 0.04, petW: 1, n: num, air: null, fl: [num, 0.3, 0.6], flipAir: true });
+    if (k % 3 === 0) { const TP = spine(q.x, q.y, q.k * 0.5, 28, (s2) => hd - sd * (0.7 + 11 * Math.pow(s2, 1.7))); stroke(E, { P: TP, hw: (s2) => Math.max(0.5, q.k * 0.007) * (1 - 0.6 * s2) + 0.25, col: mix(C.vine, C.young, 0.2), T: TR.young, through: 0.5, z }); }
+  }
 }
 /** the vine: laid at its growing end along a path fixed in the world (it never stretches or slides), with leaves at its nodes that open after the tip has passed,
  *  and a tendril that reaches, then coils. The first comes up from below the frame; each later one shoots from the place on its parent's receptacle where a petal withdrew. */
@@ -1871,6 +1900,8 @@ function makeNode(def, parent, idx) {
   N.parentCol = parent ? petalCol(parent, idx) : null;
   const add = (depth, f) => { const th = DV.add({ depth, build: (E, w, h, t) => { t.bp = seen(N); t.xf = null; f(E, N, t); } }); N.things.push(th); return th; };
   N.vine = add(0.9, vineStroke); N.calyx = add(0.93, calyxStroke);
+  // the first flower's older stem below the bank is a thing of its own: it never changes, so the growing vine above it is laid again without it
+  if (!parent) N.stem = add(0.9, (E, N2) => { const S = rootBase(N2); oldStem(E, S, { x: S.x + 0.15, y: S.y - 1.4, d: S.d }, seen(N2).z - 0.02, camera()); });
   def.kids.forEach((kd, i) => {
     const th = add(0.95, (E, N2, t) => petalStroke(E, N2, i, t)); th.hit = true; th.petal = { N, i }; N.petals.push(th); N.pw.push([mkName('pw'), mkName('pw')]);
     const w = mkPin(`<button type="button" class="pbtn" tabindex="-1">${kd.name}</button>`), btn = w.firstChild; DV.pin(w, th, 'lc');
@@ -1952,7 +1983,7 @@ function allChoices() {
     N.def.kids.forEach((k, i) => {
       if (!k.kids) return;
       let K = N.kids[i];
-      if (!K) { K = makeNode(k, N, i); K.onCam = false; K.rate = 1.5; K.wait = Math.max(0, timeline(N).tb(i) + 1.0 - N.age); } // a deeper flower waits for the petal it comes from to open
+      if (!K) { K = makeNode(k, N, i); K.onCam = false; K.rate = PACE.whole; K.wait = Math.max(0, timeline(N).b0 - N.age); } // a deeper flower starts as soon as its parent's bud forms, so its vine is shooting while the parent opens; it waits for the petal it comes from to open
       grow(K);
     });
   })(R);
@@ -2022,22 +2053,25 @@ vDemo.onSunSide = (ahead) => { DV.sun.hit = ahead; sunW.classList.toggle('off', 
 const shapeKey = (N) => { const T = timeline(N); return Math.min(N.age, T.dur).toFixed(4) + '/' + N.kids.map((K) => (K ? Math.min(K.age, 2.2).toFixed(4) : '-')).join(','); };
 function step(dt, force = false) {
   let changed = force;
-  for (const N of D.nodes) { const a0 = N.age; if (D.started) { if (N.wait > 0 && N.dir > 0) { N.wait -= dt * (N.rate || 1); continue; } N.age = clamp(N.age + dt * N.dir * (N.dir < 0 ? 1.6 : N.rate || 1), 0, timeline(N).dur); } if (N.age !== a0) changed = true; }
-  if (D.w !== D.wT) { D.w = D.started ? (D.wT > D.w ? Math.min(D.wT, D.w + dt / 2.6) : Math.max(D.wT, D.w - dt / 2.2)) : D.wT; changed = true; }
+  for (const N of D.nodes) { const a0 = N.age; if (D.started) { if (N.wait > 0 && N.dir > 0) { N.wait -= dt * (N.rate || 1); continue; } N.age = clamp(N.age + dt * N.dir * (N.dir < 0 ? PACE.fold : N.rate || 1), 0, timeline(N).dur); } if (N.age !== a0) changed = true; }
+  if (D.w !== D.wT) { D.w = D.started ? (D.wT > D.w ? Math.min(D.wT, D.w + dt / 2.8) : Math.max(D.wT, D.w - dt / 2.2)) : D.wT; changed = true; }
   for (const N of [...D.nodes]) if (N.dir < 0 && N.age <= 0 && !N.kids.some(Boolean)) { if (N.parent) N.parent.kids[N.idx] = undefined; dropNode(N); changed = true; }
   if (changed) {
     const cam = camera(), ck = [cam.x, cam.y, cam.d, cam.f].map((v) => v.toFixed(5)).join(',');
     for (const N of D.nodes) {
       const c = seen(N), key = shapeKey(N), z = c.z, behind = N.parent ? zOf((N.parent.d - cam.d) / cam.f) - 0.01 : z - 0.02;
       const put = (th, depth, k) => { if (force || th.key !== k || !th.bp) { th.key = k; DV.change(th, { depth }); DV.change(th, {}); } else { const b = th.bp, s = c.k / b.k; DV.change(th, { depth, xf: { s, tx: c.x - b.x * s, ty: c.y - b.y * s, dz: c.z - b.z } }); } };
-      put(N.vine, behind, N.parent ? key + '|' + ck : key); put(N.calyx, z - 0.004, key); // the first vine lies at its flower's depth, so it moves as a picture too|' + ck : key); // the first vine lies at its flower's depth, so it moves as a picture too put(N.calyx, z - 0.004, key);
+      put(N.vine, behind, N.parent ? key + '|' + ck : key); if (N.stem) put(N.stem, behind, 'stem'); put(N.calyx, z - 0.004, key); // the first vine lies at its flower's depth, so it moves as a picture too|' + ck : key); // the first vine lies at its flower's depth, so it moves as a picture too put(N.calyx, z - 0.004, key);
       N.petals.forEach((th, i) => put(th, z + (i % 2) * 0.002 + i * 0.0003, key)); put(N.centre, z + 0.006, key);
+      // a flower folding away soaks out of view as its vine draws back (and, as the camera comes in past it, rather than filling the lens)
+      const near = clamp(((N.d - cam.d) / cam.f - 0.25) / 0.35), al = N.dir < 0 ? Math.min(near, smooth(0.04, 0.4, N.age / timeline(N).dur)) : 1;
+      if (N.near !== al) { N.near = al; for (const th of N.things) DV.change(th, { alpha: al }); }
     }
     syncTabs();
   }
   return changed;
 }
-if (location.hash.includes('probe')) window.__probe = { D, DV, ready, allChoices, goTo }; // for checks only
+if (location.hash.includes('probe')) window.__probe = { D, DV, ready, allChoices, goTo, paint: () => Ink.renderNow(DV) }; // for checks only
 vDemo.frame = (dt) => step(PAGE.reduced ? 1e3 : dt);
 function startDemo(grown) {
   for (const N of [...D.nodes]) dropNode(N);
@@ -2165,6 +2199,7 @@ function fromHash() {
   if (p.has('dsun')) { const [u, vv] = p.get('dsun').split(',').map(Number); vDemo.V.light({ sun: { u, v: vv } }); } // the demo keeps its own sun: for checks, set it here
   if (p.has('demo') || p.has('card')) { PAGE.frozen = true; demoPath(p.get('demo') ? p.get('demo').split('/') : []); if (p.has('back')) { back(); for (let i = 0; i < 3; i++) step(0.35); } if (p.has('card')) toggleCard(true); if (p.has('demot')) { top().age = Number(p.get('demot')); step(0, true); } }
   if (p.has('whole')) { allChoices(); settle(); for (let i = 0; i < 4; i++) step(0.5); } // for pictures: All choices, settled
+  if (p.has('goto')) { const N = D.nodes.find((x) => x.def.name === p.get('goto')); if (N) { goTo(N); for (let t = 0; t < +(p.get('gotot') || 9); t += 0.1) step(0.1); } } // for pictures: from here to a flower, this long after the press
   if (p.has('wholet')) { allChoices(); for (let t = 0; t < +p.get('wholet'); t += 0.1) step(0.1); } // for pictures: All choices, this long after the press
   if (p.has('lose')) setTimeout(() => { report('context lost on purpose: ' + Ink.loseContext() + '; it comes back in 0.4 s'); }, 1500);
   if (p.has('at')) { const el = document.getElementById(p.get('at')); if (el) el.scrollIntoView(); }
