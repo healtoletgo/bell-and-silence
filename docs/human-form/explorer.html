@@ -123,10 +123,10 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   </section>
 
   <div class="breaks">
-    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated (the shoulder has a helper and correctives, below): deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen: nothing far off; from about 100 px (Head zoom) the sockets' shade and thin lines at the lids and the lips' seam; only close up (from about 450 px) a soft dark iris and the brows' tone. Every mark is darker than the skin under it, in the skin's own hue, in every style and theme; the nose has no marks (its form carries it), the eyes show no white, and a closed mouth is one soft line (the mouth's inside fills the lips' seam in the lips' own light). In Faceless, very close, a faint light mark still shows at the mouth: the folded triangles of the smoothed lips, which cannot be dropped without opening a hole. Open and Tongue out move the whole mouth by MakeHuman's own units (jaw, both lips, the corners and the cheeks' levators); the inside is drawn as dark tone, the teeth and tongue as shadowed shapes, not modelled gums or a throat. Seen exactly side-on, the closed lips still show a small notch of ground between them.  The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the lower knee rests about 10 cm off the floor (its centre 16 cm up) and the upper one higher, as it crosses over the first foot; the soles face up and back (about 20° above level), not straight up. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
+    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated (the shoulder has a helper and correctives, below): deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen: nothing far off; from about 100 px (Head zoom) the sockets' shade and thin lines at the lids and the lips' seam; only close up (from about 450 px) a soft dark iris and the brows' tone. Every mark is darker than the skin under it, in the skin's own hue, in every style and theme; the nose has no marks (its form carries it), the eyes show no white, and a closed mouth is one soft line (the mouth's inside fills the lips' seam in the lips' own light). In Faceless, very close, a faint light mark still shows at the mouth: the folded triangles of the smoothed lips, which cannot be dropped without opening a hole. Open and Tongue out move the whole mouth by MakeHuman's own units (jaw, both lips, the corners and the cheeks' levators); the inside is drawn as dark tone, the teeth and tongue as shadowed shapes, not modelled gums or a throat. Seen exactly side-on, the closed lips still show a small notch of ground between them. Seen from well above, a faint light tick can show at the chin's edge. The bones are a real skeleton fitted to this body, but rigid: each moves with one joint and takes its size (a limb bone stretches along its joint; the trunk's, girdle's and head's scale as a whole), so a bending spine or ribcage shows its segments stepping, fat and muscle never change how deep they sit, and where the skin is thin (the shin, the knuckles, the skull) a bone can come close to it or, in a strong pose, just through it; the skin is always drawn over them. In the opaque styles they barely show; Contour and Transparent are for seeing them.  The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the chosen flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the lower knee rests about 10 cm off the floor (its centre 16 cm up) and the upper one higher, as it crosses over the first foot; the soles face up and back (about 20° above level), not straight up. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
   </div>
 
-  <p>The body is MakeHuman's open (CC0) human: a real mesh of 13,380 points with a skeleton of 92 bones, down to every joint of the fingers and toes. Each frame the skin follows its bones on the graphics card, then one pass inks it: the surface is abstracted, the anatomy is not. Joints move only as far as a real body does, at the flexibility you choose. Overlays and fields are stored as places on the skin itself, so they stay on the body as it turns, bends and changes shape.</p>
+  <p>The body is MakeHuman's open (CC0) human: a real mesh of 13,380 points with a rig of 92 joints, down to every joint of the fingers and toes. Each frame the skin follows its joints on the graphics card, then one pass inks it: the surface is abstracted, the anatomy is not. Joints move only as far as a real body does, at the flexibility you choose. Overlays and fields are stored as places on the skin itself, so they stay on the body as it turns, bends and changes shape.</p>
 
   <details>
     <summary>How it's built</summary>
@@ -135,14 +135,14 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Shoulder.</b> Skinning alone turned the raised arm's shoulder into one smooth web from the neck to the elbow: MakeHuman's weights blend the girdle and the arm over a wide band, so skin on the slope to the neck and on the chest wall under the armpit was carried halfway up with the arm. Three fixes. The weights are redrawn near the joint: skin on the arm's side of a plane 4.5 cm inside the shoulder joint's centre follows the arm (the deltoid is attached to the arm), skin inside it and the chest wall under the armpit follow the body, and a band between goes to a helper, MakeHuman's shoulder bone kept as a leaf, which turns about the shoulder joint by half the arm's swing (not its twist); the weights are smoothed over the skin and blend back into MakeHuman's own at 17 cm. Then, for eight arm directions (hanging, forward, forward and up, overhead, out, out and up, behind, across), the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): smoothed, with the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) put back on it, turned with the skin; the difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere) into the rest shape the graphics card skins. MakeHuman's skeleton has no separate deltoid, pectoral or latissimus bones; the helper and the correctives do their work. Matched by eye against anatomy references of the raised arm: the deltoid's cap stays above the arm with a notch where it meets the trapezius, the armpit hollows between the chest's fold in front and the back's fold behind, the collarbone line rises with the girdle (up to 32°) and does not bend into the arm.</li>
       <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lips, the mouth's corners and the tongue from MakeHuman's face pose units (JawDrop for Open; JawDropStretched with TongueOut, lifted a little, for Tongue out), converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a ring at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule, and every face mark is darker than the skin under it, in the skin's own hue, in every style, day and night (never the page's ink, which turns light at night); there are no nostril marks, the eyes show no white, and a closed mouth is one soft line. Each style treats the face its own way: Silhouette only the profile, Wash pooled tone and no strokes, Contour strokes, Soft form and Luminous tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
       <li><b>Skeleton and skinning.</b> MakeHuman's default skeleton with its weights. The face's small muscle bones, the breast bones and the twist helpers of the upper arm and leg are merged into their parents; the jaw, the lips and the mouth's corners and levators, eyes, four lids, two brows and the tongue's chain are kept, and so is MakeHuman's shoulder bone as a helper, 139 bones in all, of which the body's 92 are: five in the spine, three in the neck, the head, the collarbone, shoulder, elbow, two forearm segments (so a forearm turns along its length) and wrist, five metacarpal and finger chains (MCP, PIP, DIP; the thumb's CMC, MCP, IP), the hip, knee, ankle and every toe joint. The vertex shader blends up to four bones per point by dual quaternions, which keeps volume when a forearm twists.</li>
-      <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is, and the nearer edge catches a little light: a shade, not a line, its width scaled with the zoom. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. Wash also draws the mesh a second time, to count overlaps.</li>
+      <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the same six styles as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Luminous. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is: a shade, not a line, its width scaled with the zoom. Soft form, Wash and Luminous share one key light, soft, from above and a little to one side of the viewer: light and theme change its tone, never its direction. A half-resolution pass walks each pixel's depth toward the light for soft cast shadow (the nose onto the lip, the brow onto the eye, the chin and jaw onto the neck, the breasts, buttocks and knees) and gathers a crease's occlusion; both are blurred by mipmaps. Shade is always darker than the lit skin, by day and by night, and edges turned from the light go darker, with no light rim (Luminous keeps its soft halo; Silhouette its hair of light). The outline is the coverage blurred and then sharpened smoothly, so it has no stair steps. It replaces the hairline contour inside Silhouette, Soft form, Wash and Luminous; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the low sun in the hills) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. Wash also draws the mesh a second time, to count overlaps.</li>
       <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
       <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further and turns out further, as it does when sitting cross-legged (at Very flexible, up to about 105° of outward turn when fully bent, more than people measure, because this model's knee and foot are stiffer than a real one; standing, it stays near the clinical range). Typical ranges follow AAOS goniometry norms (see the table below). Coupled limits, all in one place: the hip's opening and outward turn grow with its bend; with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit. Raising an arm moves the shoulder girdle too: past 30° of elevation the collarbone and shoulder blade take about a third of further lift (up to 32°), as real shoulders do, and the arm's own limits apply to its share, so a full reach overhead is about 150° at the shoulder joint and 30° at the girdle. The shoulder's pivot sits 4.5 cm inside the outer skin of the shoulder, at the head of the upper-arm bone, refitted after every body change.</li>
-      <li><b>Moving between poses.</b> Choosing a Pose moves the body there as a person would: Standing to Supine bends forward with the hands to the floor, steps back onto the knees, sits to one side, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first, pauses, turns onto the hands and knees and rises from the hips. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the rings, never by copying rotations. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Choosing again on the way finishes the step in progress first; dragging a ring stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
+      <li><b>Moving between poses.</b> Choosing a Pose moves the body there as a person would: Standing to Supine lowers through a squat to the seat, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first and rises from the seat through a squat (about 2.4 s at a natural pace for the rise, 5.5 s for the whole). A body whose flexibility cannot reach the squat (Limited) takes the longer way: onto the hands and knees, one knee, and up. Nothing goes below the floor: every frame the lowest point of the posed skin (a sparse sample of each bone's skin, not a capsule) is found, and a hand or foot below it is lifted on its own limb by the IK, the trunk by the root; measured over every route, the deepest any skin goes is 2 mm. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the rings, never by copying rotations. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Choosing again on the way finishes the step in progress first; dragging a ring stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
       <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip ring bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. A full lotus needs the hip to turn out a long way when bent (in this model about 105°; the knees stay up with less). The outward turn therefore grows with the hip's bend, from its standing range (Limber 54°, Very flexible 63°, Hypermobile 68°) at 45° of bend to its bent range at 90° (Limber 80°, Very flexible and Hypermobile 105°); the full lotus is found at about 100° and 113° of bend. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A place, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; places and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
-      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from about 100 px of head height. With the shoulder helper and correctives (this round): turning 1.8 ms, posing 2.3 ms (the correctives' blend and upload add about 0.3 ms when an arm moves), a body change 3.1 ms and 6.9 ms with the frame; the correctives are rebuilt once the body stops changing, in about 40 ms (about 0.2 s with the CPU slowed four times), and once at load. With Meridians on (this round; 1,653 line samples and 670 places, skinned once per change of pose or body and only projected as the view turns): turning 4.1 ms at 1300 px and 3.6 ms at 400 px whole-body (1.8 ms off), the same with a meridian chosen (only the chosen one glows), 4.2 ms zoomed to a point; with the CPU slowed four times, 13 and 11 ms. The overlay's own work is about 1 ms of script and 1 ms of drawing lines; the map is a second file of 151 KB, fetched on first switch-on. A frame of a route (Standing to Supine; pins, arcs, the floor and the frame): 3.5 ms at both page sizes (turning 1.1 ms), 11 ms with the CPU slowed four times; choosing a pose builds the presets on its way once (about 0.1 s; up to 1.6 s for the lotus at Limited, which was so before).</li>
+      <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a ring 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the key light and its shadow pass (round 8): turning 1.6 ms at 1300 px and 1.3 ms at 400 px in Wash; with the CPU slowed four times, 4.9 and 4.1 ms. With Bones on (Transparent): 1.7 ms at 1300 px, 1.9 ms at Hands zoom, 1.3 ms at 400 px; slowed four times, 4.4 and 3.5 ms. The bones are one 0.7 MB file, fetched the first time Bones is switched on. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from about 100 px of head height. With the shoulder helper and correctives (this round): turning 1.8 ms, posing 2.3 ms (the correctives' blend and upload add about 0.3 ms when an arm moves), a body change 3.1 ms and 6.9 ms with the frame; the correctives are rebuilt once the body stops changing, in about 40 ms (about 0.2 s with the CPU slowed four times), and once at load. With Meridians on (this round; 1,653 line samples and 670 places, skinned once per change of pose or body and only projected as the view turns): turning 4.1 ms at 1300 px and 3.6 ms at 400 px whole-body (1.8 ms off), the same with a meridian chosen (only the chosen one glows), 4.2 ms zoomed to a point; with the CPU slowed four times, 13 and 11 ms. The overlay's own work is about 1 ms of script and 1 ms of drawing lines; the map is a second file of 151 KB, fetched on first switch-on. A frame of a route (Standing to Supine; pins, arcs, the floor and the frame): 3.5 ms at both page sizes (turning 1.1 ms), 11 ms with the CPU slowed four times; choosing a pose builds the presets on its way once (about 0.1 s; up to 1.6 s for the lotus at Limited, which was so before).</li>
     </ul>
   </details>
 
@@ -177,7 +177,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   New: View is two axes, Angle (Front, ¾, Side, Back) and Zoom (Whole, Hands,
   Feet); an Angle keeps the Zoom. Fingers (Relaxed, Open, Fist, Thumb to
   finger) and Toes (Relaxed, Lifted, Curled) are rows of Pose, not a second
-  way to pose: a pose is a rotation per bone and a row names a subset.
+  way to pose: a pose is a rotation per joint and a row names a subset.
   Flexibility (Limited, Typical, Limber, Very flexible, Hypermobile): one
   word, one table of ranges, used by rings, presets and the rows alike.
   Body: Height, Musculature, Body fat, Fat distribution, Female ↔ Male, Age,
@@ -210,7 +210,8 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   hues mixed into each material's glow, day and night) and the shade the
   polarity; codes are never drawn on the body. FLEX.erBent (the hip's
   turn-out when bent) joins the coupled limits, all in limitsOf.
-- Kernel: a body is a mesh; a pose is a rotation per bone; a limit is per
+- Kernel: a body is a mesh; a pose is a rotation per joint; a bone is a
+  rigid mesh that moves with one joint; a limit is per
   joint and direction; a body parameter is a morph weight.
 - Moving (this round): no new word in the interface. Pose names are
   unchanged; what the body does on the way is caption prose ("stepping
@@ -422,7 +423,7 @@ function applyMorph() {
   for (let h = 0; h < B.NH; h++) {
     const v = half[h], w = mir[v], x = base[v * 3] + acc[h * 3], y = base[v * 3 + 1] + acc[h * 3 + 1], z = base[v * 3 + 2] + acc[h * 3 + 2];
     POS[v * 3] = x; POS[v * 3 + 1] = y; POS[v * 3 + 2] = z;
-    if (w !== v) { POS[w * 3] = -x; POS[w * 3 + 1] = y; POS[w * 3 + 2] = z; }
+    if (w !== v) { POS[w * 3] = base[w * 3] - acc[h * 3]; POS[w * 3 + 1] = base[w * 3 + 1] + acc[h * 3 + 1]; POS[w * 3 + 2] = base[w * 3 + 2] + acc[h * 3 + 2]; } // the mirror's own rest place, moved by the mirrored change (a few mouth vertices are paired with a vertex not their mirror)
   }
   for (let i = B.NBODY * 3; i < B.NV * 3; i++) POS[i] = base[i]; // eyes, teeth, tongue: their own place (drawn only with the face)
   const NJ = B.NBN * 6;
@@ -1035,9 +1036,9 @@ function fingerIK(f, S, target) {
 function flatFoot(S, yaw) {
   fk(); const f = BI['foot.' + S]; pose.q[f] = qmul(qconj(WQ[BONES[f].parent]), qaxis([0, 1, 0], yaw * DEG)); limitJoint(f, false); fk();
 }
-function flatHand(S, yaw = 0) { // palm down on the floor, fingers forward (or turned by yaw degrees)
+function flatHand(S) { // palm down on the floor, fingers forward
   fk(); const w = BI['wrist.' + S], sx = S === 'L' ? 1 : -1;
-  const R = qmul(qaxis([0, 1, 0], yaw * DEG), basisMap([0, -1, 0], [-sx, 0, 0], [0.12 * sx, 0, 1], [0, -1, 0]));
+  const R = basisMap([0, -1, 0], [-sx, 0, 0], [0.12 * sx, 0, 1], [0, -1, 0]);
   pose.q[w] = qmul(qconj(WQ[BONES[w].parent]), qmul(R, WN[w])); limitJoint(w, false); fk();
 }
 
@@ -1080,10 +1081,10 @@ function applyToes(key, sides = ['L', 'R']) {
 // ---- the presets (visual concepts, not instruction): anatomical angles, then reach targets solved by the same limited IK the rings use
 const POSES = {
   standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 4, 0], 'upperarm01.R': [0, 4, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } },
-  seated: { label: 'Seated', root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands behind: the seat every floor route passes through (it faces the side)
+  seated: { label: 'Seated', root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands on the knees: the seat every floor route passes through (it faces the side)
     j: { spine05: [6, 0, 0], spine04: [5, 0, 0], spine03: [4, 0, 0], spine02: [3, 0, 0], neck01: [6, 0, 0], neck02: [4, 0, 0], head: [6, 0, 0] },
     ik: { 'leg.L': { t: [0.6, 0.07, -0.1], pole: [0, 1, -0.2] }, 'leg.R': { t: [0.6, 0.07, 0.1], pole: [0, 1, 0.2] },
-      'arm.L': { dir: [-0.3, -1, -0.25], floor: true, pole: [-1, 0, 0] }, 'arm.R': { dir: [-0.3, -1, 0.25], floor: true, pole: [-1, 0, 0] } }, feet: { L: 90, R: 90 }, hands: 'back' },
+      'arm.L': { t: [0.3, 0.46, -0.14], pole: [-0.5, -1, -0.3] }, 'arm.R': { t: [0.3, 0.46, 0.14], pole: [-0.5, -1, 0.3] } }, feet: { L: 90, R: 90 } }, // the hands rest on the knees (on the floor behind, the shoulders would pass their limit)
   // presets the routes pass through (no label: never a Pose button; the caption says what the body does)
   fold: { root: { p: [0, 0.72, -0.12], r: [[[1, 0, 0], 72]] }, j: { spine05: [12, 0, 0], spine04: [12, 0, 0], spine03: [10, 0, 0], spine02: [8, 0, 0], spine01: [8, 0, 0], neck01: [-4, 0, 0], head: [-8, 0, 0] },
     ik: { 'leg.L': { t: [0.1, 0.08, 0.02], pole: [0.15, 0, 1] }, 'leg.R': { t: [-0.1, 0.08, 0.02], pole: [-0.15, 0, 1] },
@@ -1091,6 +1092,9 @@ const POSES = {
   hands_knees: { root: { p: [0, 0.5, -0.18], r: [[[1, 0, 0], 88]] }, j: { neck01: [-8, 0, 0], neck02: [-6, 0, 0], head: [-10, 0, 0], 'foot.L': [-30, 0, 0], 'foot.R': [-30, 0, 0] },
     ik: { 'leg.L': { t: [0.11, 0.1, -0.6], pole: [0, -1, 0.15] }, 'leg.R': { t: [-0.11, 0.1, -0.6], pole: [0, -1, 0.15] },
       'arm.L': { dir: [0.04, -1, 0.04], floor: true, pole: [0, 0, -1] }, 'arm.R': { dir: [-0.04, -1, 0.04], floor: true, pole: [0, 0, -1] } }, hands: true },
+  squat: { root: { p: [0, 0.5, -0.12], r: [[[1, 0, 0], 34]] }, j: { spine05: [8, 0, 0], spine04: [8, 0, 0], spine03: [6, 0, 0], spine02: [4, 0, 0], neck01: [-10, 0, 0], head: [-12, 0, 0] }, // hips low over the feet, arms forward for balance: the way up from the seat
+    ik: { 'leg.L': { t: [0.13, 0.08, 0.16], pole: [0.3, 0, 1] }, 'leg.R': { t: [-0.13, 0.08, 0.16], pole: [-0.3, 0, 1] },
+      'arm.L': { dir: [0.12, -0.3, 1], pole: [0.3, -1, 0] }, 'arm.R': { dir: [-0.12, -0.3, 1], pole: [-0.3, -1, 0] } }, feet: { L: 10, R: -10 } },
   kneel: { root: { p: [0, 0.56, -0.05] }, j: { 'foot.L': [-40, 0, 0] }, // one knee down, the other foot forward, hands on the front knee
     ik: { 'leg.R': { t: [-0.12, 0.08, 0.42], pole: [0, 0.2, 1] }, 'leg.L': { t: [0.12, 0.1, -0.5], pole: [0, -1, 0.1] },
       'arm.R': { t: [-0.13, 0.66, 0.2], pole: [-0.3, -0.5, -1] }, 'arm.L': { t: [-0.03, 0.66, 0.18], pole: [0.3, -0.5, -1] } }, feet: { R: -4 } },
@@ -1268,7 +1272,7 @@ function buildOnce(key, k) { // k: how many steps eased (a less steep body, lowe
     if (d > 0.05) hit[n.startsWith('leg') ? 'hip' : 'shoulder'] = true;
   }
   if (spec.feet) for (const [S, yaw] of Object.entries(spec.feet)) flatFoot(S, yaw);
-  if (spec.hands) for (const S of ['L', 'R']) flatHand(S, spec.hands === 'back' ? 180 : 0);
+  if (spec.hands) for (const S of ['L', 'R']) flatHand(S);
   applyFingers(state.fingers); applyToes(state.toes); applyEyes(state.eyes); applyMouth(state.mouth);
   Object.assign(hit, limitAll(false));
   ground();
@@ -1305,14 +1309,14 @@ const MATERIALS = {
 const STYLES = { // opacity decides how much of what is inside shows through; face: how the face's tone and strokes ink in this style
   // face = [tone weight, stroke weight, how (0 darken, 1 as a line, 2 pooled), strokes pooled into tone]
   silhouette: { name: 'Silhouette', id: 0, op: 0.95, face: [0, 0, 0, 0] },      // the profile only
-  contour: { name: 'Contour', id: 1, op: 0.07, face: [0.16, 0.9, 1, 0] },       // strokes; tone barely
+  contour: { name: 'Contour', id: 1, op: 0.07, face: [0, 0, 0, 0] },       // no face marks: on an outline-only body they float
   soft: { name: 'Soft form', id: 2, op: 0.86, face: [0.4, 0.72, 0, 0] },        // soft tone, strokes only near
   wash: { name: 'Wash', id: 3, op: 0.4, face: [0.75, 0.7, 2, 1] },             // pooled tone, no lines
   luminous: { name: 'Luminous', id: 4, op: 0.9, face: [0.35, 0.8, 0, 0] },      // dark crescents in the glow
-  transparent: { name: 'Transparent', id: 5, op: 0.1, face: [0.06, 0.6, 1, 0] }, // the strokes; eyes, teeth and tongue behind the skin stay hidden
+  transparent: { name: 'Transparent', id: 5, op: 0.1, face: [0, 0, 0, 0] }, // no face marks (they float on a see-through body); eyes, teeth and tongue behind the skin stay hidden
 };
 const OVERLAYS = { bones: 'Bones', path: 'Path', places: 'Places', field: 'Field', meridians: 'Meridians' };
-const OV_NOTE = { bones: 'Bones: schematic, not anatomy.', path: 'Path: illustrative, not a traditional map.', places: 'Places: named places on the skin; tap one to read it.', meridians: 'Meridians: a traditional map placed on this body, to about 1 cm (on the face, points are placed by proportion); not anatomy, not medical advice. Choose a meridian or a point in the list, or tap a dot or a line.', field: 'Field: tap the body to place one; it stays on the skin where you put it.' };
+const OV_NOTE = { bones: 'Bones: a real adult skeleton, fitted to this body to about 1 cm; it moves with the joints and takes their size, but does not bend. Tap a bone to name it.', path: 'Path: illustrative, not a traditional map.', places: 'Places: named places on the skin; tap one to read it.', meridians: 'Meridians: a traditional map placed on this body, to about 1 cm (on the face, points are placed by proportion); not anatomy, not medical advice. Choose a meridian or a point in the list, or tap a dot or a line.', field: 'Field: tap the body to place one; it stays on the skin where you put it.' };
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1356,18 +1360,82 @@ let MER = [], MERI = {}, chosen = null, atlasP = null;
 const ATLAS = { state: 'off', msg: '' }, ATLAS_FORMAT = 'bell-acupoints 2';
 const ATLAS_CREDIT = 'Acupuncture points: Acu361 (Zhang, Reese, He, Zhu; Purdue University, 2026, v1.0.1, doi:10.5281/zenodo.24448101), CC BY-SA 4.0, defined on Z-Anatomy (CC BY-SA 4.0) and BodyParts3D (DBCLS, CC BY-SA 2.1 JP). Re-placed on the MakeHuman body, with new location sentences, for this project; CC BY-SA 4.0.';
 const ACU_ID = /^[A-Z]{2}\d+(\.[LR])?$/;
+/** one loader for the files fitted to body.bin (the map, the bones): fetch, check the format and the body, or refuse in a sentence */
+async function loadFitted(file, format) {
+  const r = await fetch(file); if (!r.ok) throw new Error(`${file} was not found (${r.status})`);
+  const d = await r.json();
+  if (d.format !== format) throw new Error(`its format is “${d.format}”, not “${format}”`);
+  if (!d.body || d.body.triangles !== BODY.NBT) throw new Error('it was made for a different body mesh (triangle count)');
+  const T = BODY.tri.subarray(0, BODY.NBT * 3), bytes = new Uint8Array(T.buffer, T.byteOffset, T.byteLength);
+  const hx16 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+  if (hx16 !== d.body.tri_sha256_16) throw new Error('it was made for a different body mesh (triangle check)');
+  return d;
+}
+/** the real bones (bones.json: Z-Anatomy's skeleton, fitted to this body), fetched on first switch-on of Bones. A bone is a rigid
+    mesh that moves with one joint: each vertex is an offset from that joint's rest head, placed as the skin is (one joint, weight 1).
+    Size: a limb bone stretches along its joint by the joint's length now over its default; a trunk, girdle or head bone scales as a
+    whole by its joint's. Drawn through the skin's own shader into the ink pass, at the style's see-through, in the material's quiet ink. */
+const SKEL = { state: 'off', msg: '', list: [], I: {} }, SKEL_FORMAT = 'bell-bones 1';
+const SKEL_CREDIT = 'Skeleton: Z-Anatomy (CC BY-SA 4.0), based on BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 JP), via Acu361 v1.0.1 (doi:10.5281/zenodo.24448101). Fitted to the MakeHuman body and simplified for this project; CC BY-SA 4.0.';
+const LIMB_BONE = /^(humerus|ulna|radius|scaphoid|lunate|triquetrum|pisiform|trapezium|trapezoid|capitate|hamate|metacarpal|finger|femur|patella|tibia|fibula|talus|calcaneus|navicular|cuboid|cuneiform|metatarsal|toe)/;
+let skelP = null;
+function loadSkeleton() {
+  if (skelP) return skelP;
+  SKEL.state = 'loading'; noteOv();
+  skelP = (async () => {
+    try {
+      const d = await loadFitted('bones.json', SKEL_FORMAT);
+      const u16 = (b64) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Uint16Array(u.buffer); };
+      const Q = u16(d.positions), IX = u16(d.indices), lo = d.quant.lo, hi = d.quant.hi, NV = Q.length / 3;
+      const off = new Float32Array(NV * 3); for (let i = 0; i < NV * 3; i++) off[i] = lo[i % 3] + (Q[i] / 65535) * (hi[i % 3] - lo[i % 3]);
+      const joint = new Uint16Array(NV), part = new Uint8Array(NV), tri = new Uint16Array(IX.length), list = [], I = {};
+      for (const b of d.bones) for (const [side, at] of Object.entries(b.at)) {
+        const id = side === 'M' ? b.name : `${b.name}.${side}`, j = BI[at.joint]; if (j == null) throw new Error(`the bone ${id} moves with a joint this body does not have (${at.joint})`);
+        const k = list.length; if (k > 230) throw new Error('it has more bones than the page can draw'); if (id in I) throw new Error(`the bone ${id} is named twice`);
+        I[id] = k; list.push({ id, name: b.name, side, words: b.words, j, v: at.v, t: at.t, limb: LIMB_BONE.test(b.name) });
+        for (let v = at.v[0]; v < at.v[0] + at.v[1]; v++) { joint[v] = j; part[v] = 20 + k; }
+        for (let t = at.t[0] * 3; t < (at.t[0] + at.t[1]) * 3; t++) tri[t] = at.v[0] + IX[t];
+      }
+      Object.assign(SKEL, { NV, NT: IX.length / 3, off, joint, part, tri, list, I, pos: new Float32Array(NV * 3), ver: -1 });
+      for (const b of list) { let c = [0, 0, 0]; for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) c = add(c, [off[v * 3], off[v * 3 + 1], off[v * 3 + 2]]); b.c = mul(c, 1 / b.v[1]); b.r = 0; for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) b.r = Math.max(b.r, len(sub([off[v * 3], off[v * 3 + 1], off[v * 3 + 2]], b.c))); }
+      skelPlace(); if (GL.ok) skelUpload();
+      checkIds(); SKEL.state = 'ready';
+    } catch (e) { SKEL.state = 'refused'; SKEL.msg = e.message; }
+    noteOv(); wake();
+  })();
+  return skelP;
+}
+/** a bone's offset at this body's size: along its joint for a limb, as a whole for the trunk, girdle and head */
+function skelScaleOf(j) { const J = BODY.joints, l0 = Math.hypot(J[j * 6 + 3] - J[j * 6], J[j * 6 + 4] - J[j * 6 + 1], J[j * 6 + 5] - J[j * 6 + 2]), l1 = Math.hypot(JNT[j * 6 + 3] - JNT[j * 6], JNT[j * 6 + 4] - JNT[j * 6 + 1], JNT[j * 6 + 5] - JNT[j * 6 + 2]); return l0 > 1e-6 ? l1 / l0 : 1; }
+function skelOffset(b, o) { const s = skelScaleOf(b.j); if (!b.limb) return mul(o, s); const u = nrm(sub(TAIL[b.j], REST[b.j])), a = dot(o, u); return add(o, mul(u, (s - 1) * a)); }
+function skelPlace() {
+  if (SKEL.ver === morphVer) return false;
+  const { off, pos } = SKEL;
+  for (const b of SKEL.list) for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) { const o = skelOffset(b, [off[v * 3], off[v * 3 + 1], off[v * 3 + 2]]), r = REST[b.j]; pos[v * 3] = r[0] + o[0]; pos[v * 3 + 1] = r[1] + o[1]; pos[v * 3 + 2] = r[2] + o[2]; }
+  SKEL.ver = morphVer; return true;
+}
+function skelUpload() {
+  const { gl } = GL, S = SKEL;
+  const nrmA = new Float32Array(S.NV * 3), P = S.pos, T = S.tri;
+  for (let t = 0; t < S.NT; t++) { const a = T[t * 3], b = T[t * 3 + 1], c = T[t * 3 + 2], A = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2]], n = cross(sub([P[b * 3], P[b * 3 + 1], P[b * 3 + 2]], A), sub([P[c * 3], P[c * 3 + 1], P[c * 3 + 2]], A)); for (const v of [a, b, c]) for (let k = 0; k < 3; k++) nrmA[v * 3 + k] += n[k]; }
+  for (let v = 0; v < S.NV; v++) { const l = Math.hypot(nrmA[v * 3], nrmA[v * 3 + 1], nrmA[v * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nrmA[v * 3 + k] /= l; }
+  const bi = new Uint8Array(S.NV * 4), bw = new Uint8Array(S.NV * 4), feat = new Uint8Array(S.NV * 4);
+  for (let v = 0; v < S.NV; v++) { bi[v * 4] = S.joint[v]; bw[v * 4] = 255; }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vb = (loc, data, size, type, norm, int, usage) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); if (int) gl.vertexAttribIPointer(loc, size, type, 0, 0); else gl.vertexAttribPointer(loc, size, type, norm, 0, 0); return b; };
+  S.bPos = vb(0, S.pos, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); vb(1, nrmA, 3, gl.FLOAT, false, false); vb(2, bi, 4, gl.UNSIGNED_BYTE, false, true); vb(3, bw, 4, gl.UNSIGNED_BYTE, true, false); vb(4, S.part, 1, gl.UNSIGNED_BYTE, false, false); vb(5, feat, 4, gl.UNSIGNED_BYTE, true, false);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, S.tri, gl.STATIC_DRAW);
+  gl.bindVertexArray(null); S.vao = vao; S.gpuVer = S.ver;
+}
+/** a bone in the world: its centre and its length (for Zoom's span) */
+function boneWhere(b) { skelPlace(); return { p: worldOf(b.j, skelOffset(b, b.c)), len: 2 * b.r * skelScaleOf(b.j) }; }
+function boneCaption(b) { return `${cap(`${SIDE_W[b.side] || ''} ${b.words}`.trim())}.`; }
 function loadAtlas() {
   if (atlasP) return atlasP;
   ATLAS.state = 'loading'; noteOv();
   atlasP = (async () => {
     try {
-      const r = await fetch('acupoints.json'); if (!r.ok) throw new Error(`acupoints.json was not found (${r.status})`);
-      const d = await r.json();
-      if (d.format !== ATLAS_FORMAT) throw new Error(`its format is “${d.format}”, not “${ATLAS_FORMAT}”`);
-      if (!d.body || d.body.triangles !== BODY.NBT) throw new Error('it was made for a different body mesh (triangle count)');
-      const T = BODY.tri.subarray(0, BODY.NBT * 3), bytes = new Uint8Array(T.buffer, T.byteOffset, T.byteLength);
-      const hx16 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
-      if (hx16 !== d.body.tri_sha256_16) throw new Error('it was made for a different body mesh (triangle check)');
+      const d = await loadFitted('acupoints.json', ATLAS_FORMAT);
       MER = d.meridians.map((m) => ({ code: m.code, name: m.name, pinyin: m.pinyin, zh: m.zh, channel: m.channel, polarity: m.polarity, element: m.element, points: m.points, lines: m.paths.map((pa) => pa.at), spacing: 0 }));
       MERI = Object.fromEntries(MER.map((m, i) => [m.code, i]));
       for (const m of MER) {
@@ -1386,12 +1454,15 @@ function loadAtlas() {
   })();
   return atlasP;
 }
-/** Zoom's words and place ids share the zoom= word: they must never collide (and meridian codes, with no digit, never meet a place id) */
-function checkIds() { for (const k of Object.keys(ZOOMS)) if (k in PTI) throw new Error(`a place is called “${k}”, which is a Zoom word`); }
+/** one id space (chosen=, zoom=): Zoom's words, place ids, meridian codes and bone ids never collide */
+function checkIds() {
+  const sets = [['a Zoom word', Object.keys(ZOOMS)], ['a place', Object.keys(PTI)], ['a meridian', Object.keys(MERI)], ['a bone', Object.keys(SKEL.I)]], seen = {};
+  for (const [what, ids] of sets) for (const k of ids) { if (k in seen && seen[k] !== what) throw new Error(`“${k}” is both ${seen[k]} and ${what}`); seen[k] = what; }
+}
 const SIDE_W = { L: 'left', R: 'right', M: '' };
 /** one caption form for every place: its name, its side in words, then what it is */
 function placeCaption(pt) {
-  if (!pt.point) return `${cap(pt.words)}. A place on the skin; it moves with the body.`;
+  if (!pt.point) return `${cap(`${SIDE_W[pt.side] || ''} ${pt.words}`.trim())}. A place on the skin; it moves with the body.`;
   const v = BODY.tri[pt.tri * 3], bone = BONES[BODY.skin_i[v * 4]].name, p0 = placeWords(bone), part = pt.side === 'M' || /^(left|right) /.test(p0) ? p0 : `${SIDE_W[pt.side]} ${p0 === 'head' ? 'side of the head' : p0}`;
   return `${pt.point.pinyin} (${pt.point.code}, ${pt.point.zh}), ${part}. ${pt.point.where}`;
 }
@@ -1401,6 +1472,7 @@ const chosenMer = () => (chosen == null ? null : chosen in MERI ? chosen : PT[PT
 function choose(id, zoom = true) {
   if (id in MERI) { chosen = id; say(merCaption(MER[MERI[id]])); }
   else if (id in PTI) { chosen = id; say(placeCaption(PT[PTI[id]])); if (zoom) setZoom(id); }
+  else if (id in SKEL.I) { chosen = id; say(boneCaption(SKEL.list[SKEL.I[id]])); if (zoom) setZoom(id); }
   else return;
   buildMerList(); wake();
 }
@@ -1438,22 +1510,22 @@ function initAddresses() {
   const toRest = (bone, dirN) => qrot(qconj(WN[BI[bone]]), dirN); // a direction in the anatomical position, as it was in the rest pose
   const cast = (o, d) => rayMesh(o, nrm(d), POS);
   PT = [];
-  const named = (id, words, o, d) => { const h = cast(o, d); if (h) PT.push({ id, words, tri: h.tri, b: h.b }); };
+  const named = (id, words, o, d) => { const h = cast(o, d); if (h) PT.push({ id, words, side: id.endsWith('.L') ? 'L' : id.endsWith('.R') ? 'R' : 'M', tri: h.tri, b: h.b }); }; // words are side-free: the side is the id's
   const sc = add(REST[BI.head], skullLocal());
   named('crown', 'crown of the head', sc, [0, 1, 0.1]);
   named('throat', 'throat', at('neck01', 0.5, 'neck03'), [0, -0.15, 1]);
-  named('sternum', 'sternum', at('spine01', 0.35), [0, 0, 1]);
+  named('chest', 'middle of the chest', at('spine01', 0.35), [0, 0, 1]);
   named('belly', 'belly', at('spine04', 0.2), [0, 0, 1]);
-  named('sacrum', 'base of the spine, at the back', at('spine05', 0.2), [0, -0.1, -1]);
+  named('low-back', 'base of the spine, at the back', at('spine05', 0.2), [0, -0.1, -1]);
   named('blades', 'between the shoulder blades', at('spine01', 0.45), [0, 0, -1]);
-  for (const [S, sx, w] of [['L', 1, 'left'], ['R', -1, 'right']]) {
+  for (const [S, sx] of [['L', 1], ['R', -1]]) {
     const palm = [-sx, -0.07, 0];
-    named('palm.' + S, w + ' palm', at('wrist.' + S, 0.5, 'finger3-1.' + S), toRest('wrist.' + S, palm));
-    named('wrist.' + S, w + ' inner wrist', at('lowerarm02.' + S, 0.85, 'wrist.' + S), toRest('lowerarm02.' + S, nrm([-0.6 * sx, 0, 0.8])));
-    named('tip.' + S, w + ' index fingertip', at('finger2-3.' + S, 0.7), toRest('finger2-3.' + S, [0, -1, 0]));
-    named('knee.' + S, w + ' knee', REST[BI['lowerleg01.' + S]], [0, 0.1, 1]);
-    named('sole.' + S, w + ' sole', at('foot.' + S, 0.9), [0, -1, 0]);
-    named('toe.' + S, w + ' big toe', at('toe1-2.' + S, 0.6), [0, 0.2, 1]);
+    named('palm.' + S, 'palm', at('wrist.' + S, 0.5, 'finger3-1.' + S), toRest('wrist.' + S, palm));
+    named('wrist.' + S, 'inner wrist', at('lowerarm02.' + S, 0.85, 'wrist.' + S), toRest('lowerarm02.' + S, nrm([-0.6 * sx, 0, 0.8])));
+    named('tip.' + S, 'index fingertip', at('finger2-3.' + S, 0.7), toRest('finger2-3.' + S, [0, -1, 0]));
+    named('knee.' + S, 'knee', REST[BI['lowerleg01.' + S]], [0, 0.1, 1]);
+    named('sole.' + S, 'sole', at('foot.' + S, 0.9), [0, -1, 0]);
+    named('toe.' + S, 'big toe', at('toe1-2.' + S, 0.6), [0, 0.2, 1]);
   }
   PTI = Object.fromEntries(PT.map((p, i) => [p.id, i])); checkIds();
   PATHS = [];
@@ -1499,12 +1571,13 @@ function fitTarget() {
 }
 function focusPoint(k) { // the head, or the nearer hand or foot, or a place
   if (k in PTI) return addrWorld(PT[PTI[k]]).p;
+  if (k in SKEL.I) return boneWhere(SKEL.list[SKEL.I[k]]).p;
   if (k === 'head') return add(lerp3(headCenter(), eyesMid(), 0.6), [0, -0.025, 0]);
   const pick = (a, b) => (toView(a)[2] >= toView(b)[2] ? a : b);
   if (k === 'hands') return pick(worldOf(BI['wrist.L'], sub(lerp3(REST[BI['wrist.L']], REST[BI['finger3-2.L']], 0.55), REST[BI['wrist.L']])), worldOf(BI['wrist.R'], sub(lerp3(REST[BI['wrist.R']], REST[BI['finger3-2.R']], 0.55), REST[BI['wrist.R']])));
   return pick(lerp3(WP[BI['foot.L']], WP[BI['toe3-1.L']], 0.45), lerp3(WP[BI['foot.R']], WP[BI['toe3-1.R']], 0.45));
 }
-const zoomOf = (k) => (ZOOM_OF[k] ? ZOOM_OF[k]() : Math.min(view.W, view.H) * 0.62 / (0.24 * fitTarget().s0)); // a place: a hand's span around it
+const zoomOf = (k) => (ZOOM_OF[k] ? ZOOM_OF[k]() : Math.min(view.W, view.H) * 0.62 / (Math.max(0.24, 1.3 * (k in SKEL.I ? boneWhere(SKEL.list[SKEL.I[k]]).len : 0)) * fitTarget().s0)); // a chosen thing: a hand's span around it, or 1.3 times its length
 const ZOOM_OF = { whole: () => 1, head: () => Math.min(view.W, view.H) * 0.62 / (0.3 * fitTarget().s0), hands: () => Math.min(view.W, view.H) * 0.62 / (0.2 * fitTarget().s0), feet: () => Math.min(view.W, view.H) * 0.62 / (0.27 * fitTarget().s0) };
 
 // ================================================================ per frame on the CPU: the proxy, projected; a small depth buffer for what is hidden
@@ -1561,30 +1634,32 @@ const GEO_FS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vB; in float vZ; flat in float vPart; in vec3 vFeat; flat in float vKind;
 uniform float uZH, uLayer, uBS; uniform vec3 uLo, uEyeL, uEyeR;
+uniform float uLidsShut; // 1 when the eyes are closed: an eyeball sliver between the lids is lit as the lids
 uniform float uOpen; // the jaw's opening: closed lips hide the teeth, which can graze through them
 uniform vec4 uFace; // the size rule's weights: tone (15-40 px), strokes (40-120 px), iris (over 120 px); and the face amount
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 void main(){
-  if(uLayer>.5){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,.07,0.,0.); return; }
-  bool shut=vKind>1.5&&vKind<4.5&&uOpen<.5; // closed lips: the teeth, tongue and the mouth's inside fill the seam in the lips' own light, a breath darker
-  vec3 n=normalize(vN); if(n.z<0.) n=abs(vPart-8.)<.5 ? normalize(vec3(n.xy*.1,1.)) : normalize(vec3(n.xy,.02)); // the face's inward surfaces (the lips' seam) seen edge-on take the face's light: the seam is drawn by its one soft stroke
-  if(shut) n=normalize(vec3(0.,-.2,.95));
-  if(vKind==1.) n=normalize(vec3(n.xy*.3,0.)+vec3(0.,-.3,.75)); // the eyeball is lit as the skin of the socket around it: no glint, no bright white
+  if(uLayer>.5){ o0=vec4(0.); o1=vec4(0.); o2=vec4(0.,abs(vPart-8.)<.5||vKind>.5?0.:.07,0.,0.); return; } // Wash's layer count: the face's folded triangles are not overlaps
+  bool shut=vKind>1.5&&vKind<4.5&&uOpen<.5 || vKind==1.&&uLidsShut>.5; // closed lips: the teeth, tongue and the mouth's inside fill the seam in the lips' own light, a breath darker
+  vec3 n=normalize(vN); bool inner=n.z<0.&&abs(vPart-8.)<.5&&vFeat.z>.05; // the lips' inner faces only if(n.z<0.) n=abs(vPart-8.)<.5 ? normalize(vec3(n.xy*.1,1.)) : normalize(vec3(n.xy,.02)); // the face's inward surfaces (the lips' seam) seen edge-on take the face's light: the seam is drawn by its one soft stroke
+  if(shut) n=normalize(vec3(0.,-.62,.78));
+  if(vKind==1.&&!shut) n=normalize(vec3(n.xy*.3,0.)+vec3(0.,-.3,.75)); // the eyeball is lit as the skin of the socket around it: no glint, no bright white
   float z=clamp(.5+vZ/(2.*uZH),0.,1.)*65535.; float hi=floor(z/256.);
   // the face's own ink, by the size rule: tone where the eye sockets, brows and mouth are; the iris and pupil painted on the eyeball
   float ln=0., ar=0.;
   if(uFace.w>0.){
     if(shut){} else if(vKind==1.){ vec3 rp=vB*uBS+uLo, d=normalize(rp-(rp.x>0.?uEyeL:uEyeR)); float an=acos(clamp(d.z,-1.,1.));
       float iris=1.-smoothstep(.40,.47,an), pupil=1.-smoothstep(.12,.17,an);
-      ln=.6*uFace.y+uFace.z*.3*(iris*.7+pupil*.3); ar=.3*uFace.x; } // a soft dark iris only close up; before that the eye is a little shadow, no white
-    if(shut) { ar=0.; ln=.55*uFace.y; }
+      ln=.6*uFace.y+uFace.z*.3*(iris*.7+pupil*.3); ar=.55*uFace.x; } // a soft dark iris only close up; before that the eye is a little shadow, no white
+    if(shut) { ar=0.; ln=0.; } /* the closed lips' seam is filled in the lips' own light; the line is the smoothed mouth stroke */
     else if(vKind==2.) { ar=.3*uFace.x; ln=.12*uFace.x; }  // the teeth, a little in the mouth's shadow
     else if(vKind==3.) { ar=.8*uFace.x; ln=.45*uFace.x; }  // the tongue, in the mouth's shadow
     else if(vKind==4.) { ar=uFace.x; ln=uFace.x; }         // inside the mouth: dark, in every style that shows tone
     else if(vKind==0.) ar=uFace.x*(.3*vFeat.x+.12*uFace.z*vFeat.y)+uFace.y*.04*vFeat.z; // the sockets' shade; the brow's tone only close up; the lips by a breath of tone
+    if(inner){ ln=0.; ar=0.; } // the lips' inner faces in the seam: no tone of their own
     ln*=uFace.w; ar*=uFace.w;
   }
-  o0=vec4(n.xy*.5+.5, hi/255., (z-hi*256.)/255.); o1=vec4(clamp(vB,0.,1.), (shut?8.:vPart)/255.); /* a closed mouth's inside reads as the face: no rim or fold at the seam */ o2=vec4(1.,0.,ln,ar);
+  o0=vec4(n.xy*.5+.5, hi/255., (z-hi*256.)/255.); o1=vec4(clamp(vB,0.,1.), (shut?8.:vPart)/255.); /* a closed mouth's inside reads as the face: no rim or fold at the seam */ o2=vec4(1.,shut||inner?.5:0.,ln,ar); /* .5: the closed lips' seam, lit in the composite as the lips above and below it */
 }`;
 // feature strokes: ribbons in screen space, drawn into the coverage buffer's third channel (as ink tone), hidden by the skin in front
 const STROKE_VS = `#version 300 es
@@ -1598,9 +1673,9 @@ const COMP_VS = `#version 300 es
 void main(){ vec2 v=vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2)); gl_Position=vec4(v*2.-1.,0.,1.); }`;
 const COMP_FS = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D t0, t1, t2, t3;
+uniform sampler2D t0, t1, t2, t3, t4;
 uniform vec2 uRes, uSun, uZ;
-uniform float uR, uStyle, uLine, uGap, uRim, uFieldA, uOccR, uBack, uZH;
+uniform float uR, uStyle, uLine, uGap, uRim, uFieldA, uOccR, uBack, uZH, uPpm, uBone, uThrough, uChosenB; uniform float uBR[232]; uniform vec3 uKey; /* the bones' pass: on, see-through, the chosen bone, each bone's radius on screen (px) */ // the key light (view space: from above, a little to the left); pixels per metre
 uniform vec4 uFS; // the style's face: tone weight, stroke weight, how it inks (0 darken, 1 line, 2 pool), strokes pooled (Wash)
 uniform vec3 uInk, uGround, uGlow;
 uniform vec4 uF[8]; uniform int uNF;
@@ -1608,25 +1683,33 @@ out vec4 outC;
 float zOf(vec4 a){ return (a.z*255.*256.+a.w*255.)/65535.; }
 vec3 nOf(vec4 a){ vec2 xy=a.xy*2.-1.; return vec3(xy, sqrt(max(1.-dot(xy,xy),0.))); }
 float cov(ivec2 p){ return texelFetch(t2,p,0).r; }
+// a seen colour v as ink over the ground: the smallest opacity that makes it, and its colour
+void seen(vec3 v, vec3 g, inout vec3 col, inout float al){
+  vec3 need=mix(1.-v/max(g,vec3(.01)), (v-g)/max(1.-g,vec3(.01)), step(g,v)); float a2=clamp(max(al,max(need.r,max(need.g,need.b))),0.,1.);
+  col=clamp((v-g*(1.-a2))/max(a2,1e-3),0.,1.); al=a2; }
 void main(){
   ivec2 ip=ivec2(gl_FragCoord.xy); vec2 uv=gl_FragCoord.xy/uRes;
-  int st=int(uStyle+.5);
+  int st=uBone>.5 ? 6 : int(uStyle+.5);
   float covS=textureLod(t2,uv,.65).r;
   float glow= st==4 ? textureLod(t2,uv,4.2).r : 0.;
   if(covS<.003 && glow<.003) discard;
   // the data under this pixel, or under the nearest covered neighbour (the soft edge reaches a little past the body)
-  ivec2 q=ip; bool has=cov(ip)>.5;
+  ivec2 q=ip; bool has=cov(ip)>.5, hole=false;
+  // a pinhole in the face (the lips' seam where MakeHuman's lips and the mouth's inside leave a sliver): the face closes over it
+  if(!has) for(int k=1;k<=8;k++){ ivec2 u=ip+ivec2(0,k), d=ip-ivec2(0,k);
+    if(cov(u)>.5 && abs(texelFetch(t1,u,0).a*255.-8.)<.5){ for(int j=1;j<=8;j++) if(cov(d)>.5 || j==8) break; else d-=ivec2(0,1);
+      if(cov(d)>.5 && abs(texelFetch(t1,d,0).a*255.-8.)<.5 && length(vec2(d-u))<=12.){ q=u; has=true; hole=true; } break; } }
   if(!has){ for(int k=0;k<16;k++){ int r=k<8?1:2; int a=k-(k/8)*8; ivec2 o=ivec2(a==0||a==1||a==7?r:a==3||a==4||a==5?-r:0, a==1||a==2||a==3?r:a==5||a==6||a==7?-r:0); if(cov(ip+o)>.5){ q=ip+o; has=true; break; } } }
   vec4 A=texelFetch(t0,q,0), B=texelFetch(t1,q,0);
   float z=zOf(A), part=B.a; vec3 N=nOf(A);
   // inside the body: a nearer surface beside this one (contour), or a fold where two parts meet at one depth (crease)
-  float c=0., cr=0.; vec3 nb=N; float lw=max(1.,uLine*uR);
+  float c=0., cr=0., cw=0.; vec3 nb=N; float lw=max(1.,uLine*uR);
   if(has) for(int k=0;k<8;k++){
     vec2 d=k<4 ? vec2(k==0?1.:k==1?-1.:0., k==2?1.:k==3?-1.:0.) : vec2(k==4||k==5?.7:-.7, k==4||k==6?.7:-.7);
     ivec2 r=q+ivec2(round(d*lw)); if(cov(r)<.5) continue;
     vec4 An=texelFetch(t0,r,0); float zn=zOf(An), pn=texelFetch(t1,r,0).a; vec3 Nn=nOf(An);
     float pa=part*255., pb=pn*255.; bool other=abs(pa-pb)>.5 && !(pa>7.5&&pa<9.5&&pb>7.5&&pb<9.5); float dz=zn-z; // head and neck fold as one part
-    if(dz>(other?uGap:(abs(pa-8.)<.5?14.:4.)*uGap)) c=1.; // the head (part 8): the smoothed face's old lip overlap draws no line
+    if(dz>(other?uGap:(abs(pa-8.)<.5?14.:4.)*uGap)){ c=1.; if(st==6) cw=max(cw, smoothstep(4.,10.,min(uBR[int(pa-19.5)], uBR[int(pb-19.5)]))); } // between two bones: as strong as the smaller is outlined // the head (part 8): the smoothed face's old lip overlap draws no line
     else if(other && abs(dz)<uGap){ cr=max(cr,clamp((.8-dot(N,Nn))/.8,0.,1.)); nb+=Nn*.6; }
   }
   // overlap: where a nearer part lies over a farther part, the farther surface is shaded just beside the nearer edge
@@ -1654,37 +1737,54 @@ void main(){
     }
     sh=clamp(sh/6.,0.,1.); rimN=clamp(rimN*2.,0.,1.);
   }
+  // the key light: one soft light from above and a little to the left, the same in every style that shades. A protrusion casts
+  // a soft shadow below and to the right: walk from this pixel toward the light, and any surface above the ray shades it.
+  float kshade=0., ao=0., seamPx=0.;
+  if(has && (st>=2&&st<=4)){
+    vec4 F=texelFetch(t2,q,0); seamPx=hole?1.:step(.4,F.g)*step(abs(part*255.-8.),.5); // (.5, plus a layer or two that Wash counts behind it)
+    if(seamPx>.5){ vec3 s=vec3(0.); for(int cx=-4;cx<=4;cx+=2) for(int k=1;k<12;k++) for(int sg=-1;sg<=1;sg+=2){ ivec2 r=q+ivec2(cx,sg*k); vec4 Fr=texelFetch(t2,r,0); if(Fr.r>.5 && Fr.g<.4) s+=nOf(texelFetch(t0,r,0))/float(k); } if(dot(s,s)>0.) nb=s; }
+    vec4 SH=textureLod(t4,uv,2.2); kshade=SH.r; ao=SH.g; // the key light's shade and the creases, from the soft shade buffer
+    if(seamPx>.5){ ao=0.; kshade=0.; } // the seam takes the light of the lips around it: its outline (MakeHuman's saw-tooth) must not show
+  }
   // light through the body: thickness from the back surface, when the light is behind (thin parts glow; thick stay opaque ink)
   float trans=0.;
   if(uBack>0. && has){ float zb=zOf(texture(t3,uv)); float thick=max(z-zb,0.)*2.*uZH; trans=uBack*exp(-thick/.028); }
   vec3 warm=mix(uGlow,vec3(1.,.62,.32),.35);
   N=normalize(nb); float nz=N.z;
   float zn01=clamp((z-uZ.x)/max(uZ.y-uZ.x,1e-4),0.,1.), far=1.-zn01;
-  float a=clamp((covS-.5)*2.3+.5,0.,1.);
+  vec2 px=1./uRes; float gc=0.; for(int k=0;k<9;k++){ vec2 o=vec2(float(k-(k/3)*3-1),float(k/3-1)); gc+=textureLod(t2,uv+o*px*1.1,0.).r*(k==4?.25:(k-(k/2)*2==1?.125:.0625)); }
+  float a=hole?1.:smoothstep(.12,.88,gc);
   float covL=textureLod(t2,uv,1.).r, eo=1.-smoothstep(.1,.44,abs(covL-.5));
   vec3 col=uInk; float al=0.;
   if(st==0){ // silhouette: solid ink; far parts pale a little; a hair of ground between depths and in folds
     col=mix(uInk,uGround,.13*far); col=mix(col,uInk*.58,sh*.62); col=mix(col,uGround,cr*.22); al=a*.95;
   } else if(st==1){ // contour: a fine edge, a faint fill
     col=mix(uInk,uGround,.15*far); al=max(a*.07+sh*.18,max(eo,max(c*.85,cr*.55))*.85);
-  } else if(st==2){ // soft form: low-contrast rounded modelling
-    vec3 L=normalize(vec3(-.45,.6,.66)); float lit=clamp(dot(N,L)*.5+.5,0.,1.);
-    vec3 hi=mix(uInk,uGround,.5), lo=mix(uInk,uGround,.06);
-    col=mix(lo,hi,smoothstep(.2,.95,lit)); col=mix(col,uGround,.16*far); col=mix(col,lo*.72,sh*.6+cr*.3); al=a*.86;
-  } else if(st==3){ // wash: diluted ink pooling at its edges; overlaps deepen
-    float pool=1.-smoothstep(.55,.98,textureLod(t2,uv,3.2).r);
-    float layers=clamp(texelFetch(t2,q,0).g/.07-1.,0.,2.);
-    al=a*(.2+.2*pool+.1*min(layers,1.))+(sh*.16+cr*.08)*a; col=mix(uInk,uGround,.08*far);
-  } else if(st==4){ // luminous: lit from within, brightest where the body faces you; the light has no edge
-    float inner=smoothstep(.35,1.,nz); col=mix(uInk,uGlow,inner*inner*(.6+.3*zn01)); col=mix(col,uInk,sh*.7+cr*.4); al=a*.92;
-    float halo=(1.-a)*.3*smoothstep(0.,.5,glow); col=mix(col,uGlow,1.-a); al=max(al,halo);
+  } else if(st>=2&&st<=4){ // soft form, wash, luminous: one lit tone, shaded by the key light
+    float pool=0.;
+    if(st==2){ col=mix(uInk,uGround,.42+.1*far); al=a*.86; } // soft form: low-contrast rounded modelling
+    else if(st==3){ pool=1.-smoothstep(.5,.86,textureLod(t2,uv,3.2).r); /* not so near full: the lips' pinholes must not pool */ float g=texelFetch(t2,q,0).g; g-=seamPx*.5; float layers=abs(part*255.-8.)<.5?0.:clamp(g/.07-1.,0.,2.); // wash: diluted ink, its edges pooling darker; overlaps deepen
+      al=a*(.24+.1*min(layers,1.)); col=mix(uInk,uGround,.08*far); }
+    else { col=mix(mix(uInk,uGlow,.55),uGlow,.3*smoothstep(-.2,1.,nz)); al=a*.92; } // luminous: an even, calm glow from within
+    float lam=dot(N,normalize(uKey)), form=smoothstep(.55,-.45,lam);
+    float d=clamp(.34*form+.42*kshade*(.4+.6*smoothstep(-.1,.3,lam))+.3*ao+.12*sh+.18*cr+(st==3?.22*pool*(.4+.6*form):0.),0.,.8);
+    if(st==4) d*=.7;
+    vec3 v=col*al+uGround*(1.-al), lit=v*(1.+.06*smoothstep(.3,.9,lam));
+    vec3 v2=lit*(1.-d); v2=mix(v2,v2*vec3(.93,.96,1.06),d); // darker, and a little cooler, in every theme
+    if(a>.001){ float a0=al; seen(v2,uGround,col,al); al=min(al,max(a0,a)); }
+    if(st==4){ float halo=(1.-a)*.3*smoothstep(0.,.5,glow); col=mix(col,uGlow,1.-a); al=max(al,halo); } // only Luminous glows past its edge
+  } else if(st==6){ // the bones: ink in the material's quiet colour; the size rule decides which marks a bone draws
+    float rp=uBR[int(part*255.-19.5)], ol=smoothstep(4.,10.,rp), cl=smoothstep(30.,60.,rp);
+    col=uInk; al=a*.3+eo*.7*ol+c*.6*cw+cr*.35*cl;
+    float k=part*255.-20.; al*=uChosenB<0. ? uThrough : abs(k-uChosenB)<.5 ? max(uThrough,.85) : uThrough*.35; al=clamp(al,0.,1.);
   } else { // transparent: a faint outer body
     col=uInk; al=a*.09+max(eo*.42,max(c*.26,cr*.18))+sh*.08;
   }
-  if(st==0||st==2||st==3){ col=mix(col,mix(uGround,uGlow,.5),rimN*.2*(1.-trans)); col=mix(col,warm,clamp(trans,0.,1.)*.85); if(st==3) al=max(al,trans*.5*a); }
+  if(st==0) col=mix(col,mix(uGround,uGlow,.5),rimN*.2*(1.-trans)); // the silhouette's nearer edge catches a hair of light: its whole idea is the edge
+  if(st==0||st==2||st==3){ col=mix(col,warm,clamp(trans,0.,1.)*.85); if(st==3) al=max(al,trans*.5*a); }
   // the face's features, in this style's way (the table is data: STYLES[...].face)
   if(has && uFS.x+uFS.y>0.){
-    vec4 F2=texelFetch(t2,q,0); float fl=F2.b, fa2=F2.a;
+    vec4 F2=texelFetch(t2,q,0); float fl=textureLod(t2,uv,0.).b, fa2=F2.a; // the strokes, filtered: smooth at the pixel
     if(uFS.w>.5) fl=max(fl*.3, textureLod(t2,uv,1.4).b*1.25);
     float d=clamp(fa2*uFS.x+fl*uFS.y,0.,1.);
     // darker than the skin as seen (over the ground), in its own hue, low contrast: never lighter, never a highlight
@@ -1698,6 +1798,30 @@ void main(){
     f=clamp(f,0.,1.)*uFieldA*a; col=mix(col,uGlow,f); al=max(al,f*.95); }
   outC=vec4(col*al,al);
 }`;
+/* the key light's shade, at half resolution, read back blurred (its mip chain): a soft light gives soft shadows. Walk from each
+   point toward the light; a surface above the ray (its slope over the light's) shades the point. The walk's start and its line
+   wander a little per pixel, and the blur turns that into a penumbra. Creases: nearer surface close around the point. */
+const SHADE_FS = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D t0, t1, t2; uniform vec3 uKey; uniform float uPpm, uZH, uOccR;
+out vec4 o;
+float zOf(vec4 a){ return (a.z*255.*256.+a.w*255.)/65535.; }
+float cov(ivec2 p){ return texelFetch(t2,p,0).r; }
+void main(){
+  ivec2 q=ivec2(gl_FragCoord.xy*2.); if(cov(q)<.5){ o=vec4(0.); return; }
+  float z=zOf(texelFetch(t0,q,0)); bool face=abs(texelFetch(t1,q,0).a*255.-8.)<.5;
+  vec2 dl=normalize(uKey.xy), sd=vec2(-dl.y,dl.x); float tl=uKey.z/length(uKey.xy), smax=clamp(.07*uPpm,6.,90.);
+  float j1=fract(sin(dot(gl_FragCoord.xy,vec2(39.35,11.13)))*24634.63), j2=fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.55);
+  float hz=-1e3;
+  for(int k=0;k<12;k++){
+    float t=(float(k)+j1)/12., d=smax*t*t+1.5; ivec2 r=q+ivec2(round(dl*d+sd*(j2-.5)*(3.+.25*d))); if(cov(r)<.5) continue;
+    float dzm=(zOf(texelFetch(t0,r,0))-z)*2.*uZH-(face?.007:.002);
+    hz=max(hz, dzm/(d/uPpm)-.5*t); }
+  float sh=smoothstep(tl-.3,tl+.6,hz), ao=0.;
+  for(int k=0;k<12;k++){ float an=float(k)*.5236+j1; vec2 of=vec2(cos(an),sin(an))*uOccR*(k-(k/2)*2==0?.3:.55); ivec2 r=q+ivec2(round(of)); if(cov(r)<.5) continue;
+    float dz=(zOf(texelFetch(t0,r,0))-z)*2.*uZH; ao+=smoothstep(face?.006:.003,face?.018:.012,dz)*(1.-smoothstep(.04,.08,dz)); }
+  o=vec4(sh, clamp(ao/6.,0.,1.), 0., 1.);
+}`;
 const GL = { ok: false };
 function initGL(cv) {
   const gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false });
@@ -1709,9 +1833,10 @@ function initGL(cv) {
     const U = {}; for (const n of names) U[n] = gl.getUniformLocation(p, n); return { p, U };
   };
   try {
-    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uLayer', 'uFace', 'uEyeL', 'uEyeR', 'uOpen']);
+    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uLayer', 'uFace', 'uEyeL', 'uEyeR', 'uOpen', 'uLidsShut']);
     const stroke = prog(STROKE_VS, STROKE_FS, ['uWH']);
-    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS']);
+    const shade = prog(COMP_VS, SHADE_FS, ['t0', 't1', 't2', 'uKey', 'uPpm', 'uZH', 'uOccR']);
+    const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uGround', 'uGlow', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS', 'uKey', 'uPpm', 't4', 'uBR', 'uBone', 'uThrough', 'uChosenB']);
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = (loc, data, size, type, norm, int, usage) => {
       const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc);
@@ -1729,7 +1854,7 @@ function initGL(cv) {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NB, 2, 0, gl.RGBA, gl.FLOAT, null);
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    Object.assign(GL, { ok: true, gl, geo, comp, stroke, svao, sbuf, sbufN: 4096, vao, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
+    Object.assign(GL, { ok: true, gl, geo, comp, shade, stroke, svao, sbuf, sbufN: 4096, vao, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; state.fallback = true; wake(); });
     return true;
   } catch (err) { console.warn('WebGL2 unavailable, using Canvas 2D:', err.message); return false; }
@@ -1741,7 +1866,7 @@ function uploadMesh() {
 }
 function ensureFBO(W, H) {
   const { gl } = GL; if (GL.fbo && GL.fw === W && GL.fh === H) return;
-  if (GL.fbo) { gl.deleteFramebuffer(GL.fbo); for (const t of GL.tex) gl.deleteTexture(t); gl.deleteRenderbuffer(GL.rb); gl.deleteFramebuffer(GL.bfbo); gl.deleteTexture(GL.btex); gl.deleteRenderbuffer(GL.brb); }
+  if (GL.fbo) { gl.deleteFramebuffer(GL.fbo); for (const t of GL.tex) gl.deleteTexture(t); gl.deleteRenderbuffer(GL.rb); gl.deleteFramebuffer(GL.bfbo); gl.deleteTexture(GL.btex); gl.deleteRenderbuffer(GL.brb); gl.deleteFramebuffer(GL.sfbo); gl.deleteTexture(GL.stex); }
   const tex = [0, 1, 2].map((k) => {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     const levels = k === 2 ? Math.floor(Math.log2(Math.max(W, H))) + 1 : 1;
@@ -1765,7 +1890,12 @@ function ensureFBO(W, H) {
   const brb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, brb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, bw, bh);
   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, brb);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  Object.assign(GL, { fbo, tex, rb, fw: W, fh: H, bfbo, btex, brb, bw, bh });
+  const stex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, stex); // the key light's shade, half resolution, mipmapped for its blur
+  gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(bw, bh))) + 1, gl.RGBA8, bw, bh);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  const sfbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sfbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, stex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  Object.assign(GL, { fbo, tex, rb, fw: W, fh: H, bfbo, btex, brb, bw, bh, sfbo, stex });
 }
 const ZHALF = 2.5;
 /** the size rule, for the face: how tall the head is on screen decides what is drawn (never what exists) */
@@ -1779,19 +1909,19 @@ function buildStrokes(w, close = 0) {
   const T = BODY.tri, tmp = [0, 0, 0], h = headPx(), base = clamp(h * 0.009, 0.7, 3.2);
   let n = 0; const push = (x, y, z, a, s) => { if (n * 5 + 5 > STROKEBUF.length) { const b = new Float32Array(STROKEBUF.length * 2); b.set(STROKEBUF); STROKEBUF = b; } STROKEBUF.set([x, y, z, a, s], n * 5); n++; };
   for (const sk of BODY.H.strokes) {
-    const look = STROKE_LOOK[sk.k]; if (!look || sk.k === 'brow' && close < 0.02) continue;
+    const look = STROKE_LOOK[sk.k]; if (!look || sk.k === 'brow' && close < 0.02 || sk.k === 'lid lower' && state.eyes === 'closed') continue; // closed lids meet: one line
     const P = sk.pts.map((ad) => { const p = [0, 0, 0]; for (let k = 0; k < 3; k++) { skinVert(T[ad[0] * 3 + k], tmp, 0); for (let a = 0; a < 3; a++) p[a] += tmp[a] * ad[k + 1]; } return project(p); });
-    if (sk.k === 'mouth') for (let it = 0; it < 3; it++) for (let i = 1; i < P.length - 1; i++) P[i] = [0, 1, 2].map((k) => (P[i - 1][k] + 2 * P[i][k] + P[i + 1][k]) / 4); // the seam's points zig-zag between the lips: one soft line
+    if (sk.k !== 'brow') for (let it = 0; it < (sk.k === 'mouth' ? 3 : 2); it++) for (let i = 1; i < P.length - 1; i++) P[i] = [0, 1, 2].map((k) => (P[i - 1][k] + 2 * P[i][k] + P[i + 1][k]) / 4); // the seam's (and the lids') points zig-zag: one soft line
     // a smooth curve through the points (Catmull-Rom, three steps a span)
     const C = []; for (let i = 0; i < P.length - 1; i++) for (let s = 0; s < 3; s++) {
       const t = s / 3, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], t2 = t * t, t3 = t2 * t;
       C.push([0, 1, 2].map((a) => 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)));
     }
     C.push(P[P.length - 1]);
-    const m = C.length, alpha = look[1] * w * (sk.k === 'brow' ? close : 1), zb = sk.k === 'mouth' ? 0.03 : 0.004; // the lips' seam sits between two curved lips: lift it further, or it dips behind them in dashes
+    const m = C.length, alpha = look[1] * w * (sk.k === 'brow' ? close : 1), zb = sk.k === 'mouth' ? 0.03 : 0.008; // the lips' seam sits between two curved lips: lift it further, or it dips behind them in dashes
     for (let i = 0; i < m - 1; i++) {
       const side = (j) => { const a = C[Math.max(0, j - 1)], b = C[Math.min(m - 1, j + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1, u = j / (m - 1);
-        const hw = 0.5 * base * look[0] * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * u), 0.6)) + 0.6; // tapered, with a pixel of soft edge
+        const hw = 0.5 * (sk.k === 'mouth' ? Math.max(base * look[0], h * 0.006) : base * look[0]) * (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * u), 0.6)) + 0.6; // tapered, with a pixel of soft edge; close up the mouth's line widens to cover the lips' seam (MakeHuman's lips meet in a saw-tooth)
         return [-ty / l * hw, tx / l * hw, -(C[j][2] / view.s + zb) / ZHALF]; };
       const A = C[i], B = C[i + 1], sa = side(i), sb = side(i + 1);
       const a0 = [A[0] + sa[0], A[1] + sa[1], sa[2], alpha, 1], a1 = [A[0] - sa[0], A[1] - sa[1], sa[2], alpha, -1], b0 = [B[0] + sb[0], B[1] + sb[1], sb[2], alpha, 1], b1 = [B[0] - sb[0], B[1] - sb[1], sb[2], alpha, -1];
@@ -1824,7 +1954,7 @@ function drawGL(M, st) {
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
   const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF); gl.uniform1f(geo.U.uLayer, 0);
   const lod = faceLOD(), nTri = faceAmt > 0 ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only with the face
-  gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uOpen, faceAmt < 0.5 ? 1 : qangle(pose.q[BI.jaw]) / (3 * DEG)); // (Faceless keeps its closed surface whole)
+  gl.uniform4f(geo.U.uFace, lod[0], lod[1], lod[2], st.face[0] + st.face[1] > 0 ? faceAmt : 0); gl.uniform1f(geo.U.uLidsShut, state.eyes === 'closed' ? 1 : 0); gl.uniform1f(geo.U.uOpen, faceAmt < 0.5 ? 1 : qangle(pose.q[BI.jaw]) / (3 * DEG)); // (Faceless keeps its closed surface whole)
   const eL = REST[BI['eye.L']], eR = REST[BI['eye.R']]; gl.uniform3f(geo.U.uEyeL, eL[0], eL[1], eL[2]); gl.uniform3f(geo.U.uEyeR, eR[0], eR[1], eR[2]);
   gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0);
   // the face's feature strokes: on the skin, hidden by what is in front of them
@@ -1858,6 +1988,15 @@ function drawGL(M, st) {
     gl.drawElements(gl.TRIANGLES, BODY.NBT * 3, gl.UNSIGNED_SHORT, 0);
     gl.bindVertexArray(null); gl.depthFunc(gl.LESS); gl.disable(gl.DEPTH_TEST);
   }
+  // 1c. the key light's shade (styles that shade), half resolution, then its mip chain for the blur
+  if (st.id >= 2 && st.id <= 4) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, GL.sfbo); gl.viewport(0, 0, GL.bw, GL.bh); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(GL.shade.p);
+    for (let k = 0; k < 3; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, GL.tex[k]); gl.uniform1i(GL.shade.U['t' + k], k); }
+    gl.uniform3f(GL.shade.U.uKey, -0.38, 0.78, 0.5); gl.uniform1f(GL.shade.U.uPpm, view.s * R); gl.uniform1f(GL.shade.U.uZH, ZHALF); gl.uniform1f(GL.shade.U.uOccR, clamp(0.03 * view.s * R, 3, 22));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, GL.stex); gl.generateMipmap(gl.TEXTURE_2D);
+  }
   // 2. ink the screen from them
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1867,9 +2006,9 @@ function drawGL(M, st) {
   gl.enable(gl.SCISSOR_TEST);
   gl.scissor(Math.max(0, Math.floor((x0 - margin) * R)), Math.max(0, Math.floor(H - (y1 + margin) * R)), Math.ceil((x1 - x0 + 2 * margin) * R), Math.ceil((y1 - y0 + 2 * margin) * R));
   gl.useProgram(comp.p);
-  for (let k = 0; k < 4; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, k < 3 ? GL.tex[k] : GL.btex); gl.uniform1i(comp.U['t' + k], k); }
+  for (let k = 0; k < 5; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, k < 3 ? GL.tex[k] : k === 3 ? GL.btex : GL.stex); gl.uniform1i(comp.U['t' + k], k); }
   const U = comp.U;
-  gl.uniform1f(U.uOccR, clamp(0.03 * view.s * R, 3, 22)); gl.uniform1f(U.uBack, back); gl.uniform1f(U.uZH, ZHALF);
+  gl.uniform3f(U.uKey, -0.38, 0.78, 0.5); gl.uniform1f(U.uPpm, view.s * R); gl.uniform1f(U.uOccR, clamp(0.03 * view.s * R, 3, 22)); gl.uniform1f(U.uBack, back); gl.uniform1f(U.uZH, ZHALF);
   gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uStyle, st.id); gl.uniform1f(U.uLine, 1.15);
   gl.uniform1f(U.uGap, 0.012 / (2 * ZHALF)); gl.uniform2f(U.uSun, 0.55, -0.83); gl.uniform1f(U.uRim, state.scene === 'hills' ? 0.55 : 0);
   gl.uniform2f(U.uZ, 0.5 + zRange[0] / view.s / (2 * ZHALF), 0.5 + zRange[1] / view.s / (2 * ZHALF));
@@ -1879,6 +2018,26 @@ function drawGL(M, st) {
   for (let k = 0; k < nf; k++) { const p = addrRest(fields[k]); F[k * 4] = (p[0] - lo[0]) / BODYBS; F[k * 4 + 1] = (p[1] - lo[1]) / BODYBS; F[k * 4 + 2] = (p[2] - lo[2]) / BODYBS; F[k * 4 + 3] = fields[k].r / BODYBS; }
   gl.uniform4fv(U.uF, F); gl.uniform1i(U.uNF, nf); gl.uniform1f(U.uFieldA, isNight() ? 0.75 : 0.62);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.uniform1f(U.uBone, 0); GL.bonesDrawn = false;
+  // 3. the bones: through the skin's own shader into the ink buffers (tested among themselves only), inked over the body at the style's see-through
+  if (state.ov.bones && SKEL.state === 'ready') {
+    if (skelPlace() || SKEL.gpuVer !== SKEL.ver) { gl.bindBuffer(gl.ARRAY_BUFFER, SKEL.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, SKEL.pos); SKEL.gpuVer = SKEL.ver; }
+    gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, W, H);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.useProgram(geo.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq);
+    gl.uniform4f(geo.U.uFace, 0, 0, 0, 0); gl.uniform1f(geo.U.uLayer, 0); gl.uniform1f(geo.U.uLidsShut, 0); gl.uniform1f(geo.U.uOpen, 1);
+    gl.bindVertexArray(SKEL.vao); gl.drawElements(gl.TRIANGLES, SKEL.NT * 3, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
+    gl.bindTexture(gl.TEXTURE_2D, GL.tex[2]); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.enable(gl.SCISSOR_TEST);
+    gl.useProgram(comp.p);
+    for (let k = 0; k < 3; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, GL.tex[k]); }
+    const BR = GL.boneR || (GL.boneR = new Float32Array(232)); SKEL.list.forEach((b, k) => { BR[k] = b.r * skelScaleOf(b.j) * view.s * R; }); // the size rule: each bone's radius on screen
+    gl.uniform1fv(U.uBR, BR); gl.uniform1f(U.uBone, 1); gl.uniform1f(U.uThrough, seeThrough(st) * 0.85 + 0.06); gl.uniform1f(U.uChosenB, chosen in SKEL.I ? SKEL.I[chosen] : -1);
+    gl.uniform3fv(U.uInk, M.lost); gl.uniform4fv(U.uFS, [0, 0, 0, 0]); gl.uniform1i(U.uNF, 0); gl.uniform1f(U.uBack, 0); gl.uniform1f(U.uRim, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND); gl.uniform1f(U.uBone, 0); GL.bonesDrawn = true;
+  }
   gl.disable(gl.SCISSOR_TEST);
   gl.activeTexture(gl.TEXTURE0);
   if (q) { gl.endQuery(GL.tq.TIME_ELAPSED_EXT); GL.queries.push(q); }
@@ -1956,7 +2115,6 @@ function glowAt(g, x, y, r, c, a) {
 }
 function drawLights(g, M, st) {
   const through = seeThrough(st) * 0.85 + 0.06, night = isNight();
-  if (state.ov.bones) drawBones(g, M, st);
   const line = (pts, pc, k0, glow = true) => { // one renderer for every line on the skin: a wide faint glow, then the ink (seen and hidden stretches batched)
     const mid = (k) => [(pts[k].s[0] + pts[k + 1].s[0]) / 2, (pts[k].s[1] + pts[k + 1].s[1]) / 2], n = pts.length;
     const P = [new Path2D(), new Path2D()]; let last = -1;
@@ -2001,38 +2159,6 @@ function drawLights(g, M, st) {
     const w = addrWorld(f), { s, v } = visibility(w.p, w.n), gl = GL.ok && !state.fallback;
     if (gl && v) continue;
     glowAt(g, s[0], s[1], f.r * view.s * 1.3, M.glow, (night ? 0.75 : 0.62) * (v ? 1 : Math.max(through, 0.2) * (gl ? 0.6 : 1)));
-  }
-}
-function drawBones(g, M, st) {
-  const a0 = seeThrough(st) * 0.9; if (a0 < 0.02) return;
-  const c = isNight() ? M.lost : mixc(M.lost, M.ink, 0.35);
-  const zA = (p) => 0.45 + 0.55 * clamp((p[2] - zRange[0]) / Math.max(zRange[1] - zRange[0], 1));
-  const line = (A, B, w) => { const p = project(A), q = project(B); g.strokeStyle = css(c, a0 * zA(p)); g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
-  const ring = (bone, ctr, rx, rz, w) => {
-    g.lineWidth = w; let prev = null; const b = BI[bone];
-    for (let k = 0; k <= 40; k++) { const t = (k / 40) * TAU, p = project(worldOf(b, sub([ctr[0] + rx * Math.cos(t), ctr[1], ctr[2] + rz * Math.sin(t)], REST[b]))); if (prev) { g.strokeStyle = css(c, a0 * 0.8 * zA(p)); g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); } prev = p; }
-  };
-  g.lineCap = 'round';
-  const sp = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head'].map((n) => WP[BI[n]]);
-  for (let k = 0; k < sp.length - 1; k++) for (let u = 0; u < 3; u++) { const p = project(lerp3(sp[k], sp[k + 1], u / 3)); g.fillStyle = css(c, a0 * zA(p)); g.beginPath(); g.arc(p[0], p[1], Math.max(1.2, 0.006 * view.s), 0, TAU); g.fill(); }
-  const hc = project(headCenter()); g.strokeStyle = css(c, a0 * 0.9 * zA(hc)); g.lineWidth = 1.3; g.beginPath(); g.arc(hc[0], hc[1], 0.075 * view.s, 0, TAU); g.stroke();
-  const s2 = REST[BI.spine02], s1 = REST[BI.spine01], nk = REST[BI.neck01];
-  for (const [t, rx, rz] of [[0.95, 0.07, 0.06], [0.75, 0.1, 0.075], [0.5, 0.115, 0.085], [0.25, 0.12, 0.085]]) ring('spine01', [0, s1[1] + (nk[1] - s1[1]) * t, s1[2] - 0.01], rx, rz, 1);
-  for (const [t, rx, rz] of [[0.6, 0.115, 0.08], [0.2, 0.105, 0.075]]) ring('spine02', [0, s2[1] + (s1[1] - s2[1]) * t, s2[2] - 0.005], rx, rz, 1);
-  const hip = REST[BI['upperleg01.L']]; ring('root', [0, hip[1] + 0.05, hip[2] - 0.02], 0.13, 0.08, 1.4);
-  for (const S of ['L', 'R']) {
-    const W = (n) => WP[BI[n + '.' + S]];
-    line(lerp3(WP[BI.spine01], WP[BI.neck01], 0.6), W('upperarm01'), 1.4);
-    line(W('upperarm01'), W('lowerarm01'), 2); line(W('lowerarm01'), W('wrist'), 1.6);
-    line(lerp3(WP[BI['upperleg01.L']], WP[BI['upperleg01.R']], 0.5), W('upperleg01'), 1.4);
-    line(W('upperleg01'), W('lowerleg01'), 2.4); line(W('lowerleg01'), W('foot'), 2);
-    const thin = view.zoom > 1.6 ? 1.1 : 0.8;
-    for (let f = 1; f <= 5; f++) {
-      const ch = f === 1 ? ['finger1-1', 'finger1-2', 'finger1-3'] : [`metacarpal${f - 1}`, `finger${f}-1`, `finger${f}-2`, `finger${f}-3`];
-      let prev = W('wrist'); for (const n of ch) { const p = W(n); line(prev, p, thin); prev = p; } line(prev, tipOf(BI[ch[ch.length - 1] + '.' + S]), thin);
-      const tc = f === 1 ? ['toe1-1', 'toe1-2'] : [`toe${f}-1`, `toe${f}-2`, `toe${f}-3`];
-      prev = W('foot'); for (const n of tc) { const p = W(n); line(prev, p, thin); prev = p; } line(prev, tipOf(BI[tc[tc.length - 1] + '.' + S]), thin);
-    }
   }
 }
 // rings: the interface layer (steady, no depth, the text colour)
@@ -2175,13 +2301,15 @@ const EDGES = [
   ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'seated', dur: 2.4, steps: { 'leg.L': [0.3, 0.75], 'leg.R': [0.4, 0.85], 'arm.L': [0.6, 0.95], 'arm.R': [0.55, 0.9] } }]],
   ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'hands_knees', dur: 2.0, stroke: 'rise', steps: { 'arm.L': [0, 0.35], 'arm.R': [0.05, 0.4], 'leg.L': [0.25, 0.7], 'leg.R': [0.35, 0.8] } }]],
   ['seated', 'supine', 'rolling down onto the back, then sliding the legs out', [{ to: 'supine_knees', dur: 1.9, pivot: true, spine: 'roll', steps: { 'arm.L': [0.05, 0.6], 'arm.R': [0.1, 0.65] } }, { to: 'supine', dur: 1.2, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }]],
-  ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 1.2, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, pivot: true, spine: 'peel', lag: 'sitUp', pause: 0.6, steps: { 'arm.L': [0.3, 0.9], 'arm.R': [0.35, 0.95] } }]],
+  ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, pivot: true, spine: 'peel', lag: 'sitUp', pause: 0.6, steps: { 'arm.L': [0.3, 0.9], 'arm.R': [0.35, 0.95] } }]],
   ['seated', 'lotus', 'turning on the seat and crossing the legs', [{ to: 'lotus', dur: 3.0, pivot: true }]],
   ['lotus', 'seated', 'uncrossing the legs and turning on the seat', [{ to: 'seated', dur: 2.4, pivot: true }]],
   ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['leg.L'], lag: 'fold', steps: { 'leg.R': [0.35, 0.6] } }]],
   ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.6, hold: ['leg.L'], lag: 'rise', stroke: 'rise', steps: { 'leg.R': [0.45, 0.75] } }]],
   ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 2.8, lag: 'fold' }]],
   ['triangle', 'warrior', 'rising and bending the front knee', [{ to: 'warrior', dur: 1.8, lag: 'rise', stroke: 'rise' }]],
+  ['seated', 'standing', 'rising through a squat', [{ to: 'squat', dur: 1.1, face: true, hold: ['leg.L', 'leg.R'], lag: 'seatToStand', stroke: 'rise', steps: { 'arm.L': [0.15, 0.65], 'arm.R': [0.2, 0.7] } }, { to: 'standing', dur: 1.3, hold: ['leg.L', 'leg.R'], lag: 'rise', stroke: 'rise' }]],
+  ['standing', 'seated', 'lowering through a squat to the seat', [{ to: 'squat', dur: 1.3, hold: ['leg.L', 'leg.R'], lag: 'fold' }, { to: 'seated', dur: 1.4, face: true, hold: ['leg.L', 'leg.R'], steps: { 'arm.L': [0.35, 0.9], 'arm.R': [0.4, 0.95] } }]],
   ['standing', 'reach', 'reaching up', [{ to: 'reach', dur: 1.5, lag: 'rise' }]],
   ['reach', 'standing', 'lowering the arms', [{ to: 'standing', dur: 1.5, lag: 'fold' }]],
   ['fold', 'dog', 'stepping back into the dog', [{ to: 'dog', dur: 2.4, steps: { 'leg.R': [0.1, 0.35], 'leg.L': [0.55, 0.8] } }]],
@@ -2203,7 +2331,7 @@ function built(key) {
   if (!r) { const save = pose; r = buildPose(key); pose = save; fk(); BUILT.set(k, r); if (BUILT.size > 40) BUILT.delete(BUILT.keys().next().value); }
   return r;
 }
-/** a preset the body can pass through at this flexibility: its legs reach their places (the arms adapt as it moves) */
+/** a preset the body can pass through at this flexibility: its legs reach their places (the arms adapt as it moves); an edge is usable when every preset on its way is */
 const passable = (key) => !POSES[key].build && (built(key).legMiss ?? 0) < 0.05 && !built(key).hit.knee && !built(key).hit.ankle;
 const edgeTime = (e) => e[3].reduce((a, ph) => a + ph.dur + (ph.pause || 0), 0);
 /** the quickest route by the edges, through presets this body can pass through (Dijkstra) */
@@ -2212,11 +2340,11 @@ function planRoute(from, to, any = false) { // any: when no route passes, the ne
   for (;;) {
     let u = null; for (const k in dist) if (!done.has(k) && (u === null || dist[k] < dist[u])) u = k;
     if (u === null) return null; if (u === to) break; done.add(u);
-    for (const e of EDGES) if (e[0] === u && !done.has(e[1]) && (e[1] === to || any || passable(e[1]))) { const c = dist[u] + edgeTime(e); if (!(e[1] in dist) || c < dist[e[1]]) { dist[e[1]] = c; prev[e[1]] = e; } }
+    for (const e of EDGES) if (e[0] === u && !done.has(e[1]) && (any || (e[1] === to || passable(e[1])) && e[3].every((ph) => ph.to === e[1] || passable(ph.to)))) { const c = dist[u] + edgeTime(e); if (!(e[1] in dist) || c < dist[e[1]]) { dist[e[1]] = c; prev[e[1]] = e; } }
   }
   const path = []; for (let v = to; v !== from; v = prev[v][0]) path.unshift(prev[v]); return path;
 }
-const routeWords = (path) => (path.length === 1 ? path[0][2] : path.slice(0, -1).map((e) => e[2]).join(', ') + ', then ' + path[path.length - 1][2]);
+const routeWords = (path) => { const w = path.flatMap((e) => e[2].split(', then ')); return w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ', then ' + w[w.length - 1]; }; // one 'then', before the last move
 let route = null;
 /** the hands, feet and seat of a pose, in the world */
 function endsOf(P) {
@@ -2225,17 +2353,22 @@ function endsOf(P) {
   o.piv = lerp3(ischium('L'), ischium('R'), 0.5); o.cap = CAPS.map((s) => Math.min(s.a()[1], s.b()[1]) - s.r);
   pose = save; fk(); return o;
 }
+const turnY = (P, yaw) => { const q = qaxis([0, 1, 0], yaw); P.root.q = qmul(q, P.root.q); P.root.p = qrot(q, P.root.p); return P; };
+/** the turn about the vertical that brings B's left-right axis (the pelvis's) onto A's */
+const yawTo = (qA, qB) => { const a = qrot(qA, [1, 0, 0]), b = qrot(qB, [1, 0, 0]); return Math.atan2(b[2] * a[0] - b[0] * a[2], b[0] * a[0] + b[2] * a[2]); };
+/** where a preset stands for the body as it is now: the turn and the shift on the floor that put P on the body */
+function placeOf(P) { const yaw = yawTo(pose.root.q, P.root.q), r = qrot(qaxis([0, 1, 0], yaw), P.root.p); return [pose.root.p[0] - r[0], pose.root.p[2] - r[2], yaw]; }
 function startRoute(list, O) { route = { list, k: 0, O, next: null }; beginPhase(route); wake(); }
 function beginPhase(R, now = performance.now()) {
   const ph = R.list[R.k], pace = FLEX[state.flex].pace;
-  const A = clonePose(pose), B = clonePose(ph.pose || built(ph.to).pose), eA = endsOf(A), e0 = endsOf(B);
+  const A = clonePose(pose), B0 = ph.pose || built(ph.to).pose, yaw = ph.face ? yawTo(A.root.q, B0.root.q) : R.O[2] || 0, B = turnY(clonePose(B0), yaw), eA = endsOf(A), e0 = endsOf(B);
   // where the next preset stands: by the limbs that keep their place, or the seat it turns on, or limbs on the floor in both
   let O = R.O.slice();
   const off = (cs) => [cs.reduce((a, c) => a + eA[c].p[0] - e0[c].p[0], 0) / cs.length, cs.reduce((a, c) => a + eA[c].p[2] - e0[c].p[2], 0) / cs.length];
   if (ph.hold) O = off(ph.hold);
   else if (ph.pivot) O = [eA.piv[0] - e0.piv[0], eA.piv[2] - e0.piv[2]];
   else { const both = LIMBS.filter((c) => !ph.steps?.[c] && eA[c].p[1] < FLOOR_NEAR && e0[c].p[1] < FLOOR_NEAR && Math.hypot(eA[c].p[0] - e0[c].p[0] - O[0], eA[c].p[2] - e0[c].p[2] - O[1]) < 0.12); if (both.length) O = off(both); }
-  B.root.p[0] += O[0]; B.root.p[2] += O[1]; R.O = O;
+  B.root.p[0] += O[0]; B.root.p[2] += O[1]; R.O = [O[0], O[1], yaw];
   const eB = endsOf(B), mode = {}, win = {};
   for (const c of LIMBS) {
     const a = eA[c].p, b = eB[c].p, onA = a[1] < FLOOR_NEAR, onB = b[1] < FLOOR_NEAR;
@@ -2288,18 +2421,49 @@ function routeFrame(R, now) {
     }
   };
   solve();
-  // the floor is y = 0: nothing passes below it (the trunk's and legs' capsules stand in for the skin between presets)
-  let dy = 0; CAPS.forEach((cp, i) => { if (/arm|hand/.test(cp.n)) return; const lo = Math.min(cp.a()[1], cp.b()[1]) - cp.r, allow = Math.min(0, C.eA.cap[i] + (C.eB.cap[i] - C.eA.cap[i]) * k.pelvis); dy = Math.max(dy, allow - lo); });
-  if (dy > 0.002) { pose.root.p[1] += dy; fk(); solve(); }
-  for (const S of ['L', 'R']) { // a moving foot's toes stay above the floor
-    const c = 'leg.' + S; if (C.mode[c] === 'pin') continue;
-    let lo = 1e9; for (const n of ['toe1-2.', 'toe3-3.', 'toe5-3.']) lo = Math.min(lo, tipOf(BI[n + S])[1]); const fc = CAPS.find((x) => x.n === 'foot.' + S); lo = Math.min(lo, WP[CHAINS[c].end][1] - 0.075, Math.min(fc.a()[1], fc.b()[1]) - fc.r * 1.6); // the heel (about 7 cm below the ankle) and the sole
-    for (let it = 0; it < 2 && lo < 0.025; it++) { const e = CHAINS[c].end, w = WP[e].slice(), qw = WQ[e].slice(); limbIK(c, [w[0], w[1] + 0.025 - lo, w[2]], null, true); pose.q[e] = qmul(qconj(WQ[BONES[e].parent]), qw); fk(); lo = 1e9; for (const n of ['toe1-2.', 'toe3-3.', 'toe5-3.']) lo = Math.min(lo, tipOf(BI[n + S])[1]); lo = Math.min(lo, WP[e][1] - 0.075, Math.min(fc.a()[1], fc.b()[1]) - fc.r * 1.6); } }
-  for (const S of ['L', 'R']) { // a hand never goes through the floor: lift it by its lowest point (the wrist or a fingertip)
-    const c = 'arm.' + S, w = WP[CHAINS[c].end], lo = Math.min(w[1], tipOf(BI['finger3-3.' + S])[1], tipOf(BI['finger1-3.' + S])[1]);
-    if (lo < 0.015) { const e = CHAINS[c].end, qw = WQ[e].slice(); limbIK(c, [w[0], w[1] + 0.015 - lo, w[2]], null, true); pose.q[e] = qmul(qconj(WQ[BONES[e].parent]), qw); fk(); } }
+  floorKeep(T, C);
   const last = R.k === R.list.length - 1;
   return tau >= (last ? C.T : C.T * 0.95) + C.pause;
+}
+/** The floor is y = 0, and the skin itself stays above it. A sparse sample of the skin stands in for it: for every bone of the body (not
+    the face's), the vertices it carries that lie furthest out in 48 directions; for a part that turns rigidly, its lowest point is
+    always near one of them. Rebuilt when the body changes. Groups: 0 trunk and head; 1-4 a limb above its hand or foot; 5-8 its hand
+    or foot (with fingers or toes). */
+let FS = null;
+function floorSample() {
+  if (FS && FS.ver === morphVer) return FS;
+  const N = 48, dirs = []; for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); }
+  const under = (b, top) => { for (let p = b; p >= 0; p = BONES[p].parent) if (p === top) return true; return false; };
+  const grp = BONES.map((B, b) => { for (let j = 0; j < 4; j++) { const c = CHAINS[LIMBS[j]]; if (under(b, c.up)) return under(b, c.end) ? 5 + j : 1 + j; } return under(b, BI.head) && b !== BI.head ? -1 : 0; });
+  const best = new Map(); // bone -> per direction [score, vertex]
+  for (let v = 0; v < BODY.NV; v++) {
+    const b = BODY.skin_i[v * 4]; if (grp[b] < 0) continue; let e = best.get(b); if (!e) best.set(b, (e = dirs.map(() => [-1e9, -1])));
+    const x = POS[v * 3], y = POS[v * 3 + 1], z = POS[v * 3 + 2];
+    for (let d = 0; d < N; d++) { const sc = x * dirs[d][0] + y * dirs[d][1] + z * dirs[d][2]; if (sc > e[d][0]) { e[d][0] = sc; e[d][1] = v; } }
+  }
+  const vs = [], gs = []; for (const [b, e] of best) for (const v of new Set(e.map((x) => x[1]))) { vs.push(v); gs.push(grp[b]); }
+  return (FS = { ver: morphVer, v: Int32Array.from(vs), g: Uint8Array.from(gs) });
+}
+const FLOOR_TMP = [0, 0, 0];
+function floorLow() { // the lowest sampled skin in each group
+  const F = floorSample(), lo = new Array(9).fill(1e9); updateDQ();
+  for (let i = 0; i < F.v.length; i++) { skinVert(F.v[i], FLOOR_TMP, 0); if (FLOOR_TMP[1] < lo[F.g[i]]) lo[F.g[i]] = FLOOR_TMP[1]; }
+  return lo;
+}
+/** Keep the skin above the floor inside the solve: a hand or foot that would pass below is carried up on its own limb (its turn in the
+    world kept, and kept as its target); only the trunk, a thigh or a shin below the floor raises the pelvis, and the limbs' targets
+    are solved again from there. */
+function floorKeep(T, C) {
+  const solveC = (c) => { const t = T[c], e = CHAINS[c].end; limbIK(c, t.p, null, true); pose.q[e] = qmul(qconj(WQ[BONES[e].parent]), t.q); fk(); };
+  for (let it = 0; it < 4; it++) {
+    const lo = floorLow(), body = Math.min(lo[0], lo[1], lo[2], lo[3], lo[4]);
+    if (body < -0.0005) { pose.root.p[1] += 0.001 - body; fk(); for (const c of LIMBS) if (T[c]) solveC(c); continue; }
+    let moved = false;
+    LIMBS.forEach((c, j) => { const d = lo[5 + j]; if (d > -0.0005) return; const e = CHAINS[c].end, w = WP[e];
+      T[c] = { p: [w[0], w[1] + 0.001 - d, w[2]], q: WQ[e].slice() }; solveC(c); moved = true; });
+    if (!moved) return;
+  }
+  const body = Math.min(...floorLow()); if (body < -0.0005) { pose.root.p[1] += 0.001 - body; fk(); } // what a limb could not reach: the last resort
 }
 function routeStep(now) {
   const R = route;
@@ -2321,7 +2485,7 @@ function routeList(path, key, finalPose) {
 function goPose(target, label) {
   route = null;
   if (reduced()) { pose = clonePose(target); if (state.pin) capturePins(); }
-  else startRoute([{ pose: clonePose(target), dur: 1.0 }], [0, 0]);
+  else startRoute([{ pose: clonePose(target), dur: 1.0 }], placeOf(target));
   if (label) say(label);
   wake();
 }
@@ -2446,6 +2610,16 @@ function poseBy(h, x, y) {
   state.poseName = null; markPose(); fk();
 }
 function blendPose(A, B, t) { pose.root.p = lerp3(A.root.p, B.root.p, t); pose.root.q = qslerp(A.root.q, B.root.q, t); for (let i = 0; i < NB; i++) pose.q[i] = qslerp(A.q[i], B.q[i], t); fk(); }
+/** the bone under the finger: one small read of the bones' id buffer (drawn last into the ink buffers each frame Bones is on) */
+function boneAt(x, y) {
+  if (!state.ov.bones || SKEL.state !== 'ready' || !GL.ok || state.fallback || !GL.bonesDrawn) return null;
+  const { gl } = GL, R = view.rs, n = 7, px = new Uint8Array(n * n * 4), cx = Math.round(x * R), cy = Math.round(GL.fh - y * R);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.readBuffer(gl.COLOR_ATTACHMENT1);
+  gl.readPixels(clamp(cx - 3, 0, GL.fw - n), clamp(cy - 3, 0, GL.fh - n), n, n, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let best = null, bd = 1e9;
+  for (let i = 0; i < n * n; i++) { const k = px[i * 4 + 3] - 20, d = (i % n - 3) ** 2 + (Math.floor(i / n) - 3) ** 2; if (k >= 0 && k < SKEL.list.length && d < bd) { bd = d; best = SKEL.list[k].id; } }
+  return best;
+}
 function tap(x, y) {
   let best = null, bd = 12;
   for (const pt of PT) if (pt.drawn > 0.3 && pt.v) { const d = Math.hypot(pt.s[0] - x, pt.s[1] - y); if (d < bd) { bd = d; best = pt.id; } }
@@ -2455,6 +2629,7 @@ function tap(x, y) {
     for (const m of MER) for (const pts of m.seen || []) for (const q of pts) if (q.v) { const d = Math.hypot(q.s[0] - x, q.s[1] - y); if (d < bd) { bd = d; bm = m.code; } }
     if (bm) { choose(bm); return; }
   }
+  const hitBone = boneAt(x, y); if (hitBone) { choose(hitBone); return; }
   // a ray from the eye through the pointer, against the posed skin
   fk(); updateDQ(); const P = skinAll();
   const o = unproject(x, y, 10 * view.s), d = nrm(sub(unproject(x, y, -10 * view.s), o)), h = rayMesh(o, d, P);
@@ -2532,8 +2707,8 @@ function choosePose(k, label) {
   if (reduced()) { route = null; pose = clonePose(r.pose); if (state.pin) capturePins(); say(words + how); wake(); return; } // no travel: the pose, and the route in words
   if (route && route.list[route.k].to) { route.next = { key: k }; route.nextPose = r.pose; say(words + how); return; } // the current phase finishes first
   route = null;
-  if (path) { const b = from && built(from).pose; startRoute(routeList(path, k, r.pose), b ? [pose.root.p[0] - b.root.p[0], pose.root.p[2] - b.root.p[2]] : [0, 0]); }
-  else startRoute([{ pose: r.pose, dur: 1.6 }], [0, 0]);
+  if (path) { const b = from && built(from).pose; startRoute(routeList(path, k, r.pose), placeOf(b || r.pose)); }
+  else startRoute([{ pose: r.pose, dur: 1.6 }], placeOf(r.pose));
   say(words + how);
 }
 let poseBefore = null;
@@ -2555,9 +2730,10 @@ function setFace(k, quiet) {
   if (!quiet) say(k === 'face' ? 'Face: its features show as the head grows on screen (the size rule).' : 'Faceless: the head is smoothed, with no features; Eyes, Mouth and the face sliders wait for the face.');
   wake();
 }
-function setOv(k, on) { state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); markOv(); noteOv(); buildMerList(); wake(); }
+function setOv(k, on) { state.ov[k] = on; if (k === 'meridians' && on) loadAtlas(); if (k === 'bones' && on) loadSkeleton(); markOv(); noteOv(); buildMerList(); wake(); }
 function noteOv() {
   let t = Object.keys(OVERLAYS).filter((k) => state.ov[k]).map((k) => OV_NOTE[k]).join(' ');
+  if (state.ov.bones) t += !GL.ok || state.fallback ? ' Bones need the graphics card.' : SKEL.state === 'loading' ? ' Loading the bones…' : SKEL.state === 'refused' ? ` The bones could not be used: ${SKEL.msg}.` : ' ' + SKEL_CREDIT;
   if (state.ov.meridians) t += ATLAS.state === 'loading' ? ' Loading the map…' : ATLAS.state === 'refused' ? ` The map could not be used: ${ATLAS.msg}.` : ' ' + ATLAS_CREDIT;
   document.getElementById('ovNote').textContent = t;
 }
@@ -2627,16 +2803,19 @@ function applyHash() {
   const placeWords_ = () => { // fields=, chosen= and zoom= name places; acupoint ids wait for the map
     if (h.has('fields')) fields = h.get('fields').split(',').filter((id) => id in PTI).map((id) => ({ tri: PT[PTI[id]].tri, b: PT[PTI[id]].b.slice(), r: 0.075 }));
     if (h.has('chosen')) choose(h.get('chosen'), false);
-    const z = h.get('zoom'); if (z && (ZOOMS[z] || z in PTI)) { state.zoom = z; view.focus = z === 'whole' ? null : z; view.zoom = zoomOf(z); zoomTween = null; }
+    const z = h.get('zoom'); if (z && (ZOOMS[z] || z in PTI || z in SKEL.I)) { state.zoom = z; view.focus = z === 'whole' ? null : z; view.zoom = zoomOf(z); zoomTween = null; }
   };
   placeWords_();
-  const ids = [...(h.get('fields') || '').split(','), h.get('chosen') || '', h.get('zoom') || ''].filter((id) => ACU_ID.test(id) && !(id in PTI) && !(id in MERI));
-  if (ids.length || (h.get('chosen') && /^[A-Z]{2}$/.test(h.get('chosen')) && !(h.get('chosen') in MERI))) loadAtlas().then(() => {
-    if (ATLAS.state === 'ready') { placeWords_(); const bad = ids.filter((id) => !(id in PTI)); if (bad.length) say(`Not on the map: ${bad.join(', ')}.`); }
-    else say(`The map could not be used (${ATLAS.msg}), so these were ignored: ${ids.join(', ')}.`);
+  // an id not known yet waits for every file not yet loaded (the map, the bones), then resolves or is named as ignored
+  const known = (id) => !id || id in ZOOMS || id in PTI || id in MERI || id in SKEL.I;
+  const ids = [...(h.get('fields') || '').split(','), h.get('chosen') || '', h.get('zoom') || ''].filter((id) => !known(id));
+  if (ids.length) Promise.all([loadAtlas(), loadSkeleton()]).then(() => {
+    placeWords_(); const bad = ids.filter((id) => !known(id));
+    if (bad.length) say(`Not known${ATLAS.state === 'refused' || SKEL.state === 'refused' ? ` (${[ATLAS.state === 'refused' && ATLAS.msg, SKEL.state === 'refused' && SKEL.msg].filter(Boolean).join('; ')})` : ''}, so ignored: ${bad.join(', ')}.`);
     markZoom?.(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T }); wake();
   });
   if (state.ov.meridians) loadAtlas();
+  if (state.ov.bones) loadSkeleton();
   for (const m of [...marks, markOv, markPose]) m();
   noteOv(); const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T });
   if (h.has('bench')) setTimeout(() => bench(+h.get('bench') || 200, h.get('benchmode') || 'turn'), 50);
