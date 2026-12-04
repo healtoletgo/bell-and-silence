@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Ink Language</title>
 <meta name="description" content="A guide to Bell &amp; Silence's visual language: ink that has mass and merges, light that has no edge, and the verbs, states and sequences they draw.">
 <style>
@@ -32,7 +32,7 @@ main { max-width: 64rem; margin: 0 auto; padding: 40px 16px 120px; }
 h1 { font-weight: 300; font-size: 34px; letter-spacing: 0.03em; margin: 0 0 6px; }
 h2 { font-weight: 400; font-size: 23px; letter-spacing: 0.01em; margin: 88px 0 10px; scroll-margin-top: 70px; }
 h2 .n { color: var(--accent); font-weight: 300; margin-right: 10px; }
-h3 { font-weight: 500; font-size: 17px; margin: 36px 0 6px; }
+h3 { font-weight: 500; font-size: 17px; margin: 36px 0 6px; scroll-margin-top: 70px; }
 p, li { max-width: 44rem; }
 a { color: var(--select); }
 .lead { color: var(--muted); font-family: var(--f-accent); font-style: italic; font-size: 19px; margin: 0 0 8px; max-width: 40rem; }
@@ -119,15 +119,58 @@ td.no { color: var(--muted); font-size: 13px; }
 .proposal { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; }
 .check li { margin-bottom: 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-nav.toc { margin-top: 28px; font-size: 14px; columns: 2; column-gap: 24px; max-width: 34rem; }
-nav.toc a { color: var(--ink); text-decoration: none; display: block; padding: 2px 0; break-inside: avoid; }
+/* collapsed detail: the reference shows the rule and the demo; the rest is one tap away */
+details.more { margin: 10px 0 0; max-width: 44rem; }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; list-style-position: inside; }
+details.more > summary:hover { color: var(--select); }
+details.more[open] > summary { margin-bottom: 6px; }
+.tile details.more p, .card details.more p { font-size: 13px; }
+.tile .on { display: block; margin-top: 4px; }
+/* the contents menu: one button, fixed top right; the list opens as a popover (a sheet on a phone) */
+.bar .in { padding-right: calc(64px + env(safe-area-inset-right)); }
+#tocBtn { position: fixed; z-index: 7; top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; padding: 0; }
+#tocBtn:hover { background: var(--sunk); }
+#tocBtn svg { width: 20px; height: 20px; }
+#toc { margin: 0; position: fixed; inset: auto; top: calc(max(8px, env(safe-area-inset-top)) + 48px); right: max(12px, env(safe-area-inset-right));
+  width: min(300px, calc(100vw - 24px)); max-height: calc(100dvh - 80px); overflow: auto; padding: 8px; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--bg); color: var(--ink); box-shadow: 0 12px 40px rgb(0 0 0 / 0.18); }
+#toc::backdrop { background: rgb(0 0 0 / 0.2); }
+#toc h2 { margin: 4px 8px 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+#toc ol { list-style: none; margin: 0; padding: 0; }
+#toc a { display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 4px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 15px; }
+#toc a:hover, #toc a:focus-visible { background: color-mix(in srgb, var(--select) 12%, transparent); }
+#toc a span { color: var(--accent); width: 1.6em; text-align: right; flex: none; }
+#toc a.sub { padding-left: 46px; font-size: 14px; color: var(--muted); }
+@media (max-width: 520px) { #toc { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); width: auto; } }
+h2[tabindex], h3[tabindex] { outline: none; }
 .duo canvas, .pair canvas { box-shadow: 0 0 0 1px var(--line); }
 @media (max-width: 520px) { .bar .label { display: none; } }
-nav.toc a:hover { color: var(--select); }
-nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
 </style>
 </head>
 <body>
+<button type="button" id="tocBtn" aria-label="Contents" aria-haspopup="dialog" aria-expanded="false" aria-controls="toc">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+</button>
+<dialog id="toc" aria-labelledby="tocTitle">
+  <h2 id="tocTitle">Contents</h2>
+  <nav aria-labelledby="tocTitle"><ol>
+    <li><a href="#principles"><span>1</span>Principles</a></li>
+    <li><a href="#materials"><span>2</span>Materials</a></li>
+    <li><a href="#verbs"><span>3</span>Verbs</a></li>
+    <li><a href="#states"><span>4</span>States</a></li>
+    <li><a href="#grammar"><span>5</span>Grammar</a></li>
+    <li><a href="#sync"><span>6</span>Two devices, one drawing</a></li>
+    <li><a href="#access"><span>7</span>Accessibility</a></li>
+    <li><a href="#library"><span>8</span>Toward a library</a></li>
+    <li><a href="#across"><span>9</span>Across the app</a></li>
+    <li><a href="#mark"><span>10</span>The mark, alive</a></li>
+    <li><a class="sub" href="#plants">Plant forms</a></li>
+    <li><a href="#landscape"><span>11</span>The landscape</a></li>
+    <li><a href="#open"><span>12</span>Open</a></li>
+  </ol></nav>
+</dialog>
 <div class="bar" role="region" aria-label="Settings for every drawing">
   <div class="in">
     <div class="controls" role="group" aria-label="Material">
@@ -157,32 +200,31 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
 <main>
   <header>
     <h1>The ink language</h1>
-    <p class="lead">A way of drawing what an app is doing: bodies of ink that have mass and run together, and light that has no edge.</p>
-    <p class="small muted">It grew out of the chime that joins two devices (see <a href="https://claude.ai/artifact/7XHvvaWgJaUmAAMG5bnkmf">the chime's visual review</a>).
-    This guide states it without the chime, so that any state of the app can be said in it. Every drawing here is live, drawn on the page; nothing makes a sound.
-    The bar at the top changes every drawing at once: the material (its palette), Day or Night, and Full or Reduced motion.</p>
+    <p class="lead">A way of drawing what an app is doing: ink that has mass and runs together, and light that has no edge.</p>
+    <p class="small muted">Every drawing is live and silent. The bar at the top sets the palette, Day or Night, and motion for all of them.</p>
   </header>
 
   <canvas class="hero" id="hero" role="img" aria-label="Four bodies of ink run together into one drop, warm into light, and part again"></canvas>
   <p class="small muted" style="text-align:center;margin:0">“You just say these four dots move to the centre, and when it's rendering it takes care of all the mercury effects.”</p>
 
-  <nav class="toc" aria-label="Contents">
-    <a href="#principles"><span>1</span>Principles</a>
-    <a href="#materials"><span>2</span>Materials</a>
-    <a href="#verbs"><span>3</span>Verbs</a>
-    <a href="#states"><span>4</span>States</a>
-    <a href="#grammar"><span>5</span>Grammar</a>
-    <a href="#sync"><span>6</span>Two devices, one drawing</a>
-    <a href="#access"><span>7</span>Accessibility</a>
-    <a href="#library"><span>8</span>Toward a library</a>
-    <a href="#across"><span>9</span>Across the app</a>
-    <a href="#mark"><span>10</span>The mark, alive</a>
-    <a href="#landscape"><span>11</span>The landscape</a>
-    <a href="#check"><span>12</span>Language check</a>
-  </nav>
-
   <!-- ======================================================== 1 -->
   <h2 id="principles"><span class="n">1</span>Principles</h2>
+  <ol class="principles">
+    <li><b>Mirror, never decorate.</b> Every change on screen is a change in the app.</li>
+    <li><b>Ink is matter; light is what happens.</b> Ink shows what is. Light shows events.</li>
+    <li><b>Ink is conserved.</b> Ink enters only when it is laid, and leaves only by drying.</li>
+    <li><b>Light has no edge.</b> Every light fades to nothing, and lights add.</li>
+    <li><b>Ink stays; light travels.</b> Only light crosses between places or devices.</li>
+    <li><b>The medium shows.</b> Light goes point to point to a place, and past every edge for the network.</li>
+    <li><b>One side leads at a time.</b> Two devices take turns, as in call and response.</li>
+    <li><b>Waiting is alive, and ends.</b> A waiting body is curious. Every wait ends.</li>
+    <li><b>The ink is alive.</b> A body is round at rest. It unrolls into a line to carry events.</li>
+    <li><b>Unity is entrainment.</b> Two things become one when their rhythms lock.</li>
+    <li><b>Shared means identical.</b> Two devices draw what they share the same, frame for frame.</li>
+    <li><b>The drawing has no words.</b> An outcome is said in one sentence beside it.</li>
+    <li><b>Light, not only hue.</b> States differ by light and weight. Reduced motion keeps every meaning.</li>
+  </ol>
+  <details class="more"><summary>The principles in full</summary>
   <ol class="principles">
     <li><b>Mirror, never decorate.</b> Every change on screen is a change in what the app is or is doing. When nothing happens, nothing moves but the slow swell that says the app is alive.</li>
     <li><b>Ink is matter; light is what happens.</b> Ink shows the things that are: a strike heard, a device known, a record kept. Light shows events, attention and connection. Light comes out of ink that has warmed; it never stands on its own.</li>
@@ -198,55 +240,72 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
     <li><b>The drawing has no words.</b> Minimal and still: no labels, no explanation in the picture. An outcome is said in one sentence beside it, in the app's grammar.</li>
     <li><b>States differ by light, not only by hue;</b> and stillness keeps every meaning: with reduced motion, travel becomes a cross-fade in place, and nothing that matters is lost.</li>
   </ol>
+  </details>
 
   <!-- ======================================================== 2 -->
   <h2 id="materials"><span class="n">2</span>Materials</h2>
-  <p>There are two kinds, and a sign. Everything drawn is one of them.</p>
-
+  <p>Everything drawn is ink or light. Shade is light with a negative sign.</p>
   <div class="cards">
     <article class="card">
       <span class="label">Kind</span>
       <h3>Ink</h3>
       <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:ink" role="img" aria-label="Two bodies of ink meet, bridge and run together, then part" style="aspect-ratio:2/1"></canvas></div>
+      <p>Matter with mass. Bodies near each other run together like mercury.</p>
+      <details class="more"><summary>More</summary>
       <p>A <b>body</b> of matter. It has a place, a <b>mass</b> (its area: a body of mass q is √q across, as a radius), a <b>weight</b> (how solid it is: faint while expected, full when known), a <b>warmth</b> (from the theme's ink to the material's gold, and the light it gives off), and <b>grey</b> (how far it has gone to the muted colour).</p>
       <p class="small muted">Drawn as one field: every body adds q / d² at each point, and the point is ink where the sum passes 1 (softly, from 0.8 to 1.25). So bodies near each other bridge and merge like mercury, and nothing is drawn over anything else. A stroke is ink too: a row of small bodies along a path.</p>
+      </details>
     </article>
     <article class="card">
       <span class="label">Kind</span>
       <h3>Light</h3>
       <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:light" role="img" aria-label="Three lights drift through one another and add up, with no edge" style="aspect-ratio:2/1"></canvas></div>
+      <p>Energy with no mass. It fades to nothing, and lights add where they meet.</p>
+      <details class="more"><summary>More</summary>
       <p>Energy, with no mass. It has a place, a <b>radius</b> and a <b>strength</b>, and fades to nothing at its radius. Lights add: two lights are one brighter light, never a lens with a seam. Light is not conserved; it comes out of warm ink and dies away.</p>
       <p class="small muted">Drawn as a radial gradient (strength at the centre, 60% of it at 0.3 of the radius, nothing at the rim), or as a ring when it is travelling: the same fade across a band. By Night it is added (<code>'lighter'</code>); by Day it is laid over, because adding light to paper does nothing.</p>
+      </details>
     </article>
     <article class="card">
       <span class="label">Sign</span>
       <h3>Shade</h3>
       <div class="pair" style="grid-template-columns:1fr"><canvas data-demo="mat:shade" role="img" aria-label="Shade gathers at the edges and a body's light stays small" style="aspect-ratio:2/1"></canvas></div>
+      <p>Light with a negative sign. It means one thing: unreachable.</p>
+      <details class="more"><summary>More</summary>
       <p>Not a third kind: light with a negative sign. It darkens where light would brighten, with the same falloff and no edge, and moves as light does. It is used for one meaning, <b>unreachable</b>: when there is no network, shade comes in from the edges where the network would.</p>
       <p class="small muted">Why not a dark ink that moves on its own? Because that would be matter with no thing behind it, which breaks the first principle. A sign on light costs no new word for how it moves, as a cavity in the nebula library is a form with a negative sign.</p>
+      </details>
     </article>
   </div>
 
   <h3>The palette is a parameter</h3>
-  <p>A material is six colours and two numbers for each of Day and Night: the ground, the ink, the gold it warms to, the brightest body, the light, the muted grey, and the shade; the light's strength, and whether light is added. Nothing in the language names a colour. Below, the same scene in four materials: four bodies run together, warm, and part.</p>
+  <p>The same scene in four materials. Colours are settings, never words of the language.</p>
   <div class="cards" id="matCards"></div>
+  <details class="more"><summary>More</summary>
+  <p>A material is six colours and two numbers for each of Day and Night: the ground, the ink, the gold it warms to, the brightest body, the light, the muted grey, and the shade; the light's strength, and whether light is added. Nothing in the language names a colour. Below, the same scene in four materials: four bodies run together, warm, and part.</p>
+  </details>
 
   <!-- ======================================================== 3 -->
   <h2 id="verbs"><span class="n">3</span>Verbs</h2>
-  <p>Sixteen verbs, each with one meaning. A verb is an eased change to a body's or a light's properties over a time. Each tile below does one verb, over and over. The table after them says which kind each works on, and why not where it does not.</p>
+  <p>Sixteen verbs, each with one meaning. Each tile does one verb, over and over.</p>
   <div class="tiles" id="verbTiles"></div>
+  <details class="more"><summary>All verbs: what they work on, and their still forms</summary>
+  <p>Sixteen verbs, each with one meaning. A verb is an eased change to a body's or a light's properties over a time. Each tile below does one verb, over and over. The table after them says which kind each works on, and why not where it does not.</p>
   <div class="tablewrap"><table id="verbTable"></table></div>
+  </details>
 
   <!-- ======================================================== 4 -->
   <h2 id="states"><span class="n">4</span>States</h2>
+  <p>Each state of the app is a few verbs on a few bodies.</p>
+  <div class="tiles" id="stateTiles"></div>
+  <details class="more"><summary>All states: what each looks like, and what a screen reader hears</summary>
   <p>The mapping from what the app is doing to how it looks. Each state is a few verbs on a few bodies; none needs a word in the picture. The last column is what a screen reader hears (section 7).</p>
   <div class="tablewrap"><table id="stateTable"></table></div>
-  <div class="tiles" id="stateTiles"></div>
+  </details>
 
   <!-- ======================================================== 5 -->
   <h2 id="grammar"><span class="n">5</span>Grammar</h2>
-  <p>Verbs compose into sentences on a timeline. The worked example is the chime's join, with the chime taken away: two devices, four bodies, one drop. The leader calls by sound, one body a strike; the follower hears, gathers, and reaches back over the network; the leader answers; their rhythms lock; the light settles where it is kept.</p>
-
+  <p>Verbs compose into sentences on a timeline. Here two devices join: one calls by sound, the other answers by network, and their rhythms lock.</p>
   <div class="duo">
     <figure><canvas id="chL" role="img" aria-label="The leader"></canvas><figcaption>Leader</figcaption></figure>
     <figure><canvas id="chF" role="img" aria-label="The follower"></canvas><figcaption>Follower</figcaption></figure>
@@ -260,7 +319,8 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
     <div class="moments" id="chMoments"></div>
     <p class="caption" id="chCaption" aria-live="polite"></p>
   </div>
-
+  <details class="more"><summary>The rules</summary>
+  <p>Verbs compose into sentences on a timeline. The worked example is the chime's join, with the chime taken away: two devices, four bodies, one drop. The leader calls by sound, one body a strike; the follower hears, gathers, and reaches back over the network; the leader answers; their rhythms lock; the light settles where it is kept.</p>
   <h3>The rules</h3>
   <ul>
     <li><b>A sentence is verbs on bodies, each with a start and a length.</b> Verbs on different bodies may overlap; on one body they follow one another. Swell and glint are not events: they run under everything, as the body's life.</li>
@@ -273,14 +333,14 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
   <h3>Curiosity, in the grammar</h3>
   <p>The curious body is said with words the language already has, plus one property. Nothing in it is a new verb.</p>
   <ul>
-    <li><b>Lean is one verb with a direction and a width.</b> Wide, it is a lean; narrow, a slow reach (a pseudopod); off the direction, a tilt; upward, a rise and settle. With no amount it is a look: only the attention turns. The chime review's look, sniff, tilt and hop, and this guide's earlier peek, are all lean. A reach is taken from the body's own ink (its area is kept), so lean conserves ink as every verb does.</li>
+    <li><b>Lean is one verb with a direction and a width.</b> Wide, it is a lean; narrow, a slow reach (a pseudopod); off the direction, a tilt; upward, a rise and settle. With no amount it is a look: only the attention turns. The chime review's look, sniff, tilt and hop, are all lean. A reach is taken from the body's own ink (its area is kept), so lean conserves ink as every verb does.</li>
     <li><b>Attention is a property of a body, not a new form.</b> A body has a direction it attends to; lean moves the body that way and the attention turns with it. It is drawn as a soft light within the ink (the deeper gold inside a lit body), so it is light, as the language already has it: no third kind. A blink is that light closing for 420 ms; it is part of attention, not a verb.</li>
     <li><b>A held breath is swell, held.</b> A ripple is what any move leaves behind it (one soft wave, damped), a property of the body's ink, not a verb.</li>
     <li><b>Glad (the perk) is receive, then bloom, on a waiting body.</b> The bloom's body side is a 7 % swell and one ripple; then it settles round into its light. It is a sentence, not a word.</li>
     <li><b>Curious is how a body waits, not a state of its own.</b> Waiting (section 4) is the state; curious is its look. Its script is drawn from the seed and a channel per side, so it never loops and two waiting sides never move alike, and it turns toward the answer more as the answer nears.</li>
   </ul>
-
-  <h3>Timing</h3>
+  </details>
+  <details class="more"><summary>Timing</summary>
   <div class="tablewrap"><table>
     <thead><tr><th>What</th><th>Length</th><th>Easing</th></tr></thead>
     <tbody>
@@ -294,14 +354,15 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
       <tr><td>Curious (waiting)</td><td>moves 0.7–2 s, rests 0.25–1 s between, drawn from the seed; attention turns in 480 ms; a blink 420 ms; a move's ripple 420 ms, damped over 260 ms; closing in, it stills over the 650 ms of the network's in-leg; glad 900 ms</td><td>in, rest, out, slowly; every number in one table, <code>CURIOUS</code></td></tr>
       <tr><td>Entrain</td><td>two shared breaths, 5.2 s</td><td>ease-in-out cubic on the phase offset</td></tr>
       <tr><td>Stagger</td><td>one strike period between bodies laid (350 ms in the chime, 600 ms here); heard, a spiral: bodies light first to last 55 ms apart, then the ring glows once; parts of a divide 120 ms apart</td><td>—</td></tr>
-      <tr><td>Unfurl (divide along a curl)</td><td>a damped spring, period 1.8 s, damping 0.55: about 12 % past its place, settled in about 2 s; parts 120 ms apart, each spring a little different</td><td>a spring, not an ease curve; every number in one table, <code>PLANT</code></td></tr>
+      <tr><td>Unfurl (divide along a curl)</td><td>roll: a spring, period 1.3 s, damping 0.6, each point of the blade 0–550 ms after the base; swing: a spring, period 1.6 s, damping 0.62; the inner leaf 260 ms after the outer; petals 120 ms apart; a rolled blade is 22 % of its open width</td><td>a spring, not an ease curve; every number in one table, <code>PLANT</code></td></tr>
       <tr><td>Grey, then dry</td><td>grey 0.6 s; dry 1.5 s</td><td>ease-out cubic</td></tr>
     </tbody>
   </table></div>
+  </details>
 
   <!-- ======================================================== 6 -->
   <h2 id="sync"><span class="n">6</span>Two devices, one drawing</h2>
-  <p>Once joined, two devices draw the same light, glint for glint. Nothing is sent per frame. Each draws from two things they share: a <b>seed</b> (a number in the join's reply, which both hold) and a <b>clock</b> (the time of joining, stamped in that reply, and the wall clock, corrected by the exchange's own round trip).</p>
+  <p>Once joined, two devices draw the same light from a shared number and a shared clock. Nothing is sent per frame.</p>
   <div class="duo">
     <figure><canvas id="syA" role="img" aria-label="Device A's light"></canvas><figcaption>Device A</figcaption></figure>
     <figure><canvas id="syB" role="img" aria-label="Device B's light"></canvas><figcaption>Device B</figcaption></figure>
@@ -316,36 +377,40 @@ nav.toc span { color: var(--accent); display: inline-block; width: 1.6em; }
     </div>
   </div>
   <p class="readout" id="syDiff" aria-live="off">frames differ by —</p>
+  <details class="more"><summary>More</summary>
+  <p>Once joined, two devices draw the same light, glint for glint. Nothing is sent per frame. Each draws from two things they share: a <b>seed</b> (a number in the join's reply, which both hold) and a <b>clock</b> (the time of joining, stamped in that reply, and the wall clock, corrected by the exchange's own round trip).</p>
   <ul>
     <li><b>Deterministic noise.</b> Every glint is <code>noise(seed, channel, t, period)</code>: a hash of the seed, the channel and the whole period number, smoothed between periods. No <code>Math.random</code> in anything shared. With one seed and no clock error the frames above are the same to the pixel (the readout compares them).</li>
     <li><b>What is shared and what is not.</b> Before joining, each side's swell is its own (its tempo and phase). From joining, everything is a function of shared time: the one swell, its crest blooms, the glints.</li>
     <li><b>Skew.</b> A clock error e after the round-trip correction shifts everything on B by e. The design keeps that invisible below about 100 ms: a 2.6 s swell moves 14°, and a glint kindles over 420 ms or more. Past a few hundred milliseconds it reads as an echo, never as a different picture. Try the slider.</li>
     <li><b>Where the lock begins.</b> If the two sides disagree about the moment of joining (not their clocks), each rounds it to the nearest breath of the shared tempo, so a disagreement under half a breath vanishes.</li>
   </ul>
+  </details>
 
   <!-- ======================================================== 7 -->
   <h2 id="access"><span class="n">7</span>Accessibility</h2>
-  <h3>Reduced motion</h3>
-  <p>Stillness keeps every meaning. Nothing travels: a gather is the bodies fading as the one drop fades in, in place; a send by network is the edges brightening softly and going; a spark is the two bodies glowing together; settle is a fade from here to there. Swell holds at its middle, glint is off, lean is held. Each verb's tile says its still form. Below, one gather, both ways, whatever the bar says.</p>
+  <p>With reduced motion nothing travels, and every meaning stays.</p>
   <div class="duo">
     <figure><canvas data-demo="rm:full" role="img" aria-label="Gathering, with full motion"></canvas><figcaption>Full</figcaption></figure>
     <figure><canvas data-demo="rm:still" role="img" aria-label="Gathering, with reduced motion"></canvas><figcaption>Reduced</figcaption></figure>
   </div>
-
+  <p>States differ by light and weight, so they still read in grey.</p>
+  <div class="strip" id="stripC"></div>
+  <div class="strip gs" id="stripG" style="margin-top:6px"></div>
+  <details class="more"><summary>More</summary>
+  <p>Stillness keeps every meaning. Nothing travels: a gather is the bodies fading as the one drop fades in, in place; a send by network is the edges brightening softly and going; a spark is the two bodies glowing together; settle is a fade from here to there. Swell holds at its middle, glint is off, lean is held. Each verb's tile says its still form. Below, one gather, both ways, whatever the bar says.</p>
+  <p>States differ by light and weight, not only by hue. The same six bodies, in colour and then in grey: expected, confirmed, joined, grey, drying, unreachable. Each is still told from the others.</p>
   <h3>Contrast</h3>
   <p>A body that carries meaning is a graphic and needs 3 : 1 against its ground (WCAG 1.4.11). A faint body is faint on purpose (it is expected, not yet known) and is never the only sign: it is told from a full one by its light and, when it matters, its size. Computed here from each material:</p>
   <div class="tablewrap"><table id="contrast"></table></div>
-
   <h3>Screen readers</h3>
   <p>Each canvas has <code>role="img"</code> and a label naming its state, which changes as the state does. One visually hidden <code>aria-live="polite"</code> region per screen says outcomes only, in the grammar's sentences: “Listening.” “Heard.” “Joined MacBook Pro.” “Could not join: …”. No verb is announced; a swell or a glint is not news.</p>
-
-  <h3>Colour-blind safety</h3>
-  <p>States differ by light and weight, not only by hue. The same six bodies, in colour and then in grey: expected, confirmed, joined, grey, drying, unreachable. Each is still told from the others.</p>
-  <div class="strip" id="stripC"></div>
-  <div class="strip gs" id="stripG" style="margin-top:6px"></div>
+  </details>
 
   <!-- ======================================================== 8 -->
   <h2 id="library"><span class="n">8</span>Toward a library</h2>
+  <p>A proposal, not built: the app names states, and one renderer draws the ink and the light.</p>
+  <details class="more"><summary>The proposal</summary>
   <div class="proposal">
   <p><b>A proposal, not built.</b> The language as code: a scene is bodies and lights, verbs are eased changes on a timeline, and one renderer draws the field of ink and the light. The app names states; the renderer does the mercury.</p>
 <pre><code>// Proposal. Nothing here exists yet.
@@ -378,15 +443,16 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
     <li><b>What it would replace.</b> The chime's ensō, the Devices circle and the QR code's gathering would each be a scene; their timing constants would live in one table.</li>
   </ul>
   </div>
+  </details>
 
   <!-- ======================================================== 9 -->
   <h2 id="across"><span class="n">9</span>Across the app</h2>
+  <p>The app already draws close to this language in several places, each written separately.</p>
+  <div class="tiles" id="acrossTiles"></div>
+  <details class="more"><summary>Each visual, its copies, and how to unify them</summary>
   <p>The app already draws in something close to this language, in six places written separately: the nebula, the sun and moon
   answering a bell, the stars, the breathing earth and hills, the ocean, and the score and time lines. Each is below: what it says, what it
   already is in the language's words, and where it has its own copy of something shared. File references are to <code>src/</code> as it stands.</p>
-
-  <div class="tiles" id="acrossTiles"></div>
-
   <div class="tablewrap"><table>
     <thead><tr><th>Visual</th><th>What it says</th><th>In the language</th><th>Its own copies (DRY candidates)</th></tr></thead>
     <tbody>
@@ -446,35 +512,42 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   </ol>
   <p><b>What stays distinct, and why.</b> The nebula's shader: it is volume light with absorption on the GPU, not a mass with a threshold; it shares the seed, palette and breath, not the renderer. The star catalogue and the earth's geography: they are data about the world, not words. The SVG notation and time line: they are editable, focusable and read by screen readers, so they share the grammar of marks on a path, not the canvas. The sky's sun path: it is the practice's clock, and it is not a body of ink.</p>
   </div>
+  </details>
 
   <!-- ======================================================== 10 -->
   <h2 id="mark"><span class="n">10</span>The mark, alive</h2>
+  <p>The mark is two leaves and a gilded sun. Alive, it uses the same verbs as everything else.</p>
+  <p>The sun is a body of gold ink. Each leaf is field ink. The leaves rest after the launch: they move only to open at launch and to dry when something could not be done.</p>
+  <div class="cards" id="markCards"></div>
+  <details class="more"><summary>More</summary>
   <p>The mark (src/mark.ts: two leaves and the gilded sun above them, in a 100 × 72 box) is the favicon, every app icon, Home's header (30 × 22 px),
   the practice glyph and the centre of the QR code. In the ink language its parts already have their kinds: the sun is a body of gold ink that gives
   light; each leaf is field ink too, a row of bodies along its midrib (the leaf form, below), so it has mass, takes the theme's ink and merges like any body. So it can do what bodies do, and only that. Each behaviour below is one of the states of
   section 4 at the mark's scale, with no new verb. The sun is a full body: it can gather, divide, swell, bloom, send and receive (by sound and by network), wait curious, be glad, entrain and glint, grey and dry, and settle. Day and Night side by side, gentle, at the mark's scale, with the mark at Home's header size (30 × 22 px) beneath; the bar's material applies (Gilded glow is the brand's own colours).</p>
-  <p><b>After the launch, the leaves rest.</b> They are field ink: each leaf is about eighteen bodies along its midrib, each its share of the leaf's ink, so the row fills the leaf's lens and the two leaves run together where they meet. Their motion is tied to events, as every motion here is: they unfurl at launch (a bud divides along two curling paths), and they dry to faint when something could not be done. They carry no light of their own and do not swell, and light passes over them. Between events they are still: a leaf that stirred with nothing behind it would read as a plant in a breeze, which is decoration, not a state; and at header size their stillness is what keeps the mark recognisable while the sun acts. (A slow sway with the person's breath would mirror something real; it is offered in section 12, not built.)</p>
   <p><b>What reads at 30 × 22 px.</b> The sun is about 3 px across there. Light reads (a bloom, a wave, a ring, grey); shape does not (a swell, a reach, the attention, glints, a stroke). So the header uses launch, a bell's bloom and wave, a strike's flash, a network ring faintly, the glad bloom of an answer, and grey. Curiosity, entrain, glints, parting and listening belong on larger surfaces: Devices, the join, the launch at full size.</p>
-  <div class="cards" id="markCards"></div>
-
   <h3>Where it would live</h3>
   <ul>
-    <li><b>Launch:</b> the unfurl and the gathering, once, as the app opens, ending on the still mark. A native splash screen is a still image, so the splash is the still mark and the page takes over with the launch's last frames: it must end exactly on that image.</li>
+    <li><b>Launch:</b> the unfurl and the gathering, once, as the app opens, ending on the still mark. A native splash screen is a still image, so the splash is the still mark and the page takes over with the launch's last frames, which end a hair from that image.</li>
     <li><b>Home's header:</b> still, except for what reads at 30 × 22 px (above): its sun blooms and sends its wave when a bell rings on Home, and greys when something could not be done.</li>
     <li><b>The join and Devices:</b> the sun waits curious while an answer is due, and is glad when it lands; at that size its attention and reaches read.</li>
-    <li><b>Devices:</b> this device's light at the centre of the circle could be the mark's sun, with the leaves below it: joined, syncing (light out and back from the sun), error and unreachable are then the Devices states drawn on the mark. That makes the brand's sun and this device's light one thing; whether it should is a decision (below).</li>
+    <li><b>Devices:</b> this device's light at the centre of the circle could be the mark's sun, with the leaves below it: joined, syncing (light out and back from the sun), error and unreachable are then the Devices states drawn on the mark. That would make the brand's sun and this device's light one thing (an open question).</li>
     <li><b>Notifications, the Live Activity, the watch:</b> still images. They keep the still mark.</li>
   </ul>
-  <p><b>What the still mark keeps.</b> An app icon cannot move, so the still mark is the resting frame at the middle of its swell, with no light: light is an event, and an icon is never one. Its colours and the sun as a solid gilded disc stay as src/mark.ts draws them; every behaviour starts from that frame and returns to it. The leaves at rest are the field's version of src/mark.ts's two lenses: the same base, tip and widest point, with the field's softer tips. If the splash must hand over to the live mark without a jump, the still image should be drawn from the ink's resting frame, not the other way round (a question for Shawn, section 12).</p>
+  <p><b>The still mark.</b> An icon cannot move, so the still mark is the resting frame, with no light. The icon and splash keep src/mark.ts's paths. The ink's resting leaves are a little narrower, with softer tips, so the launch ends a hair from the icon.</p>
+  </details>
 
   <h3 id="plants">Plant forms</h3>
-  <p>The leaves open a small family: the parts of a plant, said in ink. Each is a <b>form</b>, a way of arranging bodies, not a new kind and not a new verb: a leaf is a row of bodies along a midrib whose widths follow its profile, as a stroke is a row of bodies along a path. Growth uses the verbs the language has: a seed and a stem are <b>laid</b>, a bud is <b>gathered</b>, a leaf or a petal opens by <b>divide</b> along a curling path (<b>unfurl</b>, a gloss like unroll), a petal <b>warms</b>. Wilting is <b>grey</b>, then <b>dry</b>; going to seed is <b>gather</b>. Ink is conserved throughout: the bud's ink is exactly the leaves' or the petals'.</p>
-  <p><b>Organic, not eased.</b> An unfurl does not follow an ease curve. Each part follows a damped spring (period 1.8 s, damping 0.55: it overshoots its place by about a tenth and settles in about 2 s), and the parts of one divide start 120 ms apart with slightly different springs, so no two move alike. The coil is the leaf's own midrib, bent most near the tip: as the spring runs, the bend leaves the base first, so the tip, still curled, leads, and the blade opens behind it. With reduced motion the bud fades as the opened form fades in, in place. Each tile below grows one form; the plant uses the mark's leaf colours.</p>
+  <p>Plant parts are forms: ways of arranging bodies, not new verbs. A leaf opens from a small rolled bud, outer leaf first, tip last.</p>
   <div class="tiles" id="plantTiles"></div>
+  <details class="more"><summary>More</summary>
+  <p>The leaves open a small family: the parts of a plant, said in ink. Each is a <b>form</b>, a way of arranging bodies, not a new kind or verb. A leaf is a row of bodies along a midrib, with widths that follow its profile. Growth uses the verbs the language has: seeds and stems are <b>laid</b>, a bud is <b>gathered</b>, a leaf or petal opens by <b>divide</b> along a curl (<b>unfurl</b>), a petal <b>warms</b>. Wilting is <b>grey</b>, then <b>dry</b>. Going to seed is <b>gather</b>.</p>
+  <p><b>How a leaf opens.</b> In the bud, each leaf is rolled round its midrib and coiled along its length, and the leaves nest in one small, dense ball. The outer leaf opens first. It peels away from the stem at its base. Its blade unrolls sideways, so it widens before it lies flat. The tip stays curled longest. Two springs drive it: one for the roll's release, one for the swing away from the stem. With reduced motion, the bud fades as the open form fades in.</p>
+  <p><b>Which real plants.</b> The rolled bud is convolute vernation, as in hostas and cannas: each leaf rolled round its midrib, the inner inside the outer, both rolled the same way. The tip that uncurls last is the fern's fiddlehead. Beech and hornbeam fold their leaves like a fan instead of rolling them; that would read as pleats, which a flat field cannot show. The flower's twisted bud is contorted petals, as in periwinkle and hibiscus.</p>
+  </details>
 
   <!-- ======================================================== 11 -->
   <h2 id="landscape"><span class="n">11</span>The landscape</h2>
-  <p>Rolling hills is the default scene (src/studio/scenes/hills.ts on circle.ts and sky.ts): a sky, the sun or the moon on its arc, the real stars, the sun's dotted path, and three hills that swell with the breath. Said in the language, every part is ink, light or the ground under them, and nothing moves unless something real does: the practice's clock, the breath, a bell. The scene below runs the whole circle, Day then Night, in under a minute; drag to scrub. A bell rings every twelve seconds and the breath runs at eight.</p>
+  <p>The default scene, said in the language. Nothing moves unless something real does: the clock, the breath, a bell.</p>
   <figure class="landfig"><canvas id="land" role="img" aria-label="The landscape"></canvas></figure>
   <div class="scrub">
     <div class="controls" style="justify-content:center">
@@ -483,6 +556,8 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
     </div>
     <p class="caption small muted" id="landNow" aria-live="off"></p>
   </div>
+  <details class="more"><summary>More</summary>
+  <p>Rolling hills is the default scene (src/studio/scenes/hills.ts on circle.ts and sky.ts): a sky, the sun or the moon on its arc, the real stars, the sun's dotted path, and three hills that swell with the breath. Said in the language, every part is ink, light or the ground under them, and nothing moves unless something real does: the practice's clock, the breath, a bell. The scene below runs the whole circle, Day then Night, in under a minute; drag to scrub. A bell rings every twelve seconds and the breath runs at eight.</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Part</th><th>In the language</th><th>How it moves (and what it mirrors)</th><th>Cost a frame</th></tr></thead>
     <tbody>
@@ -500,50 +575,27 @@ s.state('waiting', { toward: 'right' });   // = curious (lean in every direction
   <p><b>What the code has that the guide corrects.</b> The sky is not the theme's ground: the app gives it its own luminous palette, blended by the sun's height, and the guide keeps that (the sky is the circle's; the material sets the ink and how light lays on it). Only one body is up at a time, and a session draws only its half's: Day's sun or Night's moon. The sun never swells; the hills carry the breath. There are no clouds in the hills scene today (Earth has drifting cloud banks); the one here is a proposal. Shooting stars (one a nine-second slot) and the stars' drift “just to be seen moving” are decoration by the guide's first principle; the sky's turning with the night is not.</p>
   <p><b>Where outline is given, and why.</b> Everywhere else ink is field ink, the mark's leaves included. The hills and the moon keep a given outline. The hills, for cost: each spans the whole scene, so a field for them would be summed over the scene's full width every frame as they swell (the sun and the cloud are summed only in small squares round them, 64 cells a side), where three path fills cost almost nothing; and hills never meet another body, so merging would buy nothing. The moon, for its shape: its phase is a terminator, an edge the field cannot draw without shade, and shade keeps its one meaning. Both are drawn as if they were bodies: they take the material's colours, dry and grey as ink does, and never carry light.</p>
   <p><b>Reduced motion.</b> Nothing travels: the sun and moon hold their place for the circle and step between places as a cross-fade; the hills hold their middle; a bell is a bloom in place; glints and the cloud's drift stop.</p>
+  </details>
 
   <!-- ======================================================== 12 -->
-  <h2 id="check"><span class="n">12</span>Language check</h2>
+  <h2 id="open"><span class="n">12</span>Open</h2>
+  <p>Settled: the icon keeps src/mark.ts's paths; the leaves do not sway; <b>seed</b> is the plant form.</p>
+  <details class="more"><summary>Open questions, for orin and Shawn</summary>
   <ul class="check">
-    <li><b>Words, new, each one meaning, against DESIGN.md:</b>
-      <ul>
-        <li><b>ink</b> (the kind: matter with mass that merges). <b>Collides:</b> DESIGN.md uses ink for the text colour (“sand ink”, “ink at 7%”, the score's ink). It can be read as one meaning widened (what marks; an idle body is drawn in the theme's ink), or the kind renamed. <b>Shawn and orin.</b></li>
-        <li><b>light</b> (the kind: no mass, no edge, adds). <b>Collides:</b> the nebula review took <code>light</code> out as a shader word (“knot stays the only light word”), and the code already uses <code>light</code> for three things. If this becomes a library beside src/nebula, the two need one light word. <b>orin.</b></li>
-        <li><b>shade</b> (light with a negative sign). New. Chosen over “shadow”, which DESIGN.md uses for the words' halo.</li>
-        <li><b>body</b> (one connected piece of ink). Second job beside the physio body (src/physio). Low risk if namespaced; <b>orin</b>.</li>
-        <li><b>The sixteen verbs</b> (lay, confirm, warm, bloom, gather, divide, send, receive, turn, lean, swell, entrain, glint, settle, dry, grey) are code words, never on screen. Four were chosen to avoid the registry: <b>bloom</b>, not pulse (the mallet's pulse); <b>glint</b>, not shimmer (a bell's shimmer is its beat rate); <b>divide</b>, not split (split a mode); <b>confirm</b>, not firm (the mallet's Soft and Firm). Still close: <b>swell</b> (the hills swell with the breath: the same meaning, so in a practice with a breath the ink should swell with that breath, not its own tempo: <b>Shawn</b>); <b>dry</b> (the room's dry/wet mix: another domain; <b>orin</b>); <b>grey</b> (DESIGN.md's “greyed when it cannot be done yet”: the same meaning, kept).</li>
-        <li><b>States</b> (idle … offline) are the guide's names for what the app is doing, not words on screen. Joined and sync are the registry's. The live region's “Listening.” and “Heard.” are new screen-reader words (from the chime review); every other sentence is the grammar's.</li>
-      </ul></li>
-    <li><b>One look, two jobs:</b> a gold dot means “changed” in the editor and “a thing that is” in ink. They never share a screen today; <b>orin</b>.</li>
-    <li><b>Kinds:</b> two, ink and light, with shade as light's sign. Both are closed: ink with ink is ink (gather), light with light is light (lights add). Ink cannot cross screens and light cannot gather: both by design (principles 3 and 5), listed per verb in section 3's table.</li>
-    <li><b>Kernel:</b> a body (place, mass, weight, warmth, grey), a light (place, radius, strength, sign), a shared clock and a seed. Every verb is an eased change to these; a stroke is a row of bodies; a state is a list of verbs. The app's kernel does not grow: this is a view of state the app already has (the one new piece of state the chime review named, devices not yours, is unchanged here).</li>
-    <li><b>Second paths, settled:</b> light travels point to point to anything with a place and past every edge for what has none (principle 6), so Devices' point-to-point sync and the chime's rings are one rule, not two. A ring heard is a bloom of a stroke, not a new verb. Grey and dry are kept apart on purpose: grey is “could not”, dry is “over”.</li>
-    <li><b>Second paths, open in the code</b> (section 9): five strike rings, five random sources, five reduced-motion fallbacks, about twenty glows, three silvers; and names that say one thing two ways or two things one way: <code>glow</code>, <code>light</code>, <code>still</code>, <code>INK</code>, <code>Frame</code>, <code>Sky</code>, <code>drawStars</code>, <code>wrap</code>, <code>between</code>, the comments' <code>day.ts</code>.</li>
-    <li><b>The mark:</b> its sun is a full body and its behaviours reuse the verbs and states (gather, divide, warm, swell, bloom, send and receive by sound and network, lean with attention while waiting, glad, turn, entrain and glint, grey, dry, settle); none needs a new word. Parting (divide, then the other's part dries) is the one ending where ink leaves the mark; it returns to the exact frame by settling. Its leaves are field ink (a row of bodies along each midrib), so the mark has one kind of ink, not two; the earlier form, ink whose outline is given, is gone from the mark. Whether this device's light on Devices is the mark's sun is for <b>Shawn</b>.</li>
-    <li><b>Curiosity (this round), for orin:</b> one new property, <b>attention</b> (a body's direction, drawn as a light within it); the alternative, a third form (light inside ink), was refused because it adds a kind where a property does. <b>lean</b> widens from one move to one verb with a direction and a width, absorbing <i>peek</i> (removed from the guide) and the review's <i>look, sniff, tilt, hop</i> (code words there; if they stay in visual.html they are second words for lean). <b>curious</b> names how a body waits, not a state or verb. <b>glad</b> (the review's <i>perk</i>) is a sentence, receive then bloom; it takes no verb slot, but two names for it (perk in the review's code, glad in its captions) is a second word: pick one. <b>Attention is light in ink that has not warmed</b> (the leader's blob, unlit): this bends principle 2 (light comes out of warmed ink); it is read as the body's own light, small and inward, and needs orin's ruling. <b>Heard</b> is a spiral, which is bloom staggered by 55 ms: stagger is timing, not a word.</li>
-    <li><b>Unroll is not a word.</b> A body carrying events in time unrolls: that is divide along a path (a stroke is already a row of bodies, so divide into a row is its own form), and gathering back is gather, its exact inverse. Laying each event as a dot pinched off the head is divide too: no ink enters, so it is not lay, which keeps its one meaning (ink entering). Listening and sending now both begin round and unroll; the stroke that turned from nothing is gone, which closes a conservation leak the old listening tile had (ink appeared with no lay). The lanes and captions say “unroll” as a gloss for divide along a path; if orin wants one word on screen and in code, it is divide, and the gloss goes. <b>Mark:</b> the sun unrolls when listening, instead of a second stroke turning round it, because a second stroke would be a second body for one meaning and ink from nowhere; the cost is that the sun is not a disc while it listens, so the header, where it would be a smudge, stays still. For <b>orin</b>: whether a stroke's dots are laid (expected, faint, by the listener) or divided (pinched off, by the sender) is now decided by who knows the event; that split should be checked.</li>
-    <li><b>The landscape (section 11), for orin.</b> No new verb: the sun is a body, a bell is bloom and a wave, the hills and the moon are ink with a given outline (now the only such ink: the hills for cost, the moon for its terminator; is a given outline a second form of ink, or the field's cheap rendering where nothing merges? <b>orin</b>), twinkling is glint, the path is faint bodies laid ahead. Five points need a ruling:
-      <ul>
-        <li><b>Stars are lights whose ink is too far to see.</b> That bends principle 2 (light never stands on its own). The reading that keeps it: the ink is there, below the field's threshold at that distance. If orin prefers, a star is a body too small to draw, and the language says so in the kernel (a body below one cell draws only its light).</li>
-        <li><b>Clouds are laid with no event behind them.</b> Principle 1 says nothing moves unless something real does; the practice measures no weather. Either weather gets its own sentence (the sky's time and wind, from the clock and the seed, like the stars' turning), or the cloud is cut. Earth's drifting cloud banks have the same question today.</li>
-        <li><b>The sky as ground.</b> The ground was a material's constant; here its colour follows the clock (the app's own sky palette, not the theme's). One word, ground, now with a value that changes: a parameter, or a second job?</li>
-        <li><b>The moon's phase as a given outline</b>, not shade, so shade keeps one meaning (the network's absence). Its dark part is the faint earthshine, ink at low weight.</li>
-        <li><b>Decoration in the code:</b> shooting stars (a nine-second slot) and the stars' drift “just to be seen moving” mirror nothing; the sky's turning with the night does. The bell's three stroked arcs become the one wave every scene shares (section 9's DRY list).</li>
-      </ul></li>
-    <li><b>Plant forms (this round), for orin.</b> Asked for by Shawn on the Launching card: leaves that unfurl, ink that moves organically, and a sub-language for plant pieces. No new verb and no new kind; six new <b>forms</b> (ways of arranging bodies) and one gloss:
-      <ul>
-        <li><b>seed</b>: a small dense body (full weight, little mass). <b>bud</b>: a gathered body at a tip, holding the ink of what opens from it. <b>stem</b>: a stroke laid upward. <b>leaf</b>: a row of bodies along a midrib whose widths follow a widening profile (the mark's is two cubic arcs). <b>petal</b>: the leaf form in the warm colour, by warm. <b>flower</b>: petals divided round a bud. A form is a function from a few numbers to bodies, as a stroke already is, so the kernel does not grow: is "form" itself a word the language should have (a stroke is one too), or is each just a named arrangement? Registry: <b>seed</b> is the plant form, decided by Shawn, because people see it. The shared number that draws glints (section 6) is an implementation detail that is never shown to people; code may keep calling it seed, but it is not a word of the language. <b>stem</b>, <b>bud</b>, <b>leaf</b>, <b>petal</b>, <b>flower</b> are not in DESIGN.md's registry as far as this guide knows; <b>leaf</b> already names the mark's parts in src/mark.ts and styles.css (<code>--leafL</code>), with the same meaning.</li>
-        <li><b>unfurl</b> is divide along a curling path, a gloss as unroll is (divide along a path); if orin wants one word in code, it is divide, and both glosses go. Growth is lay, divide, gather and warm; wilting is grey then dry; going to seed is gather. Nothing here needs a new verb.</li>
-        <li><b>Motion by a spring.</b> Unfurl uses a damped spring, not an ease curve: the first motion in the language whose shape is not one of the easing table's. Is the spring a property of divide-along-a-curl only, or should every verb that moves a body be allowed it (and then, is it a second way to say "eased change")? <b>orin.</b></li>
-        <li><b>A new renderer detail, not a word:</b> a form's bodies are cut nearer in the field (their neighbours carry the far field), and the resting leaves' field is summed once and reused. Both are costs, not meanings.</li>
-        <li><b>Decided by Shawn: no sway.</b> After the launch the leaves rest; their motion is tied to events (unfurl at launch, dry when something could not be done).</li>
-        <li><b>Decided by Shawn: the icon stays as it is.</b> The icon and splash keep src/mark.ts's paths. The ink's resting leaves are a little narrower with softer tips, so the launch ends a hair away from the icon, and that is accepted.</li>
-        <li><b>Where this may be wrong.</b> (1) Plant forms may not be needed beyond the mark: the app draws no plants but the mark's two leaves and the hills, so six forms may be a vocabulary with one speaker; the smallest answer to the comment is leaf and bud, and the other four could wait for a second use. (2) Organic motion pulls against principle 1: a spring's overshoot mirrors nothing in the app; it is how the motion looks, not what it says. The defence is that it happens only inside an event (the launch) and adds no event of its own; if that is not enough, the unfurl should ease like every other divide. (3) A plant is a picture of a thing, where the language so far draws states; plant forms invite drawing plants for their own sake. (4) Ink is conserved, so a bud holds all its leaves' ink, and is large for a bud; a real bud is small because its leaves are folded in depth, which a flat field cannot say. (5) Shawn's ask itself: leaves that "move organically like leaves" can be read as leaves that move all the time; this guide reads it as leaves that move like leaves when they move, and rest otherwise. Shawn has since decided: no sway.</li>
-      </ul></li>
-    <li><b>Dust is not a word.</b> A whole body that dries crumbles: divide into 20 to 40 grains (each its share of the ink, so ink is conserved), then each grain dries on its own seeded delay, the edges first. It is divide plus dry, used in dry, refused and unheard (finest there). Dry to faint keeps the plain fade, since dust is all or nothing; so does the mark's “Could not”. Reduced motion: the plain fade.</li>
-    <li><b>Holes:</b> no verb for a measured amount (a file 40% sent): the stroke's reach could carry it, as it carries the listener's sense of time. A bloom of shade is possible and unused. No state for “working here, no one to wait for” (a long local job); it would be turn.</li>
-    <li><b>Review:</b> this adds a language (two kinds, sixteen verbs, a sign, and now six plant forms with the unfurl gloss) and proposes UI behaviour (the live mark, its unfurling launch). It needs an <code>orin</code> review before any of it is built, and the unification of section 9 needs orin's review and Shawn's decision before any code changes.</li>
+    <li><b>Words that collide.</b> <b>ink</b> is also DESIGN.md's text colour (Shawn and orin). <b>light</b> needs one meaning across this and the nebula code (orin). <b>body</b> has a second job beside the physio body (orin). <b>dry</b> is also the room's dry/wet mix (orin). A gold dot means "changed" in the editor and "a thing that is" here (orin).</li>
+    <li><b>Swell and the breath.</b> In a practice with a breath, should ink swell with that breath instead of its own tempo? (Shawn)</li>
+    <li><b>Glosses for divide.</b> <b>unroll</b> (along a path) and <b>unfurl</b> (along a curl) are glosses for divide. If orin wants one word, it is divide.</li>
+    <li><b>Unfurl hides a lay.</b> A rolled blade is drawn 22 % as wide as an open one, so the bud is small and dense, and ink enters as the blade widens. Conserving ink would make the bud as big as both leaves laid flat. Is "a rolled blade holds its ink in depth" a fair reading of principle 3? (orin)</li>
+    <li><b>Springs.</b> Unfurl moves by springs, not by the easing table. Allowed for unfurl only, or for every verb? Does a spring's overshoot break principle 1? (orin)</li>
+    <li><b>Is "form" a word?</b> A stroke and the six plant forms are named arrangements of bodies. Six forms may be a vocabulary with one speaker: leaf and bud may be enough until a second use. Plants are pictures of things, and invite drawing for its own sake. (orin, Shawn)</li>
+    <li><b>Curiosity.</b> Attention is light inside ink that has not warmed, which bends principle 2. <b>glad</b> and the review's <b>perk</b> are two names for one sentence; pick one. The review's look, sniff, tilt and hop are second words for lean. (orin)</li>
+    <li><b>Laid or divided dots.</b> A stroke's dots are laid by the listener and divided by the sender: decided by who knows the event. Check it. (orin)</li>
+    <li><b>The landscape.</b> Stars as lights whose ink is too far to see bend principle 2. Clouds are laid with no event behind them. The sky's ground colour follows the clock: a parameter, or a second job? Hills and the moon keep a given outline: a second form of ink, or a cheap rendering where nothing merges? Shooting stars and the stars' drift are decoration. (orin)</li>
+    <li><b>Devices.</b> Should this device's light on Devices be the mark's sun? (Shawn)</li>
+    <li><b>Holes.</b> No verb for a measured amount (a file 40 % sent). A bloom of shade is unused. No state for a long local job with no one to wait for.</li>
+    <li><b>Review.</b> Nothing here is built in the app. It needs orin's review first, and section 9's unification needs orin and Shawn.</li>
   </ul>
-
+  </details>
 
   <div class="sr" aria-live="polite" id="live"></div>
 </main>
@@ -1513,17 +1565,20 @@ function heroScene(g, w, h, t, T, ink, rm) {
 
 
 // ================================================================ plant forms: a form is a row of bodies along a midrib, and unfurl is divide along a curl
-/** a damped spring from 0 to 1, t in ms: a slight overshoot (about 12 %) and a settle, not an ease curve. PLANT holds its numbers */
-const PLANT = { period: 1800, damping: 0.55, turns: 3, swing: 0.6, stagger: 120 };
-function spring(t, period = PLANT.period, z = PLANT.damping) {
+/** the numbers of unfurl, in one place. Two springs: the roll's release (each point of the blade by its own, base first, tip last)
+ *  and the swing away from the stem. rolled: a rolled blade's width, as a share of the open one. turns: the bud's lengthwise coil */
+const PLANT = { roll: { period: 1300, damping: 0.6 }, swing: { period: 1600, damping: 0.62 }, along: 550, rolled: 0.22, turns: 2, inner: 260, stagger: 120 };
+/** a damped spring from 0 to 1, t in ms: a little past, then settled; not an ease curve */
+function spring(t, period, z) {
   if (t <= 0) return 0;
+  if (t > period * 6) return 1;
   const w = TAU / period, wd = w * Math.sqrt(1 - z * z);
   return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t));
 }
 /**
  * a form along a midrib: n bodies from (x, y), heading th, over len; prof(s) its half-width at s (0 base .. 1 tip); turn(s) how far
  * the midrib bends per unit of s. Each body is its share of the ink (a row of mass λ per length is ink out to πλ), so the row is the
- * form's outline in the field, and it merges as every body does. o: { c, a (weight), w (warmth), upto (draw only s below it) }
+ * form's outline in the field, and it merges as every body does. o: { c (a colour, or a function of s), a (weight), w (warmth), upto }
  */
 const ROW_Q = 1.7; // the nearer cut loses a little of the far field; this gives it back, so the row fills its profile
 function midrib(x, y, th, len, n, prof, turn, o) {
@@ -1536,18 +1591,24 @@ function midrib(x, y, th, len, n, prof, turn, o) {
     x += Math.cos(a) * ds; y += Math.sin(a) * ds;
     if (o.upto !== undefined && s > o.upto) continue;
     const q = (Math.max(0, prof(s)) * ds) / Math.PI;
-    out.push({ x: cx, y: cy, q: q * ROW_Q, cutAt: 0.03, c: o.c, a: typeof o.a === 'function' ? o.a(s) : o.a ?? 1, w: o.w ?? 0 });
+    out.push({ x: cx, y: cy, q: q * ROW_Q, cutAt: 0.03, c: typeof o.c === 'function' ? o.c(s) : o.c, a: typeof o.a === 'function' ? o.a(s) : o.a ?? 1, w: o.w ?? 0 });
   }
   return out;
 }
 /**
- * unfurl (divide along a curling path): the form's ink, coiled tight at its base (the bud), uncoils as u runs 0 to 1 (a spring, so it
- * overshoots a little). The coil is at the front, so the tip leads and the blade opens behind it; the whole form swings out from
- * upright as it opens. side +1 or -1 is which way it curls. Every body keeps its ink: the bud's ink is the leaf's.
+ * unfurl: a leaf (or a petal) opening from the bud, t ms after it begins. In the bud it is rolled along its length round its
+ * midrib (a narrow cylinder, dense, darker for its layers) and coiled lengthwise, tip innermost, pointing along th0. It peels away
+ * from the stem at its base (the swing spring, th0 to th1); its blade unrolls sideways, base first, each point by its own roll
+ * spring, so the tip stays curled longest and straightens last. side +1 or -1: which way it curls (toward its upper face).
+ * o.turns: how tightly it is coiled; the forms of one bud coil the same way, the inner more tightly, so they nest in one ball.
+ * o.from: where the bud sits, if not at the base (the base moves out to its place as the form swings). o.dark: the colour a rolled blade deepens to.
  */
-function unfurl(x, y, th, len, n, prof, side, u, o, rest = () => 0) {
-  const p = -0.3 + 1.6 * u, A = (side * PLANT.turns * TAU) / 1.3;
-  return midrib(x, y, th + side * (1 - u) * PLANT.swing, len, n, prof, (s) => rest(s) + A * smooth(p - 0.1, p + 0.25, s) * (0.6 + 1.4 * s), o);
+function unfurl(x, y, th0, th1, len, n, prof, side, t, o) {
+  const P = PLANT, open = (s) => spring(t - P.along * s ** 1.2, P.roll.period, P.roll.damping);
+  const K = (side * (o.turns ?? P.turns) * TAU) / 1.2, sw = spring(t, P.swing.period, P.swing.damping);
+  const c = o.dark ? (s) => mix(o.c, o.dark, 0.45 * (1 - clamp(open(s)))) : o.c;
+  if (o.from) { x = o.from[0] + (x - o.from[0]) * sw; y = o.from[1] + (y - o.from[1]) * sw; }
+  return midrib(x, y, th0 + (th1 - th0) * sw, len, n, (s) => prof(s) * (P.rolled + (1 - P.rolled) * Math.min(1.05, open(s))), (s) => { const r = 1 - open(s); return K * (0.4 + 1.6 * s) * (r < 0 ? 0.12 * r : r); }, { ...o, c }); // past open, only a little give
 }
 // profiles: the mark's leaf is two cubic arcs, so its half-width is 0.912 · len · s(1 − s); a petal is narrow at its base and round at its tip
 const LEAF_PROF = (len) => (s) => 0.912 * len * s * (1 - s) * Math.min(1, s / 0.2);
@@ -1557,19 +1618,20 @@ const STEM_PROF = (wd) => (s) => wd * (1 - 0.55 * s);
 // ================================================================ the mark (src/mark.ts), alive: its sun a body of gold ink, its leaves field ink along their midribs
 // the leaves, in the mark's units (src/mark.ts's two lenses): base, heading, length and which way each curls
 const MARK_LEAVES = [{ x: 47, y: 68, th: Math.atan2(-46, -41), len: Math.hypot(41, 46), side: 1, c: 'leafL' }, { x: 53, y: 68, th: Math.atan2(-46, 41), len: Math.hypot(41, 46), side: -1, c: 'leafR' }];
-const MARK_LEAF_N = 18;
+const MARK_LEAF_N = 24;
 /** the mark in a w × h box: o = { sunR, sunW (weight), grey, leafA, leafGrey, leaves: [bodies, in place of the resting leaves], ink: [extra bodies], under, light, strokes, sun: false } */
 function markGeom(w, h) {
   const f = w < 80 ? 1 : 0.56; // at header size the mark fills its box, as the header's svg does
   const k = Math.min((w * f) / 100, (h * f) / 72), x0 = (w - 100 * k) / 2, y0 = (h - 72 * k) / 2 + (f < 1 ? h * 0.04 : 0);
   return { k, x0, y0, sx: x0 + 50 * k, sy: y0 + 11 * k, sr: 9.5 * k, P: (x, y) => [x0 + x * k, y0 + y * k] };
 }
-/** the leaves at u (1: at rest), in the box's pixels */
-function markLeaves(M, ink, u = [1, 1], o = {}) {
+/** the leaves, ts[i] ms after each began to open (0: the bud; Infinity: at rest), in the box's pixels.
+ *  The left leaf is the outer one of the bud: looser in its coil, and first to open */
+function markLeaves(M, ink, ts = [Infinity, Infinity], o = {}) {
   const out = [];
   MARK_LEAVES.forEach((L, i) => {
     const [x, y] = M.P(L.x, L.y), len = L.len * M.k, c = mix(ink[L.c], ink.lost, o.grey ?? 0);
-    out.push(...unfurl(x, y, L.th, len, MARK_LEAF_N, LEAF_PROF(len), L.side, u[i], { c, a: o.a ?? 1 }));
+    out.push(...unfurl(x, y, -Math.PI / 2, L.th, len, MARK_LEAF_N, LEAF_PROF(len), 1, ts[i], { c, dark: ink.ink, turns: i ? 2.6 : 1.6, from: M.P(50, 68), a: o.a ?? 1 }));
   });
   return out;
 }
@@ -1598,15 +1660,15 @@ const MARK_WAIT = { ch: 7, start: 400, done: 6400, land: 7400, toward: -Math.PI 
 const sunRest = (M, T, rm) => litLight(M.sx, M.sy, M.sr, 0.55, swellOf(T, 3200, rm));
 // header: what reads at Home's 30 × 22 px ('yes', 'faint' or 'no'), and why
 const MARK_BEHAVIOURS = [
-  { key: 'Launching', state: 'lay, unfurl (divide), gather, warm', text: 'As the app opens: a bud is laid where the leaves meet, and unfurls. It divides along two curling paths, each leaf uncoiling from it with its tip leading and the blade opening behind; each swings out a little past its place and settles back, as a spring does, the second a moment behind the first. The bud\'s ink is the leaves\' ink, no more. Then four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark, and the leaves rest.', still: 'The bud fades as the leaves fade in, in place; then the sun.', header: 'yes, as a whole: the uncoiling is too small to follow, but the mark is seen opening', L: 5200,
+  { key: 'Launching', state: 'lay, unfurl (divide), gather, warm', text: 'As the app opens, a small dense bud is laid where the leaves meet: the two leaves, each rolled round its midrib, wrapped round each other. The outer leaf opens first. It peels away from the stem at its base, and its blade unrolls sideways, widening; its tip stays curled longest. The inner leaf follows. Then four drops of gold run together into the sun, which warms and gives its light. Once; it ends on the still mark, and the leaves rest.', still: 'The bud fades as the leaves fade in, in place; then the sun.', header: 'yes, as a whole: a dark bud that widens into the two leaves', L: 5200,
     draw(g, w, h, t, T, ink, rm) {
       const M = markGeom(w, h), lay = ease((t - 150) / 450);
       if (rm) {
         const f = smooth(700, 1400, t), a = ease((t - 1500) / 700);
-        const leaves = [...markLeaves(M, ink, [0, 0], { a: lay * (1 - f) }), ...markLeaves(M, ink, [1, 1], { a: f })];
+        const leaves = [...markLeaves(M, ink, [0, 0], { a: lay * (1 - f) }), ...markLeaves(M, ink, [Infinity, Infinity], { a: f })];
         return markPaint(g, w, h, ink, M, { leaves, sunW: a, under: [litLight(M.sx, M.sy, M.sr, 0.55 * a)] });
       }
-      const t0 = 650, u = [spring(t - t0), spring(t - t0 - PLANT.stagger, PLANT.period * 1.06)];
+      const t0 = 650, u = [t - t0, t - t0 - PLANT.inner];
       const m = clamp((t - 1500) / 1600), k = ease((t - 3100) / 800);
       const extra = [];
       if (m < 1) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + Math.PI / 4 + (i * TAU) / 4 + 0.35 * Math.PI * easeIO(m); const rho = 24 * M.k * (1 - easeIO(m)); extra.push(body(ink, M.sx + Math.cos(a) * rho, M.sy + Math.sin(a) * rho, M.sr / 2, { c: ink.sun, warm: 0.6, weight: ease((t - 1300) / 300) })); }
@@ -1694,13 +1756,15 @@ const SOIL = 0.86;
 function plantStem(w, h, U, ink, len, o = {}) {
   return midrib(w / 2, h * SOIL, -Math.PI / 2, len * U, 44, STEM_PROF(U * 0.02), (s) => 0.45 * Math.sin(s * 5 - 1), { c: ink.leafL, a: o.a ?? 1, upto: o.upto });
 }
-/** a pair of forms unfurling from one bud at (x, y): u = [left, right], each 0..1 by its spring */
-function plantPair(x, y, len, prof, u, spread, o) {
-  return [...unfurl(x, y, -Math.PI / 2 - spread, len, 16, prof(len), 1, u[0], { ...o, c: o.cl }), ...unfurl(x, y, -Math.PI / 2 + spread, len, 16, prof(len), -1, u[1], { ...o, c: o.cr })];
+/** a pair of forms opening from one bud at (x, y): ts = [outer, inner], ms since each began (0: the bud; Infinity: open) */
+function plantPair(x, y, len, prof, ts, spread, o) {
+  const up = -Math.PI / 2;
+  return [...unfurl(x, y, up, up - spread, len, 20, prof(len), 1, ts[0], { ...o, c: o.cl, turns: 1.6 }), ...unfurl(x, y, up, up + spread, len, 20, prof(len), 1, ts[1], { ...o, c: o.cr, turns: 2.6 })];
 }
 const soilRow = (w, h) => [{ x0: 0, x1: w, y: h * SOIL, a: 1 }];
-/** the stagger of a divide's parts, and a little difference in each part's spring, so no two parts move alike */
-const springs = (t, n) => Array.from({ length: n }, (_, i) => spring(t - i * PLANT.stagger, PLANT.period * (1 + 0.06 * ((i * 5) % 3))));
+/** each part's own time: the outer first, each next one gap ms later */
+const starts = (t, n, gap) => Array.from({ length: n }, (_, i) => t - i * gap);
+const OPEN = [Infinity, Infinity], BUD = [0, 0];
 const PLANT_FORMS = [
   { key: 'seed', form: 'a small dense body', text: 'Small and full: all its weight in little room. Seeds are laid; a seed is where growth begins and, by gather, where it ends.', still: 'Each seed fades in where it lies.', L: 3600,
     draw(g, w, h, t, T, ink, rm) {
@@ -1722,33 +1786,34 @@ const PLANT_FORMS = [
       else for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i * TAU) / 3 + 0.35 * Math.PI * easeIO(m), rho = br * 1.6 * (1 - easeIO(m)); src.push(body(ink, tip.x + Math.cos(a) * rho, tip.y - br * easeIO(m) + Math.sin(a) * rho, br / Math.sqrt(3), { c: ink.leafR, weight: ease((t - 200) / 300) })); }
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), ink: src });
     } },
-  { key: 'leaf', form: 'an unfurled stroke, widening', text: 'A bud on the stem divides along two curling paths: each leaf uncoils, its tip leading and the blade opening behind, overshoots a little and settles, the second a moment after the first. The bud\'s ink is the leaves\'.', still: 'The bud fades as the leaves fade in.', L: 4600,
+  { key: 'leaf', form: 'a rolled stroke that opens, widening', text: 'In the bud each leaf is rolled round its midrib, and the two are wrapped round each other. The outer leaf peels away from the stem first; its blade unrolls sideways, base first, and its tip uncurls last. Then the inner one.', still: 'The bud fades as the leaves fade in.', L: 4600,
     draw(g, w, h, t, T, ink, rm) {
-      const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.6), node = stem[24], lay = ease((t - 200) / 400), o = { cl: ink.leafL, cr: ink.leafR };
-      const leaves = rm ? [...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, [0, 0], 0.95, { ...o, a: lay * (1 - smooth(800, 1500, t)) }), ...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, [1, 1], 0.95, { ...o, a: smooth(800, 1500, t) })]
-        : plantPair(node.x, node.y, U * 0.3, LEAF_PROF, springs(t - 800, 2), 0.95, { ...o, a: lay });
+      const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.6), node = stem[24], lay = ease((t - 200) / 400), o = { cl: ink.leafL, cr: ink.leafR, dark: ink.ink };
+      const leaves = rm ? [...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, BUD, 0.95, { ...o, a: lay * (1 - smooth(800, 1500, t)) }), ...plantPair(node.x, node.y, U * 0.3, LEAF_PROF, OPEN, 0.95, { ...o, a: smooth(800, 1500, t) })]
+        : plantPair(node.x, node.y, U * 0.3, LEAF_PROF, starts(t - 800, 2, PLANT.inner), 0.95, { ...o, a: lay });
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), ink: [...stem, ...leaves] });
     } },
-  { key: 'petal', form: 'a leaf form, warm', text: 'The leaf\'s form, broad and round at its tip: it unfurls as a leaf does, then warms to the material\'s gold and gives its light.', still: 'The bud fades as the petals fade in; then they warm in place.', L: 5000,
+  { key: 'petal', form: 'a leaf form, warm', text: 'The leaf\'s form, narrow at its base and round at its tip: it opens as a leaf does, then warms to the material\'s gold and gives its light.', still: 'The bud fades as the petals fade in; then they warm in place.', L: 5000,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.5), tip = stem[stem.length - 1], lay = ease((t - 200) / 400), k = ease((t - 2600) / 800);
-      const c = mix(ink.leafR, ink.dot, k), o = { cl: c, cr: c, w: k }, len = U * 0.27;
-      const petals = rm ? [...plantPair(tip.x, tip.y, len, PETAL_PROF, [0, 0], 0.7, { ...o, a: lay * (1 - smooth(800, 1500, t)) }), ...plantPair(tip.x, tip.y, len, PETAL_PROF, [1, 1], 0.7, { ...o, a: smooth(800, 1500, t) })]
-        : plantPair(tip.x, tip.y, len, PETAL_PROF, springs(t - 800, 2), 0.7, { ...o, a: lay });
+      const c = mix(ink.leafR, ink.dot, k), o = { cl: c, cr: c, w: k, dark: ink.ink }, len = U * 0.27;
+      const petals = rm ? [...plantPair(tip.x, tip.y, len, PETAL_PROF, BUD, 0.7, { ...o, a: lay * (1 - smooth(800, 1500, t)) }), ...plantPair(tip.x, tip.y, len, PETAL_PROF, OPEN, 0.7, { ...o, a: smooth(800, 1500, t) })]
+        : plantPair(tip.x, tip.y, len, PETAL_PROF, starts(t - 800, 2, PLANT.inner), 0.7, { ...o, a: lay });
       paint(g, whole(w, h), ink, { rows: soilRow(w, h), under: [litLight(tip.x, tip.y - len * 0.5, len * 0.3, 0.8 * k)], ink: [...stem, ...petals] });
     } },
-  { key: 'flower', form: 'petals divided round a bud', text: 'The bud divides round itself into five petals, each unfurling in turn; they warm and give light, a bloom as they open. Wilting is grey, then dry; what is left gathers into a seed.', still: 'Cross-fades in place: bud to flower, warm, grey, the petals fading, the heart to a seed.', L: 9800,
+  { key: 'flower', form: 'petals divided round a bud', text: 'In the bud the five petals are rolled and twisted round each other. They untwist as they open, each a moment after the last, unrolling sideways, tips last; they warm and give light, a bloom as they open. Wilting is grey, then dry; what is left gathers into a seed.', still: 'Cross-fades in place: bud to flower, warm, grey, the petals fading, the heart to a seed.', L: 9800,
     draw(g, w, h, t, T, ink, rm) {
       const U = Math.min(w, h), stem = plantStem(w, h, U, ink, 0.46), tip = stem[stem.length - 1], cx = tip.x, cy = tip.y - U * 0.13;
       const lay = ease((t - 200) / 400), k = ease((t - 2800) / 800), grey = ease((t - 5200) / 600), dry = ease((t - 5800) / 1500), m = clamp((t - 7300) / 1600);
       const c = mix(mix(ink.leafR, ink.dot, k), ink.lost, grey), len = U * 0.22, src = [...stem];
       // the neck: a short stroke from the stem's tip to the flower
       src.push(...midrib(tip.x, tip.y, -Math.PI / 2, U * 0.13, 12, STEM_PROF(U * 0.016), () => 0, { c: ink.leafL }));
-      const u = rm ? Array(5).fill(smooth(800, 1500, t)) : springs(t - 800, 5);
+      const ts = starts(t - 800, 5, PLANT.stagger), f = smooth(800, 1500, t);
       for (let i = 0; i < 5; i++) {
-        const a = -Math.PI / 2 + (i * TAU) / 5, r0 = U * 0.035, part = (uu, wt) => unfurl(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, a, len, 12, PETAL_PROF(len), 1, uu, { c, w: k * (1 - grey), a: wt });
-        if (rm) src.push(...part(0, lay * (1 - u[i]) * (1 - dry)), ...part(1, u[i] * (1 - dry)));
-        else src.push(...part(u[i], lay * (1 - dry)));
+        // twisted in the bud (each petal turned 0.9 rad round the heart, as contorted petals are), untwisting as it opens
+        const a = -Math.PI / 2 + (i * TAU) / 5, r0 = U * 0.035, part = (tt, wt) => unfurl(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, a + 0.9, a, len, 14, PETAL_PROF(len), 1, tt, { c, dark: ink.ink, w: k * (1 - grey), a: wt });
+        if (rm) src.push(...part(0, lay * (1 - f) * (1 - dry)), ...part(Infinity, f * (1 - dry)));
+        else src.push(...part(ts[i], lay * (1 - dry)));
       }
       // the heart: three small bodies of the bud that stay; going to seed, they gather into one
       const hr = U * 0.022, hc = mix(ink.leafL, ink.ink, 0.5);
@@ -1831,10 +1896,13 @@ for (const cv of document.querySelectorAll('[data-demo^="mat:"]')) addDemo(cv, M
     addDemo(cn, { L: 10000, noRest: true, mat: key, theme: 'night', draw: heroScene });
   }
 }
-function tile(parent, title, text, on, spec, label) {
+/** the first sentence of a text: what a tile or card shows; the rest goes under More */
+const firstOf = (t) => (t.match(/^.*?[.!?](?=\s|$)/) || [t])[0];
+const restOf = (t) => t.slice(firstOf(t).length).trim();
+function tile(parent, title, text, more, spec, label) {
   const f = document.createElement('figure');
   f.className = 'tile' + (spec.wide ? ' wide wide-row' : '');
-  f.innerHTML = `<canvas role="img" aria-label="${label}"></canvas><h3>${title}</h3><p>${text}</p>${on ? `<p class="on">${on}</p>` : ''}`;
+  f.innerHTML = `<canvas role="img" aria-label="${label}"></canvas><h3>${title}</h3><p>${text}</p>${more ? `<details class="more"><summary>More</summary><p>${more}</p></details>` : ''}`;
   parent.append(f);
   addDemo(f.querySelector('canvas'), spec);
 }
@@ -1845,7 +1913,7 @@ function tile(parent, title, text, on, spec, label) {
     if (v.key === 'receive') continue; // drawn with send, as one tile: every send is answered by a receive
     const title = v.key === 'send' ? 'send · receive' : v.key;
     const text = v.key === 'send' ? `<b>send:</b> ${VERBS.find((x) => x.key === 'send').mean} <b>receive:</b> ${VERBS.find((x) => x.key === 'receive').mean}` : v.mean;
-    tile(box, title, text, `Still: ${v.still}`, v, `The verb ${title}`);
+    tile(box, title, firstOf(v.mean), `${v.key === 'send' ? text : restOf(v.mean)} <span class="on">Still: ${v.still}</span>`, v, `The verb ${title}`);
     done.add(v.key);
   }
   const cell = (s) => s === 'yes' || s.startsWith('yes') ? `<td class="y">${s === 'yes' ? '✓' : '✓ ' + s.slice(3).replace(/^[ (:;]+|\)$/g, '')}</td>` : `<td class="no">${s.replace(/^no: /, '— ')}</td>`;
@@ -1854,7 +1922,7 @@ function tile(parent, title, text, on, spec, label) {
 }
 {
   const box = document.getElementById('stateTiles');
-  for (const s of STATES) tile(box, s.key, s.look, s.verbs, s, `The state ${s.key}`);
+  for (const s of STATES) tile(box, s.key, s.doing, `${s.look} <span class="on">${s.verbs}</span>`, s, `The state ${s.key}`);
   document.getElementById('stateTable').innerHTML = '<thead><tr><th>State</th><th>The app is doing</th><th>Drawn as</th><th>Verbs</th><th>A screen reader hears</th></tr></thead><tbody>'
     + STATES.map((s) => `<tr><td><b>${s.key}</b></td><td>${s.doing}</td><td>${s.look}</td><td>${s.verbs}</td><td>${s.says}</td></tr>`).join('') + '</tbody>';
 }
@@ -1887,14 +1955,14 @@ for (const id of ['stripC', 'stripG']) {
 }
 {
   const box = document.getElementById('plantTiles');
-  for (const p of PLANT_FORMS) tile(box, p.key, `<b>${p.form}.</b> ${p.text}`, `Still: ${p.still}`, p, `The plant form ${p.key}: ${p.form}`);
+  for (const p of PLANT_FORMS) tile(box, p.key, `${p.form[0].toUpperCase()}${p.form.slice(1)}.`, `${p.text} <span class="on">Still: ${p.still}</span>`, p, `The plant form ${p.key}: ${p.form}`);
 }
 {
   const box = document.getElementById('markCards');
   for (const b of MARK_BEHAVIOURS) {
     const el = document.createElement('article');
     el.className = 'card';
-    el.innerHTML = `<span class="label">${b.state}</span><h3>${b.key}</h3><div class="pair"><canvas role="img" aria-label="The mark: ${b.key}, by day"></canvas><canvas role="img" aria-label="The mark: ${b.key}, by night"></canvas></div><div class="hdr"><canvas class="hd" role="img" aria-label="At header size, by day"></canvas><canvas class="hd" role="img" aria-label="At header size, by night"></canvas><span class="small muted">At 30 × 22: ${b.header}.</span></div><p>${b.text}</p><p class="small muted">Still: ${b.still}</p>`;
+    el.innerHTML = `<span class="label">${b.state}</span><h3>${b.key}</h3><div class="pair"><canvas role="img" aria-label="The mark: ${b.key}, by day"></canvas><canvas role="img" aria-label="The mark: ${b.key}, by night"></canvas></div><div class="hdr"><canvas class="hd" role="img" aria-label="At header size, by day"></canvas><canvas class="hd" role="img" aria-label="At header size, by night"></canvas><span class="small muted">At 30 × 22: ${b.header.split(/[:,]/)[0]}</span></div><p>${firstOf(b.text)}</p><details class="more"><summary>More</summary><p>${restOf(b.text)}</p><p class="small muted">Still: ${b.still}</p><p class="small muted">At 30 × 22: ${b.header}.</p></details>`;
     box.append(el);
     const [cd, cn, hd, hn] = el.querySelectorAll('canvas');
     addDemo(cd, { ...b, theme: 'day' });
@@ -2334,6 +2402,23 @@ function landFrame(now) {
   document.getElementById('landNow').textContent = `${st.day ? 'Day' : 'Night'}: ${body_}; breathing ${page.reduced ? 'held at its middle' : Math.sin((TAU * land.t) / LAND.breath) > 0 ? 'in' : 'out'}.`;
   document.getElementById('landCost').textContent = `This scene draws in ${mean.toFixed(1)} ms a frame on this device (the mean of the last ${land.ms.length}).`;
   cv.setAttribute('aria-label', `The landscape. ${document.getElementById('landNow').textContent}`);
+}
+
+// ================================================================ the contents menu: opens as a modal popover; a choice or Escape closes it
+{
+  const btn = document.getElementById('tocBtn'), dlg = document.getElementById('toc');
+  btn.addEventListener('click', () => { if (dlg.open) dlg.close(); else { dlg.showModal(); btn.setAttribute('aria-expanded', 'true'); } });
+  dlg.addEventListener('close', () => btn.setAttribute('aria-expanded', 'false'));
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // the backdrop
+  for (const a of dlg.querySelectorAll('a')) a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1), h = document.getElementById(id);
+    dlg.close();
+    history.replaceState(null, '', '#' + id);
+    h.setAttribute('tabindex', '-1');
+    h.scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth' });
+    h.focus({ preventScroll: true });
+  });
 }
 
 // ================================================================ the one loop
