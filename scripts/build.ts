@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { CLOUD, markSvg } from '../src/mark.ts';
 import { guideData } from './guide-data.ts';
+import { setInk } from './ink-pages.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (f: string): string => join(ROOT, 'src', f);
@@ -162,7 +163,8 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
 }
 
 async function once(): Promise<void> {
-  const { ms, bytes } = await buildAll();
+  const [{ ms, bytes }, inked] = await Promise.all([buildAll(), setInk()]);
+  if (inked.length) process.stdout.write(`set the ink core into ${inked.join(', ')}\n`);
   process.stdout.write(
     `built dist/bell-and-silence.html and dist/site/index.html: ${(bytes / 1024).toFixed(0)} KB in ${ms.toFixed(0)} ms\n`,
   );

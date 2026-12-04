@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Ink Core</title>
+<meta name="description" content="The design of src/ink: one core, in TypeScript, that draws ink and light for the app and for every design page, so a drop, a plant and a person can become one another.">
+<style>
+:root {
+  --bg: #fbf9f4; --surface: #f3eee4; --sunk: #ebe4d6; --ink: #2b3527; --muted: #6d7364; --line: #e2dbcc;
+  --accent: #b88a35; --select: #1f6d92;
+  --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+    --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+  --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--f-body); overflow-x: clip; }
+main { max-width: 64rem; margin: 0 auto; padding: 40px 16px 120px; }
+h1 { font-weight: 300; font-size: 34px; letter-spacing: 0.03em; margin: 0 0 6px; }
+h2 { font-weight: 400; font-size: 23px; letter-spacing: 0.01em; margin: 72px 0 10px; scroll-margin-top: 20px; }
+h2 .n { color: var(--accent); font-weight: 300; margin-right: 10px; }
+h3 { font-weight: 500; font-size: 17px; margin: 32px 0 6px; }
+p, li { max-width: 44rem; }
+a { color: var(--select); }
+.lead { color: var(--muted); font-family: var(--f-accent); font-style: italic; font-size: 19px; margin: 0 0 8px; max-width: 40rem; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+code, pre { font-family: var(--f-mono); font-size: 13px; }
+code { background: var(--surface); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--sunk); padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.55; max-width: 100%; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+.check li { margin-bottom: 8px; }
+.proposal { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>The ink core</h1>
+    <p class="lead">One core in src/ink that draws ink and light, for the app and for every design page, so that a drop, a plant and a person are made of the same stuff and can become one another.</p>
+    <p class="small muted">A design, 2026-12-04, reviewed by orin and built on the same day (<a href="#built">section 9</a>), from the <a href="assessment.html">assessment</a>'s first risk (three renderers, none in the app, none able to hand a thing to another). It builds what <a href="ink-and-light.html">ink and light</a> already says; it adds no kind, no verb and no form. Proofs: the <a href="guide.html#continuum">continuum</a> on the root, and <a href="../explorers/ten-breaths.html">Ten breaths, one ensō</a>.</p>
+  </header>
+
+  <!-- ======================================================== 1 -->
+  <h2 id="what"><span class="n">1</span>What it is</h2>
+  <p>A small library, in TypeScript, with its pure parts tested. It is built by the app's build, and the same bundle is set into each single-file design page that uses it, so a page stays one file and still draws with the one core. Its kernel: drops; the field; things placed on their wholes; lights, all falling on nearer ink; movers, each a function from time to 0..1; the six primitives; and page elements that sit on things. Everything else is defined from these.</p>
+  <ul class="check">
+    <li><b>Every ink thing is drops.</b> A drop is ink with a place, a mass, a weight, a warmth and a grey. A stroke is drops along a path, sized by its profile. A given outline is drops whose places are data. The renderer sums each thing's drops into its field and draws where the field passes one (<a href="ink-and-light.html#drops">ink and light</a>).</li>
+    <li><b>The hand-over holds by construction.</b> Because every thing is drops, any thing's drops can move to another thing's places, and divide or join to match; mass is conserved by the primitives that do it, so what a thing becomes weighs what it weighed. There is no hand-over function: it is the renderer rule, and the verbs (settle, divide, gather) do the work.</li>
+    <li><b>Things sit on wholes.</b> A thing is placed at a place on its whole (the scene is the root whole), its drops are in its own frame, and it goes wherever its whole goes. Drops run together only within a thing and the parts grown from it.</li>
+    <li><b>One space.</b> Depth is any number, nearer larger, and belongs to a thing, never to a drop. Nearer passes in front; depth only orders and fades. The camera's one move is a zoom toward a thing. The page holds the scene; the scene lends places; a page element sits at a place and moves in the same frame as the drawing.</li>
+    <li><b>Every light falls on nearer ink.</b> The side toward a light is lighter, the side away darker, edges stay dark; thin ink glows by its thickness when a light is behind it, and nothing behind is seen through it. Nearer ink takes light from what is behind it, as a soft shadow. All of it is less light, never shade, and all of it changes smoothly with each light's place. Shade stays light with a negative sign, meaning unreachable.</li>
+    <li><b>Presses are buttons; text is text.</b> A page element sits on a thing by one call. A button sitting on a thing is its press and its text is its name: tested against what is drawn, answered in the thing's own ink (it lifts, brightens and glows), never by an outline, and named only above 11 px times the text setting.</li>
+    <li><b>Detail follows size.</b> The size rule reads each kind's list, which the ladder orders; under a cost budget the far rungs give way first and an indicator's steps last. Whether a thing is an indicator is said to the budget per thing, not per step.</li>
+    <li><b>Honest cost, and a lost context comes back.</b> A bench, kept off the scene's face, times frames until the GPU has finished them. A lost WebGL context is rebuilt from what the core keeps.</li>
+    <li><b>Time, the number, Day or Night, reduced motion and the text setting are inputs.</b> The scene takes its clock and its number (two joined devices share both); the rest the page sets, and every frame carries them. The core never reads a media query.</li>
+  </ul>
+  <p class="small muted">Not in it yet: the breath's air as a mover of strokes, a skinned mesh, and drawing a thing as its outline (its own triangles). Section 4 says what each study needs from these, and fixes now what the inking pass takes in, so the outline path adds no API.</p>
+
+  <!-- ======================================================== 2 -->
+  <h2 id="modules"><span class="n">2</span>The module map</h2>
+  <p>Pure modules first (no DOM, no GPU; each one tested), then the two that touch the browser.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Module</th><th>Holds</th><th>Uses</th></tr></thead>
+    <tbody>
+      <tr><td><code>number.ts</code></td><td>One number per thing, a stream per part: <code>rng(number, stream)</code> (the app's own, from <code>src/engine/math.ts</code>, so there is one) and <code>noise(number, channel, t, period)</code></td><td>engine/math</td></tr>
+      <tr><td><code>time.ts</code></td><td>Timing: <code>ease</code> (cubic out), <code>easeIO</code> (cubic in and out), <code>spring</code> (a step answer; it overshoots only on a picture, never on an indicator)</td><td>—</td></tr>
+      <tr><td><code>movers.ts</code></td><td>A mover is a function from time to 0..1. <code>cycle(periodMs)</code>, a reading of the clock; <code>breath(pace)</code>, whose <code>expansion</code> and <code>phase</code> are movers (and <code>count</code> a reading); <code>bell(strikes)</code>, the latest strike's envelope; <code>span(from, to)</code>, a step of the app's state as 0..1</td><td>time</td></tr>
+      <tr><td><code>material.ts</code></td><td>The four materials of ink and light as values, each with Day and Night; colours of a drop from its warmth and grey, measured against its thing's material</td><td>—</td></tr>
+      <tr><td><code>drops.ts</code></td><td>The drop; <code>stroke(path, profile)</code>; <code>given(places)</code>, a given outline as drops; <code>spaced(paths, n)</code>, places spaced along paths; mass and its total</td><td>—</td></tr>
+      <tr><td><code>field.ts</code></td><td>The field, on the CPU: a drop's share at a point, the sum, the threshold and its soft edge, thickness. The shader runs the same sums</td><td>drops</td></tr>
+      <tr><td><code>primitives.ts</code></td><td>The six primitives over drops: <code>change</code> a property (weight, warmth, grey); <code>move</code> drops to places; <code>split</code> and <code>join</code> mass (conserved); <code>emit</code>, the light a warm drop gives (a light thing's radius and strength); <code>oscillate</code>; <code>lock</code> two phases. Each takes the frame, so each has its still form</td><td>drops, time</td></tr>
+      <tr><td><code>verbs.ts</code></td><td>The verbs, one line each over the primitives, in one table: lay, confirm, warm, bloom, gather, divide, settle, turn, lean, swell, grey, soak, and the rest as they are needed</td><td>primitives</td></tr>
+      <tr><td><code>space.ts</code></td><td>Depth (any number, nearer larger), its cues (far ink fades toward the horizon and softens), the zoom toward a thing, and projecting a place to the page</td><td>—</td></tr>
+      <tr><td><code>places.ts</code></td><td>A place measured on a thing: on a drop by angle and share of its radius; on a stroke by how far along and how far across; on a given outline by its box, or by a triangle and three weights (a body's skin). A thing's frame on its whole's</td><td>drops, space</td></tr>
+      <tr><td><code>hit.ts</code></td><td>What is under a point: tested against the drawn field (the same threshold the shader draws) and against triangles; nearer first; a few pixels' tolerance to the nearest edge</td><td>field, places</td></tr>
+      <tr><td><code>light.ts</code></td><td>How a light falls on nearer ink, as pure functions mirrored in the shader: the side toward it, the side away, the dark edge, light through by thickness, the soft shadow; continuous in the light's place</td><td>—</td></tr>
+      <tr><td><code>size.ts</code></td><td>The size rule: a kind's list of steps, each shown from an on-screen size with a margin and a fade; the ladder's rungs; the budget's order (far rungs first, an indicator's last)</td><td>—</td></tr>
+      <tr><td><code>name.ts</code></td><td>The one name rule: a name's size to fit its thing, the readable floor (11 px × the text setting), whether the thing is named and is a button</td><td>size</td></tr>
+      <tr><td><code>gl.ts</code></td><td>The renderer (WebGL2): each thing's field summed on the GPU into the ink buffer, then inked and lit in one pass, far to near; the context lost and rebuilt. A plain Canvas fallback draws the same field on the CPU</td><td>field, light, space, material</td></tr>
+      <tr><td><code>scene.ts</code></td><td>A scene on a canvas: its things and their wholes, its clock and number, its camera; one frame loop that draws only when something moves, then sets every page element sitting on a thing; the press path</td><td>all of the above</td></tr>
+      <tr><td><code>bench.ts</code></td><td>For development only: <code>bench(scene, size)</code>, frames timed until the GPU has finished</td><td>scene</td></tr>
+      <tr><td><code>index.ts</code></td><td>The one face: what a page or the app imports, and what the page bundle exposes as <code>Ink</code></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ======================================================== 3 -->
+  <h2 id="api"><span class="n">3</span>The API, in plain words</h2>
+  <pre><code>import * as Ink from 'src/ink/index.ts';      // a design page has the same as a global, Ink
+
+const s = Ink.scene(canvas, { clock: () =&gt; performance.now(), number: 4127 });
+s.set({ material: Ink.materials.gilded, night, still, text });   // inputs; every frame carries them
+const breath = Ink.breath({ inMs: 4000, outMs: 6000 });          // breath.expansion and breath.phase are movers
+
+const drop = s.add({                     // a thing: placed on its whole (here the scene), its drops in its own frame
+  at: { box: [0.5, 0.5] }, depth: 1,
+  drops: (f) =&gt; [Ink.drop(0, 0, mass * (1 + 0.1 * breath.expansion(f.t)))],
+});
+s.add({ at: { box: [0.2, 0.1] }, depth: 3, light: { radius: 2, strength: 1 } });   // a light, in front: it falls on the drop
+s.sit(startAgain, drop, { drop: 0, angle: 0, share: 0 });   // the page's own &lt;button&gt;: the drop's press, its text the name
+s.zoom(drop, k);                        // the camera's one move, toward a thing, by a mover's value
+await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</code></pre>
+
+  <h3>Drops, strokes and given outlines</h3>
+  <p><code>drop(x, y, mass, { weight, warmth, grey })</code> is one drop, in its thing's frame: a mass of <i>q</i> is √<i>q</i> across as a radius; weight is how solid (faint while expected); warmth from the material's ink to its gold, and the light it gives; grey toward the muted colour. A drop has no colour and no depth of its own: its colours are its thing's material, read through its warmth and grey, and its depth is its thing's.</p>
+  <p><code>stroke(path, profile)</code> lays drops along a path, each as wide as the profile says at that point, close enough to run together, so the row fills its profile. <code>given(places)</code> is a given outline: drops at places the data gives (a hill's ridge, a body's skin). Both return drops, so everything after (summing, light, hit testing, every verb) is one path. <code>spaced(paths, n)</code> gives n places spaced evenly along paths, for either.</p>
+
+  <h3>Things, wholes and places</h3>
+  <p><code>s.add({ whole, at, depth, grown, material, drops })</code> adds a thing and gives it back; that one value is the thing from then on (<code>s.hit</code> returns it too). <code>whole</code> is another thing, or the scene when left out; <code>at</code> is a place on that whole, where the thing's own frame starts; it goes wherever its whole goes. <code>grown</code> says it grew from its whole: then it takes its whole's depth and runs into it; otherwise its depth is its own and its drops run together with nothing else (a given outline is never grown). <code>material</code> is a value (one of <code>Ink.materials</code>, or a record of the same shape), so a leaf can be green; when left out, the scene's. A light is a thing too: <code>s.add({ at, depth, light: { radius, strength, sign } })</code>.</p>
+  <p>A place is measured on a thing, in the thing's own frame: <code>{ drop, angle, share }</code>, <code>{ along, across }</code>, <code>{ box: [u, v] }</code> or <code>{ tri, weights }</code>. <code>s.where(thing, place)</code> gives where it is this frame on the page, with its depth and its size on screen. <code>s.hit(x, y)</code> gives the nearest thing whose drawn ink is under the point.</p>
+
+  <h3>The primitives and the verbs</h3>
+  <p>The six primitives of ink and light, as small pure functions over drops: <code>change(drops, { weight, warmth, grey }, k)</code>; <code>move(drops, places, k, f)</code>, each drop from where it is to its place, a little after the one before, only when the counts match; <code>split(drop, n)</code> and <code>join(drops)</code>, which keep the mass; <code>emit(drop, rising)</code>, the light a warm drop gives, as a light thing's radius and strength (the page adds that light at the drop); <code>oscillate(k, share)</code>; <code>lock(a, b, k)</code>, two phases (shares of a turn) drawn together. Each takes the frame, so each has its still form (with reduced motion <code>move</code> fades the drops out where they were and in where they go). The verbs are one line each over these, in one table (<code>verbs.ts</code>): settle is move onto another thing's places; divide is split then move; gather is move then join; swell is oscillate on mass and on the places about a point; turn takes a share of a whole turn; warm is change on warmth; and so on. A change of form, a person into a plant, is the sentence the language already has: divide, settle, gather; <i>k</i> is always a mover's value, from 0 to 1.</p>
+
+  <h3>Movers</h3>
+  <p>A mover is a function from a time to a number from 0 to 1. <code>cycle(periodMs)</code> reads the scene's clock as a phase. <code>breath({ inMs, outMs, holdMs })</code> has two movers, <code>expansion</code> (0 empty to 1 full, the same as the app's <code>Signals.breath.expansion</code>, so the app's guided breath can stand in) and <code>phase</code> (0 to 1 through one breath), and a reading, <code>count</code>, of breaths so far. <code>bell(strikes, lengthMs)</code> is the latest strike's envelope. <code>span(from, to)</code> turns a step of the app's state into 0..1 between two times. The scene's clock is its own input, so two joined devices draw from one shared clock and one shared number, and a check holds time still by giving a clock that does not move.</p>
+
+  <h3>One space</h3>
+  <p>Depth is a number on a thing, any real number, nearer larger; a grown part takes its whole's. Things are drawn far to near, each field alone. Far ink fades toward the horizon colour and softens a little. <code>s.zoom(thing, k)</code> is the camera's one move: toward a thing, as a mover goes from 0 to 1, so nearer things grow more than far ones; its still form is a cut: the view stays at its start until halfway, then stands at its end. The page holds the scene and is never zoomed.</p>
+
+  <h3>Light</h3>
+  <p>Every light falls on nearer ink, within its radius and fading to nothing at it. Ink is lit by its own field's slope: the side toward a light lighter, the side away darker, the rim dark. When a light is farther than the ink (behind it), thin ink glows by its thickness, tinted by that light, and what lies behind never shows through. Nearer ink takes light from what is behind it: a soft shadow, always darker than the lit ink. The dark side, the dark rim and the shadow are all less light; none of them is shade. Every answer changes smoothly with each light's place: there is no switch between lit from the front and lit from behind. A light also shows where it is, edgeless, added by Night and laid over by Day. Shade is a light with a negative sign and means one thing, unreachable. Cost is real: each light is a loop in the inking pass, so lights are under the size rule's budget like any detail, and a part (the natural world) may narrow a scene to one sun or moon.</p>
+
+  <h3>Page elements on things</h3>
+  <p><code>s.sit(element, thing, place)</code> is the one way to set a page element on ink. If the element is a button, it is the thing's press, and its text is the thing's name: shrunk to fit the thing, down to 11 px times the text setting; below that the name fades out and the button leaves the tab order. Any other element is fitted by the same rule and fades out below the same floor; only a button leaves the tab order. The floor is a step of the size rule and crosses with the size rule's margin. Either moves only as its place does, in the same frame as the drawing, and takes none of depth's cues. A pointer on the canvas is tested against the drawn ink, nearer first, with a few pixels' tolerance, and what it finds is focused and pressed through its button; the button itself takes no pointer, so keyboard, screen reader and pointer reach one handler. Focus and press ease toward their states and the thing answers in its own ink: it lifts a little toward you, brightens, and glows in its own hue just past its edge; with reduced motion it only brightens.</p>
+
+  <h3>The size rule and the ladder</h3>
+  <p><code>Ink.detail(list, sizePx, { budget })</code> takes a kind's list of steps (each shown from an on-screen size, with its rung and its cost) and says how much of each to show, fading over a small margin so nothing flickers. Under a budget, steps go by rung, farthest first; the steps of a thing that is an indicator go last. The name rule is one use of it.</p>
+
+  <h3>The frame and a lost context</h3>
+  <p>One loop for every scene on the page: a scene draws only while it is on screen and something moves (its clock, an easing state, a resize). Each frame carries the time, the size, Day or Night, reduced motion and the text setting, and every function that needs one of them takes the frame. A lost context is allowed back; the core rebuilds its programs and buffers from what it keeps, and if the browser never restores it, it starts a new context. <code>Ink.bench(scene, size)</code>, for development, times frames as issued and again waiting each time until the GPU has finished (a one-pixel read), less the read's own cost.</p>
+
+  <!-- ======================================================== 4 -->
+  <h2 id="three"><span class="n">4</span>Today's three renderers, on the core</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Renderer</th><th>Maps onto</th><th>Gives up</th><th>Gains</th></tr></thead>
+    <tbody>
+      <tr><td><b>The Canvas field</b> (six pages)</td><td>Drops, strokes and the field are the core's, one to one; <code>paint</code>'s under and over lights are lights at depths; its bands are the core's things at depths</td><td>Per-cell control of the CPU grid; the guide's other tiles keep their own copy until each is ported</td><td>The GPU sums the field (the CPU grid was the cost); lights fall on ink, with thickness; places, hits, names and buttons</td></tr>
+      <tr><td><b>The vegetation study</b> (WebGL2 strokes)</td><td>A stroke along a path with a profile; a light behind, light through tissue; its per-thing transform (<code>uXf</code>) is a thing's frame on its whole and the zoom; places, hit tests, page elements on things, the name rule, focus in ink, the bench and context loss are the core's</td><td>Strokes kept as triangles and bent by the air in the vertex shader, until the core draws a thing as its outline; its shader looks (bark, petal tissue, veins) must become a thing's material and the inking pass's inputs</td><td>The hand-over: a plant can divide into drops and settle elsewhere; nearer-larger depth with the others; one light model for all three</td></tr>
+      <tr><td><b>The Human Form Explorer</b> (skinned mesh)</td><td>The body is a given outline: places on its skin are <code>{ tri, weights }</code>; its drops are given at those places, so a divide starts at the wrist; lights falling on it, the dark side darker than the lit skin, thin parts glowing</td><td>Nothing yet: its mesh, offscreen buffers, styles and id buffer stay its own until the core gains the outline path and a mesh</td><td>The continuum: the body as drops and back; one depth order and one name rule with plants and drops</td></tr>
+    </tbody>
+  </table></div>
+  <h3>One inking pass, two ways to fill it</h3>
+  <p>Ink and light says whether a given outline is drawn as a field or as its outline is the renderer's choice. Both must feed one inking pass, so what that pass takes in is fixed now. Per pixel, for one thing at one depth, the <b>ink buffer</b> holds: <i>F</i>, a value that passes 1 at the ink's edge and grows inward; the colour, weight, warmth and thickness, each weighted by <i>F</i>. The field fills it by summing drops (<i>F</i> is the field; thickness is the field). The outline path, not built this round, would fill it by drawing the thing's own triangles with each pixel's distance from its edge mapped so that 1 is the edge, and thickness from the data (a leaf's tissue, a body's depth). Light, the dark edge, light through, the shadow and focus read only the ink buffer, so neither path adds API, with one exception found while building: a mesh has its own surface direction, which the field takes from its slope, so the outline path adds that one optional input (section 10).</p>
+
+  <!-- ======================================================== 5 -->
+  <h2 id="pages"><span class="n">5</span>Single-file pages</h2>
+  <p>Each design page stays one file that opens from disk. A page that uses the core carries a script element with a known id, <code>&lt;script id="ink-core"&gt;</code>, before its own script. <code>npm run build</code> bundles <code>src/ink/index.ts</code> once (esbuild, one script that sets the global <code>Ink</code>) and writes it into that element in every page under <code>docs/</code> that has one, only when it differs. A test fails if any such page carries a core other than the one <code>src/ink</code> makes, so a page can never drift from the code. The page's own script uses <code>Ink</code> and nothing else of the core.</p>
+  <p class="small muted">Why not a template beside each page: the pages are edited and opened by hand, and two files per page would be a second copy to keep. The core block is generated and says so; nothing else in the page is.</p>
+
+  <!-- ======================================================== 6 -->
+  <h2 id="checks"><span class="n">6</span>Checks and cost</h2>
+  <ul class="check">
+    <li><b>Unit tests</b> for the pure modules: the field and its threshold, places on each kind of thing and on wholes, hit tests, the primitives (mass conserved by split and join, move only with matching counts, every still form), the verbs table, the name rule's fit, floor and margin, the size rule and the budget's order, light (the side away darker than the lit side, continuous in the light's place), depth and the zoom, the movers (each 0..1).</li>
+    <li><b>The check</b> (<code>npm run check</code>) runs types, lint, tests and the build, times itself, and says when it is over its two minutes.</li>
+    <li><b>The bench</b> for each proof: phone (390 × 844 at 3×) and desktop (1280 × 800 at 2×), headless Chrome, the CPU slowed four times, frames timed until the GPU had finished.</li>
+  </ul>
+
+  <!-- ======================================================== 7 -->
+  <h2 id="language"><span class="n">7</span>Language check</h2>
+  <ul class="check">
+    <li><b>Words.</b> None added to the language. Every name in the API is a word ink and light already has: drop, stroke, given (outline), profile, mass, weight, warmth, grey, thing, whole, part, place, depth, scene, page, zoom, light, shade (its sign only), material, Day, Night, still form, name, button, indicator, number, stream, the movers (clock, breath, bell), the verbs, the size rule, the ladder and rung (design words). <code>band</code> is not used. Code words that are not the language's: <code>sit</code> (from “text and buttons may sit on ink”), <code>where</code>, <code>hit</code>, <code>spaced</code>, <code>cycle</code>, <code>span</code>, <code>bench</code>, and the primitives' names (<code>change</code>, <code>move</code>, <code>split</code>, <code>join</code>, <code>emit</code>, <code>oscillate</code>, <code>lock</code>), which name the six primitives the verb table already has.</li>
+    <li><b>Kinds.</b> Unchanged: ink (drop, stroke, given outline, all given as drops) and light (shade its sign). A thing is one record whatever its form, so every form can be a whole, a part, hold a place, have an element sit on it, settle into another, and be zoomed toward; a light is a thing too, and every light falls on ink.</li>
+    <li><b>Kernel.</b> Drops; the field; things on wholes; lights; movers (time to 0..1); six primitives; elements sitting on things. The hand-over is not a function: it holds because every thing is drops. Running together is one rule (a thing and the parts grown from it share a field).</li>
+    <li><b>Second paths closed.</b> The field (six copies), places (three shapes), the size rule (three), rng (eight pages), depth's direction (two), focus in ink (two), the bench (three), and the verbs' formulas (one table instead of one copy per page) each become one module. Depth is on the thing only; reduced motion reaches every function through the frame only.</li>
+    <li><b>Second paths opened, for now.</b> The two studies keep their renderers until the outline path exists; the guide's other tiles keep the Canvas copy until ported. Each says so where it is.</li>
+    <li><b>Changes to ink and light.</b> Medium 5 said “shade is always darker than what is lit”, which gave shade (light's negative sign, meaning unreachable) a second job. Reworded: the side turned away from a light is always darker than what is lit; and added, as its consequence: nearer ink takes light from what is behind it, a soft shadow, which is less light and not shade.</li>
+    <li><b>Holes.</b> The breath's air as a mover of strokes; a drag on ink; a skinned mesh as a thing; a place on a drop by its stream rather than its index (a drop's index can change while drops divide or join).</li>
+  </ul>
+  <h3>Where this challenges the request</h3>
+  <ul class="check">
+    <li><b>“Depth planes”.</b> Ink and light settled “depth is a number; planes are cut”. The core keeps that: depth is a number on a thing, nearer larger, any real number (so the sun can set behind the farthest hill); there is no plane in the API.</li>
+    <li><b>“Key light”, and one light.</b> Medium 5 says every light falls on nearer ink, so the core has no second kind of light: every light falls, and the natural world may narrow a scene to one sun or moon. “Key light” stays the explorer's word.</li>
+    <li><b>“Address” for <code>{ tri, b }</code>.</b> Address is the stream's word (No. 4127 › stem › leaf 3). A triangle and three weights is a place, so the core calls it one.</li>
+    <li><b>The hand-over as a function.</b> The request named it as something to build; it is a property of the core, and the work is done by the verbs over drops.</li>
+  </ul>
+
+  <!-- ======================================================== 8 -->
+  <h2 id="orin"><span class="n">8</span>orin's review</h2>
+  <p>Before building, 2026-12-04. Verdict: <b>accreting</b>: a real core (everything drops, one field, places on things, one inking pass, the page as the root) with four kinds or forms added beside it. Twelve required changes, all applied above.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>orin required</th><th>Applied</th></tr></thead>
+    <tbody>
+      <tr><td>Light in two kinds (the scene's one light, and lights that fall on nothing); a natural-world rule in the base layer</td><td>Every light is a thing and falls on nearer ink, within its radius; lights are under the budget; the natural world may narrow to one sun or moon</td></tr>
+      <tr><td>Things have no whole; drops in canvas pixels</td><td><code>whole</code>, <code>at</code> and <code>grown</code> on every thing; drops in its own frame; the scene the root</td></tr>
+      <tr><td>Three forms for one rule (<code>button</code>, <code>name</code>, <code>pin</code>); pin already means a held contact</td><td>One call, <code>s.sit(element, thing, place)</code>; a button is the press and its text the name</td></tr>
+      <tr><td><code>settle</code> with three jobs; <code>handover</code> a second word; verbs left as per-page formulas</td><td><code>handover.ts</code> deleted; <code>move</code> only with matching counts; <code>split</code> and <code>join</code>; the six primitives and the verbs as one table in the core</td></tr>
+      <tr><td>Movers of four shapes; no clock or number on the scene</td><td>A mover is time to 0..1; breath's are named movers; the scene takes its clock and number</td></tr>
+      <tr><td>Cast shadow a new form, and shade with a third job</td><td>The dark side and the shadow are less light; shade only negative light; Medium 5 reworded, the shadow added as its consequence</td></tr>
+      <tr><td>Per-drop colour and a colour function</td><td>A thing's material, as a value; warmth and grey relative to it</td></tr>
+      <tr><td>Depth on drops and on things</td><td>On things only, any real number</td></tr>
+      <tr><td><code>zoom(level, at)</code> a general camera</td><td><code>s.zoom(thing, k)</code></td></tr>
+      <tr><td><code>outline</code> with two jobs</td><td><code>given(places)</code></td></tr>
+      <tr><td>Indicator set per step in the lists</td><td>On the thing; implied by a button sitting on it</td></tr>
+      <tr><td>Reduced motion an input in two places</td><td>Only through the frame</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Suggestions taken: the bench off the scene's face (<code>Ink.bench</code>); <code>along</code> as a function renamed <code>spaced</code>; a spring never overshoots on an indicator; the inking pass's inputs fixed now (section 4). Left as a hole: places on a drop by stream rather than index. Not taken: moving rng into src/ink; the app's one rng stays where it is and the core imports it, so there is still one.</p>
+
+  <h3 id="premerge">The pre-merge review</h3>
+  <p>After building, 2026-12-04, orin read the code against this design. Verdict: the architecture <b>drifting</b> and the language <b>accreting</b>: the build had grown second forms the design had not. Nine required changes, all applied.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>orin required</th><th>Applied</th></tr></thead>
+    <tbody>
+      <tr><td><code>emit</code> and <code>bloom</code> return a <code>Light</code> with a depth, a second way to make a light; the guide copied the formula by hand</td><td>Both return a light thing's radius and strength, to add at the drop; <code>Light</code> stays inside the renderer, off the face; both pages use <code>emit</code></td></tr>
+      <tr><td>Verbs take <i>k</i> in radians, in −1..1, or a mover and a time</td><td>Every <i>k</i> is 0..1: <code>turn</code> a share of a turn, <code>lock</code> shares, <code>lean</code> and <code>swell</code> a mover's value; <code>swell</code> scales places about a point as well as mass, and the guide's person uses it</td></tr>
+      <tr><td>Two shadow formulas (<code>light.ts</code>'s unused, the renderer's own)</td><td>One, <code>shadowShift</code>, which the renderer calls; tested</td></tr>
+      <tr><td>The Canvas fallback with its own field sum; a WebGL2 context without float targets left nothing to draw on; a replaced canvas not followed on resize</td><td>The fallback sums with <code>shareAt</code> and <code>coverage</code>; float targets are asked of a spare canvas first; the resize observer moves with the canvas</td></tr>
+      <tr><td><code>indicator</code> on a thing, read by nothing</td><td>Removed from the thing until a scene budgets; <code>budget</code> still takes it per thing</td></tr>
+      <tr><td>Two name rules (a button's, and another element's) with their own margin</td><td>One rule for every element, its margin the size rule's</td></tr>
+      <tr><td>Warmth toward <code>dot</code> while <code>gold</code> sat unused</td><td>One word: ink warms toward its <code>gold</code>, the brightest drop's colour</td></tr>
+      <tr><td><code>add</code> and <code>hit</code> made new handles each call</td><td>One stored handle per thing</td></tr>
+      <tr><td>Zoom's still form said cross-fade but was a cut</td><td>The design now says a cut</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Not yet taken from its suggestions: trimming the face further, dropping the scene's <code>live</code> option, the <code>gather</code> clamp, and testing the shader's constants against <code>field.ts</code>.</p>
+
+  <!-- ======================================================== 9 -->
+  <h2 id="built"><span class="n">9</span>Built, 2026-12-04</h2>
+  <p>On the branch <code>ink-core</code>: <code>src/ink</code>, about 2,000 lines in the eighteen modules of section 2; 23 unit tests of its pure parts (<code>tests/ink.test.ts</code>) and one that fails when a page carries an old core (<code>tests/ink-pages.test.ts</code>); <code>scripts/ink-pages.ts</code>, which the build runs to set the core into each page. The core bundles to 52 KB, unminified.</p>
+  <h3>The two proofs</h3>
+  <ul class="check">
+    <li><b><a href="guide.html#continuum">The continuum</a></b> on the root: scatter, person, the person swelling and leaning, plant, ensō, and back, now said with the core's verbs (settle, swell, lean, turn, warm) on one thing of 128 drops, lit by a light in front and the light the warm ensō emits. Its 600 lines of copied Canvas field are gone; <code>inkGuide.drawAll(T)</code> still draws at one time, for the check.</li>
+    <li><b><a href="../explorers/ten-breaths.html">Ten breaths, one ensō</a></b>: a paced breath (4 s in, 6 s out) is the one mover. The drop swells with it; each out-breath divides an arc of 24 drops from it that settle along a tenth of the circle (grown from the drop, so they run together, and the drop shrinks as the ensō grows); at ten the ensō warms and turns once, then gathers back. Its button, “Restart”, sits on the drop by the name rule; pointer and keyboard reach it the same way, and the drop answers in its own ink. Reduced motion: arcs fade in place, the breath shows as the drop's light, nothing turns. Day and Night from the page's setting.</li>
+  </ul>
+  <h3>Cost</h3>
+  <p>Headless Chrome on an M2 Max (ANGLE on Metal), the CPU slowed four times, the machine not idle (load about 2). Each frame timed until the GPU had finished it (a one-pixel read, less the read's own cost); the median of three runs of 60 frames.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Proof</th><th>Canvas</th><th>Issued (CPU)</th><th>Until the GPU finished</th><th>Drawn</th></tr></thead>
+    <tbody>
+      <tr><td>Ten breaths, mid-practice</td><td>Phone, 358 × 358 at 3×</td><td>0.45 ms</td><td>1.14 ms</td><td>145 drops, 1 field, 2 lights</td></tr>
+      <tr><td></td><td>Desktop, 520 × 520 at 2×</td><td>0.41 ms</td><td>1.05 ms</td><td></td></tr>
+      <tr><td>The continuum, the ensō turning</td><td>Phone, 358 × 358 at 3×</td><td>0.16 ms</td><td>0.80 ms</td><td>128 drops, 1 field, 2 lights</td></tr>
+      <tr><td></td><td>Desktop, 992 × 496 at 2×</td><td>0.15 ms</td><td>0.74 ms</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">For comparison, the Canvas field this replaces cost 1.31 ms on the Mac for One space's scene with the CPU at full speed. A real phone is still unmeasured: the GPU's share there is likely 5 to 10 times this. Run it again with <code>inkPage.bench({ w, h, dpr })</code> or <code>inkGuide.bench(...)</code> in the console.</p>
+  <h3>Build and check</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Cycle</th><th>Time</th><th>Budget</th></tr></thead>
+    <tbody>
+      <tr><td>Warm build after an edit (<code>npm run build</code>, the app and every ink page)</td><td>0.34 s</td><td>1 min</td></tr>
+      <tr><td>The check (<code>npm run check</code>: types, lint, tests, build; it prints its own time against its budget)</td><td>15.4 s (the ink tests 0.1 s of it)</td><td>2 min</td></tr>
+      <tr><td>Cold build from a fresh worktree (types and build; dependencies linked, not installed)</td><td>0.87 s</td><td>5 min</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Checked by hand</h3>
+  <p class="small">A lost context (<code>WEBGL_lose_context</code>) comes back and draws again (checked again after the pre-merge changes) (it did not at first: extensions go with the context, and the float ink buffer's must be asked for again). A press on the drawn drop goes through its button. Day, Night and reduced motion were drawn for both proofs.</p>
+
+  <!-- ======================================================== 10 -->
+  <h2 id="porting"><span class="n">10</span>Porting the two studies</h2>
+  <p>Neither study is ported in this round. What each would take, and what in it does not fit the core yet:</p>
+  <h3>The vegetation study</h3>
+  <ul class="check">
+    <li><b>Maps over directly.</b> <code>inkOn(canvas)</code> is <code>Ink.scene</code>; <code>V.add({ build, depth })</code> is <code>s.add({ drops, depth })</code>, the plant rules (about 400 lines) kept as they are, emitting strokes; <code>V.at</code> is <code>s.hit</code>; <code>V.place</code> is <code>s.where</code>; <code>V.pin(el, thing, name)</code> is <code>s.sit(el, thing, place)</code>, its named spots becoming places along and across a stroke; the per-thing <code>uXf</code> (the view easing along the vine) is a thing's frame on its whole and <code>s.zoom</code>; its sun is a light behind the plants, and light through tissue is the core's; the bench, context loss and the new-canvas fallback are the core's.</li>
+    <li><b>Does not fit yet.</b> (1) Strokes drawn as triangle strips with each pixel's distance across: the outline path of section 4, not built. (2) Its tissue looks (veins, petal striation, bark, lichen) are per-kind shader code; in the core they would be inputs to the inking pass or a thing's material, and neither has a place for them. (3) The air: strokes bent in the vertex shader by springs answering a texture of the air's past, with a CPU copy for places and hits; the breath's air as a mover of strokes is a hole in the core. (4) One shared WebGL context drawing nine views and copying each into a 2D canvas; the core has a context per canvas, which a page of many views would exhaust on iOS. (5) The veil: what is behind, blurred and tinted, shows through petals; the core's rule is that nothing behind is seen through ink, so one of the two must change. (6) Its numbers: <code>partNo</code> hashes differently from <code>rng(number, stream)</code>, so every plant's shape changes unless the stream hash is kept; depth 0..1 with the sun at 0 maps to nearer-larger by a rescale; names at 13 px in EB Garamond become 11 px in the app's face.</li>
+    <li><b>Cost of the port.</b> The outline path and the air come first (a few days); then the port itself is a day or two.</li>
+  </ul>
+  <h3>The Human Form Explorer</h3>
+  <ul class="check">
+    <li><b>Maps over directly.</b> Places <code>{ tri, b }</code> are the core's <code>{ tri, weights }</code>; its materials are the core's (the same data); the key light, soft cast shadow and overlap shade follow the core's light model (lights falling, the side away darker, the shadow as less light); felt senses are light things at places on the skin; a chosen place's caption sits on it by <code>s.sit</code>; the face's size thresholds (marks from 100 px of head height, the iris from 450) are a list for <code>Ink.detail</code>; its bench and context loss become the core's (today a lost context falls to a still and never comes back). The body as drops already works: <code>Ink.given</code> at places sampled on the skinned mesh, which the explorer has on the CPU.</li>
+    <li><b>Does not fit yet.</b> (1) A skinned mesh (dual quaternions in a texture, 92 bones, morph targets): the core has no mesh; it needs the outline path fed by a mesh pass. (2) The ink buffer of section 4 has no surface direction: the core takes it from the field's slope, and a mesh needs its own normals, so the outline path adds one optional input to the ink buffer. Section 4 said it would add none; it adds that one. (3) Turning: the explorer's yaw and pitch are a camera move; by the language they are the body turning (a pose of the whole), so a thing's frame needs a rotation, and a mesh thing a 3D one; the core's frames have only a place and a scale. (4) Depth within one thing (contours, overlap shade, creases) stays in the mesh pass; the core's depth is per thing. (5) The six styles are how ink lays, a setting beside the material that the core does not have. (6) Choosing bones by an id buffer read back from the GPU; the core hit-tests on the CPU.</li>
+    <li><b>Cost of the port.</b> The mesh path, normals in the ink buffer and frames that turn: about a week before the port begins.</li>
+  </ul>
+  <h3>Still open in the core</h3>
+  <ul class="check">
+    <li>The verbs send, receive, entrain and glint are not yet in the table; their primitives are.</li>
+    <li>A name on two lines (the rule's “one line and two”) is not built; a name that does not fit on one line is not named.</li>
+    <li>A place on a drop is by its index, which changes while drops divide or join (orin's suggestion: by its stream).</li>
+    <li>The app does not import the core yet; the first use would be the Devices drops or the ensō of the chime, as section 11 of ink and light plans.</li>
+    <li>Lights beyond the eight an inking pass reads give way, weakest first: a budget, not yet read from the size rule's.</li>
+  </ul>
+</main>
+</body>
+</html>
