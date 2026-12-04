@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Where Phylomorph Stands</title>
+<meta name="description" content="An assessment of Phylomorph and its studies, 2026-12-04: where each part stands, what is said two ways or built twice, what the continuum lacks, the top risks, and the restructure into a root and three parts.">
+<style>
+:root {
+  --bg: #fbf9f4; --surface: #f3eee4; --sunk: #ebe4d6; --ink: #2b3527; --muted: #6d7364; --line: #e2dbcc;
+  --accent: #b88a35; --select: #1f6d92;
+  --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+    --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1d241b; --surface: #273024; --sunk: #172015; --ink: #f3eee4; --muted: #a9b09d; --line: #36412f;
+  --accent: #dcb05a; --select: #7cc0dc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--f-body); }
+main { max-width: 64rem; margin: 0 auto; padding: 40px 16px 120px; }
+h1 { font-weight: 300; font-size: 34px; letter-spacing: 0.03em; margin: 0 0 6px; }
+h2 { font-weight: 400; font-size: 23px; letter-spacing: 0.01em; margin: 88px 0 10px; scroll-margin-top: 70px; }
+h2 .n { color: var(--accent); font-weight: 300; margin-right: 10px; }
+h3 { font-weight: 500; font-size: 17px; margin: 36px 0 6px; scroll-margin-top: 70px; }
+p, li { max-width: 44rem; }
+a { color: var(--select); }
+.lead { color: var(--muted); font-family: var(--f-accent); font-style: italic; font-size: 19px; margin: 0 0 8px; max-width: 40rem; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+code, pre { font-family: var(--f-mono); font-size: 13px; }
+code { background: var(--surface); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunk); padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.55; max-width: 100%; }
+pre code { background: none; padding: 0; }
+.label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+
+/* the bar of settings, kept in reach */
+.bar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 64rem; margin: 0 auto; padding: 8px 16px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+.controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; }
+.seg button, button.pill {
+  font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; border-radius: 999px;
+  padding: 5px 12px; cursor: pointer; min-height: 32px;
+}
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--select) 16%, transparent); box-shadow: inset 0 0 0 1px var(--select); }
+.seg button:hover, button.pill:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+button.pill { border: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+
+/* drawings */
+canvas { display: block; }
+.hero { width: 100%; aspect-ratio: 2 / 1; border-radius: 18px; margin: 28px 0 8px; }
+.hero.depth { aspect-ratio: 3 / 1; margin-top: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 20px; margin-top: 20px; }
+@media (max-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; gap: 14px; } .hero { aspect-ratio: 1 / 1; } }
+.tile { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.tile canvas { width: 100%; aspect-ratio: 1; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.tile.wide canvas { aspect-ratio: 2 / 1; max-width: 560px; }
+.tile.wide p { max-width: 40rem; }
+.tile h3 { margin: 6px 0 0; font-size: 16px; }
+.tile p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.tile .on { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.wide-row { grid-column: 1 / -1; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin-top: 16px; }
+.card { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; }
+.card p { margin: 0; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair canvas { width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.hdr { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.hdr canvas.hd { width: 30px; height: 22px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); }
+.sw { display: flex; flex-wrap: wrap; gap: 4px 10px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.sw i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+
+.principles { padding-left: 0; list-style: none; counter-reset: p; display: grid; gap: 14px; }
+.principles li { counter-increment: p; position: relative; padding-left: 42px; }
+.principles li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 28px; text-align: right; color: var(--accent); font-weight: 300; font-size: 20px; line-height: 1.3; }
+.principles b { font-weight: 600; }
+
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+td.y { color: var(--accent); }
+td.no { color: var(--muted); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+
+/* the worked example */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px auto 0; max-width: 720px; }
+.duo figure { margin: 0; }
+.duo canvas { width: 100%; aspect-ratio: 1; border-radius: 16px; }
+.duo figcaption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 6px; }
+.lanes { width: 100%; height: 150px; margin-top: 14px; }
+.scrub { display: grid; gap: 10px; margin-top: 12px; }
+.scrub input[type=range] { width: 100%; accent-color: var(--accent); }
+.landfig { margin: 16px 0 0; }
+.space { position: relative; margin: 16px 0 0; }
+.space canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+.space canvas.ui { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; box-shadow: none; pointer-events: none; }
+@media (max-width: 520px) { .space canvas { aspect-ratio: 3 / 4; } }
+/* the interface layer's words and presses: ordinary text and buttons, placed in the frame, never drawn */
+.space .cam { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 16px 5%; pointer-events: none; }
+.space .cam p { margin: 0; color: #fff; font-size: 1.1rem; line-height: 1.35; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
+.space .cam .btns { display: flex; gap: 12px; pointer-events: auto; }
+.space .cam button { min-height: 44px; min-width: 96px; padding: 0 20px; border-radius: 22px; border: 0; background: rgba(255,255,255,.94); color: #1d1d1f; font: inherit; font-size: 1rem; cursor: pointer; }
+.space .cam button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.landfig canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+.moments { display: flex; flex-wrap: wrap; gap: 6px; }
+.moments button { font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 32px; }
+.moments button.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.caption { min-height: 4.6em; font-size: 15px; text-align: center; max-width: 40rem; margin: 0 auto; }
+.readout { font-family: var(--f-mono); font-size: 13px; text-align: center; color: var(--muted); }
+.gs canvas { filter: grayscale(1); }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.strip figure { margin: 0; }
+.strip canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; }
+.strip figcaption { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.3; margin-top: 4px; }
+@media (max-width: 520px) { .strip { grid-template-columns: repeat(3, 1fr); } }
+.proposal { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; }
+.check li { margin-bottom: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* collapsed detail: the reference shows the rule and the demo; the rest is one tap away */
+details.more { margin: 10px 0 0; max-width: 44rem; }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; list-style-position: inside; }
+details.more > summary:hover { color: var(--select); }
+details.more[open] > summary { margin-bottom: 6px; }
+.tile details.more p, .card details.more p { font-size: 13px; }
+.tile .on { display: block; margin-top: 4px; }
+/* the contents menu: one button, fixed top right; the list opens as a popover (a sheet on a phone) */
+.bar .in { padding-right: calc(64px + env(safe-area-inset-right)); }
+#tocBtn { position: fixed; z-index: 7; top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; padding: 0; }
+#tocBtn:hover { background: var(--sunk); }
+#tocBtn svg { width: 20px; height: 20px; }
+#toc { margin: 0; position: fixed; inset: auto; top: calc(max(8px, env(safe-area-inset-top)) + 48px); right: max(12px, env(safe-area-inset-right));
+  width: min(300px, calc(100vw - 24px)); max-height: calc(100dvh - 80px); overflow: auto; padding: 8px; border: 1px solid var(--line);
+  border-radius: 14px; background: var(--bg); color: var(--ink); box-shadow: 0 12px 40px rgb(0 0 0 / 0.18); }
+#toc::backdrop { background: rgb(0 0 0 / 0.2); }
+#toc h2 { margin: 4px 8px 6px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+#toc ol { list-style: none; margin: 0; padding: 0; }
+#toc a { display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 4px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 15px; }
+#toc a:hover, #toc a:focus-visible { background: color-mix(in srgb, var(--select) 12%, transparent); }
+#toc a span { color: var(--accent); width: 1.6em; text-align: right; flex: none; }
+#toc a.sub { padding-left: 46px; font-size: 14px; color: var(--muted); }
+@media (max-width: 520px) { #toc { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); width: auto; } }
+h2[tabindex], h3[tabindex] { outline: none; }
+.duo canvas, .pair canvas { box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 520px) { .bar .label { display: none; } }
+/* section 6: a whole and its parts, a line, going in */
+.partsfig, .linefig, .zoomfig { position: relative; margin: 16px 0 0; }
+.partsfig canvas, .linefig canvas, .zoomfig canvas { width: 100%; aspect-ratio: 2 / 1; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 520px) { .partsfig canvas, .linefig canvas, .zoomfig canvas { aspect-ratio: 4 / 3; } }
+.partsfig .pt { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 0; background: none; cursor: pointer; padding: 0; }
+.partsfig .pt:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.partsfig .ptname { position: absolute; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; white-space: nowrap; }
+.trail { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; font-size: 14px; margin-bottom: 6px; }
+.trail button { font: inherit; font-size: 14px; background: none; border: 0; color: var(--select); cursor: pointer; padding: 4px 6px; min-height: 32px; border-radius: 6px; }
+.trail button[aria-current] { color: var(--ink); font-weight: 500; cursor: default; }
+.trail i { color: var(--muted); font-style: normal; }
+
+</style>
+</head>
+<body>
+<button type="button" id="tocBtn" aria-label="Contents" aria-haspopup="dialog" aria-expanded="false" aria-controls="toc">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+</button>
+
+<dialog id="toc" aria-labelledby="tocTitle">
+  <h2 id="tocTitle">Contents</h2>
+  <nav aria-labelledby="tocTitle"><ol>
+    <li><a href="#verdict"><span>1</span>Verdict</a></li>
+    <li><a href="#stands"><span>2</span>Where each part stands</a></li>
+    <li><a href="#contradictions"><span>3</span>Said two ways</a></li>
+    <li><a href="#twice"><span>4</span>Built more than once</a></li>
+    <li><a href="#shared"><span>5</span>Shared in code, or only in prose</a></li>
+    <li><a href="#risks"><span>6</span>Top risks</a></li>
+    <li><a href="#plan"><span>7</span>The restructure</a></li>
+    <li><a href="#orin"><span>8</span>orin's review</a></li>
+    <li><a href="#wrong"><span>9</span>Where this may be wrong</a></li>
+  </ol></nav>
+</dialog>
+<main>
+  <header>
+    <h1>Where Phylomorph stands</h1>
+    <p class="lead">An assessment of the language and everything built toward it, 2026-12-04: the root, the vegetation, the human form, Bell &amp; Silence's dialect and its mockups, judged as one language.</p>
+    <p class="small muted">Read: the old root (now <a href="ink-and-light.html">ink and light</a>), <a href="bell-and-silence.html">Bell &amp; Silence's rules</a>, <a href="../vegetation/study.html">the vegetation study</a> and <a href="../vegetation/assessment.html">its assessment</a>, <a href="../human-form/explorer.html">the Human Form Explorer</a> with its spec, style board, ASSETS, ACUPOINTS and BONES, <a href="../landscape/foreground.html">the foreground study</a>, <a href="../app/mockup.html">the mockup</a>, <a href="../connect/walkthrough.html">the connect walkthrough</a>, <a href="../explorations/living-rhythm.html">Living Rhythm</a>, the app's scenes (src/studio), DESIGN.md's registry, and orin's nine earlier reviews.</p>
+  </header>
+
+  <!-- ======================================================== 1 -->
+  <h2 id="verdict"><span class="n">1</span>Verdict</h2>
+  <p><b>The language is a real kernel; the work around it is three studies, each growing its own dialect.</b> Ink and light is close to KERNEL (orin's last verdict): two kinds, sixteen verbs over six primitives, things and places, one rule for names. The vegetation study and the Human Form Explorer are strong, careful pieces of work, and each has its own renderer, its own words and its own answer to questions the root already answered. The continuum Shawn asks for (any ink can become any thing) is true in prose and false in code: no two of the three renderers can hand a thing to each other.</p>
+  <ul class="check">
+    <li><b>Strongest:</b> the medium (conserved, merging ink; edgeless light), the meaning rules (mirror, never decorate; the reference test), places measured on a thing, one number per thing with a stream per part, the one rule for names, and the honesty of the cost work (every page now times until the GPU has finished).</li>
+    <li><b>Weakest:</b> words that grew separately in each study (body, field, ring, halo, seed, air), depth counted in two directions, and nothing in src/ink: the app ships no field ink at all.</li>
+    <li><b>Missing for the continuum:</b> a way for any thing to become drops and back, a rule for what keeps parts from running together that is not depth, a person's own movement as a mover, and sentences for practices rather than for connecting devices.</li>
+  </ul>
+
+  <!-- ======================================================== 2 -->
+  <h2 id="stands"><span class="n">2</span>Where each part stands</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>Where</th><th>State</th><th>Strong</th><th>Weak</th></tr></thead>
+    <tbody>
+      <tr><td><b>The root and the medium</b></td><td>guide.html (now split)</td><td>Current; orin approved the split</td><td>A small kernel with demos for every verb; Medium and Meaning as two lists; a dialect that only narrows</td><td>It held three jobs (the language, the app's code audit, the landscape); its sentences are the app's connect states; Medium 5 said “rim” against the decision on light</td></tr>
+      <tr><td><b>Vegetation</b></td><td>vegetation/study.html, assessment.html</td><td>Study, round 8; WebGL2</td><td>Real outlines, light through leaves, growth order, springs from the air's past, one number per plant enforced; 2 ms frames</td><td>Its own renderer and words (thing, place, open, grow, gusts, one-way air); its interface sways in depth against the root's steady layout; names in a second typeface</td></tr>
+      <tr><td><b>The human form</b></td><td>human-form/explorer.html and its data</td><td>Exploration; orin reviewed each round</td><td>A real, licensed body; joint limits from clinical tables; routes between poses timed against motion capture; places on the skin that survive pose and shape; a quiet face by the size rule</td><td>Its own renderer; words that collide with the medium's (field, ring, halo, body); a second camera move (turning); courts the mannequin; nothing in it is yet ink in the medium's sense (no verbs)</td></tr>
+      <tr><td><b>The landscape and foreground</b></td><td>landscape/foreground.html; the landscape section</td><td>Design, decided in part; not built</td><td>Depth as a number; the breath's air as the one mover; keep-clear owned by legible.ts; tests named before code</td><td>Counts depth nearer-larger; says “bodies” for drops; decided “no seated figure”, which the human form contradicts</td></tr>
+      <tr><td><b>Bell &amp; Silence's dialect</b></td><td>ink/bell-and-silence.html</td><td>Current; orin approved</td><td>Only narrows; the indicator inventory; the mark alive at every size</td><td>Does not yet say “no person in a scene”, which the app has decided</td></tr>
+      <tr><td><b>The mockups</b></td><td>app/mockup.html, connect/walkthrough.html</td><td>Current; round 5</td><td>Plain words first, the ink only answers; one Connect press</td><td>The walkthrough's ink words drifted (“curious body”, “dries away”, the code's “glad bloom”); its drawing code is a fourth copy of the field</td></tr>
+      <tr><td><b>The app</b></td><td>src/studio</td><td>Shipped</td><td>Signals as one input to every scene (clock, breath, bell, seed); the real stars; tonight's moon</td><td>No field ink; “body” means the sun or moon (<code>bodyAt</code>, <code>drawBody</code>); the unification of orin's approved nine steps not begun</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ======================================================== 3 -->
+  <h2 id="contradictions"><span class="n">3</span>Said two ways</h2>
+  <p>Words with two jobs, and rules that disagree across pages. Each with the fix proposed.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>What</th><th>Where it disagrees</th><th>Proposed</th></tr></thead>
+    <tbody>
+      <tr><td><b>body</b>: four jobs</td><td>The human form; the sun or moon (src/studio <code>bodyAt</code>, <code>drawBody</code>; DESIGN.md's “luminous body”); src/physio's simulated breathing body; the foreground study's drops (“five small bodies to a stone”)</td><td>Body is the human form's, the word people use. Sun and moon by name; drop for a drop; physio's is the breathing model.</td></tr>
+      <tr><td><b>field</b>: two jobs</td><td>Ink's field (q / d², summed to a threshold) and the explorer's felt sense on the skin (a light)</td><td>Field stays ink's; the explorer's is a <b>felt sense</b> (a light at a place, path or patch). “Felt place” was proposed and rejected by orin: place means a location.</td></tr>
+      <tr><td><b>ring</b>: three jobs</td><td>Light travelling as a ring; the countdown's ring; the explorer's pose handle</td><td>The pose handle is a <b>handle</b>, the explorer's control word, not the language's. A ring drawn round a joint is also an outline round ink, which is forbidden.</td></tr>
+      <tr><td><b>halo</b></td><td>Not a word of the language (the guide); what a chosen place gets (the explorer)</td><td>The place answers in its own light, as focus does.</td></tr>
+      <tr><td><b>Depth's direction</b></td><td>Ink and light's code: 0 the scene, farther larger. The foreground study: 0 the sky, 1 nearest. The vegetation study: the sun at 0, “the farthest thing there is”.</td><td>One direction before src/ink. Proposed: nearer larger (two of three already count so), 0 the scene's farthest ink (the sky is the ground and has no depth; going in makes a new scene).</td></tr>
+      <tr><td><b>Where the interface is</b></td><td>The root: a layer above the scene, steady, with no depth. The vegetation study: “the nearest depth holds the interface”, and its names sway and fall back in depth. Shawn's note: “ink at the camera plane”, then decided as a layer above.</td><td>The layer above holds. A page element on a thing moves with its place (that is how a petal's name sways) but takes no depth cues: it does not blur or fade with distance. The study's falling-back names follow their flower's place, which is allowed; their haze is not.</td></tr>
+      <tr><td><b>layout, interface layer, interface, camera plane, HUD</b></td><td>Five names across the root, the studies, Shawn's notes and his request</td><td>One: <b>the page</b>. Applied after orin: “layout” is already the score's word in DESIGN.md (<code>layout(o, duration, draw)</code>), and DESIGN.md already says page and sheet. The page holds everything; a scene lends places.</td></tr>
+      <tr><td><b>air</b></td><td>The foreground study: the breath's air is the one word and the one mover; gust and wind cut. The vegetation study: “one way” air and “gusts” as options.</td><td>In the language, the breath's air only; the study's options stay study controls.</td></tr>
+      <tr><td><b>seed</b></td><td>The root: the plant's word only, randomness is a number. Living Rhythm: a “Seed” button and “Restart from seed”. The app: <code>Signals.seed</code> (decided, code only).</td><td>Living Rhythm's on-screen word becomes “number” when next edited.</td></tr>
+      <tr><td><b>soak</b></td><td>Settled (dry is the room's dry/wet); the walkthrough's “a forgotten row's light dries away”</td><td>Soaks away.</td></tr>
+      <tr><td><b>The waiting sentence</b></td><td>The root's “waiting”; the walkthrough's “curious body”; Shawn's “curious receiver”; code comments' “glad bloom” (glad was cut)</td><td>One name: waiting. “Curious” is how it looks, said in prose.</td></tr>
+      <tr><td><b>Light at an edge</b></td><td>The root's Medium 5: “edges turned toward a light take it, as a rim”. The standing decision: dark edges, shade always darker, a rim only for glowing styles.</td><td>Applied: Medium 5 is reworded in ink and light. Its new sentence on light through a thin thing is an addition (thickness becomes a property of ink), listed as such in its language check.</td></tr>
+      <tr><td><b>The camera's one move</b></td><td>“Zoom is the camera's one move.” The explorer drags the figure to turn it, and pinches to zoom; the vegetation study's camera eases along the vine.</td><td>Turning is the body turning (a pose of the whole), not the camera. Easing to the next flower is a zoom to it. Pinch is a zoom.</td></tr>
+      <tr><td><b>A person in the scene</b></td><td>The foreground study decided “no seated figure”; the spec's first required use is a meditator silhouetted against the sky; the root's continuum puts a person in the land.</td><td>Both hold: the language allows it, Bell &amp; Silence's dialect forbids it. Write that restriction in the dialect.</td></tr>
+      <tr><td><b>Ink is what is known; light is what happens</b></td><td>The spec: a lasting sensation or held attention is not an event; proposes “ink is form and presence; light is activity, attention and experience”.</td><td>Open, for Shawn and orin. The proposal reads better for practices and costs nothing for the app.</td></tr>
+      <tr><td><b>The named sentences</b></td><td>The general language's sentences are the app's connect states (listening, joined, syncing, offline). No sentence exists for a practice (breathing with, attending, resting).</td><td>Move the connect sentences to the dialect's indicators when they are next edited; the general list keeps waiting, gathering and settling, and gains practice sentences as explorers find them.</td></tr>
+      <tr><td><b>point</b></td><td>An acupoint only (the explorer); press targets in the root's parts demo</td><td>The demo's become “place”.</td></tr>
+      <tr><td><b>Depth's two jobs</b></td><td>Depth orders and fades ink, and it is also how two parts are kept from running together (a leaf a little in front of its stem)</td><td>Applied, as orin reshaped it: ink runs together only with ink it grew from or with; free drops are grown parts of a field; depth only orders and fades (Medium 3).</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ======================================================== 4 -->
+  <h2 id="twice"><span class="n">4</span>Built more than once</h2>
+  <ul class="check">
+    <li><b>Three renderers, none in the app.</b> A Canvas 2D field (the old root, the dialect, the mockup, the walkthrough, the chime review and the foreground study each carry a copy); a WebGL2 stroke renderer in the vegetation study (about 590 lines); a WebGL2 skinned mesh with a deferred ink pass in the explorer. The app has a fourth thing, the nebula's shader, and Canvas 2D scenes with no field. The vegetation assessment already says the stroke renderer “should be the same renderer as field ink, with the drop as a second primitive, not a second library”.</li>
+    <li><b>One hill, five ways:</b> src/studio/scenes/hills.ts, the old root's landscape, the foreground study, the vegetation study's meadow, the explorer's hills. <b>One moon, three ways:</b> moon.ts, the old root's <code>moonLit</code>, the vegetation study's shader.</li>
+    <li><b>Randomness:</b> mulberry32 or a hash in eight pages and three places in src (orin's step 5, not begun).</li>
+    <li><b>The size rule, three times:</b> the mark's 30 × 22 px case (prose), the petal names' floor (vegetation code), the face's marks (explorer code), each with its own thresholds and fades.</li>
+    <li><b>Places, three times:</b> by angle and share of radius (the root), by named spots reported each frame (vegetation), by triangle and weights (the explorer). One idea, three shapes.</li>
+    <li><b>This restructure adds two copies</b> of the Canvas core (the new root's and the natural world's demos), because each design page is one self-contained file. They are byte-identical slices of the old root's, plus one fix (stale pixels beside a band, which showed as faint ticks); src/ink is where the copies end.</li>
+  </ul>
+
+  <!-- ======================================================== 5 -->
+  <h2 id="shared"><span class="n">5</span>Shared in code, or only in prose</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Primitive</th><th>Shared in code</th><th>Only in prose, or built separately</th></tr></thead>
+    <tbody>
+      <tr><td>Signals: clock, breath, bell, number</td><td class="y">Yes: src/studio/scene.ts gives every scene one record</td><td>The studies fake their own clocks and breaths</td></tr>
+      <tr><td>A stream per part</td><td class="y">Partly: <code>rng(seed, stream)</code> in src; <code>part(no, path)</code> in the vegetation study</td><td>The root's address form; the explorer has no streams</td></tr>
+      <tr><td>Ink as a field (drop)</td><td class="no">No: copies in six pages, none in src</td><td>—</td></tr>
+      <tr><td>The stroke and its profiles</td><td class="no">No: Canvas in the root and foreground, WebGL2 in vegetation</td><td>One form in prose</td></tr>
+      <tr><td>Light (glow, ring, rim, through)</td><td class="no">No: about twenty inline gradients in src; three shader versions in the studies</td><td>Medium 4 and 5</td></tr>
+      <tr><td>Depth</td><td class="no">No, and counted two ways</td><td>Medium 3</td></tr>
+      <tr><td>Places on a thing</td><td class="no">No: three shapes</td><td>Things, parts and lines</td></tr>
+      <tr><td>The size rule</td><td class="no">No: three implementations</td><td>Things; the new mechanics section</td></tr>
+      <tr><td>Text and buttons on ink</td><td class="no">Built twice: the vegetation study (SVG text on paths), the root's parts demo</td><td>The button rule</td></tr>
+      <tr><td>The verbs and sentences</td><td class="no">No: the root's Canvas demos and the ensō spike only</td><td>Sixteen verbs, six primitives</td></tr>
+      <tr><td>Springs from an input</td><td class="no">No: the vegetation study and the foreground study, separately</td><td>Timing</td></tr>
+      <tr><td><b>Any ink as drops</b> (the continuum)</td><td class="no">Nowhere</td><td>Proposed in the root</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ======================================================== 6 -->
+  <h2 id="risks"><span class="n">6</span>Top risks</h2>
+  <ol class="principles">
+    <li><b>The three renderers set like concrete.</b> Each study gets better on its own renderer, and every round makes merging dearer. The continuum depends on one hand-over (a thing to drops and back) that none of them has. Build src/ink's core before the next round of looks.</li>
+    <li><b>The studies decide the language.</b> The one name rule, focus without outlines and depth as a number were decided in studies and copied back. That works when one person holds it all; it is how body, field and ring each took a second job. A rule should land in a design page first, then the study.</li>
+    <li><b>The language grows faster than any use of it.</b> Bell &amp; Silence ships none of it: no field ink, no plant, no body. A general library for organic interfaces, a human form with 361 acupoints, and a vegetation renderer are three products' worth of work for an app that needs a ring, a mark and some drops. The continuum's “any combination” invites demos. Pick explorers the app or a practice will actually use. (This challenges Shawn's direction; it is meant to.)</li>
+    <li><b>Realism against calm, and against the audience.</b> A real mesh courts the mannequin and the uncanny; botanical detail courts illustration; a low-tech audience needs plain forms first. Every cost so far is from an M2 Max in headless Chrome; no phone has been measured, and the body in the hills already costs 4 ms there.</li>
+    <li><b>Accessibility rests on untested rules.</b> Focus answered only in ink, with no outline, against WCAG 2.4.7; names on moving ink; the readable floor in an italic face. None has been tried with people.</li>
+  </ol>
+  <p class="small muted">Also: the acupoints and the skeleton are CC BY-SA 4.0 data; ShareAlike binds those files and anything adapted from them if they ship in the app. The meaning principles bind indicators only; a continuum morph on an indicator that mirrors nothing would be decoration.</p>
+
+  <!-- ======================================================== 7 -->
+  <h2 id="plan"><span class="n">7</span>The restructure</h2>
+  <p>Three parts and a root, as asked. Done on 2026-12-04 except where marked.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Page</th><th>Holds</th><th>Came from</th></tr></thead>
+    <tbody>
+      <tr><td><a href="guide.html">Phylomorph</a> (guide.html, same file and link)</td><td>The continuum and its demo; nearness (the ladder and the size rule as one rule); the three parts and how they relate; examples across the parts in each direction; screens and scenes; twelve small explorers; the language check</td><td>New</td></tr>
+      <tr><td><a href="ink-and-light.html">Ink and light</a> (new file)</td><td>Principles, materials, verbs, sentences, grammar, things, parts and lines, going in, plants as strokes, the size rule's mechanics (new), one space and text on ink, two devices, accessibility, the library, the app's code audit, Open and its check: every demo and anchor kept</td><td>The old root, sections 1 to 11 and 13; Medium 5 reworded to the decision on light</td></tr>
+      <tr><td><a href="natural-world.html">The natural world</a> (new file)</td><td>Far to near; each part mapped onto ink and light; movers; light; the landscape, live; plants; evidence; open</td><td>The old root's section 12, with its demo; the studies as evidence</td></tr>
+      <tr><td><a href="human-form.html">The human form</a> (new file)</td><td>Hands, face, body as three rungs; the body mapped onto ink and light; places on the skin; movers; words to settle</td><td>The explorer and spec as evidence</td></tr>
+      <tr><td><a href="bell-and-silence.html">Bell &amp; Silence's rules</a></td><td>Unchanged but for its links, which now point into ink and light</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Names, in plain words</h3>
+  <ul class="check">
+    <li><b>Ink and light</b> (ink-and-light.html): the medium's two kinds, named together. Rejected: “primitives” (a programmer's word), “the ink” (leaves out light), “medium” (true, but not a word anyone says).</li>
+    <li><b>The natural world</b> (natural-world.html): Shawn's own phrase. Rejected: “nature” (vaguer), “land and sky” (leaves out plants), “Earth” (a scene's name in the app), “world” (the superseded world.html).</li>
+    <li><b>The human form</b> (human-form.html): the spec's and the explorer's existing name. Rejected: “the body” (body is to be the form's word for the thing itself, not the design).</li>
+    <li><b>The ladder</b> (a design word, not the language's): the order of kinds by distance from the person's own experience, which orders each kind's list of detail. “Nearness” was proposed and withdrawn after orin: near already means depth.</li>
+  </ul>
+  <h3>Next, in order</h3>
+  <ol>
+    <li><b>Words</b>: body in DESIGN.md's registry and src (sun and moon by name), halo for ink, depth's direction. No behaviour changes.</li>
+    <li><b>src/ink's core</b>: one renderer with the drop, the stroke and the given outline, nearer-larger depth, light in the shader, and the hand-over from any thing to drops; start from the vegetation assessment's WebGL2 API and the root's field. The old root's tiles and the vegetation workshops are its checks.</li>
+    <li><b>The size rule as one module</b>, read by the petal names, the face and the mark.</li>
+    <li><b>Explorers</b>, the two or three Shawn picks; each reports the words and rules it needed.</li>
+    <li><b>The dialect</b> gains “no person in a scene”; the connect sentences move to its indicators; it says whether a card may sit on ink, since DESIGN.md says “No ovals, no scrims, no cards” and the language now allows one.</li>
+  </ol>
+  <h3>The check</h3>
+  <p>One headless Chrome, muted, loads every page in docs/ink, then calls each page's <code>drawAll(T)</code> at several times in four modes (Day and Night, full and reduced motion), with no scrolling; it fails on any error, warning, sideways scroll or missing page, and counts the canvases that drew. 12 to 14 s on an idle Mac, against a budget of 2 minutes. It lives in the scratch folder for this work (check.mjs), to be moved beside the pages when they gain a home for scripts.</p>
+
+  <!-- ======================================================== 8 -->
+  <h2 id="orin"><span class="n">8</span>orin's review</h2>
+  <p><b>Verdicts, 2026-12-04:</b> architecture <b>drifting</b> (the split is sound, but the root decided medium rules that ink and light still said the old way, and some tables appeared twice); language <b>accreting</b> (the kernel is real; the continuum, the ladder and the screen grammar were bolted on beside it). Twenty-one required changes. All are applied but one, which is answered.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>orin required</th><th>Done</th></tr></thead>
+    <tbody>
+      <tr><td>Say what the continuum really changes: not a widening of three verbs (they already apply to ink), but the hand-over, one renderer rule</td><td>Applied. Ink and light gains <a href="ink-and-light.html#drops">Every ink thing is drops</a>; the root links to it.</td></tr>
+      <tr><td>“Ink that carries no meaning only grows” makes every continuum row illegal in a scene; one meaning rule instead</td><td>Applied in both pages: every change of ink mirrors a mover (clock, breath, bell, the app's state; a practice's step is app state); on an indicator the verb's meaning must also be true.</td></tr>
+      <tr><td>Gather and settle target any thing</td><td>Applied in the verb table.</td></tr>
+      <tr><td>Running together by growth, not depth</td><td>Applied: Medium 3, Things, Plants, the natural world's order table.</td></tr>
+      <tr><td>Delete “nearness” (near is depth's); name the budget in the size rule; ink is not a rung (it would degrade indicators first)</td><td>Applied: the root's section is “Detail and the ladder”, five rungs; the size rule's mechanics say the budget drops far rungs first and an indicator's steps last, and a part follows its own rung.</td></tr>
+      <tr><td>“Two kinds of region, each holding the other” is false to the mechanism; the page holds everything and a scene lends places. Retire layout and interface layer for page; HUD is not a word</td><td>Applied, with one word pass over ink and light's One space, Going in and Two devices; the rules are owned there, and the root keeps the four pictures. The roots rule (“two roots”) is replaced. A non-name element keeps its page size and shows only above the floor.</td></tr>
+      <tr><td>Each decision once: the ladder's rows, the natural world's two tables, Plants, Medium 5 restated</td><td>Applied: rows live in the part pages; the landscape's table keeps only movement and cost; Plants and light link to ink and light.</td></tr>
+      <tr><td>Halo (moon), “falls on nothing” cited to Medium 5, thickness added under “reworded”</td><td>Applied.</td></tr>
+      <tr><td>“The pages” vs page; “orin reviewed” in the root's table</td><td>Applied: “The documents”; the status reads “Review”.</td></tr>
+      <tr><td>The heart as a mover; joints with limits on strokes; send along a meridian; a drawn hand</td><td>Applied: removed or marked proposed, and listed in the root's language check.</td></tr>
+      <tr><td>The One point card breaks the one name rule; meridian is ink or light</td><td>Applied: a name may sit on a part grown from its thing, so the card sits at a stroke grown from the point; the meridian is a path (data), what moves along it a send.</td></tr>
+      <tr><td>Felt place rejected (place is a location); handle only as the explorer's control word; body's old ruling in ink and light</td><td>Applied: felt sense; handle as the explorer's word, with the ring-as-outline flagged; ink and light's word line updated.</td></tr>
+      <tr><td>The body fails “a given outline only where a field would draw the same”</td><td>Applied as orin proposed: a given outline is ink whose shape is data and runs together with nothing; field or outline is the renderer's choice.</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Answered, not applied.</b> orin asked that the continuum's kernel paragraph and the screen grammar move out of the root. The rules moved; a short statement of each stays in the root, linking to its owner, because the root's job is to show how the parts fit, and a reader starting there must see the continuum without leaving. Each sentence in the root says where its rule is written.</p>
+  <p><b>Suggestions taken:</b> “to any level”, not “to any depth”; “a vine line” is a grown part whose far end is on a second thing (one form); places on a skin are the body's coordinates, not the general form; explorer chips list verbs and forms, not properties; your own hand is the pointer, not a drawn one. <b>Left for later:</b> moving ink and light's app code audit (section 11) to the dialect or here, which is a larger cut than this pass; one list of the documents (the root's table and this plan's overlap, and the plan's is the one to retire once the restructure is done).</p>
+  <p><b>Found by orin, not by this assessment:</b> the budget order put indicators last in line for detail; “layout” was already the score's word; DESIGN.md's “no cards” rule now disagrees with a card on ink; the meaning rule, not the verb table, was what blocked the continuum; the body broke the given-outline rule, and the explorer's pose rings break “no outline round ink”.</p>
+
+  <!-- ======================================================== 9 -->
+  <h2 id="wrong"><span class="n">9</span>Where this may be wrong</h2>
+  <ul class="check">
+    <li><b>The continuum may not need a common renderer.</b> A body could become drops by drawing its silhouette into the field once, without the field knowing anything about bodies. That is cheaper and would do for a demo; it would not keep the drops on the wrist as the body moves.</li>
+    <li><b>Nearness may be one idea too many.</b> If the size rule plus a per-kind list already does the work, the ladder is a way of writing the lists, not a principle. The root keeps it as a principle because Shawn framed it so, and because it orders what gives way first.</li>
+    <li><b>“Layout” for the interface layer</b> may read wrong to designers, for whom a layout is an arrangement, not a region. If so, keep “interface layer” and retire “layout” instead; one of them goes either way.</li>
+    <li><b>The explorers are guesses</b> at what practices want; none was asked of a teacher.</li>
+    <li><b>Two studies were being edited while this was written</b> (the vegetation study and the explorer); what they say may have moved since.</li>
+  </ul>
+</main>
+<script>
+'use strict';
+const page = { reduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+// ================================================================ the contents menu: opens as a modal popover; a choice or Escape closes it
+{
+  const btn = document.getElementById('tocBtn'), dlg = document.getElementById('toc');
+  btn.addEventListener('click', () => { if (dlg.open) dlg.close(); else { dlg.showModal(); btn.setAttribute('aria-expanded', 'true'); } });
+  dlg.addEventListener('close', () => btn.setAttribute('aria-expanded', 'false'));
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); // the backdrop
+  for (const a of dlg.querySelectorAll('a')) a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1), h = document.getElementById(id);
+    dlg.close();
+    history.replaceState(null, '', '#' + id);
+    h.setAttribute('tabindex', '-1');
+    h.scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth' });
+    h.focus({ preventScroll: true });
+  });
+}
+</script>
+</body>
+</html>
