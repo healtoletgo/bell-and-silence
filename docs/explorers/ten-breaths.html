@@ -77,7 +77,7 @@ th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.0
     <li><b>Reduced motion:</b> nothing travels or swells. Each arc fades in where it lies; the breath shows as the drop's light rising and falling; the ensō does not turn.</li>
   </ul>
   <h2>What it costs</h2>
-  <p class="small muted" id="cost">Measured with the ink core's bench: each frame timed until the GPU had finished. See <a href="../ink/core.html">the ink core</a> for the numbers.</p>
+  <p class="small muted" id="cost">Each frame timed until the GPU had finished it, with the CPU slowed four times (headless Chrome on a Mac, 2026-12-04): about 1.0 ms at a phone's size (358 × 358 at 3×) and 1.05 ms at a desktop's (520 × 520 at 2×), for 145 drops in one field and two lights. A real phone is unmeasured. More in <a href="../ink/core.html#built">the ink core</a>; run it again with <code>inkPage.bench({ w, h, dpr })</code>.</p>
 </main>
 <script id="ink-core">
 // The ink core (src/ink), set here by npm run build. Do not edit: change src/ink and build.

@@ -55,7 +55,7 @@ th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.0
   <header>
     <h1>The ink core</h1>
     <p class="lead">One core in src/ink that draws ink and light, for the app and for every design page, so that a drop, a plant and a person are made of the same stuff and can become one another.</p>
-    <p class="small muted">A design, 2026-12-04, from the <a href="assessment.html">assessment</a>'s first risk (three renderers, none in the app, none able to hand a thing to another). It builds what <a href="ink-and-light.html">ink and light</a> already says; it adds no kind, no verb and no form. Proofs: the <a href="guide.html#continuum">continuum</a> on the root, and <a href="../explorers/ten-breaths.html">Ten breaths, one ensō</a>.</p>
+    <p class="small muted">A design, 2026-12-04, reviewed by orin and built on the same day (<a href="#built">section 9</a>), from the <a href="assessment.html">assessment</a>'s first risk (three renderers, none in the app, none able to hand a thing to another). It builds what <a href="ink-and-light.html">ink and light</a> already says; it adds no kind, no verb and no form. Proofs: the <a href="guide.html#continuum">continuum</a> on the root, and <a href="../explorers/ten-breaths.html">Ten breaths, one ensō</a>.</p>
   </header>
 
   <!-- ======================================================== 1 -->
@@ -158,7 +158,7 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     </tbody>
   </table></div>
   <h3>One inking pass, two ways to fill it</h3>
-  <p>Ink and light says whether a given outline is drawn as a field or as its outline is the renderer's choice. Both must feed one inking pass, so what that pass takes in is fixed now. Per pixel, for one thing at one depth, the <b>ink buffer</b> holds: <i>F</i>, a value that passes 1 at the ink's edge and grows inward; the colour, weight, warmth and thickness, each weighted by <i>F</i>. The field fills it by summing drops (<i>F</i> is the field; thickness is the field). The outline path, not built this round, would fill it by drawing the thing's own triangles with each pixel's distance from its edge mapped so that 1 is the edge, and thickness from the data (a leaf's tissue, a body's depth). Light, the dark edge, light through, the shadow and focus read only the ink buffer, so neither path adds API.</p>
+  <p>Ink and light says whether a given outline is drawn as a field or as its outline is the renderer's choice. Both must feed one inking pass, so what that pass takes in is fixed now. Per pixel, for one thing at one depth, the <b>ink buffer</b> holds: <i>F</i>, a value that passes 1 at the ink's edge and grows inward; the colour, weight, warmth and thickness, each weighted by <i>F</i>. The field fills it by summing drops (<i>F</i> is the field; thickness is the field). The outline path, not built this round, would fill it by drawing the thing's own triangles with each pixel's distance from its edge mapped so that 1 is the edge, and thickness from the data (a leaf's tissue, a body's depth). Light, the dark edge, light through, the shadow and focus read only the ink buffer, so neither path adds API, with one exception found while building: a mesh has its own surface direction, which the field takes from its slope, so the outline path adds that one optional input (section 10).</p>
 
   <!-- ======================================================== 5 -->
   <h2 id="pages"><span class="n">5</span>Single-file pages</h2>
@@ -213,6 +213,62 @@ await Ink.bench(s, { w: 390, h: 844, dpr: 3, frames: 60 });   // development onl
     </tbody>
   </table></div>
   <p class="small muted">Suggestions taken: the bench off the scene's face (<code>Ink.bench</code>); <code>along</code> as a function renamed <code>spaced</code>; a spring never overshoots on an indicator; the inking pass's inputs fixed now (section 4). Left as a hole: places on a drop by stream rather than index. Not taken: moving rng into src/ink; the app's one rng stays where it is and the core imports it, so there is still one.</p>
+
+  <!-- ======================================================== 9 -->
+  <h2 id="built"><span class="n">9</span>Built, 2026-12-04</h2>
+  <p>On the branch <code>ink-core</code>: <code>src/ink</code>, about 2,000 lines in the eighteen modules of section 2; 22 unit tests of its pure parts (<code>tests/ink.test.ts</code>) and one that fails when a page carries an old core (<code>tests/ink-pages.test.ts</code>); <code>scripts/ink-pages.ts</code>, which the build runs to set the core into each page. The core bundles to 52 KB, unminified.</p>
+  <h3>The two proofs</h3>
+  <ul class="check">
+    <li><b><a href="guide.html#continuum">The continuum</a></b> on the root: scatter, person, the person swelling and leaning, plant, ensō, and back, now said with the core's verbs (settle, swell, lean, turn, warm) on one thing of 128 drops, lit by a light in front and the warm ensō's own. Its 600 lines of copied Canvas field are gone; <code>inkGuide.drawAll(T)</code> still draws at one time, for the check.</li>
+    <li><b><a href="../explorers/ten-breaths.html">Ten breaths, one ensō</a></b>: a paced breath (4 s in, 6 s out) is the one mover. The drop swells with it; each out-breath divides an arc of 24 drops from it that settle along a tenth of the circle (grown from the drop, so they run together, and the drop shrinks as the ensō grows); at ten the ensō warms and turns once, then gathers back. Its button, “Restart”, sits on the drop by the name rule; pointer and keyboard reach it the same way, and the drop answers in its own ink. Reduced motion: arcs fade in place, the breath shows as the drop's light, nothing turns. Day and Night from the page's setting.</li>
+  </ul>
+  <h3>Cost</h3>
+  <p>Headless Chrome on an M2 Max (ANGLE on Metal), the CPU slowed four times, the machine not idle (load about 2). Each frame timed until the GPU had finished it (a one-pixel read, less the read's own cost); the median of three runs of 60 frames.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Proof</th><th>Canvas</th><th>Issued (CPU)</th><th>Until the GPU finished</th><th>Drawn</th></tr></thead>
+    <tbody>
+      <tr><td>Ten breaths, mid-practice</td><td>Phone, 358 × 358 at 3×</td><td>0.42 ms</td><td>0.99 ms</td><td>145 drops, 1 field, 2 lights</td></tr>
+      <tr><td></td><td>Desktop, 520 × 520 at 2×</td><td>0.41 ms</td><td>1.05 ms</td><td></td></tr>
+      <tr><td>The continuum, the ensō turning</td><td>Phone, 358 × 358 at 3×</td><td>0.16 ms</td><td>0.79 ms</td><td>128 drops, 1 field, 2 lights</td></tr>
+      <tr><td></td><td>Desktop, 992 × 496 at 2×</td><td>0.14 ms</td><td>0.78 ms</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">For comparison, the Canvas field this replaces cost 1.31 ms on the Mac for One space's scene with the CPU at full speed. A real phone is still unmeasured: the GPU's share there is likely 5 to 10 times this. Run it again with <code>inkPage.bench({ w, h, dpr })</code> or <code>inkGuide.bench(...)</code> in the console.</p>
+  <h3>Build and check</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Cycle</th><th>Time</th><th>Budget</th></tr></thead>
+    <tbody>
+      <tr><td>Warm build after an edit (<code>npm run build</code>, the app and every ink page)</td><td>0.34 s</td><td>1 min</td></tr>
+      <tr><td>The check (<code>npm run check</code>: types, lint, tests, build; it prints its own time against its budget)</td><td>15.2 s (the ink tests 0.1 s of it)</td><td>2 min</td></tr>
+      <tr><td>Cold build from a fresh worktree (types and build; dependencies linked, not installed)</td><td>0.87 s</td><td>5 min</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Checked by hand</h3>
+  <p class="small">A lost context (<code>WEBGL_lose_context</code>) comes back and draws again (it did not at first: extensions go with the context, and the float ink buffer's must be asked for again). A press on the drawn drop goes through its button. Day, Night and reduced motion were drawn for both proofs.</p>
+
+  <!-- ======================================================== 10 -->
+  <h2 id="porting"><span class="n">10</span>Porting the two studies</h2>
+  <p>Neither study is ported in this round. What each would take, and what in it does not fit the core yet:</p>
+  <h3>The vegetation study</h3>
+  <ul class="check">
+    <li><b>Maps over directly.</b> <code>inkOn(canvas)</code> is <code>Ink.scene</code>; <code>V.add({ build, depth })</code> is <code>s.add({ drops, depth })</code>, the plant rules (about 400 lines) kept as they are, emitting strokes; <code>V.at</code> is <code>s.hit</code>; <code>V.place</code> is <code>s.where</code>; <code>V.pin(el, thing, name)</code> is <code>s.sit(el, thing, place)</code>, its named spots becoming places along and across a stroke; the per-thing <code>uXf</code> (the view easing along the vine) is a thing's frame on its whole and <code>s.zoom</code>; its sun is a light behind the plants, and light through tissue is the core's; the bench, context loss and the new-canvas fallback are the core's.</li>
+    <li><b>Does not fit yet.</b> (1) Strokes drawn as triangle strips with each pixel's distance across: the outline path of section 4, not built. (2) Its tissue looks (veins, petal striation, bark, lichen) are per-kind shader code; in the core they would be inputs to the inking pass or a thing's material, and neither has a place for them. (3) The air: strokes bent in the vertex shader by springs answering a texture of the air's past, with a CPU copy for places and hits; the breath's air as a mover of strokes is a hole in the core. (4) One shared WebGL context drawing nine views and copying each into a 2D canvas; the core has a context per canvas, which a page of many views would exhaust on iOS. (5) The veil: what is behind, blurred and tinted, shows through petals; the core's rule is that nothing behind is seen through ink, so one of the two must change. (6) Its numbers: <code>partNo</code> hashes differently from <code>rng(number, stream)</code>, so every plant's shape changes unless the stream hash is kept; depth 0..1 with the sun at 0 maps to nearer-larger by a rescale; names at 13 px in EB Garamond become 11 px in the app's face.</li>
+    <li><b>Cost of the port.</b> The outline path and the air come first (a few days); then the port itself is a day or two.</li>
+  </ul>
+  <h3>The Human Form Explorer</h3>
+  <ul class="check">
+    <li><b>Maps over directly.</b> Places <code>{ tri, b }</code> are the core's <code>{ tri, weights }</code>; its materials are the core's (the same data); the key light, soft cast shadow and overlap shade follow the core's light model (lights falling, the side away darker, the shadow as less light); felt senses are light things at places on the skin; a chosen place's caption sits on it by <code>s.sit</code>; the face's size thresholds (marks from 100 px of head height, the iris from 450) are a list for <code>Ink.detail</code>; its bench and context loss become the core's (today a lost context falls to a still and never comes back). The body as drops already works: <code>Ink.given</code> at places sampled on the skinned mesh, which the explorer has on the CPU.</li>
+    <li><b>Does not fit yet.</b> (1) A skinned mesh (dual quaternions in a texture, 92 bones, morph targets): the core has no mesh; it needs the outline path fed by a mesh pass. (2) The ink buffer of section 4 has no surface direction: the core takes it from the field's slope, and a mesh needs its own normals, so the outline path adds one optional input to the ink buffer. Section 4 said it would add none; it adds that one. (3) Turning: the explorer's yaw and pitch are a camera move; by the language they are the body turning (a pose of the whole), so a thing's frame needs a rotation, and a mesh thing a 3D one; the core's frames have only a place and a scale. (4) Depth within one thing (contours, overlap shade, creases) stays in the mesh pass; the core's depth is per thing. (5) The six styles are how ink lays, a setting beside the material that the core does not have. (6) Choosing bones by an id buffer read back from the GPU; the core hit-tests on the CPU.</li>
+    <li><b>Cost of the port.</b> The mesh path, normals in the ink buffer and frames that turn: about a week before the port begins.</li>
+  </ul>
+  <h3>Still open in the core</h3>
+  <ul class="check">
+    <li>The verbs send, receive, entrain and glint are not yet in the table; their primitives are.</li>
+    <li>A name on two lines (the rule's “one line and two”) is not built; a name that does not fit on one line is not named.</li>
+    <li>A place on a drop is by its index, which changes while drops divide or join (orin's suggestion: by its stream).</li>
+    <li>The app does not import the core yet; the first use would be the Devices drops or the ensō of the chime, as section 11 of ink and light plans.</li>
+    <li>Lights beyond the eight an inking pass reads give way, weakest first: a budget, not yet read from the size rule's.</li>
+  </ul>
 </main>
 </body>
 </html>
