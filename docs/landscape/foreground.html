@@ -6,7 +6,7 @@
 <style>
 /* VOICE work: a design page for one owner and one reviewer, calm like the app
    IDEA the app's own landscape, with its near edge grown in, running live
-   PICTURE the scene itself, full width, with the foreground moving with breath and wind
+   PICTURE the scene itself, full width, with the foreground moved by the breath's air
    COLOUR the app's sand ground and moss ink, the sky's own palette in the drawings, gold accent
    TYPE Montserrat (the app's) with Lato italic for the lead
    LAYOUT title, then the live scene full width with its controls under it; sections below in two columns from 720px */
@@ -86,19 +86,18 @@ ol.steps li, ul.tight li { margin-bottom:6px; }
 
 <div class="band"><div class="wrap">
   <h1>Foregrounds for the drawn scenes</h1>
-  <p class="lead">Grass, plumes, a branch and near stones at the frame's edges, grown from a number, moving with the breath and the air, lit by the scene's sun or moon.</p>
-  <div class="status"><span><b>Design, not built.</b> Nothing here is in the app.</span><span>Every new word is marked <span class="orin">for orin</span> and needs its review before code.</span><span>Silent: nothing on this page makes a sound.</span></div>
+  <p class="lead">Grass, plumes, a branch and near stones at the frame's edges, grown from a number, moved only by the air the breath makes, lit by the scene's sun or moon.</p>
+  <div class="status"><span><b>Design, not built.</b> Nothing here is in the app.</span><span>orin reviewed the words and Shawn decided: what is settled is marked <span class="orin">decided</span>.</span><span>Silent: nothing on this page makes a sound.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <div class="stage" id="stageBox"><canvas id="stage" role="img" aria-label="A drawn landscape with a procedural foreground at its edges"></canvas></div>
   <div class="panel" role="group" aria-label="Settings for the scene above">
-    <div class="ctl"><span>Scene</span><div class="seg" id="sc"><button type="button" data-v="hills">Rolling hills</button><button type="button" data-v="grassland">Grassland</button><button type="button" data-v="mountains">Mountains</button></div></div>
+    <div class="ctl"><span>Scene</span><div class="seg" id="sc"><button type="button" data-v="hills">Rolling hills</button><button type="button" data-v="grassland">Grassland (later)</button><button type="button" data-v="mountains">Mountains</button></div></div>
     <div class="ctl"><span>Light</span><div class="seg" id="li"><button type="button" data-v="day">Day</button><button type="button" data-v="dusk">Dusk</button><button type="button" data-v="night">Night</button></div></div>
     <div class="ctl"><span>Arrangement</span><div class="row"><button type="button" class="btn primary" id="grow">Grow another</button><button type="button" class="btn" id="play" aria-pressed="true">Pause</button><span class="no" id="seedNo"></span></div></div>
-    <div class="ctl"><span>What moves the air</span><div class="seg" id="ws"><button type="button" data-v="breath">The breath</button><button type="button" data-v="weather">Weather</button><button type="button" data-v="none">Nothing</button></div></div>
-    <div class="ctl"><label class="ctl" for="bpm"><span>Breath rate</span></label><div class="range"><input type="range" id="bpm" min="0" max="12" step="1" value="6"><output id="bpmOut" for="bpm"></output></div></div>
-    <div class="ctl"><label class="ctl" for="wind"><span>Wind strength</span></label><div class="range"><input type="range" id="wind" min="0" max="100" step="5" value="50"><output id="windOut" for="wind"></output></div></div>
+    <div class="ctl"><label class="ctl" for="bpm"><span>Breath rate (Off: the air is still)</span></label><div class="range"><input type="range" id="bpm" min="0" max="12" step="1" value="6"><output id="bpmOut" for="bpm"></output></div></div>
+    <div class="ctl"><label class="ctl" for="air"><span>Strength of the air</span></label><div class="range"><input type="range" id="air" min="0" max="100" step="5" value="50"><output id="airOut" for="air"></output></div></div>
     <div class="ctl"><span>Motion</span><div class="seg" id="mo"><button type="button" data-v="full">Full</button><button type="button" data-v="reduced">Reduced</button></div></div>
     <div class="ctl"><span>Leaves drawn as</span><div class="seg" id="rd"><button type="button" data-v="stamp">Stamped field</button><button type="button" data-v="field">Live field</button><button type="button" data-v="outline">Outline</button></div></div>
     <div class="ctl"><span>Check</span><div class="checks"><label><input type="checkbox" id="all"> Every element at once (the worst case)</label><label><input type="checkbox" id="clear"> Show the keep-clear zones</label></div></div>
@@ -132,13 +131,13 @@ ol.steps li, ul.tight li { margin-bottom:6px; }
 <hr>
 <div class="band"><div class="wrap">
   <h2>What each scene grows</h2>
-  <p class="small muted" style="max-width:52rem">Taken from the reference's mood and placings, not its drawing. Everything stands at the frame's edges: nothing crosses the path of the sun or moon (a band of three body-widths round it) or the middle, where the words are. The path's two ends are the exception: as the sun rises or sets it may pass behind grass or plumes, backlit, as in the reference; once it is up, nothing covers it. An element that would cross is grown shorter or loses leaves, so the rule holds at every size, phone portrait included. At most two groups at once, so the frame is never busy.</p>
+  <p class="small muted" style="max-width:52rem">Taken from the reference's mood and placings, not its drawing. Everything stands at the frame's edges: nothing crosses the path of the sun or moon (a band of three body-widths round it) or the words' rectangle, which legible.ts owns (the foreground only reads it). The path's two ends are the exception: as the sun rises or sets it may pass behind grass or plumes, backlit, as in the reference; once it is up, nothing covers it. An element that would cross is grown shorter or loses leaves, so the rule holds at every size, phone portrait included. At most two groups at once, so the frame is never busy.</p>
   <div class="cards">
-    <div class="card"><h3>Rolling hills</h3><p>Two of three, chosen by the number, on opposite corners:</p><ul><li>a clump of plumes (feather grass) rising from a bottom corner, arching inward, with long blades round them;</li><li>a leafy branch hanging in from a top corner;</li><li>a near bank in a bottom corner, the fourth and nearest hill, with a few stones and a small plant.</li></ul></div>
-    <div class="card"><h3>Grassland</h3><p>The hills' land, flatter and wider, with grass as its subject:</p><ul><li>a band of grass along the whole bottom edge, three rows deep, tall at the sides and low in the middle;</li><li>a clump of plumes in one corner;</li><li>sometimes a branch from the opposite top corner.</li></ul></div>
-    <div class="card"><h3>Mountains</h3><p>Stone and cold air; no plumes at that height:</p><ul><li>a rocky bank in a bottom corner with boulders and short alpine tufts;</li><li>usually a conifer bough from the opposite top corner, its needles drawn as fine strokes.</li></ul></div>
+    <div class="card"><h3>Rolling hills</h3><p>Two of three, chosen by the number, on opposite corners:</p><ul><li>a clump of plumes (feather grass) rising from a bottom corner, arching inward, with long blades round them;</li><li>a leafy branch hanging in from a top corner;</li><li>stones and a small plant on the fourth hill.</li></ul><p class="small muted">The fourth hill is land, not foreground: the hills code draws four hills now, the fourth and nearest rising in a bottom corner chosen by the number, swelling with the breath most of all. Stones grow on it.</p></div>
+    <div class="card"><h3>Grassland <span class="orin">later, not planned yet</span></h3><p>Deferred until Rolling hills' foreground has been lived with; kept in the demo only to compare. The hills' land, flatter and wider, with grass as its subject:</p><ul><li>a band of grass along the whole bottom edge, three rows deep, tall at the sides and low in the middle;</li><li>a clump of plumes in one corner;</li><li>sometimes a branch from the opposite top corner.</li></ul><p class="small muted">If it comes, its name is Grassland, not meadow (meadow was retired into Rolling hills).</p></div>
+    <div class="card"><h3>Mountains</h3><p>Stone and cold air; no plumes at that height:</p><ul><li>stones (boulders) and short alpine tufts on the fourth, nearest range, which the mountains code draws in a bottom corner;</li><li>usually a branch with needles from the opposite top corner, the needles drawn as fine strokes.</li></ul></div>
   </div>
-  <p class="small muted">The seated figure is not drawn: see the decisions below.</p>
+  <p class="small muted">The seated figure is not drawn: decided (below).</p>
 </div></div>
 
 <hr>
@@ -148,62 +147,62 @@ ol.steps li, ul.tight li { margin-bottom:6px; }
   <div class="scroll"><table class="stack">
     <thead><tr><th>Element</th><th>In the ink language</th><th>Drawn as</th><th>Why</th></tr></thead>
     <tbody>
-      <tr><td data-l="Element"><span>Bank</span></td><td data-l="Ink"><span>The fourth, nearest hill</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>The hills' own rule: it spans a corner, never meets a body, and swells with the breath more than the near hill.</span></td></tr>
-      <tr><td data-l="Element"><span>Stones</span></td><td data-l="Ink"><span>Bodies at rest, five small ones to a stone, so its edge is as crisp as a leaf's</span></td><td data-l="Drawn as"><span>Field, summed once and kept</span></td><td data-l="Why"><span>They never move, so their field is summed once (as the mark's resting leaves are) and drawn as one picture that rides the bank. Near zero a frame; summed again only when the light has turned.</span></td></tr>
+      <tr><td data-l="Element"><span>Stones</span></td><td data-l="Ink"><span>Bodies at rest, five small ones to a stone, so its edge is as crisp as a leaf's</span></td><td data-l="Drawn as"><span>Field, summed once and kept</span></td><td data-l="Why"><span>They never move, so their field is summed once (as the mark's resting leaves are) and drawn as one picture that rides the fourth hill as it swells. Near zero a frame; summed again only when the light has turned.</span></td></tr>
       <tr><td data-l="Element"><span>Small plant</span></td><td data-l="Ink"><span>Stem and leaf pairs: the plant forms of section 10</span></td><td data-l="Drawn as"><span>Live field</span></td><td data-l="Why"><span>About eighty bodies in a box a fifth of the frame across: affordable each frame, and the leaves run into the stem as the mark's do.</span></td></tr>
       <tr><td data-l="Element"><span>Branch leaves</span></td><td data-l="Ink"><span>The leaf form, on stroked twigs</span></td><td data-l="Drawn as"><span>Stamped field (recommended)</span></td><td data-l="Why"><span>Live, three hundred bodies over a large box cost the most of anything here. Stamped, each leaf's field is summed once for the light and turned by its spring each frame: it looks like ink and costs a little more than an outline (one picture a leaf). Lost: leaves no longer run together where they overlap. Outline is the fallback for old phones.</span></td></tr>
-      <tr><td data-l="Element"><span>Branch, twigs, bough</span></td><td data-l="Ink"><span>Strokes (the stem form)</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>Wood a pixel or two thick at its tip breaks up in a field at a cost the leaves need; with the live field it is in the same field as the leaves, for comparison.</span></td></tr>
+      <tr><td data-l="Element"><span>Branch and twigs</span></td><td data-l="Ink"><span>Strokes (the stem form)</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>Wood a pixel or two thick at its tip breaks up in a field at a cost the leaves need; with the live field it is in the same field as the leaves, for comparison.</span></td></tr>
       <tr><td data-l="Element"><span>Grass blades</span></td><td data-l="Ink"><span>Strokes laid upward, tapering</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>Up to two hundred hairline tips across the full width: the hills' case exactly. One path per depth, two fills.</span></td></tr>
-      <tr><td data-l="Element"><span>Plumes</span></td><td data-l="Ink"><span>A stroke whose head divides into fine strokes</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>The feather is hairlines; in a field the barbs would run together into a leaf and the plume would be lost.</span></td></tr>
-      <tr><td data-l="Element"><span>Conifer bough</span></td><td data-l="Ink"><span>Strokes, needles as short strokes</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>Hundreds of needles, each a line.</span></td></tr>
+      <tr><td data-l="Element"><span>Plumes</span></td><td data-l="Ink"><span>A stroke whose head bears fine strokes (an arrangement of strokes: nothing divides)</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>The feather is hairlines; in a field the barbs would run together into a leaf and the plume would be lost.</span></td></tr>
+      <tr><td data-l="Element"><span>Branch with needles</span></td><td data-l="Ink"><span>The branch, needles as short strokes</span></td><td data-l="Drawn as"><span>Given outline</span></td><td data-l="Why"><span>Hundreds of needles, each a line.</span></td></tr>
     </tbody>
   </table></div>
   <h3>Light on the foreground</h3>
-  <p style="max-width:52rem">The body that is up lights the edges turned toward it: a rim, strong when the body is low behind the foreground (dusk, as in the reference), faint by day, silver and faint under the moon. Plume heads let the low sun through, so they glow. Below the light, near things go dark against a low sun and take the land's colour by day. Outlines get the rim by one extra fill, offset a pixel toward the body; field ink gets it in the same pass that colours the field, where the field's slope faces the body. The mountains already light their faces this way; the guide has no sentence for it yet (see the language check).</p>
+  <p style="max-width:52rem">The body that is up lights the edges turned toward it: a rim, strong when the body is low behind the foreground (dusk, as in the reference), faint by day, silver and faint under the moon. Plume heads let the low sun through, so they glow. Below the light, near things go dark against a low sun and take the land's colour by day. Outlines get the rim by one extra fill, offset a pixel toward the body; field ink gets it in the same pass that colours the field, where the field's slope faces the body. The mountains already light their faces this way. This is <b>lit</b> <span class="orin">decided</span>: light falls on nearer ink, and edges turned toward a light take it.</p>
 </div></div>
 
 <hr>
 <div class="band"><div class="wrap">
-  <h2>Depth: the foreground is the nearest ink</h2>
-  <p style="max-width:52rem">Ink here is not ink on paper. It lives in a space two and a half dimensions deep: some ink is a mountain range far off, some is a plume a hand's width from the eyes. Every body has a depth, ink runs together only with ink at about its own depth, and the depth bands are laid back to front, so near things pass in front of the hills and the sun without merging into them. The low sun behind them shows as a rim round their edges, never as a join. This is the model the ink guide's renderer is taking on in a parallel round (a z on each body, the field summed per band, bands composited back to front); the foreground is designed to it.</p>
+  <h2>Depth: a number for the scene</h2>
+  <p style="max-width:52rem">Ink here is not ink on paper. It lives in a space two and a half dimensions deep: some ink is a mountain range far off, some is a plume a hand's width from the eyes. Every body of the scene has a depth, a number <code>z</code> from 0 (the sky) to 1 (the nearest ink). Ink runs together only with ink at about its own depth, and the scene is laid back to front, so near things pass in front of the hills and the sun without merging into them. The low sun behind them shows as a rim round their edges, never as a join. Depths have no names: where the renderer sums bodies of nearby depth together, that grouping is its own business. <span class="orin">decided</span></p>
+  <p style="max-width:52rem"><b>The interface layer.</b> The words, the ring and the presses are not at a depth. The interface is a layer above the scene, drawn with the same ink library in its own frame (its own canvas, composited above), so a slow scene can never delay it. Its marks are the only ink that carries meaning; the foreground is a picture of the world and moves only with the air. <span class="orin">decided</span></p>
   <div class="scroll"><table class="stack">
-    <thead><tr><th>Band, far to near</th><th>What is in it</th><th>Merges with</th><th>Moves with breath and air</th><th>Looks</th></tr></thead>
+    <thead><tr><th>Depth (z), far to near</th><th>What is in it</th><th>Merges with</th><th>Moves</th><th>Looks</th></tr></thead>
     <tbody>
-      <tr><td data-l="Band"><span>Sky and its bodies</span></td><td data-l="In it"><span>Sun or moon, stars, the path</span></td><td data-l="Merges with"><span>Itself only</span></td><td data-l="Moves"><span>Only with the clock</span></td><td data-l="Looks"><span>Edgeless light</span></td></tr>
-      <tr><td data-l="Band"><span>Far, middle and near hills (or ranges)</span></td><td data-l="In it"><span>The land, three layers</span></td><td data-l="Merges with"><span>Nothing (given outline; one band each)</span></td><td data-l="Moves"><span>Swell: far least, near most</span></td><td data-l="Looks"><span>Far paler, cooler, softer</span></td></tr>
-      <tr><td data-l="Band"><span>Far grass (grassland's back row)</span></td><td data-l="In it"><span>Short blades on the horizon side</span></td><td data-l="Merges with"><span>Its own row</span></td><td data-l="Moves"><span>Least of the foreground; the air reaches it first</span></td><td data-l="Looks"><span>Toward the horizon's colour</span></td></tr>
-      <tr><td data-l="Band"><span>Bank</span></td><td data-l="In it"><span>The nearest ground, its stones, the small plant, tufts</span></td><td data-l="Merges with"><span>Stones with stones and with the plant (one band: the stones are its kept base, the plant summed onto it each frame)</span></td><td data-l="Moves"><span>Swells most of the land; the plant sways</span></td><td data-l="Looks"><span>Darker, fuller, crisper</span></td></tr>
-      <tr><td data-l="Band"><span>Near grass and plumes</span></td><td data-l="In it"><span>Front blades, plume stems and heads</span></td><td data-l="Merges with"><span>Nothing (given outline)</span></td><td data-l="Moves"><span>More, and later than the far row</span></td><td data-l="Looks"><span>Near-silhouette, rim-lit, heads glowing</span></td></tr>
-      <tr><td data-l="Band"><span>Overhead</span></td><td data-l="In it"><span>Branch or bough, leaves</span></td><td data-l="Merges with"><span>Its own leaves and wood</span></td><td data-l="Moves"><span>Most: slow bough, quicker twigs, flutter</span></td><td data-l="Looks"><span>Fullest colour, sharpest edges</span></td></tr>
+      <tr><td data-l="z"><span>0</span></td><td data-l="In it"><span>The sky and its bodies: sun or moon, stars, the path</span></td><td data-l="Merges with"><span>Itself only</span></td><td data-l="Moves"><span>Only with the clock</span></td><td data-l="Looks"><span>Edgeless light</span></td></tr>
+      <tr><td data-l="z"><span>0.2, 0.3, 0.4</span></td><td data-l="In it"><span>Far, middle and near hills (or ranges)</span></td><td data-l="Merges with"><span>Nothing (given outline)</span></td><td data-l="Moves"><span>Swell with the breath: far least, near more</span></td><td data-l="Looks"><span>Far paler, cooler, softer</span></td></tr>
+      <tr><td data-l="z"><span>0.55</span></td><td data-l="In it"><span>Grassland's back row of grass (later)</span></td><td data-l="Merges with"><span>Its own row</span></td><td data-l="Moves"><span>Least of the foreground; the air reaches it first</span></td><td data-l="Looks"><span>Toward the horizon's colour</span></td></tr>
+      <tr><td data-l="z"><span>0.6 to 1</span></td><td data-l="In it"><span>The fourth hill (or range), from its crest down to the frame's edge; its stones, the small plant, tufts</span></td><td data-l="Merges with"><span>Stones with stones and with the plant (the stones are a kept base, the plant summed onto it each frame)</span></td><td data-l="Moves"><span>The hill swells most of the land; the plant moves with the air</span></td><td data-l="Looks"><span>Darker, fuller, crisper</span></td></tr>
+      <tr><td data-l="z"><span>0.75 to 1</span></td><td data-l="In it"><span>Grass and plume blades, plume stems and heads</span></td><td data-l="Merges with"><span>Nothing (given outline)</span></td><td data-l="Moves"><span>With the air, nearer later and more</span></td><td data-l="Looks"><span>Near-silhouette, rim-lit, heads glowing</span></td></tr>
+      <tr><td data-l="z"><span>1</span></td><td data-l="In it"><span>The branch: its stem, twigs, leaves or needles</span></td><td data-l="Merges with"><span>Its own leaves and wood</span></td><td data-l="Moves"><span>Most: slow stem, quicker twigs, flutter</span></td><td data-l="Looks"><span>Fullest colour, sharpest edges</span></td></tr>
     </tbody>
   </table></div>
-  <p class="small muted" style="max-width:52rem">The cues stay one way round everywhere: far is fainter, cooler and softer and moves least; near is fuller and moves most. The air crosses the frame from its windward edge and comes over the land from far to near, so in each place the far row bends before the near one (the lanes below show the crossing). There is no camera, so there is no parallax of position; the breath's swell (far hills least, near bank most) is the parallax this scene has. In the demo the stones and the plant are two fields drawn one after the other in the same band; in the app they are one field, the stones its kept base.</p>
+  <p class="small muted" style="max-width:52rem">The cues stay one way round everywhere: far is fainter, cooler and softer and moves least; near is fuller and moves most. The air crosses the frame from the edge it enters at and comes over the land from far to near, so in each place the far row bends before the near one (the lanes below show the crossing). There is no camera, so there is no parallax of position; the breath's swell (far hills least, the fourth hill most) is the parallax this scene has. In the demo the stones and the plant are two fields drawn one after the other at the same depth; in the app they are one field, the stones its kept base.</p>
 </div></div>
 
 <hr>
 <div class="band"><div class="wrap two">
   <div>
     <h2>How it moves</h2>
-    <p><b>The breath</b> is shared: everything leans together. On the in-breath stems straighten and lengthen a touch and the branch lifts; on the out-breath they settle. No delay: it is the land breathing, as the hills swell.</p>
-    <p><b>The air</b> travels. A movement of air enters at the windward edge and crosses the frame in about two and a half seconds, so each element moves a little after the one upwind of it, and near rows after far ones. Stems bend by a damped spring (the plant forms' own, slower for tall things); leaves flutter a little, more in stronger air.</p>
+    <p><b>Only the air moves the foreground.</b> <span class="orin">decided</span> The air is the breath's: each out-breath sends one soft movement of air across the frame, as strong as the out-breath is quick; the in-breath draws a little back. The air travels: it enters at one edge and crosses the frame in about two and a half seconds, so each element moves a little after the one it passed first, and near rows after far ones. Stems bend by a damped spring (the plant forms' own, slower for tall things); leaves flutter a little, more in stronger air.</p>
+    <p><b>The land</b> swells with the breath as it does now, the fourth hill most, and the stones and the small plant ride it. That is the land's motion, not a second one for the foreground: nothing in the foreground leans with the breath besides the air.</p>
     <p><b>Every pose is a function of the clock.</b> A spring's answer to the air is worked out from the air's last five seconds, not carried from frame to frame, so a frame at a given time with a given number is always the same frame: on two devices, after a pause, and in the tests. The scene renderers stay what they are now, functions of <code>Signals</code> with no memory.</p>
-    <p><b>Reduced motion</b> holds the foreground at rest: no breath lean, no air, no flutter. Its one picture is drawn once and kept, so it costs nothing a frame. The light still changes as the sun moves, re-drawn every few seconds as a cross-fade.</p>
+    <p><b>Reduced motion</b> holds the foreground at rest: no air, no flutter. Its one picture is drawn once and kept, so it costs nothing a frame. The light still changes as the sun moves, re-drawn every few seconds as a cross-fade.</p>
   </div>
   <div>
     <h3 style="margin-top:0">The same air, felt across the frame</h3>
-    <p class="small muted">Twenty seconds with the settings above: the breath, the air at the windward edge, and a grass stem at the windward edge, the middle and the far edge. Each stem answers the same air later and a little softer.</p>
-    <canvas class="lanes" id="lanes" role="img" aria-label="Lanes over twenty seconds: breath, air at the windward edge, and the bend of grass at three places across the frame, each later than the one before"></canvas>
+    <p class="small muted">Twenty seconds with the settings above: the breath, the air at the edge it enters at, and a grass stem at that edge, the middle and the far edge. Each stem answers the same air later and a little softer.</p>
+    <canvas class="lanes" id="lanes" role="img" aria-label="Lanes over twenty seconds: breath, the air where it enters, and the bend of grass at three places across the frame, each later than the one before"></canvas>
   </div>
 </div></div>
 
 <hr>
 <div class="band"><div class="wrap">
-  <h2>What moves the air: the breath, recommended</h2>
-  <p style="max-width:52rem">The ink guide says nothing moves unless something real does, and the practice measures no weather. Three ways to keep that, one recommended. All three are <span class="orin">for orin</span>.</p>
+  <h2>What moves the air: the breath's air, decided</h2>
+  <p style="max-width:52rem">The ink guide says nothing moves unless something real does, and the practice measures no weather. Of three ways to keep that, the breath's air is decided; the other two are kept here only as the record of what was weighed. “Air” is the one word: not wind, not gust.</p>
   <div class="cards">
-    <div class="card"><h3>The breath's air (recommended)</h3><p>The wind is the breath, made into air over the land: each out-breath sends one soft movement of air across the frame, as strong as the out-breath is quick; the in-breath draws a little back. It mirrors the one real thing the scene already shows, so it adds no driver. When breathing is off, the air is still and so is the foreground, as the hills are.</p><p class="small muted">Needs: the breath's last few seconds, which a scene does not have today (see the plan).</p></div>
-    <div class="card"><h3>Weather, from the clock and the number</h3><p>A light breeze with gusts in seeded slots, as the shooting stars are timed. Livelier and closer to “wind”, and it moves when breathing is off. But it mirrors nothing: the guide calls the shooting stars decoration for exactly this reason, and it would need weather to become its own sentence (the guide asked the same of clouds).</p></div>
-    <div class="card"><h3>The body's own variation</h3><p>Drive gusts from the simulated breath's irregularity (src/physio's restlessness). Rejected: it is a simulation, not a measurement, and it would make the wind a second, hidden picture of the breath that says nothing the lean does not.</p></div>
+    <div class="card"><h3>The breath's air <span class="orin">decided</span></h3><p>The air is the breath, made into air over the land: each out-breath sends one soft movement of air across the frame, as strong as the out-breath is quick; the in-breath draws a little back. It mirrors the one real thing the scene already shows, so it adds no driver. When breathing is off, the air is still and so is the foreground, as the hills are.</p><p class="small muted">Needs: the breath's last few seconds, <code>breath.past()</code>, which a scene does not have today (see the plan).</p></div>
+    <div class="card"><h3>Weather, from the clock and the number (not chosen)</h3><p>Seeded movements of air on the clock, as the shooting stars are timed. Livelier, and it moves when breathing is off. But it mirrors nothing: the guide calls the shooting stars decoration for exactly this reason, and it would need weather to become its own sentence. No longer in the demo.</p></div>
+    <div class="card"><h3>The body's own variation (not chosen)</h3><p>Drive the air from the simulated breath's irregularity (src/physio's restlessness). It is a simulation, not a measurement, and it would make the air a second, hidden picture of the breath.</p></div>
   </div>
 </div></div>
 
@@ -213,41 +212,47 @@ ol.steps li, ul.tight li { margin-bottom:6px; }
   <div class="two">
     <div>
       <h3 style="margin-top:0">Where it plugs in</h3>
-      <p>A drawn scene draws its land and then, last, its foreground: <code>drawForeground(g, s, sun, FOREGROUND.hills, ground)</code>, called at the end of <code>drawHills</code> and <code>drawMountains</code>. It needs the body (for the light and the keep-clear band, <code>Body.path</code> from circle.ts) and the ground's height at x, both of which the scene already has. <code>scene.ts</code> changes only if grassland becomes a scene: one more entry in <code>DRAWN</code> (<code>grassland: drawGrassland</code>), and <code>drawHills</code> takes its land's shape as a parameter so the two share one body of code.</p>
+      <p>A drawn scene draws its land and then, last, its foreground: <code>drawForeground(g, s, sun, FOREGROUND.hills, ground, words)</code>, called at the end of <code>drawHills</code> and <code>drawMountains</code>. It needs the body (for the light and the path's keep-clear band, <code>Body.path</code> from circle.ts), the ground's height at x (the fourth hill's included), and the words' rectangle. <code>scene.ts</code> does not change.</p>
+      <p><b>Keep-clear</b> <span class="orin">decided</span>: legible.ts owns the words' rectangle, the one it already measures to keep the words readable, and exports it. The foreground reads it and never decides where the words are.</p>
       <h3>Files</h3>
       <ul class="tight">
-        <li><code>src/ink/field.ts</code>, new and shared: bodies with their depth (<code>z</code>), the field summed per depth band over a rectangle, bands composited back to front, the colouring with the rim, and stamping (sum once, draw turned). The foreground adds no renderer of its own: each element puts its bodies in its band (bank, near, overhead), the stones as a band's kept base, and the land's given outlines take their place between bands as the hills' do. Lifted from the ink guide's renderer, which is the only field there is today; the guide's page then imports nothing, but the code is one.</li>
+        <li><code>src/ink/field.ts</code>, new and shared: bodies with their depth (<code>z</code>), the field summed over a rectangle, back to front by depth, the colouring with the rim, and stamping (sum once, draw turned). The foreground adds no renderer of its own: each element gives its bodies a <code>z</code>, the stones are a kept base, and the land's given outlines take their place by depth as the hills' do. Lifted from the ink guide's renderer, which is the only field there is today; the guide's page then imports nothing, but the code is one.</li>
         <li><code>src/ink/forms.ts</code>, new and shared: <code>midrib</code>, the leaf and stem profiles, <code>spring</code>, from the guide's plant forms.</li>
-        <li><code>src/studio/foreground/grow.ts</code>: the arrangement, a pure function of (scene's foreground, number, W, H, path, ground).</li>
-        <li><code>src/studio/foreground/air.ts</code>: the breath lean, the air, and each spring's answer, pure functions of time.</li>
+        <li><code>src/studio/foreground/grow.ts</code>: the arrangement, a pure function of (scene's foreground, number, W, H, path, ground, words).</li>
+        <li><code>src/studio/foreground/air.ts</code>: the air and each spring's answer, pure functions of time.</li>
         <li><code>src/studio/foreground/draw.ts</code>: the elements, the light on them, the degrade steps, the still picture.</li>
-        <li><code>src/studio/scenes/hills.ts</code>, <code>mountains.ts</code>: one call each, and their <code>FOREGROUND</code>.</li>
-        <li><code>src/physio/engine.ts</code> and <code>scene.ts</code>, only for the breath's air: the breath's last six seconds (see below).</li>
-        <li><code>src/catalog.ts</code>, only if grassland is a scene: <code>image:grassland</code> “Grassland”, <code>scene:grassland</code>.</li>
+        <li><code>src/studio/scenes/hills.ts</code>, <code>mountains.ts</code>: the fourth hill (or range), one call each, and their <code>FOREGROUND</code>.</li>
+        <li><code>src/studio/legible.ts</code>: exports the words' rectangle.</li>
+        <li><code>src/physio/engine.ts</code> and <code>scene.ts</code>: the breath's last six seconds, <code>breath.past()</code> (see below).</li>
       </ul>
     </div>
     <div>
       <h3 style="margin-top:0">The data</h3>
 <pre><code>// a scene names its foreground: what may grow, and where
-type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+// at: the edge it grows from; the number picks the corner
 type Growth =
-  | { form: 'grass'; along: 'bottom'; rows: number }
-  | { form: 'plumes' | 'bank'; at: 'bottom' }
-  | { form: 'branch' | 'bough'; at: 'top' };
+  | { form: 'grass'; at: 'bottom'; rows: number }
+  | { form: 'plume' | 'stone'; at: 'bottom' }
+  | { form: 'branch'; at: 'top'; needles?: true };  // leaves unless needles
 interface Foreground { grows: readonly Growth[]; most: number }
 
 const HILLS: Foreground = {
-  grows: [{ form: 'plumes', at: 'bottom' },
+  grows: [{ form: 'plume', at: 'bottom' },
           { form: 'branch', at: 'top' },
-          { form: 'bank', at: 'bottom' }],   // stones and a plant on it
+          { form: 'stone', at: 'bottom' }],  // on the fourth hill, with a small plant
   most: 2,
 };
-// grow(fg, seed, W, H, path, ground) -> the arrangement: which
-// growths, which corners, every stem, leaf and stone, at rest.
-// pose(arrangement, s) -> every angle at s.at; no state.</code></pre>
-      <p class="small">The foreground is the scene's, not the score's: nothing is saved, no kind changes. The number is <code>Signals.seed</code>. The arrangement is kept per (scene, number, size) and grown again on a resize.</p>
-      <h3>The breath's past (only for the breath's air)</h3>
-      <p class="small">A spring's answer needs the air's last few seconds, so the breath's. Signals carry only its present. The physio body already steps in fixed 10 ms steps; it keeps its last six seconds of expansion, and <code>Signals.breath</code> gains <code>past(seconds)</code>. One new field <span class="orin">for orin</span>.</p>
+const MOUNTAINS: Foreground = {
+  grows: [{ form: 'stone', at: 'bottom' },
+          { form: 'branch', at: 'top', needles: true }],
+  most: 2,
+};
+// grow(fg, seed, W, H, path, ground, words) -> the arrangement:
+// which growths, which corners, every stem, leaf and stone, at rest.
+// pose(arrangement, s) -> every angle at s.at, from the air; no state.</code></pre>
+      <p class="small">The foreground is the scene's, not the score's: nothing is saved, no kind changes. The number is <code>Signals.seed</code>. The arrangement is kept per (scene, number, size) and grown again on a resize. Depth is each body's <code>z</code>, never a named band.</p>
+      <h3>The breath's past</h3>
+      <p class="small">A spring's answer needs the air's last few seconds, so the breath's. Signals carry only its present. The physio body already steps in fixed 10 ms steps; it keeps its last six seconds of expansion, and <code>Signals.breath</code> gains <code>past(seconds)</code>. The memory lives in physio; scenes stay pure functions. <span class="orin">decided</span></p>
     </div>
   </div>
   <div class="two" style="margin-top:8px">
@@ -258,7 +263,7 @@ const HILLS: Foreground = {
         <li>Full: stamped leaves, live small plant, rims, flutter.</li>
         <li>No rims on grass and plumes (one fill a group, not two); the small plant stamped.</li>
         <li>Half the grass blades, and the plumes' barbs halved.</li>
-        <li>Still: the reduced-motion picture, drawn once, light refreshed every few seconds. The breath lean is lost; the hills still swell.</li>
+        <li>Still: the reduced-motion picture, drawn once, light refreshed every few seconds. The air is lost; the hills still swell.</li>
       </ol>
       <p class="small">The field is summed on a grid of about 2 CSS pixels whatever the screen's density, so a 3× phone pays for the outlines' pixels, not the field's.</p>
     </div>
@@ -266,24 +271,24 @@ const HILLS: Foreground = {
       <h3>Tests (tests/foreground.test.ts, node, no canvas)</h3>
       <ul class="tight small">
         <li>The same number grows the same arrangement; numbers 1 to 200 grow at least 150 different ones.</li>
-        <li>Keep-clear: for 200 numbers at phone portrait, tablet and laptop sizes, Day and Night, no stem tip, leaf or plume point lies in the path's band or the words' middle.</li>
+        <li>Keep-clear: for 200 numbers at phone portrait, tablet and laptop sizes, Day and Night, no stem tip, leaf or plume point lies in the path's band or in the words' rectangle as legible.ts gives it.</li>
         <li>Never busy: at most <code>most</code> groups; caps on blades (220), field bodies (400) and needles.</li>
         <li>The pose is a function of time: poses at t taken in any order, after any pause, are equal; with reduced motion every angle is its rest.</li>
-        <li>The spring's answer: steady air of 1 settles to a bend of 1 (its gain), and a gust's effect has died within the five seconds looked back.</li>
-        <li>Near after far: one gust bends an element downwind later than one upwind.</li>
-        <li>The breath's air is still when breathing is off.</li>
+        <li>The spring's answer: steady air of 1 settles to a bend of 1 (its gain), and one out-breath's air has died within the five seconds looked back.</li>
+        <li>Near after far: one movement of air bends an element it reaches later, later.</li>
+        <li>The air is still when breathing is off, and nothing in the foreground moves then.</li>
       </ul>
       <h3>Steps, in order</h3>
       <ol class="steps small">
-        <li>orin reviews the language check below; Shawn answers the four decisions.</li>
         <li>Lift the field and the plant forms out of the guide into <code>src/ink/</code>, with the guide's tiles as their check.</li>
+        <li><code>breath.past()</code> in physio; legible.ts exports the words' rectangle.</li>
         <li><code>grow</code> and <code>air</code> with their tests, before any drawing.</li>
-        <li>Rolling hills first (bank and stones, plumes, branch); measure on Shawn's phone and the oldest phone at hand.</li>
+        <li>Rolling hills first (the fourth hill and its stones, plumes, branch); measure on Shawn's phone and the oldest phone at hand.</li>
         <li>The degrade steps and the still picture.</li>
-        <li>The breath's past in physio, if the breath's air is chosen.</li>
-        <li>Grassland (as a scene or not, as decided), then Mountains.</li>
+        <li>Mountains (the fourth range and its stones, the branch with needles).</li>
         <li>orin's second review, of the branch against this design.</li>
       </ol>
+      <p class="small muted">Grassland is not in the steps: later, not planned yet.</p>
     </div>
   </div>
 </div></div>
@@ -291,44 +296,53 @@ const HILLS: Foreground = {
 <hr>
 <div class="band"><div class="wrap">
   <h2>Language check</h2>
-  <p class="small muted">In the language-design format. Every item is <span class="orin">for orin</span>; none is settled by this page.</p>
+  <p class="small muted">In the language-design format. orin reviewed it (2026-12-04) and Shawn decided; what is settled is marked <span class="orin">decided</span>.</p>
   <ul class="tight">
-    <li><b>Words.</b>
+    <li><b>Words approved</b> <span class="orin">decided</span>: foreground, grass, plume, branch, stone, air, lit, stamp, and <code>breath.past()</code>. All are code words; none is on screen.
       <ul class="tight">
-        <li><b>foreground</b>: what grows at a drawn scene's edges. A code word, not on screen (people choose a scene, not a foreground). Collides: DESIGN.md uses “foreground” for the Android adaptive icon's layer, and Android's “foreground service” appears too. Different domains; namespaced in <code>src/studio/foreground/</code>. <span class="orin">for orin</span></li>
-        <li><b>grass, plume, branch, bough, stone, bank</b>: names of growths, code words. Each is an arrangement of existing forms (below), not a form of its own. <b>bank</b> is a hill: if orin prefers, it is <code>hill</code> with a fourth depth, and the word goes. <b>bough</b> and <b>branch</b> differ only in what grows on the twigs (needles or leaves): one word, <code>branch</code>, with a parameter, may be better. <span class="orin">for orin</span></li>
-        <li><b>air</b> (or wind): what moves the foreground. If it is the breath's air, it is not a new signal but a reading of the breath, and needs no word on screen. <b>gust</b> is one movement of air crossing the frame; with the breath's air it is one out-breath, so it may need no word either. <span class="orin">for orin</span></li>
-        <li><b>lit</b>: the up body's light falling on the edges turned to it. Not a new kind; it is light, the guide's second kind. But the guide has light only coming out of warmed ink; light from the sun falling on ink has no sentence, though the mountains' faces already do it. <span class="orin">for orin</span></li>
-        <li><b>depth</b> (a body's <code>z</code>, and the band it is summed in): the renderer's word from the parallel round, reused, not a second one. The foreground names three bands (bank, near, overhead); whether bands are named or only numbered by z is that round's to decide. <span class="orin">for orin</span></li>
-        <li><b>stamp</b> (sum a still field once and draw it turned) is a renderer detail like the guide's “summed once and reused”: a cost, not a meaning. Never on screen.</li>
+        <li><b>foreground</b>: what grows at a drawn scene's edges. People choose a scene, not a foreground. Collides: DESIGN.md uses “foreground” for the Android adaptive icon's layer, and Android's “foreground service” appears too. Different domains; namespaced in <code>src/studio/foreground/</code>.</li>
+        <li><b>grass, plume, branch, stone</b>: names of growths. Each is an arrangement of existing forms (below), not a form of its own. <b>branch</b> takes one parameter, <code>needles</code>; without it, its twigs bear leaves. <b>stone</b> grows stones and a small plant on the fourth hill.</li>
+        <li><b>air</b>: what moves the foreground, and the only word for it. It is not a new signal but a reading of the breath: <code>air(t)</code> is a function of the breath's past.</li>
+        <li><b>lit</b>: light falling on nearer ink; edges turned toward a light take it (a rim). Not a new kind: it is light, the guide's second kind, landing.</li>
+        <li><b>stamp</b> (sum a still field once and draw it turned): a renderer detail like the guide's “summed once and reused”, a cost and not a meaning.</li>
+        <li><b><code>breath.past(seconds)</code></b>: the breath's last few seconds, kept in physio, so scenes stay pure functions.</li>
         <li><b>seed</b> stays the plant word only. The number an arrangement grows from is <code>Signals.seed</code> in code, as decided; on this page the control says “Grow another”, never “seed”.</li>
-        <li><b>Grassland</b>, if it is a scene: a catalog name, like Rolling hills. Note that <code>image:meadow</code> was retired (it now names <code>image:hills</code>); this is not it coming back under another name unless Shawn says so.</li>
       </ul></li>
-    <li><b>Kinds.</b> None added. Ink and light only; the foreground is ink (field or with a given outline) and its rim is light. No score kind, property or catalog kind changes, unless grassland becomes an image.</li>
-    <li><b>Kernel.</b> Reduces to what exists: a blade and a stem are the stem form (a stroke laid upward); a leaf is the leaf form; a plume's head is a stroke that divides into strokes (divide along a path); a stone is five bodies at rest; a small plant is the plant forms whole; the branch is strokes with leaf forms on them. Motion is the plant forms' damped spring, now driven by an input rather than only released by an event. That is the guide's open question (“is the spring a property of unfurl only?”) answered one way: the spring is how a plant moves, whatever moves it. <span class="orin">for orin</span></li>
-    <li><b>Second paths.</b> (1) Two outlines of one leaf: the leaf form's field and the outline fallback must come from the one profile (<code>LEAF_PROF</code>), so they cannot drift. (2) Two swells: the hills swell with the breath and the foreground leans with it; one breath, read in one place (<code>Signals.breath</code>). (3) If weather were chosen, the shooting stars' slots and the gusts' slots would be two seeded schedules; they should be one. (4) The bank is a fourth hill drawn by the foreground, not by the hills: either the hills draw it, or the foreground owns it; not both. (5) The keep-clear band and the words' middle are decided here; legible.ts decides where the words are. One should read the other.</li>
-    <li><b>Holes.</b> Opened: a scene part that responds to an input continuously (until now only the hills, by a direct swell, not a spring). Closed: “motion mirrors something real” now has a stated driver for every moving part. Open: per-image settings (a practice cannot say “no foreground” or “grassland with a branch”), as DESIGN.md left them; the bell (a strike could stir the grass; left out on purpose, the sun's bloom is the bell); Ocean, Space and Earth have no foreground and none is proposed.</li>
+    <li><b>Words cut</b> <span class="orin">decided</span>:
+      <ul class="tight">
+        <li><b>bank</b>: it is the fourth hill, so the hills code draws it (the mountains code, a fourth range).</li>
+        <li><b>bough</b>: a branch with needles.</li>
+        <li><b>gust</b> and <b>wind</b>: “air” is the only word.</li>
+        <li>Named bands (bank, near, overhead): depth is a number, <code>z</code>.</li>
+        <li><code>along</code>: a growth says where it grows with <code>at</code> only.</li>
+      </ul></li>
+    <li><b>Depth</b> <span class="orin">decided</span>: a number for the scene. The interface is not a depth: it is a layer above the scene, drawn with the same ink library in its own frame.</li>
+    <li><b>Grassland</b> <span class="orin">later, not planned yet</span>: until Rolling hills' foreground has been lived with. If it comes, it is a catalog name like Rolling hills, and not <code>image:meadow</code> back under another name (meadow was retired into <code>image:hills</code>).</li>
+    <li><b>Kinds.</b> None added. Ink and light only; the foreground is ink (field or with a given outline) and its rim is light. No score kind, property or catalog kind changes.</li>
+    <li><b>Kernel.</b> Reduces to what exists: a blade and a stem are the stem form (a stroke laid upward); a leaf is the leaf form; a plume's head is a stroke bearing fine strokes (an arrangement: nothing divides, so no mass is conserved); a stone is five bodies at rest; a small plant is the plant forms whole; the branch is strokes with leaf forms or needles on them. One driver, the air, and one response, the plant forms' damped spring, now driven by an input rather than only released by an event: the spring is how a plant moves, whatever moves it.</li>
+    <li><b>Second paths.</b> (1) Two outlines of one leaf: the leaf form's field and the outline fallback come from the one profile (<code>LEAF_PROF</code>), so they cannot drift. (2) Closed: the land swells with the breath and the foreground moves only with the air; there is no second lean. (3) Closed: weather was not chosen, so there is no second seeded schedule beside the shooting stars'. (4) Closed: the hills draw the fourth hill; the foreground only grows on it. (5) Closed: legible.ts owns the words' rectangle and the foreground reads it.</li>
+    <li><b>Holes.</b> Opened: a scene part that responds to an input continuously (until now only the hills, by a direct swell, not a spring). Closed: “motion mirrors something real” now has a stated driver for every moving part. Open: per-image settings (a practice cannot say “no foreground”), as DESIGN.md left them; the bell (a strike could stir the grass; left out on purpose, the sun's bloom is the bell); Ocean, Space and Earth have no foreground and none is proposed.</li>
   </ul>
 </div></div>
 
 <hr>
 <div class="band"><div class="wrap">
-  <h2>Decisions for Shawn</h2>
-  <div class="decide"><h3>Grassland: a scene, or a foreground of Rolling hills?</h3><p><span class="rec">A scene, recommended.</span> People choose scenes, not foregrounds, and a practice already says its scene. Grassland is its own picture: flatter land, a deeper sky, grass as the subject. It shares the hills' code with its land's shape as a parameter, so it costs one catalog entry and one <code>DRAWN</code> line. The other way, Rolling hills would sometimes grow a grass band; then a person could not ask for it, and the hills would sometimes look like another scene.</p></div>
-  <div class="decide"><h3>A seated figure?</h3><p><b>For:</b> it is the reference's most striking frame, and a figure on a near hillock invites the person in, a quiet companion and a posture to copy. <b>Against:</b> the scenes are impersonal on purpose: the person looking is the meditator. A drawn body has a gender, a build, a posture and a tradition, and someone will not see themselves in it; it can read as an instruction (“sit like this”) or as someone else's practice watched from outside; and a person is the one thing a procedural drawing gets wrong in a way people notice. <span class="rec">Recommended: no figure.</span> Keep the hillock, the stones and the small plant from that frame: the place where someone could sit, left empty.</p></div>
-  <div class="decide"><h3>What drives the wind?</h3><p><span class="rec">The breath's air, recommended:</span> each out-breath crosses the land as a soft movement of air. It honours the ink's first principle and needs no new driver. The cost: with breathing off, the foreground is still. Weather (seeded gusts on the clock) is the alternative if a still foreground in a practice without breathing feels dead; it needs weather to become a sentence in the ink language first.</p></div>
-  <div class="decide"><h3>Can people choose or turn off the foreground?</h3><p><span class="rec">Not at first, recommended.</span> It is part of each scene, as the hills are; reduced motion holds it still. No new setting, so no new word on screen. If someone finds edge motion distracting, the answer is a session toggle beside Breathing (a third “never saved” switch), not a property in the score, and only once it is asked for.</p></div>
+  <h2>Decided</h2>
+  <div class="decide"><h3>No seated figure <span class="orin">decided</span></h3><p>The scenes are impersonal on purpose: the person looking is the meditator. A drawn body has a gender, a build, a posture and a tradition, and someone will not see themselves in it; it can read as an instruction (“sit like this”) or as someone else's practice watched from outside; and a person is the one thing a procedural drawing gets wrong in a way people notice. The fourth hill, the stones and the small plant stay from that frame: the place where someone could sit, left empty.</p></div>
+  <div class="decide"><h3>The wind is the breath's air <span class="orin">decided</span></h3><p>Each out-breath crosses the land as a soft movement of air. It honours the ink's first principle and needs no new driver. The cost, accepted: with breathing off, the foreground is still.</p></div>
+  <div class="decide"><h3>No foreground setting, at first <span class="orin">decided</span></h3><p>It is part of each scene, as the hills are; reduced motion holds it still. No new setting, so no new word on screen. If someone finds edge motion distracting, the answer is a session toggle beside Breathing (a third “never saved” switch), not a property in the score, and only once it is asked for.</p></div>
+  <div class="decide"><h3>Grassland: later, not planned yet <span class="orin">decided</span></h3><p>Rolling hills' foreground ships first and is lived with; then Grassland is decided, as a scene or not. It stays in the demo above only to compare.</p></div>
 </div></div>
 
 <hr>
 <div class="band"><div class="wrap">
   <h2>Where this may be wrong</h2>
   <ul class="tight">
-    <li><b>Motion at the edge pulls the eye.</b> Peripheral vision is built to catch movement; that is why grass in wind draws a glance. In a practice where the eyes rest softly, a branch fluttering in the corner may be the most distracting thing on screen. The design keeps it slow, small and tied to the breath, but the honest test is ten minutes of sitting with it, not a demo.</li>
+    <li><b>Motion at the edge pulls the eye.</b> Peripheral vision is built to catch movement; that is why grass moving in the air draws a glance. In a practice where the eyes rest softly, a branch fluttering in the corner may be the most distracting thing on screen. The design keeps it slow, small and moved only by the breath's air, but the honest test is ten minutes of sitting with it, not a demo.</li>
     <li><b>Procedural plants can look fake.</b> Seeded variety is not the same as a good drawing: the reference is one artist's composition, and a generator makes many compositions, some awkward. Expect a long tail of numbers that grow something clumsy. The tests can check placement, not beauty; the curated alternative is a few hand-set arrangements per scene, chosen by the number.</li>
     <li><b>The ask may be for pictures, not for the language.</b> Shawn asked for foreground elements; this page makes them ink and argues about springs. If what is wanted is the reference's look, a painted layer (a picture with a few moving parts) would be cheaper and better looking, and the ink language's principles would not bend at all.</li>
     <li><b>Old phones.</b> The numbers here are a laptop's. On an old phone the outline fills at 3× pixels may cost more than the field, and the degrade steps may land a person on the still picture without anyone noticing. Measure on the oldest phone the app supports before building past step 4.</li>
-    <li><b>The breath as wind may be too tidy.</b> Air that arrives exactly with every out-breath is a metronome; real air is not. It may read as mechanical, and the weather option as more natural, which would put the principle and the feel at odds. The demo lets both be felt.</li>
+    <li><b>The breath's air may be too tidy.</b> Air that arrives exactly with every out-breath is a metronome; real air is not. It may read as mechanical, which would put the principle and the feel at odds. Weather was not chosen; if the breath's air reads as mechanical once lived with, that is the time to look again.</li>
     <li><b>“Never busy” and “two groups” may still be too much.</b> Rolling hills today is calm because it is almost empty. A branch at the top and plumes at the bottom frame the scene and shrink it; on a phone in portrait the edges are a large share of the screen.</li>
     <li><b>The figure question may be the wrong way round.</b> If the app's people want companionship more than emptiness, a figure, done well and optional, could be the most valued thing here.</li>
   </ul>
@@ -454,22 +468,51 @@ function drawLand(g, w, h, st, dpr) {
     hill((x) => ridgeY(x, w, horizon + h * 0.08 - swell * 0.044, h * A[1] * (1 + 0.5 * e), 2.1), mid, 1);
     hill((x) => ridgeY(x, w, horizon + h * 0.17 - swell * 0.068, h * A[2] * (1 + 0.8 * e), 4.0), near, 0.85);
   }
-  return { up, sky, sunC, horizon, path, r, near, hor };
+  // the fourth, nearest hill (or range): land, drawn here with the others, swelling most; stones grow on it
+  const fourth = flat ? null : fourthHill(sc, st.seed, w, h);
+  if (fourth) {
+    const lt = fgLight({ up, near, hor, sunC }), x0 = fourth.side > 0 ? fourth.xC - fourth.width / 2 : -4, x1 = fourth.side > 0 ? w + 4 : fourth.xC + fourth.width / 2;
+    const p = new Path2D();
+    p.moveTo(x0, h + 10);
+    for (let x = x0; x <= x1; x += 6) p.lineTo(x, fourthTop(fourth, x, h, e));
+    p.lineTo(x1, h + 10); p.closePath();
+    g.fillStyle = rgba(lt.hill); g.fill(p);
+    if (lt.rimA > 0.03) {
+      g.strokeStyle = rgba(lt.rim, 0.55 * lt.rimA); g.lineWidth = 1.4; g.beginPath();
+      for (let x = x0; x <= x1; x += 6) { const y = fourthTop(fourth, x, h, e); x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+      g.stroke();
+    }
+  }
+  return { up, sky, sunC, horizon, path, r, near, hor, fourth };
+}
+/** the fourth hill's corner and size, from the number (Grassland, later, has none) */
+function fourthHill(sc, seed, w, h) {
+  const rnd = mulberry32((seed * 7919) ^ 0x4f4), rocky = sc === 'mountains', port = h > w, side = rnd() < 0.5 ? 1 : -1, f = port ? 0.12 : 0.16;
+  return { side, xC: side > 0 ? w * (1 - f) : w * f, width: w * (port ? 0.85 : 0.55), H: h * (rocky ? 0.12 : 0.085), rocky, seed: Math.floor(rnd() * 1e6) };
+}
+function fourthTop(hill, x, h, e) {
+  const u = (x - hill.xC) / (hill.width / 2);
+  const rise = Math.abs(u) > 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u));
+  const rough = hill.rocky ? 0.18 * (vnoise(hill.seed, 3, x / 23) - 0.5) + 0.1 * (vnoise(hill.seed, 4, x / 7) - 0.5) : 0;
+  return h + 6 - hill.H * (rise + rough * rise) - e * h * 0.085 * rise;
 }
 
-// ================================================================ keep clear: the body's path and the words' middle
+// ================================================================ keep clear: the body's path and the words' rectangle
+/** the words' rectangle: legible.ts owns it in the app (it already measures the words); this stands in for it here */
+function wordsRect(w, h, land) {
+  const cy = land.horizon * 0.6, hw = w * (w > h ? 0.2 : 0.32), hh = h * (w > h ? 0.2 : 0.14);
+  return { x: w / 2 - hw, y: cy - hh, w: 2 * hw, h: 2 * hh };
+}
 function keepClear(w, h, land) {
-  const m = Math.min(w, h), pad = land.r * 3 + m * 0.025, pad2 = pad * pad;
-  const ex = w / 2, ey = land.horizon * 0.6, erx = w * (w > h ? 0.2 : 0.32), ery = h * (w > h ? 0.2 : 0.14);
+  const m = Math.min(w, h), pad = land.r * 3 + m * 0.025, pad2 = pad * pad, words = wordsRect(w, h, land);
   const clear = (x, y) => {
-    const u = (x - ex) / erx, v = (y - ey) / ery;
-    if (u * u + v * v < 1) return false;
+    if (x > words.x && x < words.x + words.w && y > words.y && y < words.y + words.h) return false;
     if (y > land.horizon + 2) return true;
     // the path's two ends, where the body is rising or setting, may pass behind the foreground (backlit, as in the reference); the rest is kept clear
     for (let i = 8; i <= 56; i++) { const p = land.path[i], dx = x - p.x, dy = y - p.y; if (dx * dx + dy * dy < pad2) return false; }
     return true;
   };
-  return { clear, pad, ex, ey, erx, ery };
+  return { clear, pad, words };
 }
 
 // ================================================================ the field (from the ink guide's renderer), over a rectangle, with a rim where its slope faces the light
@@ -545,14 +588,14 @@ function fieldDraw(g, slot, bodies, x0, y0, w, h, cell, rim) {
 }
 const boxOf = (bodies, pad) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const b of bodies) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); } return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad }; };
 
-// ================================================================ the air: the breath, what moves it, and each spring's answer
+// ================================================================ the air: the breath's, and each spring's answer
 const AIR = { cross: 2.6, depthLag: 0.6, dt: 0.05, window: 5, dmax: 3.4 };
-const SPRINGS = { grass: { T: 1.7, z: 0.28 }, leafy: { T: 2.2, z: 0.3 }, plume: { T: 2.9, z: 0.24 }, bough: { T: 3.6, z: 0.34 }, twig: { T: 1.5, z: 0.3 }, sprig: { T: 1.3, z: 0.35 } };
+const SPRINGS = { grass: { T: 1.7, zeta: 0.28 }, leafy: { T: 2.2, zeta: 0.3 }, plume: { T: 2.9, zeta: 0.24 }, branch: { T: 3.6, zeta: 0.34 }, twig: { T: 1.5, zeta: 0.3 }, sprig: { T: 1.3, zeta: 0.35 } };
 const KERNELS = {};
 for (const [k, s] of Object.entries(SPRINGS)) {
-  const w0 = TAU / s.T, wd = w0 * Math.sqrt(1 - s.z * s.z), J = Math.round(AIR.window / AIR.dt), hh = new Float32Array(J);
+  const w0 = TAU / s.T, wd = w0 * Math.sqrt(1 - s.zeta * s.zeta), J = Math.round(AIR.window / AIR.dt), hh = new Float32Array(J);
   let sum = 0;
-  for (let j = 0; j < J; j++) { const t = (j + 0.5) * AIR.dt; hh[j] = Math.exp(-s.z * w0 * t) * Math.sin(wd * t); sum += hh[j]; }
+  for (let j = 0; j < J; j++) { const t = (j + 0.5) * AIR.dt; hh[j] = Math.exp(-s.zeta * w0 * t) * Math.sin(wd * t); sum += hh[j]; }
   for (let j = 0; j < J; j++) hh[j] /= sum; // steady air of 1 settles to a bend of 1
   KERNELS[k] = hh;
 }
@@ -564,21 +607,9 @@ function breathAt(t, bpm) {
   const u = (p - ti) / (1 - ti);
   return { e: 0.5 + 0.5 * Math.cos(Math.PI * u), flow: Math.sin(Math.PI * u) };
 }
-/** the air at the windward edge, 0..about 1, from what moves it */
+/** the air where it enters the frame, 0..about 1: the breath's, so still when breathing is off */
 function airAt(t, st) {
-  if (st.source === 'breath') return st.strength * breathAt(t, st.bpm).flow;
-  if (st.source === 'weather') {
-    let a = 0.22 + 0.16 * (vnoise(st.seed, 1, t / 9) - 0.5);
-    const SLOT = 6, k = Math.floor(t / SLOT);
-    for (let s = k - 1; s <= k; s++) {
-      const r = mulberry32(Math.imul(st.seed, 2654435761) ^ (s * 7919));
-      if (r() > 0.55) continue;
-      const t0 = s * SLOT + r() * 3, dur = 2.2 + 1.5 * r(), amp = 0.5 + 0.5 * r(), x = (t - t0) / dur;
-      if (x > 0 && x < 1) a += amp * Math.sin(Math.PI * x) ** 2;
-    }
-    return st.strength * a;
-  }
-  return 0;
+  return st.strength * breathAt(t, st.bpm).flow;
 }
 /** this frame's air: the air's recent past on a grid, and each spring's answer at every delay; pure in (t, settings) */
 function airFrame(t, st) {
@@ -605,7 +636,7 @@ function fgLight(L) {
   return {
     up, low, day, sun,
     dark,
-    bank: mix(dark, near, 0.25 + 0.35 * day),
+    hill: mix(dark, near, 0.25 + 0.35 * day), // the fourth hill
     blade: [mix(mix(near, dark, 0.3), L.hor, 0.1), mix(mix(near, dark, 0.6), green, 0.2 * day), mix(dark, green, 0.4 * day)],
     leafA: mix(dark, hex('#4d6a39'), 0.15 + 0.55 * day), leafB: mix(dark, hex('#7f9459'), 0.2 + 0.55 * day),
     wood: mix(dark, hex('#3b3026'), 0.3 + 0.3 * day),
@@ -630,40 +661,42 @@ function stemPts(x, y, a0, len, curl, bend, n = 6) {
 function grow(sc, seed, w, h, land, every) {
   const rnd = mulberry32((seed * 7919) ^ ({ hills: 11, grassland: 23, mountains: 37 }[sc]));
   const m = Math.min(w, h), port = h > w, K = keepClear(w, h, land), clear = K.clear;
-  const F = { blades: [], plumes: [], branches: [], banks: [], stones: [], sprigs: [], groups: [] };
-  const S = rnd() < 0.5 ? 1 : -1;
+  const F = { blades: [], plumes: [], branches: [], stones: [], sprigs: [], groups: [] };
+  // the fourth hill's corner is the land's (from the number); the other growths take the opposite side
+  const S0 = rnd() < 0.5 ? 1 : -1, S = land.fourth ? -land.fourth.side : S0;
   const edgeX = (side, f) => (side > 0 ? w * (1 - f) : w * f);
   let groups;
   if (sc === 'hills') {
     const pick = Math.floor(rnd() * 3);
-    groups = every ? [['plumes', S], ['branch', -S], ['bank', -S]] : [[['plumes', S], ['bank', -S]], [['branch', S], ['bank', -S]], [['plumes', S], ['branch', -S]]][pick];
+    groups = every ? [['plume', S], ['branch', -S], ['stone', -S]] : [[['plume', S], ['stone', -S]], [['branch', S], ['stone', -S]], [['plume', S], ['branch', -S]]][pick];
   } else if (sc === 'grassland') {
-    groups = [['grass', 0], ['plumes', S]];
+    groups = [['grass', 0], ['plume', S]];
     if (every || rnd() < 0.35) groups.push(['branch', -S]);
   } else {
-    groups = [['bank', S]];
-    if (every || rnd() < 0.75) groups.push(['bough', -S]);
+    groups = [['stone', -S]];
+    if (every || rnd() < 0.75) groups.push(['branch', S, { needles: true }]);
   }
   F.groups = groups.map((g) => g[0]);
   const trim = (fn, len, tries = 14) => { let L = len; for (let i = 0; i < tries; i++) { if (fn(L)) return L; L *= 0.88; } return 0; };
-  const blade = (x, y, len, lean, curl, wd, depth, cls) => {
+  // z: depth in the scene, 0 the sky to 1 the nearest ink
+  const blade = (x, y, len, lean, curl, wd, z, cls) => {
     const L = trim((L) => { const p = stemPts(x, y, HEADING_UP + lean, L, curl, 0); return clear(p[6].x, p[6].y) && clear(p[3].x, p[3].y); }, len);
-    if (L > 4) F.blades.push({ x, y, len: L, lean, curl, wd, depth, cls, n: rnd() });
+    if (L > 4) F.blades.push({ x, y, len: L, lean, curl, wd, z, cls, n: rnd() });
   };
-  for (const [kind, side] of groups) {
+  for (const [kind, side, opt] of groups) {
     if (kind === 'grass') {
-      const rows = [{ y: h * 0.935, depth: 0.15, k: 0.55 }, { y: h * 0.975, depth: 0.55, k: 0.8 }, { y: h + 4, depth: 0.95, k: 1 }];
+      const rows = [{ y: h * 0.935, z: 0.55, k: 0.55 }, { y: h * 0.975, z: 0.75, k: 0.8 }, { y: h + 4, z: 0.95, k: 1 }];
       const count = Math.min(240, Math.round(w / 4.5));
       for (const row of rows) for (let i = 0; i < count / 3; i++) {
         const x = rnd() * w, edge = Math.abs(x / w - 0.5) * 2, tall = (0.06 + 0.2 * edge ** 2.2) * h * row.k * (0.6 + 0.5 * rnd());
-        blade(x, row.y, tall, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.9, m * (0.006 + 0.006 * rnd()) * row.k, row.depth, 'grass');
+        blade(x, row.y, tall, (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.9, m * (0.006 + 0.006 * rnd()) * row.k, row.z, 'grass');
       }
     }
-    if (kind === 'plumes') {
+    if (kind === 'plume') {
       const cx = edgeX(side, port ? 0.08 : 0.06), n = 4 + Math.floor(rnd() * 3);
       for (let i = 0; i < 16; i++) {
         const x = cx + (rnd() - 0.5) * w * 0.16;
-        blade(x, h + 6, h * (0.2 + 0.3 * rnd()), -side * (0.1 + 0.5 * rnd()), -side * (0.5 + 1.3 * rnd()), m * (0.011 + 0.007 * rnd()), 0.5 + 0.5 * rnd(), 'leafy');
+        blade(x, h + 6, h * (0.2 + 0.3 * rnd()), -side * (0.1 + 0.5 * rnd()), -side * (0.5 + 1.3 * rnd()), m * (0.011 + 0.007 * rnd()), 0.75 + 0.25 * rnd(), 'leafy');
       }
       for (let i = 0; i < n; i++) {
         const x0 = cx + (rnd() - 0.5) * w * 0.08, lean = -side * (0.05 + 0.3 * rnd()), curl = -side * (0.25 + 0.45 * rnd());
@@ -676,24 +709,22 @@ function grow(sc, seed, w, h, land, every) {
         if (L < h * 0.14) continue;
         const barbs = [], nb = 46 + Math.floor(rnd() * 20);
         for (let j = 0; j < nb; j++) barbs.push({ s: (j + rnd() * 0.8) / nb, side: j % 2 ? 1 : -1, l: 0.7 + 0.5 * rnd(), a: 0.35 + 0.5 * rnd() });
-        F.plumes.push({ x, y: h + 6, len: L, head: L * head, lean, curl, wd: m * 0.0045, depth: 0.7 + 0.3 * rnd(), barbs, n: rnd() });
+        F.plumes.push({ x, y: h + 6, len: L, head: L * head, lean, curl, wd: m * 0.0045, z: 0.7 + 0.3 * rnd(), barbs, n: rnd() });
       }
     }
-    if (kind === 'bank') {
-      const rocky = sc === 'mountains', xC = edgeX(side, port ? 0.12 : 0.16), width = w * (port ? 0.85 : 0.55), H = h * (rocky ? 0.12 : 0.085);
-      const bank = { side, xC, width, H, rocky, seed: Math.floor(rnd() * 1e6) };
-      F.banks.push(bank);
-      const bankY = (x) => bankTop(bank, x, h, 0.5);
+    if (kind === 'stone' && land.fourth) {
+      const hill = land.fourth, { xC, width, rocky } = hill;
+      const hillY = (x) => fourthTop(hill, x, h, 0.5);
       const ns = rocky ? 4 + Math.floor(rnd() * 3) : 3 + Math.floor(rnd() * 4);
       let x = xC - side * width * 0.16;
       for (let i = 0; i < ns; i++) {
         const r = m * (rocky ? 0.016 + 0.022 * rnd() : 0.011 + 0.012 * rnd()) * (i === 0 ? 1.3 : 1);
-        F.stones.push({ x, r, flat: 0.55 + 0.25 * rnd(), shade: rnd(), bank: 0 });
+        F.stones.push({ x, r, flat: 0.55 + 0.25 * rnd(), shade: rnd() });
         x += side * r * (1.7 + 1.4 * rnd()) * (rnd() < 0.3 ? 2 : 1);
       }
       if (rocky) for (let k = 0; k < 3; k++) {
         const tx = xC + side * width * (0.05 - 0.18 * k) + (rnd() - 0.5) * w * 0.04;
-        for (let i = 0; i < 9; i++) blade(tx + (rnd() - 0.5) * m * 0.03, bankY(tx) + 3, m * (0.03 + 0.05 * rnd()), (rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.8, m * 0.004, 0.9, 'grass');
+        for (let i = 0; i < 9; i++) blade(tx + (rnd() - 0.5) * m * 0.03, hillY(tx) + 3, m * (0.03 + 0.05 * rnd()), (rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.8, m * 0.004, 0.9, 'grass');
       } else {
         const px = xC - side * width * 0.27;
         const sp = { x: px, len: m * (0.11 + 0.05 * rnd()), lean: (rnd() - 0.5) * 0.3, pairs: [], tip: m * 0.035 };
@@ -702,8 +733,8 @@ function grow(sc, seed, w, h, land, every) {
         for (let i = 0; i < 6; i++) blade(xC + (rnd() - 0.5) * width * 0.6, h + 4, m * (0.03 + 0.05 * rnd()), (rnd() - 0.5) * 0.8, (rnd() - 0.5) * 0.6, m * 0.004, 0.9, 'grass');
       }
     }
-    if (kind === 'branch' || kind === 'bough') {
-      const needles = kind === 'bough';
+    if (kind === 'branch') {
+      const needles = !!opt?.needles; // a branch's one parameter: leaves, unless needles
       const x0 = side > 0 ? w + 8 : -8, y0 = h * (0.01 + 0.08 * rnd());
       const a0 = side > 0 ? Math.PI - 0.12 - 0.2 * rnd() : 0.12 + 0.2 * rnd();
       const len = Math.min(w * (port ? 0.62 : 0.4), h * 0.95) * (0.85 + 0.25 * rnd()), sag = side * -0.0 + (side > 0 ? -1 : 1) * (0.25 + 0.25 * rnd());
@@ -725,10 +756,10 @@ function grow(sc, seed, w, h, land, every) {
       B.twigs = B.twigs.filter((tw, i) => { const p = geo.twigs[i]; return p && clear(p[p.length - 1].x, p[p.length - 1].y); });
       const g2 = branchGeom(B, null, 0);
       B.twigs.forEach((tw, i) => { tw.leaves = tw.leaves.filter((lf, j) => { const L = g2.leaves.find((q) => q.ti === i && q.li === j); if (!L) return false; const tx = L.x + Math.cos(L.a) * L.len, ty = L.y + Math.sin(L.a) * L.len; return clear(tx, ty) && clear(L.x + Math.cos(L.a) * L.len * 0.5, L.y + Math.sin(L.a) * L.len * 0.5); }); });
-      // the bough itself: shortened until its tip is clear
+      // the branch's stem itself: shortened until its tip is clear
       const keep = B.twigs.length ? Math.max(...B.twigs.map((t) => t.s)) : 0.4;
       let cut = 1;
-      for (let i = 0; i < 12; i++) { const gg = branchGeom({ ...B, len: B.len * cut }, null, 0), tip = gg.bough[gg.bough.length - 1]; if (clear(tip.x, tip.y) || cut <= keep) break; cut *= 0.92; }
+      for (let i = 0; i < 12; i++) { const gg = branchGeom({ ...B, len: B.len * cut }, null), tip = gg.stem[gg.stem.length - 1]; if (clear(tip.x, tip.y) || cut <= keep) break; cut *= 0.92; }
       B.tipCut = Math.max(cut, keep + 0.04);
       void rest;
       F.branches.push(B);
@@ -736,25 +767,18 @@ function grow(sc, seed, w, h, land, every) {
   }
   return F;
 }
-function bankTop(bank, x, h, e) {
-  const u = (x - bank.xC) / (bank.width / 2);
-  const rise = Math.abs(u) > 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * u));
-  const rough = bank.rocky ? 0.18 * (vnoise(bank.seed, 3, x / 23) - 0.5) + 0.1 * (vnoise(bank.seed, 4, x / 7) - 0.5) : 0;
-  return h + 6 - bank.H * (rise + rough * rise) - e * h * 0.085 * rise;
-}
-/** a branch's shape: bough, twigs and leaf bases, under the air (pose null: at rest) */
-function branchGeom(B, pose, br) {
-  const lift = (B.side > 0 ? 1 : -1) * 0.03 * br;
-  const phB = pose ? pose.bough : 0;
-  const bough = [], n = B.n, L = B.len * (B.tipCut ?? 1), ds = L / n;
+/** a branch's shape: its stem, twigs and leaf bases, under the air (pose null: at rest) */
+function branchGeom(B, pose) {
+  const phB = pose ? pose.stem : 0;
+  const stem = [], n = B.n, L = B.len * (B.tipCut ?? 1), ds = L / n;
   let x = B.x0, y = B.y0;
-  bough.push({ x, y, a: B.a0 + lift, s: 0 });
+  stem.push({ x, y, a: B.a0, s: 0 });
   for (let i = 0; i < n; i++) {
-    const s = (i + 0.5) / n, a = B.a0 + lift + B.sag * s * s + phB * (0.3 + 0.7 * s);
-    x += Math.cos(a) * ds; y += Math.sin(a) * ds; bough.push({ x, y, a, s: (i + 1) / n });
+    const s = (i + 0.5) / n, a = B.a0 + B.sag * s * s + phB * (0.3 + 0.7 * s);
+    x += Math.cos(a) * ds; y += Math.sin(a) * ds; stem.push({ x, y, a, s: (i + 1) / n });
   }
   const twigs = [], leaves = [];
-  const atS = (s) => { const k = clamp((s / (B.tipCut ?? 1)) * n, 0, n); const i = Math.min(n - 1, Math.floor(k)), f = k - i, p = bough[i], q = bough[i + 1]; return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f, a: q.a }; };
+  const atS = (s) => { const k = clamp((s / (B.tipCut ?? 1)) * n, 0, n); const i = Math.min(n - 1, Math.floor(k)), f = k - i, p = stem[i], q = stem[i + 1]; return { x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f, a: q.a }; };
   B.twigs.forEach((tw, ti) => {
     if (tw.s > (B.tipCut ?? 1)) { twigs.push(null); return; }
     const base = atS(tw.s), phT = pose ? pose.twig(ti) : 0, pts = [{ x: base.x, y: base.y, a: base.a + tw.rel }], m = 6, d = tw.len / m;
@@ -775,7 +799,7 @@ function branchGeom(B, pose, br) {
       leaves.push({ x: p.x, y: p.y, a, len: lf.len, shade: lf.shade, ti, li });
     });
   });
-  return { bough, twigs, leaves };
+  return { stem, twigs, leaves };
 }
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 
@@ -827,35 +851,22 @@ const STONE_CACHE = new Map();
 /** one frame of the foreground; returns the ms each part took */
 function drawForeground(g, w, h, F, land, st, A, dpr) {
   const lt = fgLight(land), m = Math.min(w, h), still = st.reduced;
-  const br = still ? 0 : (st.e - 0.5) * 2, t = st.t, dir = 1; // the air comes from the left
-  const delay = (x, depth) => clamp(((dir > 0 ? x : w - x) / w) * AIR.cross + depth * AIR.depthLag, 0, AIR.dmax);
+  const t = st.t, dir = 1; // the air enters from the left
+  const delay = (x, z) => clamp(((dir > 0 ? x : w - x) / w) * AIR.cross + z * AIR.depthLag, 0, AIR.dmax);
   // near moves more: the same air bends a near stem further than a far one
-  const bendAt = (cls, x, depth) => (still ? 0 : A.bend(cls, delay(x, depth)) * (0.55 + 0.45 * depth));
-  const airAtX = (x, depth) => (still ? 0 : A.air(delay(x, depth)));
+  const bendAt = (cls, x, z) => (still ? 0 : A.bend(cls, delay(x, z)) * (0.55 + 0.45 * z));
+  const airAtX = (x, z) => (still ? 0 : A.air(delay(x, z)));
   const cost = {};
   let t0 = performance.now();
   const tick = (k) => { const t1 = performance.now(); cost[k] = (cost[k] || 0) + t1 - t0; t0 = t1; };
-  const lean = (a) => a * (1 - 0.18 * br);
-  // the bank and its stones (stones: field ink, summed once for this light, riding the bank)
-  for (const bank of F.banks) {
-    const p = new Path2D(), x0 = bank.side > 0 ? bank.xC - bank.width / 2 : -4, x1 = bank.side > 0 ? w + 4 : bank.xC + bank.width / 2;
-    p.moveTo(x0, h + 10);
-    for (let x = x0; x <= x1; x += 6) p.lineTo(x, bankTop(bank, x, h, st.e));
-    p.lineTo(x1, h + 10); p.closePath();
-    g.fillStyle = rgba(lt.bank); g.fill(p);
-    if (lt.rimA > 0.03) {
-      g.strokeStyle = rgba(lt.rim, 0.55 * lt.rimA); g.lineWidth = 1.4; g.beginPath();
-      for (let x = x0; x <= x1; x += 6) { const y = bankTop(bank, x, h, st.e); x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); }
-      g.stroke();
-    }
-  }
+  // the stones: field ink, summed once for this light, riding the fourth hill (which the land draws)
   if (F.stones.length) {
-    const bank = F.banks[0], key = `${st.key}|${lt.rimA.toFixed(2)}|${Math.round(lt.up.x)}|${Math.round(lt.up.y)}`;
+    const hill = land.fourth, key = `${st.key}|${lt.rimA.toFixed(2)}|${Math.round(lt.up.x)}|${Math.round(lt.up.y)}`;
     let c = STONE_CACHE.get(key);
     if (!c) {
       const bodies = [];
       for (const s of F.stones) {
-        const base = bankTop(bank, s.x, h, 0.5), col = mix(lt.stone, lt.dark, 0.35 * s.shade);
+        const base = fourthTop(hill, s.x, h, 0.5), col = mix(lt.stone, lt.dark, 0.35 * s.shade);
         const cy = base - s.r * s.flat * 0.7;
         for (const [u, v, k] of [[-0.5, 0.15, 0.42], [0.5, 0.15, 0.42], [-0.2, -0.25, 0.45], [0.22, -0.22, 0.45], [0, 0.05, 0.5]]) bodies.push(blob(s.x + u * s.r, cy + v * s.r * s.flat * 1.4, s.r * k, col));
       }
@@ -867,15 +878,15 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
       if (STONE_CACHE.size > 12) STONE_CACHE.clear();
       STONE_CACHE.set(key, c);
     }
-    const ride = bankTop(bank, F.stones[0].x, h, st.e) - bankTop(bank, F.stones[0].x, h, 0.5);
+    const ride = fourthTop(hill, F.stones[0].x, h, st.e) - fourthTop(hill, F.stones[0].x, h, 0.5);
     g.drawImage(c.cv, c.bx.x, c.bx.y + ride, c.cv.width * c.cell, c.cv.height * c.cell);
   }
   tick('stones');
   // the small plant: the plant forms, live field in a small box
   for (const sp of F.sprigs) {
-    const bank = F.banks[0], y = bankTop(bank, sp.x, h, st.e) + 2, ph = bendAt('sprig', sp.x, 0.9);
-    const stem = stemPts(sp.x, y, HEADING_UP + lean(sp.lean), sp.len * (1 + 0.03 * br), 0, ph * 0.6, 10);
-    const bodies = midrib(sp.x, y, HEADING_UP + lean(sp.lean), sp.len * (1 + 0.03 * br), 20, STEM_PROF(m * 0.006), (s) => ph * 0.6 * 1.6 * 1.3 * Math.pow(s, 0.3), lt.leafA);
+    const y = fourthTop(land.fourth, sp.x, h, st.e) + 2, ph = bendAt('sprig', sp.x, 0.9);
+    const stem = stemPts(sp.x, y, HEADING_UP + sp.lean, sp.len, 0, ph * 0.6, 10);
+    const bodies = midrib(sp.x, y, HEADING_UP + sp.lean, sp.len, 20, STEM_PROF(m * 0.006), (s) => ph * 0.6 * 1.6 * 1.3 * Math.pow(s, 0.3), lt.leafA);
     sp.pairs.forEach((pr, i) => {
       const k = Math.round(pr.s * 10), p = stem[k], fl = still ? 0 : 0.12 * (0.3 + Math.abs(airAtX(sp.x, 0.9))) * (2 * vnoise(i + 9, 5, t / 0.6) - 1);
       bodies.push(...midrib(p.x, p.y, p.a - pr.spread + fl, pr.len, 9, LEAF_PROF(pr.len), () => -0.5, lt.leafA));
@@ -896,8 +907,8 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
   // grass and the plumes' blades: given outline, one path per depth, rim then body
   const groups = [new Path2D(), new Path2D(), new Path2D()], gsum = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   for (const b of F.blades) {
-    const k = b.depth < 0.35 ? 0 : b.depth < 0.75 ? 1 : 2, bend = bendAt(b.cls, b.x, b.depth) * (b.cls === 'leafy' ? 0.55 : 0.8);
-    const pts = stemPts(b.x, b.y, HEADING_UP + lean(b.lean), b.len * (1 + 0.025 * br), b.curl * (1 + 0.1 * -br), bend + 0.06 * Math.sin(b.n * 40 + t * 0.9) * (still ? 0 : Math.abs(airAtX(b.x, b.depth))));
+    const k = b.z < 0.65 ? 0 : b.z < 0.85 ? 1 : 2, bend = bendAt(b.cls, b.x, b.z) * (b.cls === 'leafy' ? 0.55 : 0.8);
+    const pts = stemPts(b.x, b.y, HEADING_UP + b.lean, b.len, b.curl, bend + 0.06 * Math.sin(b.n * 40 + t * 0.9) * (still ? 0 : Math.abs(airAtX(b.x, b.z))));
     stripPath(groups[k], pts, b.wd);
     gsum[k][0] += b.x; gsum[k][1] += b.y - b.len * 0.5; gsum[k][2]++;
   }
@@ -907,8 +918,8 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
   if (F.plumes.length) {
     const stems = new Path2D(), barbs = new Path2D(), heads = [];
     for (const p of F.plumes) {
-      const bend = bendAt('plume', p.x, p.depth), air = airAtX(p.x, p.depth);
-      const pts = stemPts(p.x, p.y, HEADING_UP + lean(p.lean), p.len * (1 + 0.03 * br), p.curl, bend * 0.5, 8);
+      const bend = bendAt('plume', p.x, p.z), air = airAtX(p.x, p.z);
+      const pts = stemPts(p.x, p.y, HEADING_UP + p.lean, p.len, p.curl, bend * 0.5, 8);
       stripPath(stems, pts, p.wd, 0.5);
       let { x, y, a } = pts[pts.length - 1];
       const n = 10, ds = p.head / n, hw = p.head * 0.42;
@@ -939,14 +950,14 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
   // the branch: wood with a given outline, leaves stamped (or live field, or outline)
   for (const B of F.branches) {
     const pose = still ? null : {
-      bough: bendAt('bough', B.x0, 0.8) * 0.12 * (B.side > 0 ? 1 : -1) * Math.sign(-Math.sin(B.a0) || 1) * -1,
-      twig: (i) => { const tw = B.twigs[i]; return bendAt('twig', B.x0 - B.side * B.len * tw.s * 0.9, 0.8) * 0.16; },
-      leaf: (ti, li) => { const lf = B.twigs[ti].leaves[li], x = B.x0 - B.side * B.len * B.twigs[ti].s; return 0.2 * (0.25 + Math.abs(airAtX(x, 0.85))) * (2 * vnoise(Math.round(lf.n * 1e4), 7, t / (0.45 + 0.25 * lf.n)) - 1) - 0.25 * bendAt('twig', x, 0.85); },
+      stem: bendAt('branch', B.x0, 1) * 0.12 * (B.side > 0 ? 1 : -1) * Math.sign(-Math.sin(B.a0) || 1) * -1,
+      twig: (i) => { const tw = B.twigs[i]; return bendAt('twig', B.x0 - B.side * B.len * tw.s * 0.9, 1) * 0.16; },
+      leaf: (ti, li) => { const lf = B.twigs[ti].leaves[li], x = B.x0 - B.side * B.len * B.twigs[ti].s; return 0.2 * (0.25 + Math.abs(airAtX(x, 1))) * (2 * vnoise(Math.round(lf.n * 1e4), 7, t / (0.45 + 0.25 * lf.n)) - 1) - 0.25 * bendAt('twig', x, 1); },
     };
-    const G = branchGeom(B, pose, br);
+    const G = branchGeom(B, pose);
     if (B.needles) {
       const wood = new Path2D(), nd = new Path2D(), nl = m * 0.022;
-      stripPath(wood, G.bough, B.thick, 0.7);
+      stripPath(wood, G.stem, B.thick, 0.7);
       G.twigs.forEach((pts) => { if (!pts) return; stripPath(wood, pts, B.thick * 0.35, 0.8); for (let i = 1; i < pts.length; i++) { const p = pts[i]; for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) { const u = j / 3, x = pts[i - 1].x + (p.x - pts[i - 1].x) * u, y = pts[i - 1].y + (p.y - pts[i - 1].y) * u, a = p.a + sd * 0.95 + 0.25, l = nl * (1 - 0.4 * (i / pts.length)); nd.moveTo(x, y); nd.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } } });
       rimFill(g, wood, lt.wood, lt, B.x0, B.y0 + h * 0.1, 1.2);
       const d = lt.dir(B.x0 - B.side * B.len * 0.5, B.y0 + h * 0.15);
@@ -956,10 +967,10 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
       continue;
     }
     if (st.render === 'field') {
-      const bodies = midrib(G.bough[0].x, G.bough[0].y, G.bough[0].a, B.len * (B.tipCut ?? 1), 40, STEM_PROF(B.thick * 0.7), () => B.sag * 0, lt.wood);
-      // follow the bough's own points rather than re-integrating: place a body at each
+      const bodies = midrib(G.stem[0].x, G.stem[0].y, G.stem[0].a, B.len * (B.tipCut ?? 1), 40, STEM_PROF(B.thick * 0.7), () => B.sag * 0, lt.wood);
+      // follow the stem's own points rather than re-integrating: place a body at each
       bodies.length = 0;
-      for (let i = 0; i < G.bough.length - 1; i++) { const p = G.bough[i], q = G.bough[i + 1], s = i / G.bough.length; bodies.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, q: ((B.thick * 0.5 * (1 - 0.7 * s) * Math.hypot(q.x - p.x, q.y - p.y)) / Math.PI) * ROW_Q, cutAt: 0.03, c: lt.wood, a: 1 }); }
+      for (let i = 0; i < G.stem.length - 1; i++) { const p = G.stem[i], q = G.stem[i + 1], s = i / G.stem.length; bodies.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, q: ((B.thick * 0.5 * (1 - 0.7 * s) * Math.hypot(q.x - p.x, q.y - p.y)) / Math.PI) * ROW_Q, cutAt: 0.03, c: lt.wood, a: 1 }); }
       G.twigs.forEach((pts) => { if (!pts) return; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; bodies.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, q: ((B.thick * 0.22 * Math.hypot(q.x - p.x, q.y - p.y)) / Math.PI) * ROW_Q, cutAt: 0.03, c: lt.wood, a: 1 }); } });
       for (const L of G.leaves) bodies.push(...midrib(L.x, L.y, L.a, L.len, 10, LEAF_PROF(L.len), () => 0, L.shade ? lt.leafB : lt.leafA));
       const bx = boxOf(bodies, m * 0.04), d = lt.dir(bx.x + bx.w / 2, bx.y + bx.h / 2);
@@ -968,7 +979,7 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
       continue;
     }
     const wood = new Path2D();
-    stripPath(wood, G.bough, B.thick, 0.7);
+    stripPath(wood, G.stem, B.thick, 0.7);
     G.twigs.forEach((pts) => { if (pts) stripPath(wood, pts, B.thick * 0.32, 0.8); });
     rimFill(g, wood, lt.wood, lt, B.x0 - B.side * B.len * 0.4, B.y0 + h * 0.1, 1.2);
     if (st.render === 'outline') {
@@ -994,7 +1005,7 @@ function drawForeground(g, w, h, F, land, st, A, dpr) {
 
 // ================================================================ the page's state and the one loop
 const reducedPref = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { scene: 'hills', light: 'dusk', seed: 4127, source: 'breath', bpm: 6, wind: 0.5, reduced: reducedPref, render: 'stamp', every: false, clear: false, t: 0, playing: !reducedPref, frozen: false };
+const state = { scene: 'hills', light: 'dusk', seed: 4127, bpm: 6, strength: 0.5, reduced: reducedPref, render: 'stamp', every: false, clear: false, t: 0, playing: !reducedPref, frozen: false };
 const cv = document.getElementById('stage');
 const GROWN = new Map();
 function arrangement(sc, seed, w, h, land, every) {
@@ -1008,18 +1019,18 @@ function frame(g, w, h, o, dpr) {
   const t = o.reduced ? 0 : o.t;
   const b = o.reduced ? { e: 0.5 } : breathAt(t, o.bpm);
   const t0 = performance.now();
-  const st = { scene: o.scene, circle: CIRCLE[o.light], e: b.e, t, reduced: o.reduced, render: o.render };
+  const st = { scene: o.scene, seed: o.seed, circle: CIRCLE[o.light], e: b.e, t, reduced: o.reduced, render: o.render };
   const land = drawLand(g, w, h, st, dpr);
   const t1 = performance.now();
   const F = arrangement(o.scene, o.seed, w, h, land, o.every);
-  const A = o.reduced ? null : airFrame(t, { source: o.source, strength: o.wind, bpm: o.bpm, seed: o.seed });
+  const A = o.reduced ? null : airFrame(t, { strength: o.strength, bpm: o.bpm });
   const t2 = performance.now();
   const cost = drawForeground(g, w, h, F, land, { ...st, key: F.key }, A, dpr);
   cost.land = t1 - t0; cost.air = t2 - t1;
   if (o.clear) {
     const K = keepClear(w, h, land);
     g.save(); g.fillStyle = 'rgba(255,90,60,0.16)'; g.strokeStyle = 'rgba(255,120,90,0.55)'; g.setLineDash([4, 4]);
-    g.beginPath(); g.ellipse(K.ex, K.ey, K.erx, K.ery, 0, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.rect(K.words.x, K.words.y, K.words.w, K.words.h); g.fill(); g.stroke();
     g.lineWidth = K.pad * 2; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([]); g.strokeStyle = 'rgba(255,90,60,0.14)';
     g.beginPath(); land.path.slice(8, 57).forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
     g.restore();
@@ -1036,7 +1047,7 @@ function fit(c) {
 }
 
 // costs: a mean over the last second, by part
-const PARTS = [['land', 'The scene behind (for scale)', 'Unchanged'], ['air', 'The air: every spring\'s answer', 'Pure function of time'], ['stones', 'Bank and stones', 'Outline; field summed once'], ['sprig', 'Small plant', 'Live field'], ['grass', 'Grass and plume blades', 'Outline'], ['plumes', 'Plume heads', 'Outline'], ['branch', 'Branch or bough', 'leaves']];
+const PARTS = [['land', 'The scene behind (for scale)', 'Unchanged'], ['air', 'The air: every spring\'s answer', 'Pure function of time'], ['stones', 'Stones', 'Field summed once'], ['sprig', 'Small plant', 'Live field'], ['grass', 'Grass and plume blades', 'Outline'], ['plumes', 'Plume heads', 'Outline'], ['branch', 'Branch', 'leaves']];
 const hist = [];
 const LEAVES_AS = { stamp: 'Stamped field', field: 'Live field (wood too)', outline: 'Outline' };
 function showCosts() {
@@ -1088,8 +1099,8 @@ function drawLanes() {
   const f = fit(document.getElementById('lanes')); if (!f) return;
   const { g, w, h } = f, css = getComputedStyle(document.body), ink = css.color, muted = getComputedStyle(document.querySelector('.muted')).color, acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#b88a35';
   g.clearRect(0, 0, w, h);
-  const st = { source: state.source, strength: state.wind, bpm: state.bpm, seed: state.seed };
-  const lanes = [['Breath', (t) => breathAt(t, state.bpm).e, 1], ['Air, windward edge', (t) => airAt(t, st), 1.2], ['Grass, windward', (t) => airFrame(t, st).bend('grass', 0.3), 1.2], ['Grass, middle', (t) => airFrame(t, st).bend('grass', 0.3 + AIR.cross / 2), 1.2], ['Grass, far edge', (t) => airFrame(t, st).bend('grass', 0.3 + AIR.cross), 1.2]];
+  const st = { strength: state.strength, bpm: state.bpm };
+  const lanes = [['Breath', (t) => breathAt(t, state.bpm).e, 1], ['Air, where it enters', (t) => airAt(t, st), 1.2], ['Grass, where it enters', (t) => airFrame(t, st).bend('grass', 0.3), 1.2], ['Grass, middle', (t) => airFrame(t, st).bend('grass', 0.3 + AIR.cross / 2), 1.2], ['Grass, far edge', (t) => airFrame(t, st).bend('grass', 0.3 + AIR.cross), 1.2]];
   const left = w < 520 ? 0 : 150, top = w < 520 ? 16 : 6, laneH = (h - 26) / lanes.length, T = 20, x = (t) => left + ((w - left - 8) * t) / T;
   g.font = '13px Montserrat, system-ui, sans-serif'; g.textBaseline = 'middle';
   lanes.forEach(([name, fn, sc], i) => {
@@ -1114,10 +1125,10 @@ function seg(id, key, toVal = (v) => v) {
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state[key] = toVal(b.dataset.v); show(); changed(); });
   return show;
 }
-const shows = [seg('sc', 'scene'), seg('li', 'light'), seg('ws', 'source'), seg('mo', 'reduced', (v) => v === 'reduced'), seg('rd', 'render')];
-const bpm = document.getElementById('bpm'), wind = document.getElementById('wind');
+const shows = [seg('sc', 'scene'), seg('li', 'light'), seg('mo', 'reduced', (v) => v === 'reduced'), seg('rd', 'render')];
+const bpm = document.getElementById('bpm'), air = document.getElementById('air');
 bpm.addEventListener('input', () => { state.bpm = Number(bpm.value); changed(); });
-wind.addEventListener('input', () => { state.wind = Number(wind.value) / 100; changed(); });
+air.addEventListener('input', () => { state.strength = Number(air.value) / 100; changed(); });
 document.getElementById('all').addEventListener('change', (e) => { state.every = e.target.checked; changed(); });
 document.getElementById('clear').addEventListener('change', (e) => { state.clear = e.target.checked; changed(); });
 document.getElementById('grow').addEventListener('click', () => { state.seed = 1 + Math.floor(Math.random() * 99999); changed(); });
@@ -1125,9 +1136,9 @@ const playBtn = document.getElementById('play');
 playBtn.addEventListener('click', () => { state.playing = !state.playing; state.frozen = false; changed(); });
 function syncControls() {
   shows.forEach((f) => f());
-  bpm.value = String(state.bpm); wind.value = String(Math.round(state.wind * 100));
+  bpm.value = String(state.bpm); air.value = String(Math.round(state.strength * 100));
   document.getElementById('bpmOut').textContent = state.bpm ? `${state.bpm} a minute` : 'Off';
-  document.getElementById('windOut').textContent = `${Math.round(state.wind * 100)}%`;
+  document.getElementById('airOut').textContent = `${Math.round(state.strength * 100)}%`;
   document.getElementById('all').checked = state.every; document.getElementById('clear').checked = state.clear;
   document.getElementById('seedNo').textContent = `No. ${state.seed}`;
   const live = state.playing && !state.reduced && !state.frozen;
@@ -1140,15 +1151,14 @@ function changed() {
 }
 new ResizeObserver(() => { dirty = true; clearTimeout(seedsTimer); seedsTimer = setTimeout(() => { drawSeeds(); drawLanes(); }, 120); }).observe(document.body);
 
-// ================================================================ the hash hook, for checking: #sc=hills&li=dusk&seed=7&t=12&mo=full&ws=breath&wind=50&bpm=6&rd=stamp&all=1&clear=1
+// ================================================================ the hash hook, for checking: #sc=hills&li=dusk&seed=7&t=12&mo=full&air=50&bpm=6&rd=stamp&all=1&clear=1
 function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.has('sc')) state.scene = p.get('sc');
   if (p.has('li')) state.light = p.get('li');
   if (p.has('seed')) state.seed = Number(p.get('seed')) || 1;
   if (p.has('mo')) state.reduced = p.get('mo') === 'reduced';
-  if (p.has('ws')) state.source = p.get('ws');
-  if (p.has('wind')) state.wind = Number(p.get('wind')) / 100;
+  if (p.has('air')) state.strength = Number(p.get('air')) / 100;
   if (p.has('bpm')) state.bpm = Number(p.get('bpm'));
   if (p.has('rd')) state.render = p.get('rd');
   if (p.has('all')) state.every = p.get('all') === '1';
@@ -1168,7 +1178,7 @@ function bench() {
     for (const sc of ['hills', 'grassland', 'mountains']) {
       out[name][sc] = {};
       for (const rd of ['stamp', 'field', 'outline']) {
-        const o = { ...state, scene: sc, light: 'dusk', render: rd, every: true, reduced: false, clear: false, seed: 4127, source: 'breath', wind: 0.6, bpm: 6 };
+        const o = { ...state, scene: sc, light: 'dusk', render: rd, every: true, reduced: false, clear: false, seed: 4127, strength: 0.6, bpm: 6 };
         const run = (every) => {
           let sum = 0, n = 0;
           for (let i = 0; i < 120; i++) {

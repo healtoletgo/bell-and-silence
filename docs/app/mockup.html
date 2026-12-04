@@ -226,7 +226,7 @@ table.kinds tbody th { font-weight: 500; width: 9rem; }
     <div class="grid">
       <h3>Or pick two devices</h3>
       <div class="scroll"><table class="kx" id="kx"></table></div>
-      <p class="kx-key">Nearby: two apps on one Wi-Fi. Camera: the phone's Camera on the app's code. Sound: the app plays, the browser listens.</p>
+      <p class="kx-key">Rows and columns: phone or computer, app or browser. Nearby: two apps on one Wi-Fi. Camera: the phone's Camera on the app's code. Sound: the app plays, the browser listens.</p>
     </div>
   </div>
   <div class="player" id="player">
@@ -255,19 +255,20 @@ table.kinds tbody th { font-weight: 500; width: 9rem; }
 
   <details><summary>How to read a connect screen</summary><div><ul>
     <li><b>The light</b> at the top (at the left on a computer) is this device, named under it.</li>
-    <li><b>The list</b> has a row per device: <b>Connected</b> or <b>Not nearby</b>. A device found nearby that isn't yours yet has <b>Connect</b> in its row. On the phone app only, Apple Health is a row, with Apple's icon (a placeholder here).</li>
-    <li><b>Under the list, one press: Connect.</b> After it, one sentence says what to do on the other device. A question comes with two presses: the act, and Cancel.</li>
+    <li><b>The list</b> has a row per device, with when it was last met: <b>Now</b> while it is here, otherwise a day or a time (“Yesterday”), as Home draws time. A device found nearby that isn't yours yet has <b>Connect</b> in its row. On the phone app only, Apple Health is a row, with Apple's icon (a placeholder here) and a plain status: <b>Saving sessions</b> or <b>Not allowed</b>.</li>
+    <li><b>Under the list, one press: Connect.</b> After it, one sentence says what to do on the other device. A question comes with two presses: the act, and Cancel. “Connected to ‹name›.” is said once, as the result of a Connect, and nowhere else.</li>
+    <li><b>Failures</b> take the app's one form: “Could not connect: …” (and “Could not listen: …” for the microphone). Connect is always the way to try again.</li>
     <li><b>The ink only answers.</b> A row's light warms while its device is here; lights bloom when something arrives; two connected devices breathe as one. Moving light is something sent. Nothing has to be decoded.</li>
-    <li><b>Names are kinds</b> (Phone app, Phone browser, Desktop app, Desktop browser) so what each can do stays clear. The real app shows each device's own name.</li>
+    <li><b>Names are the two axes</b> (phone or computer, app or browser: Phone app, Phone browser, Computer app, Computer browser) so what each can do stays clear. The real app shows each device's own name.</li>
   </ul></div></details>
 
-  <details><summary>The four kinds, and what each can do</summary><div>
-    <p class="small">For the people building it; no screen shows this or asks anyone to choose. An iPad app counts as a phone app.</p>
+  <details><summary>Two axes: phone or computer, app or browser</summary><div>
+    <p class="small">For the people building it; no screen shows this or asks anyone to choose. An iPad counts as a phone.</p>
     <div class="scroll"><table class="kinds">
-      <thead><tr><th></th><th>Phone app</th><th>Phone browser</th><th>Desktop app</th><th>Desktop browser</th></tr></thead>
+      <thead><tr><th></th><th>Phone app</th><th>Phone browser</th><th>Computer app</th><th>Computer browser</th></tr></thead>
       <tbody>
         <tr><th>Show a QR code</th><td>yes (built)</td><td>no: nothing can reach a browser</td><td>yes (built)</td><td>no</td></tr>
-        <tr><th>Read a QR code</th><td>its own camera, as a second way (built as Scan)</td><td>through Apple's Camera (built)</td><td>no</td><td>no</td></tr>
+        <tr><th>Read a QR code</th><td>no: nearby finding covers app to app (the built Scan goes)</td><td>through Apple's Camera (built)</td><td>no</td><td>no</td></tr>
         <tr><th>Play the sound</th><td>only on “No camera? Use sound” (not built)</td><td>no</td><td>the same (not built)</td><td>no</td></tr>
         <tr><th>Listen</th><td>not needed</td><td>not used</td><td>not needed</td><td>only after Listen, a few seconds (not built)</td></tr>
         <tr><th>Find devices nearby</th><td>yes, Bonjour (built)</td><td>no</td><td>yes (built)</td><td>no</td></tr>
@@ -275,7 +276,7 @@ table.kinds tbody th { font-weight: 500; width: 9rem; }
         <tr><th>Keeps your sessions</th><td>yes</td><td>yes; Safari may clear it after 7 days without a visit</td><td>yes</td><td>yes; the same rule</td></tr>
       </tbody>
     </table></div>
-    <p class="small">So each pair has one way: <b>app ↔ app</b> nearby; <b>phone browser → app</b> by Apple's Camera; <b>desktop browser → app</b> by sound, opted into on both ends. Two browsers can't connect.</p>
+    <p class="small">So each pair has one way: <b>app ↔ app</b> nearby; <b>phone browser → app</b> by Apple's Camera; <b>computer browser → app</b> by sound, opted into on both ends. Two browsers can't connect. Apps sync only on the same local network (DESIGN.md: Bonjour), so two apps that could connect at all can always find each other nearby: the phone app needs no camera of its own.</p>
   </div></details>
 
   <details><summary>Every line on screen</summary><div>
@@ -283,34 +284,43 @@ table.kinds tbody th { font-weight: 500; width: 9rem; }
     <ul class="lines" id="lines"></ul>
   </div></details>
 
+  <details><summary>Language decisions (orin's review, 2026-12-04)</summary><div><ul>
+    <li><b>Connect replaces “join” on screen.</b> <code>join</code> stays in code and in the <code>#join</code> link. The built strings move with it: “‹name› joined.” becomes “Connected to ‹name›.”; “Could not join: each of these already syncs with other devices.” becomes the refused line in “Every line on screen”; “Could not join your other device: …” becomes “Could not connect: …”. The ink guide's screen-reader lines (“Joined MacBook Pro.”) follow when that page is next edited. DESIGN.md's registry entry for join is amended to say so.</li>
+    <li><b>“Connected” has one job:</b> the result of a Connect. Device rows show when each device was last met (“Now” while it is here), as DESIGN.md already has it. “Not nearby” is cut: it was always true of a browser and said nothing.</li>
+    <li><b>The registry accepts “code”</b> for the QR code (it rejected it before, preferring “QR code”). Screens say “the code” and never “QR”, so the registry is amended to match.</li>
+    <li><b>The device record's <code>kind</code></b> {computer, phone, tablet, browser} mixes the two axes. It becomes <code>{ form: phone | computer, shell: app | browser }</code> (an iPad is a phone): a defaulted field, read from the old <code>kind</code> when absent; <code>mergeKept</code> is unchanged.</li>
+    <li><b>Apple Health's row stays in Devices</b> (Shawn's decision). The row is the HIG-correct place, and the built ⋯ switch likely breaks Apple's rule that only the system sheet controls Health. Its status is plain words, not “Connected”. <i>orin dissents:</i> Health is a place sessions go, not a device; a second kind of row, with its own presses and statuses, sits in a list of devices, and orin would keep the built ⋯ switch instead.</li>
+    <li><b>Listen stays</b> (Shawn's earlier decision): listening is explained and opted into before the browser's microphone prompt. <i>orin dissents:</i> a second press after Connect only to time the microphone; orin would have the computer browser's Connect ask for the microphone and listen for up to a minute.</li>
+    <li><b>The phone app's own camera is cut</b> (“Use camera instead”, built as Scan), with its case: app to app always connects nearby. Use sound stays.</li>
+    <li><b>The get-the-app offer:</b> on iPhone and iPad, Apple's App Store banner only, with no line of ours. On a Mac, “Get Bell &amp; Silence for Mac”. Our “Open Bell &amp; Silence” is cut: a web page can't tell whether the app is installed (only Apple's banner can).</li>
+    <li><b>A Cancel on the other device</b> says so: “Could not connect: cancelled on ‹name›.” Both devices are the same person's, so nobody is turned down.</li>
+    <li><b>One question:</b> “‹name› asks to connect.” with Connect and Cancel; “Connect to ‹name›?” is cut. The two browser-only lines are one.</li>
+  </ul></div></details>
+
   <details><summary>Getting the app from a browser: how the two installs link</summary><div><ul>
-    <li><b>The offer.</b> A browser's Devices carries one quiet line for its platform's app: “Get Bell &amp; Silence for iPhone” (with Apple's Smart App Banner, which links to the App Store) or “Get Bell &amp; Silence for Mac” (a download today; the Mac App Store is a choice to make). Only browsers show it; never a pill or a pop-up.</li>
+    <li><b>The offer.</b> On iPhone and iPad, Apple's Smart App Banner, at the top of the page in Safari: Apple's own, with Get, and Open once the app is installed. Devices adds no line of its own there. In a browser on a Mac, Devices carries one quiet line: “Get Bell &amp; Silence for Mac” (a download today; the Mac App Store is a choice to make). Never a pill or a pop-up.</li>
     <li><b>Today</b>, the only link is a file: Export everything in the browser, Import in the app. After that they aren't linked; what the browser records later stays there.</li>
-    <li><b>Planned</b> (not built): the browser opens the freshly installed app by a link carrying a one-time code, and the two are connected; on Mac both are awake, so it's a real connection. On one iPhone, Safari is asleep once the app is open, so the handoff must carry the sessions itself. Alternative: the app shows a code that Safari reads through the Camera.</li>
-    <li><b>Decide:</b> link with a one-time code, a code read by the Camera, or Export and Import only.</li>
-    <li><b>Must hold either way:</b> the browser's sessions survive until the app has them. Safari may clear a site's storage after 7 days without a visit (unless it's on the Home Screen), so the handoff belongs right after the first open, and the offer may say so.</li>
-    <li>The phone browser's Apple Health absence is why most people will want the app: the offer is the answer to “where's Health?”.</li>
+    <li><b>Planned, iPhone</b> (not built): Apple's banner says Open once the app is installed; its app argument carries a one-time code into the app. On one iPhone, Safari is asleep once the app is open, so the handoff must carry the sessions itself.</li>
+    <li><b>Planned, Mac</b> (not built; proposed here, for orin): the Mac app's first Connect shows its code, and on a computer the code is also a link to itself. A press on it opens this Mac's browser at the code's <code>#join</code> link, just as the Camera opens a phone's browser, and the browser asks “Computer app asks to connect.” Both are awake on one Mac, so it is a real connection. The browser it opens is the default one, which may not be the one holding the sessions.</li>
+    <li><b>Decide:</b> these links, or Export and Import only.</li>
+    <li><b>Must hold either way:</b> the browser's sessions survive until the app has them. Safari may clear a site's storage after 7 days without a visit (unless it's on the Home Screen), so the handoff belongs right after the first open.</li>
+    <li>The phone browser's Apple Health absence is why most people will want the app: the banner is the answer to “where's Health?”.</li>
   </ul></div></details>
 
   <details><summary>Open decisions</summary><div><ul>
-    <li><b>Cancel on the asked device</b> reads on the asking one as “did not answer” (no new line, and nobody is told they were turned down). Is that kind, or confusing?</li>
-    <li><b>A desktop browser refused the microphone</b> has no way to connect. This page proposes one line for it (marked in the lines). Or say nothing new?</li>
-    <li><b>Desktop browser ↔ desktop app:</b> sound works the same, but “On your phone, open Bell &amp; Silence…” names a phone. Reword for any app, or keep the common case?</li>
-    <li><b>The phone app's own camera</b> (“Use camera instead”): keep it as a second way once nearby finding is built, or drop it?</li>
-    <li><b>Status words:</b> Connected and Not nearby only, or the time last met (“Yesterday”), as DESIGN.md has it?</li>
-    <li><b>How a phone browser learns the app exists:</b> Apple's banner (drawn), a quiet line in Devices, or nothing.</li>
+    <li><b>Computer browser ↔ computer app:</b> sound works the same, but “On your phone, open Bell &amp; Silence…” names a phone. Reword for any app, or keep the common case?</li>
     <li><b>Found rows' names</b> need the Bonjour record to carry the device's name (it carries only a version today).</li>
     <li><b>Forget</b> doesn't take the key back. Hand every other device a new key?</li>
     <li><b>Others' sessions in streaks:</b> the brief counts them in “totals and streaks”, but DESIGN.md's Home says there are no streaks (“days with practice” instead). Which word?</li>
-    <li><b>Do sessions read from Apple Health</b> reach the desktop app's totals, or count only on the phone?</li>
+    <li><b>Do sessions read from Apple Health</b> reach the computer app's totals, or count only on the phone?</li>
     <li><b>Getting the app from a browser:</b> how the two installs link (see above).</li>
   </ul></div></details>
 
   <details><summary>What this page kept, merged and cut</summary><div><ul>
     <li><b>Kept from the connect walkthrough</b> (round 5): its drawing code as it is (the light, the ensō, the curious body, rows, presses, the QR card, the camera feed, Apple's sheet), its words, its paths and journeys.</li>
     <li><b>Merged:</b> its paths (nearby, Connect, Apple Health) and journeys (5.1 to 5.5) into one list of cases; journey 5.1 (the first visit) is now the iPhone ending of “getting the app”, picked by sentence or by two devices; its endings into each case's “how it ends”.</li>
-    <li><b>Added:</b> a browser's offer of its platform's app, and getting the app on iPhone and on Mac, today and planned; Cancel on the asked device; the code expiring and “nothing came” (the walkthrough cut both as endings nobody needs; asked for here); the microphone refused; the phone app's own camera; two browsers; Apple Health changed later in Settings; a phone browser to another phone's app.</li>
-    <li><b>Cut:</b> the walkthrough's essays, motion audit, language check, five-person test script and “where we may be wrong” (still there, linked above); the chime review's ensō studies (superseded by the walkthrough); Living Rhythm's charts and controls (its breathing body appears only as the player's sketch); the whirlpool mark's studio (the app's own mark heads this page).</li>
+    <li><b>Added:</b> the Mac's offer of its app, and getting the app on iPhone and on Mac, today and planned; Cancel on the asked device; the code expiring and “nothing came” (the walkthrough cut both as endings nobody needs; asked for here); the microphone refused; two browsers; Apple Health changed later in Settings; a phone browser to another phone's app.</li>
+    <li><b>Cut:</b> after orin's review, the phone app's own camera and its case, our “Open Bell &amp; Silence” line and the iPhone line beside Apple's banner, “Not nearby”, “Connect to ‹name›?” and the second browser line. Before it: the walkthrough's essays, motion audit, language check, five-person test script and “where we may be wrong” (still there, linked above); the chime review's ensō studies (superseded by the walkthrough); Living Rhythm's charts and controls (its breathing body appears only as the player's sketch); the whirlpool mark's studio (the app's own mark heads this page).</li>
     <li><b>Not merged:</b> the ink guide. This page uses the ink as the walkthrough draws it, and adds no new style.</li>
   </ul></div></details>
 </div></section>
@@ -1629,49 +1639,52 @@ const ENSO = new Map();
 
 // the words on screen (one table: the steps quote these)
 const W = {
-  connect: 'Connect', cancel: 'Cancel', forget: 'Forget', store: 'App Store', camera: 'Use camera instead',
+  connect: 'Connect', cancel: 'Cancel', forget: 'Forget', store: 'App Store',
   // after Connect: what this kind does behind the press is its own business; the person reads only what to do next
   showing: 'On your other device, open Bell & Silence and press Connect.', // an app: its code, its sound, and looking nearby, all at once
   pointCam: 'Open your phone’s Camera and point it at the code on your other device.', // a phone browser
-  listenHow: 'On your phone, open Bell & Silence, press Connect, then Use sound.', // a desktop browser: no code, no camera
+  listenHow: 'On your phone, open Bell & Silence, press Connect, then Use sound.', // a computer browser: no code, no camera
   listenNote: 'This browser will listen for a few seconds. Nothing is recorded or sent.', // shown before the microphone prompt
   listen: 'Listen', listening: 'Listening for your phone.',
-  heardNothing: 'Heard nothing. Press Listen to try again.',
   useSound: 'No camera? Use sound', // an app's Connect screen: the quiet second way, opt-in
   playing: 'Playing a sound for your other device to hear. Hold them close.',
   waitFor: (n) => `Waiting for ${n}.`,
-  joined: (n) => `Connected to ${n}.`,
-  asks: (n) => `${n} asks to connect.`,
-  joinQ: (n) => `Connect to ${n}?`,
+  joined: (n) => `Connected to ${n}.`, // the one job of “Connected”: the result of a Connect
+  asks: (n) => `${n} asks to connect.`, // the one question, with Connect and Cancel
+  now: 'Now', // a row's status while its device is here; otherwise when it was last met
+  // failures: the app's one form, and Connect is always the way to try again
   refused: (n) => `Could not connect to ${n}: each is already connected to other devices. Forget those on one of the two, then try again.`,
-  noAnswer: (n) => `${n} did not answer. Press Connect on both again.`,
-  expired: 'Nothing connected. Press Connect to try again.',
+  noAnswer: (n) => `Could not connect: ${n} did not answer.`,
+  cancelled: (n) => `Could not connect: cancelled on ${n}.`,
+  expired: 'Could not connect: the code ran out.',
+  heardNothing: 'Could not connect: nothing was heard.',
+  micNo: 'Could not listen: the microphone is not allowed. Allow it in this browser’s settings, then press Connect.',
   forgetQ: (n) => `Forget ${n}? It will no longer share your sessions.`,
   forgot: (n) => `${n} forgotten.`,
+  healthOn: 'Saving sessions', healthOff: 'Not allowed', // Apple Health's row: plain words, never “Connected”
   healthNo: 'Apple Health is not allowed. To change this, open Settings › Privacy & Security › Health.', // the path: unverified on the latest iOS
   healthHow: 'To change this, open Settings › Privacy & Security › Health.', // a press on Apple Health's row (never Forget: Apple's settings own it)
   healthWhy: 'Bell & Silence saves your meditation sessions to Apple Health, and reads sessions from your other apps so your totals include them.',
-  browser: 'Your sessions are kept only in this browser.',
-  getPhone: 'Get Bell & Silence for iPhone', getMac: 'Get Bell & Silence for Mac', openApp: 'Open Bell & Silence', // proposed here: a browser's offer of its platform's app
-  micNo: 'This browser can’t listen without the microphone. Allow it in the browser’s settings, then press Listen.', // proposed here: the walkthrough left it open
+  browser: 'Your sessions are kept only in this browser, which may clear them after 7 days without a visit.', // the one browser-only line
+  getMac: 'Get Bell & Silence for Mac', // a Mac browser's offer of the app; iPhone and iPad have Apple's banner only
 };
 
-// ---------------------------------------------------------------- screens: a phone, a tablet or a laptop; the app, the desktop app or a browser
-/** a screen: { form: phone | tablet | laptop, ctx: app | desktop | browser, name (this device's name) } */
-const scr = (form, ctx, name, o = {}) => ({ form, ctx, name, ...o });
-const ASPECT = { phone: [1 / 2.02, 1], tablet: [0.62, 0.84], laptop: [0.92, 0.6] }; // width and height, as shares of the tallest
+// ---------------------------------------------------------------- screens: two axes, a phone or a computer, the app or a browser
+/** a screen: { form: phone | computer (an iPad is a phone), shell: app | browser, name (this device's name) } */
+const scr = (form, shell, name, o = {}) => ({ form, shell, name, ...o });
+const ASPECT = { phone: [1 / 2.02, 1], computer: [0.92, 0.6] }; // width and height, as shares of the tallest
 function layout(w, h, specs) {
   const gap = Math.max(12, w * 0.05), sumW = specs.reduce((t, s) => t + ASPECT[s.form][0], 0);
   const H = Math.min(h * 0.92, (w - gap * (specs.length - 1) - 4) / sumW);
   if (specs.length > 1) { // a tall box (a phone's width): one screen above the other, when that draws them larger
-    const gv = Math.max(14, h * 0.04), sumH = specs.reduce((t, s) => t + ASPECT[s.form][1] * (s.form === 'laptop' ? 1.12 : 1), 0);
+    const gv = Math.max(14, h * 0.04), sumH = specs.reduce((t, s) => t + ASPECT[s.form][1] * (s.form === 'computer' ? 1.12 : 1), 0);
     const Hv = Math.min((h - gv * (specs.length - 1) - 6) / sumH, (w * 0.94) / Math.max(...specs.map((s) => ASPECT[s.form][0])));
     if (Hv > H * 1.12) {
       let y = (h - (sumH * Hv + gv * (specs.length - 1))) / 2;
       return specs.map((s) => {
         const [fw, fh] = ASPECT[s.form], bw = fw * Hv, bh = fh * Hv;
-        const B = { x: (w - bw) / 2, y, w: bw, h: bh, r: s.form === 'laptop' ? bw * 0.025 : bw * (s.form === 'phone' ? 0.13 : 0.06), spec: s };
-        y += bh * (s.form === 'laptop' ? 1.12 : 1) + gv;
+        const B = { x: (w - bw) / 2, y, w: bw, h: bh, r: s.form === 'computer' ? bw * 0.025 : bw * (s.form === 'phone' ? 0.13 : 0.06), spec: s };
+        y += bh * (s.form === 'computer' ? 1.12 : 1) + gv;
         return B;
       });
     }
@@ -1679,21 +1692,21 @@ function layout(w, h, specs) {
   let x = (w - (sumW * H + gap * (specs.length - 1))) / 2;
   return specs.map((s) => {
     const [fw, fh] = ASPECT[s.form], bw = fw * H, bh = fh * H;
-    const B = { x, y: (h - bh) / 2 - (s.form === 'laptop' ? H * 0.04 : 0), w: bw, h: bh, r: s.form === 'laptop' ? bw * 0.025 : bw * (s.form === 'phone' ? 0.13 : 0.06), spec: s };
+    const B = { x, y: (h - bh) / 2 - (s.form === 'computer' ? H * 0.04 : 0), w: bw, h: bh, r: s.form === 'computer' ? bw * 0.025 : bw * (s.form === 'phone' ? 0.13 : 0.06), spec: s };
     x += bw + gap;
     return B;
   });
 }
 /** a screen's geometry: the Devices circle, the ensō inside it, this device's light (exactly the ensō's ink), and where words go */
 function geo(B) {
-  const s = B.spec, phone = s.form === 'phone', laptop = s.form === 'laptop';
+  const s = B.spec, phone = s.form === 'phone', laptop = s.form === 'computer';
   const U = Math.min(B.w, B.h * (laptop ? 0.74 : 0.6)), Re = 0.31 * U, key = Re.toFixed(2);
-  const bar = s.ctx === 'browser' ? Math.max(16, U * 0.1) : 0; // Safari's bar: at the foot on a phone, at the top on a computer
+  const bar = s.shell === 'browser' ? Math.max(16, U * 0.1) : 0; // Safari's bar: at the foot on a phone, at the top on a computer
   const fs = Math.max(8.5, Math.min(12.5, (phone ? B.w : U) * 0.052));
   const top = phone ? B.w * 0.17 : bar + fs * 2.4;
   let E = ENSO.get(key);
   if (!E) ENSO.set(key, (E = inkOf(Re, -Math.PI / 2 + FULL, FULL, DOTF.map((f) => -Math.PI / 2 + f * FULL), Re * 0.08)));
-  const hintY = B.y + B.h - (phone ? fs * 2.2 + (s.ctx === 'browser' ? bar + 4 : 0) : fs * 1.6);
+  const hintY = B.y + B.h - (phone ? fs * 2.2 + (s.shell === 'browser' ? bar + 4 : 0) : fs * 1.6);
   // This device's light: at the top on a phone (the list under it), at the left on a computer (the list beside it). The ensō, when
   // shown, is drawn round the light, so the list gives way to it.
   const cy = laptop ? B.y + top + (hintY - fs - B.y - top) * 0.47 : B.y + top + Re * 1.3;
@@ -1722,10 +1735,10 @@ function rowXs(texts, fs, cx) {
   let x = cx - all / 2;
   return ws.map((w) => { const c = x + w / 2; x += w + gap; return c; });
 }
-const hintLines = (G, hint) => (hint ? wrapText(hint, G.fs, G.s.form === 'laptop' ? G.B.w * 0.52 : G.B.w * 0.84) : []);
-/** the foot's presses: centred above the hint on a phone or tablet (lifted over a long hint), at the right of the hint on a laptop */
+const hintLines = (G, hint) => (hint ? wrapText(hint, G.fs, G.s.form === 'computer' ? G.B.w * 0.52 : G.B.w * 0.84) : []);
+/** the foot's presses: centred above the hint on a phone (lifted over a long hint), at the right of the hint on a laptop */
 function footXY(G, texts, hint, i) {
-  if (G.s.form === 'laptop') { const right = G.B.x + G.B.w - G.fs; const ws = texts.map((s) => pillW(s, G.fs)); let x = right; for (let k = texts.length - 1; k > i; k--) x -= ws[k] + G.fs * 0.8; return [x - ws[i] / 2, G.hintY - G.fs * 0.2]; }
+  if (G.s.form === 'computer') { const right = G.B.x + G.B.w - G.fs; const ws = texts.map((s) => pillW(s, G.fs)); let x = right; for (let k = texts.length - 1; k > i; k--) x -= ws[k] + G.fs * 0.8; return [x - ws[i] / 2, G.hintY - G.fs * 0.2]; }
   const extra = Math.max(0, hintLines(G, hint).length - 2) * G.fs * 1.35;
   return [rowXs(texts, G.fs, G.cx)[i], G.pillY - extra];
 }
@@ -1740,7 +1753,7 @@ function pill(g, G, ink, text, x, y, a = 1, on = false) {
 function foot(sc, G, ink, o) {
   const texts = (o.pills || []).map((p) => p.text);
   sc.words.push((g) => {
-    const { fs } = G, laptop = G.s.form === 'laptop';
+    const { fs } = G, laptop = G.s.form === 'computer';
     (o.pills || []).forEach((p, i) => { if ((p.a ?? 1) > 0.01) pill(g, G, ink, p.text, ...footXY(G, texts, o.hint, i), p.a ?? 1, p.on); });
     if (o.hint && (o.hintA ?? 1) > 0.01) {
       const lines = hintLines(G, o.hint), x = laptop ? G.B.x + fs * 1.2 : G.cx;
@@ -1775,8 +1788,8 @@ function frame(g, G, ink, title = 'Devices') {
   g.save();
   rrB(g, B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1, B.r); g.strokeStyle = rgba(ink.lost, 0.45); g.lineWidth = 1; g.stroke();
   if (s.form === 'phone') { rrB(g, B.x + B.w * 0.39, B.y + B.w * 0.045, B.w * 0.22, B.w * 0.055, B.w * 0.0275); g.fillStyle = rgba(ink.lost, 0.2); g.fill(); }
-  if (s.form === 'laptop') { g.beginPath(); g.moveTo(B.x - B.w * 0.06, B.y + B.h + B.h * 0.06); g.lineTo(B.x + B.w * 1.06, B.y + B.h + B.h * 0.06); g.strokeStyle = rgba(ink.lost, 0.45); g.lineWidth = 1.4; g.stroke(); }
-  if (s.ctx === 'browser') {
+  if (s.form === 'computer') { g.beginPath(); g.moveTo(B.x - B.w * 0.06, B.y + B.h + B.h * 0.06); g.lineTo(B.x + B.w * 1.06, B.y + B.h + B.h * 0.06); g.strokeStyle = rgba(ink.lost, 0.45); g.lineWidth = 1.4; g.stroke(); }
+  if (s.shell === 'browser') {
     const y = s.form === 'phone' ? B.y + B.h - G.bar - 4 : B.y + 4, w = B.w * 0.72, x = B.x + (B.w - w) / 2;
     rrB(g, x, y, w, G.bar - 2, (G.bar - 2) / 2); g.fillStyle = rgba(ink.lost, 0.12); g.fill();
     txt(g, 'bell.healtoletgo.com', B.x + B.w / 2, y + (G.bar - 2) / 2, { size: fs * 0.85, c: ink.lost, a: 0.9 });
@@ -1836,14 +1849,14 @@ function drawNet(g, G, ink, n) {
 }
 
 /**
- * Devices, as a plain list. This device's light, named under it, then one row per device: a small light, the name, and a status in
- * everyday words (Connected; Not nearby), or, for a device found nearby that is not yours yet (and Apple Health not yet allowed), its
- * press: Connect. The words carry the meaning; the ink only answers: a row's light warms while its device is here, blooms when
+ * Devices, as a plain list. This device's light, named under it, then one row per device: a small light, the name, and when it was
+ * last met (Now while it is here; otherwise a day or a time, as Home draws time), or, for a device found nearby that is not yours yet
+ * (and Apple Health not yet allowed), its press: Connect. Apple Health's row says Saving sessions or Not allowed. The words carry the meaning; the ink only answers: a row's light warms while its device is here, blooms when
  * something arrives, and dries away when it is forgotten.
  * o: { open, fade (0..1: the list gives the screen to the light), centre (false: the light is drawn by the caller), b,
- *      marks: [{ at (its order: higher first), name, lit (here), act (its press), status (overrides the word), laid, dust, flash, grey }] }
+ *      marks: [{ at (its order: higher first), name, lit (here), met (when last met, if not here), act (its press), status (overrides the word), laid, dust, flash, grey }] }
  */
-const STATUS = { here: 'Connected', away: 'Not nearby' };
+const statusOf = (m) => m.status ?? (m.icon ? (m.lit ? W.healthOn : '') : m.lit ? W.now : m.met ?? 'Yesterday');
 const ORDER = { 0.86: 0, 0.75: 0, 0.7: 1, 0.5: 2, 0.25: 3 }; // a row's place when the list has not been drawn yet
 function rowY(G, i) { return G.list.y0 + (i + 0.5) * G.list.h; }
 function devices(sc, G, t, ink, rm, o = {}) {
@@ -1872,9 +1885,9 @@ function devices(sc, G, t, ink, rm, o = {}) {
       if (m.icon) appleIcon(g, G, ink, list.x0 + fs * 0.75, y, fs * 1.5, a); // clear space: a tenth of its height, and more
       txt(g, m.name, list.x0 + fs * 2, y, { size: fs, weight: 500, align: 'left', c: m.grey ? ink.lost : ink.ink, a: 0.88 * a });
       if (m.act && (m.actA ?? 1) > 0.01) { const [px, py] = actXY(G, m); pill(g, G, ink, m.act, px, py, a * (m.actA ?? 1)); }
-      else if (!m.act) { const s = m.status ?? (m.lit ? STATUS.here : STATUS.away); if (s) txt(g, s, list.x1, y, { size: fs * 0.88, align: 'right', c: ink.lost, a: 0.95 * a }); }
+      else if (!m.act) { const s = statusOf(m); if (s) txt(g, s, list.x1, y, { size: fs * 0.88, align: 'right', c: ink.lost, a: 0.95 * a }); }
     }
-    if (isWeb(G.s) && o.offer !== false) offerRow(g, G, ink, vis * (o.offerA ?? 1), o.offer === 'open'); // a browser's quiet offer of this platform's app (the mockup's)
+    if (isWeb(G.s) && o.offer !== false) offerRow(g, G, ink, vis * (o.offerA ?? 1)); // a Mac browser's quiet offer of the app (iPhone and iPad: Apple's banner only)
     if (G.s.name && (o.nameA ?? 1) * vis > 0.01) txt(g, G.s.name, G.cx, G.cy + G.r0 + fs * 1.6, { size: fs, weight: 500, c: ink.ink, a: 0.85 * vis * (o.nameA ?? 1) });
   });
 }
@@ -2048,37 +2061,6 @@ function feed(g, G, ink, t, clip, box, focus, rm, mac, phone) {
   const h = (rr * 1.25) / 2 * 0.86;
   return [P(-h, -h), P(h, -h), P(h, h), P(-h, h)];
 }
-/** a finder's corners: loose while it looks, snapped round the code once found */
-function finder(g, pts, ink, a, warm) {
-  if (a <= 0.01) return;
-  const c = mix(ink.ground, ink.gold, warm), L = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) * 0.22;
-  g.save(); g.strokeStyle = rgba(c, a); g.lineWidth = 2.2; g.lineCap = 'round';
-  for (let i = 0; i < 4; i++) {
-    const p = pts[i], a1 = pts[(i + 1) % 4], a0 = pts[(i + 3) % 4];
-    const u = (q) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) / d * L, p[1] + (q[1] - p[1]) / d * L]; };
-    g.beginPath(); g.moveTo(...u(a0)); g.lineTo(...p); g.lineTo(...u(a1)); g.stroke();
-  }
-  g.restore();
-}
-const lerpPts = (A, B, k) => A.map((p, i) => [p[0] + (B[i][0] - p[0]) * k, p[1] + (B[i][1] - p[1]) * k]);
-/**
- * Scan, in the ink: the light opens like an iris into a round window on the room, filling most of the screen, the ensō its rim. The
- * finder looks, then snaps round the code when found; read, the iris closes back into the light. open, seen, read: 0..1
- */
-function viewfinder(sc, G, ink, t, open, seen, rm) {
-  if (open <= 0.002) return;
-  sc.words.push((g) => {
-    const Rmax = Math.min(G.B.w * 0.46, (G.hintY - G.B.y - G.top) * 0.45), R = G.r0 + (Rmax - G.r0) * easeIO(open), cx = G.cx, cy = G.cy;
-    const box = { x: cx - Rmax, y: cy - Rmax, w: 2 * Rmax, h: 2 * Rmax };
-    const pts = feed(g, G, ink, t, (g2) => { g2.beginPath(); g2.arc(cx, cy, R, 0, TAU); g2.clip(); }, box, seen, rm);
-    const s = Rmax * 0.3, loose = [[cx - s, cy - s], [cx + s, cy - s], [cx + s, cy + s], [cx - s, cy + s]];
-    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip();
-    finder(g, lerpPts(loose, pts, rm ? (seen > 0.5 ? 1 : 0) : easeIO(seen)), ink, ease((open - 0.7) / 0.3), seen);
-    g.restore();
-    brush(g, cx, cy, R, (R / 0.36) * 0.45, at2a(0) + FULL, FULL, mix(ink.ink, ink.gold, 0.3 + 0.7 * seen), 0.6 + 0.35 * seen, t, 0.05, seen, rm);
-  });
-}
-
 // ---------------------------------------------------------------- Home: the sessions, as rows (not a circle: a different screen)
 /** rows: [{ name, len, from (the app that recorded it, when it came from Apple Health: a small note) }] ; menu: Home's ⋯ open, with its items */
 function home(sc, G, ink, t, rows, o = {}) {
@@ -2111,52 +2093,52 @@ const PATHS = [];
 const optsOf = (o, d) => ({ ...d, ...(o || {}) });
 // The four kinds. The real app names each mark by its device's own name (the computer's name, "iPhone", "Safari on iPhone");
 // the mock names them by kind, so what each can do stays legible. An iPad app is a phone app here: it can do what a phone app can.
-const PHONE = scr('phone', 'app', 'Phone app'), DESK = scr('laptop', 'desktop', 'Desktop app');
-const PHONE_WEB = scr('phone', 'browser', 'Phone browser'), DESK_WEB = scr('laptop', 'browser', 'Desktop browser');
-const KIND = { 'phone app': PHONE, 'phone browser': PHONE_WEB, 'desktop app': DESK, 'desktop browser': DESK_WEB };
-const isWeb = (s) => s.ctx === 'browser';
+const PHONE = scr('phone', 'app', 'Phone app'), DESK = scr('computer', 'app', 'Computer app');
+const PHONE_WEB = scr('phone', 'browser', 'Phone browser'), DESK_WEB = scr('computer', 'browser', 'Computer browser');
+const KIND = { 'phone app': PHONE, 'phone browser': PHONE_WEB, 'computer app': DESK, 'computer browser': DESK_WEB };
+const isWeb = (s) => s.shell === 'browser';
 /** the one press under the list, on every kind; what it does is the kind's own business */
 const FOOT = [W.connect];
 const p1 = (text) => ({ text });
-/** what a kind says after its Connect: an app shows its code; a phone browser points its Camera; a desktop browser offers Listen */
+/** what a kind says after its Connect: an app shows its code; a phone browser points its Camera; a computer browser offers Listen */
 const afterJoin = (s) => (!isWeb(s) ? W.showing : s.form === 'phone' ? W.pointCam : W.listenHow);
 
 // ---------------------------------------------------------------- Devices: one place to start
 const C_ = W.connect;
 const DV = {
-  'phone app': { marks: [{ at: 0.86, name: 'Desktop app', lit: 1 }, { at: 0.7, name: 'Desktop browser' }, HEALTH({ lit: 1 }),
-    { at: 0.25, name: 'Desktop app 2', act: C_, laid: 2600 }], sync: 0.86 }, // no light travels to Apple Health's row: its icon keeps its clear space
-  'desktop app': { marks: [{ at: 0.86, name: 'Phone app', lit: 1 }, { at: 0.7, name: 'Desktop browser' }, { at: 0.25, name: 'Desktop app 2', act: C_, laid: 2600 }], sync: 0.86 },
-  'phone browser': { marks: [{ at: 0.86, name: 'Desktop app' }] },
-  'desktop browser': { marks: [{ at: 0.86, name: 'Desktop app' }, { at: 0.7, name: 'Phone app' }] },
+  'phone app': { marks: [{ at: 0.86, name: 'Computer app', lit: 1 }, { at: 0.7, name: 'Computer browser' }, HEALTH({ lit: 1 }),
+    { at: 0.25, name: 'Computer app 2', act: C_, laid: 2600 }], sync: 0.86 }, // no light travels to Apple Health's row: its icon keeps its clear space
+  'computer app': { marks: [{ at: 0.86, name: 'Phone app', lit: 1 }, { at: 0.7, name: 'Computer browser' }, { at: 0.25, name: 'Computer app 2', act: C_, laid: 2600 }], sync: 0.86 },
+  'phone browser': { marks: [{ at: 0.86, name: 'Computer app' }] },
+  'computer browser': { marks: [{ at: 0.86, name: 'Computer app' }, { at: 0.7, name: 'Phone app' }] },
 };
 PATHS.push({
   key: 'devices', n: 1, title: 'Devices, a plain list', screens: 1,
-  intro: `This device's light, named under it; then one row per device, with its name and a word for how it is: <b>Connected</b> or <b>Not nearby</b>. A device found nearby that is not yours yet is a row with a <b>${C_}</b> press. Under the list, one press on every kind of device: <b>${C_}</b>. Nobody is asked how. The light answers but never has to be read: a row's small light warms while its device is here. Each ending is one kind's Devices, as that kind really is.`,
+  intro: `This device's light, named under it; then one row per device, with its name and when it was last met: <b>${W.now}</b> while it is here, otherwise a day or a time. A device found nearby that is not yours yet is a row with a <b>${C_}</b> press. Under the list, one press on every kind of device: <b>${C_}</b>. Nobody is asked how. The light answers but never has to be read: a row's small light warms while its device is here. Each ending is one kind's Devices, as that kind really is.`,
   ends: {
     'phone app': { label: 'Phone app', L: 7600, steps: [
       [0, 'Devices on the phone app: its light at the top, named under it, and the list.'],
-      [900, 'Desktop app: Connected (its small light is warm). Desktop browser: Not nearby (a browser is only ever here for a moment, when it is pressed). Apple Health, with Apple\'s icon (a placeholder here) and its name: Connected; only the phone app has this row, and no light is drawn on it.'],
-      [2600, `Desktop app 2, another computer, is found nearby and is not yours yet: a row with ${C_} on it.`],
+      [900, `Computer app: ${W.now} (its small light is warm). Computer browser: Yesterday, when it was last met (a browser is only ever here for a moment, when it is pressed). Apple Health, with Apple's icon (a placeholder here) and its name: “${W.healthOn}”; only the phone app has this row, and no light is drawn on it.`],
+      [2600, `Computer app 2, another computer, is found nearby and is not yours yet: a row with ${C_} on it.`],
       [3800, `Under the list, the one press: ${C_}. No line at the foot: nothing is happening.`],
-      [5200, 'A sync with the desktop app, by itself: a point of light to its row and back. Nothing is said.'],
+      [5200, 'A sync with the computer app, by itself: a point of light to its row and back. Nothing is said.'],
           ] },
-    'desktop app': { label: 'Desktop app', L: 7400, steps: [
-      [0, 'Devices on the desktop app: the light at the left, the list beside it.'],
-      [900, 'Phone app: Connected. Desktop browser: Not nearby. No Apple Health row: a computer has none.'],
-      [2600, `Desktop app 2, found nearby, with ${C_}.`],
+    'computer app': { label: 'Computer app', L: 7400, steps: [
+      [0, 'Devices on the computer app: the light at the left, the list beside it.'],
+      [900, `Phone app: ${W.now}. Computer browser: Yesterday. No Apple Health row: a computer has none.`],
+      [2600, `Computer app 2, found nearby, with ${C_}.`],
       [3800, `The one press: ${C_}.`],
       [5200, 'A sync with the phone app, by itself, unsaid.'],
     ] },
     'phone browser': { label: 'Phone browser', L: 5400, steps: [
       [0, 'Devices on the website, in a phone\'s browser: the same light and list.'],
-      [900, 'The desktop app it connected to: Not nearby (a browser meets it only when pressed). No Apple Health row (a browser cannot reach it), and nothing found nearby (a browser cannot look).'],
-      [2600, `The one press, ${C_}, and one line worth knowing: “${W.browser}”`],
+      [900, 'The computer app it connected to: Yesterday, when they last met (a browser meets it only when pressed). No Apple Health row (a browser cannot reach it), and nothing found nearby (a browser cannot look).'],
+      [2600, `The one press, ${C_}, and one line worth knowing: “${W.browser}” Devices adds no offer of the app: on iPhone and iPad, Apple's banner does that.`],
     ] },
-    'desktop browser': { label: 'Desktop browser', L: 5400, steps: [
+    'computer browser': { label: 'Computer browser', L: 5400, steps: [
       [0, 'Devices on the website, in a computer\'s browser.'],
-      [900, 'Its devices: Not nearby. No Apple Health row, nothing found nearby.'],
-      [2600, `${C_}, and “${W.browser}”`],
+      [900, 'Its devices, each with when they last met. No Apple Health row, nothing found nearby.'],
+      [2600, `${C_}, “${W.browser}”, and on a Mac one quiet offer: “${W.getMac}”.`],
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
@@ -2190,17 +2172,17 @@ PATHS.push({
   ends: {
     joined: { label: 'Connected', L: NB.home + 3800, steps: [
       [0, `Both open on Devices. Each shows the other as a row with ${C_}.`],
-      [NB.press, `On the phone app, a press on ${C_} by Desktop app: “${W.waitFor('Desktop app')}” Its light waits, curious.`],
-      [NB.ask, `On the desktop app, under the phone app's row: “${W.asks('Phone app')}” with ${C_} and ${W.cancel}.`],
+      [NB.press, `On the phone app, a press on ${C_} by Computer app: “${W.waitFor('Computer app')}” Its light waits, curious.`],
+      [NB.ask, `On the computer app, under the phone app's row: “${W.asks('Phone app')}” with ${C_} and ${W.cancel}.`],
       [NB.pressB, `A press on ${C_} answers.`],
-      [NB.land, 'It lands: both lights bloom, each row says Connected, and their breaths become one.'],
-      [NB.home, `Both say it in words: “${W.joined('Desktop app')}” and “${W.joined('Phone app')}”`],
+      [NB.land, `It lands: both lights bloom, each row says ${W.now}, and their breaths become one.`],
+      [NB.home, `Both say it in words: “${W.joined('Computer app')}” and “${W.joined('Phone app')}”`],
     ] },
     unanswered: { label: 'No answer', L: NB.lapse + 3600, steps: [
       [0, `Both open on Devices; each shows the other with ${C_}.`],
-      [NB.press, `On the phone app, a press on ${C_}: “${W.waitFor('Desktop app')}”`],
-      [NB.ask, `On the desktop app: “${W.asks('Phone app')}”, but nobody is there to press.`],
-      [NB.lapse, `The wait ends; the light settles. “${W.noAnswer('Desktop app')}” The row keeps its ${C_}.`],
+      [NB.press, `On the phone app, a press on ${C_}: “${W.waitFor('Computer app')}”`],
+      [NB.ask, `On the computer app: “${W.asks('Phone app')}”, but nobody is there to press.`],
+      [NB.lapse, `The wait ends; the light settles. “${W.noAnswer('Computer app')}” The row keeps its ${C_}.`],
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
@@ -2220,7 +2202,7 @@ PATHS.push({
     touch(a, ink, ...actXY(GA, { at: 0.25, act: C_ }), GA.U, t, NB.press);
     netOut(a, GA, t, NB.send, rm, 1, GB);
     if (ok) { netIn(a, GA, t, NB.land - NET.in, rm, 1, GB); ln(a.under, bloomLight(GA.cx, GA.cy, GA.r0, GA.U * 0.14, (t - NB.land) / 1100, rm)); joinedLight(a, GA, t, bA, rm); landMark(a, GA, 0.25, t, NB.land, rm); }
-    const hintA = t < NB.send ? '' : ok && t >= NB.home ? W.joined(nB) : !ok && t >= fail ? W.noAnswer(nB) : ok && t >= NB.land ? '' : W.waitFor(nB);
+    const hintA = t < NB.send ? '' : ok && t >= NB.home ? W.joined(nB) : !ok && t >= fail ? (no ? W.cancelled(nB) : W.noAnswer(nB)) : ok && t >= NB.land ? '' : W.waitFor(nB);
     foot(a, GA, ink, { pills: FOOT.map(p1), hint: hintA });
     const rowB = ok && t >= NB.land ? { at: 0.75, name: nA, lit: 1, flash: fresh(t, NB.land, rm) } : asked || (ok && t >= NB.pressB) ? { at: 0.75, name: nA, status: '' } : { at: 0.75, name: nA, act: C_ };
     devices(b, GB, t, ink, rm, { centre: false, marks: [...o.marksB, rowB] });
@@ -2258,7 +2240,7 @@ function micPrompt(sc, G, ink, a) {
 /** a small explanation under this device's light (said before the browser asks for anything) */
 function noteUnder(sc, G, ink, s, a) {
   if (a <= 0.01) return;
-  const wide = G.s.form === 'laptop', x = wide ? (G.list.x0 + G.list.x1) / 2 : G.cx, y0 = wide ? G.cy - G.fs * 1.2 : G.cy + G.r0 + G.fs * 3.2; // on a computer, beside the light
+  const wide = G.s.form === 'computer', x = wide ? (G.list.x0 + G.list.x1) / 2 : G.cx, y0 = wide ? G.cy - G.fs * 1.2 : G.cy + G.r0 + G.fs * 3.2; // on a computer, beside the light
   sc.words.push((g) => { const lines = wrapText(s, G.fs * 0.85, wide ? G.list.x1 - G.list.x0 : G.B.w * 0.8); lines.forEach((l, i) => txt(g, l, x, y0 + i * G.fs * 1.25, { size: G.fs * 0.85, c: ink.lost, a: 0.95 * a })); });
 }
 const FD = (() => {
@@ -2276,27 +2258,27 @@ PATHS.push({
   intro: `On an app, ${C_} shows a plain QR code on a white card, and nothing else happens: no sound. Under it, one quiet press, <b>${W.useSound}</b>: only then does the light draw out into the ensō round the code and play its strikes. That is for a computer's browser, which has no camera and no code of its own: its ${C_} says what to do on the phone and offers <b>${W.listen}</b>, explained before the browser asks for the microphone. Listening happens only after that press, only on Devices, and stops on its own. A phone's browser uses its Camera instead (journey 5.2); two apps find each other nearby (path 2).`,
   ends: {
     heard: { label: 'Connected', L: FD.home + 3400, steps: [
-      [0, 'On a computer with no app, the website in a desktop browser; beside it, the phone app. Both on Devices.'],
+      [0, 'On a computer with no app, the website in a computer browser; beside it, the phone app. Both on Devices.'],
       [FD.bPress, `${C_} in the browser. It has no code to show and no camera, so it says what to do on the phone: “${W.listenHow}” One press, ${W.listen}, and under the light, before anything is asked: “${W.listenNote}”`],
       [FD.listenP, `${W.listen}: now, and only now, the browser asks for the microphone, in its own words. Allow.`],
       [FD.listenOn, `“${W.listening}” Its light is the curious body, waiting, leaning toward where the sound will come from.`],
       [FD.press, `On the phone, ${C_}: the plain code, and under it “${W.showing}” and, quietly, ${W.useSound}. No sound plays.`],
       [FD.sound, `${W.useSound}: the light draws out into the ensō round the code (which stays), and its strikes play. “${W.playing}”`],
       [FD.heard, 'The browser hears the tones: its curious body unrolls into the ensō, faint, a dot as each strike lands (no code: it only listens). It matches the phrase and gathers back.'],
-      [FD.askOn, `A browser may only reach the phone on a press, so it asks: “${W.joinQ('Phone app')}” with ${C_} and ${W.cancel}.`],
+      [FD.askOn, `A browser may only reach the phone on a press, so it asks: “${W.asks('Phone app')}” with ${C_} and ${W.cancel}.`],
       [FD.tap, `${C_}. The answer reaches the phone: its ensō and code gather back into its light. Both bloom; their breaths become one.`],
-      [FD.landL, `Each lists the other, Connected: “${W.joined('Desktop browser')}” and “${W.joined('Phone app')}”`],
+      [FD.landL, `Each lists the other, met ${W.now}: “${W.joined('Computer browser')}” and “${W.joined('Phone app')}”`],
     ] },
-    nothing: { label: 'Heard nothing', L: FD.quiet + 3600, steps: [
+    nothing: { label: 'Nothing heard', L: FD.quiet + 3600, steps: [
       [0, 'The browser and the phone app, both on Devices.'],
       [FD.bPress, `${C_} in the browser: “${W.listenHow}”, ${W.listen}, and “${W.listenNote}”`],
       [FD.listenP, `${W.listen}, the browser's microphone prompt, Allow: “${W.listening}”`],
       [FD.press, `On the phone, ${C_} shows the code, but nobody presses ${W.useSound}.`],
-      [FD.quiet, `A few seconds pass (drawn shorter); the browser stops listening, and its light settles. “${W.heardNothing}”`],
+      [FD.quiet, `A few seconds pass (drawn shorter); the browser stops listening, and its light settles. “${W.heardNothing}” ${C_} is there to try again.`],
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
-    o = optsOf(o, { A: PHONE, B: DESK_WEB, marksA: [{ at: 0.86, name: 'Desktop app', lit: 1 }, HEALTH({ lit: 1 })], marksB: [] });
+    o = optsOf(o, { A: PHONE, B: DESK_WEB, marksA: [{ at: 0.86, name: 'Computer app', lit: 1 }, HEALTH({ lit: 1 })], marksB: [] });
     const [A, B] = layout(w, h, [o.A, o.B]), GA = geo(A), GB = geo(B), a = scene(), b = scene();
     const ok = end === 'heard', denied = end === 'denied';
     const conf = ok ? FD.landL : undefined, bA = breath(t, 0, conf, rm), bB = breath(t, 1, conf, rm);
@@ -2321,7 +2303,7 @@ PATHS.push({
     }
     const hintA = t < FD.press ? '' : ok && t >= landS + GATHER ? W.joined(nB) : ok && t >= landS ? W.waitFor(nB) : ok && t >= FD.sound ? W.playing : W.showing;
     foot(a, GA, ink, { pills: showing ? [{ text: W.cancel }] : t >= FD.press && t < endAt + GATHER ? [] : FOOT.map(p1), hint: hintA });
-    // ---- the desktop browser: Connect, then Listen (explained first), its prompt, then listening as the curious body
+    // ---- the computer browser: Connect, then Listen (explained first), its prompt, then listening as the curious body
     const cwL = ok ? cwListen : cwListenNone, listening = !denied && t >= FD.listenOn && (ok ? t < FD.heard : t < FD.quiet);
     const curListen = t < FD.listenOn || denied ? 0 : ok ? ease((t - FD.listenOn) / 400) * (1 - ease((t - FD.heard) / 300)) : ease((t - FD.listenOn) / 400) * (1 - ease((t - FD.quiet - 700) / 900));
     const curAns = !ok || t < cwAnswer.start ? 0 : ease((t - cwAnswer.start) / 400) * (1 - gladHand(cwAnswer, t));
@@ -2341,15 +2323,15 @@ PATHS.push({
     if (t >= FD.bPress) { hintB = W.listenHow; pillsB = [W.listen]; }
     if (t >= FD.listenP) { hintB = ''; pillsB = []; }
     if (listening) { hintB = W.listening; pillsB = [W.cancel]; }
-    if (!ok && !denied && t >= FD.quiet) { hintB = W.heardNothing; pillsB = [W.listen]; }
-    if (denied && t >= FD.listenOn) { hintB = W.micNo; pillsB = [W.listen]; }
+    if (!ok && !denied && t >= FD.quiet) { hintB = W.heardNothing; pillsB = FOOT; }
+    if (denied && t >= FD.listenOn) { hintB = W.micNo; pillsB = FOOT; }
     if (ok && t >= FD.heard) {
       pillsB = [];  hintB = '';
       ln(b.under, bloomLight(GB.cx, GB.cy, GB.r0, GB.U * 0.12, (t - FD.heard) / 1100, rm, 0.6));
       DOTF.forEach((_, j) => { const [x, y] = dotXY(GB, j); ln(b.under, bloomLight(x, y, GB.E.rd, GB.U * 0.08, (t - FD.spiral - j * 55) / 1100, rm, 0.7)); });
       const qa = rm ? (t >= FD.askOn && t < FD.tap + 200 ? 1 : 0) : ease((t - FD.askOn) / 300) * (1 - ease((t - FD.tap - 100) / 200)), qy = GB.cy + GB.r0 + GB.fs * 2.8;
-      ask(b, GB, ink, GB.cx, qy, W.joinQ(nA), [C_, W.cancel], qa);
-      touch(b, ink, ...askXY(GB, GB.cx, qy, W.joinQ(nA), [C_, W.cancel], 0), GB.U, t, FD.tap - 300);
+      ask(b, GB, ink, GB.cx, qy, W.asks(nA), [C_, W.cancel], qa);
+      touch(b, ink, ...askXY(GB, GB.cx, qy, W.asks(nA), [C_, W.cancel], 0), GB.U, t, FD.tap - 300);
       netOut(b, GB, t, FD.reply, rm, 1, GA); netIn(b, GB, t, FD.landL - NET.in, rm, 1, GA);
       if (t >= FD.tap) hintB = t >= landL ? W.joined(nA) : W.waitFor(nA);
       if (t >= landL) pillsB = FOOT;
@@ -2395,7 +2377,7 @@ PATHS.push({
     allowed: { label: 'Allowed', L: HL.home + 3600, steps: [
       [0, `Devices on the phone app: the row Apple Health, with ${C_}.`],
       [HL.press, `A press on ${C_}: Apple Health's own sheet, with our sentence in it, “${W.healthWhy}”, asks to write and to read mindful minutes.`],
-      [HL.choose, 'Allow: the sheet goes, and the row says Connected.'],
+      [HL.choose, `Allow: the sheet goes, and the row says “${W.healthOn}”.`],
       [HL.out, 'The first exchange: each session already played goes to Apple Health, once; this device\'s light blooms (nothing is drawn on or round Apple\'s icon).'],
       [HL.back, 'And mindful sessions other apps wrote come back; the light blooms again. Our own, known by their identifiers, are left out.'],
       [HL.home, 'In Home, those sessions are ordinary rows among ours, and count in totals and streaks; each has a small note of where it was recorded (“from Mindfulness”), and nothing else sets it apart.'],
@@ -2407,7 +2389,7 @@ PATHS.push({
     ] },
   },
   draw(g, w, h, t, ink, rm, end, o) {
-    o = optsOf(o, { A: PHONE, others: [{ at: 0.86, name: 'Desktop app', lit: 1 }, { at: 0.7, name: 'Desktop browser' }] });
+    o = optsOf(o, { A: PHONE, others: [{ at: 0.86, name: 'Computer app', lit: 1 }, { at: 0.7, name: 'Computer browser' }] });
     const [B] = layout(w, h, [o.A]), G = geo(B), sc = scene(), ok = end === 'allowed';
     if (ok && t >= HL.home) {
       const sc2 = scene(), k = ease((t - HL.home) / 400);
@@ -2415,7 +2397,7 @@ PATHS.push({
       show(g, G, ink, sc2, 'Home'); return;
     }
     const done = t >= HL.gone;
-    const row = ok && done ? HEALTH({ lit: 1 }) : done ? HEALTH({ status: 'Not allowed' }) : HEALTH({ act: C_ });
+    const row = ok && done ? HEALTH({ lit: 1 }) : done ? HEALTH({ status: W.healthOff }) : HEALTH({ act: C_ });
     devices(sc, G, t, ink, rm, { marks: [...o.others, row] });
     touch(sc, ink, ...actXY(G, { at: 0.5, act: C_ }), G.U, t, HL.press);
     if (ok) { // no light travels to or from Apple's icon (its clear space); this device's light blooms as sessions go and come back
@@ -2504,26 +2486,19 @@ const PHONE_B = scr('phone', 'app', 'Phone app'); // the app on another phone or
 // ---------------------------------------------------------------- pieces of screens
 /** Devices at rest: the list, Connect; a browser says where its sessions are */
 const idle = (o = {}) => (sc, G, O, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: o.marks }); foot(sc, G, ink, { pills: FOOT.map(p1), hint: isWeb(G.s) ? W.browser : '' }); };
-/** the app's own camera, the second way: a quiet text press under Use sound */
-const camLinkXY = (G) => { const [x, y] = soundLinkXY(G); return [x, y + G.fs * 1.9]; };
-function camLink(sc, G, ink, a) {
-  if (a <= 0.01) return;
-  sc.words.push((g) => { const [x, y] = camLinkXY(G), w = textW(W.camera, G.fs * 0.92);
-    txt(g, W.camera, x, y, { size: G.fs * 0.92, c: ink.ink, a: 0.75 * a });
-    g.save(); g.strokeStyle = rgba(ink.lost, 0.6 * a); g.lineWidth = 1; g.beginPath(); g.moveTo(x - w / 2, y + G.fs * 0.75); g.lineTo(x + w / 2, y + G.fs * 0.75); g.stroke(); g.restore(); });
-}
-/** a browser's one quiet offer of its platform's app, at the foot of Devices: a small app icon and a line (open: the page
- * remembers Get was pressed, and offers to open the app instead). Only on browser kinds; never a pill, never a nag. */
-const offerXY = (G) => (G.s.form === 'laptop' ? [G.list.x0, G.B.y + G.B.h * 0.66] : [G.list.x0, G.list.y0 + G.list.h * 2.7]);
-function offerRow(g, G, ink, a, open) {
-  if (a <= 0.01) return;
-  const { fs } = G, [x, y] = offerXY(G), s = fs * 1.5, text = open ? W.openApp : G.s.form === 'laptop' ? W.getMac : W.getPhone;
+/** a Mac browser's one quiet offer of the app, at the foot of Devices: a small app icon and a line. Only in a computer's browser
+ * (iPhone and iPad: Apple's banner, and no line of ours); never a pill, never a nag. A page can't tell whether the app is installed,
+ * so the line never turns into Open. */
+const offerXY = (G) => [G.list.x0, G.B.y + G.B.h * 0.66];
+function offerRow(g, G, ink, a) {
+  if (a <= 0.01 || G.s.form !== 'computer') return;
+  const { fs } = G, [x, y] = offerXY(G), s = fs * 1.5, text = W.getMac;
   rrB(g, x, y - s / 2, s, s, s * 0.22); g.fillStyle = rgba([63, 83, 58], a); g.fill();
   g.beginPath(); g.arc(x + s / 2, y - s * 0.08, s * 0.14, 0, TAU); g.fillStyle = rgba([214, 166, 75], a); g.fill();
   txt(g, `${text} ›`, x + s + fs * 0.6, y, { size: fs * 0.9, weight: 500, c: ink.ink, a: 0.85 * a, align: 'left' });
 }
 const offerTap = (G) => { const [x, y] = offerXY(G); return [x + G.fs * 6, y]; };
-/** an app after Connect (pressed at t0): the plain code over its light, Use sound under it. o: m (gathered), dry (lapsed), back (the list returns), cancelAt, cam, hint, after, marks */
+/** an app after Connect (pressed at t0): the plain code over its light, Use sound under it. o: m (gathered), dry (lapsed), back (the list returns), cancelAt, hint, after, marks */
 const appCode = (t0 = -1e9, o = {}) => (sc, G, O, t, ink, rm) => {
   const k = ease((t - t0 - 300) / 400), m = o.m ? o.m(t) : 0, dry = o.dry ? o.dry(t) : 0, back = o.back ? o.back(t) : 0;
   devices(sc, G, t, ink, rm, { centre: false, fade: k * (1 - back), marks: o.marks });
@@ -2533,7 +2508,6 @@ const appCode = (t0 = -1e9, o = {}) => (sc, G, O, t, ink, rm) => {
   codeIn(sc, G, ink, t, t0 + 500, m, dry, rm);
   const la = m > 0 || dry > 0 ? 0 : ease((t - t0 - 700) / 300);
   soundLink(sc, G, ink, la);
-  if (o.cam) camLink(sc, G, ink, la);
   const on = t >= t0 + 300 && back <= 0;
   foot(sc, G, ink, on ? { pills: m > 0 ? [] : [{ text: W.cancel }], hint: o.hint ? o.hint(t) : W.showing } : { pills: FOOT.map(p1), hint: o.after ?? '' });
 };
@@ -2553,11 +2527,11 @@ const webListen = (t0 = -1e9) => (sc, G, O, t, ink, rm) => {
 };
 /** Apple's Camera, reading the other screen's code; a press on its link */
 const camView = (phone) => (sc, G, O, t, ink, rm) => { cameraApp(sc, G, ink, t, ease((t - 1000) / 300), phone); touch(sc, ink, ...camChip(G), G.U, t, 2600); return ''; };
-/** the website, opened by the Camera, asks once; Connect */
+/** the website, opened at the code's link (by the Camera, or by a press on a computer's code), asks once; Connect */
 const webAsk = (N) => (sc, G, O, t, ink, rm) => {
   devices(sc, G, t, ink, rm, {}); const [x, y] = askLight(G);
-  ask(sc, G, ink, x, y, W.joinQ(N), [C_, W.cancel], rm ? 1 : ease(t / 300));
-  touch(sc, ink, ...askXY(G, x, y, W.joinQ(N), [C_, W.cancel], 0), G.U, t, 1800); netOut(sc, G, t, 2200, rm, 1, O); foot(sc, G, ink, {});
+  ask(sc, G, ink, x, y, W.asks(N), [C_, W.cancel], rm ? 1 : ease(t / 300));
+  touch(sc, ink, ...askXY(G, x, y, W.asks(N), [C_, W.cancel], 0), G.U, t, 1800); netOut(sc, G, t, 2200, rm, 1, O); foot(sc, G, ink, {});
 };
 /** joined, from a browser: everything it holds reaches the app (left), which gathers its code back; both bloom */
 const joinedApp = (webName, noCode) => (sc, G, O, t, ink, rm) => {
@@ -2614,18 +2588,18 @@ const SC = {};
 {
   const c = (end) => cut('nearby', end);
   const s1 = (end) => c(end)(0, NB.press, 'Both apps are open, on the same Wi-Fi. Each lists the other, with Connect in its row.', true);
-  const s2 = (end) => c(end)(NB.press, NB.ask, 'On the phone, Connect in the computer’s row: “Waiting for Desktop app.” Its light waits, curious.');
+  const s2 = (end) => c(end)(NB.press, NB.ask, 'On the phone, Connect in the computer’s row: “Waiting for Computer app.” Its light waits, curious.');
   const s3 = (end) => c(end)(NB.ask, NB.pressB, 'On the computer: “Phone app asks to connect.” with Connect and Cancel.', true);
   SC.nearby = { steps: [s1(), s2(), s3(),
     c()(NB.pressB, NB.land + 700, 'Connect. Both lights bloom, and from now on they breathe as one.'),
-    c()(NB.land + 700, NB.home + 3200, 'Both say it in words: “Connected to Desktop app.” and “Connected to Phone app.”')] };
+    c()(NB.land + 700, NB.home + 3200, 'Both say it in words: “Connected to Computer app.” and “Connected to Phone app.”')] };
   SC['nearby-no-answer'] = { steps: [s1('unanswered'), s2('unanswered'),
     c('unanswered')(NB.ask, NB.lapse - 300, 'The computer asks, but nobody is there to press.'),
-    c('unanswered')(NB.lapse - 300, NB.lapse + 3400, 'The wait ends: “Desktop app did not answer. Press Connect on both again.” The row keeps its Connect.')] };
+    c('unanswered')(NB.lapse - 300, NB.lapse + 3400, `The wait ends: “${W.noAnswer('Computer app')}” The row keeps its Connect, to try again.`)] };
   SC['nearby-cancel'] = { steps: [s1('cancel'), s2('cancel'), s3('cancel'),
     c('cancel')(NB.pressB, NB.land - 200, 'On the computer, Cancel. The question goes, and its row has Connect again.'),
-    c('cancel')(NB.land - 200, NB.land + 3600, 'On the phone, the wait ends with the same line as no answer: “Desktop app did not answer. Press Connect on both again.”')],
-    note: ['Nobody is told they were turned down: a Cancel reads as no answer. Open decision.'] };
+    c('cancel')(NB.land - 200, NB.land + 3600, `On the phone, the wait ends and says what happened: “${W.cancelled('Computer app')}”`)],
+    note: ['A Cancel says so. Both devices are the same person’s, so nobody is turned down, and “did not answer” would be false.'] };
 }
 // a phone's browser, by Apple's Camera
 function camOk(T) {
@@ -2635,7 +2609,7 @@ function camOk(T) {
     S(2600, 'Connect in the browser: “Open your phone’s Camera and point it at the code on your other device.”', P2(specs, idle(), webCam(300)), true),
     S(3000, 'Connect on the app: a plain QR code, and “On your other device, open Bell & Silence and press Connect.”', P2(specs, appCode(300), webCam()), true),
     S(3600, 'Apple’s Camera reads the code. A press on its link opens the website, where the sessions are.', P2(specs, appCode(), camView(!ph ? false : true))),
-    S(3000, `The website asks once: “Connect to ${N}?” Connect.`, P2(specs, appCode(), webAsk(N)), true),
+    S(3000, `The website asks once: “${W.asks(N)}” Connect.`, P2(specs, appCode(), webAsk(N)), true),
     S(4600, `Everything in the browser reaches the app, and both bloom: “Connected to ${N}.”`, P2(specs, joinedApp('Phone browser'), joinedWeb(N))),
   ];
 }
@@ -2645,7 +2619,7 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   const specs = [DESK, PHONE_WEB];
   const s1 = S(2800, 'Connect on both: the app shows its code; the browser says to use the Camera.', P2(specs, appCode(300), webCam(300)), true);
   SC['camera-expired'] = { steps: [s1,
-    S(4400, 'Nobody points a camera. After two minutes (drawn shorter) the code fades: “Nothing connected. Press Connect to try again.”', P2(specs, appCode(-1e9, { dry: (t) => clamp((t - 800) / 1200), back: (t) => ease((t - 2000) / 400), after: W.expired }), webCam()), true),
+    S(4400, `Nobody points a camera. After two minutes (drawn shorter) the code fades: “${W.expired}”`, P2(specs, appCode(-1e9, { dry: (t) => clamp((t - 800) / 1200), back: (t) => ease((t - 2000) / 400), after: W.expired }), webCam()), true),
     S(3000, 'Connect on both again: a fresh code, and it goes as usual.', P2(specs, appCode(300), webCam()))],
     links: [['camera', 'See it connect']] };
   // nothing came: the website asks and waits, but the app had already stopped showing its code
@@ -2654,19 +2628,19 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
     (sc, G) => idle()(sc, G, null, t, ink, rm),
     (sc, G, O) => {
       devices(sc, G, t, ink, rm, {}); const [x, y] = askLight(G), qa = (rm ? 1 : ease(t / 300)) * (1 - ease((t - 1500) / 200));
-      ask(sc, G, ink, x, y, W.joinQ('Desktop app'), [C_, W.cancel], qa);
-      touch(sc, ink, ...askXY(G, x, y, W.joinQ('Desktop app'), [C_, W.cancel], 0), G.U, t, 1200); netOut(sc, G, t, 1500, rm, 1, O);
+      ask(sc, G, ink, x, y, W.asks('Computer app'), [C_, W.cancel], qa);
+      touch(sc, ink, ...askXY(G, x, y, W.asks('Computer app'), [C_, W.cancel], 0), G.U, t, 1200); netOut(sc, G, t, 1500, rm, 1, O);
       const cur = ease((t - 1900) / 400) * (1 - ease((t - cwNone.fail - 900) / 900));
       light(sc, G, ink, swellOf(t, 3200, rm), { a: 1 - cur }); curious(sc, G, cwNone, t, ink, rm, cur);
       const fail = t >= cwNone.fail;
-      foot(sc, G, ink, { pills: fail ? FOOT.map(p1) : t > 1600 ? [p1(W.cancel)] : [], hint: fail ? W.expired : t > 1600 ? W.waitFor('Desktop app') : '' });
+      foot(sc, G, ink, { pills: fail ? FOOT.map(p1) : t > 1600 ? [p1(W.cancel)] : [], hint: fail ? W.noAnswer('Computer app') : t > 1600 ? W.waitFor('Computer app') : '' });
     }], ink);
   // the Camera reads the code just as someone at the computer presses Cancel
   const late = appCode(-1e9, { cancelAt: 1500, dry: (t) => clamp((t - 1700) / 500), back: (t) => ease((t - 1900) / 400) });
   SC['camera-nothing'] = { steps: [s1,
     S(3600, 'Apple’s Camera reads the code, just as someone at the computer presses Cancel. The code goes.', P2(specs, late, camView(false))),
-    part(waitWeb)(0, 3200, 'The website asks “Connect to Desktop app?” Connect. It waits for an answer.', true),
-    part(waitWeb)(3200, 8600, 'No answer comes: “Nothing connected. Press Connect to try again.”')],
+    part(waitWeb)(0, 3200, `The website asks “${W.asks('Computer app')}” Connect. It waits for an answer.`, true),
+    part(waitWeb)(3200, 8600, `No answer comes: “${W.noAnswer('Computer app')}”`)],
     links: [['camera', 'See it connect']] };
 }
 // a computer's browser, by sound
@@ -2677,48 +2651,16 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
     c('heard')(FD.listenP, FD.press, 'Listen. Only now does the browser ask for the microphone, in its own words; Allow. “Listening for your phone.” Its light waits, curious.', true),
     c('heard')(FD.press, FD.sound, 'On the phone, Connect: the plain code, and under it, quietly, “No camera? Use sound”. Nothing plays yet.', true),
     c('heard')(FD.sound, FD.heard + 400, 'Use sound: the light draws out into the ensō round the code, and plays. “Playing a sound for your other device to hear. Hold them close.”', true),
-    c('heard')(FD.heard + 400, FD.tap - 200, 'The browser hears it: its light unrolls into the ensō as the tones land, then asks “Connect to Phone app?”', true),
-    c('heard')(FD.tap - 200, FD.home + 2600, 'Connect. Both bloom and breathe as one: “Connected to Desktop browser.” and “Connected to Phone app.”')] };
+    c('heard')(FD.heard + 400, FD.tap - 200, `The browser hears it: its light unrolls into the ensō as the tones land, then asks “${W.asks('Phone app')}”`, true),
+    c('heard')(FD.tap - 200, FD.home + 2600, 'Connect. Both bloom and breathe as one: “Connected to Computer browser.” and “Connected to Phone app.”')] };
   SC['sound-nothing'] = { steps: [s1('nothing'),
     c('nothing')(FD.listenP, FD.press, 'Listen; the browser asks for the microphone; Allow. “Listening for your phone.”', true),
     c('nothing')(FD.press, FD.quiet - 100, 'On the phone, Connect shows the code, but nobody presses Use sound.'),
-    c('nothing')(FD.quiet - 100, FD.quiet + 3600, 'A few seconds pass. The browser stops by itself: “Heard nothing. Press Listen to try again.”')] };
+    c('nothing')(FD.quiet - 100, FD.quiet + 3600, `A few seconds pass. The browser stops by itself: “${W.heardNothing}” Connect, to try again.`)] };
   SC['sound-denied'] = { steps: [s1('denied'),
     c('denied')(FD.listenP, FD.listenOn - 100, 'Listen; the browser asks for the microphone, in its own words. Block.', true),
-    c('denied')(FD.listenOn - 100, FD.listenOn + 4200, 'It can’t listen, and says what to do: “This browser can’t listen without the microphone. Allow it in the browser’s settings, then press Listen.”', true)],
-    note: ['That last line is new here (the walkthrough left this open). The other way out: the desktop app on this computer, which connects nearby.'] };
-}
-// the phone app's own camera: the second way
-{
-  const specs = [DESK, PHONE], MK = [HEALTH({ lit: 1 })];
-  const scanning = (sc, G, O, t, ink, rm) => {
-    devices(sc, G, t, ink, rm, { centre: false, fade: 1, marks: MK });
-    touch(sc, ink, ...camLinkXY(G), G.U, t, 200);
-    light(sc, G, ink, swellOf(t, 3200, rm), { a: 1 - ease((t - 400) / 300) });
-    viewfinder(sc, G, ink, t, ease((t - 500) / 900), ease((t - 2200) / 500), rm);
-    foot(sc, G, ink, { pills: [p1(W.cancel)] });
-  };
-  const deskJoined = (sc, G, O, t, ink, rm) => {
-    const m = clamp((t - 900) / GATHER), back = ease((t - 2500) / 500);
-    devices(sc, G, t, ink, rm, { centre: false, fade: 1 - back, marks: [{ at: 0.25, name: 'Phone app', laid: 2600, lit: 1 }] });
-    light(sc, G, ink, swellOf(t, 3200, rm)); codeIn(sc, G, ink, t, -1e9, m, 0, rm);
-    netIn(sc, G, t, 400, rm, 1, O); landMark(sc, G, 0.25, t, 2600, rm); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 2600) / 1100, rm));
-    foot(sc, G, ink, back > 0 ? { pills: FOOT.map(p1), hint: W.joined('Phone app') } : { pills: [], hint: W.waitFor('Phone app') });
-  };
-  const phoneJoined = (sc, G, O, t, ink, rm) => {
-    const shut = 1 - ease(t / 700);
-    devices(sc, G, t, ink, rm, { centre: false, fade: 1 - ease((t - 2500) / 500), marks: [...MK, { at: 0.86, name: 'Desktop app', laid: 2600, lit: 1 }] });
-    light(sc, G, ink, swellOf(t, 3200, rm), { a: 1 - shut });
-    viewfinder(sc, G, ink, t, shut, 1, rm); netOut(sc, G, t, 300, rm, 1, O);
-    ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 2600) / 1100, rm)); landMark(sc, G, 0.86, t, 2600, rm);
-    foot(sc, G, ink, t > 2500 ? { pills: FOOT.map(p1), hint: W.joined('Desktop app') } : {});
-  };
-  SC.scan = { steps: [
-    S(2800, 'Both apps are open. Connect on the computer: its plain code.', P2(specs, appCode(300), idle({ marks: MK }))),
-    S(3000, 'Connect on the phone: its own code too, and under it, quietly, “Use camera instead”.', P2(specs, appCode(), appCode(300, { cam: true, marks: MK })), true),
-    S(3600, '“Use camera instead”: the phone’s light opens into its camera, and finds the computer’s code.', P2(specs, appCode(), scanning), true),
-    S(4400, 'Read. The camera closes back into the light, the computer’s code gathers into its light, and both bloom: “Connected to …”', P2(specs, deskJoined, phoneJoined))],
-    note: ['Built today as Scan in Devices. Kept here as a second way, as the walkthrough leaves it open: nearby finding should make it unneeded.'] };
+    c('denied')(FD.listenOn - 100, FD.listenOn + 4200, `It can’t listen, and says so in the app’s failure form: “${W.micNo}”`, true)],
+    note: ['That line is new here (the walkthrough left this open), in the same form as the built camera and local-network lines. The other way out: the computer app on this computer, which connects nearby.'] };
 }
 // two browsers
 {
@@ -2727,7 +2669,7 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   const exp = (sc, G, O, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Home'; };
   const imp = (sc, G, O, t, ink, rm) => { menuHome(sc, G, ink, t + 600, rm, MENU_WEB, 1, t > 2600 ? ROWS.map((r, i) => ({ ...r, a: ease((t - 2600 - i * 250) / 300) })) : []); return 'Home'; };
   SC['two-browsers'] = { steps: [
-    S(2600, 'The website on a computer and on a phone, and no app anywhere. Each says “Your sessions are kept only in this browser.”', P2(specs, idle(), idle())),
+    S(2600, `The website on a computer and on a phone, and no app anywhere. Each says “${W.browser}”`, P2(specs, idle(), idle())),
     S(2800, 'Connect on the phone says to point its Camera at a code on the other device. A browser has no code to show.', P2(specs, idle(), webCam(300)), true),
     S(3000, 'Connect on the computer says to use the app on the phone. There is no app.', P2(specs, webListen(300), webCam()), true),
     S(3400, 'So one of them needs the app. On the phone, Apple’s banner offers it; then they connect as usual.', P2(specs, webListen(), banner), true),
@@ -2741,7 +2683,7 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   const hc = cut('health', 'allowed', { A: PHONE, others: [{ at: 0.86, name: 'Phone browser' }] });
   const rowsIn = (t, t0 = 300) => ROWS.map((r, i) => ({ ...r, a: ease((t - t0 - i * 250) / 300) }));
   // iPhone
-  const offerPhone = S(3400, 'Weeks of sessions in Safari. Devices offers the app once, quietly: “Get Bell & Silence for iPhone”. Apple’s banner at the top says the same.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); appBanner(sc, G, ink); touch(sc, ink, ...offerTap(G), G.U, t, 2500); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_);
+  const offerPhone = S(3400, 'Weeks of sessions in Safari. Apple’s banner at the top offers the app, with Get (on an iPad too). Devices adds no line of its own.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); appBanner(sc, G, ink); touch(sc, ink, ...bannerGet(G), G.U, t, 2500); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_);
   const storePhone = S(3000, 'The App Store: Get, and it installs. (Today the app reaches testers through TestFlight; the public listing isn’t up yet.)', P1(scr('phone', 'app', ''), (sc, G, t, ink) => { storePage(sc, G, ink, t, 900); touch(sc, ink, G.B.x + G.B.w * 0.55, G.B.y + G.top + G.fs + G.B.w * 0.19, G.U, t, 700); return ''; }), NB_);
   const firstPhone = S(3000, 'The app’s first open: Devices, its own light, Apple Health as a row. None of the sessions yet.', P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [HEALTH({ act: C_ })] }); foot(sc, G, ink, { pills: FOOT.map(p1) }); }), T);
   const healthEnd = hc(1200, HL.out + 600, 'Then Apple Health, which only the app can reach: Connect on its row, Apple’s sheet, Allow.', NB_);
@@ -2753,16 +2695,16 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
     note: ['Safari may clear a site’s storage after 7 days without a visit, so the browser’s sessions must survive until the app has them: export soon after installing.'],
     links: [['get-app-planned', 'The planned link, on iPhone']] };
   SC['get-app-planned'] = { steps: [offerPhone, storePhone,
-    S(3200, 'Back in Safari, Apple’s banner now says Open. A press opens the app with a link carrying a one-time code.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { offer: 'open' }); appBanner(sc, G, ink, 'Open'); touch(sc, ink, ...bannerGet(G), G.U, t, 1600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_),
-    S(3000, 'The app opens holding the code, and asks once: “Connect to Phone browser?” Connect.', P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [HEALTH({ act: C_ })] }); const [x, y] = askLight(G); ask(sc, G, ink, x, y, W.joinQ('Phone browser'), [C_, W.cancel], rm ? 1 : ease(t / 300)); touch(sc, ink, ...askXY(G, x, y, W.joinQ('Phone browser'), [C_, W.cancel], 0), G.U, t, 1800); foot(sc, G, ink, {}); }), NB_),
+    S(3200, 'Back in Safari, Apple’s banner now says Open (Apple can tell the app is installed; the page can’t). A press opens the app, and the banner’s app argument carries a one-time code.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); appBanner(sc, G, ink, 'Open'); touch(sc, ink, ...bannerGet(G), G.U, t, 1600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_),
+    S(3000, `The app opens holding the code, and asks once: “${W.asks('Phone browser')}” Connect.`, P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [HEALTH({ act: C_ })] }); const [x, y] = askLight(G); ask(sc, G, ink, x, y, W.asks('Phone browser'), [C_, W.cancel], rm ? 1 : ease(t / 300)); touch(sc, ink, ...askXY(G, x, y, W.asks('Phone browser'), [C_, W.cancel], 0), G.U, t, 1800); foot(sc, G, ink, {}); }), NB_),
     S(3400, 'The sessions come over and the app’s Home fills. Open question: Safari is asleep once the app is open, so the link must carry the sessions itself (a file handed over with the code), not a live connection.', P1(PHONE, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t, 500)); return 'Home'; }), NB_),
-    S(3000, 'Linked: the app lists Safari as Phone browser, Not nearby, and says “Connected to Phone browser.”', P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Phone browser', laid: 300, flash: fresh(t, 300, rm) }, HEALTH({ act: C_ })] }); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 300) / 1100, rm)); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.joined('Phone browser') }); }), NB_),
+    S(3000, `Linked: the app lists Safari as Phone browser, met ${W.now}, and says “${W.joined('Phone browser')}”`, P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Phone browser', laid: 300, lit: 1, flash: fresh(t, 300, rm) }, HEALTH({ act: C_ })] }); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 300) / 1100, rm)); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.joined('Phone browser') }); }), NB_),
     healthEnd],
-    note: ['Open: which handoff. A link carrying a one-time code (drawn), or the app shows a code that Safari reads through the Camera. On one phone either one must carry the data, not open a connection.', 'Safari may clear its storage after 7 days without a visit: the handoff has to happen soon after installing.'],
+    note: ['Open: which handoff. The banner’s Open carrying a one-time code (drawn), or Export and Import only. On one phone it must carry the data, not open a connection.', 'Safari may clear its storage after 7 days without a visit: the handoff has to happen soon after installing.'],
     links: [['get-app', 'Today, on iPhone']] };
   // Mac
   const offerMac = S(3200, 'In a browser on a Mac, Devices offers the app once, quietly: “Get Bell & Silence for Mac”.', P1(DESK_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); touch(sc, ink, ...offerTap(G), G.U, t, 2200); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_);
-  const storeMac = S(3000, 'Its download, then install. (The Mac installer is built; a public download page or Mac App Store listing isn’t yet.)', P1(scr('laptop', 'app', ''), (sc, G, t, ink) => { storePage(sc, G, ink, t, 900); touch(sc, ink, G.B.x + G.B.w * 0.1 + G.B.w * 0.22 * 1.25 + G.fs * 2.3, G.B.y + G.top + G.fs + G.B.w * 0.22 * 0.85, G.U, t, 700); return ''; }), NB_);
+  const storeMac = S(3000, 'Its download, then install. (The Mac installer is built; a public download page or Mac App Store listing isn’t yet.)', P1(scr('computer', 'app', ''), (sc, G, t, ink) => { storePage(sc, G, ink, t, 900); touch(sc, ink, G.B.x + G.B.w * 0.1 + G.B.w * 0.22 * 1.25 + G.fs * 2.3, G.B.y + G.top + G.fs + G.B.w * 0.22 * 0.85, G.U, t, 700); return ''; }), NB_);
   const firstMac = S(3000, 'The Mac app’s first open: Devices, its own light, an empty list. None of the sessions yet.', P1(DESK, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { pills: FOOT.map(p1) }); }), T);
   SC['get-app-mac'] = { steps: [offerMac, storeMac, firstMac,
     S(3400, 'How they link today: in the browser, Home › ⋯ › Export everything saves one file.', P1(DESK_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); return 'Home'; }), T),
@@ -2772,11 +2714,11 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
     links: [['get-app-mac-planned', 'The planned link, on Mac']] };
   const specs = [DESK, DESK_WEB];
   SC['get-app-mac-planned'] = { steps: [offerMac, storeMac,
-    S(3200, 'Back in the browser, the offer now says “Open Bell & Silence” (the page remembers Get). A press opens the app with a link carrying a one-time code; the Mac asks first.', P1(DESK_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { offer: 'open' }); touch(sc, ink, ...offerTap(G), G.U, t, 1600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_),
-    S(3000, 'The app opens holding the code. Both are awake on one Mac, so the browser can reach it, and asks once: “Connect to Desktop app?” Connect.', P2(specs, (sc, G, O, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.waitFor('Desktop browser') }); }, webAsk('Desktop app')), NB_),
-    S(4600, 'Everything in the browser comes over, and both say “Connected to …”. A real link: later sessions in the browser come over on a press.', P2(specs, joinedApp('Desktop browser', true), joinedWeb('Desktop app')), NB_),
+    S(3600, 'The Mac app’s first open: Connect shows its code. On a computer the code is also a link to itself (proposed here): a press on it opens this Mac’s browser at the code’s link.', P1(DESK, (sc, G, t, ink, rm) => { appCode(300)(sc, G, null, t, ink, rm); touch(sc, ink, G.cx, G.cy, G.U, t, 2600); }), NB_),
+    S(3000, `The browser opens at that link, as the Camera opens a phone’s browser. Both are awake on one Mac, so it can reach the app, and asks once: “${W.asks('Computer app')}” Connect.`, P2(specs, appCode(), webAsk('Computer app')), NB_),
+    S(4600, 'Everything in the browser comes over, and both say “Connected to …”. A real link: later sessions in the browser come over on a press.', P2(specs, joinedApp('Computer browser', true), joinedWeb('Computer app')), NB_),
     S(3000, 'The Mac app’s Home has every session.', P1(DESK, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t)); return 'Home'; }), NB_)],
-    note: ['Open: the link carrying a one-time code (drawn) needs the app to register a link the browser can open; the Mac asks “Open Bell & Silence?” first.'],
+    note: ['Open: the code as a link to itself (drawn) reuses the #join link the Camera already reads; the browser it opens is the Mac’s default, which may not be the one holding the sessions. Needs orin’s review: a new press.'],
     links: [['get-app-mac', 'Today, on Mac']] };
 }
 // a new phone, then forgetting the old one
@@ -2793,11 +2735,11 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   });
   SC['new-phone'] = { steps: [
     nb(0, NB.ask, 'On the new phone, the computer is a row with Connect. A press asks.', true),
-    nb(NB.ask, NB.home + 1800, 'The computer: “New phone app asks to connect.” Connect. Both bloom: Connected.', true),
+    nb(NB.ask, NB.home + 1800, `The computer: “${W.asks('New phone app')}” Connect. Both bloom: “${W.joined('Computer app')}”`, true),
     S(3200, 'The first exchange brings every session to the new phone. It learns of the old phone too, as a row.', P2([NEWPH, DESK],
-      (sc, G, O, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Desktop app', lit: 1 }, { at: 0.7, name: 'Old phone app', laid: 2000 }] }); const [x, y] = markXY(G, 0.86); for (let k = 0; k < 6; k++) travel(sc, G, x, y, G.cx, G.cy, t, 200 + k * 260, 600, rm); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 1900) / 1100, rm)); foot(sc, G, ink, { pills: FOOT.map(p1) }); },
+      (sc, G, O, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Computer app', lit: 1 }, { at: 0.7, name: 'Old phone app', laid: 2000 }] }); const [x, y] = markXY(G, 0.86); for (let k = 0; k < 6; k++) travel(sc, G, x, y, G.cx, G.cy, t, 200 + k * 260, 600, rm); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 1900) / 1100, rm)); foot(sc, G, ink, { pills: FOOT.map(p1) }); },
       (sc, G, O, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Old phone app' }, { at: 0.75, name: 'New phone app', lit: 1 }] }); foot(sc, G, ink, { pills: FOOT.map(p1) }); })),
-    cut('health', 'allowed', { A: NEWPH, others: [{ at: 0.86, name: 'Desktop app', lit: 1 }, { at: 0.7, name: 'Old phone app' }] })(1200, HL.out + 800, 'Apple Health is per phone: Connect on its row, Allow, and every session is written once from here.', true),
+    cut('health', 'allowed', { A: NEWPH, others: [{ at: 0.86, name: 'Computer app', lit: 1 }, { at: 0.7, name: 'Old phone app' }] })(1200, HL.out + 800, 'Apple Health is per phone: Connect on its row, Allow, and every session is written once from here.', true),
     part(forget)(0, 3300, 'The old phone was given away. On any device, a press on its row: “Forget Old phone app? It will no longer share your sessions.”', true),
     part(forget)(3300, 6800, 'Forget: the row’s light dries away and the row goes. “Old phone app forgotten.”', true)],
     note: ['Forget stops sharing with it; it does not take the key back. Open decision.'] };
@@ -2808,24 +2750,24 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   const s1 = (end) => c(end)(0, HL.press, 'On the phone app, Apple Health is a row in Devices, with Apple’s icon and Connect. Only the phone app has it.', true);
   const s2 = (end) => c(end)(HL.press, HL.choose - 300, 'Connect: Apple’s own sheet rises, with our sentence in it, asking to write and to read mindful minutes.', true);
   SC.health = { steps: [s1('allowed'), s2('allowed'),
-    c('allowed')(HL.choose - 300, HL.out, 'Allow: the sheet goes, and the row says Connected.', true),
+    c('allowed')(HL.choose - 300, HL.out, `Allow: the sheet goes, and the row says “${W.healthOn}”.`, true),
     c('allowed')(HL.out, HL.home, 'Every session goes to Apple Health once; mindful sessions other apps wrote come back.', true),
     c('allowed')(HL.home, HL.home + 3600, 'In Home they’re ordinary rows that count in totals, with a small note of where they were recorded: “from Mindfulness”.', true)] };
   SC['health-denied'] = { steps: [s1('denied'), s2('denied'),
-    c('denied')(HL.choose - 300, HL.gone + 4000, 'Don’t Allow: the row says Not allowed, and one line says where that changes: “Apple Health is not allowed. To change this, open Settings › Privacy & Security › Health.”', true)] };
-  const rowPress = (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Desktop app', lit: 1 }, HEALTH({ lit: 1 })] }); const [, y] = markXY(G, 0.5); touch(sc, ink, (G.list.x0 + G.list.x1) / 2, y, G.U, t, 600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: t > 900 ? W.healthHow : '' }); };
-  const after = (on) => (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Desktop app', lit: 1 }, on ? HEALTH({ lit: 1 }) : HEALTH({ status: 'Not allowed' })] }); if (on) ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.12, (t - 900) / 1100, rm, 0.7)); foot(sc, G, ink, { pills: FOOT.map(p1), hint: on ? '' : W.healthNo }); };
+    c('denied')(HL.choose - 300, HL.gone + 4000, `Don’t Allow: the row says “${W.healthOff}”, and one line says where that changes: “${W.healthNo}”`, true)] };
+  const rowPress = (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Computer app', lit: 1 }, HEALTH({ lit: 1 })] }); const [, y] = markXY(G, 0.5); touch(sc, ink, (G.list.x0 + G.list.x1) / 2, y, G.U, t, 600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: t > 900 ? W.healthHow : '' }); };
+  const after = (on) => (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Computer app', lit: 1 }, on ? HEALTH({ lit: 1 }) : HEALTH({ status: W.healthOff })] }); if (on) ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.12, (t - 900) / 1100, rm, 0.7)); foot(sc, G, ink, { pills: FOOT.map(p1), hint: on ? '' : W.healthNo }); };
   SC['health-change'] = { steps: [
     S(3000, 'Later, a press on Apple Health’s row says only where to change it: “To change this, open Settings › Privacy & Security › Health.” No Forget here.', P1(PHONE, rowPress), true),
     S(3000, 'In Apple’s Settings, under Bell & Silence, they switch writing off. (Apple’s screen, not ours.)', P1(scr('phone', 'app', ''), (sc, G, t, ink) => { healthSettings(sc, G, ink, t, 1500); touch(sc, ink, ...setXY(G, 0), G.U, t, 1200); return ''; })),
-    S(3200, 'Back in the app, the row says Not allowed, with where to change it. Apple never tells an app about reading, so only writing shows.', P1(PHONE, after(false)), true),
-    S(3000, 'Switched back on in Settings: the row says Connected, and sessions not yet written go once.', P1(PHONE, after(true)), true)],
+    S(3200, `Back in the app, the row says “${W.healthOff}”, with where to change it. Apple never tells an app about reading, so only writing shows.`, P1(PHONE, after(false)), true),
+    S(3000, `Switched back on in Settings: the row says “${W.healthOn}”, and sessions not yet written go once.`, P1(PHONE, after(true)), true)],
     note: ['The app has no switch of its own: Apple’s settings own the sharing. Today’s switch in Home’s ⋯ goes.'] };
 }
 // everything out of a browser
 SC['browser-out'] = { steps: [
-  S(2800, 'Everything is in this browser, and only here. Safari may clear it after 7 days without a visit.', P1(PHONE_WEB, (sc, G, t, ink, rm) => idle()(sc, G, null, t, ink, rm))),
-  S(4600, 'The usual way out: connect it to any app. The first exchange gives the app everything.', P2([DESK, PHONE_WEB], joinedApp('Phone browser'), joinedWeb('Desktop app'))),
+  S(2800, `Devices says where everything is: “${W.browser}”`, P1(PHONE_WEB, (sc, G, t, ink, rm) => idle()(sc, G, null, t, ink, rm))),
+  S(4600, 'The usual way out: connect it to any app. The first exchange gives the app everything.', P2([DESK, PHONE_WEB], joinedApp('Phone browser'), joinedWeb('Computer app'))),
   S(3000, 'The app’s Home now has every session, and keeps in step from here.', P1(DESK, (sc, G, t, ink) => { home(sc, G, ink, t, ROWS.map((r, i) => ({ ...r, a: ease((t - 300 - i * 250) / 300) }))); return 'Home'; })),
   S(4000, 'No app anywhere yet? Home › ⋯ › Export everything saves it all as one file.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Home'; })),
   S(4000, 'On the other device, Home › ⋯ › Import, and it’s all there.', P1(DESK, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_APP, 1, t > 2600 ? ROWS.map((r, i) => ({ ...r, a: ease((t - 2600 - i * 250) / 300) })) : []); return 'Home'; }))],
@@ -2837,8 +2779,7 @@ const FAM = [
   { say: 'I have the app on two devices, at home on the same Wi-Fi.', ends: [['nearby', 'Connected'], ['nearby-no-answer', 'No answer'], ['nearby-cancel', 'They press Cancel']] },
   { say: 'My sessions are in my phone’s browser, and I have the app on my Mac.', ends: [['camera', 'Connected'], ['camera-expired', 'The code expired'], ['camera-nothing', 'Nothing came']] },
   { say: 'My sessions are in my phone’s browser, and the app is on another phone or iPad.', ends: [['camera-phone', 'Connected']] },
-  { say: 'I’m in a browser on a computer, and I have the app on my phone.', ends: [['sound', 'Connected'], ['sound-nothing', 'Heard nothing'], ['sound-denied', 'Microphone blocked']] },
-  { say: 'I’d rather point my phone at the computer’s code.', ends: [['scan', 'Connected']] },
+  { say: 'I’m in a browser on a computer, and I have the app on my phone.', ends: [['sound', 'Connected'], ['sound-nothing', 'Nothing heard'], ['sound-denied', 'Microphone blocked']] },
   { say: 'I only use the website, on my phone and on my computer.', ends: [['two-browsers', 'They can’t connect']] },
   { say: 'I have a new phone, and gave the old one away.', ends: [['new-phone', 'New phone, then Forget']] },
   { say: 'I want my sessions in Apple Health.', ends: [['health', 'Allowed'], ['health-denied', 'Not allowed'], ['health-change', 'Changed later in Settings']] },
@@ -2846,8 +2787,8 @@ const FAM = [
 ];
 const famOf = (id) => FAM.find((f) => f.ends.some((e) => e[0] === id));
 /** this device × that device: the way they connect, and the case that shows it */
-const KINDS = ['Phone app', 'Phone browser', 'Desktop app', 'Desktop browser'];
-const WAY = { '0,0': [['Nearby', 'nearby']], '0,1': [['Camera', 'camera-phone'], ['Same phone', 'get-app']], '0,2': [['Nearby', 'nearby'], ['Scan', 'scan']], '0,3': [['Sound', 'sound']],
+const KINDS = ['Phone app', 'Phone browser', 'Computer app', 'Computer browser']; // the two axes: phone or computer × app or browser
+const WAY = { '0,0': [['Nearby', 'nearby']], '0,1': [['Camera', 'camera-phone'], ['Same phone', 'get-app']], '0,2': [['Nearby', 'nearby']], '0,3': [['Sound', 'sound']],
   '1,1': [['Can’t', 'two-browsers']], '1,2': [['Camera', 'camera']], '1,3': [['Can’t', 'two-browsers']], '2,2': [['Nearby', 'nearby']], '2,3': [['Sound', 'sound'], ['Same Mac', 'get-app-mac-planned']], '3,3': [['Can’t', 'two-browsers']] };
 const wayOf = (a, b) => WAY[a <= b ? `${a},${b}` : `${b},${a}`];
 
@@ -2941,8 +2882,8 @@ FAM.forEach((F, k) => {
   const ul = $('lines'), N = '‹name›';
   for (const [k, v] of Object.entries(W)) {
     const s = typeof v === 'function' ? v(N) : v;
-    if (s.length < 12) continue; // single presses (Connect, Cancel, Forget, Listen…) are not lines
-    ul.append(E('li', null, `“${s}”`, [['micNo', 'getPhone', 'getMac', 'openApp'].includes(k) ? E('span', null, ' proposed here') : null, k === 'camera' ? E('span', null, ' (a press)') : null]));
+    if (s.length < 12) continue; // single presses and statuses (Connect, Cancel, Listen, Now, Not allowed…) are not lines
+    ul.append(E('li', null, `“${s}”`, [['micNo', 'getMac', 'cancelled'].includes(k) ? E('span', null, ' proposed here') : null, k === 'healthOn' ? E('span', null, ' (Apple Health’s row)') : null]));
   }
 }
 
@@ -2987,9 +2928,9 @@ const PAGES = [
     goes: ['devices', 'privacy', 'browser-out'],
     phone: () => [HOMEHD(), D('dim grow', [LINE()]), D('menu', [['Export everything', 'one file'], ['Import', 'merged in'], ['Apple Health', 'phone app; moving to Devices'], ['Devices'], ['Sync', 'a browser'], ['Privacy']].map(([a, b]) => D(null, [E('span', null, a), b ? E('small', null, b) : null])))] },
   { id: 'devices', col: 0, sub2: true, ink: true, name: 'Devices', sub: 'Drawn in full under Connecting',
-    what: 'A plain list: this device’s light, then a row per device, Connected or Not nearby, and one Connect under it. Every case is drawn in the app’s ink in the next section.',
+    what: 'A plain list: this device’s light, then a row per device with when it was last met (Now while it is here), Apple Health’s row on the phone app, and one Connect under it. Every case is drawn in the app’s ink in the next section.',
     goes: ['nearby', 'camera', 'sound', 'health'],
-    phone: () => [HOMEHD(), D('dim', [LINE(true)]), WF.sheet([WF.hd('Devices', ['×']), D('box', [E('span', null, '◯')], null), WF.t('Phone app'), WF.r('Desktop app', 'Connected'), WF.r('Desktop browser', 'Not nearby'), WF.r('[icon] Apple Health', 'Connected'), WF.btn('Connect')])] },
+    phone: () => [HOMEHD(), D('dim', [LINE(true)]), WF.sheet([WF.hd('Devices', ['×']), D('box', [E('span', null, '◯')], null), WF.t('Phone app'), WF.r('Computer app', 'Now'), WF.r('Computer browser', 'Yesterday'), WF.r('[icon] Apple Health', 'Saving sessions'), WF.btn('Connect')])] },
   { id: 'editor', col: 1, name: 'The practice editor', sub: 'The score of a practice',
     what: 'A practice as its score: bells, silences, words, breaths and hearts in order. The head has Back, the name, the length as one stepper, ⋯ and Play. A tap on a part opens its sheet; drag to move or to the bin; + adds.',
     goes: ['add', 'props', 'bell', 'player', 'home'],
