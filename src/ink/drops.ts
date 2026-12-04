@@ -98,8 +98,9 @@ export function spaced(paths: readonly (readonly Point[])[], n: number): Point[]
 }
 
 /**
- * stroke(path, profile): drops along a path, each as wide as the profile says there (a half-width in the path's units,
- * as s goes 0..1), close enough to run together, so the row fills its profile. A leaf and a petal are profiles.
+ * stroke(path, profile): drops along a path, each drop's radius what the profile says there (in the path's units, as s
+ * goes 0..1), close enough to run together into a row about 3.8 times as wide as the profile. A leaf and a petal are
+ * profiles. The renderer draws such a close run as its strip (field.ts), the same field.
  */
 export function stroke(path: readonly Point[], profile: (s: number) => number, o: DropOptions = {}): Drop[] {
   const total = lengthOf(path);

@@ -10,7 +10,9 @@
 //   4. A glow's light along a thin stroke is the same all along it, so its taps leave no streaks.
 //   5. A small scene reads only its own part of the shared ink buffer: ink crossing its left and right edges, drawn after a
 //      larger scene, is drawn the same at both (the left is the texture's own edge, the right is where other ink lies).
-//   6. One context draws many views (docs/ink/core.html, section 10, stage 3): a page of 24 scenes all draw, all draw
+//   6. A strip (the mesh path) has no seam: light along a lit, tapering, curving stroke, near its middle and near its edge,
+//      changes by no more than a small step from one pixel to the next, Day and Night.
+//   7. One context draws many views (docs/ink/core.html, section 10, stage 3): a page of 24 scenes all draw, all draw
 //      again after their one context is lost, and all draw at their new size after a resize.
 // Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
 // a folder, it also writes what each path shows there, as .ppm images.
@@ -96,6 +98,31 @@ window.edges = () => {
     worst = Math.max(worst, Math.abs(a - b));
   }
   c4.remove();
+  return worst;
+};
+// light along a strip: a tapering, gently curving stroke, lit from in front and behind, read along its line and beside it
+window.strip = (night) => {
+  const c5 = document.createElement('canvas');
+  c5.style.cssText = 'width:360px;height:120px';
+  document.body.appendChild(c5);
+  const q = Ink.scene(c5, { clock: () => 0, number: 5 });
+  const y = (x) => 60 + 12 * Math.sin((x - 20) / 320 * Math.PI);
+  const path = []; for (let x = 20; x <= 340; x += 8) path.push([x, y(x)]);
+  q.add({ at: { box: [0, 0] }, depth: 1, material: { colour: [63, 122, 52], translucency: 0.6 }, drops: Ink.stroke(path, (t) => 2.2 - 1.2 * t) });
+  q.add({ at: { box: [0.3, 0.1] }, depth: 3, light: { radius: 300, strength: 0.7 } });
+  q.add({ at: { box: [0.7, 0.6] }, depth: 0.3, light: { radius: 200, strength: 0.8 } });
+  q.set({ night, palette: Ink.palettes.gilded });
+  const r = Ink.pixels(q, 0);
+  c5.remove();
+  if (r.kind !== 'webgl2') return null;
+  const k = r.width / 360;
+  // bilinear luminance, premultiplied, at a CSS px point
+  const L = (x, yy) => { const X = x * k - 0.5, Y = yy * k - 0.5, i = Math.floor(X), j = Math.floor(Y), fx = X - i, fy = Y - j;
+    const p = (a, b) => { const o = (b * r.width + a) * 4; return 0.3 * r.data[o] + 0.59 * r.data[o + 1] + 0.11 * r.data[o + 2]; };
+    return (p(i, j) * (1 - fx) + p(i + 1, j) * fx) * (1 - fy) + (p(i, j + 1) * (1 - fx) + p(i + 1, j + 1) * fx) * fy; };
+  let worst = 0;
+  for (const off of [0, 3]) { let prev = NaN;
+    for (let x = 40; x <= 320; x += 0.5) { const v = L(x, y(x) + off); if (!Number.isNaN(prev)) worst = Math.max(worst, Math.abs(v - prev)); prev = v; } }
   return worst;
 };
 // only a material with opacity below 1 shows what is behind it: each style's alpha at the middle of a drop
@@ -312,6 +339,17 @@ async function main(): Promise<number> {
       if (!ok) failed.push('glow');
       process.stdout.write(
         `${ok ? 'ok  ' : 'FAIL'} a glow is smooth along a thin stroke, ${night ? 'Night' : 'Day'} (largest change along a line ${spread.toFixed(1)} of ${GLOW_SPREAD})\n`,
+      );
+    }
+    // a strip has no seam
+    for (const night of [false, true]) {
+      const w = (await send('Runtime.evaluate', { expression: `strip(${night})`, returnByValue: true })).result?.result
+        ?.value as number | null | undefined;
+      if (typeof w !== 'number') continue;
+      const ok = w <= STEP;
+      if (!ok) failed.push('strip');
+      process.stdout.write(
+        `${ok ? 'ok  ' : 'FAIL'} a strip has no seam, ${night ? 'Night' : 'Day'} (largest step along it ${w.toFixed(1)} of ${STEP})\n`,
       );
     }
     // a small scene's edges, drawn after a larger scene, mirror each other

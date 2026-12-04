@@ -120,7 +120,7 @@ export interface Dev {
   /** its size on the page now, in CSS px, and its DPR */
   pageSize(): { w: number; h: number; dpr: number };
   kind(): string;
-  counts(): { drops: number; fields: number; lights: number };
+  counts(): { drops: number; fields: number; lights: number; pieces: number };
 }
 const devs = new WeakMap<Scene, Dev>();
 export const devOf = (s: Scene): Dev | undefined => devs.get(s);
@@ -548,7 +548,7 @@ export function scene(
     pixels: () => R.pixels(),
     pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
     kind: () => R.kind,
-    counts: () => counts,
+    counts: () => ({ ...counts, pieces: R.drawn.pieces }),
   });
   return s;
 }

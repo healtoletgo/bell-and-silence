@@ -142,7 +142,7 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
 
   <h3>Drops, strokes and given outlines</h3>
   <p><code>drop(x, y, mass, { weight, warmth, grey })</code> is one drop, in its thing's frame: a mass of <i>q</i> is √<i>q</i> across as a radius; weight is how solid (faint while expected); warmth from the material's ink to its gold, and the light it gives; grey toward the muted colour. A drop has no colour and no depth of its own: its colours are its thing's material, read through its warmth and grey, and its depth is its thing's.</p>
-  <p><code>stroke(path, profile)</code> lays drops along a path, each as wide as the profile says at that point, close enough to run together, so the row fills its profile. <code>given(places)</code> is a given outline: drops at places the data gives (a hill's ridge, a body's skin). Both return drops, so everything after (summing, light, hit testing, every verb) is one path. <code>spaced(paths, n)</code> gives n places spaced evenly along paths, for either.</p>
+  <p><code>stroke(path, profile)</code> lays drops along a path, each drop's radius what the profile says at that point, close enough to run together, so they run together into a row about 3.8 times as wide as the profile (the field of a close row reaches that far; measured, and the same for every radius). <code>given(places)</code> is a given outline: drops at places the data gives (a hill's ridge, a body's skin). Both return drops, so everything after (summing, light, hit testing, every verb) is one path. <code>spaced(paths, n)</code> gives n places spaced evenly along paths, for either.</p>
 
   <h3>Things, wholes and places</h3>
   <p><code>s.add({ whole, at, depth, grown, material, drops })</code> adds a thing and gives it back; that one value is the thing from then on (<code>s.hit</code> returns it too). <code>whole</code> is another thing, or the scene when left out; <code>at</code> is a place on that whole, where the thing's own frame starts; it goes wherever its whole goes. <code>grown</code> says it grew from its whole: then it takes its whole's depth and runs into it; otherwise its depth is its own and its drops run together with nothing else (a given outline is never grown). <code>material</code> is a value, its colour and how it is drawn (section 13), so a leaf can be green and translucent; when left out, plain ink (<code>{}</code>). The scene's <code>palette</code> (one of <code>Ink.palettes</code>) gives the ground, the ink and the light. A light is a thing too: <code>s.add({ at, depth, light: { radius, strength, sign } })</code>.</p>
@@ -180,7 +180,7 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
     </tbody>
   </table></div>
   <h3>One inking pass, two ways to fill it</h3>
-  <p>Ink and light says whether a given outline is drawn as a field or as its outline is the renderer's choice. Both must feed one inking pass, so what that pass takes in is fixed now. Per pixel, for one thing at one depth, the <b>ink buffer</b> holds: <i>F</i>, a value that passes 1 at the ink's edge and grows inward; the colour, weight, warmth and thickness, each weighted by <i>F</i>. The field fills it by summing drops (<i>F</i> is the field; thickness is the field). The outline path, not built this round, would fill it by drawing the thing's own triangles with each pixel's distance from its edge mapped so that 1 is the edge, and thickness from the data (a leaf's tissue, a body's depth). Light, the dark edge, light through, the shadow and focus read only the ink buffer, so neither path adds API, with one exception found while building: a mesh has its own surface direction, which the field takes from its slope, so the outline path adds that one optional input (section 10).</p>
+  <p id="inkbuffer">Whether a thing is drawn as a field or as triangles is the renderer's choice; both feed one inking pass, so what that pass takes in is written here once, and every other section points here. <b>The ink buffer</b>, per pixel, for one field (a thing and the parts grown from it) at one depth: <i>F</i>, a value that passes 1 at the ink's edge and grows inward; and colour, weight, warmth, brightness and halo, each weighted by <i>F</i>. Thickness and the surface's height are worked out from <i>F</i> by the inking pass, not stored. Drops fill it by summing their shares; the mesh path (section 10, stage 1) fills it with triangles whose every pixel writes the same values, a strip's computed exactly from its drops. Light, the dark edge, light through, the shadow and focus read only the ink buffer, so neither way adds API. A given mesh will add one optional input, its own surface direction, which a field takes from its slope (section 10).</p>
 
   <!-- ======================================================== 5 -->
   <h2 id="pages"><span class="n">5</span>Single-file pages</h2>
@@ -300,7 +300,7 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
     </li>
     <li><b>The port, in stages.</b> The study keeps its plant rules (they emit strokes) and loses its own core (about 670 lines) only when the core can draw what that core draws, so no approved behaviour is lost on the way. Each stage is a design with orin, then a build with its own before-and-after pictures and cost:
       <ol>
-        <li><b>The mesh path</b> (section 4's outline path, renamed so "outline" keeps its two jobs and no third): triangles with each pixel's distance to the edge, inked by the same pass as fields: smooth petal edges, no diagonal seam, petals not glass. The explorer's skinned mesh feeds the same path. A stroke stays drops along a path in the language; the strip is the renderer's choice, so a plant can still divide into drops.</li>
+        <li><b>The mesh path</b> (section 4's outline path, renamed so "outline" keeps its two jobs and no third): triangles that fill the <a href="#inkbuffer">ink buffer</a>, inked by the same pass as fields. Designed and built below (stage 1): a close run of drops is drawn as its strip; a given mesh is open. A stroke stays drops along a path in the language; the strip is the renderer's choice, so a plant can still divide into drops.</li>
         <li><b>The air as a mover</b> of strokes, built on the mesh path's vertex pass: springs bent in the vertex pass by a texture of the air's past, with the CPU copy for places and hits; built once, bent on the GPU (the study's 0.02 ms a frame).</li>
         <li><b>One context for many views</b>, each copied to its own canvas, so a page of nine drawings does not exhaust iOS. It depends on nothing else, so it may come first.</li>
         <li><b>Pattern</b>: one material axis that takes any pattern (veins, petal striation, bark, lichen), an input to the inking pass, not one axis per look; "tissue" stays the plant rules' word. Translucency for every thing (above) is built here.</li>
@@ -308,7 +308,7 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
       </ol>
       Before the port: the study is tagged <code>study-before-core-port</code>, and its bench and pictures (every time of day, Ahead and Behind, All choices) are kept to compare each stage against.</li>
     <li><b>Maps over directly.</b> <code>inkOn(canvas)</code> is <code>Ink.scene</code>; <code>V.add({ build, depth })</code> is <code>s.add({ drops, depth })</code>, the plant rules (about 400 lines) kept as they are, emitting strokes; <code>V.at</code> is <code>s.hit</code>; <code>V.place</code> is <code>s.where</code>; <code>V.pin(el, thing, name)</code> is <code>s.sit(el, thing, place)</code>, its named spots becoming places along and across a stroke; the per-thing <code>uXf</code> (the view easing along the vine) is a thing's frame on its whole and <code>s.zoom</code>; its sun is a light behind the plants, and light through tissue is the core's; the bench, context loss and the new-canvas fallback are the core's.</li>
-    <li><b>Does not fit yet.</b> (1) Strokes drawn as triangle strips with each pixel's distance across: the outline path of section 4, not built. (2) Its tissue looks (veins, petal striation, bark, lichen) are per-kind shader code; in the core they would be inputs to the inking pass or a thing's material, and neither has a place for them. (3) The air: strokes bent in the vertex shader by springs answering a texture of the air's past, with a CPU copy for places and hits; the breath's air as a mover of strokes is a hole in the core. (4) One shared WebGL context drawing nine views and copying each into a 2D canvas; the core has a context per canvas, which a page of many views would exhaust on iOS. (5) The veil: what is behind, blurred and tinted, shows through petals (decided above: it is translucency, for every thing). (6) Its numbers: <code>partNo</code> hashes differently from <code>rng(number, stream)</code>, (decided above: one number per thing, the core's hash); depth 0..1 with the sun at 0 maps to nearer-larger by a rescale; names at 13 px in EB Garamond become 11 px in the app's face.</li>
+    <li><b>Does not fit yet.</b> (1) Strokes drawn as triangle strips: now the mesh path (stage 1 below). (2) Its tissue looks (veins, petal striation, bark, lichen) are per-kind shader code; in the core they would be inputs to the inking pass or a thing's material, and neither has a place for them. (3) The air: strokes bent in the vertex shader by springs answering a texture of the air's past, with a CPU copy for places and hits; the breath's air as a mover of strokes is a hole in the core. (4) One shared WebGL context drawing nine views and copying each into a 2D canvas; the core has a context per canvas, which a page of many views would exhaust on iOS. (5) The veil: what is behind, blurred and tinted, shows through petals (decided above: it is translucency, for every thing). (6) Its numbers: <code>partNo</code> hashes differently from <code>rng(number, stream)</code>, (decided above: one number per thing, the core's hash); depth 0..1 with the sun at 0 maps to nearer-larger by a rescale; names at 13 px in EB Garamond become 11 px in the app's face.</li>
     <li><b>Interaction states.</b> Each petal is a part of its flower, grown into its field, with its own button (its name) sitting on it. Hover and focus brighten and glow that petal alone, since states are per thing. A petal the page selects (<code>aria-pressed</code> on its button) is lifted: it passes in front of its neighbours and its shadow falls on them from the study's sun. With the sun behind, that shadow falls toward the viewer and shows little, so the size cue carries it.</li>
     <li><b>Cost of the port.</b> The outline path and the air come first (a few days); then the port itself is a day or two.</li>
   </ul>
@@ -359,6 +359,32 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
   <p class="small muted">Each picture's copy costs about 0.25 ms of GPU time at 1074 px square, measured only by waiting for it; a page that does not wait overlaps it with the next scene's drawing, as the page's frame shows. A real phone is unmeasured.</p>
   <p class="small"><b>Language check.</b> <i>Words:</i> none on the scene's face. In the development part of <code>Ink</code>: one word, <code>pixels</code> (the ordinary word, as <code>readPixels</code>); <code>bench</code> takes a list and <code>loseContext</code> no scene. The request's “view” is a scene on a canvas: the core keeps the one word, scene. <i>Kinds:</i> none added; the context stays inside the renderer. <i>Kernel:</i> unchanged. <i>Second paths closed:</i> the probe context; the page canvas replaced after a loss, with its observers and listeners moved to the new one; the fallback asking for its 2D context by a path of its own. The study's own shared context goes in stage 5. <i>Holes:</i> a scene's first frame during a loss shows nothing until the context is back; the hidden canvas is as wide as the widest scene and as tall as the tallest, which may be different scenes (a tall narrow one and a wide short one at 3× is about 9 megapixels on a phone).</p>
   <p class="small"><b>orin's review</b>, before building: verdict <b>kernel</b> (no kind added; three second paths closed). Required, and applied above: <code>loseContext</code> takes no scene, since the scene meant nothing; <code>bench</code> one form, a list, with one result shape, and how a scene is timed alone said; the bench's two sizes written out, not a mode by leaving w and h out; <code>pixels</code> draws and reads in one step instead of a rule about order, with its reason (premultiplied colour) and its fallback said. Also taken: shrink after a bench; a context without float targets puts every scene on the fallback; the bottom-left copy said; the GPU's largest viewport. Not taken: the frame loop owning the renderer (the loop is scenes; the context is the renderer's, and the bench drives scenes, not the loop).</p>
+
+  <h3 id="mesh">Stage 1: the mesh path</h3>
+  <p class="small muted">Design, 2026-12-04, the vegetation port's first stage. The study's petals, leaves and stems are triangle strips; the explorer's body is a skinned mesh. Both must fill the one ink buffer of section 4 and be inked by the one pass, alongside drops.</p>
+  <ul class="check">
+    <li><b>Triangles that write the ink buffer.</b> The mesh path is a second way to fill the <a href="#inkbuffer">ink buffer</a>, beside a quad per drop: triangles whose every pixel writes the same values, added into the same buffer, so the inking pass and everything after it are unchanged. This stage builds its first use, the strip; a given mesh is open (below).</li>
+    <li><b>A stroke as a strip, the renderer's choice, by one rule.</b> In the language a stroke stays drops along a path. <b>The rule:</b> the renderer may draw drops another way only where the result is their sum, within a stated tolerance, so the choice adds no meaning. Under it, any run of drops each close behind the last is drawn as a <b>strip</b>: the continuous line of ink those drops lay, which is what their sum tends to as they come closer. Two drops join when their centres are no farther apart than 0.6 of the smaller radius and their radii within 1.6×: the limits within which the strip's edge stays within 1% of the summed drops along the side and 0.03 radii at the tip (tested at the limits). A strip is straight pieces, each as long as the run stays straight (within 1.5% of a radius) and its mass, drops and values per length stay linear (within 1.5%), up to 32 drops, so a stem is a few long rectangles; each end of a run is half an end drop's spacing more (its one gap), so a strip weighs what its drops weigh. Drops that part (a plant dividing) stop joining and are drawn as drops. No API changes. The bench says how many pieces it drew, so a stroke spaced too widely to join shows.</li>
+    <li><b>Its field, exact at every pixel.</b> Each pixel finds its distance from the piece's line and how far along it lies, and from those the drops' own kernel (<i>q</i> / (<i>d</i>² + soft) − 1 / cut²) integrated along the piece, its mass per length running linearly from one drop to the next: a closed form (an arctangent and a logarithm). So the strip draws what its drops would: the same width (a distance mapped to 1 at the profile, as first planned, would give width a second meaning and thin every stroke on every page to a quarter), the same running together with other ink (it adds), and the same press (the CPU's field, <code>fieldAt</code>, sums the same pieces, and so does the Canvas fallback). Tested: near its edge a strip's field is within 2% of its drops' sum, along a straight stroke, a curved stem and a petal.</li>
+    <li><b>No vertices, no seam.</b> Nothing is interpolated across a triangle: the field is computed from the pixel's place, so the edge is as smooth as the path, with no corners where pieces meet and no crease along a rectangle's diagonal (the study's seam came from interpolating “how far across” over a tapering quad). Neighbouring pieces each integrate their own stretch, so they sum to the whole run with no overlap and no gap. Checked: unit tests (strip against drops; continuous across a joint and along the diagonal; mass kept), and the light check reads light along a lit strip, Day and Night, and fails at any step.</li>
+    <li><b>Cost.</b> A stroke of <i>n</i> drops was <i>n</i> quads, each 16 radii across, overlapping about 46 deep; as a strip a straight stretch is one rectangle per 32 drops, about 2.5 deep. A curved petal saves less (its pieces are short). Finding the strips costs the CPU a pass over the drops each frame. Measured below.</li>
+    <li><b>A given mesh is open</b>, to design with the explorer's port. What it must answer, from orin's review: (1) a mesh writes nothing past its triangles, so it must also write the field past its silhouette (a skirt where its distance goes negative), or its edge is hard and nothing runs into it; (2) a skinned body's distance inside its silhouette depends on the view, so it cannot be stored per vertex; (3) where a body overlaps itself (an arm across the chest) additive writes double <i>F</i>; (4) a distance interpolated across triangles makes the slope jump at every edge, and light reads the slope, so its vertices would show; its own surface direction (section 4's optional input) is the likely answer.</li>
+  </ul>
+  <p><b>Proof.</b> A petal (a stroke whose profile rises and falls to points) and a stem, close up, in every style, Day and Night, lit from behind: smooth edges, no vertices, no seam; the same as before the change where drops were summed; and the cost of section 13's sprigs and the continuum before and after.</p>
+  <p><b>Built, 2026-12-04.</b> <code>field.ts</code>: <code>strips</code> (runs, pieces, caps) and <code>pieceAt</code> (a piece's field), and <code>fieldAt</code> sums strips, so hits read what is drawn; <code>gl.ts</code>: a piece program writing the ink buffer's two targets, drawn beside the lone drops, and the Canvas fallback summing the same pieces; the bench counts pieces. Tests: the strip against the summed drops (a stroke's side and tip within 1%; at the join limit the tip within 0.03 radii; a petal within 2% near its edge, its field changing smoothly along it; its mass kept). The light check reads light along a lit, tapering, curving strip and finds no step above 1.2 of 6, Day and Night.</p>
+  <p><b>Proof.</b> A petal and a stem close up in all five styles, Day and Night, lit from behind, drawn before (drops summed) and after (strips): the two pictures agree to within 8/255 at all but 0.3% of pixels, and nowhere shows a vertex or a seam. Two hundred-odd blades of grass the same, but for a few pixels where blades meet at the canvas's edge.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Until the GPU finished, CPU slowed 4× (load about 3)</th><th>Before: drops</th><th>After: strips</th></tr></thead>
+    <tbody>
+      <tr><td>The petal and stem, 2 scenes of 1400 × 520 at 2×, 3,980 drops</td><td>14.8 ms; CPU 10.4</td><td>16.3 ms; CPU 12.2; 900 pieces</td></tr>
+      <tr><td>Sixty blades of grass, 1200 × 600 at 2×, 31,666 drops</td><td>46.6 ms; CPU 41.4 (GPU about 5.2)</td><td>49.2 ms; CPU 48.1 (GPU about 1.1); 1,458 pieces</td></tr>
+      <tr><td>Ten breaths, 358 × 358 at 3×</td><td>1.24 ms</td><td>1.30 ms (5 pieces)</td></tr>
+      <tr><td>The continuum, 992 × 496 at 2×</td><td>1.32 ms</td><td>1.34 ms (no runs)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">The strip cuts the GPU's fill about five times for long strokes; finding the strips costs the CPU about 15% more than laying the drops out already did, and laying drops out (about 1.3 µs a drop at 4×) is what these pages wait on. On a phone the GPU's share is several times larger, so the trade is likely better there; unmeasured. Next for cost: lay out drops without an object each, and keep strips while a thing's drops do not change.</p>
+  <p class="small"><b>Language check.</b> <i>Words:</i> none on the face. “Strip” is the renderer's (the ordinary graphics word, and the study's), not the language's; a stroke stays a stroke. “Piece” is internal. “Mesh path” names the stage, and keeps “outline” to its two jobs. <i>Kinds:</i> none added: a strip is drops, drawn another way. <i>Kernel:</i> unchanged; the field gains its continuous limit for a close run, which is what a stroke already says (“close enough to run together, so the row fills its profile”). <i>Second paths closed:</i> the Canvas fallback's own sum (it reads the strips too); the study's strips go in stage 5. <i>Second paths opened:</i> none: drops and strips are one field, on the GPU and the CPU. <i>Holes:</i> two strokes of one thing laid end to end, closely, join (harmless: the same field); a strip's values run linearly between its drops; at the moment drops part, a tip moves by up to 0.03 radii (about 1 px on a close-up petal), within what a divide already does; the given mesh (above); a stroke's profile is its drops' radius, and its row is drawn about 3.8 times as wide: the language now says so, rather than changing every page's strokes; whether stroke should size its drops so the drawn edge is the profile is Shawn's to decide.</p>
+  <p class="small"><b>orin's review</b>, before building: verdict <b>kernel</b> (the strip changes cost, not meaning). Required, and done: the profile's meaning (section 3 now says it is the drops' radius, not the drawn width; changing stroke instead is left to Shawn, since every page's strokes would change); the ink buffer written once (section 4), the other places pointing to it; the join limits stated as a rule with its tolerance, and tested at the limits, the tip's jump bounded; the given mesh cut to an open item with its four gaps. Taken from the suggestions: the caps' spacing said; the bench counts pieces. Found while building: pieces one drop long overlapped as deeply as drops (each reaches 8 radii past its ends), so a strip's straight, linear stretches are joined into one piece; and drops per length must run linearly too, or a petal's tip came out half its length.</p>
 
   <!-- ======================================================== 11 -->
   <h2 id="states"><span class="n">11</span>Interaction states: hover, focus, press, selected</h2>
@@ -845,12 +871,24 @@ var Ink = (() => {
     const v = Math.min(PEAK, d.mass / (dx * dx + dy * dy + SOFT2)) - 1 / (CUT * CUT);
     return Math.max(0, v);
   }
+  var kept = /* @__PURE__ */ new WeakMap();
+  var stripsOf = (ds) => {
+    let st = kept.get(ds);
+    if (!st) {
+      st = strips(ds, (d) => [d.weight, d.warmth, d.grey]);
+      kept.set(ds, st);
+    }
+    return st;
+  };
   function fieldAt(ds, x, y) {
     let F = 0;
     let weight = 0;
     let warmth = 0;
     let grey2 = 0;
-    for (const d of ds) {
+    const { pieces, lone } = stripsOf(ds);
+    for (const k of lone) {
+      const d = ds[k];
+      if (!d) continue;
       const v = shareAt(d, x, y);
       if (!v) continue;
       F += v;
@@ -858,10 +896,153 @@ var Ink = (() => {
       warmth += v * d.warmth;
       grey2 += v * d.grey;
     }
+    for (const p of pieces) {
+      const { v, s } = pieceAt(p, x, y);
+      if (!v) continue;
+      const a = ds[p.i];
+      const b = ds[p.j];
+      if (!a || !b) continue;
+      F += v;
+      weight += v * (a.weight + (b.weight - a.weight) * s);
+      warmth += v * (a.warmth + (b.warmth - a.warmth) * s);
+      grey2 += v * (a.grey + (b.grey - a.grey) * s);
+    }
     return F > 0 ? { F, weight: weight / F, warmth: warmth / F, grey: grey2 / F } : { F: 0, weight: 0, warmth: 0, grey: 0 };
   }
   var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
+  var JOIN = 0.6;
+  var TAPER = 1.6;
+  function joins(a, b) {
+    const ra = Math.sqrt(a.mass);
+    const rb = Math.sqrt(b.mass);
+    const lo = Math.min(ra, rb);
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    return lo > 0 && L > 1e-4 && L <= JOIN * lo && Math.max(ra, rb) <= TAPER * lo;
+  }
+  var STRAIGHT = 0.015;
+  var LINEAR = 0.015;
+  var LONGEST = 32;
+  function strips(ds, values = () => []) {
+    const pieces = [];
+    const lone = [];
+    const N = ds.length;
+    const at = (k) => ds[k];
+    const gap = new Float64Array(N);
+    for (let k = 0; k + 1 < N; k++)
+      if (joins(at(k), at(k + 1))) gap[k] = Math.hypot(at(k + 1).x - at(k).x, at(k + 1).y - at(k).y);
+    let vals = null;
+    const val = (k) => {
+      vals ??= ds.map(values);
+      return vals[k] ?? [];
+    };
+    const spacing = (k) => {
+      const l = k > 0 ? gap[k - 1] ?? 0 : 0;
+      const r = gap[k] ?? 0;
+      return l && r ? (l + r) / 2 : l || r;
+    };
+    const mpl = (k) => at(k).mass / spacing(k);
+    const npl = (k) => 1 / spacing(k);
+    const fits = (k, m) => {
+      const a = at(k);
+      const b = at(m);
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len <= 0) return false;
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const ma = mpl(k);
+      const mb = mpl(m);
+      const na = npl(k);
+      const nb = npl(m);
+      const va = val(k);
+      const vb = val(m);
+      let along = 0;
+      for (let q = k + 1; q < m; q++) {
+        const d = at(q);
+        along += gap[q - 1] ?? 0;
+        const s = along / len;
+        if (Math.abs((d.x - a.x) * -uy + (d.y - a.y) * ux) > STRAIGHT * Math.sqrt(d.mass)) return false;
+        const want = ma + (mb - ma) * s;
+        if (Math.abs(mpl(q) - want) > LINEAR * want) return false;
+        const nw = na + (nb - na) * s;
+        if (Math.abs(npl(q) - nw) > LINEAR * nw) return false;
+        const v = val(q);
+        for (let c = 0; c < v.length; c++) {
+          const w = (va[c] ?? 0) + ((vb[c] ?? 0) - (va[c] ?? 0)) * s;
+          if (Math.abs((v[c] ?? 0) - w) > LINEAR * Math.max(1, Math.abs(w))) return false;
+        }
+      }
+      return Math.abs(along + (gap[m - 1] ?? 0) - len) <= STRAIGHT * len;
+    };
+    const cap = (e, o) => {
+      const d = at(e);
+      const L = spacing(e);
+      const m = d.mass / L;
+      const ux = (d.x - at(o).x) / L;
+      const uy = (d.y - at(o).y) / L;
+      pieces.push({
+        ax: d.x,
+        ay: d.y,
+        bx: d.x + ux * L / 2,
+        by: d.y + uy * L / 2,
+        ma: m,
+        mb: m,
+        na: 1 / L,
+        nb: 1 / L,
+        i: e,
+        j: e
+      });
+    };
+    let i = 0;
+    while (i < N) {
+      let j = i;
+      while (j + 1 < N && gap[j]) j++;
+      if (j === i) {
+        lone.push(i);
+        i++;
+        continue;
+      }
+      cap(i, i + 1);
+      let k = i;
+      while (k < j) {
+        let m = Math.min(j, k + LONGEST);
+        while (m > k + 1 && !fits(k, m)) m = k + (m - k >> 1);
+        const a = at(k);
+        const b = at(m);
+        pieces.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, ma: mpl(k), mb: mpl(m), na: npl(k), nb: npl(m), i: k, j: m });
+        k = m;
+      }
+      cap(j, j - 1);
+      i = j + 1;
+    }
+    return { pieces, lone };
+  }
+  function pieceAt(p, x, y) {
+    const dx = p.bx - p.ax;
+    const dy = p.by - p.ay;
+    const L = Math.hypot(dx, dy);
+    if (L <= 0) return { v: 0, s: 0 };
+    const ux = dx / L;
+    const uy = dy / L;
+    const t = (x - p.ax) * ux + (y - p.ay) * uy;
+    const rho2 = ((x - p.ax) * -uy + (y - p.ay) * ux) ** 2 + SOFT2;
+    const r = Math.sqrt(rho2);
+    const s = Math.min(1, Math.max(0, t / L));
+    const nf = p.na + (p.nb - p.na) * s;
+    const qf = (p.ma + (p.mb - p.ma) * s) / nf;
+    const X2 = CUT * CUT * qf - rho2;
+    if (X2 <= 0) return { v: 0, s };
+    const X = Math.sqrt(X2);
+    const lo = Math.max(-t, -X);
+    const hi = Math.min(L - t, X);
+    if (hi <= lo) return { v: 0, s };
+    const alpha = p.ma + (p.mb - p.ma) * t / L;
+    const beta = (p.mb - p.ma) / L;
+    const nu = p.na + (p.nb - p.na) * t / L;
+    const nup = (p.nb - p.na) / L;
+    const v = alpha / r * (Math.atan(hi / r) - Math.atan(lo / r)) + beta / 2 * Math.log((rho2 + hi * hi) / (rho2 + lo * lo)) - (nu * (hi - lo) + nup * (hi * hi - lo * lo) / 2) / (CUT * CUT);
+    return { v: Math.max(0, v), s };
+  }
 
   // src/ink/light.ts
   var LUMA = [0.3, 0.59, 0.11];
@@ -978,6 +1159,37 @@ void main(){
   vec2 d=vP-vDrop.xy; float v=min(${PEAK.toFixed(1)}, vDrop.z/(dot(d,d)+${SOFT2.toFixed(3)}))-${(1 / (CUT * CUT)).toFixed(6)};
   if(v<=0.) discard;
   o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, v*vAns.x, v*vAns.y);
+}`;
+  var PL = 24;
+  var VS_PIECE = `#version 300 es
+layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aAB; layout(location=2) in vec4 aM;
+layout(location=3) in vec4 aCa; layout(location=4) in vec4 aCb; layout(location=5) in vec4 aWa; layout(location=6) in vec4 aWb;
+uniform vec2 uRes;
+out vec2 vP; flat out vec4 vAB; flat out vec4 vM; flat out vec4 vCa; flat out vec4 vCb; flat out vec4 vWa; flat out vec4 vWb;
+void main(){
+  vec2 a=aAB.xy, d=aAB.zw-a; float L=max(length(d),1e-4); vec2 u=d/L, n=vec2(-u.y,u.x);
+  float R=${CUT.toFixed(1)}*sqrt(max(aM.x/aM.z, aM.y/aM.w));
+  vec2 p=a+u*mix(-R, L+R, .5*aCorner.x+.5)+n*aCorner.y*R;
+  vP=p; vAB=aAB; vM=aM; vCa=aCa; vCb=aCb; vWa=aWa; vWb=aWb;
+  gl_Position=vec4(p.x/uRes.x*2.-1., 1.-p.y/uRes.y*2., 0., 1.);
+}`;
+  var FS_PIECE = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vAB; flat in vec4 vM; flat in vec4 vCa; flat in vec4 vCb; flat in vec4 vWa; flat in vec4 vWb;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){
+  // field.ts's pieceAt, the same sums
+  vec2 a=vAB.xy, d=vAB.zw-a; float L=length(d); vec2 u=d/L, q=vP-a;
+  float t=dot(q,u), c=dot(q,vec2(-u.y,u.x)), rho2=c*c+${SOFT2.toFixed(3)}, r=sqrt(rho2), s=clamp(t/L,0.,1.);
+  float qf=mix(vM.x,vM.y,s)/mix(vM.z,vM.w,s), X2=${(CUT * CUT).toFixed(1)}*qf-rho2;
+  if(X2<=0.) discard;
+  float X=sqrt(X2), lo=max(-t,-X), hi=min(L-t,X);
+  if(hi<=lo) discard;
+  float al=vM.x+(vM.y-vM.x)*t/L, be=(vM.y-vM.x)/L, nu=vM.z+(vM.w-vM.z)*t/L, nup=(vM.w-vM.z)/L;
+  float v=al/r*(atan(hi/r)-atan(lo/r))+be*.5*log((rho2+hi*hi)/(rho2+lo*lo))-(nu*(hi-lo)+nup*.5*(hi*hi-lo*lo))/${(CUT * CUT).toFixed(1)};
+  if(v<=0.) discard;
+  vec4 col=mix(vCa,vCb,s); vec3 w=mix(vWa.xyz,vWb.xyz,s);
+  o0=vec4(v, v*col.rgb); o1=vec4(v*col.a, v*w.x, v*w.y, v*w.z);
 }`;
   var VS_FULL = `#version 300 es
 out vec2 vUv;
@@ -1175,6 +1387,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       get kind() {
         return S.lost ? "lost" : S.G ? "webgl2" : "canvas";
       },
+      get drawn() {
+        return S.G?.drawn ?? { pieces: 0, drops: 0 };
+      },
       draw(items, w, h, dpr0, p, night) {
         const G = S.G;
         const dpr = G ? dprFit(w, h, dpr0, G.most) : dpr0;
@@ -1264,11 +1479,13 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       return p;
     };
     const field = prog(VS_FIELD, FS_FIELD);
+    const piece = prog(VS_PIECE, FS_PIECE);
     const ink = prog(VS_FULL, FS_INK);
     const light = prog(VS_FIELD, FS_LIGHT);
     const U = {};
     for (const [k, p] of [
       ["f", field],
+      ["p", piece],
       ["l", light]
     ])
       U[`${k}Res`] = gl.getUniformLocation(p, "uRes");
@@ -1292,6 +1509,18 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, FL * 4, i * 16);
       gl.vertexAttribDivisor(1 + i, 1);
     }
+    const pvao = gl.createVertexArray();
+    gl.bindVertexArray(pvao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const pinst = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pinst);
+    for (let i = 0; i < PL / 4; i++) {
+      gl.enableVertexAttribArray(1 + i);
+      gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, PL * 4, i * 16);
+      gl.vertexAttribDivisor(1 + i, 1);
+    }
     gl.bindVertexArray(null);
     const fbo = gl.createFramebuffer();
     const tex = [gl.createTexture(), gl.createTexture()];
@@ -1299,7 +1528,25 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       ...gl.getParameter(gl.MAX_VIEWPORT_DIMS),
       gl.getParameter(gl.MAX_TEXTURE_SIZE)
     );
-    return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, most, buf: new Float32Array(FL * 256) };
+    return {
+      gl,
+      field,
+      piece,
+      ink,
+      light,
+      U,
+      vao,
+      inst,
+      pvao,
+      pinst,
+      fbo,
+      tex,
+      fw: 0,
+      fh: 0,
+      most,
+      buf: new Float32Array(FL * 256),
+      drawn: { pieces: 0, drops: 0 }
+    };
   }
   function fieldSize(G, w, h) {
     const need = [Math.max(1, Math.ceil(w * FS)), Math.max(1, Math.ceil(h * FS))];
@@ -1335,13 +1582,14 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return need;
   }
-  function upload(G, n, fill) {
-    if (G.buf.length < n * FL) G.buf = new Float32Array(n * FL * 2);
-    for (let i = 0; i < n; i++) fill(G.buf, i * FL);
+  function upload(G, n, fill, per = FL, into = G.inst) {
+    if (G.buf.length < n * per) G.buf = new Float32Array(n * per * 2);
+    for (let i = 0; i < n; i++) fill(G.buf, i * per);
     const { gl } = G;
-    gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
-    gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * FL), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, into);
+    gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * per), gl.STREAM_DRAW);
   }
+  var carried = (d) => [d.rgb[0], d.rgb[1], d.rgb[2], d.weight, d.warmth, d.bright, d.halo];
   function boxOf(f, margin) {
     let x0 = Number.POSITIVE_INFINITY;
     let y0 = Number.POSITIVE_INFINITY;
@@ -1359,6 +1607,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function drawGl(G, items, w, h, W, H, p, night) {
     const { gl } = G;
     const [fw, fh] = fieldSize(G, w, h);
+    G.drawn = { pieces: 0, drops: 0 };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.enable(gl.SCISSOR_TEST);
@@ -1426,10 +1675,61 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       );
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      const { pieces, lone } = strips(f.drops, carried);
+      G.drawn.pieces += pieces.length;
+      G.drawn.drops += lone.length;
+      if (pieces.length) {
+        gl.useProgram(G.piece);
+        gl.uniform2f(G.U["pRes"] ?? null, w, h);
+        upload(
+          G,
+          pieces.length,
+          (b, o) => {
+            const pc = pieces[o / PL];
+            const a = f.drops[pc.i];
+            const c = f.drops[pc.j];
+            b.set(
+              [
+                pc.ax,
+                pc.ay,
+                pc.bx,
+                pc.by,
+                pc.ma,
+                pc.mb,
+                pc.na,
+                pc.nb,
+                a.rgb[0] / 255,
+                a.rgb[1] / 255,
+                a.rgb[2] / 255,
+                a.weight,
+                c.rgb[0] / 255,
+                c.rgb[1] / 255,
+                c.rgb[2] / 255,
+                c.weight,
+                a.warmth,
+                a.bright,
+                a.halo,
+                0,
+                c.warmth,
+                c.bright,
+                c.halo,
+                0
+              ],
+              o
+            );
+          },
+          PL,
+          G.pinst
+        );
+        gl.bindVertexArray(G.pvao);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pieces.length);
+        gl.bindVertexArray(G.vao);
+      }
       gl.useProgram(G.field);
       gl.uniform2f(G.U["fRes"] ?? null, w, h);
-      upload(G, f.drops.length, (b, o) => {
-        const d = f.drops[o / FL];
+      upload(G, lone.length, (b, o) => {
+        const d = f.drops[lone[o / FL] ?? -1];
         if (d)
           b.set(
             [
@@ -1449,8 +1749,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             o
           );
       });
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
+      if (lone.length) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lone.length);
       if (f.drawn.glow > 0) {
         gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
         gl.generateMipmap(gl.TEXTURE_2D);
@@ -1537,6 +1836,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     if (!og) return;
     for (const it of items) {
       if ("light" in it) continue;
+      const ds = it.field.drops;
+      const { pieces, lone } = strips(ds, carried);
       const img = og.createImageData(nx, ny);
       const px = img.data;
       for (let gy = 0; gy < ny; gy++)
@@ -1548,7 +1849,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           let gg = 0;
           let b = 0;
           let wt = 0;
-          for (const d of it.field.drops) {
+          for (const k of lone) {
+            const d = ds[k];
             const v = shareAt(d, x, y);
             if (!v) continue;
             F += v;
@@ -1556,6 +1858,17 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             gg += v * d.rgb[1];
             b += v * d.rgb[2];
             wt += v * d.weight;
+          }
+          for (const pc of pieces) {
+            const { v, s } = pieceAt(pc, x, y);
+            if (!v) continue;
+            const a2 = ds[pc.i];
+            const c = ds[pc.j];
+            F += v;
+            r += v * (a2.rgb[0] + (c.rgb[0] - a2.rgb[0]) * s);
+            gg += v * (a2.rgb[1] + (c.rgb[1] - a2.rgb[1]) * s);
+            b += v * (a2.rgb[2] + (c.rgb[2] - a2.rgb[2]) * s);
+            wt += v * (a2.weight + (c.weight - a2.weight) * s);
           }
           const line = it.field.drawn.outline * (1 - Math.min(1, Math.max(0, (thickness(F) - 0.08) / 0.2)));
           const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 }) * Math.max(it.field.drawn.opacity, line);
@@ -2233,7 +2546,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       pixels: () => R.pixels(),
       pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
       kind: () => R.kind,
-      counts: () => counts
+      counts: () => ({ ...counts, pieces: R.drawn.pieces })
     });
     return s;
   }
@@ -2306,6 +2619,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         drops: each.reduce((a, v) => a + v.drops, 0),
         fields: each.reduce((a, v) => a + v.fields, 0),
         lights: each.reduce((a, v) => a + v.lights, 0),
+        pieces: each.reduce((a, v) => a + v.pieces, 0),
         kind: ds[0]?.kind() ?? ""
       };
       return { frame, scenes: each };

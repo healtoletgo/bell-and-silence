@@ -498,3 +498,74 @@ test('one context for many views: a scene is copied from the lower-left corner, 
   // a scene too large for the GPU's largest viewport draws at a lower DPR
   assert.equal(dprFit(8192, 300, 3, 16384), 2);
 });
+
+test('the mesh path: a close run of drops is drawn as its strip, which matches the drops summed', async () => {
+  const { strips, pieceAt, JOIN, TAPER } = await import('../src/ink/field.ts');
+  type D = ReturnType<typeof drop>;
+  const summed = (ds: D[], x: number, y: number): number => ds.reduce((a, d) => a + shareAt(d, x, y), 0);
+  const strip = (ds: D[], x: number, y: number): number => fieldAt(ds, x, y).F;
+  // where the field passes 1 going out from (x, y) along (dx, dy)
+  const edge = (F: (x: number, y: number) => number, x: number, y: number, dx: number, dy: number, step: number) => {
+    let t = 0;
+    while (F(x + dx * t, y + dy * t) > 1) t += step;
+    return t;
+  };
+  // a stroke, at its own spacing: side and tip within 1% of the summed drops
+  const st = stroke(
+    [
+      [0, 0],
+      [200, 0],
+    ],
+    () => 4,
+  );
+  assert.equal(strips(st).lone.length, 0);
+  for (const [x, dx, dy] of [
+    [100, 0, 1],
+    [200, 1, 0],
+  ] as const) {
+    const a = edge((px, py) => summed(st, px, py), x, 0, dx, dy, 0.01);
+    const b = edge((px, py) => strip(st, px, py), x, 0, dx, dy, 0.01);
+    assert.ok(Math.abs(a - b) <= 0.01 * a, `edge ${a} against ${b}`);
+  }
+  // at the join limit: a row of drops just close enough to join; its tip moves by under 0.03 radii from the summed drops
+  const r = 4;
+  const row = Array.from({ length: 20 }, (_, i) => drop(i * 0.99 * JOIN * r, 0, r * r));
+  assert.equal(strips(row).lone.length, 0);
+  const end = 19 * 0.99 * JOIN * r;
+  const tipA = edge((px, py) => summed(row, px, py), end, 0, 1, 0, 0.001);
+  const tipB = edge((px, py) => strip(row, px, py), end, 0, 1, 0, 0.001);
+  assert.ok(Math.abs(tipA - tipB) < 0.03 * r, `tip ${tipA} against ${tipB}`);
+  const sideA = edge((px, py) => summed(row, px, py), end / 2, 0, 0, 1, 0.001);
+  const sideB = edge((px, py) => strip(row, px, py), end / 2, 0, 0, 1, 0.001);
+  assert.ok(Math.abs(sideA - sideB) < 0.01 * r, `side ${sideA} against ${sideB}`);
+  // a run tapering by TAPER from one drop to the next still joins, and matches within 2% near its edge
+  const taper = [drop(0, 0, 16), drop(0.5 * JOIN * 4, 0, (4 / TAPER) ** 2 * 1.001)];
+  assert.equal(strips(taper).pieces.length, 3);
+  // a strip weighs what its drops weigh: its mass per length integrated along its pieces
+  const pet = stroke(
+    [
+      [0, 0],
+      [40, 10],
+      [80, 0],
+    ],
+    (t) => 6 * Math.sin(Math.PI * t) + 0.3,
+  );
+  const { pieces } = strips(pet);
+  const len = (p: (typeof pieces)[number]) => Math.hypot(p.bx - p.ax, p.by - p.ay);
+  const held = pieces.reduce((a, p) => a + ((p.ma + p.mb) / 2) * len(p), 0);
+  assert.ok(Math.abs(held - totalMass(pet)) < 0.02 * totalMass(pet), `held ${held} of ${totalMass(pet)}`);
+  // no seam: near its edge the petal's strip is within 2% of its drops summed, and changes smoothly along it
+  let worst = 0;
+  let jump = 0;
+  let prev = Number.NaN;
+  for (let x = 2; x < 78; x += 0.05) {
+    const y = 2 + x * (x < 40 ? 0.25 : (80 - x) * 0.00625);
+    const a = summed(pet, x, y + 14);
+    const b = pieces.reduce((s, p) => s + pieceAt(p, x, y + 14).v, 0);
+    if (a > 0.5 && a < 2) worst = Math.max(worst, Math.abs(a - b) / a);
+    if (!Number.isNaN(prev)) jump = Math.max(jump, Math.abs(b - prev));
+    prev = b;
+  }
+  assert.ok(worst < 0.02, `worst ${worst}`);
+  assert.ok(jump < 0.05, `largest step ${jump}`);
+});

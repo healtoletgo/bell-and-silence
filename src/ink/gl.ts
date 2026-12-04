@@ -9,10 +9,10 @@
 // its own size, then copied at once into the scene's own canvas (2D, drawImage). A lost context is lost for every scene at
 // once; each canvas keeps its last picture until it is back.
 //
-// The ink buffer, per pixel of one field (section 4 of docs/ink/core.html): F, a value that passes 1 at the ink's edge; and
-// colour, weight, warmth, thickness, each weighted by F. The field fills it by summing drops; a thing drawn as its outline
-// would fill the same buffer, so light, edge, shadow and focus never need to know which.
-import { CUT, coverage, HI, LO, PEAK, SOFT2, shareAt, thickness } from './field.ts';
+// The ink buffer is written down once, in docs/ink/core.html section 4. Drops fill it by summing their shares; the mesh
+// path fills it with triangles (a close run of drops as its strip, field.ts), so light, edge, shadow and focus never
+// need to know which.
+import { CUT, coverage, HI, LO, PEAK, type Piece, pieceAt, SOFT2, shareAt, strips, thickness } from './field.ts';
 import {
   AGAINST,
   ambientShadow,
@@ -85,6 +85,39 @@ void main(){
   vec2 d=vP-vDrop.xy; float v=min(${PEAK.toFixed(1)}, vDrop.z/(dot(d,d)+${SOFT2.toFixed(3)}))-${(1 / (CUT * CUT)).toFixed(6)};
   if(v<=0.) discard;
   o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, v*vAns.x, v*vAns.y);
+}`;
+// the mesh path (field.ts, strips): a piece of a strip is one rectangle round it, as wide as its field reaches, and every
+// pixel of it writes the piece's field there, exact (the drops' kernel integrated along the piece), never interpolated
+const PL = 24; // floats a piece
+const VS_PIECE = `#version 300 es
+layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aAB; layout(location=2) in vec4 aM;
+layout(location=3) in vec4 aCa; layout(location=4) in vec4 aCb; layout(location=5) in vec4 aWa; layout(location=6) in vec4 aWb;
+uniform vec2 uRes;
+out vec2 vP; flat out vec4 vAB; flat out vec4 vM; flat out vec4 vCa; flat out vec4 vCb; flat out vec4 vWa; flat out vec4 vWb;
+void main(){
+  vec2 a=aAB.xy, d=aAB.zw-a; float L=max(length(d),1e-4); vec2 u=d/L, n=vec2(-u.y,u.x);
+  float R=${CUT.toFixed(1)}*sqrt(max(aM.x/aM.z, aM.y/aM.w));
+  vec2 p=a+u*mix(-R, L+R, .5*aCorner.x+.5)+n*aCorner.y*R;
+  vP=p; vAB=aAB; vM=aM; vCa=aCa; vCb=aCb; vWa=aWa; vWb=aWb;
+  gl_Position=vec4(p.x/uRes.x*2.-1., 1.-p.y/uRes.y*2., 0., 1.);
+}`;
+const FS_PIECE = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vAB; flat in vec4 vM; flat in vec4 vCa; flat in vec4 vCb; flat in vec4 vWa; flat in vec4 vWb;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){
+  // field.ts's pieceAt, the same sums
+  vec2 a=vAB.xy, d=vAB.zw-a; float L=length(d); vec2 u=d/L, q=vP-a;
+  float t=dot(q,u), c=dot(q,vec2(-u.y,u.x)), rho2=c*c+${SOFT2.toFixed(3)}, r=sqrt(rho2), s=clamp(t/L,0.,1.);
+  float qf=mix(vM.x,vM.y,s)/mix(vM.z,vM.w,s), X2=${(CUT * CUT).toFixed(1)}*qf-rho2;
+  if(X2<=0.) discard;
+  float X=sqrt(X2), lo=max(-t,-X), hi=min(L-t,X);
+  if(hi<=lo) discard;
+  float al=vM.x+(vM.y-vM.x)*t/L, be=(vM.y-vM.x)/L, nu=vM.z+(vM.w-vM.z)*t/L, nup=(vM.w-vM.z)/L;
+  float v=al/r*(atan(hi/r)-atan(lo/r))+be*.5*log((rho2+hi*hi)/(rho2+lo*lo))-(nu*(hi-lo)+nup*.5*(hi*hi-lo*lo))/${(CUT * CUT).toFixed(1)};
+  if(v<=0.) discard;
+  vec4 col=mix(vCa,vCb,s); vec3 w=mix(vWa.xyz,vWb.xyz,s);
+  o0=vec4(v, v*col.rgb); o1=vec4(v*col.a, v*w.x, v*w.y, v*w.z);
 }`;
 const VS_FULL = `#version 300 es
 out vec2 vUv;
@@ -213,11 +246,15 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
 interface Gl {
   gl: WebGL2RenderingContext;
   field: WebGLProgram;
+  piece: WebGLProgram;
   ink: WebGLProgram;
   light: WebGLProgram;
   U: Record<string, WebGLUniformLocation | null>;
   vao: WebGLVertexArrayObject;
   inst: WebGLBuffer;
+  /** the pieces' vertex array and instance buffer */
+  pvao: WebGLVertexArrayObject;
+  pinst: WebGLBuffer;
   fbo: WebGLFramebuffer;
   tex: [WebGLTexture, WebGLTexture];
   /** the ink buffer's size in texels (as large as the largest scene's) */
@@ -226,6 +263,8 @@ interface Gl {
   /** the GPU's largest viewport, in device px */
   most: number;
   buf: Float32Array;
+  /** what the last frame drew: pieces of strips, and drops on their own */
+  drawn: { pieces: number; drops: number };
 }
 
 /** The renderer on one canvas. */
@@ -237,6 +276,8 @@ export interface Renderer {
   finish(): void;
   /** what this canvas's last frame drew, premultiplied RGBA, top row first: call straight after draw */
   pixels(): { width: number; height: number; data: Uint8Array };
+  /** what its last frame drew: pieces of strips, and drops on their own */
+  readonly drawn: { pieces: number; drops: number };
   readonly kind: 'webgl2' | 'canvas' | 'lost';
 }
 
@@ -347,6 +388,9 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
     get kind() {
       return S.lost ? 'lost' : S.G ? 'webgl2' : 'canvas';
     },
+    get drawn() {
+      return S.G?.drawn ?? { pieces: 0, drops: 0 };
+    },
     draw(items, w, h, dpr0, p, night) {
       const G = S.G;
       const dpr = G ? dprFit(w, h, dpr0, G.most) : dpr0;
@@ -440,11 +484,13 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     return p;
   };
   const field = prog(VS_FIELD, FS_FIELD);
+  const piece = prog(VS_PIECE, FS_PIECE);
   const ink = prog(VS_FULL, FS_INK);
   const light = prog(VS_FIELD, FS_LIGHT);
   const U: Record<string, WebGLUniformLocation | null> = {};
   for (const [k, p] of [
     ['f', field],
+    ['p', piece],
     ['l', light],
   ] as const)
     U[`${k}Res`] = gl.getUniformLocation(p, 'uRes');
@@ -468,6 +514,18 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, FL * 4, i * 16);
     gl.vertexAttribDivisor(1 + i, 1);
   }
+  const pvao = gl.createVertexArray();
+  gl.bindVertexArray(pvao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const pinst = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, pinst);
+  for (let i = 0; i < PL / 4; i++) {
+    gl.enableVertexAttribArray(1 + i);
+    gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, PL * 4, i * 16);
+    gl.vertexAttribDivisor(1 + i, 1);
+  }
   gl.bindVertexArray(null);
   const fbo = gl.createFramebuffer();
   const tex: [WebGLTexture, WebGLTexture] = [gl.createTexture(), gl.createTexture()];
@@ -475,7 +533,25 @@ function setUp(gl: WebGL2RenderingContext): Gl {
     ...(gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array),
     gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
   );
-  return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, most, buf: new Float32Array(FL * 256) };
+  return {
+    gl,
+    field,
+    piece,
+    ink,
+    light,
+    U,
+    vao,
+    inst,
+    pvao,
+    pinst,
+    fbo,
+    tex,
+    fw: 0,
+    fh: 0,
+    most,
+    buf: new Float32Array(FL * 256),
+    drawn: { pieces: 0, drops: 0 },
+  };
 }
 
 /** The ink buffer grown to hold a scene of w × h CSS px; gives the scene's part of it, in texels. */
@@ -515,13 +591,15 @@ function fieldSize(G: Gl, w: number, h: number): [number, number] {
   return need;
 }
 
-function upload(G: Gl, n: number, fill: (b: Float32Array, i: number) => void): void {
-  if (G.buf.length < n * FL) G.buf = new Float32Array(n * FL * 2);
-  for (let i = 0; i < n; i++) fill(G.buf, i * FL);
+function upload(G: Gl, n: number, fill: (b: Float32Array, i: number) => void, per = FL, into = G.inst): void {
+  if (G.buf.length < n * per) G.buf = new Float32Array(n * per * 2);
+  for (let i = 0; i < n; i++) fill(G.buf, i * per);
   const { gl } = G;
-  gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
-  gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * FL), gl.STREAM_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, into);
+  gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * per), gl.STREAM_DRAW);
 }
+/** What a strip carries linearly between its drops: colour, weight, warmth, brightness, halo. */
+const carried = (d: PageDrop): number[] => [d.rgb[0], d.rgb[1], d.rgb[2], d.weight, d.warmth, d.bright, d.halo];
 
 /** The box round a field's ink, its glow and shadow, in CSS px, or null when it is empty. */
 function boxOf(f: Field, margin: number): [number, number, number, number] | null {
@@ -552,6 +630,7 @@ function drawGl(
 ): void {
   const { gl } = G;
   const [fw, fh] = fieldSize(G, w, h);
+  G.drawn = { pieces: 0, drops: 0 };
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, W, H);
   gl.enable(gl.SCISSOR_TEST);
@@ -625,10 +704,62 @@ function drawGl(
     );
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    // the mesh path: each close run of drops as its strip's pieces; the rest as drops
+    const { pieces, lone } = strips(f.drops, carried);
+    G.drawn.pieces += pieces.length;
+    G.drawn.drops += lone.length;
+    if (pieces.length) {
+      gl.useProgram(G.piece);
+      gl.uniform2f(G.U['pRes'] ?? null, w, h);
+      upload(
+        G,
+        pieces.length,
+        (b, o) => {
+          const pc = pieces[o / PL] as Piece;
+          const a = f.drops[pc.i] as PageDrop;
+          const c = f.drops[pc.j] as PageDrop;
+          b.set(
+            [
+              pc.ax,
+              pc.ay,
+              pc.bx,
+              pc.by,
+              pc.ma,
+              pc.mb,
+              pc.na,
+              pc.nb,
+              a.rgb[0] / 255,
+              a.rgb[1] / 255,
+              a.rgb[2] / 255,
+              a.weight,
+              c.rgb[0] / 255,
+              c.rgb[1] / 255,
+              c.rgb[2] / 255,
+              c.weight,
+              a.warmth,
+              a.bright,
+              a.halo,
+              0,
+              c.warmth,
+              c.bright,
+              c.halo,
+              0,
+            ],
+            o,
+          );
+        },
+        PL,
+        G.pinst,
+      );
+      gl.bindVertexArray(G.pvao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pieces.length);
+      gl.bindVertexArray(G.vao);
+    }
     gl.useProgram(G.field);
     gl.uniform2f(G.U['fRes'] ?? null, w, h);
-    upload(G, f.drops.length, (b, o) => {
-      const d = f.drops[o / FL];
+    upload(G, lone.length, (b, o) => {
+      const d = f.drops[lone[o / FL] ?? -1];
       if (d)
         b.set(
           [
@@ -648,8 +779,7 @@ function drawGl(
           o,
         );
     });
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
+    if (lone.length) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lone.length);
     if (f.drawn.glow > 0) {
       gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -764,6 +894,8 @@ function drawCanvas(
   if (!og) return;
   for (const it of items) {
     if ('light' in it) continue;
+    const ds = it.field.drops;
+    const { pieces, lone } = strips(ds, carried);
     const img = og.createImageData(nx, ny);
     const px = img.data;
     for (let gy = 0; gy < ny; gy++)
@@ -775,7 +907,9 @@ function drawCanvas(
         let gg = 0;
         let b = 0;
         let wt = 0;
-        for (const d of it.field.drops) {
+        // the same field the GPU draws: strips' pieces, and drops on their own
+        for (const k of lone) {
+          const d = ds[k] as PageDrop;
           const v = shareAt(d, x, y);
           if (!v) continue;
           F += v;
@@ -783,6 +917,17 @@ function drawCanvas(
           gg += v * d.rgb[1];
           b += v * d.rgb[2];
           wt += v * d.weight;
+        }
+        for (const pc of pieces) {
+          const { v, s } = pieceAt(pc, x, y);
+          if (!v) continue;
+          const a = ds[pc.i] as PageDrop;
+          const c = ds[pc.j] as PageDrop;
+          F += v;
+          r += v * (a.rgb[0] + (c.rgb[0] - a.rgb[0]) * s);
+          gg += v * (a.rgb[1] + (c.rgb[1] - a.rgb[1]) * s);
+          b += v * (a.rgb[2] + (c.rgb[2] - a.rgb[2]) * s);
+          wt += v * (a.weight + (c.weight - a.weight) * s);
         }
         // its outline: a band of thin ink at its edge, in the field's ink (cruder than the WebGL2 path's 2 px line)
         const line = it.field.drawn.outline * (1 - Math.min(1, Math.max(0, (thickness(F) - 0.08) / 0.2)));

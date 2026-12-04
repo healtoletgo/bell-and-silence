@@ -16,6 +16,8 @@ export interface Timing {
   drops: number;
   fields: number;
   lights: number;
+  /** pieces of strips drawn (the mesh path); the rest of the drops were drawn on their own */
+  pieces: number;
   kind: string;
 }
 /** A bench of a page's scenes: each scene timed alone, and the page's frame (every scene drawn once, then one wait). */
@@ -37,7 +39,7 @@ function time(
   wait: () => void,
   n: number,
   t0: number,
-): Omit<Timing, 'drops' | 'fields' | 'lights' | 'kind'> {
+): Omit<Timing, 'drops' | 'fields' | 'lights' | 'pieces' | 'kind'> {
   draw(t0);
   wait();
   let a = performance.now();
@@ -75,7 +77,7 @@ export function bench(scenes: readonly Scene[], size: BenchSize): BenchResult {
     const z = 'page' in size ? d.pageSize() : size;
     d.size(z.w, z.h, z.dpr);
   }
-  const counts = (d: Dev): Pick<Timing, 'drops' | 'fields' | 'lights' | 'kind'> => ({
+  const counts = (d: Dev): Pick<Timing, 'drops' | 'fields' | 'lights' | 'pieces' | 'kind'> => ({
     ...d.counts(),
     kind: d.kind(),
   });
@@ -102,6 +104,7 @@ export function bench(scenes: readonly Scene[], size: BenchSize): BenchResult {
       drops: each.reduce((a, v) => a + v.drops, 0),
       fields: each.reduce((a, v) => a + v.fields, 0),
       lights: each.reduce((a, v) => a + v.lights, 0),
+      pieces: each.reduce((a, v) => a + v.pieces, 0),
       kind: ds[0]?.kind() ?? '',
     };
     return { frame, scenes: each };

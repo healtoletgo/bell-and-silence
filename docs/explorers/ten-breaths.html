@@ -237,12 +237,24 @@ var Ink = (() => {
     const v = Math.min(PEAK, d.mass / (dx * dx + dy * dy + SOFT2)) - 1 / (CUT * CUT);
     return Math.max(0, v);
   }
+  var kept = /* @__PURE__ */ new WeakMap();
+  var stripsOf = (ds) => {
+    let st = kept.get(ds);
+    if (!st) {
+      st = strips(ds, (d) => [d.weight, d.warmth, d.grey]);
+      kept.set(ds, st);
+    }
+    return st;
+  };
   function fieldAt(ds, x, y) {
     let F = 0;
     let weight = 0;
     let warmth = 0;
     let grey2 = 0;
-    for (const d of ds) {
+    const { pieces, lone } = stripsOf(ds);
+    for (const k of lone) {
+      const d = ds[k];
+      if (!d) continue;
       const v = shareAt(d, x, y);
       if (!v) continue;
       F += v;
@@ -250,10 +262,153 @@ var Ink = (() => {
       warmth += v * d.warmth;
       grey2 += v * d.grey;
     }
+    for (const p of pieces) {
+      const { v, s } = pieceAt(p, x, y);
+      if (!v) continue;
+      const a = ds[p.i];
+      const b = ds[p.j];
+      if (!a || !b) continue;
+      F += v;
+      weight += v * (a.weight + (b.weight - a.weight) * s);
+      warmth += v * (a.warmth + (b.warmth - a.warmth) * s);
+      grey2 += v * (a.grey + (b.grey - a.grey) * s);
+    }
     return F > 0 ? { F, weight: weight / F, warmth: warmth / F, grey: grey2 / F } : { F: 0, weight: 0, warmth: 0, grey: 0 };
   }
   var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
+  var JOIN = 0.6;
+  var TAPER = 1.6;
+  function joins(a, b) {
+    const ra = Math.sqrt(a.mass);
+    const rb = Math.sqrt(b.mass);
+    const lo = Math.min(ra, rb);
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    return lo > 0 && L > 1e-4 && L <= JOIN * lo && Math.max(ra, rb) <= TAPER * lo;
+  }
+  var STRAIGHT = 0.015;
+  var LINEAR = 0.015;
+  var LONGEST = 32;
+  function strips(ds, values = () => []) {
+    const pieces = [];
+    const lone = [];
+    const N = ds.length;
+    const at = (k) => ds[k];
+    const gap = new Float64Array(N);
+    for (let k = 0; k + 1 < N; k++)
+      if (joins(at(k), at(k + 1))) gap[k] = Math.hypot(at(k + 1).x - at(k).x, at(k + 1).y - at(k).y);
+    let vals = null;
+    const val = (k) => {
+      vals ??= ds.map(values);
+      return vals[k] ?? [];
+    };
+    const spacing = (k) => {
+      const l = k > 0 ? gap[k - 1] ?? 0 : 0;
+      const r = gap[k] ?? 0;
+      return l && r ? (l + r) / 2 : l || r;
+    };
+    const mpl = (k) => at(k).mass / spacing(k);
+    const npl = (k) => 1 / spacing(k);
+    const fits = (k, m) => {
+      const a = at(k);
+      const b = at(m);
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len <= 0) return false;
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const ma = mpl(k);
+      const mb = mpl(m);
+      const na = npl(k);
+      const nb = npl(m);
+      const va = val(k);
+      const vb = val(m);
+      let along = 0;
+      for (let q = k + 1; q < m; q++) {
+        const d = at(q);
+        along += gap[q - 1] ?? 0;
+        const s = along / len;
+        if (Math.abs((d.x - a.x) * -uy + (d.y - a.y) * ux) > STRAIGHT * Math.sqrt(d.mass)) return false;
+        const want = ma + (mb - ma) * s;
+        if (Math.abs(mpl(q) - want) > LINEAR * want) return false;
+        const nw = na + (nb - na) * s;
+        if (Math.abs(npl(q) - nw) > LINEAR * nw) return false;
+        const v = val(q);
+        for (let c = 0; c < v.length; c++) {
+          const w = (va[c] ?? 0) + ((vb[c] ?? 0) - (va[c] ?? 0)) * s;
+          if (Math.abs((v[c] ?? 0) - w) > LINEAR * Math.max(1, Math.abs(w))) return false;
+        }
+      }
+      return Math.abs(along + (gap[m - 1] ?? 0) - len) <= STRAIGHT * len;
+    };
+    const cap = (e, o) => {
+      const d = at(e);
+      const L = spacing(e);
+      const m = d.mass / L;
+      const ux = (d.x - at(o).x) / L;
+      const uy = (d.y - at(o).y) / L;
+      pieces.push({
+        ax: d.x,
+        ay: d.y,
+        bx: d.x + ux * L / 2,
+        by: d.y + uy * L / 2,
+        ma: m,
+        mb: m,
+        na: 1 / L,
+        nb: 1 / L,
+        i: e,
+        j: e
+      });
+    };
+    let i = 0;
+    while (i < N) {
+      let j = i;
+      while (j + 1 < N && gap[j]) j++;
+      if (j === i) {
+        lone.push(i);
+        i++;
+        continue;
+      }
+      cap(i, i + 1);
+      let k = i;
+      while (k < j) {
+        let m = Math.min(j, k + LONGEST);
+        while (m > k + 1 && !fits(k, m)) m = k + (m - k >> 1);
+        const a = at(k);
+        const b = at(m);
+        pieces.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, ma: mpl(k), mb: mpl(m), na: npl(k), nb: npl(m), i: k, j: m });
+        k = m;
+      }
+      cap(j, j - 1);
+      i = j + 1;
+    }
+    return { pieces, lone };
+  }
+  function pieceAt(p, x, y) {
+    const dx = p.bx - p.ax;
+    const dy = p.by - p.ay;
+    const L = Math.hypot(dx, dy);
+    if (L <= 0) return { v: 0, s: 0 };
+    const ux = dx / L;
+    const uy = dy / L;
+    const t = (x - p.ax) * ux + (y - p.ay) * uy;
+    const rho2 = ((x - p.ax) * -uy + (y - p.ay) * ux) ** 2 + SOFT2;
+    const r = Math.sqrt(rho2);
+    const s = Math.min(1, Math.max(0, t / L));
+    const nf = p.na + (p.nb - p.na) * s;
+    const qf = (p.ma + (p.mb - p.ma) * s) / nf;
+    const X2 = CUT * CUT * qf - rho2;
+    if (X2 <= 0) return { v: 0, s };
+    const X = Math.sqrt(X2);
+    const lo = Math.max(-t, -X);
+    const hi = Math.min(L - t, X);
+    if (hi <= lo) return { v: 0, s };
+    const alpha = p.ma + (p.mb - p.ma) * t / L;
+    const beta = (p.mb - p.ma) / L;
+    const nu = p.na + (p.nb - p.na) * t / L;
+    const nup = (p.nb - p.na) / L;
+    const v = alpha / r * (Math.atan(hi / r) - Math.atan(lo / r)) + beta / 2 * Math.log((rho2 + hi * hi) / (rho2 + lo * lo)) - (nu * (hi - lo) + nup * (hi * hi - lo * lo) / 2) / (CUT * CUT);
+    return { v: Math.max(0, v), s };
+  }
 
   // src/ink/light.ts
   var LUMA = [0.3, 0.59, 0.11];
@@ -370,6 +525,37 @@ void main(){
   vec2 d=vP-vDrop.xy; float v=min(${PEAK.toFixed(1)}, vDrop.z/(dot(d,d)+${SOFT2.toFixed(3)}))-${(1 / (CUT * CUT)).toFixed(6)};
   if(v<=0.) discard;
   o0=vec4(v, v*vCol.rgb); o1=vec4(v*vCol.a, v*vWarm, v*vAns.x, v*vAns.y);
+}`;
+  var PL = 24;
+  var VS_PIECE = `#version 300 es
+layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aAB; layout(location=2) in vec4 aM;
+layout(location=3) in vec4 aCa; layout(location=4) in vec4 aCb; layout(location=5) in vec4 aWa; layout(location=6) in vec4 aWb;
+uniform vec2 uRes;
+out vec2 vP; flat out vec4 vAB; flat out vec4 vM; flat out vec4 vCa; flat out vec4 vCb; flat out vec4 vWa; flat out vec4 vWb;
+void main(){
+  vec2 a=aAB.xy, d=aAB.zw-a; float L=max(length(d),1e-4); vec2 u=d/L, n=vec2(-u.y,u.x);
+  float R=${CUT.toFixed(1)}*sqrt(max(aM.x/aM.z, aM.y/aM.w));
+  vec2 p=a+u*mix(-R, L+R, .5*aCorner.x+.5)+n*aCorner.y*R;
+  vP=p; vAB=aAB; vM=aM; vCa=aCa; vCb=aCb; vWa=aWa; vWb=aWb;
+  gl_Position=vec4(p.x/uRes.x*2.-1., 1.-p.y/uRes.y*2., 0., 1.);
+}`;
+  var FS_PIECE = `#version 300 es
+precision highp float;
+in vec2 vP; flat in vec4 vAB; flat in vec4 vM; flat in vec4 vCa; flat in vec4 vCb; flat in vec4 vWa; flat in vec4 vWb;
+layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
+void main(){
+  // field.ts's pieceAt, the same sums
+  vec2 a=vAB.xy, d=vAB.zw-a; float L=length(d); vec2 u=d/L, q=vP-a;
+  float t=dot(q,u), c=dot(q,vec2(-u.y,u.x)), rho2=c*c+${SOFT2.toFixed(3)}, r=sqrt(rho2), s=clamp(t/L,0.,1.);
+  float qf=mix(vM.x,vM.y,s)/mix(vM.z,vM.w,s), X2=${(CUT * CUT).toFixed(1)}*qf-rho2;
+  if(X2<=0.) discard;
+  float X=sqrt(X2), lo=max(-t,-X), hi=min(L-t,X);
+  if(hi<=lo) discard;
+  float al=vM.x+(vM.y-vM.x)*t/L, be=(vM.y-vM.x)/L, nu=vM.z+(vM.w-vM.z)*t/L, nup=(vM.w-vM.z)/L;
+  float v=al/r*(atan(hi/r)-atan(lo/r))+be*.5*log((rho2+hi*hi)/(rho2+lo*lo))-(nu*(hi-lo)+nup*.5*(hi*hi-lo*lo))/${(CUT * CUT).toFixed(1)};
+  if(v<=0.) discard;
+  vec4 col=mix(vCa,vCb,s); vec3 w=mix(vWa.xyz,vWb.xyz,s);
+  o0=vec4(v, v*col.rgb); o1=vec4(v*col.a, v*w.x, v*w.y, v*w.z);
 }`;
   var VS_FULL = `#version 300 es
 out vec2 vUv;
@@ -567,6 +753,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       get kind() {
         return S.lost ? "lost" : S.G ? "webgl2" : "canvas";
       },
+      get drawn() {
+        return S.G?.drawn ?? { pieces: 0, drops: 0 };
+      },
       draw(items, w, h, dpr0, p, night) {
         const G = S.G;
         const dpr = G ? dprFit(w, h, dpr0, G.most) : dpr0;
@@ -656,11 +845,13 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       return p;
     };
     const field = prog(VS_FIELD, FS_FIELD);
+    const piece = prog(VS_PIECE, FS_PIECE);
     const ink = prog(VS_FULL, FS_INK);
     const light = prog(VS_FIELD, FS_LIGHT);
     const U = {};
     for (const [k, p] of [
       ["f", field],
+      ["p", piece],
       ["l", light]
     ])
       U[`${k}Res`] = gl.getUniformLocation(p, "uRes");
@@ -684,6 +875,18 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, FL * 4, i * 16);
       gl.vertexAttribDivisor(1 + i, 1);
     }
+    const pvao = gl.createVertexArray();
+    gl.bindVertexArray(pvao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const pinst = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pinst);
+    for (let i = 0; i < PL / 4; i++) {
+      gl.enableVertexAttribArray(1 + i);
+      gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, PL * 4, i * 16);
+      gl.vertexAttribDivisor(1 + i, 1);
+    }
     gl.bindVertexArray(null);
     const fbo = gl.createFramebuffer();
     const tex = [gl.createTexture(), gl.createTexture()];
@@ -691,7 +894,25 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       ...gl.getParameter(gl.MAX_VIEWPORT_DIMS),
       gl.getParameter(gl.MAX_TEXTURE_SIZE)
     );
-    return { gl, field, ink, light, U, vao, inst, fbo, tex, fw: 0, fh: 0, most, buf: new Float32Array(FL * 256) };
+    return {
+      gl,
+      field,
+      piece,
+      ink,
+      light,
+      U,
+      vao,
+      inst,
+      pvao,
+      pinst,
+      fbo,
+      tex,
+      fw: 0,
+      fh: 0,
+      most,
+      buf: new Float32Array(FL * 256),
+      drawn: { pieces: 0, drops: 0 }
+    };
   }
   function fieldSize(G, w, h) {
     const need = [Math.max(1, Math.ceil(w * FS)), Math.max(1, Math.ceil(h * FS))];
@@ -727,13 +948,14 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return need;
   }
-  function upload(G, n, fill) {
-    if (G.buf.length < n * FL) G.buf = new Float32Array(n * FL * 2);
-    for (let i = 0; i < n; i++) fill(G.buf, i * FL);
+  function upload(G, n, fill, per = FL, into = G.inst) {
+    if (G.buf.length < n * per) G.buf = new Float32Array(n * per * 2);
+    for (let i = 0; i < n; i++) fill(G.buf, i * per);
     const { gl } = G;
-    gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
-    gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * FL), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, into);
+    gl.bufferData(gl.ARRAY_BUFFER, G.buf.subarray(0, n * per), gl.STREAM_DRAW);
   }
+  var carried = (d) => [d.rgb[0], d.rgb[1], d.rgb[2], d.weight, d.warmth, d.bright, d.halo];
   function boxOf(f, margin) {
     let x0 = Number.POSITIVE_INFINITY;
     let y0 = Number.POSITIVE_INFINITY;
@@ -751,6 +973,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function drawGl(G, items, w, h, W, H, p, night) {
     const { gl } = G;
     const [fw, fh] = fieldSize(G, w, h);
+    G.drawn = { pieces: 0, drops: 0 };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.enable(gl.SCISSOR_TEST);
@@ -818,10 +1041,61 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       );
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      const { pieces, lone } = strips(f.drops, carried);
+      G.drawn.pieces += pieces.length;
+      G.drawn.drops += lone.length;
+      if (pieces.length) {
+        gl.useProgram(G.piece);
+        gl.uniform2f(G.U["pRes"] ?? null, w, h);
+        upload(
+          G,
+          pieces.length,
+          (b, o) => {
+            const pc = pieces[o / PL];
+            const a = f.drops[pc.i];
+            const c = f.drops[pc.j];
+            b.set(
+              [
+                pc.ax,
+                pc.ay,
+                pc.bx,
+                pc.by,
+                pc.ma,
+                pc.mb,
+                pc.na,
+                pc.nb,
+                a.rgb[0] / 255,
+                a.rgb[1] / 255,
+                a.rgb[2] / 255,
+                a.weight,
+                c.rgb[0] / 255,
+                c.rgb[1] / 255,
+                c.rgb[2] / 255,
+                c.weight,
+                a.warmth,
+                a.bright,
+                a.halo,
+                0,
+                c.warmth,
+                c.bright,
+                c.halo,
+                0
+              ],
+              o
+            );
+          },
+          PL,
+          G.pinst
+        );
+        gl.bindVertexArray(G.pvao);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pieces.length);
+        gl.bindVertexArray(G.vao);
+      }
       gl.useProgram(G.field);
       gl.uniform2f(G.U["fRes"] ?? null, w, h);
-      upload(G, f.drops.length, (b, o) => {
-        const d = f.drops[o / FL];
+      upload(G, lone.length, (b, o) => {
+        const d = f.drops[lone[o / FL] ?? -1];
         if (d)
           b.set(
             [
@@ -841,8 +1115,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             o
           );
       });
-      gl.blendFunc(gl.ONE, gl.ONE);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, f.drops.length);
+      if (lone.length) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, lone.length);
       if (f.drawn.glow > 0) {
         gl.bindTexture(gl.TEXTURE_2D, G.tex[0]);
         gl.generateMipmap(gl.TEXTURE_2D);
@@ -929,6 +1202,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     if (!og) return;
     for (const it of items) {
       if ("light" in it) continue;
+      const ds = it.field.drops;
+      const { pieces, lone } = strips(ds, carried);
       const img = og.createImageData(nx, ny);
       const px = img.data;
       for (let gy = 0; gy < ny; gy++)
@@ -940,7 +1215,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           let gg = 0;
           let b = 0;
           let wt = 0;
-          for (const d of it.field.drops) {
+          for (const k of lone) {
+            const d = ds[k];
             const v = shareAt(d, x, y);
             if (!v) continue;
             F += v;
@@ -948,6 +1224,17 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             gg += v * d.rgb[1];
             b += v * d.rgb[2];
             wt += v * d.weight;
+          }
+          for (const pc of pieces) {
+            const { v, s } = pieceAt(pc, x, y);
+            if (!v) continue;
+            const a2 = ds[pc.i];
+            const c = ds[pc.j];
+            F += v;
+            r += v * (a2.rgb[0] + (c.rgb[0] - a2.rgb[0]) * s);
+            gg += v * (a2.rgb[1] + (c.rgb[1] - a2.rgb[1]) * s);
+            b += v * (a2.rgb[2] + (c.rgb[2] - a2.rgb[2]) * s);
+            wt += v * (a2.weight + (c.weight - a2.weight) * s);
           }
           const line = it.field.drawn.outline * (1 - Math.min(1, Math.max(0, (thickness(F) - 0.08) / 0.2)));
           const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 }) * Math.max(it.field.drawn.opacity, line);
@@ -1625,7 +1912,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       pixels: () => R.pixels(),
       pageSize: () => ({ w: cv.clientWidth, h: cv.clientHeight, dpr: pageDpr() }),
       kind: () => R.kind,
-      counts: () => counts
+      counts: () => ({ ...counts, pieces: R.drawn.pieces })
     });
     return s;
   }
@@ -1698,6 +1985,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         drops: each.reduce((a, v) => a + v.drops, 0),
         fields: each.reduce((a, v) => a + v.fields, 0),
         lights: each.reduce((a, v) => a + v.lights, 0),
+        pieces: each.reduce((a, v) => a + v.pieces, 0),
         kind: ds[0]?.kind() ?? ""
       };
       return { frame, scenes: each };
