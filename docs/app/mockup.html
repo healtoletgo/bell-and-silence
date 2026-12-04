@@ -53,7 +53,7 @@ button { font: inherit; color: inherit; }
 .nb { display: inline-block; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; margin-left: 6px; white-space: nowrap; vertical-align: 1px; line-height: 1.6; }
 
 /* ---------------- the whole app: map and sketches */
-.map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 22px; }
+.map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 22px; }
 .col { background: var(--surface); border-radius: 12px; padding: 12px; }
 .col h3 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
 .col .how { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.4; }
@@ -122,6 +122,25 @@ button { font: inherit; color: inherit; }
 .wf .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .wf .lock { background: var(--wf-fill); }
 .wf .watch { width: 92px; height: 112px; border-radius: 24px; padding: 14px 8px; }
+/* Home's one row of Time: today's piece of the line, Now marked */
+.wf .strip { display: flex; align-items: center; gap: 6px; padding: 5px 4px 7px; border-bottom: 1px solid var(--wf-line); }
+.wf .strip b { font-weight: 600; }
+.wf .strip > span { color: var(--wf); white-space: nowrap; font-size: 10px; }
+.wf .sx { position: relative; flex: 1; height: 12px; }
+.wf .sx::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; border-top: 2px solid var(--wf); }
+.wf .sm { position: absolute; top: 3px; height: 6px; min-width: 3px; background: var(--wf-ink); border-radius: 2px; }
+.wf .sn { position: absolute; top: -2px; bottom: -2px; border-left: 1.5px dashed var(--wf); }
+.wf .so, .wf .line .oc { position: absolute; border: 1px solid var(--wf); background: var(--wf-bg); border-radius: 2px; }
+.wf .so { top: 3px; height: 6px; }
+.wf .line .oc { left: -3px; width: 6px; }
+.wf .r.hit > span:first-child, .wf .r.hitp > span:last-child, .wf .ic.hit, .wf .btn.hit { outline: 1.5px solid var(--wf-ink); outline-offset: 1px; border-radius: 4px; }
+.wf .sheet.up { box-shadow: 0 -2px 0 var(--wf-line); }
+
+/* ---------------- after a session: the stepper */
+.acases { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.acases button { font-size: 15px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 15px; cursor: pointer; min-height: 40px; }
+.acases button[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.aframes { min-height: 470px; }
 
 /* ---------------- connecting: the picker and the player */
 .pick { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; margin: 16px 0 22px; align-items: start; }
@@ -198,23 +217,45 @@ table.kinds tbody th { font-weight: 500; width: 9rem; }
 @media (prefers-reduced-motion: reduce) {
   .wf .breath { animation: none; transform: scale(0.86); }
 }
-:root.solo header, :root.solo #app, :root.solo .pick, :root.solo #team, :root.solo #connect > .in > h2, :root.solo #connect > .in > p { display: none; }
+:root.soloa header, :root.soloa #app, :root.soloa #connect, :root.soloa #team { display: none; }
+:root.solo #after, :root.solo header, :root.solo #app, :root.solo .pick, :root.solo #team, :root.solo #connect > .in > h2, :root.solo #connect > .in > p { display: none; }
 </style>
 
 <header class="band top"><div class="in">
   <div class="mark"><svg viewBox="0 0 100 72" aria-hidden="true"><circle cx="50" cy="11" r="9.5" fill="var(--gold)"/><path d="M47 68C22 68 5 50 6 22c24 1 41 18 41 46z" fill="var(--muted)" opacity=".55"/><path d="M53 68c25 0 42-18 41-46-24 1-41 18-41 46z" fill="var(--muted)" opacity=".8"/></svg>BELL &amp; SILENCE</div>
   <h1>The whole app, mocked up</h1>
-  <p class="lead">A calm meditation timer: bells and silence, the sessions you sit, your devices, and Apple Health. Every page is sketched in pencil. Connecting devices is drawn in the app's own ink, case by case.</p>
-  <div class="jump"><a href="#app">Every page</a><a href="#connect">Connecting, every case</a><a href="#team">For the team</a></div>
+  <p class="lead">A calm meditation timer: bells and silence, the sessions you sit, your devices, and Apple Health. Proposed here: Home becomes the catalog, time gets its own page, and after a session you land back where you started, with its sheet up. Every page is sketched in pencil; connecting devices is drawn in the app's own ink.</p>
+  <div class="jump"><a href="#app">Every page</a><a href="#after">After a session</a><a href="#connect">Connecting, every case</a><a href="#team">For the team</a></div>
 </div></header>
 
 <section class="band" id="app"><div class="in">
   <h2>Every page, sketched</h2>
-  <p class="muted">Pick a page to see its sketch. A dashed box is drawn in full below.</p>
+  <p class="muted">Pick a page to see its sketch. A dashed box is drawn in full below. Home is now the catalog; time's line has a page of its own, Time.</p>
   <div class="map" id="map"></div>
   <div class="viewer">
     <div class="frames" id="frames" role="img"></div>
     <div class="about" id="about"></div>
+  </div>
+</div></section>
+
+<section class="band" id="after"><div class="in">
+  <h2>After a session</h2>
+  <p class="muted">Done takes you back to where you pressed Play, with that session's sheet up. Rate it, add a note, close it, or ignore it and play something else. Pick where you start. Steps the app can't do yet say <span class="nb">not built</span>.</p>
+  <div class="acases" id="acases" role="group" aria-label="Where you start"></div>
+  <div class="player">
+    <div><div class="frames aframes" id="aframes" role="img"></div></div>
+    <div>
+      <p class="ptitle" id="atitle"></p>
+      <div class="ends" id="aends" role="group" aria-label="How it ends"></div>
+      <div class="ctl">
+        <button type="button" id="aback" aria-label="Back a step">‹ Back</button>
+        <button type="button" id="anext" class="play" aria-label="Next step">Next ›</button>
+        <span class="of" id="aof"></span>
+      </div>
+      <p class="cap" id="acap" aria-live="polite"></p>
+      <ol class="steps" id="asteps"></ol>
+      <div id="anote"></div>
+    </div>
   </div>
 </div></section>
 
@@ -253,9 +294,49 @@ table.kinds tbody th { font-weight: 500; width: 9rem; }
   <h2>For the team</h2>
   <p class="muted">The reasoning, folded away. The ink language and the full walkthrough stay the references: <a href="https://claude.ai/artifact/FoxZBGm2ZaYpQFTosnWMhp">the ink guide</a>, <a href="https://claude.ai/artifact/ERjWiWEYaTJsjtG2M7VkKD">the connect walkthrough</a>.</p>
 
+  <details open><summary>The new Home and after a session: design note</summary><div><ul>
+    <li><b>Home is the catalog.</b> Shawn: “you can create things, look at things, run things. That's mostly what the home page should be.” Its head: the mark, Undo, day or night. Then one row of Time, then Continue, Practices and Bells, as the catalog is built today: a tap on a row opens its page; the press at its right runs it (Play, Strike); + on a section's title makes a new one. That is all of Home.</li>
+    <li><b>Time gets a page.</b> Time's line moves off Home, whole, onto a page called Time (name open, below). Its entry is Home's top row, drawn as today's piece of the line with Now and the last session (“Sit / 12m ›”), so Home keeps a sliver of time without being about it. Not a tab bar: two places don't need one.</li>
+    <li><b>What moves into Time:</b> the line and its session sheets; later, intentions (drawn outlined after Now); and Home's ⋯, whole: Export everything, Import, Devices, Sync (a browser) and Privacy. Devices is reached from Time › ⋯ (Apple Health inside Devices, as the connect design has it). Home keeps no ⋯.</li>
+    <li><b>After a session:</b> Done returns to where Play was pressed (built), and that page opens the just-kept session's sheet (not built). The sheet is the one session sheet Time already shows: when, how long, what played, rating, notes, and on the phone app the Apple Health minutes. It doesn't block the page: run something else and it closes as the new play starts; what you wrote is already kept. × closes it; the session is in Time either way. Cancel (under 30 s) keeps nothing and opens nothing, as today.</li>
+    <li><b>Resume moves into the sheet</b> (today it's a toast after an early Done): one place for “carry on”.</li>
+    <li><b>A practice's page is the editor.</b> Shawn names three places (Home, the practice's page, the editor); the app has one page per practice. We kept one and show the editor twice: opened from Home, and mid-edit with a part's sheet up.</li>
+  </ul></div></details>
+
+  <details><summary>Language check (for orin: needs review before anything is built)</summary><div><ul>
+    <li><b>Words:</b> <i>Time</i> names a page, reusing DESIGN.md's word (“Time: remembered and intended”, time's line, <code>TIME_OWN</code>) with its one meaning: what you sat and what you intend. <i>Home</i> keeps its word and changes its content (DESIGN.md's “Home is the line” is retired, not overloaded). Done, ×&nbsp;Close, Open&nbsp;›, Resume and Rating keep their meanings. No new word on screen.</li>
+    <li><b>Kinds:</b> page and sheet, unchanged. Time is one more page with ‹ Back. The session sheet stays one component, now shown over any page where Play was pressed. No record kind joins the score's kinds.</li>
+    <li><b>Kernel:</b> three rules DESIGN.md already has (leaving returns where Play was pressed; Close shows what is beneath; the catalog is one list whose parameter is what a tap does) plus one new one: <i>a kept session's sheet opens where you return</i>.</li>
+    <li><b>Second paths:</b> the session sheet now has two doors (after Done; a label on Time's line), one sheet and one meaning, so acceptable. Resume leaves the toast (one place). Home's ⋯ moves whole (no menu split across two pages). Open › hides where its practice is the page (it would do nothing).</li>
+    <li><b>Holes:</b> named, not filled. A watch session arriving later opens no sheet (it's in Time). A Done on the Lock Screen: the sheet waits on that page for the app's return. A group of sessions has no after-sheet. ‹ Back with the sheet up closes it with the page.</li>
+    <li><b>Reverses</b> DESIGN.md's “Leaving the player” (2026-12-01): “Home no longer selects the session just played and raises its page”. The new rule doesn't move you; the sheet comes to you.</li>
+  </ul></div></details>
+
+  <details><summary>Open decision: what to call the time page</summary><div>
+    <div class="scroll"><table class="kinds">
+      <thead><tr><th>Name</th><th>Against the registry</th><th>Against what the page holds</th></tr></thead>
+      <tbody>
+        <tr><th>Time (our pick)</th><td>Already the word: “Time: remembered and intended”, time's line, <code>TIME_OWN</code>. Reused, not invented.</td><td>Past sessions, intended practices, and devices keeping your time in step: all of it. Risk: in a timer, a “Time” press may read as setting the time. Drawing the entry as the line itself is the answer to test.</td></tr>
+        <tr><th>Sessions</th><td>A registry word (one play of a practice).</td><td>The past only: no intentions, and Devices fits poorly. Good if intentions stay “later” for long.</td></tr>
+        <tr><th>Journal</th><td>New word.</td><td>Says writing: fits notes, not intentions or devices.</td></tr>
+        <tr><th>History</th><td>New word.</td><td>Past only; intentions are the future.</td></tr>
+        <tr><th>Your practice</th><td>Rejected: <i>practice</i> already means a score with a duration, and <i>yours</i> means what you made.</td><td>A second job for two words.</td></tr>
+      </tbody>
+    </table></div>
+  </div></details>
+
+  <details><summary>Where this may be wrong</summary><div><ul>
+    <li><b>The calm sense of time may go.</b> Shawn's own words on 2026-12-01: “Time just is. You are here on the timeline, and that is the home page.” A strip of today on Home keeps a sliver; if the line was the app's calm, a catalog Home is just a list like every other app's.</li>
+    <li><b>An auto-opened sheet after every session may nag.</b> After a sit the quiet is the point, and a rating and a notes box put a form in front of it. Softer: the sheet comes up lowered (its head only: “Settling, 20m ×”), a tap raises it.</li>
+    <li><b>It undoes a three-day-old decision.</b> Shawn called being put on the completed session “awkward”. We read that as being moved to Home's line; if the awkward part was the sheet itself, this repeats it.</li>
+    <li><b>“Time” in a timer</b> may read as a setting. Try it on a newcomer before choosing.</li>
+    <li><b>Moving ⋯ whole</b> puts Privacy (Apple asks for an in-app link) and Export everything a press deeper, behind a page about sessions.</li>
+    <li><b>Three starting points or two?</b> Shawn's flow names a practice's page apart from the editor. Building a second, read-only page per practice would be a new page for one thing; if Shawn meant one, the editor case covers it.</li>
+  </ul></div></details>
+
   <details><summary>How to read a connect screen</summary><div><ul>
     <li><b>The light</b> at the top (at the left on a computer) is this device, named under it.</li>
-    <li><b>The list</b> has a row per device, with when it was last met: <b>Now</b> while it is here, otherwise a day or a time (“Yesterday”), as Home draws time. A device found nearby that isn't yours yet has <b>Connect</b> in its row. On the phone app only, Apple Health is a row, with Apple's icon (a placeholder here) and a plain status: <b>Saving sessions</b> or <b>Not allowed</b>.</li>
+    <li><b>The list</b> has a row per device, with when it was last met: <b>Now</b> while it is here, otherwise a day or a time (“Yesterday”), as Time draws it. A device found nearby that isn't yours yet has <b>Connect</b> in its row. On the phone app only, Apple Health is a row, with Apple's icon (a placeholder here) and a plain status: <b>Saving sessions</b> or <b>Not allowed</b>.</li>
     <li><b>Under the list, one press: Connect.</b> After it, one sentence says what to do on the other device. A question comes with two presses: the act, and Cancel. “Connected to ‹name›.” is said once, as the result of a Connect, and nowhere else.</li>
     <li><b>Failures</b> take the app's one form: “Could not connect: …” (and “Could not listen: …” for the microphone). Connect is always the way to try again.</li>
     <li><b>The ink only answers.</b> A row's light warms while its device is here; lights bloom when something arrives; two connected devices breathe as one. Moving light is something sent. Nothing has to be decoded.</li>
@@ -1850,7 +1931,7 @@ function drawNet(g, G, ink, n) {
 
 /**
  * Devices, as a plain list. This device's light, named under it, then one row per device: a small light, the name, and when it was
- * last met (Now while it is here; otherwise a day or a time, as Home draws time), or, for a device found nearby that is not yours yet
+ * last met (Now while it is here; otherwise a day or a time, as Time draws it), or, for a device found nearby that is not yours yet
  * (and Apple Health not yet allowed), its press: Connect. Apple Health's row says Saving sessions or Not allowed. The words carry the meaning; the ink only answers: a row's light warms while its device is here, blooms when
  * something arrives, and dries away when it is forgotten.
  * o: { open, fade (0..1: the list gives the screen to the light), centre (false: the light is drawn by the caller), b,
@@ -2061,8 +2142,8 @@ function feed(g, G, ink, t, clip, box, focus, rm, mac, phone) {
   const h = (rr * 1.25) / 2 * 0.86;
   return [P(-h, -h), P(h, -h), P(h, h), P(-h, h)];
 }
-// ---------------------------------------------------------------- Home: the sessions, as rows (not a circle: a different screen)
-/** rows: [{ name, len, from (the app that recorded it, when it came from Apple Health: a small note) }] ; menu: Home's ⋯ open, with its items */
+// ---------------------------------------------------------------- Time: the sessions, as rows (not a circle: a different screen)
+/** rows: [{ name, len, from (the app that recorded it, when it came from Apple Health: a small note) }] ; menu: Time's ⋯ open, with its items */
 function home(sc, G, ink, t, rows, o = {}) {
   sc.words.push((g) => {
     const { B, fs } = G, x = B.x + fs * 1.2, w = B.w - fs * 2.4;
@@ -2372,7 +2453,7 @@ const sheetBtn = (G, k) => [G.B.x + G.B.w / 2, G.B.y + G.B.h - G.fs * (k === 0 ?
 const HL = { press: 1500, sheet: 1900, choose: 3500, gone: 3800, out: 4600, back: 5600, home: 7600 };
 PATHS.push({
   key: 'health', n: 4, title: 'Apple Health', screens: 1,
-  intro: `Apple Health is a row in Devices on the phone app (an iPad app too), and nowhere else: a computer has no Apple Health and a browser cannot reach it. The row shows Apple's own icon (a placeholder here) with the name beside it; the icon is never a press and no ink or light touches it. Until it is allowed, the row has ${C_}, the same press as everywhere, which brings Apple's own sheet with our sentence inside it. Once allowed, a press on the row never offers Forget: Apple's settings own the sharing, so it says “${W.healthHow}” Then it goes both ways: each session played here is written to it, and mindful sessions other apps wrote come back and count in Home, totals and streaks like ours: the meditation is the person's, wherever it was recorded. Ours that come back are known by their identifiers and left out, so nothing is counted twice. (Its switch in Home's ⋯ goes: an in-app control over Health's data flow is against Apple's guidelines.)`,
+  intro: `Apple Health is a row in Devices on the phone app (an iPad app too), and nowhere else: a computer has no Apple Health and a browser cannot reach it. The row shows Apple's own icon (a placeholder here) with the name beside it; the icon is never a press and no ink or light touches it. Until it is allowed, the row has ${C_}, the same press as everywhere, which brings Apple's own sheet with our sentence inside it. Once allowed, a press on the row never offers Forget: Apple's settings own the sharing, so it says “${W.healthHow}” Then it goes both ways: each session played here is written to it, and mindful sessions other apps wrote come back and count in Time, totals and streaks like ours: the meditation is the person's, wherever it was recorded. Ours that come back are known by their identifiers and left out, so nothing is counted twice. (Its switch in Home's ⋯ goes: an in-app control over Health's data flow is against Apple's guidelines.)`,
   ends: {
     allowed: { label: 'Allowed', L: HL.home + 3600, steps: [
       [0, `Devices on the phone app: the row Apple Health, with ${C_}.`],
@@ -2380,7 +2461,7 @@ PATHS.push({
       [HL.choose, `Allow: the sheet goes, and the row says “${W.healthOn}”.`],
       [HL.out, 'The first exchange: each session already played goes to Apple Health, once; this device\'s light blooms (nothing is drawn on or round Apple\'s icon).'],
       [HL.back, 'And mindful sessions other apps wrote come back; the light blooms again. Our own, known by their identifiers, are left out.'],
-      [HL.home, 'In Home, those sessions are ordinary rows among ours, and count in totals and streaks; each has a small note of where it was recorded (“from Mindfulness”), and nothing else sets it apart.'],
+      [HL.home, 'In Time, those sessions are ordinary rows among ours, and count in totals and streaks; each has a small note of where it was recorded (“from Mindfulness”), and nothing else sets it apart.'],
     ] },
     denied: { label: 'Not allowed', L: HL.gone + 3800, steps: [
       [0, `Devices on the phone app: Apple Health, with ${C_}.`],
@@ -2394,7 +2475,7 @@ PATHS.push({
     if (ok && t >= HL.home) {
       const sc2 = scene(), k = ease((t - HL.home) / 400);
       home(sc2, G, ink, t, [ROWS[0], { ...THEIRS[0], a: k }, ROWS[1], { ...THEIRS[1], a: k }, ROWS[2]]);
-      show(g, G, ink, sc2, 'Home'); return;
+      show(g, G, ink, sc2, 'Time'); return;
     }
     const done = t >= HL.gone;
     const row = ok && done ? HEALTH({ lit: 1 }) : done ? HEALTH({ status: W.healthOff }) : HEALTH({ act: C_ });
@@ -2414,7 +2495,7 @@ PATHS.push({
 
 // ================================================================ the journeys: the paths, played by real people in real places
 // A journey is scenes in turn. A scene plays a path's own drawing over a stretch of its timeline (with its own devices),
-// or draws what the path does not (Home, the App Store, Apple's Camera). Steps the app cannot do today say so.
+// or draws what the path does not (Time, the App Store, Apple's Camera). Steps the app cannot do today say so.
 const JOURNEYS = [];
 const P_ = (key) => PATHS.find((p) => p.key === key);
 const play = (key, end, t0, d, o, say, nb) => ({ d, say, nb, draw: (g, w, h, t, ink, rm) => P_(key).draw(g, w, h, t0 + t, ink, rm, end, o) });
@@ -2547,7 +2628,7 @@ const joinedWeb = (appName) => (sc, G, O, t, ink, rm) => {
   ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 2600) / 1100, rm));
   foot(sc, G, ink, { pills: t > 2600 ? FOOT.map(p1) : [], hint: t > 2600 ? W.joined(appName) : W.waitFor(appName) });
 };
-/** Home, with its ⋯ open and one item pressed (at tp); then what that item brings up */
+/** Time, with its ⋯ open and one item pressed (at tp); then what that item brings up */
 const MENU_WEB = ['Export everything', 'Import', 'Devices', 'Sync', 'Privacy'], MENU_APP = ['Export everything', 'Import', 'Devices', 'Privacy'];
 function menuHome(sc, G, ink, t, rm, items, pick, rows) {
   const mo = ease((t - 600) / 200) * (1 - ease((t - 2200) / 200));
@@ -2666,14 +2747,14 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
 {
   const specs = [DESK_WEB, PHONE_WEB];
   const banner = (sc, G, O, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); appBanner(sc, G, ink); touch(sc, ink, ...bannerGet(G), G.U, t, 1600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); };
-  const exp = (sc, G, O, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Home'; };
-  const imp = (sc, G, O, t, ink, rm) => { menuHome(sc, G, ink, t + 600, rm, MENU_WEB, 1, t > 2600 ? ROWS.map((r, i) => ({ ...r, a: ease((t - 2600 - i * 250) / 300) })) : []); return 'Home'; };
+  const exp = (sc, G, O, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Time'; };
+  const imp = (sc, G, O, t, ink, rm) => { menuHome(sc, G, ink, t + 600, rm, MENU_WEB, 1, t > 2600 ? ROWS.map((r, i) => ({ ...r, a: ease((t - 2600 - i * 250) / 300) })) : []); return 'Time'; };
   SC['two-browsers'] = { steps: [
     S(2600, `The website on a computer and on a phone, and no app anywhere. Each says “${W.browser}”`, P2(specs, idle(), idle())),
     S(2800, 'Connect on the phone says to point its Camera at a code on the other device. A browser has no code to show.', P2(specs, idle(), webCam(300)), true),
     S(3000, 'Connect on the computer says to use the app on the phone. There is no app.', P2(specs, webListen(300), webCam()), true),
     S(3400, 'So one of them needs the app. On the phone, Apple’s banner offers it; then they connect as usual.', P2(specs, webListen(), banner), true),
-    S(4000, 'Or carry everything across once, by file: Home › ⋯ › Export everything on one, Import on the other.', P2(specs, imp, exp))],
+    S(4000, 'Or carry everything across once, by file: Time › ⋯ › Export everything on one, Import on the other.', P2(specs, imp, exp))],
     note: ['Two browsers can’t connect: nothing can reach a browser, and a browser can only reach an app.', 'What to do instead: get the app on one of them (then the Camera or sound connects them), or move everything once with Export everything and Import.'],
     links: [['get-app', 'Get the app on the phone'], ['sound', 'Connect by sound'], ['browser-out', 'Everything out of a browser']] };
 }
@@ -2688,8 +2769,8 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   const firstPhone = S(3000, 'The app’s first open: Devices, its own light, Apple Health as a row. None of the sessions yet.', P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [HEALTH({ act: C_ })] }); foot(sc, G, ink, { pills: FOOT.map(p1) }); }), T);
   const healthEnd = hc(1200, HL.out + 600, 'Then Apple Health, which only the app can reach: Connect on its row, Apple’s sheet, Allow.', NB_);
   SC['get-app'] = { steps: [offerPhone, storePhone, firstPhone,
-    S(4000, 'How they link today: on one phone, the app and Safari can’t connect (one is always asleep), so in Safari, Home › ⋯ › Export everything, shared to the app.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Home'; }), T),
-    S(3000, 'The app takes the file in: every session is in its Home.', P1(PHONE, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t)); return 'Home'; }), T),
+    S(4000, 'How they link today: on one phone, the app and Safari can’t connect (one is always asleep), so in Safari, Time › ⋯ › Export everything, shared to the app.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Time'; }), T),
+    S(3000, 'The app takes the file in: every session is in its Time.', P1(PHONE, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t)); return 'Time'; }), T),
     S(3000, 'They aren’t linked: Safari isn’t in the app’s list, and anything Safari records later stays there. From now on, the app.', P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [HEALTH({ act: C_ })] }); foot(sc, G, ink, { pills: FOOT.map(p1) }); }), T),
     healthEnd],
     note: ['Safari may clear a site’s storage after 7 days without a visit, so the browser’s sessions must survive until the app has them: export soon after installing.'],
@@ -2697,7 +2778,7 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   SC['get-app-planned'] = { steps: [offerPhone, storePhone,
     S(3200, 'Back in Safari, Apple’s banner now says Open (Apple can tell the app is installed; the page can’t). A press opens the app, and the banner’s app argument carries a one-time code.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); appBanner(sc, G, ink, 'Open'); touch(sc, ink, ...bannerGet(G), G.U, t, 1600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.browser }); }), NB_),
     S(3000, `The app opens holding the code, and asks once: “${W.asks('Phone browser')}” Connect.`, P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [HEALTH({ act: C_ })] }); const [x, y] = askLight(G); ask(sc, G, ink, x, y, W.asks('Phone browser'), [C_, W.cancel], rm ? 1 : ease(t / 300)); touch(sc, ink, ...askXY(G, x, y, W.asks('Phone browser'), [C_, W.cancel], 0), G.U, t, 1800); foot(sc, G, ink, {}); }), NB_),
-    S(3400, 'The sessions come over and the app’s Home fills. Open question: Safari is asleep once the app is open, so the link must carry the sessions itself (a file handed over with the code), not a live connection.', P1(PHONE, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t, 500)); return 'Home'; }), NB_),
+    S(3400, 'The sessions come over and the app’s Time fills. Open question: Safari is asleep once the app is open, so the link must carry the sessions itself (a file handed over with the code), not a live connection.', P1(PHONE, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t, 500)); return 'Time'; }), NB_),
     S(3000, `Linked: the app lists Safari as Phone browser, met ${W.now}, and says “${W.joined('Phone browser')}”`, P1(PHONE, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Phone browser', laid: 300, lit: 1, flash: fresh(t, 300, rm) }, HEALTH({ act: C_ })] }); ln(sc.under, bloomLight(G.cx, G.cy, G.r0, G.U * 0.14, (t - 300) / 1100, rm)); foot(sc, G, ink, { pills: FOOT.map(p1), hint: W.joined('Phone browser') }); }), NB_),
     healthEnd],
     note: ['Open: which handoff. The banner’s Open carrying a one-time code (drawn), or Export and Import only. On one phone it must carry the data, not open a connection.', 'Safari may clear its storage after 7 days without a visit: the handoff has to happen soon after installing.'],
@@ -2707,8 +2788,8 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   const storeMac = S(3000, 'Its download, then install. (The Mac installer is built; a public download page or Mac App Store listing isn’t yet.)', P1(scr('computer', 'app', ''), (sc, G, t, ink) => { storePage(sc, G, ink, t, 900); touch(sc, ink, G.B.x + G.B.w * 0.1 + G.B.w * 0.22 * 1.25 + G.fs * 2.3, G.B.y + G.top + G.fs + G.B.w * 0.22 * 0.85, G.U, t, 700); return ''; }), NB_);
   const firstMac = S(3000, 'The Mac app’s first open: Devices, its own light, an empty list. None of the sessions yet.', P1(DESK, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { pills: FOOT.map(p1) }); }), T);
   SC['get-app-mac'] = { steps: [offerMac, storeMac, firstMac,
-    S(3400, 'How they link today: in the browser, Home › ⋯ › Export everything saves one file.', P1(DESK_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); return 'Home'; }), T),
-    S(3600, 'In the Mac app, Home › ⋯ › Import that file: every session is here.', P1(DESK, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_APP, 1, t > 2600 ? rowsIn(t, 2600) : []); return 'Home'; }), T),
+    S(3400, 'How they link today: in the browser, Time › ⋯ › Export everything saves one file.', P1(DESK_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); return 'Time'; }), T),
+    S(3600, 'In the Mac app, Time › ⋯ › Import that file: every session is here.', P1(DESK, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_APP, 1, t > 2600 ? rowsIn(t, 2600) : []); return 'Time'; }), T),
     S(3000, 'They aren’t linked: anything the browser records later stays there. From now on, the app.', P1(DESK, (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, {}); foot(sc, G, ink, { pills: FOOT.map(p1) }); }), T)],
     note: ['Safari on a Mac has the same 7-day storage rule: the browser’s sessions must survive until the app has them.'],
     links: [['get-app-mac-planned', 'The planned link, on Mac']] };
@@ -2717,7 +2798,7 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
     S(3600, 'The Mac app’s first open: Connect shows its code. On a computer the code is also a link to itself (proposed here): a press on it opens this Mac’s browser at the code’s link.', P1(DESK, (sc, G, t, ink, rm) => { appCode(300)(sc, G, null, t, ink, rm); touch(sc, ink, G.cx, G.cy, G.U, t, 2600); }), NB_),
     S(3000, `The browser opens at that link, as the Camera opens a phone’s browser. Both are awake on one Mac, so it can reach the app, and asks once: “${W.asks('Computer app')}” Connect.`, P2(specs, appCode(), webAsk('Computer app')), NB_),
     S(4600, 'Everything in the browser comes over, and both say “Connected to …”. A real link: later sessions in the browser come over on a press.', P2(specs, joinedApp('Computer browser', true), joinedWeb('Computer app')), NB_),
-    S(3000, 'The Mac app’s Home has every session.', P1(DESK, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t)); return 'Home'; }), NB_)],
+    S(3000, 'The Mac app’s Time has every session.', P1(DESK, (sc, G, t, ink) => { home(sc, G, ink, t, rowsIn(t)); return 'Time'; }), NB_)],
     note: ['Open: the code as a link to itself (drawn) reuses the #join link the Camera already reads; the browser it opens is the Mac’s default, which may not be the one holding the sessions. Needs orin’s review: a new press.'],
     links: [['get-app-mac', 'Today, on Mac']] };
 }
@@ -2752,7 +2833,7 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
   SC.health = { steps: [s1('allowed'), s2('allowed'),
     c('allowed')(HL.choose - 300, HL.out, `Allow: the sheet goes, and the row says “${W.healthOn}”.`, true),
     c('allowed')(HL.out, HL.home, 'Every session goes to Apple Health once; mindful sessions other apps wrote come back.', true),
-    c('allowed')(HL.home, HL.home + 3600, 'In Home they’re ordinary rows that count in totals, with a small note of where they were recorded: “from Mindfulness”.', true)] };
+    c('allowed')(HL.home, HL.home + 3600, 'In Time they’re ordinary rows that count in totals, with a small note of where they were recorded: “from Mindfulness”.', true)] };
   SC['health-denied'] = { steps: [s1('denied'), s2('denied'),
     c('denied')(HL.choose - 300, HL.gone + 4000, `Don’t Allow: the row says “${W.healthOff}”, and one line says where that changes: “${W.healthNo}”`, true)] };
   const rowPress = (sc, G, t, ink, rm) => { devices(sc, G, t, ink, rm, { marks: [{ at: 0.86, name: 'Computer app', lit: 1 }, HEALTH({ lit: 1 })] }); const [, y] = markXY(G, 0.5); touch(sc, ink, (G.list.x0 + G.list.x1) / 2, y, G.U, t, 600); foot(sc, G, ink, { pills: FOOT.map(p1), hint: t > 900 ? W.healthHow : '' }); };
@@ -2762,15 +2843,15 @@ SC['camera-phone'] = { steps: camOk(PHONE_B), note: ['On one phone, the app and 
     S(3000, 'In Apple’s Settings, under Bell & Silence, they switch writing off. (Apple’s screen, not ours.)', P1(scr('phone', 'app', ''), (sc, G, t, ink) => { healthSettings(sc, G, ink, t, 1500); touch(sc, ink, ...setXY(G, 0), G.U, t, 1200); return ''; })),
     S(3200, `Back in the app, the row says “${W.healthOff}”, with where to change it. Apple never tells an app about reading, so only writing shows.`, P1(PHONE, after(false)), true),
     S(3000, `Switched back on in Settings: the row says “${W.healthOn}”, and sessions not yet written go once.`, P1(PHONE, after(true)), true)],
-    note: ['The app has no switch of its own: Apple’s settings own the sharing. Today’s switch in Home’s ⋯ goes.'] };
+    note: ['The app has no switch of its own: Apple’s settings own the sharing. Today’s switch in Home’s ⋯ goes (that ⋯ is Time’s now).'] };
 }
 // everything out of a browser
 SC['browser-out'] = { steps: [
   S(2800, `Devices says where everything is: “${W.browser}”`, P1(PHONE_WEB, (sc, G, t, ink, rm) => idle()(sc, G, null, t, ink, rm))),
   S(4600, 'The usual way out: connect it to any app. The first exchange gives the app everything.', P2([DESK, PHONE_WEB], joinedApp('Phone browser'), joinedWeb('Computer app'))),
-  S(3000, 'The app’s Home now has every session, and keeps in step from here.', P1(DESK, (sc, G, t, ink) => { home(sc, G, ink, t, ROWS.map((r, i) => ({ ...r, a: ease((t - 300 - i * 250) / 300) }))); return 'Home'; })),
-  S(4000, 'No app anywhere yet? Home › ⋯ › Export everything saves it all as one file.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Home'; })),
-  S(4000, 'On the other device, Home › ⋯ › Import, and it’s all there.', P1(DESK, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_APP, 1, t > 2600 ? ROWS.map((r, i) => ({ ...r, a: ease((t - 2600 - i * 250) / 300) })) : []); return 'Home'; }))],
+  S(3000, 'The app’s Time now has every session, and keeps in step from here.', P1(DESK, (sc, G, t, ink) => { home(sc, G, ink, t, ROWS.map((r, i) => ({ ...r, a: ease((t - 300 - i * 250) / 300) }))); return 'Time'; })),
+  S(4000, 'No app anywhere yet? Time › ⋯ › Export everything saves it all as one file.', P1(PHONE_WEB, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_WEB, 0, ROWS); shareSheet(sc, G, ink, t, 2300); return 'Time'; })),
+  S(4000, 'On the other device, Time › ⋯ › Import, and it’s all there.', P1(DESK, (sc, G, t, ink, rm) => { menuHome(sc, G, ink, t, rm, MENU_APP, 1, t > 2600 ? ROWS.map((r, i) => ({ ...r, a: ease((t - 2600 - i * 250) / 300) })) : []); return 'Time'; }))],
   links: [['camera', 'From a phone’s browser'], ['sound', 'From a computer’s browser']] };
 
 /** the cases, as a person would say them; each with its endings */
@@ -2899,78 +2980,105 @@ const WF = {
   field: (t) => D('field', null, t),
   seg: (a) => D('seg', a.map((s) => E('span', null, s))),
   slider: (label, v) => { const s = D('slider'); s.style.setProperty('--v', `${v}%`); return D(null, [D('txt', null, label), s]); },
-  line: (items, cls = '') => { const l = D(`line ${cls}`); for (const [k, top, v, h] of items) { const n = D(k, null, k === 'tk' || k === 'lb' ? v : null); n.style.top = `${top}%`; if (k === 'ss') n.style.height = `${h}%`; l.append(n); } return l; },
+  line: (items, cls = '') => { const l = D(`line ${cls}`); for (const [k, top, v, h] of items) { const n = D(k, null, k === 'tk' || k === 'lb' ? v : null); n.style.top = `${top}%`; if (k === 'ss' || k === 'oc') n.style.height = `${h}%`; l.append(n); } return l; },
   phone: (kids, cls = '') => D(`wf phone ${cls}`, kids),
   laptop: (kids) => D('lap', [D('wf laptop', kids)]),
   sheet: (kids) => D('sheet', kids),
 };
-const HOMEHD = () => WF.hd('BELL & SILENCE', ['↶', '☾', '⋯']);
+const HOMEHD = () => WF.hd('BELL & SILENCE', ['↶', '☾']);
+const TIMEHD = () => WF.hd('Time', ['↶', '⋯'], '‹');
+/** a mark on a sketch: the row's name (a tap), the press at its right, or an icon */
+const hit = (n, on = true) => { if (on) n.classList.add('hit'); return n; };
+const hitP = (n, on = true) => { if (on) n.classList.add('hitp'); return n; };
+const hitIc = (hd, glyph) => { for (const s of hd.querySelectorAll('.ic')) if (s.textContent === glyph) s.classList.add('hit'); return hd; };
+/** Home's one row of Time: today's piece of the line, Now marked, the last session said; a press opens Time */
+const STRIP = (after) => {
+  const ax = D('sx');
+  for (const [l, w] of after ? [[14, 6], [40, 3], [62, 7]] : [[14, 6], [40, 3]]) { const m = D('sm'); m.style.left = `${l}%`; m.style.width = `${w}%`; ax.append(m); }
+  const nw = D('sn'); nw.style.left = '72%'; ax.append(nw);
+  const oc = D('so'); oc.style.left = '86%'; oc.style.width = '5%'; ax.append(oc);
+  return D('strip', [E('b', null, 'Time'), ax, E('span', null, after ? 'Settling / 20m ›' : 'Sit / 12m ›')]);
+};
 const LINE = (short) => WF.line(short
   ? [['tk', 4, 'Tue Dec 1'], ['ss', 30, null, 16], ['lb', 30, 'Sit / 12m'], ['now', 70]]
-  : [['tk', 2, 'Mon Nov 30'], ['tk', 16, '6pm'], ['ss', 20, null, 7], ['lb', 20, 'Settling / 20m'], ['tk', 36, 'Tue Dec 1'], ['tk', 50, '7am'], ['ss', 53, null, 4], ['lb', 52, 'Sit / 12m'], ['now', 68], ['tk', 84, '6pm']]);
-const CATALOG = (more) => [WF.sec('Continue'), WF.r('Evening (draft)', '›'), WF.sec('Practices', '+'), WF.r('Settling', '▶'), WF.r('Kindness', '▶'), more ? WF.r('Returning', '▶') : null, WF.sec('Bells', '+'), WF.r('Earth', 'Strike'), more ? WF.r('Presence', 'Strike') : null];
+  : [['tk', 2, 'Mon Nov 30'], ['tk', 16, '6pm'], ['ss', 20, null, 7], ['lb', 20, 'Settling / 20m ★★★★'], ['tk', 36, 'Tue Dec 1'], ['tk', 50, '7am'], ['ss', 53, null, 4], ['lb', 52, 'Sit / 12m'], ['now', 68], ['oc', 84, null, 4], ['lb', 83, 'Sit, 7:30am (intended)']]);
+const CATALOG = (more, o = {}) => [WF.sec('Continue'), WF.r('Evening (draft)', '▶'), WF.sec('Practices', '+'), (o.tap ? hit : hitP)(WF.r('Settling', '▶'), !!(o.tap || o.play)), hitP(WF.r('Kindness', '▶'), !!o.other), more ? WF.r('Returning', '▶') : null, WF.sec('Bells', '+'), WF.r('Earth', 'Strike'), more ? WF.r('Presence', 'Strike') : null];
+/** the one session sheet: over Time, or over the page where Play was pressed */
+const SS = (o = {}) => {
+  const name = o.name ?? 'Settling';
+  return [WF.hd(name, ['⋯', '×']), WF.t(o.when ?? 'Today, 7:12am'), WF.big(o.fig ?? '20m'), o.how ? WF.t(o.how) : null,
+    WF.r('What played', 'Bell, Silence 19m, Bell'),
+    D('notes', [E('span', null, 'Rating'), E('span', null, o.rate ?? '☆ ☆ ☆ ☆ ☆')]), WF.box(o.note ?? 'Notes', 24),
+    o.health === false ? null : WF.r('Apple Health', `${o.min ?? 20} mindful minutes`),
+    o.resume ? WF.btn('Resume') : null, o.open === false ? null : WF.btn(`Open ${name} ›`)];
+};
+const EDHD = (name = 'Settling') => WF.hd(name, ['− 20m +', '⋯', '▶'], '‹');
+const SCORE = () => [D('score', [D(null, null, 'Bell'), D('grow', null, 'Silence, fills'), D(null, null, 'Bell')]), D('score', [D('grow', null, 'Breath: gentle')])];
 const PAGES = [
-  { id: 'home', col: 0, name: 'Home', sub: 'Time’s line: where you are',
-    what: 'Home is the line of time: the sessions you’ve sat, earlier above, Now marked, later below. Its head is the mark, Undo, day or night, and ⋯. One sheet sits under it (beside it on a computer), resting on the catalog.',
-    goes: ['catalog', 'session', 'menu', 'editor', 'player'],
-    phone: () => [HOMEHD(), LINE(), WF.sheet([WF.sec('Continue'), WF.r('Evening (draft)', '›'), WF.sec('Practices', '+'), WF.r('Settling', '▶')])],
-    laptop: () => [D('stripe', [WF.hd('B & S'), LINE(true)]), D('col2', [WF.hd('Practices and bells', ['↶', '☾', '⋯']), ...CATALOG(true)])] },
-  { id: 'catalog', col: 0, sub2: true, name: 'The catalog', sub: 'Home’s sheet, at rest',
-    what: 'What you were changing (Continue), then Practices and Bells, each with its sound at the right: Play a practice, Strike a bell. A tap on a row opens it in the editor; Back returns.',
-    goes: ['editor', 'player', 'bell'],
-    phone: () => [HOMEHD(), D('dim', [LINE(true)]), WF.sheet(CATALOG(true))] },
-  { id: 'session', col: 0, sub2: true, name: 'A session', sub: 'A label on the line, picked',
-    what: 'A session’s page: its practice, when (“Today, 11:38am”), how long as one figure, what played, a rating and notes, and Open. ⋯ holds Delete (with Undo) and Export definition. A group of sessions shows its own stretch of the line instead.',
-    goes: ['editor', 'home'],
-    phone: () => [HOMEHD(), D('dim', [WF.line([['ss', 20, null, 30], ['lb', 20, 'Settling / 20m'], ['now', 80]])]), WF.sheet([WF.hd('Settling', ['⋯', '×']), WF.t('Today, 11:38am'), WF.big('20m'), WF.sec('What played'), WF.r('Bell', 'Earth'), WF.r('Silence', '19m'), WF.r('Bell', 'Earth'), D('notes', [E('span', null, 'Rating'), E('span', null, '○ ○ ○ ○ ○')]), WF.box('Notes', 26), WF.btn('Open Settling ›')])] },
-  { id: 'menu', col: 0, sub2: true, name: 'Home’s ⋯', sub: 'Files, devices, privacy',
-    what: 'Export everything (one file), Import (merged in), Devices, Sync (a browser, once it knows an app) and Privacy (the site’s page). Apple Health is a switch here today, on the phone app only; the connect design moves it into Devices.',
+  { id: 'home', col: 0, name: 'Home', sub: 'The catalog: look, run, make',
+    what: 'Home is the catalog. Its head: the mark, Undo, day or night. Then one row of Time (today’s piece of the line, Now marked, the last session said), then Continue, Practices and Bells. A tap on a row opens its page; the press at its right runs it: Play a practice, Strike a bell. + on a section’s title makes a new one. No ⋯: what it held moved to Time.',
+    goes: ['time', 'editor', 'bell', 'player'],
+    phone: () => [HOMEHD(), STRIP(), ...CATALOG(true)],
+    laptop: () => [D('col2', [WF.hd('BELL & SILENCE', ['↶', '☾']), STRIP(), WF.sec('Continue'), WF.r('Evening (draft)', '▶'), WF.sec('Practices', '+'), WF.r('Settling', '▶'), WF.r('Kindness', '▶'), WF.r('Returning', '▶')]), D('col2', [D('grow'), WF.sec('Bells', '+'), WF.r('Earth', 'Strike'), WF.r('Presence', 'Strike'), WF.r('Moonwater', 'Strike')])] },
+  { id: 'bell', col: 0, sub2: true, name: 'A bell', sub: 'Its tone, pictures, a related bell',
+    what: 'A bell’s page: what it is in a line, Strike, its characteristics in a bell maker’s words, pictures of the sound, and Make a related bell.',
+    goes: ['home', 'editor'],
+    phone: () => [WF.hd('Earth', ['Strike', '⋯'], '‹'), WF.t('Low and warm; rings about 40 s'), WF.slider('Pitch', 30), WF.slider('Ring', 70), WF.slider('Brightness', 45), WF.slider('Shimmer', 25), D('pics', [WF.box('First 40 ms', 40), WF.box('Whole sound', 40), WF.box('How it fades', 40), WF.box('Spectrum', 40)]), WF.btn('Make a related bell')] },
+  { id: 'time', col: 1, name: 'Time', sub: 'Sessions, intentions, devices',
+    what: 'Time’s line, moved whole from Home: the sessions you’ve sat, earlier above, Now marked, later below; an intended practice drawn outlined after Now (intentions are later). Its head: ‹ Back to Home, Undo, ⋯. A label opens its session’s sheet. Name still open: see For the team.',
+    goes: ['session', 'menu', 'devices', 'home'],
+    phone: () => [TIMEHD(), LINE()],
+    laptop: () => [D('stripe', [WF.hd('‹ Time'), LINE(true)]), D('col2', SS({ fig: '12m', name: 'Sit', when: 'Tue Dec 1, 7:02am', min: 12 }))] },
+  { id: 'session', col: 1, sub2: true, name: 'A session', sub: 'One sheet, over Time or where you played',
+    what: 'One sheet wherever it shows: the practice’s name; when (Today, 7:12am); how long as one figure (“8m of 20m, stopped” when it didn’t end as asked); what played; rating and notes, kept as you go; on the phone app, Apple Health’s minutes (not built); Resume while it can carry on (moved from the toast; not built); Open › unless you’re on its page. ⋯: Export definition, Delete (with Undo). × closes it.',
+    goes: ['editor', 'time', 'after'],
+    phone: () => [TIMEHD(), D('dim', [WF.line([['ss', 20, null, 30], ['lb', 20, 'Settling / 20m'], ['now', 80]])]), WF.sheet(SS({ rate: '★ ★ ★ ★ ☆', note: 'Settled quickly.' }))] },
+  { id: 'menu', col: 1, sub2: true, name: 'Time’s ⋯', sub: 'Home’s old menu, moved whole',
+    what: 'Export everything (one file), Import (merged in), Devices, Sync (a browser, once it knows an app) and Privacy (the site’s page). Moved whole from Home, which keeps no ⋯. Apple Health’s switch goes: it is a row in Devices.',
     goes: ['devices', 'privacy', 'browser-out'],
-    phone: () => [HOMEHD(), D('dim grow', [LINE()]), D('menu', [['Export everything', 'one file'], ['Import', 'merged in'], ['Apple Health', 'phone app; moving to Devices'], ['Devices'], ['Sync', 'a browser'], ['Privacy']].map(([a, b]) => D(null, [E('span', null, a), b ? E('small', null, b) : null])))] },
-  { id: 'devices', col: 0, sub2: true, ink: true, name: 'Devices', sub: 'Drawn in full under Connecting',
-    what: 'A plain list: this device’s light, then a row per device with when it was last met (Now while it is here), Apple Health’s row on the phone app, and one Connect under it. Every case is drawn in the app’s ink in the next section.',
+    phone: () => [TIMEHD(), D('dim grow', [LINE()]), D('menu', [['Export everything', 'one file'], ['Import', 'merged in'], ['Devices', 'and Apple Health'], ['Sync', 'a browser'], ['Privacy']].map(([a, b]) => D(null, [E('span', null, a), b ? E('small', null, b) : null])))] },
+  { id: 'devices', col: 1, sub2: true, ink: true, name: 'Devices', sub: 'Time › ⋯ › Devices; drawn in full below',
+    what: 'Reached from Time’s ⋯. A plain list: this device’s light, then a row per device with when it was last met (Now while it is here), Apple Health’s row on the phone app, and one Connect under it. Every case is drawn in the app’s ink under Connecting.',
     goes: ['nearby', 'camera', 'sound', 'health'],
-    phone: () => [HOMEHD(), D('dim', [LINE(true)]), WF.sheet([WF.hd('Devices', ['×']), D('box', [E('span', null, '◯')], null), WF.t('Phone app'), WF.r('Computer app', 'Now'), WF.r('Computer browser', 'Yesterday'), WF.r('[icon] Apple Health', 'Saving sessions'), WF.btn('Connect')])] },
-  { id: 'editor', col: 1, name: 'The practice editor', sub: 'The score of a practice',
-    what: 'A practice as its score: bells, silences, words, breaths and hearts in order. The head has Back, the name, the length as one stepper, ⋯ and Play. A tap on a part opens its sheet; drag to move or to the bin; + adds.',
+    phone: () => [TIMEHD(), D('dim', [LINE(true)]), WF.sheet([WF.hd('Devices', ['×']), D('box', [E('span', null, '◯')], null), WF.t('Phone app'), WF.r('Computer app', 'Now'), WF.r('Computer browser', 'Yesterday'), WF.r('[icon] Apple Health', 'Saving sessions'), WF.btn('Connect')])] },
+  { id: 'editor', col: 2, name: 'The practice editor', sub: 'A practice’s page: its score',
+    what: 'A practice’s page is its score: bells, silences, words, breaths and hearts in order. The head has Back, the name, the length as one stepper, ⋯ and Play. A tap on a part opens its sheet; drag to move or to the bin; + adds.',
     goes: ['add', 'props', 'bell', 'player', 'home'],
-    phone: () => [WF.hd('Settling', ['− 10m +', '⋯', '▶'], '‹'), D('score', [D(null, null, 'Bell'), D('grow', null, 'Silence, fills'), D(null, null, 'Bell')]), D('score', [D('grow', null, 'Words: a passage, each minute')]), D('score', [D('grow', null, 'Breath: gentle')]), WF.t('Tap a part for its sheet. Drag to move.'), D('grow'), D('fab', null, '+')],
+    phone: () => [EDHD(), ...SCORE(), D('score', [D('grow', null, 'Words: a passage, each minute')]), WF.t('Tap a part for its sheet. Drag to move.'), D('grow'), D('fab', null, '+')],
     laptop: () => [D('col2', [WF.hd('Settling', ['− 10m +', '⋯', '▶ Play'], '‹ Back'), D('score', [D(null, null, 'Bell'), D('grow', null, 'Silence, fills'), D(null, null, 'Bell')]), D('score', [D('grow', null, 'Words: a passage')]), D('grow'), D('fab', null, '+')]), D('stripe', [WF.hd('Bell'), WF.sec('Based on'), WF.r('Earth'), WF.sec('Name'), WF.field('Bell'), WF.slider('Force', 60)])] },
-  { id: 'add', col: 1, sub2: true, name: 'Add to the score', sub: 'The + drawer',
+  { id: 'add', col: 2, sub2: true, name: 'Add to the score', sub: 'The + drawer',
     what: 'Everything that can go in a score, by kind, with a search. A tap adds it after the selection; a drag places it. Each section has its own + for a new one (a bell from a file, your own text, images, sound).',
     goes: ['editor'],
     phone: () => [WF.hd('Settling', ['⋯', '▶'], '‹'), D('dim', [D('score', [D(null, null, 'Bell'), D('grow', null, 'Silence'), D(null, null, 'Bell')])]), WF.sheet([WF.field('Find by name or notes'), WF.sec('Bells', '+'), WF.r('Earth'), WF.r('Moonwater'), WF.sec('Silences', '+'), WF.r('One minute'), WF.r('Fill'), WF.sec('Words', '+'), WF.r('Micropractice'), WF.r('Buddhist passage'), WF.sec('Breaths', '+'), WF.r('Box breathing'), WF.sec('Hearts, images, sounds', '+')])] },
-  { id: 'props', col: 1, sub2: true, name: 'A part’s sheet', sub: 'What it is, and its settings',
+  { id: 'props', col: 2, sub2: true, name: 'A part’s sheet', sub: 'What it is, and its settings',
     what: 'Based on, Name, then the kind’s own properties, one control each (a silence’s length is exactly a time, or between two). ⋯ holds Duplicate, Export definition, Export sound and Delete.',
     goes: ['editor', 'bell'],
     phone: () => [WF.hd('Settling', ['⋯', '▶'], '‹'), D('score', [D(null, null, 'Bell'), D('grow', null, '[Silence]'), D(null, null, 'Bell')]), WF.sheet([WF.hd('Silence', ['⋯', '×']), WF.sec('Based on'), WF.r('One minute', 'built-in'), WF.sec('Name'), WF.field('Silence'), WF.sec('Length'), WF.seg(['Exactly', 'Between']), WF.field('1m'), WF.t('⋯ Duplicate, Export definition, Delete')])] },
-  { id: 'bell', col: 1, sub2: true, name: 'A bell', sub: 'Its tone, pictures, a related bell',
-    what: 'A bell’s page: what it is in a line, Strike, its characteristics in a bell maker’s words, pictures of the sound, and Make a related bell.',
-    goes: ['editor', 'catalog'],
-    phone: () => [WF.hd('Earth', ['Strike', '⋯'], '‹'), WF.t('Low and warm; rings about 40 s'), WF.slider('Pitch', 30), WF.slider('Ring', 70), WF.slider('Brightness', 45), WF.slider('Shimmer', 25), D('pics', [WF.box('First 40 ms', 40), WF.box('Whole sound', 40), WF.box('How it fades', 40), WF.box('Spectrum', 40)]), WF.btn('Make a related bell')] },
-  { id: 'player', col: 2, name: 'The player', sub: 'A practice, playing',
-    what: 'The practice plays over its scene: the ring of its time, the words of the minute (a passage or a small invitation), a breath to follow, Pause. Top left, Cancel until 30 s have played (nothing kept), then Done (kept, written to Apple Health, offered as Resume).',
-    goes: ['home', 'editor', 'lock'],
+  { id: 'player', col: 3, name: 'The player', sub: 'A practice, playing',
+    what: 'The practice plays over its scene: the ring of its time, the words of the minute, a breath to follow, Pause. Top left, Cancel until 30 s have played (nothing kept), then Done (kept, written to Apple Health). Done returns where Play was pressed, with the session’s sheet up.',
+    goes: ['after', 'home', 'editor', 'lock'],
     phone: () => [WF.hd('Settling', [], 'Cancel'), D('ring', [D('breath')]), WF.t('“Make of yourself an island that no flood can overwhelm.” Dhammapada 25'), WF.big('12:40'), WF.btn('Pause'), WF.t('Volumes')],
     laptop: () => [D('col2', [WF.hd('Settling', [], 'Done'), WF.box('The scene: an image, or Darkness', 120), WF.t('“Make of yourself an island…”'), D('notes', [WF.btn('Pause'), E('span', null, '12:40')])]), D('stripe', [D('ring', [D('breath')])])] },
-  { id: 'lock', col: 2, sub2: true, name: 'Lock Screen and Watch', sub: 'The phone app only',
+  { id: 'after', col: 3, sub2: true, ink: true, flow: 'home', name: 'After a session', sub: 'Back where you were, its sheet up; stepped through below' },
+  { id: 'lock', col: 3, sub2: true, name: 'Lock Screen and Watch', sub: 'The phone app only',
     what: 'While a practice plays on the phone, a Live Activity on the Lock Screen shows its time with Pause and Resume; the Apple Watch app follows it.',
     goes: ['player'],
     phone: () => [WF.t('9:41'), WF.big('Tuesday'), D('grow'), WF.box('Settling, 12:40 left. Pause', 54, 'lock'), D('grow')],
     watch: () => [WF.t('Settling'), WF.big('12:40'), WF.btn('Pause')] },
-  { id: 'privacy', col: 3, name: 'Privacy', sub: 'The site’s page',
-    what: 'What the app keeps and where, on the website (opened outside the app). It says “no microphone” today, which changes if a browser’s Listen is built.',
+  { id: 'privacy', col: 4, name: 'Privacy', sub: 'The site’s page',
+    what: 'What the app keeps and where, on the website (opened outside the app, from Time’s ⋯). It says “no microphone” today, which changes if a browser’s Listen is built.',
     goes: ['menu'],
     phone: () => [WF.hd('Privacy'), WF.t('What Bell & Silence keeps, and where.'), WF.box('', 10), WF.box('', 10), WF.box('', 10), WF.t('No account. No microphone.'), WF.box('', 10), D('grow'), WF.field('bell.healtoletgo.com')] },
-  { id: 'store', col: 3, ink: true, name: 'App Store banner', sub: 'Drawn under Connecting', go: 'get-app' },
-  { id: 'apple', col: 3, ink: true, name: 'Apple Health’s settings', sub: 'Drawn under Connecting', go: 'health-change' },
+  { id: 'store', col: 4, ink: true, name: 'App Store banner', sub: 'Drawn under Connecting', go: 'get-app' },
+  { id: 'apple', col: 4, ink: true, name: 'Apple Health’s settings', sub: 'Drawn under Connecting', go: 'health-change' },
 ];
-const COLS = [['Home and its sheet', 'A tap on a practice, or Open ›, goes to the editor.'], ['Editing', 'Back returns where you were.'], ['Playing', 'Play from a row, the editor or a session. Leaving returns where Play was pressed.'], ['Outside the app', null]];
+const COLS = [['Home: the catalog', 'A tap on a row opens its page; the press at its right runs it.'], ['Time', 'Home’s Time row opens it; ‹ Back returns Home.'], ['Editing', 'Back returns where you were.'], ['Playing', 'Done returns where Play was pressed, with the session’s sheet up.'], ['Outside the app', null]];
 const pgOf = (id) => PAGES.find((p) => p.id === id);
 let seeing = 'home';
 function see(id, scroll) {
   const P = pgOf(id); if (!P) return;
   if (P.go) { choose(P.go); $('player').scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth', block: 'start' }); return; }
+  if (P.flow) { aChoose(P.flow); $('after').scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth', block: 'start' }); return; }
   seeing = id;
   const fr = $('frames'); fr.replaceChildren();
   fr.append(WF.phone(P.phone()));
@@ -2981,12 +3089,12 @@ function see(id, scroll) {
   const goes = D('goes', [E('span', 'muted small', 'Goes to:')]);
   for (const g of P.goes || []) {
     const to = pgOf(g), sc = SC[g];
-    const b = E('button', `chip${sc ? ' go' : ''}`, to ? to.name : `${famOf(g).say} ›`); b.type = 'button';
+    const b = E('button', `chip${sc || to?.flow ? ' go' : ''}`, to ? to.name : `${famOf(g).say} ›`); b.type = 'button';
     b.onclick = () => { if (to) see(g, true); else { choose(g); $('player').scrollIntoView({ behavior: page.reduced ? 'auto' : 'smooth', block: 'start' }); } };
     goes.append(b);
   }
   ab.append(goes);
-  const list = PAGES.filter((p) => !p.go), k = list.indexOf(P);
+  const list = PAGES.filter((p) => !p.go && !p.flow), k = list.indexOf(P);
   const prev = E('button', 'chip', '‹ Previous page'), next = E('button', 'chip', 'Next page ›');
   prev.type = next.type = 'button'; prev.disabled = k === 0; next.disabled = k === list.length - 1;
   prev.onclick = () => see(list[k - 1].id); next.onclick = () => see(list[k + 1].id);
@@ -3003,6 +3111,84 @@ COLS.forEach(([title, how], c) => {
   }
   if (how) col.append(E('p', 'how', how));
   $('map').append(col);
+});
+
+// ================================================================ after a session: three starting points, stepped (greyscale sketches)
+const PLAYING = (name, word, time, btn = 'Pause') => [WF.hd(name, [], word), D('ring', [D('breath')]), WF.big(time), WF.btn(btn)];
+// a hit on the player's word (Done): the head's left icon
+const PLAY_DONE = (name, time, btn) => { const k = PLAYING(name, 'Done', time, btn); k[0].querySelector('.ic').classList.add('hit'); return k; };
+const HOME_UP = (o = {}) => [HOMEHD(), STRIP(!!o.after), WF.sec('Practices', '+'), WF.r('Settling', '▶'), hitP(WF.r('Kindness', '▶'), !!o.other), WF.sheet(SS(o.ss))];
+const EDIT_EVENING = (o = {}) => [hitIc(EDHD('Evening •'), o.play ? '▶' : null), D('score', [D(null, null, 'Bell'), D('grow', null, o.sel === false ? 'Silence, 15m' : '[Silence, 15m]'), D(null, null, 'Bell')]), D('score', [D('grow', null, 'Breath: gentle')]),
+  o.sheet === false ? D('grow') : WF.sheet([WF.hd('Silence', ['⋯', '×']), WF.sec('Based on'), WF.r('One minute', 'built-in'), WF.sec('Length'), WF.seg(['Exactly', 'Between']), WF.field('15m')])];
+const S_ = (say, nb, phone) => ({ say, nb, phone });
+const T_ = 'today', N_ = true;
+const AF = [
+  { id: 'home', say: 'Play from Home', ends: [['home', 'Done at the end'], ['home-early', 'Done before the end'], ['home-ignore', 'Ignore it, play another'], ['home-cancel', 'Cancel before 30 s']] },
+  { id: 'page', say: 'Open a practice, play from its page', ends: [['page', 'Done at the end']] },
+  { id: 'editor', say: 'Play while editing', ends: [['editor', 'Done at the end']] },
+];
+const H1 = S_('On Home, press ▶ at the right of Settling.', T_, () => [HOMEHD(), STRIP(), ...CATALOG(true, { play: true })]);
+const H2 = S_('Settling plays. Top left says Cancel until 30 s have played.', T_, () => PLAYING('Settling', 'Cancel', '19:40'));
+const H3 = S_('It plays to its end; top left says Done. Press it.', T_, () => PLAY_DONE('Settling', '0:00', 'Again'));
+const H4 = S_('Back on Home, as you left it, with Settling’s session sheet up: when, how long, what played, and Apple Health’s minutes.', N_, () => HOME_UP());
+const H5 = S_('Rate it and add a note, or don’t. Both are kept as you go; there is no Save.', N_, () => HOME_UP({ ss: { rate: '★ ★ ★ ★ ☆', note: 'Settled quickly; the last bell felt far away.' } }));
+const H6 = S_('× closes it. Home is the catalog again; its Time row says Settling, and the session is in Time.', N_, () => [HOMEHD(), STRIP(true), ...CATALOG(true)]);
+const AS = {
+  home: { steps: [H1, H2, H3, H4, H5, H6],
+    note: ['Today Done returns to Home and nothing opens: the session is on time’s line, a tap away. Rating and notes are built, on a session’s sheet; opening that sheet on return is what is new.'] },
+  'home-early': { steps: [H1, H2,
+    S_('After 8 minutes you press Done (it is kept: over 30 s played).', T_, () => PLAY_DONE('Settling', '11:52', 'Pause')),
+    S_('Home, with the sheet: “8m of 20m, stopped”, and Resume. Today Resume is in a toast; it moves here, one place for carrying on.', N_, () => HOME_UP({ ss: { fig: '8m', how: '8m of 20m, stopped', min: 8, resume: true, open: false } })),
+    S_('Resume plays on from where it stopped. Done again brings the sheet back, longer.', T_, () => PLAYING('Settling', 'Done', '11:52')),
+  ], note: ['A resumed session is the same session: it shows Done from the start (built). Open › gives way to Resume here to keep the sheet short.'] },
+  'home-ignore': { steps: [H1, H2, H3, H4,
+    S_('Ignore it: the sheet doesn’t block Home. Press ▶ on Kindness, above it.', N_, () => HOME_UP({ other: true })),
+    S_('Settling’s sheet closes as Kindness starts. Anything you wrote was kept already.', N_, () => PLAYING('Kindness', 'Cancel', '9:50')),
+    S_('After Kindness, its own sheet is up. Settling’s is in Time, like every session.', N_, () => HOME_UP({ after: true, ss: { name: 'Kindness', fig: '10m', when: 'Today, 7:35am', min: 10 } })),
+  ], note: ['One sheet at a time: a new play closes the open one. Nothing is lost by ignoring it; it never asks again.'] },
+  'home-cancel': { steps: [H1, H2,
+    S_('Within 30 s you press Cancel.', T_, () => { const k = PLAYING('Settling', 'Cancel', '19:48'); k[0].querySelector('.ic').classList.add('hit'); return k; }),
+    S_('Back on Home. Nothing was kept, so no sheet, and nothing in Time or Apple Health.', T_, () => [HOMEHD(), STRIP(), ...CATALOG(true)]),
+  ], note: ['As built: Cancel keeps nothing and says nothing.'] },
+  page: { steps: [
+    S_('On Home, tap Settling’s name (not its ▶): its page opens. A practice’s page is its score, the editor.', T_, () => [HOMEHD(), STRIP(), ...CATALOG(true, { tap: true })]),
+    S_('On Settling’s page, press ▶ in its head.', T_, () => [hitIc(EDHD(), '▶'), ...SCORE(), D('grow'), D('fab', null, '+')]),
+    S_('It plays to its end. Done.', T_, () => PLAY_DONE('Settling', '0:00', 'Again')),
+    S_('Back on Settling’s page, with the session sheet up over the score. No Open › here: you’re on it.', N_, () => [EDHD(), ...SCORE(), WF.sheet(SS({ open: false }))]),
+    S_('× closes it: the score as you left it. ‹ Back goes to Home (playing added no step).', N_, () => [EDHD(), ...SCORE(), D('grow'), D('fab', null, '+')]),
+  ], note: ['Today the return is built (Back never skips past the practice); the sheet on return is not.'] },
+  editor: { steps: [
+    S_('Editing Evening (a draft), a silence’s sheet open: you made it 15m.', T_, () => EDIT_EVENING()),
+    S_('Press ▶ in the head: the whole practice plays, as it is now.', T_, () => EDIT_EVENING({ play: true })),
+    S_('It plays to its end. Done.', T_, () => PLAY_DONE('Evening', '0:00', 'Again')),
+    S_('Back in the editor, the session sheet is up over the silence’s sheet.', N_, () => [EDHD('Evening •'), D('score', [D(null, null, 'Bell'), D('grow', null, '[Silence, 15m]'), D(null, null, 'Bell')]), WF.sheet(SS({ name: 'Evening', open: false, when: 'Today, 9:40pm' }))]),
+    S_('× closes it, and what was beneath shows: the silence’s sheet, still selected. Close does that everywhere.', N_, () => EDIT_EVENING()),
+  ], note: ['On a computer the session sheet sits at the right, where a part’s sheet does, and takes its place until closed.'] },
+};
+const afOf = (id) => AF.find((F) => F.ends.some((e) => e[0] === id));
+const as = { id: 'home', i: 0 };
+function aSync() {
+  const F = afOf(as.id), st = AS[as.id].steps, cur = st[as.i];
+  document.querySelectorAll('#acases button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === F.id)));
+  $('atitle').textContent = F.say;
+  const ends = $('aends'); ends.replaceChildren(); ends.hidden = F.ends.length < 2;
+  if (F.ends.length > 1) for (const [id, label] of F.ends) { const b = E('button', null, label); b.type = 'button'; b.setAttribute('aria-pressed', String(id === as.id)); b.onclick = () => aChoose(id); ends.append(b); }
+  const fr = $('aframes'); fr.replaceChildren(WF.phone(cur.phone())); fr.setAttribute('aria-label', `Step ${as.i + 1}: ${cur.say}`);
+  $('acap').replaceChildren(...[document.createTextNode(cur.say), tagOf(cur)].filter(Boolean));
+  $('aof').textContent = `Step ${as.i + 1} of ${st.length}`;
+  $('aback').disabled = as.i === 0; $('anext').disabled = as.i === st.length - 1;
+  const ol = $('asteps'); ol.replaceChildren();
+  st.forEach((s, i) => { const b = E('button', null, null, [E('span', 'k', String(i + 1)), E('span', null, null, [document.createTextNode(s.say), tagOf(s)])]); b.type = 'button'; if (i === as.i) b.setAttribute('aria-current', 'step'); b.onclick = () => aStep(i); ol.append(E('li', null, null, [b])); });
+  $('anote').replaceChildren(...(AS[as.id].note ? [D('note', AS[as.id].note.map((s) => E('p', null, s)))] : []));
+}
+function aChoose(id) { if (!AS[id]) return; as.id = id; as.i = 0; aSync(); }
+function aStep(i) { as.i = Math.max(0, Math.min(AS[as.id].steps.length - 1, i)); aSync(); }
+$('aback').onclick = () => aStep(as.i - 1);
+$('anext').onclick = () => aStep(as.i + 1);
+for (const F of AF) { const b = E('button', null, F.say); b.type = 'button'; b.dataset.id = F.id; b.onclick = () => aChoose(F.ends[0][0]); $('acases').append(b); }
+$('after').addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea')) return;
+  if (e.key === 'ArrowRight') { aStep(as.i + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { aStep(as.i - 1); e.preventDefault(); }
 });
 
 // ================================================================ running: the loop, the hash, and the checks
@@ -3030,7 +3216,18 @@ function tick(now) {
 function fromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h) return false;
-  if (h.startsWith('see-')) { see(h.slice(4)); $('app').scrollIntoView(); return true; }
+  const themed = (rest) => { for (const r of rest) if (r === 'dark' || r === 'light') document.documentElement.dataset.theme = r; };
+  if (h.startsWith('see-')) { const parts = h.slice(4).split('-'), id = parts.filter((r) => r !== 'dark' && r !== 'light').join('-'); themed(parts); see(id); $('app').scrollIntoView(); return true; }
+  // #after-home (a case), #after-home-4 (its step 4, alone on the page, for checking), -dark or -light
+  if (h.startsWith('after-')) {
+    const t = h.slice(6), id = Object.keys(AS).sort((a, b) => b.length - a.length).find((k) => t === k || t.startsWith(`${k}-`));
+    if (!id) return false;
+    const rest = t.slice(id.length).split('-').filter(Boolean); themed(rest);
+    aChoose(id); const n = rest.find((r) => /^\d+$/.test(r));
+    if (n) { aStep(+n - 1); document.documentElement.classList.add('soloa'); }
+    $('after').scrollIntoView({ block: 'start' });
+    return true;
+  }
   const id = Object.keys(SC).sort((a, b) => b.length - a.length).find((k) => h === k || h.startsWith(`${k}-`));
   if (!id) return false;
   const rest = h.slice(id.length).split('-').filter(Boolean);
@@ -3055,15 +3252,23 @@ function check(theme) {
       requestAnimationFrame(() => { const { g, w, h } = fit(c); n++; try { st.draw(g, w, h, at, material(), false); } catch (e) { errs.push(`${id} ${i + 1}: ${e.message}`); cell.lastChild.textContent += ` ERROR ${e.message}`; } });
     }
   });
-  for (const P of PAGES) if (!P.go) { try { P.phone(); P.laptop?.(); P.watch?.(); see(P.id); } catch (e) { errs.push(`sketch ${P.id}: ${e.message}`); } }
+  // after a session: every step of every case, drawn as its sketch
+  const ag = D(null); ag.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;padding:8px';
+  for (const [id, C] of Object.entries(AS)) C.steps.forEach((st, i) => {
+    try { if (!st.say || (st.nb !== true && st.nb !== 'today')) throw new Error('a step says what it does, and whether it is built'); ag.append(D(null, [WF.phone(st.phone()), E('div', 'small muted', `after ${id} ${i + 1}`)])); n++; } catch (e) { errs.push(`after ${id} ${i + 1}: ${e.message}`); }
+  });
+  for (const F of AF) for (const [id] of F.ends) if (!AS[id]) errs.push(`after: no case ${id}`);
+  try { for (const id of Object.keys(AS)) { aChoose(id); aStep(99); } } catch (e) { errs.push(`after stepper: ${e.message}`); }
+  for (const P of PAGES) if (!P.go && !P.flow) { try { P.phone(); P.laptop?.(); P.watch?.(); see(P.id); } catch (e) { errs.push(`sketch ${P.id}: ${e.message}`); } }
   const head = E('p', null, 'checking…'); head.style.padding = '8px';
-  document.body.replaceChildren(head, grid);
+  document.body.replaceChildren(head, ag, grid);
   setTimeout(() => { head.textContent = `${n} frames, ${errs.length} errors. ${errs.join(' | ')}`; document.title = `check ${errs.length}`; }, 1500);
 }
 const H0 = location.hash.slice(1);
 if (['check', 'check-dark', 'check-light', 'check-tall'].includes(H0)) check(H0.split('-')[1]);
 else {
   see('home');
+  aChoose('home');
   if (!fromHash()) { choose('nearby', { quiet: true, still: true }); pl.run = true; }
   window.addEventListener('hashchange', fromHash);
   draw();
