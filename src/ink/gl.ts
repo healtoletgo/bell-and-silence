@@ -7,8 +7,8 @@
 // The ink buffer, per pixel of one field (section 4 of docs/ink/core.html): F, a value that passes 1 at the ink's edge; and
 // colour, weight, warmth, thickness, each weighted by F. The field fills it by summing drops; a thing drawn as its outline
 // would fill the same buffer, so light, edge, shadow and focus never need to know which.
-import { CUT, HI, LO, PEAK, SOFT2 } from './field.ts';
-import { AGAINST, DEPTH_PX, EDGE, FACING, type Light, SHADOW, SLOPE, THROUGH } from './light.ts';
+import { CUT, coverage, HI, LO, PEAK, SOFT2, shareAt } from './field.ts';
+import { AGAINST, DEPTH_PX, EDGE, FACING, type Light, SHADOW, SLOPE, shadowShift, THROUGH } from './light.ts';
 import type { Palette, Rgb } from './material.ts';
 
 /** A drop on the page: its place and radius in CSS px, its colour (its thing's material, warmed and greyed), weight, warmth. */
@@ -154,7 +154,12 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
   let G: Gl | null = null;
   let lost = false;
   let ctx2d: CanvasRenderingContext2D | null = null;
-  const gl0 = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
+  // the ink buffer needs float targets: ask a spare canvas first, since a canvas that has given a WebGL context cannot
+  // then give a 2D one for the fallback
+  const probe = document.createElement('canvas').getContext('webgl2');
+  const floats = !!probe?.getExtension('EXT_color_buffer_float');
+  probe?.getExtension('WEBGL_lose_context')?.loseContext();
+  const gl0 = floats ? cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false }) : null;
   if (gl0?.getExtension('EXT_color_buffer_float')) {
     G = setUp(gl0);
     cv.addEventListener('webglcontextlost', (e) => {
@@ -438,10 +443,9 @@ function shadowOf(reach: readonly Light[], f: Field, box: readonly number[]): [n
   const dx = key.x - cx;
   const dy = key.y - cy;
   const n = Math.hypot(dx, dy, dz) || 1;
-  const h = Math.max(0.25, dz / n);
-  const k = Math.min(28, (5 + 3 * (key.depth - f.depth)) / h);
+  const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], key.depth - f.depth);
   const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
-  return [(-dx / n) * k, (-dy / n) * k, SHADOW * Math.min(1, a * 1.5)];
+  return [sx, sy, SHADOW * Math.min(1, a * 1.5)];
 }
 
 /** No WebGL2: the same field on the CPU, on a coarse grid, unlit. */
@@ -477,23 +481,21 @@ function drawCanvas(
         let b = 0;
         let wt = 0;
         for (const d of it.field.drops) {
-          const dx = x - d.x;
-          const dy = y - d.y;
-          const v = Math.min(PEAK, d.mass / (dx * dx + dy * dy + SOFT2)) - 1 / (CUT * CUT);
-          if (v <= 0) continue;
+          const v = shareAt(d, x, y);
+          if (!v) continue;
           F += v;
           r += v * d.rgb[0];
           gg += v * d.rgb[1];
           b += v * d.rgb[2];
           wt += v * d.weight;
         }
-        if (F < LO) continue;
+        const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 });
+        if (a <= 0) continue;
         const j = (gy * nx + gx) * 4;
-        const t = Math.min(1, (F - LO) / (HI - LO));
         px[j] = r / F + (p.ground[0] - r / F) * it.field.fade;
         px[j + 1] = gg / F + (p.ground[1] - gg / F) * it.field.fade;
         px[j + 2] = b / F + (p.ground[2] - b / F) * it.field.fade;
-        px[j + 3] = 255 * t * t * (3 - 2 * t) * Math.min(1, wt / F);
+        px[j + 3] = 255 * a;
       }
     og.putImageData(img, 0, 0);
     g.imageSmoothingEnabled = true;

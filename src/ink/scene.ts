@@ -8,7 +8,7 @@ import { type Field, type Item, type PageDrop, renderer } from './gl.ts';
 import { onInk, pick, type Target } from './hit.ts';
 import type { Light } from './light.ts';
 import { dropColour, type Material, materials, paletteOf } from './material.ts';
-import { FLOOR_PX, fitName } from './name.ts';
+import { fitName } from './name.ts';
 import { boxOf, inFrame, measure, PAGE, type Place, partFrame, type Xf } from './places.ts';
 import { cue, NO_ZOOM, project, scaleAt, type Zoom } from './space.ts';
 
@@ -24,8 +24,6 @@ export interface ThingSpec {
   grown?: boolean;
   /** its own material; the scene's when left out */
   material?: Material;
-  /** ink the app drives (a thing with a button sitting on it is one without saying so) */
-  indicator?: boolean;
   /** its drops, in its own frame */
   drops?: OrFrame<Drop[]>;
   /** a light: its radius (in its own frame), its strength, and −1 for shade */
@@ -62,6 +60,7 @@ export interface Scene {
 
 interface Live {
   spec: ThingSpec;
+  handle: Thing;
   order: number;
   local: Drop[];
   xf: Xf;
@@ -145,9 +144,11 @@ export function scene(
       const fresh = cv.cloneNode(false) as HTMLCanvasElement;
       cv.replaceWith(fresh);
       io.unobserve(cv);
+      ro.unobserve(cv);
       cv = fresh;
       listen(cv);
       io.observe(cv);
+      ro.observe(cv);
       R = renderer(cv, onBack);
       onBack();
     }, 1500);
@@ -270,16 +271,13 @@ export function scene(
       const th = s.th;
       const p = th.local.length ? measure(th.local, s.place, th.spec.tris) : [0, 0];
       const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
-      const floor = FLOOR_PX * f.text;
-      let want: number;
-      if (s.button) {
-        const fit = fitName({ perPx: s.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s.named });
-        s.named = fit.named;
-        s.el.style.fontSize = `${fit.px.toFixed(2)}px`;
-        want = fit.named ? 1 : 0;
-        s.el.tabIndex = fit.named ? 0 : -1;
-        s.el.setAttribute('aria-hidden', String(!fit.named));
-      } else want = th.size >= floor ? 1 : 0;
+      // one rule for every element on ink: it fits its thing down to the floor, and below it fades out
+      const fit = fitName({ perPx: s.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s.named });
+      s.named = fit.named;
+      s.el.style.fontSize = `${fit.px.toFixed(2)}px`;
+      const want = fit.named ? 1 : 0;
+      if (s.button) s.el.tabIndex = fit.named ? 0 : -1;
+      s.el.setAttribute('aria-hidden', String(!fit.named));
       const step = f.still ? 1 : Math.min(1, dt * 8);
       s.shown += (want - s.shown) * (dt <= 0 ? 1 : step);
       if (Math.abs(want - s.shown) < 0.01) s.shown = want;
@@ -335,10 +333,11 @@ export function scene(
     { rootMargin: '80px' },
   );
   io.observe(cv);
-  new ResizeObserver(() => {
+  const ro = new ResizeObserver(() => {
     dirty = true;
     wake();
-  }).observe(cv);
+  });
+  ro.observe(cv);
 
   const targets = (): Target<Live>[] =>
     things
@@ -377,7 +376,8 @@ export function scene(
   }
   listen(cv);
 
-  const find = (t: Thing): Live | undefined => things.find((x) => x.spec === t.spec);
+  const handles = new WeakMap<Thing, Live>();
+  const find = (t: Thing): Live | undefined => handles.get(t);
   const s: Scene = {
     get canvas() {
       return cv;
@@ -385,6 +385,7 @@ export function scene(
     add(spec) {
       const th: Live = {
         spec,
+        handle: { spec },
         order: order++,
         local: [],
         xf: PAGE,
@@ -398,14 +399,17 @@ export function scene(
       };
       th.root = th;
       things.push(th);
+      handles.set(th.handle, th);
       dirty = true;
       wake();
-      return { spec };
+      return th.handle;
     },
     remove(t) {
-      const i = things.findIndex((x) => x.spec === t.spec);
-      if (i >= 0) things.splice(i, 1);
-      for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th.spec === t.spec) sat.splice(j, 1);
+      const th = find(t);
+      if (!th) return;
+      things.splice(things.indexOf(th), 1);
+      handles.delete(t);
+      for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th === th) sat.splice(j, 1);
       dirty = true;
       wake();
     },
@@ -422,13 +426,12 @@ export function scene(
       el.style.left = '0';
       el.style.top = '0';
       el.style.whiteSpace = 'nowrap';
-      let perPx = 1;
+      const keep = el.style.fontSize;
+      el.style.fontSize = '100px';
+      const perPx = Math.max(0.01, el.scrollWidth / 100);
+      el.style.fontSize = keep;
       if (button) {
         el.style.pointerEvents = 'none'; // the press comes through the drawn ink, or the keyboard
-        const keep = el.style.fontSize;
-        el.style.fontSize = '100px';
-        perPx = Math.max(0.01, el.scrollWidth / 100);
-        el.style.fontSize = keep;
         el.addEventListener('focus', () => {
           th.want.focus = 1;
           wake();
@@ -477,7 +480,7 @@ export function scene(
         y,
         tol,
       );
-      return th ? { spec: th.spec } : null;
+      return th ? th.handle : null;
     },
     draw() {
       dirty = true;

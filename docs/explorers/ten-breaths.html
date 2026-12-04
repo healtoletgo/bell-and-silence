@@ -126,14 +126,12 @@ var Ink = (() => {
     ease: () => ease,
     easeIO: () => easeIO,
     emit: () => emit,
-    falloff: () => falloff,
     fieldAt: () => fieldAt,
     fitName: () => fitName,
     gather: () => gather,
     given: () => given,
     grey: () => grey,
     hash01: () => hash01,
-    inkLit: () => inkLit,
     join: () => join,
     lay: () => lay,
     lean: () => lean,
@@ -254,26 +252,17 @@ var Ink = (() => {
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
 
   // src/ink/light.ts
-  function falloff(u) {
-    if (u >= 1) return 0;
-    if (u <= 0) return 1;
-    if (u < 0.3) return 1 - 0.4 * u / 0.3;
-    return 0.6 * (1 - u) / 0.7;
-  }
   var DEPTH_PX = 240;
   var FACING = 0.32;
   var EDGE = 0.34;
   var THROUGH = 0.85;
   var AGAINST = 0.3;
-  function inkLit(n, L, a, t) {
-    const facing = n[0] * L[0] + n[1] * L[1] + n[2] * L[2];
-    const edge = 1 - EDGE * (1 - smooth(0, 0.35, t));
-    const behind = smooth(0, 0.6, -L[2]);
-    const thin = (1 - t) ** 2 * smooth(0, 0.12, t);
-    const keep = (1 + FACING * a * (facing - L[2])) * edge * (1 - AGAINST * a * behind * t);
-    return { keep, through: clamp01(THROUGH * a * behind * thin) };
-  }
   var SLOPE = 26;
+  var shadowShift = (L, gap) => {
+    const h = Math.max(0.25, Math.abs(L[2]));
+    const k = Math.min(28, (5 + 3 * gap) / h);
+    return [-L[0] * k, -L[1] * k];
+  };
   var SHADOW = 0.16;
 
   // src/ink/gl.ts
@@ -369,7 +358,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     let G = null;
     let lost = false;
     let ctx2d = null;
-    const gl0 = cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false });
+    const probe = document.createElement("canvas").getContext("webgl2");
+    const floats = !!probe?.getExtension("EXT_color_buffer_float");
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    const gl0 = floats ? cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false }) : null;
     if (gl0?.getExtension("EXT_color_buffer_float")) {
       G = setUp(gl0);
       cv.addEventListener("webglcontextlost", (e) => {
@@ -632,10 +624,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     const dx = key.x - cx;
     const dy = key.y - cy;
     const n = Math.hypot(dx, dy, dz) || 1;
-    const h = Math.max(0.25, dz / n);
-    const k = Math.min(28, (5 + 3 * (key.depth - f.depth)) / h);
+    const [sx, sy] = shadowShift([dx / n, dy / n, dz / n], key.depth - f.depth);
     const a = key.strength * Math.max(0, 1 - Math.hypot(dx, dy) / key.radius);
-    return [-dx / n * k, -dy / n * k, SHADOW * Math.min(1, a * 1.5)];
+    return [sx, sy, SHADOW * Math.min(1, a * 1.5)];
   }
   function drawCanvas(g, items, w, h, dpr, p) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -662,23 +653,21 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           let b = 0;
           let wt = 0;
           for (const d of it.field.drops) {
-            const dx = x - d.x;
-            const dy = y - d.y;
-            const v = Math.min(PEAK, d.mass / (dx * dx + dy * dy + SOFT2)) - 1 / (CUT * CUT);
-            if (v <= 0) continue;
+            const v = shareAt(d, x, y);
+            if (!v) continue;
             F += v;
             r += v * d.rgb[0];
             gg += v * d.rgb[1];
             b += v * d.rgb[2];
             wt += v * d.weight;
           }
-          if (F < LO) continue;
+          const a = coverage({ F, weight: F > 0 ? wt / F : 0, warmth: 0, grey: 0 });
+          if (a <= 0) continue;
           const j = (gy * nx + gx) * 4;
-          const t = Math.min(1, (F - LO) / (HI - LO));
           px[j] = r / F + (p.ground[0] - r / F) * it.field.fade;
           px[j + 1] = gg / F + (p.ground[1] - gg / F) * it.field.fade;
           px[j + 2] = b / F + (p.ground[2] - b / F) * it.field.fade;
-          px[j + 3] = 255 * t * t * (3 - 2 * t) * Math.min(1, wt / F);
+          px[j + 3] = 255 * a;
         }
       og.putImageData(img, 0, 0);
       g.imageSmoothingEnabled = true;
@@ -719,11 +708,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     Number.parseInt(s.slice(3, 5), 16),
     Number.parseInt(s.slice(5, 7), 16)
   ];
-  var pal = ([ground, ink, gold, dot, glow, lost, shade, glowA, shadeA], add) => ({
+  var pal = ([ground, ink, gold, glow, lost, shade, glowA, shadeA], add) => ({
     ground: hex(ground),
     ink: hex(ink),
     gold: hex(gold),
-    dot: hex(dot),
     glow: hex(glow),
     lost: hex(lost),
     shade: hex(shade),
@@ -739,23 +727,23 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   var materials = {
     gilded: material(
       "Gilded glow",
-      ["#fbf9f4", "#2b3527", "#b88a35", "#bf861a", "#efc65a", "#6d7364", "#2b3527", 0.55, 0.22],
-      ["#1d241b", "#f3eee4", "#dcb05a", "#f2c45e", "#fbe3a4", "#a9b09d", "#050704", 0.5, 0.8]
+      ["#fbf9f4", "#2b3527", "#bf861a", "#efc65a", "#6d7364", "#2b3527", 0.55, 0.22],
+      ["#1d241b", "#f3eee4", "#f2c45e", "#fbe3a4", "#a9b09d", "#050704", 0.5, 0.8]
     ),
     water: material(
       "Ink in water",
-      ["#f4f5f2", "#1d2530", "#2c5682", "#1d5596", "#7fb6e6", "#6e7780", "#1d2530", 0.5, 0.22],
-      ["#0f151c", "#e2e8ee", "#7eaedc", "#9ccbfa", "#d0e8ff", "#8b96a1", "#010203", 0.45, 0.8]
+      ["#f4f5f2", "#1d2530", "#1d5596", "#7fb6e6", "#6e7780", "#1d2530", 0.5, 0.22],
+      ["#0f151c", "#e2e8ee", "#9ccbfa", "#d0e8ff", "#8b96a1", "#010203", 0.45, 0.8]
     ),
     ember: material(
       "Ember",
-      ["#f8f2ec", "#2a2320", "#ae4f28", "#c0431a", "#f2944f", "#776c66", "#2a2320", 0.5, 0.22],
-      ["#17110e", "#f0e5db", "#de793e", "#ff8b4a", "#ffc28c", "#a29286", "#030201", 0.5, 0.8]
+      ["#f8f2ec", "#2a2320", "#c0431a", "#f2944f", "#776c66", "#2a2320", 0.5, 0.22],
+      ["#17110e", "#f0e5db", "#ff8b4a", "#ffc28c", "#a29286", "#030201", 0.5, 0.8]
     ),
     frost: material(
       "Frost",
-      ["#f2f6f7", "#22303a", "#3a7a94", "#1b76a0", "#86cfe9", "#6a7880", "#22303a", 0.5, 0.22],
-      ["#0e181d", "#e4eef2", "#8ccbe1", "#b6ebfd", "#e2f8ff", "#8ea0a8", "#010304", 0.42, 0.8]
+      ["#f2f6f7", "#22303a", "#1b76a0", "#86cfe9", "#6a7880", "#22303a", 0.5, 0.22],
+      ["#0e181d", "#e4eef2", "#b6ebfd", "#e2f8ff", "#8ea0a8", "#010304", 0.42, 0.8]
     )
   };
   var paletteOf = (m, night) => night ? m.night : m.day;
@@ -764,15 +752,37 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     a[1] + (b[1] - a[1]) * t,
     a[2] + (b[2] - a[2]) * t
   ];
-  var dropColour = (p, warmth, grey2) => mixRgb(mixRgb(p.ink, p.dot, warmth), p.lost, grey2);
+  var dropColour = (p, warmth, grey2) => mixRgb(mixRgb(p.ink, p.gold, warmth), p.lost, grey2);
+
+  // src/ink/size.ts
+  var MARGIN = 0.08;
+  function detail(list, sizePx, o = {}) {
+    const out = /* @__PURE__ */ new Map();
+    for (const s of list) out.set(s.name, smooth(s.from * (1 - MARGIN), s.from * (1 + MARGIN), sizePx));
+    if (o.budget === void 0) return out;
+    const gone = budget([{ id: "", steps: list.filter((s) => (out.get(s.name) ?? 0) > 0), indicator: false }], o.budget);
+    for (const key of gone) out.set(key.slice(1), 0);
+    return out;
+  }
+  function budget(things, limit) {
+    const all2 = things.flatMap((t) => t.steps.map((s) => ({ key: `${t.id}/${s.name}`, s, ind: t.indicator })));
+    let cost = all2.reduce((a, x) => a + (x.s.cost ?? 0), 0);
+    const order = [...all2].sort((a, b) => Number(a.ind) - Number(b.ind) || b.s.rung - a.s.rung || b.s.from - a.s.from);
+    const gone = /* @__PURE__ */ new Set();
+    for (const x of order) {
+      if (cost <= limit) break;
+      gone.add(x.key);
+      cost -= x.s.cost ?? 0;
+    }
+    return gone;
+  }
 
   // src/ink/name.ts
   var FLOOR_PX = 11;
-  var NAME_MARGIN = 0.1;
   function fitName(o) {
     const floor = FLOOR_PX * o.text;
     const want = Math.min(o.most * o.text, o.room / Math.max(1e-6, o.perPx));
-    const named = o.named ? want >= floor * (1 - NAME_MARGIN) : want >= floor * (1 + NAME_MARGIN);
+    const named = o.named ? want >= floor * (1 - MARGIN) : want >= floor * (1 + MARGIN);
     return { px: Math.max(floor, want), named };
   }
   var textSetting = (rootPx) => Math.max(0.5, rootPx / 16);
@@ -993,9 +1003,11 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         const fresh = cv.cloneNode(false);
         cv.replaceWith(fresh);
         io.unobserve(cv);
+        ro.unobserve(cv);
         cv = fresh;
         listen(cv);
         io.observe(cv);
+        ro.observe(cv);
         R = renderer(cv, onBack);
         onBack();
       }, 1500);
@@ -1111,16 +1123,12 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         const th = s2.th;
         const p = th.local.length ? measure(th.local, s2.place, th.spec.tris) : [0, 0];
         const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
-        const floor = FLOOR_PX * f.text;
-        let want;
-        if (s2.button) {
-          const fit = fitName({ perPx: s2.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s2.named });
-          s2.named = fit.named;
-          s2.el.style.fontSize = `${fit.px.toFixed(2)}px`;
-          want = fit.named ? 1 : 0;
-          s2.el.tabIndex = fit.named ? 0 : -1;
-          s2.el.setAttribute("aria-hidden", String(!fit.named));
-        } else want = th.size >= floor ? 1 : 0;
+        const fit = fitName({ perPx: s2.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s2.named });
+        s2.named = fit.named;
+        s2.el.style.fontSize = `${fit.px.toFixed(2)}px`;
+        const want = fit.named ? 1 : 0;
+        if (s2.button) s2.el.tabIndex = fit.named ? 0 : -1;
+        s2.el.setAttribute("aria-hidden", String(!fit.named));
         const step = f.still ? 1 : Math.min(1, dt * 8);
         s2.shown += (want - s2.shown) * (dt <= 0 ? 1 : step);
         if (Math.abs(want - s2.shown) < 0.01) s2.shown = want;
@@ -1173,10 +1181,11 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       { rootMargin: "80px" }
     );
     io.observe(cv);
-    new ResizeObserver(() => {
+    const ro = new ResizeObserver(() => {
       dirty = true;
       wake();
-    }).observe(cv);
+    });
+    ro.observe(cv);
     const targets = () => things.filter((th) => sat.some((x) => x.th === th && x.button && x.named)).map((th) => ({ item: th, depth: th.depth, order: th.order, under: (x, y) => onInk(th.page, x, y) }));
     const buttonOf = (th) => sat.find((x) => x.th === th && x.button)?.el;
     function listen(c) {
@@ -1210,7 +1219,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       c.addEventListener("pointerleave", up);
     }
     listen(cv);
-    const find = (t) => things.find((x) => x.spec === t.spec);
+    const handles = /* @__PURE__ */ new WeakMap();
+    const find = (t) => handles.get(t);
     const s = {
       get canvas() {
         return cv;
@@ -1218,6 +1228,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       add(spec) {
         const th = {
           spec,
+          handle: { spec },
           order: order++,
           local: [],
           xf: PAGE,
@@ -1231,14 +1242,17 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         };
         th.root = th;
         things.push(th);
+        handles.set(th.handle, th);
         dirty = true;
         wake();
-        return { spec };
+        return th.handle;
       },
       remove(t) {
-        const i = things.findIndex((x) => x.spec === t.spec);
-        if (i >= 0) things.splice(i, 1);
-        for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th.spec === t.spec) sat.splice(j, 1);
+        const th = find(t);
+        if (!th) return;
+        things.splice(things.indexOf(th), 1);
+        handles.delete(t);
+        for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th === th) sat.splice(j, 1);
         dirty = true;
         wake();
       },
@@ -1255,13 +1269,12 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         el.style.left = "0";
         el.style.top = "0";
         el.style.whiteSpace = "nowrap";
-        let perPx = 1;
+        const keep = el.style.fontSize;
+        el.style.fontSize = "100px";
+        const perPx = Math.max(0.01, el.scrollWidth / 100);
+        el.style.fontSize = keep;
         if (button) {
           el.style.pointerEvents = "none";
-          const keep = el.style.fontSize;
-          el.style.fontSize = "100px";
-          perPx = Math.max(0.01, el.scrollWidth / 100);
-          el.style.fontSize = keep;
           el.addEventListener("focus", () => {
             th.want.focus = 1;
             wake();
@@ -1310,7 +1323,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           y,
           tol
         );
-        return th ? { spec: th.spec } : null;
+        return th ? th.handle : null;
       },
       draw() {
         dirty = true;
@@ -1463,42 +1476,17 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       grey: by((d) => d.grey)
     };
   }
-  function emit(d, depth, rising = 0.5) {
-    const r = radiusOf(d);
+  function emit(d, rising = 0.5) {
     return {
-      x: d.x,
-      y: d.y,
-      depth,
-      radius: r * (2.2 + (0.3 + 0.5 * rising) * d.warmth * 2),
-      strength: d.warmth * (0.75 + 0.25 * rising),
-      sign: 1
+      radius: radiusOf(d) * (2.2 + (0.3 + 0.5 * rising) * d.warmth * 2),
+      strength: d.warmth * (0.75 + 0.25 * rising)
     };
   }
-  var oscillate = (m, t, share, f) => f.still ? 1 : 1 + share * (2 * m(t) - 1);
-  var lock = (a, b, k) => a + wrap(b - a) * clamp01(k);
-
-  // src/ink/size.ts
-  var MARGIN = 0.08;
-  function detail(list, sizePx, o = {}) {
-    const out = /* @__PURE__ */ new Map();
-    for (const s of list) out.set(s.name, smooth(s.from * (1 - MARGIN), s.from * (1 + MARGIN), sizePx));
-    if (o.budget === void 0) return out;
-    const gone = budget([{ id: "", steps: list.filter((s) => (out.get(s.name) ?? 0) > 0), indicator: false }], o.budget);
-    for (const key of gone) out.set(key.slice(1), 0);
-    return out;
-  }
-  function budget(things, limit) {
-    const all2 = things.flatMap((t) => t.steps.map((s) => ({ key: `${t.id}/${s.name}`, s, ind: t.indicator })));
-    let cost = all2.reduce((a, x) => a + (x.s.cost ?? 0), 0);
-    const order = [...all2].sort((a, b) => Number(a.ind) - Number(b.ind) || b.s.rung - a.s.rung || b.s.from - a.s.from);
-    const gone = /* @__PURE__ */ new Set();
-    for (const x of order) {
-      if (cost <= limit) break;
-      gone.add(x.key);
-      cost -= x.s.cost ?? 0;
-    }
-    return gone;
-  }
+  var oscillate = (k, share, f) => f.still ? 1 : 1 + share * (2 * clamp01(k) - 1);
+  var lock = (a, b, k) => {
+    const v = a + wrap(TAU * (b - a)) / TAU * clamp01(k);
+    return (v % 1 + 1) % 1;
+  };
 
   // src/ink/verbs.ts
   var lay = (ds, k) => ds.map((d, i) => change([d], { mass: 0 }, 1 - ease(k * ds.length - i))[0] ?? d);
@@ -1515,32 +1503,30 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     f,
     stagger
   );
-  var swell = (ds, m, t, share, f) => {
-    const s = oscillate(m, t, share, f);
-    return ds.map((d) => ({ ...d, mass: d.mass * s }));
+  var swell = (ds, k, share, about, f) => {
+    const s = oscillate(k, share, f);
+    return ds.map((d) => ({
+      ...d,
+      x: about[0] + (d.x - about[0]) * s,
+      y: about[1] + (d.y - about[1]) * s,
+      mass: d.mass * s * s
+    }));
   };
-  var turn = (ds, about, angle, f) => {
+  var turn = (ds, about, k, f) => {
     if (f.still) return [...ds];
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
+    const c = Math.cos(TAU * k);
+    const s = Math.sin(TAU * k);
     return ds.map((d) => {
       const x = d.x - about[0];
       const y = d.y - about[1];
       return { ...d, x: about[0] + x * c - y * s, y: about[1] + x * s + y * c };
     });
   };
-  var lean = (ds, toward, k, share, f) => f.still ? [...ds] : ds.map((d) => ({ ...d, x: d.x + toward[0] * k * share(d), y: d.y + toward[1] * k * share(d) }));
-  var bloom = (d, depth, k, f) => {
+  var lean = (ds, reach, k, share, f) => f.still ? [...ds] : ds.map((d) => ({ ...d, x: d.x + reach[0] * clamp01(k) * share(d), y: d.y + reach[1] * clamp01(k) * share(d) }));
+  var bloom = (d, k, f) => {
     const u = clamp01(k);
     const r = radiusOf(d);
-    return {
-      x: d.x,
-      y: d.y,
-      depth,
-      radius: f.still ? r * 3 : r * (1.2 + 3.5 * Math.sqrt(u)),
-      strength: (1 - u) ** 1.5,
-      sign: 1
-    };
+    return { radius: f.still ? r * 3 : r * (1.2 + 3.5 * Math.sqrt(u)), strength: (1 - u) ** 1.5 };
   };
   return __toCommonJS(index_exports);
 })();
@@ -1595,7 +1581,7 @@ function ring(f) {
   let drops = out;
   if (w.c === N) { // closed: it warms and turns once over this breath
     const k = Ink.easeIO(B.phase(w.τ));
-    drops = Ink.turn(Ink.warm(drops, Ink.ease(B.phase(w.τ) * 3)), [0, 0], k * Math.PI * 2, still);
+    drops = Ink.turn(Ink.warm(drops, Ink.ease(B.phase(w.τ) * 3)), [0, 0], k, still);
   }
   if (w.c === N + 1) drops = Ink.gather(Ink.warm(drops, 1 - w.out), [0, 0], Math.min(0.999, w.out), still, 0.4);
   return drops;
@@ -1608,7 +1594,7 @@ const drop = s.add({
     const g = geo(f), w = where(f.t);
     // the drop holds what the ring does not; it swells with the breath
     const m = Math.max(g.M * 0.06, g.M - ringMass(f));
-    return Ink.swell([Ink.drop(0, 0, m)], B.expansion, w.τ, 0.16, { still: f.still });
+    return Ink.swell([Ink.drop(0, 0, m)], B.expansion(w.τ), 0.08, [0, 0], { still: f.still });
   },
 });
 s.add({ whole: drop, at: { drop: 0, angle: 0, share: 0 }, grown: true, drops: ring });
@@ -1621,7 +1607,8 @@ s.add({
     const w = where(f.t), g = geo(f);
     const warm = w.c === N ? Ink.ease(B.phase(w.τ) * 3) : w.c === N + 1 ? 1 - w.out : 0;
     const breathLight = f.still ? 0.25 + 0.55 * B.expansion(w.τ) : 0;
-    return { radius: g.R * (warm > breathLight ? 1.6 : 0.8), strength: Math.max(warm * 0.8, breathLight) };
+    // warm ink gives light (emit); still, the breath is the drop's light instead
+    return warm > breathLight ? Ink.emit({ ...Ink.drop(0, 0, (g.R * 0.6) ** 2), warmth: warm }, B.expansion(w.τ)) : { radius: g.R * 0.8, strength: breathLight };
   },
 });
 s.sit(again, drop, { drop: 0, angle: 0, share: 0 });

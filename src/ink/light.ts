@@ -76,8 +76,8 @@ export function normalOf(gx: number, gy: number, k = SLOPE): [number, number, nu
 
 /** How far nearer ink's shadow falls from it, in px, for a light whose direction is L and a gap of depth between them. */
 export const shadowShift = (L: readonly [number, number, number], gap: number): [number, number] => {
-  const h = Math.max(0.2, Math.abs(L[2]));
-  const k = Math.min(40, (6 + 18 * gap) / h);
+  const h = Math.max(0.25, Math.abs(L[2]));
+  const k = Math.min(28, (5 + 3 * gap) / h);
   return [-L[0] * k, -L[1] * k];
 };
 /** The shadow: less light on what is behind, by nearer ink's coverage there, never darker than its share. */

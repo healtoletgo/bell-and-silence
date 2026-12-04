@@ -2,10 +2,8 @@
 // thing's frame; k is always a mover's value (0..1). Sentences are verbs on things in time, written by the page.
 import { type Drop, type Point, radiusOf } from './drops.ts';
 import type { Frame } from './frame.ts';
-import type { Light } from './light.ts';
-import type { Mover } from './movers.ts';
 import { change, join, move, oscillate, split } from './primitives.ts';
-import { clamp01, ease } from './time.ts';
+import { clamp01, ease, TAU } from './time.ts';
 
 type F = Pick<Frame, 'still'>;
 
@@ -37,35 +35,38 @@ export const gather = (ds: readonly Drop[], into: Point, k: number, f: F, stagge
         f,
         stagger,
       );
-/** swell: mass rises and falls with a mover (the breath); held at its middle when still. */
-export const swell = (ds: readonly Drop[], m: Mover, t: number, share: number, f: F): Drop[] => {
-  const s = oscillate(m, t, share, f);
-  return ds.map((d) => ({ ...d, mass: d.mass * s }));
+/** swell: mass, and the places about a point, rise and fall as a mover's value k goes 0..1; held at its middle when still. */
+export const swell = (ds: readonly Drop[], k: number, share: number, about: Point, f: F): Drop[] => {
+  const s = oscillate(k, share, f);
+  return ds.map((d) => ({
+    ...d,
+    x: about[0] + (d.x - about[0]) * s,
+    y: about[1] + (d.y - about[1]) * s,
+    mass: d.mass * s * s,
+  }));
 };
-/** turn: drops go round a centre by an angle (radians). Still form: they stay where they are. */
-export const turn = (ds: readonly Drop[], about: Point, angle: number, f: F): Drop[] => {
+/** turn: drops go round a centre, k a share of a whole turn. Still form: they stay where they are. */
+export const turn = (ds: readonly Drop[], about: Point, k: number, f: F): Drop[] => {
   if (f.still) return [...ds];
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+  const c = Math.cos(TAU * k);
+  const s = Math.sin(TAU * k);
   return ds.map((d) => {
     const x = d.x - about[0];
     const y = d.y - about[1];
     return { ...d, x: about[0] + x * c - y * s, y: about[1] + x * s + y * c };
   });
 };
-/** lean: toward a direction, each drop by its own share (more toward a thing's far end); held when still. */
-export const lean = (ds: readonly Drop[], toward: Point, k: number, share: (d: Drop) => number, f: F): Drop[] =>
-  f.still ? [...ds] : ds.map((d) => ({ ...d, x: d.x + toward[0] * k * share(d), y: d.y + toward[1] * k * share(d) }));
-/** bloom: light goes out from a drop and dies away: radius ∝ √k, strength (1 − k)^1.5. Still: it glows and fades in place. */
-export const bloom = (d: Drop, depth: number, k: number, f: F): Light => {
+/** lean: toward a reach, by k 0..1, each drop by its own share (more toward a thing's far end); held when still. */
+export const lean = (ds: readonly Drop[], reach: Point, k: number, share: (d: Drop) => number, f: F): Drop[] =>
+  f.still
+    ? [...ds]
+    : ds.map((d) => ({ ...d, x: d.x + reach[0] * clamp01(k) * share(d), y: d.y + reach[1] * clamp01(k) * share(d) }));
+/**
+ * bloom: light goes out from a drop and dies away, as a light thing's spec (place it at the drop): radius ∝ √k, strength
+ * (1 − k)^1.5. Still: it glows and fades in place.
+ */
+export const bloom = (d: Drop, k: number, f: F): { radius: number; strength: number } => {
   const u = clamp01(k);
   const r = radiusOf(d);
-  return {
-    x: d.x,
-    y: d.y,
-    depth,
-    radius: f.still ? r * 3 : r * (1.2 + 3.5 * Math.sqrt(u)),
-    strength: (1 - u) ** 1.5,
-    sign: 1,
-  };
+  return { radius: f.still ? r * 3 : r * (1.2 + 3.5 * Math.sqrt(u)), strength: (1 - u) ** 1.5 };
 };

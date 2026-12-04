@@ -3,9 +3,7 @@
 // drops, and each that moves anything takes the frame, so each has its still form. Mass is conserved by all of them.
 import { type Drop, type Point, radiusOf, totalMass } from './drops.ts';
 import type { Frame } from './frame.ts';
-import type { Light } from './light.ts';
-import type { Mover } from './movers.ts';
-import { clamp01, easeIO, mix, wrap } from './time.ts';
+import { clamp01, easeIO, mix, TAU, wrap } from './time.ts';
 
 type Props = { mass?: number; weight?: number; warmth?: number; grey?: number };
 /**
@@ -74,24 +72,22 @@ export function join(ds: readonly Drop[]): Drop {
 }
 
 /**
- * The light a warm drop gives: centred on it, wider and stronger as it warms and as a mover (the breath) rises. Light
- * comes out of ink that has warmed.
+ * The light a warm drop gives, as a light thing's spec (place it at the drop): wider and stronger as the drop warms and as
+ * a mover (the breath) rises. Light comes out of ink that has warmed.
  */
-export function emit(d: Drop, depth: number, rising = 0.5): Light {
-  const r = radiusOf(d);
+export function emit(d: Drop, rising = 0.5): { radius: number; strength: number } {
   return {
-    x: d.x,
-    y: d.y,
-    depth,
-    radius: r * (2.2 + (0.3 + 0.5 * rising) * d.warmth * 2),
+    radius: radiusOf(d) * (2.2 + (0.3 + 0.5 * rising) * d.warmth * 2),
     strength: d.warmth * (0.75 + 0.25 * rising),
-    sign: 1,
   };
 }
 
-/** Oscillate about 1 by a share, following a mover. Still form: held at its middle. */
-export const oscillate = (m: Mover, t: number, share: number, f: Pick<Frame, 'still'>): number =>
-  f.still ? 1 : 1 + share * (2 * m(t) - 1);
+/** Oscillate about 1 by a share, as a mover's value k goes 0..1. Still form: held at its middle. */
+export const oscillate = (k: number, share: number, f: Pick<Frame, 'still'>): number =>
+  f.still ? 1 : 1 + share * (2 * clamp01(k) - 1);
 
-/** Lock two phases (radians): a drawn toward b by k, the short way round. */
-export const lock = (a: number, b: number, k: number): number => a + wrap(b - a) * clamp01(k);
+/** Lock two phases (each 0..1 of a turn): a drawn toward b by k, the short way round. */
+export const lock = (a: number, b: number, k: number): number => {
+  const v = a + (wrap(TAU * (b - a)) / TAU) * clamp01(k);
+  return ((v % 1) + 1) % 1;
+};

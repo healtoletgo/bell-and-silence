@@ -5,17 +5,17 @@ import test from 'node:test';
 import { drop, given, radiusOf, spaced, stroke, totalMass } from '../src/ink/drops.ts';
 import { CUT, coverage, fieldAt, HI, LO, shareAt, thickness } from '../src/ink/field.ts';
 import { onInk, onTriangles, pick } from '../src/ink/hit.ts';
-import { falloff, inkLit, normalOf, toward } from '../src/ink/light.ts';
+import { falloff, inkLit, normalOf, shadowShift, toward } from '../src/ink/light.ts';
 import { dropColour, materials, paletteOf } from '../src/ink/material.ts';
 import { bell, breath, cycle, span } from '../src/ink/movers.ts';
 import { FLOOR_PX, fitName } from '../src/ink/name.ts';
 import { noise } from '../src/ink/number.ts';
 import { measure, PAGE, partFrame } from '../src/ink/places.ts';
-import { join, lock, move, split } from '../src/ink/primitives.ts';
+import { emit, join, lock, move, split } from '../src/ink/primitives.ts';
 import { budget, detail } from '../src/ink/size.ts';
 import { cue, project, scaleAt, type Zoom } from '../src/ink/space.ts';
 import { spring } from '../src/ink/time.ts';
-import { divide, gather, lay, soak, swell, turn } from '../src/ink/verbs.ts';
+import { bloom, divide, gather, lay, lean, soak, swell, turn } from '../src/ink/verbs.ts';
 
 const near = (a: number, b: number, eps = 1e-6): boolean => Math.abs(a - b) <= eps;
 const moving = { still: false };
@@ -201,18 +201,27 @@ test('the verbs: divide and gather keep the mass; lay and soak are where ink ent
   assert.ok(near(totalMass(back), 100));
   assert.ok(near(totalMass(lay(parts, 0)), 0) && near(totalMass(lay(parts, 1)), 100));
   assert.ok(near(totalMass(soak(parts, 1)), 0));
-  assert.deepEqual(
-    swell([d], () => 1, 0, 0.1, still),
-    [d],
-    'a swell is held when still',
+  assert.deepEqual(swell([d], 1, 0.1, [0, 0], still), [d], 'a swell is held when still');
+  const swelled = swell([drop(10, 0, 100)], 1, 0.1, [0, 0], moving)[0];
+  assert.ok(near(swelled?.mass ?? 0, 121) && near(swelled?.x ?? 0, 11), 'a swell grows mass and places together');
+  assert.deepEqual(turn([drop(1, 0, 1)], [0, 0], 0.25, still)[0]?.x, 1);
+  assert.ok(near(turn([drop(1, 0, 1)], [0, 0], 0.25, moving)[0]?.y ?? 0, 1), 'turn: k is a share of a whole turn');
+  const leant = (f: { still: boolean }) => lean([drop(0, 0, 1)], [10, 0], 2, () => 0.5, f)[0]?.x;
+  assert.equal(leant(still), 0, 'a lean is held when still');
+  assert.ok(near(leant(moving) ?? 0, 5), 'a lean takes k in 0..1');
+  const b = (k: number, f: { still: boolean }) => bloom(drop(0, 0, 4), k, f);
+  assert.ok(b(0.5, moving).radius > b(0, moving).radius && b(1, moving).strength === 0, 'a bloom widens and dies away');
+  assert.equal(b(0.2, still).radius, b(0.8, still).radius, 'still, a bloom glows in place');
+  const warm = { ...drop(0, 0, 4), warmth: 1 };
+  assert.ok(
+    emit(warm, 1).strength > emit(warm, 0).strength && emit(drop(0, 0, 4), 1).strength === 0,
+    'only warm ink gives light',
   );
-  assert.ok(near(totalMass(swell([d], () => 1, 0, 0.1, moving)), 110));
-  assert.deepEqual(turn([drop(1, 0, 1)], [0, 0], Math.PI / 2, still)[0]?.x, 1);
-  assert.ok(near(turn([drop(1, 0, 1)], [0, 0], Math.PI / 2, moving)[0]?.y ?? 0, 1));
 });
 
 test('lock draws one phase to another the short way round', () => {
-  assert.ok(near(lock(0.1, 2 * Math.PI - 0.1, 1), -0.1));
+  assert.ok(near(lock(0.05, 0.95, 1), 0.95));
+  assert.ok(near(lock(0.05, 0.95, 0.5), 0), 'phases are shares of a turn, and lock goes the short way');
 });
 
 test('the name rule: shrinks to fit, down to 11 px times the text setting, with a margin', () => {
@@ -340,6 +349,14 @@ test('one number: noise is the same for the same number, channel and time', () =
 test("a drop's colour is its material's, warmed and greyed", () => {
   const p = paletteOf(materials.gilded, false);
   assert.deepEqual(dropColour(p, 0, 0), p.ink);
-  assert.deepEqual(dropColour(p, 1, 0), p.dot);
+  assert.deepEqual(dropColour(p, 1, 0), p.gold, 'ink warms toward its gold');
   assert.deepEqual(dropColour(p, 0, 1), p.lost);
+});
+
+test('a shadow falls away from the light, farther as the gap of depth grows, and no farther than its cap', () => {
+  const L: [number, number, number] = [0.6, 0, 0.8];
+  const [x1] = shadowShift(L, 1);
+  const [x3] = shadowShift(L, 3);
+  assert.ok(x1 < 0 && x3 < x1, 'away from the light, and farther with the gap');
+  assert.ok(shadowShift([1, 0, 0], 100)[0] >= -28, 'capped');
 });

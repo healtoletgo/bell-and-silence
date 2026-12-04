@@ -1,10 +1,10 @@
 // The one name rule (ink and light, One space: text on ink). A name sits on its thing, shrinking with it as needed to fit,
 // down to a readable floor: 11 px times the person's text setting. Below the floor the thing is too small to be named:
-// its name fades out and it is not a button. Crossing the floor has a small margin, so nothing flickers.
+// its name fades out and it is not a button. The floor is a step of the size rule, with the size rule's margin, so a
+// name crosses it as any detail does and nothing flickers.
+import { MARGIN } from './size.ts';
 
 export const FLOOR_PX = 11;
-/** the margin either side of the floor, as a share of it */
-export const NAME_MARGIN = 0.1;
 
 export interface NameFit {
   /** the name's size, in CSS px */
@@ -20,7 +20,7 @@ export interface NameFit {
 export function fitName(o: { perPx: number; room: number; text: number; most: number; named: boolean }): NameFit {
   const floor = FLOOR_PX * o.text;
   const want = Math.min(o.most * o.text, o.room / Math.max(1e-6, o.perPx));
-  const named = o.named ? want >= floor * (1 - NAME_MARGIN) : want >= floor * (1 + NAME_MARGIN);
+  const named = o.named ? want >= floor * (1 - MARGIN) : want >= floor * (1 + MARGIN);
   return { px: Math.max(floor, want), named };
 }
 

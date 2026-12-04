@@ -15,7 +15,7 @@ export const SOFT2 = 0.25;
 export const PEAK = 64;
 
 /** One drop's share of the field at (x, y). */
-export function shareAt(d: Drop, x: number, y: number): number {
+export function shareAt(d: Pick<Drop, 'x' | 'y' | 'mass'>, x: number, y: number): number {
   if (d.mass <= 0) return 0;
   const dx = x - d.x;
   const dy = y - d.y;
