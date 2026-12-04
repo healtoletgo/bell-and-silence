@@ -39,6 +39,15 @@
   const capDeep = () => { const P = CAPS.map((s) => [s.a(), s.b()]); let w = 0, wp = '';
     for (const [i, j] of CPAIRS) { const d = segDist(P[i][0], P[i][1], P[j][0], P[j][1]), allow = (CAPS[i].r + CAPS[j].r) * 0.72; if (allow - d > w) { w = allow - d; wp = CAPS[i].n + '/' + CAPS[j].n; } }
     return [w, wp]; };
+  // a hand or foot passing through a leg: each foot against the other leg (thigh, shin, foot), each hand against both legs. Their
+  // capsules may touch (a foot resting on a thigh) but not overlap past CROSS_ALLOW of their radii (a foot through a knee does)
+  const CROSS_ALLOW = 0.85; let XP = null;
+  const xpairs = () => XP || (XP = (() => { const C = Object.fromEntries(CAPS.map((s, i) => [s.n, i])), P = [];
+    for (const [S, O] of [['L', 'R'], ['R', 'L']]) { for (const m of ['thigh', 'shin', 'foot']) P.push([C['foot.' + S], C[m + '.' + O]]); for (const m of ['thigh', 'shin', 'foot']) for (const X of ['L', 'R']) P.push([C['hand.' + S], C[m + '.' + X]]); }
+    return P; })());
+  const crossDeep = (part) => { let w = 0, wp = ''; const P = {}; const end = (i) => P[i] || (P[i] = [CAPS[i].a(), CAPS[i].b()]);
+    for (const [i, j] of xpairs()) { if (!CAPS[i].n.startsWith(part)) continue; const a = end(i), b = end(j), d = segDist(a[0], a[1], b[0], b[1]), allow = (CAPS[i].r + CAPS[j].r) * CROSS_ALLOW; if (allow - d > w) { w = allow - d; wp = CAPS[i].n + '/' + CAPS[j].n; } }
+    return [w, wp]; };
   const qang = (q) => 2 * Math.acos(Math.min(1, Math.abs(q[3])));
   const logv = (q) => { const s = q[3] < 0 ? -1 : 1, v = [q[0] * s, q[1] * s, q[2] * s], l = Math.hypot(...v), a = 2 * Math.atan2(l, Math.abs(q[3])); return l > 1e-9 ? mul(v, a / l) : [0, 0, 0]; };
   const bendN = (c) => { const C = CHAINS[c], u = sub(WP[C.lo], WP[C.up]), l = sub(WP[C.end], WP[C.lo]), n = cross(u, l), s = len(n) / (len(u) * len(l)); return s > Math.sin(20 * DEG) ? nrm(n) : null; };
@@ -52,8 +61,8 @@
 
   function measure(run, label) {
     const R = { label, frames: 0, time: 0, maxVel: 0, velAt: '', maxJerk: 0, jerkAt: '', pops: 0, popAt: '', slip: 0, slipAt: '', floor: 0, pen: 0, penAt: '', penBase: 0,
-      limit: 0, limitAt: '', flip: 0, flipAt: '', still: 0, stillAt: 0, balance: 0, balanceT: 0, balanceAt: 0, rootJerk: 0, end: 0 };
-    let prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, t = 0; const stills = [];
+      limit: 0, limitAt: '', footX: 0, footXAt: '', handX: 0, handXAt: '', flip: 0, flipAt: '', still: 0, stillAt: 0, balance: 0, balanceT: 0, balanceAt: 0, rootJerk: 0, end: 0 };
+    let prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, offAt = '', t = 0; const stills = [];
     const frame = (t, C) => {
       fk(); R.frames++;
       const Q = TI.map((i) => pose.q[i].slice()); Q.push(pose.root.q.slice());
@@ -73,20 +82,22 @@
       for (const c of LIMBS) { const n = bendN(c); if (n && prevN[c]) { const a = Math.acos(clamp(dot(n, prevN[c]), -1, 1)) / DEG; if (a > R.flip) { R.flip = a; R.flipAt = c + ' @' + t.toFixed(2); } } if (n) prevN[c] = n; }
       const { pts, low } = contacts(); R.floor = Math.max(R.floor, -low * 1000);
       const [pd, pp] = capDeep(); if (pd * 1000 > R.pen) { R.pen = pd * 1000; R.penAt = pp + ' @' + t.toFixed(2); }
+      for (const part of ['foot', 'hand']) { const [xd, xp] = crossDeep(part); if (xd * 1000 > R[part + 'X']) { R[part + 'X'] = xd * 1000; R[part + 'XAt'] = xp + ' @' + t.toFixed(2); } }
       const [lv, ln] = overLimit(); if (lv > R.limit) { R.limit = lv; R.limitAt = ln + ' @' + t.toFixed(2); }
       if (C) for (const c of LIMBS) if (C.mode[c] === 'pin') { const e = WP[CHAINS[c].end], a = C.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
       const cm = com(), o = outside([cm[0], cm[2]], hull(pts)) * 1000;
-      if (o > 40) { offT += 1 / 60; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); } } else offT = 0;
+      if (o > 40) { if (!offT) offAt = (C ? C.ph.to + '#' + (route ? route.k : 'end') : 'hold') + ' ' + pts.length + 'pts'; offT += 1 / 60; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); R.balPh = offAt; } } else offT = 0;
       R.balance = Math.max(R.balance, o);
       return pd;
     };
     // first the pose held still, then the run
-    const base0 = frame(0, null); run.start(); overLimit(true); R.limit = 0; R.limitAt = '';
+    const base0 = frame(0, null), x0 = { foot: crossDeep('foot')[0], hand: crossDeep('hand')[0] }; run.start(); overLimit(true); R.limit = 0; R.limitAt = '';
     let C = route?.cur;
     for (t = 0; route && t < 40; ) { t += DT / 1000; fake = t * 1000; routeStep(fake); C = route?.cur || C; frame(t, route ? route.cur : C); }
     R.time = t; for (const [s0, d] of stills) if (s0 > 0.2 && s0 + d < t - 0.35 && d > R.still) { R.still = +d.toFixed(2); R.stillAt = +s0.toFixed(2); } // a pause within the run (not at its ends)
     R.end = capDeep()[0] * 1000; R.penBase = Math.max(base0 * 1000, R.end);
     R.penExcess = Math.max(0, R.pen - R.penBase);
+    for (const part of ['foot', 'hand']) R[part + 'Through'] = Math.max(0, R[part + 'X'] - Math.max(x0[part], crossDeep(part)[0]) * 1000); // a foot (a hand) through a leg, past how it rests at either end
     return R;
   }
   const ROWS0 = { fingers: state.fingers, toes: state.toes, eyes: state.eyes, mouth: state.mouth };
@@ -97,12 +108,13 @@
     hold(j.pose, j.from); return Object.assign(measure({ start: () => setFlex(j.to) }, `${j.pose}: ${j.from} → ${j.to}`), j);
   });
   // one run, sampled for a strip: the pose at n even times (with the camera held)
-  window.SAMPLE = (j, n) => {
+  window.SAMPLE = (j, n, t0 = 0, t1 = 1e9) => {
     fake = 0; const poses = [];
-    if (j.kind === 'route') { hold(j.from, j.flex); selectPose(j.to); } else { hold(j.pose, j.from); setFlex(j.to); }
+    if (j.kind === 'route') { hold(j.from, j.flex); selectPose(j.to); } else if (j.kind === 'pose') hold(j.pose, j.flex); else { hold(j.pose, j.from); setFlex(j.to); }
     const all = [clonePose(pose)]; for (let t = 0; route && t < 40; ) { t += DT / 1000; fake = t * 1000; routeStep(fake); all.push(clonePose(pose)); }
-    for (let k = 0; k < n; k++) poses.push(all[Math.round((k / (n - 1)) * (all.length - 1))]);
-    window.SAMPLED = poses; return { frames: all.length, time: (all.length - 1) / 60 };
+    const a = Math.min(all.length - 1, Math.round(t0 * 60)), b = Math.min(all.length - 1, Math.round(t1 * 60));
+    for (let k = 0; k < n; k++) poses.push(all[Math.round(a + (k / Math.max(1, n - 1)) * (b - a))]);
+    window.SAMPLED = poses; return { frames: all.length, time: (all.length - 1) / 60, t0: a / 60, t1: b / 60 };
   };
 })();
 // a run frame by frame, for looking into one row: f(t) is evaluated after each frame (a string of JS over the page's globals and t)

@@ -148,7 +148,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Ink.</b> The mesh is drawn once into three offscreen buffers: its surface direction and depth, its place in body coordinates and which part it is, and its coverage. A second pass inks the screen from them, in the five styles (Soft form and Wash merged in round 11) as before: the soft edge comes from the coverage blurred (its mipmaps), a contour where a nearer surface covers a farther one, a soft fold where two parts meet at almost the same depth (a crease when folding forward, a hand pressed into the belly), pooling for Wash, inner light for Glow. Where a nearer part lies over a farther one (an arm in front of the body, seen from the side), the farther surface darkens softly just beside the nearer edge, by how much nearer it is: a shade, not a line, its width scaled with the zoom. Wash and Glow share one key light, soft, from above and a little to one side of the viewer: light and theme change its tone, never its direction. A half-resolution pass walks each pixel's depth toward the light for soft cast shadow (the nose onto the lip, the brow onto the eye, the chin and jaw onto the neck, the breasts, buttocks and knees) and gathers a crease's occlusion; both are blurred within one surface (by depth), so a shadow never bleeds across an edge, and the light moves the shading smoothly, never in steps. Shade is always darker than the lit skin, by day and by night, and edges turned from the light go darker, with no light rim (Glow keeps its soft halo; Silhouette its hair of light). The outline is the coverage blurred and then sharpened smoothly, so it has no stair steps. It replaces the hairline contour inside Silhouette, Wash and Glow; Contour and Transparent keep their line, since the line is what they are. When the light is behind the figure (the sun Ahead, as Hills starts it) the body is drawn a second time, at half resolution, for its far side: the distance between front and back is its thickness there, and thin places (fingers, ears, the web of the hand, the edges of limbs) glow warm with the light coming through while thick ones stay ink. It is what happens when the light is behind, not a setting. The skin has one tone on every part, in every style: only the light and the creases change it.</li>
       <li><b>Body parameters.</b> MakeHuman's macro targets (sex, age, musculature, weight, for three ancestries averaged equally) blended exactly as MakeHuman blends them, plus its height targets, and measurement targets for limbs and shoulders. Fat distribution is made of four targets: belly (MakeHuman's “pregnant” and waist targets, scaled down) toward hips and thighs (hip, thigh-fat and buttock targets); it has no effect at low body fat, and says so. The 50 combined targets are compressed together (an SVD over half the body, mirrored) to 24 shapes. A slider change recomputes the mesh, its normals and the joints (MakeHuman places each joint at the average of some mesh points, so joints follow the shape), in about 3 ms; nothing is recomputed per frame.</li>
       <li><b>Range of motion.</b> Each joint's movement is measured from the anatomical position (standing, arms by the sides, palms to the thighs) as flexion and extension, abduction and adduction, and rotation about the bone's own length. Limits are per joint and per direction: a rounded box (a superellipse) for ball joints, so a joint can combine two movements near their ends as real ones do, and a range for hinges; in flexion the hip opens further and turns out further, as it does when sitting cross-legged (at Very flexible, up to about 105° of outward turn when fully bent, more than people measure, because this model's knee and foot are stiffer than a real one; standing, it stays near the clinical range). Typical ranges follow AAOS goniometry norms (see the table below). Coupled limits, all in one place: the hip's opening and outward turn grow with its bend; with the knee straight the hip flexes only as far as the hamstrings allow, and with the knee straight the ankle bends up less. Dragging meets soft resistance near the end of range: the joint slows, and never passes its limit. Raising an arm moves the shoulder girdle too: past 30° of elevation the collarbone and shoulder blade take about a third of further lift (up to 32°), as real shoulders do, and the arm's own limits apply to its share, so a full reach overhead is about 150° at the shoulder joint and 30° at the girdle. The shoulder's pivot sits 4.5 cm inside the outer skin of the shoulder, at the head of the upper-arm bone, refitted after every body change.</li>
-      <li><b>Moving between poses.</b> Selecting a Pose moves the body there as a person would: Standing to Supine lowers through a squat to the seat, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first and rises from the seat through a squat (about 2.4 s at a natural pace for the rise, 5.5 s for the whole). A body whose flexibility cannot reach the squat (Limited) takes the longer way: onto the hands and knees, one knee, and up. Nothing goes below the floor: every frame the lowest point of the posed skin (a sparse sample of each bone's skin, not a capsule) is found, and a hand or foot below it is lifted on its own limb by the IK, the trunk by the root; measured over every route, the deepest any skin goes is 2 mm. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the handles: the joints move by their anatomical angles (flexion, abduction, rotation), never by a straight blend of rotations that would pass a limb through the body, no joint turns faster than 250° a second, and a crossed seat (Full lotus) is entered and left one leg at a time. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Selecting again on the way finishes the step in progress first; dragging a handle stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
+      <li><b>Moving between poses.</b> Selecting a Pose moves the body there as a person would: Standing to Supine lowers through a squat to the seat, rolls down the back from the sacrum up and slides the legs out; Supine to Standing draws the knees up, sits up head first and rises from the seat through a squat (about 2.4 s at a natural pace for the rise, 5.5 s for the whole). A body whose flexibility cannot reach the squat (Limited) takes the longer way: onto the hands and knees, one knee, and up. Nothing goes below the floor: every frame the lowest point of the posed skin (a sparse sample of each bone's skin, not a capsule) is found, and a hand or foot below it is lifted on its own limb by the IK, the trunk by the root; measured over every route, the deepest any skin goes is 2 mm. The way is the quickest route through a small graph of presets (Dijkstra), and only through presets this body's flexibility lets its legs reach, so Limited goes down by one knee instead of the forward fold. Each phase holds the hands and feet that carry the weight where they are (pins), carries the stepping ones on an arc, moves the weight over the standing foot before a foot lifts, turns the trunk, head, arms and legs in their measured order (the head with the trunk, the arms 130 to 210 ms behind, the head first when sitting up), and keeps every part above the floor; the seat is the pivot when sitting up or turning on it. Every frame is solved by the same IK and limits as the handles: the joints move by their anatomical angles (flexion, abduction, rotation), never by a straight blend of rotations that would pass a limb through the body, no joint turns faster than 250° a second, and a crossed seat (Full lotus) is entered and left one leg at a time: the hands go to the floor beside the hips, one leg lies long, the other foot is lifted over it onto its thigh, then the second foot is lifted over the first shin, and the reverse to come out (a change of flexibility in the lotus takes the same way). A foot or hand never passes through a leg: a foot carried over clears the other knee, a foot resting on the moving thigh rides it, and a hand going round the legs is lifted off them. The full lotus rests both knees on the floor. The pace is calm (1.35 times what people did), and slower at Limited (1.75). With reduced motion the body goes straight to the pose and the caption says the way in words. Selecting again on the way finishes the step in progress first; dragging a handle stops it where it is. Timing calibrated against the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.</li>
       <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip handle bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. A full lotus needs the hip to turn out a long way when bent (in this model about 105°; the knees stay up with less). The outward turn therefore grows with the hip's bend, from its standing range (Limber 54°, Very flexible 63°, Hypermobile 68°) at 45° of bend to its bent range at 90° (Limber 80°, Very flexible and Hypermobile 105°); the full lotus is found at about 100° and 113° of bend. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A place, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; places and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
@@ -959,9 +959,9 @@ const FLEX = {
   typical: { pace: 1.35, label: 'Typical', note: 'Typical: usual adult ranges, from clinical norms.', slr: 80, erBent: 45, g: {} },
   limber: { pace: 1.35, label: 'Limber', note: 'Limber: athletic or limber; a little past typical, mostly hips, spine and shoulders.', slr: 100, erBent: 80,
     g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.2, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.2, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
-  veryflexible: { pace: 1.35, label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165, erBent: 105,
+  veryflexible: { pace: 1.35, label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165, erBent: 130,
     g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.4, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
-  hypermobile: { pace: 1.35, label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120, erBent: 105,
+  hypermobile: { pace: 1.35, label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120, erBent: 130,
     hyper: { elbow: 15, knee: 12, mcp: 90, pip: 10, dip: 25, thumbmcp: 35, thumbip: 50 },
     g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 1.5, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
 };
@@ -1090,7 +1090,8 @@ const setJ = (name, f = 0, a = 0, t = 0) => { const i = BI[name]; pose.q[i] = co
 const angJ = (name) => { const i = BI[name], d = decompose(i, pose.q[i]); return [d.f / DEG, d.a / DEG, d.t / DEG]; };
 
 // ================================================================ self-contact: rough capsules; a drag may not push a limb through the body or the other limb
-let CAPS = [], CPAIRS = [];
+let CAPS = [], CPAIRS = [], CAPI_ = null;
+const CAPI = () => (CAPI_ && CAPI_.n === CAPS ? CAPI_.m : (CAPI_ = { n: CAPS, m: Object.fromEntries(CAPS.map((c, i) => [c.n, i])) }).m); // a capsule's index by its name
 function computeCapsules() {
   const S = ['L', 'R'], b = (n) => BI[n];
   const segs = [ // name, from (bone, t along to child or tail), to, bones that carry its skin
@@ -1280,6 +1281,7 @@ const POSES = {
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
       'upperleg01.L': [0, 6, 10], 'upperleg01.R': [0, 6, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-32, 18, 0], 'foot.R': [-32, 18, 0], head: [-4, 0, 0] } },
   lotus: { label: 'Full lotus', build: buildLotus, rows: { fingers: 'thumb' } }, // with the hands in a mudra (Thumb to finger)
+  half_lotus: { build: buildHalfOnTheWay }, // the step on the way into the full lotus and out of it (no label: not a preset): one leg long, the other foot on its thigh
 };
 /** The seats, as classic instruction teaches them (Iyengar, Light on Yoga; Satyananda, Asana Pranayama Mudra Bandha):
     Full lotus (Padmasana): each foot high on the opposite thigh at the hip crease, heels toward the lower belly, soles up, the foot
@@ -1295,6 +1297,30 @@ function buildLotus() {
   r.hit.version = LOTUS_LEVELS[r.level];
   return r;
 }
+/** the step on the way into the full lotus and out of it, as it is taught from sitting with the legs out (Dandasana): the right foot
+    already on the left thigh, as in the lotus, the left leg still long on the floor; where the full lotus is not reached, the seat
+    itself, so the step on the way is no step */
+function buildHalfOnTheWay() {
+  const Lo = built('lotus'); if (Lo.level > 0) return Lo;
+  return { pose: halfOf(Lo.pose), hit: { ...Lo.hit, version: LOTUS_LEVELS[1] }, miss: Lo.miss, level: 1 };
+}
+/** a crossed seat P with its left leg long on the floor, the right foot on that thigh and the hands on the floor (P is not changed) */
+function halfOf(P) {
+  const save = pose; pose = clonePose(P); fk();
+  const h = BI['upperleg01.L'], k = BI['lowerleg01.L'], f = BI['foot.L'];
+  pose.q[k] = compose(k, 4 * DEG, 0, 0); setJ('foot.L', -15, 0, 0); limitJoint(f, false);
+  let best = null, bc = 1e9; // the long leg lies on the floor: the hip's bend that rests its lowest skin there, the knee cap up
+  for (let fl = 70; fl <= 105; fl += 1) { pose.q[h] = compose(h, fl * DEG, 6 * DEG, 0); limitJoint(h, false); fk(); const lo = floorLow(), c = Math.abs(Math.min(lo[3], lo[7]) - 0.001); if (c < bc) { bc = c; best = pose.q[h].slice(); } }
+  pose.q[h] = best; fk();
+  // the right foot on top of the long left thigh, near its crease (the thigh lies higher here than turned out in the lotus)
+  const hL = WP[h], up = qrot(pose.root.q, [0, 1, 0]), fw = nrm(sub(WP[k], hL));
+  seatLeg('R', add(add(hL, mul(fw, 0.12)), add(mul(up, 0.12), [-0.03, 0, 0])), true); seatFoot('R', true);
+  // the hands on the floor beside the hips, out of the legs' way and steadying the seat while the feet are carried over
+  for (const S of ['L', 'R']) { const sx = S === 'L' ? 1 : -1, hp = WP[BI['upperleg01.' + S]], side = qrot(pose.root.q, [sx, 0, 0]), back = qrot(pose.root.q, [0, 0, -1]);
+    const t = add(add(hp, mul(side, 0.2)), mul(back, 0.04)); t[1] = 0.03; limbIK('arm.' + S, t, null, false); fk(); setJ('wrist.' + S, -60, 0, 0); limitJoint(BI['wrist.' + S], false); fk(); }
+  applyFingers(state.fingers);
+  const r = clonePose(pose); pose = save; fk(); return r;
+}
 /** the sitting bones (ischial tuberosities): about 6 cm below, 4.5 cm behind and 3.5 cm inside each hip joint, carried by the pelvis */
 function ischium(S) { const sx = S === 'L' ? 1 : -1, h = REST[BI['upperleg01.' + S]]; return worldOf(0, sub([h[0] - sx * 0.035, h[1] - 0.06, h[2] - 0.045], REST[0])); }
 /** a seat rests on the sitting bones, with about 1.5 cm of soft tissue under them; not on the lowest point of the skin */
@@ -1305,20 +1331,20 @@ function legFK(S) { // the leg's three bones only (the hip's parent is the pelvi
 }
 /** place one leg of a seat: search the hip's bend, opening and outward turn (ISB angles), the knee's bend and the shin's turn,
     each kept inside the current limits; the hip should supply the turn (teachers' cue), knees low, nothing below the floor */
-const SEATW = { knee: 0.3, floor: 10 };
+const SEATW = { knee: 0.3, floor: 10, down: 2 }; const KNEE_REST = 0.047; // a knee resting on the floor: its joint centre this high (the skin under it a few mm up)
 let SEAT_TILT = 4;
-function seatLeg(S, t, up) {
+function seatLeg(S, t, up, down = false) { // down: the knee rests on the floor (the full lotus)
   const h = BI['upperleg01.' + S], k = BI['lowerleg01.' + S], f = BI['foot.' + S];
   let bc = 1e9, bd = 1e9, bp = null, best = null;
   const tryP = (fl, ab, er, kn, tib) => {
     pose.q[h] = compose(h, fl * DEG, ab * DEG, er * DEG); pose.q[k] = compose(k, kn * DEG, 0, tib * DEG);
     limitJoint(k, false); limitJoint(h, false); legFK(S);
     const d = len(sub(WP[f], t)), tw = Math.abs(decompose(k, pose.q[k]).t / DEG);
-    const cost = d + SEATW.knee * Math.max(0, WP[k][1] - WP[h][1] + (up ? 0.02 : -0.04)) + 0.0006 * tw + SEATW.floor * (Math.max(0, 0.055 - WP[k][1]) + Math.max(0, 0.055 - WP[f][1]));
+    const cost = d + (down ? SEATW.down * Math.abs(WP[k][1] - KNEE_REST) : SEATW.knee * Math.max(0, WP[k][1] - WP[h][1] + (up ? 0.02 : -0.04))) + 0.0006 * tw + SEATW.floor * (Math.max(0, KNEE_REST - 0.006 - WP[k][1]) + Math.max(0, 0.055 - WP[f][1]));
     if (cost < bc) { bc = cost; bd = d; bp = [fl, ab, er, kn, tib]; best = [pose.q[h].slice(), pose.q[k].slice()]; }
   };
   // (the shin's own turn does not move the ankle, so it is left to the foot's placing)
-  for (const fl of [70, 90, 110, 130, 150]) for (const ab of [0, 20, 40, 60, 80]) for (let er = 10; er <= 100; er += 10) for (const kn of [125, 140, 150, 160]) tryP(fl, ab, er, kn, 0);
+  for (const fl of [70, 90, 110, 130, 150]) for (const ab of [0, 20, 40, 60, 80]) for (let er = 10; er <= 130; er += 10) for (const kn of [125, 140, 150, 160]) tryP(fl, ab, er, kn, 0);
   for (const st of [6, 3, 1.5]) { const c = bp.slice(); for (const a of [-st, 0, st]) for (const b2 of [-st, 0, st]) for (const e of [-st, 0, st]) for (const n of [-st, 0, st]) tryP(c[0] + a, c[1] + b2, c[2] + e, c[3] + n, 0); }
   pose.q[h] = best[0]; pose.q[k] = best[1]; fk();
   return bd;
@@ -1369,6 +1395,8 @@ function buildSeat(level) {
   for (const back of level === 2 ? [0, 6, 12, 18, 24, 30, 36, 42, 48] : [0]) { // without a cushion, a stiff body sits by rolling the pelvis back until the feet clear the floor
     r = seatOnce(level, back); if (r.feetY > 0.015) break;
   }
+  // and no hand or foot sinks into the floor (the seat's flesh may, a little): the seat comes up by as much
+  const save = pose; pose = r.pose; fk(); const ends = Math.min(...floorLow().slice(5)); if (ends < -0.002) { pose.root.p[1] += 0.001 - ends; fk(); r.pose = clonePose(pose); } pose = save; fk();
   return r;
 }
 function seatOnce(level, back) {
@@ -1386,7 +1414,9 @@ function seatOnce(level, back) {
   const under = (S) => { const kn = WP[BI['lowerleg01.' + O(S)]]; return [kn[0] * 0.8, 0.07, kn[2] - 0.02]; }; // under the other knee
   const guess = (S) => [-sxOf(S) * 0.14, 0.07, 0.27 - (S === 'L' ? 0 : 0.04)];
   if (level === 0) { // the right foot up first, then the left over it
-    miss += seatLeg('R', onThigh('R', false), true); miss += seatLeg('L', onThigh('L', true), true);
+    for (let it = 0; it < 3; it++) { // the thighs lie on the floor between the seat and the knees: where their flesh would sink, the seat sits up a little
+      miss = seatLeg('R', onThigh('R', false), true, true) + seatLeg('L', onThigh('L', true), true, true);
+      const lo = floorLow(), legs = Math.min(lo[3], lo[4]); if (legs > -0.003) break; pose.root.p[1] += -0.002 - legs; fk(); }
   } else if (level === 1) { // the right foot up; the left foot under the right knee
     const onL = () => onThigh('R', false); // the raised foot high on the other thigh, as in the full seat
     seatLeg('L', [-0.03, 0.07, 0.3], false); seatLeg('R', onL(), true); seatLeg('L', under('L'), false);
@@ -2189,6 +2219,9 @@ function ensureFBO(W, H) {
 const ZHALF = 2.5;
 /** the size rule, for the face: how tall the head is on screen decides what is drawn (never what exists) */
 const headPx = () => 0.133 * bodyH * view.s;
+/** unit vectors turned from a to b, a fraction t of the way, along the great circle (through 'via' when they are opposite) */
+function vslerp(a, b, t, via) { const c = clamp(dot(a, b), -1, 1); if (c < -0.98) return t < 0.5 ? vslerp(a, nrm(via), t * 2, via) : vslerp(nrm(via), b, t * 2 - 1, via);
+  const th = Math.acos(c); if (th < 1e-4) return a.slice(); const s = Math.sin(th); return add(mul(a, Math.sin((1 - t) * th) / s), mul(b, Math.sin(t * th) / s)); }
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 function faceLOD() { const h = headPx(); return [sstep(85, 120, h), sstep(100, 140, h), sstep(420, 520, h)]; } // far: nothing; Head zoom (170-280 px): form, lids and mouth; close up: the iris and the brow's tone
 /** feature strokes (lid margins, the brows close up, the mouth): skin addresses, skinned like any point, drawn as tapered ribbons */
@@ -2690,8 +2723,8 @@ const EDGES = [
   ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'hands_knees', dur: 2.6, stroke: 'rise', joints: true, steps: { 'arm.L': [0, 0.35], 'arm.R': [0.05, 0.4] } }]],
   ['seated', 'supine', 'rolling down onto the back, then sliding the legs out', [{ to: 'supine_knees', dur: 1.9, pivot: true, spine: 'roll', steps: { 'arm.L': [0.05, 0.6], 'arm.R': [0.1, 0.65] } }, { to: 'supine', dur: 1.2, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }]],
   ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'leg.L': [0.05, 0.6], 'leg.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, pivot: true, spine: 'peel', lag: 'sitUp', pause: 0.6, steps: { 'arm.L': [0.3, 0.9], 'arm.R': [0.35, 0.95] } }]],
-  ['seated', 'lotus', 'turning on the seat and crossing the legs', [{ to: 'lotus', dur: 3.4, pivot: true, joints: true }]],
-  ['lotus', 'seated', 'uncrossing the legs and turning on the seat', [{ to: 'seated', dur: 3.0, pivot: true, joints: true }]],
+  ['seated', 'lotus', 'turning on the seat and crossing the legs, one foot over at a time', [{ to: 'half_lotus', dur: 2.8, pivot: true, joints: true, steps: { 'arm.L': [0, 0.35], 'arm.R': [0.02, 0.37] } }, { to: 'lotus', dur: 2.2, pivot: true, joints: true, steps: { 'arm.L': [0.72, 1], 'arm.R': [0.7, 0.98] } }]],
+  ['lotus', 'seated', 'lifting the feet down one at a time and turning on the seat', [{ to: 'half_lotus', dur: 2.2, pivot: true, joints: true, steps: { 'arm.L': [0, 0.28], 'arm.R': [0.02, 0.3] } }, { to: 'seated', dur: 2.8, pivot: true, joints: true, steps: { 'arm.L': [0.65, 0.98], 'arm.R': [0.67, 1] } }]],
   ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['leg.L'], lag: 'fold', steps: { 'leg.R': [0.35, 0.6] } }]],
   ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.6, hold: ['leg.L'], lag: 'rise', stroke: 'rise', steps: { 'leg.R': [0.45, 0.75] } }]],
   ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 2.8, lag: 'fold' }]],
@@ -2729,7 +2762,7 @@ function planRoute(from, to, any = false) { // any: when no route passes, the ne
   for (;;) {
     let u = null; for (const k in dist) if (!done.has(k) && (u === null || dist[k] < dist[u])) u = k;
     if (u === null) return null; if (u === to) break; done.add(u);
-    for (const e of EDGES) if (e[0] === u && !done.has(e[1]) && (any || (e[1] === to || passable(e[1])) && e[3].every((ph) => ph.to === e[1] || passable(ph.to)))) { const c = dist[u] + edgeTime(e); if (!(e[1] in dist) || c < dist[e[1]]) { dist[e[1]] = c; prev[e[1]] = e; } }
+    for (const e of EDGES) if (e[0] === u && !done.has(e[1]) && (any || (e[1] === to || passable(e[1])) && e[3].every((ph) => ph.to === e[1] || POSES[ph.to].build || passable(ph.to)))) { const c = dist[u] + edgeTime(e); if (!(e[1] in dist) || c < dist[e[1]]) { dist[e[1]] = c; prev[e[1]] = e; } }
   }
   const path = []; for (let v = to; v !== from; v = prev[v][0]) path.unshift(prev[v]); return path;
 }
@@ -2739,6 +2772,7 @@ let route = null;
 function endsOf(P) {
   const save = pose; pose = P; fk(); const o = {};
   for (const c of LIMBS) { const e = CHAINS[c].end; o[c] = { p: WP[e].slice(), q: WQ[e].slice() }; }
+  o.knee = { L: WP[CHAINS['leg.L'].lo].slice(), R: WP[CHAINS['leg.R'].lo].slice() };
   o.piv = lerp3(ischium('L'), ischium('R'), 0.5); o.cap = CAPS.map((s) => Math.min(s.a()[1], s.b()[1]) - s.r);
   o.cross = {}; for (const [S, X] of [['L', 'R'], ['R', 'L']]) { const f = WP[BI['foot.' + S]]; o.cross['leg.' + S] = segDist(f, f, WP[BI['upperleg01.' + X]], WP[BI['lowerleg01.' + X]]) < 0.13; } // a foot resting on (or under) the other leg, as in a crossed seat
   pose = save; fk(); return o;
@@ -2768,11 +2802,32 @@ function beginPhase(R, now = performance.now()) {
     win[c] = ph.steps?.[c] || [0.1, 0.9];
   }
   // a crossed seat folds and unfolds by the joints, one leg at a time: out of it, the leg on top first; into it, the leg that goes under
-  const legWin = {};
+  // a foot that goes onto a thigh (or comes off one) is lifted, carried over the other leg and set down (over: its way, in the
+  // pelvis's frame, and the way its knee points)
+  const legWin = {}, over = {}; let C_ride = null;
   if (mode['leg.L'] === 'free' && mode['leg.R'] === 'free' && (ph.joints || eA.cross['leg.L'] || eA.cross['leg.R'] || eB.cross['leg.L'] || eB.cross['leg.R'])) {
-    const hi = (e, S) => e['leg.' + S].p[1], crossA = ph.joints ? ph.to !== 'lotus' : eA.cross['leg.L'] || eA.cross['leg.R'];
-    const first = crossA ? (hi(eA, 'L') >= hi(eA, 'R') ? 'L' : 'R') : (hi(eB, 'L') <= hi(eB, 'R') ? 'L' : 'R');
-    legWin[first] = [0, 0.62]; legWin[first === 'L' ? 'R' : 'L'] = [0.38, 1];
+    const hi = (e, S) => e['leg.' + S].p[1], up = (e, S) => hi(e, S) > RAISED, leaving = hi(eA, 'L') + hi(eA, 'R') > hi(eB, 'L') + hi(eB, 'R');
+    const moved = (S) => Math.max(...['upperleg01.', 'lowerleg01.'].map((n) => qangle(qmul(qconj(A.q[BI[n + S]]), B.q[BI[n + S]])))), O = (S) => (S === 'L' ? 'R' : 'L');
+    // into the seat the leg that ends lower goes first (the leg that folds under, then the foot over it), out of it the higher (the
+    // foot on top comes off first): the one is the other backwards
+    const first = leaving ? (hi(eA, 'L') >= hi(eA, 'R') ? 'L' : 'R') : (hi(eB, 'L') <= hi(eB, 'R') ? 'L' : 'R');
+    // one leg moving alone (the second foot over the first shin): the other settles as it lands (a foot resting on the moving thigh
+    // rides it), otherwise one after the other, overlapping
+    const rests = (S) => eA.cross['leg.' + S] && eB.cross['leg.' + S] && up(eA, S) && up(eB, S), crossing = (S) => !rests(S) && Math.abs(hi(eA, S) - hi(eB, S)) > 0.05 && (up(eA, S) || up(eB, S));
+    const still = crossing('L') && rests('R') ? 'R' : crossing('R') && rests('L') ? 'L' : moved('L') < 12 * DEG ? 'L' : moved('R') < 12 * DEG ? 'R' : null;
+    const underA = (S) => crossing(S) && eA.cross['leg.' + S] && !up(eA, S); // a foot that starts under the other leg waits until that leg is out of its way
+    if (still) { legWin[O(still)] = [0, 1]; legWin[still] = leaving ? [0.5, 1] : [0, 1]; }
+    else if (underA('L') || underA('R')) { const S = underA('L') ? 'L' : 'R'; legWin[O(S)] = [0, 0.55]; legWin[S] = [0.5, 1]; }
+    else { legWin[first] = [0, 0.62]; legWin[O(first)] = [0.38, 1]; }
+    // a foot resting on the other thigh at both ends rides it: lifted where the thigh comes up under it
+    const rider = rests('L') ? 'L' : rests('R') ? 'R' : null; if (rider) C_ride = { S: rider };
+    for (const S of ['L', 'R']) if (crossing(S)) {
+      const loc = (P, p) => qrot(qconj(P.root.q), sub(p, P.root.p)), Ofs = O(S), kneeOf = (P) => { const save = pose; pose = P; fk(); const r = { k: loc(P, WP[BI['lowerleg01.' + S]]), m: loc(P, lerp3(WP[BI['upperleg01.' + S]], WP[BI['foot.' + S]], 0.5)), o: (() => { const u = qrot(qconj(P.root.q), [0, 1, 0]), kn = dot(loc(P, WP[BI['lowerleg01.' + Ofs]]), u), ft = dot(loc(P, WP[BI['foot.' + Ofs]]), u); return Math.max(kn, (kn + ft) / 2); })() }; pose = save; fk(); return r; }; // o: the other leg's knee and the middle of its shin, where the foot crosses (its own foot may rest on this thigh)
+      const a = loc(A, eA['leg.' + S].p), b = loc(B, eB['leg.' + S].p), ka = kneeOf(A), kb = kneeOf(B), up = qrot(qconj(B.root.q), [0, 1, 0]);
+      const wo = legWin[Ofs], ws = legWin[S], lead = wo && ws && wo[1] < ws[1] && wo[0] <= ws[0], trail = wo && ws && wo[0] > ws[0]; // the other leg settled first, or moves after
+      const top = (lead ? kb.o : trail ? ka.o : Math.max(ka.o, kb.o)) + OVER, H = Math.max(0.15, (top - (dot(a, up) + dot(b, up)) / 2) / 0.75); // the arch clears the other knee
+      over[S] = { a, b, H, up, pa: nrm(sub(ka.k, ka.m)), pb: nrm(sub(kb.k, kb.m)), raisedA: hi(eA, S) > hi(eB, S) }; // (a long leg's slight bend still says which way its knee points)
+    }
   }
   // standing on the feet alone, one foot moves at a time (never a hop): the second waits for the first to land
   const armsFree = mode['arm.L'] === 'free' && mode['arm.R'] === 'free';
@@ -2781,14 +2836,48 @@ function beginPhase(R, now = performance.now()) {
   const stand = []; for (const [c, o] of [['leg.L', 'leg.R'], ['leg.R', 'leg.L']]) if (armsFree && mode[c] === 'step' && (mode[o] === 'pin' || (mode[o] === 'step' && (win[o][1] <= win[c][0] || win[o][0] >= win[c][1])))) stand.push({ step: c, on: mode[o] === 'pin' || win[o][0] >= win[c][1] ? eA[o] : eB[o] });
   const lag = LAGS[ph.lag || 'none'], lo = Math.min(0, ...Object.values(lag)), L = {};
   for (const g of ['trunk', 'head', 'arms', 'legs', 'pelvis']) L[g] = (((lag[g] ?? 0) - lo) / 1000) * pace;
-  const D = ph.dur * pace, T = D + Math.max(...Object.values(L));
+  // a step on the way that is no step (the half lotus where the seat itself is the nearest version) takes no time
+  const noStep = len(sub(A.root.p, B.root.p)) < 0.005 && (() => { for (let i = 0; i < NB; i++) if (qangle(qmul(qconj(A.q[i]), B.q[i])) > 0.5 * DEG) return false; return true; })();
+  if (noStep) for (const g in L) L[g] = 0;
+  const D = noStep ? 0.001 : ph.dur * pace, T = D + Math.max(...Object.values(L));
   // each joint moves by its own anatomical angles (bend, opening, turn), as a person moves a joint: between two poses inside the
   // ranges every pose on the way is inside them too (a blend of rotations can pass outside, a wrist turning 90 degrees on the way)
   const dA = [], dB = [];
   for (let i = 0; i < NB; i++) if (AX[i] && JCLS[i]) { dA[i] = decompose(i, A.q[i]); const b = decompose(i, B.q[i]); let dt = b.t - dA[i].t; if (dt > Math.PI) dt -= TAU; if (dt < -Math.PI) dt += TAU; dB[i] = { f: b.f, a: b.a, dt }; }
-  R.cur = { ph, A, B, eA, eB, mode, win, legWin, L, D, T, stand, dA, dB, t0: now, stroke: STROKES[ph.stroke || 'one'], pivL: qrot(qconj(A.root.q), sub(eA.piv, A.root.p)), pause: (ph.pause || 0) * pace };
+  // how near each hand (and a riding foot) lies to each leg at the ends: on the way it may come no nearer
+  const near = {}; { const save = pose, CI = CAPI(), pairs = []; for (const S of ['L', 'R']) for (const m of ['thigh', 'shin', 'foot']) for (const X of ['L', 'R']) pairs.push(['hand.' + S, m + '.' + X]);
+    for (const [S, O] of [['L', 'R'], ['R', 'L']]) pairs.push(['foot.' + S, 'thigh.' + O], ['foot.' + S, 'shin.' + O]);
+    for (const P of [A, B]) { pose = P; fk(); for (const [a, b] of pairs) { const x = CAPS[CI[a]], y = CAPS[CI[b]], d = segDist(x.a(), x.b(), y.a(), y.b()), k = a + '/' + b; near[k] = Math.min(near[k] ?? 1e9, d); } }
+    pose = save; fk(); }
+  R.cur = { ph, A, B, eA, eB, mode, win, legWin, over, ride: C_ride, near, L, D, T, stand, dA, dB, t0: now, stroke: STROKES[ph.stroke || 'one'], pivL: qrot(qconj(A.root.q), sub(eA.piv, A.root.p)), pause: (ph.pause || 0) * pace };
+}
+/** a foot resting on the other thigh rides it: where the thigh comes up under it, it is pushed off, up and away from the thigh's axis */
+function ride(C) {
+  if (C.ph.joints) slideFeet(C);
+  if (!C.ride) return; const S = C.ride.S, CI = CAPI(), f = CAPS[CI['foot.' + S]], th = CAPS[CI['thigh.' + (S === 'L' ? 'R' : 'L')]];
+  for (let it = 0; it < 10; it++) { const d = segDist(f.a(), f.b(), th.a(), th.b()), need = Math.min((f.r + th.r) * 0.95, C.near[f.n + '/' + th.n]); if (d >= need) break;
+    const away = nrm(sub(lerp3(f.a(), f.b(), 0.5), lerp3(th.a(), th.b(), 0.5)));
+    limbIK('leg.' + S, add(WP[CHAINS['leg.' + S].end], mul(nrm(add(away, [0, 1, 0])), (need - d) * 1.6)), null, false); fk(); }
+}
+/** a foot moving under or beside the other leg, or set down on it, passes it, not through it: one along the floor is moved aside, level,
+ *  away from that leg's axis; one carried over it is lifted */
+function slideFeet(C) {
+  const CI = CAPI();
+  for (const S of ['L', 'R']) { if (C.ride?.S === S) continue; const O = S === 'L' ? 'R' : 'L', f = CAPS[CI['foot.' + S]];
+    for (let it = 0; it < 4; it++) { let w = 0, push = null;
+      for (const m of ['thigh', 'shin']) { const l = CAPS[CI[m + '.' + O]], d = segDist(f.a(), f.b(), l.a(), l.b()), need = Math.min((f.r + l.r) * 0.9, C.near[f.n + '/' + l.n] ?? 1); if (need - d > w) { w = need - d; const a = sub(lerp3(f.a(), f.b(), 0.5), lerp3(l.a(), l.b(), 0.5)); if (C.over[S]) a[1] = Math.max(a[1], 0) + len(a); else a[1] = 0; push = nrm(a); } }
+      if (!push) break; limbIK('leg.' + S, add(WP[CHAINS['leg.' + S].end], mul(push, w * 1.3)), null, false); fk(); } }
+}
+/** a hand moving with its joints never passes through a leg: where it would, it is lifted off, away from the leg's axis */
+function clearHands(C) {
+  const CI = CAPI(), legs = ['thigh', 'shin', 'foot'].flatMap((m) => ['L', 'R'].map((X) => CAPS[CI[m + '.' + X]]));
+  for (const S of ['L', 'R']) { if (C.mode['arm.' + S] === 'pin') continue; const h = CAPS[CI['hand.' + S]];
+    for (let it = 0; it < 8; it++) { let w = 0, push = null;
+      for (const l of legs) { const d = segDist(h.a(), h.b(), l.a(), l.b()), need = Math.min((h.r + l.r) * 0.9, C.near[h.n + '/' + l.n]); if (need - d > w) { w = need - d; push = nrm(sub(lerp3(h.a(), h.b(), 0.5), lerp3(l.a(), l.b(), 0.5))); } }
+      if (!push) break; limbIK('arm.' + S, add(WP[CHAINS['arm.' + S].end], mul(nrm(add(push, [0, 0.5, 0])), w * 1.3)), null, false); fk(); } }
 }
 /** joint i a fraction k of the way from the phase's start to its end, by its anatomical angles (a joint without them, by rotation) */
+const RAISED = 0.09, OVER = 0.15; // metres: a raised foot rests this high; a foot carried over a leg clears its knee and foot by this much
 function jointAt(C, i, k) { const a = C.dA[i]; if (!a) return qslerp(C.A.q[i], C.B.q[i], k); const b = C.dB[i]; return compose(i, a.f + (b.f - a.f) * k, a.a + (b.a - a.a) * k, a.t + b.dt * k); }
 const SPINE_UP = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head'];
 function routeFrame(R, now) {
@@ -2809,6 +2898,14 @@ function routeFrame(R, now) {
     const env = s < w0 - lead ? 0 : s < w0 ? mj((s - w0 + lead) / Math.max(lead, 1e-3)) : s < w1 ? 1 : s < w1 + back ? 1 - mj((s - w1) / Math.max(back, 1e-3)) : 0;
     pose.root.p[0] += (f[0] - pose.root.p[0]) * 0.55 * env; pose.root.p[2] += (f[2] - pose.root.p[2]) * 0.55 * env; }
   fk();
+  // a foot carried over the other leg: up, across at the height of the arch, down (a cubic curve in the pelvis's frame), the knee
+  // pointing out as in the crossed seat while the foot is near it (so the thigh turns out rather than rises), then as at the other end;
+  // the ankle by the joints
+  for (const S in C.over) { const o = C.over[S], u = kLeg[S] ?? k.legs; if (u <= 0 || u >= 1) continue;
+    const hu = mul(o.up, o.H), v = 1 - u, p = add(add(mul(o.a, v * v * v), mul(add(o.a, hu), 3 * v * v * u)), add(mul(add(o.b, hu), 3 * v * u * u), mul(o.b, u * u * u)));
+    const w = o.raisedA ? sstep(0.6, 1, u) : sstep(0, 0.4, u), pole = vslerp(o.pa, o.pb, w, o.up); // the knee keeps pointing out, as in the seat, while the foot is near it
+    limbIK('leg.' + S, add(pose.root.p, qrot(pose.root.q, p)), qrot(pose.root.q, pole), false); fk(); }
+  ride(C);
   // the limbs: held where they bear weight; stepping on an arc from the floor to the floor; leaving or reaching the floor, eased between
   // that place and where the joints alone would carry the hand or foot (so a limb in the air moves as its joints do, and never pops
   // where it lets go or lands); otherwise turning with their joints
@@ -2816,7 +2913,12 @@ function routeFrame(R, now) {
   for (const c of LIMBS) {
     const m = C.mode[c], a = C.eA[c], b = C.eB[c]; if (m === 'free') continue;
     const s = sg(c[0] === 'l' ? 'legs' : 'arms'), [w0, w1] = C.win[c], u = mj((s - w0) / (w1 - w0)), e = CHAINS[c].end, free = { p: WP[e].slice(), q: WQ[e].slice() };
+    // a hand going to or from the floor over crossing legs goes round them: on a line bowed out to its side and up, not where the joints alone would sweep it
+    // (a hand resting on its knee goes with the knee as it leaves it, or as it comes to it)
+    const kn = c[0] === 'a' && WP[CHAINS['leg.' + c.slice(-1)].lo], onK = (E) => kn && len(sub(E[c].p, E.knee[c.slice(-1)])) < 0.12 ? sub(kn, E.knee[c.slice(-1)]) : [0, 0, 0];
+    const wide = c[0] === 'a' && Object.keys(C.over).length ? (P, Q) => add(lerp3(add(P, onK(C.eA)), add(Q, onK(C.eB)), u), add(mul(qrot(pose.root.q, [c === 'arm.L' ? 1 : -1, 0, 0]), 0.22 * Math.sin(Math.PI * u)), [0, 0.1 * Math.sin(Math.PI * u), 0])) : null;
     if (m === 'pin') T[c] = a;
+    else if (wide) T[c] = { p: wide(a.p, b.p), q: qslerp(a.q, b.q, u) };
     else if (m === 'lift') { if (u < 1) T[c] = { p: lerp3(add(a.p, [0, 0.03 * Math.sin(Math.PI * u), 0]), free.p, u), q: qslerp(a.q, free.q, u) }; }
     else if (a.p[1] >= FLOOR_NEAR) T[c] = { p: lerp3(free.p, b.p, u), q: qslerp(free.q, b.q, u) }; // reaching the floor from the air
     else { // a step: lifted on an arc, and in mid-swing carried by the joints (a straight line can ask a hip past its range)
@@ -2833,12 +2935,14 @@ function routeFrame(R, now) {
     }
   };
   solve();
-  floorKeep(T, C);
+  floorKeep(T, C); clearHands(C);
   // a calm body turns no joint faster than JOINT_SPEED: where the limbs' solve would (a limb meeting the end of its reach, where its
   // bend changes ever faster), it follows at that speed
   if (R.prevQ) { const dt = clamp((now - R.prevNow) / 1000, 0, 0.05), lim = JOINT_SPEED * dt;
     for (const i of IK_JOINTS()) { const a = qangle(qmul(qconj(R.prevQ[i]), pose.q[i])); if (a > lim) pose.q[i] = qslerp(R.prevQ[i], pose.q[i], lim / a); }
-    fk(); floorRoot(); }
+    fk(); }
+  if (R.prevQ && C.ph.joints) { ride(C); const lim = JOINT_SPEED * 1.04 * clamp((now - R.prevNow) / 1000, 0, 0.05); for (const i of IK_JOINTS()) { const a = qangle(qmul(qconj(R.prevQ[i]), pose.q[i])); if (a > lim) pose.q[i] = qslerp(R.prevQ[i], pose.q[i], lim / a); } fk(); } // (a foot pushed by a leg moves a little faster)
+  if (R.prevQ) floorRoot();
   R.prevQ = pose.q.map((q) => q.slice()); R.prevNow = now;
   const last = R.k === R.list.length - 1;
   return tau >= (last ? C.T : C.T * 0.95) + C.pause;
@@ -2898,8 +3002,8 @@ function floorKeep(T, C) {
 /** the floor once more, by the pelvis alone (after the joints' speed is bounded): nothing below it, nothing floating */
 function floorRoot() { const lo = floorLow(), all = Math.min(...lo); if (all < -0.0005 || all > 0.0012) { pose.root.p[1] += 0.001 - all; fk(); } }
 function routeStep(now) {
-  const R = route;
-  if (!routeFrame(R, now)) return;
+  const R = route, f = state.flex; if (R.flex) state.flex = R.flex;
+  const done = routeFrame(R, now); state.flex = f; if (!done) return;
   if (R.next) { // a new preset was selected on the way: replan from the preset just reached
     const at = R.list[R.k].to, k = R.next.key; R.next = null;
     const path = at && at !== k ? planRoute(at, k) : null;
@@ -2914,10 +3018,16 @@ function routeList(path, key, finalPose) {
   return list;
 }
 /** a change that is not a route (a row, a flexibility, Mirror): one phase to the new pose, solved the same way (the feet stay where they bear weight) */
-function goPose(target, label) {
+function goPose(target, label, flexWas) {
   route = null;
   if (reduced()) { pose = clonePose(target); if (state.pin) capturePins(); }
-  else startRoute([{ pose: clonePose(target), dur: 1.0, joints: POSES[state.poseName]?.build === buildLotus }], placeOf(target)); // (a crossed seat changes by its joints)
+  else if (POSES[state.poseName]?.build === buildLotus && flexWas) { // a crossed seat at another flexibility: by the same step on the way as from the seat, a foot at a time
+    const F = Object.keys(FLEX), now = state.flex, wide = F[Math.max(F.indexOf(now), F.indexOf(flexWas))]; state.flex = wide; const full = built('lotus').level === 0, mid = clonePose(built('half_lotus').pose); state.flex = now;
+    startRoute(!full ? [{ pose: clonePose(target), dur: 2.6, joints: true }] // (no full lotus at either end: one foot at most goes over, at once)
+      : [{ pose: mid, dur: 2.2, joints: true, steps: { 'arm.L': [0, 0.28], 'arm.R': [0.02, 0.3] } }, { pose: clonePose(target), dur: 2.2, joints: true, steps: { 'arm.L': [0.72, 1], 'arm.R': [0.7, 0.98] } }], placeOf(target));
+    route.flex = wide; // on the way the wider of the two ranges holds: the body eases into the new one as it arrives
+  }
+  else startRoute([{ pose: clonePose(target), dur: 1.0 }], placeOf(target));
   if (label) say(label);
   wake();
 }
@@ -2928,7 +3038,7 @@ function presetSay(key, hit) {
   if (!words.length) return base;
   const list = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0];
   const verb = words.length === 1 && (words[0] === 'spine' || words[0] === 'neck') ? 'stops' : 'stop';
-  if (hit.version && hit.version !== LOTUS_LEVELS[0]) return `${base} At ${FLEX[state.flex].label.toLowerCase()} flexibility the ${list} ${verb} short, so this is the nearest version: ${/^[aeiou]/.test(hit.version) ? 'an' : 'a'} ${hit.version}.`;
+  if (hit.version && hit.version !== LOTUS_LEVELS[0]) return `${base} At ${FLEX[state.flex].label.toLowerCase()} flexibility the ${list} ${verb} short, so this is the nearest version: ${/^[aeiou]/.test(hit.version) ? 'an' : 'a'} ${hit.version}${LOTUS_LEVELS.includes(hit.version) ? ', with the knees up off the floor' : ''}.`;
   if (hit.version) return base;
   return `${base} At ${FLEX[state.flex].label.toLowerCase()} flexibility the ${list} ${verb} short, so this is the nearest version.`;
 }
@@ -3162,10 +3272,10 @@ function selectPose(k, label) {
 }
 let poseBefore = null;
 function setFlex(k) {
-  state.flex = k; noteFlex();
+  const was = state.flex; state.flex = k; noteFlex();
   const from = clonePose(pose), hit = limitAll(false); const to = clonePose(pose); pose = from;
   const moved = Object.keys(hit).map((g) => GROUP_WORDS[g]);
-  if (state.poseName) { poseBefore = from; const r = buildPose(state.poseName); pose = clonePose(poseBefore); goPose(r.pose, `${FLEX[k].note} ${presetSay(state.poseName, r.hit)}`); }
+  if (state.poseName) { poseBefore = from; const r = buildPose(state.poseName); pose = clonePose(poseBefore); goPose(r.pose, `${FLEX[k].note} ${presetSay(state.poseName, r.hit)}`, was); }
   else goPose(to, `${FLEX[k].note}` + (moved.length ? ` The ${moved.join(', ')} moved back into range.` : ''));
 }
 function noteFlex() { document.getElementById('flexNote').textContent = FLEX[state.flex].note; }
@@ -3264,7 +3374,7 @@ function applyHash() {
   if (h.has('eyes') && EYES[h.get('eyes')]) state.eyes = h.get('eyes');
   if (h.has('mouth') && MOUTH[h.get('mouth')]) state.mouth = h.get('mouth');
   if (h.has('face') && FACES[h.get('face')]) { state.face = h.get('face'); faceAmt = hasFace(state.face) ? 1 : 0; faceTween = null; if (hasFace(state.face)) faceBlend = FACES[state.face].w.slice(); blendTween = null; setFace(state.face, true); applyMorph(); }
-  if (h.has('pose') && POSES[h.get('pose')]) { state.poseName = h.get('pose'); if (POSES[state.poseName].rows && !h.has('fingers')) Object.assign(state, POSES[state.poseName].rows); const r = buildPose(state.poseName); pose = r.pose; route = null; say(presetSay(state.poseName, r.hit)); }
+  if (h.has('pose') && POSES[h.get('pose')]?.label) { state.poseName = h.get('pose'); if (POSES[state.poseName].rows && !h.has('fingers')) Object.assign(state, POSES[state.poseName].rows); const r = buildPose(state.poseName); pose = r.pose; route = null; say(presetSay(state.poseName, r.hit)); }
   else if (body || h.has('fingers') || h.has('toes') || h.has('flexibility') || h.has('eyes') || h.has('mouth') || h.has('face')) { const r = buildPose(state.poseName || 'standing'); pose = r.pose; route = null; }
   if (h.has('mirror')) pose = mirrorPose(pose);
   if (h.has('yaw')) { view.yaw = +h.get('yaw') * DEG; viewTween = null; view.vyaw = 0; }
