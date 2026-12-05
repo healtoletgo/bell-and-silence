@@ -95,19 +95,19 @@ export function plume(number: number, key: string, root: Point, size: number, ai
   const out = stroke(path, (s) => (size * 0.0045 * (1 - 0.5 * s)) / 3.8);
   // the head: fine drops either side of the stem's last fifth, longest in its middle, a little warm where light catches
   const n = path.length - 1;
-  for (let i = 0; i < 150; i++) {
-    const s = 0.74 + 0.26 * r() ** 0.8;
+  for (let i = 0; i < 260; i++) {
+    const s = 0.68 + 0.32 * r() ** 0.8;
     const j = Math.min(n - 1, Math.floor(s * n));
     const p = path[j] ?? root;
     const q = path[j + 1] ?? p;
     const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
     const nx = -(q[1] - p[1]) / len;
     const ny = (q[0] - p[0]) / len;
-    const u = (s - 0.74) / 0.26;
+    const u = (s - 0.68) / 0.32;
     const reach =
-      size * 0.045 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.7 * (r() < 0.5 ? -1 : 1) * r() ** 0.6;
+      size * 0.06 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.7 * (r() < 0.5 ? -1 : 1) * r() ** 0.6;
     // each fibre hangs a little downwind and down
-    const fall = size * 0.02 * Math.abs(reach / (size * 0.045)) + size * 0.004 * r();
+    const fall = size * 0.03 * Math.abs(reach / (size * 0.06)) + size * 0.004 * r();
     out.push(
       drop(p[0] + nx * reach + lean * 0.05 * u, p[1] + ny * reach + fall, (size * (0.0016 + 0.0012 * r())) ** 2, {
         warmth: 0.05 + 0.15 * r(),
@@ -210,3 +210,94 @@ export function flower(
   }
   return { stem, leaves, petals, head };
 }
+
+/** A leaf: a stroke from its stalk, widest a third of the way, to a point, curving as it hangs. */
+function leafAt(base: Point, a: number, len: number, curl: number): Drop[] {
+  const path: Point[] = [];
+  let x = base[0];
+  let y = base[1];
+  const n = 10;
+  for (let k = 0; k <= n; k++) {
+    path.push([x, y]);
+    const b = a + curl * (k / n);
+    x += (Math.cos(b) * len) / n;
+    y += (Math.sin(b) * len) / n;
+  }
+  return stroke(path, (u) => (len * 0.15 * Math.sin(Math.PI * u ** 0.7) ** 1.1 + len * 0.01) / 3.8);
+}
+
+export interface Branch {
+  wood: Drop[];
+  leaves: Drop[];
+}
+/** A branch reaching in from the frame's edge (the foreground study's): a stem sagging along its length, twigs bending
+    under their own weight, leaves hanging from them; the air sways the stem from its base and the leaves most. */
+export function branch(
+  number: number,
+  key: string,
+  from: Point,
+  heading: number,
+  len: number,
+  air: (lag: number) => number,
+): Branch {
+  const r = rng(number, `branch:${key}`);
+  const side = Math.cos(heading) >= 0 ? 1 : -1;
+  const sag = side * (0.3 + 0.25 * r());
+  const sway = air(0.5) * 0.05;
+  const N = 24;
+  const stem: { p: Point; a: number }[] = [{ p: from, a: heading }];
+  let [x, y] = from;
+  for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) / N;
+    const a = heading + sag * s * s + sway * (0.3 + 0.7 * s);
+    x += (Math.cos(a) * len) / N;
+    y += (Math.sin(a) * len) / N;
+    stem.push({ p: [x, y], a });
+  }
+  const thick = len * 0.024;
+  const wood = stroke(
+    stem.map((q) => q.p),
+    (s) => (thick * (1 - s) ** 0.8 + len * 0.002) / 3.8,
+  );
+  const leaves: Drop[] = [];
+  const nt = 7 + Math.floor(r() * 3);
+  const leafLen = len * (0.055 + 0.015 * r());
+  for (let i = 0; i < nt; i++) {
+    const s = 0.16 + (0.8 * (i + r() * 0.6)) / nt;
+    const base = stem[Math.min(N, Math.round(s * N))] ?? stem[N];
+    if (!base) continue;
+    const t = i % 2 ? 1 : -1;
+    const tlen = len * (0.16 + 0.14 * r()) * (1 - 0.35 * s);
+    const droop = 0.45 + 0.4 * r();
+    const flutter = air(0.2 + 0.1 * r()) * 0.12;
+    const rel = t * (0.5 + 0.4 * r());
+    const tw: { p: Point; a: number }[] = [{ p: base.p, a: base.a + rel }];
+    let [tx, ty] = base.p;
+    for (let k = 0; k < 6; k++) {
+      const u = (k + 0.5) / 6;
+      let a = base.a + rel + flutter * u;
+      a += (Math.PI / 2 - wrapAngle(a)) * droop * 0.35 * u;
+      tx += (Math.cos(a) * tlen) / 6;
+      ty += (Math.sin(a) * tlen) / 6;
+      tw.push({ p: [tx, ty], a });
+    }
+    wood.push(
+      ...stroke(
+        tw.map((q) => q.p),
+        (u) => (thick * 0.35 * (1 - u) + len * 0.0015) / 3.8,
+      ),
+    );
+    // leaves hang singly along the twig's outer part, each its own way, pulled toward down, a few at its tip
+    const nl = 3 + Math.floor(r() * 4);
+    for (let j = 0; j < nl; j++) {
+      const at = tw[Math.min(6, 2 + Math.floor(r() * 5))] ?? tw[6];
+      if (!at) continue;
+      let a = at.a + (r() < 0.5 ? -1 : 1) * (0.6 + 0.7 * r());
+      a += (Math.PI / 2 - wrapAngle(a)) * (0.45 + 0.35 * r());
+      a += air(0.1 + 0.1 * r()) * 0.3 * (r() - 0.3);
+      leaves.push(...leafAt(at.p, a, leafLen * (0.7 + 0.6 * r()), (r() - 0.5) * 0.7));
+    }
+  }
+  return { wood, leaves };
+}
+const wrapAngle = (a: number): number => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;

@@ -3,7 +3,6 @@
 // breath moves the person's ribs, the air (and so every stem) and the ensō the hands lay; any part of the scene can
 // divide into drops and gather back.
 import {
-  bloom,
   breath,
   type Drop,
   drop,
@@ -17,7 +16,6 @@ import {
   scene,
   settle,
   smooth,
-  stroke,
   styles,
   swell,
   type Thing,
@@ -39,7 +37,7 @@ import {
   type Skeleton,
   type View,
 } from './body.ts';
-import { type Air, airAt, flower, grass, land, plume, ridge } from './nature.ts';
+import { type Air, airAt, branch, grass, land, plume, ridge } from './nature.ts';
 import { release } from './release.ts';
 import { heightOf, NIGHT_BELOW, paintSky, skyNow } from './sky.ts';
 
@@ -82,7 +80,6 @@ export interface Settings {
   clothes: Style;
   bones: Style;
   enso: boolean;
-  strand: boolean;
   /** the person's pose: one of the body's labelled poses */
   pose: string;
 }
@@ -92,7 +89,7 @@ const settings: Settings = {
   palette: 'gilded',
   breathing: true,
   wind: 0.35,
-  sun: [0.3, 0.47],
+  sun: [0.7, 0.47],
   sunBehindYou: false,
   drops: 0,
   scope: 'all',
@@ -101,7 +98,6 @@ const settings: Settings = {
   clothes: 'hidden',
   bones: 'hidden',
   enso: true,
-  strand: true,
   pose: 'lotus',
 };
 
@@ -127,9 +123,9 @@ REDUCED.addEventListener('change', () => {
 
 // ------------------------------------------------------------------ layout, from the scene's size
 const lay = (f: Pick<Frame, 'w' | 'h'>) => {
-  const U = Math.min(f.h * 0.5, f.w * 0.5);
-  const base = f.h * 0.84;
-  const at: Point = [f.w * 0.52, base];
+  const U = Math.min(f.h * 0.46, f.w * 0.42);
+  const base = f.h * 0.835;
+  const at: Point = [f.w * (f.w > f.h ? 0.36 : 0.42), base];
   return { U, base, at };
 };
 const expansion = (f: Frame): number => (settings.breathing ? B.expansion(f.t) : 0.35);
@@ -253,13 +249,18 @@ MISTS.forEach((m, i) => {
     },
   });
 });
-// the bank the person sits on: low, nearly flat
+/** the bank's top at x: a low crest where the person sits, falling away on either side, more to the sun's side */
+const bankTop = (f: Pick<Frame, 'w' | 'h'>, x: number): number => {
+  const { base, at } = lay(f);
+  const u = (x - at[0]) / f.w;
+  return base + f.h * (0.008 + (u > 0 ? 0.14 : 0.07) * u * u) + f.h * 0.006 * Math.sin((x / f.w) * 9.1 + 0.7);
+};
+// the bank the person sits on
 s.add({
   depth: -0.25,
   material: () => ({ colour: rgbOf(skyHere().hills[2], 0.72), lit: 0.7 }),
   drops: (f) => {
-    const { base } = lay(f);
-    const top = (x: number): number => base + f.h * 0.01 + f.h * 0.018 * Math.sin((x / f.w) * 5.3 + 1.2) ** 2;
+    const top = (x: number): number => bankTop(f, x);
     return loosen(land(top, f.w, f.h), f, 'land', 'bank', f.h * 0.012, 220);
   },
 });
@@ -463,7 +464,6 @@ for (const region of REGIONS) {
     parts.push({ layer: l.layer, region, thing });
   }
 }
-const handSkin = parts.find((p) => p.layer === 'skin' && p.region === 'upper limb.L')?.thing as Thing;
 /** a hand's middle fingertip, in the scene (the hand's place before the body is here) */
 const handAt = (f: Frame, side: 'L' | 'R'): Point => {
   const b = bodyNow(f);
@@ -487,25 +487,21 @@ s.add({
       : { radius: 0, strength: 0 },
 });
 
-// ------------------------------------------------------------------ the flowering stem beside the person
-const flowerNow = (f: Frame) => {
-  const { U, base, at } = lay(f);
-  const root: Point = [at[0] + U * 0.62, base + f.h * 0.022];
-  return flower(NUMBER, root, U * 0.78, reader(f, root[0]), settings.breathing ? B.expansion(f.t) : 0.5);
+// ------------------------------------------------------------------ a branch reaching in over the top-left corner
+const branchNow = (f: Frame) => {
+  const from: Point = [-f.w * 0.01, f.h * 0.04];
+  return branch(NUMBER, 'top', from, 0.22, Math.min(f.w * 0.42, f.h * 0.9), reader(f, f.w * 0.15));
 };
-const stemThing = s.add({
-  depth: 0.12,
-  material: { colour: hex('#46603a'), translucency: 0.5 },
-  drops: (f) => {
-    const fl = flowerNow(f);
-    return loosen([...fl.stem, ...fl.leaves], f, 'plants', 'stem', lay(f).U * 0.01, 160);
-  },
+const woodThing = s.add({
+  depth: 3,
+  material: { colour: hex('#221f1a'), lit: 0.4 },
+  drops: (f) => loosen(branchNow(f).wood, f, 'plants', 'branch', f.h * 0.006, 200),
 });
-const petalThing = s.add({
-  whole: stemThing,
-  depth: 0.13,
-  material: { colour: hex('#e0913a'), translucency: 1, glow: 0.15 },
-  drops: (f) => loosen(flowerNow(f).petals, f, 'plants', 'petals', lay(f).U * 0.01, 120),
+s.add({
+  whole: woodThing,
+  depth: 3,
+  material: { colour: hex('#2c4023'), translucency: 1, lit: 0.6 },
+  drops: (f) => loosen(branchNow(f).leaves, f, 'plants', 'leaves', f.h * 0.006, 260),
 });
 
 // ------------------------------------------------------------------ grasses and plumes, near and far
@@ -519,30 +515,30 @@ interface Clump {
   colour: string;
 }
 const CLUMPS: Clump[] = [
-  // the frame: the nearest grass, large and dark at the corners, as the studies hold their frame
-  { x: -0.03, y: 1.04, size: 0.5, depth: 2.6, kind: 'grass', n: 26, colour: '#26361f' },
-  { x: 1.03, y: 1.05, size: 0.5, depth: 2.5, kind: 'grass', n: 24, colour: '#233320' },
-  { x: 0.05, y: 1.0, size: 0.34, depth: 1.4, kind: 'grass', n: 22, colour: '#34492c' },
-  { x: 0.13, y: 1.0, size: 0.5, depth: 1.5, kind: 'plume', colour: '#a99a74' },
-  { x: 0.19, y: 1.01, size: 0.42, depth: 1.45, kind: 'plume', colour: '#a99a74' },
-  { x: 0.95, y: 1.0, size: 0.3, depth: 1.4, kind: 'grass', n: 18, colour: '#2f4428' },
-  { x: 0.33, y: 0.86, size: 0.07, depth: -0.15, kind: 'grass', n: 9, colour: '#4f6a43' },
-  // the meadow along the bank
-  { x: 0.25, y: 0.87, size: 0.05, depth: -0.12, kind: 'grass', n: 7, colour: '#566f49' },
-  { x: 0.41, y: 0.875, size: 0.045, depth: -0.1, kind: 'grass', n: 6, colour: '#566f49' },
-  { x: 0.64, y: 0.87, size: 0.05, depth: -0.12, kind: 'grass', n: 7, colour: '#566f49' },
-  { x: 0.8, y: 0.868, size: 0.055, depth: -0.14, kind: 'grass', n: 8, colour: '#4f6a43' },
-  { x: 0.88, y: 0.875, size: 0.11, depth: -0.08, kind: 'plume', colour: '#b3a47c' },
-  { x: 0.72, y: 0.865, size: 0.06, depth: -0.15, kind: 'grass', n: 8, colour: '#4f6a43' },
-  { x: 0.18, y: 0.775, size: 0.035, depth: -1.6, kind: 'grass', n: 7, colour: '#6d8460' },
-  { x: 0.83, y: 0.77, size: 0.03, depth: -1.6, kind: 'grass', n: 6, colour: '#6d8460' },
+  // the frame: tall plumes at the right edge, backlit by the low sun, and dark near grass at the bottom corners
+  { x: 0.93, y: 1.02, size: 0.62, depth: 2.2, kind: 'plume', colour: '#b9a679' },
+  { x: 0.87, y: 1.03, size: 0.5, depth: 2.1, kind: 'plume', colour: '#a99a74' },
+  { x: 0.97, y: 1.03, size: 0.44, depth: 2.3, kind: 'plume', colour: '#a99a74' },
+  { x: 0.92, y: 1.05, size: 0.36, depth: 2.4, kind: 'grass', n: 22, colour: '#26361f' },
+  { x: -0.02, y: 1.05, size: 0.34, depth: 2.5, kind: 'grass', n: 22, colour: '#233320' },
+  { x: 0.12, y: 1.02, size: 0.22, depth: 1.6, kind: 'grass', n: 14, colour: '#2f4428' },
+  // the meadow along the bank, round the person
+  { x: 0.2, y: 0.87, size: 0.1, depth: -0.12, kind: 'grass', n: 9, colour: '#566f49' },
+  { x: 0.5, y: 0.865, size: 0.11, depth: -0.15, kind: 'grass', n: 10, colour: '#4f6a43' },
+  { x: 0.58, y: 0.87, size: 0.12, depth: -0.08, kind: 'plume', colour: '#b3a47c' },
+  { x: 0.66, y: 0.872, size: 0.09, depth: -0.12, kind: 'grass', n: 8, colour: '#566f49' },
+  { x: 0.76, y: 0.868, size: 0.1, depth: -0.14, kind: 'grass', n: 9, colour: '#4f6a43' },
+  { x: 0.29, y: 0.775, size: 0.035, depth: -1.6, kind: 'grass', n: 7, colour: '#6d8460' },
+  { x: 0.62, y: 0.77, size: 0.03, depth: -1.6, kind: 'grass', n: 6, colour: '#6d8460' },
 ];
 CLUMPS.forEach((c, i) => {
   s.add({
     depth: c.depth,
     material: { colour: hex(c.colour), translucency: c.kind === 'plume' ? 1 : 0.6 },
     drops: (f) => {
-      const root: Point = [c.x * f.w, c.y * f.h];
+      // the meadow (close to the person's depth) grows from the bank's top; the frame's clumps from below the frame
+      const onBank = Math.abs(c.depth) < 0.5;
+      const root: Point = [c.x * f.w, onBank ? bankTop(f, c.x * f.w) + f.h * 0.012 : c.y * f.h];
       const size = c.size * f.h;
       const ds =
         c.kind === 'grass'
@@ -558,10 +554,13 @@ const ARCS = 10;
 const PER = 16;
 const CYCLE = (ARCS + 2) * B.periodMs;
 const ensoGeo = (f: Frame) => {
-  const { U, at } = lay(f);
-  const c: Point = [at[0], at[1] - U * 0.3];
-  const R = U * 0.47;
-  const a0 = -Math.PI / 2 + 0.2;
+  const { U } = lay(f);
+  // round the sun, wherever it is dragged (and where it was, when it is behind you)
+  const c: Point = settings.sunBehindYou ? [f.w * 0.7, f.h * 0.42] : sunAt(f);
+  const m = Math.min(f.w, f.h);
+  const R = Math.max(m * 0.1, Math.min(m * 0.21, c[1] - f.h * 0.03)); // within the sky above it
+  // begun at the lower left and drawn clockwise, as a brush lays one
+  const a0 = Math.PI * 0.72;
   const sweep = Math.PI * 2 - 0.5;
   const places: Point[] = [];
   const masses: number[] = [];
@@ -570,7 +569,7 @@ const ensoGeo = (f: Frame) => {
     const a = a0 + sweep * u;
     places.push([c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)]);
     const w = 0.5 + 0.7 * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.7;
-    masses.push((U * 0.0105 * w) ** 2);
+    masses.push((m * 0.0058 * w) ** 2);
   }
   return { c, places, masses, U };
 };
@@ -584,7 +583,8 @@ const ensoThing = s.add({
     const c = B.count(tau);
     const out = B.exhale(tau);
     const still = { still: f.still };
-    const hands = [handAt(f, 'L'), handAt(f, 'R')];
+    // the hand nearer the sun gives the ink and takes it back
+    const hands = [handAt(f, 'L'), handAt(f, 'R')].sort((p, q) => Math.abs(p[0] - g.c[0]) - Math.abs(q[0] - g.c[0]));
     const laid: Drop[] = [];
     for (let i = 0; i < Math.min(ARCS, c) * PER; i++) {
       const p = g.places[i] as Point;
@@ -593,7 +593,7 @@ const ensoThing = s.add({
     let ds = laid;
     if (c < ARCS && out > 0) {
       // this breath's arc leaves the hands as the person breathes out
-      const from = hands[c % 2] as Point;
+      const from = hands[0] as Point;
       const arc: Drop[] = [];
       const to: Point[] = [];
       for (let j = 0; j < PER; j++) {
@@ -601,7 +601,15 @@ const ensoThing = s.add({
         arc.push(drop(from[0], from[1], g.masses[i] ?? 1, { warmth: 0.35 }));
         to.push(g.places[i] as Point);
       }
-      ds = [...laid, ...settle(arc, to, out, still, 0.55)];
+      // each bead leaves the hand in its turn, swelling out of it, rather than waiting there stacked on one point
+      const moved = settle(arc, to, out, still, 0.55);
+      const going: Drop[] = [];
+      moved.forEach((d, j) => {
+        const start = (0.55 * j) / (PER - 1);
+        const k = smooth(start, start + 0.06, out);
+        if (k > 0) going.push({ ...d, mass: d.mass * k });
+      });
+      ds = [...laid, ...going];
     }
     if (c === ARCS) ds = warm(ds, smooth(0, 0.4, B.phase(tau)));
     if (c === ARCS + 1) ds = gather(warm(ds, 1 - out), hands[0] as Point, Math.min(0.999, out), still, 0.4);
@@ -621,53 +629,6 @@ s.add({
   },
 });
 
-// ------------------------------------------------------------------ the strand: ink grown from the fingertips to the flower
-// It is grown from the skin, so it runs into the fingertip as one ink (mercury); a sent light travels along it.
-let sentAt = Number.NEGATIVE_INFINITY;
-const SEND = 1800;
-const strandThing = s.add({
-  whole: handSkin,
-  grown: true,
-  drops: (f) => {
-    if (!settings.strand || settings.skin === 'hidden') return [];
-    const { U } = lay(f);
-    const hand = handAt(f, 'L');
-    const head = flowerNow(f).head;
-    const sag = U * (0.05 + 0.02 * Math.sin(f.t / 1900));
-    const path: Point[] = [];
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24;
-      const x = hand[0] + (head[0] - hand[0]) * u;
-      const y = hand[1] + (head[1] - hand[1]) * u + Math.sin(Math.PI * u) * sag;
-      path.push([x, y]);
-    }
-    const w = U * 0.0017;
-    const ds = stroke(path, (u) => w * (1 + 0.9 * (1 - u) ** 6 + 0.5 * u ** 8));
-    return loosen(ds, f, 'person', 'strand', U * 0.006, 60);
-  },
-});
-// a send: light (not ink) travels the strand from the hand to the flower, and blooms there
-s.add({
-  whole: strandThing,
-  depth: 0.5,
-  at: (f) => ({ along: Math.min(1, Math.max(0, (f.t - sentAt) / SEND)), across: 0 }),
-  light: (f: Frame) => {
-    const k = (f.t - sentAt) / SEND;
-    if (!settings.strand || k < 0 || k > 1) return { radius: 0, strength: 0 };
-    return { radius: lay(f).U * 0.1, strength: 0.9 * smooth(0, 0.1, k) * (1 - smooth(0.85, 1, k)) };
-  },
-});
-s.add({
-  whole: petalThing,
-  at: { box: [0.5, 0.5] },
-  depth: 0.5,
-  light: (f) => {
-    const k = (f.t - sentAt - SEND * 0.85) / 2400;
-    if (k < 0 || k > 1) return { radius: 0, strength: 0 };
-    const b = bloom(drop(0, 0, (lay(f).U * 0.06) ** 2), k, f);
-    return { radius: b.radius, strength: b.strength * 0.9 };
-  },
-});
 /** the sun's height decides the sky (painted on the canvas behind the ink), the hills' and the sun's colours, and whether
     the ink is drawn for Night */
 const relight = (sky: HTMLCanvasElement): void => {
@@ -676,10 +637,12 @@ const relight = (sky: HTMLCanvasElement): void => {
   // far ink fades into the haze at the horizon (the palette's ground is the horizon it fades toward)
   const hz = k.horizon;
   const white = 0.3 * (1 - 0.8 * k.stars); // haze is paler by day; at night the hills keep their dark
+  // at night the haze is darker than the hills, so the ink's colour rule does not rim each band in light
+  const dark = 1 - 0.45 * k.stars;
   const haze: [number, number, number] = [
-    hz[0] + (255 - hz[0]) * white,
-    hz[1] + (255 - hz[1]) * white,
-    hz[2] + (255 - hz[2]) * white,
+    (hz[0] + (255 - hz[0]) * white) * dark,
+    (hz[1] + (255 - hz[1]) * white) * dark,
+    (hz[2] + (255 - hz[2]) * white) * dark,
   ];
   const base = palettes[settings.palette];
   s.set({
@@ -695,17 +658,10 @@ export const page = {
   settings,
   setPlaying,
   restyle,
-  send(): void {
-    sentAt = clock();
-    s.draw();
-  },
   /** stop the clock at a time (a still picture, for a check or a link) */
   hold(t: number): void {
     held = t;
     settings.playing = false;
-  },
-  sendAt(t: number): void {
-    sentAt = t;
   },
   palette(name: keyof typeof palettes): Palette {
     settings.palette = name;

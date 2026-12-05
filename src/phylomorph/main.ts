@@ -1,5 +1,4 @@
 // The page's controls for the scene: each sets one setting and asks for a frame.
-import { coloursOf, palettes } from '../ink/index.ts';
 import { KINDS, page } from './scene.ts';
 import { SUN_AT } from './sky.ts';
 
@@ -9,10 +8,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 const { scene: s, settings } = page;
-/** Send light needs the strand, and the skin it grows from */
-const sendEnabled = (): void => {
-  $<HTMLButtonElement>('send').disabled = !settings.strand || settings.skin === 'hidden';
-};
+
 const draw = (): void => s.draw();
 
 const STYLES: [string, string][] = [
@@ -28,7 +24,6 @@ for (const layer of ['skin', 'clothes', 'bones'] as const) {
   sel.addEventListener('change', () => {
     settings[layer] = sel.value as typeof settings.skin;
     page.restyle();
-    sendEnabled();
     draw();
   });
 }
@@ -49,9 +44,6 @@ play.addEventListener('click', () => {
 const skyCanvas = $<HTMLCanvasElement>('sky');
 const ground = (): void => {
   page.relight(skyCanvas);
-  const c = coloursOf(palettes[settings.palette], settings.night).ground;
-  document.documentElement.style.setProperty('--ground', `rgb(${c.join(',')})`);
-  document.documentElement.dataset['day'] = String(!settings.night);
   const at = nearestTime(settings.sun[1]);
   for (const k of TIMES) $(k).setAttribute('aria-pressed', String(k === at));
 };
@@ -75,18 +67,16 @@ sunwhere.addEventListener('change', () => {
   draw();
 });
 
-const check = (id: 'breathing' | 'enso' | 'strand'): void => {
+const check = (id: 'breathing' | 'enso'): void => {
   const el = $<HTMLInputElement>(id);
   el.checked = settings[id];
   el.addEventListener('change', () => {
     settings[id] = el.checked;
-    sendEnabled();
     draw();
   });
 };
 check('breathing');
 check('enso');
-check('strand');
 
 const range = (id: 'wind' | 'drops'): void => {
   const el = $<HTMLInputElement>(id);
@@ -114,7 +104,6 @@ onto.addEventListener('change', () => {
   settings.onto = onto.value as typeof settings.onto;
   draw();
 });
-$('send').addEventListener('click', () => page.send());
 
 // drag the sun: a press near it moves it; elsewhere the page scrolls as usual
 const canvas = s.canvas;
@@ -176,11 +165,9 @@ const held = q.get('pose');
 if (held) page.showPose({ kind: 'pose', key: held });
 const [from, to] = (q.get('route') ?? '').split('>');
 if (from && to) page.showPose({ kind: 'route', from, to }, Number(q.get('frame') ?? 0));
-if (q.has('send')) page.sendAt(Number(q.get('send')));
 page.restyle();
 showPlay();
 ground();
-sendEnabled();
 
 // the poses, as buttons under the view, once the body is here (after the address, so the pose it holds is the one pressed)
 const poses = $('poses');

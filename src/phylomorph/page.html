@@ -6,20 +6,12 @@
     <title>Evening, one breath · Phylomorph</title>
     <style>
     :root {
-      --ground: #1d241b;
+      --ground: #161c15;
       --text: #ece7db;
       --muted: #a9b09d;
       --line: rgba(236, 231, 219, 0.14);
       --gold: #f2c45e;
       color-scheme: dark;
-    }
-    :root[data-day="true"] {
-      --ground: #fbf9f4;
-      --text: #2b3527;
-      --muted: #6d7364;
-      --line: rgba(43, 53, 39, 0.14);
-      --gold: #bf861a;
-      color-scheme: light;
     }
     * {
       box-sizing: border-box;
@@ -239,6 +231,13 @@
         padding: 0 0 30px;
       }
       /* the view and its poses stay at the top; the controls scroll under them, never through them */
+      .stage {
+        aspect-ratio: 1 / 1;
+        max-height: 62vh;
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+      }
       .view {
         position: sticky;
         top: 0;
@@ -345,13 +344,6 @@
           <div class="row"><label for="skin">Skin</label><select id="skin"></select></div>
           <div class="row"><label for="clothes">Clothes</label><select id="clothes"></select></div>
           <div class="row"><label for="bones">Bones</label><select id="bones"></select></div>
-        </fieldset>
-        <fieldset>
-          <legend>Hand and flower <a href="./#light">how</a></legend>
-          <div class="row">
-            <label><input type="checkbox" id="strand" checked> Joined by ink</label>
-          </div>
-          <div class="buttons"><button class="btn main" id="send" type="button">Send light</button></div>
         </fieldset>
       </div>
     </div>
