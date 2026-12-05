@@ -224,6 +224,31 @@ for it in range(int(os.environ.get('QUIET', 60))):
     lam = 0.6 if it % 2 == 0 else -0.62
     X = X + lam * Sq * (An @ X - X)
 print('quiet verts', int((s_quiet > 0.05).sum()))
+# ---------------------------------------------------------------- no nipples (male and female, at every slider): around each breast's apex the skin's height (along the
+# breast's normal there) is replaced by the smooth surface (a quadric) fitted to the ring of skin 2.5-5 cm from it, fully within 1.8 cm, fading out by 3.2 cm; the same linear
+# step on the rest shape and on every morph vector, so it holds in every body
+nfill = 0
+for sx in (1, -1):
+    brs = (Pq[:, 0] * sx > 0.01) & (wbr > 0.3)
+    apex = Pq[brs][np.argmax(Pq[brs, 2])]
+    d = np.linalg.norm(Pq - apex, axis=1); side_ = Pq[:, 0] * sx > 0
+    ring = np.where((d >= 0.025) & (d < 0.05) & side_)[0]; inner = np.where((d < 0.032) & side_)[0]
+    Q = Pq[ring] - Pq[ring].mean(0); n = np.linalg.svd(Q, full_matrices=False)[2][2]; n = n if n[2] > 0 else -n   # the breast's normal there
+    e1 = np.cross([0, 1, 0], n); e1 /= np.linalg.norm(e1); e2 = np.cross(n, e1)
+    uv = lambda idx: np.stack([(Pq[idx] - apex) @ e1, (Pq[idx] - apex) @ e2], 1)
+    phi = lambda q: np.stack([np.ones(len(q)), q[:, 0], q[:, 1], q[:, 0] ** 2, q[:, 0] * q[:, 1], q[:, 1] ** 2], 1)
+    Cf = phi(uv(inner)) @ np.linalg.pinv(phi(uv(ring)))          # heights inside from heights on the ring
+    w = sstep(0.032, 0.018, d[inner])[:, None]
+    for k in range(X.shape[1] // 3):
+        blk = X[:, 3 * k:3 * k + 3]; h = blk @ n
+        X[inner, 3 * k:3 * k + 3] = blk[inner] + w * ((Cf @ h[ring]) - h[inner])[:, None] * n
+    ws = (sstep(0.045, 0.03, d) * side_)[:, None]                  # then the heights smoothed over 4.5 cm, so the fit's edge leaves no ring
+    for k in range(X.shape[1] // 3):
+        h0 = X[:, 3 * k:3 * k + 3] @ n; h = h0
+        for it in range(20): h = h + 0.5 * ws[:, 0] * (An @ h - h)
+        X[:, 3 * k:3 * k + 3] += (h - h0)[:, None] * n
+    nfill += len(inner)
+print('no nipples: smoothed', nfill)
 Pn = X[:, :3]; tn = np.cross(Pn[tris[:, 1]] - Pn[tris[:, 0]], Pn[tris[:, 2]] - Pn[tris[:, 0]])
 tc = Pn[tris].mean(1); radial = tc - c; inface = s_face[tris].min(1) > 0.03
 facing = (tn * radial).sum(1) / (np.linalg.norm(tn, axis=1) * np.linalg.norm(radial, axis=1) + 1e-12)
@@ -618,7 +643,7 @@ print('head depth entries', BToff)
 # Each garment is the skin's quads between hem lines (edge loops of the mesh), lifted off the skin: a cloth point sits on its skin
 # point, out along the skin's normal by its height. Around the trunk the fabric is pulled taut: in each level slice of the trunk, a point inside the slice's convex hull (the buttock cleft, the spine's groove, between the breasts, the navel, between the thighs at
 # the top) is a bridge point: it lies on the hull's edge between two cloth points on the hull (a, b, t), as far as it is deep (s),
-# keeping its own level. The back and the crotch (the gusset) have none: the page spans them in each pose (cl_posed). Stored per garment: its points (body vertex indices), its quads as triangle pairs (indices into its points),
+# keeping its own level. The leggings have none: the page wraps their pelvis in each pose. Stored per garment: its points (body vertex indices), its quads as triangle pairs (indices into its points),
 # each point's height, and the bridges. Garments are listed inner first; a later one lies over an earlier one where they share skin.
 # Appended after every block above, which are unchanged.
 cl_eq = collections.defaultdict(list); cl_nbr = collections.defaultdict(set)
@@ -670,8 +695,7 @@ GARMENTS = [('leggings', cl_flood([cl_near(CJ('lowerleg01.L') + [0, 0, 0.06]), c
             ('shirt', cl_flood([cl_near(CJ('spine02') + [0, 0, 0.12])], [HEM['neck'], HEM['sleeve.L'], HEM['sleeve.R'], HEM['hip']]), ['neck', 'sleeve.L', 'sleeve.R', 'hip'])]
 from scipy.spatial import ConvexHull
 CL_SLICE, CL_DEEP = 0.007, (0.0008, 0.004)             # a slice's half thickness; a point bridges from 0.8 mm inside the hull, fully from 4 mm
-cl_torso = PARTS.index('torso') + 1; cl_thigh = {PARTS.index('thigh.L') + 1, PARTS.index('thigh.R') + 1}
-cl_crotch = P0[(np.abs(P0[:, 0]) < 0.005) & (P0[:, 1] > 0.5) & (P0[:, 1] < 1.0), 1].min()      # the crotch's lowest point
+cl_torso = PARTS.index('torso') + 1
 cl_armpit = CJ('upperarm01.L')[1] - 0.05
 def cl_bridges(gm, zone):  # per point of the zone: (point, a, b, t, s) where it lies inside its level slice's convex hull
     out = []; zv = np.where(gm & zone)[0]
@@ -690,10 +714,8 @@ def cl_bridges(gm, zone):  # per point of the zone: (point, a, b, t, s) where it
         u_ = np.clip((d_ - CL_DEEP[0]) / (CL_DEEP[1] - CL_DEEP[0]), 0, 1)
         out.append((v, a_, b_, t_, u_ * u_ * (3 - 2 * u_)))
     return out
-CL_ZONE = {'leggings': (P0[:, 1] > cl_crotch - 0.002) & np.isin(PART[:NB], list(cl_thigh | {cl_torso})),   # the hips, buttocks and groin, down to the crotch (below it the legs part)
-           'shirt': (P0[:, 1] < cl_armpit) & (PART[:NB] == cl_torso)}                                      # the trunk below the armpits
-def cl_posed(p):  # the page spans these in the pose (the back, and the gusset under the crotch), so build stores no bridge there: the page's rule, at rest
-    x, y, z = p; return cl_crotch - 0.025 < y < cl_crotch + 0.25 and (z < 0 or (y < cl_crotch + 0.05 and z < 0.09 and abs(x) < 0.07))
+CL_ZONE = {'leggings': np.zeros(NB, bool),                                  # none: the page wraps the leggings' pelvis in each pose
+           'shirt': (P0[:, 1] < cl_armpit) & (PART[:NB] == cl_torso)}  # the trunk below the armpits
 CL_H, CL_HEMH, CL_OVER = 0.0025, 0.0035, 0.0015        # the cloth's height over the skin, in a band at each hem, and a garment's over the one beneath
 CLV = []; CLT = []; CLH = []; CLB = []; cl_off = [[0, 0]]
 for gname, gm, hems in GARMENTS:
@@ -705,7 +727,6 @@ for gname, gm, hems in GARMENTS:
         cur = set(n_ for v in cur for n_ in cl_nbr[v] if gm[n_] and ring[n_] == 99)
     CLV.append(gv); CLT.append(gt); CLH.append(np.where(ring[gv] <= 1, CL_HEMH, CL_H))
     br = cl_bridges(gm, CL_ZONE[gname])                                                   # a hem across a hollow spans it too
-    if gname == 'leggings': br = [b_ for b_ in br if not cl_posed(P0[b_[0]])]  # the back and the crotch: spanned in the pose by the page, the only rule there
     CLB += [(loc[v] + cl_off[-1][0], loc[a_] + cl_off[-1][0], loc[b_] + cl_off[-1][0], t_, s_) for v, a_, b_, t_, s_ in br]
     print('clothes: %s bridges %d (mirror-asymmetric %d)' % (gname, len(br), len({v for v, *_ in br} ^ {int(mir[v]) for v, *_ in br})))
     cl_off.append([cl_off[-1][0] + len(gv), cl_off[-1][1] + len(gt)])
@@ -718,7 +739,7 @@ header.update({
     'format': 'bell-human-body 2', 'units': 'metres, y up, the body faces +z; rest is MakeHuman\'s A-pose',
     'pos_lo': lo.tolist(), 'pos_hi': hi.tolist(), 'vectors': VN, 'bones': order, 'parents': parents, 'parts': PARTS,
     'K': K, 'KC': KC, 'face_delta_scale': fdscale, 'faceless_scale': flscale, 'ft_off': FToff, 'ft_scale': FTs, 'ngood': NGOOD, 'nbody': NB, 'nbodytri': NBT, 'face_vectors': FVN, 'face_params': [p[0] for p in FPARAMS], 'ancestry': [n_ for n_, _ in ANC], 'ancestry_off': NPAIR, 'body_params': ['headdepth'], 'bt_off': BToff, 'bt_scale': BTs,
-    'clothes': {'garments': [{'name': g_[0], 'v': [cl_off[i_][0], cl_off[i_ + 1][0]], 't': [cl_off[i_][1], cl_off[i_ + 1][1]]} for i_, g_ in enumerate(GARMENTS)], 'height_scale': clhs, 'ts_scale': 1 / 255, 'over': CL_OVER, 'rule': 'heights are in metres (clothes_height times height_scale); over is the metres a later garment lies out from an earlier one where both cover a skin point. At rest a cloth point c is its skin point p plus the normal n times its height; a bridge point (i, a, b, t, s; t and s are clothes_bridge_ts times ts_scale) moves to c(i) + s (c(a) + t (c(b) - c(a)) - c(i)), its own level (y) kept; the back of the leggings from 0.025 m below the crotch to 0.25 m above it, and the crotch (within 0.05 m above its lowest point, behind z 0.09, within 0.07 m of the middle) have no bridges: the page spans them in each pose, the gusset; the page then smooths the cloth (never below its height). Posed, a bridge point is s of the way from its own skinned place to the line between a and b each skinned by its own weights (t along it), plus its rest offset from that line turned by its own skinning; a point over an earlier garment spans as the point beneath it'},
+    'clothes': {'garments': [{'name': g_[0], 'v': [cl_off[i_][0], cl_off[i_ + 1][0]], 't': [cl_off[i_][1], cl_off[i_ + 1][1]]} for i_, g_ in enumerate(GARMENTS)], 'height_scale': clhs, 'ts_scale': 1 / 255, 'over': CL_OVER, 'rule': 'heights are in metres (clothes_height times height_scale); over is the metres a later garment lies out from an earlier one where both cover a skin point. At rest a cloth point c is its skin point p plus the normal n times its height; a bridge point (i, a, b, t, s; t and s are clothes_bridge_ts times ts_scale) moves to c(i) + s (c(a) + t (c(b) - c(a)) - c(i)), its own level (y) kept; the leggings have no bridges: the page wraps their pelvis in each pose; the page then smooths the cloth (never below its height). Posed, a bridge point is s of the way from its own skinned place to the line between a and b each skinned by its own weights (t along it), plus its rest offset from that line turned by its own skinning; a point over an earlier garment spans as the point beneath it'},
     'strokes': STROKES, 'units_face': UNITS,
     'skull_centre': 'head joint + 0.45 (head tail - head joint) + (0, 0, -0.01)', 'source': {
         'project': 'MakeHuman (makehumancommunity/makehuman)', 'commit': 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482',
