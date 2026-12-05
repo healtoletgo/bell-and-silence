@@ -667,6 +667,7 @@ function applyMorph() {
     const k = (1 - fa) * B.H.faceless_scale, I = B.faceless_i, D = B.faceless_v;
     for (let i = 0; i < I.length; i++) for (let c = 0; c < 3; c++) { const d = k * D[i * 3 + c]; POS[I[i] * 3 + c] += d; SDISP[I[i] * 3 + c] += d; }
   }
+  if (fa < 1) mannequin(1 - fa);
   for (let i = 0; i < B.NBN; i++) { REST[i] = [JNT[i * 6], JNT[i * 6 + 1], JNT[i * 6 + 2]]; TAIL[i] = [JNT[i * 6 + 3], JNT[i * 6 + 4], JNT[i * 6 + 5]]; }
   let top = -1e9; for (let v = 1; v < B.NV * 3; v += 3) if (POS[v] > top) top = POS[v]; bodyH = top;
   computeNormals();
@@ -679,6 +680,38 @@ function applyMorph() {
   morphVer++;
   corrDirty = true; corrKey = ''; // the correctives follow the body (a small product, at the next frame)
   morphCost.ms = performance.now() - t0;
+}
+/** Faceless as a mannequin: the face's skin smoothed into one round surface (no sockets, ridge or lip line), fading into the head
+    and neck over its last rings. The smoothing is a fixed number of even steps over the face's own points, their edge held. k: 0 to 1 */
+let MQ = null;
+function mannequinSetup() {
+  const B = BODY, inF = new Uint8Array(B.NV); for (let r = 0; r < B.face_v.length; r++) { const v = B.face_v[r]; if (v < B.NBODY) inF[v] = 1; }
+  const nb = [...Array(B.NV)].map(() => new Set());
+  for (let t = 0; t < B.NG; t++) { const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2]; if (!(inF[a] || inF[b] || inF[c])) continue; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+  const idx = []; for (let v = 0; v < B.NBODY; v++) if (inF[v]) idx.push(v);
+  const ring = new Float32Array(B.NV).fill(1e9), q = []; for (const v of idx) if ([...nb[v]].some((n) => !inF[n])) { ring[v] = 0; q.push(v); }
+  for (let h = 0; h < q.length; h++) { const v = q[h]; for (const n of nb[v]) if (inF[n] && ring[n] > ring[v] + 1) { ring[n] = ring[v] + 1; q.push(n); } }
+  const w = idx.map((v) => { const x = Math.min(1, ring[v] / 5); return x * x * (3 - 2 * x); });
+  MQ = { idx, nb: idx.map((v) => [...nb[v]]), w, fixed: idx.map((v) => ring[v] === 0) };
+}
+function mannequin(k) {
+  if (!BODY.face_v) return; if (!MQ) mannequinSetup();
+  const P = POS, B = BODY, h = REST[BI.head] ? lerp3(REST[BI.head], TAIL[BI.head], 0.5) : null; if (!h) return;
+  // the egg: an upright ellipsoid fitted (least squares) to the skull around the face and the face's own edge
+  const inF = new Set(MQ.idx), rows = [], rhs = [];
+  for (let v = 0; v < B.NBODY; v++) { const x = P[v * 3] - h[0], y = P[v * 3 + 1] - h[1], z = P[v * 3 + 2] - h[2];
+    if (x * x + y * y + z * z > 0.13 * 0.13 || y < -0.02) continue; if (inF.has(v)) { const j = MQ.idx.indexOf(v); if (MQ.w[j] > 0.5) continue; }
+    rows.push([x * x, y * y, z * z, x, y, z]); rhs.push(1); }
+  if (rows.length < 20) return;
+  const M = [...Array(6)].map(() => new Float64Array(7));
+  for (let r = 0; r < rows.length; r++) for (let i = 0; i < 6; i++) { for (let j = 0; j < 6; j++) M[i][j] += rows[r][i] * rows[r][j]; M[i][6] += rows[r][i] * rhs[r]; }
+  for (let i = 0; i < 6; i++) { let piv = i; for (let r = i + 1; r < 6; r++) if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r; [M[i], M[piv]] = [M[piv], M[i]];
+    for (let r = 0; r < 6; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c < 7; c++) M[r][c] -= f * M[i][c]; } }
+  const [A, Bq, C, D, E, F] = M.map((r, i) => r[6] / r[i]); if (!(A > 0 && Bq > 0 && C > 0)) return;
+  const cx = -D / (2 * A), cy = -E / (2 * Bq), cz = -F / (2 * C), G = 1 + A * cx * cx + Bq * cy * cy + C * cz * cz;
+  for (let j = 0; j < MQ.idx.length; j++) { const v = MQ.idx[j], f = k * MQ.w[j]; if (!f) continue;
+    const x = P[v * 3] - h[0] - cx, y = P[v * 3 + 1] - h[1] - cy, z = P[v * 3 + 2] - h[2] - cz, q = (A * x * x + Bq * y * y + C * z * z) / G; if (!(q > 1e-6)) continue;
+    const s = 1 / Math.sqrt(q) - 1; for (const [c, d] of [[0, x], [1, y], [2, z]]) { const m = f * s * d; P[v * 3 + c] += m; SDISP[v * 3 + c] += m; } }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
@@ -4507,7 +4540,7 @@ function noteFlex() { document.getElementById('flexNote').textContent = FLEX[sta
 let faceTween = null;
 function setFace(k, quiet) {
   state.face = k; const to = hasFace(k) ? 1 : 0;
-  if (reduced()) { faceAmt = to; faceTween = null; morphDirty = true; } else faceTween = { a: faceAmt, b: to, t0: performance.now(), dur: 600 };
+  if (reduced()) { faceAmt = to; faceTween = null; morphDirty = true; } else faceTween = { a: faceAmt, b: to, t0: performance.now(), dur: 350 };
   if (hasFace(k)) { const b = FACES[k].w; if (reduced() || faceAmt === 0) { faceBlend = b.slice(); blendTween = null; morphDirty = true; } else blendTween = { a: faceBlend.slice(), b, t0: performance.now(), dur: 600 }; } // the same 0.6 s as Face and Faceless
   dimFace();
   if (!quiet) say(hasFace(k) ? `${FACES[k].label}: one of six starting faces; the face sliders shape it further. Its features show as the head grows on screen (the size rule).` : 'Faceless: the head is smoothed, with no features; Eyes, Mouth and the face sliders wait for a face.');
