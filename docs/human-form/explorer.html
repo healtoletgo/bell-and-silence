@@ -3458,10 +3458,10 @@ function goPose(target, label, flexWas) {
     route.flex = wide; // on the way the wider of the two ranges holds: the body eases into the new one as it arrives
   }
   else { startRoute([{ pose: clonePose(target), dur: 1.0 }], placeOf(target));
-    // (at another flexibility a leg joint past its new range keeps the room it had, shrinking to none as the body arrives: a stance the old
+    // (at another flexibility a joint of a leg, or of an arm whose hand bears weight, past its new range keeps the room it had, shrinking to none as the body arrives: a stance the old
     // range allowed is not clamped on the first frame and its feet pulled off their places, no joint goes further past than it began,
     // and nothing finishes outside the new range)
-    if (flexWas) { route.slack = {}; route.slackW = 1; for (let i = 0; i < NB; i++) { const L = GRP[i] === 'legs' && limitsOf(i); if (!L) continue; const d = decompose(i, pose.q[i]);
+    if (flexWas) { route.slack = {}; route.slackW = 1; for (let i = 0; i < NB; i++) { const L = (GRP[i] === 'legs' || GRP[i] === 'arms' && WP[CHAINS['arm.' + SIDE[i]].end][1] < FLOOR_NEAR) && limitsOf(i); if (!L) continue; const d = decompose(i, pose.q[i]);
       const e = [d.f - L[0], -d.f - L[1], d.a - L[2], -d.a - L[3], d.t - L[4], -d.t - L[5]].map((x) => Math.max(0, x)); if (Math.max(...e) > 0) route.slack[i] = e; } } }
   if (label) say(label);
   wake();
