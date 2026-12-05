@@ -282,6 +282,7 @@ var Ink = (() => {
   var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
   var JOIN = 0.6;
+  var NEAR = 1;
   var TAPER = 1.4;
   function joins(a, b) {
     if (a.of !== b.of) return false;
@@ -289,7 +290,7 @@ var Ink = (() => {
     const rb = Math.sqrt(b.mass);
     const lo = Math.min(ra, rb);
     const L = Math.hypot(b.x - a.x, b.y - a.y);
-    return lo > 0 && L > 1e-4 && L <= JOIN * lo && Math.max(ra, rb) <= TAPER * lo;
+    return lo > 0 && L > 1e-4 && (L <= JOIN * lo || L <= NEAR) && Math.max(ra, rb) <= TAPER * lo;
   }
   var STRAIGHT = 0.015;
   var LINEAR = 0.015;
@@ -1389,6 +1390,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     while (out.length < n) out.push(last2);
     return out;
   }
+  var FINE = 0.9;
   function stroke(path, profile, o = {}) {
     const total = lengthOf(path);
     const out = [];
@@ -1412,8 +1414,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         }
         before += l;
       }
-      out.push(drop(p[0], p[1], r * r, o));
-      at += Math.max(0.35 * r, total / 4e3);
+      const step = Math.max(0.35 * r, r < 1 ? Math.min(FINE, total / 2) : 0, total / 4e3);
+      out.push(drop(p[0], p[1], r * r * (step / (0.35 * r)), o));
+      at += step;
     }
     return out;
   }

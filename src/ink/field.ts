@@ -105,6 +105,8 @@ export const height = (F: number): number => (F <= 1 ? 0 : 1 - 1 / Math.sqrt(F))
 
 /** Two drops are a piece of one strip when their centres are no farther apart than this share of the smaller radius. */
 export const JOIN = 0.6;
+/** Drops closer than this (px) always join: no finer than the finest texel (one CSS px). */
+export const NEAR = 1;
 /** ... and the larger radius is no more than this many times the smaller (a gentle taper). */
 export const TAPER = 1.4;
 
@@ -139,7 +141,8 @@ function joins(a: StripDrop, b: StripDrop): boolean {
   const rb = Math.sqrt(b.mass);
   const lo = Math.min(ra, rb);
   const L = Math.hypot(b.x - a.x, b.y - a.y);
-  return lo > 0 && L > 1e-4 && L <= JOIN * lo && Math.max(ra, rb) <= TAPER * lo;
+  // two drops closer than NEAR join whatever their size: no texel can see between them (a fine stroke's drops)
+  return lo > 0 && L > 1e-4 && (L <= JOIN * lo || L <= NEAR) && Math.max(ra, rb) <= TAPER * lo;
 }
 
 /** How far a drop may lie off its piece's line, as a share of its radius, and how far its values may stray from linear. */

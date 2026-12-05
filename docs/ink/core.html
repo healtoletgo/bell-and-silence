@@ -383,6 +383,7 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
     </tbody>
   </table></div>
   <p class="small muted"><b>Every page measured is a little slower overall</b> (1 to 10%): the strip cuts the GPU's fill about five times for long strokes, but finding the strips costs the CPU 14 to 16% more than laying the drops out already did, and laying drops out (about 1.3 µs a drop at 4×) is what these pages wait on. On a phone the GPU's share is several times larger, so the trade is likely better there; unmeasured. Next for cost: lay out drops without an object each, and keep strips while a thing's drops do not change.</p>
+  <p><b>Fine strokes, 2026-12-05.</b> A stroke finer than a pixel (profile radius under 1 px) had a drop every 0.35 radii: a grass tip a drop every 0.02 px, a clump of 22 blades 25,000 drops, the Phylomorph scene 141,000 a frame. Such a stroke now has its drops up to 0.9 px apart, each heavier by as much, so its mass per length (what a line's field is) is unchanged; and two drops closer than one px always join (<code>NEAR</code> in <code>field.ts</code>: no texel is finer). Strokes of radius 1 px or more are exactly as they were. The scene: 26,000 drops, 5 ms of CPU a frame instead of 24 at a phone's size. Sub-pixel strokes that had broken into beads are now whole.</p>
   <p><b>Cost won back, 2026-12-04.</b> A profile of the grass showed most of the CPU in <code>Ink.stroke</code>, not the strips: it found each drop's place by measuring the whole path again (<code>pointAlong</code>), so a stroke cost its drops times its path's points. It now walks the path once, laying the same drops (to 1e-13). A thing's strips are kept while its drops do not change, tested each frame by one sum over every drop's place, mass, values and thing (the same test <code>fieldAt</code> uses, so neither keeps a stale strip). Laying drops out: a thing's drops share one colour while their warmth and grey repeat, and a drop on the page is copied field by field. Same machine, CPU 4× slower, load about 4:</p>
   <div class="tablewrap"><table>
     <thead><tr><th>Until the GPU finished</th><th>Drops (before stage 1)</th><th>Strips (stage 1)</th><th>Now</th></tr></thead>
@@ -926,6 +927,7 @@ var Ink = (() => {
   var coverage = (s) => smooth(LO, HI, s.F) * Math.min(1, s.weight);
   var thickness = (F) => F <= 1 ? 0 : (F - 1) / (F + 1);
   var JOIN = 0.6;
+  var NEAR = 1;
   var TAPER = 1.4;
   function joins(a, b) {
     if (a.of !== b.of) return false;
@@ -933,7 +935,7 @@ var Ink = (() => {
     const rb = Math.sqrt(b.mass);
     const lo = Math.min(ra, rb);
     const L = Math.hypot(b.x - a.x, b.y - a.y);
-    return lo > 0 && L > 1e-4 && L <= JOIN * lo && Math.max(ra, rb) <= TAPER * lo;
+    return lo > 0 && L > 1e-4 && (L <= JOIN * lo || L <= NEAR) && Math.max(ra, rb) <= TAPER * lo;
   }
   var STRAIGHT = 0.015;
   var LINEAR = 0.015;
@@ -2033,6 +2035,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     while (out.length < n) out.push(last2);
     return out;
   }
+  var FINE = 0.9;
   function stroke(path, profile, o = {}) {
     const total = lengthOf(path);
     const out = [];
@@ -2056,8 +2059,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         }
         before += l;
       }
-      out.push(drop(p[0], p[1], r * r, o));
-      at += Math.max(0.35 * r, total / 4e3);
+      const step = Math.max(0.35 * r, r < 1 ? Math.min(FINE, total / 2) : 0, total / 4e3);
+      out.push(drop(p[0], p[1], r * r * (step / (0.35 * r)), o));
+      at += step;
     }
     return out;
   }

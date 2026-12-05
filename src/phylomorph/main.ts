@@ -1,4 +1,5 @@
 // The page's controls for the scene: each sets one setting and asks for a frame.
+import { bench } from '../ink/index.ts';
 import { KINDS, page, type Settings } from './scene.ts';
 import { SUN_AT } from './sky.ts';
 
@@ -294,6 +295,18 @@ page.restyle();
 showPlay();
 ground();
 requestAnimationFrame(step);
+
+// development only: ?bench=390x390x3 times the scene's frames at that size (the ink core's bench, until the GPU has
+// finished) once the body is here, and posts them to the serving machine (scripts/phylomorph-bench.ts)
+const benchQ = q.get('bench')?.split('x').map(Number);
+if (benchQ && benchQ.length === 3)
+  page.whenBody(() =>
+    setTimeout(() => {
+      const [w = 390, h = 390, dpr = 3] = benchQ;
+      const r = bench([s], { w, h, dpr, frames: 40, from: page.now() });
+      void fetch('/bench', { method: 'POST', body: JSON.stringify(r) });
+    }, 1500),
+  );
 
 // the poses, as buttons under the view, once the body is here (after the address, so the pose it holds is the one pressed)
 const poses = $('poses');

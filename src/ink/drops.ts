@@ -102,6 +102,8 @@ export function spaced(paths: readonly (readonly Point[])[], n: number): Point[]
  * goes 0..1), close enough to run together into a row about 3.8 times as wide as the profile. A leaf and a petal are
  * profiles. The renderer draws such a close run as its strip (field.ts), the same field.
  */
+/** The least spacing of a stroke's drops (px): below a texel, closer drops add only cost. */
+const FINE = 0.9;
 export function stroke(path: readonly Point[], profile: (s: number) => number, o: DropOptions = {}): Drop[] {
   const total = lengthOf(path);
   const out: Drop[] = [];
@@ -126,8 +128,12 @@ export function stroke(path: readonly Point[], profile: (s: number) => number, o
       }
       before += l;
     }
-    out.push(drop(p[0], p[1], r * r, o));
-    at += Math.max(0.35 * r, total / 4000);
+    // drops 0.35 radii apart; where the stroke is finer than a pixel (radius under 1), up to FINE px apart, each heavier by
+    // as much: the mass per length (what the field of a line is) is the same, with far fewer drops, and they still join
+    // (field.ts, NEAR). Wider strokes are as they were: each drop as wide as the profile.
+    const step = Math.max(0.35 * r, r < 1 ? Math.min(FINE, total / 2) : 0, total / 4000);
+    out.push(drop(p[0], p[1], r * r * (step / (0.35 * r)), o));
+    at += step;
   }
   return out;
 }

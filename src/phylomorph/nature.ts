@@ -81,7 +81,7 @@ export function grass(
     const lean = curl + (air(0.15 + r() * 0.4) * height * 0.32) / stiff;
     const wide = size * (0.012 + 0.012 * r());
     const path = blade([root[0] + spread, root[1]], height, lean, (r() - 0.5) * size * 0.2);
-    out.push(...stroke(path, (s) => (wide * (1 - s) ** 0.85 + size * 0.0015) / 3.8));
+    out.push(...stroke(path, (s) => (wide * (1 - s) ** 0.85 + size * 0.0007) / 3.8));
   }
   return out;
 }
@@ -92,7 +92,7 @@ export function plume(number: number, key: string, root: Point, size: number, ai
   const height = size * (0.8 + 0.3 * r());
   const lean = (r() - 0.5) * size * 0.25 + air(0.3) * height * 0.22;
   const path = blade(root, height, lean, (r() - 0.5) * size * 0.12, 20);
-  const out = stroke(path, (s) => (size * 0.0045 * (1 - 0.5 * s)) / 3.8);
+  const out = stroke(path, (s) => (size * 0.0024 * (1 - 0.5 * s)) / 3.8);
   // the head: fine drops either side of the stem's last fifth, longest in its middle, a little warm where light catches
   const n = path.length - 1;
   for (let i = 0; i < 260; i++) {
