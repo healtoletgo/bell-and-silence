@@ -1851,7 +1851,7 @@ const nothing = () => `Nothing is shown: turn on ${layerKeys().map((k) => LAYERS
 const marksShown = () => Object.keys(OVERLAYS).some((k) => state.ov[k] && (k !== 'field' || fields.length)); // an overlay with something to draw
 const OVERLAYS = { path: 'Path', landmarks: 'Landmarks', field: 'Field', meridians: 'Meridians', chakras: 'Chakras' };
 const CHK_GROUPS = { major: 'Major', minor: 'Minor' };
-const LAYER_NOTE = { clothes: 'Clothes: a fitted shirt and leggings, in the figure\'s colour; they move and change shape with the body, and span its hollows as stretched fabric does. Without Skin they are an empty garment.', skin: 'Skin: the body\'s surface, in the style, colour and palette.', bones: 'Bones: a real adult skeleton, fitted to this body to about 1 cm, drawn in the style and palette. They move with the joints and take their size, but do not bend; the head\'s bones follow the face sliders. Under the skin they show as far as the style lets the skin be seen through. Tap a bone to name it.' };
+const LAYER_NOTE = { clothes: 'Clothes: a fitted shirt and leggings, in the figure\'s colour; they move and change shape with the body, and span its hollows as stretched fabric does. Without Skin they are a garment over whatever else is shown: with Bones, a skeleton in clothes, the bones outside the cloth drawn whole and those under it showing as far as the style lets the cloth be seen through.', skin: 'Skin: the body\'s surface, in the style, colour and palette.', bones: 'Bones: a real adult skeleton, fitted to this body to about 1 cm, drawn in the style and palette. They move with the joints and take their size, but do not bend; the head\'s bones follow the face sliders. Under the skin or the clothes they show as far as the style lets those be seen through. Tap a bone to name it.' };
 const OV_NOTE = { path: 'Path: illustrative, not a traditional map.', landmarks: 'Landmarks: named landmarks on the skin; tap one to read it.', meridians: 'Meridians: a traditional map placed on this body, to about 1 cm (on the face, points are placed by proportion); not anatomy, not medical advice. Select a meridian or a point in the list, or tap a dot or a line.', field: 'Field: tap the body to place one; it stays on the skin where you put it.', chakras: 'Chakras: where traditions place them, on this body; not anatomy, not medical advice. Major: the seven, in the spine and head (their colours are a 20th-century convention). Minor: chakras from other traditions. Select one in the list, or tap its light.' };
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
@@ -2419,16 +2419,17 @@ void main(){
   vec2 px=1./uRes; float gc=0.; for(int k=0;k<9;k++){ vec2 o=vec2(float(k-(k/3)*3-1),float(k/3-1)); gc+=textureLod(t2,uv+o*px*1.1,0.).r*(k==4?.25:(k-(k/2)*2==1?.125:.0625)); }
   float a=hole?1.:smoothstep(.12,.88,gc);
   float covL=textureLod(t2,uv,1.).r, eo=1.-smoothstep(.1,.44,abs(covL-.5));
-  vec3 col=uInk, sk=uSkin, tint=mix(uSkin/max(max(uSkin.r,uSkin.g),max(uSkin.b,1e-3)),vec3(1.),.25); float al=0.; // tint: a coloured thing's colour at full value, a quarter of the way to white (core.html#colour)
+  bool bn=uBone<.5 && part*255.>19.5; float colr=bn?0.:uCol; // a bone among the clothes (Skin off): the ink, as Bones alone
+  vec3 col=uInk, sk=bn?uInk:uSkin, tint=mix(sk/max(max(sk.r,sk.g),max(sk.b,1e-3)),vec3(1.),.25); float al=0.; // tint: a coloured thing's colour at full value, a quarter of the way to white (core.html#colour)
   if(st==0){ // silhouette: solid ink; far parts pale a little; a hair of ground between depths and in folds
-    col=mix(sk,uGround,.13*far*(1.-uCol)); col=mix(col,sk*.58,sh*.62); col=mix(col,uGround,cr*.22); al=a; // opaque: only Transparent is see-through
+    col=mix(sk,uGround,.13*far*(1.-colr)); col=mix(col,sk*.58,sh*.62); col=mix(col,uGround,cr*.22); al=a; // opaque: only Transparent is see-through
   } else if(st==1){ // contour: a fine edge, a faint fill
     col=mix(uInk,uGround,.15*far); al=max(a*.07+sh*.18,max(eo,max(c*.85,cr*.55))*.85);
   } else if(st>=2&&st<=4){ // wash, glow: one lit tone, shaded by the key light
     float pool=0.;
     if(st==2){ pool=1.-smoothstep(.5,.86,textureLod(t2,uv,3.2).r); /* not so near full: the lips' pinholes must not pool */ // wash: one modelled tone, the ink a quarter toward the ground (a deep ink stays deep), its edge pooling darker
-      col=uCol>.5 ? sk : mix(sk,uGround,.25+.1*far); al=a; } // opaque: only Transparent is see-through; the paler tone is the skin's own (the figure's fixed colour), never what is behind it
-    else { col=uCol>.5 ? mix(sk,tint,.3*smoothstep(-.2,1.,nz)) : mix(mix(sk,uLight,.55),uLight,.3*smoothstep(-.2,1.,nz)); al=a*.92; } // glow: an even, calm glow from within (a coloured thing glows in its own hue)
+      col=colr>.5 ? sk : mix(sk,uGround,.25+.1*far); al=a; } // opaque: only Transparent is see-through; the paler tone is the skin's own (the figure's fixed colour), never what is behind it
+    else { col=colr>.5 ? mix(sk,tint,.3*smoothstep(-.2,1.,nz)) : mix(mix(sk,uLight,.55),uLight,.3*smoothstep(-.2,1.,nz)); al=a*.92; } // glow: an even, calm glow from within (a coloured thing glows in its own hue)
     vec3 Nl=N; float graze=1.-smoothstep(.08,.4,nz); // at a grazing edge (the chin seen from above) the mesh's facets alternate light and dark: there the light reads the normal smoothed over its own surface
     if(graze>0. && seamPx<.5){ vec3 Ns=vec3(0.); float zt=.01/(2.*uZH); for(int by=-2;by<=2;by++) for(int bx=-2;bx<=2;bx++){ ivec2 r=q+ivec2(bx,by)*2; if(cov(r)<.5) continue; vec4 Ar=texelFetch(t0,r,0); float dzr=(zOf(Ar)-z)/zt; Ns+=nOf(Ar)*exp(-.3*float(bx*bx+by*by)-dzr*dzr); } if(dot(Ns,Ns)>0.) Nl=normalize(mix(N,normalize(Ns),graze)); }
     float lam=dot(Nl,normalize(uKey)), form=smoothstep(.75,-.45,lam);
@@ -2438,7 +2439,7 @@ void main(){
     vec3 v2=lit*(1.-d); // shade is less light: toward black, scaled (core.html#colour)
     if(st==2||st==4){ col=clamp((v2-uGround*(1.-a))/max(a,1e-3),0.,1.); al=a; } // Ink and Glow: the lit skin itself, opaque (only the soft edge has coverage below 1)
     else if(a>.001){ float a0=al; seen(v2,uGround,col,al); al=min(al,max(a0,a)); }
-    if(st==4){ float halo=(1.-a)*.3*smoothstep(0.,.5,glow); col=mix(col,uCol>.5?tint:uLight,1.-a); al=max(al,halo); } // only Glow glows past its edge
+    if(st==4){ float halo=(1.-a)*.3*smoothstep(0.,.5,glow); col=mix(col,colr>.5?tint:uLight,1.-a); al=max(al,halo); } // only Glow glows past its edge
   } else if(st==6){ // the bones: ink in the palette's quiet colour; the size rule decides which marks a bone draws
     float rp=uBR[int(part*255.-19.5)], ol=smoothstep(4.,10.,rp), cl=smoothstep(30.,60.,rp);
     col=uInk; al=a*.3+eo*.7*ol+c*.6*cw+cr*.35*cl;
@@ -2449,7 +2450,7 @@ void main(){
   if(uBone<.5 && uSelB>=0. && part*255.>19.5 && abs(part*255.-20.-uSelB)>.5) al*=.45; // Bones alone, one selected: the others step back
   if(st==0||st==2||st==4){ float dl=abs(dot(sk,vec3(.3,.59,.11))-dot(uGround,vec3(.3,.59,.11))); col=mix(col,uInk,eo*.5*clamp(1.-dl/.35,0.,1.)); } // a thing near its ground's lightness is outlined in ink at its thin edge: none at 0.35 apart, up to 0.5 when they match; its fill keeps its hue (core.html#colour)
   if(st==0) col=mix(col,mix(uGround,uLight,.5),rimN*.2*(1.-trans)); // the silhouette's nearer edge catches a hair of light: its whole idea is the edge
-  if(st==0||st==2){ col=mix(col,uCol>.5?tint:warm,clamp(trans,0.,1.)*.85); } // light through a thin part, filtered by a coloured thing's tint
+  if(st==0||st==2){ col=mix(col,colr>.5?tint:warm,clamp(trans,0.,1.)*.85); } // light through a thin part, filtered by a coloured thing's tint
   // the face's features, in this style's way (the table is data: STYLES[...].face)
   if(has && uFS.x+uFS.y>0.){
     vec4 F2=texelFetch(t2,q,0); float fl=textureLod(t2,uv,0.).b, fa2=F2.a; // the strokes, filtered: smooth at the pixel
@@ -2676,7 +2677,7 @@ function drawGL(M, st) {
   gl.drawElements(gl.TRIANGLES, nTri * 3, gl.UNSIGNED_SHORT, 0);
   }
   if (clothesOn) drawClothes();
-  if (!surfOn && bonesOn) { // Bones alone: the skeleton takes the skin's place in the ink buffers, and the style inks it as it inks the skin
+  if (!skinOn && bonesOn) { // Bones without Skin: the skeleton takes the skin's place in the ink buffers (with the clothes, if on: each hides what is behind it), and the style inks it as it inks the skin
     gl.uniform4f(geo.U.uFace, 0, 0, 0, 0); gl.uniform1f(geo.U.uLidsShut, 0); gl.uniform1f(geo.U.uOpen, 1);
     gl.bindVertexArray(SKEL.vao); gl.drawElements(gl.TRIANGLES, SKEL.NT * 3, gl.UNSIGNED_SHORT, 0);
   }
@@ -2735,14 +2736,14 @@ function drawGL(M, st) {
   gl.uniform4fv(U.uFS, skinOn && faceAmt > 0 ? st.face : [0, 0, 0, 0]);
   const BR = GL.boneR || (GL.boneR = new Float32Array(232)); if (bonesOn) SKEL.list.forEach((b, k) => { BR[k] = b.r * skelScaleOf(b.j) * view.s * R; }); // the size rule: each bone's radius on screen
   gl.uniform1f(U.uHem, st.id === 0 ? 0 : sstep(140, 320, bodyH * view.s)); gl.uniform1f(U.uInside, 0); // the size rule: hems from about 140 px of figure
-  gl.uniform1fv(U.uBR, BR); gl.uniform1f(U.uSelB, !surfOn && selected in SKEL.I ? SKEL.I[selected] : -1);
+  gl.uniform1fv(U.uBR, BR); gl.uniform1f(U.uSelB, !skinOn && selected in SKEL.I ? SKEL.I[selected] : -1);
   gl.uniform3fv(U.uInk, M.ink); gl.uniform3fv(U.uGround, M.ground); gl.uniform3fv(U.uLight, M.light);
   gl.uniform3fv(U.uSkin, surfOn ? M.skin : M.ink); gl.uniform1f(U.uCol, surfOn && M.coloured ? 1 : 0); gl.uniform1f(U.uNight, isNight() ? 1 : 0);
   const F = new Float32Array(32), nf = skinOn && state.ov.field ? Math.min(8, fields.length) : 0;
   for (let k = 0; k < nf; k++) { const p = addrRest(fields[k]); F[k * 4] = (p[0] - lo[0]) / BODYBS; F[k * 4 + 1] = (p[1] - lo[1]) / BODYBS; F[k * 4 + 2] = (p[2] - lo[2]) / BODYBS; F[k * 4 + 3] = fields[k].r / BODYBS; }
   gl.uniform4fv(U.uF, F); gl.uniform1i(U.uNF, nf); gl.uniform1f(U.uFieldA, isNight() ? 0.75 : 0.62);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.uniform1f(U.uBone, 0); GL.bonesDrawn = bonesOn && !surfOn;
+  gl.uniform1f(U.uBone, 0); GL.bonesDrawn = bonesOn && !skinOn;
   // 2b. the skin under the clothes: an inner layer, drawn at the style's see-through (only styles that show the inside)
   if (clothesOn && skinOn && seeThrough(st) > 0.02) {
     gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, W, H);
@@ -2755,7 +2756,7 @@ function drawGL(M, st) {
     gl.uniform1f(U.uInside, 1); gl.uniform1f(U.uThrough, seeThrough(st) * 0.85 + 0.06); gl.uniform3fv(U.uInk, M.lost); gl.uniform3fv(U.uSkin, M.lost); gl.uniform1f(U.uCol, 0); gl.uniform4fv(U.uFS, [0, 0, 0, 0]); gl.uniform1i(U.uNF, 0); gl.uniform1f(U.uBack, 0); gl.uniform1f(U.uRim, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.uniform1f(U.uInside, 0);
   }
-  // 3. Skin and Bones: the bones under the skin, through the skin's own shader into the ink buffers (tested among themselves only),
+  // 3. Bones under the skin or the clothes: through the skin's own shader into the ink buffers (tested among themselves only),
   // inked over the body at the style's own see-through, the rule every hidden mark follows
   const through = seeThrough(st) * 0.85 + 0.06;
   if (surfOn && bonesOn) {
@@ -2772,7 +2773,7 @@ function drawGL(M, st) {
     gl.uniform3fv(U.uInk, M.lost); gl.uniform3fv(U.uSkin, M.lost); gl.uniform1f(U.uCol, 0); gl.uniform4fv(U.uFS, [0, 0, 0, 0]); gl.uniform1i(U.uNF, 0); gl.uniform1f(U.uBack, 0); gl.uniform1f(U.uRim, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.BLEND); gl.uniform1f(U.uBone, 0); GL.bonesDrawn = seeThrough(st) > 0.02; // a bone the skin hides cannot be tapped
+    gl.disable(gl.BLEND); gl.uniform1f(U.uBone, 0); GL.bonesDrawn = !skinOn || seeThrough(st) > 0.02; // a bone the skin hides cannot be tapped
   }
   gl.disable(gl.SCISSOR_TEST);
   gl.activeTexture(gl.TEXTURE0);
