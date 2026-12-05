@@ -35,9 +35,9 @@ const leadWrong = (r) => r.lead?.head != null && (r.way === 'up' ? r.lead.head >
     these margins (for FLOOR's measures, lower by more than these), or that passes a hard bound */
 const MARGIN = { pops: 0, slip: 5, floor: 1, penExcess: 5, limit: 1, flip: 5, still: 0.2, balanceT: 0.15, hf: 0.03, hfRoot: 0.05, repMm: 2, repDeg: 0.5, bursts: 1, peakMean: 0.4, pathNet: 0.5 };
 const MARGIN_LOW = { sparc: 0.3, joinAct: 0.1, spineShare: 0.05 };
-const HARD = { pops: 0, floor: 15 }; // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
+const HARD = { pops: 0, floor: 15, onset: 1.8 }; // (onset: the time from the tap to the move's onset, 15% rule: no route waits longer) // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
 const COLS = [['maxVel', '°/s', 0], ['pops', '', 0], ['slip', 'mm', 0], ['floor', 'mm', 1], ['penExcess', 'mm', 0], ['footThrough', 'mm', 0], ['handThrough', 'mm', 0], ['limit', '°', 1], ['flip', '°', 0], ['still', 's', 2], ['balanceT', 's', 2],
-  ['sparc', '', 2], ['hf', '', 3], ['hfRoot', '', 3], ['repMm', 'mm', 1], ['repDeg', '°', 2], ['bursts', '', 0], ['joinAct', '', 2], ['peakMean', '', 2], ['pathNet', '', 2], ['peakAt', '', 2], ['lead', 's', 2], ['spineShare', '', 2], ['time', 's', 1]];
+  ['sparc', '', 2], ['hf', '', 3], ['hfRoot', '', 3], ['repMm', 'mm', 1], ['repDeg', '°', 2], ['bursts', '', 0], ['joinAct', '', 2], ['peakMean', '', 2], ['pathNet', '', 2], ['peakAt', '', 2], ['onset', 's', 2], ['lead', 's', 2], ['spineShare', '', 2], ['time', 's', 1]];
 const flowOf = (r) => r.kind === 'route';
 const overs = (r) => [...Object.keys(LIMITS).filter((k) => r[k] > LIMITS[k]), ...(flowOf(r) ? Object.keys(FLOW).filter((k) => r[k] > FLOW[k]) : []), ...(flowOf(r) ? Object.keys(FLOOR).filter((k) => r[k] != null && r[k] < FLOOR[k]) : []), ...(flowOf(r) && leadWrong(r) ? ['lead'] : [])];
 const score = (r) => Object.keys(LIMITS).reduce((a, k) => a + (LIMITS[k] ? Math.max(0, r[k] / LIMITS[k]) : 0), 0) + overs(r).length;

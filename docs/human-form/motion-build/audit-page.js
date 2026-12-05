@@ -110,6 +110,7 @@
     // the move from its onset to its offset (activity above 15% of its peak), and where in it the peak falls (0-1)
     const j0 = act.findIndex((a) => a > 0.15 * peak), j1 = n - 1 - [...act].reverse().findIndex((a) => a > 0.15 * peak);
     R.peakAt = +((act.indexOf(Math.max(...act)) - j0) / Math.max(1, j1 - j0)).toFixed(2); R._on = [j0, j1];
+    R.onset = +(j0 / 60).toFixed(2); // the time from the tap to the move's onset (the same 15% rule), s: a tap never waits
     // the lead: each part's onset (15% of its largest world turn, 8 degrees or more) against the trunk's, s (negative: before it), in
     // a route's first phase (to its end on the plan's clock, and the lags' span after it)
     if (F[0].g) { const FF = R._w1 ? F.slice(0, Math.max(10, Math.round(R._w1 * 60))) : F, on = F[0].g.map((_, m) => { const a = FF.map((f) => qang(qmul(qconj(F[0].g[m]), f.g[m])) / DEG), mx = Math.max(...a); return mx < 8 ? null : a.findIndex((x) => x > 0.15 * mx); });

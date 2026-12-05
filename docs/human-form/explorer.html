@@ -3282,8 +3282,8 @@ function setZoom(k, z) { // Whole, Hands or Feet (or a free zoom from wheel and 
 }
 // ================================================================ routes: from one preset to another as a person moves (internal words: preset, edge, phase, route, hold)
 /** Timing: a route is worked out when it starts (solveRoute) and played on a spline through its keyframes. Each phase's dur is
-    seconds; a route takes the sum, one minimum-jerk ease from rest to rest, so it passes through the presets on the way without
-    stopping. Each body group follows that ease shifted by its lag (s), by the way the phase goes: lowering (the pelvis comes
+    its share of the route, in seconds at an even pace; a route takes the sum, one submovement of the ease a phase (see submovesOf),
+    summed from rest to rest, so it passes through the presets on the way without stopping. Each body group follows that progress shifted by its lag (s), by the way the phase goes: lowering (the pelvis comes
     down), the pelvis and trunk lead and the hands come last; rising, the head leads. A phase that names its spine is timed by it in
     the trunk and head, and its arms hang with the trunk: LAGS times only its pelvis and legs. A group's lag moves smoothly from one
     phase's to the next. */
@@ -3327,27 +3327,38 @@ const mj = (s) => (s <= 0 ? 0 : s >= 1 ? 1 : s * s * s * (10 + s * (-15 + 6 * s)
 /** a phase's way, decided once and recorded in the plan: up when the pelvis ends 3 cm or more higher than it began, otherwise down
     (level counts as down). LAGS, the audit and the breath read it */
 const wayOf = (C) => (C.B.root.p[1] > C.A.root.p[1] + 0.03 ? 'up' : 'down');
-/** the route's ease (routeEase): the minimum-jerk ease on a smooth warp of time, mj(s + k s(1 - s)), |k| < 1 (k = 0 is mj itself; speed and
-    acceleration zero at both ends). peakAt, the place of its fastest moment (0-1), gives k (skewOf). The rule, refitted to the recordings
+/** the ease of a move (routeEase): the minimum-jerk ease on a smooth warp of time, mj(w(s)), w = s + s(1 - s)(a(1 - s) - b s), the cubic
+    fixed by its rates at the two ends, w'(0) = 1 + a and w'(1) = 1 + b, with a = max(k, 0) and b = -k: a tap never waits, so the start
+    is never slower than mj's (early, k > 0, it is faster and the arrival slower; late, k < 0, the start is mj's and the middle is held
+    back, the arrival 1 - k faster). k = 0 is mj itself; speed and acceleration are zero at both ends. peakAt, the place of its fastest moment (0-1), gives k (skewOf). The rule, refitted to the recordings
     measured from onset to offset (11 of 13 within 0.15; seated -> supine, and one of two warrior entries, are its known misses): a route
     that ends lower than it began, or begins with the trunk on the floor (sitting, lying), peaks late, 1 - P_AT: it lowers the body under
     braking, or first lifts it off the floor; every other route peaks early, P_AT: it begins at once from upright and arrives slowly.
-    P_AT is the skewed ease's reachable end (peak over mean 2.1, inside FLOW's 2.2). */
+    P_AT is the early ease's reachable end (peak over mean 2.1, inside FLOW's 2.2; late, 1 - P_AT needs k = -0.6, peak over mean 1.8;
+    the warp stays monotone for k > -3). */
 const P_AT = 0.35;
-const routeEase = (s, k) => mj(s + k * s * (1 - s));
+const routeEase = (s, k) => { const a = Math.max(k, 0), b = -k; return mj(s + s * (1 - s) * (a * (1 - s) - b * s)); };
 const peakOf = (k) => { let b = 0, v = 0; for (let i = 1; i < 400; i++) { const d = routeEase(i / 400 + 1e-4, k) - routeEase(i / 400 - 1e-4, k); if (d > v) { v = d; b = i / 400; } } return b; };
 const skewOf = (peakAt) => { let a = -0.9, b = 0.9; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (peakOf(m) > peakAt) a = m; else b = m; } return (a + b) / 2; };
 const SKEW = { early: skewOf(P_AT), late: skewOf(1 - P_AT) };
-/** the recordings are single moves of up to about SKEW_T seconds; a longer route (several moves) is skewed less, by SKEW_T / T, so its start
-    or its end is not drawn out over seconds: the shape belongs to a move, not to the whole of a long route */
-const SKEW_T = 5;
 // (a change of flexibility in place keeps the plain ease, k = 0: it begins and ends on the same contacts, and no recording shapes it)
-const peakAtOf = (Cs) => (Cs[Cs.length - 1].B.root.p[1] < Cs[0].A.root.p[1] - 0.03 || Cs[0].eA.seat < 0.02 ? 'late' : 'early');
-/** each phase's start and end in seconds, on the trunk's clock (the route's ease inverted at the phase's progress bounds): the one
+const peakAtOf = (C) => (C.B.root.p[1] < C.A.root.p[1] - 0.03 || C.eA.seat < 0.02 ? 'late' : 'early');
+/** a route of several phases is several moves (the recordings are single moves; motor control's overlapping submovements, Flash and
+    Henis): each phase is a submovement, the ease peaking by the rule above on the phase's own two ends, over its share of the route
+    widened into each neighbour's by the shorter of the two shares (the widest overlap that keeps each inside its neighbours' spans: none
+    runs past 0 or 1 and at most three are active at once). Their sum is the route's progress (routeAt), 0 to 1 and monotone: it passes
+    through the presets without stopping, and begins and ends as its first and last moves do (one ease over a long route drew its start
+    out over a second or more of stillness). A route of one phase is one submovement. */
+function submovesOf(Cs, c, flat) {
+  const w = Cs.map((_, k) => c[k + 1] - c[k]), near = (k, d) => { for (let j = k + d; j >= 0 && j < w.length; j += d) if (w[j] > 0) return w[j]; return 0; };
+  return Cs.map((C, k) => ({ w: w[k], a: Math.max(0, c[k] - Math.min(w[k], near(k, -1))), b: Math.min(1, c[k + 1] + Math.min(w[k], near(k, 1))), k: flat ? 0 : SKEW[peakAtOf(C)] })).filter((b) => b.w > 0);
+}
+const routeAt = (P, s) => (s <= 0 ? 0 : s >= 1 ? 1 : P.submoves.reduce((u, b) => u + b.w * routeEase(clamp((s - b.a) / (b.b - b.a)), b.k), 0));
+/** each phase's start and end in seconds, on the trunk's clock (routeAt inverted by bisection at the phase's progress bounds): the one
     source of a phase's seconds (its dur is its share of the route, in seconds at an even pace) */
-const easeInv = (u, k) => { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (routeEase(m, k) < u) a = m; else b = m; } return (a + b) / 2; };
+const easeInv = (P, u) => { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (routeAt(P, m) < u) a = m; else b = m; } return (a + b) / 2; };
 function phaseTimes(P) {
-  const at = (k) => +(P.lag[Math.min(k, P.lag.length - 1)].trunk + (P.T - P.span) * easeInv(P.c[k], P.k)).toFixed(3);
+  const at = (k) => +(P.lag[Math.min(k, P.lag.length - 1)].trunk + (P.T - P.span) * easeInv(P, P.c[k])).toFixed(3);
   return P.Cs.map((_, k) => [at(k), at(k + 1)]);
 }
 /** a steps window runs from the moment the weight starts to leave the limb to the moment it lands: the weight shifts over the window's
@@ -3531,12 +3542,12 @@ const SPINE_UP = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01
     phase it is in and how far through it (0 to 1) */
 const GROUPS = ['trunk', 'head', 'arms', 'legs', 'pelvis'];
 function groupsAt(P, t) {
-  const u = routeEase(t / P.T, P.k), G = {};
+  const u = routeAt(P, t / P.T), G = {};
   for (const g of GROUPS) {
     // the lag: each phase's own (by its way), eased from one phase's middle to the next
     const m = P.mid; let d = P.lag[0][g];
     for (let k = 0; k + 1 < m.length; k++) if (u > m[k]) d = P.lag[k][g] + (P.lag[k + 1][g] - P.lag[k][g]) * sstep(m[k], m[k + 1], u);
-    const U = routeEase((t - d) / (P.T - P.span), P.k); let k = 0;
+    const U = routeAt(P, (t - d) / (P.T - P.span)); let k = 0;
     while (k < P.Cs.length - 1 && (U >= P.c[k + 1] || P.c[k + 1] === P.c[k])) k++;
     G[g] = [P.Cs[k], P.c[k + 1] > P.c[k] ? clamp((U - P.c[k]) / (P.c[k + 1] - P.c[k])) : 1, k];
   }
@@ -3679,7 +3690,7 @@ function solveRoute(R, now) {
   const mid = Cs.map((_, k) => (c[k] + c[k + 1]) / 2);
   let stretch = 1, K = null, KI = null, T = T0;
   for (let it = 0; it < 4; it++) {
-    T = T0 * stretch; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T, way, k: R.slack || R.flex ? 0 : SKEW[peakAtOf(Cs)] * Math.min(1, SKEW_T / T) }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
+    T = T0 * stretch; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T, way, submoves: submovesOf(Cs, c, R.slack || R.flex) }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
     const n = Math.max(2, Math.ceil(T * KEY_HZ)); K = []; KI = []; const KP = [];
     R.slackW = 1; pose = clonePose(save); fk(); R.prevLimb = { q: save.q, pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : null]; })) };
     R.bound = 0;
