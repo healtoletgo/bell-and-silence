@@ -3913,11 +3913,22 @@ function solveRoute(R, now) {
     { const P = clonePose(pose); pose = P;
       const nearOf = (C) => Object.fromEntries(Object.keys(nearR).map((x) => [x, Math.min(nearR[x], C.near[x] ?? 1e9)]));
       const onSeat = (C) => C.ph.joints && C.eA.seat < 0.006 && C.eB.seat < 0.006, crossed = (C) => C.ride || Object.keys(C.over).length > 0 || ['leg.L', 'leg.R'].some((c) => C.eA.cross[c] || C.eB.cross[c]);
+      // (each keyframe's change is found alone, then faded in and out over the smoothing's own reach, 3 KEY_SMOOTH each side, as the
+      // dip's lift is: each joint takes the largest of its neighbours' changes, scaled by a raised cosine of the distance, so a push
+      // needed on two keyframes is not a step between them; then inside the ranges)
+      const dq = K.map(() => null);
       K.forEach((k, j) => { const t = Math.min(T, j / KEY_HZ), G = groupsAt(R.plan, t); P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk();
       // (a seat's legs moved by their joints, into or out of a crossed seat: its hands kept clear, no nearer a leg than at the route's
       // ends or the phase's own; a foot carried over or resting on a leg)
-      if (!onSeat(G.arms[0]) && !crossed(G.legs[0])) return;
-      if (crossed(G.legs[0])) ride(G.legs[0]); if (onSeat(G.arms[0])) clearHands({ ...G.arms[0], near: nearOf(G.arms[0]) }, 0.9, 0.015); k.q = keyOf(P, j ? K[j - 1] : null).q; });
+      if (!onSeat(G.arms[0]) && !crossed(G.legs[0])) return; const q0 = P.q.map((q) => q.slice());
+      if (crossed(G.legs[0])) ride(G.legs[0]); if (onSeat(G.arms[0])) clearHands({ ...G.arms[0], near: nearOf(G.arms[0]) }, 0.9, 0.015); dq[j] = P.q.map((q, i) => qmul(qconj(q0[i]), q)); });
+      { const W = 3 * KEY_SMOOTH * KEY_HZ, bell = (x) => 0.5 * (1 + Math.cos(Math.PI * Math.min(1, x / W)));
+        K.forEach((k, j) => { let any = false; P.q = k.q.map((q, i) => { let best = null, most = 1e-6;
+          for (let m = Math.max(0, Math.floor(j - W)); m <= Math.min(K.length - 1, Math.ceil(j + W)); m++) { const d = dq[m], b = d && bell(Math.abs(j - m)), a = d ? qangle(d[i]) * b : 0; if (a > most) { most = a; best = qpow(d[i], b); } }
+          if (!best) return nrm4(q); any = true; return qnorm(qmul(nrm4(q), best)); }); if (!any) return;
+          for (const i of SPEED_J()) limitJoint(i, false, P); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk();
+          const C = groupsAt(R.plan, Math.min(T, j / KEY_HZ)).arms[0]; if (onSeat(C)) clearHands({ ...C, near: nearOf(C) }, 0.9, 0.015); // (and a hand kept clear where the faded change leaves it short)
+          k.q = keyOf(P, j ? K[j - 1] : null).q; }); }
       // what is played is checked: where the spline between two keyframes carries a hand deeper toward a leg than either keyframe does
       // (it overshoots where the hand's way turns), both keep it further off by twice as much
       const CI = CAPI(), legs = ['thigh', 'shin', 'foot'].flatMap((m) => ['L', 'R'].map((X) => CAPS[CI[m + '.' + X]]));
