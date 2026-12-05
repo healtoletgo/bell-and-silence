@@ -247,6 +247,21 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   other; the presets rest on the floor (restOnFloor). The motion audit
   (motion-build/) measures every route and every change of flexibility
   and is a standing check against its baseline.
+  Parked (round 16-17): Seated <-> Hands and knees by way of a seat to one
+  side stays the v27 single move. Tried: a Z-sit (both knees one way, the
+  near shin across in front, the far shin back beside the hip, the hands
+  down on the other side) as a step on the route, then a step sitting back
+  on the heels before it. Why each failed: moved by the joints straight
+  from Hands and knees, the shins point into the floor halfway and
+  floorKeep lifts the whole body (a kick of up to 50 cm); with the heel sit
+  between, the near shin, going from behind the hip to in front, passes
+  under the far thigh (30-70 mm through it); a mermaid seat with both
+  shins back is past the near hip's turn-in range (the knee stays up at
+  Typical, half a metre off at Limited); keeping the near foot still and
+  moving the hips round it leaves the knees out of reach. Candidate fixes:
+  carry the near foot over the far leg (as a crossed seat carries a foot
+  over), or more hip turn-in. A simpler path may exist: knees up with the
+  feet flat, lean forward over the feet, and kneel.
 - Layers (Shawn, round 11, reviewed by orin; replaces round 9's see-through
   skin): Skin and Bones are layers, each on or off, both, or neither (an
   empty stage, and the note says so). A frame is each layer on, inked by the
@@ -1074,7 +1089,8 @@ function limitsOf(i, Pz = pose) {
   if (cls === 'knee') { const kf = Math.max(0, decompose(i, Pz.q[i]).f / DEG); L[4] += 8 * clamp(kf / 60) + 14 * clamp((kf - 80) / 20); L[5] += 20 * clamp(kf / 90); } // the shin turns on the thigh only when the knee is bent: about 30 degrees outward past 90 of bend
   if (cls === 'shoulder') { L[0] = ghShare(L[0]); L[2] = ghShare(L[2]); L[1] = Math.min(L[1], 85); } // the table's ranges are the whole shoulder; the girdle supplies part
   L[0] = Math.min(L[0], 178); L[2] = Math.min(L[2], cls === 'hip' ? 85 : 178); // (the hip's Euler angles have no meaning at 90 of abduction)
-  return L.map((d) => d * DEG);
+  const sl = route?.slack?.[i]; // (the room a change of flexibility leaves a joint on the way, see goPose)
+  return L.map((d, k) => d * DEG + (sl ? sl[k] * route.slackW : 0));
 }
 const SOFTK = 0.8, softc = (x) => (x <= SOFTK ? x : SOFTK + (1 - SOFTK) * Math.tanh((x - SOFTK) / (1 - SOFTK)));
 function lim1(x, hi, lo, soft) { // one axis: [-lo, hi]
@@ -3106,6 +3122,7 @@ function keepSeat() {
 function floorRoot() { const lo = floorLow(), all = Math.min(...lo); if (all < -0.0005 || all > 0.0012) { pose.root.p[1] += 0.001 - all; fk(); } return lo.map((v) => v - all); }
 function routeStep(now) {
   const R = route, f = state.flex; if (R.flex) state.flex = R.flex;
+  if (R.slack) R.slackW = 1 - clamp((now - R.cur.t0) / 1000 / R.cur.T);
   const done = routeFrame(R, now); state.flex = f; if (!done) return;
   if (R.next) { // a new preset was selected on the way: replan from the preset just reached
     const at = R.list[R.k].to, k = R.next.key; R.next = null;
@@ -3130,7 +3147,12 @@ function goPose(target, label, flexWas) {
       : [{ pose: mid, dur: 2.2, joints: true, steps: { 'hand.L': [0, 0.28], 'hand.R': [0.02, 0.3] } }, { pose: clonePose(target), dur: 2.2, joints: true, steps: { 'hand.L': [0.72, 1], 'hand.R': [0.7, 0.98] } }], placeOf(target));
     route.flex = wide; // on the way the wider of the two ranges holds: the body eases into the new one as it arrives
   }
-  else startRoute([{ pose: clonePose(target), dur: 1.0 }], placeOf(target));
+  else { startRoute([{ pose: clonePose(target), dur: 1.0 }], placeOf(target));
+    // (at another flexibility a leg joint past its new range keeps the room it had, shrinking to none as the body arrives: a stance the old
+    // range allowed is not clamped on the first frame and its feet pulled off their places, no joint goes further past than it began,
+    // and nothing finishes outside the new range)
+    if (flexWas) { route.slack = {}; route.slackW = 1; for (let i = 0; i < NB; i++) { const L = GRP[i] === 'legs' && limitsOf(i); if (!L) continue; const d = decompose(i, pose.q[i]);
+      const e = [d.f - L[0], -d.f - L[1], d.a - L[2], -d.a - L[3], d.t - L[4], -d.t - L[5]].map((x) => Math.max(0, x)); if (Math.max(...e) > 0) route.slack[i] = e; } } }
   if (label) say(label);
   wake();
 }
