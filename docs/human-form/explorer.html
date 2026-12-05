@@ -718,10 +718,11 @@ function mannequin(k) {
     const e = (x / (rx * g)) ** 2 + (yr / ry) ** 2 + (zr / (rz * g)) ** 2, u = 1 + (under(z) - y) / 0.02, kk = 0.06;
     return kk * Math.log(Math.exp(e / kk) + Math.exp(u / kk)); };
   // the neck: a plain column around the neck bone, from the underside down
-  const na = REST[BI.neck01], nb = TAIL[BI.neck01], nd = sub(nb, na), nl = Math.hypot(...nd), nu = nd.map((c) => c / nl);
-  const axis = (p) => { const t = (p[0] - na[0]) * nu[0] + (p[1] - na[1]) * nu[1] + (p[2] - na[2]) * nu[2]; return [na[0] + nu[0] * t, na[1] + nu[1] * t, na[2] + nu[2] * t]; };
-  const rads = []; for (const v of MQ.idx) { const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], y = p[1] - oy; if (y < under(p[2] - oz) - 0.03 && y > under(p[2] - oz) - 0.06) { const c = axis(p); rads.push(Math.hypot(p[0] - c[0], p[2] - c[2])); } }
-  rads.sort((a, b) => a - b); const NR = rads.length ? rads[rads.length >> 1] * 0.97 : 0;
+  let ncx = 0, ncz = 0, nn = 0; const band = [];
+  for (const v of MQ.idx) { const y = P[v * 3 + 1] - oy, du = y - under(P[v * 3 + 2] - oz); if (du < -0.03 && du > -0.07) { band.push(v); ncx += P[v * 3]; ncz += P[v * 3 + 2]; nn++; } }
+  ncx /= nn || 1; ncz /= nn || 1; // (the column stands on the neck's own middle, upright)
+  const axis = (p) => [ncx, p[1], ncz];
+  const rads = band.map((v) => Math.hypot(P[v * 3] - ncx, P[v * 3 + 2] - ncz)).sort((a, b) => a - b); const NR = rads.length ? rads[rads.length >> 1] * 0.97 : 0;
   // first a strong smoothing of the whole head and neck, so the ears and features have no folds left to show; then the exact shapes
   const X = new Float32Array(B.NV * 3);
   for (let j = 0; j < n; j++) for (const u of [MQ.idx[j], ...MQ.nb[j]]) for (let c = 0; c < 3; c++) X[u * 3 + c] = P[u * 3 + c];
@@ -729,14 +730,14 @@ function mannequin(k) {
     let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += X[u * 3]; sy += X[u * 3 + 1]; sz += X[u * 3 + 2]; } const m = N.length;
     X[v * 3] += a * (sx / m - X[v * 3]); X[v * 3 + 1] += a * (sy / m - X[v * 3 + 1]); X[v * 3 + 2] += a * (sz / m - X[v * 3 + 2]); }
   for (let j = 0; j < n; j++) { const v = MQ.idx[j], x = X[v * 3] - ox, y = X[v * 3 + 1] - oy, z = X[v * 3 + 2] - oz, wr = MQ.pocket[j] ? 1 : MQ.w[j];
-    const du = y - under(z); let T = null;
-    if (du > -0.012) { // the head
-      const ux = x, uy = y - cy, uz = z - cz, L = Math.hypot(ux, uy, uz);
+    const du = y - under(z), bh = sm(-0.03, -0.004, du); let TH = null, TN = null; // (bh: how much of the head, against the neck, in the band between)
+    if (bh > 0) { const ux = x, uy = y - cy, uz = z - cz, L = Math.hypot(ux, uy, uz);
       if (L > 1e-5) { let lo = 0, hi = 0.35; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (F(ux / L * m, cy + uy / L * m, cz + uz / L * m) < 1) lo = m; else hi = m; }
-        T = [ox + ux / L * lo, oy + cy + uy / L * lo, oz + cz + uz / L * lo]; } }
-    else if (NR) { const p = [X[v * 3], X[v * 3 + 1], X[v * 3 + 2]], c = axis(p), r = Math.hypot(p[0] - c[0], p[2] - c[2]) || 1; // the neck
-      T = [c[0] + (p[0] - c[0]) * NR / r, p[1], c[2] + (p[2] - c[2]) * NR / r]; }
-    const w = k * wr * (du > -0.012 ? 1 : sm(-0.16, -0.09, du)); // (the column fades into the shoulders)
+        TH = [ox + ux / L * lo, oy + cy + uy / L * lo, oz + cz + uz / L * lo]; } }
+    if (bh < 1 && NR) { const p = [X[v * 3], X[v * 3 + 1], X[v * 3 + 2]], c = axis(p), r = Math.hypot(p[0] - c[0], p[2] - c[2]) || 1;
+      TN = [c[0] + (p[0] - c[0]) * NR / r, p[1], c[2] + (p[2] - c[2]) * NR / r]; }
+    const T = TH && TN ? TH.map((q, c) => bh * q + (1 - bh) * TN[c]) : TH || TN;
+    const w = k * wr * Math.max(bh, sm(chin - 0.11, chin - 0.06, y)); // (the column fades into the shoulders at one height all round)
     for (let c = 0; c < 3; c++) { const target = T ? (w * T[c] + (1 - w) * P[v * 3 + c]) : P[v * 3 + c] + k * wr * (X[v * 3 + c] - P[v * 3 + c]); const d = target - P[v * 3 + c]; P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
