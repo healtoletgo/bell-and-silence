@@ -1225,7 +1225,7 @@ const ROM = {
   clavicle: [30, 5, 15, 15, 5, 5], shoulder: [180, 60, 180, 45, 90, 70], elbow: [150, 0, 0, 0, 40, 40], forearm: [0, 0, 0, 0, 40, 40],
   wrist: [80, 70, 20, 30, 2, 2], cmc: [10, 2, 2, 2, 2, 2], mcp: [90, 45, 20, 20, 5, 5], pip: [100, 0, 0, 0, 0, 0], dip: [90, 10, 0, 0, 0, 0],
   thumbcmc: [50, 20, 70, 5, 20, 20], thumbmcp: [50, 10, 5, 5, 5, 5], thumbip: [80, 20, 0, 0, 0, 0],
-  hip: [120, 30, 45, 30, 45, 45], knee: [135, 0, 0, 0, 8, 8], ankle: [20, 50, 10, 10, 15, 35],
+  hip: [120, 30, 45, 30, 45, 45], knee: [135, 0, 0, 0, 8, 8], ankle: [30, 50, 10, 10, 15, 35],
   mtp1: [45, 70, 5, 5, 2, 2], ip1: [90, 0, 0, 0, 0, 0], mtp: [40, 40, 5, 5, 2, 2], pipt: [35, 0, 0, 0, 0, 0], dipt: [60, 0, 0, 0, 0, 0],
 };
 const ROM_ROWS = [ // for the table on the page: [words, class, what the directions mean]
@@ -1242,12 +1242,12 @@ const GROUP_WORDS = { spine: 'spine', neck: 'neck', shoulder: 'shoulders', elbow
 // the five settings: multipliers per group and direction (not uniform), plus extension past straight where hypermobility shows
 const FLEX = {
   limited: { label: 'Limited', note: 'Limited: stiff joints, from little movement or a condition.', slr: 55, erBent: 30,
-    g: { spine: [0.55, 0.45, 0.6, 0.6, 0.6, 0.6], neck: [0.7, 0.6, 0.65, 0.65, 0.7, 0.7], shoulder: [0.82, 0.65, 0.8, 0.75, 0.65, 0.7], elbow: [0.93, 1, 1, 1, 0.85, 0.85], forearm: [1, 1, 1, 1, 0.85, 0.85], wrist: [0.75, 0.7, 0.8, 0.8, 1, 1], fingers: [0.9, 0.6, 0.7, 0.7, 1, 1], thumb: [0.85, 0.6, 0.8, 0.8, 0.8, 0.8], hip: [0.78, 0.5, 0.65, 0.65, 0.6, 0.6], knee: [0.9, 1, 1, 1, 1, 1], ankle: [0.7, 0.75, 0.7, 0.7, 0.7, 0.7], toes: [0.7, 0.6, 0.8, 0.8, 1, 1] } },
+    g: { spine: [0.55, 0.45, 0.6, 0.6, 0.6, 0.6], neck: [0.7, 0.6, 0.65, 0.65, 0.7, 0.7], shoulder: [0.82, 0.65, 0.8, 0.75, 0.65, 0.7], elbow: [0.93, 1, 1, 1, 0.85, 0.85], forearm: [1, 1, 1, 1, 0.85, 0.85], wrist: [0.75, 0.7, 0.8, 0.8, 1, 1], fingers: [0.9, 0.6, 0.7, 0.7, 1, 1], thumb: [0.85, 0.6, 0.8, 0.8, 0.8, 0.8], hip: [0.78, 0.5, 0.65, 0.65, 0.6, 0.6], knee: [0.9, 1, 1, 1, 1, 1], ankle: [0.47, 0.75, 0.7, 0.7, 0.7, 0.7], toes: [0.7, 0.6, 0.8, 0.8, 1, 1] } },
   typical: { label: 'Typical', note: 'Typical: usual adult ranges, from clinical norms.', slr: 80, erBent: 45, g: {} },
   limber: { label: 'Limber', note: 'Limber: athletic or limber; a little past typical, mostly hips, spine and shoulders.', slr: 100, erBent: 80,
-    g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.2, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.2, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
+    g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.2, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.13, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
   veryflexible: { label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165, erBent: 130,
-    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.4, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.25, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
+    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.4, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.33, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
   hypermobile: { label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120, erBent: 130,
     hyper: { elbow: 15, knee: 12, mcp: 90, pip: 10, dip: 25, thumbmcp: 35, thumbip: 50 },
     g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 1.5, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
@@ -1295,7 +1295,7 @@ function computeAnatomy() {
   for (let i = 0; i < NB; i++) {
     const cls = JCLS[i]; if (!cls || BONES[i].name.endsWith('.R')) continue;
     const [fD, aD, sg] = DIRS[cls], par = BONES[i].parent, inv = qconj(N[par]);
-    const long = nrm(qrot(N[i], sub(TAIL[i], REST[i])));
+    const long = nrm(qrot(N[i], cls === 'head' ? Y : sub(TAIL[i], REST[i]))); // (the head bone's tail points out through the face, off its axis: the skull turns about the vertical)
     const f1 = nrm(perp(fD, long)), a1 = nrm(perp(perp(aD, long), f1));
     AX[i] = { fx: qrot(inv, nrm(cross(long, f1))), ab: qrot(inv, nrm(cross(long, a1))), tw: qrot(inv, mul(long, sg)) };
   }
@@ -1560,9 +1560,9 @@ const POSES = {
     ik: { 'leg.R': { t: [-0.12, 0.08, 0.42], pole: [0, 0.2, 1] }, 'leg.L': { t: [0.12, 0.1, -0.5], pole: [0, -1, 0.1] },
       'arm.R': { t: [-0.13, 0.66, 0.2], pole: [-0.3, -0.5, -1] }, 'arm.L': { t: [-0.03, 0.66, 0.18], pole: [0.3, -0.5, -1] } }, feet: { R: -4 } },
   supine_knees: { seat: true, root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
-    j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30], head: [-4, 0, 0] },
+    j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30], head: [8, 0, 0] },
     ik: { 'leg.L': { t: [0.4, 0.08, -0.11], pole: [0, 1, 0] }, 'leg.R': { t: [0.4, 0.08, 0.11], pole: [0, 1, 0] } }, feet: { L: 90, R: 90 } },
-  warrior: { label: 'Warrior-like', root: { p: [0.05, 0.6, 0] }, j: { head: [0, 0, -35], neck03: [0, 0, -12], neck02: [0, 0, -12], neck01: [0, 0, -6] },
+  warrior: { label: 'Warrior-like', root: { p: [0.038, 0.675, -0.127], r: [[[0, 0, 1], 12.5], [[0, 1, 0], -22.4]] }, j: { spine05: [2, 4, 0], spine04: [2, 4, 0], spine03: [0, 4, 0], spine02: [0, 2, 10], spine01: [0, 2, 10], head: [0, 0, -30], neck03: [0, 0, -10], neck02: [0, 0, -10], neck01: [0, 0, -10] }, // the gaze over the front hand
     ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] },
       'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: STANCE.feet },
   // the front leg straight, the pelvis turned a little toward it and tipped over it, the trunk bent sideways until near level, the
@@ -1575,11 +1575,11 @@ const POSES = {
     ik: { 'leg.L': { t: [0.1, 0.08, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.08, -0.62], pole: [0, -0.4, 1] },
       'arm.L': { dir: [0.12, -0.62, 0.78], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], floor: true, pole: [-0.3, 0, -1] } },
     feet: { L: 0, R: 0 }, hands: true, drop: { by: [0, -0.03, 0], turn: -6 } },
-  reach: { label: 'Reaching up', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-4, 0, 0], neck02: [-4, 0, 0], head: [-10, 0, 0] },
+  reach: { label: 'Reaching up', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-6, 0, 0], neck02: [-8, 0, 0], neck03: [-8, 0, 0], head: [-14, 0, 0] }, // the gaze up toward the hands
     ik: { 'arm.L': { dir: [0.07, 1, 0.06], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.07, 1, 0.06], pole: [-0.3, 0, -1] } }, feet: { L: 4, R: -4 } },
   supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
-      'upperleg01.L': [0, 6, 10], 'upperleg01.R': [0, 6, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-32, 18, 0], 'foot.R': [-32, 18, 0], head: [-4, 0, 0] } },
+      'upperleg01.L': [0, 6, 10], 'upperleg01.R': [0, 6, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-32, 18, 0], 'foot.R': [-32, 18, 0], head: [8, 0, 0] } }, // (the head rests with the chin a little in, as the instructor lies)
   lotus: { label: 'Full lotus', build: buildLotus, rows: { fingers: 'thumb' } }, // with the hands in a mudra (Thumb to finger)
   half_lotus: { build: buildHalfOnTheWay }, // the step on the way into the full lotus and out of it (no label: not a preset): one leg long, the other foot on its thigh
 };

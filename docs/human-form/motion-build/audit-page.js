@@ -272,7 +272,8 @@ window.RETARGET = (R) => {
 const AIM_T = {}; // (filled on first use: the point each aimed bone's direction is taken to, from the rest skeleton)
 (() => { for (const s of ['L', 'R']) Object.assign(AIM_T, { ['upperleg01.' + s]: 'lowerleg01.' + s, ['lowerleg01.' + s]: 'foot.' + s, ['foot.' + s]: 'toe3-1.' + s, ['upperarm01.' + s]: 'lowerarm01.' + s, ['lowerarm01.' + s]: 'wrist.' + s });
   Object.assign(AIM_T, { spine05: 'spine04', spine04: 'spine03', spine03: 'spine02', spine02: 'spine01', spine01: 'neck01', neck01: 'neck02', neck02: 'neck03', neck03: 'head' });
-  for (const k in AIM_T) AIM_T[k] = REST[BI[AIM_T[k]]]; })();
+  for (const k in AIM_T) AIM_T[k] = REST[BI[AIM_T[k]]];
+  AIM_T.head = add(REST[BI.head], [0, 0.2, 0]); })(); // the head along its own upright axis, as the recording's Head -> Head_end (its bone's tail points out through the face)
 // a reference's frames as poses (for a strip): window.REFPOSES(ref, n, t0, t1)
 window.REFPOSES = (ref, n, t0 = 0, t1 = 1e9) => { const T = (ref.frames.length - 1) / ref.fps, a = Math.min(T, t0), b = Math.min(T, t1), P = [];
   for (let k = 0; k < n; k++) { const f = ref.frames[Math.round(((a + (k / Math.max(1, n - 1)) * (b - a)) * ref.fps))], p = restPose(); p.root = { p: f.root.p.slice(), q: f.root.q.slice() }; for (const nm in f.q) p.q[BI[nm]] = f.q[nm].slice(); P.push(p); }
