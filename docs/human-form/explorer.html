@@ -3295,9 +3295,9 @@ const LAGS = { down: { pelvis: 0, trunk: 0.05, legs: 0.05, head: 0.12, arms: 0.2
     down, rolling up the sacrum leads and the head comes last, lying down the back lands from the sacrum), slide (the heels
     slide, barely lifted). */
 const EDGES = [
-  ['standing', 'half_lift', 'hinging forward at the hips', [{ to: 'half_lift', dur: 1.1, spine: 'head' }]],
-  ['half_lift', 'fold', 'folding over with the hands to the floor', [{ to: 'fold', dur: 1.3, steps: { 'hand.L': [0, 0.85], 'hand.R': [0.05, 0.9] } }]],
-  ['fold', 'standing', 'rolling up, the head last', [{ to: 'standing', dur: 3.2, spine: 'sacrum' }]],
+  ['standing', 'half_lift', 'hinging forward at the hips', [{ to: 'half_lift', dur: 1.3, spine: 'head' }]],
+  ['half_lift', 'fold', 'folding over with the hands to the floor', [{ to: 'fold', dur: 1.5, steps: { 'hand.L': [0, 0.85], 'hand.R': [0.05, 0.9] } }]],
+  ['fold', 'standing', 'rising with a long back, the head first', [{ to: 'standing', dur: 3.2 }]],
   ['fold', 'hands_knees', 'stepping back onto the knees', [{ to: 'hands_knees', dur: 2.0, steps: { 'foot.L': [0, 0.5], 'foot.R': [0.24, 0.88] } }]],
   ['hands_knees', 'fold', 'stepping the feet up to the hands', [{ to: 'fold', dur: 2.0, steps: { 'foot.R': [0, 0.5], 'foot.L': [0.24, 0.88] } }]],
   ['standing', 'kneel', 'stepping back onto one knee', [{ to: 'kneel', dur: 2.0, hold: ['foot.R'], steps: { 'foot.L': [0.18, 0.85] } }]],
@@ -3311,19 +3311,45 @@ const EDGES = [
   ['seated', 'lotus', 'turning on the seat and crossing the legs, one foot over at a time', [{ to: 'half_lotus', dur: 2.8, hold: ['seat'], joints: true, steps: { 'hand.L': [0, 0.35], 'hand.R': [0.02, 0.37] } }, { to: 'lotus', dur: 2.2, hold: ['seat'], joints: true, steps: { 'hand.L': [0.72, 1], 'hand.R': [0.7, 0.98] } }]],
   ['lotus', 'seated', 'lifting the feet down one at a time and turning on the seat', [{ to: 'half_lotus', dur: 2.2, hold: ['seat'], joints: true, steps: { 'hand.L': [0, 0.28], 'hand.R': [0.02, 0.3] } }, { to: 'seated', dur: 2.8, hold: ['seat'], joints: true, steps: { 'hand.L': [0.65, 0.98], 'hand.R': [0.67, 1] } }]],
   ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['foot.L'], steps: { 'foot.R': [0.22, 0.6] } }]],
-  ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.6, hold: ['foot.L'], steps: { 'foot.R': [0.3, 0.75] } }]],
+  ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.9, hold: ['foot.L'], steps: { 'foot.R': [0.3, 0.75] } }]],
   ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 3.6, hold: ['foot.L', 'foot.R'] }]],
   ['triangle', 'warrior', 'rising and bending the front knee', [{ to: 'warrior', dur: 2.6, hold: ['foot.L', 'foot.R'] }]],
   ['seated', 'standing', 'drawing the feet in and rising through a squat', [{ to: 'squat', dur: 1.8, facing: true, hold: ['seat'], slide: true, steps: { 'foot.L': [0, 0.4], 'foot.R': [0, 0.45], 'hand.L': [0.15, 0.65], 'hand.R': [0.2, 0.7] } }, { to: 'standing', dur: 1.3, hold: ['foot.L', 'foot.R'] }]],
   ['standing', 'seated', 'lowering through a squat to the seat', [{ to: 'squat', dur: 1.3, hold: ['foot.L', 'foot.R'] }, { to: 'seated', dur: 1.8, facing: true, hold: ['seat'], slide: true, steps: { 'foot.L': [0.2, 0.95], 'foot.R': [0.25, 1], 'hand.L': [0.35, 0.9], 'hand.R': [0.4, 0.95] } }]], // the seat lowers straight down, then the feet slide out
-  ['standing', 'reach', 'reaching up', [{ to: 'reach', dur: 1.5 }]],
-  ['reach', 'standing', 'lowering the arms', [{ to: 'standing', dur: 1.5 }]],
+  ['standing', 'reach', 'reaching up', [{ to: 'reach', dur: 2.0 }]],
+  ['reach', 'standing', 'lowering the arms', [{ to: 'standing', dur: 2.0 }]],
   ['fold', 'dog', 'stepping back into the dog', [{ to: 'dog', dur: 2.8, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.45], 'foot.L': [0.45, 0.95] } }]],
-  ['dog', 'fold', 'walking the feet in to the hands', [{ to: 'fold', dur: 2.4, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.5], 'foot.L': [0.45, 0.95] } }]],
+  ['dog', 'fold', 'walking the feet in to the hands', [{ to: 'fold', dur: 2.8, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.5], 'foot.L': [0.45, 0.95] } }]],
   ['hands_knees', 'dog', 'tucking the toes and lifting the knees', [{ to: 'dog', dur: 1.5 }]],
   ['dog', 'hands_knees', 'lowering the knees', [{ to: 'hands_knees', dur: 1.5 }]],
 ];
 const mj = (s) => (s <= 0 ? 0 : s >= 1 ? 1 : s * s * s * (10 + s * (-15 + 6 * s)));
+/** a phase's way, decided once and recorded in the plan: up when the pelvis ends 3 cm or more higher than it began, otherwise down
+    (level counts as down). LAGS, the audit and the breath read it */
+const wayOf = (C) => (C.B.root.p[1] > C.A.root.p[1] + 0.03 ? 'up' : 'down');
+/** the route's ease (routeEase): the minimum-jerk ease on a smooth warp of time, mj(s + k s(1 - s)), |k| < 1 (k = 0 is mj itself; speed and
+    acceleration zero at both ends). peakAt, the place of its fastest moment (0-1), gives k (skewOf). The rule, refitted to the recordings
+    measured from onset to offset (11 of 13 within 0.15; seated -> supine, and one of two warrior entries, are its known misses): a route
+    that ends lower than it began, or begins with the trunk on the floor (sitting, lying), peaks late, 1 - P_AT: it lowers the body under
+    braking, or first lifts it off the floor; every other route peaks early, P_AT: it begins at once from upright and arrives slowly.
+    P_AT is the skewed ease's reachable end (peak over mean 2.1, inside FLOW's 2.2). */
+const P_AT = 0.35;
+const routeEase = (s, k) => mj(s + k * s * (1 - s));
+const peakOf = (k) => { let b = 0, v = 0; for (let i = 1; i < 400; i++) { const d = routeEase(i / 400 + 1e-4, k) - routeEase(i / 400 - 1e-4, k); if (d > v) { v = d; b = i / 400; } } return b; };
+const skewOf = (peakAt) => { let a = -0.9, b = 0.9; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (peakOf(m) > peakAt) a = m; else b = m; } return (a + b) / 2; };
+const SKEW = { early: skewOf(P_AT), late: skewOf(1 - P_AT) };
+/** the recordings are single moves of up to about SKEW_T seconds; a longer route (several moves) is skewed less, by SKEW_T / T, so its start
+    or its end is not drawn out over seconds: the shape belongs to a move, not to the whole of a long route */
+const SKEW_T = 5;
+// (a change of flexibility in place keeps the plain ease, k = 0: it begins and ends on the same contacts, and no recording shapes it)
+const peakAtOf = (Cs) => (Cs[Cs.length - 1].B.root.p[1] < Cs[0].A.root.p[1] - 0.03 || Cs[0].eA.seat < 0.02 ? 'late' : 'early');
+/** each phase's start and end in seconds, on the trunk's clock (the route's ease inverted at the phase's progress bounds): the one
+    source of a phase's seconds (its dur is its share of the route, in seconds at an even pace) */
+const easeInv = (u, k) => { let a = 0, b = 1; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (routeEase(m, k) < u) a = m; else b = m; } return (a + b) / 2; };
+function phaseTimes(P) {
+  const at = (k) => +(P.lag[Math.min(k, P.lag.length - 1)].trunk + (P.T - P.span) * easeInv(P.c[k], P.k)).toFixed(3);
+  return P.Cs.map((_, k) => [at(k), at(k + 1)]);
+}
 /** a steps window runs from the moment the weight starts to leave the limb to the moment it lands: the weight shifts over the window's
     first 0.6 s (or its first third, if that is shorter), then the limb lifts. A hand or foot in the air, or on the floor beside a body
     sitting or lying, bears none: it moves at once */
@@ -3505,12 +3531,12 @@ const SPINE_UP = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01
     phase it is in and how far through it (0 to 1) */
 const GROUPS = ['trunk', 'head', 'arms', 'legs', 'pelvis'];
 function groupsAt(P, t) {
-  const u = mj(t / P.T), G = {};
+  const u = routeEase(t / P.T, P.k), G = {};
   for (const g of GROUPS) {
     // the lag: each phase's own (by its way), eased from one phase's middle to the next
     const m = P.mid; let d = P.lag[0][g];
     for (let k = 0; k + 1 < m.length; k++) if (u > m[k]) d = P.lag[k][g] + (P.lag[k + 1][g] - P.lag[k][g]) * sstep(m[k], m[k + 1], u);
-    const U = mj((t - d) / (P.T - P.span)); let k = 0;
+    const U = routeEase((t - d) / (P.T - P.span), P.k); let k = 0;
     while (k < P.Cs.length - 1 && (U >= P.c[k + 1] || P.c[k + 1] === P.c[k])) k++;
     G[g] = [P.Cs[k], P.c[k + 1] > P.c[k] ? clamp((U - P.c[k]) / (P.c[k + 1] - P.c[k])) : 1, k];
   }
@@ -3578,7 +3604,7 @@ function solveAt(R, t) {
     // (a hand resting on its knee goes with the knee as it leaves it, or as it comes to it)
     const kn = c[0] === 'a' && WP[CHAINS['leg.' + c.slice(-1)].lo], onK = (E) => kn && len(sub(E[c].p, E.at['knee.' + c.slice(-1)])) < 0.12 ? sub(kn, E.at['knee.' + c.slice(-1)]) : [0, 0, 0];
     const wide = c[0] === 'a' && Object.keys(C.over).length ? (P, Q) => add(lerp3(add(P, onK(C.eA)), add(Q, onK(C.eB)), u), add(mul(qrot(pose.root.q, [c === 'arm.L' ? 1 : -1, 0, 0]), 0.22 * Math.sin(Math.PI * u)), [0, 0.1 * Math.sin(Math.PI * u), 0])) : null;
-    if (m === 'hold') T[c] = { p: [a.p[0], a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2]], q: qslerp(a.q, b.q, u) }; // (in place: a heel raised in the one preset and down in the next comes down where the foot stands)
+    if (m === 'hold') T[c] = { p: [a.p[0], a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2]], q: qslerp(a.q, b.q, u), held: C.eA.at.seat[1] > 0.2 && C.eB.at.seat[1] > 0.2 }; // (in place: a heel raised in the one preset and down in the next comes down where the foot stands; held: it bears weight, the seat off the floor, see placeEnd)
     else if (wide) T[c] = { p: wide(a.p, b.p), q: qslerp(a.q, b.q, u) };
     else if (m === 'lift') { if (u < 1) T[c] = { p: lerp3(add(a.p, [0, 0.03 * Math.sin(Math.PI * u), 0]), free.p, u), q: qslerp(a.q, free.q, u) }; }
     else if (a.p[1] >= FLOOR_NEAR) T[c] = { p: lerp3(free.p, b.p, u), q: qslerp(free.q, b.q, u) }; // reaching the floor from the air
@@ -3591,8 +3617,10 @@ function solveAt(R, t) {
   for (const c of ['leg.L', 'leg.R']) if (T[c] && Cl.mode[c] === 'hold') { const ch = CHAINS[c], hip = WP[ch.up], Lm = 0.995 * (len(sub(REST[ch.lo], REST[ch.up])) + len(sub(REST[ch.end], REST[ch.lo]))), d = sub(T[c].p, hip), dl = len(d); if (dl > Lm) { pull = add(pull, mul(d, (dl - Lm) / dl)); np++; } }
   if (np) { pose.root.p = add(pose.root.p, mul(pull, 1 / np)); fk(); }
   // each limb solved from where the keyframe before left it, toward the way its bend faced then (drawn a fifth of the way to its joints'
-  // way each keyframe): the solve is continuous from keyframe to keyframe, never flipping to another answer
-  const P0 = R.prevLimb; if (P0) { for (const c of LIMBS) if (T[c]) { const ch = CHAINS[c]; for (const i of [ch.up, ch.lo, ch.end]) pose.q[i] = P0.q[i].slice(); } fk();
+  // way each keyframe): the solve is continuous from keyframe to keyframe, never flipping to another answer. The knee's own turn about
+  // the shin is the joints' as eased, not carried (the solve's small corrections would gather in it, then be squeezed out into the hip
+  // as the knee straightens and its turn's range closes). (The elbow's carries: the forearm's turn lies below it.)
+  const P0 = R.prevLimb; if (P0) { for (const c of LIMBS) if (T[c]) { const ch = CHAINS[c], tw = decompose(ch.lo, pose.q[ch.lo]).t; for (const i of [ch.up, ch.lo, ch.end]) pose.q[i] = P0.q[i].slice(); if (c[0] === 'l') { const d = decompose(ch.lo, pose.q[ch.lo]); pose.q[ch.lo] = compose(ch.lo, d.f, d.a, tw); } } fk();
     for (const c of LIMBS) if (T[c] && P0.pole[c]) { const a = 0.2 * clamp(sL(c) / 0.1); pole[c] = nrm(add(mul(nrm(P0.pole[c]), 1 - a), mul(pole[c], a))); } } // (drawn only as the limb's part of the body moves: a body at rest keeps its bend's way, so nothing turns before the move begins)
   R.limbC = Object.fromEntries(LIMBS.map((c) => [c, CL(c)])); // (each limb's phase, for the audit's held hands and feet)
   for (const c of LIMBS) if (T[c]) placeEnd(c, T[c], pole[c]);
@@ -3646,12 +3674,12 @@ function solveRoute(R, now) {
   // how near each hand comes to each leg at the route's two ends (its passes keep them no nearer on the way)
   const nearR = {}; { const CI = CAPI(); for (const P of [save, Cs[Cs.length - 1].B]) { pose = P; fk(); for (const S of ['L', 'R']) for (const m of ['thigh', 'shin', 'foot']) for (const X of ['L', 'R']) { const a = 'hand.' + S, b = m + '.' + X, x = CAPS[CI[a]], y = CAPS[CI[b]], k = a + '/' + b; nearR[k] = Math.min(nearR[k] ?? 1e9, segDist(x.a(), x.b(), y.a(), y.b())); } } }
   const d = Cs.map((C) => (C.noStep ? 0 : C.ph.dur)), T0 = Math.max(0.2, d.reduce((a, b) => a + b, 0)), c = [0]; d.forEach((x, k) => c.push(c[k] + x / T0)); c[c.length - 1] = 1;
-  const lag = Cs.map((C) => { const L = LAGS[C.B.root.p[1] < C.A.root.p[1] - 0.03 ? 'down' : C.B.root.p[1] > C.A.root.p[1] + 0.03 ? 'up' : 'down'];
+  const way = Cs.map(wayOf), lag = Cs.map((C, k) => { const L = LAGS[way[k]];
     return C.ph.spine ? { ...L, head: L.trunk, arms: L.trunk } : L; }), span = Math.max(...lag.flatMap((L) => Object.values(L)));
   const mid = Cs.map((_, k) => (c[k] + c[k + 1]) / 2);
   let stretch = 1, K = null, KI = null, T = T0;
   for (let it = 0; it < 4; it++) {
-    T = T0 * stretch; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
+    T = T0 * stretch; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T, way, k: R.slack || R.flex ? 0 : SKEW[peakAtOf(Cs)] * Math.min(1, SKEW_T / T) }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
     const n = Math.max(2, Math.ceil(T * KEY_HZ)); K = []; KI = []; const KP = [];
     R.slackW = 1; pose = clonePose(save); fk(); R.prevLimb = { q: save.q, pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : null]; })) };
     R.bound = 0;
@@ -3671,8 +3699,11 @@ function solveRoute(R, now) {
     // IK, a few degrees from the presets') are brought onto them, each difference fading over the route (no pop at either end)
     { const S0 = keyOf(save, K[0]), K0 = K[0], K1 = K[K.length - 1], Bend = Cs[Cs.length - 1].B, S1 = len(sub(Bend.root.p, K1.rp)) < 0.03 ? keyOf(Bend, K1) : K1, dA = (a, b) => a.map((x, m) => x - b[m]); // (a solve that ends far from the preset ends where it was solved)
       const D0 = { q: S0.q.map((v, i) => dA(v, K0.q[i])), rp: dA(S0.rp, K0.rp), rq: dA(S0.rq, K0.rq) }, D1 = { q: S1.q.map((v, i) => dA(v, K1.q[i])), rp: dA(S1.rp, K1.rp), rq: dA(S1.rq, K1.rq) };
-      K.forEach((k, j) => { const w = mj(Math.min(T, j / KEY_HZ) / T), fix = (a, d0, d1) => a.map((x, m) => x + d0[m] * (1 - w) + d1[m] * w);
-        k.q = k.q.map((v, i) => fix(v, D0.q[i], D1.q[i])); k.rp = fix(k.rp, D0.rp, D1.rp); k.rq = fix(k.rq, D0.rq, D1.rq); }); }
+      // (each difference by its own group's clock: the start's fades over the group's first phase, the end's comes in over its last, so a
+      // hand or foot still held in one phase is not carried by the next one's ends)
+      const nP = Cs.length - 1; K.forEach((k, j) => { const G = groupsAt(R.plan, Math.min(T, j / KEY_HZ)), w = {}; for (const g of GROUPS) { const [, s, p] = G[g]; w[g] = [p === 0 ? 1 - mj(s) : 0, p === nP ? mj(s) : 0]; }
+        const fix = (a, d0, d1, g) => a.map((x, m) => x + d0[m] * w[g][0] + d1[m] * w[g][1]);
+        k.q = k.q.map((v, i) => fix(v, D0.q[i], D1.q[i], GRP[i])); k.rp = fix(k.rp, D0.rp, D1.rp, 'pelvis'); k.rq = fix(k.rq, D0.rq, D1.rq, 'trunk'); }); }
     // and inside the ranges again: a joint the body began past its range (a change of flexibility) eases into it over the route
     { const P = clonePose(pose), S = clonePose(save); if (R.slack) R.slackW = 1; const out = new Set(SPEED_J().filter((i) => limitJoint(i, false, S) > 1e-4));
       K.forEach((k, j) => { const w = mj(Math.min(T, j / KEY_HZ) / T); if (R.slack) R.slackW = 1 - w; P.q = k.q.map((q) => nrm4(q)); const Q = P.q.map((q) => q.slice());
@@ -3717,6 +3748,7 @@ function solveRoute(R, now) {
     if (w <= JOINT_SPEED * 1.05 || stretch >= 1.5) break; stretch = Math.min(1.5, stretch * (w / JOINT_SPEED) * 1.03);
   }
   pose = save; fk(); state.flex = f;
+  R.plan.times = phaseTimes(R.plan);
   Object.assign(R, { K, KI, T, t0: now, k: 0, cur: Cs[0], stretch }); for (const C of Cs) C.t0 = now;
 }
 let SJ = null; const SPEED_J = () => SJ || (SJ = [...IK_JOINTS(), ...['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head'].map((n) => BI[n])]);
@@ -3738,7 +3770,16 @@ function placeEnd(c, t, pole = null) {
   if (softReach) { const ch = CHAINS[c], L = 0.999 * (len(sub(REST[ch.lo], REST[ch.up])) + len(sub(REST[ch.end], REST[ch.lo]))), h = WP[ch.up], v = sub(p, h), d = len(v), d0 = L - softReach;
     if (d > d0) p = add(h, mul(v, (d0 + softReach * (1 - Math.exp(-(d - d0) / softReach))) / d)); }
   limbIK(c, p, pole, false);
-  pose.q[end] = qmul(qconj(WQ[BONES[end].parent]), t.q); limitJoint(end, false); fk();
+  // the hand or foot turned as the target says; where it bears weight (t.held: it keeps its place on the floor, the seat off it) and the wrist or ankle cannot
+  // turn that far, the limb spins about the line from its root to its end (its place unchanged) by the least turn that lets it (a foot
+  // kept flat while the leg straightens: the thigh turns, as a person's does, rather than the toes lifting)
+  const ch = CHAINS[c], par = BONES[ch.up].parent, turnEnd = () => { pose.q[end] = qmul(qconj(WQ[BONES[end].parent]), t.q); const m = limitJoint(end, false); fk(); return m; };
+  const m = turnEnd();
+  if (m > 1e-4 && t.held) { const q0 = pose.q[ch.up].slice(), ax = nrm(sub(WP[end], WP[ch.up])), spin = (th) => { pose.q[ch.up] = qnorm(qmul(qconj(WQ[par]), qmul(qaxis(ax, th), WQ[ch.up]))); return limitJoint(ch.up, false); };
+    const cost = (th) => { const h = spin(th); fkSub(ch.up); const r = turnEnd() + 20 * h + 0.02 * Math.abs(th); pose.q[ch.up] = q0.slice(); fkSub(ch.up); return r; }; // (a turn that would carry the hip or shoulder past its range, moving the hand or foot, is all but barred; of two turns that serve, the smaller)
+    let a = -30 * DEG, b = 30 * DEG, x1 = b - 0.618 * (b - a), x2 = a + 0.618 * (b - a), f1 = cost(x1), f2 = cost(x2);
+    for (let i = 0; i < 14; i++) { if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = b - 0.618 * (b - a); f1 = cost(x1); } else { a = x1; x1 = x2; f1 = f2; x2 = a + 0.618 * (b - a); f2 = cost(x2); } }
+    const th = (a + b) / 2; if (cost(th) < m) { spin(th); fk(); } else fk(); turnEnd(); }
 }
 /** The floor is y = 0, and the skin itself stays above it. A sparse sample of the skin stands in for it: for every bone of the body (not
     the face's), the vertices it carries that lie furthest out in 48 directions; for a part that turns rigidly, its lowest point is
@@ -3793,7 +3834,7 @@ function floorKeep(T, poles = null) {
     if (Math.abs(dy) > 2e-4) { pose.root.p[1] += dy; fk(); for (const c of LIMBS) if (T[c]) solveC(c); continue; } // (within 0.2 mm is close enough: another pass costs a whole solve)
     let moved = false;
     LIMBS.forEach((c, j) => { const d = lo[5 + j]; if (d > -0.0005) return; const e = CHAINS[c].end, w = WP[e];
-      T[c] = { p: [w[0], w[1] + 0.001 - d, w[2]], q: WQ[e].slice() }; solveC(c); moved = true; });
+      T[c] = { p: [w[0], w[1] + 0.001 - d, w[2]], q: WQ[e].slice(), held: T[c]?.held }; solveC(c); moved = true; });
     if (!moved) return;
   }
   const body = Math.min(...floorLow()); if (body < -0.0005) { pose.root.p[1] += 0.001 - body; fk(); } // what a limb could not reach: the last resort

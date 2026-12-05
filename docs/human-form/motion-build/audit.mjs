@@ -22,21 +22,24 @@ const T0 = Date.now(), BUDGET = 30;
     And how a trained mover flows (routes only; FLOW, with the bounds below FLOOR as minimums): under 5% of the joints' (and the
     root's) motion above 3 Hz; the per-frame repairs after the solve moving the root under 2 mm and no limb joint 0.5°; at most two
     bursts of activity (a quarter of the peak) and, where one phase joins the next, at least 40% of the peak still moving; peak over
-    mean activity at most 2.2 (one smooth bell is 1.9); the limbs' path at most 3 times their net turn; the trunk's peak no later than
-    0.1 s after the limbs'; on a fold (the body turning 60° or more) the spine taking at least 30% of the trunk's turn; SPARC (the
+    mean activity at most 2.2 (one smooth bell is 1.9); the limbs' path at most 3 times their net turn; the head on the side of the
+    trunk the way gives (going down it does not start before the trunk, coming up not after it, within 0.05 s: leadWrong); on a fold (the body turning 60° or more) the spine taking at least 30% of the trunk's turn; SPARC (the
     smoothness of the activity's profile) no lower than -2. maxVel is reported, not bounded: speed is not what makes a move calm. */
 export const LIMITS = { pops: 0, slip: 25, floor: 3, penExcess: 12, footThrough: 0, handThrough: 0, limit: 6, flip: 25, still: 0.9, balanceT: 0.25 };
 export const FLOW = { hf: 0.05, hfRoot: 0.05, repMm: 2, repDeg: 0.5, bursts: 2, peakMean: 2.2, pathNet: 3 };
-export const FLOOR = { sparc: -2, joinAct: 0.4, lead: -0.1, spineShare: 0.3 };
+export const FLOOR = { sparc: -2, joinAct: 0.4, spineShare: 0.3 };
+const leadWrong = (r) => r.lead?.head != null && (r.way === 'up' ? r.lead.head > 0.05 : r.way === 'down' ? r.lead.head < -0.05 : false);
+/** (a route whose head is on the wrong side when the baseline is written is recorded there, leadWrong: a known failure, by name, which
+    the check does not fail again until the baseline is rewritten; a new one fails it) */
 /** the standing check (--check) fails a run that is worse than baseline.json (the fixed state, written by --baseline) by more than
     these margins (for FLOOR's measures, lower by more than these), or that passes a hard bound */
 const MARGIN = { pops: 0, slip: 5, floor: 1, penExcess: 5, limit: 1, flip: 5, still: 0.2, balanceT: 0.15, hf: 0.03, hfRoot: 0.05, repMm: 2, repDeg: 0.5, bursts: 1, peakMean: 0.4, pathNet: 0.5 };
-const MARGIN_LOW = { sparc: 0.3, joinAct: 0.1, lead: 0.15, spineShare: 0.05 };
+const MARGIN_LOW = { sparc: 0.3, joinAct: 0.1, spineShare: 0.05 };
 const HARD = { pops: 0, floor: 15 }; // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
 const COLS = [['maxVel', '°/s', 0], ['pops', '', 0], ['slip', 'mm', 0], ['floor', 'mm', 1], ['penExcess', 'mm', 0], ['footThrough', 'mm', 0], ['handThrough', 'mm', 0], ['limit', '°', 1], ['flip', '°', 0], ['still', 's', 2], ['balanceT', 's', 2],
-  ['sparc', '', 2], ['hf', '', 3], ['hfRoot', '', 3], ['repMm', 'mm', 1], ['repDeg', '°', 2], ['bursts', '', 0], ['joinAct', '', 2], ['peakMean', '', 2], ['pathNet', '', 2], ['lead', 's', 2], ['spineShare', '', 2], ['time', 's', 1]];
+  ['sparc', '', 2], ['hf', '', 3], ['hfRoot', '', 3], ['repMm', 'mm', 1], ['repDeg', '°', 2], ['bursts', '', 0], ['joinAct', '', 2], ['peakMean', '', 2], ['pathNet', '', 2], ['peakAt', '', 2], ['lead', 's', 2], ['spineShare', '', 2], ['time', 's', 1]];
 const flowOf = (r) => r.kind === 'route';
-const overs = (r) => [...Object.keys(LIMITS).filter((k) => r[k] > LIMITS[k]), ...(flowOf(r) ? Object.keys(FLOW).filter((k) => r[k] > FLOW[k]) : []), ...(flowOf(r) ? Object.keys(FLOOR).filter((k) => r[k] != null && r[k] < FLOOR[k]) : [])];
+const overs = (r) => [...Object.keys(LIMITS).filter((k) => r[k] > LIMITS[k]), ...(flowOf(r) ? Object.keys(FLOW).filter((k) => r[k] > FLOW[k]) : []), ...(flowOf(r) ? Object.keys(FLOOR).filter((k) => r[k] != null && r[k] < FLOOR[k]) : []), ...(flowOf(r) && leadWrong(r) ? ['lead'] : [])];
 const score = (r) => Object.keys(LIMITS).reduce((a, k) => a + (LIMITS[k] ? Math.max(0, r[k] / LIMITS[k]) : 0), 0) + overs(r).length;
 
 const PRESETS = ['standing', 'seated', 'warrior', 'triangle', 'dog', 'reach', 'supine', 'lotus'];
@@ -89,7 +92,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const r of rows) r.score = +score(r).toFixed(2);
   rows.sort((a, b) => b.score - a.score);
   if (val('--json')) writeFileSync(val('--json'), JSON.stringify(rows, null, 1));
-  const f = (r, [k, , d]) => (typeof r[k] === 'number' ? r[k].toFixed(d) : '');
+  const f = (r, [k, , d]) => { const v = k === 'lead' ? r.lead?.head : r[k]; return typeof v === 'number' ? v.toFixed(d) : ''; }; // (the lead: the head's)
   const over = overs;
   const show = flag('--quiet') ? rows.filter((r) => over(r).length) : rows.slice(0, +(val('--top') || 40));
   console.log(['score', 'run', ...COLS.map(([k, u]) => k + (u ? ` (${u})` : '')), 'over', 'where'].join('\t'));
@@ -100,18 +103,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const med = (k, rs = rows) => { const v = rs.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : NaN; };
   console.log(`\n${rows.length} runs; ${bad.length} over a limit. Medians: ` + COLS.slice(0, 11).map(([k, u, d]) => `${k} ${med(k).toFixed(d)}${u}`).join(', '));
   const rr = rows.filter(flowOf), cnt = (k) => rr.filter((r) => overs(r).includes(k)).length;
-  console.log(`Flow, over ${rr.length} routes (median; runs past the bound): ` + [...Object.keys(FLOW), ...Object.keys(FLOOR)].map((k) => `${k} ${med(k, rr).toFixed(2)} (${cnt(k)})`).join(', '));
+  console.log(`Flow, over ${rr.length} routes (median; runs past the bound): ` + [...Object.keys(FLOW), ...Object.keys(FLOOR)].map((k) => `${k} ${med(k, rr).toFixed(2)} (${cnt(k)})`).join(', ') + `, lead (${cnt('lead')})`);
   console.log(`motion audit: ${secs.toFixed(1)} s` + (secs > BUDGET ? ` (OVER the ${BUDGET} s budget)` : ` (budget ${BUDGET} s)`));
   for (const r of LR) console.log(r.kind === 'live' ? `${r.label}: ${r.same ? 'the same' : 'DIFFERENT'} (${r.time.toFixed(1)} s)` : `${r.label}: lower sternum ${r.sternum} mm, upper belly ${r.belly} mm, lower ribs out ${r.ribs} mm, collarbones ${r.clav} mm, breath change ${r.dw} a second, cloth ${r.kept} mm off other skin where it was clear still, a contact deepened ${r.deepen} mm (least ${r.clear}, ${r.clear0} still), dots ${r.dotPx} px off the skin` + (r.over.length ? `; OUTSIDE its band: ${r.over.join(', ')}` : '') + ` (${r.time.toFixed(1)} s)`);
   const liveT = LR.filter((r) => r.kind === 'pose').reduce((a, r) => a + r.time, 0); if (LR.length) console.log(`held poses, breathing: ${liveT.toFixed(1)} s` + (liveT > 3 ? ' (OVER the 3 s budget)' : ' (budget 3 s)'));
   const BASE = join(HERE, 'baseline.json');
-  if (flag('--baseline')) { writeFileSync(BASE, JSON.stringify(Object.fromEntries(rows.map((r) => [r.label, Object.fromEntries([...Object.keys(MARGIN), ...Object.keys(MARGIN_LOW)].filter((k) => r[k] != null).map((k) => [k, +r[k].toFixed(3)]))])), null, 0).replace(/},"/g, '},\n"')); console.log('baseline written: ' + rows.length + ' runs'); }
+  if (flag('--baseline')) { writeFileSync(BASE, JSON.stringify(Object.fromEntries(rows.map((r) => [r.label, Object.fromEntries([...Object.keys(MARGIN), ...Object.keys(MARGIN_LOW)].filter((k) => r[k] != null).map((k) => [k, +r[k].toFixed(3)]).concat(flowOf(r) && leadWrong(r) ? [['leadWrong', 1]] : []))])), null, 0).replace(/},"/g, '},\n"')); console.log('baseline written: ' + rows.length + ' runs'); }
   if (flag('--check')) {
     const base = JSON.parse(readFileSync(BASE, 'utf8')), fails = [];
     for (const r of rows) { const b = base[r.label]; if (!b) { fails.push(`${r.label}: not in the baseline`); continue; }
       for (const [k, m] of Object.entries(MARGIN)) if (b[k] != null && r[k] > b[k] + m) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} (baseline ${b[k]})`);
       for (const [k, m] of Object.entries(MARGIN_LOW)) if (b[k] != null && r[k] != null && r[k] < b[k] - m) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} (baseline ${b[k]})`);
       for (const [k, h] of Object.entries(HARD)) if (r[k] > h) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} past ${h}`);
+      if (flowOf(r) && leadWrong(r) && !b.leadWrong) fails.push(`${r.label}: the head starts ${r.lead.head} s from the trunk on a way ${r.way}`);
       for (const m of r.holdMiss || []) fails.push(`${r.label}: ${m} (a held contact the placement cannot keep)`);
       if (/^(seated → lotus|lotus → seated) /.test(r.label)) for (const k of ['footThrough', 'handThrough']) if (r[k] >= 1) fails.push(`${r.label}: ${k} ${r[k].toFixed(1)} (a foot or hand through a leg, into or out of the lotus)`); }
     for (const r of LR) if (r.kind === 'live' ? !r.same : r.over.length) fails.push(`${r.label}: ` + (r.kind === 'live' ? 'the pose differs with Breath and sway on' : 'outside its band: ' + r.over.join(', ')));

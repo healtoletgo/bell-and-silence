@@ -22,6 +22,13 @@
     return out;
   };
   const com = () => { let s = 0, p = [0, 0, 0]; for (const [w, q] of MASS()) { s += w; p = add(p, mul(q, w)); } return mul(p, 1 / s); };
+  // the extrapolated centre of mass (Hof 2005): the CoM plus its velocity over the body's sway frequency, w0 = sqrt(g / its height)
+  const xcomOf = (cm, v) => add(cm, mul(v, 1 / Math.sqrt(9.81 / Math.max(0.05, cm[1]))));
+  // the world turn of the parts whose onsets the lead compares (the pelvis, the trunk at the chest, the head, each upper arm and
+  // thigh), and each foot's height and middle
+  const LEADS = ['pelvis', 'trunk', 'head', 'arms', 'arms', 'legs', 'legs'];
+  const partQ = () => [pose.root.q, WQ[BI.spine01], WQ[BI.head], WQ[BI['upperarm01.L']], WQ[BI['upperarm01.R']], WQ[BI['upperleg01.L']], WQ[BI['upperleg01.R']]].map((q) => q.slice());
+  const feet = () => ['L', 'R'].map((S) => { const f = WP[BI['foot.' + S]], t = WP[BI['toe3-1.' + S]]; return { y: Math.min(f[1], t[1]), m: lerp3(f, t, 0.4) }; });
   // the skin that touches the floor (the floor rule's sample, within 2 cm), and the lowest skin
   const TMP = [0, 0, 0];
   const contacts = () => { const F = floorSample(); updateDQ(); const pts = []; let low = 1e9;
@@ -100,6 +107,15 @@
     let i0 = act.findIndex((a) => a > 0.05 * peak), i1 = n - 1 - [...act].reverse().findIndex((a) => a > 0.05 * peak); if (i0 < 0) { i0 = 0; i1 = n - 1; }
     const mean = act.slice(i0, i1 + 1).reduce((a, b) => a + b, 0) / Math.max(1, i1 - i0 + 1);
     R.peakMean = +(peak / mean).toFixed(2);
+    // the move from its onset to its offset (activity above 15% of its peak), and where in it the peak falls (0-1)
+    const j0 = act.findIndex((a) => a > 0.15 * peak), j1 = n - 1 - [...act].reverse().findIndex((a) => a > 0.15 * peak);
+    R.peakAt = +((act.indexOf(Math.max(...act)) - j0) / Math.max(1, j1 - j0)).toFixed(2); R._on = [j0, j1];
+    // the lead: each part's onset (15% of its largest world turn, 8 degrees or more) against the trunk's, s (negative: before it), in
+    // a route's first phase (to its end on the plan's clock, and the lags' span after it)
+    if (F[0].g) { const FF = R._w1 ? F.slice(0, Math.max(10, Math.round(R._w1 * 60))) : F, on = F[0].g.map((_, m) => { const a = FF.map((f) => qang(qmul(qconj(F[0].g[m]), f.g[m])) / DEG), mx = Math.max(...a); return mx < 8 ? null : a.findIndex((x) => x > 0.15 * mx); });
+      const first = (g) => { const v = on.filter((x, m) => LEADS[m] === g && x != null); return v.length ? Math.min(...v) : null; };
+      R.lead = first('trunk') == null ? null : Object.fromEntries(['head', 'arms', 'pelvis', 'legs'].map((g) => [g, first(g) == null ? null : +((first(g) - first('trunk')) / 60).toFixed(2)])); }
+    R.loadAtLift = loadOf(F);
     let b = 0; for (let i = 0; i < n; i++) if (act[i] > 0.25 * peak && (i === 0 || act[i - 1] <= 0.25 * peak)) b++; R.bursts = b; // segments above a quarter of the peak
     const joins = F.map((f, i) => (f.join ? i : -1)).filter((i) => i > i0 + 3 && i < i1 - 3); R.joinAct = joins.length ? +Math.min(...joins.map((i) => act[i] / peak)).toFixed(2) : 1;
     R.sparc = +sparc(rms(all).slice(i0, i1 + 1)).toFixed(2);
@@ -110,9 +126,6 @@
     // the limbs' path over their net turn
     const net = (k) => qang(qmul(qconj(F[0].q[k]), F[n - 1].q[k])) / DEG, limbs = all.filter(isLimb), lp = limbs.reduce((a, k) => a + path[k], 0), ln = limbs.reduce((a, k) => a + net(k), 0);
     R.pathNet = +(lp / Math.max(ln, 20)).toFixed(2);
-    // the lead: the limbs' peak comes after the trunk's (s; negative when a limb leads)
-    const tA = smooth(rms(all.filter((k) => isSpine(k) || k === nj - 1))), lA = smooth(rms(limbs)), am = (a) => a.indexOf(Math.max(...a));
-    R.lead = +((am(lA) - am(tA)) / 60).toFixed(2);
     // the spine's share of the trunk's turn on a fold (the pelvis tilting 60 degrees or more, not turning about the vertical): its five
     // joints' path against the pelvis's
     const up = (q) => qrot(q, [0, 1, 0]), rootNet = Math.acos(clamp(dot(up(F[0].q[nj - 1]), up(F[n - 1].q[nj - 1])), -1, 1)) / DEG, spP = all.filter(isSpine).reduce((a, k) => a + path[k], 0);
@@ -120,6 +133,18 @@
     R.repMm = +Math.max(...F.map((f) => f.rep[0])).toFixed(1); R.repDeg = +Math.max(...F.map((f) => f.rep[1])).toFixed(2);
     R._act = act.slice(i0, i1 + 1); R._span = [i0, i1];
   }
+  // the weight shift before the first foot lifts (3 cm) from a stance on both feet: the CoM's and the xcom's share of the way from where
+  // the CoM began to the standing foot's middle, the CoM's speed (cm/s), and the time from the shift's onset (10% of its share at the lift)
+  function loadOf(F) {
+    if (!F[0].ft || F[0].cm[1] < 0.7 || Math.abs(F[0].ft[0].y - F[0].ft[1].y) > 0.03) return null;
+    const iL = F.findIndex((f) => f.ft.some((x, s) => x.y > F[0].ft[s].y + 0.03)); if (iL < 1) return null;
+    const S = F[iL].ft[0].y - F[0].ft[0].y > F[iL].ft[1].y - F[0].ft[1].y ? 0 : 1, c0 = F[0].cm, m = F[iL].ft[1 - S].m, d = [m[0] - c0[0], m[2] - c0[2]], d2 = d[0] * d[0] + d[1] * d[1]; if (d2 < 1e-4) return null;
+    const v = (i) => mul(sub(F[i].cm, F[i - 1].cm), 60), share = (p) => ((p[0] - c0[0]) * d[0] + (p[2] - c0[2]) * d[1]) / d2;
+    const sL = share(F[iL].cm), on = F.findIndex((f) => share(f.cm) >= 0.1 * sL), vL = v(iL);
+    return { com: +sL.toFixed(2), xcom: +share(xcomOf(F[iL].cm, vL)).toFixed(2), speed: +(Math.hypot(vL[0], vL[2]) * 100).toFixed(0), onset: +((iL - Math.max(0, on)) / 60).toFixed(2), way: +(Math.sqrt(d2) * 100).toFixed(0) };
+  }
+  const leadStr = (l) => (l ? Object.entries(l).map(([g, v]) => g[0] + (v == null ? '-' : (v > 0 ? '+' : '') + v)).join(' ') : '-');
+  const loadStr = (l) => (l ? `com ${l.com} xcom ${l.xcom} ${l.speed}cm/s ${l.onset}s of ${l.way}cm` : '-');
   // a reference trajectory (a recorded move retargeted to this skeleton: { fps, frames: [{ root: { p, q }, q: { bone: quaternion } }] },
   // the joints' own rotations as pose.q holds them) as the frames flow() reads, at 60 a second; bones it lacks stay still
   function refFrames(ref) {
@@ -128,8 +153,10 @@
     const sample = (k) => { const x = at(k), i = Math.min(fr.length - 2, Math.floor(x)), u = x - i, A = fr[i], B = fr[i + 1];
       const q = TI.map((j) => { const nm = BONES[j].name; return A.q[nm] && B.q[nm] ? nlerp(A.q[nm], B.q[nm], u) : pose.q[j].slice(); }); q.push(nlerp(A.root.q, B.root.q, u));
       return { q, p: lerp3(A.root.p, B.root.p, u), has: TI.map((j) => !!A.q[BONES[j].name]).concat([true]) }; };
-    const S = []; for (let k = 0; k < n; k++) S.push(sample(k));
-    return S.map((s, k) => ({ q: s.q, has: s.has, w: k ? s.q.map((q, j) => mul(logv(qmul(qconj(S[k - 1].q[j]), q)), 60 / DEG)) : s.q.map(() => [0, 0, 0]), v: k ? mul(sub(s.p, S[k - 1].p), 60000) : [0, 0, 0], join: false, rep: [0, 0] })).slice(1);
+    const S = [], save = clonePose(pose); for (let k = 0; k < n; k++) S.push(sample(k));
+    for (const s of S) { pose = restPose(); pose.root = { p: s.p.slice(), q: s.q[TI.length].slice() }; TI.forEach((j, m) => { if (s.has[m]) pose.q[j] = s.q[m].slice(); }); fk(); s.g = partQ(); s.cm = com(); s.ft = feet(); }
+    pose = save; fk();
+    return S.map((s, k) => ({ g: s.g, cm: s.cm, ft: s.ft, q: s.q, has: s.has, w: k ? s.q.map((q, j) => mul(logv(qmul(qconj(S[k - 1].q[j]), q)), 60 / DEG)) : s.q.map(() => [0, 0, 0]), v: k ? mul(sub(s.p, S[k - 1].p), 60000) : [0, 0, 0], join: false, rep: [0, 0] })).slice(1);
   }
   // how far a run is from the reference: its measures beside the reference's, the activity profile's correlation over normalised time,
   // and the mean angle between the joints' rotations at ten even points of the moving span (degrees, the joints the reference has)
@@ -140,8 +167,8 @@
     let sab = 0, saa = 0, sbb = 0; for (let k = 0; k < a.length; k++) { sab += (a[k] - ma) * (b[k] - mb); saa += (a[k] - ma) ** 2; sbb += (b[k] - mb) ** 2; }
     let d = 0, nd = 0; for (let k = 0; k < 10; k++) { const fi = Math.round(R._span[0] + (k / 9) * (R._span[1] - R._span[0])), ri = Math.round(G._span[0] + (k / 9) * (G._span[1] - G._span[0])), f = F[Math.min(F.length - 1, fi)], r = RF[Math.min(RF.length - 1, ri)];
       f.q.forEach((q, j) => { if (r.has[j]) { d += qang(qmul(qconj(r.q[j]), q)) / DEG; nd++; } }); }
-    const keys = ['bursts', 'joinAct', 'peakMean', 'sparc', 'hf', 'pathNet', 'lead', 'spineShare'];
-    R.ref = { time: [+((R._span[1] - R._span[0]) / 60).toFixed(2), +((G._span[1] - G._span[0]) / 60).toFixed(2)], ...Object.fromEntries(keys.map((k) => [k, [R[k], G[k]]])),
+    const keys = ['bursts', 'joinAct', 'peakMean', 'peakAt', 'sparc', 'hf', 'pathNet', 'spineShare'];
+    R.ref = { time: [+((R._on[1] - R._on[0]) / 60).toFixed(2), +((G._on[1] - G._on[0]) / 60).toFixed(2)], ...Object.fromEntries(keys.map((k) => [k, [R[k], G[k]]])), lead: [leadStr(R.lead), leadStr(G.lead)], loadAtLift: [loadStr(R.loadAtLift), loadStr(G.loadAtLift)],
       profileR: +(sab / Math.sqrt(saa * sbb || 1)).toFixed(2), poseDeg: +(d / Math.max(1, nd)).toFixed(1),
       profile: [a, b].map((x) => { const m = Math.max(...x) || 1; return res(x, 12).map((v) => Math.round((9 * v) / m)).join(''); }) }; // (each activity profile in 12 even steps, 0-9 of its peak)
     // the gate a shaped move meets against its recording: its time within 25% of the recording's, the spine taking at least 0.3 of
@@ -151,15 +178,20 @@
     const t = R.ref.time, g = [];
     if (Math.abs(t[0] / t[1] - 1) > 0.25) g.push('time'); if (R.spineShare != null && R.spineShare < 0.3) g.push('spineShare');
     if (R.ref.profileR < 0.5) g.push('profileR'); if (R.peakMean > 1.1 * G.peakMean) g.push('peakMean');
+    // the timing design's gates: the peak's place within 0.15; the head's and the arms' leads within 0.25 s and on the recording's side
+    // of the trunk; the weight shift (the xcom 0.75 of the way or more at the lift; the CoM's share, speed and onset within 30%)
+    if (Math.abs(R.peakAt - G.peakAt) > 0.15) g.push('peakAt');
+    for (const k of ['head', 'arms']) { const a = R.lead?.[k], b = G.lead?.[k]; if (a == null || b == null) continue; if (Math.abs(a - b) > 0.25 || (Math.abs(b) > 0.1 && Math.sign(a) !== Math.sign(b))) g.push('lead.' + k); }
+    const A = R.loadAtLift, B = G.loadAtLift; if (A && B) { if (A.xcom < 0.75) g.push('xcom'); for (const k of ['com', 'speed', 'onset']) if (Math.abs(A[k] / B[k] - 1) > 0.3) g.push('load.' + k); }
     R.ref.gate = g.length ? 'fails ' + g.join(' ') : 'passes';
   }
 
   function measure(run, label) {
     const R = { label, frames: 0, time: 0, maxVel: 0, velAt: '', maxJerk: 0, jerkAt: '', pops: 0, popAt: '', slip: 0, slipAt: '', floor: 0, pen: 0, penAt: '', penBase: 0,
       limit: 0, limitAt: '', footX: 0, footXAt: '', handX: 0, handXAt: '', flip: 0, flipAt: '', still: 0, stillAt: 0, balance: 0, balanceT: 0, balanceAt: 0, rootJerk: 0, end: 0 };
-    let prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, offAt = '', t = 0, lastK = 0; const stills = [], FL = [];
+    let prevCm = null, prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, offAt = '', t = 0, lastK = 0; const stills = [], FL = [];
     const frame = (t, C) => {
-      fk(); R.frames++;
+      fk(); R.frames++; const cm = com(), cv = prevCm ? mul(sub(cm, prevCm), 60) : [0, 0, 0]; prevCm = cm;
       const Q = TI.map((i) => pose.q[i].slice()); Q.push(pose.root.q.slice());
       if (prevQ) {
         const W = Q.map((q, k) => mul(logv(qmul(qconj(prevQ[k]), q)), 60)); // angular velocity, rad/s
@@ -169,7 +201,7 @@
           if (prevW.length === 2) { const j = len(add(sub(w, mul(prevW[1][k], 2)), prevW[0][k])) * 3600 / DEG; if (j > R.maxJerk) { R.maxJerk = j; R.jerkAt = nm + ' @' + t.toFixed(2); } } });
         prevW.push(W); if (prevW.length > 2) prevW.shift();
         const p = pose.root.p.slice(); prevP.push(p); if (prevP.length > 4) prevP.shift();
-        const k = route ? route.k : lastK; FL.push({ w: W.map((w) => mul(w, 1 / DEG)), v: mul(sub(p, prevP[prevP.length - 2] || p), 60000), q: Q, join: k !== lastK, rep: repairOf() }); lastK = k;
+        const k = route ? route.k : lastK; FL.push({ w: W.map((w) => mul(w, 1 / DEG)), v: mul(sub(p, prevP[prevP.length - 2] || p), 60000), q: Q, join: k !== lastK, rep: repairOf(), g: partQ(), cm, ft: feet() }); lastK = k;
         if (prevP.length === 4) { const j = len(add(sub(sub(prevP[3], mul(prevP[2], 3)), mul(prevP[0], 1)), mul(prevP[1], 3))) * 216000 * 1000; R.rootJerk = Math.max(R.rootJerk, j); } // mm/s^3
         if (len(sub(p, prevP[prevP.length - 2] || p)) * 60 > 0.01) moving = true;
         if (!moving) stillT += 1 / 60; else { if (stillT > 0.1) stills.push([t - stillT, stillT]); stillT = 0; }
@@ -181,16 +213,16 @@
       for (const part of ['foot', 'hand']) { const [xd, xp] = crossDeep(part); if (xd * 1000 > R[part + 'X']) { R[part + 'X'] = xd * 1000; R[part + 'XAt'] = xp + ' @' + t.toFixed(2); } }
       const [lv, ln] = overLimit(); if (lv > R.limit) { R.limit = lv; R.limitAt = ln + ' @' + t.toFixed(2); }
       if (C) for (const c of LIMBS) { const D = route?.limbC?.[c] || C; if (D.mode[c] !== 'hold') continue; const e = WP[CHAINS[c].end], a = D.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
-      const cm = com(), o = outside([cm[0], cm[2]], hull(pts)) * 1000;
+      const xc = xcomOf(cm, cv), o = outside([xc[0], xc[2]], hull(pts)) * 1000; // (the xcom: in a held pose the CoM; in a step, where it is going)
       if (o > 40) { if (!offT) offAt = (C ? C.ph.to + '#' + (route ? route.k : 'end') : 'hold') + ' ' + pts.length + 'pts'; offT += 1 / 60; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); R.balPh = offAt; } } else offT = 0;
       R.balance = Math.max(R.balance, o);
       return pd;
     };
     // first the pose held still, then the run
-    const base0 = frame(0, null), x0 = { foot: crossDeep('foot')[0], hand: crossDeep('hand')[0] }; run.start(); overLimit(true); R.limit = 0; R.limitAt = '';
+    const base0 = frame(0, null), x0 = { foot: crossDeep('foot')[0], hand: crossDeep('hand')[0] }; run.start(); R.way = route?.plan?.way?.[0]; if (route?.plan?.times) R._w1 = route.plan.times[0][1] + route.plan.span; overLimit(true); R.limit = 0; R.limitAt = '';
     let C = route?.cur;
     for (t = 0; route && t < 40; ) { t += DT / 1000; fake = t * 1000; repairReset(); routeStep(fake); C = route?.cur || C; frame(t, route ? route.cur : C); }
-    flow(R, FL); if (run.ref && R._act) refCompare(R, FL, run.ref); delete R._act; delete R._span;
+    flow(R, FL); if (run.ref && R._act) refCompare(R, FL, run.ref); delete R._act; delete R._span; delete R._on; delete R._w1;
     R.time = t; for (const [s0, d] of stills) if (s0 > 0.2 && s0 + d < t - 0.35 && d > R.still) { R.still = +d.toFixed(2); R.stillAt = +s0.toFixed(2); } // a pause within the run (not at its ends)
     R.end = capDeep()[0] * 1000; R.penBase = Math.max(base0 * 1000, R.end);
     R.penExcess = Math.max(0, R.pen - R.penBase);
