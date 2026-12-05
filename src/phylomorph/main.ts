@@ -9,6 +9,10 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 const { scene: s, settings } = page;
+/** Send light needs the strand, and the skin it grows from */
+const sendEnabled = (): void => {
+  $<HTMLButtonElement>('send').disabled = !settings.strand || settings.skin === 'hidden';
+};
 const draw = (): void => s.draw();
 
 const STYLES: [string, string][] = [
@@ -24,7 +28,7 @@ for (const layer of ['skin', 'clothes', 'bones'] as const) {
   sel.addEventListener('change', () => {
     settings[layer] = sel.value as typeof settings.skin;
     page.restyle();
-    $<HTMLButtonElement>('send').disabled = !settings.strand || settings.skin === 'hidden';
+    sendEnabled();
     draw();
   });
 }
@@ -76,7 +80,7 @@ const check = (id: 'breathing' | 'enso' | 'strand'): void => {
   el.checked = settings[id];
   el.addEventListener('change', () => {
     settings[id] = el.checked;
-    $<HTMLButtonElement>('send').disabled = !settings.strand || settings.skin === 'hidden';
+    sendEnabled();
     draw();
   });
 };
@@ -165,7 +169,7 @@ if (q.has('send')) page.sendAt(Number(q.get('send')));
 page.restyle();
 showPlay();
 ground();
-$<HTMLButtonElement>('send').disabled = !settings.strand;
+sendEnabled();
 
 // the poses, as buttons under the view, once the body is here (after the address, so the pose it holds is the one pressed)
 const poses = $('poses');

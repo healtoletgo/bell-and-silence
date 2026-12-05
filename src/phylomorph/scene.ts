@@ -49,6 +49,8 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 const canvas = $<HTMLCanvasElement>('stage');
+/** reduced motion: the scene holds still (the breath, the air and the routes at rest), and follows the setting as it changes */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 const NUMBER = 4127;
 
 // ------------------------------------------------------------------ settings, from the page's controls
@@ -75,7 +77,7 @@ export interface Settings {
   pose: string;
 }
 const settings: Settings = {
-  playing: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  playing: !REDUCED.matches,
   night: true,
   palette: 'gilded',
   breathing: true,
@@ -106,6 +108,11 @@ const setPlaying = (on: boolean): void => {
 const PACE = { inMs: 4000, outMs: 6000 };
 const B = breath(PACE);
 const s = scene(canvas, { clock, number: NUMBER, live: true, maxDpr: 2 });
+s.set({ still: REDUCED.matches });
+REDUCED.addEventListener('change', () => {
+  s.set({ still: REDUCED.matches });
+  setPlaying(!REDUCED.matches);
+});
 
 // ------------------------------------------------------------------ layout, from the scene's size
 const lay = (f: Pick<Frame, 'w' | 'h'>) => {
@@ -131,8 +138,14 @@ const drift =
     const a = airAt(air(f), x, f.w, 0);
     return [f.w * (0.05 + 0.22 * a) + (x - f.w / 2) * 0.12, f.h * 0.22 * (0.6 + 0.4 * (y / f.h))];
   };
-const loosen = (ds: Drop[], f: Frame, scope: typeof settings.scope, key: number, bead: number, most = 260): Drop[] =>
-  release(ds, { k: amount(scope), number: NUMBER + key, drift: drift(f), bead, most });
+/** a thing's own random stream, from its name and the scene's number (one number per thing, a stream per part) */
+const streamOf = (name: string): number => {
+  let h = NUMBER;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193) >>> 0;
+  return h;
+};
+const loosen = (ds: Drop[], f: Frame, scope: typeof settings.scope, name: string, bead: number, most = 260): Drop[] =>
+  release(ds, { k: amount(scope), number: streamOf(name), drift: drift(f), bead, most });
 
 // ------------------------------------------------------------------ the land, far to near; far ink fades into the haze
 const BANDS = [
@@ -147,7 +160,7 @@ BANDS.forEach((b, i) => {
     material: { colour: hex(b.colour), lit: 0.6 },
     drops: (f) => {
       const top = ridge(NUMBER, i, f.w, f.h * b.base, f.h * b.rise);
-      return loosen(land(top, f.w, f.h), f, 'land', 10 + i, f.h * 0.012, 220);
+      return loosen(land(top, f.w, f.h), f, 'land', `hills ${i}`, f.h * 0.012, 220);
     },
   });
 });
@@ -158,7 +171,7 @@ const bankThing = s.add({
   drops: (f) => {
     const { base } = lay(f);
     const top = (x: number): number => base + f.h * 0.01 + f.h * 0.018 * Math.sin((x / f.w) * 5.3 + 1.2) ** 2;
-    return loosen(land(top, f.w, f.h), f, 'land', 20, f.h * 0.012, 220);
+    return loosen(land(top, f.w, f.h), f, 'land', 'bank', f.h * 0.012, 220);
   },
 });
 
@@ -173,7 +186,7 @@ const sunThing = s.add({
     if (settings.sunBehindYou || heightOf(settings.sun[1]) < -0.08) return [];
     const [x, y] = sunAt(f);
     const r = Math.min(f.w, f.h) * 0.045;
-    return loosen([drop(x, y, r * r)], f, 'sun', 30, r * 0.22, 60);
+    return loosen([drop(x, y, r * r)], f, 'sun', 'sun', r * 0.22, 60);
   },
 });
 // its light: behind the hills when it is in the sky, behind you (in front of everything, above) when it is not
@@ -225,6 +238,7 @@ fetch('body.bin')
   .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`body.bin: ${r.status}`))))
   .then((buf) => {
     body = readBody(buf);
+    scratch = new Float32Array(Math.max(body.skin.pos.length, body.clothes.pos.length));
     playback.clip = { kind: 'pose', key: settings.pose };
     for (const f of onBody.splice(0)) f();
     s.draw();
@@ -289,16 +303,25 @@ const tick = (t: number): void => {
   }
 };
 
-/** the body this frame, seen from the front: its placing, the view, and each layer's drops per region (worked out once a frame) */
+/** the body this frame, seen from the front: its skeleton, the view, and each layer's drops per region. Worked out once
+    per pose and size: a held pose costs nothing more per frame (the breath's swell is laid on after). */
 const VIEW_YAW = 0.32;
 let cache: { key: string; sk: Skeleton; view: View; ink: Partial<Record<Layer, ReturnType<typeof inkOf>>> } | null =
   null;
-const scratch = new Float32Array(20000 * 3);
+let scratch = new Float32Array(0);
 const bodyNow = (f: Frame) => {
   if (!body) return null;
-  const key = `${f.t}|${f.w}|${f.h}`;
+  tick(f.t);
+  const c = playback.clip;
+  const key = [
+    c.kind === 'pose' ? c.key : `${c.from}>${c.to}`,
+    frameNow(f.t).toFixed(3),
+    playback.yaw,
+    playback.shift.join(),
+    f.w,
+    f.h,
+  ].join('|');
   if (cache?.key !== key) {
-    tick(f.t);
     const sk = skeletonAt(f.t);
     if (!sk) return null;
     const { U, at } = lay(f);
@@ -307,8 +330,6 @@ const bodyNow = (f: Frame) => {
   return cache;
 };
 const THICK: Record<Layer, number> = { skin: 0.5, clothes: 0.8, bones: 1 };
-// the skin's first drop is weightless, at the page's origin: the place its grown strand is measured from
-const ANCHOR = drop(0, 0, 0, { weight: 0 });
 const heartSpec: { at: { box: readonly [number, number] } } = { at: { box: [0.5, 0.6] } };
 const PERSON_DEPTH = 0;
 // each region of the person is three inks: bones just behind the skin (they show only through it), clothes just in front
@@ -318,14 +339,13 @@ const LAYERS: readonly { layer: Layer; depth: number }[] = [
   { layer: 'clothes', depth: 0.0004 },
 ];
 const parts: { layer: Layer; region: Region; thing: Thing }[] = [];
-const personAt = (f: Frame, layer: Layer, region: Region, key: number, spec: { depth?: number }): Drop[] => {
-  const anchored = layer === 'skin' && region === 'upper limb.L';
+const personAt = (f: Frame, layer: Layer, region: Region, key: string, spec: { depth?: number }): Drop[] => {
   const b = bodyNow(f);
-  if (!b || !body) return anchored ? [ANCHOR] : [];
+  if (!b || !body) return [];
   const { U } = lay(f);
   const chest = boneEnd(body, b.sk, b.view, 'spine02', 'head');
-  if (anchored) heartSpec.at = { box: [chest[0] / f.w, chest[1] / f.h] };
-  if (settings[layer] === 'hidden') return anchored ? [ANCHOR] : [];
+  if (layer === 'skin' && region === 'trunk') heartSpec.at = { box: [chest[0] / f.w, chest[1] / f.h] };
+  if (settings[layer] === 'hidden') return [];
   let ink = b.ink[layer];
   if (!ink) {
     ink = inkOf(body, layer, b.sk, b.view, scratch, THICK[layer]);
@@ -338,12 +358,11 @@ const personAt = (f: Frame, layer: Layer, region: Region, key: number, spec: { d
     ((ink.near[REGIONS.indexOf(region)] ?? 0) / U) * 0.01;
   let ds = ink.drops[REGIONS.indexOf(region)] ?? [];
   if (region === 'trunk') ds = swell(ds, expansion(f), 0.025, chest, { still: f.still });
-  const loose = loosen(ds, f, 'person', key, U * 0.012, 120);
-  return anchored ? [ANCHOR, ...loose] : loose;
+  return loosen(ds, f, 'person', key, U * 0.012, 120);
 };
-for (const [i, region] of REGIONS.entries()) {
-  for (const [j, l] of LAYERS.entries()) {
-    const key = 40 + i * 3 + j;
+for (const region of REGIONS) {
+  for (const l of LAYERS) {
+    const key = `${region} ${l.layer}`;
     const spec: { depth?: number; drops?: (f: Frame) => Drop[] } = { depth: PERSON_DEPTH + l.depth };
     spec.drops = (f) => personAt(f, l.layer, region, key, spec);
     parts.push({ layer: l.layer, region, thing: s.add(spec) });
@@ -384,14 +403,14 @@ const stemThing = s.add({
   material: { colour: hex('#46603a'), translucency: 0.5 },
   drops: (f) => {
     const fl = flowerNow(f);
-    return loosen([...fl.stem, ...fl.leaves], f, 'plants', 50, lay(f).U * 0.01, 160);
+    return loosen([...fl.stem, ...fl.leaves], f, 'plants', 'stem', lay(f).U * 0.01, 160);
   },
 });
 const petalThing = s.add({
   whole: stemThing,
   depth: 0.13,
   material: { colour: hex('#e0913a'), translucency: 1, glow: 0.15 },
-  drops: (f) => loosen(flowerNow(f).petals, f, 'plants', 51, lay(f).U * 0.01, 120),
+  drops: (f) => loosen(flowerNow(f).petals, f, 'plants', 'petals', lay(f).U * 0.01, 120),
 });
 
 // ------------------------------------------------------------------ grasses and plumes, near and far
@@ -425,7 +444,7 @@ CLUMPS.forEach((c, i) => {
         c.kind === 'grass'
           ? grass(NUMBER, String(i), root, size, c.n ?? 12, reader(f, root[0]))
           : plume(NUMBER, String(i), root, size, reader(f, root[0]));
-      return loosen(ds, f, 'plants', 60 + i, Math.max(1.5, size * 0.012), 140);
+      return loosen(ds, f, 'plants', `clump ${i}`, Math.max(1.5, size * 0.012), 140);
     },
   });
 });
@@ -482,7 +501,7 @@ const ensoThing = s.add({
     }
     if (c === ARCS) ds = warm(ds, smooth(0, 0.4, B.phase(tau)));
     if (c === ARCS + 1) ds = gather(warm(ds, 1 - out), hands[0] as Point, Math.min(0.999, out), still, 0.4);
-    return loosen(ds, f, 'person', 43, g.U * 0.01, 160);
+    return loosen(ds, f, 'person', 'enso', g.U * 0.01, 160);
   },
 });
 s.add({
@@ -505,7 +524,6 @@ let sentAt = Number.NEGATIVE_INFINITY;
 const SEND = 1800;
 const strandThing = s.add({
   whole: handSkin,
-  at: { drop: 0, angle: 0, share: 0 },
   grown: true,
   drops: (f) => {
     if (!settings.strand || settings.skin === 'hidden') return [];
@@ -523,7 +541,7 @@ const strandThing = s.add({
     }
     const w = U * 0.0017;
     const ds = stroke(path, (u) => w * (1 + 0.9 * (1 - u) ** 6 + 0.5 * u ** 8));
-    return loosen(ds, f, 'person', 44, U * 0.006, 60);
+    return loosen(ds, f, 'person', 'strand', U * 0.006, 60);
   },
 });
 // a send: light (not ink) travels the strand from the hand to the flower, and blooms there
@@ -612,6 +630,10 @@ export const page = {
   /** hold a pose, or a frame of the route between two, at once (a still picture) */
   showPose(clip: Clip, frame = 0): void {
     whenBody(() => {
+      if (!body || !hasClip(body, clip)) {
+        onMissing(`no such pose or route: ${clip.kind === 'pose' ? clip.key : `${clip.from}>${clip.to}`}`);
+        return;
+      }
       playback = { clip, frame, t0: null, yaw: 0, shift: [0, 0] };
       settings.pose = clip.kind === 'pose' ? clip.key : clip.to;
       s.draw();
