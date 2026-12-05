@@ -51,7 +51,7 @@ The repository is public (the `healtoletgo/bell-and-silence` family). The rest o
   - If something gets slow, fixing it goes next in the queue.
 - **Privacy.** The repo is public:
   - Never commit absolute local paths, usernames or emails.
-  - Before each commit, grep for `svincent|/private/tmp|/Users/`.
+  - Before each commit, grep the diff for your own username, home folder (`/Users/`) and temp paths (`/private/tmp`).
   - Never put Shawn's details in requests to outside services.
 - **Commits.** Commit only your own paths, and use `git add <specific files>`, never `-A`.
 - **No sound on the laptop.** Headless Chrome always runs with `--mute-audio`.
