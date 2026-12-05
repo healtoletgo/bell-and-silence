@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Evening, one breath · Phylomorph</title>
+    <style>
+    :root {
+      --ground: #1d241b;
+      --text: #ece7db;
+      --muted: #a9b09d;
+      --line: rgba(236, 231, 219, 0.14);
+      --gold: #f2c45e;
+      color-scheme: dark;
+    }
+    :root[data-day="true"] {
+      --ground: #fbf9f4;
+      --text: #2b3527;
+      --muted: #6d7364;
+      --line: rgba(43, 53, 39, 0.14);
+      --gold: #bf861a;
+      color-scheme: light;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+    }
+    body {
+      font:
+        15px / 1.5 "Avenir Next",
+        Avenir,
+        "Segoe UI",
+        system-ui,
+        sans-serif;
+      transition: background 0.6s;
+    }
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 22px 20px 10px;
+      display: flex;
+      gap: 18px;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-weight: 300;
+      font-size: 26px;
+      margin: 0;
+      letter-spacing: 0.01em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    header a {
+      color: var(--muted);
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      touch-action: pan-y;
+    }
+    .stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hint {
+      position: absolute;
+      left: 14px;
+      bottom: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 6px 28px;
+      margin-top: 16px;
+    }
+    fieldset {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 0;
+      padding: 10px 0 6px;
+      min-width: 0;
+    }
+    legend {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 8px 0 0;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 7px 0;
+    }
+    .row label {
+      flex: 0 0 auto;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--gold);
+      min-width: 90px;
+    }
+    select {
+      font: inherit;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+    select option {
+      background: var(--ground);
+    }
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .seg button {
+      font: inherit;
+      font-size: 14px;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] {
+      color: var(--text);
+      background: var(--line);
+    }
+    .btn {
+      font: inherit;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+    .btn.main {
+      border-color: var(--gold);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    footer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 700px) {
+      header {
+        padding: 14px 14px 8px;
+      }
+      .wrap {
+        padding: 0 0 30px;
+      }
+      .stage {
+        aspect-ratio: 4 / 5;
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        max-height: 62vh;
+      }
+      .controls {
+        padding: 0 14px;
+      }
+    }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Evening, one breath</h1>
+      <p>Hills, plants, a person, an ensō and light: all one ink. <a href="./">The design</a></p>
+    </header>
+    <div class="wrap">
+      <div class="stage" id="frame">
+        <canvas
+          id="stage"
+          aria-label="A person sits on a bank at sunset between a flowering stem and grasses, with hills going back into the haze. Each out-breath, the hands lay part of an ensō."
+        ></canvas>
+        <div class="hint">Drag the sun</div>
+      </div>
+      <div class="controls">
+        <fieldset>
+          <legend>Time</legend>
+          <div class="buttons">
+            <button class="btn" id="play" type="button">Pause</button>
+            <fieldset class="seg" aria-label="Day or night">
+              <button type="button" id="day" aria-pressed="false">Day</button
+              ><button type="button" id="night" aria-pressed="true">Night</button>
+            </fieldset>
+          </div>
+          <div class="row">
+            <label for="palette">Palette</label>
+            <select id="palette">
+              <option value="gilded">Gilded glow</option>
+              <option value="water">Ink in water</option>
+              <option value="ember">Ember</option>
+              <option value="frost">Frost</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="sunwhere">Sun</label>
+            <select id="sunwhere">
+              <option value="sky">In the sky</option>
+              <option value="you">Behind you</option>
+            </select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Breath and air</legend>
+          <div class="row">
+            <label><input type="checkbox" id="breathing" checked> Breathing</label>
+          </div>
+          <div class="row">
+            <label for="wind">Wind</label><input id="wind" type="range" min="0" max="100" value="35">
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="enso" checked> The hands lay an ensō</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Ink into drops</legend>
+          <div class="row">
+            <label for="drops">Divide</label><input id="drops" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="row">
+            <label for="scope">What divides</label>
+            <select id="scope">
+              <option value="all">Everything</option>
+              <option value="person">The person</option>
+              <option value="plants">Plants</option>
+              <option value="land">The land</option>
+              <option value="sun">The sun</option>
+            </select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>The person</legend>
+          <div class="row"><label for="skin">Skin</label><select id="skin"></select></div>
+          <div class="row"><label for="clothes">Clothes</label><select id="clothes"></select></div>
+          <div class="row"><label for="bones">Bones</label><select id="bones"></select></div>
+        </fieldset>
+        <fieldset>
+          <legend>Hand and flower</legend>
+          <div class="row">
+            <label><input type="checkbox" id="strand" checked> Joined by ink</label>
+          </div>
+          <div class="buttons"><button class="btn main" id="send" type="button">Send light</button></div>
+        </fieldset>
+      </div>
+    </div>
+    <footer>A study of <a href="./">one Phylomorph library</a>, drawn by the ink core. Silent.</footer>
+    <!-- SCENE SCRIPT -->
+  </body>
+</html>

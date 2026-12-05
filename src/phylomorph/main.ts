@@ -1,0 +1,157 @@
+// The page's controls for the scene: each sets one setting and asks for a frame.
+import { coloursOf } from '../ink/index.ts';
+import { page } from './scene.ts';
+
+const $ = <T extends HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing #${id}`);
+  return el as T;
+};
+const { scene: s, settings } = page;
+const draw = (): void => s.draw();
+
+const STYLES: [string, string][] = [
+  ['ink', 'Ink'],
+  ['translucent', 'Translucent'],
+  ['glow', 'Glowing'],
+  ['outline', 'Outline'],
+  ['hidden', 'Hidden'],
+];
+for (const layer of ['skin', 'clothes', 'bones'] as const) {
+  const sel = $<HTMLSelectElement>(layer);
+  for (const [v, label] of STYLES) sel.add(new Option(label, v, false, settings[layer] === v));
+  sel.addEventListener('change', () => {
+    settings[layer] = sel.value as typeof settings.skin;
+    page.restyle();
+    $<HTMLButtonElement>('send').disabled = !settings.strand || settings.skin === 'hidden';
+    draw();
+  });
+}
+
+const play = $<HTMLButtonElement>('play');
+const showPlay = (): void => {
+  play.textContent = settings.playing ? 'Pause' : 'Play';
+};
+showPlay();
+play.addEventListener('click', () => {
+  page.setPlaying(!settings.playing);
+  showPlay();
+  draw();
+});
+
+const ground = (): void => {
+  const c = coloursOf(page.palette(settings.palette), settings.night).ground;
+  document.documentElement.style.setProperty('--ground', `rgb(${c.join(',')})`);
+  document.documentElement.dataset['day'] = String(!settings.night);
+  $('day').setAttribute('aria-pressed', String(!settings.night));
+  $('night').setAttribute('aria-pressed', String(settings.night));
+  s.set({ night: settings.night });
+};
+$('day').addEventListener('click', () => {
+  settings.night = false;
+  ground();
+});
+$('night').addEventListener('click', () => {
+  settings.night = true;
+  ground();
+});
+const palette = $<HTMLSelectElement>('palette');
+palette.addEventListener('change', () => {
+  settings.palette = palette.value as typeof settings.palette;
+  ground();
+});
+const sunwhere = $<HTMLSelectElement>('sunwhere');
+sunwhere.addEventListener('change', () => {
+  settings.sunBehindYou = sunwhere.value === 'you';
+  draw();
+});
+
+const check = (id: 'breathing' | 'enso' | 'strand'): void => {
+  const el = $<HTMLInputElement>(id);
+  el.checked = settings[id];
+  el.addEventListener('change', () => {
+    settings[id] = el.checked;
+    $<HTMLButtonElement>('send').disabled = !settings.strand || settings.skin === 'hidden';
+    draw();
+  });
+};
+check('breathing');
+check('enso');
+check('strand');
+
+const range = (id: 'wind' | 'drops'): void => {
+  const el = $<HTMLInputElement>(id);
+  el.value = String(Math.round(settings[id] * 100));
+  el.addEventListener('input', () => {
+    settings[id] = Number(el.value) / 100;
+    draw();
+  });
+};
+range('wind');
+range('drops');
+const scope = $<HTMLSelectElement>('scope');
+scope.addEventListener('change', () => {
+  settings.scope = scope.value as typeof settings.scope;
+  draw();
+});
+$('send').addEventListener('click', () => page.send());
+
+// drag the sun: a press near it moves it; elsewhere the page scrolls as usual
+const canvas = s.canvas;
+let dragging = false;
+const toScene = (e: PointerEvent): [number, number] => {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+};
+canvas.addEventListener('pointerdown', (e) => {
+  const [u, v] = toScene(e);
+  const r = canvas.getBoundingClientRect();
+  const near =
+    Math.hypot((u - settings.sun[0]) * r.width, (v - settings.sun[1]) * r.height) < Math.max(36, r.height * 0.09);
+  if (!near || settings.sunBehindYou) return;
+  dragging = true;
+  canvas.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', (e) => {
+  const [u, v] = toScene(e);
+  const r = canvas.getBoundingClientRect();
+  const near =
+    Math.hypot((u - settings.sun[0]) * r.width, (v - settings.sun[1]) * r.height) < Math.max(36, r.height * 0.09);
+  canvas.style.cursor = dragging ? 'grabbing' : near && !settings.sunBehindYou ? 'grab' : '';
+  if (!dragging) return;
+  settings.sun = [Math.min(0.97, Math.max(0.03, u)), Math.min(0.8, Math.max(0.05, v))];
+  draw();
+});
+const stop = (): void => {
+  dragging = false;
+};
+canvas.addEventListener('pointerup', stop);
+canvas.addEventListener('pointercancel', stop);
+
+// the address can set the scene: ?day&palette=ember&drops=0.6&scope=person&skin=translucent&bones=ink&sun=0.7,0.3&t=9000
+const q = new URLSearchParams(location.search);
+if (q.has('day')) settings.night = false;
+const pick = <K extends 'palette' | 'scope' | 'skin' | 'clothes' | 'bones'>(k: K): void => {
+  const v = q.get(k);
+  if (v) {
+    (settings as Record<K, string>)[k] = v;
+    const el = document.getElementById(k) as HTMLSelectElement | null;
+    if (el) el.value = v;
+  }
+};
+for (const k of ['palette', 'scope', 'skin', 'clothes', 'bones'] as const) pick(k);
+if (q.has('drops')) settings.drops = Number(q.get('drops'));
+if (q.has('wind')) settings.wind = Number(q.get('wind'));
+if (q.has('behind')) {
+  settings.sunBehindYou = true;
+  sunwhere.value = 'you';
+}
+const sunQ = q.get('sun')?.split(',').map(Number);
+if (sunQ && sunQ.length === 2) settings.sun = [sunQ[0] ?? 0.3, sunQ[1] ?? 0.47];
+if (q.has('t')) page.hold(Number(q.get('t')));
+if (q.has('send')) page.sendAt(Number(q.get('send')));
+page.restyle();
+showPlay();
+ground();
+$<HTMLButtonElement>('send').disabled = !settings.strand;

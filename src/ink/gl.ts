@@ -208,7 +208,8 @@ void main(){
   // the outline: ink (not light), as much as the colour fails to contrast with the ground (light.ts's outline), or as
   // much as its material's outline asks, the greater
   c=mix(c, uEdgeInk, max(${OUTLINE.toFixed(2)}*(1.-smoothstep(0.,${OUTLINE_RANGE.toFixed(2)},abs(lum(col)-lum(uHorizon))))*(1.-smoothstep(0.,.35,t)), uLine.x*line));
-  c=mix(c, uHorizon, uFade);
+  // far ink fades into the horizon; the light it gives does not (a far sun is still bright)
+  c=mix(c, uHorizon, uFade*(1.-give));
   float lu=dot(c,vec3(.3,.59,.11)); c=mix(c, clamp(c+(c-lu)*.5+.06,0.,1.), bright);
   // around the ink: the light it gives, its halo in interaction (its own hue), and its shadow
   float ring=rim*(1.-full);
@@ -910,6 +911,7 @@ function drawCanvas(
         let gg = 0;
         let b = 0;
         let wt = 0;
+        let wm = 0;
         // the same field the GPU draws: strips' pieces, and drops on their own
         for (const k of lone) {
           const d = ds[k] as PageDrop;
@@ -920,6 +922,7 @@ function drawCanvas(
           gg += v * d.rgb[1];
           b += v * d.rgb[2];
           wt += v * d.weight;
+          wm += v * d.warmth;
         }
         for (const pc of pieces) {
           const { v, s } = pieceAt(pc, x, y);
@@ -931,6 +934,7 @@ function drawCanvas(
           gg += v * (a.rgb[1] + (c.rgb[1] - a.rgb[1]) * s);
           b += v * (a.rgb[2] + (c.rgb[2] - a.rgb[2]) * s);
           wt += v * (a.weight + (c.weight - a.weight) * s);
+          wm += v * (a.warmth + (c.warmth - a.warmth) * s);
         }
         // its outline: a band of thin ink at its edge, in the field's ink (cruder than the WebGL2 path's 2 px line)
         const line = it.field.drawn.outline * (1 - Math.min(1, Math.max(0, (thickness(F) - 0.08) / 0.2)));
@@ -939,9 +943,11 @@ function drawCanvas(
         if (a <= 0) continue;
         const j = (gy * nx + gx) * 4;
         const ink = it.field.ink;
+        // far ink fades into the horizon; the light it gives does not (as the WebGL2 path)
+        const give = Math.min(1, Math.max(0, wm / F + it.field.drawn.glow));
         [r / F, gg / F, b / F].forEach((v, k) => {
           const c = v + ((ink[k] ?? 0) - v) * line;
-          px[j + k] = c + ((p.ground[k] ?? 0) - c) * it.field.fade;
+          px[j + k] = c + ((p.ground[k] ?? 0) - c) * it.field.fade * (1 - give);
         });
         px[j + 3] = 255 * a;
       }
