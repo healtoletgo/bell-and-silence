@@ -7,15 +7,17 @@
 // leg with its foot) gives drops, since the body's regions only touch.
 import { type Drop, drop, type Point } from '../ink/index.ts';
 
-export type Region = 'trunk' | 'arm.L' | 'arm.R' | 'leg.L' | 'leg.R';
-export const REGIONS: readonly Region[] = ['trunk', 'leg.L', 'leg.R', 'arm.L', 'arm.R'];
+/** the body's regions, as body.bin names them (the bake decides each point's): they only touch one another */
+export type Region = 'trunk' | 'lower limb.L' | 'lower limb.R' | 'upper limb.L' | 'upper limb.R';
+/** the order body.bin numbers them in (readBody refuses a file that says otherwise) */
+export const REGIONS: readonly Region[] = ['trunk', 'lower limb.L', 'lower limb.R', 'upper limb.L', 'upper limb.R'];
 export type Layer = 'skin' | 'clothes' | 'bones';
 
 interface Header {
   fps: number;
   bones: string[];
   parents: number[];
-  parts: string[];
+  regions: Region[];
   nbody: number;
   ncloth: number;
   labels: Record<string, string>;
@@ -41,22 +43,18 @@ export interface Body {
   still: Int16Array;
   skin: Mesh;
   clothes: Mesh;
-  /** a run of poses: places (3 each) and the moving bones' turns (4 each, ×32767) */
-  runs: Map<string, { p: Float32Array; q: Int16Array; n: number }>;
+  /** the clips: a run of frames each, places (3 each) and the moving bones' turns (4 each, ×32767); 'poses' holds the
+      labelled poses, one frame each, and 'a>b' the route from a to b */
+  clips: Map<string, { p: Float32Array; q: Int16Array; n: number }>;
   /** the standing height, for the scene's unit */
   height: number;
   bone: Record<string, number>;
 }
 
-const regionOfPart = (name: string): number => {
-  const side = name.endsWith('.L') ? 'L' : name.endsWith('.R') ? 'R' : '';
-  if (!side) return 0; // torso, neck, head
-  return /^(thigh|shin|foot)/.test(name) ? (side === 'L' ? 1 : 2) : side === 'L' ? 3 : 4;
-};
-
 export function readBody(buf: ArrayBuffer): Body {
   const hl = new DataView(buf).getUint32(0, true);
   const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)).replace(/\0+$/, '')) as Header;
+  if (h.regions.join() !== REGIONS.join()) throw new Error(`body.bin's regions are ${h.regions.join(', ')}`);
   const base = 4 + hl;
   const get = (name: string): ArrayBufferView => {
     const b = h.blocks.find((x) => x.name === name);
@@ -68,19 +66,18 @@ export function readBody(buf: ArrayBuffer): Body {
     return new Uint8Array(buf, at, b.n);
   };
   const tri = get('tri') as Uint16Array;
-  // a point's part is 1 + its index in h.parts (as the explorer keeps it)
-  const mesh = (pos: Float32Array, skinI: Uint8Array, skinW: Uint8Array, part: Uint8Array, offset: number): Mesh => {
-    const n = pos.length / 3;
-    const region = new Uint8Array(n);
-    for (let i = 0; i < n; i++) region[i] = regionOfPart(h.parts[(part[i] ?? 0) - offset] ?? 'torso');
-    return { pos, skinI, skinW, region, size: new Float32Array(n) };
-  };
+  const mesh = (pos: Float32Array, skinI: Uint8Array, skinW: Uint8Array, region: Uint8Array): Mesh => ({
+    pos,
+    skinI,
+    skinW,
+    region,
+    size: new Float32Array(pos.length / 3),
+  });
   const skin = mesh(
     get('pos') as Float32Array,
     get('skin_i') as Uint8Array,
     get('skin_w') as Uint8Array,
-    get('part') as Uint8Array,
-    1,
+    get('region') as Uint8Array,
   );
   // each skin point's share of the surface: a third of each triangle it is a corner of
   const area = new Float32Array(h.nbody);
@@ -103,20 +100,19 @@ export function readBody(buf: ArrayBuffer): Body {
     get('cloth_pos') as Float32Array,
     get('cloth_i') as Uint8Array,
     get('cloth_w') as Uint8Array,
-    get('cloth_part') as Uint8Array,
-    1,
+    get('cloth_region') as Uint8Array,
   );
   // a cloth point's share: the mean skin point's (the garment is the skin's quads, lifted)
   let mean = 0;
   for (let i = 0; i < h.nbody; i++) mean += (skin.size[i] ?? 0) / h.nbody;
   clothes.size.fill(mean * 1.15);
-  const runs = new Map<string, { p: Float32Array; q: Int16Array; n: number }>();
-  const run = (key: string): void => {
-    const p = get(`${key}:p`) as Float32Array;
-    runs.set(key, { p, q: get(`${key}:q`) as Int16Array, n: p.length / 3 });
+  const clips = new Map<string, { p: Float32Array; q: Int16Array; n: number }>();
+  const clip = (block: string, key: string): void => {
+    const p = get(`${block}:p`) as Float32Array;
+    clips.set(key, { p, q: get(`${block}:q`) as Int16Array, n: p.length / 3 });
   };
-  run('poses');
-  for (const k of Object.keys(h.routes)) run(`route:${k}`);
+  clip('poses', 'poses');
+  for (const k of Object.keys(h.routes)) clip(`route:${k}`, k);
   let lo = Infinity;
   let hi = -Infinity;
   for (let i = 1; i < P.length; i += 3) {
@@ -130,7 +126,7 @@ export function readBody(buf: ArrayBuffer): Body {
     still: get('still') as Int16Array,
     skin,
     clothes,
-    runs,
+    clips,
     height: hi - lo,
     bone: Object.fromEntries(h.bones.map((b, i) => [b, i])),
   };
@@ -141,10 +137,19 @@ export interface Pose {
   p: [number, number, number];
   q: Float32Array;
 }
-/** frame k of a run (fractional: the two frames either side, blended) */
-export function poseOf(body: Body, key: string, k: number): Pose {
-  const r = body.runs.get(key);
-  if (!r) throw new Error(`no run ${key}`);
+/** what plays: a labelled pose, held, or the route between two */
+export type Clip = { kind: 'pose'; key: string } | { kind: 'route'; from: string; to: string };
+/** how many frames a clip has */
+export const framesOf = (body: Body, c: Clip): number =>
+  c.kind === 'pose' ? 1 : (body.clips.get(`${c.from}>${c.to}`)?.n ?? 1);
+export const hasClip = (body: Body, c: Clip): boolean =>
+  c.kind === 'pose' ? body.h.poses.includes(c.key) : body.clips.has(`${c.from}>${c.to}`);
+/** a clip's frame k (fractional: the two frames either side, blended) */
+export function poseOf(body: Body, clip: Clip, frame: number): Pose {
+  const key = clip.kind === 'pose' ? 'poses' : `${clip.from}>${clip.to}`;
+  const k = clip.kind === 'pose' ? Math.max(0, body.h.poses.indexOf(clip.key)) : frame;
+  const r = body.clips.get(key);
+  if (!r) throw new Error(`no clip ${key}`);
   const NB = body.h.bones.length;
   const q = new Float32Array(NB * 4);
   for (let i = 0; i < NB * 4; i++) q[i] = (body.still[i] ?? 0) / 32767;
@@ -190,13 +195,14 @@ const qrot = (q: Q, v: V): V => {
 };
 export const yawQ = (a: number): Q => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
 
-/** where a pose puts each bone (fk), turned by yaw about the vertical and moved by shift on the floor */
-export interface Placed {
+/** where a pose puts each bone, in the world */
+export interface Skeleton {
   wp: V[];
   wq: Q[];
   dq: Float32Array;
 }
-export function place(body: Body, pose: Pose, yaw = 0, shift: [number, number] = [0, 0]): Placed {
+/** forward kinematics: each bone where the pose puts it, the whole turned by yaw about the vertical and moved by shift on the floor */
+export function fk(body: Body, pose: Pose, yaw = 0, shift: [number, number] = [0, 0]): Skeleton {
   const NB = body.h.bones.length;
   const wp: V[] = [];
   const wq: Q[] = [];
@@ -232,8 +238,8 @@ export function place(body: Body, pose: Pose, yaw = 0, shift: [number, number] =
 }
 
 /** a mesh skinned by a placing (the explorer's dual-quaternion blend), into out (3 each) */
-export function skinned(m: Mesh, pl: Placed, out: Float32Array): Float32Array {
-  const DQ = pl.dq;
+export function skinned(m: Mesh, sk: Skeleton, out: Float32Array): Float32Array {
+  const DQ = sk.dq;
   const n = m.pos.length / 3;
   for (let v = 0; v < n; v++) {
     const b0 = (m.skinI[v * 4] ?? 0) * 8;
@@ -286,15 +292,15 @@ export function skinned(m: Mesh, pl: Placed, out: Float32Array): Float32Array {
   return out;
 }
 
-/** the view: from the front, turned by `view` about the vertical; metres to the scene by unit per standing height, the floor at `at` */
+/** the view: from the front, turned by yaw about the vertical; metres to the scene by unit per standing height, the floor at `at` */
 export interface View {
   at: Point;
   unit: number;
-  turn: number;
+  yaw: number;
 }
 export function seen(body: Body, v: View, x: number, y: number, z: number): [number, number, number] {
-  const c = Math.cos(v.turn);
-  const s = Math.sin(v.turn);
+  const c = Math.cos(v.yaw);
+  const s = Math.sin(v.yaw);
   const k = v.unit / body.height;
   return [v.at[0] + (x * c + z * s) * k, v.at[1] - y * k, (-x * s + z * c) * k];
 }
@@ -303,23 +309,23 @@ export function seen(body: Body, v: View, x: number, y: number, z: number): [num
 export function inkOf(
   body: Body,
   layer: Layer,
-  pl: Placed,
+  sk: Skeleton,
   v: View,
   scratch: Float32Array,
   thickness: number,
 ): { drops: Drop[][]; near: number[] } {
-  const drops: Drop[][] = REGIONS.map(() => []);
-  const near = REGIONS.map(() => 0);
-  const count = REGIONS.map(() => 0);
+  const R = body.h.regions.length;
+  const drops: Drop[][] = Array.from({ length: R }, () => []);
+  const near = new Array<number>(R).fill(0);
+  const count = new Array<number>(R).fill(0);
   const k = v.unit / body.height;
-  const slot = (r: number): number => r; // (regionOfPart and BONE_STROKES number regions in REGIONS' order)
   if (layer === 'bones') {
     // the rig's main bones, as strokes from head to tail inside the skin
     for (const [name, r, w] of BONE_STROKES) {
       const i = body.bone[name];
       if (i === undefined) continue;
-      const a = pl.wp[i] as V;
-      const q = pl.wq[i] as Q;
+      const a = sk.wp[i] as V;
+      const q = sk.wq[i] as Q;
       const t = qrot(q, [
         (body.tail[i * 3] ?? 0) - (body.rest[i * 3] ?? 0),
         (body.tail[i * 3 + 1] ?? 0) - (body.rest[i * 3 + 1] ?? 0),
@@ -328,7 +334,7 @@ export function inkOf(
       const A = seen(body, v, a[0], a[1], a[2]);
       const B = seen(body, v, a[0] + t[0], a[1] + t[1], a[2] + t[2]);
       const n = Math.max(2, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / (w * k * 0.9)));
-      const s = slot(r);
+      const s = REGIONS.indexOf(r);
       for (let j = 0; j <= n; j++) {
         const u = j / n;
         const rr = w * k * thickness * (0.75 + 0.5 * (4 * (u - 0.5) ** 2));
@@ -339,11 +345,11 @@ export function inkOf(
     }
   } else {
     const m = layer === 'skin' ? body.skin : body.clothes;
-    skinned(m, pl, scratch);
+    skinned(m, sk, scratch);
     const n = m.pos.length / 3;
     for (let i = 0; i < n; i++) {
       const p = seen(body, v, scratch[i * 3] ?? 0, scratch[i * 3 + 1] ?? 0, scratch[i * 3 + 2] ?? 0);
-      const s = slot(m.region[i] ?? 0);
+      const s = m.region[i] ?? 0;
       const r = (m.size[i] ?? 0) * k * thickness;
       drops[s]?.push(drop(p[0], p[1], r * r));
       near[s] = (near[s] ?? 0) + p[2];
@@ -353,51 +359,49 @@ export function inkOf(
   return { drops, near: near.map((z, i) => z / Math.max(1, count[i] ?? 0)) };
 }
 
-/** a named place on the body, in the scene: a bone's head, or its tail ('tip:' before the name) */
-export function boneAt(body: Body, pl: Placed, v: View, name: string): Point {
-  const tip = name.startsWith('tip:');
-  const i = body.bone[tip ? name.slice(4) : name] ?? 0;
-  const a = pl.wp[i] as V;
-  if (!tip) {
-    const p = seen(body, v, a[0], a[1], a[2]);
-    return [p[0], p[1]];
-  }
-  const t = qrot(pl.wq[i] as Q, [
-    (body.tail[i * 3] ?? 0) - (body.rest[i * 3] ?? 0),
-    (body.tail[i * 3 + 1] ?? 0) - (body.rest[i * 3 + 1] ?? 0),
-    (body.tail[i * 3 + 2] ?? 0) - (body.rest[i * 3 + 2] ?? 0),
-  ]);
+/** a bone's head (where it turns) or tail (where the next begins), in the scene */
+export function boneEnd(body: Body, sk: Skeleton, v: View, name: string, end: 'head' | 'tail'): Point {
+  const i = body.bone[name] ?? 0;
+  const a = sk.wp[i] as V;
+  const t: V =
+    end === 'head'
+      ? [0, 0, 0]
+      : qrot(sk.wq[i] as Q, [
+          (body.tail[i * 3] ?? 0) - (body.rest[i * 3] ?? 0),
+          (body.tail[i * 3 + 1] ?? 0) - (body.rest[i * 3 + 1] ?? 0),
+          (body.tail[i * 3 + 2] ?? 0) - (body.rest[i * 3 + 2] ?? 0),
+        ]);
   const p = seen(body, v, a[0] + t[0], a[1] + t[1], a[2] + t[2]);
   return [p[0], p[1]];
 }
 
-/** the rig's bones drawn as the Bones ink: name, region (index in trunk, leg.L, leg.R, arm.L, arm.R), half-width (metres) */
-const BONE_STROKES: readonly [string, number, number][] = [
-  ['spine05', 0, 0.022],
-  ['spine04', 0, 0.022],
-  ['spine03', 0, 0.022],
-  ['spine02', 0, 0.022],
-  ['spine01', 0, 0.022],
-  ['neck01', 0, 0.016],
-  ['neck02', 0, 0.016],
-  ['neck03', 0, 0.016],
-  ['head', 0, 0.05],
-  ['clavicle.L', 3, 0.012],
-  ['clavicle.R', 4, 0.012],
-  ['upperarm01.L', 3, 0.016],
-  ['upperarm01.R', 4, 0.016],
-  ['lowerarm01.L', 3, 0.012],
-  ['lowerarm01.R', 4, 0.012],
-  ['lowerarm02.L', 3, 0.012],
-  ['lowerarm02.R', 4, 0.012],
-  ['upperleg01.L', 1, 0.022],
-  ['upperleg01.R', 2, 0.022],
-  ['upperleg02.L', 1, 0.022],
-  ['upperleg02.R', 2, 0.022],
-  ['lowerleg01.L', 1, 0.018],
-  ['lowerleg01.R', 2, 0.018],
-  ['lowerleg02.L', 1, 0.018],
-  ['lowerleg02.R', 2, 0.018],
-  ['foot.L', 1, 0.014],
-  ['foot.R', 2, 0.014],
+/** the rig's bones drawn as the Bones ink: name, region, half-width (metres) */
+const BONE_STROKES: readonly [string, Region, number][] = [
+  ['spine05', 'trunk', 0.022],
+  ['spine04', 'trunk', 0.022],
+  ['spine03', 'trunk', 0.022],
+  ['spine02', 'trunk', 0.022],
+  ['spine01', 'trunk', 0.022],
+  ['neck01', 'trunk', 0.016],
+  ['neck02', 'trunk', 0.016],
+  ['neck03', 'trunk', 0.016],
+  ['head', 'trunk', 0.05],
+  ['clavicle.L', 'upper limb.L', 0.012],
+  ['clavicle.R', 'upper limb.R', 0.012],
+  ['upperarm01.L', 'upper limb.L', 0.016],
+  ['upperarm01.R', 'upper limb.R', 0.016],
+  ['lowerarm01.L', 'upper limb.L', 0.012],
+  ['lowerarm01.R', 'upper limb.R', 0.012],
+  ['lowerarm02.L', 'upper limb.L', 0.012],
+  ['lowerarm02.R', 'upper limb.R', 0.012],
+  ['upperleg01.L', 'lower limb.L', 0.022],
+  ['upperleg01.R', 'lower limb.R', 0.022],
+  ['upperleg02.L', 'lower limb.L', 0.022],
+  ['upperleg02.R', 'lower limb.R', 0.022],
+  ['lowerleg01.L', 'lower limb.L', 0.018],
+  ['lowerleg01.R', 'lower limb.R', 0.018],
+  ['lowerleg02.L', 'lower limb.L', 0.018],
+  ['lowerleg02.R', 'lower limb.R', 0.018],
+  ['foot.L', 'lower limb.L', 0.014],
+  ['foot.R', 'lower limb.R', 0.014],
 ];

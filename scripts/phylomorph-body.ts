@@ -118,7 +118,17 @@ const block = (name: string, type: string, data: ArrayBufferView): void => {
 block('pos', 'f32', Float32Array.from(baked.pos));
 block('skin_i', 'u8', Uint8Array.from(baked.skin_i));
 block('skin_w', 'u8', Uint8Array.from(baked.skin_w));
-block('part', 'u8', Uint8Array.from(baked.part));
+// the body's regions, which only touch one another (docs/ink/human-form.html): the trunk with the neck and head, and each
+// upper limb with its hand and each lower limb with its foot (anatomy's words). Each point's region is decided here, once,
+// from the explorer's part of the body it lies on (a point's part is 1 + its index in parts).
+const REGIONS = ['trunk', 'lower limb.L', 'lower limb.R', 'upper limb.L', 'upper limb.R'];
+const regionOf = (part: number): number => {
+  const name = baked.parts[part - 1] ?? 'torso';
+  const side = name.endsWith('.L') ? 'L' : name.endsWith('.R') ? 'R' : '';
+  if (!side) return 0;
+  return REGIONS.indexOf(`${/^(thigh|shin|foot)/.test(name) ? 'lower' : 'upper'} limb.${side}`);
+};
+block('region', 'u8', Uint8Array.from(baked.part, regionOf));
 block('tri', 'u16', Uint16Array.from(baked.tri));
 block('rest', 'f32', Float32Array.from(baked.rest.flat()));
 block('tail', 'f32', Float32Array.from(baked.tail.flat()));
@@ -126,7 +136,7 @@ if (baked.cloth) {
   block('cloth_pos', 'f32', Float32Array.from(baked.cloth.pos));
   block('cloth_i', 'u8', Uint8Array.from(baked.cloth.skin_i));
   block('cloth_w', 'u8', Uint8Array.from(baked.cloth.skin_w));
-  block('cloth_part', 'u8', Uint8Array.from(baked.cloth.part));
+  block('cloth_region', 'u8', Uint8Array.from(baked.cloth.part, regionOf));
 }
 const NB = baked.bones.length;
 // a bone that turns the same in every pose and every frame (the face's, most fingers' and toes') is kept once, in 'still'; a
@@ -176,7 +186,7 @@ const header = Buffer.from(
     fps: baked.fps,
     bones: baked.bones,
     parents: baked.parents,
-    parts: baked.parts,
+    regions: REGIONS,
     nbody: baked.nbody,
     ncloth: baked.cloth?.N ?? 0,
     labels: baked.labels,

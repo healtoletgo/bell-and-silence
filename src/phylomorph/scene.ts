@@ -25,14 +25,18 @@ import {
 } from '../ink/index.ts';
 import {
   type Body,
-  boneAt,
+  boneEnd,
+  type Clip,
+  fk,
+  framesOf,
+  hasClip,
   inkOf,
   type Layer,
-  type Placed,
-  place,
   poseOf,
   REGIONS,
+  type Region,
   readBody,
+  type Skeleton,
   type View,
 } from './body.ts';
 import { type Air, airAt, flower, grass, land, plume, ridge } from './nature.ts';
@@ -207,70 +211,75 @@ const layerStyle = (layer: Layer): Material => {
 };
 // ---- the body: loaded beside the page (body.bin); until it is here the person is not drawn
 let body: Body | null = null;
+/** what waits for the body: each runs once it is here */
+const onBody: (() => void)[] = [];
+let onMissing = (_why: string): void => {};
+const whenBody = (f: () => void): void => {
+  if (body) f();
+  else onBody.push(f);
+};
 fetch('body.bin')
   .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`body.bin: ${r.status}`))))
   .then((buf) => {
     body = readBody(buf);
-    motion.k = poseIndex(settings.pose);
-    onBody();
+    playback.clip = { kind: 'pose', key: settings.pose };
+    for (const f of onBody.splice(0)) f();
     s.draw();
   })
   .catch((e: unknown) => {
     onMissing(String(e));
   });
-let onBody = (): void => {};
-let onMissing = (_why: string): void => {};
 
-// ---- moving between poses: the explorer's own route, played at its pace; the body stays where the route left it
-interface Motion {
-  /** a run: 'poses' (then k is the pose's index) or 'route:a>b' */
-  run: string;
-  k: number;
-  /** when a route began (the scene's clock), or null for a pose held */
+// ---- playback: a pose held, or the explorer's own route between two, played at its pace; the body stays where it ends
+interface Playback {
+  clip: Clip;
+  /** the frame held when the clock does not drive it */
+  frame: number;
+  /** when a route began (the scene's clock), or null for a frame held */
   t0: number | null;
-  /** where the run is placed: a turn about the vertical and a shift on the floor (metres) */
+  /** where the clip is put: a turn about the vertical and a shift on the floor (metres) */
   yaw: number;
   shift: [number, number];
 }
-let motion: Motion = { run: 'poses', k: 0, t0: null, yaw: 0, shift: [0, 0] };
+let playback: Playback = { clip: { kind: 'pose', key: settings.pose }, frame: 0, t0: null, yaw: 0, shift: [0, 0] };
 let nextPose: string | null = null;
-const poseIndex = (key: string): number => Math.max(0, body?.h.poses.indexOf(key) ?? 0);
-const runLength = (run: string): number => body?.runs.get(run)?.n ?? 1;
-/** the motion's frame now: a pose held, or a route's frame at its pace */
+const lastFrame = (): number => (body ? framesOf(body, playback.clip) - 1 : 0);
+/** the frame now: the one held, or a route's at its pace */
 const frameNow = (t: number): number => {
-  if (motion.t0 === null || !body) return motion.k;
-  return Math.min(runLength(motion.run) - 1, ((t - motion.t0) / 1000) * body.h.fps);
+  if (playback.t0 === null || !body) return playback.frame;
+  return Math.min(lastFrame(), ((t - playback.t0) / 1000) * body.h.fps);
 };
-const placedAt = (t: number): Placed | null => {
+const skeletonAt = (t: number): Skeleton | null => {
   if (!body) return null;
-  return place(body, poseOf(body, motion.run, frameNow(t)), motion.yaw, motion.shift);
+  return fk(body, poseOf(body, playback.clip, frameNow(t)), playback.yaw, playback.shift);
 };
-/** begin the route from the pose the body is at to another, placed so it starts where the body is now */
+/** begin the route from the pose the body is at to another, put so it starts where the body is now */
 const goTo = (key: string, t: number): void => {
   if (!body || key === settings.pose) return;
-  if (motion.t0 !== null && frameNow(t) < runLength(motion.run) - 1) {
+  if (playback.t0 !== null && frameNow(t) < lastFrame()) {
     nextPose = key; // the route on the way finishes first
     return;
   }
-  const now = placedAt(t);
-  const from = place(body, poseOf(body, 'poses', poseIndex(settings.pose)));
-  const run = `route:${settings.pose}>${key}`;
-  if (!now || !body.runs.has(run)) return;
+  const now = skeletonAt(t);
+  const clip: Clip = { kind: 'route', from: settings.pose, to: key };
+  if (!now || !hasClip(body, clip)) return;
+  const at: Clip = { kind: 'pose', key: settings.pose };
+  const from = fk(body, poseOf(body, at, 0));
   // the turn and shift that put the route's first frame (the pose 'from', at the origin) on the body as it is
-  const ax = (q: readonly number[]): number =>
+  const yawOf = (q: readonly number[]): number =>
     Math.atan2(
       -(2 * ((q[0] ?? 0) * (q[2] ?? 0) - (q[3] ?? 1) * (q[1] ?? 0))),
       1 - 2 * ((q[1] ?? 0) ** 2 + (q[2] ?? 0) ** 2),
     );
-  const yaw = ax(now.wq[0] ?? [0, 0, 0, 1]) - ax(from.wq[0] ?? [0, 0, 0, 1]);
-  const r = place(body, poseOf(body, 'poses', poseIndex(settings.pose)), yaw).wp[0] ?? [0, 0, 0];
+  const yaw = yawOf(now.wq[0] ?? [0, 0, 0, 1]) - yawOf(from.wq[0] ?? [0, 0, 0, 1]);
+  const r = fk(body, poseOf(body, at, 0), yaw).wp[0] ?? [0, 0, 0];
   const w = now.wp[0] ?? [0, 0, 0];
-  motion = { run, k: 0, t0: t, yaw, shift: [w[0] - r[0], w[2] - r[2]] };
+  playback = { clip, frame: 0, t0: t, yaw, shift: [w[0] - r[0], w[2] - r[2]] };
   settings.pose = key;
 };
 /** each frame: a finished route hands on to the pose waiting, if one is */
 const tick = (t: number): void => {
-  if (nextPose && motion.t0 !== null && frameNow(t) >= runLength(motion.run) - 1) {
+  if (nextPose && playback.t0 !== null && frameNow(t) >= lastFrame()) {
     const k = nextPose;
     nextPose = null;
     goTo(k, t);
@@ -278,18 +287,19 @@ const tick = (t: number): void => {
 };
 
 /** the body this frame, seen from the front: its placing, the view, and each layer's drops per region (worked out once a frame) */
-const VIEW_TURN = 0.32;
-let cache: { key: string; pl: Placed; view: View; ink: Partial<Record<Layer, ReturnType<typeof inkOf>>> } | null = null;
+const VIEW_YAW = 0.32;
+let cache: { key: string; sk: Skeleton; view: View; ink: Partial<Record<Layer, ReturnType<typeof inkOf>>> } | null =
+  null;
 const scratch = new Float32Array(20000 * 3);
 const bodyNow = (f: Frame) => {
   if (!body) return null;
   const key = `${f.t}|${f.w}|${f.h}`;
   if (cache?.key !== key) {
     tick(f.t);
-    const pl = placedAt(f.t);
-    if (!pl) return null;
+    const sk = skeletonAt(f.t);
+    if (!sk) return null;
     const { U, at } = lay(f);
-    cache = { key, pl, view: { at, unit: U, turn: VIEW_TURN }, ink: {} };
+    cache = { key, sk, view: { at, unit: U, yaw: VIEW_YAW }, ink: {} };
   }
   return cache;
 };
@@ -304,43 +314,45 @@ const LAYERS: readonly { layer: Layer; depth: number }[] = [
   { layer: 'skin', depth: 0 },
   { layer: 'clothes', depth: 0.0004 },
 ];
-const parts: { layer: Layer; region: number; thing: Thing }[] = [];
-const personAt = (f: Frame, layer: Layer, region: number, key: number, spec: { depth?: number }): Drop[] => {
-  const anchored = layer === 'skin' && REGIONS[region] === 'arm.L';
+const parts: { layer: Layer; region: Region; thing: Thing }[] = [];
+const personAt = (f: Frame, layer: Layer, region: Region, key: number, spec: { depth?: number }): Drop[] => {
+  const anchored = layer === 'skin' && region === 'upper limb.L';
   const b = bodyNow(f);
   if (!b || !body) return anchored ? [ANCHOR] : [];
   const { U } = lay(f);
-  const chest = boneAt(body, b.pl, b.view, 'spine02');
+  const chest = boneEnd(body, b.sk, b.view, 'spine02', 'head');
   if (anchored) heartSpec.at = { box: [chest[0] / f.w, chest[1] / f.h] };
   if (settings[layer] === 'hidden') return anchored ? [ANCHOR] : [];
   let ink = b.ink[layer];
   if (!ink) {
-    ink = inkOf(body, layer, b.pl, b.view, scratch, THICK[layer]);
+    ink = inkOf(body, layer, b.sk, b.view, scratch, THICK[layer]);
     b.ink[layer] = ink;
   }
   // nearer regions in front: each region's depth follows how near it is this frame
   spec.depth =
-    PERSON_DEPTH + (LAYERS.find((l) => l.layer === layer)?.depth ?? 0) + ((ink.near[region] ?? 0) / U) * 0.01;
-  let ds = ink.drops[region] ?? [];
-  if (REGIONS[region] === 'trunk') ds = swell(ds, expansion(f), 0.025, chest, { still: f.still });
+    PERSON_DEPTH +
+    (LAYERS.find((l) => l.layer === layer)?.depth ?? 0) +
+    ((ink.near[REGIONS.indexOf(region)] ?? 0) / U) * 0.01;
+  let ds = ink.drops[REGIONS.indexOf(region)] ?? [];
+  if (region === 'trunk') ds = swell(ds, expansion(f), 0.025, chest, { still: f.still });
   const loose = loosen(ds, f, 'person', key, U * 0.012, 120);
   return anchored ? [ANCHOR, ...loose] : loose;
 };
-for (const [i] of REGIONS.entries()) {
+for (const [i, region] of REGIONS.entries()) {
   for (const [j, l] of LAYERS.entries()) {
     const key = 40 + i * 3 + j;
     const spec: { depth?: number; drops?: (f: Frame) => Drop[] } = { depth: PERSON_DEPTH + l.depth };
-    spec.drops = (f) => personAt(f, l.layer, i, key, spec);
-    parts.push({ layer: l.layer, region: i, thing: s.add(spec) });
+    spec.drops = (f) => personAt(f, l.layer, region, key, spec);
+    parts.push({ layer: l.layer, region, thing: s.add(spec) });
   }
 }
-const handSkin = parts.find((p) => p.layer === 'skin' && REGIONS[p.region] === 'arm.L')?.thing as Thing;
+const handSkin = parts.find((p) => p.layer === 'skin' && p.region === 'upper limb.L')?.thing as Thing;
 /** a hand's middle fingertip, in the scene (the hand's place before the body is here) */
 const handAt = (f: Frame, side: 'L' | 'R'): Point => {
   const b = bodyNow(f);
   const { U, at } = lay(f);
   if (!b || !body) return [at[0] + (side === 'R' ? 1 : -1) * U * 0.3, at[1] - U * 0.08];
-  return boneAt(body, b.pl, b.view, `tip:finger3-3.${side}`);
+  return boneEnd(body, b.sk, b.view, `finger3-3.${side}`, 'tail');
 };
 const restyle = (): void => {
   for (const { layer, thing } of parts) (thing.spec as { material?: Material }).material = layerStyle(layer);
@@ -562,20 +574,13 @@ export const page = {
     goTo(key, clock());
     s.draw();
   },
-  /** hold a pose, or a frame of a route ('a>b' at frame k), at once (a still picture) */
-  showPose(key: string, k = 0): void {
-    const go = (): void => {
-      if (key.includes('>')) {
-        motion = { run: `route:${key}`, k, t0: null, yaw: 0, shift: [0, 0] };
-        settings.pose = key.split('>')[1] ?? settings.pose;
-      } else {
-        motion = { run: 'poses', k: poseIndex(key), t0: null, yaw: 0, shift: [0, 0] };
-        settings.pose = key;
-      }
+  /** hold a pose, or a frame of the route between two, at once (a still picture) */
+  showPose(clip: Clip, frame = 0): void {
+    whenBody(() => {
+      playback = { clip, frame, t0: null, yaw: 0, shift: [0, 0] };
+      settings.pose = clip.kind === 'pose' ? clip.key : clip.to;
       s.draw();
-    };
-    if (body) go();
-    else onBody = go;
+    });
   },
   /** what to do if the body cannot be loaded */
   whenMissing(f: (why: string) => void): void {
@@ -583,16 +588,8 @@ export const page = {
   },
   /** the body's poses, by key and label, once it is here */
   whenBody(f: (poses: [string, string][]) => void): void {
-    const tell = (): void => {
+    whenBody(() => {
       if (body) f(body.h.poses.map((k) => [k, body?.h.labels[k] ?? k]));
-    };
-    if (body) tell();
-    else {
-      const was = onBody;
-      onBody = () => {
-        was();
-        tell();
-      };
-    }
+    });
   },
 };
