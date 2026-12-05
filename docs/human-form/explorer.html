@@ -3616,7 +3616,7 @@ function beginPhase(R) {
       const loc = (P, p) => qrot(qconj(P.root.q), sub(p, P.root.p)), Ofs = O(S), kneeOf = (P) => { const save = pose; pose = P; fk(); const r = { k: loc(P, WP[BI['lowerleg01.' + S]]), m: loc(P, lerp3(WP[BI['upperleg01.' + S]], WP[BI['foot.' + S]], 0.5)), o: (() => { const u = qrot(qconj(P.root.q), [0, 1, 0]), kn = dot(loc(P, WP[BI['lowerleg01.' + Ofs]]), u), ft = dot(loc(P, WP[BI['foot.' + Ofs]]), u); return Math.max(kn, (kn + ft) / 2); })() }; pose = save; fk(); return r; }; // o: the other leg's knee and the middle of its shin, where the foot crosses (its own foot may rest on this thigh)
       const a = loc(A, eA['leg.' + S].p), b = loc(B, eB['leg.' + S].p), ka = kneeOf(A), kb = kneeOf(B), up = qrot(qconj(B.root.q), [0, 1, 0]);
       const wo = legWin[Ofs], ws = legWin[S], lead = wo && ws && wo[1] < ws[1] && wo[0] <= ws[0], trail = wo && ws && wo[0] > ws[0]; // the other leg settled first, or moves after
-      const top = (lead ? kb.o : trail ? ka.o : Math.max(ka.o, kb.o)) + OVER, H = Math.max(0.15, (top - (dot(a, up) + dot(b, up)) / 2) / 0.75); // the arch clears the other knee
+      const top = (lead ? kb.o : trail ? ka.o : Math.max(ka.o, kb.o)) + OVER, H = Math.max(OVER, (top - (dot(a, up) + dot(b, up)) / 2) / 0.75); // the arch clears the other knee
       over[S] = { a, b, H, up, pa: nrm(sub(ka.k, ka.m)), pb: nrm(sub(kb.k, kb.m)), raisedA: hi(eA, S) > hi(eB, S) }; // (a long leg's slight bend still says which way its knee points)
     }
   }
@@ -3688,7 +3688,8 @@ function clearHands(C, room = 0.9, extra = 0, more = null) { // room: how close 
       if (!push) break; limbIK('arm.' + S, add(WP[CHAINS['arm.' + S].end], mul(nrm(add(push, [0, 0.5, 0])), w * 1.3)), null, false); fk(); } }
 }
 /** joint i a fraction k of the way from the phase's start to its end, by its anatomical angles (a joint without them, by rotation) */
-const RAISED = 0.09, OVER = 0.15; // metres: a raised foot rests this high; a foot carried over a leg clears its knee and foot by this much
+const RAISED = 0.09, OVER = 0.1; // metres: a raised foot rests this high; a foot carried over a leg clears the line of its knee and foot by
+// this much (the other shin's flesh and the foot's, about 7 cm, and a little air: the foot is lifted just over the leg, not swung high)
 function jointAt(C, i, k) { const a = C.dA[i]; if (!a) return qslerp(C.A.q[i], C.B.q[i], k); const b = C.dB[i]; return compose(i, a.f + (b.f - a.f) * k, a.a + (b.a - a.a) * k, a.t + b.dt * k); }
 /** a group on its own clock (its lag not its parent's) turns in the world on that clock: the end of its chain is aimed at the slerp, by
     its progress, of its turn in the world in the phase's two poses (as placed), and the chain is solved to it under its limits, each
@@ -3781,8 +3782,11 @@ function solveAt(R, t) {
       // next phase, and would carry it off the place where that phase holds it)
       const kneel = c[0] === 'l' && b.p[1] < FLOOR_NEAR && C.eB.at['knee.' + c.slice(-1)][1] < FLOOR_NEAR && C.eB.at.seat[1] > 0.2 && C.ph.hold, v = kneel ? mj((sL(c) - 0.6) / 0.4) : 0, e = CHAINS[c].end;
       // and one that starts on the floor goes by its joints but no higher than a step's arc (the body rising over it would swing it up behind)
-      const u = sL(c), lift = clamp(0.04 + 0.2 * len(sub(a.p, b.p)), 0.05, 0.14), top = kneel && a.p[1] < FLOOR_NEAR ? a.p[1] + (b.p[1] - a.p[1]) * u + lift * 4 * u * (1 - u) : Infinity;
-      if (v > 0 || WP[e][1] > top) { T[c] = { p: lerp3([WP[e][0], Math.min(WP[e][1], top), WP[e][2]], b.p, v), q: qslerp(WQ[e], b.q, v) }; pole[c] = sub(WP[CHAINS[c].lo], lerp3(WP[CHAINS[c].up], WP[e], 0.5)); if (WP[e][1] > top) pole[c] = add(nrm(pole[c]), [0, -0.3, 0]); } // (held down, its knee goes down too, toward the floor it kneels on)
+      // and so does one that slides from the floor to the floor under a seat on the floor (a leg straightening out along the floor, or
+      // drawn back in: the heel slides, it is not kicked up by the hip's bend as the knee opens), on its own clock
+      const S = c.slice(-1), slide = !kneel && C.eA.at.seat[1] < FLOOR_NEAR && C.eB.at.seat[1] < FLOOR_NEAR && b.p[1] < FLOOR_NEAR && !C.eA.cross[c] && !C.eB.cross[c] && !C.over[S];
+      const u = kLeg[S] ?? sL(c), lift = clamp(0.04 + 0.2 * len(sub(a.p, b.p)), 0.05, 0.14), top = (kneel || slide) && a.p[1] < FLOOR_NEAR ? a.p[1] + (b.p[1] - a.p[1]) * u + lift * 4 * u * (1 - u) : Infinity;
+      if (v > 0 || WP[e][1] > top) { T[c] = { p: lerp3([WP[e][0], Math.min(WP[e][1], top), WP[e][2]], b.p, v), q: qslerp(WQ[e], b.q, v) }; pole[c] = sub(WP[CHAINS[c].lo], lerp3(WP[CHAINS[c].up], WP[e], 0.5)); if (kneel && WP[e][1] > top) pole[c] = add(nrm(pole[c]), [0, -0.3, 0]); } // (held down, its knee goes down too, toward the floor it kneels on)
       continue; }
     const s = sL(c), w0 = liftOf(C, c), w1 = C.win[c][1], u = mj((s - w0) / (w1 - w0)), e = CHAINS[c].end, free = { p: WP[e].slice(), q: WQ[e].slice() };
     // a hand going to or from the floor over crossing legs goes round them: on a line bowed out to its side and up, not where the joints alone would sweep it
