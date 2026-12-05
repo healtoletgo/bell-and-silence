@@ -143,6 +143,14 @@
     R.ref = { time: [+((R._span[1] - R._span[0]) / 60).toFixed(2), +((G._span[1] - G._span[0]) / 60).toFixed(2)], ...Object.fromEntries(keys.map((k) => [k, [R[k], G[k]]])),
       profileR: +(sab / Math.sqrt(saa * sbb || 1)).toFixed(2), poseDeg: +(d / Math.max(1, nd)).toFixed(1),
       profile: [a, b].map((x) => { const m = Math.max(...x) || 1; return res(x, 12).map((v) => Math.round((9 * v) / m)).join(''); }) }; // (each activity profile in 12 even steps, 0-9 of its peak)
+    // the gate a shaped move meets against its recording: its time within 25% of the recording's, the spine taking at least 0.3 of
+    // the trunk's turn, the activity profile correlating at least 0.5, and peak over mean no more than 10% above the recording's own.
+    // (Not a fixed 1.8: a trained teacher's own moves between dog and standing score 2.2 to 2.6, several submovements in one move,
+    // so the bound is set by the recording, with room for a small difference)
+    const t = R.ref.time, g = [];
+    if (Math.abs(t[0] / t[1] - 1) > 0.25) g.push('time'); if (R.spineShare != null && R.spineShare < 0.3) g.push('spineShare');
+    if (R.ref.profileR < 0.5) g.push('profileR'); if (R.peakMean > 1.1 * G.peakMean) g.push('peakMean');
+    R.ref.gate = g.length ? 'fails ' + g.join(' ') : 'passes';
   }
 
   function measure(run, label) {

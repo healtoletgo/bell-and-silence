@@ -3100,8 +3100,8 @@ const LAGS = { down: { pelvis: 0, trunk: 0.05, legs: 0.05, head: 0.12, arms: 0.2
     slide, barely lifted). */
 const EDGES = [
   ['standing', 'half_lift', 'hinging forward at the hips', [{ to: 'half_lift', dur: 1.1, spine: 'head' }]],
-  ['half_lift', 'fold', 'folding over with the hands to the floor', [{ to: 'fold', dur: 1.0, steps: { 'hand.L': [0, 0.85], 'hand.R': [0.05, 0.9] } }]],
-  ['fold', 'standing', 'rolling up, the head last', [{ to: 'standing', dur: 1.9, spine: 'sacrum' }]],
+  ['half_lift', 'fold', 'folding over with the hands to the floor', [{ to: 'fold', dur: 1.3, steps: { 'hand.L': [0, 0.85], 'hand.R': [0.05, 0.9] } }]],
+  ['fold', 'standing', 'rolling up, the head last', [{ to: 'standing', dur: 3.2, spine: 'sacrum' }]],
   ['fold', 'hands_knees', 'stepping back onto the knees', [{ to: 'hands_knees', dur: 2.0, steps: { 'foot.L': [0, 0.5], 'foot.R': [0.24, 0.88] } }]],
   ['hands_knees', 'fold', 'stepping the feet up to the hands', [{ to: 'fold', dur: 2.0, steps: { 'foot.R': [0, 0.5], 'foot.L': [0.24, 0.88] } }]],
   ['standing', 'kneel', 'stepping back onto one knee', [{ to: 'kneel', dur: 2.0, hold: ['foot.R'], steps: { 'foot.L': [0.18, 0.85] } }]],
@@ -3122,8 +3122,8 @@ const EDGES = [
   ['standing', 'seated', 'lowering through a squat to the seat', [{ to: 'squat', dur: 1.3, hold: ['foot.L', 'foot.R'] }, { to: 'seated', dur: 1.8, facing: true, hold: ['seat'], slide: true, steps: { 'foot.L': [0.2, 0.95], 'foot.R': [0.25, 1], 'hand.L': [0.35, 0.9], 'hand.R': [0.4, 0.95] } }]], // the seat lowers straight down, then the feet slide out
   ['standing', 'reach', 'reaching up', [{ to: 'reach', dur: 1.5 }]],
   ['reach', 'standing', 'lowering the arms', [{ to: 'standing', dur: 1.5 }]],
-  ['fold', 'dog', 'stepping back into the dog', [{ to: 'dog', dur: 2.8, steps: { 'foot.R': [0, 0.45], 'foot.L': [0.45, 0.95] } }]],
-  ['dog', 'fold', 'walking the feet in to the hands', [{ to: 'fold', dur: 3.0, steps: { 'foot.R': [0, 0.5], 'foot.L': [0.45, 0.95] } }]],
+  ['fold', 'dog', 'stepping back into the dog', [{ to: 'dog', dur: 2.8, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.45], 'foot.L': [0.45, 0.95] } }]],
+  ['dog', 'fold', 'walking the feet in to the hands', [{ to: 'fold', dur: 2.4, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.5], 'foot.L': [0.45, 0.95] } }]],
   ['hands_knees', 'dog', 'tucking the toes and lifting the knees', [{ to: 'dog', dur: 1.5 }]],
   ['dog', 'hands_knees', 'lowering the knees', [{ to: 'hands_knees', dur: 1.5 }]],
 ];
@@ -3397,7 +3397,7 @@ function solveAt(R, t) {
   // each limb solved from where the keyframe before left it, toward the way its bend faced then (drawn a fifth of the way to its joints'
   // way each keyframe): the solve is continuous from keyframe to keyframe, never flipping to another answer
   const P0 = R.prevLimb; if (P0) { for (const c of LIMBS) if (T[c]) { const ch = CHAINS[c]; for (const i of [ch.up, ch.lo, ch.end]) pose.q[i] = P0.q[i].slice(); } fk();
-    for (const c of LIMBS) if (T[c] && P0.pole[c]) pole[c] = nrm(add(mul(nrm(P0.pole[c]), 0.8), mul(pole[c], 0.2))); }
+    for (const c of LIMBS) if (T[c] && P0.pole[c]) { const a = 0.2 * clamp(sL(c) / 0.1); pole[c] = nrm(add(mul(nrm(P0.pole[c]), 1 - a), mul(pole[c], a))); } } // (drawn only as the limb's part of the body moves: a body at rest keeps its bend's way, so nothing turns before the move begins)
   R.limbC = Object.fromEntries(LIMBS.map((c) => [c, CL(c)])); // (each limb's phase, for the audit's held hands and feet)
   for (const c of LIMBS) if (T[c]) placeEnd(c, T[c], pole[c]);
   if (Cp.eA.seat < 0.006 && Cp.eB.seat < 0.006) keepSeat(); // (on the seat at both ends: it stays down, and a leg folding under it is lifted over the floor)
