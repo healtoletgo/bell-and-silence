@@ -76,10 +76,14 @@ export function release(ds: readonly Drop[], r: Release): Drop[] {
         });
         return;
       }
+      // each bead also scatters its own way as it goes, so the form disperses rather than slanting as one piece
+      const sx = (h(7) - 0.5) * (Math.abs(dx) + Math.abs(dy)) * 0.7;
+      const sy = (h(8) - 0.5) * (Math.abs(dx) + Math.abs(dy)) * 0.5;
       out.push({
         ...p,
-        x: d.x + (from[0] - d.x) * loose + dx * away * spread + Math.sin(h(5) * 9 + away * 4) * rad * 0.08 * away,
-        y: d.y + (from[1] - d.y) * loose - dy * away * spread,
+        x:
+          d.x + (from[0] - d.x) * loose + (dx * spread + sx) * away + Math.sin(h(5) * 9 + away * 4) * rad * 0.08 * away,
+        y: d.y + (from[1] - d.y) * loose - (dy * spread - sy) * away,
       });
     });
   });

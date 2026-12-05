@@ -189,9 +189,15 @@ const loosen = (ds: Drop[], f: Frame, scope: Kind, name: string, bead: number, m
   if (k <= 0) return ds;
   const onto = scope === settings.onto ? undefined : placesOf(f);
   // settling, a thing gives more, smaller beads, so it lies along the other's form rather than in lumps on it
+  // the land is most of the scene's ink: on the air it lifts only a little way, and stirs, while lighter things fly
+  const reach = scope === 'land' ? 0.3 : 1;
+  const air = (x: number, y: number): [number, number] => {
+    const [dx, dy] = drift(f)(x, y);
+    return [dx * reach, dy * reach];
+  };
   return onto
-    ? release(ds, { k, number: streamOf(name), drift: drift(f), bead: bead * 0.5, most: most * 5, onto })
-    : release(ds, { k, number: streamOf(name), drift: drift(f), bead, most });
+    ? release(ds, { k, number: streamOf(name), drift: air, bead: bead * 0.5, most: most * 5, onto })
+    : release(ds, { k, number: streamOf(name), drift: air, bead, most });
 };
 
 // ------------------------------------------------------------------ the land, far to near; far ink fades into the haze
@@ -213,7 +219,7 @@ BANDS.forEach((b, i) => {
     material: () => ({ colour: rgbOf(skyHere().hills[i] ?? hex(b.colour)), lit: 0.6 }),
     drops: (f) => {
       const top = ridge(NUMBER, i, f.w, f.h * b.base, f.h * b.rise);
-      return loosen(land(top, f.w, f.h), f, 'land', `hills ${i}`, f.h * 0.012, 220);
+      return loosen(land(top, f.w, f.h), f, 'land', `hills ${i}`, f.h * 0.008, 800);
     },
   });
 });
@@ -261,7 +267,7 @@ s.add({
   material: () => ({ colour: rgbOf(skyHere().hills[2], 0.72), lit: 0.7 }),
   drops: (f) => {
     const top = (x: number): number => bankTop(f, x);
-    return loosen(land(top, f.w, f.h), f, 'land', 'bank', f.h * 0.012, 220);
+    return loosen(land(top, f.w, f.h), f, 'land', 'bank', f.h * 0.008, 800);
   },
 });
 
@@ -544,7 +550,7 @@ CLUMPS.forEach((c, i) => {
         c.kind === 'grass'
           ? grass(NUMBER, String(i), root, size, c.n ?? 12, reader(f, root[0]))
           : plume(NUMBER, String(i), root, size, reader(f, root[0]));
-      return loosen(ds, f, 'plants', `clump ${i}`, Math.max(1.5, size * 0.012), 140);
+      return loosen(ds, f, 'plants', `clump ${i}`, Math.max(1.5, size * 0.008), Math.round(140 + 900 * c.size));
     },
   });
 });
