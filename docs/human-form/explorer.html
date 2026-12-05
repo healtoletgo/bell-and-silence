@@ -1901,7 +1901,7 @@ async function loadFitted(file, format) {
 }
 /** the real bones (bones.json: Z-Anatomy's skeleton, fitted to this body), fetched on first switch-on of Bones. A bone is a rigid
     mesh that moves with one joint: each vertex is an offset from that joint's rest head, placed as the skin is (one joint, weight 1).
-    Size: a limb bone stretches along its joint by the joint's length now over its default; a trunk, girdle or head bone scales as a
+    Size: a limb bone stretches along its joint by the joint's length now over its length at the default body (where it was fitted); a trunk, girdle or head bone scales as a
     whole by its joint's. Alone, drawn as the skin is and inked by the style; under the skin, through the same shader at the style's see-through, in the palette's quiet ink. */
 const SKEL = { state: 'off', msg: '', list: [], I: {} }, SKEL_FORMAT = 'bell-bones 1';
 const SKEL_CREDIT = 'Skeleton: Z-Anatomy (CC BY-SA 4.0), based on BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 JP), via Acu361 v1.0.1 (doi:10.5281/zenodo.24448101). Fitted to the MakeHuman body and simplified for this project; CC BY-SA 4.0.';
@@ -1934,7 +1934,17 @@ function loadSkeleton() {
   return skelP;
 }
 /** a bone's offset at this body's size: along its joint for a limb, as a whole for the trunk, girdle and head */
-function skelScaleOf(j) { const J = BODY.joints, l0 = Math.hypot(J[j * 6 + 3] - J[j * 6], J[j * 6 + 4] - J[j * 6 + 1], J[j * 6 + 5] - J[j * 6 + 2]), l1 = Math.hypot(JNT[j * 6 + 3] - JNT[j * 6], JNT[j * 6 + 4] - JNT[j * 6 + 1], JNT[j * 6 + 5] - JNT[j * 6 + 2]); return l0 > 1e-6 ? l1 / l0 : 1; }
+/** a joint's length on the body's own shape: body.bin's joints moved by the body sliders' morph (not the face, the face sliders or
+    Head depth, which the head's bones follow by the skin instead, see skelFollow) */
+function coreJoints(b) { const B = BODY, NJ = B.NBN * 6, u = morphWeights(b), J = Float32Array.from(B.joints.subarray ? B.joints.subarray(0, NJ) : B.joints.slice(0, NJ));
+  for (let n = 0; n < B.NVEC; n++) if (u[n]) { const o = n * NJ; for (let i = 0; i < NJ; i++) J[i] += u[n] * B.joint_deltas[o + i]; } return J; }
+let SKEL_J0 = null; // the joints at the default body, where bones.json was fitted (its offsets are from REST there)
+const jlen = (J, j) => Math.hypot(J[j * 6 + 3] - J[j * 6], J[j * 6 + 4] - J[j * 6 + 1], J[j * 6 + 5] - J[j * 6 + 2]);
+function skelScaleOf(j) {
+  if (!SKEL_J0) SKEL_J0 = coreJoints(Object.fromEntries(PARAMS.map((p) => [p.k, p.def])));
+  const l0 = jlen(SKEL_J0, j), l1 = Math.hypot(JNT[j * 6 + 3] - JSD[j * 6 + 3] - JNT[j * 6] + JSD[j * 6], JNT[j * 6 + 4] - JSD[j * 6 + 4] - JNT[j * 6 + 1] + JSD[j * 6 + 1], JNT[j * 6 + 5] - JSD[j * 6 + 5] - JNT[j * 6 + 2] + JSD[j * 6 + 2]);
+  return l0 > 1e-6 ? l1 / l0 : 1;
+}
 function skelOffset(b, o) { const s = skelScaleOf(b.j); if (!b.limb) return mul(o, s); const u = nrm(sub(TAIL[b.j], REST[b.j])), a = dot(o, u); return add(o, mul(u, (s - 1) * a)); }
 /** the head's bones follow the face sliders, the blend and Head depth: each of their points moves by a weighted mean of the change of
     the 8 nearest skin points (weights fixed once, by distance), less what its joint already moved */

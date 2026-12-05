@@ -1,4 +1,4 @@
-// Dump the explorer's own posed skin and joints, per case, for poses.py (the bones' clearance in poses and at slider ends).
+// Dump the explorer's own posed skin (as drawn, with the shoulder's correctives), its placed bones and joints, per case, for poses.py (the bones' clearance in poses and at slider ends).
 // usage: node poses.mjs <out dir> [chrome path]     (headless Chrome; reads explorer.html beside this folder, changes nothing)
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -18,10 +18,15 @@ export const CASES = {
 };
 const EXPR = (rest) => `(async () => {
   for (let i = 0; i < 200 && !ready; i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 100 && (route || viewTween); i++) await new Promise((r) => setTimeout(r, 50)); await new Promise((r) => setTimeout(r, 500)); // let the link's pose settle
   await loadAtlas();
+  await loadSkeleton();
   ${rest ? 'pose = restPose();' : ''} fk(); updateDQ();
-  const S = skinAll();
-  return { skn: Array.from(S), wp: WP, wq: WQ, rest: REST, bones: BONES.map((b) => b.name), tip: tipOf(BI['lowerarm01.L']), tail: TAIL[BI['lowerarm01.L']], tails: TAIL,
+  if (shcDirty) buildShoulderCorr(); shcW = ''; shoulderApply(); // the drawn skin: with the shoulder's correctives
+  const S = new Float32Array(BODY.NV * 3); for (let v = 0; v < BODY.NV; v++) skinVert(v, S, v * 3, null, POSC || POS);
+  SKEL.ver = -1; skelPlace(); const bp = new Float32Array(SKEL.NV * 3); // the bones as the page places them (its size rule), posed
+  for (let v = 0; v < SKEL.NV; v++) { const j = SKEL.joint[v], w = worldOf(j, sub([SKEL.pos[v * 3], SKEL.pos[v * 3 + 1], SKEL.pos[v * 3 + 2]], REST[j])); bp.set(w, v * 3); }
+  return { skn: Array.from(S), bp: Array.from(bp), wp: WP, wq: WQ, rest: REST, bones: BONES.map((b) => b.name), tip: tipOf(BI['lowerarm01.L']), tail: TAIL[BI['lowerarm01.L']], tails: TAIL,
            places: Object.keys(PTI), zooms: Object.keys(ZOOMS), meridians: Object.keys(MERI), atlas: ATLAS.state, flex: state.flex, mouth: state.mouth };
 })()`;
 const sleep = (m) => new Promise((r) => setTimeout(r, m));

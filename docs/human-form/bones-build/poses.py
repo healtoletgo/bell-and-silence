@@ -2,6 +2,7 @@
 joints) and bones.json; places each bone at worldOf(joint, offset) and reports how far any bone lies outside the posed skin.
 usage: poses.py <bones.json> <cases dir>"""
 import base64, glob, json, os, sys
+os.environ.setdefault('ACU361', '')  # common.py names Acu361's folder; this check reads only body.bin
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'acupoints-build'))
@@ -51,10 +52,28 @@ def place(c):
     return out
 
 
-ACUB = os.path.join(HERE, '..', 'acupoints-build'); _argv = sys.argv; sys.argv = [_argv[0], ACUB]
-import mapper                                                                     # the outer skin, as the fit and the acupoints use it
-sys.argv = _argv
-OUTF = F[mapper.OUTER & mapper.MAIN]
+from geom import ray_first
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+
+
+def outer_skin():
+    """the outer skin's triangles, as acupoints-build/mapper.py finds them (the one connected skin, less the face's pockets), without Acu361"""
+    MV = B['P']; MA, MB, MC = MV[F[:, 0]], MV[F[:, 1]], MV[F[:, 2]]; MN = np.cross(MB - MA, MC - MA); MN /= np.linalg.norm(MN, axis=1)[:, None]
+    def comp(G):
+        E = np.vstack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]])
+        return connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(MV),) * 2), directed=False)[1]
+    lab = comp(F); main = lab[F[:, 0]] == np.bincount(lab[F[:, 0]]).argmax()
+    fr = np.zeros(len(MV), bool); fr[B['FV']] = True; idx = np.nonzero(fr[F].any(1))[0]
+    A, E1, E2 = MA[idx], (MB - MA)[idx], (MC - MA)[idx]; out = np.ones(len(F), bool)
+    for t in idx:
+        if ray_first((MA[t] + MB[t] + MC[t]) / 3 + MN[t] * 1e-4, MN[t], A, E1, E2) < 0.03: out[t] = False
+    out &= ~(B['KIND'][F] == 4).any(1)
+    G = F[out & main]; lab2 = comp(G); big = np.bincount(lab2[G[:, 0]]).argmax()
+    return out & main & (lab2[F] == big).all(1)
+
+
+OUTF = F[outer_skin()]
 rows = []
 for path in sorted(glob.glob(DIR + '/*.json')):
     name = os.path.basename(path)[:-5]; c = json.load(open(path))
@@ -62,7 +81,10 @@ for path in sorted(glob.glob(DIR + '/*.json')):
     tip = np.array(c['wp'][j]) + qrot(c['wq'][j], (np.array(c['tail']) - np.array(c['rest'][j]))[None])[0]
     assert np.abs(tip - c['tip']).max() < 1e-6, 'worldOf convention'        # our worldOf is the page's
     S = np.array(c['skn']).reshape(-1, 3)
-    W = place(c); ids = list(W); P = np.vstack([W[i] for i in ids]); owner = np.repeat(np.arange(len(ids)), [len(W[i]) for i in ids])
+    if 'bp' in c and not SCALE:  # the page's own placement (its size rule), as drawn
+        BPg = np.array(c['bp']).reshape(-1, 3); W = {i: BPg[a['v'][0]:a['v'][0] + a['v'][1]] for i, a in BONES}
+    else: W = place(c)
+    ids = list(W); P = np.vstack([W[i] for i in ids]); owner = np.repeat(np.arange(len(ids)), [len(W[i]) for i in ids])
     # the fit's own measure: distance to the outer skin (no face pockets); outside only where the body's winding number agrees
     om = trimesh.Trimesh(S, OUTF, process=False)
     q, dist, tid = trimesh.proximity.closest_point(om, P)

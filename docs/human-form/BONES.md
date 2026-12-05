@@ -40,11 +40,12 @@ ACU361=<folder with data/> sh docs/human-form/bones-build/make.sh [check.png]
 - It needs Python 3 with numpy, scipy, `fast_simplification` and matplotlib (matplotlib only for the image).
 - It takes about 20 s, and the output is byte-identical from run to run.
 
-The pose check is separate and slower, about 4 minutes. It needs Node 22 or later, Chrome and trimesh:
+The pose check is separate and slower, about 5 minutes (a minute to dump the cases, four to measure them). It needs Node 22 or later, Chrome and trimesh, but not the Acu361 folder:
 
 ```
-node docs/human-form/bones-build/poses.mjs <cases dir>      # the page's own posed skin and joints, per case
-ACU361=... python3 -I docs/human-form/bones-build/poses.py docs/human-form/bones.json <cases dir>
+node docs/human-form/bones-build/poses.mjs <cases dir>      # the page's drawn skin, placed bones and joints, per case
+python3 -I docs/human-form/bones-build/poses.py docs/human-form/bones.json <cases dir>
+node docs/human-form/bones-build/girdle.mjs                 # the shoulder's gates, under 30 s
 ```
 
 ## Format: "bell-bones 1"
@@ -201,60 +202,74 @@ The build asserts that:
 
 ### In poses and body shapes
 
-`poses.mjs` and `poses.py` measure how far any bone vertex lies outside the page's own skinned skin:
+`poses.mjs` and `poses.py` measure how far any bone vertex lies outside the skin as the page draws it:
 
-- in every preset;
-- at the ends of the body sliders (in Standing);
-- with the mouth open.
+- the bones placed by the page itself, with its size rule (below);
+- the skin with the shoulder's correctives on;
+- in every labelled preset, at the ends of the body sliders (in Standing), and with the mouth open.
 
-Outside is measured as in step 6. The results, as the furthest outside in mm (vertices outside, of 29,159):
+Outside is measured as in step 6, against the outer skin (`poses.py` finds it from `body.bin` alone, as the acupoints' mapper does, so the check needs no Acu361 folder).
 
-| Case | Worst | Next |
-|---|---|---|
-| Rest pose | none (0) | |
-| Standing, Mouth closed or Open, Shoulders at either end | metacarpal2 0.6–0.7 (8) | |
-| Body fat more | metacarpal2 0.4 (7) | |
-| Fist | metacarpal2 4.8 (22) | knuckles |
-| Kneel | tibia.L 2.2 (34) | fibula.L 2.1 |
-| Fold | clavicle 3.9 (61) | scapula 1.7 |
-| Seated | trapezium.R 5.2 (111) | fibula 3.3 |
-| Supine | scapula 13.9 (196) | |
-| Downward-dog-like | scapula 14.6 (254) | clavicle 13.4 |
-| Reaching up | scapula.L 22.8 (303) | clavicle.L 17.5 |
-| Triangle-like | scapula.L 29.4 (307) | clavicle.L 18.0, femur.R 8.8 |
-| Warrior-like | scapula 12.5 (320) | clavicle 8.3, femur.R 7.8 |
-| Full lotus (Very flexible) | hipbone.L 18.4 (160) | hipbone.R 15.3 |
-| Height shortest | fibula 31.5 (2,120) | patella 22.4 |
-| Height tallest | mandible 22.5 (55) | skull 20.4 |
-| Limbs shorter / longer | patella 6.1 (116) / tibia 2.9 (47) | |
-| Body fat less | femur 5.4 (137) | humerus 3.2, sternum 3.0 |
-| Musculature less / more | humerus 1.9 (36) / rib7 9.3 (416) | patella 7.2 |
-| Female end / male end | sternum 49.8 (4,108) / mandible 16.9 (191) | ribs 1–2 36 / femur 8.5 |
-| Age 80 | mandible 14.0 (763) | humerus 11.9 |
+**The size rule.** The page sizes each bone by its joint: a limb bone stretches along its joint, and a trunk, girdle or head bone scales as a whole, by the joint's length now over its length at the default body, where the bones were fitted. The length is the body sliders' part of the joint (the face, the face sliders and Head depth move the head's bones through the skin instead). Until this round the page divided by `body.bin`'s unmorphed base joints, so even the default body scaled its bones by noise in MakeHuman's joint lengths: the rib cage by 1.20, the skull by 0.79, the pelvis by 0.87, the shin by 1.09. The rib cage then came 3 cm through the chest in every pose (the "Before" column).
+
+The results, as the furthest outside in mm (vertices outside, of 29,159):
+
+| Case | Worst | Next | Before |
+|---|---|---|---|
+| Rest pose | scapula 5.3 (54) |  | rib7 32.0 (1,593) |
+| Standing | humerus 2.4 (23) | metacarpal2 0.6 | rib7 32.1 (1,620) |
+| Mouth open | humerus 2.4 (23) | metacarpal2 0.6 | rib7 32.1 (1,622) |
+| Fist | metacarpal2 4.8 (38) | humerus 2.4 | rib7 32.1 (1,621) |
+| Seated | humerus 4.5 (84) | fibula 3.2 | rib7 29.7 (1,649) |
+| Warrior-like | femur 7.8 (130) | fibula 3.4 | rib7 31.1 (1,645) |
+| Triangle-like | femur 8.8 (190) | scapula 7.9, rib7 4.9 | rib7 39.7 (1,725) |
+| Downward-dog-like | clavicle 12.2 (196) | scapula 7.2 | rib7 30.7 (1,568) |
+| Reaching up | clavicle 12.5 (120) | scapula 3.3 | rib7 30.9 (1,489) |
+| Supine | scapula 22.0 (323) | clavicle 1.3 | rib7 32.1 (2,013) |
+| Full lotus (Very flexible) | hipbone 12.7 (192) | humerus 6.4 | rib7 30.9 (1,831) |
+| Height shortest | femur 4.8 (510) | tibia 4.8 | rib7 31.4 (2,061) |
+| Height tallest | humerus 10.2 (342) | skull 7.3, toe3-distal 1.1 | rib7 36.6 (1,652) |
+| Limbs shorter | tibia 0.8 (33) | metacarpal2 0.7 | rib7 32.0 (1,579) |
+| Limbs longer | humerus 8.8 (164) | fibula 1.3 | rib7 31.9 (1,738) |
+| Body fat less | femur 5.3 (144) | humerus 3.6 | rib7 34.9 (1,909) |
+| Body fat more | metacarpal2 0.4 (7) |  | rib7 27.6 (1,342) |
+| Musculature less | humerus 3.2 (46) | metacarpal2 0.6 | rib7 29.9 (1,503) |
+| Musculature more | rib7 10.6 (440) | patella 7.3 | rib7 46.7 (1,865) |
+| Shoulders narrow | humerus 1.7 (20) | metacarpal2 0.6 | rib7 32.4 (1,629) |
+| Shoulders broad | humerus 3.8 (46) | clavicle 2.6 | rib7 31.9 (1,556) |
+| Female end | sternum 13.1 (1,561) | radius 10.7, metatarsal1 10.1 | sternum 36.6 (2,814) |
+| Male end | T3 11.4 (282) | femur 8.4, T4 8.1 | rib7 45.1 (1,831) |
+| Age 80 | mandible 14.7 (558) | fibula 7.3, tibia 5.3 | rib7 33.2 (1,928) |
 
 What the table shows:
 
-- **Arms raised** (Reaching up, Triangle-like, Downward-dog-like, Supine): the shoulder blade and collarbone come through the skin by 1.5–3 cm. The girdle moves by the rig's fixed rhythm on the `clavicle` joint, while the skin of the back and the top of the shoulder is weighted elsewhere.
+- **Standing, at the default body**: 23 points out, at most 2.4 mm (the humerus's epicondyles at the elbow, the index knuckle). In the bind pose the shoulder blade's edge comes 5 mm out, which the arm's hanging pose hides.
+- **Arms raised** (Reaching up, Downward-dog-like, Supine, Triangle-like): the collarbone and the shoulder blade come through by 0.7 to 2.2 cm. The girdle moves on the `clavicle` joint by a fixed rhythm, the humeral head sits 3.4 cm medial of the pivot the arm turns about, and the skin over the blade is weighted elsewhere (see the shoulder's gates, `girdle.mjs`).
 - **Full lotus**: the hip bones come out at the sitting bones, where the seat sinks the skin by a centimetre or two (flesh is not simulated; see the page's "Where it breaks").
-- **The body sliders**: the bones keep the default skeleton's size. The female end's chest is shallower than the default skeleton's rib cage, the shortest body's shins are shorter than its tibia, and so on. A reader could scale each bone by its joint's length now ÷ at the default shape. `poses.py` measures two forms of that rule (`SCALE=1`, the whole bone; `SCALE=axis`, along the joint only), worst mm outside:
+- **The body sliders**: the joints carry height, limbs, sex and age, so those ends now stay within about 1 cm, though the female end's thinner arms and feet still leave 1,561 points just out (radius and first metatarsal 1 cm). The female end's sternum (13 mm) and the male end's upper thoracic spine (11 mm) are the worst: the sex blend reshapes the chest more than its joints. Fat and muscle change the skin, not the joints, so no joint rule follows them (Musculature more: rib 7 at 10.6 mm).
+- **Mouth open**: the mandible stays inside, and the drawn lower teeth keep their place against it: median 4.9 mm and at most 11.6 mm from the nearest mandible vertex, the same open as closed, since both move with `jaw`. The jaws themselves are toothless.
+- Fold and Kneel are unlabelled presets, which a link does not select, so those two cases measure Standing; they are left out.
 
-  | Case | As stored | Whole bone | Along the joint |
-  |---|---:|---:|---:|
-  | Height shortest | 31.5 | 0.6 | 7.8 |
-  | Height tallest | 22.5 | 11.3 | 24.3 |
-  | Limbs shorter | 6.1 | 0.6 | 1.1 |
-  | Limbs longer | 2.9 | 8.6 | 1.7 |
-  | Female end | 49.8 | 13.3 | 39.3 |
-  | Male end | 16.9 | 11.4 | 8.5 |
-  | Age 80 | 14.0 | 8.3 | 8.7 |
-  | Body fat less, Musculature more | 5.4, 9.3 | 5.4, 10.2 | 5.4, 9.3 |
+### The shoulder's gates
 
-  Neither form wins everywhere. Along the joint suits the limbs; the whole bone suits the trunk and head, whose joints' lengths stand for the body's size. Fat and muscle change the skin, not the joints, so no joint rule helps them. This is the reader's choice; the file is the same either way.
-- **Mouth open**: the mandible stays inside, and the drawn lower teeth keep their place against it: median 5.1 mm and at most 11.6 mm from the nearest mandible vertex, the same open as closed, since both move with `jaw`. The jaws themselves are toothless.
+`girdle.mjs` sweeps both arms through four planes (out to the side, forward, in the shoulder blade's plane, and across the chest at shoulder height), aimed in the chest's frame through whatever the girdle does, on the drawn skin and the placed bones. Each frame reports the arm's elevation, the shoulder blade's upward rotation, the inferior angle's travel, the humeral head's distance from the glenoid, how far the girdle's bones come through the skin, one shoulder's volume change, the 99th-percentile stretch of the shoulder's skin edges, folded triangles, and the deltoid's depth over the humeral head. The gates, all failing at this round (the girdle rig and the correctives are the next work):
+
+| Gate | Want | Now |
+|---|---|---|
+| humeral head to the rig's pivot | ≤ 5 mm | 34 mm |
+| humeral head to the glenoid, range over all frames | ≤ 6 mm | 50 mm |
+| glenohumeral : blade rhythm, arm 60° and up | 1.7 to 2.3 : 1 | up to 9 : 1 |
+| blade upward rotation, arm at 170° to the side | ≥ 45° | 29° |
+| inferior angle travel, out / up, arm at 170° | ≥ 70 / ≤ 25 mm | 39 / 46 mm |
+| girdle bones through the skin | ≤ 1.5 mm | 53 mm |
+| one shoulder's volume change | ≤ 0.15 L | 1.8 L |
+| skin stretch, 99th percentile | ≤ 1.8× | 4.8× |
+| folded triangles | 0 | 73 (across the chest) |
+| deltoid depth over the head, of hanging | ≥ 0.7 | 0.2 (across the chest) |
 
 ## Limits
 
-- **Size.** The bones follow the joints under every slider and pose, but keep the default skeleton's size (see the table).
+- **Size.** The bones follow the joints under every slider and pose and take their size from them (see the size rule above); fat and muscle, which move only the skin, do not change them.
 - **Rigid bones.** Joints are not modelled. A bent knee or elbow can show small gaps or overlaps, and the spine moves in steps between its joints. The rib cage moves in two pieces: ribs 1–8 with the sternum, ribs 9–12 with T9–T12.
 - **A different person's skeleton**, fitted by landmarks, so the proportions are approximate. Expect bone ends to be within about 1 cm of where our joints bend, with more error at the shoulder and pelvis, where the warp interpolates.
 - **Simplified.** About 1 triangle in 9 is kept. Small processes, foramina and sutures are softened. The teeth and the ossicles are left out.
