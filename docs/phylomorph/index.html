@@ -5,18 +5,269 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phylomorph: one library</title>
 <style>
-  body { margin: 0; background: #1d241b; color: #ece7db; font: 16px/1.6 "Avenir Next", Avenir, system-ui, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 22px; }
-  h1 { font-weight: 300; font-size: 34px; margin: 0 0 8px; }
-  a { color: #f2c45e; }
-  p { color: #c9c6b8; }
+  :root { --ground: #1d241b; --panel: #232b20; --text: #ece7db; --soft: #c9c6b8; --muted: #9aa190; --line: rgba(236,231,219,.13); --gold: #f2c45e; --green: #8fb07c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--text); }
+  body { font: 16.5px/1.62 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 44px 22px 80px; }
+  h1 { font-weight: 300; font-size: 40px; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-weight: 400; font-size: 25px; margin: 56px 0 12px; }
+  h2 .n { color: var(--gold); margin-right: 10px; font-weight: 300; }
+  h3 { font-weight: 500; font-size: 17px; margin: 26px 0 6px; }
+  p, li { color: var(--soft); }
+  strong { color: var(--text); font-weight: 600; }
+  a { color: var(--gold); }
+  code { font: 14px/1.4 ui-monospace, Menlo, monospace; color: var(--text); background: rgba(236,231,219,.07); padding: 1px 5px; border-radius: 4px; }
+  .lede { font-size: 19px; color: var(--soft); font-style: italic; margin: 0 0 14px; }
+  .meta { font-size: 13.5px; color: var(--muted); }
+  figure { margin: 22px 0; }
+  figure img { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 13.5px; color: var(--muted); margin-top: 7px; }
+  .hero { position: relative; display: block; }
+  .hero span { position: absolute; right: 14px; bottom: 12px; background: rgba(20,26,18,.78); color: var(--gold); padding: 6px 14px; border-radius: 999px; font-size: 14px; border: 1px solid rgba(242,196,94,.4); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } h1 { font-size: 32px; } }
+  ol.principles { padding-left: 0; list-style: none; counter-reset: p; }
+  ol.principles li { counter-increment: p; position: relative; padding-left: 34px; margin: 12px 0; }
+  ol.principles li::before { content: counter(p); position: absolute; left: 0; top: 0; color: var(--gold); font-weight: 300; font-size: 19px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 14px 0; }
+  th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; border-bottom: 1px solid var(--line); padding: 8px 8px 6px 0; }
+  td { vertical-align: top; border-bottom: 1px solid var(--line); padding: 8px 10px 8px 0; color: var(--soft); }
+  td:first-child { color: var(--text); white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .y { color: var(--green); } .n0 { color: var(--muted); }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font-family: "Avenir Next", Avenir, system-ui, sans-serif; fill: var(--soft); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 16px 0; }
+  .card p { margin: 6px 0; }
+  .check { font: 14px/1.55 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: var(--soft); }
+  nav.toc { columns: 2; font-size: 14.5px; margin: 18px 0 0; }
+  nav.toc a { color: var(--soft); text-decoration: none; display: block; padding: 2px 0; }
+  nav.toc a:hover { color: var(--gold); }
+  @media (max-width: 640px) { nav.toc { columns: 1; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Phylomorph: one library</h1>
-  <p>The design is being written now and will appear here.</p>
-  <p>The scene: <a href="scene.html">Evening, one breath</a>.</p>
+<h1>Phylomorph: one library</h1>
+<p class="lede">A hill, a blade of grass, a flower, a person and an ensō, made of one ink and lit by one light, so any of them can become any other.</p>
+<p class="meta">A design, 2026-12-05. The library is the ink core (<code>src/ink</code>) that already draws the ensō and the guide's demos. This page says how the natural world and the human form are built on it, adding no kind of thing, and what the core gains. The scene below is the evidence. It replaces an earlier attempt that wrote a new renderer from scratch and lost the look of the studies; that attempt is <a href="archive/codex-breathing-meadow.html">archived</a>.</p>
+
+<a class="hero" href="scene.html"><figure style="margin:22px 0 4px"><img src="img/night.jpg" alt="Evening: a pale ink figure sits cross-legged on a green bank; behind, hills fade into haze under a low glowing sun; an arc of a golden ensō curves beside the figure; a thin ink strand runs from the right fingertips to an orange flower; plumes and grasses frame the edges."></figure><span>Open the scene →</span></a>
+<p class="meta">Evening, one breath. Drag the sun, change the palette, divide any part into drops and gather it back, and style the person's skin, clothes and bones apart.</p>
+
+<nav class="toc" aria-label="Contents">
+  <a href="#principles">1 Principles</a><a href="#kernel">2 The kernel</a><a href="#reduces">3 Everything reduces to it</a><a href="#stroke">4 One form, many things</a><a href="#person">5 The person</a><a href="#air">6 Air</a><a href="#divide">7 Divide and gather</a><a href="#light">8 Light</a><a href="#table">9 What applies to what</a><a href="#become">10 Becoming one another</a><a href="#possible">11 What it makes possible</a><a href="#limits">12 Limits</a><a href="#changes">13 What the core gains</a><a href="#check">14 Language check</a><a href="#review">15 Review</a>
+</nav>
+
+<h2 id="principles"><span class="n">1</span>Principles</h2>
+<ol class="principles">
+  <li><strong>Everything bounded is ink; everything that glows without an edge is light.</strong> The sun's disc is ink; its glow is light. A hill is ink. The pulse that travels along a strand is light. Shade is light with a negative sign.</li>
+  <li><strong>Ink is drops, in three forms.</strong> A drop; a <em>stroke</em>: drops along a path, each as wide as a profile says; a <em>given outline</em>: drops at places from data. A blade, a leaf, a petal, a limb, a ridge and an arc of an ensō are all strokes. There is no fourth form.</li>
+  <li><strong>A thing is drops with a place, a depth and a material.</strong> It sits on a whole; parts <em>grown</em> from a whole run together with it like mercury; anything else only touches and overlaps, nearer in front.</li>
+  <li><strong>Every change mirrors a mover.</strong> A mover is a reading of time from 0 to 1: the breath, the clock, a bell, the app's state. The air is the one mover that also varies over space.</li>
+  <li><strong>Every verb works on every thing,</strong> because every thing is drops: divide, gather, settle, swell, lean, turn, warm, grey, soak, lay, bloom. A person can lay an ensō; a hill can divide into drops; a flower can gather into a hand.</li>
+  <li><strong>One material for everything:</strong> colour, opacity, outline, translucency, glow and lit. A petal's translucency is a skin's, a sleeve's or a HUD mark's for the asking.</li>
+  <li><strong>Far is fainter and softer; the light ink gives is not.</strong> Depth fades ink into the horizon, but a far sun stays bright.</li>
+  <li><strong>Detail follows size.</strong> Hands, face, body, the world, the sky: each rung of the ladder gets the detail its size on screen can show.</li>
+  <li><strong>Simple, then normal, then elegant, then expressive, then fast.</strong> In that order, when they pull against each other.</li>
+</ol>
+
+<h2 id="kernel"><span class="n">2</span>The kernel, on one page</h2>
+<p>Everything the scene draws comes from these, all already in the core. Each frame, the scene reads its movers at the frame's time, asks each thing for its drops and lights, places them on their wholes, sorts them far to near, and draws each field once.</p>
+<svg viewBox="0 0 820 300" role="img" aria-label="Diagram: movers (breath, clock, bell, air) feed things; each thing has drops in one of three forms (drop, stroke, given outline), a place on its whole, a depth and a material; things and lights go to the scene, which sorts by depth into fields; the renderer draws each field's ink, lit by every light.">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa190"/></marker></defs>
+  <g font-size="13">
+    <rect x="10" y="40" width="150" height="190" rx="12" fill="#232b20" stroke="rgba(236,231,219,.18)"/>
+    <text x="85" y="66" text-anchor="middle" style="fill:#f2c45e;font-size:14px">Movers</text>
+    <text x="85" y="96" text-anchor="middle">breath</text><text x="85" y="120" text-anchor="middle">clock · bell</text><text x="85" y="144" text-anchor="middle">app state</text><text x="85" y="168" text-anchor="middle">air (over space)</text>
+    <text x="85" y="208" text-anchor="middle" style="fill:#9aa190;font-size:12px">time → 0..1</text>
+    <rect x="210" y="20" width="250" height="230" rx="12" fill="#232b20" stroke="rgba(236,231,219,.18)"/>
+    <text x="335" y="46" text-anchor="middle" style="fill:#f2c45e;font-size:14px">A thing</text>
+    <text x="230" y="76">drops, in one of three forms:</text>
+    <circle cx="250" cy="100" r="9" fill="#ece7db"/><text x="266" y="104">drop</text>
+    <path d="M300 104 q25 -18 50 0 t50 0" stroke="#ece7db" stroke-width="7" fill="none" stroke-linecap="round"/><text x="408" y="104">stroke</text>
+    <g fill="#ece7db"><circle cx="244" cy="132" r="4"/><circle cx="256" cy="128" r="4"/><circle cx="268" cy="131" r="4"/><circle cx="280" cy="126" r="4"/></g><text x="292" y="134">given outline</text>
+    <text x="230" y="168">a place on its whole · a depth</text>
+    <text x="230" y="190">a material · grown or not</text>
+    <text x="230" y="212">a light (radius, strength, sign)</text>
+    <text x="230" y="236" style="fill:#9aa190;font-size:12px">each a value, or a function of the frame</text>
+    <rect x="510" y="40" width="130" height="190" rx="12" fill="#232b20" stroke="rgba(236,231,219,.18)"/>
+    <text x="575" y="66" text-anchor="middle" style="fill:#f2c45e;font-size:14px">The scene</text>
+    <text x="575" y="100" text-anchor="middle">places things</text><text x="575" y="124" text-anchor="middle">on their wholes</text><text x="575" y="156" text-anchor="middle">sorts far → near</text><text x="575" y="188" text-anchor="middle">one field per</text><text x="575" y="208" text-anchor="middle">root thing</text>
+    <rect x="680" y="40" width="130" height="190" rx="12" fill="#232b20" stroke="rgba(236,231,219,.18)"/>
+    <text x="745" y="66" text-anchor="middle" style="fill:#f2c45e;font-size:14px">The renderer</text>
+    <text x="745" y="100" text-anchor="middle">sums each field</text><text x="745" y="124" text-anchor="middle">edge where it</text><text x="745" y="144" text-anchor="middle">passes one</text><text x="745" y="176" text-anchor="middle">lit by every light</text><text x="745" y="208" text-anchor="middle">WebGL2 or Canvas</text>
+    <path d="M160 135 H205" stroke="#9aa190" stroke-width="1.6" marker-end="url(#ar)"/>
+    <path d="M460 135 H505" stroke="#9aa190" stroke-width="1.6" marker-end="url(#ar)"/>
+    <path d="M640 135 H675" stroke="#9aa190" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="410" y="285" text-anchor="middle" style="fill:#9aa190;font-size:12.5px">The verbs (divide, gather, settle, swell, lean, turn, warm…) are functions from drops to drops: they sit inside a thing's drops.</text>
+  </g>
+</svg>
+<table>
+  <tr><th>Word</th><th>Its one meaning</th></tr>
+  <tr><td>drop</td><td>Ink at a place with a mass (its area), a weight (faint to full), a warmth (toward gold, and the light it gives) and a grey.</td></tr>
+  <tr><td>stroke</td><td>Drops along a path, each as wide as its profile says at that point. Its row reaches 3.8 times the profile either side of the path.</td></tr>
+  <tr><td>given outline</td><td>Drops at places the data gives: a body's skin, a traced shape.</td></tr>
+  <tr><td>thing, whole, part</td><td>A thing sits at a place on its whole (the scene is the root); a part grown from its whole runs together with it.</td></tr>
+  <tr><td>place</td><td>Where on a thing: on a drop by angle; on a stroke by how far along and across; by its box; by a triangle and three weights.</td></tr>
+  <tr><td>depth</td><td>A number, nearer larger. It orders, fades and softens; it never sizes.</td></tr>
+  <tr><td>material</td><td>Colour, opacity, outline, translucency, glow, lit. The palette is the scene's: ground, ink, gold, light, lost, shade, by Day and by Night.</td></tr>
+  <tr><td>light</td><td>Energy with no edge at a place: radius, strength, and a sign (−1 is shade).</td></tr>
+  <tr><td>mover</td><td>A reading of time, 0..1: <code>breath</code>, <code>cycle</code>, <code>bell</code>, <code>span</code>.</td></tr>
+</table>
+
+<h2 id="reduces"><span class="n">3</span>Everything in the scene reduces to it</h2>
+<p>Every element of <a href="scene.html">the scene</a>, said in the kernel's words. Nothing below is a new kind; the plant and person modules are functions that return drops.</p>
+<div class="scroll"><table>
+  <tr><th>Element</th><th>Form</th><th>Material</th><th>Moved by</th></tr>
+  <tr><td>Far hills, near hills</td><td>Rows of strokes along a ridge: a fine row draws the ridge, coarser rows below fill the band past the frame. One thing per band.</td><td>A colour; far depth fades it into the haze</td><td>Nothing, or divide</td></tr>
+  <tr><td>The bank</td><td>The same, nearly flat</td><td>A deeper green</td><td>Nothing, or divide</td></tr>
+  <tr><td>The sun</td><td>One drop, and a light at its place</td><td>Amber, glow 1</td><td>The person's drag; divide</td></tr>
+  <tr><td>Grass</td><td>Strokes from a root, profile tapering to a point</td><td>Greens, translucency 0.6</td><td>The air, read at the root, a little late</td></tr>
+  <tr><td>Plume</td><td>A thin stroke and a head of fine drops</td><td>Straw, translucency 1</td><td>The air</td></tr>
+  <tr><td>Flowering stem</td><td>A stroke; three leaves, strokes with a leaf's profile</td><td>Green, translucency 0.5</td><td>The air</td></tr>
+  <tr><td>Flower</td><td>Petals (strokes) grown from the stem, a whorl of warm drops</td><td>Orange, translucency 1</td><td>The breath opens it; the air turns it</td></tr>
+  <tr><td>The person</td><td>Strokes along a pose: trunk, two arms, two legs, each a part that only touches the others</td><td>Three inks: skin, clothes, bones, each styled on its own</td><td>The breath swells the ribs</td></tr>
+  <tr><td>The ensō</td><td>Drops settled along a circle, an arc each out-breath; warmed, then gathered back to the hand</td><td>Uncoloured ink, glow 0.55</td><td>The breath's out-breath and count</td></tr>
+  <tr><td>The strand</td><td>A thin stroke grown from the right hand, so it runs into the fingertips</td><td>The hand's own ink</td><td>A slow sag</td></tr>
+  <tr><td>A send</td><td>A light at a place on the strand, travelling from the hand to the flower; a bloom where it arrives</td><td>Light (no ink)</td><td>The button</td></tr>
+  <tr><td>The heart</td><td>A light at the chest</td><td>Light</td><td>The breath</td></tr>
+  <tr><td>The sky</td><td>Not a thing: the palette's ground, and the low sun's light laid on it</td><td>The palette</td><td>The sun</td></tr>
+</table></div>
+
+<h2 id="stroke"><span class="n">4</span>One form, many things</h2>
+<p>The stroke is the one form that does most of the work. A thing is a stroke when it has a path and a profile, and only the profile says what it is.</p>
+<svg viewBox="0 0 820 230" role="img" aria-label="Diagram: the same stroke function draws five things that differ only by path and profile: a grass blade (tapering), a leaf (widest a third of the way), a petal (round-tipped), a forearm (wrist narrow, elbow wide), and an arc of an ensō (brush: thick in the middle).">
+  <g font-size="13">
+    <g transform="translate(70,190)"><path d="M0 0 C 6 -60, 10 -110, 34 -160" stroke="#8fb07c" stroke-width="2" fill="none"/><path d="M-6 0 C 0 -60, 6 -110, 34 -160 C 14 -108, 10 -60, 6 0 Z" fill="#5c7250"/><text x="10" y="28" text-anchor="middle">blade</text><text x="10" y="-170" text-anchor="middle" style="fill:#9aa190;font-size:11.5px">(1 − s)^0.85</text></g>
+    <g transform="translate(220,170)"><path d="M0 0 Q 50 -70 110 -50 Q 60 -10 0 0 Z" fill="#46603a"/><path d="M0 0 Q 55 -40 110 -50" stroke="#9fbf8a" stroke-width="1" fill="none"/><text x="55" y="48" text-anchor="middle">leaf</text><text x="55" y="-82" text-anchor="middle" style="fill:#9aa190;font-size:11.5px">sin(π s^0.75)^1.2</text></g>
+    <g transform="translate(400,160)"><path d="M0 0 C 10 -20, 40 -60, 50 -70 C 62 -60, 30 -20, 0 0 Z" fill="#e0913a" opacity=".9"/><path d="M0 0 C -15 -25, -55 -50, -60 -60 C -42 -62, -12 -25, 0 0 Z" fill="#e0913a" opacity=".75"/><circle cx="0" cy="0" r="7" fill="#f2c45e"/><text x="0" y="58" text-anchor="middle">petals</text><text x="0" y="-92" text-anchor="middle" style="fill:#9aa190;font-size:11.5px">sin(π u)^0.8</text></g>
+    <g transform="translate(560,150)"><path d="M0 -50 C 20 -52, 70 -30, 110 10 L 104 18 C 70 -10, 20 -30, -2 -32 Z" fill="#ece7db" opacity=".9"/><text x="55" y="68" text-anchor="middle">forearm</text><text x="55" y="-72" text-anchor="middle" style="fill:#9aa190;font-size:11.5px">elbow → wrist widths</text></g>
+    <g transform="translate(745,120)"><path d="M-40 60 A 60 60 0 1 1 30 66" stroke="#f2c45e" stroke-width="9" fill="none" stroke-linecap="round" opacity=".85"/><text x="0" y="98" text-anchor="middle">ensō arc</text></g>
+  </g>
+</svg>
+<p class="meta">Each is <code>stroke(path, profile)</code>: the same drops, the same field, the same light, the same verbs. A leaf is a stroke grown from its stem, so the two run together where they meet; two separate plants only overlap.</p>
+
+<h2 id="person"><span class="n">5</span>The person</h2>
+<p>At the distance of a landscape, a person is a <strong>pose</strong> (named joints, anatomy's words: shoulder, elbow, wrist, hip, knee, ankle, chin, crown) and <strong>strokes along it</strong>. The pose here is the easy seat, front view, hands resting on the knees. The trunk (with neck and head), each arm and each leg are separate <strong>parts</strong>: within a part the strokes run together; between parts they only touch, the arms in front of the legs and the legs in front of the trunk. That is the human-form design's rule: a limb never runs into the body.</p>
+<p><strong>Skin, clothes and bones are three inks along one pose.</strong> Each is a thing of its own for every part, with its own material and its own profile, and the profiles nest everywhere: bone is a share of the skin's width, and clothes are the skin's width and a little more. So bones cannot stick out of the skin, by construction rather than by fitting. Bones lie just behind the skin, so they show only through skin that lets them; clothes lie just in front.</p>
+<div class="pair">
+  <figure><img src="img/day.jpg" alt="By day on paper: the person is a dark ink silhouette before misty hills, with an amber sun and an arc of the ensō."><figcaption>Day: uncoloured skin is the palette's ink, dark on the paper.</figcaption></figure>
+  <figure><img src="img/inks.jpg" alt="The person with translucent skin, ivory bones and glowing saffron clothes."><figcaption>Translucent skin, ink bones, glowing clothes: three materials, one pose.</figcaption></figure>
+</div>
+<p><strong>The breath</strong> swells the trunk about the ribs (<code>swell</code>, at the breath's expansion). <strong>Detail follows size:</strong> this stroke figure is the body's far and middle rung. Close up, the same places carry the skinned body of the Human Form explorer as a given outline. The joint names are the link, so a pose, a place and a light on the wrist mean the same thing at every size. Drawing the skinned mesh through the core is open (section 12).</p>
+<div class="card">
+  <p><strong>Where a pose can come from.</strong> Written by hand (as here); from the explorer's rig, which has presets with limits; or from a camera. MediaPipe's Pose Landmarker returns 33 points per person, in the browser, on the device. Its shoulders, elbows, wrists, hips, knees and ankles map one to one onto these joints. It is Apache-licensed. It is built for one person with the head in frame. Its depth is relative and not for measurement. Its makers exclude life-critical use, and its accuracy differs by skin tone and gender. It also reports usage metrics to Google, which needs the person's consent. So it suits a gentle mirror ("your ink figure breathes and moves with you") and checking hand-made poses against photographs. It does not suit correcting a practitioner's alignment.</p>
+</div>
+
+<h2 id="air"><span class="n">6</span>Air</h2>
+<p>The air is one function of place and time: the wind's gusts, which travel across the scene, and the out-breath's puff. Every stem reads it <strong>at its own root, a little late</strong> (each its own lag), and bends by it from the root outward, more where it is long and slender. The flower's leaves flutter, the petals turn, the plumes nod and the grasses fan. The same air carries released drops. The bending is the core's <code>lean</code>, toward the air, by a share that grows along the stroke. So the air adds no verb: it is a mover that also varies over space.</p>
+<svg viewBox="0 0 820 150" role="img" aria-label="Diagram: a gust travels from left to right; three stems each read the air at their root a little later than the one before, so they bend in a wave; the tallest bends most.">
+  <g font-size="13">
+    <path d="M20 40 C 120 20, 220 60, 320 40 S 520 20, 620 40" stroke="#9aa190" stroke-dasharray="4 5" fill="none"/><text x="640" y="44" style="fill:#9aa190">air(x, t): gusts travel across</text>
+    <g stroke="#8fb07c" stroke-width="4" fill="none" stroke-linecap="round">
+      <path d="M140 140 Q 142 100 170 70"/><path d="M300 140 Q 303 105 322 85"/><path d="M460 140 Q 462 112 470 98"/>
+    </g>
+    <text x="140" y="60" style="fill:#9aa190;font-size:12px">tall, slender: most</text><text x="300" y="78" style="fill:#9aa190;font-size:12px">later</text><text x="460" y="90" style="fill:#9aa190;font-size:12px">later still</text>
+  </g>
+</svg>
+
+<h2 id="divide"><span class="n">7</span>Divide and gather</h2>
+<p>Any thing can <strong>divide into drops</strong> and <strong>gather back</strong>, by one amount from 0 (the form) to 1 (drops on the air). It is the core's <code>divide</code> and <code>settle</code>, run over a whole thing. Each drop splits into beads that keep its mass. They loosen within the form, then drift on the air, the top of the form first. Sliding the amount back gathers them along the same paths. At 0 the form is exactly itself. Beads near one another run together like mercury, so a hand gives up its ink in necks and threads before the drops part.</p>
+<figure><img src="img/divide.jpg" alt="The person dividing into pale beads that drift up and to the right on the air, while the hills and plants stay whole."><figcaption>The person, half divided. The same control divides the plants, the land or the sun, or everything at once.</figcaption></figure>
+<p>A large thing gives more beads than a small one, but each thing gives about a fixed number (its budget), so a hill does not give thousands. A drop too small for a bead of its own soaks away as its neighbours' beads leave and carry its share. The ensō is the same verbs on a schedule: each out-breath an arc of drops leaves the hands and settles along a circle. At the tenth it closes and warms, and on the next breath it gathers back into the hand.</p>
+
+<h2 id="light"><span class="n">8</span>Light</h2>
+<p>Light has no edge, adds where lights meet, and falls on nearer ink: the side toward it lighter, the far side darker, and thin ink glowing through by its thickness and translucency. In the scene there are five lights:</p>
+<ul>
+  <li><strong>the sun's,</strong> at the sun, behind the hills, which also makes the sky's glow;</li>
+  <li><strong>the heart's,</strong> rising with each in-breath;</li>
+  <li><strong>a send:</strong> light at a place on the strand that travels from the hand to the flower and blooms there. It is light, not ink: nothing of the strand moves;</li>
+  <li><strong>the ensō's,</strong> when it closes and warms;</li>
+  <li><strong>the sun behind you:</strong> when the sun is not in the sky, its light is in front of everything and above, lighting the near side of each thing.</li>
+</ul>
+<p>Translucency is one axis of every material. With the sun low behind them, the petals, plume heads and grass glow at their thin edges, and a translucent skin or sleeve does the same.</p>
+<figure><img src="img/dawn.jpg" alt="Morning in the 'Ink in water' palette: blue-black ink on pale paper, a pale blue sky glow, the figure in deep blue, the sun beside the flower."><figcaption>The palette is a parameter: “Ink in water” by Day, with the sun dragged beside the flower.</figcaption></figure>
+
+<h2 id="table"><span class="n">9</span>What applies to what</h2>
+<p>Because every thing is drops, almost every property and verb applies to everything. The holes are the design's limits, listed in section 12.</p>
+<div class="scroll"><table>
+  <tr><th>Property or verb</th><th>Drop</th><th>Stroke</th><th>Given outline</th><th>Person part</th><th>Light</th></tr>
+  <tr><td>place on a whole, depth</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
+  <tr><td>profile (width along)</td><td class="n0">—</td><td class="y">yes</td><td class="n0">per drop</td><td class="y">yes</td><td class="n0">radius</td></tr>
+  <tr><td>colour, opacity, outline</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">each ink</td><td class="n0">colour</td></tr>
+  <tr><td>translucency, glow, lit</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">each ink</td><td class="n0">—</td></tr>
+  <tr><td>weight, warmth, grey</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="n0">strength</td></tr>
+  <tr><td>lay, soak, confirm</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="n0">—</td></tr>
+  <tr><td>divide, gather, settle</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="n0">—</td></tr>
+  <tr><td>swell, lean, turn</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">place</td></tr>
+  <tr><td>bend in the air</td><td class="y">drift</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes (not yet)</td><td class="n0">—</td></tr>
+  <tr><td>bloom, send, receive</td><td class="y">from it</td><td class="y">along it</td><td class="y">at a place</td><td class="y">at a joint</td><td class="y">yes</td></tr>
+  <tr><td>grown (runs together)</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">within a part</td><td class="n0">—</td></tr>
+</table></div>
+
+<h2 id="become"><span class="n">10</span>Becoming one another</h2>
+<p><strong>Can ink become a person? A plant?</strong> Yes. Becoming is <code>settle</code>: drops travel to the places of another thing's drops. Every form is drops, so every form has places to travel to, and mass is kept. The counts must match first, by <code>divide</code> or <code>join</code>. The ensō shows it in small: its drops come from the hands and go back into the hand.</p>
+<svg viewBox="0 0 820 140" role="img" aria-label="Diagram: a person's drops divide, drift and settle onto the places of a plant's strokes; the reverse gathers them back. Mass is kept throughout.">
+  <g font-size="13">
+    <g fill="#ece7db"><ellipse cx="80" cy="70" rx="16" ry="20"/><rect x="66" y="88" width="28" height="36" rx="12"/></g><text x="80" y="20" text-anchor="middle">a person</text>
+    <g fill="#ece7db" opacity=".85"><circle cx="230" cy="60" r="5"/><circle cx="250" cy="82" r="4"/><circle cx="270" cy="56" r="5"/><circle cx="292" cy="78" r="4"/><circle cx="312" cy="62" r="5"/><circle cx="240" cy="104" r="4"/><circle cx="300" cy="100" r="4"/></g><text x="270" y="20" text-anchor="middle">drops on the air</text>
+    <g stroke="#8fb07c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M470 130 Q 470 80 488 40"/><path d="M473 100 Q 440 90 430 70"/><path d="M476 80 Q 510 72 520 52"/></g><circle cx="488" cy="38" r="8" fill="#e0913a"/><text x="480" y="20" text-anchor="middle">a plant</text>
+    <path d="M110 80 H 210" stroke="#9aa190" marker-end="url(#ar)"/><text x="160" y="72" text-anchor="middle" style="fill:#9aa190;font-size:12px">divide</text>
+    <path d="M330 80 H 420" stroke="#9aa190" marker-end="url(#ar)"/><text x="375" y="72" text-anchor="middle" style="fill:#9aa190;font-size:12px">settle on its places</text>
+    <text x="680" y="70" text-anchor="middle" style="fill:#9aa190">and back: gather</text><text x="680" y="92" text-anchor="middle" style="fill:#9aa190;font-size:12px">mass kept throughout</text>
+  </g>
+</svg>
+<p><strong>Combining things in one scene</strong> is placing them on wholes at depths. A flower grown from a hand is a part of the hand: it runs into the fingers. The strand here is exactly that. A flower beside the person is a thing of its own and only overlaps. Which one you want is a choice of whole and of grown, not a feature.</p>
+
+<h2 id="possible"><span class="n">11</span>What it makes possible</h2>
+<ul>
+  <li><strong>A person becoming a meadow:</strong> divide the person and settle the beads onto the grass's places. The meadow breathes on the person's breath.</li>
+  <li><strong>A plant growing from the hands:</strong> a stem grown from the fingertip, its growth the breath's count.</li>
+  <li><strong>An ensō of petals:</strong> the flower divides; its petals settle along the circle, keeping their colour and translucency.</li>
+  <li><strong>A breathing land:</strong> the near hill's ridge swells with the breath, lagging the person's ribs.</li>
+  <li><strong>The sun dividing into stars:</strong> the disc's beads drift up and dim to lights.</li>
+  <li><strong>One scene on two devices:</strong> the same number and clock, and each device a view. A send leaves one hand and arrives at the other device's flower.</li>
+  <li><strong>A felt place:</strong> a light at a joint (the wrist, the heart), resting on whichever ink is drawn at that size.</li>
+  <li><strong>Your own figure:</strong> the pose from a camera, so the ink figure breathes and moves with the person in front of it.</li>
+</ul>
+
+<h2 id="limits"><span class="n">12</span>Limits, honestly</h2>
+<ul>
+  <li><strong>Ink within a thing runs together.</strong> That is the medium's charm and its cost: blades of one clump web where they cross. Parts that must only touch have to be separate things, as the person's limbs are.</li>
+  <li><strong>At most eight lights per scene.</strong> This is an arbitrary limit, against the principle of zero, one or any number. It is the renderer's budget; a scene with more lights needs the nearest eight chosen.</li>
+  <li><strong>Divide keeps mass over a whole thing, not drop by drop.</strong> Small drops soak away and their share leaves as their neighbours' beads. With a large amount, the land divides into a busy churn; dividing land wants a gentler choreography.</li>
+  <li><strong>The stroke figure is a far figure.</strong> Close up, the body needs its skinned mesh drawn by the core as a given outline (triangles and weights). That path is not built.</li>
+  <li><strong>The pose is fixed.</strong> Posing from the explorer's rig, or from a camera, is designed above but not built. Air does not yet bend the person (loose clothes, hair).</li>
+  <li><strong>The sky is the ground and the sun's light.</strong> There is no gradient sky. Dusk colour comes from the palette and the light's colour, so a dusk orange needs a dusk palette.</li>
+  <li><strong>Depth fades toward one ground colour.</strong> Haze is the ground's colour, not the sky's at that height.</li>
+  <li><strong>Cost is not yet measured on a phone.</strong> The core has a bench; this scene should be run on it before it grows.</li>
+</ul>
+
+<h2 id="changes"><span class="n">13</span>What the core gains</h2>
+<p>The library is <code>src/ink</code>. The scene's modules (<code>src/phylomorph/nature.ts</code>, <code>figure.ts</code>, <code>release.ts</code>) are functions that return drops; none adds a kind. What the core gains, or should:</p>
+<table>
+  <tr><th>Change</th><th>Why</th><th>State</th></tr>
+  <tr><td>Light given is not faded</td><td>Far ink fades into the horizon; its warmth and glow do not. Without it, a far sun is a dark disc with a bright ring.</td><td>Done, on both drawing paths; the light checks pass.</td></tr>
+  <tr><td>A stroke's width, said right</td><td>The core says a stroke's row is 3.8 times as wide as its profile; measured, it reaches 3.8 times either side.</td><td>To fix in the core's comment.</td></tr>
+  <tr><td>Air, a mover over space</td><td><code>air(x, t)</code>, read late at a root, with <code>lean</code> doing the bending, so every module uses one air.</td><td>In the scene; proposed for the core.</td></tr>
+  <tr><td>Divide over a thing</td><td><code>divide</code> takes one drop; the scene divides a whole thing within a budget, top first, on the air.</td><td>In the scene; proposed: widen <code>divide</code> from a drop to drops.</td></tr>
+  <tr><td>Pose and limb</td><td>A pose (joint names to places) and limbs as strokes; the human form's far rung.</td><td>In the scene; proposed as the human form's module.</td></tr>
+  <tr><td>The skinned body as a given outline</td><td>The near rung of the body, with the same places.</td><td>Open.</td></tr>
+</table>
+
+<h2 id="check"><span class="n">14</span>Language check</h2>
+<div class="card check">Words: no new word for a kind or a verb. "pose" and the joint names are anatomy's (a domain's own words). "air" is the natural world's existing word, now a function. "part" keeps its meaning (a thing on a whole). "divide", "gather" and "settle" keep theirs, widened from a drop to a thing's drops.
+Kinds: thing, drop, light, mover and material, unchanged. Every form (drop, stroke, given outline) takes every verb and every material axis.
+Kernel: plants, land and the person reduce to strokes and drops; the air reduces to lean; divide over a thing reduces to split and move. The one kernel change is that light given is not faded.
+Second paths: none added. The scene's controls set the same material axes the core has. Styles are the core's styles.
+Holes: at most 8 lights (an arbitrary limit). The air does not yet bend the person. The skinned body is not yet drawable as a given outline.</div>
+
+<h2 id="review"><span class="n">15</span>Review</h2>
+<p class="meta" id="review-state">An adversarial review by Orin is in progress; its findings and the changes they bring will be written here.</p>
+
+<p class="meta" style="margin-top:50px">Phylomorph · healtoletgo.com · <a href="scene.html">the scene</a> · the ink core's own page: <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/ink/core.html">docs/ink/core.html</a></p>
 </main>
 </body>
 </html>

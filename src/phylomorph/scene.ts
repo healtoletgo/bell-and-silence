@@ -146,13 +146,13 @@ const sunAt = (f: Pick<Frame, 'w' | 'h'>): Point => [settings.sun[0] * f.w, sett
 const sunLightSpec: { at: { box: readonly [number, number] } } & Record<string, unknown> = { at: { box: [0.3, 0.47] } };
 s.add({
   depth: -4.2,
-  material: { colour: hex('#f8dc93'), glow: 0.8 },
+  material: { colour: hex('#e39a40'), glow: 1 },
   drops: (f) => {
     sunLightSpec.at = { box: settings.sun };
     if (settings.sunBehindYou) return [];
     const [x, y] = sunAt(f);
     const r = Math.min(f.w, f.h) * 0.045;
-    return loosen([drop(x, y, r * r, { warmth: 1 })], f, 'sun', 30, r * 0.22, 60);
+    return loosen([drop(x, y, r * r)], f, 'sun', 30, r * 0.22, 60);
   },
 });
 // its light: behind the hills when it is in the sky, behind you (in front of everything, above) when it is not
