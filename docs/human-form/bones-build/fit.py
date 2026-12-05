@@ -5,7 +5,7 @@
 - Limb bones are placed by their segment, as the acupoints are: fraction along the segment, offset across it in the
   segment's anatomical frame, with the cross-section scaled once per segment.
 - Trunk, head and girdle bones are placed by one thin-plate warp: Acu361's trunk and head acupoints -> our mapped places
-  (skin correspondences), and Acu361's hip and shoulder joint centres -> our rig's pivots, so the pelvis and the
+  (skin correspondences), and Acu361's hip and shoulder joint centres -> the explorer's pivots (rig.py), so the pelvis and the
   shoulder blades meet the femur and humerus.
 - Finally, vertices that come out of the skin or within 1.5 mm of it are pulled 1.5 mm under it.
 Writes <work>/bones_fit.npz and prints the clearance table."""
@@ -16,6 +16,11 @@ ACUB = os.path.join(HERE, '..', 'acupoints-build')
 sys.argv = [sys.argv[0], ACUB] + sys.argv[1:]
 sys.path.insert(0, ACUB)
 import mapper as M                       # our body, its skeleton and segments, Acu361's joints (same as the acupoints)
+sys.path.insert(0, HERE)
+from rig import explorer_rest
+RIG = explorer_rest(M.BD)                # the joints the explorer turns about: the shoulder at its one centre (body.bin's humeral_depth)
+for _s in ('L', 'R'):                    # the humerus runs from that centre, as the arm turns about it (the acupoints keep body.bin's joints)
+    M.SEG[_s]['upperarm']['m'] = (RIG[M.BI['upperarm01.' + _s]].copy(), M.SEG[_s]['upperarm']['m'][1])
 from common import ACU, WORK, read_glb
 from geom import nrm, perp, ray_first, closest_on_tris
 import fast_simplification
@@ -162,13 +167,23 @@ def seg_map(P, side, name):
     return m0 + (t * Lm)[:, None] * mu + (wa * sa)[:, None] * ma + (wl * sl)[:, None] * ml
 
 
+def head_on_centre(P, side):
+    """the humeral head's centre (a sphere fitted to the top 3.5 cm, medial of 2 cm past the joint) onto the arm's pivot exactly, by a
+    shear that fades to nothing at the elbow, so the arm turns about its own head"""
+    j, e = RIG[M.BI['upperarm01.' + side]], RIG[M.BI['lowerarm01.' + side]]; sx = 1 if side == 'L' else -1
+    Q = P[(P[:, 1] > P[:, 1].max() - 0.035) & (P[:, 0] * sx < j[0] * sx + 0.02)]
+    x = np.linalg.lstsq(np.hstack([2 * Q, np.ones((len(Q), 1))]), (Q * Q).sum(1), rcond=None)[0]
+    u = (e - j) / np.linalg.norm(e - j); t = np.clip((P - j) @ u / np.linalg.norm(e - j), 0, 1)
+    return P + (1 - t)[:, None] * (j - x[:3])[None]
+
+
 # ---------------------------------------------------------------- trunk and head: a thin-plate warp from skin correspondences and the hip and shoulder joints
 mapped = json.load(open(WORK + '/mapped.json'))
 src, dst = [], []
 for k, o in mapped.items():
     if o['seg'] in ('trunk', 'head'): src.append(o['z']); dst.append(o['q'])
 for j, b in [('hip.L', 'upperleg01.L'), ('hip.R', 'upperleg01.R'), ('shoulder.L', 'upperarm01.L'), ('shoulder.R', 'upperarm01.R')]:
-    src.append(M.ZJ[j]); dst.append(M.mh(b))
+    src.append(M.ZJ[j]); dst.append(RIG[M.BI[b]].copy())  # the shoulder blade's glenoid and the pelvis's socket meet the explorer's pivots
 SRC, DST = np.array(src), np.array(dst)
 n = len(SRC)
 K = np.linalg.norm(SRC[:, None] - SRC[None], axis=2)
@@ -201,6 +216,7 @@ for i, (V, F) in dec.items():
     seg, rig = placement(i)
     side = i[-1] if i.endswith(('.L', '.R')) else None
     P = warp(V) if seg == 'warp' else seg_map(V, side, seg)
+    if seg == 'upperarm': P = head_on_centre(P, side)
     fit[i] = [P, F, rig]
 for i in fit:
     if fit[i][2] is None and not i.startswith('rib'): fit[i][2] = by_height(fit[i][0][:, 1].mean())

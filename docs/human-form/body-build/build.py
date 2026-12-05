@@ -104,8 +104,20 @@ for bn, lst in W.items():
             if vi < NB and old_target_of(bn) == 'head': whead[vi] += w
 # ---------------------------------------------------------------- the shoulder's weights, redrawn (see ASSETS.md)
 # MakeHuman's weights blend the girdle and the arm over a wide band, so a raised arm pulls the slope from the neck into one web.
-# The deltoid is attached to the arm: skin lateral of a plane a little inside the acromion follows the arm; skin medial of it
+# The deltoid is attached to the arm: skin lateral of a plane 4.5 cm inside the shoulder's centre follows the arm; skin medial of it
 # follows the girdle; a 4 cm band between goes to the shoulder helper (which turns with half the arm). Other bones keep their share.
+# The shoulder's one centre: MakeHuman puts the shoulder joint about 8 cm inside the outer shoulder; the humeral head's centre sits
+# about 6 cm under the deltoid's surface. HUMERAL_DEPTH is that depth, and the one place it is set: the header carries it, the
+# explorer moves each upperarm01 head (and the shoulder helper's) out to it for every body shape, the bones are fitted to it, and
+# the weights below are drawn about it. The rule: out to HUMERAL_DEPTH inside the outermost skin within 3 cm of the joint's height
+# and 4 cm of its depth, never inward.
+HUMERAL_DEPTH = 0.06
+def shoulder_centre(P, j, sx):
+    near = (np.abs(P[:, 1] - j[1]) < 0.03) & (np.abs(P[:, 2] - j[2]) < 0.04)
+    lat = max(0.0, float((P[near, 0] * sx).max())) if near.any() else 0.0
+    c = j.copy(); x1 = lat - HUMERAL_DEPTH
+    if x1 > c[0] * sx: c[0] = x1 * sx
+    return c
 SHW = os.environ.get('SHW', '1') == '1'
 if SHW:
     PV = V[:NB] * 0.1
@@ -116,6 +128,7 @@ if SHW:
     for sd in ('.L', '.R'):
         cl, sh, ua = BI['clavicle' + sd], BI['shoulder01' + sd], BI['upperarm01' + sd]
         G = (V * 0.1)[SJ[SB['upperarm01' + sd]['head']]].mean(0); E = (V * 0.1)[SJ[SB['upperarm01' + sd]['tail']]].mean(0)
+        G = shoulder_centre(PV, G, 1 if sd == '.L' else -1)  # about the one centre the arm turns about
         ax = (E - G) / np.linalg.norm(E - G)
         sv = (PV - G) @ ax                                  # along the arm from the shoulder joint's centre
         d = np.linalg.norm(PV - G, axis=1)
@@ -738,7 +751,7 @@ put('clothes_bridge', np.array([[v, a_, b_] for v, a_, b_, _, _ in CLB], np.uint
 header.update({
     'format': 'bell-human-body 2', 'units': 'metres, y up, the body faces +z; rest is MakeHuman\'s A-pose',
     'pos_lo': lo.tolist(), 'pos_hi': hi.tolist(), 'vectors': VN, 'bones': order, 'parents': parents, 'parts': PARTS,
-    'K': K, 'KC': KC, 'face_delta_scale': fdscale, 'faceless_scale': flscale, 'ft_off': FToff, 'ft_scale': FTs, 'ngood': NGOOD, 'nbody': NB, 'nbodytri': NBT, 'face_vectors': FVN, 'face_params': [p[0] for p in FPARAMS], 'ancestry': [n_ for n_, _ in ANC], 'ancestry_off': NPAIR, 'body_params': ['headdepth'], 'bt_off': BToff, 'bt_scale': BTs,
+    'humeral_depth': HUMERAL_DEPTH, 'K': K, 'KC': KC, 'face_delta_scale': fdscale, 'faceless_scale': flscale, 'ft_off': FToff, 'ft_scale': FTs, 'ngood': NGOOD, 'nbody': NB, 'nbodytri': NBT, 'face_vectors': FVN, 'face_params': [p[0] for p in FPARAMS], 'ancestry': [n_ for n_, _ in ANC], 'ancestry_off': NPAIR, 'body_params': ['headdepth'], 'bt_off': BToff, 'bt_scale': BTs,
     'clothes': {'garments': [{'name': g_[0], 'v': [cl_off[i_][0], cl_off[i_ + 1][0]], 't': [cl_off[i_][1], cl_off[i_ + 1][1]]} for i_, g_ in enumerate(GARMENTS)], 'height_scale': clhs, 'ts_scale': 1 / 255, 'over': CL_OVER, 'rule': 'heights are in metres (clothes_height times height_scale); over is the metres a later garment lies out from an earlier one where both cover a skin point. At rest a cloth point c is its skin point p plus the normal n times its height; a bridge point (i, a, b, t, s; t and s are clothes_bridge_ts times ts_scale) moves to c(i) + s (c(a) + t (c(b) - c(a)) - c(i)), its own level (y) kept; the leggings have no bridges: the page wraps their pelvis in each pose; the page then smooths the cloth (never below its height). Posed, a bridge point is s of the way from its own skinned place to the line between a and b each skinned by its own weights (t along it), plus its rest offset from that line turned by its own skinning; a point over an earlier garment spans as the point beneath it'},
     'strokes': STROKES, 'units_face': UNITS,
     'skull_centre': 'head joint + 0.45 (head tail - head joint) + (0, 0, -0.01)', 'source': {

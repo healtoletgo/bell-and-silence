@@ -75,7 +75,7 @@ world = worldOf(joint, offset) = WP[joint] + qrot(WQ[joint], offset)
 
 In the rest pose this is `REST[joint] + offset`. On the graphics card it is the skin's own skinning, with one joint at weight 1 and rest position `REST[joint] + offset`.
 
-`REST` is the explorer's, which differs from `body.bin`'s in one place: `refitShoulders` moves each `upperarm01` head out to 4.5 cm inside the shoulder's skin. The build applies the same rule (`bones-build/rig.py`). `poses.py` checks that its `worldOf` matches the page's `tipOf` to 1e-6 m.
+`REST` is the explorer's, which differs from `body.bin`'s in one place: `refitShoulders` moves each `upperarm01` head (and the shoulder helper's, which turns about it) out to `humeral_depth` inside the shoulder's skin. That depth (6 cm, where a humeral head's centre lies under the deltoid) is set in one place, `body-build/build.py`, and carried in `body.bin`'s header; the page, the bones build (`bones-build/rig.py`) and the skin's shoulder weights all read it, so the arm, the helper, the weights and the bones turn about one centre. `poses.py` checks that its `worldOf` matches the page's `tipOf` to 1e-6 m.
 
 ### Other blocks
 
@@ -154,18 +154,19 @@ How the table was decided:
    - Every bone keeps at least 80 triangles.
    - In total, 504,848 triangles become 57,856.
 3. **Fit the limbs by segment**, as the acupoints are fitted:
-   - The fraction along the segment runs from Z-Anatomy's joint centres to the joints of `body.bin`.
+   - The fraction along the segment runs from Z-Anatomy's joint centres to the joints of `body.bin` (the upper arm's from the explorer's shoulder pivot).
+   - The humerus's head is then sheared onto that pivot exactly (a sphere fitted to its top 3.5 cm; the shear fades to nothing at the elbow), so the arm turns about its own head.
    - The offset across the segment is carried in the segment's anatomical frame. The forearm's twist is blended from elbow to wrist.
    - The offset is scaled once per segment, by the ratio of our skin's cross-section radii to Z-Anatomy's.
 4. **Fit the trunk, head and girdles by one thin-plate spline**, from 390 correspondences:
    - 386 are Acu361's trunk and head acupoints, in their positions and in ours, with the face registered to the face;
-   - 4 are Z-Anatomy's hip and shoulder joint centres, matched to the rig's.
+   - 4 are Z-Anatomy's hip and shoulder joint centres, matched to the explorer's pivots (`rig.py`), not `body.bin`'s joints.
 
    This is what makes the pelvis meet the femur and the shoulder blade meet the humerus.
 5. **Assign joints**, as in the table above.
 6. **Clearance at rest.**
    - The distance to the outer skin is measured, and it counts as outside only where the body's winding number agrees.
-   - Vertices outside the skin, or less than 1.5 mm under it, are moved to 1.5 mm under the nearest skin point. This moved 1,848 of 29,159 vertices, in 99 bones.
+   - Vertices outside the skin, or less than 1.5 mm under it, are moved to 1.5 mm under the nearest skin point. This moved 1,815 of 29,159 vertices, in 98 bones.
    - Afterwards, every vertex is at least 0.9 mm inside.
 7. **Store.** Each vertex is stored as its offset from its joint's rest head (the explorer's `REST`), quantised to uint16 over the offsets' box. The error is 0.005 mm at most.
 
@@ -174,7 +175,7 @@ How the table was decided:
 | Bone | Furthest outside | Where |
 |---|---:|---|
 | fibula.L / .R | 14.4 / 14.2 mm | the lateral malleolus (outer ankle bump) |
-| humerus.R / .L | 9.9 mm | the epicondyles at the elbow |
+| humerus.R / .L | 11.4 / 11.3 mm | the epicondyles at the elbow |
 | calcaneus.L | 8.7 mm | the back of the heel |
 
 At these places real bone lies just under thin skin, and our body is slimmer than Z-Anatomy's.
@@ -214,41 +215,41 @@ Outside is measured as in step 6, against the outer skin (`poses.py` finds it fr
 
 The results, as the furthest outside in mm (vertices outside, of 29,159):
 
-| Case | Worst | Next | Before |
-|---|---|---|---|
-| Rest pose | scapula 5.3 (54) |  | rib7 32.0 (1,593) |
-| Standing | humerus 2.4 (23) | metacarpal2 0.6 | rib7 32.1 (1,620) |
-| Mouth open | humerus 2.4 (23) | metacarpal2 0.6 | rib7 32.1 (1,622) |
-| Fist | metacarpal2 4.8 (38) | humerus 2.4 | rib7 32.1 (1,621) |
-| Seated | humerus 4.5 (84) | fibula 3.2 | rib7 29.7 (1,649) |
-| Warrior-like | femur 7.8 (130) | fibula 3.4 | rib7 31.1 (1,645) |
-| Triangle-like | femur 8.8 (190) | scapula 7.9, rib7 4.9 | rib7 39.7 (1,725) |
-| Downward-dog-like | clavicle 12.2 (196) | scapula 7.2 | rib7 30.7 (1,568) |
-| Reaching up | clavicle 12.5 (120) | scapula 3.3 | rib7 30.9 (1,489) |
-| Supine | scapula 22.0 (323) | clavicle 1.3 | rib7 32.1 (2,013) |
-| Full lotus (Very flexible) | hipbone 12.7 (192) | humerus 6.4 | rib7 30.9 (1,831) |
-| Height shortest | femur 4.8 (510) | tibia 4.8 | rib7 31.4 (2,061) |
-| Height tallest | humerus 10.2 (342) | skull 7.3, toe3-distal 1.1 | rib7 36.6 (1,652) |
-| Limbs shorter | tibia 0.8 (33) | metacarpal2 0.7 | rib7 32.0 (1,579) |
-| Limbs longer | humerus 8.8 (164) | fibula 1.3 | rib7 31.9 (1,738) |
-| Body fat less | femur 5.3 (144) | humerus 3.6 | rib7 34.9 (1,909) |
-| Body fat more | metacarpal2 0.4 (7) |  | rib7 27.6 (1,342) |
-| Musculature less | humerus 3.2 (46) | metacarpal2 0.6 | rib7 29.9 (1,503) |
-| Musculature more | rib7 10.6 (440) | patella 7.3 | rib7 46.7 (1,865) |
-| Shoulders narrow | humerus 1.7 (20) | metacarpal2 0.6 | rib7 32.4 (1,629) |
-| Shoulders broad | humerus 3.8 (46) | clavicle 2.6 | rib7 31.9 (1,556) |
-| Female end | sternum 13.1 (1,561) | radius 10.7, metatarsal1 10.1 | sternum 36.6 (2,814) |
-| Male end | T3 11.4 (282) | femur 8.4, T4 8.1 | rib7 45.1 (1,831) |
-| Age 80 | mandible 14.7 (558) | fibula 7.3, tibia 5.3 | rib7 33.2 (1,928) |
+| Case | Worst | Next | Round 34 (the pivot 3.4 cm off the head) | Before the size rule |
+|---|---|---|---|---|
+| Rest pose | scapula 4.1 (52) |  | scapula 5.3 (54) | rib7 32.0 (1,593) |
+| Standing | humerus 5.9 (75) | metacarpal2 0.6 | humerus 2.4 (23) | rib7 32.1 (1,620) |
+| Mouth open | humerus 5.9 (75) | metacarpal2 0.6 | humerus 2.4 (23) | rib7 32.1 (1,622) |
+| Fist | humerus 5.9 (89) | metacarpal2 4.8 | metacarpal2 4.8 (38) | rib7 32.1 (1,621) |
+| Seated | humerus 6.2 (127) | fibula 3.2 | humerus 4.5 (84) | rib7 29.7 (1,649) |
+| Warrior-like | femur 7.8 (129) | fibula 3.4 | femur 7.8 (130) | rib7 31.1 (1,645) |
+| Triangle-like | femur 8.8 (141) | rib7 4.7, fibula 4.2 | femur 8.8 (190) | rib7 39.7 (1,725) |
+| Downward-dog-like | clavicle 7.1 (81) | scapula 2.8 | clavicle 12.2 (196) | rib7 30.7 (1,568) |
+| Reaching up | clavicle 7.1 (60) | scapula 2.7 | clavicle 12.5 (120) | rib7 30.9 (1,489) |
+| Supine | scapula 14.5 (313) | humerus 5.1 | scapula 22.0 (323) | rib7 32.1 (2,013) |
+| Full lotus (Very flexible) | hipbone 12.7 (257) | humerus 7.6 | hipbone 12.7 (192) | rib7 30.9 (1,831) |
+| Height shortest | humerus 5.3 (611) | femur 4.8 | femur 4.8 (510) | rib7 31.4 (2,061) |
+| Height tallest | humerus 9.9 (436) | skull 7.5, toe3-distal 1.1 | humerus 10.2 (342) | rib7 36.6 (1,652) |
+| Limbs shorter | humerus 4.5 (80) | tibia 0.9 | tibia 0.8 (33) | rib7 32.0 (1,579) |
+| Limbs longer | humerus 9.3 (192) | fibula 1.3 | humerus 8.8 (164) | rib7 31.9 (1,738) |
+| Body fat less | humerus 6.8 (236) | femur 5.4 | femur 5.3 (144) | rib7 34.9 (1,909) |
+| Body fat more | humerus 4.2 (37) | metacarpal2 0.4 | metacarpal2 0.4 (7) | rib7 27.6 (1,342) |
+| Musculature less | humerus 5.9 (112) | scapula 1.6 | humerus 3.2 (46) | rib7 29.9 (1,503) |
+| Musculature more | rib7 10.5 (496) | patella 7.3 | rib7 10.6 (440) | rib7 46.7 (1,865) |
+| Shoulders narrow | humerus 5.4 (66) | metacarpal2 0.6 | humerus 1.7 (20) | rib7 32.4 (1,629) |
+| Shoulders broad | humerus 6.8 (155) | scapula 3.9 | humerus 3.8 (46) | rib7 31.9 (1,556) |
+| Female end | sternum 13.1 (1,618) | radius 10.7, metatarsal1 10.1 | sternum 13.1 (1,561) | sternum 36.6 (2,814) |
+| Male end | T3 11.5 (390) | femur 8.5, T4 8.3 | T3 11.4 (282) | rib7 45.1 (1,831) |
+| Age 80 | mandible 14.7 (666) | fibula 7.3, humerus 7.2 | mandible 14.7 (558) | rib7 33.2 (1,928) |
 
 What the table shows:
 
-- **Standing, at the default body**: 23 points out, at most 2.4 mm (the humerus's epicondyles at the elbow, the index knuckle). In the bind pose the shoulder blade's edge comes 5 mm out, which the arm's hanging pose hides.
-- **Arms raised** (Reaching up, Downward-dog-like, Supine, Triangle-like): the collarbone and the shoulder blade come through by 0.7 to 2.2 cm. The girdle moves on the `clavicle` joint by a fixed rhythm, the humeral head sits 3.4 cm medial of the pivot the arm turns about, and the skin over the blade is weighted elsewhere (see the shoulder's gates, `girdle.mjs`).
+- **Standing, at the default body**: 75 points out, at most 5.9 mm: the humerus's greater tubercle, 2 cm lateral of the pivot, where the hanging arm's deltoid thins (the correctives, next, are to hold it). Before the one centre the humeral head sat 3.4 cm medial of the pivot, so the tubercle was buried (2.4 mm, at the elbow). In the bind pose the shoulder blade's edge comes 4 mm out, which the arm's hanging pose hides.
+- **Arms raised** (Reaching up, Downward-dog-like, Supine): the collarbone and the shoulder blade come through by 0.3 to 1.5 cm, down from 1.2 to 2.2 cm once the head and the pivot are one point. The girdle still moves on the `clavicle` joint by a fixed rhythm, and the skin over the blade is weighted elsewhere (see the shoulder's gates, `girdle.mjs`).
 - **Full lotus**: the hip bones come out at the sitting bones, where the seat sinks the skin by a centimetre or two (flesh is not simulated; see the page's "Where it breaks").
 - **The body sliders**: the joints carry height, limbs, sex and age, so those ends now stay within about 1 cm, though the female end's thinner arms and feet still leave 1,561 points just out (radius and first metatarsal 1 cm). The female end's sternum (13 mm) and the male end's upper thoracic spine (11 mm) are the worst: the sex blend reshapes the chest more than its joints. Fat and muscle change the skin, not the joints, so no joint rule follows them (Musculature more: rib 7 at 10.6 mm).
 - **Mouth open**: the mandible stays inside, and the drawn lower teeth keep their place against it: median 4.9 mm and at most 11.6 mm from the nearest mandible vertex, the same open as closed, since both move with `jaw`. The jaws themselves are toothless.
-- Fold and Kneel are unlabelled presets, which a link does not select, so those two cases measure Standing; they are left out.
+- Fold and Kneel are unlabelled presets, which a link does not select, so those two cases measure Standing; they are left out. This is a bug: `pose=fold` and `pose=kneel` fall back to Standing without saying so; a link should select every preset, or refuse in a sentence.
 
 ### The shoulder's gates
 
