@@ -24,7 +24,7 @@
   --accent:#cfc8e4; --accent-fg:#17161c; --warn:#e29a72; color-scheme:dark; }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);-webkit-text-size-adjust:100%}
-.wrap{max-width:1180px;margin:0 auto;padding:18px max(5vw,16px,env(safe-area-inset-right,0px)) 64px max(5vw,16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1280px;margin:0 auto;padding:12px max(5vw,16px,env(safe-area-inset-right,0px)) 64px max(5vw,16px,env(safe-area-inset-left,0px))}
 h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:.01em;margin:0}
 h1{font-size:clamp(28px,5vw,40px);line-height:1.1}
 h2{font-size:24px;margin:28px 0 8px}
@@ -32,7 +32,7 @@ h2{font-size:24px;margin:28px 0 8px}
 .small{font-size:13px}.muted{color:var(--muted)}
 .explorer{display:grid;gap:16px;grid-template-columns:1fr}
 @media (min-width:980px){.explorer{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);align-items:start}.explorer>div:first-child{position:sticky;top:8px}}
-.stage{position:relative;width:100%;aspect-ratio:4/5;max-height:82vh;border-radius:14px;overflow:hidden;background:var(--soft);outline:none}
+.stage{position:relative;width:100%;aspect-ratio:4/5;max-height:94vh;border-radius:14px;overflow:hidden;background:var(--soft);outline:none}
 .stage:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cvUi{touch-action:none;cursor:grab}
@@ -79,15 +79,32 @@ table{border-collapse:collapse;font-size:14px;width:100%}
 td,th{border-bottom:1px solid var(--line);padding:5px 8px 5px 0;text-align:left;vertical-align:top}
 .tablewrap{overflow-x:auto}
 code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.ov{position:absolute;display:flex;flex-direction:column;gap:6px;z-index:4;pointer-events:none}
+.ov .seg{pointer-events:auto}
+.ovtop{top:10px;right:10px;align-items:flex-end}
+.ovbot{left:10px;bottom:30px;align-items:flex-start}
+.seg.mini{gap:2px;background:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:999px;padding:2px;backdrop-filter:blur(4px)}
+.seg.mini button{min-height:28px;padding:3px 10px;font-size:13px;border:0}
+.stage .say{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:60%;margin:0;padding:4px 12px;border-radius:12px;font-size:13px;text-align:center;
+  background:color-mix(in srgb,var(--bg) 78%,transparent);color:var(--fg);opacity:0;transition:opacity .6s;pointer-events:none;z-index:4}
+.stage .say.show{opacity:1}
+.stage .say:empty{display:none}
+.hud{bottom:auto!important;top:10px;right:auto!important;flex-direction:column;align-items:flex-start;gap:4px}
+@media (max-width:640px){.stage .say{max-width:90%;top:auto;bottom:8px}.ovtop{top:auto;bottom:70px}}
+details.fold{padding:10px 12px}
+details.fold>summary.lab{list-style:none;cursor:pointer;margin:0}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"＋";font-size:16px;letter-spacing:0}
+details.fold[open]>summary::after{content:"−"}
+details.fold[open]>summary.lab{margin-bottom:7px}
+.sub i{font-style:italic;font-family:var(--serif);font-size:13px}
+.sliders.one{grid-template-columns:1fr!important}
+details.about{margin-top:24px}
+#hudCost{display:none}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.stage .say{transition:none}}
 </style>
 
 <main class="wrap">
-  <header>
-    <h1>Human Form Explorer</h1>
-    <p class="lede">One body, drawn in ink, that you can turn, pose, shape and mark: phases 1 and 2 of the human-form spec, the form and how it is drawn. A design study; nothing here is in the app.</p>
-  </header>
-
   <section class="explorer" aria-label="The explorer">
     <div>
       <div class="stage" id="stage" tabindex="0" aria-label="The figure. Drag to turn it, drag a handle to pose it, tap the body to place a field. Arrow keys turn and tilt; plus and minus zoom.">
@@ -97,43 +114,49 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
         <canvas id="cvUi" role="img" aria-label="A human figure in ink"></canvas>
         <div class="loading" id="loading">Loading the body…</div>
         <button type="button" class="sunbtn" id="sunBtn" aria-label="The sun. Drag it, or use the arrow keys to move it."></button>
+        <div class="ov ovtop" aria-label="Scene"><div class="seg mini" id="gTheme"></div><div class="seg mini" id="gScene"></div><div class="seg mini" id="gSun"></div></div>
+        <div class="ov ovbot" aria-label="View"><div class="seg mini" id="gAngle"></div><div class="seg mini" id="gZoom"></div></div>
+        <p class="say" id="say" aria-live="polite">Drag the figure to turn it. Drag a handle to pose. Drag the sun to light it. Tap the body to place a field. Pinch or scroll to zoom.</p>
         <div class="hud"><span id="hudView">front</span><span id="hudCost"></span></div>
       </div>
-      <p class="say" id="say" aria-live="polite">Drag the figure to turn it. Drag a handle to pose. Drag the sun to light it. Tap the body to place a field. Pinch or scroll to zoom.</p>
     </div>
 
     <div class="controls" id="controls">
-      <div class="group"><div class="lab">View</div><div class="seg" id="gAngle"></div>
-        <div class="sub">Zoom</div><div class="seg" id="gZoom"></div>
-        <div class="sub">Scene</div><div class="seg" id="gScene"></div>
-        <div class="sub">Sun <i>drag it on the stage</i></div><div class="seg" id="gSun"></div></div>
-      <div class="group"><div class="lab">Layers</div><div class="seg" id="gLayers"></div>
-        <div class="row small muted" id="layerNote"></div></div>
-      <div class="group"><div class="lab">Style</div><div class="seg" id="gStyle"></div></div>
-      <div class="group"><div class="lab">Colour</div><div class="seg" id="gColour"></div></div>
-      <div class="group"><div class="lab">Palette</div><div class="seg" id="gPalette"></div>
-        <div class="row"><div class="seg" id="gTheme"></div></div></div>
-      <div class="group"><div class="lab">Overlays</div><div class="seg" id="gOv"></div>
-        <div class="row small muted" id="ovNote"></div></div>
-      <div class="group" id="gMer" hidden><div class="lab">Meridians <i>select one, then a point</i></div><div class="merlist" id="merList"></div></div>
-      <div class="group" id="gChk" hidden><div class="lab">Chakras <i>select one, or tap its light</i></div><div class="seg" id="chkGroups"></div><div class="merlist" id="chkList"></div></div>
+      <div class="group"><div class="lab">Breath</div>
+        <div class="row"><label><input type="checkbox" id="cBreath" checked> Breath</label></div>
+        <div class="sliders one" id="gBreath"></div>
+        <div class="row breathtime" id="gBreathTiming"></div></div>
       <div class="group"><div class="lab">Pose <i>visual concept, not yoga instruction</i></div><div class="seg" id="gPose"></div>
-        <div class="sub">Fingers</div><div class="seg" id="gFingers"></div>
-        <div class="sub">Toes</div><div class="seg" id="gToes"></div>
-        <div class="sub">Eyes</div><div class="seg" id="gEyes"></div>
-        <div class="sub">Mouth</div><div class="seg" id="gMouth"></div>
+        <div class="sub">Flexibility <i>how far the joints go</i></div><div class="seg" id="gFlex"></div>
+        <div class="row small muted" id="flexNote"></div>
         <div class="row"><button class="btn" id="bMirror" type="button">Mirror</button><button class="btn" id="bReset" type="button">Reset pose</button>
           <label><input type="checkbox" id="cPin"> Pin feet to the floor</label><label><input type="checkbox" id="cHandles" checked> Handles</label></div></div>
-      <div class="group"><div class="lab">Flexibility <i>how far the joints go</i></div><div class="seg" id="gFlex"></div>
-        <div class="row small muted" id="flexNote"></div></div>
-      <div class="group"><div class="lab">Body <i id="bodyReadout"></i></div><div class="seg" id="gFace" style="margin-bottom:8px"></div><div class="sliders" id="gBody"></div>
-        <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button><label><input type="checkbox" id="cBreath" checked> Breath and sway</label></div>
-        <div class="sliders" id="gBreath"></div>
-        <div class="row breathtime" id="gBreathTiming"></div>
-        <div class="row small muted">The default sits between female and male (0.65 on MakeHuman's scale, where its blend reads most neutral), with middling fat and muscle; at every setting the nipples and genitals are smoothed, so the figure is a person and no one in particular. Face draws a quiet face whose marks appear only as the head grows large on screen; Faceless smooths it away (the eye and mouth rows and the face sliders then rest).</div></div>
+      <details class="group fold"><summary class="lab">Body <i id="bodyReadout"></i></summary><div class="sliders" id="gBody"></div>
+        <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button></div></details>
+      <details class="group fold"><summary class="lab">Hands, feet and face</summary>
+        <div class="sub">Fingers</div><div class="seg" id="gFingers"></div>
+        <div class="sub">Toes</div><div class="seg" id="gToes"></div>
+        <div class="sub">Face</div><div class="seg" id="gFace"></div>
+        <div class="sub">Eyes</div><div class="seg" id="gEyes"></div>
+        <div class="sub">Mouth</div><div class="seg" id="gMouth"></div>
+        <div class="sliders" id="gFaceSl" style="margin-top:10px"></div></details>
+      <details class="group fold"><summary class="lab">Look</summary>
+        <div class="sub">Style</div><div class="seg" id="gStyle"></div>
+        <div class="sub">Colour</div><div class="seg" id="gColour"></div>
+        <div class="sub">Palette</div><div class="seg" id="gPalette"></div>
+        <div class="sub">Layers</div><div class="seg" id="gLayers"></div>
+        <div class="row small muted" id="layerNote"></div></details>
+      <details class="group fold"><summary class="lab">Overlays</summary><div class="seg" id="gOv"></div>
+        <div class="row small muted" id="ovNote"></div>
+        <div id="gMer" hidden><div class="sub">Meridians <i>select one, then a point</i></div><div class="merlist" id="merList"></div></div>
+        <div id="gChk" hidden><div class="sub">Chakras <i>select one, or tap its light</i></div><div class="seg" id="chkGroups"></div><div class="merlist" id="chkList"></div></div></details>
     </div>
   </section>
 
+  <details class="about">
+    <summary>About</summary>
+    <p class="muted">One body, drawn in ink, that you can turn, pose, shape and mark: phases 1 and 2 of the human-form spec, the form and how it is drawn. A design study; nothing here is in the app.</p>
+    <p class="muted">The default sits between female and male (0.65 on MakeHuman's scale, where its blend reads most neutral), with middling fat and muscle; at every setting the nipples and genitals are smoothed, so the figure is a person and no one in particular. Face draws a quiet face whose marks appear only as the head grows large on screen; Faceless smooths it away (the eye and mouth rows and the face sliders then rest).</div></p>
   <div class="breaks">
     <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated (the shoulder has a helper and correctives, below): deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen: nothing far off; from about 100 px (Head zoom) the sockets' shade and thin lines at the lids and the lips' seam; only close up (from about 450 px) a soft dark iris and the brows' tone. Every mark is darker than the skin under it, in the skin's own hue, in every style and theme; the nose has no marks (its form carries it), the eyes show no white, and a closed mouth is one soft line (the mouth's inside fills the lips' seam in the lips' own light). In Faceless the lid and lip pockets lie closed and flat across their openings (body.bin's faceless closing, added only as the face goes, so the faces are unchanged); a soft fold of the form remains around the mouth. Open and Tongue out move the whole mouth by MakeHuman's own units (jaw, both lips, the corners and the cheeks' levators); the inside is drawn as dark tone, the teeth and tongue as shadowed shapes, not modelled gums or a throat. Seen exactly side-on, the closed lips still show a small notch of ground between them. Seen from well above, a faint light tick can show at the chin's edge. The bones are a real skeleton fitted to this body, but rigid (but for the breath, which moves the ribs, breastbone, collarbones and chest vertebrae with the skin over them): each moves with one joint and takes its size (a limb bone stretches along its joint; the trunk's, girdle's and head's move together by one smooth field of the body's change), and the radius and the kneecap turn on their joints by rule (the radius about its own axis as the forearm twists, the kneecap with the bend of the knee), so a bending spine or ribcage shows its segments stepping, fat and muscle never change how deep they sit, and where the skin is thin (the shin, the knuckles, the skull) a bone can come close to it or, in a strong pose, just through it; the skin is always drawn over them. Bones are a layer: alone, they are inked in the style; under the skin they show only as far as the style lets the skin be seen through (most in Contour and Transparent).  The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the selected flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the lower knee rests about 10 cm off the floor (its centre 16 cm up) and the upper one higher, as it crosses over the first foot; the soles face up and back (about 20° above level), not straight up. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
   </div>
@@ -424,6 +447,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>The integration.</b> The same figure in the meditation landscape, the score and the journal.</li>
     </ol>
     <p class="small muted">Body and face data: MakeHuman (makehumancommunity/makehuman, commit a8bc2d5), CC0 1.0: the base mesh, skeleton, weights, targets, the face pose units and the face proportion targets. See ASSETS.md.</p>
+  </details>
   </details>
 </main>
 
@@ -2002,7 +2026,7 @@ const OV_NOTE = { path: 'Path: illustrative, not a traditional map.', landmarks:
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { style: 'ink', palette: 'board', colour: 'none', theme: 'auto', scene: 'plain', layers: { clothes: true, skin: true, bones: false }, sun: { u: 0.25, v: 0.31, ahead: false }, sunSet: false, ov: { path: false, landmarks: false, field: true, meridians: false, chakras: false }, chakras: { major: false, minor: false }, handles: true, pin: false, poseName: 'standing', fallback: false, breath: !motionMQ.matches, breathTiming: [4, 0, 5.5, 0.5],
+const state = { style: 'ink', palette: 'board', colour: 'none', theme: 'auto', scene: 'plain', layers: { clothes: true, skin: true, bones: false }, sun: { u: 0.25, v: 0.31, ahead: false }, sunSet: false, ov: { path: false, landmarks: false, field: true, meridians: false, chakras: false }, chakras: { major: false, minor: false }, handles: true, pin: false, poseName: 'standing', fallback: false, breath: !motionMQ.matches, breathTiming: [3, 0.5, 3.5, 0.5],
   flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: '1', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
@@ -4390,7 +4414,8 @@ function placeWords(n) {
   return side + b;
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-function say(t) { document.getElementById('say').textContent = t; }
+let sayT = 0;
+function say(t) { const el = document.getElementById('say'); el.textContent = t; el.classList.add('show'); clearTimeout(sayT); sayT = setTimeout(() => el.classList.remove('show'), 4000); } // (a short line on the stage that fades)
 stage.addEventListener('keydown', (e) => {
   if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(view.W / 2, view.H / 2, clamp(view.zoom * 1.25, 1, 14), false); return; }
   if (e.key === '-') { e.preventDefault(); zoomAt(view.W / 2, view.H / 2, clamp(view.zoom / 1.25, 1, 14), false); return; }
@@ -4419,8 +4444,8 @@ function initControls() {
   marks.push(seg('gStyle', Object.entries(STYLES).map(([k, s]) => [k, s.name]), (k) => state.style === k, (k) => { state.style = k; wake(); }));
   marks.push(seg('gColour', Object.entries(COLOURS).map(([k, m]) => [k, m.name]), (k) => state.colour === k, (k) => { state.colour = k; buildChkList(); buildMerList(); wake(); }));
   marks.push(seg('gPalette', Object.entries(PALETTES).map(([k, m]) => [k, m.name]), (k) => state.palette === k, (k) => { state.palette = k; buildChkList(); buildMerList(); wake(); }));
-  marks.push(seg('gTheme', [['auto', 'Auto'], ['day', 'Day'], ['night', 'Night']], (k) => state.theme === k, (k) => setTheme(k)));
-  marks.push(seg('gScene', [['plain', 'Plain'], ['hills', 'Hills']], (k) => state.scene === k, (k) => { state.scene = k; sunFromScene(); wake(); }));
+  marks.push(seg('gTheme', [['auto', '◐ Auto'], ['day', '☀ Day'], ['night', '☾ Night']], (k) => state.theme === k, (k) => setTheme(k)));
+  marks.push(seg('gScene', [['plain', '— Plain'], ['hills', '⌒ Hills']], (k) => state.scene === k, (k) => { state.scene = k; sunFromScene(); wake(); }));
   markSun = seg('gSun', [['ahead', 'Ahead'], ['behind', 'Behind you']], (k) => state.sun.ahead === (k === 'ahead'), (k) => setSun({ ahead: k === 'ahead' })); marks.push(markSun);
   { const b = document.getElementById('sunBtn'), st = document.getElementById('stage'); let down = false;
     const at = (e) => { const r = st.getBoundingClientRect(); setSun({ u: clamp((e.clientX - r.left) / r.width, 0.02, 0.98), v: clamp((e.clientY - r.top) / r.height, 0.04, 0.78) }, true); };
@@ -4517,8 +4542,8 @@ function setTheme(k) {
 }
 const SL = {};
 function buildSliders() {
-  for (const id of ['gBody', 'gBreath']) document.getElementById(id).innerHTML = '';
-  for (const p of PARAMS) { const box = document.getElementById(p.box || 'gBody');
+  for (const id of ['gBody', 'gBreath', 'gFaceSl']) document.getElementById(id).innerHTML = '';
+  for (const p of PARAMS) { const box = document.getElementById(p.box || (p.face ? 'gFaceSl' : 'gBody'));
     const w = document.createElement('label'); w.className = 'sl'; if (p.title) w.title = p.title;
     w.innerHTML = `<span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${p.step}"><span class="ends"><span>${p.ends[0]}</span><span>${p.ends[1]}</span></span>`;
     const inp = w.querySelector('input'), out = w.querySelector('output');
