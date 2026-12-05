@@ -31,12 +31,16 @@ G = read_glb(ACU + '/data/body/bone.glb')
 ORD = {'first': 1, 'second': 2, 'third': 3, 'fourth': 4, 'fifth': 5}
 NUM = {w: i + 1 for i, w in enumerate('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split())}
 SKULL = re.compile(r'^(Frontal bone|Occipital bone|Sphenoid bone|Ethmoid bone|Vomer|(Parietal|Temporal|Nasal|Lacrimal|Maxilla|Zygomatic|Palatine) bone|Maxilla|Lacrimal bone|Nasal bone|Zygomatic bone|Palatine bone)(\.[lr])?$')
-DROP = re.compile(r'tooth|incisor|canine|premolar|molar|Incus|Malleus|Stapes|Sinus|cells of ethmoid|concha', re.I)
+DROP = re.compile(r'Incus|Malleus|Stapes|Sinus|cells of ethmoid|concha', re.I)
+TOOTH = re.compile(r'^(Upper|Lower) .*(incisor|canine|premolar|molar)', re.I)
+TEETH_TRIS = int(os.environ.get('TEETH_TRIS', 3000))  # the teeth's own budget, apart from the bones' (so the bones decimate as before)
 
 
 def bone_id(name):
     """Z-Anatomy name -> (our id, side or None); None to drop"""
     if DROP.search(name): return None
+    t = TOOTH.match(name)
+    if t: return 'teeth-' + t.group(1).lower()   # the upper teeth join the skull, the lower the mandible (after the fit)
     m = re.match(r'^(.*?)(\.([lr]))?$', name); base, side = m.group(1), (m.group(3) or '').upper()
     sfx = '.' + side if side else ''
     if SKULL.match(name) or base in ('Maxilla', 'Lacrimal bone', 'Nasal bone', 'Zygomatic bone', 'Palatine bone', 'Parietal bone', 'Temporal bone'): return 'skull'
@@ -72,7 +76,7 @@ def placement(i):
     s = i[-1] if i.endswith(('.L', '.R')) else None; b = i[:-2] if s else i; S = '.' + s if s else ''
     if b == 'humerus': return 'upperarm', 'upperarm01' + S
     if b == 'ulna': return 'forearm', 'lowerarm01' + S
-    if b == 'radius': return 'forearm', 'lowerarm02' + S
+    if b == 'radius': return 'forearm', 'lowerarm01' + S   # with the ulna; the page turns it about its own axis by the forearm's twist
     if b in ('scaphoid', 'lunate', 'triquetrum', 'pisiform', 'trapezium', 'trapezoid', 'capitate', 'hamate'): return 'hand', 'wrist' + S
     m = re.match(r'metacarpal(\d)', b)
     if m:
@@ -92,7 +96,8 @@ def placement(i):
         return f't{t}_{k}', f'toe{t}-{k + 1}' + S
     if b in ('clavicle', 'scapula'): return 'warp', 'clavicle' + S
     if b in ('hipbone', 'sacrum', 'coccyx'): return 'warp', 'root'
-    if b == 'skull': return 'warp', 'head'
+    if b in ('skull', 'teeth-upper'): return 'warp', 'head'
+    if b == 'teeth-lower': return 'warp', 'jaw'
     if b == 'mandible': return 'warp', 'jaw'
     if b == 'sternum': return 'warp', 'spine01'
     return 'warp', None  # vertebrae, ribs, hyoid: by height, below
@@ -119,11 +124,12 @@ A = {i: area(*vf) for i, vf in bones.items()}
 w = {i: a ** 0.75 for i, a in A.items()}
 for i in w:
     if i in ('skull', 'mandible') or i.startswith('hipbone'): w[i] *= 1.6  # keep the skull and pelvis readable
-W = sum(w.values())
+TEETH = ('teeth-upper', 'teeth-lower')
+W = sum(v for i, v in w.items() if i not in TEETH); WT = sum(w[i] for i in TEETH)
 dec = {}
 for i in sorted(bones):
     V, F = bones[i]
-    target = int(max(80, min(len(F), BUDGET * w[i] / W)))
+    target = int(max(80, min(len(F), (TEETH_TRIS * w[i] / WT) if i in TEETH else (BUDGET * w[i] / W))))
     if target < len(F):
         V2, F2 = fast_simplification.simplify(V.astype(np.float32), F.astype(np.int32), target_reduction=1 - target / len(F), agg=5)
         V2, F2 = V2.astype(np.float64), F2.astype(np.int64)
@@ -271,12 +277,67 @@ def _refit_head():
     show = lambda r: '; '.join(f"{nm} {t * 1000:.1f}/{d * 1000:.1f}" if t is not None and t < 0.04 else f"{nm} -" for nm, sx, d, p, n, t in r if sx > 0)
     print('soft-tissue depth along the skin normal, before the head refit (mm, measured/target): ' + show(rep))
     fit['skull'][0] = S_ + field(S_); fit['mandible'][0] = Mn + field(Mn)
+    for t_ in TEETH: fit[t_][0] = fit[t_][0] + field(fit[t_][0])   # the teeth move with their jaws
     after = trimesh.Trimesh(np.vstack([fit['skull'][0], fit['mandible'][0]]), np.vstack([F_, Fm + len(S_)]), process=False)
     print('soft-tissue depth after (- : no bone within 4 cm; asked only within 12 mm of the target): ' + show(measure(after)))
     for b_ in ('hyoid',):
         if b_ in fit: pass  # the hyoid sits in the neck, below the field's reach: left as fitted
     return src, dsp
 _refit_head()
+
+
+def _occlude():
+    """The jaws closed, teeth meeting: the fitted face is shorter than Z-Anatomy's (MakeHuman's head), so its teeth overlap by
+    several millimetres. Each set moves along its jaw's vertical, half the overlap each (the upper up, the lower down, their roots
+    deeper in the bone), until in every 1 mm column seen from below the lower crowns are 0.3 mm under the upper ones."""
+    U, L = fit['teeth-upper'][0], fit['teeth-lower'][0]
+    key = lambda P: np.floor(P[:, [0, 2]] / 0.001).astype(np.int64)
+    lo_top = {}; up_bot = {}
+    for k, y in zip(map(tuple, key(L)), L[:, 1]): lo_top[k] = max(lo_top.get(k, -9), y)
+    for k, y in zip(map(tuple, key(U)), U[:, 1]): up_bot[k] = min(up_bot.get(k, 9), y)
+    need = max([lo_top[k] - up_bot[k] for k in lo_top if k in up_bot] + [-1]) + 0.0003
+    if need > 0: fit['teeth-upper'][0] = U + [0, need / 2, 0]; fit['teeth-lower'][0] = L - [0, need / 2, 0]
+    print(f'teeth: the sets overlapped by {need * 1000:.1f} mm; each moved {need * 500:.1f} mm into its jaw')
+_occlude()
+
+
+def _cartilage():
+    """Costal cartilage (Z-Anatomy's bone layer has none, so the sternum floated): a tube from each of ribs 1 to 7's front end to the
+    sternum's edge at its notch, and from ribs 8 to 10 up to the cartilage above (the costal arch). Each is a smooth curve leaving
+    the rib along its own line and meeting the sternum square to its edge, as thick as the rib's end; it is part of its rib's mesh
+    (rigid with it), not a bone of its own."""
+    st = fit['sternum'][0]; top, bot = st[:, 1].max(), st[:, 1].min(); L = top - bot
+    NOTCH = {1: 0.06, 2: 0.22, 3: 0.40, 4: 0.55, 5: 0.67, 6: 0.77, 7: 0.84}    # each notch's height down the sternum, of its length (manubrium, body, xiphoid)
+    SEG, SIDES = 12, 8
+    made = {}
+    for side, sx in (('L', 1), ('R', -1)):
+        for n in range(1, 11):
+            rid = f'rib{n}.{side}'; P, F = fit[rid][0], fit[rid][1]
+            vc = fit[f'T{n}'][0].mean(0); far = P[np.argmax(np.linalg.norm(P - vc, axis=1))]
+            d = np.linalg.norm(P - far, axis=1); tip = P[d < 0.008].mean(0); back = P[(d > 0.015) & (d < 0.025)].mean(0)
+            t0 = (tip - back) / np.linalg.norm(tip - back)
+            u = P[d < 0.008] - tip; r = float(np.clip(np.sqrt((np.linalg.norm(u - np.outer(u @ t0, t0), axis=1) ** 2).mean()), 0.003, 0.006))
+            if n <= 7:
+                y = top - NOTCH[n] * L; band = st[np.abs(st[:, 1] - y) < 0.004]; end = band[np.argmax(sx * band[:, 0])] - [sx * r * 0.5, 0, 0]; t1 = np.array([-sx, 0.0, 0.0])
+            else:
+                C = made[(side, n - 1)]; k = int(np.argmin(np.linalg.norm(C - tip, axis=1) + 0.5 * np.abs(C[:, 1] - tip[1]))); end = C[k]; t1 = nrm(C[k] - tip + [0, 0.01, 0])
+            D = np.linalg.norm(end - tip); s_ = np.linspace(0, 1, SEG + 1)[:, None]
+            h = (2 * s_**3 - 3 * s_**2 + 1) * tip + (s_**3 - 2 * s_**2 + s_) * D * t0 + (-2 * s_**3 + 3 * s_**2) * end + (s_**3 - s_**2) * D * t1
+            made[(side, n)] = h
+            T = np.gradient(h, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+            ring = []
+            for i in range(SEG + 1):
+                a_ = perp(np.array([0.0, 1.0, 0.0]) if abs(T[i, 1]) < 0.9 else np.array([1.0, 0, 0]), T[i]); b_ = np.cross(T[i], a_)
+                rr = r * (1 - 0.3 * s_[i, 0]) if n > 7 else r
+                ring.append([h[i] + rr * (np.cos(2 * np.pi * k_ / SIDES) * a_ + np.sin(2 * np.pi * k_ / SIDES) * b_) for k_ in range(SIDES)])
+            V = np.array(ring).reshape(-1, 3); Fc = []
+            for i in range(SEG):
+                for k_ in range(SIDES):
+                    a0, a1, b0, b1 = i * SIDES + k_, i * SIDES + (k_ + 1) % SIDES, (i + 1) * SIDES + k_, (i + 1) * SIDES + (k_ + 1) % SIDES
+                    Fc += [[a0, a1, b1], [a0, b1, b0]] if sx > 0 else [[a0, b1, a1], [a0, b0, b1]]
+            fit[rid][1] = np.vstack([F, np.array(Fc) + len(P)]); fit[rid][0] = np.vstack([P, V])
+    print('costal cartilage: ribs 1-7 to the sternum, 8-10 to the cartilage above;', 2 * 10 * SEG * SIDES * 2, 'triangles')
+_cartilage()
 
 # ---------------------------------------------------------------- clearance: signed distance to our outer skin (negative inside)
 SK = np.nonzero(M.OUTER)[0]
@@ -324,6 +385,9 @@ for i in sorted(fit):
     if bad.any():
         P[bad] = q[bad] - nn[bad] * DEPTH
     fit[i][0] = P
+for t_, b_ in (('teeth-upper', 'skull'), ('teeth-lower', 'mandible')):   # each jaw carries its teeth, as one rigid piece
+    P_, F_ = fit.pop(t_)[:2]; report = [r for r in report if r[1] != t_]
+    fit[b_][1] = np.vstack([fit[b_][1], F_ + len(fit[b_][0])]); fit[b_][0] = np.vstack([fit[b_][0], P_])
 report.sort(reverse=True)
 print('clearance before the pull-in (signed mm, + is outside the skin): worst five')
 for d, i, nb, nv in report[:5]: print(f'  {i}: {d * 1000:+.1f} mm; {nb} of {nv} vertices within 1.5 mm or out')
