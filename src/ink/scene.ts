@@ -36,7 +36,7 @@ export interface ThingSpec {
   /** its material: its colour and how it is drawn (plain ink when left out); a grown part may carry only a colour */
   material?: OrFrame<Material>;
   /** its drops, in its own frame */
-  drops?: OrFrame<Drop[]>;
+  drops?: OrFrame<readonly Drop[]>;
   /** a light: its radius (in its own frame), its strength, and −1 for shade */
   light?: OrFrame<{ radius: number; strength: number; sign?: number }>;
   /** for places { tri, weights }: three of its drops to a triangle */
@@ -55,6 +55,8 @@ export interface Inputs {
 export interface Scene {
   add(spec: ThingSpec): Thing;
   remove(thing: Thing): void;
+  /** Release this scene's observers and listeners. The canvas and its last picture remain with the caller. */
+  destroy(): void;
   set(inputs: Inputs): void;
   /** set a page element at a place on a thing; a button is the thing's press and its text the thing's name */
   sit(element: HTMLElement, thing: Thing, place: Place): void;
@@ -73,13 +75,15 @@ interface Live {
   spec: ThingSpec;
   handle: Thing;
   order: number;
-  local: Drop[];
+  local: readonly Drop[];
   xf: Xf;
   depth: number;
   /** its material this frame */
   mat: Material;
   page: Drop[];
   root: Live;
+  whole: Live | undefined;
+  width: number;
   size: number;
   /** its interaction states now, eased, and what they ease toward */
   now: States;
@@ -93,6 +97,7 @@ interface Sat {
   perPx: number;
   named: boolean;
   shown: number;
+  detach: () => void;
 }
 
 const all = new Set<{ step: (dt: number) => boolean; visible: boolean }>();
@@ -141,8 +146,11 @@ export function scene(
   const inputs: Required<Inputs> = { palette: palettes.gilded, night: false, still: false, text: 1 };
   const things: Live[] = [];
   const sat: Sat[] = [];
+  const handles = new Map<Thing, Live>();
+  const events = new AbortController();
   let order = 0;
   let zoomTo: { th: Live | null; k: number } = { th: null, k: 0 };
+  let drawnZoom = NO_ZOOM;
   let fixed: { w: number; h: number; dpr: number } | null = null;
   let dirty = true;
   let counts = { drops: 0, fields: 0, lights: 0 };
@@ -174,7 +182,7 @@ export function scene(
   const zoomOf = (f: Frame): Zoom => {
     const z = zoomTo.th;
     if (!z || zoomTo.k <= 0) return NO_ZOOM;
-    const Z = Math.max(1, (Math.min(f.w, f.h) * 0.6) / Math.max(1, z.size));
+    const Z = Math.max(1, (Math.min(f.w, f.h) * 0.6) / Math.max(1, z.width));
     return {
       target: [z.xf.x, z.xf.y],
       depth: z.depth,
@@ -187,15 +195,14 @@ export function scene(
     typeof v === 'function' ? (v as (f: Frame) => T)(f) : v;
 
   /** Lay out every thing this frame: its drops, its frame on its whole, its depth, and its drops on the page. */
-  function layout(f: Frame): { items: Item[]; zm: Zoom } {
+  function layout(f: Frame): Item[] {
     for (const th of things) {
       const s = th.spec;
       th.local = value(s.drops, f) ?? [];
       th.mat = value(s.material, f) ?? {};
       const at = value(s.at, f);
       const depth = value(s.depth, f);
-      const w0 = s.whole;
-      const whole = w0 ? things.find((x) => x.spec === w0.spec) : undefined;
+      const whole = th.whole;
       // its lift: a depth offset, drawn at rest a little larger (the lift's own cue)
       const { lift } = effectOf(th.now);
       if (whole) {
@@ -208,8 +215,13 @@ export function scene(
         th.depth = (depth ?? 0) + lift;
         th.root = th;
       }
+      if (th === zoomTo.th) {
+        const [x0, y0, x1, y1] = boxOf(th.local);
+        th.width = Math.max(x1 - x0, y1 - y0) * th.xf.s;
+      }
     }
     const zm = zoomOf(f);
+    drawnZoom = zm;
     for (const th of things) {
       const k = scaleAt(zm, th.depth);
       const m2 = (th.xf.s * k) ** 2;
@@ -223,10 +235,10 @@ export function scene(
     // fields: each thing's root gathers the parts grown from it
     const fields = new Map<Live, Field>();
     const items: Item[] = [];
+    const pal = coloursOf(f.palette, f.night);
     for (const th of things) {
       if (!th.page.length) continue;
       const mat = th.mat;
-      const pal = coloursOf(f.palette, f.night);
       const surface = surfaceOf(mat, pal);
       const mixed = (mat.colour === undefined) !== (th.root.mat.colour === undefined);
       if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
@@ -302,7 +314,7 @@ export function scene(
       fields: fields.size,
       lights: items.length - fields.size,
     };
-    return { items, zm };
+    return items;
   }
 
   function placeAll(f: Frame, dt: number): boolean {
@@ -310,7 +322,7 @@ export function scene(
     for (const s of sat) {
       const th = s.th;
       const p = th.local.length ? measure(th.local, s.place, th.spec.tris) : [0, 0];
-      const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+      const q = project(drawnZoom, inFrame(th.xf, [p[0], p[1]]), th.depth);
       // one rule for every element on ink: it fits its thing down to the floor, and below it fades out
       const fit = fitName({ perPx: s.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s.named });
       s.named = fit.named;
@@ -346,7 +358,7 @@ export function scene(
     const f = frameOf(t);
     if (!f.w || !f.h) return false;
     const busy = ease(dt);
-    const { items } = layout(f);
+    const items = layout(f);
     const dpr = fixed?.dpr ?? pageDpr();
     R.draw(items, f.w, f.h, dpr, coloursOf(f.palette, f.night), f.night);
     return placeAll(f, dt) || busy;
@@ -357,7 +369,8 @@ export function scene(
     step(dt: number): boolean {
       if (!(live || dirty)) return false;
       dirty = false;
-      return render(clock(), dt) || live;
+      if (render(clock(), dt)) dirty = true;
+      return dirty || live;
     },
   };
   all.add(me);
@@ -382,6 +395,7 @@ export function scene(
       .map((th) => ({ item: th, depth: th.depth, order: th.order, under: (x, y) => onInk(th.page, x, y) }));
   const buttonOf = (th: Live): HTMLElement | undefined => sat.find((x) => x.th === th && x.button)?.el;
   function listen(c: HTMLCanvasElement): void {
+    const options = { signal: events.signal };
     const at = (e: PointerEvent): [number, number] => {
       const r = c.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top];
@@ -395,20 +409,28 @@ export function scene(
       c.style.cursor = th ? 'pointer' : '';
       wake();
     };
-    c.addEventListener('pointermove', (e) => {
-      const [x, y] = at(e);
-      hoverOn(e.pointerType === 'touch' ? null : pick(targets(), x, y, 6));
-    });
-    c.addEventListener('pointerleave', () => hoverOn(null));
-    c.addEventListener('pointercancel', () => hoverOn(null));
-    c.addEventListener('pointerdown', (e) => {
-      const [x, y] = at(e);
-      downOn = pick(targets(), x, y, 6);
-      if (downOn) {
-        downOn.want.press = 1;
-        wake();
-      }
-    });
+    c.addEventListener(
+      'pointermove',
+      (e) => {
+        const [x, y] = at(e);
+        hoverOn(e.pointerType === 'touch' ? null : pick(targets(), x, y, 6));
+      },
+      options,
+    );
+    c.addEventListener('pointerleave', () => hoverOn(null), options);
+    c.addEventListener('pointercancel', () => hoverOn(null), options);
+    c.addEventListener(
+      'pointerdown',
+      (e) => {
+        const [x, y] = at(e);
+        downOn = pick(targets(), x, y, 6);
+        if (downOn) {
+          downOn.want.press = 1;
+          wake();
+        }
+      },
+      options,
+    );
     const up = (e: PointerEvent): void => {
       const th = downOn;
       downOn = null;
@@ -418,19 +440,21 @@ export function scene(
       const [x, y] = at(e);
       if (e.type === 'pointerup' && pick(targets(), x, y, 6) === th) buttonOf(th)?.click();
     };
-    c.addEventListener('pointerup', up);
-    c.addEventListener('pointercancel', up);
-    c.addEventListener('pointerleave', up);
+    c.addEventListener('pointerup', up, options);
+    c.addEventListener('pointercancel', up, options);
+    c.addEventListener('pointerleave', up, options);
   }
   listen(cv);
 
-  const handles = new WeakMap<Thing, Live>();
   const find = (t: Thing): Live | undefined => handles.get(t);
   const s: Scene = {
     get canvas() {
       return cv;
     },
     add(spec) {
+      if (events.signal.aborted) throw new Error('ink: this scene has been destroyed');
+      const whole = spec.whole && find(spec.whole);
+      if (spec.whole && !whole) throw new Error('ink: a whole must be in the same scene');
       const th: Live = {
         spec,
         handle: { spec },
@@ -441,6 +465,8 @@ export function scene(
         mat: {},
         page: [],
         root: undefined as unknown as Live,
+        whole,
+        width: 0,
         size: 0,
         now: { ...REST },
         want: { ...REST },
@@ -457,9 +483,36 @@ export function scene(
       if (!th) return;
       things.splice(things.indexOf(th), 1);
       handles.delete(t);
-      for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th === th) sat.splice(j, 1);
+      // A part of a removed thing returns to the scene, as a root.
+      for (const part of things) if (part.whole === th) part.whole = undefined;
+      for (let j = sat.length - 1; j >= 0; j--) {
+        const attachment = sat[j];
+        if (attachment?.th !== th) continue;
+        attachment.detach();
+        sat.splice(j, 1);
+      }
+      if (zoomTo.th === th) zoomTo = { th: null, k: 0 };
+      if (downOn === th) downOn = null;
+      if (hovered === th) {
+        hovered = null;
+        cv.style.cursor = '';
+      }
       dirty = true;
       wake();
+    },
+    destroy() {
+      events.abort();
+      all.delete(me);
+      io.disconnect();
+      ro.disconnect();
+      R.destroy();
+      for (const attachment of sat) attachment.detach();
+      sat.length = things.length = 0;
+      handles.clear();
+      devs.delete(s);
+      if (hovered) cv.style.cursor = '';
+      downOn = hovered = null;
+      zoomTo = { th: null, k: 0 };
     },
     set(inp) {
       Object.assign(inputs, Object.fromEntries(Object.entries(inp).filter(([, v]) => v !== undefined)));
@@ -469,6 +522,14 @@ export function scene(
     sit(el, t, place) {
       const th = find(t);
       if (!th) throw new Error('sit: that thing is not in this scene');
+      const earlier = sat.findIndex((a) => a.el === el);
+      if (earlier >= 0) sat.splice(earlier, 1)[0]?.detach();
+      const oldStyle = el.getAttribute('style');
+      const oldHidden = el.getAttribute('aria-hidden');
+      const oldTab = el.getAttribute('tabindex');
+      const attached = new AbortController();
+      const options = { signal: attached.signal };
+      let observer: MutationObserver | undefined;
       const button = el instanceof HTMLButtonElement;
       el.style.position = 'absolute';
       el.style.left = '0';
@@ -481,10 +542,14 @@ export function scene(
       if (button) {
         el.style.pointerEvents = 'none'; // the press comes through the drawn ink, or the keyboard
         // focus as :focus-visible shows it, so a pointer's press does not leave the thing answering
-        el.addEventListener('focus', () => {
-          th.want.focus = el.matches(':focus-visible') ? 1 : 0;
-          wake();
-        });
+        el.addEventListener(
+          'focus',
+          () => {
+            th.want.focus = el.matches(':focus-visible') ? 1 : 0;
+            wake();
+          },
+          options,
+        );
         // selected is the button's own ARIA state, which the page keeps for screen readers: ARIA says it with one word
         // per role (aria-pressed on a toggle button, aria-selected on a tab or option, aria-checked on a radio or switch)
         const ARIA = ['aria-pressed', 'aria-selected', 'aria-checked'];
@@ -493,26 +558,53 @@ export function scene(
           wake();
         };
         readSelected();
-        new MutationObserver(readSelected).observe(el, {
+        observer = new MutationObserver(readSelected);
+        observer.observe(el, {
           attributes: true,
           attributeFilter: ARIA,
         });
-        el.addEventListener('blur', () => {
-          th.want.focus = 0;
-          wake();
-        });
-        el.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            th.want.press = 1;
+        el.addEventListener(
+          'blur',
+          () => {
+            th.want.focus = 0;
+            th.want.press = 0;
             wake();
-          }
-        });
-        el.addEventListener('keyup', () => {
-          th.want.press = 0;
-          wake();
-        });
+          },
+          options,
+        );
+        el.addEventListener(
+          'keydown',
+          (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              th.want.press = 1;
+              wake();
+            }
+          },
+          options,
+        );
+        el.addEventListener(
+          'keyup',
+          () => {
+            th.want.press = 0;
+            wake();
+          },
+          options,
+        );
       }
-      sat.push({ el, th, place, button, perPx, named: false, shown: 0 });
+      const detach = (): void => {
+        attached.abort();
+        observer?.disconnect();
+        th.want.focus = th.want.press = th.want.selected = 0;
+        for (const [name, previous] of [
+          ['style', oldStyle],
+          ['aria-hidden', oldHidden],
+          ['tabindex', oldTab],
+        ] as const) {
+          if (previous === null) el.removeAttribute(name);
+          else el.setAttribute(name, previous);
+        }
+      };
+      sat.push({ el, th, place, button, perPx, named: false, shown: 0, detach });
       dirty = true;
       wake();
     },
@@ -524,9 +616,8 @@ export function scene(
     where(t, place) {
       const th = find(t);
       if (!th) return null;
-      const f = frameOf(clock());
       const p = measure(th.local, place, th.spec.tris);
-      const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+      const q = project(drawnZoom, inFrame(th.xf, [p[0], p[1]]), th.depth);
       return { x: q[0], y: q[1], depth: th.depth, size: th.size };
     },
     hit(x, y, tol = 6) {

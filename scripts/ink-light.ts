@@ -14,6 +14,7 @@
 //      changes by no more than a small step from one pixel to the next, Day and Night.
 //   7. One context draws many views (docs/ink/core.html, section 10, stage 3): a page of 24 scenes all draw, all draw
 //      again after their one context is lost, and all draw at their new size after a resize.
+//   8. A scene resolves handles independently and releases its listeners and attachments when destroyed.
 // Without Chrome it says so and passes, so a machine without it can still run the other checks. With INK_LIGHT_OUT set to
 // a folder, it also writes what each path shows there, as .ppm images.
 import { spawn } from 'node:child_process';
@@ -56,6 +57,39 @@ window.read = (night) => {
   const { kind, width: W, height: H, data: px } = Ink.pixels(s, 0);
   const g = Ink.coloursOf(Ink.palettes.gilded, night).ground;
   return { kind, W, H, ground: g, px: Array.from(px) };
+};
+window.lifecycle = () => {
+  const view = document.createElement('canvas');
+  view.style.cssText = 'width:200px;height:120px';
+  const button = document.createElement('button');
+  button.textContent = 'Ink';
+  button.setAttribute('tabindex', '2');
+  document.body.append(view, button);
+  const scene = Ink.scene(view, { live: false });
+  const spec = { at: { box: [0.3, 0.4] }, drops: [Ink.drop(0, 0, 100)] };
+  const a = scene.add(spec);
+  const b = scene.add(spec);
+  const c = scene.add({ whole: b, at: { box: [1, 0.5] }, drops: [Ink.drop(0, 0, 64)] });
+  scene.sit(button, c, { box: [0.5, 0.5] });
+  scene.remove(a);
+  const at = { box: [0.5, 0.5] };
+  Ink.drawAt(scene, 0);
+  if (Math.abs(scene.where(c, at).x - 70) > 1) return 'lost the remaining parent';
+  scene.zoom(b, 1);
+  Ink.drawAt(scene, 0);
+  const first = scene.where(c, at);
+  Ink.drawAt(scene, 0);
+  const second = scene.where(c, at);
+  if (first.x !== second.x || first.size !== second.size) return 'zoom changed with the same inputs';
+  scene.destroy();
+  scene.destroy();
+  const rebuilt = Ink.scene(view, { live: false });
+  rebuilt.destroy();
+  view.remove();
+  button.remove();
+  if (scene.where(c, at) !== null) return 'retained handle';
+  if (button.tabIndex !== 2 || button.style.length) return button.outerHTML;
+  return 'ok';
 };
 // a glow's light along a thin glowing stroke: the same all along it (no streaks), read on lines beside it
 window.glowRing = (night) => {
@@ -254,6 +288,7 @@ async function main(): Promise<number> {
     [
       '--headless=new',
       '--mute-audio',
+      '--enable-unsafe-swiftshader',
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${join(dir, 'profile')}`,
       'about:blank',
@@ -321,6 +356,8 @@ async function main(): Promise<number> {
             Buffer.concat([Buffer.from(`P6 ${r.W} ${r.H} 255\n`), composite(r)]),
           );
         const bad = judge(r, dpr);
+        const expected = file === 'gl.html' ? 'webgl2' : 'canvas';
+        if (r.kind !== expected) bad.push(`expected ${expected}, got ${r.kind}`);
         if (bad.length) failed.push(name);
         process.stdout.write(
           `${bad.length ? 'FAIL' : 'ok  '} ${name} (drawn by ${r.kind})${bad.length ? `: ${bad.slice(0, 3).join('; ')}` : ''}\n`,
@@ -330,6 +367,10 @@ async function main(): Promise<number> {
     // a glow's light is the same all along a thin stroke, by Day and by Night: no streaks from its taps
     await send('Page.navigate', { url: pathToFileURL(join(dir, 'gl.html')).href });
     await sleep(400);
+    const lifecycle = (await send('Runtime.evaluate', { expression: 'lifecycle()', returnByValue: true })).result
+      ?.result?.value;
+    if (lifecycle !== 'ok') failed.push('scene lifecycle');
+    process.stdout.write(`${lifecycle === 'ok' ? 'ok  ' : 'FAIL'} scene lifecycle (${String(lifecycle)})\n`);
     for (const night of [false, true]) {
       const rings = (await send('Runtime.evaluate', { expression: `glowRing(${night})`, returnByValue: true })).result
         ?.result?.value as number[][] | null | undefined;

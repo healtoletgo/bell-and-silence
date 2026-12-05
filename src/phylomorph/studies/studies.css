@@ -1,0 +1,176 @@
+:root {
+  color-scheme: dark;
+  --paper: #1d241b;
+  --panel: #232b20;
+  --text: #ece7db;
+  --muted: #c9c6b8;
+  --gold: #f2c45e;
+  --line: #41483a;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--paper);
+  color: var(--text);
+}
+body {
+  margin: 0;
+  font:
+    16px / 1.6 "Avenir Next",
+    Avenir,
+    system-ui,
+    sans-serif;
+}
+main {
+  width: min(100% - 36px, 860px);
+  margin: auto;
+  padding-block: 30px 72px;
+}
+nav,
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+nav {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+nav a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 650;
+  text-decoration: none;
+}
+a {
+  color: var(--gold);
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+h1 {
+  font-size: clamp(2.3rem, 8vw, 4.25rem);
+  font-weight: 350;
+  letter-spacing: -0.04em;
+  margin: 32px 0 12px;
+}
+h2 {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 450;
+  margin: 38px 0 10px;
+}
+h3 {
+  font-size: 1.12rem;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+p {
+  color: var(--muted);
+  max-width: 67ch;
+  margin: 8px 0 14px;
+}
+.intro {
+  font-size: 1.15rem;
+}
+figure {
+  margin: 0;
+  min-width: 0;
+}
+.hero,
+.grid,
+.controls {
+  margin: 12px 0 20px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 18px 12px;
+}
+.grid.compact {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+.grid.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+figcaption {
+  padding: 5px 0 0;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 8px;
+  background: var(--ground, #212a20);
+}
+.hero canvas {
+  aspect-ratio: 2.3 / 1;
+}
+.body-stage canvas {
+  height: min(75vw, 470px);
+}
+#grammar-lanes {
+  height: 86px;
+}
+.stack {
+  position: relative;
+  isolation: isolate;
+}
+.stack canvas + canvas {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+.controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button,
+select,
+input {
+  font: inherit;
+  accent-color: var(--gold);
+}
+button,
+select {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+button:hover {
+  border-color: var(--gold);
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+output {
+  color: var(--muted);
+}
+code {
+  color: #f5dfa5;
+}
+.sat {
+  position: relative;
+}
+footer {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 520px) {
+  nav {
+    gap: 6px 14px;
+  }
+  .hero canvas {
+    aspect-ratio: 4 / 3;
+  }
+}

@@ -1,10 +1,11 @@
-// Evening, one breath: a person sits on a bank at sunset, between a flowering stem and the grasses, with hills going back
+// Evening, one breath: a person sits on a bank at sunset, with grasses and hills going back
 // into the haze. Every thing is ink (drops, strokes, given outlines) and every light is light, drawn by the ink core. The
-// breath moves the person's ribs, the air (and so every stem) and the ensō the hands lay; any part of the scene can
+// breath moves the person's ribs, the air (and so every stem) and the ensō the heart lays; any part of the scene can
 // divide into drops and gather back.
 import {
   breath,
   type Drop,
+  divide,
   drop,
   type Frame,
   gather,
@@ -18,16 +19,16 @@ import {
   smooth,
   styles,
   swell,
-  type Thing,
+  type ThingSpec,
   warm,
 } from '../ink/index.ts';
 import {
   type Body,
-  boneEnd,
   type Clip,
   fk,
   framesOf,
   hasClip,
+  heartOf,
   inkOf,
   type Layer,
   poseOf,
@@ -38,7 +39,6 @@ import {
   type View,
 } from './body.ts';
 import { type Air, airAt, branch, grass, land, plume, ridge } from './nature.ts';
-import { release } from './release.ts';
 import { heightOf, NIGHT_BELOW, paintSky, skyNow } from './sky.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -150,62 +150,65 @@ const streamOf = (name: string): number => {
   for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193) >>> 0;
   return h;
 };
-/** The forms each kind of thing drew, before dividing: this frame's as they are drawn, and the last whole frame's, which
-    are the places divided drops settle onto (so no thing depends on the order things are drawn in) */
-let forms: { f: Frame | null; now: Record<Kind, Drop[][]>; last: Record<Kind, Drop[][]> } = {
-  f: null,
-  now: { person: [], plants: [], land: [], sun: [] },
-  last: { person: [], plants: [], land: [], sun: [] },
-};
-const placesCache: { f: Frame | null; onto: string; places: [number, number][] } = { f: null, onto: '', places: [] };
-const placesOf = (f: Frame): [number, number][] | undefined => {
-  const onto = settings.onto;
-  if (onto === 'air') return undefined;
-  if (placesCache.f === f && placesCache.onto === onto) return placesCache.places;
-  // places by size: a big blade takes more of the beads than a small one, and a form's fine edges (a ridge, a blade's
-  // tip) still take their share
-  const all = forms.last[onto].flat();
-  const total = all.reduce((t, d) => t + Math.sqrt(Math.max(0, d.mass)), 0);
-  const N = 2000;
-  const places: [number, number][] = [];
-  let acc = 0;
-  let next = total / N / 2;
-  for (const d of all) {
-    acc += Math.sqrt(Math.max(0, d.mass));
-    while (acc >= next && places.length < N) {
-      places.push([d.x, d.y]);
-      next += total / N;
+type Form = (f: Frame) => readonly Drop[];
+const forms: Record<Kind, Form[]> = { person: [], plants: [], land: [], sun: [] };
+let targets: { frame: Frame; places: Point[] } | undefined;
+
+/** A form is sampled once per frame, whether its own drawing or another form needs it first. */
+function form(
+  kind: Kind,
+  name: string,
+  radius: (f: Frame) => number,
+  budget: number,
+  raw: Form,
+  spec: Omit<ThingSpec, 'drops'>,
+): void {
+  let frame: Frame | undefined;
+  let drops: readonly Drop[] = [];
+  const shape = (f: Frame): readonly Drop[] => {
+    if (frame !== f) {
+      drops = raw(f);
+      frame = f;
     }
-  }
-  if (!places.length) requestAnimationFrame(() => s.draw()); // nothing drawn yet to settle on: look again next frame
-  Object.assign(placesCache, { f, onto, places });
-  return places;
-};
-const loosen = (ds: Drop[], f: Frame, scope: Kind, name: string, bead: number, most = 260): Drop[] => {
-  if (forms.f !== f)
-    forms = { f, now: { person: [], plants: [], land: [], sun: [] }, last: forms.f ? forms.now : forms.last };
-  forms.now[scope].push(ds);
-  const k = amount(scope);
-  if (k <= 0) return ds;
-  const onto = scope === settings.onto ? undefined : placesOf(f);
-  // settling, a thing gives more, smaller beads, so it lies along the other's form rather than in lumps on it
-  // the land is most of the scene's ink: on the air it lifts only a little way, and stirs, while lighter things fly
-  const reach = scope === 'land' ? 0.3 : 1;
-  const carry = (x: number, y: number): [number, number] => {
-    const [dx, dy] = drift(f)(x, y);
-    return [dx * reach, dy * reach];
+    return drops;
   };
-  // settling, a thing gives more, smaller beads, so it lies along the other's form rather than in lumps on it
-  const fine = onto ? 5 : 1;
-  return release(ds, {
-    k,
-    number: streamOf(name),
-    drift: carry,
-    bead: bead / Math.sqrt(fine),
-    most: most * fine,
-    onto,
+  forms[kind].push(shape);
+  const number = streamOf(name);
+  s.add({
+    ...spec,
+    drops: (f) => {
+      const ds = shape(f);
+      const k = amount(kind);
+      if (k <= 0 || !ds.length) return ds;
+      const onto = settings.onto === 'air' || settings.onto === kind ? undefined : placesOf(f, settings.onto);
+      const fine = onto?.length ? 5 : 1;
+      const reach = kind === 'land' ? 0.3 : 1;
+      const wind = drift(f);
+      return divide(ds, {
+        amount: k,
+        number,
+        budget: budget * fine,
+        radius: radius(f) / Math.sqrt(fine),
+        drift: (x, y) => {
+          const [dx, dy] = wind(x, y);
+          return [dx * reach, -dy * reach];
+        },
+        onto,
+        still: f.still,
+      });
+    },
   });
-};
+}
+
+function placesOf(f: Frame, kind: Kind): readonly Point[] {
+  if (targets?.frame === f) return targets.places;
+  const places: Point[] = [];
+  for (const shape of forms[kind]) {
+    for (const d of shape(f)) if (d.mass > 0 && d.weight > 0) places.push([d.x, d.y]);
+  }
+  targets = { frame: f, places };
+  return places;
+}
 
 // ------------------------------------------------------------------ the land, far to near; far ink fades into the haze
 const BANDS = [
@@ -221,14 +224,14 @@ const rgbOf = (c: readonly number[], k = 1): [number, number, number] => [
   (c[2] ?? 0) * k,
 ];
 BANDS.forEach((b, i) => {
-  s.add({
-    depth: b.depth,
-    material: () => ({ colour: rgbOf(skyHere().hills[i] ?? hex(b.colour)), lit: 0.6 }),
-    drops: (f) => {
-      const top = ridge(NUMBER, i, f.w, f.h * b.base, f.h * b.rise);
-      return loosen(land(top, f.w, f.h), f, 'land', `hills ${i}`, f.h * 0.008, 800);
-    },
-  });
+  form(
+    'land',
+    `hills ${i}`,
+    (f) => f.h * 0.008,
+    800,
+    (f) => land(ridge(NUMBER, i, f.w, f.h * b.base, f.h * b.rise), f.w, f.h),
+    { depth: b.depth, material: () => ({ colour: rgbOf(skyHere().hills[i] ?? hex(b.colour)), lit: 0.6 }) },
+  );
 });
 // mist at the foot of each far band, as the foreground study lays it: a row of large faint drops in the haze's colour,
 // drifting on the wind. It thickens toward dusk and thins at noon and in the dark.
@@ -237,19 +240,12 @@ const MISTS = [
   { depth: -2.6, at: 0.715 },
 ];
 MISTS.forEach((m, i) => {
-  s.add({
-    depth: m.depth,
-    material: () => {
-      const k = skyHere();
-      const e = Math.max(0, 1 - Math.abs(heightOf(settings.sun[1]) - 0.15) / 0.6);
-      return {
-        colour: rgbOf(k.horizon.map((c) => c + (255 - c) * 0.45)),
-        opacity: 0.05 + 0.17 * e,
-        lit: 0,
-        outline: 0,
-      };
-    },
-    drops: (f) => {
+  form(
+    'land',
+    `mist ${i}`,
+    (f) => f.h * 0.012,
+    120,
+    (f) => {
       const r = f.h * 0.026;
       const step = r * 0.8;
       const slide = ((((f.still ? 0 : f.t) * 0.00002 * (0.3 + settings.wind) * f.w) % step) + step) % step;
@@ -258,9 +254,22 @@ MISTS.forEach((m, i) => {
         const y = f.h * m.at + Math.sin((x / f.w) * 7 + i * 2) * f.h * 0.008;
         ds.push(drop(x, y, r * r));
       }
-      return loosen(ds, f, 'land', `mist ${i}`, f.h * 0.012, 120);
+      return ds;
     },
-  });
+    {
+      depth: m.depth,
+      material: () => {
+        const k = skyHere();
+        const e = Math.max(0, 1 - Math.abs(heightOf(settings.sun[1]) - 0.15) / 0.6);
+        return {
+          colour: rgbOf(k.horizon.map((c) => c + (255 - c) * 0.45)),
+          opacity: 0.05 + 0.17 * e,
+          lit: 0,
+          outline: 0,
+        };
+      },
+    },
+  );
 });
 /** the bank's top at x: a low crest where the person sits, falling away on either side, more to the sun's side */
 const bankTop = (f: Pick<Frame, 'w' | 'h'>, x: number): number => {
@@ -269,27 +278,30 @@ const bankTop = (f: Pick<Frame, 'w' | 'h'>, x: number): number => {
   return base + f.h * (0.008 + (u > 0 ? 0.14 : 0.07) * u * u) + f.h * 0.006 * Math.sin((x / f.w) * 9.1 + 0.7);
 };
 // the bank the person sits on
-s.add({
-  depth: -0.25,
-  material: () => ({ colour: rgbOf(skyHere().hills[2], 0.72), lit: 0.7 }),
-  drops: (f) => {
-    const top = (x: number): number => bankTop(f, x);
-    return loosen(land(top, f.w, f.h), f, 'land', 'bank', f.h * 0.008, 800);
-  },
-});
+form(
+  'land',
+  'bank',
+  (f) => f.h * 0.008,
+  800,
+  (f) => land((x) => bankTop(f, x), f.w, f.h),
+  { depth: -0.25, material: () => ({ colour: rgbOf(skyHere().hills[2], 0.72), lit: 0.7 }) },
+);
 
 // ------------------------------------------------------------------ the sun: a drop of gold ink that gives light
 const sunAt = (f: Pick<Frame, 'w' | 'h'>): Point => [settings.sun[0] * f.w, settings.sun[1] * f.h];
-s.add({
-  depth: -6,
-  material: () => ({ colour: rgbOf(skyHere().sun), glow: settings.night ? 1 : 0 }),
-  drops: (f) => {
+const sunRadius = (f: Frame): number => Math.min(f.w, f.h) * 0.045;
+form(
+  'sun',
+  'sun',
+  (f) => sunRadius(f) * 0.22,
+  60,
+  (f) => {
     if (settings.sunBehindYou || heightOf(settings.sun[1]) < -0.08) return [];
     const [x, y] = sunAt(f);
-    const r = Math.min(f.w, f.h) * 0.045;
-    return loosen([drop(x, y, r * r)], f, 'sun', 'sun', r * 0.22, 60);
+    return [drop(x, y, sunRadius(f) ** 2)];
   },
-});
+  { depth: -6, material: () => ({ colour: rgbOf(skyHere().sun), glow: settings.night ? 1 : 0 }) },
+);
 // its light: behind the hills when it is in the sky, behind you (in front of everything, above) when it is not
 s.add({
   depth: -4.1,
@@ -437,7 +449,6 @@ const LAYERS: readonly { layer: Layer; depth: number }[] = [
   { layer: 'skin', depth: 0 },
   { layer: 'clothes', depth: 0.0004 },
 ];
-const parts: { layer: Layer; region: Region; thing: Thing }[] = [];
 /** a layer's ink this frame (worked out once per pose and size) */
 const inkNow = (f: Frame, layer: Layer) => {
   const b = bodyNow(f);
@@ -452,29 +463,33 @@ const inkNow = (f: Frame, layer: Layer) => {
 /** the chest, where the breath swells the ribs and the heart's light sits */
 const chestAt = (f: Frame): Point | null => {
   const b = bodyNow(f);
-  return b && body ? boneEnd(body, b.sk, b.view, 'spine02', 'head') : null;
+  return b && body ? heartOf(body, b.sk, b.view) : null;
 };
 /** nearer regions in front: a region's depth follows how near it is this frame */
 const personDepth = (f: Frame, layer: Layer, region: Region, rest: number): number =>
   PERSON_DEPTH + rest + ((inkNow(f, layer)?.near[REGIONS.indexOf(region)] ?? 0) / lay(f).U) * 0.01;
-const personAt = (f: Frame, layer: Layer, region: Region, key: string): Drop[] => {
+const personAt = (f: Frame, layer: Layer, region: Region): readonly Drop[] => {
+  if (settings[layer] === 'hidden') return [];
   const ink = inkNow(f, layer);
   const chest = chestAt(f);
-  if (!ink || !chest || settings[layer] === 'hidden') return [];
-  const { U } = lay(f);
-  let ds = ink.drops[REGIONS.indexOf(region)] ?? [];
-  if (region === 'trunk') ds = swell(ds, expansion(f), 0.025, chest, { still: f.still });
-  return loosen(ds, f, 'person', key, U * 0.012, 120);
+  if (!ink || !chest) return [];
+  const ds = ink.drops[REGIONS.indexOf(region)] ?? [];
+  return region === 'trunk' ? swell(ds, expansion(f), 0.025, chest, f) : ds;
 };
 for (const region of REGIONS) {
   for (const l of LAYERS) {
     const key = `${region} ${l.layer}`;
-    const thing = s.add({
-      depth: (f) => personDepth(f, l.layer, region, l.depth),
-      material: () => layerStyle(l.layer),
-      drops: (f) => personAt(f, l.layer, region, key),
-    });
-    parts.push({ layer: l.layer, region, thing });
+    form(
+      'person',
+      key,
+      (f) => lay(f).U * 0.012,
+      120,
+      (f) => personAt(f, l.layer, region),
+      {
+        depth: (f) => personDepth(f, l.layer, region, l.depth),
+        material: () => layerStyle(l.layer),
+      },
+    );
   }
 }
 /** a style changed: the materials read the settings each frame, so a frame is all it needs */
@@ -494,23 +509,40 @@ s.add({
 });
 
 // ------------------------------------------------------------------ a branch reaching in over the top-left corner
-const branchNow = (f: Frame) => {
-  const from: Point = [-f.w * 0.01, f.h * 0.04];
-  return branch(NUMBER, 'top', from, 0.22, Math.min(f.w * 0.42, f.h * 0.9), reader(f, f.w * 0.15));
+let branchFrame: Frame | undefined;
+let branchInk: ReturnType<typeof branch>;
+const branchNow = (f: Frame): ReturnType<typeof branch> => {
+  if (branchFrame !== f) {
+    const from: Point = [-f.w * 0.01, f.h * 0.04];
+    branchInk = branch(NUMBER, 'top', from, 0.22, Math.min(f.w * 0.42, f.h * 0.9), reader(f, f.w * 0.15));
+    branchFrame = f;
+  }
+  return branchInk;
 };
-const woodThing = s.add({
-  depth: 3,
-  material: { colour: hex('#221f1a'), lit: 0.4 },
-  drops: (f) => loosen(branchNow(f).wood, f, 'plants', 'branch', f.h * 0.006, 200),
-});
-s.add({
-  whole: woodThing,
-  depth: 3,
-  material: { colour: hex('#2c4023'), translucency: 1, lit: 0.6 },
-  drops: (f) => loosen(branchNow(f).leaves, f, 'plants', 'leaves', f.h * 0.006, 260),
-});
+form(
+  'plants',
+  'branch',
+  (f) => f.h * 0.006,
+  200,
+  (f) => branchNow(f).wood,
+  {
+    depth: 3,
+    material: { colour: hex('#221f1a'), lit: 0.4 },
+  },
+);
+form(
+  'plants',
+  'leaves',
+  (f) => f.h * 0.006,
+  260,
+  (f) => branchNow(f).leaves,
+  {
+    depth: 3,
+    material: { colour: hex('#2c4023'), translucency: 1, lit: 0.6 },
+  },
+);
 
-// ------------------------------------------------------------------ grasses and plumes, near and far
+// Grasses and plumes, near and far.
 interface Clump {
   x: number;
   y: number;
@@ -538,37 +570,30 @@ const CLUMPS: Clump[] = [
   { x: 0.62, y: 0.77, size: 0.03, depth: -1.6, kind: 'grass', n: 6, colour: '#6d8460' },
 ];
 CLUMPS.forEach((c, i) => {
-  s.add({
-    depth: c.depth,
-    material: { colour: hex(c.colour), translucency: c.kind === 'plume' ? 1 : 0.6 },
-    drops: (f) => {
-      // the meadow (close to the person's depth) grows from the bank's top; the frame's clumps from below the frame
+  form(
+    'plants',
+    `clump ${i}`,
+    (f) => Math.max(1.5, c.size * f.h * 0.008),
+    Math.round(140 + 900 * c.size),
+    (f) => {
+      // The meadow follows the bank. The framing clumps grow from below the bottom edge.
       const onBank = Math.abs(c.depth) < 0.5;
       const root: Point = [c.x * f.w, onBank ? bankTop(f, c.x * f.w) + f.h * 0.012 : c.y * f.h];
       const size = c.size * f.h;
-      const ds =
-        c.kind === 'grass'
-          ? grass(NUMBER, String(i), root, size, c.n ?? 12, reader(f, root[0]))
-          : plume(NUMBER, String(i), root, size, reader(f, root[0]));
-      return loosen(ds, f, 'plants', `clump ${i}`, Math.max(1.5, size * 0.008), Math.round(140 + 900 * c.size));
+      const wind = reader(f, root[0]);
+      return c.kind === 'grass'
+        ? grass(NUMBER, String(i), root, size, c.n ?? 12, wind)
+        : plume(NUMBER, String(i), root, size, wind);
     },
-  });
+    { depth: c.depth, material: { colour: hex(c.colour), translucency: c.kind === 'plume' ? 1 : 0.6 } },
+  );
 });
 
-// ------------------------------------------------------------------ the ensō: each out-breath, an arc of it leaves the crown
-/** the crown of the head, a little above the head bone's tip (the place before the body is here) */
-const crownAt = (f: Frame): Point => {
-  const b = bodyNow(f);
-  const { U, at } = lay(f);
-  if (!b || !body) return [at[0], at[1] - U * 0.6];
-  const tip = boneEnd(body, b.sk, b.view, 'head', 'tail');
-  return [tip[0], tip[1] - U * 0.015];
-};
+// ------------------------------------------------------------------ the ensō: each out-breath, an arc of it leaves the heart
 const ARCS = 10;
 const PER = 16;
 const CYCLE = (ARCS + 2) * B.periodMs;
 const ensoGeo = (f: Frame) => {
-  const { U } = lay(f);
   // round the sun, wherever it is dragged (and where it was, when it is behind you)
   const c: Point = settings.sunBehindYou ? [f.w * 0.7, f.h * 0.42] : sunAt(f);
   const m = Math.min(f.w, f.h);
@@ -585,39 +610,40 @@ const ensoGeo = (f: Frame) => {
     const w = 0.5 + 0.7 * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.7;
     masses.push((m * 0.0058 * w) ** 2);
   }
-  return { c, places, masses, U };
+  return { places, masses };
 };
-const ensoThing = s.add({
-  depth: -0.1,
-  material: { glow: 0.55 },
-  drops: (f) => {
-    if (!settings.enso || !settings.breathing) return [];
+form(
+  'person',
+  'enso',
+  (f) => lay(f).U * 0.01,
+  160,
+  (f) => {
+    const heart = chestAt(f);
+    if (!settings.enso || !settings.breathing || !heart) return [];
     const g = ensoGeo(f);
     const tau = ((f.t % CYCLE) + CYCLE) % CYCLE;
     const c = B.count(tau);
     const out = B.exhale(tau);
     const still = { still: f.still };
-    // the hand nearer the sun gives the ink and takes it back
-    // the ink leaves from the crown of the head, and gathers back into it
-    const crown = crownAt(f);
     const laid: Drop[] = [];
     for (let i = 0; i < Math.min(ARCS, c) * PER; i++) {
       const p = g.places[i] as Point;
-      laid.push(drop(p[0], p[1], g.masses[i] ?? 1, { warmth: 0.35 }));
+      laid.push(drop(p[0], p[1], g.masses[i] ?? 1, { warmth: 0.68 }));
     }
     let ds = laid;
     if (c < ARCS && out > 0) {
-      // this breath's arc leaves the crown as the person breathes out
-      const from = crown;
+      // this breath's arc leaves the heart as the person breathes out
       const arc: Drop[] = [];
       const to: Point[] = [];
       for (let j = 0; j < PER; j++) {
         const i = c * PER + j;
-        arc.push(drop(from[0], from[1], g.masses[i] ?? 1, { warmth: 0.35 }));
+        arc.push(drop(heart[0], heart[1], g.masses[i] ?? 1, { warmth: 0.8 }));
         to.push(g.places[i] as Point);
       }
-      // each bead leaves the hand in its turn, swelling out of it, rather than waiting there stacked on one point
-      const moved = settle(arc, to, out, still, 0.55);
+      // each bead comes into view as it leaves the chest
+      const moved = f.still
+        ? arc.map((d, i) => ({ ...d, x: to[i]?.[0] ?? d.x, y: to[i]?.[1] ?? d.y }))
+        : settle(arc, to, out, still, 0.55);
       const going: Drop[] = [];
       moved.forEach((d, j) => {
         const start = (0.55 * j) / (PER - 1);
@@ -627,20 +653,26 @@ const ensoThing = s.add({
       ds = [...laid, ...going];
     }
     if (c === ARCS) ds = warm(ds, smooth(0, 0.4, B.phase(tau)));
-    if (c === ARCS + 1) ds = gather(warm(ds, 1 - out), crown, Math.min(0.999, out), still, 0.4);
-    return loosen(ds, f, 'person', 'enso', g.U * 0.01, 160);
+    if (c === ARCS + 1) {
+      // The gathering finishes inside the chest before the cycle starts over.
+      ds = gather(warm(ds, 1 - out), heart, out, still, 0.4).map((d) => ({
+        ...d,
+        weight: d.weight * (1 - smooth(0.9, 1, out)),
+      }));
+    }
+    return ds;
   },
-});
+  { depth: 0.25, material: { glow: 0.55, lit: 0.55 } },
+);
 s.add({
-  whole: ensoThing,
-  at: { box: [0.5, 0.5] },
+  at: () => ({ box: settings.sunBehindYou ? [0.7, 0.42] : settings.sun }),
   depth: 0,
   light: (f) => {
-    if (!settings.enso || !settings.breathing) return { radius: 0, strength: 0 };
+    if (!settings.enso || !settings.breathing || !chestAt(f)) return { radius: 0, strength: 0 };
     const tau = ((f.t % CYCLE) + CYCLE) % CYCLE;
     const c = B.count(tau);
     const k = c === ARCS ? smooth(0, 0.4, B.phase(tau)) : c === ARCS + 1 ? 1 - B.exhale(tau) : 0;
-    return { radius: ensoGeo(f).U * 0.8 * (0.6 + 0.4 * k), strength: 0.45 * k };
+    return { radius: lay(f).U * 0.8 * (0.6 + 0.4 * k), strength: 0.45 * k };
   },
 });
 

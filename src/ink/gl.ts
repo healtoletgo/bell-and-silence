@@ -279,6 +279,7 @@ interface Gl {
 
 /** The renderer on one canvas. */
 export interface Renderer {
+  destroy(): void;
   /** draw these, far to near, on a canvas of w × h CSS px at dpr */
   draw(items: readonly Item[], w: number, h: number, dpr: number, p: Colours, night: boolean): void;
   /** for the bench: wait until the GPU has finished this canvas's last frame, its copy included (the first call makes the
@@ -320,6 +321,17 @@ function shared(): Shared {
 function back(S: Shared): void {
   for (const f of S.backs) f();
 }
+function setupOrCanvas(gl: WebGL2RenderingContext | null): Gl | null {
+  try {
+    if (!gl?.getExtension('EXT_color_buffer_float')) return null;
+    const G = setUp(gl);
+    return fieldSize(G, 16, 16) ? G : null;
+  } catch (error) {
+    // biome-ignore lint/suspicious/noConsole: report the graphics setup failure before taking the Canvas path
+    console.warn('ink: WebGL setup failed; drawing with Canvas', error);
+    return null;
+  }
+}
 function make(): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 1;
@@ -331,7 +343,7 @@ function start(S: Shared): void {
   S.lost = false;
   S.last = null;
   const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
-  S.G = gl?.getExtension('EXT_color_buffer_float') ? setUp(gl) : null;
+  S.G = setupOrCanvas(gl);
   // a context no scene draws with is not watched: its loss would only stop the fallback
   if (!(gl && S.G)) return;
   cv.addEventListener('webglcontextlost', (e) => {
@@ -349,7 +361,7 @@ function start(S: Shared): void {
   cv.addEventListener('webglcontextrestored', () => {
     if (S.cv !== cv) return;
     S.lost = false;
-    S.G = gl.getExtension('EXT_color_buffer_float') ? setUp(gl) : null;
+    S.G = setupOrCanvas(gl);
     back(S);
   });
 }
@@ -385,16 +397,21 @@ function waitFor(cv: HTMLCanvasElement): void {
 }
 
 export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
-  const S = shared();
-  S.backs.add(onBack);
   const g2 = cv.getContext('2d');
   if (!g2) throw new Error("ink: a scene draws through its canvas's 2D context; this canvas already has another kind");
+  const S = shared();
+  S.backs.add(onBack);
   // a 2D canvas the browser cleared to save memory: draw it again
   cv.addEventListener('contextrestored', onBack);
   const me = {};
   let W = 1;
   let H = 1;
   return {
+    destroy() {
+      S.backs.delete(onBack);
+      cv.removeEventListener('contextrestored', onBack);
+      if (S.last === me) S.last = null;
+    },
     get kind() {
       return S.lost ? 'lost' : S.G ? 'webgl2' : 'canvas';
     },
@@ -431,7 +448,16 @@ export function renderer(cv: HTMLCanvasElement, onBack: () => void): Renderer {
         cv.width = W;
         cv.height = H;
       }
-      drawGl(G, items, w, h, W, H, p, night);
+      const field = fieldSize(G, w, h);
+      if (!field) {
+        S.G = null;
+        S.last = null;
+        g2.globalCompositeOperation = 'source-over';
+        drawCanvas(g2, items, w, h, Math.min(W / w, H / h), p);
+        back(S);
+        return;
+      }
+      drawGl(G, field, items, w, h, W, H, p, night);
       S.last = me;
       g2.setTransform(1, 0, 0, 1, 0, 0);
       g2.globalCompositeOperation = 'copy';
@@ -486,9 +512,14 @@ function setUp(gl: WebGL2RenderingContext): Gl {
   };
   const prog = (vs: string, fs: string): WebGLProgram => {
     const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    if (!p) throw new Error('no program');
+    const vertex = sh(gl.VERTEX_SHADER, vs);
+    const fragment = sh(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, vertex);
+    gl.attachShader(p, fragment);
     gl.linkProgram(p);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
       throw new Error(`ink program: ${gl.getProgramInfoLog(p) ?? ''}`);
     return p;
@@ -565,8 +596,8 @@ function setUp(gl: WebGL2RenderingContext): Gl {
 }
 
 /** The ink buffer grown to hold a scene of w × h CSS px; gives the scene's part of it, in texels. */
-function fieldSize(G: Gl, w: number, h: number): [number, number] {
-  const fs = fieldScale(w, h);
+function fieldSize(G: Gl, w: number, h: number): [number, number] | null {
+  const fs = Math.min(fieldScale(w, h), G.most / w, G.most / h);
   const need: [number, number] = [Math.max(1, Math.ceil(w * fs)), Math.max(1, Math.ceil(h * fs))];
   const fw = grown(G.fw, need[0]);
   const fh = grown(G.fh, need[1]);
@@ -598,8 +629,9 @@ function fieldSize(G: Gl, w: number, h: number): [number, number] {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
   });
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  const ready = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  return need;
+  return ready ? need : null;
 }
 
 function upload(G: Gl, n: number, fill: (b: Float32Array, i: number) => void, per = FL, into = G.inst): void {
@@ -629,6 +661,7 @@ function boxOf(f: Field, margin: number): [number, number, number, number] | nul
 /** One scene of w × h CSS px, drawn into the lower-left W × H device px of the one context. */
 function drawGl(
   G: Gl,
+  [fw, fh]: readonly [number, number],
   items: readonly Item[],
   w: number,
   h: number,
@@ -638,7 +671,6 @@ function drawGl(
   night: boolean,
 ): void {
   const { gl } = G;
-  const [fw, fh] = fieldSize(G, w, h);
   G.counts = { pieces: 0, drops: 0 };
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, W, H);

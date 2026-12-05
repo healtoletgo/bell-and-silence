@@ -55,13 +55,14 @@
 <main>
 <h1>Phylomorph: one library</h1>
 <p class="lede"><a class="open" href="scene.html">Open the scene →</a> A hill, a blade of grass, a branch, a person and an ensō, made of one ink and lit by one light, so any of them can become any other.</p>
-<p class="meta">A design, 2026-12-05. The library is the ink core (<code>src/ink</code>) that already draws the ensō and the guide's demos. This page says how the natural world and the human form are built on it, adding no kind of thing, and what the core gains. The scene below is the evidence. It replaces an earlier attempt that wrote a new renderer from scratch and lost the look of the studies; that attempt is <a href="archive/codex-breathing-meadow.html">archived</a>.</p>
+<p class="meta">A design, 2026-12-05. The shared ink core (<code>src/ink</code>) draws the scene, these studies, and the original guide’s shared-core examples. This page says how the natural world and the human form are built on it, adding no kind of thing, and what the core gains. The scene below is the evidence. It replaces an earlier attempt that wrote a new renderer from scratch and lost the look of the studies; that attempt is <a href="archive/codex-breathing-meadow.html">archived</a>.</p>
 
 <a class="hero" href="scene.html"><figure style="margin:22px 0 4px"><img src="img/hero.jpg" alt="Dusk: a dark ink figure sits cross-legged on a low crest, left of centre, facing a sun low over hazy hills; a large golden ensō, brushed in ink, nearly circles the sun; a branch with hanging leaves reaches in over the top-left corner, and tall plumes stand against the light at the right edge."></figure><span>Open the scene →</span></a>
+<nav aria-label="Design studies" class="try"><a href="ink.html">Ink and light</a> · <a href="plant.html">Plants in ink</a> · <a href="body.html">The body in ink</a></nav>
 <p class="meta">Evening, one breath. Drag the sun (its height is the time of day: Day, Dusk and Night), change the palette, divide any part into drops and gather it back, and style the person's skin, clothes and bones apart.</p>
 
 <nav class="toc" aria-label="Contents">
-  <a href="#principles">1 Principles</a><a href="#kernel">2 The kernel</a><a href="#reduces">3 Everything reduces to it</a><a href="#stroke">4 One form, many things</a><a href="#person">5 The person</a><a href="#air">6 Air</a><a href="#divide">7 Divide and gather</a><a href="#light">8 Light</a><a href="#table">9 What applies to what</a><a href="#become">10 Becoming one another</a><a href="#possible">11 What it makes possible</a><a href="#limits">12 Limits</a><a href="#changes">13 What the core gains</a><a href="#check">14 Language check</a><a href="#review">15 Review</a><a href="#second">16 Adversarial review</a><a href="#third">17 Third pass</a>
+  <a href="#principles">1 Principles</a><a href="#kernel">2 The kernel</a><a href="#reduces">3 Everything reduces to it</a><a href="#stroke">4 One form, many things</a><a href="#person">5 The person</a><a href="#air">6 Air</a><a href="#divide">7 Divide and gather</a><a href="#light">8 Light</a><a href="#table">9 What applies to what</a><a href="#become">10 Becoming one another</a><a href="#possible">11 What it makes possible</a><a href="#limits">12 Limits</a><a href="#changes">13 What the core gains</a><a href="#check">14 Language check</a><a href="#review">15 Review</a><a href="#second">16 Adversarial review</a><a href="#third">17 Third pass</a><a href="#release">18 Library review</a>
 </nav>
 
 <h2 id="principles"><span class="n">1</span>Principles</h2>
@@ -135,7 +136,7 @@
   <tr class="gone"><td>Flowering stem</td><td>A stroke; three leaves, strokes with a leaf's profile</td><td>Green, translucency 0.5</td><td>The air</td></tr>
   <tr class="gone"><td>Flower</td><td>Petals (strokes) on the stem's tip, and a whorl of warm drops. They are a thing beside the stem, not grown from it, because a grown part can carry only a colour and the petals need their own translucency.</td><td>Orange, translucency 1</td><td>The breath opens it; the air turns it</td></tr>
   <tr><td>The person</td><td>A given outline: the Human Form explorer's body (MakeHuman's mesh and rig), skinned in each pose. The trunk with the head, each arm and each leg are regions that only touch the others</td><td>Three inks: skin, clothes, bones, each styled on its own</td><td>The pose and the routes between poses; the breath swells the ribs</td></tr>
-  <tr><td>The ensō</td><td>Drops settled along a circle round the sun, an arc each out-breath, each bead leaving the hand nearer the sun in its turn; warmed, then gathered back to the hand</td><td>Uncoloured ink, glow 0.55</td><td>The breath's out-breath and count</td></tr>
+  <tr><td>The ensō</td><td>Drops settled along a circle round the sun, an arc each out-breath, each bead leaving the heart in its turn. The ink warms, then gathers back into the chest</td><td>Uncoloured ink, glow 0.55</td><td>The breath's out-breath and count</td></tr>
   <tr class="gone"><td>The strand</td><td>A thin stroke grown from the right hand, so it runs into the fingertips</td><td>The hand's own ink</td><td>A slow sag</td></tr>
   <tr class="gone"><td>A send</td><td>A light at a place on the strand, travelling from the hand to the flower; a bloom where it arrives</td><td>Light (no ink)</td><td>The button</td></tr>
   <tr><td>The heart</td><td>A light at the chest</td><td>Light</td><td>The breath</td></tr>
@@ -163,7 +164,7 @@
   <figure><img src="img/day.jpg" alt="By day: the person is a dark ink silhouette before misty blue-green hills under a blue sky and a pale high sun, with an arc of the ensō."><figcaption>Day (<a href="scene.html?day">open</a>): the sun high, the sky blue; uncoloured skin is the palette's ink, dark against it.</figcaption></figure>
   <figure><img src="img/inks.jpg" alt="At night, the person reaching up, with translucent skin, ivory bones and glowing saffron clothes, under stars."><figcaption>Reaching up at night (<a href="scene.html?night&amp;pose=reach&amp;skin=translucent&amp;bones=ink&amp;clothes=glow">open</a>), with translucent skin, the rig's bones in ink and glowing clothes: three materials, one body.</figcaption></figure>
 </div>
-<p><strong>The breath</strong> swells the trunk about the ribs (<code>swell</code>, at the breath's expansion). The hands, the heart and the strand are places on the rig (the middle fingertip, the chest), so they follow the body into every pose: the strand leaves the left hand wherever it is, and the ensō's arcs leave the fingertips.</p>
+<p><strong>The breath</strong> swells the trunk around the ribs (<code>swell</code>). The heart is a posed landmark in the upper chest. Its light rises with the in-breath. The ensō starts at the same place and gathers back there.</p>
 <div class="card">
   <p><strong>Where a pose can come from.</strong> From the explorer's presets and routes (as here), which has presets with limits; or from a camera. MediaPipe's Pose Landmarker returns 33 points per person, in the browser, on the device. Its shoulders, elbows, wrists, hips, knees and ankles map one to one onto these joints. It is Apache-licensed. It is built for one person with the head in frame. Its depth is relative and not for measurement. Its makers exclude life-critical use, and its accuracy differs by skin tone and gender. It also reports usage metrics to Google, which needs the person's consent. So it suits a gentle mirror ("your ink figure breathes and moves with you") and checking hand-made poses against photographs. It does not suit correcting a practitioner's alignment.</p>
 </div>
@@ -181,23 +182,23 @@
 </svg>
 
 <h2 id="divide"><span class="n">7</span>Divide and gather</h2>
-<p>Any thing can <strong>divide into drops</strong> and <strong>gather back</strong>, by one amount from 0 (the form) to 1 (drops on the air). It is the core's <code>divide</code> and <code>settle</code>, run over a whole thing. Each drop splits into beads that keep its mass. They loosen within the form, then drift on the air, the top of the form first. Sliding the amount back gathers them along the same paths. At 0 the form is exactly itself. Beads near one another run together like mercury, so a hand gives up its ink in necks and threads before the drops part.</p>
+<p>Any thing can <strong>divide into drops</strong> and gather back by one amount, from 0 for the whole form to 1 for its beads. A scene can supply a drift or target places. The land uses a shorter drift than the plants and person.</p>
 <figure><img src="img/divide.jpg" alt="The person dividing into pale beads that drift up and to the right on the air, while the hills and plants stay whole."><figcaption>The person, half divided (<a href="scene.html?drops=0.5&amp;scope=person">open</a>). The same control divides the plants, the land or the sun, or everything at once.</figcaption></figure>
-<p>A large thing gives more beads than a small one, but each thing gives about a fixed number (its budget), so a hill does not give thousands. A drop too small for a bead of its own soaks away as its neighbours' beads leave and carry its share. The ensō is the same verbs on a schedule: each out-breath an arc of drops leaves the hands and settles along a circle. At the tenth it closes and warms, and on the next breath it gathers back into the hand.</p>
+<p>A form divides within its bead budget. Each bead carries the same share of the original mass. The scene reads the target from the same frame, so drops follow a moving destination. The ensō is the same verbs on a schedule: each out-breath an arc of drops leaves the heart and settles along a circle. At the tenth it closes and warms, and on the next breath it gathers back into the chest.</p>
 
 <h2 id="light"><span class="n">8</span>Light</h2>
-<p>Light has no edge, adds where lights meet, and falls on nearer ink: the side toward it lighter, the far side darker, and thin ink glowing through by its thickness and translucency. In the scene there are six lights:</p>
+<p>Light has no edge, adds where lights meet, and falls on nearer ink: the side toward it lighter, the far side darker, and thin ink glowing through by its thickness and translucency. The scene places four lights:</p>
 <ul>
   <li><strong>the sun's,</strong> at the sun, behind the hills, which also makes the sky's glow;</li>
   <li><strong>the heart's,</strong> rising with each in-breath;</li>
   <li><strong>the ensō's,</strong> when it closes and warms;</li>
   <li><strong>the sun behind you:</strong> when the sun is not in the sky, its light is in front of everything and above, lighting the near side of each thing.</li>
 </ul>
-<p>Translucency is one axis of every material. With the sun low behind them, the petals, plume heads and grass glow at their thin edges, and a translucent skin or sleeve does the same.</p>
+<p>Translucency is one axis of every material. With the sun low behind them, the plume heads and grass glow at their thin edges, and a translucent skin or sleeve does the same.</p>
 <figure><img src="img/dawn.jpg" alt="Morning in the 'Ink in water' palette: under a blue sky with a high sun, the figure in deep blue ink in a Warrior-like pose, the ensō in blue."><figcaption>The palette is a parameter (<a href="scene.html?palette=water&amp;sun=0.62,0.3&amp;pose=warrior">open</a>): “Ink in water” in the morning, the sun dragged high, the ensō in blue ink round it, the body in the Warrior-like pose.</figcaption></figure>
 
 <h2 id="table"><span class="n">9</span>What applies to what</h2>
-<p>Because every thing is drops, almost every property and verb applies to everything. The holes are the design's limits, listed in section 12. The scene draws no given outline, so that column is the core's word, not tested here.</p>
+<p>Because every thing is drops, almost every property and verb applies to everything. The holes are the design's limits, listed in section 12. The person’s skin and clothes use given outlines sampled from posed surfaces.</p>
 <div class="scroll"><table>
   <tr><th>Property or verb</th><th>Drop</th><th>Stroke</th><th>Given outline</th><th>Person part</th><th>Light</th></tr>
   <tr><td>place on a whole, depth</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
@@ -214,7 +215,7 @@
 </table></div>
 
 <h2 id="become"><span class="n">10</span>Becoming one another</h2>
-<p><strong>Can ink become a person? A plant?</strong> Yes, and the scene does it: choose what divides and what it settles <em>onto</em>. Becoming is <code>settle</code>: drops travel to the places of another thing's drops. Every form is drops, so every form has places to travel to, and mass is kept. The counts must match first, by <code>divide</code> or <code>join</code>. The ensō shows it in small: its drops come from the hands and go back into the hand.</p>
+<p><strong>Can ink become a person? A plant?</strong> Yes, and the scene does it: choose what divides and what it settles <em>onto</em>. Choose <strong>Onto</strong> to make the drops travel to another thing's drops. Every form is drops, so every form has places to travel to, and mass is kept. The counts must match first, by <code>divide</code> or <code>join</code>. The ensō shows it in small: its drops come from the hands and go back into the hand.</p>
 <svg viewBox="0 0 820 140" role="img" aria-label="Diagram: a person's drops divide, drift and settle onto the places of a plant's strokes; the reverse gathers them back. Mass is kept throughout.">
   <g font-size="13">
     <g fill="#ece7db"><ellipse cx="80" cy="70" rx="16" ry="20"/><rect x="66" y="88" width="28" height="36" rx="12"/></g><text x="80" y="20" text-anchor="middle">a person</text>
@@ -225,7 +226,7 @@
     <text x="680" y="70" text-anchor="middle" style="fill:#9aa190">and back: gather</text><text x="680" y="92" text-anchor="middle" style="fill:#9aa190;font-size:12px">mass kept throughout</text>
   </g>
 </svg>
-<p><strong>Combining things in one scene</strong> is placing them on wholes at depths. A flower grown from a hand is a part of the hand: it runs into the fingers. The strand here is exactly that. A flower beside the person is a thing of its own and only overlaps. Which one you want is a choice of whole and of grown, not a feature.</p>
+<p><strong>Combining things in one scene</strong> is placing them on wholes at depths. A flower grown from a hand is a part of the hand: it runs into the fingers. The earlier composition showed this through its strand. A flower beside the person is a thing of its own and only overlaps. Which one you want is a choice of whole and of grown, not a feature.</p>
 
 <h2 id="possible"><span class="n">11</span>What it makes possible</h2>
 <ul>
@@ -242,24 +243,24 @@
 <h2 id="limits"><span class="n">12</span>Limits, honestly</h2>
 <ul>
   <li><strong>Ink within a thing runs together.</strong> That is the medium's charm and its cost: blades of one clump web where they cross. Parts that must only touch have to be separate things, as the person's limbs are.</li>
-  <li><strong>At most eight lights per scene.</strong> This is an arbitrary limit, against the principle of zero, one or any number. It is the renderer's budget; a scene with more lights needs the nearest eight chosen.</li>
-  <li><strong>Divide keeps mass over a whole thing, not drop by drop.</strong> Small drops soak away and their share leaves as their neighbours' beads. With a large amount, the land divides into a busy churn; dividing land wants a gentler choreography.</li>
+  <li><strong>Eight lights per ink field.</strong> A scene can draw more lights directly. The renderer selects up to eight to illuminate each field.</li>
+  <li><strong>Divide keeps the whole form’s mass.</strong> Beads are sampled by mass. Individual colour and weight follow the sampled donor.</li>
   <li><strong>The poses and routes are recorded, not solved.</strong> The scene plays what the explorer did, at the typical flexibility and the default body. Dragging a limb, other bodies and other flexibilities need the explorer's solver in the scene. Air does not yet bend the person (loose clothes, hair).</li>
   <li><strong>The body's data is 2.5 MB</strong>, most of it the 56 recorded routes; it loads beside the page. The skin is 13,380 drops a frame: cost on a phone is not yet measured.</li>
   <li><strong>Regions are ordered whole.</strong> A region is in front of another or behind it, not partly: an arm reaching across the body is drawn wholly in front.</li>
-  <li><strong>The sky is painted, not inked.</strong> It is the app's own sky (the studies' <code>skyAt</code>), by the sun's height, on a canvas behind the ink. It does not divide, and no ink settles onto it; the stars are not things.</li>
+  <li><strong>The app paints the sky behind the ink.</strong> It is the app's own sky (the studies' <code>skyAt</code>), by the sun's height, on a canvas behind the ink. It does not divide, and no ink settles onto it; the stars are not things.</li>
   <li><strong>Depth fades toward one colour.</strong> Haze is the sky's colour at the horizon, not the sky's at each thing's height.</li>
   <li><strong>Cost is not yet measured on a phone.</strong> The core has a bench; this scene should be run on it before it grows.</li>
 </ul>
 
 <h2 id="changes"><span class="n">13</span>What the core gains</h2>
-<p>The library is <code>src/ink</code>. The scene's modules (<code>src/phylomorph/nature.ts</code>, <code>body.ts</code>, <code>sky.ts</code>, <code>release.ts</code>) are functions that return drops; none adds a kind. What the core gains, or should:</p>
+<p>The library is <code>src/ink</code>. The scene's modules (<code>src/phylomorph/nature.ts</code>, <code>body.ts</code> and <code>sky.ts</code>) supply geometry and light for the shared core; none adds a kind. What the core gains, or should:</p>
 <table>
   <tr><th>Change</th><th>Why</th><th>State</th></tr>
   <tr><td>Light given is not faded</td><td>Far ink fades into the horizon; its warmth and glow do not. Without it, a far sun is a dark disc with a bright ring.</td><td>Done, on both drawing paths; the light checks pass.</td></tr>
   <tr><td>A stroke's width, said right</td><td>The core says a stroke's row is 3.8 times as wide as its profile; measured, it reaches 3.8 times either side.</td><td>To fix in the core's comment.</td></tr>
   <tr><td>Air, a mover over space</td><td><code>air(x, t)</code>, read late at a root, with <code>lean</code> doing the bending, so every module uses one air.</td><td>In the scene; proposed for the core.</td></tr>
-  <tr><td>Divide over a thing</td><td><code>divide</code> takes one drop; the scene divides a whole thing within a budget, top first, on the air.</td><td>In the scene; proposed: widen <code>divide</code> from a drop to drops.</td></tr>
+  <tr><td>Divide over a thing</td><td><code>divide</code> accepts a drop and explicit places, or a form, amount and bead budget.</td><td>The scene and Body study both use it.</td></tr>
   <tr><td>The skinned body as a given outline</td><td>The explorer's body, skinned each frame, a drop at each point; poses and routes recorded from the explorer.</td><td>In the scene (<code>src/phylomorph/body.ts</code>); proposed as the human form's module.</td></tr>
   <tr><td>A place and a material that follow the frame</td><td>A thing's <code>at</code> and <code>material</code>, like its drops and light, may be a function of the frame; a place may be a point in its whole's frame. Then a light follows what it marks without one thing editing another's spec (review, finding 1).</td><td>Done (2026-12-05): <code>at</code>, <code>depth</code> and <code>material</code> may each be a function of the frame. The scene edits no other thing's spec. A point place is still to come.</td></tr>
   <tr><td>The person as one whole</td><td>The trunk and limbs (anatomy's regions) become parts of one person, so hit, zoom and where work on the person.</td><td>Next.</td></tr>
@@ -269,12 +270,12 @@
 <h2 id="check"><span class="n">14</span>Language check</h2>
 <div class="card check">Words: no new kind or verb in the core. "pose" and the landmark names are the domain's (anatomy; MediaPipe also says landmark). The scene's code still has words to settle (review, finding 2): "part" names both the core's part and the person's regions; "release", "loosen" and "most" say what divide and budget say; "layer" names both skin, clothes and bones and a band of land; "Style" is a second list beside the core's styles.
 Kinds: thing, drop, light, mover and material, unchanged. Every form takes every verb and every material axis. The air is a value over place and time, not yet a kind of the core.
-Kernel: plants, land and the person reduce to strokes and drops. The one kernel change is that light given is not faded (its rule belongs in ink and light's principles).
+Kernel: plants, land and the person reduce to strokes and drops. The core resolves attachment, compositing and whole-form division.
 Second paths: three left, from the review (the scene no longer edits other things' specs): "hidden" is said two ways; depth tiers live in two files; the 3.8 width is in eight places.
-Holes: at most 8 lights; air does not bend the person; the skinned body is not yet a given outline.</div>
+Limits: eight lights illuminate each field. The air bends the plants. The body uses baked poses and routes.</div>
 
-<h2 id="review"><span class="n">15</span>Review</h2>
-<p>Orin reviewed this page and the scene's code adversarially, as a language. <strong>Verdict: accreting.</strong> The ink core is a real kernel, and the scene's things do reduce to drops, strokes and lights. But the scene grew its own versions of what the core has.</p>
+<h2 id="review"><span class="n">15</span>First review</h2>
+<p>Orin reviewed the first version of the scene and design as a language. <strong>Verdict: accreting.</strong> The ink core is a real kernel, and the scene's things do reduce to drops, strokes and lights. But the scene grew its own versions of what the core has.</p>
 <table>
   <tr><th>Finding</th><th>What changes</th></tr>
   <tr><td>Place is not a function of the frame</td><td>So the scene sets the sun's, the heart's and the send's places from inside other things' drawing, and it works only because of the order things were added. The core gains <code>at</code> and <code>material</code> as functions of the frame, and a point place. The sun becomes one thing with a drop and a light. The strand's anchor drop goes.</td></tr>
@@ -303,7 +304,7 @@ Holes: at most 8 lights; air does not bend the person; the skinned body is not y
   <tr><td><strong>The sun did not set.</strong> It sat in front of the far hills at every height.</td><td>Done. It is behind them, and its light dims as it goes down.</td></tr>
   <tr><td><strong>No mist between the bands.</strong> The foreground study lays a soft mist at each hill's foot; that is most of its depth.</td><td>Done, as ink: a row of large faint drops in the haze's colour at the foot of each far band, drifting on the wind, thickest toward dusk. It is a thing like the hills, so it divides with the land.</td></tr>
   <tr><td><strong>Night hills read as lines.</strong> At night the palette's outline is brighter than the hills it rims.</td><td>Next: tune with the mist.</td></tr>
-  <tr><td><strong>Dividing land churns.</strong> Big amounts boil rather than drift.</td><td>Open (section 12).</td></tr>
+  <tr><td><strong>Dividing land churns.</strong> Big amounts boil rather than drift.</td><td>The later composition shortens the land’s drift.</td></tr>
 </table>
 
 <h3>Composition: does it show the interface?</h3>
@@ -343,14 +344,14 @@ Holes: at most 8 lights; air does not bend the person; the skinned body is not y
 <p>Shawn: “some flickering and aliasing on mobile iPhone … feel free to recreate the scene dramatically differently to make it nicer and more beautifully demoable … look critically at output.” What was found and done, each in the live <a href="scene.html">scene</a>.</p>
 
 <h3>Flicker on a phone</h3>
-<p><strong>Cause.</strong> The ink is summed into a buffer at half a texel per CSS pixel, at any size. On a phone the scene is small, so the thin things (the strand, a grass tip, a stem's top) were narrower than a texel: they broke into beads, and the beads shimmered as the things moved in the air. A second cause: the ensō's waiting beads sat stacked on one point at the hand, which drew as a grainy disc that came and went each breath.</p>
-<p><strong>Fix.</strong> The ink core's buffer is now up to one texel per CSS pixel on a small scene, within the texel budget of a large one, so a desktop draws exactly as before and a phone draws thin strokes whole. The shadow's and the glow's reach are kept in CSS pixels. Each bead of the ensō now leaves the hand in its turn, swelling out of it. Not yet measured on an iPhone itself: the check is headless Chrome at a phone's size and pixel ratio.</p>
+<p><strong>Cause.</strong> The ink is summed into a buffer at half a texel per CSS pixel, at any size. On a phone the scene is small, so the thin things (the strand, a grass tip, a stem's top) were narrower than a texel: they broke into beads, and the beads shimmered as the things moved in the air. A second cause: the ensō's waiting beads sat stacked on one point at their source, which drew as a grainy disc that came and went each breath.</p>
+<p><strong>Fix.</strong> The ink core's buffer is now up to one texel per CSS pixel on a small scene, within the texel budget of a large one, so a desktop draws exactly as before and a phone draws thin strokes whole. The shadow's and the glow's reach are kept in CSS pixels. Each bead of the ensō now leaves the chest in its turn. Not yet measured on an iPhone itself: the check is headless Chrome at a phone's size and pixel ratio.</p>
 
 <h3>Recomposed</h3>
 <figure><img src="img/hero.jpg" alt="Dusk: the person seated left of centre facing a low sun ringed by a brushed golden ensō; a branch over the top-left corner; plumes at the right edge."><figcaption>Dusk (<a href="scene.html?chapter=1">open</a>).</figcaption></figure>
 <ul>
   <li><strong>It read as a bow.</strong> Looked at critically, the half-laid ensō beside the person, with the strand to the flower, read as a bow and its string. The strand, the flower and Send light are gone.</li>
-  <li><strong>The ensō is round the sun.</strong> Each out-breath, gold beads leave the hand nearer the sun one by one and lay an arc of a large brushed circle round it. The person sends ink to the light; the ensō follows the sun when it is dragged, and stays within the sky above it.</li>
+  <li><strong>The ensō is round the sun.</strong> Each out-breath, gold beads leave the heart one by one and lay an arc of a large brushed circle round it. The person sends ink to the light; the ensō follows the sun when it is dragged, and stays within the sky above it.</li>
   <li><strong>Asymmetric, as the studies are.</strong> The person sits left of centre on a low crest that falls away toward the sun; the sun is low on the right; a branch (the foreground study's) reaches in over the top-left corner; tall plumes with fuller heads stand at the right edge against the light.</li>
   <li><strong>A dark page</strong> at every time of day, as the studies have, and a square view on a phone (it was a strip 240 px tall).</li>
   <li><strong>Dividing scatters.</strong> Divide on everything boiled: the land, most of the ink, slid up as one sheet, and forms slanted rather than dispersed. Each bead now scatters its own way; the land stirs and lifts only a little; big things give more, smaller beads.</li>
@@ -361,8 +362,24 @@ Holes: at most 8 lights; air does not bend the person; the skinned body is not y
 <h3>Chapters</h3>
 <figure><img src="img/chapters.jpg" alt="Six frames: Dusk with the ensō round the sun; Night, the person in pale ink; the person divided onto plants, white beads on the grasses; the person whole again; Day under a blue sky; the person reaching up."><figcaption>Dusk, Night, Onto plants, The person returns, Day, Reaching up.</figcaption></figure>
 <p>The page opens playing the evening, so a newcomer sees the continuum without learning a control. Orin's form, chosen over a “Show me” button (a second play button) and over making Play mean the tour when nothing has been touched (one word, two jobs): <strong>chapters, as in a video</strong>. Each chapter is an address, read by the same reader as the page's own address; the sun's place, the amount divided and the wind ease toward it, and a pose is walked to by its route. It runs on the scene's clock, so Pause pauses it. Touching any other control, a pose or the sun leaves it, with the scene as it is; pressing a chapter goes there. <code>?chapter=3</code> starts at the third.</p>
-<p>Orin's check after it was built: it matches, with defects. Fixed: Play pressed from the keyboard left the evening, and Tab alone left it; while a chapter held, every control was set again sixty times a second, even paused; the address reader depended on the current settings; one call was written twice; two coined names. Open: “budget = places” for Onto is not built (the places are a fixed 2,000); Onto offers what divides itself, which falls back to the air; “The person returns” is not yet a word the page uses elsewhere; and the removals (the strand, the flower, Send light, the page's day colours) were not reviewed before they were made.</p>
+<p>Orin's check after it was built: it matches, with defects. Fixed: Play pressed from the keyboard left the evening, and Tab alone left it; while a chapter held, every control was set again sixty times a second, even paused; the address reader depended on the current settings; one call was written twice; two coined names. The next revision made Onto sample the target in the same frame and removed the source from that control for single-kind division. Still open here, “The person returns” is not yet a word the page uses elsewhere; and the removals (the strand, the flower, Send light, the page's day colours) were not reviewed before they were made.</p>
 
+<h2 id="release"><span class="n">18</span>Library review</h2>
+<p>Keep the vocabulary small. Ink consists of drops, grouped into things and placed in a scene. Light has its own place, strength and depth. Plants and bodies supply geometry and motion. Their scenes decide what that motion means.</p>
+<table>
+  <thead><tr><th>Finding</th><th>Revision</th></tr></thead>
+  <tbody>
+    <tr><td>Onto used the last frame’s points. At startup it had no target. Resizing or stepping a motion could use the wrong geometry.</td><td>Sources and targets now use one frame. Each undivided form is computed once for that frame. The target’s own samples replace the fixed array of 2,000 points.</td></tr>
+    <tr><td>The scene’s release code lost fractional mass and could produce a different number of beads than its budget implied.</td><td>The shared <code>divide</code> accepts a form and a budget. It samples by mass, retains the total and distributes beads across the destination. A paused slider can replay the same frame.</td></tr>
+    <tr><td>Zoom read its own projected size from the preceding frame. Multiple things built from one spec could resolve to the wrong parent. Removed views kept listeners and callbacks.</td><td>Zoom uses the unprojected size. Place resolution uses scene-owned handles. <code>destroy()</code> releases observers, pointer and attachment subscriptions, and context wakeups.</td></tr>
+    <tr><td>A browser could offer WebGL2 and still fail to initialize the shader or field targets.</td><td>The renderer checks the field framebuffer. It draws through Canvas when setup or allocation fails. The two paths differ in lighting detail.</td></tr>
+    <tr><td>Unvalidated address values could reach layout and palette lookup.</td><td>The page checks names against its controls and bounds numeric settings before handing them to the scene.</td></tr>
+  </tbody>
+</table>
+<h3>Starting from scratch</h3>
+<p>I would give the renderer one resolved frame of geometry, materials and lights. A pure frame evaluator would resolve attachments and motion before drawing or hit testing. A separate canvas adapter would own layout, input, visibility and teardown. A plant can then grow in an example, a practice or a test without owning a clock or a graphics context.</p>
+<p>I would give strokes and sampled surfaces distinct inputs with the same drop output. Today the renderer infers strips from neighbouring drops and has to recover intent from spacing. I would carry explicit stroke segments to drawing, sample drops where a transition calls for them, and let body sampling follow projected size without changing the surface places used by marks.</p>
+<p>I would establish the release checks first. Measure frame time through composition, test several simultaneous canvases and context recovery, and compare WebGL and Canvas at defined still frames. Check thin moving detail on iPhone Safari and WKWebView. This revision keeps the existing rendering contract and addresses failures that the new studies can exercise against the same library.</p>
 <p class="meta" style="margin-top:50px">Phylomorph · healtoletgo.com · <a href="scene.html">the scene</a> · the ink core's own page: <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/ink/core.html">docs/ink/core.html</a></p>
 </main>
 </body>

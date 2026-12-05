@@ -97,10 +97,16 @@ const scope = $<HTMLSelectElement>('scope');
 fill(scope, ['all', 'Everything'], settings.scope);
 scope.addEventListener('change', () => {
   settings.scope = scope.value as typeof settings.scope;
+  showOnto();
   draw();
 });
 const onto = $<HTMLSelectElement>('onto');
 fill(onto, ['air', 'The air'], settings.onto);
+const showOnto = (): void => {
+  if (settings.scope === settings.onto) settings.onto = 'air';
+  for (const option of onto.options) option.disabled = option.value === settings.scope;
+  onto.value = settings.onto;
+};
 onto.addEventListener('change', () => {
   settings.onto = onto.value as typeof settings.onto;
   draw();
@@ -144,18 +150,32 @@ canvas.addEventListener('pointercancel', stop);
 /** where the sun stands across the view for Day, Dusk and Night */
 const SUN_ACROSS = 0.7;
 const SELECTS = ['palette', 'scope', 'onto', 'skin', 'clothes', 'bones'] as const;
+const WORDS = new Map(
+  SELECTS.map((key) => [key, new Set(Array.from($<HTMLSelectElement>(key).options, (o) => o.value))]),
+);
+const numberIn = (raw: string | null, low: number, high: number): number | undefined => {
+  if (!raw?.trim()) return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(low, Math.min(high, n)) : undefined;
+};
 const read = (address: URLSearchParams): Partial<Settings> => {
   const w: Partial<Settings> = {};
   // ?day, ?dusk, ?night: the sun at that time's height (?sun=u,v puts it anywhere)
   for (const k of TIMES) if (address.has(k)) w.sun = [SUN_ACROSS, SUN_AT[k]];
-  const sunQ = address.get('sun')?.split(',').map(Number);
-  if (sunQ && sunQ.length === 2) w.sun = [sunQ[0] ?? SUN_ACROSS, sunQ[1] ?? SUN_AT.dusk];
+  const sunQ = address.get('sun')?.split(',');
+  if (sunQ?.length === 2) {
+    const x = numberIn(sunQ[0] ?? null, 0, 1);
+    const y = numberIn(sunQ[1] ?? null, 0, 1);
+    if (x !== undefined && y !== undefined) w.sun = [x, y];
+  }
   for (const k of SELECTS) {
     const v = address.get(k);
-    if (v) (w as Record<string, string>)[k] = v;
+    if (v && WORDS.get(k)?.has(v)) (w as Record<string, string>)[k] = v;
   }
-  if (address.has('drops')) w.drops = Number(address.get('drops'));
-  if (address.has('wind')) w.wind = Number(address.get('wind'));
+  for (const k of ['drops', 'wind'] as const) {
+    const v = numberIn(address.get(k), 0, 1);
+    if (v !== undefined) w[k] = v;
+  }
   if (address.has('behind')) w.sunBehindYou = true;
   const pose = address.get('pose');
   if (pose) w.pose = pose;
@@ -163,6 +183,7 @@ const read = (address: URLSearchParams): Partial<Settings> => {
 };
 /** every control shows its setting */
 const showAll = (): void => {
+  showOnto();
   for (const k of SELECTS) $<HTMLSelectElement>(k).value = settings[k];
   $<HTMLInputElement>('drops').value = String(Math.round(settings.drops * 100));
   $<HTMLInputElement>('wind').value = String(Math.round(settings.wind * 100));
@@ -276,12 +297,13 @@ canvas.addEventListener('pointerdown', () => {
 const q = new URLSearchParams(location.search);
 const asked = read(q);
 toward(asked, settings, 1);
-if (q.has('t')) page.hold(Number(q.get('t')));
+const time = numberIn(q.get('t'), 0, Number.MAX_SAFE_INTEGER);
+if (time !== undefined) page.hold(time);
 // ?pose=standing holds a pose; ?route=lotus>standing&frame=20 holds a frame of the way between two
 if (asked.pose) page.showPose({ kind: 'pose', key: asked.pose });
 const [from, to] = (q.get('route') ?? '').split('>');
-if (from && to) page.showPose({ kind: 'route', from, to }, Number(q.get('frame') ?? 0));
-const chapterQ = Number(q.get('chapter') ?? 0);
+if (from && to) page.showPose({ kind: 'route', from, to }, numberIn(q.get('frame'), 0, Number.MAX_SAFE_INTEGER) ?? 0);
+const chapterQ = Math.floor(numberIn(q.get('chapter'), 1, CHAPTERS.length) ?? 0);
 const plain = [...q.keys()].every((k) => k === 'chapter');
 if (chapterQ || plain) {
   const i = Math.max(0, Math.min(CHAPTERS.length - 1, (chapterQ || 1) - 1));

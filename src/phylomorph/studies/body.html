@@ -1,0 +1,69 @@
+<header>
+  <h1>The body in ink</h1>
+  <p class="intro">
+    The body is a posed mesh sampled into ink. Skin, clothes and bones share one skeleton. Each can have its own
+    material and can divide into drops.
+  </p>
+</header>
+<p id="body-status" role="status">Loading the body…</p>
+<h2 id="poses">Pose, breath and route</h2>
+<p>
+  Hold a pose, turn it, or play a baked route to another pose. The ribs swell around the chest. A soft light marks the
+  same place the ensō leaves and returns to in the scene.
+</p>
+<figure class="hero body-stage">
+  <canvas id="body-view" role="img" aria-label="The posed body drawn with skin, clothes and bones in ink"></canvas>
+</figure>
+<div class="controls">
+  <label>Pose <select id="pose"></select></label>
+  <label>Turn <input id="turn-body" type="range" min="-180" max="180" step="5" value="18"></label>
+  <label>Divide <input id="body-divide" type="range" min="0" max="1" step=".01" value="0"></label>
+  <label><input id="breathe-body" type="checkbox" checked> Breath</label>
+  <label
+    >Light
+    <select id="body-light">
+      <option value="night">Night</option>
+      <option value="day">Day</option>
+    </select></label
+  >
+</div>
+<div class="controls">
+  <label>Skin <select id="skin-style"></select></label>
+  <label>Clothes <select id="clothes-style"></select></label>
+  <label>Bones <select id="bones-style"></select></label>
+</div>
+<h2 id="detail">Hands, face and whole body</h2>
+<p>
+  The hand shows articulated joints. The face keeps the mesh’s outline with a few quiet marks. The whole body reads by
+  posture and proportion. The samples, bones and places are all drawn as ink or light.
+</p>
+<div class="grid" id="detail-grid"></div>
+<div class="controls">
+  <label>Finger bend <input id="fingers" type="range" min="0" max="1" step=".02" value="0"></label
+  ><label
+    >Face
+    <select id="face">
+      <option value="features">Quiet marks</option>
+      <option value="plain">Outline only</option>
+    </select></label
+  >
+</div>
+<h2 id="places">Places, paths and attention</h2>
+<p>
+  The wrist marker stays at a weighted place in a skin triangle as the hand turns. A line can link body places. A held
+  light can mark a place of attention and a brief bloom can mark a touch.
+</p>
+<div class="grid" id="places-grid"></div>
+<div class="controls"><button id="body-touch" type="button">Touch the wrist</button></div>
+<footer>
+  <p>
+    <a href="scene.html">Open the scene with the ensō</a> ·
+    <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/ink/human-form.html"
+      >Original Human Form design</a
+    >
+    ·
+    <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/human-form/ASSETS.md"
+      >Body and anatomy credits</a
+    >
+  </p>
+</footer>

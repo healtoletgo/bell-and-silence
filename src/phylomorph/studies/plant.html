@@ -1,0 +1,124 @@
+<header>
+  <h1>Plants in ink</h1>
+  <p class="intro">
+    A plant grows from places on its whole. Its stem, leaves, petals and seeds are ink. The same light that reaches a
+    hill or a person shows through a leaf.
+  </p>
+</header>
+<h2 id="landscape">The landscape</h2>
+<p>
+  Follow a day into night. The surface behind the ink uses the app’s sky colours. The hills, sun, moon, stars and path
+  use the shared library.
+</p>
+<figure class="hero stack">
+  <canvas id="sky" aria-hidden="true"></canvas
+  ><canvas
+    id="landscape-view"
+    role="img"
+    aria-label="Sun and moon over three hills, with a dotted path and stars"
+  ></canvas>
+</figure>
+<div class="controls">
+  <label>Time of day <input id="land-time" type="range" min="0" max="1" step=".005" value=".39"></label
+  ><button id="land-play" type="button" aria-pressed="false">Play</button>
+</div>
+<h2 id="light">Light through a leaf</h2>
+<p>
+  Move the sun across the blade, petal and seed head. A thin edge transmits more light than the thicker ink at the
+  centre.
+</p>
+<figure class="hero">
+  <canvas id="backlight" role="img" aria-label="Backlit leaves and grasses in front of a movable sun"></canvas>
+</figure>
+<div class="controls">
+  <label>Sun position <input id="light-place" type="range" min=".15" max=".85" step=".01" value=".57"></label
+  ><label
+    >Light
+    <select id="light-side">
+      <option value="back">Behind the leaf</option>
+      <option value="front">In front of the leaf</option>
+    </select></label
+  >
+</div>
+<h2 id="grow">Growing from nothing</h2>
+<p>
+  Scrub from seed or bud to the mature form. A seedling sends down a root before its first true leaves open. Grass
+  extends at the base, while a branching shoot adds nodes at its tip.
+</p>
+<div class="controls">
+  <label>Growth <input id="growth" type="range" min="0" max="1" step=".01" value=".84"></label
+  ><button id="grow-play" type="button" aria-pressed="false">Play growth</button>
+  <label
+    >Seed head
+    <select id="seed-kind">
+      <option value="plume">Plume</option>
+      <option value="foxtail">Foxtail</option>
+      <option value="wheat">Wheat</option>
+    </select></label
+  >
+  <label
+    >Leaves
+    <select id="leaf-kind">
+      <option value="oval">Oval</option>
+      <option value="lance">Lance</option>
+      <option value="toothed">Toothed</option>
+    </select></label
+  >
+  <label
+    >Branch
+    <select id="branch-kind">
+      <option value="broadleaf">Broadleaf</option>
+      <option value="conifer">Conifer</option>
+    </select></label
+  >
+</div>
+<div class="grid" id="growth-grid"></div>
+<h2 id="air">Grown, in moving air</h2>
+<p>
+  Grass blades answer quickly. A seed head lags and a bough lags further. The air and the plants read the same clock.
+</p>
+<figure class="hero">
+  <canvas id="air-view" role="img" aria-label="Grass, flower, plumes and a branch answering wind"></canvas>
+  <figcaption>Each form reads the air with a different delay.</figcaption>
+</figure>
+<div class="controls">
+  <label>Wind <input id="wind" type="range" min="0" max="1" step=".01" value=".5"></label
+  ><label
+    >Air
+    <select id="air-kind">
+      <option value="gusts">Gusts</option>
+      <option value="steady">One way</option>
+      <option value="breath">Breath</option>
+    </select></label
+  >
+</div>
+<figure>
+  <canvas
+    id="trace"
+    role="img"
+    aria-label="Four traces show air, blade, seed head and bough at increasing delays"
+  ></canvas>
+  <figcaption>From top to bottom, air, blade, seed head and bough.</figcaption>
+</figure>
+<h2 id="interface">An organic interface</h2>
+<p>Choose a petal to open a flower from that place. Each name sits on the ink it describes and is a real button.</p>
+<figure class="hero sat">
+  <canvas id="choices" role="img" aria-label="A flowering stem with three selectable petals"></canvas
+  ><button id="sit" type="button">Sit</button><button id="breathe" type="button">Breathe</button
+  ><button id="listen" type="button">Listen</button>
+</figure>
+<div class="controls">
+  <button id="choice-back" type="button">Back</button
+  ><output id="choice-status" aria-live="polite">Choose a petal</output>
+</div>
+<footer>
+  <p>
+    <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/ink/natural-world.html"
+      >Original natural-world design</a
+    >
+    ·
+    <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/vegetation/study.html"
+      >Original vegetation study</a
+    >
+  </p>
+</footer>

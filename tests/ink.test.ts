@@ -608,3 +608,25 @@ test('a thing keeps its strips while its drops do not change, and never a stale 
   more.push(drop(61, 0, 9));
   assert.notEqual(keptStrips(key, more), keptStrips(key, laid(0)), 'a drop added');
 });
+
+test('whole-form divide respects the bead budget, conserves mass and lands on this frame’s places', () => {
+  const source = [drop(1, 2, 701), drop(14, 29, 0.1), drop(32, 8, 0.35)];
+  const onto = [
+    [20, 14],
+    [45, 25],
+    [17, 28],
+  ] as const;
+  const options = { number: 38, radius: 0.4, budget: 3, drift: () => [13, -17] as const, onto };
+  assert.equal(divide(source, { ...options, amount: 0 }), source);
+  for (const amount of [0.01, 0.4, 0.95, 1]) {
+    const beads = divide(source, { ...options, amount });
+    assert.ok(Math.abs(totalMass(beads) - totalMass(source)) < 1e-9);
+    assert.ok(beads.length <= options.budget + source.length);
+    assert.deepEqual(divide(source, { ...options, amount }), beads);
+  }
+  const landed = divide(source, { ...options, amount: 1 });
+  assert.equal(landed.length, options.budget);
+  assert.deepEqual(new Set(landed.map((d) => [d.x, d.y].join())), new Set(onto.map((p) => p.join())));
+  assert.deepEqual(divide(source, { ...options, amount: 1, still: true }), landed);
+  assert.equal(divide(source, { ...options, amount: 1, budget: 0 }), source);
+});

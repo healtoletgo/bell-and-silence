@@ -1334,6 +1334,16 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   function back(S) {
     for (const f of S.backs) f();
   }
+  function setupOrCanvas(gl) {
+    try {
+      if (!gl?.getExtension("EXT_color_buffer_float")) return null;
+      const G = setUp(gl);
+      return fieldSize(G, 16, 16) ? G : null;
+    } catch (error) {
+      console.warn("ink: WebGL setup failed; drawing with Canvas", error);
+      return null;
+    }
+  }
   function make() {
     const cv = document.createElement("canvas");
     cv.width = cv.height = 1;
@@ -1344,7 +1354,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     S.lost = false;
     S.last = null;
     const gl = cv.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false });
-    S.G = gl?.getExtension("EXT_color_buffer_float") ? setUp(gl) : null;
+    S.G = setupOrCanvas(gl);
     if (!(gl && S.G)) return;
     cv.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
@@ -1360,7 +1370,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     cv.addEventListener("webglcontextrestored", () => {
       if (S.cv !== cv) return;
       S.lost = false;
-      S.G = gl.getExtension("EXT_color_buffer_float") ? setUp(gl) : null;
+      S.G = setupOrCanvas(gl);
       back(S);
     });
   }
@@ -1390,15 +1400,20 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
   function renderer(cv, onBack) {
-    const S = shared();
-    S.backs.add(onBack);
     const g2 = cv.getContext("2d");
     if (!g2) throw new Error("ink: a scene draws through its canvas's 2D context; this canvas already has another kind");
+    const S = shared();
+    S.backs.add(onBack);
     cv.addEventListener("contextrestored", onBack);
     const me = {};
     let W = 1;
     let H = 1;
     return {
+      destroy() {
+        S.backs.delete(onBack);
+        cv.removeEventListener("contextrestored", onBack);
+        if (S.last === me) S.last = null;
+      },
       get kind() {
         return S.lost ? "lost" : S.G ? "webgl2" : "canvas";
       },
@@ -1434,7 +1449,16 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           cv.width = W;
           cv.height = H;
         }
-        drawGl(G, items, w, h, W, H, p, night);
+        const field = fieldSize(G, w, h);
+        if (!field) {
+          S.G = null;
+          S.last = null;
+          g2.globalCompositeOperation = "source-over";
+          drawCanvas(g2, items, w, h, Math.min(W / w, H / h), p);
+          back(S);
+          return;
+        }
+        drawGl(G, field, items, w, h, W, H, p, night);
         S.last = me;
         g2.setTransform(1, 0, 0, 1, 0, 0);
         g2.globalCompositeOperation = "copy";
@@ -1486,9 +1510,14 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     };
     const prog = (vs, fs) => {
       const p = gl.createProgram();
-      gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
-      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+      if (!p) throw new Error("no program");
+      const vertex = sh(gl.VERTEX_SHADER, vs);
+      const fragment = sh(gl.FRAGMENT_SHADER, fs);
+      gl.attachShader(p, vertex);
+      gl.attachShader(p, fragment);
       gl.linkProgram(p);
+      gl.deleteShader(vertex);
+      gl.deleteShader(fragment);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
         throw new Error(`ink program: ${gl.getProgramInfoLog(p) ?? ""}`);
       return p;
@@ -1564,7 +1593,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     };
   }
   function fieldSize(G, w, h) {
-    const fs = fieldScale(w, h);
+    const fs = Math.min(fieldScale(w, h), G.most / w, G.most / h);
     const need = [Math.max(1, Math.ceil(w * fs)), Math.max(1, Math.ceil(h * fs))];
     const fw = grown(G.fw, need[0]);
     const fh = grown(G.fh, need[1]);
@@ -1595,8 +1624,9 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0);
     });
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    const ready = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return need;
+    return ready ? need : null;
   }
   function upload(G, n, fill, per = FL, into = G.inst) {
     if (G.buf.length < n * per) G.buf = new Float32Array(n * per * 2);
@@ -1619,9 +1649,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     }
     return x0 < x1 ? [x0, y0, x1, y1] : null;
   }
-  function drawGl(G, items, w, h, W, H, p, night) {
+  function drawGl(G, [fw, fh], items, w, h, W, H, p, night) {
     const { gl } = G;
-    const [fw, fh] = fieldSize(G, w, h);
     G.counts = { pieces: 0, drops: 0 };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
@@ -2195,8 +2224,11 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     const inputs = { palette: palettes.gilded, night: false, still: false, text: 1 };
     const things = [];
     const sat = [];
+    const handles = /* @__PURE__ */ new Map();
+    const events = new AbortController();
     let order = 0;
     let zoomTo = { th: null, k: 0 };
+    let drawnZoom = NO_ZOOM;
     let fixed = null;
     let dirty = true;
     let counts = { drops: 0, fields: 0, lights: 0 };
@@ -2226,7 +2258,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     const zoomOf = (f) => {
       const z = zoomTo.th;
       if (!z || zoomTo.k <= 0) return NO_ZOOM;
-      const Z = Math.max(1, Math.min(f.w, f.h) * 0.6 / Math.max(1, z.size));
+      const Z = Math.max(1, Math.min(f.w, f.h) * 0.6 / Math.max(1, z.width));
       return {
         target: [z.xf.x, z.xf.y],
         depth: z.depth,
@@ -2243,8 +2275,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         th.mat = value(s2.material, f) ?? {};
         const at = value(s2.at, f);
         const depth = value(s2.depth, f);
-        const w0 = s2.whole;
-        const whole = w0 ? things.find((x) => x.spec === w0.spec) : void 0;
+        const whole = th.whole;
         const { lift } = effectOf(th.now);
         if (whole) {
           th.xf = partFrame(whole.xf, at ? measure(whole.local, at, whole.spec.tris) : [0, 0], liftScale(lift));
@@ -2256,8 +2287,13 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           th.depth = (depth ?? 0) + lift;
           th.root = th;
         }
+        if (th === zoomTo.th) {
+          const [x0, y0, x1, y1] = boxOf2(th.local);
+          th.width = Math.max(x1 - x0, y1 - y0) * th.xf.s;
+        }
       }
       const zm = zoomOf(f);
+      drawnZoom = zm;
       for (const th of things) {
         const k = scaleAt(zm, th.depth);
         const m2 = (th.xf.s * k) ** 2;
@@ -2270,10 +2306,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       }
       const fields = /* @__PURE__ */ new Map();
       const items = [];
+      const pal2 = coloursOf(f.palette, f.night);
       for (const th of things) {
         if (!th.page.length) continue;
         const mat = th.mat;
-        const pal2 = coloursOf(f.palette, f.night);
         const surface = surfaceOf(mat, pal2);
         const mixed = mat.colour === void 0 !== (th.root.mat.colour === void 0);
         if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
@@ -2346,14 +2382,14 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         fields: fields.size,
         lights: items.length - fields.size
       };
-      return { items, zm };
+      return items;
     }
     function placeAll(f, dt) {
       let busy = false;
       for (const s2 of sat) {
         const th = s2.th;
         const p = th.local.length ? measure(th.local, s2.place, th.spec.tris) : [0, 0];
-        const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+        const q = project(drawnZoom, inFrame(th.xf, [p[0], p[1]]), th.depth);
         const fit = fitName({ perPx: s2.perPx, room: th.size * 0.72, text: f.text, most: 17, named: s2.named });
         s2.named = fit.named;
         s2.el.style.fontSize = `${fit.px.toFixed(2)}px`;
@@ -2386,7 +2422,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const f = frameOf(t);
       if (!f.w || !f.h) return false;
       const busy = ease2(dt);
-      const { items } = layout(f);
+      const items = layout(f);
       const dpr = fixed?.dpr ?? pageDpr();
       R.draw(items, f.w, f.h, dpr, coloursOf(f.palette, f.night), f.night);
       return placeAll(f, dt) || busy;
@@ -2396,7 +2432,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       step(dt) {
         if (!(live || dirty)) return false;
         dirty = false;
-        return render(clock(), dt) || live;
+        if (render(clock(), dt)) dirty = true;
+        return dirty || live;
       }
     };
     all.add(me);
@@ -2417,6 +2454,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     const targets = () => things.filter((th) => sat.some((x) => x.th === th && x.button && x.named)).map((th) => ({ item: th, depth: th.depth, order: th.order, under: (x, y) => onInk(th.page, x, y) }));
     const buttonOf = (th) => sat.find((x) => x.th === th && x.button)?.el;
     function listen(c) {
+      const options = { signal: events.signal };
       const at = (e) => {
         const r = c.getBoundingClientRect();
         return [e.clientX - r.left, e.clientY - r.top];
@@ -2429,20 +2467,28 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         c.style.cursor = th ? "pointer" : "";
         wake();
       };
-      c.addEventListener("pointermove", (e) => {
-        const [x, y] = at(e);
-        hoverOn(e.pointerType === "touch" ? null : pick(targets(), x, y, 6));
-      });
-      c.addEventListener("pointerleave", () => hoverOn(null));
-      c.addEventListener("pointercancel", () => hoverOn(null));
-      c.addEventListener("pointerdown", (e) => {
-        const [x, y] = at(e);
-        downOn = pick(targets(), x, y, 6);
-        if (downOn) {
-          downOn.want.press = 1;
-          wake();
-        }
-      });
+      c.addEventListener(
+        "pointermove",
+        (e) => {
+          const [x, y] = at(e);
+          hoverOn(e.pointerType === "touch" ? null : pick(targets(), x, y, 6));
+        },
+        options
+      );
+      c.addEventListener("pointerleave", () => hoverOn(null), options);
+      c.addEventListener("pointercancel", () => hoverOn(null), options);
+      c.addEventListener(
+        "pointerdown",
+        (e) => {
+          const [x, y] = at(e);
+          downOn = pick(targets(), x, y, 6);
+          if (downOn) {
+            downOn.want.press = 1;
+            wake();
+          }
+        },
+        options
+      );
       const up = (e) => {
         const th = downOn;
         downOn = null;
@@ -2452,18 +2498,20 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         const [x, y] = at(e);
         if (e.type === "pointerup" && pick(targets(), x, y, 6) === th) buttonOf(th)?.click();
       };
-      c.addEventListener("pointerup", up);
-      c.addEventListener("pointercancel", up);
-      c.addEventListener("pointerleave", up);
+      c.addEventListener("pointerup", up, options);
+      c.addEventListener("pointercancel", up, options);
+      c.addEventListener("pointerleave", up, options);
     }
     listen(cv);
-    const handles = /* @__PURE__ */ new WeakMap();
     const find = (t) => handles.get(t);
     const s = {
       get canvas() {
         return cv;
       },
       add(spec) {
+        if (events.signal.aborted) throw new Error("ink: this scene has been destroyed");
+        const whole = spec.whole && find(spec.whole);
+        if (spec.whole && !whole) throw new Error("ink: a whole must be in the same scene");
         const th = {
           spec,
           handle: { spec },
@@ -2474,6 +2522,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           mat: {},
           page: [],
           root: void 0,
+          whole,
+          width: 0,
           size: 0,
           now: { ...REST },
           want: { ...REST }
@@ -2490,9 +2540,35 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         if (!th) return;
         things.splice(things.indexOf(th), 1);
         handles.delete(t);
-        for (let j = sat.length - 1; j >= 0; j--) if (sat[j]?.th === th) sat.splice(j, 1);
+        for (const part of things) if (part.whole === th) part.whole = void 0;
+        for (let j = sat.length - 1; j >= 0; j--) {
+          const attachment = sat[j];
+          if (attachment?.th !== th) continue;
+          attachment.detach();
+          sat.splice(j, 1);
+        }
+        if (zoomTo.th === th) zoomTo = { th: null, k: 0 };
+        if (downOn === th) downOn = null;
+        if (hovered === th) {
+          hovered = null;
+          cv.style.cursor = "";
+        }
         dirty = true;
         wake();
+      },
+      destroy() {
+        events.abort();
+        all.delete(me);
+        io.disconnect();
+        ro.disconnect();
+        R.destroy();
+        for (const attachment of sat) attachment.detach();
+        sat.length = things.length = 0;
+        handles.clear();
+        devs.delete(s);
+        if (hovered) cv.style.cursor = "";
+        downOn = hovered = null;
+        zoomTo = { th: null, k: 0 };
       },
       set(inp) {
         Object.assign(inputs, Object.fromEntries(Object.entries(inp).filter(([, v]) => v !== void 0)));
@@ -2502,6 +2578,14 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       sit(el, t, place) {
         const th = find(t);
         if (!th) throw new Error("sit: that thing is not in this scene");
+        const earlier = sat.findIndex((a) => a.el === el);
+        if (earlier >= 0) sat.splice(earlier, 1)[0]?.detach();
+        const oldStyle = el.getAttribute("style");
+        const oldHidden = el.getAttribute("aria-hidden");
+        const oldTab = el.getAttribute("tabindex");
+        const attached = new AbortController();
+        const options = { signal: attached.signal };
+        let observer;
         const button = el instanceof HTMLButtonElement;
         el.style.position = "absolute";
         el.style.left = "0";
@@ -2513,36 +2597,67 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
         el.style.fontSize = keep;
         if (button) {
           el.style.pointerEvents = "none";
-          el.addEventListener("focus", () => {
-            th.want.focus = el.matches(":focus-visible") ? 1 : 0;
-            wake();
-          });
+          el.addEventListener(
+            "focus",
+            () => {
+              th.want.focus = el.matches(":focus-visible") ? 1 : 0;
+              wake();
+            },
+            options
+          );
           const ARIA = ["aria-pressed", "aria-selected", "aria-checked"];
           const readSelected = () => {
             th.want.selected = ARIA.some((k) => el.getAttribute(k) === "true") ? 1 : 0;
             wake();
           };
           readSelected();
-          new MutationObserver(readSelected).observe(el, {
+          observer = new MutationObserver(readSelected);
+          observer.observe(el, {
             attributes: true,
             attributeFilter: ARIA
           });
-          el.addEventListener("blur", () => {
-            th.want.focus = 0;
-            wake();
-          });
-          el.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              th.want.press = 1;
+          el.addEventListener(
+            "blur",
+            () => {
+              th.want.focus = 0;
+              th.want.press = 0;
               wake();
-            }
-          });
-          el.addEventListener("keyup", () => {
-            th.want.press = 0;
-            wake();
-          });
+            },
+            options
+          );
+          el.addEventListener(
+            "keydown",
+            (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                th.want.press = 1;
+                wake();
+              }
+            },
+            options
+          );
+          el.addEventListener(
+            "keyup",
+            () => {
+              th.want.press = 0;
+              wake();
+            },
+            options
+          );
         }
-        sat.push({ el, th, place, button, perPx, named: false, shown: 0 });
+        const detach = () => {
+          attached.abort();
+          observer?.disconnect();
+          th.want.focus = th.want.press = th.want.selected = 0;
+          for (const [name, previous] of [
+            ["style", oldStyle],
+            ["aria-hidden", oldHidden],
+            ["tabindex", oldTab]
+          ]) {
+            if (previous === null) el.removeAttribute(name);
+            else el.setAttribute(name, previous);
+          }
+        };
+        sat.push({ el, th, place, button, perPx, named: false, shown: 0, detach });
         dirty = true;
         wake();
       },
@@ -2554,9 +2669,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       where(t, place) {
         const th = find(t);
         if (!th) return null;
-        const f = frameOf(clock());
         const p = measure(th.local, place, th.spec.tris);
-        const q = project(zoomOf(f), inFrame(th.xf, [p[0], p[1]]), th.depth);
+        const q = project(drawnZoom, inFrame(th.xf, [p[0], p[1]]), th.depth);
         return { x: q[0], y: q[1], depth: th.depth, size: th.size };
       },
       hit(x, y, tol = 6) {
@@ -2787,6 +2901,63 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     return (v % 1 + 1) % 1;
   };
 
+  // src/ink/divide.ts
+  function divideForm(drops, d) {
+    const amount = Number.isFinite(d.amount) ? clamp01(d.amount) : 0;
+    const budget2 = Number.isFinite(d.budget) ? Math.floor(d.budget) : 0;
+    if (amount === 0 || budget2 < 1 || !drops.length) return drops;
+    let total = 0;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const source of drops) {
+      if (source.mass <= 0) continue;
+      total += source.mass;
+      const r = radiusOf(source);
+      top = Math.min(top, source.y - r);
+      bottom = Math.max(bottom, source.y + r);
+    }
+    if (!(total > 0) || !Number.isFinite(total)) return drops;
+    const count = Math.max(1, Math.min(budget2, Math.round(total / Math.max(0.01, d.radius ** 2)) || 1));
+    const share = total / count;
+    const released = smooth(0, 0.92, amount);
+    const result = [];
+    if (released < 1) {
+      for (const source of drops) result.push({ ...source, mass: source.mass * (1 - released) });
+    }
+    const height = Math.max(1, bottom - top);
+    const places = d.onto;
+    const n = places?.length ?? 0;
+    const offset = Math.floor(hash01(d.number) * n);
+    let i = 0;
+    let end = 0;
+    for (const source of drops) {
+      if (source.mass <= 0) continue;
+      end += source.mass;
+      while (i < count && (i + 0.5) * share <= end) {
+        const seed = d.number + Math.imul(i, 811);
+        const angle = TAU * hash01(seed + 1);
+        const r = Math.sqrt(hash01(seed + 2)) * radiusOf(source) * 0.82;
+        const dx = Math.cos(angle) * r;
+        const dy = Math.sin(angle) * r;
+        const fromX = source.x + dx;
+        const fromY = source.y + dy;
+        const start2 = 0.4 * clamp01((fromY - top) / height) + 0.17 * hash01(seed + 3);
+        const u = d.still ? 1 : smooth(start2, Math.min(1, start2 + 0.43), amount);
+        const spread = 0.6 + 0.8 * hash01(seed + 4);
+        const [vx, vy] = d.drift(fromX, fromY);
+        const target = n ? places?.[(offset + Math.floor((i + 0.5) * n / count)) % n] : void 0;
+        const lift = u === 1 ? 0 : Math.sin(Math.PI * u) * 0.6;
+        const scatter = Math.abs(vx) + Math.abs(vy);
+        const x = target ? mix(fromX, target[0], u) + vx * lift * spread : fromX + (vx * spread + (hash01(seed + 7) - 0.5) * scatter * 0.7) * u;
+        const y = target ? mix(fromY, target[1], u) + vy * lift * spread : fromY + (vy * spread + (hash01(seed + 8) - 0.5) * scatter * 0.5) * u;
+        const loosen = smooth(0, 0.3, u);
+        result.push({ ...source, mass: share * released, x: mix(source.x, x, loosen), y: mix(source.y, y, loosen) });
+        i++;
+      }
+    }
+    return result;
+  }
+
   // src/ink/verbs.ts
   var lay = (ds, k) => ds.map((d, i) => change([d], { mass: 0 }, 1 - ease(k * ds.length - i))[0] ?? d);
   var confirm = (ds, k) => change(ds, { weight: 1 }, k);
@@ -2794,14 +2965,21 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
   var grey = (ds, k) => change(ds, { grey: 1 }, k);
   var soak = (ds, k) => change(ds, { mass: 0, weight: 0 }, k);
   var settle = (ds, onto, k, f, stagger = 0.3) => move(ds, onto, k, f, stagger);
-  var divide = (d, to, k, f, stagger = 0.3) => move(split(d, to.length), to, k, f, stagger);
-  var gather = (ds, into, k, f, stagger = 0.3) => k >= 1 ? [join(ds.map((d) => ({ ...d, x: into[0], y: into[1] })))] : move(
-    ds,
-    ds.map(() => into),
-    k,
-    f,
-    stagger
-  );
+  function divide(d, to, k = 0, f = { still: false }, stagger = 0.3) {
+    if ("amount" in to) return divideForm(d, to);
+    return move(split(d, to.length), to, k, f, stagger);
+  }
+  var gather = (ds, into, k, f, stagger = 0.3) => {
+    if (!ds.length) return [];
+    if (k >= 1) return [{ ...join(ds), x: into[0], y: into[1] }];
+    return move(
+      ds,
+      ds.map(() => into),
+      k,
+      f,
+      stagger
+    );
+  };
   var swell = (ds, k, share, about, f) => {
     const s = oscillate(k, share, f);
     return ds.map((d) => ({

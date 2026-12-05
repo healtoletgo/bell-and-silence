@@ -1,5 +1,6 @@
 // The verbs (ink and light, section 3), one line each over the six primitives, in one table. Each works on drops in a
 // thing's frame; k is always a mover's value (0..1). Sentences are verbs on things in time, written by the page.
+import { type Division, divideForm } from './divide.ts';
 import { type Drop, type Point, radiusOf } from './drops.ts';
 import type { Frame } from './frame.ts';
 import { change, join, move, oscillate, split } from './primitives.ts';
@@ -21,20 +22,31 @@ export const soak = (ds: readonly Drop[], k: number): Drop[] => change(ds, { mas
 /** settle: drops travel to another thing's places (counts matching). */
 export const settle = (ds: readonly Drop[], onto: readonly Point[], k: number, f: F, stagger = 0.3): Drop[] =>
   move(ds, onto, k, f, stagger);
-/** divide: one drop splits and its parts travel to places. */
-export const divide = (d: Drop, to: readonly Point[], k: number, f: F, stagger = 0.3): Drop[] =>
-  move(split(d, to.length), to, k, f, stagger);
+/** Divide one drop into explicit places, or divide a whole form into a bounded number of beads. */
+export function divide(d: Drop, to: readonly Point[], k: number, f: F, stagger?: number): Drop[];
+export function divide(d: readonly Drop[], options: Division): readonly Drop[];
+export function divide(
+  d: Drop | readonly Drop[],
+  to: readonly Point[] | Division,
+  k = 0,
+  f: F = { still: false },
+  stagger = 0.3,
+): readonly Drop[] {
+  if ('amount' in to) return divideForm(d as readonly Drop[], to);
+  return move(split(d as Drop, to.length), to, k, f, stagger);
+}
 /** gather: drops travel to one place and, there, join into one drop. */
-export const gather = (ds: readonly Drop[], into: Point, k: number, f: F, stagger = 0.3): Drop[] =>
-  k >= 1
-    ? [join(ds.map((d) => ({ ...d, x: into[0], y: into[1] })))]
-    : move(
-        ds,
-        ds.map(() => into),
-        k,
-        f,
-        stagger,
-      );
+export const gather = (ds: readonly Drop[], into: Point, k: number, f: F, stagger = 0.3): Drop[] => {
+  if (!ds.length) return [];
+  if (k >= 1) return [{ ...join(ds), x: into[0], y: into[1] }];
+  return move(
+    ds,
+    ds.map(() => into),
+    k,
+    f,
+    stagger,
+  );
+};
 /** swell: mass, and the places about a point, rise and fall as a mover's value k goes 0..1; held at its middle when still. */
 export const swell = (ds: readonly Drop[], k: number, share: number, about: Point, f: F): Drop[] => {
   const s = oscillate(k, share, f);

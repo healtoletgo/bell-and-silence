@@ -43,6 +43,7 @@ export interface Body {
   still: Int16Array;
   skin: Mesh;
   clothes: Mesh;
+  triangles: Uint16Array;
   /** the clips: a run of frames each, places (3 each) and the moving bones' turns (4 each, ×32767); 'poses' holds the
       labelled poses, one frame each, and 'a>b' the route from a to b */
   clips: Map<string, { p: Float32Array; q: Int16Array; n: number }>;
@@ -126,6 +127,7 @@ export function readBody(buf: ArrayBuffer): Body {
     still: get('still') as Int16Array,
     skin,
     clothes,
+    triangles: tri,
     clips,
     height: hi - lo,
     bone: Object.fromEntries(h.bones.map((b, i) => [b, i])),
@@ -373,6 +375,17 @@ export function boneEnd(body: Body, sk: Skeleton, v: View, name: string, end: 'h
         ]);
   const p = seen(body, v, a[0] + t[0], a[1] + t[1], a[2] + t[2]);
   return [p[0], p[1]];
+}
+
+/** The heart sits left of centre and in front of the upper spine. The offset is in the chest's frame, in metres. */
+export function heartOf(body: Body, sk: Skeleton, view: View): Point {
+  const i = body.h.bones.indexOf('spine01');
+  const centre = sk.wp[i];
+  const turn = sk.wq[i];
+  if (!centre || !turn) return boneEnd(body, sk, view, 'spine02', 'head');
+  const d = qrot(turn, [0.035, 0.022, 0.09]);
+  const [x, y] = seen(body, view, centre[0] + d[0], centre[1] + d[1], centre[2] + d[2]);
+  return [x, y];
 }
 
 /** the rig's bones drawn as the Bones ink: name, region, half-width (metres) */
