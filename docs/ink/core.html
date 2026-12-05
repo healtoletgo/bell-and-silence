@@ -145,7 +145,7 @@ Ink.bench([s], { w: 390, h: 844, dpr: 3, frames: 60 });   // development only</c
   <p><code>stroke(path, profile)</code> lays drops along a path, each drop's radius what the profile says at that point, close enough to run together, so they run together into a row about 3.8 times as wide as the profile (the field of a close row reaches that far; measured, and the same for every radius). <code>given(places)</code> is a given outline: drops at places the data gives (a hill's ridge, a body's skin). Both return drops, so everything after (summing, light, hit testing, every verb) is one path. <code>spaced(paths, n)</code> gives n places spaced evenly along paths, for either.</p>
 
   <h3>Things, wholes and places</h3>
-  <p><code>s.add({ whole, at, depth, grown, material, drops })</code> adds a thing and gives it back; that one value is the thing from then on (<code>s.hit</code> returns it too). <code>whole</code> is another thing, or the scene when left out; <code>at</code> is a place on that whole, where the thing's own frame starts; it goes wherever its whole goes. <code>grown</code> says it grew from its whole: then it takes its whole's depth and runs into it; otherwise its depth is its own and its drops run together with nothing else (a given outline is never grown). <code>material</code> is a value, its colour and how it is drawn (section 13), so a leaf can be green and translucent; when left out, plain ink (<code>{}</code>). The scene's <code>palette</code> (one of <code>Ink.palettes</code>) gives the ground, the ink and the light. A light is a thing too: <code>s.add({ at, depth, light: { radius, strength, sign } })</code>.</p>
+  <p><code>s.add({ whole, at, depth, grown, material, drops })</code> adds a thing and gives it back; that one value is the thing from then on (<code>s.hit</code> returns it too). <code>whole</code> is another thing, or the scene when left out; <code>at</code> is a place on that whole, where the thing's own frame starts; it goes wherever its whole goes. <code>grown</code> says it grew from its whole: then it takes its whole's depth and runs into it; otherwise its depth is its own and its drops run together with nothing else (a given outline is never grown). <code>material</code> is a value, its colour and how it is drawn (section 13), so a leaf can be green and translucent; when left out, plain ink (<code>{}</code>). <code>at</code>, <code>depth</code>, <code>material</code>, <code>drops</code> and <code>light</code> are each a value or a function of the frame, read each frame (2026-12-05): so a light follows a place on the body, a region's depth follows how near it is, and the hills take the sky's colours, with no thing reaching into another's spec. The scene's <code>palette</code> (one of <code>Ink.palettes</code>) gives the ground, the ink and the light. A light is a thing too: <code>s.add({ at, depth, light: { radius, strength, sign } })</code>.</p>
   <p>A place is measured on a thing, in the thing's own frame: <code>{ drop, angle, share }</code>, <code>{ along, across }</code>, <code>{ box: [u, v] }</code> or <code>{ tri, weights }</code>. <code>s.where(thing, place)</code> gives where it is this frame on the page, with its depth and its size on screen. <code>s.hit(x, y)</code> gives the nearest thing whose drawn ink is under the point.</p>
 
   <h3>The primitives and the verbs</h3>
@@ -2234,17 +2234,20 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       for (const th of things) {
         const s2 = th.spec;
         th.local = value(s2.drops, f) ?? [];
+        th.mat = value(s2.material, f) ?? {};
+        const at = value(s2.at, f);
+        const depth = value(s2.depth, f);
         const w0 = s2.whole;
         const whole = w0 ? things.find((x) => x.spec === w0.spec) : void 0;
         const { lift } = effectOf(th.now);
         if (whole) {
-          th.xf = partFrame(whole.xf, s2.at ? measure(whole.local, s2.at, whole.spec.tris) : [0, 0], liftScale(lift));
-          th.depth = s2.grown ? whole.depth : (s2.depth ?? whole.depth) + lift;
+          th.xf = partFrame(whole.xf, at ? measure(whole.local, at, whole.spec.tris) : [0, 0], liftScale(lift));
+          th.depth = s2.grown ? whole.depth : (depth ?? whole.depth) + lift;
           th.root = s2.grown ? whole.root : th;
         } else {
-          const at = s2.at && "box" in s2.at ? s2.at.box : [0, 0];
-          th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], liftScale(lift));
-          th.depth = (s2.depth ?? 0) + lift;
+          const box = at && "box" in at ? at.box : [0, 0];
+          th.xf = partFrame(PAGE, [box[0] * f.w, box[1] * f.h], liftScale(lift));
+          th.depth = (depth ?? 0) + lift;
           th.root = th;
         }
       }
@@ -2263,10 +2266,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const items = [];
       for (const th of things) {
         if (!th.page.length) continue;
-        const mat = th.spec.material ?? {};
+        const mat = th.mat;
         const pal2 = coloursOf(f.palette, f.night);
         const surface = surfaceOf(mat, pal2);
-        const mixed = mat.colour === void 0 !== (th.root.spec.material?.colour === void 0);
+        const mixed = mat.colour === void 0 !== (th.root.mat.colour === void 0);
         if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
           warned.add(th);
           console.warn(
@@ -2281,8 +2284,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             drops: [],
             depth: th.root.depth,
             lift: effectOf(th.root.now).lift,
-            drawn: drawnOf(th.root.spec.material ?? {}),
-            coloured: th.root.spec.material?.colour !== void 0,
+            drawn: drawnOf(th.root.mat),
+            coloured: th.root.mat.colour !== void 0,
             ink: pal2.ink,
             fade: c.fade,
             soft: c.soft
@@ -2461,7 +2464,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           order: order++,
           local: [],
           xf: PAGE,
-          depth: spec.depth ?? 0,
+          depth: 0,
+          mat: {},
           page: [],
           root: void 0,
           size: 0,

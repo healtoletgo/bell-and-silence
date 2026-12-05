@@ -2014,17 +2014,20 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       for (const th of things) {
         const s2 = th.spec;
         th.local = value(s2.drops, f) ?? [];
+        th.mat = value(s2.material, f) ?? {};
+        const at = value(s2.at, f);
+        const depth = value(s2.depth, f);
         const w0 = s2.whole;
         const whole = w0 ? things.find((x) => x.spec === w0.spec) : void 0;
         const { lift } = effectOf(th.now);
         if (whole) {
-          th.xf = partFrame(whole.xf, s2.at ? measure(whole.local, s2.at, whole.spec.tris) : [0, 0], liftScale(lift));
-          th.depth = s2.grown ? whole.depth : (s2.depth ?? whole.depth) + lift;
+          th.xf = partFrame(whole.xf, at ? measure(whole.local, at, whole.spec.tris) : [0, 0], liftScale(lift));
+          th.depth = s2.grown ? whole.depth : (depth ?? whole.depth) + lift;
           th.root = s2.grown ? whole.root : th;
         } else {
-          const at = s2.at && "box" in s2.at ? s2.at.box : [0, 0];
-          th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], liftScale(lift));
-          th.depth = (s2.depth ?? 0) + lift;
+          const box = at && "box" in at ? at.box : [0, 0];
+          th.xf = partFrame(PAGE, [box[0] * f.w, box[1] * f.h], liftScale(lift));
+          th.depth = (depth ?? 0) + lift;
           th.root = th;
         }
       }
@@ -2043,10 +2046,10 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       const items = [];
       for (const th of things) {
         if (!th.page.length) continue;
-        const mat = th.spec.material ?? {};
+        const mat = th.mat;
         const pal2 = coloursOf(f.palette, f.night);
         const surface = surfaceOf(mat, pal2);
-        const mixed = mat.colour === void 0 !== (th.root.spec.material?.colour === void 0);
+        const mixed = mat.colour === void 0 !== (th.root.mat.colour === void 0);
         if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
           warned.add(th);
           console.warn(
@@ -2061,8 +2064,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
             drops: [],
             depth: th.root.depth,
             lift: effectOf(th.root.now).lift,
-            drawn: drawnOf(th.root.spec.material ?? {}),
-            coloured: th.root.spec.material?.colour !== void 0,
+            drawn: drawnOf(th.root.mat),
+            coloured: th.root.mat.colour !== void 0,
             ink: pal2.ink,
             fade: c.fade,
             soft: c.soft
@@ -2241,7 +2244,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
           order: order++,
           local: [],
           xf: PAGE,
-          depth: spec.depth ?? 0,
+          depth: 0,
+          mat: {},
           page: [],
           root: void 0,
           size: 0,

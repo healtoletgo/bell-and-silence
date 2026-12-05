@@ -28,13 +28,13 @@ export interface ThingSpec {
   /** the thing it sits on; the scene when left out */
   whole?: Thing;
   /** where on its whole its own frame begins (on the scene: { box: [u, v] }, a share of its width and height) */
-  at?: Place;
+  at?: OrFrame<Place>;
   /** nearer larger; a grown part takes its whole's */
-  depth?: number;
+  depth?: OrFrame<number>;
   /** grown from its whole: then it runs into it */
   grown?: boolean;
   /** its material: its colour and how it is drawn (plain ink when left out); a grown part may carry only a colour */
-  material?: Material;
+  material?: OrFrame<Material>;
   /** its drops, in its own frame */
   drops?: OrFrame<Drop[]>;
   /** a light: its radius (in its own frame), its strength, and −1 for shade */
@@ -76,6 +76,8 @@ interface Live {
   local: Drop[];
   xf: Xf;
   depth: number;
+  /** its material this frame */
+  mat: Material;
   page: Drop[];
   root: Live;
   size: number;
@@ -189,18 +191,21 @@ export function scene(
     for (const th of things) {
       const s = th.spec;
       th.local = value(s.drops, f) ?? [];
+      th.mat = value(s.material, f) ?? {};
+      const at = value(s.at, f);
+      const depth = value(s.depth, f);
       const w0 = s.whole;
       const whole = w0 ? things.find((x) => x.spec === w0.spec) : undefined;
       // its lift: a depth offset, drawn at rest a little larger (the lift's own cue)
       const { lift } = effectOf(th.now);
       if (whole) {
-        th.xf = partFrame(whole.xf, s.at ? measure(whole.local, s.at, whole.spec.tris) : [0, 0], liftScale(lift));
-        th.depth = s.grown ? whole.depth : (s.depth ?? whole.depth) + lift;
+        th.xf = partFrame(whole.xf, at ? measure(whole.local, at, whole.spec.tris) : [0, 0], liftScale(lift));
+        th.depth = s.grown ? whole.depth : (depth ?? whole.depth) + lift;
         th.root = s.grown ? whole.root : th;
       } else {
-        const at = s.at && 'box' in s.at ? s.at.box : [0, 0];
-        th.xf = partFrame(PAGE, [at[0] * f.w, at[1] * f.h], liftScale(lift));
-        th.depth = (s.depth ?? 0) + lift;
+        const box = at && 'box' in at ? at.box : [0, 0];
+        th.xf = partFrame(PAGE, [box[0] * f.w, box[1] * f.h], liftScale(lift));
+        th.depth = (depth ?? 0) + lift;
         th.root = th;
       }
     }
@@ -220,10 +225,10 @@ export function scene(
     const items: Item[] = [];
     for (const th of things) {
       if (!th.page.length) continue;
-      const mat = th.spec.material ?? {};
+      const mat = th.mat;
       const pal = coloursOf(f.palette, f.night);
       const surface = surfaceOf(mat, pal);
-      const mixed = (mat.colour === undefined) !== (th.root.spec.material?.colour === undefined);
+      const mixed = (mat.colour === undefined) !== (th.root.mat.colour === undefined);
       if (th.root !== th && (saysDrawn(mat) || mixed) && !warned.has(th)) {
         warned.add(th);
         // biome-ignore lint/suspicious/noConsole: the one place a page is told it said something the core will not draw
@@ -239,8 +244,8 @@ export function scene(
           drops: [],
           depth: th.root.depth,
           lift: effectOf(th.root.now).lift,
-          drawn: drawnOf(th.root.spec.material ?? {}),
-          coloured: th.root.spec.material?.colour !== undefined,
+          drawn: drawnOf(th.root.mat),
+          coloured: th.root.mat.colour !== undefined,
           ink: pal.ink,
           fade: c.fade,
           soft: c.soft,
@@ -432,7 +437,8 @@ export function scene(
         order: order++,
         local: [],
         xf: PAGE,
-        depth: spec.depth ?? 0,
+        depth: 0,
+        mat: {},
         page: [],
         root: undefined as unknown as Live,
         size: 0,

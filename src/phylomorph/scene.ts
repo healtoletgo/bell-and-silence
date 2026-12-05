@@ -41,7 +41,7 @@ import {
 } from './body.ts';
 import { type Air, airAt, flower, grass, land, plume, ridge } from './nature.ts';
 import { release } from './release.ts';
-import { heightOf, NIGHT_BELOW, paintSky } from './sky.ts';
+import { heightOf, NIGHT_BELOW, paintSky, skyNow } from './sky.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -153,11 +153,17 @@ const BANDS = [
   { depth: -3.2, base: 0.68, rise: 0.05, colour: '#7d8f72' },
   { depth: -1.7, base: 0.765, rise: 0.032, colour: '#5c7250' },
 ];
-const bandThings: Thing[] = [];
+/** the sky now, from the sun's height: it colours the hills and the sun */
+const skyHere = () => skyNow(settings.sun[1]);
+const rgbOf = (c: readonly number[], k = 1): [number, number, number] => [
+  (c[0] ?? 0) * k,
+  (c[1] ?? 0) * k,
+  (c[2] ?? 0) * k,
+];
 BANDS.forEach((b, i) => {
-  bandThings[i] = s.add({
+  s.add({
     depth: b.depth,
-    material: { colour: hex(b.colour), lit: 0.6 },
+    material: () => ({ colour: rgbOf(skyHere().hills[i] ?? hex(b.colour)), lit: 0.6 }),
     drops: (f) => {
       const top = ridge(NUMBER, i, f.w, f.h * b.base, f.h * b.rise);
       return loosen(land(top, f.w, f.h), f, 'land', `hills ${i}`, f.h * 0.012, 220);
@@ -165,9 +171,9 @@ BANDS.forEach((b, i) => {
   });
 });
 // the bank the person sits on: low, nearly flat
-const bankThing = s.add({
+s.add({
   depth: -0.25,
-  material: { colour: hex('#3b4e33'), lit: 0.7 },
+  material: () => ({ colour: rgbOf(skyHere().hills[2], 0.72), lit: 0.7 }),
   drops: (f) => {
     const { base } = lay(f);
     const top = (x: number): number => base + f.h * 0.01 + f.h * 0.018 * Math.sin((x / f.w) * 5.3 + 1.2) ** 2;
@@ -177,12 +183,10 @@ const bankThing = s.add({
 
 // ------------------------------------------------------------------ the sun: a drop of gold ink that gives light
 const sunAt = (f: Pick<Frame, 'w' | 'h'>): Point => [settings.sun[0] * f.w, settings.sun[1] * f.h];
-const sunLightSpec: { at: { box: readonly [number, number] } } & Record<string, unknown> = { at: { box: [0.3, 0.47] } };
-const sunThing = s.add({
+s.add({
   depth: -6,
-  material: { colour: hex('#e39a40'), glow: 1 },
+  material: () => ({ colour: rgbOf(skyHere().sun), glow: settings.night ? 1 : 0 }),
   drops: (f) => {
-    sunLightSpec.at = { box: settings.sun };
     if (settings.sunBehindYou || heightOf(settings.sun[1]) < -0.08) return [];
     const [x, y] = sunAt(f);
     const r = Math.min(f.w, f.h) * 0.045;
@@ -190,16 +194,15 @@ const sunThing = s.add({
   },
 });
 // its light: behind the hills when it is in the sky, behind you (in front of everything, above) when it is not
-s.add(
-  Object.assign(sunLightSpec, {
-    depth: -4.1,
-    light: (f: Frame) => {
-      if (settings.sunBehindYou) return { radius: 0, strength: 0 };
-      const up = Math.min(1, Math.max(0, (heightOf(settings.sun[1]) + 0.1) / 0.25));
-      return { radius: Math.hypot(f.w, f.h) * 0.62, strength: 0.85 * up * (1 - 0.4 * amount('sun')) };
-    },
-  }),
-);
+s.add({
+  depth: -4.1,
+  at: () => ({ box: settings.sun }),
+  light: (f: Frame) => {
+    if (settings.sunBehindYou) return { radius: 0, strength: 0 };
+    const up = Math.min(1, Math.max(0, (heightOf(settings.sun[1]) + 0.1) / 0.25));
+    return { radius: Math.hypot(f.w, f.h) * 0.62, strength: 0.85 * up * (1 - 0.4 * amount('sun')) };
+  },
+});
 // behind you: in front of everything and above the frame, so it lights the near side of every thing
 s.add({
   depth: 6,
@@ -330,7 +333,6 @@ const bodyNow = (f: Frame) => {
   return cache;
 };
 const THICK: Record<Layer, number> = { skin: 0.5, clothes: 0.8, bones: 1 };
-const heartSpec: { at: { box: readonly [number, number] } } = { at: { box: [0.5, 0.6] } };
 const PERSON_DEPTH = 0;
 // each region of the person is three inks: bones just behind the skin (they show only through it), clothes just in front
 const LAYERS: readonly { layer: Layer; depth: number }[] = [
@@ -339,23 +341,30 @@ const LAYERS: readonly { layer: Layer; depth: number }[] = [
   { layer: 'clothes', depth: 0.0004 },
 ];
 const parts: { layer: Layer; region: Region; thing: Thing }[] = [];
-const personAt = (f: Frame, layer: Layer, region: Region, key: string, spec: { depth?: number }): Drop[] => {
+/** a layer's ink this frame (worked out once per pose and size) */
+const inkNow = (f: Frame, layer: Layer) => {
   const b = bodyNow(f);
-  if (!b || !body) return [];
-  const { U } = lay(f);
-  const chest = boneEnd(body, b.sk, b.view, 'spine02', 'head');
-  if (layer === 'skin' && region === 'trunk') heartSpec.at = { box: [chest[0] / f.w, chest[1] / f.h] };
-  if (settings[layer] === 'hidden') return [];
+  if (!b || !body) return null;
   let ink = b.ink[layer];
   if (!ink) {
     ink = inkOf(body, layer, b.sk, b.view, scratch, THICK[layer]);
     b.ink[layer] = ink;
   }
-  // nearer regions in front: each region's depth follows how near it is this frame
-  spec.depth =
-    PERSON_DEPTH +
-    (LAYERS.find((l) => l.layer === layer)?.depth ?? 0) +
-    ((ink.near[REGIONS.indexOf(region)] ?? 0) / U) * 0.01;
+  return ink;
+};
+/** the chest, where the breath swells the ribs and the heart's light sits */
+const chestAt = (f: Frame): Point | null => {
+  const b = bodyNow(f);
+  return b && body ? boneEnd(body, b.sk, b.view, 'spine02', 'head') : null;
+};
+/** nearer regions in front: a region's depth follows how near it is this frame */
+const personDepth = (f: Frame, layer: Layer, region: Region, rest: number): number =>
+  PERSON_DEPTH + rest + ((inkNow(f, layer)?.near[REGIONS.indexOf(region)] ?? 0) / lay(f).U) * 0.01;
+const personAt = (f: Frame, layer: Layer, region: Region, key: string): Drop[] => {
+  const ink = inkNow(f, layer);
+  const chest = chestAt(f);
+  if (!ink || !chest || settings[layer] === 'hidden') return [];
+  const { U } = lay(f);
   let ds = ink.drops[REGIONS.indexOf(region)] ?? [];
   if (region === 'trunk') ds = swell(ds, expansion(f), 0.025, chest, { still: f.still });
   return loosen(ds, f, 'person', key, U * 0.012, 120);
@@ -363,9 +372,12 @@ const personAt = (f: Frame, layer: Layer, region: Region, key: string, spec: { d
 for (const region of REGIONS) {
   for (const l of LAYERS) {
     const key = `${region} ${l.layer}`;
-    const spec: { depth?: number; drops?: (f: Frame) => Drop[] } = { depth: PERSON_DEPTH + l.depth };
-    spec.drops = (f) => personAt(f, l.layer, region, key, spec);
-    parts.push({ layer: l.layer, region, thing: s.add(spec) });
+    const thing = s.add({
+      depth: (f) => personDepth(f, l.layer, region, l.depth),
+      material: () => layerStyle(l.layer),
+      drops: (f) => personAt(f, l.layer, region, key),
+    });
+    parts.push({ layer: l.layer, region, thing });
   }
 }
 const handSkin = parts.find((p) => p.layer === 'skin' && p.region === 'upper limb.L')?.thing as Thing;
@@ -376,21 +388,21 @@ const handAt = (f: Frame, side: 'L' | 'R'): Point => {
   if (!b || !body) return [at[0] + (side === 'R' ? 1 : -1) * U * 0.3, at[1] - U * 0.08];
   return boneEnd(body, b.sk, b.view, `finger3-3.${side}`, 'tail');
 };
-const restyle = (): void => {
-  for (const { layer, thing } of parts) (thing.spec as { material?: Material }).material = layerStyle(layer);
-};
-restyle();
+/** a style changed: the materials read the settings each frame, so a frame is all it needs */
+const restyle = (): void => s.draw();
 
 // the heart's light: it rises with the in-breath
-s.add(
-  Object.assign(heartSpec, {
-    depth: 0.6,
-    light: (f: Frame) => ({
-      radius: lay(f).U * 0.3,
-      strength: settings.breathing ? 0.12 + 0.3 * B.expansion(f.t) : 0.2,
-    }),
-  }),
-);
+s.add({
+  depth: 0.6,
+  at: (f) => {
+    const c = chestAt(f) ?? lay(f).at;
+    return { box: [c[0] / f.w, c[1] / f.h] };
+  },
+  light: (f: Frame) =>
+    chestAt(f)
+      ? { radius: lay(f).U * 0.3, strength: settings.breathing ? 0.12 + 0.3 * B.expansion(f.t) : 0.2 }
+      : { radius: 0, strength: 0 },
+});
 
 // ------------------------------------------------------------------ the flowering stem beside the person
 const flowerNow = (f: Frame) => {
@@ -519,7 +531,6 @@ s.add({
 
 // ------------------------------------------------------------------ the strand: ink grown from the fingertips to the flower
 // It is grown from the skin, so it runs into the fingertip as one ink (mercury); a sent light travels along it.
-const sendSpec: { at: { along: number; across: number } } = { at: { along: 0, across: 0 } };
 let sentAt = Number.NEGATIVE_INFINITY;
 const SEND = 1800;
 const strandThing = s.add({
@@ -528,7 +539,6 @@ const strandThing = s.add({
   drops: (f) => {
     if (!settings.strand || settings.skin === 'hidden') return [];
     const { U } = lay(f);
-    sendSpec.at = { along: Math.min(1, Math.max(0, (f.t - sentAt) / SEND)), across: 0 };
     const hand = handAt(f, 'L');
     const head = flowerNow(f).head;
     const sag = U * (0.05 + 0.02 * Math.sin(f.t / 1900));
@@ -545,17 +555,16 @@ const strandThing = s.add({
   },
 });
 // a send: light (not ink) travels the strand from the hand to the flower, and blooms there
-s.add(
-  Object.assign(sendSpec, {
-    whole: strandThing,
-    depth: 0.5,
-    light: (f: Frame) => {
-      const k = (f.t - sentAt) / SEND;
-      if (!settings.strand || k < 0 || k > 1) return { radius: 0, strength: 0 };
-      return { radius: lay(f).U * 0.1, strength: 0.9 * smooth(0, 0.1, k) * (1 - smooth(0.85, 1, k)) };
-    },
-  }),
-);
+s.add({
+  whole: strandThing,
+  depth: 0.5,
+  at: (f) => ({ along: Math.min(1, Math.max(0, (f.t - sentAt) / SEND)), across: 0 }),
+  light: (f: Frame) => {
+    const k = (f.t - sentAt) / SEND;
+    if (!settings.strand || k < 0 || k > 1) return { radius: 0, strength: 0 };
+    return { radius: lay(f).U * 0.1, strength: 0.9 * smooth(0, 0.1, k) * (1 - smooth(0.85, 1, k)) };
+  },
+});
 s.add({
   whole: petalThing,
   at: { box: [0.5, 0.5] },
@@ -572,13 +581,6 @@ s.add({
 const relight = (sky: HTMLCanvasElement): void => {
   const k = paintSky(sky, settings.sun, Math.min(2, devicePixelRatio || 1));
   settings.night = heightOf(settings.sun[1]) < NIGHT_BELOW;
-  const set = (th: Thing, m: Material): void => {
-    (th.spec as { material?: Material }).material = m;
-  };
-  bandThings.forEach((th, i) => {
-    const c = k.hills[i] ?? k.hills[2];
-    set(th, { colour: [c[0], c[1], c[2]], lit: 0.6 });
-  });
   // far ink fades into the haze at the horizon (the palette's ground is the horizon it fades toward)
   const hz = k.horizon;
   const white = 0.3 * (1 - 0.8 * k.stars); // haze is paler by day; at night the hills keep their dark
@@ -592,9 +594,6 @@ const relight = (sky: HTMLCanvasElement): void => {
     palette: { ...base, day: { ...base.day, ground: haze }, night: { ...base.night, ground: haze } },
     night: settings.night,
   });
-  const near = k.hills[2];
-  set(bankThing, { colour: [near[0] * 0.72, near[1] * 0.72, near[2] * 0.72], lit: 0.7 });
-  set(sunThing, { colour: [k.sun[0], k.sun[1], k.sun[2]], glow: settings.night ? 1 : 0 });
   s.draw();
 };
 
