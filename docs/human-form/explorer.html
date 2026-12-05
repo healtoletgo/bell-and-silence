@@ -3349,10 +3349,14 @@ const peakAtOf = (C) => (C.B.root.p[1] < C.A.root.p[1] - 0.03 || C.eA.seat < 0.0
     widened into each neighbour's by the shorter of the two shares (the widest overlap that keeps each inside its neighbours' spans: none
     runs past 0 or 1 and at most three are active at once). Their sum is the route's progress (routeAt), 0 to 1 and monotone: it passes
     through the presets without stopping, and begins and ends as its first and last moves do (one ease over a long route drew its start
-    out over a second or more of stillness). A route of one phase is one submovement. */
+    out over a second or more of stillness). A route of one phase is one submovement. The move a tap begins with the seat on the floor
+    (it peaks late, its middle held back) is not widened forward: it takes its own share, so a tap never waits; the next move still
+    overlaps it, widened back into it (widened forward too, seated -> dog's first move ran over the whole route and the body sat still
+    for 1.5 s). */
 function submovesOf(Cs, c, flat) {
   const w = Cs.map((_, k) => c[k + 1] - c[k]), near = (k, d) => { for (let j = k + d; j >= 0 && j < w.length; j += d) if (w[j] > 0) return w[j]; return 0; };
-  return Cs.map((C, k) => ({ w: w[k], a: Math.max(0, c[k] - Math.min(w[k], near(k, -1))), b: Math.min(1, c[k + 1] + Math.min(w[k], near(k, 1))), k: flat ? 0 : SKEW[peakAtOf(C)] })).filter((b) => b.w > 0);
+  const first = w.findIndex((x) => x > 0), tap = (k) => k === first && Cs[k].eA.seat < 0.02;
+  return Cs.map((C, k) => ({ w: w[k], a: Math.max(0, c[k] - Math.min(w[k], near(k, -1))), b: tap(k) ? c[k + 1] : Math.min(1, c[k + 1] + Math.min(w[k], near(k, 1))), k: flat ? 0 : SKEW[peakAtOf(C)] })).filter((b) => b.w > 0);
 }
 const routeAt = (P, s) => (s <= 0 ? 0 : s >= 1 ? 1 : P.submoves.reduce((u, b) => u + b.w * routeEase(clamp((s - b.a) / (b.b - b.a)), b.k), 0));
 /** each phase's start and end in seconds, on the trunk's clock (routeAt inverted by bisection at the phase's progress bounds): the one
@@ -3435,7 +3439,7 @@ function placeOf(P) { const yaw = yawTo(pose.root.q, P.root.q), r = qrot(qaxis([
     crossed seat at another flexibility takes the wider ranges on the way); slack: the room each joint keeps past its new range (see
     goPose) */
 function startRoute(list, O, opt = {}) { route = { list, k: 0, O, next: null, flex: opt.flex, slack: opt.slack, slackW: 1 }; solveRoute(route, performance.now()); wake(); }
-const JOINT_SPEED = 250 * DEG; // radians a second: no joint turns faster (the plan lengthens a route that would)
+const JOINT_SPEED = 250 * DEG; // radians a second: no joint turns faster (the plan lengthens the phase that would, see solveRoute)
 let IKJ = null; const IK_JOINTS = () => IKJ || (IKJ = LIMBS.flatMap((c) => [CHAINS[c].up, CHAINS[c].lo, CHAINS[c].end]));
 function beginPhase(R) {
   const ph = R.list[R.k], steps = limbSteps(ph.steps);
@@ -3698,13 +3702,14 @@ function solveRoute(R, now) {
   for (let k = 0; k < R.list.length; k++) { R.k = k; beginPhase(R); R.cur.O = R.O.slice(); Cs.push(R.cur); pose = clonePose(R.cur.B); fk(); }
   // how near each hand comes to each leg at the route's two ends (its passes keep them no nearer on the way)
   const nearR = {}; { const CI = CAPI(); for (const P of [save, Cs[Cs.length - 1].B]) { pose = P; fk(); for (const S of ['L', 'R']) for (const m of ['thigh', 'shin', 'foot']) for (const X of ['L', 'R']) { const a = 'hand.' + S, b = m + '.' + X, x = CAPS[CI[a]], y = CAPS[CI[b]], k = a + '/' + b; nearR[k] = Math.min(nearR[k] ?? 1e9, segDist(x.a(), x.b(), y.a(), y.b())); } } }
-  const d = Cs.map((C) => (C.noStep ? 0 : C.ph.dur)), T0 = Math.max(0.2, d.reduce((a, b) => a + b, 0)), c = [0]; d.forEach((x, k) => c.push(c[k] + x / T0)); c[c.length - 1] = 1;
+  const d0 = Cs.map((C) => (C.noStep ? 0 : C.ph.dur)), d = d0.slice(), sum = (a) => a.reduce((x, y) => x + y, 0), D0 = sum(d0), c = [0]; let T0 = 0;
+  const share = () => { T0 = Math.max(0.2, sum(d)); c.length = 1; d.forEach((x, k) => c.push(c[k] + x / T0)); c[c.length - 1] = 1; }; share(); // (each phase's share of the route, from its dur as lengthened below)
   const way = Cs.map(wayOf), lag = Cs.map((C, k) => { const L = LAGS[way[k]];
     return C.ph.spine ? { ...L, head: L.trunk, arms: L.trunk } : L; }), span = Math.max(...lag.flatMap((L) => Object.values(L)));
-  const mid = Cs.map((_, k) => (c[k] + c[k + 1]) / 2);
-  let stretch = 1, K = null, KI = null, T = T0;
+  let mid = Cs.map((_, k) => (c[k] + c[k + 1]) / 2);
+  let stretch = 1, K = null, KI = null, T = T0, wk0 = null, even = false;
   for (let it = 0; it < 4; it++) {
-    T = T0 * stretch; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T, way, submoves: submovesOf(Cs, c, R.slack || R.flex) }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
+    share(); mid = Cs.map((_, k) => (c[k] + c[k + 1]) / 2); T = T0; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T, way, submoves: submovesOf(Cs, c, R.slack || R.flex) }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
     const n = Math.max(2, Math.ceil(T * KEY_HZ)); K = []; KI = []; const KP = [];
     R.slackW = 1; pose = clonePose(save); fk(); R.prevLimb = { q: save.q, pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : null]; })) };
     R.bound = 0;
@@ -3775,10 +3780,21 @@ function solveRoute(R, now) {
     { const P = clonePose(pose), dip = new Float64Array(K.length); pose = P;
       for (let sI = 0; sI <= Math.ceil(T * 60); sI++) { const t = Math.min(T, sI / 60); keyAt(K, t, P); fk(); const lo = Math.min(...floorLow()); if (lo < -0.0005) { const x = t * KEY_HZ; for (let j = Math.floor(x) - 1; j <= Math.ceil(x) + 1; j++) if (j >= 0 && j < K.length) dip[j] = Math.max(dip[j], 0.001 - lo); } }
       K.forEach((k, j) => { k.rp[1] += dip[j]; }); }
-    // the check: the fastest any limb or back joint turns on the spline as played (60 a second)
-    let w = 0; const P0 = clonePose(pose), P1 = clonePose(pose), J = SPEED_J();
-    keyAt(K, 0, P0); for (let s = 1; s <= Math.ceil(T * 60); s++) { keyAt(K, Math.min(T, s / 60), P1); for (const i of J) w = Math.max(w, qangle(qmul(qconj(P0.q[i]), P1.q[i])) * 60); P0.q = P1.q.map((x) => x.slice()); }
-    if (w <= JOINT_SPEED * 1.05 || stretch >= 1.5) break; stretch = Math.min(1.5, stretch * (w / JOINT_SPEED) * 1.03);
+    // the check: the fastest any limb or back joint turns on the spline as played (60 a second), overall (w) and in each phase (wk: the
+    // phase the joint's group is in then; a phase with no time gives it to its nearest one that has)
+    let w = 0; const wk = Cs.map(() => 0), P0 = clonePose(pose), P1 = clonePose(pose), J = SPEED_J(), over = JOINT_SPEED * 1.05;
+    const timed = (ph) => (d[ph] ? ph : d.reduce((m, x, k) => (x > 0 && (m < 0 || Math.abs(k - ph) < Math.abs(m - ph)) ? k : m), -1));
+    keyAt(K, 0, P0); for (let s = 1; s <= Math.ceil(T * 60); s++) { keyAt(K, Math.min(T, s / 60), P1); const I = KI[Math.min(KI.length - 1, Math.round((s / 60) * KEY_HZ))];
+      for (const i of J) { const v = qangle(qmul(qconj(P0.q[i]), P1.q[i])) * 60, ph = timed(I[GRP[i] === 'arms' ? 1 : GRP[i] === 'legs' ? 2 : 0]); w = Math.max(w, v); if (ph >= 0) wk[ph] = Math.max(wk[ph], v); }
+      P0.q = P1.q.map((x) => x.slice()); }
+    if (w <= over) break;
+    // the phase a joint passes JOINT_SPEED in is lengthened, not the whole route (a slow first move under a stretched route was a body
+    // sitting still after the tap), up to 1.5 times the route in all. Where lengthening a phase does not slow it (a solve that jumps,
+    // not its pace), the whole route is lengthened evenly instead, as one
+    if (wk0 && wk.some((x, k) => wk0[k] > over && x > 0.95 * wk0[k])) even = true; wk0 = wk;
+    if (even) { const st = Math.min(1.5, stretch * (w / JOINT_SPEED) * 1.03); if (d0.every((x, k) => Math.abs(d[k] - x * st) < 1e-6)) break; d0.forEach((x, k) => { d[k] = x * st; }); stretch = st; continue; }
+    const d1 = d.map((x, k) => (wk[k] > over ? x * (wk[k] / JOINT_SPEED) * 1.03 : x)), add = sum(d1) - sum(d), room = 1.5 * D0 - sum(d); if (add <= 1e-6 || room <= 1e-6) break;
+    d.forEach((x, k) => { d[k] = x + (d1[k] - x) * Math.min(1, room / add); }); stretch = sum(d) / Math.max(D0, 1e-9);
   }
   pose = save; fk(); state.flex = f;
   R.plan.times = phaseTimes(R.plan);

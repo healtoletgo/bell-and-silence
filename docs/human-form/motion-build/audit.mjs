@@ -35,7 +35,7 @@ const leadWrong = (r) => r.lead?.head != null && (r.way === 'up' ? r.lead.head >
     these margins (for FLOOR's measures, lower by more than these), or that passes a hard bound */
 const MARGIN = { pops: 0, slip: 5, floor: 1, penExcess: 5, limit: 1, flip: 5, still: 0.2, balanceT: 0.15, hf: 0.03, hfRoot: 0.05, repMm: 2, repDeg: 0.5, bursts: 1, peakMean: 0.4, pathNet: 0.5 };
 const MARGIN_LOW = { sparc: 0.3, joinAct: 0.1, spineShare: 0.05 };
-const HARD = { pops: 0, floor: 15, onset: 1.8 }; // (onset: the time from the tap to the move's onset, 15% rule: no route waits longer) // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
+const HARD = { pops: 0, floor: 15, onset: 1.5 }; // (onset: the time from the tap to the move's onset, 15% rule: no route waits longer; the worst, triangle -> supine, 1.48) // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
 const COLS = [['maxVel', '°/s', 0], ['pops', '', 0], ['slip', 'mm', 0], ['floor', 'mm', 1], ['penExcess', 'mm', 0], ['footThrough', 'mm', 0], ['handThrough', 'mm', 0], ['limit', '°', 1], ['flip', '°', 0], ['still', 's', 2], ['balanceT', 's', 2],
   ['sparc', '', 2], ['hf', '', 3], ['hfRoot', '', 3], ['repMm', 'mm', 1], ['repDeg', '°', 2], ['bursts', '', 0], ['joinAct', '', 2], ['peakMean', '', 2], ['pathNet', '', 2], ['peakAt', '', 2], ['onset', 's', 2], ['lead', 's', 2], ['spineShare', '', 2], ['time', 's', 1]];
 const flowOf = (r) => r.kind === 'route';
@@ -62,8 +62,11 @@ function jobsOf() {
 
 const sleep = (m) => new Promise((r) => setTimeout(r, m));
 async function open(n, size = { W: 800, H: 600 }, hash = 'handles=0&layers=&ov=') { // n tabs, each its own renderer
-  const port = 9600 + Math.floor(Math.random() * 300), dir = mkdtempSync(join(tmpdir(), 'motion-'));
+  // a free debugging port, tested before use (20000-29000: orphaned Chromes elsewhere could answer on an old one)
+  let port = 0; for (let i = 0; i < 50 && !port; i++) { const p = 20000 + Math.floor(Math.random() * 9000); try { await fetch(`http://127.0.0.1:${p}/json/version`); } catch { port = p; } }
+  const dir = mkdtempSync(join(tmpdir(), 'motion-'));
   const ch = spawn(CHROME, ['--headless=new', '--mute-audio', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--allow-file-access-from-files', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--renderer-process-limit=8', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${size.W},${size.H}`, 'about:blank'], { stdio: 'ignore' });
+  const kill = () => { try { ch.kill('SIGKILL'); } catch {} }; process.on('exit', kill); // (a plain kill leaves headless Chrome running)
   let ok = false; for (let i = 0; i < 60 && !ok; i++) { try { await fetch(`http://127.0.0.1:${port}/json/version`); ok = true; } catch { await sleep(200); } }
   const tabs = [];
   for (let k = 0; k < n; k++) {
@@ -78,7 +81,7 @@ async function open(n, size = { W: 800, H: 600 }, hash = 'handles=0&layers=&ov='
     try { if (await t.ev(`(async () => { for (let i = 0; i < 600 && !(typeof ready !== "undefined" && ready); i++) await new Promise((r) => setTimeout(r, 50)); return ready; })()`)) break; } catch { await sleep(250); } if (k === 3) throw new Error('the page did not load (a script error?)'); }
   const src = readFileSync(join(HERE, 'audit-page.js'), 'utf8');
   for (const t of tabs) await t.ev(src + ';1');
-  return { tabs, close: () => { for (const t of tabs) t.ws.close(); ch.kill(); } };
+  return { tabs, close: () => { for (const t of tabs) t.ws.close(); kill(); } };
 }
 export { open, jobsOf, PRESETS, FLEXES };
 
