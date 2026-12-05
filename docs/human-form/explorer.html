@@ -3254,6 +3254,7 @@ function step(dt, now) {
 let rafGaps = [];
 function frame(now) {
   raf = 0;
+  if (!ready) return; // (the stage can wake the loop before the body is loaded; start() wakes it again when ready)
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
   if (last && now - last < 100) { rafGaps.push(now - last); if (rafGaps.length > 30) adapt(); }
   last = now;
