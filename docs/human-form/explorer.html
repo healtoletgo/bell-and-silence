@@ -1531,6 +1531,8 @@ function applyToes(key, sides = ['L', 'R']) {
 }
 
 // ---- the presets (visual concepts, not instruction): anatomical angles, then reach targets solved by the same limited IK the handles use
+/** the one wide stance Warrior-like and Triangle-like share (the right foot in front, turned out; the left behind), so the move between them keeps both feet */
+const STANCE = { R: [-0.52, 0.08, 0.03], L: [0.62, 0.08, -0.05], feet: { L: -12, R: -85 } };
 const POSES = {
   standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 4, 0], 'upperarm01.R': [0, 4, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } },
   seated: { label: 'Seated', seat: true, root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands on the knees: the seat every floor route passes through (it faces the side)
@@ -1561,12 +1563,14 @@ const POSES = {
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30], head: [-4, 0, 0] },
     ik: { 'leg.L': { t: [0.4, 0.08, -0.11], pole: [0, 1, 0] }, 'leg.R': { t: [0.4, 0.08, 0.11], pole: [0, 1, 0] } }, feet: { L: 90, R: 90 } },
   warrior: { label: 'Warrior-like', root: { p: [0.05, 0.6, 0] }, j: { head: [0, 0, -35], neck03: [0, 0, -12], neck02: [0, 0, -12], neck01: [0, 0, -6] },
-    ik: { 'leg.R': { t: [-0.52, 0.08, 0.03], pole: [-1, 0, 0.25] }, 'leg.L': { t: [0.62, 0.08, -0.05], pole: [0.2, 0, 1] },
-      'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: { L: -12, R: -85 } },
-  triangle: { label: 'Triangle-like', root: { p: [0.05, 0.8, 0], r: [[[0, 0, 1], 14]] },
-    j: { spine05: [0, -8, 0], spine04: [0, -8, 0], spine03: [0, -8, -3], spine02: [0, -8, -3], spine01: [0, -14, -10], neck01: [0, -2, -3], neck02: [0, -2, -3], neck03: [0, -2, -3], head: [-10, 0, -30] },
-    ik: { 'leg.R': { t: [-0.52, 0.08, 0.03], pole: [-0.3, 0, 1] }, 'leg.L': { t: [0.62, 0.08, -0.05], pole: [0.1, 0, 1] },
-      'arm.R': { dir: [-0.3, -1, 0.06], pole: [0, 0, -1] }, 'arm.L': { dir: [0.3, 1, -0.06], pole: [0, 0, -1] } }, feet: { L: -12, R: -85 } },
+    ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] },
+      'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: STANCE.feet },
+  // the front leg straight, the pelvis turned a little toward it and tipped over it, the trunk bent sideways until near level, the
+  // shoulders stacked, the front hand hanging to the shin, the top arm up, the gaze to the top hand; a stiffer body tips less (its drop)
+  triangle: { label: 'Triangle-like', root: { p: [0.14, 0.72, 0], r: [[[0.643, 0, 0.766], 56], [[0, 1, 0], -40]] },
+    j: { spine05: [0, -8, 0], spine04: [0, -8, 0], spine03: [0, -6, 12], spine02: [0, -6, 12], spine01: [0, -6, 12], neck01: [0, 0, 10], neck02: [0, 0, 10], neck03: [0, 0, 10], head: [0, 0, 30] },
+    ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.15] }, 'leg.L': { t: STANCE.L, pole: [0.1, 0, 1] },
+      'arm.R': { dir: [0, -1, 0.55], pole: [0, 0, -1] }, 'arm.L': { dir: [0, 1, 0], pole: [0, 0, -1] } }, feet: STANCE.feet, drop: { by: [0, 0, 0], turn: -4 } },
   dog: { label: 'Downward-dog-like', root: { p: [0, 0.8, 0], r: [[[1, 0, 0], 138]] }, j: { 'upperarm01.L': [160, 8, 0], 'upperarm01.R': [160, 8, 0], neck01: [-5, 0, 0], neck02: [-5, 0, 0], head: [-6, 0, 0] },
     ik: { 'leg.L': { t: [0.1, 0.08, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.08, -0.62], pole: [0, -0.4, 1] },
       'arm.L': { dir: [0.12, -0.62, 0.78], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], floor: true, pole: [-0.3, 0, -1] } },
@@ -3120,8 +3124,8 @@ const EDGES = [
   ['lotus', 'seated', 'lifting the feet down one at a time and turning on the seat', [{ to: 'half_lotus', dur: 2.2, hold: ['seat'], joints: true, steps: { 'hand.L': [0, 0.28], 'hand.R': [0.02, 0.3] } }, { to: 'seated', dur: 2.8, hold: ['seat'], joints: true, steps: { 'hand.L': [0.65, 0.98], 'hand.R': [0.67, 1] } }]],
   ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['foot.L'], steps: { 'foot.R': [0.22, 0.6] } }]],
   ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.6, hold: ['foot.L'], steps: { 'foot.R': [0.3, 0.75] } }]],
-  ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 2.8 }]],
-  ['triangle', 'warrior', 'rising and bending the front knee', [{ to: 'warrior', dur: 1.8 }]],
+  ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 3.6, hold: ['foot.L', 'foot.R'] }]],
+  ['triangle', 'warrior', 'rising and bending the front knee', [{ to: 'warrior', dur: 2.6, hold: ['foot.L', 'foot.R'] }]],
   ['seated', 'standing', 'drawing the feet in and rising through a squat', [{ to: 'squat', dur: 1.8, facing: true, hold: ['seat'], slide: true, steps: { 'foot.L': [0, 0.4], 'foot.R': [0, 0.45], 'hand.L': [0.15, 0.65], 'hand.R': [0.2, 0.7] } }, { to: 'standing', dur: 1.3, hold: ['foot.L', 'foot.R'] }]],
   ['standing', 'seated', 'lowering through a squat to the seat', [{ to: 'squat', dur: 1.3, hold: ['foot.L', 'foot.R'] }, { to: 'seated', dur: 1.8, facing: true, hold: ['seat'], slide: true, steps: { 'foot.L': [0.2, 0.95], 'foot.R': [0.25, 1], 'hand.L': [0.35, 0.9], 'hand.R': [0.4, 0.95] } }]], // the seat lowers straight down, then the feet slide out
   ['standing', 'reach', 'reaching up', [{ to: 'reach', dur: 1.5 }]],
@@ -3645,7 +3649,9 @@ function goPose(target, label, flexWas) {
     let slack = null; fk();
     if (flexWas) { slack = {}; for (let i = 0; i < NB; i++) { const L = (GRP[i] === 'legs' || GRP[i] === 'arms' && WP[CHAINS['arm.' + SIDE[i]].end][1] < FLOOR_NEAR) && limitsOf(i); if (!L) continue; const d = decompose(i, pose.q[i]);
       const e = [d.f - L[0], -d.f - L[1], d.a - L[2], -d.a - L[3], d.t - L[4], -d.t - L[5]].map((x) => Math.max(0, x)); if (Math.max(...e) > 0) slack[i] = e; } }
-    startRoute([{ pose: clonePose(target), dur: 1.2 }], placeOf(target), { slack }); }
+    // the body keeps the place its preset had at the old flexibility (a tilted pelvis's turn changes with the tilt, so matching the turn would swing the feet)
+    let was = target; if (flexWas && POSES[state.poseName]) { const now = state.flex; state.flex = flexWas; was = built(state.poseName).pose; state.flex = now; }
+    startRoute([{ pose: clonePose(target), dur: 1.2 }], placeOf(was), { slack }); }
   if (label) say(label);
   wake();
 }
