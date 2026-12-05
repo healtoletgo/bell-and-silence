@@ -16,8 +16,7 @@ from morphs import build as build_vecs
 from frames import unit as bvh_unit
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'body.bin')
-K = int(os.environ.get('K', 24)); KF = int(os.environ.get('KF', 40))
-FACE_ITERS = int(os.environ.get('FACE_ITERS', 60))
+BODY_BASIS = 24   # the body shapes' basis: how many of its vectors are kept
 from mh import DL as MHDL
 FDL = NDL = os.path.join(MHDL, 'targets')  # the face rounds' targets, in the same data folder
 
@@ -27,6 +26,45 @@ NB = int(quads.max()) + 1                     # body vertices are 0..NB-1
 tris = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
 skel = read_skel(); SB = skel['bones']; SJ = skel['joints']
 W = read_weights()
+
+# ---------------------------------------------------------------- proportions of the default body (see BONES.md, "Rig from bones")
+# The limbs take the proportions of the skeleton's source (Z-Anatomy), so its bones fit at their own lengths. At the default body, joint
+# centre to joint centre over stature, MakeHuman's upper arm is 0.137 (the source's 0.170; SMPL-X's 0.150 to 0.168) and its forearm
+# 0.146 (0.148); its knee divides the leg at 0.489 of the way from hip to ankle (the source's 0.533), and the shank's skin is long too
+# (by its girth, the knee's narrowing and the calf's widest sit 0.02 to 0.03 of stature higher than SMPL-X's). Stature is held: the
+# thigh and shank share the leg's length as the source's do. The hand and foot are unchanged: the palm's skin is the source's length
+# (wrist to the finger webs, within 3%); it is its knuckle joints that sit too far out, which is the joints' business, not the skin's.
+# One rule: each limb segment stretches along its own axis (MakeHuman's joint to joint) by PROPORTION, its skin by its fraction along
+# it, blended by MakeHuman's own weights; what lies beyond a segment moves with its end. The shank takes up the thigh's change, so
+# the ankle, the foot and stature stay where they were in every body. It is a map of space per point, applied to the
+# base mesh and to the end of every body target, each by its own segments (so every body's limbs take the same proportions, and the
+# Limbs and Height sliders keep their ratios), before anything else is read from them.
+PROPORTION = {'upperarm': 1.234, 'lowerarm': 1.013, 'upperleg': 1.090, 'lowerleg': None}  # each segment's length over MakeHuman's; None: it ends where it did (the ankle)
+_VB = V.copy()                                   # MakeHuman's base mesh (decimetres)
+def _prop_map(X):
+    Jm = lambda n, e: X[SJ[SB[n][e]]].mean(0)       # the segments of this body (the base, or a target's end), from its own joints
+    if not hasattr(_prop_map, 'w'):
+        wsum = np.zeros(len(_VB)); WB = collections.defaultdict(lambda: np.zeros(len(_VB)))
+        for bn, lst in W.items():
+            for vi, w in lst: WB[bn][vi] += w; wsum[vi] += w
+        _prop_map.w = {k: v / np.maximum(wsum, 1e-9) for k, v in WB.items()}
+    w = _prop_map.w; D = np.zeros_like(X)
+    for sd in ('.L', '.R'):
+        for chain, beyond in (((('upperarm', 'upperarm01', 'lowerarm01'), ('lowerarm', 'lowerarm01', 'wrist')),
+                               ['wrist'] + [f'metacarpal{k}' for k in range(1, 5)] + [f'finger{f}-{k}' for f in range(1, 6) for k in range(1, 4)]),
+                              ((('upperleg', 'upperleg01', 'lowerleg01'), ('lowerleg', 'lowerleg01', 'foot')),
+                               ['foot'] + [f'toe{f}-{k}' for f in range(1, 6) for k in range(1, 4)])):
+            c = np.zeros(3)
+            for seg, a_, b_ in chain:
+                a, b = Jm(a_ + sd, 'head'), Jm(b_ + sd, 'head'); ab = b - a
+                c1 = c + (PROPORTION[seg] - 1) * ab if PROPORTION[seg] else 0 * c
+                t = np.clip((X - a) @ ab / (ab @ ab), 0, 1)[:, None]; f = c + t * (c1 - c)
+                for bn in (a_, a_[:-1] + '2'): D += w.get(bn + sd, 0 * D[:, 0])[:, None] * f
+                c = c1
+            for bn in beyond: D += w.get(bn + sd, 0 * D[:, 0])[:, None] * c
+    return X + D
+V = _prop_map(_VB)
+print('proportions: the base mesh moved by up to %.1f mm' % (np.abs(V - _VB).max() * 100))
 
 # ---------------------------------------------------------------- helpers kept: eyes, teeth, tongue (appended after the body, in this order)
 HELP = [('helper-l-eye', 1), ('helper-r-eye', 1), ('helper-upper-teeth', 2), ('helper-lower-teeth', 2), ('helper-tongue', 3)]
@@ -70,6 +108,13 @@ def walk(n):
     if kept(n): order.append(n)
     for k in sorted(c for c, b in SB.items() if b['parent'] == n): walk(k)
 walk('root')
+# The shoulder blade (scapula, a bone MakeHuman's rig lacks): a derived bone between the collarbone and the arm. Its head is the
+# acromioclavicular joint (the collarbone's tail), its tail the shoulder's centre; the arm and the shoulder helper hang from it, and
+# the explorer turns it by the scapulohumeral rhythm (never posed). It has no MakeHuman weights; the skin over the blade is given it below.
+BLADE = ('scapula',)
+BLADE_SHARE = 1.0
+BLADE_FRONT = -0.01   # how far in front of the shoulder's centre the blade's share reaches (fading)
+for sd in ('.L', '.R'): order.insert(order.index('clavicle' + sd) + 1, 'scapula' + sd)
 BI = {n: i for i, n in enumerate(order)}
 def kept_parent(n):
     p = SB[n]['parent']
@@ -78,12 +123,17 @@ def kept_parent(n):
 def kept_parent2(n):  # a helper is a leaf: its children hang from the helper's own parent
     p = kept_parent(n)
     return kept_parent(p) if p and base(p) in HELPB else p
-parents = [BI[kept_parent2(n)] if kept_parent2(n) else -1 for n in order]
-HEADJ = {n: SB[n]['head'] for n in order}
+def rig_parent(n):
+    if base(n) in BLADE: return 'clavicle' + side(n)
+    if base(n) in ('upperarm01', 'shoulder01'): return 'scapula' + side(n)
+    return kept_parent2(n)
+parents = [BI[rig_parent(n)] if rig_parent(n) else -1 for n in order]
+HEADJ = {n: (SB['shoulder01' + side(n)]['tail'] if base(n) in BLADE else SB[n]['head']) for n in order}  # (the collarbone's outer end, as the rig's clavicle has it)
 for n in order:  # the helper turns about the joint it follows (the shoulder's head of the arm)
     if base(n) in HELPB: HEADJ[n] = SB['upperarm01' + side(n)]['head']
 TAILJ = {}                                       # as before (the head's tail is unchanged, so the skull centre is too)
 for n in order:
+    if base(n) in BLADE: TAILJ[n] = SB['upperarm01' + side(n)]['head']; continue
     t = n
     for c, b in SB.items():
         if b['parent'] == n and old_target_of(c) == n: t = c
@@ -107,9 +157,8 @@ for bn, lst in W.items():
 # The deltoid is attached to the arm: skin lateral of a plane 4.5 cm inside the shoulder's centre follows the arm; skin medial of it
 # follows the girdle; a 4 cm band between goes to the shoulder helper (which turns with half the arm). Other bones keep their share.
 # The shoulder's one centre: MakeHuman puts the shoulder joint about 8 cm inside the outer shoulder; the humeral head's centre sits
-# about 6 cm under the deltoid's surface. HUMERAL_DEPTH is that depth, and the one place it is set: the header carries it, the
-# explorer moves each upperarm01 head (and the shoulder helper's) out to it for every body shape, the bones are fitted to it, and
-# the weights below are drawn about it. The rule: out to HUMERAL_DEPTH inside the outermost skin within 3 cm of the joint's height
+# about 6 cm under the deltoid's surface. HUMERAL_DEPTH is that depth, and the one place it is set: the joints written below are moved
+# out to it (for every body shape, as joint deltas), the bones are fitted to those joints, and the weights below are drawn about it. The rule: out to HUMERAL_DEPTH inside the outermost skin within 3 cm of the joint's height
 # and 4 cm of its depth, never inward.
 HUMERAL_DEPTH = 0.06
 def shoulder_centre(P, j, sx):
@@ -118,8 +167,8 @@ def shoulder_centre(P, j, sx):
     c = j.copy(); x1 = lat - HUMERAL_DEPTH
     if x1 > c[0] * sx: c[0] = x1 * sx
     return c
-SHW = os.environ.get('SHW', '1') == '1'
-if SHW:
+SHOULDER_WEIGHTS = True   # the shoulder's own skin weights (below); off, MakeHuman's
+if SHOULDER_WEIGHTS:
     PV = V[:NB] * 0.1
     nbr = [set() for _ in range(NB)]
     for t in tris:
@@ -154,6 +203,170 @@ if SHW:
             w3 = w3 / w3.sum()
             for b_, w_ in zip((cl, sh, ua), w3): acc[v][b_] = tot * w_
         print('shoulder weights redrawn', sd, len(reg))
+        # The blade: the back's skin over the shoulder blade follows the blade (scapula), taking that share from the trunk's bones
+        # (the arm's and the helper's shares are kept). The region is the blade's place in the rest pose, about the shoulder's centre:
+        # behind the joint, from 4 cm off the spine (which stays with the spine; a 6 cm fade) to the joint, from 7 cm above it (a 5 cm
+        # fade) down to 20 cm below it (the inferior angle is about 15), fading over the lower 15 cm, so the skin over the blade's lower
+        # half slides over it rather than being carried. At most BLADE_SHARE of the trunk's share goes to the blade: skin slides over a
+        # blade, it is not fixed to it. Smoothed over the skin.
+        sc = BI['scapula' + sd]; sx = 1 if sd == '.L' else -1
+        ss = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))
+        wb = BLADE_SHARE * ss((G[2] + BLADE_FRONT - PV[:, 2]) / (0.04 + BLADE_FRONT + 0.01)) * ss((PV[:, 0] * sx - 0.04) / 0.06) * ss((PV[:, 1] - (G[1] - 0.20)) / 0.10) * ss((G[1] + 0.07 - PV[:, 1]) / 0.05)
+        for it in range(6):                                 # smoothed over the skin
+            wb = np.array([0.5 * wb[v] + 0.5 * np.mean([wb[u] for u in nbr[v]]) if nbr[v] else wb[v] for v in range(NB)])
+        nb_ = 0
+        for v in np.nonzero(wb > 1e-3)[0]:
+            for b_ in list(acc[v]):
+                if b_ in (ua, sh, sc): continue
+                m = acc[v][b_] * wb[v]; acc[v][b_] -= m; acc[v][sc] = acc[v].get(sc, 0) + m
+            nb_ += 1
+        print('blade weights', sd, nb_)
+
+# ---------------------------------------------------------------- morph vectors (metres) and joints as linear functions of vertices
+vecs = build_vecs(); VN = list(vecs)
+Mfull = np.stack([(_prop_map(_VB + vecs[n]) - V) for n in VN]) * 0.1   # (50, NV, 3): each target's end, through the proportions' map
+V0 = V * 0.1
+def joint(P, name): return P[..., SJ[name], :].mean(-2)
+J0 = np.stack([[joint(V0, HEADJ[n]), joint(V0, TAILJ[n])] for n in order])        # (nb, 2, 3)
+JD = np.stack([[[joint(Mfull[k], HEADJ[n]), joint(Mfull[k], TAILJ[n])] for n in order] for k in range(len(VN))])
+# The shoulder's centre is decided here and only here: every joint at MakeHuman's upperarm01 head (the arm's head, the helper's head,
+# the blade's tail) moves out by shoulder_centre, at the base and at each morph vector's full weight, so the explorer's joints are the
+# refitted ones for every body shape (as linear deltas, like every other joint).
+for sd in ('.L', '.R'):
+    sx = 1 if sd == '.L' else -1; ua = BI['upperarm01' + sd]; PB = V0[:NB]
+    c0 = shoulder_centre(PB, J0[ua, 0], sx)
+    dk = np.stack([shoulder_centre(PB + Mfull[k, :NB], J0[ua, 0] + JD[k, ua, 0], sx) - c0 for k in range(len(VN))])
+    for b_, e_ in ((ua, 0), (BI['shoulder01' + sd], 0), (BI['scapula' + sd], 1)): J0[b_, e_] = c0; JD[:, b_, e_] = dk
+
+# ---------------------------------------------------------------- the joints' anatomical centres (see BONES.md, "Rig from bones")
+# Each joint below turns about its anatomical centre, not MakeHuman's joint: bones-build/centres.py measures it once on the source
+# skeleton placed in the default body, and prints this table (the offset of the centre from MakeHuman's joint, default body, rest
+# pose, metres; the left side, mirrored for the right). How each is found: the hip, the femoral head's centre (at MakeHuman's height); the knee, the femoral
+# condyles' axis; the elbow, the capitulum's and trochlea's centres; the forearm's twist (lowerarm02, head and tail), the line through
+# the radius's head and the ulna's head; the knuckles, the metacarpal heads' centres; the low back, the discs L5/S1 (spine05), L4/L5
+# (spine04) and L3/L4 (spine03). The shoulder's centre (above) is the same idea, found from the skin.
+CENTRES = {
+    'upperleg01.L': (-0.0117, +0.0000, +0.0345),
+    'lowerleg01.L': (-0.0057, +0.0130, -0.0062),
+    'lowerarm01.L': (-0.0036, +0.0070, -0.0018),
+    'lowerarm02.L': (+0.0092, +0.0093, +0.0011),
+    'lowerarm02.L:tail': (+0.0037, -0.0019, -0.0040),
+    'finger1-2.L': (+0.0005, -0.0001, +0.0021),
+    'finger2-1.L': (-0.0067, +0.0059, -0.0170),
+    'finger3-1.L': (-0.0115, +0.0121, -0.0162),
+    'finger4-1.L': (-0.0144, +0.0135, -0.0156),
+    'finger5-1.L': (-0.0137, +0.0162, -0.0123),
+    'spine05': (+0.0000, +0.0759, +0.0129),
+    'spine04': (+0.0000, +0.0521, +0.0558),
+    'spine03': (+0.0000, +0.0104, +0.0351),
+}
+# Each centre is written as a fixed blend of MakeHuman's joints (weights summing to one: the ten joints nearest it, the nearer weighted
+# more), so every body shape moves it as it moves them; every rig end at that MakeHuman joint moves to it (a twist bone's tail, which
+# only sets its axis, moves alone; the root's tail, which only names its direction, stays). A chain's skin follows its moved joints: at each point, the shares of the chain's bones are
+# MakeHuman's at the point as far between the same two joints before the move (the other bones' shares are kept).
+_JKEY = {}
+for _n, _vs in SJ.items(): _JKEY.setdefault(tuple(sorted(_vs)), _n)
+_JN = list(_JKEY.values()); _JP0 = np.stack([joint(V0, n) for n in _JN]); _JPD = np.stack([[joint(Mfull[k], n) for n in _JN] for k in range(len(VN))])
+def _blend(target):
+    d = np.linalg.norm(_JP0 - target, axis=1); near = np.argsort(d)[:10]
+    A = np.vstack([np.ones(len(near)), _JP0[near].T]); Dinv = 1 / (d[near] ** 2 + 1e-4)   # least sum of (weight x distance)^2
+    w = Dinv * (A.T @ np.linalg.solve((A * Dinv) @ A.T, np.r_[1.0, target]))
+    return near, w
+J0_MH = J0.copy()
+for key, d in sorted(CENTRES.items()):
+    for sd, sx in ((('.L', 1), ('.R', -1)) if '.L' in key else (('', 1),)):
+        n = key.replace('.L', sd); tail = n.endswith(':tail'); bn = n.split(':')[0]
+        jn = SB[bn]['tail' if tail else 'head']; tgt = joint(V0, jn) + np.array(d) * [sx, 1, 1]
+        near, w = _blend(tgt); c0 = w @ _JP0[near]; dk = np.einsum('i,kij->kj', w, _JPD[:, near])
+        ends = [(BI[bn], 1)] if tail else [(BI[m], e) for m in order for e, J_ in ((0, HEADJ[m]), (1, TAILJ[m])) if m != 'root' and sorted(SJ[J_]) == sorted(SJ[jn])]
+        for b_, e_ in ends: J0[b_, e_] = c0; JD[:, b_, e_] = dk
+        print('centre %-18s moved %.1f mm (%d ends)' % (n, np.linalg.norm(c0 - joint(V0, jn)) * 1000, len(ends)))
+CHAINS = [  # (the chain's joints, first and last fixed, as (bone, end); the bones whose shares it redraws). The low back's is by height.
+    ([('upperleg01', 0), ('lowerleg01', 0), ('foot', 0)], ['upperleg01', 'lowerleg01']),
+    ([('upperarm01', 0), ('lowerarm01', 0), ('lowerarm02', 0), ('wrist', 0)], ['upperarm01', 'lowerarm01', 'lowerarm02']),
+    ([('upperleg01', 0), ('spine05', 0), ('spine04', 0), ('spine03', 0), ('spine02', 0)], ['root', 'spine05', 'spine04', 'spine03', 'spine02'])]
+for _f, _mc in ((2, 'metacarpal1'), (3, 'metacarpal2'), (4, 'metacarpal3'), (5, 'metacarpal4')):
+    CHAINS.append(([('wrist', 0), (f'finger{_f}-1', 0), (f'finger{_f}-2', 0)], [_mc, f'finger{_f}-1']))
+from scipy.spatial import cKDTree
+PV0 = V0[:NB]
+def _where(K, P):  # each point's segment of the polyline K, its fraction along it, and its offset from it
+    best = np.full(len(P), np.inf); seg = np.zeros(len(P), int); tt = np.zeros(len(P)); off = np.zeros_like(P)
+    for i in range(len(K) - 1):
+        a, ab = K[i], K[i + 1] - K[i]; t = np.clip((P - a) @ ab / (ab @ ab), 0, 1); q = a + t[:, None] * ab; dd = np.linalg.norm(P - q, axis=1)
+        m = dd < best - 1e-12; best[m] = dd[m]; seg[m] = i; tt[m] = t[m]; off[m] = (P - q)[m]
+    return seg, tt, off
+for joints_, bones_ in CHAINS:
+    spine = bones_[0] == 'root'
+    for sd in (('',) if spine else ('.L', '.R')):
+        nm = lambda b: b if spine and b != 'upperleg01' else b + (sd or '.L')
+        K_old = np.stack([J0_MH[BI[nm(b)], e] for b, e in joints_]); K_new = np.stack([J0[BI[nm(b)], e] for b, e in joints_])
+        if spine:   # by height: the knots on the midline's vertical, the first (the hips' height) fixed
+            K_old = K_old * [0, 1, 0]; K_new = K_new * [0, 1, 0]; K_new[0] = K_old[0]
+        cb = [BI[nm(b)] for b in bones_]
+        share = np.array([sum(acc[v].get(b, 0) for b in cb) for v in range(NB)]); vs = np.nonzero(share > 1e-6)[0]
+        split = np.array([[acc[v].get(b, 0) for b in cb] for v in vs]) / share[vs, None]
+        P = PV0[vs] * ([0, 1, 0] if spine else 1)
+        seg, tt, off = _where(K_new, P)
+        Pold = K_old[seg] + tt[:, None] * (K_old[seg + 1] - K_old[seg]) + off
+        if spine: Pold = PV0[vs] * [1, 0, 1] + Pold * [0, 1, 0]
+        moved = np.linalg.norm(Pold - PV0[vs], axis=1) > 1e-5
+        dq, iq = cKDTree(PV0[vs]).query(Pold[moved], k=8)
+        kw = np.exp(-(dq / np.maximum(dq[:, 1:2], 1e-3)) ** 2); kw /= kw.sum(1, keepdims=True)   # MakeHuman's split there, interpolated
+        new = split.copy(); new[moved] = np.einsum('ik,ikb->ib', kw, split[iq])
+        for row, v in enumerate(vs):
+            for b, x in zip(cb, new[row]): acc[v][b] = share[v] * x
+        print('chain %s%s: %d skin points, %d redrawn' % (bones_[-1], sd, len(vs), moved.sum()))
+# ---------------------------------------------------------------- the girdle's own skin, drawn from the girdle's bones
+# The girdle's capsules (capsules.py, from ../bones.json when it is there) are written into the header for the shoulder's correctives,
+# and the skin's weights over the girdle are drawn from them, about the joints as placed above. Where the blade (its acromion and spine)
+# or the collarbone lies just under the skin and nearer than the arm bone (gp: from 2 cm off the bone, fading out by 3.5 cm, and as
+# the arm bone comes within 1.5 cm as near), the skin follows that bone, not the arm or the trunk: GIRDLE_PULL of the trunk's share
+# and ARM_PULL of the arm's and the helper's go to it, so the skin does not swing over the acromion as the arm rises, nor does a
+# rising collarbone come through the trapezius. Which girdle bone: the blade only behind the joint and away from the collarbone
+# (the blade turns about the collarbone's end, so the skin over and in front of that end is the collarbone's); the girdle's share
+# there is split so, by gp.
+_BJ = os.path.join(HERE, '..', 'bones.json')
+CAPS = __import__('capsules').fit(_BJ) if os.path.isfile(_BJ) else []
+GIRDLE_PULL = 0.85; ARM_PULL = 0.85; GIRDLE_SMOOTH = 16   # the trunk's and the arm's shares taken; rounds of smoothing of the trunk's
+# The capsules are offsets from their joints in the default body (where bones.json is fitted), so they are measured there: the skin
+# and the joints at the default body's morph (common.py's, as the page's), each capsule placed about its joint.
+os.environ.setdefault('ACU361', '')                       # common.py's Acu361 folder: not read here
+sys.path.insert(0, os.path.join(HERE, '..', 'acupoints-build'))
+from common import morph_weights, DEFAULT
+_UD = morph_weights(DEFAULT, {n: i for i, n in enumerate(VN)}, len(VN))
+PVD = PV0 + np.tensordot(_UD, Mfull[:, :NB], 1); J0D = J0 + np.tensordot(_UD, JD, 1)
+def _caps_dist(P, sd, bone):  # each point's distance to the surface of the nearest of this bone's capsules (default body, rest pose)
+    d = np.full(len(P), np.inf)
+    for c in CAPS:
+        if c['bone'] != bone or not c['joint'].endswith(sd): continue
+        h = J0D[BI[c['joint']], 0]; a = h + np.array(c['a']); b = h + np.array(c['b']); ab = b - a
+        t = np.clip(((P - a) @ ab) / max(ab @ ab, 1e-12), 0, 1)
+        d = np.minimum(d, np.linalg.norm(P - (a + t[:, None] * ab), axis=1) - c['r'])
+    return d
+if CAPS and SHOULDER_WEIGHTS and GIRDLE_PULL + ARM_PULL > 0:
+    _ss = lambda x: (lambda t: t * t * (3 - 2 * t))(np.clip(x, 0, 1))
+    drawn = []
+    for sd in ('.L',):   # the left is drawn; the right is its mirror (below), so the two sides are one
+        cl, sh, ua, sc = (BI[b_ + sd] for b_ in ('clavicle', 'shoulder01', 'upperarm01', 'scapula'))
+        dS, dC, dH = (_caps_dist(PVD, sd, b_) for b_ in ('scapula', 'clavicle', 'humerus')); dG = np.minimum(dS, dC)
+        ga = gp = _ss((0.035 - dG) / 0.015) * _ss((dH - dG) / 0.015)   # ga: the arm's share taken (as drawn); gp: the trunk's (smoothed over the skin, so it falls over a band)
+        for it in range(GIRDLE_SMOOTH):
+            gp = np.array([0.5 * gp[v] + 0.5 * np.mean([gp[u] for u in nbr[v]]) if nbr[v] else gp[v] for v in range(NB)])
+        fs = _ss((dC - dS) / 0.02 + 0.5) * _ss((J0D[ua, 0, 2] - PVD[:, 2]) / 0.02) * (1 - _ss((0.03 - dC) / 0.015))
+        ng = 0
+        for v in np.nonzero(np.maximum(gp, ga) > 1e-3)[0]:
+            g_ = gp[v]
+            for b_ in list(acc[v]):
+                if b_ in (cl, sc): continue
+                m = acc[v][b_] * (ARM_PULL * ga[v] if b_ in (ua, sh) else GIRDLE_PULL * gp[v]); acc[v][b_] -= m; acc[v][cl] = acc[v].get(cl, 0) + m
+            tg = acc[v].get(cl, 0) + acc[v].get(sc, 0); f0 = acc[v].get(sc, 0) / tg if tg > 0 else 0; f1 = f0 + g_ * (fs[v] - f0)
+            acc[v][cl] = tg * (1 - f1)
+            if tg * f1 > 0 or sc in acc[v]: acc[v][sc] = tg * f1
+            ng += 1; drawn.append(v)
+        print('girdle skin', sd, ng)
+    _mw = cKDTree(PV0).query(PV0 * [-1, 1, 1])[1]; _side = {i: BI.get(n[:-2] + {'.L': '.R', '.R': '.L'}[n[-2:]], i) if n[-2:] in ('.L', '.R') else i for n, i in BI.items()}
+    for v in drawn:
+        if PV0[v, 0] > 0 and _mw[v] != v: acc[_mw[v]] = collections.defaultdict(float, {_side[b_]: w for b_, w in acc[v].items()})
 SKI = np.zeros((NA, 4), np.uint8); SKW = np.zeros((NA, 4), np.uint8)
 for v in range(NA):
     it = sorted(acc[v].items(), key=lambda x: -x[1])[:4]
@@ -162,14 +375,6 @@ for v in range(NA):
     q[0] += 255 - sum(q)
     for k, (b, _) in enumerate(it): SKI[v, k] = b; SKW[v, k] = q[k]
 print('unweighted verts', sum(1 for a in acc if not a))
-
-# ---------------------------------------------------------------- morph vectors (metres) and joints as linear functions of vertices
-vecs = build_vecs(); VN = list(vecs)
-Mfull = np.stack([vecs[n] for n in VN]) * 0.1            # (50, NV, 3)
-V0 = V * 0.1
-def joint(P, name): return P[..., SJ[name], :].mean(-2)
-J0 = np.stack([[joint(V0, HEADJ[n]), joint(V0, TAILJ[n])] for n in order])        # (nb, 2, 3)
-JD = np.stack([[[joint(Mfull[k], HEADJ[n]), joint(Mfull[k], TAILJ[n])] for n in order] for k in range(len(VN))])
 
 # ---------------------------------------------------------------- faceless head (unchanged from the faceless build)
 E = np.concatenate([quads[:, [0, 1]], quads[:, [1, 2]], quads[:, [2, 3]], quads[:, [3, 0]]])
@@ -197,19 +402,20 @@ c = c0
 reg = np.where(((u0 @ fwd) > np.cos(88 * np.pi / 180)) & (whead > 0.3))[0]
 R = P[reg] - c; r = np.linalg.norm(R, axis=1); u = R / r[:, None]
 cosang = np.clip(u @ u.T, -1, 1); ang = np.arccos(cosang)
-SIG = float(os.environ.get('SIG', 0.16))
-Kw = np.exp(-(ang / SIG) ** 2)
+FACE_KERNEL = 0.16   # the kernel's width over the face's directions, in radians
+Kw = np.exp(-(ang / FACE_KERNEL) ** 2)
 use = np.ones(len(reg), bool)
 for it in range(4):
     rs = (Kw * use[None]) @ r / ((Kw * use[None]).sum(1) + 1e-12)
     use = np.abs(r - rs) < 0.0035
-RELIEF = float(os.environ.get('RELIEF', 0.25))
+FACE_RELIEF = 0.25   # how much of its relief the face keeps
 up = np.clip((u[:, 1] + 0.3) / 0.15, 0, 1)
-rf = rs + RELIEF * up * np.clip(r - rs, 0, None)
+rf = rs + FACE_RELIEF * up * np.clip(r - rs, 0, None)
 Pr = P.copy(); Pr[reg] = c + u * rf[:, None]
 X[:, :3] = P + S * (Pr - P)
 Pb = X[:, :3]; S2 = np.maximum(S, 0.6 * (An @ S))
-for it in range(int(os.environ.get('IRON', 30))):
+IRON_ROUNDS = 30   # rounds of ironing the face (Taubin's smoothing)
+for it in range(IRON_ROUNDS):
     lam = 0.55 if it % 2 == 0 else -0.58
     Pb = Pb + lam * S2 * (An @ Pb - Pb)
 X[:, :3] = Pb
@@ -233,7 +439,8 @@ gz = sstep(hipc[2] - 0.06, hipc[2] - 0.0, Pq[:, 2])
 s_quiet = np.maximum(s_quiet, gx * gy * gz)
 for _ in range(2): s_quiet = np.maximum(s_quiet, 0.6 * (An @ s_quiet))
 Sq = s_quiet[:, None]
-for it in range(int(os.environ.get('QUIET', 60))):
+QUIET_ROUNDS = 60   # rounds of quieting the breasts' apex and the groin (Taubin's smoothing)
+for it in range(QUIET_ROUNDS):
     lam = 0.6 if it % 2 == 0 else -0.62
     X = X + lam * Sq * (An @ X - X)
 print('quiet verts', int((s_quiet > 0.05).sum()))
@@ -322,9 +529,9 @@ print('faceless: lid and lip pockets laid flat across their openings (%d points,
 half = np.where((P0[:, 0] >= -1e-6) | (mir == np.arange(NB)))[0]; assert len(set(half) | set(mir[half])) == NB
 Mh = MB[:, half].reshape(len(VN), -1)
 U, Sv, Vt = np.linalg.svd(Mh, full_matrices=False)
-Bk = Vt[:K]; C = U[:, :K] * Sv[:K]
+Bk = Vt[:BODY_BASIS]; C = U[:, :BODY_BASIS] * Sv[:BODY_BASIS]
 err = np.abs(C @ Bk - Mh).reshape(len(VN), -1, 3)
-print('K', K, 'max err mm', round(err.max() * 1000, 2), 'p99 mm', round(np.percentile(np.linalg.norm(err, axis=2), 99) * 1000, 2))
+print('K', BODY_BASIS, 'max err mm', round(err.max() * 1000, 2), 'p99 mm', round(np.percentile(np.linalg.norm(err, axis=2), 99) * 1000, 2))
 bscale = np.abs(Bk).max(1) / 32767
 Bq = np.round(Bk / bscale[:, None]).astype(np.int16)
 # what the runtime reconstructs, per vector, on the whole body (quantised as stored)
@@ -439,12 +646,12 @@ fmir = im
 fhalf = np.where((Pr_[:, 0] >= -1e-6) | (fmir == np.arange(len(REG))))[0]
 assert len(set(fhalf) | set(fmir[fhalf])) == len(REG)
 FVN = VN + ['face'] + FTN
-KC = int(os.environ.get('KC', 12))
+FACE_BASIS = 12   # the face corrections' basis: how many of its vectors are kept
 CH_ = corr[:, REG][:, fhalf].reshape(len(VN), -1)          # the body shapes' original face, beyond what the body basis gives
 U2, S2v, Vt2 = np.linalg.svd(CH_, full_matrices=False)
-FB = Vt2[:KC]; FC = U2[:, :KC] * S2v[:KC]
+FB = Vt2[:FACE_BASIS]; FC = U2[:, :FACE_BASIS] * S2v[:FACE_BASIS]
 e2 = np.linalg.norm(((FC @ FB) - CH_).reshape(len(VN), -1, 3), axis=2)
-print('face corrections KC', KC, 'max err mm', round(e2.max() * 1000, 3), 'p99', round(np.percentile(e2, 99) * 1000, 3))
+print('face corrections KC', FACE_BASIS, 'max err mm', round(e2.max() * 1000, 3), 'p99', round(np.percentile(e2, 99) * 1000, 3))
 fscale = np.abs(FB).max(1) / 32767
 FBq = np.round(FB / fscale[:, None]).astype(np.int16)
 FD = fvec[REG][fhalf]; fdscale = float(np.abs(FD).max() / 32767); FDq = np.round(FD / fdscale).astype(np.int16)
@@ -592,7 +799,7 @@ for u_, bones in [('JawDrop', MOUTHK), ('JawDropStretched', MOUTHK), ('TongueDow
 PART_OF_BONE = []
 for n in order:
     b = base(n); s = side(n)
-    if b in ('root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'clavicle', 'shoulder01'): p = 'torso'
+    if b in ('root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'clavicle', 'scapula', 'shoulder01'): p = 'torso'
     elif b.startswith('neck'): p = 'neck'
     elif b == 'head' or b.startswith(FACE): p = 'head'
     elif b == 'upperarm01': p = 'upperarm' + s
@@ -751,7 +958,7 @@ put('clothes_bridge', np.array([[v, a_, b_] for v, a_, b_, _, _ in CLB], np.uint
 header.update({
     'format': 'bell-human-body 2', 'units': 'metres, y up, the body faces +z; rest is MakeHuman\'s A-pose',
     'pos_lo': lo.tolist(), 'pos_hi': hi.tolist(), 'vectors': VN, 'bones': order, 'parents': parents, 'parts': PARTS,
-    'humeral_depth': HUMERAL_DEPTH, 'K': K, 'KC': KC, 'face_delta_scale': fdscale, 'faceless_scale': flscale, 'ft_off': FToff, 'ft_scale': FTs, 'ngood': NGOOD, 'nbody': NB, 'nbodytri': NBT, 'face_vectors': FVN, 'face_params': [p[0] for p in FPARAMS], 'ancestry': [n_ for n_, _ in ANC], 'ancestry_off': NPAIR, 'body_params': ['headdepth'], 'bt_off': BToff, 'bt_scale': BTs,
+    'K': BODY_BASIS, 'KC': FACE_BASIS, 'face_delta_scale': fdscale, 'faceless_scale': flscale, 'ft_off': FToff, 'ft_scale': FTs, 'ngood': NGOOD, 'nbody': NB, 'nbodytri': NBT, 'face_vectors': FVN, 'face_params': [p[0] for p in FPARAMS], 'ancestry': [n_ for n_, _ in ANC], 'ancestry_off': NPAIR, 'body_params': ['headdepth'], 'bt_off': BToff, 'bt_scale': BTs,
     'clothes': {'garments': [{'name': g_[0], 'v': [cl_off[i_][0], cl_off[i_ + 1][0]], 't': [cl_off[i_][1], cl_off[i_ + 1][1]]} for i_, g_ in enumerate(GARMENTS)], 'height_scale': clhs, 'ts_scale': 1 / 255, 'over': CL_OVER, 'rule': 'heights are in metres (clothes_height times height_scale); over is the metres a later garment lies out from an earlier one where both cover a skin point. At rest a cloth point c is its skin point p plus the normal n times its height; a bridge point (i, a, b, t, s; t and s are clothes_bridge_ts times ts_scale) moves to c(i) + s (c(a) + t (c(b) - c(a)) - c(i)), its own level (y) kept; the leggings have no bridges: the page wraps their pelvis in each pose; the page then smooths the cloth (never below its height). Posed, a bridge point is s of the way from its own skinned place to the line between a and b each skinned by its own weights (t along it), plus its rest offset from that line turned by its own skinning; a point over an earlier garment spans as the point beneath it'},
     'strokes': STROKES, 'units_face': UNITS,
     'skull_centre': 'head joint + 0.45 (head tail - head joint) + (0, 0, -0.01)', 'source': {
@@ -821,6 +1028,14 @@ print('breath: %d points; at full depth: lower sternum %.1f mm forward, %.1f up 
     len(BRI), Dr[br_f[0][0], 2] * 1e3, Dr[np.argmin(np.abs(BY - (br_xiph + 0.10)) + 9 * (np.abs(BX) > 1e-6)), 1] * 1e3, Dr[br_side(br_xiph - 0.06), 0] * 1e3, Db[br_f[1][0], 2] * 1e3, Db[br_side(br_navel), 0] * 1e3,
     np.linalg.norm(Dr + Db, axis=1)[np.array([sum(acc[v].get(BI[c], 0) for c in ('clavicle.L', 'clavicle.R')) for v in range(NB)]) > 0.3].max() * 1e3))
 print('breath: across', br_f, 'heights: sternum top %.3f, lower %.3f, navel %.3f, pubis %.3f; lower sternum point y %.3f, belly point y %.3f' % (br_notch, br_xiph, br_navel, br_pubis, BY[br_f[0][0]], BY[br_f[1][0]]))
+if CAPS: header['capsules'] = CAPS
+# ---------------------------------------------------------------- the shoulder's correctives (correctives.py): solved here on this file as the
+# page reads it (its blocks and header so far), appended as blocks corrective_i, corrective_basis, corrective_basis_scale, corrective_coef
+CORRECTIVE_WORKERS = 2   # solves in parallel (each body's 26 states are one job; the result does not depend on it)
+if CAPS:
+    import correctives
+    _hj = json.dumps(header, separators=(',', ':')).encode(); _hj += b' ' * ((-len(_hj)) % 4)
+    header['correctives'] = correctives.bake(struct.pack('<I', len(_hj)) + _hj + b''.join(blocks), put, workers=CORRECTIVE_WORKERS)
 hj = json.dumps(header, separators=(',', ':')).encode()
 hj += b' ' * ((-len(hj)) % 4)
 with open(OUT, 'wb') as f:

@@ -140,7 +140,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   <details>
     <summary>How it's built</summary>
     <ul>
-      <li><b>Body.</b> MakeHuman's base mesh, with its eyeballs, teeth and tongue (eyelashes and other helpers dropped). Faceless smooths the face into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips (within the face each body shape's change is filled in smoothly from the face's edge, so no shape brings a feature back); inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. In the same way the nipples and the genital region are smoothed into quiet form, in the base and in every body shape, so they stay quiet at every slider setting while breast, chest and hip still change shape. The data is one file, <code>body.b64.txt</code> (2.91 MB as text, 2.18 MB of data), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
+      <li><b>Body.</b> MakeHuman's base mesh, its limbs in the proportions of the skeleton inside it (a longer upper arm and a lower knee than MakeHuman's, stature unchanged), with its eyeballs, teeth and tongue (eyelashes and other helpers dropped). Faceless smooths the face into a faceless form: from a centre inside the skull, the face's distance is averaged over direction, keeping a quarter of what stands out above the mouth (a soft nose and brow) and nothing of the eyes or lips (within the face each body shape's change is filled in smoothly from the face's edge, so no shape brings a feature back); inside the face, the shading leans toward the skull's round, and the body shapes change the face only as the head's shape changes. Ears and skull are kept. In the same way the nipples and the genital region are smoothed into quiet form, in the base and in every body shape, so they stay quiet at every slider setting while breast, chest and hip still change shape. The data is one file, <code>body.b64.txt</code> (2.91 MB as text, 2.18 MB of data), loaded beside this page; see ASSETS.md for exactly what it holds.</li>
       <li><b>Shoulder.</b> Skinning alone turned the raised arm's shoulder into one smooth web from the neck to the elbow: MakeHuman's weights blend the girdle and the arm over a wide band, so skin on the slope to the neck and on the chest wall under the armpit was carried halfway up with the arm. Three fixes. The weights are redrawn near the joint: skin on the arm's side of a plane 4.5 cm inside the shoulder's centre (6 cm under the deltoid's surface: the one point the arm, the helper and the bones all turn about) follows the arm (the deltoid is attached to the arm), skin inside it and the chest wall under the armpit follow the body, and a band between goes to a helper, MakeHuman's shoulder bone kept as a leaf, which turns about the shoulder joint by half the arm's swing (not its twist); the weights are smoothed over the skin and blend back into MakeHuman's own at 17 cm. Then, for eight arm directions (hanging, forward, forward and up, overhead, out, out and up, behind, across), the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): smoothed, with the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) put back on it, turned with the skin; the difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere) into the rest shape the graphics card skins. MakeHuman's skeleton has no separate deltoid, pectoral or latissimus bones; the helper and the correctives do their work. Matched by eye against anatomy references of the raised arm: the deltoid's cap stays above the arm with a notch where it meets the trapezius, the armpit hollows between the chest's fold in front and the back's fold behind, the collarbone line rises with the girdle (up to 32°) and does not bend into the arm.</li>
       <li><b>Faces.</b> Six starting faces (Face 1 to Face 6) and Faceless. Each face is a fixed blend of the three macro face shapes MakeHuman models, taken from its CC0 targets as each shape's difference from their average, for the head only (faded out down the neck, with the head's own movement removed, so the body keeps its sliders' shape): Face 1 is their equal blend, the face of earlier rounds, exactly; the others lean 0.8 or about half toward one or two of them, never all the way (a full single shape tends toward a type rather than a person). Selecting a face eases to it over 0.6 s; the face sliders stay where they are, offsets on top. Six more sliders by dimension: Nose bridge, Lid fold, Cheekbones, Brow ridge, Jaw width (with a face), and Head depth (a body slider, with or without the face). Brow ridge's end is 0.4 of MakeHuman's full target, whose forward brow is a caricature. The faces are named by number on purpose: no name for an ancestry appears anywhere in the page or its link. Skin tone is the figure's Colour: Sienna and Umber are colours, warm and deep browns, the same by day and by night (core.html#colour); where one is near the ground's lightness (Umber at night) an ink outline at its thin edge separates it, and its fill keeps its hue. With Colour None the figure is uncoloured: its ink contrasts with the ground; by day Ink mixes it a quarter of the way toward the paper.</li>
       <li><b>Face.</b> One exact face basis, used only when Face is on: within the face (3,580 points, half stored and mirrored) the real face is the faceless form plus a stored difference, the body shapes' effect on it is corrected by 12 shapes (within 0.5 mm almost everywhere, 2 mm at worst), and eight proportion sliders (Eye size, Eye spacing, Nose length, Nose width, Mouth width, Lip fullness, Chin, Brow height) are MakeHuman's own face targets, stored exactly. It adds 0.3 ms to a body change and nothing to a frame. The face is posed by bones, as the body is: the Eyes row (Open, Lowered, Closed) and the Mouth row (Closed, Open, Tongue out) set the eyes, lids, jaw, lips, the mouth's corners and the tongue from MakeHuman's face pose units (JawDrop for Open; JawDropStretched with TongueOut, lifted a little, for Tongue out), converted to rotations; the default is eyes softly lowered, mouth closed. Zoomed in, a handle at the eyes turns the gaze: the eyes take the first 15° or so, the head and neck take the rest, and the lids follow the eyes up and down. Feature strokes (lids, brows, nostrils, the mouth) are addresses on the skin drawn as tapered ink, by the same size rule, and every face mark is darker than the skin under it, in the skin's own hue, in every style, day and night (never the page's ink, which turns light at night); there are no nostril marks, the eyes show no white, and a closed mouth is one soft line. Each style treats the face its own way: Silhouette only the profile, Ink pooled tone and no strokes, Contour strokes, Glow tone with light strokes, Transparent faint strokes. Switching Face and Faceless blends between them over 0.6 s; the size rule never changes the shape.</li>
@@ -502,6 +502,7 @@ function parseBody(buf) {
   if (H.faceless_i) { B.faceless_i = get('faceless_i'); B.faceless_v = get('faceless_v'); } // optional: the lid and lip pockets closed, for Faceless
   if (H.clothes) for (const k of ['clothes_v', 'clothes_t', 'clothes_height', 'clothes_bridge', 'clothes_bridge_ts']) B[k] = get(k); // optional: the clothes (the Clothes layer)
   if (H.breath) { B.breath_i = get('breath_i'); B.breath_v = get('breath_v'); } // optional: the breath targets (Breath and sway)
+  if (H.correctives) for (const k of ['corrective_i', 'corrective_basis', 'corrective_basis_scale', 'corrective_coef']) B[k] = get(k); // optional: the shoulder's correctives
   Object.assign(B, { NV: H.pos.shape[0], NT: H.tri.shape[0], NG: H.ngood, NH: H.half.shape[0], K: H.K, NVEC: H.vectors.length, NBN: H.bones.length, NPV: H.proxy_v.shape[0], NPT: H.proxy_t.shape[0],
     NBODY: H.nbody, NBT: H.nbodytri, KC: H.KC, NFV: H.face_v.shape[0], NFH: H.face_half.shape[0] });
   // per vertex: socket and brow tone, lip tone, and what it is (0 skin, 1 eye, 2 teeth, 3 tongue, 4 inside the mouth); zero outside the face
@@ -628,7 +629,6 @@ function applyMorph() {
     for (let i = 0; i < I.length; i++) for (let c = 0; c < 3; c++) { const d = k * D[i * 3 + c]; POS[I[i] * 3 + c] += d; SDISP[I[i] * 3 + c] += d; }
   }
   for (let i = 0; i < B.NBN; i++) { REST[i] = [JNT[i * 6], JNT[i * 6 + 1], JNT[i * 6 + 2]]; TAIL[i] = [JNT[i * 6 + 3], JNT[i * 6 + 4], JNT[i * 6 + 5]]; }
-  refitShoulders();
   let top = -1e9; for (let v = 1; v < B.NV * 3; v += 3) if (POS[v] > top) top = POS[v]; bodyH = top;
   computeNormals();
   breathScale();
@@ -638,25 +638,8 @@ function applyMorph() {
   if (GL.ok) uploadMesh();
   clothPlace(POS);
   morphVer++;
-  shcDirty = true; shcW = ''; shcAt = performance.now(); setTimeout(wake, 320); // rebuilt once the body stops changing
+  corrDirty = true; corrKey = ''; // the correctives follow the body (a small product, at the next frame)
   morphCost.ms = performance.now() - t0;
-}
-/** The shoulder's one centre. MakeHuman puts the shoulder joint about 8 cm inside the outer shoulder; the humeral head's centre sits
-    about 6 cm under the deltoid's surface (body.bin's humeral_depth, set in body-build/build.py, which also draws the weights about it
-    and fits the bones to it). For every body shape each upperarm01 head moves out to that depth inside the outermost skin within 3 cm
-    of its height and 4 cm of its depth (never inward), and the shoulder helper turns about the same point. */
-function refitShoulders() {
-  const D = BODY.H.humeral_depth;
-  for (const S of ['L', 'R']) {
-    const i = BI['upperarm01.' + S], j = REST[i], sx = S === 'L' ? 1 : -1; let lat = 0;
-    for (let v = 0; v < BODY.NV; v++) {
-      const x = POS[v * 3] * sx;
-      if (x > lat && Math.abs(POS[v * 3 + 1] - j[1]) < 0.03 && Math.abs(POS[v * 3 + 2] - j[2]) < 0.04) lat = x;
-    }
-    const x1 = lat - D;
-    if (x1 > j[0] * sx) j[0] = x1 * sx;
-    const h = BI['shoulder01.' + S]; if (h != null) REST[h] = j.slice();
-  }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
@@ -702,24 +685,36 @@ function fkSub(r) {
 }
 function fkList(list, Pz = pose, wp = WP, wq = WQ) {
   for (const i of list) {
-    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
+    const par = BONES[i].parent, q = GIRDLE[i] ? qmul(girdle(GIRDLE[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
     if (par < 0) { wq[i] = qmul(Pz.root.q, q); wp[i] = Pz.root.p.slice(); }
     else { wq[i] = qmul(wq[par], q); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
   }
 }
 function fk(Pz = pose, wp = WP, wq = WQ) {
   for (let i = 0; i < NB; i++) {
-    const par = BONES[i].parent, q = RHYTHM[i] ? qmul(girdle(RHYTHM[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
+    const par = BONES[i].parent, q = GIRDLE[i] ? qmul(girdle(GIRDLE[i], Pz), Pz.q[i]) : FACEB[i] ? faceBone(i, Pz) : SHH[i] ? shoulderHelper(SHH[i], Pz) : Pz.q[i];
     if (par < 0) { wq[i] = qmul(Pz.root.q, q); wp[i] = Pz.root.p.slice(); }
     else { wq[i] = qmul(wq[par], q); wp[i] = add(wp[par], qrot(wq[par], sub(REST[i], REST[par]))); }
   }
 }
-/** Scapulohumeral rhythm: past the first 30 degrees of raising the arm, the shoulder girdle turns up (and a little back) about
-    one degree for every two of the arm, up to 32 degrees. It is not a handle or a setting: it follows the arm, in presets, IK and drags alike.
-    The rig's clavicle bone carries the girdle (MakeHuman's shoulder bone is merged into it), so the deltoid rides up with the arm. */
-const RHY_START = 30, RHY_RATE = 0.35, RHY_MAX = 32;
-let RHYTHM = [];
-const girdleDeg = (eDeg) => Math.min(RHY_MAX, Math.max(0, eDeg - RHY_START) * RHY_RATE);
+/** Scapulohumeral rhythm: the girdle (the collarbone and the shoulder blade) follows the arm. As the arm rises by its own (glenohumeral)
+    elevation G, past its first RHYTHM_START degrees (where the blade only settles), the shoulder blade turns on the chest one degree
+    for every RHYTHM_RATIO of the arm's, up to RHYTHM_MAX: S(G), so the whole shoulder's 180 degrees are 130 at the joint and 50 of
+    the blade (Inman's 2:1 past the setting phase). Each row of RHYTHM turns one girdle
+    bone, in its parent's frame, about one anatomical axis by a share of S, or of the arm's horizontal adduction H (how far the arm
+    points across the chest, square to the blade's plane, which faces RHYTHM_PLANE degrees forward of the side: 90 straight across;
+    smooth, nothing while the arm hangs or points up, and nothing behind the blade's plane): the collarbone elevates and
+    retracts at the sternoclavicular joint (across the chest it protracts: a negative retraction), and the blade turns upward and tilts
+    back on the collarbone, about the acromioclavicular joint and the blade's own axes (square to its plane, and along its spine). The arm hangs from the blade, so its head stays in the glenoid. It is not
+    a handle or a setting: it follows the arm, in presets, IK and drags alike, and multiplies the bone's own pose (a shrug). */
+const RHYTHM_START = 20, RHYTHM_RATIO = 2, RHYTHM_MAX = 50, RHYTHM_PLANE = 30;
+const RHYTHM = [ // [bone, motion, driver, share, limit (degrees, or none)]
+  ['clavicle', 'elevation', 'S', 0.35, null], ['clavicle', 'retraction', 'S', 0.3, null], ['clavicle', 'retraction', 'H', -0.25, 15],
+  ['scapula', 'upward rotation', 'S', 0.75, null], ['scapula', 'posterior tilt', 'S', 0.3, null]];
+const RHYTHM_AXIS = { elevation: (sx) => [0, 0, sx], retraction: (sx) => [0, sx, 0], // the blade's: square to its plane, and along its spine
+  'upward rotation': (sx, a = RHYTHM_PLANE * DEG) => [-Math.sin(a), 0, sx * Math.cos(a)], 'posterior tilt': (sx, a = RHYTHM_PLANE * DEG) => [-Math.cos(a), 0, -sx * Math.sin(a)] };
+const rhythmS = (gDeg) => Math.min(RHYTHM_MAX, Math.max(0, gDeg - RHYTHM_START) / RHYTHM_RATIO);
+let GIRDLE = []; // per bone: its RHYTHM rows and the arm that drives them, for the bones RHYTHM names (the girdle)
 /** The shoulder helper (MakeHuman's shoulder01, kept as a leaf of the collarbone): it turns about the shoulder joint by a share of
     the arm's swing (not its twist), so the deltoid and the front and back of the armpit carry part of the arm's movement and do not
     stretch into one web from the neck to the elbow. */
@@ -733,17 +728,28 @@ function shoulderHelper(h, Pz) {
 function initRhythm() {
   SHH = BONES.map(() => null);
   for (const S of ['L', 'R']) if (BI['shoulder01.' + S] != null) SHH[BI['shoulder01.' + S]] = { i: BI['shoulder01.' + S], up: BI['upperarm01.' + S] };
-  RHYTHM = BONES.map(() => null);
-  for (const S of ['L', 'R']) { const up = BI['upperarm01.' + S]; RHYTHM[BI['clavicle.' + S]] = { up, sx: S === 'L' ? 1 : -1 }; }
+  GIRDLE = BONES.map(() => null);
+  for (const S of ['L', 'R']) for (const b of new Set(RHYTHM.map((r) => r[0]))) {
+    const i = BI[b + '.' + S]; if (i != null) GIRDLE[i] = { up: BI['upperarm01.' + S], sx: S === 'L' ? 1 : -1, rows: RHYTHM.filter((r) => r[0] === b) };
+  }
 }
+/** the girdle bones an arm hangs from, nearest first (one walk up from the arm) */
+function girdleOf(up) { const g = []; for (let p = BONES[up].parent; p >= 0; p = BONES[p].parent) if (GIRDLE[p]) g.push(p); return g; }
 function elevation(up, Pz) { // how far the arm is raised from hanging, in its parent's frame (radians)
   if (!LN.length) return 0;
   const L0 = sub(TAIL[up], REST[up]), a = nrm(qrot(Pz.q[up], L0)), b = nrm(qrot(LN[up], L0));
   return Math.acos(clamp(dot(a, b), -1, 1));
 }
+/** the rhythm's drivers for an arm: S (the blade's share of its elevation) and H (how far it points across the chest) */
+function girdleDrive(r, Pz) {
+  const up = r.up, d = nrm(qrot(Pz.q[up], sub(TAIL[up], REST[up]))), a = (RHYTHM_PLANE + 90) * DEG; // (across: square to the blade's plane, forward and in)
+  return { S: rhythmS(elevation(up, Pz) / DEG), H: Math.max(0, 90 * (d[0] * r.sx * Math.cos(a) + d[2] * Math.sin(a))) };
+}
 function girdle(r, Pz) {
-  const c = girdleDeg(elevation(r.up, Pz) / DEG) * DEG; if (c < 1e-6) return Q0();
-  return qmul(qaxis([0, 0, r.sx], c), qaxis([0, r.sx, 0], 0.3 * c));
+  const D = girdleDrive(r, Pz);
+  let q = Q0();
+  for (const [, m, drv, k, lim] of r.rows) { let a = k * D[drv]; if (lim != null) a = clamp(a, -lim, lim); if (Math.abs(a) > 1e-6) q = qmul(q, qaxis(RHYTHM_AXIS[m](r.sx), a * DEG)); }
+  return q;
 }
 // ---- the face's bones: jaw, eyes, lids, brows, tongue. Their rotations are pose, like any joint; with Faceless they do nothing.
 // The upper and lower lids follow the eye's pitch (a derived rule, like the girdle): looking down lowers the lids.
@@ -812,7 +818,7 @@ function gazeAt(dir) {
 const eyesMid = () => lerp3(WP[BI['eye.L']], WP[BI['eye.R']], 0.5);
 const gazePoint = () => add(eyesMid(), mul(qrot(WQ[BI['eye.L']], [0, 0, 1]), 0.1));
 /** the arm's own share of a total range of raising (the girdle gives the rest) */
-function ghShare(L) { if (L <= RHY_START) return L; const g = (L + RHY_RATE * RHY_START) / (1 + RHY_RATE); return girdleDeg(g) >= RHY_MAX ? L - RHY_MAX : g; }
+function ghShare(L) { if (L <= RHYTHM_START) return L; const g = (L * RHYTHM_RATIO + RHYTHM_START) / (RHYTHM_RATIO + 1); return rhythmS(g) >= RHYTHM_MAX ? L - RHYTHM_MAX : g; } // the G with G + S(G) = L
 const worldOf = (bone, local) => add(WP[bone], qrot(WQ[bone], local)); // a place in a bone's frame, in the world now
 const tipOf = (b) => worldOf(b, sub(TAIL[b], REST[b]));
 const headCenter = () => worldOf(BI.head, skullLocal());
@@ -850,18 +856,67 @@ function skinVert(v, out, o, nout, P = POS, Nn = NRM) { // P, Nn: the rest skin 
   }
 }
 function skinProxy() { const pv = BODY.proxy_v; for (let i = 0; i < BODY.NPV; i++) skinVert(pv[i], PX, i * 3); }
-function skinAll() { for (let v = 0; v < BODY.NV; v++) skinVert(v, SKN, v * 3); return SKN; }
+function skinAll() { const P = restNow(null); for (let v = 0; v < BODY.NV; v++) skinVert(v, SKN, v * 3, null, P); return SKN; } // (the drawn skin: with its correctives)
 
+/** where points lie against the posed skin: for each point, its distance to the skin, positive outside it and negative under it. Inside
+    or outside is the skin's winding number about the point (each of three rays out of it counts the skin it crosses, signed by which
+    way the skin faces; the middle count of the three is taken, so a stray crossing at a crease or a seam does not decide), not the
+    nearest skin point's normal, which misreads in a crease (the armpit under a hanging arm) and where two parts of the skin overlap
+    (there the winding number is 2: still inside). The skin's own seams (eyes, mouth) are far from where this is asked. The distance is
+    to the nearest triangle. X: the posed body skin (BODY.NBODY points, flat); P: the points (flat); only: the triangles to take, if not
+    all (every ray must leave the skin through them); returns a Float32Array. One test
+    for the shoulder's correctives (shcSolve) and for girdle.mjs, which measures the bones against it. */
+function skinSide(X, P, only) {
+  const T = BODY.tri, ALL = only || { length: BODY.NBT }, NT = ALL.length, m = P.length / 3, out = new Float32Array(m), H = 0.01, G = 0.02;
+  const key = (a, b) => (a + 1024) * 4096 + (b + 1024);
+  const grids = [0, 1, 2].map((ax) => { const u = (ax + 1) % 3, w = (ax + 2) % 3, g = new Map();
+    for (let e = 0; e < NT; e++) { const t = only ? only[e] : e, a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+      const u0 = Math.floor(Math.min(X[a + u], X[b + u], X[c + u]) / H), u1 = Math.floor(Math.max(X[a + u], X[b + u], X[c + u]) / H);
+      const w0 = Math.floor(Math.min(X[a + w], X[b + w], X[c + w]) / H), w1 = Math.floor(Math.max(X[a + w], X[b + w], X[c + w]) / H);
+      for (let i = u0; i <= u1; i++) for (let j = w0; j <= w1; j++) { const k = key(i, j); let L = g.get(k); if (!L) g.set(k, (L = [])); L.push(t); } }
+    return { u, w, g }; });
+  const cells = new Map(); // the triangles by the cell of their centre, for the distance
+  for (let e = 0; e < NT; e++) { const t = only ? only[e] : e, a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+    const k = key(Math.floor((X[a] + X[b] + X[c]) / 3 / G), Math.floor((X[a + 1] + X[b + 1] + X[c + 1]) / 3 / G)) * 4096 + Math.floor((X[a + 2] + X[b + 2] + X[c + 2]) / 3 / G) + 1024;
+    let L = cells.get(k); if (!L) cells.set(k, (L = [])); L.push(t); }
+  const crossings = (p, ax, sgn) => { const { u, w, g } = grids[ax], L = g.get(key(Math.floor(p[u] / H), Math.floor(p[w] / H))); let n = 0; if (!L) return 0;
+    for (const t of L) { const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+      const au = X[a + u] - p[u], aw = X[a + w] - p[w], bu = X[b + u] - p[u], bw = X[b + w] - p[w], cu = X[c + u] - p[u], cw = X[c + w] - p[w];
+      const e0 = bu * cw - bw * cu, e1 = cu * aw - cw * au, e2 = au * bw - aw * bu, s = e0 + e1 + e2; // the point's barycentric weights (times s) in the triangle seen along the axis
+      if (!s || (s > 0 ? e0 < 0 || e1 < 0 || e2 < 0 : e0 > 0 || e1 > 0 || e2 > 0)) continue;
+      const hit = (e0 * X[a + ax] + e1 * X[b + ax] + e2 * X[c + ax]) / s;
+      if ((hit - p[ax]) * sgn > 0) n += s > 0 === sgn > 0 ? 1 : -1; } // s: the triangle's normal along the axis
+    return n; };
+  const tri = (p, t) => { // the distance from p to triangle t (Ericson, Real-Time Collision Detection 5.1.5)
+    const A = T[t * 3] * 3, B = T[t * 3 + 1] * 3, C = T[t * 3 + 2] * 3, a = [X[A], X[A + 1], X[A + 2]], ab = [X[B] - a[0], X[B + 1] - a[1], X[B + 2] - a[2]], ac = [X[C] - a[0], X[C + 1] - a[1], X[C + 2] - a[2]], ap = sub(p, a);
+    const d1 = dot(ab, ap), d2 = dot(ac, ap); if (d1 <= 0 && d2 <= 0) return len(ap);
+    const bp = sub(ap, ab), d3 = dot(ab, bp), d4 = dot(ac, bp); if (d3 >= 0 && d4 <= d3) return len(bp);
+    const vc = d1 * d4 - d3 * d2; if (vc <= 0 && d1 >= 0 && d3 <= 0) return len(sub(ap, mul(ab, d1 / (d1 - d3))));
+    const cp = sub(ap, ac), d5 = dot(ab, cp), d6 = dot(ac, cp); if (d6 >= 0 && d5 <= d6) return len(cp);
+    const vb = d5 * d2 - d1 * d6; if (vb <= 0 && d2 >= 0 && d6 <= 0) return len(sub(ap, mul(ac, d2 / (d2 - d6))));
+    const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return len(sub(bp, mul(sub(ac, ab), (d4 - d3) / (d4 - d3 + (d5 - d6)))));
+    const dn = 1 / (va + vb + vc); return len(sub(ap, add(mul(ab, vb * dn), mul(ac, vc * dn)))); };
+  for (let i = 0; i < m; i++) {
+    const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], ci = Math.floor(p[0] / G), cj = Math.floor(p[1] / G), ck = Math.floor(p[2] / G);
+    const n = [crossings(p, 0, 1), crossings(p, 2, 1), crossings(p, 2, -1)].sort((a, b) => a - b)[1];
+    let d = 1e9;
+    for (let r = 1; r <= 4 && d > (r - 1) * G; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) {
+      if (Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) !== r && r > 1) continue;
+      const L = cells.get(key(ci + a, cj + b) * 4096 + ck + c + 1024); if (L) for (const t of L) { const e = tri(p, t); if (e < d) d = e; } }
+    out[i] = n >= 1 ? -d : d;
+  }
+  return out;
+}
 // ================================================================ the shoulder's pose-space correctives
 /** Skinning alone turns the skin about the bones; at the shoulder, where the arm swings far on a ball joint under a moving girdle,
-    that stretches the deltoid, the armpit and the slope to the neck into one smooth web. For a few arm directions (forward, forward
-    and up, overhead, out to the side, behind) the skinned shoulder is relaxed by delta mush (Mancewicz et al. 2014): the posed skin is
-    smoothed and the rest pose's own detail (the deltoid's cap, the collarbone, the armpit's hollow) is put back on it, turned with the
-    skin. The difference is stored in rest space and blended by the arm's direction (a Gaussian over the swing sphere), on the graphics
-    card's input only: nothing per vertex runs per frame but an add over the shoulder. Rebuilt after a body change. */
-const SHC_DIRS = (sx) => [[0, -1, 0], [0, 0, 1], [0, 0.71, 0.71], [sx * 0.17, 0.98, 0], [sx, 0, 0], [sx * 0.71, 0.71, 0], [0, -0.71, -0.71], [-sx * 0.55, -0.2, 0.81]];
-const SHC_SIG = 32 * DEG, SHC_IT = 24;
-let SHC = null, POSC = null, NRMC = null, shcDirty = true, shcW = '';
+    the skin stretches into one web, sinks into the blade and the arm bone's head, and gains or loses volume. body.bin carries
+    corrected shapes of the left shoulder, solved at build time (body-build/correctives.py) for a set of the shoulder's states, against
+    the girdle's bones, on many bodies: each state's shape (a move and a change of normal per point, in rest space, so it adds to the
+    breath's) is a blend over the body basis coefficients c, as the body's own shape is: [1, c] . coef, on a few basis shapes.
+    The page blends the states by pose-space interpolation (Lewis et al. 2000: Gaussian radial basis functions over the state, exact
+    at each solved state, with a small ridge) and mirrors the left to the right. A body change makes this body's state shapes (coef by c, then
+    by the basis: some milliseconds); a frame, a blend of the states that count, over the shoulder's points, only when it changes. */
+let CORR = null, POSC = null, NRMC = null, corrDirty = true, corrKey = '', corrCost = 0;
 function skinRot(v) { // the blended rotation of one vertex (the real part of its dual quaternion)
   const bi = BODY.skin_i, bw = BODY.skin_w, b0 = bi[v * 4] * 8; let r = [0, 0, 0, 0];
   for (let k = 0; k < 4; k++) {
@@ -871,110 +926,109 @@ function skinRot(v) { // the blended rotation of one vertex (the real part of it
   }
   return qnorm(r);
 }
-function shcSide(S) {
-  const B = BODY, sx = S === 'L' ? 1 : -1, up = BI['upperarm01.' + S], gh = REST[up];
-  const mine = new Set([BI['clavicle.' + S], BI['shoulder01.' + S], up]);
-  // the region: within 24 cm of the shoulder joint, fading out from 14 cm; and only this side's half
-  const idx = [], f = [];
-  for (let v = 0; v < B.NBODY; v++) {
-    const dx = POS[v * 3] - gh[0], dy = POS[v * 3 + 1] - gh[1], dz = POS[v * 3 + 2] - gh[2], d = Math.hypot(dx, dy, dz);
-    if (d > 0.27 || POS[v * 3] * sx < 0.01) continue;
-    let near = false; for (let k = 0; k < 4; k++) if (B.skin_w[v * 4 + k] && mine.has(B.skin_i[v * 4 + k])) near = true;
-    idx.push(v); f.push(1 - sstep(near ? 0.17 : 0.12, 0.27, d));
-  }
-  const n = idx.length, loc = new Map(idx.map((v, i) => [v, i]));
-  const nb = Array.from({ length: n }, () => new Set());
-  for (let t = 0; t < B.NBT; t++) {
-    const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2];
-    for (const [p, q] of [[a, b], [b, c], [c, a]]) { if (loc.has(p)) nb[loc.get(p)].add(q); if (loc.has(q)) nb[loc.get(q)].add(p); }
-  }
-  // local numbering: the region first, then the points just outside it (which hold still); neighbours as flat arrays
-  const all = idx.slice(), li = new Map(loc);
-  for (const S_ of nb) for (const v of S_) if (!li.has(v)) { li.set(v, all.length); all.push(v); }
-  const off = new Int32Array(n + 1), nbr = [];
-  for (let i = 0; i < n; i++) { for (const v of nb[i]) nbr.push(li.get(v)); off[i + 1] = nbr.length; }
-  const NBR = Int32Array.from(nbr), na = all.length;
-  const gather = (src) => { const o = new Float32Array(na * 3); for (let j = 0; j < na; j++) { const v = all[j] * 3; o[j * 3] = src[v]; o[j * 3 + 1] = src[v + 1]; o[j * 3 + 2] = src[v + 2]; } return o; };
-  const smooth = (A) => { // Laplacian smoothing inside the region; the points outside hold still
-    let cur = A.slice(), nx = A.slice();
-    for (let it = 0; it < SHC_IT; it++) {
-      for (let i = 0; i < n; i++) {
-        const a = off[i], b = off[i + 1], m = b - a; if (!m) continue;
-        let x = 0, y = 0, z = 0; for (let k = a; k < b; k++) { const j = NBR[k] * 3; x += cur[j]; y += cur[j + 1]; z += cur[j + 2]; }
-        nx[i * 3] = 0.5 * cur[i * 3] + 0.5 * x / m; nx[i * 3 + 1] = 0.5 * cur[i * 3 + 1] + 0.5 * y / m; nx[i * 3 + 2] = 0.5 * cur[i * 3 + 2] + 0.5 * z / m;
-      }
-      const t = cur; cur = nx; nx = t; for (let j = n * 3; j < na * 3; j++) nx[j] = cur[j];
-    }
-    return cur;
-  };
-  const P0 = gather(POS), S0 = smooth(P0), D = new Float32Array(n * 3);
-  for (let i = 0; i < n * 3; i++) D[i] = P0[i] - S0[i];
-  const PS = new Float32Array(na * 3);
-  const keep = pose, L0 = sub(TAIL[up], REST[up]), a0 = nrm(qrot(LN[up], L0));
-  const dirs = SHC_DIRS(sx).map(nrm), C = [];
-  for (const d of dirs) {
-    pose = restPose(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i];
-    pose.q[up] = qmul(qfromto(a0, d), LN[up]); fk(); updateDQ();
-    for (let j = 0; j < na; j++) skinVert(all[j], PS, j * 3);
-    const Sp = smooth(PS), c = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const v = idx[i], r = skinRot(v), dd = qrot(r, [D[i * 3], D[i * 3 + 1], D[i * 3 + 2]]);
-      const tgt = [Sp[i * 3] + dd[0], Sp[i * 3 + 1] + dd[1], Sp[i * 3 + 2] + dd[2]];
-      const back = qrot(qconj(r), mul(sub(tgt, [PS[i * 3], PS[i * 3 + 1], PS[i * 3 + 2]]), f[i]));
-      c[i * 3] = back[0]; c[i * 3 + 1] = back[1]; c[i * 3 + 2] = back[2];
-    }
-    C.push(c);
-  }
-  pose = keep; fk(); updateDQ();
-  // the normals each corrected rest shape would have, over the region's triangles, against the plain rest's
-  const tris = []; for (let t = 0; t < B.NBT; t++) { const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2]; if (loc.has(a) || loc.has(b) || loc.has(c)) tris.push(a, b, c); }
-  const nrmOf = (corr) => {
-    const get = (v) => { const i = loc.get(v); const p = [POS[v * 3], POS[v * 3 + 1], POS[v * 3 + 2]]; return i == null || !corr ? p : add(p, [corr[i * 3], corr[i * 3 + 1], corr[i * 3 + 2]]); };
-    const N = new Float32Array(n * 3);
-    for (let t = 0; t < tris.length; t += 3) {
-      const A = get(tris[t]), Bp = get(tris[t + 1]), Cp = get(tris[t + 2]), nn = cross(sub(Bp, A), sub(Cp, A));
-      for (let j = 0; j < 3; j++) { const i = loc.get(tris[t + j]); if (i != null) { N[i * 3] += nn[0]; N[i * 3 + 1] += nn[1]; N[i * 3 + 2] += nn[2]; } }
-    }
-    for (let i = 0; i < n; i++) { const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; N[i * 3] /= l; N[i * 3 + 1] /= l; N[i * 3 + 2] /= l; }
-    return N;
-  };
-  const N0 = nrmOf(null), DN = C.map((c) => { const N = nrmOf(c); for (let j = 0; j < N.length; j++) N[j] -= N0[j]; return N; });
-  return { S, up, idx, f, dirs, C, DN };
+/** the components a corrective set's state may name (body.bin's `state`), each read for the set's bone in the pose: [its function,
+    its flip on the right side] (the right's state is read as the left's: x turned over, a turn reversed).
+    dir: the bone's direction in its parent; twist: its turn about its own length from the anatomical rest (swing-twist), over 90
+    degrees; up: the floor's up in the parent's frame; S, H: the shoulder rhythm's drivers over their ranges */
+const STATE_PARTS = (() => {
+  const dir = (b, Pz) => nrm(qrot(Pz.q[b], sub(TAIL[b], REST[b]))), upOf = (b) => qrot(qconj(WQ[BONES[b].parent]), [0, 1, 0]);
+  const drive = (b, Pz) => { const g = girdleOf(b); return g.length ? girdleDrive(GIRDLE[g[0]], Pz) : { S: 0, H: 0 }; };
+  const twist = (b, Pz) => { const R = qmul(Pz.q[b], qconj(LN[b])), a = nrm(qrot(LN[b], sub(TAIL[b], REST[b]))); let t = 2 * Math.atan2(R[0] * a[0] + R[1] * a[1] + R[2] * a[2], R[3]);
+    if (t > Math.PI) t -= TAU; if (t < -Math.PI) t += TAU; return t / (90 * DEG); };
+  return { 'dir.x': [(b, P) => dir(b, P)[0], -1], 'dir.y': [(b, P) => dir(b, P)[1], 1], 'dir.z': [(b, P) => dir(b, P)[2], 1], twist: [twist, -1],
+    'up.x': [(b) => upOf(b)[0], -1], 'up.y': [(b) => upOf(b)[1], 1], 'up.z': [(b) => upOf(b)[2], 1],
+    S: [(b, P) => drive(b, P).S / RHYTHM_MAX, 1], H: [(b, P) => drive(b, P).H / 90, 1] };
+})();
+/** a set's state on one side, in the pose Pz (the world's bones as now: fk done) */
+function correctiveState(Z, s, Pz = pose) { return Z.parts.map(([f, flip]) => f(s.bone, Pz) * (s.sx > 0 ? 1 : flip)); }
+/** a set's contact (body.bin's `contact`): 1 with its point on range[0] of flesh above the floor, 0 from range[1] up; the point
+    'ischium' is the lower sitting bone. No contact term: 1 */
+function correctiveContact(Z) {
+  if (!Z.contact) return 1; const [a, b] = Z.contact.range, h = Math.min(ischium('L')[1], ischium('R')[1]);
+  return 1 - sstep(a, b, h);
 }
-function buildShoulderCorr() {
-  const t0 = performance.now();
-  SHC = ['L', 'R'].filter((S) => BI['shoulder01.' + S] != null).map(shcSide);
-  shcDirty = false; shcW = ''; shcCost = performance.now() - t0;
-}
-let shcCost = 0, shcAt = 0;
-/** blend the correctives for the arms' directions now, and give the graphics card the corrected rest shape (only when it changed) */
-function shoulderApply() {
-  if (!SHC || !GL.ok) return;
-  let key = '';
-  const ws = SHC.map((s) => {
-    const L0 = sub(TAIL[s.up], REST[s.up]), d = nrm(qrot(pose.q[s.up], L0));
-    const w = s.dirs.map((e) => { const a = Math.acos(clamp(dot(d, e), -1, 1)) / SHC_SIG; return Math.exp(-a * a); });
-    const sum = w.reduce((x, y) => x + y, 0) || 1; const out = w.map((x) => x / sum); key += out.map((x) => x.toFixed(3)).join(','); return out;
+/** body.bin's corrective sets, read once: per set its points (both sides), its basis shapes (dequantised), its coefficients, its
+    state's components and the blend's weights (W, with sum_k W[j][k] phi(|p_k - p_i|) = 1 at i = j, plus the ridge on the diagonal).
+    A set whose joint, component or contact point the page does not know fails loudly */
+function correctiveSets() {
+  const B = BODY, H = B.H, K = B.K, scale = B.corrective_basis_scale;
+  let ob = 0, oc = 0; // (the sets' basis shapes and coefficients lie one set after another: each set's own n and M)
+  return (H.correctives || []).map((c) => {
+    if (BI[c.joint] == null) throw new Error('body.bin: a corrective set on an unknown joint: ' + c.joint);
+    const parts = c.state.map((n) => { if (!STATE_PARTS[n]) throw new Error('body.bin: an unknown corrective state component: ' + n); return STATE_PARTS[n]; });
+    if (c.contact && c.contact.point !== 'ischium') throw new Error('body.bin: an unknown contact point: ' + c.contact.point);
+    const [i0, i1] = c.i, [m0, m1] = c.basis, [s0, s1] = c.states, n = i1 - i0, M = m1 - m0, S = s1 - s0, idx = B.corrective_i.subarray(i0, i1);
+    const basis = new Float32Array(M * n * 6), q = B.corrective_basis.subarray(ob, ob + M * n * 6); ob += M * n * 6;
+    for (let m = 0; m < M; m++) { const sp = scale[(m0 + m) * 2], sn = scale[(m0 + m) * 2 + 1]; for (let j = 0; j < n * 6; j++) basis[m * n * 6 + j] = q[m * n * 6 + j] * (j % 6 < 3 ? sp : sn); }
+    const pts = c.points, w2 = c.width * c.width, phi = (a, b) => { let s = 0; for (let k = 0; k < a.length; k++) s += (a[k] - b[k]) ** 2; return Math.exp(-s / w2); };
+    const A = pts.map((a, i) => pts.map((b, j) => phi(a, b) + (i === j ? c.ridge : 0))), W = pts.map((_, i) => pts.map((_, j) => (i === j ? 1 : 0)));
+    for (let i = 0; i < S; i++) { let m = i; for (let k = i + 1; k < S; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k; [A[i], A[m]] = [A[m], A[i]]; [W[i], W[m]] = [W[m], W[i]];
+      const p = A[i][i]; for (let j = 0; j < S; j++) { A[i][j] /= p; W[i][j] /= p; }
+      for (let k = 0; k < S; k++) if (k !== i) { const f = A[k][i]; if (f) for (let j = 0; j < S; j++) { A[k][j] -= f * A[i][j]; W[k][j] -= f * W[i][j]; } } }
+    const S_ = c.joint.slice(-1), O = { L: 'R', R: 'L' }[S_], mir = B.mirror;
+    return { n, M, S, K, parts, contact: c.contact, coef: B.corrective_coef.subarray(oc, (oc += S * (1 + K) * M)), basis, W, phi, pts, F: new Float32Array(S * n * 6),
+      side: [{ sx: 1, v: idx, bone: BI[c.joint] }, { sx: -1, v: Array.from(idx, (v) => mir[v]), bone: BI[c.joint.slice(0, -1) + O] }] };
   });
-  if (key === shcW) return; shcW = key;
+}
+/** a body change: each state's coefficients on the basis for this body, P = [1, c] . coef; and which set, side and point each
+    corrected vertex is (for the floor's reading of single points) */
+let CORR_AT = null;
+function buildCorrectives() {
+  const t0 = performance.now(), B = BODY;
+  if (!B.H.correctives) { CORR = null; corrDirty = false; return; }
+  if (!CORR) { CORR = correctiveSets(); CORR_AT = new Map(); CORR.forEach((Z, z) => Z.side.forEach((s, j) => { for (let i = 0; i < Z.n; i++) { const v = s.v[i]; if (!CORR_AT.has(v)) CORR_AT.set(v, []); CORR_AT.get(v).push([z, j, i]); } })); }
+  const u = morphWeights(state.body), c = new Float64Array(B.K + 1); c[0] = 1;
+  for (let n = 0; n < B.NVEC; n++) if (u[n]) for (let k = 0; k < B.K; k++) c[k + 1] += u[n] * B.coef[n * B.K + k];
+  for (const Z of CORR) { // each state's shape on this body: P = [1, c] . coef on the basis, then F = P . basis (per point a move and a change of normal)
+    const n6 = Z.n * 6; Z.F.fill(0);
+    for (let s = 0; s < Z.S; s++) for (let m = 0; m < Z.M; m++) { let x = 0; for (let k = 0; k <= Z.K; k++) x += c[k] * Z.coef[(s * (Z.K + 1) + k) * Z.M + m];
+      if (x) { const F = Z.F, b = Z.basis, o = s * n6, ob = m * n6; for (let j = 0; j < n6; j++) F[o + j] += x * b[ob + j]; } } }
+  corrDirty = false; corrKey = ''; corrCost = performance.now() - t0;
+}
+/** each set's blend weights per side for the pose now (times its contact) */
+function correctiveWeights() {
+  if (corrDirty) buildCorrectives(); if (!CORR) return [];
+  return CORR.map((Z) => { const c = correctiveContact(Z); return Z.side.map((s) => { const u = correctiveState(Z, s), p = Z.pts.map((k) => Z.phi(u, k));
+    return Z.W.map((row) => c * row.reduce((a, x, j) => a + x * p[j], 0)); }); });
+}
+/** one point's correction: set Z, side s, its point i, under weights w: its move (into m) and change of normal (into nm), as the right's
+    when s is the right (x turned over). The one place a correction is made: the drawn skin and the floor's reading both use it */
+function correctivePoint(Z, s, w, i, m, nm) {
+  const n6 = Z.n * 6, F = Z.F; let cx = 0, cy = 0, cz = 0, nx = 0, ny = 0, nz = 0;
+  for (let k = 0; k < Z.S; k++) { const x = w[k]; if (Math.abs(x) <= 1e-4) continue; const o = k * n6 + i * 6; cx += x * F[o]; cy += x * F[o + 1]; cz += x * F[o + 2]; nx += x * F[o + 3]; ny += x * F[o + 4]; nz += x * F[o + 5]; }
+  m[0] = s.sx * cx; m[1] = cy; m[2] = cz; if (nm) { nm[0] = s.sx * nx; nm[1] = ny; nm[2] = nz; }
+}
+/** the rest skin of vertices vs (all the corrected ones: null) as the pose now corrects it, written into a copy of POS (P), for skinning single points */
+let REST_NOW = null; const CORR_M = [0, 0, 0];
+function restNow(vs) {
+  if (!REST_NOW || REST_NOW.ver !== morphVer) { REST_NOW = { P: Float32Array.from(POS), ver: morphVer, dirty: [] }; }
+  const P = REST_NOW.P; for (const v of REST_NOW.dirty) { P[v * 3] = POS[v * 3]; P[v * 3 + 1] = POS[v * 3 + 1]; P[v * 3 + 2] = POS[v * 3 + 2]; } REST_NOW.dirty = [];
+  const ws = correctiveWeights(); if (!ws.length) return P;
+  for (const v of vs || CORR_AT.keys()) { const at = CORR_AT.get(v); if (!at) continue;
+    for (const [z, j, i] of at) { correctivePoint(CORR[z], CORR[z].side[j], ws[z][j], i, CORR_M, null); P[v * 3] += CORR_M[0]; P[v * 3 + 1] += CORR_M[1]; P[v * 3 + 2] += CORR_M[2]; }
+    REST_NOW.dirty.push(v); }
+  return P;
+}
+/** blend the correctives for the pose now, and give the graphics card the corrected rest shape (only when it changed) */
+function applyCorrectives() {
+  if (!GL.ok) return; const ws = correctiveWeights(); if (!ws.length) return;
+  let key = ws.map((a) => a.map((w) => w.map((x) => x.toFixed(3)).join(',')).join(';')).join('|');
+  const cloth = clothesShown(); key += cloth ? ' cloth' : ''; // (the sleeves follow only while the clothes are drawn; showing them redoes this)
+  if (key === corrKey) return; corrKey = key;
   if (!POSC) { POSC = new Float32Array(POS.length); NRMC = new Float32Array(NRM.length); }
-  POSC.set(POS); NRMC.set(NRM);
-  SHC.forEach((s, j) => {
-    const w = ws[j];
-    for (let i = 0; i < s.idx.length; i++) {
-      const o = s.idx[i] * 3; let cx = 0, cy = 0, cz = 0, nx = 0, ny = 0, nz = 0;
-      for (let k = 0; k < w.length; k++) { if (w[k] < 1e-4) continue; const c = s.C[k], dn = s.DN[k]; cx += w[k] * c[i * 3]; cy += w[k] * c[i * 3 + 1]; cz += w[k] * c[i * 3 + 2]; nx += w[k] * dn[i * 3]; ny += w[k] * dn[i * 3 + 1]; nz += w[k] * dn[i * 3 + 2]; }
-      POSC[o] += cx; POSC[o + 1] += cy; POSC[o + 2] += cz;
-      const ax = NRMC[o] + nx, ay = NRMC[o + 1] + ny, az = NRMC[o + 2] + nz, l = Math.hypot(ax, ay, az) || 1;
-      NRMC[o] = ax / l; NRMC[o + 1] = ay / l; NRMC[o + 2] = az / l;
+  POSC.set(POS); NRMC.set(NRM); const m = [0, 0, 0], nm = [0, 0, 0];
+  CORR.forEach((Z, z) => Z.side.forEach((s, j) => { const w = ws[z][j]; if (!w.some((x) => Math.abs(x) > 1e-4)) return;
+    for (let i = 0; i < Z.n; i++) {
+      correctivePoint(Z, s, w, i, m, nm); const v = s.v[i] * 3; POSC[v] += m[0]; POSC[v + 1] += m[1]; POSC[v + 2] += m[2];
+      const ax = NRMC[v] + nm[0], ay = NRMC[v + 1] + nm[1], az = NRMC[v + 2] + nm[2], l = Math.hypot(ax, ay, az) || 1;
+      NRMC[v] = ax / l; NRMC[v + 1] = ay / l; NRMC[v + 2] = az / l;
     }
-  });
+  }));
   const { gl } = GL;
   gl.bindBuffer(gl.ARRAY_BUFFER, GL.bPos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, POSC);
   gl.bindBuffer(gl.ARRAY_BUFFER, GL.bNrm); gl.bufferSubData(gl.ARRAY_BUFFER, 0, NRMC);
-  clothPlace(POSC, NRMC); // the sleeves follow the shoulder's correctives
+  if (cloth) clothPlace(POSC, NRMC); // the sleeves follow the shoulder's correctives
 }
-
 // ================================================================ the clothes: a fitted shirt over leggings, made from the skin (body.bin's clothes block)
 /** Each garment is the skin's quads between its hems, lifted off the skin: a cloth point is its skin point out along the skin's
     normal by its height (2.5 mm; 3.5 mm in a band at each hem). Around the trunk the fabric is pulled taut: a bridge point (in the
@@ -1455,10 +1509,11 @@ function bendFlex(c, bend, t) {
   return f;
 }
 function limbIK(name, target, pole, soft = true) {
-  const c = CHAINS[name]; fk(); const R0 = RHYTHM[BONES[c.up].parent] ? BONES[c.up].parent : c.up, fkL = () => fkSub(R0); // (only this limb moves: its subtree is all that changes)
+  const c = CHAINS[name]; fk(); const gird = girdleOf(c.up), R0 = gird.length ? gird[gird.length - 1] : c.up, fkL = () => fkSub(R0); // (only this limb moves: its subtree is all that changes)
   const L1 = len(sub(REST[c.lo], REST[c.up])), L2 = len(sub(REST[c.end], REST[c.lo]));
   const curPole = sub(WP[c.lo], lerp3(WP[c.up], WP[c.end], 0.5));
-  for (let pass = 0; pass < (RHYTHM[BONES[c.up].parent] ? 3 : 1); pass++) { // an arm's shoulder moves with it (the girdle), so aim again from where it went
+  for (let pass = 0; pass < (gird.length ? 6 : 1); pass++) { // an arm's shoulder moves with it (the girdle), so aim again from where it went, by the arm's
+  // own share of the turn (the girdle adds the rest: aiming the whole turn would overshoot and swing back), until the hand is there
   const s = WP[c.up];
   const d = clamp(len(sub(target, s)), Math.abs(L1 - L2) + 0.02, L1 + L2 - 1e-4);
   const cosB = clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1), bend = Math.PI - Math.acos(cosB);
@@ -1477,7 +1532,9 @@ function limbIK(name, target, pole, soft = true) {
   if (limitJoint(c.up, soft) > 20 * DEG && R !== R1) { // the pole asks for a turn the joint cannot make: aim without it
     pose.q[c.up] = qnorm(qmul(qconj(WQ[par]), qmul(R1, qmul(WQ[par], q0)))); limitJoint(c.up, soft);
   }
+  if (gird.length) pose.q[c.up] = qnorm(qmul(q0, qpow(qmul(qconj(q0), pose.q[c.up]), RHYTHM_RATIO / (RHYTHM_RATIO + 1))));
   fkL();
+  if (gird.length && len(sub(WP[c.end], target)) < 2e-4) break;
   }
   // a few limited CCD steps may get closer when a limit stopped the analytic answer; keep them only if they do
   // (else the knee can unbend, the hamstrings then hold the hip, and the leg ratchets straight)
@@ -1558,7 +1615,7 @@ const POSES = {
   // presets the routes pass through (no label: never a Pose button; the caption says what the body does)
   // the hip hinge on the way down (yoga's half lift, ardha uttanasana): the hips back over the heels, a long flat back, the hands on the
   // shins, the knees soft
-  half_lift: { root: { p: [0, 0.86, -0.1], r: [[[1, 0, 0], 64]] }, j: { spine05: [-2, 0, 0], spine04: [-2, 0, 0], neck01: [-6, 0, 0], neck02: [-4, 0, 0], head: [-4, 0, 0] },
+  half_lift: { root: { p: [0, 0.895, -0.12], r: [[[1, 0, 0], 64]] }, j: { spine05: [-2, 0, 0], spine04: [-2, 0, 0], neck01: [-6, 0, 0], neck02: [-4, 0, 0], head: [-4, 0, 0] },
     ik: { 'leg.L': { t: [0.1, 0.08, 0.02], pole: [0.15, 0, 1] }, 'leg.R': { t: [-0.1, 0.08, 0.02], pole: [-0.15, 0, 1] },
       'arm.L': { dir: [0.08, -1, -0.25], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.08, -1, -0.25], pole: [-0.3, 0, -1] } }, feet: { L: 4, R: -4 }, drop: { by: [0, -0.03, 0], turn: -6 } },
   // a teacher's standing forward fold: the hips over the heels, the spine rounded, the head hanging, the hands on the floor by the feet,
@@ -1580,21 +1637,21 @@ const POSES = {
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30], head: [8, 0, 0] },
     ik: { 'leg.L': { t: [0.4, 0.08, -0.11], pole: [0, 1, 0] }, 'leg.R': { t: [0.4, 0.08, 0.11], pole: [0, 1, 0] } }, feet: { L: 90, R: 90 } },
   warrior: { label: 'Warrior-like', root: { p: [0.038, 0.675, -0.127], r: [WARRIOR_TIP, WARRIOR_TURN] }, j: WARRIOR_BACK, // the gaze over the front hand
-    ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] },
+    ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.5, 0, 1] },
       'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: STANCE.feet },
   // on the way into the warrior (no label: not presets), so it is staged as a practitioner does it: the feet first, then
   // the front knee with the trunk's lean, the arms last. stance: the warrior's feet, the pelvis turned as the warrior's but not tipped,
   // high enough that the knees are soft (about 20 degrees: 0.725 m, the warrior's legs), the trunk upright, the arms as standing;
   // warrior_legs: the warrior with the arms as standing
-  stance: { root: { p: [0.038, 0.725, -0.127], r: [WARRIOR_TURN] }, j: { ...STANDING_ARMS }, ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] } }, feet: STANCE.feet },
-  warrior_legs: { root: { p: [0.038, 0.675, -0.127], r: [WARRIOR_TIP, WARRIOR_TURN] }, j: { ...WARRIOR_BACK, ...STANDING_ARMS }, ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] } }, feet: STANCE.feet },
+  stance: { root: { p: [0.038, 0.725, -0.127], r: [WARRIOR_TURN] }, j: { ...STANDING_ARMS }, ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.5, 0, 1] } }, feet: STANCE.feet },
+  warrior_legs: { root: { p: [0.038, 0.675, -0.127], r: [WARRIOR_TIP, WARRIOR_TURN] }, j: { ...WARRIOR_BACK, ...STANDING_ARMS, 'upperarm01.R': [0, 30, 0] }, ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.5, 0, 1] } }, feet: STANCE.feet },
   // the front leg straight, the pelvis turned a little toward it and tipped over it, the trunk bent sideways until near level, the
   // shoulders stacked, the front hand hanging to the shin, the top arm up, the gaze to the top hand; a stiffer body tips less (its drop)
-  triangle: { label: 'Triangle-like', root: { p: [0.14, 0.72, 0], r: [[[0.643, 0, 0.766], 56], [[0, 1, 0], -40]] },
+  triangle: { label: 'Triangle-like', root: { p: [0.153, 0.738, -0.027], r: [[[0.643, 0, 0.766], 56], [[0, 1, 0], -40]] },
     j: { spine05: [0, -8, 0], spine04: [0, -8, 0], spine03: [0, -6, 12], spine02: [0, -6, 12], spine01: [0, -6, 12], neck01: [0, 0, 10], neck02: [0, 0, 10], neck03: [0, 0, 10], head: [0, 0, 30] },
-    ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.15] }, 'leg.L': { t: STANCE.L, pole: [0.1, 0, 1] },
+    ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.15] }, 'leg.L': { t: STANCE.L, pole: [0.5, 0, 1] },
       'arm.R': { dir: [0, -1, 0.55], pole: [0, 0, -1] }, 'arm.L': { dir: [0, 1, 0], pole: [0, 0, -1] } }, feet: STANCE.feet, drop: { by: [0, 0, 0], turn: -4 } },
-  dog: { label: 'Downward-dog-like', root: { p: [0, 0.8, 0], r: [[[1, 0, 0], 138]] }, j: { 'upperarm01.L': [160, 8, 0], 'upperarm01.R': [160, 8, 0], neck01: [-5, 0, 0], neck02: [-5, 0, 0], head: [-6, 0, 0] },
+  dog: { label: 'Downward-dog-like', root: { p: [0, 0.824, 0], r: [[[1, 0, 0], 138]] }, j: { 'upperarm01.L': [160, 8, 0], 'upperarm01.R': [160, 8, 0], neck01: [-5, 0, 0], neck02: [-5, 0, 0], head: [-6, 0, 0] },
     ik: { 'leg.L': { t: [0.1, 0.08, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.08, -0.62], pole: [0, -0.4, 1] },
       'arm.L': { dir: [0.12, -0.62, 0.78], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], floor: true, pole: [-0.3, 0, -1] } },
     feet: { L: 0, R: 0 }, hands: true, drop: { by: [0, -0.03, 0], turn: -6 } },
@@ -1693,6 +1750,14 @@ function halfOf(P) {
 function ischium(S) { const sx = S === 'L' ? 1 : -1, h = REST[BI['upperleg01.' + S]]; return worldOf(0, sub([h[0] - sx * 0.035, h[1] - 0.06, h[2] - 0.045], REST[0])); }
 /** a seat rests on the sitting bones, with about 1.5 cm of soft tissue under them; not on the lowest point of the skin */
 const SEAT_TISSUE = 0.015;
+/** the seat at rest on the floor: the pelvis's height at which the body's lowest drawn skin above its hands and feet (floorLow's groups 0 to 4: the seat's flesh, the thighs' and shins') is 1 mm above the floor (that skin rises
+    with the pelvis, the seat's flesh less compressed as it rises: one height, found by bisection). The limbs are not read: a foot or
+    knee below the floor is its own rule's */
+function restSeat() {
+  const y0 = pose.root.p[1], low = (dy) => { pose.root.p[1] = y0 + dy; fk(); return Math.min(...floorLow().slice(0, 5)) - 0.001; };
+  let a = -0.1, b = 0.1; if (low(a) > 0 || low(b) < 0) { low(0); return; }
+  for (let it = 0; it < 18; it++) { const m = (a + b) / 2; if (low(m) > 0) b = m; else a = m; } low((a + b) / 2);
+}
 function seatOnIschia() { fk(); const y = Math.min(ischium('L')[1], ischium('R')[1]); pose.root.p[1] -= y - SEAT_TISSUE; fk(); }
 function legFK(S) { // the leg's three bones only (the hip's parent is the pelvis), for searching
   for (const n of ['upperleg01.', 'lowerleg01.', 'foot.']) { const i = BI[n + S], par = BONES[i].parent; WQ[i] = qmul(WQ[par], pose.q[i]); WP[i] = add(WP[par], qrot(WQ[par], sub(REST[i], REST[par]))); }
@@ -1761,10 +1826,10 @@ function handOnKnee(S) {
 function buildSeat(level) {
   let r = null;
   for (const back of level === 2 ? [0, 6, 12, 18, 24, 30, 36, 42, 48] : [0]) { // without a cushion, a stiff body sits by rolling the pelvis back until the feet clear the floor
-    r = seatOnce(level, back); if (r.feetY > 0.015) break;
+    r = seatOnce(level, back); const sv = pose; pose = r.pose; fk(); const ft = Math.min(...floorLow().slice(7)); pose = sv; fk(); if (r.feetY > 0.015 && ft > -0.002) break;
   }
   // and no hand or foot sinks into the floor (the seat's flesh may, a little): the seat comes up by as much
-  const save = pose; pose = r.pose; fk(); const ends = Math.min(...floorLow().slice(5)); if (ends < -0.002) { pose.root.p[1] += 0.001 - ends; fk(); r.pose = clonePose(pose); } pose = save; fk();
+  const save = pose; pose = r.pose; fk(); const lo = floorLow(); let moved = false; LIMBS.forEach((c, j) => { const d = lo[5 + j], e = CHAINS[c].end; if (d < -0.002) { placeEnd(c, { p: [WP[e][0], WP[e][1] + 0.001 - d, WP[e][2]], q: WQ[e].slice() }); moved = true; } }); if (moved) { fk(); r.pose = clonePose(pose); } pose = save; fk();
   return r;
 }
 function seatOnce(level, back) {
@@ -1800,7 +1865,7 @@ function seatOnce(level, back) {
   Object.assign(hit, limitAll(false));
   fk(); updateDQ(); const S_ = skinAll(); let low = 1e9; for (let v = 1; v < BODY.NV * 3; v += 3) if (S_[v] < low) low = S_[v];
   seatLow = low; // a check, not the floor: the skin under the seat sinks a little (flesh is not simulated)
-  { const lo = Math.min(...floorLow()); if (lo > 0.002) { pose.root.p[1] -= lo - 0.001; fk(); } } // but it never floats: the lowest skin rests on the floor
+  restSeat(); // and it rests on the floor: its lowest drawn skin (the seat's flesh compressed under the sitting bones) 1 mm above it
   let feetY = 1e9; for (const S of ['L', 'R']) for (const n of ['foot.', 'toe1-2.', 'toe5-3.', 'lowerleg01.']) feetY = Math.min(feetY, WP[BI[n + S]][1]);
   if (back) hit.hip = true;
   return { pose: clonePose(pose), hit, miss, feetY, back };
@@ -2127,8 +2192,8 @@ function skelTurnRest() {
       const tt = tib.filter((p) => p[1] < top - 0.015 && p[1] > top - 0.045).reduce((m, p) => (p[2] > m[2] ? p : m)); // the tuberosity: the front of the tibia, 1.5 to 4.5 cm below its top
       const a0 = nrm(sub(c1, c2)), a = a0[0] < 0 ? mul(a0, -1) : a0; // the condyles' axis, pointing to the body's left, as a knee's bend turns about +x
       const e1 = nrm(cross(a, [0, 0, 1])), e2 = cross(a, e1), ang = (p) => { const d = sub(p, c); return Math.atan2(dot(d, e2), dot(d, e1)); };
-      const mid = mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length), groove = fe.filter((p) => Math.abs(dot(sub(p, mid), a)) < 0.012 && p[1] < mid[1] + 0.04)
-        .map((p) => [ang(p), len(sub(sub(p, c), mul(a, dot(sub(p, c), a))))]); // the femur's front and end, in a band through the kneecap: (angle about the axis, distance from it)
+      const mid = mul(pts.reduce(add, [0, 0, 0]), 1 / pts.length), groove = fe.filter((p) => Math.abs(dot(sub(p, mid), a)) < 0.02 && p[1] < mid[1] + 0.04)
+        .map((p) => [ang(p), len(sub(sub(p, c), mul(a, dot(sub(p, c), a))))]); // the femur's front and end, in a band through the kneecap as wide as it (it rides the condyles' edges, not the notch between them): (angle about the axis, distance from it)
       const outer = (f) => { let r = 0; for (const [g, d] of groove) if (Math.abs(Math.atan2(Math.sin(g - f), Math.cos(g - f))) < 0.1 && d > r) r = d; return r; };
       const front = (f) => (outer(f - 0.1) + outer(f) + outer(f + 0.1)) / 3; // smoothed over about 17 degrees
       const r0 = front(ang(mid)), slide = [0]; // how far in it slides, per degree of its turn: never back out (the groove only deepens onto the condyles)
@@ -3217,7 +3282,7 @@ function render() {
   const L = live(pose, performance.now() / 1000); liveMorph(L.morph);
   fk(L.drawn); updateDQ(); skinProxy(); projectProxy();
   sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
-  if (GL.ok && !state.fallback) { if (shcDirty && !state.bench && (!SHC || performance.now() - shcAt > 300)) buildShoulderCorr(); shoulderApply(); if (clothesShown()) clothPose(); drawGL(M, st); }
+  if (GL.ok && !state.fallback) { applyCorrectives(); if (clothesShown()) clothPose(); drawGL(M, st); }
   else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); if (state.layers.skin) draw2D(CTX.fb, M, st); else CTX.fb.clearRect(0, 0, CV.gl.width, CV.gl.height); } }
   sizeCanvas(CV.light, CTX.light); drawLights(CTX.light, M, st);
   CV.light.style.mixBlendMode = M.add ? 'screen' : 'normal';
@@ -3750,7 +3815,7 @@ function solveAt(R, t) {
   R.limbC = Object.fromEntries(LIMBS.map((c) => [c, CL(c)])); // (each limb's phase, for the audit's held hands and feet)
   for (const c of LIMBS) if (T[c]) placeEnd(c, T[c], pole[c]);
   if (Cp.eA.seat < 0.006 && Cp.eB.seat < 0.006) keepSeat(); // (on the seat at both ends: it stays down, and a leg folding under it is lifted over the floor)
-  floorKeep(T, pole); clearHands(Ca);
+  floorKeep(T, pole, Cp.eA.seat < 0.006 && Cp.eB.seat < 0.006 && Cl.ph.joints); clearHands(Ca);
   if (Cl.ph.joints) ride(Cl);
   clearLegs(Cl);
   const lo = floorRoot(); // (a stepping foot is down once it is within a few mm of the floor, after its window)
@@ -3867,11 +3932,13 @@ function solveRoute(R, now) {
         K.forEach((k, j) => { if (!more[j].L && !more[j].R) return; const C = groupsAt(R.plan, Math.min(T, j / KEY_HZ)).arms[0]; at(j); clearHands({ ...C, near: nearOf(C) }, 0.9, 0.015, more[j]); k.q = keyOf(P, j ? K[j - 1] : null).q; }); } }
     // and a held hand or foot (pinned in its phase) where it was put down: the smoothing and the ends brought onto the presets can carry
     // it a few centimetres; its limb is solved back to within 3 mm of the place (toward the way its bend faced in the solve), its
-    // height and turn as they are (not a change of flexibility: its joints ease out of their old ranges as they will)
-    if (!R.slack) { const P = clonePose(pose); pose = P; keepTwist = true; K.forEach((k, j) => { const I = KI[j]; P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); let moved = false;
+    // height and turn as they are. On a change of flexibility each keyframe keeps its share of the old ranges (as the ranges pass
+    // gives it), and the limbs moved are smoothed again as the solve's keyframes are (re-solved alone, a limb trembles: hf 0.4)
+    { const P = clonePose(pose), fixed = new Set(); pose = P; keepTwist = true; K.forEach((k, j) => { const I = KI[j]; if (R.slack) R.slackW = 1 - mj(Math.min(T, j / KEY_HZ) / T); P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); let moved = false;
       for (const c of LIMBS) { const C = Cs[I[c[0] === 'l' ? 2 : 1]]; if (C.mode[c] !== 'hold' || c[0] === 'a' && !bears(C, c)) continue; /* (a hand on the floor beside a body lying or sitting, not held, carries no weight: left as solved) */ const e = CHAINS[c].end, a = C.eA[c].p, w = WP[e]; const d = Math.hypot(w[0] - a[0], w[2] - a[2]), keep = 0.003; if (d < keep) continue;
-        const f = 1 - keep / d; placeEnd(c, { p: [w[0] + (a[0] - w[0]) * f, w[1], w[2] + (a[2] - w[2]) * f], q: WQ[e].slice() }, KP[j]?.[c] || null); moved = true; }
-      if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); keepTwist = false; }
+        const f = 1 - keep / d; placeEnd(c, { p: [w[0] + (a[0] - w[0]) * f, w[1], w[2] + (a[2] - w[2]) * f], q: WQ[e].slice() }, KP[j]?.[c] || null); moved = true; fixed.add(c); }
+      if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); keepTwist = false;
+      if (R.slack && fixed.size) smoothKeys(K, KEY_SMOOTH * KEY_HZ, [...fixed].flatMap((c) => [CHAINS[c].up, CHAINS[c].lo, CHAINS[c].end])); }
     // what is played is what is checked: the spline's own frames (60 a second) against the floor; where one dips into it, the
     // keyframes about it are raised by as much (the guard as it plays then has nothing to do)
     { const P = clonePose(pose), dip = new Float64Array(K.length); pose = P;
@@ -3952,16 +4019,20 @@ function floorSample() {
   vs.forEach((v, i) => { for (let k = 0; k < 4; k++) { if (!BODY.skin_w[v * 4 + k]) continue; const b = BODY.skin_i[v * 4 + k]; bb[i * 4 + k] = b; dd[i * 4 + k] = Math.hypot(POS[v * 3] - REST[b][0], POS[v * 3 + 1] - REST[b][1], POS[v * 3 + 2] - REST[b][2]); } });
   // the thigh's flesh flattens on the floor (as the seat's does): its skin may rest up to THIGH_FLESH below the plane
   const soft = Float32Array.from(vs, (v) => (/^upperleg0[12]\./.test(BONES[BODY.skin_i[v * 4]].name) ? THIGH_FLESH : 0));
-  return (FS = { ver: morphVer, v: Int32Array.from(vs), g: Uint8Array.from(gs), bb, dd, soft });
+  if (corrDirty) buildCorrectives(); const seat = (v) => (CORR_AT?.get(v) || []).some(([z]) => CORR[z].contact); // (the seat's flesh: read with the trunk)
+  return (FS = { ver: morphVer, v: Int32Array.from(vs), g: Uint8Array.from(vs, (v, i) => (seat(v) ? 0 : gs[i])), bb, dd, soft });
 }
 const FLOOR_TMP = [0, 0, 0];
+/** sample i's flesh allowance, as the drawn rest skin P has it: what the correctives have already flattened there (their move) is
+    taken from it, so the seat's modelled flesh has none and the thigh's flesh beyond it keeps its own */
+function floorSoft(F, i, P) { const s = F.soft[i]; if (!s) return 0; const v = F.v[i] * 3; return Math.max(0, s - Math.hypot(P[v] - POS[v], P[v + 1] - POS[v + 1], P[v + 2] - POS[v + 2])); }
 function floorLow() { // the lowest sampled skin in each group
-  const F = floorSample(), lo = new Array(9).fill(1e9), lb = new Array(9).fill(1e9); updateDQ();
+  const F = floorSample(), lo = new Array(9).fill(1e9), lb = new Array(9).fill(1e9); updateDQ(); const P = restNow(F.v); // (the drawn skin: with its correctives)
   for (let i = 0; i < F.v.length; i++) {
     let y = 1e9; for (let k = 0; k < 4; k++) { const b = F.bb[i * 4 + k]; if (b >= 0) y = Math.min(y, WP[b][1] - F.dd[i * 4 + k]); }
     y += F.soft[i];
     if (y > 0.25) { if (y < lb[F.g[i]]) lb[F.g[i]] = y; continue; } // (clear of the floor: its group's lowest is only bounded, not measured)
-    skinVert(F.v[i], FLOOR_TMP, 0); const h = FLOOR_TMP[1] + F.soft[i]; if (h < lo[F.g[i]]) lo[F.g[i]] = h; }
+    skinVert(F.v[i], FLOOR_TMP, 0, null, P); const h = FLOOR_TMP[1] + floorSoft(F, i, P); if (h < lo[F.g[i]]) lo[F.g[i]] = h; }
   for (let g = 0; g < 9; g++) if (lo[g] > lb[g]) lo[g] = Math.min(lo[g], lb[g] < 1e9 ? Math.max(lb[g], 0.25) : 1e9);
   return lo;
 }
@@ -3969,13 +4040,13 @@ function floorLow() { // the lowest sampled skin in each group
     in the world kept, and kept as its target); the trunk, a thigh or a shin below the floor raises the pelvis, a body that touches
     nothing is lowered until its lowest skin is 1 mm above the floor (one target, no hysteresis), and the limbs' targets are solved
     again from there. */
-function floorKeep(T, poles = null) {
+function floorKeep(T, poles = null, seatLegs = false) {
   // a leg solved again keeps the way its knee points as it came in (solving from where the last solve left it would turn it a little
   // more each time, against the hip's limit, and bring the knees in together); a route's solve gives each limb's way (poles)
   const pole = poles || Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c]; return [c, c[0] === 'l' ? sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)) : null]; }));
   const solveC = (c) => placeEnd(c, T[c], pole[c]);
   for (let it = 0; it < 5; it++) {
-    const lo = floorLow(), body = Math.min(lo[0], lo[1], lo[2], lo[3], lo[4]), all = Math.min(...lo);
+    let lo = floorLow(); if (seatLegs && liftLegs(T, pole, lo)) lo = floorLow(); const body = Math.min(lo[0], lo[1], lo[2], lo[3], lo[4]), all = Math.min(...lo);
     // the trunk, a thigh or a shin below the floor raises the pelvis; nothing touching it lowers the pelvis (the body rests on the
     // floor, never floats): either way the lowest skin ends 1 mm above it, continuously, so the seat never jitters between the two
     const dy = body < 0.0008 ? 0.001 - body : all > 0.0012 ? 0.001 - all : 0;
@@ -3986,6 +4057,15 @@ function floorKeep(T, poles = null) {
     if (!moved) return;
   }
   const body = Math.min(...floorLow()); if (body < -0.0005) { pose.root.p[1] += 0.001 - body; fk(); } // what a limb could not reach: the last resort
+}
+/** a seat's leg moved by its joints keeps above the floor by its hip: a knee or shin at or in the floor turns its thigh up by as much,
+    and the leg's target and bend follow it (the body stays on its seat; the floor rule raises it only for what a leg cannot clear) */
+function liftLegs(T, pole, lo) {
+  let moved = false;
+  ['L', 'R'].forEach((S, m) => { const d = lo[3 + m], c = 'leg.' + S, ch = CHAINS[c]; if (d > 0.0008 || !T[c]) return; const i = ch.up, v = sub(WP[ch.lo], WP[i]), ax = cross(v, [0, 1, 0]);
+    if (len(ax) < 1e-6) return; pose.q[i] = qnorm(qmul(qmul(qconj(WQ[BONES[i].parent]), qaxis(ax, Math.asin(Math.min(1, (0.0015 - d) / len(v))))), WQ[i])); fk();
+    T[c] = { ...T[c], p: WP[ch.end].slice() }; pole[c] = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); moved = true; });
+  return moved;
 }
 /** the floor once more, by the pelvis alone (after the joints' speed is bounded): nothing below it, nothing floating */
 function keepSeat() {

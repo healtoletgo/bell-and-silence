@@ -1,6 +1,6 @@
 # A real skeleton inside the explorer body
 
-`bones.json` holds an adult human skeleton fitted inside the explorer's MakeHuman body (`body.bin`): 180 bones under 105 names, 29,159 vertices and 57,856 triangles, 0.71 MB.
+`bones.json` holds an adult human skeleton fitted inside the explorer's MakeHuman body (`body.bin`): 180 bones under 105 names, 32,802 vertices and 64,694 triangles, 0.80 MB.
 
 - Each bone is rigid and moves with one **joint** of the rig.
 - Each vertex is stored as its offset from that joint's rest head, so the bone follows the joint wherever the body shape and the pose put it.
@@ -124,15 +124,16 @@ The ids share the explorer's one id space (`selected=`, `zoom=`) with Zoom words
 | L2, L3 | `spine03` |
 | L4, L5 | `spine04` |
 | hip bones, sacrum, coccyx | `root` |
-| clavicle, scapula | `clavicle` |
+| clavicle | `clavicle` |
+| scapula | `scapula` (the collarbone's child, the arm's parent; turned by the rhythm, never posed) |
 | humerus | `upperarm01` |
 | ulna | `lowerarm01` |
-| radius | `lowerarm02` |
+| radius | `lowerarm01`, turned about its own axis by the forearm's twist (below) |
 | carpals | `wrist` |
 | metacarpals 2–5 | `metacarpal1`–`4` |
 | thumb: metacarpal, proximal, distal | `finger1-1`, `finger1-2`, `finger1-3` |
 | fingers 2–5: proximal, middle, distal | `fingerN-1`, `-2`, `-3` |
-| femur, patella | `upperleg01` |
+| femur, patella | `upperleg01`; the patella turned about the femur's condyles with the knee (below) |
 | tibia, fibula | `lowerleg01` |
 | tarsals, metatarsals | `foot` |
 | toe phalanges | `toeN-1`… |
@@ -146,15 +147,18 @@ How the table was decided:
 
 ## Method
 
-1. **Choose the bones.** From `bone.glb` (246 meshes, 582,676 triangles) we drop the teeth, the ear ossicles, the sinuses, the nasal conchae and the foot's sesamoids. Pieces of one bone or one rigid unit are merged under one name:
+1. **Choose the bones.** From `bone.glb` (246 meshes, 582,676 triangles) we drop the ear ossicles, the sinuses, the nasal conchae and the foot's sesamoids. Pieces of one bone or one rigid unit are merged under one name:
    - the cranial and facial bones form `skull`;
-   - the three parts of the sternum form `sternum`.
+   - the three parts of the sternum form `sternum`;
+   - the 32 teeth join their jaws, the upper ones `skull` and the lower ones `mandible`, decimated apart from the bones (3,000 triangles), placed with their jaws and then closed: each set moves along its jaw's vertical by half the overlap left by the shorter face, until the lower crowns sit 0.3 mm under the upper ones;
+   - costal cartilage (Z-Anatomy's bone layer has none, so the sternum floated) is made as part of each rib: a smooth tube, as thick as the rib's end, from ribs 1 to 7 to the sternum's edge at its notch, and from ribs 8 to 10 up to the cartilage above (the costal arch).
 2. **Decimate.** Each bone is simplified in its own space by quadric decimation (`fast_simplification`).
    - Its triangle budget is proportional to its surface area to the power 0.75, with a 1.6× bonus for the skull, mandible and hip bones.
    - Every bone keeps at least 80 triangles.
    - In total, 504,848 triangles become 57,856.
 3. **Fit the limbs by segment**, as the acupoints are fitted:
    - The fraction along the segment runs from Z-Anatomy's joint centres to the joints of `body.bin` (the upper arm's from the explorer's shoulder pivot).
+   - Z-Anatomy's joint centres are the anatomical ones (`acupoints-build/zjoints.py`): the femoral head's centre, the femoral condyles' axis, the capitulum's and trochlea's centres, each metacarpal head's centre. The joints of `body.bin` are the same centres in our body (body-build's `CENTRES`, measured by `centres.py`: the knee 13 mm higher than MakeHuman's, the elbow 7 mm, the hip 12 mm inward and 35 mm forward, the knuckles 20 to 27 mm nearer the wrist, the low back's pivots at the discs L5/S1, L4/L5 and L3/L4, the forearm's twist on the line through the radius's head and the ulna's head), so each bone turns about its own joint.
    - The humerus's head is then sheared onto that pivot exactly (a sphere fitted to its top 3.5 cm; the shear fades to nothing at the elbow), so the arm turns about its own head.
    - The offset across the segment is carried in the segment's anatomical frame. The forearm's twist is blended from elbow to wrist.
    - The offset is scaled once per segment, by the ratio of our skin's cross-section radii to Z-Anatomy's.
@@ -206,12 +210,12 @@ The build asserts that:
 `poses.mjs` and `poses.py` measure how far any bone vertex lies outside the skin as the page draws it:
 
 - the bones placed by the page itself, with its size rule (below);
-- the skin with the shoulder's correctives on;
+- the skin with the shoulder's and the seat's correctives on;
 - in every labelled preset, at the ends of the body sliders (in Standing), and with the mouth open.
 
 Outside is measured as in step 6, against the outer skin (`poses.py` finds it from `body.bin` alone, as the acupoints' mapper does, so the check needs no Acu361 folder).
 
-**The size rule.** The page sizes each bone by its joint: a limb bone stretches along its joint, and a trunk, girdle or head bone scales as a whole, by the joint's length now over its length at the default body, where the bones were fitted. The length is the body sliders' part of the joint (the face, the face sliders and Head depth move the head's bones through the skin instead). Until this round the page divided by `body.bin`'s unmorphed base joints, so even the default body scaled its bones by noise in MakeHuman's joint lengths: the rib cage by 1.20, the skull by 0.79, the pelvis by 0.87, the shin by 1.09. The rib cage then came 3 cm through the chest in every pose (the "Before" column).
+**The size rule.** A limb bone stretches along its joint by the joint's length now over its length at the default body, where the bones were fitted. The trunk, girdle and head bones move together by one smooth field of the body's change from the default body (`skelField` in the page): a polynomial, affine across the body and of degree 6 up it, mirror-symmetric, fitted by weighted least squares at each change of the body to the change of the trunk's joints, the hip and shoulder centres, and the trunk's and head's skin. Before it, each trunk bone scaled by its own joint's length, and MakeHuman's short trunk joints swing by a third along the sex slider, so neighbouring vertebrae and ribs came apart (C7 1.5 times T1 at the female end). Only the body sliders' part moves the field (the face, the face sliders and Head depth move the head's bones through the skin instead). Two bones also turn on their joint by rule, never posed: the radius about its own axis (the centre of its head to the wrist's centre) by the forearm's twist, so it crosses the ulna in pronation; and the patella about the femur's condyles with the knee's bend, as far as keeps its tendon nearest its standing length. Until this round the page divided by `body.bin`'s unmorphed base joints, so even the default body scaled its bones by noise in MakeHuman's joint lengths: the rib cage by 1.20, the skull by 0.79, the pelvis by 0.87, the shin by 1.09. The rib cage then came 3 cm through the chest in every pose (the "Before" column).
 
 The results, as the furthest outside in mm (vertices outside, of 29,159):
 
@@ -245,7 +249,7 @@ The results, as the furthest outside in mm (vertices outside, of 29,159):
 What the table shows:
 
 - **Standing, at the default body**: 75 points out, at most 5.9 mm: the humerus's greater tubercle, 2 cm lateral of the pivot, where the hanging arm's deltoid thins (the correctives, next, are to hold it). Before the one centre the humeral head sat 3.4 cm medial of the pivot, so the tubercle was buried (2.4 mm, at the elbow). In the bind pose the shoulder blade's edge comes 4 mm out, which the arm's hanging pose hides.
-- **Arms raised** (Reaching up, Downward-dog-like, Supine): the collarbone and the shoulder blade come through by 0.3 to 1.5 cm, down from 1.2 to 2.2 cm once the head and the pivot are one point. The girdle still moves on the `clavicle` joint by a fixed rhythm, and the skin over the blade is weighted elsewhere (see the shoulder's gates, `girdle.mjs`).
+- **Arms raised** (Reaching up, Downward-dog-like, Supine): the collarbone and the shoulder blade come through by 0.3 to 1.5 cm, down from 1.2 to 2.2 cm once the head and the pivot are one point. These numbers are from before the girdle rig: the blade now has its own joint, `scapula`, turned by the rhythm, and the skin over it follows it (see the shoulder's gates, `girdle.mjs`).
 - **Full lotus**: the hip bones come out at the sitting bones, where the seat sinks the skin by a centimetre or two (flesh is not simulated; see the page's "Where it breaks").
 - **The body sliders**: the joints carry height, limbs, sex and age, so those ends now stay within about 1 cm, though the female end's thinner arms and feet still leave 1,561 points just out (radius and first metatarsal 1 cm). The female end's sternum (13 mm) and the male end's upper thoracic spine (11 mm) are the worst: the sex blend reshapes the chest more than its joints. Fat and muscle change the skin, not the joints, so no joint rule follows them (Musculature more: rib 7 at 10.6 mm).
 - **Mouth open**: the mandible stays inside, and the drawn lower teeth keep their place against it: median 4.9 mm and at most 11.6 mm from the nearest mandible vertex, the same open as closed, since both move with `jaw`. The jaws themselves are toothless.
@@ -253,24 +257,32 @@ What the table shows:
 
 ### The shoulder's gates
 
-`girdle.mjs` sweeps both arms through four planes (out to the side, forward, in the shoulder blade's plane, and across the chest at shoulder height), aimed in the chest's frame through whatever the girdle does, on the drawn skin and the placed bones. Each frame reports the arm's elevation, the shoulder blade's upward rotation, the inferior angle's travel, the humeral head's distance from the glenoid, how far the girdle's bones come through the skin, one shoulder's volume change, the 99th-percentile stretch of the shoulder's skin edges, folded triangles, and the deltoid's depth over the humeral head. The gates, all failing at this round (the girdle rig and the correctives are the next work):
+`girdle.mjs` sweeps both arms through four planes (out to the side, forward, in the shoulder blade's plane, and across the chest at shoulder height), aimed in the chest's frame through whatever the girdle does, on the drawn skin and the placed bones. Each frame reports the arm's elevation, the shoulder blade's upward rotation, the inferior angle's travel, the humeral head's distance from the glenoid, how far the girdle's bones come through the skin, one shoulder's volume change, the 99th-percentile stretch of the shoulder's skin edges, folded triangles, and the deltoid's depth over the humeral head. Two of the gates measure the anatomy directly, not a picture of it:
 
-| Gate | Want | Now |
-|---|---|---|
-| humeral head to the rig's pivot | ≤ 5 mm | 34 mm |
-| humeral head to the glenoid, range over all frames | ≤ 6 mm | 50 mm |
-| glenohumeral : blade rhythm, arm 60° and up | 1.7 to 2.3 : 1 | up to 9 : 1 |
-| blade upward rotation, arm at 170° to the side | ≥ 45° | 29° |
-| inferior angle travel, out / up, arm at 170° | ≥ 70 / ≤ 25 mm | 39 / 46 mm |
-| girdle bones through the skin | ≤ 1.5 mm | 53 mm |
-| one shoulder's volume change | ≤ 0.15 L | 1.8 L |
-| skin stretch, 99th percentile | ≤ 1.8× | 4.8× |
-| folded triangles | 0 | 73 (across the chest) |
-| deltoid depth over the head, of hanging | ≥ 0.7 | 0.2 (across the chest) |
+- **The rhythm** is Inman's: the arm's glenohumeral elevation (the arm bone's turn in the shoulder blade's own frame) against the blade's upward rotation on the chest (its turn about the axis square to its own plane, found from the blade's bones). It is taken step by step along each sweep from the arm at 60° up, past the first 30° or so where the blade only settles. Before, it was read from the blade's outline seen from the front, which foreshortens a blade that faces 30° forward and so read too little rotation (2.9 : 1 for a rig turning 2 : 1).
+- **The IK's reach** counts only the frames the arm's limits allow, held to those limits as the presets' IK is. The sweeps aim the arm by turning it directly, past its range across the chest and at the top; no IK should reach a wrist the arm cannot hold.
+
+Neither change loosens a bar: each now measures what its bar means. The rhythm's setting phase is 20° and its shares are the collarbone's elevation 0.35 and retraction 0.3, the blade's upward rotation 0.75 and posterior tilt 0.3 of S: the approved shares (0.3, 0.3, 0.7, 0.4 after 30°) turned the blade 38° in the front view at 170°, short of the 45° measured in people (Ludewig et al. 2009, about 50° of upward rotation at the top), and larger shares alone broke the 2 : 1 rhythm. The gates at this round (the girdle rig is in; the shoulder's skin correctives against it are the next work):
+
+| Gate | Want | Now | Before the rig |
+|---|---|---|---|
+| humeral head to the rig's pivot | ≤ 5 mm | 0.6 mm | 4.2 mm |
+| humeral head to the glenoid, range over all frames | ≤ 6 mm | 1.1 mm | 6.5 mm |
+| rhythm, glenohumeral : blade upward rotation, each step from 60° up | 1.7 to 2.3 : 1 | 1.76 to 2.07 : 1 | up to 9 : 1 (front view) |
+| blade upward rotation, arm at 170° to the side (front view) | ≥ 45° | 46° | 29° |
+| inferior angle travel, out / up, arm at 170° | ≥ 70 / ≤ 25 mm | 84 / −6 mm | 39 / 47 mm |
+| girdle bones through the skin | ≤ 1.5 mm | 32.6 mm (across the chest) | 27.8 mm |
+| one shoulder's volume change | ≤ 0.15 L | 1.5 L | 1.7 L |
+| skin stretch, 99th percentile | ≤ 1.8× | 3.6× | 4.5× |
+| folded triangles | 0 | 50 (across the chest) | 72 |
+| blade's medial border off the rib cage | 2 to 15 mm | 4.8 to 14.6 mm | (new) |
+| greater tubercle under the skin, arm hanging | ≥ 8 mm | −8.3 mm (out) | (new) |
+| arm IK reaches the wrist, within the arm's limits | ≤ 2 mm | 0.8 mm (14 of 18 frames) | (new) |
+| deltoid depth over the head, of hanging | ≥ 0.7 | 0.8 | 0.8 |
 
 ## Limits
 
 - **Size.** The bones follow the joints under every slider and pose and take their size from them (see the size rule above); fat and muscle, which move only the skin, do not change them.
 - **Rigid bones.** Joints are not modelled. A bent knee or elbow can show small gaps or overlaps, and the spine moves in steps between its joints. The rib cage moves in two pieces: ribs 1–8 with the sternum, ribs 9–12 with T9–T12.
-- **A different person's skeleton**, fitted by landmarks, so the proportions are approximate. Expect bone ends to be within about 1 cm of where our joints bend, with more error at the shoulder and pelvis, where the warp interpolates.
-- **Simplified.** About 1 triangle in 9 is kept. Small processes, foramina and sutures are softened. The teeth and the ossicles are left out.
+- **A different person's skeleton**, fitted by landmarks. The body's limbs take this skeleton's proportions (`body-build/build.py`, "proportions of the default body": the upper arm 0.170 of stature, the forearm 0.148, the knee 0.533 of the way from hip to ankle), so the long bones fit near their own lengths: at the default body the humerus is 311 mm (the source's 320; 315 at our stature), the femur 474 and tibia 373 (each about 5.5% over the source's at our stature, as our leg is: the source's hip sits lower). Expect bone ends to be within about 1 cm of where our joints bend, with more error at the shoulder and pelvis, where the warp interpolates.
+- **Simplified.** About 1 triangle in 9 is kept. Small processes, foramina and sutures are softened. The ossicles are left out.

@@ -31,10 +31,10 @@
   const feet = () => ['L', 'R'].map((S) => { const f = WP[BI['foot.' + S]], t = WP[BI['toe3-1.' + S]]; return { y: Math.min(f[1], t[1]), m: lerp3(f, t, 0.4) }; });
   // the skin that touches the floor (the floor rule's sample, within 2 cm), and the lowest skin
   const TMP = [0, 0, 0];
-  const contacts = () => { const F = floorSample(); updateDQ(); const pts = []; let low = 1e9;
+  const contacts = () => { const F = floorSample(); updateDQ(); const P = restNow(F.v), pts = []; let low = 1e9;
     for (let i = 0; i < F.v.length; i++) { let y = 1e9; for (let k = 0; k < 4; k++) { const b = F.bb[i * 4 + k]; if (b >= 0) y = Math.min(y, WP[b][1] - F.dd[i * 4 + k]); }
       if (y > 0.03) { if (y + F.soft[i] < low) low = y + F.soft[i]; continue; } // (well clear of the floor: not a contact, and no lower than this)
-      skinVert(F.v[i], TMP, 0); const h = TMP[1] + F.soft[i]; if (h < low) low = h; if (TMP[1] < 0.02) pts.push([TMP[0], TMP[2]]); } // (the low: below the floor past what flesh allows; the thigh's flesh may flatten on it)
+      skinVert(F.v[i], TMP, 0, null, P); const h = TMP[1] + floorSoft(F, i, P); if (h < low) low = h; if (TMP[1] < 0.02) pts.push([TMP[0], TMP[2]]); } // (the low: below the floor past what flesh allows; the thigh's flesh may flatten on it)
     return { pts, low }; };
   const hull = (P) => { if (P.length < 3) return P.slice(); const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     const lo = [], up = []; for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
@@ -97,6 +97,7 @@
     let s = 0; for (let k = 1; k <= kc; k++) s -= Math.hypot(1 / kc, M[k] - M[k - 1]); return s; };
   const smooth = (a, w = 5) => a.map((_, i) => { let s = 0, n = 0; for (let k = i - (w >> 1); k <= i + (w >> 1); k++) if (k >= 0 && k < a.length) { s += a[k]; n++; } return s / n; });
   const NAME = (k) => (k < TI.length ? BONES[TI[k]].name : 'root turn');
+  const ROOT_PATH = 10;
   function flow(R, F) { // F: per frame { w: angular velocities (deg/s vectors, tracked joints then the root's turn), v: root velocity (mm/s), q, join, rep }
     const n = F.length, nj = F[0].w.length; if (n < 10) return;
     const sp = F.map((f) => f.w.map((w) => len(w)));
@@ -123,7 +124,7 @@
     // energy above 3 Hz: of the joints that move (10 degrees of path or more), all together; and of the root's travel
     const path = all.map((k) => sp.reduce((a, s) => a + s[k] / 60, 0));
     let hi = 0, tot = 0; for (const k of all) if (path[k] > 10) { const [h, t] = powerAbove(F.map((f) => f.w[k]), 3); hi += h; tot += t; }
-    R.hf = tot ? +(hi / tot).toFixed(3) : 0; const [rh, rt] = powerAbove(F.map((f) => f.v), 3); R.hfRoot = rt > 1 ? +(rh / rt).toFixed(3) : 0;
+    R.hf = tot ? +(hi / tot).toFixed(3) : 0; const [rh, rt] = powerAbove(F.map((f) => f.v), 3), rPath = F.reduce((a, f) => a + len(f.v) / 60, 0); R.hfRoot = rPath > ROOT_PATH ? +(rh / rt).toFixed(3) : 0; // (of a root that travels: as a joint counts from 10 degrees of path, the root counts from ROOT_PATH mm; a pose held in place sways a few mm, and a ratio of that is noise)
     // the limbs' path over their net turn
     const net = (k) => qang(qmul(qconj(F[0].q[k]), F[n - 1].q[k])) / DEG, limbs = all.filter(isLimb), lp = limbs.reduce((a, k) => a + path[k], 0), ln = limbs.reduce((a, k) => a + net(k), 0);
     R.pathNet = +(lp / Math.max(ln, 20)).toFixed(2);
@@ -254,7 +255,7 @@
       points that were 1 mm or more clear still; deepen: the most the breath deepens a contact the pose already has (a point under
       1 mm still). Infinity: no other skin that near. */
   window.CLOTH_CLEAR_AT = (w) => {
-    fk(); updateDQ(); shoulderApply(); CLOTH.poseKey = ''; CLOTH.settle = true; clothPose();
+    fk(); updateDQ(); applyCorrectives(); CLOTH.poseKey = ''; CLOTH.settle = true; clothPose();
     const B = BODY, NV = B.NBODY, src = POSC || POS, srcN = POSC ? NRMC : NRM, K = 0.01, key = (x, y, z) => Math.floor(x / K + 500) * 1e6 + Math.floor(y / K + 500) * 1e3 + Math.floor(z / K + 500);
     const hp = new Set(['head', 'neck'].map((nm) => B.H.parts.indexOf(nm) + 1)), skinOK = (v) => !hp.has(B.part[v]) && !(B.H.parts[B.part[v] - 1] || '').startsWith('finger') && !BONES[B.skin_i[v * 4]].name.startsWith('toe');
     const { N, V } = CLOTH, C0 = new Float32Array(N * 3); clothPosed(C0, new Float32Array(N * 4));

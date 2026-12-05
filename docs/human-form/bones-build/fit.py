@@ -18,7 +18,7 @@ sys.path.insert(0, ACUB)
 import mapper as M                       # our body, its skeleton and segments, Acu361's joints (same as the acupoints)
 sys.path.insert(0, HERE)
 from rig import explorer_rest
-RIG = explorer_rest(M.BD)                # the joints the explorer turns about: the shoulder at its one centre (body.bin's humeral_depth)
+RIG = explorer_rest(M.BD)                # the joints the explorer turns about: the shoulder at its one centre (body.bin's joints)
 for _s in ('L', 'R'):                    # the humerus runs from that centre, as the arm turns about it (the acupoints keep body.bin's joints)
     M.SEG[_s]['upperarm']['m'] = (RIG[M.BI['upperarm01.' + _s]].copy(), M.SEG[_s]['upperarm']['m'][1])
 from common import ACU, WORK, read_glb
@@ -94,7 +94,8 @@ def placement(i):
         t, k = int(m.group(1)), {'proximal': 0, 'middle': 1, 'distal': 2}[m.group(2)]
         if t == 1: k = min(k, 1)
         return f't{t}_{k}', f'toe{t}-{k + 1}' + S
-    if b in ('clavicle', 'scapula'): return 'warp', 'clavicle' + S
+    if b == 'clavicle': return 'warp', 'clavicle' + S
+    if b == 'scapula': return 'warp', 'scapula' + S   # the blade rides its own (derived) joint
     if b in ('hipbone', 'sacrum', 'coccyx'): return 'warp', 'root'
     if b in ('skull', 'teeth-upper'): return 'warp', 'head'
     if b == 'teeth-lower': return 'warp', 'jaw'

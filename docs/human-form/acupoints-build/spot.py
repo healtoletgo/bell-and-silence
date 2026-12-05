@@ -37,7 +37,7 @@ nav = at('CV8', 'M')[0]; sym = at('CV2', 'M')[0]; c7 = at('GV14', 'M')[0]
 rows = []
 def row(code, got, want, ok): rows.append((code, got, want, 'ok' if ok else 'CHECK'))
 
-t, a, r = segc('LI4', 'hand'); row('LI4', f'{r}, t={t:.2f} wrist→knuckle, angle {face(a)}', 'radial side of the 2nd metacarpal, middle (t~0.5); Acu361 puts it on the radial edge of the web (angle ~-85)', r in ('palm.L', 'finger1.L') and abs(a) > 60 and 0.35 < t < 0.65)
+t, a, r = segc('LI4', 'hand'); row('LI4', f'{r}, t={t:.2f} wrist→knuckle, angle {face(a)}', 'radial side of the 2nd metacarpal, middle to distal (t 0.4 to 0.75 of the wrist to the knuckle\'s centre, the metacarpal head); Acu361 puts it on the radial edge of the web (angle ~-85)', r in ('palm.L', 'finger1.L') and abs(a) > 60 and 0.4 < t < 0.75)
 t, a, r = segc('ST36', 'shank'); row('ST36', f'{r}, t={t:.2f} knee→ankle, angle {face(a)}', '3 cun below knee of 16 (t~0.19), front-lateral', 0.12 < t < 0.3 and abs(a) < 90)
 t, a, r = segc('SP6', 'shank'); row('SP6', f'{r}, t={t:.2f}, angle {face(a)}', '3 cun above ankle of 13-16 (t~0.8), medial-posterior to tibia', 0.7 < t < 0.9)
 t, a, r = segc('PC6', 'forearm'); row('PC6', f'{r}, t={t:.2f} elbow→wrist, angle {face(a)}', '2 cun above wrist of 12 (t~0.83), palmar midline (angle ~0)', 0.75 < t < 0.92 and abs(a) < 40)

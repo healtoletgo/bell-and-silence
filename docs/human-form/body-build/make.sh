@@ -2,7 +2,7 @@
 # Rebuild ../body.bin and ../body.b64.txt from MakeHuman's CC0 data (see ../ASSETS.md, "Rebuilding"):
 #   MAKEHUMAN=/path/to/makehuman/data sh docs/human-form/body-build/make.sh [out.bin]
 # MAKEHUMAN is a folder laid out as makehuman/data at the pinned commit, holding the files in files.txt. Nothing is fetched.
-# Needs python3 with numpy and scipy. About three seconds.
+# Needs python3 with numpy and scipy. About two and a half minutes (the shoulder's and the seat's correctives, on two cores).
 set -e
 D=$(cd "$(dirname "$0")" && pwd)
 : "${MAKEHUMAN:?set MAKEHUMAN to the makehuman/data folder (see ../ASSETS.md)}"

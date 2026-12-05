@@ -3,6 +3,7 @@ import json, sys
 import numpy as np
 sys.path.insert(0, sys.argv[1])
 from common import ACU, read_glb
+from geom import femoral_head, knee_axis, elbow_axis, end_head
 
 OUT = sys.argv[2]
 G = read_glb(ACU + '/data/body/bone.glb')
@@ -30,8 +31,8 @@ for s in ['l', 'r']:
     hum = V['Humerus.' + s]
     top = hum[hum[:, 1] > hum[:, 1].max() - 45]  # humeral head region; head centre ~ its medial-upper part
     J['shoulder.' + S] = top.mean(0)
-    # elbow: centre of the distal humerus end (trochlea + capitulum)
-    J['elbow.' + S] = hum[hum[:, 1] < hum[:, 1].min() + 18].mean(0)
+    # elbow: the capitulum's and trochlea's centres' midpoint (the elbow's axis), along the humerus's own direction
+    J['elbow.' + S] = elbow_axis(hum, 1 if s == 'l' else -1, (lambda d: d / np.linalg.norm(d))(hum[hum[:, 1] < hum[:, 1].min() + 18].mean(0) - top.mean(0)), 1000)
     car = np.vstack([V[n + '.' + s] for n in ['Lunate bone', 'Scaphoid bone', 'Triquetrum bone']])
     J['wrist.' + S] = car.mean(0)
     for f in range(1, 6):
@@ -40,7 +41,7 @@ for s in ['l', 'r']:
         else:
             mc = ORD[f].capitalize() + ' metacarpal bone.' + s
         b0, b1 = prox_dist(mc, J['wrist.' + S], 0.08)
-        J[f'mc{f}base.{S}'] = b0; J[f'mcp{f}.{S}'] = b1
+        J[f'mc{f}base.{S}'] = b0; J[f'mcp{f}.{S}'] = end_head(V[mc], (b1 - b0) / np.linalg.norm(b1 - b0), 1000)   # the knuckle: the head's centre
         prev = b1
         segs = ['Proximal', 'Distal'] if f == 1 else ['Proximal', 'Middle', 'Distal']
         for k, sg in enumerate(segs):
@@ -51,11 +52,8 @@ for s in ['l', 'r']:
                 p1 = P[np.argmax((P - p0) @ d)]
             J[f'f{f}_{k + 1}.{S}'] = p1; prev = p1
     fem = V['Femur.' + s]
-    # femoral head: the most medial upper part
-    up = fem[fem[:, 1] > fem[:, 1].max() - 60]
-    med = up[np.abs(up[:, 0]) < np.abs(up[:, 0]).min() + 40]
-    J['hip.' + S] = med.mean(0)
-    J['knee.' + S] = fem[fem[:, 1] < fem[:, 1].min() + 25].mean(0)
+    J['hip.' + S] = femoral_head(fem, 1 if s == 'l' else -1, 1000)   # the femoral head's centre
+    J['knee.' + S] = knee_axis(fem, 1 if s == 'l' else -1, 1000)     # the condyles' axis
     tal = V['Talus.' + s]; J['ankle.' + S] = tal[tal[:, 1] > tal[:, 1].max() - 15].mean(0)
     J['heel.' + S] = V['Calcaneus.' + s][np.argmin(V['Calcaneus.' + s][:, 2])]
     for t in range(1, 6):

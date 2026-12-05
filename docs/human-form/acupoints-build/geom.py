@@ -53,3 +53,38 @@ def closest_on_tris(p, A, B, C):
     setb(r6, np.stack([0 * t, 1 - t, t], 1))
     pts = bary[:, :1] * A + bary[:, 1:2] * B + bary[:, 2:] * C
     return pts, bary
+
+
+# ---------------------------------------------------------------- joint centres on a bone's mesh (u: the mesh's unit, 1 for metres, 1000 for mm)
+def sphere(Q):
+    """least-squares sphere through points: centre, radius"""
+    x = np.linalg.lstsq(np.hstack([2 * Q, np.ones((len(Q), 1))]), (Q * Q).sum(1), rcond=None)[0]
+    return x[:3], float(np.sqrt(x[3] + x[:3] @ x[:3]))
+
+
+def femoral_head(P, sx, u=1):
+    """the femoral head's centre: a sphere around its medial-superior point, refined to the points on it (sx: +1 left, -1 right)"""
+    top = P[np.argmax(P[:, 1] - 0.5 * sx * P[:, 0])]
+    c, r = sphere(P[np.linalg.norm(P - top, axis=1) < 0.03 * u])
+    for _ in range(3): c, r = sphere(P[np.abs(np.linalg.norm(P - c, axis=1) - r) < 0.004 * u])
+    return c
+
+
+def knee_axis(P, sx, u=1):
+    """the femoral condyles' axis midpoint: spheres fitted to the posterior condyles, medial and lateral"""
+    d = P[P[:, 1] < P[:, 1].min() + 0.06 * u]; m = np.median(sx * d[:, 0]); out = []
+    for sel in (sx * d[:, 0] > m, sx * d[:, 0] <= m):
+        Q = d[sel]; out.append(sphere(Q[Q[:, 2] < np.median(Q[:, 2]) + 0.005 * u])[0])
+    return (out[0] + out[1]) / 2
+
+
+def elbow_axis(P, sx, a, u=1):
+    """the humerus's distal joint centre: the midpoint of the capitulum's and the trochlea's centres (a sphere to each half of the
+    last 2.5 cm along a, the arm's direction)"""
+    t = P @ a; Q = P[t > t.max() - 0.025 * u]; m = np.median(sx * Q[:, 0])
+    return (sphere(Q[sx * Q[:, 0] > m])[0] + sphere(Q[sx * Q[:, 0] <= m])[0]) / 2
+
+
+def end_head(P, a, u=1):
+    """a long bone's rounded end toward a (a metacarpal's head): a sphere fitted to its last 12 mm"""
+    t = P @ a; return sphere(P[t > t.max() - 0.012 * u])[0]

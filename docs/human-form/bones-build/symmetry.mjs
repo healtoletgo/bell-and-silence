@@ -31,14 +31,16 @@ const EXPR = `(async () => {
   return out;
 })()`;
 const sleep = (m) => new Promise((r) => setTimeout(r, m));
-const port = 9600 + Math.floor(Math.random() * 300), dir = mkdtempSync(join(tmpdir(), 'sym-'));
+let port = 0; // a free port (a port another Chrome holds would give that Chrome's page)
+for (let i = 0; i < 50 && !port; i++) { const p = 20000 + Math.floor(Math.random() * 9000); try { await fetch(`http://127.0.0.1:${p}/json`); } catch { port = p; } }
+const dir = mkdtempSync(join(tmpdir(), 'sym-'));
 const ch = spawn(chrome, ['--headless=new', '--mute-audio', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--allow-file-access-from-files', page + '#handles=0'], { stdio: 'ignore' });
 let t;
 for (let i = 0; i < 60 && !t; i++) { try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === 'page' && x.url.includes('explorer')); } catch {} if (!t) await sleep(200); }
 await sleep(1500);
 const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r));
 const res = await new Promise((r) => { ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id === 1) r(d.result); }); ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: EXPR, returnByValue: true, awaitPromise: true } })); });
-ws.close(); ch.kill();
+ws.close(); ch.kill('SIGKILL');
 if (!res.result || res.exceptionDetails) { console.log('failed', JSON.stringify(res.exceptionDetails || res).slice(0, 400)); process.exit(2); }
 let bad = 0;
 for (const [n, [mm, at]] of Object.entries(res.result.value)) { const over = mm > LIMIT; bad += over; console.log(`${over ? 'OVER' : 'ok  '} ${mm.toFixed(3)} mm  ${n}${over ? '  at ' + at.join(', ') : ''}`); }
