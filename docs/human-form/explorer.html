@@ -740,9 +740,10 @@ function mannequin(k) {
     const w = k * wr * Math.max(bh, sm(chin - 0.11, chin - 0.06, y)); // (the column fades into the shoulders at one height all round)
     for (let c = 0; c < 3; c++) { const target = T ? (w * T[c] + (1 - w) * P[v * 3 + c]) : P[v * 3 + c] + k * wr * (X[v * 3 + c] - P[v * 3 + c]); const d = target - P[v * 3 + c]; P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
   // last, a smoothing only where head and neck meet, so the band between them has no spikes or ripples
-  const J = []; for (let j = 0; j < n; j++) { const v = MQ.idx[j], du = P[v * 3 + 1] - oy - under(P[v * 3 + 2] - oz); if (du > -0.05 && du < -0.006 && !MQ.fixed[j] && MQ.nb[j].length) J.push(j); }
-  for (let it = 0; it < 10; it++) for (const j of J) { const v = MQ.idx[j], N = MQ.nb[j]; let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += P[u * 3]; sy += P[u * 3 + 1]; sz += P[u * 3 + 2]; }
-    const m = N.length; for (const [c, sv] of [[0, sx], [1, sy], [2, sz]]) { const d = 0.35 * k * (sv / m - P[v * 3 + c]); P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
+  const J = [], JA = []; for (let j = 0; j < n; j++) { const v = MQ.idx[j], du = P[v * 3 + 1] - oy - under(P[v * 3 + 2] - oz), bk = sm(-0.01, 0.05, ncz - P[v * 3 + 2]); // (bk: how far behind the neck)
+    if (du > -0.05 - 0.03 * bk && du < -0.006 + 0.05 * bk && !MQ.fixed[j] && MQ.nb[j].length) { J.push(j); JA.push(0.35 + 0.2 * bk); } }
+  for (let it = 0; it < 18; it++) for (let q = 0; q < J.length; q++) { const j = J[q]; const v = MQ.idx[j], N = MQ.nb[j]; let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += P[u * 3]; sy += P[u * 3 + 1]; sz += P[u * 3 + 2]; }
+    const m = N.length; for (const [c, sv] of [[0, sx], [1, sy], [2, sz]]) { const d = JA[q] * k * (sv / m - P[v * 3 + c]); P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
@@ -3059,7 +3060,7 @@ function drawGL(M, st) {
   gl.uniformMatrix3fv(geo.U.uRot, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
   const lo = BODY.H.pos_lo; gl.uniform3f(geo.U.uLo, lo[0], lo[1], lo[2]); gl.uniform1f(geo.U.uBS, BODYBS); gl.uniform1f(geo.U.uZH, ZHALF);
-  const lod = faceLOD(), nTri = faceAmt > 0 ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only with the face
+  const lod = faceLOD(), faceDone = faceAmt >= 0.999, nTri = faceDone ? BODY.NT : BODY.NBT; // eyes, teeth and tongue are drawn only on the finished face, never mid-change
   const skinOn = state.layers.skin, bonesOn = state.layers.bones && SKEL.state === 'ready', clothesOn = clothesShown(), surfOn = skinOn || clothesOn; // the surface: the skin and the clothes over it
   const drawClothes = () => { // each garment with its own layer value; no face marks on cloth
     gl.uniform4f(geo.U.uFace, 0, 0, 0, 0); gl.bindVertexArray(GL.cvao);
@@ -3078,7 +3079,7 @@ function drawGL(M, st) {
     gl.bindVertexArray(SKEL.vao); gl.drawElements(gl.TRIANGLES, SKEL.NT * 3, gl.UNSIGNED_SHORT, 0);
   }
   // the face's feature strokes: on the skin, hidden by what is in front of them
-  const nS = skinOn && st.face[1] > 0 && faceAmt > 0 && lod[1] > 0.01 ? buildStrokes(lod[1], lod[2]) : 0;
+  const nS = skinOn && st.face[1] > 0 && faceDone && lod[1] > 0.01 ? buildStrokes(lod[1], lod[2]) : 0;
   if (nS) {
     gl.useProgram(GL.stroke.p); gl.uniform2f(GL.stroke.U.uWH, view.W, view.H); gl.bindVertexArray(GL.svao);
     gl.bindBuffer(gl.ARRAY_BUFFER, GL.sbuf);
@@ -3129,7 +3130,7 @@ function drawGL(M, st) {
   gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uR, R); gl.uniform1f(U.uStyle, st.id); gl.uniform1f(U.uLine, 1.15);
   gl.uniform1f(U.uGap, 0.012 / (2 * ZHALF)); { const l = Math.hypot(KEY[0], KEY[1]) || 1; gl.uniform2f(U.uSun, KEY[0] / l, -KEY[1] / l); } gl.uniform1f(U.uRim, backAmt() * 0.61); // the rim faces the sun
   gl.uniform2f(U.uZ, 0.5 + zRange[0] / view.s / (2 * ZHALF), 0.5 + zRange[1] / view.s / (2 * ZHALF));
-  gl.uniform4fv(U.uFS, skinOn && faceAmt > 0 ? st.face : [0, 0, 0, 0]);
+  gl.uniform4fv(U.uFS, skinOn && faceDone ? st.face : [0, 0, 0, 0]);
   const BR = GL.boneR || (GL.boneR = new Float32Array(232)); if (bonesOn) SKEL.list.forEach((b, k) => { BR[k] = b.r * skelSize(b) * view.s * R; }); // the size rule: each bone's radius on screen
   gl.uniform1f(U.uHem, st.id === 0 ? 0 : sstep(140, 320, bodyH * view.s)); gl.uniform1f(U.uInside, 0); // the size rule: hems from about 140 px of figure
   gl.uniform1fv(U.uBR, BR); gl.uniform1f(U.uSelB, !skinOn && selected in SKEL.I ? SKEL.I[selected] : -1);
