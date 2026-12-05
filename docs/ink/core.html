@@ -1151,7 +1151,8 @@ var Ink = (() => {
   // src/ink/gl.ts
   var LIGHTS = 8;
   var GLOW_LEVELS = 1;
-  var FS = 0.5;
+  var FS_BUDGET = 1280 * 800 * 0.25;
+  var fieldScale = (w, h) => Math.min(1, Math.max(0.5, Math.sqrt(FS_BUDGET / Math.max(1, w * h))));
   var FL = 12;
   var VS_FIELD = `#version 300 es
 layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aDrop; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMore;
@@ -1292,7 +1293,7 @@ void main(){
   // apart is still seen by every tap: no streaks, no grain
   if(glow>0.){ float Fg=0., W=0.; vec4 Cg=vec4(0.);
     for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec2 d=vec2(i,j)*2.5; float w=exp(-dot(d,d)/50.);
-      vec4 q=textureLod(uF0, clamp(uv+d*uTexel, uTexel, uSpan-uTexel), ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
+      vec4 q=textureLod(uF0, clamp(uv+d*uTexel*(2./tp), uTexel, uSpan-uTexel), ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
     Fg/=W; float k=glow*pow(smoothstep(0.,.9,Fg),1.8)*(1.-full)*mix(.9,.6,uNight);
     if(k>ga){ ga=k; gc=uLine.y>.5 ? tint(Cg.yzw/max(Cg.x,1e-4)) : uLight; } }
   float under=(1.-cov)*sa*(1.-ga);
@@ -1561,7 +1562,8 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
     };
   }
   function fieldSize(G, w, h) {
-    const need = [Math.max(1, Math.ceil(w * FS)), Math.max(1, Math.ceil(h * FS))];
+    const fs = fieldScale(w, h);
+    const need = [Math.max(1, Math.ceil(w * fs)), Math.max(1, Math.ceil(h * fs))];
     const fw = grown(G.fw, need[0]);
     const fh = grown(G.fh, need[1]);
     if (fw === G.fw && fh === G.fh) return need;
@@ -1806,7 +1808,7 @@ void main(){ float a=vWarm*fall(length(vP-vDrop.xy)/(sqrt(vDrop.z)*${CUT.toFixed
       gl.uniform4fv(U["uL"] ?? null, L);
       gl.uniform2fv(U["uLs"] ?? null, Ls);
       const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
-      gl.uniform4f(U["uShadow"] ?? null, -sh[0] * fw / w, sh[1] * fh / h, sh[2], sh[3]);
+      gl.uniform4f(U["uShadow"] ?? null, -sh[0] * fw / w, sh[1] * fh / h, sh[2], sh[3] * (fw / w / 0.5));
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.SCISSOR_TEST);

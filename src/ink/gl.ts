@@ -69,8 +69,12 @@ export type Item = { field: Field } | { light: Light };
 export const LIGHTS = 8;
 /** How many halvings of the ink buffer a glow softens through (level 1: 2 texels, 4 CSS px, to a texel). */
 const GLOW_LEVELS = 1;
-/** Field texels per CSS px. */
-const FS = 0.5;
+/** Field texels per CSS px: half a texel on a large scene, up to one on a small one (a phone), within one budget of texels,
+    so a thin stroke on a small screen is still wider than a texel and does not break up and shimmer as it moves. The
+    shadow's and the glow's reach are said in CSS px (at half a texel), so they look the same at any scale. */
+const FS_BUDGET = 1280 * 800 * 0.25;
+const fieldScale = (w: number, h: number): number =>
+  Math.min(1, Math.max(0.5, Math.sqrt(FS_BUDGET / Math.max(1, w * h))));
 const FL = 12; // floats a drop
 
 const VS_FIELD = `#version 300 es
@@ -223,7 +227,7 @@ void main(){
   // apart is still seen by every tap: no streaks, no grain
   if(glow>0.){ float Fg=0., W=0.; vec4 Cg=vec4(0.);
     for(int i=-4;i<=4;i++) for(int j=-4;j<=4;j++){ vec2 d=vec2(i,j)*2.5; float w=exp(-dot(d,d)/50.);
-      vec4 q=textureLod(uF0, clamp(uv+d*uTexel, uTexel, uSpan-uTexel), ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
+      vec4 q=textureLod(uF0, clamp(uv+d*uTexel*(2./tp), uTexel, uSpan-uTexel), ${GLOW_LEVELS}.); Fg+=min(1.,q.x)*w; Cg+=q*w; W+=w; }
     Fg/=W; float k=glow*pow(smoothstep(0.,.9,Fg),1.8)*(1.-full)*mix(.9,.6,uNight);
     if(k>ga){ ga=k; gc=uLine.y>.5 ? tint(Cg.yzw/max(Cg.x,1e-4)) : uLight; } }
   float under=(1.-cov)*sa*(1.-ga);
@@ -562,7 +566,8 @@ function setUp(gl: WebGL2RenderingContext): Gl {
 
 /** The ink buffer grown to hold a scene of w × h CSS px; gives the scene's part of it, in texels. */
 function fieldSize(G: Gl, w: number, h: number): [number, number] {
-  const need: [number, number] = [Math.max(1, Math.ceil(w * FS)), Math.max(1, Math.ceil(h * FS))];
+  const fs = fieldScale(w, h);
+  const need: [number, number] = [Math.max(1, Math.ceil(w * fs)), Math.max(1, Math.ceil(h * fs))];
   const fw = grown(G.fw, need[0]);
   const fh = grown(G.fh, need[1]);
   if (fw === G.fw && fh === G.fh) return need;
@@ -831,7 +836,7 @@ function drawGl(
     gl.uniform2fv(U['uLs'] ?? null, Ls);
     const sh = shadowOf(reach, f, box, f.depth - farthest + GROUND_GAP);
     // the shadow at a point is the ink a shift back toward the light: sample there (the texture's v runs up the page)
-    gl.uniform4f(U['uShadow'] ?? null, (-sh[0] * fw) / w, (sh[1] * fh) / h, sh[2], sh[3]);
+    gl.uniform4f(U['uShadow'] ?? null, (-sh[0] * fw) / w, (sh[1] * fh) / h, sh[2], sh[3] * (fw / w / 0.5));
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.SCISSOR_TEST);
