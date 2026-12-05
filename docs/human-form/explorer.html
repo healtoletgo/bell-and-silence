@@ -730,7 +730,7 @@ function mannequin(k) {
     let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += X[u * 3]; sy += X[u * 3 + 1]; sz += X[u * 3 + 2]; } const m = N.length;
     X[v * 3] += a * (sx / m - X[v * 3]); X[v * 3 + 1] += a * (sy / m - X[v * 3 + 1]); X[v * 3 + 2] += a * (sz / m - X[v * 3 + 2]); }
   for (let j = 0; j < n; j++) { const v = MQ.idx[j], x = X[v * 3] - ox, y = X[v * 3 + 1] - oy, z = X[v * 3 + 2] - oz, wr = MQ.pocket[j] ? 1 : MQ.w[j];
-    const du = y - under(z), bh = sm(-0.03, -0.004, du); let TH = null, TN = null; // (bh: how much of the head, against the neck, in the band between)
+    const du = y - under(z), bh = MQ.pocket[j] ? 1 : sm(-0.03, -0.004, du); let TH = null, TN = null; // (bh: how much of the head, against the neck, in the band between)
     if (bh > 0) { const ux = x, uy = y - cy, uz = z - cz, L = Math.hypot(ux, uy, uz);
       if (L > 1e-5) { let lo = 0, hi = 0.35; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (F(ux / L * m, cy + uy / L * m, cz + uz / L * m) < 1) lo = m; else hi = m; }
         TH = [ox + ux / L * lo, oy + cy + uy / L * lo, oz + cz + uz / L * lo]; } }
@@ -739,6 +739,10 @@ function mannequin(k) {
     const T = TH && TN ? TH.map((q, c) => bh * q + (1 - bh) * TN[c]) : TH || TN;
     const w = k * wr * Math.max(bh, sm(chin - 0.11, chin - 0.06, y)); // (the column fades into the shoulders at one height all round)
     for (let c = 0; c < 3; c++) { const target = T ? (w * T[c] + (1 - w) * P[v * 3 + c]) : P[v * 3 + c] + k * wr * (X[v * 3 + c] - P[v * 3 + c]); const d = target - P[v * 3 + c]; P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
+  // last, a smoothing only where head and neck meet, so the band between them has no spikes or ripples
+  const J = []; for (let j = 0; j < n; j++) { const v = MQ.idx[j], du = P[v * 3 + 1] - oy - under(P[v * 3 + 2] - oz); if (du > -0.05 && du < -0.006 && !MQ.fixed[j] && MQ.nb[j].length) J.push(j); }
+  for (let it = 0; it < 10; it++) for (const j of J) { const v = MQ.idx[j], N = MQ.nb[j]; let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += P[u * 3]; sy += P[u * 3 + 1]; sz += P[u * 3 + 2]; }
+    const m = N.length; for (const [c, sv] of [[0, sx], [1, sy], [2, sz]]) { const d = 0.35 * k * (sv / m - P[v * 3 + c]); P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
