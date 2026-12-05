@@ -41,6 +41,7 @@ import {
 } from './body.ts';
 import { type Air, airAt, flower, grass, land, plume, ridge } from './nature.ts';
 import { release } from './release.ts';
+import { heightOf, NIGHT_BELOW, paintSky } from './sky.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -139,8 +140,9 @@ const BANDS = [
   { depth: -3.2, base: 0.68, rise: 0.05, colour: '#7d8f72' },
   { depth: -1.7, base: 0.765, rise: 0.032, colour: '#5c7250' },
 ];
+const bandThings: Thing[] = [];
 BANDS.forEach((b, i) => {
-  s.add({
+  bandThings[i] = s.add({
     depth: b.depth,
     material: { colour: hex(b.colour), lit: 0.6 },
     drops: (f) => {
@@ -150,7 +152,7 @@ BANDS.forEach((b, i) => {
   });
 });
 // the bank the person sits on: low, nearly flat
-s.add({
+const bankThing = s.add({
   depth: -0.25,
   material: { colour: hex('#3b4e33'), lit: 0.7 },
   drops: (f) => {
@@ -163,12 +165,12 @@ s.add({
 // ------------------------------------------------------------------ the sun: a drop of gold ink that gives light
 const sunAt = (f: Pick<Frame, 'w' | 'h'>): Point => [settings.sun[0] * f.w, settings.sun[1] * f.h];
 const sunLightSpec: { at: { box: readonly [number, number] } } & Record<string, unknown> = { at: { box: [0.3, 0.47] } };
-s.add({
-  depth: -4.2,
+const sunThing = s.add({
+  depth: -6,
   material: { colour: hex('#e39a40'), glow: 1 },
   drops: (f) => {
     sunLightSpec.at = { box: settings.sun };
-    if (settings.sunBehindYou) return [];
+    if (settings.sunBehindYou || heightOf(settings.sun[1]) < -0.08) return [];
     const [x, y] = sunAt(f);
     const r = Math.min(f.w, f.h) * 0.045;
     return loosen([drop(x, y, r * r)], f, 'sun', 30, r * 0.22, 60);
@@ -180,7 +182,8 @@ s.add(
     depth: -4.1,
     light: (f: Frame) => {
       if (settings.sunBehindYou) return { radius: 0, strength: 0 };
-      return { radius: Math.hypot(f.w, f.h) * 0.62, strength: 0.85 * (1 - 0.4 * amount('sun')) };
+      const up = Math.min(1, Math.max(0, (heightOf(settings.sun[1]) + 0.1) / 0.25));
+      return { radius: Math.hypot(f.w, f.h) * 0.62, strength: 0.85 * up * (1 - 0.4 * amount('sun')) };
     },
   }),
 );
@@ -546,7 +549,39 @@ s.add({
     return { radius: b.radius, strength: b.strength * 0.9 };
   },
 });
+/** the sun's height decides the sky (painted on the canvas behind the ink), the hills' and the sun's colours, and whether
+    the ink is drawn for Night */
+const relight = (sky: HTMLCanvasElement): void => {
+  const k = paintSky(sky, settings.sun, Math.min(2, devicePixelRatio || 1));
+  settings.night = heightOf(settings.sun[1]) < NIGHT_BELOW;
+  const set = (th: Thing, m: Material): void => {
+    (th.spec as { material?: Material }).material = m;
+  };
+  bandThings.forEach((th, i) => {
+    const c = k.hills[i] ?? k.hills[2];
+    set(th, { colour: [c[0], c[1], c[2]], lit: 0.6 });
+  });
+  // far ink fades into the haze at the horizon (the palette's ground is the horizon it fades toward)
+  const hz = k.horizon;
+  const white = 0.3 * (1 - 0.8 * k.stars); // haze is paler by day; at night the hills keep their dark
+  const haze: [number, number, number] = [
+    hz[0] + (255 - hz[0]) * white,
+    hz[1] + (255 - hz[1]) * white,
+    hz[2] + (255 - hz[2]) * white,
+  ];
+  const base = palettes[settings.palette];
+  s.set({
+    palette: { ...base, day: { ...base.day, ground: haze }, night: { ...base.night, ground: haze } },
+    night: settings.night,
+  });
+  const near = k.hills[2];
+  set(bankThing, { colour: [near[0] * 0.72, near[1] * 0.72, near[2] * 0.72], lit: 0.7 });
+  set(sunThing, { colour: [k.sun[0], k.sun[1], k.sun[2]], glow: settings.night ? 1 : 0 });
+  s.draw();
+};
+
 export const page = {
+  relight,
   scene: s,
   settings,
   setPlaying,

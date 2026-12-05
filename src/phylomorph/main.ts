@@ -1,6 +1,7 @@
 // The page's controls for the scene: each sets one setting and asks for a frame.
-import { coloursOf } from '../ink/index.ts';
+import { coloursOf, palettes } from '../ink/index.ts';
 import { page } from './scene.ts';
+import { SUN_AT } from './sky.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -39,27 +40,31 @@ play.addEventListener('click', () => {
   draw();
 });
 
+// the sun's height decides the sky, the hills' colours and whether the ink is drawn for Day or for Night; Day, Dusk and
+// Night are three heights of the sun
+const skyCanvas = $<HTMLCanvasElement>('sky');
 const ground = (): void => {
-  const c = coloursOf(page.palette(settings.palette), settings.night).ground;
+  page.relight(skyCanvas);
+  const c = coloursOf(palettes[settings.palette], settings.night).ground;
   document.documentElement.style.setProperty('--ground', `rgb(${c.join(',')})`);
   document.documentElement.dataset['day'] = String(!settings.night);
-  $('day').setAttribute('aria-pressed', String(!settings.night));
-  $('night').setAttribute('aria-pressed', String(settings.night));
-  s.set({ night: settings.night });
+  const at = nearestTime(settings.sun[1]);
+  for (const k of TIMES) $(k).setAttribute('aria-pressed', String(k === at));
 };
-$('day').addEventListener('click', () => {
-  settings.night = false;
-  ground();
-});
-$('night').addEventListener('click', () => {
-  settings.night = true;
-  ground();
-});
+const TIMES = ['day', 'dusk', 'night'] as const;
+const nearestTime = (v: number): (typeof TIMES)[number] | null =>
+  TIMES.find((k) => Math.abs(SUN_AT[k] - v) < 0.04) ?? null;
+for (const k of TIMES)
+  $(k).addEventListener('click', () => {
+    settings.sun = [settings.sun[0], SUN_AT[k]];
+    ground();
+  });
 const palette = $<HTMLSelectElement>('palette');
 palette.addEventListener('change', () => {
   settings.palette = palette.value as typeof settings.palette;
   ground();
 });
+new ResizeObserver(() => ground()).observe(skyCanvas);
 const sunwhere = $<HTMLSelectElement>('sunwhere');
 sunwhere.addEventListener('change', () => {
   settings.sunBehindYou = sunwhere.value === 'you';
@@ -121,7 +126,7 @@ canvas.addEventListener('pointermove', (e) => {
   canvas.style.cursor = dragging ? 'grabbing' : near && !settings.sunBehindYou ? 'grab' : '';
   if (!dragging) return;
   settings.sun = [Math.min(0.97, Math.max(0.03, u)), Math.min(0.8, Math.max(0.05, v))];
-  draw();
+  ground();
 });
 const stop = (): void => {
   dragging = false;
@@ -131,7 +136,8 @@ canvas.addEventListener('pointercancel', stop);
 
 // the address can set the scene: ?day&palette=ember&drops=0.6&scope=person&skin=translucent&bones=ink&sun=0.7,0.3&t=9000
 const q = new URLSearchParams(location.search);
-if (q.has('day')) settings.night = false;
+// ?day, ?dusk, ?night: the sun at that time's height (?sun=u,v puts it anywhere)
+for (const k of TIMES) if (q.has(k)) settings.sun = [settings.sun[0], SUN_AT[k]];
 const pick = <K extends 'palette' | 'scope' | 'skin' | 'clothes' | 'bones'>(k: K): void => {
   const v = q.get(k);
   if (v) {

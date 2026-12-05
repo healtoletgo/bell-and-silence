@@ -259,6 +259,7 @@
     <div class="wrap">
       <div class="view">
         <div class="stage" id="frame">
+          <canvas id="sky" aria-hidden="true"></canvas>
           <canvas
             id="stage"
             aria-label="A person sits on a bank at sunset between a flowering stem and grasses, with hills going back into the haze. Each out-breath, the hands lay part of an ensō."
@@ -274,9 +275,10 @@
           <legend>Time</legend>
           <div class="buttons">
             <button class="btn" id="play" type="button">Pause</button>
-            <fieldset class="seg" aria-label="Day or night">
+            <fieldset class="seg" aria-label="Time of day">
               <button type="button" id="day" aria-pressed="false">Day</button
-              ><button type="button" id="night" aria-pressed="true">Night</button>
+              ><button type="button" id="dusk" aria-pressed="true">Dusk</button
+              ><button type="button" id="night" aria-pressed="false">Night</button>
             </fieldset>
           </div>
           <div class="row">
