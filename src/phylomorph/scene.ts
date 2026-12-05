@@ -660,6 +660,8 @@ const relight = (sky: HTMLCanvasElement): void => {
 
 export const page = {
   relight,
+  /** the scene's clock, ms: it stands still while paused */
+  now: clock,
   scene: s,
   settings,
   setPlaying,

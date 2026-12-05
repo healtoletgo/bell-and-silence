@@ -129,6 +129,27 @@
     .view {
       background: var(--ground);
     }
+    /* the chapters: the evening's steps, as a video's chapters, the current one underlined in gold */
+    .chapters {
+      display: flex;
+      gap: 4px 18px;
+      flex-wrap: wrap;
+      padding: 10px 2px 0;
+      font-size: 14px;
+    }
+    .chapters a {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      padding: 2px 0;
+    }
+    .chapters a:hover {
+      color: var(--text);
+    }
+    .chapters a[aria-current] {
+      color: var(--text);
+      border-bottom-color: var(--gold);
+    }
     .controls {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -281,6 +302,7 @@
           ></canvas>
           <div class="hint">Drag the sun</div>
         </div>
+        <nav class="chapters" id="chapters" aria-label="Chapters"></nav>
         <fieldset class="poses" id="poses" aria-label="Pose">
           <button type="button" disabled>Loading the body…</button>
         </fieldset>

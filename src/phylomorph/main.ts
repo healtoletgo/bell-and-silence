@@ -1,5 +1,5 @@
 // The page's controls for the scene: each sets one setting and asks for a frame.
-import { KINDS, page } from './scene.ts';
+import { KINDS, page, type Settings } from './scene.ts';
 import { SUN_AT } from './sky.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -138,36 +138,157 @@ const stop = (): void => {
 canvas.addEventListener('pointerup', stop);
 canvas.addEventListener('pointercancel', stop);
 
-// the address can set the scene: ?day&palette=ember&drops=0.6&scope=person&skin=translucent&bones=ink&sun=0.7,0.3&t=9000
-const q = new URLSearchParams(location.search);
-// ?day, ?dusk, ?night: the sun at that time's height (?sun=u,v puts it anywhere)
-for (const k of TIMES) if (q.has(k)) settings.sun = [settings.sun[0], SUN_AT[k]];
-const pick = <K extends 'palette' | 'scope' | 'onto' | 'skin' | 'clothes' | 'bones'>(k: K): void => {
-  const v = q.get(k);
-  if (v) {
-    (settings as Record<K, string>)[k] = v;
-    const el = document.getElementById(k) as HTMLSelectElement | null;
-    if (el) el.value = v;
-  }
+// ------------------------------------------------------------------ the address: one reader for the page's address and
+// for each chapter. ?day&palette=ember&drops=0.6&scope=person&onto=plants&skin=translucent&sun=0.7,0.3&pose=reach
+type Wish = Partial<
+  Pick<
+    Settings,
+    'sun' | 'drops' | 'wind' | 'palette' | 'scope' | 'onto' | 'skin' | 'clothes' | 'bones' | 'sunBehindYou'
+  >
+> & {
+  pose?: string;
 };
-for (const k of ['palette', 'scope', 'onto', 'skin', 'clothes', 'bones'] as const) pick(k);
-if (q.has('drops')) settings.drops = Number(q.get('drops'));
-if (q.has('wind')) settings.wind = Number(q.get('wind'));
-if (q.has('behind')) {
-  settings.sunBehindYou = true;
-  sunwhere.value = 'you';
-}
-const sunQ = q.get('sun')?.split(',').map(Number);
-if (sunQ && sunQ.length === 2) settings.sun = [sunQ[0] ?? 0.3, sunQ[1] ?? 0.47];
+const WORDS = ['palette', 'scope', 'onto', 'skin', 'clothes', 'bones'] as const;
+const read = (address: URLSearchParams): Wish => {
+  const w: Wish = {};
+  // ?day, ?dusk, ?night: the sun at that time's height (?sun=u,v puts it anywhere)
+  for (const k of TIMES) if (address.has(k)) w.sun = [settings.sun[0], SUN_AT[k]];
+  const sunQ = address.get('sun')?.split(',').map(Number);
+  if (sunQ && sunQ.length === 2) w.sun = [sunQ[0] ?? 0.7, sunQ[1] ?? 0.47];
+  for (const k of WORDS) {
+    const v = address.get(k);
+    if (v) (w as Record<string, string>)[k] = v;
+  }
+  if (address.has('drops')) w.drops = Number(address.get('drops'));
+  if (address.has('wind')) w.wind = Number(address.get('wind'));
+  if (address.has('behind')) w.sunBehindYou = true;
+  const pose = address.get('pose');
+  if (pose) w.pose = pose;
+  return w;
+};
+/** every control shows its setting */
+const showAll = (): void => {
+  for (const k of WORDS) $<HTMLSelectElement>(k).value = settings[k];
+  $<HTMLInputElement>('drops').value = String(Math.round(settings.drops * 100));
+  $<HTMLInputElement>('wind').value = String(Math.round(settings.wind * 100));
+  sunwhere.value = settings.sunBehindYou ? 'you' : 'sky';
+  page.restyle();
+  ground();
+  showPose();
+};
+/** the scene toward a wish: what can ease (the sun's place, the amount divided, the wind) eases by k from where it was;
+    the rest is set at once, and a pose is walked to by its route */
+const toward = (w: Wish, was: Settings, k: number): void => {
+  const e = k * k * (3 - 2 * k);
+  const mix = (a: number, b: number): number => a + (b - a) * e;
+  if (w.sun) settings.sun = [mix(was.sun[0], w.sun[0]), mix(was.sun[1], w.sun[1])];
+  if (w.drops !== undefined) settings.drops = mix(was.drops, w.drops);
+  if (w.wind !== undefined) settings.wind = mix(was.wind, w.wind);
+  for (const key of WORDS) if (w[key]) Object.assign(settings, { [key]: w[key] });
+  if (w.sunBehindYou !== undefined) settings.sunBehindYou = w.sunBehindYou;
+};
+
+// ------------------------------------------------------------------ chapters: the evening plays by itself, as a video's
+// chapters do. Each is an address and how long it lasts; pressing one goes there and the evening carries on from it.
+// Pause pauses it (it runs on the scene's clock); touching any other control leaves it, keeping the scene as it is.
+const CHAPTERS: readonly { name: string; at: string; s: number }[] = [
+  { name: 'Dusk', at: 'dusk&pose=lotus&drops=0&scope=all&onto=air', s: 16 },
+  { name: 'Night', at: 'night', s: 10 },
+  { name: 'Onto plants', at: 'night&scope=person&onto=plants&drops=1', s: 10 },
+  { name: 'The person returns', at: 'night&scope=person&onto=plants&drops=0', s: 8 },
+  { name: 'Day', at: 'day&scope=all&onto=air', s: 9 },
+  { name: 'Reaching up', at: 'day&pose=reach', s: 10 },
+];
+const EASE = 3500;
+let tour: { i: number; t0: number; from: Settings } | null = null;
+const chapters = $('chapters');
+const showChapter = (): void => {
+  chapters.querySelectorAll('a').forEach((a, i) => {
+    if (tour?.i === i) a.setAttribute('aria-current', 'step');
+    else a.removeAttribute('aria-current');
+  });
+};
+const enter = (i: number, at: number, eased = true): void => {
+  const c = CHAPTERS[i];
+  if (!c) return;
+  const w = read(new URLSearchParams(c.at));
+  tour = { i, t0: at, from: { ...settings, sun: [...settings.sun] as Settings['sun'] } };
+  if (!eased) {
+    toward(w, tour.from, 1);
+    tour.from = { ...settings, sun: [...settings.sun] as Settings['sun'] };
+  }
+  if (w.pose && w.pose !== settings.pose) page.setPose(w.pose);
+  showChapter();
+};
+const leave = (): void => {
+  if (!tour) return;
+  tour = null;
+  showChapter();
+};
+CHAPTERS.forEach((c, i) => {
+  const a = document.createElement('a');
+  a.href = `?chapter=${i + 1}`;
+  a.textContent = c.name;
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!settings.playing) {
+      page.setPlaying(true);
+      showPlay();
+    }
+    enter(i, page.now());
+  });
+  chapters.append(a);
+});
+const step = (): void => {
+  if (tour) {
+    const c = CHAPTERS[tour.i];
+    const t = page.now() - tour.t0;
+    if (c && t >= c.s * 1000) enter((tour.i + 1) % CHAPTERS.length, page.now());
+    else if (c) {
+      toward(read(new URLSearchParams(c.at)), tour.from, Math.min(1, t / EASE));
+      showAll();
+    }
+  }
+  requestAnimationFrame(step);
+};
+// a touch on any control but Play, a pose or the sun leaves the evening where it is
+for (const el of [document.querySelector('.controls'), $('poses')])
+  el?.addEventListener(
+    'pointerdown',
+    (e) => {
+      if ((e.target as HTMLElement).closest('#play')) return;
+      leave();
+    },
+    true,
+  );
+document.querySelector('.controls')?.addEventListener('keydown', leave, true);
+canvas.addEventListener('pointerdown', () => {
+  if (dragging) leave();
+});
+
+// the page's own address: a still (?t=), a chapter (?chapter=3), or any settings; with none, the evening plays from Dusk
+const q = new URLSearchParams(location.search);
+const asked = read(q);
+toward(asked, settings, 1);
 if (q.has('t')) page.hold(Number(q.get('t')));
 // ?pose=standing holds a pose; ?route=lotus>standing&frame=20 holds a frame of the way between two
-const held = q.get('pose');
-if (held) page.showPose({ kind: 'pose', key: held });
+if (asked.pose) page.showPose({ kind: 'pose', key: asked.pose });
 const [from, to] = (q.get('route') ?? '').split('>');
 if (from && to) page.showPose({ kind: 'route', from, to }, Number(q.get('frame') ?? 0));
+const chapterQ = Number(q.get('chapter') ?? 0);
+const plain = [...q.keys()].every((k) => k === 'chapter');
+if (chapterQ || plain) {
+  const i = Math.max(0, Math.min(CHAPTERS.length - 1, (chapterQ || 1) - 1));
+  page.whenBody(() => {
+    enter(i, page.now(), false);
+    const w = read(new URLSearchParams(CHAPTERS[i]?.at ?? ''));
+    if (w.pose) page.showPose({ kind: 'pose', key: w.pose });
+  });
+}
 page.restyle();
 showPlay();
 ground();
+requestAnimationFrame(step);
 
 // the poses, as buttons under the view, once the body is here (after the address, so the pose it holds is the one pressed)
 const poses = $('poses');
