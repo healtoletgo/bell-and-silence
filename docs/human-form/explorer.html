@@ -160,7 +160,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
     <summary>Range of motion: the sources and the five settings</summary>
     <p>Typical adult ranges, in degrees, from the American Academy of Orthopaedic Surgeons' goniometry norms (<i>Joint Motion: Method of Measuring and Recording</i>, AAOS 1965, and Greene &amp; Heckman, <i>The Clinical Measurement of Joint Motion</i>, AAOS 1994), as tabulated in Norkin &amp; White, <i>Measurement of Joint Motion: A Guide to Goniometry</i>. Where sources differ, the AAOS figure is used. The spine's regional totals are split across its joints by me, not by a source. The straight-leg limit on hip flexion (80°) is the usual normal value for a straight-leg raise; hypermobility values follow the thresholds of the Beighton score (elbows and knees past 10° of hyperextension, the little finger bending back past 90°).</p>
     <div class="tablewrap"><table id="romTable"></table></div>
-    <p class="small muted">The settings scale each joint and each direction differently. Limited: much less in the spine, hips and shoulders, a little less in the knees and elbows. Limber: more in the hips, spine and shoulders. Very flexible: splits (hip extension 60°, abduction 90°, a straight-leg raise to 165°), deep back bends. Hypermobile: elbows, knees, fingers and thumbs bend past straight; the spine and hips go further. These are illustrative profiles, not measurements of any group.</p>
+    <p class="small muted">The settings scale each joint and each direction differently. Limited: much less in the spine, hips and shoulders, a little less in the knees and elbows. Limber: more in the hips, spine and shoulders. Very flexible: splits (hip extension 60°, abduction 90°, a straight-leg raise to about 137°), deep back bends. Hypermobile: elbows, knees, fingers and thumbs bend past straight; the spine and hips go further. These are illustrative profiles, not measurements of any group.</p>
   </details>
 
   <details>
@@ -1222,7 +1222,7 @@ function clothPose() {
 // [flexion, extension, abduction, adduction, external rotation, internal rotation] in degrees (typical adult, AAOS norms; spine and neck split per joint)
 const ROM = {
   lumbar: [20, 8, 8, 8, 2, 2], thoracic: [10, 3, 6, 6, 18, 18], neck: [10, 10, 12, 12, 10, 10], head: [15, 15, 9, 9, 30, 30],
-  clavicle: [30, 5, 15, 15, 5, 5], shoulder: [180, 60, 180, 45, 90, 70], elbow: [150, 0, 0, 0, 40, 40], forearm: [0, 0, 0, 0, 40, 40],
+  clavicle: [30, 5, 15, 15, 5, 5], shoulder: [180, 70, 180, 45, 90, 70], elbow: [150, 0, 0, 0, 40, 40], forearm: [0, 0, 0, 0, 40, 40],
   wrist: [80, 70, 20, 30, 2, 2], cmc: [10, 2, 2, 2, 2, 2], mcp: [90, 45, 20, 20, 5, 5], pip: [100, 0, 0, 0, 0, 0], dip: [90, 10, 0, 0, 0, 0],
   thumbcmc: [50, 20, 70, 5, 20, 20], thumbmcp: [50, 10, 5, 5, 5, 5], thumbip: [80, 20, 0, 0, 0, 0],
   hip: [120, 30, 45, 30, 45, 45], knee: [135, 0, 0, 0, 8, 8], ankle: [30, 50, 10, 10, 15, 35],
@@ -1246,8 +1246,8 @@ const FLEX = {
   typical: { label: 'Typical', note: 'Typical: usual adult ranges, from clinical norms.', slr: 80, erBent: 45, g: {} },
   limber: { label: 'Limber', note: 'Limber: athletic or limber; a little past typical, mostly hips, spine and shoulders.', slr: 100, erBent: 80,
     g: { spine: [1.15, 1.3, 1.2, 1.2, 1.2, 1.2], neck: [1.1, 1.1, 1.1, 1.1, 1.1, 1.1], shoulder: [1, 1.2, 1, 1.1, 1.1, 1.15], wrist: [1.1, 1.1, 1.05, 1.05, 1, 1], fingers: [1.05, 1.1, 1.05, 1.05, 1, 1], hip: [1.08, 1.3, 1.35, 1.2, 1.2, 1.2], knee: [1.04, 1, 1, 1, 1, 1], ankle: [1.13, 1.15, 1.1, 1.1, 1.1, 1.1], toes: [1.1, 1.1, 1, 1, 1, 1] } },
-  veryflexible: { label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 165, erBent: 130,
-    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.35, 2.0, 2.0, 1.4, 1.4, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.33, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
+  veryflexible: { label: 'Very flexible', note: 'Very flexible: like a trained dancer or acrobat; splits and deep back bends.', slr: 137, erBent: 130,
+    g: { spine: [1.4, 2.4, 1.5, 1.5, 1.4, 1.4], neck: [1.2, 1.3, 1.2, 1.2, 1.15, 1.15], shoulder: [1, 1.6, 1, 1.3, 1.25, 1.3], wrist: [1.2, 1.25, 1.1, 1.1, 1, 1], fingers: [1.1, 1.3, 1.1, 1.1, 1, 1], thumb: [1.1, 1.3, 1.1, 1.1, 1.1, 1.1], hip: [1.17, 2.0, 2.0, 1.4, 1.4, 1.4], knee: [1.17, 1, 1, 1, 1, 1], ankle: [1.33, 1.5, 1.2, 1.2, 1.2, 1.2], toes: [1.3, 1.3, 1, 1, 1, 1] } },
   hypermobile: { label: 'Hypermobile', note: 'Hypermobile: joints that go past typical ranges, mostly elbows, knees, fingers, thumbs and the spine.', slr: 120, erBent: 130,
     hyper: { elbow: 15, knee: 12, mcp: 90, pip: 10, dip: 25, thumbmcp: 35, thumbip: 50 },
     g: { spine: [1.3, 1.8, 1.3, 1.3, 1.3, 1.3], neck: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2], shoulder: [1, 1.4, 1, 1.3, 1.3, 1.3], forearm: [1, 1, 1, 1, 1.15, 1.15], wrist: [1.25, 1.25, 1.1, 1.1, 1, 1], fingers: [1.05, 1, 1.2, 1.2, 1, 1], thumb: [1.1, 1, 1.3, 1.3, 1.2, 1.2], hip: [1.2, 1.5, 1.5, 1.3, 1.5, 1.4], knee: [1.12, 1, 1, 1, 1, 1], ankle: [1.3, 1.3, 1.2, 1.2, 1.3, 1.3] } },
@@ -1534,7 +1534,7 @@ function applyToes(key, sides = ['L', 'R']) {
 /** the one wide stance Warrior-like and Triangle-like share (the right foot in front, turned out; the left behind), so the move between them keeps both feet */
 const STANCE = { R: [-0.52, 0.08, 0.03], L: [0.62, 0.08, -0.05], feet: { L: -12, R: -85 } };
 const POSES = {
-  standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 4, 0], 'upperarm01.R': [0, 4, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } },
+  standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 14, 0], 'upperarm01.R': [0, 14, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } }, // the arms a little away from the sides, as the instructor stands
   seated: { label: 'Seated', seat: true, root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands on the knees: the seat every floor route passes through (it faces the side)
     j: { spine05: [6, 0, 0], spine04: [5, 0, 0], spine03: [4, 0, 0], spine02: [3, 0, 0], neck01: [6, 0, 0], neck02: [4, 0, 0], head: [6, 0, 0] },
     ik: { 'leg.L': { t: [0.6, 0.07, -0.1], pole: [0, 1, -0.2] }, 'leg.R': { t: [0.6, 0.07, 0.1], pole: [0, 1, 0.2] },
@@ -1575,11 +1575,11 @@ const POSES = {
     ik: { 'leg.L': { t: [0.1, 0.08, -0.62], pole: [0, -0.4, 1] }, 'leg.R': { t: [-0.1, 0.08, -0.62], pole: [0, -0.4, 1] },
       'arm.L': { dir: [0.12, -0.62, 0.78], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -0.62, 0.78], floor: true, pole: [-0.3, 0, -1] } },
     feet: { L: 0, R: 0 }, hands: true, drop: { by: [0, -0.03, 0], turn: -6 } },
-  reach: { label: 'Reaching up', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-6, 0, 0], neck02: [-8, 0, 0], neck03: [-8, 0, 0], head: [-14, 0, 0] }, // the gaze up toward the hands
+  reach: { label: 'Reaching up', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], spine05: [-3, 0, 0], spine04: [-3, 0, 0], spine02: [-3, 0, 0], spine01: [-4, 0, 0], neck01: [-9, 0, 0], neck02: [-10, 0, 0], neck03: [-10, 0, 0], head: [-15, 0, 0] }, // the gaze up toward the hands
     ik: { 'arm.L': { dir: [0.07, 1, 0.06], pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.07, 1, 0.06], pole: [-0.3, 0, -1] } }, feet: { L: 4, R: -4 } },
   supine: { label: 'Supine', root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
-      'upperleg01.L': [0, 6, 10], 'upperleg01.R': [0, 6, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-32, 18, 0], 'foot.R': [-32, 18, 0], head: [8, 0, 0] } }, // (the head rests with the chin a little in, as the instructor lies)
+      'upperleg01.L': [0, -1, 10], 'upperleg01.R': [0, -1, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-48, 18, 0], 'foot.R': [-48, 18, 0], head: [12, 0, 0] } }, // (the head rests with the chin a little in, as the instructor lies)
   lotus: { label: 'Full lotus', build: buildLotus, rows: { fingers: 'thumb' } }, // with the hands in a mudra (Thumb to finger)
   half_lotus: { build: buildHalfOnTheWay }, // the step on the way into the full lotus and out of it (no label: not a preset): one leg long, the other foot on its thigh
 };
