@@ -56,7 +56,7 @@ function jobsOf() {
   }
   for (const p of PRESETS) for (const [a, b] of [['veryflexible', 'limited'], ['limited', 'veryflexible'], ['hypermobile', 'typical'], ['typical', 'limber']]) J.push({ kind: 'flex', pose: p, from: a, to: b });
   for (const p of ['standing', 'seated', 'supine', 'dog']) J.push({ kind: 'pose', pose: p, flex: 'typical' }); // held, breathing (the living figure)
-  J.push({ kind: 'live' }); // the pose the same with Breath and sway on and off
+  J.unshift({ kind: 'live' }); // the pose the same with Breath and sway on and off (first: it is the longest run, so no tab waits on it at the end)
   return J;
 }
 
@@ -89,7 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const jobs = jobsOf(), N = Math.min(+(process.env.TABS || 4), jobs.length);
   const B = await open(N);
   const rows = []; let next = 0;
-  await Promise.all(B.tabs.map(async (t) => { while (next < jobs.length) { const batch = jobs.slice(next, next + 6); next += 6; rows.push(...(await t.ev(`AUDIT(${JSON.stringify(batch)})`))); } }));
+  await Promise.all(B.tabs.map(async (t) => { while (next < jobs.length) { const batch = jobs.slice(next, next + 1); next += 1; rows.push(...(await t.ev(`AUDIT(${JSON.stringify(batch)})`))); } /* (one at a time: the tabs finish together) */ }));
   B.close();
   const LR = rows.filter((r) => r.kind === 'pose' || r.kind === 'live'); for (const r of LR) rows.splice(rows.indexOf(r), 1); // the living figure's rows: their own bands, not the baseline
   for (const r of rows) r.score = +score(r).toFixed(2);

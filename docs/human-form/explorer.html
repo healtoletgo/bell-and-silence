@@ -1744,7 +1744,7 @@ function handOnKnee(S) {
   const e1 = decompose(l1, pose.q[l1]), e2 = decompose(l2, pose.q[l2]);
   for (let t1 = -40; t1 <= 40; t1 += 10) for (let t2 = -40; t2 <= 40; t2 += 10) for (let wf = -40; wf <= 50; wf += 15) for (let wa = -20; wa <= 20; wa += 10) {
     pose.q[l1] = compose(l1, e1.f, e1.a, t1 * DEG); pose.q[l2] = compose(l2, e2.f, e2.a, t2 * DEG); limitJoint(l1, false); limitJoint(l2, false);
-    setJ('wrist.' + S, wf, wa, 0); limitJoint(wr, false); fk();
+    setJ('wrist.' + S, wf, wa, 0); limitJoint(wr, false); fkSub(l1); // (only the forearm and the hand move)
     const c = Math.acos(clamp(dot(palmW(), [0, 1, 0]), -1, 1)) + 0.5 * Math.acos(clamp(dot(fingW(), want), -1, 1));
     if (c < bc) { bc = c; best = [pose.q[l1].slice(), pose.q[l2].slice(), pose.q[wr].slice()]; }
   }
@@ -3445,7 +3445,8 @@ function boneGroups() {
 const BUILT = new Map();
 function built(key) {
   const k = [key, state.flex, morphVer, state.fingers, state.toes, state.eyes, state.mouth].join('|'); let r = BUILT.get(k);
-  if (!r) { const save = pose; r = buildPose(key); pose = save; fk(); BUILT.set(k, r); if (BUILT.size > 40) BUILT.delete(BUILT.keys().next().value); }
+  if (r) BUILT.delete(k); else { const save = pose; r = buildPose(key); pose = save; fk(); }
+  BUILT.set(k, r); if (BUILT.size > 2 * Object.keys(POSES).length * Object.keys(FLEX).length) BUILT.delete(BUILT.keys().next().value); // (the least recently used goes: every preset at every flexibility, for two bodies)
   return r;
 }
 /** a preset the body can pass through at this flexibility: its legs reach their places (the arms adapt as it moves); one built on the
@@ -3706,8 +3707,10 @@ function solveAt(R, t) {
     if (m === 'free') { // a leg moving by its joints that comes down to kneel under the body (the seat up), in a phase that holds the body
       // on named contacts, lands where it kneels: over its last 40% it is eased onto that place (the body is already moving on into the
       // next phase, and would carry it off the place where that phase holds it)
-      const v = c[0] === 'l' && b.p[1] < FLOOR_NEAR && C.eB.at['knee.' + c.slice(-1)][1] < FLOOR_NEAR && C.eB.at.seat[1] > 0.2 && C.ph.hold ? mj((sL(c) - 0.6) / 0.4) : 0, e = CHAINS[c].end;
-      if (v > 0) { T[c] = { p: lerp3(WP[e], b.p, v), q: qslerp(WQ[e], b.q, v) }; pole[c] = sub(WP[CHAINS[c].lo], lerp3(WP[CHAINS[c].up], WP[e], 0.5)); }
+      const kneel = c[0] === 'l' && b.p[1] < FLOOR_NEAR && C.eB.at['knee.' + c.slice(-1)][1] < FLOOR_NEAR && C.eB.at.seat[1] > 0.2 && C.ph.hold, v = kneel ? mj((sL(c) - 0.6) / 0.4) : 0, e = CHAINS[c].end;
+      // and one that starts on the floor goes by its joints but no higher than a step's arc (the body rising over it would swing it up behind)
+      const u = sL(c), lift = clamp(0.04 + 0.2 * len(sub(a.p, b.p)), 0.05, 0.14), top = kneel && a.p[1] < FLOOR_NEAR ? a.p[1] + (b.p[1] - a.p[1]) * u + lift * 4 * u * (1 - u) : Infinity;
+      if (v > 0 || WP[e][1] > top) { T[c] = { p: lerp3([WP[e][0], Math.min(WP[e][1], top), WP[e][2]], b.p, v), q: qslerp(WQ[e], b.q, v) }; pole[c] = sub(WP[CHAINS[c].lo], lerp3(WP[CHAINS[c].up], WP[e], 0.5)); if (WP[e][1] > top) pole[c] = add(nrm(pole[c]), [0, -0.3, 0]); } // (held down, its knee goes down too, toward the floor it kneels on)
       continue; }
     const s = sL(c), w0 = liftOf(C, c), w1 = C.win[c][1], u = mj((s - w0) / (w1 - w0)), e = CHAINS[c].end, free = { p: WP[e].slice(), q: WQ[e].slice() };
     // a hand going to or from the floor over crossing legs goes round them: on a line bowed out to its side and up, not where the joints alone would sweep it
