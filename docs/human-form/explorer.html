@@ -65,7 +65,8 @@ h2{font-size:24px;margin:28px 0 8px}
 .sl output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sl input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0 0}
 .sl .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
-.sl.off,.seg.off,.merlist.off{opacity:.45}
+.sl.off,.seg.off,.merlist.off,.row.off{opacity:.45}
+.breathtime input{width:4.2em;font:inherit;font-size:14px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
 .sunbtn{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:0;padding:0;background:transparent;cursor:grab;z-index:3;touch-action:none}
 .sunbtn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.sunbtn[hidden]{display:none}
 .breaks{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:18px 0}
@@ -127,12 +128,14 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
         <div class="row small muted" id="flexNote"></div></div>
       <div class="group"><div class="lab">Body <i id="bodyReadout"></i></div><div class="seg" id="gFace" style="margin-bottom:8px"></div><div class="sliders" id="gBody"></div>
         <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button><label><input type="checkbox" id="cBreath" checked> Breath and sway</label></div>
+        <div class="sliders" id="gBreath"></div>
+        <div class="row breathtime" id="gBreathTiming"></div>
         <div class="row small muted">The default sits between female and male (0.65 on MakeHuman's scale, where its blend reads most neutral), with middling fat and muscle; at every setting the nipples and genitals are smoothed, so the figure is a person and no one in particular. Face draws a quiet face whose marks appear only as the head grows large on screen; Faceless smooths it away (the eye and mouth rows and the face sliders then rest).</div></div>
     </div>
   </section>
 
   <div class="breaks">
-    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated (the shoulder has a helper and correctives, below): deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen: nothing far off; from about 100 px (Head zoom) the sockets' shade and thin lines at the lids and the lips' seam; only close up (from about 450 px) a soft dark iris and the brows' tone. Every mark is darker than the skin under it, in the skin's own hue, in every style and theme; the nose has no marks (its form carries it), the eyes show no white, and a closed mouth is one soft line (the mouth's inside fills the lips' seam in the lips' own light). In Faceless the lid and lip pockets lie closed and flat across their openings (body.bin's faceless closing, added only as the face goes, so the faces are unchanged); a soft fold of the form remains around the mouth. Open and Tongue out move the whole mouth by MakeHuman's own units (jaw, both lips, the corners and the cheeks' levators); the inside is drawn as dark tone, the teeth and tongue as shadowed shapes, not modelled gums or a throat. Seen exactly side-on, the closed lips still show a small notch of ground between them. Seen from well above, a faint light tick can show at the chin's edge. The bones are a real skeleton fitted to this body, but rigid: each moves with one joint and takes its size (a limb bone stretches along its joint; the trunk's, girdle's and head's move together by one smooth field of the body's change), and the radius and the kneecap turn on their joints by rule (the radius about its own axis as the forearm twists, the kneecap with the bend of the knee), so a bending spine or ribcage shows its segments stepping, fat and muscle never change how deep they sit, and where the skin is thin (the shin, the knuckles, the skull) a bone can come close to it or, in a strong pose, just through it; the skin is always drawn over them. Bones are a layer: alone, they are inked in the style; under the skin they show only as far as the style lets the skin be seen through (most in Contour and Transparent).  The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the selected flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the lower knee rests about 10 cm off the floor (its centre 16 cm up) and the upper one higher, as it crosses over the first foot; the soles face up and back (about 20° above level), not straight up. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
+    <p><b>Where it breaks.</b> The skin is skinned to its bones, not simulated (the shoulder has a helper and correctives, below): deep bends pinch a little (the inside of a fully bent knee or elbow), and the shoulder raised overhead thins a little at the armpit (it no longer sinks into the body). Flesh never yields: a hand pressed into the belly passes a little into it, drawn as a soft fold rather than a dent. Self-contact is checked between rough capsules, so a limb can come close to the body but not through it, and close contacts can be refused a little early or allowed a little late. The face is MakeHuman's, moved by its own bones (jaw, lower lip, eyes, lids, brows, tongue): its marks are drawn by how large the head is on screen: nothing far off; from about 100 px (Head zoom) the sockets' shade and thin lines at the lids and the lips' seam; only close up (from about 450 px) a soft dark iris and the brows' tone. Every mark is darker than the skin under it, in the skin's own hue, in every style and theme; the nose has no marks (its form carries it), the eyes show no white, and a closed mouth is one soft line (the mouth's inside fills the lips' seam in the lips' own light). In Faceless the lid and lip pockets lie closed and flat across their openings (body.bin's faceless closing, added only as the face goes, so the faces are unchanged); a soft fold of the form remains around the mouth. Open and Tongue out move the whole mouth by MakeHuman's own units (jaw, both lips, the corners and the cheeks' levators); the inside is drawn as dark tone, the teeth and tongue as shadowed shapes, not modelled gums or a throat. Seen exactly side-on, the closed lips still show a small notch of ground between them. Seen from well above, a faint light tick can show at the chin's edge. The bones are a real skeleton fitted to this body, but rigid (but for the breath, which moves the ribs, breastbone, collarbones and chest vertebrae with the skin over them): each moves with one joint and takes its size (a limb bone stretches along its joint; the trunk's, girdle's and head's move together by one smooth field of the body's change), and the radius and the kneecap turn on their joints by rule (the radius about its own axis as the forearm twists, the kneecap with the bend of the knee), so a bending spine or ribcage shows its segments stepping, fat and muscle never change how deep they sit, and where the skin is thin (the shin, the knuckles, the skull) a bone can come close to it or, in a strong pose, just through it; the skin is always drawn over them. Bones are a layer: alone, they are inked in the style; under the skin they show only as far as the style lets the skin be seen through (most in Contour and Transparent).  The Canvas 2D fallback draws no face. The fingers' joint limits are from clinical tables; the thumb's are a rough model of a joint that does not have simple axes. The midfoot does not bend (the rig has no bone for it), and the shoulder blade moves only with the arm (by a fixed rhythm), never on its own. Presets are built by aim and limits, not by balance: in the downward-dog-like pose at typical flexibility the hands can rest a few centimetres above the floor. A preset that cannot be reached at the selected flexibility says so and shows its nearest version (bent knees, lower hips), never a broken one. Full lotus is a full lotus at Very flexible and Hypermobile, a half lotus at Limber and the easy seat at Typical and Limited. Every seat rests on the sitting bones (the skin under them sinks up to a centimetre or two, as flesh is not simulated). In the full lotus the lower knee rests about 10 cm off the floor (its centre 16 cm up) and the upper one higher, as it crosses over the first foot; the soles face up and back (about 20° above level), not straight up. At Limited the pelvis rolls back about 40° so the feet clear the floor, and the figure leans back over its seat: what a stiff body does without a cushion. The overlap shade is computed from depth alone: a hand lying flat on the body (no depth step) gets a soft fold, not a shade, and a very steep surface beside an edge can show a faint grain. Light through the body glows by thickness only, not by what is inside: a thin edge of the torso seen against the sun glows as a finger does.</p>
   </div>
 
   <p>The body is MakeHuman's open (CC0) human: a real mesh of 13,380 points with a rig of 92 joints, down to every joint of the fingers and toes. Each frame the skin follows its joints on the graphics card, then one pass inks it: the surface is abstracted, the anatomy is not. Joints move only as far as a real body does, at the flexibility you select. Overlays and fields are stored as places on the skin itself, so they stay on the body as it turns, bends and changes shape.</p>
@@ -152,7 +155,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip handle bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. A full lotus needs the hip to turn out a long way when bent (in this model about 105°; the knees stay up with less). The outward turn therefore grows with the hip's bend, from its standing range (Limber 54°, Very flexible 63°, Hypermobile 68°) at 45° of bend to its bent range at 90° (Limber 80°, Very flexible and Hypermobile 105°); the full lotus is found at about 100° and 113° of bend. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A place, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; places and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
-      <li><b>Breath.</b> With Breath and sway on (in Body), the figure breathes while it is shown: slowly, about six breaths a minute. The chest comes forward a few millimetres and the belly a little more, the lower ribs widen, and the shoulders, spine and head stay still. The belly starts each breath a moment before the chest, and lying down it takes more of the breath. No two breaths are quite the same length or depth. The clothes and the places on the chest and belly move with the skin. The breath is two shapes of the trunk made from MakeHuman's mesh and blended on the graphics card, so no joint moves and a pose, its link and its checks are unchanged. While nothing else moves the page draws 20 frames a second for it, and none while the page is hidden, scrolled out of view or the box is cleared. If the system asks for reduced motion it starts off.</li>
+      <li><b>Breath.</b> With Breath and sway on (in Body), the figure breathes while it is shown. <b>Breath depth</b> runs from Subtle (barely there) through natural (the middle, and the default: the chest comes forward a few millimetres and the belly a little more) to Exaggerated (a teacher showing a full breath to a room: the belly about 3 cm out, the lower ribs about a centimetre wider each side, the breastbone about a centimetre forward and up, the collarbones' inner ends rising with it while the shoulders stay down). <b>Breath timing, seconds</b> sets the four parts of a breath: In, Hold, Out, Hold (the default 4, 0, 5.5, 0.5, about six breaths a minute; a box breath is 4, 4, 4, 4; 4-7-8 is 4, 7, 8, 0). In and Out take at least half a second; the holds may be 0; a change takes effect at the next part of the breath. The belly fills first, then the lower ribs, then the upper chest; at natural they move almost together, and the deeper the breath the more they come one after another; breathing out, the chest empties first. No two breaths are quite the same depth. The ribs move as ribs do: the upper ones lift the breastbone forward and up (the pump handle), the lower ones swing out to the sides (the bucket handle), the cartilage between them and the breastbone bends, and at Exaggerated the chest's vertebrae tilt back a little. The skin over them is made from the same movement, so under Transparent with Bones on the skeleton breathes inside the skin and never comes through it. The belly has no bone behind it here (the skeleton has no diaphragm), so its shape is drawn from the body's own landmarks. The clothes and the places on the chest and belly move with the skin. All of this is shapes made from MakeHuman's mesh and the skeleton (each with an in-between for a full breath and a target for the exaggerated one, so a deep breath is a shape made for it, not a small one scaled up), blended on the graphics card, so no joint moves and a pose, its link and its checks are unchanged. While nothing else moves the page draws 20 frames a second for it, and none while the page is hidden, scrolled out of view or the box is cleared. If the system asks for reduced motion it starts off.</li>
       <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a handle 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the key light and its shadow pass (round 9): turning in Wash 1.8 ms at 1300 px, 2.1 ms at Head zoom (round 8: 1.6 ms and 1.3 ms at 400 px); with the CPU slowed four times, 4.9 and 4.1 ms. Layers (round 11, turning, 1300 px page): Skin alone, Ink 1.9 ms; Bones alone 1.1 ms in Ink and in Glow; Skin and Bones 1.9 ms in Ink, 1.7 ms in Silhouette. Round 8, Transparent: 1.7 ms at 1300 px, 1.9 ms at Hands zoom, 1.3 ms at 400 px; slowed four times, 4.4 and 3.5 ms. The bones are one 0.7 MB file, fetched the first time Bones is switched on. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from about 100 px of head height. With the shoulder helper and correctives (this round): turning 1.8 ms, posing 2.3 ms (the correctives' blend and upload add about 0.3 ms when an arm moves), a body change 3.1 ms and 6.9 ms with the frame; the correctives are rebuilt once the body stops changing, in about 40 ms (about 0.2 s with the CPU slowed four times), and once at load. With Meridians on (this round; 1,653 line samples and 670 places, skinned once per change of pose or body and only projected as the view turns): turning 4.1 ms at 1300 px and 3.6 ms at 400 px whole-body (1.8 ms off), the same with a meridian selected (only the selected one glows), 4.2 ms zoomed to a point; with the CPU slowed four times, 13 and 11 ms. The overlay's own work is about 1 ms of script and 1 ms of drawing lines; the map is a second file of 151 KB, fetched on first switch-on. A frame of a route (Standing to Supine; pins, arcs, the floor and the frame): 3.5 ms at both page sizes (turning 1.1 ms), 11 ms with the CPU slowed four times; selecting a pose builds the presets on its way once (about 0.1 s; up to 1.6 s for the lotus at Limited, which was so before).</li>
     </ul>
   </details>
@@ -192,7 +195,11 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   Flexibility (Limited, Typical, Limber, Very flexible, Hypermobile): one
   word, one table of ranges, used by handles, presets and the rows alike.
   Breath and sway: one checkbox in Body (link breath), the living figure's
-  one control; no rate, depth or cue words.
+  on and off. Breath depth (Subtle, natural, Exaggerated; link breathdepth)
+  and Breath timing, seconds (In, Hold, Out, Hold; link breathtiming, four
+  numbers): the breath's only words; no named patterns, no cue words. The
+  breath's Hold is breathwork's word, shown only there; the routes' hold (a
+  contact kept) is never shown. Reset body resets them too.
   Body: Height, Musculature, Body fat, Fat distribution, Female ↔ Male, Age,
   Limbs, Shoulders. Face round: Face / Faceless (a Body choice); Head (a
   Zoom stop); Eyes (Open, Lowered, Closed) and Mouth (Closed, Open, Tongue
@@ -362,7 +369,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   with a plain caption and no diagnosis.
 - State in the link: the page reads its #hash on load (it does not yet write
   it back as you go): angle, zoom, style, pose name, the rows (fingers, toes,
-  eyes, mouth), gaze, flexibility, face, every body slider, breath=0|1
+  eyes, mouth), gaze, flexibility, face, every body slider, breath=0|1, breathdepth=-1..1, breathtiming=in,hold,out,hold
   (Breath and sway), selected= (a
   place id or meridian code) and zoom=&lt;place id&gt;; acupoint ids fetch
   the map and resolve after it, or are named as ignored if it is refused.
@@ -538,6 +545,8 @@ const PARAMS = [
   { k: 'browridge', label: 'Brow ridge', min: -1, max: 1, step: 0.02, def: 0, ends: ['Softer', 'Stronger'], face: true },
   { k: 'jawwid', label: 'Jaw width', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrower', 'Wider'], face: true },
   { k: 'headdepth', label: 'Head depth', min: -1, max: 1, step: 0.02, def: 0, ends: ['Shallower', 'Deeper'] }, // a body slider: the back of the head, with or without the face
+  // the breath's depth (live): a Body control, not body shape (breath: no morph); in its own box under Breath and sway; its centre word
+  { k: 'breathdepth', label: 'Breath depth', min: -1, max: 1, step: 0.02, def: 0, ends: ['Subtle', 'Exaggerated'], mid: 'natural', breath: true, box: 'gBreath' },
 ];
 /** A face (1 to 6) or Faceless: a body choice. The face exists or not; the size rule alone decides which of its features are drawn.
     Each numbered face is a fixed blend of MakeHuman's three macro face shapes (weights in its files' order, summing to one; Face 1
@@ -1993,7 +2002,7 @@ const OV_NOTE = { path: 'Path: illustrative, not a traditional map.', landmarks:
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { style: 'ink', palette: 'board', colour: 'none', theme: 'auto', scene: 'plain', layers: { clothes: true, skin: true, bones: false }, sun: { u: 0.25, v: 0.31, ahead: false }, sunSet: false, ov: { path: false, landmarks: false, field: true, meridians: false, chakras: false }, chakras: { major: false, minor: false }, handles: true, pin: false, poseName: 'standing', fallback: false, breath: !motionMQ.matches,
+const state = { style: 'ink', palette: 'board', colour: 'none', theme: 'auto', scene: 'plain', layers: { clothes: true, skin: true, bones: false }, sun: { u: 0.25, v: 0.31, ahead: false }, sunSet: false, ov: { path: false, landmarks: false, field: true, meridians: false, chakras: false }, chakras: { major: false, minor: false }, handles: true, pin: false, poseName: 'standing', fallback: false, breath: !motionMQ.matches, breathTiming: [4, 0, 5.5, 0.5],
   flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: '1', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
@@ -2076,7 +2085,7 @@ function loadSkeleton() {
       }
       Object.assign(SKEL, { NV, NT: IX.length / 3, off, joint, part, tri, list, I, pos: new Float32Array(NV * 3), ver: -1 });
       for (const b of list) { let c = [0, 0, 0]; for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) c = add(c, [off[v * 3], off[v * 3 + 1], off[v * 3 + 2]]); b.c = mul(c, 1 / b.v[1]); b.r = 0; for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) b.r = Math.max(b.r, len(sub([off[v * 3], off[v * 3 + 1], off[v * 3 + 2]], b.c))); }
-      skelFollow(); skelPlace(); if (GL.ok) skelUpload();
+      skelFollow(); skelPlace(); skelBreath(); if (GL.ok) skelUpload();
       checkIds(); SKEL.state = 'ready';
     } catch (e) { SKEL.state = 'refused'; SKEL.msg = e.message; }
     noteOv(); wake();
@@ -2261,9 +2270,30 @@ function skelUpload() {
   for (let v = 0; v < S.NV; v++) { bi[v * 4] = S.joint[v]; bw[v * 4] = 255; }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const vb = (loc, data, size, type, norm, int, usage) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage || gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); if (int) gl.vertexAttribIPointer(loc, size, type, 0, 0); else gl.vertexAttribPointer(loc, size, type, norm, 0, 0); return b; };
+  if (S.br) vb(15, S.br, 1, gl.FLOAT, false, false); // each moving bone point's breath row (skelBreath)
   S.bPos = vb(0, S.pos, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); vb(1, nrmA, 3, gl.FLOAT, false, false); vb(2, bi, 4, gl.UNSIGNED_BYTE, false, true); vb(3, bw, 4, gl.UNSIGNED_BYTE, true, false); vb(4, S.part, 1, gl.UNSIGNED_BYTE, false, false); vb(5, feat, 4, gl.UNSIGNED_BYTE, true, false);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, S.tri, gl.STATIC_DRAW);
   gl.bindVertexArray(null); S.vao = vao; S.gpuVer = S.ver;
+}
+/** The bones' breath. body.bin's breath.bones gives, per moving bone (the sternum, ribs, collarbones and chest vertebrae), per part and
+    shape, a 3x4 map of its points at the default body, where bones.json was fitted (body-build/breath.py made the skin's breath from
+    the same maps, so skin and bone move by one cause). Each moving bone point gets a breath row, as a skin point has, appended to the one
+    breath texture, so the graphics card moves it by the same weights as the skin. A rib point within breath.cartilage of the sternum
+    blends toward the sternum's move by smoothstep (the costal cartilage bends). A bone's light does not follow its few degrees of turn. */
+function skelBreath() {
+  const S = SKEL, H = BODY.H.breath; S.br = new Float32Array(S.NV).fill(-1); if (!BREATH.ok || !H.bones) return;
+  if (!SKEL_J0) SKEL_J0 = coreJoints(Object.fromEntries(PARAMS.map((p) => [p.k, p.def])));
+  const at = (b, v) => [0, 1, 2].map((c) => SKEL_J0[b.j * 6 + c] + S.off[v * 3 + c]), ap = (M, p) => [0, 1, 2].map((r) => M[r * 4] * p[0] + M[r * 4 + 1] * p[1] + M[r * 4 + 2] * p[2] + M[r * 4 + 3]);
+  const parts = BREATH_PARTS.map((k) => k.slice(7)), W = BREATH.weights.map(String), st = S.list[S.I.sternum], stP = [], rows = [];
+  for (let v = st.v[0]; v < st.v[0] + st.v[1]; v++) stP.push(at(st, v));
+  for (const b of S.list) { const mv = H.bones[b.id]; if (!mv) continue;
+    for (let v = b.v[0]; v < b.v[0] + b.v[1]; v++) { const p = at(b, v), row = new Float32Array(36);
+      let t = 0; if (b.name.startsWith('rib')) { let d = Infinity; for (const q of stP) d = Math.min(d, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); t = clamp(1 - d / H.cartilage); t = t * t * (3 - 2 * t); }
+      parts.forEach((part, i) => W.forEach((w, j) => { const m = mv[part]?.[w], ms = t && H.bones.sternum[part]?.[w], a = m ? ap(m, p) : p, s = ms ? ap(ms, p) : a;
+        for (let c = 0; c < 3; c++) row[(i * W.length + j) * 3 + c] = a[c] - p[c] + t * (s[c] - a[c]); }));
+      S.br[v] = BREATH.nRow + rows.length; rows.push(row); } }
+  const F = new Float32Array(BREATH.nRow * 36 + rows.length * 36); F.set(BREATH.f.subarray(0, BREATH.nRow * 36)); rows.forEach((r, i) => F.set(r, (BREATH.nRow + i) * 36));
+  BREATH.fAll = F; if (GL.ok) { const { gl } = GL; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, BREATH.gl); breathUpload(gl); gl.activeTexture(gl.TEXTURE0); }
 }
 /** a bone in the world: its centre and its length (for Zoom's span) */
 function boneWhere(b) { skelPlace(); return { p: worldOf(b.j, skelOffset(b, b.c)), len: 2 * b.r * skelSize(b) }; }
@@ -2527,7 +2557,7 @@ precision highp float; precision highp int;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in uvec4 aBi; layout(location=3) in vec4 aBw; layout(location=4) in float aPart; layout(location=5) in vec4 aFeat;
 layout(location=6) in vec3 aPa; layout(location=7) in uvec4 aAi; layout(location=8) in vec4 aAw; layout(location=9) in vec3 aPb; layout(location=10) in uvec4 aBi2; layout(location=11) in vec4 aBw2; layout(location=12) in vec2 aTS; layout(location=13) in vec3 aU; layout(location=14) in vec3 aSk; // aSk: a cloth point's skin point (its body coordinates) // the cloth's bridges: rims a and b (place, bones, weights); t, s; the lift at rest (from its own place)
 layout(location=15) in float aBr; // a body point's breath row (-1: none); a cloth point's is its skin point's
-uniform highp sampler2D uBr; uniform vec2 uBrW; // the breath: per row the ribs' and the belly's move and change of normal (four texels); the weights
+uniform highp sampler2D uBr; uniform float uBrW[6]; // the breath: per row each part's move at each of its shapes (chest, ribs, belly; by weight), then their changes of normal (twelve texels); the weight on each
 uniform highp sampler2D uDQ; uniform mat3 uRot; uniform vec3 uC; uniform vec4 uVP; uniform vec2 uWH; uniform vec3 uLo; uniform float uBS; uniform float uLayer;
 out vec3 vN; out vec3 vB; out float vZ; flat out float vPart; out vec3 vFeat; flat out float vKind;
 void dqOf(uvec4 b4, vec4 bw, out vec4 r, out vec4 d){ ivec4 bi=ivec4(b4);
@@ -2540,8 +2570,8 @@ void main(){
   vFeat=aFeat.xyz; vKind=floor(aFeat.w*255.+.5);
   vec4 r, d; dqOf(aBi, aBw, r, d);
   vec3 bp=vec3(0.), bn=vec3(0.); // the breath, in rest space
-  if(aBr>-.5 && (uBrW.x!=0.||uBrW.y!=0.)){ int i=int(aBr+.5)*4; bp=uBrW.x*texelFetch(uBr,ivec2(i&1023,i>>10),0).xyz+uBrW.y*texelFetch(uBr,ivec2((i+1)&1023,(i+1)>>10),0).xyz;
-    bn=uBrW.x*texelFetch(uBr,ivec2((i+2)&1023,(i+2)>>10),0).xyz+uBrW.y*texelFetch(uBr,ivec2((i+3)&1023,(i+3)>>10),0).xyz; }
+  if(aBr>-.5){ int i=int(aBr+.5)*12; for(int k=0;k<6;k++){ float w=uBrW[k]; if(w==0.) continue; int a=i+k, b=i+6+k;
+    bp+=w*texelFetch(uBr,ivec2(a&1023,a>>10),0).xyz; bn+=w*texelFetch(uBr,ivec2(b&1023,b>>10),0).xyz; } }
   vec3 p=move(r,d,aPos), n=turn(r,aNrm+bn);
   if(aTS.y>0.){ vec4 ra, da, rb, db; dqOf(aAi, aAw, ra, da); dqOf(aBi2, aBw2, rb, db); vec3 pa=move(ra,da,aPa), pb=move(rb,db,aPb);
     vec3 mr=mix(aPa,aPb,aTS.x), mp=mix(pa,pb,aTS.x), u=turn(r,aU), q0=p-u, w=u/max(length(aU),1e-6); float L=length(aU);
@@ -2804,9 +2834,9 @@ function initGL(cv) {
     const dq = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, dq);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NB, 2, 0, gl.RGBA, gl.FLOAT, null);
-    if (BREATH.ok) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); // the breath's texture, on its own unit
+    if (BREATH.ok) { BREATH.gl = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, BREATH.gl); // the breath's texture, on its own unit
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, BREATH.tex.length / 4096, 0, gl.RGBA, gl.FLOAT, BREATH.tex); gl.activeTexture(gl.TEXTURE0); }
+      breathUpload(gl); gl.activeTexture(gl.TEXTURE0); }
     gl.useProgram(geo.p); gl.uniform1i(geo.U.uBr, 7); gl.useProgram(null);
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     Object.assign(GL, { ok: true, gl, geo, comp, shade, stroke, svao, sbuf, sbufN: 4096, vao, cvao, cPos, cNrm, cPart, cPa, cPb, cU, cTS, cSk, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
@@ -2930,7 +2960,7 @@ function drawGL(M, st) {
   gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); // no culling: the smoothed face's old eye and mouth pockets must not show as holes
   gl.useProgram(geo.p); gl.bindVertexArray(GL.vao);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq); gl.uniform1i(geo.U.uDQ, 0); gl.uniform2f(geo.U.uBrW, BREATH.w[0], BREATH.w[1]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq); gl.uniform1i(geo.U.uDQ, 0); gl.uniform1fv(geo.U.uBrW, BREATH.w);
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   gl.uniformMatrix3fv(geo.U.uRot, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
@@ -3304,43 +3334,66 @@ function hud(now, force) {
 
 // ================================================================ the living figure: live(pose, t) -> { drawn, morph }
 /** The one function that decides what the figure does by itself while it is shown; this round, the breath. drawn is the pose as
-    drawn (pose itself: the breath moves no bone); morph is the weights of the two breath targets, breath.ribs and breath.belly
-    (made by body-build/build.py), applied on the graphics card. It never writes pose: routes, handles, the link and the motion check
-    see only pose. One clock (seconds) and one random number for the figure; each breath draws its length (within 8%) and depth
-    (within 10%) from its own sub-stream. Held, the breath is slow, about 6 a minute: a 4 s inhale (a raised cosine), a 5.5 s exhale
-    that falls faster at first and eases into a 0.5 s pause, at about a third of a full breath. The belly leads the ribs by 0.12 of
-    the inhale. Upright the ribs take all of their share and the belly 0.8; lying, the ribs 0.6 and the belly all. Off (Breath and
-    sway cleared, or the Canvas 2D fallback, which draws a still body): pose and no breath. */
-const BREATH = { ok: false, row: null, f: null, tex: null, across: null, scale: [1, 1], w: [0, 0] }; // per body point its row (-1: none); per row the two moves and two changes of normal (metres, full depth); the texture; each target's scale for this body; the weights drawn now
-const BREATH0 = [0, 0], BREATH_IN = 4, BREATH_OUT = 5.5, BREATH_PAUSE = 0.5, BREATH_DEPTH = 0.35, BREATH_LEAD = 0.12;
-const LIVE = { seed: Math.random(), ver: 0, c: [{ n: 0, at: 0 }, { n: 0, at: 0 }] }; // the figure's one random number; a count of changes in what live draws; how far each target's clock has got
+    drawn (pose itself: the breath moves no joint); morph is the amount of each breath part, breath.chest (the pump handle: the upper
+    ribs lift the sternum forward and up, the collarbones' inner ends rise with it), breath.ribs (the bucket handle: the lower ribs
+    swing out) and breath.belly, each from 0 to its last shape's weight (1: a slow full breath; 2: the exaggerated end). They are made
+    by body-build/breath.py and applied on the graphics card to the skin, the clothes and, once Bones has loaded, the bones. live
+    never writes pose: routes, handles, the link and the motion check see only pose. One clock (seconds) and one random number for
+    the figure. The breath runs through four phases, In, Hold, Out, Hold (state.breathTiming, seconds; each phase reads its length as
+    it begins, so a change takes effect at the next phase): a raised cosine in, held full, an out-breath that falls faster at first
+    and eases, held empty. That is the fill w (0 to 1). The parts fill in order by w, belly, ribs, chest, each over its own window
+    (smoothstep): nearly together at natural, spread at Exaggerated (the three-part breath); so a hold holds every part, and the
+    out-breath empties the chest first. Breath depth (v, -1 to 1) is the amount at full fill, F: 0.1 at Subtle, 0.35 at natural (the
+    breath of earlier rounds), 2 at Exaggerated; a new depth eases in over about half a second, and each breath draws its depth within
+    10% from its own sub-stream (never past the last shape). Upright the ribs and the chest take all of their share and the belly 0.8;
+    lying, 0.6 and all. Off (Breath and sway cleared, or the Canvas 2D fallback, which draws a still body): pose and no breath. */
+const BREATH = { ok: false, row: null, f: null, fAll: null, gl: null, nRow: 0, across: null, weights: [1, 2], scale: [1, 1, 1], w: [0, 0, 0, 0, 0, 0] }; // per body point its row (-1: none); per row each part's move at each shape and their changes of normal (metres); the rows with the bones'; the texture; the skin's rows; each part's scale for this body; the weights drawn now
+const BREATH_PARTS = ['breath.chest', 'breath.ribs', 'breath.belly'], BREATH0 = [0, 0, 0, 0, 0, 0];
+const BREATH_SECS = [4, 0, 5.5, 0.5], BREATH_MAX = 60; // In, Hold, Out, Hold: the default timing, and the most any phase may take
+const BREATH_TIMING = [{ label: 'In', name: 'Breathe in', min: 0.5 }, { label: 'Hold', name: 'Hold after in', min: 0 }, { label: 'Out', name: 'Breathe out', min: 0.5 }, { label: 'Hold', name: 'Hold after out', min: 0 }]; // (a breath in or out of 0 s would be a jump, not a breath)
+const BREATH_WIN = { natural: [[0.12, 1], [0.12, 1], [0, 0.88]], exaggerated: [[0.5, 1], [0.25, 0.85], [0, 0.55]] }; // each part's window of the fill (chest, ribs, belly): at natural and below, and at Exaggerated
+const breathF = (v) => 0.1 + 0.0446 * (Math.exp(1.887 * (v + 1)) - 1); // Breath depth to the amount at full fill: 0.1, 0.35, 2 at -1, 0, 1
+const LIVE = { seed: Math.random(), ver: 0, c: {} }; // the figure's one random number; a count of changes in what live draws; the breath's place (its phase, when that began, its length, the breath's count; the depth now)
 function initBreath() {
   const B = BODY, H = B.H.breath; BREATH.row = new Float32Array(B.NV).fill(-1); if (!H) return;
-  const n = B.breath_i.length; BREATH.f = new Float32Array(n * 12); BREATH.tex = new Float32Array(1024 * Math.ceil((n * 4) / 1024) * 4);
-  for (let r = 0; r < n; r++) { BREATH.row[B.breath_i[r]] = r; for (let k = 0; k < 12; k++) { const x = B.breath_v[r * 12 + k] * H.scale[(k / 3) | 0]; BREATH.f[r * 12 + k] = x; BREATH.tex[(r * 4 + ((k / 3) | 0)) * 4 + (k % 3)] = x; } }
-  BREATH.across = H.across; BREATH.ok = true;
+  const n = B.breath_i.length; BREATH.nRow = n; BREATH.f = new Float32Array(n * 36);
+  for (let r = 0; r < n; r++) { BREATH.row[B.breath_i[r]] = r; for (let k = 0; k < 36; k++) BREATH.f[r * 36 + k] = B.breath_v[r * 36 + k] * H.scale[(k / 3) | 0]; }
+  BREATH.fAll = BREATH.f; BREATH.across = H.across; BREATH.weights = H.weights; BREATH.ok = true;
 }
-function breathScale() { if (BREATH.ok) BREATH.scale = BREATH.across.map(([f, b, d]) => (POS[f * 3 + 2] - POS[b * 3 + 2]) / d); } // the trunk's depth across each target, over the rest form's
+/** the breath's texture from its rows (the skin's, and the bones' once loaded): twelve texels a row, 1024 a line */
+function breathUpload(gl) {
+  const F = BREATH.fAll, n = F.length / 36, T = new Float32Array(1024 * Math.ceil((n * 12) / 1024) * 4);
+  for (let r = 0; r < n; r++) for (let k = 0; k < 36; k++) T[(r * 12 + ((k / 3) | 0)) * 4 + (k % 3)] = F[r * 36 + k];
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, T.length / 4096, 0, gl.RGBA, gl.FLOAT, T);
+}
+function breathScale() { if (BREATH.ok) BREATH.scale = BREATH.across.map(([f, b, d]) => (POS[f * 3 + 2] - POS[b * 3 + 2]) / d); } // the trunk's depth across each part, over the default body's
 const liveRand = (part, n) => { let h = Math.floor(LIVE.seed * 4294967296) ^ Math.imul(part + 1, 0x9e3779b1) ^ Math.imul(n + 1, 0x85ebca77); h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-function breathW(t, c) { // the breath at t seconds, as a fraction of a full breath; c: how far this clock has got (breath n began at c.at)
-  const len = (n) => (BREATH_IN + BREATH_OUT + BREATH_PAUSE) * (1 + 0.08 * (2 * liveRand(0, n) - 1));
-  if (t < c.at) { c.n = 0; c.at = 0; }
-  while (t >= c.at + len(c.n)) { c.at += len(c.n); c.n++; }
-  const k = len(c.n) / (BREATH_IN + BREATH_OUT + BREATH_PAUSE), d = BREATH_DEPTH * (1 + 0.1 * (2 * liveRand(1, c.n) - 1)), u = (t - c.at) / k;
-  if (u < BREATH_IN) return d * 0.5 * (1 - Math.cos((Math.PI * u) / BREATH_IN));
-  if (u < BREATH_IN + BREATH_OUT) { const x = 1 - (u - BREATH_IN) / BREATH_OUT; return d * x * x * x * (4 - 3 * x); }
-  return 0;
+/** the fill at t seconds (0 to 1); c: the breath's place, advanced to t (a clock gone back starts again) */
+function breathFill(t, c) {
+  const T = state.breathTiming;
+  if (c.len == null || t < c.at) Object.assign(c, { ph: 0, at: 0, n: 0, len: T[0] });
+  while (t >= c.at + c.len) { c.at += c.len; c.ph = (c.ph + 1) % 4; if (!c.ph) c.n++; c.len = T[c.ph]; }
+  const u = (t - c.at) / c.len, x = 1 - u;
+  return c.ph === 0 ? 0.5 * (1 - Math.cos(Math.PI * u)) : c.ph === 1 ? 1 : c.ph === 2 ? x * x * x * (4 - 3 * x) : 0;
 }
 function live(Pz, t) {
-  if (!state.breath || !BREATH.ok || !GL.ok || state.fallback) return { drawn: Pz, morph: { 'breath.ribs': 0, 'breath.belly': 0 } };
+  if (!state.breath || !BREATH.ok || !GL.ok || state.fallback) return { drawn: Pz, morph: { 'breath.chest': 0, 'breath.ribs': 0, 'breath.belly': 0 } };
   const up = qrot(qmul(Pz.root.q, Pz.q[0]), [0, 1, 0])[1], k = clamp((up - 0.25) / 0.5); // the pelvis upright (1) or lying (0)
-  return { drawn: Pz, morph: { 'breath.ribs': breathW(t, LIVE.c[0]) * (0.6 + 0.4 * k), 'breath.belly': breathW(t + BREATH_LEAD * BREATH_IN, LIVE.c[1]) * (1 - 0.2 * k) } };
+  const c = LIVE.c, v = state.body.breathdepth, F = breathF(v);
+  c.F = c.F == null || c.t == null || t < c.t ? F : F + (c.F - F) * Math.exp(-(t - c.t) / 0.15); c.t = t; // (a new depth eases in)
+  const w = breathFill(t, c), d = 1 + 0.1 * (2 * liveRand(1, c.n) - 1), top = BREATH.weights[BREATH.weights.length - 1], e = clamp(v);
+  const amt = (p, share) => { const [a, b] = BREATH_WIN.natural[p].map((x, i) => x + (BREATH_WIN.exaggerated[p][i] - x) * e), s = clamp((w - a) / (b - a)); return Math.min(top, c.F * d) * s * s * (3 - 2 * s) * share; };
+  return { drawn: Pz, morph: { 'breath.chest': amt(0, 0.6 + 0.4 * k), 'breath.ribs': amt(1, 0.6 + 0.4 * k), 'breath.belly': amt(2, 1 - 0.2 * k) } };
 }
-function liveMorph(m) { const a = m['breath.ribs'] * BREATH.scale[0], b = m['breath.belly'] * BREATH.scale[1]; if (a !== BREATH.w[0] || b !== BREATH.w[1]) { BREATH.w = [a, b]; LIVE.ver++; } }
+/** a part's amount a as weights on its shapes (at the rising weights W): piecewise linear, from no move at 0 to the last shape */
+function inBetween(a, W) { const o = W.map(() => 0); a = Math.min(Math.max(a, 0), W[W.length - 1]); let lo = 0;
+  for (let i = 0; i < W.length; i++) { if (a <= W[i]) { const f = (a - lo) / (W[i] - lo); o[i] = f; if (i) o[i - 1] = 1 - f; return o; } lo = W[i]; } return o; }
+function liveMorph(m) { const w = BREATH_PARTS.flatMap((k, p) => inBetween(m[k], BREATH.weights).map((x) => x * BREATH.scale[p])); if (w.some((x, i) => x !== BREATH.w[i])) { BREATH.w = w; LIVE.ver++; } }
 /** a body point's breath at weights w, turned with its skin, added to out (a place on the trunk follows the breath) */
 function breathAdd(v, out, w) {
-  const r = BREATH.row[v]; if (!(r >= 0) || !(w[0] || w[1])) return;
-  const F = BREATH.f, o = r * 12, d = qrot(skinRot(v), [w[0] * F[o] + w[1] * F[o + 3], w[0] * F[o + 1] + w[1] * F[o + 4], w[0] * F[o + 2] + w[1] * F[o + 5]]);
+  const r = BREATH.row[v]; if (!(r >= 0) || !w.some((x) => x)) return;
+  const F = BREATH.f, o = r * 36, m = [0, 0, 0]; for (let k = 0; k < 6; k++) if (w[k]) for (let a = 0; a < 3; a++) m[a] += w[k] * F[o + 3 * k + a];
+  const d = qrot(skinRot(v), m);
   out[0] += d[0]; out[1] += d[1]; out[2] += d[2];
 }
 /** while the figure breathes and nothing else moves, the page draws 20 frames a second; none while the tab is hidden, the stage is
@@ -4373,9 +4426,10 @@ function initControls() {
   buildSliders();
   document.getElementById('bMirror').addEventListener('click', () => { state.poseName = null; markPose(); goPose(mirrorPose(pose), 'Mirrored: left and right swap; fields stay on the skin.'); });
   document.getElementById('bReset').addEventListener('click', () => { state.fingers = 'relaxed'; state.toes = 'relaxed'; state.eyes = 'lowered'; state.mouth = 'closed'; for (const m of marks) m(); selectPose('standing', 'Pose reset to standing.'); animateView(0, 0); });
-  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); if (state.face !== '1') setFace('1', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with Face 1.'); wake(); });
+  document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; state.breathTiming = BREATH_SECS.slice(); syncSliders(); if (state.face !== '1') setFace('1', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with Face 1.'); wake(); });
   document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis handle down to bend the knees.' : 'Feet free.'); });
-  { const c = document.getElementById('cBreath'); c.checked = state.breath; c.addEventListener('change', () => { state.breath = c.checked; wake(); }); }
+  { const c = document.getElementById('cBreath'); c.checked = state.breath; c.addEventListener('change', () => { state.breath = c.checked; syncBreath(); wake(); }); }
+  buildBreathTiming();
   document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; placeSunBtn(); wake(); });
   darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
   noteOv(); noteFlex(); romTable();
@@ -4446,13 +4500,13 @@ function setTheme(k) {
 }
 const SL = {};
 function buildSliders() {
-  const box = document.getElementById('gBody'); box.innerHTML = '';
-  for (const p of PARAMS) {
+  for (const id of ['gBody', 'gBreath']) document.getElementById(id).innerHTML = '';
+  for (const p of PARAMS) { const box = document.getElementById(p.box || 'gBody');
     const w = document.createElement('label'); w.className = 'sl'; if (p.title) w.title = p.title;
     w.innerHTML = `<span>${p.label}</span><output></output><input type="range" min="${p.min}" max="${p.max}" step="${p.step}"><span class="ends"><span>${p.ends[0]}</span><span>${p.ends[1]}</span></span>`;
     const inp = w.querySelector('input'), out = w.querySelector('output');
     inp.setAttribute('aria-label', p.label + (p.title ? ' (' + p.title + ')' : ''));
-    inp.addEventListener('input', () => { state.body[p.k] = +inp.value; showSlider(p); morphDirty = true; wake(); });
+    inp.addEventListener('input', () => { state.body[p.k] = +inp.value; showSlider(p); if (!p.breath) morphDirty = true; wake(); });
     inp.addEventListener('change', () => { say(sliderSay(p)); });
     box.appendChild(w); SL[p.k] = { w, inp, out };
   }
@@ -4460,13 +4514,30 @@ function buildSliders() {
 }
 function showSlider(p) {
   const v = state.body[p.k], o = SL[p.k].out;
-  o.textContent = p.k === 'age' ? `${v}` : p.min < 0 ? (Math.abs(v) < 0.01 ? 'even' : (v < 0 ? p.ends[0] : p.ends[1]) + ' ' + Math.round(Math.abs(v) * 100) + '%') : Math.round(((v - p.min) / (p.max - p.min)) * 100) + '%';
+  o.textContent = p.k === 'age' ? `${v}` : p.min < 0 ? (Math.abs(v) < 0.01 ? p.mid || 'even' : (v < 0 ? p.ends[0] : p.ends[1]) + ' ' + Math.round(Math.abs(v) * 100) + '%') : Math.round(((v - p.min) / (p.max - p.min)) * 100) + '%';
   const off = p.k === 'fatdist' && fatActive(state.body) < 0.05;
   SL.fatdist && SL.fatdist.w.classList.toggle('off', fatActive(state.body) < 0.05);
   if (p.k === 'fatdist' && off) o.textContent = 'no effect at this body fat';
 }
 const sliderSay = (p) => (p.k === 'fatdist' && fatActive(state.body) < 0.05 ? 'Fat distribution has no effect at this body fat.' : `${p.label}: ${SL[p.k].out.textContent}.` + (p.k === 'sex' ? ' A blend of body shape, not a category.' : ''));
-function syncSliders() { for (const p of PARAMS) { SL[p.k].inp.value = state.body[p.k]; showSlider(p); } }
+function syncSliders() { for (const p of PARAMS) { SL[p.k].inp.value = state.body[p.k]; showSlider(p); } syncBreath(); }
+/** Breath timing, seconds: four number fields, In, Hold, Out, Hold (BREATH_TIMING), one per phase of state.breathTiming */
+function buildBreathTiming() {
+  const box = document.getElementById('gBreathTiming'); box.innerHTML = '<span>Breath timing, seconds</span>';
+  BREATH_TIMING.forEach((f, i) => {
+    const l = document.createElement('label'); l.innerHTML = `${f.label} <input type="number" min="${f.min}" max="${BREATH_MAX}" step="0.5" inputmode="decimal">`;
+    const inp = l.querySelector('input'); inp.setAttribute('aria-label', `${f.name}, seconds`);
+    inp.addEventListener('change', () => { const x = +inp.value; if (inp.value !== '' && isFinite(x)) state.breathTiming[i] = clamp(x, f.min, BREATH_MAX); syncBreath(); say(breathTimingSay()); wake(); });
+    box.appendChild(l); });
+  syncBreath();
+}
+const breathTimingSay = () => 'Breath timing: ' + BREATH_TIMING.map((f, i) => `${f.name.toLowerCase()} ${state.breathTiming[i]} s`).join(', ') + '.';
+/** the breath's controls shown as they are; dimmed while Breath and sway is cleared (they still change it) */
+function syncBreath() {
+  const box = document.getElementById('gBreathTiming'); if (!box) return;
+  box.querySelectorAll('input').forEach((inp, i) => { if (+inp.value !== state.breathTiming[i] || inp.value === '') inp.value = state.breathTiming[i]; });
+  box.classList.toggle('off', !state.breath); SL.breathdepth?.w.classList.toggle('off', !state.breath);
+}
 function romTable() {
   const T = document.getElementById('romTable');
   const tot = (cls) => (cls === 'neck*' ? ROM.neck.map((v, k) => v * 3 + ROM.head[k]) : cls === 'spine*' ? ROM.lumbar.map((v, k) => v * 3 + ROM.thoracic[k] * 2) : cls === 'forearm*' ? [0, 0, 0, 0, ROM.elbow[4] + ROM.forearm[4], ROM.elbow[5] + ROM.forearm[5]] : ROM[cls]);
@@ -4490,8 +4561,9 @@ function applyHash() {
   { const gs = (h.get('chakras') || '').split(',').filter((k) => k in CHK_GROUPS); if (gs.length) { for (const g in state.chakras) state.chakras[g] = gs.includes(g); state.ov.chakras = true; } else if (state.ov.chakras && !Object.values(state.chakras).some(Boolean)) state.chakras.major = true; }
   if (h.has('handles')) { state.handles = h.get('handles') !== '0'; document.getElementById('cHandles').checked = state.handles; }
   if (h.has('fb')) state.fallback = h.get('fb') === '1';
-  let body = false; for (const p of PARAMS) if (h.has(p.k)) { state.body[p.k] = clamp(+h.get(p.k), p.min, p.max); body = true; }
-  if (body) { applyMorph(); syncSliders(); }
+  let body = false; for (const p of PARAMS) if (h.has(p.k) && h.get(p.k) !== '' && isFinite(+h.get(p.k))) { state.body[p.k] = clamp(+h.get(p.k), p.min, p.max); if (!p.breath) body = true; }
+  if (h.has('breathtiming')) { const t = h.get('breathtiming').split(',').map((x) => (x === '' ? NaN : +x)); if (t.length === 4 && t.every(isFinite)) state.breathTiming = t.map((x, i) => clamp(x, BREATH_TIMING[i].min, BREATH_MAX)); }
+  if (body) applyMorph(); syncSliders();
   if (h.has('flexibility') && FLEX[h.get('flexibility')]) { state.flex = h.get('flexibility'); noteFlex(); }
   if (h.has('fingers') && FINGERS[h.get('fingers')]) state.fingers = h.get('fingers');
   if (h.has('toes') && TOES[h.get('toes')]) state.toes = h.get('toes');
@@ -4506,7 +4578,7 @@ function applyHash() {
   if (h.has('pitch')) view.pitch = +h.get('pitch') * DEG;
   if (h.has('gaze')) { const [gy, gp] = h.get('gaze').split(',').map(Number); fk(); const hq = WQ[BI.head]; gazeAt(qrot(hq, [Math.sin(gy * DEG) * Math.cos(gp * DEG), -Math.sin(gp * DEG), Math.cos(gy * DEG) * Math.cos(gp * DEG)])); }
   if (h.has('reduced')) state.reducedForce = true;
-  if (h.has('breath') || h.has('reduced')) { state.breath = h.has('breath') ? h.get('breath') !== '0' : false; document.getElementById('cBreath').checked = state.breath; }
+  if (h.has('breath') || h.has('reduced')) { state.breath = h.has('breath') ? h.get('breath') !== '0' : false; document.getElementById('cBreath').checked = state.breath; syncBreath(); }
   fk(); updateDQ(); skinProxy();
   const placeWords_ = () => { // fields=, selected= and zoom= name places; acupoint ids wait for the map
     if (h.has('fields')) fields = h.get('fields').split(',').filter((id) => id in PTI && !PT[PTI[id]].chakra).map((id) => ({ tri: PT[PTI[id]].tri, b: PT[PTI[id]].b.slice(), r: 0.075 }));

@@ -966,68 +966,34 @@ header.update({
         'licence': 'CC0 1.0 Universal (LICENSE.ASSETS.md; each target file states CC0; the face pose units\' json states CC0)',
         'files': 'makehuman/data/3dobjs/base.obj, rigs/default.mhskel, default_weights.mhw, macrodetails, measure, stomach, buttocks and armslegs targets; targets/eyes, nose, mouth, chin, eyebrows; poseunits/face-poseunits.bvh and .json (see ASSETS.md)',
         'changes': 'body group plus the eye, teeth and tongue helpers; a faceless form as the base, and one exact face basis (the face, the body targets\' original face deltas, eight proportion pairs) used with the face; face bones kept for the jaw, eyes, lids, brows and tongue, the rest merged; morph targets combined per macro corner and compressed by SVD over the symmetric half; units to metres'}})
-# ---------------------------------------------------------------- breath: two morph targets on the trunk, breath.ribs and breath.belly
-# MakeHuman's targets have none, so they are made here on the rest form from its own landmarks: the top of the sternum (the
-# collarbones' inner ends), the lower sternum 17 cm below it, the costal margin (a V from the lower sternum down to the lowest
-# ribs at the flanks), the navel (the leggings' waist) and the pubis (the hips' joints). The trunk is where the spine's bones carry
-# the skin (not the arms, the collarbones or the neck). At full depth (weight 1, a slow full breath):
-#   breath.ribs: the lower sternum 8 mm forward, the upper chest 4 mm forward and 1 mm up, nothing at the collarbones (the pump
-#     handle); the lower ribs 4 mm out to each side (the bucket handle);
-#   breath.belly: the front of the abdomen 15 mm forward between the costal margin and the navel, fading to nothing at the pubis
-#     and round the flanks (3 mm out at the waist).
-# The back never moves. Each is smoothed over the skin (Taubin's pair of steps), made mirror-symmetric, and stored sparse with its
-# change of normal (so the light follows the breath), with two points across the trunk for each, front and back: the page scales a
-# target by the morphed trunk's depth there over the rest form's. Appended after every block above, which are unchanged.
-BR_SP = [BI[n] for n in ('root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01')]
+# ---------------------------------------------------------------- breath: three parts, breath.chest, breath.ribs and breath.belly (breath.py)
+# The chest (the pump handle) and the ribs (the bucket handle) are the fitted skeleton's own moves (../bones.json, read as data, placed
+# at the default body, where it was fitted); the skin near those bones takes their move, so skin and bone agree. The belly has no bone
+# and is made, as before, from the body's own landmarks: the top of the sternum (the collarbones' inner ends), the lower sternum 17 cm
+# below it, the costal margin, the navel (the leggings' waist) and the pubis (the hips' joints). Each part has an in-between at weight 1
+# (a slow full breath) and its target at 2 (the exaggerated end). The trunk is where the spine's bones carry the skin (with the
+# collarbones', which rise with the sternum). Stored sparse with each shape's change of normal. Appended after every block above, which
+# are unchanged. (bones.json is fitted to this file's rest form, which the breath does not change, so reading it here makes no cycle.)
+import breath
+BR_SP = [BI[n] for n in breath.SKIN_BONES]
 br_trunk = np.array([sum(acc[v].get(b, 0) for b in BR_SP) / (sum(acc[v].values()) or 1) for v in range(NB)])
+BR_ARM = [i for n, i in BI.items() if n.startswith(breath.ARM_BONES)]
+br_arm = np.array([sum(acc[v].get(b, 0) for b in BR_ARM) / (sum(acc[v].values()) or 1) for v in range(NB)])
 br_hip = (J0[BI['upperleg01.L'], 0] + J0[BI['upperleg01.R'], 0]) / 2
 br_notch = J0[BI['clavicle.L'], 0, 1] + 0.01                   # the top of the sternum
 br_xiph = br_notch - 0.17                                     # the lower sternum
-br_navel = br_hip[1] + 0.13                                   # as the leggings' waist
-br_pubis = br_hip[1]
 BX, BY, BZ = P0[:, 0], P0[:, 1], P0[:, 2]
-br_mid = np.abs(BX) < 0.03
-br_bins = np.arange(br_pubis - 0.05, br_notch + 0.06, 0.01)
-br_zc = np.array([0.5 * (BZ[s_].max() + BZ[s_].min()) if s_.any() else np.nan for s_ in (br_mid & (np.abs(BY - y) < 0.01) & (br_trunk > 0.5) for y in br_bins)])
-br_ok = ~np.isnan(br_zc); zc = np.interp(BY, br_bins[br_ok], br_zc[br_ok])                            # the trunk's middle, front to back, at each height
-ang = np.degrees(np.arctan2(np.abs(BX), BZ - zc))             # 0 straight ahead, 90 at the side, 180 behind
-cmy = br_xiph - 1.2 * np.abs(BX)                              # the costal margin: down from the lower sternum to the lowest ribs
-def br_ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-pump = 0.008 * br_ss(br_notch + 0.005, br_xiph, BY) * br_ss(cmy - 0.04, cmy, BY) * br_ss(85, 20, ang)
-Dr = np.zeros((NB, 3)); Dr[:, 2] = pump; Dr[:, 1] = pump * 0.35 * br_ss(br_xiph + 0.02, br_xiph + 0.12, BY)
-bucket = 0.004 * br_ss(cmy - 0.03, cmy + 0.02, BY) * br_ss(br_xiph + 0.04, br_xiph - 0.04, BY) * br_ss(35, 80, ang) * br_ss(135, 100, ang)
-Dr[:, 0] += np.sign(BX) * bucket
-belly = 0.015 * br_ss(br_pubis + 0.01, br_navel + 0.05, BY) * br_ss(cmy + 0.02, cmy - 0.06, BY) * br_ss(125, 0, ang) ** 1.3
-hn = np.stack([BX, np.zeros(NB), BZ - zc], 1); hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-12   # out from the trunk's middle, level
-belly += 0.003 * np.exp(-((BY - br_navel - 0.01) / 0.03) ** 2) * br_ss(40, 80, ang) * br_ss(130, 95, ang)   # the waist, out at the sides
-Db = belly[:, None] * hn
-for D_ in (Dr, Db):
-    D_ *= np.clip(br_trunk, 0, 1)[:, None] ** 2
-    for it in range(20):                                       # smoothed over the skin, without shrinking
-        D_ += (0.6 if it % 2 == 0 else -0.62) * (An @ D_ - D_)
-    D_[:] = (D_ + D_[mir] * [-1, 1, 1]) / 2
+br_bins = np.arange(br_hip[1] - 0.05, br_notch + 0.06, 0.01)
+br_zc = np.array([0.5 * (BZ[s_].max() + BZ[s_].min()) if s_.any() else np.nan for s_ in ((np.abs(BX) < 0.03) & (np.abs(BY - y) < 0.01) & (br_trunk > 0.5) for y in br_bins)])
+br_ok = ~np.isnan(br_zc)
 def br_normals(P):
     T_ = tris[:NGOOD]; T_ = T_[(T_ < NB).all(1)]; fn = np.cross(P[T_[:, 1]] - P[T_[:, 0]], P[T_[:, 2]] - P[T_[:, 0]]); N_ = np.zeros((NB, 3))
     for k in range(3): np.add.at(N_, T_[:, k], fn)
     return N_ / (np.linalg.norm(N_, axis=1, keepdims=True) + 1e-12)
-br_n0 = br_normals(P0); dNr = br_normals(P0 + Dr) - br_n0; dNb = br_normals(P0 + Db) - br_n0
-BRI = np.where((np.linalg.norm(Dr, axis=1) > 2e-5) | (np.linalg.norm(Db, axis=1) > 2e-5))[0]
-BRV = np.concatenate([Dr[BRI], Db[BRI], dNr[BRI], dNb[BRI]], 1)          # per point: the ribs' and the belly's move, then their change of normal
-brs = [float(np.abs(BRV[:, 3 * k:3 * k + 3]).max() / 32767) for k in range(4)]
-BRQ = np.round(BRV / np.repeat(brs, 3)).astype(np.int16)
-def br_across(D_):  # the point that moves most, and the back of the trunk level with it
-    f = int(np.argmax(np.linalg.norm(D_, axis=1) * (np.abs(BX) < 1e-6))); back = np.where((np.abs(BX) < 1e-6) & (np.abs(BY - BY[f]) < 0.012) & (BZ < zc))[0]
-    b = int(back[np.argmin(BZ[back])]); return [f, b, float(BZ[f] - BZ[b])]
+_hj = json.dumps(header, separators=(',', ':')).encode(); _hj += b' ' * ((-len(_hj)) % 4)
+BRI, BRQ, header['breath'] = breath.make(struct.pack('<I', len(_hj)) + _hj + b''.join(blocks), os.path.join(HERE, '..', 'bones.json'), P0[:NB], NB, br_trunk, br_arm, An, mir, br_normals,
+    {'zc': np.interp(BY[:NB], br_bins[br_ok], br_zc[br_ok]), 'xiph': br_xiph, 'navel': br_hip[1] + 0.13, 'pubis': br_hip[1]})
 put('breath_i', BRI.astype(np.uint16)); put('breath_v', BRQ)
-header['breath'] = {'targets': ['breath.ribs', 'breath.belly'], 'scale': brs, 'across': [br_across(Dr), br_across(Db)],
-    'rule': 'per point of breath_i, breath_v times scale (by threes) is the ribs\' move, the belly\'s move, the ribs\' change of normal and the belly\'s, in metres on the rest form at weight 1; a body scales each target by its trunk\'s depth across (the z of the front point less the back\'s) over the rest form\'s'}
-def br_side(y):  # the widest point of the trunk level with y
-    s_ = np.where((np.abs(BY - y) < 0.01) & (BX > 0) & (br_trunk > 0.5))[0]; return s_[np.argmax(BX[s_])]
-br_f = header['breath']['across']
-print('breath: %d points; at full depth: lower sternum %.1f mm forward, %.1f up at the upper chest; lower ribs %.1f mm out; upper belly %.1f mm forward, waist %.1f mm out; collarbones %.2f mm' % (
-    len(BRI), Dr[br_f[0][0], 2] * 1e3, Dr[np.argmin(np.abs(BY - (br_xiph + 0.10)) + 9 * (np.abs(BX) > 1e-6)), 1] * 1e3, Dr[br_side(br_xiph - 0.06), 0] * 1e3, Db[br_f[1][0], 2] * 1e3, Db[br_side(br_navel), 0] * 1e3,
-    np.linalg.norm(Dr + Db, axis=1)[np.array([sum(acc[v].get(BI[c], 0) for c in ('clavicle.L', 'clavicle.R')) for v in range(NB)]) > 0.3].max() * 1e3))
-print('breath: across', br_f, 'heights: sternum top %.3f, lower %.3f, navel %.3f, pubis %.3f; lower sternum point y %.3f, belly point y %.3f' % (br_notch, br_xiph, br_navel, br_pubis, BY[br_f[0][0]], BY[br_f[1][0]]))
 if CAPS: header['capsules'] = CAPS
 # ---------------------------------------------------------------- the shoulder's correctives (correctives.py): solved here on this file as the
 # page reads it (its blocks and header so far), appended as blocks corrective_i, corrective_basis, corrective_basis_scale, corrective_coef

@@ -1,7 +1,7 @@
 // The motion audit, run inside explorer.html (evaluated by audit.mjs). The page's own frame loop is stopped and its clock is replaced,
 // so each route is stepped at a fixed 60 frames a second, exactly as the page steps it, and measured frame by frame.
 // AUDIT(jobs) -> one row per job. A job: { kind: 'route', from, to, flex }, { kind: 'pose', pose, flex } (a pose held, breathing),
-// { kind: 'live' } (the pose the same with Breath and sway on and off) or { kind: 'flex', pose, from, to } (a change of
+// { kind: 'pose', pose, flex, depth, timing } (Breath depth and timing; natural and 4, 0, 5.5, 0.5 when not given), { kind: 'live' } (the pose the same with Breath and sway on and off) or { kind: 'flex', pose, from, to } (a change of
 // flexibility while holding a pose). Units: degrees, seconds, millimetres.
 (() => {
   const DT = 1000 / 60;
@@ -234,21 +234,45 @@
   const ROWS0 = { fingers: state.fingers, toes: state.toes, eyes: state.eyes, mouth: state.mouth };
   function hold(key, flex) { route = null; state.flex = flex; Object.assign(state, ROWS0); if (POSES[key].rows) Object.assign(state, POSES[key].rows); state.poseName = key; pose = clonePose(built(key).pose); pose.root.p[0] = 0; pose.root.p[2] = 0; fk(); }
   window.BAL = () => { const { pts } = contacts(), H = hull(pts), cm = com(); return { n: pts.length, out: +(outside([cm[0], cm[2]], H) * 1000).toFixed(0), com: [cm[0], cm[2]].map((x) => +x.toFixed(2)), hull: H.map((p) => p.map((x) => +x.toFixed(2))) }; }; // (for a trace)
-  // ---- the living figure (live, in the page). A held pose ({ kind: 'pose', pose, flex }) is stepped for 60 s of page clock at 20
-  // frames a second, the rate an idle page draws, and measured on what is built: the breath targets at live's weights, as the
-  // graphics card adds them. Every rate is per second, so it means the same at 20 and at 60 frames a second. The bands come from the
-  // recordings: in MOYO's still spans a practitioner's lower chest moves 2-5 mm front to back (quartiles 2.0-4.8 mm), less on the
-  // floor; the survey's chest 1-11 mm; the shoulders are not locked to the breath. No physiology is cited until it has been read.
+  // ---- the living figure (live, in the page). A held pose ({ kind: 'pose', pose, flex, depth, timing }) is stepped for 60 s of page
+  // clock (32 s away from the defaults) at 20 frames a second, the rate an idle page draws, and measured on what is built: the breath
+  // rows at live's weights, as the graphics card adds them, for the skin and for the bones. Every rate is per second, so it means the
+  // same at 20 and at 60 frames a second. Natural's bands come from the recordings: in MOYO's still spans a practitioner's lower chest
+  // moves 2-5 mm front to back (quartiles 2.0-4.8 mm), less on the floor; the survey's chest 1-11 mm; the shoulders are not locked to
+  // the breath. Subtle's are a tenth of a full breath; Exaggerated's are recalled figures for a deep breath (the sternum 1-2 cm, the
+  // lower chest 5-7 cm wider round, the belly 3-4 cm out in a deliberate belly breath), not yet re-read. In every run: no part moves
+  // more than a third of its whole amount in a frame at 20 a second (fill: the shortest In or Out, 0.5 s, peaks under that); in a hold the breath does not move (hold); no moving bone point within 1 cm
+  // of the skin comes more than 0.5 mm nearer it (boneThin), and none passes out through it (boneOut).
   // ({ kind: 'live' }: the motion is live's to draw, never to change: the same run with Breath and sway on and off, drawn each frame,
   // must give the same pose.q, root and contacts.)
-  const BREATH_BAND = { sternum: [2, 10], sternumLying: [1, 10], belly: [4, 20], ribs: [1, 5], clav: [0, 1], dw: [0, 0.2], dotPx: [0, 0.5] };
-  const brPts = () => { // the lower sternum and the upper belly (the targets' points across), the lower ribs' widest move, the collarbones' skin
-    const F = BREATH.f, R = BREATH.row, cl = [BI['clavicle.L'], BI['clavicle.R']], clav = []; let rib = -1, rm = 0;
-    for (let v = 0; v < BODY.NBODY; v++) { const r = R[v]; if (!(r >= 0)) continue; if (Math.abs(F[r * 12]) > rm) { rm = Math.abs(F[r * 12]); rib = v; }
-      let wc = 0; for (let k = 0; k < 4; k++) if (cl.includes(BODY.skin_i[v * 4 + k])) wc += BODY.skin_w[v * 4 + k] / 255; if (wc > 0.3) clav.push(v); }
-    return { sternum: BREATH.across[0][0], belly: BREATH.across[1][0], rib, clav };
+  const BREATH_BAND = { natural: { sternum: [2, 10], sternumLying: [1, 10], belly: [4, 20], ribs: [1, 5], shoulder: [0, 1] },
+    subtle: { sternum: [0.3, 2], sternumLying: [0.2, 2], belly: [0.5, 3], ribs: [0.1, 1.5], shoulder: [0, 0.5] },
+    exaggerated: { sternum: [10, 25], sternumLying: [6, 25], belly: [20, 40], ribs: [6, 14], shoulder: [0, 2] },
+    all: { fill: [0, 6.7], hold: [0, 1e-6], boneThin: [-Infinity, 0.5], boneOut: [0, 0], dotPx: [0, 0.5] } };
+  const brPts = () => { // the lower sternum and the upper belly (the parts' points across), the lower ribs' widest move, the shoulders' skin (over the collarbones' outer ends, not the chest below)
+    const F = BREATH.f, R = BREATH.row, cl = [BI['clavicle.L'], BI['clavicle.R']], sh = []; let rib = -1, rm = 0;
+    for (let v = 0; v < BODY.NBODY; v++) { const r = R[v]; if (!(r >= 0)) continue; if (Math.abs(F[r * 36 + 6]) > rm) { rm = Math.abs(F[r * 36 + 6]); rib = v; }
+      let wc = 0; for (let k = 0; k < 4; k++) if (cl.includes(BODY.skin_i[v * 4 + k])) wc += BODY.skin_w[v * 4 + k] / 255; if (wc > 0.3 && Math.abs(POS[v * 3]) > 0.155 && POS[v * 3 + 1] > REST[cl[0]][1] - 0.01) sh.push(v); }
+    return { sternum: BREATH.across[0][0], belly: BREATH.across[2][0], rib, sh };
   };
-  const brMove = (v, w) => { const r = BREATH.row[v]; if (!(r >= 0)) return [0, 0, 0]; const F = BREATH.f, o = r * 12; return [0, 1, 2].map((a) => (w[0] * F[o + a] + w[1] * F[o + 3 + a]) * 1000); };
+  const brMove = (v, w) => { const r = BREATH.row[v]; if (!(r >= 0)) return [0, 0, 0]; const F = BREATH.f, o = r * 36, m = [0, 0, 0]; for (let k = 0; k < 6; k++) for (let a = 0; a < 3; a++) m[a] += w[k] * F[o + 3 * k + a] * 1000; return m; };
+  /** the moving bones against the skin, in rest space (the breath is added there, and both turn with their points): each moving bone
+      point's signed distance out past its nearest skin point, along that point's normal, still and with the breath at weights w; thin:
+      the most a point within 1 cm comes nearer (mm); out: how many pass out through the skin */
+  const boneSkin = (w) => {
+    const S = SKEL; if (S.state !== 'ready' || !S.br) return { thin: NaN, out: NaN };
+    const K = 0.01, key = (x, y, z) => Math.floor(x / K + 500) * 1e6 + Math.floor(y / K + 500) * 1e3 + Math.floor(z / K + 500), cell = new Map();
+    for (let v = 0; v < BODY.NBODY; v++) { const k = key(POS[v * 3], POS[v * 3 + 1], POS[v * 3 + 2]); (cell.get(k) || cell.set(k, []).get(k)).push(v); }
+    const F = BREATH.fAll; let thin = -Infinity, out = 0;
+    for (let v = 0; v < S.NV; v++) { const r = S.br[v]; if (!(r >= 0)) continue;
+      const p = [S.pos[v * 3], S.pos[v * 3 + 1], S.pos[v * 3 + 2]], db = [0, 0, 0]; for (let k = 0; k < 6; k++) for (let a = 0; a < 3; a++) db[a] += w[k] * F[r * 36 + 3 * k + a];
+      let best = Infinity, s = -1;
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = -2; c <= 2; c++) { const J = cell.get(key(p[0] + a * K, p[1] + b * K, p[2] + c * K)); if (J) for (const j of J) { const q = (p[0] - POS[j * 3]) ** 2 + (p[1] - POS[j * 3 + 1]) ** 2 + (p[2] - POS[j * 3 + 2]) ** 2; if (q < best) { best = q; s = j; } } }
+      if (s < 0) continue; const ds = brMove(s, w).map((x) => x / 1000), n = [NRM[s * 3], NRM[s * 3 + 1], NRM[s * 3 + 2]];
+      const sd0 = (p[0] - POS[s * 3]) * n[0] + (p[1] - POS[s * 3 + 1]) * n[1] + (p[2] - POS[s * 3 + 2]) * n[2], sd1 = sd0 + (db[0] - ds[0]) * n[0] + (db[1] - ds[1]) * n[1] + (db[2] - ds[2]) * n[2];
+      if (sd0 > -0.01) thin = Math.max(thin, (sd1 - sd0) * 1000); if (sd1 > 0 && sd0 <= 0) out++; }
+    return { thin: +thin.toFixed(2), out };
+  };
   /** the cloth the breath moves, with the breath at weights w (scaled, as BREATH.w), as the graphics card draws it: its least clearance
       (mm) off other skin, as the page's push-out measures it (a skin point of the trunk or limbs nearer the cloth point than its own
       skin point, and not within 1 cm of that at rest, along its normal), least0 the same still; kept: the least, breathing, of the
@@ -289,18 +313,26 @@
     return +worst.toFixed(2);
   };
   function holdLive(j) {
-    const t0 = Date.now(); fake = 0; LIVE.seed = 0.5; state.breath = true; hold(j.pose, j.flex);
-    const P = brPts(), R = { label: `${j.pose} held, breathing`, sternum: [1e9, -1e9], belly: [1e9, -1e9], ribs: [1e9, -1e9], clav: 0, dw: 0 }; let prev = null, peak = 0, peakT = 0;
-    for (let k = 0; k <= 1200; k++) { const t = k * 0.05; fake = t * 1000; const m = live(pose, t).morph, w = [m['breath.ribs'], m['breath.belly']], ws = [w[0] * BREATH.scale[0], w[1] * BREATH.scale[1]];
+    const t0 = Date.now(), depth = j.depth ?? 0, timing = j.timing || [4, 0, 5.5, 0.5], secs = j.depth == null && !j.timing ? 60 : 32;
+    fake = 0; LIVE.seed = 0.5; LIVE.c = {}; state.breath = true; state.body.breathdepth = depth; state.breathTiming = timing.slice(); hold(j.pose, j.flex);
+    const name = depth < -0.5 ? 'subtle' : depth > 0.5 ? 'exaggerated' : 'natural', P = brPts();
+    const R = { label: `${j.pose} held, breathing` + (name !== 'natural' || j.timing ? ` (${name}${j.timing ? ', ' + timing.join(' / ') + ' s' : ''})` : ''), sternum: [1e9, -1e9], belly: [1e9, -1e9], ribs: [1e9, -1e9], shoulder: 0, fill: 0, hold: 0 };
+    let prev = null, peak = -1, peakT = 0; const top = [0, 0, 0], step = [0, 0, 0];
+    for (let k = 0; k <= secs * 20; k++) { const t = k * 0.05; fake = t * 1000; const m = live(pose, t).morph, a = BREATH_PARTS.map((n) => m[n]), ph = LIVE.c.ph; liveMorph(m); const ws = BREATH.w;
       for (const [key, v, f] of [['sternum', P.sternum, (d) => d[2]], ['belly', P.belly, (d) => d[2]], ['ribs', P.rib, (d) => Math.abs(d[0])]]) { const x = f(brMove(v, ws)); R[key][0] = Math.min(R[key][0], x); R[key][1] = Math.max(R[key][1], x); }
-      for (const v of P.clav) R.clav = Math.max(R.clav, Math.hypot(...brMove(v, ws)));
-      if (prev) R.dw = Math.max(R.dw, ...w.map((x, i) => Math.abs(x - prev[i]) / 0.05)); prev = w; if (ws[0] > peak) { peak = ws[0]; peakT = t; } }
+      for (const v of P.sh) R.shoulder = Math.max(R.shoulder, Math.hypot(...brMove(v, ws)));
+      a.forEach((x, i) => { top[i] = Math.max(top[i], x); });
+      if (prev) { a.forEach((x, i) => { step[i] = Math.max(step[i], Math.abs(x - prev.a[i]) / 0.05); }); if ((ph === 1 || ph === 3) && prev.ph === ph) R.hold = Math.max(R.hold, ...a.map((x, i) => Math.abs(x - prev.a[i]))); }
+      prev = { a, ph }; if (a[0] > peak) { peak = a[0]; peakT = t; } }
     for (const key of ['sternum', 'belly', 'ribs']) R[key] = +(R[key][1] - R[key][0]).toFixed(2);
-    R.clav = +R.clav.toFixed(2); R.dw = +R.dw.toFixed(3);
-    fake = peakT * 1000; const m = live(pose, peakT).morph, ws = [m['breath.ribs'] * BREATH.scale[0], m['breath.belly'] * BREATH.scale[1]];
+    R.fill = +Math.max(...step.map((x, i) => x / Math.max(top[i], 1e-9))).toFixed(3); // (each part's fastest change a second, over the most it reaches)
+    R.shoulder = +R.shoulder.toFixed(2); R.hold = +R.hold.toFixed(9);
+    fake = peakT * 1000; LIVE.c = {}; liveMorph(live(pose, peakT).morph); const ws = BREATH.w.slice(); // (the clock starts again: live at the peak)
     { const c = CLOTH_CLEAR_AT(ws); R.clear = c.least; R.clear0 = c.least0; R.kept = c.kept; R.deepen = c.deepen; } R.dotPx = dotDepth();
-    const lying = Math.abs(qrot(qmul(pose.root.q, pose.q[0]), [0, 1, 0])[1]) < 0.5, B = { ...BREATH_BAND, sternum: lying ? BREATH_BAND.sternumLying : BREATH_BAND.sternum, kept: [CLOTH_CLEAR * 1000 - 0.5, Infinity], deepen: [0, 0.5] }; // (where the pose already has a contact, still, the breath may deepen it by no more than the same 0.5 mm)
-    R.over = ['sternum', 'belly', 'ribs', 'clav', 'dw', 'kept', 'deepen', 'dotPx'].filter((k) => !(R[k] >= B[k][0] && R[k] <= B[k][1]));
+    { const b = boneSkin(ws); R.boneThin = b.thin; R.boneOut = b.out; }
+    const lying = Math.abs(qrot(qmul(pose.root.q, pose.q[0]), [0, 1, 0])[1]) < 0.5, Bd = BREATH_BAND[name], B = { ...BREATH_BAND.all, ...Bd, sternum: lying ? Bd.sternumLying : Bd.sternum, kept: [CLOTH_CLEAR * 1000 - 0.5, Infinity], deepen: [0, 0.5] }; // (where the pose already has a contact, still, the breath may deepen it by no more than the same 0.5 mm)
+    R.over = ['sternum', 'belly', 'ribs', 'shoulder', 'fill', 'hold', 'kept', 'deepen', 'dotPx', 'boneThin', 'boneOut'].filter((k) => !(R[k] >= B[k][0] && R[k] <= B[k][1]));
+    state.body.breathdepth = 0; state.breathTiming = [4, 0, 5.5, 0.5]; LIVE.c = {};
     R.time = (Date.now() - t0) / 1000; return R;
   }
   function liveSame() {
