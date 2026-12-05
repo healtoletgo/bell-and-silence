@@ -687,12 +687,13 @@ let MQ = null;
 function mannequinSetup() {
   const B = BODY, inF = new Uint8Array(B.NV); for (let r = 0; r < B.face_v.length; r++) { const v = B.face_v[r]; if (v < B.NBODY) inF[v] = 1; }
   const nb = [...Array(B.NV)].map(() => new Set());
-  for (let t = 0; t < B.NG; t++) { const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2]; if (!(inF[a] || inF[b] || inF[c])) continue; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+  for (let t = 0; t < B.NT; t++) { const a = B.tri[t * 3], b = B.tri[t * 3 + 1], c = B.tri[t * 3 + 2]; if (a >= B.NBODY || b >= B.NBODY || c >= B.NBODY || !(inF[a] || inF[b] || inF[c])) continue; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
   const idx = []; for (let v = 0; v < B.NBODY; v++) if (inF[v]) idx.push(v);
   const ring = new Float32Array(B.NV).fill(1e9), q = []; for (const v of idx) if ([...nb[v]].some((n) => !inF[n])) { ring[v] = 0; q.push(v); }
   for (let h = 0; h < q.length; h++) { const v = q[h]; for (const n of nb[v]) if (inF[n] && ring[n] > ring[v] + 1) { ring[n] = ring[v] + 1; q.push(n); } }
-  const w = idx.map((v) => { const x = Math.min(1, ring[v] / 5); return x * x * (3 - 2 * x); });
-  MQ = { idx, nb: idx.map((v) => [...nb[v]]), w, fixed: idx.map((v) => ring[v] === 0) };
+  const w = idx.map((v) => { const x = Math.min(1, ring[v] / 12); return x * x * (3 - 2 * x); });
+  const outer = new Uint8Array(B.NV); for (let t = 0; t < B.NG; t++) for (let q2 = 0; q2 < 3; q2++) outer[B.tri[t * 3 + q2]] = 1; // (a point on no outer triangle lines a lid or lip pocket)
+  MQ = { idx, nb: idx.map((v) => [...nb[v]]), w, fixed: idx.map((v) => ring[v] === 0), pocket: idx.map((v) => !outer[v]) };
 }
 function mannequin(k) {
   if (!BODY.face_v) return; if (!MQ) mannequinSetup();
@@ -711,7 +712,14 @@ function mannequin(k) {
   const cx = -D / (2 * A), cy = -E / (2 * Bq), cz = -F / (2 * C), G = 1 + A * cx * cx + Bq * cy * cy + C * cz * cz;
   for (let j = 0; j < MQ.idx.length; j++) { const v = MQ.idx[j], f = k * MQ.w[j]; if (!f) continue;
     const x = P[v * 3] - h[0] - cx, y = P[v * 3 + 1] - h[1] - cy, z = P[v * 3 + 2] - h[2] - cz, q = (A * x * x + Bq * y * y + C * z * z) / G; if (!(q > 1e-6)) continue;
-    const s = 1 / Math.sqrt(q) - 1; for (const [c, d] of [[0, x], [1, y], [2, z]]) { const m = f * s * d; P[v * 3 + c] += m; SDISP[v * 3 + c] += m; } }
+    const s = (MQ.pocket[j] ? 0.9 : 1) / Math.sqrt(q) - 1; for (const [c, d] of [[0, x], [1, y], [2, z]]) { const m = (MQ.pocket[j] ? k : f) * s * d; /* (a pocket's lining goes inside the head) */ P[v * 3 + c] += m; SDISP[v * 3 + c] += m; } }
+  // then a light smoothing over the face and its edge, so the egg and the head meet without a step (a few steps: it rounds, never collapses)
+  const n = MQ.idx.length, X = new Float32Array(B.NV * 3);
+  for (let j = 0; j < n; j++) for (const u of [MQ.idx[j], ...MQ.nb[j]]) for (let c = 0; c < 3; c++) X[u * 3 + c] = P[u * 3 + c];
+  for (let it = 0; it < 20; it++) for (let j = 0; j < n; j++) { const v = MQ.idx[j], N = MQ.nb[j], a = 0.5 * k * Math.min(1, MQ.w[j] * 3); if (!a || MQ.fixed[j] || MQ.pocket[j] || !N.length) continue;
+    let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += X[u * 3]; sy += X[u * 3 + 1]; sz += X[u * 3 + 2]; } const m = N.length;
+    X[v * 3] += a * (sx / m - X[v * 3]); X[v * 3 + 1] += a * (sy / m - X[v * 3 + 1]); X[v * 3 + 2] += a * (sz / m - X[v * 3 + 2]); }
+  for (let j = 0; j < n; j++) { const v = MQ.idx[j]; for (let c = 0; c < 3; c++) { const d = X[v * 3 + c] - P[v * 3 + c]; P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
