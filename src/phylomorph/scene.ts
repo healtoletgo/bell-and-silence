@@ -468,11 +468,20 @@ interface Clump {
   colour: string;
 }
 const CLUMPS: Clump[] = [
+  // the frame: the nearest grass, large and dark at the corners, as the studies hold their frame
+  { x: -0.03, y: 1.04, size: 0.5, depth: 2.6, kind: 'grass', n: 26, colour: '#26361f' },
+  { x: 1.03, y: 1.05, size: 0.5, depth: 2.5, kind: 'grass', n: 24, colour: '#233320' },
   { x: 0.05, y: 1.0, size: 0.34, depth: 1.4, kind: 'grass', n: 22, colour: '#34492c' },
   { x: 0.13, y: 1.0, size: 0.5, depth: 1.5, kind: 'plume', colour: '#a99a74' },
   { x: 0.19, y: 1.01, size: 0.42, depth: 1.45, kind: 'plume', colour: '#a99a74' },
   { x: 0.95, y: 1.0, size: 0.3, depth: 1.4, kind: 'grass', n: 18, colour: '#2f4428' },
   { x: 0.33, y: 0.86, size: 0.07, depth: -0.15, kind: 'grass', n: 9, colour: '#4f6a43' },
+  // the meadow along the bank
+  { x: 0.25, y: 0.87, size: 0.05, depth: -0.12, kind: 'grass', n: 7, colour: '#566f49' },
+  { x: 0.41, y: 0.875, size: 0.045, depth: -0.1, kind: 'grass', n: 6, colour: '#566f49' },
+  { x: 0.64, y: 0.87, size: 0.05, depth: -0.12, kind: 'grass', n: 7, colour: '#566f49' },
+  { x: 0.8, y: 0.868, size: 0.055, depth: -0.14, kind: 'grass', n: 8, colour: '#4f6a43' },
+  { x: 0.88, y: 0.875, size: 0.11, depth: -0.08, kind: 'plume', colour: '#b3a47c' },
   { x: 0.72, y: 0.865, size: 0.06, depth: -0.15, kind: 'grass', n: 8, colour: '#4f6a43' },
   { x: 0.18, y: 0.775, size: 0.035, depth: -1.6, kind: 'grass', n: 7, colour: '#6d8460' },
   { x: 0.83, y: 0.77, size: 0.03, depth: -1.6, kind: 'grass', n: 6, colour: '#6d8460' },
