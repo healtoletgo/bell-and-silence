@@ -1,6 +1,6 @@
 # Assets: the human body in the explorer
 
-`body.b64.txt` (2,843,837 bytes: base64 of the 2,132,876-byte `body.bin`, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
+`body.b64.txt` (2,909,897 bytes: base64 of the 2,182,422-byte `body.bin`, because artifacts serve only text and known types), loaded by `explorer.html` by relative path and published beside it, is built from **MakeHuman**'s open assets. Credit: the MakeHuman team and community.
 
 ## Licence
 
@@ -83,4 +83,4 @@ All by scripts kept outside the download folder, reading the files as data:
 
 ## Format of the decoded body data
 
-A 4-byte little-endian length, then a JSON header (names, shapes, types and offsets of each block, the bones and parents, the vector names and this source), then the blocks, each aligned to 4 bytes: `pos`, `tri`, `skin_i`, `skin_w`, `part`, `radial`, `mirror`, `half`, `basis`, `basis_scale`, `coef`, `joints`, `joint_deltas`, `proxy_v`, `proxy_t`, and from the face round `face_v`, `face_mirror`, `face_half`, `face_basis`, `face_basis_scale`, `face_coef`, `face_delta`, `ft_i`, `ft_v`, `face_joint_deltas`, `feat`, and from round 10 `bt_i`, `bt_v`, `bt_joint_deltas`. The header's format is `bell-human-body 2`; it adds `ancestry`, `ancestry_off`, `body_params`, `bt_off`, `bt_scale` (round 10), `nbody`, `nbodytri`, `KC`, `face_delta_scale`, `ft_off`, `ft_scale`, `face_vectors`, `face_params`, `strokes` and `units_face`.
+A 4-byte little-endian length, then a JSON header (names, shapes, types and offsets of each block, the bones and parents, the vector names and this source), then the blocks, each aligned to 4 bytes: `pos`, `tri`, `skin_i`, `skin_w`, `part`, `radial`, `mirror`, `half`, `basis`, `basis_scale`, `coef`, `joints`, `joint_deltas`, `proxy_v`, `proxy_t`, and from the face round `face_v`, `face_mirror`, `face_half`, `face_basis`, `face_basis_scale`, `face_coef`, `face_delta`, `ft_i`, `ft_v`, `face_joint_deltas`, `feat`, and from round 10 `bt_i`, `bt_v`, `bt_joint_deltas`, and from the clothes round (optional; a body.bin without them has no Clothes layer) `clothes_v`, `clothes_t`, `clothes_height`, `clothes_bridge`, `clothes_bridge_ts`, with the header's `clothes` (the garments' ranges, `height_scale`, `ts_scale`, `over` and the placement `rule`). The header's format is `bell-human-body 2`; it adds `ancestry`, `ancestry_off`, `body_params`, `bt_off`, `bt_scale` (round 10), `nbody`, `nbodytri`, `KC`, `face_delta_scale`, `ft_off`, `ft_scale`, `face_vectors`, `face_params`, `strokes` and `units_face`.
