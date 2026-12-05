@@ -1,6 +1,7 @@
 // A recorded move (BVH) as a reference for the audit (--ref): read, its joints placed frame by frame, and retargeted onto this skeleton by
 // the page (RETARGET in audit-page.js: each bone turned so it points as the recorded segment does; twist is not carried).
 //   node bvh.mjs in.bvh out.json [from=s] [to=s] [fps=30]      (prints the joints it found and the clip's length)
+//   node bvh.mjs joints.json out.json                            (joints already placed, as smplx.py writes them)
 // Reads CMU-style and SFU-style skeletons (Hips, Spine, Spine1, Neck/Neck1, Head, Left/Right Shoulder, Arm, ForeArm, Hand, UpLeg,
 // Leg, Foot, ToeBase). Recorded data is for local measuring only: the output is not to be committed or published.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -43,6 +44,10 @@ export function placeFrame(B, row) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [inp, out, ...kv] = process.argv.slice(2), opt = Object.fromEntries(kv.map((s) => s.split('=')).map(([k, v]) => [k, +v]));
+  if (inp.endsWith('.json')) { // joints already placed (smplx.py): { fps, frames: [{ joint: [x, y, z] }] }
+    const R = JSON.parse(readFileSync(inp, 'utf8')), T = await open(1);
+    try { const ref = await T.tabs[0].ev(`RETARGET(${JSON.stringify(R)})`); writeFileSync(out, JSON.stringify(ref)); console.log(`${R.frames.length} frames at ${R.fps} fps -> ${out} (scale ${ref.scale.toFixed(3)})`); } finally { T.close(); }
+    process.exit(0); }
   const B = parseBVH(readFileSync(inp, 'utf8')), fps = opt.fps || 30, step = Math.max(1, Math.round(1 / (fps * B.dt))), f0 = Math.round((opt.from || 0) / B.dt), f1 = Math.min(B.F.length - 1, opt.to != null ? Math.round(opt.to / B.dt) : B.F.length - 1);
   const frames = []; for (let f = f0; f <= f1; f += step) frames.push(placeFrame(B, B.F[f]));
   const T = await open(1), t = T.tabs[0];

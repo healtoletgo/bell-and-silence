@@ -249,7 +249,7 @@ window.RETARGET = (R) => {
     pose.root.q = qmul(tQ, qconj(oQ)); const hm = mul(hipMid(P, 'LeftUpLeg', 'RightUpLeg'), scale); pose.root.p = sub(hm, qrot(pose.root.q, sub(oursMid, REST[0]))); fk();
     const aim = (bone, dir) => { const i = BI[bone]; if (i == null || !(len(dir) > 1e-6)) return; const p = BONES[i].parent, Wp = p >= 0 ? WQ[p] : pose.root.q, kid = AIM_T[bone] ?? TAIL[i];
       const c = nrm(qrot(WQ[i], sub(kid, REST[i]))), r = qfromto(c, nrm(dir)); pose.q[i] = qnorm(qmul(qconj(Wp), qmul(r, WQ[i]))); fkSub(i); q[bone] = pose.q[i].slice(); };
-    const spine = [hipMid(P, 'LeftUpLeg', 'RightUpLeg'), P.Spine, P.Spine1, P[nk]].filter(Boolean), neck = [P[nk], P.Head, P.Head_end].filter(Boolean);
+    const spine = [hipMid(P, 'LeftUpLeg', 'RightUpLeg'), P.Spine, P.Spine1, P.Spine2, P[nk]].filter(Boolean), neck = [P[nk], P.Head, P.Head_end].filter(Boolean);
     SP.forEach((b, k) => aim(b, sub(along(spine, spS[k + 1]), along(spine, spS[k]))));
     NK.forEach((b, k) => aim(b, sub(along(neck.slice(0, 2), nkS[k + 1]), along(neck.slice(0, 2), nkS[k]))));
     if (P.Head_end) aim('head', sub(P.Head_end, P.Head));
