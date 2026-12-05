@@ -645,7 +645,7 @@ function applyMorph() {
     const addT = (i, x) => { // one stored face target, by amount x
       const w = x * H.ft_scale[i];
       for (let e = H.ft_off[i]; e < H.ft_off[i + 1]; e++) { const h = B.ft_i[e] * 3; fs[h] += w * B.ft_v[e * 3]; fs[h + 1] += w * B.ft_v[e * 3 + 1]; fs[h + 2] += w * B.ft_v[e * 3 + 2]; }
-      for (let i2 = 0; i2 < NJ; i2++) { const d = fa * x * B.face_joint_deltas[i * NJ + i2]; JNT[i2] += d; JSD[i2] += d; }
+      for (let i2 = 0; i2 < NJ; i2++) { const d = x * B.face_joint_deltas[i * NJ + i2]; JNT[i2] += d; JSD[i2] += d; }
     };
     H.face_params.forEach((key, pi) => { const x = state.body[key] || 0; if (x) addT(2 * pi + (x > 0 ? 0 : 1), Math.abs(x)); });
     // the blend: per sex and age corner, the first two shapes' differences from their average are stored (the third's is minus their
@@ -655,17 +655,16 @@ function applyMorph() {
     for (let j = 0; j < NF3; j++) fac[j] += fs[j];
     for (let hh = 0; hh < B.NFH; hh++) {
       const r = B.face_half[hh], v = B.face_v[r], m = B.face_v[B.face_mirror[r]], wt = v >= B.NBODY ? 1 : fa;
-      if (v < B.NBODY) for (let c = 0; c < 3; c++) { const d = (fa - 1) * (fac[hh * 3 + c] - fs[hh * 3 + c]); SDISP[v * 3 + c] += d; if (m !== v) SDISP[m * 3 + c] += c ? d : -d; }
+      if (v < B.NBODY) { SDISP[v * 3] += fs[hh * 3]; SDISP[v * 3 + 1] += fs[hh * 3 + 1]; SDISP[v * 3 + 2] += fs[hh * 3 + 2]; // (the bones always follow the whole face: a faceless head keeps its real skull)
+        if (m !== v) { SDISP[m * 3] -= fs[hh * 3]; SDISP[m * 3 + 1] += fs[hh * 3 + 1]; SDISP[m * 3 + 2] += fs[hh * 3 + 2]; } }
       if (fa <= 0) continue;
       POS[v * 3] += wt * fac[hh * 3]; POS[v * 3 + 1] += wt * fac[hh * 3 + 1]; POS[v * 3 + 2] += wt * fac[hh * 3 + 2];
       if (m !== v) { POS[m * 3] -= wt * fac[hh * 3]; POS[m * 3 + 1] += wt * fac[hh * 3 + 1]; POS[m * 3 + 2] += wt * fac[hh * 3 + 2]; }
-      if (v < B.NBODY) { SDISP[v * 3] += fa * fs[hh * 3]; SDISP[v * 3 + 1] += fa * fs[hh * 3 + 1]; SDISP[v * 3 + 2] += fa * fs[hh * 3 + 2];
-        if (m !== v) { SDISP[m * 3] -= fa * fs[hh * 3]; SDISP[m * 3 + 1] += fa * fs[hh * 3 + 1]; SDISP[m * 3 + 2] += fa * fs[hh * 3 + 2]; } }
     }
   }
   if (B.faceless_i && fa < 1) { // Faceless has no eyes or lips: the lid and lip pockets lie flat across their openings, by as much as the face has gone
     const k = (1 - fa) * B.H.faceless_scale, I = B.faceless_i, D = B.faceless_v;
-    for (let i = 0; i < I.length; i++) for (let c = 0; c < 3; c++) { const d = k * D[i * 3 + c]; POS[I[i] * 3 + c] += d; SDISP[I[i] * 3 + c] += d; }
+    for (let i = 0; i < I.length; i++) for (let c = 0; c < 3; c++) POS[I[i] * 3 + c] += k * D[i * 3 + c];
   }
   for (let i = 0; i < B.NBN; i++) { REST[i] = [JNT[i * 6], JNT[i * 6 + 1], JNT[i * 6 + 2]]; TAIL[i] = [JNT[i * 6 + 3], JNT[i * 6 + 4], JNT[i * 6 + 5]]; }
   if (fa < 1) mannequin(1 - fa); // (after the bones: it centres on the head)
@@ -695,7 +694,7 @@ function mannequinSetup() {
   const outer = new Uint8Array(B.NV); for (let t = 0; t < B.NG; t++) for (let q2 = 0; q2 < 3; q2++) outer[B.tri[t * 3 + q2]] = 1; // (a point on no outer triangle lines a lid or lip pocket)
   MQ = { idx, nb: idx.map((v) => [...nb[v]]), w, fixed: idx.map((v) => ring[v] === 0), pocket: idx.map((v) => !outer[v]) };
 }
-function mannequin(k) {
+function mannequin(k) { // (the skin only: the bones underneath keep the real head, so the skull is never bent to the mannequin)
   if (!BODY.face_v) return; if (!MQ) mannequinSetup();
   const P = POS, B = BODY, h = lerp3(REST[BI.head], TAIL[BI.head], 0.5), n = MQ.idx.length;
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -745,12 +744,12 @@ function mannequin(k) {
       TN = [c[0] + (p[0] - c[0]) * NR / r, p[1], c[2] + (p[2] - c[2]) * NR / r]; }
     const T = TH && TN ? TH.map((q, c) => bh * q + (1 - bh) * TN[c]) : TH || TN;
     const w = k * wr * Math.max(bh, sm(chin - 0.11, chin - 0.06, y)); // (the column fades into the shoulders at one height all round)
-    for (let c = 0; c < 3; c++) { const target = T ? (w * T[c] + (1 - w) * P[v * 3 + c]) : P[v * 3 + c] + k * wr * (X[v * 3 + c] - P[v * 3 + c]); const d = target - P[v * 3 + c]; P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
+    for (let c = 0; c < 3; c++) { const target = T ? (w * T[c] + (1 - w) * P[v * 3 + c]) : P[v * 3 + c] + k * wr * (X[v * 3 + c] - P[v * 3 + c]); const d = target - P[v * 3 + c]; P[v * 3 + c] += d; } }
   // last, a smoothing only where head and neck meet, so the band between them has no spikes or ripples
   const J = [], JA = []; for (let j = 0; j < n; j++) { const v = MQ.idx[j], du = P[v * 3 + 1] - oy - under(P[v * 3 + 2] - oz), bk = sm(-0.01, 0.05, ncz - P[v * 3 + 2]); // (bk: how far behind the neck)
     if (du > -0.05 - 0.03 * bk && du < -0.006 + 0.05 * bk && !MQ.fixed[j] && MQ.nb[j].length) { J.push(j); JA.push(0.35 + 0.2 * bk); } }
   for (let it = 0; it < 18; it++) for (let q = 0; q < J.length; q++) { const j = J[q]; const v = MQ.idx[j], N = MQ.nb[j]; let sx = 0, sy = 0, sz = 0; for (const u of N) { sx += P[u * 3]; sy += P[u * 3 + 1]; sz += P[u * 3 + 2]; }
-    const m = N.length; for (const [c, sv] of [[0, sx], [1, sy], [2, sz]]) { const d = JA[q] * k * (sv / m - P[v * 3 + c]); P[v * 3 + c] += d; SDISP[v * 3 + c] += d; } }
+    const m = N.length; for (const [c, sv] of [[0, sx], [1, sy], [2, sz]]) { const d = JA[q] * k * (sv / m - P[v * 3 + c]); P[v * 3 + c] += d; } }
 }
 const skullLocal = () => add(sub(lerp3(REST[BI.head], TAIL[BI.head], 0.45), REST[BI.head]), [0, 0, -0.01]);
 function computeNormals() {
