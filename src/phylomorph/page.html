@@ -70,6 +70,7 @@
     .stage {
       position: relative;
       width: 100%;
+      background: var(--ground);
       aspect-ratio: 16 / 10;
       border-radius: 14px;
       overflow: hidden;
@@ -91,6 +92,34 @@
       color: var(--muted);
       opacity: 0.85;
       pointer-events: none;
+    }
+    /* the poses: one row of buttons under the view (it scrolls sideways where it is too wide) */
+    .poses {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0 2px;
+      border: 0;
+      margin: 0;
+      scrollbar-width: none;
+    }
+    .poses button {
+      flex: 0 0 auto;
+      font: inherit;
+      font-size: 14px;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+    .poses button[aria-pressed="true"] {
+      color: var(--text);
+      border-color: var(--gold);
+    }
+    .view {
+      background: var(--ground);
     }
     .controls {
       display: grid;
@@ -193,15 +222,28 @@
       .wrap {
         padding: 0 0 30px;
       }
+      /* the view and its poses stay at the top; the controls scroll under them, never through them */
+      .view {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--line);
+      }
       .stage {
         aspect-ratio: 4 / 5;
         border-radius: 0;
         border-left: 0;
         border-right: 0;
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        max-height: 62vh;
+        max-height: 56vh;
+      }
+      .poses {
+        padding: 8px 14px 2px;
+        flex-wrap: wrap;
+      }
+      .poses button {
+        font-size: 13px;
+        padding: 4px 10px;
       }
       .controls {
         padding: 0 14px;
@@ -215,12 +257,17 @@
       <p>Hills, plants, a person, an ensō and light: all one ink. <a href="./">The design</a></p>
     </header>
     <div class="wrap">
-      <div class="stage" id="frame">
-        <canvas
-          id="stage"
-          aria-label="A person sits on a bank at sunset between a flowering stem and grasses, with hills going back into the haze. Each out-breath, the hands lay part of an ensō."
-        ></canvas>
-        <div class="hint">Drag the sun</div>
+      <div class="view">
+        <div class="stage" id="frame">
+          <canvas
+            id="stage"
+            aria-label="A person sits on a bank at sunset between a flowering stem and grasses, with hills going back into the haze. Each out-breath, the hands lay part of an ensō."
+          ></canvas>
+          <div class="hint">Drag the sun</div>
+        </div>
+        <fieldset class="poses" id="poses" aria-label="Pose">
+          <button type="button" disabled>Loading the body…</button>
+        </fieldset>
       </div>
       <div class="controls">
         <fieldset>
@@ -279,12 +326,6 @@
         </fieldset>
         <fieldset>
           <legend>The person</legend>
-          <div class="row">
-            <label for="pose">Pose</label
-            ><select id="pose" disabled>
-              <option>Loading the body…</option>
-            </select>
-          </div>
           <div class="row"><label for="skin">Skin</label><select id="skin"></select></div>
           <div class="row"><label for="clothes">Clothes</label><select id="clothes"></select></div>
           <div class="row"><label for="bones">Bones</label><select id="bones"></select></div>

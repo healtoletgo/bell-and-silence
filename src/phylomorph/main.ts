@@ -161,16 +161,29 @@ showPlay();
 ground();
 $<HTMLButtonElement>('send').disabled = !settings.strand;
 
-// the Pose list, once the body is here (after the address, so it shows the pose the address holds)
-const pose = $<HTMLSelectElement>('pose');
-page.whenBody((poses) => {
-  pose.length = 0;
-  for (const [k, label] of poses) pose.add(new Option(label, k, false, k === settings.pose));
-  pose.disabled = false;
+// the poses, as buttons under the view, once the body is here (after the address, so the pose it holds is the one pressed)
+const poses = $('poses');
+const showPose = (): void => {
+  for (const b of poses.querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(b.dataset['pose'] === settings.pose));
+};
+page.whenBody((list) => {
+  poses.replaceChildren();
+  for (const [k, label] of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.dataset['pose'] = k;
+    b.addEventListener('click', () => {
+      page.setPose(k);
+      showPose();
+    });
+    poses.append(b);
+  }
+  showPose();
 });
 page.whenMissing((why) => {
-  pose.length = 0;
-  pose.add(new Option('The body could not be loaded'));
-  pose.title = why;
+  poses.replaceChildren(
+    Object.assign(document.createElement('span'), { textContent: 'The body could not be loaded', title: why }),
+  );
 });
-pose.addEventListener('change', () => page.setPose(pose.value));
