@@ -313,6 +313,7 @@
     const a = run(true), b = run(false); state.breath = true;
     return { label: 'Breath and sway on and off: standing → dog, then Standing held 20 s', same: a === b, time: (Date.now() - t0) / 1000 };
   }
+  window.BALANCE = { com, xcomOf, contacts, hull, outside }; // (for tracing one run's balance: TRACE with these)
   window.AUDIT = (jobs) => jobs.map((j) => {
     fake = 0;
     const m0 = HOLD_MISS.length;

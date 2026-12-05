@@ -1559,7 +1559,8 @@ const POSES = {
   fold: { root: { p: [0, 0.85, -0.08], r: [[[1, 0, 0], 72]] }, j: { spine05: [16, 0, 0], spine04: [16, 0, 0], spine03: [14, 0, 0], spine02: [12, 0, 0], spine01: [10, 0, 0], neck01: [10, 0, 0], neck02: [8, 0, 0], head: [10, 0, 0] },
     ik: { 'leg.L': { t: [0.1, 0.08, 0.02], pole: [0.15, 0, 1] }, 'leg.R': { t: [-0.1, 0.08, 0.02], pole: [-0.15, 0, 1] },
       'arm.L': { dir: [0.12, -1, 0.1], floor: true, pole: [0.3, 0, -1] }, 'arm.R': { dir: [-0.12, -1, 0.1], floor: true, pole: [-0.3, 0, -1] } }, feet: { L: 4, R: -4 }, hands: true, drop: { by: [0, -0.05, 0.015], turn: -3.5 } },
-  hands_knees: { root: { p: [0, 0.5, -0.18], r: [[[1, 0, 0], 88]] }, j: { neck01: [-8, 0, 0], neck02: [-6, 0, 0], head: [-10, 0, 0], 'foot.L': [-30, 0, 0], 'foot.R': [-30, 0, 0] },
+  hands_knees: { root: { p: [0, 0.42, -0.18], r: [[[1, 0, 0], 68]] }, // (as the recordings kneel: the elbows straight, the shoulders over the wrists, the thighs upright)
+    j: { neck01: [-8, 0, 0], neck02: [-6, 0, 0], head: [-10, 0, 0], 'foot.L': [-30, 0, 0], 'foot.R': [-30, 0, 0] },
     ik: { 'leg.L': { t: [0.11, 0.1, -0.6], pole: [0, -1, 0.15] }, 'leg.R': { t: [-0.11, 0.1, -0.6], pole: [0, -1, 0.15] },
       'arm.L': { dir: [0.04, -1, 0.04], floor: true, pole: [0, 0, -1] }, 'arm.R': { dir: [-0.04, -1, 0.04], floor: true, pole: [0, 0, -1] } }, hands: true },
   squat: { root: { p: [0, 0.5, -0.12], r: [[[1, 0, 0], 34]] }, j: { spine05: [8, 0, 0], spine04: [8, 0, 0], spine03: [6, 0, 0], spine02: [4, 0, 0], neck01: [-10, 0, 0], head: [-12, 0, 0] }, // hips low over the feet, arms forward for balance: the way up from the seat
@@ -1596,7 +1597,8 @@ const POSES = {
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30],
       'upperleg01.L': [0, -1, 10], 'upperleg01.R': [0, -1, 10], 'lowerleg01.L': [4, 0, 0], 'lowerleg01.R': [4, 0, 0], 'foot.L': [-48, 18, 0], 'foot.R': [-48, 18, 0], head: [12, 0, 0] } }, // (the head rests with the chin a little in, as the instructor lies)
   lotus: { label: 'Full lotus', build: buildLotus, rows: { fingers: 'thumb' } }, // with the hands in a mudra (Thumb to finger)
-  half_lotus: { build: buildHalfOnTheWay }, // the step on the way into the full lotus and out of it (no label: not a preset): one leg long, the other foot on its thigh
+  half_lotus: { build: buildHalfLotus }, // the step on the way into the full lotus and out of it (an unlabelled preset): one leg long, the other foot on its thigh
+  side_seat: { build: buildSideSeat }, // the step on the way between Seated and Hands and knees (an unlabelled preset): the knees fallen to the right, the hands down beside them
 };
 /** The seats, as classic instruction teaches them (Iyengar, Light on Yoga; Satyananda, Asana Pranayama Mudra Bandha):
     Full lotus (Padmasana): each foot high on the opposite thigh at the hip crease, heels toward the lower belly, soles up, the foot
@@ -1615,9 +1617,51 @@ function buildLotus() {
 /** the step on the way into the full lotus and out of it, as it is taught from sitting with the legs out (Dandasana): the right foot
     already on the left thigh, as in the lotus, the left leg still long on the floor; where the full lotus is not reached, the seat
     itself, so the step on the way is no step */
-function buildHalfOnTheWay() {
+function buildHalfLotus() {
   const Lo = built('lotus'); if (Lo.level > 0) return Lo;
   return { pose: halfOf(Lo.pose), hit: { ...Lo.hit, version: LOTUS_LEVELS[1] }, miss: Lo.miss, level: 1 };
+}
+/** the side seat, on the way from Seated to Hands and knees and back, as the recordings pass through it (CMU 114_11, HDM05, MOYO): from
+    Seated, the back lean undone, the pelvis tipped 20 degrees onto the right sitting bone, the spine turned 10 degrees a segment toward
+    the right; the knees fallen to the right, the right knee out in front and to the side, the left knee in front, its foot back beside
+    its hip; the right hand down where Hands and knees will have it, turned about the right knee toward the hands (so the right knee and
+    hand carry over the rise), the left hand down nearer, in front; the trunk leaning toward the hands as far as they need */
+function buildSideSeat() {
+  const save = pose; pose = clonePose(built('seated').pose); fk();
+  const piv = lerp3(ischium('L'), ischium('R'), 0.5), f0 = qrot(pose.root.q, [0, 0, 1]); f0[1] = 0; const fw = nrm(f0), rt = [-fw[2], 0, fw[0]];
+  const turn = (q) => { pose.root.p = add(piv, qrot(q, sub(pose.root.p, piv))); pose.root.q = qmul(q, pose.root.q); fk(); };
+  { const up = qrot(pose.root.q, [0, 1, 0]), ax = cross(up, [0, 1, 0]); if (len(ax) > 1e-4) turn(qaxis(nrm(ax), Math.asin(Math.min(1, len(ax))))); }
+  turn(qaxis(fw, 20 * DEG));
+  for (const n of SPINE_UP) if (n.startsWith('spine')) { const i = BI[n], d = decompose(i, pose.q[i]); pose.q[i] = compose(i, d.f, d.a, d.t - 10 * DEG); limitJoint(i, false); } fk();
+  const at = (x, z, y = 0) => [piv[0] + fw[0] * x + rt[0] * z, y, piv[2] + fw[2] * x + rt[2] * z]; // (x ahead, z to the right, of the seat)
+  // a leg placed by its foot and knee: the hip's bend, opening and turn and the knee's bend searched inside the limits, the knee as near
+  // its place as the foot (its height counts more than the foot's place)
+  const legTo = (S, ft, kt) => { const h = BI['upperleg01.' + S], k = BI['lowerleg01.' + S], f = BI['foot.' + S]; let bc = 1e9, bp = null, best = null;
+    const tryP = (fl, ab, er, kn) => { pose.q[h] = compose(h, fl * DEG, ab * DEG, er * DEG); pose.q[k] = compose(k, kn * DEG, 0, 0); limitJoint(k, false); limitJoint(h, false); legFK(S);
+      const c = 0.3 * len(sub(WP[f], ft)) + len(sub(WP[k], kt)) + 10 * Math.max(0, KNEE_REST - 0.006 - WP[k][1]) + 10 * Math.max(0, 0.05 - WP[f][1]);
+      if (c < bc) { bc = c; bp = [fl, ab, er, kn]; best = [pose.q[h].slice(), pose.q[k].slice()]; } };
+    for (let fl = 0; fl <= 140; fl += 10) for (let ab = -30; ab <= 70; ab += 10) for (let er = -60; er <= 80; er += 10) for (const kn of [100, 120, 135, 150]) tryP(fl, ab, er, kn);
+    for (const st of [5, 2.5, 1]) { const c = bp.slice(); for (const a of [-st, 0, st]) for (const b of [-st, 0, st]) for (const e of [-st, 0, st]) for (const n of [-st, 0, st]) tryP(c[0] + a, c[1] + b, c[2] + e, c[3] + n); }
+    pose.q[h] = best[0]; pose.q[k] = best[1]; fk(); };
+  const legs = () => { legTo('R', at(0.25, -0.05, 0.06), at(0.32, 0.4, KNEE_REST)); legTo('L', at(-0.05, -0.3, 0.06), at(0.34, -0.14, KNEE_REST)); keepSeat(); fk(); };
+  legs();
+  // Hands and knees turned about the right knee so its right hand lies toward a place beside the knees: that hand goes there
+  const HK = clonePose(built('hands_knees').pose), kNow = WP[CHAINS['leg.R'].lo].slice(), toward = sub(at(0.1, 0.5), kNow), sv = pose; pose = HK; fk();
+  const v = sub(WP[CHAINS['arm.R'].end], WP[CHAINS['leg.R'].lo]); turnY(HK, Math.atan2(v[2] * toward[0] - v[0] * toward[2], v[0] * toward[0] + v[2] * toward[2])); fk();
+  { const kn = WP[CHAINS['leg.R'].lo]; HK.root.p[0] += kNow[0] - kn[0]; HK.root.p[2] += kNow[2] - kn[2]; } fk();
+  const TG = { R: WP[CHAINS['arm.R'].end].slice() }, HQ = { R: WQ[CHAINS['arm.R'].end].slice() }; TG.L = at(0.3, 0.25, TG.R[1]); HQ.L = qmul(qaxis([0, 1, 0], -0.5), WQ[CHAINS['arm.L'].end]); pose = sv; fk();
+  // the lean: toward the hands, at least 20 degrees and up to 45 as they need, a third of it in the pelvis and the rest shared by the spine
+  const hm = lerp3(TG.L, TG.R, 0.5), ax = cross([0, 1, 0], nrm([hm[0] - piv[0], 0, hm[2] - piv[2]])), SP = SPINE_UP.filter((n) => n.startsWith('spine')).map((n) => BI[n]), q0 = SP.map((i) => pose.q[i].slice()), rq0 = pose.root.q.slice(), rp0 = pose.root.p.slice();
+  const leanBy = (a, p) => { const ql = qaxis(ax, p * a * DEG); pose.root.q = qmul(ql, rq0); pose.root.p = add(piv, qrot(ql, sub(rp0, piv))); SP.forEach((i, j) => { pose.q[i] = q0[j].slice(); }); fk();
+    for (const i of SP) { pose.q[i] = qnorm(qmul(qconj(WQ[BONES[i].parent]), qmul(qaxis(ax, ((1 - p) * a / SP.length) * DEG), WQ[i]))); limitJoint(i, false); fk(); } };
+  const short = () => Math.max(...['L', 'R'].map((S) => { const ch = CHAINS['arm.' + S], L = 0.99 * (len(sub(REST[ch.lo], REST[ch.up])) + len(sub(REST[ch.end], REST[ch.lo]))); return len(sub(TG[S], WP[ch.up])) - L; }));
+  let a = 20; for (; a < 45; a += 5) { leanBy(a, 0.3); if (short() < 0.005) break; } leanBy(a, 0.3); legs();
+  for (const S of ['L', 'R']) { placeEnd('arm.' + S, { p: TG[S], q: HQ[S] }, [0, 1, 0]); fk(); }
+  applyFingers(state.fingers); fk();
+  // what it reaches: the hands' miss, and how far a leg goes under the floor (its legMiss): at Limited the hip's turn-out puts the right
+  // leg under the floor and the hand short, so the planner does not pass through it (see passable)
+  const legMiss = Math.max(0, ...CAPS.filter((c) => /^(thigh|shin|foot)/.test(c.n)).map((c) => c.r - Math.min(c.a()[1], c.b()[1])));
+  const r = { pose: clonePose(pose), hit: {}, miss: Math.max(...['L', 'R'].map((S) => len(sub(WP[CHAINS['arm.' + S].end], TG[S])))), legMiss }; pose = save; fk(); return r;
 }
 /** a crossed seat P with its left leg long on the floor, the right foot on that thigh and the hands on the floor (P is not changed) */
 function halfOf(P) {
@@ -3313,8 +3357,10 @@ const EDGES = [
   ['standing', 'kneel', 'stepping back onto one knee', [{ to: 'kneel', dur: 2.0, hold: ['foot.R'], steps: { 'foot.L': [0.18, 0.85] } }]],
   ['kneel', 'standing', 'standing up from one knee', [{ to: 'standing', dur: 2.4, hold: ['foot.R'], steps: { 'foot.L': [0.23, 0.9] } }]],
   ['kneel', 'hands_knees', 'putting the hands down and the other knee back', [{ to: 'hands_knees', dur: 2.2, steps: { 'hand.L': [0, 0.4], 'hand.R': [0.05, 0.45], 'foot.R': [0.3, 0.9] } }]],
-  ['hands_knees', 'kneel', 'bringing one foot forward and lifting the hands', [{ to: 'kneel', dur: 2.2, steps: { 'foot.R': [0, 0.5], 'hand.L': [0.3, 0.9], 'hand.R': [0.35, 0.95] } }]],
-  ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'seated', dur: 3.0, joints: true, steps: { 'hand.L': [0.42, 0.95], 'hand.R': [0.38, 0.9] } }]],
+  ['hands_knees', 'kneel', 'bringing one foot forward and lifting the hands', [{ to: 'kneel', dur: 2.4, steps: { 'foot.R': [0, 0.45], 'hand.L': [0.55, 0.95], 'hand.R': [0.6, 1] } }]], // (the hands leave the floor once the foot is down)
+  ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'side_seat', dur: 1.1, hold: ['knee.R', 'hand.R'], joints: true, steps: { 'hand.L': [0.4, 0.9] } }, { to: 'seated', dur: 1.1, hold: ['seat'], slide: true, steps: { 'hand.L': [0, 0.7], 'hand.R': [0.05, 0.75], 'foot.L': [0.3, 0.9], 'foot.R': [0.4, 1] } }]],
+  ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'side_seat', dur: 1.2, hold: ['seat'], slide: true, steps: { 'foot.R': [0, 0.6], 'foot.L': [0.1, 0.7], 'hand.R': [0.25, 0.95], 'hand.L': [0.3, 1] } }, { to: 'hands_knees', dur: 1.3, hold: ['knee.R', 'hand.R'], joints: true, steps: { 'hand.L': [0.1, 0.6] } }]],
+  ['hands_knees', 'seated', 'sitting to one side and bringing the legs round', [{ to: 'seated', dur: 3.0, joints: true, steps: { 'hand.L': [0.42, 0.95], 'hand.R': [0.38, 0.9] } }]], // (when the side seat is out of reach)
   ['seated', 'hands_knees', 'turning onto the hands and knees', [{ to: 'hands_knees', dur: 2.6, joints: true, steps: { 'hand.L': [0, 0.35], 'hand.R': [0.05, 0.4] } }]],
   ['seated', 'supine', 'rolling down onto the back, then sliding the legs out', [{ to: 'supine_knees', dur: 1.9, hold: ['seat'], spine: 'sacrum', steps: { 'hand.L': [0.05, 0.6], 'hand.R': [0.1, 0.65] } }, { to: 'supine', dur: 1.2, slide: true, steps: { 'foot.L': [0.05, 0.6], 'foot.R': [0.4, 0.95] } }]],
   ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'foot.L': [0.05, 0.6], 'foot.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, hold: ['seat'], spine: 'head', steps: { 'hand.L': [0.3, 0.9], 'hand.R': [0.35, 0.95] } }]],
@@ -3330,7 +3376,7 @@ const EDGES = [
   ['reach', 'standing', 'lowering the arms', [{ to: 'standing', dur: 2.0 }]],
   ['fold', 'dog', 'stepping back into the dog', [{ to: 'dog', dur: 2.8, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.45], 'foot.L': [0.45, 0.95] } }]],
   ['dog', 'fold', 'walking the feet in to the hands', [{ to: 'fold', dur: 2.8, hold: ['hand.L', 'hand.R'], steps: { 'foot.R': [0, 0.5], 'foot.L': [0.45, 0.95] } }]],
-  ['hands_knees', 'dog', 'tucking the toes and lifting the knees', [{ to: 'dog', dur: 1.5 }]],
+  ['hands_knees', 'dog', 'tucking the toes and lifting the knees', [{ to: 'dog', dur: 1.8, hold: ['hand.L', 'hand.R'] }]], // (the hands stay; the hips go back and up over them)
   ['dog', 'hands_knees', 'lowering the knees', [{ to: 'hands_knees', dur: 1.5 }]],
 ];
 const mj = (s) => (s <= 0 ? 0 : s >= 1 ? 1 : s * s * s * (10 + s * (-15 + 6 * s)));
@@ -3402,8 +3448,11 @@ function built(key) {
   if (!r) { const save = pose; r = buildPose(key); pose = save; fk(); BUILT.set(k, r); if (BUILT.size > 40) BUILT.delete(BUILT.keys().next().value); }
   return r;
 }
-/** a preset the body can pass through at this flexibility: its legs reach their places (the arms adapt as it moves); an edge is usable when every preset on its way is */
-const passable = (key) => !POSES[key].build && (built(key).legMiss ?? 0) < 0.05 && !built(key).hit.knee && !built(key).hit.ankle;
+/** a preset the body can pass through at this flexibility: its legs reach their places (the arms adapt as it moves); one built on the
+    way (half_lotus, side_seat) places its hands and feet itself, and passes when they land where it puts them, within 5 cm; an edge is
+    usable when every preset on its way is (the quickest usable edge is taken: Seated and Hands and knees keep a direct edge for a body
+    that cannot reach the side seat) */
+const passable = (key) => { const b = built(key); return (b.legMiss ?? 0) < 0.05 && (POSES[key].build ? (b.miss ?? 0) < 0.05 : !b.hit.knee && !b.hit.ankle); };
 const edgeTime = (e) => e[3].reduce((a, ph) => a + ph.dur, 0);
 /** the quickest route by the edges, through presets this body can pass through (Dijkstra) */
 function planRoute(from, to, any = false) { // any: when no route passes, the nearest versions of the presets on the way
@@ -3411,7 +3460,7 @@ function planRoute(from, to, any = false) { // any: when no route passes, the ne
   for (;;) {
     let u = null; for (const k in dist) if (!done.has(k) && (u === null || dist[k] < dist[u])) u = k;
     if (u === null) return null; if (u === to) break; done.add(u);
-    for (const e of EDGES) if (e[0] === u && !done.has(e[1]) && (any || (e[1] === to || passable(e[1])) && e[3].every((ph) => ph.to === e[1] || POSES[ph.to].build || passable(ph.to)))) { const c = dist[u] + edgeTime(e); if (!(e[1] in dist) || c < dist[e[1]]) { dist[e[1]] = c; prev[e[1]] = e; } }
+    for (const e of EDGES) if (e[0] === u && !done.has(e[1]) && (any || (e[1] === to || passable(e[1])) && e[3].every((ph) => ph.to === e[1] || passable(ph.to)))) { const c = dist[u] + edgeTime(e); if (!(e[1] in dist) || c < dist[e[1]]) { dist[e[1]] = c; prev[e[1]] = e; } }
   }
   const path = []; for (let v = to; v !== from; v = prev[v][0]) path.unshift(prev[v]); return path;
 }
@@ -3464,7 +3513,7 @@ function beginPhase(R) {
   if (ph.hold) for (const n of hold) { const m = Math.hypot(eA.at[n][0] - eB.at[n][0], eA.at[n][2] - eB.at[n][2]); if (m > 0.05) HOLD_MISS.push(`→ ${ph.to || 'a pose'} @${state.flex}: ${n} held but lands ${Math.round(m * 1000)} mm from its place`); }
   for (const c of LIMBS) {
     const a = eA[c].p, b = eB[c].p, onA = a[1] < FLOOR_NEAR, onB = b[1] < FLOOR_NEAR;
-    mode[c] = !held.has(c) && c[0] === 'l' && (ph.joints || eA.cross[c] || eB.cross[c]) ? 'free' : steps[c] && (onA || onB) ? 'step' : held.has(c) ? 'hold' : onA && onB && Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.05 ? 'hold' : onA && onB ? 'step' : onA && !steps[c] ? 'lift' : onB ? 'step' : 'free';
+    mode[c] = !held.has(c) && c[0] === 'l' && !hold.includes('knee.' + c.slice(-1)) && (ph.joints || eA.cross[c] || eB.cross[c]) ? 'free' : steps[c] && (onA || onB) ? 'step' : held.has(c) ? 'hold' : onA && onB && Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.05 ? 'hold' : onA && onB ? 'step' : onA && !steps[c] ? 'lift' : onB ? 'step' : 'free';
     win[c] = steps[c] || [0, 0.9];
   }
   // held contacts that are no hand or foot (the seat, a knee, a forearm): the body moves so their middle keeps its way (each one
@@ -3519,10 +3568,17 @@ function beginPhase(R) {
   // how near each hand (and a riding foot) lies to each leg at the ends: on the way it may come no nearer
   const near = {}; { const save = pose, CI = CAPI(), pairs = []; for (const S of ['L', 'R']) for (const m of ['thigh', 'shin', 'foot']) for (const X of ['L', 'R']) pairs.push(['hand.' + S, m + '.' + X]);
     for (const [S, O] of [['L', 'R'], ['R', 'L']]) pairs.push(['foot.' + S, 'thigh.' + O], ['foot.' + S, 'shin.' + O]);
+    for (const m of ['thigh', 'shin']) for (const n of ['thigh', 'shin']) pairs.push([m + '.L', n + '.R']);
     for (const P of [A, B]) { pose = P; fk(); for (const [a, b] of pairs) { const x = CAPS[CI[a]], y = CAPS[CI[b]], d = segDist(x.a(), x.b(), y.a(), y.b()), k = a + '/' + b; near[k] = Math.min(near[k] ?? 1e9, d); } }
     pose = save; fk(); }
-  R.cur = { ph, A, B, eA, eB, hA: worldTurn(A, BI.head), hB: worldTurn(B, BI.head), mode, win, legWin, over, ride: C_ride, near, stand, dA, dB, noStep, body: body.length ? [mid(eA), mid(eB)] : null, slides };
+  // a leg kneeling at both ends (its knee on the floor) that steps moves by its knee: the knee kept (held) or carried to its place, the
+  // shin turning about it on the floor
+  const kneels = {}; for (const S of ['L', 'R']) { const c = 'leg.' + S, n = 'knee.' + S; if (mode[c] === 'step' && eA.at[n][1] < FLOOR_NEAR && eB.at[n][1] < FLOOR_NEAR) kneels[c] = { kept: hold.includes(n) }; }
+  R.cur = { ph, A, B, eA, eB, hA: worldTurn(A, BI.head), hB: worldTurn(B, BI.head), mode, win, held, kneels, legWin, over, ride: C_ride, near, stand, dA, dB, noStep, body: body.length ? [mid(eA), mid(eB)] : null, slides };
 }
+/** a hand or foot held in its phase bears weight: one the phase's hold names, or any while the seat is off the floor at both ends (a
+    hand that lies beside a body sitting or lying, unnamed, carries none) */
+const bears = (C, c) => C.held.has(c) || C.eA.at.seat[1] > 0.2 && C.eB.at.seat[1] > 0.2;
 /** a foot resting on the other thigh rides it: where the thigh comes up under it, it is pushed off, up and away from the thigh's axis */
 function ride(C) {
   if (C.ph.joints) slideFeet(C);
@@ -3539,6 +3595,16 @@ function slideFeet(C) {
     for (let it = 0; it < 4; it++) { let w = 0, push = null;
       for (const m of ['thigh', 'shin']) { const l = CAPS[CI[m + '.' + O]], d = segDist(f.a(), f.b(), l.a(), l.b()), need = Math.min((f.r + l.r) * 0.9, C.near[f.n + '/' + l.n] ?? 1); if (need - d > w) { w = need - d; const a = sub(lerp3(f.a(), f.b(), 0.5), lerp3(l.a(), l.b(), 0.5)); if (C.over[S]) a[1] = Math.max(a[1], 0) + len(a); else a[1] = 0; push = nrm(a); } }
       if (!push) break; limbIK('leg.' + S, add(WP[CHAINS['leg.' + S].end], mul(push, w * 1.3)), null, false); fk(); } }
+}
+/** a leg moving by its joints beside one that kneels or steps passes it, not through it: where its thigh or shin would go into the
+ *  other leg further than at either end, its knee is moved away from that leg (its foot kept) */
+function clearLegs(C) {
+  const CI = CAPI();
+  for (const S of ['L', 'R']) { const O = S === 'L' ? 'R' : 'L'; if (C.mode['leg.' + S] !== 'free' || C.mode['leg.' + O] === 'free') continue;
+    for (let it = 0; it < 4; it++) { let w = 0, push = null;
+      for (const m of ['thigh', 'shin']) for (const n of ['thigh', 'shin']) { const x = CAPS[CI[m + '.' + S]], y = CAPS[CI[n + '.' + O]], d = segDist(x.a(), x.b(), y.a(), y.b()), k = S === 'L' ? x.n + '/' + y.n : y.n + '/' + x.n, need = Math.min((x.r + y.r) * 0.95, C.near[k] ?? 1);
+        if (need - d > w) { w = need - d; push = nrm(sub(lerp3(x.a(), x.b(), 0.5), lerp3(y.a(), y.b(), 0.5))); } }
+      if (!push) break; const ch = CHAINS['leg.' + S], kn = add(WP[ch.lo], mul(push, w * 1.3)); limbIK('leg.' + S, WP[ch.end].slice(), sub(kn, lerp3(WP[ch.up], WP[ch.end], 0.5)), false); fk(); } }
 }
 /** a hand moving with its joints never passes through a leg: where it would, it is lifted off, away from the leg's axis */
 function clearHands(C, room = 0.9, extra = 0, more = null) { // room: how close a hand may come, as a share of the two parts' radii; extra: metres further than at the ends; more: by hand ('L', 'R'), metres further still
@@ -3636,16 +3702,27 @@ function solveAt(R, t) {
   // where it lets go or lands); otherwise turning with their joints
   const T = {};
   for (const c of LIMBS) {
-    const C = CL(c), m = C.mode[c], a = C.eA[c], b = C.eB[c]; if (m === 'free') continue;
+    const C = CL(c), m = C.mode[c], a = C.eA[c], b = C.eB[c];
+    if (m === 'free') { // a leg moving by its joints that comes down to kneel under the body (the seat up), in a phase that holds the body
+      // on named contacts, lands where it kneels: over its last 40% it is eased onto that place (the body is already moving on into the
+      // next phase, and would carry it off the place where that phase holds it)
+      const v = c[0] === 'l' && b.p[1] < FLOOR_NEAR && C.eB.at['knee.' + c.slice(-1)][1] < FLOOR_NEAR && C.eB.at.seat[1] > 0.2 && C.ph.hold ? mj((sL(c) - 0.6) / 0.4) : 0, e = CHAINS[c].end;
+      if (v > 0) { T[c] = { p: lerp3(WP[e], b.p, v), q: qslerp(WQ[e], b.q, v) }; pole[c] = sub(WP[CHAINS[c].lo], lerp3(WP[CHAINS[c].up], WP[e], 0.5)); }
+      continue; }
     const s = sL(c), w0 = liftOf(C, c), w1 = C.win[c][1], u = mj((s - w0) / (w1 - w0)), e = CHAINS[c].end, free = { p: WP[e].slice(), q: WQ[e].slice() };
     // a hand going to or from the floor over crossing legs goes round them: on a line bowed out to its side and up, not where the joints alone would sweep it
     // (a hand resting on its knee goes with the knee as it leaves it, or as it comes to it)
     const kn = c[0] === 'a' && WP[CHAINS['leg.' + c.slice(-1)].lo], onK = (E) => kn && len(sub(E[c].p, E.at['knee.' + c.slice(-1)])) < 0.12 ? sub(kn, E.at['knee.' + c.slice(-1)]) : [0, 0, 0];
     const wide = c[0] === 'a' && Object.keys(C.over).length ? (P, Q) => add(lerp3(add(P, onK(C.eA)), add(Q, onK(C.eB)), u), add(mul(qrot(pose.root.q, [c === 'arm.L' ? 1 : -1, 0, 0]), 0.22 * Math.sin(Math.PI * u)), [0, 0.1 * Math.sin(Math.PI * u), 0])) : null;
-    if (m === 'hold') T[c] = { p: [a.p[0], a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2]], q: qslerp(a.q, b.q, u), held: C.eA.at.seat[1] > 0.2 && C.eB.at.seat[1] > 0.2 }; // (in place: a heel raised in the one preset and down in the next comes down where the foot stands; held: it bears weight, the seat off the floor, see placeEnd)
+    if (m === 'hold') T[c] = { p: [a.p[0], a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2]], q: qslerp(a.q, b.q, u), held: bears(C, c) }; // (in place: a heel raised in the one preset and down in the next comes down where the foot stands; held: it bears weight, see placeEnd)
     else if (wide) T[c] = { p: wide(a.p, b.p), q: qslerp(a.q, b.q, u) };
     else if (m === 'lift') { if (u < 1) T[c] = { p: lerp3(add(a.p, [0, 0.03 * Math.sin(Math.PI * u), 0]), free.p, u), q: qslerp(a.q, free.q, u) }; }
     else if (a.p[1] >= FLOOR_NEAR) T[c] = { p: lerp3(free.p, b.p, u), q: qslerp(free.q, b.q, u) }; // reaching the floor from the air
+    else if (C.kneels[c]) { // kneeling: the knee kept or carried on a low arc, the foot behind it on the floor, turning about it
+      const S = c.slice(-1), n = 'knee.' + S, kA = C.eA.at[n], kB = C.eB.at[n], K = C.kneels[c].kept ? WP[CHAINS[c].lo].slice() : add(lerp3(kA, kB, u), [0, 0.06 * 4 * u * (1 - u), 0]);
+      const dA = sub(a.p, kA), dB = sub(b.p, kB), ang = Math.atan2(dA[2], dA[0]), dn = Math.atan2(dB[2], dB[0]) - ang, th = ang + (dn > Math.PI ? dn - TAU : dn < -Math.PI ? dn + TAU : dn) * u;
+      const fy = a.p[1] + (b.p[1] - a.p[1]) * u, L = len(dA) + (len(dB) - len(dA)) * u, hz = Math.sqrt(Math.max(0, L * L - (K[1] - fy) ** 2)), f = [K[0] + hz * Math.cos(th), fy, K[2] + hz * Math.sin(th)];
+      T[c] = { p: f, q: qslerp(a.q, b.q, u) }; pole[c] = sub(K, lerp3(WP[CHAINS[c].up], f, 0.5)); }
     else { // a step: lifted on an arc, and in mid-swing carried by the joints (a straight line can ask a hip past its range)
       const sl = C.ph.slide || C.slides.has(c), lift = sl ? 0.012 : clamp(0.04 + 0.2 * len(sub(a.p, b.p)), 0.05, 0.14), h = 4 * u * (1 - u), arc = add(lerp3(a.p, b.p, u), [0, lift * h, 0]);
       T[c] = { p: sl ? arc : lerp3(arc, add(free.p, [0, lift * h, 0]), h * h), q: qslerp(a.q, b.q, u) }; }
@@ -3665,6 +3742,7 @@ function solveAt(R, t) {
   if (Cp.eA.seat < 0.006 && Cp.eB.seat < 0.006) keepSeat(); // (on the seat at both ends: it stays down, and a leg folding under it is lifted over the floor)
   floorKeep(T, pole); clearHands(Ca);
   if (Cl.ph.joints) ride(Cl);
+  clearLegs(Cl);
   const lo = floorRoot(); // (a stepping foot is down once it is within a few mm of the floor, after its window)
   for (const st of Cl.stand) if (st.down == null && k.legs >= Cl.win[st.step][1] && lo[5 + LIMBS.indexOf(st.step)] < 0.006) st.down = k.legs;
   R.pole = pole;
@@ -3781,7 +3859,7 @@ function solveRoute(R, now) {
     // it a few centimetres; its limb is solved back to within 3 mm of the place (toward the way its bend faced in the solve), its
     // height and turn as they are (not a change of flexibility: its joints ease out of their old ranges as they will)
     if (!R.slack) { const P = clonePose(pose); pose = P; K.forEach((k, j) => { const I = KI[j]; P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); let moved = false;
-      for (const c of LIMBS) { const C = Cs[I[c[0] === 'l' ? 2 : 1]]; if (C.mode[c] !== 'hold' || c[0] === 'a' && !(C.eA.at.seat[1] > 0.2 && C.eB.at.seat[1] > 0.2)) continue; /* (a hand on the floor beside a body lying or sitting carries no weight: left as solved) */ const e = CHAINS[c].end, a = C.eA[c].p, w = WP[e]; const d = Math.hypot(w[0] - a[0], w[2] - a[2]), keep = 0.003; if (d < keep) continue;
+      for (const c of LIMBS) { const C = Cs[I[c[0] === 'l' ? 2 : 1]]; if (C.mode[c] !== 'hold' || c[0] === 'a' && !bears(C, c)) continue; /* (a hand on the floor beside a body lying or sitting, not held, carries no weight: left as solved) */ const e = CHAINS[c].end, a = C.eA[c].p, w = WP[e]; const d = Math.hypot(w[0] - a[0], w[2] - a[2]), keep = 0.003; if (d < keep) continue;
         const f = 1 - keep / d; placeEnd(c, { p: [w[0] + (a[0] - w[0]) * f, w[1], w[2] + (a[2] - w[2]) * f], q: WQ[e].slice() }, KP[j]?.[c] || null); moved = true; }
       if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); }
     // what is played is what is checked: the spline's own frames (60 a second) against the floor; where one dips into it, the
