@@ -22,12 +22,12 @@ SHAPES = [1, 2]                                    # the weights of each part's 
 CARTILAGE = 0.04                                    # metres: a rib point this near the sternum or nearer starts to take its move
 REACH = (0.04, 0.09)                                # skin within the first of a moving bone takes its move; none past the second
 # the turns, in degrees, per rib 1..12 (index 0 unused), at weights 1 and 2
-PUMP = {1: 6.0, 2: 9.5}                   # the pump handle at share 1: the lower sternum about 8 mm forward at 1, 12 at 2 (and as far up)
+PUMP = {1: 6.0, 2: 15.0}                   # the pump handle at share 1: the lower sternum about 8 mm forward at 1, 12 at 2 (and as far up)
 PUMP_SHARE = {1: [0, .1, .2, .4, .75, .8, .7, .55, .4, .3, .2, 0, 0],   # a quiet full breath barely lifts the upper chest;
-              2: [0, .6, .75, .9, 1, .85, .7, .55, .4, .3, .2, 0, 0]}     # the exaggerated end lifts it too (the full yogic breath's last part)
-BUCKET = {1: 2.0, 2: 4.5}                 # the bucket handle at share 1: the lower ribs about 4 mm out at 1, 10 at 2
+              2: [0, .65, .8, .95, 1, .9, .75, .6, .45, .35, .25, 0, 0]}     # the exaggerated end lifts it too (the full yogic breath's last part)
+BUCKET = {1: 2.0, 2: 10.0}                 # the bucket handle at share 1: the lower ribs about 4 mm out at 1, 10 at 2
 BUCKET_SHARE = [0, 0, 0, 0, .1, .2, .35, .55, .75, .9, 1, .7, .5]
-EXTEND = {1: 0.0, 2: 3.0}                 # the chest vertebrae's tilt back, in all (T1-T12, most in the middle)
+EXTEND = {1: 0.0, 2: 5.0}                 # the chest vertebrae's tilt back, in all (T1-T12, most in the middle)
 ARM_BONES = ('upperarm', 'shoulder', 'lowerarm')                     # (by name: the arm's bones from the shoulder down)
 SKIN_BONES = ['root', 'spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'clavicle.L', 'clavicle.R', 'neck01']  # skin these carry may breathe (not the arms or the head)
 LIFT = (0.025, 0.06)                                # metres: bone this near the skin lifts it, fully within the first, fading out by the second
@@ -194,8 +194,8 @@ def belly(sh, P, L, An, mir, trunkw):
         b = 0.015 * ss(L['pubis'] + 0.01, L['navel'] + 0.05, Y) * ss(cmy + 0.02, cmy - 0.06, Y) * ss(125, 0, ang) ** 1.3
         b += 0.003 * np.exp(-((Y - L['navel'] - 0.01) / 0.03) ** 2) * ss(40, 80, ang) * ss(130, 95, ang)
     else:
-        b = 0.032 * ss(L['pubis'] + 0.005, L['navel'] + 0.02, Y) * ss(cmy + 0.01, cmy - 0.07, Y) * ss(130, 0, ang) ** 1.1
-        b += 0.007 * np.exp(-((Y - L['navel'] - 0.01) / 0.04) ** 2) * ss(40, 80, ang) * ss(135, 95, ang)
+        b = 0.045 * ss(L['pubis'] + 0.005, L['navel'] + 0.02, Y) * ss(cmy + 0.01, cmy - 0.07, Y) * ss(130, 0, ang) ** 1.1
+        b += 0.010 * np.exp(-((Y - L['navel'] - 0.01) / 0.04) ** 2) * ss(40, 80, ang) * ss(135, 95, ang)
     hn = np.stack([X, np.zeros(len(X)), Z - zc], 1); hn /= np.linalg.norm(hn, axis=1, keepdims=True) + 1e-12
     D = b[:, None] * hn; D *= np.clip(trunkw, 0, 1)[:, None] ** 2
     for it in range(20): D += (0.6 if it % 2 == 0 else -0.62) * (An @ D - D)

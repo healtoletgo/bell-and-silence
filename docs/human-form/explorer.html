@@ -546,7 +546,7 @@ const PARAMS = [
   { k: 'jawwid', label: 'Jaw width', min: -1, max: 1, step: 0.02, def: 0, ends: ['Narrower', 'Wider'], face: true },
   { k: 'headdepth', label: 'Head depth', min: -1, max: 1, step: 0.02, def: 0, ends: ['Shallower', 'Deeper'] }, // a body slider: the back of the head, with or without the face
   // the breath's depth (live): a Body control, not body shape (breath: no morph); in its own box under Breath and sway; its centre word
-  { k: 'breathdepth', label: 'Breath depth', min: -1, max: 1, step: 0.02, def: 0, ends: ['Subtle', 'Exaggerated'], mid: 'natural', breath: true, box: 'gBreath' },
+  { k: 'breathdepth', label: 'Breath depth', min: -1, max: 1, step: 0.02, def: 1, ends: ['Subtle', 'Exaggerated'], mid: 'natural', breath: true, box: 'gBreath' },
 ];
 /** A face (1 to 6) or Faceless: a body choice. The face exists or not; the size rule alone decides which of its features are drawn.
     Each numbered face is a fixed blend of MakeHuman's three macro face shapes (weights in its files' order, summing to one; Face 1
@@ -3349,10 +3349,11 @@ function hud(now, force) {
     lying, 0.6 and all. Off (Breath and sway cleared, or the Canvas 2D fallback, which draws a still body): pose and no breath. */
 const BREATH = { ok: false, row: null, f: null, fAll: null, gl: null, nRow: 0, across: null, weights: [1, 2], scale: [1, 1, 1], w: [0, 0, 0, 0, 0, 0] }; // per body point its row (-1: none); per row each part's move at each shape and their changes of normal (metres); the rows with the bones'; the texture; the skin's rows; each part's scale for this body; the weights drawn now
 const BREATH_PARTS = ['breath.chest', 'breath.ribs', 'breath.belly'], BREATH0 = [0, 0, 0, 0, 0, 0];
-const BREATH_SECS = [4, 0, 5.5, 0.5], BREATH_MAX = 60; // In, Hold, Out, Hold: the default timing, and the most any phase may take
+const BREATH_SECS = [3, 0.5, 3.5, 0.5], BREATH_MAX = 60; // In, Hold, Out, Hold: the default timing, and the most any phase may take
 const BREATH_TIMING = [{ label: 'In', name: 'Breathe in', min: 0.5 }, { label: 'Hold', name: 'Hold after in', min: 0 }, { label: 'Out', name: 'Breathe out', min: 0.5 }, { label: 'Hold', name: 'Hold after out', min: 0 }]; // (a breath in or out of 0 s would be a jump, not a breath)
-const BREATH_WIN = { natural: [[0.12, 1], [0.12, 1], [0, 0.88]], exaggerated: [[0.5, 1], [0.25, 0.85], [0, 0.55]] }; // each part's window of the fill (chest, ribs, belly): at natural and below, and at Exaggerated
-const breathF = (v) => 0.1 + 0.0446 * (Math.exp(1.887 * (v + 1)) - 1); // Breath depth to the amount at full fill: 0.1, 0.35, 2 at -1, 0, 1
+const BREATH_WIN = { natural: [[0.08, 1], [0.04, 0.97], [0, 0.92]], exaggerated: [[0.25, 1], [0.1, 0.9], [0, 0.75]] }; // breathing in: overlapping, the belly a little ahead
+const BREATH_WIN_OUT = { natural: [[0.04, 1], [0.02, 1], [0, 0.97]], exaggerated: [[0.12, 1], [0.05, 1], [0, 0.9]] }; // breathing out: all let go nearly together, the chest a touch first // each part's window of the fill (chest, ribs, belly): at natural and below, and at Exaggerated
+const breathF = (v) => 0.25 + 0.939 * (Math.exp(0.526 * (v + 1)) - 1); // Breath depth to the amount at full fill: 0.25, 0.9, 2 at -1, 0, 1 (2: the built exaggerated breath) (past the last shape, 2, the last step of shapes is carried on) (natural is drawn to be seen: a slow full breath, stylized)
 const LIVE = { seed: Math.random(), ver: 0, c: {} }; // the figure's one random number; a count of changes in what live draws; the breath's place (its phase, when that began, its length, the breath's count; the depth now)
 function initBreath() {
   const B = BODY, H = B.H.breath; BREATH.row = new Float32Array(B.NV).fill(-1); if (!H) return;
@@ -3372,9 +3373,10 @@ const liveRand = (part, n) => { let h = Math.floor(LIVE.seed * 4294967296) ^ Mat
 function breathFill(t, c) {
   const T = state.breathTiming;
   if (c.len == null || t < c.at) Object.assign(c, { ph: 0, at: 0, n: 0, len: T[0] });
-  while (t >= c.at + c.len) { c.at += c.len; c.ph = (c.ph + 1) % 4; if (!c.ph) c.n++; c.len = T[c.ph]; }
+  while (t >= c.at + c.len) { c.at += c.len; c.ph = (c.ph + 1) % 4; if (!c.ph) c.n++; c.len = T[c.ph] * (T[c.ph] ? 1 + 0.08 * (2 * liveRand(2 + c.ph, c.n) - 1) : 1); } // (each phase a little longer or shorter, breath by breath)
   const u = (t - c.at) / c.len, x = 1 - u;
-  return c.ph === 0 ? 0.5 * (1 - Math.cos(Math.PI * u)) : c.ph === 1 ? 1 : c.ph === 2 ? x * x * x * (4 - 3 * x) : 0;
+  const set = T[1] ? 0.05 : 0, sm = u * u * (3 - 2 * u); // a full hold softens a little as it is held (it never freezes); the out-breath lets go from there
+  return c.ph === 0 ? 0.5 * (1 - Math.cos(Math.PI * Math.pow(u, 0.8))) : c.ph === 1 ? 1 - set * sm : c.ph === 2 ? (1 - set) * x * x * x * (4 - 3 * x) : 0;
 }
 function live(Pz, t) {
   if (!state.breath || !BREATH.ok || !GL.ok || state.fallback) return { drawn: Pz, morph: { 'breath.chest': 0, 'breath.ribs': 0, 'breath.belly': 0 } };
@@ -3382,11 +3384,26 @@ function live(Pz, t) {
   const c = LIVE.c, v = state.body.breathdepth, F = breathF(v);
   c.F = c.F == null || c.t == null || t < c.t ? F : F + (c.F - F) * Math.exp(-(t - c.t) / 0.15); c.t = t; // (a new depth eases in)
   const w = breathFill(t, c), d = 1 + 0.1 * (2 * liveRand(1, c.n) - 1), top = BREATH.weights[BREATH.weights.length - 1], e = clamp(v);
-  const amt = (p, share) => { const [a, b] = BREATH_WIN.natural[p].map((x, i) => x + (BREATH_WIN.exaggerated[p][i] - x) * e), s = clamp((w - a) / (b - a)); return Math.min(top, c.F * d) * s * s * (3 - 2 * s) * share; };
-  return { drawn: Pz, morph: { 'breath.chest': amt(0, 0.6 + 0.4 * k), 'breath.ribs': amt(1, 0.6 + 0.4 * k), 'breath.belly': amt(2, 1 - 0.2 * k) } };
+  const WN = c.ph >= 2 ? BREATH_WIN_OUT : BREATH_WIN, amt = (p, share) => { const [a, b] = WN.natural[p].map((x, i) => x + (WN.exaggerated[p][i] - x) * e), s = clamp((w - a) / (b - a)); return Math.min(top, c.F * d) * s * s * (3 - 2 * s) * share; };
+  const morph = { 'breath.chest': amt(0, (0.6 + 0.4 * k) * (0.35 + 0.65 * e)), 'breath.ribs': amt(1, 0.5 + 0.5 * k), 'breath.belly': amt(2, (1.3 - 0.5 * k) * (1 - 0.2 * e)) }; // (deeper, the chest takes more of the breath, the belly less)
+  return { drawn: breathJoints(Pz, w, Math.min(top, c.F * d) / top, k), morph };
+}
+/** the breath's small turns of the joints, trailing the ribs up the body (a chain, not a lift): the upper back extends a little, the
+    collarbones rise, then the head tips up and back down. A: the breath's size now (1: Exaggerated); k: upright 1, lying 0. drawn only */
+const BREATH_JOINTS = [['spine03', 0.2, 0.85, 0], ['spine02', 0.3, 1.35, 0], ['spine01', 0.35, 1.35, 0], ['clavicle.L', 0.4, 0, 4.5], ['clavicle.R', 0.4, 0, 4.5], ['neck01', 0.5, -1, 0], ['head', 0.55, 2, 0]]; // joint, where in the fill it starts, extension (deg), rise (deg)
+function breathJoints(Pz, w, A, k) {
+  if (!(A > 0) || !(w > 0)) return Pz;
+  const q = Pz.q.slice();
+  for (const [n, at, ext, rise] of BREATH_JOINTS) {
+    const i = BI[n]; if (i == null) continue; const x = clamp((w - at) / (1 - at)), s = x * x * (3 - 2 * x) * A, ax = AX[i];
+    if (ext) q[i] = qmul(qaxis(ax.fx, -ext * DEG * s * k), q[i]); // (lying, the back and head rest on the floor: no extension)
+    if (rise) q[i] = qmul(qaxis(ax.fx, rise * DEG * s * (0.5 + 0.5 * k)), q[i]); // the collarbone's bend lifts the shoulder
+  }
+  return Object.assign({}, Pz, { q });
 }
 /** a part's amount a as weights on its shapes (at the rising weights W): piecewise linear, from no move at 0 to the last shape */
-function inBetween(a, W) { const o = W.map(() => 0); a = Math.min(Math.max(a, 0), W[W.length - 1]); let lo = 0;
+function inBetween(a, W) { const o = W.map(() => 0), n = W.length; a = Math.max(a, 0);
+  if (a > W[n - 1] && n > 1) { const x = (a - W[n - 1]) / (W[n - 1] - W[n - 2]); o[n - 1] = 1 + x; o[n - 2] = -x; return o; } let lo = 0; // (past the last shape: its last step carried on)
   for (let i = 0; i < W.length; i++) { if (a <= W[i]) { const f = (a - lo) / (W[i] - lo); o[i] = f; if (i) o[i - 1] = 1 - f; return o; } lo = W[i]; } return o; }
 function liveMorph(m) { const w = BREATH_PARTS.flatMap((k, p) => inBetween(m[k], BREATH.weights).map((x) => x * BREATH.scale[p])); if (w.some((x, i) => x !== BREATH.w[i])) { BREATH.w = w; LIVE.ver++; } }
 /** a body point's breath at weights w, turned with its skin, added to out (a place on the trunk follows the breath) */
@@ -3399,7 +3416,7 @@ function breathAdd(v, out, w) {
 /** while the figure breathes and nothing else moves, the page draws 20 frames a second; none while the tab is hidden, the stage is
     off-screen or Breath and sway is cleared */
 let liveT = 0, stageSeen = true;
-function liveIdle(t0) { clearTimeout(liveT); if (state.breath && BREATH.ok && GL.ok && !state.fallback && !document.hidden && stageSeen) liveT = setTimeout(wake, Math.max(0, t0 + 50 - 8 - performance.now())); }
+function liveIdle(t0) { clearTimeout(liveT); if (state.breath && BREATH.ok && GL.ok && !state.fallback && !document.hidden && stageSeen) liveT = setTimeout(wake, Math.max(0, t0 + 33 - 8 - performance.now())); }
 
 // ---- motion: inertia, eased views, pose transitions; the loop sleeps when nothing moves (but for the breath, at 20 frames a second)
 let raf = 0, last = 0, viewTween = null, morphDirty = false;
