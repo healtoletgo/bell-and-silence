@@ -1,6 +1,6 @@
 // The motion audit: every route between presets, at every flexibility, and every change of flexibility while holding a pose, stepped
 // at 60 frames a second exactly as the page steps them and measured frame by frame (audit-page.js). Prints one scored row per run.
-//   [CHROME=path] [TABS=4] node audit.mjs [--all] [--json out.json] [--check] [--baseline] [--quiet] [--top n] [--only from>to]
+//   [CHROME=path] [TABS=4] node audit.mjs [--all] [--json out.json] [--check] [--baseline] [--quiet] [--top n] [--only from>to[@flex] [--ref ref.json]]
 //   default: the standing check's set (every route between presets at Typical, the floor routes at Limited and Very flexible, and
 //   every change of flexibility while holding a pose); --all: every ordered pair of presets at every flexibility. --check: exit 1 when
 //   a run is worse than baseline.json (see MARGIN, HARD) and say the time against the 30 s budget; --baseline: write baseline.json.
@@ -15,24 +15,37 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const page = 'file://' + join(HERE, '..', process.env.PAGE || 'explorer.html');
 const T0 = Date.now(), BUDGET = 30;
 
-/** what a calm, skilled mover keeps to (the score and the 'over' column): no joint past 260°/s, no pop (6° in a frame), a held hand or
-    foot slipping under 25 mm, the skin under 3 mm into the floor, no part pressed 12 mm further into another than at either end, no
-    joint 6° further past its range than at the start, no knee or elbow turning its bend 25° in a frame, no pause of 0.9 s within a
-    move, the body's centre of mass no more than 40 mm outside what supports it for more than 0.25 s */
-export const LIMITS = { maxVel: 260, pops: 0, slip: 25, floor: 3, penExcess: 12, footThrough: 0, handThrough: 0, limit: 6, flip: 25, still: 0.9, balanceT: 0.25 };
+/** what a calm, skilled mover keeps to (the score and the 'over' column): no pop (6° in a frame), a held hand or foot slipping under
+    25 mm, the skin under 3 mm into the floor, no part pressed 12 mm further into another than at either end, no joint 6° further past
+    its range than at the start, no knee or elbow turning its bend 25° in a frame, no pause of 0.9 s within a move, the body's centre of
+    mass no more than 40 mm outside what supports it for more than 0.25 s.
+    And how a trained mover flows (routes only; FLOW, with the bounds below FLOOR as minimums): under 5% of the joints' (and the
+    root's) motion above 3 Hz; the per-frame repairs after the solve moving the root under 2 mm and no limb joint 0.5°; at most two
+    bursts of activity (a quarter of the peak) and, where one phase joins the next, at least 40% of the peak still moving; peak over
+    mean activity at most 2.2 (one smooth bell is 1.9); the limbs' path at most 3 times their net turn; the trunk's peak no later than
+    0.1 s after the limbs'; on a fold (the body turning 60° or more) the spine taking at least 30% of the trunk's turn; SPARC (the
+    smoothness of the activity's profile) no lower than -2. maxVel is reported, not bounded: speed is not what makes a move calm. */
+export const LIMITS = { pops: 0, slip: 25, floor: 3, penExcess: 12, footThrough: 0, handThrough: 0, limit: 6, flip: 25, still: 0.9, balanceT: 0.25 };
+export const FLOW = { hf: 0.05, hfRoot: 0.05, repMm: 2, repDeg: 0.5, bursts: 2, peakMean: 2.2, pathNet: 3 };
+export const FLOOR = { sparc: -2, joinAct: 0.4, lead: -0.1, spineShare: 0.3 };
 /** the standing check (--check) fails a run that is worse than baseline.json (the fixed state, written by --baseline) by more than
-    these margins, or that passes a hard bound */
-const MARGIN = { maxVel: 10, maxJerk: [1.25], pops: 0, slip: 5, floor: 1, penExcess: 5, limit: 1, flip: 5, still: 0.2, balanceT: 0.15 };
-const HARD = { maxVel: 260, pops: 0, floor: 15 }; // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
-const COLS = [['maxVel', '°/s', 0], ['maxJerk', '°/s³', 0], ['pops', '', 0], ['slip', 'mm', 0], ['floor', 'mm', 1], ['penExcess', 'mm', 0], ['footThrough', 'mm', 0], ['handThrough', 'mm', 0], ['limit', '°', 1], ['flip', '°', 0], ['still', 's', 2], ['balanceT', 's', 2], ['time', 's', 1]];
-const score = (r) => COLS.slice(0, -1).reduce((a, [k]) => a + (LIMITS[k] ? Math.max(0, r[k] / LIMITS[k]) : 0) + (r[k] > LIMITS[k] ? 1 : 0), 0);
+    these margins (for FLOOR's measures, lower by more than these), or that passes a hard bound */
+const MARGIN = { pops: 0, slip: 5, floor: 1, penExcess: 5, limit: 1, flip: 5, still: 0.2, balanceT: 0.15, hf: 0.03, hfRoot: 0.05, repMm: 2, repDeg: 0.5, bursts: 1, peakMean: 0.4, pathNet: 0.5 };
+const MARGIN_LOW = { sparc: 0.3, joinAct: 0.1, lead: 0.15, spineShare: 0.05 };
+const HARD = { pops: 0, floor: 15 }; // and on the lotus's own routes no foot or hand passes through a leg (footThrough, handThrough under 1 mm)
+const COLS = [['maxVel', '°/s', 0], ['pops', '', 0], ['slip', 'mm', 0], ['floor', 'mm', 1], ['penExcess', 'mm', 0], ['footThrough', 'mm', 0], ['handThrough', 'mm', 0], ['limit', '°', 1], ['flip', '°', 0], ['still', 's', 2], ['balanceT', 's', 2],
+  ['sparc', '', 2], ['hf', '', 3], ['hfRoot', '', 3], ['repMm', 'mm', 1], ['repDeg', '°', 2], ['bursts', '', 0], ['joinAct', '', 2], ['peakMean', '', 2], ['pathNet', '', 2], ['lead', 's', 2], ['spineShare', '', 2], ['time', 's', 1]];
+const flowOf = (r) => r.kind === 'route';
+const overs = (r) => [...Object.keys(LIMITS).filter((k) => r[k] > LIMITS[k]), ...(flowOf(r) ? Object.keys(FLOW).filter((k) => r[k] > FLOW[k]) : []), ...(flowOf(r) ? Object.keys(FLOOR).filter((k) => r[k] != null && r[k] < FLOOR[k]) : [])];
+const score = (r) => Object.keys(LIMITS).reduce((a, k) => a + (LIMITS[k] ? Math.max(0, r[k] / LIMITS[k]) : 0), 0) + overs(r).length;
 
 const PRESETS = ['standing', 'seated', 'warrior', 'triangle', 'dog', 'reach', 'supine', 'lotus'];
 const FLEXES = ['limited', 'typical', 'limber', 'veryflexible', 'hypermobile'];
 function jobsOf() {
   const J = [];
-  const only = val('--only'); // from>to: that route at every flexibility
-  if (only) { const [f, t] = only.split('>'); for (const x of FLEXES) J.push({ kind: 'route', from: f, to: t, flex: x }); return J; }
+  const only = val('--only'); // from>to[@flexibility]: that route at every flexibility (or the one named)
+  if (only) { const [ft, fx] = only.split('@'), [f, t] = ft.split('>'), ref = val('--ref') && JSON.parse(readFileSync(val('--ref'), 'utf8'));
+    for (const x of fx ? [fx] : FLEXES) J.push({ kind: 'route', from: f, to: t, flex: x, ...(ref ? { ref } : {}) }); return J; }
   if (flag('--all')) { for (const x of FLEXES) for (const f of PRESETS) for (const t of PRESETS) if (f !== t) J.push({ kind: 'route', from: f, to: t, flex: x }); }
   else {
     for (const f of PRESETS) for (const t of PRESETS) if (f !== t) J.push({ kind: 'route', from: f, to: t, flex: 'typical' });
@@ -74,21 +87,25 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   rows.sort((a, b) => b.score - a.score);
   if (val('--json')) writeFileSync(val('--json'), JSON.stringify(rows, null, 1));
   const f = (r, [k, , d]) => (typeof r[k] === 'number' ? r[k].toFixed(d) : '');
-  const over = (r) => COLS.filter(([k]) => LIMITS[k] != null && r[k] > LIMITS[k]).map(([k]) => k);
+  const over = overs;
   const show = flag('--quiet') ? rows.filter((r) => over(r).length) : rows.slice(0, +(val('--top') || 40));
   console.log(['score', 'run', ...COLS.map(([k, u]) => k + (u ? ` (${u})` : '')), 'over', 'where'].join('\t'));
   for (const r of show) console.log([r.score, r.label, ...COLS.map((c) => f(r, c)), over(r).join(','), [r.velAt && 'vel ' + r.velAt, r.penAt && 'pen ' + r.penAt, r.footThrough > 0 && 'foot through ' + r.footXAt, r.handThrough > 0 && 'hand through ' + r.handXAt, r.flipAt && 'flip ' + r.flipAt, r.balanceT > 0.1 ? 'balance @' + r.balanceAt : '', r.still > 0.3 ? 'still @' + r.stillAt : '', r.limitAt && 'limit ' + r.limitAt].filter(Boolean).join('; ')].join('\t'));
+  for (const r of rows) if (r.ref) console.log(`${r.label} against the reference (ours, reference): ` + Object.entries(r.ref).map(([k, v]) => `${k} ${Array.isArray(v) ? v.join(', ') : v}`).join('; '));
   const bad = rows.filter((r) => over(r).length);
   const secs = (Date.now() - T0) / 1000;
-  const med = (k) => { const v = rows.map((r) => r[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
-  console.log(`\n${rows.length} runs; ${bad.length} over a limit. Medians: ` + COLS.map(([k, u, d]) => `${k} ${med(k).toFixed(d)}${u}`).join(', '));
+  const med = (k, rs = rows) => { const v = rs.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : NaN; };
+  console.log(`\n${rows.length} runs; ${bad.length} over a limit. Medians: ` + COLS.slice(0, 11).map(([k, u, d]) => `${k} ${med(k).toFixed(d)}${u}`).join(', '));
+  const rr = rows.filter(flowOf), cnt = (k) => rr.filter((r) => overs(r).includes(k)).length;
+  console.log(`Flow, over ${rr.length} routes (median; runs past the bound): ` + [...Object.keys(FLOW), ...Object.keys(FLOOR)].map((k) => `${k} ${med(k, rr).toFixed(2)} (${cnt(k)})`).join(', '));
   console.log(`motion audit: ${secs.toFixed(1)} s` + (secs > BUDGET ? ` (OVER the ${BUDGET} s budget)` : ` (budget ${BUDGET} s)`));
   const BASE = join(HERE, 'baseline.json');
-  if (flag('--baseline')) { writeFileSync(BASE, JSON.stringify(Object.fromEntries(rows.map((r) => [r.label, Object.fromEntries(Object.keys(MARGIN).map((k) => [k, +r[k].toFixed(3)]))])), null, 0).replace(/},"/g, '},\n"')); console.log('baseline written: ' + rows.length + ' runs'); }
+  if (flag('--baseline')) { writeFileSync(BASE, JSON.stringify(Object.fromEntries(rows.map((r) => [r.label, Object.fromEntries([...Object.keys(MARGIN), ...Object.keys(MARGIN_LOW)].filter((k) => r[k] != null).map((k) => [k, +r[k].toFixed(3)]))])), null, 0).replace(/},"/g, '},\n"')); console.log('baseline written: ' + rows.length + ' runs'); }
   if (flag('--check')) {
     const base = JSON.parse(readFileSync(BASE, 'utf8')), fails = [];
     for (const r of rows) { const b = base[r.label]; if (!b) { fails.push(`${r.label}: not in the baseline`); continue; }
-      for (const [k, m] of Object.entries(MARGIN)) { const lim = Array.isArray(m) ? b[k] * m[0] + 1 : b[k] + m; if (r[k] > lim) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} (baseline ${b[k]})`); }
+      for (const [k, m] of Object.entries(MARGIN)) if (b[k] != null && r[k] > b[k] + m) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} (baseline ${b[k]})`);
+      for (const [k, m] of Object.entries(MARGIN_LOW)) if (b[k] != null && r[k] != null && r[k] < b[k] - m) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} (baseline ${b[k]})`);
       for (const [k, h] of Object.entries(HARD)) if (r[k] > h) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} past ${h}`);
       for (const m of r.holdMiss || []) fails.push(`${r.label}: ${m} (a held contact the placement cannot keep)`);
       if (/^(seated → lotus|lotus → seated) /.test(r.label)) for (const k of ['footThrough', 'handThrough']) if (r[k] >= 1) fails.push(`${r.label}: ${k} ${r[k].toFixed(1)} (a foot or hand through a leg, into or out of the lotus)`); }

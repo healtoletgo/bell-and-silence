@@ -65,10 +65,89 @@
       if (first) base[i] = Math.max(0, v0); const v = v0 - (base[i] || 0); if (v > w) { w = v; wn = BONES[i].name; } }
     return [w / DEG, wn]; };
 
+  // ---- the flow measures (how a trained mover's transition reads): computed from the run's frames after it ends
+  // repairs: what the per-frame fixers do to the body after the motion is solved. The page logs its own, by its safety net
+  // (FLOOR_LIFT); an engine without that log is measured by wrapping its fixers (the floor rules, and the joints' speed bound after clearHands)
+  const RP = { mm: 0, deg: 0, pre: null };
+  const IKJ_ = () => IK_JOINTS();
+  const snap = () => ({ p: pose.root.p.slice(), q: IKJ_().map((i) => pose.q[i].slice()) });
+  const diff = (s) => { const mm = len(sub(pose.root.p, s.p)) * 1000; let d = 0; IKJ_().forEach((i, k) => { d = Math.max(d, qang(qmul(qconj(s.q[k]), pose.q[i]))); }); return [mm, d / DEG]; };
+  if (typeof FLOOR_LIFT === 'undefined') for (const name of ['floorKeep', 'keepSeat', 'floorRoot']) { const f = window[name]; if (typeof f !== 'function' || f.__w) continue;
+    const g = function (...a) { const s = snap(), out = f.apply(this, a); const [mm, dg] = diff(s); RP.mm += mm; RP.deg = Math.max(RP.deg, dg); return out; }; g.__w = 1; window[name] = g; }
+  if (typeof FLOOR_LIFT === 'undefined' && typeof clearHands === 'function' && !clearHands.__w) { const f = clearHands, g = function (...a) { const out = f.apply(this, a); RP.pre = snap(); return out; }; g.__w = 1; window.clearHands = g; }
+  const repairOf = () => { if (typeof FLOOR_LIFT !== 'undefined') return [FLOOR_LIFT.mm, 0]; let mm = RP.mm, dg = RP.deg; if (RP.pre) { const [a, b] = diff(RP.pre); mm += a; dg = Math.max(dg, b); } return [mm, dg]; };
+  const repairReset = () => { RP.mm = 0; RP.deg = 0; RP.pre = null; if (typeof FLOOR_LIFT !== 'undefined') FLOOR_LIFT.mm = 0; };
+  // the power of a signal (rows of components, 60 a second) above f Hz, and its whole power (one-sided DFT, Parseval)
+  const powerAbove = (X, f) => { const N = X.length; if (N < 8) return [0, 0]; const K = Math.floor((f * N) / 60); let tot = 0, low = 0;
+    for (let c = 0; c < X[0].length; c++) { let s2 = 0; for (let n = 0; n < N; n++) s2 += X[n][c] * X[n][c]; tot += s2;
+      for (let k = 0; k <= K; k++) { let re = 0, im = 0; const w = (2 * Math.PI * k) / N; for (let n = 0; n < N; n++) { re += X[n][c] * Math.cos(w * n); im -= X[n][c] * Math.sin(w * n); } low += ((k === 0 || 2 * k === N ? 1 : 2) * (re * re + im * im)) / N; } }
+    return [Math.max(0, tot - low), tot]; };
+  // SPARC (spectral arc length, Balasubramanian 2015) of a speed profile: about -1.6 for one smooth bell, lower for stops and tremor
+  const sparc = (v) => { const N0 = v.length; if (N0 < 8) return 0; const N = 1 << (Math.ceil(Math.log2(N0)) + 2), fc = 10, K = Math.floor((fc * N) / 60), M = [];
+    for (let k = 0; k <= K; k++) { let re = 0, im = 0; const w = (2 * Math.PI * k) / N; for (let n = 0; n < N0; n++) { re += v[n] * Math.cos(w * n); im -= v[n] * Math.sin(w * n); } M.push(Math.hypot(re, im)); }
+    const m0 = Math.max(...M) || 1; for (let k = 0; k <= K; k++) M[k] /= m0; let kc = 0; for (let k = 0; k <= K; k++) if (M[k] >= 0.05) kc = k; if (kc < 1) return 0;
+    let s = 0; for (let k = 1; k <= kc; k++) s -= Math.hypot(1 / kc, M[k] - M[k - 1]); return s; };
+  const smooth = (a, w = 5) => a.map((_, i) => { let s = 0, n = 0; for (let k = i - (w >> 1); k <= i + (w >> 1); k++) if (k >= 0 && k < a.length) { s += a[k]; n++; } return s / n; });
+  const NAME = (k) => (k < TI.length ? BONES[TI[k]].name : 'root turn');
+  function flow(R, F) { // F: per frame { w: angular velocities (deg/s vectors, tracked joints then the root's turn), v: root velocity (mm/s), q, join, rep }
+    const n = F.length, nj = F[0].w.length; if (n < 10) return;
+    const sp = F.map((f) => f.w.map((w) => len(w)));
+    const isSpine = (k) => k < TI.length && /^spine0/.test(NAME(k)), isLimb = (k) => k < TI.length && /^(upperarm01|lowerarm01|upperleg01|lowerleg01)\./.test(NAME(k));
+    const rms = (ks) => sp.map((s) => Math.sqrt(ks.reduce((a, k) => a + s[k] * s[k], 0) / ks.length));
+    const all = [...Array(nj).keys()], act = smooth(rms(all)), peak = Math.max(...act) || 1;
+    // the moving span: from the first frame above 5% of the peak to the last
+    let i0 = act.findIndex((a) => a > 0.05 * peak), i1 = n - 1 - [...act].reverse().findIndex((a) => a > 0.05 * peak); if (i0 < 0) { i0 = 0; i1 = n - 1; }
+    const mean = act.slice(i0, i1 + 1).reduce((a, b) => a + b, 0) / Math.max(1, i1 - i0 + 1);
+    R.peakMean = +(peak / mean).toFixed(2);
+    let b = 0; for (let i = 0; i < n; i++) if (act[i] > 0.25 * peak && (i === 0 || act[i - 1] <= 0.25 * peak)) b++; R.bursts = b; // segments above a quarter of the peak
+    const joins = F.map((f, i) => (f.join ? i : -1)).filter((i) => i > i0 + 3 && i < i1 - 3); R.joinAct = joins.length ? +Math.min(...joins.map((i) => act[i] / peak)).toFixed(2) : 1;
+    R.sparc = +sparc(rms(all).slice(i0, i1 + 1)).toFixed(2);
+    // energy above 3 Hz: of the joints that move (10 degrees of path or more), all together; and of the root's travel
+    const path = all.map((k) => sp.reduce((a, s) => a + s[k] / 60, 0));
+    let hi = 0, tot = 0; for (const k of all) if (path[k] > 10) { const [h, t] = powerAbove(F.map((f) => f.w[k]), 3); hi += h; tot += t; }
+    R.hf = tot ? +(hi / tot).toFixed(3) : 0; const [rh, rt] = powerAbove(F.map((f) => f.v), 3); R.hfRoot = rt > 1 ? +(rh / rt).toFixed(3) : 0;
+    // the limbs' path over their net turn
+    const net = (k) => qang(qmul(qconj(F[0].q[k]), F[n - 1].q[k])) / DEG, limbs = all.filter(isLimb), lp = limbs.reduce((a, k) => a + path[k], 0), ln = limbs.reduce((a, k) => a + net(k), 0);
+    R.pathNet = +(lp / Math.max(ln, 20)).toFixed(2);
+    // the lead: the limbs' peak comes after the trunk's (s; negative when a limb leads)
+    const tA = smooth(rms(all.filter((k) => isSpine(k) || k === nj - 1))), lA = smooth(rms(limbs)), am = (a) => a.indexOf(Math.max(...a));
+    R.lead = +((am(lA) - am(tA)) / 60).toFixed(2);
+    // the spine's share of the trunk's turn on a fold (the pelvis tilting 60 degrees or more, not turning about the vertical): its five
+    // joints' path against the pelvis's
+    const up = (q) => qrot(q, [0, 1, 0]), rootNet = Math.acos(clamp(dot(up(F[0].q[nj - 1]), up(F[n - 1].q[nj - 1])), -1, 1)) / DEG, spP = all.filter(isSpine).reduce((a, k) => a + path[k], 0);
+    R.spineShare = rootNet >= 60 ? +(spP / (spP + path[nj - 1])).toFixed(2) : null;
+    R.repMm = +Math.max(...F.map((f) => f.rep[0])).toFixed(1); R.repDeg = +Math.max(...F.map((f) => f.rep[1])).toFixed(2);
+    R._act = act.slice(i0, i1 + 1); R._span = [i0, i1];
+  }
+  // a reference trajectory (a recorded move retargeted to this skeleton: { fps, frames: [{ root: { p, q }, q: { bone: quaternion } }] },
+  // the joints' own rotations as pose.q holds them) as the frames flow() reads, at 60 a second; bones it lacks stay still
+  function refFrames(ref) {
+    const fr = ref.frames, n = Math.max(2, Math.round(((fr.length - 1) / ref.fps) * 60) + 1), at = (k) => (k * ref.fps) / 60;
+    const nlerp = (a, b, u) => { const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1, q = a.map((x, i) => x * (1 - u) + b[i] * d * u), l = Math.hypot(...q); return q.map((x) => x / l); };
+    const sample = (k) => { const x = at(k), i = Math.min(fr.length - 2, Math.floor(x)), u = x - i, A = fr[i], B = fr[i + 1];
+      const q = TI.map((j) => { const nm = BONES[j].name; return A.q[nm] && B.q[nm] ? nlerp(A.q[nm], B.q[nm], u) : pose.q[j].slice(); }); q.push(nlerp(A.root.q, B.root.q, u));
+      return { q, p: lerp3(A.root.p, B.root.p, u), has: TI.map((j) => !!A.q[BONES[j].name]).concat([true]) }; };
+    const S = []; for (let k = 0; k < n; k++) S.push(sample(k));
+    return S.map((s, k) => ({ q: s.q, has: s.has, w: k ? s.q.map((q, j) => mul(logv(qmul(qconj(S[k - 1].q[j]), q)), 60 / DEG)) : s.q.map(() => [0, 0, 0]), v: k ? mul(sub(s.p, S[k - 1].p), 60000) : [0, 0, 0], join: false, rep: [0, 0] })).slice(1);
+  }
+  // how far a run is from the reference: its measures beside the reference's, the activity profile's correlation over normalised time,
+  // and the mean angle between the joints' rotations at ten even points of the moving span (degrees, the joints the reference has)
+  function refCompare(R, F, ref) {
+    const G = {}, RF = refFrames(ref); flow(G, RF);
+    const res = (a, m = 100) => Array.from({ length: m }, (_, k) => { const x = (k / (m - 1)) * (a.length - 1), i = Math.min(a.length - 2, Math.floor(x)), u = x - i; return a[i] * (1 - u) + a[i + 1] * u; });
+    const a = res(R._act), b = res(G._act), ma = a.reduce((s, x) => s + x, 0) / a.length, mb = b.reduce((s, x) => s + x, 0) / b.length;
+    let sab = 0, saa = 0, sbb = 0; for (let k = 0; k < a.length; k++) { sab += (a[k] - ma) * (b[k] - mb); saa += (a[k] - ma) ** 2; sbb += (b[k] - mb) ** 2; }
+    let d = 0, nd = 0; for (let k = 0; k < 10; k++) { const fi = Math.round(R._span[0] + (k / 9) * (R._span[1] - R._span[0])), ri = Math.round(G._span[0] + (k / 9) * (G._span[1] - G._span[0])), f = F[Math.min(F.length - 1, fi)], r = RF[Math.min(RF.length - 1, ri)];
+      f.q.forEach((q, j) => { if (r.has[j]) { d += qang(qmul(qconj(r.q[j]), q)) / DEG; nd++; } }); }
+    const keys = ['bursts', 'joinAct', 'peakMean', 'sparc', 'hf', 'pathNet', 'lead', 'spineShare'];
+    R.ref = { time: [+((R._span[1] - R._span[0]) / 60).toFixed(2), +((G._span[1] - G._span[0]) / 60).toFixed(2)], ...Object.fromEntries(keys.map((k) => [k, [R[k], G[k]]])),
+      profileR: +(sab / Math.sqrt(saa * sbb || 1)).toFixed(2), poseDeg: +(d / Math.max(1, nd)).toFixed(1) };
+  }
+
   function measure(run, label) {
     const R = { label, frames: 0, time: 0, maxVel: 0, velAt: '', maxJerk: 0, jerkAt: '', pops: 0, popAt: '', slip: 0, slipAt: '', floor: 0, pen: 0, penAt: '', penBase: 0,
       limit: 0, limitAt: '', footX: 0, footXAt: '', handX: 0, handXAt: '', flip: 0, flipAt: '', still: 0, stillAt: 0, balance: 0, balanceT: 0, balanceAt: 0, rootJerk: 0, end: 0 };
-    let prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, offAt = '', t = 0; const stills = [];
+    let prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, offAt = '', t = 0, lastK = 0; const stills = [], FL = [];
     const frame = (t, C) => {
       fk(); R.frames++;
       const Q = TI.map((i) => pose.q[i].slice()); Q.push(pose.root.q.slice());
@@ -80,6 +159,7 @@
           if (prevW.length === 2) { const j = len(add(sub(w, mul(prevW[1][k], 2)), prevW[0][k])) * 3600 / DEG; if (j > R.maxJerk) { R.maxJerk = j; R.jerkAt = nm + ' @' + t.toFixed(2); } } });
         prevW.push(W); if (prevW.length > 2) prevW.shift();
         const p = pose.root.p.slice(); prevP.push(p); if (prevP.length > 4) prevP.shift();
+        const k = route ? route.k : lastK; FL.push({ w: W.map((w) => mul(w, 1 / DEG)), v: mul(sub(p, prevP[prevP.length - 2] || p), 60000), q: Q, join: k !== lastK, rep: repairOf() }); lastK = k;
         if (prevP.length === 4) { const j = len(add(sub(sub(prevP[3], mul(prevP[2], 3)), mul(prevP[0], 1)), mul(prevP[1], 3))) * 216000 * 1000; R.rootJerk = Math.max(R.rootJerk, j); } // mm/s^3
         if (len(sub(p, prevP[prevP.length - 2] || p)) * 60 > 0.01) moving = true;
         if (!moving) stillT += 1 / 60; else { if (stillT > 0.1) stills.push([t - stillT, stillT]); stillT = 0; }
@@ -90,7 +170,7 @@
       const [pd, pp] = capDeep(); if (pd * 1000 > R.pen) { R.pen = pd * 1000; R.penAt = pp + ' @' + t.toFixed(2); }
       for (const part of ['foot', 'hand']) { const [xd, xp] = crossDeep(part); if (xd * 1000 > R[part + 'X']) { R[part + 'X'] = xd * 1000; R[part + 'XAt'] = xp + ' @' + t.toFixed(2); } }
       const [lv, ln] = overLimit(); if (lv > R.limit) { R.limit = lv; R.limitAt = ln + ' @' + t.toFixed(2); }
-      if (C) for (const c of LIMBS) if (C.mode[c] === 'pin') { const e = WP[CHAINS[c].end], a = C.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
+      if (C) for (const c of LIMBS) { const D = route?.limbC?.[c] || C; if (D.mode[c] !== 'pin') continue; const e = WP[CHAINS[c].end], a = D.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
       const cm = com(), o = outside([cm[0], cm[2]], hull(pts)) * 1000;
       if (o > 40) { if (!offT) offAt = (C ? C.ph.to + '#' + (route ? route.k : 'end') : 'hold') + ' ' + pts.length + 'pts'; offT += 1 / 60; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); R.balPh = offAt; } } else offT = 0;
       R.balance = Math.max(R.balance, o);
@@ -99,7 +179,8 @@
     // first the pose held still, then the run
     const base0 = frame(0, null), x0 = { foot: crossDeep('foot')[0], hand: crossDeep('hand')[0] }; run.start(); overLimit(true); R.limit = 0; R.limitAt = '';
     let C = route?.cur;
-    for (t = 0; route && t < 40; ) { t += DT / 1000; fake = t * 1000; routeStep(fake); C = route?.cur || C; frame(t, route ? route.cur : C); }
+    for (t = 0; route && t < 40; ) { t += DT / 1000; fake = t * 1000; repairReset(); routeStep(fake); C = route?.cur || C; frame(t, route ? route.cur : C); }
+    flow(R, FL); if (run.ref && R._act) refCompare(R, FL, run.ref); delete R._act; delete R._span;
     R.time = t; for (const [s0, d] of stills) if (s0 > 0.2 && s0 + d < t - 0.35 && d > R.still) { R.still = +d.toFixed(2); R.stillAt = +s0.toFixed(2); } // a pause within the run (not at its ends)
     R.end = capDeep()[0] * 1000; R.penBase = Math.max(base0 * 1000, R.end);
     R.penExcess = Math.max(0, R.pen - R.penBase);
@@ -112,7 +193,7 @@
   window.AUDIT = (jobs) => jobs.map((j) => {
     fake = 0;
     const m0 = HOLD_MISS.length;
-    if (j.kind === 'route') { hold(j.from, j.flex); const R = measure({ start: () => { selectPose(j.to); } }, `${j.from} → ${j.to} @${j.flex}`); R.path = route === null ? (planRoute(j.from, j.to) || planRoute(j.from, j.to, true) || []).map((e) => e[1]).join(' > ') : ''; R.holdMiss = HOLD_MISS.slice(m0); return Object.assign(R, j); }
+    if (j.kind === 'route') { hold(j.from, j.flex); const R = measure({ start: () => { selectPose(j.to); }, ref: j.ref }, `${j.from} → ${j.to} @${j.flex}`); delete j.ref; R.path = route === null ? (planRoute(j.from, j.to) || planRoute(j.from, j.to, true) || []).map((e) => e[1]).join(' > ') : ''; R.holdMiss = HOLD_MISS.slice(m0); return Object.assign(R, j); }
     hold(j.pose, j.from); return Object.assign(measure({ start: () => setFlex(j.to) }, `${j.pose}: ${j.from} → ${j.to}`), j);
   });
   // one run, sampled for a strip: the pose at n even times (with the camera held)
