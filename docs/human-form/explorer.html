@@ -66,7 +66,11 @@ h2{font-size:24px;margin:28px 0 8px}
 .sl input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:2px 0 0}
 .sl .ends{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-2px}
 .sl.off,.seg.off,.merlist.off,.row.off{opacity:.45}
-.breathtime input{width:4.2em;font:inherit;font-size:14px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
+.bcurve{display:block;width:100%;height:120px;margin-top:6px;touch-action:none;cursor:pointer;border-radius:8px}
+.bcurve:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.breathtime{justify-content:space-between;font-size:13px;color:var(--muted)}
+.breathtime>span:first-child{display:none}
+.breathtime input{width:3.6em;font:inherit;font-size:14px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg)}
 .sunbtn{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:0;padding:0;background:transparent;cursor:grab;z-index:3;touch-action:none}
 .sunbtn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.sunbtn[hidden]{display:none}
 .breaks{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin:18px 0}
@@ -101,6 +105,7 @@ details.fold[open]>summary.lab{margin-bottom:7px}
 .sliders.one{grid-template-columns:1fr!important}
 details.about{margin-top:24px}
 #hudCost{display:none}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.stage .say{transition:none}}
 </style>
 
@@ -124,8 +129,9 @@ details.about{margin-top:24px}
     <div class="controls" id="controls">
       <div class="group"><div class="lab">Breath</div>
         <div class="row"><label><input type="checkbox" id="cBreath" checked> Breath</label></div>
-        <div class="sliders one" id="gBreath"></div>
-        <div class="row breathtime" id="gBreathTiming"></div></div>
+        <canvas id="cvBreath" class="bcurve" tabindex="0" height="120"></canvas>
+        <div class="row breathtime" id="gBreathTiming"></div>
+        <div class="sliders one" id="gBreath" hidden></div></div>
       <div class="group"><div class="lab">Pose <i>visual concept, not yoga instruction</i></div><div class="seg" id="gPose"></div>
         <div class="sub">Flexibility <i>how far the joints go</i></div><div class="seg" id="gFlex"></div>
         <div class="row small muted" id="flexNote"></div>
@@ -3333,7 +3339,7 @@ function render() {
   const t0 = performance.now();
   const M = palette(), st = STYLES[state.style];
   { const d = sunDir(); KEY[0] = d[0]; KEY[1] = d[1]; KEY[2] = d[2]; }
-  const L = live(pose, performance.now() / 1000); liveMorph(L.morph);
+  const L = live(pose, performance.now() / 1000); liveMorph(L.morph); drawBreathCurve(performance.now() / 1000);
   fk(L.drawn); updateDQ(); skinProxy(); projectProxy();
   sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
   if (GL.ok && !state.fallback) { applyCorrectives(); if (clothesShown()) clothPose(); drawGL(M, st); }
@@ -4471,7 +4477,7 @@ function initControls() {
   document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; state.breathTiming = BREATH_SECS.slice(); syncSliders(); if (state.face !== '1') setFace('1', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with Face 1.'); wake(); });
   document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis handle down to bend the knees.' : 'Feet free.'); });
   { const c = document.getElementById('cBreath'); c.checked = state.breath; c.addEventListener('change', () => { state.breath = c.checked; syncBreath(); wake(); }); }
-  buildBreathTiming();
+  buildBreathTiming(); initBreathCurve();
   document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; placeSunBtn(); wake(); });
   darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
   noteOv(); noteFlex(); romTable();
@@ -4574,11 +4580,64 @@ function buildBreathTiming() {
   syncBreath();
 }
 const breathTimingSay = () => 'Breath timing: ' + BREATH_TIMING.map((f, i) => `${f.name.toLowerCase()} ${state.breathTiming[i]} s`).join(', ') + '.';
+
+/** Breath, drawn: one breath as a curve, In (rising), Hold (flat, full), Out (falling), Hold (flat, empty). Each part's width is its
+    seconds (drag its end sideways; a part of 0 s keeps a little width so its end can be caught); the curve's height is Breath depth
+    (drag up or down, from Subtle low to Exaggerated high; a dashed line marks natural); a dot rides it with the figure's breath. It is
+    the one control for state.breathTiming and state.body.breathdepth; the four numbers below it are the same values, typed. */
+const BC = { drag: null, sel: 0 };
+const BC_PAD = 10, BC_MINW = 16;
+function bcGeom(cv) {
+  const W = cv.clientWidth, H = cv.clientHeight, T = state.breathTiming, tot = T.reduce((a, b) => a + b, 0) || 1;
+  const free = W - 2 * BC_PAD - BC_MINW * 4, px = free / tot, xs = [BC_PAD];
+  for (let i = 0; i < 4; i++) xs.push(xs[i] + BC_MINW + T[i] * px);
+  const v = state.body.breathdepth, yOf = (d) => H - 16 - ((d + 1) / 2 * 0.78 + 0.08) * (H - 30), top = yOf(v), base = H - 16;
+  return { W, H, xs, px, top, base, yOf };
+}
+function drawBreathCurve(t) {
+  const cv = document.getElementById('cvBreath'); if (!cv || !cv.clientWidth) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2); if (cv.width !== Math.round(cv.clientWidth * dpr)) { cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement), fg = css.getPropertyValue('--fg'), mu = css.getPropertyValue('--muted'), ac = css.getPropertyValue('--accent'), ln = css.getPropertyValue('--line');
+  const G = bcGeom(cv), { xs, top, base } = G; g.clearRect(0, 0, G.W, G.H);
+  const nat = G.yOf(0); g.setLineDash([3, 4]); g.strokeStyle = ln; g.lineWidth = 1; g.beginPath(); g.moveTo(BC_PAD, nat); g.lineTo(G.W - BC_PAD, nat); g.stroke(); g.setLineDash([]);
+  g.fillStyle = mu; g.font = '11px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('natural', G.W - BC_PAD, nat - 3);
+  const yAt = (x) => { if (x <= xs[1]) { const u = (x - xs[0]) / (xs[1] - xs[0] || 1); return base + (top - base) * 0.5 * (1 - Math.cos(Math.PI * u)); } if (x <= xs[2]) return top;
+    if (x <= xs[3]) { const u = (x - xs[2]) / (xs[3] - xs[2] || 1), y = 1 - u; return base + (top - base) * y * y * y * (4 - 3 * y) ; } return base; };
+  g.beginPath(); for (let x = xs[0]; x <= xs[4]; x += 1) { const y = yAt(x); x === xs[0] ? g.moveTo(x, y) : g.lineTo(x, y); }
+  g.lineTo(xs[4], base); g.lineTo(xs[0], base); g.closePath(); g.fillStyle = 'color-mix(in srgb, ' + ac + ' 18%, transparent)'; g.fill();
+  g.beginPath(); for (let x = xs[0]; x <= xs[4]; x += 1) { const y = yAt(x); x === xs[0] ? g.moveTo(x, y) : g.lineTo(x, y); }
+  g.strokeStyle = state.breath ? fg : mu; g.lineWidth = 2; g.stroke();
+  const names = ['In', 'Hold', 'Out', 'Hold']; g.textAlign = 'center'; g.font = '12px system-ui, sans-serif';
+  for (let i = 0; i < 4; i++) { const xm = (xs[i] + xs[i + 1]) / 2; g.fillStyle = mu; g.fillText(names[i], xm, G.H - 3);
+    g.fillStyle = BC.sel === i + 1 ? ac : ln; g.beginPath(); g.arc(xs[i + 1], i === 0 || i === 1 ? top : base, BC.sel === i + 1 ? 6 : 4.5, 0, 7); g.fill(); }
+  g.fillStyle = BC.sel === 9 ? ac : ln; g.fillRect((xs[1] + xs[2]) / 2 - 10, top - 2, 20, 4);
+  const c = LIVE.c; if (state.breath && c.len != null && !motionMQ.matches) { const u = clamp((t - c.at) / (c.len || 1)), x = xs[c.ph] + (xs[c.ph + 1] - xs[c.ph]) * u;
+    g.fillStyle = ac; g.beginPath(); g.arc(x, yAt(x), 5, 0, 7); g.fill(); }
+  cv.setAttribute('aria-label', 'Breath: ' + breathTimingSay() + ' Breath depth ' + SL.breathdepth?.out.textContent + '. Up and down arrows change the depth.');
+}
+function initBreathCurve() {
+  const cv = document.getElementById('cvBreath'); if (!cv) return;
+  const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const setDepth = (v) => { state.body.breathdepth = clamp(v, -1, 1); syncSliders(); wake(); };
+  cv.addEventListener('pointerdown', (e) => { const [x, y] = at(e), G = bcGeom(cv); let best = null, bd = 14;
+    for (let i = 1; i <= 4; i++) { const d = Math.abs(x - G.xs[i]); if (d < bd) { bd = d; best = i; } }
+    if (best == null || (x > G.xs[1] + 8 && x < G.xs[2] - 8 && Math.abs(y - G.top) < 18)) best = 9;
+    BC.drag = { k: best, x0: x, y0: y, T0: state.breathTiming.slice(), v0: state.body.breathdepth, G }; BC.sel = best; cv.setPointerCapture(e.pointerId); drawBreathCurve(performance.now() / 1000); });
+  cv.addEventListener('pointermove', (e) => { const D = BC.drag; if (!D) return; const [x, y] = at(e);
+    if (D.k === 9) setDepth(D.v0 - (y - D.y0) / ((D.G.H - 30) * 0.39));
+    else { const i = D.k - 1, f = BREATH_TIMING[i]; state.breathTiming[i] = clamp(Math.round((D.T0[i] + (x - D.x0) / D.G.px) * 4) / 4, f.min, BREATH_MAX); syncBreath(); }
+    drawBreathCurve(performance.now() / 1000); wake(); });
+  const up = () => { if (!BC.drag) return; say(BC.drag.k === 9 ? sliderSay(PARAMS.find((p) => p.k === 'breathdepth')) : breathTimingSay()); BC.drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('keydown', (e) => { const k = e.key; if (k === 'ArrowUp' || k === 'ArrowDown') { setDepth(state.body.breathdepth + (k === 'ArrowUp' ? 0.1 : -0.1)); e.preventDefault(); drawBreathCurve(performance.now() / 1000); } });
+  new ResizeObserver(() => drawBreathCurve(performance.now() / 1000)).observe(cv);
+}
 /** the breath's controls shown as they are; dimmed while Breath and sway is cleared (they still change it) */
 function syncBreath() {
   const box = document.getElementById('gBreathTiming'); if (!box) return;
   box.querySelectorAll('input').forEach((inp, i) => { if (+inp.value !== state.breathTiming[i] || inp.value === '') inp.value = state.breathTiming[i]; });
-  box.classList.toggle('off', !state.breath); SL.breathdepth?.w.classList.toggle('off', !state.breath);
+  box.classList.toggle('off', !state.breath); SL.breathdepth?.w.classList.toggle('off', !state.breath); drawBreathCurve(performance.now() / 1000);
 }
 function romTable() {
   const T = document.getElementById('romTable');
