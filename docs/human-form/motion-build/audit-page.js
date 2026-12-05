@@ -1,6 +1,7 @@
 // The motion audit, run inside explorer.html (evaluated by audit.mjs). The page's own frame loop is stopped and its clock is replaced,
 // so each route is stepped at a fixed 60 frames a second, exactly as the page steps it, and measured frame by frame.
-// AUDIT(jobs) -> one row per job. A job: { kind: 'route', from, to, flex } or { kind: 'flex', pose, from, to } (a change of
+// AUDIT(jobs) -> one row per job. A job: { kind: 'route', from, to, flex }, { kind: 'pose', pose, flex } (a pose held, breathing),
+// { kind: 'live' } (the pose the same with Breath and sway on and off) or { kind: 'flex', pose, from, to } (a change of
 // flexibility while holding a pose). Units: degrees, seconds, millimetres.
 (() => {
   const DT = 1000 / 60;
@@ -199,9 +200,91 @@
   const ROWS0 = { fingers: state.fingers, toes: state.toes, eyes: state.eyes, mouth: state.mouth };
   function hold(key, flex) { route = null; state.flex = flex; Object.assign(state, ROWS0); if (POSES[key].rows) Object.assign(state, POSES[key].rows); state.poseName = key; pose = clonePose(built(key).pose); pose.root.p[0] = 0; pose.root.p[2] = 0; fk(); }
   window.BAL = () => { const { pts } = contacts(), H = hull(pts), cm = com(); return { n: pts.length, out: +(outside([cm[0], cm[2]], H) * 1000).toFixed(0), com: [cm[0], cm[2]].map((x) => +x.toFixed(2)), hull: H.map((p) => p.map((x) => +x.toFixed(2))) }; }; // (for a trace)
+  // ---- the living figure (live, in the page). A held pose ({ kind: 'pose', pose, flex }) is stepped for 60 s of page clock at 20
+  // frames a second, the rate an idle page draws, and measured on what is built: the breath targets at live's weights, as the
+  // graphics card adds them. Every rate is per second, so it means the same at 20 and at 60 frames a second. The bands come from the
+  // recordings: in MOYO's still spans a practitioner's lower chest moves 2-5 mm front to back (quartiles 2.0-4.8 mm), less on the
+  // floor; the survey's chest 1-11 mm; the shoulders are not locked to the breath. No physiology is cited until it has been read.
+  // ({ kind: 'live' }: the motion is live's to draw, never to change: the same run with Breath and sway on and off, drawn each frame,
+  // must give the same pose.q, root and contacts.)
+  const BREATH_BAND = { sternum: [2, 10], sternumLying: [1, 10], belly: [4, 20], ribs: [1, 5], clav: [0, 1], dw: [0, 0.2], dotPx: [0, 0.5] };
+  const brPts = () => { // the lower sternum and the upper belly (the targets' points across), the lower ribs' widest move, the collarbones' skin
+    const F = BREATH.f, R = BREATH.row, cl = [BI['clavicle.L'], BI['clavicle.R']], clav = []; let rib = -1, rm = 0;
+    for (let v = 0; v < BODY.NBODY; v++) { const r = R[v]; if (!(r >= 0)) continue; if (Math.abs(F[r * 12]) > rm) { rm = Math.abs(F[r * 12]); rib = v; }
+      let wc = 0; for (let k = 0; k < 4; k++) if (cl.includes(BODY.skin_i[v * 4 + k])) wc += BODY.skin_w[v * 4 + k] / 255; if (wc > 0.3) clav.push(v); }
+    return { sternum: BREATH.across[0][0], belly: BREATH.across[1][0], rib, clav };
+  };
+  const brMove = (v, w) => { const r = BREATH.row[v]; if (!(r >= 0)) return [0, 0, 0]; const F = BREATH.f, o = r * 12; return [0, 1, 2].map((a) => (w[0] * F[o + a] + w[1] * F[o + 3 + a]) * 1000); };
+  /** the cloth the breath moves, with the breath at weights w (scaled, as BREATH.w), as the graphics card draws it: its least clearance
+      (mm) off other skin, as the page's push-out measures it (a skin point of the trunk or limbs nearer the cloth point than its own
+      skin point, and not within 1 cm of that at rest, along its normal), least0 the same still; kept: the least, breathing, of the
+      points that were 1 mm or more clear still; deepen: the most the breath deepens a contact the pose already has (a point under
+      1 mm still). Infinity: no other skin that near. */
+  window.CLOTH_CLEAR_AT = (w) => {
+    fk(); updateDQ(); shoulderApply(); CLOTH.poseKey = ''; CLOTH.settle = true; clothPose();
+    const B = BODY, NV = B.NBODY, src = POSC || POS, srcN = POSC ? NRMC : NRM, K = 0.01, key = (x, y, z) => Math.floor(x / K + 500) * 1e6 + Math.floor(y / K + 500) * 1e3 + Math.floor(z / K + 500);
+    const hp = new Set(['head', 'neck'].map((nm) => B.H.parts.indexOf(nm) + 1)), skinOK = (v) => !hp.has(B.part[v]) && !(B.H.parts[B.part[v] - 1] || '').startsWith('finger') && !BONES[B.skin_i[v * 4]].name.startsWith('toe');
+    const { N, V } = CLOTH, C0 = new Float32Array(N * 3); clothPosed(C0, new Float32Array(N * 4));
+    const at = (wt) => {
+      const S = new Float32Array(NV * 3), SN = new Float32Array(NV * 3), n = [0, 0, 0], cell = new Map(), c = new Float64Array(N).fill(Infinity);
+      for (let v = 0; v < NV; v++) { const d = [0, 0, 0]; skinVert(v, S, v * 3, n, src, srcN); breathAdd(v, d, wt); for (let a = 0; a < 3; a++) { S[v * 3 + a] += d[a]; SN[v * 3 + a] = n[a]; }
+        if (skinOK(v)) { const k = key(S[v * 3], S[v * 3 + 1], S[v * 3 + 2]); (cell.get(k) || cell.set(k, []).get(k)).push(v); } }
+      for (let i = 0; i < N; i++) { const own = V[i]; if (!(BREATH.row[own] >= 0)) continue; const d = [0, 0, 0]; breathAdd(own, d, wt);
+        const x = C0[i * 3] + d[0], y = C0[i * 3 + 1] + d[1], z = C0[i * 3 + 2] + d[2]; let best = (x - S[own * 3]) ** 2 + (y - S[own * 3 + 1]) ** 2 + (z - S[own * 3 + 2]) ** 2, bk = -1;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const J = cell.get(key(x + a * K, y + b * K, z + c * K)); if (J) for (const j of J) {
+          const q = (x - S[j * 3]) ** 2 + (y - S[j * 3 + 1]) ** 2 + (z - S[j * 3 + 2]) ** 2; if (q >= best) continue;
+          if ((POS[j * 3] - POS[own * 3]) ** 2 + (POS[j * 3 + 1] - POS[own * 3 + 1]) ** 2 + (POS[j * 3 + 2] - POS[own * 3 + 2]) ** 2 < 0.0001) continue; best = q; bk = j; } }
+        if (bk >= 0) c[i] = ((x - S[bk * 3]) * SN[bk * 3] + (y - S[bk * 3 + 1]) * SN[bk * 3 + 1] + (z - S[bk * 3 + 2]) * SN[bk * 3 + 2]) * 1000; }
+      return c; };
+    const c1 = at(w), c0 = at([0, 0]), r = (x) => (x === Infinity ? x : +x.toFixed(2)); let least = Infinity, least0 = Infinity, kept = Infinity, deepen = 0;
+    for (let i = 0; i < N; i++) { least = Math.min(least, c1[i]); least0 = Math.min(least0, c0[i]); if (c0[i] >= 1) { if (c1[i] < kept) { kept = c1[i]; window.KEPT_AT = V[i]; } } else if (c0[i] - c1[i] > deepen) { deepen = c0[i] - c1[i]; window.DEEP_AT = V[i]; } }
+    return { least: r(least), least0: r(least0), kept: r(kept), deepen: r(deepen) };
+  };
+  /** the place dots on the trunk (chest, belly) against the skin as drawn (the depth buffer), each seen face on: how far apart, in px */
+  const dotDepth = () => {
+    const keep = { ...state.layers }, v0 = { yaw: view.yaw, pitch: view.pitch, zoom: view.zoom, focus: view.focus, free: view.free }; state.layers.skin = true; state.layers.clothes = false; state.layers.bones = false;
+    const { gl } = GL, px = new Uint8Array(4); let worst = 0;
+    for (const id of ['chest', 'belly']) {
+      const w0 = ptWorld(PT[PTI[id]]), n = w0.n; view.yaw = -Math.atan2(n[0], n[2]); view.pitch = Math.atan2(n[1], Math.hypot(n[0], n[2])); view.focus = null; view.free = w0.p; view.zoom = 3;
+      const T = fitTarget(); Object.assign(view, { s: T.s, cx: T.cx, cy: T.cy, cz: T.cz, fit: T }); render();
+      const w = ptWorld(PT[PTI[id]]), s = project(w.p), R = view.rs, H = CV.gl.height; // (render drew the breath now; the place is where it is now)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.readBuffer(gl.COLOR_ATTACHMENT0); gl.readPixels(Math.round(s[0] * R - 0.5), Math.round(H - s[1] * R - 0.5), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const zg = ((px[2] * 256 + px[3]) / 65535 - 0.5) * 2 * ZHALF, zc = toView(w.p)[2]; worst = Math.max(worst, Math.abs(zg - zc) * view.s);
+    }
+    Object.assign(state.layers, keep); Object.assign(view, v0);
+    return +worst.toFixed(2);
+  };
+  function holdLive(j) {
+    const t0 = Date.now(); fake = 0; LIVE.seed = 0.5; state.breath = true; hold(j.pose, j.flex);
+    const P = brPts(), R = { label: `${j.pose} held, breathing`, sternum: [1e9, -1e9], belly: [1e9, -1e9], ribs: [1e9, -1e9], clav: 0, dw: 0 }; let prev = null, peak = 0, peakT = 0;
+    for (let k = 0; k <= 1200; k++) { const t = k * 0.05; fake = t * 1000; const m = live(pose, t).morph, w = [m['breath.ribs'], m['breath.belly']], ws = [w[0] * BREATH.scale[0], w[1] * BREATH.scale[1]];
+      for (const [key, v, f] of [['sternum', P.sternum, (d) => d[2]], ['belly', P.belly, (d) => d[2]], ['ribs', P.rib, (d) => Math.abs(d[0])]]) { const x = f(brMove(v, ws)); R[key][0] = Math.min(R[key][0], x); R[key][1] = Math.max(R[key][1], x); }
+      for (const v of P.clav) R.clav = Math.max(R.clav, Math.hypot(...brMove(v, ws)));
+      if (prev) R.dw = Math.max(R.dw, ...w.map((x, i) => Math.abs(x - prev[i]) / 0.05)); prev = w; if (ws[0] > peak) { peak = ws[0]; peakT = t; } }
+    for (const key of ['sternum', 'belly', 'ribs']) R[key] = +(R[key][1] - R[key][0]).toFixed(2);
+    R.clav = +R.clav.toFixed(2); R.dw = +R.dw.toFixed(3);
+    fake = peakT * 1000; const m = live(pose, peakT).morph, ws = [m['breath.ribs'] * BREATH.scale[0], m['breath.belly'] * BREATH.scale[1]];
+    { const c = CLOTH_CLEAR_AT(ws); R.clear = c.least; R.clear0 = c.least0; R.kept = c.kept; R.deepen = c.deepen; } R.dotPx = dotDepth();
+    const lying = Math.abs(qrot(qmul(pose.root.q, pose.q[0]), [0, 1, 0])[1]) < 0.5, B = { ...BREATH_BAND, sternum: lying ? BREATH_BAND.sternumLying : BREATH_BAND.sternum, kept: [CLOTH_CLEAR * 1000 - 0.5, Infinity], deepen: [0, 0.5] }; // (where the pose already has a contact, still, the breath may deepen it by no more than the same 0.5 mm)
+    R.over = ['sternum', 'belly', 'ribs', 'clav', 'dw', 'kept', 'deepen', 'dotPx'].filter((k) => !(R[k] >= B[k][0] && R[k] <= B[k][1]));
+    R.time = (Date.now() - t0) / 1000; return R;
+  }
+  function liveSame() {
+    const t0 = Date.now(), run = (on) => {
+      fake = 0; LIVE.seed = 0.5; let h = 2166136261; const f = new Float32Array(1), u = new Uint32Array(f.buffer);
+      const mix = (a) => { for (const x of a) { f[0] = x; h = Math.imul(h ^ u[0], 16777619); } }, snap = () => { for (const q of pose.q) mix(q); mix(pose.root.p); mix(pose.root.q); for (const p of contacts().pts) mix(p); };
+      state.breath = on; hold('standing', 'typical'); selectPose('dog');
+      for (let t = 0; route && t < 40; ) { t += DT / 1000; fake = t * 1000; routeStep(fake); render(); snap(); }
+      hold('standing', 'typical'); for (let k = 0; k < 400; k++) { fake += 50; render(); snap(); }
+      return h >>> 0; };
+    const a = run(true), b = run(false); state.breath = true;
+    return { label: 'Breath and sway on and off: standing → dog, then Standing held 20 s', same: a === b, time: (Date.now() - t0) / 1000 };
+  }
   window.AUDIT = (jobs) => jobs.map((j) => {
     fake = 0;
     const m0 = HOLD_MISS.length;
+    if (j.kind === 'pose') return Object.assign(holdLive(j), j);
+    if (j.kind === 'live') return Object.assign(liveSame(), j);
     if (j.kind === 'route') { hold(j.from, j.flex); const R = measure({ start: () => { selectPose(j.to); }, ref: j.ref }, `${j.from} → ${j.to} @${j.flex}`); delete j.ref; R.path = route === null ? (planRoute(j.from, j.to) || planRoute(j.from, j.to, true) || []).map((e) => e[1]).join(' > ') : ''; R.holdMiss = HOLD_MISS.slice(m0); return Object.assign(R, j); }
     hold(j.pose, j.from); return Object.assign(measure({ start: () => setFlex(j.to) }, `${j.pose}: ${j.from} → ${j.to}`), j);
   });

@@ -126,7 +126,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <div class="group"><div class="lab">Flexibility <i>how far the joints go</i></div><div class="seg" id="gFlex"></div>
         <div class="row small muted" id="flexNote"></div></div>
       <div class="group"><div class="lab">Body <i id="bodyReadout"></i></div><div class="seg" id="gFace" style="margin-bottom:8px"></div><div class="sliders" id="gBody"></div>
-        <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button></div>
+        <div class="row"><button class="btn" id="bResetBody" type="button">Reset body</button><label><input type="checkbox" id="cBreath" checked> Breath and sway</label></div>
         <div class="row small muted">The default sits between female and male (0.65 on MakeHuman's scale, where its blend reads most neutral), with middling fat and muscle; at every setting the nipples and genitals are smoothed, so the figure is a person and no one in particular. Face draws a quiet face whose marks appear only as the head grows large on screen; Faceless smooths it away (the eye and mouth rows and the face sliders then rest).</div></div>
     </div>
   </section>
@@ -152,6 +152,7 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
       <li><b>Posing.</b> Arms and legs use two-bone IK, then the limits, then a few steps of limited CCD, so a leg that cannot reach with a straight knee bends it. The spine and neck bend by limited CCD across nine joints; a fingertip handle bends its finger the same way, with the end joint following the middle one, as real fingers do. Rough capsules (torso, head, upper arm, forearm, hand, thigh, shin, foot) refuse a drag that would push a limb through the body or the other limb. Full lotus is placed rather than aimed: each foot is put on the opposite thigh near the hip by searching the hip's bend, opening and outward turn and the knee's bend inside the current limits, preferring knees toward the floor; the knee lets the shin turn a little more only when it is bent. Where that cannot reach, it tries a half lotus, then the easy cross-legged seat, and says which. The hip is measured as the ISB recommends (Wu et al. 2002: bend about the pelvis's side axis, opening about a floating axis, turn about the thigh), so its limits mean what a clinician means. A full lotus needs the hip to turn out a long way when bent (in this model about 105°; the knees stay up with less). The outward turn therefore grows with the hip's bend, from its standing range (Limber 54°, Very flexible 63°, Hypermobile 68°) at 45° of bend to its bent range at 90° (Limber 80°, Very flexible and Hypermobile 105°); the full lotus is found at about 100° and 113° of bend. Seats (Seated and the lotus family) rest on the sitting bones: the pelvis is lowered until the bones, 6 cm below and 4.5 cm behind each hip joint, sit on 1.5 cm of flesh, tipped a little forward; a stiff body rolls back instead, as far as it must for its feet to clear the floor. The hands rest palm up on the knees in jnana mudra (Thumb to finger), the backs of the wrists on the knees.</li>
       <li><b>Addresses.</b> A place, a path or a field is stored as a triangle of the mesh and three weights within it, never as a place on the screen or on one bone, so near a joint it blends across the joint as the skin does, and it survives changes of shape. Fields are drawn on the skin by distance in body coordinates; places and the path are lights above the body.</li>
       <li><b>CPU side.</b> A 2,100-point copy of the mesh, skinned on the CPU, frames the figure, grounds it, tells which points are hidden (a small depth buffer) and draws the Canvas 2D fallback, which is a still, simplified view: flat triangles, no ink edges.</li>
+      <li><b>Breath.</b> With Breath and sway on (in Body), the figure breathes while it is shown: slowly, about six breaths a minute. The chest comes forward a few millimetres and the belly a little more, the lower ribs widen, and the shoulders, spine and head stay still. The belly starts each breath a moment before the chest, and lying down it takes more of the breath. No two breaths are quite the same length or depth. The clothes and the places on the chest and belly move with the skin. The breath is two shapes of the trunk made from MakeHuman's mesh and blended on the graphics card, so no joint moves and a pose, its link and its checks are unchanged. While nothing else moves the page draws 20 frames a second for it, and none while the page is hidden, scrolled out of view or the box is cleared. If the system asks for reduced motion it starts off.</li>
       <li id="costLi"><b>Cost.</b> Measured on an Apple M2 Max (headless Chrome, ANGLE on Metal), waiting for the GPU to finish every frame, medians: turning 1.6 ms at a 1300 px page (a 594 × 743 body buffer) and 1.1 ms at 400 px; posing by a handle 1.7 ms at both (IK, limits and the contact check included); a body-parameter change 2.6 ms to reshape the mesh and joints, 5.7 ms with the frame. With the CPU slowed four times (about a mid-range phone's): turning 3.1 ms, posing 4.1 ms, a body change 24 ms. A mid-range phone's GPU is perhaps 15 to 20 times slower than this one, which puts a turning frame near 16 to 20 ms at full resolution; when frames run long the page lowers the body's resolution (to 0.6), which the soft ink hides, so 60 frames a second is likely and 30 the floor. The data is one 1.5 MB file, loaded once. With the overlap shade and, in the hills, the back-lit pass (this round): turning 1.7 ms on plain ground and 4.2 ms in the hills at 1300 px (the hills alone were 4.0 ms before, so the far-side pass and shade add about 0.2 ms), 1.3 and 2.8 ms at 400 px; posing in the hills 4.5 ms; a body change 8.9 ms with the hills frame. With the CPU slowed four times, at 400 px in the hills: turning 8.4 ms, posing 9.4 ms. Building Full lotus takes 120 to 250 ms (the easy seat up to 1 s at Limited, as it tries several pelvis angles), once, on the press. With the key light and its shadow pass (round 9): turning in Wash 1.8 ms at 1300 px, 2.1 ms at Head zoom (round 8: 1.6 ms and 1.3 ms at 400 px); with the CPU slowed four times, 4.9 and 4.1 ms. Layers (round 11, turning, 1300 px page): Skin alone, Ink 1.9 ms; Bones alone 1.1 ms in Ink and in Glow; Skin and Bones 1.9 ms in Ink, 1.7 ms in Silhouette. Round 8, Transparent: 1.7 ms at 1300 px, 1.9 ms at Hands zoom, 1.3 ms at 400 px; slowed four times, 4.4 and 3.5 ms. The bones are one 0.7 MB file, fetched the first time Bones is switched on. With the face (this round), at a 1280 px page: turning 1.8 ms (1.7 Faceless), posing 2.0 ms, a body change 3.1 ms to reshape (2.8 Faceless) and 6.7 ms with the frame, a face slider 3.1 ms and 5.1 ms with the frame. The feature strokes are drawn only from about 100 px of head height. With the shoulder helper and correctives (this round): turning 1.8 ms, posing 2.3 ms (the correctives' blend and upload add about 0.3 ms when an arm moves), a body change 3.1 ms and 6.9 ms with the frame; the correctives are rebuilt once the body stops changing, in about 40 ms (about 0.2 s with the CPU slowed four times), and once at load. With Meridians on (this round; 1,653 line samples and 670 places, skinned once per change of pose or body and only projected as the view turns): turning 4.1 ms at 1300 px and 3.6 ms at 400 px whole-body (1.8 ms off), the same with a meridian selected (only the selected one glows), 4.2 ms zoomed to a point; with the CPU slowed four times, 13 and 11 ms. The overlay's own work is about 1 ms of script and 1 ms of drawing lines; the map is a second file of 151 KB, fetched on first switch-on. A frame of a route (Standing to Supine; pins, arcs, the floor and the frame): 3.5 ms at both page sizes (turning 1.1 ms), 11 ms with the CPU slowed four times; selecting a pose builds the presets on its way once (about 0.1 s; up to 1.6 s for the lotus at Limited, which was so before).</li>
     </ul>
   </details>
@@ -190,6 +191,8 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   way to pose: a pose is a rotation per joint and a row names a subset.
   Flexibility (Limited, Typical, Limber, Very flexible, Hypermobile): one
   word, one table of ranges, used by handles, presets and the rows alike.
+  Breath and sway: one checkbox in Body (link breath), the living figure's
+  one control; no rate, depth or cue words.
   Body: Height, Musculature, Body fat, Fat distribution, Female ↔ Male, Age,
   Limbs, Shoulders. Face round: Face / Faceless (a Body choice); Head (a
   Zoom stop); Eyes (Open, Lowered, Closed) and Mouth (Closed, Open, Tongue
@@ -359,7 +362,8 @@ code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   with a plain caption and no diagnosis.
 - State in the link: the page reads its #hash on load (it does not yet write
   it back as you go): angle, zoom, style, pose name, the rows (fingers, toes,
-  eyes, mouth), gaze, flexibility, face, every body slider, selected= (a
+  eyes, mouth), gaze, flexibility, face, every body slider, breath=0|1
+  (Breath and sway), selected= (a
   place id or meridian code) and zoom=&lt;place id&gt;; acupoint ids fetch
   the map and resolve after it, or are named as ignored if it is refused.
   Retired: the Points overlay word (ov=points, no alias) and #place=.
@@ -497,6 +501,7 @@ function parseBody(buf) {
     'face_v', 'face_mirror', 'face_half', 'face_basis', 'face_basis_scale', 'face_coef', 'face_delta', 'ft_i', 'ft_v', 'face_joint_deltas', 'feat', 'bt_i', 'bt_v', 'bt_joint_deltas']) B[k] = get(k);
   if (H.faceless_i) { B.faceless_i = get('faceless_i'); B.faceless_v = get('faceless_v'); } // optional: the lid and lip pockets closed, for Faceless
   if (H.clothes) for (const k of ['clothes_v', 'clothes_t', 'clothes_height', 'clothes_bridge', 'clothes_bridge_ts']) B[k] = get(k); // optional: the clothes (the Clothes layer)
+  if (H.breath) { B.breath_i = get('breath_i'); B.breath_v = get('breath_v'); } // optional: the breath targets (Breath and sway)
   Object.assign(B, { NV: H.pos.shape[0], NT: H.tri.shape[0], NG: H.ngood, NH: H.half.shape[0], K: H.K, NVEC: H.vectors.length, NBN: H.bones.length, NPV: H.proxy_v.shape[0], NPT: H.proxy_t.shape[0],
     NBODY: H.nbody, NBT: H.nbodytri, KC: H.KC, NFV: H.face_v.shape[0], NFH: H.face_half.shape[0] });
   // per vertex: socket and brow tone, lip tone, and what it is (0 skin, 1 eye, 2 teeth, 3 tongue, 4 inside the mouth); zero outside the face
@@ -626,6 +631,7 @@ function applyMorph() {
   refitShoulders();
   let top = -1e9; for (let v = 1; v < B.NV * 3; v += 3) if (POS[v] > top) top = POS[v]; bodyH = top;
   computeNormals();
+  breathScale();
   clothSolve();
   computeAnatomy();
   computeCapsules();
@@ -1862,7 +1868,7 @@ const OV_NOTE = { path: 'Path: illustrative, not a traditional map.', landmarks:
 const ANGLES = [['0', 'Front'], ['45', '¾'], ['90', 'Side'], ['180', 'Back']];
 const ZOOMS = { whole: 'Whole', head: 'Head', hands: 'Hands', feet: 'Feet' };
 const darkMQ = matchMedia('(prefers-color-scheme: dark)'), motionMQ = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { style: 'ink', palette: 'board', colour: 'none', theme: 'auto', scene: 'plain', layers: { clothes: true, skin: true, bones: false }, sun: { u: 0.25, v: 0.31, ahead: false }, sunSet: false, ov: { path: false, landmarks: false, field: true, meridians: false, chakras: false }, chakras: { major: false, minor: false }, handles: true, pin: false, poseName: 'standing', fallback: false,
+const state = { style: 'ink', palette: 'board', colour: 'none', theme: 'auto', scene: 'plain', layers: { clothes: true, skin: true, bones: false }, sun: { u: 0.25, v: 0.31, ahead: false }, sunSet: false, ov: { path: false, landmarks: false, field: true, meridians: false, chakras: false }, chakras: { major: false, minor: false }, handles: true, pin: false, poseName: 'standing', fallback: false, breath: !motionMQ.matches,
   flex: 'typical', fingers: 'relaxed', toes: 'relaxed', eyes: 'lowered', mouth: 'closed', face: '1', zoom: 'whole', body: Object.fromEntries(PARAMS.map((p) => [p.k, p.def])) };
 const isNight = () => state.theme === 'night' || (state.theme === 'auto' && darkMQ.matches);
 const reduced = () => motionMQ.matches || state.reducedForce;
@@ -1892,10 +1898,10 @@ function rayMesh(o, d, P) { // nearest hit of a ray on the mesh (positions P), o
 }
 const skinTmp = [0, 0, 0], skinN = [0, 0, 0];
 /** where an address is now, and the skin's direction there */
-function addrWorld(ad) {
+function addrWorld(ad, bw = BREATH.w) { // bw: the breath's weights (BREATH0: none)
   const T = BODY.tri, p = [0, 0, 0], n = [0, 0, 0];
   const Lc = clothesShown() ? CLOTH.lift : null; let lift = 0;
-  for (let k = 0; k < 3; k++) { const v = T[ad.tri * 3 + k]; skinVert(v, skinTmp, 0, skinN); for (let a = 0; a < 3; a++) { p[a] += skinTmp[a] * ad.b[k]; n[a] += skinN[a] * ad.b[k]; } if (Lc) lift += Lc[v] * ad.b[k]; }
+  for (let k = 0; k < 3; k++) { const v = T[ad.tri * 3 + k]; skinVert(v, skinTmp, 0, skinN); breathAdd(v, skinTmp, bw); for (let a = 0; a < 3; a++) { p[a] += skinTmp[a] * ad.b[k]; n[a] += skinN[a] * ad.b[k]; } if (Lc) lift += Lc[v] * ad.b[k]; }
   const nn = nrm(n); if (lift > 0) for (let a = 0; a < 3; a++) p[a] += nn[a] * lift; // on the clothes where they cover the skin
   return { p, n: nn };
 }
@@ -2069,12 +2075,12 @@ function loadChakras() {
   return chkP;
 }
 /** where a place is now: an address on the skin, a point within (between two), or one moved along the skin's outward direction */
-function placeWorld(pl) {
-  if (pl.from) { const w = placeWorld(pl.from); return { p: add(w.p, mul(w.n, pl.offset)), n: w.n }; }
-  if (pl.between) { const a = addrWorld(pl.between[0]), b = addrWorld(pl.between[1]); return { p: lerp3(a.p, b.p, pl.t), n: nrm(add(a.n, b.n)), ends: [a, b] }; }
-  return addrWorld(pl);
+function placeWorld(pl, bw = BREATH.w) {
+  if (pl.from) { const w = placeWorld(pl.from, bw); return { p: add(w.p, mul(w.n, pl.offset)), n: w.n }; }
+  if (pl.between) { const a = addrWorld(pl.between[0], bw), b = addrWorld(pl.between[1], bw); return { p: lerp3(a.p, b.p, pl.t), n: nrm(add(a.n, b.n)), ends: [a, b] }; }
+  return addrWorld(pl, bw);
 }
-const ptWorld = (pt) => (pt.chakra ? placeWorld(pt.pl) : addrWorld(pt));
+const ptWorld = (pt, bw = BREATH.w) => (pt.chakra ? placeWorld(pt.pl, bw) : addrWorld(pt, bw));
 /** one id space (selected=, zoom=): Zoom's words, place ids, meridian codes and bone ids never collide */
 function checkIds() {
   const sets = [['a Zoom word', Object.keys(ZOOMS)], ['a place', Object.keys(PTI).filter((k) => !PT[PTI[k]].chakra)], ['a meridian', Object.keys(MERI)], ['a bone', Object.keys(SKEL.I)], ['a chakra', [...new Set([...Object.keys(CHKI), ...Object.keys(PTI).filter((k) => PT[PTI[k]].chakra)])]]], seen = {};
@@ -2222,7 +2228,7 @@ function fitTarget() {
   return T;
 }
 function focusPoint(k) { // the head, or the nearer hand or foot, or a place
-  if (k in PTI) return ptWorld(PT[PTI[k]]).p;
+  if (k in PTI) return ptWorld(PT[PTI[k]], BREATH0).p; // the camera aims at the place, not its breath
   if (k in SKEL.I) return boneWhere(SKEL.list[SKEL.I[k]]).p;
   if (k === 'head') return add(lerp3(headCenter(), eyesMid(), 0.6), [0, -0.025, 0]);
   const pick = (a, b) => (toView(a)[2] >= toView(b)[2] ? a : b);
@@ -2270,6 +2276,8 @@ const GEO_VS = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in uvec4 aBi; layout(location=3) in vec4 aBw; layout(location=4) in float aPart; layout(location=5) in vec4 aFeat;
 layout(location=6) in vec3 aPa; layout(location=7) in uvec4 aAi; layout(location=8) in vec4 aAw; layout(location=9) in vec3 aPb; layout(location=10) in uvec4 aBi2; layout(location=11) in vec4 aBw2; layout(location=12) in vec2 aTS; layout(location=13) in vec3 aU; layout(location=14) in vec3 aSk; // aSk: a cloth point's skin point (its body coordinates) // the cloth's bridges: rims a and b (place, bones, weights); t, s; the lift at rest (from its own place)
+layout(location=15) in float aBr; // a body point's breath row (-1: none); a cloth point's is its skin point's
+uniform highp sampler2D uBr; uniform vec2 uBrW; // the breath: per row the ribs' and the belly's move and change of normal (four texels); the weights
 uniform highp sampler2D uDQ; uniform mat3 uRot; uniform vec3 uC; uniform vec4 uVP; uniform vec2 uWH; uniform vec3 uLo; uniform float uBS; uniform float uLayer;
 out vec3 vN; out vec3 vB; out float vZ; flat out float vPart; out vec3 vFeat; flat out float vKind;
 void dqOf(uvec4 b4, vec4 bw, out vec4 r, out vec4 d){ ivec4 bi=ivec4(b4);
@@ -2281,13 +2289,17 @@ vec3 move(vec4 r, vec4 d, vec3 p){ return turn(r,p)+2.*(r.w*d.xyz-d.w*r.xyz+cros
 void main(){
   vFeat=aFeat.xyz; vKind=floor(aFeat.w*255.+.5);
   vec4 r, d; dqOf(aBi, aBw, r, d);
-  vec3 p=move(r,d,aPos), n=turn(r,aNrm);
+  vec3 bp=vec3(0.), bn=vec3(0.); // the breath, in rest space
+  if(aBr>-.5 && (uBrW.x!=0.||uBrW.y!=0.)){ int i=int(aBr+.5)*4; bp=uBrW.x*texelFetch(uBr,ivec2(i&1023,i>>10),0).xyz+uBrW.y*texelFetch(uBr,ivec2((i+1)&1023,(i+1)>>10),0).xyz;
+    bn=uBrW.x*texelFetch(uBr,ivec2((i+2)&1023,(i+2)>>10),0).xyz+uBrW.y*texelFetch(uBr,ivec2((i+3)&1023,(i+3)>>10),0).xyz; }
+  vec3 p=move(r,d,aPos), n=turn(r,aNrm+bn);
   if(aTS.y>0.){ vec4 ra, da, rb, db; dqOf(aAi, aAw, ra, da); dqOf(aBi2, aBw2, rb, db); vec3 pa=move(ra,da,aPa), pb=move(rb,db,aPb);
     vec3 mr=mix(aPa,aPb,aTS.x), mp=mix(pa,pb,aTS.x), u=turn(r,aU), q0=p-u, w=u/max(length(aU),1e-6); float L=length(aU);
     // the span (each rim posed) seen from its own place: it lifts the cloth along its rest lift, never below its own place nor above
     // the rest lift; it fades as far as the rims close in along it (a fold closing, as the groin's when the hip bends)
     vec3 dl=mp+turn(r,aPos-mr)-q0-u; float e=L+dot(dl,w), adv=max(dot(mp-q0,w)-dot(mr-(aPos-aU),aU/max(L,1e-6)),0.), f=clamp(1.-max(adv,aU.z<-.5*L?0.:length(dl-dot(dl,w)*w))/max(L,1e-4),0.,1.); // and, for a span that lifts forward or down (where the hip folds), as far as it swings sideways
     p=mix(p,q0+w*f*clamp(e,0.,L),aTS.y); }
+  p+=turn(r,bp); // the breath, turned with the point (a bridge takes its skin point's whole move)
   vec3 v=uRot*(p-uC); vN=uRot*n; vB=((uLayer>0.?aSk:aPos)-uLo)/uBS; vZ=v.z; vPart=aPart; // cloth: its skin point's body coordinates (a field's light, the parts)
   vec2 sp=vec2(uVP.y+v.x*uVP.x, uVP.z-v.y*uVP.x);
   gl_Position=vec4(sp.x/uWH.x*2.-1., 1.-sp.y/uWH.y*2., -v.z/uVP.w, 1.);
@@ -2511,7 +2523,7 @@ function initGL(cv) {
     const U = {}; for (const n of names) U[n] = gl.getUniformLocation(p, n); return { p, U };
   };
   try {
-    const geo = prog(GEO_VS, GEO_FS, ['uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uFace', 'uEyeL', 'uEyeR', 'uOpen', 'uLidsShut', 'uLayer']);
+    const geo = prog(GEO_VS, GEO_FS, ['uBr', 'uBrW', 'uDQ', 'uRot', 'uC', 'uVP', 'uWH', 'uLo', 'uBS', 'uZH', 'uFace', 'uEyeL', 'uEyeR', 'uOpen', 'uLidsShut', 'uLayer']);
     const stroke = prog(STROKE_VS, STROKE_FS, ['uWH']);
     const shade = prog(COMP_VS, SHADE_FS, ['t0', 't1', 't2', 'uKey', 'uPpm', 'uZH', 'uOccR']);
     const comp = prog(COMP_VS, COMP_FS, ['t0', 't1', 't2', 'uRes', 'uSun', 'uZ', 'uR', 'uStyle', 'uLine', 'uGap', 'uRim', 'uFieldA', 'uInk', 'uSkin', 'uCol', 'uNight', 'uGround', 'uLight', 'uF', 'uNF', 't3', 'uOccR', 'uBack', 'uZH', 'uFS', 'uKey', 'uPpm', 't4', 'uBR', 'uBone', 'uThrough', 'uSelB', 'uHem', 'uInside', ]);
@@ -2521,7 +2533,7 @@ function initGL(cv) {
       if (int) gl.vertexAttribIPointer(loc, size, type, 0, 0); else gl.vertexAttribPointer(loc, size, type, norm, 0, 0); return b;
     };
     const bPos = vb(0, POS, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW), bNrm = vb(1, NRM, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW);
-    vb(2, BODY.skin_i, 4, gl.UNSIGNED_BYTE, false, true); vb(3, BODY.skin_w, 4, gl.UNSIGNED_BYTE, true, false); vb(4, BODY.part, 1, gl.UNSIGNED_BYTE, false, false); vb(5, BODY.featAll, 4, gl.UNSIGNED_BYTE, true, false);
+    vb(2, BODY.skin_i, 4, gl.UNSIGNED_BYTE, false, true); vb(3, BODY.skin_w, 4, gl.UNSIGNED_BYTE, true, false); vb(4, BODY.part, 1, gl.UNSIGNED_BYTE, false, false); vb(5, BODY.featAll, 4, gl.UNSIGNED_BYTE, true, false); vb(15, BREATH.row, 1, gl.FLOAT, false, false);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, BODY.tri, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     const svao = gl.createVertexArray(); gl.bindVertexArray(svao);
@@ -2529,19 +2541,23 @@ function initGL(cv) {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     let cvao = null, cPos = null, cNrm = null, cPart = null, cPa = null, cPb = null, cU = null, cTS = null, cSk = null;
-    gl.vertexAttribI4ui(7, 0, 0, 0, 0); gl.vertexAttribI4ui(10, 0, 0, 0, 0); // the bridges' bone slots, for what draws without them (the skin, the bones): integer, as the shader reads them
+    gl.vertexAttribI4ui(7, 0, 0, 0, 0); gl.vertexAttrib1f(15, -1); gl.vertexAttribI4ui(10, 0, 0, 0, 0); // the bridges' bone slots, for what draws without them (the skin, the bones): integer, as the shader reads them
     if (CLOTH.ok) {
       cvao = gl.createVertexArray(); gl.bindVertexArray(cvao);
       cPos = vb(0, CLOTH.pos, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); cNrm = vb(1, CLOTH.nrm, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW);
       vb(2, CLOTH.skin_i, 4, gl.UNSIGNED_BYTE, false, true); vb(3, CLOTH.skin_w, 4, gl.UNSIGNED_BYTE, true, false); cPart = vb(4, CLOTH.part, 1, gl.UNSIGNED_BYTE, false, false); vb(5, CLOTH.feat, 4, gl.UNSIGNED_BYTE, true, false);
       cPa = vb(6, CLOTH.pa, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); vb(7, CLOTH.aI, 4, gl.UNSIGNED_BYTE, false, true); vb(8, CLOTH.aW, 4, gl.UNSIGNED_BYTE, true, false);
-      cPb = vb(9, CLOTH.pb, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); vb(10, CLOTH.bI, 4, gl.UNSIGNED_BYTE, false, true); vb(11, CLOTH.bW, 4, gl.UNSIGNED_BYTE, true, false); cTS = vb(12, CLOTH.bTS, 2, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); cU = vb(13, CLOTH.bU, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); cSk = vb(14, CLOTH.sk, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW);
+      cPb = vb(9, CLOTH.pb, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); vb(10, CLOTH.bI, 4, gl.UNSIGNED_BYTE, false, true); vb(11, CLOTH.bW, 4, gl.UNSIGNED_BYTE, true, false); cTS = vb(12, CLOTH.bTS, 2, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); cU = vb(13, CLOTH.bU, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); cSk = vb(14, CLOTH.sk, 3, gl.FLOAT, false, false, gl.DYNAMIC_DRAW); vb(15, Float32Array.from(CLOTH.V, (v) => BREATH.row[v]), 1, gl.FLOAT, false, false); // each cloth point copies its skin point's breath
       const cib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, CLOTH.tri, gl.STATIC_DRAW);
       gl.bindVertexArray(null);
     }
     const dq = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, dq);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NB, 2, 0, gl.RGBA, gl.FLOAT, null);
+    if (BREATH.ok) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); // the breath's texture, on its own unit
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 1024, BREATH.tex.length / 4096, 0, gl.RGBA, gl.FLOAT, BREATH.tex); gl.activeTexture(gl.TEXTURE0); }
+    gl.useProgram(geo.p); gl.uniform1i(geo.U.uBr, 7); gl.useProgram(null);
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     Object.assign(GL, { ok: true, gl, geo, comp, shade, stroke, svao, sbuf, sbufN: 4096, vao, cvao, cPos, cNrm, cPart, cPa, cPb, cU, cTS, cSk, bPos, bNrm, dq, dqData: new Float32Array(NB * 8), fbo: null, renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'WebGL2', tq: gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries: [], gpuMs: 0 });
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); GL.ok = false; state.fallback = true; wake(); });
@@ -2664,7 +2680,7 @@ function drawGL(M, st) {
   gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.CULL_FACE); // no culling: the smoothed face's old eye and mouth pockets must not show as holes
   gl.useProgram(geo.p); gl.bindVertexArray(GL.vao);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq); gl.uniform1i(geo.U.uDQ, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq); gl.uniform1i(geo.U.uDQ, 0); gl.uniform2f(geo.U.uBrW, BREATH.w[0], BREATH.w[1]);
   const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
   gl.uniformMatrix3fv(geo.U.uRot, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
   gl.uniform3f(geo.U.uC, view.cx, view.cy, view.cz); gl.uniform4f(geo.U.uVP, view.s, view.ox, view.oy, ZHALF); gl.uniform2f(geo.U.uWH, view.W, view.H);
@@ -2881,7 +2897,7 @@ function drawChakras(g, M, through) {
   const halo = new Map(); chkPaint = null; if (!chkOn()) { for (const c of CHK) for (const pt of c.places) pt.drawn = 0; return halo; }
   const marks = [];
   const sp = selected in PTI ? PT[PTI[selected]] : null, selC = sp?.chakra || null, lifted = new Set(chakrasAt(sp));
-  const wOf = (pt) => { if (pt.wv !== skinVer || pt.mv !== morphVer) { pt.w = ptWorld(pt); pt.wv = skinVer; pt.mv = morphVer; } return pt.w; };
+  const wOf = (pt) => { if (pt.wv !== skinVer || pt.mv !== morphVer || pt.bv !== LIVE.ver) { pt.w = ptWorld(pt); pt.wv = skinVer; pt.mv = morphVer; pt.bv = LIVE.ver; } return pt.w; };
   const glowThrough = Math.max(through, 0.3); // within the body a chakra glows through the skin, never covered as a dot would be
   const lines = [];
   for (const c of CHK) for (const pt of c.places) {
@@ -2935,7 +2951,7 @@ function drawLights(g, M, st) {
   const seen = (ad) => { const w = addrWorld(ad); return drawnAs(w, visibility(w.p, w.n)); };
   if (state.ov.path) for (const path of PATHS) line(path.map(seen), night ? M.light : mixc(M.light, M.ink, 0.3), 1); // light, not gold: gold means warm
   const cm = selectedMer(), merOn = state.ov.meridians && ATLAS.state === 'ready';
-  const wOf = (o, ad) => { if (o.wv !== skinVer || o.mv !== morphVer) { o.w = addrWorld(ad); o.wv = skinVer; o.mv = morphVer; } return o.w; };
+  const wOf = (o, ad) => { if (o.wv !== skinVer || o.mv !== morphVer || o.bv !== LIVE.ver) { o.w = addrWorld(ad); o.wv = skinVer; o.mv = morphVer; o.bv = LIVE.ver; } return o.w; };
   for (const pt of PT) if (!pt.chakra) pt.drawn = 0;
   const halo = drawChakras(g, M, through);
   if (merOn) for (const m of MER) { // the selected meridian full, the others a faint trace; dots by the size rule
@@ -3013,7 +3029,8 @@ function render() {
   const t0 = performance.now();
   const M = palette(), st = STYLES[state.style];
   { const d = sunDir(); KEY[0] = d[0]; KEY[1] = d[1]; KEY[2] = d[2]; }
-  fk(); updateDQ(); skinProxy(); projectProxy();
+  const L = live(pose, performance.now() / 1000); liveMorph(L.morph);
+  fk(L.drawn); updateDQ(); skinProxy(); projectProxy();
   sizeCanvas(CV.bg, CTX.bg); drawBg(CTX.bg, M);
   if (GL.ok && !state.fallback) { if (shcDirty && !state.bench && (!SHC || performance.now() - shcAt > 300)) buildShoulderCorr(); shoulderApply(); if (clothesShown()) clothPose(); drawGL(M, st); }
   else { if (!CTX.fb) CTX.fb = CV.gl.getContext('2d'); if (CTX.fb) { sizeCanvas(CV.gl, CTX.fb); if (state.layers.skin) draw2D(CTX.fb, M, st); else CTX.fb.clearRect(0, 0, CV.gl.width, CV.gl.height); } }
@@ -3035,7 +3052,53 @@ function hud(now, force) {
   }
 }
 
-// ---- motion: inertia, eased views, pose transitions; the loop sleeps when nothing moves
+// ================================================================ the living figure: live(pose, t) -> { drawn, morph }
+/** The one function that decides what the figure does by itself while it is shown; this round, the breath. drawn is the pose as
+    drawn (pose itself: the breath moves no bone); morph is the weights of the two breath targets, breath.ribs and breath.belly
+    (made by body-build/build.py), applied on the graphics card. It never writes pose: routes, handles, the link and the motion check
+    see only pose. One clock (seconds) and one random number for the figure; each breath draws its length (within 8%) and depth
+    (within 10%) from its own sub-stream. Held, the breath is slow, about 6 a minute: a 4 s inhale (a raised cosine), a 5.5 s exhale
+    that falls faster at first and eases into a 0.5 s pause, at about a third of a full breath. The belly leads the ribs by 0.12 of
+    the inhale. Upright the ribs take all of their share and the belly 0.8; lying, the ribs 0.6 and the belly all. Off (Breath and
+    sway cleared, or the Canvas 2D fallback, which draws a still body): pose and no breath. */
+const BREATH = { ok: false, row: null, f: null, tex: null, across: null, scale: [1, 1], w: [0, 0] }; // per body point its row (-1: none); per row the two moves and two changes of normal (metres, full depth); the texture; each target's scale for this body; the weights drawn now
+const BREATH0 = [0, 0], BREATH_IN = 4, BREATH_OUT = 5.5, BREATH_PAUSE = 0.5, BREATH_DEPTH = 0.35, BREATH_LEAD = 0.12;
+const LIVE = { seed: Math.random(), ver: 0, c: [{ n: 0, at: 0 }, { n: 0, at: 0 }] }; // the figure's one random number; a count of changes in what live draws; how far each target's clock has got
+function initBreath() {
+  const B = BODY, H = B.H.breath; BREATH.row = new Float32Array(B.NV).fill(-1); if (!H) return;
+  const n = B.breath_i.length; BREATH.f = new Float32Array(n * 12); BREATH.tex = new Float32Array(1024 * Math.ceil((n * 4) / 1024) * 4);
+  for (let r = 0; r < n; r++) { BREATH.row[B.breath_i[r]] = r; for (let k = 0; k < 12; k++) { const x = B.breath_v[r * 12 + k] * H.scale[(k / 3) | 0]; BREATH.f[r * 12 + k] = x; BREATH.tex[(r * 4 + ((k / 3) | 0)) * 4 + (k % 3)] = x; } }
+  BREATH.across = H.across; BREATH.ok = true;
+}
+function breathScale() { if (BREATH.ok) BREATH.scale = BREATH.across.map(([f, b, d]) => (POS[f * 3 + 2] - POS[b * 3 + 2]) / d); } // the trunk's depth across each target, over the rest form's
+const liveRand = (part, n) => { let h = Math.floor(LIVE.seed * 4294967296) ^ Math.imul(part + 1, 0x9e3779b1) ^ Math.imul(n + 1, 0x85ebca77); h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function breathW(t, c) { // the breath at t seconds, as a fraction of a full breath; c: how far this clock has got (breath n began at c.at)
+  const len = (n) => (BREATH_IN + BREATH_OUT + BREATH_PAUSE) * (1 + 0.08 * (2 * liveRand(0, n) - 1));
+  if (t < c.at) { c.n = 0; c.at = 0; }
+  while (t >= c.at + len(c.n)) { c.at += len(c.n); c.n++; }
+  const k = len(c.n) / (BREATH_IN + BREATH_OUT + BREATH_PAUSE), d = BREATH_DEPTH * (1 + 0.1 * (2 * liveRand(1, c.n) - 1)), u = (t - c.at) / k;
+  if (u < BREATH_IN) return d * 0.5 * (1 - Math.cos((Math.PI * u) / BREATH_IN));
+  if (u < BREATH_IN + BREATH_OUT) { const x = 1 - (u - BREATH_IN) / BREATH_OUT; return d * x * x * x * (4 - 3 * x); }
+  return 0;
+}
+function live(Pz, t) {
+  if (!state.breath || !BREATH.ok || !GL.ok || state.fallback) return { drawn: Pz, morph: { 'breath.ribs': 0, 'breath.belly': 0 } };
+  const up = qrot(qmul(Pz.root.q, Pz.q[0]), [0, 1, 0])[1], k = clamp((up - 0.25) / 0.5); // the pelvis upright (1) or lying (0)
+  return { drawn: Pz, morph: { 'breath.ribs': breathW(t, LIVE.c[0]) * (0.6 + 0.4 * k), 'breath.belly': breathW(t + BREATH_LEAD * BREATH_IN, LIVE.c[1]) * (1 - 0.2 * k) } };
+}
+function liveMorph(m) { const a = m['breath.ribs'] * BREATH.scale[0], b = m['breath.belly'] * BREATH.scale[1]; if (a !== BREATH.w[0] || b !== BREATH.w[1]) { BREATH.w = [a, b]; LIVE.ver++; } }
+/** a body point's breath at weights w, turned with its skin, added to out (a place on the trunk follows the breath) */
+function breathAdd(v, out, w) {
+  const r = BREATH.row[v]; if (!(r >= 0) || !(w[0] || w[1])) return;
+  const F = BREATH.f, o = r * 12, d = qrot(skinRot(v), [w[0] * F[o] + w[1] * F[o + 3], w[0] * F[o + 1] + w[1] * F[o + 4], w[0] * F[o + 2] + w[1] * F[o + 5]]);
+  out[0] += d[0]; out[1] += d[1]; out[2] += d[2];
+}
+/** while the figure breathes and nothing else moves, the page draws 20 frames a second; none while the tab is hidden, the stage is
+    off-screen or Breath and sway is cleared */
+let liveT = 0, stageSeen = true;
+function liveIdle(t0) { clearTimeout(liveT); if (state.breath && BREATH.ok && GL.ok && !state.fallback && !document.hidden && stageSeen) liveT = setTimeout(wake, Math.max(0, t0 + 50 - 8 - performance.now())); }
+
+// ---- motion: inertia, eased views, pose transitions; the loop sleeps when nothing moves (but for the breath, at 20 frames a second)
 let raf = 0, last = 0, viewTween = null, morphDirty = false;
 function wake() { if (!raf) raf = requestAnimationFrame(frame); }
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -3071,7 +3134,7 @@ function frame(now) {
   last = now;
   const busy = step(dt, now) || drag;
   render(); hud(now, !busy);
-  if (busy) wake(); else last = 0;
+  if (busy) wake(); else { last = 0; liveIdle(now); }
 }
 function adapt() { // if frames run long while moving, draw the body at a lower resolution (the ink is soft; it hides it)
   const g = rafGaps.slice().sort((a, b) => a - b), med = g[g.length >> 1]; rafGaps = [];
@@ -3878,6 +3941,7 @@ function initControls() {
   document.getElementById('bReset').addEventListener('click', () => { state.fingers = 'relaxed'; state.toes = 'relaxed'; state.eyes = 'lowered'; state.mouth = 'closed'; for (const m of marks) m(); selectPose('standing', 'Pose reset to standing.'); animateView(0, 0); });
   document.getElementById('bResetBody').addEventListener('click', () => { for (const p of PARAMS) state.body[p.k] = p.def; syncSliders(); if (state.face !== '1') setFace('1', true); for (const m of marks) m(); morphDirty = true; say('Body reset, with Face 1.'); wake(); });
   document.getElementById('cPin').addEventListener('change', (e) => { state.pin = e.target.checked; if (state.pin) capturePins(); say(state.pin ? 'Feet pinned: drag the pelvis handle down to bend the knees.' : 'Feet free.'); });
+  { const c = document.getElementById('cBreath'); c.checked = state.breath; c.addEventListener('change', () => { state.breath = c.checked; wake(); }); }
   document.getElementById('cHandles').addEventListener('change', (e) => { state.handles = e.target.checked; placeSunBtn(); wake(); });
   darkMQ.addEventListener('change', wake); motionMQ.addEventListener('change', wake);
   noteOv(); noteFlex(); romTable();
@@ -4008,6 +4072,7 @@ function applyHash() {
   if (h.has('pitch')) view.pitch = +h.get('pitch') * DEG;
   if (h.has('gaze')) { const [gy, gp] = h.get('gaze').split(',').map(Number); fk(); const hq = WQ[BI.head]; gazeAt(qrot(hq, [Math.sin(gy * DEG) * Math.cos(gp * DEG), -Math.sin(gp * DEG), Math.cos(gy * DEG) * Math.cos(gp * DEG)])); }
   if (h.has('reduced')) state.reducedForce = true;
+  if (h.has('breath') || h.has('reduced')) { state.breath = h.has('breath') ? h.get('breath') !== '0' : false; document.getElementById('cBreath').checked = state.breath; }
   fk(); updateDQ(); skinProxy();
   const placeWords_ = () => { // fields=, selected= and zoom= name places; acupoint ids wait for the map
     if (h.has('fields')) fields = h.get('fields').split(',').filter((id) => id in PTI && !PT[PTI[id]].chakra).map((id) => ({ tri: PT[PTI[id]].tri, b: PT[PTI[id]].b.slice(), r: 0.075 }));
@@ -4065,6 +4130,8 @@ function resize() {
   wake();
 }
 new ResizeObserver(resize).observe(stage);
+new IntersectionObserver((e) => { stageSeen = e[e.length - 1].isIntersecting; if (stageSeen) wake(); }).observe(stage);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 resize();
 (async function start() {
   try { const r = await fetch('body.b64.txt'); if (!r.ok) throw new Error('HTTP ' + r.status); const b = atob((await r.text()).replace(/\s+/g, '')); const u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); BODY = parseBody(u8.buffer); }
@@ -4073,7 +4140,7 @@ resize();
   PX = new Float32Array(BODY.NPV * 3); PXS = new Float32Array(BODY.NPV * 3); DQ = new Float32Array(BODY.NBN * 8);
   BODYBS = Math.max(...BODY.H.pos_hi.map((h, i) => h - BODY.H.pos_lo[i])) + 0.4;
   initSkeleton(); initRhythm(); initFace(); initChains(); boneGroups(); initHandles();
-  initCloth();
+  initBreath(); initCloth();
   pose = restPose(); applyMorph(); for (let i = 0; i < NB; i++) pose.q[i] = LN[i]; fk();
   GL.ok = !/(^|[#&])fb=1/.test(location.hash) && initGL(CV.gl);
   if (!GL.ok) state.fallback = true; else uploadMesh();

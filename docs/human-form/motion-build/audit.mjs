@@ -52,6 +52,8 @@ function jobsOf() {
     for (const x of ['limited', 'veryflexible']) for (const [f, t] of [['seated', 'lotus'], ['lotus', 'seated'], ['standing', 'seated'], ['seated', 'standing'], ['seated', 'supine'], ['supine', 'seated'], ['standing', 'dog'], ['dog', 'standing']]) J.push({ kind: 'route', from: f, to: t, flex: x });
   }
   for (const p of PRESETS) for (const [a, b] of [['veryflexible', 'limited'], ['limited', 'veryflexible'], ['hypermobile', 'typical'], ['typical', 'limber']]) J.push({ kind: 'flex', pose: p, from: a, to: b });
+  for (const p of ['standing', 'seated', 'supine', 'dog']) J.push({ kind: 'pose', pose: p, flex: 'typical' }); // held, breathing (the living figure)
+  J.push({ kind: 'live' }); // the pose the same with Breath and sway on and off
   return J;
 }
 
@@ -83,6 +85,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rows = []; let next = 0;
   await Promise.all(B.tabs.map(async (t) => { while (next < jobs.length) { const batch = jobs.slice(next, next + 6); next += 6; rows.push(...(await t.ev(`AUDIT(${JSON.stringify(batch)})`))); } }));
   B.close();
+  const LR = rows.filter((r) => r.kind === 'pose' || r.kind === 'live'); for (const r of LR) rows.splice(rows.indexOf(r), 1); // the living figure's rows: their own bands, not the baseline
   for (const r of rows) r.score = +score(r).toFixed(2);
   rows.sort((a, b) => b.score - a.score);
   if (val('--json')) writeFileSync(val('--json'), JSON.stringify(rows, null, 1));
@@ -99,6 +102,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rr = rows.filter(flowOf), cnt = (k) => rr.filter((r) => overs(r).includes(k)).length;
   console.log(`Flow, over ${rr.length} routes (median; runs past the bound): ` + [...Object.keys(FLOW), ...Object.keys(FLOOR)].map((k) => `${k} ${med(k, rr).toFixed(2)} (${cnt(k)})`).join(', '));
   console.log(`motion audit: ${secs.toFixed(1)} s` + (secs > BUDGET ? ` (OVER the ${BUDGET} s budget)` : ` (budget ${BUDGET} s)`));
+  for (const r of LR) console.log(r.kind === 'live' ? `${r.label}: ${r.same ? 'the same' : 'DIFFERENT'} (${r.time.toFixed(1)} s)` : `${r.label}: lower sternum ${r.sternum} mm, upper belly ${r.belly} mm, lower ribs out ${r.ribs} mm, collarbones ${r.clav} mm, breath change ${r.dw} a second, cloth ${r.kept} mm off other skin where it was clear still, a contact deepened ${r.deepen} mm (least ${r.clear}, ${r.clear0} still), dots ${r.dotPx} px off the skin` + (r.over.length ? `; OUTSIDE its band: ${r.over.join(', ')}` : '') + ` (${r.time.toFixed(1)} s)`);
+  const liveT = LR.filter((r) => r.kind === 'pose').reduce((a, r) => a + r.time, 0); if (LR.length) console.log(`held poses, breathing: ${liveT.toFixed(1)} s` + (liveT > 3 ? ' (OVER the 3 s budget)' : ' (budget 3 s)'));
   const BASE = join(HERE, 'baseline.json');
   if (flag('--baseline')) { writeFileSync(BASE, JSON.stringify(Object.fromEntries(rows.map((r) => [r.label, Object.fromEntries([...Object.keys(MARGIN), ...Object.keys(MARGIN_LOW)].filter((k) => r[k] != null).map((k) => [k, +r[k].toFixed(3)]))])), null, 0).replace(/},"/g, '},\n"')); console.log('baseline written: ' + rows.length + ' runs'); }
   if (flag('--check')) {
@@ -109,6 +114,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const [k, h] of Object.entries(HARD)) if (r[k] > h) fails.push(`${r.label}: ${k} ${r[k].toFixed(2)} past ${h}`);
       for (const m of r.holdMiss || []) fails.push(`${r.label}: ${m} (a held contact the placement cannot keep)`);
       if (/^(seated → lotus|lotus → seated) /.test(r.label)) for (const k of ['footThrough', 'handThrough']) if (r[k] >= 1) fails.push(`${r.label}: ${k} ${r[k].toFixed(1)} (a foot or hand through a leg, into or out of the lotus)`); }
+    for (const r of LR) if (r.kind === 'live' ? !r.same : r.over.length) fails.push(`${r.label}: ` + (r.kind === 'live' ? 'the pose differs with Breath and sway on' : 'outside its band: ' + r.over.join(', ')));
+    if (liveT > 3) fails.push(`held poses, breathing: ${liveT.toFixed(1)} s, over 3 s`);
     console.log(fails.length ? `motion check FAILED, ${fails.length} regression(s):\n  ` + [...new Set(fails)].join('\n  ') : `motion check passed: ${rows.length} runs, none worse than the baseline`);
     console.log(`motion check: ${((Date.now() - T0) / 1000).toFixed(1)} s` + ((Date.now() - T0) / 1000 > BUDGET ? ` (OVER the ${BUDGET} s budget)` : ` (budget ${BUDGET} s)`));
     process.exit(fails.length ? 1 : 0);
