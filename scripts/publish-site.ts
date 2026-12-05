@@ -1,5 +1,6 @@
-// Publishes study pages to healtoletgo.com (the healtoletgo.github.io repository, branch main) without a clone: each file
-// is one PUT to GitHub's contents API, so a page is live once Pages deploys (usually under a minute).
+// Publishes study pages to healtoletgo.com (the healtoletgo.github.io repository, branch main) without a clone: every file
+// goes up in ONE commit (blobs, a tree on top of main's, a commit, the branch moved), so Pages runs one build. One commit
+// per file started a build per file, and builds that overlap fail.
 //   node scripts/publish-site.ts <local file> <path on the site> [<local file> <path on the site> ...]
 // Needs gh, signed in. Refuses a file holding a local path (a home folder or a temp folder): the site is public.
 import { execFileSync } from 'node:child_process';
@@ -7,40 +8,45 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const REPO = 'healtoletgo/healtoletgo.github.io';
+const REPO = 'repos/healtoletgo/healtoletgo.github.io';
 const args = process.argv.slice(2);
 if (args.length === 0 || args.length % 2) {
   process.stderr.write('usage: node scripts/publish-site.ts <local file> <path on the site> ...\n');
   process.exit(2);
 }
-const gh = (a: string[]): string => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 << 20 });
-for (let i = 0; i < args.length; i += 2) {
-  const [local, remote] = [args[i] as string, args[i + 1] as string];
-  const bytes = readFileSync(local);
-  if (/\/Users\/|\/home\/|\/private\/tmp|\/var\/folders/.test(bytes.toString('utf8')))
-    throw new Error(`${local} holds a local path; not publishing it`);
-  let sha: string | undefined;
-  try {
-    sha = gh(['api', `repos/${REPO}/contents/${remote}`, '--jq', '.sha']).trim() || undefined;
-  } catch {
-    sha = undefined; // a new file
+let n = 0;
+/** One GitHub API call; a body goes through a file, since a page is too large for an argument. */
+function api(method: string, path: string, body?: unknown): Record<string, unknown> {
+  const a = ['api', '--method', method, `${REPO}/${path}`];
+  if (body !== undefined) {
+    const file = join(tmpdir(), `publish-${process.pid}-${n++}.json`);
+    writeFileSync(file, JSON.stringify(body));
+    a.push('--input', file);
   }
-  const body = join(tmpdir(), `publish-${process.pid}-${i}.json`);
-  writeFileSync(
-    body,
-    JSON.stringify({ message: `Phylomorph: ${remote}`, branch: 'main', content: bytes.toString('base64'), sha }),
-  );
-  const commit = gh([
-    'api',
-    '--method',
-    'PUT',
-    `repos/${REPO}/contents/${remote}`,
-    '--input',
-    body,
-    '--jq',
-    '.commit.sha',
-  ]).trim();
-  process.stdout.write(
-    `https://healtoletgo.com/${remote}  (${(bytes.length / 1024).toFixed(0)} KB, ${commit.slice(0, 8)})\n`,
-  );
+  return JSON.parse(execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 << 20 })) as Record<string, unknown>;
 }
+
+const files: { path: string; bytes: Buffer }[] = [];
+for (let i = 0; i < args.length; i += 2) {
+  const bytes = readFileSync(args[i] as string);
+  if (/\/Users\/|\/home\/|\/private\/tmp|\/var\/folders/.test(bytes.toString('utf8')))
+    throw new Error(`${args[i]} holds a local path; not publishing it`);
+  files.push({ path: args[i + 1] as string, bytes });
+}
+const head = (api('GET', 'git/ref/heads/main')['object'] as { sha: string }).sha;
+const baseTree = (api('GET', `git/commits/${head}`)['tree'] as { sha: string }).sha;
+const tree = files.map((f) => ({
+  path: f.path,
+  mode: '100644',
+  type: 'blob',
+  sha: api('POST', 'git/blobs', { content: f.bytes.toString('base64'), encoding: 'base64' })['sha'] as string,
+}));
+const treeSha = api('POST', 'git/trees', { base_tree: baseTree, tree })['sha'] as string;
+const names = files.map((f) => f.path).join(', ');
+const commit = api('POST', 'git/commits', { message: `Phylomorph: ${names}`, tree: treeSha, parents: [head] })[
+  'sha'
+] as string;
+api('PATCH', 'git/refs/heads/main', { sha: commit });
+for (const f of files)
+  process.stdout.write(`https://healtoletgo.com/${f.path}  (${(f.bytes.length / 1024).toFixed(0)} KB)\n`);
+process.stdout.write(`one commit, ${commit.slice(0, 8)}\n`);

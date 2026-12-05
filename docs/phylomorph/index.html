@@ -127,7 +127,7 @@
   <tr><td>Grass</td><td>Strokes from a root, profile tapering to a point</td><td>Greens, translucency 0.6</td><td>The air, read at the root, a little late</td></tr>
   <tr><td>Plume</td><td>A thin stroke and a head of fine drops</td><td>Straw, translucency 1</td><td>The air</td></tr>
   <tr><td>Flowering stem</td><td>A stroke; three leaves, strokes with a leaf's profile</td><td>Green, translucency 0.5</td><td>The air</td></tr>
-  <tr><td>Flower</td><td>Petals (strokes) grown from the stem, a whorl of warm drops</td><td>Orange, translucency 1</td><td>The breath opens it; the air turns it</td></tr>
+  <tr><td>Flower</td><td>Petals (strokes) on the stem's tip, and a whorl of warm drops. They are a thing beside the stem, not grown from it, because a grown part can carry only a colour and the petals need their own translucency.</td><td>Orange, translucency 1</td><td>The breath opens it; the air turns it</td></tr>
   <tr><td>The person</td><td>Strokes along a pose: trunk, two arms, two legs, each a part that only touches the others</td><td>Three inks: skin, clothes, bones, each styled on its own</td><td>The breath swells the ribs</td></tr>
   <tr><td>The ensō</td><td>Drops settled along a circle, an arc each out-breath; warmed, then gathered back to the hand</td><td>Uncoloured ink, glow 0.55</td><td>The breath's out-breath and count</td></tr>
   <tr><td>The strand</td><td>A thin stroke grown from the right hand, so it runs into the fingertips</td><td>The hand's own ink</td><td>A slow sag</td></tr>
@@ -147,7 +147,7 @@
     <g transform="translate(745,120)"><path d="M-40 60 A 60 60 0 1 1 30 66" stroke="#f2c45e" stroke-width="9" fill="none" stroke-linecap="round" opacity=".85"/><text x="0" y="98" text-anchor="middle">ensō arc</text></g>
   </g>
 </svg>
-<p class="meta">Each is <code>stroke(path, profile)</code>: the same drops, the same field, the same light, the same verbs. A leaf is a stroke grown from its stem, so the two run together where they meet; two separate plants only overlap.</p>
+<p class="meta">Each is <code>stroke(path, profile)</code>: the same drops, the same field, the same light, the same verbs. Leaves are drawn in the stem's own ink, so the two run together where they meet; two separate plants only overlap.</p>
 
 <h2 id="person"><span class="n">5</span>The person</h2>
 <p>At the distance of a landscape, a person is a <strong>pose</strong> (named joints, anatomy's words: shoulder, elbow, wrist, hip, knee, ankle, chin, crown) and <strong>strokes along it</strong>. The pose here is the easy seat, front view, hands resting on the knees. The trunk (with neck and head), each arm and each leg are separate <strong>parts</strong>: within a part the strokes run together; between parts they only touch, the arms in front of the legs and the legs in front of the trunk. That is the human-form design's rule: a limb never runs into the body.</p>
@@ -162,7 +162,7 @@
 </div>
 
 <h2 id="air"><span class="n">6</span>Air</h2>
-<p>The air is one function of place and time: the wind's gusts, which travel across the scene, and the out-breath's puff. Every stem reads it <strong>at its own root, a little late</strong> (each its own lag), and bends by it from the root outward, more where it is long and slender. The flower's leaves flutter, the petals turn, the plumes nod and the grasses fan. The same air carries released drops. The bending is the core's <code>lean</code>, toward the air, by a share that grows along the stroke. So the air adds no verb: it is a mover that also varies over space.</p>
+<p>The air is one function of place and time: the wind's gusts, which travel across the scene, and the out-breath's puff. Every stem reads it <strong>at its own root, a little late</strong> (each its own lag), and bends by it from the root outward, more where it is long and slender. The flower's leaves flutter, the petals turn, the plumes nod and the grasses fan. The same air carries released drops. Today the plant modules bend their own paths by it. The design is that the bending be the core's <code>lean</code>, toward the air, by a share that grows along the stroke. The air is then not a mover (a mover is a number 0..1 of time) but a value over place and time; section 13 says how the core should hold it.</p>
 <svg viewBox="0 0 820 150" role="img" aria-label="Diagram: a gust travels from left to right; three stems each read the air at their root a little later than the one before, so they bend in a wave; the tallest bends most.">
   <g font-size="13">
     <path d="M20 40 C 120 20, 220 60, 320 40 S 520 20, 620 40" stroke="#9aa190" stroke-dasharray="4 5" fill="none"/><text x="640" y="44" style="fill:#9aa190">air(x, t): gusts travel across</text>
@@ -179,11 +179,12 @@
 <p>A large thing gives more beads than a small one, but each thing gives about a fixed number (its budget), so a hill does not give thousands. A drop too small for a bead of its own soaks away as its neighbours' beads leave and carry its share. The ensō is the same verbs on a schedule: each out-breath an arc of drops leaves the hands and settles along a circle. At the tenth it closes and warms, and on the next breath it gathers back into the hand.</p>
 
 <h2 id="light"><span class="n">8</span>Light</h2>
-<p>Light has no edge, adds where lights meet, and falls on nearer ink: the side toward it lighter, the far side darker, and thin ink glowing through by its thickness and translucency. In the scene there are five lights:</p>
+<p>Light has no edge, adds where lights meet, and falls on nearer ink: the side toward it lighter, the far side darker, and thin ink glowing through by its thickness and translucency. In the scene there are six lights:</p>
 <ul>
   <li><strong>the sun's,</strong> at the sun, behind the hills, which also makes the sky's glow;</li>
   <li><strong>the heart's,</strong> rising with each in-breath;</li>
-  <li><strong>a send:</strong> light at a place on the strand that travels from the hand to the flower and blooms there. It is light, not ink: nothing of the strand moves;</li>
+  <li><strong>a send:</strong> light at a place on the strand that travels from the hand to the flower. It is light, not ink: nothing of the strand moves;</li>
+  <li><strong>the bloom</strong> where the send arrives, at the flower;</li>
   <li><strong>the ensō's,</strong> when it closes and warms;</li>
   <li><strong>the sun behind you:</strong> when the sun is not in the sky, its light is in front of everything and above, lighting the near side of each thing.</li>
 </ul>
@@ -191,7 +192,7 @@
 <figure><img src="img/dawn.jpg" alt="Morning in the 'Ink in water' palette: blue-black ink on pale paper, a pale blue sky glow, the figure in deep blue, the sun beside the flower."><figcaption>The palette is a parameter: “Ink in water” by Day, with the sun dragged beside the flower.</figcaption></figure>
 
 <h2 id="table"><span class="n">9</span>What applies to what</h2>
-<p>Because every thing is drops, almost every property and verb applies to everything. The holes are the design's limits, listed in section 12.</p>
+<p>Because every thing is drops, almost every property and verb applies to everything. The holes are the design's limits, listed in section 12. The scene draws no given outline, so that column is the core's word, not tested here.</p>
 <div class="scroll"><table>
   <tr><th>Property or verb</th><th>Drop</th><th>Stroke</th><th>Given outline</th><th>Person part</th><th>Light</th></tr>
   <tr><td>place on a whole, depth</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td></tr>
@@ -202,7 +203,7 @@
   <tr><td>lay, soak, confirm</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="n0">—</td></tr>
   <tr><td>divide, gather, settle</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="n0">—</td></tr>
   <tr><td>swell, lean, turn</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">place</td></tr>
-  <tr><td>bend in the air</td><td class="y">drift</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes (not yet)</td><td class="n0">—</td></tr>
+  <tr><td>bend in the air</td><td class="y">drift</td><td class="y">yes</td><td class="y">yes</td><td class="n0">not yet</td><td class="n0">—</td></tr>
   <tr><td>bloom, send, receive</td><td class="y">from it</td><td class="y">along it</td><td class="y">at a place</td><td class="y">at a joint</td><td class="y">yes</td></tr>
   <tr><td>grown (runs together)</td><td class="y">yes</td><td class="y">yes</td><td class="y">yes</td><td class="y">within a part</td><td class="n0">—</td></tr>
 </table></div>
@@ -255,17 +256,34 @@
   <tr><td>Divide over a thing</td><td><code>divide</code> takes one drop; the scene divides a whole thing within a budget, top first, on the air.</td><td>In the scene; proposed: widen <code>divide</code> from a drop to drops.</td></tr>
   <tr><td>Pose and limb</td><td>A pose (joint names to places) and limbs as strokes; the human form's far rung.</td><td>In the scene; proposed as the human form's module.</td></tr>
   <tr><td>The skinned body as a given outline</td><td>The near rung of the body, with the same places.</td><td>Open.</td></tr>
+  <tr><td>A place and a material that follow the frame</td><td>A thing's <code>at</code> and <code>material</code>, like its drops and light, may be a function of the frame; a place may be a point in its whole's frame. Then a light follows what it marks without one thing editing another's spec (review, finding 1).</td><td>Next.</td></tr>
+  <tr><td>The person as one whole</td><td>The trunk and limbs (anatomy's regions) become parts of one person, so hit, zoom and where work on the person.</td><td>Next.</td></tr>
+  <tr><td>A stroke's profile is its half-width</td><td>Then no caller divides by 3.8. It changes every stroke the core draws, so the ensō and the guide must be converted with it.</td><td>Needs Shawn's yes: it touches the app's drawing.</td></tr>
 </table>
 
 <h2 id="check"><span class="n">14</span>Language check</h2>
-<div class="card check">Words: no new word for a kind or a verb. "pose" and the joint names are anatomy's (a domain's own words). "air" is the natural world's existing word, now a function. "part" keeps its meaning (a thing on a whole). "divide", "gather" and "settle" keep theirs, widened from a drop to a thing's drops.
-Kinds: thing, drop, light, mover and material, unchanged. Every form (drop, stroke, given outline) takes every verb and every material axis.
-Kernel: plants, land and the person reduce to strokes and drops; the air reduces to lean; divide over a thing reduces to split and move. The one kernel change is that light given is not faded.
-Second paths: none added. The scene's controls set the same material axes the core has. Styles are the core's styles.
-Holes: at most 8 lights (an arbitrary limit). The air does not yet bend the person. The skinned body is not yet drawable as a given outline.</div>
+<div class="card check">Words: no new kind or verb in the core. "pose" and the landmark names are the domain's (anatomy; MediaPipe also says landmark). The scene's code still has words to settle (review, finding 2): "part" names both the core's part and the person's regions; "release", "loosen" and "most" say what divide and budget say; "layer" names both skin, clothes and bones and a band of land; "Style" is a second list beside the core's styles.
+Kinds: thing, drop, light, mover and material, unchanged. Every form takes every verb and every material axis. The air is a value over place and time, not yet a kind of the core.
+Kernel: plants, land and the person reduce to strokes and drops. The one kernel change is that light given is not faded (its rule belongs in ink and light's principles).
+Second paths: four, from the review. The scene edits other things' specs so lights follow places; "hidden" is said two ways; depth tiers live in two files; the 3.8 width is in eight places.
+Holes: at most 8 lights; air does not bend the person; the skinned body is not yet a given outline.</div>
 
 <h2 id="review"><span class="n">15</span>Review</h2>
-<p class="meta" id="review-state">An adversarial review by Orin is in progress; its findings and the changes they bring will be written here.</p>
+<p>Orin reviewed this page and the scene's code adversarially, as a language. <strong>Verdict: accreting.</strong> The ink core is a real kernel, and the scene's things do reduce to drops, strokes and lights. But the scene grew its own versions of what the core has.</p>
+<table>
+  <tr><th>Finding</th><th>What changes</th></tr>
+  <tr><td>Place is not a function of the frame</td><td>So the scene sets the sun's, the heart's and the send's places from inside other things' drawing, and it works only because of the order things were added. The core gains <code>at</code> and <code>material</code> as functions of the frame, and a point place. The sun becomes one thing with a drop and a light. The strand's anchor drop goes.</td></tr>
+  <tr><td>"part" has three jobs</td><td>The core's part, the person's trunk and limbs, and the pieces a drop splits into. These become: the core's part, unchanged; the person's <strong>regions</strong> (anatomy's word), made parts of one person; and <strong>beads</strong>.</td></tr>
+  <tr><td>Divide has four words</td><td>release, loosen, most and divide. The core's <code>divide</code> widens from a drop to a thing's drops, with the core's own <code>budget</code>, and the reverse is the same divide with its amount going back. "Gather" keeps its one meaning: drops joining into one.</td></tr>
+  <tr><td>Copies of one table</td><td>The 3.8 width (eight copies), hand-numbered bead streams that collide (the ensō's and the arm's draw the same random numbers), and depth tiers in two files. Streams come from <code>rng(number, the thing's name)</code>.</td></tr>
+  <tr><td>A second list of styles</td><td>The person's style choices use the core's <code>styles</code>; a new style is added to the core or not at all. "Hidden" is the thing being absent, not a style.</td></tr>
+  <tr><td>Air is not a mover</td><td>It varies over place and is not 0..1. Either the core holds it as a value over place and time, with a mover as the case that ignores place, or the page stops calling it a mover. (The page now says the second.)</td></tr>
+  <tr><td>Landmarks are not joints</td><td>The chest, crown and fingertips are landmarks. The names become a closed type, so a misspelt name is an error, not the origin.</td></tr>
+  <tr><td>"What divides" is a list of tags</td><td>It should be the selected things themselves, with a whole carrying its parts.</td></tr>
+  <tr><td>An unlit light is written as a zero light</td><td>A thing may simply have no light this frame.</td></tr>
+  <tr><td>The fade rule gives warmth a second job</td><td>Warmth is a colour axis (toward gold). Only glow, the light a thing gives, should pass through the haze. The rule moves to ink and light's principles.</td></tr>
+</table>
+<p class="meta">The four claims the review found false on this page are corrected above: petals grown from the stem, five lights, the air reducing to lean, and the language check. The first three findings are the next round.</p>
 
 <p class="meta" style="margin-top:50px">Phylomorph · healtoletgo.com · <a href="scene.html">the scene</a> · the ink core's own page: <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/ink/core.html">docs/ink/core.html</a></p>
 </main>
