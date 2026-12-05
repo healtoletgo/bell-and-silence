@@ -214,3 +214,57 @@ window.TRACE = (j, f, every = 6) => {
   let n = 0; for (let t = 0; route && t < 40; ) { t += 1 / 60; fake = t * 1000; routeStep(fake); fk(); if (++n % every === 0 || n < 4) out.push([t.toFixed(2), fn(t)]); }
   return out;
 };
+// a recorded move retargeted onto this skeleton (for --ref; see bvh.mjs): R = { fps, frames: [{ joint: [x, y, z] }] } in the recording's
+// units, y up. Each frame: the pelvis placed and turned as the recording's hips (left-right by the hip joints, up by the spine), then
+// each bone, parents first, turned so it points as the recorded segment does (the spine and neck along the recorded chain by their
+// share of its length). Twist about a bone is not carried. Returns { fps, scale, frames: [{ root: { p, q }, q: { bone: quaternion } }] }.
+window.RETARGET = (R) => {
+  const F = R.frames, f0 = F[0], has = (n) => f0[n] != null, first = (...ns) => ns.find(has);
+  const nk = first('Neck1', 'Neck'), S = (s) => (s === 'L' ? 'Left' : 'Right');
+  const leg = (P, s) => len(sub(P[S(s) + 'UpLeg'], P[S(s) + 'Leg'])) + len(sub(P[S(s) + 'Leg'], P[S(s) + 'Foot']));
+  const ours = len(sub(REST[BI['upperleg01.L']], REST[BI['lowerleg01.L']])) + len(sub(REST[BI['lowerleg01.L']], REST[BI['foot.L']]));
+  const scale = ours / ((leg(f0, 'L') + leg(f0, 'R')) / 2);
+  const mat2q = (X, Y, Z) => { const m = [[X[0], Y[0], Z[0]], [X[1], Y[1], Z[1]], [X[2], Y[2], Z[2]]], tr = m[0][0] + m[1][1] + m[2][2]; let q;
+    if (tr > 0) { const s = Math.sqrt(tr + 1) * 2; q = [(m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s, 0.25 * s]; }
+    else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) { const s = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2; q = [0.25 * s, (m[0][1] + m[1][0]) / s, (m[0][2] + m[2][0]) / s, (m[2][1] - m[1][2]) / s]; }
+    else if (m[1][1] > m[2][2]) { const s = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2; q = [(m[0][1] + m[1][0]) / s, 0.25 * s, (m[1][2] + m[2][1]) / s, (m[0][2] - m[2][0]) / s]; }
+    else { const s = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2; q = [(m[0][2] + m[2][0]) / s, (m[1][2] + m[2][1]) / s, 0.25 * s, (m[1][0] - m[0][1]) / s]; }
+    return qnorm(q); };
+  const frameOf = (l, r, up) => { const X = nrm(sub(l, r)), Z = nrm(cross(X, up)), Y = cross(Z, X); return [X, Y, Z]; };
+  const hipMid = (P, l, r) => lerp3(P[l], P[r], 0.5);
+  const oursMid = lerp3(REST[BI['upperleg01.L']], REST[BI['upperleg01.R']], 0.5), oF = frameOf(REST[BI['upperleg01.L']], REST[BI['upperleg01.R']], sub(REST[BI.neck01], oursMid)), oQ = mat2q(...oF);
+  // a point a share s of the way along a chain of points, by length
+  const along = (pts, s) => { const L = []; let tot = 0; for (let k = 1; k < pts.length; k++) { L.push(len(sub(pts[k], pts[k - 1]))); tot += L[k - 1]; } let d = s * tot;
+    for (let k = 0; k < L.length; k++) { if (d <= L[k] || k === L.length - 1) return lerp3(pts[k], pts[k + 1], L[k] ? clamp(d / L[k]) : 0); d -= L[k]; } return pts[pts.length - 1]; };
+  const chainS = (names, tail) => { const pts = names.map((n) => REST[BI[n]]).concat([tail]); const c = [0]; for (let k = 1; k < pts.length; k++) c.push(c[k - 1] + len(sub(pts[k], pts[k - 1]))); return c.map((x) => x / c[c.length - 1]); };
+  const SP = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'], NK = ['neck01', 'neck02', 'neck03'], spS = chainS(SP, REST[BI.neck01]), nkS = chainS(NK, REST[BI.head]);
+  // our bone -> [our point it points to, the recording's from and to]
+  const AIM = [];
+  for (const s of ['L', 'R']) AIM.push(['upperleg01.' + s, 'lowerleg01.' + s, S(s) + 'UpLeg', S(s) + 'Leg'], ['lowerleg01.' + s, 'foot.' + s, S(s) + 'Leg', S(s) + 'Foot'], ['foot.' + s, 'toe3-1.' + s, S(s) + 'Foot', S(s) + 'ToeBase'],
+    ['upperarm01.' + s, 'lowerarm01.' + s, S(s) + 'Arm', S(s) + 'ForeArm'], ['lowerarm01.' + s, 'wrist.' + s, S(s) + 'ForeArm', S(s) + 'Hand']);
+  const P0 = restPose(), out = []; let minY = 1e9;
+  for (const P of F) {
+    const q = {}; pose = clonePose(P0);
+    const up = sub(P[nk], hipMid(P, 'LeftUpLeg', 'RightUpLeg')), tQ = mat2q(...frameOf(P.LeftUpLeg, P.RightUpLeg, up));
+    pose.root.q = qmul(tQ, qconj(oQ)); const hm = mul(hipMid(P, 'LeftUpLeg', 'RightUpLeg'), scale); pose.root.p = sub(hm, qrot(pose.root.q, sub(oursMid, REST[0]))); fk();
+    const aim = (bone, dir) => { const i = BI[bone]; if (i == null || !(len(dir) > 1e-6)) return; const p = BONES[i].parent, Wp = p >= 0 ? WQ[p] : pose.root.q, kid = AIM_T[bone] ?? TAIL[i];
+      const c = nrm(qrot(WQ[i], sub(kid, REST[i]))), r = qfromto(c, nrm(dir)); pose.q[i] = qnorm(qmul(qconj(Wp), qmul(r, WQ[i]))); fkSub(i); q[bone] = pose.q[i].slice(); };
+    const spine = [hipMid(P, 'LeftUpLeg', 'RightUpLeg'), P.Spine, P.Spine1, P[nk]].filter(Boolean), neck = [P[nk], P.Head, P.Head_end].filter(Boolean);
+    SP.forEach((b, k) => aim(b, sub(along(spine, spS[k + 1]), along(spine, spS[k]))));
+    NK.forEach((b, k) => aim(b, sub(along(neck.slice(0, 2), nkS[k + 1]), along(neck.slice(0, 2), nkS[k]))));
+    if (P.Head_end) aim('head', sub(P.Head_end, P.Head));
+    for (const [b, , a, z] of AIM) if (P[a] && P[z]) aim(b, sub(P[z], P[a]));
+    for (const s of ['L', 'R']) minY = Math.min(minY, ...['toe3-1.' + s, 'foot.' + s].map((n) => WP[BI[n]][1]));
+    out.push({ root: { p: pose.root.p.slice(), q: pose.root.q.slice() }, q });
+  }
+  const lift = REST[BI['foot.L']][1] - minY; for (const f of out) f.root.p[1] += lift; // the lowest foot over the clip stands as ours does
+  return { fps: R.fps, scale, frames: out };
+};
+const AIM_T = {}; // (filled on first use: the point each aimed bone's direction is taken to, from the rest skeleton)
+(() => { for (const s of ['L', 'R']) Object.assign(AIM_T, { ['upperleg01.' + s]: 'lowerleg01.' + s, ['lowerleg01.' + s]: 'foot.' + s, ['foot.' + s]: 'toe3-1.' + s, ['upperarm01.' + s]: 'lowerarm01.' + s, ['lowerarm01.' + s]: 'wrist.' + s });
+  Object.assign(AIM_T, { spine05: 'spine04', spine04: 'spine03', spine03: 'spine02', spine02: 'spine01', spine01: 'neck01', neck01: 'neck02', neck02: 'neck03', neck03: 'head' });
+  for (const k in AIM_T) AIM_T[k] = REST[BI[AIM_T[k]]]; })();
+// a reference's frames as poses (for a strip): window.REFPOSES(ref, n, t0, t1)
+window.REFPOSES = (ref, n, t0 = 0, t1 = 1e9) => { const T = (ref.frames.length - 1) / ref.fps, a = Math.min(T, t0), b = Math.min(T, t1), P = [];
+  for (let k = 0; k < n; k++) { const f = ref.frames[Math.round(((a + (k / Math.max(1, n - 1)) * (b - a)) * ref.fps))], p = restPose(); p.root = { p: f.root.p.slice(), q: f.root.q.slice() }; for (const nm in f.q) p.q[BI[nm]] = f.q[nm].slice(); P.push(p); }
+  window.SAMPLED = P; return { frames: ref.frames.length, time: T, t0: a, t1: b }; };

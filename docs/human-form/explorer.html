@@ -3274,11 +3274,11 @@ function slideFeet(C) {
       if (!push) break; limbIK('leg.' + S, add(WP[CHAINS['leg.' + S].end], mul(push, w * 1.3)), null, false); fk(); } }
 }
 /** a hand moving with its joints never passes through a leg: where it would, it is lifted off, away from the leg's axis */
-function clearHands(C, room = 0.9, extra = 0) { // room: how close a hand may come, as a share of the two parts' radii; extra: metres further than at the ends
+function clearHands(C, room = 0.9, extra = 0, more = null) { // room: how close a hand may come, as a share of the two parts' radii; extra: metres further than at the ends; more: by hand ('L', 'R'), metres further still
   const CI = CAPI(), legs = ['thigh', 'shin', 'foot'].flatMap((m) => ['L', 'R'].map((X) => CAPS[CI[m + '.' + X]]));
   for (const S of ['L', 'R']) { if (C.mode['arm.' + S] === 'pin') continue; const h = CAPS[CI['hand.' + S]];
     for (let it = 0; it < 8; it++) { let w = 0, push = null;
-      for (const l of legs) { const d = segDist(h.a(), h.b(), l.a(), l.b()), need = Math.min((h.r + l.r) * room, C.near[h.n + '/' + l.n] + extra); if (need - d > w) { w = need - d; push = nrm(sub(lerp3(h.a(), h.b(), 0.5), lerp3(l.a(), l.b(), 0.5))); } }
+      for (const l of legs) { const d = segDist(h.a(), h.b(), l.a(), l.b()), need = Math.min((h.r + l.r) * room, C.near[h.n + '/' + l.n] + extra) + (more?.[S] || 0); if (need - d > w) { w = need - d; push = nrm(sub(lerp3(h.a(), h.b(), 0.5), lerp3(l.a(), l.b(), 0.5))); } }
       if (!push) break; limbIK('arm.' + S, add(WP[CHAINS['arm.' + S].end], mul(nrm(add(push, [0, 0.5, 0])), w * 1.3)), null, false); fk(); } }
 }
 /** joint i a fraction k of the way from the phase's start to its end, by its anatomical angles (a joint without them, by rotation) */
@@ -3408,14 +3408,14 @@ function keyAt(K, t, out = pose) {
 /** each track of the keyframes smoothed by a Gaussian of sigma keyframes, its ends held (the difference from the line between them
     is what is smoothed, reflected oddly at the ends) */
 let KEY_SMOOTH = 0.075, KEY_BOUND = true;
-function smoothKeys(K, sigma) {
+function smoothKeys(K, sigma, only = null) { // only: the joints to smooth (the root too when none is given)
   const n = K.length, r = Math.ceil(3 * sigma); if (n < 4 || sigma <= 0) return; const w = []; for (let k = -r; k <= r; k++) w.push(Math.exp(-0.5 * (k / sigma) ** 2));
   const track = (get, set, m) => { for (let c = 0; c < m; c++) { const x = K.map((k) => get(k)[c]), a = x[0], b = x[n - 1], d = x.map((v, j) => v - (a + ((b - a) * j) / (n - 1)));
     const at = (j) => (j < 0 ? -d[-j] : j >= n ? -d[2 * (n - 1) - j] : d[j]);
     const y = d.map((_, j) => { let s = 0, ws = 0; for (let k = -r; k <= r; k++) { s += w[k + r] * at(j + k); ws += w[k + r]; } return s / ws; });
     K.forEach((k, j) => { if (j > 0 && j < n - 1) set(k)[c] = a + ((b - a) * j) / (n - 1) + y[j]; }); } };
-  for (let i = 0; i < NB; i++) track((k) => k.q[i], (k) => k.q[i], 4);
-  track((k) => k.rp, (k) => k.rp, 3); track((k) => k.rq, (k) => k.rq, 4);
+  for (let i = 0; i < NB; i++) if (!only || only.includes(i)) track((k) => k.q[i], (k) => k.q[i], 4);
+  if (!only) { track((k) => k.rp, (k) => k.rp, 3); track((k) => k.rq, (k) => k.rq, 4); }
 }
 const nrm4 = (v) => { const l = Math.hypot(v[0], v[1], v[2], v[3]) || 1; return v.map((x) => x / l); };
 /** work a route out: its phases placed one after another, its time (each phase's dur, lengthened so no joint passes JOINT_SPEED), and
@@ -3432,7 +3432,7 @@ function solveRoute(R, now) {
   let stretch = 1, K = null, KI = null, T = T0;
   for (let it = 0; it < 4; it++) {
     T = T0 * stretch; R.plan = { Cs, c, lag, mid, span: Math.min(span, 0.3 * T), T }; for (const C of Cs) { C.D = (c[Cs.indexOf(C) + 1] - c[Cs.indexOf(C)]) * T; for (const st of C.stand) st.down = null; }
-    const n = Math.max(2, Math.ceil(T * KEY_HZ)); K = []; KI = [];
+    const n = Math.max(2, Math.ceil(T * KEY_HZ)); K = []; KI = []; const KP = [];
     R.slackW = 1; pose = clonePose(save); fk(); R.prevLimb = { q: save.q, pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : null]; })) };
     R.bound = 0;
     for (let j = 0; j <= n; j++) { const t = Math.min(T, j / KEY_HZ); if (R.slack) R.slackW = 1 - clamp(t / T); softReach = SOFT_REACH * 4 * (t / T) * (1 - t / T); const G = solveAt(R, t);
@@ -3440,7 +3440,7 @@ function solveRoute(R, now) {
       // limb's answer jumps to another, is held to it), and the floor is kept after
       if (R.prevLimb && KEY_BOUND) { const lim = JOINT_SPEED / KEY_HZ; let hit = false; for (const i of SPEED_J()) { const a = qangle(qmul(qconj(R.prevLimb.q[i]), pose.q[i])); if (a > lim) { pose.q[i] = qslerp(R.prevLimb.q[i], pose.q[i], lim / a); hit = true; } } if (hit) { R.bound++; fk(); floorRoot(); } }
       R.prevLimb = { q: pose.q.map((q) => q.slice()), pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : R.pole[c]]; })) };
-      K.push(keyOf(pose, K[K.length - 1])); KI.push([G.pelvis[2], G.arms[2], G.legs[2]]); }
+      K.push(keyOf(pose, K[K.length - 1])); KI.push([G.pelvis[2], G.arms[2], G.legs[2]]); KP.push(R.pole); }
     softReach = 0;
     // a person's motion has little above 3 Hz; the solve's keyframes carry its small frame-to-frame corrections, so each track is
     // smoothed (a Gaussian of KEY_SMOOTH s; the first and last keyframes kept) before what is played is checked
@@ -3459,12 +3459,33 @@ function solveRoute(R, now) {
       for (const i of SPEED_J()) { limitJoint(i, false, P); if (w < 1 && out.has(i)) P.q[i] = qslerp(P.q[i], Q[i], 1 - w); } k.q = keyOf(P, j ? K[j - 1] : null).q; }); }
     // and, as the solve does, no hand or foot through a leg where the legs cross (a crossed seat's phases) (the smoothing can carry a foot carried over a
     // leg, or a hand, into it)
-    { const P = clonePose(pose); pose = P; K.forEach((k, j) => { const t = Math.min(T, j / KEY_HZ), G = groupsAt(R.plan, t); P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk();
-      // (a seat's legs moved by their joints, into or out of a crossed seat: its hands kept clear, no nearer a leg than at the route's
-    // ends; a foot carried over or resting on a leg)
+    { const P = clonePose(pose); pose = P;
+      const nearOf = (C) => Object.fromEntries(Object.keys(nearR).map((x) => [x, Math.min(nearR[x], C.near[x] ?? 1e9)]));
       const onSeat = (C) => C.ph.joints && C.eA.seat < 0.006 && C.eB.seat < 0.006, crossed = (C) => C.ride || Object.keys(C.over).length > 0 || ['leg.L', 'leg.R'].some((c) => C.eA.cross[c] || C.eB.cross[c]);
+      K.forEach((k, j) => { const t = Math.min(T, j / KEY_HZ), G = groupsAt(R.plan, t); P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk();
+      // (a seat's legs moved by their joints, into or out of a crossed seat: its hands kept clear, no nearer a leg than at the route's
+      // ends or the phase's own; a foot carried over or resting on a leg)
       if (!onSeat(G.arms[0]) && !crossed(G.legs[0])) return;
-      if (crossed(G.legs[0])) ride(G.legs[0]); if (onSeat(G.arms[0])) clearHands({ ...G.arms[0], near: nearR }, 0.9, 0.015); k.q = keyOf(P, j ? K[j - 1] : null).q; }); }
+      if (crossed(G.legs[0])) ride(G.legs[0]); if (onSeat(G.arms[0])) clearHands({ ...G.arms[0], near: nearOf(G.arms[0]) }, 0.9, 0.015); k.q = keyOf(P, j ? K[j - 1] : null).q; });
+      // what is played is checked: where the spline between two keyframes carries a hand deeper toward a leg than either keyframe does
+      // (it overshoots where the hand's way turns), both keep it further off by twice as much
+      const CI = CAPI(), legs = ['thigh', 'shin', 'foot'].flatMap((m) => ['L', 'R'].map((X) => CAPS[CI[m + '.' + X]]));
+      const depth = (C, S) => { const h = CAPS[CI['hand.' + S]], nr = nearOf(C); let w = -1; for (const l of legs) w = Math.max(w, Math.min((h.r + l.r) * 0.9, nr[h.n + '/' + l.n] + 0.015) - segDist(h.a(), h.b(), l.a(), l.b())); return w; };
+      const at = (j) => { const k = K[j]; P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); };
+      for (let it = 0; it < 3; it++) { const more = K.map(() => ({ L: 0, R: 0 })); let any = false;
+        for (let j = 0; j + 1 < K.length; j++) { const C = groupsAt(R.plan, Math.min(T, j / KEY_HZ)).arms[0]; if (!onSeat(C)) continue;
+          for (const S of ['L', 'R']) { if (C.mode['arm.' + S] === 'pin') continue; at(j); const d0 = depth(C, S); at(j + 1); const d1 = depth(C, S); let w = 0;
+            for (let m = 1; m < 3; m++) { keyAt(K, (j + m / 3) / KEY_HZ, P); fk(); w = Math.max(w, depth(C, S) - Math.max(d0, d1, 0)); }
+            if (w > 0.0002) { any = true; for (const jj of [j, j + 1]) more[jj][S] = Math.max(more[jj][S], 2 * w); } } }
+        if (!any) break;
+        K.forEach((k, j) => { if (!more[j].L && !more[j].R) return; const C = groupsAt(R.plan, Math.min(T, j / KEY_HZ)).arms[0]; at(j); clearHands({ ...C, near: nearOf(C) }, 0.9, 0.015, more[j]); k.q = keyOf(P, j ? K[j - 1] : null).q; }); } }
+    // and a held hand or foot (pinned in its phase) where it was put down: the smoothing and the ends brought onto the presets can carry
+    // it a few centimetres; its limb is solved back to within 3 mm of the place (toward the way its bend faced in the solve), its
+    // height and turn as they are (not a change of flexibility: its joints ease out of their old ranges as they will)
+    if (!R.slack) { const P = clonePose(pose); pose = P; K.forEach((k, j) => { const I = KI[j]; P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); let moved = false;
+      for (const c of LIMBS) { const C = Cs[I[c[0] === 'l' ? 2 : 1]]; if (C.mode[c] !== 'pin' || c[0] === 'a' && !(C.eA.at.seat[1] > 0.2 && C.eB.at.seat[1] > 0.2)) continue; /* (a hand on the floor beside a body lying or sitting carries no weight: left as solved) */ const e = CHAINS[c].end, a = C.eA[c].p, w = WP[e]; const d = Math.hypot(w[0] - a[0], w[2] - a[2]), keep = 0.003; if (d < keep) continue;
+        const f = 1 - keep / d; placeEnd(c, { p: [w[0] + (a[0] - w[0]) * f, w[1], w[2] + (a[2] - w[2]) * f], q: WQ[e].slice() }, KP[j]?.[c] || null); moved = true; }
+      if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); }
     // what is played is what is checked: the spline's own frames (60 a second) against the floor; where one dips into it, the
     // keyframes about it are raised by as much (the guard as it plays then has nothing to do)
     { const P = clonePose(pose), dip = new Float64Array(K.length); pose = P;
@@ -3603,7 +3624,7 @@ function goPose(target, label, flexWas) {
 function groundKeep() { ground(); } // after a change of shape, the same pose stands on the floor again
 function presetSay(key, hit) {
   const words = Object.keys(hit).map((g) => GROUP_WORDS[g]).filter(Boolean);
-  const base = `${POSES[key].label}: a visual concept, not yoga instruction.`;
+  const base = `${POSES[key].label ?? key}: a visual concept, not yoga instruction.`;
   if (!words.length) return base;
   const list = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : words[0];
   const verb = words.length === 1 && (words[0] === 'spine' || words[0] === 'neck') ? 'stops' : 'stop';
@@ -3945,7 +3966,8 @@ function applyHash() {
   if (h.has('eyes') && EYES[h.get('eyes')]) state.eyes = h.get('eyes');
   if (h.has('mouth') && MOUTH[h.get('mouth')]) state.mouth = h.get('mouth');
   if (h.has('face') && FACES[h.get('face')]) { state.face = h.get('face'); faceAmt = hasFace(state.face) ? 1 : 0; faceTween = null; if (hasFace(state.face)) faceBlend = FACES[state.face].w.slice(); blendTween = null; setFace(state.face, true); applyMorph(); }
-  if (h.has('pose') && POSES[h.get('pose')]?.label) { state.poseName = h.get('pose'); if (POSES[state.poseName].rows && !h.has('fingers')) Object.assign(state, POSES[state.poseName].rows); const r = buildPose(state.poseName); pose = r.pose; route = null; say(presetSay(state.poseName, r.hit)); }
+  if (h.has('pose') && !POSES[h.get('pose')]) { const m = `pose=${h.get('pose')}: no such pose (the poses: ${Object.keys(POSES).join(', ')})`; console.error(m); say(m); } // (an unknown name says so, and changes nothing)
+  if (h.has('pose') && POSES[h.get('pose')]) { state.poseName = h.get('pose'); if (POSES[state.poseName].rows && !h.has('fingers')) Object.assign(state, POSES[state.poseName].rows); const r = buildPose(state.poseName); pose = r.pose; route = null; say(POSES[state.poseName].label ? presetSay(state.poseName, r.hit) : `${state.poseName}: a step on the way between presets, not a preset.`); } // (any pose reaches, a step on the way too: fold, kneel)
   else if (body || h.has('fingers') || h.has('toes') || h.has('flexibility') || h.has('eyes') || h.has('mouth') || h.has('face')) { const r = buildPose(state.poseName || 'standing'); pose = r.pose; route = null; }
   if (h.has('mirror')) pose = mirrorPose(pose);
   if (h.has('yaw')) { view.yaw = +h.get('yaw') * DEG; viewTween = null; view.vyaw = 0; }
