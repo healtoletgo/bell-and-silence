@@ -3956,11 +3956,31 @@ function solveRoute(R, now) {
       if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); keepTwist = false;
       if (R.slack && fixed.size) smoothKeys(K, KEY_SMOOTH * KEY_HZ, [...fixed].flatMap((c) => [CHAINS[c].up, CHAINS[c].lo, CHAINS[c].end])); }
     // what is played is what is checked: the spline's own frames (60 a second) against the floor; where one dips into it, the
-    // keyframes about it are raised by as much (the guard as it plays then has nothing to do)
-    { const P = clonePose(pose), dip = new Float64Array(K.length); pose = P;
-      for (let sI = 0; sI <= Math.ceil(T * 60); sI++) { const t = Math.min(T, sI / 60); keyAt(K, t, P); fk(); const lo = Math.min(...floorLow()); if (lo < -0.0005) { const x = t * KEY_HZ; for (let j = Math.floor(x) - 1; j <= Math.ceil(x) + 1; j++) if (j >= 0 && j < K.length) dip[j] = Math.max(dip[j], 0.001 - lo); } }
-      const W = DIP_EASE * KEY_HZ, up = K.map((_, j) => { let m = 0; for (let i = Math.max(0, Math.floor(j - W)); i <= Math.min(K.length - 1, Math.ceil(j + W)); i++) if (dip[i]) m = Math.max(m, dip[i] * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, Math.abs(j - i) / W)))); return m; }); // (a bell about each dip: the body is raised and lowered over DIP_EASE each side)
-      K.forEach((k, j) => { if (j > 0 && j < K.length - 1) k.rp[1] += Math.max(dip[j], up[j]); else k.rp[1] += dip[j]; }); }
+    // keyframes about it are raised by as much (the guard as it plays then has nothing to do). A dip belongs to what makes it: the
+    // foot a standing body steps or slides with, inside its window, dips by its own way (the smoothing and the ends' fades bend the
+    // leg, not the solve), and is raised on its own leg, no higher than the floor where the keyframe already clears it, then that
+    // leg smoothed again; any other dip (the trunk, a knee, a foot or hand that holds) is the whole body's and raises the body.
+    // (Raising the body for a sliding foot lifted the standing foot too: both off the floor, the xcom read 600 mm out.)
+    { const P = clonePose(pose); pose = P; const W = DIP_EASE * KEY_HZ, ends = (j) => j === 0 || j === K.length - 1;
+      const own = (G, c) => { const [C, s] = c[0] === 'l' ? G.legs : G.arms, m = C.mode[c]; return c[0] === 'l' && C.mode['arm.L'] === 'free' && C.mode['arm.R'] === 'free' && (C.stand.some((x) => x.step === c) || C.slides.has(c)) && s > liftOf(C, c) && s < C.win[c][1]; };
+      const bellOf = (dip) => K.map((_, j) => { let m = dip[j]; if (!ends(j)) for (let i = Math.max(0, Math.floor(j - W)); i <= Math.min(K.length - 1, Math.ceil(j + W)); i++) if (dip[i]) m = Math.max(m, dip[i] * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, Math.abs(j - i) / W)))); return m; }); // (a bell about each dip: raised and lowered over DIP_EASE each side; the route's two ends by their own dip only)
+      for (let round = 0; round < 2; round++) { const dip = new Float64Array(K.length), limb = Object.fromEntries(LIMBS.map((c) => [c, new Float64Array(K.length)])); let mine = false;
+        const mark = (a, t, d) => { const x = t * KEY_HZ; for (let j = Math.floor(x) - 1; j <= Math.ceil(x) + 1; j++) if (j >= 0 && j < K.length) a[j] = Math.max(a[j], 0.001 - d); };
+        for (let sI = 0; sI <= Math.ceil(T * 60); sI++) { const t = Math.min(T, sI / 60); keyAt(K, t, P); fk(); const lo = floorLow(); if (Math.min(...lo) >= -0.0005) continue;
+          const G = groupsAt(R.plan, t); let body = lo[0];
+          LIMBS.forEach((c, m) => { body = Math.min(body, lo[1 + m]); const d = lo[5 + m]; if (round < 1 && own(G, c)) { if (d < -0.0005) { mark(limb[c], t, d); mine = true; } } else body = Math.min(body, d); }); // (the foot's own dip: a knee or thigh in the floor is the body's)
+          if (body < -0.0005) mark(dip, t, body); }
+        if (mine) { const up = Object.fromEntries(LIMBS.map((c) => [c, bellOf(limb[c])])); keepTwist = true;
+          K.forEach((k, j) => { const ls = LIMBS.filter((c) => up[c][j] > 0); if (!ls.length) return; if (R.slack) R.slackW = 1 - mj(Math.min(T, j / KEY_HZ) / T); P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk();
+            const lo = floorLow(); for (const c of ls) { const e = CHAINS[c].end, h = up[c][j] - Math.max(0, lo[5 + LIMBS.indexOf(c)] - 0.001); if (h > 1e-4) placeEnd(c, { p: [WP[e][0], WP[e][1] + h, WP[e][2]], q: WQ[e].slice() }, KP[j]?.[c] || null); } k.q = keyOf(P, j ? K[j - 1] : null).q; }); keepTwist = false;
+          // (the legs lifted smoothed again, as the held pass does: re-solved alone a limb trembles; only about where they were lifted,
+          // faded out over the smoothing's reach, so a foot set down and held is not moved by it)
+          const js = LIMBS.filter((c) => up[c].some((x) => x > 0)).flatMap((c) => [CHAINS[c].up, CHAINS[c].lo, CHAINS[c].end]), Q0 = K.map((k) => js.map((i) => k.q[i].slice())), Wr = 3 * KEY_SMOOTH * KEY_HZ;
+          const lifted = K.map((_, j) => LIMBS.some((c) => up[c][j] > 0)); smoothKeys(K, KEY_SMOOTH * KEY_HZ, js);
+          K.forEach((k, j) => { let dm = 1e9; for (let i = 0; i < K.length; i++) if (lifted[i]) dm = Math.min(dm, Math.abs(i - j)); const w = 0.5 * (1 + Math.cos(Math.PI * Math.min(1, dm / Wr)));
+            js.forEach((i, m) => { k.q[i] = qslerp(nrm4(Q0[j][m]), nrm4(k.q[i]), w); }); }); }
+        if (dip.some((x) => x > 0)) { const up = bellOf(dip); K.forEach((k, j) => { k.rp[1] += up[j]; }); }
+        if (!mine) break; } }
     // the check: the fastest any limb or back joint turns on the spline as played (60 a second), overall (w) and in each phase (wk: the
     // phase the joint's group is in then; a phase with no time gives it to its nearest one that has)
     let w = 0; const wk = Cs.map(() => 0), P0 = clonePose(pose), P1 = clonePose(pose), J = SPEED_J(), over = JOINT_SPEED * 1.05;
