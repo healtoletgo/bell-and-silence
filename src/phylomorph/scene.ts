@@ -191,13 +191,13 @@ const loosen = (ds: Drop[], f: Frame, scope: Kind, name: string, bead: number, m
   // settling, a thing gives more, smaller beads, so it lies along the other's form rather than in lumps on it
   // the land is most of the scene's ink: on the air it lifts only a little way, and stirs, while lighter things fly
   const reach = scope === 'land' ? 0.3 : 1;
-  const air = (x: number, y: number): [number, number] => {
+  const carry = (x: number, y: number): [number, number] => {
     const [dx, dy] = drift(f)(x, y);
     return [dx * reach, dy * reach];
   };
   return onto
-    ? release(ds, { k, number: streamOf(name), drift: air, bead: bead * 0.5, most: most * 5, onto })
-    : release(ds, { k, number: streamOf(name), drift: air, bead, most });
+    ? release(ds, { k, number: streamOf(name), drift: carry, bead: bead * 0.5, most: most * 5, onto })
+    : release(ds, { k, number: streamOf(name), drift: carry, bead, most });
 };
 
 // ------------------------------------------------------------------ the land, far to near; far ink fades into the haze
