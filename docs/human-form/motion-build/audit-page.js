@@ -141,7 +141,8 @@
       f.q.forEach((q, j) => { if (r.has[j]) { d += qang(qmul(qconj(r.q[j]), q)) / DEG; nd++; } }); }
     const keys = ['bursts', 'joinAct', 'peakMean', 'sparc', 'hf', 'pathNet', 'lead', 'spineShare'];
     R.ref = { time: [+((R._span[1] - R._span[0]) / 60).toFixed(2), +((G._span[1] - G._span[0]) / 60).toFixed(2)], ...Object.fromEntries(keys.map((k) => [k, [R[k], G[k]]])),
-      profileR: +(sab / Math.sqrt(saa * sbb || 1)).toFixed(2), poseDeg: +(d / Math.max(1, nd)).toFixed(1) };
+      profileR: +(sab / Math.sqrt(saa * sbb || 1)).toFixed(2), poseDeg: +(d / Math.max(1, nd)).toFixed(1),
+      profile: [a, b].map((x) => { const m = Math.max(...x) || 1; return res(x, 12).map((v) => Math.round((9 * v) / m)).join(''); }) }; // (each activity profile in 12 even steps, 0-9 of its peak)
   }
 
   function measure(run, label) {
@@ -165,12 +166,12 @@
         if (!moving) stillT += 1 / 60; else { if (stillT > 0.1) stills.push([t - stillT, stillT]); stillT = 0; }
       }
       prevQ = Q;
-      for (const c of LIMBS) { const n = bendN(c); if (n && prevN[c]) { const a = Math.acos(clamp(dot(n, prevN[c]), -1, 1)) / DEG; if (a > R.flip) { R.flip = a; R.flipAt = c + ' @' + t.toFixed(2); } } if (n) prevN[c] = n; }
+      for (const c of LIMBS) { const n = bendN(c); if (n && prevN[c] && t - prevN[c].t < 0.17) { const a = Math.acos(clamp(dot(n, prevN[c].n), -1, 1)) / DEG; if (a > R.flip) { R.flip = a; R.flipAt = c + ' @' + t.toFixed(2); } } if (n) prevN[c] = { n, t }; } // (a limb that stays near straight for a sixth of a second or more may bend again another way: that is a new bend, not a flip)
       const { pts, low } = contacts(); R.floor = Math.max(R.floor, -low * 1000);
       const [pd, pp] = capDeep(); if (pd * 1000 > R.pen) { R.pen = pd * 1000; R.penAt = pp + ' @' + t.toFixed(2); }
       for (const part of ['foot', 'hand']) { const [xd, xp] = crossDeep(part); if (xd * 1000 > R[part + 'X']) { R[part + 'X'] = xd * 1000; R[part + 'XAt'] = xp + ' @' + t.toFixed(2); } }
       const [lv, ln] = overLimit(); if (lv > R.limit) { R.limit = lv; R.limitAt = ln + ' @' + t.toFixed(2); }
-      if (C) for (const c of LIMBS) { const D = route?.limbC?.[c] || C; if (D.mode[c] !== 'pin') continue; const e = WP[CHAINS[c].end], a = D.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
+      if (C) for (const c of LIMBS) { const D = route?.limbC?.[c] || C; if (D.mode[c] !== 'hold') continue; const e = WP[CHAINS[c].end], a = D.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
       const cm = com(), o = outside([cm[0], cm[2]], hull(pts)) * 1000;
       if (o > 40) { if (!offT) offAt = (C ? C.ph.to + '#' + (route ? route.k : 'end') : 'hold') + ' ' + pts.length + 'pts'; offT += 1 / 60; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); R.balPh = offAt; } } else offT = 0;
       R.balance = Math.max(R.balance, o);
