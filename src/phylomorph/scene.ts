@@ -170,6 +170,38 @@ BANDS.forEach((b, i) => {
     },
   });
 });
+// mist at the foot of each far band, as the foreground study lays it: a row of large faint drops in the haze's colour,
+// drifting on the wind. It thickens toward dusk and thins at noon and in the dark.
+const MISTS = [
+  { depth: -4.6, at: 0.635 },
+  { depth: -2.6, at: 0.715 },
+];
+MISTS.forEach((m, i) => {
+  s.add({
+    depth: m.depth,
+    material: () => {
+      const k = skyHere();
+      const e = Math.max(0, 1 - Math.abs(heightOf(settings.sun[1]) - 0.15) / 0.6);
+      return {
+        colour: rgbOf(k.horizon.map((c) => c + (255 - c) * 0.45)),
+        opacity: 0.05 + 0.17 * e,
+        lit: 0,
+        outline: 0,
+      };
+    },
+    drops: (f) => {
+      const r = f.h * 0.026;
+      const step = r * 0.8;
+      const slide = ((((f.still ? 0 : f.t) * 0.00002 * (0.3 + settings.wind) * f.w) % step) + step) % step;
+      const ds: Drop[] = [];
+      for (let x = -step + slide; x < f.w + step; x += step) {
+        const y = f.h * m.at + Math.sin((x / f.w) * 7 + i * 2) * f.h * 0.008;
+        ds.push(drop(x, y, r * r));
+      }
+      return loosen(ds, f, 'land', `mist ${i}`, f.h * 0.012, 120);
+    },
+  });
+});
 // the bank the person sits on: low, nearly flat
 s.add({
   depth: -0.25,
