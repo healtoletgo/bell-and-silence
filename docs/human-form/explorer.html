@@ -1539,8 +1539,11 @@ function applyToes(key, sides = ['L', 'R']) {
 // ---- the presets (visual concepts, not instruction): anatomical angles, then reach targets solved by the same limited IK the handles use
 /** the one wide stance Warrior-like and Triangle-like share (the right foot in front, turned out; the left behind), so the move between them keeps both feet */
 const STANCE = { R: [-0.52, 0.08, 0.03], L: [0.62, 0.08, -0.05], feet: { L: -12, R: -85 } };
+const STANDING_ARMS = { 'upperarm01.L': [0, 14, 0], 'upperarm01.R': [0, 14, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }; // the arms a little away from the sides, as the instructor stands
+const WARRIOR_BACK = { spine05: [2, 4, 0], spine04: [2, 4, 0], spine03: [0, 4, 0], spine02: [0, 2, 10], spine01: [0, 2, 10], head: [0, 0, -30], neck03: [0, 0, -10], neck02: [0, 0, -10], neck01: [0, 0, -10] }; // the warrior's back and head: the gaze over the front hand
+const WARRIOR_TIP = [[0, 0, 1], 12.5], WARRIOR_TURN = [[0, 1, 0], -22.4]; // the warrior's pelvis: tipped over the front leg, turned toward it
 const POSES = {
-  standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], 'upperarm01.L': [0, 14, 0], 'upperarm01.R': [0, 14, 0], 'lowerarm01.L': [10, 0, 5], 'lowerarm01.R': [10, 0, 5] }, feet: { L: 4, R: -4 } }, // the arms a little away from the sides, as the instructor stands
+  standing: { label: 'Standing', j: { 'upperleg01.L': [0, -5, 0], 'upperleg01.R': [0, -5, 0], ...STANDING_ARMS }, feet: { L: 4, R: -4 } },
   seated: { label: 'Seated', seat: true, root: { p: [-0.02, 0.1, 0], r: [[[0, 1, 0], 90], [[0, 0, 1], 30]] }, // knees bent, feet on the floor, hands on the knees: the seat every floor route passes through (it faces the side)
     j: { spine05: [6, 0, 0], spine04: [5, 0, 0], spine03: [4, 0, 0], spine02: [3, 0, 0], neck01: [6, 0, 0], neck02: [4, 0, 0], head: [6, 0, 0] },
     ik: { 'leg.L': { t: [0.6, 0.07, -0.1], pole: [0, 1, -0.2] }, 'leg.R': { t: [0.6, 0.07, 0.1], pole: [0, 1, 0.2] },
@@ -1568,9 +1571,15 @@ const POSES = {
   supine_knees: { seat: true, root: { p: [0, 0.12, 0], r: [[[1, 0, 0], -90], [[0, 1, 0], 90]] },
     j: { 'upperarm01.L': [0, 24, 80], 'upperarm01.R': [0, 24, 80], 'lowerarm01.L': [6, 0, 30], 'lowerarm01.R': [6, 0, 30], 'lowerarm02.L': [0, 0, 30], 'lowerarm02.R': [0, 0, 30], head: [8, 0, 0] },
     ik: { 'leg.L': { t: [0.4, 0.08, -0.11], pole: [0, 1, 0] }, 'leg.R': { t: [0.4, 0.08, 0.11], pole: [0, 1, 0] } }, feet: { L: 90, R: 90 } },
-  warrior: { label: 'Warrior-like', root: { p: [0.038, 0.675, -0.127], r: [[[0, 0, 1], 12.5], [[0, 1, 0], -22.4]] }, j: { spine05: [2, 4, 0], spine04: [2, 4, 0], spine03: [0, 4, 0], spine02: [0, 2, 10], spine01: [0, 2, 10], head: [0, 0, -30], neck03: [0, 0, -10], neck02: [0, 0, -10], neck01: [0, 0, -10] }, // the gaze over the front hand
+  warrior: { label: 'Warrior-like', root: { p: [0.038, 0.675, -0.127], r: [WARRIOR_TIP, WARRIOR_TURN] }, j: WARRIOR_BACK, // the gaze over the front hand
     ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] },
       'arm.L': { dir: [1, 0.02, 0], pole: [0, -0.3, -1] }, 'arm.R': { dir: [-1, 0.02, 0], pole: [0, -0.3, -1] } }, feet: STANCE.feet },
+  // on the way into the warrior (no label: not presets), so it is staged as a practitioner does it: the feet first, then
+  // the front knee with the trunk's lean, the arms last. stance: the warrior's feet, the pelvis turned as the warrior's but not tipped,
+  // high enough that the knees are soft (about 20 degrees: 0.725 m, the warrior's legs), the trunk upright, the arms as standing;
+  // warrior_legs: the warrior with the arms as standing
+  stance: { root: { p: [0.038, 0.725, -0.127], r: [WARRIOR_TURN] }, j: { ...STANDING_ARMS }, ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] } }, feet: STANCE.feet },
+  warrior_legs: { root: { p: [0.038, 0.675, -0.127], r: [WARRIOR_TIP, WARRIOR_TURN] }, j: { ...WARRIOR_BACK, ...STANDING_ARMS }, ik: { 'leg.R': { t: STANCE.R, pole: [-1, 0, 0.25] }, 'leg.L': { t: STANCE.L, pole: [0.2, 0, 1] } }, feet: STANCE.feet },
   // the front leg straight, the pelvis turned a little toward it and tipped over it, the trunk bent sideways until near level, the
   // shoulders stacked, the front hand hanging to the shin, the top arm up, the gaze to the top hand; a stiffer body tips less (its drop)
   triangle: { label: 'Triangle-like', root: { p: [0.14, 0.72, 0], r: [[[0.643, 0, 0.766], 56], [[0, 1, 0], -40]] },
@@ -3311,8 +3320,8 @@ const EDGES = [
   ['supine', 'seated', 'drawing the knees up, then sitting up', [{ to: 'supine_knees', dur: 0.9, slide: true, steps: { 'foot.L': [0.05, 0.6], 'foot.R': [0.4, 0.95] } }, { to: 'seated', dur: 1.3, hold: ['seat'], spine: 'head', steps: { 'hand.L': [0.3, 0.9], 'hand.R': [0.35, 0.95] } }]],
   ['seated', 'lotus', 'turning on the seat and crossing the legs, one foot over at a time', [{ to: 'half_lotus', dur: 2.8, hold: ['seat'], joints: true, steps: { 'hand.L': [0, 0.35], 'hand.R': [0.02, 0.37] } }, { to: 'lotus', dur: 2.2, hold: ['seat'], joints: true, steps: { 'hand.L': [0.72, 1], 'hand.R': [0.7, 0.98] } }]],
   ['lotus', 'seated', 'lifting the feet down one at a time and turning on the seat', [{ to: 'half_lotus', dur: 2.2, hold: ['seat'], joints: true, steps: { 'hand.L': [0, 0.28], 'hand.R': [0.02, 0.3] } }, { to: 'seated', dur: 2.8, hold: ['seat'], joints: true, steps: { 'hand.L': [0.65, 0.98], 'hand.R': [0.67, 1] } }]],
-  ['standing', 'warrior', 'stepping wide and opening the arms', [{ to: 'warrior', dur: 3.0, hold: ['foot.L'], steps: { 'foot.R': [0.22, 0.6] } }]],
-  ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.9, hold: ['foot.L'], steps: { 'foot.R': [0.3, 0.75] } }]],
+  ['standing', 'warrior', 'stepping wide, bending the front knee, then opening the arms', [{ to: 'stance', dur: 1.6, hold: ['foot.L'], steps: { 'foot.R': [0.15, 0.75] } }, { to: 'warrior_legs', dur: 1.2, hold: ['foot.L', 'foot.R'] }, { to: 'warrior', dur: 1.3, hold: ['foot.L', 'foot.R'] }]],
+  ['warrior', 'standing', 'stepping the feet together', [{ to: 'standing', dur: 2.9, hold: ['foot.L'], steps: { 'foot.R': [0.3, 0.75] } }]], // (staged back through warrior_legs and stance, every route out of the triangle waited 1.8 s: open)
   ['warrior', 'triangle', 'straightening the front leg and tipping sideways', [{ to: 'triangle', dur: 3.6, hold: ['foot.L', 'foot.R'] }]],
   ['triangle', 'warrior', 'rising and bending the front knee', [{ to: 'warrior', dur: 2.6, hold: ['foot.L', 'foot.R'] }]],
   ['seated', 'standing', 'drawing the feet in and rising through a squat', [{ to: 'squat', dur: 1.8, facing: true, hold: ['seat'], slide: true, steps: { 'foot.L': [0, 0.4], 'foot.R': [0, 0.45], 'hand.L': [0.15, 0.65], 'hand.R': [0.2, 0.7] } }, { to: 'standing', dur: 1.3, hold: ['foot.L', 'foot.R'] }]],
