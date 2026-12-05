@@ -1173,13 +1173,15 @@ function clothPose() {
     for (let q = 0; q < n; q++) push(po[q]); for (let q = n - 2, t = hn + 1; q >= 0; q--) { const m = po[q]; while (hn >= t && cross(hn - 2, hn - 1, m) <= 0) hn--; HX[hn] = PX[m]; HZ[hn] = PZ[m]; hn++; }
     const cn = [[0, 0, 0], [0, 0, 0]]; for (const k of ks) { const q = split ? (own0[back[k] * 3] < 0 ? 1 : 0) : 0; cn[q][0] += X(k); cn[q][1] += Z(k); cn[q][2]++; } // its centre (each leg's, while the legs are one section)
     for (const c of cn) if (c[2]) { c[0] /= c[2]; c[1] /= c[2]; } const mid = split && cn[0][2] && cn[1][2] ? (cn[0][0] + cn[1][0]) / 2 : null; // and the line between the legs
+    let mf = 1e9, mb = -1e9; if (mid !== null) for (let e = 0; e + 1 < hn; e++) { const ax = HX[e], ex = HX[e + 1] - ax; if ((ax - mid) * (HX[e + 1] - mid) > 0 || Math.abs(ex) < 1e-9) continue; const zm = HZ[e] + (mid - ax) / ex * (HZ[e + 1] - HZ[e]); mf = Math.min(mf, zm); mb = Math.max(mb, zm); } // where it meets the hull, in front and behind
     for (const k of core) { const q = split ? (own0[back[k] * 3] < 0 ? 1 : 0) : 0, cx = cn[q][0], cz = cn[q][1], dx = X(k) - cx, dz = Z(k) - cz, r = Math.hypot(dx, dz); if (r < 1e-6) continue;
-      const ux = dx / r, uz = dz / r; let rh = 1e9; // out from its centre through it, to the hull (and no further than the line between the legs)
+      const ux = dx / r, uz = dz / r; let rh = 1e9; // out from its centre through it, to the hull (or, reaching the line between the legs first, to where that line meets the hull)
       for (let e = 0; e + 1 < hn; e++) { const ax = HX[e], az = HZ[e], ex = HX[e + 1] - ax, ez = HZ[e + 1] - az, den = ux * ez - uz * ex; if (Math.abs(den) < 1e-12) continue;
         const t = ((ax - cx) * ez - (az - cz) * ex) / den, w = ((ax - cx) * uz - (az - cz) * ux) / den; if (t > 0 && w >= -1e-9 && w <= 1 + 1e-9 && t < rh) rh = t; }
-      if (mid !== null && (mid - cx) * ux > 0) rh = Math.min(rh, (mid - cx) / ux);
-      const d = rh - r; if (!(d > 0) || rh > 1) continue; const sv = f * ss(cy - CLOTH_WRAP[1], cy - CLOTH_WRAP[0], own0[back[k] * 3 + 1]);
-      for (let a = 0; a < 3; a++) W.T[k * 3 + a] += sv * d * (ux * ac[a] + uz * bk[a]); W.v[k] = Math.max(W.v[k], sv); } };
+      let tx = cx + ux * rh, tz = cz + uz * rh; const tm = mid !== null && (mid - cx) * ux > 0 ? (mid - cx) / ux : 1e9;
+      if (tm < rh) { if (tm <= r || mb < mf) continue; tx = mid; tz = uz > 0 ? mb : mf; } else if (!(rh > r) || rh > 1) continue;
+      const sv = f * ss(cy - CLOTH_WRAP[1], cy - CLOTH_WRAP[0], own0[back[k] * 3 + 1]), mx = (tx - cx - dx) * sv, mz = (tz - cz - dz) * sv;
+      for (let a = 0; a < 3; a++) W.T[k * 3 + a] += mx * ac[a] + mz * bk[a]; W.v[k] = Math.max(W.v[k], sv); } };
   let lo = 0; const all = [], core = [], side = [[], []], sc = [[], []], leg = [[], []];
   for (let s0 = 0; s0 < nb;) { const b = W.bin[ord[s0]]; let s1 = s0; while (s1 < nb && W.bin[ord[s1]] === b) s1++;
     while (lo < nb && W.bin[ord[lo]] < b - CLOTH_SLAB) lo++; let hi = s1; while (hi < nb && W.bin[ord[hi]] <= b + CLOTH_SLAB) hi++;
@@ -2757,9 +2759,10 @@ function drawGL(M, st) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.uniform1f(U.uInside, 0);
   }
   // 3. Bones under the skin or the clothes: through the skin's own shader into the ink buffers (tested among themselves only),
-  // inked over the body at the style's own see-through, the rule every hidden mark follows
+  // inked over the body at the style's own see-through, the rule every hidden mark follows (under opaque clothes, without Skin: none, and the
+  // ink buffers keep the clothes and the bones by depth, so only a bone that shows can be tapped)
   const through = seeThrough(st) * 0.85 + 0.06;
-  if (surfOn && bonesOn) {
+  if (bonesOn && (skinOn || clothesOn && seeThrough(st) > 0.02)) {
     gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, GL.fbo); gl.viewport(0, 0, W, H);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.useProgram(geo.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GL.dq);
