@@ -3291,11 +3291,11 @@ const LAGS = { down: { pelvis: 0, trunk: 0.05, legs: 0.05, head: 0.12, arms: 0.2
 /** an edge: from, to, what the body does (caption words), phases. A phase moves to a preset: steps (a hand's or foot's window, as
     fractions of the phase, from the moment its weight starts to leave it to the moment it lands: see liftOf), hold (contacts that keep their place on the floor and carry the weight: the arriving
     pose is placed so they land where they are, see CONTACTS), facing (the arriving pose faces the way the body faces now, its
-    pelvis turned to match), spine (the end of the back that moves first, one segment at a time: 'sacrum' or 'head'; folding forward from standing the head leads
-    down, rolling up the sacrum leads and the head comes last, lying down the back lands from the sacrum), slide (the heels
+    pelvis turned to match), spine (the end of the back that moves first, one segment at a time: 'sacrum' or 'head': lying down the back lands from
+    the sacrum, sitting up the head leads), slide (the heels
     slide, barely lifted). */
 const EDGES = [
-  ['standing', 'half_lift', 'hinging forward at the hips', [{ to: 'half_lift', dur: 1.3, spine: 'head' }]],
+  ['standing', 'half_lift', 'hinging forward at the hips', [{ to: 'half_lift', dur: 1.3 }]],
   ['half_lift', 'fold', 'folding over with the hands to the floor', [{ to: 'fold', dur: 1.5, steps: { 'hand.L': [0, 0.85], 'hand.R': [0.05, 0.9] } }]],
   ['fold', 'standing', 'rising with a long back, the head first', [{ to: 'standing', dur: 3.2 }]],
   ['fold', 'hands_knees', 'stepping back onto the knees', [{ to: 'hands_knees', dur: 2.0, steps: { 'foot.L': [0, 0.5], 'foot.R': [0.24, 0.88] } }]],
@@ -3507,7 +3507,7 @@ function beginPhase(R) {
     for (const [S, O] of [['L', 'R'], ['R', 'L']]) pairs.push(['foot.' + S, 'thigh.' + O], ['foot.' + S, 'shin.' + O]);
     for (const P of [A, B]) { pose = P; fk(); for (const [a, b] of pairs) { const x = CAPS[CI[a]], y = CAPS[CI[b]], d = segDist(x.a(), x.b(), y.a(), y.b()), k = a + '/' + b; near[k] = Math.min(near[k] ?? 1e9, d); } }
     pose = save; fk(); }
-  R.cur = { ph, A, B, eA, eB, mode, win, legWin, over, ride: C_ride, near, stand, dA, dB, noStep, body: body.length ? [mid(eA), mid(eB)] : null, slides };
+  R.cur = { ph, A, B, eA, eB, hA: worldTurn(A, BI.head), hB: worldTurn(B, BI.head), mode, win, legWin, over, ride: C_ride, near, stand, dA, dB, noStep, body: body.length ? [mid(eA), mid(eB)] : null, slides };
 }
 /** a foot resting on the other thigh rides it: where the thigh comes up under it, it is pushed off, up and away from the thigh's axis */
 function ride(C) {
@@ -3537,6 +3537,18 @@ function clearHands(C, room = 0.9, extra = 0, more = null) { // room: how close 
 /** joint i a fraction k of the way from the phase's start to its end, by its anatomical angles (a joint without them, by rotation) */
 const RAISED = 0.09, OVER = 0.15; // metres: a raised foot rests this high; a foot carried over a leg clears its knee and foot by this much
 function jointAt(C, i, k) { const a = C.dA[i]; if (!a) return qslerp(C.A.q[i], C.B.q[i], k); const b = C.dB[i]; return compose(i, a.f + (b.f - a.f) * k, a.a + (b.a - a.a) * k, a.t + b.dt * k); }
+/** a group on its own clock (its lag not its parent's) turns in the world on that clock: the end of its chain is aimed at the slerp, by
+    its progress, of its turn in the world in the phase's two poses (as placed), and the chain is solved to it under its limits, each
+    joint taking an even share of what is left, clamped to its range, the rest passed up (two passes). A segment whose turn has not come
+    keeps its place in the world as far as its joints allow (§2.3's rule; the trunk's own turn, the root's, is already slerped in the
+    world). ccdStep aims at a place, not a turn, so it cannot serve. Today the head (neck01 to head); the arms are open. */
+const worldTurn = (P, i) => { const save = pose; pose = P; fk(); const q = WQ[i].slice(); pose = save; fk(); return q; };
+function keepInWorld(chain, qA, qB, k) {
+  const end = chain[chain.length - 1], target = qslerp(qA, qB, k);
+  for (let pass = 0; pass < 2; pass++) chain.forEach((i, m) => { const r = qslerp([0, 0, 0, 1], qmul(target, qconj(WQ[end])), 1 / (chain.length - m));
+    pose.q[i] = qnorm(qmul(qconj(WQ[BONES[i].parent]), qmul(r, WQ[i]))); limitJoint(i, false); fkSub(i); });
+}
+let NECK = null; const NECK_J = () => NECK || (NECK = ['neck01', 'neck02', 'neck03', 'head'].map((n) => BI[n]));
 const SPINE_UP = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01', 'neck01', 'neck02', 'neck03', 'head'];
 /** the route's groups at time t (s): each group's progress through the whole route (the ease shifted by its lag), and from it the
     phase it is in and how far through it (0 to 1) */
@@ -3571,6 +3583,7 @@ function solveAt(R, t) {
   }
   pose.root.q = qslerp(Ct.A.root.q, Ct.B.root.q, k.trunk);
   pose.root.p = lerp3(Cp.A.root.p, Cp.B.root.p, k.pelvis);
+  { const L = R.plan.lag[G.head[2]], Ch = G.head[0]; if (L.head !== L.trunk) { fk(); keepInWorld(NECK_J(), Ch.hA, Ch.hB, k.head); } } // (the head on its own clock: in the world)
   if (Cp.body) { fk(); const n = Cp.ph.hold.filter((x) => !CONTACTS[x].end), now = mul(n.reduce((s, x) => add(s, CONTACTS[x].at()), [0, 0, 0]), 1 / n.length); pose.root.p = add(pose.root.p, sub(lerp3(Cp.body[0], Cp.body[1], k.pelvis), now)); }
   const shift = []; for (const st of Cl.stand) { const s = k.legs, [w0, w1] = Cl.win[st.step], lead = liftOf(Cl, st.step) - w0, back = Math.min(1 - w1, 0.8 / Cl.D);
     const d = st.down ?? w1, env = s < w0 ? 0 : s < w0 + lead ? mj((s - w0) / Math.max(lead, 1e-3)) : s < Math.max(w1, d) ? 1 : s < d + back ? 1 - mj((s - d) / Math.max(back, 1e-3)) : 0; // (the weight leaves the standing foot only once the other is down, at the latest as its step ends)
@@ -3696,8 +3709,16 @@ function solveRoute(R, now) {
     R.bound = 0;
     for (let j = 0; j <= n; j++) { const t = Math.min(T, j / KEY_HZ); if (R.slack) R.slackW = 1 - clamp(t / T); softReach = SOFT_REACH * 4 * (t / T) * (1 - t / T); const G = solveAt(R, t);
       // continuity: no limb or back joint turns further from the keyframe before than JOINT_SPEED allows (a solve that would, where a
-      // limb's answer jumps to another, is held to it), and the floor is kept after
-      if (R.prevLimb && KEY_BOUND) { const lim = JOINT_SPEED / KEY_HZ; let hit = false; for (const i of SPEED_J()) { const a = qangle(qmul(qconj(R.prevLimb.q[i]), pose.q[i])); if (a > lim) { pose.q[i] = qslerp(R.prevLimb.q[i], pose.q[i], lim / a); hit = true; } } if (hit) { R.bound++; fk(); floorRoot(); } }
+      // limb's answer jumps to another, is held to it), and the floor is kept after. The clamp never bends a limb into the floor: a
+      // limb it would carry under is held back as one instead, its three joints by the one fraction (the least any of them needs), so
+      // it lags along its own way, a pose between two it was solved in (a knee held while its hip went on drove the foot under, and
+      // the floor then lifted the body)
+      if (R.prevLimb && KEY_BOUND) { const lim = JOINT_SPEED / KEY_HZ, Q = pose.q.map((q) => q.slice()); let hit = false;
+        const fr = (i) => { const a = qangle(qmul(qconj(R.prevLimb.q[i]), Q[i])); return a > lim ? lim / a : 1; }, hold = (is, f) => { if (f < 1) { for (const i of is) pose.q[i] = qslerp(R.prevLimb.q[i], Q[i], f); hit = true; } };
+        for (const i of SPEED_J()) hold([i], fr(i));
+        if (hit) { R.bound++; fk(); const lo = floorLow();
+          LIMBS.forEach((c, j) => { if (Math.min(lo[1 + j], lo[5 + j]) > -0.0005) return; const ch = CHAINS[c], is = [ch.up, ch.lo, ch.end]; for (const i of is) pose.q[i] = Q[i].slice(); hold(is, Math.min(...is.map(fr))); });
+          fk(); floorRoot(); } }
       R.prevLimb = { q: pose.q.map((q) => q.slice()), pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : R.pole[c]]; })) };
       K.push(keyOf(pose, K[K.length - 1])); KI.push([G.pelvis[2], G.arms[2], G.legs[2]]); KP.push(R.pole); }
     softReach = 0;
