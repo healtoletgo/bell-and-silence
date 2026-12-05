@@ -16,6 +16,8 @@ export interface Release {
   bead: number;
   /** the most parts this thing gives */
   most: number;
+  /** places to settle on (another thing's form), or none to stay on the air: each bead rides the air to one of them */
+  onto?: readonly (readonly [number, number])[] | undefined;
 }
 
 export function release(ds: readonly Drop[], r: Release): Drop[] {
@@ -63,6 +65,17 @@ export function release(ds: readonly Drop[], r: Release): Drop[] {
       // loosen within the drop first, then drift on the air
       const loose = smooth(0, 0.25, u);
       const away = smooth(0.12, 1, u);
+      const place = r.onto?.length ? r.onto[Math.floor(h(6) * r.onto.length)] : undefined;
+      if (place) {
+        // settle: from where it left to its place on the other thing, carried up on the air on the way
+        const lift = Math.sin(Math.PI * away) * 0.6;
+        out.push({
+          ...p,
+          x: from[0] + (place[0] - from[0]) * away + dx * lift * spread,
+          y: from[1] + (place[1] - from[1]) * away - dy * lift * spread,
+        });
+        return;
+      }
       out.push({
         ...p,
         x: d.x + (from[0] - d.x) * loose + dx * away * spread + Math.sin(h(5) * 9 + away * 4) * rad * 0.08 * away,

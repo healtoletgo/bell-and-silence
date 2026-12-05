@@ -1,6 +1,6 @@
 // The page's controls for the scene: each sets one setting and asks for a frame.
 import { coloursOf, palettes } from '../ink/index.ts';
-import { page } from './scene.ts';
+import { KINDS, page } from './scene.ts';
 import { SUN_AT } from './sky.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -98,9 +98,20 @@ const range = (id: 'wind' | 'drops'): void => {
 };
 range('wind');
 range('drops');
+// what divides, and onto what: two selects from one list of kinds
+const fill = (el: HTMLSelectElement, first: readonly [string, string], value: string): void => {
+  for (const [v, label] of [first, ...KINDS]) el.add(new Option(label, v, false, v === value));
+};
 const scope = $<HTMLSelectElement>('scope');
+fill(scope, ['all', 'Everything'], settings.scope);
 scope.addEventListener('change', () => {
   settings.scope = scope.value as typeof settings.scope;
+  draw();
+});
+const onto = $<HTMLSelectElement>('onto');
+fill(onto, ['air', 'The air'], settings.onto);
+onto.addEventListener('change', () => {
+  settings.onto = onto.value as typeof settings.onto;
   draw();
 });
 $('send').addEventListener('click', () => page.send());
@@ -142,7 +153,7 @@ canvas.addEventListener('pointercancel', stop);
 const q = new URLSearchParams(location.search);
 // ?day, ?dusk, ?night: the sun at that time's height (?sun=u,v puts it anywhere)
 for (const k of TIMES) if (q.has(k)) settings.sun = [settings.sun[0], SUN_AT[k]];
-const pick = <K extends 'palette' | 'scope' | 'skin' | 'clothes' | 'bones'>(k: K): void => {
+const pick = <K extends 'palette' | 'scope' | 'onto' | 'skin' | 'clothes' | 'bones'>(k: K): void => {
   const v = q.get(k);
   if (v) {
     (settings as Record<K, string>)[k] = v;
@@ -150,7 +161,7 @@ const pick = <K extends 'palette' | 'scope' | 'skin' | 'clothes' | 'bones'>(k: K
     if (el) el.value = v;
   }
 };
-for (const k of ['palette', 'scope', 'skin', 'clothes', 'bones'] as const) pick(k);
+for (const k of ['palette', 'scope', 'onto', 'skin', 'clothes', 'bones'] as const) pick(k);
 if (q.has('drops')) settings.drops = Number(q.get('drops'));
 if (q.has('wind')) settings.wind = Number(q.get('wind'));
 if (q.has('behind')) {

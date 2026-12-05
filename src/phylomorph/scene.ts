@@ -55,6 +55,14 @@ const NUMBER = 4127;
 
 // ------------------------------------------------------------------ settings, from the page's controls
 export type Style = 'ink' | 'translucent' | 'glow' | 'outline' | 'hidden';
+/** the kinds of thing in the scene, in plain words: one list for what divides and what drops settle onto */
+export const KINDS = [
+  ['person', 'The person'],
+  ['plants', 'Plants'],
+  ['land', 'The land'],
+  ['sun', 'The sun'],
+] as const;
+export type Kind = (typeof KINDS)[number][0];
 export interface Settings {
   playing: boolean;
   night: boolean;
@@ -67,7 +75,9 @@ export interface Settings {
   sunBehindYou: boolean;
   /** how far the chosen scope has divided into drops, 0..1 */
   drops: number;
-  scope: 'all' | 'person' | 'plants' | 'land' | 'sun';
+  scope: 'all' | Kind;
+  /** where the divided drops go: on the air, or settled onto another kind of thing's form */
+  onto: 'air' | Kind;
   skin: Style;
   clothes: Style;
   bones: Style;
@@ -86,6 +96,7 @@ const settings: Settings = {
   sunBehindYou: false,
   drops: 0,
   scope: 'all',
+  onto: 'air',
   skin: 'ink',
   clothes: 'hidden',
   bones: 'hidden',
@@ -130,8 +141,7 @@ const air = (f: Frame): Air => ({
 const reader = (f: Frame, x: number) => (lag: number) => airAt(air(f), x, f.w, lag);
 
 /** How far each scope has divided into drops. */
-const amount = (scope: typeof settings.scope): number =>
-  settings.scope === 'all' || settings.scope === scope ? settings.drops : 0;
+const amount = (scope: Kind): number => (settings.scope === 'all' || settings.scope === scope ? settings.drops : 0);
 const drift =
   (f: Frame) =>
   (x: number, y: number): [number, number] => {
@@ -144,8 +154,49 @@ const streamOf = (name: string): number => {
   for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193) >>> 0;
   return h;
 };
-const loosen = (ds: Drop[], f: Frame, scope: typeof settings.scope, name: string, bead: number, most = 260): Drop[] =>
-  release(ds, { k: amount(scope), number: streamOf(name), drift: drift(f), bead, most });
+/** The forms each kind of thing drew, before dividing: this frame's as they are drawn, and the last whole frame's, which
+    are the places divided drops settle onto (so no thing depends on the order things are drawn in) */
+let forms: { f: Frame | null; now: Record<Kind, Drop[][]>; last: Record<Kind, Drop[][]> } = {
+  f: null,
+  now: { person: [], plants: [], land: [], sun: [] },
+  last: { person: [], plants: [], land: [], sun: [] },
+};
+const placesCache: { f: Frame | null; onto: string; places: [number, number][] } = { f: null, onto: '', places: [] };
+const placesOf = (f: Frame): [number, number][] | undefined => {
+  const onto = settings.onto;
+  if (onto === 'air') return undefined;
+  if (placesCache.f === f && placesCache.onto === onto) return placesCache.places;
+  // places by size: a big blade takes more of the beads than a small one, and a form's fine edges (a ridge, a blade's
+  // tip) still take their share
+  const all = forms.last[onto].flat();
+  const total = all.reduce((t, d) => t + Math.sqrt(Math.max(0, d.mass)), 0);
+  const N = 2000;
+  const places: [number, number][] = [];
+  let acc = 0;
+  let next = total / N / 2;
+  for (const d of all) {
+    acc += Math.sqrt(Math.max(0, d.mass));
+    while (acc >= next && places.length < N) {
+      places.push([d.x, d.y]);
+      next += total / N;
+    }
+  }
+  if (!places.length) requestAnimationFrame(() => s.draw()); // nothing drawn yet to settle on: look again next frame
+  Object.assign(placesCache, { f, onto, places });
+  return places;
+};
+const loosen = (ds: Drop[], f: Frame, scope: Kind, name: string, bead: number, most = 260): Drop[] => {
+  if (forms.f !== f)
+    forms = { f, now: { person: [], plants: [], land: [], sun: [] }, last: forms.f ? forms.now : forms.last };
+  forms.now[scope].push(ds);
+  const k = amount(scope);
+  if (k <= 0) return ds;
+  const onto = scope === settings.onto ? undefined : placesOf(f);
+  // settling, a thing gives more, smaller beads, so it lies along the other's form rather than in lumps on it
+  return onto
+    ? release(ds, { k, number: streamOf(name), drift: drift(f), bead: bead * 0.5, most: most * 5, onto })
+    : release(ds, { k, number: streamOf(name), drift: drift(f), bead, most });
+};
 
 // ------------------------------------------------------------------ the land, far to near; far ink fades into the haze
 const BANDS = [
