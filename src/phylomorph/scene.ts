@@ -19,10 +19,22 @@ import {
   smooth,
   stroke,
   styles,
+  swell,
   type Thing,
   warm,
 } from '../ink/index.ts';
-import { jointAt, type Layer, PARTS, type Part, person } from './figure.ts';
+import {
+  type Body,
+  boneAt,
+  inkOf,
+  type Layer,
+  type Placed,
+  place,
+  poseOf,
+  REGIONS,
+  readBody,
+  type View,
+} from './body.ts';
 import { type Air, airAt, flower, grass, land, plume, ridge } from './nature.ts';
 import { release } from './release.ts';
 
@@ -54,6 +66,8 @@ export interface Settings {
   bones: Style;
   enso: boolean;
   strand: boolean;
+  /** the person's pose: one of the body's labelled poses */
+  pose: string;
 }
 const settings: Settings = {
   playing: !matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -70,6 +84,7 @@ const settings: Settings = {
   bones: 'hidden',
   enso: true,
   strand: true,
+  pose: 'lotus',
 };
 
 // ------------------------------------------------------------------ the clock: it stops while paused
@@ -190,38 +205,143 @@ const layerStyle = (layer: Layer): Material => {
   };
   return { ...colour[layer], ...by[style] };
 };
+// ---- the body: loaded beside the page (body.bin); until it is here the person is not drawn
+let body: Body | null = null;
+fetch('body.bin')
+  .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`body.bin: ${r.status}`))))
+  .then((buf) => {
+    body = readBody(buf);
+    motion.k = poseIndex(settings.pose);
+    onBody();
+    s.draw();
+  })
+  .catch((e: unknown) => {
+    onMissing(String(e));
+  });
+let onBody = (): void => {};
+let onMissing = (_why: string): void => {};
+
+// ---- moving between poses: the explorer's own route, played at its pace; the body stays where the route left it
+interface Motion {
+  /** a run: 'poses' (then k is the pose's index) or 'route:a>b' */
+  run: string;
+  k: number;
+  /** when a route began (the scene's clock), or null for a pose held */
+  t0: number | null;
+  /** where the run is placed: a turn about the vertical and a shift on the floor (metres) */
+  yaw: number;
+  shift: [number, number];
+}
+let motion: Motion = { run: 'poses', k: 0, t0: null, yaw: 0, shift: [0, 0] };
+let nextPose: string | null = null;
+const poseIndex = (key: string): number => Math.max(0, body?.h.poses.indexOf(key) ?? 0);
+const runLength = (run: string): number => body?.runs.get(run)?.n ?? 1;
+/** the motion's frame now: a pose held, or a route's frame at its pace */
+const frameNow = (t: number): number => {
+  if (motion.t0 === null || !body) return motion.k;
+  return Math.min(runLength(motion.run) - 1, ((t - motion.t0) / 1000) * body.h.fps);
+};
+const placedAt = (t: number): Placed | null => {
+  if (!body) return null;
+  return place(body, poseOf(body, motion.run, frameNow(t)), motion.yaw, motion.shift);
+};
+/** begin the route from the pose the body is at to another, placed so it starts where the body is now */
+const goTo = (key: string, t: number): void => {
+  if (!body || key === settings.pose) return;
+  if (motion.t0 !== null && frameNow(t) < runLength(motion.run) - 1) {
+    nextPose = key; // the route on the way finishes first
+    return;
+  }
+  const now = placedAt(t);
+  const from = place(body, poseOf(body, 'poses', poseIndex(settings.pose)));
+  const run = `route:${settings.pose}>${key}`;
+  if (!now || !body.runs.has(run)) return;
+  // the turn and shift that put the route's first frame (the pose 'from', at the origin) on the body as it is
+  const ax = (q: readonly number[]): number =>
+    Math.atan2(
+      -(2 * ((q[0] ?? 0) * (q[2] ?? 0) - (q[3] ?? 1) * (q[1] ?? 0))),
+      1 - 2 * ((q[1] ?? 0) ** 2 + (q[2] ?? 0) ** 2),
+    );
+  const yaw = ax(now.wq[0] ?? [0, 0, 0, 1]) - ax(from.wq[0] ?? [0, 0, 0, 1]);
+  const r = place(body, poseOf(body, 'poses', poseIndex(settings.pose)), yaw).wp[0] ?? [0, 0, 0];
+  const w = now.wp[0] ?? [0, 0, 0];
+  motion = { run, k: 0, t0: t, yaw, shift: [w[0] - r[0], w[2] - r[2]] };
+  settings.pose = key;
+};
+/** each frame: a finished route hands on to the pose waiting, if one is */
+const tick = (t: number): void => {
+  if (nextPose && motion.t0 !== null && frameNow(t) >= runLength(motion.run) - 1) {
+    const k = nextPose;
+    nextPose = null;
+    goTo(k, t);
+  }
+};
+
+/** the body this frame, seen from the front: its placing, the view, and each layer's drops per region (worked out once a frame) */
+const VIEW_TURN = 0.32;
+let cache: { key: string; pl: Placed; view: View; ink: Partial<Record<Layer, ReturnType<typeof inkOf>>> } | null = null;
+const scratch = new Float32Array(20000 * 3);
+const bodyNow = (f: Frame) => {
+  if (!body) return null;
+  const key = `${f.t}|${f.w}|${f.h}`;
+  if (cache?.key !== key) {
+    tick(f.t);
+    const pl = placedAt(f.t);
+    if (!pl) return null;
+    const { U, at } = lay(f);
+    cache = { key, pl, view: { at, unit: U, turn: VIEW_TURN }, ink: {} };
+  }
+  return cache;
+};
+const THICK: Record<Layer, number> = { skin: 0.5, clothes: 0.8, bones: 1 };
 // the skin's first drop is weightless, at the page's origin: the place its grown strand is measured from
 const ANCHOR = drop(0, 0, 0, { weight: 0 });
 const heartSpec: { at: { box: readonly [number, number] } } = { at: { box: [0.5, 0.6] } };
-const personAt = (f: Frame, layer: Layer, part: Part, key: number): Drop[] => {
-  const { U, at } = lay(f);
-  const anchored = layer === 'skin' && part === 'arm.R';
-  if (anchored) {
-    const chest = jointAt('chest', { at, unit: U });
-    heartSpec.at = { box: [chest[0] / f.w, chest[1] / f.h] };
-  }
-  if (settings[layer] === 'hidden') return anchored ? [ANCHOR] : [];
-  const ds = person(layer, part, { at, unit: U, expansion: expansion(f), still: f.still });
-  const loose = loosen(ds, f, 'person', key, U * 0.012, 120);
-  return anchored ? [ANCHOR, ...loose] : loose;
-};
-// each part of the person is three inks: bones just behind the skin (they show only through it), clothes just in front
+const PERSON_DEPTH = 0;
+// each region of the person is three inks: bones just behind the skin (they show only through it), clothes just in front
 const LAYERS: readonly { layer: Layer; depth: number }[] = [
   { layer: 'bones', depth: -0.0004 },
   { layer: 'skin', depth: 0 },
   { layer: 'clothes', depth: 0.0004 },
 ];
-const parts: { layer: Layer; thing: Thing }[] = [];
-for (const [i, p] of PARTS.entries()) {
+const parts: { layer: Layer; region: number; thing: Thing }[] = [];
+const personAt = (f: Frame, layer: Layer, region: number, key: number, spec: { depth?: number }): Drop[] => {
+  const anchored = layer === 'skin' && REGIONS[region] === 'arm.L';
+  const b = bodyNow(f);
+  if (!b || !body) return anchored ? [ANCHOR] : [];
+  const { U } = lay(f);
+  const chest = boneAt(body, b.pl, b.view, 'spine02');
+  if (anchored) heartSpec.at = { box: [chest[0] / f.w, chest[1] / f.h] };
+  if (settings[layer] === 'hidden') return anchored ? [ANCHOR] : [];
+  let ink = b.ink[layer];
+  if (!ink) {
+    ink = inkOf(body, layer, b.pl, b.view, scratch, THICK[layer]);
+    b.ink[layer] = ink;
+  }
+  // nearer regions in front: each region's depth follows how near it is this frame
+  spec.depth =
+    PERSON_DEPTH + (LAYERS.find((l) => l.layer === layer)?.depth ?? 0) + ((ink.near[region] ?? 0) / U) * 0.01;
+  let ds = ink.drops[region] ?? [];
+  if (REGIONS[region] === 'trunk') ds = swell(ds, expansion(f), 0.025, chest, { still: f.still });
+  const loose = loosen(ds, f, 'person', key, U * 0.012, 120);
+  return anchored ? [ANCHOR, ...loose] : loose;
+};
+for (const [i] of REGIONS.entries()) {
   for (const [j, l] of LAYERS.entries()) {
     const key = 40 + i * 3 + j;
-    parts.push({
-      layer: l.layer,
-      thing: s.add({ depth: p.depth + l.depth, drops: (f) => personAt(f, l.layer, p.part, key) }),
-    });
+    const spec: { depth?: number; drops?: (f: Frame) => Drop[] } = { depth: PERSON_DEPTH + l.depth };
+    spec.drops = (f) => personAt(f, l.layer, i, key, spec);
+    parts.push({ layer: l.layer, region: i, thing: s.add(spec) });
   }
 }
-const handSkin = parts[PARTS.findIndex((p) => p.part === 'arm.R') * 3 + 1]?.thing as Thing;
+const handSkin = parts.find((p) => p.layer === 'skin' && REGIONS[p.region] === 'arm.L')?.thing as Thing;
+/** a hand's middle fingertip, in the scene (the hand's place before the body is here) */
+const handAt = (f: Frame, side: 'L' | 'R'): Point => {
+  const b = bodyNow(f);
+  const { U, at } = lay(f);
+  if (!b || !body) return [at[0] + (side === 'R' ? 1 : -1) * U * 0.3, at[1] - U * 0.08];
+  return boneAt(body, b.pl, b.view, `tip:finger3-3.${side}`);
+};
 const restyle = (): void => {
   for (const { layer, thing } of parts) (thing.spec as { material?: Material }).material = layerStyle(layer);
 };
@@ -326,10 +446,7 @@ const ensoThing = s.add({
     const c = B.count(tau);
     const out = B.exhale(tau);
     const still = { still: f.still };
-    const hands = [
-      jointAt('fingertip.R', { at: lay(f).at, unit: g.U }),
-      jointAt('fingertip.L', { at: lay(f).at, unit: g.U }),
-    ];
+    const hands = [handAt(f, 'L'), handAt(f, 'R')];
     const laid: Drop[] = [];
     for (let i = 0; i < Math.min(ARCS, c) * PER; i++) {
       const p = g.places[i] as Point;
@@ -377,9 +494,9 @@ const strandThing = s.add({
   grown: true,
   drops: (f) => {
     if (!settings.strand || settings.skin === 'hidden') return [];
-    const { U, at } = lay(f);
+    const { U } = lay(f);
     sendSpec.at = { along: Math.min(1, Math.max(0, (f.t - sentAt) / SEND)), across: 0 };
-    const hand = jointAt('fingertip.R', { at, unit: U });
+    const hand = handAt(f, 'L');
     const head = flowerNow(f).head;
     const sag = U * (0.05 + 0.02 * Math.sin(f.t / 1900));
     const path: Point[] = [];
@@ -440,4 +557,42 @@ export const page = {
     return palettes[name];
   },
   sunAt,
+  /** move to a labelled pose by the explorer's route */
+  setPose(key: string): void {
+    goTo(key, clock());
+    s.draw();
+  },
+  /** hold a pose, or a frame of a route ('a>b' at frame k), at once (a still picture) */
+  showPose(key: string, k = 0): void {
+    const go = (): void => {
+      if (key.includes('>')) {
+        motion = { run: `route:${key}`, k, t0: null, yaw: 0, shift: [0, 0] };
+        settings.pose = key.split('>')[1] ?? settings.pose;
+      } else {
+        motion = { run: 'poses', k: poseIndex(key), t0: null, yaw: 0, shift: [0, 0] };
+        settings.pose = key;
+      }
+      s.draw();
+    };
+    if (body) go();
+    else onBody = go;
+  },
+  /** what to do if the body cannot be loaded */
+  whenMissing(f: (why: string) => void): void {
+    onMissing = f;
+  },
+  /** the body's poses, by key and label, once it is here */
+  whenBody(f: (poses: [string, string][]) => void): void {
+    const tell = (): void => {
+      if (body) f(body.h.poses.map((k) => [k, body?.h.labels[k] ?? k]));
+    };
+    if (body) tell();
+    else {
+      const was = onBody;
+      onBody = () => {
+        was();
+        tell();
+      };
+    }
+  },
 };

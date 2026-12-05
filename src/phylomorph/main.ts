@@ -95,6 +95,18 @@ scope.addEventListener('change', () => {
   draw();
 });
 $('send').addEventListener('click', () => page.send());
+const pose = $<HTMLSelectElement>('pose');
+page.whenBody((poses) => {
+  pose.length = 0;
+  for (const [k, label] of poses) pose.add(new Option(label, k, false, k === settings.pose));
+  pose.disabled = false;
+});
+page.whenMissing((why) => {
+  pose.length = 0;
+  pose.add(new Option('The body could not be loaded'));
+  pose.title = why;
+});
+pose.addEventListener('change', () => page.setPose(pose.value));
 
 // drag the sun: a press near it moves it; elsewhere the page scrolls as usual
 const canvas = s.canvas;
@@ -150,6 +162,12 @@ if (q.has('behind')) {
 const sunQ = q.get('sun')?.split(',').map(Number);
 if (sunQ && sunQ.length === 2) settings.sun = [sunQ[0] ?? 0.3, sunQ[1] ?? 0.47];
 if (q.has('t')) page.hold(Number(q.get('t')));
+// ?pose=standing holds a pose; ?route=lotus>standing&k=20 holds a frame of the way between two
+if (q.has('pose')) page.showPose(q.get('pose') ?? 'lotus');
+// ?to=standing: once the body is here, move to that pose (as choosing it does)
+const to = q.get('to');
+if (to) page.whenBody(() => page.setPose(to));
+if (q.has('route')) page.showPose(q.get('route') ?? '', Number(q.get('k') ?? 0));
 if (q.has('send')) page.sendAt(Number(q.get('send')));
 page.restyle();
 showPlay();
