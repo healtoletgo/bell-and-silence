@@ -1058,7 +1058,7 @@ function clothSolve() { // the cloth's rest shape on the morphed body: each poin
   }
   const R = CLOTH_R, cell = new Map(), key = (x, y, z) => Math.floor(x / R + 500) * 1e6 + Math.floor(y / R + 500) * 1e3 + Math.floor(z / R + 500);
   for (let i = 0; i < N; i++) { tmp[i] = 0; if (under[i] >= 0) continue; const k = key(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]); (cell.get(k) || cell.set(k, []).get(k)).push(i); }
-  for (let j = 0; j < N; j++) { const nj = under[j] >= 0 ? 0 : base[j] - hc[j]; if (nj < 2e-4) { if (nj > tmp[j]) tmp[j] = nj; continue; } // each spot under its height lifts a dome around it
+  for (let j = 0; j < N; j++) { const nj = under[j] >= 0 ? 0 : base[j] - hc[j]; if (nj < 5e-4) { if (nj > tmp[j]) tmp[j] = nj; continue; } // each spot under its height lifts a dome around it
     const x = c[j * 3], y = c[j * 3 + 1], z = c[j * 3 + 2];
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { const I = cell.get(key(x + a * R, y + b * R, z + d * R)); if (I) for (const i of I) {
       const q = ((x - c[i * 3]) ** 2 + (y - c[i * 3 + 1]) ** 2 + (z - c[i * 3 + 2]) ** 2) / (R * R); if (q < 1) { const k = (1 - q) * (1 - q) * nj; if (k > tmp[i]) tmp[i] = k; } } } }
@@ -1066,11 +1066,11 @@ function clothSolve() { // the cloth's rest shape on the morphed body: each poin
   for (let i = 0; i < N; i++) out(i);
   CLOTH.lift.fill(0);
   for (let i = 0; i < N; i++) {
-    const o = i * 3, v = V[i] * 3, h = (p) => (c[p] - POS[v]) * NRM[v] + (c[p + 1] - POS[v + 1]) * NRM[v + 1] + (c[p + 2] - POS[v + 2]) * NRM[v + 2];
+    const o = i * 3, v = V[i] * 3;
     if (under[i] >= 0) { const u = under[i] * 3; for (let a = 0; a < 3; a++) c[o + a] = c[u + a] + NRM[v + a] * CLOTH.over; } // over another garment: its point, a little farther out
-    else { const dd = base[i] - h(o); if (dd > 0) for (let a = 0; a < 3; a++) c[o + a] += NRM[v + a] * dd; } // never under its skin's height
+    else { const dd = base[i] - hgt(i); if (dd > 0) for (let a = 0; a < 3; a++) c[o + a] += NRM[v + a] * dd; } // never under its skin's height
     for (let a = 0; a < 3; a++) D[o + a] = c[o + a] - POS[v + a];
-    const hh = h(o); if (hh > CLOTH.lift[V[i]]) CLOTH.lift[V[i]] = hh;
+    const hh = hgt(i); if (hh > CLOTH.lift[V[i]]) CLOTH.lift[V[i]] = hh;
     const u = under[i] >= 0 ? under[i] : i, sp = CLOTH.bTS[u * 2 + 1] > 0; for (let a = 0; a < 3; a++) CLOTH.bU[i * 3 + a] = sp ? c[u * 3 + a] - POS[V[u] * 3 + a] - NRM[V[u] * 3 + a] * base[u] : 0; // a bridge's lift at rest: from its own place (its skin point, out by its height) to where it is
   }
   CLOTH.cost = performance.now() - t0;
@@ -1094,17 +1094,20 @@ function clothNormals() { const { N, pos, nrm, tri } = CLOTH;
   for (let i = 0; i < N * 3; i += 3) { const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]) || 1; nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l; }
 }
 const clothesShown = () => state.layers.clothes && CLOTH.ok;
-const CLOTH_FAN = { up: 0.05, z: 0.03, below: 0.025, inner: 0.08, front: 0.09, half: 0.07, r: 0.1, crease: 0.04, reach: 0.06 }; // the back and crotch spanned in the pose: the line the slices fan around (up from the crotch's lowest point, its depth); how far below the crotch behind, and between the thighs; the crotch's front and half width; the fan's radius for its slices' thickness; the widest crease a point and its mirror image span
+const CLOTH_FAN = { up: 0.05, z: 0.03, below: 0.025, inner: 0.08, front: 0.09, half: 0.07, r: 0.1, crease: 0.04, reach: 0.06, low: 0.04, gap: 0.025, soft: 0.03 }; // the back and crotch spanned in the pose: the line the slices fan around (up from the crotch's lowest point, its depth); how far below the crotch behind, and between the thighs; the crotch's front and half width; the fan's radius for its slices' thickness; the widest crease a point and its mirror image span; how far a span reaches (behind and below the fan's line, less: the buttocks keep their fold); the widest gap walls facing each other close; the round a span's shading is averaged over
 const CLOTH_EVERY = 6, CLOTH_SETTLE = 150; // while a pose moves, the push-out every 6th change; the whole pass 150 ms after it stops
 const CLOTH_CLEAR = 0.0012; // the least a cloth point lies off the posed skin (other than its own), after the pose
+const CLOTH_LONG = 0.02; // a span longer than this checks its middle as well as its end: it cannot pass through skin and out the far side
 const CLOTH_BIN = 0.0035, CLOTH_SLAB = 4; // the back's slices: 3.5 mm bins, each slice four bins to either side (14 mm: the mesh's rows there are about 1 cm apart)
 /** the leggings' back and crotch in the pose (the gusset): cut into slices (level above the crotch, below it turning about a line across the body
  *  through the crotch, so a slice runs across the cleft, then under the crotch; each as the pose has bent it), each point in a slice that lies
  *  inside the slice's outer outline (its convex hull, the edges that face out) is moved out onto it, as far as it is deep: the fabric stretched
  *  over both buttocks, across the cleft and under the crotch. Below the crotch a point also lies on the line between any point and its mirror
- *  image across a crease the pose has closed (the thighs meeting behind the crotch in Down Dog). A span gives way where it would pass into
+ *  image across a crease the pose has closed (the thighs meeting behind the crotch in Down Dog), and walls that face each other across a gap
+ *  narrower than CLOTH_FAN.gap meet (the thighs just below the crotch in Down Dog: one surface, not a slot). A span gives way where it would pass into
  *  other skin. Then every cloth point is kept CLOTH_CLEAR off the posed skin (the push-out). Written back to rest coordinates through each
- *  point's own skinning, so the graphics card poses it as it poses the rest. Once per change of pose or body. */
+ *  point's own skinning, so the graphics card poses it as it poses the rest. A spanned point is shaded as the average of the normals around
+ *  it (CLOTH_FAN.soft): spans from different slices and walls that meet would otherwise each keep their own, a crease line in ink. Once per change of pose or body. */
 /** the cloth as the graphics card poses it (the same blend, the same spans), on the processor: into C; each point's own turn (a unit quaternion) into Q.
  *  The push-out reads it, and so do the checks, so the two agree. */
 function clothPosed(C, Q) {
@@ -1148,9 +1151,9 @@ function clothPose() {
     W.bin[k] = Math.floor((y >= fan.yh ? y : fan.yh - CLOTH_FAN.r * th) / CLOTH_BIN); W.ord[k] = k; }
   const { bmir, nrm0 } = CLOTH, M = W.M && W.M.length === nb * 3 ? W.M : (W.M = new Float32Array(nb * 3)); for (let k = 0; k < nb; k++) { const i = back[k]; turn(W.dq, k * 8, nrm0[i * 3], nrm0[i * 3 + 1], nrm0[i * 3 + 2], false, M, k * 3); } // each one's own normal, posed
   const off = (k, d) => { const c = (d[0] * M[k * 3] + d[1] * M[k * 3 + 1] + d[2] * M[k * 3 + 2] + 0.5) / 0.4, g = Math.min(Math.max(c, 0), 1); return g * g * (3 - 2 * g); }; // a span lifts the cloth off its own skin or slides it across a hollow, never presses it in (a fold the pose closes: the crotch in lotus); as clothSolve's rule at rest
-  // the posed skin the cloth is kept off: the trunk and limbs (not the head or the fingers), in a grid; its nearest point to a place, and the signed distance
+  // the posed skin the cloth is kept off: the trunk and limbs (not the head, the fingers or the toes), in a grid; its nearest point to a place, and the signed distance
   const B = BODY, X = CLOTH.px || (CLOTH.px = (() => { const hp = new Set(['head', 'neck'].map((n) => B.H.parts.indexOf(n) + 1)), ob = [];
-    for (let v = 0; v < B.NBODY; v++) { const pn = B.H.parts[B.part[v] - 1] || ''; if (!hp.has(B.part[v]) && !pn.startsWith('finger')) ob.push(v); }
+    for (let v = 0; v < B.NBODY; v++) { const pn = B.H.parts[B.part[v] - 1] || ''; if (!hp.has(B.part[v]) && !pn.startsWith('finger') && !BONES[B.skin_i[v * 4]].name.startsWith('toe')) ob.push(v); }
     const HS = 1 << 15, at = new Int32Array(B.NBODY).fill(-1); ob.forEach((v, k) => { at[v] = k; }); return { U: new Float32Array(N * 3), at, ob: Uint32Array.from(ob), S: new Float32Array(ob.length * 3), C: new Float32Array(N * 3), Q: new Float32Array(N * 4), HS, head: new Int32Array(HS), next: new Int32Array(ob.length), n: [0, 0, 0] }; })());
   const { at, ob, S, C, Q, HS, head, next, n } = X, SP = POSC || POS, SNn = POSC ? NRMC : NRM, no = ob.length, R = 0.012, ix = (x) => Math.floor(x / R), hs = (a, b, c) => ((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) & (HS - 1);
   if (full) head.fill(-1); if (full) for (let k = 0; k < no; k++) { skinVert(ob[k], S, k * 3, null, SP, SNn); const h = hs(ix(S[k * 3]), ix(S[k * 3 + 1]), ix(S[k * 3 + 2])); next[k] = head[h]; head[h] = k; }
@@ -1160,12 +1163,14 @@ function clothPose() {
     if (own >= 0) { const v = ob[k]; if ((POS[v * 3] - POS[own * 3]) ** 2 + (POS[v * 3 + 1] - POS[own * 3 + 1]) ** 2 + (POS[v * 3 + 2] - POS[own * 3 + 2]) ** 2 < 0.0001) continue; } bd = d; bk = k; } return bk; };
   const sd = (x, y, z, k) => { skinVert(ob[k], S, k * 3, n, SP, SNn); return (x - S[k * 3]) * n[0] + (y - S[k * 3 + 1]) * n[1] + (z - S[k * 3 + 2]) * n[2]; }; // its normal, only when wanted
   W.T.set(W.L); W.v.fill(0); const ord = W.ord.sort((a, b) => W.bin[a] - W.bin[b]);
+  const PS = W.PS && W.PS.length === (nb + 1) * 6 ? W.PS : (W.PS = new Float64Array((nb + 1) * 6)); // running sums along the order: up (3), back (3)
+  for (let m = 0; m < nb; m++) { const k = ord[m], th = W.th[k], ct = Math.cos(th), st = Math.sin(th), o = m * 6; turn(W.dq, k * 8, 0, ct, -st, false, tmp, 0); for (let a = 0; a < 3; a++) PS[o + 6 + a] = PS[o + a] + tmp[a];
+    turn(W.dq, k * 8, 0, -st, -ct, false, tmp, 0); for (let a = 0; a < 3; a++) PS[o + 9 + a] = PS[o + 3 + a] + tmp[a]; }
   let lo = 0; const P = [], H = [], cross = (o, a, b) => (P[a][0] - P[o][0]) * (P[b][1] - P[o][1]) - (P[a][1] - P[o][1]) * (P[b][0] - P[o][0]);
   for (let s0 = 0; s0 < nb;) { const b = W.bin[ord[s0]]; let s1 = s0; while (s1 < nb && W.bin[ord[s1]] === b) s1++;
     while (lo < nb && W.bin[ord[lo]] < b - CLOTH_SLAB) lo++; let hi = s1; while (hi < nb && W.bin[ord[hi]] <= b + CLOTH_SLAB) hi++;
     // the slice's plane as posed: its up and its back are the points' own turns of the rest up and back (square to each other); across, the third
-    const u = [0, 0, 0], bw = [0, 0, 0]; for (let m = lo; m < hi; m++) { const th = W.th[ord[m]], ct = Math.cos(th), st = Math.sin(th); turn(W.dq, ord[m] * 8, 0, ct, -st, false, tmp, 0); u[0] += tmp[0]; u[1] += tmp[1]; u[2] += tmp[2];
-      turn(W.dq, ord[m] * 8, 0, -st, -ct, false, tmp, 0); bw[0] += tmp[0]; bw[1] += tmp[1]; bw[2] += tmp[2]; }
+    const u = [0, 1, 2].map((a) => PS[hi * 6 + a] - PS[lo * 6 + a]), bw = [3, 4, 5].map((a) => PS[hi * 6 + a] - PS[lo * 6 + a]);
     let l = Math.hypot(...u); u[0] /= l; u[1] /= l; u[2] /= l; const du = bw[0] * u[0] + bw[1] * u[1] + bw[2] * u[2], bk = [bw[0] - du * u[0], bw[1] - du * u[1], bw[2] - du * u[2]];
     l = Math.hypot(...bk); bk[0] /= l; bk[1] /= l; bk[2] /= l; const ac = [u[1] * bk[2] - u[2] * bk[1], u[2] * bk[0] - u[0] * bk[2], u[0] * bk[1] - u[1] * bk[0]];
     const X = (k) => W.L[k * 3] * ac[0] + W.L[k * 3 + 1] * ac[1] + W.L[k * 3 + 2] * ac[2], Z = (k) => -(W.L[k * 3] * bk[0] + W.L[k * 3 + 1] * bk[1] + W.L[k * 3 + 2] * bk[2]);
@@ -1173,7 +1178,7 @@ function clothPose() {
     H.length = 0; for (let m = 0; m < P.length; m++) { while (H.length >= 2 && cross(H[H.length - 2], H[H.length - 1], m) <= 0) H.pop(); H.push(m); } // the outline's back: least Z
     for (let m = s0; m < s1; m++) { const k = ord[m], x = X(k), z = Z(k);
       for (let e = 0; e + 1 < H.length; e++) { const A = P[H[e]], Bq = P[H[e + 1]]; if (x < A[0] || x > Bq[0] || Bq[0] - A[0] < 1e-6) continue;
-        const ze = A[1] + (x - A[0]) / (Bq[0] - A[0]) * (Bq[1] - A[1]), d = z - ze; if (d > 0.0008) { const v = Math.min((d - 0.0008) / 0.0032, 1), sv = v * v * (3 - 2 * v) * off(k, bk), mv = Math.min(d, CLOTH_FAN.reach) * sv; for (let a = 0; a < 3; a++) W.T[k * 3 + a] += bk[a] * mv;
+        const ze = A[1] + (x - A[0]) / (Bq[0] - A[0]) * (Bq[1] - A[1]), d = z - ze; if (d > 0.0008) { const v = Math.min((d - 0.0008) / 0.0032, 1), sv = v * v * (3 - 2 * v) * off(k, bk), mv = Math.min(d, own0[back[k] * 3 + 1] < fan.yh && own0[back[k] * 3 + 2] < 0 ? CLOTH_FAN.low : CLOTH_FAN.reach) * sv; for (let a = 0; a < 3; a++) W.T[k * 3 + a] += bk[a] * mv;
           const ex = Bq[0] - A[0], ez = Bq[1] - A[1], el = Math.hypot(ex, ez); // the span's own normal (its edge's, facing back), for its shading: a flattened hollow has none of its own
           W.v[k] = sv; for (let a = 0; a < 3; a++) W.N[k * 3 + a] = (ez * ac[a] + ex * bk[a]) / el; } break; } }
     s0 = s1; }
@@ -1182,6 +1187,16 @@ function clothPose() {
     const pu = new Float32Array(nb), po = new Float32Array(nb * 3);
     const R = 0.03, grid = new Map(), key = (x, y, z) => (Math.floor(x / R) + 500) * 1e6 + (Math.floor(y / R) + 500) * 1e3 + (Math.floor(z / R) + 500); // near as posed, not as at rest: a pose brings together what stood apart
     for (let k = 0; k < nb; k++) { const q = key(W.T[k * 3], W.T[k * 3 + 1], W.T[k * 3 + 2]); (grid.get(q) || grid.set(q, []).get(q)).push(k); }
+    const across = (j, mj, E, ee) => { // the side a pair's span faces: their own normals' sum, square to the pair; for walls facing each other (the sum is small), their slices' back
+      let o = [M[j * 3] + M[mj * 3], M[j * 3 + 1] + M[mj * 3 + 1], M[j * 3 + 2] + M[mj * 3 + 2]], oe = (o[0] * E[0] + o[1] * E[1] + o[2] * E[2]) / ee, ol;
+      o = [o[0] - oe * E[0], o[1] - oe * E[1], o[2] - oe * E[2]]; ol = Math.hypot(...o); if (ol >= 0.3) return o.map((q) => q / ol);
+      o = [0, 0, 0]; for (const k of [j, mj]) { const th = W.th[k]; turn(W.dq, k * 8, 0, -Math.sin(th), -Math.cos(th), false, tmp, 0); for (let a = 0; a < 3; a++) o[a] += tmp[a]; }
+      oe = (o[0] * E[0] + o[1] * E[1] + o[2] * E[2]) / ee; o = [o[0] - oe * E[0], o[1] - oe * E[1], o[2] - oe * E[2]]; ol = Math.hypot(...o); return ol > 1e-3 ? o.map((q) => q / ol) : null; };
+    for (let j = 0; j < nb; j++) { const mj = bmir[j]; if (mj < 0 || own0[back[j] * 3] < 0.004 || own0[back[j] * 3 + 1] > fan.yh + 0.02) continue; // walls that face each other across a narrow gap (the thighs just below the crotch in Down Dog) meet, a little past each other: the gap closes
+      const E = [W.T[mj * 3] - W.T[j * 3], W.T[mj * 3 + 1] - W.T[j * 3 + 1], W.T[mj * 3 + 2] - W.T[j * 3 + 2]], e = Math.hypot(...E); if (e > CLOTH_FAN.gap || e < 1e-6) continue;
+      if ((M[j * 3] * E[0] + M[j * 3 + 1] * E[1] + M[j * 3 + 2] * E[2]) / e < 0.5 || -(M[mj * 3] * E[0] + M[mj * 3 + 1] * E[1] + M[mj * 3 + 2] * E[2]) / e < 0.5) continue;
+      const v = Math.min((CLOTH_FAN.gap - e) / (0.4 * CLOTH_FAN.gap), 1), g = v * v * (3 - 2 * v) * (e / 2 + 0.001) / e; for (let a = 0; a < 3; a++) { W.T[j * 3 + a] += E[a] * g; W.T[mj * 3 + a] -= E[a] * g; }
+      const o = across(j, mj, E, e * e), sv = v * v * (3 - 2 * v); if (o) for (const k of [j, mj]) if (sv > W.v[k]) { W.v[k] = sv; for (let a = 0; a < 3; a++) W.N[k * 3 + a] = o[a]; } } // shaded as one surface, not two walls
     for (let j = 0; j < nb; j++) { const mj = bmir[j], xj = own0[back[j] * 3]; if (mj < 0 || xj < 0.004 || own0[back[j] * 3 + 1] > fan.yh + 0.02) continue;
       const A = [W.T[j * 3], W.T[j * 3 + 1], W.T[j * 3 + 2]], E = [W.T[mj * 3] - A[0], W.T[mj * 3 + 1] - A[1], W.T[mj * 3 + 2] - A[2]], ee = E[0] * E[0] + E[1] * E[1] + E[2] * E[2]; if (ee > CLOTH_FAN.crease ** 2 || ee < 1e-8) continue;
       let o = [M[j * 3] + M[mj * 3], M[j * 3 + 1] + M[mj * 3 + 1], M[j * 3 + 2] + M[mj * 3 + 2]]; const oe = (o[0] * E[0] + o[1] * E[1] + o[2] * E[2]) / ee; o = [o[0] - oe * E[0], o[1] - oe * E[1], o[2] - oe * E[2]]; const ol = Math.hypot(...o); if (ol < 0.3) continue; o = o.map((q) => q / ol);
@@ -1192,8 +1207,10 @@ function clothPose() {
     for (let k = 0; k < nb; k++) { const d = pu[k]; if (d <= 0.0008) continue; const v = Math.min((d - 0.0008) / 0.0032, 1), sv = v * v * (3 - 2 * v) * off(k, po.subarray(k * 3, k * 3 + 3)); for (let a = 0; a < 3; a++) W.T[k * 3 + a] += po[k * 3 + a] * Math.min(d, CLOTH_FAN.reach) * sv; if (sv > W.v[k]) { W.v[k] = sv; for (let a = 0; a < 3; a++) W.N[k * 3 + a] = po[k * 3 + a]; } }
   }
   for (let k = 0; k < nb; k++) { if (!W.v[k]) continue; // a span never carries the cloth into other skin (a fold the pose closes: the thigh against the belly in lotus): it gives way by halves
-    for (let f = 1; f > 0.1; f *= 0.5) { const x = W.L[k * 3] + f * (W.T[k * 3] - W.L[k * 3]), y = W.L[k * 3 + 1] + f * (W.T[k * 3 + 1] - W.L[k * 3 + 1]), z = W.L[k * 3 + 2] + f * (W.T[k * 3 + 2] - W.L[k * 3 + 2]), q = near(x, y, z, -1);
-      if (q < 0 || sd(x, y, z, q) >= CLOTH_CLEAR) { if (f < 1) { W.T[k * 3] = x; W.T[k * 3 + 1] = y; W.T[k * 3 + 2] = z; W.v[k] *= f; } break; }
+    const at = (f) => [0, 1, 2].map((a) => W.L[k * 3 + a] + f * (W.T[k * 3 + a] - W.L[k * 3 + a])), clear = ([x, y, z]) => { const q = near(x, y, z, -1); return q < 0 || sd(x, y, z, q) >= CLOTH_CLEAR; };
+    const long = Math.hypot(W.T[k * 3] - W.L[k * 3], W.T[k * 3 + 1] - W.L[k * 3 + 1], W.T[k * 3 + 2] - W.L[k * 3 + 2]) > CLOTH_LONG; // a long span checks its middle too
+    for (let f = 1; f > 0.1; f *= 0.5) { const [x, y, z] = at(f);
+      if (clear([x, y, z]) && (!long || clear(at(f / 2)))) { if (f < 1) { W.T[k * 3] = x; W.T[k * 3 + 1] = y; W.T[k * 3 + 2] = z; W.v[k] *= f; } break; }
       if (f * 0.5 <= 0.1) { W.T.set(W.L.subarray(k * 3, k * 3 + 3), k * 3); W.v[k] = 0; } } }
   for (let k = 0; k < nb; k++) { const i = back[k], t = tr(W.dq, k * 8); // back to rest coordinates through its own skinning
     turn(W.dq, k * 8, W.T[k * 3] - t[0], W.T[k * 3 + 1] - t[1], W.T[k * 3 + 2] - t[2], true, pos, i * 3); }
@@ -1202,7 +1219,7 @@ function clothPose() {
   { // clear of the skin: a point the pose has put closer to the posed skin than CLOTH_CLEAR (a crease closing, a span across a thigh) goes out along that skin's normal; where its own
     // skin lies in other skin (the foot on the thigh in lotus) the cloth cannot fit: contact, left as it is
     const U = X.U; if (!full) { for (let a = 0; a < N * 3; a++) pos[a] += U[a]; } else { U.fill(0); clothPosed(C, Q);
-    let moved = 0; for (let i = 0; i < N; i++) { const x = C[i * 3], y = C[i * 3 + 1], z = C[i * 3 + 2], ko = at[V[i]], k = ko < 0 ? near(x, y, z, -1) : near(x, y, z, -1, (x - S[ko * 3]) ** 2 + (y - S[ko * 3 + 1]) ** 2 + (z - S[ko * 3 + 2]) ** 2 + 1e-12, ko); if (k < 0) continue; const d = sd(x, y, z, k); if (d >= CLOTH_CLEAR) continue;
+    let moved = 0; for (let i = 0; i < N; i++) { const x = C[i * 3], y = C[i * 3 + 1], z = C[i * 3 + 2], ko = at[V[i]], k = ko < 0 ? near(x, y, z, -1) : near(x, y, z, -1, (x - S[ko * 3]) ** 2 + (y - S[ko * 3 + 1]) ** 2 + (z - S[ko * 3 + 2]) ** 2 + 1e-12, ko); if (k < 0 || k === ko) continue; const d = sd(x, y, z, k); if (d >= CLOTH_CLEAR) continue;
       const nx = n[0], ny = n[1], nz = n[2], own = V[i], o3 = [0, 0, 0]; skinVert(own, o3, 0, null, SP, SNn); const kc = near(o3[0], o3[1], o3[2], own, 0.02 ** 2); if (kc >= 0 && sd(o3[0], o3[1], o3[2], kc) < 0.0005) continue; // its skin is in other skin: contact
       let ux = nx * (CLOTH_CLEAR - d), uy = ny * (CLOTH_CLEAR - d), uz = nz * (CLOTH_CLEAR - d); // out, and again from there (a curved crease), a few times
       for (let it = 0; it < 3; it++) { const px = x + ux, py = y + uy, pz = z + uz, k2 = near(px, py, pz, -1, 0.006 ** 2); if (k2 < 0) break; const d2 = sd(px, py, pz, k2); if (d2 >= CLOTH_CLEAR - 1e-4) break; ux += n[0] * (CLOTH_CLEAR - d2); uy += n[1] * (CLOTH_CLEAR - d2); uz += n[2] * (CLOTH_CLEAR - d2); }
@@ -1212,6 +1229,13 @@ function clothPose() {
   clothNormals(); const nr = CLOTH.nrm;
   for (let k = 0; k < nb; k++) { const sv = W.v[k]; if (!sv) continue; const i = back[k]; turn(W.dq, k * 8, W.N[k * 3], W.N[k * 3 + 1], W.N[k * 3 + 2], true, tmp, 0);
     const x = nr[i * 3] + sv * (tmp[0] - nr[i * 3]), y = nr[i * 3 + 1] + sv * (tmp[1] - nr[i * 3 + 1]), z = nr[i * 3 + 2] + sv * (tmp[2] - nr[i * 3 + 2]), l = Math.hypot(x, y, z) || 1; nr[i * 3] = x / l; nr[i * 3 + 1] = y / l; nr[i * 3 + 2] = z / l; }
+  { const S = W.S && W.S.length === nb * 3 ? W.S : (W.S = new Float32Array(nb * 3)), R = CLOTH_FAN.soft, ix = (x) => Math.floor(x / R), HB = 1 << 10, hh = (a, b, c) => ((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) & (HB - 1);
+    const hd = W.sh || (W.sh = new Int32Array(HB)), nx = W.sn && W.sn.length === nb ? W.sn : (W.sn = new Int32Array(nb)); hd.fill(-1);
+    for (let k = 0; k < nb; k++) { const i = back[k]; turn(W.dq, k * 8, nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2], false, S, k * 3); const h = hh(ix(W.T[k * 3]), ix(W.T[k * 3 + 1]), ix(W.T[k * 3 + 2])); nx[k] = hd[h]; hd[h] = k; } // each one's normal, posed
+    for (let k = 0; k < nb; k++) { const sv = W.v[k]; if (!sv) continue; let x = 0, y = 0, z = 0; const px = W.T[k * 3], py = W.T[k * 3 + 1], pz = W.T[k * 3 + 2], cx = ix(px), cy = ix(py), cz = ix(pz); // a spanned point's, as the average of those within CLOTH_FAN.soft of it, as far as it is spanned
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (let q = hd[hh(cx + a, cy + b, cz + c)]; q >= 0; q = nx[q]) { const d = ((W.T[q * 3] - px) ** 2 + (W.T[q * 3 + 1] - py) ** 2 + (W.T[q * 3 + 2] - pz) ** 2) / (R * R); if (d < 1) { const w = 1 - d; x += w * S[q * 3]; y += w * S[q * 3 + 1]; z += w * S[q * 3 + 2]; } }
+      const l = Math.hypot(x, y, z) || 1; x = S[k * 3] + sv * (x / l - S[k * 3]); y = S[k * 3 + 1] + sv * (y / l - S[k * 3 + 1]); z = S[k * 3 + 2] + sv * (z / l - S[k * 3 + 2]); const l2 = Math.hypot(x, y, z) || 1;
+      turn(W.dq, k * 8, x / l2, y / l2, z / l2, true, nr, back[k] * 3); } }
   for (const j of backOver) nr.set(nr.subarray(under[j] * 3, under[j] * 3 + 3), j * 3);
   const { gl } = GL; for (const [b, d] of [[GL.cPos, pos], [GL.cNrm, CLOTH.nrm]]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); }
   CLOTH.poseCost = performance.now() - t0; CLOTH.poseFull = full;
