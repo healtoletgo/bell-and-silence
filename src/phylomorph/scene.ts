@@ -477,13 +477,6 @@ for (const region of REGIONS) {
     parts.push({ layer: l.layer, region, thing });
   }
 }
-/** a hand's middle fingertip, in the scene (the hand's place before the body is here) */
-const handAt = (f: Frame, side: 'L' | 'R'): Point => {
-  const b = bodyNow(f);
-  const { U, at } = lay(f);
-  if (!b || !body) return [at[0] + (side === 'R' ? 1 : -1) * U * 0.3, at[1] - U * 0.08];
-  return boneEnd(body, b.sk, b.view, `finger3-3.${side}`, 'tail');
-};
 /** a style changed: the materials read the settings each frame, so a frame is all it needs */
 const restyle = (): void => s.draw();
 
@@ -562,7 +555,15 @@ CLUMPS.forEach((c, i) => {
   });
 });
 
-// ------------------------------------------------------------------ the ensō: each out-breath, the hands lay an arc of it
+// ------------------------------------------------------------------ the ensō: each out-breath, an arc of it leaves the crown
+/** the crown of the head, a little above the head bone's tip (the place before the body is here) */
+const crownAt = (f: Frame): Point => {
+  const b = bodyNow(f);
+  const { U, at } = lay(f);
+  if (!b || !body) return [at[0], at[1] - U * 0.6];
+  const tip = boneEnd(body, b.sk, b.view, 'head', 'tail');
+  return [tip[0], tip[1] - U * 0.015];
+};
 const ARCS = 10;
 const PER = 16;
 const CYCLE = (ARCS + 2) * B.periodMs;
@@ -597,7 +598,8 @@ const ensoThing = s.add({
     const out = B.exhale(tau);
     const still = { still: f.still };
     // the hand nearer the sun gives the ink and takes it back
-    const hands = [handAt(f, 'L'), handAt(f, 'R')].sort((p, q) => Math.abs(p[0] - g.c[0]) - Math.abs(q[0] - g.c[0]));
+    // the ink leaves from the crown of the head, and gathers back into it
+    const crown = crownAt(f);
     const laid: Drop[] = [];
     for (let i = 0; i < Math.min(ARCS, c) * PER; i++) {
       const p = g.places[i] as Point;
@@ -605,8 +607,8 @@ const ensoThing = s.add({
     }
     let ds = laid;
     if (c < ARCS && out > 0) {
-      // this breath's arc leaves the hands as the person breathes out
-      const from = hands[0] as Point;
+      // this breath's arc leaves the crown as the person breathes out
+      const from = crown;
       const arc: Drop[] = [];
       const to: Point[] = [];
       for (let j = 0; j < PER; j++) {
@@ -625,7 +627,7 @@ const ensoThing = s.add({
       ds = [...laid, ...going];
     }
     if (c === ARCS) ds = warm(ds, smooth(0, 0.4, B.phase(tau)));
-    if (c === ARCS + 1) ds = gather(warm(ds, 1 - out), hands[0] as Point, Math.min(0.999, out), still, 0.4);
+    if (c === ARCS + 1) ds = gather(warm(ds, 1 - out), crown, Math.min(0.999, out), still, 0.4);
     return loosen(ds, f, 'person', 'enso', g.U * 0.01, 160);
   },
 });
