@@ -1446,6 +1446,9 @@ function ccdStep(chain, effector, target, iters, soft) {
 /** the knee's or elbow's flexion that makes the limb's own angle (between its two bones) the given bend: the joint's zero is not
     quite straight, so flexion and the angle differ by a few degrees, and the reach with them (Newton's method, a few steps) */
 function bendOf(c, q) { const u = sub(REST[c.lo], REST[c.up]), l = qrot(q, sub(REST[c.end], REST[c.lo])); return Math.acos(clamp(dot(u, l) / (len(u) * len(l)), -1, 1)); }
+/** a limb's bend (bendOf) with its middle joint unflexed: what straight reads on this skeleton */
+const straightOf = (c) => bendOf(c, compose(c.lo, 0, 0, 0));
+const STRAIGHT_BAND = 30 * DEG;
 function bendFlex(c, bend, t) {
   let f = bend;
   for (let k = 0; k < 4; k++) { const g = bendOf(c, compose(c.lo, f, 0, t)) - bend; if (Math.abs(g) < 2e-4) break; const dg = (bendOf(c, compose(c.lo, f + 1e-3, 0, t)) - bendOf(c, compose(c.lo, f, 0, t))) / 1e-3; if (Math.abs(dg) < 0.2) break; f -= g / dg; }
@@ -1464,7 +1467,11 @@ function limbIK(name, target, pole, soft = true) {
   const e0 = sub(WP[c.end], s), R1 = qBetween(e0, sub(target, s)), ax = nrm(sub(target, s));
   const m1 = perp(qrot(R1, sub(WP[c.lo], s)), ax), p1 = perp(pole ? nrm(pole) : curPole, ax);
   let R = R1;
-  if (len(m1) > 1e-5 && len(p1) > (pole ? 1e-5 : 0.01)) { const ang = Math.atan2(dot(cross(nrm(m1), nrm(p1)), ax), dot(nrm(m1), nrm(p1))); R = qmul(qaxis(ax, ang), R1); } // (a limb held straight has no bend to keep toward: its pole is noise)
+  // on a route (keepTwist), the middle joint is turned toward the pole as far as the limb is bent: a limb near straight keeps the twist
+  // it has (the shortest turn, R1), so a knee or elbow passing through straight does not flip its twist; past STRAIGHT_BAND of bend the
+  // pole has it all. A pose built from nothing takes the pole whole
+  const pw = keepTwist ? sstep(0, STRAIGHT_BAND, bendOf(c, pose.q[c.lo]) - straightOf(c)) : 1;
+  if (pw > 0 && len(m1) > 1e-5 && len(p1) > (pole ? 1e-5 : 0.01)) { const ang = Math.atan2(dot(cross(nrm(m1), nrm(p1)), ax), dot(nrm(m1), nrm(p1))); R = qmul(qaxis(ax, ang * pw), R1); } // (a limb held straight has no bend to keep toward: its pole is noise)
   const par = BONES[c.up].parent, q0 = pose.q[c.up].slice();
   pose.q[c.up] = qnorm(qmul(qconj(WQ[par]), qmul(R, WQ[c.up])));
   if (limitJoint(c.up, soft) > 20 * DEG && R !== R1) { // the pole asks for a turn the joint cannot make: aim without it
@@ -3754,7 +3761,7 @@ function solveAt(R, t) {
 /** a keyframe: each joint's rotation (on the same side as the keyframe before's) and the root's place and turn. (The joints move by
     their anatomical angles in the solve; between keyframes 1/KEY_HZ s apart the spline cannot carry one far from them, and splining
     the angles themselves flips where the opening nears 90 degrees) */
-const KEY_HZ = 20, SOFT_REACH = 0.02; let RIDE_STEP = false;
+const KEY_HZ = 20, SOFT_REACH = 0.02, DIP_EASE = 0.1; let RIDE_STEP = false;
 function keyOf(P, prev) {
   const q = P.q.map((x, i) => { const p = prev?.q[i]; return p && dot4(p, x) < 0 ? x.map((v) => -v) : x.slice(); });
   const rq = prev && dot4(prev.rq, P.root.q) < 0 ? P.root.q.map((v) => -v) : P.root.q.slice();
@@ -3803,7 +3810,7 @@ function solveRoute(R, now) {
     const n = Math.max(2, Math.ceil(T * KEY_HZ)); K = []; KI = []; const KP = [];
     R.slackW = 1; pose = clonePose(save); fk(); R.prevLimb = { q: save.q, pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : null]; })) };
     R.bound = 0;
-    for (let j = 0; j <= n; j++) { const t = Math.min(T, j / KEY_HZ); if (R.slack) R.slackW = 1 - clamp(t / T); softReach = SOFT_REACH * 4 * (t / T) * (1 - t / T); const G = solveAt(R, t);
+    for (let j = 0; j <= n; j++) { const t = Math.min(T, j / KEY_HZ); if (R.slack) R.slackW = 1 - clamp(t / T); softReach = SOFT_REACH * 4 * (t / T) * (1 - t / T); keepTwist = true; const G = solveAt(R, t);
       // continuity: no limb or back joint turns further from the keyframe before than JOINT_SPEED allows (a solve that would, where a
       // limb's answer jumps to another, is held to it), and the floor is kept after. The clamp never bends a limb into the floor: a
       // limb it would carry under is held back as one instead, its three joints by the one fraction (the least any of them needs), so
@@ -3817,7 +3824,7 @@ function solveRoute(R, now) {
           fk(); floorRoot(); } }
       R.prevLimb = { q: pose.q.map((q) => q.slice()), pole: Object.fromEntries(LIMBS.map((c) => { const ch = CHAINS[c], b = sub(WP[ch.lo], lerp3(WP[ch.up], WP[ch.end], 0.5)); return [c, len(b) > 0.01 ? b : R.pole[c]]; })) };
       K.push(keyOf(pose, K[K.length - 1])); KI.push([G.pelvis[2], G.arms[2], G.legs[2]]); KP.push(R.pole); }
-    softReach = 0;
+    softReach = 0; keepTwist = false;
     // a person's motion has little above 3 Hz; the solve's keyframes carry its small frame-to-frame corrections, so each track is
     // smoothed (a Gaussian of KEY_SMOOTH s; the first and last keyframes kept) before what is played is checked
     smoothKeys(K, KEY_SMOOTH * KEY_HZ);
@@ -3861,15 +3868,16 @@ function solveRoute(R, now) {
     // and a held hand or foot (pinned in its phase) where it was put down: the smoothing and the ends brought onto the presets can carry
     // it a few centimetres; its limb is solved back to within 3 mm of the place (toward the way its bend faced in the solve), its
     // height and turn as they are (not a change of flexibility: its joints ease out of their old ranges as they will)
-    if (!R.slack) { const P = clonePose(pose); pose = P; K.forEach((k, j) => { const I = KI[j]; P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); let moved = false;
+    if (!R.slack) { const P = clonePose(pose); pose = P; keepTwist = true; K.forEach((k, j) => { const I = KI[j]; P.q = k.q.map((q) => nrm4(q)); P.root.p = k.rp.slice(); P.root.q = nrm4(k.rq); fk(); let moved = false;
       for (const c of LIMBS) { const C = Cs[I[c[0] === 'l' ? 2 : 1]]; if (C.mode[c] !== 'hold' || c[0] === 'a' && !bears(C, c)) continue; /* (a hand on the floor beside a body lying or sitting, not held, carries no weight: left as solved) */ const e = CHAINS[c].end, a = C.eA[c].p, w = WP[e]; const d = Math.hypot(w[0] - a[0], w[2] - a[2]), keep = 0.003; if (d < keep) continue;
         const f = 1 - keep / d; placeEnd(c, { p: [w[0] + (a[0] - w[0]) * f, w[1], w[2] + (a[2] - w[2]) * f], q: WQ[e].slice() }, KP[j]?.[c] || null); moved = true; }
-      if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); }
+      if (moved) k.q = keyOf(P, j ? K[j - 1] : null).q; }); keepTwist = false; }
     // what is played is what is checked: the spline's own frames (60 a second) against the floor; where one dips into it, the
     // keyframes about it are raised by as much (the guard as it plays then has nothing to do)
     { const P = clonePose(pose), dip = new Float64Array(K.length); pose = P;
       for (let sI = 0; sI <= Math.ceil(T * 60); sI++) { const t = Math.min(T, sI / 60); keyAt(K, t, P); fk(); const lo = Math.min(...floorLow()); if (lo < -0.0005) { const x = t * KEY_HZ; for (let j = Math.floor(x) - 1; j <= Math.ceil(x) + 1; j++) if (j >= 0 && j < K.length) dip[j] = Math.max(dip[j], 0.001 - lo); } }
-      K.forEach((k, j) => { k.rp[1] += dip[j]; }); }
+      const W = DIP_EASE * KEY_HZ, up = K.map((_, j) => { let m = 0; for (let i = Math.max(0, Math.floor(j - W)); i <= Math.min(K.length - 1, Math.ceil(j + W)); i++) if (dip[i]) m = Math.max(m, dip[i] * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, Math.abs(j - i) / W)))); return m; }); // (a bell about each dip: the body is raised and lowered over DIP_EASE each side)
+      K.forEach((k, j) => { if (j > 0 && j < K.length - 1) k.rp[1] += Math.max(dip[j], up[j]); else k.rp[1] += dip[j]; }); }
     // the check: the fastest any limb or back joint turns on the spline as played (60 a second), overall (w) and in each phase (wk: the
     // phase the joint's group is in then; a phase with no time gives it to its nearest one that has)
     let w = 0; const wk = Cs.map(() => 0), P0 = clonePose(pose), P1 = clonePose(pose), J = SPEED_J(), over = JOINT_SPEED * 1.05;
@@ -3902,6 +3910,7 @@ function playRoute(R, now) {
 /** a limb's hand or foot to its target on the way: reached by the limited IK, and turned as the target says only as far as the wrist or
     ankle allows. Limits as the presets are built (hard): a softer rule here than there would move a preset's joints at a route's first
     frame. */
+let keepTwist = false; // while a route is solved, each keyframe from the last: a limb near straight keeps the twist it has (limbIK)
 let softReach = 0; // metres: while a route is solved, a limb's last few cm of reach are eased in (soft IK), so a knee or elbow nearing
 // straight slows into it instead of snapping (its bend changes ever faster as the hand or foot nears full reach)
 function placeEnd(c, t, pole = null) {

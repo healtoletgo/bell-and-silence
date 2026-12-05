@@ -117,7 +117,7 @@
       const first = (g) => { const v = on.filter((x, m) => LEADS[m] === g && x != null); return v.length ? Math.min(...v) : null; };
       R.lead = first('trunk') == null ? null : Object.fromEntries(['head', 'arms', 'pelvis', 'legs'].map((g) => [g, first(g) == null ? null : +((first(g) - first('trunk')) / 60).toFixed(2)])); }
     R.loadAtLift = loadOf(F);
-    let b = 0; for (let i = 0; i < n; i++) if (act[i] > 0.25 * peak && (i === 0 || act[i - 1] <= 0.25 * peak)) b++; R.bursts = b; // segments above a quarter of the peak
+    let b = 0, on = false; for (let i = 0; i < n; i++) { if (!on && act[i] > 0.25 * peak) { b++; on = true; } else if (on && act[i] < 0.2 * peak) on = false; } R.bursts = b; // segments above a quarter of the peak (one ends below a fifth: activity hovering at a quarter is one move, not several)
     const joins = F.map((f, i) => (f.join ? i : -1)).filter((i) => i > i0 + 3 && i < i1 - 3); R.joinAct = joins.length ? +Math.min(...joins.map((i) => act[i] / peak)).toFixed(2) : 1;
     R.sparc = +sparc(rms(all).slice(i0, i1 + 1)).toFixed(2);
     // energy above 3 Hz: of the joints that move (10 degrees of path or more), all together; and of the root's travel
@@ -190,7 +190,7 @@
   function measure(run, label) {
     const R = { label, frames: 0, time: 0, maxVel: 0, velAt: '', maxJerk: 0, jerkAt: '', pops: 0, popAt: '', slip: 0, slipAt: '', floor: 0, pen: 0, penAt: '', penBase: 0,
       limit: 0, limitAt: '', footX: 0, footXAt: '', handX: 0, handXAt: '', flip: 0, flipAt: '', still: 0, stillAt: 0, balance: 0, balanceT: 0, balanceAt: 0, rootJerk: 0, end: 0 };
-    let prevCm = null, prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, offAt = '', t = 0, lastK = 0; const stills = [], FL = [];
+    let prevCm = null, prevQ = null, prevW = [], prevP = [], prevN = {}, stillT = 0, offT = 0, inT = 0, offAt = '', t = 0, lastK = 0; const stills = [], FL = [];
     const frame = (t, C) => {
       fk(); R.frames++; const cm = com(), cv = prevCm ? mul(sub(cm, prevCm), 60) : [0, 0, 0]; prevCm = cm;
       const Q = TI.map((i) => pose.q[i].slice()); Q.push(pose.root.q.slice());
@@ -215,7 +215,7 @@
       const [lv, ln] = overLimit(); if (lv > R.limit) { R.limit = lv; R.limitAt = ln + ' @' + t.toFixed(2); }
       if (C) for (const c of LIMBS) { const D = route?.limbC?.[c] || C; if (D.mode[c] !== 'hold') continue; const e = WP[CHAINS[c].end], a = D.eA[c].p, s = Math.hypot(e[0] - a[0], e[2] - a[2]) * 1000; if (s > R.slip) { R.slip = s; R.slipAt = c + ' @' + t.toFixed(2); } }
       const xc = xcomOf(cm, cv), o = outside([xc[0], xc[2]], hull(pts)) * 1000; // (the xcom: in a held pose the CoM; in a step, where it is going)
-      if (o > 40) { if (!offT) offAt = (C ? C.ph.to + '#' + (route ? route.k : 'end') : 'hold') + ' ' + pts.length + 'pts'; offT += 1 / 60; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); R.balPh = offAt; } } else offT = 0;
+      if (o > 40) { if (!offT) offAt = (C ? C.ph.to + '#' + (route ? route.k : 'end') : 'hold') + ' ' + pts.length + 'pts'; offT += 1 / 60 + inT; inT = 0; if (offT > R.balanceT) { R.balanceT = offT; R.balanceAt = +t.toFixed(2); R.balPh = offAt; } } else if (offT && (inT += 1 / 60) >= 0.1) { offT = 0; inT = 0; } // (back inside for under 0.1 s does not end the stretch)
       R.balance = Math.max(R.balance, o);
       return pd;
     };
