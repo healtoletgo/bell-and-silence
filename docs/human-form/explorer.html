@@ -711,11 +711,11 @@ function mannequin(k) {
   if (!(top > chin && front > back && half > 0)) return;
   // the mannequin's head: an egg leaning forward (crown back, jaw forward), cut underneath by a flat underside that rises toward the
   // neck, the two meeting in a rounded edge. Its value is below 1 inside; every head point goes straight out from the middle onto it.
-  const th = 13 * DEG, ct = Math.cos(th), st = Math.sin(th);
-  const cy = (top + chin - 0.025) / 2, ry = (top - chin + 0.025) / 2 + 0.006, cz = (front + back) / 2 + 0.006, rz = (front - back) / 2 + 0.004, rx = half + 0.003;
-  const under = (z) => chin + 0.004 + 0.45 * (chinZ - z); // (the underside's height: at the chin in front, higher toward the neck)
-  const F = (x, y, z) => { const Y = y - cy, Z = z - cz, yr = Y * ct - Z * st, zr = Y * st + Z * ct, g = yr < 0 ? 1 - 0.18 * Math.min(1, -yr / ry) : 1;
-    const e = (x / (rx * g)) ** 2 + (yr / ry) ** 2 + (zr / (rz * g)) ** 2, u = 1 + (under(z) - y) / 0.02, kk = 0.06;
+  const th = 5 * DEG, ct = Math.cos(th), st = Math.sin(th);
+  const cy = (top + chin - 0.025) / 2, ry = (top - chin + 0.025) / 2 + 0.006, cz = (front + back) / 2 + 0.006, rz = (front - back) / 2 + 0.004, rx = half + 0.008;
+  const under = (z) => chin + 0.004 + 0.15 * (chinZ - z); // (the underside's height: at the chin in front, higher toward the neck)
+  const F = (x, y, z) => { const Y = y - cy, Z = z - cz, yr = Y * ct - Z * st, zr = Y * st + Z * ct, g = yr < 0 ? 1 - 0.26 * Math.min(1, -yr / ry) ** 1.3 : 1;
+    const e = Math.abs(x / (rx * g)) ** 2.2 + Math.abs(yr / ry) ** (yr > 0 ? 2.7 : 2) + Math.abs(zr / (rz * g)) ** (zr > 0 ? 3 : 2.2), /* (a broad crown, a flat face) */ u = 1 + (under(z) - y) / 0.02, kk = 0.06;
     return kk * Math.log(Math.exp(e / kk) + Math.exp(u / kk)); };
   // the neck: a plain column around the neck bone, from the underside down
   let ncx = 0, ncz = 0, nn = 0; const band = [];
