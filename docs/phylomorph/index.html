@@ -41,6 +41,7 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 16px 0; }
   .card p { margin: 6px 0; }
   .check { font: 14px/1.55 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: var(--soft); }
+  tr.gone td { text-decoration: line-through; opacity: .5; }
   .open { float: right; margin: 4px 0 8px 16px; font-size: 15px; color: var(--gold); border: 1px solid rgba(242,196,94,.45); border-radius: 999px; padding: 6px 14px; text-decoration: none; }
   .open:hover { background: rgba(242,196,94,.12); }
   .try { font-size: 13.5px; }
@@ -53,14 +54,14 @@
 <body>
 <main>
 <h1>Phylomorph: one library</h1>
-<p class="lede"><a class="open" href="scene.html">Open the scene →</a> A hill, a blade of grass, a flower, a person and an ensō, made of one ink and lit by one light, so any of them can become any other.</p>
+<p class="lede"><a class="open" href="scene.html">Open the scene →</a> A hill, a blade of grass, a branch, a person and an ensō, made of one ink and lit by one light, so any of them can become any other.</p>
 <p class="meta">A design, 2026-12-05. The library is the ink core (<code>src/ink</code>) that already draws the ensō and the guide's demos. This page says how the natural world and the human form are built on it, adding no kind of thing, and what the core gains. The scene below is the evidence. It replaces an earlier attempt that wrote a new renderer from scratch and lost the look of the studies; that attempt is <a href="archive/codex-breathing-meadow.html">archived</a>.</p>
 
-<a class="hero" href="scene.html"><figure style="margin:22px 0 4px"><img src="img/hero.jpg" alt="Dusk: a dark ink figure sits cross-legged on a low bank before hazy hills; a low sun warms an orange and violet sky with the first stars; a golden arc of the ensō curves beside the figure and a thin ink strand runs from the fingertips to an orange flower; plumes and grasses frame the edges."></figure><span>Open the scene →</span></a>
+<a class="hero" href="scene.html"><figure style="margin:22px 0 4px"><img src="img/hero.jpg" alt="Dusk: a dark ink figure sits cross-legged on a low crest, left of centre, facing a sun low over hazy hills; a large golden ensō, brushed in ink, nearly circles the sun; a branch with hanging leaves reaches in over the top-left corner, and tall plumes stand against the light at the right edge."></figure><span>Open the scene →</span></a>
 <p class="meta">Evening, one breath. Drag the sun (its height is the time of day: Day, Dusk and Night), change the palette, divide any part into drops and gather it back, and style the person's skin, clothes and bones apart.</p>
 
 <nav class="toc" aria-label="Contents">
-  <a href="#principles">1 Principles</a><a href="#kernel">2 The kernel</a><a href="#reduces">3 Everything reduces to it</a><a href="#stroke">4 One form, many things</a><a href="#person">5 The person</a><a href="#air">6 Air</a><a href="#divide">7 Divide and gather</a><a href="#light">8 Light</a><a href="#table">9 What applies to what</a><a href="#become">10 Becoming one another</a><a href="#possible">11 What it makes possible</a><a href="#limits">12 Limits</a><a href="#changes">13 What the core gains</a><a href="#check">14 Language check</a><a href="#review">15 Review</a><a href="#second">16 Adversarial review</a>
+  <a href="#principles">1 Principles</a><a href="#kernel">2 The kernel</a><a href="#reduces">3 Everything reduces to it</a><a href="#stroke">4 One form, many things</a><a href="#person">5 The person</a><a href="#air">6 Air</a><a href="#divide">7 Divide and gather</a><a href="#light">8 Light</a><a href="#table">9 What applies to what</a><a href="#become">10 Becoming one another</a><a href="#possible">11 What it makes possible</a><a href="#limits">12 Limits</a><a href="#changes">13 What the core gains</a><a href="#check">14 Language check</a><a href="#review">15 Review</a><a href="#second">16 Adversarial review</a><a href="#third">17 Third pass</a>
 </nav>
 
 <h2 id="principles"><span class="n">1</span>Principles</h2>
@@ -121,7 +122,7 @@
 </table>
 
 <h2 id="reduces"><span class="n">3</span>Everything in the scene reduces to it</h2>
-<p>Every element of <a href="scene.html">the scene</a>, said in the kernel's words. Nothing below is a new kind; the plant and person modules are functions that return drops.</p>
+<p>Every element of <a href="scene.html">the scene</a>, said in the kernel's words. Nothing below is a new kind; the plant and person modules are functions that return drops. Rows struck through were in the first composition and are gone from this one (section 17).</p>
 <div class="scroll"><table>
   <tr><th>Element</th><th>Form</th><th>Material</th><th>Moved by</th></tr>
   <tr><td>Far hills, near hills</td><td>Rows of strokes along a ridge: a fine row draws the ridge, coarser rows below fill the band past the frame. One thing per band.</td><td>A colour; far depth fades it into the haze</td><td>Nothing, or divide</td></tr>
@@ -129,12 +130,14 @@
   <tr><td>The sun</td><td>One drop, and a light at its place</td><td>Amber, glow 1</td><td>The person's drag; divide</td></tr>
   <tr><td>Grass</td><td>Strokes from a root, profile tapering to a point</td><td>Greens, translucency 0.6</td><td>The air, read at the root, a little late</td></tr>
   <tr><td>Plume</td><td>A thin stroke and a head of fine drops</td><td>Straw, translucency 1</td><td>The air</td></tr>
-  <tr><td>Flowering stem</td><td>A stroke; three leaves, strokes with a leaf's profile</td><td>Green, translucency 0.5</td><td>The air</td></tr>
-  <tr><td>Flower</td><td>Petals (strokes) on the stem's tip, and a whorl of warm drops. They are a thing beside the stem, not grown from it, because a grown part can carry only a colour and the petals need their own translucency.</td><td>Orange, translucency 1</td><td>The breath opens it; the air turns it</td></tr>
+  <tr><td>Branch</td><td>The foreground study's: a stem stroke sagging along its length, twig strokes bending under their weight, hanging leaves (strokes with a leaf's profile)</td><td>Dark wood; leaves green, translucency 1, so the sun shows through them</td><td>The air, most at the leaves</td></tr>
+  <tr><td>Mist</td><td>A row of large faint drops at the foot of each far band</td><td>The haze's colour, low opacity</td><td>The wind</td></tr>
+  <tr class="gone"><td>Flowering stem</td><td>A stroke; three leaves, strokes with a leaf's profile</td><td>Green, translucency 0.5</td><td>The air</td></tr>
+  <tr class="gone"><td>Flower</td><td>Petals (strokes) on the stem's tip, and a whorl of warm drops. They are a thing beside the stem, not grown from it, because a grown part can carry only a colour and the petals need their own translucency.</td><td>Orange, translucency 1</td><td>The breath opens it; the air turns it</td></tr>
   <tr><td>The person</td><td>A given outline: the Human Form explorer's body (MakeHuman's mesh and rig), skinned in each pose. The trunk with the head, each arm and each leg are regions that only touch the others</td><td>Three inks: skin, clothes, bones, each styled on its own</td><td>The pose and the routes between poses; the breath swells the ribs</td></tr>
-  <tr><td>The ensō</td><td>Drops settled along a circle, an arc each out-breath; warmed, then gathered back to the hand</td><td>Uncoloured ink, glow 0.55</td><td>The breath's out-breath and count</td></tr>
-  <tr><td>The strand</td><td>A thin stroke grown from the right hand, so it runs into the fingertips</td><td>The hand's own ink</td><td>A slow sag</td></tr>
-  <tr><td>A send</td><td>A light at a place on the strand, travelling from the hand to the flower; a bloom where it arrives</td><td>Light (no ink)</td><td>The button</td></tr>
+  <tr><td>The ensō</td><td>Drops settled along a circle round the sun, an arc each out-breath, each bead leaving the hand nearer the sun in its turn; warmed, then gathered back to the hand</td><td>Uncoloured ink, glow 0.55</td><td>The breath's out-breath and count</td></tr>
+  <tr class="gone"><td>The strand</td><td>A thin stroke grown from the right hand, so it runs into the fingertips</td><td>The hand's own ink</td><td>A slow sag</td></tr>
+  <tr class="gone"><td>A send</td><td>A light at a place on the strand, travelling from the hand to the flower; a bloom where it arrives</td><td>Light (no ink)</td><td>The button</td></tr>
   <tr><td>The heart</td><td>A light at the chest</td><td>Light</td><td>The breath</td></tr>
   <tr><td>The sky</td><td>Not a thing: the palette's ground, and the low sun's light laid on it</td><td>The palette</td><td>The sun</td></tr>
 </table></div>
@@ -187,13 +190,11 @@
 <ul>
   <li><strong>the sun's,</strong> at the sun, behind the hills, which also makes the sky's glow;</li>
   <li><strong>the heart's,</strong> rising with each in-breath;</li>
-  <li><strong>a send:</strong> light at a place on the strand that travels from the hand to the flower. It is light, not ink: nothing of the strand moves;</li>
-  <li><strong>the bloom</strong> where the send arrives, at the flower;</li>
   <li><strong>the ensō's,</strong> when it closes and warms;</li>
   <li><strong>the sun behind you:</strong> when the sun is not in the sky, its light is in front of everything and above, lighting the near side of each thing.</li>
 </ul>
 <p>Translucency is one axis of every material. With the sun low behind them, the petals, plume heads and grass glow at their thin edges, and a translucent skin or sleeve does the same.</p>
-<figure><img src="img/dawn.jpg" alt="Morning in the 'Ink in water' palette: under a blue sky with a high sun, the figure in deep blue ink in a Warrior-like pose, the ensō in blue."><figcaption>The palette is a parameter (<a href="scene.html?palette=water&amp;sun=0.62,0.3&amp;pose=warrior">open</a>): “Ink in water” in the morning, the sun dragged high, the body in the Warrior-like pose.</figcaption></figure>
+<figure><img src="img/dawn.jpg" alt="Morning in the 'Ink in water' palette: under a blue sky with a high sun, the figure in deep blue ink in a Warrior-like pose, the ensō in blue."><figcaption>The palette is a parameter (<a href="scene.html?palette=water&amp;sun=0.62,0.3&amp;pose=warrior">open</a>): “Ink in water” in the morning, the sun dragged high, the ensō in blue ink round it, the body in the Warrior-like pose.</figcaption></figure>
 
 <h2 id="table"><span class="n">9</span>What applies to what</h2>
 <p>Because every thing is drops, almost every property and verb applies to everything. The holes are the design's limits, listed in section 12. The scene draws no given outline, so that column is the core's word, not tested here.</p>
@@ -337,6 +338,30 @@ Holes: at most 8 lights; air does not bend the person; the skinned body is not y
   <tr><td>One number per thing</td><td>Hand-numbered random streams collided: the ensō divided on the same numbers as an arm, the stem as another.</td><td>Each thing's stream comes from its name.</td></tr>
 </table>
 <p class="meta">Still to do from Orin's list: the core's <code>divide</code>; fewer short-lived objects per drop (about 65,000 a frame); fewer drops for skin smaller than a texel on phones, keeping mass; a measured cost on a phone.</p>
+
+<h2 id="third"><span class="n">17</span>Third pass: recomposed, and the evening plays by itself</h2>
+<p>Shawn: “some flickering and aliasing on mobile iPhone … feel free to recreate the scene dramatically differently to make it nicer and more beautifully demoable … look critically at output.” What was found and done, each in the live <a href="scene.html">scene</a>.</p>
+
+<h3>Flicker on a phone</h3>
+<p><strong>Cause.</strong> The ink is summed into a buffer at half a texel per CSS pixel, at any size. On a phone the scene is small, so the thin things (the strand, a grass tip, a stem's top) were narrower than a texel: they broke into beads, and the beads shimmered as the things moved in the air. A second cause: the ensō's waiting beads sat stacked on one point at the hand, which drew as a grainy disc that came and went each breath.</p>
+<p><strong>Fix.</strong> The ink core's buffer is now up to one texel per CSS pixel on a small scene, within the texel budget of a large one, so a desktop draws exactly as before and a phone draws thin strokes whole. The shadow's and the glow's reach are kept in CSS pixels. Each bead of the ensō now leaves the hand in its turn, swelling out of it. Not yet measured on an iPhone itself: the check is headless Chrome at a phone's size and pixel ratio.</p>
+
+<h3>Recomposed</h3>
+<figure><img src="img/hero.jpg" alt="Dusk: the person seated left of centre facing a low sun ringed by a brushed golden ensō; a branch over the top-left corner; plumes at the right edge."><figcaption>Dusk (<a href="scene.html?chapter=1">open</a>).</figcaption></figure>
+<ul>
+  <li><strong>It read as a bow.</strong> Looked at critically, the half-laid ensō beside the person, with the strand to the flower, read as a bow and its string. The strand, the flower and Send light are gone.</li>
+  <li><strong>The ensō is round the sun.</strong> Each out-breath, gold beads leave the hand nearer the sun one by one and lay an arc of a large brushed circle round it. The person sends ink to the light; the ensō follows the sun when it is dragged, and stays within the sky above it.</li>
+  <li><strong>Asymmetric, as the studies are.</strong> The person sits left of centre on a low crest that falls away toward the sun; the sun is low on the right; a branch (the foreground study's) reaches in over the top-left corner; tall plumes with fuller heads stand at the right edge against the light.</li>
+  <li><strong>A dark page</strong> at every time of day, as the studies have, and a square view on a phone (it was a strip 240 px tall).</li>
+  <li><strong>Dividing scatters.</strong> Divide on everything boiled: the land, most of the ink, slid up as one sheet, and forms slanted rather than dispersed. Each bead now scatters its own way; the land stirs and lifts only a little; big things give more, smaller beads.</li>
+  <li><strong>Night without rims.</strong> The haze at night is darker than the hills, so the ink's colour rule no longer outlines every band in light.</li>
+</ul>
+<figure><img src="img/all.jpg" alt="Night: everything divided; the person a cloud of white beads, the ensō's gold beads drifting up and right, the land stirring in place."><figcaption>Everything divided, at night (<a href="scene.html?night&amp;drops=1&amp;scope=all">open</a>).</figcaption></figure>
+
+<h3>Chapters</h3>
+<figure><img src="img/chapters.jpg" alt="Six frames: Dusk with the ensō round the sun; Night, the person in pale ink; the person divided onto plants, white beads on the grasses; the person whole again; Day under a blue sky; the person reaching up."><figcaption>Dusk, Night, Onto plants, The person returns, Day, Reaching up.</figcaption></figure>
+<p>The page opens playing the evening, so a newcomer sees the continuum without learning a control. Orin's form, chosen over a “Show me” button (a second play button) and over making Play mean the tour when nothing has been touched (one word, two jobs): <strong>chapters, as in a video</strong>. Each chapter is an address, read by the same reader as the page's own address; the sun's place, the amount divided and the wind ease toward it, and a pose is walked to by its route. It runs on the scene's clock, so Pause pauses it. Touching any other control, a pose or the sun leaves it, with the scene as it is; pressing a chapter goes there. <code>?chapter=3</code> starts at the third.</p>
+<p>Orin's check after it was built: it matches, with defects. Fixed: Play pressed from the keyboard left the evening, and Tab alone left it; while a chapter held, every control was set again sixty times a second, even paused; the address reader depended on the current settings; one call was written twice; two coined names. Open: “budget = places” for Onto is not built (the places are a fixed 2,000); Onto offers what divides itself, which falls back to the air; “The person returns” is not yet a word the page uses elsewhere; and the removals (the strand, the flower, Send light, the page's day colours) were not reviewed before they were made.</p>
 
 <p class="meta" style="margin-top:50px">Phylomorph · healtoletgo.com · <a href="scene.html">the scene</a> · the ink core's own page: <a href="https://github.com/healtoletgo/bell-and-silence/blob/main/docs/ink/core.html">docs/ink/core.html</a></p>
 </main>

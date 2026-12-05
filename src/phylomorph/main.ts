@@ -140,22 +140,16 @@ canvas.addEventListener('pointercancel', stop);
 
 // ------------------------------------------------------------------ the address: one reader for the page's address and
 // for each chapter. ?day&palette=ember&drops=0.6&scope=person&onto=plants&skin=translucent&sun=0.7,0.3&pose=reach
-type Wish = Partial<
-  Pick<
-    Settings,
-    'sun' | 'drops' | 'wind' | 'palette' | 'scope' | 'onto' | 'skin' | 'clothes' | 'bones' | 'sunBehindYou'
-  >
-> & {
-  pose?: string;
-};
-const WORDS = ['palette', 'scope', 'onto', 'skin', 'clothes', 'bones'] as const;
-const read = (address: URLSearchParams): Wish => {
-  const w: Wish = {};
+/** where the sun stands across the view for Day, Dusk and Night */
+const SUN_ACROSS = 0.7;
+const SELECTS = ['palette', 'scope', 'onto', 'skin', 'clothes', 'bones'] as const;
+const read = (address: URLSearchParams): Partial<Settings> => {
+  const w: Partial<Settings> = {};
   // ?day, ?dusk, ?night: the sun at that time's height (?sun=u,v puts it anywhere)
-  for (const k of TIMES) if (address.has(k)) w.sun = [settings.sun[0], SUN_AT[k]];
+  for (const k of TIMES) if (address.has(k)) w.sun = [SUN_ACROSS, SUN_AT[k]];
   const sunQ = address.get('sun')?.split(',').map(Number);
-  if (sunQ && sunQ.length === 2) w.sun = [sunQ[0] ?? 0.7, sunQ[1] ?? 0.47];
-  for (const k of WORDS) {
+  if (sunQ && sunQ.length === 2) w.sun = [sunQ[0] ?? SUN_ACROSS, sunQ[1] ?? SUN_AT.dusk];
+  for (const k of SELECTS) {
     const v = address.get(k);
     if (v) (w as Record<string, string>)[k] = v;
   }
@@ -168,7 +162,7 @@ const read = (address: URLSearchParams): Wish => {
 };
 /** every control shows its setting */
 const showAll = (): void => {
-  for (const k of WORDS) $<HTMLSelectElement>(k).value = settings[k];
+  for (const k of SELECTS) $<HTMLSelectElement>(k).value = settings[k];
   $<HTMLInputElement>('drops').value = String(Math.round(settings.drops * 100));
   $<HTMLInputElement>('wind').value = String(Math.round(settings.wind * 100));
   sunwhere.value = settings.sunBehindYou ? 'you' : 'sky';
@@ -178,13 +172,13 @@ const showAll = (): void => {
 };
 /** the scene toward a wish: what can ease (the sun's place, the amount divided, the wind) eases by k from where it was;
     the rest is set at once, and a pose is walked to by its route */
-const toward = (w: Wish, was: Settings, k: number): void => {
+const toward = (w: Partial<Settings>, was: Settings, k: number): void => {
   const e = k * k * (3 - 2 * k);
   const mix = (a: number, b: number): number => a + (b - a) * e;
   if (w.sun) settings.sun = [mix(was.sun[0], w.sun[0]), mix(was.sun[1], w.sun[1])];
   if (w.drops !== undefined) settings.drops = mix(was.drops, w.drops);
   if (w.wind !== undefined) settings.wind = mix(was.wind, w.wind);
-  for (const key of WORDS) if (w[key]) Object.assign(settings, { [key]: w[key] });
+  for (const key of SELECTS) if (w[key]) Object.assign(settings, { [key]: w[key] });
   if (w.sunBehindYou !== undefined) settings.sunBehindYou = w.sunBehindYou;
 };
 
@@ -244,7 +238,8 @@ const step = (): void => {
     const c = CHAPTERS[tour.i];
     const t = page.now() - tour.t0;
     if (c && t >= c.s * 1000) enter((tour.i + 1) % CHAPTERS.length, page.now());
-    else if (c) {
+    else if (c && settings.playing && t < EASE + 100) {
+      // only while it eases: then the scene and the controls are where the chapter put them
       toward(read(new URLSearchParams(c.at)), tour.from, Math.min(1, t / EASE));
       showAll();
     }
@@ -261,7 +256,17 @@ for (const el of [document.querySelector('.controls'), $('poses')])
     },
     true,
   );
-document.querySelector('.controls')?.addEventListener('keydown', leave, true);
+// by keyboard as by pointer: a key that changes a setting (not Tab moving on, and not Play)
+for (const el of [document.querySelector('.controls'), $('poses')])
+  el?.addEventListener(
+    'keydown',
+    (e) => {
+      const k = e as KeyboardEvent;
+      if (k.key === 'Tab' || k.key === 'Shift' || (k.target as HTMLElement).closest('#play')) return;
+      leave();
+    },
+    true,
+  );
 canvas.addEventListener('pointerdown', () => {
   if (dragging) leave();
 });

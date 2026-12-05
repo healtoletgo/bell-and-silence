@@ -195,9 +195,16 @@ const loosen = (ds: Drop[], f: Frame, scope: Kind, name: string, bead: number, m
     const [dx, dy] = drift(f)(x, y);
     return [dx * reach, dy * reach];
   };
-  return onto
-    ? release(ds, { k, number: streamOf(name), drift: carry, bead: bead * 0.5, most: most * 5, onto })
-    : release(ds, { k, number: streamOf(name), drift: carry, bead, most });
+  // settling, a thing gives more, smaller beads, so it lies along the other's form rather than in lumps on it
+  const fine = onto ? 5 : 1;
+  return release(ds, {
+    k,
+    number: streamOf(name),
+    drift: carry,
+    bead: bead / Math.sqrt(fine),
+    most: most * fine,
+    onto,
+  });
 };
 
 // ------------------------------------------------------------------ the land, far to near; far ink fades into the haze
