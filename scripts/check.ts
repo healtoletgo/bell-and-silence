@@ -8,7 +8,7 @@ const BUDGET_S = 120;
 const scripts = (
   JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> }
 ).scripts;
-const checks: [string, string[]][] = ['typecheck', 'lint', 'test', 'build', 'ink-light'].map((name) => {
+const checks: [string, string[]][] = ['typecheck', 'lint', 'test', 'build'].map((name) => {
   const cmd = scripts[name];
   if (!cmd) throw new Error(`package.json has no "${name}" script`);
   return [name, ['sh', '-c', cmd]];

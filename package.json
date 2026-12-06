@@ -15,7 +15,6 @@
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write --error-on-warnings .",
     "test": "node --test \"tests/**/*.test.ts\"",
-    "ink-light": "node scripts/ink-light.ts",
     "check": "node scripts/check.ts",
     "wrap": "node scripts/wrap.ts",
     "ios": "node scripts/ios.ts",
