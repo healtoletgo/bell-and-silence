@@ -2545,8 +2545,8 @@ either side of it:
 - **Discard** is confirmed in place: a first tap turns that same control into "Discard?" in the danger
   red (Delete's colour); a second tap discards. Any other tap or key, Resume, Again, Done, or 4 s
   passing returns it to "Discard". No dialog, no new button. It leaves keeping nothing of this play: nothing synced, nothing sent to Health. The toast
-  "Discarded." offers **Undo**, which keeps it as Done would; the record is held until the toast
-  goes, then dropped. On a resumed play, Discard drops only what this play added: the session as
+  "Discarded." offers **Undo**, which keeps it as Done would (the record is dropped at once; Undo
+  writes it back). On a resumed play, Discard drops only what this play added: the session as
   it was closed before Resume stays.
 - **Again** keeps the ended play (as Done would) and starts a new one.
 - While paused or ended, Esc and Back do nothing (they never choose for you; Back puts its entry
@@ -2555,7 +2555,8 @@ either side of it:
   only (the pages' word for leaving; no toast), never Discard or Done.
 - **Writing:** while it plays, a session is written open, so a play the app loses is found later
   (stale: interrupted, or complete if it reached its end), as now. Nothing reaches sync or Health
-  until it is closed by Done or found stale; Discard removes the open record. The automatic close
+  until it is closed by Done or found stale; Discard removes the open record. Sync sends only
+  closed sessions and tombstones (`devices.ts`, `kept`). The automatic close
   at the last bell goes: the end leaves it open until Done, Discard or Again.
 
 Language check

@@ -136,7 +136,12 @@ const here: Here = {
   key: () => key,
   token: () => (shownToken && Date.now() < shownToken.until ? shownToken.token : null),
   devices,
-  kept: async () => ({ objects: keptObjects(), sessions: await everything(), files: await keptFiles() }),
+  // only closed sessions (and tombstones) leave this device: an open one may yet be discarded
+  kept: async () => ({
+    objects: keptObjects(),
+    sessions: (await everything()).filter((k) => isGone(k) || k.how !== null),
+    files: await keptFiles(),
+  }),
   takeIn: async (b) => {
     if (typeof b !== 'object' || b === null) throw new Error('it is not a bundle');
     const t = await takeIn(bundleFrom(b as Record<string, unknown>));
