@@ -141,6 +141,8 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   const STEPS = [1, 5, 10, 15, 30, 60, 180, 360, 720];
   const named = STEPS.find((n) => n * minPx >= (across ? 110 : 70)) ?? 1440;
   const minor = [...STEPS].reverse().find((n) => n < named && named % n === 0 && n * minPx >= 8) ?? named;
+  // Now's own word has the place beside it: a ruler word that close gives way (down: its height; across: its width)
+  const nearNow = (m: number): boolean => nowAt >= 0 && Math.abs(m - nowAt) < (across ? 56 : 20);
   const timeWord = (x: T.Session): void => {
     const n = timeEl('div', 'tstart', K.fmtCivil(new Date(T.startedAt(x))));
     place(
@@ -183,7 +185,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
       if (mm % named === 0) {
         tick(m, 9, INK, 1.25);
         // a session's own time there says more: the ruler's gives way to it
-        if (!startsAt.some((x) => Math.abs(x - m) < (across ? 70 : 34))) word(K.fmtCivil(t), m, 'thour');
+        if (!startsAt.some((x) => Math.abs(x - m) < (across ? 70 : 34)) && !nearNow(m)) word(K.fmtCivil(t), m, 'thour');
       } else tick(m, 5, INK, 1);
     }
   }

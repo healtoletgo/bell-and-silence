@@ -459,6 +459,11 @@ td.acts {
   max-width: calc(100% - 32px);
   z-index: 30;
 }
+:root[data-theme="night"] .toast {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
 .toast.show {
   opacity: 1;
   /* shown, its action (Undo, Resume) can be pressed; hidden, it never takes a click */
@@ -1655,19 +1660,21 @@ body.dragging {
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: none;
-  color: var(--w-ink, #f7f2e6);
+  /* a quiet translucent ground, so the words read over any scene, by day and night */
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #f7f2e6;
   font-family: var(--f-display);
   font-size: var(--t-small);
   letter-spacing: 0.06em;
   cursor: pointer;
-  filter: var(--w-halo, none);
 }
 .player .pword[hidden] {
   display: none;
 }
 .player .pword:hover {
-  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 12%, transparent);
+  background: rgba(0, 0, 0, 0.58);
 }
 .player .pleft {
   grid-column: 1;
@@ -1679,7 +1686,8 @@ body.dragging {
 }
 /* Discard asked once: the same control, in the danger colour */
 .player .pword.armed {
-  color: var(--warn);
+  background: var(--warn);
+  color: #fff;
 }
 .player canvas {
   position: absolute;
@@ -3004,9 +3012,19 @@ body::before {
   border-radius: 0;
   background: transparent;
   padding-top: 8px;
+  /* a landscape sheet is a column at the right; Home's is the whole page */
+  width: auto;
+  top: auto;
+  left: auto;
+}
+/* one centred column, head and list alike (a phone's fills its width) */
+.home > .hhead {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
 }
 .home > #homeSheet > * {
-  max-width: 720px;
+  max-width: 640px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -3037,6 +3055,13 @@ body::before {
 }
 :root[data-theme="night"] .ttitle {
   color: var(--sand);
+}
+/* the line uses the page's width, in one column no wider than the catalog's */
+.time:not(.across) > .canvas {
+  width: 100%;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
 }
 /* a session's sheet takes its own height from the bottom of the line, upright */
 .time.paneled > .canvas {
