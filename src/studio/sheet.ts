@@ -72,7 +72,7 @@ export function renderCatalogList(): void {
     draggable: true,
     narrow: { to: ui.narrow, tap: narrowTo },
     plus: {
-      bell: { title: 'A bell from a file', tap: importBell },
+      bell: { title: 'A bell from a file', tap: () => importBell(addFromCatalog) },
       silence: { title: 'A new silence', tap: () => addFromCatalog('silence') },
       piece: { title: 'A new piece, here', tap: () => addFromCatalog('score:new-piece') },
       practice: { title: 'A new practice, here', tap: () => addFromCatalog('score:new-practice') },
@@ -117,8 +117,8 @@ function renderChip(): void {
   pad();
   requestAnimationFrame(pad);
 }
-/** The Bells +: a bell file becomes a bell of yours, and is added here. */
-function importBell(): void {
+/** The Bells +: a bell file becomes a bell of yours, then `then` has it (the editor adds it; Home opens it). */
+export function importBell(then: (id: string) => void): void {
   const f = el('input');
   f.type = 'file';
   f.accept = '.json,application/json';
@@ -136,7 +136,7 @@ function importBell(): void {
       () => keepBell(p, K.freeName(S, 'bell', p.bell.name || 'Bell')),
       `Imported ${p.bell.name || 'the bell'}.`,
     );
-    if (id) addFromCatalog(id);
+    if (id) then(id);
   });
   f.click();
 }

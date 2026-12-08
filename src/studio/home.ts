@@ -7,6 +7,7 @@ import * as K from '../score/index.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesPage } from './devices.ts';
 import { open, openEditor } from './edit.ts';
+import { importBell } from './sheet.ts';
 import { baseOf, doc, isDraft, S } from './store.ts';
 import { render, ui } from './ui.ts';
 
@@ -60,6 +61,7 @@ function catalogPage(sheet: HTMLElement): void {
         title: 'A new practice: a bell, a silence that fills, a bell',
         tap: () => open('score:new-practice'),
       },
+      bell: { title: 'A bell from a file', tap: () => importBell(open) },
     },
   });
 }

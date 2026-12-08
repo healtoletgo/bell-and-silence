@@ -2519,7 +2519,7 @@ practice, the only thing you should be able to do is pause. Once you're paused y
 get out or cancel … after the final bell, get out or cancel or record."
 
 **Home** is the catalog, the whole page: its head (the brand, small; then, in one group at the right, Undo, **Time**, More; day or night
-is More's first item, saying what a tap does), then Continue, Practices (+), Bells, as the catalog sheet has them now. No line, no sheet
+is More's first item, saying what a tap does), then Continue, Practices (+), Bells (+: a bell from a file, as in the editor's catalog), as the catalog sheet has them now. No line, no sheet
 over it, no Close for the catalog.
 
 **Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left,
