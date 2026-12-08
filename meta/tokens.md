@@ -10,3 +10,5 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-08 | builder | Sonnet | Home is the practices, Time a page, player Discard/Done (production, own worktree; two spec changes mid-run) | 156,228 | 59 | 456 s | complete, check passes; not seen in a browser; open sessions still synced (fixed by the designer) |
 | 2026-12-08 | orin | Opus | Before-merge review of the Home/Time/player branch | 45,396 | 10 | 40 s | matches with fixes; preparing trap fixed, rest noted in DESIGN |
 | 2026-12-08 | critic | Opus | Look at Home, Time, player in Chrome | 41,231 | 16 | 37 s | nothing seen: Chrome can't reach localhost (already in memory; the brief should have said so) |
+| 2026-12-08 | critic | Opus | Look at the live Home, Time, player (phone, desktop, day, night) | 70,650 | 55 | 181 s | 6 defects; Again state and true viewports not seen |
+| 2026-12-08 | builder | Sonnet | Five visual fixes from the live look (prototype, own worktree) | 56,315 | 18 | 81 s | 4 fixed; returned "placeholder" as its report; clock format not touched (pre-existing) |
