@@ -3161,3 +3161,21 @@ body::before {
     transition: none;
   }
 }
+
+/* typing in a sheet: the keyboard leaves little room, so the sheet takes all that is left of the
+   screen and what is under it is hidden (see installTyping); the layout stays as it was */
+html.typing .sheet {
+  top: var(--vv-top, 0px);
+  left: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: var(--vv-h, 100%);
+  max-height: none;
+  border-radius: 0;
+  transform: none;
+  transition: none;
+}
+html.typing .canvas {
+  visibility: hidden;
+}

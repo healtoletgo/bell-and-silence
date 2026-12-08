@@ -338,6 +338,7 @@ export function installStudio(): void {
   $('canvas').addEventListener('scroll', noteScoreMiddle, { passive: true });
   landscape.addEventListener('change', () =>
     requestAnimationFrame(() => {
+      if (document.documentElement.classList.contains('typing')) return;
       if (ui.view === 'home') redrawHome();
       else {
         // the score is laid out again as the canvas settles at its new width: the place is set once
@@ -360,6 +361,7 @@ export function installStudio(): void {
     clearTimeout(resized);
     resized = window.setTimeout(redrawHome, 150);
   });
+  installTyping();
   lineAcross.addEventListener('change', () => {
     if (ui.view === 'home') requestAnimationFrame(redrawHome);
   });
@@ -433,4 +435,30 @@ function keepScoreMiddle(): void {
   const at = (scoreAcross ? r.left : r.top) + m.frac * (scoreAcross ? r.width : r.height);
   const by = at - canvasMiddle(c, scoreAcross);
   c.scrollBy(scoreAcross ? { left: by } : { top: by });
+}
+
+/**
+ * Typing in a sheet (Home's or the score's): the keyboard takes most of the height, so the sheet takes
+ * the whole screen that is left and what is under it is hidden. One class on <html> says so (the
+ * stylesheet does the rest), and the layout is not turned by the short height while it is on.
+ */
+function installTyping(): void {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  const set = (): void => {
+    root.style.setProperty('--vv-top', `${vv?.offsetTop ?? 0}px`);
+    root.style.setProperty('--vv-h', `${vv?.height ?? window.innerHeight}px`);
+  };
+  const typingIn = (t: EventTarget | null): boolean => !!closest(t, '.sheet input,.sheet textarea');
+  document.addEventListener('focusin', (e) => {
+    if (!typingIn(e.target)) return;
+    set();
+    root.classList.add('typing');
+  });
+  document.addEventListener('focusout', (e) => {
+    if (typingIn(e.target) && !typingIn(e.relatedTarget)) root.classList.remove('typing');
+  });
+  vv?.addEventListener('resize', () => {
+    if (root.classList.contains('typing')) set();
+  });
 }

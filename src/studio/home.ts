@@ -87,11 +87,13 @@ export function redrawHome(): void {
   if (closest(typing, '#homeSheet input,#homeSheet textarea') && typing instanceof HTMLElement) {
     if (!redrawWaits) {
       redrawWaits = true;
+      const wide = window.innerWidth;
       typing.addEventListener(
         'focusout',
         () => {
           redrawWaits = false;
-          redrawHome();
+          // the keyboard going away is not a change: only a turn or a new width draws again
+          if (lineAcross.matches !== drawnAcross || window.innerWidth !== wide) redrawHome();
         },
         { once: true },
       );
@@ -398,6 +400,7 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
     );
   head.append(
     s ? el('input', 'sname') : el('h3', '', said.name || said.count),
+    ...(s ? [el('span', 'spacer')] : []),
     moreMenu([
       ...(s
         ? [

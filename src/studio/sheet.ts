@@ -808,6 +808,14 @@ export function notesField(
   };
   inp.addEventListener('input', grow);
   requestAnimationFrame(grow);
+  // its width changed (the layout turned while it was typed in): its height follows, not the old one
+  let wide = 0;
+  new ResizeObserver(() => {
+    if (inp.clientWidth !== wide) {
+      wide = inp.clientWidth;
+      grow();
+    }
+  }).observe(inp);
   if (oneLine)
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {

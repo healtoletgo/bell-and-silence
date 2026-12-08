@@ -64,7 +64,7 @@ function documentOf(title: string | null, headLines: string[], css: string, body
     '<head>',
     '<meta charset="utf-8">',
     // maximum-scale: iOS no longer zooms into a field when it is tapped (pinch still zooms there)
-    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">',
     `<meta name="theme-color" content="${CLOUD}">`,
     `<link rel="icon" href="data:image/svg+xml,${ICON}">`,
     TOUCH_ICON,
