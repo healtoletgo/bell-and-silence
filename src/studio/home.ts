@@ -87,10 +87,14 @@ export function redrawHome(): void {
   if (closest(typing, '#homeSheet input,#homeSheet textarea') && typing instanceof HTMLElement) {
     if (!redrawWaits) {
       redrawWaits = true;
-      typing.addEventListener('focusout', () => {
-        redrawWaits = false;
-        redrawHome();
-      }, { once: true });
+      typing.addEventListener(
+        'focusout',
+        () => {
+          redrawWaits = false;
+          redrawHome();
+        },
+        { once: true },
+      );
     }
     return;
   }
@@ -484,7 +488,12 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       name.addEventListener('change', () => {
         const v = name.value.trim();
         if (!v) name.value = s.name;
-        else say((k) => T.withName(k, v, Date.now()), 'keep this name', () => render());
+        else
+          say(
+            (k) => T.withName(k, v, Date.now()),
+            'keep this name',
+            () => render(),
+          );
       });
     }
     sheet.appendChild(notes);
