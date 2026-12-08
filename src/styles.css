@@ -3043,6 +3043,11 @@ body::before {
   width: 18px;
   height: 18px;
 }
+/* the ensō carries Home's head: it has the weight of the rows' Play, not of a small action */
+.home > .hhead #timeBtn svg {
+  width: 26px;
+  height: 26px;
+}
 .home > #homeSheet > * {
   margin-left: var(--hl);
   margin-right: var(--hr);
