@@ -506,6 +506,7 @@ td.acts {
   }
 }
 .home,
+.time,
 .editor,
 .player {
   animation: calmIn var(--calm-page) ease;
@@ -517,6 +518,7 @@ td.acts {
 }
 @media (prefers-reduced-motion: reduce) {
   .home,
+  .time,
   .editor,
   .player {
     animation-duration: 0.3s;
@@ -1646,21 +1648,38 @@ body.dragging {
   left: max(14px, env(safe-area-inset-left, 0px), var(--bar-left));
   z-index: 3;
 }
-/* the way out: a word, saying what leaving does (Cancel keeps nothing; Done keeps the session) */
-.player .pleave {
+/* the way out: two words round the disc once it is paused or ended (Discard, Done); a preview has Back */
+.player .pword {
   height: 44px;
   min-width: 44px;
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: none;
+  color: var(--w-ink, #f7f2e6);
   font-family: var(--f-display);
   font-size: var(--t-small);
   letter-spacing: 0.06em;
   cursor: pointer;
+  filter: var(--w-halo, none);
 }
-.player .pleave:hover {
+.player .pword[hidden] {
+  display: none;
+}
+.player .pword:hover {
   background: color-mix(in srgb, var(--w-ink, #f7f2e6) 12%, transparent);
+}
+.player .pleft {
+  grid-column: 1;
+  justify-self: end;
+}
+.player .pright {
+  grid-column: 3;
+  justify-self: start;
+}
+/* Discard asked once: the same control, in the danger colour */
+.player .pword.armed {
+  color: var(--warn);
 }
 .player canvas {
   position: absolute;
@@ -2087,7 +2106,8 @@ body.dragging {
 }
 
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
-#editor.leaving {
+#editor.leaving,
+#time.leaving {
   display: grid !important;
   pointer-events: none;
 }
@@ -2964,7 +2984,7 @@ body::before {
   margin: 4px 0 8px;
 }
 
-/* ---------- Home: time's line, and its sheet (studio/home.ts) ---------- */
+/* ---------- Home: the practices, the whole page (studio/home.ts) ---------- */
 .home {
   position: fixed;
   inset: 0;
@@ -2973,6 +2993,88 @@ body::before {
   grid-template-columns: minmax(0, 1fr);
   background: var(--bg);
 }
+/* the catalog is the page: no sheet over anything; its contents stay a readable width, in the middle */
+.home > #homeSheet {
+  position: static;
+  transform: none;
+  max-height: none;
+  min-height: 0;
+  overflow-y: auto;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  padding-top: 8px;
+}
+.home > #homeSheet > * {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#homeSheet > .continue {
+  margin-top: 4px;
+}
+
+/* ---------- Time: the page of the line, and a session's sheet over it (studio/time.ts) ---------- */
+.time {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg);
+}
+.thead {
+  gap: 6px;
+}
+.ttitle {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+:root[data-theme="night"] .ttitle {
+  color: var(--sand);
+}
+/* a session's sheet takes its own height from the bottom of the line, upright */
+.time.paneled > .canvas {
+  margin-bottom: var(--panel-h, 0px);
+}
+@media (orientation: landscape) {
+  /* across, the sheet is a column at the right: the line has the rest */
+  .time.paneled {
+    right: var(--sheet-w, min(400px, 44vw));
+  }
+  .time.paneled > .canvas {
+    margin-bottom: 0;
+  }
+  /* the line down beside it (only a phone on its side has it across): it scrolls down */
+  .time:not(.across) > .canvas {
+    overflow: hidden auto;
+    touch-action: pan-y;
+  }
+}
+/* a wide window (landscape, with height): the line is a stripe at the left, down, while a session's
+   sheet has the rest, its contents a readable width in its middle */
+@media (orientation: landscape) and (min-height: 501px) {
+  .time {
+    --line-w: clamp(320px, 30vw, 440px);
+  }
+  .time.paneled {
+    right: calc(100% - var(--line-w));
+  }
+  #timeSheet {
+    width: calc(100% - var(--line-w));
+  }
+  #timeSheet > * {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
 /* its head: the brand, small; Undo, and day or night */
 .hhead {
   display: flex;
@@ -3019,90 +3121,6 @@ body::before {
 :root[data-theme="night"] .brand .wm {
   color: var(--sand);
 }
-/* the sheet takes its own height from the bottom of the line, upright; lowered, its head's */
-.home.paneled > .canvas {
-  margin-bottom: var(--panel-h, 0px);
-}
-/* the catalog lowered to its head (upright): the line above has the screen; its head raises it */
-.sheet.lowered {
-  transform: translateY(calc(100% - var(--peek, 44px)));
-}
-#homeSheet {
-  --peek: 44px;
-}
-#homeSheet > .shead:has(> .grab) {
-  padding: 0;
-  margin: 0 -20px;
-}
-.grab {
-  display: block;
-  width: 100%;
-  height: var(--peek, 44px);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  position: relative;
-}
-.grab::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 40px;
-  height: 4px;
-  margin: -2px 0 0 -20px;
-  border-radius: 2px;
-  background: var(--line);
-}
-.grab:hover::before {
-  background: var(--muted);
-}
-#homeSheet > .continue {
-  margin-top: 4px;
-}
-@media (orientation: landscape) {
-  /* across, the sheet is a column at the right, always there: the line has the rest */
-  .home.paneled {
-    right: var(--sheet-w, min(400px, 44vw));
-  }
-  .home.paneled > .canvas {
-    margin-bottom: 0;
-  }
-  .sheet.lowered {
-    transform: none;
-  }
-  #homeSheet > .shead:has(> .grab) {
-    display: none;
-  }
-  #homeSheet > .shead:has(> .grab) + * {
-    margin-top: calc(16px + env(safe-area-inset-top, 0px));
-  }
-  /* the line down beside it (only a phone on its side has it across): it scrolls down */
-  .home:not(.across) > .canvas {
-    overflow: hidden auto;
-    touch-action: pan-y;
-  }
-}
-/* a wide window (landscape, with height): the catalog is what you come for, so it has the room; the
-   line is a stripe at the left, down. (A phone on its side keeps the line across, the sheet at the
-   side as the editor's.) The sheet's contents stay a readable width, in its middle. */
-@media (orientation: landscape) and (min-height: 501px) {
-  .home {
-    --line-w: clamp(320px, 30vw, 440px);
-  }
-  .home.paneled {
-    right: calc(100% - var(--line-w));
-  }
-  #homeSheet {
-    width: calc(100% - var(--line-w));
-  }
-  #homeSheet > * {
-    max-width: 720px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-
 /* Go to Now: at the edge of what shows of the line, on Now's side, across the line; Now's own blue
    and type, on a soft ground. It fades in and out (home.ts placeToNow) */
 .tonow {

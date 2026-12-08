@@ -3,8 +3,8 @@
 // and pushes it; Back is history.back(); the browser's popstate shows the place it lands on.
 // Within a page (a selection, a sheet) nothing is pushed: the place is rewritten as it changes.
 
-/** A page: Home, with its selection (a session's id); the editor, on a thing; either with the player over it. */
-export type Place = { view: 'home'; sel: string | null } | { view: 'editor'; root: string };
+/** A page: Home; Time, with its selection (a session's id); the editor, on a thing; any with the player over it. */
+export type Place = { view: 'home' } | { view: 'time'; sel: string | null } | { view: 'editor'; root: string };
 /** A place as history keeps it: how many places are beneath it, and whether the player is over it. */
 export type Entry = Place & { i: number; playing?: boolean };
 
@@ -12,17 +12,25 @@ export type Entry = Place & { i: number; playing?: boolean };
 let show: (p: Place) => void = () => {};
 /** Leaving a playing place: close the player (the studio's). */
 let leavePlayer: () => void = () => {};
+/** The browser's Back, or Esc, over the player: it pauses a play; nothing else (the studio's). */
+let pausePlayer: () => void = () => {};
+/** The player is being left by one of its words: its Back may close it. */
+let leaving = false;
 /** Whether the player is up (the studio's). */
 let playerOpen: () => boolean = () => false;
 
 /** The place shown now. */
-let here: Entry = { view: 'home', sel: null, i: 0 };
+let here: Entry = { view: 'home', i: 0 };
 
 const isEntry = (x: unknown): x is Entry =>
   typeof x === 'object' && x !== null && 'view' in x && 'i' in x && typeof (x as Entry).i === 'number';
 /** The place without its history: what a page shows (an entry kept before Time became Home is Home). */
 const placeOf = (e: Entry): Place =>
-  e.view === 'editor' ? { view: 'editor', root: e.root } : { view: 'home', sel: 'sel' in e ? (e.sel ?? null) : null };
+  e.view === 'editor'
+    ? { view: 'editor', root: e.root }
+    : e.view === 'time'
+      ? { view: 'time', sel: e.sel ?? null }
+      : { view: 'home' };
 
 /** An entry as kept, read as a place now is (an old Time entry is Home's). */
 const entry = (e: Entry): Entry => ({ ...placeOf(e), i: e.i, ...(e.playing ? { playing: true } : {}) });
@@ -31,15 +39,28 @@ const entry = (e: Entry): Entry => ({ ...placeOf(e), i: e.i, ...(e.playing ? { p
  * Home. A playing place reached without its player (a reload, Forward) is left at once for the place
  * beneath it: nothing plays on its own, and no Back is spent on a copy of a page.
  */
-export function installNav(o: { show: (p: Place) => void; leavePlayer: () => void; playerOpen: () => boolean }): void {
+export function installNav(o: {
+  show: (p: Place) => void;
+  leavePlayer: () => void;
+  pausePlayer: () => void;
+  playerOpen: () => boolean;
+}): void {
   show = o.show;
   leavePlayer = o.leavePlayer;
+  pausePlayer = o.pausePlayer;
   playerOpen = o.playerOpen;
   const st: unknown = history.state;
   window.addEventListener('popstate', (e) => {
-    const to: Entry = isEntry(e.state) ? entry(e.state) : { view: 'home', sel: null, i: 0 };
+    const to: Entry = isEntry(e.state) ? entry(e.state) : { view: 'home', i: 0 };
     here = to;
-    // Back from the player closes it, and returns where Play was pressed, as it was
+    // Back over the player only pauses it, and its place is put back; it closes only by its words
+    if (playerOpen() && !to.playing && !leaving) {
+      pausePlayer();
+      pushPlaying();
+      return;
+    }
+    // a word's Back closes it, and returns where Play was pressed, as it was
+    leaving = false;
     if (playerOpen() && !to.playing) leavePlayer();
     if (to.playing) return history.back();
     show(placeOf(to));
@@ -49,7 +70,7 @@ export function installNav(o: { show: (p: Place) => void; leavePlayer: () => voi
     history.back();
     return;
   }
-  here = isEntry(st) ? entry(st) : { view: 'home', sel: null, i: 0 };
+  here = isEntry(st) ? entry(st) : { view: 'home', i: 0 };
   history.replaceState(here, '');
   show(placeOf(here));
 }
@@ -71,10 +92,19 @@ export function pushPlaying(): void {
   here = { ...here, i: here.i + 1, playing: true };
   history.pushState(here, '');
 }
+/** Leave the player by one of its words: its place goes, and it closes on the way. */
+export function leavePlaying(): void {
+  if (!here.playing) {
+    leavePlayer();
+    return;
+  }
+  leaving = true;
+  history.back();
+}
 /** Back: to the place beneath, or Home when there is none. */
 export function back(): void {
   if (here.i > 0) history.back();
-  else go({ view: 'home', sel: null }, true);
+  else go({ view: 'home' }, true);
 }
 /** Rewrite the place shown as it changes within its page (Home's selection), so a return finds it as it was left. */
 export function notePlace(p: Place): void {

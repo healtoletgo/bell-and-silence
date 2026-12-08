@@ -2,7 +2,7 @@
 // Whatever shows or hides a page only sets `hidden`; this watches for it. A leaving page is hidden
 // at once (to every check and key), and only drawn while it slides away.
 
-const PAGES = ['editor', 'player'] as const;
+const PAGES = ['editor', 'time', 'player'] as const;
 const EASE = 'cubic-bezier(0.3, 0.7, 0.2, 1)';
 const MS = 300;
 

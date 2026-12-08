@@ -2,7 +2,7 @@
 import type { Section } from './catalog.ts';
 import type { Drop } from './notation.ts';
 
-type View = 'home' | 'editor';
+type View = 'home' | 'time' | 'editor';
 /** The panel over the editor: none, the catalog strip, or the selected object's sheet. */
 type Panel = 'none' | 'catalog' | 'sheet';
 /** Where the notation's places are, as last drawn: what a drag can land on. */

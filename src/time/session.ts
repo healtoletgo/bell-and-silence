@@ -184,15 +184,24 @@ export const stale = (s: Session, now: number): boolean => s.how === null && now
 
 /** Time played: the stretches' lengths (a pause is between them; silence within one is practice). */
 export const timePlayed = (s: Session): number => s.stretches.reduce((a, x) => a + Math.max(0, x.to - x.at), 0);
-/** Whether a play is kept: it has played KEEP_S, or played to its end. */
-export const kept = (s: Session): boolean => s.how === 'complete' || timePlayed(s) >= KEEP_S;
 /**
- * Leaving the player at `at` before its end: the session closed stopped, to be written, with Resume
- * offered; null when it is not kept (Cancel: nothing written, nothing said, nothing to resume).
+ * Rule one, for a play found stale (and for what is worth writing while it is open): it has played
+ * KEEP_S (a pause not counted), or played to its end. Done does not ask this (doneKeeps).
+ */
+export const kept = (s: Session): boolean => s.how === 'complete' || timePlayed(s) >= KEEP_S;
+/** Rule two, for Done and Again: any time played keeps it (Done is a person saying they sat). */
+export const doneKeeps = (s: Session): boolean => timePlayed(s) > 0;
+/** Whether a stretch of it reached the end of what was laid out (never an open piece, which has none). */
+export const reachedEnd = (s: Session): boolean =>
+  Number.isFinite(s.played.len) && s.stretches.some((x) => x.to >= s.played.len - 1e-6);
+/**
+ * Done at `at`: the session closed (complete when it had played to its end, else stopped), to be
+ * written, with Resume offered when stopped; null when no time was played (nothing is kept).
  */
 export function leave(s: Session, now: number, at: number): Session | null {
-  const c = close(reach(s, now, at), now, 'stopped');
-  return kept(c) ? c : null;
+  const r = reach(s, now, at);
+  const c = close(r, now, reachedEnd(r) ? 'complete' : 'stopped');
+  return doneKeeps(c) ? c : null;
 }
 /** When it began: its first stretch's wall instant. */
 export const startedAt = (s: Session): number => s.stretches[0]?.wall ?? s.written;

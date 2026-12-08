@@ -18,6 +18,20 @@ export function moonIcon(phase: number): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/><path d="${lit}" fill="currentColor"${flip}/></svg>`;
 }
 
+/**
+ * Time: an ensō (one brush ring, a small gap near 1 o'clock where the stroke began and ended) and one
+ * hand from the centre, in the brand's gold, pointing at the local hour on a 12-hour dial.
+ */
+export function timeIcon(at: Date): string {
+  const r = 8.5;
+  const pt = (deg: number, len: number): string =>
+    `${(12 + len * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(12 - len * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
+  // the ring runs clockwise from just past the gap (44°) round to just before it (16° the next turn)
+  const ring = `M${pt(44, r)}A${r} ${r} 0 1 1 ${pt(16, r)}`;
+  const hour = ((at.getHours() % 12) + at.getMinutes() / 60) * 30;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${ring}" stroke="currentColor"/><path d="M12 12L${pt(hour, 5.5)}" stroke="var(--gilded)"/></svg>`;
+}
+
 /** The bell, as one bowl and its striker: Strike's icon and every bell's glyph in the score (notation.ts). */
 export const BELL = '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3"/>';
 
@@ -35,8 +49,6 @@ export const ICONS = {
   pause: solid('<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>'),
   copy: line('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/>'),
   save: line('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>'),
-  // Time: a clock face, its hands at a quiet hour
-  time: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   undo: line('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
   // a bell (the score's glyph for one): Strike
   bell: line(BELL),

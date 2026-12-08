@@ -171,15 +171,57 @@ test('kept: a play is kept once it has played KEEP_S (a pause not counted), or p
   );
 });
 
-test('leave: under KEEP_S it is Cancel (nothing to write, nothing to resume); kept, it is written stopped', () => {
+test('leave (Done): no time played keeps nothing; any time played keeps it, stopped before its end', () => {
   const { S, L, want } = play();
   const s = T.start(S, 'score:sit', L.item, want, 0, 0);
-  assert.equal(T.leave(s, 20_000, 20), null, 'cancelled: nothing written');
-  const left = T.leave(s, 45_000, 45);
-  assert.ok(left);
-  assert.equal(left.how, 'stopped');
-  assert.equal(T.timePlayed(left), 45);
+  assert.equal(T.leave(s, 5000, 0), null, 'Done at zero: nothing kept');
+  const short = T.leave(T.reach(s, 10_000, 10), 10_000, 10);
+  assert.ok(short, 'Done under KEEP_S keeps');
+  assert.equal(short.how, 'stopped');
+  assert.equal(T.timePlayed(short), 10);
+  assert.equal(T.kept(short), false, 'KEEP_S is the stale rule, not Done');
   // resumed, it is kept already: leaving again at once still writes it
-  const again = T.begin(left, 50_000, 45);
-  assert.ok(T.kept(again) && T.leave(again, 51_000, 46));
+  const again = T.begin(short, 50_000, 10);
+  assert.ok(T.leave(again, 51_000, 10));
+});
+
+test('leave (Done, Again) at the end: the ended play is kept complete', () => {
+  const { S, L, want } = play();
+  const s = T.start(S, 'score:sit', L.item, want, 0, 0);
+  const ended = T.leave(s, 1_300_000, L.length);
+  assert.ok(ended);
+  assert.equal(ended.how, 'complete');
+  assert.ok(T.reachedEnd(ended));
+  assert.equal(T.reachedEnd(T.leave(s, 10_000, 10) as T.Session), false);
+});
+
+test('stale plays follow KEEP_S: a short one is not kept, a long one or a complete one is', () => {
+  const { S, L, want } = play();
+  const short = T.reach(T.start(S, 'score:sit', L.item, want, 0, 0), 20_000, 20);
+  assert.equal(T.kept(T.close(short, 20_000, 'interrupted')), false);
+  const long = T.reach(short, 40_000, 40);
+  assert.equal(T.kept(T.close(long, 40_000, 'interrupted')), true);
+  assert.equal(T.kept(T.close(short, 20_000, 'complete')), true);
+  assert.equal(T.stale(long, 40_000 + T.INTERRUPTED_AFTER + 1), true);
+});
+
+test('discard on a resumed play: the session as it was closed before Resume is written back over the play', () => {
+  const { S, L, want } = play();
+  const closed = T.close(T.reach(T.start(S, 'score:sit', L.item, want, 0, 0), 45_000, 45), 45_000, 'stopped');
+  const resumed = T.reach(T.begin(closed, 100_000, 45), 160_000, 105);
+  assert.equal(T.timePlayed(resumed), 105);
+  const back = T.withKept({ ...closed, written: 200_000 }, resumed);
+  assert.equal(back.stretches.length, 1);
+  assert.equal(back.how, 'stopped');
+  assert.equal(T.timePlayed(back), 45);
+});
+
+test('undo of a discard keeps the play as Done would, written after the discard', () => {
+  const { S, L, want } = play();
+  const done = T.leave(T.reach(T.start(S, 'score:sit', L.item, want, 0, 0), 20_000, 20), 20_000, 20);
+  assert.ok(done);
+  const undone = T.withKept({ ...done, written: 90_000 }, undefined);
+  assert.equal(undone.how, 'stopped');
+  assert.equal(T.timePlayed(undone), 20);
+  assert.ok(undone.written > 20_000, 'later than the drop, so a merge keeps it');
 });

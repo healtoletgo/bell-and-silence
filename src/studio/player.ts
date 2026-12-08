@@ -11,15 +11,16 @@ import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
-import { amend } from '../time/db.ts';
+import { amend, forget } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { Breathing, choices } from './breathing.ts';
 import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
-import { back, pushPlaying } from './nav.ts';
+import { leavePlaying, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
 import { durationOf, needsText, S, tryLayout } from './store.ts';
+import { twice } from './twice.ts';
 
 /** One stretch of playback from a position: Play, Resume and End each start one. */
 interface Stretch {
@@ -67,6 +68,10 @@ interface Playing {
   want: Range;
   /** what is remembered of this play (null: a preview, or not begun); see recording, below */
   session: T.Session | null;
+  /** a resumed play: its session as it was closed before Resume (Discard leaves it as it was) */
+  prior: T.Session | null;
+  /** whether an open record of this play was written (Discard then removes it) */
+  wrote: boolean;
   /** whether it is remembered: a score played as the whole, not a preview */
   remember: boolean;
   L: Layout;
@@ -126,7 +131,12 @@ let pendingResume: Left | null = null;
 function record(p: Playing, s: T.Session): void {
   p.session = s;
   if (!T.kept(s)) return;
-  // the player's own: its stretches and how; what Time wrote meanwhile (notes, rating) stays
+  write(p, s);
+}
+/** Write a session as it is (open, or closed by Done): the player's own; what Time wrote meanwhile (notes, rating) stays. */
+function write(p: Playing, s: T.Session): void {
+  p.session = s;
+  p.wrote = true;
   amend(s.id, (k) => T.withKept(s, k)).catch((err: unknown) => fail('remember this session', err));
 }
 /** A play's own number, drawn fresh each time it starts. */
@@ -180,6 +190,8 @@ async function openPlayer(from: Left): Promise<void> {
     seed: from.seed,
     want: from.want,
     session: from.session,
+    prior: from.session,
+    wrote: false,
     remember: from.remember,
     L,
     patches,
@@ -218,7 +230,7 @@ async function openPlayer(from: Left): Promise<void> {
   } catch (err) {
     if (player !== p) return;
     // its place is left as any Back leaves it (the player closes on the way)
-    back();
+    leavePlaying();
     fail('prepare the bell', err);
     return;
   }
@@ -355,9 +367,13 @@ function togglePause(): void {
   const p = player;
   if (!p || !canPause(p)) return;
   if (done(p)) {
-    // again: a new play, under a sky of its own, and a session of its own
+    // again: the ended play is kept (as Done would), then a new play, under a sky of its own, and a session of its own
+    const ended = p.session?.how === null ? T.leave(p.session, Date.now(), p.L.length) : null;
+    if (ended) write(p, ended);
     p.seed = newSeed();
     p.session = null;
+    p.prior = null;
+    p.wrote = false;
     playFrom(p, 0, LEAD);
   } else if (p.state === 'paused') playFrom(p, p.held, LEAD);
   else {
@@ -389,12 +405,15 @@ function renderControls(): void {
     pause.innerHTML = ICONS[ended ? 'restart' : label === 'Pause' ? 'pause' : 'play'];
   }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
-  // the way out says what leaving does: Cancel keeps nothing (a preview, or a play not yet kept),
-  // Done keeps the session
-  const s = p?.session;
-  const word = s && T.kept(p.stretch && s.how === null ? T.reach(s, Date.now(), posOf(p)) : s) ? 'Done' : 'Cancel';
-  const leave = $('pLeave');
-  if (leave.textContent !== word) leave.textContent = word;
+  // paused or ended, the way out is two words round the disc (a preview keeps nothing: Back only)
+  const out = !!p && p.state !== 'preparing' && (p.state === 'paused' || ended);
+  const left = $('pLeft');
+  const right = $('pRight');
+  left.hidden = !out;
+  right.hidden = !out || !p.remember;
+  const word = p && !p.remember ? 'Back' : discarding.armed ? 'Discard?' : 'Discard';
+  if (left.textContent !== word) left.textContent = word;
+  left.classList.toggle('armed', discarding.armed);
 }
 
 /** The last event of a kind reached: a text, an image, a breath or a heart lasts until the next of its kind. */
@@ -446,7 +465,7 @@ function sceneAt(p: Playing, pos: number): { key: string; spec: SceneSpec } | nu
 }
 
 // ---------- the words over the scene ----------
-const WORDS = ['pLeave', 'pName', 'pMedia', 'pTime'] as const;
+const WORDS = ['pLeft', 'pRight', 'pName', 'pMedia', 'pTime'] as const;
 let wordsState: Words[] = [];
 let judged = 0;
 let lastMs = 0;
@@ -472,7 +491,6 @@ function breathe(p: Playing, t: number, dt: number): ReturnType<Breathing['step'
   // told here, not in drawing: a hidden page draws nothing, but the Lock Screen must still hear it
   if (complete && !p.toldComplete) {
     p.toldComplete = true;
-    if (p.session?.how === null) record(p, T.close(T.reach(p.session, Date.now(), p.L.length), Date.now(), 'complete'));
     tell(p, 'complete', p.L.length || 0);
   }
   const breathId = bi >= 0 && !complete ? (p.L.events[bi]?.id ?? '') : null;
@@ -578,7 +596,7 @@ function drawPlayer(nowMs: number): void {
           ? 'sound interrupted · tap to start'
           : 'tap to start the sound'
         : complete
-          ? 'complete'
+          ? ''
           : total > 0
             ? `${K.fmtClock(left)}${p.state === 'paused' ? ' · paused' : ''}`
             : '';
@@ -654,16 +672,61 @@ function stopPlayer(silent: boolean): void {
   $('pMedia').classList.remove('show');
 }
 let leaving = 0;
+/** Discard asked once: the same control now says "Discard?" and a second tap discards; anything else, or 4 s, returns it. */
+const discarding = twice(
+  () => leaveBy('discard'),
+  4000,
+  () => player && renderControls(),
+);
+/** How the player is being left: Done keeps the play, Discard keeps nothing of it. */
+let answer: 'done' | 'discard' = 'done';
+/** Leave by one of the two words (the way out goes by history: Back, then the player closes). */
+function leaveBy(a: 'done' | 'discard'): void {
+  answer = a;
+  leavePlaying();
+}
+/** Esc, or the browser's Back: a play pauses; paused or ended, nothing is chosen for you. */
+export function pauseByBack(): void {
+  const p = player;
+  if (p && canPause(p) && !done(p) && p.state === 'playing') togglePause();
+}
+/** The session as Done would keep it now: closed where the play is (null when no time was played). */
+function closedNow(p: Playing, at: number): T.Session | null {
+  return p.session?.how === null ? T.leave(p.session, Date.now(), at) : null;
+}
+/** Discard (already confirmed): nothing of this play is kept, and its record is dropped (a resumed play's earlier session stays as it was); Undo keeps it as Done would. */
+function discard(p: Playing, c: T.Session | null): void {
+  pendingResume = null;
+  if (!c) return;
+  const prior = p.prior;
+  const added = T.timePlayed(c) - (prior ? T.timePlayed(prior) : 0);
+  if (prior)
+    amend(c.id, (k) => T.withKept({ ...prior, written: Date.now() }, k)).catch((err: unknown) =>
+      fail('discard this session', err),
+    );
+  else if (p.wrote) forget(c.id, Date.now()).catch((err: unknown) => fail('discard this session', err));
+  if (added <= 0) return;
+  toast('Discarded.', {
+    label: 'Undo',
+    run: () => {
+      amend(c.id, (k) => T.withKept({ ...c, written: Date.now() }, k)).catch((err: unknown) =>
+        fail('keep this session', err),
+      );
+    },
+  });
+}
 /** Close the player: the sound stops, and the page fades out before it is gone. */
 export function closePlayer(): void {
-  // left before its end: said, with the way back to where it was
   const p = player;
   const at = p && p.state !== 'preparing' ? posOf(p) : 0;
-  // stopped before its end and kept: the session says so (Resume makes it open again); not yet kept
-  // (or a preview), it is cancelled: nothing written, nothing said, nothing to resume
-  const ended = p?.session?.how === null ? T.leave(p.session, Date.now(), at) : null;
-  if (p && ended) record(p, ended);
-  if (p && ended && at > 1 && at < p.L.length - 1) {
+  const how = answer;
+  answer = 'done';
+  discarding.other();
+  const ended = p ? closedNow(p, at) : null;
+  if (p && how === 'discard') discard(p, ended);
+  // Done: kept as stopped (Resume makes it open again) or complete, however long it played
+  else if (p && ended) write(p, ended);
+  if (p && how === 'done' && ended?.how === 'stopped' && at > 1 && at < p.L.length - 1) {
     const left: Left = {
       id: p.id,
       L: p.L,
@@ -703,7 +766,25 @@ const LEAVE_MS = 800;
 export const playerOpen = (): boolean => !$('player').hidden && !$('player').classList.contains('leaving');
 
 export function installPlayer(): void {
-  $('pLeave').addEventListener('click', back);
+  $('pLeft').addEventListener('click', () => {
+    const p = player;
+    if (!p) return;
+    if (!p.remember) return leaveBy('done');
+    discarding.tap();
+  });
+  // any other tap or key in the player puts Discard back as it was
+  const other = (e: Event): void => {
+    if (!closest(e.target, '#pLeft')) discarding.other();
+  };
+  $('player').addEventListener('pointerdown', other, { capture: true });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (playerOpen()) other(e);
+    },
+    { capture: true },
+  );
+  $('pRight').addEventListener('click', () => leaveBy('done'));
   $('pPause').addEventListener('click', togglePause);
   // the sound held from starting: the first tap anywhere in the player makes it again, and does only that
   $('player').addEventListener(

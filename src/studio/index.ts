@@ -1,8 +1,8 @@
-// Bell & Silence: Home (time's line and the catalog), the score editor, its sheets and the player.
+// Bell & Silence: Home (the catalog), Time, the score editor, its sheets and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
-import { moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
+import { moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
 import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
@@ -10,19 +10,10 @@ import { canSync, installDevices, syncPressed } from './devices.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showEditor } from './edit.ts';
 import { healthChosen, installHealth } from './health.ts';
-import {
-  goToNow,
-  installHome,
-  lineAcross,
-  noteLineScroll,
-  redrawHome,
-  renderHome,
-  showDevices,
-  showHome,
-} from './home.ts';
+import { renderHome, showDevices, showHome } from './home.ts';
 import { back, go, installNav } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, playerOpen, strike } from './player.ts';
+import { closePlayer, installPlayer, pauseByBack, playerOpen, strike } from './player.ts';
 import {
   type MenuItem,
   moreMenu,
@@ -33,6 +24,16 @@ import {
   renderSheet,
 } from './sheet.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
+import {
+  closeSheet,
+  goToNow,
+  installTime,
+  noteTimeScroll,
+  redrawTime,
+  renderTime,
+  showTime,
+  timeAcross,
+} from './time.ts';
 import { exportEverything, importFile } from './transfer.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
@@ -48,15 +49,21 @@ function shownBell(): string | null {
 function render(): void {
   $('home').hidden = ui.view !== 'home';
   $('editor').hidden = ui.view !== 'editor';
+  $('time').hidden = ui.view !== 'time';
   if (ui.view === 'home') {
     paintUndo($('homeUndo'));
+    renderTimeButton();
     renderHome();
+    return;
+  }
+  if (ui.view === 'time') {
+    renderTime();
     fitPanel();
     return;
   }
   if (!doc.root || !K.get(S, doc.root)) {
     // what was open is gone: Home, in its place
-    go({ view: 'home', sel: null }, true);
+    go({ view: 'home' }, true);
     return;
   }
   // anything but a score opened (a bell) is its page alone: no notation, nothing to add into it
@@ -93,11 +100,9 @@ function render(): void {
 function fitPanel(): void {
   const shown = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
   $('editor').style.setProperty('--panel-h', `${shown?.offsetHeight ?? 0}px`);
-  // Home's sheet, upright: its height; lowered, the head it is lowered to
-  const hs = $('homeSheet');
-  const head = hs.querySelector<HTMLElement>('.shead');
-  const h = hs.classList.contains('lowered') ? (head?.offsetHeight ?? 0) : hs.offsetHeight;
-  $('home').style.setProperty('--panel-h', `${h}px`);
+  // Time's sheet, upright: its height
+  const ts = $('timeSheet');
+  $('time').style.setProperty('--panel-h', `${ts.classList.contains('open') ? ts.offsetHeight : 0}px`);
 }
 function select(path: number[]): void {
   ui.sel = selectable(path);
@@ -134,6 +139,13 @@ function renderThemeSwitch(): void {
   b.title = said;
   b.setAttribute('aria-label', said);
 }
+/** Home's Time button: an ensō with one gold hand at the hour, drawn again every 15 minutes and whenever Home shows. */
+function renderTimeButton(): void {
+  const b = $('timeBtn');
+  b.innerHTML = timeIcon(new Date());
+  b.title = 'Time';
+  b.setAttribute('aria-label', 'Time');
+}
 /** Where the score runs on past what is shown (under a panel, or off the screen), that edge fades. */
 function edgeCue(): void {
   const c = $('canvas');
@@ -150,6 +162,12 @@ export function installStudio(): void {
   window.addEventListener('resize', edgeCue);
   paintIcons();
   renderThemeSwitch();
+  renderTimeButton();
+  window.setInterval(() => {
+    if (ui.view === 'home') renderTimeButton();
+  }, 15 * 60_000);
+  $('timeBtn').addEventListener('click', () => go({ view: 'time', sel: null }));
+  $('timeBack').addEventListener('click', back);
   $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
   // what is kept, carried out and in: everything, as one file; any such file (or a bell file), merged
@@ -169,7 +187,7 @@ export function installStudio(): void {
         label: 'Import',
         title: 'A Bell & Silence file, merged in; or a bell file',
         can: true,
-        run: () => importFile(redrawHome),
+        run: () => importFile(() => (ui.view === 'time' ? redrawTime() : render())),
       },
     ];
     if (health !== 'unavailable')
@@ -231,7 +249,7 @@ export function installStudio(): void {
       return;
     }
     render();
-    if (ui.view === 'home') redrawHome();
+    if (ui.view === 'time') redrawTime();
   };
   installDevices(drawn, homeMenu);
   $('toNow').addEventListener('click', goToNow);
@@ -242,7 +260,7 @@ export function installStudio(): void {
   });
   setRender(render);
   installPlayer();
-  installHome();
+  installTime();
   // sessions naming a score by its id before version 7 are renamed with it (once; again if cut short)
   renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({
@@ -252,10 +270,12 @@ export function installStudio(): void {
       else {
         ui.sel = null;
         ui.panel = 'none';
-        showHome(p.sel);
+        if (p.view === 'time') showTime(p.sel);
+        else showHome();
       }
     },
     leavePlayer: closePlayer,
+    pausePlayer: pauseByBack,
     playerOpen,
   });
   $('plus').addEventListener('click', () => {
@@ -302,7 +322,7 @@ export function installStudio(): void {
   );
   document.addEventListener('keydown', (e) => {
     if (playerOpen() && e.key === 'Escape') {
-      back();
+      pauseByBack();
       return;
     }
     if (playerOpen()) return;
@@ -310,6 +330,12 @@ export function installStudio(): void {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !closest(e.target, 'input,select,textarea')) {
       e.preventDefault();
       doUndo();
+      return;
+    }
+    if (ui.view === 'time' && e.key === 'Escape') {
+      if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
+      // Esc undoes one level: the sheet over Time, then Time itself (Back)
+      if (!closeSheet()) back();
       return;
     }
     if (ui.view !== 'editor') return;
@@ -334,12 +360,13 @@ export function installStudio(): void {
   });
   // turned: drawn again once the window has its new size (the change can come before it does), what
   // was in the middle of the screen still in the middle
-  $('timeCanvas').addEventListener('scroll', noteLineScroll, { passive: true });
+  $('timeCanvas').addEventListener('scroll', noteTimeScroll, { passive: true });
   $('canvas').addEventListener('scroll', noteScoreMiddle, { passive: true });
   landscape.addEventListener('change', () =>
     requestAnimationFrame(() => {
       if (document.documentElement.classList.contains('typing')) return;
-      if (ui.view === 'home') redrawHome();
+      if (ui.view === 'time') redrawTime();
+      else if (ui.view === 'home') render();
       else {
         // the score is laid out again as the canvas settles at its new width: the place is set once
         // drawn, and again once settled; what scrolls meanwhile is not noted
@@ -357,13 +384,13 @@ export function installStudio(): void {
   // the other way)
   let resized = 0;
   window.addEventListener('resize', () => {
-    if (ui.view !== 'home') return;
+    if (ui.view !== 'time') return;
     clearTimeout(resized);
-    resized = window.setTimeout(redrawHome, 150);
+    resized = window.setTimeout(redrawTime, 150);
   });
   installTyping();
-  lineAcross.addEventListener('change', () => {
-    if (ui.view === 'home') requestAnimationFrame(redrawHome);
+  timeAcross.addEventListener('change', () => {
+    if (ui.view === 'time') requestAnimationFrame(redrawTime);
   });
   // the score fits the canvas's width, so lay it out again when that changes (a window resized, or
   // first drawn before the page had a size), not only when the orientation turns
@@ -382,13 +409,13 @@ export function installStudio(): void {
     if (!w || w === lineWidth) return;
     const first = lineWidth === 0;
     lineWidth = w;
-    if (!first && ui.view === 'home') redrawHome();
+    if (!first && ui.view === 'time') redrawTime();
   }).observe($('timeCanvas'));
   // a sheet grows and shrinks (More opened, a list longer): its room follows
   const panels = new ResizeObserver(fitPanel);
   panels.observe($('sheet'));
   panels.observe($('catalog'));
-  panels.observe($('homeSheet'));
+  panels.observe($('timeSheet'));
   render();
   const damage = damageNote();
   if (damage) toast(damage);

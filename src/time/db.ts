@@ -111,7 +111,14 @@ export async function sessions(): Promise<Session[]> {
 }
 /** At launch: an open session not written for a while is not playing anywhere; it ends where it was last written. */
 export async function interruptStale(now: number): Promise<void> {
-  for (const s of await sessions()) if (stale(s, now)) await keep(T.close(s, s.written, 'interrupted'));
+  for (const s of await sessions()) {
+    if (!stale(s, now)) continue;
+    // it reached its end and was not closed (Done, Discard or Again never came): it is complete
+    const c = T.close(s, s.written, T.reachedEnd(s) ? 'complete' : 'interrupted');
+    // rule one: a stale play too short is not kept
+    if (T.kept(c)) await keep(c);
+    else await forget(s.id, now);
+  }
 }
 /** Delete a session: its tombstone is kept in its place. */
 export const forget = (id: string, now: number): Promise<void> => keep({ id, deleted: now });

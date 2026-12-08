@@ -528,7 +528,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 # The UI's grammar (consistency pass)
 
 - **Pages and sheets, one way out each.** A page fills the screen (the practice editor, the
-  player): it has **‹ Back** (the player: **Cancel** or **Done**, below), top left, and slides in from the right
+  player): it has **‹ Back** (the player has no word top left: see "Home is the practices; Time is a page", at the end), top left, and slides in from the right
   as it opens and back out as it goes. A sheet comes up over part of a page: it has **× Close**
   in its header, never a word. The + button is a toggle for the catalog, not a way out.
 - **× has one meaning by place:** in a header or a corner it is Close; inside a list row it is
@@ -1895,7 +1895,7 @@ what the kernel cannot already say.
 
 ## Home: time's line, and the catalog (Shawn, 2026-12-01)
 
-- **Home is the line** (Shawn: "Time just is. You are here on the timeline, and that is the home
+- **Home is the line** (superseded: Home is the practices and the line is the page Time; see "Home is the practices; Time is a page", at the end) (Shawn: "Time just is. You are here on the timeline, and that is the home
   page"): the sessions played, one space forward in time, earlier above (left), later below
   (right), never reversed; it opens at **Now**, a little past the middle of what shows of it, so
   recent days show. Scrolled away, a quiet **Go to Now** waits at the edge on Now's side (a chevron
@@ -1975,6 +1975,8 @@ what the kernel cannot already say.
   be broken (the brief's own §3.1), and days with practice says the same without a debt.
 
 ## Leaving the player (Shawn, 2026-12-01)
+
+*Superseded: Cancel is Discard, Done keeps any time played, and both sit round the paused disc; see "Home is the practices; Time is a page", at the end.*
 
 Shawn: "maybe it should be like cancel from the playback page and if you cancel, it doesn't create an
 entry and then it goes back to where you were." One rule for where leaving goes, and a word that says
@@ -2508,3 +2510,69 @@ the renderer given its layout (most of phase 1); Duration not Asked, Score not P
 sheet's words listed; range notation settled (drawn with an arrow, as the grammar says);
 `bellsilence-time`, and At for an intention's time. Also: the toast said a position as a duration
 (fixed), a civil time always carries am/pm, Duplicate dropped (never specified).
+
+## Home is the practices; Time is a page. The player's way out is below its disc (Shawn, 2026-12-08)
+
+Shawn: "having the timeline there all the time has very limited value … it should just be a
+practice list that you just start running things"; and of the player: "if you're in the middle of a
+practice, the only thing you should be able to do is pause. Once you're paused you should be able to
+get out or cancel … after the final bell, get out or cancel or record."
+
+**Home** is the catalog, the whole page: its head (the brand, small; then **Time**, Undo, day or
+night), then Continue, Practices (+), Bells, as the catalog sheet has them now. No line, no sheet
+over it, no Close for the catalog.
+
+**Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left,
+Esc and the browser's Back close it). It is the line as it is now, whole: opens at Now, Go to Now,
+the ruler; a label picked on it opens that session's sheet over it, as today. Its button in Home's
+head is the `time` icon redrawn: an ensō (one brush ring, 1.75 px, round caps, a small gap at
+about 1 o'clock where the stroke began and ended) with **one hand** from the centre, in the brand's
+gold (`--gilded`), pointing at the local hour on a 12-hour dial; redrawn every 15 minutes and
+whenever Home shows (as the theme button's moon is drawn from code). Title and label "Time". The
+page's one name is Time: no label or new code name says "line" for it.
+
+**The player** has no word top left. Its one control row is the disc, centred, and two words
+either side of it:
+- **Playing:** the disc is Pause, alone. Nothing else leaves. Esc and the browser's (or Android's) Back pause
+  it; Back puts its history entry back, so the player stays.
+- **Paused:** the disc is Resume; **Discard** at its left, **Done** at its right.
+- **Ended** (the last bell has sounded): the disc is Again; Discard and Done as paused. The time
+  line under the disc says nothing ("complete" goes).
+- **Done** leaves, keeping the session: complete when played to its end, else stopped (the toast
+  "Session stopped at 3:12." with Resume, as now). It keeps any length played: Done is a person
+  saying they sat, so `KEEP_S` no longer decides what leaving keeps. Done with no time played
+  keeps nothing and says nothing (as Discard, silently).
+- **Discard** is confirmed in place: a first tap turns that same control into "Discard?" in the danger
+  red (Delete's colour); a second tap discards. Any other tap or key, Resume, Again, Done, or 4 s
+  passing returns it to "Discard". No dialog, no new button. It leaves keeping nothing of this play: nothing synced, nothing sent to Health. The toast
+  "Discarded." offers **Undo**, which keeps it as Done would; the record is held until the toast
+  goes, then dropped. On a resumed play, Discard drops only what this play added: the session as
+  it was closed before Resume stays.
+- **Again** keeps the ended play (as Done would) and starts a new one.
+- While paused or ended, Esc and Back do nothing (they never choose for you; Back puts its entry
+  back).
+- A **preview** (a part played from its sheet) is never kept: paused or ended it shows **Back**
+  only (the pages' word for leaving; no toast), never Discard or Done.
+- **Writing:** while it plays, a session is written open, so a play the app loses is found later
+  (stale: interrupted, or complete if it reached its end), as now. Nothing reaches sync or Health
+  until it is closed by Done or found stale; Discard removes the open record. The automatic close
+  at the last bell goes: the end leaves it open until Done, Discard or Again.
+
+Language check
+- Words: **Done** keeps its one meaning (leave, keeping the play); **Discard** is new, replacing
+  **Cancel** (leave keeping nothing) — Cancel read as "cancel what?" beside a paused practice; in
+  the editor's sense of discard there is no other use. **Time** returns as the page's name (the
+  word the line had before it was Home). "complete" leaves the player's screen; it stays the code's
+  word for a session played to its end.
+- Kinds: none added. Time joins the pages (`pages.ts` PAGES), with Back like the others.
+- Kernel: Done and Discard are `T.leave`'s two answers made explicit; the 30 s `kept` predicate
+  remains only for a play found stale.
+- Second paths: closed: the top-left word and the automatic close at the end both go; one place
+  each for leaving (the two words) and for keeping (Done/Again, or stale).
+- Thresholds, two rules named apart in the code: Done keeps any time played above zero; `KEEP_S`
+  (30 s) decides only whether a stale play is kept.
+- Shawn, 2026-12-08: Discard is confirmed by a second tap, and its toast offers Undo (as Delete's does).
+- Review (orin): approved with changes, taken: Discard's Undo, Discard on a resumed play, Done at
+  zero, the preview's Back, Back re-pushed, two thresholds, the hand's redraw, one name. Not taken:
+  Back leaving as Discard when paused (Shawn: no way out but the two words).
+- Holes: a preview has no Done (nothing of it is kept). The watch keeps its own end (Recording) until it is given the same words.
