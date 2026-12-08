@@ -436,14 +436,13 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   sheet.appendChild(head);
   // a session says when in words; a group's when is its line's to show (its date, its ruler)
   if (s) sheet.appendChild(timeEl('p', 'swhen', whenSaid(these, Date.now())));
-  // the practice it was made from, as the catalog draws a row: tap to open it (while it is there)
+  // the practice it was made from, as the catalog draws a row: tap to open it (while it is there);
+  // drawn below the figure, rating and notes, as the header of what played
+  let made: HTMLElement | null = null;
   const of = these[0]?.of;
   if (of && these.every((x) => x.of === of)) {
-    const made = K.get(S, of) ? row(of, { tap: open }) : s ? goneRow(s) : null;
-    if (made) {
-      made.classList.add('sof');
-      sheet.appendChild(made);
-    }
+    made = K.get(S, of) ? row(of, { tap: open }) : s ? goneRow(s) : null;
+    made?.classList.add('sof');
   }
   // how long, as one figure; a session's ask and ending only when it did not end as asked (a
   // group's count is its label's and its list's to say)
@@ -544,6 +543,7 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
     const canvas = el('div', 'canvas zoom');
     const box = el('div', 'notation');
     canvas.appendChild(box);
+    if (made) sheet.appendChild(made);
     sheet.appendChild(canvas);
     canvas.style.height = `${px}px`;
     drawTimeline({
@@ -569,6 +569,7 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
     const canvas = el('div', 'canvas played');
     const notation = el('div', 'notation');
     canvas.appendChild(notation);
+    if (made) sheet.appendChild(made);
     sheet.appendChild(canvas);
     renderNotation({
       store: storeOf(s.objects),
