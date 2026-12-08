@@ -556,6 +556,8 @@ export interface MenuItem {
   current?: boolean;
   /** on or off, by itself (not one of several): marked ✓ when on */
   checked?: boolean;
+  /** its glyph (an icons.ts svg), before its label */
+  icon?: string;
 }
 /**
  * A button and the menu it opens under it; Esc or a tap outside closes it. More (…) by default; the
@@ -578,6 +580,11 @@ export function moreMenu(items: readonly MenuItem[], icon: 'more' | 'choose' = '
   for (const it of items) {
     const b = el('button', it.danger ? 'danger' : null, it.label);
     b.type = 'button';
+    if (it.icon) {
+      const g = el('span', 'micon');
+      g.innerHTML = it.icon;
+      b.prepend(g);
+    }
     const mark = it.current ?? it.checked;
     b.setAttribute(
       'role',

@@ -2434,6 +2434,22 @@ button.csectitle:hover {
   text-align: left;
   cursor: pointer;
 }
+/* a menu item with its glyph: the glyph, then the word */
+.menu button:has(> .micon) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.menu .micon {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.menu .micon svg {
+  width: 18px;
+  height: 18px;
+}
 .menu button:hover:not(:disabled),
 .menu button:focus-visible {
   background: var(--hover-ground);

@@ -2,7 +2,7 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
-import { paintIcons, timeIcon } from '../icons.ts';
+import { ICONS, moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
 import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
@@ -174,18 +174,21 @@ export function installStudio(): void {
         label: toNight ? 'Night' : 'Day',
         title: toNight ? 'Switch to night' : 'Switch to day',
         can: true,
+        icon: toNight ? moonIcon(0.15) : SUN_ICON,
         run: () => setTheme(toNight ? 'night' : 'day'),
       },
       {
         label: 'Export everything',
         title: 'Your things, your sessions and the files they use, as one file',
         can: true,
+        icon: ICONS.export,
         run: exportEverything,
       },
       {
         label: 'Import',
         title: 'A Bell & Silence file, merged in; or a bell file',
         can: true,
+        icon: ICONS.import,
         run: () => importFile(() => (ui.view === 'time' ? redrawTime() : render())),
       },
     ];
@@ -195,6 +198,7 @@ export function installStudio(): void {
         title: 'Each session written as mindful minutes',
         can: true,
         checked: health === 'on',
+        icon: ICONS.heart,
         run: () => healthChosen(healthChanged),
       });
     // your devices, kept in step when they meet; a browser syncs on a press, once it knows a native device
@@ -202,6 +206,7 @@ export function installStudio(): void {
       label: 'Devices',
       title: 'Your copies of Bell & Silence, kept in step when they meet',
       can: true,
+      icon: ICONS.devices,
       run: showDevices,
     });
     if (canSync())
@@ -209,6 +214,7 @@ export function installStudio(): void {
         label: 'Sync',
         title: 'Everything kept in step with your other devices',
         can: true,
+        icon: ICONS.sync,
         run: syncPressed,
       });
     // what the app keeps, and where: the site's page, opened outside the app (the shells open an
@@ -217,6 +223,7 @@ export function installStudio(): void {
       label: 'Privacy',
       title: 'What the app keeps, and where',
       can: true,
+      icon: ICONS.privacy,
       run: () => window.open(PRIVACY, '_blank', 'noopener'),
     });
     const next = moreMenu(items);
