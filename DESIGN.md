@@ -2551,11 +2551,13 @@ either side of it:
 - **Again** keeps the ended play (as Done would) and starts a new one.
 - While paused or ended, Esc and Back do nothing (they never choose for you; Back puts its entry
   back).
+- **Preparing** (before the first sound), nothing has played: **Back** alone, keeping nothing, so a
+  practice that never starts cannot trap you.
 - A **preview** (a part played from its sheet) is never kept: paused or ended it shows **Back**
   only (the pages' word for leaving; no toast), never Discard or Done.
 - **Writing:** while it plays, a session is written open, so a play the app loses is found later
   (stale: interrupted, or complete if it reached its end), as now. Nothing reaches sync or Health
-  until it is closed by Done or found stale; Discard removes the open record. Sync sends only
+  until it is closed by Done or found stale; Discard removes the open record; a stale play under `KEEP_S` leaves a tombstone. Sync sends only
   closed sessions and tombstones (`devices.ts`, `kept`). The automatic close
   at the last bell goes: the end leaves it open until Done, Discard or Again.
 

@@ -405,13 +405,15 @@ function renderControls(): void {
     pause.innerHTML = ICONS[ended ? 'restart' : label === 'Pause' ? 'pause' : 'play'];
   }
   if (pause.disabled !== (!p || !canPause(p))) pause.disabled = !pause.disabled;
-  // paused or ended, the way out is two words round the disc (a preview keeps nothing: Back only)
-  const out = !!p && p.state !== 'preparing' && (p.state === 'paused' || ended);
+  // paused or ended, the way out is two words round the disc (a preview keeps nothing: Back only);
+  // preparing, nothing has played, so Back alone (a practice that never starts must not trap you)
+  const preparing = p?.state === 'preparing';
+  const out = !!p && (preparing || p.state === 'paused' || ended);
   const left = $('pLeft');
   const right = $('pRight');
   left.hidden = !out;
-  right.hidden = !out || !p.remember;
-  const word = p && !p.remember ? 'Back' : discarding.armed ? 'Discard?' : 'Discard';
+  right.hidden = !out || !p.remember || preparing;
+  const word = p && (!p.remember || preparing) ? 'Back' : discarding.armed ? 'Discard?' : 'Discard';
   if (left.textContent !== word) left.textContent = word;
   left.classList.toggle('armed', discarding.armed);
 }
@@ -769,7 +771,7 @@ export function installPlayer(): void {
   $('pLeft').addEventListener('click', () => {
     const p = player;
     if (!p) return;
-    if (!p.remember) return leaveBy('done');
+    if (!p.remember || p.state === 'preparing') return leaveBy('done');
     discarding.tap();
   });
   // any other tap or key in the player puts Discard back as it was
