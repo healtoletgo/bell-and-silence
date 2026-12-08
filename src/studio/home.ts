@@ -44,9 +44,23 @@ export function renderHome(): void {
 }
 /**
  * The catalog: the draft you were changing, then the practices and the bells, each with its sound at
- * its right (Play, Strike); a tap opens it as the page; + on Practices, a new one.
+ * its right (Play, Strike); a tap opens it as the page; + on Practices, a new one. Home's page and
+ * Time's sheet floor are this one drawing; `lower` is given where the sheet can be lowered to its head
+ * (Time, upright): its head is a grab that lowers it and raises it again.
  */
-function catalogPage(sheet: HTMLElement): void {
+export function catalogPage(sheet: HTMLElement, lower?: { down: boolean; toggle: () => void }): void {
+  if (lower) {
+    const head = el('div', 'shead');
+    const grab = el('button', 'grab');
+    grab.type = 'button';
+    const said = lower.down ? 'Raise the practices' : 'Lower the practices';
+    grab.title = said;
+    grab.setAttribute('aria-label', said);
+    grab.setAttribute('aria-expanded', String(!lower.down));
+    grab.addEventListener('click', lower.toggle);
+    head.appendChild(grab);
+    sheet.appendChild(head);
+  }
   const cont = continueButton();
   if (cont) sheet.appendChild(cont);
   const list = el('div', 'clist');

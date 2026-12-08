@@ -100,9 +100,12 @@ function render(): void {
 function fitPanel(): void {
   const shown = [$('sheet'), $('catalog')].find((p) => p.classList.contains('open'));
   $('editor').style.setProperty('--panel-h', `${shown?.offsetHeight ?? 0}px`);
-  // Time's sheet, upright: its height
+  // Time's sheet, upright: its height; lowered, the head it is lowered to
   const ts = $('timeSheet');
-  $('time').style.setProperty('--panel-h', `${ts.classList.contains('open') ? ts.offsetHeight : 0}px`);
+  const h = ts.classList.contains('lowered')
+    ? (ts.querySelector<HTMLElement>('.shead')?.offsetHeight ?? 0)
+    : ts.offsetHeight;
+  $('time').style.setProperty('--panel-h', `${h}px`);
 }
 function select(path: number[]): void {
   ui.sel = selectable(path);
@@ -330,7 +333,7 @@ export function installStudio(): void {
     }
     if (ui.view === 'time' && e.key === 'Escape') {
       if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
-      // Esc undoes one level: the sheet over Time, then Time itself (Back)
+      // Esc undoes one level: a page over the catalog, then Time itself (Back)
       if (!closeSheet()) back();
       return;
     }

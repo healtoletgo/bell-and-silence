@@ -3102,12 +3102,59 @@ body::before {
   margin-left: auto;
   margin-right: auto;
 }
-/* a session's sheet takes its own height from the bottom of the line, upright */
+/* the sheet takes its own height from the bottom of the line, upright; lowered, its head's */
 .time.paneled > .canvas {
   margin-bottom: var(--panel-h, 0px);
 }
+/* the catalog lowered to its head (upright): the line above has the screen; its head raises it */
+#timeSheet {
+  --peek: 44px;
+}
+#timeSheet.lowered {
+  transform: translateY(calc(100% - var(--peek)));
+}
+#timeSheet > .shead:has(> .grab) {
+  padding: 0;
+  margin: 0 -20px;
+}
+.grab {
+  display: block;
+  width: 100%;
+  height: var(--peek, 44px);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+.grab::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 4px;
+  margin: -2px 0 0 -20px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.grab:hover::before {
+  background: var(--muted);
+}
+#timeSheet > .continue {
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
 @media (orientation: landscape) {
-  /* across, the sheet is a column at the right: the line has the rest */
+  /* across, the sheet is a column at the right, always there, the catalog with no Close: the line has the rest */
+  #timeSheet.lowered {
+    transform: none;
+  }
+  #timeSheet > .shead:has(> .grab) {
+    display: none;
+  }
+  #timeSheet > .shead:has(> .grab) + * {
+    margin-top: calc(16px + env(safe-area-inset-top, 0px));
+  }
   .time.paneled {
     right: var(--sheet-w, min(400px, 44vw));
   }

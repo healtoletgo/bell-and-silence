@@ -2524,7 +2524,9 @@ over it, no Close for the catalog.
 
 **Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left,
 Esc and the browser's Back close it). It is the line as it is now, whole: opens at Now, Go to Now,
-the ruler; a label picked on it opens that session's sheet over it, as today. Its button in Home's
+the ruler; its sheet is again Home's old one ("One sheet beside it", under "Home is the line"):
+its floor is the catalog (the same rows and Play as Home's, to start a practice from Time), and a label picked on it puts that session's page over the catalog, Close showing the catalog again.
+Upright the catalog's Close lowers the sheet to its head (a tap on the head raises it); across, the sheet stands at the right and the catalog has no Close. Its button in Home's
 head is the `time` icon redrawn: an ensō (one brush ring, 1.75 px, round caps, a small gap at
 about 1 o'clock where the stroke began and ended) with **one hand** from the centre, in the brand's
 gold (`--gilded`), pointing at the local hour on a 12-hour dial; redrawn every 15 minutes and

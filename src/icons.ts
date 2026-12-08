@@ -34,7 +34,7 @@ export function timeIcon(at: Date): string {
   const side = (dir: 1 | -1): string[] =>
     Array.from({ length: steps + 1 }, (_, i) => {
       const t = i / steps;
-      const half = (3.2 * Math.pow(1 - t, 0.85)) / 2;
+      const half = (3.2 * (1 - t) ** 0.85) / 2;
       return pt(from + sweep * t, r + dir * half);
     });
   const ring = `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;

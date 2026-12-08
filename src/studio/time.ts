@@ -1,6 +1,6 @@
 // Time: a page of its own, opened from Home's head: the sessions played on a line (timeline.ts),
 // proportional, without end, Now on it. Over it, one sheet at a time: a session's page, to see what
-// played and write about it. Intentions (outlined, after Now) come later: DESIGN.md, "Home".
+// played and write about it; its floor is the catalog, to start a practice from. Intentions (outlined, after Now) come later: DESIGN.md, "Home".
 import { builtins } from '../catalog.ts';
 import { $, CALM_MS, closest, el, fail, reducedMotion, revealIn, shownOf, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
@@ -10,6 +10,7 @@ import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { row } from './catalog.ts';
 import { open } from './edit.ts';
+import { catalogPage } from './home.ts';
 import { notePlace } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
 import { playerOpen } from './player.ts';
@@ -29,14 +30,17 @@ export const timeAcross = window.matchMedia('(orientation: landscape) and (max-h
 /** What Time shows, read from the store when it opens and after a change. */
 let shownSessions: T.Session[] = [];
 /**
- * What Time's one sheet shows: nothing (the line has the page), or a label of the line, by one of its
- * sessions' ids (its group is taken from each drawing, so a turn that draws the labels differently
- * never leaves a selection no label shows: gone, the sheet closes), and one of its sessions when the
- * sheet is narrowed to it. Close takes the sheet away.
+ * What Time's one sheet shows: the catalog, where it rests (its floor), or a label of the line, by one
+ * of its sessions' ids (its group is taken from each drawing, so a turn that draws the labels
+ * differently never leaves a selection no label shows: gone, the sheet returns to the catalog), and
+ * one of its sessions when the sheet is narrowed to it. Close takes the label's page away and the
+ * catalog shows; the catalog's lowers it (upright) to its head, which raises it again.
  */
-type Page = { kind: 'label'; head: string; one: T.Session | null } | { kind: 'none' };
-const NONE: Page = { kind: 'none' };
-let page: Page = NONE;
+type Page = { kind: 'label'; head: string; one: T.Session | null } | { kind: 'catalog' };
+const CATALOG: Page = { kind: 'catalog' };
+let page: Page = CATALOG;
+/** The catalog lowered (upright) to its head. */
+let lowered = false;
 /** The selected label's sessions, as last drawn (one session is a group of one) */
 let shown: readonly T.Session[] | null = null;
 const label = (): Extract<Page, { kind: 'label' }> | null => (page.kind === 'label' ? page : null);
@@ -58,7 +62,7 @@ export function installTime(): void {
 /** Show Time: read the sessions, then draw them, Now (the latest) in view; `sel` selected, as it was left. */
 export function showTime(sel: string | null): void {
   ui.view = 'time';
-  page = sel ? { kind: 'label', head: sel, one: null } : NONE;
+  page = sel ? { kind: 'label', head: sel, one: null } : CATALOG;
   shown = null;
   render();
   void reload(true).then(() => {
@@ -257,12 +261,12 @@ export function renderTime(): void {
     across,
     // a day is about a screen along the line
     dayPx: drawnDayPx,
-    // picked again, the label is let go (the sheet closes); picked while one of it is open,
+    // picked again, the label is let go (the catalog shows); picked while one of it is open,
     // the sheet returns to it
     pick: (head) => {
       const was = label();
       if (was?.one && head === was.head) turn = 'back';
-      page = head === was?.head && !was.one ? NONE : { kind: 'label', head, one: null };
+      page = head === was?.head && !was.one ? CATALOG : { kind: 'label', head, one: null };
       render();
       revealLabel();
     },
@@ -271,7 +275,7 @@ export function renderTime(): void {
   // the label is the group its session is in, named by its first; narrowed to one no longer in it, not
   const l = label();
   shown = l ? (drawn.groups.find((g) => g.some((x) => x.id === l.head)) ?? null) : null;
-  if (l && !shown) page = NONE;
+  if (l && !shown) page = CATALOG;
   else if (l && shown) {
     l.head = shown[0]?.id ?? l.head;
     l.one = shown.find((x) => x.id === l.one?.id) ?? null;
@@ -285,13 +289,12 @@ export function renderTime(): void {
   settled = window.setTimeout(placeToNow, CALM_MS);
 }
 
-/** Time's one sheet: a session's or a group's page, or none (it slides away, as it was). */
+/** Time's one sheet: the catalog where it rests; a session's or a group's page over it. */
 function renderSheet(): void {
   const sheet = $('timeSheet');
-  const up = page.kind === 'label' && !!shown;
-  sheet.classList.toggle('open', up);
-  $('time').classList.toggle('paneled', up);
-  if (!up) return;
+  sheet.classList.add('open');
+  sheet.classList.toggle('lowered', page.kind === 'catalog' && lowered);
+  $('time').classList.add('paneled');
   sheet.textContent = '';
   // turning a page: what was there slides away the way the new page comes from
   sheet.classList.remove('turnin', 'turnback', 'session');
@@ -300,19 +303,27 @@ function renderSheet(): void {
     sheet.classList.add(turn === 'in' ? 'turnin' : 'turnback');
     turn = null;
   }
-  if (shown && page.kind === 'label') sessionPage(sheet, shown, page);
+  if (page.kind === 'catalog')
+    catalogPage(sheet, {
+      down: lowered,
+      toggle: () => {
+        lowered = !lowered;
+        render();
+      },
+    });
+  else if (shown) sessionPage(sheet, shown, page);
 }
-/** Esc: the sheet over Time goes, when there is one (whether it did). */
+/** Esc: the label's page over the catalog goes, when there is one (whether it did). */
 export function closeSheet(): boolean {
-  if (page.kind === 'none') return false;
-  page = NONE;
+  if (page.kind === 'catalog') return false;
+  page = CATALOG;
   render();
   return true;
 }
-/** Close: the sheet goes; nothing on the line is selected. */
+/** Close: the label's page goes, and the catalog beneath it shows; nothing on the line is selected. */
 const closeButton = (): HTMLButtonElement =>
   iconButton('close', 'Close', () => {
-    page = NONE;
+    page = CATALOG;
     render();
   });
 /** A label's page: a session, or a group of them (narrowed to one of it by `l.one`). */
@@ -549,10 +560,10 @@ function del(these: readonly T.Session[]): void {
   const now = Date.now();
   const ids = new Set(these.map((x) => x.id));
   // the label loses them: what is left of it stays selected (a group of one is a session), else the
-  // sheet closes; the next drawing takes the label again by its first session
+  // catalog shows; the next drawing takes the label again by its first session
   const left = [...(shown ?? [])].filter((x) => !ids.has(x.id)).sort((a, b) => T.startedAt(a) - T.startedAt(b));
   const first = left[0];
-  page = first ? { kind: 'label', head: first.id, one: null } : NONE;
+  page = first ? { kind: 'label', head: first.id, one: null } : CATALOG;
   Promise.all(these.map((x) => forget(x.id, now)))
     .then(() => {
       shownSessions = shownSessions.filter((x) => !ids.has(x.id));
