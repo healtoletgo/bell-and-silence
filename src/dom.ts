@@ -34,7 +34,6 @@ export const IDS = {
   pSession: 'fieldset',
   pPause: 'button',
   toast: 'div',
-  theme: 'button',
   // a bell's details, shown in its sheet
   bellmore: 'div',
   pictures: 'section',

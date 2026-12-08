@@ -3011,25 +3011,59 @@ body::before {
   box-shadow: none;
   border-radius: 0;
   background: transparent;
-  padding-top: 8px;
+  padding: 0;
   /* a landscape sheet is a column at the right; Home's is the whole page */
   width: auto;
   top: auto;
   left: auto;
 }
-/* one centred column, head and list alike (a phone's fills its width) */
+/* one centred column, head and list alike (a phone's fills its width, inside the safe areas): --hl and
+   --hr are the inset from the page's left and right edge, so the head's icons, each section's + and
+   the rows' Play or Strike end on one right edge */
+.home {
+  --hl: max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left), calc((100% - 640px) / 2));
+  --hr: max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), calc((100% - 640px) / 2));
+}
 .home > .hhead {
   width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
+  box-sizing: border-box;
+  padding-left: var(--hl);
+  padding-right: var(--hr);
+  /* small icons in their 44 px targets, as + is */
+}
+.home > .hhead .brand {
+  min-width: 0;
+}
+.home > .hhead .wm {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.home > .hhead .iconbtn svg {
+  width: 18px;
+  height: 18px;
 }
 .home > #homeSheet > * {
-  max-width: 640px;
-  margin-left: auto;
-  margin-right: auto;
+  margin-left: var(--hl);
+  margin-right: var(--hr);
+}
+/* a section's band runs the page's width, its title inset as the rows' content is */
+.home > #homeSheet .clist {
+  margin: 0;
+}
+.home .clist > :not(.csec) {
+  margin-left: var(--hl);
+  margin-right: var(--hr);
+}
+.home .csec {
+  padding: 10px var(--hr) 2px calc(var(--hl) + 2px);
+}
+.home .csecplus {
+  margin: -6px 0 -6px 0;
 }
 #homeSheet > .continue {
   margin-top: 4px;
+  margin-bottom: 12px;
 }
 
 /* ---------- Time: the page of the line, and a session's sheet over it (studio/time.ts) ---------- */

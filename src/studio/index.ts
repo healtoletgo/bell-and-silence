@@ -2,7 +2,7 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
-import { moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
+import { paintIcons, timeIcon } from '../icons.ts';
 import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
@@ -130,15 +130,6 @@ function clearSel(): void {
   render();
 }
 
-/** The switch on Home: the sun by day, a thin crescent moon by night (read at once as the moon); a tap fades to the other. */
-function renderThemeSwitch(): void {
-  const b = $('theme');
-  const t = theme();
-  b.innerHTML = t === 'day' ? SUN_ICON : moonIcon(0.15);
-  const said = t === 'day' ? 'Day. Switch to night.' : 'Night. Switch to day.';
-  b.title = said;
-  b.setAttribute('aria-label', said);
-}
 /** Home's Time button: an ensō with one gold hand at the hour, drawn again every 15 minutes and whenever Home shows. */
 function renderTimeButton(): void {
   const b = $('timeBtn');
@@ -161,22 +152,27 @@ export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
   window.addEventListener('resize', edgeCue);
   paintIcons();
-  renderThemeSwitch();
   renderTimeButton();
   window.setInterval(() => {
     if (ui.view === 'home') renderTimeButton();
   }, 15 * 60_000);
   $('timeBtn').addEventListener('click', () => go({ view: 'time', sel: null }));
   $('timeBack').addEventListener('click', back);
-  $('theme').addEventListener('click', () => setTheme(theme() === 'day' ? 'night' : 'day'));
   $('homeUndo').addEventListener('click', doUndo);
   // what is kept, carried out and in: everything, as one file; any such file (or a bell file), merged
   // in; and, where there is Apple Health, the sessions written there (health.ts)
   let homeMore = moreMenu([]);
-  $('theme').before(homeMore);
+  $('timeBtn').after(homeMore);
   let health: HealthState = 'unavailable';
   const homeMenu = (): void => {
+    const toNight = theme() === 'day';
     const items: MenuItem[] = [
+      {
+        label: toNight ? 'Night' : 'Day',
+        title: toNight ? 'Switch to night' : 'Switch to day',
+        can: true,
+        run: () => setTheme(toNight ? 'night' : 'day'),
+      },
       {
         label: 'Export everything',
         title: 'Your things, your sessions and the files they use, as one file',
@@ -255,7 +251,7 @@ export function installStudio(): void {
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
-    renderThemeSwitch();
+    homeMenu();
     render();
   });
   setRender(render);

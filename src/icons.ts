@@ -26,10 +26,20 @@ export function timeIcon(at: Date): string {
   const r = 8.5;
   const pt = (deg: number, len: number): string =>
     `${(12 + len * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(12 - len * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
-  // the ring runs clockwise from just past the gap (44°) round to just before it (16° the next turn)
-  const ring = `M${pt(44, r)}A${r} ${r} 0 1 1 ${pt(16, r)}`;
+  // the ring is one brush stroke, filled: full width where it starts (44 deg), tapering to a fine point
+  // where it ends (16 deg the next turn), the gap between them at about 1 o'clock
+  const from = 44;
+  const sweep = 332;
+  const steps = 40;
+  const side = (dir: 1 | -1): string[] =>
+    Array.from({ length: steps + 1 }, (_, i) => {
+      const t = i / steps;
+      const half = (2.6 * Math.pow(1 - t, 0.85)) / 2;
+      return pt(from + sweep * t, r + dir * half);
+    });
+  const ring = `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;
   const hour = ((at.getHours() % 12) + at.getMinutes() / 60) * 30;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${ring}" stroke="currentColor"/><path d="M12 12L${pt(hour, 5.5)}" stroke="var(--gilded)"/></svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${ring}" fill="currentColor" stroke="none"/><path d="M12 12L${pt(hour, 5.5)}" stroke="var(--gilded)"/></svg>`;
 }
 
 /** The bell, as one bowl and its striker: Strike's icon and every bell's glyph in the score (notation.ts). */
