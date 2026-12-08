@@ -13,7 +13,7 @@ import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesPage } from './devices.ts';
 import { open, openEditor } from './edit.ts';
 import { notePlace } from './nav.ts';
-import { landscape, renderNotation } from './notation.ts';
+import { glyphEl, landscape, renderNotation } from './notation.ts';
 import { playerOpen } from './player.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { baseOf, doc, isDraft, pushUndo, S } from './store.ts';
@@ -384,6 +384,17 @@ const closeButton = (): HTMLButtonElement =>
     render();
   });
 /** A label's page: a session, or a group of them (narrowed to one of it by `l.one`). */
+/** The practice a session was made from, once gone: its row as it was played (its name and glyph then), nothing to open. */
+function goneRow(s: T.Session): HTMLElement {
+  const st = storeOf(s.objects);
+  const b = el('button', 'citem');
+  b.type = 'button';
+  b.disabled = true;
+  const text = el('span', 'ctext');
+  text.appendChild(el('span', 'cname', K.displayName(st, s.of) || s.name));
+  b.append(glyphEl(s.of, false, st), text);
+  return b;
+}
 function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Page, { kind: 'label' }>): void {
   const s = l.one ?? (g.length === 1 ? g[0] : undefined);
   const these = s ? [s] : g;
@@ -425,6 +436,15 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   sheet.appendChild(head);
   // a session says when in words; a group's when is its line's to show (its date, its ruler)
   if (s) sheet.appendChild(timeEl('p', 'swhen', whenSaid(these, Date.now())));
+  // the practice it was made from, as the catalog draws a row: tap to open it (while it is there)
+  const of = these[0]?.of;
+  if (of && these.every((x) => x.of === of)) {
+    const made = K.get(S, of) ? row(of, { tap: open }) : s ? goneRow(s) : null;
+    if (made) {
+      made.classList.add('sof');
+      sheet.appendChild(made);
+    }
+  }
   // how long, as one figure; a session's ask and ending only when it did not end as asked (a
   // group's count is its label's and its list's to say)
   const figure = el('div', 'sfigure');
@@ -563,14 +583,6 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       choice: (it) => (it.t != null && T.playedAt(s, it.t) ? it.choice : undefined),
       across: false,
     });
-  }
-  // the practice itself, while it is there: a session's, or a group's when they all played one
-  const of = these[0]?.of;
-  if (of && these.every((x) => x.of === of) && K.get(S, of)) {
-    const btn = el('button', 'sopen', `Open ${these[0]?.name ?? ''}`) as HTMLButtonElement;
-    btn.type = 'button';
-    btn.addEventListener('click', () => open(of));
-    sheet.appendChild(btn);
   }
 }
 /**

@@ -2724,22 +2724,12 @@ body::before {
   overflow: visible;
   padding-top: 12px;
 }
-.sheet.session .sopen {
-  display: block;
-  width: 100%;
-  margin: 16px 0 0;
-  padding: 12px 0;
-  border: 0;
+.sheet.session .sof {
+  margin-top: 8px;
   border-top: 1px solid var(--line);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
-.sheet.session .sopen::after {
-  content: " ›";
-  color: var(--muted);
+.sheet.session .sof:disabled {
+  cursor: default;
 }
 /* Devices (Home's ⋯): your devices as the catalog's rows are drawn (its glyph, its name, when it was
    last met where a row's length goes), but nothing to press; on a native the QR code that joins
@@ -3176,6 +3166,6 @@ html.typing .sheet {
   transform: none;
   transition: none;
 }
-html.typing .canvas {
+html.typing .canvas:not(.sheet *) {
   visibility: hidden;
 }
