@@ -2722,7 +2722,7 @@ body::before {
 /* what played runs down the sheet, its own height: the sheet scrolls, not it */
 .sheet.session .canvas.played {
   overflow: visible;
-  padding-top: 12px;
+  padding-top: 4px;
 }
 .sheet.session {
   overflow-x: hidden;
@@ -2732,7 +2732,7 @@ body::before {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  margin-top: 8px;
+  margin-top: 20px;
   border-top: 1px solid var(--line);
   border-bottom: 0;
 }
