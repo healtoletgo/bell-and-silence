@@ -39,7 +39,8 @@ export function timeIcon(at: Date): string {
     });
   const ring = `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;
   const hour = ((at.getHours() % 12) + at.getMinutes() / 60) * 30;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${ring}" fill="currentColor" stroke="none"/><path d="M12 12L${pt(hour, 5.5)}" stroke="var(--gilded)"/></svg>`;
+  // the hand is one gold stroke, round at the centre, tapering to its tip just past the ring, over it
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${ring}" fill="currentColor" stroke="none"/><path d="M${pt(hour - 90, 1.1)}L${pt(hour, 10.6)}L${pt(hour + 90, 1.1)}A1.1 1.1 0 0 1 ${pt(hour - 90, 1.1)}Z" fill="var(--gilded)" stroke="none"/></svg>`;
 }
 
 /** The bell, as one bowl and its striker: Strike's icon and every bell's glyph in the score (notation.ts). */
