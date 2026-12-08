@@ -3,7 +3,7 @@
 // practice or a bell; a session's page, to see what played and write about it; Devices (from ⋯). Intentions (outlined,
 // after Now) come later: DESIGN.md, "Home".
 import { builtins } from '../catalog.ts';
-import { $, CALM_MS, el, fail, reducedMotion, revealIn, shownOf, timeEl } from '../dom.ts';
+import { $, CALM_MS, closest, el, fail, reducedMotion, revealIn, shownOf, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -82,8 +82,21 @@ export function showDevices(): void {
 /** Drawn again at a new size (turned, or the window resized): the same selection, and the same moment
  * in the middle of the screen as before. */
 export function redrawHome(): void {
+  // not under the typing (the keyboard opening, a field growing): once it is left
+  const typing = document.activeElement;
+  if (closest(typing, '#homeSheet input,#homeSheet textarea') && typing instanceof HTMLElement) {
+    if (!redrawWaits) {
+      redrawWaits = true;
+      typing.addEventListener('focusout', () => {
+        redrawWaits = false;
+        redrawHome();
+      }, { once: true });
+    }
+    return;
+  }
   void reload(middle == null);
 }
+let redrawWaits = false;
 /** The moment in the middle of what is shown, in days from Now (kept as the line is scrolled): what a
  * turn keeps in the middle, so turning the phone keeps the place. Null until Home is first shown. */
 let middle: number | null = null;
@@ -380,7 +393,7 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       }),
     );
   head.append(
-    el('h3', '', said.name || said.count),
+    s ? el('input', 'sname') : el('h3', '', said.name || said.count),
     moreMenu([
       ...(s
         ? [
@@ -458,6 +471,22 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
       say((k) => T.withNotes(k, v, Date.now()), 'keep these notes'),
     );
     notes.classList.add('sessionnotes');
+    // its name, written in place as its notes are
+    const name = head.querySelector<HTMLInputElement>('input.sname');
+    if (name) {
+      name.type = 'text';
+      name.value = s.name;
+      name.setAttribute('aria-label', 'Name');
+      name.title = 'Its name: type to rename it';
+      name.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') name.blur();
+      });
+      name.addEventListener('change', () => {
+        const v = name.value.trim();
+        if (!v) name.value = s.name;
+        else say((k) => T.withName(k, v, Date.now()), 'keep this name', () => render());
+      });
+    }
     sheet.appendChild(notes);
   }
   if (!s) {

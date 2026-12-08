@@ -56,18 +56,23 @@ function withoutTime(s: Session): Session {
 }
 /**
  * What the player writes of a session over what is kept: its own (stretches, how, all but what Time
- * writes), and what Time writes (TIME_OWN) as it is kept, never its own older copy.
+ * writes), and what Time writes (TIME_OWN, and the name it may have changed) as it is kept, never its own older copy.
  */
 export function withKept(s: Session, was: Session | undefined): Session {
   const own: TimeOwn = {};
   for (const k of TIME_OWN) if (was?.[k] !== undefined) Object.assign(own, { [k]: was[k] });
-  return { ...withoutTime(s), ...own };
+  return { ...withoutTime(s), ...own, name: was?.name ?? s.name };
 }
 /** It, with these notes (none when they are empty), written now. */
 export function withNotes(s: Session, notes: string, now: number): Session {
   const { notes: _was, ...rest } = s;
   const v = notes.trim();
   return v ? { ...rest, notes: v, written: now } : { ...rest, written: now };
+}
+/** It, renamed (kept as it was when the name is empty), written now. */
+export function withName(s: Session, name: string, now: number): Session {
+  const v = name.trim();
+  return v && v !== s.name ? { ...s, name: v, written: now } : s;
 }
 /** It, with this rating (none when null), written now. */
 export function withRating(s: Session, rating: Rating | null, now: number): Session {
