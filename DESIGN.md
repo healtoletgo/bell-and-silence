@@ -662,6 +662,11 @@ property's and a name's). Sage marks controls: sliders, switches. Lake blue (`--
 behind, for the selected item and group, a chosen option, a pressed toggle, a table row, a
 session's rating (its stars filled up to it), and selected text (it at 38%). A value shown, not chosen (a rating on Home's line), is in its label's colour. A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
 Keyboard focus is a lake-blue ring with a 2 px gap (styles.css `:focus-visible`): where the keyboard is.
+Small text keeps 4.5:1 on its ground: a time's unit letters are quieter by size alone, not faint too
+(2026-12-29). Notes look the same in a list and on the page they open: Lato italic, two lines at most.
+A hover's colour is only where there is a pointer; a finger leaves it behind. A head starts right under
+the phone's status bar, which always shows, the player's too (`--head-top`; Shawn, 2026-12-29).
+A volume is said by its fill; only "off" is a word.
 "Changed" is the dot, never a word: a derived name carries a word only when one word says the
 change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.
 

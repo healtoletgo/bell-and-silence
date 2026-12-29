@@ -159,6 +159,9 @@ const nameWidth = (name: string): number => textWidth(name, '--t-lead');
 /** The widest an item's name makes it across the timeline; a longer name is cut short until hovered. */
 const NAME_MAX = 170;
 
+/** Down, how far from the line the names beside it start. */
+const NAME_AT = 39;
+
 /** The timeline's ink: solid, so where strokes meet there is no darker seam. */
 /** The line's ink: the score's, and Time's. */
 export const INK = 'color-mix(in srgb, var(--sage) 75%, var(--bg))';
@@ -297,10 +300,11 @@ export function renderNotation(v: View): Geometry {
     silence: [40 * k, 104 * k],
     fill: [64 * k, 132 * k],
   };
-  let main = land ? 60 : 34;
+  let main = land ? 60 : 20;
   // room inside a box at each end: the repeat's arrow (14 in from the box, and 5 more for each
   // level it is nested) and then a hair before the first row's ground, as close as it sits on top
-  const PAD = 18;
+  // (down, more: a box's name is over its first row)
+  const PAD = land ? 18 : 24;
   const padAt = (depth: number): number => PAD + 5 * depth;
   const walk = (items: readonly Item[], scorePath: number[], depth: number, inRep: boolean): void => {
     maxDepth = Math.max(maxDepth, depth);
@@ -365,7 +369,7 @@ export function renderNotation(v: View): Geometry {
   const longest = Math.ceil(
     Math.max(...[L.item.len, ...rows.map((r) => r.it.t ?? 0)].map((t) => textWidth(v.stamp(t), '--t-body'))),
   );
-  const axis = (land ? 72 + 32 * k : Math.max(104, longest + 44)) + braceW * lanes;
+  const axis = (land ? 72 + 32 * k : Math.max(104, longest + 54)) + braceW * lanes;
   const P = (m: number, c: number) => (land ? { x: m, y: c } : { x: c, y: m });
   const place = (child: HTMLElement, m: number, c: number, anchor = 'translate(-50%, -50%)'): void => {
     const p = P(m, c);
@@ -458,7 +462,7 @@ export function renderNotation(v: View): Geometry {
     Math.min(far, n.getBoundingClientRect().right - box.getBoundingClientRect().left + 20);
   // each time is stamped once, wherever it first appears
   const stamped = new Set<number>();
-  const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 12));
+  const stampRight = Math.min(axis - braceW * lanes - 20, Math.max(60, longest + 16));
   // the times are gathered, then placed so none is drawn over another (see `placeStamps`)
   const stamps: { m: number; st: HTMLElement; rank: number; w: number }[] = [];
   // a time said once is not said again (a session's moments said by the minute: only where the
@@ -842,7 +846,7 @@ export function renderNotation(v: View): Geometry {
     if (!land) {
       const pre = pathAttr(b.it.path);
       const inside = (q: string | undefined): boolean => !!q?.startsWith(`${pre}.`);
-      let r = c1 + 16 + textWidth(boxName, '--t-note') + 14;
+      let r = axis + NAME_AT + textWidth(boxName, '--t-note') + 14;
       for (const n of box.querySelectorAll<HTMLElement>('.nrow'))
         if (inside(n.dataset['path'])) r = Math.max(r, rightOf(n) + 34);
       for (const [q, c] of reach) if (inside(q)) r = Math.max(r, c + 10);
@@ -866,7 +870,8 @@ export function renderNotation(v: View): Geometry {
     const rep = b.it.repeat ?? null;
     // across, in its lower right corner, under everything in it
     if (land) place(nm, m2 - 12, c2 - 10, 'translate(-100%, -100%)');
-    else place(nm, m1 + 8, c2 - 14, 'translate(-100%, 0)');
+    // down, over its first row, on the names' edge
+    else place(nm, m1 + 6, axis + NAME_AT, 'translate(0, 0)');
     if (rep == null) {
       if (changedHere(b.it.id, NS)) place(modDot(b.it.id, 'boxmark', NS), m1 + 14, c1 + 14);
       continue;

@@ -424,7 +424,7 @@ const NOTES: Readonly<Record<string, string>> = {
   'score:passage-minute': 'A soft bell, and a Buddhist passage to rest with for a minute.',
   'score:passages': 'A soft bell each minute, and a line from the Buddhist teachings.',
   'score:sit': 'Opening bells, quiet, and a bell to end.',
-  'score:breathe': 'A guided breath, in for four and out for six; the scene breathes with you.',
+  'score:breathe': 'A guided breath: in for four, out for six.',
   'score:reset': 'A few minutes to stop and breathe.',
   'score:morning': 'A soft bell marks the middle of the sit.',
   'score:body-scan': 'Attention moves through the body, head to feet.',

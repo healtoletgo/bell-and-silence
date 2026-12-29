@@ -57,7 +57,7 @@
   --surface: #f3eee4;
   --sunk: #ebe4d6;
   --ink: #2b3527;
-  --muted: #6d7364;
+  --muted: #646a5b;
   --line: #e2dbcc;
   --accent: #b88a35;
   --accent-ink: #fbf9f4;
@@ -144,6 +144,9 @@ input {
   /* the top of a row of buttons (44px) centred in that band, on one line with the window's controls;
      0 with no band, so a max() with it keeps the usual place */
   --bar-row: calc(env(titlebar-area-y, 0px) + (env(titlebar-area-height, 44px) - 44px) / 2);
+  /* a page's head starts right under a phone's status bar (whose own room is enough), --edge down where
+     there is none; 12px under it, so its row sits in the middle of the space it is seen in */
+  --head-top: max(var(--edge), env(safe-area-inset-top, 0px), var(--bar-row));
   /* 1px in that band, 0 elsewhere: a length that is only there in the band is calc(N * var(--in-band)) */
   --in-band: min(1px, env(titlebar-area-height, 0px));
   --sel-ground: color-mix(in srgb, var(--select) 16%, transparent);
@@ -547,7 +550,7 @@ td.acts {
   /* where the name's text begins (Back, the glyph and their gaps): the properties and notes start there too */
   --indent: 100px;
   min-width: 0;
-  padding: max(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
+  padding: var(--head-top)
     max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), calc(20 * var(--in-band))) 4px
     max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
 }
@@ -579,14 +582,14 @@ td.acts {
   padding-left: var(--indent);
 }
 .ehead > .sprops > .prop {
-  padding: 2px 0;
+  padding: 6px 0;
 }
 .ehead > .sprops > .prop.line > :last-child {
   margin-left: 0;
 }
 /* one column for the names, so the controls after them start on one edge (Duration, its dot, and Repeat) */
 .ehead > .sprops > .prop.line > .ph {
-  min-width: 84px;
+  min-width: 94px;
 }
 .ehead > .kin,
 .ehead > .notesline {
@@ -600,6 +603,19 @@ td.acts {
   /* narrow: the properties and notes start at the edge, under Back */
   .ehead {
     --indent: 0px;
+  }
+  /* Back's arrow, not its target, is on that edge */
+  .ehead > .shead > .iconbtn:first-child {
+    margin-left: -10px;
+  }
+  .ehead > .shead > .iconbtn:first-child svg {
+    margin-left: -7px;
+  }
+}
+/* the narrowest phones: the names give up their spare room, so each control stays beside its own */
+@media (max-width: 385px) {
+  .ehead > .sprops > .prop.line > .ph {
+    min-width: 84px;
   }
 }
 /* a phone on its side: little height, so the header takes as little as it can and the score has the
@@ -1220,7 +1236,8 @@ body.dragging {
   background: color-mix(in srgb, var(--sage) 8%, var(--bg));
   cursor: ew-resize;
 }
-.pill:focus-within {
+/* the keyboard's place, never a finger's */
+.pill:has(:focus-visible) {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 55%, transparent);
 }
 .pfill {
@@ -1230,7 +1247,8 @@ body.dragging {
   border-right: 2px solid var(--sage);
   pointer-events: none;
 }
-.pfill.empty {
+.pfill.empty,
+.pfill.full {
   border-right: 0;
 }
 /* a sheet's header holds its name and up to four acts: they sit close, so the name has room */
@@ -1746,6 +1764,9 @@ body.dragging {
 }
 .player .pcontrols .play {
   grid-column: 2;
+  /* light, over any scene: a green disc sank into green hills */
+  background: color-mix(in srgb, var(--cloud) 76%, transparent);
+  color: var(--forest);
 }
 .player .pcontrols button:disabled,
 .player .pcontrols .play:disabled {
@@ -1817,7 +1838,7 @@ body.dragging {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 2px 2px;
+  padding: 6px 2px;
   border-bottom: 1px solid var(--line);
 }
 .citem {
@@ -1852,19 +1873,28 @@ body.dragging {
   font-size: var(--t-body);
 }
 .cnotes {
-  font-size: var(--t-note);
+  /* notes look as they do on the page they open (.snotes); two lines, for a whole sentence */
+  font-family: var(--f-accent);
+  font-style: italic;
+  font-size: var(--t-small);
+  line-height: 1.3;
+  text-wrap: balance;
   color: var(--muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .clen {
   flex: none;
   font-size: var(--t-small);
   color: var(--muted);
 }
-.citem:hover .cname {
-  color: var(--accent);
+/* only where there is a pointer: a finger leaves its hover behind, and the name stayed gold */
+@media (hover: hover) {
+  .citem:hover .cname {
+    color: var(--accent);
+  }
 }
 .cnone {
   padding: 20px 2px;
@@ -1983,7 +2013,7 @@ body.dragging {
   padding: 0;
 }
 .stepper input.count {
-  width: 64px;
+  width: 112px;
   border: 0;
   background: none;
   font: inherit;
@@ -1991,7 +2021,7 @@ body.dragging {
   padding: 0;
 }
 .stepper .count {
-  min-width: 48px;
+  min-width: 112px;
   text-align: center;
   font-size: var(--t-body);
   font-variant-numeric: tabular-nums;
@@ -2094,8 +2124,9 @@ body.dragging {
   padding: 0 14px;
   color: var(--w-ink, #f7f2e6);
   background: color-mix(in srgb, var(--w-ink, #f7f2e6) 12%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  /* wide enough that a star behind it is a glow, not a blot */
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   filter: var(--w-halo, none);
 }
 .player .pfill {
@@ -2362,16 +2393,16 @@ button.csectitle:hover {
   font-style: italic;
   font-size: calc(var(--t-body) * 1.05);
   letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--sage) 75%, var(--ink));
+  color: color-mix(in srgb, var(--sage) 55%, var(--ink));
 }
 .nrow.sel .ann.rest {
   color: var(--select);
 }
-/* a time's unit letters (h m s): lowercase, on the baseline, smaller and quieter than its numerals */
+/* a time's unit letters (h m s): lowercase, on the baseline, quieter than its numerals by size alone:
+   small and faint too, they could not be read */
 .u {
   /* smaller than its number, but never too small to read */
   font-size: max(0.65em, 12px);
-  opacity: 0.7;
   margin-left: 0.04em;
   letter-spacing: 0.02em;
 }
@@ -2497,6 +2528,12 @@ button.csectitle:hover {
 .durvalue {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* as wide as Repeat's count, so the two pills' − + and ∞ line up (a long value widens it); ▾'s room
+     is kept on the left too, so the time is in the middle */
+  min-width: 112px;
+  box-sizing: border-box;
+  padding-left: 22px;
 }
 .durforms > .iconbtn {
   width: 28px;
@@ -2585,7 +2622,7 @@ button.csectitle:hover {
   display: none;
 }
 
-/* a range's dash: as quiet as the unit letters beside it (in any colour), so it is not read as a minus */
+/* a range's dash: quieter than its numbers, so it is not read as a minus */
 .dash {
   opacity: 0.7;
 }
@@ -2960,7 +2997,7 @@ body::before {
    disc is its main act) */
 .crow > .play {
   background: none;
-  color: var(--ink);
+  color: var(--sage);
 }
 .crow > .play:hover {
   background: var(--hover-ground);
@@ -3077,10 +3114,17 @@ body::before {
   margin-right: var(--hr);
 }
 .home .csec {
-  padding: 10px var(--hr) 2px calc(var(--hl) + 2px);
+  padding: 6px var(--hr) 6px calc(var(--hl) + 2px);
 }
+/* the icons down the right end on the rows' own edge; their 44px targets reach past it */
 .home .csecplus {
-  margin: -6px 0 -6px 0;
+  margin: -6px -13px -6px 0;
+}
+.home > .hhead > .iconbtn:last-child {
+  margin-right: -13px;
+}
+.home .crow > button:last-child {
+  margin-right: -11px;
 }
 #homeSheet > .continue {
   margin-top: 4px;
@@ -3207,8 +3251,7 @@ body::before {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: max(calc(var(--edge) + env(safe-area-inset-top, 0px)), var(--bar-row))
-    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+  padding: var(--head-top) max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 12px
     max(calc(var(--edge) + 8px), env(safe-area-inset-left, 0px), var(--bar-left));
 }
 .hhead > .spacer {

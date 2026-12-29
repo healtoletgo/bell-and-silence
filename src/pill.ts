@@ -31,8 +31,9 @@ export function pill(o: PillOptions): Pill {
   inp.setAttribute('aria-label', o.label);
   const show = (x: number): void => {
     fill.style.width = at(x);
-    // at the bottom there is nothing filled, and no edge to draw
+    // at the bottom there is nothing filled, and at the top it is all filled: no edge to draw
     fill.classList.toggle('empty', x <= min);
+    fill.classList.toggle('full', x >= max);
     box.classList.toggle('off', x <= min);
     val.textContent = o.text(x);
   };

@@ -23,7 +23,9 @@ export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
     g.globalAlpha = a0 * a;
     g.beginPath();
     g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) g.lineTo(x, lift(x));
+    // to the very edge: a width that is no multiple of the step left a sliver of sky there
+    for (let x = 0; x < W; x += 8) g.lineTo(x, lift(x));
+    g.lineTo(W, lift(W));
     g.lineTo(W, H);
     g.closePath();
     g.fill();

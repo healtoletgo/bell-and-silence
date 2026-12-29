@@ -812,7 +812,8 @@ export function installPlayer(): void {
       label: NAME[c],
       range: [B.VOLUME_MIN, 0, 1],
       value: B.volume(c),
-      text: (x) => (x <= B.VOLUME_MIN ? 'off' : `${x < 0 ? '−' : ''}${Math.abs(x)} dB`),
+      // the fill says how loud; only off is a word
+      text: (x) => (x <= B.VOLUME_MIN ? 'off' : ''),
       input: (x) => {
         B.setVolume(c, x);
         follow(c, x);

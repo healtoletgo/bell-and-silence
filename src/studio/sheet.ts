@@ -1055,9 +1055,9 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   inp.value = asShown;
   inp.setAttribute('aria-label', 'Duration');
   inp.title = hint;
-  // a steady width, so − and + stay put as it changes (only a long value widens it)
+  // as wide as its text, so ▾ is beside it; the pill keeps a steady width round it (.durvalue)
   const fit = (): void => {
-    inp.style.width = `${Math.max(8, inp.value.length + 1)}ch`;
+    inp.style.width = `${inp.value.length + 1}ch`;
   };
   fit();
   inp.addEventListener('input', fit);
