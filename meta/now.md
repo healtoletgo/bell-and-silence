@@ -14,7 +14,8 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
 3. **Play's internal testing works (2026-12-29).** Build 560 went up by hand; 561 went by `npm run release android`,
    which sends straight to the testers in under half a minute. Its key is a Google service account's,
    beside the others outside the repository; it may release to testing tracks only.
-4. **Next:** Shawn installs it from Play on the phone. Then the store listing.
+4. **The store listing is drafted** in `store/play/` (words, pictures, and answers to Play's questions). Until it is
+   filled in and Google has reviewed the app, Play shows testers a temporary name and no icon. Shawn submits it.
 
 **Before the public can have it:** a personal account made after 2023-11-13 needs a closed test with at
 least 12 testers opted in for 14 days running, and then applies for production. Internal testing

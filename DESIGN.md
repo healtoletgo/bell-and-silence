@@ -1755,7 +1755,8 @@ time against the ten-minute budget.
 - Info.plist says why Health is read as well as written (`NSHealthShareUsageDescription`), though the app
   asks only to write and looks up only its own entries: Apple refuses an upload without it.
 - `asc` stays the tool for account work (apps, TestFlight groups, metadata); release uses it only
-  to upload. Store listings and screenshots are not here yet.
+  to upload. Play's listing is in store/play
+  (words, pictures, drafted answers); Apple's is not here yet.
 
 ## Language check
 - Words: **release** (send to the stores' testers), new; **package** widened from the desktop to
