@@ -20,7 +20,7 @@
 //   problem({ doing, error }): a failure no call waits for (passing things to the watch), shown
 // - session({ json }): a session the watch played (its record: time/watch.ts), made whole here from
 //   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import * as B from './bells/index.ts';
 import { type Downloads, fail, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
@@ -193,6 +193,28 @@ export const mindful = async (session: string, samples: T.Mindful[], about?: T.A
 export const mindfulAbout = async (session: string, about: T.About): Promise<void> => {
   await plugin?.mindfulAbout({ session, about });
 };
+
+// ---------- Android's own bars ----------
+/** Android's clock and buttons are drawn over the page: light over a dark colour, dark over a light one, by the page's theme-color (theme.ts) as it changes. */
+export function barsFollowPage(): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (Capacitor.getPlatform() !== 'android' || !meta) return;
+  document.documentElement.classList.add('android');
+  const g = document.createElement('canvas').getContext('2d');
+  if (!g) throw new Error('This browser has no 2D canvas');
+  const follow = (): void => {
+    // drawn, so any way of writing a colour is read
+    g.fillStyle = meta.content;
+    g.fillRect(0, 0, 1, 1);
+    const [r = 0, gr = 0, b = 0] = g.getImageData(0, 0, 1, 1).data;
+    const dark = 0.299 * r + 0.587 * gr + 0.114 * b < 128;
+    SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch((err: unknown) =>
+      fail("set the colour of the phone's own bars", err),
+    );
+  };
+  new MutationObserver(follow).observe(meta, { attributes: true, attributeFilter: ['content'] });
+  follow();
+}
 
 /** The session changed (or was left: null). */
 export function playing(state: NowPlaying | null): void {

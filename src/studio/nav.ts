@@ -5,7 +5,7 @@
 
 /** A page: Home; Time, with its selection (a session's id); the editor, on a thing; any with the player over it. */
 export type Place = { view: 'home' } | { view: 'time'; sel: string | null } | { view: 'editor'; root: string };
-/** A place as history keeps it: how many places are beneath it, and whether the player is over it. */
+/** A place as history keeps it: how many places are beneath it (Android's Back reads it: MainActivity.java), and whether the player is over it. */
 export type Entry = Place & { i: number; playing?: boolean };
 
 /** Show a place (the studio's: set the view, draw it); never pushes. */

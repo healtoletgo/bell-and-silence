@@ -2543,7 +2543,7 @@ page's one name is Time: no label or new code name says "line" for it.
 
 **The player** has no word top left. Its one control row is the disc, centred, and two words
 either side of it:
-- **Playing:** the disc is Pause, alone. Nothing else leaves. Esc and the browser's (or Android's) Back pause
+- **Playing:** the disc is Pause, alone. Nothing else leaves. Esc and the browser's (or Android's: MainActivity.java asks the page) Back pause
   it; Back puts its history entry back, so the player stays.
 - **Paused:** the disc is Resume; **Discard** at its left, **Done** at its right.
 - **Ended** (the last bell has sounded): the disc is Again; Discard and Done as paused. The time

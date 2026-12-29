@@ -3,7 +3,7 @@
 import './uncaught.ts';
 import { installInstrument } from './bells/index.ts';
 import { fail } from './dom.ts';
-import { installNative } from './native.ts';
+import { barsFollowPage, installNative } from './native.ts';
 import { installPages } from './pages.ts';
 import { installStudio } from './studio/index.ts';
 import { press } from './studio/player.ts';
@@ -16,5 +16,6 @@ installPages();
 installNative({ press, keep: mergeIn });
 // the colour at the top of the window, now the theme is known (the build writes Day's)
 themeColor();
+barsFollowPage();
 // a session left open by a page that went away ends where it was last written
 interruptStale(Date.now()).catch((err: unknown) => fail('look over the sessions kept here', err));

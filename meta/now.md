@@ -1,7 +1,7 @@
 # Where Bell & Silence stands
 
 The handoff for whoever works here next: one file, kept true as the work goes on. This repository is
-public, so no keys and nothing private. Last written 2026-12-29, at 308ba50.
+public, so no keys and nothing private. Last written 2026-12-29.
 
 ## Next: Android, onto a phone and into Play's internal testing
 
@@ -11,9 +11,9 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
    recorded anywhere here. Google asks a new personal account to prove it has a real Android phone:
    open the task on the home page, scan its QR code, install the Play Console app, sign in as the
    account's owner, tap Verify. The phone must run Android 10 or newer and not be rooted.
-2. **Try the app on the phone by cable,** which needs no account. On the phone: Developer options,
-   USB debugging, then accept this Mac. `~/Library/Android/sdk/platform-tools/adb devices` must list
-   it (on 2026-12-29 it listed none). The app needs Android 8 (API 26) or newer.
+2. **The app is on the phone by cable** (a Galaxy A14 5G, Android 15): `npm run build`, `npm run wrap android`,
+   `./gradlew assembleDebug` in `android/`, then `adb install -r -d`. This test copy must probably be
+   deleted before Play's copy can go on, and its sessions with it. Shawn has still to say how it sounds.
 3. **Make the upload keystore,** outside the repository. Shawn must have a backup of it and its password.
 4. **Create the app in Play Console,** package `com.healtoletgo.bellsilence`. This and the agreements are Shawn's to do.
 5. **Make a Google Cloud service account** and its JSON key, turn on the Google Play Developer API,
@@ -36,7 +36,8 @@ does not need this. Google's pages:
   built. For a meditation timer this matters most.
 - The Android shell is `MainActivity.java` alone. It has none of the iPhone's own parts: no Lock Screen
   controls, watch, health record or share sheet for files.
-- Sound, vibration, Back and the look have not been judged on a real Android phone.
+- Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. Not judged
+  there: sound, vibration, and a practice with the screen off.
 
 ## iPhone: working, in TestFlight
 
@@ -49,6 +50,7 @@ does not need this. Google's pages:
   picture-in-picture video was there. If a tap doesn't cure it, the next place to look is the audio
   session in `ios/App/App/AppDelegate.swift`, which never reactivates after an interruption.
 - The larger icon (308ba50) waits for Shawn's eye.
+- Up to build 557, Discard kept a practice once it had been saved (about 30 s): closing the player wrote it again. Fixed after.
 
 ## Waiting for Shawn's word
 
@@ -58,6 +60,8 @@ does not need this. Google's pages:
 
 ## Traps
 
+- Driving the phone with `adb shell input`: check that the app is in front before every tap. Once it was
+  not, and the taps went to the phone's Settings.
 - `release` refuses uncommitted changes, so commit first. Any commit raises the build number.
 - An upload Apple calls `AWAITING_UPLOAD` is a leftover, not a build on its way.
 - Never play the chimes aloud on the laptop: silent renders only.

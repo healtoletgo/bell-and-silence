@@ -752,7 +752,11 @@ export function closePlayer(): void {
   answer = 'done';
   discarding.other();
   const ended = p ? closedNow(p, at) : null;
-  if (p && how === 'discard') discard(p, ended);
+  if (p && how === 'discard') {
+    discard(p, ended);
+    // nothing of it is left for stopPlayer to end: it would keep again what was just dropped
+    p.session = null;
+  }
   // Done: kept as stopped (Resume makes it open again) or complete, however long it played
   else if (p && ended) write(p, ended);
   if (p && how === 'done' && ended?.how === 'stopped' && at > 1 && at < p.L.length - 1) {

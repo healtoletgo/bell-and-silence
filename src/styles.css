@@ -1647,6 +1647,17 @@ body.dragging {
   }
 }
 
+/* Android's buttons stand over the page's foot: the page's ground behind them, over the lists and
+   under the player */
+.android body::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: env(safe-area-inset-bottom, 0px);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  pointer-events: none;
+  z-index: 13;
+}
 .player {
   position: fixed;
   inset: 0;
@@ -2101,7 +2112,8 @@ body.dragging {
   translate: -50% 0;
   display: flex;
   justify-content: center;
-  gap: 12px;
+  --gap: min(12px, 2vw);
+  gap: var(--gap);
   z-index: 4;
   opacity: 1;
   transition: opacity 0.4s ease;
@@ -2119,7 +2131,8 @@ body.dragging {
 /* the volumes: the one slider (pill.ts), drawn over the scene in its ink, a veil behind */
 .player .pill {
   flex: none;
-  width: clamp(120px, 26vw, 170px);
+  /* three across, with the page's edge clear on either side of a narrow phone */
+  width: min(clamp(120px, 26vw, 170px), (100vw - 28px - 2 * var(--gap)) / 3);
   height: 40px;
   padding: 0 14px;
   color: var(--w-ink, #f7f2e6);
