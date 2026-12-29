@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bell &amp; Silence: Support</title>
+    <meta name="description" content="What Bell &amp; Silence keeps, and where.">
+    <style>
+    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts, so the
+     page fetches nothing */
+    :root {
+      --bg: #fbf9f4;
+      --ink: #2b3527;
+      --muted: #6d7364;
+      --line: #e2dbcc;
+      --select: #1f6d92;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1d241b;
+        --ink: #f3eee4;
+        --muted: #a9b09d;
+        --line: #36412f;
+        --select: #7cc0dc;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        17px / 1.6 "Avenir Next",
+        "Segoe UI",
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 48px 16px 64px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      font-weight: 400;
+    }
+    h2 {
+      margin: 32px 0 4px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    p,
+    li {
+      margin: 0 0 10px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    .when {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    a {
+      color: var(--select);
+    }
+    footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Support</h1>
+      <p class="when">Bell &amp; Silence</p>
+
+      <p>
+        Something not working, or a question? Write to
+        <a href="mailto:bell@healtoletgo.com">bell@healtoletgo.com</a>. It helps to say which phone, tablet, watch or
+        computer you have, and what you were doing.
+      </p>
+
+      <h2>No sound?</h2>
+      <ul>
+        <li>Turn the volume up while a practice is playing.</li>
+        <li>The bells, the breath and the heartbeat each have a volume of their own, at the top of the player.</li>
+        <li>If the timer stands still, close the app fully and open it again.</li>
+      </ul>
+
+      <h2>Your practices and sessions</h2>
+      <p>
+        They are kept on your device only, so we can't see them or bring them back. Deleting the app deletes them.
+        <a href="/privacy/">Privacy</a> says more.
+      </p>
+
+      <h2>Help test on Android</h2>
+      <p>
+        The Android app is in testing, and Google asks for at least 12 testers before anyone can download it. If you
+        have an Android phone and would like to sit with it for a couple of weeks, write to
+        <a href="mailto:bell@healtoletgo.com?subject=Android%20testing">bell@healtoletgo.com</a> with the Google address
+        you use on that phone. It is used only to invite you.
+      </p>
+
+      <p><a href="/">Open Bell &amp; Silence</a></p>
+    </main>
+  </body>
+</html>

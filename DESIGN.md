@@ -1756,7 +1756,7 @@ time against the ten-minute budget.
   asks only to write and looks up only its own entries: Apple refuses an upload without it.
 - `asc` stays the tool for account work (apps, TestFlight groups, metadata); release uses it only
   to upload. Play's listing is in store/play
-  (words, pictures, drafted answers); Apple's is not here yet.
+  (words, pictures, drafted answers), and Apple's in store/apple.
 
 ## Language check
 - Words: **release** (send to the stores' testers), new; **package** widened from the desktop to
@@ -2049,6 +2049,12 @@ practice and reads as a mark; not "stars", the sky's). No new kind; a field of S
 Kernel: none (written as notes are). Second paths removed: what Time owns is one list
 (`TIME_OWN`), "changed" in Health one comparison (`sameAbout`), the shell's metadata keys one rule.
 Holes, named: a group is not rated at once; a rating is not undoable.
+
+## The support page (2026-12-29)
+
+`src/support.html`, built as it is to `dist/site/support/`, beside the privacy page and in its manner: the App Store
+asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and an invitation
+to test on Android (to go when the Android app is public). Nothing in the app links to it.
 
 ## The privacy page (2026-12-01)
 

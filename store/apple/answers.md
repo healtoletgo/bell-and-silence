@@ -1,0 +1,28 @@
+# What the App Store still needs, with drafted answers
+
+Shawn reads and submits these in App Store Connect; each declaration is his. The words and pictures in this folder
+are already in the unsubmitted draft (2026-12-29): description, subtitle, keywords, promotional text, category (Health & Fitness),
+support and privacy links, six iPhone pictures, six iPad pictures and one of the watch.
+
+| Page | Answer |
+|---|---|
+| Version | The draft says 1.0 and the builds say 0.4.0; Apple needs them the same. Shawn's to choose |
+| Build | Attached once the version is chosen |
+| Copyright | The year and the rights holder's name |
+| App Review contact | A name, phone and email, seen by Apple only. No sign-in is needed |
+| Price and countries | Shawn's to choose |
+| Age rating | None to every kind of violence, sex, language, drugs, gambling and fear. No to ads, chat, social media, user content shared with others, open web access. **Yes** to health or wellness topics; medical or treatment information: none |
+| App Privacy | Data Not Collected. Sessions and practices stay on the person's devices; there are no analytics |
+| Content rights | See below |
+
+**Content rights.** The typefaces (Montserrat, Lato, IBM Plex Mono) are under the Open Font License. The 500 Buddhist passages
+(`src/passages.ts`) name their source text but not their translator, so whether any is a translation still in copyright
+is not known. Settle that before answering.
+
+**Notes for the reviewer, drafted.** “Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to
+hear it. Audio goes on in the background so that a practice, and its closing bell, can be heard with the screen off. Apple Health is asked
+only to write mindful minutes. The local network and the camera are used only for Devices, which keeps a person's own
+devices in step.”
+
+The iPhone and iPad pictures are of the app's own page, taken in Chrome at each device's size with the sound's clock moved on; the home
+page was compared with the app in the Simulator. The watch's is from the Simulator.

@@ -39,7 +39,10 @@ does not need this. Google's pages:
 
 ## iPhone: working, in TestFlight
 
-- **Build 559 (280bffd)** is processed and ready for the internal testers. A build's number is the commit count.
+- **Build 565 (73a21ae)** is processed and ready for the internal testers. A build's number is the commit count.
+- **The App Store draft is filled in, not submitted (2026-12-29):** words and pictures, from `store/apple/`. What is left is Shawn's
+  and is listed in `store/apple/answers.md`: the version's number, price, age rating, privacy, contact, and the passages' rights.
+  Confirm on the iPhone first that the frozen sound is cured.
 - `npm run release ios` builds, signs and uploads in about 3 minutes; Apple then takes from under a minute to 25.
 - **The frozen sound (fixed in 22c9c9c, not yet confirmed on the phone).** In 555 no practice played: iOS
   called the sound running while its clock stood still. Closing and reopening the app cured it. The
@@ -54,7 +57,6 @@ does not need this. Google's pages:
 
 - Reading other apps' past meditations from Apple Health: declined for now.
 - The practice rows' glyphs, the Time glyph, the sun and stars, and a sharper (3x) player canvas.
-- The App Store listing and screenshots.
 
 ## Traps
 
@@ -63,6 +65,8 @@ does not need this. Google's pages:
 - `release` refuses uncommitted changes, so commit first. Any commit raises the build number.
 - An upload Apple calls `AWAITING_UPLOAD` is a leftover, not a build on its way.
 - `adb screenrecord` breaks up when the phone's screen goes off: record before and after it separately.
+- `npm run ios` ends in an error here: `open -a Simulator` finds no application of that name. The apps are built, installed and
+  launched by then.
 - Never play the chimes aloud on the laptop: silent renders only.
 - Android builds use Android Studio's Java when `JAVA_HOME` is unset. SDK platform 37 is installed.
 - How releases and keys work: `DESIGN.md`, “Store releases”.
