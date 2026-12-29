@@ -3,7 +3,8 @@
 // nothing, and there is no `shell`.
 //
 // The messages out, and the events back; nothing else but a failure (said through fail()):
-// - playing(state | null): the session as it changes, for the Live Activity; null when it is left
+// - playing(state | null): the session as it changes, for the Live Activity (on Android, the notification
+//   that keeps it playing with the screen off); null when it is left
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out, from a
 //   draw kept here (time/watch.ts) so a session played from it is made whole
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
@@ -107,8 +108,11 @@ interface NativePlugin {
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
 
-// the shell's plugin is written for iOS (the Live Activity and the watch); elsewhere there is nothing to tell
+// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health, your devices)
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
+/** What of it shows a session and hears its Pause and Resume: Android's has this much. */
+const showing: Pick<NativePlugin, 'playing' | 'addListener'> | null =
+  plugin ?? (Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null);
 
 // ---------- your other devices (DESIGN.md, "Devices") ----------
 /**
@@ -218,7 +222,7 @@ export function barsFollowPage(): void {
 
 /** The session changed (or was left: null). */
 export function playing(state: NowPlaying | null): void {
-  plugin?.playing({ state }).catch((err: unknown) => fail('show the session on the Lock Screen', err));
+  showing?.playing({ state }).catch((err: unknown) => fail('show the session on the Lock Screen', err));
 }
 
 // ---------- the watch's catalog ----------
@@ -344,17 +348,18 @@ export function installNative(hooks: {
   /** a session the watch played, to keep (merged in, as one from elsewhere is) */
   keep: (s: T.Session) => Promise<unknown>;
 }): void {
-  if (!plugin) return;
-  // on iOS saveFile hands files to the share sheet (the web view ignores a download link)
-  setDownloads(shellDownloads);
-  plugin
+  if (!showing) return;
+  showing
     .addListener('press', (e) => {
       if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);
     })
     .catch((err: unknown) => fail('listen for the Lock Screen', err));
-  plugin
+  showing
     .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
-    .catch((err: unknown) => fail('listen for the watch', err));
+    .catch((err: unknown) => fail("listen for the phone's own failures", err));
+  if (!plugin) return;
+  // on iOS saveFile hands files to the share sheet (the web view ignores a download link)
+  setDownloads(shellDownloads);
   plugin
     .addListener('session', (e) => {
       // one after another, in the order they came: a later draw's session lets an older draw go

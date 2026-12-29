@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NativePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Android's Back is the page's Back (src/studio/nav.ts), which pauses a practice. With no page

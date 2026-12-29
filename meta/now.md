@@ -9,13 +9,12 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
 
 1. **Done on 2026-12-29:** the developer account (personal; phone and number verified), the app in Play
    Console, a testers' list, and the upload key (outside the repository, beside Apple's; Shawn is to back it up).
-2. **The app is on the phone by cable** (a Galaxy A14 5G, Android 15): `npm run build`, `npm run wrap android`,
-   `./gradlew assembleDebug` in `android/`, then `adb install -r -d`. This test copy must probably be
-   deleted before Play's copy can go on, and its sessions with it. Shawn has still to say how it sounds.
+2. **To try a build by cable:** `npm run build`, `npm run wrap android`, `./gradlew assembleDebug` in `android/`,
+   `adb install -r`. It is an app of its own, “B&S cable”, beside the one from Play.
 3. **Play's internal testing works (2026-12-29).** Build 560 went up by hand; 561 went by `npm run release android`,
    which sends straight to the testers in under half a minute. Its key is a Google service account's,
    beside the others outside the repository; it may release to testing tracks only.
-4. **Next:** Shawn installs it from Play on the phone. Then playing with the screen off (below).
+4. **Next:** Shawn installs it from Play on the phone. Then the store listing.
 
 **Before the public can have it:** a personal account made after 2023-11-13 needs a closed test with at
 least 12 testers opted in for 14 days running, and then applies for production. Internal testing
@@ -25,14 +24,13 @@ does not need this. Google's pages:
 
 ## What the Android app lacks
 
-- **It does not keep playing with the screen off.** That needs a foreground service, and it is not
-  built. For a meditation timer this matters most.
-- The Android shell is `MainActivity.java` alone. It has none of the iPhone's own parts: no Lock Screen
-  controls, watch, health record or share sheet for files.
+- **Playing with the screen off is built** (`SessionService.java`; DESIGN.md, “On Android”), measured for 40 s in
+  forced deep sleep. Shawn has still to try a whole sit, off the charger.
+- It has no watch, health record or share sheet for files, as the iPhone has.
 - **The heartbeat was all but silent on the A14's speaker;** at full it could be heard. Phones now sound it 3.5 dB
   louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). In build 561; Shawn is to judge it.
 - Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath
-  sound fine to Shawn. Not judged: vibration, and a practice with the screen off.
+  sound fine to Shawn. Not judged: vibration, and a whole sit.
 
 ## iPhone: working, in TestFlight
 

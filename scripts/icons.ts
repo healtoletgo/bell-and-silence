@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from '../src/icons.ts';
-import { CLOUD, type IconShape, iconSvg, MARK_GLYPH, markNightSvg } from '../src/mark.ts';
+import { CLOUD, type IconShape, iconSvg, LEAVES, MARK, MARK_GLYPH, markNightSvg, SUN } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -68,6 +68,30 @@ writeFileSync(
   join(ROOT, res, 'values/ic_launcher_background.xml'),
   `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${CLOUD.toUpperCase()}</color>\n</resources>\n`,
 );
+
+// the notification of a practice playing: the mark and the page's Play and Pause, as Android's vectors
+// (one colour: Android gives it)
+const drawable = (name: string, side: number, top: number, paths: readonly string[]): void =>
+  writeFileSync(
+    join(ROOT, res, `drawable/${name}.xml`),
+    `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="${side}" android:viewportHeight="${side}">\n    <group android:translateY="${top}">\n${paths.map((d) => `        <path android:fillColor="#FFFFFF" android:pathData="${d}" />\n`).join('')}    </group>\n</vector>\n`,
+  );
+const { cx, cy, r } = SUN;
+const sun = `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+drawable('ic_mark', MARK.width, (MARK.width - MARK.height) / 2, [...LEAVES, sun]);
+/** A solid page icon's shapes as paths (Android's vectors have no rect). */
+const pathsOf = (name: 'play' | 'pause'): string[] => {
+  const paths = [
+    ...[...ICONS[name].matchAll(/<path d="([^"]+)"/g)].map((m) => m[1] ?? ''),
+    ...[...ICONS[name].matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(
+      ([, x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`,
+    ),
+  ];
+  if (paths.length === 0) throw new Error(`icons: ${name} has no path or rect to draw`);
+  return paths;
+};
+drawable('ic_play', 24, 0, pathsOf('play'));
+drawable('ic_pause', 24, 0, pathsOf('pause'));
 
 // the desktop: macOS's rounded square (electron-builder makes the .icns and the Windows .ico from it)
 png('desktop/icon.png', 1024, 0.67, { shape: 'rounded' });

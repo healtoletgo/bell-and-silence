@@ -38,6 +38,8 @@ android {
         }
     }
     buildTypes {
+        // tried by cable, beside the copy from Play and its sessions: an app of its own, named so
+        debug { applicationIdSuffix '.cable' }
         release {
             if (project.hasProperty('keystoreFile')) signingConfig signingConfigs.release
             minifyEnabled true

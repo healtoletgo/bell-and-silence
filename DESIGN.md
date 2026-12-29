@@ -1492,7 +1492,7 @@ Android Studio to sign. The web app is the
 same app: nothing in src knows it is wrapped. Native additions, iOS only so far: the audio session
 is `playback` (bells sound with the silent switch on) mixing with other apps, and background audio
 is declared, so a session goes on with the screen locked.
-Not yet: Android keeping a session going with the screen off (it needs a foreground service), app
+Not yet: app
 icons and splash, fonts bundled rather than fetched, and store signing.
 
 ## Bell & Silence on the wrist and the Lock Screen (design for review)
@@ -1648,6 +1648,16 @@ Asked: the Live Activity (Lock Screen, Dynamic Island expanded) gets the session
 ### As built
 As reviewed. iOS 17+ shows the button on the Lock Screen and in the expanded Dynamic Island.
 Verified: it compiles (app and widget). Not verified: pressing it on a device.
+
+### On Android (2026-12-29)
+The same two messages, no new word: `playing(state)` in, `press { to }` back (NativePlugin.java, which has
+no more of the iPhone's plugin than that and `problem`). What it draws is Android's own player on the Lock
+Screen and in the notifications: a media session with the practice's name, how far it is, and Pause or
+Resume. SessionService holds it: a foreground service, without which Android puts the app to sleep with the
+screen. The page then goes on sounding the practice itself. It stands while the practice is open
+(paused too), for a minute once complete, and goes when it is left or the app is swiped away.
+Measured on a Galaxy A14, screen off and deep sleep forced: the sound's clock kept time, heartbeats
+were started within 3 ms, and Pause and Resume reached the page. Hole: not tried for a whole sit, off its charger.
 
 ## The app on the desktop (2026-11-30)
 Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
