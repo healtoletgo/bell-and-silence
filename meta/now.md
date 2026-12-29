@@ -12,12 +12,10 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
 2. **The app is on the phone by cable** (a Galaxy A14 5G, Android 15): `npm run build`, `npm run wrap android`,
    `./gradlew assembleDebug` in `android/`, then `adb install -r -d`. This test copy must probably be
    deleted before Play's copy can go on, and its sessions with it. Shawn has still to say how it sounds.
-3. **The first bundle goes up by hand:** `npm run package android` writes `dist/android/app-release.aab`;
-   Shawn puts it in Play Console, Internal testing, Create new release.
-4. **For `npm run release android` after that:** a Google Cloud service account and its JSON key, the
-   Google Play Developer API turned on, and the account invited in Play Console with release rights for
-   this app. Its path is `google.serviceAccountFile` in `~/.config/healtoletgo/stores.json`, the only field
-   still empty. Until the app is first published, a release sent this way is a draft that Shawn rolls out by hand.
+3. **Play's internal testing works (2026-12-29).** Build 560 went up by hand; 561 went by `npm run release android`,
+   which sends straight to the testers in under half a minute. Its key is a Google service account's,
+   beside the others outside the repository; it may release to testing tracks only.
+4. **Next:** Shawn installs it from Play on the phone. Then playing with the screen off (below).
 
 **Before the public can have it:** a personal account made after 2023-11-13 needs a closed test with at
 least 12 testers opted in for 14 days running, and then applies for production. Internal testing
@@ -32,13 +30,13 @@ does not need this. Google's pages:
 - The Android shell is `MainActivity.java` alone. It has none of the iPhone's own parts: no Lock Screen
   controls, watch, health record or share sheet for files.
 - **The heartbeat was all but silent on the A14's speaker;** at full it could be heard. Phones now sound it 3.5 dB
-  louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). Not in build 560; Shawn is to judge it.
+  louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). In build 561; Shawn is to judge it.
 - Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath
   sound fine to Shawn. Not judged: vibration, and a practice with the screen off.
 
 ## iPhone: working, in TestFlight
 
-- **Build 557 (308ba50)** is processed and ready for the internal testers. A build's number is the commit count.
+- **Build 559 (280bffd)** is processed and ready for the internal testers. A build's number is the commit count.
 - `npm run release ios` builds, signs and uploads in about 3 minutes; Apple then takes from under a minute to 25.
 - **The frozen sound (fixed in 22c9c9c, not yet confirmed on the phone).** In 555 no practice played: iOS
   called the sound running while its clock stood still. Closing and reopening the app cured it. The
