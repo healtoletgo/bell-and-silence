@@ -14,9 +14,8 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
 3. **Play's internal testing works (2026-12-29).** Build 560 went up by hand; 561 went by `npm run release android`,
    which sends straight to the testers in under half a minute. Its key is a Google service account's,
    beside the others outside the repository; it may release to testing tracks only.
-4. **Submitted for Google's review on 2026-12-29:** the store listing, Play's questions, and build 563 in the closed test
-   (“Alpha”; Canada, Colombia, United States). Google's quick checks were still running when this was written. Until it
-   is approved, testers see a temporary name and no icon. The words, pictures and answers are in `store/play/`.
+4. **Google published it to the closed test on 2026-12-29** (“Alpha”; Canada, Colombia, United States), hours after it was
+   submitted: the store listing, Play's questions and build 563. The words, pictures and answers are in `store/play/`.
 5. **The listing is changed by hand, in Play Console.** The release key's account is refused when it saves the listing, even with
    “Manage store presence”; its releases to internal testing work.
 6. **The closed test needs 12 testers; its list has 1.** `npm run release android` sends to internal testing only.
