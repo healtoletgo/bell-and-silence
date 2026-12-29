@@ -2,6 +2,7 @@
 // (legible.ts), the controls, and the clock that runs the practice.
 
 import { stayAwake } from '../awake.ts';
+import { ClockWatch } from '../bells/clock.ts';
 import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
@@ -39,14 +40,37 @@ interface Stretch {
   began: number;
   /** a stretch begun again on a new sound after one stuck */
   again: boolean;
+  /** its sound is called running, but the clock stands still */
+  frozen: boolean;
+  /** begun again by watchClock, which does so once: after that it is a tap's */
+  remade: boolean;
 }
 /** How long a stretch may wait for its sound before the player says so and a tap makes the sound again. */
 const STUCK_MS = 1500;
-/** Playing, but the sound (and so its clock) has not started: iOS can hold it with no error. */
+/** Playing, but the sound's clock does not move: iOS can hold the sound with no error, or call it
+ * running while its clock stands still (`frozen`, kept by watchClock). */
 const stuck = (p: Playing): boolean =>
-  p.state === 'playing' && !!p.stretch && !B.sounding() && performance.now() - p.stretch.began > STUCK_MS;
-/** A tap while stuck: make the sound again and play on from where it is, on the new clock. */
-function unstick(p: Playing): void {
+  p.state === 'playing' &&
+  !!p.stretch &&
+  (!B.sounding() || p.stretch.frozen) &&
+  performance.now() - p.stretch.began > STUCK_MS;
+const soundClock = new ClockWatch();
+/**
+ * Every frame: whether the sound's clock moves. One that stands still though the sound is called
+ * running is made again at once, without waiting for a tap; if the new one stands still too, the player says so.
+ */
+function watchClock(p: Playing): void {
+  const still = soundClock.still(B.now(), performance.now());
+  const r = p.stretch;
+  if (p.state !== 'playing' || !r) return;
+  r.frozen = B.sounding() && still > STUCK_MS;
+  if (!r.frozen || r.remade || !stuck(p)) return;
+  unstick(p, false);
+  if (p.stretch) p.stretch.remade = true;
+  toast('The sound had stopped. It was started again.');
+}
+/** While stuck, by a tap or by watchClock: make the sound again and play on from where it is, on the new clock. */
+function unstick(p: Playing, tapped = true): void {
   const r = p.stretch;
   if (!r) return;
   const at = posOf(p);
@@ -54,7 +78,7 @@ function unstick(p: Playing): void {
   // the body's sound was built on the old context: let it go, the next step builds it on the new one
   p.body.hush();
   B.restartAudio();
-  playFrom(p, at, LEAD, true);
+  playFrom(p, at, LEAD, tapped);
 }
 type State = 'preparing' | 'playing' | 'paused';
 interface Playing {
@@ -296,6 +320,8 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
     sounds,
     began: performance.now(),
     again,
+    frozen: false,
+    remade: false,
   };
   p.stretch = r;
   p.state = 'playing';
@@ -538,6 +564,7 @@ function drawPlayer(nowMs: number): void {
   }
   const g = ctx2d(cv, { willReadFrequently: true });
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  watchClock(p);
   const t = posOf(p);
   const total = p.L.length || 0;
   // strikes between the last frame and this one start their resonance; the text follows the position
