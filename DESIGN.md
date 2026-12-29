@@ -1735,6 +1735,8 @@ time against the ten-minute budget.
 - The app declares `ITSAppUsesNonExemptEncryption` false: its one cipher (Devices' AES-GCM) is the
   system's own (WebCrypto), which Apple's export rules exempt. Shawn's to confirm in App Store Connect.
 - The desktop build carries the same build number (electron-builder's buildVersion).
+- Info.plist says why Health is read as well as written (`NSHealthShareUsageDescription`), though the app
+  asks only to write and looks up only its own entries: Apple refuses an upload without it.
 - `asc` stays the tool for account work (apps, TestFlight groups, metadata); release uses it only
   to upload. Store listings and screenshots are not here yet.
 

@@ -10,7 +10,7 @@ export const STORES = join(homedir(), '.config/healtoletgo/stores.json');
 export interface Apple {
   /** the developer team's ID (developer.apple.com, Membership) */
   team: string;
-  /** an App Store Connect API key (Users and Access, Integrations, App Store Connect API), role App Manager */
+  /** an App Store Connect API key (Users and Access, Integrations, App Store Connect API), role Admin (Xcode makes the distribution certificate with it) */
   keyId: string;
   issuer: string;
   /** its AuthKey_<keyId>.p8 */
