@@ -36,12 +36,14 @@ const json = (path: string, v: unknown): void => {
   writeFileSync(join(ROOT, path), `${JSON.stringify(v, null, 2)}\n`);
 };
 
+// each share is of the mark's box, whose leaves fill 88% of it: 0.84 is a mark three quarters of the icon across
+
 // iPhone: one 1024 square, opaque (iOS rounds it)
-png('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 0.62, { opaque: true });
+png('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 0.84, { opaque: true });
 
 // Apple Watch: one 1024 square, opaque (watchOS cuts it to a circle, so the mark sits smaller)
 const watch = 'ios/App/Watch/Assets.xcassets';
-png(`${watch}/AppIcon.appiconset/AppIcon.png`, 1024, 0.56, { opaque: true });
+png(`${watch}/AppIcon.appiconset/AppIcon.png`, 1024, 0.74, { opaque: true });
 json(`${watch}/Contents.json`, { info: { author: 'xcode', version: 1 } });
 json(`${watch}/AppIcon.appiconset/Contents.json`, {
   images: [{ filename: 'AppIcon.png', idiom: 'universal', platform: 'watchos', size: '1024x1024' }],
@@ -59,8 +61,8 @@ for (const [dir, k] of [
   ['xxxhdpi', 4],
 ] as const) {
   png(`${res}/mipmap-${dir}/ic_launcher_foreground.png`, 108 * k, 0.5, { layer: true });
-  png(`${res}/mipmap-${dir}/ic_launcher.png`, 48 * k, 0.62);
-  png(`${res}/mipmap-${dir}/ic_launcher_round.png`, 48 * k, 0.56, { shape: 'circle' });
+  png(`${res}/mipmap-${dir}/ic_launcher.png`, 48 * k, 0.84);
+  png(`${res}/mipmap-${dir}/ic_launcher_round.png`, 48 * k, 0.74, { shape: 'circle' });
 }
 writeFileSync(
   join(ROOT, res, 'values/ic_launcher_background.xml'),
@@ -68,10 +70,10 @@ writeFileSync(
 );
 
 // the desktop: macOS's rounded square (electron-builder makes the .icns and the Windows .ico from it)
-png('desktop/icon.png', 1024, 0.5, { shape: 'rounded' });
+png('desktop/icon.png', 1024, 0.67, { shape: 'rounded' });
 
 // the page on an iPhone's home screen
-png('src/apple-touch-icon.png', 180, 0.62, { opaque: true });
+png('src/apple-touch-icon.png', 180, 0.84, { opaque: true });
 
 // the app's own icons where SwiftUI draws (the watch, the Lock Screen's Live Activity), as vectors in
 // their asset catalogs: Play, Pause and the bell drawn as the page draws them (src/icons.ts), as

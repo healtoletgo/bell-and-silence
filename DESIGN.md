@@ -1669,7 +1669,8 @@ The mark (two leaves and the gilded sun, src/mark.ts) is every icon: the favicon
 by scripts/icons.ts (`npm run icons`, ImageMagick), the iPhone, Apple Watch, Android (adaptive
 foreground in its safe circle over the cloud ground, and the fixed square and round icons), the
 desktop (macOS's rounded square; electron-builder makes the .icns and .ico) and the page's
-home-screen icon. One drawing, so the mark is said once. The generated images are kept in git.
+home-screen icon. The mark is about three quarters of the icon across (2026-12-29: it was half, and
+looked lost on its ground), two thirds where a circle cuts it. One drawing, so the mark is said once. The generated images are kept in git.
 
 # Hearts: a kind, placed like a breath (2026-12-01)
 The heartbeat was a volume with nothing to say what it beats like. Now a **heart** is a kind, as a
