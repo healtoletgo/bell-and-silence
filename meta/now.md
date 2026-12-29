@@ -14,8 +14,12 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
 3. **Play's internal testing works (2026-12-29).** Build 560 went up by hand; 561 went by `npm run release android`,
    which sends straight to the testers in under half a minute. Its key is a Google service account's,
    beside the others outside the repository; it may release to testing tracks only.
-4. **The store listing is drafted** in `store/play/` (words, pictures, and answers to Play's questions). Until it is
-   filled in and Google has reviewed the app, Play shows testers a temporary name and no icon. Shawn submits it.
+4. **Submitted for Google's review on 2026-12-29:** the store listing, Play's questions, and build 563 in the closed test
+   (“Alpha”; Canada, Colombia, United States). Google's quick checks were still running when this was written. Until it
+   is approved, testers see a temporary name and no icon. The words, pictures and answers are in `store/play/`.
+5. **The listing is changed by hand, in Play Console.** The release key's account is refused when it saves the listing, even with
+   “Manage store presence”; its releases to internal testing work.
+6. **The closed test needs 12 testers; its list has 1.** `npm run release android` sends to internal testing only.
 
 **Before the public can have it:** a personal account made after 2023-11-13 needs a closed test with at
 least 12 testers opted in for 14 days running, and then applies for production. Internal testing
@@ -58,6 +62,7 @@ does not need this. Google's pages:
   not, and the taps went to the phone's Settings.
 - `release` refuses uncommitted changes, so commit first. Any commit raises the build number.
 - An upload Apple calls `AWAITING_UPLOAD` is a leftover, not a build on its way.
+- `adb screenrecord` breaks up when the phone's screen goes off: record before and after it separately.
 - Never play the chimes aloud on the laptop: silent renders only.
 - Android builds use Android Studio's Java when `JAVA_HOME` is unset. SDK platform 37 is installed.
 - How releases and keys work: `DESIGN.md`, “Store releases”.
