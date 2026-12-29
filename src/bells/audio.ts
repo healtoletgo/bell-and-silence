@@ -21,8 +21,16 @@ export const VOLUME_MIN = -40;
 const VOLUMES_KEY = 'bellsilence.volumes';
 /** The kept volumes' shape: version 2 drops the heartbeat kept before hearts were placed (it was kept off). */
 const VOLUMES_VERSION = 2;
+/** A phone's speaker, by its screen: it hardly sounds the heart's low notes. */
+export const smallSpeaker = (): boolean => globalThis.matchMedia?.('(max-width: 600px)').matches ?? false;
 // the heartbeat is heard only where a practice places a heart, so it starts on, quieter than the breath
-const volumes: Record<Channel, number> = { bells: 0, breath: -6, heart: -12, ...readVolumes() };
+// (a phone's speaker takes much of it away, so there it starts higher)
+const volumes: Record<Channel, number> = {
+  bells: 0,
+  breath: -6,
+  heart: smallSpeaker() ? -4 : -12,
+  ...readVolumes(),
+};
 function readVolumes(): Partial<Record<Channel, number>> {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(VOLUMES_KEY) ?? '{}') as Record<string, unknown>;

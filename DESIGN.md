@@ -1683,7 +1683,8 @@ The physio body keeps its own names (meanRate, rmssd); the one mapping is in Bre
 Built-ins: Resting heart, Calm heart (coherent with the breath), **No heartbeat**; Breathe places a
 Calm heart with its breath. The volume keeps its name, **Heartbeat** (what is heard); it shows only
 when the practice has a heart that beats, as **Breathing** shows only for a breath that guides
-("No breathing" alone no longer shows it). The Heartbeat volume starts at −12 dB; kept volumes
+("No breathing" alone no longer shows it). The Heartbeat volume starts at −12 dB
+(−4 on a phone, whose speaker hardly sounds it: 2026-12-29); kept volumes
 gain `version: 2`, which drops the heartbeat's old kept-off value.
 
 ## Language check

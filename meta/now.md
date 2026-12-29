@@ -31,8 +31,8 @@ does not need this. Google's pages:
   built. For a meditation timer this matters most.
 - The Android shell is `MainActivity.java` alone. It has none of the iPhone's own parts: no Lock Screen
   controls, watch, health record or share sheet for files.
-- **The heartbeat can't be heard on the A14's speaker,** though it is played (checked: its notes start on
-  time). Its level or its pitch for small speakers (`src/physio/sound.ts`, `SMALL`) is the question; Shawn is to say.
+- **The heartbeat was all but silent on the A14's speaker;** at full it could be heard. Phones now sound it 3.5 dB
+  louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). Not in build 560; Shawn is to judge it.
 - Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath
   sound fine to Shawn. Not judged: vibration, and a practice with the screen off.
 

@@ -3,7 +3,7 @@
 // ocean (no person, the sea heard in a shell: dark noise that swells and brightens breathing in and
 // settles breathing out) or a person (a breath without the nose's or mouth's resonances, dulled and
 // set back in a soft room). The heart is a few damped modes for each heart sound, heard through the chest.
-import { ensureAudio } from '../bells/audio.ts';
+import { ensureAudio, smallSpeaker } from '../bells/audio.ts';
 import { roomImpulse } from '../engine/index.ts';
 import { clamp, rng } from '../engine/math.ts';
 import { type Body, DT, identity, type PhysioEvent } from './engine.ts';
@@ -81,8 +81,8 @@ const S2: Modes = [
  * (s), and its noise: the valves' snap, as loud as `noise`, in a band up to `noiseTop` (Hz).
  */
 const CHEST = { lowpass: 300, attack: 0.009, noise: 0.3, noiseTop: 420 };
-/** Small speakers cannot sound the heart's own pitch: raise it, and lean on the modes above `lean` (Hz). */
-const SMALL = { pitch: 2.3, lowpass: 2.6, lean: 70 };
+/** Small speakers cannot sound the heart's own pitch: raise it, lean on the modes above `lean` (Hz), and sound it louder (`level`: as loud as leaves room for the bells at full). */
+const SMALL = { pitch: 2.3, lowpass: 2.6, lean: 70, level: 1.5 };
 
 interface Graph {
   ctx: BaseAudioContext;
@@ -133,8 +133,7 @@ function room(rate: number): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffe
 
 function defaultOut(): BodyOut {
   const { ctx, channels } = ensureAudio();
-  const small = window.matchMedia?.('(max-width: 600px)').matches ?? false;
-  return { ctx, breath: channels.breath, heart: channels.heart, small };
+  return { ctx, breath: channels.breath, heart: channels.heart, small: smallSpeaker() };
 }
 
 /** A heart sound's envelope: a rise over `attack`, a decay of `tau`, and a soft end. */
@@ -249,7 +248,7 @@ export function bodySound(seed: number, out?: BodyOut): BodySound {
     const fade = gain(0);
     fade.gain.setTargetAtTime(0.9, ctx.currentTime, EASE);
     const outHeart = gain(0);
-    outHeart.gain.setTargetAtTime(0.9, ctx.currentTime, EASE);
+    outHeart.gain.setTargetAtTime(0.9 * (small ? SMALL.level : 1), ctx.currentTime, EASE);
     fade.connect(o.breath);
     outHeart.connect(o.heart);
 
