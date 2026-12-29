@@ -10,7 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { electronBuild } from './electron.ts';
-import { apple, google } from './stores.ts';
+import { apple, uploadKey } from './stores.ts';
 import { version } from './version.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,13 +81,13 @@ function ios(): void {
 /** The signed Play build: Gradle's release bundle, its keys given as Gradle properties through the
  * environment (so they are not on a command line), with Android Studio's Java when none is set. */
 function android(): void {
-  const g = google(),
+  const key = uploadKey(),
     v = version();
   wrap('android');
   const studioJava = '/Applications/Android Studio.app/Contents/jbr/Contents/Home';
   const env: NodeJS.ProcessEnv = { ...process.env };
   if (!env['JAVA_HOME'] && existsSync(studioJava)) env['JAVA_HOME'] = studioJava;
-  const props: Record<string, string> = { ...g, versionName: v.name, versionCode: String(v.build) };
+  const props: Record<string, string> = { ...key, versionName: v.name, versionCode: String(v.build) };
   for (const [k, value] of Object.entries(props)) env[`ORG_GRADLE_PROJECT_${k}`] = value;
   execFileSync('./gradlew', ['-q', 'bundleRelease'], { cwd: join(ROOT, 'android'), stdio: 'inherit', env });
   mkdirSync(dirname(AAB), { recursive: true });

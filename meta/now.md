@@ -7,22 +7,17 @@ public, so no keys and nothing private. Last written 2026-12-29.
 
 Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand. In order:
 
-1. **Ask Shawn what Play Console's home page shows.** How far the developer account got is not
-   recorded anywhere here. Google asks a new personal account to prove it has a real Android phone:
-   open the task on the home page, scan its QR code, install the Play Console app, sign in as the
-   account's owner, tap Verify. The phone must run Android 10 or newer and not be rooted.
+1. **Done on 2026-12-29:** the developer account (personal; phone and number verified), the app in Play
+   Console, a testers' list, and the upload key (outside the repository, beside Apple's; Shawn is to back it up).
 2. **The app is on the phone by cable** (a Galaxy A14 5G, Android 15): `npm run build`, `npm run wrap android`,
    `./gradlew assembleDebug` in `android/`, then `adb install -r -d`. This test copy must probably be
    deleted before Play's copy can go on, and its sessions with it. Shawn has still to say how it sounds.
-3. **Make the upload keystore,** outside the repository. Shawn must have a backup of it and its password.
-4. **Create the app in Play Console,** package `com.healtoletgo.bellsilence`. This and the agreements are Shawn's to do.
-5. **Make a Google Cloud service account** and its JSON key, turn on the Google Play Developer API,
-   and invite the account in Play Console with release rights for this app.
-6. **Fill the `google` part of `~/.config/healtoletgo/stores.json`.** Only `keyAlias` is filled. Empty:
-   `serviceAccountFile`, `keystoreFile`, `keystorePassword`, `keyPassword`. `scripts/stores.ts` says what each is.
-7. **`npm run package android`,** then **`npm run release android`** (to the internal track). Neither
-   has been run with real keys. Until the app is first published, the release is a draft that Shawn
-   rolls out by hand in Play Console. Google may want the first bundle uploaded by hand too: check.
+3. **The first bundle goes up by hand:** `npm run package android` writes `dist/android/app-release.aab`;
+   Shawn puts it in Play Console, Internal testing, Create new release.
+4. **For `npm run release android` after that:** a Google Cloud service account and its JSON key, the
+   Google Play Developer API turned on, and the account invited in Play Console with release rights for
+   this app. Its path is `google.serviceAccountFile` in `~/.config/healtoletgo/stores.json`, the only field
+   still empty. Until the app is first published, a release sent this way is a draft that Shawn rolls out by hand.
 
 **Before the public can have it:** a personal account made after 2023-11-13 needs a closed test with at
 least 12 testers opted in for 14 days running, and then applies for production. Internal testing
@@ -36,8 +31,10 @@ does not need this. Google's pages:
   built. For a meditation timer this matters most.
 - The Android shell is `MainActivity.java` alone. It has none of the iPhone's own parts: no Lock Screen
   controls, watch, health record or share sheet for files.
-- Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. Not judged
-  there: sound, vibration, and a practice with the screen off.
+- **The heartbeat can't be heard on the A14's speaker,** though it is played (checked: its notes start on
+  time). Its level or its pitch for small speakers (`src/physio/sound.ts`, `SMALL`) is the question; Shawn is to say.
+- Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath
+  sound fine to Shawn. Not judged: vibration, and a practice with the screen off.
 
 ## iPhone: working, in TestFlight
 

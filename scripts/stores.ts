@@ -16,14 +16,18 @@ export interface Apple {
   /** its AuthKey_<keyId>.p8 */
   keyFile: string;
 }
-export interface Google {
-  /** a Google Cloud service account's JSON key, invited in Play Console with release rights */
-  serviceAccountFile: string;
+/** What signs the Play build. */
+export interface UploadKey {
   /** the upload keystore (keytool -genkeypair), and the key in it */
   keystoreFile: string;
   keystorePassword: string;
   keyAlias: string;
   keyPassword: string;
+}
+/** What sends it, too. */
+export interface Google extends UploadKey {
+  /** a Google Cloud service account's JSON key, invited in Play Console with release rights */
+  serviceAccountFile: string;
 }
 
 const MAKE: Record<string, string> = {
@@ -59,5 +63,7 @@ function part<T>(name: 'apple' | 'google', fields: (keyof T & string)[]): T {
 }
 
 export const apple = (): Apple => part<Apple>('apple', ['team', 'keyId', 'issuer', 'keyFile']);
-export const google = (): Google =>
-  part<Google>('google', ['serviceAccountFile', 'keystoreFile', 'keystorePassword', 'keyAlias', 'keyPassword']);
+const UPLOAD_KEY: (keyof UploadKey)[] = ['keystoreFile', 'keystorePassword', 'keyAlias', 'keyPassword'];
+/** The upload key alone: a build is signed before Play knows any service account. */
+export const uploadKey = (): UploadKey => part<UploadKey>('google', UPLOAD_KEY);
+export const google = (): Google => part<Google>('google', ['serviceAccountFile', ...UPLOAD_KEY]);
