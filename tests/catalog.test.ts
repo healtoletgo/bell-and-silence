@@ -5,6 +5,7 @@ import { builtins } from '../src/catalog.ts';
 import { compile, MALLET_BOUNDS, POSITIVE_SHAPING } from '../src/engine/index.ts';
 import { BUILT_IN } from '../src/presets.ts';
 import * as K from '../src/score/index.ts';
+import { THERE, TURNING_WORDS } from '../src/turning-words.ts';
 
 /** A duration of exactly this many seconds. */
 const exactly = (s: number): { min: number; max: number } => ({ min: s, max: s });
@@ -142,4 +143,19 @@ test('every scene is met in the library, each practice opening on its own; a new
     [],
     'a new practice plays on darkness',
   );
+});
+
+test('Sit with turning words: a word a minute, then There in order, and the closing bell on time', () => {
+  const S = K.createStore(builtins);
+  const total = 20 * 60;
+  const L = K.layout(S, 'score:turning-words', { min: total, max: total }, K.BY_CHANCE);
+  const said = L.events.filter((e) => e.kind === 'text').map((e) => ({ t: e.t, says: e.choice }));
+  assert.deepEqual(
+    said.slice(-THERE.length).map((x) => x.says),
+    THERE,
+  );
+  const minutes = said.slice(0, -THERE.length);
+  assert.ok(minutes.length >= 13, `${minutes.length} words before the end`);
+  for (const m of minutes) assert.ok(TURNING_WORDS.includes(String(m.says)), String(m.says));
+  assert.equal(new Set(TURNING_WORDS).size, TURNING_WORDS.length);
 });

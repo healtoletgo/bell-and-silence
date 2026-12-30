@@ -2050,6 +2050,16 @@ Kernel: none (written as notes are). Second paths removed: what Time owns is one
 (`TIME_OWN`), "changed" in Health one comparison (`sameAbout`), the shell's metadata keys one rule.
 Holes, named: a group is not rated at once; a rating is not undoable.
 
+## Sit with turning words (2026-12-30)
+
+A library practice of twenty minutes from Shawn's “There. 500 turning words” (`src/turning-words.ts`): a soft bell each minute with one
+line at random, as the micropractices and passages are, on the Earth. Its last section, “There”, is a piece of its own: twenty short lines
+in order, twelve seconds each, the last left for thirty, then the bell. So a sitting that began by asking ends by arriving. A line that
+leans on the one before it (“Turn it over.”) is joined to it, or chance would show it alone: 480 lines make 440 words, none left out.
+
+Language check: no new kind, property or rule; a text, two pieces and a score. **Turning word** is the usual English for the Zen
+term and the text's own name. The new built-ins are made last in `catalog.ts`, since children's ids are counted in order.
+
 ## The sources (2026-12-30)
 
 Every line the app shows that someone else wrote is quoted word for word from an edition that anyone may use, and the

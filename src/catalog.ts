@@ -15,6 +15,7 @@ import {
   type Repeat,
 } from './score/index.ts';
 import { linesOf } from './sources.ts';
+import { THERE, TURNING_WORDS } from './turning-words.ts';
 
 const objs: Obj[] = [];
 const add = (o: Obj): string => {
@@ -101,6 +102,10 @@ proto('text:reflection', 'text', {
 proto('text:micropractice', 'text', {
   name: 'Micropractice',
   choices: [...MICROPRACTICES],
+});
+proto('text:turning-word', 'text', {
+  name: 'Turning word',
+  choices: [...TURNING_WORDS],
 });
 proto('text:passage', 'text', {
   name: 'Buddhist passage',
@@ -377,6 +382,24 @@ score(
 );
 for (const id of ['score:reminders', 'score:random-reminders', 'score:guided']) retire(id);
 
+// after the rest, so that no earlier child's id moves (they are counted in order)
+score('score:turning-word-minute', 'A turning word a minute', [soft('bell:breath'), 'text:turning-word', 'silence:1'], {
+  duration: 'fill',
+});
+score(
+  'score:there',
+  'There',
+  // the words that end the sitting, in order; the last is given longer
+  THERE.flatMap((line, i) => [say(line, line), wait(i < THERE.length - 1 ? 12 : 30)]),
+  { duration: 'fill' },
+);
+score(
+  'score:turning-words',
+  'Sit with turning words',
+  ['image:earth', ['score:turning-word-minute', { repeat: 'fill' }], 'silence:fill', 'score:there', 'bell:earth'],
+  { duration: S(20 * 60) },
+);
+
 // a line of notes on each, said in the catalog under its name
 const NOTES: Readonly<Record<string, string>> = {
   'silence:30s': 'A short pause.',
@@ -390,6 +413,7 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:instruction': 'A reminder to come back to the breath.',
   'text:reflection': 'A question to rest with.',
   'text:micropractice': 'A small invitation to notice what is here.',
+  'text:turning-word': 'A question that turns attention around.',
   'text:passage': 'A line from the sutras or a teacher, with where it is from.',
   'text:yours': 'One line to start from: change it to your own.',
   'image:hills': 'The sky, the hills and the sun crossing them.',
@@ -416,6 +440,9 @@ const NOTES: Readonly<Record<string, string>> = {
   'score:focus-round': 'Twenty-five minutes of focus, five of rest.',
   'score:micropractice-minute': 'A soft bell, and a micropractice to rest with for a minute.',
   'score:micropractices': 'A soft bell each minute, and something small to notice.',
+  'score:turning-word-minute': 'A soft bell, and a turning word to rest with for a minute.',
+  'score:there': 'Twenty short lines, one after another, to end a sitting.',
+  'score:turning-words': 'A soft bell each minute, and a question to look into.',
   'score:passage-minute': 'A soft bell, and a Buddhist passage to rest with for a minute.',
   'score:passages': 'A soft bell each minute, and a line from the Buddhist teachings.',
   'score:sit': 'Opening bells, quiet, and a bell to end.',
@@ -449,6 +476,7 @@ const order = [
   'score:open-eyes',
   'score:micropractices',
   'score:passages',
+  'score:turning-words',
   'score:three-chimes',
   'score:settling',
   'score:focus-round',
@@ -456,6 +484,8 @@ const order = [
   'score:random-bell',
   'score:micropractice-minute',
   'score:passage-minute',
+  'score:turning-word-minute',
+  'score:there',
 ];
 const rank = (id: string): number => order.indexOf(id) + 1;
 objs.sort((a, b) => rank(a.id) - rank(b.id));

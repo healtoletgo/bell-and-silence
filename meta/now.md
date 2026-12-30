@@ -6,7 +6,7 @@ public, so no keys and nothing private. Last written 2026-12-30.
 ## Version 1.0.0 (2026-12-30)
 
 Shawn decided: free everywhere, and 1.0 is the first release on both platforms. All 500 passages are lines from public-domain
-translations, and Home's ⋯ has **About**, naming every source (DESIGN.md, “The sources”). Build 569 is the one to submit. Build 568 has 268 lines of
+translations, and Home's ⋯ has **About**, naming every source (DESIGN.md, “The sources”). Build 570 is the one to submit; it adds the practice “Sit with turning words” (`src/turning-words.ts`). Build 568 has 268 lines of
 Bhikkhu Sujato's, who asks that his work not be used in AI-derived technologies; Shawn had them replaced, so don't submit it. The
 closed test's 563 still holds the first, uncredited passages: its release is made by hand in Play Console.
 
