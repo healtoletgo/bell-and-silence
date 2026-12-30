@@ -17,7 +17,7 @@ import { addFromCatalog, deleteAt, duplicateAt, open, restoreAll, saveAt } from 
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { back } from './nav.ts';
-import { glyphEl, laidOut, layOut, runsFit, skipped, titleAt } from './notation.ts';
+import { glyphEl, laidOut, layOut, runsFit, titleAt } from './notation.ts';
 import { previewButton, soundButton } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
 import { baseOf, doc, doUndo, isDraft, keepBell, mutate, paintUndo, root, S } from './store.ts';
@@ -1085,10 +1085,19 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   const inp = el('input', 'durin');
   inp.type = 'text';
   // fill shows what it fills now, as a time; '…' when nothing lays it out
-  const asShown = len === 'fill' ? (laid == null ? '…' : K.fmtSeconds(Math.round(laid))) : K.fmtDuration(len);
+  // a silence with less than it asks for says what it has, out of that (as Repeat's count does)
+  const short = kind === 'silence' && len !== 'fill' && laid != null && laid < len.max - 0.5;
+  const asShown =
+    len === 'fill'
+      ? laid == null
+        ? '…'
+        : K.fmtSeconds(Math.round(laid))
+      : short && len.min === len.max
+        ? `${K.fmtSeconds(Math.round(laid))} of ${K.fmtDuration(len)}`
+        : K.fmtDuration(len);
   inp.value = asShown;
   inp.setAttribute('aria-label', 'Duration');
-  inp.title = hint;
+  inp.title = short ? `The practice is short, so its silences shorten: this one is set to ${K.fmtDuration(len)}` : hint;
   // as wide as its text, so ▾ is beside it; the pill keeps a steady width round it (.durvalue)
   const fit = (): void => {
     inp.style.width = `${inp.value.length + 1}ch`;
@@ -1097,7 +1106,8 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
   inp.addEventListener('input', fit);
   inp.addEventListener('focus', () => {
     // typed in, what was asked for: ∞ for fill
-    if (len === 'fill') inp.value = '∞';
+    inp.value = len === 'fill' ? '∞' : K.fmtDuration(len);
+    fit();
     inp.select();
   });
   inp.addEventListener('keydown', (e) => {
@@ -1268,15 +1278,13 @@ function repeatEditor(c: Ctx): void {
   // said as it will be: when the time it has holds fewer runs than asked, how many it does
   const laid = laidOut(c.path);
   const fits = laid ? runsFit(laid) : null;
-  const skip = laid ? skipped(laid) : false;
   const n = typeof rep === 'number' ? rep : 1;
   // only a count asked for can fall short; no repeat plays once
   const short = typeof rep === 'number' && !!fits && fits.most < n;
-  const count = skip ? 'skipped' : rep === 'fill' ? `${fits?.said ?? '…'}×` : short ? `${fits.said} of ${n}×` : `${n}×`;
+  const count = rep === 'fill' ? `${fits?.said ?? '…'}×` : short ? `${fits.said} of ${n}×` : `${n}×`;
   const times = (k: string): string => (k === '1' ? 'once' : k === '0' ? 'no times' : `${k} times`);
-  const said = skip
-    ? 'Doesn’t fit in the time it has: skipped'
-    : rep === 'fill'
+  const said =
+    rep === 'fill'
       ? `As many as fit${fits ? `: ${times(fits.said)}` : ''}`
       : n === 1
         ? 'Plays once'
@@ -1284,7 +1292,7 @@ function repeatEditor(c: Ctx): void {
           ? `Set to ${n} times; only ${times(fits.said)} fit${fits.said === '1' ? 's' : ''}`
           : `Plays ${n} times`;
   // one pill: fewer, the count (typed: a number, or ∞), more, and as many as fit at its top end
-  const value = el('input', `count${short || skip ? ' short' : ''}`);
+  const value = el('input', `count${short ? ' short' : ''}`);
   value.type = 'text';
   value.inputMode = 'numeric';
   value.value = count;

@@ -389,16 +389,23 @@ score('score:turning-word-minute', 'A turning word a minute', [soft('bell:breath
 score(
   'score:there',
   'There',
-  // the words that end the sitting, in order; the last is given longer
+  // the lines in order; the last is given longer
   THERE.flatMap((line, i) => [say(line, line), wait(i < THERE.length - 1 ? 12 : 30)]),
   { duration: 'fill' },
 );
 score(
   'score:turning-words',
   'Turning words',
+  // as the passages: a soft bell each minute, and a line to look into
   ['image:space', ['score:turning-word-minute', { repeat: 'fill' }], 'silence:fill', 'score:there', 'bell:earth'],
   { duration: S(20 * 60) },
 );
+// it ended with There until 2026-12-30; that child is made still, so that no later child's id moves
+{
+  const own = objs.find((o) => o.id === 'score:turning-words')?.own;
+  if (!own?.contents) throw new Error('Turning words is not built in');
+  own.contents = own.contents.filter((c) => objs.find((o) => o.id === c)?.proto !== 'score:there');
+}
 
 score(
   'score:loving-kindness',
@@ -408,7 +415,7 @@ score(
     'image:earth',
     soft('bell:sanctuary'),
     say('Settle', 'Sit at ease. Each bell brings a new wish: read it, then repeat it quietly to yourself.'),
-    wait(40),
+    wait(20),
     ...(
       [
         ['Yourself', 'Begin with yourself. May I be safe. May I be well. May I be at ease.'],
@@ -489,11 +496,11 @@ const NOTES: Readonly<Record<string, string>> = {
     'Do it for as long as it interests you, then rest until the next bell.',
   ),
   'score:turning-word-minute': 'A soft bell, and a turning word to rest with for a minute.',
-  'score:there': 'Twenty short lines, one after another, to end a sitting.',
+  'score:there': 'Twenty short lines, one after another.',
   'score:turning-words': lines(
     'A question to look into.',
     'A soft bell each minute brings a line that turns your attention back to what is here. Look, rather than work out an answer.',
-    'It ends with twenty short lines, one after another, and a bell.',
+    'Stay with the line until the next bell, or let it go and simply sit.',
   ),
   'score:passage-minute': 'A soft bell, and a Buddhist passage to rest with for a minute.',
   'score:passages': lines(

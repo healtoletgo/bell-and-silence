@@ -198,7 +198,6 @@ const layoutOf = (top: Item): Layout => ({
   length: top.len,
   fits: true,
   required: 0,
-  requiredLow: 0,
   elastic: false,
   closingAt: null,
 });

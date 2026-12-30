@@ -856,11 +856,6 @@ td.acts {
 .nrow.sel {
   z-index: 2;
 }
-/* in a repeat that the time holds no run of: still there to select and change, but faded, so it
-   reads as not happening (the line jumps over it) */
-.nrow.skipped > * {
-  opacity: 0.4;
-}
 /* past the end of a length too short: it cannot do its job, so it is drawn red */
 .nrow.over .glyph {
   box-shadow: 0 0 0 1.5px var(--warn);
@@ -874,9 +869,6 @@ td.acts {
 .stamp.endshort {
   font-weight: 500;
   cursor: help;
-}
-.scorebox.skipped {
-  opacity: 0.55;
 }
 .replabel.faint {
   opacity: 0.7;

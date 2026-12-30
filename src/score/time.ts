@@ -137,15 +137,48 @@ function fixedRange(S: Store, id: string, depth: number): Range {
   const n = rep == null || rep === 'fill' ? 1 : rep;
   return { min: it.min * n, max: it.max * n };
 }
-/** The mandatory time: random lengths at their maximum, or their minimum when `low`. */
-export function required(S: Store, id: string, low: boolean, depth = 0): number {
-  if (kindOf(S, id) !== 'score') {
-    if (isFill(S, id)) return 0;
-    const r = leafRange(S, id);
-    return low ? r.min : r.max;
+/** What a fill asks for when time is short, seconds: enough to read the line before it. */
+const FILL_ASKS = 10;
+/**
+ * What it asks for, at the least that is still all of it: every repeat once (as many as it says, inside
+ * another repeat), random lengths at their maximum. `hard` cannot give way (the waits between strikes, a
+ * sound's file); `silence` and `fill` shorten together when the time is short (see `squeeze`).
+ */
+interface Ask {
+  hard: number;
+  silence: number;
+  fill: number;
+}
+function ask(S: Store, id: string, iter = false, depth = 0): Ask {
+  const kind = kindOf(S, id);
+  if (kind !== 'score') {
+    if (isFill(S, id)) return { hard: 0, silence: 0, fill: iter ? 0 : FILL_ASKS };
+    const { max } = leafRange(S, id);
+    return kind === 'silence' ? { hard: 0, silence: max, fill: 0 } : { hard: max, silence: 0, fill: 0 };
   }
-  if (repeatOf(S, id) != null || depth > MAX_DEPTH) return 0;
-  return contents(S, id).reduce((a, c) => a + required(S, c, low, depth + 1), sum(strikeGaps(S, id, depth)));
+  const all: Ask = { hard: 0, silence: 0, fill: 0 };
+  if (depth > MAX_DEPTH) return all;
+  const rep = repeatOf(S, id);
+  const list = contents(S, id);
+  // beside a repeat, a fill only takes what the runs leave: it asks for no more than keeps two strikes apart
+  const beside = list.some((c) => kindOf(S, c) === 'score' && repeatOf(S, c) != null);
+  const edge = (cs: readonly string[], end: boolean): boolean =>
+    cs.map((c) => strikeEdge(S, c, end, depth + 1)).find((e) => e !== null) === true;
+  list.forEach((c, i) => {
+    const a = ask(S, c, iter || rep != null, depth + 1);
+    all.hard += a.hard;
+    all.silence += a.silence;
+    if (!beside || !isFill(S, c)) all.fill += a.fill;
+    else if (edge(list.slice(0, i).reverse(), true) && edge(list.slice(i + 1), false)) all.fill += STRIKE_GAP;
+  });
+  all.hard += runGaps(S, id, depth);
+  const n = iter && typeof rep === 'number' ? rep : 1;
+  return { hard: all.hard * n, silence: all.silence * n, fill: all.fill * n };
+}
+/** How much of its length each silence keeps in this time: 1 when there is room for all that is asked. */
+function squeeze(a: Ask, given: number): number {
+  const gives = a.silence + a.fill;
+  return gives <= EPS || given + EPS >= a.hard + gives ? 1 : Math.max(0, (given - a.hard) / gives);
 }
 export function range(S: Store, id: string): Range {
   if (kindOf(S, id) !== 'score') return leafRange(S, id);
@@ -206,8 +239,8 @@ export interface Layout {
   events: PlayEvent[];
   length: number;
   fits: boolean;
+  /** the least time it can be played in: what cannot shorten (for a score of a fixed length, all of it) */
   required: number;
-  requiredLow: number;
   elastic: boolean;
   /**
    * Where the closing begins: the root's end-anchored tail (its contiguous fixed content at the
@@ -247,6 +280,10 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
   const spread = want.max === want.min ? 0 : want.max - want.min;
   const vague = !draw && spread > EPS;
   const given = draw && spread > EPS ? draw(rootId, want) : want.max;
+  const stretches = isElastic(S, rootId);
+  const asked = ask(S, rootId);
+  const req = stretches ? asked.hard : asked.hard + asked.silence;
+  const keeps = stretches && kindOf(S, rootId) === 'score' ? squeeze(asked, given) : 1;
   let work = 0;
   let closingAt: number | null = null;
   const tick = (): void => {
@@ -285,11 +322,13 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       return it;
     }
     const fixed = r.min === r.max;
-    const len = fixed ? r.min : draw ? draw(id, r) : r.max;
-    return { ...leaf(path, id, kind, len, !!draw || fixed), lenRange: r };
+    // short of time, every silence keeps the same part of its length
+    const k = kind === 'silence' ? keeps : 1;
+    const len = k * (fixed ? r.min : draw ? draw(id, r) : r.max);
+    return { ...leaf(path, id, kind, len, !!draw || fixed), lenRange: { min: k * r.min, max: k * r.max } };
   }
 
-  // a repeat: whole iterations while they fit the pool, up to lim; an iteration has a fixed length
+  // a repeat: one run, then whole ones while they fit the pool, up to lim; an iteration has a fixed length
   function runs(id: string, path: number[], lim: number, pool: number, depth: number): Item {
     const out: Item[] = [];
     let used = 0;
@@ -299,7 +338,7 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     while (out.length < lim) {
       if (open && (draw ? used >= OPEN_HORIZON : out.length >= 1)) break;
       const it = seq(id, path, null, true, depth + 1);
-      if (it.len > EPS && used + it.len > pool + EPS) break;
+      if (out.length && it.len > EPS && used + it.len > pool + EPS) break;
       out.push(it);
       used += it.len;
       if (!it.known) known = false;
@@ -324,6 +363,11 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     return item;
   }
 
+  /** The time kept for something elastic before the slack is shared: all it asks but its fills. */
+  const least = (id: string, depth: number): number => {
+    const a = ask(S, id, false, depth);
+    return a.hard + a.silence * keeps;
+  };
   // a sequence: mandatory content first, then repeats greedily, then fills share, and the rest before the tail
   function seq(id: string, path: number[], alloc: number | null, iter: boolean, depth: number): Item {
     const kids = contents(S, id);
@@ -332,11 +376,13 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     // a bell struck after a bell waits; a run that ends and begins with one waits after it too
     const waits = strikeGaps(S, id, depth);
     const wrap = iter && repeatOf(S, id) != null && wraps(S, id, depth) ? STRIKE_GAP : 0;
+    const repeats = (c: string): boolean => kindOf(S, c) === 'score' && repeatOf(S, c) != null;
     let need = sum(waits) + wrap;
     let needKnown = true;
     kids.forEach((c, i) => {
       if (elastic[i]) {
-        need += required(S, c, false, depth);
+        // a repeat's first run is kept for it as its turn comes (below)
+        if (!repeats(c)) need += least(c, depth + 1);
         return;
       }
       const it = lay(c, path.concat([i]), null, iter, depth + 1);
@@ -345,20 +391,23 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       if (!it.known) needKnown = false;
     });
     let slack = alloc != null ? Math.max(0, alloc - need) : 0;
+    // the first runs of the repeats still to come: an earlier repeat leaves room for them
+    let later = sum(kids.map((c, i) => (elastic[i] && repeats(c) ? least(c, depth + 1) : 0)));
     kids.forEach((c, i) => {
-      if (!elastic[i] || kindOf(S, c) !== 'score' || repeatOf(S, c) == null) return;
-      const it = lay(c, path.concat([i]), slack, false, depth + 1);
+      if (!elastic[i] || !repeats(c)) return;
+      later -= least(c, depth + 1);
+      const it = lay(c, path.concat([i]), slack - later, false, depth + 1);
       if (vague) it.known = false;
       out[i] = it;
       // a repeat that runs forever leaves nothing for the fills (they come after forever)
-      slack = it.len === OPEN ? 0 : slack - it.len;
+      slack = it.len === OPEN ? 0 : Math.max(0, slack - it.len);
     });
     const fills = kids.map((_, i) => !!elastic[i] && !out[i]);
     const nFill = fills.filter(Boolean).length;
     const repKnown = out.every((o, i) => !o || !elastic[i] || o.known);
     kids.forEach((c, i) => {
       if (!fills[i]) return;
-      const it = lay(c, path.concat([i]), slack / nFill + required(S, c, false, depth), false, depth + 1);
+      const it = lay(c, path.concat([i]), slack / nFill + least(c, depth + 1), false, depth + 1);
       if (!(needKnown && repKnown)) it.known = false;
       // a duration not known yet (a range, laid out at its longest): each fill gives up its share of it
       if (vague) {
@@ -439,12 +488,9 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     } else for (const c of item.children ?? []) place(c, t != null && c.atKnown ? t + c.at : null);
   }
 
-  const req = required(S, rootId, false);
-  const reqLow = required(S, rootId, true);
-  const elastic = isElastic(S, rootId);
-  const fits = !elastic || want.min + EPS >= req;
+  const fits = !stretches || want.min + EPS >= req;
   let rootAlloc: number | null;
-  if (!elastic) rootAlloc = null;
+  if (!stretches) rootAlloc = null;
   else if (kindOf(S, rootId) === 'score') rootAlloc = Math.max(given, req);
   else {
     const r = range(S, rootId);
@@ -459,8 +505,7 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
     length: rootItem.len,
     fits,
     required: req,
-    requiredLow: reqLow,
-    elastic,
+    elastic: stretches,
     closingAt,
   };
 }

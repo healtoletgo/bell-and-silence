@@ -274,12 +274,18 @@ once, in code, beside its root.
 
 `range(o)` → `{min, max}` intrinsic timeline length, where max may be ∞.
 
-- **Required time** is the sum of everything inelastic. The practice editor counts a random range at its
-  maximum, so a length that "fits" fits every draw (§14.3). Play is enabled only then.
-  Otherwise the header says "needs at least 12 min", and nothing is ever shortened.
-- **Slack** = allocated − required. It is poured in score order into the elastic items:
-  - **Repeats are greedy.** Each takes as many whole iterations as fit, up to its limit. An
-    earlier repeat can starve a later one; that is intended.
+- **Short of time, every silence shortens in the same proportion** (Shawn, 2026-12-30; before, nothing was
+  ever shortened, and a repeat without room for a run played nothing). What a score asks for is all its
+  silences (a random range at its maximum), every repeat once, and ten seconds for each fill (none
+  for a fill beside a repeat, which only takes what the runs leave). Given that or more, every
+  length is what it says. Given less, each silence, the drawn ones too, keeps the same part of its
+  length: a minute of Buddhist passages is a passage and a minute; half a minute is a passage and half
+  a minute. Every line and every bell is still there.
+- **Required time** is what cannot shorten: the waits between strikes, and sounds. Play is enabled
+  only with that much; otherwise the header says "needs at least 12s".
+- **Slack** = allocated − what its silences and sounds take. It is poured in score order into the elastic items:
+  - **Repeats are greedy.** Each runs once, then takes as many more whole iterations as fit, up
+    to its limit, leaving the later repeats room for one run each.
   - **Fills share equally** what the repeats leave.
   - **End anchoring:** whatever is still left becomes an implicit fill immediately before the
     contiguous inelastic tail. One rule covers it: closing content always ends at the end.
@@ -2104,8 +2110,9 @@ Reviewed by orin before it was built (approved with changes, taken) and after (a
 ## Turning words (2026-12-30)
 
 A library practice of twenty minutes from Shawn's “There. 500 turning words” (`src/turning-words.ts`): a soft bell each minute with one
-line at random, as the micropractices and passages are, on the Earth. Its last section, “There”, is a piece of its own: twenty short lines
-in order, twelve seconds each, the last left for thirty, then the bell. So a sitting that began by asking ends by arriving. A line that
+line at random, as the micropractices and passages are, on the Earth. The text's last section, “There”, is a piece of its own: twenty short lines
+in order, twelve seconds each, the last left for thirty. It ended Turning words at first; Shawn took it out
+(2026-12-30: the ending had no point, and a short practice was nothing but it), and it stays as a piece. A line that
 leans on the one before it (“Turn it over.”) is joined to it, or chance would show it alone: 480 lines make 440 words, none left out.
 
 Language check: no new kind, property or rule; a text, two pieces and a score. **Turning word** is the usual English for the Zen

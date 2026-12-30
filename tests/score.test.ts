@@ -350,20 +350,31 @@ test('closingAt: the end-anchored tail after something elastic; none when all is
   assert.equal(F.closingAt, null);
 });
 
-test('§15: shorter, fewer reminders; none fit', () => {
+test('§15: shorter, fewer reminders; short of time, one still plays', () => {
   const S = fresh();
   const w = morning(S);
   assert.deepEqual(times(K.layout(S, w, exactly(15 * MIN), atMin)), [0, 6.5 * MIN, 10.5 * MIN, 14.5 * MIN, 15 * MIN]);
-  assert.deepEqual(times(K.layout(S, w, exactly(5 * MIN), atMin)), [0, 5 * MIN]);
+  const [open, reminder = 0, close] = times(K.layout(S, w, exactly(5 * MIN), atMin));
+  assert.deepEqual([open, close], [0, 5 * MIN]);
+  assert.ok(reminder > 4 * MIN && reminder < 5 * MIN - 0.5, `the one reminder, clear of the closing bell: ${reminder}`);
 });
 
 test('required time and overflow (spec 14)', () => {
   const S = fresh();
   const w = morning(S);
   const L = K.layout(S, w, exactly(60));
-  assert.equal(L.required, 150);
-  assert.equal(L.fits, false);
-  assert.equal(K.layout(S, w, exactly(150)).fits, true);
+  // its silences shorten, so nothing is required
+  assert.equal(L.required, 0);
+  assert.ok(L.fits);
+  assert.equal(L.length, 60);
+  // the waits between strikes cannot: three bells need two seconds
+  const bells = K.instantiate(S, 'score');
+  ['bell:temple', 'bell:temple', 'bell:bowl', 'silence:fill'].forEach((p, i) => {
+    K.insert(S, bells, [], i, p);
+  });
+  assert.equal(K.layout(S, bells, exactly(1)).required, 2);
+  assert.ok(!K.layout(S, bells, exactly(1)).fits);
+  assert.ok(K.layout(S, bells, exactly(2)).fits);
 });
 
 test('closing content is anchored to the end without a fill (spec 13)', () => {
@@ -384,7 +395,6 @@ test('random lengths: drawn at play, unknown in the editor, tail still known (sp
     K.insert(S, w, [], i, p);
   });
   const E = K.layout(S, w, exactly(20 * MIN));
-  assert.equal(E.required, 300);
   assert.equal(kid(E.item, 2).t, null, 'after a random silence the time is unknown');
   assert.equal(kid(E.item, 3).known, false, 'so is the fill');
   assert.equal(kid(E.item, 4).t, 20 * MIN, 'the closing bell is known');
@@ -702,7 +712,8 @@ test('a practice of a range: laid out at its longest with its fills unknown, fit
   assert.equal((fill?.lenRange?.max ?? 0) - (fill?.lenRange?.min ?? 0), 600);
   const played = K.layout(S, p, { min: 1200, max: 1800 }, { draw: (_, r) => r.min });
   assert.equal(played.length, 1200);
-  assert.ok(!K.layout(S, p, { min: 60, max: 1800 }).fits);
+  const brief = K.layout(S, p, { min: 60, max: 1800 }, { draw: (_, r) => r.min });
+  assert.equal(brief.length, 60, 'drawn too short for its two minutes, they shorten');
 });
 
 test("saved before version 5: length is read as duration, an object's own and a sound's", () => {
@@ -806,4 +817,26 @@ test('civil times and dates: 7:30am, 12pm, Dec 1 2026, Dec 1 within its year', (
   assert.equal(K.fmtCivil(new Date(2026, 11, 1, 16, 5)), '4:05pm');
   assert.equal(K.fmtDate(new Date(2026, 11, 1)), 'Dec 1 2026');
   assert.equal(K.fmtDate(new Date(2026, 11, 1), 2026), 'Dec 1');
+});
+
+test('short of time, every silence keeps the same part of its length, and no line or repeat is lost', () => {
+  const S = fresh();
+  const w = K.instantiate(S, 'score');
+  ['silence:2', 'bell:temple', 'silence:4', 'bell:bowl', 'silence:fill', 'bell:temple'].forEach((p, i) => {
+    K.insert(S, w, [], i, p);
+  });
+  // room for all: each is what it says
+  assert.deepEqual(times(K.layout(S, w, exactly(10 * MIN), atMin)), [2 * MIN, 6 * MIN, 10 * MIN]);
+  // half of what is asked (two minutes, four, and ten seconds for the fill)
+  assert.deepEqual(times(K.layout(S, w, exactly(185), atMin)), [60, 180, 185]);
+  // two repeats: the first leaves room for one run of the second
+  const two = K.instantiate(S, 'score');
+  ['score:reminders', 'score:reminders'].forEach((p, i) => {
+    K.insert(S, two, [], i, p);
+  });
+  const L = K.layout(S, two, exactly(12 * MIN));
+  assert.deepEqual(
+    L.item.children?.map((c) => c.iterations),
+    [2, 1],
+  );
 });

@@ -5,7 +5,7 @@ import { builtins } from '../src/catalog.ts';
 import { compile, MALLET_BOUNDS, POSITIVE_SHAPING } from '../src/engine/index.ts';
 import { BUILT_IN } from '../src/presets.ts';
 import * as K from '../src/score/index.ts';
-import { THERE, TURNING_WORDS } from '../src/turning-words.ts';
+import { TURNING_WORDS } from '../src/turning-words.ts';
 
 /** A duration of exactly this many seconds. */
 const exactly = (s: number): { min: number; max: number } => ({ min: s, max: s });
@@ -145,19 +145,31 @@ test('every scene is met in the library, each practice opening on its own; a new
   );
 });
 
-test('Turning words: a word a minute, then There in order, and the closing bell on time', () => {
+test('Turning words: a word a minute, by chance, and the closing bell on time', () => {
   const S = K.createStore(builtins);
   const total = 20 * 60;
   const L = K.layout(S, 'score:turning-words', { min: total, max: total }, K.BY_CHANCE);
-  const said = L.events.filter((e) => e.kind === 'text').map((e) => ({ t: e.t, says: e.choice }));
-  assert.deepEqual(
-    said.slice(-THERE.length).map((x) => x.says),
-    THERE,
-  );
-  const minutes = said.slice(0, -THERE.length);
-  assert.ok(minutes.length >= 13, `${minutes.length} words before the end`);
-  for (const m of minutes) assert.ok(TURNING_WORDS.includes(String(m.says)), String(m.says));
+  const said = L.events.filter((e) => e.kind === 'text');
+  assert.equal(said.length, 20);
+  for (const m of said) assert.ok(TURNING_WORDS.includes(String(m.choice)), String(m.choice));
   assert.equal(new Set(TURNING_WORDS).size, TURNING_WORDS.length);
+  assert.equal(L.events.filter((e) => e.kind === 'bell').at(-1)?.t, total);
+});
+
+test('every listed practice still works in half a minute: all it says, its bells apart, its end on time', () => {
+  const S = K.createStore(builtins);
+  for (const o of builtins) {
+    if (!o.catalog || K.kindOf(S, o.id) !== 'score' || K.isPiece(S, o.id)) continue;
+    const long = K.layout(S, o.id, exactly(60 * 60), K.BY_CHANCE);
+    const L = K.layout(S, o.id, exactly(30), K.BY_CHANCE);
+    assert.ok(L.fits && Math.abs(L.length - 30) < 1e-6, `${o.id} lasts ${L.length} s`);
+    const kinds = (x: K.Layout): string[] => [...new Set(x.events.map((e) => e.kind))].sort();
+    assert.deepEqual(kinds(L), kinds(long), `${o.id} has all it has in an hour`);
+    const bells = L.events.filter((e) => e.kind === 'bell').map((e) => e.t);
+    bells.forEach((t, i) => {
+      assert.ok(i === 0 || t - (bells[i - 1] ?? 0) >= 1 - 1e-6, `${o.id}: bells at ${bells.join(', ')}`);
+    });
+  }
 });
 
 test('the library is seven practices, in order', () => {
@@ -171,13 +183,13 @@ test('the library is seven practices, in order', () => {
 
 test('Loving-kindness: every line comes with a bell, at any length', () => {
   const S = K.createStore(builtins);
-  for (const min of [5, 15, 40]) {
+  for (const min of [0.5, 1, 5, 15, 40]) {
     const L = K.layout(S, 'score:loving-kindness', { min: min * 60, max: min * 60 }, K.BY_CHANCE);
     const bells = L.events.filter((e) => e.kind === 'bell').map((e) => e.t);
     const lines = L.events.filter((e) => e.kind === 'text').map((e) => e.t);
     assert.equal(lines.length, 6);
     for (const t of lines) assert.ok(bells.includes(t), `a bell at ${t} s`);
-    assert.equal(bells.at(-1), min * 60);
+    assert.ok(Math.abs((bells.at(-1) ?? 0) - min * 60) < 1e-6);
   }
 });
 
