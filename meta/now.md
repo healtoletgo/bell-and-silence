@@ -1,7 +1,14 @@
 # Where Bell & Silence stands
 
 The handoff for whoever works here next: one file, kept true as the work goes on. This repository is
-public, so no keys and nothing private. Last written 2026-12-29.
+public, so no keys and nothing private. Last written 2026-12-30.
+
+## Version 1.0.0 (2026-12-30)
+
+Shawn decided: free everywhere, and 1.0 is the first release on both platforms. All 500 passages were replaced with lines from
+CC0 or public-domain translations, and Home's ⋯ has **About**, naming every source (DESIGN.md, “The sources”). Build 568 is
+the first with them, for TestFlight and Play's internal testing. Earlier builds, and the closed test's 563, still hold the old
+passages: the closed test's release is made by hand in Play Console.
 
 ## Next: Android, onto a phone and into Play's internal testing
 
@@ -38,9 +45,9 @@ does not need this. Google's pages:
 
 ## iPhone: working, in TestFlight
 
-- **Build 565 (73a21ae)** is processed and ready for the internal testers. A build's number is the commit count.
+- A build's number is the commit count.
 - **The App Store draft is filled in, not submitted (2026-12-29):** words and pictures, from `store/apple/`. What is left is Shawn's
-  and is listed in `store/apple/answers.md`: the version's number, price, age rating, privacy, contact, and the passages' rights.
+  and is listed in `store/apple/answers.md`: copyright holder, contact, age rating, privacy, content rights, and submitting it.
   Confirm on the iPhone first that the frozen sound is cured.
 - `npm run release ios` builds, signs and uploads in about 3 minutes; Apple then takes from under a minute to 25.
 - **The frozen sound (fixed in 22c9c9c, not yet confirmed on the phone).** In 555 no practice played: iOS

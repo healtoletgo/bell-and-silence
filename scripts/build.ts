@@ -3,6 +3,7 @@
 //   dist/bell-and-silence.html   the page as the claude.ai artifact takes it (the viewer adds the skeleton)
 //   dist/site/index.html         the same page as a whole document, for GitHub Pages
 //   dist/site/privacy/index.html the privacy page (src/privacy.html, as it is), linked from Home's ⋯
+//   dist/site/about/index.html   the About page (src/about.html, its sources written in: about.ts), from Home's ⋯
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
 // --watch rebuilds on every change under src/.
 import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { CLOUD, markSvg } from '../src/mark.ts';
+import { aboutPage } from './about.ts';
 import { guideData } from './guide-data.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -150,6 +152,11 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   writeFileSync(join(DIST, 'bell-and-silence.html'), fragment);
   writeFileSync(join(DIST, 'site', 'index.html'), site);
   writeFileSync(join(DIST, 'site', '.nojekyll'), '');
+  mkdirSync(join(DIST, 'site', 'about'), { recursive: true });
+  writeFileSync(
+    join(DIST, 'site', 'about', 'index.html'),
+    aboutPage(readFileSync(join(ROOT, 'src/about.html'), 'utf8')),
+  );
   for (const page of ['privacy', 'support']) {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
     writeFileSync(join(DIST, 'site', page, 'index.html'), readFileSync(src(`${page}.html`), 'utf8'));

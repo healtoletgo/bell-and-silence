@@ -2050,6 +2050,36 @@ Kernel: none (written as notes are). Second paths removed: what Time owns is one
 (`TIME_OWN`), "changed" in Health one comparison (`sameAbout`), the shell's metadata keys one rule.
 Holes, named: a group is not rated at once; a rating is not undoable.
 
+## The sources (2026-12-30)
+
+Every line the app shows that someone else wrote is quoted word for word from an edition that anyone may use, and the
+app says which. A translation has a copyright of its own, however old its text; the 500 passages the app had until
+0.4.0 named no translator, so all were replaced.
+
+**The rule.** A translation is given to the public (CC0), or it was printed before 1931 and its translator died over seventy
+years ago, which puts it in the public domain nearly everywhere. "Free to read" is not enough: 84000 and Lotsawa House
+forbid commercial use, and a scan on the Internet Archive proves nothing.
+
+**The passages.** 268 from the Pali canon in Bhikkhu Sujato's translations (CC0), checked letter by letter against
+SuttaCentral's files; 232 from thirteen old books, checked against their scans. No safe English was found for
+the Bodhicaryāvatāra, the Thirty-Seven Practices, Seven-Point Mind Training, the Eight Verses, Tilopa, Hakuin or the Xinxin Ming, so those are
+gone; Śāntideva speaks through his Śikṣāsamuccaya, and the Zen teachers through Nukariya's book of 1913.
+
+**How a line is taken.** The translator's words, old spellings included. It may gain a capital at its start or a full stop at its end, or
+lose a translator's brackets and what they explain; verse is set as one line; "…" marks a gap; scanning errors are put right.
+
+**In the code.** `src/sources.ts` has one form, `TextSource` (work, author, translator, year, licence, url, lines), used by
+`src/passages.ts` and `src/quotes.ts`. The app's choices and the **About** page are both made from them, so they cannot
+disagree. `src/about.html` has the page's own words and four places that `scripts/about.ts` fills when the site is built
+(the passages' count and sources, the quotes, the typefaces' notices with their licence whole); a missing place or field stops the build.
+Home's ⋯ has **About**, last, opening bell.healtoletgo.com/about/ as Privacy does.
+
+Language check: **About** is a new word for a person and has one meaning there; in code `About` stays what is
+said of a session, and the page is `ABOUT_PAGE`. Two items in ⋯, one job each: Privacy is what is kept, About is whose words
+these are. Kernel: none. Reviewed by orin before it was built (approved with changes, all taken: author and translator apart; `TextSource`,
+since `Source` is taken; the quotes in the same form; the quotes' own wording checked, and Emerson, Lao Tzu and Marcus
+Aurelius put into their editions' words; the fonts' licence whole; no Support link).
+
 ## The support page (2026-12-29)
 
 `src/support.html`, built as it is to `dist/site/support/`, beside the privacy page and in its manner: the App Store
@@ -2066,7 +2096,7 @@ nothing, so it takes no stylesheet), system fonts. It says what the code does: e
 you choose; your devices only to each other, on the local network, sealed (Devices); Apple Health written (name, notes, rating),
 never read, readable by apps you allow; the watch given practices and bells over Apple's connection;
 no location, microphone or camera; and what does reach the network: only the web host serving the page
-(the typefaces are carried in the page, src/fonts). Questions go to the repository's public issues. Home's ⋯ has **Privacy**, last
+(the typefaces are carried in the page, src/fonts). Questions go to the repository's public issues. Home's ⋯ has **Privacy**, before About
 (Apple's guideline 5.1.1 asks for a link in the app), opening it outside the app (the desktop shell
 and Capacitor's open an https window in the system browser). Words: **Privacy**, one meaning.
 

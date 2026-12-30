@@ -2,6 +2,7 @@
 import { MICROPRACTICES } from './micropractices.ts';
 import { PASSAGES } from './passages.ts';
 import { BUILT_IN } from './presets.ts';
+import { QUOTES } from './quotes.ts';
 import {
   type Duration,
   KIND,
@@ -13,6 +14,7 @@ import {
   type Range,
   type Repeat,
 } from './score/index.ts';
+import { linesOf } from './sources.ts';
 
 const objs: Obj[] = [];
 const add = (o: Obj): string => {
@@ -56,7 +58,7 @@ proto('silence:10', 'silence', { name: 'Ten minutes', duration: S(600) });
 proto('silence:2-5', 'silence', { name: 'Two to five minutes', duration: { min: 120, max: 300 } });
 proto('silence:fill', 'silence', { name: 'Fill', duration: 'fill' });
 
-// ---------- texts (instructions and reflections are original; quotes are public domain) ----------
+// ---------- texts (what others wrote is in passages.ts and quotes.ts) ----------
 proto('text:settling', 'text', {
   name: 'Settling',
   choices: [
@@ -102,7 +104,7 @@ proto('text:micropractice', 'text', {
 });
 proto('text:passage', 'text', {
   name: 'Buddhist passage',
-  choices: [...PASSAGES],
+  choices: linesOf(PASSAGES),
 });
 proto('text:yours', 'text', {
   name: 'Your own text',
@@ -110,14 +112,7 @@ proto('text:yours', 'text', {
 });
 proto('text:quote', 'text', {
   name: 'Quote',
-  choices: [
-    'Be still, and know. — Psalm 46',
-    'All shall be well, and all shall be well, and all manner of thing shall be well. — Julian of Norwich',
-    'Adopt the pace of nature: her secret is patience. — Ralph Waldo Emerson',
-    'The journey of a thousand li commences with a single step. — Lao Tzu',
-    'Very little is needed to make a happy life. — Marcus Aurelius',
-    'I went to the woods because I wished to live deliberately. — Henry David Thoreau',
-  ],
+  choices: linesOf(QUOTES),
 });
 
 // ---------- images: quiet line drawings, drawn here ----------

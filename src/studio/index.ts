@@ -150,7 +150,9 @@ function edgeCue(): void {
   c.classList.toggle('moreafter', at < room - 2);
 }
 /** The privacy page (src/privacy.html, built to the site's privacy/). */
-const PRIVACY = 'https://bell.healtoletgo.com/privacy/';
+const PRIVACY_PAGE = 'https://bell.healtoletgo.com/privacy/';
+/** The About page (src/about.html, built to the site's about/): whose words the app shows, and their licences. */
+const ABOUT_PAGE = 'https://bell.healtoletgo.com/about/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
   window.addEventListener('resize', edgeCue);
@@ -224,7 +226,14 @@ export function installStudio(): void {
       title: 'What the app keeps, and where',
       can: true,
       icon: ICONS.privacy,
-      run: () => window.open(PRIVACY, '_blank', 'noopener'),
+      run: () => window.open(PRIVACY_PAGE, '_blank', 'noopener'),
+    });
+    items.push({
+      label: 'About',
+      title: 'Where the words, letters and stars come from',
+      can: true,
+      icon: ICONS.about,
+      run: () => window.open(ABOUT_PAGE, '_blank', 'noopener'),
     });
     const next = moreMenu(items);
     homeMore.replaceWith(next);

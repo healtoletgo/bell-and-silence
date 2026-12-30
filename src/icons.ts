@@ -82,6 +82,7 @@ export const ICONS = {
   privacy: line(
     '<rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
   ),
+  about: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5M12 7.9h.01"/>'),
   devices: line(
     '<rect x="3" y="5" width="13" height="9.5" rx="1.2"/><path d="M1.5 17.5h11"/><rect x="16" y="9" width="6" height="11" rx="1.5"/>',
   ),

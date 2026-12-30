@@ -6,18 +6,18 @@ support and privacy links, six iPhone pictures, six iPad pictures and one of the
 
 | Page | Answer |
 |---|---|
-| Version | The draft says 1.0 and the builds say 0.4.0; Apple needs them the same. Shawn's to choose |
+| Version | 1.0.0, in the draft and in the builds (Shawn, 2026-12-30) |
 | Build | Attached once the version is chosen |
 | Copyright | The year and the rights holder's name |
 | App Review contact | A name, phone and email, seen by Apple only. No sign-in is needed |
-| Price and countries | Shawn's to choose |
+| Price and countries | Free, everywhere (Shawn, 2026-12-30); set in the draft |
 | Age rating | None to every kind of violence, sex, language, drugs, gambling and fear. No to ads, chat, social media, user content shared with others, open web access. **Yes** to health or wellness topics; medical or treatment information: none |
 | App Privacy | Data Not Collected. Sessions and practices stay on the person's devices; there are no analytics |
 | Content rights | See below |
 
-**Content rights.** The typefaces (Montserrat, Lato, IBM Plex Mono) are under the Open Font License. The 500 Buddhist passages
-(`src/passages.ts`) name their source text but not their translator, so whether any is a translation still in copyright
-is not known. Settle that before answering.
+**Content rights.** The app shows other people's work and has the right to: **Yes**. The 500 passages and the quotes are from
+CC0 or public-domain editions, the typefaces are under the Open Font License, and all are named at
+https://bell.healtoletgo.com/about/ (DESIGN.md, “The sources”).
 
 **Notes for the reviewer, drafted.** “Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to
 hear it. Audio goes on in the background so that a practice, and its closing bell, can be heard with the screen off. Apple Health is asked

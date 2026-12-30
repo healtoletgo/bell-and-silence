@@ -3057,7 +3057,7 @@ const PAGES = [
   { id: 'player', col: 3, name: 'The player', sub: 'A practice, playing',
     what: 'The practice plays over its scene: the ring of its time, the words of the minute, a breath to follow, Pause. Top left, Cancel until 30 s have played (nothing kept), then Done (kept, written to Apple Health). Done returns where Play was pressed, with the session’s sheet up.',
     goes: ['after', 'home', 'editor', 'lock'],
-    phone: () => [WF.hd('Settling', [], 'Cancel'), D('ring', [D('breath')]), WF.t('“Make of yourself an island that no flood can overwhelm.” Dhammapada 25'), WF.big('12:40'), WF.btn('Pause'), WF.t('Volumes')],
+    phone: () => [WF.hd('Settling', [], 'Cancel'), D('ring', [D('breath')]), WF.t('“A smart person would build an island that the floods cannot overflow.” Dhammapada 25'), WF.big('12:40'), WF.btn('Pause'), WF.t('Volumes')],
     laptop: () => [D('col2', [WF.hd('Settling', [], 'Done'), WF.box('The scene: an image, or Darkness', 120), WF.t('“Make of yourself an island…”'), D('notes', [WF.btn('Pause'), E('span', null, '12:40')])]), D('stripe', [D('ring', [D('breath')])])] },
   { id: 'after', col: 3, sub2: true, ink: true, flow: 'home', name: 'After a session', sub: 'Back where you were, its sheet up; stepped through below' },
   { id: 'lock', col: 3, sub2: true, name: 'Lock Screen and Watch', sub: 'The phone app only',
