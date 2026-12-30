@@ -2159,6 +2159,7 @@ body.dragging {
 
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
 #editor.leaving,
+#practice.leaving,
 #time.leaving {
   display: grid !important;
   pointer-events: none;
@@ -2169,9 +2170,133 @@ body.dragging {
   display: block !important;
   pointer-events: none;
 }
-#home.covered {
+/* of two pages, the one that moves is the upper */
+#editor.sliding,
+#practice.sliding,
+#time.sliding {
+  z-index: 1;
+}
+#home.covered,
+#editor.covered,
+#practice.covered,
+#time.covered {
   display: grid !important;
   pointer-events: none;
+}
+
+/* ---------- the practice page: what it is, how long, Play ---------- */
+.practice {
+  position: fixed;
+  inset: 0;
+  overflow: hidden auto;
+  background: var(--bg);
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 640px);
+  justify-content: center;
+  padding: var(--head-top) max(24px, env(safe-area-inset-right, 0px), var(--bar-right)) 0
+    max(24px, env(safe-area-inset-left, 0px), var(--bar-left));
+}
+.phead {
+  display: flex;
+  justify-content: space-between;
+  /* the arrow and the dots, not their targets, on the text's edges */
+  margin: 0 -14px;
+}
+.pnameline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: clamp(8px, 5vh, 44px) 0 20px;
+}
+.ptitle {
+  font: 400 34px / 1.2 var(--f-display);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pnameline .namefield {
+  max-width: calc(100% - 56px);
+}
+.pwords > p {
+  font: 400 18px / 1.55 var(--f-accent);
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+/* how long and Play stay in view, whatever the words' length */
+.pstart {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 12px 0 max(32px, env(safe-area-inset-bottom, 0px));
+}
+.pstart > .prop {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+/* a message stands over the words here, never over Play or Duration */
+:root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
+  bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+}
+.pshort {
+  color: var(--warn);
+  font-size: var(--t-small);
+  margin: 4px 0 0;
+}
+.pplay {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: 24px;
+}
+.pplay > .play {
+  grid-column: 2;
+  width: 76px;
+  height: 76px;
+}
+.pplay > .play svg {
+  width: 36px;
+  height: 36px;
+}
+.pedit {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 8px;
+  margin-right: -8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 400 var(--t-body) var(--f-body);
+  cursor: pointer;
+}
+.pedit:hover {
+  color: var(--ink);
+}
+@media (max-width: 385px) {
+  .practice {
+    padding-inline: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
+    bottom: 136px;
+  }
+  .pstart {
+    padding: 6px 0 max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  .pplay {
+    margin-top: 4px;
+  }
+  .pplay > .play {
+    width: 52px;
+    height: 52px;
+  }
+}
+/* the editor's head keeps its room for the score: long notes scroll in three lines there */
+.ehead .snotes {
+  max-height: 4.6em;
+  overflow-y: auto;
 }
 
 /* ---------- a bell in its sheet: its details under its properties ---------- */

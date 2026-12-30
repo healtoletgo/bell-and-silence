@@ -2064,6 +2064,36 @@ it has asked to close; it may return with a voice). They are retired, not remove
 
 Language check: no new kind, property or rule; `retire` is what other built-ins left by.
 
+## The practice page (Shawn approved the mockup, 2026-12-30)
+
+A practice in the list opened its editor: Duration, Repeat and the whole notation, before a person knew what the practice was. Now a
+tap opens **the practice page**, which says what it is and starts it; the editor is one step further, behind **Edit**.
+
+- **On it, top to bottom:** Back and More (the editor's own ⋯, the same items); the whole name, wrapping, never cut; its notes, all of
+  them, as paragraphs to read; Duration (the editor's own control); Play, large; Edit, a quiet word beside it. Its name and notes are read
+  here and changed in the editor. With no notes, nothing stands in for them. Too short to play, it says so under Duration. A message (a toast) stands over the words, never over Play.
+- **In the editor,** long notes take three lines of its head and scroll there, so the score keeps its room.
+- **Its notes are the one text.** `notes` may have more than one line, on every kind, as a session's do. The lists and the watch show the first line (`firstLine`), the page all of them, and the
+  editor's field writes them (Enter is a new line). There is no second property for a description.
+- **Where it stands:** a place of its own, `{ view: 'practice', root }`, between Home (or Time) and the editor. Edit goes to the editor on the same root;
+  Back there returns here, showing what was changed. It opens the same draft or saved practice that the editor would, so a duration
+  set on either is one duration.
+- **What opens it:** `open(id)` for any score, wherever it is called (Home, Continue, Time's floor, Based on); a bell opens as it does now. So a practice set
+  to ∞, which makes it a piece, stays on its page. Only a new practice (+) goes straight to the editor, since there is nothing to read yet.
+- **Gone:** a page whose thing is deleted goes Back, past any other page of that thing, to where it was opened from.
+- **Sliding:** of two pages, one moves: the new one over the old going on, the old one off the new going back.
+- **Wide screens:** one column, at most 640 px, in the middle. A phone on its side: the page scrolls, Play stays in view.
+
+Language check
+- Words: **Edit** (new on screen; the ordinary word, one meaning: open the editor on this). **The practice page** (code `practice`; the word
+  the list already uses for the kind). Notes, Duration, Play, Back, More: as they are.
+- Kinds: a fourth place in `nav.ts`, a fourth `View`, a page in `pages.ts`. No new object kind or property; `notes` loses a limit (one line).
+- Kernel: none.
+- Second paths: Play and Duration are the same functions on both pages, not copies; More is one function. Name and notes are written in one place.
+- Holes: a bell has no such page (its page is its sheet). One of yours set to ∞ leaves Home's list, being a piece (so before this too).
+
+Reviewed by orin before it was built (approved with changes, taken) and after (as designed).
+
 ## Turning words (2026-12-30)
 
 A library practice of twenty minutes from Shawn's “There. 500 turning words” (`src/turning-words.ts`): a soft bell each minute with one

@@ -8,12 +8,13 @@ import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { canSync, installDevices, syncPressed } from './devices.ts';
 import { bindPointer } from './drag.ts';
-import { deleteAt, showEditor } from './edit.ts';
+import { deleteAt, showOpen } from './edit.ts';
 import { healthChosen, installHealth } from './health.ts';
 import { renderHome, showDevices, showHome } from './home.ts';
-import { back, go, installNav } from './nav.ts';
+import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, pauseByBack, playerOpen, strike } from './player.ts';
+import { renderPractice } from './practice.ts';
 import {
   type MenuItem,
   moreMenu,
@@ -50,6 +51,7 @@ function render(): void {
   $('home').hidden = ui.view !== 'home';
   $('editor').hidden = ui.view !== 'editor';
   $('time').hidden = ui.view !== 'time';
+  $('practice').hidden = ui.view !== 'practice';
   if (ui.view === 'home') {
     paintUndo($('homeUndo'));
     renderTimeButton();
@@ -62,8 +64,12 @@ function render(): void {
     return;
   }
   if (!doc.root || !K.get(S, doc.root)) {
-    // what was open is gone: Home, in its place
-    go({ view: 'home' }, true);
+    // what was open is gone: back to where it was opened from
+    leaveGone();
+    return;
+  }
+  if (ui.view === 'practice') {
+    renderPractice();
     return;
   }
   // anything but a score opened (a bell) is its page alone: no notation, nothing to add into it
@@ -280,8 +286,8 @@ export function installStudio(): void {
   renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({
     show: (p) => {
-      // a score gone since is left by the editor's drawing (render), for Home in its place
-      if (p.view === 'editor') showEditor(p.root);
+      // a score gone since is left by the drawing (render)
+      if (p.view === 'editor' || p.view === 'practice') showOpen(p.view, p.root);
       else {
         ui.sel = null;
         ui.panel = 'none';
@@ -353,6 +359,10 @@ export function installStudio(): void {
       if (!closeSheet()) back();
       return;
     }
+    if (ui.view === 'practice' && e.key === 'Escape') {
+      if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
+      return back();
+    }
     if (ui.view !== 'editor') return;
     if (e.key === 'Escape' && closest(e.target, 'input,select,textarea')) return blurTarget(e);
     if (e.key === 'Escape') {
@@ -381,7 +391,7 @@ export function installStudio(): void {
     requestAnimationFrame(() => {
       if (document.documentElement.classList.contains('typing')) return;
       if (ui.view === 'time') redrawTime();
-      else if (ui.view === 'home') render();
+      else if (ui.view !== 'editor') render();
       else {
         // the score is laid out again as the canvas settles at its new width: the place is set once
         // drawn, and again once settled; what scrolls meanwhile is not noted

@@ -16,6 +16,7 @@ export const IDS = {
   ctop: 'div',
   csearch: 'input',
   clist: 'div',
+  practice: 'section',
   editor: 'section',
   ehead: 'header',
   canvas: 'div',

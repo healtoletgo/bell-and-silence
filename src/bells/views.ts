@@ -475,6 +475,8 @@ function drawCursor(g: CanvasRenderingContext2D, X: (t: number) => number, top: 
   g.stroke();
 }
 export function redrawPictures(): void {
+  // not on the screen (its page left, its fold closed): no width to draw at; drawn as it is shown again
+  if (!$('pictures').offsetParent) return;
   drawSpectrum();
   drawDecay();
   drawWave();

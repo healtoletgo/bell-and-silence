@@ -442,6 +442,8 @@ for (const id of [
 ])
   retire(id);
 
+/** Notes of several lines: the first is the list's, all of them the practice page's. */
+const lines = (...l: string[]): string => l.join('\n');
 // a line of notes on each, said in the catalog under its name
 const NOTES: Readonly<Record<string, string>> = {
   'silence:30s': 'A short pause.',
@@ -481,20 +483,48 @@ const NOTES: Readonly<Record<string, string>> = {
   'score:random-bell': 'Quiet, then a soft bell at an unknown moment.',
   'score:focus-round': 'Twenty-five minutes of focus, five of rest.',
   'score:micropractice-minute': 'A soft bell, and a micropractice to rest with for a minute.',
-  'score:micropractices': 'Something small to notice.',
+  'score:micropractices': lines(
+    'Something small to notice.',
+    'A soft bell each minute brings a small thing to try, such as feeling your feet or listening for the furthest sound.',
+    'Do it for as long as it interests you, then rest until the next bell.',
+  ),
   'score:turning-word-minute': 'A soft bell, and a turning word to rest with for a minute.',
   'score:there': 'Twenty short lines, one after another, to end a sitting.',
-  'score:turning-words': 'A question to look into.',
+  'score:turning-words': lines(
+    'A question to look into.',
+    'A soft bell each minute brings a line that turns your attention back to what is here. Look, rather than work out an answer.',
+    'It ends with twenty short lines, one after another, and a bell.',
+  ),
   'score:passage-minute': 'A soft bell, and a Buddhist passage to rest with for a minute.',
-  'score:passages': 'A line from the teachings.',
-  'score:sit': 'Quiet, from bell to bell.',
-  'score:breathe': 'In for four, out for six.',
+  'score:passages': lines(
+    'A line from the teachings.',
+    'A soft bell each minute brings a passage from the Buddhist teachings, by chance, with where it is from.',
+    'Read it once, slowly. Let it be there while you sit, without working out what it means.',
+  ),
+  'score:sit': lines(
+    'Quiet, from bell to bell.',
+    'Find a way of sitting that is upright and at ease. Rest your attention on the breath. When you notice you have been thinking, come back.',
+    'Three bells open the sit, and one ends it.',
+  ),
+  'score:breathe': lines(
+    'In for four, out for six.',
+    'Let your breath follow the sound and the scene: in as they rise, out as they fall. The long, easy breath out helps the body settle.',
+    'If the pace does not suit you, breathe as you like and simply listen.',
+  ),
   'score:reset': 'A few minutes to stop and breathe.',
   'score:morning': 'A soft bell marks the middle of the sit.',
   'score:body-scan': 'Attention moves through the body, head to feet.',
   'score:metta': 'Wishes of kindness, widening from yourself to everyone.',
-  'score:loving-kindness': 'From yourself to everyone.',
-  'score:mindful-bell': 'A soft bell now and then.',
+  'score:loving-kindness': lines(
+    'From yourself to everyone.',
+    'Wish yourself well, then someone you love, someone you barely know, someone you find difficult, and at last everyone.',
+    'A soft bell brings each wish. Read it, then repeat it quietly to yourself until the next. If one feels like too much today, go back to one that comes easily.',
+  ),
+  'score:mindful-bell': lines(
+    'A soft bell now and then.',
+    'Leave it running while you go about your day. A bell rings every ten to twenty minutes, never quite when you expect it.',
+    'When you hear it, stop for a breath or two, notice where you are, and go on.',
+  ),
   'score:work-rest': 'Rounds of focus and rest through a working stretch.',
   'score:wind-down': 'Slow breathing to let the day go, before sleep.',
   'score:open-eyes': 'Meditate with open eyes, resting the gaze on a picture.',

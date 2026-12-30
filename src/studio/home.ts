@@ -6,7 +6,7 @@ import { iconButton } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesPage } from './devices.ts';
-import { open, openEditor } from './edit.ts';
+import { open, openNew } from './edit.ts';
 import { importBell } from './sheet.ts';
 import { baseOf, doc, isDraft, S } from './store.ts';
 import { render, ui } from './ui.ts';
@@ -73,7 +73,7 @@ export function catalogPage(sheet: HTMLElement, lower?: { down: boolean; toggle:
     plus: {
       practice: {
         title: 'A new practice: a bell, a silence that fills, a bell',
-        tap: () => open('score:new-practice'),
+        tap: openNew,
       },
       bell: { title: 'A bell from a file', tap: () => importBell(open) },
     },
@@ -89,7 +89,7 @@ function continueButton(): HTMLElement | null {
   const cont = doc.root;
   if (!(cont && K.get(S, cont) && isDraft(cont) && K.isModified(S, cont))) return null;
   const base = baseOf(cont);
-  const r = row(K.get(S, base) ? base : cont, { tap: () => openEditor(cont), sound: true, changed: () => cont });
+  const r = row(K.get(S, base) ? base : cont, { tap: () => open(cont), sound: true, changed: () => cont });
   r.classList.add('continue');
   // its name, as the draft's own is; Continue said above it, small, in the dot's colour: what you
   // were doing with it, not part of its name

@@ -25,33 +25,39 @@ function edit(fn: () => K.At, label?: string): K.At | undefined {
 
 /** Open a score in the editor as it is (one of yours, or a draft): a place gone to (Back returns). */
 export const openEditor = (rootId: string): void => go({ view: 'editor', root: rootId });
-/** Show the editor on a score (the editor's place, shown). */
-export function showEditor(rootId: string): void {
+/** Show the practice page or the editor on a thing (its place, shown). */
+export function showOpen(view: 'practice' | 'editor', rootId: string): void {
   doc.root = rootId;
   ui.sel = null;
   ui.panel = 'none';
-  ui.view = 'editor';
+  ui.view = view;
   persist();
   render();
   $('canvas').scrollTo(0, 0);
+  $('practice').scrollTo(0, 0);
 }
 /**
- * Open a thing (a practice, a bell, anything in the catalog): it is shown as the page. One of yours
+ * Open a thing: a score on the practice page (what it is, Play, Edit), a bell as its page. One of yours
  * opens itself (changes save as they are made); a built-in opens its draft, the one there is or a
  * new one, so changes to it are never lost by opening it again.
  */
 export function open(id: string): void {
-  if (S.user[id]?.catalog || isDraft(id)) {
-    openEditor(id);
-    return;
-  }
+  const own = editable(id);
+  if (K.kindOf(S, own) === 'score') go({ view: 'practice', root: own });
+  else openEditor(own);
+}
+/** A new practice: its editor at once, there being nothing to read yet. */
+export const openNew = (): void => openEditor(editable('score:new-practice'));
+/** What is opened for a thing: itself (yours, a draft), or a built-in's draft. */
+function editable(id: string): string {
+  if (S.user[id]?.catalog || isDraft(id)) return id;
   let d = draftOf(id);
   if (!d) {
     d = K.instantiate(S, id);
     const o = S.user[d];
     if (o) o.draft = true;
   }
-  openEditor(d);
+  return d;
 }
 
 /** The name of what is at a path, for a message about it. */
@@ -115,10 +121,10 @@ function deleteRoot(): void {
     doc.root = null;
     return true;
   }, `Deleted ${name}.`);
-  // what was open is gone: the editor's drawing leaves it for Home, in its place
+  // what was open is gone: the drawing leaves its page (render)
   if (done) render();
 }
-/** Duplicate the open score (one of yours) and open the copy. */
+/** Duplicate the open score (one of yours) and open the copy, on the page it was asked for on. */
 function duplicateRoot(): void {
   const id = mutate(() => {
     const nid = K.duplicateYours(S, root());
@@ -126,7 +132,7 @@ function duplicateRoot(): void {
     return nid;
   });
   if (!id) return;
-  openEditor(id);
+  go({ view: ui.view === 'practice' ? 'practice' : 'editor', root: id });
   toast(`This is ${K.displayName(S, id)}, a copy. The original is as it was.`);
 }
 export function moveTo(from: number[], toScore: number[], index: number): void {

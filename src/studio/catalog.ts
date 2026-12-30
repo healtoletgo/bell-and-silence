@@ -152,7 +152,7 @@ export function row(id: string, o: Omit<ListOptions, 'sections'>): HTMLElement {
     name.appendChild(dot);
   }
   text.appendChild(name);
-  const notes = K.resolve(S, id, 'notes');
+  const notes = K.firstLine(S, id);
   if (notes) text.appendChild(el('span', 'cnotes', notes));
   b.append(glyphEl(id), text);
   const len = lenText(changed ?? id);

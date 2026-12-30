@@ -180,3 +180,22 @@ test('Loving-kindness: every line comes with a bell, at any length', () => {
     assert.equal(bells.at(-1), min * 60);
   }
 });
+
+test('every listed practice says what it is in one short line, and how to do it after', () => {
+  const S = K.createStore(builtins);
+  for (const o of builtins.filter((x) => x.catalog && K.kindOf(S, x.id) === 'score' && !K.isPiece(S, x.id))) {
+    const all = (K.resolve(S, o.id, 'notes') ?? '').split('\n');
+    assert.ok(all.length >= 3, `${o.id}: ${all.length} lines`);
+    assert.equal(K.firstLine(S, o.id), all[0]);
+    assert.ok((all[0]?.length ?? 99) <= 30, `${o.id}: "${all[0]}" is long for a row`);
+  }
+});
+
+test('the first line of notes: trimmed, and empty when there are none', () => {
+  const S = K.createStore(builtins);
+  const id = K.instantiate(S, 'score:sit');
+  K.set(S, id, 'notes', '\n  Mine.\nMore of it.');
+  assert.equal(K.firstLine(S, id), 'Mine.');
+  K.set(S, id, 'notes', '');
+  assert.equal(K.firstLine(S, id), '');
+});

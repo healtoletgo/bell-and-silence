@@ -247,3 +247,6 @@ function derivedParts(S: Store, id: string): { base: string; change: string | nu
   // with no short word for the change, the name stays plain: the dot beside it says it changed
   return { base, change: w };
 }
+
+/** The first line of a thing's notes: what a list has room for (all of them are on its page). */
+export const firstLine = (S: Store, id: string): string => (resolve(S, id, 'notes') ?? '').trim().split('\n')[0] ?? '';

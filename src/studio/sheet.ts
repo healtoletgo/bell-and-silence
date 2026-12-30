@@ -315,12 +315,66 @@ export function renderHeader(): void {
  */
 function renderPage(): void {
   const host = $('ehead');
+  redrawPage(host, renderPage, () => {
+    const kind = K.kindOf(S, root()) ?? 'score';
+    const c = pageCtx(host);
+    host.replaceChildren(header(c, 'page'));
+    // what it is, right under its name
+    notesLine(c);
+    kinStrip(c);
+    // a score's properties in one wrapping row, its notation under the head; anything else opened as
+    // the page is its sheet's body, drawn here
+    if (kind === 'score') {
+      // a bell's details belong to a bell's page or sheet, not here
+      B.detachBell();
+      const props = el('div', 'sprops');
+      host.appendChild(props);
+      drawProps(c.id, [], props, c.edit);
+    } else drawBody(c, host);
+  });
+}
+/** The open thing's context, its rows drawn into `into`. */
+export const pageCtx = (into: HTMLElement): Ctx =>
+  makeCtx(root(), K.kindOf(S, root()) ?? 'score', [], into, editAt([]));
+/**
+ * A press under way, from the mouse button down to its click (a touch's too, as the browser says it),
+ * and the pages to draw once it is over. A press first ends the typing elsewhere, and what was typed
+ * draws the page again: drawn at once, the button pressed would be gone before its click.
+ */
+let pressing = false;
+const afterPress = new Set<() => void>();
+function pressOver(): void {
+  if (!pressing) return;
+  pressing = false;
+  const pages = [...afterPress];
+  afterPress.clear();
+  for (const again of pages) if (doc.root && K.get(S, doc.root)) again();
+}
+window.addEventListener(
+  'mousedown',
+  (e) => {
+    pressOver();
+    pressing = e.button === 0;
+  },
+  true,
+);
+// the click comes right after the button is up
+for (const over of ['mouseup', 'contextmenu']) window.addEventListener(over, () => setTimeout(pressOver), true);
+// the window left mid-press (not captured: a field's own blur is the press beginning, not its end)
+window.addEventListener('blur', () => setTimeout(pressOver));
+
+/** Empty a page's host and draw it again (`draw`): what is being typed in it, and the button pressed in it, are kept. */
+export function redrawPage(host: HTMLElement, again: () => void, draw: () => void): void {
+  if (pressing) {
+    afterPress.add(again);
+    return;
+  }
   // not while something in it is being typed in: it is drawn again once that is done
   const typing = document.activeElement;
   if ((typing instanceof HTMLInputElement || typing instanceof HTMLTextAreaElement) && host.contains(typing)) {
     if (!typing.dataset['redraw']) {
       typing.dataset['redraw'] = '1';
-      typing.addEventListener('blur', () => requestAnimationFrame(renderPage), { once: true });
+      typing.addEventListener('blur', () => requestAnimationFrame(() => doc.root && again()), { once: true });
     }
     return;
   }
@@ -328,21 +382,8 @@ function renderPage(): void {
   const was = document.activeElement;
   const pressed =
     was instanceof HTMLButtonElement && host.contains(was) ? (was.getAttribute('aria-label') ?? was.textContent) : null;
-  const kind = K.kindOf(S, root()) ?? 'score';
-  const c = makeCtx(root(), kind, [], host, editAt([]));
-  host.replaceChildren(header(c, 'page'));
-  // what it is, right under its name
-  notesLine(c);
-  kinStrip(c);
-  // a score's properties in one wrapping row, its notation under the head; anything else opened as
-  // the page is its sheet's body, drawn here
-  if (kind === 'score') {
-    // a bell's details belong to a bell's page or sheet, not here
-    B.detachBell();
-    const props = el('div', 'sprops');
-    host.appendChild(props);
-    drawProps(c.id, [], props, c.edit);
-  } else drawBody(c, host);
+  host.replaceChildren();
+  draw();
   if (pressed)
     [...host.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => (b.getAttribute('aria-label') ?? b.textContent) === pressed)
@@ -454,7 +495,6 @@ function header(c: Ctx, place: Place): HTMLElement {
   head.appendChild(name);
   const dot = nameDot(c.id);
   if (dot) head.appendChild(dot);
-  const modified = K.restorable(S, c.id);
   head.appendChild(el('span', 'spacer'));
   // Undo, always at hand on the page: what it would undo in its title, greyed when nothing
   if (place === 'page') {
@@ -462,54 +502,7 @@ function header(c: Ctx, place: Place): HTMLElement {
     paintUndo(undo);
     head.appendChild(undo);
   }
-  // what else can be done to it, each greyed when it cannot be done yet
-  const base = K.obj(S, c.id).proto;
-  head.appendChild(
-    moreMenu([
-      {
-        // a draft asks for the name to keep it under; anything else is kept under the name in its field
-        label: draft ? 'Save as your own…' : 'Save as your own',
-        title: 'Save it as one of yours, under a name',
-        can: draft ? modified : !yours,
-        run: () => {
-          if (draft) return askName(name, c.path, K.freeName(S, c.kind, baseName));
-          const want = K.obj(S, c.id).own.name?.trim() || K.displayName(S, c.id);
-          saveAt(c.path, K.nameError(S, c.kind, want) ? K.freeName(S, c.kind, want) : want);
-        },
-      },
-      {
-        label: 'Restore',
-        title: base ? `Back to ${K.displayName(S, base)} as built` : 'Back to how it was built',
-        can: draft ? modified : !!base && !S.builtin[c.id] && K.restorable(S, c.id),
-        run: () => restoreAll(c.path),
-      },
-      { label: 'Duplicate', title: 'A copy of it, beside it', can: !draft, run: () => duplicateAt(c.path) },
-      {
-        label: 'Export definition',
-        title: 'It, and what it uses, as a file to import anywhere',
-        // a built-in is in every Bell & Silence: there is nothing of it to carry
-        can: !!S.user[c.id],
-        run: () => exportDefinition(c.id),
-      },
-      ...(c.kind === 'bell'
-        ? [
-            {
-              label: 'Export sound',
-              title: 'One strike, ringing out to silence, as a WAV file (its options in File)',
-              can: true,
-              run: () => void exportSound(),
-            },
-          ]
-        : []),
-      {
-        label: 'Delete',
-        title: `Delete ${K.displayName(S, c.id)}`,
-        can: !draft,
-        run: () => deleteAt(c.path),
-        danger: true,
-      },
-    ]),
-  );
+  head.appendChild(moreOf(c, name));
   // the page's score plays as the whole (a session); a part, as a preview
   // the page's thing sounds as itself (a score played as the whole); a part's, previewed; a bell
   // is struck either way, and Space strikes it here
@@ -527,6 +520,57 @@ function header(c: Ctx, place: Place): HTMLElement {
     );
   }
   return head;
+}
+/** More (…) for a thing: what else can be done to it, each greyed when it cannot be done yet. `name` is where its name is shown (a draft asks there for the name to keep it under). */
+export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
+  const draft = isDraft(c.id);
+  const yours = !!S.user[c.id]?.catalog;
+  const modified = K.restorable(S, c.id);
+  const base = K.obj(S, c.id).proto;
+  return moreMenu([
+    {
+      // a draft asks for the name to keep it under; anything else is kept under the name in its field
+      label: draft ? 'Save as your own…' : 'Save as your own',
+      title: 'Save it as one of yours, under a name',
+      can: draft ? modified : !yours,
+      run: () => {
+        if (draft) return askName(name, c.path, K.freeName(S, c.kind, shownName(c.id)));
+        const want = K.obj(S, c.id).own.name?.trim() || K.displayName(S, c.id);
+        saveAt(c.path, K.nameError(S, c.kind, want) ? K.freeName(S, c.kind, want) : want);
+      },
+    },
+    {
+      label: 'Restore',
+      title: base ? `Back to ${K.displayName(S, base)} as built` : 'Back to how it was built',
+      can: draft ? modified : !!base && !S.builtin[c.id] && K.restorable(S, c.id),
+      run: () => restoreAll(c.path),
+    },
+    { label: 'Duplicate', title: 'A copy of it, beside it', can: !draft, run: () => duplicateAt(c.path) },
+    {
+      label: 'Export definition',
+      title: 'It, and what it uses, as a file to import anywhere',
+      // a built-in is in every Bell & Silence: there is nothing of it to carry
+      can: !!S.user[c.id],
+      run: () => exportDefinition(c.id),
+    },
+    ...(c.kind === 'bell'
+      ? [
+          {
+            label: 'Export sound',
+            title: 'One strike, ringing out to silence, as a WAV file (its options in File)',
+            can: true,
+            run: () => void exportSound(),
+          },
+        ]
+      : []),
+    {
+      label: 'Delete',
+      title: `Delete ${K.displayName(S, c.id)}`,
+      can: !draft,
+      run: () => deleteAt(c.path),
+      danger: true,
+    },
+  ]);
 }
 
 /** An open score's name as it is shown: a draft's is the name of what it is a draft of. */
@@ -778,11 +822,14 @@ function holdToHear(b: HTMLElement, then: () => void): void {
 
 /** Its notes: a quiet line under its properties, written in place. */
 function notesLine(c: Ctx): void {
-  const inp = notesField(K.resolve(S, c.id, 'notes') ?? '', 'A line on what it is or does', true, (v) =>
-    c.edit((oid) => {
-      if (v) K.set(S, oid, 'notes', v);
-      else K.restore(S, oid, 'notes');
-    }),
+  const inp = notesField(
+    K.resolve(S, c.id, 'notes') ?? '',
+    'What it is, and how to use it; the first line shows in the lists',
+    (v) =>
+      c.edit((oid) => {
+        if (v) K.set(S, oid, 'notes', v);
+        else K.restore(S, oid, 'notes');
+      }),
   );
   const d = el('div', 'notesline');
   d.appendChild(inp);
@@ -798,15 +845,9 @@ window.addEventListener('pagehide', () => {
 });
 /**
  * Notes, as a field: words about a thing, written where it is shown. It wraps and grows as it is
- * written (nothing scrolls off the side); `oneLine`, Enter ends it (one paragraph); else Enter is a
- * new line. Saved (trimmed) when it is left.
+ * written (nothing scrolls off the side), and Enter is a new line. Saved (trimmed) when it is left.
  */
-export function notesField(
-  value: string,
-  title: string,
-  oneLine: boolean,
-  save: (v: string) => void,
-): HTMLTextAreaElement {
+export function notesField(value: string, title: string, save: (v: string) => void): HTMLTextAreaElement {
   const inp = el('textarea', 'snotes');
   inp.rows = 1;
   const grow = (): void => {
@@ -823,13 +864,6 @@ export function notesField(
       grow();
     }
   }).observe(inp);
-  if (oneLine)
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        inp.blur();
-      }
-    });
   inp.value = value;
   inp.placeholder = 'Notes';
   inp.setAttribute('aria-label', 'Notes');
@@ -1026,7 +1060,7 @@ function ringEditor(c: Ctx): void {
  * Duration: one pill, typed in its own notation (20m, 5–10m, fill), with − and + stepping it (a
  * range moves whole). While it is typed in, what this kind takes is said under it.
  */
-function durationEditor(c: Ctx): void {
+export function durationEditor(c: Ctx): void {
   const len = K.resolve(S, c.id, 'duration');
   if (!len) return;
   const set = (v: Duration): void => c.edit((oid) => K.set(S, oid, 'duration', v));

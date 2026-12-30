@@ -436,7 +436,7 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
         ),
       ),
     );
-    const notes = notesField(s.notes ?? '', 'What you would say about it', false, (v) =>
+    const notes = notesField(s.notes ?? '', 'What you would say about it', (v) =>
       say((k) => T.withNotes(k, v, Date.now()), 'keep these notes'),
     );
     notes.classList.add('sessionnotes');

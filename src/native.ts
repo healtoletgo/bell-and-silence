@@ -268,8 +268,7 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch>; draws: Dr
   const bells: Catalog['bells'] = [];
   for (const id of listed) {
     const kind = K.kindOf(S, id);
-    if (kind === 'bell')
-      bells.push({ id, name: K.displayName(S, id), notes: K.resolve(S, id, 'notes') ?? '', ...struck(id) });
+    if (kind === 'bell') bells.push({ id, name: K.displayName(S, id), notes: K.firstLine(S, id), ...struck(id) });
     if (kind !== 'score' || K.isPiece(S, id)) continue;
     const { L, drawn } = drawFor(draws, id);
     if (!L.fits || L.length <= 0) continue;
@@ -283,11 +282,10 @@ function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch>; draws: Dr
     }
     // only what the watch can play: a practice with no bell and no breath is left out
     if (!events.some((e) => e.kind === 'bell' || (e.kind === 'breath' && e.pattern))) continue;
-    const notes = K.resolve(S, id, 'notes');
     practices.push({
       id,
       name: K.displayName(S, id),
-      notes: typeof notes === 'string' ? notes : '',
+      notes: K.firstLine(S, id),
       length: L.length,
       events,
       drawn,
