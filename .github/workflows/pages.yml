@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # named, not ubuntu-latest: on 2026-12-30 runs asking for latest were left queued, 42 minutes and more
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
