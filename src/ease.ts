@@ -38,3 +38,13 @@ export function toward(e: Eased, target: number, dt: number, seconds: number): n
 
 /** Smooth 0..1 with an ease in and out (cosine), for breathing and fades whose ends are known. */
 export const cosEase = (k: number): number => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(k));
+
+/**
+ * How long a text takes to come, in seconds, when it stays `stay` seconds: the words before it dissolve,
+ * then it emerges. Slow where there is time for it, and never more than about a third of its stay, so
+ * words shown briefly are still there to be read.
+ */
+export const textFades = (stay: number): { dissolve: number; emerge: number } => ({
+  dissolve: Math.min(3.5, stay * 0.2),
+  emerge: Math.min(2.5, stay * 0.15),
+});

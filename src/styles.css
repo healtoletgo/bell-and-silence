@@ -1666,16 +1666,23 @@ body.dragging {
   background: #000;
   overflow: hidden;
 }
-/* each group of words takes its colour, and a halo that follows its letters only when it needs
-   one, from what is under it (legible.ts) */
-.player .px,
+/* the words over a scene: one light ink on a soft shadow of its own, which any scene leaves
+   readable, so nothing has to look at the scene (DESIGN.md, decision 5) */
+.player {
+  --on-scene: #fffdf6;
+}
 .player .pname,
 .player .ptime,
-.player .media p {
-  filter: var(--w-halo, none);
+.player .media p,
+.player .pill {
+  color: var(--on-scene);
+  text-shadow:
+    0 1px 3px rgba(8, 14, 20, 0.6),
+    0 0 16px rgba(8, 14, 20, 0.55),
+    0 0 40px rgba(8, 14, 20, 0.45);
 }
 .player .px {
-  color: var(--w-ink, #f7f2e6);
+  color: var(--on-scene);
   position: absolute;
   /* in a desktop window's title band, on its row (beside the window's buttons) */
   top: max(calc(12px + env(safe-area-inset-top, 0px)), var(--bar-row));
@@ -1742,7 +1749,6 @@ body.dragging {
   font-size: var(--t-caption);
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--w-ink, #f7f2e6);
   pointer-events: none;
   z-index: 2;
 }
@@ -1753,13 +1759,11 @@ body.dragging {
   right: 0;
   text-align: center;
   font-family: var(--f-display);
-  font-weight: 300;
+  font-weight: 400;
   font-size: var(--t-lead);
   letter-spacing: 0.08em;
-  color: var(--w-ink, #f7f2e6);
   pointer-events: none;
   z-index: 2;
-  opacity: 0.8;
 }
 .player .pcontrols {
   align-items: center;
@@ -1791,28 +1795,22 @@ body.dragging {
   place-items: center;
   pointer-events: none;
   opacity: 0;
-  /* words emerge gently and dissolve more slowly still */
-  transition: opacity 3.5s ease;
+  /* words emerge gently and dissolve more slowly still, both quicker where words are brief (textFades) */
+  transition: opacity var(--dissolve, 3.5s) ease;
   text-align: center;
   z-index: 2;
 }
 .player .media.show {
   opacity: 1;
-  transition-duration: 2.5s;
+  transition-duration: var(--emerge, 2.5s);
 }
 .player .media p {
   font-family: var(--f-accent);
-  font-weight: 300;
+  font-weight: 500;
   font-size: clamp(22px, 4vw, 36px);
   line-height: 1.4;
   max-width: 26ch;
   margin: 0;
-  /* the words' own tone, warming toward the scene's light */
-  color: var(--w-ink, #f7f2e6);
-  background: linear-gradient(var(--sun-ang, 180deg), var(--w-ink, #f7f2e6) 20%, var(--w-near, var(--w-ink, #f7f2e6)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 @media (prefers-reduced-motion: reduce) {
   .player .media {
@@ -2135,16 +2133,14 @@ body.dragging {
   width: min(clamp(120px, 26vw, 170px), (100vw - 28px - 2 * var(--gap)) / 3);
   height: 40px;
   padding: 0 14px;
-  color: var(--w-ink, #f7f2e6);
-  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 12%, transparent);
+  background: color-mix(in srgb, var(--on-scene) 12%, transparent);
   /* wide enough that a star behind it is a glow, not a blot */
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  filter: var(--w-halo, none);
 }
 .player .pfill {
-  background: color-mix(in srgb, var(--w-ink, #f7f2e6) 22%, transparent);
-  border-right-color: var(--w-ink, #f7f2e6);
+  background: color-mix(in srgb, var(--on-scene) 22%, transparent);
+  border-right-color: var(--on-scene);
 }
 .player .plabel {
   color: inherit;

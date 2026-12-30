@@ -1,7 +1,7 @@
 // Continuity: values ease toward their targets and retargeting never jumps.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cosEase, eased, toward } from '../src/ease.ts';
+import { cosEase, eased, textFades, toward } from '../src/ease.ts';
 
 const run = (seconds: number, target: number, e = eased(0), fps = 60, settle = 1): number[] => {
   const out: number[] = [];
@@ -35,4 +35,13 @@ test('0 seconds jumps (reduced motion); the cosine ease runs 0 to 1', () => {
   assert.equal(cosEase(0), 0);
   assert.equal(cosEase(1), 1);
   assert.ok(Math.abs(cosEase(0.5) - 0.5) < 1e-9);
+});
+
+test('words come slowly where they stay long, and are mostly there to read where they are brief', () => {
+  assert.deepEqual(textFades(Infinity), { dissolve: 3.5, emerge: 2.5 });
+  assert.deepEqual(textFades(60), { dissolve: 3.5, emerge: 2.5 });
+  for (const stay of [1, 4, 8, 15]) {
+    const { dissolve, emerge } = textFades(stay);
+    assert.ok(dissolve + emerge <= stay * 0.36, `${stay} s: ${dissolve} + ${emerge}`);
+  }
 });

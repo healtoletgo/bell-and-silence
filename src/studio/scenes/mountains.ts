@@ -4,7 +4,7 @@
 
 import { cssVar } from '../../dom.ts';
 import { clamp01 } from '../../engine/math.ts';
-import type { Light, Signals } from '../scene.ts';
+import type { Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb, skyAt } from '../sky.ts';
 import { bodyAt, drawBody, drawPath, drawSky, drawStars, SKY } from './circle.ts';
 
@@ -28,7 +28,7 @@ function bigY(x: number, W: number, y0: number, amp: number, phase: number): num
   return y0 - amp * (0.56 * tri(u * 2.3 + phase) + 0.32 * tri(u * 5.1 + phase * 2.7));
 }
 
-export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
+export function drawMountains(g: CanvasRenderingContext2D, s: Signals): void {
   const { W, H } = s;
   const a0 = g.globalAlpha;
   const horizon = H * 0.7;
@@ -133,5 +133,4 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): Light {
   mist(horizon + H * 0.12);
   range(horizon + H * 0.2, H * 0.12, 0.33, near);
   g.globalAlpha = a0;
-  return { x: sun.x, y: sun.y, colour: sun.sky.sun, muted: mix(sun.sky.muted, sun.sky.sun, 0.2) };
 }

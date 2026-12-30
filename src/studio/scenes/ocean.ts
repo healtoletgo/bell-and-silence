@@ -6,7 +6,7 @@
 
 import { cssVar } from '../../dom.ts';
 import { smooth } from '../../engine/math.ts';
-import type { Light, Signals } from '../scene.ts';
+import type { Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { type Body, bodyAt, drawBody, drawPath, drawSky, drawStars, seeded } from './circle.ts';
 import { starsAt } from './stars.ts';
@@ -253,7 +253,7 @@ function drawWordsReflection(
   g.globalAlpha = a0;
 }
 
-export function drawOcean(g: CanvasRenderingContext2D, s: Signals): Light {
+export function drawOcean(g: CanvasRenderingContext2D, s: Signals): void {
   const { H } = s;
   const horizon = H * 0.62;
   // the breath lifts the water; the sun keeps its own horizon, so the day does not bob with it
@@ -269,5 +269,4 @@ export function drawOcean(g: CanvasRenderingContext2D, s: Signals): Light {
   drawSunPath(g, s, sun, surface, t);
   drawRings(g, s, sun, surface);
   drawWordsReflection(g, s, sun.sky.ink, horizon, surface, t);
-  return { x: sun.x, y: sun.y, colour: sun.sky.sun, muted: mix(sun.sky.muted, sun.sky.sun, 0.2) };
 }

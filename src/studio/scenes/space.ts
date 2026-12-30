@@ -15,7 +15,7 @@ import {
 } from '../../nebula/index.ts';
 import { drawMoon } from '../moon.ts';
 import { between, drawNebulae } from '../nebulae.ts';
-import type { Light, Signals } from '../scene.ts';
+import type { Signals } from '../scene.ts';
 import { css, mix, type RGB, rgb } from '../sky.ts';
 import { drawShootingStar, halfBody, MOON_SILVER } from './circle.ts';
 import { drawStars, FAR_DRIFT, wrap } from './stars.ts';
@@ -123,26 +123,24 @@ function nebulae(s: Signals): Nebula[] {
 const BODY = [rgb('#dfe8ff'), rgb('#ffd9b0')] as const;
 
 /** The deep itself (its dark and the real stars of the winter sky), turning slowly with the practice: what lies behind anything in space. */
-export function drawDeep(g: CanvasRenderingContext2D, s: Signals): RGB {
+export function drawDeep(g: CanvasRenderingContext2D, s: Signals): void {
   const { W, H } = s;
-  const bottom = mix(DEEP_BOTTOM[0], DEEP_BOTTOM[1], s.progress);
   const dark = g.createLinearGradient(0, 0, 0, H);
   dark.addColorStop(0, css(mix(DEEP_TOP[0], DEEP_TOP[1], s.progress)));
-  dark.addColorStop(1, css(bottom));
+  dark.addColorStop(1, css(mix(DEEP_BOTTOM[0], DEEP_BOTTOM[1], s.progress)));
   g.fillStyle = dark;
   g.fillRect(0, 0, W, H);
   // the real stars, in layers by their distance, drifting against each other
   drawStars(g, s);
   // now and then a shooting star, as under the night sky (its start in the upper part of the frame)
   if (!s.still) drawShootingStar(g, s, H * 0.6, 1);
-  return bottom;
 }
 
-export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
+export function drawSpace(g: CanvasRenderingContext2D, s: Signals): void {
   const { W, H } = s;
   const a0 = g.globalAlpha;
   const e = s.breath.expansion;
-  const dark = drawDeep(g, s);
+  drawDeep(g, s);
   // the nebula: its gas swells and brightens with the breath; without WebGL2, soft fields of colour
   if (!drawNebulae(g, nebulae(s), s)) drawFields(g, s, e);
   // the body: crossing a shallow arc, cool at first and warm by the end; by Night it is the moon,
@@ -184,7 +182,6 @@ export function drawSpace(g: CanvasRenderingContext2D, s: Signals): Light {
     g.arc(x, y, r, 0, 7);
     g.fill();
   }
-  return { x, y, colour, muted: mix(colour, dark, 0.4) };
 }
 
 /** The sky's colour where no nebula can be drawn: fields that widen and brighten with the breath. */

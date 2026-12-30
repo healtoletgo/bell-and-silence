@@ -7,11 +7,14 @@
 // (Signals.circle) and never ask which half it is.
 
 import { smooth } from '../../engine/math.ts';
-import { DARK, LIGHT } from '../legible.ts';
 import { drawMoon, litFraction } from '../moon.ts';
 import type { Signals } from '../scene.ts';
 import { contrast, css, mix, type Palette, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
 import { drawStars as drawRealStars } from './stars.ts';
+
+/** The two tones of the path's dots. */
+const LIGHT: RGB = rgb('#f7f2e6');
+const DARK: RGB = rgb('#1f2619');
 
 /** The sky's own palette: a luminous blue, not the theme's. */
 export const SKY: Palette = {
@@ -202,7 +205,7 @@ export function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizo
   g.stroke();
 }
 /**
- * The sun's path, dotted. Each dot takes its ink as words do (legible.ts): light, dark, or a blend
+ * The sun's path, dotted. Each dot takes its ink from the sky behind it: light, dark, or a blend
  * of the two as the sky behind it passes between them, with a soft halo of the other.
  */
 export function drawPath(g: CanvasRenderingContext2D, sun: Body, horizon: number): void {

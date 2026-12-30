@@ -1,10 +1,10 @@
 // The player: the scene (scene.ts: an image, or Darkness before any), the words over it
 // (legible.ts), the controls, and the clock that runs the practice.
-
 import { stayAwake } from '../awake.ts';
 import { ClockWatch } from '../bells/clock.ts';
 import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
+import { textFades } from '../ease.ts';
 import type { Patch } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { playing, type Wanted } from '../native.ts';
@@ -15,11 +15,10 @@ import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
 import { amend, forget } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { Breathing, choices } from './breathing.ts';
-import { judge, sample, settle, type Words, words } from './legible.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { leavePlaying, pushPlaying } from './nav.ts';
-import { DEFAULT_SCENE, type Light, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
+import { DEFAULT_SCENE, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
 import { durationOf, needsText, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
 
@@ -452,8 +451,6 @@ function lastAt(p: Playing, pos: number, kind: 'text' | 'image' | 'breath' | 'he
   });
   return found;
 }
-/** How long a text takes to dissolve before the next emerges (the CSS transition's). */
-const FADE_MS = 3500;
 let swap = 0;
 const still = reducedMotion;
 /** The text changes: the one showing dissolves, then the next emerges. */
@@ -461,9 +458,15 @@ function showText(p: Playing, i: number): void {
   p.showing = i;
   const m = $('pMedia');
   clearTimeout(swap);
+  // from here until the next text, or the end: how long it stays says how slowly it may come
+  const now = posOf(p);
+  const next = p.L.events.find((ev) => ev.kind === 'text' && ev.t > now)?.t ?? (p.L.length || Infinity);
+  const { dissolve, emerge } = textFades(Math.max(0, next - now));
+  m.style.setProperty('--dissolve', `${dissolve}s`);
+  m.style.setProperty('--emerge', `${emerge}s`);
   if (m.classList.contains('show') && !still()) {
     m.classList.remove('show');
-    swap = window.setTimeout(() => fillText(p, i), FADE_MS);
+    swap = window.setTimeout(() => fillText(p, i), dissolve * 1000);
   } else fillText(p, i);
 }
 function fillText(p: Playing, i: number): void {
@@ -493,9 +496,6 @@ function sceneAt(p: Playing, pos: number): { key: string; spec: SceneSpec } | nu
 }
 
 // ---------- the words over the scene ----------
-const WORDS = ['pLeft', 'pRight', 'pName', 'pMedia', 'pTime'] as const;
-let wordsState: Words[] = [];
-let judged = 0;
 let lastMs = 0;
 /** The box the words actually take (their text, not their full-width row). */
 function wordsBox(e: HTMLElement): DOMRect | null {
@@ -562,7 +562,7 @@ function drawPlayer(nowMs: number): void {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
-  const g = ctx2d(cv, { willReadFrequently: true });
+  const g = ctx2d(cv);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   watchClock(p);
   const t = posOf(p);
@@ -605,8 +605,7 @@ function drawPlayer(nowMs: number): void {
     still: still(),
   };
   const complete = isComplete(p, t);
-  const light = p.stage.draw(g, signals, dt, complete);
-  readWords(g, dpr, nowMs, light, dt, placed);
+  p.stage.draw(g, signals, dt, complete);
   const left = Math.max(0, total - t);
   const held = stuck(p);
   // made again and still held: that is a failure, said once with what the browser calls it
@@ -636,12 +635,12 @@ function drawPlayer(nowMs: number): void {
   }
   frame = requestAnimationFrame(drawPlayer);
 }
-/** The guidance showing, for a scene that reflects it: its text, its box on the canvas, its opacity. */
 /** Where the words are, read once a frame: the canvas's place on the page, and the guidance's box. */
 interface Placed {
   origin: DOMRect;
   media: DOMRect | null;
 }
+/** The guidance showing, for a scene that reflects it: its text, its box on the canvas, its opacity. */
 function wordsSignal({ origin: o, media: b }: Placed): Signals['words'] {
   const m = $('pMedia');
   const text = m.textContent?.trim() ?? '';
@@ -652,36 +651,6 @@ function wordsSignal({ origin: o, media: b }: Placed): Signals['words'] {
     opacity: Number(getComputedStyle(m).opacity) || 0,
   };
 }
-/** The words read the scene under them a few times a second, and ease every frame. */
-function readWords(
-  g: CanvasRenderingContext2D,
-  dpr: number,
-  nowMs: number,
-  light: Light | null,
-  dt: number,
-  { origin, media: m }: Placed,
-): void {
-  if (!wordsState.length) wordsState = WORDS.map((id) => words($(id)));
-  if (nowMs - judged > 250) {
-    judged = nowMs;
-    for (const w of wordsState) {
-      const box = wordsBox(w.el);
-      if (box) judge(w, sample(g, box, origin, dpr));
-    }
-  }
-  for (const w of wordsState) settle(w, dt, still(), light?.colour);
-  // the guidance leans warm toward the scene's light
-  if (light && m) {
-    const deg = Math.round(
-      (Math.atan2(light.x - (m.left - origin.left + m.width / 2), -(light.y - (m.top - origin.top + m.height / 2))) *
-        180) /
-        Math.PI,
-    );
-    const a = `${deg}deg`;
-    if ($('player').style.getPropertyValue('--sun-ang') !== a) $('player').style.setProperty('--sun-ang', a);
-  }
-}
-
 function stopPlayer(silent: boolean): void {
   const p = player;
   if (!p) return;

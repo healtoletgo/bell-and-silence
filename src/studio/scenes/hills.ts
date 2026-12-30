@@ -2,11 +2,11 @@
 // hills; the hills swell with the breath (each layer its own amount, so the land has depth).
 
 import { cssVar } from '../../dom.ts';
-import type { Light, Signals } from '../scene.ts';
-import { css, mix, type RGB } from '../sky.ts';
+import type { Signals } from '../scene.ts';
+import { css, type RGB } from '../sky.ts';
 import { bodyAt, drawBody, drawPath, drawSky, drawStars, ridgeY } from './circle.ts';
 
-export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
+export function drawHills(g: CanvasRenderingContext2D, s: Signals): void {
   const { W, H } = s;
   const a0 = g.globalAlpha;
   const horizon = H * 0.7;
@@ -39,5 +39,4 @@ export function drawHills(g: CanvasRenderingContext2D, s: Signals): Light {
     0.85,
   );
   g.globalAlpha = a0;
-  return { x: sun.x, y: sun.y, colour: sun.sky.sun, muted: mix(sun.sky.muted, sun.sky.sun, 0.2) };
 }

@@ -785,18 +785,25 @@ draw it.
 ### 4. Continuity: one easing primitive
 `src/ease.ts` (below the bell room and the studio; the physio body's glides use the same idea): a critically damped spring `{value, velocity}` with `toward(target, dt,
 seconds)`. Retargeting keeps velocity, so nothing jumps. Everything visual that changes goes
-through it: scene opacities (emergence from black 8 s, crossfade 8 s, final dissolve 12 s), text
-ink and shadow, breathing amplitude, pause (motion settles over ~1 s; the clock stops at once).
+through it: scene opacities (emergence from black 8 s, crossfade 8 s, final dissolve 12 s),
+breathing amplitude, pause (motion settles over ~1 s; the clock stops at once).
 
-### 5. Legible words: silhouette contrast, continuous
-The words (title, next, guidance, time, controls' labels) take their colour and a halo that
-follows the letters (CSS `text-shadow` / `drop-shadow`, no offset), from the pixels actually under
-them: the scene canvas is sampled (luminance min, max, mean, spread) under each element's box a few
-times a second. The target is the smallest treatment that reaches 4.5:1 against the darkest and
-lightest pixels: first the ink colour (a continuous blend from light to dark, not a switch), then a
-halo of the opposite tone whose strength grows with the spread. Ink and halo ease (decision 4)
-together; the halo strengthens before the ink crosses over. No ovals, no scrims, no cards. A plain
-light or dark scene gets no halo.
+### 5. Words over a scene: one ink, one shadow
+The words over a scene (title, guidance, time, the volumes' labels) are one light ink, in a weight
+that holds up at arm's length, on a soft dark shadow that follows the letters (CSS `text-shadow`,
+three widths: an edge, a body, a wide falloff). They are the same over every scene and at every
+hour, so nothing has to look at the scene. A line emerges over 2.5 s after the one before has dissolved over
+3.5 s; a line that stays only briefly comes faster in proportion, so it can be read for about two
+thirds of its stay at least (`textFades` in `src/ease.ts`). No scrims and no cards: the scene keeps its light.
+
+Until 2026-12-30 each group of words chose its ink and halo from the pixels under it, read back four
+times a second. Every reading made the page wait for the graphics chip, which cost a small phone a
+quarter to nearly half of its frames; and over a middling sky the words came out grey on grey.
+
+Two more rules keep frames on a small phone (measured on a Galaxy A14, whose screen shows 90 a
+second): a scene on its own is painted once and black laid over it to emerge or dissolve (only a crossfade
+paints aside), and what moves a few pixels a second, as Earth's planet does, is kept as a picture and
+painted again once something in it has moved half a pixel.
 
 ### 6. Rolling hills, kept and grown
 Same composition. The day gets a real blue: dawn violet, rose/amber/gold sunrise, luminous blue
@@ -808,7 +815,7 @@ arcs, as now.
 
 1. Ease, signals, scene compositor (black emergence, crossfade, final dissolve), image as scene
    (Media cover, colour, darkness, hills), separate text and image layers, the new day palette,
-   continuous silhouette contrast.
+   words that read over any scene.
 2. `breath` kind and engine; hills swell; a tap on the scene shows a small session sheet to turn
    breathing on/off or choose a pattern for this session only.
 3. Ocean (water, sun and star reflections, rising water with breath, optional text reflection).

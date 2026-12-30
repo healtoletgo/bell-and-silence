@@ -17,7 +17,7 @@ import { drawSpace } from './scenes/space.ts';
 import { css, type RGB, rgb } from './sky.ts';
 
 /** The scenes the app draws, by the name a src gives them (`scene:<name>`): one renderer each. */
-export type Renderer = (g: CanvasRenderingContext2D, s: Signals) => Light | null;
+export type Renderer = (g: CanvasRenderingContext2D, s: Signals) => void;
 const DRAWN = {
   hills: drawHills,
   ocean: drawOcean,
@@ -90,17 +90,10 @@ export const QUIET: Signals = {
   H: 0,
   still: true,
 };
-/** What a scene tells the words drawn over it: where its light is, if it has one. */
-export interface Light {
-  x: number;
-  y: number;
-  colour: RGB;
-  muted: RGB;
-}
 
 // ---------- a picture, cover-fitted ----------
 // A picture's file is a still image or a video (decided by the file: media.ts). A video loops,
-// silent, and is drawn each frame like any picture, so it crossfades and the words can read it.
+// silent, and is drawn each frame like any picture, so it crossfades.
 type Picture = HTMLImageElement | HTMLVideoElement;
 const pictures = new Map<string, Picture | 'loading' | 'failed'>();
 /**
@@ -149,7 +142,7 @@ function pictureOf(m: Media): Picture | null {
     fail(`show ${m.name}`, err);
   };
   void mediaSource(m).then(({ url, video }) => {
-    // a picture from elsewhere must allow its pixels to be read, or the words cannot see it
+    // a picture from elsewhere is asked for as its thumbnail was (media.ts), which must read its pixels
     const elsewhere = /^https?:/.test(url);
     if (video) {
       const v = document.createElement('video');
@@ -192,16 +185,13 @@ function drawPicture(g: CanvasRenderingContext2D, m: Media, s: Signals): void {
   g.drawImage(pic, at.x, at.y, at.w, at.h);
 }
 
-/** Draw one scene at the canvas's current alpha; its light, if it has one. */
-export function drawScene(g: CanvasRenderingContext2D, spec: SceneSpec, s: Signals): Light | null {
-  if (spec.draw === 'drawn') return DRAWN[spec.name](g, s);
-  if (spec.draw === 'colour') {
+/** Draw one scene at the canvas's current alpha. */
+export function drawScene(g: CanvasRenderingContext2D, spec: SceneSpec, s: Signals): void {
+  if (spec.draw === 'drawn') DRAWN[spec.name](g, s);
+  else if (spec.draw === 'colour') {
     g.fillStyle = css(spec.colour);
     g.fillRect(0, 0, s.W, s.H);
-    return null;
-  }
-  drawPicture(g, spec.media, s);
-  return null;
+  } else drawPicture(g, spec.media, s);
 }
 
 // ---------- the compositor ----------
@@ -225,27 +215,24 @@ export class Stage {
     this.layers.push({ key, spec, opacity: eased(this.layers.length ? 0 : 1) });
   }
   /**
-   * Draw a frame. `ending` dissolves the stage to black. Returns the light of the scene on top
-   * (for the words), and the stage's own presence.
+   * Draw a frame. `ending` dissolves the stage to black.
    */
-  draw(g: CanvasRenderingContext2D, s: Signals, dt: number, ending: boolean): Light | null {
+  draw(g: CanvasRenderingContext2D, s: Signals, dt: number, ending: boolean): void {
     const motion = (seconds: number): number => (s.still ? Math.min(seconds, 1.5) : seconds);
     toward(this.presence, ending ? 0 : 1, dt, motion(ending ? DISSOLVE : EMERGE));
     g.fillStyle = '#000';
     g.fillRect(0, 0, s.W, s.H);
-    let light: Light | null = null;
-    const top = this.layers.at(-1);
     for (const l of this.layers) {
       if (l !== this.layers[0]) toward(l.opacity, 1, dt, motion(CROSSFADE));
-      const alpha = this.presence.value * cosEase(l.opacity.value);
+      const alpha = cosEase(l.opacity.value);
       if (alpha <= 0.001) continue;
       // a scene is painted whole, then faded as one picture: drawn straight at partial alpha, each
       // shape would be see-through and the sun would show through the hills in front of it
       const into = alpha >= 0.999 ? g : this.canvasLike(g);
-      const lit = drawScene(into, l.spec, s);
+      drawScene(into, l.spec, s);
       // a scene the app draws breathes in its own way; a picture or a colour gets the overlay
       if (l.spec.draw !== 'drawn' && s.breath.presence > 0.001)
-        drawBreathViz(into, 'light', s, s.breath.presence, lit?.colour ?? null);
+        drawBreathViz(into, 'light', s, s.breath.presence, null);
       if (into !== g) {
         g.save();
         g.setTransform(1, 0, 0, 1, 0, 0);
@@ -253,13 +240,16 @@ export class Stage {
         g.drawImage(into.canvas, 0, 0);
         g.restore();
       }
-      if (l === top) light = lit;
     }
     g.globalAlpha = 1;
+    // emerging and dissolving: black over the finished picture, so a scene on its own is painted once
+    if (this.presence.value < 0.999) {
+      g.fillStyle = css(rgb('#000000'), 1 - this.presence.value);
+      g.fillRect(0, 0, s.W, s.H);
+    }
     // a layer wholly covered by a later one is gone
     const lastFull = this.layers.map((l) => l.opacity.value >= 0.999).lastIndexOf(true);
     if (lastFull > 0) this.layers = this.layers.slice(lastFull);
-    return light;
   }
   private scratch: CanvasRenderingContext2D | null = null;
   /** A clear canvas the size of g's, with g's transform, to paint a scene in before fading it. */
