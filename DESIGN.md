@@ -756,8 +756,8 @@ Built-ins: `image:hills` "Rolling hills", `image:ocean` "Ocean" (phase 3),
 **Default:** before the first image in a practice, the scene is the catalog's `image:darkness`:
 black (resolved, not a copy of its settings in the player). A scene is something a practice says,
 so it can be seen and changed in the editor like anything else; the editor shows nothing for the
-default. Every library practice opens on a scene of its own, so between them every scene is met
-(Loving-kindness on the Earth); a new practice starts dark. The watch draws darkness as black.
+default. Every library practice opens on a scene of its own (Loving-kindness on the Earth); between them they
+meet every scene but darkness, which left the library with Work and rest; a new practice starts dark. The watch draws darkness as black.
 
 Renderer-specific settings (terrain seed, wave activity, breathing amplitude) are **not** in this
 phase; when they come they are properties of image objects resolved through the prototype chain like
@@ -2050,7 +2050,21 @@ Kernel: none (written as notes are). Second paths removed: what Time owns is one
 (`TIME_OWN`), "changed" in Health one comparison (`sameAbout`), the shell's metadata keys one rule.
 Holes, named: a group is not rated at once; a rating is not undoable.
 
-## Sit with turning words (2026-12-30)
+## Seven practices (Shawn, 2026-12-30)
+
+Shawn asked whether all thirteen earn their places. Seven do: **Sit, Breathe, Micropractices, Buddhist passages, Turning words,
+Loving-kindness, Mindfulness bell**. Out of the library: Short reset, Sit with a halfway bell and Gazing (Sit, shorter or with one
+thing more), Work and rest (a work timer), Wind-down (Breathe does it better) and Body scan (its guidance is on the screen, for eyes
+it has asked to close; it may return with a voice). They are retired, not removed: what was made from them still opens.
+
+- **Loving-kindness** is a new score, `score:loving-kindness`, not an edit of `score:metta`: a soft bell brings each line, the
+  wishes share the time evenly at any length, and it no longer asks for closed eyes. A changed built-in would change people's copies.
+- **Mindfulness bell** rings every 10 to 20 minutes (it was 15 to 45).
+- Each practice's note is one short line in the list. The three that said “Sit with” drop it.
+
+Language check: no new kind, property or rule; `retire` is what other built-ins left by.
+
+## Turning words (2026-12-30)
 
 A library practice of twenty minutes from Shawn's “There. 500 turning words” (`src/turning-words.ts`): a soft bell each minute with one
 line at random, as the micropractices and passages are, on the Earth. Its last section, “There”, is a piece of its own: twenty short lines

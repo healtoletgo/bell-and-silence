@@ -11,9 +11,8 @@ one renderer plays them all.
 
 ## Practising
 
-- **Open** a practice from Home: Sit, Breathe, Short reset, Sit with a halfway bell, Body scan,
-  Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing, Sit with micropractices,
-  or one of your own. Set its **Duration** at the top and press Play.
+- **Open** a practice from Home: Sit, Breathe, Micropractices, Buddhist passages, Turning words,
+  Loving-kindness, Mindfulness bell, or one of your own. Set its **Duration** at the top and press Play.
 - **Duration** is one pill, − value ▾ +. Type `20m`, `1h 30m`, a range such as `20–30m`, or
   `fill`; or choose the form from ▾ (Exactly, Between, Fill). A practice of a range takes a
   duration between its ends, chosen each time it is played.

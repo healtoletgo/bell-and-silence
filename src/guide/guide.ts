@@ -107,12 +107,12 @@ const TYPE: readonly (readonly [string, string, string])[] = [
     '<header class="hhead g-flat"><h1 class="logo"><span class="wordmark"><span class="wm">BELL <b>&amp;</b> SILENCE</span><span class="sub">Meditation timer</span></span></h1></header>',
     '.wm',
   ],
-  ['Score title', '<header class="ehead"><div class="shead"><h3>Work and rest</h3></div></header>', 'h3'],
+  ['Score title', '<header class="ehead"><div class="shead"><h3>Loving-kindness</h3></div></header>', 'h3'],
   ['Fixed duration', '<span class="lenfixed">120<span class="u">m</span></span>', '.lenfixed'],
   ['Sheet title', '<div class="shead"><h3>Focus and rest</h3></div>', 'h3'],
   [
     'Home row name',
-    '<div class="clist roomy"><button class="citem"><span class="ctext"><span class="cname">Body scan</span></span></button></div>',
+    '<div class="clist roomy"><button class="citem"><span class="ctext"><span class="cname">Breathe</span></span></button></div>',
     '.cname',
   ],
   [
@@ -341,7 +341,7 @@ function components(): void {
   if (cont)
     cont.appendChild(
       html(
-        '<button class="continue"><span class="cname">Continue Work and rest</span><span class="clen">2<span class="u">h</span></span></button>',
+        '<button class="continue"><span class="cname">Continue Loving-kindness</span><span class="clen">15<span class="u">m</span></span></button>',
       ),
     );
 }

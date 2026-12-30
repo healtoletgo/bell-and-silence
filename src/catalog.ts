@@ -203,7 +203,7 @@ score(
 score(
   'score:random-bell',
   'A bell, sometime',
-  [['silence', { duration: { min: 15 * 60, max: 45 * 60 } }], soft('bell:breath')],
+  [['silence', { duration: { min: 10 * 60, max: 20 * 60 } }], soft('bell:breath')],
   { duration: 'fill' },
 );
 score(
@@ -349,14 +349,14 @@ score(
 
 score(
   'score:passages',
-  'Sit with Buddhist passages',
+  'Buddhist passages',
   // as the micropractices: a soft bell each minute, and a line to sit with
   ['image:mountains', ['score:passage-minute', { repeat: 'fill' }], 'silence:fill', 'bell:earth'],
   { duration: S(15 * 60) },
 );
 score(
   'score:micropractices',
-  'Sit with micropractices',
+  'Micropractices',
   // no opening bell: the first minute's soft bell begins it
   ['image:hills', ['score:micropractice-minute', { repeat: 'fill' }], 'silence:fill', 'bell:earth'],
   { duration: S(12 * 60) },
@@ -395,10 +395,52 @@ score(
 );
 score(
   'score:turning-words',
-  'Sit with turning words',
-  ['image:earth', ['score:turning-word-minute', { repeat: 'fill' }], 'silence:fill', 'score:there', 'bell:earth'],
+  'Turning words',
+  ['image:space', ['score:turning-word-minute', { repeat: 'fill' }], 'silence:fill', 'score:there', 'bell:earth'],
   { duration: S(20 * 60) },
 );
+
+score(
+  'score:loving-kindness',
+  'Loving-kindness',
+  // a bell brings each new line, so the eyes can rest between them; the wishes share the time evenly
+  [
+    'image:earth',
+    soft('bell:sanctuary'),
+    say('Settle', 'Sit at ease. Each bell brings a new wish: read it, then repeat it quietly to yourself.'),
+    wait(40),
+    ...(
+      [
+        ['Yourself', 'Begin with yourself. May I be safe. May I be well. May I be at ease.'],
+        ['Someone you love', 'Bring to mind someone you love. May you be safe. May you be well. May you be at ease.'],
+        [
+          'Someone neutral',
+          'Someone you barely know: a neighbour, a stranger. May you be safe, and well, and at ease.',
+        ],
+        [
+          'Someone difficult',
+          'Someone you find difficult, as far as feels right today. May you, too, be safe and well.',
+        ],
+        ['All beings', 'Let it widen to everyone, everywhere. May all beings be safe. May all beings be at ease.'],
+      ] as const
+    ).flatMap(([name, line]): Kid[] => [soft('bell:sanctuary'), say(name, line), 'silence:fill']),
+    'bell:sanctuary',
+  ],
+  { duration: S(15 * 60) },
+);
+
+// left out of the library (2026-12-30): Sit at another length or with one thing more, a work timer, and guidance
+// that only the eyes could follow (score:metta is the Loving-kindness before the one above)
+for (const id of [
+  'score:reset',
+  'score:morning',
+  'score:body-scan',
+  'score:metta',
+  'score:work-rest',
+  'score:wind-down',
+  'score:open-eyes',
+])
+  retire(id);
 
 // a line of notes on each, said in the catalog under its name
 const NOTES: Readonly<Record<string, string>> = {
@@ -434,24 +476,25 @@ const NOTES: Readonly<Record<string, string>> = {
   'text:quote': 'A few words from an old voice.',
   'sound:yours': 'A recording of your own.',
   'score:three-chimes': 'Three bells, six seconds apart, to begin.',
-  'score:settling': 'Posture, eyes, breath: spoken, with pauses.',
+  'score:settling': 'Posture, eyes, breath: a line at a time, with pauses.',
   'score:slow-breaths': 'One slow breath: in for four, out for six.',
   'score:random-bell': 'Quiet, then a soft bell at an unknown moment.',
   'score:focus-round': 'Twenty-five minutes of focus, five of rest.',
   'score:micropractice-minute': 'A soft bell, and a micropractice to rest with for a minute.',
-  'score:micropractices': 'A soft bell each minute, and something small to notice.',
+  'score:micropractices': 'Something small to notice.',
   'score:turning-word-minute': 'A soft bell, and a turning word to rest with for a minute.',
   'score:there': 'Twenty short lines, one after another, to end a sitting.',
-  'score:turning-words': 'A soft bell each minute, and a question to look into.',
+  'score:turning-words': 'A question to look into.',
   'score:passage-minute': 'A soft bell, and a Buddhist passage to rest with for a minute.',
-  'score:passages': 'A soft bell each minute, and a line from the Buddhist teachings.',
-  'score:sit': 'Opening bells, quiet, and a bell to end.',
-  'score:breathe': 'A guided breath: in for four, out for six.',
+  'score:passages': 'A line from the teachings.',
+  'score:sit': 'Quiet, from bell to bell.',
+  'score:breathe': 'In for four, out for six.',
   'score:reset': 'A few minutes to stop and breathe.',
   'score:morning': 'A soft bell marks the middle of the sit.',
   'score:body-scan': 'Attention moves through the body, head to feet.',
   'score:metta': 'Wishes of kindness, widening from yourself to everyone.',
-  'score:mindful-bell': 'A soft bell now and then, to come back to the moment.',
+  'score:loving-kindness': 'From yourself to everyone.',
+  'score:mindful-bell': 'A soft bell now and then.',
   'score:work-rest': 'Rounds of focus and rest through a working stretch.',
   'score:wind-down': 'Slow breathing to let the day go, before sleep.',
   'score:open-eyes': 'Meditate with open eyes, resting the gaze on a picture.',
@@ -466,17 +509,11 @@ for (const [id, notes] of Object.entries(NOTES)) {
 const order = [
   'score:sit',
   'score:breathe',
-  'score:reset',
-  'score:morning',
-  'score:body-scan',
-  'score:metta',
-  'score:mindful-bell',
-  'score:work-rest',
-  'score:wind-down',
-  'score:open-eyes',
   'score:micropractices',
   'score:passages',
   'score:turning-words',
+  'score:loving-kindness',
+  'score:mindful-bell',
   'score:three-chimes',
   'score:settling',
   'score:focus-round',
