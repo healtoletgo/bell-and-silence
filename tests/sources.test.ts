@@ -21,7 +21,10 @@ test('500 passages, no two alike, each a line and where it is from', () => {
 
 test('a source is free to use, and old enough where it is not given', () => {
   for (const s of [...PASSAGES, ...QUOTES])
-    assert.ok(s.licence === 'CC0 1.0' || Number(s.year) < 1931, `${s.work}: ${s.licence}, ${s.year}`);
+    assert.ok(
+      s.licence === 'CC0 1.0' || (s.year.match(/\d{4}/g) ?? ['9999']).every((y) => Number(y) < 1931),
+      `${s.work}: ${s.licence}, ${s.year}`,
+    );
 });
 
 test('the About page links every source, and refuses a page without its places', () => {

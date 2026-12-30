@@ -2060,8 +2060,10 @@ app says which. A translation has a copyright of its own, however old its text; 
 years ago, which puts it in the public domain nearly everywhere. "Free to read" is not enough: 84000 and Lotsawa House
 forbid commercial use, and a scan on the Internet Archive proves nothing.
 
-**The passages.** 268 from the Pali canon in Bhikkhu Sujato's translations (CC0), checked letter by letter against
-SuttaCentral's files; 232 from thirteen old books, checked against their scans. No safe English was found for
+**The passages.** 268 from the Pali canon in translations of 1881 to 1930 (most from Max Müller's Dhammapada and Fausbøll's Sutta
+Nipāta), 232 from thirteen other old books, each checked letter by letter against its scan. For a few hours the Pali lines were Bhikkhu
+Sujato's: his translations are CC0, but he asks that they not be used in AI-derived technologies, and this app is written with
+AI's help. The licence allows it; Shawn chose to honour the request (2026-12-30). A request beside a licence counts. No safe English was found for
 the Bodhicaryāvatāra, the Thirty-Seven Practices, Seven-Point Mind Training, the Eight Verses, Tilopa, Hakuin or the Xinxin Ming, so those are
 gone; Śāntideva speaks through his Śikṣāsamuccaya, and the Zen teachers through Nukariya's book of 1913.
 

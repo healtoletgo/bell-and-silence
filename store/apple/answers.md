@@ -16,7 +16,7 @@ support and privacy links, six iPhone pictures, six iPad pictures and one of the
 | Content rights | See below |
 
 **Content rights.** The app shows other people's work and has the right to: **Yes**. The 500 passages and the quotes are from
-CC0 or public-domain editions, the typefaces are under the Open Font License, and all are named at
+public-domain editions, the typefaces are under the Open Font License, and all are named at
 https://bell.healtoletgo.com/about/ (DESIGN.md, “The sources”).
 
 **Notes for the reviewer, drafted.** “Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to
