@@ -113,14 +113,34 @@ public class NativePlugin extends Plugin {
         };
     }
 
+    /** What the screen saver could not do while the app was away, kept until now (SkyView). */
+    private void skyProblems() {
+        for (JSObject p : SkyView.takeProblems(getContext())) notifyListeners("problem", p, true);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        skyProblems();
+    }
+
     @PluginMethod
     public void playing(PluginCall call) {
         JSObject s = call.getObject("state");
         getActivity().runOnUiThread(() -> {
             try {
-                if (s == null) SessionService.leave(getContext());
-                else SessionService.show(getContext(), SessionService.Session.of(s));
-                call.resolve();
+                SessionService.Session session = s == null ? null : SessionService.Session.of(s);
+                // what goes with the session never stops it being shown, and kept playing
+                Exception beside = null;
+                try {
+                    Sit.playing(getContext(), s, session);
+                } catch (Exception e) {
+                    beside = e;
+                }
+                if (session == null) SessionService.leave(getContext());
+                else SessionService.show(getContext(), session);
+                if (beside == null) call.resolve();
+                else refuse(call, String.valueOf(beside), beside);
             } catch (Exception e) {
                 refuse(call, String.valueOf(e), e);
             }
@@ -165,12 +185,12 @@ public class NativePlugin extends Plugin {
     }
 
     /** The app's own failure, not the person's: the page says so on the card, and keeps these words and the stack. */
-    private static void refuse(PluginCall call, String words, Exception e) {
+    static void refuse(PluginCall call, String words, Exception e) {
         call.reject(words, "internal", e, new JSObject().put("trace", trace(e)));
     }
 
     /** A failure no call waits for. An IOException's words are written to be read; anything else is the app's own. */
-    private static JSObject problemOf(String doing, Exception e) {
+    static JSObject problemOf(String doing, Exception e) {
         boolean said = e instanceof IOException && e.getMessage() != null;
         return new JSObject()
             .put("doing", doing)
@@ -434,6 +454,7 @@ public class NativePlugin extends Plugin {
         devices.close();
         letGo();
         SaveActivity.ended = null;
+        Sit.left(getContext());
         SessionService.leave(getContext());
         SessionService.listener = null;
     }

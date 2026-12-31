@@ -9,7 +9,7 @@
 import { smooth } from '../../engine/math.ts';
 import { drawMoon, litFraction } from '../moon.ts';
 import type { Signals } from '../scene.ts';
-import { contrast, css, mix, type Palette, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
+import { contrast, css, mix, type Palette, page, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
 import { drawStars as drawRealStars } from './stars.ts';
 
 /** The two tones of the path's dots. */
@@ -18,8 +18,8 @@ const DARK: RGB = rgb('#1f2619');
 
 /** The sky's own palette: a luminous blue, not the theme's. */
 export const SKY: Palette = {
-  sky1: rgb('#3f7cc2'),
-  sky2: rgb('#b8d9f0'),
+  sky1: rgb('#245c9e'),
+  sky2: rgb('#9cc6e6'),
   hills: [rgb('#86a56c'), rgb('#62875a'), rgb('#4a6d43')],
   sun: rgb('#fff0c4'),
 };
@@ -82,7 +82,8 @@ export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
   const rx = Math.min(W * 0.42, 520);
   const ry = Math.min(H * 0.42, 340);
   const r = Math.max(12, Math.min(W, H) * 0.028);
-  const lift = ry * 0.92;
+  const tall = page.lift ?? ry * 0.92;
+  const lift = page.crown == null ? tall : Math.max(r * 3, Math.min(tall, horizonAt(cx) - page.crown));
   // where a body is at `at`: across its arc while up; under the horizon at the side it set or will rise
   const place = (body: { rise: number; set: number }, when: number): { x: number; y: number; h: number } => {
     const { h, u, up } = heightOn(body, when);
@@ -130,6 +131,7 @@ export function bodyAt(s: Signals, horizonAt: (x: number) => number): Body {
 export function drawSky(g: CanvasRenderingContext2D, s: Signals, body: Body, horizon: number): void {
   const sg = g.createLinearGradient(0, 0, 0, horizon);
   sg.addColorStop(0, css(body.sky.top));
+  if (body.sky.mid) sg.addColorStop(0.55, css(body.sky.mid));
   sg.addColorStop(1, css(body.sky.horizon));
   g.fillStyle = sg;
   g.fillRect(0, 0, s.W, s.H);
@@ -209,7 +211,10 @@ export function drawShootingStar(g: CanvasRenderingContext2D, s: Signals, horizo
  * of the two as the sky behind it passes between them, with a soft halo of the other.
  */
 export function drawPath(g: CanvasRenderingContext2D, sun: Body, horizon: number): void {
-  const a0 = g.globalAlpha;
+  if (!page.sun) return;
+  const was = g.globalAlpha;
+  // it steps back while words are read
+  const a0 = was * (1 - 0.35 * page.dim);
   const GAP = 9;
   let left = 0;
   let prev = sun.path(0);
@@ -240,10 +245,11 @@ export function drawPath(g: CanvasRenderingContext2D, sun: Body, horizon: number
     disc(LIGHT, 2.4 - 1.3 * w, 0.3 + 0.45 * w);
     disc(DARK, 1.1, 0.75 * (1 - w));
   }
-  g.globalAlpha = a0;
+  g.globalAlpha = was;
 }
 /** The body that is up (the sun, or the moon in its phase), and arcs rising from it after each strike. */
 export function drawBody(g: CanvasRenderingContext2D, s: Signals, sun: Body, accent: string): void {
+  if (!page.sun) return;
   const a0 = g.globalAlpha;
   const { x, y, r } = sun;
   const gilded = css(sun.sky.sun);

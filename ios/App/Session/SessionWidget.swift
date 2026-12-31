@@ -22,14 +22,14 @@ struct SessionActivity: Widget {
             HStack(spacing: 14) {
                 Arc(progress: ctx.state.progress).frame(width: 64, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(ctx.attributes.name).font(.headline)
+                    Text(ctx.attributes.name).font(.system(.headline, design: .serif)).foregroundStyle(Brand.ink)
                     Left(state: ctx.state).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
                 PressButton(state: ctx.state.state)
             }
             .padding()
-            .activityBackgroundTint(Color(red: 0.08, green: 0.1, blue: 0.14))
+            .activityBackgroundTint(Brand.ground)
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
             DynamicIsland {
@@ -106,10 +106,10 @@ struct Arc: View {
             hill.addQuadCurve(to: CGPoint(x: w, y: h * 0.8), control: CGPoint(x: w * 0.4, y: h * 0.55))
             hill.addLine(to: CGPoint(x: w, y: h))
             hill.closeSubpath()
-            g.fill(hill, with: .color(Brand.sage.opacity(0.85)))
+            g.fill(hill, with: .color(Brand.hill))
             let a = Double.pi * (1 - progress)
             let s = CGPoint(x: c.x + r * cos(a), y: c.y - r * sin(a))
-            g.fill(Path(ellipseIn: CGRect(x: s.x - 5, y: s.y - 5, width: 10, height: 10)), with: .color(Brand.gilded))
+            g.fill(Path(ellipseIn: CGRect(x: s.x - 5, y: s.y - 5, width: 10, height: 10)), with: .color(Brand.sun))
         }
     }
 }

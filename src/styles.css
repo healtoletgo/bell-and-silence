@@ -5,80 +5,81 @@
   --calm-page: 0.8s;
   /* how far the corner buttons (Back, Play, +) sit from the screen's edges */
   --edge: 16px;
-  /* Bell & Silence brand: forest, sage, leaf, gilded, plum, sand, cloud */
-  --forest: #3f533a;
-  --sagebrand: #7a8f63;
-  --leaf: #b5c391;
-  --gilded: #d6a64b;
-  --plum: #735a72;
-  --sand: #f3eee4;
-  --cloud: #fbf9f4;
-  --bg: #1d241b;
-  --surface: #273024;
-  --sunk: #172015;
-  --ink: #f3eee4;
-  --muted: #a9b09d;
-  --line: #36412f;
-  --accent: #dcb05a;
-  --accent-ink: #1d241b;
-  --sage: #a9bb88;
+  --leaf: #5a6ca0;
+  --gilded: #ffcb5c;
+  /* the sun as the mark has it, and white for words and signs on a scene */
+  --sun: #ffc24a;
+  --white: #fff;
+  --bg: #0b1022;
+  --surface: #151b34;
+  --sunk: #0a0e1e;
+  --ink: #eef1f8;
+  --muted: #a9b2cb;
+  --line: #313a5e;
+  --accent: #f6c65e;
+  --accent-ink: #1a1404;
+  --sage: #9db4e0;
   /* what is selected: lake blue, its own hue, so it draws the eye apart from the green ink and the
-     gold of bells and changes (Shawn, 2026-12-01) */
-  --select: #7cc0dc;
-  --sage-ink: #1d241b;
-  --button: #b5c391;
-  --verdigris: #8fb3a1;
+  gold of bells and changes (Shawn, 2026-12-01) */
+  --select: #7fd0e6;
+  --sage-ink: #1c1602;
+  --button: var(--gilded);
+  --verdigris: #8fd3c0;
   /* what stands over the page: a message's card */
-  --card: #2c3629;
-  --card-shadow: 0 0 0 1px #414e39, 0 12px 36px rgba(0, 0, 0, 0.55);
-  --warn: #e49a72;
-  --leafL: #f3eee4;
-  --leafR: #b5c391;
-  --sky1: #2a2533;
-  --sky2: #1d241b;
-  --f-display: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --card: #1e2646;
+  --card-shadow: 0 0 0 1px #3a4470, 0 12px 36px rgba(0, 0, 0, 0.55);
+  --warn: #ff9f7a;
+  --f-display: "Alegreya Sans", "Gill Sans", "Segoe UI", ui-sans-serif, sans-serif;
+  --f-body: "Alegreya Sans", "Gill Sans", "Segoe UI", ui-sans-serif, sans-serif;
+  --f-accent: "Alegreya", Georgia, serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   /* the type scale: every font-size is one of these steps */
-  --t-caption: 12px;
-  --t-note: 13px;
-  --t-small: 14px;
-  --t-body: 16px;
-  --t-lead: 18px;
-  --t-title: 22px;
-  --t-head: 28px;
+  --t-caption: 14px;
+  --t-note: 15px;
+  --t-small: 16px;
+  --t-body: 18px;
+  --t-lead: 20px;
+  --t-title: 24px;
+  --t-head: 30px;
   --t-display: 40px;
   /* radii: small parts; fields and images; cards and sheets. Circles are 50%, pills 999px */
   --r-s: 4px;
   --r-m: 8px;
   --r-l: 16px;
+  --mark: #eef1f8;
+  --f-read: "Alegreya", Georgia, serif;
+  --land: #0b1022;
+  --onland: #eef1f8;
+  --onland2: #a9b2cb;
+  --played: var(--gilded);
+  font-variant-numeric: lining-nums;
   color-scheme: dark;
 }
 :root[data-theme="day"] {
-  --bg: #fbf9f4;
-  --surface: #f3eee4;
-  --sunk: #ebe4d6;
-  --ink: #2b3527;
-  --muted: #646a5b;
-  --line: #e2dbcc;
-  --accent: #b88a35;
-  --accent-ink: #fbf9f4;
-  --sage: #7a8f63;
-  --select: #1f6d92;
-  --sage-ink: #fbf9f4;
-  --button: #3f533a;
-  --verdigris: #2f6f64;
+  --bg: #edf4f9;
+  --surface: #fbfdfe;
+  --sunk: #dde8f0;
+  --ink: #14252f;
+  --muted: #465a67;
+  --line: #c3d3de;
+  --accent: #a86400;
+  --accent-ink: #fff;
+  --sage: #2f6c96;
+  --select: #0d6480;
+  --sage-ink: #241a02;
+  --button: #ffc24a;
+  --verdigris: #1d6b5c;
   --card: #ffffff;
-  --card-shadow: 0 1px 2px rgba(43, 53, 39, 0.08), 0 10px 32px rgba(43, 53, 39, 0.2);
-  --warn: #a3451f;
-  --leafL: #3f533a;
-  --leafR: #7a8f63;
-  --sky1: #f6efe2;
-  --sky2: #fbf9f4;
+  --card-shadow: 0 1px 2px rgba(20, 37, 47, 0.1), 0 10px 32px rgba(20, 37, 47, 0.22);
+  --warn: #a83a17;
+  --leaf: #9fbfd4;
+  --mark: #1f4a43;
+  --land: #2c4b43;
+  --onland: #f4f7ee;
+  --onland2: #c5d5c8;
+  --played: #e08a00;
   color-scheme: light;
 }
-
 * {
   box-sizing: border-box;
 }
@@ -121,6 +122,12 @@ textarea,
 body {
   color: var(--ink);
   font: var(--t-body) / 1.55 var(--f-body);
+  font-size: var(--t-body);
+  line-height: 1.4;
+}
+body,
+:root :is(button, input, .ptime, .clen, .durshow, .ptitle, .stamp) {
+  font-variant-numeric: lining-nums;
 }
 h1,
 h2,
@@ -141,16 +148,16 @@ input {
    the ground below. Focus is the keyboard's place, not a choice: an ink ring. Gold is bells and changes. */
 :root {
   /* the window's own controls, where an app draws its title bar itself (the desktop app: the web's
-     Window Controls Overlay): what a top bar must keep clear on its left and its right. 0 elsewhere. */
+  Window Controls Overlay): what a top bar must keep clear on its left and its right. 0 elsewhere. */
   --bar-left: env(titlebar-area-x, 0px);
   --bar-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
   /* and what a header stuck to the window's top must stay under: a phone's status bar, or that band */
   --bar-top: max(env(safe-area-inset-top, 0px), calc(env(titlebar-area-y, 0px) + env(titlebar-area-height, 0px)));
   /* the top of a row of buttons (44px) centred in that band, on one line with the window's controls;
-     0 with no band, so a max() with it keeps the usual place */
+  0 with no band, so a max() with it keeps the usual place */
   --bar-row: calc(env(titlebar-area-y, 0px) + (env(titlebar-area-height, 44px) - 44px) / 2);
   /* a page's head starts right under a phone's status bar (whose own room is enough), --edge down where
-     there is none; 12px under it, so its row sits in the middle of the space it is seen in */
+  there is none; 12px under it, so its row sits in the middle of the space it is seen in */
   --head-top: max(var(--edge), env(safe-area-inset-top, 0px), var(--bar-row));
   /* 1px in that band, 0 elsewhere: a length that is only there in the band is calc(N * var(--in-band)) */
   --in-band: min(1px, env(titlebar-area-height, 0px));
@@ -166,6 +173,15 @@ input {
   /* where the keyboard is: the selection's colour, on every control */
   outline: 2px solid var(--select);
   outline-offset: 2px;
+}
+/* said to a screen reader, not shown */
+.sronly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .num {
   font-family: var(--f-mono);
@@ -242,7 +258,6 @@ label.quiet {
   gap: 8px;
   align-items: center;
 }
-
 details.sec {
   padding: 0 0 12px;
 }
@@ -305,7 +320,6 @@ select {
 input[type="checkbox"] {
   accent-color: var(--sage);
 }
-
 .export {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -337,7 +351,6 @@ input[type="checkbox"] {
   font-size: var(--t-body);
   color: var(--ink);
 }
-
 .facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -451,7 +464,6 @@ td.acts {
   color: var(--verdigris);
   border-color: var(--verdigris);
 }
-
 /* messages: a card that rises from the bottom edge and goes back down (dom.ts). `--clear` is what it
    stands clear of there: Play and Duration, Pause and its time, + */
 .toast {
@@ -603,7 +615,6 @@ td.acts {
 .iconbtn:hover {
   background: var(--hover-ground);
 }
-
 /* a page comes in softly: it fades up from the ground each time it is shown (an animation runs
    again whenever its element is displayed again), and the player fades out when it closes */
 @keyframes calmIn {
@@ -662,10 +673,6 @@ td.acts {
 }
 .ehead > .shead .glyph {
   margin: 0 4px 0 0;
-  /* the header's controls are one size: Back, this, More and Play are all a button's 44px; Play
-     says it is the one to press by its colour, not by its size */
-  width: 44px;
-  height: 44px;
 }
 .ehead > .shead h3,
 .ehead > .shead .sname {
@@ -822,17 +829,18 @@ td.acts {
   user-select: none;
   -webkit-user-select: none;
 }
+/* the score */
 .glyph {
   width: 46px;
   height: 46px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--surface);
   color: var(--accent);
   position: relative;
   flex: none;
   box-shadow: 0 0 0 1px var(--line);
+  background: var(--surface);
 }
 .glyph.media {
   color: var(--sage);
@@ -904,7 +912,9 @@ td.acts {
   transform: translate(-50%, 0);
 }
 .nrow.sel .glyph {
-  box-shadow: 0 0 0 2px var(--select);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4.5px var(--select);
 }
 .nrow.sel .ann {
   color: var(--select);
@@ -1005,7 +1015,8 @@ td.acts {
 }
 .scorebox {
   position: absolute;
-  border-radius: 22px; /* concentric with its 46 px glyph discs */
+  border-radius: 22px;
+  /* concentric with its 46 px glyph discs */
   background: color-mix(in srgb, var(--leaf) 20%, transparent);
   outline: none;
   -webkit-tap-highlight-color: transparent;
@@ -1144,14 +1155,16 @@ body.dragging {
   height: 44px;
   border-radius: 50%;
   border: 0;
-  background: var(--button);
-  color: var(--sage-ink);
   display: grid;
   place-items: center;
   cursor: pointer;
   z-index: 6;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   transition: transform 0.2s;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 6px 18px rgba(0, 0, 0, 0.14);
 }
 .trash {
   position: fixed;
@@ -1175,7 +1188,6 @@ body.dragging {
   width: 24px;
   height: 24px;
 }
-
 .catalog,
 .sheet {
   /* a scrollbar that comes and goes never moves what is in the sheet */
@@ -1273,13 +1285,6 @@ body.dragging {
 .prop.line > :last-child {
   margin-left: auto;
 }
-.prop .lenbody {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
 /* the changed dot: it marks a property changed here, and a tap takes it back (44 px to reach) */
 .pdot {
   position: relative;
@@ -1305,9 +1310,9 @@ body.dragging {
 .pillrow {
   display: flex;
   align-items: center;
-  gap: 12px;
   /* the changed dot's place is kept when there is none, so every pill ends on one edge */
   padding-right: 20px;
+  gap: 12px;
 }
 .pillrow:has(> .pdot) {
   padding-right: 0;
@@ -1315,20 +1320,28 @@ body.dragging {
 .pill {
   position: relative;
   flex: 1;
-  height: 44px;
-  border-radius: 999px;
-  overflow: hidden;
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 18px;
-  background: color-mix(in srgb, var(--sage) 8%, var(--bg));
   cursor: ew-resize;
 }
-/* the keyboard's place, never a finger's */
-.pill:has(:focus-visible) {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 55%, transparent);
+/* the one slider: its words over its track, never on it; a bead to take hold of */
+.pill,
+.bellmore .ctl:not(:has(select)) {
+  --bead: 24px;
+  --track: 4px;
+  --trackcol: color-mix(in srgb, var(--ink) 18%, transparent);
+  --fillcol: var(--sage);
+  height: 60px;
+  padding: 4px 0 0;
+  border-radius: 8px;
+  overflow: visible;
+  background: none;
+  align-items: flex-start;
+  touch-action: pan-y;
+}
+.bellmore .ctl:not(:has(select)) {
+  margin-top: 4px;
 }
 .pfill {
   position: absolute;
@@ -1336,6 +1349,7 @@ body.dragging {
   background: color-mix(in srgb, var(--sage) 26%, var(--bg));
   border-right: 2px solid var(--sage);
   pointer-events: none;
+  display: none;
 }
 .pfill.empty,
 .pfill.full {
@@ -1350,29 +1364,21 @@ body.dragging {
 }
 .ptick {
   position: absolute;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
   margin-left: -1px;
-  border-radius: 1px;
-  background: var(--accent);
-  opacity: 0.7;
   pointer-events: none;
+  top: auto;
+  bottom: 4px;
+  height: 24px;
+  width: 2px;
+  border-radius: 0;
+  opacity: 1;
+  background: var(--accent);
 }
 .plabel,
 .pval {
   position: relative;
   pointer-events: none;
   white-space: nowrap;
-}
-.plabel {
-  color: var(--muted);
-  font-size: var(--t-small);
-}
-.pval {
-  font-family: var(--f-accent);
-  font-style: italic;
-  font-size: var(--t-body);
 }
 .pin {
   position: absolute;
@@ -1389,15 +1395,19 @@ body.dragging {
   flex: 0 1 auto;
   field-sizing: content;
   min-width: 0;
-  font-family: var(--f-display);
   font-size: var(--t-title);
-  font-weight: 400;
   color: var(--ink);
   background: none;
   border: 0;
   border-bottom: 1px solid transparent;
   padding: 2px 0;
   text-overflow: ellipsis;
+}
+/* a thing's name is in one face wherever it stands: a list, its page, its sheet, the score */
+.shead .sname,
+.nrow .nname {
+  font-family: var(--f-read);
+  font-weight: 500;
 }
 .shead .sname::placeholder {
   color: var(--ink);
@@ -1420,6 +1430,7 @@ body.dragging {
   padding: 2px 0 12px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--line);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 /* the row's word, held at its start while the chips scroll under it (on the page's colour) */
 .kinlabel {
@@ -1485,8 +1496,9 @@ body.dragging {
 }
 /* in a sheet the notes start under the name: past the glyph (46), its margin (8) and the header's gap (4) */
 .sheet .notesline {
-  padding-left: calc(46px + 8px + 4px);
+  padding-left: 0;
 }
+/* its notes, upright and from the left, as on its own page */
 .snotes {
   flex: 1;
   resize: none;
@@ -1499,9 +1511,9 @@ body.dragging {
   background: none;
   color: var(--muted);
   font-family: var(--f-accent);
-  font-style: italic;
   font-size: var(--t-body);
   padding: 4px 0;
+  font-style: normal;
 }
 .snotes:hover {
   border-bottom-color: var(--line);
@@ -1526,6 +1538,7 @@ body.dragging {
   /* the font draws ∞ below the middle of its line: raised by that much, it sits centred */
   padding: 0 0 0.2em;
   cursor: pointer;
+  padding-bottom: 0;
 }
 .stepper .infinity[aria-pressed="true"] {
   color: var(--ink);
@@ -1660,7 +1673,7 @@ body.dragging {
   border-radius: 50%;
   border: 0;
   background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  color: var(--white);
   cursor: pointer;
   line-height: 1;
 }
@@ -1684,27 +1697,12 @@ body.dragging {
   color: var(--muted);
   cursor: pointer;
 }
-.keepform {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-.keepform input {
-  flex: 1;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  border-radius: var(--r-m);
-  padding: 6px 12px;
-  color: var(--ink);
-}
-
 /* a short screen keeps its corners tight: every corner button moves in together */
 @media (max-height: 480px) {
   :root {
     --edge: 8px;
   }
 }
-
 @media (orientation: landscape) {
   /* across, the sheets run the full height at the right, beside the narrowed editor */
   .catalog,
@@ -1721,7 +1719,7 @@ body.dragging {
       -1px 0 0 var(--line),
       -10px 0 30px rgba(0, 0, 0, 0.08);
     /* no padding on top: a sticky top sticks under its container's padding, and rows would show
-       through it; the room is inside the sticky header instead */
+    through it; the room is inside the sticky header instead */
     padding-top: 0;
   }
   .sheet > .shead {
@@ -1736,7 +1734,6 @@ body.dragging {
     padding-right: max(0px, var(--bar-right));
   }
 }
-
 /* Android's buttons stand over the page's foot: the page's ground behind them, over the lists and
    under the player */
 .android body::after {
@@ -1758,8 +1755,10 @@ body.dragging {
 }
 /* the words over a scene: one light ink on a soft shadow of its own, which any scene leaves
    readable, so nothing has to look at the scene (DESIGN.md, decision 5) */
+/* player */
 .player {
-  --on-scene: #fffdf6;
+  --air: rgba(12, 38, 74, 0.72);
+  --on-scene: var(--white);
 }
 .player .pname,
 .player .ptime,
@@ -1783,18 +1782,17 @@ body.dragging {
 .player .pword {
   height: 44px;
   min-width: 44px;
-  padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  /* a quiet translucent ground, so the words read over any scene, by day and night */
-  background: rgba(0, 0, 0, 0.42);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  color: #f7f2e6;
   font-family: var(--f-display);
-  font-size: var(--t-small);
-  letter-spacing: 0.06em;
   cursor: pointer;
+  background: rgba(8, 14, 24, 0.5);
+  letter-spacing: 0;
+  font-size: 18px;
+  color: var(--white);
+  padding: 0 16px;
 }
 .player .pword[hidden] {
   display: none;
@@ -1813,7 +1811,7 @@ body.dragging {
 /* Discard asked once: the same control, in the danger colour */
 .player .pword.armed {
   background: var(--warn);
-  color: #fff;
+  color: var(--white);
 }
 .player canvas {
   position: absolute;
@@ -1832,16 +1830,14 @@ body.dragging {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.5;
   text-align: center;
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: var(--t-caption);
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
   pointer-events: none;
   z-index: 2;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 500 20px / 1.4 var(--f-body);
 }
+/* small words on the land or the water stand on a little shade of their own */
 .player .ptime {
   position: absolute;
   bottom: calc(26px + env(safe-area-inset-bottom, 0px));
@@ -1850,15 +1846,19 @@ body.dragging {
   text-align: center;
   font-family: var(--f-display);
   font-weight: 400;
-  font-size: var(--t-lead);
-  letter-spacing: 0.08em;
   pointer-events: none;
   z-index: 2;
+  font-size: 20px;
+  letter-spacing: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding: 1px 12px 2px;
+  border-radius: 14px;
+  background: rgba(10, 20, 36, 0.62);
 }
 .player .pcontrols {
   align-items: center;
   position: absolute;
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   /* Pause on the timer's axis */
@@ -1866,21 +1866,23 @@ body.dragging {
   grid-template-columns: 1fr auto 1fr;
   gap: 20px;
   z-index: 3;
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
 }
 .player .pcontrols .play {
   grid-column: 2;
-  /* light, over any scene: a green disc sank into green hills */
-  background: color-mix(in srgb, var(--cloud) 76%, transparent);
-  color: var(--forest);
+  width: 64px;
+  height: 64px;
+  background: #fff4d6;
+  color: #2a2006;
 }
 .player .pcontrols button:disabled,
 .player .pcontrols .play:disabled {
   opacity: 0.35;
   cursor: default;
 }
+/* words are read on a darker air of their own, which comes and goes with them */
 .player .media {
   position: absolute;
-  inset: 14% 8% 34%;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -1889,18 +1891,21 @@ body.dragging {
   transition: opacity var(--dissolve, 3.5s) ease;
   text-align: center;
   z-index: 2;
+  isolation: isolate;
+  inset: calc(60px + env(safe-area-inset-top, 0px)) 24px calc(100vh - var(--crown, 34.5vh) + 24px);
 }
 .player .media.show {
   opacity: 1;
   transition-duration: var(--emerge, 2.5s);
 }
 .player .media p {
-  font-family: var(--f-accent);
-  font-weight: 500;
-  font-size: clamp(22px, 4vw, 36px);
-  line-height: 1.4;
-  max-width: 26ch;
   margin: 0;
+  position: relative;
+  text-shadow: none;
+  text-wrap: balance;
+  font: 400 clamp(25px, 3.6vw, 38px) / 1.3 var(--f-read);
+  font-size: clamp(26px, 3vw, 34px);
+  max-width: min(100%, 34ch);
 }
 @media (prefers-reduced-motion: reduce) {
   .player .media {
@@ -1910,7 +1915,6 @@ body.dragging {
     transition: none;
   }
 }
-
 /* ---------- the catalog, as a list (Home and the + sheet) ---------- */
 .clist {
   display: flex;
@@ -1919,37 +1923,36 @@ body.dragging {
 }
 .csec {
   margin: 0;
-  position: sticky;
   top: var(--csec-top, 0);
   z-index: 1;
-  background: var(--surface);
   font-family: var(--f-display);
-  font-weight: 400;
-  font-size: var(--t-small);
-  letter-spacing: 0.06em;
-  color: var(--muted);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 6px 2px;
-  border-bottom: 1px solid var(--line);
+  background: none;
+  border: 0;
+  position: static;
+  color: var(--ink);
+  letter-spacing: 0;
+  font-size: 17px;
+  font-weight: 500;
 }
 .citem {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 60px;
-  padding: 8px 2px;
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--line);
   cursor: pointer;
   text-align: left;
   color: var(--ink);
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  min-height: 62px;
+  padding: 6px 0;
+  gap: 14px;
 }
 .citem .glyph {
   flex: none;
@@ -1964,25 +1967,26 @@ body.dragging {
   gap: 2px;
 }
 .cname {
-  font-size: var(--t-body);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 .cnotes {
-  /* notes look as they do on the page they open (.snotes); two lines, for a whole sentence */
-  font-family: var(--f-accent);
-  font-style: italic;
-  font-size: var(--t-small);
-  line-height: 1.3;
-  text-wrap: balance;
-  color: var(--muted);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  font-style: normal;
+  color: var(--muted);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.25;
+  text-wrap: pretty;
 }
 .clen {
   flex: none;
-  font-size: var(--t-small);
-  color: var(--muted);
+  font-size: 18px;
+  color: var(--ink);
 }
 /* only where there is a pointer: a finger leaves its hover behind, and the name stayed gold */
 @media (hover: hover) {
@@ -2062,7 +2066,6 @@ body.dragging {
     touch-action: pan-x;
   }
 }
-
 /* a changed score: a dot after its name, a little apart from it */
 .shead .dirty {
   flex: none;
@@ -2077,7 +2080,6 @@ body.dragging {
   background: var(--accent);
   vertical-align: middle;
 }
-
 /* ---------- the sheet's controls ---------- */
 /* − value +: a length or a count that steps; the length can be typed */
 .stepper {
@@ -2183,23 +2185,35 @@ body.dragging {
   background: var(--sage);
   border: 2px solid var(--surface);
 }
-
 /* under the player's title: the volumes */
+/* each volume a slope: more is higher */
+/* the volumes: dusk comes up over the land, and they stand in it, over Pause; no box */
 .player .psession {
-  margin: 0;
-  padding: 0;
   border: 0;
   position: absolute;
-  top: max(calc(52px + env(safe-area-inset-top, 0px)), calc(var(--bar-row) + 52px));
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  justify-content: center;
   --gap: min(12px, 2vw);
-  gap: var(--gap);
-  z-index: 4;
-  opacity: 1;
-  transition: opacity 0.4s ease;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  z-index: 3;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 36px;
+  padding: 90px max(28px, calc(50vw - 380px)) calc(140px + env(safe-area-inset-bottom, 0px));
+  translate: none;
+  border-radius: 0;
+  background: linear-gradient(to top, rgba(7, 15, 32, 0.74), rgba(7, 15, 32, 0.64) calc(100% - 84px), transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s linear 0.4s;
 }
 .player .psession[hidden] {
   display: flex;
@@ -2214,14 +2228,15 @@ body.dragging {
 /* the volumes: the one slider (pill.ts), drawn over the scene in its ink, a veil behind */
 .player .pill {
   flex: none;
-  /* three across, with the page's edge clear on either side of a narrow phone */
-  width: min(clamp(120px, 26vw, 170px), (100vw - 28px - 2 * var(--gap)) / 3);
-  height: 40px;
-  padding: 0 14px;
-  background: color-mix(in srgb, var(--on-scene) 12%, transparent);
-  /* wide enough that a star behind it is a glow, not a blot */
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  --fillcol: var(--gilded);
+  --trackcol: rgba(255, 253, 246, 0.34);
+  --beadcol: var(--gilded);
+  --beadring: transparent;
+  width: auto;
+  text-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: none;
 }
 .player .pfill {
   background: color-mix(in srgb, var(--on-scene) 22%, transparent);
@@ -2237,7 +2252,6 @@ body.dragging {
 .player .pill.off .pval {
   opacity: 0.7;
 }
-
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
 #editor.leaving,
 #practice.leaving,
@@ -2247,8 +2261,7 @@ body.dragging {
   pointer-events: none;
 }
 #player.leaving,
-#room.leaving,
-#workshop.leaving {
+#room.leaving {
   display: block !important;
   pointer-events: none;
 }
@@ -2267,18 +2280,19 @@ body.dragging {
   display: grid !important;
   pointer-events: none;
 }
-
 /* ---------- the practice page: what it is, how long, Play ---------- */
+/* the practice page: its own scene, before it begins */
 .practice {
   position: fixed;
   inset: 0;
-  overflow: hidden auto;
   background: var(--bg);
-  display: grid;
   grid-template: auto 1fr auto / minmax(0, 640px);
   justify-content: center;
-  padding: var(--head-top) max(24px, env(safe-area-inset-right, 0px), var(--bar-right)) 0
-    max(24px, env(safe-area-inset-left, 0px), var(--bar-left));
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  --foot-was: 70vh;
+  --col: min(100vw, 560px);
 }
 .phead {
   display: flex;
@@ -2291,21 +2305,24 @@ body.dragging {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin: clamp(8px, 5vh, 44px) 0 20px;
+  margin: 0 0 12px;
 }
 .ptitle {
-  font: 400 34px / 1.2 var(--f-display);
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+  font:
+    500 40px / 1.1 "Alegreya",
+    Georgia,
+    serif;
 }
 .pnameline .namefield {
   max-width: calc(100% - 56px);
 }
 .pwords > p {
-  font: 400 18px / 1.55 var(--f-accent);
-  margin: 0 0 16px;
   overflow-wrap: anywhere;
+  font: 400 19px / 1.42 var(--f-read);
+  margin: 0 0 11px;
 }
 /* how long and Play stay in view, whatever the words' length */
 .pstart {
@@ -2315,44 +2332,70 @@ body.dragging {
   padding: 12px 0 max(32px, env(safe-area-inset-bottom, 0px));
 }
 .pstart > .prop {
-  justify-content: space-between;
   flex-wrap: nowrap;
   gap: 8px;
+  position: absolute;
+  top: 74px;
+  left: 0;
+  right: 0;
+  justify-content: center;
+  padding: 0;
 }
 /* a message stands over the words here, never over Play or Duration */
 :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
-  --clear: 196px;
+  --clear: calc(100vh - var(--foot, 70vh) + 180px);
 }
 .pshort {
   color: var(--warn);
   font-size: var(--t-small);
-  margin: 4px 0 0;
+  position: absolute;
+  top: 128px;
+  width: 100%;
+  text-align: center;
+  margin: 0;
 }
 .pplay {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  margin-top: 24px;
+  position: static;
+  top: 220px;
+  left: 24px;
+  right: 24px;
+  margin: 0;
 }
 .pplay > .play {
   grid-column: 2;
-  width: 76px;
-  height: 76px;
+  width: 88px;
+  height: 88px;
+  background: var(--button);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--button) 26%, transparent);
+  position: absolute;
+  top: 222px;
+  left: 50%;
+  margin-left: -44px;
 }
 .pplay > .play svg {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
 }
 .pedit {
   justify-self: end;
   min-height: 44px;
   padding: 0 8px;
-  margin-right: -8px;
   border: 0;
-  background: none;
-  color: var(--muted);
   font: 400 var(--t-body) var(--f-body);
   cursor: pointer;
+  color: var(--white);
+  font-weight: 500;
+  font-size: 19px;
+  position: absolute;
+  right: 16px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  padding-inline: 16px;
+  border-radius: 22px;
+  background: rgba(10, 20, 36, 0.5);
 }
 .pedit:hover {
   color: var(--ink);
@@ -2368,9 +2411,6 @@ body.dragging {
   }
   .pstart {
     padding: 6px 0 max(10px, env(safe-area-inset-bottom, 0px));
-  }
-  .pplay {
-    margin-top: 4px;
   }
   .pplay > .play {
     width: 52px;
@@ -2419,11 +2459,13 @@ body.dragging {
 }
 .ahero .wm {
   margin: 22px 0 0;
-  font: 500 var(--t-title) / 1.3 var(--f-display);
-  /* the spacing after the last letter is taken back, so the word stands in the middle */
-  letter-spacing: 0.24em;
-  text-indent: 0.24em;
-  color: var(--leafL);
+  font:
+    500 38px / 1.1 "Alegreya",
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-indent: 0;
+  color: var(--ink);
 }
 .ahero .wm b {
   color: var(--gilded);
@@ -2479,10 +2521,13 @@ body.dragging {
 .acol h3 {
   margin: 48px 0 14px;
   text-align: center;
-  font: 500 var(--t-small) / 1.4 var(--f-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: var(--ink);
+  font:
+    500 26px / 1.2 "Alegreya",
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  text-transform: none;
 }
 /* each part opens under a gilded dot, the logo's sun */
 .acol h3::before {
@@ -2560,7 +2605,7 @@ body.dragging {
   display: block;
 }
 .ahills path {
-  fill: var(--leafR);
+  fill: var(--mark);
 }
 .ahills path:nth-child(1) {
   opacity: 0.28;
@@ -2595,7 +2640,6 @@ body.dragging {
   max-height: 4.6em;
   overflow-y: auto;
 }
-
 /* ---------- a bell in its sheet: its details under its properties ---------- */
 .bellmore {
   border-top: 1px solid var(--line);
@@ -2656,7 +2700,6 @@ body.widening {
   cursor: ew-resize;
   user-select: none;
 }
-
 /* in a sheet, the bell's controls are pills, like the sheet's own: filled to the value, the name
    inside at the left, the value at the right; the range is the whole pill */
 .bellmore .ctl {
@@ -2678,8 +2721,9 @@ body.widening {
     color-mix(in srgb, var(--sage) 8%, var(--bg)) calc(var(--p, 0) * 100% + 2px)
   );
 }
+.pill:has(:focus-visible),
 .bellmore .ctl:focus-within {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 55%, transparent);
+  box-shadow: none;
 }
 .bellmore .ctl label,
 .bellmore .ctl output {
@@ -2689,13 +2733,17 @@ body.widening {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.plabel,
 .bellmore .ctl label {
-  color: var(--muted);
+  color: var(--ink);
   font-size: var(--t-small);
 }
+.pval,
 .bellmore .ctl output {
-  color: var(--accent);
+  font-family: var(--f-body);
+  font-style: normal;
   font-size: var(--t-small);
+  color: var(--muted);
 }
 .bellmore .ctl input[type="range"] {
   position: absolute;
@@ -2711,7 +2759,7 @@ body.widening {
 }
 .bellmore .ctl:has(input:disabled) {
   opacity: 0.45;
-  background: color-mix(in srgb, var(--sage) 8%, var(--bg));
+  background: none;
 }
 /* the room is a choice, not a range: a plain line */
 .bellmore .ctl:has(select) {
@@ -2747,7 +2795,6 @@ body.widening {
   display: flex;
   gap: 12px;
 }
-
 /* ---------- catalog sections: the title narrows, its + makes one from nothing ---------- */
 .csectitle {
   font: inherit;
@@ -2768,18 +2815,17 @@ button.csectitle:hover {
   /* a full-size target; the negative margin keeps its icon on the rows' right edge */
   width: 44px;
   height: 44px;
-  margin: -6px -13px -6px 0;
   display: grid;
   place-items: center;
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--muted);
   cursor: pointer;
+  color: inherit;
 }
 .csecplus svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .csecplus:hover {
   color: var(--ink);
@@ -2841,7 +2887,6 @@ button.csectitle:hover {
   margin-left: 0.04em;
   letter-spacing: 0.02em;
 }
-
 /* ∞ is a count, like 3: as large as a numeral beside it (the font draws the sign at x-height); one
    scale for every ∞ shown (a typed field shows its text as typed) */
 :root {
@@ -2851,7 +2896,6 @@ button.csectitle:hover {
   font-size: calc(1em * var(--inf-scale));
   line-height: 0;
 }
-
 /* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
 /* an action that cannot be done now (Undo with nothing to undo) is greyed, as menu items are */
 .hhead .iconbtn:disabled,
@@ -2864,12 +2908,8 @@ button.csectitle:hover {
   animation-duration: 1.2s;
   animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
 }
-
 .emore {
   position: relative;
-}
-.emore > .iconbtn {
-  color: var(--muted);
 }
 .emore > .iconbtn:hover,
 .emore > .iconbtn[aria-expanded="true"] {
@@ -2881,6 +2921,12 @@ button.csectitle:hover {
   right: 0;
   z-index: 30;
   min-width: 200px;
+  /* as wide as its longest item and its check, on one line, so long as the screen holds it */
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  /* a phone on its side is shorter than the list: it scrolls */
+  max-height: calc(100vh - var(--head-top) - 64px);
+  overflow-y: auto;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -2888,6 +2934,7 @@ button.csectitle:hover {
   border: 1px solid var(--line);
   border-radius: var(--r-l);
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  color: var(--ink);
 }
 .menu button {
   padding: 10px 14px;
@@ -2934,7 +2981,6 @@ button.csectitle:hover {
   color: var(--sage);
   vertical-align: middle;
 }
-
 /* the score runs on past an edge: that edge fades, so it reads as more this way, not cut off */
 .canvas.morebefore,
 .canvas.moreafter {
@@ -2954,7 +3000,6 @@ button.csectitle:hover {
 .canvas.moreafter {
   --fa: 56px;
 }
-
 /* Duration: one pill, − value ▾ +, the value typed (20m, 5–10m, fill); ▾ chooses its form */
 .prop .stepper input.durin {
   width: auto;
@@ -2965,7 +3010,7 @@ button.csectitle:hover {
   align-items: center;
   justify-content: center;
   /* as wide as Repeat's count, so the two pills' − + and ∞ line up (a long value widens it); ▾'s room
-     is kept on the left too, so the time is in the middle */
+  is kept on the left too, so the time is in the middle */
   min-width: 112px;
   box-sizing: border-box;
   padding-left: 22px;
@@ -2979,7 +3024,7 @@ button.csectitle:hover {
   left: -40px;
   right: auto;
 }
-.durforms .menu button[aria-checked="true"]::after {
+.menu button[aria-checked="true"]::after {
   content: " ✓";
 }
 /* the start and the end say so above their times */
@@ -2992,9 +3037,9 @@ button.csectitle:hover {
   right: 0;
   text-align: center;
   font-size: var(--t-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
 }
 .stamp.endshort[data-word]::before {
   color: var(--warn);
@@ -3023,7 +3068,6 @@ button.csectitle:hover {
   background: none;
   color: var(--warn);
 }
-
 /* a range in the score: its two ends on two rows */
 .nrow .ann.rest,
 .nrow .len {
@@ -3032,7 +3076,6 @@ button.csectitle:hover {
 .stamp {
   white-space: pre;
 }
-
 /* the pill's value is said as times are (small, quiet unit letters); typed in, it is plain text */
 .durfield {
   position: relative;
@@ -3056,12 +3099,10 @@ button.csectitle:hover {
 .durfield:focus-within .durshow {
   display: none;
 }
-
 /* a range's dash: quieter than its numbers, so it is not read as a minus */
 .dash {
   opacity: 0.7;
 }
-
 /* a row that adds says so where it is pointed at: a + at its end */
 .citem[data-proto] {
   position: relative;
@@ -3101,7 +3142,6 @@ button.csectitle:hover {
 .shead:not(:has(> .spacer)) > h3 {
   flex: 1;
 }
-
 /* a small control's target is a finger's size, however small it is drawn */
 .kchip::after {
   content: "";
@@ -3126,14 +3166,12 @@ button.csectitle:hover {
   position: absolute;
   inset: -8px -4px;
 }
-
 /* on a phone the editor's header gives its glyph's room to the name */
 @media (max-width: 600px) {
   .ehead > .shead .glyph {
     display: none;
   }
 }
-
 /* a fold's title: one look wherever there is one, as Home's section titles are: its name, quiet,
    and a chevron at the right that turns down when it is open */
 details.sec > summary,
@@ -3185,12 +3223,10 @@ details.more > summary:hover,
 details.bfold > summary:hover {
   color: var(--ink);
 }
-
 /* a control with nothing to do just now: not shown, its place kept so what is beside it stays put */
 .vacant {
   visibility: hidden;
 }
-
 /* The title bar's band, where an app draws its own (the desktop app): one strip that moves the
    window, under everything; what can be pressed or typed in stays pressed or typed in. Nothing on
    the web or a phone, where the band has no height. */
@@ -3208,7 +3244,6 @@ body::before {
 :is(button, input, select, textarea, a, label, [contenteditable], [tabindex]) {
   app-region: no-drag;
 }
-
 /* a session's sheet: its name, when, how long as one figure, what played, and the way to the practice */
 .sheet.session .swhen {
   margin: -4px 0 0;
@@ -3275,7 +3310,7 @@ body::before {
   width: min(240px, 72%);
   margin: 32px auto 8px;
   border-radius: 12px;
-  background: #f3eee4;
+  background: #fbfdfe;
 }
 .sheet.devices .dqr svg {
   display: block;
@@ -3301,7 +3336,6 @@ body::before {
   box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
 }
-
 /* Time's line (studio/timeline.ts): the ruler (dates, hours), Now, and the sessions on it */
 .tday,
 .thour,
@@ -3315,8 +3349,11 @@ body::before {
   pointer-events: none;
 }
 .tnow {
-  color: var(--select);
   font-weight: 500;
+}
+.tday,
+.tnow {
+  color: var(--ink);
 }
 /* a session's own start, zoomed in: on the ruler's side, in ink, where the ruler's time would be */
 .tstart {
@@ -3329,8 +3366,15 @@ body::before {
 }
 /* the hours are the ruler's quieter words: the date is what places a day */
 .thour {
-  font-size: var(--t-caption);
-  opacity: 0.8;
+  opacity: 1;
+  color: var(--ink);
+}
+.thour,
+.tday {
+  font-size: 16px;
+}
+.tday {
+  margin-left: -8px;
 }
 .tsession {
   position: absolute;
@@ -3368,17 +3412,15 @@ body::before {
 }
 .tsession .ttime {
   font-family: var(--f-display);
-  font-weight: 300;
   font-size: var(--t-note);
-  color: var(--muted);
+  color: var(--ink);
+  font-weight: 400;
 }
-
 /* a group's sheet: its own stretch of the line, zoomed, its full height (the sheet scrolls, not it) */
 .sheet.session .canvas.zoom {
   overflow: visible;
   margin-top: 8px;
 }
-
 /* Time's sheet turning a page: in (one of a group, a practice from the list) from the right, back
    from the left, as a place inside and a way back out */
 .sheet.turnin > * {
@@ -3405,30 +3447,34 @@ body::before {
     animation: none;
   }
 }
-
 /* a row of the list with its sound at its right (a practice's Play, a bell's Strike): the row is the
    row's own button, the sound a button beside it */
 .crow {
   display: flex;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid var(--line);
+}
+.crow,
+.citem {
+  border-bottom: 0;
 }
 .crow > .citem {
   flex: 1;
   min-width: 0;
   border-bottom: 0;
 }
-.crow > button:last-child {
+.crow > button:last-child,
+.crow > button:nth-child(2) {
   flex: none;
   width: 44px;
   height: 44px;
+  margin-right: -11px;
 }
 /* a row's Play is a secondary act, as its Strike is: the icon alone, no disc (a screen's one filled
    disc is its main act) */
 .crow > .play {
   background: none;
-  color: var(--sage);
+  color: var(--ink);
 }
 .crow > .play:hover {
   background: var(--hover-ground);
@@ -3443,7 +3489,6 @@ body::before {
   overflow-y: auto;
   min-height: 0;
 }
-
 /* a session's rating, under its figure: a star for each step, filled up to it in the selection's
    colour, the rest outlined in ink */
 .sheet.session .srating {
@@ -3475,7 +3520,6 @@ body::before {
   width: 100%;
   margin: 4px 0 8px;
 }
-
 /* ---------- Home: the practices, the whole page (studio/home.ts) ---------- */
 .home {
   position: fixed;
@@ -3487,7 +3531,6 @@ body::before {
 }
 /* the catalog is the page: no sheet over anything; its contents stay a readable width, in the middle */
 .home > #homeSheet {
-  position: static;
   transform: none;
   max-height: none;
   min-height: 0;
@@ -3500,6 +3543,7 @@ body::before {
   width: auto;
   top: auto;
   left: auto;
+  mask-image: linear-gradient(transparent, #000 18px);
 }
 /* one centred column, head and list alike (a phone's fills its width, inside the safe areas): --hl and
    --hr are the inset from the page's left and right edge, so the head's icons, each section's + and
@@ -3514,6 +3558,12 @@ body::before {
   padding-left: var(--hl);
   padding-right: var(--hr);
   /* small icons in their 44 px targets, as + is */
+  padding-bottom: 4px;
+  z-index: 8;
+}
+.home > .hhead,
+.home > #homeSheet {
+  position: relative;
 }
 .home > .hhead .brand {
   min-width: 0;
@@ -3524,13 +3574,13 @@ body::before {
   text-overflow: ellipsis;
 }
 .home > .hhead .iconbtn svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 /* the ensō carries Home's head: it has the weight of the rows' Play, not of a small action */
 .home > .hhead #timeBtn svg {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
 }
 .home > #homeSheet > * {
   margin-left: var(--hl);
@@ -3545,11 +3595,12 @@ body::before {
   margin-right: var(--hr);
 }
 .home .csec {
-  padding: 6px var(--hr) 6px calc(var(--hl) + 2px);
+  padding: 0;
+  margin: 0;
 }
-/* the icons down the right end on the rows' own edge; their 44px targets reach past it */
-.home .csecplus {
-  margin: -6px -13px -6px 0;
+.home .csecplus,
+.csecplus {
+  margin: 0 -13px 0 0;
 }
 .home > .hhead > .iconbtn:last-child {
   margin-right: -13px;
@@ -3573,8 +3624,8 @@ body::before {
   margin-top: 4px;
   margin-bottom: 12px;
 }
-
 /* ---------- Time: the page of the line, and a session's sheet over it (studio/time.ts) ---------- */
+/* time */
 .time {
   position: fixed;
   inset: 0;
@@ -3590,10 +3641,10 @@ body::before {
   margin: 0;
   font-family: var(--f-display);
   font-weight: 500;
-  font-size: 14px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--forest);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--t-title);
+  color: var(--ink) !important;
 }
 :root[data-theme="night"] .ttitle {
   color: var(--sand);
@@ -3601,17 +3652,18 @@ body::before {
 /* the line uses the page's width, in one column no wider than the catalog's */
 .time:not(.across) > .canvas {
   width: 100%;
-  max-width: 640px;
   margin-left: auto;
   margin-right: auto;
+  max-width: none;
 }
 /* the sheet takes its own height from the bottom of the line, upright; lowered, its head's */
 .time.paneled > .canvas {
   margin-bottom: var(--panel-h, 0px);
 }
 /* the catalog lowered to its head (upright): the line above has the screen; its head raises it */
+/* Time: the line has the page; what to start waits at the foot */
 #timeSheet {
-  --peek: 44px;
+  --peek: calc(56px + env(safe-area-inset-bottom, 0px));
 }
 #timeSheet.lowered {
   transform: translateY(calc(100% - var(--peek)));
@@ -3621,24 +3673,29 @@ body::before {
   margin: 0 -20px;
 }
 .grab {
-  display: block;
   width: 100%;
   height: var(--peek, 44px);
   border: 0;
   background: transparent;
   cursor: pointer;
   position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 18px;
+  font: 500 var(--t-body) / 1.4 var(--f-body);
+  color: var(--ink);
 }
 .grab::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 50%;
   width: 40px;
   height: 4px;
   margin: -2px 0 0 -20px;
   border-radius: 2px;
   background: var(--line);
+  top: 8px;
 }
 .grab:hover::before {
   background: var(--muted);
@@ -3688,7 +3745,6 @@ body::before {
     margin-right: auto;
   }
 }
-
 /* its head: the brand, small; Undo, and day or night */
 .hhead {
   display: flex;
@@ -3700,8 +3756,9 @@ body::before {
 .hhead > .spacer {
   flex: 1;
 }
-.hhead .iconbtn {
-  color: var(--muted);
+.hhead .iconbtn,
+.emore > .iconbtn {
+  color: var(--ink);
 }
 .hhead .iconbtn:hover:not(:disabled) {
   color: var(--ink);
@@ -3714,18 +3771,18 @@ body::before {
   font-weight: 400;
 }
 .brand svg {
-  width: 30px;
-  height: 22px;
   flex: none;
+  width: 38px;
+  height: 28px;
 }
 .brand .wm {
-  font-family: var(--f-display);
-  font-weight: 500;
-  font-size: 14px;
-  letter-spacing: 0.22em;
-  color: var(--forest);
-  line-height: 1;
   white-space: nowrap;
+  font:
+    500 24px / 1 "Alegreya",
+    Georgia,
+    serif;
+  letter-spacing: 0;
+  color: var(--ink) !important;
 }
 .brand .wm b {
   color: var(--gilded);
@@ -3801,7 +3858,6 @@ body::before {
     transition: none;
   }
 }
-
 /* typing in a sheet: the keyboard leaves little room, so the sheet takes all that is left of the
    screen and what is under it is hidden (see installTyping); the layout stays as it was */
 html.typing .sheet {
@@ -3818,4 +3874,497 @@ html.typing .sheet {
 }
 html.typing .canvas:not(.sheet *) {
   visibility: hidden;
+}
+/* Sky: the look of the whole app. Laid over styles.css, whose rules it answers one by one. */
+.cpart {
+  display: block;
+}
+.home .clist > .cpart {
+  margin: 0;
+  padding-left: var(--hl);
+  padding-right: var(--hr);
+}
+.home .csec ~ .crow {
+  margin: 0;
+}
+.home > .hhead .emore {
+  margin-right: -13px;
+}
+.ckicker {
+  color: var(--muted) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-size: var(--t-small) !important;
+}
+.pill::before,
+.bellmore .ctl:not(:has(select))::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bead) / 2 + 2px);
+  height: var(--track);
+  border-radius: 9px;
+  background: linear-gradient(
+    to right,
+    var(--fillcol) calc(var(--bead) / 2 + var(--p, 0) * (100% - var(--bead))),
+    var(--trackcol) 0
+  );
+}
+.pill::after,
+.bellmore .ctl:not(:has(select))::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--p, 0) * (100% - var(--bead)));
+  bottom: 4px;
+  width: var(--bead);
+  height: var(--bead);
+  border-radius: 50%;
+  background: var(--beadcol, var(--sage));
+  box-shadow: 0 0 0 3px var(--beadring, var(--surface));
+}
+.pill:has(:focus-visible)::after,
+.bellmore .ctl:has(:focus-visible)::after {
+  outline: 2px solid var(--select);
+  outline-offset: 5px;
+}
+.prop:has(> .pillrow) {
+  padding: 2px 0;
+}
+/* the player: volumes put away behind one sign */
+.player .psound {
+  position: absolute;
+  z-index: 5;
+  color: var(--on-scene);
+  background: rgba(8, 14, 24, 0.42);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.player .psound svg {
+  width: 24px;
+  height: 24px;
+}
+.player .psession[data-up] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.player .psession > .pill {
+  flex: 1 1 220px;
+  max-width: 380px;
+}
+.player .psession[data-up] > .pill {
+  pointer-events: auto;
+}
+.player .pill .plabel {
+  opacity: 1;
+  color: var(--on-scene);
+}
+.player .pill .pval {
+  color: var(--on-scene);
+}
+.player .media p::before {
+  content: none;
+  position: absolute;
+  z-index: -1;
+  inset: -130px -100vw;
+  background: linear-gradient(transparent, var(--air) 38%, var(--air) 62%, transparent);
+}
+[data-theme="night"] .player {
+  --air: rgba(4, 8, 20, 0.6);
+}
+.time > .thead {
+  padding-left: 6px;
+  background: var(--bg);
+  z-index: 2;
+}
+.hsky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hline .bell,
+.pfigure .bell {
+  fill: var(--accent);
+  stroke: none;
+}
+.hline .maybe,
+.pfigure .maybe {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+}
+/* sky */
+.ridge {
+  position: relative;
+  height: 172px;
+  margin: 0 0 -1px !important;
+}
+.ridge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ridge .h2 {
+  fill: #6f9374;
+}
+.ridge .h3 {
+  fill: var(--land);
+}
+:root[data-theme="night"] .ridge .h2 {
+  fill: #161d3b;
+}
+.home .c-bell {
+  --ink: var(--onland);
+  --muted: var(--onland2);
+  --accent: var(--gilded);
+  --hover-ground: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+  background: var(--land);
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  min-height: 40vh;
+}
+.home .c-practice {
+  position: relative;
+  z-index: 1;
+}
+.pscene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* a dark scene by day: night’s colours, grounds as well as words (a menu had light words on its white ground) */
+.practice.dark {
+  color-scheme: dark;
+  --surface: #151b34;
+  --sunk: #0a0e1e;
+  --select: #7fd0e6;
+  --sage-ink: #1c1602;
+  --accent-ink: #1a1404;
+  --button: var(--gilded);
+  --verdigris: #8fd3c0;
+  --card: #1e2646;
+  --card-shadow: 0 0 0 1px #3a4470, 0 12px 36px rgba(0, 0, 0, 0.55);
+  --warn: #ff9f7a;
+  --leaf: #5a6ca0;
+  --played: var(--gilded);
+  --ink: #f3f5fb;
+  --muted: #c3cbdf;
+  --line: rgba(255, 255, 255, 0.42);
+  --bg: #0c1122;
+  --accent: var(--gilded);
+  --sage: #dfe7fa;
+  --hover-ground: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+}
+.practice > .phead {
+  position: absolute;
+  z-index: 3;
+  top: var(--head-top);
+  left: max(10px, env(safe-area-inset-left, 0px), var(--bar-left));
+  right: max(10px, env(safe-area-inset-right, 0px), var(--bar-right));
+  margin: 0;
+}
+.practice > .pwords {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--head-top) + 52px);
+  left: calc((100vw - var(--col)) / 2 + 24px);
+  width: calc(var(--col) - 48px);
+  max-height: calc(var(--foot) - 172px - var(--head-top) - 52px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 24px;
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.practice > .pstart {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--foot) - 172px);
+  bottom: 0;
+  left: calc((100vw - var(--col)) / 2);
+  width: var(--col);
+  background: none;
+  padding: 0;
+}
+.pfigure {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 360px;
+  height: 172px;
+  margin-left: -180px;
+  pointer-events: none;
+  color: var(--ink);
+}
+.pfigure svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pstart > .prop > .ph {
+  position: absolute;
+  top: -26px;
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+.pstart > .prop > :last-child {
+  margin: 0;
+}
+.pstart .stepper {
+  background: none;
+  border-color: transparent;
+  position: relative;
+  width: 280px;
+  justify-content: center;
+}
+.pstart .stepper .iconbtn {
+  color: var(--ink);
+}
+.pstart .durshow,
+.pstart .durin {
+  font: 500 30px / 1.2 var(--f-body) !important;
+}
+.pstart .durvalue {
+  min-width: 112px;
+  padding-left: 0;
+  position: relative;
+}
+.pstart .infinity {
+  border: 0;
+  color: var(--ink);
+  position: absolute;
+  right: -1px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.player .pcontrols .play svg {
+  width: 30px;
+  height: 30px;
+}
+:is(.pill, .bellmore .ctl:not(:has(select))) {
+  --track: 16px;
+  --bead: 26px;
+  height: 58px;
+}
+:is(.pill, .bellmore .ctl:not(:has(select)))::before {
+  bottom: 9px;
+  border-radius: 0;
+  clip-path: polygon(0 calc(100% - 2px), 100% 0, 100% 100%, 0 100%);
+}
+:is(.pill, .bellmore .ctl:not(:has(select)))::after {
+  bottom: calc(1px + var(--p, 0) * 6px);
+  background: var(--beadcol, var(--button));
+  box-shadow:
+    0 0 0 3px var(--beadring, var(--surface)),
+    inset 0 0 0 1.5px rgba(40, 28, 0, 0.35);
+}
+.tsession .tname {
+  font-weight: 500;
+  font-size: 21px;
+}
+.ridge .sunup {
+  position: absolute;
+  left: calc(50% - 38px);
+  top: 4px;
+  width: 76px;
+  height: 76px;
+  color: var(--sun);
+  fill: currentColor;
+}
+:root[data-theme="night"] .ridge .sunup {
+  /* the moon as it is tonight: its icon's disc is 16 of 24 */
+  left: calc(50% - 57px);
+  top: -14px;
+  width: 114px;
+  height: 114px;
+  color: #e9edf5;
+}
+:root[data-theme="night"] .ridge .sunup circle {
+  fill: rgba(233, 237, 245, 0.1);
+  stroke: none;
+  opacity: 1;
+}
+.pstart .durforms {
+  position: absolute;
+  /* its menu opens over Play */
+  z-index: 1;
+  left: calc(50% + 34px);
+  top: 50%;
+  translate: 0 -50%;
+}
+.pstart .stepper > .iconbtn {
+  margin: 0;
+}
+.player .media.onpicture p::before {
+  content: "";
+}
+.kin:not(:has(.kchip)) {
+  display: none;
+}
+.nrow .glyph:not(.media),
+.shead .glyph:not(.media) {
+  background: var(--sun);
+  color: #241a02;
+  box-shadow: none;
+}
+.shead .glyph {
+  width: 38px;
+  height: 38px;
+}
+:root[data-theme="night"] .ahills path {
+  fill: #33406f;
+}
+:is(details.bfold, details.sec, details.more) > summary {
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.player .media p.long {
+  font-size: clamp(22px, 2.6vw, 30px);
+}
+.player .media p.longer {
+  font-size: clamp(19px, 2.2vw, 26px);
+  line-height: 1.26;
+}
+@media (max-width: 420px) {
+  .sheet .shead :is(h3, .sname) {
+    font-size: 21px;
+  }
+  .sheet .shead {
+    gap: 0;
+  }
+}
+/* a phone on its side: the words at the left, the arc, its length and Play at the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  .practice > .pwords {
+    left: max(24px, env(safe-area-inset-left, 0px));
+    width: calc(50vw - 40px);
+    top: calc(var(--head-top) + 44px);
+    max-height: calc(100vh - var(--head-top) - 56px);
+  }
+  .practice > .pstart {
+    left: 50vw;
+    width: 50vw;
+    top: calc(var(--foot) - 172px);
+  }
+  .pplay > .play {
+    top: 192px;
+    width: 72px;
+    height: 72px;
+    margin-left: -36px;
+  }
+  .ptitle {
+    font-size: 34px;
+  }
+  .player .media {
+    inset: 44px 90px calc(100vh - var(--crown, 41vh) + 16px);
+  }
+  .player .media p {
+    font-size: 24px;
+    max-width: 38ch;
+  }
+  .player .pcontrols {
+    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+  }
+  .player .pcontrols .play {
+    width: 56px;
+    height: 56px;
+  }
+  .player .ptime {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .player .pname {
+    top: max(12px, env(safe-area-inset-top, 0px));
+  }
+  .player .media p.long {
+    font-size: 20px;
+    max-width: 46ch;
+  }
+  .player .media p.longer {
+    font-size: 17px;
+    max-width: 64ch;
+  }
+  :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
+    --clear: 14px;
+    right: 50vw;
+  }
+}
+.hline {
+  display: block;
+  /* a dot stands half outside the line's ends: room for it on every side, as padding (Safari has no
+     overflow-clip-margin, and cut the first bell in half) */
+  height: 32px;
+  padding: 5px;
+  margin: -5px;
+  color: var(--ink);
+  overflow: hidden;
+}
+.hline svg {
+  display: block;
+  overflow: visible;
+}
+.hline path {
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .player .psession {
+    padding-top: 60px;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.hline.past {
+  mask-image: linear-gradient(to right, #000 78%, transparent);
+}
+/* a practice and a bell: the name leads, its line is under it, and there is air before the next */
+.ctext:has(> .hline) {
+  overflow: visible;
+}
+.ctext:has(> .hline) > .cname {
+  font: 500 23px / 1.15 var(--f-read);
+}
+.citem:has(.hline) {
+  min-height: 66px;
+  padding: 4px 0 10px;
+  overflow: visible;
+}
+.crow > .play svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.75;
+}
+.player :is(.pcontrols, .ptime) {
+  z-index: 4;
+}
+.player :is(.pname, .ptime) {
+  text-shadow: none !important;
+}
+/* Devices, in Home's place: its head stands in the sky, as Home's own does */
+.home > #homeSheet.devices {
+  mask-image: none;
+}
+.home > #homeSheet.devices > .shead {
+  background: none;
+}
+.home .continue {
+  margin-top: 10px;
+}
+.practice.dark .pstart .ph {
+  color: var(--ink);
+}
+.home > #homeSheet.devices > .dqr {
+  margin-inline: auto;
+}
+/* a line that could not be drawn says so in its place */
+.hline.undrawn {
+  height: auto;
+  padding: 0;
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--t-small);
 }

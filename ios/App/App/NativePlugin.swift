@@ -4,8 +4,8 @@
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
 // - bell: a bell's sound (WAV), kept, and passed on to the watch when it asks for it
 // - mindful: a session's stretches, its whole set, as mindful sessions in Apple Health ([] when it is
-//   gone), each with its name and notes; mindfulAbout: those said again on what is still there; health: whether Apple Health can be written ('unavailable', 'ask', 'on', 'off');
-//   connectHealth: ask the person once (write mindful sessions only; nothing is read)
+//   gone), each with its name and notes; mindfulAbout: those said again on what is still there; health: how writing and reading Apple Health stand (native-health.ts);
+//   connectHealth: ask to write and read
 // - file: a file's bytes, a slice at a time, written under its name; share: that file in the share
 //   sheet (how a file is handed to the person here: the web view ignores a download link)
 // - took { id }: the page keeps the watch's session of this id (below)
@@ -21,13 +21,12 @@ import ActivityKit
 import AVFoundation
 import Capacitor
 import Foundation
-import HealthKit
 import UIKit
 import WatchConnectivity
 
 /// A failure's whole account for the report: the error's domain and code, the errors under it, and
 /// the calls that led to where it was raised or caught here.
-private func trace(_ error: Error?) -> String {
+func trace(_ error: Error?) -> String {
     var lines: [String] = []
     var next = error.map { $0 as NSError }
     while let e = next, lines.count < 16 {
@@ -37,7 +36,7 @@ private func trace(_ error: Error?) -> String {
     return (lines + Thread.callStackSymbols).joined(separator: "\n")
 }
 
-private extension CAPPluginCall {
+extension CAPPluginCall {
     /// A failure with its own words (the system's, or ours for the person).
     func fail(_ error: Error) {
         reject(error.localizedDescription, nil, error, ["trace": trace(error)])
@@ -60,6 +59,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "mindfulAbout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "health", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "mindfulOthers", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "took", returnType: CAPPluginReturnPromise),
@@ -158,13 +158,17 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         // the screen stays awake while a practice plays (the web view's own wake lock is not to be relied on)
         let awake = (state?["state"] as? String) == SessionState.playing.rawValue
         DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
-        guard #available(iOS 16.2, *) else { return call.resolve() }
+        // what goes with the session never stops it being shown: its failure is the call's, afterwards
+        var beside: Error?
+        do { try Sit.shared.playing(state) } catch { beside = error }
+        let answer = { if let beside { call.fail(beside) } else { call.resolve() } }
+        guard #available(iOS 16.2, *) else { return answer() }
         let before = shown
         shown = Task {
             await before?.value
             do {
                 try await self.show(state)
-                call.resolve()
+                answer()
             } catch {
                 call.fail(error)
             }
@@ -199,96 +203,6 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         // the person has turned Live Activities off for the app: nothing to show, which is not a failure
         guard ActivityAuthorizationInfo().areActivitiesEnabled, st != .complete else { return }
         _ = try Activity.request(attributes: SessionAttributes(id: id, name: name), content: content, pushType: nil)
-    }
-
-    // ---------- Apple Health: each stretch of a session, a mindful session ----------
-    private let healthStore = HKHealthStore()
-    private let mindfulType = HKObjectType.categoryType(forIdentifier: .mindfulSession)!
-    /// The session a sample belongs to: how a session's samples are found again, to replace or delete them.
-    private static let sessionKey = "BellSilenceSession"
-
-    private var healthState: String {
-        guard HKHealthStore.isHealthDataAvailable() else { return "unavailable" }
-        switch healthStore.authorizationStatus(for: mindfulType) {
-        case .sharingAuthorized: return "on"
-        case .sharingDenied: return "off"
-        default: return "ask"
-        }
-    }
-
-    @objc func health(_ call: CAPPluginCall) { call.resolve(["state": healthState]) }
-
-    @objc func connectHealth(_ call: CAPPluginCall) {
-        guard HKHealthStore.isHealthDataAvailable() else { return call.resolve(["state": "unavailable"]) }
-        healthStore.requestAuthorization(toShare: [mindfulType], read: nil) { _, error in
-            if let error { return call.fail(error) }
-            call.resolve(["state": self.healthState])
-        }
-    }
-
-    /// What a session says with each of its samples: the session (so its samples are found again),
-    /// and each thing its About says (session.ts: what played, the person's notes, their rating), as
-    /// BellSilence and the key capitalized (BellSilenceName, BellSilenceNotes, BellSilenceRating).
-    private func said(_ session: String, _ about: JSObject?) -> [String: Any] {
-        var m: [String: Any] = [Self.sessionKey: session]
-        for (k, v) in about ?? [:] {
-            let key = "BellSilence" + k.prefix(1).uppercased() + k.dropFirst()
-            if let text = v as? String, !text.isEmpty { m[key] = text }
-            else if let n = v as? NSNumber { m[key] = n }
-        }
-        return m
-    }
-    private func sample(_ id: String, _ start: Date, _ end: Date, _ said: [String: Any]) -> HKCategorySample {
-        HKCategorySample(
-            type: mindfulType, value: HKCategoryValue.notApplicable.rawValue, start: start, end: end,
-            metadata: said.merging([HKMetadataKeySyncIdentifier: id, HKMetadataKeySyncVersion: 1]) { a, _ in a })
-    }
-    private func these(_ session: String) -> NSPredicate {
-        HKQuery.predicateForObjects(withMetadataKey: Self.sessionKey, allowedValues: [session])
-    }
-    /// What was written of a session goes, and these take its place.
-    private func replace(_ session: String, with samples: [HKCategorySample], _ call: CAPPluginCall) {
-        // quiet: nothing written of it yet is not a failure; what matters is the saving
-        healthStore.deleteObjects(of: mindfulType, predicate: these(session)) { _, _, _ in
-            guard !samples.isEmpty else { return call.resolve() }
-            self.healthStore.save(samples) { _, error in
-                if let error { return call.fail(error) }
-                call.resolve()
-            }
-        }
-    }
-
-    /// A session's samples, its whole set: what was written of it before goes, these take its place
-    /// (none: it is gone). Each carries what the session says, and its own sync identifier
-    /// (session:i), so the same stretch is never two samples.
-    @objc func mindful(_ call: CAPPluginCall) {
-        guard healthState == "on", let session = call.getString("session") else { return call.resolve() }
-        let said = said(session, call.getObject("about"))
-        let samples: [HKCategorySample] = (call.getArray("samples") as? [JSObject] ?? []).compactMap { s in
-            guard let id = s["id"] as? String, let start = s["start"] as? Double, let end = s["end"] as? Double,
-                  end > start else { return nil }
-            return sample(id, Date(timeIntervalSince1970: start / 1000), Date(timeIntervalSince1970: end / 1000), said)
-        }
-        replace(session, with: samples, call)
-    }
-
-    /// What a session says, said again on its samples still in Health (each as it was, with what it
-    /// says now); one the person deleted there stays deleted.
-    @objc func mindfulAbout(_ call: CAPPluginCall) {
-        guard healthState == "on", let session = call.getString("session") else { return call.resolve() }
-        let said = said(session, call.getObject("about"))
-        let query = HKSampleQuery(
-            sampleType: mindfulType, predicate: these(session), limit: HKObjectQueryNoLimit, sortDescriptors: nil
-        ) { _, found, error in
-            guard let found else { return error.map { call.fail($0) } ?? call.bug("Apple Health did not answer") }
-            let again = found.compactMap { s -> HKCategorySample? in
-                guard let id = s.metadata?[HKMetadataKeySyncIdentifier] as? String else { return nil }
-                return self.sample(id, s.startDate, s.endDate, said)
-            }
-            if again.isEmpty { return call.resolve() }
-            self.replace(session, with: again, call)
-        }
-        healthStore.execute(query)
     }
 
     // ---------- a file, handed to the person: written in slices, then the share sheet ----------

@@ -5,24 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bell &amp; Silence: Support</title>
     <meta name="description" content="What Bell &amp; Silence keeps, and where.">
+    <!-- head -->
     <style>
-    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts, so the
+    /* the app's colours (src/styles.css), day and night by the system's setting; the app's faces, so the
      page fetches nothing */
     :root {
-      --bg: #fbf9f4;
-      --ink: #2b3527;
-      --muted: #6d7364;
-      --line: #e2dbcc;
-      --select: #1f6d92;
+      --bg: #edf4f9;
+      --ink: #14252f;
+      --muted: #465a67;
+      --line: #c3d3de;
+      --select: #0d6480;
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d241b;
-        --ink: #f3eee4;
-        --muted: #a9b09d;
-        --line: #36412f;
-        --select: #7cc0dc;
+        --bg: #0b1022;
+        --ink: #eef1f8;
+        --muted: #a9b2cb;
+        --line: #313a5e;
+        --select: #7fd0e6;
       }
     }
     body {
@@ -30,11 +31,15 @@
       background: var(--bg);
       color: var(--ink);
       font:
-        17px / 1.6 "Avenir Next",
+        18px / 1.55 "Alegreya Sans",
         "Segoe UI",
         ui-sans-serif,
-        system-ui,
         sans-serif;
+    }
+    .mark {
+      display: block;
+      width: 46px;
+      margin-bottom: 14px;
     }
     main {
       max-width: 640px;
@@ -43,13 +48,15 @@
     }
     h1 {
       margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 400;
+      font-size: 34px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     h2 {
       margin: 32px 0 4px;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 24px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     p,
     li {
@@ -76,6 +83,7 @@
   </head>
   <body>
     <main>
+      <!-- mark -->
       <h1>Support</h1>
       <p class="when">Bell &amp; Silence</p>
 
@@ -88,8 +96,18 @@
       <h2>No sound?</h2>
       <ul>
         <li>Turn the volume up while a practice is playing.</li>
-        <li>The bells, the breath and the heartbeat each have a volume of their own, at the top of the player.</li>
+        <li>
+          The bells, the breath and the heartbeat each have a volume of their own: tap the speaker at the bottom of the
+          player.
+        </li>
         <li>If the timer stands still, close the app fully and open it again.</li>
+      </ul>
+
+      <h2>Vibration</h2>
+      <ul>
+        <li>On a phone, choose Vibration in the menu (⋯) to feel the bells.</li>
+        <li>On iPhone you feel bells only while the screen is on.</li>
+        <li>Felt nothing? Turn up vibration (Android: alarm vibration) in your phone's settings.</li>
       </ul>
 
       <h2>Your practices and sessions</h2>

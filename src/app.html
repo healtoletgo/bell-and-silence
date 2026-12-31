@@ -8,27 +8,28 @@
       name="description"
       content="Bell &amp; Silence, a meditation timer, is on iPhone, iPad, Apple Watch and Android for early testers."
     >
+    <!-- head -->
     <style>
     /* the app's colours (src/styles.css), day and night by the system's setting; system fonts; its pictures are beside it */
     :root {
-      --bg: #fbf9f4;
-      --ink: #2b3527;
-      --muted: #6d7364;
-      --line: #e2dbcc;
-      --select: #1f6d92;
-      --button: #3f533a;
-      --button-ink: #fbf9f4;
+      --bg: #edf4f9;
+      --ink: #14252f;
+      --muted: #465a67;
+      --line: #c3d3de;
+      --select: #0d6480;
+      --button: #ffc24a;
+      --button-ink: #241a02;
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d241b;
-        --ink: #f3eee4;
-        --muted: #a9b09d;
-        --line: #36412f;
-        --select: #7cc0dc;
-        --button: #b5c391;
-        --button-ink: #1d241b;
+        --bg: #0b1022;
+        --ink: #eef1f8;
+        --muted: #a9b2cb;
+        --line: #313a5e;
+        --select: #7fd0e6;
+        --button: #ffcb5c;
+        --button-ink: #1a1404;
       }
     }
     body {
@@ -36,11 +37,15 @@
       background: var(--bg);
       color: var(--ink);
       font:
-        17px / 1.6 "Avenir Next",
+        18px / 1.55 "Alegreya Sans",
         "Segoe UI",
         ui-sans-serif,
-        system-ui,
         sans-serif;
+    }
+    .mark {
+      display: block;
+      width: 46px;
+      margin-bottom: 14px;
     }
     main {
       max-width: 640px;
@@ -49,13 +54,15 @@
     }
     h1 {
       margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 400;
+      font-size: 34px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     h2 {
       margin: 32px 0 4px;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 24px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     p,
     li {
@@ -81,16 +88,28 @@
     p {
       text-wrap: pretty;
     }
-    /* the devices drift by, a loop without an end (the script below); they stop under a mouse, or at a tap. Each is the size it
-     really is beside the others, --mm to a millimetre, in its own frame; their middles are on one line. Without the script, or
-     when motion is unwelcome, it is a row to scroll by hand */
+    /* the devices drift by, a loop without an end (the script below): dragged, they go on as they were thrown and ease back
+     into the drift; a tap holds them, and another lets them go. Each is the size it really is beside the others, --mm to a
+     millimetre, in its own frame; their middles are on one line. Without the script, or when motion is unwelcome, it is a row
+     to scroll by hand */
     .shots {
       --mm: min(2.3px, 0.32vh);
       overflow-x: auto;
       margin: 36px 0 8px;
     }
+    /* sideways is a drag; up and down still scrolls the page */
     .shots.loops {
       overflow: hidden;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .shots.dragged {
+      cursor: grabbing;
+    }
+    .loops img {
+      pointer-events: none;
     }
     .track {
       display: flex;
@@ -99,17 +118,7 @@
       height: calc(235 * var(--mm) + 72px);
     }
     .loops .track {
-      animation: by 100s linear infinite;
-    }
-    .loops:hover .track,
-    .loops.held .track {
-      animation-play-state: paused;
-    }
-    /* three rows of the same: one row's width on, it looks as it did */
-    @keyframes by {
-      to {
-        transform: translateX(calc(-100% / 3));
-      }
+      will-change: transform;
     }
     .shots figure {
       position: relative;
@@ -226,7 +235,7 @@
       top: calc(-23 * var(--mm));
       bottom: calc(-23 * var(--mm));
       width: calc(27 * var(--mm));
-      background: #50654a;
+      background: #2c4b43;
       transform: translateX(-50%);
       mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
     }
@@ -279,14 +288,6 @@
     .watch figcaption {
       top: calc(100% + 24 * var(--mm));
     }
-    @media (prefers-reduced-motion: reduce) {
-      .loops .track {
-        animation: none;
-      }
-      .shots.loops {
-        overflow-x: auto;
-      }
-    }
     .ask {
       display: inline-block;
       margin: 8px 0 14px;
@@ -311,6 +312,7 @@
   </head>
   <body>
     <main class="top">
+      <!-- mark -->
       <h1>Get the app</h1>
       <p class="when">Bell &amp; Silence</p>
 
@@ -431,7 +433,7 @@
               src="android-home-night.jpg"
               width="1080"
               height="2400"
-              alt="Android: the list of practices and bells, on dark green"
+              alt="Android: the list of practices and bells, by night"
             >
             <span class="brand"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -500,7 +502,7 @@
       </footer>
     </main>
     <script>
-    // the row, three times over, so it can go by without an end; a tap holds it, and another lets it go
+    // the row, three times over, so it can go by without an end, either way
     const shots = document.getElementById('shots');
     const track = shots.firstElementChild;
     const row = [...track.children];
@@ -512,7 +514,65 @@
           track.append(again);
         }
       shots.classList.add('loops');
-      shots.addEventListener('click', () => shots.classList.toggle('held'));
+      const DRIFT = -20; // px a second, on its own
+      const EASE = 0.7; // seconds, about, for a throw to become the drift again
+      let x = 0;
+      let v = DRIFT;
+      let held = false; // by a tap, until the next
+      let hand = null; // the drag: its pointer, where it was last, how far it has gone, and where it lately was
+      let last = performance.now();
+      const step = (now) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (!hand) {
+          const to = held ? 0 : DRIFT;
+          v = to + (v - to) * Math.exp(-dt / EASE);
+          x += v * dt;
+        }
+        // one row's width either way, it looks the same
+        const width = track.offsetWidth / 3;
+        if (width) x = (x % width) - (x > 0 ? width : 0);
+        track.style.transform = `translate3d(${x}px, 0, 0)`;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      shots.addEventListener('pointerdown', (e) => {
+        if (hand || e.button !== 0) return;
+        hand = { id: e.pointerId, at: e.clientX, gone: 0, was: [[e.timeStamp, e.clientX]] };
+        shots.setPointerCapture(e.pointerId);
+        shots.classList.add('dragged');
+      });
+      shots.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== hand?.id) return;
+        x += e.clientX - hand.at;
+        hand.gone += Math.abs(e.clientX - hand.at);
+        hand.at = e.clientX;
+        hand.was.push([e.timeStamp, e.clientX]);
+      });
+      const letGo = (e) => {
+        if (e.pointerId !== hand?.id) return;
+        // its speed over the last tenth of a second; none if it had come to rest under the finger
+        const lately = hand.was.filter(([t]) => e.timeStamp - t < 100);
+        const [t0, x0] = lately[0] ?? [e.timeStamp, hand.at];
+        const speed = e.timeStamp - t0 > 8 ? ((hand.at - x0) / (e.timeStamp - t0)) * 1000 : 0;
+        v = Math.max(-4000, Math.min(4000, speed));
+        if (hand.gone < 6 && e.type === 'pointerup') held = !held;
+        else held = false;
+        hand = null;
+        shots.classList.remove('dragged');
+      };
+      shots.addEventListener('pointerup', letGo);
+      shots.addEventListener('pointercancel', letGo);
+      // a trackpad's sideways scroll, which has a momentum of its own
+      shots.addEventListener(
+        'wheel',
+        (e) => {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          x -= e.deltaX;
+        },
+        { passive: false },
+      );
     }
     </script>
   </body>

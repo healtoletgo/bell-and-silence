@@ -1,5 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sky's colours (src/styles.css), the one place the native code has them -->
 <resources>
-    <color name="widget_ground">#273024</color>
-    <color name="widget_ink">#F3EEE4</color>
-    <color name="widget_quiet">#A9BB88</color>
+    <color name="widget_ground">#0B1022</color>
+    <color name="widget_ink">#EEF1F8</color>
+    <color name="widget_quiet">#A9B2CB</color>
 </resources>

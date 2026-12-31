@@ -4,15 +4,13 @@
 //
 // The messages out, and the events back; nothing else but a failure (said through fail()):
 // - playing(state | null): the session as it changes, for the Live Activity (on Android, the notification
-//   that keeps it playing with the screen off); null when it is left
+//   that keeps it playing with the screen off); null when it is left. With it, what the phone does beside
+//   the sound: the bells to be felt, whether to be hushed, the lock screen's picture (native-sit.ts)
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out, from a
 //   draw kept here (time/watch.ts) so a session played from it is made whole
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
-// - mindful(session, samples, about): a session as Apple Health keeps it, its whole set ([]: gone),
-//   each sample saying its name, notes and rating; mindfulAbout(session, about): those said again on what is
-//   still there; with
-//   health() (can it be written: 'unavailable', 'ask', 'on', 'off') and connectHealth() (ask once)
+// - Apple Health and Health Connect: native-health.ts
 // - file(name, at, data): a file's bytes, a slice at a time, written under its name; share(name):
 //   that file in the share sheet. dom.ts's saveFile hands files here on a phone (setDownloads),
 //   where the web view ignores a download link
@@ -22,11 +20,13 @@
 // - session({ json }): a session the watch played (its record: time/watch.ts), made whole here from
 //   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import type { Feel } from './bells/feel.ts';
 import * as B from './bells/index.ts';
 import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { Bug, Said } from './errors.ts';
+import { Bug } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
+import { type Problem, problemError } from './native-problem.ts';
 import * as K from './score/index.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
@@ -44,30 +44,21 @@ export interface NowPlaying {
   at: number;
   /** null: it has no end (a piece played alone: it plays until it is stopped) */
   length: number | null;
+  // what follows is left out when it is unchanged; null state forgets it all
+  /** the bells to be felt, at their times in the practice (seconds), while it plays (bells/feel.ts) */
+  strikes?: ({ t: number } & Feel)[];
+  /** seconds from now until `at` is heard: Play and Resume start the sound this much later */
+  lead?: number;
+  /** whether the phone is to be hushed (Do Not Disturb) */
+  quiet?: boolean;
+  /** the lock screen's picture, a JPEG in base64; null: none */
+  picture?: string | null;
 }
-/** A failure no call waits for: what was being done, its words, the native stack, whether the app itself broke, and what the person can do. */
-interface Problem {
-  doing: string;
-  error: string;
-  trace?: string;
-  internal?: boolean;
-  say?: string;
-}
-/** A problem from the shell as the error a card is made of. */
-const problemError = ({ error, trace, internal, say }: Problem): Error => {
-  const e = new Error(error);
-  Object.assign(e, { data: { trace }, ...(internal ? { code: 'internal' } : {}) });
-  return say ? new Said(say, { cause: e }) : e;
-};
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
-  mindful(o: { session: string; about?: T.About; samples: T.Mindful[] }): Promise<void>;
-  mindfulAbout(o: { session: string; about: T.About }): Promise<void>;
-  health(): Promise<{ state: HealthState }>;
-  connectHealth(): Promise<{ state: HealthState }>;
   /** bytes of a file (base64), written at `at` (a count of bytes; 0 begins it again) */
   file(o: { name: string; at: number; data: string }): Promise<void>;
   /** the file written under this name, in the share sheet: rejects with code 'declined' when closed without a choice. Android's says
@@ -106,6 +97,9 @@ interface NativePlugin {
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
   scan(): Promise<{ text?: string }>;
 }
+/** The phones' plugin, for a part of the boundary kept in a file of its own (native-health.ts). */
+export const nativePlugin = <P>(): P | null => phone as P | null;
+
 /** What kind of app this is, for a report. */
 export const appKind = (): string => {
   const p = Capacitor.getPlatform();
@@ -268,22 +262,6 @@ const shellDownloads: Downloads = {
     filing = done.catch(() => {});
     return done;
   },
-};
-
-// ---------- Apple Health ----------
-/** Whether sessions can be written to Apple Health: not here; not asked yet; allowed; not allowed. */
-export type HealthState = 'unavailable' | 'ask' | 'on' | 'off';
-export const healthState = async (): Promise<HealthState> => (plugin ? (await plugin.health()).state : 'unavailable');
-/** Ask the person, once (Apple Health's own sheet): write mindful sessions, read nothing. */
-export const connectHealth = async (): Promise<HealthState> =>
-  plugin ? (await plugin.connectHealth()).state : 'unavailable';
-/** A session as Apple Health keeps it: its whole set of samples, each saying what it was ([]: it is gone, and says nothing). Done once written. */
-export const mindful = async (session: string, samples: T.Mindful[], about?: T.About): Promise<void> => {
-  await plugin?.mindful(about ? { session, about, samples } : { session, samples });
-};
-/** What a session says, said again on its samples still in Health (one deleted there stays deleted). */
-export const mindfulAbout = async (session: string, about: T.About): Promise<void> => {
-  await plugin?.mindfulAbout({ session, about });
 };
 
 // ---------- Android's own bars ----------

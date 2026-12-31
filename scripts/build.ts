@@ -6,6 +6,7 @@
 //   dist/site/about/index.html   opens the app at About, which is a page of the app (src/about.html, put into
 //                                page.html with its sources written in: about.ts)
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
+//   dist/site/sky/               one scene at the clock's hour (Android's screen saver), and scenes.json
 //   dist/site/app/               Get the app (src/app.html, as it is, and its pictures, src/app), linked from the foot of Home in a browser
 //   dist/site/review/index.html  what there is to review (src/review.json, review.ts); nothing links to it
 // --watch rebuilds on every change under src/.
@@ -13,7 +14,8 @@ import { cpSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
-import { CLOUD, markSvg } from '../src/mark.ts';
+import { CLOUD, markNightSvg, markSvg } from '../src/mark.ts';
+import { outsideScenes } from '../src/studio/outside.ts';
 import { aboutPage } from './about.ts';
 import { guideData } from './guide-data.ts';
 import { reviewPage } from './review.ts';
@@ -59,21 +61,48 @@ const ICON = encodeURIComponent(markSvg());
 /** On an iPhone's home screen: the app icon (made by scripts/icons.ts), inline so the one-file app has it too. */
 /** The typefaces, carried in the page (Latin; SIL Open Font License, src/fonts): nothing is fetched to draw text. */
 const FACES: [family: string, file: string, weight: string, style: string][] = [
-  ['Montserrat', 'montserrat', '300 600', 'normal'],
-  ['Lato', 'lato-300', '300', 'normal'],
-  ['Lato', 'lato-400', '400', 'normal'],
-  ['Lato', 'lato-700', '700', 'normal'],
-  ['Lato', 'lato-300-italic', '300', 'italic'],
-  ['Lato', 'lato-400-italic', '400', 'italic'],
+  ['Alegreya Sans', 'alegreya-sans-latin-300-normal', '300', 'normal'],
+  ['Alegreya Sans', 'alegreya-sans-latin-400-normal', '400', 'normal'],
+  ['Alegreya Sans', 'alegreya-sans-latin-500-normal', '500', 'normal'],
+  ['Alegreya Sans', 'alegreya-sans-latin-700-normal', '700', 'normal'],
+  ['Alegreya', 'alegreya-latin-400-normal', '400', 'normal'],
+  ['Alegreya', 'alegreya-latin-500-normal', '500', 'normal'],
+  ['Alegreya', 'alegreya-latin-400-italic', '400', 'italic'],
   ['IBM Plex Mono', 'plex-mono-400', '400', 'normal'],
   ['IBM Plex Mono', 'plex-mono-500', '500', 'normal'],
+];
+/** The letters of the passages' sources (Sūtra, Śāntideva), which the Latin files do not hold. */
+const EXT: [string, string, string][] = [
+  ['Alegreya', 'alegreya-latin-ext-400-normal', '400'],
+  ['Alegreya', 'alegreya-latin-ext-500-normal', '500'],
+  ['Alegreya Sans', 'alegreya-sans-latin-ext-400-normal', '400'],
 ];
 const fonts = (): string =>
   `<style>\n${FACES.map(
     ([family, file, weight, style]) =>
       `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(join(ROOT, 'src/fonts', `${file}.woff2`)).toString('base64')}) format('woff2')}`,
+  ).join('\n')}\n${EXT.map(
+    ([family, file, weight]) =>
+      `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF;src:url(data:font/woff2;base64,${readFileSync(join(ROOT, 'src/fonts', `${file}.woff2`)).toString('base64')}) format('woff2')}`,
   ).join('\n')}\n</style>`;
 const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${readFileSync(join(ROOT, 'src/apple-touch-icon.png')).toString('base64')}">`;
+
+/**
+ * A page of the site that stands alone (privacy, support, Get the app, To review) in Sky's face with Sky's mark: the
+ * typefaces and the favicon where it says <!-- head -->, the mark (day or night) where <!-- mark -->.
+ */
+function skyPage(html: string, name: string): string {
+  for (const place of ['<!-- head -->', '<!-- mark -->'])
+    if (html.split(place).length !== 2) throw new Error(`${name} should have ${place} once`);
+  const night = encodeURIComponent(markNightSvg());
+  return html
+    .replace('<!-- head -->', () => `<link rel="icon" href="data:image/svg+xml,${ICON}">\n${fonts()}`)
+    .replace(
+      '<!-- mark -->',
+      () =>
+        `<picture><source media="(prefers-color-scheme: dark)" srcset="data:image/svg+xml,${night}"><img class="mark" src="data:image/svg+xml,${ICON}" alt=""></picture>`,
+    );
+}
 
 /** A whole document: the head lines, the styles, the body and a script. */
 /** A whole page: the one head every page has, then its own (its title replaced, when given). */
@@ -141,9 +170,15 @@ function writeWaysIn(site: string): void {
   writeFileSync(
     join(site, 'play', 'index.html'),
     // a browser goes on to the web app, which plays it
-    `<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Bell &amp; Silence</title><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#play=' + location.hash.slice(1));</script></html>
+    skyPage(
+      `<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bell &amp; Silence</title><!-- head --><style>
+:root{color-scheme:light dark}body{margin:0;padding:48px 16px;background:#edf4f9;color:#14252f;font:18px/1.55 "Alegreya Sans",sans-serif;text-align:center}a{color:#0d6480}.mark{width:46px}
+@media (prefers-color-scheme:dark){body{background:#0b1022;color:#eef1f8}a{color:#7fd0e6}}
+</style><!-- mark --><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#play=' + location.hash.slice(1));</script></html>
 `,
+      'play',
+    ),
   );
   const app = 'com.healtoletgo.bellsilence';
   writeFileSync(
@@ -201,13 +236,26 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   );
   for (const page of ['privacy', 'support', 'app']) {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
-    writeFileSync(join(DIST, 'site', page, 'index.html'), readFileSync(src(`${page}.html`), 'utf8'));
+    const html = readFileSync(src(`${page}.html`), 'utf8');
+    writeFileSync(join(DIST, 'site', page, 'index.html'), skyPage(html, `${page}.html`));
   }
+  // the sky page (a phone's screen saver: docs/design/sky.md), and the scenes its setting offers
+  const sky = await bundle(src('sky/page.ts'), made);
+  mkdirSync(join(DIST, 'site', 'sky'), { recursive: true });
+  writeFileSync(
+    join(DIST, 'site', 'sky', 'index.html'),
+    readFileSync(src('sky/page.html'), 'utf8')
+      .replace('/* styles.css */', () => css)
+      .replace('/* page.ts */', () => scriptSafe(sky)),
+  );
+  writeFileSync(join(DIST, 'site', 'sky', 'scenes.json'), `${JSON.stringify(outsideScenes)}\n`);
   mkdirSync(join(DIST, 'site', 'review'), { recursive: true });
   writeFileSync(
     join(DIST, 'site', 'review', 'index.html'),
-    reviewPage(readFileSync(src('review.html'), 'utf8'), src('review.json')),
+    skyPage(reviewPage(readFileSync(src('review.html'), 'utf8'), src('review.json')), 'review.html'),
   );
+  // the look being reviewed, as it was handed over
+  cpSync(join(ROOT, 'review', 'sky'), join(DIST, 'site', 'review', 'sky'), { recursive: true });
   cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   writeWaysIn(join(DIST, 'site'));
   await buildGuide(headLines, css, body, made);

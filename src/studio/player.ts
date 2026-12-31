@@ -22,6 +22,8 @@ import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { leavePlaying, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
+import { sitOf } from './sit.ts';
+import { page } from './sky.ts';
 import { durationOf, needsText, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
 
@@ -102,6 +104,10 @@ interface Playing {
   remember: boolean;
   L: Layout;
   patches: Map<string, Patch>;
+  /** its lock screen picture has gone to the shell (sit.ts) */
+  pictured?: boolean;
+  /** a bell that cannot be felt was said (sit.ts) */
+  unfelt?: boolean;
   state: State;
   stretch: Stretch | null;
   /** the position while paused (playing, it is read off the clock) */
@@ -284,10 +290,11 @@ async function openPlayer(from: Left): Promise<void> {
 }
 
 /** Tell the shell (the Lock Screen) where the session is. */
-function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number): void {
+function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number, lead = 0): void {
   if (state === 'playing') p.toldComplete = false;
   const length = Number.isFinite(p.L.length) ? p.L.length : null;
-  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length });
+  const sit = state === 'playing' ? sitOf(p, lead) : {};
+  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length, ...sit });
   // the screen stays awake only while it plays
   stayAwake(state === 'playing');
 }
@@ -318,7 +325,7 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
-  tell(p, 'playing', at);
+  tell(p, 'playing', at, lead);
   const r: Stretch = {
     t0: ctx.currentTime + lead - at,
     at,
@@ -510,7 +517,8 @@ function fillText(p: Playing, i: number): void {
     m.classList.remove('show');
     return;
   }
-  m.appendChild(el('p', null, said));
+  // a long passage is set smaller, so that it keeps to its own part of the sky
+  m.appendChild(el('p', said.length > 170 ? 'longer' : said.length > 95 ? 'long' : null, said));
   void m.offsetWidth; // start from transparent, so it emerges
   m.classList.add('show');
 }
@@ -631,6 +639,11 @@ function drawPlayer(nowMs: number): void {
     H,
     still: still(),
   };
+  page.dim = signals.words.opacity;
+  // a practice with words keeps the top of the sky for them, and the sun passes under
+  page.crown = p.L.events.some((ev) => ev.kind === 'text') ? H * (H < 500 ? 0.41 : 0.345) : null;
+  if (page.crown != null) $('pMedia').style.setProperty('--crown', `${page.crown}px`);
+  $('pMedia').classList.toggle('onpicture', sc?.spec.draw === 'picture');
   const complete = isComplete(p, t);
   p.stage.draw(g, signals, dt, complete);
   const left = Math.max(0, total - t);
@@ -697,6 +710,9 @@ function stopPlayer(silent: boolean): void {
   p.body.hush();
   clearTimeout(swap);
   $('pMedia').classList.remove('show');
+  // what it did to the sky for its words goes with it: Home's sky is its own
+  page.dim = 0;
+  page.crown = null;
 }
 let leaving = 0;
 /** Discard asked once: the same control now says "Discard?" and a second tap discards; anything else, or 4 s, returns it. */
@@ -860,11 +876,13 @@ export function installPlayer(): void {
         follow(c, x);
       },
     });
+    p.el.classList.add(`v-${c}`);
     p.el.title = `${NAME[c]} volume. Slide it; all the way left is off.`;
     follow(c, B.volume(c));
     volumes.set(c, p.el);
     $('pSession').appendChild(p.el);
   }
+  installSound();
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();
@@ -890,3 +908,57 @@ export function soundButton(id: string): HTMLButtonElement {
 }
 /** A part of a score, played on its own to hear it: not remembered. */
 export const previewButton = (id: string): HTMLButtonElement => iconButton('play', 'Play', () => preview(id));
+
+/**
+ * The volumes, put away: one sign, the speaker, which shows about how loud it is; a tap brings the
+ * volumes, one for each thing the practice sounds. They close by the speaker, a tap on the sky, or Escape.
+ */
+function installSound(): void {
+  const panel = $('pSession');
+  const b = el('button', 'iconbtn psound');
+  b.type = 'button';
+  b.setAttribute('aria-controls', 'pSession');
+  $('player').insertBefore(b, panel);
+  const loud = (): number =>
+    Math.max(0, ...B.CHANNELS.filter((c) => !volumes.get(c)?.hidden).map((c) => 1 - B.volume(c) / B.VOLUME_MIN));
+  const draw = (): void => {
+    const x = loud();
+    const waves =
+      x <= 0
+        ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
+        : ['M15.2 9.3a3.8 3.8 0 0 1 0 5.4', 'M17.8 6.9a7.2 7.2 0 0 1 0 10.2']
+            .slice(0, x > 0.5 ? 2 : 1)
+            .map((d) => `<path d="${d}"/>`)
+            .join('');
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8v4.4h3L11 18V6L6.5 9.8z" fill="currentColor"/>${waves}</svg>`;
+  };
+  const show = (on: boolean): void => {
+    panel.toggleAttribute('data-up', on);
+    $('player').classList.toggle('sounding', on);
+    b.setAttribute('aria-expanded', String(on));
+    draw();
+  };
+  b.title = 'Volumes';
+  b.setAttribute('aria-label', b.title);
+  b.addEventListener('click', () => {
+    const on = !panel.hasAttribute('data-up');
+    show(on);
+    // by the keyboard, the first volume next
+    if (on && b.matches(':focus-visible')) panel.querySelector<HTMLInputElement>('.pill:not([hidden]) input')?.focus();
+  });
+  panel.addEventListener('input', draw);
+  $('player').addEventListener('pointerdown', (e) => {
+    if (panel.hasAttribute('data-up') && !closest(e.target, '#pSession, button')) show(false);
+  });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !panel.hasAttribute('data-up')) return;
+      e.stopPropagation();
+      show(false);
+      b.focus();
+    },
+    { capture: true },
+  );
+  show(false);
+}

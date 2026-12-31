@@ -1,10 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!-- the mark in one colour, inside the adaptive icon's safe middle: Android 13's themed icon -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
-    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.52" android:scaleY="0.52">
-        <group android:translateY="14">
-            <path android:fillColor="#FFFFFF" android:pathData="M47 68C22 68 5 50 6 22c24 1 41 18 41 46z" />
-            <path android:fillColor="#FFFFFF" android:pathData="M53 68c25 0 42-18 41-46-24 1-41 18-41 46z" />
-            <path android:fillColor="#FFFFFF" android:pathData="M40.5 11a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0z" />
-        </group>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="200" android:viewportHeight="200">
+    <group android:translateX="50" android:translateY="64">
+        <path android:fillColor="#FFFFFF" android:pathData="M8 34H92A42 38 0 0 1 8 34Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M38 13a12 12 0 1 0 24 0a12 12 0 1 0 -24 0z" />
     </group>
 </vector>

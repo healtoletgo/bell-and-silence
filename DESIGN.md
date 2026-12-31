@@ -2,7 +2,7 @@
 
 How to read this file: the sections are decisions in the order they were made, and a later one
 overrides an earlier. These describe the app as it is now: **The UI's grammar**, **When something
-goes wrong**, **Brand**, **The style guide**, **Scales and colour jobs** and **Built-in, draft,
+goes wrong**, **Sky: the look**, **The style guide**, **Scales and colour jobs** and **Built-in, draft,
 yours**. The rest is history, kept for its reasons.
 
 A single-page browser instrument (a claude.ai artifact) implementing the UMAR spec's
@@ -646,6 +646,42 @@ an issue on GitHub. Never a silent failure, never a spinner that does not end.
 - **Cancelled is not a failure:** a render stopped on purpose rejects with `Cancelled` (play.ts),
   which is never reported.
 
+## The sky outside the app (Android: screen saver, wallpaper; docs/design/sky.md)
+
+One page, `sky/index.html` (src/sky/page.ts), calls the app's `drawScene` with what a time of day says
+(`src/studio/outside.ts`: the sun 06:00 to 18:00, the moon the other half in tonight's phase, a fixed
+seed, nothing struck, breathed or said), so no scene is drawn twice. The setting is **Scene**, with the
+catalog's names (the build writes `sky/scenes.json`); `SkyView.java` is the one web view set-up. **One
+way of choosing, for both:** one Scene, opened by the system's Settings button beside either, and a change
+there changes the other. The pickers' pictures are the page itself (`npm run previews`).
+
+- **Screen saver** (`SkyDream`): dim, full screen, a touch ends it. 10 frames a second, one asked for at a
+  time, so none queue; the picture wanders up to 16 px over some minutes against burn-in.
+- **Wallpaper** (`SkyWallpaper`, `SkyStills`): a web view in no window draws the stills for the coming day
+  and is destroyed. `SkyTimes` says which moments (every 5 minutes within 45 of 06:00 and 18:00, else
+  every 15: 121 a day, where every 5 for 6 hours was 145) and which still a moment shows. Stills are
+  lossless WebP: lossy ones band Space's dark sky (a day of Space is 89 MB). A folder of them is for one scene, size, time zone and
+  install of the app.
+
+| When | What shows | What draws |
+|---|---|---|
+| First start, or a new scene or screen size, nothing kept | a dark ground, then the first still | the day's stills |
+| Seen (unlock, home) | this hour's still | nothing |
+| Out of sight, or the screen goes off, under half a day kept ahead | | the missing stills |
+| Untouched for more than a day | the last day's still nearest the same time of day | new ones when next out of sight |
+| Battery saver | the nearest still (with none, a dark ground) | nothing |
+| Phone turned | this way's still, else the other way's, covering | this way's, when next out of sight |
+| Storage full | the nearest still | stops at the first write; said in the app; tried again next time out of sight |
+| Web view missing or updating | the nearest still | nothing; said in the app; tried again next time |
+
+The screen saver in battery saver draws one picture and stays on it. With no web view it shows the dark
+ground and asks to open the app.
+
+- **Failures** have no card there. They are logged, kept (`SkyView`), and said when the app is next opened,
+  by the `problem` event: "Could not draw the screensaver: …" (or wallpaper). A scene that cannot be drawn
+  leaves a dark ground (the screen saver says to open the app); a lost web view leaves the dark ground.
+- **Tests:** `cd android && ./gradlew testDebugUnitTest` (`SkyTimesTest`); `npm run check` does not run it.
+
 ## Messages (toasts, 2026-12-31)
 
 One card at the bottom, over what is there but clear of Play, Duration, Pause and + (`--clear`). It rises from below the edge and goes
@@ -655,20 +691,43 @@ closed, which comes back after it; a newer failure takes its place; the same one
 Shawn's choice of three: what failed as the heading, the reason, and along the foot Copy, Report and Undo.
 Words: **Report**, one meaning: send a failure to the makers. Reviewed by orin before it was built.
 
-## Brand (Bell & Silence identity sheet)
-- **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
-  gilded dot above the letter-spaced wordmark, with the gilded "&".
-- **Palette:** forest #3F533A, sage #7A8F63, leaf #B5C391, gilded, plum #735A72, sand #F3EEE4,
-  cloud #FBF9F4.
-  - Day uses cloud and sand, forest buttons, a sage line and gilded bells.
-  - Night uses a deep forest ground, sand ink and leaf buttons.
-- **Type:** Montserrat for the UI, and Lato for accents (italic notes, texts in the player). A
-  bell's numbers (its Partials and Pictures folds) keep a mono.
-- **Motifs:**
-  - Rolling hills behind Home and in the player.
-  - Sound arcs: what a bell sends up from the sun (by night, the moon) when it strikes.
-  - The sun on the horizon: the player's clock. It crosses its arc over the practice and sets
-    behind the hills at the end; by night the moon crosses in its place.
+## Sky: the look (2026-12-31)
+
+One look, by day and by night. The app's pages stand in a sky, things are lines on it, and there is one sun. Its one sheet is
+src/styles.css; the drawings that are read from a thing (its line, its arc) are src/studio/look.ts. The pictures it was judged
+by are in review/sky. **Colours, faces and marks are said here and nowhere else.**
+
+- **Name:** Bell & Silence, Meditation timer.
+- **Mark** (src/mark.ts): a bowl, and the sun over it; the sun `#ffc24a`, the bowl `#1f4a43` by day and `#eef1f8` by night, on the
+  cloud `#edf4f9` wherever it needs a ground (icons, opening screens). `npm run icons` makes every icon and opening screen from it.
+- **Colours** (tokens at the head of src/styles.css):
+
+  | | Day | Night |
+  |---|---|---|
+  | page `--bg` | `#edf4f9` | `#0b1022` |
+  | surface | `#fbfdfe` | `#151b34` |
+  | ink | `#14252f` | `#eef1f8` |
+  | muted | `#465a67` | `#a9b2cb` |
+  | line | `#c3d3de` | `#313a5e` |
+  | bells and changes `--accent` | `#a86400` | `#f6c65e` |
+  | controls `--sage` | `#2f6c96` | `#9db4e0` |
+  | selection `--select` | `#0d6480` | `#7fd0e6` |
+  | Play `--button` | `#ffc24a` | `#ffcb5c` |
+  | land, and words on it | `#2c4b43`, `#f4f7ee` | `#0b1022`, `#eef1f8` |
+
+- **Faces:** Alegreya Sans for the interface; Alegreya for names, titles, notes and the words over a scene; IBM Plex Mono for a
+  bell's numbers. All are carried in the page (src/fonts, SIL Open Font License, said in About).
+- **Home** is a list: each practice and bell is its name with a line under it, over one sky. Between practices and bells the land
+  rises, and over it the sun, or tonight's moon.
+- **A practice's line** is as long as it lasts, 12 px a minute everywhere; past the row's width it fades off, as one with no end
+  does; too short for a line, it is a dot. Its bells stand where they ring, hollow when chance decides that bell's time (src/studio/ringing.ts). Its shape is its scene's horizon, level in Space; a breathing practice's waves are texture, not time. **A bell's line**
+  is its strike and its sound dying away: lower, longer waves; longer ringing, a longer line. A screen reader hears "4 bells",
+  "bells by chance", or "bells" for one with no end. A line that cannot be drawn says why, in its row.
+- **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, Edit.
+- **The player:** the sun crosses its arc (by night the moon) and sets at the end; words stand on a darker air of their own. The
+  volumes are behind the speaker, called Volumes: they stay until the speaker, a tap on the sky, or Escape.
+- **Privacy, support, Get the app and To review** wear the same colours, faces and mark (scripts/build.ts `skyPage`).
+- **Outside the app** the native places take Sky's colours from one file each (ios/App/Shared/Brand.swift, android values/colors_widget.xml); both phones open on a night sky at night.
 - **The score line** begins at the first event and ends at the last, never beyond.
 
 ## The style guide
@@ -695,12 +754,12 @@ behind, for the selected item and group, a chosen option, a pressed toggle, a ta
 session's rating (its stars filled up to it), and selected text (it at 38%). A value shown, not chosen (a rating on Home's line), is in its label's colour. A hovered control's ground is neutral (`--hover-ground`, ink at 7%).
 Keyboard focus is a lake-blue ring with a 2 px gap (styles.css `:focus-visible`): where the keyboard is.
 Small text keeps 4.5:1 on its ground: a time's unit letters are quieter by size alone, not faint too
-(2026-12-29). Notes look the same in a list and on the page they open: Lato italic, two lines at most.
+(2026-12-29). Notes look the same in a list and on the page they open.
 A hover's colour is only where there is a pointer; a finger leaves it behind. A head starts right under
 the phone's status bar, which always shows, the player's too (`--head-top`; Shawn, 2026-12-29).
 A volume is said by its fill; only "off" is a word.
 "Changed" is the dot, never a word: a derived name carries a word only when one word says the
-change ("Breath · soft"). A control's value is one style: Lato italic, body size, ink.
+change ("Breath · soft"). A control's value is one style, said small and muted beside its track.
 
 # Built-in, draft, yours
 
@@ -1702,8 +1761,39 @@ were started within 3 ms, and Pause and Resume reached the page. Hole: not tried
 The whole design is `docs/android/features.html`: Do Not Disturb during a practice, Health Connect, the scene on the lock screen;
 vibration; shortcuts, widget, tile, NFC tag; screensaver and live wallpaper; Devices; Wear OS; folds, tablets and TV. Three shared parts
 carry it: one event in (`open({ id, play })`), `playing` with its picture and what is to come, and one sky drawn in Kotlin for the
-wallpaper and the watch. Nothing is built, and Orin reviews each step first. **To test before any of it:** the app targets Android 17,
+wallpaper and the watch. Vibration, Do Not Disturb and the lock screen's picture are built (below); Orin
+reviews each further step first. **To test before any of it:** the app targets Android 17,
 which refuses the local network until the person allows it, so today's sync on an Android 17 phone may already be refused.
+
+## Vibration, Do Not Disturb and the lock screen's picture (built, 2026-12-31)
+
+Designs: `docs/design/vibration.md` and `docs/design/quiet-sit.md` (their "Decided after review" wins).
+
+**One account of what is playing.** `playing` also carries `strikes` (practice times, each with its
+feel), `lead` (seconds before the sound: 0.35), `quiet` and `picture` (a JPEG in base64, or null). A
+field left out is unchanged; a null state forgets them all. Both phones check them and reject a bad
+strike by naming the field. The rest is a second plugin, `Sit` (`src/native-sit.ts`): `motor()`,
+`vibrate({ strike })` for one strike now, `doNotDisturb({ ask })` (access alone: unavailable, ask,
+on, off), and back `problem` and `note` (the messages log only).
+
+**Vibration** (Home's ⋯, off until chosen, kept on this phone). A bell's feel is computed in one
+place, `src/bells/feel.ts`, from its compiled modes: the summed decay as at most 16 points, cut under
+0.06 or at 6 s, its force scaling it, and `sharp` from the mallet's contact time and where the pitch
+energy lies. Hand strikes are caught in `bells/strike.ts`. Android plays the points as a waveform, or
+one short pulse without amplitude control, as an alarm's vibration, timed on a thread of its own, so
+also with the screen off. iPhone plays them through Core Haptics, only with the screen on. Pause and
+leaving silence; a completion lets the last bell finish; a strike over 0.5 s late is skipped, noted.
+
+**Do Not Disturb during practice** (Android 10 on). One rule of the app's own, letting media and
+alarms through; calls and messages stay as the person set them. Play and Resume turn it on, a pause
+holds it ten minutes, completion and leaving end it, and every launch with nothing playing does. One
+alarm (not exact, so no permission) is set before the rule goes on and lifts it if the app has died:
+a minute past the expected end, or the pause and ten; a practice with no end keeps moving it. Android
+keeps a dead app's rule on, and may run an inexact alarm later than asked, by up to three quarters of
+the wait. Previews are never quiet. When it cannot be had, the words say that calls can come through.
+
+**The lock screen's picture** (Android). The practice's first scene, drawn once by the page, without
+words; a person's own photograph is never sent (hills); Darkness stays dark. `studio/lock-scene.ts`.
 
 ## The app on the desktop (2026-11-30)
 Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
@@ -2211,7 +2301,7 @@ bell@healtoletgo.com begun for the person. The address is on the page as text to
 of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own
 made smaller, but for the Android phone's and the iPad's: made again when those are. Each is in its own device's frame, drawn
 in CSS, all at one scale (`--mm` to a real millimetre) with their middles on one line, and they drift by in a loop without an end (Shawn), held by a
-mouse over them or a tap; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
+tap; dragged or thrown, they go on at that speed and ease back into the drift; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
 guidelines reserve it; Android's robot, with the credit its licence asks for. The caption names what is shown, never the device.
 Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
 the line at Home's foot is instead of it, so there is one way).
@@ -2227,7 +2317,7 @@ and this repository are public, so nothing private goes in it.
 `src/privacy.html`, built as it is to `dist/site/privacy/` (GitHub Pages:
 bell.healtoletgo.com/privacy/), the page Apple asks of a HealthKit app; its own
 colours (a copy of styles.css's day and night inks, kept by hand: the page stands alone and fetches
-nothing, so it takes no stylesheet), system fonts. It says what the code does: everything kept on the device
+nothing, so it takes no stylesheet), Sky's faces carried in it. It says what the code does: everything kept on the device
 (local storage, IndexedDB); no account, analytics, ads or tracking; Export and Import only the file
 you choose; your devices only to each other, on the local network, sealed (Devices); Apple Health written (name, notes, rating),
 never read, readable by apps you allow; the watch given practices and bells over Apple's connection;
@@ -2273,13 +2363,37 @@ keep it; a layout snapshot test proves the built-ins unchanged.
 
 ## Health
 
-The app's records are the authority for its own sessions; Apple Health is a sink, and a view of
-others' records.
+The app's records are the authority for its own sessions; Apple Health and Health Connect are a
+sink, and a view of others' records. Why it is so: `docs/design/health.md`. The bridge is
+`native-health.ts`, the same on both phones (iPhone: `Health.swift`, in the `Native` plugin;
+Android: `HealthPlugin.kt`, the plugin `Health`): `health()` gives `{write, read, history}`, each
+`unavailable`, `unsupported` (a Health Connect without mindfulness), `update`, `ask`, `on`, `off` or
+`unknown`; `connectHealth`, `openHealth` (Android alone: where what is allowed is changed; Apple documents no address for its Health app), `mindful`,
+`mindfulAbout`, `mindfulOthers`. Writing not allowed, `mindful` and `mindfulAbout` are refused on
+both, though nothing of the session is there.
 
-**Writing (built, iOS):** Home's ⋯ has **Apple Health** where Apple Health is (an iPhone); checked
-once it is allowed. Chosen before it is asked, Apple Health's own sheet asks (write mindful
-sessions; nothing is read), then every session already played is written, once; chosen after, it
-says where the choice is changed (Settings › Health), since the app cannot change it. A session is
+**Android (Health Connect, `androidx.health.connect:connect-client`):** meditation-type mindfulness
+records, `session:i` as `clientRecordId` with the time of writing as its version, the name as title,
+the notes; no rating. A session's records are found by those ids among our own, which
+[needs no read permission](https://developer.android.com/health-and-fitness/health-connect/test/test-cases),
+so a set is replaced and deleted, and notes said again on what is still there, also after a
+reinstall. (Hole: on Android 13 and older without history, records older than 30 days before the
+first allowance are not read, so not found.) That Health Connect was asked is in no backup or device
+transfer. The sheet asks write, read and
+history together; history refused, others' older than 30 days before are not given, and it is said.
+Missing or old Health Connect (Android 9 to 13 need the Play app): choosing says so and opens Play.
+Without the mindfulness feature: choosing says the phone can't keep them yet. Android 8 and work
+profiles: no item, and the log says why. Revoked: the sessions leave Time and it is said once.
+Health Connect's "why" opens the privacy page (`HealthRationaleActivity`).
+
+**One item:** Home's ⋯ has **Apple Health** (Android: **Health Connect**) where there is one; checked
+when writing is allowed or reading is chosen. Chosen with anything not asked, the system's one sheet
+asks to write and to read together, and either can be refused; every session already played is then
+written, once, and others' are read ("Showing 12 sessions from 3 other apps."). With nothing left to
+ask, it says where the choice is changed, since the app cannot change it. Someone who already writes
+chooses it again to read.
+
+**Writing:** A session is
 written once it is final: one mindful sample per stretch of a second or more (what played, without
 its pauses; `mindfulOf`), each named `${session}:${i}` (its sync identifier) and carrying its
 session (so the session's samples are found again), what played (its name) and its notes, which
@@ -2291,7 +2405,13 @@ session newly final, or with more stretches, or deleted, is sent; a checkpoint i
 changed are said again only on the samples still there (`mindfulAbout(session, about)`, its own
 message), so a sample deleted in Health stays deleted (unless its session is resumed and gains a
 stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
-ends in a pocket) is kept and sent again when the app is back; the item's state is asked again then
+ends in a pocket) is kept and sent again when the app is back, and why is in the messages log (a
+refusal with the app in front is a card, with the last refusal under it). A session kept while
+Health cannot be asked, or while Health Connect needs installing or updating, is owed the same way
+(`time/owed.ts`), and the latter is said to someone who had allowed writing. The shell resolves a call
+only when it was done: Health not allowing it, a sample it cannot read, a delete or a save that
+fails is rejected. What a session says is changed by saving its samples again at a later sync
+version, with nothing deleted first. The item's state is asked again then
 and on each choosing (it can change in Settings). Sessions merged in by Import are written too.
 The shell names each thing a session's About says `BellSilence` and its key capitalized
 (BellSilenceName, BellSilenceNotes, BellSilenceRating, a number), from the About itself: a new field
@@ -2301,10 +2421,18 @@ of About needs no change there, nor in health.ts (`sameAbout` decides "changed")
 other way, the watch writing its own samples and the phone reading them; one writer and one record
 is simpler.) Hole: a session played on the watch reaches Health only when the phone's app next runs.
 
-**Reading (later):** others' mindful samples into Home's line, outlined by their source, never
-stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so
-health-derived sync is out of scope, not pending). Android Health Connect is a named hole, designed
-in `docs/android/features.html`.
+**Reading:** others' mindful sessions are a type of their own (`OtherSession { id, source: { id,
+name }, start, end }`, time/other.ts), so export, sync and delete cannot take one. They are read
+whole when Time opens or returns to the front (studio/others.ts) and held only while the app runs:
+never kept, exported, synced or put in Copy or Report, which say states and counts only
+(`tests/health.test.ts` holds each). On Time they open, group, count and are in the totals, in our
+ink, under the app's name; their page says whose it is and to change or delete it there. A group's
+menu deletes only ours ("Delete your 2 sessions"); a group of only others' has none. Totals, ours
+too, are time covered, so overlaps count once. Records of our own bundle id are never read back, and
+one of theirs is hidden when both its ends are within a minute of one of ours (a session or a stretch
+of it). Apple never says whether a read was allowed, so asked is `unknown`. A bad entry from the
+shell is told by its place and field, never by app or time. Hole: whether they show on the person's
+other devices is Shawn's to decide (1.0: only on the phone that read them).
 
 ## Sync (only if wanted)
 
