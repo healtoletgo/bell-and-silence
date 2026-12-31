@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- a practice's link (the site's assetlinks.json says the app may have it) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="bell.healtoletgo.com" android:path="/play/" />
+            </intent-filter>
+
         </activity>
 
         <!-- the share sheet's first choice: the file kept where the person says -->

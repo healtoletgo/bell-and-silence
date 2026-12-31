@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */; };
 		03147BB9F2202AF3DD1CB290 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E46DAFA2AD8C55809DFC295 /* Sound.swift */; };
 		095CC509CE1A570B0A1BCE69 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33F934A5A03FDEF410E09C9D /* Foundation.framework */; };
 		124BAC10337F5963A1A80EA7 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD7D7EC40D4A6F252683EBBA /* Player.swift */; };
@@ -85,6 +86,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaysPlugin.swift; sourceTree = "<group>"; };
 		0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionAttributes.swift; sourceTree = "<group>"; };
 		0EBE3DEEC10806FACC3AC23A /* bells */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = bells; sourceTree = "<group>"; };
 		155554685A9590F5C1853662 /* BridgeViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BridgeViewController.swift; sourceTree = "<group>"; };
@@ -202,6 +204,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */,
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -389,6 +392,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */,
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
