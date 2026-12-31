@@ -15,6 +15,12 @@
           "judge": "The whole look. Above all Home: the line of notes under each name is gone from it, and is on the practice's own page."
         },
         {
+          "name": "The second full review, and its mends",
+          "what": "Vesper went through every screen and message of the new app. The look holds. All she said must be mended is, but for the words on the privacy page, which wait for you, and so are the ten things that should be: a practice set to ∞ stays on Home, messages have room, the sun keeps clear of the words, each sign in the menu means one thing.",
+          "look": [["Her review, with pictures", "https://bell.healtoletgo.com/review/audit/"]],
+          "judge": "Anything of hers you would do otherwise."
+        },
+        {
           "name": "Get the app",
           "what": "A page for early testers: what it is, pictures, and a button that starts an email to us. Linked from the foot of Home in a browser, and from Support.",
           "look": [["Open the page", "https://bell.healtoletgo.com/app/"]],
@@ -114,10 +120,10 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "A second full review",
-          "what": "Vesper went through every screen and message of the new app: the look holds, eleven small faults must go before 1.0, and ten more should. The worst, a failure at the first bell after you had opened a bell's page, is mended. The rest are being mended now. A last check for release comes after.",
-          "look": [["Her review, with pictures", "https://bell.healtoletgo.com/review/audit/"]],
-          "judge": "Anything of hers you would do otherwise."
+          "name": "The last check for release",
+          "what": "Riven goes over everything together: what could lose someone's sessions, what fails silently, what is not needed.",
+          "look": [],
+          "judge": "Nothing yet."
         }
       ]
     },
@@ -166,6 +172,10 @@
     [
       "Signing in to Apple",
       "The shared group for the app and its widget can only be made on Apple's website. No new iPhone build can go out before that."
+    ],
+    [
+      "Three corrections to the privacy page",
+      "The Devices part leaves Android out in two places, and does not say what writing an NFC tag writes."
     ],
     [
       "iPhone testers from outside",

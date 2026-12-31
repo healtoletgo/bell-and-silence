@@ -37,3 +37,7 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | Wear OS: screens, link with the phone, an hour’s sit | 320,459 | 87 | 4505 s | 13 of 13 bells within 14 ms |
 | 2026-12-31 | builder | Sonnet | Wear OS: polish, dim face, fonts, package | 146,999 | 134 | 5685 s | joined |
 | 2026-12-31 | vesper | Opus | Second full audit | 210,884 | 104 | 2185 s | eleven to mend, ten more should be |
+| 2026-12-31 | builder | Sonnet | Vesper's second audit mended | 280,689 | 135 | 2035 s | live |
+| 2026-12-31 | orin | Opus | Second look at Wear OS and the Android sky | 180,476 | 18 | 135 s | twelve findings |
+| 2026-12-31 | builder | Sonnet | The wallpaper out of the backup | 301,741 | 7 | 117 s | proved on the Galaxy |
+| 2026-12-31 | builder | Sonnet | Wear OS: second review mended | 227,393 | 20 | 736 s | joined |
