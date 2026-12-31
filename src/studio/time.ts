@@ -7,16 +7,19 @@ import { iconButton } from '../icons.ts';
 import type { Item, Layout, Obj, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
+import { besideOurs, isOther, type OnLine, type OtherSession, spans, startedAt } from '../time/other.ts';
 import * as T from '../time/session.ts';
 import { row } from './catalog.ts';
 import { open } from './edit.ts';
+import { healthName } from './health.ts';
 import { catalogPage } from './home.ts';
 import { notePlace } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
+import { onOthers, others, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { pushUndo, S } from './store.ts';
-import { drawTimeline, groupSaid, NOW_GAP, spans, whenSaid } from './timeline.ts';
+import { drawTimeline, groupSaid, NOW_GAP, whenSaid } from './timeline.ts';
 import { exportSession } from './transfer.ts';
 
 const DAY_MS = 86_400_000;
@@ -27,7 +30,7 @@ import { render, ui } from './ui.ts';
  * beside the sheet. Where the sheet sits is the stylesheet's (at the side when landscape). */
 export const timeAcross = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
 
-/** What Time shows, read from the store when it opens and after a change. */
+/** Ours, read from the store when Time opens and after a change (theirs: others.ts). */
 let shownSessions: T.Session[] = [];
 /**
  * What Time's one sheet shows: the catalog, where it rests (its floor), or a label of the line, by one
@@ -36,13 +39,13 @@ let shownSessions: T.Session[] = [];
  * one of its sessions when the sheet is narrowed to it. Close takes the label's page away and the
  * catalog shows; the catalog's lowers it (upright) to its head, which raises it again.
  */
-type Page = { kind: 'label'; head: string; one: T.Session | null } | { kind: 'catalog' };
+type Page = { kind: 'label'; head: string; one: OnLine | null } | { kind: 'catalog' };
 const CATALOG: Page = { kind: 'catalog' };
 let page: Page = CATALOG;
 /** The catalog lowered (upright) to its head. */
 let lowered = false;
 /** The selected label's sessions, as last drawn (one session is a group of one) */
-let shown: readonly T.Session[] | null = null;
+let shown: readonly OnLine[] | null = null;
 const label = (): Extract<Page, { kind: 'label' }> | null => (page.kind === 'label' ? page : null);
 /** The sheet turning a page: into one of the group, or back to the group (drawn once, then null) */
 let turn: 'in' | 'back' | null = null;
@@ -53,6 +56,10 @@ let mine: T.Session | null = null;
  * Time hears a played session kept as it ends: the line is drawn again with it, where it is.
  */
 export function installTime(): void {
+  // theirs read again, and changed: drawn again, though not under the typing
+  onOthers(() => {
+    if (ui.view === 'time' && !playerOpen()) redrawTime();
+  });
   onKept((k) => {
     // still playing over it; or Time's own write (its notes): nothing redrawn under the typing
     if (ui.view !== 'time' || playerOpen() || T.isTombstone(k) || k.how === null || k === mine) return;
@@ -65,6 +72,7 @@ export function showTime(sel: string | null): void {
   page = sel ? { kind: 'label', head: sel, one: null } : CATALOG;
   shown = null;
   render();
+  void readOthers();
   void reload(true).then(() => {
     if (page) revealLabel();
   });
@@ -101,7 +109,7 @@ let middle: number | null = null;
 export function noteTimeScroll(): void {
   if (ui.view !== 'time' || timeAcross.matches !== drawnAcross) return;
   const c = $('timeCanvas');
-  const centre = drawnAcross ? c.scrollLeft + c.clientWidth / 2 : c.scrollTop + c.clientHeight / 2;
+  const centre = (drawnAcross ? c.scrollLeft : c.scrollTop) + roomAlong(c, drawnAcross) / 2;
   middle = (centre - nowAt) / drawnDayPx;
   placeToNow();
 }
@@ -169,6 +177,14 @@ export function placeToNow(): void {
   }
   b.classList.add('shown');
 }
+/** How long the part of the line that shows is: upright, what is above the sheet (the line's room
+ * eases to that, so it is taken from the sheet, not from the line as it is now). Its middle is the one
+ * middle: what is noted there is what a redraw puts back there. */
+function roomAlong(c: HTMLElement, across: boolean): number {
+  if (across) return c.clientWidth;
+  const under = !landscape.matches;
+  return Math.min(c.clientHeight, under ? $('timeSheet').offsetTop - c.offsetTop : c.clientHeight);
+}
 function reload(toNow = false): Promise<void> {
   return sessions()
     .then((s) => {
@@ -177,12 +193,7 @@ function reload(toNow = false): Promise<void> {
       render();
       const c = $('timeCanvas');
       const across = timeAcross.matches;
-      // what shows of the line: upright, what is above the sheet (the line's room eases to that, so
-      // it is taken from the sheet, not from the line as it is now)
-      const under = !across && !landscape.matches;
-      const room = across
-        ? c.clientWidth
-        : Math.min(c.clientHeight, under ? $('timeSheet').offsetTop - c.offsetTop : c.clientHeight);
+      const room = roomAlong(c, across);
       // opened: Now in view, a little past the middle, so the recent past shows; drawn again: the
       // moment that was in the middle, in the middle
       const to = toNow || middle == null ? nowAt - room * 0.6 : nowAt + middle * drawnDayPx - room / 2;
@@ -254,7 +265,7 @@ export function renderTime(): void {
   const drawn = drawTimeline({
     box: $('timeNotation'),
     scroller,
-    sessions: shownSessions,
+    sessions: [...shownSessions, ...besideOurs(others(), shownSessions)],
     now: Date.now(),
     selHead: label()?.head ?? null,
     across,
@@ -337,11 +348,49 @@ function goneRow(s: T.Session): HTMLElement {
   b.append(glyphEl(s.of, false, st), text);
   return b;
 }
-function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Page, { kind: 'label' }>): void {
-  const s = l.one ?? (g.length === 1 ? g[0] : undefined);
-  const these = s ? [s] : g;
+/** Another app's session: whose it is, when and how long, and where it is changed. */
+function otherPage(
+  sheet: HTMLElement,
+  s: OtherSession,
+  g: readonly OnLine[],
+  l: Extract<Page, { kind: 'label' }>,
+): void {
+  sheet.classList.add('session');
+  const head = el('div', 'shead');
+  if (g.length > 1)
+    head.appendChild(
+      iconButton('back', 'Back to the group', () => {
+        turn = 'back';
+        l.one = null;
+        render();
+      }),
+    );
+  head.append(el('h3', '', s.source.name), el('span', 'spacer'), closeButton());
+  const figure = el('div', 'sfigure');
+  figure.appendChild(timeEl('span', 'played', groupSaid([s]).played));
+  sheet.append(
+    head,
+    timeEl('p', 'swhen', whenSaid([s], Date.now())),
+    figure,
+    el('p', 'swhen', `From ${s.source.name}, through ${healthName()}. Change or delete it there.`),
+  );
+}
+function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, { kind: 'label' }>): void {
+  const one = l.one ?? (g.length === 1 ? g[0] : undefined);
+  if (one && isOther(one)) {
+    otherPage(sheet, one, g, l);
+    return;
+  }
+  const s = one;
+  const these: readonly OnLine[] = s ? [s] : g;
+  // only ours can be deleted
+  const ours = these.filter((x): x is T.Session => !isOther(x));
   const said = groupSaid(these);
   sheet.classList.add('session');
+  // in a group with theirs, Delete says it takes yours
+  const n = ours.length;
+  const yoursSaid =
+    n === these.length ? said.count || `${n} session${n === 1 ? '' : 's'}` : `your ${n} session${n === 1 ? '' : 's'}`;
   const head = el('div', 'shead');
   if (s && g.length > 1)
     head.appendChild(
@@ -354,25 +403,30 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   head.append(
     s ? el('input', 'sname') : el('h3', '', said.name || said.count),
     ...(s ? [el('span', 'spacer')] : []),
-    moreMenu([
-      ...(s
-        ? [
+    // a group of only others' has no menu
+    ...(ours.length
+      ? [
+          moreMenu([
+            ...(s
+              ? [
+                  {
+                    label: 'Export definition',
+                    title: 'This session, as a file to import anywhere',
+                    can: true,
+                    run: () => exportSession(s),
+                  },
+                ]
+              : []),
             {
-              label: 'Export definition',
-              title: 'This session, as a file to import anywhere',
+              label: s ? 'Delete' : `Delete ${yoursSaid}`,
+              title: s ? `Delete this session of ${s.name}` : `Delete these ${yoursSaid}`,
               can: true,
-              run: () => exportSession(s),
+              run: () => del(ours),
+              danger: true,
             },
-          ]
-        : []),
-      {
-        label: s ? 'Delete' : `Delete ${said.count}`,
-        title: s ? `Delete this session of ${s.name}` : `Delete these ${said.count}`,
-        can: true,
-        run: () => del(these),
-        danger: true,
-      },
-    ]),
+          ]),
+        ]
+      : []),
     closeButton(),
   );
   sheet.appendChild(head);
@@ -381,8 +435,8 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   // the practice it was made from, as the catalog draws a row: tap to open it (while it is there);
   // drawn below the figure, rating and notes, as the header of what played
   let made: HTMLElement | null = null;
-  const of = these[0]?.of;
-  if (of && these.every((x) => x.of === of)) {
+  const of = ours[0]?.of;
+  if (of && ours.length === these.length && ours.every((x) => x.of === of)) {
     made = K.get(S, of) ? row(of, { tap: open }) : s ? goneRow(s) : null;
     made?.classList.add('sof');
   }
@@ -465,9 +519,9 @@ function sessionPage(sheet: HTMLElement, g: readonly T.Session[], l: Extract<Pag
   if (!s) {
     // the group's own stretch of time, zoomed until its sessions are labelled apart, down the
     // sheet: the same line, ruler and labels (Time's line is one renderer); a label narrows the sheet
-    const from = Math.min(...g.map(T.startedAt));
+    const from = Math.min(...g.map(startedAt));
     const to = Math.max(...g.flatMap((x) => spans(x).map((y) => y.to)));
-    const starts = g.map(T.startedAt).sort((a, b) => a - b);
+    const starts = g.map(startedAt).sort((a, b) => a - b);
     const gap = Math.min(
       ...starts
         .slice(1)
@@ -560,7 +614,7 @@ function del(these: readonly T.Session[]): void {
   const ids = new Set(these.map((x) => x.id));
   // the label loses them: what is left of it stays selected (a group of one is a session), else the
   // catalog shows; the next drawing takes the label again by its first session
-  const left = [...(shown ?? [])].filter((x) => !ids.has(x.id)).sort((a, b) => T.startedAt(a) - T.startedAt(b));
+  const left = [...(shown ?? [])].filter((x) => !ids.has(x.id)).sort((a, b) => startedAt(a) - startedAt(b));
   const first = left[0];
   page = first ? { kind: 'label', head: first.id, one: null } : CATALOG;
   Promise.all(these.map((x) => forget(x.id, now)))

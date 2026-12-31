@@ -2273,13 +2273,37 @@ keep it; a layout snapshot test proves the built-ins unchanged.
 
 ## Health
 
-The app's records are the authority for its own sessions; Apple Health is a sink, and a view of
-others' records.
+The app's records are the authority for its own sessions; Apple Health and Health Connect are a
+sink, and a view of others' records. Why it is so: `docs/design/health.md`. The bridge is
+`native-health.ts`, the same on both phones (iPhone: `Health.swift`, in the `Native` plugin;
+Android: `HealthPlugin.kt`, the plugin `Health`): `health()` gives `{write, read, history}`, each
+`unavailable`, `unsupported` (a Health Connect without mindfulness), `update`, `ask`, `on`, `off` or
+`unknown`; `connectHealth`, `openHealth` (Android alone: where what is allowed is changed; Apple documents no address for its Health app), `mindful`,
+`mindfulAbout`, `mindfulOthers`. Writing not allowed, `mindful` and `mindfulAbout` are refused on
+both, though nothing of the session is there.
 
-**Writing (built, iOS):** Home's ⋯ has **Apple Health** where Apple Health is (an iPhone); checked
-once it is allowed. Chosen before it is asked, Apple Health's own sheet asks (write mindful
-sessions; nothing is read), then every session already played is written, once; chosen after, it
-says where the choice is changed (Settings › Health), since the app cannot change it. A session is
+**Android (Health Connect, `androidx.health.connect:connect-client`):** meditation-type mindfulness
+records, `session:i` as `clientRecordId` with the time of writing as its version, the name as title,
+the notes; no rating. A session's records are found by those ids among our own, which
+[needs no read permission](https://developer.android.com/health-and-fitness/health-connect/test/test-cases),
+so a set is replaced and deleted, and notes said again on what is still there, also after a
+reinstall. (Hole: on Android 13 and older without history, records older than 30 days before the
+first allowance are not read, so not found.) That Health Connect was asked is in no backup or device
+transfer. The sheet asks write, read and
+history together; history refused, others' older than 30 days before are not given, and it is said.
+Missing or old Health Connect (Android 9 to 13 need the Play app): choosing says so and opens Play.
+Without the mindfulness feature: choosing says the phone can't keep them yet. Android 8 and work
+profiles: no item, and the log says why. Revoked: the sessions leave Time and it is said once.
+Health Connect's "why" opens the privacy page (`HealthRationaleActivity`).
+
+**One item:** Home's ⋯ has **Apple Health** (Android: **Health Connect**) where there is one; checked
+when writing is allowed or reading is chosen. Chosen with anything not asked, the system's one sheet
+asks to write and to read together, and either can be refused; every session already played is then
+written, once, and others' are read ("Showing 12 sessions from 3 other apps."). With nothing left to
+ask, it says where the choice is changed, since the app cannot change it. Someone who already writes
+chooses it again to read.
+
+**Writing:** A session is
 written once it is final: one mindful sample per stretch of a second or more (what played, without
 its pauses; `mindfulOf`), each named `${session}:${i}` (its sync identifier) and carrying its
 session (so the session's samples are found again), what played (its name) and its notes, which
@@ -2291,7 +2315,13 @@ session newly final, or with more stretches, or deleted, is sent; a checkpoint i
 changed are said again only on the samples still there (`mindfulAbout(session, about)`, its own
 message), so a sample deleted in Health stays deleted (unless its session is resumed and gains a
 stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
-ends in a pocket) is kept and sent again when the app is back; the item's state is asked again then
+ends in a pocket) is kept and sent again when the app is back, and why is in the messages log (a
+refusal with the app in front is a card, with the last refusal under it). A session kept while
+Health cannot be asked, or while Health Connect needs installing or updating, is owed the same way
+(`time/owed.ts`), and the latter is said to someone who had allowed writing. The shell resolves a call
+only when it was done: Health not allowing it, a sample it cannot read, a delete or a save that
+fails is rejected. What a session says is changed by saving its samples again at a later sync
+version, with nothing deleted first. The item's state is asked again then
 and on each choosing (it can change in Settings). Sessions merged in by Import are written too.
 The shell names each thing a session's About says `BellSilence` and its key capitalized
 (BellSilenceName, BellSilenceNotes, BellSilenceRating, a number), from the About itself: a new field
@@ -2301,10 +2331,18 @@ of About needs no change there, nor in health.ts (`sameAbout` decides "changed")
 other way, the watch writing its own samples and the phone reading them; one writer and one record
 is simpler.) Hole: a session played on the watch reaches Health only when the phone's app next runs.
 
-**Reading (later):** others' mindful samples into Home's line, outlined by their source, never
-stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so
-health-derived sync is out of scope, not pending). Android Health Connect is a named hole, designed
-in `docs/android/features.html`.
+**Reading:** others' mindful sessions are a type of their own (`OtherSession { id, source: { id,
+name }, start, end }`, time/other.ts), so export, sync and delete cannot take one. They are read
+whole when Time opens or returns to the front (studio/others.ts) and held only while the app runs:
+never kept, exported, synced or put in Copy or Report, which say states and counts only
+(`tests/health.test.ts` holds each). On Time they open, group, count and are in the totals, in our
+ink, under the app's name; their page says whose it is and to change or delete it there. A group's
+menu deletes only ours ("Delete your 2 sessions"); a group of only others' has none. Totals, ours
+too, are time covered, so overlaps count once. Records of our own bundle id are never read back, and
+one of theirs is hidden when both its ends are within a minute of one of ours (a session or a stretch
+of it). Apple never says whether a read was allowed, so asked is `unknown`. A bad entry from the
+shell is told by its place and field, never by app or time. Hole: whether they show on the person's
+other devices is Shawn's to decide (1.0: only on the phone that read them).
 
 ## Sync (only if wanted)
 

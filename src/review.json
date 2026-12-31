@@ -60,9 +60,13 @@
         },
         {
           "name": "Health on both phones",
-          "what": "Android writes sessions to Health Connect. Both phones can show other apps' mindfulness sessions on Time, with the app's name. Built for both phones, and now being tried on a simulator. It has not run on a real phone yet.",
+          "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone simulator, whichever permissions are given or refused. Android is being tried now. No build with it goes to testers before you have read its privacy words.",
           "look": [
-            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/health.md"]
+            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/main/docs/design/health.md"],
+            [
+              "The privacy words, a draft",
+              "https://github.com/healtoletgo/bell-and-silence/blob/main/docs/design/health-privacy.md"
+            ]
           ],
           "judge": "Whether other apps' sessions belong on Time as they look there."
         },

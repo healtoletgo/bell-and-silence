@@ -40,7 +40,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Bell &amp; Silence reads the QR code your other device shows in Devices, to join it.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Bell &amp; Silence finds the sessions it wrote to Apple Health, to keep their notes up to date. It reads nothing else.</string>
+	<string>Bell &amp; Silence shows the mindfulness sessions other apps saved on your Time line, and finds its own to keep their notes up to date.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Bell &amp; Silence writes each session you play to Apple Health as mindful minutes.</string>
 	<key>NSLocalNetworkUsageDescription</key>
