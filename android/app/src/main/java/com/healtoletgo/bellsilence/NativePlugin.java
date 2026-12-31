@@ -172,6 +172,7 @@ public class NativePlugin extends Plugin {
     private WatchLink.Done done(PluginCall call) {
         return (e) -> {
             if (e == null) call.resolve();
+            else if (WatchLink.absent(e)) call.reject(String.valueOf(e), "absent", e);
             else refuse(call, e.getMessage() == null ? String.valueOf(e) : e.getMessage(), e);
         };
     }

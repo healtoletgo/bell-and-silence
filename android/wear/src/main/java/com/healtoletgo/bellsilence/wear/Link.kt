@@ -20,11 +20,13 @@ class Link(private val app: App) : Items {
     private val thread = Executors.newSingleThreadExecutor()
     private val data = Wearable.getDataClient(app)
     private val outbox = Outbox(app.filesDir, this)
+    private val unsent = Unsent(app.filesDir)
 
     private fun <T> wait(task: com.google.android.gms.tasks.Task<T>): T = Tasks.await(task, 30, TimeUnit.SECONDS)
 
     /** Take what the phone has sent, and send what waits. */
     fun sync() = thread.execute {
+        problems()
         try {
             take()
             outbox.send()
@@ -85,8 +87,8 @@ class Link(private val app: App) : Items {
         wait(data.putDataItem(PutDataRequest.create(path).setData(bytes).setUrgent()))
     }
 
-    /** A failure to the phone, which cleans it and reports it. Kept by the Data Layer until the phone takes it. */
-    fun problem(message: String, stack: String) = thread.execute {
+    /** A failure to the phone, which cleans it and reports it. Kept here until the Data Layer has it. */
+    fun problem(message: String, stack: String) {
         try {
             val (doing, error) = message.removePrefix("Could not ").split(": ", limit = 2).let {
                 it[0] to it.getOrElse(1) { "" }
@@ -94,17 +96,38 @@ class Link(private val app: App) : Items {
             val report = JSONObject()
                 .put("doing", "$doing on your watch").put("error", error.trimEnd('.')).put("trace", stack)
                 .put("build", build()).put("device", device())
-            put("/problem/${System.currentTimeMillis()}", report.toString().toByteArray())
+            // on this thread: after an uncaught error there is no later
+            unsent.keep(report.toString(), System.currentTimeMillis())
         } catch (e: Exception) {
             // not through Problems: that would come back here. It stays on the watch, to be reported there
+            Log.e("bellsilence", "could not keep a failure for the phone", e)
+        }
+        thread.execute(::problems)
+    }
+
+    /** The phone deleted a session's item. */
+    fun took(id: String) = thread.execute {
+        try {
+            outbox.took(id)
+        } catch (e: IOException) {
+            Problems.add("let go of a sent session", e)
+        }
+    }
+
+    private fun problems() {
+        try {
+            unsent.send(this)
+        } catch (e: Exception) {
+            // not through Problems, as above; they wait for the next sync
             Log.e("bellsilence", "could not send a failure to the phone", e)
         }
     }
 
-    /** Whether a phone is connected now (throws nothing: none is the answer when it cannot be told, and said). */
+    /** Whether a phone is connected and every failure is on its way to it (false when it cannot be told, and said). */
     fun connected(answer: (Boolean) -> Unit) = thread.execute {
+        problems()
         val phone = try {
-            wait(Wearable.getNodeClient(app).connectedNodes).isNotEmpty()
+            unsent.isEmpty && wait(Wearable.getNodeClient(app).connectedNodes).isNotEmpty()
         } catch (e: Exception) {
             Log.w("bellsilence", "could not ask for a connected phone", e)
             false

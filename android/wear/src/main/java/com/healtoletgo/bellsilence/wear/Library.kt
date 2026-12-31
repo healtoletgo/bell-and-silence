@@ -26,6 +26,8 @@ data class Practice(
     val notes: String = "",
     val breaths: List<From<Pattern?>> = emptyList(),
     val texts: List<From<String>> = emptyList(),
+    /** a built-in draw's own account of what it lays out (src/time/session.ts Played), for the phone */
+    val part: String? = null,
 ) {
     /** The text showing at `at` seconds, or null. */
     fun text(at: Double): String? = texts.lastOrNull { it.t <= at }?.value?.ifEmpty { null }
@@ -50,8 +52,8 @@ data class Practice(
 /** A bell of the Bells list: struck by a tap. */
 data class Listed(val id: String, val name: String, val notes: String, val strike: Bell)
 
-/** How a strike is felt (src/bells/feel.ts): [seconds after the strike, strength 0..1], and how crisp. */
-data class Feel(val points: List<Pair<Double, Double>>, val sharp: Double)
+/** How a strike is felt (src/bells/feel.ts): a strength 0..255 every STEP_MS, and the pulse (ms) of a motor with none. */
+data class Feel(val wave: List<Int>, val pulse: Long)
 
 class Library(
     val practices: List<Practice>,
@@ -87,7 +89,7 @@ class Library(
                     })
                 }
                 val texts = of("text").map { From(it.getDouble("t"), it.getString("text")) }
-                Practice(p.getString("id"), p.getString("name"), length, p.getLong("drawn"), bells, p.getString("notes"), breaths, texts)
+                Practice(p.getString("id"), p.getString("name"), length, p.getLong("drawn"), bells, p.getString("notes"), breaths, texts, p.optJSONObject("part")?.toString())
             }
             val bells = c.getJSONArray("bells").objects().map {
                 Listed(it.getString("id"), it.getString("name"), it.getString("notes"), bell(0.0, it))
@@ -96,17 +98,16 @@ class Library(
             c.optJSONObject("feels")?.let { all ->
                 for (key in all.keys()) {
                     val f = all.getJSONObject(key)
-                    val points = f.getJSONArray("points")
-                    feels[key] = Feel(
-                        (0 until points.length()).map { n ->
-                            val pair = points.getJSONArray(n)
-                            val t = pair.getDouble(0)
-                            val strength = pair.getDouble(1)
-                            require(t >= 0 && t <= 30 && strength >= 0 && strength <= 1) { "catalog: feels.$key.points[$n] is [$t, $strength]" }
-                            t to strength
-                        },
-                        f.getDouble("sharp"),
-                    )
+                    val w = f.getJSONArray("wave")
+                    val wave = (0 until w.length()).map { n ->
+                        val a = w.getInt(n)
+                        require(a in 0..255) { "catalog: feels.$key.wave[$n] is $a, not 0..255" }
+                        a
+                    }
+                    require(wave.size in 1..300) { "catalog: feels.$key.wave has ${wave.size}, not 1 to 300" }
+                    val pulse = f.getLong("pulse")
+                    require(pulse in 1..200) { "catalog: feels.$key.pulse is $pulse, not 1 to 200" }
+                    feels[key] = Feel(wave, pulse)
                 }
             }
             return Library(practices, bells, feels)

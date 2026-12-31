@@ -1,7 +1,7 @@
 // A bell's feel (src/bells/feel.ts): from its own strike and decay, so bells differ as they sound.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CAP_S, FLOOR, feelOf, POINTS } from '../src/bells/feel.ts';
+import { CAP_S, FLOOR, feelOf, POINTS, STEP_MS, waveOf } from '../src/bells/feel.ts';
 import { builtins } from '../src/catalog.ts';
 import type { Patch } from '../src/engine/index.ts';
 import * as K from '../src/score/index.ts';
@@ -54,4 +54,21 @@ test('a softer strike is weaker and no longer', () => {
 
 test('a bell that cannot be made says why', () => {
   assert.throws(() => feelOf({ ...bowl, bell: { ...bowl.bell, modes: [] } }), /bell|mode/i);
+});
+
+test('the waveform is the points, sampled, a round strike swelling in', () => {
+  const points: [number, number][] = [
+    [0, 1],
+    [0.1, 0.5],
+    [0.2, 0],
+  ];
+  const crisp = waveOf(points, 1);
+  assert.equal(crisp.wave.length, 200 / STEP_MS);
+  assert.equal(crisp.wave[0], Math.round(255 * 0.95));
+  assert.equal(crisp.wave[9], Math.round(255 * 0.05));
+  assert.equal(crisp.pulse, 80);
+  const round = waveOf(points, 0);
+  assert.ok((round.wave[0] ?? 255) < (crisp.wave[0] ?? 0) / 4, 'it begins soft');
+  assert.deepEqual(round.wave.slice(3), crisp.wave.slice(3), 'and only its onset differs');
+  for (const p of bells) assert.ok(feelOf(p).wave.length <= (CAP_S * 1000) / STEP_MS);
 });

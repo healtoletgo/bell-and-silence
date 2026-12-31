@@ -138,6 +138,24 @@ Install `android-wear-signed;arm64-v8a` images for API 37.2 ([Wear OS 7.1](https
 5. **The phone and Data Layer** (M), tested with a paired pair.
 6. **Release** (S): version code, `wear:qa`, console, listing, privacy words.
 
+## Before release
+
+**The listing** says, of the watch app: "Not tried on a wrist. Bells, vibration and battery have been tried on emulators
+alone; if something is wrong, Report on the watch sends what happened."
+
+**Privacy words, a draft for the owner to read** (not yet on any page):
+
+> **Your watch.** The app on your phone sends your watch its practices and bells; the watch sends back each session you
+> played there (which practice, when, how long) and any failure (what went wrong, the app's version, the watch's model).
+> This travels through Google's Wear OS Data Layer, part of Google Play services: directly over Bluetooth when the two
+> are near, otherwise it may pass through Google's servers, encrypted. Nothing is sent to us.
+>
+> **Report on the watch.** With no phone connected, Report shows a QR code: an address of our public issue page, filled
+> in with the error's words, the app's version, the watch's model, its battery level and the time. Nothing is sent until
+> you scan it and post the issue yourself, where anyone can read it.
+
+**The upload** of `wear-release.aab` to the `wear:qa` track is not wired: `TRACKS` in `scripts/release.ts` names it.
+
 ## Language check
 
 - **Words:** all the app's (practice, bell, Play, Pause, Resume, `paused`, `complete`, Report) and the Apple Watch's class names. `wear` is Google's word for the module. New sentences only for failures, no new terms.

@@ -51,7 +51,8 @@ final class WatchLink implements DataClient.OnDataChangedListener {
         look();
     }
 
-    private static boolean absent(Exception e) {
+    /** This phone has no Data Layer (no Wear OS app). */
+    static boolean absent(Exception e) {
         return e instanceof ApiException && ((ApiException) e).getStatusCode() == CommonStatusCodes.API_NOT_CONNECTED ||
             e instanceof ApiException && ((ApiException) e).getStatusCode() == 17; // API_UNAVAILABLE
     }
@@ -68,7 +69,8 @@ final class WatchLink implements DataClient.OnDataChangedListener {
         data
             .putDataItem(request)
             .addOnSuccessListener(item -> done.done(null))
-            .addOnFailureListener(e -> quietly("send your practices to your watch", e, done));
+            // absent too: the page must not count it as sent
+            .addOnFailureListener(done::done);
     }
 
     void took(String id, Done done) {

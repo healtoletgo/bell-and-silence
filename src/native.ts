@@ -33,7 +33,7 @@ import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
 import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from './time/watch.ts';
-import { builtinDraw, type Catalog, catalogOf } from './watch-catalog.ts';
+import { catalogOf, forWear } from './watch-catalog.ts';
 import { watchWav } from './watch-sound.ts';
 
 /** The session, as the player has it: where it is (seconds) of how long. */
@@ -314,11 +314,11 @@ function drawFor(d: Draws, id: string): { L: K.Layout; drawn: number } {
 }
 
 /** The catalog now, every bell sound it needs, and the draws it was laid out from. */
-function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch>; draws: Draws } {
+function catalogNow(): { catalog: object; sounds: Map<string, Patch>; draws: Draws } {
   const draws = keptDraws();
   const { catalog, sounds, feels } = catalogOf(S, chart(), (id) => [drawFor(draws, id)]);
   // Wear OS plays a bell's feel; the iPhone's message to its watch has no room for them
-  return { catalog: android ? { ...catalog, feels } : catalog, sounds, draws };
+  return { catalog: android ? forWear(catalog, feels) : catalog, sounds, draws };
 }
 
 /** The bell sounds already sent (the phone keeps them and passes them on to the watch). */
@@ -343,8 +343,7 @@ async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): P
     throw new Bug('it is not a session');
   }
   const draws = keptDraws();
-  const draw = drawOf(draws, r) ?? builtinDraw(r.of, r.drawn);
-  const s = sessionOf(r, draw, K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
+  const s = sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
   // one not kept (an older watch's, sent before it kept only these) is taken and let go, as Cancel is
   if (!T.kept(s)) return void (await watch.took({ id: r.id }));
   await keep(s);
@@ -352,13 +351,12 @@ async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): P
   await watch.took({ id: r.id });
 }
 
-/** Send the catalog, then each bell sound not yet sent. */
+/** Send each bell sound not yet sent, then the catalog. */
 async function sendCatalog(): Promise<void> {
   if (!watch) return;
   const { catalog, sounds, draws } = catalogNow();
   // kept before it goes (nothing else is written between: a watch session comes in after), so a session of it finds its draw
   localStorage.setItem(DRAWS, JSON.stringify(draws));
-  await watch.catalog({ json: JSON.stringify(catalog) });
   const sent = new Set<string>(JSON.parse(localStorage.getItem(SENT) ?? '[]') as string[]);
   for (const [key, p] of sounds) {
     if (sent.has(key)) continue;
@@ -366,6 +364,8 @@ async function sendCatalog(): Promise<void> {
     sent.add(key);
     localStorage.setItem(SENT, JSON.stringify([...sent]));
   }
+  // the catalog after its bells, so it never names a sound the watch does not have
+  await watch.catalog({ json: JSON.stringify(catalog) });
 }
 
 /** On a phone: files go to the share sheet; the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
@@ -402,7 +402,12 @@ export function installNative(hooks: {
     if (busy) return;
     busy = true;
     sendCatalog()
-      .catch((err: unknown) => fail('send your practices to your watch', err))
+      .catch((err: unknown) => {
+        const doing = 'send your practices to your watch';
+        // a phone with no Data Layer: most people have no watch, so a note and no card
+        if ((err as { code?: string }).code === 'absent') noteError(doing, err);
+        else fail(doing, err);
+      })
       .finally(() => {
         busy = false;
       });

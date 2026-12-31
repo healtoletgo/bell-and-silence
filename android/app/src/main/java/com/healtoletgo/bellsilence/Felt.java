@@ -12,6 +12,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.util.Log;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -29,6 +30,7 @@ final class Felt {
     private static final Object PENDING = new Object();
     /** a strike found later than this is skipped, never fired in a burst */
     private static final long LATE_MS = 500;
+    /** as src/bells/feel.ts STEP_MS */
     private static final int STEP_MS = 20;
 
     /** a failure was said for this practice: the rest only go to the log */
@@ -96,7 +98,10 @@ final class Felt {
         try {
             Vibrator v = vibrator(c);
             if (v == null || !v.hasVibrator()) return;
-            VibrationEffect effect = v.hasAmplitudeControl() ? wave(s.points) : pulse(s.points);
+            VibrationEffect effect = v.hasAmplitudeControl()
+                ? wave(s.wave)
+                // chopped buzzing is worse than a tap
+                : VibrationEffect.createOneShot(s.pulse, VibrationEffect.DEFAULT_AMPLITUDE);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) v.vibrate(
                 effect,
                 VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM)
@@ -109,25 +114,9 @@ final class Felt {
         }
     }
 
-    /** Without amplitude control, one short pulse, longer for a harder strike: chopped buzzing is worse than a tap. */
-    private static VibrationEffect pulse(double[][] points) {
-        return VibrationEffect.createOneShot(30 + Math.round(50 * points[0][1]), VibrationEffect.DEFAULT_AMPLITUDE);
-    }
-
-    /** The bell's decay, sampled every STEP_MS. */
-    private static VibrationEffect wave(double[][] points) {
-        int n = Math.max(1, (int) Math.ceil((points[points.length - 1][0] * 1000) / STEP_MS));
-        long[] timings = new long[n];
-        int[] amplitudes = new int[n];
-        int k = 0;
-        for (int i = 0; i < n; i++) {
-            double t = ((i + 0.5) * STEP_MS) / 1000;
-            while (k < points.length - 2 && points[k + 1][0] < t) k++;
-            double[] a = points[k], b = points[Math.min(k + 1, points.length - 1)];
-            double f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0;
-            timings[i] = STEP_MS;
-            amplitudes[i] = (int) Math.round(255 * (a[1] + (b[1] - a[1]) * f));
-        }
-        return VibrationEffect.createWaveform(timings, amplitudes, -1);
+    private static VibrationEffect wave(int[] wave) {
+        long[] timings = new long[wave.length];
+        Arrays.fill(timings, STEP_MS);
+        return VibrationEffect.createWaveform(timings, wave, -1);
     }
 }

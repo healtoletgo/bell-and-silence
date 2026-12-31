@@ -24,13 +24,15 @@ final class Sit {
     static final class Strike {
 
         final double t;
-        final double[][] points;
-        final double sharp;
+        /** a strength 0..255 every Felt.STEP_MS (src/bells/feel.ts) */
+        final int[] wave;
+        /** ms, for a motor with no strengths */
+        final long pulse;
 
-        Strike(double t, double[][] points, double sharp) {
+        Strike(double t, int[] wave, long pulse) {
             this.t = t;
-            this.points = points;
-            this.sharp = sharp;
+            this.wave = wave;
+            this.pulse = pulse;
         }
     }
 
@@ -133,19 +135,13 @@ final class Sit {
         }
     }
 
-    /** A strike's feel, checked: points in time order, strengths and sharpness 0..1. */
+    /** A strike's feel, checked: its waveform's strengths 0..255, and its pulse. */
     static Strike strike(String at, double t, JSObject o) throws JSONException {
-        JSONArray p = o.getJSONArray("points");
-        if (p.length() < 1 || p.length() > 16) throw new JSONException(at + ".points has 1 to 16, not " + p.length());
-        double[][] points = new double[p.length()][];
-        double last = 0;
-        for (int i = 0; i < p.length(); i++) {
-            String here = at + ".points[" + i + "]";
-            JSONArray pair = p.getJSONArray(i);
-            last = number(pair.opt(0), here + " time", last, 30);
-            points[i] = new double[] { last, number(pair.opt(1), here + " strength", 0, 1) };
-        }
-        return new Strike(t, points, number(o.opt("sharp"), at + ".sharp", 0, 1));
+        JSONArray w = o.getJSONArray("wave");
+        if (w.length() < 1 || w.length() > 300) throw new JSONException(at + ".wave has 1 to 300, not " + w.length());
+        int[] wave = new int[w.length()];
+        for (int i = 0; i < wave.length; i++) wave[i] = (int) number(w.opt(i), at + ".wave[" + i + "]", 0, 255);
+        return new Strike(t, wave, (long) number(o.opt("pulse"), at + ".pulse", 1, 200));
     }
 
     static double number(Object v, String name, double min, double max) throws JSONException {

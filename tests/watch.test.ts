@@ -8,7 +8,7 @@ import { canonical } from '../src/merge.ts';
 import * as K from '../src/score/index.ts';
 import * as T from '../src/time/session.ts';
 import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from '../src/time/watch.ts';
-import { builtinDraw } from '../src/watch-catalog.ts';
+import { catalogOf, durationIn, forWear } from '../src/watch-catalog.ts';
 
 const swift: unknown = JSON.parse(readFileSync(new URL('./fixtures/watch-session.json', import.meta.url), 'utf8'));
 const S = K.createStore(builtins);
@@ -77,12 +77,33 @@ test('both watches keep a play by the phone rule: the same 30 s (session.ts KEEP
   }
 });
 
-test('a session of a built-in draw is made whole with no catalog ever sent', () => {
+test('a session of a built-in draw is made whole from the draw it carries', () => {
   const r = watchRecordOf(swift);
   assert.ok(r);
-  const s = sessionOf({ ...r, drawn: 1 }, builtinDraw(r.of, 1), 'unused');
+  const store = K.createStore(builtins);
+  const asked = durationIn(store, 'score:sit');
+  const laid = K.layout(store, 'score:sit', asked, chanceFrom(1));
+  const part = T.playedOf(store, 'score:sit', laid.item, asked);
+  // as it travels: JSON, from the watch
+  const sent = watchRecordOf(JSON.parse(JSON.stringify({ ...r, drawn: 1, part })));
+  assert.ok(sent?.part);
+  const s = sessionOf(sent, undefined, 'unused');
   assert.equal(s.name, 'Sit');
-  assert.deepEqual(s.played, builtinDraw('score:sit', 1)?.part.played);
-  assert.equal(builtinDraw(r.of, r.drawn), undefined, 'a phone’s draw is not a built-in one');
-  assert.equal(builtinDraw('score:none', 1), undefined);
+  assert.equal(s.played.len, laid.item.len);
+  assert.equal('part' in s, false);
+  for (const bad of [null, {}, { ...part, want: { min: null, max: 1 } }, { ...part, played: 'x' }])
+    assert.equal(watchRecordOf({ ...r, part: bad }), null);
+});
+
+test('the Wear OS catalog leaves out what its watch does not draw, and keeps the bells', () => {
+  const store = K.createStore(builtins);
+  const id = 'score:sit';
+  const asked = durationIn(store, id);
+  const made = catalogOf(store, [], () => [{ L: K.layout(store, id, asked, chanceFrom(1)), drawn: 1 }]);
+  const wear = forWear(made.catalog, made.feels);
+  assert.equal('stars' in wear, false);
+  assert.ok(wear.practices.length > 0);
+  assert.ok(wear.practices.every((p) => p.events.every((e) => (e.kind as string) !== 'image')));
+  assert.ok(wear.practices[0]?.events.some((e) => e.kind === 'bell'));
+  assert.deepEqual(wear.feels, made.feels);
 });

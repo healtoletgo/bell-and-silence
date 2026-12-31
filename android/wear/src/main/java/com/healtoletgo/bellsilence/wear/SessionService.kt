@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.IBinder
@@ -79,10 +80,11 @@ class SessionService : Service(), Watch {
         ended.value = null
         main.removeCallbacks(end)
         val practice = app.library.draw(id)
+        // before anything this Play can fail at, so the player shows each
+        problemsBefore = Problems.shown.size
         front(practice.name)
         awake.acquire(AWAKE_MS)
         sound.prepare(practice.bells.map { it.bell }.toSet())
-        problemsBefore = Problems.shown.size
         silent = sound.silent()
         silentUntil = SystemClock.elapsedRealtime() + SAID_MS
         app.sitBegan()
@@ -160,6 +162,8 @@ class SessionService : Service(), Watch {
         val line = JSONObject()
             .put("session", strike.session).put("t", strike.t).put("bell", strike.bell)
             .put("due", strike.due).put("struck", strike.struck ?: JSONObject.NULL).put("lateMs", strike.lateMs)
+        // a test build's timing log (scripts/wear-sit.ts)
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
         try {
             // one sit's lines and more; the older half goes when it grows
             if (app.strikes.length() > 200_000) app.strikes.writeText(app.strikes.readLines().takeLast(500).joinToString("") { "$it\n" })
