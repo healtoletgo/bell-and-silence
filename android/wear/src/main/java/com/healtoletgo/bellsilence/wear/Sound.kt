@@ -102,7 +102,7 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
                 }
                 tracks[k] = track
             } catch (e: Exception) {
-                Problems.add("open a bell's sound", e)
+                Problems.add("open a bell’s sound", e)
             }
         }
     }

@@ -58,6 +58,7 @@ import kotlinx.coroutines.delay
 
 /** A length, as the app writes it (src/score/names.ts fmtSeconds): 20m, 2h, 1h 30m, 45s. */
 fun lengthOf(seconds: Double): String {
+    if (seconds.isInfinite()) return "∞"
     val all = Math.round(seconds)
     if (all < 60) return "${all}s"
     val h = all / 3600
@@ -69,6 +70,7 @@ fun lengthOf(seconds: Double): String {
 
 /** A time left, as the app counts it (fmtClock): 13m:55s, 0m:05s, 1h:00m:05s. */
 fun clock(seconds: Double): String {
+    if (seconds.isInfinite()) return "∞"
     val s = kotlin.math.ceil(maxOf(0.0, seconds)).toLong()
     val ss = "%02ds".format(s % 60)
     return if (s >= 3600) "%dh:%02dm:%s".format(s / 3600, s / 60 % 60, ss) else "${s / 60}m:$ss"
@@ -249,7 +251,7 @@ fun Player(now: Now, practice: Practice, send: (String) -> Unit) {
                     )
                 }
                 Text(
-                    clock(now.length - at) + if (now.state == State.paused) " · paused" else "",
+                    clock(if (now.length.isInfinite()) at else now.length - at) + if (now.state == State.paused) " · paused" else "",
                     color = Sky.ink, fontFamily = Sky.head, fontSize = 17.sp,
                 )
                 Row(Modifier.padding(top = 2.dp, bottom = across(0.06f))) {

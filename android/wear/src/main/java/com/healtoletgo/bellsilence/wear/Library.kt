@@ -77,7 +77,9 @@ class Library(
                 val events = p.getJSONArray("events").objects()
                 fun of(kind: String) = events.filter { it.getString("kind") == kind }.sortedBy { it.getDouble("t") }
                 val bells = of("bell").map { bell(it.getDouble("t"), it) }
-                val length = p.getDouble("length")
+                // null: a practice with no end (∞), which the phone's JSON writes so
+                require(p.has("length")) { "catalog: practices[$i] has no length" }
+                val length = if (p.isNull("length")) Double.POSITIVE_INFINITY else p.getDouble("length")
                 require(length > 0) { "catalog: practices[$i].length is $length, not above 0" }
                 require(bells.all { it.t >= 0 && it.t <= length }) { "catalog: practices[$i] has a bell outside 0..$length" }
                 val breaths = of("breath").map { e ->

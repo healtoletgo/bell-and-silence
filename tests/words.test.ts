@@ -14,8 +14,13 @@ const APOSTROPHE = /[A-Za-z]\\?'(t|s|re|ll|ve|d|m)\b/;
 
 test('no straight apostrophe in a shown word', () => {
   const bad: string[] = [];
-  for (const f of [...walk('src'), ...walk('android/app/src/main/java'), ...walk('ios/App')]) {
-    if (!/\.(ts|html|java|swift)$/.test(f) || LEFT_OUT.test(f)) continue;
+  for (const f of [
+    ...walk('src'),
+    ...walk('android/app/src/main/java'),
+    ...walk('android/wear/src/main'),
+    ...walk('ios/App'),
+  ]) {
+    if (!/\.(ts|html|java|kt|swift)$/.test(f) || LEFT_OUT.test(f)) continue;
     const s = readFileSync(root + f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, (m) =>
       m.replace(/[^\n]/g, ' '),
     );

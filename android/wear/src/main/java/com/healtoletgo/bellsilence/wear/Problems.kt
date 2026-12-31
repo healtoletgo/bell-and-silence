@@ -19,7 +19,7 @@ object Problems {
         return try {
             if (f.exists()) f.readLines().filterNot { it.startsWith(SHOWN) }.joinToString("\n") else ""
         } catch (e: IOException) {
-            "Could not read the error's details: ${e.message}."
+            "Could not read the error’s details: ${e.message}."
         }
     }
 

@@ -71,7 +71,7 @@ class App : Application() {
             try {
                 return Library.parse(sent.readText())
             } catch (e: Exception) {
-                Problems.add("read your phone's practices", e)
+                Problems.add("read your phone’s practices", e)
             }
         }
         return try {

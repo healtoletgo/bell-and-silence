@@ -66,7 +66,7 @@ fun ReportPage(app: App) {
         if (phone == true) item { Item { Quiet("Sent to your phone.") } }
         if (phone == false && words.isNotEmpty()) {
             item { Box(Modifier.fillMaxWidth(), Alignment.Center) { Code(address) } }
-            if (cut) item { Item { Quiet("The error's details were cut to fit.") } }
+            if (cut) item { Item { Quiet("The error’s details were cut to fit.") } }
         }
         items(said) { Item { Quiet(it) } }
     }

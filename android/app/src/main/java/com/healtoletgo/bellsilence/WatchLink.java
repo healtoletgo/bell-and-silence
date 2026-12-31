@@ -93,7 +93,7 @@ final class WatchLink implements DataClient.OnDataChangedListener {
                 for (DataItem item : items) take(item);
                 items.release();
             })
-            .addOnFailureListener(e -> failed("look for your watch's sessions", e));
+            .addOnFailureListener(e -> failed("look for your watch’s sessions", e));
     }
 
     @Override

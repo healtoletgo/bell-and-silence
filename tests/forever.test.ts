@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { builtins } from '../src/catalog.ts';
 import * as K from '../src/score/index.ts';
+import { chanceFrom } from '../src/time/watch.ts';
+import { catalogOf, durationIn } from '../src/watch-catalog.ts';
 
 const store = () => K.createStore(structuredClone(builtins));
 /** As the editor does it: a draft of the built-in, changed, then saved as one's own. */
@@ -38,4 +40,14 @@ test('a piece stays a piece: built in, its copies, and a new one', () => {
   const own = K.instantiate(S, 'score:new-piece');
   K.saveAt(S, own, [], 'Mine');
   assert.equal(K.isPiece(S, own), true);
+});
+
+test('the watch lists it, with no length (JSON writes infinity as null, which both watches read as ∞)', () => {
+  const S = store();
+  const id = saved(S, 'score:sit', 'fill');
+  const { catalog } = catalogOf(S, [], (of) => [{ L: K.layout(S, of, durationIn(S, of), chanceFrom(1)), drawn: 1 }]);
+  const listed = catalog.practices.find((p) => p.id === id);
+  assert.ok(listed);
+  assert.equal(JSON.parse(JSON.stringify(listed)).length, null);
+  assert.ok(listed.events.some((e) => e.kind === 'bell'));
 });
