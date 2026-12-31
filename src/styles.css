@@ -4035,7 +4035,21 @@ html.typing .canvas:not(.sheet *) {
   width: 100%;
   height: 100%;
 }
+/* a dark scene by day: night’s colours, grounds as well as words (a menu had light words on its white ground) */
 .practice.dark {
+  color-scheme: dark;
+  --surface: #151b34;
+  --sunk: #0a0e1e;
+  --select: #7fd0e6;
+  --sage-ink: #1c1602;
+  --accent-ink: #1a1404;
+  --button: var(--gilded);
+  --verdigris: #8fd3c0;
+  --card: #1e2646;
+  --card-shadow: 0 0 0 1px #3a4470, 0 12px 36px rgba(0, 0, 0, 0.55);
+  --warn: #ff9f7a;
+  --leaf: #5a6ca0;
+  --played: var(--gilded);
   --ink: #f3f5fb;
   --muted: #c3cbdf;
   --line: rgba(255, 255, 255, 0.42);
@@ -4178,6 +4192,8 @@ html.typing .canvas:not(.sheet *) {
 }
 .pstart .durforms {
   position: absolute;
+  /* its menu opens over Play */
+  z-index: 1;
   left: calc(50% + 34px);
   top: 50%;
   translate: 0 -50%;
@@ -4280,10 +4296,13 @@ html.typing .canvas:not(.sheet *) {
 }
 .hline {
   display: block;
-  height: 22px;
+  /* a dot stands half outside the line's ends: room for it on every side, as padding (Safari has no
+     overflow-clip-margin, and cut the first bell in half) */
+  height: 32px;
+  padding: 5px;
+  margin: -5px;
   color: var(--ink);
-  overflow: clip;
-  overflow-clip-margin: 5px;
+  overflow: hidden;
 }
 .hline svg {
   display: block;
@@ -4300,9 +4319,6 @@ html.typing .canvas:not(.sheet *) {
   }
 }
 .hline.past {
-  overflow: hidden;
-  padding-left: 5px;
-  margin-left: -5px;
   mask-image: linear-gradient(to right, #000 78%, transparent);
 }
 /* a practice and a bell: the name leads, its line is under it, and there is air before the next */
@@ -4347,6 +4363,8 @@ html.typing .canvas:not(.sheet *) {
 /* a line that could not be drawn says so in its place */
 .hline.undrawn {
   height: auto;
+  padding: 0;
+  margin: 0;
   color: var(--warn);
   font-size: var(--t-small);
 }
