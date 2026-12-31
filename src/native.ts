@@ -103,16 +103,22 @@ interface NativePlugin {
   serve(): Promise<void>;
   answer(o: { n: number; body?: string }): Promise<void>;
   post(o: { address: string; body: string }): Promise<{ body: string }>;
+  /** Android's alone: whether the local network is allowed (Android 17 on); with `ask`, the person is asked first, when Android lets it */
+  network(o: { ask: boolean }): Promise<{ allowed: boolean }>;
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
   scan(): Promise<{ text?: string }>;
 }
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
 
-// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health, your devices)
+// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health)
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
-/** What Android's has too: a session shown, with its Pause and Resume heard, and a file handed to the person. */
-const phone: Pick<NativePlugin, 'playing' | 'addListener' | 'file' | 'share'> | null =
+/** What both phones' have: a session shown, with its Pause and Resume heard, a file handed to the person, and your devices. */
+type Phone = Pick<
+  NativePlugin,
+  'playing' | 'addListener' | 'file' | 'share' | 'say' | 'find' | 'serve' | 'answer' | 'post' | 'scan' | 'network'
+>;
+const phone: Phone | null =
   plugin ?? (Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null);
 
 // ---------- your other devices (DESIGN.md, "Devices") ----------
@@ -122,6 +128,8 @@ const phone: Pick<NativePlugin, 'playing' | 'addListener' | 'file' | 'share'> | 
  * POST to theirs, which a page may not make. The exchange itself is the page's (sync.ts).
  */
 export interface Shell {
+  /** whether the person allows the local network (`ask`: ask them first, when the system lets it); absent where nothing here needs to ask: the computer, and iPhone, which asks by itself */
+  network?: (ask: boolean) => Promise<boolean>;
   /** say this device is here (the instance name its id, the TXT record only {v}); it answers what the system calls it, its kind, and where it can be called (IPv4 and port) */
   say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
   /** hear each device found on the network: found again, its addresses changed; gone, none */
@@ -131,8 +139,11 @@ export interface Shell {
   /** POST a body to another native's /sync (an address: IPv4 and port), and its answer */
   post(address: string, body: Uint8Array): Promise<Uint8Array>;
 }
-/** The iPhone and iPad app's Shell: its plugin's, the bytes in base64 across the bridge. */
-const pluginShell = (p: NativePlugin): Shell => ({
+/** The phone and tablet apps' Shell: their plugin's, the bytes in base64 across the bridge. */
+const pluginShell = (p: Phone): Shell => ({
+  ...(Capacitor.getPlatform() === 'android'
+    ? { network: async (ask: boolean) => (await p.network({ ask })).allowed }
+    : {}),
   say: (o) => p.say(o),
   find: async (f) => {
     await p.addListener('found', f);
@@ -149,15 +160,13 @@ const pluginShell = (p: NativePlugin): Shell => ({
   },
   post: async (address, body) => bytesOf((await p.post({ address, body: base64Of(body) })).body),
 });
-/** The shell's, where there is one: the desktop app's (its preload puts it on the window), the iPhone and iPad app's (its plugin); in a browser, none. */
+/** The shell's, where there is one: the desktop app's (its preload puts it on the window), the phone and tablet apps' (their plugin); in a browser, none. */
 export const shell: Shell | null =
   typeof window === 'undefined'
     ? null
-    : ((window as Window & { shell?: Shell }).shell ?? (plugin ? pluginShell(plugin) : null));
-/** Scan (the iPhone and iPad app): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
-export const scan: (() => Promise<string | null>) | null = plugin
-  ? async () => (await plugin.scan()).text ?? null
-  : null;
+    : ((window as Window & { shell?: Shell }).shell ?? (phone ? pluginShell(phone) : null));
+/** Scan (the phone and tablet apps): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
+export const scan: (() => Promise<string | null>) | null = phone ? async () => (await phone.scan()).text ?? null : null;
 
 // ---------- a file, handed to the person ----------
 /** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */

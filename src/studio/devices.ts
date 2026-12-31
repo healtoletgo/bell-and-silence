@@ -1,13 +1,13 @@
 // Devices (DESIGN.md, "Devices"): your copies of Bell & Silence keep in step by meeting on the same
 // network. Here: this device's record and the devices it knows, your devices' key, and the exchange
-// (sync.ts) given what is kept here. On a native (the desktop app; the iPhone and iPad app), through
+// (sync.ts) given what is kept here. On a native (the desktop app; the phone and tablet apps), through
 // the shell (native.ts): it says it is here, finds the others, answers their requests, and syncs
 // with each it finds, by itself: when one appears, when the app comes to the front, a few seconds
 // after something is kept, and each minute while in front. A browser cannot listen, nor call a
 // local address: it syncs on a press (Sync, in Home's ⋯), through a window a native serves (the
 // carrier), which carries the exchange to its own device and back. And Home's Devices page: your
-// devices, this one first, and on a native the QR code that joins another (and on the iPhone and
-// iPad app, Scan: another's QR code, read by the camera, joins it).
+// devices, this one first, and on a native the QR code that joins another (and on a phone or tablet,
+// Scan: another's QR code, read by the camera, joins it).
 import { el, fail, timeEl, toast } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
@@ -281,6 +281,36 @@ function soon(): void {
 async function say(): Promise<void> {
   if (shell) me = await shell.say({ id: deviceId(), v: VERSION });
 }
+/** Whether the person allows the local network, without which no device can be met (Android 17 on asks them). */
+let allowed = true;
+/** Whether this device listens and looks for the others: begun once, when the local network is allowed. */
+let meeting = false;
+/** Be here and meet the others, if the local network is allowed (`ask`: the person is asked first); not allowed, only this device's name is known. */
+async function meet(ask = false): Promise<void> {
+  const s = shell;
+  if (!s) return;
+  allowed = s.network ? await s.network(ask) : true;
+  if (allowed && !meeting) {
+    meeting = true;
+    try {
+      await s.serve((path, body) =>
+        path === '/sync' ? answer(here, body) : Promise.resolve(new TextEncoder().encode(WINDOW)),
+      );
+      await say();
+      await s.find(heard);
+    } catch (err) {
+      // begun again the next time the app is in front
+      meeting = false;
+      throw err;
+    }
+  } else await say();
+  if (devicesShown()) redraw();
+  syncFound();
+}
+/** Home's Devices page is opened: the moment to ask for the local network, where it must be asked for. */
+export function devicesOpened(): void {
+  if (shell?.network) meet(true).catch((err: unknown) => fail('meet your other devices', err));
+}
 
 /**
  * At launch: on a native, listen, say this device is here, find the others and sync with each, by
@@ -305,19 +335,12 @@ export function installDevices(after: () => void, drawMenu: () => void): void {
   }
   (async () => {
     await keyRead;
-    await s.serve((path, body) =>
-      path === '/sync' ? answer(here, body) : Promise.resolve(new TextEncoder().encode(WINDOW)),
-    );
-    await say();
-    await s.find(heard);
+    await meet();
     if (join) await joinAt(join).catch((err: unknown) => fail('join your other device', err));
-    syncFound();
   })().catch((err: unknown) => fail('meet your other devices', err));
   // come to the front: shown again, or (a desktop window) chosen again from another app
   const front = (): void => {
-    say()
-      .then(syncFound)
-      .catch((err: unknown) => fail('meet your other devices', err));
+    meet().catch((err: unknown) => fail('meet your other devices', err));
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') front();
@@ -481,7 +504,7 @@ function joinQr(): HTMLElement | null {
   }
   return qrOf(joinLink(me.addresses, shownToken.token));
 }
-/** Scan, pressed (the iPhone and iPad app): another device's QR code, read by the camera, joins it. */
+/** Scan, pressed (a phone or tablet): another device's QR code, read by the camera, joins it. */
 function scanned(): void {
   const read = scan;
   if (!read) return;
@@ -522,7 +545,18 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
     list.appendChild(row);
   }
   sheet.appendChild(list);
-  // the iPhone and iPad app: Scan first (a phone most often joins the computer showing its code)
+  // not allowed: said here, where it matters, with where it is changed (Android asks twice at most)
+  if (!allowed) {
+    sheet.appendChild(
+      el(
+        'p',
+        'hint',
+        'Bell & Silence is not allowed to use your local network, so it cannot meet your other devices. To allow it, open Settings, Apps, Bell & Silence, Permissions, Nearby devices.',
+      ),
+    );
+    return;
+  }
+  // a phone or tablet: Scan first (a phone most often joins the computer showing its code)
   if (scan) {
     const row = el('div', 'actions');
     const b = el('button', 'quiet strong', 'Scan');

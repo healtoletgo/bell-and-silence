@@ -1,5 +1,6 @@
 package com.healtoletgo.bellsilence;
 
+import android.Manifest;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
@@ -7,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Parcelable;
 import android.util.Base64;
 import android.webkit.MimeTypeMap;
@@ -14,11 +16,14 @@ import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -29,13 +34,38 @@ import java.util.Locale;
  * changes comes in (`playing`), and goes to SessionService, which keeps it heard with the screen off
  * and shows it; back goes `press { to }`, Pause or Resume pressed there, which the page decides on,
  * and `problem { doing, error }`, a failure no call waits for. A file for the person comes in a slice at a time
- * (`file`), and is offered in the share sheet (`share`).
+ * (`file`), and is offered in the share sheet (`share`). Your devices: Devices.java carries what passes between them
+ * (`serve`, `say`, `find`, `answer`, `post`; `found` and `request` back), once the local network is allowed (`network`),
+ * and `scan` reads a QR code with the camera.
  */
-@CapacitorPlugin(name = "Native")
+@CapacitorPlugin(
+    name = "Native",
+    permissions = {
+        @Permission(alias = NativePlugin.NETWORK, strings = { "android.permission.ACCESS_LOCAL_NETWORK" }),
+        @Permission(alias = NativePlugin.CAMERA, strings = { Manifest.permission.CAMERA })
+    }
+)
 public class NativePlugin extends Plugin {
+
+    static final String NETWORK = "network", CAMERA = "camera";
+    private Devices devices;
 
     @Override
     public void load() {
+        devices = new Devices(
+            getContext(),
+            new Devices.Tell() {
+                @Override
+                public void tell(String event, JSObject data) {
+                    notifyListeners(event, data);
+                }
+
+                @Override
+                public void problem(String doing, Exception e) {
+                    notifyListeners("problem", new JSObject().put("doing", doing).put("error", String.valueOf(e)), true);
+                }
+            }
+        );
         SessionService.listener = new SessionService.Listener() {
             @Override
             public void press(String to) {
@@ -181,9 +211,114 @@ public class NativePlugin extends Plugin {
         chosen = null;
     }
 
+    // ---------- your devices ----------
+    /** Whether the local network is allowed: before Android 17 it always is. */
+    private boolean allowed() {
+        return Build.VERSION.SDK_INT < 37 || getPermissionState(NETWORK) == PermissionState.GRANTED;
+    }
+
+    /** Whether your other devices can be reached (`allowed`); with `ask`, Android asks the person first when it may. */
+    @PluginMethod
+    public void network(PluginCall call) {
+        if (allowed() || !Boolean.TRUE.equals(call.getBoolean("ask"))) networkAsked(call);
+        else requestPermissionForAlias(NETWORK, call, "networkAsked");
+    }
+
+    @PermissionCallback
+    private void networkAsked(PluginCall call) {
+        call.resolve(new JSObject().put("allowed", allowed()));
+    }
+
+    /** Something to do on the network, off the main thread: its answer, or its failure said. */
+    private interface Doing {
+        JSObject go() throws Exception;
+    }
+
+    private void doing(PluginCall call, Doing d) {
+        devices.run(() -> {
+            try {
+                call.resolve(d.go());
+            } catch (IOException e) {
+                call.reject(e.getMessage() == null ? String.valueOf(e) : e.getMessage(), e);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e), e);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void serve(PluginCall call) {
+        doing(call, () -> {
+            devices.serve();
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void say(PluginCall call) {
+        String id = call.getString("id");
+        Integer v = call.getInt("v");
+        if (id == null || v == null) call.reject("say: no id or v");
+        else doing(call, () -> allowed() ? devices.say(id, v) : devices.me(0));
+    }
+
+    @PluginMethod
+    public void find(PluginCall call) {
+        devices.find();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void answer(PluginCall call) {
+        Integer n = call.getInt("n");
+        String body = call.getString("body");
+        if (n == null) {
+            call.reject("answer: no n");
+            return;
+        }
+        devices.answer(n, body == null ? null : Base64.decode(body, Base64.DEFAULT));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void post(PluginCall call) {
+        String body = call.getString("body");
+        if (body == null) call.reject("post: no body");
+        else doing(call, () -> {
+            byte[] back = Devices.post(call.getString("address"), Base64.decode(body, Base64.DEFAULT));
+            return new JSObject().put("body", Base64.encodeToString(back, Base64.NO_WRAP));
+        });
+    }
+
+    /** A QR code read by the camera: its text; none when it was closed without one. */
+    @PluginMethod
+    public void scan(PluginCall call) {
+        if (getPermissionState(CAMERA) == PermissionState.GRANTED) cameraAsked(call);
+        else requestPermissionForAlias(CAMERA, call, "cameraAsked");
+    }
+
+    @PermissionCallback
+    private void cameraAsked(PluginCall call) {
+        if (getPermissionState(CAMERA) != PermissionState.GRANTED) call.reject(
+            "the camera is not allowed. Allow it in Settings, under Apps, Bell & Silence, Permissions"
+        );
+        else startActivityForResult(call, new Intent(getContext(), ScanActivity.class), "scanned");
+    }
+
+    @ActivityCallback
+    private void scanned(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent r = result.getData();
+        String error = r == null ? null : r.getStringExtra(ScanActivity.ERROR);
+        String text = r == null ? null : r.getStringExtra(ScanActivity.TEXT);
+        if (error != null) call.reject(error);
+        else call.resolve(text == null ? new JSObject() : new JSObject().put("text", text));
+    }
+
     /** The page is going (the app swiped away): nothing plays any more. */
     @Override
     protected void handleOnDestroy() {
+        devices.close();
         letGo();
         SaveActivity.ended = null;
         SessionService.leave(getContext());

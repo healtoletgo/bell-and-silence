@@ -5,7 +5,7 @@ import { $, el } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
-import { devicesLeft, devicesPage } from './devices.ts';
+import { devicesLeft, devicesOpened, devicesPage } from './devices.ts';
 import { open, openNew } from './edit.ts';
 import { importBell } from './sheet.ts';
 import { baseOf, doc, isDraft, S } from './store.ts';
@@ -24,6 +24,7 @@ export function showHome(): void {
 export function showDevices(): void {
   devices = true;
   render();
+  devicesOpened();
 }
 /** Draw Home: the catalog, or Devices. */
 export function renderHome(): void {

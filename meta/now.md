@@ -11,6 +11,13 @@ public, so no keys and nothing private. Last written 2026-12-31.
   three directions for the whole look are being drawn in the worktree `bellandsilence-identity` (branch `identity`), for Shawn to choose from. The
   small visual fixes wait for that choice; the unclear messages don't depend on it.
 - **Android's own features are designed, not built** (`docs/android/features.html`), with five decisions for Shawn. Test sync on Android 17 first.
+- **The plan (Shawn, 2026-12-31): one 1.0 with everything, nothing public before it.** The new look; native sync on Android; Health on both phones, reading
+  other apps' mindfulness too; Do Not Disturb; the scene on the lock screen; NFC; vibration; widgets and shortcuts; screensaver and wallpaper; Wear OS, from the
+  simulator. Then a second full review, and both stores once. Android stays in testing until it has 12 testers.
+- **Under way: native sync on Android** (branch `android-sync`): `Devices.java`, `ScanActivity.java`, the page's `meet` and `devicesOpened`. It builds and `npm run check`
+  passes; **nothing of it has been run yet.** Next: on the Android 17 emulator (AVD `Android_17`) the permission, a join and an exchange with a stand-in computer (10.0.2.2,
+  `src/sync.ts` in Node), requests coming in, large bodies, Scan; then the phones. Tested before it: the old app cannot sync at all, and Android 17 blocks the
+  local network until it is allowed (the connection only times out).
 - **Android build 583** (the share sheet for Export and WAV) is with Google's internal testers only.
 - **Build 577 is everywhere** (2026-12-31): TestFlight, the App Store draft (with its reviewer notes), Google's internal test; sent to Google's review
   for the closed test, where 563 stays until it passes (Google says up to 7 days).
