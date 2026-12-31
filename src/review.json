@@ -109,7 +109,7 @@
       "items": [
         {
           "name": "Wear OS",
-          "what": "The first step is done: in a 20-minute practice with the screen off, all 21 bells rang, the latest 18 thousandths of a second late. That was a simulator, which cannot show how a real watch sleeps. The screens, sound, vibration and the link with the phone are being built now.",
+          "what": "In an hour's practice with the watch asleep, all 13 bells came within 14 thousandths of a second. The screens, sound, vibration and the link with the phone are built, each end tried by itself on a simulator. Its screens are being polished now: long passages were cut, and lists ran off the round edge. A real watch and phone together have not been tried.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
           "judge": "Nothing until it is on a watch."
         }
