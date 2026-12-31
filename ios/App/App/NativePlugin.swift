@@ -376,10 +376,14 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     private func idOf(_ f: URL) -> String { String(f.deletingPathExtension().lastPathComponent.dropFirst(16)) }
     /// Every session from the watch the page has not taken yet, in the order they came.
     private func offerKept() {
+        let doing = "read a session kept from your watch"
         do {
-            for f in try keptFiles() { offer(String(decoding: try Data(contentsOf: f), as: UTF8.self), idOf(f)) }
+            for f in try keptFiles() {
+                // each by itself: one that cannot be read does not hold back those after it
+                do { offer(String(decoding: try Data(contentsOf: f), as: UTF8.self), idOf(f)) } catch { problem(doing, error) }
+            }
         } catch {
-            problem("read a session kept from your watch", error)
+            problem(doing, error)
         }
     }
     /// The page keeps the watch's session of this id: its file goes.

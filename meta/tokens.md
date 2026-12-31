@@ -41,3 +41,5 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | orin | Opus | Second look at Wear OS and the Android sky | 180,476 | 18 | 135 s | twelve findings |
 | 2026-12-31 | builder | Sonnet | The wallpaper out of the backup | 301,741 | 7 | 117 s | proved on the Galaxy |
 | 2026-12-31 | builder | Sonnet | Wear OS: second review mended | 227,393 | 20 | 736 s | joined |
+| 2026-12-31 | riven | Opus | Last readiness check before 1.0 | 210,776 | 34 | 202 s | testers yes, on three conditions; public not yet |
+| 2026-12-31 | builder | Sonnet | The readiness check's findings mended | 138,877 | 30 | 394 s | five mends |
