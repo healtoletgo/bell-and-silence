@@ -646,6 +646,24 @@ an issue on GitHub. Never a silent failure, never a spinner that does not end.
 - **Cancelled is not a failure:** a render stopped on purpose rejects with `Cancelled` (play.ts),
   which is never reported.
 
+## The sky outside the app (Android: screen saver, wallpaper; docs/design/sky.md)
+
+One page, `sky/index.html` (src/sky/page.ts), calls the app's `drawScene` with what a time of day says
+(`src/studio/outside.ts`: the sun 06:00 to 18:00, the moon the other half in tonight's phase, a fixed
+seed, nothing struck, breathed or said), so no scene is drawn twice. The setting is **Scene**, with the
+catalog's names (the build writes `sky/scenes.json`); `SkyView.java` is the one web view set-up.
+
+- **Screen saver** (`SkyDream`): dim, full screen, a touch ends it. 10 frames a second, one asked for at a
+  time, so none queue; the picture wanders up to 16 px over some minutes against burn-in.
+- **Wallpaper** (`SkyWallpaper`, `SkyStills`; a prototype): a web view in no window draws the stills for the
+  coming 24 hours (every 5 minutes for 6 hours, then every 15), and is destroyed. The still of this hour
+  is painted; more are drawn when the wallpaper goes out of sight or the screen goes off, never at unlock.
+  A phone left untouched for a day has none for the hour and shows the last one until they are drawn:
+  no job wakes it to draw (open).
+- **Failures** have no card there. They are logged, kept (`SkyView`), and said when the app is next opened,
+  by the `problem` event: "Could not draw the screensaver: …" (or wallpaper). A scene that cannot be drawn
+  leaves a dark ground (the screen saver says to open the app); a lost web view leaves the dark ground.
+
 ## Messages (toasts, 2026-12-31)
 
 One card at the bottom, over what is there but clear of Play, Duration, Pause and + (`--clear`). It rises from below the edge and goes

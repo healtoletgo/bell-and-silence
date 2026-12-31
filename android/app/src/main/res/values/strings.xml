@@ -6,4 +6,5 @@
     <string name="custom_url_scheme">com.healtoletgo.bellsilence</string>
     <!-- the share sheet's first choice, in the iPhone's words -->
     <string name="save_to_files">Save to Files</string>
+    <string name="sky_wallpaper">The app\'s scene, with the sun or moon where the hour puts it. A still picture.</string>
 </resources>

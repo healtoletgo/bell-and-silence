@@ -77,6 +77,35 @@
             </intent-filter>
         </service>
 
+        <!-- the screen saver (SkyDream), and its one setting, opened by the system's Settings button -->
+        <service
+            android:name=".SkyDream"
+            android:exported="true"
+            android:icon="@drawable/ic_mark"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.service.dream" android:resource="@xml/sky_dream" />
+        </service>
+        <!-- the wallpaper (SkyWallpaper): stills of the same page -->
+        <service
+            android:name=".SkyWallpaper"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/sky_wallpaper" />
+        </service>
+        <activity
+            android:name=".SkyScene"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+
         <!-- the share sheet's first choice: the file kept where the person says -->
         <activity
             android:name=".SaveActivity"
@@ -155,6 +184,7 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <!-- writing a practice's link to a tag -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />

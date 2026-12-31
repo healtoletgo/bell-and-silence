@@ -9,7 +9,8 @@ Where the design below says otherwise, this wins.
 3. No sky is drawn in Kotlin: what features.html, wear.md and DESIGN.md say of one is replaced by this.
 4. Scene names come from the app's own catalog, never a list in Java. `seed` is fixed, so Space keeps its nebulae. The page's theme is set from the clock: 06:00 to 18:00, no location.
 
-Design for 1.0. Nothing is built.
+Design for 1.0. Built: the screen saver, and the wallpaper as a prototype (DESIGN.md, "The sky outside
+the app", says what differs). A web view in no window does draw, the WebGL nebulae too, on an emulator.
 
 **Both are the app's own drawing code in a web view. The screensaver shows it moving. The wallpaper takes a still of it every five minutes and hands Android the picture.** No scene is ported, so the look cannot drift. iPhone allows neither.
 
