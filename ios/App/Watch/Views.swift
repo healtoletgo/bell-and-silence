@@ -196,11 +196,13 @@ struct PlayerView: View {
         .onAppear { player.start() }
         .onDisappear { player.stop() }
     }
+    /** What is left of it; with no end, how long it has been. */
+    private var left: Double { player.practice.length.isInfinite ? player.at : player.practice.length - player.at }
     private var said: String {
         switch player.state {
         case .complete: return "complete"
-        case .paused: return "\(clock(player.practice.length - player.at)) · paused"
-        case .playing: return clock(player.practice.length - player.at)
+        case .paused: return "\(clock(left)) · paused"
+        case .playing: return clock(left)
         }
     }
 }

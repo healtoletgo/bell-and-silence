@@ -46,7 +46,10 @@ struct Practice: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
     let notes: String
-    let length: Double
+    /** null in the catalog for a practice with no end (∞) */
+    private let seconds: Double?
+    var length: Double { seconds ?? .infinity }
+    private enum CodingKeys: String, CodingKey { case id, name, notes, events, drawn, seconds = "length" }
     let events: [Event]
     /** the draw it was laid out from (src/time/watch.ts), named again by a session of it; none in a catalog from before */
     let drawn: Double?

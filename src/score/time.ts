@@ -24,9 +24,17 @@ function isFill(S: Store, id: string): boolean {
   // a score that fills is a piece, laid out by its contents, never a gap (see isPiece)
   return !!k && k !== 'score' && KIND[k].durations.includes('fill') && resolve(S, id, 'duration') === 'fill';
 }
-/** A piece: a score meant to go inside others (its duration is fill); otherwise a score is a practice. */
-export const isPiece = (S: Store, id: string): boolean =>
-  kindOf(S, id) === 'score' && resolve(S, id, 'duration') === 'fill';
+/**
+ * A piece: a score meant to go inside others (its duration is fill); otherwise a score is a practice.
+ * A score made from a practice stays a practice whatever its duration: set to ∞ it is still one.
+ */
+export function isPiece(S: Store, id: string): boolean {
+  if (kindOf(S, id) !== 'score' || resolve(S, id, 'duration') !== 'fill') return false;
+  const from = S.user[id]?.proto ?? S.builtin[id]?.proto;
+  // every score's chain ends at the bare kind; only what is made from something more can be from a practice
+  const base = from ? (S.user[from] ?? S.builtin[from]) : undefined;
+  return !(from && base?.proto && !isPiece(S, from));
+}
 export const repeatOf = (S: Store, id: string): Repeat => resolve(S, id, 'repeat') ?? null;
 /** The number of runs a repeat allows; 'fill' is unbounded. */
 const limitOf = (rep: Exclude<Repeat, null>): number => (rep === 'fill' ? Number.POSITIVE_INFINITY : rep);

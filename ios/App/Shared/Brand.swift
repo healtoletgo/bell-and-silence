@@ -37,6 +37,8 @@ enum Brand {
 
 /** Seconds as a clock: 4:05, or 1:02:05 past an hour. */
 func clock(_ s: Double) -> String {
+    // a practice with no end: Int(infinity) would stop the app
+    if s.isInfinite { return "∞" }
     let t = Int(max(0, s.rounded()))
     if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) }
     return String(format: "%d:%02d", t / 60, t % 60)
