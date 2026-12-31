@@ -859,3 +859,35 @@
 :root .player :is(.pcontrols, .ptime) {
   z-index: 4;
 }
+.player :is(.pname, .ptime) {
+  text-shadow: none !important;
+}
+/* Devices, in Home's place: its head stands in the sky, as Home's own does */
+.home > #homeSheet.devices {
+  mask-image: none;
+}
+.home > #homeSheet.devices > .shead {
+  background: none;
+}
+.home .continue {
+  margin-top: 10px;
+}
+:root .practice.dark .pstart .ph {
+  color: var(--ink);
+}
+/* a thing's name is in one face wherever it stands: a list, its page, its sheet, the score */
+:root .shead .sname,
+:root .nrow .nname {
+  font-family: var(--f-read);
+  font-weight: 500;
+}
+/* its notes, upright and from the left, as on its own page */
+:root .snotes {
+  font-style: normal;
+}
+:root .sheet .notesline {
+  padding-left: 0;
+}
+:root .kin {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}

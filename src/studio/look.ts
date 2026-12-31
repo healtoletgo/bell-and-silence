@@ -206,12 +206,7 @@ export function paintStill(cv: HTMLCanvasElement, sc: SceneSpec, W: number, H: n
   page.light = pageSky();
   page.sun = false;
   // Earth stands lower here than in the player, clear of the duration over it
-  const low = sc.draw === 'drawn' && sc.name === 'earth' ? H * 0.11 : 0;
-  if (low) {
-    g.fillStyle = '#05070f';
-    g.fillRect(0, 0, W, H);
-    g.translate(0, low);
-  }
+  const tall = sc.draw === 'drawn' && sc.name === 'earth' ? H * 1.2 : H;
   try {
     drawScene(g, sc, {
       ...QUIET,
@@ -221,9 +216,15 @@ export function paintStill(cv: HTMLCanvasElement, sc: SceneSpec, W: number, H: n
       seed: 11,
       now: 5000,
       W,
-      H,
+      H: tall,
       still: true,
     });
+    // the page is read: a bright nebula, or Earth's clouds, stand back from its words
+    const name = sc.draw === 'drawn' ? sc.name : null;
+    if (name === 'space' || name === 'earth') {
+      g.fillStyle = `rgba(5, 7, 15, ${name === 'space' ? 0.55 : 0.4})`;
+      g.fillRect(0, 0, W, H);
+    }
   } finally {
     page.light = null;
     page.sun = true;
