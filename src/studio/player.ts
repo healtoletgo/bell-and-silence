@@ -22,6 +22,7 @@ import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { leavePlaying, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
+import { sitOf } from './sit.ts';
 import { durationOf, needsText, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
 
@@ -102,6 +103,8 @@ interface Playing {
   remember: boolean;
   L: Layout;
   patches: Map<string, Patch>;
+  /** its lock screen picture has gone to the shell (sit.ts) */
+  pictured?: boolean;
   state: State;
   stretch: Stretch | null;
   /** the position while paused (playing, it is read off the clock) */
@@ -284,10 +287,11 @@ async function openPlayer(from: Left): Promise<void> {
 }
 
 /** Tell the shell (the Lock Screen) where the session is. */
-function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number): void {
+function tell(p: Playing, state: 'playing' | 'paused' | 'complete', at: number, lead = 0): void {
   if (state === 'playing') p.toldComplete = false;
   const length = Number.isFinite(p.L.length) ? p.L.length : null;
-  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length });
+  const sit = state === 'playing' ? sitOf(p, lead) : {};
+  playing({ id: p.id, name: K.displayName(S, p.id), state, at, length, ...sit });
   // the screen stays awake only while it plays
   stayAwake(state === 'playing');
 }
@@ -318,7 +322,7 @@ function playFrom(p: Playing, at: number, lead: number, again = false): void {
   const ctx = B.ensureAudio().ctx;
   const sounds = ctx.createGain();
   sounds.connect(B.ensureAudio().master);
-  tell(p, 'playing', at);
+  tell(p, 'playing', at, lead);
   const r: Stretch = {
     t0: ctx.currentTime + lead - at,
     at,

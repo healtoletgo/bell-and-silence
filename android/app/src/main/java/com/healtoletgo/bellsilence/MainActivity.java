@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativePlugin.class);
         registerPlugin(HealthPlugin.class);
         registerPlugin(WaysPlugin.class);
+        registerPlugin(SitPlugin.class);
         // a link is played once: not again when Android starts the app over, or reopens it from Recents
         boolean old = savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         if (old) setIntent(new Intent(this, MainActivity.class));

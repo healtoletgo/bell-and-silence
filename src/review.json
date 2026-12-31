@@ -78,6 +78,22 @@
             ["NFC", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/nfc.md"]
           ],
           "judge": "Write a tag: open a practice, ⋯, Write to NFC tag, hold the phone to it. Then go Home and tap the tag."
+        },
+        {
+          "name": "Bells you can feel",
+          "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on. On an Android simulator with the screen off, each came within 6 thousandths of a second of its bell. The iPhone's has never been felt.",
+          "look": [
+            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/vibration.md"]
+          ],
+          "judge": "Each bell in the hand."
+        },
+        {
+          "name": "A quiet sit, on Android",
+          "what": "Do Not Disturb during practice, off until picked, and the scene on the lock screen. If the app dies in the middle, Android lifts Do Not Disturb by itself, but it takes its time: up to about 18 minutes in the test.",
+          "look": [
+            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
+          ],
+          "judge": "That calls come back when the sit ends."
         }
       ]
     },
@@ -90,22 +106,6 @@
           "what": "The first step is done: in a 20-minute practice with the screen off, all 21 bells rang, the latest 18 thousandths of a second late. That was a simulator, which cannot show how a real watch sleeps. The screens, sound, vibration and the link with the phone are being built now.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
           "judge": "Nothing until it is on a watch."
-        },
-        {
-          "name": "Bells you can feel",
-          "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on.",
-          "look": [
-            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/vibration.md"]
-          ],
-          "judge": "Each bell in the hand."
-        },
-        {
-          "name": "A quiet sit, on Android",
-          "what": "Do Not Disturb during practice, off until picked, and the scene on the lock screen.",
-          "look": [
-            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
-          ],
-          "judge": "That calls come back when the sit ends."
         },
         {
           "name": "The sky, on Android",
