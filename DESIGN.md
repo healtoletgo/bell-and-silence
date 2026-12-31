@@ -1702,8 +1702,39 @@ were started within 3 ms, and Pause and Resume reached the page. Hole: not tried
 The whole design is `docs/android/features.html`: Do Not Disturb during a practice, Health Connect, the scene on the lock screen;
 vibration; shortcuts, widget, tile, NFC tag; screensaver and live wallpaper; Devices; Wear OS; folds, tablets and TV. Three shared parts
 carry it: one event in (`open({ id, play })`), `playing` with its picture and what is to come, and one sky drawn in Kotlin for the
-wallpaper and the watch. Nothing is built, and Orin reviews each step first. **To test before any of it:** the app targets Android 17,
+wallpaper and the watch. Vibration, Do Not Disturb and the lock screen's picture are built (below); Orin
+reviews each further step first. **To test before any of it:** the app targets Android 17,
 which refuses the local network until the person allows it, so today's sync on an Android 17 phone may already be refused.
+
+## Vibration, Do Not Disturb and the lock screen's picture (built, 2026-12-31)
+
+Designs: `docs/design/vibration.md` and `docs/design/quiet-sit.md` (their "Decided after review" wins).
+
+**One account of what is playing.** `playing` also carries `strikes` (practice times, each with its
+feel), `lead` (seconds before the sound: 0.35), `quiet` and `picture` (a JPEG in base64, or null). A
+field left out is unchanged; a null state forgets them all. Both phones check them and reject a bad
+strike by naming the field. The rest is a second plugin, `Sit` (`src/native-sit.ts`): `motor()`,
+`vibrate({ strike })` for one strike now, `doNotDisturb({ ask })` (access alone: unavailable, ask,
+on, off), and back `problem` and `note` (the messages log only).
+
+**Vibration** (Home's ⋯, off until chosen, kept on this phone). A bell's feel is computed in one
+place, `src/bells/feel.ts`, from its compiled modes: the summed decay as at most 16 points, cut under
+0.06 or at 6 s, its force scaling it, and `sharp` from the mallet's contact time and where the pitch
+energy lies. Hand strikes are caught in `bells/strike.ts`. Android plays the points as a waveform, or
+one short pulse without amplitude control, as an alarm's vibration, timed on a thread of its own, so
+also with the screen off. iPhone plays them through Core Haptics, only with the screen on. Pause and
+leaving silence; a completion lets the last bell finish; a strike over 0.5 s late is skipped, noted.
+
+**Do Not Disturb during practice** (Android 10 on). One rule of the app's own, letting media and
+alarms through; calls and messages stay as the person set them. Play and Resume turn it on, a pause
+holds it ten minutes, completion and leaving end it, and every launch with nothing playing does. One
+alarm (not exact, so no permission) is set before the rule goes on and lifts it if the app has died:
+a minute past the expected end, or the pause and ten; a practice with no end keeps moving it. Android
+keeps a dead app's rule on, and may run an inexact alarm later than asked, by up to three quarters of
+the wait. Previews are never quiet. When it cannot be had, the words say that calls can come through.
+
+**The lock screen's picture** (Android). The practice's first scene, drawn once by the page, without
+words; a person's own photograph is never sent (hills); Darkness stays dark. `studio/lock-scene.ts`.
 
 ## The app on the desktop (2026-11-30)
 Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
