@@ -1686,6 +1686,13 @@ screen. The page then goes on sounding the practice itself. It stands while the 
 Measured on a Galaxy A14, screen off and deep sleep forced: the sound's clock kept time, heartbeats
 were started within 3 ms, and Pause and Resume reached the page. Hole: not tried for a whole sit, off its charger.
 
+## What Android alone can do (design for review, 2026-12-31)
+The whole design is `docs/android/features.html`: Do Not Disturb during a practice, Health Connect, the scene on the lock screen;
+vibration; shortcuts, widget, tile, NFC tag; screensaver and live wallpaper; Devices; Wear OS; folds, tablets and TV. Three shared parts
+carry it: one event in (`open({ id, play })`), `playing` with its picture and what is to come, and one sky drawn in Kotlin for the
+wallpaper and the watch. Nothing is built, and Orin reviews each step first. **To test before any of it:** the app targets Android 17,
+which refuses the local network until the person allows it, so today's sync on an Android 17 phone may already be refused.
+
 ## The app on the desktop (2026-11-30)
 Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
 (type-checked and linted), packaged by scripts/desktop.ts:
@@ -2264,7 +2271,8 @@ is simpler.) Hole: a session played on the watch reaches Health only when the ph
 
 **Reading (later):** others' mindful samples into Home's line, outlined by their source, never
 stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so
-health-derived sync is out of scope, not pending). Android Health Connect is a named hole.
+health-derived sync is out of scope, not pending). Android Health Connect is a named hole, designed
+in `docs/android/features.html`.
 
 ## Sync (only if wanted)
 

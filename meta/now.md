@@ -7,7 +7,11 @@ public, so no keys and nothing private. Last written 2026-12-31.
 
 - **About is a page of the app and messages are cards** with Close, a ring for their time, and on a failure Copy and Report (DESIGN.md, “About,
   inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
-- **Next:** a visual craftsmanship audit of the whole app by Vesper (`~/.claude/agents/vesper.md`), which changes nothing here.
+- **Vesper's audit is done** (`docs/visual-audit/`: 41 findings; 29 of 75 messages unclear or wrong). None of it is fixed. Shawn asked for bolder:
+  three directions for the whole look are being drawn in the worktree `bellandsilence-identity` (branch `identity`), for Shawn to choose from. The
+  small visual fixes wait for that choice; the unclear messages don't depend on it.
+- **Android's own features are designed, not built** (`docs/android/features.html`), with five decisions for Shawn. Test sync on Android 17 first.
+- **Android build 583** (the share sheet for Export and WAV) is with Google's internal testers only.
 - **Build 577 is everywhere** (2026-12-31): TestFlight, the App Store draft (with its reviewer notes), Google's internal test; sent to Google's review
   for the closed test, where 563 stays until it passes (Google says up to 7 days).
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description

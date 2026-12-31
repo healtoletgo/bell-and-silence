@@ -1,0 +1,1335 @@
+[
+ {
+  "id": "H1",
+  "screen": "home",
+  "title": "Three right edges, not one",
+  "place": "Home, the right-hand column",
+  "observation": "The ⋯ glyph stops 13px short of the edge that the + and Play glyphs keep.",
+  "evidence": "Ink right edges: ⋯ 361px, + 374px, Play 375px. The rule meant to pull ⋯ out (.home > .hhead > .iconbtn:last-child) does not match, because ⋯ is wrapped in .emore.",
+  "principle": "Shared edges",
+  "consequence": "The header looks set by another hand than the list.",
+  "recommendation": "Pull ⋯ out by the same 13px.",
+  "specification": ".home > .hhead .emore:last-child > .iconbtn { margin-right:-13px }",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "alignment"
+  ],
+  "marks": [
+   {
+    "t": "line",
+    "p": [
+     361,
+     20,
+     361,
+     110
+    ]
+   },
+   {
+    "t": "line",
+    "p": [
+     374,
+     60,
+     374,
+     240
+    ]
+   },
+   {
+    "t": "dist",
+    "p": [
+     361,
+     66,
+     374,
+     66
+    ],
+    "l": "13"
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "H2",
+  "screen": "home",
+  "title": "The lesser action is the louder one",
+  "place": "Home, Strike against Play",
+  "observation": "Strike is drawn in near-black ink; Play, the reason to be here, in pale sage.",
+  "evidence": "Strike #2b3527 on cloud 12.2:1; Play #7a8f63 3.4:1.",
+  "principle": "Weight follows use; one look per meaning",
+  "consequence": "The eye runs down the bells before the practices. DESIGN says both icons are in ink; today only Strike is.",
+  "recommendation": "Give the two one look: sage, the colour of controls, and amend the DESIGN line.",
+  "specification": ".home .crow > .iconbtn { color: var(--sage) }",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "perceptual judgement",
+  "layers": [
+   "hierarchy",
+   "colour"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     351,
+     617.8,
+     24,
+     175.3
+    ]
+   },
+   {
+    "t": "box",
+    "r": [
+     351,
+     137.2,
+     24,
+     395.9
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "H3",
+  "screen": "home",
+  "title": "Seven identical discs",
+  "place": "Home, the Practices column",
+  "observation": "Every practice wears the same two-leaf disc. The column carries no information and weighs more than the names beside it.",
+  "evidence": "7 discs of 40px, one glyph.",
+  "principle": "Ink that says nothing",
+  "consequence": "The list looks busier than it is; the names start 74px in.",
+  "recommendation": "Keep the two-leaf mark, but drop the disc for practices, or keep discs for bells only. A choice for the maker; not drawn in the proposal.",
+  "specification": "Practice glyph 24px with no disc; same column position.",
+  "severity": "refinement",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "preference",
+  "layers": [
+   "hierarchy",
+   "grouping"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     18,
+     129.2,
+     40,
+     411.9
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "H4",
+  "screen": "home",
+  "title": "Gold on its disc is faint",
+  "place": "Bell glyphs, day",
+  "observation": "The bell glyph is pale against its sand disc.",
+  "evidence": "#b88a35 on #f3eee4 = 2.7:1; a meaningful graphic needs 3:1.",
+  "principle": "Contrast of graphics",
+  "consequence": "The one colour that means bell is the hardest to see.",
+  "recommendation": "Darken the day accent a step.",
+  "specification": "--accent (day) #9a7026: 3.9:1 on sand, 4.2:1 on cloud.",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "colour",
+   "accessibility"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     18,
+     609.8,
+     40,
+     191.3
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "C1",
+  "screen": "continue",
+  "title": "Continue does not keep the list’s columns",
+  "place": "Home with a draft, the Continue block",
+  "observation": "Its glyph, length and Play sit 12px inside the columns of the rows below.",
+  "evidence": "Glyph 29–71px against 17–59px; Play ink 12px short of the list’s.",
+  "principle": "Shared edges",
+  "consequence": "The first thing on the screen is visibly off its grid.",
+  "recommendation": "Let the block bleed 12px each side so its contents land on the columns.",
+  "specification": ".home .clist > .crow.continue { margin-inline: calc(var(--hl) - 12px) calc(var(--hr) - 12px) }",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "alignment"
+  ],
+  "marks": [
+   {
+    "t": "line",
+    "p": [
+     17,
+     70,
+     17,
+     330
+    ]
+   },
+   {
+    "t": "line",
+    "p": [
+     29,
+     70,
+     29,
+     170
+    ]
+   },
+   {
+    "t": "dist",
+    "p": [
+     17,
+     182,
+     29,
+     182
+    ],
+    "l": "12"
+   },
+   {
+    "t": "line",
+    "p": [
+     364,
+     70,
+     364,
+     330
+    ]
+   },
+   {
+    "t": "line",
+    "p": [
+     352,
+     70,
+     352,
+     170
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "C2",
+  "screen": "continue",
+  "title": "“Continue” is gold, and nearly invisible",
+  "place": "The word above the draft",
+  "observation": "The kicker is in the brand gold on a pale leaf ground.",
+  "evidence": "#d6a64b on #ecedde = 1.9:1. DESIGN: gold marks bells and changes; small text keeps 4.5:1.",
+  "principle": "Colour has one job; legibility",
+  "consequence": "The word that explains the block is the one you cannot read.",
+  "recommendation": "Set it in the muted ink (4.7:1). The gold dot already says “changed”.",
+  "specification": ".crow.continue .ckicker { color: var(--muted) }",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "colour",
+   "accessibility",
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     86,
+     88,
+     82,
+     20
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "C3",
+  "screen": "continue",
+  "title": "Sit is listed twice, identically",
+  "place": "Continue and the first practice",
+  "observation": "The same name, note, dot and length appear one above the other.",
+  "evidence": "Two rows, same content.",
+  "principle": "One thing, one place",
+  "consequence": "A person wonders whether they are different practices.",
+  "recommendation": "While Sit is in Continue, say so once: hide its row below, or make Continue a single line (“Continue Sit · 25m”).",
+  "specification": "Maker’s choice; not drawn.",
+  "severity": "minor",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "grouping",
+   "hierarchy"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     8,
+     76,
+     374,
+     92
+    ]
+   },
+   {
+    "t": "box",
+    "r": [
+     16,
+     228,
+     358,
+     60
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "P1",
+  "screen": "practice",
+  "title": "The title is off the type scale",
+  "place": "Practice page, “Sit”",
+  "observation": "34px is none of the app’s steps.",
+  "evidence": "DESIGN “Scales and colour jobs”: every font size is one of 12, 13, 14, 16, 18, 22, 28, 40. .ptitle is 34px; the editor’s title 24px; a rest 16.8px.",
+  "principle": "One scale",
+  "consequence": "Three title sizes for the same word on three screens (34, 24, 22).",
+  "recommendation": "Either add 34 to the scale and say why, or set the practice title at 28.",
+  "specification": "--t-head 28px or a new --t-hero 34px.",
+  "severity": "refinement",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     24,
+     102.2,
+     44.1,
+     40.8
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "P2",
+  "screen": "practice",
+  "title": "Three sizes of the one filled button",
+  "place": "Play, across screens",
+  "observation": "76px here, 44px in the editor and the player.",
+  "evidence": "Measured 76 / 44 / 44. DESIGN’s grammar says 56px; the style guide says 44px.",
+  "principle": "One convention for one thing",
+  "consequence": "The rule cannot be followed because there are three.",
+  "recommendation": "Keep 76 for the practice page (it is right there), 44 elsewhere, and write that down.",
+  "specification": "Docs only.",
+  "severity": "refinement",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "geometry"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     157,
+     736,
+     76,
+     76
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "P3",
+  "screen": "practice",
+  "title": "On a phone held sideways, a line is sliced in half",
+  "place": "Practice page, 844×390",
+  "observation": "The last paragraph runs under the foot and is cut through its letters.",
+  "evidence": "See the plate “sideways”.",
+  "principle": "Never crop type through the x-height",
+  "consequence": "It reads as a rendering fault.",
+  "recommendation": "Fade the words into the foot.",
+  "specification": ".pstart::before { height:24px; background:linear-gradient(transparent,var(--bg)) }",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "spacing",
+   "type"
+  ],
+  "marks": [],
+  "inProposal": true
+ },
+ {
+  "id": "E1",
+  "screen": "editor",
+  "title": "The notes stop mid-sentence",
+  "place": "Editor head",
+  "observation": "“…When you notice you” and nothing more, with no sign there is more.",
+  "evidence": "Notes field 74px high holding 120px of text.",
+  "principle": "Truncation must say so",
+  "consequence": "A person thinks the text is broken, or misses the end of the guidance.",
+  "recommendation": "Fade the last line; the field still scrolls.",
+  "specification": "mask-image on .ehead textarea.snotes, last 12px.",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "type",
+   "affordance"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     16,
+     60,
+     358,
+     73.6
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "E2",
+  "screen": "editor",
+  "title": "Two filled discs compete",
+  "place": "Editor: Play at the top, + at the foot",
+  "observation": "Both are solid forest circles of 44px.",
+  "evidence": "DESIGN “A quieter Home and bell page”: a screen’s one filled disc is its main act.",
+  "principle": "One primary",
+  "consequence": "The eye has two starts; + reads as important as playing.",
+  "recommendation": "Outline the +.",
+  "specification": ".editor .fab { background:var(--card); color:var(--button); border:1.75px solid var(--button) }",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "perceptual judgement",
+  "layers": [
+   "hierarchy",
+   "colour"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     330,
+     16,
+     44,
+     44
+    ]
+   },
+   {
+    "t": "box",
+    "r": [
+     330,
+     784,
+     44,
+     44
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "E3",
+  "screen": "added",
+  "title": "“Added Calm heart after 19m 48s.”",
+  "place": "Message after adding a part",
+  "observation": "A silence is named by its length, so the sentence says the heart was added after a span of time.",
+  "evidence": "Raised in the running app.",
+  "principle": "Messages are sentences a person understands",
+  "consequence": "It reads as a delay of twenty minutes.",
+  "recommendation": "Name a silence as a silence.",
+  "specification": "“Added Calm heart after the 19m 48s silence.”",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     16,
+     697.6,
+     358,
+     70.4
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "E4",
+  "screen": "added",
+  "title": "The new part is not on screen, and the message covers where it went",
+  "place": "Editor, just after adding",
+  "observation": "The score does not move to what was added; the card sits over the foot of the score.",
+  "evidence": "Observed with the catalog closed straight after adding (by script).",
+  "principle": "Show the real result",
+  "consequence": "A person cannot check what happened without hunting.",
+  "recommendation": "Scroll the added part into view above the card (revealIn already exists).",
+  "specification": "Call revealIn after an add, with the toast as a panel.",
+  "severity": "major",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "affordance",
+   "spacing"
+  ],
+  "marks": [
+   {
+    "t": "hatch",
+    "r": [
+     16,
+     697.6,
+     358,
+     70.4
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "E5",
+  "screen": "short",
+  "title": "A sit of one second is offered without a word",
+  "place": "Editor, duration 1s",
+  "observation": "Three bells 0s apart, the end at 0m:01s, Play enabled.",
+  "evidence": "Raised by typing 1s. DESIGN “Play when too short” describes a red bar and a red disabled Play; neither appears.",
+  "principle": "Show the real result; nothing pretends",
+  "consequence": "Bells that ring 35s are piled on each other and nothing says why it sounds wrong.",
+  "recommendation": "Treat bells closer than a strike apart as too short, or say so under Duration.",
+  "specification": "Use the existing too-short red and its sentence.",
+  "severity": "major",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "measured defect",
+  "layers": [
+   "hierarchy",
+   "accessibility"
+  ],
+  "marks": [],
+  "inProposal": false
+ },
+ {
+  "id": "E6",
+  "screen": "editor",
+  "title": "The score cannot be reached by keyboard",
+  "place": "Editor, the parts on the spine",
+  "observation": "Bells, silences and scenes are not focusable.",
+  "evidence": "tabIndex −1 on every .nrow; no arrow-key handling found for them.",
+  "principle": "Operable by keyboard",
+  "consequence": "On desktop, a part can be selected only with a pointer.",
+  "recommendation": "Make parts a roving-focus list with the app’s lake-blue ring.",
+  "specification": "tabindex=0 on the first part; arrows move; Enter opens its sheet.",
+  "severity": "major",
+  "confidence": "medium",
+  "effort": "medium",
+  "kind": "measured defect",
+  "layers": [
+   "accessibility"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     122,
+     291.6,
+     46,
+     602
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "E7",
+  "screen": "editor",
+  "title": "Three side margins",
+  "place": "Home 16–18px, practice page 24px, editor 16px",
+  "observation": "Text starts at a different distance from the edge on each.",
+  "evidence": "Practice text x=24; editor notes x=16; home glyph x=18.",
+  "principle": "One margin",
+  "consequence": "The words jump sideways as pages slide.",
+  "recommendation": "Pick one page margin for reading text (24) and one for rows (16).",
+  "specification": "Practice and editor text at 24px, or both 16px.",
+  "severity": "refinement",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "measured defect",
+  "layers": [
+   "alignment",
+   "spacing"
+  ],
+  "marks": [
+   {
+    "t": "line",
+    "p": [
+     16,
+     50,
+     16,
+     250
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "S1",
+  "screen": "bell",
+  "title": "The name is cut with room that could be found",
+  "place": "Sheet header, a retuned bell",
+  "observation": "“Earth · ret…”. The one word that says what differs is the word lost.",
+  "evidence": "Title 22px between a 46px glyph, a dot and three 44px targets.",
+  "principle": "Truncate last",
+  "consequence": "A person cannot read which bell this is.",
+  "recommendation": "Set sheet titles at 18px on a phone and let the icon targets overlap by 10px (their glyphs do not).",
+  "specification": ".shead:has(.sname) .sname { font-size: var(--t-lead) } under 480px",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "type",
+   "spacing"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     78,
+     340.2,
+     130,
+     39.1
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "S2",
+  "screen": "bell",
+  "title": "The slider’s edge line runs through words",
+  "place": "Every slider whose level falls on its label or value",
+  "observation": "A 2px full-height line crosses “Mallet”, “hard wood”, “Breathe in”, “Hold, empty”.",
+  "evidence": ".pfill has a 2px right border the full height of the 44px pill; label and value sit on it.",
+  "principle": "Nothing strikes through type",
+  "consequence": "The weakest drawing in the app, on its most used control.",
+  "recommendation": "Keep the edge as two 9px ticks, top and bottom; the words pass between.",
+  "specification": ".pfill::after { width:2px; linear-gradient ticks } and border-right:0",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "geometry",
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     20,
+     553.4,
+     330,
+     44
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "S3",
+  "screen": "bell",
+  "title": "The chosen chip is blue inside a green edge",
+  "place": "“Based on”, the pressed chip",
+  "observation": "Two colour jobs in one mark.",
+  "evidence": "Ground is lake blue at 16%, border is sage. DESIGN: lake blue marks selection: its ring or edge.",
+  "principle": "One look per meaning",
+  "consequence": "Selection looks different here from the score.",
+  "recommendation": "Edge in lake blue; same for the pressed ∞.",
+  "specification": ".kchip[aria-pressed=true] { border-color: var(--select) }",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "colour"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     94.9,
+     434.7,
+     64.5,
+     33.7
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "S4",
+  "screen": "bell",
+  "title": "The kin strip is cut through a letter",
+  "place": "“Based on”, right edge",
+  "observation": "A chip is sliced at “M”.",
+  "evidence": "Horizontal scroller with no fade.",
+  "principle": "Truncation must say so",
+  "consequence": "Mostly reads as “more to the side”, but looks unfinished.",
+  "recommendation": "Fade the last 24px of the strip.",
+  "specification": "mask-image on .kin",
+  "severity": "refinement",
+  "confidence": "medium",
+  "effort": "minutes",
+  "kind": "perceptual judgement",
+  "layers": [
+   "spacing"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     334,
+     432.7,
+     36,
+     48.7
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "B1",
+  "screen": "breath",
+  "title": "“Based on” with nothing after it",
+  "place": "Breath and heart sheets",
+  "observation": "A label and an empty row.",
+  "evidence": "studio/sheet.ts: ORDER lists bell, silence, score, text, image, sound. Breath and heart are missing, so no kin are ever found.",
+  "principle": "Every label has its thing",
+  "consequence": "A person cannot switch to another breath, and the sheet looks broken.",
+  "recommendation": "Add the two kinds to ORDER.",
+  "specification": "ORDER = [… 'sound', 'breath', 'heart']",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "affordance"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     20,
+     490.1,
+     350,
+     35.1
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "B2",
+  "screen": "breath",
+  "title": "Four labels struck through",
+  "place": "Breath sliders",
+  "observation": "The edge line lands on all four labels at once.",
+  "evidence": "Same cause as S2.",
+  "principle": "Nothing strikes through type",
+  "consequence": "Reads as crossed-out text.",
+  "recommendation": "As S2.",
+  "specification": "As S2.",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "geometry",
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     20,
+     537.2,
+     160,
+     224
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "B3",
+  "screen": "breath",
+  "title": "“Box breathi…”",
+  "place": "Sheet header",
+  "observation": "A built-in name does not fit its own title.",
+  "evidence": "As S1.",
+  "principle": "Truncate last",
+  "consequence": "The app cannot show its own words.",
+  "recommendation": "As S1.",
+  "specification": "As S1.",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     78,
+     397.5,
+     144,
+     39.1
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "T1",
+  "screen": "time",
+  "title": "The catalog covers most of Time",
+  "place": "Time, phone upright",
+  "observation": "The page you came for gets the top third; a copy of Home’s list takes the rest.",
+  "evidence": "Sheet 523px of 844 (62%); the line 249px, about four and a half hours.",
+  "principle": "Proportion follows purpose",
+  "consequence": "A week of sitting cannot be seen. You must find and drag an unmarked handle.",
+  "recommendation": "Hold the catalog to 40% and scroll inside it.",
+  "specification": "@media (orientation:portrait) { #timeSheet:not(:has(.sfigure)) { max-height:40vh } }",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "hierarchy",
+   "spacing"
+  ],
+  "marks": [
+   {
+    "t": "hatch",
+    "r": [
+     0,
+     320.7,
+     390,
+     523.3
+    ]
+   },
+   {
+    "t": "dist",
+    "p": [
+     350,
+     72,
+     350,
+     320.7
+    ],
+    "l": "249"
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "T2",
+  "screen": "time",
+  "title": "On a desktop, Time is a narrow stripe",
+  "place": "Time, 1280×800",
+  "observation": "The line has 384px; a list of practices has 896px.",
+  "evidence": "See the plate “desktop”. Chosen: the CSS says the sheet has the rest.",
+  "principle": "Proportion follows purpose",
+  "consequence": "A chosen rule, costly here: it suits a session’s sheet, not the catalog.",
+  "recommendation": "Give the catalog at most 440px and the line the rest.",
+  "specification": "#timeSheet:not(:has(.sfigure)) { width: min(440px, 40vw) } and the line to match; not drawn.",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "spacing",
+   "hierarchy"
+  ],
+  "marks": [],
+  "inProposal": false
+ },
+ {
+  "id": "T3",
+  "screen": "time",
+  "title": "The Now pill can sit on an hour",
+  "place": "Time, scrolled away from Now",
+  "observation": "“12pm” is hidden under the pill that leads back.",
+  "evidence": "See the plate.",
+  "principle": "No collisions",
+  "consequence": "An hour mark disappears.",
+  "recommendation": "Move the pill to the empty side of the ruler.",
+  "specification": "left: line + 12px",
+  "severity": "refinement",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "spacing"
+  ],
+  "marks": [],
+  "inProposal": false
+ },
+ {
+  "id": "SS1",
+  "screen": "session",
+  "title": "A silence says its length twice",
+  "place": "A session’s score",
+  "observation": "“6s” with “Silence · 6s” under it.",
+  "evidence": "Seen after rating a session.",
+  "principle": "Say a thing once",
+  "consequence": "Noise on the one screen meant for looking back.",
+  "recommendation": "Drop the second line when it only repeats.",
+  "specification": "Show a silence’s name only when it has one.",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [],
+  "inProposal": false
+ },
+ {
+  "id": "SS2",
+  "screen": "session",
+  "title": "“Export definition”",
+  "place": "⋯ on a session, a practice, a bell",
+  "observation": "A programmer’s word for a file.",
+  "evidence": "Menu text. Home’s own says “Export everything”.",
+  "principle": "Ordinary words",
+  "consequence": "Nobody knows what a definition of last Tuesday’s sit is.",
+  "recommendation": "“Save as a file”, or “Export this”.",
+  "specification": "Label change in sheet.ts and time.ts.",
+  "severity": "minor",
+  "confidence": "medium",
+  "effort": "minutes",
+  "kind": "preference",
+  "layers": [
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     278,
+     336.7,
+     44,
+     44
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "PL1",
+  "screen": "player",
+  "title": "“SIT · 24S”",
+  "place": "Player title",
+  "observation": "The capitals turn the unit s into S.",
+  "evidence": "text-transform: uppercase on .pname over “Sit · 24s”.",
+  "principle": "A unit keeps its case",
+  "consequence": "24S is not a time.",
+  "recommendation": "Keep the length out of the capitals.",
+  "specification": ".pname .keep { text-transform:none }",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     140,
+     24,
+     110,
+     18
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "PL2",
+  "screen": "player",
+  "title": "The volume looks like a tag, not a slider",
+  "place": "The “Bells” capsule",
+  "observation": "At full it has no edge and no level; it reads as a button or a label.",
+  "evidence": "Same pill as the sheets, with .pfill.full drawing no edge.",
+  "principle": "Affordance",
+  "consequence": "Nobody would think to drag it. It also sits on screen all sitting.",
+  "recommendation": "Show its ticks at full too, or show volumes only when paused.",
+  "specification": "Maker’s choice; not drawn.",
+  "severity": "minor",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "affordance"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     137.3,
+     52,
+     115.5,
+     40
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "PL3",
+  "screen": "passage",
+  "title": "The sun’s path runs through the words",
+  "place": "Player, a passage on screen",
+  "observation": "The dotted arc crosses letters on both sides.",
+  "evidence": "See the picture.",
+  "principle": "Figure and ground",
+  "consequence": "A small snag in an otherwise still screen.",
+  "recommendation": "Dim the arc while words show, with the same easing as the words.",
+  "specification": "arc alpha × (1 − 0.7 × words opacity) within the words’ box; not drawn.",
+  "severity": "minor",
+  "confidence": "medium",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "hierarchy"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     31.2,
+     291.4,
+     327.6,
+     92.4
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "PL4",
+  "screen": "passage",
+  "title": "Words over a noon sky are under contrast",
+  "place": "Player, mid-sitting by day",
+  "observation": "Readable with effort where the sky is palest.",
+  "evidence": "Ink on bare sky 2.0–2.5:1. Ground beside letters, with today’s shadow: median 3.8:1, lightest tenth 2.8:1. Needed for this size: 4.5:1. Method: pixels 3px either side of white letter pixels.",
+  "principle": "Whatever covers a scene must be readable",
+  "consequence": "The words are the practice; they should not need effort.",
+  "recommendation": "A closer, denser halo. Still no scrim.",
+  "specification": "text-shadow: 0 0 2px .75, 0 1px 4px .7, 0 0 10px .6, 0 0 28px .5 (rgba 8,14,20). Measured after: median 5.6:1, lightest tenth 3.3:1.",
+  "severity": "major",
+  "confidence": "medium",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "colour",
+   "accessibility"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     31.2,
+     291.4,
+     327.6,
+     92.4
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "A1",
+  "screen": "across",
+  "title": "A passage lies over Pause, the volume and the time",
+  "place": "Player, phone sideways",
+  "observation": "With one of the app’s own longer passages, the words run through every control on screen.",
+  "evidence": "Dhammapada 387 (placed in the running player by script): words 55–386px of a 390px screen; Bells 52–92px; Pause 278–322px; time 336px down. A 60-character passage already covers the Bells control.",
+  "principle": "Whatever covers a scene must be readable",
+  "consequence": "The passage is unreadable and Pause cannot be found. The worst fault in the audit.",
+  "recommendation": "On a short screen give the words their own band, 22px.",
+  "specification": "@media (max-height:500px) { .media { inset:100px 6% 124px } .media p { 22px; max-width:38ch; text-wrap:balance } }",
+  "severity": "critical",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "hierarchy",
+   "spacing",
+   "accessibility",
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     168,
+     55,
+     509,
+     326
+    ]
+   },
+   {
+    "t": "box",
+    "r": [
+     337,
+     52,
+     170,
+     40
+    ]
+   },
+   {
+    "t": "box",
+    "r": [
+     400,
+     278,
+     44,
+     44
+    ]
+   },
+   {
+    "t": "box",
+    "r": [
+     386,
+     338,
+     72,
+     22
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "A2",
+  "screen": "across",
+  "title": "The volume capsule hides the sun",
+  "place": "Player, phone sideways, around noon",
+  "observation": "The clock of the whole design passes behind a control.",
+  "evidence": "Capsule at the top centre, where the arc’s crown is.",
+  "principle": "The content is the page",
+  "consequence": "Mid-sitting, you cannot see where you are.",
+  "recommendation": "Put volumes at a top corner on short screens, or show them only when paused.",
+  "specification": "Not drawn.",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "hierarchy"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     337,
+     52,
+     170,
+     40
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "D1",
+  "screen": "devices",
+  "title": "The Devices heading sits in a broken band",
+  "place": "Home ⋯ Devices",
+  "observation": "A tinted band inset 16px from both edges, its heading touching its left side.",
+  "evidence": "Band x 16, width 358; heading x 16: no padding.",
+  "principle": "One sheet header",
+  "consequence": "Looks like a layout that failed.",
+  "recommendation": "No band; a sheet header like the others.",
+  "specification": ".home > #homeSheet.devices > .shead { background:none }",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "alignment",
+   "spacing"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     16,
+     72,
+     358,
+     68
+    ]
+   },
+   {
+    "t": "line",
+    "p": [
+     16,
+     66,
+     16,
+     200
+    ]
+   }
+  ],
+  "inProposal": true
+ },
+ {
+  "id": "D2",
+  "screen": "devices",
+  "title": "“Scan the QR code in the app’s Devices.”",
+  "place": "Devices, in a browser",
+  "observation": "It asks you to scan from the place that has no camera step, and does not say what will happen.",
+  "evidence": "The whole page in a browser is this line.",
+  "principle": "Say what to do",
+  "consequence": "A first-time person does not know which device does what.",
+  "recommendation": "“This browser cannot scan. To sync it, open Devices in the Bell & Silence app and follow its code.” Check the direction of the join before adopting it.",
+  "specification": "Copy change.",
+  "severity": "minor",
+  "confidence": "low",
+  "effort": "small",
+  "kind": "perceptual judgement",
+  "layers": [
+   "type"
+  ],
+  "marks": [
+   {
+    "t": "box",
+    "r": [
+     16,
+     208,
+     358,
+     22
+    ]
+   }
+  ],
+  "inProposal": false
+ },
+ {
+  "id": "W1",
+  "screen": "messages",
+  "title": "A crash speaks JavaScript",
+  "place": "Any uncaught error",
+  "observation": "“Could not finish that: Cannot read properties of undefined (reading ‘events’).”",
+  "evidence": "Raised by dispatching an error; this is how uncaught.ts words every one.",
+  "principle": "Ordinary words",
+  "consequence": "Alarming and useless to the person; the report it makes does not say what they were doing.",
+  "recommendation": "A plain sentence on the card; the raw words stay in the report, which should add the screen and the last action.",
+  "specification": "See Messages.",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [],
+  "inProposal": true
+ },
+ {
+  "id": "W2",
+  "screen": "messages",
+  "title": "Failures that cannot be understood",
+  "place": "Import, duration, report",
+  "observation": "Parser text, “a patch file”, “Score: try … fill (a piece)”.",
+  "evidence": "Raised in the running app.",
+  "principle": "Say what happened and what to do",
+  "consequence": "People give up or report what is not a fault.",
+  "recommendation": "Rewrite as on the Messages page.",
+  "specification": "See Messages.",
+  "severity": "major",
+  "confidence": "high",
+  "effort": "small",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [],
+  "inProposal": true
+ },
+ {
+  "id": "V1",
+  "screen": "components",
+  "title": "“Earth” is a bell and also a scene",
+  "place": "Catalog",
+  "observation": "Two things, one name.",
+  "evidence": "Bells: Earth. Images: Earth.",
+  "principle": "One word, one meaning",
+  "consequence": "“Added Earth” cannot be read.",
+  "recommendation": "Rename the scene “The Earth” or “From space”.",
+  "specification": "catalog.ts",
+  "severity": "minor",
+  "confidence": "high",
+  "effort": "minutes",
+  "kind": "measured defect",
+  "layers": [
+   "type"
+  ],
+  "marks": [],
+  "inProposal": false
+ },
+ {
+  "id": "N1",
+  "screen": "components",
+  "title": "The opening-bells group turns olive at night",
+  "place": "Editor, night",
+  "observation": "The grouping tint is the heaviest field on the screen.",
+  "evidence": "See night plates.",
+  "principle": "Grouping with the least ink",
+  "consequence": "The group outweighs its bells.",
+  "recommendation": "Lower the night tint to the day one’s strength.",
+  "specification": "color-mix of --leaf at about 12% at night.",
+  "severity": "refinement",
+  "confidence": "medium",
+  "effort": "minutes",
+  "kind": "perceptual judgement",
+  "layers": [
+   "grouping",
+   "colour"
+  ],
+  "marks": [],
+  "inProposal": false
+ }
+]
