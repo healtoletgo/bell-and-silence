@@ -20,7 +20,8 @@ test('no straight apostrophe in a shown word', () => {
     ...walk('android/wear/src/main'),
     ...walk('ios/App'),
   ]) {
-    if (!/\.(ts|html|java|kt|swift)$/.test(f) || LEFT_OUT.test(f)) continue;
+    // (public/: the built site copied into a phone project, made anew by each wrap)
+    if (!/\.(ts|html|java|kt|swift)$/.test(f) || f.includes('/public/') || LEFT_OUT.test(f)) continue;
     const s = readFileSync(root + f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, (m) =>
       m.replace(/[^\n]/g, ' '),
     );
