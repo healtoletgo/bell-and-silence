@@ -123,6 +123,22 @@ export const pruned = (d: Draws, there: (id: string) => boolean): Draws =>
       .map(([id, mine]) => [id, mine.slice(-KEPT_DRAWS)]),
   );
 
+/** A watch's session this build cannot read, kept on the phone as it came, with the draw it names when
+ *  that can be told, until a build that reads it. */
+export interface Unread {
+  json: string;
+  draw?: Draw;
+}
+/** The unread with `json` among them, or null when it already is. */
+export function setAside(kept: Unread[], json: string, x: unknown, draws: Draws): Unread[] | null {
+  if (kept.some((u) => u.json === json)) return null;
+  const draw =
+    isObj(x) && typeof x['of'] === 'string' && isNum(x['drawn'])
+      ? draws[x['of']]?.find((d) => d.drawn === x['drawn'])
+      : undefined;
+  return [...kept, { json, ...(draw ? { draw } : {}) }];
+}
+
 /** The draw a record was played from. */
 export const drawOf = (d: Draws, r: WatchRecord): Draw | undefined => d[r.of]?.find((x) => x.drawn === r.drawn);
 

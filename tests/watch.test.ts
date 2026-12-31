@@ -7,7 +7,18 @@ import { builtins } from '../src/catalog.ts';
 import { canonical } from '../src/merge.ts';
 import * as K from '../src/score/index.ts';
 import * as T from '../src/time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, pruned, sentTo, sessionOf, watchRecordOf } from '../src/time/watch.ts';
+import {
+  chanceFrom,
+  type Draws,
+  drawOf,
+  heard,
+  pruned,
+  sentTo,
+  sessionOf,
+  setAside,
+  type WatchRecord,
+  watchRecordOf,
+} from '../src/time/watch.ts';
 import { catalogOf, durationIn, forWear } from '../src/watch-catalog.ts';
 
 const swift: unknown = JSON.parse(readFileSync(new URL('./fixtures/watch-session.json', import.meta.url), 'utf8'));
@@ -73,8 +84,10 @@ test('draws do not pile up: the last few of each practice, none of a deleted one
   };
   const after = pruned(d, (id) => !!K.kindOf(S, id));
   assert.deepEqual(Object.keys(after), ['score:sit']);
+  const sits = after['score:sit'];
+  assert.ok(sits);
   assert.deepEqual(
-    after['score:sit']?.map((x) => x.drawn),
+    sits.map((x) => x.drawn),
     [8, 9, 10, 11, 12],
   );
 });
@@ -92,6 +105,19 @@ test('the bells a watch has are its own: another phone or watch starts anew', ()
   assert.deepEqual(sentTo(kept, { phone: 'p1', watches: [] })?.keys, ['a']);
   assert.equal(sentTo(kept, { phone: 'p2', watches: [] }), null);
   assert.equal(sentTo(null, { phone: 'p1', watches: [] }), null);
+});
+
+test('a session this build cannot read is set aside once, as it came, with its draw', () => {
+  const x = { ...(swift as object), how: 'a way of ending not yet known' };
+  assert.equal(watchRecordOf(x), null);
+  const json = JSON.stringify(x);
+  const { drawn } = x as unknown as { drawn: number };
+  const draws: Draws = { 'score:sit': [drawOfSit(drawn)] };
+  const aside = setAside([], json, x, draws);
+  assert.ok(aside);
+  assert.deepEqual(aside, [{ json, draw: drawOf(draws, x as unknown as WatchRecord) }]);
+  assert.equal(setAside(aside, json, x, draws), null);
+  assert.deepEqual(setAside([], 'garbled', undefined, draws), [{ json: 'garbled' }]);
 });
 
 test('both watches keep a play by the phone rule: the same 30 s (session.ts KEEP_S)', () => {

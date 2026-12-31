@@ -30,7 +30,7 @@ import org.json.JSONObject;
 final class WatchLink implements DataClient.OnDataChangedListener {
 
     interface Tell {
-        void session(String json);
+        void session(String id, String json);
         void problem(JSObject problem);
         void problem(String doing, Exception e);
         void note(String doing, Exception e);
@@ -145,7 +145,7 @@ final class WatchLink implements DataClient.OnDataChangedListener {
         if (!(path.startsWith("/session/") || path.startsWith("/problem/"))) return false;
         String text = bytes == null ? "" : new String(bytes, StandardCharsets.UTF_8);
         if (path.startsWith("/session/")) {
-            tell.session(text);
+            tell.session(path.substring("/session/".length()), text);
             return true;
         }
         try {

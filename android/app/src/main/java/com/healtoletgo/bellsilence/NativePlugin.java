@@ -63,8 +63,8 @@ public class NativePlugin extends Plugin {
             getContext(),
             new WatchLink.Tell() {
                 @Override
-                public void session(String json) {
-                    notifyListeners("session", new JSObject().put("json", json), true);
+                public void session(String id, String json) {
+                    notifyListeners("session", new JSObject().put("json", json).put("id", id), true);
                 }
 
                 @Override

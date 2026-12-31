@@ -50,7 +50,8 @@ test('one of yours on the bare kind, however it came, is a practice on Home; the
   assert.equal(K.isPiece(S, K.instantiate(S, 'came')), false);
   S.user['open'] = { id: 'open', proto: 'score', own: { duration: 'fill' }, draft: true };
   assert.equal(K.isPiece(S, 'open'), false);
-  for (const o of builtins) if (o.proto === 'score' && o.own.duration === 'fill') assert.equal(K.isPiece(S, o.id), true, o.id);
+  for (const o of builtins)
+    if (o.proto === 'score' && o.own.duration === 'fill') assert.equal(K.isPiece(S, o.id), true, o.id);
 });
 
 test('the watch lists it, with no length (JSON writes infinity as null, which both watches read as ∞)', () => {

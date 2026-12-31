@@ -1688,6 +1688,9 @@ The watch does not edit anything and does not start a session on the phone.
   Nothing is laid out or rendered for a watch until the shell says there is one (`watch()`: paired on
   iPhone, connected on Android, or one this phone has sent to before). A phone that can never have one (Android with no Wear OS, an iPad)
   is asked once a run, with one note in the log.
+- A watch's session the phone cannot read is never lost: it is kept on the phone as it came
+  (`bellsilence.watch.unread`, with its draw), then the watch is told it arrived, so those after it
+  are not held up; the person is told once, and a version that can read it takes it in.
 - The draws the watch's practices were laid out from are kept (`bellsilence.watch.draws`): the last
   five of each practice, none of a deleted one. A session of an older one is still kept, as one item
   of the length played, or with the draw it carries.

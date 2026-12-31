@@ -342,40 +342,55 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         return base.appendingPathComponent("watch-sessions", isDirectory: true)
     }
     /// A session the watch sent (its record, as JSON): kept in a file of its own, named by when it came
-    /// and its id, and offered to the page, which says when it took it (`took`); what it has not
-    /// taken is offered again at each launch, in the order it came. What has no id is no session: let go.
+    /// and its id (one of our own when it names none), and offered to the page, which says when it took
+    /// it (`took`); what it has not taken is offered again at each launch, in the order it came. What it
+    /// cannot read it keeps itself, so nothing is let go here.
     private func kept(_ json: String) {
-        guard let o = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
-              let id = o["id"] as? String, !id.isEmpty, !id.contains("/")
-        else {
-            return problem("keep a session from your watch", NSError(
-                domain: "BellSilence", code: 1, userInfo: [NSLocalizedDescriptionKey: "it is not a session"]))
+        let came = (Date().timeIntervalSince1970 * 1000).rounded()
+        var id = String(format: "unnamed%.0f", came)
+        do {
+            let o = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+            if let named = o?["id"] as? String, !named.isEmpty, !named.contains("/") { id = named }
+        } catch {
+            // the page says so to the person, once; here it is kept as it came
+            NSLog("a session from the watch is not JSON: %@", String(describing: error))
         }
-        let name = String(format: "%015.0f-", (Date().timeIntervalSince1970 * 1000).rounded()) + id + ".json"
         do {
             try FileManager.default.createDirectory(at: sessionsDir, withIntermediateDirectories: true)
+            let name = String(format: "%015.0f-", came) + id + ".json"
             try Data(json.utf8).write(to: sessionsDir.appendingPathComponent(name), options: .atomic)
         } catch {
             problem("keep a session from your watch", error)
         }
-        offer(json)
+        offer(json, id)
     }
-    private func offer(_ json: String) {
-        notifyListeners("session", data: ["json": json], retainUntilConsumed: true)
+    private func offer(_ json: String, _ id: String) {
+        notifyListeners("session", data: ["json": json, "id": id], retainUntilConsumed: true)
     }
-    private func keptFiles() -> [URL] {
-        ((try? FileManager.default.contentsOfDirectory(at: sessionsDir, includingPropertiesForKeys: nil)) ?? [])
+    private func keptFiles() throws -> [URL] {
+        guard FileManager.default.fileExists(atPath: sessionsDir.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(at: sessionsDir, includingPropertiesForKeys: nil)
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
+    /// The id a kept session's file is named by: after the 15 digits of when it came, before `.json`.
+    private func idOf(_ f: URL) -> String { String(f.deletingPathExtension().lastPathComponent.dropFirst(16)) }
     /// Every session from the watch the page has not taken yet, in the order they came.
     private func offerKept() {
-        for f in keptFiles() { if let d = try? Data(contentsOf: f) { offer(String(decoding: d, as: UTF8.self)) } }
+        do {
+            for f in try keptFiles() { offer(String(decoding: try Data(contentsOf: f), as: UTF8.self), idOf(f)) }
+        } catch {
+            problem("read a session kept from your watch", error)
+        }
     }
     /// The page keeps the watch's session of this id: its file goes.
     @objc func took(_ call: CAPPluginCall) {
         guard let id = call.getString("id") else { return call.bug("no session") }
-        for f in keptFiles() where f.lastPathComponent.hasSuffix("-\(id).json") { try? FileManager.default.removeItem(at: f) }
-        call.resolve()
+        do {
+            for f in try keptFiles() where idOf(f) == id { try FileManager.default.removeItem(at: f) }
+            call.resolve()
+        } catch {
+            call.fail(error)
+        }
     }
     private func needed(_ info: [String: Any]) {
         guard let need = info["need"] as? [String] else { return }

@@ -24,6 +24,7 @@ const KEPT = [
   'bellsilence.volumes',
   'bellsilence.watch.bells',
   'bellsilence.watch.draws',
+  'bellsilence.watch.unread',
 ] as const;
 
 /** Your devices, as far as a failure needs them: which, what kind, when last met. */

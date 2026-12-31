@@ -18,14 +18,15 @@
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
 //   player decides (it does nothing when the session is already so, done, or closed); and
 //   problem({ doing, error }): a failure no call waits for (passing things to the watch), shown
-// - session({ json }): a session the watch played (its record: time/watch.ts), made whole here from
-//   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
+// - session({ json, id }): a session the watch played (its record: time/watch.ts), made whole here from
+//   the draw it names and kept (one that cannot be read is kept as it came); then took({ id }), so the
+//   shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import type { Feel } from './bells/feel.ts';
 import * as B from './bells/index.ts';
 import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { Bug } from './errors.ts';
+import { Bug, Said } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
 import { type Problem, problemError } from './native-problem.ts';
 import * as K from './score/index.ts';
@@ -33,7 +34,21 @@ import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, pruned, sentTo, sessionOf, type WatchThere, watchRecordOf } from './time/watch.ts';
+import {
+  chanceFrom,
+  type Draw,
+  type Draws,
+  drawOf,
+  heard,
+  pruned,
+  sentTo,
+  sessionOf,
+  setAside,
+  type Unread,
+  type WatchRecord,
+  type WatchThere,
+  watchRecordOf,
+} from './time/watch.ts';
 import { catalogOf, forWear } from './watch-catalog.ts';
 import { watchWav } from './watch-sound.ts';
 
@@ -76,7 +91,10 @@ interface NativePlugin {
     event: 'note',
     fn: (e: { doing: string; error: string }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
-  addListener(event: 'session', fn: (e: { json: string }) => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(
+    event: 'session',
+    fn: (e: { json: string; id: string }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
   /** a device found on the network (found again, its addresses changed; gone, none) */
   addListener(
     event: 'found',
@@ -333,26 +351,62 @@ async function wavOf(p: Patch): Promise<string> {
   return base64Of(watchWav(pcm.L, pcm.R, pcm.rate));
 }
 
+type Keep = (s: T.Session) => Promise<unknown>;
 /** The watch's sessions being taken in, one after another. */
 let intakes: Promise<void> = Promise.resolve();
-/** A session the watch sent: made whole from its draw, kept, its practice's older draws let go, and the shell told. */
-async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): Promise<void> {
-  if (!watch) return;
-  const x: unknown = JSON.parse(json);
-  const r = watchRecordOf(x);
-  if (!r) {
-    // what cannot be read is let go, and said: offered again, it would never read
-    const id = typeof x === 'object' && x && 'id' in x && typeof x.id === 'string' ? x.id : null;
-    if (id) await watch.took({ id });
-    throw new Bug('it is not a session');
-  }
-  const draws = keptDraws();
-  const s = sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
-  // one not kept (an older watch's, sent before it kept only these) is taken and let go, as Cancel is
-  if (!T.kept(s)) return void (await watch.took({ id: r.id }));
+/** The watch's sessions this build could not read (time/watch.ts, Unread). */
+const UNREAD = 'bellsilence.watch.unread';
+const keptUnread = (): Unread[] => JSON.parse(localStorage.getItem(UNREAD) ?? '[]') as Unread[];
+
+/** A record made whole from its draw, and kept; its practice's older draws let go. */
+async function keepRecord(r: WatchRecord, draw: Draw | undefined, keep: Keep): Promise<void> {
+  const s = sessionOf(r, draw, K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
+  // one not kept (an older watch's, sent before it kept only these) is let go, as Cancel is
+  if (!T.kept(s)) return;
   await keep(s);
   localStorage.setItem(DRAWS, JSON.stringify(heard(keptDraws(), r)));
-  await watch.took({ id: r.id });
+}
+
+/** A session the watch sent, which the shell holds as `id`: kept (as it came, when it cannot be read),
+ *  and only then is the shell told. */
+async function intake(json: string, id: string, keep: Keep): Promise<void> {
+  if (!watch) return;
+  let x: unknown;
+  let cause: unknown = new Bug('it is not a session this version knows');
+  try {
+    x = JSON.parse(json);
+  } catch (err) {
+    cause = err;
+  }
+  const r = watchRecordOf(x);
+  if (r) await keepRecord(r, drawOf(keptDraws(), r), keep);
+  else {
+    const unread = setAside(keptUnread(), json, x, keptDraws());
+    if (unread) {
+      // kept first: a failure to keep it leaves it on the watch
+      localStorage.setItem(UNREAD, JSON.stringify(unread));
+      fail(
+        'read a session from your watch',
+        new Said('It is kept on this phone, for a later version of the app to read.', { cause }),
+      );
+    }
+  }
+  await watch.took({ id: r?.id ?? id });
+}
+
+/** The sessions set aside that this build can read, kept now. */
+async function readUnread(keep: Keep): Promise<void> {
+  for (const u of keptUnread()) {
+    let r: WatchRecord | null = null;
+    try {
+      r = watchRecordOf(JSON.parse(u.json));
+    } catch (err) {
+      noteError('read a session kept from your watch', err);
+    }
+    if (!r) continue;
+    await keepRecord(r, u.draw ?? drawOf(keptDraws(), r), keep);
+    localStorage.setItem(UNREAD, JSON.stringify(keptUnread().filter((x) => x.json !== u.json)));
+  }
 }
 
 /** Send each bell sound not yet sent, then the catalog. */
@@ -398,11 +452,14 @@ export function installNative(hooks: {
   watch
     .addListener('note', (e) => noteError(e.doing, new Error(e.error)))
     .catch((err: unknown) => noteError('listen for the watch', err));
+  intakes = intakes
+    .then(() => readUnread(hooks.keep))
+    .catch((err: unknown) => fail('keep a session from your watch', err));
   watch
     .addListener('session', (e) => {
       // one after another, in the order they came: a later draw's session lets an older draw go
       intakes = intakes
-        .then(() => intake(e.json, hooks.keep))
+        .then(() => intake(e.json, e.id, hooks.keep))
         .catch((err: unknown) => fail('keep a session from your watch', err));
     })
     .catch((err: unknown) => noteError('listen for the watch', err));
