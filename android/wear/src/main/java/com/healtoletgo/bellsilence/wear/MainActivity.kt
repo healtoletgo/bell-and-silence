@@ -1,5 +1,4 @@
-// The plainest screens that start and stop a sit: the practices, and the player. The Apple Watch
-// app's screens come in a later step (docs/design/wear.md).
+// The one activity: which screen shows, and Back.
 package com.healtoletgo.bellsilence.wear
 
 import android.Manifest
@@ -7,28 +6,31 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TimeText
 
 class MainActivity : ComponentActivity() {
     private var asked: String? = null
+    private var page by mutableStateOf<String?>(null)
+    private lateinit var sound: Sound
+    private val app get() = application as App
+
     // refused: the practice plays, and the watch face will not show it
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Problems.say("Could not show the practice on the watch face: notifications are not allowed.")
@@ -38,8 +40,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Screens() } }
+        sound = Sound(this)
+        page = savedInstanceState?.getString(PAGE)
+        // the player has the rim to itself: no time over its arc
+        setContent { MaterialTheme { AppScaffold(timeText = { if (SessionService.now.value == null) TimeText() }) { Screens() } } }
         sitAsked(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PAGE, page)
+    }
+
+    override fun onDestroy() {
+        sound.release()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -62,54 +77,46 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun Screens() {
-        val now = SessionService.now.value
-        // back and the swipe stop the session, or leave the app
-        val back = { if (SessionService.now.value != null) SessionService.send(this, SessionService.STOP) else finish() }
-        BackHandler { back() }
-        BasicSwipeToDismissBox(onDismissed = back) { behind ->
-            if (behind) return@BasicSwipeToDismissBox
-            if (now == null) Practices() else Playing(now)
+    private fun back() {
+        when {
+            SessionService.now.value != null -> {
+                SessionService.ended.value = null
+                SessionService.send(this, SessionService.STOP)
+            }
+            SessionService.ended.value != null -> SessionService.ended.value = null
+            page != null -> page = null
+            else -> finish()
         }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun Practices() {
-        val list = rememberTransformingLazyColumnState()
-        ScreenScaffold(list) { padding ->
-            TransformingLazyColumn(state = list, contentPadding = padding) {
-                item { Text("Practices") }
-                items((application as App).library.listed) { p ->
-                    Button(onClick = { play(p.id) }, modifier = Modifier.fillMaxWidth()) { Text("${p.name} · ${clock(p.length)}") }
+    @Composable
+    private fun Screens() {
+        val now = SessionService.now.value
+        val ended = SessionService.ended.value
+        BackHandler { back() }
+        // the screen stays on while the player is up and in front
+        if (now?.state == State.playing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        BasicSwipeToDismissBox(onDismissed = ::back) { behind ->
+            if (behind) return@BasicSwipeToDismissBox
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                val library = app.library
+                val playing = SessionService.practice
+                val opened = page?.let { id -> library.listed.firstOrNull { it.id == id } }
+                val report = { page = REPORT }
+                when {
+                    page == REPORT -> ReportPage()
+                    ended != null -> Afterwards(ended, { back(); SessionService.send(this@MainActivity, SessionService.STOP) }, report)
+                    now != null && playing != null -> Player(now, playing) { SessionService.send(this@MainActivity, it) }
+                    opened != null -> PracticePage(opened, sound.unheard(), { play(opened.id) }, report)
+                    else -> Home(library, app.note, { page = it }, sound::strike, report)
                 }
-                items(Problems.shown) { Text(it, textAlign = TextAlign.Center) }
-                if (Problems.shown.isNotEmpty()) item { Button(onClick = Problems::dismiss) { Text("Close") } }
             }
         }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun Playing(now: Now) {
-        Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-            Text(now.name, textAlign = TextAlign.Center)
-            Text(
-                when (now.state) {
-                    State.complete -> "complete"
-                    State.paused -> "paused · ${clock(now.length - now.at)}"
-                    else -> clock(now.length - now.at)
-                }
-            )
-            Problems.shown.lastOrNull()?.let { Text(it, textAlign = TextAlign.Center) }
-            if (now.state != State.complete) Button(onClick = {
-                SessionService.send(this@MainActivity, if (now.state == State.paused) SessionService.RESUME else SessionService.PAUSE)
-            }) { Text(if (now.state == State.paused) "Resume" else "Pause") }
-        }
+    private companion object {
+        const val PAGE = "page"
+        const val REPORT = "report"
     }
-}
-
-/** A time left, as the app writes it: 1:02:03, 2:03. */
-fun clock(seconds: Double): String {
-    val s = kotlin.math.ceil(maxOf(0.0, seconds)).toLong()
-    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }

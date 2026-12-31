@@ -17,7 +17,7 @@ const DRAWS = 6;
 const S = K.createStore(builtins);
 // the draws are numbered from 1 (the phone's are instants, so they never meet), and the same number lays
 // a practice out the same way again. No stars: the screens that draw them are not built yet
-const { catalog, sounds } = catalogOf(S, [], (id) => {
+const { catalog, sounds, feels } = catalogOf(S, [], (id) => {
   const seen = new Set<string>();
   return Array.from({ length: DRAWS }, (_, i) => i + 1).flatMap((drawn) => {
     const L = K.layout(S, id, durationIn(S, id), chanceFrom(drawn));
@@ -29,7 +29,7 @@ const { catalog, sounds } = catalogOf(S, [], (id) => {
 });
 mkdirSync(ASSETS, { recursive: true });
 const made = renderBells(join(ASSETS, 'bells'), sounds);
-writeFileSync(join(ASSETS, 'catalog.json'), JSON.stringify(catalog));
+writeFileSync(join(ASSETS, 'catalog.json'), JSON.stringify({ ...catalog, feels }));
 process.stdout.write(
   `wear-assets: ${catalog.practices.length} draws of practices, ${catalog.bells.length} bells, ${sounds.size} sounds (${made} rendered)\n`,
 );

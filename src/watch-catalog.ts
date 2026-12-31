@@ -1,6 +1,7 @@
 // What a watch offers, in the shape both watch apps read: each practice laid out as Play lays it out,
 // from a draw, and each bell, with the sound keys they need. One code for the phone's catalog
 // (native.ts) and the one built into the Wear OS app (scripts/wear-assets.ts).
+import { type Feel, feelOf } from './bells/feel.ts';
 import type { Patch } from './engine/index.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
@@ -27,7 +28,12 @@ export interface Catalog {
    *  Wear OS app's built-in catalog lists a practice once for each of its draws */
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
+  /** how each strike is felt (bells/feel.ts), by feelKey; the Wear OS app's alone (the iPhone sends
+   *  its catalog in one small message, and the Apple Watch taps) */
+  feels?: Record<string, Feel>;
 }
+/** A strike's feel depends on the sound and how hard it is struck. */
+export const feelKey = (s: Struck): string => `${s.bell}/${s.force}`;
 
 /** The duration a score is played for, as the whole: its own (exact or a range); 0 for a piece; fill
  *  alone has no end (forever: it plays until it is stopped). */
@@ -49,13 +55,16 @@ export function catalogOf(
   S: K.Store,
   stars: Catalog['stars'],
   draws: (id: string) => { L: K.Layout; drawn: number }[],
-): { catalog: Catalog; sounds: Map<string, Patch> } {
+): { catalog: Catalog; sounds: Map<string, Patch>; feels: Record<string, Feel> } {
+  const feels: Record<string, Feel> = {};
   const sounds = new Map<string, Patch>();
   const struck = (id: string): Struck => {
     const p = K.patchOf(S, id);
     const bell = watchKey(p);
     sounds.set(bell, p);
-    return { bell, force: p.mallet?.strengthDb ?? 0 };
+    const s = { bell, force: p.mallet?.strengthDb ?? 0 };
+    feels[feelKey(s)] ??= feelOf(p);
+    return s;
   };
   const listed = [...Object.values(S.builtin), ...Object.values(S.user)].filter((o) => o.catalog).map((o) => o.id);
   const practices: Catalog['practices'] = [];
@@ -86,5 +95,5 @@ export function catalogOf(
       });
     }
   }
-  return { catalog: { stars, practices, bells }, sounds };
+  return { catalog: { stars, practices, bells }, sounds, feels };
 }

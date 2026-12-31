@@ -3,6 +3,8 @@ package com.healtoletgo.bellsilence.wear
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
@@ -106,6 +108,17 @@ class Sound(private val context: Context) {
             )
         } catch (e: RuntimeException) {
             Problems.add("feel a bell", e)
+        }
+    }
+
+    /** Why a bell would not be heard, said before Play; null when it can be. */
+    fun unheard(): String? {
+        val audio = context.getSystemService(AudioManager::class.java)
+        return when {
+            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none { it.type != AudioDeviceInfo.TYPE_TELEPHONY } ->
+                "This watch has no speaker. Bells are felt only."
+            audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 -> "Volume is off. Bells are felt only."
+            else -> null
         }
     }
 

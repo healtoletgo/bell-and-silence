@@ -9,6 +9,10 @@ class App : Application() {
     lateinit var library: Library
         private set
 
+    /** what Home says about where sessions go, when they go nowhere */
+    var note: String? = null
+        private set
+
     override fun onCreate() {
         super.onCreate()
         Problems.open(filesDir)

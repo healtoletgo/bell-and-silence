@@ -22,8 +22,11 @@ import java.io.IOException
 import java.util.TimeZone
 import org.json.JSONObject
 
-/** What the player's screen shows. */
-data class Now(val name: String, val state: State, val at: Double, val length: Double)
+/** What the player's screen shows: where the practice was at `stamp` (elapsed ms). */
+data class Now(val name: String, val state: State, val at: Double, val length: Double, val stamp: Long)
+
+/** A practice that played to its end, until Done. */
+data class Ended(val name: String, val played: Double)
 
 class SessionService : Service(), Watch {
     private val app get() = application as App
@@ -66,6 +69,7 @@ class SessionService : Service(), Watch {
 
     private fun play(id: String) {
         player?.stop()
+        ended.value = null
         main.removeCallbacks(end)
         val practice = app.library.draw(id)
         try {
@@ -83,7 +87,8 @@ class SessionService : Service(), Watch {
         main.removeCallbacks(tick)
         val p = player ?: return
         p.tick()
-        now.value = Now(p.practice.name, p.state, p.at, p.practice.length)
+        practice = p.practice
+        now.value = Now(p.practice.name, p.state, p.at, p.practice.length, SystemClock.elapsedRealtime())
         when (p.state) {
             State.playing -> {
                 if (!awake.isHeld) awake.acquire(AWAKE_MS)
@@ -95,6 +100,7 @@ class SessionService : Service(), Watch {
             }
             State.complete -> if (!main.hasCallbacks(end)) {
                 // the last bell rings out before the watch may sleep (a bell is 20 s at most)
+                ended.value = Ended(p.practice.name, p.record.stretches.sumOf { it.to - it.at })
                 awake.acquire(RING_MS)
                 main.postDelayed(end, RING_MS)
             }
@@ -168,6 +174,10 @@ class SessionService : Service(), Watch {
         private const val AWAKE_MS = 24 * 3600_000L
 
         val now = mutableStateOf<Now?>(null)
+        val ended = mutableStateOf<Ended?>(null)
+        /** the practice `now` is of */
+        var practice: Practice? = null
+            private set
 
         fun send(context: Context, action: String, id: String? = null) {
             val i = Intent(context, SessionService::class.java).setAction(action).putExtra(ID, id)
