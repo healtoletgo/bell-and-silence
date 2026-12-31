@@ -60,7 +60,7 @@
         },
         {
           "name": "Health on both phones",
-          "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone simulator, whichever permissions are given or refused. Android is being tried now. No build with it goes to testers before you have read its privacy words.",
+          "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone and an Android simulator, whichever permissions are given or refused. Not yet on a real phone. No build with it goes to testers before you have read its privacy words.",
           "look": [
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/main/docs/design/health.md"],
             [
@@ -106,6 +106,12 @@
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
           ],
           "judge": "That calls come back when the sit ends."
+        },
+        {
+          "name": "The sky, on Android",
+          "what": "The app's scenes as a screensaver, then as a wallpaper that stays still and changes with the hour.",
+          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
+          "judge": "The look, and the battery."
         }
       ]
     },
@@ -113,12 +119,6 @@
       "title": "Next",
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
-        {
-          "name": "The sky, on Android",
-          "what": "The app's scenes as a screensaver, then as a wallpaper that stays still and changes with the hour.",
-          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
-          "judge": "The look, and the battery."
-        },
         {
           "name": "A second full review",
           "what": "Vesper looks at every screen and message again, and a last check is made for release.",
