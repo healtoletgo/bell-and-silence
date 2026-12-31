@@ -25,7 +25,8 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
    beside the others outside the repository; it may release to testing tracks only.
 4. **Google published it to the closed test on 2026-12-29** (“Alpha”; Canada, Colombia, United States), hours after it was
    submitted: the store listing, Play's questions and build 563. The words, pictures and answers are in `store/play/`.
-5. **The listing is changed by hand, in Play Console.** The release key's account is refused when it saves the listing, even with
+5. **The eight new phone pictures (`store/play/phone-*.png`, 2026-12-31) are not in Play Console yet;** it still shows the seven old
+   ones. Apple's draft has its new ones. **The listing is changed by hand, in Play Console.** The release key's account is refused when it saves the listing, even with
    “Manage store presence”; its releases to internal testing work.
 6. **The closed test needs 12 testers; its list has 1.** `npm run release android` sends to internal testing only.
 

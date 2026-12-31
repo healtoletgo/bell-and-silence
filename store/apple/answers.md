@@ -1,8 +1,8 @@
 # What the App Store still needs, with drafted answers
 
 Shawn reads and submits these in App Store Connect; each declaration is his. The words and pictures in this folder
-are already in the unsubmitted draft (2026-12-29): description, subtitle, keywords, promotional text, category (Health & Fitness),
-support and privacy links, six iPhone pictures, six iPad pictures and one of the watch.
+are already in the unsubmitted draft (pictures retaken 2026-12-31, from build 575): description, subtitle, keywords, promotional text, category (Health & Fitness),
+support and privacy links, seven iPhone pictures, seven iPad pictures and one of the watch.
 
 | Page | Answer |
 |---|---|
