@@ -22,6 +22,8 @@ data class Record(
     val stretches: MutableList<Stretch>,
     var how: How?,
     var written: Long,
+    /** the draw itself, of a built-in practice: the phone never laid it out */
+    val part: String? = null,
 ) {
     /** a stretch begins (Resume): open again */
     fun begin(at: Double, now: Long) {
@@ -49,6 +51,7 @@ data class Record(
         // none while open, as the Apple Watch writes it
         .putOpt("how", how?.name)
         .put("written", written)
+        .putOpt("part", part?.let(::JSONObject))
 
     companion object {
         /** as session.ts CHECKPOINT_MS: how often the open session is written while it plays */
@@ -69,6 +72,7 @@ data class Record(
                 },
                 if (json.has("how")) How.valueOf(json.getString("how")) else null,
                 json.getLong("written"),
+                json.optJSONObject("part")?.toString(),
             )
         }
     }

@@ -70,8 +70,8 @@ class PlayerTest {
             val (timings, amplitudes) = waveform(feel)
             assertEquals(timings.size, amplitudes.size)
             assertTrue(timings.all { it > 0 } && amplitudes.all { it in 0..255 })
-            val long = feel.points.last().first * 1000
-            assertTrue(timings.sum() >= long - 1 && timings.sum() <= long + 80)
+            assertEquals(feel.wave, amplitudes.toList())
+            assertTrue(timings.sum() in 20..6000)
         }
     }
 
@@ -124,7 +124,7 @@ class PlayerTest {
         }
     }
 
-    @Test fun `sessions go oldest first, the next only once the phone has deleted the last`() {
+    @Test fun `sessions go oldest first, and one is let go only when the phone is seen to delete it`() {
         val dir = java.nio.file.Files.createTempDirectory("outbox").toFile()
         val ended = File(dir, "ended").apply { mkdirs() }
         File(ended, "002-b.json").writeText("""{"id":"b"}""")
@@ -138,13 +138,48 @@ class PlayerTest {
         outbox.send()
         outbox.send()
         assertEquals(listOf("/session/a"), puts)
+        // the Data Layer wiped: no deletion seen, so it goes again
         there.clear()
         outbox.send()
-        assertEquals(listOf("/session/a", "/session/b"), puts)
+        assertEquals(listOf("/session/a", "/session/a"), puts)
+        outbox.took("a")
         there.clear()
+        outbox.send()
+        assertEquals(listOf("/session/a", "/session/a", "/session/b"), puts)
+        outbox.took("b")
         outbox.send()
         assertEquals(0, ended.listFiles()!!.size)
         dir.deleteRecursively()
+    }
+
+    @Test fun `a failure waits until the Data Layer has it, over a restart`() {
+        val dir = java.nio.file.Files.createTempDirectory("unsent").toFile()
+        var up = false
+        val puts = mutableListOf<String>()
+        val items = object : Items {
+            override fun exists(path: String) = false
+            override fun put(path: String, bytes: ByteArray) {
+                if (!up) throw java.io.IOException("no Data Layer")
+                puts.add("$path ${bytes.decodeToString()}")
+            }
+        }
+        Unsent(dir).keep("first", 5)
+        Unsent(dir).keep("second", 5)
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) { Unsent(dir).send(items) }
+        assertTrue(!Unsent(dir).isEmpty)
+        up = true
+        Unsent(dir).send(items)
+        assertEquals(listOf("/problem/5 first", "/problem/6 second"), puts)
+        assertTrue(Unsent(dir).isEmpty)
+        for (n in 1..30) Unsent(dir).keep("$n", 100L + n)
+        assertEquals(20, File(dir, "unsent").listFiles()!!.size)
+        dir.deleteRecursively()
+    }
+
+    @Test fun `a session of a built-in draw carries the draw to the phone`() {
+        val practice = library.draw("score:sit")
+        val r = Record("s1", practice.id, practice.drawn, "UTC", mutableListOf(Stretch(0.0, 40.0, 1_000)), How.stopped, 1_000, practice.part)
+        assertEquals("score:sit", Record.of(r.json()).json().getJSONObject("part").getString("of"))
     }
 
     @Test fun `the report's address fits a code a watch can show, and says when it was cut`() {

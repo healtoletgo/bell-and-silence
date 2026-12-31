@@ -49,7 +49,7 @@ class App : Application() {
         val exit = getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 1).firstOrNull()
         val why = exit?.let { closed(it.reason) } ?: "Android does not say why"
         Problems.say(
-            "The watch closed the app during a practice: $why.",
+            "Could not finish a practice: the watch closed the app ($why).",
             IllegalStateException("exit reason ${exit?.reason}, status ${exit?.status}: ${exit?.description}"),
         )
     }

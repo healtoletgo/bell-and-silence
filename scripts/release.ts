@@ -25,6 +25,10 @@ if (!execFileSync('git', ['branch', '-r', '--contains', 'HEAD'], { cwd: ROOT, en
   throw new Error('release: this commit is not on GitHub yet (git push first)');
 const v = version();
 
+/** Play's internal testing tracks, the phone's and Wear OS's. The watch's is not uploaded to yet
+ *  (docs/design/wear.md, "Before release"). */
+export const TRACKS = { phone: 'internal', watch: 'wear:qa' } as const;
+
 async function ios(): Promise<void> {
   const a = apple();
   await packageFor('ios');
@@ -64,9 +68,9 @@ async function android(): Promise<void> {
     await play.edits.tracks.update({
       packageName: APP,
       editId,
-      track: 'internal',
+      track: TRACKS.phone,
       requestBody: {
-        track: 'internal',
+        track: TRACKS.phone,
         releases: [{ name: `${v.name} (${v.build})`, versionCodes: [String(v.build)], status }],
       },
     });

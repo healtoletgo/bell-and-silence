@@ -1,8 +1,9 @@
 // A real sit on a watch (or a Wear emulator), measured: a debug build of the Wear OS app plays a
 // built-in practice with the display off and the watch forced into doze, and each bell's lateness is
 // read back. It takes the practice's own length.
-//   node scripts/wear-sit.ts <adb serial> [practice id | hour]
-// `hour` plays a practice of one hour, a bell every five minutes, put where the phone's catalog goes.
+//   node scripts/wear-sit.ts <adb serial> [practice id | hour | five]
+// `hour` plays an hour with a bell every five minutes, `five` five minutes with one every half minute,
+// each put where the phone's catalog goes.
 // The APK: android/wear/build/outputs/apk/debug/wear-debug.apk (./gradlew :wear:assembleDebug).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +19,10 @@ const ACTIVITY = `${APP}/com.healtoletgo.bellsilence.wear.MainActivity`;
 const LATE_MS = 1000;
 
 const [serial, asked = 'score:turning-words'] = process.argv.slice(2);
-const practice = asked === 'hour' ? 'test:hour' : asked;
+/** made practices: their length, and the time from bell to bell (s) */
+const MADE: Record<string, [number, number]> = { hour: [3600, 300], five: [300, 30] };
+const made = MADE[asked];
+const practice = made ? `test:${asked}` : asked;
 if (!serial) throw new Error('wear-sit: give the adb serial of the watch (adb devices)');
 const ADB = join(process.env['ANDROID_HOME'] ?? join(homedir(), 'Library/Android/sdk'), 'platform-tools/adb');
 const adb = (...args: string[]): string => execFileSync(ADB, ['-s', serial, ...args], { encoding: 'utf8' }).trim();
@@ -31,16 +35,17 @@ const catalog = JSON.parse(readFileSync(join(ROOT, 'android/wear/src/main/assets
   practices: { id: string; name: string; notes: string; drawn: number; length: number; events: object[] }[];
   bells: { bell: string; force: number }[];
 };
-if (asked === 'hour') {
+if (made) {
+  const [length, every] = made;
   const bell = catalog.bells[0];
   if (!bell) throw new Error('wear-sit: the built-in catalog has no bell');
-  const events = Array.from({ length: 13 }, (_, i) => ({
-    t: i * 300,
+  const events = Array.from({ length: length / every + 1 }, (_, i) => ({
+    t: i * every,
     kind: 'bell',
     bell: bell.bell,
     force: bell.force,
   }));
-  catalog.practices = [{ id: practice, name: 'An hour', notes: '', drawn: 1, length: 3600, events }];
+  catalog.practices = [{ id: practice, name: asked, notes: '', drawn: 1, length, events }];
 }
 const first = catalog.practices.find((p) => p.id === practice);
 if (!first) throw new Error(`wear-sit: no practice ${practice} in the built-in catalog`);
@@ -51,7 +56,7 @@ sh('dumpsys deviceidle unforce');
 sh('dumpsys battery reset');
 sh('input keyevent KEYCODE_WAKEUP');
 sh(`pm clear ${APP}`);
-if (asked === 'hour') {
+if (made) {
   const file = join(tmpdir(), 'wear-sit-catalog.json');
   writeFileSync(file, JSON.stringify(catalog));
   adb('push', file, '/data/local/tmp/wear-sit-catalog.json');

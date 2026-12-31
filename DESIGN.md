@@ -1780,9 +1780,10 @@ on, off), and back `problem` and `note` (the messages log only).
 **Vibration** (Home's ⋯, off until chosen, kept on this phone). A bell's feel is computed in one
 place, `src/bells/feel.ts`, from its compiled modes: the summed decay as at most 16 points, cut under
 0.06 or at 6 s, its force scaling it, and `sharp` from the mallet's contact time and where the pitch
-energy lies. Hand strikes are caught in `bells/strike.ts`. Android plays the points as a waveform, or
-one short pulse without amplitude control, as an alarm's vibration, timed on a thread of its own, so
-also with the screen off. iPhone plays them through Core Haptics, only with the screen on. Pause and
+energy lies. Hand strikes are caught in `bells/strike.ts`. There too is made the waveform both Android
+apps play: the points sampled every 20 ms, a round strike swelling in over at most 60 ms, or one short
+pulse without amplitude control; as an alarm's vibration, timed on a thread of its own, so also with the
+screen off. iPhone plays them through Core Haptics, only with the screen on. Pause and
 leaving silence; a completion lets the last bell finish; a strike over 0.5 s late is skipped, noted.
 
 **Do Not Disturb during practice** (Android 10 on). One rule of the app's own, letting media and
@@ -2934,15 +2935,19 @@ tried on emulators only, never on a wrist, and no phone has been joined to a wat
   Sans, made from `src/fonts` by `python3 scripts/watch-fonts.py` (fontTools; the TTFs are committed).
 - **Built-ins:** `scripts/wear-assets.ts` (run by `npm run wrap`) writes the catalog and sounds, from the code the phone
   lays practices out with (`src/watch-catalog.ts`). A practice that lays out differently by chance is listed up to six
-  times, `drawn` 1 to 6; the phone lays such a draw out again when its session arrives (`builtinDraw`).
+  times, `drawn` 1 to 6, each with its draw (`part`), which a session of it carries to the phone: the phone keeps
+  what was played, whatever its own version would lay out. No stars or scenes are sent to Wear OS.
 - **One strike:** the sound (media audio, taking transient focus so others duck; a watch with no vibrator and no sound says so) and the bell's own feel (`src/bells/feel.ts`, carried in the catalog's
-  `feels`) as a waveform with alarm usage; one pulse on a motor with no strengths.
+  `feels`) as the same waveform the phone plays, with alarm usage.
 - **Time:** a foreground service (media playback) holds a wake lock; positions come from `elapsedRealtime`. No exact
   alarm. After a gap only the latest missed bell is struck; a gap over 30 s begins a new stretch of the record.
 - **Data Layer:** phone `/catalog`, `/bell/{key}` (assets; WatchLink.java); watch `/session/{id}`, oldest first, the
-  next once the phone has deleted the last; watch `/problem/{when}` with its build, device and stack.
+  next once the phone is seen to delete the last, and again if its item is gone unseen (the phone merges by id); watch
+  `/problem/{when}` with its build, device and stack, kept on the watch until the Data Layer has it. A phone with no
+  Data Layer is a note, and nothing counts as sent.
 - **Report:** every problem stays on Home with Report and Close; the report page has the words, build, device,
-  battery and stacks, and with no phone connected a QR code of a short issue address. A volume turned off is not a
+  battery and stacks; "Sent to your phone." only when every failure is on its way and a phone is connected, else a QR
+  code of a short issue address. A volume turned off is not a
   problem: only with no vibrator does Play say "Volume is off."
 - **Closed by the watch:** a session still open at the next start is ended and said, with Android's exit reason.
 - **Battery:** the level at the start and end of the last session goes in any report. **What an hour costs is not

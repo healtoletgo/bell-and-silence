@@ -2,13 +2,11 @@
 // from a draw, and each bell, with the sound keys they need. One code for the phone's catalog
 // (native.ts) and the one built into the Wear OS app (scripts/wear-assets.ts).
 import { type Feel, feelOf } from './bells/feel.ts';
-import { builtins } from './catalog.ts';
 import type { Patch } from './engine/index.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import type { chart } from './studio/scenes/stars.ts';
-import * as T from './time/session.ts';
-import { chanceFrom, type Draw } from './time/watch.ts';
+import type * as T from './time/session.ts';
 import { watchKey } from './watch-sound.ts';
 
 /** A bell as the watch strikes it: its sound (keyed, at unit force) and its force (dB), applied as a gain. */
@@ -29,11 +27,16 @@ export interface Catalog {
   stars: ReturnType<typeof chart>;
   /** each laid out from a draw (`drawn`: time/watch.ts), which a session played on the watch names; the
    *  Wear OS app's built-in catalog lists a practice once for each of its draws */
-  practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
+  practices: {
+    id: string;
+    name: string;
+    notes: string;
+    length: number;
+    events: WatchEvent[];
+    drawn: number;
+    part?: T.Played;
+  }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
-  /** how each strike is felt (bells/feel.ts), by feelKey; the Wear OS app's alone (the iPhone sends
-   *  its catalog in one small message, and the Apple Watch taps) */
-  feels?: Record<string, Feel>;
 }
 /** A strike's feel depends on the sound and how hard it is struck. */
 export const feelKey = (s: Struck): string => `${s.bell}/${s.force}`;
@@ -48,19 +51,6 @@ export function durationIn(S: K.Store, id: string): K.Range {
 
 /** How many draws a built-in practice goes into the Wear OS app with, at most. */
 export const BUILTIN_DRAWS = 6;
-/**
- * A draw the Wear OS app was built with (numbered 1 to BUILTIN_DRAWS, where the phone's are instants),
- * laid out again here from the built-ins, so a session played with no catalog from this phone is made
- * whole. None for a number that is not one, or a practice that is not built in.
- */
-export function builtinDraw(of: string, drawn: number): Draw | undefined {
-  if (!Number.isInteger(drawn) || drawn < 1 || drawn > BUILTIN_DRAWS) return;
-  const S = K.createStore(builtins);
-  if (!S.builtin[of] || K.kindOf(S, of) !== 'score') return;
-  const want = durationIn(S, of);
-  return { drawn, part: T.playedOf(S, of, K.layout(S, of, want, chanceFrom(drawn)).item, want) };
-}
-
 /** A drawn scene's name from a choice, else dark (a photo or a colour has no drawn form on the watch). */
 const sceneName = (c: K.Choice | undefined): string => {
   const s = c && typeof c !== 'string' ? sceneOf(c) : null;
@@ -72,7 +62,7 @@ const sceneName = (c: K.Choice | undefined): string => {
 export function catalogOf(
   S: K.Store,
   stars: Catalog['stars'],
-  draws: (id: string) => { L: K.Layout; drawn: number }[],
+  draws: (id: string) => { L: K.Layout; drawn: number; part?: T.Played }[],
 ): { catalog: Catalog; sounds: Map<string, Patch>; feels: Record<string, Feel> } {
   const feels: Record<string, Feel> = {};
   const sounds = new Map<string, Patch>();
@@ -91,7 +81,7 @@ export function catalogOf(
     const kind = K.kindOf(S, id);
     if (kind === 'bell') bells.push({ id, name: K.displayName(S, id), notes: K.firstLine(S, id), ...struck(id) });
     if (kind !== 'score' || K.isPiece(S, id)) continue;
-    for (const { L, drawn } of draws(id)) {
+    for (const { L, drawn, part } of draws(id)) {
       if (!L.fits || L.length <= 0) continue;
       const events: WatchEvent[] = [];
       for (const ev of L.events) {
@@ -110,8 +100,17 @@ export function catalogOf(
         length: L.length,
         events,
         drawn,
+        ...(part ? { part } : {}),
       });
     }
   }
   return { catalog: { stars, practices, bells }, sounds, feels };
 }
+
+/** The catalog as the Wear OS app reads it: with each strike's feel, and without the stars and scenes it
+ *  does not draw. */
+export const forWear = ({ practices, bells }: Catalog, feels: Record<string, Feel>) => ({
+  practices: practices.map((p) => ({ ...p, events: p.events.filter((e) => e.kind !== 'image') })),
+  bells,
+  feels,
+});

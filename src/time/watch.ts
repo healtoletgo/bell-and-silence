@@ -18,6 +18,8 @@ export interface WatchRecord {
   /** closed: the watch sends only a session that has ended */
   how: How;
   written: number;
+  /** the draw itself, when the watch laid it from what it was built with: the phone never drew it */
+  part?: Played;
 }
 /** A practice laid out for the catalog, kept until no watch session can be of it: `drawn` names it
  *  (the instant it was drawn, ms), `used` once a session of it came (the next catalog draws anew). */
@@ -34,24 +36,43 @@ const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFin
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isStretch = (x: unknown): x is Stretch => isObj(x) && isNum(x['at']) && isNum(x['to']) && isNum(x['wall']);
 
+const isPlayed = (x: unknown): x is Played => {
+  if (!isObj(x)) return false;
+  const { of, name, played, objects, want } = x;
+  return (
+    typeof of === 'string' &&
+    typeof name === 'string' &&
+    isObj(played) &&
+    typeof played['kind'] === 'string' &&
+    isNum(played['len']) &&
+    isObj(objects) &&
+    isObj(want) &&
+    isNum(want['min']) &&
+    isNum(want['max'])
+  );
+};
+
 /** A record as the watch sent it (parsed JSON), or null when it is not one. */
 export function watchRecordOf(x: unknown): WatchRecord | null {
   if (!isObj(x)) return null;
-  const { id, of, drawn, tz, stretches, how, written } = x;
+  const { id, of, drawn, tz, stretches, how, written, part } = x;
+  if (part !== undefined && !isPlayed(part)) return null;
   if (typeof id !== 'string' || !id || typeof of !== 'string' || !of || !isNum(drawn) || typeof tz !== 'string')
     return null;
   if (!Array.isArray(stretches) || !stretches.every(isStretch) || !HOWS.includes(how as How) || !isNum(written))
     return null;
-  return { id, of, drawn, tz, stretches, how: how as How, written };
+  return { id, of, drawn, tz, stretches, how: how as How, written, ...(part ? { part } : {}) };
 }
 
 /**
- * The session the watch played: its draw, and the record. Without its draw (the phone's storage
+ * The session the watch played: its draw (the phone's own, or the one the record carries), and the record.
+ * Without either (the phone's storage
  * cleared), the practice as one item of the length played, named as the store names it now (`name`).
  */
 export function sessionOf(r: WatchRecord, draw: Draw | undefined, name: string): Session {
-  const { drawn: _drawn, ...own } = r;
-  if (draw) return { ...own, ...draw.part };
+  const { drawn: _drawn, part: sent, ...own } = r;
+  const part = draw?.part ?? sent;
+  if (part) return { ...own, ...part };
   const len = Math.max(0, ...r.stretches.map((x) => x.to));
   const played: Item = { path: [], id: r.of, kind: 'score', len, known: true, at: 0, atKnown: true, t: 0 };
   return {

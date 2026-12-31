@@ -36,7 +36,7 @@ class Player(val practice: Practice, private val clock: Clock, private val watch
     private var latest = 0L
     private var missed = 0
     val record = clock.wall().let { now ->
-        Record(Record.newId(now), practice.id, practice.drawn, tz, mutableListOf(Stretch(0.0, 0.0, now)), null, now)
+        Record(Record.newId(now), practice.id, practice.drawn, tz, mutableListOf(Stretch(0.0, 0.0, now)), null, now, practice.part)
     }
 
     /** Where the practice is, seconds. */

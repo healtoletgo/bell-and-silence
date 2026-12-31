@@ -8,6 +8,11 @@ export interface Feel {
   points: [number, number][];
   /** 0 a round, soft onset .. 1 a crisp tick: the mallet's contact time and where the pitch energy lies */
   sharp: number;
+  /** what an Android motor plays of it, the phone's and the watch's alike (the iPhone plays the points): a
+   *  strength 0..255 every STEP_MS */
+  wave: number[];
+  /** for a motor with no strengths: one pulse, ms, longer for a harder strike */
+  pulse: number;
 }
 
 export const POINTS = 16;
@@ -17,6 +22,10 @@ export const FLOOR = 0.06;
 export const CAP_S = 6;
 /** The rate the bell is compiled at to be measured: any fixed one does. */
 const RATE = 48000;
+/** The step of a waveform, ms (Felt.java and the watch's Sound.kt read the same). */
+export const STEP_MS = 20;
+/** A round strike swells in over at most this long, ms; a crisp one begins at its strength. */
+const SWELL_MS = 60;
 
 const unit = (x: number): number => Math.min(1, Math.max(0, x));
 /** Where x lies from a to b on a scale of ratios, 0..1. */
@@ -59,5 +68,23 @@ export function feelOf(patch: Patch): Feel {
   const pitch = between(weighted / start, 200, 4000);
   // a recorded strike carries no mallet: halfway
   const hard = patch.mallet ? between(patch.mallet.contactDurationSeconds, 0.016, 0.0003) : 0.5;
-  return { points, sharp: Math.round(((pitch + hard) / 2) * 1000) / 1000 };
+  const sharp = Math.round(((pitch + hard) / 2) * 1000) / 1000;
+  return { points, sharp, ...waveOf(points, sharp) };
+}
+
+/** The points as a motor's waveform: straight from each to the next, sampled every STEP_MS. */
+export function waveOf(points: Feel['points'], sharp: number): Pick<Feel, 'wave' | 'pulse'> {
+  const last = points.at(-1) ?? [0, 0];
+  const n = Math.max(1, Math.ceil((last[0] * 1000) / STEP_MS));
+  const swell = SWELL_MS * (1 - unit(sharp));
+  let k = 0;
+  const wave = Array.from({ length: n }, (_, i) => {
+    const ms = (i + 0.5) * STEP_MS;
+    while (k < points.length - 2 && (points[k + 1]?.[0] ?? 0) < ms / 1000) k++;
+    const a = points[k] ?? last;
+    const b = points[k + 1] ?? last;
+    const f = b[0] > a[0] ? unit((ms / 1000 - a[0]) / (b[0] - a[0])) : 0;
+    return Math.round(255 * (a[1] + (b[1] - a[1]) * f) * (ms < swell ? ms / swell : 1));
+  });
+  return { wave, pulse: Math.round(30 + 50 * (points[0]?.[1] ?? 0)) };
 }

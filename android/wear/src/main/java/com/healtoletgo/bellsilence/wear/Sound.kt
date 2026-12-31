@@ -19,8 +19,6 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.pow
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 /** A mono 16-bit WAV's rate and samples, as watch-sound.ts writes them; throws on anything else. */
 fun wavOf(bytes: ByteArray): Pair<Int, ByteArray> {
@@ -47,27 +45,11 @@ fun wavOf(bytes: ByteArray): Pair<Int, ByteArray> {
     throw IllegalArgumentException("a WAV with no data chunk")
 }
 
-/**
- * A feel as Android's waveform: each point's strength until the next. A round strike (sharpness low)
- * swells in over at most 60 ms; a crisp one begins at its strength.
- */
-fun waveform(feel: Feel): Pair<LongArray, IntArray> {
-    val timings = mutableListOf<Long>()
-    val amplitudes = mutableListOf<Int>()
-    fun add(ms: Long, strength: Double) {
-        if (ms <= 0) return
-        timings.add(ms)
-        amplitudes.add((strength * 255).roundToInt().coerceIn(0, 255))
-    }
-    val first = feel.points.first().second
-    val swell = (60 * (1 - feel.sharp.coerceIn(0.0, 1.0))).toLong()
-    add(swell / 2, first / 3)
-    add(swell - swell / 2, first * 2 / 3)
-    for ((from, to) in feel.points.zipWithNext()) add(((to.first - from.first) * 1000).roundToLong(), from.second)
-    // a feel of one point is a tap
-    if (timings.isEmpty()) add(120, first)
-    return timings.toLongArray() to amplitudes.toIntArray()
-}
+/** As src/bells/feel.ts STEP_MS. */
+const val STEP_MS = 20L
+
+/** A feel's waveform (made in src/bells/feel.ts, played as it is) as Android takes it. */
+fun waveform(feel: Feel): Pair<LongArray, IntArray> = LongArray(feel.wave.size) { STEP_MS } to feel.wave.toIntArray()
 
 class Sound(private val context: Context, private val feels: () -> Map<String, Feel>) {
     private val tracks = HashMap<String, AudioTrack>()
@@ -140,7 +122,7 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
                 val (timings, amplitudes) = waveform(feel)
                 VibrationEffect.createWaveform(timings, amplitudes, -1)
             } else {
-                VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)
+                VibrationEffect.createOneShot(feel?.pulse ?: 80, VibrationEffect.DEFAULT_AMPLITUDE)
             }
             vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
         } catch (e: RuntimeException) {
@@ -170,9 +152,8 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
     private fun take(track: AudioTrack): Boolean {
         main.removeCallbacks(release)
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            // while the wrist is told, this is a note; with no vibrator it is a bell lost
-            if (vibrator.hasVibrator()) Log.w("bellsilence", "audio focus refused: the bell is felt only")
-            else Problems.add("sound a bell", IllegalStateException("something else holds the sound"))
+            // said once for a practice (a message is not shown twice), and it goes to the phone
+            Problems.add("sound a bell", IllegalStateException("something else holds the sound"))
             return false
         }
         main.postDelayed(release, track.bufferSizeInFrames * 1000L / track.sampleRate + 200)
