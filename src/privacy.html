@@ -87,8 +87,16 @@
       <h2>On your device</h2>
       <p>
         Your practices and settings are kept in the app's local storage; your sessions (what you played, when, and what
-        you wrote about them) and the files you add are kept in its database (IndexedDB), on this device only. Deleting
-        the app, or clearing the site's data in a browser, deletes them.
+        you wrote about them) and the files you add are kept in its database (IndexedDB), on this device. Deleting the
+        app, or clearing the site's data in a browser, deletes them from it.
+      </p>
+
+      <h2>Your phone's own backup</h2>
+      <p>
+        If your phone or tablet backs itself up, what the app keeps may be part of that backup, as with other apps, so
+        that a new phone can have it too. On an iPhone or iPad the backup goes to your iCloud or your computer; on
+        Android, to your Google account. It is between you and Apple or Google: we never see it. You can turn it off in
+        the settings of your phone.
       </p>
 
       <h2>Export and Import</h2>
@@ -96,14 +104,14 @@
 
       <h2>Devices</h2>
       <p>
-        Your devices keep in step by meeting on the same network: nothing goes through a server or a cloud, and nothing
-        is kept anywhere but on your devices. The app on a computer, iPhone or iPad says on the local network that it is
-        there (by Bonjour, with only a random id for the device and the app's version) and listens there for your other
-        devices. What they exchange (your practices, sessions and files) is sealed with a key only your devices hold,
-        kept on each of them; a device joins yours by scanning another's QR code (in the iPhone and iPad app, with Scan:
-        the camera, only while Scan is open; nothing it sees is kept), which carries a one-time token that lapses in two
-        minutes. In a browser, a press on Sync opens a small window served by one of your devices on the network, which
-        carries the exchange to it and back, and keeps nothing.
+        Your devices keep in step by meeting on the same network: what they exchange goes through no server and no
+        cloud. The app on a computer, iPhone or iPad says on the local network that it is there (by Bonjour, with only a
+        random id for the device and the app's version) and listens there for your other devices. What they exchange
+        (your practices, sessions and files) is sealed with a key only your devices hold, kept on each of them; a device
+        joins yours by scanning another's QR code (in the iPhone and iPad app, with Scan: the camera, only while Scan is
+        open; nothing it sees is kept), which carries a one-time token that lapses in two minutes. In a browser, a press
+        on Sync opens a small window served by one of your devices on the network, which carries the exchange to it and
+        back, and keeps nothing.
       </p>
 
       <h2>Apple Health</h2>
@@ -112,6 +120,12 @@
         name, your notes and your rating. It reads nothing from Apple Health. Other apps you allow to read mindful
         minutes can read what it wrote. Nothing from Apple Health goes to your other devices, an export or anywhere
         else.
+      </p>
+
+      <h2>Android</h2>
+      <p>
+        On Android, a notification shows the practice while it is open, so that it goes on playing with the screen off.
+        The app does not use Health Connect or any other health data on the phone.
       </p>
 
       <h2>Apple Watch</h2>
@@ -136,6 +150,7 @@
           sessions are in it. Nothing is sent unless you press Report.
         </li>
         <li>Your devices, to each other, on your local network only, sealed (see Devices).</li>
+        <li>Your phone's own backup, if you have it on (above).</li>
       </ul>
 
       <h2>Questions</h2>

@@ -19,10 +19,15 @@ support and privacy links, seven iPhone pictures, seven iPad pictures and one of
 public-domain editions, the typefaces are under the Open Font License, and all are named
 in the app's About page, which https://bell.healtoletgo.com/about/ opens (DESIGN.md, “The sources”).
 
-**Notes for the reviewer, drafted; not yet in the draft.** “Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to
-hear it. Audio goes on in the background so that a practice, and its closing bell, can be heard with the screen off. Apple Health is asked
-only to write mindful minutes. The local network and the camera are used only for Devices, which keeps a person's own
-devices in step.”
+**Notes for the reviewer**, in the draft (2026-12-31):
+
+> Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to hear it.
+>
+> Audio goes on in the background so that a practice, and its closing bell, can be heard with the screen off.
+>
+> Apple Health (in the ⋯ menu) is asked only to write mindful minutes. The app looks up only the sessions it wrote itself, to keep their notes up to date.
+>
+> The local network and the camera are used only for Devices (in the ⋯ menu), which keeps a person's own devices in step. The camera reads the QR code that another of their devices shows.
 
 The iPhone and iPad pictures are of the app's own page, taken in Chrome at each device's size with the sound's clock moved on; the home
 page was compared with the app in the Simulator. The watch's is from the Simulator.
