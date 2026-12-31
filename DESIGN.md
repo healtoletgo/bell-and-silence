@@ -572,14 +572,15 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   the player's Pause/Resume); secondary actions are 44 px targets with no fill (Back, Close, a
   sheet's actions, a catalog row's Play and Strike). Text stays where an icon would not be plain:
   End, Delete, Cancel, Done. More (…) is the one
-  menu of a thing's other acts: Save as your own, Restore, Duplicate, Delete (Delete in red), each
-  greyed when it cannot be done yet. A changed thing's name has a dot after it, not change words.
+  menu of a thing's other acts: Save as your own, Restore, Duplicate, Delete (Delete in red); what
+  cannot act on the thing is left out (a greyed row has nowhere on a phone to say why). A changed thing's name has a dot after it, not change words.
 - **Every bell has one glyph,** the abstract bowl and striker, whatever its family.
 - **The built-in practices** are for real use: Sit, Breathe, Short reset, Sit with a halfway
   bell, Body scan, Loving-kindness, Mindfulness bell, Work and rest, Wind-down, Gazing, Sit with
   micropractices. A score's duration says what it is: an exact duration or a range (the time it
   is given when played whole) makes a **practice**; a duration of **fill** makes a **piece**,
-  meant to go inside others, taking the time its place gives it. Practices have the brand's
+  meant to go inside others, taking the time its place gives it. What is made from a practice stays a
+  practice, set to ∞ too. Practices have the brand's
   two-leaf glyph; pieces keep the score glyph. The built-in pieces are Opening bells, Settling in,
   Focus and rest, Slow breaths, A bell, sometime, A micropractice a minute. Retired built-ins
   (Reminders, Random reminders, Guided sit, and the old My practice and My piece) stay defined,
@@ -1159,7 +1160,7 @@ Language check
 
 - One word: the score's item is **Save as your own…** (the part's "Save as your own" is the same
   action; the "…" because this one asks for a name).
-- The … is always shown; what cannot be done yet is listed greyed, so it can be found before it applies.
+- What cannot be done yet is left out of the …; with nothing in it, the … is not shown.
 - Naming commits by Enter or by a ✓ beside the field (no longer by pressing Save again).
 - The end bar's hover reads in the stepper's format ("needs at least 3m").
 - Open: a part's sheet still has Save and Restore as icon buttons in its header, the score has them
