@@ -483,6 +483,8 @@ td.acts {
   grid-area: 1 / 1;
   pointer-events: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   max-width: min(440px, 100%);
   padding: 4px 4px 4px 18px;
@@ -501,7 +503,7 @@ td.acts {
   overflow-wrap: anywhere;
 }
 .twords {
-  flex: 1;
+  flex: 1 1 12em;
   min-width: 0;
   padding: 8px 4px 8px 0;
 }
@@ -1780,7 +1782,7 @@ body.dragging {
 }
 /* the way out: two words round the disc once it is paused or ended (Discard, Done); a preview has Back */
 .player .pword {
-  height: 44px;
+  min-height: 44px;
   min-width: 44px;
   border: 0;
   border-radius: 999px;
@@ -1811,6 +1813,10 @@ body.dragging {
 /* Discard asked once: the same control, in the danger colour */
 .player .pword.armed {
   background: var(--warn);
+  /* by night the warning colour is light: dark words on it, as .trash.over has */
+  color: #2a0f06;
+}
+:root[data-theme="day"] .player .pword.armed {
   color: var(--white);
 }
 .player canvas {
@@ -1866,7 +1872,9 @@ body.dragging {
   grid-template-columns: 1fr auto 1fr;
   gap: 20px;
   z-index: 3;
-  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  /* 60px, or more where larger words make the time under it taller */
+  font-size: 20px;
+  bottom: calc(26px + max(34px, 1.7em) + env(safe-area-inset-bottom, 0px));
 }
 .player .pcontrols .play {
   grid-column: 2;
@@ -1941,6 +1949,8 @@ body.dragging {
 }
 .citem {
   display: flex;
+  /* a length with no room beside its name goes under it */
+  flex-wrap: wrap;
   align-items: center;
   background: none;
   border: 0;
@@ -1960,13 +1970,22 @@ body.dragging {
   height: 40px;
 }
 .ctext {
-  flex: 1;
-  min-width: 0;
+  /* never narrower than its longest word, so the length goes under before a word is cut */
+  flex: 1 1 0;
+  min-width: auto;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+/* only the name says how wide the row's words must be: its drawn line and notes take what there is */
+.ctext > :not(.cname) {
+  contain: inline-size;
+}
 .cname {
+  /* a name of one long word breaks rather than run over its length */
+  overflow-wrap: break-word;
+  hyphens: auto;
   font-size: 21px;
   font-weight: 500;
   line-height: 1.2;
@@ -1985,6 +2004,7 @@ body.dragging {
 }
 .clen {
   flex: none;
+  margin-left: auto;
   font-size: 18px;
   color: var(--ink);
 }
@@ -2321,7 +2341,7 @@ body.dragging {
 }
 .pwords > p {
   overflow-wrap: anywhere;
-  font: 400 19px / 1.42 var(--f-read);
+  font: 400 1.1875rem / 1.42 var(--f-read);
   margin: 0 0 11px;
 }
 /* how long and Play stay in view, whatever the words' length */
@@ -2639,6 +2659,24 @@ body.dragging {
 .ehead .snotes {
   max-height: 4.6em;
   overflow-y: auto;
+}
+/* more below: the last line fades, as the practice page's words do */
+.ehead .snotes.runson:not(:focus) {
+  mask-image: linear-gradient(#000 calc(100% - 1.4em), transparent);
+}
+/* a short wide window has its height for the score: one line of notes, and the score scrolls both ways */
+@media (orientation: landscape) and (max-height: 500px) {
+  .canvas {
+    overflow: auto;
+    touch-action: pan-x pan-y;
+  }
+  .ehead .snotes {
+    max-height: calc(1.4em + 8px);
+  }
+  /* one line has no last line to spare: it only pales toward its foot */
+  .ehead .snotes.runson:not(:focus) {
+    mask-image: linear-gradient(#000 55%, rgb(0 0 0 / 45%));
+  }
 }
 /* ---------- a bell in its sheet: its details under its properties ---------- */
 .bellmore {
@@ -3025,7 +3063,10 @@ button.csectitle:hover {
   right: auto;
 }
 .menu button[aria-checked="true"]::after {
-  content: " ✓";
+  content: "✓";
+  /* the ticks stand in one column, at the right */
+  margin-left: auto;
+  padding-left: 18px;
 }
 /* the start and the end say so above their times */
 .stamp[data-word]::before {
@@ -3610,14 +3651,18 @@ body::before {
 }
 /* the last line, in a browser: there is an app */
 #homeSheet > .getapp {
-  margin-top: 28px;
-  margin-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-  color: var(--muted);
+  /* on the land's ground, to the edges and the foot of the page */
+  margin: 0;
+  padding: 26px 0 calc(28px + env(safe-area-inset-bottom, 0px));
+  background: var(--land);
+  box-shadow: 0 0 0 100vmax var(--land);
+  clip-path: inset(0 -100vmax -100vmax);
+  color: var(--onland2);
   font-size: 14px;
   text-align: center;
 }
 #homeSheet > .getapp a {
-  color: var(--select);
+  color: var(--onland);
   white-space: nowrap;
 }
 #homeSheet > .continue {
@@ -4118,8 +4163,16 @@ html.typing .canvas:not(.sheet *) {
   background: none;
   border-color: transparent;
   position: relative;
-  width: 280px;
+  /* narrower than the arc behind it, so its end button clears the bells on it */
+  width: 268px;
   justify-content: center;
+}
+/* with ∞ on, the pressed disc stands alone, where the value was */
+.pstart .stepper:has(.infinity[aria-pressed="true"]) > :not(.infinity) {
+  visibility: hidden;
+}
+.pstart .stepper .infinity[aria-pressed="true"] {
+  right: calc(50% - 22px);
 }
 .pstart .stepper .iconbtn {
   color: var(--ink);
@@ -4367,4 +4420,31 @@ html.typing .canvas:not(.sheet *) {
   margin: 0;
   color: var(--warn);
   font-size: var(--t-small);
+}
+
+/* a bell's properties on a wide window: held to the home list's column */
+@media (min-width: 700px) {
+  #editor .prop,
+  #editor .bellmore {
+    max-width: 640px;
+  }
+}
+
+/* a short window: the passage in smaller sizes, clear of the sun under it */
+@media (min-height: 501px) and (max-height: 700px) {
+  .player .media p {
+    font-size: 24px;
+  }
+  .player .media p.long {
+    font-size: 22px;
+  }
+  .player .media p.longer {
+    font-size: 19px;
+  }
+}
+
+.player .media p .by {
+  display: block;
+  margin-top: 0.3em;
+  font-size: 0.8em;
 }

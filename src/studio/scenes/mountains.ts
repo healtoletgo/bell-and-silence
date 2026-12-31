@@ -104,12 +104,18 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): void {
         const w = W * 0.14;
         for (const side of [-1, 1]) {
           const front = sun.x + side * k * W * 0.9;
-          const wave = g.createLinearGradient(front - w, 0, front + w, 0);
-          wave.addColorStop(0, css(sun.sky.sun, 0));
-          wave.addColorStop(0.5, css(sun.sky.sun, 0.2));
+          // a round pool on the peaks, gone by the range's foot
+          g.save();
+          g.clip(body);
+          g.translate(front, y0 - amp * 0.45);
+          g.scale(w, amp * 1.05);
+          const wave = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+          wave.addColorStop(0, css(sun.sky.sun, 0.26));
+          wave.addColorStop(0.5, css(sun.sky.sun, 0.09));
           wave.addColorStop(1, css(sun.sky.sun, 0));
           g.fillStyle = wave;
-          g.fill(body);
+          g.fillRect(-1, -1, 2, 2);
+          g.restore();
         }
       }
     g.globalAlpha = a0;

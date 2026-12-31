@@ -1,8 +1,10 @@
 // The practice page: what a practice is, how long, and Play; its editor is behind Edit. DESIGN.md,
 // "The practice page". It works on the open score (doc.root), as the editor does.
+
 import { $, el, fail } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import * as K from '../score/index.ts';
+import { themeColor } from '../theme.ts';
 import { openEditor } from './edit.ts';
 import { arcMarks, darkScene, footOf, paintStill, shapeOf } from './look.ts';
 import { back } from './nav.ts';
@@ -61,6 +63,7 @@ function figureOf(id: string, host: HTMLElement): HTMLElement[] {
   const cv = el('canvas', 'pscene');
   host.prepend(cv);
   paintStill(cv, sh.scene ?? { draw: 'colour', colour: [8, 11, 20] }, host.clientWidth, host.clientHeight);
+  themeColor();
   box.innerHTML = `<svg viewBox="0 0 360 172" fill="none" stroke="currentColor" stroke-linecap="round">${arcMarks(sh, 180, 164, 164, 150, 5)}</svg>`;
   return [box, el('span', 'sronly', bellsSaid(sh.bells, sh.len))];
 }

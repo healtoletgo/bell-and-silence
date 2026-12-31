@@ -262,7 +262,9 @@ export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
       stars.innerHTML = ICONS.rating.repeat(rating);
       second.appendChild(stars);
     }
-    b.append(el('span', 'tname', said.name || said.count), second);
+    // zoomed in on a group (its sheet), what still cannot be labelled apart is named one by one
+    const names = v.times && g.length > 1 ? g.map((x) => groupSaid([x]).name) : [said.name || said.count];
+    b.append(...names.map((n) => el('span', 'tname', n)), second);
     b.setAttribute(
       'aria-label',
       `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}${rating ? `, ${rating} of ${T.RATING_MAX}` : ''}, ${whenSaid(g, v.now)}`,

@@ -1,10 +1,12 @@
 // Home: the practices and the bells, to start things from: the catalog as the whole page, with its
 // head (the brand, Time, Undo, day or night). Devices (from ⋯) takes the page's place and Close
 // returns. The day's sessions are Time's (time.ts). DESIGN.md, "Home is the practices".
+
 import { $, el } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import { shell } from '../native.ts';
 import * as K from '../score/index.ts';
+import { themeColor } from '../theme.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesOpened, devicesPage } from './devices.ts';
 import { open, openNew } from './edit.ts';
@@ -68,6 +70,7 @@ function land(sheet: HTMLElement): void {
     home.prepend(cv);
   }
   paintSky(cv, home.clientWidth, home.clientHeight);
+  themeColor();
   sheet.querySelector('.c-bell')?.before(ridge());
 }
 /**

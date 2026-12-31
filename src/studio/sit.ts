@@ -4,7 +4,7 @@
 import { feelFor, feelNow, setVibration, vibrationOn } from '../bells/motor.ts';
 import { fail, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
-import { ICONS, moonIcon } from '../icons.ts';
+import { ICONS } from '../icons.ts';
 import type { NowPlaying } from '../native.ts';
 import { type Access, doNotDisturb, installSitNative, isAndroid, type Motor, motorKind } from '../native-sit.ts';
 import type { Layout } from '../score/index.ts';
@@ -39,7 +39,7 @@ export function installSit(redraw: () => void): void {
       motor = m;
       redraw();
     })
-    .catch((err: unknown) => fail("ask about the phone's vibration", err));
+    .catch((err: unknown) => fail('ask about the phone’s vibration', err));
   const look = (): void => {
     doNotDisturb(false)
       .then(found)
@@ -88,7 +88,7 @@ export function sitItems(redraw: () => void): MenuItem[] {
       title: 'Feel each bell through the phone',
       can: true,
       checked: vibrationOn(),
-      icon: ICONS.bell,
+      icon: ICONS.vibrate,
       run: () => {
         setVibration(!vibrationOn());
         feelNow(K.patchOf(S, TRY));
@@ -101,7 +101,7 @@ export function sitItems(redraw: () => void): MenuItem[] {
       title: 'Alarms still ring, and anyone you already let through',
       can: true,
       checked: quietChosen() && access === 'on',
-      icon: moonIcon(0.15),
+      icon: ICONS.quiet,
       run: () => {
         if (quietChosen() && access === 'on') chooseQuiet(false);
         else if (access === 'on') chooseQuiet(true);

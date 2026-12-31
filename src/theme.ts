@@ -1,7 +1,7 @@
 // Day and night: one setting. It decides the app's colours and the half of the circle a session
 // plays (circle.ts). The head's script sets it before the first paint (kept, or else the
 // device's); from then on this is the only thing that changes it, and only the switch does.
-import { fail, reducedMotion } from './dom.ts';
+import { fail, noteError, reducedMotion } from './dom.ts';
 
 export type Theme = 'day' | 'night';
 /** Where the choice is kept. The head's script (head.html) reads the same key. */
@@ -24,9 +24,25 @@ export function coverTop(el: HTMLElement | null): void {
 export function themeColor(): void {
   const c = cover
     ? getComputedStyle(cover).backgroundColor
-    : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    : (skyTop() ?? getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta && c && meta.content !== c) meta.content = c;
+}
+
+/** The colour at the top of the sky that Home or a practice's page shows; null on a page with none. */
+function skyTop(): string | null {
+  const sky = document.querySelector<HTMLCanvasElement>(
+    '#home:not([hidden]) > canvas.hsky, #practice:not([hidden]) > canvas.pscene',
+  );
+  if (!sky?.width) return null;
+  try {
+    const [r, g, b, a] = sky.getContext('2d')?.getImageData(sky.width >> 1, 0, 1, 1).data ?? [];
+    return a === 255 ? `rgb(${r}, ${g}, ${b})` : null;
+  } catch (err) {
+    // a scene with a picture whose pixels may not be read: the page's own colour stands
+    noteError('read the colour of the sky', err);
+    return null;
+  }
 }
 
 const listeners: (() => void)[] = [];

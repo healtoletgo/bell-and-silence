@@ -57,7 +57,7 @@ export function renderCatalog(): void {
   }
   const top = $('ctop');
   top.querySelector('.shead')?.remove();
-  top.prepend(sheetHead(null, 'Add to the score'));
+  top.prepend(sheetHead(null, 'Add to the practice'));
   renderCatalogList();
   // section titles stick just under the title and search, whatever their height
   cat.style.setProperty('--csec-top', `${top.offsetHeight}px`);
@@ -522,7 +522,7 @@ function header(c: Ctx, place: Place): HTMLElement {
   }
   return head;
 }
-/** More (…) for a thing: what else can be done to it, each greyed when it cannot be done yet. `name` is where its name is shown (a draft asks there for the name to keep it under). */
+/** More (…) for a thing: what else can be done to it now. `name` is where its name is shown (a draft asks there for the name to keep it under). */
 export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
   const draft = isDraft(c.id);
   const yours = !!S.user[c.id]?.catalog;
@@ -532,7 +532,7 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
   // a practice's own page can put its link on a tag
   const listed = baseOf(c.id);
   const tagged = canWriteTags && c.path.length === 0 && practiceIds().includes(listed);
-  return moreMenu([
+  const items: MenuItem[] = [
     ...(tagged
       ? [
           {
@@ -573,7 +573,7 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
       run: () => duplicateAt(c.path),
     },
     {
-      label: 'Export definition',
+      label: `Export this ${c.kind === 'score' ? (K.isPiece(S, c.id) ? 'piece' : 'practice') : c.kind}`,
       title: S.user[c.id]
         ? 'It, and what it uses, as a file to import anywhere'
         : 'It is built in: every Bell & Silence already has it',
@@ -600,7 +600,12 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
       run: () => deleteAt(c.path),
       danger: true,
     },
-  ]);
+  ];
+  // what cannot act on this thing is left out: a greyed row has nowhere on a phone to say why
+  const can = items.filter((it) => it.can);
+  const menu = moreMenu(can);
+  if (!can.length) menu.style.visibility = 'hidden';
+  return menu;
 }
 
 /** An open score's name as it is shown: a draft's is the name of what it is a draft of. */
@@ -805,7 +810,7 @@ function kinStrip(c: Ctx): void {
         held = false;
         return;
       }
-      if (!on) c.edit((oid) => K.rebase(S, oid, p), `Now ${name}.`);
+      if (!on) c.edit((oid) => K.rebase(S, oid, p), `This part now rings ${name}.`);
       // a bell, switched to (or tapped as it is), rings
       if (bell) {
         const id = K.at(S, root(), c.path);
@@ -883,7 +888,13 @@ export function notesField(value: string, title: string, save: (v: string) => vo
   const grow = (): void => {
     inp.style.height = 'auto';
     inp.style.height = `${inp.scrollHeight}px`;
+    more();
   };
+  // held to fewer lines than it has (the editor's head): say that there is more below
+  const more = (): void => {
+    inp.classList.toggle('runson', inp.scrollTop + inp.clientHeight < inp.scrollHeight - 2);
+  };
+  inp.addEventListener('scroll', more);
   inp.addEventListener('input', grow);
   requestAnimationFrame(grow);
   // its width changed (the layout turned while it was typed in): its height follows, not the old one

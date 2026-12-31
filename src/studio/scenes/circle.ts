@@ -254,6 +254,8 @@ export function drawBody(g: CanvasRenderingContext2D, s: Signals, sun: Body, acc
   const { x, y, r } = sun;
   const gilded = css(sun.sky.sun);
   // the sun only crosses the sky and rings with the bell: nothing else moves it
+  // words have the sky (page.crown): the rings leave the sun downward, over the land
+  const [from, to] = page.crown != null ? [0.18, 0.82] : [1.18, 1.82];
   if (!s.still)
     for (const r0 of s.strikes) {
       const k = (s.now - r0) / 4200;
@@ -265,7 +267,7 @@ export function drawBody(g: CanvasRenderingContext2D, s: Signals, sun: Body, acc
         if (kk <= 0 || kk >= 1) continue;
         g.globalAlpha = a0 * (1 - kk) * 0.55 * Math.min(1, kk * 12);
         g.beginPath();
-        g.arc(x, y, r * 1.8 + kk * Math.min(s.W, s.H) * 0.22, Math.PI * 1.18, Math.PI * 1.82);
+        g.arc(x, y, r * 1.8 + kk * Math.min(s.W, s.H) * 0.22, Math.PI * from, Math.PI * to);
         g.stroke();
       }
     }

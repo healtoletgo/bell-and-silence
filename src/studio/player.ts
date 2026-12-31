@@ -518,7 +518,11 @@ function fillText(p: Playing, i: number): void {
     return;
   }
   // a long passage is set smaller, so that it keeps to its own part of the sky
-  m.appendChild(el('p', said.length > 170 ? 'longer' : said.length > 95 ? 'long' : null, said));
+  const line = el('p', said.length > 170 ? 'longer' : said.length > 95 ? 'long' : null, said);
+  // whose words they are stands on a line of its own, dash and all
+  const source = /^([\s\S]*?)\s+(— [^—]+)$/.exec(said);
+  if (source) line.replaceChildren(source[1] ?? '', el('span', 'by', source[2]));
+  m.appendChild(line);
   void m.offsetWidth; // start from transparent, so it emerges
   m.classList.add('show');
 }
@@ -641,7 +645,7 @@ function drawPlayer(nowMs: number): void {
   };
   page.dim = signals.words.opacity;
   // a practice with words keeps the top of the sky for them, and the sun passes under
-  page.crown = p.L.events.some((ev) => ev.kind === 'text') ? H * (H < 500 ? 0.41 : 0.345) : null;
+  page.crown = p.L.events.some((ev) => ev.kind === 'text') ? H * (H < 700 ? 0.41 : 0.345) : null;
   if (page.crown != null) $('pMedia').style.setProperty('--crown', `${page.crown}px`);
   $('pMedia').classList.toggle('onpicture', sc?.spec.draw === 'picture');
   const complete = isComplete(p, t);

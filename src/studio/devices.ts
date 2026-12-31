@@ -556,7 +556,7 @@ function scanned(): void {
     // Cancel: nothing to say
     if (text === null) return;
     const join = text.startsWith(`${SITE}#`) ? joinOf(text.slice(SITE.length)) : null;
-    if (!join) throw new Said("it is not another device's QR code");
+    if (!join) throw new Said('it is not another device’s QR code');
     await joinAt(join);
   })().catch((err: unknown) => fail('join your other device', err));
 }
@@ -611,10 +611,20 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
   }
   if (!shell)
     sheet.appendChild(
-      el('p', 'hint', "On a phone or tablet, point its camera at the code in the app's Devices to sync this browser."),
+      el('p', 'hint', 'On a phone or tablet, point its camera at the code in the app’s Devices to sync this browser.'),
     );
   else {
     const qr = joinQr();
-    if (qr) sheet.appendChild(qr);
+    if (qr)
+      sheet.append(
+        el(
+          'p',
+          'hint',
+          scan
+            ? 'Scan this with your other device to join it to this one, or press Scan and point this one at its code.'
+            : 'Scan this with your other device to join it to this one.',
+        ),
+        qr,
+      );
   }
 }

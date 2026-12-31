@@ -8,7 +8,7 @@ import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import { appKind } from '../native.ts';
 import { type Health, NO_HEALTH } from '../native-health.ts';
 import * as K from '../score/index.ts';
-import { onTheme, setTheme, theme } from '../theme.ts';
+import { onTheme, setTheme, theme, themeColor } from '../theme.ts';
 import { installAbout, showAbout } from './about.ts';
 import { canSync, installDevices, syncPressed } from './devices.ts';
 import { bindPointer } from './drag.ts';
@@ -60,6 +60,8 @@ function render(): void {
   $('time').hidden = ui.view !== 'time';
   $('practice').hidden = ui.view !== 'practice';
   $('about').hidden = ui.view !== 'about';
+  // a page without a sky says its own colour again
+  themeColor();
   if (ui.view === 'about') return;
   if (ui.view === 'home') {
     paintUndo($('homeUndo'));
