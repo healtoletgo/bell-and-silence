@@ -1979,7 +1979,7 @@ what the kernel cannot already say.
   apart: "Sit 2"); a name is one thing in its kind (the oldest keeps it, "Evening 2").
 - **A bundle** is a file's worth of what is kept: `{format: 'bellsilence', version, objects,
   sessions, assets}`; its objects are read through the store's own migrations, and one from a newer
-  version is refused. **Export everything** (Home's ⋯) carries all of it; **Export definition** (any
+  version is refused. **Export everything** (Home's ⋯) carries all of it; **Export this practice** (any
   thing's ⋯, a session's too) carries one thing and what it reaches (its bases, its contents, the
   files they name; a session is whole in itself, drawn without the store); a bell has **Export sound** too (WAV; a score's sound later). **Import** (Home's ⋯)
   takes any bundle, or a bell file of old, and says what came in and any name given way.
