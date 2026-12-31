@@ -23,14 +23,14 @@ export const MARK_GLYPH =
   `<path d="${BOWL}"/>` +
   `<circle cx="${SUN.cx}" cy="${SUN.cy}" r="${SUN.r}" fill="currentColor" stroke="none"/></g>`;
 
-/** The brand's cloud: Day's page (sky.css --bg), and the ground an app icon stands on. */
+/** The brand's cloud: Day's page (styles.css --bg), and the ground an app icon stands on. */
 export const CLOUD = '#edf4f9';
 
 /** The mark alone, as an SVG document. */
 export const markSvg = (): string =>
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${MARK.width} ${MARK.height}'>${MARK.shapes}</svg>`;
 
-/** The mark on a dark ground, as Night draws it (sky.css --mark at night). */
+/** The mark on a dark ground, as Night draws it (styles.css --mark at night). */
 export const markNightSvg = (): string => markSvg().replace("fill='#1f4a43'", "fill='#eef1f8'");
 
 /** How an icon's ground is cut: a full square (the platform rounds it), a circle, or macOS's rounded square inset in its frame. */

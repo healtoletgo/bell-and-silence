@@ -171,7 +171,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const markup = readFileSync(src('page.html'), 'utf8');
   if (markup.split(ABOUT).length !== 2) throw new Error(`page.html should have ${ABOUT} once`);
   const body = markup.replace(ABOUT, () => aboutPage(readFileSync(src('about.html'), 'utf8')));
-  const css = `${readFileSync(src('styles.css'), 'utf8')}\n${readFileSync(src('sky.css'), 'utf8')}`;
+  const css = readFileSync(src('styles.css'), 'utf8');
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
   const site = documentOf(null, headLines, css, body, app);
   mkdirSync(join(DIST, 'site'), { recursive: true });
