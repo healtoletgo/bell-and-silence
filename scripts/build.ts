@@ -7,6 +7,7 @@
 //                                page.html with its sources written in: about.ts)
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
 //   dist/site/app/               Get the app (src/app.html, as it is, and its pictures, src/app), linked from the foot of Home in a browser
+//   dist/site/review/index.html  what there is to review (src/review.json, review.ts); nothing links to it
 // --watch rebuilds on every change under src/.
 import { cpSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,6 +16,7 @@ import { build, type Plugin } from 'esbuild';
 import { CLOUD, markSvg } from '../src/mark.ts';
 import { aboutPage } from './about.ts';
 import { guideData } from './guide-data.ts';
+import { reviewPage } from './review.ts';
 import { stamp } from './version.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -159,6 +161,11 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
     writeFileSync(join(DIST, 'site', page, 'index.html'), readFileSync(src(`${page}.html`), 'utf8'));
   }
+  mkdirSync(join(DIST, 'site', 'review'), { recursive: true });
+  writeFileSync(
+    join(DIST, 'site', 'review', 'index.html'),
+    reviewPage(readFileSync(src('review.html'), 'utf8'), src('review.json')),
+  );
   cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   await buildGuide(headLines, css, body, made);
   // spike/chime: a test page for the chime, phone to laptop (src/spike)

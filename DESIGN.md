@@ -2203,6 +2203,12 @@ with the credit its licence asks for.
 Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
 the line at Home's foot is instead of it, so there is one way).
 
+## To review (Shawn, 2026-12-31)
+
+`src/review.json`, made into `dist/site/review/` by scripts/review.ts: what waits for Shawn, what is live, built, being built and next, and what was
+decided for Shawn. Kept true with each piece of work, in the same commit. Nothing links to it and it asks search engines to pass by, but the site
+and this repository are public, so nothing private goes in it.
+
 ## The privacy page (2026-12-01)
 
 `src/privacy.html`, built as it is to `dist/site/privacy/` (GitHub Pages:
