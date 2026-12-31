@@ -371,13 +371,19 @@ function show(what: Shown): void {
     if (!(e.relatedTarget instanceof Node && c.contains(e.relatedTarget))) from = e.relatedTarget as Element | null;
   });
   if (what.ms === null) return;
-  // its time is the ring round the X: one clock, which draws the ring and, when it is full, closes the card
+  // its time is the ring round the X: one clock, which draws the ring and, when it is full, closes the card.
+  // It starts at the first frame the card can be seen in: a card made while the app is behind another (a link,
+  // the tile, the icon's menu) would else be timed from the last frame drawn, and be gone on arrival.
   x.insertAdjacentHTML('beforeend', RING);
-  clock = x
-    .querySelector('.run')
-    ?.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: what.ms, fill: 'forwards' });
-  if (!clock) throw new Bug('a toast has no ring');
-  clock.onfinish = close;
+  const run = x.querySelector('.run');
+  if (!run) throw new Bug('a toast has no ring');
+  const ms = what.ms;
+  requestAnimationFrame(() => {
+    if (gone) return;
+    clock = run.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: ms, fill: 'forwards' });
+    clock.onfinish = close;
+    if (holds.size) clock.pause();
+  });
   // it waits while a mouse is over it, a finger is on it, or the keyboard is in it
   const holds = new Set<string>();
   const hold = (why: string, on: boolean): void => {

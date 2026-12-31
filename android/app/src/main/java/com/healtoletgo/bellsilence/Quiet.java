@@ -169,14 +169,21 @@ final class Quiet {
         if (id != null) Sit.note("find the Do Not Disturb rule", "it was deleted, so it is made again");
         ZenPolicy policy = new ZenPolicy.Builder().allowMedia(true).allowAlarms(true).build();
         ComponentName app = new ComponentName(c, MainActivity.class);
-        AutomaticZenRule rule;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) rule = new AutomaticZenRule.Builder(NAME, CONDITION)
-            .setConfigurationActivity(app)
-            .setZenPolicy(policy)
-            .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-            .setTriggerDescription(WHEN)
-            .build();
-        else rule = new AutomaticZenRule(NAME, null, app, CONDITION, policy, NotificationManager.INTERRUPTION_FILTER_PRIORITY, true);
+        AutomaticZenRule rule = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            try {
+                rule = new AutomaticZenRule.Builder(NAME, CONDITION)
+                    .setConfigurationActivity(app)
+                    .setZenPolicy(policy)
+                    .setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                    .setTriggerDescription(WHEN)
+                    .build();
+            } catch (NoSuchMethodError e) {
+                // some phones say Android 15 and lack what it added (a Galaxy A14): the older rule serves
+                Sit.note("make the Do Not Disturb rule the Android 15 way", "this phone has not got it, so it is made the older way");
+            }
+        }
+        if (rule == null) rule = new AutomaticZenRule(NAME, null, app, CONDITION, policy, NotificationManager.INTERRUPTION_FILTER_PRIORITY, true);
         id = n.addAutomaticZenRule(rule);
         kept(c).edit().putString("rule", id).apply();
         return id;
@@ -184,10 +191,16 @@ final class Quiet {
 
     private static void set(Context c, String id, boolean on) {
         int state = on ? Condition.STATE_TRUE : Condition.STATE_FALSE;
+        Condition condition = null;
         // from Android 15, marked as the person's own doing: they pressed Play
-        Condition condition = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
-            ? new Condition(CONDITION, WHEN, state, Condition.SOURCE_USER_ACTION)
-            : new Condition(CONDITION, WHEN, state);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            try {
+                condition = new Condition(CONDITION, WHEN, state, Condition.SOURCE_USER_ACTION);
+            } catch (NoSuchMethodError e) {
+                Log.w(TAG, "this phone cannot mark the change as the person's own", e);
+            }
+        }
+        if (condition == null) condition = new Condition(CONDITION, WHEN, state);
         notifications(c).setAutomaticZenRuleState(id, condition);
         Log.i(TAG, on ? "on" : "off");
     }

@@ -63,7 +63,7 @@
       "items": [
         {
           "name": "Health on both phones",
-          "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone and an Android simulator, whichever permissions are given or refused. Not yet on a real phone. You agreed to its privacy words, and they are on the privacy page.",
+          "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone and an Android simulator, whichever permissions are given or refused. On your Galaxy, allowing, writing and taking away the permission work; editing and deleting have not been tried there. You agreed to its privacy words, and they are on the privacy page.",
           "look": [
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/main/docs/design/health.md"],
             ["The privacy page", "https://bell.healtoletgo.com/privacy/"]
@@ -81,7 +81,7 @@
         },
         {
           "name": "Bells you can feel",
-          "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on. On an Android simulator with the screen off, each came within 6 thousandths of a second of its bell. The iPhone's has never been felt.",
+          "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on. On an Android simulator with the screen off, each came within 6 thousandths of a second of its bell. The iPhone's has never been felt. On your Galaxy they came within 60 thousandths of a second with the screen off. Its motor has only one strength, so all bells feel alike in strength there.",
           "look": [
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/vibration.md"]
           ],
@@ -89,7 +89,7 @@
         },
         {
           "name": "A quiet sit, on Android",
-          "what": "Do Not Disturb during practice, off until picked, and the scene on the lock screen. If the app dies in the middle, Android lifts Do Not Disturb by itself, but it takes its time: up to about 18 minutes in the test.",
+          "what": "Do Not Disturb during practice, off until picked, and the scene on the lock screen. If the app dies in the middle, Android lifts Do Not Disturb by itself, but it takes its time: up to about 18 minutes in the test. On your Galaxy it first closed the app at Play: that is mended, and pausing, ending and your own Do Not Disturb all behave.",
           "look": [
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
           ],
@@ -97,9 +97,15 @@
         },
         {
           "name": "The sky, on Android",
-          "what": "A screensaver and a wallpaper of the app's own scenes. The screensaver is dim and slow. The wallpaper is the scene as it is at this hour, drawn beforehand while nobody is looking. One setting picks the scene for both. Space takes up to 89 MB of the phone, since smaller pictures showed bands. Works on an Android simulator, not yet on a real phone.",
+          "what": "A screensaver and a wallpaper of the app's own scenes. The screensaver is dim and slow. The wallpaper is the scene as it is at this hour, drawn beforehand while nobody is looking. One setting picks the scene for both. Space takes up to 89 MB of the phone, since smaller pictures showed bands. The screensaver works on your Galaxy. The wallpaper was only previewed there, so as not to lose the picture you have. The nebula had hard edges on that phone's graphics chip, and no longer does.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
           "judge": "The look, and the battery."
+        },
+        {
+          "name": "Wear OS",
+          "what": "The app for Android watches: practices, bells, playing with the words and the arc round the rim, a dim face while it rests. In an hour's practice with the watch asleep, all 13 bells came within 14 thousandths of a second. Tried only on simulators: a watch and a phone have never been joined, and nobody knows what an hour costs its battery.",
+          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
+          "judge": "Nothing until it is on a watch."
         }
       ]
     },
@@ -108,10 +114,10 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "Wear OS",
-          "what": "The first step is done: in a 20-minute practice with the screen off, all 21 bells rang, the latest 18 thousandths of a second late. That was a simulator, which cannot show how a real watch sleeps. The screens, sound, vibration and the link with the phone are being built now.",
-          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
-          "judge": "Nothing until it is on a watch."
+          "name": "A second full review",
+          "what": "Vesper went through every screen and message of the new app: the look holds, eleven small faults must go before 1.0, and ten more should. The worst, a failure at the first bell after you had opened a bell's page, is mended. The rest are being mended now. A last check for release comes after.",
+          "look": [["Her review, with pictures", "https://bell.healtoletgo.com/review/audit/"]],
+          "judge": "Anything of hers you would do otherwise."
         }
       ]
     },
@@ -119,12 +125,6 @@
       "title": "Next",
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
-        {
-          "name": "A second full review",
-          "what": "Vesper looks at every screen and message again, and a last check is made for release.",
-          "look": [],
-          "judge": "Her findings."
-        },
         {
           "name": "The stores",
           "what": "New descriptions and pictures, and the privacy page. Apple's privacy manifest is done.",
@@ -159,6 +159,14 @@
     ["Sky is the app's look", "Agreed, with the notes under each practice kept to its own page."]
   ],
   "waits": [
+    [
+      "Google's question about health",
+      "Play takes no new Android build before you have answered its Health apps form. The answers are ready to paste."
+    ],
+    [
+      "Signing in to Apple",
+      "The shared group for the app and its widget can only be made on Apple's website. No new iPhone build can go out before that."
+    ],
     [
       "iPhone testers from outside",
       "TestFlight needs an outside group, and Apple must review a build before anyone else can install it. That needs your yes."

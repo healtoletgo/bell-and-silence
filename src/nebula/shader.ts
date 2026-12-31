@@ -10,6 +10,7 @@ void main() { gl_Position = vec4(corner, 0.0, 1.0); }
 
 export const FRAGMENT = `#version 300 es
 precision highp float;
+precision highp int;
 out vec4 colour;
 
 uniform vec2 size;            // the target, in device pixels
@@ -36,12 +37,17 @@ float hash(vec3 p) {
   p += dot(p, p.yzx + 33.33);
   return fract((p.x + p.y) * p.z);
 }
+// a corner of the lattice, by its whole numbers. Two cells that share a corner must give it the very same
+// value: from i + 1.0 a compiler may make i * k + k, which is not (i + 1) * k to the last bit, and the hash
+// makes a cliff of that bit (seen on a Mali, a Galaxy A14)
+float corner(ivec3 i) { return hash(vec3(i)); }
 float noise(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
+  vec3 low = floor(p), f = p - low;
+  ivec3 i = ivec3(low);
   vec3 u = f * f * (3.0 - 2.0 * f);
   return mix(
-    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), u.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), u.x), u.y),
-    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), u.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), u.x), u.y),
+    mix(mix(corner(i), corner(i + ivec3(1, 0, 0)), u.x), mix(corner(i + ivec3(0, 1, 0)), corner(i + ivec3(1, 1, 0)), u.x), u.y),
+    mix(mix(corner(i + ivec3(0, 0, 1)), corner(i + ivec3(1, 0, 1)), u.x), mix(corner(i + ivec3(0, 1, 1)), corner(i + ivec3(1, 1, 1)), u.x), u.y),
     u.z);
 }
 // four octaves, each turned, so no grid shows; 0..1

@@ -19,6 +19,9 @@ public class MainActivity extends BridgeActivity {
         if (old) setIntent(new Intent(this, MainActivity.class));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // until the page draws, the web view shows the opening screen's ground: capacitor.config.ts has the
+        // day's one colour, which at night is a white flash between the opening screen and the page
+        getBridge().getWebView().setBackgroundColor(getColor(R.color.splash_ground));
         // Android's Back is the page's Back (src/studio/nav.ts), which pauses a practice. With no page
         // beneath, the app goes out of sight as it is; it is not ended
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
