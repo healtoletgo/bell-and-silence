@@ -37,7 +37,8 @@ import java.util.Locale;
  * and shows it; back goes `press { to }`, Pause or Resume pressed there, which the page decides on,
  * and `problem { doing, error }`, a failure no call waits for. A file for the person comes in a slice at a time
  * (`file`), and is offered in the share sheet (`share`). Your devices: Devices.java carries what passes between them
- * (`serve`, `say`, `find`, `answer`, `post`; `found` and `request` back), once the local network is allowed (`network`),
+ * (`serve`, `say`, `find`, `answer`, `post`; `found` and `request` back), a body always as a file (written with
+ * `file`, read by the page at its file address), once the local network is allowed (`network`),
  * and `scan` reads a QR code with the camera.
  */
 @CapacitorPlugin(
@@ -78,6 +79,11 @@ public class NativePlugin extends Plugin {
             @Override
             public void problem(String doing, Exception e) {
                 notifyListeners("problem", problemOf(doing, e).put("say", "keep the screen on until this session ends"), true);
+            }
+
+            @Override
+            public void ended() {
+                if (away) devices.rest();
             }
         };
     }
@@ -237,6 +243,20 @@ public class NativePlugin extends Plugin {
     }
 
     // ---------- your devices ----------
+    /** Whether the app is out of sight. */
+    private boolean away;
+
+    @Override
+    protected void handleOnStart() {
+        away = false;
+    }
+
+    @Override
+    protected void handleOnStop() {
+        away = true;
+        if (!SessionService.running()) devices.rest();
+    }
+
     /** Whether the local network is allowed: before Android 17 it always is. */
     private boolean allowed() {
         return Build.VERSION.SDK_INT < 37 || getPermissionState(NETWORK) == PermissionState.GRANTED;
@@ -293,25 +313,36 @@ public class NativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** The answer to request `n`: the file written under `name` (`file`); no name: refused. */
     @PluginMethod
     public void answer(PluginCall call) {
         Integer n = call.getInt("n");
-        String body = call.getString("body");
+        String name = call.getString("name");
         if (n == null) {
             refuse(call, "answer: no n", new IllegalArgumentException("answer: no n"));
             return;
         }
-        devices.answer(n, body == null ? null : Base64.decode(body, Base64.DEFAULT));
-        call.resolve();
+        try {
+            devices.answer(n, name == null ? null : file(name));
+            call.resolve();
+        } catch (IOException e) {
+            devices.answer(n, null);
+            refuse(call, String.valueOf(e), e);
+        }
     }
 
+    /** The file written under `name`, sent to another device: where its answer is (`file`, for the page to read). */
     @PluginMethod
     public void post(PluginCall call) {
-        String body = call.getString("body");
-        if (body == null) refuse(call, "post: no body", new IllegalArgumentException("post: no body"));
+        String name = call.getString("name");
+        if (name == null) refuse(call, "post: no name", new IllegalArgumentException("post: no name"));
         else doing(call, () -> {
-            byte[] back = Devices.post(call.getString("address"), Base64.decode(body, Base64.DEFAULT));
-            return new JSObject().put("body", Base64.encodeToString(back, Base64.NO_WRAP));
+            File body = file(name);
+            try {
+                return new JSObject().put("file", devices.post(call.getString("address"), body).getPath());
+            } finally {
+                if (!body.delete()) throw new IOException("Could not delete " + body);
+            }
         });
     }
 

@@ -6,14 +6,17 @@
 //   dist/site/about/index.html   opens the app at About, which is a page of the app (src/about.html, put into
 //                                page.html with its sources written in: about.ts)
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
+//   dist/site/app/               Get the app (src/app.html, as it is, and its pictures, src/app), linked from the foot of Home in a browser
+//   dist/site/review/index.html  what there is to review (src/review.json, review.ts); nothing links to it
 // --watch rebuilds on every change under src/.
-import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { CLOUD, markSvg } from '../src/mark.ts';
 import { aboutPage } from './about.ts';
 import { guideData } from './guide-data.ts';
+import { reviewPage } from './review.ts';
 import { stamp } from './version.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -124,6 +127,48 @@ async function buildGuide(headLines: string[], css: string, appBody: string, mad
   writeFileSync(join(DIST, 'site', 'guide', 'stage.html'), stage);
 }
 
+/**
+ * The certificates Android lets open `/play/` links in the app, by their SHA-256: the upload key's (a
+ * build sent by hand), and Play's app signing key's, which only Play Console shows. Both are public.
+ */
+const CERTIFICATES: Record<'upload' | 'play', string> = {
+  upload: '35:B3:F0:53:D1:8B:E9:E9:57:0D:77:5B:16:CB:37:E9:9C:19:E8:C2:BA:AE:60:84:42:3D:69:6A:B8:37:46:F1',
+  play: 'E1:FF:AB:32:88:3A:36:6F:61:24:FC:47:A4:2E:7B:4D:B6:A1:99:D1:EA:DF:5F:58:1C:79:10:6F:30:1B:80:90',
+};
+/** The link's page, and the two files that let the phones' apps open it (docs/design/ways-in.md). */
+function writeWaysIn(site: string): void {
+  for (const dir of ['play', '.well-known']) mkdirSync(join(site, dir), { recursive: true });
+  writeFileSync(
+    join(site, 'play', 'index.html'),
+    // a browser goes on to the web app, which plays it
+    `<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Bell &amp; Silence</title><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#play=' + location.hash.slice(1));</script></html>
+`,
+  );
+  const app = 'com.healtoletgo.bellsilence';
+  writeFileSync(
+    join(site, '.well-known', 'apple-app-site-association'),
+    `${JSON.stringify({ applinks: { details: [{ appIDs: [`6Z2R9MJPUC.${app}`], components: [{ '/': '/play/' }] }] } })}\n`,
+  );
+  // without one, the copies it signs would not open links, and nothing would say so
+  for (const [which, sha] of Object.entries(CERTIFICATES))
+    if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(sha))
+      throw new Error(`build: CERTIFICATES.${which} is not a SHA-256 of 32 bytes as AA:BB:…: "${sha}"`);
+  writeFileSync(
+    join(site, '.well-known', 'assetlinks.json'),
+    `${JSON.stringify([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: app,
+          sha256_cert_fingerprints: Object.values(CERTIFICATES),
+        },
+      },
+    ])}\n`,
+  );
+}
+
 export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const t0 = performance.now();
   const made = [virtual('worker', await bundle(src('bells/worker.ts'))), virtual('build', stamp())];
@@ -154,10 +199,17 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     // the address given before About was a page of the app: it opens the app there
     '<!doctype html>\n<html lang="en"><meta charset="utf-8"><title>About Bell &amp; Silence</title><meta http-equiv="refresh" content="0; url=/#about"><p><a href="/#about">About Bell &amp; Silence</a></p></html>\n',
   );
-  for (const page of ['privacy', 'support']) {
+  for (const page of ['privacy', 'support', 'app']) {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
     writeFileSync(join(DIST, 'site', page, 'index.html'), readFileSync(src(`${page}.html`), 'utf8'));
   }
+  mkdirSync(join(DIST, 'site', 'review'), { recursive: true });
+  writeFileSync(
+    join(DIST, 'site', 'review', 'index.html'),
+    reviewPage(readFileSync(src('review.html'), 'utf8'), src('review.json')),
+  );
+  cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
+  writeWaysIn(join(DIST, 'site'));
   await buildGuide(headLines, css, body, made);
   // spike/chime: a test page for the chime, phone to laptop (src/spike)
   mkdirSync(join(DIST, 'site', 'spike', 'chime'), { recursive: true });

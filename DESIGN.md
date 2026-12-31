@@ -2187,7 +2187,8 @@ page.html. The site's /about/ opens the app there (testers' older builds, and Ap
 **Which build.** `scripts/version.ts` is the one source: Version, Build (the stores' number: the count of commits), the date, and the whole
 string in semver's form, `1.0.0+575.gbe92abf`, as Dharmatiles writes it, with `.dirty` when what the app is made from was not all committed.
 What follows the + is called build metadata. Dharmatiles counts from its last release; here the count is of every commit, so that it is the stores'
-own number. The site's build needs the whole history for it (pages.yml).
+own number. The site's build needs the whole history for it (pages.yml). That string, with GitHub's mark after it, is a link to the very commit
+on GitHub (Shawn); so a release is refused until its commit is pushed (release.ts).
 
 **Copy.** A copy icon anywhere is `copyButton` (dom.ts): it puts text on the clipboard, is a check for a moment once the clipboard has it,
 and is a copy icon again. The word for making another of a thing stays Duplicate, which has no icon. About's takes the **state** of the app (studio/state.ts): what
@@ -2199,8 +2200,27 @@ Language check: **Version**, **Build** and **Copy**, one meaning each. No new ki
 ## The support page (2026-12-29)
 
 `src/support.html`, built as it is to `dist/site/support/`, beside the privacy page and in its manner: the App Store
-asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and an invitation
-to test on Android (to go when the Android app is public). Nothing in the app links to it.
+asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and a link to
+Get the app. Nothing in the app links to it.
+
+## Get the app (Shawn, 2026-12-31)
+
+`src/app.html` and its pictures, `src/app/`, built as they are to `dist/site/app/`, beside Privacy and Support and in their manner: the app is on
+iPhone, iPad, Apple Watch and Android for early testers, what it looks like, and one button, **Ask to be a tester**, an email to
+bell@healtoletgo.com begun for the person. The address is on the page as text too, for whoever has no mail app. The way to it is the last line
+of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own
+made smaller, but for the Android phone's and the iPad's: made again when those are. Each is in its own device's frame, drawn
+in CSS, all at one scale (`--mm` to a real millimetre) with their middles on one line, and they drift by in a loop without an end (Shawn), held by a
+mouse over them or a tap; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
+guidelines reserve it; Android's robot, with the credit its licence asks for. The caption names what is shown, never the device.
+Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
+the line at Home's foot is instead of it, so there is one way).
+
+## To review (Shawn, 2026-12-31)
+
+`src/review.json`, made into `dist/site/review/` by scripts/review.ts: what waits for Shawn, what is live, built, being built and next, and what was
+decided for Shawn. Kept true with each piece of work, in the same commit. Nothing links to it and it asks search engines to pass by, but the site
+and this repository are public, so nothing private goes in it.
 
 ## The privacy page (2026-12-01)
 
@@ -2422,7 +2442,10 @@ one changes nothing. `digest` and `lacking(bundle, have) → {give, want}` are p
   the older says once "Another of your devices has a newer Bell & Silence; update this one to sync
   with it."
 - **Size:** files are given up to a budget per exchange (8 MB); the rest stay wanted and come next
-  time, so it still converges.
+  time, so it still converges. A file over 45 MB (`LARGEST`) is not given: inside a body it would
+  pass the carriers' 64 MB, the whole request would be refused each time, and nothing behind it would
+  ever arrive. The device that holds it says so, once; the rest syncs. (A video may be 60 MB, so
+  one of 45 to 60 MB stays on the device it was added to.)
 
 **Devices are kept like everything else.** A device record `{id, name, kind, addresses, met}`:
 `kind` is only its icon (computer, phone, tablet, browser); whether it can be called is whether it
@@ -2474,6 +2497,17 @@ native.ts, the one boundary: the Capacitor plugin implements it, and an Electron
 **Privacy.** Nothing leaves your devices but to your devices, sealed. The key is kept on each
 device (IndexedDB; the system keychain later). The privacy page says so, and drops the folder.
 
+**On Android (2026-12-31).** `Devices.java` and `ScanActivity.java`, the iPhone's carrier in
+Java, with one difference: a body is never a string on the bridge. A request's body is written to a
+file in the app's cache, which the page reads at its file address; the page writes its answer, and
+what it posts, with `file`, a slice at a time; a POST's answer comes back as a file too. (As base64
+strings, as the iPhone still has them, 45 MB hung a phone and 60 MB killed it.) Android 17 asks for
+the local network when Devices is first opened, and the page says why while it asks. Out of sight
+and playing nothing, the app stops answering (Android may freeze it), and answers again in front.
+Measured with a computer on the same Wi-Fi: a Galaxy A14 takes a 45 MB file in 40 s and sends it in
+47 s, most of it the network (2 MB/s). The Android 17 emulator: 3 s and 14 s. Hole: every carrier
+closes a connection after 60 s, so on a network slower than 1 MB/s the largest files never cross.
+
 **Order.** (1) `digest`, `lacking`, seal and open, and the exchange against an injected carrier,
 tested in `node:test` with two bundles; (2) `Shell`, the Electron preload, Devices: desktop ↔
 desktop; (3) the window, hardened, browser ↔ desktop on an iPhone, and in the same commit the
@@ -2509,7 +2543,7 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   natives without a camera between them cannot join (copy the link); the iPhone app and Safari on
   the same iPhone cannot sync (one is always in the background); the window tested only in iOS
   Safari (desktop Chrome's Local Network Access and HTTPS-First, and Firefox's HTTPS-Only, are
-  unverified); the firewall prompt on macOS and Windows; Android's shell later; networks that keep
+  unverified); the firewall prompt on macOS and Windows; networks that keep
   devices apart (they catch up at home); a native in the background is absent. Named in building:
   a #join link made by someone on your own network takes your key and what is kept, on one press
   (only private addresses are called, so no one off your network; closing it takes the device
@@ -2776,3 +2810,46 @@ left, and Back or a swipe to stop. It has been tried on emulators only.
   `node scripts/wear-sit.ts <serial>` measures a real sit with the display off and doze forced.
 - **Not yet:** the screens, ambient mode, Report, the no-speaker and volume checks, audio focus, the
   phone and Data Layer, release (`release android` builds the phone app alone).
+
+# Ways in (2026-12-31)
+
+Built from docs/design/ways-in.md and nfc.md. A way in only names a practice and starts it.
+
+**One link, one event.** `https://bell.healtoletgo.com/play/#<id>`. Every way in uses it; each shell hands it to the
+page unread as `open { url }` (the `Ways` plugin, src/native-ways.ts, kept until the page takes it), and src/link.ts
+is its one parser. In a browser `/play/` leads to `/#play=<id>`, which the web app plays.
+
+**What it does** (src/studio/ways.ts). It plays the practice as its row on Home does. With something open: the same
+one paused resumes; the same one playing, nothing; one that has ended and waits for Done is kept as Done keeps it;
+another playing or paused is never replaced, and the card says “‹name› is still playing” with **Play “name”**, which
+keeps the open one as Done would. A practice that cannot be played shows its page. "That link doesn't name a
+practice." "That practice was deleted." (a tombstone says so) "That practice isn't on this device." Paused: "‹name› is paused". An endless one: "‹name› is a piece, not a practice", over its page. A retired built-in's link goes to the one in its place. Sound held for
+want of a touch is the player's own stuck sound.
+
+**The site.** scripts/build.ts writes `play/`, `.well-known/apple-app-site-association` and `assetlinks.json`;
+pages.yml stays on upload-pages-artifact v3 (v4 drops dot folders) and fetches both files after a deploy. Only
+`/play/` is claimed. assetlinks.json names the upload key's certificate and Play's app signing one; the build fails without either.
+
+**What the phones are told** (`practices`, at launch and when the app is put away): every practice on Home, latest
+played first, `{ id, name, duration, played? }`; the watch's catalog is apart. The icon's long press shows four
+(Android dynamic shortcuts, iPhone quick actions). A pinned Android shortcut to a practice gone says "This practice is
+no longer in Bell & Silence." A refusal: "Could not update your phone's shortcuts".
+
+**Tags.** ⋯ on a practice's page has **Write to NFC tag** where the device has NFC (not iPad, not a browser, not a
+part or a piece); a built-in practice too. The tag holds the link alone, is not locked, and has no Android
+Application Record. Bridge: `nfc`, `writeTag`, `nfcSettings`; a refusal is a code, and its words are in
+src/link.ts (`tagRefusal`): "Could not write the tag: ‹why›". Cancel is a note. Written: "Written. Tap the tag to
+start “Sit”.", or for one of yours "Starts “Sit” on your devices."
+
+**The widget, tile, control and voice.** Each shows a practice's name and plays it by the link; a small widget is one
+target. Android: a widget whose practice is chosen in a list titled "Practice"; a Quick Settings tile, Play over the
+last practice's name, then Pause or Resume, which press the open session without opening the app; the themed icon; a
+voice declaration (res/xml/shortcuts.xml), shipped and not advertised. No prompt to add the tile. iPhone: a small
+widget (iOS 17 on; none on 16), a Control Center button (iOS 18 on), Siri ("Play Sit in Bell & Silence", "Meditate with
+Bell & Silence"; also "Bell and Silence"), all one intent (Shared/Play.swift), reading the app group. With nothing
+played yet, the tile and Siri use Sit. The widget's words when it has nothing to show: "Open Bell & Silence once",
+"Can't read your practices" (the reason is in the app's messages), "Not in your practices", "Choose a practice".
+The control's glyph is the system's play until the mark is drawn as a symbol.
+
+**Needs the App ID's capabilities** (Apple's portal) before a device build signs: Associated Domains, NFC Tag Reading,
+App Groups (`group.com.healtoletgo.bellsilence`, on the app and on its Session extension).

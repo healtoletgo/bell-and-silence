@@ -36,7 +36,13 @@ export function base64Of(bytes: Uint8Array): string {
   return btoa(s);
 }
 /** Base64 as bytes: what base64Of made, back. */
-export const bytesOf = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export function bytesOf(s: string): Uint8Array<ArrayBuffer> {
+  // a loop: Uint8Array.from would first make an array of a value per byte, more than a phone holds for a large file
+  const raw = atob(s);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
 
 /** A file as a bundle carries it, as bytes of its type; null when it is no file. */
 export function blobOf(a: unknown): Blob | null {

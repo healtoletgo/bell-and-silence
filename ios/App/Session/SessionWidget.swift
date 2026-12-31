@@ -8,7 +8,11 @@ import WidgetKit
 
 @main
 struct SessionWidgets: WidgetBundle {
-    var body: some Widget { SessionActivity() }
+    var body: some Widget {
+        SessionActivity()
+        if #available(iOS 17.0, *) { PracticeWidget() }
+        if #available(iOS 18.0, *) { PlayControl() }
+    }
 }
 
 

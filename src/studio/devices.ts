@@ -15,7 +15,17 @@ import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
 import { scan, shell } from '../native.ts';
 import * as K from '../score/index.ts';
-import { answer, type Carrier, type Device, type Here, makeKey, makeToken, mergeDevices, sync } from '../sync.ts';
+import {
+  answer,
+  type Carrier,
+  type Device,
+  type Here,
+  LARGEST,
+  makeKey,
+  makeToken,
+  mergeDevices,
+  sync,
+} from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
 import { keptFiles } from './media.ts';
 import { qrSvg } from './qr.ts';
@@ -132,6 +142,7 @@ let redraw: () => void = () => undefined;
 const devicesShown = (): boolean => !!document.querySelector('#homeSheet.devices');
 let newerSaid = false;
 let refusedSaid = false;
+let tooLargeSaid = false;
 const here: Here = {
   version: VERSION,
   now: () => Date.now(),
@@ -170,6 +181,12 @@ const here: Here = {
     if (refusedSaid) return;
     refusedSaid = true;
     fail('join', new Said('both devices already sync with others, and two sets of devices cannot be joined'));
+  },
+  tooLarge: (bytes) => {
+    if (tooLargeSaid) return;
+    tooLargeSaid = true;
+    const mb = (n: number): number => Math.ceil(n / 1024 / 1024);
+    toast(`A file of ${mb(bytes)} MB is too large to sync (at most ${mb(LARGEST)} MB). Everything else still syncs.`);
   },
 };
 
@@ -297,6 +314,8 @@ async function say(): Promise<void> {
 }
 /** Whether the person allows the local network, without which no device can be met (Android 17 on asks them). */
 let allowed = true;
+/** Whether the person is being asked for it now: the page says why. */
+let asking = false;
 /** Whether this device listens and looks for the others: begun once, when the local network is allowed. */
 let meeting = false;
 /** Be here and meet the others, if the local network is allowed (`ask`: the person is asked first); not allowed, only this device's name is known. */
@@ -304,6 +323,7 @@ async function meet(ask = false): Promise<void> {
   const s = shell;
   if (!s) return;
   allowed = s.network ? await s.network(ask) : true;
+  if (ask) asking = false;
   if (allowed && !meeting) {
     meeting = true;
     try {
@@ -323,7 +343,10 @@ async function meet(ask = false): Promise<void> {
 }
 /** Home's Devices page is opened: the moment to ask for the local network, where it must be asked for. */
 export function devicesOpened(): void {
-  if (shell?.network) meet(true).catch((err: unknown) => fail('meet your other devices', err));
+  if (!shell?.network) return;
+  asking = !allowed;
+  if (asking) redraw();
+  meet(true).catch((err: unknown) => fail('meet your other devices', err));
 }
 
 /**
@@ -571,7 +594,9 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
       el(
         'p',
         'hint',
-        'Bell & Silence is not allowed to use your local network, so it cannot meet your other devices. To allow it, open Settings, Apps, Bell & Silence, Permissions, Nearby devices.',
+        asking
+          ? 'Your devices sync with each other over your own network. Nothing goes over the internet.'
+          : 'Bell & Silence is not allowed to use your local network, so it cannot meet your other devices. To allow it, open Settings, Apps, Bell & Silence, Permissions, Nearby devices.',
       ),
     );
     return;

@@ -7,6 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2DBE3B9368119441C53C06DE /* PracticeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3836AB28AB164BFC83DC58CF /* PracticeWidget.swift */; };
+		0B79DACC8734A322B76B4924 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5B965B3A2F5D341B3E15DE /* Voice.swift */; };
+		4F44C0E8553F2FDF08EEC14B /* Play.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D900BE8EB0B575B5B2D3E41 /* Play.swift */; };
+		333BC8F84458F643834483DA /* Play.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D900BE8EB0B575B5B2D3E41 /* Play.swift */; };
+		D61870FB232F271E6422C4AE /* Practice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9255C343E5F56C4EEA4FAA18 /* Practice.swift */; };
+		AAF7C8C54156487AE0758FC5 /* Practice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9255C343E5F56C4EEA4FAA18 /* Practice.swift */; };
+		B010DEA9E321E5FCB2EB8BC8 /* TagWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC07177D750E034AFE66C54C /* TagWriter.swift */; };
+		DBDD9F8D7492E96F131F44B3 /* Ways.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E70CA1583AA212F26935D4 /* Ways.swift */; };
+		774B04820308FEE6735D42EF /* Ways.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E70CA1583AA212F26935D4 /* Ways.swift */; };
+		DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */; };
 		03147BB9F2202AF3DD1CB290 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E46DAFA2AD8C55809DFC295 /* Sound.swift */; };
 		095CC509CE1A570B0A1BCE69 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33F934A5A03FDEF410E09C9D /* Foundation.framework */; };
 		124BAC10337F5963A1A80EA7 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD7D7EC40D4A6F252683EBBA /* Player.swift */; };
@@ -85,6 +95,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3836AB28AB164BFC83DC58CF /* PracticeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PracticeWidget.swift; sourceTree = "<group>"; };
+		AF5B965B3A2F5D341B3E15DE /* Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
+		9D900BE8EB0B575B5B2D3E41 /* Play.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Play.swift; sourceTree = "<group>"; };
+		9255C343E5F56C4EEA4FAA18 /* Practice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Practice.swift; sourceTree = "<group>"; };
+		FC07177D750E034AFE66C54C /* TagWriter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TagWriter.swift; sourceTree = "<group>"; };
+		29E70CA1583AA212F26935D4 /* Ways.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Ways.swift; sourceTree = "<group>"; };
+		D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaysPlugin.swift; sourceTree = "<group>"; };
 		0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionAttributes.swift; sourceTree = "<group>"; };
 		0EBE3DEEC10806FACC3AC23A /* bells */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = bells; sourceTree = "<group>"; };
 		155554685A9590F5C1853662 /* BridgeViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BridgeViewController.swift; sourceTree = "<group>"; };
@@ -158,6 +175,7 @@
 		1656A025FD4FD9C042D265BA /* Session */ = {
 			isa = PBXGroup;
 			children = (
+				3836AB28AB164BFC83DC58CF /* PracticeWidget.swift */,
 				DD49C2D819563DBB8EE8B1E2 /* SessionWidget.swift */,
 				3269083DE61DFCF8C9C30F86 /* Info.plist */,
 				6ECA13645D08266A873F0430 /* Assets.xcassets */,
@@ -169,6 +187,9 @@
 		1BDDC14351EDF04A652E91C2 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				9D900BE8EB0B575B5B2D3E41 /* Play.swift */,
+				9255C343E5F56C4EEA4FAA18 /* Practice.swift */,
+				29E70CA1583AA212F26935D4 /* Ways.swift */,
 				0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */,
 				5B6EA1DFE951A2915F377043 /* Press.swift */,
 				2714DE6D104032133687086C /* Brand.swift */,
@@ -202,6 +223,9 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				AF5B965B3A2F5D341B3E15DE /* Voice.swift */,
+				FC07177D750E034AFE66C54C /* TagWriter.swift */,
+				D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */,
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -389,6 +413,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0B79DACC8734A322B76B4924 /* Voice.swift in Sources */,
+				333BC8F84458F643834483DA /* Play.swift in Sources */,
+				AAF7C8C54156487AE0758FC5 /* Practice.swift in Sources */,
+				B010DEA9E321E5FCB2EB8BC8 /* TagWriter.swift in Sources */,
+				774B04820308FEE6735D42EF /* Ways.swift in Sources */,
+				DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */,
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
@@ -419,6 +449,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2DBE3B9368119441C53C06DE /* PracticeWidget.swift in Sources */,
+				4F44C0E8553F2FDF08EEC14B /* Play.swift in Sources */,
+				D61870FB232F271E6422C4AE /* Practice.swift in Sources */,
+				DBDD9F8D7492E96F131F44B3 /* Ways.swift in Sources */,
 				599994FA28F30A685885590C /* SessionWidget.swift in Sources */,
 				C01D512621A5C0F79B753160 /* SessionAttributes.swift in Sources */,
 				D618780A997AF672E9EEADDF /* Press.swift in Sources */,
@@ -472,6 +506,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.healtoletgo.bellsilence.Session;
+				CODE_SIGN_ENTITLEMENTS = Session/Session.entitlements;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -676,6 +711,7 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.healtoletgo.bellsilence.Session;
+				CODE_SIGN_ENTITLEMENTS = Session/Session.entitlements;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

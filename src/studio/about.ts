@@ -2,6 +2,7 @@
 // by the build). It is a page of the app, so an old app shows its own. DESIGN.md, "About".
 import build from 'virtual:build';
 import { $, copyButton, el } from '../dom.ts';
+import { ICONS } from '../icons.ts';
 import { back } from './nav.ts';
 import { stateText } from './state.ts';
 import { render, ui } from './ui.ts';
@@ -16,10 +17,20 @@ export function installAbout(): void {
   $('aboutBack').addEventListener('click', back);
   $('aboutHead').append(copyButton('Copy the state of the app', stateText));
   const date = new Date(build.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  // the build's own line leads to what it was made from: that commit, whatever has changed since
+  const source = el('p', 'afull');
+  const link = el('a', null, build.full);
+  link.href = `https://github.com/healtoletgo/bell-and-silence/tree/${build.commit}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title = "This version's source, on GitHub";
+  link.setAttribute('aria-label', `${build.full}: this version's source, on GitHub`);
+  link.insertAdjacentHTML('beforeend', ICONS.github);
+  source.append(link);
   $('aboutBuild').append(
     el('p', 'aversion', `Version ${build.name}`),
     el('p', null, `Build ${build.build}, ${date}`),
-    el('p', 'afull', build.full),
+    source,
     el(
       'p',
       'anote',

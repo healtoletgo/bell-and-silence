@@ -8,11 +8,12 @@ import { $, el, fail, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
+import { canWriteTags, writeTag } from '../native-ways.ts';
 import { pill } from '../pill.ts';
 import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, theme } from '../theme.ts';
-import { renderList, type Section, sectionTitle } from './catalog.ts';
+import { practiceIds, renderList, type Section, sectionTitle } from './catalog.ts';
 import { addFromCatalog, deleteAt, duplicateAt, open, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
@@ -528,7 +529,20 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
   const modified = K.restorable(S, c.id);
   const base = K.obj(S, c.id).proto;
   const restorable = draft ? modified : !!base && !S.builtin[c.id] && K.restorable(S, c.id);
+  // a practice's own page can put its link on a tag
+  const listed = baseOf(c.id);
+  const tagged = canWriteTags && c.path.length === 0 && practiceIds().includes(listed);
   return moreMenu([
+    ...(tagged
+      ? [
+          {
+            label: 'Write to NFC tag',
+            title: 'A tag that starts it when a phone touches it',
+            can: true,
+            run: () => void writeTag(listed, shownName(c.id), !!S.user[listed]),
+          },
+        ]
+      : []),
     {
       // a draft asks for the name to keep it under; anything else is kept under the name in its field
       label: draft ? 'Save as your own…' : 'Save as your own',

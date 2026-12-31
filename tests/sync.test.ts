@@ -10,6 +10,7 @@ import {
   BUDGET,
   type Device,
   type Here,
+  LARGEST,
   makeKey,
   makeToken,
   mergeDevices,
@@ -81,6 +82,7 @@ function device(id: string, version = 7, migrate: (o: Obj) => Obj = (o) => o) {
     newer: () => d.said.push('newer'),
     joined: (x) => d.said.push(`${x.name} joined`),
     refused: () => d.said.push('refused'),
+    tooLarge: (bytes) => d.said.push(`too large: ${bytes}`),
   };
   return { d, here, carrier: (body: Uint8Array) => answer(here, body) };
 }
@@ -207,6 +209,20 @@ test('files are given up to the budget; the rest stay wanted and come next time'
   assert.ok(a.d.files.has('huge') && !a.d.files.has('small'));
   await sync(c.here, a.carrier);
   assert.ok(a.d.files.has('small'));
+});
+
+test('a file over the largest is not given: its holder says so, and what comes after it still syncs', async () => {
+  for (const holder of ['caller', 'callee'] as const) {
+    const { a, b } = pair();
+    const has = holder === 'caller' ? a : b;
+    const lacks = holder === 'caller' ? b : a;
+    has.d.files.set('f1', new Blob([new Uint8Array(LARGEST + 1)]));
+    has.d.files.set('f2', new Blob(['small']));
+    await sync(a.here, (body) => answer(b.here, body));
+    assert.deepEqual([...lacks.d.files.keys()], ['f2']);
+    assert.deepEqual(has.d.said, [`too large: ${LARGEST + 1}`]);
+    assert.deepEqual(lacks.d.said, []);
+  }
 });
 
 test('device records: every message carries them, and they merge by mergeKept on met', async () => {
