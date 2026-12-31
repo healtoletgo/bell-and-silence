@@ -2271,7 +2271,11 @@ session newly final, or with more stretches, or deleted, is sent; a checkpoint i
 changed are said again only on the samples still there (`mindfulAbout(session, about)`, its own
 message), so a sample deleted in Health stays deleted (unless its session is resumed and gains a
 stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
-ends in a pocket) is kept and sent again when the app is back; the item's state is asked again then
+ends in a pocket) is kept and sent again when the app is back, and why is in the messages log (a
+refusal with the app in front is a card, with the last refusal under it). The shell resolves a call
+only when it was done: Health not allowing it, a sample it cannot read, a delete or a save that
+fails is rejected. What a session says is changed by saving its samples again at a later sync
+version, with nothing deleted first. The item's state is asked again then
 and on each choosing (it can change in Settings). Sessions merged in by Import are written too.
 The shell names each thing a session's About says `BellSilence` and its key capitalized
 (BellSilenceName, BellSilenceNotes, BellSilenceRating, a number), from the About itself: a new field

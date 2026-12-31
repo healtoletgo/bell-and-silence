@@ -6,7 +6,7 @@
 // Health refuses (the phone locked, as when a session ends in a pocket) is kept to send again when
 // the app is back.
 // Nothing is read from Health yet. DESIGN.md, "Health".
-import { fail, toast } from '../dom.ts';
+import { fail, noteError, toast } from '../dom.ts';
 import { connectHealth, type HealthState, healthState, mindful, mindfulAbout } from '../native.ts';
 import { everything, onKept } from '../time/db.ts';
 import * as T from '../time/session.ts';
@@ -23,8 +23,9 @@ const setOwed = (m: Map<string, Owed>): void => {
 };
 
 /** Send what a kept session is to Health (`what`: its whole set, or what it says); one still owed
- * its whole set is sent whole. Refused, it is owed. Whether it was written. */
-async function send(k: T.Kept, what: Owed): Promise<boolean> {
+ * its whole set is sent whole. Refused, it is owed, and why is in the messages log. What refused it,
+ * or null once written. */
+async function send(k: T.Kept, what: Owed): Promise<Error | null> {
   const was = owed().get(k.id);
   const whole = what === 'set' || was === 'set';
   try {
@@ -33,11 +34,12 @@ async function send(k: T.Kept, what: Owed): Promise<boolean> {
     else await mindfulAbout(k.id, T.aboutOf(k));
     const m = owed();
     if (m.delete(k.id)) setOwed(m);
-    return true;
-  } catch {
-    // quiet: Health refuses while the phone is locked; sent again when the app is back
+    return null;
+  } catch (err) {
+    // no card: Health refuses while the phone is locked; sent again when the app is back
     setOwed(owed().set(k.id, whole ? 'set' : 'about'));
-    return false;
+    noteError('write a session to Apple Health yet (kept, to send again)', err);
+    return err instanceof Error ? err : new Error(String(err));
   }
 }
 /** Send again what Health refused before; a refusal now (the app in front) is said. */
@@ -45,13 +47,17 @@ async function retry(): Promise<void> {
   const m = owed();
   if (!m.size) return;
   const kept = new Map((await everything()).map((k) => [k.id, k]));
-  const sent: boolean[] = [];
+  const refused: Error[] = [];
   for (const [id, what] of m) {
-    const k = kept.get(id);
-    sent.push(await send(k ?? { id, deleted: Date.now() }, what));
+    const why = await send(kept.get(id) ?? { id, deleted: Date.now() }, what);
+    if (why) refused.push(why);
   }
-  const refused = sent.filter((w) => !w).length;
-  if (refused) fail('write to Apple Health', new Error(`${refused} session${refused === 1 ? '' : 's'} not written`));
+  const n = refused.length;
+  if (n)
+    fail(
+      'write to Apple Health',
+      new Error(`${n} session${n === 1 ? '' : 's'} not written`, { cause: refused[n - 1] }),
+    );
 }
 
 /** Hear what is kept, and, when the app is back, the state of Health (`changed`) and what is still to send. */
@@ -70,8 +76,11 @@ export function installHealth(changed: (s: HealthState) => void): void {
       !!before &&
       before.how !== null &&
       !T.sameAbout(T.aboutOf(before), T.aboutOf(k));
-    if (deleted || grew || resaid)
-      send(k, deleted || grew ? 'set' : 'about').catch((err: unknown) => fail('write to Apple Health', err));
+    if (!deleted && !grew && !resaid) return;
+    healthState()
+      // not asked yet (or no Health here): nothing is owed, since allowing it writes every session
+      .then((s) => (s === 'on' || s === 'off' ? send(k, deleted || grew ? 'set' : 'about') : null))
+      .catch((err: unknown) => fail('write to Apple Health', err));
   });
   const look = (): void => {
     healthState()
@@ -109,7 +118,7 @@ export function healthChosen(changed: (s: HealthState) => void): void {
     if (s !== 'on') return;
     const all = (await everything()).filter((k): k is T.Session => !T.isTombstone(k) && k.how !== null);
     const written = await Promise.all(all.map((x) => send(x, 'set')));
-    const refused = written.filter((w) => !w).length;
+    const refused = written.filter((w) => w !== null).length;
     toast(
       refused
         ? `${refused} session${refused === 1 ? ' is' : 's are'} not in Apple Health yet. ${refused === 1 ? 'It' : 'They'} will be sent when it allows.`
