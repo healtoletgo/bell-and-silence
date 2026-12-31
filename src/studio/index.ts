@@ -29,6 +29,7 @@ import {
   renderHeader,
   renderSheet,
 } from './sheet.ts';
+import { installSit, sitItems } from './sit.ts';
 import { namesGiven } from './state.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
 import {
@@ -218,6 +219,7 @@ export function installStudio(): void {
         icon: ICONS.heart,
         run: () => healthChosen(healthChanged),
       });
+    items.push(...sitItems(homeMenu));
     // your devices, kept in step when they meet; a browser syncs on a press, once it knows a native device
     items.push({
       label: 'Devices',
@@ -260,6 +262,7 @@ export function installStudio(): void {
   };
   homeMenu();
   installHealth(healthChanged);
+  installSit(homeMenu);
   // what came in from your other devices, drawn; not under the typing (a session's notes): once it is left
   let waiting = false;
   const drawn = (): void => {

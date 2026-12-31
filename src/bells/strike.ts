@@ -4,6 +4,7 @@
 import { fail } from '../dom.ts';
 import { atUnitForce, type Patch } from '../engine/index.ts';
 import { ensureAudio, sampleRate } from './audio.ts';
+import { feelNow } from './motor.ts';
 import {
   Cancelled,
   cached,
@@ -74,6 +75,7 @@ export function strike(slot: Slot, match: number | null = null): void {
   const aud = state.audition[slot];
   const plan = compileView(atUnitForce(p));
   if (!plan) return;
+  feelNow(p);
   const v = makeVoice(p, plan, { match, room: !aud.ablate.includes('room'), slot });
   const key = keyOf(p, aud, ctx.sampleRate);
   const hit = cached(key);

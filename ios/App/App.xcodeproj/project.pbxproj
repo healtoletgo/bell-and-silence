@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5170000000000000000000B2 /* SitPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5170000000000000000000A2 /* SitPlugin.swift */; };
+		5170000000000000000000B1 /* Sit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5170000000000000000000A1 /* Sit.swift */; };
 		2DBE3B9368119441C53C06DE /* PracticeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3836AB28AB164BFC83DC58CF /* PracticeWidget.swift */; };
 		0B79DACC8734A322B76B4924 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5B965B3A2F5D341B3E15DE /* Voice.swift */; };
 		4F44C0E8553F2FDF08EEC14B /* Play.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D900BE8EB0B575B5B2D3E41 /* Play.swift */; };
@@ -98,6 +100,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5170000000000000000000A2 /* SitPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SitPlugin.swift; sourceTree = "<group>"; };
+		5170000000000000000000A1 /* Sit.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sit.swift; sourceTree = "<group>"; };
 		3836AB28AB164BFC83DC58CF /* PracticeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PracticeWidget.swift; sourceTree = "<group>"; };
 		AF5B965B3A2F5D341B3E15DE /* Voice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
 		9D900BE8EB0B575B5B2D3E41 /* Play.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Play.swift; sourceTree = "<group>"; };
@@ -234,6 +238,8 @@
 				AF5B965B3A2F5D341B3E15DE /* Voice.swift */,
 				FC07177D750E034AFE66C54C /* TagWriter.swift */,
 				D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */,
+				5170000000000000000000A2 /* SitPlugin.swift */,
+				5170000000000000000000A1 /* Sit.swift */,
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -430,6 +436,8 @@
 				B010DEA9E321E5FCB2EB8BC8 /* TagWriter.swift in Sources */,
 				774B04820308FEE6735D42EF /* Ways.swift in Sources */,
 				DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */,
+				5170000000000000000000B2 /* SitPlugin.swift in Sources */,
+				5170000000000000000000B1 /* Sit.swift in Sources */,
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,

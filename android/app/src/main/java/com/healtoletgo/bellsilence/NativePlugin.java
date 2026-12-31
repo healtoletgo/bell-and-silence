@@ -93,8 +93,10 @@ public class NativePlugin extends Plugin {
         JSObject s = call.getObject("state");
         getActivity().runOnUiThread(() -> {
             try {
-                if (s == null) SessionService.leave(getContext());
-                else SessionService.show(getContext(), SessionService.Session.of(s));
+                SessionService.Session session = s == null ? null : SessionService.Session.of(s);
+                Sit.playing(getContext(), s);
+                if (session == null) SessionService.leave(getContext());
+                else SessionService.show(getContext(), session);
                 call.resolve();
             } catch (Exception e) {
                 refuse(call, String.valueOf(e), e);
@@ -111,12 +113,12 @@ public class NativePlugin extends Plugin {
     }
 
     /** The app's own failure, not the person's: the page says so on the card, and keeps these words and the stack. */
-    private static void refuse(PluginCall call, String words, Exception e) {
+    static void refuse(PluginCall call, String words, Exception e) {
         call.reject(words, "internal", e, new JSObject().put("trace", trace(e)));
     }
 
     /** A failure no call waits for. An IOException's words are written to be read; anything else is the app's own. */
-    private static JSObject problemOf(String doing, Exception e) {
+    static JSObject problemOf(String doing, Exception e) {
         boolean said = e instanceof IOException && e.getMessage() != null;
         return new JSObject()
             .put("doing", doing)
@@ -377,6 +379,7 @@ public class NativePlugin extends Plugin {
         devices.close();
         letGo();
         SaveActivity.ended = null;
+        Sit.left(getContext());
         SessionService.leave(getContext());
         SessionService.listener = null;
     }
