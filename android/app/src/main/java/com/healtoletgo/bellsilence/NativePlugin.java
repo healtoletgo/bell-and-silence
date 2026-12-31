@@ -88,6 +88,17 @@ public class NativePlugin extends Plugin {
         };
     }
 
+    /** What the screen saver could not do while the app was away, kept until now (SkyView). */
+    private void skyProblems() {
+        for (JSObject p : SkyView.takeProblems(getContext())) notifyListeners("problem", p, true);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        skyProblems();
+    }
+
     @PluginMethod
     public void playing(PluginCall call) {
         JSObject s = call.getObject("state");

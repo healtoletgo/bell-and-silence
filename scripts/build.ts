@@ -6,6 +6,7 @@
 //   dist/site/about/index.html   opens the app at About, which is a page of the app (src/about.html, put into
 //                                page.html with its sources written in: about.ts)
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
+//   dist/site/sky/               one scene at the clock's hour (Android's screen saver), and scenes.json
 //   dist/site/app/               Get the app (src/app.html, as it is, and its pictures, src/app), linked from the foot of Home in a browser
 //   dist/site/review/index.html  what there is to review (src/review.json, review.ts); nothing links to it
 // --watch rebuilds on every change under src/.
@@ -14,6 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import { CLOUD, markNightSvg, markSvg } from '../src/mark.ts';
+import { outsideScenes } from '../src/studio/outside.ts';
 import { aboutPage } from './about.ts';
 import { guideData } from './guide-data.ts';
 import { reviewPage } from './review.ts';
@@ -237,6 +239,16 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     const html = readFileSync(src(`${page}.html`), 'utf8');
     writeFileSync(join(DIST, 'site', page, 'index.html'), skyPage(html, `${page}.html`));
   }
+  // the sky page (a phone's screen saver: docs/design/sky.md), and the scenes its setting offers
+  const sky = await bundle(src('sky/page.ts'), made);
+  mkdirSync(join(DIST, 'site', 'sky'), { recursive: true });
+  writeFileSync(
+    join(DIST, 'site', 'sky', 'index.html'),
+    readFileSync(src('sky/page.html'), 'utf8')
+      .replace('/* styles.css */', () => css)
+      .replace('/* page.ts */', () => scriptSafe(sky)),
+  );
+  writeFileSync(join(DIST, 'site', 'sky', 'scenes.json'), `${JSON.stringify(outsideScenes)}\n`);
   mkdirSync(join(DIST, 'site', 'review'), { recursive: true });
   writeFileSync(
     join(DIST, 'site', 'review', 'index.html'),

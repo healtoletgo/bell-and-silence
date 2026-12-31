@@ -21,7 +21,8 @@
     "desktop": "node scripts/desktop.ts",
     "package": "node scripts/package.ts",
     "release": "node scripts/release.ts",
-    "icons": "node scripts/icons.ts"
+    "icons": "node scripts/icons.ts",
+    "previews": "node scripts/previews.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

@@ -427,12 +427,21 @@ export function broke(act: Act, err: unknown): void {
   failed(act, e, !(e instanceof Said));
 }
 type Act = string | [act: string, name: string];
+/** A page with no card of its own (the sky page, sky/page.ts) takes the act and its error here. */
+let sink: ((act: string, err: Error) => void) | null = null;
+export function setFailSink(to: (act: string, err: Error) => void): void {
+  sink = to;
+}
 function failed(act: Act, err: Error, inside: boolean, action?: Action): void {
   const heading = `Could not ${typeof act === 'string' ? act : act.join(' ')}`;
   const own = `${heading}: ${reason(err)}.`;
   const words = inside ? `${heading}: ${INSIDE}.` : own;
   const report = reporter?.failure(own, (clean) => account(err, clean), typeof act === 'string' ? undefined : act[1]);
   note({ text: own, error: account(err), ...(report ? { failure: report } : {}) });
+  if (sink) {
+    sink(typeof act === 'string' ? act : act.join(' '), err);
+    return;
+  }
   show({ words, ms: null, action, failure: { heading, why: sentence(inside ? INSIDE : reason(err)), report } });
 }
 /** A failure a person can do nothing about: kept whole in the messages log, with no card. */

@@ -646,6 +646,42 @@ an issue on GitHub. Never a silent failure, never a spinner that does not end.
 - **Cancelled is not a failure:** a render stopped on purpose rejects with `Cancelled` (play.ts),
   which is never reported.
 
+## The sky outside the app (Android: screen saver, wallpaper; docs/design/sky.md)
+
+One page, `sky/index.html` (src/sky/page.ts), calls the app's `drawScene` with what a time of day says
+(`src/studio/outside.ts`: the sun 06:00 to 18:00, the moon the other half in tonight's phase, a fixed
+seed, nothing struck, breathed or said), so no scene is drawn twice. The setting is **Scene**, with the
+catalog's names (the build writes `sky/scenes.json`); `SkyView.java` is the one web view set-up. **One
+way of choosing, for both:** one Scene, opened by the system's Settings button beside either, and a change
+there changes the other. The pickers' pictures are the page itself (`npm run previews`).
+
+- **Screen saver** (`SkyDream`): dim, full screen, a touch ends it. 10 frames a second, one asked for at a
+  time, so none queue; the picture wanders up to 16 px over some minutes against burn-in.
+- **Wallpaper** (`SkyWallpaper`, `SkyStills`): a web view in no window draws the stills for the coming day
+  and is destroyed. `SkyTimes` says which moments (every 5 minutes within 45 of 06:00 and 18:00, else
+  every 15: 121 a day, where every 5 for 6 hours was 145) and which still a moment shows. Stills are
+  lossless WebP: lossy ones band Space's dark sky (a day of Space is 89 MB). A folder of them is for one scene, size, time zone and
+  install of the app.
+
+| When | What shows | What draws |
+|---|---|---|
+| First start, or a new scene or screen size, nothing kept | a dark ground, then the first still | the day's stills |
+| Seen (unlock, home) | this hour's still | nothing |
+| Out of sight, or the screen goes off, under half a day kept ahead | | the missing stills |
+| Untouched for more than a day | the last day's still nearest the same time of day | new ones when next out of sight |
+| Battery saver | the nearest still (with none, a dark ground) | nothing |
+| Phone turned | this way's still, else the other way's, covering | this way's, when next out of sight |
+| Storage full | the nearest still | stops at the first write; said in the app; tried again next time out of sight |
+| Web view missing or updating | the nearest still | nothing; said in the app; tried again next time |
+
+The screen saver in battery saver draws one picture and stays on it. With no web view it shows the dark
+ground and asks to open the app.
+
+- **Failures** have no card there. They are logged, kept (`SkyView`), and said when the app is next opened,
+  by the `problem` event: "Could not draw the screensaver: …" (or wallpaper). A scene that cannot be drawn
+  leaves a dark ground (the screen saver says to open the app); a lost web view leaves the dark ground.
+- **Tests:** `cd android && ./gradlew testDebugUnitTest` (`SkyTimesTest`); `npm run check` does not run it.
+
 ## Messages (toasts, 2026-12-31)
 
 One card at the bottom, over what is there but clear of Play, Duration, Pause and + (`--clear`). It rises from below the edge and goes

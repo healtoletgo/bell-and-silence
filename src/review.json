@@ -94,6 +94,12 @@
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
           ],
           "judge": "That calls come back when the sit ends."
+        },
+        {
+          "name": "The sky, on Android",
+          "what": "A screensaver and a wallpaper of the app's own scenes. The screensaver is dim and slow. The wallpaper is the scene as it is at this hour, drawn beforehand while nobody is looking. One setting picks the scene for both. Space takes up to 89 MB of the phone, since smaller pictures showed bands. Works on an Android simulator, not yet on a real phone.",
+          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
+          "judge": "The look, and the battery."
         }
       ]
     },
@@ -106,12 +112,6 @@
           "what": "The first step is done: in a 20-minute practice with the screen off, all 21 bells rang, the latest 18 thousandths of a second late. That was a simulator, which cannot show how a real watch sleeps. The screens, sound, vibration and the link with the phone are being built now.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
           "judge": "Nothing until it is on a watch."
-        },
-        {
-          "name": "The sky, on Android",
-          "what": "The app's scenes as a screensaver, then as a wallpaper that stays still and changes with the hour.",
-          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
-          "judge": "The look, and the battery."
         }
       ]
     },
