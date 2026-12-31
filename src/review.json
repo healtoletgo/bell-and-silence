@@ -13,7 +13,7 @@
         },
         {
           "name": "The devices drifting by",
-          "what": "Every picture is in its own device's frame, at its true size beside the others, on one centre line, going slowly by without an end. A tap or a mouse holds it. Each has its maker's mark on a corner. Apple's guidelines reserve its logo for those with a licence, so this is a small risk to know of.",
+          "what": "Every picture is in its own device's frame, at its true size beside the others, on one centre line, going slowly by without an end. Drag or throw it either way and it eases back into its drift; a tap holds it. Each has its maker's mark on a corner. Apple's guidelines reserve its logo for those with a licence, so this is a small risk to know of.",
           "look": [["Open the page", "https://bell.healtoletgo.com/app/"]],
           "judge": "The speed, the choice of pictures, and whether to keep Apple's logo."
         },

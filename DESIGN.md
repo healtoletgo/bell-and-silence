@@ -2211,7 +2211,7 @@ bell@healtoletgo.com begun for the person. The address is on the page as text to
 of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own
 made smaller, but for the Android phone's and the iPad's: made again when those are. Each is in its own device's frame, drawn
 in CSS, all at one scale (`--mm` to a real millimetre) with their middles on one line, and they drift by in a loop without an end (Shawn), held by a
-mouse over them or a tap; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
+tap; dragged or thrown, they go on at that speed and ease back into the drift; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
 guidelines reserve it; Android's robot, with the credit its licence asks for. The caption names what is shown, never the device.
 Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
 the line at Home's foot is instead of it, so there is one way).
