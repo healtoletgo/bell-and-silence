@@ -3540,6 +3540,18 @@ body::before {
 .home .crow > button:last-child {
   margin-right: -11px;
 }
+/* the last line, in a browser: there is an app */
+#homeSheet > .getapp {
+  margin-top: 28px;
+  margin-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+#homeSheet > .getapp a {
+  color: var(--select);
+  white-space: nowrap;
+}
 #homeSheet > .continue {
   margin-top: 4px;
   margin-bottom: 12px;

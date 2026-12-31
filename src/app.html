@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Get the app: Bell &amp; Silence</title>
+    <meta
+      name="description"
+      content="Bell &amp; Silence, a meditation timer, is on iPhone, iPad, Apple Watch and Android for early testers."
+    >
+    <style>
+    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts; its pictures are beside it */
+    :root {
+      --bg: #fbf9f4;
+      --ink: #2b3527;
+      --muted: #6d7364;
+      --line: #e2dbcc;
+      --select: #1f6d92;
+      --button: #3f533a;
+      --button-ink: #fbf9f4;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1d241b;
+        --ink: #f3eee4;
+        --muted: #a9b09d;
+        --line: #36412f;
+        --select: #7cc0dc;
+        --button: #b5c391;
+        --button-ink: #1d241b;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        17px / 1.6 "Avenir Next",
+        "Segoe UI",
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 48px 16px 64px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      font-weight: 400;
+    }
+    h2 {
+      margin: 32px 0 4px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    p,
+    li {
+      margin: 0 0 10px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    .when {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    a {
+      color: var(--select);
+    }
+    footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .shots {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      margin: 28px 0 8px;
+      padding: 0 max(16px, calc(50vw - 320px)) 12px;
+      scroll-snap-type: x proximity;
+    }
+    .shots figure {
+      flex: none;
+      margin: 0;
+      scroll-snap-align: center;
+    }
+    .shots img {
+      display: block;
+      height: min(460px, 72vh);
+      width: auto;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+    }
+    figcaption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    .ask {
+      display: inline-block;
+      margin: 8px 0 14px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      background: var(--button);
+      color: var(--button-ink);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .ask:focus-visible {
+      outline: 3px solid var(--select);
+      outline-offset: 3px;
+    }
+    main.top {
+      padding-bottom: 0;
+    }
+    main.rest {
+      padding-top: 20px;
+    }
+    </style>
+  </head>
+  <body>
+    <main class="top">
+      <h1>Get the app</h1>
+      <p class="when">Bell &amp; Silence</p>
+
+      <p>
+        Bell &amp; Silence is now on iPhone, iPad, Apple Watch and Android, for early testers. It is free, and it keeps
+        playing with the screen off.
+      </p>
+      <p>To try it before everyone else, send us an email and we'll add you to the list.</p>
+      <a
+        class="ask"
+        href="mailto:bell@healtoletgo.com?subject=Testing%20Bell%20%26%20Silence&amp;body=Hello%2C%0D%0A%0D%0AI%27d%20like%20to%20try%20Bell%20%26%20Silence.%0D%0A%0D%0AMy%20phone%20%28iPhone%20or%20Android%29%3A%20%0D%0AThe%20email%20address%20of%20my%20Apple%20or%20Google%20account%20on%20it%3A%20%0D%0A"
+        >Ask to be a tester</a
+      >
+      <p>
+        Or write to <a href="mailto:bell@healtoletgo.com">bell@healtoletgo.com</a>. Tell us whether you have an iPhone
+        or an Android phone, and the email address of the Apple or Google account you use on it.
+      </p>
+    </main>
+
+    <section class="shots" aria-label="Pictures of the app">
+      <figure>
+        <img src="iphone-home.jpg" width="1320" height="2868" alt="The list of practices and bells">
+        <figcaption>Home, on iPhone</figcaption>
+      </figure>
+      <figure>
+        <img src="iphone-breathe.jpg" width="1320" height="2868" alt="The sun crossing its arc over the ocean">
+        <figcaption>Breathe, by day</figcaption>
+      </figure>
+      <figure>
+        <img
+          src="android-practice.jpg"
+          width="1080"
+          height="1920"
+          alt="The page of the Loving-kindness practice, with its duration and Play"
+        >
+        <figcaption>A practice, on Android</figcaption>
+      </figure>
+      <figure>
+        <img src="iphone-sit.jpg" width="1320" height="2868" alt="The sun over green hills, with the time left">
+        <figcaption>Sit, by day</figcaption>
+      </figure>
+      <figure>
+        <img src="iphone-night.jpg" width="1320" height="2868" alt="The moon and stars over dark hills">
+        <figcaption>Sit, by night</figcaption>
+      </figure>
+      <figure>
+        <img src="android-breathe-night.jpg" width="1080" height="1920" alt="The moon and stars over a dark ocean">
+        <figcaption>Breathe, by night, on Android</figcaption>
+      </figure>
+      <figure>
+        <img src="watch-home.jpg" width="416" height="496" alt="The practices listed on a watch">
+        <figcaption>On Apple Watch</figcaption>
+      </figure>
+    </section>
+
+    <main class="rest">
+      <h2>What happens next</h2>
+      <ul>
+        <li>We write back with an invitation. A person sends it, so it can take a few days.</li>
+        <li><b>On iPhone and iPad,</b> you install it with TestFlight, Apple's own app for trying apps early.</li>
+        <li>
+          <b>On Android,</b> you install it from Google Play. For now the test is open in Canada, Colombia and the
+          United States. Google asks for at least 12 people testing for two weeks before anyone can download it, so
+          please keep it installed that long if you can.
+        </li>
+        <li>Your address is used only to invite you and to answer you.</li>
+      </ul>
+
+      <h2>What we'd love to hear</h2>
+      <p>
+        Anything that broke, confused you or got in the way of sitting, and anything you wished were there. Things will
+        change, and some will go wrong: that is what testing is for.
+      </p>
+
+      <h2>No need to wait</h2>
+      <p>
+        <a href="/">Bell &amp; Silence also works in your browser</a>, now. <a href="/privacy/">Privacy</a> says what it
+        keeps, and where.
+      </p>
+    </main>
+  </body>
+</html>

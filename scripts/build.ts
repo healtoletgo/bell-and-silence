@@ -6,8 +6,9 @@
 //   dist/site/about/index.html   opens the app at About, which is a page of the app (src/about.html, put into
 //                                page.html with its sources written in: about.ts)
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
+//   dist/site/app/               Get the app (src/app.html, as it is, and its pictures, src/app), linked from the foot of Home in a browser
 // --watch rebuilds on every change under src/.
-import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'esbuild';
@@ -154,10 +155,11 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     // the address given before About was a page of the app: it opens the app there
     '<!doctype html>\n<html lang="en"><meta charset="utf-8"><title>About Bell &amp; Silence</title><meta http-equiv="refresh" content="0; url=/#about"><p><a href="/#about">About Bell &amp; Silence</a></p></html>\n',
   );
-  for (const page of ['privacy', 'support']) {
+  for (const page of ['privacy', 'support', 'app']) {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
     writeFileSync(join(DIST, 'site', page, 'index.html'), readFileSync(src(`${page}.html`), 'utf8'));
   }
+  cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   await buildGuide(headLines, css, body, made);
   // spike/chime: a test page for the chime, phone to laptop (src/spike)
   mkdirSync(join(DIST, 'site', 'spike', 'chime'), { recursive: true });

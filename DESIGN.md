@@ -2187,8 +2187,18 @@ Language check: **Version**, **Build** and **Copy**, one meaning each. No new ki
 ## The support page (2026-12-29)
 
 `src/support.html`, built as it is to `dist/site/support/`, beside the privacy page and in its manner: the App Store
-asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and an invitation
-to test on Android (to go when the Android app is public). Nothing in the app links to it.
+asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and a link to
+Get the app. Nothing in the app links to it.
+
+## Get the app (Shawn, 2026-12-31)
+
+`src/app.html` and its pictures, `src/app/`, built as they are to `dist/site/app/`, beside Privacy and Support and in their manner: the app is on
+iPhone, iPad, Apple Watch and Android for early testers, what it looks like, and one button, **Ask to be a tester**, an email to
+bell@healtoletgo.com begun for the person. The address is on the page as text too, for whoever has no mail app. The way to it is the last line
+of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own,
+made smaller: made again when those are.
+Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
+the line at Home's foot is instead of it, so there is one way).
 
 ## The privacy page (2026-12-01)
 

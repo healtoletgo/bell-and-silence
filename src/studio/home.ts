@@ -3,6 +3,7 @@
 // returns. The day's sessions are Time's (time.ts). DESIGN.md, "Home is the practices".
 import { $, el } from '../dom.ts';
 import { iconButton } from '../icons.ts';
+import { shell } from '../native.ts';
 import * as K from '../score/index.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesPage } from './devices.ts';
@@ -25,6 +26,16 @@ export function showDevices(): void {
   devices = true;
   render();
 }
+/** In a browser: that there is an app, under everything else, and the page that says how to have it (src/app.html). */
+function getTheApp(): HTMLElement {
+  const p = el('p', 'getapp', 'On iPhone and Android too, for early testers. ');
+  const a = el('a', null, 'Get the app');
+  a.href = 'https://bell.healtoletgo.com/app/';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  p.append(a);
+  return p;
+}
 /** Draw Home: the catalog, or Devices. */
 export function renderHome(): void {
   const sheet = $('homeSheet');
@@ -40,7 +51,10 @@ export function renderHome(): void {
         render();
       }),
     );
-  else catalogPage(sheet);
+  else {
+    catalogPage(sheet);
+    if (!shell) sheet.appendChild(getTheApp());
+  }
 }
 /**
  * The catalog: the draft you were changing, then the practices and the bells, each with its sound at
