@@ -168,9 +168,15 @@ function writeWaysIn(site: string): void {
   writeFileSync(
     join(site, 'play', 'index.html'),
     // a browser goes on to the web app, which plays it
-    `<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Bell &amp; Silence</title><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#play=' + location.hash.slice(1));</script></html>
+    skyPage(
+      `<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bell &amp; Silence</title><!-- head --><style>
+:root{color-scheme:light dark}body{margin:0;padding:48px 16px;background:#edf4f9;color:#14252f;font:18px/1.55 "Alegreya Sans",sans-serif;text-align:center}a{color:#0d6480}.mark{width:46px}
+@media (prefers-color-scheme:dark){body{background:#0b1022;color:#eef1f8}a{color:#7fd0e6}}
+</style><!-- mark --><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#play=' + location.hash.slice(1));</script></html>
 `,
+      'play',
+    ),
   );
   const app = 'com.healtoletgo.bellsilence';
   writeFileSync(

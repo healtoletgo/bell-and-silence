@@ -2921,6 +2921,9 @@ button.csectitle:hover {
   right: 0;
   z-index: 30;
   min-width: 200px;
+  /* as wide as its longest item and its check, on one line, so long as the screen holds it */
+  width: max-content;
+  max-width: calc(100vw - 24px);
   padding: 6px;
   display: flex;
   flex-direction: column;
