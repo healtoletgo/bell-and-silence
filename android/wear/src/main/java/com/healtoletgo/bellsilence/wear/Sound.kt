@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -79,7 +80,10 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
     fun prepare(keys: Set<String>) {
         for (k in keys) if (k !in tracks) {
             try {
-                val (rate, pcm) = wavOf(context.assets.open("bells/$k.wav").use { it.readBytes() })
+                // the phone's, else the one built in
+                val sent = File(context.filesDir, "bells/$k.wav")
+                val bytes = if (sent.exists()) sent.readBytes() else context.assets.open("bells/$k.wav").use { it.readBytes() }
+                val (rate, pcm) = wavOf(bytes)
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(attributes)
                     .setAudioFormat(

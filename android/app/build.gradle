@@ -55,6 +55,8 @@ dependencies {
     implementation "androidx.camera:camera-camera2:$rootProject.ext.androidxCameraVersion"
     implementation "androidx.camera:camera-view:$rootProject.ext.androidxCameraVersion"
     implementation "com.google.zxing:core:$rootProject.ext.zxingVersion"
+    // Wear OS: the watch's catalog and bells out, its sessions in (WatchLink.java)
+    implementation "com.google.android.gms:play-services-wearable:$rootProject.ext.wearableVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"

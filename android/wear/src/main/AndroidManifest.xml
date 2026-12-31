@@ -31,6 +31,18 @@
             </intent-filter>
         </activity>
 
+        <!-- the phone's practices and bells arrive, and it takes a session -->
+        <service
+            android:name=".LinkService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/catalog" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/bell" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/session" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".SessionService"
             android:exported="false"

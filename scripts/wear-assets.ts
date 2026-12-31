@@ -7,19 +7,16 @@ import { fileURLToPath } from 'node:url';
 import { builtins } from '../src/catalog.ts';
 import * as K from '../src/score/index.ts';
 import { chanceFrom } from '../src/time/watch.ts';
-import { catalogOf, durationIn } from '../src/watch-catalog.ts';
+import { BUILTIN_DRAWS, catalogOf, durationIn } from '../src/watch-catalog.ts';
 import { renderBells } from './watch-bells.ts';
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', 'android/wear/src/main/assets');
-/** The most draws a practice is built in with; one that lays out the same every time has one. */
-const DRAWS = 6;
-
 const S = K.createStore(builtins);
-// the draws are numbered from 1 (the phone's are instants, so they never meet), and the same number lays
+// a practice that lays out the same every time goes in once; the draws are numbered from 1 (the phone's are instants, so they never meet), and the same number lays
 // a practice out the same way again. No stars: the screens that draw them are not built yet
 const { catalog, sounds, feels } = catalogOf(S, [], (id) => {
   const seen = new Set<string>();
-  return Array.from({ length: DRAWS }, (_, i) => i + 1).flatMap((drawn) => {
+  return Array.from({ length: BUILTIN_DRAWS }, (_, i) => i + 1).flatMap((drawn) => {
     const L = K.layout(S, id, durationIn(S, id), chanceFrom(drawn));
     const shape = JSON.stringify([L.length, L.events]);
     if (seen.has(shape)) return [];

@@ -33,7 +33,7 @@ import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
 import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from './time/watch.ts';
-import { type Catalog, catalogOf } from './watch-catalog.ts';
+import { builtinDraw, type Catalog, catalogOf } from './watch-catalog.ts';
 import { watchWav } from './watch-sound.ts';
 
 /** The session, as the player has it: where it is (seconds) of how long. */
@@ -76,6 +76,11 @@ interface NativePlugin {
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
   /** a session the watch played, as it sent it (JSON: a WatchRecord), offered until the page says it took it */
+  /** a failure that needs no card (Android with no Wear OS): for the messages log */
+  addListener(
+    event: 'note',
+    fn: (e: { doing: string; error: string }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'session', fn: (e: { json: string }) => void): Promise<{ remove: () => Promise<void> }>;
   /** a device found on the network (found again, its addresses changed; gone, none) */
   addListener(
@@ -111,15 +116,17 @@ export const appKind = (): string => {
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
 
-// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health)
+// the shell's plugin, whole on iOS alone (the Live Activity, Health); each phone's has its own watch
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
+const android = Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null;
+/** The phone's watch, Apple's or Wear OS: the practices and bells go to it, its sessions come back. */
+const watch: Pick<NativePlugin, 'catalog' | 'bell' | 'took' | 'addListener'> | null = plugin ?? android;
 /** What both phones' have: a session shown, with its Pause and Resume heard, a file handed to the person, and your devices. */
 type Phone = Pick<
   NativePlugin,
   'playing' | 'addListener' | 'file' | 'share' | 'say' | 'find' | 'serve' | 'answer' | 'post' | 'scan' | 'network'
 >;
-const phone: Phone | null =
-  plugin ?? (Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null);
+const phone: Phone | null = plugin ?? android;
 
 // ---------- your other devices (DESIGN.md, "Devices") ----------
 /**
@@ -331,7 +338,9 @@ function drawFor(d: Draws, id: string): { L: K.Layout; drawn: number } {
 /** The catalog now, every bell sound it needs, and the draws it was laid out from. */
 function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch>; draws: Draws } {
   const draws = keptDraws();
-  return { ...catalogOf(S, chart(), (id) => [drawFor(draws, id)]), draws };
+  const { catalog, sounds, feels } = catalogOf(S, chart(), (id) => [drawFor(draws, id)]);
+  // Wear OS plays a bell's feel; the iPhone's message to its watch has no room for them
+  return { catalog: android ? { ...catalog, feels } : catalog, sounds, draws };
 }
 
 /** The bell sounds already sent (the phone keeps them and passes them on to the watch). */
@@ -346,41 +355,42 @@ async function wavOf(p: Patch): Promise<string> {
 let intakes: Promise<void> = Promise.resolve();
 /** A session the watch sent: made whole from its draw, kept, its practice's older draws let go, and the shell told. */
 async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): Promise<void> {
-  if (!plugin) return;
+  if (!watch) return;
   const x: unknown = JSON.parse(json);
   const r = watchRecordOf(x);
   if (!r) {
     // what cannot be read is let go, and said: offered again, it would never read
     const id = typeof x === 'object' && x && 'id' in x && typeof x.id === 'string' ? x.id : null;
-    if (id) await plugin.took({ id });
+    if (id) await watch.took({ id });
     throw new Bug('it is not a session');
   }
   const draws = keptDraws();
-  const s = sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
+  const draw = drawOf(draws, r) ?? builtinDraw(r.of, r.drawn);
+  const s = sessionOf(r, draw, K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
   // one not kept (an older watch's, sent before it kept only these) is taken and let go, as Cancel is
-  if (!T.kept(s)) return void (await plugin.took({ id: r.id }));
+  if (!T.kept(s)) return void (await watch.took({ id: r.id }));
   await keep(s);
   localStorage.setItem(DRAWS, JSON.stringify(heard(keptDraws(), r)));
-  await plugin.took({ id: r.id });
+  await watch.took({ id: r.id });
 }
 
 /** Send the catalog, then each bell sound not yet sent. */
 async function sendCatalog(): Promise<void> {
-  if (!plugin) return;
+  if (!watch) return;
   const { catalog, sounds, draws } = catalogNow();
   // kept before it goes (nothing else is written between: a watch session comes in after), so a session of it finds its draw
   localStorage.setItem(DRAWS, JSON.stringify(draws));
-  await plugin.catalog({ json: JSON.stringify(catalog) });
+  await watch.catalog({ json: JSON.stringify(catalog) });
   const sent = new Set<string>(JSON.parse(localStorage.getItem(SENT) ?? '[]') as string[]);
   for (const [key, p] of sounds) {
     if (sent.has(key)) continue;
-    await plugin.bell({ key, wav: await wavOf(p) });
+    await watch.bell({ key, wav: await wavOf(p) });
     sent.add(key);
     localStorage.setItem(SENT, JSON.stringify([...sent]));
   }
 }
 
-/** On iOS: files go to the share sheet; the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
+/** On a phone: files go to the share sheet; the watch's catalog is sent at launch and whenever the app is put away (what was changed is then done). */
 export function installNative(hooks: {
   press: (to: Wanted) => void;
   /** a session the watch played, to keep (merged in, as one from elsewhere is) */
@@ -397,8 +407,11 @@ export function installNative(hooks: {
     .catch((err: unknown) => noteError("listen for the phone's own failures", err));
   // saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
-  if (!plugin) return;
-  plugin
+  if (!watch) return;
+  watch
+    .addListener('note', (e) => noteError(e.doing, new Error(e.error)))
+    .catch((err: unknown) => noteError('listen for the watch', err));
+  watch
     .addListener('session', (e) => {
       // one after another, in the order they came: a later draw's session lets an older draw go
       intakes = intakes

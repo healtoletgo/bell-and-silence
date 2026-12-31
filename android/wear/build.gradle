@@ -40,6 +40,10 @@ dependencies {
     implementation "androidx.wear.compose:compose-material3:1.7.2"
     implementation "androidx.wear.compose:compose-foundation:1.7.2"
     implementation "androidx.wear:wear-ongoing:1.1.1"
+    implementation "androidx.wear:wear-phone-interactions:1.1.0"
+    implementation "com.google.android.gms:play-services-wearable:$rootProject.ext.wearableVersion"
+    // the report's QR code
+    implementation "com.google.zxing:core:$rootProject.ext.zxingVersion"
     implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"
     testImplementation "junit:junit:$rootProject.ext.junitVersion"
     // Android's own org.json is a stub in unit tests

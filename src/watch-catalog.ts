@@ -2,10 +2,13 @@
 // from a draw, and each bell, with the sound keys they need. One code for the phone's catalog
 // (native.ts) and the one built into the Wear OS app (scripts/wear-assets.ts).
 import { type Feel, feelOf } from './bells/feel.ts';
+import { builtins } from './catalog.ts';
 import type { Patch } from './engine/index.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import type { chart } from './studio/scenes/stars.ts';
+import * as T from './time/session.ts';
+import { chanceFrom, type Draw } from './time/watch.ts';
 import { watchKey } from './watch-sound.ts';
 
 /** A bell as the watch strikes it: its sound (keyed, at unit force) and its force (dB), applied as a gain. */
@@ -41,6 +44,21 @@ export function durationIn(S: K.Store, id: string): K.Range {
   const v = K.resolve(S, id, 'duration');
   if (v === 'fill') return { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY };
   return v ?? { min: 0, max: 0 };
+}
+
+/** How many draws a built-in practice goes into the Wear OS app with, at most. */
+export const BUILTIN_DRAWS = 6;
+/**
+ * A draw the Wear OS app was built with (numbered 1 to BUILTIN_DRAWS, where the phone's are instants),
+ * laid out again here from the built-ins, so a session played with no catalog from this phone is made
+ * whole. None for a number that is not one, or a practice that is not built in.
+ */
+export function builtinDraw(of: string, drawn: number): Draw | undefined {
+  if (!Number.isInteger(drawn) || drawn < 1 || drawn > BUILTIN_DRAWS) return;
+  const S = K.createStore(builtins);
+  if (!S.builtin[of] || K.kindOf(S, of) !== 'score') return;
+  const want = durationIn(S, of);
+  return { drawn, part: T.playedOf(S, of, K.layout(S, of, want, chanceFrom(drawn)).item, want) };
 }
 
 /** A drawn scene's name from a choice, else dark (a photo or a colour has no drawn form on the watch). */

@@ -10,6 +10,19 @@ object Problems {
     val shown = mutableStateListOf<String>()
     private var file: File? = null
 
+    /** A new failure and its stack, on its way to the phone (Link). */
+    var sent: (String, String) -> Unit = { _, _ -> }
+
+    /** The stacks kept, causes and all. */
+    fun details(): String {
+        val f = file ?: return ""
+        return try {
+            if (f.exists()) f.readLines().filterNot { it.startsWith(SHOWN) }.joinToString("\n") else ""
+        } catch (e: IOException) {
+            "Could not read the error's details: ${e.message}."
+        }
+    }
+
     fun open(dir: File) {
         val f = File(dir, "problems.txt")
         file = f
@@ -24,11 +37,15 @@ object Problems {
     fun add(doing: String, cause: Throwable) =
         say("Could not $doing: ${(cause.message ?: cause.javaClass.simpleName).trimEnd('.', ' ')}.", cause)
 
+    @Synchronized
     fun say(message: String, cause: Throwable? = null) {
         Log.e("bellsilence", message, cause)
         // one that gets worse replaces what it said before
         if (message.startsWith("Could not strike")) shown.removeAll { kind(it) == kind(message) }
-        if (message !in shown) shown.add(message)
+        if (message !in shown) {
+            shown.add(message)
+            sent(message, cause?.stackTraceToString() ?: "")
+        }
         save(cause?.stackTraceToString())
     }
 

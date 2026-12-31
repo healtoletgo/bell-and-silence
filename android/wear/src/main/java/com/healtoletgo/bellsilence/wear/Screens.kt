@@ -127,9 +127,8 @@ private fun DrawScope.draw(glyph: Glyph) {
 private fun TransformingLazyColumnScope.problems(report: () -> Unit) {
     items(Problems.shown) { Quiet(it) }
     if (Problems.shown.isNotEmpty()) item {
-        Row(Modifier.fillMaxWidth(), Arrangement.Center) {
+        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
             Pill("Report", report)
-            Spacer(Modifier.width(6.dp))
             Pill("Close", Problems::dismiss)
         }
     }

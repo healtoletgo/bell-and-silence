@@ -8,6 +8,7 @@ import { canonical } from '../src/merge.ts';
 import * as K from '../src/score/index.ts';
 import * as T from '../src/time/session.ts';
 import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from '../src/time/watch.ts';
+import { builtinDraw } from '../src/watch-catalog.ts';
 
 const swift: unknown = JSON.parse(readFileSync(new URL('./fixtures/watch-session.json', import.meta.url), 'utf8'));
 const S = K.createStore(builtins);
@@ -74,4 +75,14 @@ test('both watches keep a play by the phone rule: the same 30 s (session.ts KEEP
     assert.ok(m, `${file} names KEEP_S`);
     assert.equal(Number(m[1]), T.KEEP_S);
   }
+});
+
+test('a session of a built-in draw is made whole with no catalog ever sent', () => {
+  const r = watchRecordOf(swift);
+  assert.ok(r);
+  const s = sessionOf({ ...r, drawn: 1 }, builtinDraw(r.of, 1), 'unused');
+  assert.equal(s.name, 'Sit');
+  assert.deepEqual(s.played, builtinDraw('score:sit', 1)?.part.played);
+  assert.equal(builtinDraw(r.of, r.drawn), undefined, 'a phone’s draw is not a built-in one');
+  assert.equal(builtinDraw('score:none', 1), undefined);
 });

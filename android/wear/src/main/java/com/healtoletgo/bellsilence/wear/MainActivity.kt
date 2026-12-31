@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 val opened = page?.let { id -> library.listed.firstOrNull { it.id == id } }
                 val report = { page = REPORT }
                 when {
-                    page == REPORT -> ReportPage()
+                    page == REPORT -> ReportPage(app)
                     ended != null -> Afterwards(ended, { back(); SessionService.send(this@MainActivity, SessionService.STOP) }, report)
                     now != null && playing != null -> Player(now, playing) { SessionService.send(this@MainActivity, it) }
                     opened != null -> PracticePage(opened, sound.unheard(), { play(opened.id) }, report)

@@ -124,6 +124,36 @@ class PlayerTest {
         }
     }
 
+    @Test fun `sessions go oldest first, the next only once the phone has deleted the last`() {
+        val dir = java.nio.file.Files.createTempDirectory("outbox").toFile()
+        val ended = File(dir, "ended").apply { mkdirs() }
+        File(ended, "002-b.json").writeText("""{"id":"b"}""")
+        File(ended, "001-a.json").writeText("""{"id":"a"}""")
+        val there = mutableSetOf<String>()
+        val puts = mutableListOf<String>()
+        val outbox = Outbox(dir, object : Items {
+            override fun exists(path: String) = path in there
+            override fun put(path: String, bytes: ByteArray) { puts.add(path); there.add(path) }
+        })
+        outbox.send()
+        outbox.send()
+        assertEquals(listOf("/session/a"), puts)
+        there.clear()
+        outbox.send()
+        assertEquals(listOf("/session/a", "/session/b"), puts)
+        there.clear()
+        outbox.send()
+        assertEquals(0, ended.listFiles()!!.size)
+        dir.deleteRecursively()
+    }
+
+    @Test fun `the report's address fits a code a watch can show, and says when it was cut`() {
+        val (short, cut) = issueUrl("Could not x: y.", "Build: 1")
+        assertTrue(!cut && short.length <= QR_ROOM)
+        val (long, wasCut) = issueUrl("Could not keep this session: " + "é ".repeat(300), "Build: 1")
+        assertTrue(wasCut && long.length <= QR_ROOM)
+    }
+
     @Test fun `a record is written as the Apple Watch writes it, and an open one ends interrupted`() {
         val fixture = JSONObject(File("../../tests/fixtures/watch-session.json").readText())
         // the same names, and the same values back

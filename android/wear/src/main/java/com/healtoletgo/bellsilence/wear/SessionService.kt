@@ -133,7 +133,10 @@ class SessionService : Service(), Watch {
 
     override fun strike(bell: Bell) = sound.strike(bell)
     override fun keep(record: Record) = app.records.write(record)
-    override fun end(record: Record) = app.records.end(record, System.currentTimeMillis())
+    override fun end(record: Record) {
+        app.records.end(record, System.currentTimeMillis())
+        app.link.sync()
+    }
     override fun problem(message: String) = Problems.say(message)
 
     override fun log(strike: Strike) {
