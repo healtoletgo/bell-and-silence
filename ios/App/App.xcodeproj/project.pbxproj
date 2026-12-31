@@ -53,6 +53,8 @@
 		F16F8BFDAC9D95E3B3BCDC0B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 405BB1098F45C72C9BF55AF1 /* Assets.xcassets */; };
 		F615D5C49687C00B30D4F472 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61DFAD3E0A44A63D329E45C /* WatchApp.swift */; };
 		F9431C2542729DE61A3EDAD1 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2714DE6D104032133687086C /* Brand.swift */; };
+		A11CE0000000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A11CE0000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		A11CE0000000000000000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A11CE0000000000000000003 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -140,6 +142,8 @@
 		DD7D7EC40D4A6F252683EBBA /* Player.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
 		E48672A10CEB36F37914B1F8 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		EB7F213D645B38A772ED1AAB /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A11CE0000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A11CE0000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -181,6 +185,7 @@
 		1656A025FD4FD9C042D265BA /* Session */ = {
 			isa = PBXGroup;
 			children = (
+				A11CE0000000000000000003 /* PrivacyInfo.xcprivacy */,
 				3836AB28AB164BFC83DC58CF /* PracticeWidget.swift */,
 				DD49C2D819563DBB8EE8B1E2 /* SessionWidget.swift */,
 				3269083DE61DFCF8C9C30F86 /* Info.plist */,
@@ -229,6 +234,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				A11CE0000000000000000001 /* PrivacyInfo.xcprivacy */,
 				AF5B965B3A2F5D341B3E15DE /* Voice.swift */,
 				FC07177D750E034AFE66C54C /* TagWriter.swift */,
 				D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */,
@@ -390,6 +396,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A11CE0000000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -402,6 +409,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A11CE0000000000000000004 /* PrivacyInfo.xcprivacy in Resources */,
 				5AB84B23F9988AD707EDBC48 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
