@@ -7,6 +7,7 @@ import * as K from '../score/index.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesPage } from './devices.ts';
 import { open, openNew } from './edit.ts';
+import { look, paintSky, ridge } from './look.ts';
 import { importBell } from './sheet.ts';
 import { baseOf, doc, isDraft, S } from './store.ts';
 import { render, ui } from './ui.ts';
@@ -41,6 +42,18 @@ export function renderHome(): void {
       }),
     );
   else catalogPage(sheet);
+  if (look() === 'sky') land(sheet);
+}
+/** The sky behind the list, and the land under it, where the bells are. */
+function land(sheet: HTMLElement): void {
+  const home = $('home');
+  let cv = home.querySelector<HTMLCanvasElement>('canvas.hsky');
+  if (!cv) {
+    cv = el('canvas', 'hsky');
+    home.prepend(cv);
+  }
+  paintSky(cv, home.clientWidth, home.clientHeight);
+  sheet.querySelector('.c-bell')?.before(ridge());
 }
 /**
  * The catalog: the draft you were changing, then the practices and the bells, each with its sound at
@@ -56,6 +69,7 @@ export function catalogPage(sheet: HTMLElement, lower?: { down: boolean; toggle:
     const said = lower.down ? 'Raise the practices' : 'Lower the practices';
     grab.title = said;
     grab.setAttribute('aria-label', said);
+    if (look() !== 'today') grab.append(el('span', 'grabword', 'Practices and bells'));
     grab.setAttribute('aria-expanded', String(!lower.down));
     grab.addEventListener('click', lower.toggle);
     head.appendChild(grab);

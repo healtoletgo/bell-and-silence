@@ -15,10 +15,12 @@ import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
 import { amend, forget } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { Breathing, choices } from './breathing.ts';
+import { look } from './look.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { leavePlaying, pushPlaying } from './nav.ts';
 import { DEFAULT_SCENE, type SceneSpec, type Signals, Stage, sceneOf } from './scene.ts';
+import { page } from './sky.ts';
 import { durationOf, needsText, S, tryLayout } from './store.ts';
 import { twice } from './twice.ts';
 
@@ -489,7 +491,8 @@ function fillText(p: Playing, i: number): void {
     m.classList.remove('show');
     return;
   }
-  m.appendChild(el('p', null, said));
+  // a long passage is set smaller, so that it keeps to its own part of the sky
+  m.appendChild(el('p', said.length > 170 ? 'longer' : said.length > 95 ? 'long' : null, said));
   void m.offsetWidth; // start from transparent, so it emerges
   m.classList.add('show');
 }
@@ -610,6 +613,13 @@ function drawPlayer(nowMs: number): void {
     H,
     still: still(),
   };
+  if (look() !== 'today') {
+    page.dim = signals.words.opacity;
+    // a practice with words keeps the top of the sky for them, and the sun passes under
+    page.crown = look() === 'sky' && p.L.events.some((ev) => ev.kind === 'text') ? H * (H < 500 ? 0.41 : 0.345) : null;
+    if (page.crown != null) $('pMedia').style.setProperty('--crown', `${page.crown}px`);
+    $('pMedia').classList.toggle('onpicture', sc?.spec.draw === 'picture');
+  }
   const complete = isComplete(p, t);
   p.stage.draw(g, signals, dt, complete);
   const left = Math.max(0, total - t);
@@ -837,11 +847,14 @@ export function installPlayer(): void {
         follow(c, x);
       },
     });
+    p.el.classList.add(`v-${c}`);
+    if (look() === 'page') p.el.classList.add('up');
     p.el.title = `${NAME[c]} volume. Slide it; all the way left is off.`;
     follow(c, B.volume(c));
     volumes.set(c, p.el);
     $('pSession').appendChild(p.el);
   }
+  if (look() !== 'today') installSound();
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();
@@ -867,3 +880,74 @@ export function soundButton(id: string): HTMLButtonElement {
 }
 /** A part of a score, played on its own to hear it: not remembered. */
 export const previewButton = (id: string): HTMLButtonElement => iconButton('play', 'Play', () => preview(id));
+
+/** How long the volumes stay up untouched. */
+const VOLUMES_MS = 6000;
+/**
+ * The volumes, put away: one sign, the speaker, which shows about how loud it is; a tap brings the
+ * volumes, one for each thing the practice sounds. They go by themselves, or by a tap anywhere else, and never
+ * while a finger, a pointer or the keyboard is on them.
+ */
+function installSound(): void {
+  const panel = $('pSession');
+  const b = el('button', 'iconbtn psound');
+  b.type = 'button';
+  b.setAttribute('aria-controls', 'pSession');
+  $('player').insertBefore(b, panel);
+  let timer = 0;
+  const loud = (): number =>
+    Math.max(0, ...B.CHANNELS.filter((c) => !volumes.get(c)?.hidden).map((c) => 1 - B.volume(c) / B.VOLUME_MIN));
+  const draw = (): void => {
+    const x = loud();
+    const waves =
+      x <= 0
+        ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'
+        : ['M15.2 9.3a3.8 3.8 0 0 1 0 5.4', 'M17.8 6.9a7.2 7.2 0 0 1 0 10.2']
+            .slice(0, x > 0.5 ? 2 : 1)
+            .map((d) => `<path d="${d}"/>`)
+            .join('');
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8v4.4h3L11 18V6L6.5 9.8z" fill="currentColor"/>${waves}</svg>`;
+  };
+  const show = (on: boolean): void => {
+    clearTimeout(timer);
+    panel.toggleAttribute('data-up', on);
+    $('player').classList.toggle('sounding', on);
+    b.setAttribute('aria-expanded', String(on));
+    b.title = on ? 'Close the volumes' : 'Volume';
+    b.setAttribute('aria-label', b.title);
+    draw();
+    if (on) wait();
+  };
+  const wait = (): void => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (panel.matches(':hover, :focus-within') && !panel.querySelector(':focus:not(:focus-visible)')) wait();
+      else show(false);
+    }, VOLUMES_MS);
+  };
+  b.addEventListener('click', () => {
+    const on = !panel.hasAttribute('data-up');
+    show(on);
+    // by the keyboard, the first volume next
+    if (on && b.matches(':focus-visible')) panel.querySelector<HTMLInputElement>('.pill:not([hidden]) input')?.focus();
+  });
+  panel.addEventListener('input', () => {
+    draw();
+    wait();
+  });
+  panel.addEventListener('pointerdown', wait);
+  $('player').addEventListener('pointerdown', (e) => {
+    if (panel.hasAttribute('data-up') && !closest(e.target, '#pSession, .psound')) show(false);
+  });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !panel.hasAttribute('data-up')) return;
+      e.stopPropagation();
+      show(false);
+      b.focus();
+    },
+    { capture: true },
+  );
+  show(false);
+}

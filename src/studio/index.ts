@@ -1,5 +1,6 @@
 // Bell & Silence: Home (the catalog), Time, the score editor, its sheets and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
+import { hourIcon, installBrand, installSky, look } from './look.ts';
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
 import { setKnown } from '../failure.ts';
@@ -147,7 +148,7 @@ function clearSel(): void {
 /** Home's Time button: an ensō with one gold hand at the hour, drawn again every 15 minutes and whenever Home shows. */
 function renderTimeButton(): void {
   const b = $('timeBtn');
-  b.innerHTML = timeIcon(new Date());
+  b.innerHTML = look() === 'sky' ? hourIcon(new Date()) : timeIcon(new Date());
   b.title = 'Time';
   b.setAttribute('aria-label', 'Time');
 }
@@ -164,8 +165,13 @@ function edgeCue(): void {
 const PRIVACY_PAGE = 'https://bell.healtoletgo.com/privacy/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
-  window.addEventListener('resize', edgeCue);
+  window.addEventListener('resize', () => {
+    edgeCue();
+    if (look() !== 'today' && (ui.view === 'home' || ui.view === 'practice')) render();
+  });
   paintIcons();
+  installBrand();
+  installSky();
   renderTimeButton();
   window.setInterval(() => {
     if (ui.view === 'home') renderTimeButton();

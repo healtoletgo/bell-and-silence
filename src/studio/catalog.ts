@@ -4,6 +4,7 @@
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
+import { bellRing, bellSpot, bellUnder, lengthLine, look, practiceUnder, skyArc } from './look.ts';
 import { glyphEl } from './notation.ts';
 import { soundButton } from './player.ts';
 import { draftOf, durationOf, S } from './store.ts';
@@ -106,8 +107,9 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     const plus = o.plus?.[sec];
     if (!rows.length && !(plus && !q)) continue;
     any = true;
-    box.appendChild(heading(sec, o, plus));
-    for (const id of rows) box.appendChild(row(id, o));
+    const into = look() === 'today' ? box : box.appendChild(el('section', `cpart c-${sec}`));
+    into.appendChild(heading(sec, o, plus));
+    for (const id of rows) into.appendChild(row(id, o));
   }
   if (!any)
     box.appendChild(el('p', 'hint cnone', q ? `Nothing matches ‘${o.query?.trim() ?? ''}’.` : 'Nothing here yet.'));
@@ -154,7 +156,16 @@ export function row(id: string, o: Omit<ListOptions, 'sections'>): HTMLElement {
   text.appendChild(name);
   const notes = K.firstLine(S, id);
   if (notes) text.appendChild(el('span', 'cnotes', notes));
-  b.append(glyphEl(id), text);
+  const kind = K.kindOf(S, id);
+  const lk = look();
+  const plays = kind === 'score';
+  if (lk === 'sky' && plays) b.append(skyArc(changed ?? id), text);
+  else if (lk === 'sky' && kind === 'bell') b.append(bellRing(id), text);
+  else if (lk === 'page' && plays) {
+    b.append(lengthLine(changed ?? id, b), text);
+  } else if (lk === 'page' && kind === 'bell') b.append(bellSpot(id), text);
+  else if (lk === 'line' && (plays || kind === 'bell')) b.append(text);
+  else b.append(glyphEl(id), text);
   const len = lenText(changed ?? id);
   if (len) b.appendChild(timeEl('span', 'clen', len));
   b.addEventListener('click', () => o.tap(id));
@@ -162,5 +173,6 @@ export function row(id: string, o: Omit<ListOptions, 'sections'>): HTMLElement {
   // the row and its sound side by side: two buttons, neither inside the other
   const r = el('div', 'crow');
   r.append(b, soundButton(changed ?? id));
+  if (lk === 'line') r.append(plays ? practiceUnder(changed ?? id) : bellUnder(id));
   return r;
 }

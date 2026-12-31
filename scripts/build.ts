@@ -63,12 +63,30 @@ const FACES: [family: string, file: string, weight: string, style: string][] = [
   ['Lato', 'lato-300-italic', '300', 'italic'],
   ['Lato', 'lato-400-italic', '400', 'italic'],
   ['IBM Plex Mono', 'plex-mono-400', '400', 'normal'],
+  ...(['300', '400', '500', '700'] as const).flatMap((w): [string, string, string, string][] => [
+    ['Alegreya Sans', `alegreya-sans-latin-${w}-normal`, w, 'normal'],
+    ['Spectral', `spectral-latin-${w}-normal`, w, 'normal'],
+  ]),
+  ['Alegreya', 'alegreya-latin-400-normal', '400', 'normal'],
+  ['Alegreya', 'alegreya-latin-500-normal', '500', 'normal'],
+  ['Alegreya', 'alegreya-latin-400-italic', '400', 'italic'],
+  ['Spectral', 'spectral-latin-400-italic', '400', 'italic'],
   ['IBM Plex Mono', 'plex-mono-500', '500', 'normal'],
+];
+/** The letters of the passages' sources (Sūtra, Śāntideva), which the Latin files do not hold. */
+const EXT: [string, string, string][] = [
+  ['Alegreya', 'alegreya-latin-ext-400-normal', '400'],
+  ['Alegreya', 'alegreya-latin-ext-500-normal', '500'],
+  ['Alegreya Sans', 'alegreya-sans-latin-ext-400-normal', '400'],
+  ['Spectral', 'spectral-latin-ext-400-normal', '400'],
 ];
 const fonts = (): string =>
   `<style>\n${FACES.map(
     ([family, file, weight, style]) =>
       `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${readFileSync(join(ROOT, 'src/fonts', `${file}.woff2`)).toString('base64')}) format('woff2')}`,
+  ).join('\n')}\n${EXT.map(
+    ([family, file, weight]) =>
+      `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF;src:url(data:font/woff2;base64,${readFileSync(join(ROOT, 'src/fonts', `${file}.woff2`)).toString('base64')}) format('woff2')}`,
   ).join('\n')}\n</style>`;
 const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${readFileSync(join(ROOT, 'src/apple-touch-icon.png')).toString('base64')}">`;
 
@@ -141,7 +159,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const markup = readFileSync(src('page.html'), 'utf8');
   if (markup.split(ABOUT).length !== 2) throw new Error(`page.html should have ${ABOUT} once`);
   const body = markup.replace(ABOUT, () => aboutPage(readFileSync(src('about.html'), 'utf8')));
-  const css = readFileSync(src('styles.css'), 'utf8');
+  const css = `${readFileSync(src('styles.css'), 'utf8')}\n${readFileSync(src('looks.css'), 'utf8')}`;
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
   const site = documentOf(null, headLines, css, body, app);
   mkdirSync(join(DIST, 'site'), { recursive: true });

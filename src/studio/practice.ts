@@ -4,6 +4,7 @@ import { $, el, fail } from '../dom.ts';
 import { iconButton } from '../icons.ts';
 import * as K from '../score/index.ts';
 import { openEditor } from './edit.ts';
+import { arcMarks, darkScene, footOf, look, paintStill, shapeOf } from './look.ts';
 import { back } from './nav.ts';
 import { layOut } from './notation.ts';
 import { soundButton } from './player.ts';
@@ -30,6 +31,8 @@ export function renderPractice(): void {
     const c = pageCtx(start);
     head.append(iconButton('back', 'Back', back), moreOf(c, name));
     host.append(head, words, start);
+    const figure = figureOf(id, host);
+    if (figure) start.append(figure);
     // laid out first: the duration reads what the whole comes to
     try {
       const L = layOut();
@@ -46,4 +49,32 @@ export function renderPractice(): void {
     row.append(soundButton(id), edit);
     start.append(row);
   });
+}
+
+/** What the practice is in time, drawn large (each look its own way), over Duration and Play. */
+function figureOf(id: string, host: HTMLElement): HTMLElement | null {
+  const l = look();
+  if (l === 'today') return null;
+  const sh = shapeOf(id);
+  const box = el('div', `pfigure f-${l}`);
+  box.setAttribute('aria-hidden', 'true');
+  if (l === 'sky') {
+    host.classList.toggle('dark', darkScene(sh.scene));
+    document.documentElement.style.setProperty('--foot', `${footOf(sh.scene) * 100}vh`);
+    const cv = el('canvas', 'pscene');
+    host.prepend(cv);
+    paintStill(cv, sh.scene ?? { draw: 'colour', colour: [8, 11, 20] }, host.clientWidth, host.clientHeight);
+    box.innerHTML = `<svg viewBox="0 0 360 172" fill="none" stroke="currentColor" stroke-linecap="round">${arcMarks(sh, 180, 164, 164, 150, 5)}</svg>`;
+  } else {
+    let last = -1;
+    const min = l === 'line' ? 0.045 : 0.042;
+    for (const k of sh.bells) {
+      const at = last >= 0 && k - last < min && k < 0.5 ? last + min : k;
+      last = at;
+      const b = el('b', sh.chance ? 'maybe' : sh.bells.length > 9 ? (l === 'page' ? 'tick' : 'small') : '');
+      b.style.setProperty('--k', String(at));
+      box.appendChild(b);
+    }
+  }
+  return box;
 }

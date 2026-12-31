@@ -31,6 +31,7 @@ export function pill(o: PillOptions): Pill {
   inp.setAttribute('aria-label', o.label);
   const show = (x: number): void => {
     fill.style.width = at(x);
+    box.style.setProperty('--p', String(Number.parseFloat(at(x)) / 100));
     // at the bottom there is nothing filled, and at the top it is all filled: no edge to draw
     fill.classList.toggle('empty', x <= min);
     fill.classList.toggle('full', x >= max);
@@ -77,29 +78,30 @@ export function slide(inp: HTMLInputElement, area: HTMLElement): void {
       const r = area.getBoundingClientRect();
       const min = Number(inp.min);
       const max = Number(inp.max);
-      const u = Math.min(1, Math.max(0, (x - r.left) / (r.width || 1)));
+      const up = area.classList.contains('up');
+      const u = Math.min(1, Math.max(0, up ? (r.bottom - 14 - x) / (r.height - 28 || 1) : (x - r.left) / (r.width || 1)));
       inp.value = String(min + u * (max - min));
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     };
     const move = (m: PointerEvent): void => {
       if (m.pointerId !== e.pointerId || scrolling) return;
       if (!moving) {
-        const dx = Math.abs(m.clientX - x0);
-        const dy = Math.abs(m.clientY - y0);
+        const dx = Math.abs(area.classList.contains('up') ? m.clientY - y0 : m.clientX - x0);
+        const dy = Math.abs(area.classList.contains('up') ? m.clientX - x0 : m.clientY - y0);
         if (Math.max(dx, dy) < 6) return;
         scrolling = dy > dx;
         if (scrolling) return;
         moving = true;
       }
       m.preventDefault();
-      to(m.clientX);
+      to(area.classList.contains('up') ? m.clientY : m.clientX);
     };
     const end = (u: PointerEvent): void => {
       if (u.pointerId !== e.pointerId) return;
       area.removeEventListener('pointermove', move);
       area.removeEventListener('pointerup', end);
       area.removeEventListener('pointercancel', end);
-      if (u.type === 'pointerup' && !scrolling) to(u.clientX);
+      if (u.type === 'pointerup' && !scrolling) to(area.classList.contains('up') ? u.clientY : u.clientX);
       if (inp.value !== was) inp.dispatchEvent(new Event('change', { bubbles: true }));
     };
     e.preventDefault();
@@ -108,6 +110,6 @@ export function slide(inp: HTMLInputElement, area: HTMLElement): void {
     area.addEventListener('pointermove', move);
     area.addEventListener('pointerup', end);
     area.addEventListener('pointercancel', end);
-    if (moving) to(x0);
+    if (moving) to(area.classList.contains('up') ? y0 : x0);
   });
 }
