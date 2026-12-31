@@ -4,6 +4,7 @@
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
+import { bellLine, practiceLine } from './look.ts';
 import { glyphEl } from './notation.ts';
 import { soundButton } from './player.ts';
 import { draftOf, durationOf, S } from './store.ts';
@@ -82,6 +83,8 @@ export interface ListOptions {
   exclude?: ReadonlySet<string>;
   /** rows carry data-proto, so they can be dragged into a score */
   draggable?: boolean;
+  /** no line of notes on the rows (Home, Time: a thing's own page says them) */
+  brief?: boolean;
   /** each row carries its sound at its right: a practice's Play, a bell's Strike (of what it shows) */
   sound?: boolean;
   /** a row with changes not saved (Home: a built-in with a draft): the changed copy's id, whose length it shows, with the dot; else null */
@@ -109,8 +112,9 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     const plus = o.plus?.[sec];
     if (!rows.length && !(plus && !q)) continue;
     any = true;
-    box.appendChild(heading(sec, o, plus));
-    for (const id of rows) box.appendChild(row(id, o));
+    const into = box.appendChild(el('section', `cpart c-${sec}`));
+    into.appendChild(heading(sec, o, plus));
+    for (const id of rows) into.appendChild(row(id, o));
   }
   if (!any)
     box.appendChild(el('p', 'hint cnone', q ? `Nothing matches ‘${o.query?.trim() ?? ''}’.` : 'Nothing here yet.'));
@@ -155,9 +159,15 @@ export function row(id: string, o: Omit<ListOptions, 'sections'>): HTMLElement {
     name.appendChild(dot);
   }
   text.appendChild(name);
+  const kind = K.kindOf(S, id);
+  // a practice and a bell are each a line, under the name; the rest, a glyph beside it
+  if (kind === 'score') text.appendChild(practiceLine(changed ?? id));
+  else if (kind === 'bell') text.appendChild(bellLine(id));
+  else b.append(glyphEl(id));
+  b.append(text);
   const notes = K.firstLine(S, id);
-  if (notes) text.appendChild(el('span', 'cnotes', notes));
-  b.append(glyphEl(id), text);
+  if (notes && !o.brief) text.appendChild(el('span', 'cnotes', notes));
+  else if (notes) b.title = notes;
   const len = lenText(changed ?? id);
   if (len) b.appendChild(timeEl('span', 'clen', len));
   b.addEventListener('click', () => o.tap(id));

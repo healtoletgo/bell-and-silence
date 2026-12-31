@@ -8,27 +8,28 @@
       name="description"
       content="Bell &amp; Silence, a meditation timer, is on iPhone, iPad, Apple Watch and Android for early testers."
     >
+    <!-- head -->
     <style>
     /* the app's colours (src/styles.css), day and night by the system's setting; system fonts; its pictures are beside it */
     :root {
-      --bg: #fbf9f4;
-      --ink: #2b3527;
-      --muted: #6d7364;
-      --line: #e2dbcc;
-      --select: #1f6d92;
-      --button: #3f533a;
-      --button-ink: #fbf9f4;
+      --bg: #edf4f9;
+      --ink: #14252f;
+      --muted: #465a67;
+      --line: #c3d3de;
+      --select: #0d6480;
+      --button: #ffc24a;
+      --button-ink: #241a02;
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d241b;
-        --ink: #f3eee4;
-        --muted: #a9b09d;
-        --line: #36412f;
-        --select: #7cc0dc;
-        --button: #b5c391;
-        --button-ink: #1d241b;
+        --bg: #0b1022;
+        --ink: #eef1f8;
+        --muted: #a9b2cb;
+        --line: #313a5e;
+        --select: #7fd0e6;
+        --button: #ffcb5c;
+        --button-ink: #1a1404;
       }
     }
     body {
@@ -36,11 +37,15 @@
       background: var(--bg);
       color: var(--ink);
       font:
-        17px / 1.6 "Avenir Next",
+        18px / 1.55 "Alegreya Sans",
         "Segoe UI",
         ui-sans-serif,
-        system-ui,
         sans-serif;
+    }
+    .mark {
+      display: block;
+      width: 46px;
+      margin-bottom: 14px;
     }
     main {
       max-width: 640px;
@@ -49,13 +54,15 @@
     }
     h1 {
       margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 400;
+      font-size: 34px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     h2 {
       margin: 32px 0 4px;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 24px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     p,
     li {
@@ -228,7 +235,7 @@
       top: calc(-23 * var(--mm));
       bottom: calc(-23 * var(--mm));
       width: calc(27 * var(--mm));
-      background: #50654a;
+      background: #2c4b43;
       transform: translateX(-50%);
       mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
     }
@@ -305,6 +312,7 @@
   </head>
   <body>
     <main class="top">
+      <!-- mark -->
       <h1>Get the app</h1>
       <p class="when">Bell &amp; Silence</p>
 
@@ -425,7 +433,7 @@
               src="android-home-night.jpg"
               width="1080"
               height="2400"
-              alt="Android: the list of practices and bells, on dark green"
+              alt="Android: the list of practices and bells, by night"
             >
             <span class="brand"
               ><svg viewBox="0 0 24 24" aria-hidden="true">

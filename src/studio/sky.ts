@@ -41,6 +41,8 @@ export interface Palette {
   sun: RGB;
 }
 export interface Sky {
+  /** a colour between the two, where they would mix to grey */
+  mid?: RGB;
   /** the top of the sky and the horizon */
   top: RGB;
   horizon: RGB;
@@ -69,7 +71,54 @@ const DARK_INK = rgb('#28301f');
  * The sky when the sun stands at `h`: its height above the hills as a share of its highest (1 at
  * the top of its arc, 0 on the hills, below 0 set).
  */
+/** On a page (not playing) in the sky look: first light, a sky dark words read on; the player's own otherwise. */
+export const page: { light: Sky | null; lift: number | null; sun: boolean; dim: number; crown: number | null } = {
+  light: null,
+  lift: null,
+  sun: true,
+  dim: 0,
+  // how far down the page the arc's crown is held, so that words have the sky above it
+  crown: null,
+};
+/** A colour no lighter than white words can be read on (4.5:1 and a little over), its hue kept: `k` of the way there. */
+const DEEP = 0.145;
+/** What a warm sky deepens toward: dusk, not brown. */
+const DUSK = rgb('#54406e');
+export function deepen(c: RGB, k: number): RGB {
+  if (k <= 0) return c;
+  const L = luminance(c);
+  if (L <= DEEP) return c;
+  const f = (DEEP / L) ** (1 / 2.2);
+  const low: RGB = [c[0] * f, c[1] * f, c[2] * f];
+  const warm = smooth(0, 60, c[0] - c[2]);
+  return mix(c, mix(low, DUSK, 0.7 * warm), k);
+}
+/** While words are read the sky, and the land under it, deepen behind them; the sun does not. */
 export function skyAt(h: number, day: Palette): Sky {
+  const s = openSky(h, day);
+  const k = page.dim;
+  if (k <= 0.001) return s;
+  return {
+    ...s,
+    top: deepen(s.top, k),
+    horizon: deepen(s.horizon, k),
+    hills: [deepen(s.hills[0], k), deepen(s.hills[1], k), deepen(s.hills[2], k)],
+  };
+}
+function openSky(h: number, day: Palette): Sky {
+  if (page.light) {
+    const far = page.light.horizon;
+    const k = luminance(page.light.horizon) < 0.2 ? [0.72, 0.8, 0.88] : [0.42, 0.2, 0];
+    const to = luminance(page.light.horizon) < 0.2 ? NIGHT_HILL : far;
+    return {
+      ...page.light,
+      hills: [
+        mix(day.hills[0], luminance(page.light.horizon) < 0.2 ? mix(to, far, 0.5) : to, k[0] as number),
+        mix(day.hills[1], to, k[1] as number),
+        mix(day.hills[2], to, k[2] as number),
+      ],
+    };
+  }
   // dusk is long: the day's blue gives way to gold from well up, and night comes on slowly, from
   // the top of the sky first (well before the sun touches the horizon); the horizon keeps its gold
   // until the sun is down

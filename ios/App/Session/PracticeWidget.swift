@@ -60,7 +60,7 @@ struct PracticeWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "practice", intent: ChoosePractice.self, provider: PracticeTimeline()) { e in
             VStack(alignment: .leading, spacing: 4) {
-                Text(e.title).font(.headline).lineLimit(3)
+                Text(e.title).font(.system(.headline, design: .serif)).foregroundStyle(Brand.inkByHour).lineLimit(3)
                 Text(e.detail).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                 Spacer(minLength: 0)
                 if e.link != nil {
@@ -69,7 +69,7 @@ struct PracticeWidget: Widget {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .containerBackground(.background, for: .widget)
+            .containerBackground(Brand.pageByHour, for: .widget)
             .widgetURL(e.link)
         }
         .configurationDisplayName("Practice")

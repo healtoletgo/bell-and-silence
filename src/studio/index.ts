@@ -4,7 +4,7 @@
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
 import { setKnown } from '../failure.ts';
-import { ICONS, moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
+import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import { appKind } from '../native.ts';
 import { type Health, NO_HEALTH } from '../native-health.ts';
 import * as K from '../score/index.ts';
@@ -15,6 +15,7 @@ import { bindPointer } from './drag.ts';
 import { deleteAt, showOpen } from './edit.ts';
 import { healthChecked, healthChosen, healthName, healthSaid, installHealth } from './health.ts';
 import { renderHome, showDevices, showHome } from './home.ts';
+import { hourIcon } from './look.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
@@ -150,7 +151,7 @@ function clearSel(): void {
 /** Home's Time button: an ensō with one gold hand at the hour, drawn again every 15 minutes and whenever Home shows. */
 function renderTimeButton(): void {
   const b = $('timeBtn');
-  b.innerHTML = timeIcon(new Date());
+  b.innerHTML = hourIcon(new Date());
   b.title = 'Time';
   b.setAttribute('aria-label', 'Time');
 }
@@ -167,7 +168,10 @@ function edgeCue(): void {
 const PRIVACY_PAGE = 'https://bell.healtoletgo.com/privacy/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
-  window.addEventListener('resize', edgeCue);
+  window.addEventListener('resize', () => {
+    edgeCue();
+    if (ui.view === 'home' || ui.view === 'practice') render();
+  });
   paintIcons();
   renderTimeButton();
   window.setInterval(() => {
