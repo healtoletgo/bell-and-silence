@@ -2255,8 +2255,20 @@ keep it; a layout snapshot test proves the built-ins unchanged.
 
 The app's records are the authority for its own sessions; Apple Health and Health Connect are a
 sink, and a view of others' records. Why it is so: `docs/design/health.md`. The bridge is
-`native-health.ts`, the same on both phones (iPhone: `Health.swift`): `health()` gives `{write,
-read}`; `connectHealth`, `mindful`, `mindfulAbout`, `mindfulOthers`.
+`native-health.ts`, the same on both phones (iPhone: `Health.swift`, in the `Native` plugin;
+Android: `HealthPlugin.kt`, the plugin `Health`): `health()` gives `{write, read}`; `connectHealth`,
+`mindful`, `mindfulAbout`, `mindfulOthers`.
+
+**Android (Health Connect, `androidx.health.connect:connect-client`):** meditation-type mindfulness
+records, `session:i` as `clientRecordId` with the time of writing as its version, the name as title,
+the notes; no rating. The ids written are kept on the phone, so a set is replaced and deleted without
+reading. Notes are said again only on those of our records still there, which needs reading them; if
+Health Connect refuses that, nothing is written and the log says so. The sheet asks write, read and
+history together; history refused, others' older than 30 days before are not given, and it is said.
+Missing or old Health Connect (Android 9 to 13 need the Play app): choosing says so and opens Play.
+Without the mindfulness feature: choosing says the phone can't keep them yet. Android 8 and work
+profiles: no item, and the log says why. Revoked: the sessions leave Time and it is said once.
+Health Connect's "why" opens the privacy page (`HealthRationaleActivity`).
 
 **One item:** Home's ⋯ has **Apple Health** (Android: **Health Connect**) where there is one; checked
 when writing is allowed or reading is chosen. Chosen with anything not asked, the system's one sheet

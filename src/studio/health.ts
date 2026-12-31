@@ -63,6 +63,12 @@ async function send(k: T.Kept, what: Owed): Promise<Error | null> {
     if (m.delete(k.id)) setOwed(m);
     return null;
   } catch (err) {
+    // the person refused reading, so what was deleted in Health Connect cannot be told: what a session
+    // says is not written again, and nothing is owed
+    if ((err as { code?: unknown }).code === 'needs-read') {
+      noteError('change a session’s notes in Health Connect (allow reading there to)', err);
+      return null;
+    }
     // no card: Health refuses while the phone is locked; sent again when the app is back
     setOwed(owed().set(k.id, whole ? 'set' : 'about'));
     noteError(`write a session to ${healthName()} yet (kept, to send again)`, err);
@@ -143,9 +149,14 @@ const WHERE = (): string =>
 /** What reading found, as a sentence. */
 function found(): string {
   const o = others();
-  if (o.length) return `Showing ${othersSaid(o, android())}.`;
+  // without Health Connect's history permission, others' older records are not given
+  const limit =
+    android() && last.history === false
+      ? ' Showing sessions from 30 days before you first allowed Health Connect.'
+      : '';
+  if (o.length) return `Showing ${othersSaid(o, android())}.${limit}`;
   return android()
-    ? 'No mindfulness sessions from other apps found. If you expect some, look in Health Connect.'
+    ? `No mindfulness sessions from other apps found. If you expect some, look in Health Connect.${limit}`
     : 'No sessions from other apps found. If you expect some, look in Settings › Health › Data Access & Devices › Bell & Silence.';
 }
 /** Write every session already played, once. */
@@ -198,6 +209,7 @@ export function healthChosen(changed: (h: Health) => void): void {
     revoked(h);
     const said: string[] = [];
     if (ask && was.write !== 'on' && h.write === 'on') said.push(await writeAll());
+    last = h;
     if (chosen(h.read) && (await readOthers())) said.push(found());
     if (!ask) said.push(WHERE());
     if (h.write === 'off')

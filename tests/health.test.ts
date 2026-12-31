@@ -88,3 +88,14 @@ test('the report’s line about health says states and counts only', () => {
   assert.ok(said);
   assert.doesNotMatch(said, /\.name\b|\.start\b|\.end\b/);
 });
+
+test('both phones’ bridges take the same calls', () => {
+  const root = new URL('../', import.meta.url);
+  const read = (f: string): string => readFileSync(new URL(f, root), 'utf8');
+  const kotlin = read('android/app/src/main/java/com/healtoletgo/bellsilence/HealthPlugin.kt');
+  const swift = read('ios/App/App/NativePlugin.swift');
+  for (const call of ['health', 'connectHealth', 'mindful', 'mindfulAbout', 'mindfulOthers']) {
+    assert.match(kotlin, new RegExp(`fun ${call}\\(call: PluginCall\\)`), `Android lacks ${call}`);
+    assert.match(swift, new RegExp(`CAPPluginMethod\\(name: "${call}"`), `the iPhone lacks ${call}`);
+  }
+});

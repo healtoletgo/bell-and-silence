@@ -1,5 +1,6 @@
 // The boundary with the phone's health store, Apple Health or Health Connect (DESIGN.md, "Health"):
 // native.ts's boundary, its calls about health. On the web and the computer each does nothing.
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { nativePlugin } from './native.ts';
 import type * as T from './time/session.ts';
 
@@ -10,6 +11,8 @@ export interface Health {
   read: HealthState;
   /** Android: this phone's Health Connect cannot keep mindfulness sessions */
   why?: 'feature';
+  /** Android: whether sessions older than 30 days can be read */
+  history?: boolean;
 }
 export const NO_HEALTH: Health = { write: 'unavailable', read: 'unavailable' };
 
@@ -21,7 +24,9 @@ interface HealthPlugin {
   /** other apps' mindfulness sessions, as they came: checked by the page (time/other.ts) */
   mindfulOthers(): Promise<unknown>;
 }
-const plugin = nativePlugin<HealthPlugin>();
+// Android's is a plugin of its own (HealthPlugin.kt); the iPhone's is the shell's (Health.swift)
+const plugin =
+  Capacitor.getPlatform() === 'android' ? registerPlugin<HealthPlugin>('Health') : nativePlugin<HealthPlugin>();
 
 export const healthState = async (): Promise<Health> => (plugin ? await plugin.health() : NO_HEALTH);
 /** Ask to write and to read together (the system's sheet lets the person refuse either), or, where it cannot be asked, do what gets there: Play's page, or with `open`, Health Connect. */
