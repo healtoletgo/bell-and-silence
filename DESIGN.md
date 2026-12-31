@@ -2789,27 +2789,32 @@ Language check
   Back leaving as Discard when paused (Shawn: no way out but the two words).
 - Holes: a preview has no Done (nothing of it is kept). The watch keeps its own end (Recording) until it is given the same words.
 
-## Wear OS (step 1: keeping time, 2026-12-31)
+## Wear OS (2026-12-31)
 
-The design is `docs/design/wear.md`; this is what is built of it. The module `android/wear` (Kotlin,
-Compose for Wear, Wear OS 4 and later) has the phone app's id and key; its version code is the
-phone's plus 1,000,000,000. It has a list of practices, a player with Pause / Resume and the time
-left, and Back or a swipe to stop. It has been tried on emulators only.
+The design is `docs/design/wear.md`; this is what is built of it. The module `android/wear` (Kotlin, Compose for Wear,
+Wear OS 4 and later) has the phone app's id and key; its version code is the phone's plus 1,000,000,000. It has been
+tried on emulators only, never on a wrist, and no phone has been joined to a watch.
 
-- **Built-ins:** `scripts/wear-assets.ts` (run by `npm run wrap`) writes the catalog in the watch's
-  format and its sounds, from the same code the phone lays practices out with (`src/watch-catalog.ts`).
-  A practice that lays out differently by chance is listed up to six times, once for each draw
-  (`drawn` 1 to 6); the watch picks one at Play.
-- **Time:** a foreground service (media playback) holds a wake lock, and positions come from
-  `elapsedRealtime`. No exact alarm: none has been needed on the emulator.
-- **Bells:** due and struck times go to `files/strikes.jsonl`. After a gap only the latest missed bell
-  is struck. A gap over 30 s ends the record's stretch and begins another, so what did not play is
-  not counted.
-- **Record:** the Apple Watch app's JSON and rules; ended ones wait in `files/ended/` for the Data Layer.
-- **Tests:** `./gradlew :wear:testDebugUnitTest` plays every built-in draw through a hand-moved clock;
-  `node scripts/wear-sit.ts <serial>` measures a real sit with the display off and doze forced.
-- **Not yet:** the screens, ambient mode, Report, the no-speaker and volume checks, audio focus, the
-  phone and Data Layer, release (`release android` builds the phone app alone).
+- **Screens:** Home (the mark, practices, bells; a tap on a bell strikes it), a practice (length, notes, Play, and
+  "Volume is off. Bells are felt only." when so), the player, and after a practice: its name, `complete`, the time and
+  Done. The player is Sky by night, fading to black at the rim: the arc with a dot for each bell and the sun where the
+  practice is, the breath as a swelling circle, the practice's words, the time left, Pause, and paused: Resume and Done.
+  Back and a swipe stop. The type is the system's serif: the app's fonts are woff2, which Android does not load.
+- **Built-ins:** `scripts/wear-assets.ts` (run by `npm run wrap`) writes the catalog and sounds, from the code the phone
+  lays practices out with (`src/watch-catalog.ts`). A practice that lays out differently by chance is listed up to six
+  times, `drawn` 1 to 6; the phone lays such a draw out again when its session arrives (`builtinDraw`).
+- **One strike:** the sound (media audio) and the bell's own feel (`src/bells/feel.ts`, carried in the catalog's
+  `feels`) as a waveform with alarm usage; one pulse on a motor with no strengths.
+- **Time:** a foreground service (media playback) holds a wake lock; positions come from `elapsedRealtime`. No exact
+  alarm. After a gap only the latest missed bell is struck; a gap over 30 s begins a new stretch of the record.
+- **Data Layer:** phone `/catalog`, `/bell/{key}` (assets; WatchLink.java); watch `/session/{id}`, oldest first, the
+  next once the phone has deleted the last; watch `/problem/{when}` with its build, device and stack.
+- **Report:** every problem stays on Home with Report and Close; the report page has the words, build, device and
+  stacks, and with no phone connected a QR code of a short issue address.
+- **Tests:** `./gradlew :wear:testDebugUnitTest`; `node scripts/wear-sit.ts <serial> [practice | hour]` measures a real
+  sit with the display off and doze forced. A debug build has `PretendPhone`, which does a phone's part on the watch.
+- **Not yet:** ambient mode, the watch's battery, audio focus, the app-exit reason at launch, release to `wear:qa`
+  (`release android` builds the phone app alone), the privacy words about Google's Data Layer.
 
 # Ways in (2026-12-31)
 

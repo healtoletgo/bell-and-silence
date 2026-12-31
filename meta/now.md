@@ -24,8 +24,9 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
   (`store/play/full.txt`). Submitting to Apple.
 
-- **Wear OS, step 1 (keeping time) is built** (branch `wear`; DESIGN.md, “Wear OS”): `android/wear`, tried on a Wear OS 6 emulator (AVD `Wear`) only.
-  `./gradlew assembleDebug` now builds it too and needs `npm run wrap android` first. Next: sound and vibration checks and Report.
+- **Wear OS is built but for release** (branch `wear`; DESIGN.md, “Wear OS”): screens, strike with feel, Data Layer, Report. Tried on
+  Wear OS 6 emulators (AVDs `Wear`, `WearLarge`) only; watch and phone have never been joined (needs a Google account on a phone
+  emulator, or real devices). `./gradlew assembleDebug` builds it too and needs `npm run wrap android` first.
 
 ## The ways in and NFC (branch `ways`, 2026-12-31; not merged)
 

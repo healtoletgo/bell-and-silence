@@ -1,11 +1,12 @@
 // A real sit on a watch (or a Wear emulator), measured: a debug build of the Wear OS app plays a
 // built-in practice with the display off and the watch forced into doze, and each bell's lateness is
 // read back. It takes the practice's own length.
-//   node scripts/wear-sit.ts <adb serial> [practice id]
+//   node scripts/wear-sit.ts <adb serial> [practice id | hour]
+// `hour` plays a practice of one hour, a bell every five minutes, put where the phone's catalog goes.
 // The APK: android/wear/build/outputs/apk/debug/wear-debug.apk (./gradlew :wear:assembleDebug).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,8 @@ const ACTIVITY = `${APP}/com.healtoletgo.bellsilence.wear.MainActivity`;
 /** a bell this late or later fails the run */
 const LATE_MS = 1000;
 
-const [serial, practice = 'score:turning-words'] = process.argv.slice(2);
+const [serial, asked = 'score:turning-words'] = process.argv.slice(2);
+const practice = asked === 'hour' ? 'test:hour' : asked;
 if (!serial) throw new Error('wear-sit: give the adb serial of the watch (adb devices)');
 const ADB = join(process.env['ANDROID_HOME'] ?? join(homedir(), 'Library/Android/sdk'), 'platform-tools/adb');
 const adb = (...args: string[]): string => execFileSync(ADB, ['-s', serial, ...args], { encoding: 'utf8' }).trim();
@@ -26,8 +28,20 @@ const say = (line: string): void => {
 };
 
 const catalog = JSON.parse(readFileSync(join(ROOT, 'android/wear/src/main/assets/catalog.json'), 'utf8')) as {
-  practices: { id: string; drawn: number; length: number; events: { kind: string }[] }[];
+  practices: { id: string; name: string; notes: string; drawn: number; length: number; events: object[] }[];
+  bells: { bell: string; force: number }[];
 };
+if (asked === 'hour') {
+  const bell = catalog.bells[0];
+  if (!bell) throw new Error('wear-sit: the built-in catalog has no bell');
+  const events = Array.from({ length: 13 }, (_, i) => ({
+    t: i * 300,
+    kind: 'bell',
+    bell: bell.bell,
+    force: bell.force,
+  }));
+  catalog.practices = [{ id: practice, name: 'An hour', notes: '', drawn: 1, length: 3600, events }];
+}
 const first = catalog.practices.find((p) => p.id === practice);
 if (!first) throw new Error(`wear-sit: no practice ${practice} in the built-in catalog`);
 
@@ -37,6 +51,13 @@ sh('dumpsys deviceidle unforce');
 sh('dumpsys battery reset');
 sh('input keyevent KEYCODE_WAKEUP');
 sh(`pm clear ${APP}`);
+if (asked === 'hour') {
+  const file = join(tmpdir(), 'wear-sit-catalog.json');
+  writeFileSync(file, JSON.stringify(catalog));
+  adb('push', file, '/data/local/tmp/wear-sit-catalog.json');
+  sh(`run-as ${APP} mkdir -p files`);
+  sh(`cat /data/local/tmp/wear-sit-catalog.json | run-as ${APP} sh -c 'cat > files/catalog.json'`);
+}
 sh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
 sh(`am start -W -n ${ACTIVITY} --es sit ${practice}`);
 say(`${practice} started, ${first.length} s`);
@@ -70,7 +91,7 @@ const records = read('files/ended/*')
 const problems = read('files/problems.txt');
 const record = records.at(-1);
 const draw = catalog.practices.find((p) => p.id === practice && p.drawn === record?.drawn);
-const bells = draw?.events.filter((e) => e.kind === 'bell').length;
+const bells = (draw?.events as { kind: string }[] | undefined)?.filter((e) => e.kind === 'bell').length;
 for (const s of strikes) say(`bell at ${s.t} s: ${s.struck === null ? 'NOT struck' : 'struck'}, ${s.lateMs} ms late`);
 const late = strikes.map((s) => s.lateMs).sort((a, b) => a - b);
 say(`${strikes.length} of ${bells} bells; late: median ${late[late.length >> 1]} ms, worst ${late.at(-1)} ms`);
