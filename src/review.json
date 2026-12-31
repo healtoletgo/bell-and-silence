@@ -82,17 +82,11 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "Wear OS: keeping time",
-          "what": "The first step: a plain watch app that proves it can keep time for a whole sit with its screen off.",
+          "name": "Wear OS",
+          "what": "The first step is done: in a 20-minute practice with the screen off, all 21 bells rang, the latest 18 thousandths of a second late. That was a simulator, which cannot show how a real watch sleeps. The screens, sound, vibration and the link with the phone are being built now.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
-          "judge": "Nothing yet."
-        }
-      ]
-    },
-    {
-      "title": "Next",
-      "about": "Designed and reviewed, waiting for their turn.",
-      "items": [
+          "judge": "Nothing until it is on a watch."
+        },
         {
           "name": "Bells you can feel",
           "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on.",
@@ -108,18 +102,18 @@
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
           ],
           "judge": "That calls come back when the sit ends."
-        },
+        }
+      ]
+    },
+    {
+      "title": "Next",
+      "about": "Designed and reviewed, waiting for their turn.",
+      "items": [
         {
           "name": "The sky, on Android",
           "what": "The app's scenes as a screensaver, then as a wallpaper that stays still and changes with the hour.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
           "judge": "The look, and the battery."
-        },
-        {
-          "name": "The rest of Wear OS",
-          "what": "Its screens, sound, vibration, sessions sent to the phone, and reports.",
-          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
-          "judge": "Nothing until it is on a watch."
         },
         {
           "name": "A second full review",
