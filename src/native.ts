@@ -32,7 +32,7 @@ import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from './time/watch.ts';
+import { chanceFrom, type Draws, drawOf, heard, pruned, sessionOf, watchRecordOf } from './time/watch.ts';
 import { catalogOf, forWear } from './watch-catalog.ts';
 import { watchWav } from './watch-sound.ts';
 
@@ -354,9 +354,11 @@ async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): P
 /** Send each bell sound not yet sent, then the catalog. */
 async function sendCatalog(): Promise<void> {
   if (!watch) return;
+  // first, whatever becomes of the sending: what has piled up is cleared
+  localStorage.setItem(DRAWS, JSON.stringify(pruned(keptDraws(), (id) => !!K.kindOf(S, id))));
   const { catalog, sounds, draws } = catalogNow();
   // kept before it goes (nothing else is written between: a watch session comes in after), so a session of it finds its draw
-  localStorage.setItem(DRAWS, JSON.stringify(draws));
+  localStorage.setItem(DRAWS, JSON.stringify(pruned(draws, (id) => !!K.kindOf(S, id))));
   const sent = new Set<string>(JSON.parse(localStorage.getItem(SENT) ?? '[]') as string[]);
   for (const [key, p] of sounds) {
     if (sent.has(key)) continue;

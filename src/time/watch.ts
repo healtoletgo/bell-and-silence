@@ -84,6 +84,19 @@ export function sessionOf(r: WatchRecord, draw: Draw | undefined, name: string):
   };
 }
 
+/** How many of a practice's draws are kept: what a watch may still hold, though it was away while the practice changed. */
+export const KEPT_DRAWS = 5;
+/**
+ * The draws worth keeping: the last few of each practice there still is. A session of one let go is still
+ * kept, as one item of the length played (sessionOf), or with the draw it carries.
+ */
+export const pruned = (d: Draws, there: (id: string) => boolean): Draws =>
+  Object.fromEntries(
+    Object.entries(d)
+      .filter(([id]) => there(id))
+      .map(([id, mine]) => [id, mine.slice(-KEPT_DRAWS)]),
+  );
+
 /** The draw a record was played from. */
 export const drawOf = (d: Draws, r: WatchRecord): Draw | undefined => d[r.of]?.find((x) => x.drawn === r.drawn);
 

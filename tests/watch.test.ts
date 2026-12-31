@@ -7,7 +7,7 @@ import { builtins } from '../src/catalog.ts';
 import { canonical } from '../src/merge.ts';
 import * as K from '../src/score/index.ts';
 import * as T from '../src/time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from '../src/time/watch.ts';
+import { chanceFrom, type Draws, drawOf, heard, pruned, sessionOf, watchRecordOf } from '../src/time/watch.ts';
 import { catalogOf, durationIn, forWear } from '../src/watch-catalog.ts';
 
 const swift: unknown = JSON.parse(readFileSync(new URL('./fixtures/watch-session.json', import.meta.url), 'utf8'));
@@ -63,6 +63,19 @@ test('a session heard: its practice’s older draws go, its own is used, a later
       [0, true],
       [5, false],
     ],
+  );
+});
+
+test('draws do not pile up: the last few of each practice, none of a deleted one', () => {
+  const d: Draws = {
+    'score:sit': Array.from({ length: 12 }, (_, i) => drawOfSit(i + 1)),
+    gone: [drawOfSit(1)],
+  };
+  const after = pruned(d, (id) => !!K.kindOf(S, id));
+  assert.deepEqual(Object.keys(after), ['score:sit']);
+  assert.deepEqual(
+    after['score:sit']?.map((x) => x.drawn),
+    [8, 9, 10, 11, 12],
   );
 });
 
