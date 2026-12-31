@@ -5,15 +5,15 @@ import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
 import { setKnown } from '../failure.ts';
 import { ICONS, moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
-import type { HealthState } from '../native.ts';
 import { appKind } from '../native.ts';
+import { type Health, NO_HEALTH } from '../native-health.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { installAbout, showAbout } from './about.ts';
 import { canSync, installDevices, syncPressed } from './devices.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showOpen } from './edit.ts';
-import { healthChosen, installHealth } from './health.ts';
+import { healthChecked, healthChosen, healthName, healthSaid, installHealth } from './health.ts';
 import { renderHome, showDevices, showHome } from './home.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
@@ -179,7 +179,7 @@ export function installStudio(): void {
   // in; and, where there is Apple Health, the sessions written there (health.ts)
   let homeMore = moreMenu([]);
   $('timeBtn').after(homeMore);
-  let health: HealthState = 'unavailable';
+  let health: Health = NO_HEALTH;
   const homeMenu = (): void => {
     const toNight = theme() === 'day';
     const items: MenuItem[] = [
@@ -205,12 +205,12 @@ export function installStudio(): void {
         run: () => importFile(() => (ui.view === 'time' ? redrawTime() : render())),
       },
     ];
-    if (health !== 'unavailable')
+    if (health.write !== 'unavailable' || health.read !== 'unavailable' || health.why)
       items.push({
-        label: 'Apple Health',
-        title: 'Each session written as mindful minutes',
+        label: healthName(),
+        title: 'Your sessions written there, and other apps’ shown on Time',
         can: true,
-        checked: health === 'on',
+        checked: healthChecked(health),
         icon: ICONS.heart,
         run: () => healthChosen(healthChanged),
       });
@@ -250,7 +250,7 @@ export function installStudio(): void {
     homeMore.replaceWith(next);
     homeMore = next;
   };
-  const healthChanged = (s: HealthState): void => {
+  const healthChanged = (s: Health): void => {
     health = s;
     homeMenu();
   };
@@ -288,7 +288,12 @@ export function installStudio(): void {
   installPlayer();
   installTime();
   installAbout();
-  setKnown({ screen: () => ui.view, app: appKind, practice: playingNow, names: namesGiven });
+  setKnown({
+    screen: () => ui.view,
+    app: () => [appKind(), healthSaid()].filter(Boolean).join(', '),
+    practice: playingNow,
+    names: namesGiven,
+  });
   // sessions naming a score by its id before version 7 are renamed with it (once; again if cut short)
   renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({

@@ -7,6 +7,7 @@ import build from 'virtual:build';
 import { messages, reason } from '../dom.ts';
 import { theme } from '../theme.ts';
 import { everything } from '../time/db.ts';
+import { healthSaid } from './health.ts';
 import { keptFiles } from './media.ts';
 import { doc, keptObjects, S } from './store.ts';
 import { bundleOf } from './transfer.ts';
@@ -15,6 +16,7 @@ import { bundleOf } from './transfer.ts';
 const KEPT = [
   'bellsilence.device',
   'bellsilence.health.owed',
+  'bellsilence.health.reading',
   'bellsilence.library.v1',
   'bellsilence.objects.v1',
   'bellsilence.objects.v2.damaged',
@@ -68,6 +70,8 @@ export async function stateText(): Promise<string> {
     zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     window: [innerWidth, innerHeight, devicePixelRatio],
     theme: theme(),
+    // states and counts only: never another app's name, title or time (health.ts)
+    health: healthSaid(),
     open: doc.root,
     settings: await read(
       'settings',

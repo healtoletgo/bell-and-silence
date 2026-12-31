@@ -59,6 +59,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "mindfulAbout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "health", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "mindfulOthers", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "took", returnType: CAPPluginReturnPromise),

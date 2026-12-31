@@ -23,14 +23,50 @@ extension NativePlugin {
         }
     }
 
-    @objc func health(_ call: CAPPluginCall) { call.resolve(["state": healthState]) }
-
-    @objc func connectHealth(_ call: CAPPluginCall) {
-        guard HKHealthStore.isHealthDataAvailable() else { return call.resolve(["state": "unavailable"]) }
-        healthStore.requestAuthorization(toShare: [mindfulType], read: nil) { _, error in
-            if let error { return call.fail(error) }
-            call.resolve(["state": self.healthState])
+    /// {write, read}: whether sessions can be written, and whether reading has been asked. Apple never
+    /// says whether a read was allowed, so asked is 'unknown'.
+    private func state(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else {
+            return call.resolve(["write": "unavailable", "read": "unavailable"])
         }
+        healthStore.getRequestStatusForAuthorization(toShare: [], read: [mindfulType]) { status, error in
+            if let error { return call.fail(error) }
+            call.resolve(["write": self.healthState, "read": status == .shouldRequest ? "ask" : "unknown"])
+        }
+    }
+
+    @objc func health(_ call: CAPPluginCall) { state(call) }
+
+    /// Apple's one sheet, for writing and reading together; the person can refuse either. Asked
+    /// already, it shows nothing.
+    @objc func connectHealth(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return state(call) }
+        healthStore.requestAuthorization(toShare: [mindfulType], read: [mindfulType]) { _, error in
+            if let error { return call.fail(error) }
+            self.state(call)
+        }
+    }
+
+    /// Every mindful session other apps saved: ours (the phone's and the watch's: our bundle id) are
+    /// never read back as theirs.
+    @objc func mindfulOthers(_ call: CAPPluginCall) {
+        guard let ours = Bundle.main.bundleIdentifier else { return call.bug("the app has no bundle identifier") }
+        let byStart = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let query = HKSampleQuery(
+            sampleType: mindfulType, predicate: nil, limit: HKObjectQueryNoLimit, sortDescriptors: [byStart]
+        ) { _, found, error in
+            guard let found else { return error.map { call.fail($0) } ?? call.bug("Apple Health did not answer") }
+            let sessions: [JSObject] = found.compactMap { s -> JSObject? in
+                let source = s.sourceRevision.source
+                if source.bundleIdentifier.hasPrefix(ours) { return nil }
+                return [
+                    "id": s.uuid.uuidString, "app": source.bundleIdentifier, "appName": source.name,
+                    "start": s.startDate.timeIntervalSince1970 * 1000, "end": s.endDate.timeIntervalSince1970 * 1000,
+                ]
+            }
+            call.resolve(["sessions": sessions])
+        }
+        healthStore.execute(query)
     }
 
     /// Whether Health takes a write now; refused here, so a call never says done when nothing was written.

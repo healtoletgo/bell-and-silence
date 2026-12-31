@@ -33,9 +33,9 @@ const FIXED = new Set(
   (
     'About|Add mode|Another seed|Apple Health|Back|Back to how it came|Back to the group|Brightness|Close|' +
     'Copy the details|Delete|Devices|Discard|Done|Drag to move|Duplicate|Duration|Edit|Export definition|' +
-    'Export everything|Export sound|Go to Now|Group|Home|Import|Make a related bell|Name|Notes|Pause|Play|Privacy|' +
+    'Export everything|Export sound|Go to Now|Group|Health Connect|Home|Import|Make a related bell|Name|Notes|Pause|Play|Privacy|' +
     'Rating|Report|Restore|Resume|Save|Save as your own|Save as your own…|Save it under this name|Scan|Show everything|' +
-    'Sync|Time|Times it plays|Undo|Volumes|Fewer times|More times|As many as fit'
+    'Open Health Connect|Sync|Time|Times it plays|Undo|Volumes|Fewer times|More times|As many as fit'
   ).split('|'),
 );
 let did = 'none';
