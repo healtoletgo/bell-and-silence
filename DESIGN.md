@@ -2053,10 +2053,10 @@ what the kernel cannot already say.
   comes). Ended, it is kept among the ended (a file each, named by when it ended) and goes to the phone
   in that order by `transferUserInfo(["session": json])` once WatchConnectivity is active (queued by
   watchOS; it outlasts the app and a phone away). The shell keeps each in a file named by when it
-  came and offers it to the page (event `session { json }`) at each launch and as it comes, in that
-  order, until the page answers `took({ id })`; what has no id is let go. The page takes them in one
+  came and offers it to the page (event `session { json, id }`) at each launch and as it comes, in that
+  order, until the page answers `took({ id })`; one with no id is given one. The page takes them in one
   after another (`intake`). The page reads it (`watchRecordOf`: what
-  is not a record is said and let go), makes it whole from its draw (`sessionOf`) and keeps it with
+  is not a record is kept as it came and said once, above), makes it whole from its draw (`sessionOf`) and keeps it with
   `mergeIn`, the one way a session from elsewhere comes in (so taking one twice is nothing), so
   Home's line, your devices (a sync soon after) and Apple Health hear it through `onKept`; its practice's older draws
   go then (sessions arrive in the order they ended, one at a time, so none of an older draw is still
