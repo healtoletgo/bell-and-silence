@@ -60,7 +60,7 @@ public class SaveActivity extends Activity {
         new Thread(() -> {
             Exception error = null;
             try (OutputStream out = getContentResolver().openOutputStream(to, "wt")) {
-                if (out == null) throw new IOException("The place chosen could not be written to");
+                if (out == null) throw new IOException("The place selected could not be written to");
                 Files.copy(from.toPath(), out);
             } catch (Exception e) {
                 error = e;

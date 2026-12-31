@@ -669,7 +669,7 @@ there changes the other. The pickers' pictures are the page itself (`npm run pre
 | Seen (unlock, home) | this hour's still | nothing |
 | Out of sight, or the screen goes off, under half a day kept ahead | | the missing stills |
 | Untouched for more than a day | the last day's still nearest the same time of day | new ones when next out of sight |
-| Battery saver | the nearest still (with none, a dark ground) | nothing |
+| Battery saver | the nearest still | nothing; with no still at all, this hour's only |
 | Phone turned | this way's still, else the other way's, covering | this way's, when next out of sight |
 | Storage full | the nearest still | stops at the first write; said in the app; tried again next time out of sight |
 | Web view missing or updating | the nearest still | nothing; said in the app; tried again next time |

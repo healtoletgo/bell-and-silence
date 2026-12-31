@@ -2,4 +2,7 @@
 <!-- Android 11 and older. What Health Connect was asked (HealthPlugin.kt) stays on this phone: another has not been asked. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="health.xml" />
+    <!-- remade by the app (Practices.java), and the stills an earlier build kept here (SkyStills.java) -->
+    <exclude domain="file" path="practices.json" />
+    <exclude domain="file" path="sky/" />
 </full-backup-content>

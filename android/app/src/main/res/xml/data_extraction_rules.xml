@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and later. What Health Connect was asked (HealthPlugin.kt) stays on this phone: another has not been asked. -->
+<!-- Android 12 and later. What Health Connect was asked (HealthPlugin.kt) stays on this phone: another has not been asked.
+     The widget's list is remade by the app, and stills must never fill the 25 MB a backup may be. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="health.xml" />
+        <exclude domain="file" path="practices.json" />
+        <exclude domain="file" path="sky/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="health.xml" />
+        <exclude domain="file" path="practices.json" />
+        <exclude domain="file" path="sky/" />
     </device-transfer>
 </data-extraction-rules>

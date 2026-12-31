@@ -56,6 +56,8 @@ public class NativePlugin extends Plugin {
 
     @Override
     public void load() {
+        // stills an earlier build kept among the backed-up files
+        SkyStills.dropBackedUp(getContext());
         watch = new WatchLink(
             getContext(),
             new WatchLink.Tell() {
