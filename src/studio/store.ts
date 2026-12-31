@@ -11,6 +11,7 @@ import type { Obj, Own } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, sessions } from '../time/db.ts';
 import type { Tombstone } from '../time/session.ts';
+import { durationIn } from '../watch-catalog.ts';
 import { render, ui } from './ui.ts';
 
 /**
@@ -210,13 +211,8 @@ export function root(): string {
   if (!doc.root) throw new Bug('no score is open');
   return doc.root;
 }
-/** The duration a score is given when it is played as the whole: its own (exact or a range); 0 for a piece. */
-/** The duration it is played for, as the whole: fill alone has no end (forever: it plays until it is stopped). */
-export const durationOf = (id: string): K.Range => {
-  const v = K.resolve(S, id, 'duration');
-  if (v === 'fill') return { min: Number.POSITIVE_INFINITY, max: Number.POSITIVE_INFINITY };
-  return v ?? { min: 0, max: 0 };
-};
+/** The duration a score is played for, as the whole (watch-catalog.ts, shared with the watch's built-ins). */
+export const durationOf = (id: string): K.Range => durationIn(S, id);
 /** The sentence for a score that does not fit its duration. */
 export const needsText = (required: number): string => `needs at least ${K.fmtSeconds(Math.ceil(required))}`;
 

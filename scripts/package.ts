@@ -89,7 +89,7 @@ function android(): void {
   if (!env['JAVA_HOME'] && existsSync(studioJava)) env['JAVA_HOME'] = studioJava;
   const props: Record<string, string> = { ...key, versionName: v.name, versionCode: String(v.build) };
   for (const [k, value] of Object.entries(props)) env[`ORG_GRADLE_PROJECT_${k}`] = value;
-  execFileSync('./gradlew', ['-q', 'bundleRelease'], { cwd: join(ROOT, 'android'), stdio: 'inherit', env });
+  execFileSync('./gradlew', ['-q', ':app:bundleRelease'], { cwd: join(ROOT, 'android'), stdio: 'inherit', env });
   mkdirSync(dirname(AAB), { recursive: true });
   copyFileSync(join(ROOT, 'android/app/build/outputs/bundle/release/app-release.aab'), AAB);
 }

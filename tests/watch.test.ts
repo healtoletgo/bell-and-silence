@@ -65,9 +65,13 @@ test('a session heard: its practice’s older draws go, its own is used, a later
   );
 });
 
-test('the watch keeps a play by the phone rule: the same 30 s (Record.keepS is session.ts KEEP_S)', () => {
-  const source = readFileSync(new URL('../ios/App/Watch/Player.swift', import.meta.url), 'utf8');
-  const m = /static let keepS = ([\d.]+)/.exec(source);
-  assert.ok(m, 'Player.swift names Record.keepS');
-  assert.equal(Number(m[1]), T.KEEP_S);
+test('both watches keep a play by the phone rule: the same 30 s (session.ts KEEP_S)', () => {
+  for (const [file, line] of [
+    ['ios/App/Watch/Player.swift', /static let keepS = ([\d.]+)/],
+    ['android/wear/src/main/java/com/healtoletgo/bellsilence/wear/Record.kt', /const val KEEP_S = ([\d.]+)/],
+  ] as const) {
+    const m = line.exec(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'));
+    assert.ok(m, `${file} names KEEP_S`);
+    assert.equal(Number(m[1]), T.KEEP_S);
+  }
 });

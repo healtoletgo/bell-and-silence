@@ -28,13 +28,13 @@ import type { Patch } from './engine/index.ts';
 import { Bug, Said } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
 import * as K from './score/index.ts';
-import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
 import { chanceFrom, type Draws, drawOf, heard, sessionOf, watchRecordOf } from './time/watch.ts';
-import { watchKey, watchWav } from './watch-sound.ts';
+import { type Catalog, catalogOf } from './watch-catalog.ts';
+import { watchWav } from './watch-sound.ts';
 
 /** The session, as the player has it: where it is (seconds) of how long. */
 export interface NowPlaying {
@@ -44,26 +44,6 @@ export interface NowPlaying {
   at: number;
   /** null: it has no end (a piece played alone: it plays until it is stopped) */
   length: number | null;
-}
-/** A bell as the watch strikes it: its sound (keyed, at unit force) and its force (dB), applied as a gain. */
-interface Struck {
-  bell: string;
-  force: number;
-}
-/** What a practice on the watch plays, in the layout's own shape: bells at their times, and the breath it guides, the
- *  text it shows and the scene it shows, each lasting until the next of its kind (a breath of null guides none).
- *  Hearts are not sent: the watch plays none (a named hole, DESIGN.md: Hearts). */
-type WatchEvent =
-  | ({ t: number; kind: 'bell' } & Struck)
-  | { t: number; kind: 'breath'; pattern: ReturnType<typeof K.breathOf> }
-  | { t: number; kind: 'text'; text: string }
-  | { t: number; kind: 'image'; scene: string };
-interface Catalog {
-  /** the real stars, as every sky in the app draws them (stars.ts) */
-  stars: ReturnType<typeof chart>;
-  /** each laid out from a draw (`drawn`: time/watch.ts), which a session played on the watch names */
-  practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
-  bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
 /** A failure no call waits for: what was being done, its words, the native stack, whether the app itself broke, and what the person can do. */
 interface Problem {
@@ -275,12 +255,6 @@ export function playing(state: NowPlaying | null): void {
 }
 
 // ---------- the watch's catalog ----------
-/** A drawn scene's name from a choice, else dark (a photo or a colour has no drawn form on the watch). */
-const sceneName = (c: K.Choice | undefined): string => {
-  const s = c && typeof c !== 'string' ? sceneOf(c) : null;
-  return s?.draw === 'drawn' ? s.name : 'dark';
-};
-
 /** Each practice's draws for the watch (time/watch.ts), kept until no watch session can be of them. */
 const DRAWS = 'bellsilence.watch.draws';
 const keptDraws = (): Draws => JSON.parse(localStorage.getItem(DRAWS) ?? '{}') as Draws;
@@ -305,42 +279,7 @@ function drawFor(d: Draws, id: string): { L: K.Layout; drawn: number } {
 /** The catalog now, every bell sound it needs, and the draws it was laid out from. */
 function catalogNow(): { catalog: Catalog; sounds: Map<string, Patch>; draws: Draws } {
   const draws = keptDraws();
-  const sounds = new Map<string, Patch>();
-  const struck = (id: string): Struck => {
-    const p = K.patchOf(S, id);
-    const bell = watchKey(p);
-    sounds.set(bell, p);
-    return { bell, force: p.mallet?.strengthDb ?? 0 };
-  };
-  const listed = [...Object.values(S.builtin), ...Object.values(S.user)].filter((o) => o.catalog).map((o) => o.id);
-  const practices: Catalog['practices'] = [];
-  const bells: Catalog['bells'] = [];
-  for (const id of listed) {
-    const kind = K.kindOf(S, id);
-    if (kind === 'bell') bells.push({ id, name: K.displayName(S, id), notes: K.firstLine(S, id), ...struck(id) });
-    if (kind !== 'score' || K.isPiece(S, id)) continue;
-    const { L, drawn } = drawFor(draws, id);
-    if (!L.fits || L.length <= 0) continue;
-    const events: WatchEvent[] = [];
-    for (const ev of L.events) {
-      if (ev.kind === 'bell') events.push({ t: ev.t, kind: 'bell', ...struck(ev.id) });
-      else if (ev.kind === 'image') events.push({ t: ev.t, kind: 'image', scene: sceneName(ev.choice) });
-      else if (ev.kind === 'breath') events.push({ t: ev.t, kind: 'breath', pattern: K.breathOf(S, ev.id) });
-      else if (ev.kind === 'text' && typeof ev.choice === 'string')
-        events.push({ t: ev.t, kind: 'text', text: ev.choice });
-    }
-    // only what the watch can play: a practice with no bell and no breath is left out
-    if (!events.some((e) => e.kind === 'bell' || (e.kind === 'breath' && e.pattern))) continue;
-    practices.push({
-      id,
-      name: K.displayName(S, id),
-      notes: K.firstLine(S, id),
-      length: L.length,
-      events,
-      drawn,
-    });
-  }
-  return { catalog: { stars: chart(), practices, bells }, sounds, draws };
+  return { ...catalogOf(S, chart(), (id) => [drawFor(draws, id)]), draws };
 }
 
 /** The bell sounds already sent (the phone keeps them and passes them on to the watch). */

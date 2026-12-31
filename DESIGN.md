@@ -2754,3 +2754,25 @@ Language check
   zero, the preview's Back, Back re-pushed, two thresholds, the hand's redraw, one name. Not taken:
   Back leaving as Discard when paused (Shawn: no way out but the two words).
 - Holes: a preview has no Done (nothing of it is kept). The watch keeps its own end (Recording) until it is given the same words.
+
+## Wear OS (step 1: keeping time, 2026-12-31)
+
+The design is `docs/design/wear.md`; this is what is built of it. The module `android/wear` (Kotlin,
+Compose for Wear, Wear OS 4 and later) has the phone app's id and key; its version code is the
+phone's plus 1,000,000,000. It has a list of practices, a player with Pause / Resume and the time
+left, and Back or a swipe to stop. It has been tried on emulators only.
+
+- **Built-ins:** `scripts/wear-assets.ts` (run by `npm run wrap`) writes the catalog in the watch's
+  format and its sounds, from the same code the phone lays practices out with (`src/watch-catalog.ts`).
+  A practice that lays out differently by chance is listed up to six times, once for each draw
+  (`drawn` 1 to 6); the watch picks one at Play.
+- **Time:** a foreground service (media playback) holds a wake lock, and positions come from
+  `elapsedRealtime`. No exact alarm: none has been needed on the emulator.
+- **Bells:** due and struck times go to `files/strikes.jsonl`. After a gap only the latest missed bell
+  is struck. A gap over 30 s ends the record's stretch and begins another, so what did not play is
+  not counted.
+- **Record:** the Apple Watch app's JSON and rules; ended ones wait in `files/ended/` for the Data Layer.
+- **Tests:** `./gradlew :wear:testDebugUnitTest` plays every built-in draw through a hand-moved clock;
+  `node scripts/wear-sit.ts <serial>` measures a real sit with the display off and doze forced.
+- **Not yet:** the screens, ambient mode, Report, the no-speaker and volume checks, audio focus, the
+  phone and Data Layer, release (`release android` builds the phone app alone).

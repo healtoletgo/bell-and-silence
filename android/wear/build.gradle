@@ -1,0 +1,55 @@
+// Bell & Silence on Wear OS (docs/design/wear.md): the phone app's id and key, version codes of its own.
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace = "com.healtoletgo.bellsilence.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.healtoletgo.bellsilence"
+        // Wear OS 4
+        minSdkVersion 33
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // the phone's build number above a billion: Play needs the two apps' codes to differ
+        versionCode 1_000_000_000 + Integer.parseInt((project.findProperty('versionCode') ?: '1').toString())
+        versionName project.findProperty('versionName') ?: '1.0'
+    }
+    buildFeatures { compose = true }
+    if (project.hasProperty('keystoreFile')) {
+        signingConfigs {
+            release {
+                storeFile file(project.property('keystoreFile'))
+                storePassword project.property('keystorePassword')
+                keyAlias project.property('keyAlias')
+                keyPassword project.property('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.cable' }
+        release {
+            if (project.hasProperty('keystoreFile')) signingConfig signingConfigs.release
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.activity:activity-compose:1.13.0"
+    implementation "androidx.wear.compose:compose-material3:1.7.2"
+    implementation "androidx.wear.compose:compose-foundation:1.7.2"
+    implementation "androidx.wear:wear-ongoing:1.1.1"
+    implementation "androidx.core:core:$rootProject.ext.androidxCoreVersion"
+    testImplementation "junit:junit:$rootProject.ext.junitVersion"
+    // Android's own org.json is a stub in unit tests
+    testImplementation "org.json:json:20250517"
+}
+
+// the built-in practices and bells come from the app's catalog: a watch app without them is empty
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    def catalog = file('src/main/assets/catalog.json')
+    doFirst {
+        if (!catalog.exists()) throw new GradleException("wear: no ${catalog}; run `npm run wrap android` (scripts/wear-assets.ts) first")
+    }
+}

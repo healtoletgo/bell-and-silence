@@ -24,6 +24,9 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
   (`store/play/full.txt`). Submitting to Apple.
 
+- **Wear OS, step 1 (keeping time) is built** (branch `wear`; DESIGN.md, “Wear OS”): `android/wear`, tried on a Wear OS 6 emulator (AVD `Wear`) only.
+  `./gradlew assembleDebug` now builds it too and needs `npm run wrap android` first. Next: sound and vibration checks and Report.
+
 ## Version 1.0.0 (2026-12-30)
 
 Shawn decided: free everywhere, and 1.0 is the first release on both platforms. All 500 passages are lines from public-domain
