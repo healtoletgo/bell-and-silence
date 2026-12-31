@@ -689,6 +689,9 @@ function stopPlayer(silent: boolean): void {
   p.body.hush();
   clearTimeout(swap);
   $('pMedia').classList.remove('show');
+  // what it did to the sky for its words goes with it: Home's sky is its own
+  page.dim = 0;
+  page.crown = null;
 }
 let leaving = 0;
 /** Discard asked once: the same control now says "Discard?" and a second tap discards; anything else, or 4 s, returns it. */
@@ -885,12 +888,9 @@ export function soundButton(id: string): HTMLButtonElement {
 /** A part of a score, played on its own to hear it: not remembered. */
 export const previewButton = (id: string): HTMLButtonElement => iconButton('play', 'Play', () => preview(id));
 
-/** How long the volumes stay up untouched. */
-const VOLUMES_MS = 6000;
 /**
  * The volumes, put away: one sign, the speaker, which shows about how loud it is; a tap brings the
- * volumes, one for each thing the practice sounds. They go by themselves, or by a tap anywhere else, and never
- * while a finger, a pointer or the keyboard is on them.
+ * volumes, one for each thing the practice sounds. They close by the speaker, a tap on the sky, or Escape.
  */
 function installSound(): void {
   const panel = $('pSession');
@@ -898,7 +898,6 @@ function installSound(): void {
   b.type = 'button';
   b.setAttribute('aria-controls', 'pSession');
   $('player').insertBefore(b, panel);
-  let timer = 0;
   const loud = (): number =>
     Math.max(0, ...B.CHANNELS.filter((c) => !volumes.get(c)?.hidden).map((c) => 1 - B.volume(c) / B.VOLUME_MIN));
   const draw = (): void => {
@@ -913,35 +912,22 @@ function installSound(): void {
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8v4.4h3L11 18V6L6.5 9.8z" fill="currentColor"/>${waves}</svg>`;
   };
   const show = (on: boolean): void => {
-    clearTimeout(timer);
     panel.toggleAttribute('data-up', on);
     $('player').classList.toggle('sounding', on);
     b.setAttribute('aria-expanded', String(on));
-    b.title = on ? 'Close the volumes' : 'Volume';
-    b.setAttribute('aria-label', b.title);
     draw();
-    if (on) wait();
   };
-  const wait = (): void => {
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      if (panel.matches(':hover, :focus-within') && !panel.querySelector(':focus:not(:focus-visible)')) wait();
-      else show(false);
-    }, VOLUMES_MS);
-  };
+  b.title = 'Volumes';
+  b.setAttribute('aria-label', b.title);
   b.addEventListener('click', () => {
     const on = !panel.hasAttribute('data-up');
     show(on);
     // by the keyboard, the first volume next
     if (on && b.matches(':focus-visible')) panel.querySelector<HTMLInputElement>('.pill:not([hidden]) input')?.focus();
   });
-  panel.addEventListener('input', () => {
-    draw();
-    wait();
-  });
-  panel.addEventListener('pointerdown', wait);
+  panel.addEventListener('input', draw);
   $('player').addEventListener('pointerdown', (e) => {
-    if (panel.hasAttribute('data-up') && !closest(e.target, '#pSession, .psound')) show(false);
+    if (panel.hasAttribute('data-up') && !closest(e.target, '#pSession, button')) show(false);
   });
   document.addEventListener(
     'keydown',
