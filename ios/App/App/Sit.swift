@@ -25,10 +25,12 @@ final class Sit {
             DispatchQueue.main.async { Felt.shared.left() }
             return
         }
+        var bad: Error?
         if let all = state["strikes"] {
-            guard let list = all as? [[String: Any]] else { throw SitError(words: "strikes is a list of strikes") }
-            strikes = try list.enumerated().map { i, o in
-                try Sit.strike("strikes[\(i)]", t: Sit.number(o["t"], "strikes[\(i)].t", 0, 1e7), o)
+            do { strikes = try Sit.strikes(all) } catch {
+                // none, rather than the ones before
+                strikes = []
+                bad = error
             }
         }
         // a bell struck as the practice completes still sounds, and is still felt
@@ -40,6 +42,14 @@ final class Sit {
             DispatchQueue.main.async { Felt.shared.schedule(all, at: at, lead: lead) }
         case "paused": DispatchQueue.main.async { Felt.shared.silence() }
         default: break
+        }
+        if let bad { throw bad }
+    }
+
+    private static func strikes(_ all: Any) throws -> [Strike] {
+        guard let list = all as? [[String: Any]] else { throw SitError(words: "strikes is a list of strikes") }
+        return try list.enumerated().map { i, o in
+            try strike("strikes[\(i)]", t: number(o["t"], "strikes[\(i)].t", 0, 1e7), o)
         }
     }
 

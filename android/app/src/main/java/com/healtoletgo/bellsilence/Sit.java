@@ -43,7 +43,8 @@ final class Sit {
 
     /** Where a failure no call waits for, and a note for the messages log, are told (SitPlugin). */
     interface Tell {
-        void problem(String doing, Exception e);
+        /** `say`: what the person can do; null: nothing */
+        void problem(String doing, Exception e, String say);
         void note(String doing, String error);
     }
 
@@ -52,8 +53,12 @@ final class Sit {
     private Sit() {}
 
     static void problem(String doing, Exception e) {
+        problem(doing, e, null);
+    }
+
+    static void problem(String doing, Exception e, String say) {
         Log.e("Sit", doing, e);
-        if (tell != null) tell.problem(doing, e);
+        if (tell != null) tell.problem(doing, e, say);
     }
 
     static void note(String doing, String error) {
@@ -61,53 +66,56 @@ final class Sit {
         if (tell != null) tell.note(doing, error);
     }
 
-    static void playing(Context context, JSObject s) throws JSONException {
+    /** `session` is `s` as read (null with it); a bad strike is thrown once the rest is done. */
+    static void playing(Context context, JSObject s, SessionService.Session session) throws JSONException {
         if (s == null) {
             left(context);
             return;
         }
+        JSONException bad = null;
         if (s.has("strikes")) {
-            JSONArray all = s.getJSONArray("strikes");
-            List<Strike> read = new ArrayList<>(all.length());
-            for (int i = 0; i < all.length(); i++) {
-                String at = "strikes[" + i + "]";
-                JSObject o = JSObject.fromJSONObject(all.getJSONObject(i));
-                read.add(strike(at, number(o.opt("t"), at + ".t", 0, 1e7), o));
+            try {
+                strikes = strikes(s.getJSONArray("strikes"));
+            } catch (JSONException e) {
+                // none, rather than the ones before
+                strikes = Collections.emptyList();
+                bad = e;
             }
-            strikes = read;
         }
         if (s.has("picture")) picture(s.isNull("picture") ? null : s.getString("picture"));
         if (s.has("quiet")) quiet = s.getBoolean("quiet");
-        String state = s.getString("state");
-        hush(context, state, s);
+        double lead = s.has("lead") ? number(s.opt("lead"), "lead", 0, 5) : 0;
+        keepQuiet(context, session, lead);
         // a bell struck as the practice completes still sounds, and is still felt
-        if ("playing".equals(state)) Felt.schedule(
-            context,
-            strikes,
-            s.getDouble("at"),
-            s.has("lead") ? number(s.opt("lead"), "lead", 0, 5) : 0
-        );
-        else if ("paused".equals(state)) Felt.silence(context);
+        if (session.is("playing")) Felt.schedule(context, strikes, session.at / 1000.0, lead);
+        else if (session.is("paused")) Felt.silence(context);
+        if (bad != null) throw bad;
+    }
+
+    private static List<Strike> strikes(JSONArray all) throws JSONException {
+        List<Strike> read = new ArrayList<>(all.length());
+        for (int i = 0; i < all.length(); i++) {
+            String at = "strikes[" + i + "]";
+            JSObject o = JSObject.fromJSONObject(all.getJSONObject(i));
+            read.add(strike(at, number(o.opt("t"), at + ".t", 0, 1e7), o));
+        }
+        return read;
     }
 
     static void left(Context context) {
-        Felt.silence(context);
+        Felt.left(context);
         strikes = Collections.emptyList();
         picture = null;
         quiet = false;
         Quiet.release(context);
     }
 
-    private static void hush(Context context, String state, JSObject s) throws JSONException {
-        if (!quiet || "complete".equals(state)) Quiet.release(context);
-        else if ("paused".equals(state)) Quiet.pause(context);
+    private static void keepQuiet(Context context, SessionService.Session s, double lead) {
+        if (!quiet || s.is("complete")) Quiet.release(context);
+        else if (s.is("paused")) Quiet.pause(context);
         else {
-            long ms = -1;
-            if (!s.isNull("length")) {
-                double left = s.getDouble("length") - s.getDouble("at") + (s.has("lead") ? s.getDouble("lead") : 0);
-                ms = Math.round(Math.max(0, left) * 1000) + Quiet.PAST_END_MS;
-            }
-            Quiet.hold(context, ms);
+            long left = s.length < 0 ? -1 : Math.max(0, s.length - s.at) + Math.round(lead * 1000) + Quiet.PAST_END_MS;
+            Quiet.hold(context, left);
         }
     }
 

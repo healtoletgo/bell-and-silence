@@ -24,8 +24,10 @@ public class SitPlugin extends Plugin {
     public void load() {
         Sit.tell = new Sit.Tell() {
             @Override
-            public void problem(String doing, Exception e) {
-                notifyListeners("problem", NativePlugin.problemOf(doing, e), true);
+            public void problem(String doing, Exception e, String say) {
+                JSObject p = NativePlugin.problemOf(doing, e);
+                if (say != null) p.put("say", say);
+                notifyListeners("problem", p, true);
             }
 
             @Override

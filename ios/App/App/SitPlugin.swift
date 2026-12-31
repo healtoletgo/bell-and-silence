@@ -72,13 +72,14 @@ final class Felt {
             let engine = try started()
             // one motor: a new strike replaces the one still ringing
             try player?.stop(atTime: CHHapticTimeImmediate)
+            player = nil
             player = try engine.makePlayer(with: Felt.pattern(s))
             try player?.start(atTime: CHHapticTimeImmediate)
         } catch {
             running = false
             if said { return note("vibrate", error.localizedDescription) }
             said = true
-            tell?("problem", ["doing": "vibrate", "error": error.localizedDescription, "trace": "\(error)"])
+            tell?("problem", ["doing": "vibrate", "error": error.localizedDescription, "trace": trace(error)])
         }
     }
 
@@ -90,10 +91,16 @@ final class Felt {
             e.stoppedHandler = { [weak self] reason in
                 DispatchQueue.main.async {
                     self?.running = false
+                    self?.player = nil
                     self?.note("keep the vibration going", "the phone stopped it (reason \(reason.rawValue)); it starts again with the next bell")
                 }
             }
-            e.resetHandler = { [weak self] in DispatchQueue.main.async { self?.running = false } }
+            e.resetHandler = { [weak self] in
+                DispatchQueue.main.async {
+                    self?.running = false
+                    self?.player = nil
+                }
+            }
             engine = e
         }
         try e.start()
@@ -104,14 +111,16 @@ final class Felt {
     /// A tick at the strike, and a hum that follows the bell's decay.
     private static func pattern(_ s: Strike) throws -> CHHapticPattern {
         let sharpness = CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(s.sharp))
+        var curves: [CHHapticParameterCurve] = []
+        let length = s.points[s.points.count - 1].at
+        // the curve scales every event, the tick too: full here, or a soft strike would be squared
+        let tick = length > 0 ? 1 : Float(s.points[0].strength)
         var events = [
             CHHapticEvent(
                 eventType: .hapticTransient,
-                parameters: [CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(s.points[0].strength)), sharpness],
+                parameters: [CHHapticEventParameter(parameterID: .hapticIntensity, value: tick), sharpness],
                 relativeTime: 0)
         ]
-        var curves: [CHHapticParameterCurve] = []
-        let length = s.points[s.points.count - 1].at
         if length > 0 {
             events.append(
                 CHHapticEvent(
@@ -161,7 +170,7 @@ public class SitPlugin: CAPPlugin, CAPBridgedPlugin {
             DispatchQueue.main.async { Felt.shared.play(strike) }
             call.resolve()
         } catch {
-            call.reject(error.localizedDescription, "internal", error)
+            call.reject(error.localizedDescription, "internal", error, ["trace": trace(error)])
         }
     }
     @objc func doNotDisturb(_ call: CAPPluginCall) {

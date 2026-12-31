@@ -106,6 +106,8 @@ interface Playing {
   patches: Map<string, Patch>;
   /** its lock screen picture has gone to the shell (sit.ts) */
   pictured?: boolean;
+  /** a bell that cannot be felt was said (sit.ts) */
+  unfelt?: boolean;
   state: State;
   stretch: Stretch | null;
   /** the position while paused (playing, it is read off the clock) */
