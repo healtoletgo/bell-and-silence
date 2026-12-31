@@ -38,8 +38,8 @@ export function installSitNative(): void {
   if (!plugin) return;
   plugin
     .addListener('problem', (e) => fail(e.doing, problemError(e)))
-    .catch((err: unknown) => noteError("listen for the phone's own failures", err));
+    .catch((err: unknown) => noteError('listen for the phone’s own failures', err));
   plugin
     .addListener('note', (e) => noteError(e.doing, new Error(e.error)))
-    .catch((err: unknown) => noteError("listen for the phone's own notes", err));
+    .catch((err: unknown) => noteError('listen for the phone’s own notes', err));
 }

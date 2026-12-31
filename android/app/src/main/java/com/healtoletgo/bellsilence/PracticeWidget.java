@@ -59,7 +59,7 @@ public class PracticeWidget extends AppWidgetProvider {
         } catch (IOException | JSONException e) {
             // said in the app's messages too, when it next opens (WaysPlugin.load)
             Log.e("BellSilence", "Could not read the practices", e);
-            name = "Can't read your practices";
+            name = "Can’t read your practices";
             detail = "Open Bell & Silence";
         }
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_practice);

@@ -54,7 +54,7 @@ export function tagRefusal(code: string | undefined, sizes: { holds?: number; ne
     case 'locked':
       return 'this tag is locked. Use another one';
     case 'format':
-      return "this tag can't hold a link. Use an NDEF tag, such as NTAG213";
+      return 'this tag can’t hold a link. Use an NDEF tag, such as NTAG213';
     case 'small':
       return `this tag is too small. It holds ${sizes.holds} bytes; the link needs ${sizes.needs}`;
     case 'moved':

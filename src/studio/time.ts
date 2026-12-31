@@ -419,7 +419,7 @@ function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, 
             ...(s
               ? [
                   {
-                    label: 'Export definition',
+                    label: 'Export this session',
                     title: 'This session, as a file to import anywhere',
                     can: true,
                     run: () => exportSession(s),

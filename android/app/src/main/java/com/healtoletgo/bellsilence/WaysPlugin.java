@@ -120,7 +120,8 @@ public class WaysPlugin extends Plugin {
         Uri link = intent.getData();
         if (link == null || !"https".equals(link.getScheme())) {
             String why = link == null ? "it has no address" : "it is not an https address";
-            notifyListeners("problem", new JSObject().put("doing", "open a link").put("error", why), true);
+            JSObject said = new JSObject().put("doing", "open a link").put("error", why).put("quiet", true);
+            notifyListeners("problem", said, true);
             return;
         }
         notifyListeners("open", new JSObject().put("url", link.toString()), true);

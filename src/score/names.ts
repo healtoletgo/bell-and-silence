@@ -179,7 +179,7 @@ function changeWord(S: Store, id: string, key: PropKey): string | null {
   switch (key) {
     case 'duration': {
       const v = resolve(S, id, 'duration');
-      return v === 'fill' ? 'fill' : v ? fmtRange(v) : null;
+      return v === 'fill' ? '∞' : v ? fmtRange(v) : null;
     }
     case 'repeat':
       return repeatWord(resolve(S, id, 'repeat') ?? null);

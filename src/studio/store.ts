@@ -242,7 +242,7 @@ export function persist(): void {
       JSON.stringify({ version: VERSION, user: S.user, root: doc.root, gone } satisfies Saved),
     );
   } catch (err) {
-    fail('keep your scores in this browser', err);
+    fail('keep your practices on this device', err);
     return;
   }
   for (const f of persisted) f();

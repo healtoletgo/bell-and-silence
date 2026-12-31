@@ -221,7 +221,7 @@ final class Library: NSObject, ObservableObject, WCSessionDelegate {
             try? FileManager.default.removeItem(at: to)
             try FileManager.default.moveItem(at: file.fileURL, to: to)
         } catch {
-            report("keep a bell's sound", error)
+            report("keep a bell’s sound", error)
         }
     }
     /** Ask the phone for every sound the practices and bells use that is not here (it sends each, as it has it). */

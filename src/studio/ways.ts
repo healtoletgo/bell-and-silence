@@ -33,7 +33,7 @@ function start(id: string): void {
 export function openLink(url: string): void {
   const linked = linkedId(url);
   if (linked === null) {
-    refuse("That link doesn't name a practice.");
+    refuse('That link doesn’t name a practice.');
     return;
   }
   // a built-in taken out names the one in its place: a tag already written still works
@@ -44,7 +44,7 @@ export function openLink(url: string): void {
     return;
   }
   if (!practiceIds().includes(id)) {
-    refuse(wasDeleted(id) ? 'That practice was deleted.' : "That practice isn't on this device.");
+    refuse(wasDeleted(id) ? 'That practice was deleted.' : 'That practice isn’t on this device.');
     return;
   }
   const now = openSession();

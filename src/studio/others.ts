@@ -1,8 +1,10 @@
 // Other apps' sessions, read afresh from the phone's health store and held only while the app runs
 // (DESIGN.md, "Health"): when Time opens or comes back to the front, the whole list is read again and
 // takes the last one's place. Nothing here keeps, syncs or exports one.
+
 import { fail, noteError } from '../dom.ts';
-import { type Health, healthState, mindfulOthers } from '../native-health.ts';
+import { Said } from '../errors.ts';
+import { type Health, healthName, healthState, mindfulOthers } from '../native-health.ts';
 import { type OtherSession, othersOf } from '../time/other.ts';
 
 let held: OtherSession[] = [];
@@ -43,7 +45,7 @@ async function readAll(known?: Health): Promise<boolean> {
 export function readOthers(known?: Health): Promise<boolean> {
   reading ??= readAll(known)
     .catch((err: unknown) => {
-      fail('read the health store; what was read before is shown', err);
+      fail(`read ${healthName()}`, new Said('The sessions shown are from before', { cause: err }));
       return false;
     })
     .finally(() => {

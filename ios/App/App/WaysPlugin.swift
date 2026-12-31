@@ -90,7 +90,7 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func problem(_ why: String) {
-        notifyListeners("problem", data: ["doing": "open a link", "error": why], retainUntilConsumed: true)
+        notifyListeners("problem", data: ["doing": "open a link", "error": why, "quiet": true], retainUntilConsumed: true)
     }
 
     private func open(_ url: URL) {

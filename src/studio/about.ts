@@ -23,8 +23,8 @@ export function installAbout(): void {
   link.href = `https://github.com/healtoletgo/bell-and-silence/tree/${build.commit}`;
   link.target = '_blank';
   link.rel = 'noopener';
-  link.title = "This version's source, on GitHub";
-  link.setAttribute('aria-label', `${build.full}: this version's source, on GitHub`);
+  link.title = 'This version’s source, on GitHub';
+  link.setAttribute('aria-label', `${build.full}: this version’s source, on GitHub`);
   link.insertAdjacentHTML('beforeend', ICONS.github);
   source.append(link);
   $('aboutBuild').append(

@@ -53,3 +53,6 @@ export const mindfulAbout = async (session: string, about: T.About): Promise<voi
   await plugin?.mindfulAbout({ session, about });
 };
 export const mindfulOthers = async (): Promise<unknown> => (plugin ? await plugin.mindfulOthers() : { sessions: [] });
+
+/** What the health store is called here. */
+export const healthName = (): string => (Capacitor.getPlatform() === 'android' ? 'Health Connect' : 'Apple Health');

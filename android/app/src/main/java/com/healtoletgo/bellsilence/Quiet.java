@@ -162,7 +162,7 @@ final class Quiet {
         AutomaticZenRule there = id == null ? null : n.getAutomaticZenRule(id);
         if (there != null) {
             if (!there.isEnabled()) throw new IOException(
-                "Bell & Silence is turned off in your phone's Do Not Disturb settings, so calls can come through"
+                "Bell & Silence is turned off in your phone’s Do Not Disturb settings, so calls can come through"
             );
             return id;
         }
@@ -197,7 +197,7 @@ final class Quiet {
             try {
                 condition = new Condition(CONDITION, WHEN, state, Condition.SOURCE_USER_ACTION);
             } catch (NoSuchMethodError e) {
-                Log.w(TAG, "this phone cannot mark the change as the person's own", e);
+                Log.w(TAG, "this phone cannot mark the change as the person’s own", e);
             }
         }
         if (condition == null) condition = new Condition(CONDITION, WHEN, state);

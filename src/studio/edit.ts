@@ -88,7 +88,7 @@ function placeSaid(scorePath: number[], i: number): string {
     return `after ${silence ? `the ${nameAt(before)} silence` : nameAt(before)}${inside}`;
   }
   if (list.length) return `before ${nameAt([...scorePath, 0])}${inside}`;
-  return scorePath.length ? `into ${nameAt(scorePath)}` : 'to the score';
+  return scorePath.length ? `into ${nameAt(scorePath)}` : 'to the practice';
 }
 /** Add a new instance of a catalog prototype: where new things go, or at a place; it is selected, and where it went is said. */
 export function addFromCatalog(protoId: string, scorePath?: number[], index?: number): void {

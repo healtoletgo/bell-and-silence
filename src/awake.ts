@@ -1,10 +1,13 @@
 // The screen kept awake while a practice plays (the Screen Wake Lock API: browsers, the desktop app,
 // Android's web view); the iOS shell also keeps its own screen awake (NativePlugin). The browser lets
 // the lock go whenever the page is hidden: it is taken again when the page comes back, if still wanted.
-import { fail } from './dom.ts';
+import { fail, noteError } from './dom.ts';
 
 let wanted = false;
 let lock: WakeLockSentinel | null = null;
+
+/** Asked again on the next tap: a browser may refuse until somebody has touched the page. */
+const again = (): void => void take();
 
 async function take(): Promise<void> {
   if (!wanted || lock || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
@@ -20,8 +23,10 @@ async function take(): Promise<void> {
       if (lock === l) lock = null;
     });
   } catch (err) {
-    // refused (low battery, a policy, no permission): the practice plays on; the screen may sleep
-    fail('keep the screen awake', err);
+    // refused (low battery, a policy, nobody has tapped yet): nobody can act on it, and the
+    // practice plays on; a note, and asked again on the next tap
+    noteError('keep the screen awake', err);
+    addEventListener('pointerdown', again, { once: true });
   }
 }
 

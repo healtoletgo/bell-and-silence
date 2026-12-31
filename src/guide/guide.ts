@@ -290,7 +290,7 @@ function figure(node: HTMLElement, caption: string): HTMLElement {
 function components(): void {
   const list = slot('catalog');
   if (list) {
-    list.appendChild(sheetHead(null, 'Add to the score'));
+    list.appendChild(sheetHead(null, 'Add to the practice'));
     const search = html('<input type="search" class="csearch" placeholder="Find by name or notes">');
     list.appendChild(search);
     const rows = el('div', 'clist');

@@ -58,6 +58,8 @@ final class Devices {
         void tell(String event, JSObject data);
         /** a failure no call waits for */
         void problem(String doing, Exception e);
+        /** a failure the person was not doing anything about: for the messages log, with no card */
+        void note(String doing, Exception e);
     }
 
     /** the named port, and how many after it are tried when it is taken */
@@ -125,7 +127,7 @@ final class Devices {
     }
 
     private void drop(File f) {
-        if (f != null && !f.delete() && f.exists()) page.problem("clear what passed between your devices", new IOException("Could not delete " + f));
+        if (f != null && !f.delete() && f.exists()) page.note("clear what passed between your devices", new IOException("Could not delete " + f));
     }
 
     /** A new file for a body. */
@@ -161,7 +163,7 @@ final class Devices {
                 c = s.accept();
             } catch (IOException e) {
                 if (s.isClosed()) return;
-                page.problem("hear your other devices", e);
+                page.note("hear your other devices", e);
                 closeQuietly(s);
                 return;
             }
@@ -228,7 +230,7 @@ final class Devices {
                 else reply(out, 200, Map.of("content-type", "application/octet-stream"), answer);
             } else reply(out, 404, Map.of(), null);
         } catch (FileNotFoundException e) {
-            page.problem("take in what your other device sent", e);
+            page.note("take in what your other device sent", e);
         } catch (IOException e) {
             // quiet: the other device went away in the middle; it tries again by itself
         } finally {
@@ -354,7 +356,7 @@ final class Devices {
                         said = null;
                         saying = null;
                     }
-                    page.problem("say this device is here", new IOException("Android could not say so (" + code + ")"));
+                    page.note("say this device is here", new IOException("Android could not say so (" + code + ")"));
                 }
 
                 @Override
@@ -388,7 +390,7 @@ final class Devices {
                     if (a instanceof Inet4Address && !a.isLinkLocalAddress()) out.add(a.getHostAddress());
             }
         } catch (IOException e) {
-            page.problem("read this device's addresses", e);
+            page.note("read this device’s addresses", e);
         }
         return out;
     }
@@ -406,7 +408,7 @@ final class Devices {
             @Override
             public void onStartDiscoveryFailed(String type, int code) {
                 line.execute(() -> finding = null);
-                page.problem("look for your other devices", new IOException("Android could not look (" + code + ")"));
+                page.note("look for your other devices", new IOException("Android could not look (" + code + ")"));
             }
 
             @Override
@@ -469,7 +471,7 @@ final class Devices {
                 @Override
                 public void onServiceInfoCallbackRegistrationFailed(int code) {
                     followed.remove(id);
-                    page.problem("ask where a device is", new IOException("Android could not ask (" + code + ")"));
+                    page.note("ask where a device is", new IOException("Android could not ask (" + code + ")"));
                 }
 
                 @Override

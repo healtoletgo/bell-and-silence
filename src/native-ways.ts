@@ -18,7 +18,7 @@ interface WaysPlugin {
   nfcSettings(): Promise<void>;
   addListener(
     event: 'problem',
-    fn: (e: { doing: string; error: string }) => void,
+    fn: (e: { doing: string; error: string; quiet?: boolean }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'open', fn: (e: { url: string }) => void): Promise<{ remove: () => Promise<void> }>;
 }
@@ -32,7 +32,7 @@ export async function writeTag(id: string, name: string, own: boolean): Promise<
   if (!ways) return;
   try {
     await ways.writeTag({ url: `${PLAY_LINK}${id}` });
-    toast(own ? `Starts “${name}” on your devices.` : `Written. Tap the tag to start “${name}”.`);
+    toast(own ? `Written. It starts “${name}” on your devices only.` : `Written. Tap the tag to start “${name}”.`);
   } catch (err) {
     const { code, data } = err as { code?: string; data?: { holds?: number; needs?: number } };
     if (code === 'declined') return noteError('write the tag', new Error('it was cancelled'));
@@ -56,11 +56,11 @@ export function installWays(hooks: { open: (url: string) => void; practices: () 
     hooks
       .practices()
       .then((list) => ways.practices({ json: JSON.stringify(list) }))
-      .catch((err: unknown) => fail("update your phone's shortcuts", err));
+      .catch((err: unknown) => noteError('update your phone’s shortcuts', err));
   };
   ways
-    .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
-    .catch((err: unknown) => noteError("listen for the phone's own failures", err));
+    .addListener('problem', (e) => (e.quiet ? noteError : fail)(e.doing, new Error(e.error)))
+    .catch((err: unknown) => noteError('listen for the phone’s own failures', err));
   ways
     .nfc()
     .then(({ state }) => {

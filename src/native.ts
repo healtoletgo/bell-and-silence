@@ -292,7 +292,7 @@ export function barsFollowPage(): void {
     const [r = 0, gr = 0, b = 0] = g.getImageData(0, 0, 1, 1).data;
     const dark = 0.299 * r + 0.587 * gr + 0.114 * b < 128;
     SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch((err: unknown) =>
-      noteError("set the colour of the phone's own bars", err),
+      noteError('set the colour of the phone’s own bars', err),
     );
   };
   new MutationObserver(follow).observe(meta, { attributes: true, attributeFilter: ['content'] });
@@ -432,8 +432,8 @@ export function installNative(hooks: {
     })
     .catch((err: unknown) => noteError('listen for the Lock Screen', err));
   phone
-    .addListener('problem', (e) => fail(e.doing, problemError(e)))
-    .catch((err: unknown) => noteError("listen for the phone's own failures", err));
+    .addListener('problem', (e) => (e.quiet ? noteError : fail)(e.doing, problemError(e)))
+    .catch((err: unknown) => noteError('listen for the phone’s own failures', err));
   // saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
   if (!plugin) return;

@@ -69,7 +69,7 @@ public class SkyDream extends DreamService {
     private void say() {
         drop();
         TextView words = new TextView(this);
-        words.setText("Bell & Silence couldn't draw this scene. Open the app to see why.");
+        words.setText("Bell & Silence couldn’t draw this scene. Open the app to see why.");
         words.setTextColor(0xff8a8a80);
         words.setGravity(Gravity.CENTER);
         int pad = Math.round(32 * getResources().getDisplayMetrics().density);

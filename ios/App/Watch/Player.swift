@@ -232,8 +232,9 @@ final class Player: NSObject, ObservableObject, WKExtendedRuntimeSessionDelegate
         guard reason != .none, reason != .sessionInProgress else { return }
         // the practice plays on while the screen is up; said here, where it matters, with watchOS's reason
         let why = error.map { e in "\((e as NSError).domain) \((e as NSError).code)" } ?? "reason \(reason.rawValue)"
+        NSLog("watchOS would not keep the session: %@", why)
         DispatchQueue.main.async {
-            self.problem = "Keep your wrist raised: watchOS would not keep the practice running with the screen down (\(why))."
+            self.problem = "The watch could not keep this session going with the screen off."
         }
     }
 }

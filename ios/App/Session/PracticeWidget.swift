@@ -37,7 +37,7 @@ private func shown(_ chosen: PracticeEntity?) -> PracticeShown {
     } catch {
         // said in the app's messages too, when it next opens (WaysPlugin)
         NSLog("Bell & Silence: could not read the practices: \(error)")
-        return PracticeShown(date: now, title: "Can't read your practices", detail: "Open Bell & Silence", link: nil)
+        return PracticeShown(date: now, title: "Can’t read your practices", detail: "Open Bell & Silence", link: nil)
     }
 }
 

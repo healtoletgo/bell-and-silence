@@ -20,5 +20,5 @@ const unmoved = document.documentElement.dataset['unmoved'];
 if (unmoved)
   fail(
     'bring over what you saved before the app was renamed',
-    new Said("it is still stored. Report this before clearing this app's or browser's data", { cause: unmoved }),
+    new Said('it is still stored. Report this before clearing this app’s or browser’s data', { cause: unmoved }),
   );

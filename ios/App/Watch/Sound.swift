@@ -22,7 +22,7 @@ final class Sound {
         // a bell whose sound has not arrived yet is felt only (the tap): not a failure
         for k in keys where players[k] == nil {
             guard let url = library.soundURL(k) else { continue }
-            attempt("open a bell's sound") {
+            attempt("open a bell’s sound") {
                 let p = try AVAudioPlayer(contentsOf: url)
                 p.prepareToPlay()
                 players[k] = p

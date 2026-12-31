@@ -8,6 +8,8 @@ export interface Problem {
   trace?: string;
   internal?: boolean;
   say?: string;
+  /** nothing the person was doing: a note in the messages log, with no card */
+  quiet?: boolean;
 }
 /** A problem from the shell as the error a card is made of. */
 export const problemError = ({ error, trace, internal, say }: Problem): Error => {

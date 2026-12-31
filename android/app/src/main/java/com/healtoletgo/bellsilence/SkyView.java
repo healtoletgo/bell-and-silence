@@ -87,7 +87,7 @@ final class SkyView {
             next.put(new JSONObject().put("doing", doing).put("error", error).put("trace", trace));
             prefs(c).edit().putString("problems", next.toString()).apply();
         } catch (JSONException e) {
-            Log.e(TAG, "Could not keep that failure for the app's messages", e);
+            Log.e(TAG, "Could not keep that failure for the app’s messages", e);
         }
     }
 
@@ -104,8 +104,8 @@ final class SkyView {
             JSONArray kept = new JSONArray(prefs(c).getString("problems", "[]"));
             for (int i = 0; i < kept.length(); i++) all.add(JSObject.fromJSONObject(kept.getJSONObject(i)));
         } catch (JSONException e) {
-            Log.e(TAG, "Could not read the screen saver's failures", e);
-            all.add(new JSObject().put("doing", "read the screensaver's failures").put("error", String.valueOf(e)));
+            Log.e(TAG, "Could not read the screen saver’s failures", e);
+            all.add(new JSObject().put("doing", "read the screensaver’s failures").put("error", String.valueOf(e)));
         }
         prefs(c).edit().remove("problems").apply();
         return all;

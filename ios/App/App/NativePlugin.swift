@@ -376,7 +376,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public func sessionWatchStateDidChange(_ session: WCSession) { sendAll() }
     public func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         guard let key = fileTransfer.file.metadata?["key"] as? String else { return }
-        if let error { problem("pass a bell's sound to the watch (\(key))", error) }
+        if let error { problem("pass a bell’s sound to the watch (\(key))", error) }
     }
     /// A failure no call is waiting for, told to the page (which shows it).
     private func problem(_ doing: String, _ error: Error) {

@@ -554,7 +554,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   that repeats has the same arrow, outside every box. No time or duration on the box.
 - **Sheets** are one component: a header (Back or ×, the glyph, the name, its changed dot, More
   (…) and Play), the kin strip, then one line per property. The open score's sheet is the
-  editor's head, drawn by the same code. The catalog is a sheet titled "Add to the score"; + only
+  editor's head, drawn by the same code. The catalog is a sheet titled "Add to the practice"; + only
   opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
 - **Dragging in the score starts only from the grip:** six dots beside the selected object (a
@@ -2945,7 +2945,7 @@ no longer in Bell & Silence." A refusal: "Could not update your phone's shortcut
 part or a piece); a built-in practice too. The tag holds the link alone, is not locked, and has no Android
 Application Record. Bridge: `nfc`, `writeTag`, `nfcSettings`; a refusal is a code, and its words are in
 src/link.ts (`tagRefusal`): "Could not write the tag: ‹why›". Cancel is a note. Written: "Written. Tap the tag to
-start “Sit”.", or for one of yours "Starts “Sit” on your devices."
+start “Sit”.", or for one of yours "Written. It starts “Sit” on your devices only."
 
 **The widget, tile, control and voice.** Each shows a practice's name and plays it by the link; a small widget is one
 target. Android: a widget whose practice is chosen in a list titled "Practice"; a Quick Settings tile, Play over the

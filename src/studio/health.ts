@@ -12,6 +12,7 @@ import {
   connectHealth,
   type Health,
   type HealthState,
+  healthName,
   healthState,
   mindful,
   mindfulAbout,
@@ -27,8 +28,9 @@ import { others, readOthers } from './others.ts';
 import { ui } from './ui.ts';
 
 const android = (): boolean => appKind() === 'Android';
-/** What the health store is called here. */
-export const healthName = (): string => (android() ? 'Health Connect' : 'Apple Health');
+
+export { healthName };
+
 /** Whether a direction is chosen (Apple never says a read was allowed: asked is chosen). */
 const chosen = (s: HealthState): boolean => s === 'on' || s === 'unknown';
 export const healthChecked = (h: Health): boolean => h.write === 'on' || chosen(h.read);
@@ -123,7 +125,7 @@ async function write(k: T.Kept, what: Owed): Promise<void> {
   if (localStorage.getItem(WRITING)) {
     const why = new Error('Health Connect needs to be installed or updated first');
     noteError(`write a session to ${healthName()} yet (kept, to send again)`, why);
-    toast('Health Connect needs to be installed or updated first.');
+    toast('This session isn’t in Health Connect yet. Update Health Connect and it will be sent.');
   }
 }
 

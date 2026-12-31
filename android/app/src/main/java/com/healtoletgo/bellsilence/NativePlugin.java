@@ -67,6 +67,11 @@ public class NativePlugin extends Plugin {
                 public void problem(String doing, Exception e) {
                     notifyListeners("problem", problemOf(doing, e), true);
                 }
+
+                @Override
+                public void note(String doing, Exception e) {
+                    notifyListeners("problem", problemOf(doing, e).put("quiet", true), true);
+                }
             }
         );
         SessionService.listener = new SessionService.Listener() {
