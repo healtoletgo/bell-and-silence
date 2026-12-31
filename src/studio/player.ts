@@ -103,6 +103,8 @@ interface Playing {
   remember: boolean;
   L: Layout;
   patches: Map<string, Patch>;
+  /** its lock screen picture has gone to the shell (sit.ts) */
+  pictured?: boolean;
   state: State;
   stretch: Stretch | null;
   /** the position while paused (playing, it is read off the clock) */

@@ -1,8 +1,12 @@
 package com.healtoletgo.bellsilence;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.util.Log;
 import com.getcapacitor.JSObject;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +35,9 @@ final class Sit {
     }
 
     static List<Strike> strikes = Collections.emptyList();
+    /** the lock screen's picture; null: none */
+    static Bitmap picture;
+    private static final int PICTURE_BYTES = 512 * 1024;
 
     /** Where a failure no call waits for, and a note for the messages log, are told (SitPlugin). */
     interface Tell {
@@ -67,6 +74,7 @@ final class Sit {
             }
             strikes = read;
         }
+        if (s.has("picture")) picture(s.isNull("picture") ? null : s.getString("picture"));
         String state = s.getString("state");
         // a bell struck as the practice completes still sounds, and is still felt
         if ("playing".equals(state)) Felt.schedule(
@@ -81,6 +89,21 @@ final class Sit {
     static void left(Context context) {
         Felt.silence(context);
         strikes = Collections.emptyList();
+        picture = null;
+    }
+
+    /** A JPEG in base64; one that is not is said, and there is no picture (never the one before). */
+    private static void picture(String jpeg) {
+        picture = null;
+        if (jpeg == null) return;
+        try {
+            byte[] bytes = Base64.decode(jpeg, Base64.DEFAULT);
+            if (bytes.length > PICTURE_BYTES) throw new IOException("the picture is " + bytes.length + " bytes; the most is " + PICTURE_BYTES);
+            picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (picture == null) throw new IOException("the picture is not a JPEG that can be read");
+        } catch (IOException | IllegalArgumentException e) {
+            problem("show the lock screen picture", e);
+        }
     }
 
     /** A strike's feel, checked: points in time order, strengths and sharpness 0..1. */
