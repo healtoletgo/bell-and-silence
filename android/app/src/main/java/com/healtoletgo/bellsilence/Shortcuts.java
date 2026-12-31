@@ -5,6 +5,7 @@ import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** The icon's long press: up to four practices, latest played first. */
@@ -18,6 +19,8 @@ final class Shortcuts {
             .setRank(rank)
             .setIcon(IconCompat.createWithResource(c, R.drawable.shortcut_play))
             .setIntent(Practices.play(c, p.id))
+            // voice: "open ‹name›" (res/xml/shortcuts.xml)
+            .addCapabilityBinding("actions.intent.OPEN_APP_FEATURE", "feature", Collections.singletonList(p.name))
             .build();
     }
 

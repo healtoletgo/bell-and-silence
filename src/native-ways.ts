@@ -16,6 +16,10 @@ interface WaysPlugin {
   nfc(): Promise<{ state: 'none' | 'off' | 'on' }>;
   writeTag(o: { url: string }): Promise<void>;
   nfcSettings(): Promise<void>;
+  addListener(
+    event: 'problem',
+    fn: (e: { doing: string; error: string }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'open', fn: (e: { url: string }) => void): Promise<{ remove: () => Promise<void> }>;
 }
 const ways = Capacitor.isNativePlatform() ? registerPlugin<WaysPlugin>('Ways') : null;
@@ -54,6 +58,9 @@ export function installWays(hooks: { open: (url: string) => void; practices: () 
       .then((list) => ways.practices({ json: JSON.stringify(list) }))
       .catch((err: unknown) => fail("update your phone's shortcuts", err));
   };
+  ways
+    .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
+    .catch((err: unknown) => noteError("listen for the phone's own failures", err));
   ways
     .nfc()
     .then(({ state }) => {

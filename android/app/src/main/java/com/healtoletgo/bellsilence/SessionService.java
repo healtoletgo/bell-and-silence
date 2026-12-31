@@ -85,9 +85,15 @@ public class SessionService extends Service {
     private MediaSession media;
     private PowerManager.WakeLock awake;
 
+    /** The session open and not over, for the tile; null when none is. */
+    static Session open() {
+        return now == null || now.is(COMPLETE) ? null : now;
+    }
+
     /** Show the session as it is now; the service starts with a practice, and only then. */
     static void show(Context context, Session s) {
         now = s;
+        PracticeTile.refresh(context);
         if (running != null) running.draw();
         else if (!s.is(COMPLETE) && !starting) {
             context.startForegroundService(new Intent(context, SessionService.class));
@@ -98,6 +104,7 @@ public class SessionService extends Service {
     /** The session was left. */
     static void leave(Context context) {
         now = null;
+        PracticeTile.refresh(context);
         // starting: it finds no session, and stops itself
         if (!starting) context.stopService(new Intent(context, SessionService.class));
     }
@@ -139,7 +146,7 @@ public class SessionService extends Service {
         return START_NOT_STICKY;
     }
 
-    private static void press(String to) {
+    static void press(String to) {
         if (listener != null) listener.press(to);
     }
 

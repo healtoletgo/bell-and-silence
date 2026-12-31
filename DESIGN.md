@@ -2784,3 +2784,16 @@ part or a piece); a built-in practice too. The tag holds the link alone, is not 
 Application Record. Bridge: `nfc`, `writeTag`, `cancelTag`, `nfcSettings`; a refusal is a code, and its words are in
 src/link.ts (`tagRefusal`): "Could not write the tag: ‹why›". Cancel is a note. Written: "Written. Tap the tag to
 start “Sit”.", or for one of yours "Starts “Sit” on your devices."
+
+**The widget, tile, control and voice.** Each shows a practice's name and plays it by the link; a small widget is one
+target. Android: a widget whose practice is chosen in a list titled "Practice"; a Quick Settings tile, Play over the
+last practice's name, then Pause or Resume, which press the open session without opening the app; the themed icon; a
+voice declaration (res/xml/shortcuts.xml), shipped and not advertised. No prompt to add the tile. iPhone: a small
+widget (iOS 17 on; none on 16), a Control Center button (iOS 18 on), Siri ("Play Sit in Bell & Silence", "Meditate with
+Bell & Silence"; also "Bell and Silence"), all one intent (Shared/Play.swift), reading the app group. With nothing
+played yet, the tile and Siri use Sit. The widget's words when it has nothing to show: "Open Bell & Silence once",
+"Can't read your practices" (the reason is in the app's messages), "Not in your practices", "Choose a practice".
+The control's glyph is the system's play until the mark is drawn as a symbol.
+
+**Needs the App ID's capabilities** (Apple's portal) before a device build signs: Associated Domains, NFC Tag Reading,
+App Groups (`group.com.healtoletgo.bellsilence`, on the app and on its Session extension).

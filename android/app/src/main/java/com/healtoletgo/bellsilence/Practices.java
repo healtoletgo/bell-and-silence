@@ -76,6 +76,7 @@ final class Practices {
     /** The one played last, else Sit, else the first; null when there are none. */
     static Practice last(List<Practice> list) {
         if (list == null || list.isEmpty()) return null;
+        // latest played first
         if (list.get(0).played > 0) return list.get(0);
         Practice sit = find(list, SIT);
         return sit != null ? sit : list.get(0);

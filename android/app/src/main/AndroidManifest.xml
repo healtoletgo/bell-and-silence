@@ -30,6 +30,8 @@
                 <data android:scheme="https" android:host="bell.healtoletgo.com" android:path="/play/" />
             </intent-filter>
 
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
         </activity>
 
         <!-- a tag's link before Android 16, which looks only for NDEF_DISCOVERED; Android 17 wants the
@@ -45,6 +47,33 @@
                 <data android:scheme="https" android:host="bell.healtoletgo.com" android:path="/play/" />
             </intent-filter>
         </activity-alias>
+
+        <receiver android:name=".PracticeWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/practice_widget" />
+        </receiver>
+        <!-- opened by the home screen, to choose the widget's practice -->
+        <activity
+            android:name=".PracticeWidgetSetup"
+            android:exported="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".PracticeTile"
+            android:exported="true"
+            android:icon="@drawable/ic_mark"
+            android:label="Bell &amp; Silence"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- the share sheet's first choice: the file kept where the person says -->
         <activity

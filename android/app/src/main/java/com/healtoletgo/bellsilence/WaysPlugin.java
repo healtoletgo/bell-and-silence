@@ -29,6 +29,16 @@ public class WaysPlugin extends Plugin {
     public void load() {
         // the link the app was started by (MainActivity has taken away one already played)
         take(getActivity().getIntent());
+        // a list the widget and tile could not read is said here, where a person sees it
+        try {
+            Practices.read(getContext());
+        } catch (IOException | JSONException e) {
+            notifyListeners(
+                "problem",
+                new JSObject().put("doing", "read your practices for the widget").put("error", String.valueOf(e)),
+                true
+            );
+        }
     }
 
     @Override
@@ -57,6 +67,8 @@ public class WaysPlugin extends Plugin {
     }
 
     private void show(List<Practices.Practice> list) {
+        PracticeWidget.redrawAll(getContext());
+        PracticeTile.refresh(getContext());
         Shortcuts.update(getContext(), list);
     }
 

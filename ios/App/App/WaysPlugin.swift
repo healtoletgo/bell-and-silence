@@ -5,6 +5,7 @@ import Capacitor
 import CoreNFC
 import Foundation
 import UIKit
+import WidgetKit
 
 @objc(WaysPlugin)
 public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -22,6 +23,12 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
         for name in [Notification.Name.capacitorOpenURL, .capacitorOpenUniversalLink] {
             NotificationCenter.default.addObserver(self, selector: #selector(linked(_:)), name: name, object: nil)
         }
+        // a list the widget could not read is said here, where a person sees it
+        do { _ = try Practices.read() } catch {
+            notifyListeners(
+                "problem", data: ["doing": "read your practices for the widget", "error": "\(error)"],
+                retainUntilConsumed: true)
+        }
         Task { @MainActor [weak self] in
             Arrived.handler = { url in self?.open(url) }
         }
@@ -32,6 +39,7 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let json = call.getString("json") else { return call.reject("practices: no list", "internal") }
         do {
             let list = try JSONDecoder().decode([Listed].self, from: Data(json.utf8))
+            try Practices.keep(json)
             DispatchQueue.main.async {
                 self.show(list)
                 call.resolve()
@@ -42,6 +50,10 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func show(_ list: [Listed]) {
+        WidgetCenter.shared.reloadAllTimelines()
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
+        // the names Siri hears
+        Voice.updateAppShortcutParameters()
         // the icon's long press
         UIApplication.shared.shortcutItems = list.prefix(4).map {
             UIApplicationShortcutItem(
