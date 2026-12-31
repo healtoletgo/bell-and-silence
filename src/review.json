@@ -6,6 +6,15 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "The new look, Sky",
+          "what": "The website has it, every screen by day and by night, with new icons, and new pictures on Get the app. The testers get it with the next build. The widgets have its colours, but not yet the drawn scene in the design.",
+          "look": [
+            ["The app", "https://bell.healtoletgo.com/"],
+            ["The design", "https://bell.healtoletgo.com/review/sky/"]
+          ],
+          "judge": "The whole look. Above all Home: the line of notes under each name is gone from it, and is on the practice's own page."
+        },
+        {
           "name": "Get the app",
           "what": "A page for early testers: what it is, pictures, and a button that starts an email to us. Linked from the foot of Home in a browser, and from Support.",
           "look": [["Open the page", "https://bell.healtoletgo.com/app/"]],
@@ -52,12 +61,6 @@
       "title": "Built, not out yet",
       "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
       "items": [
-        {
-          "name": "The new look, Sky",
-          "what": "Every screen by day and by night, the icons and the opening screens now have it, in a working copy of the app. It is being joined with the links, Health and vibration before it goes out. The page below shows the design it was built from.",
-          "look": [["See every screen, and try the volume", "https://bell.healtoletgo.com/review/sky/"]],
-          "judge": "The whole look. Above all Home: the line of notes under each name is gone from it, and is on the practice's own page."
-        },
         {
           "name": "Health on both phones",
           "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone and an Android simulator, whichever permissions are given or refused. Not yet on a real phone. You agreed to its privacy words, and they are on the privacy page.",
