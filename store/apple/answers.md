@@ -25,7 +25,7 @@ in the app's About page, which https://bell.healtoletgo.com/about/ opens (DESIGN
 >
 > Audio goes on in the background so that a practice, and its closing bell, can be heard with the screen off.
 >
-> Apple Health (in the ⋯ menu) is asked only to write mindful minutes. The app looks up only the sessions it wrote itself, to keep their notes up to date.
+> Apple Health (in the ⋯ menu) is asked to write mindful minutes and to read them. Sessions other apps saved are shown on the Time screen (the button at the top of the home page), on this device only: they are not stored, exported, synced or sent anywhere. Sessions the app wrote are looked up to keep their notes up to date.
 >
 > The local network and the camera are used only for Devices (in the ⋯ menu), which keeps a person's own devices in step. The camera reads the QR code that another of their devices shows.
 
