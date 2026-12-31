@@ -31,6 +31,9 @@ final class Felt {
     private static final long LATE_MS = 500;
     private static final int STEP_MS = 20;
 
+    /** a failure was said for this practice: the rest only go to the log */
+    private static volatile boolean said;
+
     private Felt() {}
 
     private static Handler timer() {
@@ -83,6 +86,12 @@ final class Felt {
         }
     }
 
+    /** The practice is left. */
+    static void left(Context c) {
+        silence(c);
+        said = false;
+    }
+
     static void play(Context c, Sit.Strike s) {
         try {
             Vibrator v = vibrator(c);
@@ -94,7 +103,9 @@ final class Felt {
             );
             else v.vibrate(effect, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
         } catch (RuntimeException e) {
-            Sit.problem("vibrate", e);
+            if (said) Sit.note("vibrate", String.valueOf(e));
+            else Sit.problem("vibrate", e);
+            said = true;
         }
     }
 
