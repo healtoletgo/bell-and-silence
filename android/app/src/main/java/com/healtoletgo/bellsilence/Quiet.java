@@ -119,12 +119,16 @@ final class Quiet {
         main.removeCallbacksAndMessages(LATER);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
         String id = kept(c).getString("rule", null);
-        // a rule that cannot be reached without access was ended by Android when access went
-        if (kept(c).getBoolean("held", false) && id != null && notifications(c).isNotificationPolicyAccessGranted()) {
+        if (kept(c).getBoolean("held", false) && id != null) {
             try {
-                if (notifications(c).getAutomaticZenRule(id) != null) set(c, id, false);
+                if (notifications(c).isNotificationPolicyAccessGranted()) {
+                    if (notifications(c).getAutomaticZenRule(id) != null) set(c, id, false);
+                } else if (notifications(c).getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL) {
+                    // turned off in Settings, access takes the rule with it; taken otherwise, the rule can stay on
+                    throw new IllegalStateException("the app is no longer allowed to turn it off");
+                }
             } catch (RuntimeException e) {
-                Sit.problem("turn off Do Not Disturb", e);
+                Sit.problem("turn off Do Not Disturb", e, "Swipe down from the top to turn it off.");
                 return;
             }
         }

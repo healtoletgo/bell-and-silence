@@ -17,6 +17,12 @@ import { S } from './store.ts';
 
 let motor: Motor = 'none';
 let access: Access = 'unavailable';
+/** Home's menu, drawn again when what the phone allows is found to have changed. */
+let menu = (): void => {};
+function found(a: Access): void {
+  access = a;
+  menu();
+}
 /** Do Not Disturb during practice: kept on this phone, not synced. */
 const QUIET_KEY = 'bellsilence.quiet';
 const quietChosen = (): boolean => localStorage.getItem(QUIET_KEY) === 'on';
@@ -27,6 +33,7 @@ const TRY = 'bell:earth';
 /** Ask the phone what it has; `redraw` when the menu's items are known. */
 export function installSit(redraw: () => void): void {
   installSitNative();
+  menu = redraw;
   motorKind()
     .then((m) => {
       motor = m;
@@ -35,10 +42,7 @@ export function installSit(redraw: () => void): void {
     .catch((err: unknown) => fail("ask about the phone's vibration", err));
   const look = (): void => {
     doNotDisturb(false)
-      .then((a) => {
-        access = a;
-        redraw();
-      })
+      .then(found)
       .catch((err: unknown) => fail('ask about Do Not Disturb', err));
   };
   look();
@@ -66,7 +70,7 @@ function allowQuiet(redraw: () => void): void {
 function checkQuiet(): void {
   doNotDisturb(false)
     .then((a) => {
-      access = a;
+      found(a);
       if (a !== 'on')
         toast('Do Not Disturb isn’t allowed any more, so calls can come through.', {
           label: 'Allow',
@@ -96,10 +100,10 @@ export function sitItems(redraw: () => void): MenuItem[] {
       label: 'Do Not Disturb during practice',
       title: 'Alarms still ring, and anyone you already let through',
       can: true,
-      checked: quietChosen(),
+      checked: quietChosen() && access === 'on',
       icon: moonIcon(0.15),
       run: () => {
-        if (quietChosen()) chooseQuiet(false);
+        if (quietChosen() && access === 'on') chooseQuiet(false);
         else if (access === 'on') chooseQuiet(true);
         else return allowQuiet(redraw);
         redraw();
@@ -137,24 +141,35 @@ interface Played {
   remember: boolean;
   /** its picture has gone to the shell */
   pictured?: boolean;
+  /** a bell that cannot be felt was said for this play */
+  unfelt?: boolean;
 }
 
 /** What `playing` says as a practice plays or plays on: the bells to be felt, `lead` seconds before the sound. */
 export function sitOf(p: Played, lead: number): Partial<NowPlaying> {
   const strikes: NonNullable<NowPlaying['strikes']> = [];
-  if (vibrationOn())
+  if (vibrationOn()) {
+    // once a bell for this list; one card a play for those that cannot be made
+    const felt = new Map<string, ReturnType<typeof feelFor>>();
     for (const ev of p.L.events) {
       if (ev.kind !== 'bell') continue;
       const patch = p.patches.get(ev.id);
-      const f = patch ? feelFor(patch) : null;
+      if (patch && !felt.has(ev.id)) {
+        const made = feelFor(patch, p.unfelt);
+        if (!made) p.unfelt = true;
+        felt.set(ev.id, made);
+      }
+      const f = felt.get(ev.id);
       if (f) strikes.push({ t: ev.t, ...f });
     }
+  }
   const said: Partial<NowPlaying> = { lead, strikes, quiet: quietChosen() && p.remember };
   // the picture changes only with the practice: sent once
   if (isAndroid && !p.pictured) {
     p.pictured = true;
-    if (said.quiet) checkQuiet();
     said.picture = lockPicture(p);
   }
+  // at every start: access may have been withdrawn during a pause
+  if (said.quiet) checkQuiet();
   return said;
 }

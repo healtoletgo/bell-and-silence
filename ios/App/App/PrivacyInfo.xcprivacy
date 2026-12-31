@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- What Apple asks to be told. CA92.1: settings only this app reads. 1C8F.1: settings shared with its own widget (App Group). 35F9.1: time between events in the app (strikes felt). -->
+<!-- What Apple asks to be told. CA92.1: settings only this app reads. 1C8F.1: settings shared with its own widget (App Group). 35F9.1: the time between a bell and its vibration. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>

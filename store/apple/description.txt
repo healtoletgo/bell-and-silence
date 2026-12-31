@@ -24,7 +24,7 @@ ON YOUR WRIST
 Your practices play on Apple Watch too, and each session comes back to your iPhone.
 
 YOUR TIME
-See what you played and when, and add a note if you like. If you allow it, each session is written to Apple Health as mindful minutes.
+See what you played and when, and add a note if you like. Your sessions can be saved to Apple Health as mindful minutes, and mindful sessions from other apps shown beside them.
 
 NO ACCOUNT, NO ADS, NO TRACKING
 Nothing to sign up for. The app has no analytics and sends nothing of yours to any server.

@@ -26,7 +26,7 @@ import WatchConnectivity
 
 /// A failure's whole account for the report: the error's domain and code, the errors under it, and
 /// the calls that led to where it was raised or caught here.
-private func trace(_ error: Error?) -> String {
+func trace(_ error: Error?) -> String {
     var lines: [String] = []
     var next = error.map { $0 as NSError }
     while let e = next, lines.count < 16 {
@@ -158,14 +158,17 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         // the screen stays awake while a practice plays (the web view's own wake lock is not to be relied on)
         let awake = (state?["state"] as? String) == SessionState.playing.rawValue
         DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
-        do { try Sit.shared.playing(state) } catch { return call.fail(error) }
-        guard #available(iOS 16.2, *) else { return call.resolve() }
+        // what goes with the session never stops it being shown: its failure is the call's, afterwards
+        var beside: Error?
+        do { try Sit.shared.playing(state) } catch { beside = error }
+        let answer = { if let beside { call.fail(beside) } else { call.resolve() } }
+        guard #available(iOS 16.2, *) else { return answer() }
         let before = shown
         shown = Task {
             await before?.value
             do {
                 try await self.show(state)
-                call.resolve()
+                answer()
             } catch {
                 call.fail(error)
             }

@@ -94,10 +94,17 @@ public class NativePlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             try {
                 SessionService.Session session = s == null ? null : SessionService.Session.of(s);
-                Sit.playing(getContext(), s);
+                // what goes with the session never stops it being shown, and kept playing
+                Exception beside = null;
+                try {
+                    Sit.playing(getContext(), s, session);
+                } catch (Exception e) {
+                    beside = e;
+                }
                 if (session == null) SessionService.leave(getContext());
                 else SessionService.show(getContext(), session);
-                call.resolve();
+                if (beside == null) call.resolve();
+                else refuse(call, String.valueOf(beside), beside);
             } catch (Exception e) {
                 refuse(call, String.valueOf(e), e);
             }
