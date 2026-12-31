@@ -12,10 +12,10 @@
           "judge": "The words, and whether the line at the foot of Home is easy enough to find."
         },
         {
-          "name": "Screens at true scale",
-          "what": "Every picture on that page is the size it really is beside the others, with its device's icon. Apple's logo is left out: Apple allows it only by licence.",
+          "name": "The devices drifting by",
+          "what": "Every picture is in its own device's frame, at its true size beside the others, on one centre line, going slowly by without an end. A tap or a mouse holds it. Each has its maker's mark on a corner. Apple's guidelines reserve its logo for those with a licence, so this is a small risk to know of.",
           "look": [["Open the page", "https://bell.healtoletgo.com/app/"]],
-          "judge": "The choice of pictures."
+          "judge": "The speed, the choice of pictures, and whether to keep Apple's logo."
         },
         {
           "name": "About leads to its own source",
