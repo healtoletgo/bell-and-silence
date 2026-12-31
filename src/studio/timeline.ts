@@ -204,9 +204,8 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
 
   // tracks, by overlap in time only: longest first, each on the nearest track where it overlaps
   // nothing; the line is track 0, the others beside it on the descriptive side
-  const look = document.documentElement.dataset['look'] ?? 'today';
-  const BAR = look === 'today' ? 7 : look === 'line' ? 9 : 14;
-  const TRACK = look === 'today' ? 11 : BAR + 4;
+  const BAR = 14;
+  const TRACK = BAR + 4;
   const tracks: { from: number; to: number }[][] = [];
   const trackOf = new Map<string, number>();
   for (const s of [...v.sessions].sort((a, b) => T.timePlayed(b) - T.timePlayed(a))) {
@@ -218,7 +217,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   }
   // labels, by distance only (across every track): a session begins a new label when it begins
   // clear of the last label's room, else it joins it
-  const ROOM = across ? 120 : look === 'today' ? 46 : 60;
+  const ROOM = across ? 120 : 60;
   const groups: T.Session[][] = [];
   let groupAt = Number.NEGATIVE_INFINITY;
   for (const s of [...v.sessions].sort((a, b) => T.startedAt(a) - T.startedAt(b))) {
@@ -239,7 +238,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     const colour = selected.has(s.id) ? 'var(--select)' : INK;
     for (const x of spans(s)) {
       const m = at(x.from);
-      stroke(m, Math.max(m + 3, at(x.to)), c, BAR, look === 'today' || selected.has(s.id) ? colour : 'var(--played)');
+      stroke(m, Math.max(m + 3, at(x.to)), c, BAR, selected.has(s.id) ? colour : 'var(--played)');
     }
   }
   const out = cross + 18 + (tracks.length - 1) * TRACK;

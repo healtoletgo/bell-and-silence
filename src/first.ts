@@ -17,10 +17,3 @@ try {
 }
 d.dataset['theme'] =
   t === 'day' || t === 'night' ? t : matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';
-// the look on trial (looks.css): 'line', 'sky' or 'page'; none is today's
-try {
-  const k = localStorage.getItem('bellsilence.look');
-  if (k) d.dataset['look'] = k;
-} catch (e) {
-  d.dataset['unlooked'] = String(e);
-}

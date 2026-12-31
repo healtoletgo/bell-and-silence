@@ -18,31 +18,6 @@ export function moonIcon(phase: number): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/><path d="${lit}" fill="currentColor"${flip}/></svg>`;
 }
 
-/**
- * Time: an ensō (one brush ring, a small gap near 1 o'clock where the stroke began and ended) and one
- * hand from the centre, in the brand's gold, pointing at the local hour on a 12-hour dial.
- */
-export function timeIcon(at: Date): string {
-  const r = 8.5;
-  const pt = (deg: number, len: number): string =>
-    `${(12 + len * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(12 - len * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
-  // the ring is one brush stroke, filled: full width where it starts (44 deg), tapering to a fine point
-  // where it ends (16 deg the next turn), the gap between them at about 1 o'clock
-  const from = 44;
-  const sweep = 332;
-  const steps = 40;
-  const side = (dir: 1 | -1): string[] =>
-    Array.from({ length: steps + 1 }, (_, i) => {
-      const t = i / steps;
-      const half = (3.2 * (1 - t) ** 0.85) / 2;
-      return pt(from + sweep * t, r + dir * half);
-    });
-  const ring = `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;
-  const hour = ((at.getHours() % 12) + at.getMinutes() / 60) * 30;
-  // the hand is one gold stroke, round at the centre, tapering to its tip just past the ring, over it
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${ring}" fill="currentColor" stroke="none"/><path d="M${pt(hour - 90, 1.7)}L${pt(hour, 11)}L${pt(hour + 90, 1.7)}A1.7 1.7 0 0 1 ${pt(hour - 90, 1.7)}Z" fill="var(--gilded)" stroke="none"/></svg>`;
-}
-
 /** The bell, as one bowl and its striker: Strike's icon and every bell's glyph in the score (notation.ts). */
 export const BELL = '<path d="M4 11h16a8 7 0 0 1-16 0zM9 20h6M14 6l4-3"/>';
 

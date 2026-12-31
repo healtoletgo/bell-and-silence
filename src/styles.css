@@ -5,77 +5,76 @@
   --calm-page: 0.8s;
   /* how far the corner buttons (Back, Play, +) sit from the screen's edges */
   --edge: 16px;
-  /* Bell & Silence brand: forest, sage, leaf, gilded, plum, sand, cloud */
-  --forest: #3f533a;
-  --sagebrand: #7a8f63;
-  --leaf: #b5c391;
-  --gilded: #d6a64b;
-  --plum: #735a72;
-  --sand: #f3eee4;
-  --cloud: #fbf9f4;
-  --bg: #1d241b;
-  --surface: #273024;
-  --sunk: #172015;
-  --ink: #f3eee4;
-  --muted: #a9b09d;
-  --line: #36412f;
-  --accent: #dcb05a;
-  --accent-ink: #1d241b;
-  --sage: #a9bb88;
+  --leaf: #5a6ca0;
+  --gilded: #ffcb5c;
+  --bg: #0b1022;
+  --surface: #151b34;
+  --sunk: #0a0e1e;
+  --ink: #eef1f8;
+  --muted: #a9b2cb;
+  --line: #313a5e;
+  --accent: #f6c65e;
+  --accent-ink: #1a1404;
+  --sage: #9db4e0;
   /* what is selected: lake blue, its own hue, so it draws the eye apart from the green ink and the
      gold of bells and changes (Shawn, 2026-12-01) */
-  --select: #7cc0dc;
-  --sage-ink: #1d241b;
-  --button: #b5c391;
-  --verdigris: #8fb3a1;
+  --select: #7fd0e6;
+  --sage-ink: #1c1602;
+  --button: #ffcb5c;
+  --verdigris: #8fd3c0;
   /* what stands over the page: a message's card */
-  --card: #2c3629;
-  --card-shadow: 0 0 0 1px #414e39, 0 12px 36px rgba(0, 0, 0, 0.55);
-  --warn: #e49a72;
-  --leafL: #f3eee4;
-  --leafR: #b5c391;
-  --sky1: #2a2533;
-  --sky2: #1d241b;
-  --f-display: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --f-body: "Montserrat", "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --f-accent: "Lato", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --card: #1e2646;
+  --card-shadow: 0 0 0 1px #3a4470, 0 12px 36px rgba(0, 0, 0, 0.55);
+  --warn: #ff9f7a;
+  --f-display: "Alegreya Sans", "Gill Sans", "Segoe UI", ui-sans-serif, sans-serif;
+  --f-body: "Alegreya Sans", "Gill Sans", "Segoe UI", ui-sans-serif, sans-serif;
+  --f-accent: "Alegreya", Georgia, serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   /* the type scale: every font-size is one of these steps */
-  --t-caption: 12px;
-  --t-note: 13px;
-  --t-small: 14px;
-  --t-body: 16px;
-  --t-lead: 18px;
-  --t-title: 22px;
-  --t-head: 28px;
+  --t-caption: 14px;
+  --t-note: 15px;
+  --t-small: 16px;
+  --t-body: 18px;
+  --t-lead: 20px;
+  --t-title: 24px;
+  --t-head: 30px;
   --t-display: 40px;
   /* radii: small parts; fields and images; cards and sheets. Circles are 50%, pills 999px */
   --r-s: 4px;
   --r-m: 8px;
   --r-l: 16px;
+  --mark: #eef1f8;
+  --f-read: "Alegreya", Georgia, serif;
+  --land: #0b1022;
+  --onland: #eef1f8;
+  --onland2: #a9b2cb;
+  --played: #ffcb5c;
+  font-variant-numeric: lining-nums;
   color-scheme: dark;
 }
 :root[data-theme="day"] {
-  --bg: #fbf9f4;
-  --surface: #f3eee4;
-  --sunk: #ebe4d6;
-  --ink: #2b3527;
-  --muted: #646a5b;
-  --line: #e2dbcc;
-  --accent: #b88a35;
-  --accent-ink: #fbf9f4;
-  --sage: #7a8f63;
-  --select: #1f6d92;
-  --sage-ink: #fbf9f4;
-  --button: #3f533a;
-  --verdigris: #2f6f64;
+  --bg: #edf4f9;
+  --surface: #fbfdfe;
+  --sunk: #dde8f0;
+  --ink: #14252f;
+  --muted: #465a67;
+  --line: #c3d3de;
+  --accent: #a86400;
+  --accent-ink: #fff;
+  --sage: #2f6c96;
+  --select: #0d6480;
+  --sage-ink: #241a02;
+  --button: #ffc24a;
+  --verdigris: #1d6b5c;
   --card: #ffffff;
-  --card-shadow: 0 1px 2px rgba(43, 53, 39, 0.08), 0 10px 32px rgba(43, 53, 39, 0.2);
-  --warn: #a3451f;
-  --leafL: #3f533a;
-  --leafR: #7a8f63;
-  --sky1: #f6efe2;
-  --sky2: #fbf9f4;
+  --card-shadow: 0 1px 2px rgba(20, 37, 47, 0.1), 0 10px 32px rgba(20, 37, 47, 0.22);
+  --warn: #a83a17;
+  --leaf: #9fbfd4;
+  --mark: #1f4a43;
+  --land: #2c4b43;
+  --onland: #f4f7ee;
+  --onland2: #c5d5c8;
+  --played: #e08a00;
   color-scheme: light;
 }
 
@@ -1870,7 +1869,7 @@ body.dragging {
 .player .pcontrols .play {
   grid-column: 2;
   /* light, over any scene: a green disc sank into green hills */
-  background: color-mix(in srgb, var(--cloud) 76%, transparent);
+  background: color-mix(in srgb, var(--bg) 76%, transparent);
   color: var(--forest);
 }
 .player .pcontrols button:disabled,
@@ -2423,7 +2422,7 @@ body.dragging {
   /* the spacing after the last letter is taken back, so the word stands in the middle */
   letter-spacing: 0.24em;
   text-indent: 0.24em;
-  color: var(--leafL);
+  color: var(--mark);
 }
 .ahero .wm b {
   color: var(--gilded);
@@ -2543,7 +2542,7 @@ body.dragging {
   display: block;
 }
 .ahills path {
-  fill: var(--leafR);
+  fill: var(--mark);
 }
 .ahills path:nth-child(1) {
   opacity: 0.28;

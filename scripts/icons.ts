@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from '../src/icons.ts';
-import { CLOUD, type IconShape, iconSvg, LEAVES, MARK, MARK_GLYPH, markNightSvg, SUN } from '../src/mark.ts';
+import { BOWL, CLOUD, type IconShape, iconSvg, MARK, MARK_GLYPH, markNightSvg, SUN } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -36,7 +36,7 @@ const json = (path: string, v: unknown): void => {
   writeFileSync(join(ROOT, path), `${JSON.stringify(v, null, 2)}\n`);
 };
 
-// each share is of the mark's box, whose leaves fill 88% of it: 0.84 is a mark three quarters of the icon across
+// each share is of the mark's box, whose bowl fills 84% of it: 0.84 is a mark three quarters of the icon across
 
 // iPhone: one 1024 square, opaque (iOS rounds it)
 png('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 0.84, { opaque: true });
@@ -78,7 +78,7 @@ const drawable = (name: string, side: number, top: number, paths: readonly strin
   );
 const { cx, cy, r } = SUN;
 const sun = `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-drawable('ic_mark', MARK.width, (MARK.width - MARK.height) / 2, [...LEAVES, sun]);
+drawable('ic_mark', MARK.width, (MARK.width - MARK.height) / 2, [BOWL, sun]);
 /** A solid page icon's shapes as paths (Android's vectors have no rect). */
 const pathsOf = (name: 'play' | 'pause'): string[] => {
   const paths = [

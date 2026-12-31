@@ -56,21 +56,14 @@ const ICON = encodeURIComponent(markSvg());
 /** On an iPhone's home screen: the app icon (made by scripts/icons.ts), inline so the one-file app has it too. */
 /** The typefaces, carried in the page (Latin; SIL Open Font License, src/fonts): nothing is fetched to draw text. */
 const FACES: [family: string, file: string, weight: string, style: string][] = [
-  ['Montserrat', 'montserrat', '300 600', 'normal'],
-  ['Lato', 'lato-300', '300', 'normal'],
-  ['Lato', 'lato-400', '400', 'normal'],
-  ['Lato', 'lato-700', '700', 'normal'],
-  ['Lato', 'lato-300-italic', '300', 'italic'],
-  ['Lato', 'lato-400-italic', '400', 'italic'],
-  ['IBM Plex Mono', 'plex-mono-400', '400', 'normal'],
-  ...(['300', '400', '500', '700'] as const).flatMap((w): [string, string, string, string][] => [
-    ['Alegreya Sans', `alegreya-sans-latin-${w}-normal`, w, 'normal'],
-    ['Spectral', `spectral-latin-${w}-normal`, w, 'normal'],
-  ]),
+  ['Alegreya Sans', 'alegreya-sans-latin-300-normal', '300', 'normal'],
+  ['Alegreya Sans', 'alegreya-sans-latin-400-normal', '400', 'normal'],
+  ['Alegreya Sans', 'alegreya-sans-latin-500-normal', '500', 'normal'],
+  ['Alegreya Sans', 'alegreya-sans-latin-700-normal', '700', 'normal'],
   ['Alegreya', 'alegreya-latin-400-normal', '400', 'normal'],
   ['Alegreya', 'alegreya-latin-500-normal', '500', 'normal'],
   ['Alegreya', 'alegreya-latin-400-italic', '400', 'italic'],
-  ['Spectral', 'spectral-latin-400-italic', '400', 'italic'],
+  ['IBM Plex Mono', 'plex-mono-400', '400', 'normal'],
   ['IBM Plex Mono', 'plex-mono-500', '500', 'normal'],
 ];
 /** The letters of the passages' sources (Sūtra, Śāntideva), which the Latin files do not hold. */
@@ -78,7 +71,6 @@ const EXT: [string, string, string][] = [
   ['Alegreya', 'alegreya-latin-ext-400-normal', '400'],
   ['Alegreya', 'alegreya-latin-ext-500-normal', '500'],
   ['Alegreya Sans', 'alegreya-sans-latin-ext-400-normal', '400'],
-  ['Spectral', 'spectral-latin-ext-400-normal', '400'],
 ];
 const fonts = (): string =>
   `<style>\n${FACES.map(
@@ -159,7 +151,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const markup = readFileSync(src('page.html'), 'utf8');
   if (markup.split(ABOUT).length !== 2) throw new Error(`page.html should have ${ABOUT} once`);
   const body = markup.replace(ABOUT, () => aboutPage(readFileSync(src('about.html'), 'utf8')));
-  const css = `${readFileSync(src('styles.css'), 'utf8')}\n${readFileSync(src('looks.css'), 'utf8')}`;
+  const css = `${readFileSync(src('styles.css'), 'utf8')}\n${readFileSync(src('sky.css'), 'utf8')}`;
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
   const site = documentOf(null, headLines, css, body, app);
   mkdirSync(join(DIST, 'site'), { recursive: true });

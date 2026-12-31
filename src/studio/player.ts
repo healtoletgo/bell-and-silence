@@ -15,7 +15,6 @@ import { circleAt, coverTop, type Theme, theme } from '../theme.ts';
 import { amend, forget } from '../time/db.ts';
 import * as T from '../time/session.ts';
 import { Breathing, choices } from './breathing.ts';
-import { look } from './look.ts';
 import { mediaUrl } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { leavePlaying, pushPlaying } from './nav.ts';
@@ -613,13 +612,11 @@ function drawPlayer(nowMs: number): void {
     H,
     still: still(),
   };
-  if (look() !== 'today') {
-    page.dim = signals.words.opacity;
-    // a practice with words keeps the top of the sky for them, and the sun passes under
-    page.crown = look() === 'sky' && p.L.events.some((ev) => ev.kind === 'text') ? H * (H < 500 ? 0.41 : 0.345) : null;
-    if (page.crown != null) $('pMedia').style.setProperty('--crown', `${page.crown}px`);
-    $('pMedia').classList.toggle('onpicture', sc?.spec.draw === 'picture');
-  }
+  page.dim = signals.words.opacity;
+  // a practice with words keeps the top of the sky for them, and the sun passes under
+  page.crown = p.L.events.some((ev) => ev.kind === 'text') ? H * (H < 500 ? 0.41 : 0.345) : null;
+  if (page.crown != null) $('pMedia').style.setProperty('--crown', `${page.crown}px`);
+  $('pMedia').classList.toggle('onpicture', sc?.spec.draw === 'picture');
   const complete = isComplete(p, t);
   p.stage.draw(g, signals, dt, complete);
   const left = Math.max(0, total - t);
@@ -848,13 +845,12 @@ export function installPlayer(): void {
       },
     });
     p.el.classList.add(`v-${c}`);
-    if (look() === 'page') p.el.classList.add('up');
     p.el.title = `${NAME[c]} volume. Slide it; all the way left is off.`;
     follow(c, B.volume(c));
     volumes.set(c, p.el);
     $('pSession').appendChild(p.el);
   }
-  if (look() !== 'today') installSound();
+  installSound();
   document.addEventListener('keydown', (e) => {
     if (e.key !== ' ' || !playerOpen() || closest(e.target, KEY_OWNERS)) return;
     e.preventDefault();

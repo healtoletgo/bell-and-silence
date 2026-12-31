@@ -1,10 +1,9 @@
 // Bell & Silence: Home (the catalog), Time, the score editor, its sheets and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
-import { hourIcon, installBrand, installSky, look } from './look.ts';
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
 import { setKnown } from '../failure.ts';
-import { ICONS, moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
+import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
@@ -14,6 +13,7 @@ import { bindPointer } from './drag.ts';
 import { deleteAt, showOpen } from './edit.ts';
 import { healthChosen, installHealth } from './health.ts';
 import { renderHome, showDevices, showHome } from './home.ts';
+import { hourIcon } from './look.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
 import { closePlayer, installPlayer, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
@@ -148,7 +148,7 @@ function clearSel(): void {
 /** Home's Time button: an ensō with one gold hand at the hour, drawn again every 15 minutes and whenever Home shows. */
 function renderTimeButton(): void {
   const b = $('timeBtn');
-  b.innerHTML = look() === 'sky' ? hourIcon(new Date()) : timeIcon(new Date());
+  b.innerHTML = hourIcon(new Date());
   b.title = 'Time';
   b.setAttribute('aria-label', 'Time');
 }
@@ -167,11 +167,9 @@ export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
   window.addEventListener('resize', () => {
     edgeCue();
-    if (look() !== 'today' && (ui.view === 'home' || ui.view === 'practice')) render();
+    if (ui.view === 'home' || ui.view === 'practice') render();
   });
   paintIcons();
-  installBrand();
-  installSky();
   renderTimeButton();
   window.setInterval(() => {
     if (ui.view === 'home') renderTimeButton();

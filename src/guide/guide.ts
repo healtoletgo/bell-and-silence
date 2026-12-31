@@ -35,13 +35,13 @@ window.addEventListener('hashchange', route);
 
 // ---------- colour ----------
 const USE: Record<string, string> = {
-  '--forest': 'Brand. The darker leaf of the mark; Day’s primary button.',
-  '--sagebrand': 'Brand. The lighter leaf; Day’s sage.',
   '--leaf': 'Brand. Score boxes (tinted 20%, 38% when selected), Night’s primary button.',
   '--gilded': 'Brand. The sun in the mark and the player.',
-  '--plum': 'Brand. Reserved; no rule uses it.',
-  '--sand': 'Brand. Night’s ink.',
-  '--cloud': 'Brand. Day’s page.',
+  '--mark': 'The bowl in the mark, per theme.',
+  '--land': 'The ground under Home’s bells.',
+  '--onland': 'Text on that ground.',
+  '--onland2': 'Secondary text on it.',
+  '--played': 'A session on Time.',
   '--bg': 'The page behind everything.',
   '--surface': 'Sheets, glyph discs, sticky catalog titles in sheets.',
   '--sunk': 'Wells below the surface (a bell’s pictures).',
@@ -59,10 +59,6 @@ const USE: Record<string, string> = {
   '--warn': 'Delete, and a score that does not fit.',
   '--sel-ground': 'Behind whatever is selected or chosen, under its sage ring or edge.',
   '--hover-ground': 'Behind a hovered control: neutral, neither a choice nor a change.',
-  '--leafL': 'The mark’s left leaf, per theme.',
-  '--leafR': 'The mark’s right leaf, per theme.',
-  '--sky1': 'The player’s sky, top.',
-  '--sky2': 'The player’s sky, bottom.',
 };
 function colours(): void {
   const box = slot('tokens');
@@ -105,7 +101,7 @@ function colours(): void {
 const TYPE: readonly (readonly [string, string, string])[] = [
   [
     'Wordmark',
-    '<header class="hhead g-flat"><h1 class="logo"><span class="wordmark"><span class="wm">BELL <b>&amp;</b> SILENCE</span><span class="sub">Meditation timer</span></span></h1></header>',
+    '<header class="hhead g-flat"><h1 class="logo"><span class="wordmark"><span class="wm">Bell &amp; Silence</span><span class="sub">Meditation timer</span></span></h1></header>',
     '.wm',
   ],
   ['Score title', '<header class="ehead"><div class="shead"><h3>Loving-kindness</h3></div></header>', 'h3'],

@@ -25,7 +25,9 @@ const list = (sources: readonly TextSource[]): string => `<ul>\n${sources.map(en
 
 /** Each typeface's notice, then the one licence they share, whole (its terms ask that it goes with the fonts). */
 function typefaces(): string {
-  const files = ['montserrat', 'lato', 'ibmplexmono'].map((f) => readFileSync(join(FONTS, `OFL-${f}.txt`), 'utf8'));
+  const files = ['alegreya', 'alegreyasans', 'ibmplexmono'].map((f) =>
+    readFileSync(join(FONTS, `OFL-${f}.txt`), 'utf8'),
+  );
   const notices = files.map((t) => (t.split('\n')[0] ?? '').trim());
   for (const n of notices) if (!n.startsWith('Copyright')) throw new Error(`about: a typeface's notice reads “${n}”`);
   const terms = files.map((t) => t.slice(t.indexOf('SIL OPEN FONT LICENSE Version 1.1')).trim());

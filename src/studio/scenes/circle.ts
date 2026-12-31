@@ -9,7 +9,7 @@
 import { smooth } from '../../engine/math.ts';
 import { drawMoon, litFraction } from '../moon.ts';
 import type { Signals } from '../scene.ts';
-import { contrast, css, mix, page, type Palette, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
+import { contrast, css, mix, type Palette, page, type RGB, rgb, type Sky, skyAt } from '../sky.ts';
 import { drawStars as drawRealStars } from './stars.ts';
 
 /** The two tones of the path's dots. */
@@ -18,8 +18,8 @@ const DARK: RGB = rgb('#1f2619');
 
 /** The sky's own palette: a luminous blue, not the theme's. */
 export const SKY: Palette = {
-  sky1: rgb('#3f7cc2'),
-  sky2: rgb('#b8d9f0'),
+  sky1: rgb('#245c9e'),
+  sky2: rgb('#9cc6e6'),
   hills: [rgb('#86a56c'), rgb('#62875a'), rgb('#4a6d43')],
   sun: rgb('#fff0c4'),
 };

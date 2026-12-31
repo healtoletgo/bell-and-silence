@@ -11,7 +11,7 @@ import * as T from '../time/session.ts';
 import { row } from './catalog.ts';
 import { open } from './edit.ts';
 import { catalogPage } from './home.ts';
-import { hoursLight, look } from './look.ts';
+import { hoursLight } from './look.ts';
 import { notePlace } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
 import { playerOpen } from './player.ts';
@@ -41,7 +41,7 @@ type Page = { kind: 'label'; head: string; one: T.Session | null } | { kind: 'ca
 const CATALOG: Page = { kind: 'catalog' };
 let page: Page = CATALOG;
 /** The catalog lowered (upright) to its head. */
-let lowered = document.documentElement.dataset['look'] != null;
+let lowered = true;
 /** The selected label's sessions, as last drawn (one session is a group of one) */
 let shown: readonly T.Session[] | null = null;
 const label = (): Extract<Page, { kind: 'label' }> | null => (page.kind === 'label' ? page : null);
@@ -186,9 +186,9 @@ function reload(toNow = false): Promise<void> {
         : Math.min(c.clientHeight, under ? $('timeSheet').offsetTop - c.offsetTop : c.clientHeight);
       // opened: Now in view, a little past the middle, so the recent past shows; drawn again: the
       // moment that was in the middle, in the middle
-      const open = lowered && page.kind === 'catalog' && under;
-      const seen = open ? c.clientHeight - 56 : room;
-      const to = toNow || middle == null ? nowAt - seen * (open ? 0.8 : 0.6) : nowAt + middle * drawnDayPx - room / 2;
+      const bare = lowered && page.kind === 'catalog' && under;
+      const seen = bare ? c.clientHeight - 56 : room;
+      const to = toNow || middle == null ? nowAt - seen * (bare ? 0.8 : 0.6) : nowAt + middle * drawnDayPx - room / 2;
       c.scrollTo(across ? { left: to } : { top: to });
       noteTimeScroll();
     })
@@ -274,11 +274,10 @@ export function renderTime(): void {
     },
   });
   nowAt = drawn.nowAt;
-  if (look() === 'sky') {
-    const m = new Date();
-    m.setHours(0, 0, 0, 0);
-    Object.assign($('timeNotation').style, hoursLight(drawnDayPx, nowAt - ((Date.now() - m.getTime()) / DAY_MS) * drawnDayPx, across));
-  }
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const midnightAt = nowAt - ((Date.now() - midnight.getTime()) / DAY_MS) * drawnDayPx;
+  Object.assign($('timeNotation').style, hoursLight(drawnDayPx, midnightAt, across));
   // the label is the group its session is in, named by its first; narrowed to one no longer in it, not
   const l = label();
   shown = l ? (drawn.groups.find((g) => g.some((x) => x.id === l.head)) ?? null) : null;
