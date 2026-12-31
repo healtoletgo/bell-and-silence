@@ -1,6 +1,6 @@
 // The sky page (sky/index.html): one drawn scene, the whole frame, at the clock's hour, for a phone's
 // screen saver and wallpaper. The address: scene=<id>, fps=<frames a second>, shift (move a little against
-// burn-in), stills (draw only what is asked for); with at=<ms> it draws that one moment and stops, which is how a picture of it is compared or taken.
+// burn-in), stills (draw only what is asked for); thing=<name> (what a failure says could not be drawn); with at=<ms> it draws that one moment and stops, which is how a picture of it is compared or taken.
 // A failure goes to the shell (window.SkyNative), which keeps it for the app's messages.
 import '../errors.ts';
 import { account, reason, setFailSink } from '../dom.ts';
@@ -13,7 +13,9 @@ interface SkyNative {
 }
 const native = (window as { SkyNative?: SkyNative }).SkyNative;
 
-const DRAW = 'draw the screensaver';
+const q = new URLSearchParams(location.search);
+/** What is being drawn, by the name the shell gives it (screensaver, wallpaper). */
+const DRAW = `draw the ${q.get('thing') ?? 'screensaver'}`;
 let broken = false;
 function problem(doing: string, error: string, trace: string): void {
   if (native) native.problem(doing, error, trace);
@@ -31,12 +33,11 @@ window.addEventListener('unhandledrejection', (e) => broke(e.reason));
 // a scene's own failures (a nebula that will not build) keep their words; the scene draws its fallback
 setFailSink((act, err) => problem(act, reason(err), account(err)));
 
-const q = new URLSearchParams(location.search);
 const wanted = q.get('scene') ?? outsideScenes[0]?.id ?? 'hills';
 let id = wanted;
 if (!outsideScenes.some((s) => s.id === wanted)) {
   id = 'hills';
-  problem('show the chosen scene', `No scene called “${wanted}”; showing Hills`, '');
+  problem('show the selected scene', `No scene called “${wanted}”; showing Hills`, '');
 }
 const spec: SceneSpec = sceneOf({ name: id, src: `scene:${id}` });
 

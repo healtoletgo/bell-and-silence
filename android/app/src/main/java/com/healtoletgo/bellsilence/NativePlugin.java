@@ -52,9 +52,36 @@ public class NativePlugin extends Plugin {
 
     static final String NETWORK = "network", CAMERA = "camera";
     private Devices devices;
+    private WatchLink watch;
 
     @Override
     public void load() {
+        // stills an earlier build kept among the backed-up files
+        SkyStills.dropBackedUp(getContext());
+        watch = new WatchLink(
+            getContext(),
+            new WatchLink.Tell() {
+                @Override
+                public void session(String json) {
+                    notifyListeners("session", new JSObject().put("json", json), true);
+                }
+
+                @Override
+                public void problem(JSObject problem) {
+                    notifyListeners("problem", problem, true);
+                }
+
+                @Override
+                public void problem(String doing, Exception e) {
+                    notifyListeners("problem", problemOf(doing, e), true);
+                }
+
+                @Override
+                public void note(String doing, Exception e) {
+                    notifyListeners("note", new JSObject().put("doing", doing).put("error", String.valueOf(e)), true);
+                }
+            }
+        );
         devices = new Devices(
             getContext(),
             new Devices.Tell() {
@@ -125,6 +152,35 @@ public class NativePlugin extends Plugin {
                 refuse(call, String.valueOf(e), e);
             }
         });
+    }
+
+    // ---------- your watch (WatchLink) ----------
+    @PluginMethod
+    public void catalog(PluginCall call) {
+        String json = call.getString("json");
+        if (json == null) call.reject("no catalog", "internal");
+        else watch.put("/catalog", "json", json.getBytes(java.nio.charset.StandardCharsets.UTF_8), done(call));
+    }
+
+    @PluginMethod
+    public void bell(PluginCall call) {
+        String key = call.getString("key"), wav = call.getString("wav");
+        if (key == null || wav == null || !key.matches("[0-9a-z]+")) call.reject("no bell sound", "internal");
+        else watch.put("/bell/" + key, "wav", Base64.decode(wav, Base64.DEFAULT), done(call));
+    }
+
+    @PluginMethod
+    public void took(PluginCall call) {
+        String id = call.getString("id");
+        if (id == null || !id.matches("[0-9a-z]+")) call.reject("no session", "internal");
+        else watch.took(id, done(call));
+    }
+
+    private WatchLink.Done done(PluginCall call) {
+        return (e) -> {
+            if (e == null) call.resolve();
+            else refuse(call, e.getMessage() == null ? String.valueOf(e) : e.getMessage(), e);
+        };
     }
 
     // ---------- failures ----------
@@ -274,6 +330,8 @@ public class NativePlugin extends Plugin {
     @Override
     protected void handleOnStart() {
         away = false;
+        // what the watch sent while the app was out of sight
+        watch.look();
     }
 
     @Override
@@ -399,6 +457,7 @@ public class NativePlugin extends Plugin {
     /** The page is going (the app swiped away): nothing plays any more. */
     @Override
     protected void handleOnDestroy() {
+        watch.close();
         devices.close();
         letGo();
         SaveActivity.ended = null;

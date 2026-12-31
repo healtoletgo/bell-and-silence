@@ -29,3 +29,11 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | Wear OS: keeping time | 187,518 | 65 | 1871 s | 21 of 21 bells within 18 ms on an emulator |
 | 2026-12-31 | designer | Opus | Designs of the seven features (four runs) | 768,056 | — | — | written up in docs/design |
 | 2026-12-31 | vesper | Opus | The audit, three looks, and Sky (three runs) | 468,104 | — | — | Sky picked |
+| 2026-12-31 | builder | Sonnet | Vibration and quiet: nine findings mended | 311,726 | 25 | 857 s | Do Not Disturb lifted after a restart |
+| 2026-12-31 | builder | Sonnet | Sky joined with every feature; old pages finished | 363,984 | 71 | 1013 s | live |
+| 2026-12-31 | builder | Sonnet | Android screensaver, and the wallpaper proved | 225,363 | 70 | 1779 s | a web view in no window does draw |
+| 2026-12-31 | builder | Sonnet | The wallpaper brought to production | 283,460 | 29 | 1102 s | joined |
+| 2026-12-31 | builder | Sonnet | Today's features on the real Galaxy | 231,240 | 186 | 2401 s | three faults no emulator showed |
+| 2026-12-31 | builder | Sonnet | Wear OS: screens, link with the phone, an hour’s sit | 320,459 | 87 | 4505 s | 13 of 13 bells within 14 ms |
+| 2026-12-31 | builder | Sonnet | Wear OS: polish, dim face, fonts, package | 146,999 | 134 | 5685 s | joined |
+| 2026-12-31 | vesper | Opus | Second full audit | 210,884 | 104 | 2185 s | eleven to mend, ten more should be |

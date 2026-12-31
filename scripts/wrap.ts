@@ -1,4 +1,5 @@
-// Ready the native projects: builds the site, renders the watch's built-in bells, and copies both in
+// Ready the native projects: builds the site, renders the watches' built-in bells (and the Wear OS
+// app's built-in practices), and copies them in
 // (Capacitor's sync). It opens and runs nothing (`npm run ios` does, after this).
 //   node scripts/wrap.ts            both projects (iOS and Android)
 //   node scripts/wrap.ts ios        iOS only (as `npm run ios` asks, so a run does not wrap Android too)
@@ -15,6 +16,7 @@ const node = (script: string): void => {
 };
 node('build.ts');
 node('watch-bells.ts');
+if (platform !== 'ios') node('wear-assets.ts');
 execFileSync(join(ROOT, 'node_modules/.bin/cap'), ['sync', ...(platform ? [platform] : [])], {
   stdio: 'inherit',
   cwd: ROOT,

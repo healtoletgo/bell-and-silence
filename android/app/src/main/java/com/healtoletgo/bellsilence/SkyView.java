@@ -164,13 +164,12 @@ final class SkyView {
 
             @JavascriptInterface
             public void problem(String doing, String error, String trace) {
-                String as = doing.replace("screensaver", what);
-                SkyView.problem(c, as, error, trace);
+                SkyView.problem(c, doing, error, trace);
                 // a page that cannot draw has no picture coming; a scene's own fallback (the nebula) still does
-                if (as.equals("draw the " + what)) main.post(watcher::failed);
+                if (doing.equals("draw the " + what)) main.post(watcher::failed);
             }
         }, "SkyNative");
-        web.loadUrl(PAGE + "?" + query);
+        web.loadUrl(PAGE + "?" + query + "&thing=" + what);
         return web;
     }
 }

@@ -24,6 +24,11 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
   (`store/play/full.txt`). Submitting to Apple.
 
+- **Wear OS is built but for the upload** (branch `wear`; DESIGN.md, “Wear OS”): screens, ambient, strike with feel,
+  Data Layer, Report, signed bundle by `package`. Tried on Wear OS 6 emulators (AVDs `Wear`, `WearLarge`) only; the phone's
+  intake by a stand-in. **For Shawn:** join a watch and phone (needs his Google account on a phone emulator, or real
+  devices); battery cost needs a wrist. `./gradlew assembleDebug` needs `npm run wrap android` first.
+
 ## The ways in and NFC (branch `ways`, 2026-12-31; not merged)
 
 Built (DESIGN.md, “Ways in”): the link, the practices sent to the phones, long press, NFC writing, widget, tile, themed icon,

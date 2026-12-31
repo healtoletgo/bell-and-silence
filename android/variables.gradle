@@ -18,3 +18,5 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '15.1.0'
 }
+// the Data Layer between the phone and a Wear OS watch (:app and :wear)
+ext.wearableVersion = '20.0.1'
