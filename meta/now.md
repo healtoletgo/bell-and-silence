@@ -15,11 +15,12 @@ public, so no keys and nothing private. Last written 2026-12-31.
   before and after are the same. Not yet done on real phones.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
+- **Build 701 went to TestFlight** (2026-12-31), the first with Sky and all of the above. The App Group is made, and the app and its Session
+  extension sign with it. Google's testers still have 597.
+
 **Waits for Shawn**
 
 - Play Console's Health apps form: Google refuses any new Android build before it. Then `npm run release android`, from the main checkout.
-- Signing in to Apple's developer site: the App Group `group.com.healtoletgo.bellsilence` must be made and given to the app and its Session extension
-  (check Associated Domains and NFC Tag Reading there too). Until then `npm run package ios` does not sign. Then `npm run release ios`.
 - The privacy page's words: Wear OS (a draft is in `docs/design/wear.md`; its first paragraph says nothing goes to any server, which the Data Layer
   makes untrue), Android under Devices, and what an NFC tag is given. Don't publish them before a yes.
 
