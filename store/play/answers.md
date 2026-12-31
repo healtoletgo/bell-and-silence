@@ -4,14 +4,14 @@ Shawn reads and submits these; each is his declaration. Google's wording may dif
 
 | Page | Answer |
 |---|---|
-| Store listing | `title.txt`, `short.txt`, `full.txt`, `icon.png`, `feature.png`, `phone-1` to `phone-7` |
+| Store listing | `title.txt`, `short.txt`, `full.txt`, `icon.png`, `feature.png`, `phone-1` to `phone-8` |
 | Category | App, Health & Fitness |
 | Contact | an email address the public will see: Shawn's to choose |
 | Privacy policy | https://bell.healtoletgo.com/privacy/ |
 | App access | All of it is open: no sign-in, nothing locked |
 | Ads | None |
 | Content rating | No to violence, sex, language, drugs, gambling, people talking to each other, sharing location, buying |
-| Target audience | 13 and over (an app for under-13s comes under Google's Families rules) |
+| Target audience | 18 and over, as declared on 2026-12-29 |
 | Data safety | Collects none and shares none. What is made and played is kept on the device |
 | Government, financial | No to both |
 | Health | Stress management, relaxation, mental acuity. Not a medical device; reads no health data |

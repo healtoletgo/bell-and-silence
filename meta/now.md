@@ -8,8 +8,11 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **About is a page of the app and messages are cards** with Close, a ring for their time, and on a failure Copy and Report (DESIGN.md, “About,
   inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
 - **Next:** a visual craftsmanship audit of the whole app by Vesper (`~/.claude/agents/vesper.md`), which changes nothing here.
-- **Waits for Shawn:** which build goes in the App Store draft (it has 575), and sending Google Play's
-  listing for review. Its draft has the eight new phone pictures and the new description (`store/play/full.txt`), saved 2026-12-31.
+- **Waits for Shawn:** sending Google Play's listing for review, and putting 577 in Play's closed test, which still has
+  563 (0.4.0). The App Store draft has 577.
+  Also his: Android's own backup (`allowBackup`) may copy practices and sessions to the person's Google account, which the privacy page doesn't say; Apple's
+  reviewer notes are empty.
+  Play's listing: its draft has the eight new phone pictures and the new description (`store/play/full.txt`), saved 2026-12-31.
 
 ## Version 1.0.0 (2026-12-30)
 

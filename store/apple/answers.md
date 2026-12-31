@@ -7,7 +7,7 @@ support and privacy links, seven iPhone pictures, seven iPad pictures and one of
 | Page | Answer |
 |---|---|
 | Version | 1.0.0, in the draft and in the builds (Shawn, 2026-12-30) |
-| Build | Attached once the version is chosen |
+| Build | 577, attached (2026-12-31) |
 | Copyright | The year and the rights holder's name |
 | App Review contact | A name, phone and email, seen by Apple only. No sign-in is needed |
 | Price and countries | Free, everywhere (Shawn, 2026-12-30); set in the draft |
@@ -19,7 +19,7 @@ support and privacy links, seven iPhone pictures, seven iPad pictures and one of
 public-domain editions, the typefaces are under the Open Font License, and all are named
 in the app's About page, which https://bell.healtoletgo.com/about/ opens (DESIGN.md, “The sources”).
 
-**Notes for the reviewer, drafted.** “Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to
+**Notes for the reviewer, drafted; not yet in the draft.** “Bell & Silence is a meditation timer. No account is needed: press Play beside Breathe to
 hear it. Audio goes on in the background so that a practice, and its closing bell, can be heard with the screen off. Apple Health is asked
 only to write mindful minutes. The local network and the camera are used only for Devices, which keeps a person's own
 devices in step.”
