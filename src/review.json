@@ -53,6 +53,12 @@
       "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
       "items": [
         {
+          "name": "The new look, Sky",
+          "what": "Vesper has finished it. Each practice on Home is a line as long as it lasts, with its bells where they ring. One sun leads the page, tonight's moon after dark. The volumes stand in dusk that comes up over the land, not in a box. It is being joined with everything else built today.",
+          "look": [["See every screen, and try the volume", "https://bell.healtoletgo.com/review/sky/"]],
+          "judge": "The whole look. Above all Home: the line of notes under each name is gone from it, and is on the practice's own page."
+        },
+        {
           "name": "Health on both phones",
           "what": "Android writes sessions to Health Connect. Both phones can show other apps' mindfulness sessions on Time, with the app's name. Built for both phones, and now being tried on a simulator. It has not run on a real phone yet.",
           "look": [
@@ -75,12 +81,6 @@
       "title": "Being built",
       "about": "Someone is working on these now.",
       "items": [
-        {
-          "name": "The new look, Sky",
-          "what": "Vesper is refining the look you picked: landscapes that differ more, a calmer Home, a lighter volume panel.",
-          "look": [],
-          "judge": "The whole look, when it is ready."
-        },
         {
           "name": "Wear OS: keeping time",
           "what": "The first step: a plain watch app that proves it can keep time for a whole sit with its screen off.",
@@ -137,6 +137,10 @@
     }
   ],
   "decided": [
+    [
+      "The notes under each name leave Home",
+      "The page is far calmer without them. Vesper kept a sketch with them, on the same page, if you miss them."
+    ],
     [
       "Other apps' mindfulness sessions stay on the phone that read them, for 1.0",
       "Google's rules may forbid passing them to other kinds of device, and a refusal would hold up the whole release. Syncing between devices covers everything you made here."
