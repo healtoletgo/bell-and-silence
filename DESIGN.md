@@ -2773,3 +2773,8 @@ want of a touch is the player's own stuck sound.
 **The site.** scripts/build.ts writes `play/`, `.well-known/apple-app-site-association` and `assetlinks.json`;
 pages.yml stays on upload-pages-artifact v3 (v4 drops dot folders) and fetches both files after a deploy. Only
 `/play/` is claimed. Play's app signing certificate is not in the repo: the build says so until it is.
+
+**What the phones are told** (`practices`, at launch and when the app is put away): every practice on Home, latest
+played first, `{ id, name, duration, played? }`; the watch's catalog is apart. The icon's long press shows four
+(Android dynamic shortcuts, iPhone quick actions). A pinned Android shortcut to a practice gone says "This practice is
+no longer in Bell & Silence." A refusal: "Could not update your phone's shortcuts".

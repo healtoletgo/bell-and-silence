@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		DBDD9F8D7492E96F131F44B3 /* Ways.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E70CA1583AA212F26935D4 /* Ways.swift */; };
+		774B04820308FEE6735D42EF /* Ways.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E70CA1583AA212F26935D4 /* Ways.swift */; };
 		DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */; };
 		03147BB9F2202AF3DD1CB290 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E46DAFA2AD8C55809DFC295 /* Sound.swift */; };
 		095CC509CE1A570B0A1BCE69 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33F934A5A03FDEF410E09C9D /* Foundation.framework */; };
@@ -86,6 +88,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		29E70CA1583AA212F26935D4 /* Ways.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Ways.swift; sourceTree = "<group>"; };
 		D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaysPlugin.swift; sourceTree = "<group>"; };
 		0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionAttributes.swift; sourceTree = "<group>"; };
 		0EBE3DEEC10806FACC3AC23A /* bells */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = bells; sourceTree = "<group>"; };
@@ -171,6 +174,7 @@
 		1BDDC14351EDF04A652E91C2 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				29E70CA1583AA212F26935D4 /* Ways.swift */,
 				0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */,
 				5B6EA1DFE951A2915F377043 /* Press.swift */,
 				2714DE6D104032133687086C /* Brand.swift */,
@@ -392,6 +396,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				774B04820308FEE6735D42EF /* Ways.swift in Sources */,
 				DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */,
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
@@ -423,6 +428,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DBDD9F8D7492E96F131F44B3 /* Ways.swift in Sources */,
 				599994FA28F30A685885590C /* SessionWidget.swift in Sources */,
 				C01D512621A5C0F79B753160 /* SessionAttributes.swift in Sources */,
 				D618780A997AF672E9EEADDF /* Press.swift in Sources */,
