@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS } from '../src/icons.ts';
-import { BOWL, CLOUD, type IconShape, iconSvg, MARK, MARK_GLYPH, markNightSvg, SUN } from '../src/mark.ts';
+import { BOWL, CLOUD, type IconShape, iconSvg, MARK, MARK_GLYPH, markNightSvg, markSvg, SUN } from '../src/mark.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,33 +38,85 @@ const json = (path: string, v: unknown): void => {
 
 // each share is of the mark's box, whose bowl fills 84% of it: 0.84 is a mark three quarters of the icon across
 
-/** The screen an app opens on: the mark alone, `across` of the shorter side, on the cloud. */
-function splash(path: string, width: number, height: number, across: number): void {
+/** The ground and the mark an app opens on, by day and by night (Sky's page colours). */
+const OPENING = [
+  { night: false, ground: CLOUD, svg: markSvg() },
+  { night: true, ground: '#0b1022', svg: markNightSvg() },
+] as const;
+const shapesOf = (svg: string): string => svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
+/** The screen an app opens on: the mark alone, `across` of the shorter side. */
+function splash(path: string, width: number, height: number, across: number, o: (typeof OPENING)[number]): void {
   const w = Math.round(Math.min(width, height) * across);
   const h = Math.round((w * MARK.height) / MARK.width);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><rect width='${width}' height='${height}' fill='${CLOUD}'/><g transform='translate(${(width - w) / 2} ${(height - h) / 2}) scale(${w / MARK.width})'>${MARK.shapes}</g></svg>`;
-  execFileSync('magick', ['svg:-', '-alpha', 'remove', '-alpha', 'off', '-strip', `PNG24:${join(ROOT, path)}`], {
-    input: svg,
-  });
+  const out = join(ROOT, path);
+  mkdirSync(dirname(out), { recursive: true });
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><rect width='${width}' height='${height}' fill='${o.ground}'/><g transform='translate(${(width - w) / 2} ${(height - h) / 2}) scale(${w / MARK.width})'>${shapesOf(o.svg)}</g></svg>`;
+  execFileSync('magick', ['svg:-', '-alpha', 'remove', '-alpha', 'off', '-strip', `PNG24:${out}`], { input: svg });
 }
-// iPhone fills the screen with one square, cutting its sides off: a phone shows the middle half
-for (const name of ['splash-2732x2732', 'splash-2732x2732-1', 'splash-2732x2732-2'])
-  splash(`ios/App/App/Assets.xcassets/Splash.imageset/${name}.png`, 2732, 2732, 0.14);
-// Android before 12 stretches the one for its shape; from 12 it draws the launcher icon on this colour (styles.xml)
-for (const [dir, w, h] of [
-  ['drawable', 480, 320],
-  ['drawable-port-mdpi', 320, 480],
-  ['drawable-port-hdpi', 480, 800],
-  ['drawable-port-xhdpi', 720, 1280],
-  ['drawable-port-xxhdpi', 960, 1600],
-  ['drawable-port-xxxhdpi', 1280, 1920],
-  ['drawable-land-mdpi', 480, 320],
-  ['drawable-land-hdpi', 800, 480],
-  ['drawable-land-xhdpi', 1280, 720],
-  ['drawable-land-xxhdpi', 1600, 960],
-  ['drawable-land-xxxhdpi', 1920, 1280],
-] as const)
-  splash(`android/app/src/main/res/${dir}/splash.png`, w, h, 0.3);
+// iPhone fills the screen with one square, cutting its sides off: a phone shows the middle half. One
+// for each scale, by day and (dark appearance) by night.
+const splashSet = 'ios/App/App/Assets.xcassets/Splash.imageset';
+const splashes = OPENING.flatMap((o) =>
+  (['1x', '2x', '3x'] as const).map((scale, i) => ({
+    o,
+    scale,
+    filename: o.night ? `splash-night-${i}.png` : `splash-2732x2732${['-2', '-1', ''][i]}.png`,
+  })),
+);
+for (const s of splashes) splash(`${splashSet}/${s.filename}`, 2732, 2732, 0.14, s.o);
+json(`${splashSet}/Contents.json`, {
+  images: splashes.map((s) => ({
+    idiom: 'universal',
+    filename: s.filename,
+    scale: s.scale,
+    ...(s.o.night ? { appearances: [{ appearance: 'luminosity', value: 'dark' }] } : {}),
+  })),
+  info: { version: 1, author: 'xcode' },
+});
+// Android before 12 stretches the picture for its shape; from 12 it draws splash_mark on splash_ground
+// (styles.xml). Night is its own folder of each.
+for (const o of OPENING) {
+  const night = o.night ? '-night' : '';
+  for (const [dir, w, h] of [
+    [`drawable${night}`, 480, 320],
+    [`drawable-port${night}-mdpi`, 320, 480],
+    [`drawable-port${night}-hdpi`, 480, 800],
+    [`drawable-port${night}-xhdpi`, 720, 1280],
+    [`drawable-port${night}-xxhdpi`, 960, 1600],
+    [`drawable-port${night}-xxxhdpi`, 1280, 1920],
+    [`drawable-land${night}-mdpi`, 480, 320],
+    [`drawable-land${night}-hdpi`, 800, 480],
+    [`drawable-land${night}-xhdpi`, 1280, 720],
+    [`drawable-land${night}-xxhdpi`, 1600, 960],
+    [`drawable-land${night}-xxxhdpi`, 1920, 1280],
+  ] as const)
+    splash(`android/app/src/main/res/${dir}/splash.png`, w, h, 0.3, o);
+  const values = `android/app/src/main/res/values${night}`;
+  mkdirSync(join(ROOT, values), { recursive: true });
+  writeFileSync(
+    join(ROOT, values, 'splash.xml'),
+    `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_ground">${o.ground.toUpperCase()}</color>\n</resources>\n`,
+  );
+  // the mark in its colours, within the middle two thirds of the system's round opening icon
+  const paths = [
+    ...o.svg.matchAll(
+      /<circle cx='([\d.]+)' cy='([\d.]+)' r='([\d.]+)' fill='(#\w+)'|<path d='([^']+)' fill='(#\w+)'/g,
+    ),
+  ].map(([, x, y, rad, sunColour, d, fill]) =>
+    d
+      ? [d, fill]
+      : [
+          `M${Number(x) - Number(rad)} ${y}a${rad} ${rad} 0 1 0 ${2 * Number(rad)} 0a${rad} ${rad} 0 1 0 ${-2 * Number(rad)} 0z`,
+          sunColour,
+        ],
+  );
+  if (paths.length !== 2) throw new Error(`icons: read ${paths.length} shapes of the mark, not its sun and bowl`);
+  const dir = `android/app/src/main/res/drawable${night}`;
+  writeFileSync(
+    join(ROOT, dir, 'splash_mark.xml'),
+    `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="${2 * MARK.width}" android:viewportHeight="${2 * MARK.width}">\n    <group android:translateX="${MARK.width / 2}" android:translateY="${MARK.width - MARK.height / 2}">\n${paths.map(([d, fill]) => `        <path android:fillColor="${fill}" android:pathData="${d}" />\n`).join('')}    </group>\n</vector>\n`,
+  );
+}
 
 // iPhone: one 1024 square, opaque (iOS rounds it)
 png('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 0.84, { opaque: true });

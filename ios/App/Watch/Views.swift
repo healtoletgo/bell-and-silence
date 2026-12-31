@@ -10,11 +10,9 @@ struct Wordmark: View {
     var body: some View {
         HStack(spacing: 6) {
             Image("mark").resizable().scaledToFit().frame(height: 18)
-            (Text("BELL ").foregroundStyle(Brand.sand)
-                + Text("&").foregroundStyle(Brand.gilded)
-                + Text(" SILENCE").foregroundStyle(Brand.sand))
-                .font(.system(size: 12, weight: .medium).width(.expanded))
-                .tracking(1.5)
+            Text("Bell & Silence")
+                .font(.system(size: 15, weight: .medium, design: .serif))
+                .foregroundStyle(Brand.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -190,7 +188,7 @@ struct PlayerView: View {
                     .frame(width: 56)
                     Text(said).font(.footnote).monospacedDigit().foregroundStyle(.white.opacity(0.85))
                     if let problem = player.problem {
-                        Text(problem).font(.caption2).multilineTextAlignment(.center).foregroundStyle(Brand.gilded)
+                        Text(problem).font(.caption2).multilineTextAlignment(.center).foregroundStyle(Brand.sun)
                     }
                 }
             }
@@ -251,7 +249,7 @@ struct SkyView: View {
             let a = Double.pi * (1 - p)
             let r = min(w, h) * 0.42
             let body = CGPoint(x: w / 2 + r * cos(a), y: horizon - r * sin(a) * 0.9)
-            g.fill(Path(ellipseIn: CGRect(x: body.x - 7, y: body.y - 7, width: 14, height: 14)), with: .color(space ? Color(white: 0.92) : Brand.gilded))
+            g.fill(Path(ellipseIn: CGRect(x: body.x - 7, y: body.y - 7, width: 14, height: 14)), with: .color(space ? Color(white: 0.92) : Brand.sun))
             // the ground
             var ground = Path()
             switch scene {
@@ -270,7 +268,7 @@ struct SkyView: View {
                 ground.addQuadCurve(to: CGPoint(x: w, y: horizon - h * 0.04), control: CGPoint(x: w * 0.45, y: horizon - h * 0.14))
                 ground.addLine(to: CGPoint(x: w, y: h))
             }
-            let groundColour = scene == "ocean" ? Color(red: 0.12, green: 0.25, blue: 0.34) : scene == "earth" ? Color(red: 0.16, green: 0.34, blue: 0.5) : Color(red: 0.27, green: 0.35, blue: 0.23)
+            let groundColour = scene == "ocean" ? Color(red: 0.12, green: 0.25, blue: 0.34) : scene == "earth" ? Color(red: 0.16, green: 0.34, blue: 0.5) : Brand.hill
             g.fill(ground, with: .color(groundColour))
             // the breath: a circle that swells in and settles out
             if let b = breath { breathCircle(g, w, h, b) }
