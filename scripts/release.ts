@@ -20,6 +20,9 @@ const t0 = performance.now();
 
 if (execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' }).trim())
   throw new Error('release: uncommitted changes (a build number names one commit)');
+// About links to the commit on GitHub: one that is not there yet would lead nowhere
+if (!execFileSync('git', ['branch', '-r', '--contains', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim())
+  throw new Error('release: this commit is not on GitHub yet (git push first)');
 const v = version();
 
 async function ios(): Promise<void> {

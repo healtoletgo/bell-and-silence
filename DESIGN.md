@@ -2175,7 +2175,8 @@ page.html. The site's /about/ opens the app there (testers' older builds, and Ap
 **Which build.** `scripts/version.ts` is the one source: Version, Build (the stores' number: the count of commits), the date, and the whole
 string in semver's form, `1.0.0+575.gbe92abf`, as Dharmatiles writes it, with `.dirty` when what the app is made from was not all committed.
 What follows the + is called build metadata. Dharmatiles counts from its last release; here the count is of every commit, so that it is the stores'
-own number. The site's build needs the whole history for it (pages.yml).
+own number. The site's build needs the whole history for it (pages.yml). That string, with GitHub's mark after it, is a link to the very commit
+on GitHub (Shawn); so a release is refused until its commit is pushed (release.ts).
 
 **Copy.** A copy icon anywhere is `copyButton` (dom.ts): it puts text on the clipboard, is a check for a moment once the clipboard has it,
 and is a copy icon again. The word for making another of a thing stays Duplicate, which has no icon. About's takes the **state** of the app (studio/state.ts): what
