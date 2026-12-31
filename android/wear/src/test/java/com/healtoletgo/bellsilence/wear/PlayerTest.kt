@@ -154,6 +154,28 @@ class PlayerTest {
         assertTrue(wasCut && long.length <= QR_ROOM)
     }
 
+    @Test fun `times are written as the app writes them`() {
+        assertEquals(listOf("45s", "20m", "2h", "1h 30m"), listOf(45.0, 1200.0, 7200.0, 5400.0).map(::lengthOf))
+        assertEquals(listOf("0m:05s", "13m:55s", "1h:00m:05s"), listOf(5.0, 835.0, 3605.0).map(::clock))
+    }
+
+    @Test fun `a long passage turns by whole lines, and its last line is reached`() {
+        assertEquals(listOf(0), pages(5, 6))
+        for ((lines, fit) in listOf(7 to 6, 20 to 5, 3 to 1)) {
+            val starts = pages(lines, fit)
+            assertEquals(lines, starts.last() + fit)
+            assertTrue(starts.zipWithNext().all { (a, b) -> b - a in 1..maxOf(1, fit) })
+        }
+    }
+
+    @Test fun `a row inside the round screen keeps its size, and one near the edge is made to fit`() {
+        assertEquals(1f, fitInCircle(100f, 40f, 0f, 190f))
+        val s = fitInCircle(300f, 40f, 140f, 190f)
+        assertTrue(s < 1f && s > 0f)
+        assertTrue(Math.hypot(150.0 * s, 140.0 + 20 * s) <= 190.5)
+        assertEquals(0f, fitInCircle(100f, 40f, 200f, 190f))
+    }
+
     @Test fun `a record is written as the Apple Watch writes it, and an open one ends interrupted`() {
         val fixture = JSONObject(File("../../tests/fixtures/watch-session.json").readText())
         // the same names, and the same values back

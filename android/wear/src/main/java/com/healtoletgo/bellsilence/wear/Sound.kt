@@ -4,6 +4,7 @@ package com.healtoletgo.bellsilence.wear
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -12,6 +13,7 @@ import android.os.Looper
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.util.Log
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -112,7 +114,7 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
         // one that could not be opened has been said
         val track = tracks[bell.bell] ?: return
         try {
-            unheard()?.let { Problems.say("Could not sound a bell: ${it.substringBefore('.').replaceFirstChar(Char::lowercase)}.") }
+            if (!take(track)) return
             // from its start again, if it was struck before
             if (track.playState != AudioTrack.PLAYSTATE_STOPPED) track.stop()
             check(track.reloadStaticData() == AudioTrack.SUCCESS) { "the sound could not be rewound" }
@@ -146,15 +148,35 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
         }
     }
 
-    /** Why a bell would not be heard, said before Play; null when it can be. */
-    fun unheard(): String? {
-        val audio = context.getSystemService(AudioManager::class.java)
-        return when {
-            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none { it.type != AudioDeviceInfo.TYPE_TELEPHONY } ->
-                "This watch has no speaker. Bells are felt only."
-            audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 -> "Volume is off. Bells are felt only."
-            else -> null
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(attributes)
+        // what takes it away is heard over the bell; the bell is felt still
+        .setOnAudioFocusChangeListener { Log.i("bellsilence", "audio focus $it") }
+        .build()
+    private val release = Runnable { audio.abandonAudioFocusRequest(focus) }
+
+    private fun speaker() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type != AudioDeviceInfo.TYPE_TELEPHONY }
+
+    private fun volumeOff() = audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+
+    /** What a practice's page says of a watch that cannot sound; a volume turned down is the person's choice. */
+    fun unheard(): String? = if (speaker()) null else "This watch has no speaker. Bells are felt only."
+
+    /** What Play says when neither the ear nor the wrist will be told of a bell. */
+    fun silent(): String? = if (vibrator.hasVibrator()) null else if (!speaker()) "No speaker." else if (volumeOff()) "Volume is off." else null
+
+    /** The others duck for the bell's length. Refused (a call): false, and the bell is felt only. */
+    private fun take(track: AudioTrack): Boolean {
+        main.removeCallbacks(release)
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // while the wrist is told, this is a note; with no vibrator it is a bell lost
+            if (vibrator.hasVibrator()) Log.w("bellsilence", "audio focus refused: the bell is felt only")
+            else Problems.add("sound a bell", IllegalStateException("something else holds the sound"))
+            return false
         }
+        main.postDelayed(release, track.bufferSizeInFrames * 1000L / track.sampleRate + 200)
+        return true
     }
 
     fun hush() {
@@ -164,6 +186,7 @@ class Sound(private val context: Context, private val feels: () -> Map<String, F
 
     fun release() {
         main.removeCallbacksAndMessages(null)
+        audio.abandonAudioFocusRequest(focus)
         vibrator.cancel()
         tracks.values.forEach { it.release() }
         tracks.clear()

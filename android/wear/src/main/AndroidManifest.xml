@@ -18,6 +18,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Watch">
 
+        <!-- ambient mode (androidx.wear.ambient); the app runs without it -->
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
+
         <!-- it works with no phone, and beside an iPhone -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
 

@@ -1,6 +1,9 @@
 package com.healtoletgo.bellsilence.wear
 
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
+import android.os.BatteryManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,13 +36,34 @@ class App : Application() {
         link = Link(this)
         Problems.sent = link::problem
         // one left open ends, interrupted, before any other begins
-        records.endOpen(System.currentTimeMillis())
+        if (records.endOpen(System.currentTimeMillis())) sayWhyClosed()
         library = load()
         if (PhoneTypeHelper.getPhoneDeviceType(this) == PhoneTypeHelper.DEVICE_TYPE_IOS) {
             note = "Sessions on this watch are not sent to an iPhone."
         }
         link.sync()
     }
+
+    /** A session was open: the app was closed while it played, and Android says how. */
+    private fun sayWhyClosed() {
+        val exit = getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 1).firstOrNull()
+        val why = exit?.let { closed(it.reason) } ?: "Android does not say why"
+        Problems.say(
+            "The watch closed the app during a practice: $why.",
+            IllegalStateException("exit reason ${exit?.reason}, status ${exit?.status}: ${exit?.description}"),
+        )
+    }
+
+    private val levels get() = getSharedPreferences("battery", MODE_PRIVATE)
+    private fun level() = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+
+    fun sitBegan() = levels.edit().putInt("began", level()).apply()
+
+    fun sitEnded(played: Double) =
+        levels.edit().putString("last", "${levels.getInt("began", -1)}% to ${level()}% in ${Math.round(played / 60)} min").apply()
+
+    /** For a report: the battery now, and over the last session. */
+    fun battery(): String = "Battery: ${level()}%" + (levels.getString("last", null)?.let { "\nLast session: $it" } ?: "")
 
     private fun load(): Library {
         val sent = File(filesDir, "catalog.json")
@@ -60,4 +84,17 @@ class App : Application() {
 
     /** Each bell's due and struck times, a line each (read by scripts/wear-sit.ts). */
     val strikes: File get() = File(filesDir, "strikes.jsonl")
+}
+
+/** Why Android closed the app (ApplicationExitInfo's reasons), in words. */
+fun closed(reason: Int): String = when (reason) {
+    ApplicationExitInfo.REASON_LOW_MEMORY -> "it was short of memory"
+    ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE -> "the app broke"
+    ApplicationExitInfo.REASON_ANR -> "the app stopped answering"
+    ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "the app was stopped"
+    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "it used too much of the watch"
+    ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "a permission changed"
+    ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "the app was updated"
+    ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "the app was changed"
+    else -> "Android gives reason $reason"
 }

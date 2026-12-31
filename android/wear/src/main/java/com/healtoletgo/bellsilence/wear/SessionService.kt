@@ -23,7 +23,7 @@ import java.util.TimeZone
 import org.json.JSONObject
 
 /** What the player's screen shows: where the practice was at `stamp` (elapsed ms). */
-data class Now(val name: String, val state: State, val at: Double, val length: Double, val stamp: Long)
+data class Now(val name: String, val state: State, val at: Double, val length: Double, val stamp: Long, val note: String? = null, val before: Int = 0)
 
 /** A practice that played to its end, until Done. */
 data class Ended(val name: String, val played: Double)
@@ -38,6 +38,11 @@ class SessionService : Service(), Watch {
     private lateinit var sound: Sound
     private lateinit var awake: PowerManager.WakeLock
     private var player: Player? = null
+
+    /** said once at Play: nothing will tell of a bell */
+    private var silent: String? = null
+    private var silentUntil = 0L
+    private var problemsBefore = 0
     private val tick = Runnable { step() }
     private val end = Runnable { leave() }
 
@@ -62,6 +67,8 @@ class SessionService : Service(), Watch {
             step()
         } catch (e: Exception) {
             Problems.add("play this practice", e)
+            // asked to start in the foreground, Android ends the whole app unless it does, even to stop at once
+            if (intent?.action == PLAY) front("Bell & Silence")
             leave()
         }
         return START_NOT_STICKY
@@ -72,15 +79,23 @@ class SessionService : Service(), Watch {
         ended.value = null
         main.removeCallbacks(end)
         val practice = app.library.draw(id)
+        front(practice.name)
+        awake.acquire(AWAKE_MS)
+        sound.prepare(practice.bells.map { it.bell }.toSet())
+        problemsBefore = Problems.shown.size
+        silent = sound.silent()
+        silentUntil = SystemClock.elapsedRealtime() + SAID_MS
+        app.sitBegan()
+        player = Player(practice, clock, this, TimeZone.getDefault().id).also { it.start() }
+    }
+
+    private fun front(name: String) {
         try {
-            startForeground(NOTE, notification(practice.name), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            startForeground(NOTE, notification(name), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } catch (e: RuntimeException) {
             // refused: it plays while the screen is on
             Problems.add("keep the practice playing with the screen off", e)
         }
-        awake.acquire(AWAKE_MS)
-        sound.prepare(practice.bells.map { it.bell }.toSet())
-        player = Player(practice, clock, this, TimeZone.getDefault().id).also { it.start() }
     }
 
     private fun step() {
@@ -88,7 +103,8 @@ class SessionService : Service(), Watch {
         val p = player ?: return
         p.tick()
         practice = p.practice
-        now.value = Now(p.practice.name, p.state, p.at, p.practice.length, SystemClock.elapsedRealtime())
+        val note = silent.takeIf { SystemClock.elapsedRealtime() < silentUntil }
+        now.value = Now(p.practice.name, p.state, p.at, p.practice.length, SystemClock.elapsedRealtime(), note, problemsBefore)
         when (p.state) {
             State.playing -> {
                 if (!awake.isHeld) awake.acquire(AWAKE_MS)
@@ -135,6 +151,7 @@ class SessionService : Service(), Watch {
     override fun keep(record: Record) = app.records.write(record)
     override fun end(record: Record) {
         app.records.end(record, System.currentTimeMillis())
+        app.sitEnded(record.stretches.sumOf { it.to - it.at })
         app.link.sync()
     }
     override fun problem(message: String) = Problems.say(message)
@@ -172,6 +189,8 @@ class SessionService : Service(), Watch {
         const val ID = "id"
         private const val CHANNEL = "session"
         private const val NOTE = 1
+        /** how long what is said at Play stays */
+        private const val SAID_MS = 8_000L
         private const val RING_MS = 21_000L
         /** the longest the watch is kept awake for one stretch, so nothing forgotten holds it for ever */
         private const val AWAKE_MS = 24 * 3600_000L

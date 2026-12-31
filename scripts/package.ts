@@ -1,7 +1,7 @@
 // Every distributable, made on a Mac, into dist:
 //   desktop  the installers in dist/desktop: macOS (.dmg and .zip, Apple silicon), Windows (x64, an installer and a .zip)
 //   ios      the App Store build, signed: dist/ios/export/App.ipa
-//   android  the Play build, signed: dist/android/app-release.aab
+//   android  the Play builds, signed: dist/android/app-release.aab, and the watch's, wear-release.aab
 // `node scripts/package.ts` makes all three; `package ios` (or desktop, android) one. The store
 // builds are signed with the keys in stores.ts and carry the version from version.ts.
 // `npm run release` uploads what this makes.
@@ -16,6 +16,8 @@ import { version } from './version.ts';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const IPA = join(ROOT, 'dist/ios/export/App.ipa');
 export const AAB = join(ROOT, 'dist/android/app-release.aab');
+/** the Wear OS app's bundle: made here, not yet uploaded by `release` */
+export const WEAR_AAB = join(ROOT, 'dist/android/wear-release.aab');
 export const PLATFORMS = ['desktop', 'ios', 'android'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
@@ -89,9 +91,14 @@ function android(): void {
   if (!env['JAVA_HOME'] && existsSync(studioJava)) env['JAVA_HOME'] = studioJava;
   const props: Record<string, string> = { ...key, versionName: v.name, versionCode: String(v.build) };
   for (const [k, value] of Object.entries(props)) env[`ORG_GRADLE_PROJECT_${k}`] = value;
-  execFileSync('./gradlew', ['-q', ':app:bundleRelease'], { cwd: join(ROOT, 'android'), stdio: 'inherit', env });
+  execFileSync('./gradlew', ['-q', ':app:bundleRelease', ':wear:bundleRelease'], {
+    cwd: join(ROOT, 'android'),
+    stdio: 'inherit',
+    env,
+  });
   mkdirSync(dirname(AAB), { recursive: true });
   copyFileSync(join(ROOT, 'android/app/build/outputs/bundle/release/app-release.aab'), AAB);
+  copyFileSync(join(ROOT, 'android/wear/build/outputs/bundle/release/wear-release.aab'), WEAR_AAB);
 }
 
 export async function packageFor(platform: Platform): Promise<void> {

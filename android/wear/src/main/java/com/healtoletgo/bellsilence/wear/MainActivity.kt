@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -24,11 +23,28 @@ import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.TimeText
+import androidx.wear.ambient.AmbientLifecycleObserver
 
 class MainActivity : ComponentActivity() {
     private var asked: String? = null
     private var page by mutableStateOf<String?>(null)
     private lateinit var sound: Sound
+
+    /** the position the dimmed screen shows (s), read a minute at a time; null when not ambient */
+    private var dimmed by mutableStateOf<Double?>(null)
+    private val ambient = object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+        override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) = read()
+        override fun onUpdateAmbient() = read()
+        override fun onExitAmbient() {
+            dimmed = null
+        }
+
+        private fun read() {
+            val now = SessionService.now.value
+            dimmed = if (now == null) 0.0 else if (now.state != State.playing) now.at
+            else minOf(now.length, now.at + (android.os.SystemClock.elapsedRealtime() - now.stamp) / 1000.0)
+        }
+    }
     private val app get() = application as App
 
     // refused: the practice plays, and the watch face will not show it
@@ -41,6 +57,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sound = Sound(this) { app.library.feels }
+        lifecycle.addObserver(AmbientLifecycleObserver(this, ambient))
         page = savedInstanceState?.getString(PAGE)
         // the player has the rim to itself: no time over its arc
         setContent { MaterialTheme { AppScaffold(timeText = { if (SessionService.now.value == null) TimeText() }) { Screens() } } }
@@ -94,9 +111,11 @@ class MainActivity : ComponentActivity() {
         val now = SessionService.now.value
         val ended = SessionService.ended.value
         BackHandler { back() }
-        // the screen stays on while the player is up and in front
-        if (now?.state == State.playing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val at = dimmed
+        if (at != null && now != null) {
+            Ambient(now, at)
+            return
+        }
         BasicSwipeToDismissBox(onDismissed = ::back) { behind ->
             if (behind) return@BasicSwipeToDismissBox
             Box(Modifier.fillMaxSize().background(Color.Black)) {

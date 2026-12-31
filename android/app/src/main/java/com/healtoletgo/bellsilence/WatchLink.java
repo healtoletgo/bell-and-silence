@@ -37,12 +37,16 @@ final class WatchLink implements DataClient.OnDataChangedListener {
         void done(Exception e);
     }
 
+    /** the one listening, for a debug build's stand-in for a watch (PretendWatch) */
+    static WatchLink live;
+
     private final DataClient data;
     private final Tell tell;
 
     WatchLink(Context context, Tell tell) {
         this.tell = tell;
         data = Wearable.getDataClient(context);
+        live = this;
         data.addListener(this).addOnFailureListener(e -> failed("listen for your watch", e));
         look();
     }
@@ -99,12 +103,19 @@ final class WatchLink implements DataClient.OnDataChangedListener {
 
     private void take(DataItem item) {
         String path = item.getUri().getPath();
-        if (path == null || !(path.startsWith("/session/") || path.startsWith("/problem/"))) return;
-        byte[] bytes = item.getData();
+        // a problem is shown once and cleared; a session stays until the page says it took it
+        if (path != null && take(path, item.getData()) && path.startsWith("/problem/")) data
+            .deleteDataItems(item.getUri())
+            .addOnFailureListener(e -> failed("clear a failure your watch sent", e));
+    }
+
+    /** What the watch sent at `path`, told to the page; false when it is not a watch's. */
+    boolean take(String path, byte[] bytes) {
+        if (!(path.startsWith("/session/") || path.startsWith("/problem/"))) return false;
         String text = bytes == null ? "" : new String(bytes, StandardCharsets.UTF_8);
         if (path.startsWith("/session/")) {
             tell.session(text);
-            return;
+            return true;
         }
         try {
             JSONObject p = new JSONObject(text);
@@ -119,7 +130,7 @@ final class WatchLink implements DataClient.OnDataChangedListener {
         } catch (JSONException e) {
             tell.problem("read a failure your watch sent", e);
         }
-        data.deleteDataItems(item.getUri()).addOnFailureListener(e -> failed("clear a failure your watch sent", e));
+        return true;
     }
 
     void close() {

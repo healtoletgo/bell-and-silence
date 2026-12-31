@@ -40,6 +40,8 @@ dependencies {
     implementation "androidx.wear.compose:compose-material3:1.7.2"
     implementation "androidx.wear.compose:compose-foundation:1.7.2"
     implementation "androidx.wear:wear-ongoing:1.1.1"
+    // ambient mode
+    implementation "androidx.wear:wear:1.4.0"
     implementation "androidx.wear:wear-phone-interactions:1.1.0"
     implementation "com.google.android.gms:play-services-wearable:$rootProject.ext.wearableVersion"
     // the report's QR code

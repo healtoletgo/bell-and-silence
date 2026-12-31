@@ -2923,26 +2923,37 @@ The design is `docs/design/wear.md`; this is what is built of it. The module `an
 Wear OS 4 and later) has the phone app's id and key; its version code is the phone's plus 1,000,000,000. It has been
 tried on emulators only, never on a wrist, and no phone has been joined to a watch.
 
-- **Screens:** Home (the mark, practices, bells; a tap on a bell strikes it), a practice (length, notes, Play, and
-  "Volume is off. Bells are felt only." when so), the player, and after a practice: its name, `complete`, the time and
-  Done. The player is Sky by night, fading to black at the rim: the arc with a dot for each bell and the sun where the
-  practice is, the breath as a swelling circle, the practice's words, the time left, Pause, and paused: Resume and Done.
-  Back and a swipe stop. The type is the system's serif: the app's fonts are woff2, which Android does not load.
+- **Screens:** Home (the mark, practices, bells; a tap on a bell strikes it), a practice (its length, a line with its
+  bells, notes, Play), the player, ambient, and after a practice: its name, Complete, the time, Done. A list's row
+  shrinks toward the round edge and is not drawn where it would be cut or under the clock (`Round.kt`). The player is
+  Sky by night: the arc with a dot for each bell, the breath as a swelling circle, the time left, Pause, and paused:
+  Resume and Done. A passage is set as large as fits, down to 12 sp, then turns by whole lines, fading where there is
+  more; while it shows and plays, the count and Pause step back until a tap. Ambient is black: the time of day, the
+  name, the arc and the minutes left, redrawn once a minute. Back and a swipe stop. The type is Alegreya and Alegreya
+  Sans, made from `src/fonts` by `python3 scripts/watch-fonts.py` (fontTools; the TTFs are committed).
 - **Built-ins:** `scripts/wear-assets.ts` (run by `npm run wrap`) writes the catalog and sounds, from the code the phone
   lays practices out with (`src/watch-catalog.ts`). A practice that lays out differently by chance is listed up to six
   times, `drawn` 1 to 6; the phone lays such a draw out again when its session arrives (`builtinDraw`).
-- **One strike:** the sound (media audio) and the bell's own feel (`src/bells/feel.ts`, carried in the catalog's
+- **One strike:** the sound (media audio, taking transient focus so others duck; a watch with no vibrator and no sound says so) and the bell's own feel (`src/bells/feel.ts`, carried in the catalog's
   `feels`) as a waveform with alarm usage; one pulse on a motor with no strengths.
 - **Time:** a foreground service (media playback) holds a wake lock; positions come from `elapsedRealtime`. No exact
   alarm. After a gap only the latest missed bell is struck; a gap over 30 s begins a new stretch of the record.
 - **Data Layer:** phone `/catalog`, `/bell/{key}` (assets; WatchLink.java); watch `/session/{id}`, oldest first, the
   next once the phone has deleted the last; watch `/problem/{when}` with its build, device and stack.
-- **Report:** every problem stays on Home with Report and Close; the report page has the words, build, device and
-  stacks, and with no phone connected a QR code of a short issue address.
+- **Report:** every problem stays on Home with Report and Close; the report page has the words, build, device,
+  battery and stacks, and with no phone connected a QR code of a short issue address. A volume turned off is not a
+  problem: only with no vibrator does Play say "Volume is off."
+- **Closed by the watch:** a session still open at the next start is ended and said, with Android's exit reason.
+- **Battery:** the level at the start and end of the last session goes in any report. **What an hour costs is not
+  known:** an emulator's battery does not drain; it needs a wrist.
+- **Release:** `node scripts/package.ts android` makes `dist/android/wear-release.aab` beside the phone's, signed.
+  `release android` uploads the phone's alone.
 - **Tests:** `./gradlew :wear:testDebugUnitTest`; `node scripts/wear-sit.ts <serial> [practice | hour]` measures a real
-  sit with the display off and doze forced. A debug build has `PretendPhone`, which does a phone's part on the watch.
-- **Not yet:** ambient mode, the watch's battery, audio focus, the app-exit reason at launch, release to `wear:qa`
-  (`release android` builds the phone app alone), the privacy words about Google's Data Layer.
+  sit with the display off and doze forced. A debug build of the watch app has `PretendPhone`, which does a phone's
+  part; of the phone app, `PretendWatch`, which hands it a watch's session or problem (no Data Layer needed). The
+  phone has taken and stored a session and shown a watch's problem this way, on an emulator.
+- **Not yet:** the upload to `wear:qa`, the privacy words about Google's Data Layer, "Not tried on a wrist" in the
+  listing and on Home, and joining a watch to a phone (it needs a Google account on the phone).
 
 # Ways in (2026-12-31)
 

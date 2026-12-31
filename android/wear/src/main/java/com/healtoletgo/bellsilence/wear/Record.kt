@@ -107,8 +107,8 @@ class Records(private val dir: File, private val problem: (String, Throwable) ->
     }
 
     /** The one left open (the app was ended while it played): interrupted where it was last written. */
-    fun endOpen(now: Long) {
-        if (!open.exists()) return
+    fun endOpen(now: Long): Boolean {
+        if (!open.exists()) return false
         val r = try {
             Record.of(JSONObject(open.readText()))
         } catch (e: Exception) {
@@ -116,9 +116,10 @@ class Records(private val dir: File, private val problem: (String, Throwable) ->
             // set aside, not deleted: it can still be looked at
             if (!open.renameTo(File(dir, "session.bad.json"))) problem("set aside an unreadable session", IOException(open.path))
             problem("read the last session", e)
-            return
+            return true
         }
         if (r.how == null) r.close(How.interrupted)
         end(r, now)
+        return true
     }
 }

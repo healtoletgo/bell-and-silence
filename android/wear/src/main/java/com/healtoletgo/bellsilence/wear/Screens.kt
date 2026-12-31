@@ -1,4 +1,4 @@
-// The screens: Home (practices, bells), a practice, the player, and what it says afterwards.
+// The screens: Home (practices, bells), a practice, the player, ambient, and what it says afterwards.
 package com.healtoletgo.bellsilence.wear
 
 import android.os.SystemClock
@@ -17,14 +17,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,13 +32,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -47,43 +51,67 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
-/** A time left, as the new look writes it: 1h:59m, 12m:24s, 45s. */
+/** A length, as the app writes it (src/score/names.ts fmtSeconds): 20m, 2h, 1h 30m, 45s. */
+fun lengthOf(seconds: Double): String {
+    val all = Math.round(seconds)
+    if (all < 60) return "${all}s"
+    val h = all / 3600
+    val m = all / 60 % 60
+    val s = all % 60
+    return listOfNotNull(if (h > 0) "${h}h" else null, if (m > 0) "${m}m" else null, if (s > 0) "${s}s" else null)
+        .joinToString(" ")
+}
+
+/** A time left, as the app counts it (fmtClock): 13m:55s, 0m:05s, 1h:00m:05s. */
 fun clock(seconds: Double): String {
     val s = kotlin.math.ceil(maxOf(0.0, seconds)).toLong()
-    return when {
-        s >= 3600 -> "%dh:%02dm".format(s / 3600, s / 60 % 60)
-        s >= 60 -> "%dm:%02ds".format(s / 60, s % 60)
-        else -> "${s}s"
-    }
+    val ss = "%02ds".format(s % 60)
+    return if (s >= 3600) "%dh:%02dm:%s".format(s / 3600, s / 60 % 60, ss) else "${s / 60}m:$ss"
 }
 
+/** A share of the screen's width. */
 @Composable
-private fun List(content: TransformingLazyColumnScope.() -> Unit) {
+private fun across(share: Float): Dp = (LocalConfiguration.current.screenWidthDp * share).dp
+
+@Composable
+fun List(content: TransformingLazyColumnScope.() -> Unit) {
     val state = rememberTransformingLazyColumnState()
     ScreenScaffold(state) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding, content = content)
+        TransformingLazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = padding, content = content)
     }
 }
 
+/** A list's row, centred, inside the round edge. */
 @Composable
-private fun Title(text: String) =
-    Text(text, Modifier.fillMaxWidth(), color = Sky.ink, fontFamily = Sky.head, fontSize = 17.sp, textAlign = TextAlign.Center)
+fun Item(content: @Composable () -> Unit) =
+    Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        Box(Modifier.fitRound().widthIn(max = across(0.8f)), Alignment.Center) { content() }
+    }
 
 @Composable
-private fun Quiet(text: String) =
-    Text(text, Modifier.fillMaxWidth().padding(vertical = 2.dp), color = Sky.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+private fun Title(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, color = Sky.ink, fontFamily = Sky.head, fontSize = 18.sp, textAlign = TextAlign.Center)
+
+@Composable
+fun Quiet(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, color = Sky.muted, fontFamily = Sky.body, fontSize = 14.sp, textAlign = TextAlign.Center)
 
 @Composable
 private fun Line(name: String, under: String, onClick: () -> Unit) =
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
-            .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
-        Arrangement.Center,
+        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+            .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 2.dp),
+        Arrangement.Center, Alignment.CenterHorizontally,
     ) {
-        Text(name, color = Sky.ink, fontFamily = Sky.head, fontSize = 16.sp)
-        if (under.isNotEmpty()) Text(under, color = Sky.muted, fontSize = 12.sp, maxLines = 1)
+        Text(name, color = Sky.ink, fontFamily = Sky.head, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (under.isNotEmpty()) {
+            Text(under, color = Sky.muted, fontFamily = Sky.body, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 
 @Composable
@@ -92,9 +120,9 @@ fun Pill(label: String, onClick: () -> Unit) =
         Modifier.clip(RoundedCornerShape(24.dp)).background(Sky.cream).clickable(onClick = onClick)
             .heightIn(min = 48.dp).padding(horizontal = 24.dp),
         Alignment.Center,
-    ) { Text(label, color = Sky.onCream, fontSize = 15.sp) }
+    ) { Text(label, color = Sky.onCream, fontFamily = Sky.body, fontSize = 16.sp) }
 
-enum class Glyph(val label: String) { Pause("Pause"), Resume("Resume"), Done("Done") }
+private enum class Glyph(val label: String) { Pause("Pause"), Resume("Resume"), Done("Done") }
 
 /** The player's round cream button, its glyph drawn in line. */
 @Composable
@@ -123,47 +151,55 @@ private fun DrawScope.draw(glyph: Glyph) {
     }
 }
 
-/** What went wrong, each with Report beside, and Close for them all. */
+/** What went wrong, then Report and Close. */
 private fun TransformingLazyColumnScope.problems(report: () -> Unit) {
-    items(Problems.shown) { Quiet(it) }
-    if (Problems.shown.isNotEmpty()) item {
-        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-            Pill("Report", report)
-            Pill("Close", Problems::dismiss)
-        }
+    items(Problems.shown) { Item { Quiet(it) } }
+    if (Problems.shown.isNotEmpty()) {
+        item { Item { Pill("Report", report) } }
+        item { Item { Pill("Close", Problems::dismiss) } }
     }
 }
 
 @Composable
 fun Home(library: Library, note: String?, open: (String) -> Unit, strike: (Bell) -> Unit, report: () -> Unit) = List {
     item {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Mark(Modifier.width(36.dp).height(26.dp))
-            Title("Bell & Silence")
+        Item {
+            Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Mark(Modifier.width(36.dp).height(26.dp))
+                Title("Bell & Silence")
+            }
         }
     }
     problems(report)
-    item { Quiet("Practices") }
-    items(library.listed) { p -> Line(p.name, clock(p.length)) { open(p.id) } }
-    item { Quiet("Bells") }
-    items(library.bells) { b -> Line(b.name, b.notes) { strike(b.strike) } }
-    if (note != null) item { Quiet(note) }
+    item { Item { Quiet("Practices") } }
+    items(library.listed) { p -> Item { Line(p.name, lengthOf(p.length)) { open(p.id) } } }
+    item { Item { Quiet("Bells") } }
+    items(library.bells) { b -> Item { Line(b.name, b.notes) { strike(b.strike) } } }
+    if (note != null) item { Item { Quiet(note) } }
 }
 
 @Composable
 fun PracticePage(practice: Practice, unheard: String?, play: () -> Unit, report: () -> Unit) = List {
-    item { Title(practice.name) }
-    item { Quiet(clock(practice.length)) }
-    if (practice.notes.isNotEmpty()) item { Quiet(practice.notes) }
-    if (unheard != null) item { Quiet(unheard) }
-    item { Box(Modifier.fillMaxWidth(), Alignment.Center) { Pill("Play", play) } }
+    item { Item { Title(practice.name, Modifier.padding(top = 8.dp)) } }
+    item { Item { Quiet(lengthOf(practice.length)) } }
+    item {
+        Item { BellLine(practice.bells.map { (it.t / practice.length).toFloat() }.distinct(), Modifier.width(across(0.6f)).height(8.dp)) }
+    }
+    if (practice.notes.isNotEmpty()) item { Item { Quiet(practice.notes) } }
+    if (unheard != null) item { Item { Quiet(unheard) } }
+    item { Item { Pill("Play", play) } }
     problems(report)
 }
 
-/** The player: the picture, the practice's name or its text, the time left, and Pause, or Resume and Done. */
+/**
+ * The player: the picture, the practice's name or its words, the time left, and Pause, or Resume and Done.
+ * While words show and it plays, the count and Pause step back; a tap brings them for a few seconds.
+ */
 @Composable
 fun Player(now: Now, practice: Practice, send: (String) -> Unit) {
     var frame by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    var asked by remember { mutableLongStateOf(0L) }
+    var called by remember { mutableStateOf(false) }
     // the breath moves between the service's ticks; without one, the ticks are enough
     LaunchedEffect(now.state, practice) {
         while (now.state == State.playing && practice.breaths.isNotEmpty()) {
@@ -171,36 +207,79 @@ fun Player(now: Now, practice: Practice, send: (String) -> Unit) {
             frame = SystemClock.elapsedRealtime()
         }
     }
+    LaunchedEffect(asked) {
+        if (asked != 0L) {
+            called = true
+            delay(CALLED_MS)
+            called = false
+        }
+    }
     val at = if (now.state == State.playing) minOf(now.length, now.at + maxOf(0L, frame - now.stamp) / 1000.0) else now.at
     val playing = now.state == State.playing
-    Box(Modifier.fillMaxSize()) {
+    val index = practice.texts.indexOfLast { it.t <= at }
+    val text = practice.texts.getOrNull(index)?.value?.ifEmpty { null }
+    val progress = if (text == null) 0f else {
+        val from = practice.texts[index].t
+        val to = practice.texts.getOrNull(index + 1)?.t ?: now.length
+        ((at - from) / maxOf(1.0, to - from)).toFloat()
+    }
+    val controls = text == null || !playing || called
+    Box(Modifier.fillMaxSize().clickable(enabled = text != null, interactionSource = null, indication = null) {
+        asked = SystemClock.elapsedRealtime()
+    }) {
         Picture(
             (at / now.length).toFloat(),
             practice.bells.map { (it.t / now.length).toFloat() }.distinct(),
             if (now.state == State.complete) null else practice.breath(at)?.toFloat(),
         )
-        Column(Modifier.fillMaxSize().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f).padding(top = 34.dp), Alignment.Center) {
-                val text = practice.text(at)
-                if (text == null) Title(now.name) else Text(
-                    text, Modifier.verticalScroll(rememberScrollState()),
-                    color = Sky.ink, fontFamily = Sky.head, fontSize = 13.sp, textAlign = TextAlign.Center,
+        if (!controls && text != null) {
+            Words(text, progress, Modifier.align(Alignment.Center).width(across(0.70f)).height(across(0.58f)))
+        } else {
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(across(0.14f)))
+                Box(Modifier.weight(1f).width(across(0.66f)), Alignment.Center) {
+                    if (text == null) Title(now.name) else Words(text, progress, Modifier.fillMaxSize())
+                }
+                // a failure, or what is to be said once at Play
+                // an older failure stays on Home: it is not said over a new practice
+                (now.note ?: Problems.shown.drop(now.before).lastOrNull())?.let {
+                    Text(
+                        it, Modifier.width(across(0.7f)), color = Sky.accent, fontFamily = Sky.body, fontSize = 12.sp,
+                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    clock(now.length - at) + if (now.state == State.paused) " · paused" else "",
+                    color = Sky.ink, fontFamily = Sky.head, fontSize = 17.sp,
                 )
-            }
-            if (now.state == State.paused) Quiet("paused")
-            Text(clock(now.length - at), color = Sky.ink, fontFamily = Sky.head, fontSize = 18.sp)
-            Problems.shown.lastOrNull()?.let {
-                Text(it, color = Sky.accent, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 2)
-            }
-            Row(Modifier.padding(top = 4.dp, bottom = 14.dp)) {
-                Round(if (playing) Glyph.Pause else Glyph.Resume) {
-                    send(if (playing) SessionService.PAUSE else SessionService.RESUME)
-                }
-                if (!playing) {
-                    Spacer(Modifier.width(12.dp))
-                    Round(Glyph.Done) { send(SessionService.STOP) }
+                Row(Modifier.padding(top = 2.dp, bottom = across(0.06f))) {
+                    Round(if (playing) Glyph.Pause else Glyph.Resume) {
+                        send(if (playing) SessionService.PAUSE else SessionService.RESUME)
+                    }
+                    if (!playing) {
+                        Spacer(Modifier.width(12.dp))
+                        Round(Glyph.Done) { send(SessionService.STOP) }
+                    }
                 }
             }
+        }
+    }
+}
+
+private const val CALLED_MS = 5000L
+
+/** Ambient: the time of day, the practice, the arc and the time left, redrawn a minute at a time. */
+@Composable
+fun Ambient(now: Now, at: Double) {
+    Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
+        Dimmed((at / now.length).toFloat())
+        Column(Modifier.width(across(0.66f)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Quiet(LocalTime.now().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)))
+            Title(now.name)
+            // to the minute: it is not redrawn sooner
+            Quiet(
+                if (now.state == State.paused) "Paused" else lengthOf(maxOf(1.0, kotlin.math.ceil((now.length - at) / 60)) * 60),
+            )
         }
     }
 }
@@ -208,9 +287,9 @@ fun Player(now: Now, practice: Practice, send: (String) -> Unit) {
 /** What it says after a practice played to its end. */
 @Composable
 fun Afterwards(ended: Ended, done: () -> Unit, report: () -> Unit) = List {
-    item { Title(ended.name) }
-    item { Quiet("complete") }
-    item { Quiet(clock(ended.played)) }
-    item { Box(Modifier.fillMaxWidth(), Alignment.Center) { Pill("Done", done) } }
+    item { Item { Title(ended.name, Modifier.padding(top = 8.dp)) } }
+    item { Item { Quiet("Complete") } }
+    item { Item { Quiet(lengthOf(ended.played)) } }
+    item { Item { Pill("Done", done) } }
     problems(report)
 }
