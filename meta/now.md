@@ -5,41 +5,35 @@ public, so no keys and nothing private. Last written 2026-12-31.
 
 ## In hand (2026-12-31)
 
-- **About is a page of the app and messages are cards** with Close, a ring for their time, and on a failure Copy and Report (DESIGN.md, “About,
-  inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
-- **Vesper's audit is done** (`docs/visual-audit/`: 41 findings; 29 of 75 messages unclear or wrong). None of it is fixed. Shawn asked for bolder:
-  three directions for the whole look are being drawn in the worktree `bellandsilence-identity` (branch `identity`), for Shawn to choose from. The
-  small visual fixes wait for that choice; the unclear messages don't depend on it.
-- **Android's own features are designed, not built** (`docs/android/features.html`), with five decisions for Shawn. Test sync on Android 17 first.
-- **The plan (Shawn, 2026-12-31): one 1.0 with everything, nothing public before it.** The new look; native sync on Android; Health on both phones, reading
-  other apps' mindfulness too; Do Not Disturb; the scene on the lock screen; NFC; vibration; widgets and shortcuts; screensaver and wallpaper; Wear OS, from the
-  simulator. Then a second full review, and both stores once. Android stays in testing until it has 12 testers.
-- **Native sync on Android is built and tested** (branch `android-sync`, not merged; DESIGN.md, "On Android" under Devices): with a stand-in computer
-  (`src/sync.ts` in Node) on the Android 17 emulator and the Galaxy A14 over real Wi-Fi (found by Bonjour, synced both ways, 45 MB both ways), and on
-  the Android 16 emulator (advertised and browsed; one sync). Not yet: a join by scanning a real QR code, a real desktop app or iPhone as the other end,
-  Android 17 on a real phone. Next: merge, then a build for testing.
-- **Android build 583** (the share sheet for Export and WAV) is with Google's internal testers only.
-- **Build 577 is everywhere** (2026-12-31): TestFlight, the App Store draft (with its reviewer notes), Google's internal test; sent to Google's review
-  for the closed test, where 563 stays until it passes (Google says up to 7 days).
-- **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
-  (`store/play/full.txt`). Submitting to Apple.
+- **The plan (Shawn): one 1.0 with everything, nothing public before it.** Finished pieces go to TestFlight and Google's testers. Then both stores
+  once, each with Shawn's own yes. Android stays in testing until it has 12 testers for 14 days.
+- **Everything planned is built and on `main`:** the Sky look; native sync on Android; Health on both phones; Do Not Disturb; the lock screen's picture;
+  links, NFC, widget, tile, shortcuts, Siri; vibration; the Android screensaver and wallpaper; Wear OS. DESIGN.md and `docs/design/` say how each works.
+- **Reviewed:** Vesper's second audit (`review/audit/`) is mended but for its M11 and Y5. Orin's findings on Wear OS and the sky, and Riven's on the
+  app, are mended. Riven: testers yes, on conditions; the public not yet.
+- **Updating build 597 (what testers have) with data in it lost nothing,** on an Android emulator (release build) and an iPhone simulator: exports
+  before and after are the same. Not yet done on real phones.
+- **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
-- **Wear OS is built but for the upload** (branch `wear`; DESIGN.md, “Wear OS”): screens, ambient, strike with feel,
-  Data Layer, Report, signed bundle by `package`. Tried on Wear OS 6 emulators (AVDs `Wear`, `WearLarge`) only; the phone's
-  intake by a stand-in. **For Shawn:** join a watch and phone (needs his Google account on a phone emulator, or real
-  devices); battery cost needs a wrist. `./gradlew assembleDebug` needs `npm run wrap android` first.
+**Waits for Shawn**
 
-## The ways in and NFC (branch `ways`, 2026-12-31; not merged)
+- Play Console's Health apps form: Google refuses any new Android build before it. Then `npm run release android`, from the main checkout.
+- Signing in to Apple's developer site: the App Group `group.com.healtoletgo.bellsilence` must be made and given to the app and its Session extension
+  (check Associated Domains and NFC Tag Reading there too). Until then `npm run package ios` does not sign. Then `npm run release ios`.
+- The privacy page's words: Wear OS (a draft is in `docs/design/wear.md`; its first paragraph says nothing goes to any server, which the Data Layer
+  makes untrue), Android under Devices, and what an NFC tag is given. Don't publish them before a yes.
 
-Built (DESIGN.md, “Ways in”): the link, the practices sent to the phones, long press, NFC writing, widget, tile, themed icon,
-Siri, Control Center. Builds and `npm run check` pass. Tried on a Galaxy A14 (Android 15): a link from cold, again, another
-while playing and paused, the tile's Pause and Resume, a link while locked (it plays behind the lock screen). On an
-Android 16 emulator: long press, widget (add, choose, play, delete its practice), tile Play and Pause, ended and waiting
-for Done, themed icon. Since Android 15 `am force-stop` stops widget taps until the app is opened: test with `am kill`.
-**Untried: a written tag (needs a hand), the phone's own long press, widget and tile Play, anything on an iPhone but a
-link's card in the simulator, and voice.** The widget's picker preview is only the icon.
-Before release, on the App ID: Associated Domains, NFC Tag Reading, App Groups (`group.com.healtoletgo.bellsilence`, app
-and Session extension), or a device build will not sign. The control needs the mark drawn as a symbol.
+**Before the public**
+
+- On real phones: the update over 597 with data; the Play build once on the Galaxy; an NFC tag; the wallpaper set; iPhone vibration, Health, widget, Siri.
+- A real watch joined to a phone, or the listing says it was not tried (`docs/design/wear.md`). The `wear:qa` upload is untried.
+- New store pictures and descriptions, once, at the end. Don't submit the App Store draft that holds 577.
+
+**Later:** a web link starts sound at once (accept, or ask first); `Native.file` on Android takes bad base64 without a word; the widget's drawn
+scenes; sync in the background.
+
+**Traps:** `./gradlew assembleDebug` needs `npm run wrap android` first. Since Android 15 `am force-stop` stops widget taps until the app is opened:
+test with `am kill`. In a worktree `android/capacitor.settings.gradle` changes only its path: don't commit it. The build number is the count of commits.
 
 ## Version 1.0.0 (2026-12-30)
 
