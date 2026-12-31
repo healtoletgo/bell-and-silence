@@ -2196,8 +2196,10 @@ Get the app. Nothing in the app links to it.
 `src/app.html` and its pictures, `src/app/`, built as they are to `dist/site/app/`, beside Privacy and Support and in their manner: the app is on
 iPhone, iPad, Apple Watch and Android for early testers, what it looks like, and one button, **Ask to be a tester**, an email to
 bell@healtoletgo.com begun for the person. The address is on the page as text too, for whoever has no mail app. The way to it is the last line
-of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own,
-made smaller: made again when those are.
+of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own
+made smaller, but for the Android phone's and the iPad's: made again when those are. Every screen is drawn at one scale, `--mm` to a real
+millimetre, on one line, each named with its device's icon. Apple's logo is not used (Apple allows it only by licence); Android's robot is,
+with the credit its licence asks for.
 Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
 the line at Home's foot is instead of it, so there is one way).
 
