@@ -11,6 +11,7 @@ import {
   type Patch,
   type Plan,
 } from '../engine/index.ts';
+import { Bug } from '../errors.ts';
 import { BUILT_IN } from '../presets.ts';
 import { sampleRate } from './audio.ts';
 import { emptyAudition, type Pcm } from './play.ts';
@@ -20,7 +21,7 @@ export type Sort = 'frequency' | 'strength' | 'decay';
 
 const first = (i: number): Patch => {
   const p = BUILT_IN[i];
-  if (!p) throw new Error('no built-in bells');
+  if (!p) throw new Bug('no built-in bells');
   return structuredClone(p);
 };
 /** Where a slot's bell came from, and what it is based on (what Restore returns to). */

@@ -389,8 +389,8 @@ function buildControls(): void {
     // changed: a dot, as in the sheet; a tap takes it back to how it was built
     const dot = el('button', 'pdot');
     dot.type = 'button';
-    dot.title = 'Changed. Tap for how it was built';
-    dot.setAttribute('aria-label', `${c.label} back to how it was built`);
+    dot.title = 'Changed. Tap to go back to how it came';
+    dot.setAttribute('aria-label', `${c.label} back to how it came`);
     dot.addEventListener('click', () => resetControl(c));
     row.append(label, dot, out, input);
     d.appendChild(row);

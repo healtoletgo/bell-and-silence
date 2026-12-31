@@ -2,9 +2,9 @@
 // carried to the main process (shell.ts), and its requests and finds carried back. Nothing else of
 // the shell reaches the page.
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Shell } from '../src/native.ts';
+import type { DesktopShell } from '../src/native.ts';
 
-const shell: Shell = {
+const shell: DesktopShell = {
   say: (o) => ipcRenderer.invoke('say', o),
   find: (f) => {
     ipcRenderer.on('found', (_e, d: Parameters<typeof f>[0]) => f(d));

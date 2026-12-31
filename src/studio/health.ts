@@ -112,7 +112,7 @@ export function healthChosen(changed: (s: HealthState) => void): void {
     const refused = written.filter((w) => !w).length;
     toast(
       refused
-        ? `${refused} of your sessions are not in Apple Health yet; they go when it lets them.`
+        ? `${refused} session${refused === 1 ? ' is' : 's are'} not in Apple Health yet. ${refused === 1 ? 'It' : 'They'} will be sent when it allows.`
         : 'Your sessions are in Apple Health as mindful minutes.',
     );
   })().catch((err: unknown) => fail('connect Apple Health', err));
