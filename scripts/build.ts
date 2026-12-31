@@ -204,6 +204,9 @@ function writeWaysIn(site: string): void {
   );
 }
 
+/** The folders of dist/site that are the website's alone: the apps go without them (wrap.ts, electron.ts). */
+export const WEBSITE_ONLY = ['review', 'spike'];
+
 export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const t0 = performance.now();
   const made = [virtual('worker', await bundle(src('bells/worker.ts'))), virtual('build', stamp())];

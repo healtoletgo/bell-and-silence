@@ -120,8 +120,8 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "The last check for release",
-          "what": "Riven goes over everything together: what could lose someone's sessions, what fails silently, what is not needed.",
+          "name": "The last check before 1.0",
+          "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",
           "look": [],
           "judge": "Nothing yet."
         }
@@ -174,8 +174,8 @@
       "The shared group for the app and its widget can only be made on Apple's website. No new iPhone build can go out before that."
     ],
     [
-      "Three corrections to the privacy page",
-      "The Devices part leaves Android out in two places, and does not say what writing an NFC tag writes."
+      "Four changes to the privacy page",
+      "It leaves out the Android watch, whose exchange with the phone may pass through Google's servers; it leaves Android out of the Devices part; and it does not say what writing an NFC tag writes."
     ],
     [
       "iPhone testers from outside",

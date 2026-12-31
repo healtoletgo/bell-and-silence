@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { WEBSITE_ONLY } from './build.ts';
 import { version } from './version.ts';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +44,13 @@ export async function electronBuild(args: string[]): Promise<void> {
     buildVersion: String(version().build),
     productName: 'Bell & Silence',
     directories: { output: OUT },
-    files: ['dist/site/**/*', 'dist/desktop-main/**/*', '!node_modules/**/*', 'package.json'],
+    files: [
+      'dist/site/**/*',
+      ...WEBSITE_ONLY.map((folder) => `!dist/site/${folder}/**/*`),
+      'dist/desktop-main/**/*',
+      '!node_modules/**/*',
+      'package.json',
+    ],
     mac: {
       category: 'public.app-category.healthcare-fitness',
       target: ['dmg', 'zip'],

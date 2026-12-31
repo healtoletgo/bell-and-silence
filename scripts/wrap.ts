@@ -4,8 +4,10 @@
 //   node scripts/wrap.ts            both projects (iOS and Android)
 //   node scripts/wrap.ts ios        iOS only (as `npm run ios` asks, so a run does not wrap Android too)
 import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WEBSITE_ONLY } from './build.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const platform = process.argv[2];
@@ -21,3 +23,7 @@ execFileSync(join(ROOT, 'node_modules/.bin/cap'), ['sync', ...(platform ? [platf
   stdio: 'inherit',
   cwd: ROOT,
 });
+// the copy each project has, without the website's own pages
+const COPIES = { ios: 'ios/App/App/public', android: 'android/app/src/main/assets/public' };
+for (const [, copy] of Object.entries(COPIES).filter(([p]) => !platform || p === platform))
+  for (const folder of WEBSITE_ONLY) rmSync(join(ROOT, copy, folder), { recursive: true });
