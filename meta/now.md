@@ -14,10 +14,10 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **The plan (Shawn, 2026-12-31): one 1.0 with everything, nothing public before it.** The new look; native sync on Android; Health on both phones, reading
   other apps' mindfulness too; Do Not Disturb; the scene on the lock screen; NFC; vibration; widgets and shortcuts; screensaver and wallpaper; Wear OS, from the
   simulator. Then a second full review, and both stores once. Android stays in testing until it has 12 testers.
-- **Under way: native sync on Android** (branch `android-sync`): `Devices.java`, `ScanActivity.java`, the page's `meet` and `devicesOpened`. It builds and `npm run check`
-  passes; **nothing of it has been run yet.** Next: on the Android 17 emulator (AVD `Android_17`) the permission, a join and an exchange with a stand-in computer (10.0.2.2,
-  `src/sync.ts` in Node), requests coming in, large bodies, Scan; then the phones. Tested before it: the old app cannot sync at all, and Android 17 blocks the
-  local network until it is allowed (the connection only times out).
+- **Native sync on Android is built and tested** (branch `android-sync`, not merged; DESIGN.md, "On Android" under Devices): with a stand-in computer
+  (`src/sync.ts` in Node) on the Android 17 emulator and the Galaxy A14 over real Wi-Fi (found by Bonjour, synced both ways, 45 MB both ways), and on
+  the Android 16 emulator (advertised and browsed; one sync). Not yet: a join by scanning a real QR code, a real desktop app or iPhone as the other end,
+  Android 17 on a real phone. Next: merge, then a build for testing.
 - **Android build 583** (the share sheet for Export and WAV) is with Google's internal testers only.
 - **Build 577 is everywhere** (2026-12-31): TestFlight, the App Store draft (with its reviewer notes), Google's internal test; sent to Google's review
   for the closed test, where 563 stays until it passes (Google says up to 7 days).
@@ -61,7 +61,7 @@ does not need this. Google's pages:
 
 - **Playing with the screen off is built** (`SessionService.java`; DESIGN.md, “On Android”), measured for 40 s in
   forced deep sleep. Shawn has still to try a whole sit, off the charger.
-- It has no watch or health record, as the iPhone has, and meets your other devices only as a browser does (Sync).
+- It has no watch or health record, as the iPhone has; it meets your other devices itself (on the branch `android-sync`).
 - **The heartbeat was all but silent on the A14's speaker;** at full it could be heard. Phones now sound it 3.5 dB
   louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). In build 561; Shawn is to judge it.
 - Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath

@@ -90,19 +90,20 @@ interface NativePlugin {
     event: 'found',
     fn: (d: Pick<Device, 'id' | 'addresses'>) => void,
   ): Promise<{ remove: () => Promise<void> }>;
-  /** a request another device made of this one (its body base64), which the page answers (`answer`, by n; no body: refused) */
+  /** a request another device made of this one (its body in base64; Android: in a file), which the page answers (`answer`, by n; neither: refused) */
   addListener(
     event: 'request',
-    fn: (r: { n: number; path: '/window' | '/sync'; body: string }) => void,
+    fn: (r: { n: number; path: '/window' | '/sync'; body?: string; file?: string }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
   /** the watch's session of this id is kept here: the shell forgets it */
   took(o: { id: string }): Promise<void>;
-  // your devices: the Shell below, its bytes in base64 across the bridge
+  // your devices: the Shell below, its bytes across the bridge in base64 (iPhone), or in files (Android:
+  // written a slice at a time with `file`, read at their file addresses, so no bridge string is large)
   say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
   find(): Promise<void>;
   serve(): Promise<void>;
-  answer(o: { n: number; body?: string }): Promise<void>;
-  post(o: { address: string; body: string }): Promise<{ body: string }>;
+  answer(o: { n: number; body?: string; name?: string }): Promise<void>;
+  post(o: { address: string; body?: string; name?: string }): Promise<{ body?: string; file?: string }>;
   /** Android's alone: whether the local network is allowed (Android 17 on); with `ask`, the person is asked first, when Android lets it */
   network(o: { ask: boolean }): Promise<{ allowed: boolean }>;
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
@@ -139,26 +140,73 @@ export interface Shell {
   /** POST a body to another native's /sync (an address: IPv4 and port), and its answer */
   post(address: string, body: Uint8Array): Promise<Uint8Array>;
 }
-/** The phone and tablet apps' Shell: their plugin's, the bytes in base64 across the bridge. */
-const pluginShell = (p: Phone): Shell => ({
-  ...(Capacitor.getPlatform() === 'android'
-    ? { network: async (ask: boolean) => (await p.network({ ask })).allowed }
-    : {}),
-  say: (o) => p.say(o),
-  find: async (f) => {
-    await p.addListener('found', f);
-    await p.find();
-  },
-  serve: async (answer) => {
-    await p.addListener('request', (r) => {
-      answer(r.path, bytesOf(r.body))
-        .then((b) => p.answer({ n: r.n, body: base64Of(b) }))
-        // quiet: a request refused is answered with no body, and no word of why
-        .catch(() => p.answer({ n: r.n }));
-    });
-    await p.serve();
-  },
-  post: async (address, body) => bytesOf((await p.post({ address, body: base64Of(body) })).body),
+/** The phone and tablet apps' Shell: their plugin's; a body crosses the bridge as `ferry` has it. */
+const pluginShell = (p: Phone): Shell => {
+  const ferry = Capacitor.getPlatform() === 'android' ? inFiles(p) : inBase64(p);
+  return {
+    ...(Capacitor.getPlatform() === 'android'
+      ? { network: async (ask: boolean) => (await p.network({ ask })).allowed }
+      : {}),
+    say: (o) => p.say(o),
+    find: async (f) => {
+      await p.addListener('found', f);
+      await p.find();
+    },
+    serve: async (answer) => {
+      await p.addListener('request', (r) => {
+        ferry
+          .taken(r)
+          .then(
+            (body) =>
+              answer(r.path, body).then(
+                (b) => ferry.answer(r.n, b),
+                // quiet: a request refused is answered with no body, and no word of why
+                () => p.answer({ n: r.n }),
+              ),
+            // what came could not be read here: refused, and said
+            (err: unknown) => {
+              fail('take in what your other device sent', err);
+              return p.answer({ n: r.n });
+            },
+          )
+          .catch((err: unknown) => fail('answer your other device', err));
+      });
+      await p.serve();
+    },
+    post: (address, body) => ferry.post(address, body),
+  };
+};
+/** How the bytes of a request, its answer and a POST cross the bridge. */
+interface Ferry {
+  taken(r: { body?: string; file?: string }): Promise<Uint8Array>;
+  answer(n: number, body: Uint8Array): Promise<void>;
+  post(address: string, body: Uint8Array): Promise<Uint8Array>;
+}
+const given = (s: string | undefined): string => {
+  if (s === undefined) throw new Error('the app gave no body');
+  return s;
+};
+const inBase64 = (p: Phone): Ferry => ({
+  taken: async (r) => bytesOf(given(r.body)),
+  answer: (n, body) => p.answer({ n, body: base64Of(body) }),
+  post: async (address, body) => bytesOf(given((await p.post({ address, body: base64Of(body) })).body)),
+});
+/** The bytes of a file the shell wrote, read at its file address: never a string. */
+async function readFile(path: string | undefined): Promise<Uint8Array> {
+  const r = await fetch(Capacitor.convertFileSrc(given(path)));
+  if (!r.ok) throw new Error(`what passed between your devices could not be read (${r.status})`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+/** A body written by the shell for it to send: the name it is under. */
+async function writeBody(p: Phone, body: Uint8Array): Promise<string> {
+  const name = `sync-${crypto.randomUUID()}`;
+  await writeFile(p, name, new Blob([new Uint8Array(body)]));
+  return name;
+}
+const inFiles = (p: Phone): Ferry => ({
+  taken: (r) => readFile(r.file),
+  answer: async (n, body) => p.answer({ n, name: await writeBody(p, body) }),
+  post: async (address, body) => readFile((await p.post({ address, name: await writeBody(p, body) })).file),
 });
 /** The shell's, where there is one: the desktop app's (its preload puts it on the window), the phone and tablet apps' (their plugin); in a browser, none. */
 export const shell: Shell | null =
@@ -171,15 +219,19 @@ export const scan: (() => Promise<string | null>) | null = phone ? async () => (
 // ---------- a file, handed to the person ----------
 /** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */
 const SLICE = 512 * 1024;
+/** A file, written by the shell a slice at a time. */
+async function writeFile(p: Phone, name: string, data: Blob): Promise<void> {
+  for (let at = 0; at === 0 || at < data.size; at += SLICE) {
+    const bytes = new Uint8Array(await data.slice(at, at + SLICE).arrayBuffer());
+    await p.file({ name, at, data: base64Of(bytes) });
+  }
+}
 /** The files being handed on, one after another. */
 let filing: Promise<unknown> = Promise.resolve();
 /** A file, written by the shell a slice at a time, then shown in the share sheet. */
 async function shareFile(name: string, data: Blob): Promise<boolean> {
   if (!phone) throw new Error('There is no phone here to share a file');
-  for (let at = 0; at === 0 || at < data.size; at += SLICE) {
-    const bytes = new Uint8Array(await data.slice(at, at + SLICE).arrayBuffer());
-    await phone.file({ name, at, data: base64Of(bytes) });
-  }
+  await writeFile(phone, name, data);
   return (await phone.share({ name }))?.saved ?? true;
 }
 /** The shell's downloads: each file shared after the one before has ended, however it ended (its caller hears how). */

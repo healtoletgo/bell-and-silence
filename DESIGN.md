@@ -2410,7 +2410,10 @@ one changes nothing. `digest` and `lacking(bundle, have) → {give, want}` are p
   the older says once "Another of your devices has a newer Bell & Silence; update this one to sync
   with it."
 - **Size:** files are given up to a budget per exchange (8 MB); the rest stay wanted and come next
-  time, so it still converges.
+  time, so it still converges. A file over 45 MB (`LARGEST`) is not given: inside a body it would
+  pass the carriers' 64 MB, the whole request would be refused each time, and nothing behind it would
+  ever arrive. The device that holds it says so, once; the rest syncs. (A video may be 60 MB, so
+  one of 45 to 60 MB stays on the device it was added to.)
 
 **Devices are kept like everything else.** A device record `{id, name, kind, addresses, met}`:
 `kind` is only its icon (computer, phone, tablet, browser); whether it can be called is whether it
@@ -2462,6 +2465,17 @@ native.ts, the one boundary: the Capacitor plugin implements it, and an Electron
 **Privacy.** Nothing leaves your devices but to your devices, sealed. The key is kept on each
 device (IndexedDB; the system keychain later). The privacy page says so, and drops the folder.
 
+**On Android (2026-12-31).** `Devices.java` and `ScanActivity.java`, the iPhone's carrier in
+Java, with one difference: a body is never a string on the bridge. A request's body is written to a
+file in the app's cache, which the page reads at its file address; the page writes its answer, and
+what it posts, with `file`, a slice at a time; a POST's answer comes back as a file too. (As base64
+strings, as the iPhone still has them, 45 MB hung a phone and 60 MB killed it.) Android 17 asks for
+the local network when Devices is first opened, and the page says why while it asks. Out of sight
+and playing nothing, the app stops answering (Android may freeze it), and answers again in front.
+Measured with a computer on the same Wi-Fi: a Galaxy A14 takes a 45 MB file in 40 s and sends it in
+47 s, most of it the network (2 MB/s). The Android 17 emulator: 3 s and 14 s. Hole: every carrier
+closes a connection after 60 s, so on a network slower than 1 MB/s the largest files never cross.
+
 **Order.** (1) `digest`, `lacking`, seal and open, and the exchange against an injected carrier,
 tested in `node:test` with two bundles; (2) `Shell`, the Electron preload, Devices: desktop ↔
 desktop; (3) the window, hardened, browser ↔ desktop on an iPhone, and in the same commit the
@@ -2497,7 +2511,7 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   natives without a camera between them cannot join (copy the link); the iPhone app and Safari on
   the same iPhone cannot sync (one is always in the background); the window tested only in iOS
   Safari (desktop Chrome's Local Network Access and HTTPS-First, and Firefox's HTTPS-Only, are
-  unverified); the firewall prompt on macOS and Windows; Android's shell later; networks that keep
+  unverified); the firewall prompt on macOS and Windows; networks that keep
   devices apart (they catch up at home); a native in the background is absent. Named in building:
   a #join link made by someone on your own network takes your key and what is kept, on one press
   (only private addresses are called, so no one off your network; closing it takes the device

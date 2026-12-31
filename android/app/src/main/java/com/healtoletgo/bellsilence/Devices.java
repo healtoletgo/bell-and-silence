@@ -5,10 +5,13 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Build;
 import android.provider.Settings;
-import android.util.Base64;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -80,6 +83,14 @@ final class Devices {
     /** what the network says, heard one thing at a time */
     private final ScheduledExecutorService line = Executors.newSingleThreadScheduledExecutor();
     private final AtomicLong held = new AtomicLong();
+    /** where bodies wait, on their way in or out: files, so none is ever held whole here or crosses the bridge as a string */
+    private final File bodies;
+    /** the last POST's answer, gone at the next one: the page has read it by then (it sends one at a time) */
+    private File answered;
+    /** how long one left behind is kept */
+    private static final long KEPT_MS = 10 * 60_000;
+    /** whether a body over the cap was said already */
+    private volatile boolean refusedSize;
 
     private ServerSocket server;
     private NsdManager.RegistrationListener said;
@@ -87,7 +98,7 @@ final class Devices {
 
     /** the requests handed to the page, waiting for its answer (none: refused), by number */
     private int asked;
-    private final Map<Integer, CompletableFuture<byte[]>> waiting = new HashMap<>();
+    private final Map<Integer, CompletableFuture<File>> waiting = new HashMap<>();
 
     private NsdManager.DiscoveryListener finding;
     /** the devices on the network now, by id; and what each was last heard at (told again to a page loaded again) */
@@ -103,6 +114,25 @@ final class Devices {
         this.context = context;
         this.page = page;
         nsd = context.getSystemService(NsdManager.class);
+        bodies = new File(context.getCacheDir(), "devices");
+        sweep(0);
+    }
+
+    /** The bodies older than this, gone. */
+    private void sweep(long age) {
+        File[] old = bodies.listFiles(f -> System.currentTimeMillis() - f.lastModified() >= age);
+        if (old != null) for (File f : old) drop(f);
+    }
+
+    private void drop(File f) {
+        if (f != null && !f.delete() && f.exists()) page.problem("clear what passed between your devices", new IOException("Could not delete " + f));
+    }
+
+    /** A new file for a body. */
+    private File fresh() throws IOException {
+        if (!bodies.isDirectory() && !bodies.mkdirs() && !bodies.isDirectory()) throw new IOException("Could not make " + bodies);
+        sweep(KEPT_MS);
+        return File.createTempFile("body", null, bodies);
     }
 
     // ---------- serve ----------
@@ -144,6 +174,7 @@ final class Devices {
         // one that trickles is let go
         var late = line.schedule(() -> closeQuietly(c), 2L * WAIT_MS, TimeUnit.MILLISECONDS);
         long reserved = 0;
+        File body = null, answer = null;
         try (c) {
             c.setSoTimeout(WAIT_MS);
             InputStream in = c.getInputStream();
@@ -152,19 +183,26 @@ final class Devices {
             String[] first = head[0].split(" ");
             Map<String, String> headers = headers(head);
             long length = length(headers);
+            if (length > CAP && !refusedSize) {
+                refusedSize = true;
+                page.problem("take in what your other device sent", new IOException("it is too large"));
+            }
             if (first.length < 2 || length < 0 || length > CAP) {
-                reply(out, 400, Map.of(), new byte[0]);
+                reply(out, 400, Map.of(), null);
                 return;
             }
             if (held.addAndGet(reserved = length) > CAP) {
-                reply(out, 400, Map.of(), new byte[0]);
+                reply(out, 400, Map.of(), null);
                 return;
             }
-            byte[] body = exactly(in, (int) length);
+            body = fresh();
+            try (OutputStream to = new FileOutputStream(body)) {
+                copy(in, to, length);
+            }
             String path = first[1].split("\\?")[0];
             if (first[0].equals("GET") && path.equals("/window")) {
-                byte[] html = ask(path, new byte[0]);
-                if (html == null) reply(out, 404, Map.of(), new byte[0]);
+                answer = ask(path, body);
+                if (answer == null) reply(out, 404, Map.of(), null);
                 else reply(
                     out,
                     200,
@@ -178,43 +216,50 @@ final class Devices {
                         "x-content-type-options",
                         "nosniff"
                     ),
-                    html
+                    answer
                 );
             } else if (
                 // only a body sent as bytes: any other web page's POST would need a preflight, which no CORS answers
                 first[0].equals("POST") && path.equals("/sync") && "application/octet-stream".equals(headers.get("content-type"))
             ) {
                 // quiet: a body that does not open is refused with no word of why
-                byte[] a = ask(path, body);
-                if (a == null) reply(out, 400, Map.of(), new byte[0]);
-                else reply(out, 200, Map.of("content-type", "application/octet-stream"), a);
-            } else reply(out, 404, Map.of(), new byte[0]);
+                answer = ask(path, body);
+                if (answer == null) reply(out, 400, Map.of(), null);
+                else reply(out, 200, Map.of("content-type", "application/octet-stream"), answer);
+            } else reply(out, 404, Map.of(), null);
+        } catch (FileNotFoundException e) {
+            page.problem("take in what your other device sent", e);
         } catch (IOException e) {
             // quiet: the other device went away in the middle; it tries again by itself
         } finally {
             held.addAndGet(-reserved);
             late.cancel(false);
+            drop(body);
+            drop(answer);
         }
     }
 
-    private static void reply(OutputStream out, int status, Map<String, String> headers, byte[] body) throws IOException {
+    private static void reply(OutputStream out, int status, Map<String, String> headers, File body) throws IOException {
         String word = status == 200 ? "OK" : status == 404 ? "Not Found" : "Bad Request";
-        StringBuilder h = new StringBuilder("HTTP/1.1 " + status + " " + word + "\r\ncontent-length: " + body.length + "\r\nconnection: close\r\n");
+        long length = body == null ? 0 : body.length();
+        StringBuilder h = new StringBuilder("HTTP/1.1 " + status + " " + word + "\r\ncontent-length: " + length + "\r\nconnection: close\r\n");
         headers.forEach((k, v) -> h.append(k).append(": ").append(v).append("\r\n"));
         out.write(h.append("\r\n").toString().getBytes(StandardCharsets.UTF_8));
-        out.write(body);
+        if (body != null) try (InputStream from = new FileInputStream(body)) {
+            copy(from, out, length);
+        }
         out.flush();
     }
 
     /** A request handed to the page, and its answer (null: refused, or not answered in time). */
-    private byte[] ask(String path, byte[] body) {
-        CompletableFuture<byte[]> answer = new CompletableFuture<>();
+    private File ask(String path, File body) {
+        CompletableFuture<File> answer = new CompletableFuture<>();
         int n;
         synchronized (waiting) {
             n = ++asked;
             waiting.put(n, answer);
         }
-        page.tell("request", new JSObject().put("n", n).put("path", path).put("body", Base64.encodeToString(body, Base64.NO_WRAP)));
+        page.tell("request", new JSObject().put("n", n).put("path", path).put("file", body.getPath()));
         try {
             return answer.get(WAIT_MS, TimeUnit.MILLISECONDS);
         } catch (TimeoutException | ExecutionException e) {
@@ -229,13 +274,14 @@ final class Devices {
         }
     }
 
-    /** The page's answer to request `n` (null: refused). */
-    void answer(int n, byte[] body) {
-        CompletableFuture<byte[]> a;
+    /** The page's answer to request `n`, written to a file (null: refused). */
+    void answer(int n, File body) {
+        CompletableFuture<File> a;
         synchronized (waiting) {
             a = waiting.get(n);
         }
-        if (a != null) a.complete(body);
+        // the one that asked deletes it; nobody waiting any more, it goes now
+        if (a == null || !a.complete(body)) drop(body);
     }
 
     // ---------- reading HTTP, as far as these two routes need it ----------
@@ -266,14 +312,14 @@ final class Devices {
         return l.matches("\\d{1,18}") ? Long.parseLong(l) : -1;
     }
 
-    private static byte[] exactly(InputStream in, int length) throws IOException {
-        byte[] out = new byte[length];
-        for (int at = 0; at < length; ) {
-            int n = in.read(out, at, length - at);
+    private static void copy(InputStream in, OutputStream out, long length) throws IOException {
+        byte[] some = new byte[1 << 16];
+        for (long at = 0; at < length; ) {
+            int n = in.read(some, 0, (int) Math.min(some.length, length - at));
             if (n < 0) throw new IOException("it ended after " + at + " of " + length + " bytes");
+            out.write(some, 0, n);
             at += n;
         }
-        return out;
     }
 
     // ---------- say and find ----------
@@ -476,8 +522,12 @@ final class Devices {
 
     // ---------- post ----------
     /** POST a body to another device's /sync (an address: IPv4 and port), and its answer (refused past the cap). */
-    static byte[] post(String address, byte[] body) throws IOException {
+    File post(String address, File body) throws IOException {
         if (address == null || !ADDRESS.matcher(address).matches()) throw new IOException("not an address");
+        synchronized (this) {
+            drop(answered);
+            answered = null;
+        }
         String[] at = address.split(":");
         try (Socket c = new Socket()) {
             try {
@@ -492,28 +542,40 @@ final class Devices {
                 ("POST /sync HTTP/1.0\r\nhost: " +
                     address +
                     "\r\ncontent-type: application/octet-stream\r\ncontent-length: " +
-                    body.length +
+                    body.length() +
                     "\r\nconnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8)
             );
-            out.write(body);
+            try (InputStream from = new FileInputStream(body)) {
+                copy(from, out, body.length());
+            }
             out.flush();
             InputStream in = c.getInputStream();
             String[] head = head(in);
             String[] first = head[0].split(" ");
             if (first.length < 2 || !first[1].equals("200")) throw new IOException("it answered " + head[0]);
             Map<String, String> headers = headers(head);
-            if (headers.containsKey("content-length")) {
-                long length = length(headers);
-                if (length < 0 || length > CAP) throw new IOException("too large");
-                return exactly(in, (int) length);
+            long length = headers.containsKey("content-length") ? length(headers) : -1;
+            if (headers.containsKey("content-length") && (length < 0 || length > CAP)) throw new IOException("too large");
+            File back = fresh();
+            boolean whole = false;
+            try (OutputStream to = new FileOutputStream(back)) {
+                if (length >= 0) copy(in, to, length);
+                else {
+                    byte[] some = new byte[1 << 16];
+                    long got = 0;
+                    for (int n; (n = in.read(some)) >= 0; ) {
+                        if ((got += n) > CAP) throw new IOException("too large");
+                        to.write(some, 0, n);
+                    }
+                }
+                whole = true;
+                synchronized (this) {
+                    answered = back;
+                }
+                return back;
+            } finally {
+                if (!whole) drop(back);
             }
-            ByteArrayOutputStream got = new ByteArrayOutputStream();
-            byte[] some = new byte[1 << 16];
-            for (int n; (n = in.read(some)) >= 0; ) {
-                got.write(some, 0, n);
-                if (got.size() > CAP) throw new IOException("too large");
-            }
-            return got.toByteArray();
         } catch (SocketTimeoutException e) {
             throw new IOException("it did not answer", e);
         }
@@ -524,12 +586,22 @@ final class Devices {
         lines.execute(r);
     }
 
+    /**
+     * The app is out of sight and plays nothing: Android may freeze it at any moment, and a device
+     * calling it then would wait for an answer that never comes. So it is absent until it says again
+     * that it is here (the page does, coming to the front); a request being answered is answered.
+     */
+    synchronized void rest() {
+        hush();
+        if (server != null) closeQuietly(server);
+        server = null;
+    }
+
     /** The page is gone: nothing answers here any more. */
     synchronized void close() {
-        hush();
+        rest();
         if (finding != null) nsd.stopServiceDiscovery(finding);
         if (Build.VERSION.SDK_INT >= 34) for (NsdManager.ServiceInfoCallback f : new ArrayList<>(followed.values())) nsd.unregisterServiceInfoCallback(f);
-        if (server != null) closeQuietly(server);
         lines.shutdown();
         line.shutdown();
     }
