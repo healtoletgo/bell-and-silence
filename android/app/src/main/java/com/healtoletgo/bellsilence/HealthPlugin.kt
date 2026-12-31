@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
@@ -43,9 +42,6 @@ private const val OURS = "com.healtoletgo.bellsilence"
 private const val PROVIDER = "com.google.android.apps.healthdata"
 private const val ASKED = "asked"
 
-/** A refusal with a code the page knows. */
-private class Refused(message: String, val code: String, cause: Throwable? = null) : Exception(message, cause)
-
 @OptIn(ExperimentalMindfulnessSessionApi::class)
 @CapacitorPlugin(name = "Health")
 class HealthPlugin : Plugin() {
@@ -57,7 +53,7 @@ class HealthPlugin : Plugin() {
     private val read = HealthPermission.getReadPermission(MindfulnessSessionRecord::class)
     private val history = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
 
-    /** What is kept here: that we asked (Health Connect tells only what is granted), and the ids written of each session. */
+    /** What is kept here: that we asked (Health Connect tells only what is granted). Not backed up: another phone has not been asked. */
     private val kept by lazy { context.getSharedPreferences("health", Context.MODE_PRIVATE) }
 
     override fun load() {
@@ -65,9 +61,16 @@ class HealthPlugin : Plugin() {
             kept.edit().putBoolean(ASKED, true).apply()
             val call = waiting
             waiting = null
-            if (call == null) Log.w("Health", "Health Connect answered a question no call is waiting for")
+            if (call == null)
+                note("answer for Health Connect’s sheet", IllegalStateException("it answered a question no call is waiting for"))
             else answering(call) { state() }
         }
+    }
+
+    /** For the page's messages log: kept until the page hears it. */
+    private fun note(doing: String, e: Throwable) {
+        val n = JSObject().put("doing", doing).put("message", e.message ?: e.toString()).put("trace", e.stackTraceToString())
+        notifyListeners("note", n, true)
     }
 
     override fun handleOnDestroy() {
@@ -81,7 +84,7 @@ class HealthPlugin : Plugin() {
                 val got = work()
                 if (got == null) call.resolve() else call.resolve(got)
             } catch (e: Exception) {
-                call.reject(e.message ?: e.toString(), (e as? Refused)?.code, e, JSObject().put("trace", e.stackTraceToString()))
+                call.reject(e.message ?: e.toString(), null, e, JSObject().put("trace", e.stackTraceToString()))
             }
         }
     }
@@ -100,25 +103,26 @@ class HealthPlugin : Plugin() {
     private fun has(c: HealthConnectClient, feature: Int): Boolean =
         c.features.getFeatureStatus(feature) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
 
-    private fun both(state: String): JSObject = JSObject().put("write", state).put("read", state)
+    private fun all3(state: String): JSObject = JSObject().put("write", state).put("read", state).put("history", state)
 
     private suspend fun state(): JSObject {
         when (status()) {
-            HealthConnectClient.SDK_UNAVAILABLE -> return both("unavailable")
-            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> return both("update")
+            HealthConnectClient.SDK_UNAVAILABLE -> return all3("unavailable")
+            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> return all3("update")
         }
         val c = client()
-        if (!has(c, HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION)) return both("unavailable").put("why", "feature")
+        if (!has(c, HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION)) return all3("unsupported")
         val granted = c.permissionController.getGrantedPermissions()
         val asked = kept.getBoolean(ASKED, false)
         fun of(p: String) = if (p in granted) "on" else if (asked) "off" else "ask"
-        return JSObject().put("write", of(write)).put("read", of(read)).put("history", history in granted)
+        val past = if (has(c, HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)) of(history) else "unavailable"
+        return JSObject().put("write", of(write)).put("read", of(read)).put("history", past)
     }
 
     @PluginMethod
     fun health(call: PluginCall) = answering(call) { state() }
 
-    /** Health Connect's one sheet for writing, reading and history; Play's page where it must be installed or updated; with `open`, Health Connect itself. */
+    /** Health Connect's one sheet for writing, reading and history; Play's page where it must be installed or updated. */
     @PluginMethod
     fun connectHealth(call: PluginCall) {
         activity.runOnUiThread {
@@ -128,9 +132,6 @@ class HealthPlugin : Plugin() {
                         Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$PROVIDER&url=healthconnect%3A%2F%2Fonboarding"))
                             .setPackage("com.android.vending")
                     )
-                    answering(call) { state() }
-                } else if (call.getBoolean("open", false) == true) {
-                    activity.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
                     answering(call) { state() }
                 } else {
                     if (waiting != null) throw IllegalStateException("Health Connect is already being asked")
@@ -147,9 +148,21 @@ class HealthPlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun openHealth(call: PluginCall) {
+        activity.runOnUiThread {
+            try {
+                activity.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+                call.resolve()
+            } catch (e: Exception) {
+                call.reject(e.message ?: e.toString(), null, e, JSObject().put("trace", e.stackTraceToString()))
+            }
+        }
+    }
+
     private suspend fun allowedToWrite(c: HealthConnectClient) {
         if (write !in c.permissionController.getGrantedPermissions())
-            throw Refused("Health Connect is not allowing sessions to be written", "off")
+            throw IllegalStateException("Health Connect is not allowing sessions to be written")
     }
 
     private fun sessionOf(call: PluginCall): String =
@@ -174,8 +187,6 @@ class HealthPlugin : Plugin() {
         )
     }
 
-    private fun idsKey(session: String) = "ids:$session"
-
     /** A session's records, its whole set: these take the place of what was written of it ([]: it is gone). */
     @PluginMethod
     fun mindful(call: PluginCall) = answering(call) {
@@ -193,17 +204,19 @@ class HealthPlugin : Plugin() {
         val c = client()
         allowedToWrite(c)
         val now = records.mapNotNull { it.metadata.clientRecordId }.toSet()
-        val before = kept.getStringSet(idsKey(session), emptySet()).orEmpty()
-        // kept before writing, so a failure half way leaves nothing we would not find again
-        kept.edit().putStringSet(idsKey(session), HashSet(before + now)).apply()
-        val gone = (before - now).toList()
+        val gone = ourRecords(c, session).mapNotNull { it.metadata.clientRecordId }.filter { it !in now }
         if (gone.isNotEmpty()) c.deleteRecords(MindfulnessSessionRecord::class, emptyList(), gone)
         if (records.isNotEmpty()) c.insertRecords(records)
-        kept.edit().apply {
-            if (now.isEmpty()) remove(idsKey(session)) else putStringSet(idsKey(session), HashSet(now))
-        }.apply()
         null
     }
+
+    /**
+     * What Health Connect still has of a session, found by its records' own ids (session:i), so also
+     * after a reinstall. Reading our own needs no read permission, only the write one.
+     */
+    private suspend fun ourRecords(c: HealthConnectClient, session: String): List<MindfulnessSessionRecord> =
+        all(c, setOf(DataOrigin(context.packageName)))
+            .filter { it.metadata.clientRecordId?.startsWith("$session:") == true }
 
     /** Every record in a range, page by page. */
     private suspend fun all(c: HealthConnectClient, origin: Set<DataOrigin>): List<MindfulnessSessionRecord> {
@@ -229,19 +242,11 @@ class HealthPlugin : Plugin() {
     fun mindfulAbout(call: PluginCall) = answering(call) {
         val session = sessionOf(call)
         val about = call.getObject("about")
-        val ids = kept.getStringSet(idsKey(session), emptySet()).orEmpty()
-        if (ids.isNotEmpty()) {
-            val c = client()
-            allowedToWrite(c)
-            val still = try {
-                all(c, setOf(DataOrigin(context.packageName))).filter { it.metadata.clientRecordId in ids }
-            } catch (e: SecurityException) {
-                // without it there is no telling what was deleted there, so nothing is written again
-                throw Refused("Health Connect does not let our own records be read", "needs-read", e)
-            }
-            if (still.isNotEmpty())
-                c.insertRecords(still.map { record(it.metadata.clientRecordId!!, it.startTime, it.endTime, about) })
-        }
+        val c = client()
+        allowedToWrite(c)
+        val still = ourRecords(c, session)
+        if (still.isNotEmpty())
+            c.insertRecords(still.map { record(it.metadata.clientRecordId!!, it.startTime, it.endTime, about) })
         null
     }
 
@@ -251,7 +256,7 @@ class HealthPlugin : Plugin() {
             pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString()
         } catch (e: PackageManager.NameNotFoundException) {
             // shown under its package's name: an app no longer installed has no other
-            Log.w("Health", "no name for $app", e)
+            note("name the app $app", e)
             app
         }
 

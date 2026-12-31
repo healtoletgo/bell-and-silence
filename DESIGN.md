@@ -2256,14 +2256,20 @@ keep it; a layout snapshot test proves the built-ins unchanged.
 The app's records are the authority for its own sessions; Apple Health and Health Connect are a
 sink, and a view of others' records. Why it is so: `docs/design/health.md`. The bridge is
 `native-health.ts`, the same on both phones (iPhone: `Health.swift`, in the `Native` plugin;
-Android: `HealthPlugin.kt`, the plugin `Health`): `health()` gives `{write, read}`; `connectHealth`,
-`mindful`, `mindfulAbout`, `mindfulOthers`.
+Android: `HealthPlugin.kt`, the plugin `Health`): `health()` gives `{write, read, history}`, each
+`unavailable`, `unsupported` (a Health Connect without mindfulness), `update`, `ask`, `on`, `off` or
+`unknown`; `connectHealth`, `openHealth` (where what is allowed is changed), `mindful`,
+`mindfulAbout`, `mindfulOthers`. Writing not allowed, `mindful` and `mindfulAbout` are refused on
+both, though nothing of the session is there.
 
 **Android (Health Connect, `androidx.health.connect:connect-client`):** meditation-type mindfulness
 records, `session:i` as `clientRecordId` with the time of writing as its version, the name as title,
-the notes; no rating. The ids written are kept on the phone, so a set is replaced and deleted without
-reading. Notes are said again only on those of our records still there, which needs reading them; if
-Health Connect refuses that, nothing is written and the log says so. The sheet asks write, read and
+the notes; no rating. A session's records are found by those ids among our own, which
+[needs no read permission](https://developer.android.com/health-and-fitness/health-connect/test/test-cases),
+so a set is replaced and deleted, and notes said again on what is still there, also after a
+reinstall. (Hole: on Android 13 and older without history, records older than 30 days before the
+first allowance are not read, so not found.) That Health Connect was asked is in no backup or device
+transfer. The sheet asks write, read and
 history together; history refused, others' older than 30 days before are not given, and it is said.
 Missing or old Health Connect (Android 9 to 13 need the Play app): choosing says so and opens Play.
 Without the mindfulness feature: choosing says the phone can't keep them yet. Android 8 and work
@@ -2290,7 +2296,9 @@ changed are said again only on the samples still there (`mindfulAbout(session, a
 message), so a sample deleted in Health stays deleted (unless its session is resumed and gains a
 stretch: its whole set is written again). A write Health refuses (the phone locked, as when a session
 ends in a pocket) is kept and sent again when the app is back, and why is in the messages log (a
-refusal with the app in front is a card, with the last refusal under it). The shell resolves a call
+refusal with the app in front is a card, with the last refusal under it). A session kept while
+Health cannot be asked, or while Health Connect needs installing or updating, is owed the same way
+(`time/owed.ts`), and the latter is said to someone who had allowed writing. The shell resolves a call
 only when it was done: Health not allowing it, a sample it cannot read, a delete or a save that
 fails is rejected. What a session says is changed by saving its samples again at a later sync
 version, with nothing deleted first. The item's state is asked again then

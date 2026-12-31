@@ -109,7 +109,7 @@ let middle: number | null = null;
 export function noteTimeScroll(): void {
   if (ui.view !== 'time' || timeAcross.matches !== drawnAcross) return;
   const c = $('timeCanvas');
-  const centre = drawnAcross ? c.scrollLeft + c.clientWidth / 2 : c.scrollTop + c.clientHeight / 2;
+  const centre = (drawnAcross ? c.scrollLeft : c.scrollTop) + roomAlong(c, drawnAcross) / 2;
   middle = (centre - nowAt) / drawnDayPx;
   placeToNow();
 }
@@ -177,6 +177,14 @@ export function placeToNow(): void {
   }
   b.classList.add('shown');
 }
+/** How long the part of the line that shows is: upright, what is above the sheet (the line's room
+ * eases to that, so it is taken from the sheet, not from the line as it is now). Its middle is the one
+ * middle: what is noted there is what a redraw puts back there. */
+function roomAlong(c: HTMLElement, across: boolean): number {
+  if (across) return c.clientWidth;
+  const under = !landscape.matches;
+  return Math.min(c.clientHeight, under ? $('timeSheet').offsetTop - c.offsetTop : c.clientHeight);
+}
 function reload(toNow = false): Promise<void> {
   return sessions()
     .then((s) => {
@@ -185,12 +193,7 @@ function reload(toNow = false): Promise<void> {
       render();
       const c = $('timeCanvas');
       const across = timeAcross.matches;
-      // what shows of the line: upright, what is above the sheet (the line's room eases to that, so
-      // it is taken from the sheet, not from the line as it is now)
-      const under = !across && !landscape.matches;
-      const room = across
-        ? c.clientWidth
-        : Math.min(c.clientHeight, under ? $('timeSheet').offsetTop - c.offsetTop : c.clientHeight);
+      const room = roomAlong(c, across);
       // opened: Now in view, a little past the middle, so the recent past shows; drawn again: the
       // moment that was in the middle, in the middle
       const to = toNow || middle == null ? nowAt - room * 0.6 : nowAt + middle * drawnDayPx - room / 2;

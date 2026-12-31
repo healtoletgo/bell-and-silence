@@ -4,8 +4,8 @@
 // - catalog: the practices and bells the watch offers, kept and passed on to the watch
 // - bell: a bell's sound (WAV), kept, and passed on to the watch when it asks for it
 // - mindful: a session's stretches, its whole set, as mindful sessions in Apple Health ([] when it is
-//   gone), each with its name and notes; mindfulAbout: those said again on what is still there; health: whether Apple Health can be written ('unavailable', 'ask', 'on', 'off');
-//   connectHealth: ask the person once (write mindful sessions only; nothing is read)
+//   gone), each with its name and notes; mindfulAbout: those said again on what is still there; health: how writing and reading Apple Health stand (native-health.ts);
+//   connectHealth: ask to write and read; openHealth: the Health app
 // - file: a file's bytes, a slice at a time, written under its name; share: that file in the share
 //   sheet (how a file is handed to the person here: the web view ignores a download link)
 // - took { id }: the page keeps the watch's session of this id (below)
@@ -59,6 +59,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "mindfulAbout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "health", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openHealth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mindfulOthers", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),

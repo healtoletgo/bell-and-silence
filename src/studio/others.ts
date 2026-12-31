@@ -2,7 +2,7 @@
 // (DESIGN.md, "Health"): when Time opens or comes back to the front, the whole list is read again and
 // takes the last one's place. Nothing here keeps, syncs or exports one.
 import { fail, noteError } from '../dom.ts';
-import { healthState, mindfulOthers } from '../native-health.ts';
+import { type Health, healthState, mindfulOthers } from '../native-health.ts';
 import { type OtherSession, othersOf } from '../time/other.ts';
 
 let held: OtherSession[] = [];
@@ -21,8 +21,8 @@ const set = (next: OtherSession[]): void => {
 let reading: Promise<boolean> | null = null;
 /** A bad entry is a card once, and after that a line in the log. */
 let told = false;
-async function readAll(): Promise<boolean> {
-  const { read } = await healthState();
+async function readAll(known?: Health): Promise<boolean> {
+  const { read } = known ?? (await healthState());
   // not allowed (any more): theirs leave the line
   if (read !== 'on' && read !== 'unknown') {
     set([]);
@@ -38,9 +38,10 @@ async function readAll(): Promise<boolean> {
   }
   return true;
 }
-/** Read them again; whether it was read. A failure is said, and what was read before stays. */
-export function readOthers(): Promise<boolean> {
-  reading ??= readAll()
+/** Read them again (`known`: Health's state, just asked); whether it was read. A failure is said,
+ * and what was read before stays. */
+export function readOthers(known?: Health): Promise<boolean> {
+  reading ??= readAll(known)
     .catch((err: unknown) => {
       fail('read the health store; what was read before is shown', err);
       return false;

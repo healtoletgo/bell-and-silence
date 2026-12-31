@@ -2962,7 +2962,7 @@ button.csectitle:hover {
   left: -40px;
   right: auto;
 }
-.durforms .menu button[aria-checked="true"]::after {
+.menu button[aria-checked="true"]::after {
   content: " ✓";
 }
 /* the start and the end say so above their times */

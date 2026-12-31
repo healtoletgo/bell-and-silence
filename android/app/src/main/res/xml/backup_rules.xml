@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. What Health Connect was asked (HealthPlugin.kt) stays on this phone: another has not been asked. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="health.xml" />
+</full-backup-content>

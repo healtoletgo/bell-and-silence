@@ -205,7 +205,7 @@ export function installStudio(): void {
         run: () => importFile(() => (ui.view === 'time' ? redrawTime() : render())),
       },
     ];
-    if (health.write !== 'unavailable' || health.read !== 'unavailable' || health.why)
+    if (health.write !== 'unavailable' || health.read !== 'unavailable')
       items.push({
         label: healthName(),
         title: 'Your sessions written there, and other apps’ shown on Time',

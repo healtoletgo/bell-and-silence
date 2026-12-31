@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. What Health Connect was asked (HealthPlugin.kt) stays on this phone: another has not been asked. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="health.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="health.xml" />
+    </device-transfer>
+</data-extraction-rules>

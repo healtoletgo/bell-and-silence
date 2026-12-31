@@ -6,6 +6,7 @@
 import Capacitor
 import Foundation
 import HealthKit
+import UIKit
 
 extension NativePlugin {
     private static let healthStore = HKHealthStore()
@@ -23,15 +24,16 @@ extension NativePlugin {
         }
     }
 
-    /// {write, read}: whether sessions can be written, and whether reading has been asked. Apple never
-    /// says whether a read was allowed, so asked is 'unknown'.
+    /// {write, read, history}: whether sessions can be written, and whether reading has been asked.
+    /// Apple never says whether a read was allowed, so asked is 'unknown'; how far back is part of it.
     private func state(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else {
-            return call.resolve(["write": "unavailable", "read": "unavailable"])
+            return call.resolve(["write": "unavailable", "read": "unavailable", "history": "unavailable"])
         }
         healthStore.getRequestStatusForAuthorization(toShare: [], read: [mindfulType]) { status, error in
             if let error { return call.fail(error) }
-            call.resolve(["write": self.healthState, "read": status == .shouldRequest ? "ask" : "unknown"])
+            let read = status == .shouldRequest ? "ask" : "unknown"
+            call.resolve(["write": self.healthState, "read": read, "history": read])
         }
     }
 
@@ -44,6 +46,16 @@ extension NativePlugin {
         healthStore.requestAuthorization(toShare: [mindfulType], read: [mindfulType]) { _, error in
             if let error { return call.fail(error) }
             self.state(call)
+        }
+    }
+
+    /// The Health app, where what is allowed is changed.
+    @objc func openHealth(_ call: CAPPluginCall) {
+        guard let url = URL(string: "x-apple-health://") else { return call.bug("openHealth: no address for Apple Health") }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url) { opened in
+                if opened { call.resolve() } else { call.reject("Apple Health could not be opened") }
+            }
         }
     }
 

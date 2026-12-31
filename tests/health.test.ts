@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { besideOurs, covered, type OtherSession, othersOf, othersSaid, spans } from '../src/time/other.ts';
+import { type Owed, onSessionKept, oweInto } from '../src/time/owed.ts';
 import type { Session } from '../src/time/session.ts';
 
 const T0 = Date.UTC(2026, 0, 1, 12);
@@ -98,4 +99,43 @@ test('both phones’ bridges take the same calls', () => {
     assert.match(kotlin, new RegExp(`fun ${call}\\(call: PluginCall\\)`), `Android lacks ${call}`);
     assert.match(swift, new RegExp(`CAPPluginMethod\\(name: "${call}"`), `the iPhone lacks ${call}`);
   }
+});
+
+test('a session not written is owed; the whole set, once owed, stays owed', () => {
+  const m = new Map<string, Owed>();
+  oweInto(m, 'a', 'about');
+  oweInto(m, 'a', 'set');
+  oweInto(m, 'a', 'about');
+  assert.deepEqual([...m], [['a', 'set']]);
+  assert.equal(onSessionKept('update'), 'owe');
+  assert.equal(onSessionKept('off'), 'send');
+  assert.equal(onSessionKept('ask'), 'nothing');
+});
+
+const source = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('a checked menu item shows its mark in every menu', () => {
+  assert.match(source('src/styles.css'), /^\.menu button\[aria-checked="true"\]::after/m);
+});
+
+test('what Health Connect was asked is in no backup or device transfer', () => {
+  const xml = 'android/app/src/main/res/xml';
+  assert.equal(source(`${xml}/backup_rules.xml`).match(/<exclude [^>]*health\.xml/g)?.length, 1);
+  assert.equal(source(`${xml}/data_extraction_rules.xml`).match(/<exclude [^>]*health\.xml/g)?.length, 2);
+});
+
+test('both phones’ bridges answer the same calls', () => {
+  const swift = source('ios/App/App/Health.swift');
+  const kotlin = source('android/app/src/main/java/com/healtoletgo/bellsilence/HealthPlugin.kt');
+  for (const call of ['health', 'connectHealth', 'openHealth', 'mindful', 'mindfulAbout', 'mindfulOthers']) {
+    assert.match(swift, new RegExp(`@objc func ${call}\\(`));
+    assert.match(kotlin, new RegExp(`fun ${call}\\(call: PluginCall\\)`));
+  }
+});
+
+test('a redraw of Time puts back the moment that was noted: one middle for both', () => {
+  // theirs arriving redraws Time just after it opens: with two middles the line jumped past Now
+  const time = source('src/studio/time.ts');
+  assert.match(time, /const centre = .*roomAlong\(c, drawnAcross\) \/ 2;/);
+  assert.match(time, /const room = roomAlong\(c, across\);/);
 });
