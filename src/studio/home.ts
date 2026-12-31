@@ -8,6 +8,7 @@ import * as K from '../score/index.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
 import { devicesLeft, devicesOpened, devicesPage } from './devices.ts';
 import { open, openNew } from './edit.ts';
+import { paintSky, ridge } from './look.ts';
 import { importBell } from './sheet.ts';
 import { baseOf, doc, isDraft, S } from './store.ts';
 import { render, ui } from './ui.ts';
@@ -56,6 +57,18 @@ export function renderHome(): void {
     catalogPage(sheet);
     if (!shell) sheet.appendChild(getTheApp());
   }
+  land(sheet);
+}
+/** The sky behind the list, and the land under it, where the bells are. */
+function land(sheet: HTMLElement): void {
+  const home = $('home');
+  let cv = home.querySelector<HTMLCanvasElement>('canvas.hsky');
+  if (!cv) {
+    cv = el('canvas', 'hsky');
+    home.prepend(cv);
+  }
+  paintSky(cv, home.clientWidth, home.clientHeight);
+  sheet.querySelector('.c-bell')?.before(ridge());
 }
 /**
  * The catalog: the draft you were changing, then the practices and the bells, each with its sound at
@@ -71,6 +84,7 @@ export function catalogPage(sheet: HTMLElement, lower?: { down: boolean; toggle:
     const said = lower.down ? 'Raise the practices' : 'Lower the practices';
     grab.title = said;
     grab.setAttribute('aria-label', said);
+    grab.append(el('span', 'grabword', 'Practices and bells'));
     grab.setAttribute('aria-expanded', String(!lower.down));
     grab.addEventListener('click', lower.toggle);
     head.appendChild(grab);
@@ -84,6 +98,7 @@ export function catalogPage(sheet: HTMLElement, lower?: { down: boolean; toggle:
     sections: ['practice', 'bell'],
     tap: (id) => open(id),
     sound: true,
+    brief: true,
     changed: changedDraft,
     plus: {
       practice: {
@@ -104,7 +119,7 @@ function continueButton(): HTMLElement | null {
   const cont = doc.root;
   if (!(cont && K.get(S, cont) && isDraft(cont) && K.isModified(S, cont))) return null;
   const base = baseOf(cont);
-  const r = row(K.get(S, base) ? base : cont, { tap: () => open(cont), sound: true, changed: () => cont });
+  const r = row(K.get(S, base) ? base : cont, { tap: () => open(cont), sound: true, brief: true, changed: () => cont });
   r.classList.add('continue');
   // its name, as the draft's own is; Continue said above it, small, in the dot's colour: what you
   // were doing with it, not part of its name

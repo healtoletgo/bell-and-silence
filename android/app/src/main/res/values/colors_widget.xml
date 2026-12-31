@@ -1,5 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sky's colours (src/styles.css), the one place the native code has them -->
 <resources>
-    <color name="widget_ground">#FBF9F4</color>
-    <color name="widget_ink">#2C3327</color>
-    <color name="widget_quiet">#6B7362</color>
+    <color name="widget_ground">#EDF4F9</color>
+    <color name="widget_ink">#14252F</color>
+    <color name="widget_quiet">#465A67</color>
+    <!-- Play: the same by day and by night -->
+    <color name="brand_play">#FFC24A</color>
+    <color name="brand_play_ink">#241A02</color>
 </resources>

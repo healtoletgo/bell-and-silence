@@ -31,6 +31,7 @@ export function pill(o: PillOptions): Pill {
   inp.setAttribute('aria-label', o.label);
   const show = (x: number): void => {
     fill.style.width = at(x);
+    box.style.setProperty('--p', String(Number.parseFloat(at(x)) / 100));
     // at the bottom there is nothing filled, and at the top it is all filled: no edge to draw
     fill.classList.toggle('empty', x <= min);
     fill.classList.toggle('full', x >= max);

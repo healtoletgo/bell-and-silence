@@ -14,3 +14,18 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-08 | builder | Sonnet | Five visual fixes from the live look (prototype, own worktree) | 56,315 | 18 | 81 s | 4 fixed; returned "placeholder" as its report; clock format not touched (pre-existing) |
 | 2026-12-08 | builder | Sonnet | Home header group (Undo, Time, More), day/night in More, safe areas, one right edge, full-width bands, sticky fix, ensō brush (prototype) | 58,919 | 15 | 130 s | all 7 done; not seen in a browser |
 | 2026-12-08 | builder | Sonnet | Time page: the catalog sheet beside the timeline, one renderer shared with Home (prototype) | 71,493 | 19 | 125 s | complete; not seen in a browser |
+| 2026-12-31 | orin | Opus | Reviews of the feature designs, messages and code (eight runs) | 611,425 | — | — | findings taken, listed in each design |
+| 2026-12-31 | builder | Sonnet | Messages cleaned after the audit | 203,910 | — | — | live |
+| 2026-12-31 | builder | Sonnet | Devices in step on Android, natively | 190,120 | — | — | with the testers |
+| 2026-12-31 | builder | Sonnet | Links, NFC, shortcuts, widgets, tile (first run) | 234,246 | — | — | complete |
+| 2026-12-31 | builder | Sonnet | The same: a second review mended, tried on the Galaxy | 310,313 | 74 | 1092 s | joined |
+| 2026-12-31 | builder | Sonnet | Health on both phones | 192,334 | — | — | complete |
+| 2026-12-31 | builder | Sonnet | Health tried on an iPhone simulator | 344,585 | 118 | 1550 s | two faults and eight findings mended |
+| 2026-12-31 | builder | Sonnet | Health Connect tried on an Android emulator | 155,762 | 57 | 776 s | one fault mended |
+| 2026-12-31 | builder | Sonnet | Vibration, Do Not Disturb, lock screen picture | 265,691 | 87 | 2578 s | built; nine findings being mended |
+| 2026-12-31 | orin | Opus | Second look at vibration and quiet | 92,524 | 10 | 83 s | five to mend before release |
+| 2026-12-31 | orin | Opus | Sky's controls and marks | 115,275 | 23 | 109 s | thirteen findings |
+| 2026-12-31 | builder | Sonnet | Sky joined with the app | 248,382 | 78 | 1655 s | complete, looked at |
+| 2026-12-31 | builder | Sonnet | Wear OS: keeping time | 187,518 | 65 | 1871 s | 21 of 21 bells within 18 ms on an emulator |
+| 2026-12-31 | designer | Opus | Designs of the seven features (four runs) | 768,056 | — | — | written up in docs/design |
+| 2026-12-31 | vesper | Opus | The audit, three looks, and Sky (three runs) | 468,104 | — | — | Sky picked |

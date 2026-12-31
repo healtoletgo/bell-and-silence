@@ -46,18 +46,20 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): void {
   const east = clamp01(sun.x / W);
   const range = (y0: number, amp: number, phase: number, colour: RGB): void => {
     const body = new Path2D();
-    // the faces turned left and the ones turned right, each run of a slope one shape
+    // the faces turned left and the ones turned right, each run of a slope one shape; the two that meet
+    // at a summit share the ridge that comes down from it, aslant, as rock folds (cut straight down, the
+    // edge of the light was a column to the foot of the page)
     const left = new Path2D();
     const right = new Path2D();
     let run: Path2D | null = null;
-    let runX = 0;
+    let summit = { x: 0, y: 0 };
     let px = 0;
     let py = peakY(0, W, y0, amp, phase);
     let pb = bigY(0, W, y0, amp, phase);
     const endRun = (): void => {
       if (!run) return;
-      run.lineTo(px, H);
-      run.lineTo(runX, H);
+      if (run === left) summit = { x: px, y: py };
+      run.lineTo(summit.x + amp * 0.16, summit.y + amp * 0.95);
       run.closePath();
     };
     body.moveTo(0, H);
@@ -71,8 +73,8 @@ export function drawMountains(g: CanvasRenderingContext2D, s: Signals): void {
       if (face !== run) {
         endRun();
         run = face;
-        runX = px;
         face.moveTo(px, py);
+        if (face === right) summit = { x: px, y: py };
       }
       face.lineTo(x, y);
       px = x;

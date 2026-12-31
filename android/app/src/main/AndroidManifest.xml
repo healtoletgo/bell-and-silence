@@ -138,6 +138,12 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+        <!-- lifts Do Not Disturb if the app has died, or the phone restarted, which drops the alarm (Quiet) -->
+        <receiver android:name=".QuietAlarm" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- a practice goes on with the screen off -->
         <service
@@ -192,4 +198,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Do Not Disturb during practice (Quiet), allowed by the person on Android's own page -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Vibration: bells felt (Felt) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

@@ -4,7 +4,8 @@
 //
 // The messages out, and the events back; nothing else but a failure (said through fail()):
 // - playing(state | null): the session as it changes, for the Live Activity (on Android, the notification
-//   that keeps it playing with the screen off); null when it is left
+//   that keeps it playing with the screen off); null when it is left. With it, what the phone does beside
+//   the sound: the bells to be felt, whether to be hushed, the lock screen's picture (native-sit.ts)
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out, from a
 //   draw kept here (time/watch.ts) so a session played from it is made whole
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
@@ -19,11 +20,13 @@
 // - session({ json }): a session the watch played (its record: time/watch.ts), made whole here from
 //   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import type { Feel } from './bells/feel.ts';
 import * as B from './bells/index.ts';
 import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { Bug, Said } from './errors.ts';
+import { Bug } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
+import { type Problem, problemError } from './native-problem.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
@@ -41,6 +44,15 @@ export interface NowPlaying {
   at: number;
   /** null: it has no end (a piece played alone: it plays until it is stopped) */
   length: number | null;
+  // what follows is left out when it is unchanged; null state forgets it all
+  /** the bells to be felt, at their times in the practice (seconds), while it plays (bells/feel.ts) */
+  strikes?: ({ t: number } & Feel)[];
+  /** seconds from now until `at` is heard: Play and Resume start the sound this much later */
+  lead?: number;
+  /** whether the phone is to be hushed (Do Not Disturb) */
+  quiet?: boolean;
+  /** the lock screen's picture, a JPEG in base64; null: none */
+  picture?: string | null;
 }
 /** A bell as the watch strikes it: its sound (keyed, at unit force) and its force (dB), applied as a gain. */
 interface Struck {
@@ -62,20 +74,6 @@ interface Catalog {
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
-/** A failure no call waits for: what was being done, its words, the native stack, whether the app itself broke, and what the person can do. */
-interface Problem {
-  doing: string;
-  error: string;
-  trace?: string;
-  internal?: boolean;
-  say?: string;
-}
-/** A problem from the shell as the error a card is made of. */
-const problemError = ({ error, trace, internal, say }: Problem): Error => {
-  const e = new Error(error);
-  Object.assign(e, { data: { trace }, ...(internal ? { code: 'internal' } : {}) });
-  return say ? new Said(say, { cause: e }) : e;
-};
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */

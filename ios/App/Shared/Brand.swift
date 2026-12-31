@@ -1,5 +1,5 @@
 // What the phone's Live Activity and the watch both say and show: the session's states, its clock,
-// and the brand's colours (src/styles.css: --sagebrand, --gilded).
+// and Sky's colours.
 import SwiftUI
 
 /** A session's state, in the words the page sends (src/native.ts NowPlaying.state). */
@@ -7,20 +7,32 @@ enum SessionState: String, Codable, Hashable {
     case playing, paused, complete
 }
 
+/** Sky's colours (src/styles.css), the one place the native code has them. The Lock Screen, the
+    Dynamic Island and the watch are dark: these are Night's, but for the sun and Play. */
 enum Brand {
-    static let sage = Color(red: 0.48, green: 0.56, blue: 0.39)
-    static let gilded = Color(red: 0.84, green: 0.65, blue: 0.29)
-    /** the wordmark's ink on a dark ground (--sand #f3eee4) */
-    static let sand = Color(red: 0.953, green: 0.933, blue: 0.894)
-    /** the primary button on a dark ground, as Night draws it (--button #b5c391, its ink --sage-ink #1d241b) */
-    static let button = Color(red: 0.71, green: 0.76, blue: 0.57)
-    static let buttonInk = Color(red: 0.11, green: 0.14, blue: 0.11)
-    /** a row's glyph, as Night draws it (styles.css .glyph): on --surface #273024 ringed in --line
-        #36412f; a bell in --accent #dcb05a, anything else in --sage #a9bb88 */
-    static let glyphGround = Color(red: 0.153, green: 0.188, blue: 0.141)
-    static let glyphRing = Color(red: 0.212, green: 0.255, blue: 0.184)
-    static let glyphBell = Color(red: 0.863, green: 0.69, blue: 0.353)
-    static let glyphOther = Color(red: 0.663, green: 0.733, blue: 0.533)
+    /** the sun (--sun) */
+    static let sun = Color(red: 1.0, green: 0.761, blue: 0.29)
+    /** a hill under it */
+    static let hill = Color(red: 0.435, green: 0.576, blue: 0.455)
+    /** the page (--bg), and words on it (--ink) */
+    static let ground = Color(red: 0.043, green: 0.063, blue: 0.133)
+    static let ink = Color(red: 0.933, green: 0.945, blue: 0.973)
+    /** Play (--button) and its sign (--accent-ink) */
+    static let button = Color(red: 1.0, green: 0.796, blue: 0.361)
+    static let buttonInk = Color(red: 0.102, green: 0.078, blue: 0.016)
+    /** a row's glyph: on --surface ringed in --line; a bell in --accent, anything else in --sage */
+    static let glyphGround = Color(red: 0.082, green: 0.106, blue: 0.204)
+    static let glyphRing = Color(red: 0.192, green: 0.227, blue: 0.369)
+    static let glyphBell = Color(red: 0.965, green: 0.776, blue: 0.369)
+    static let glyphOther = Color(red: 0.616, green: 0.706, blue: 0.878)
+#if os(iOS)
+    /** the Home Screen follows the phone's day and night: the page and its words in each */
+    static let pageByHour = byHour(UIColor(red: 0.929, green: 0.957, blue: 0.976, alpha: 1), UIColor(ground))
+    static let inkByHour = byHour(UIColor(red: 0.078, green: 0.145, blue: 0.184, alpha: 1), UIColor(ink))
+    private static func byHour(_ day: UIColor, _ night: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? night : day })
+    }
+#endif
 }
 
 /** Seconds as a clock: 4:05, or 1:02:05 past an hour. */

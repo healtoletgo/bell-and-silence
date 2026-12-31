@@ -1,8 +1,8 @@
-# DRAFT: words Health changes (for Shawn to read; nothing here is in the files yet)
+# The words Health changes (agreed by Shawn, 2026-12-31; in the files named below)
 
 The build now reads other apps' mindful sessions on both phones and writes to Health Connect, so
-`src/privacy.html`, `store/play/answers.md` and `store/apple/answers.md` are untrue for it. They must
-change before this build goes to anyone outside testing.
+`src/privacy.html`, `store/play/answers.md` and `store/apple/answers.md` were untrue for it. They had to
+change before a build with it goes to anyone.
 
 ## src/privacy.html: replace the "Apple Health" section and the second sentence under "Android"
 

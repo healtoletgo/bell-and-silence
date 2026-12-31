@@ -1,14 +1,14 @@
-// A QR code drawn in the brand: rounded square modules and rounded eyes in the dark leaf's green on
+// A QR code drawn in the brand: rounded square modules and rounded eyes in the bowl's green on
 // Day's surface, and the mark, in full colour, at its heart, in a
 // round clearing that follows the theme (at night, the night sheet and the night mark). The code is made at the highest correction
 // (H, 30%), so the mark may cover its centre; the round clearing is kept to about a fifteenth of its area.
 import { encode } from 'uqr';
-import { LEAVES, MARK, SUN } from '../mark.ts';
+import { BOWL, MARK, SUN } from '../mark.ts';
 
 /** the ground: Day's surface (styles.css --surface), the sheet the code is shown on, in either theme */
-const GROUND = '#f3eee4';
-/** the modules' ink: the dark leaf, deep enough on the cloud for a camera */
-const INK = '#3f533a';
+const GROUND = '#fbfdfe';
+/** the modules' ink: the bowl's green, deep enough on that ground for a camera */
+const INK = '#1f4a43';
 /** the eyes: the three 7 × 7 squares in the corners a camera finds the code by */
 const EYE = 7;
 /** the clearing's radius, as a share of the code's width: about a fifteenth of its area */
@@ -58,7 +58,7 @@ export function qrSvg(text: string): string {
     // the clearing and the mark take the page's theme (its surface and leaves), as the header's mark does
     `<circle cx="${mid}" cy="${mid}" r="${radius - 0.15}" fill="var(--surface, ${GROUND})"/>` +
     `<g transform="translate(${mx} ${my}) scale(${s})">` +
-    `<circle cx="${SUN.cx}" cy="${SUN.cy}" r="${SUN.r}" fill="#d6a64b"/>` +
-    `<path d="${LEAVES[0]}" fill="var(--leafL, #3f533a)"/><path d="${LEAVES[1]}" fill="var(--leafR, #7a8f63)"/></g></svg>`
+    `<circle cx="${SUN.cx}" cy="${SUN.cy}" r="${SUN.r}" fill="#ffc24a"/>` +
+    `<path d="${BOWL}" fill="var(--mark, #1f4a43)"/></g></svg>`
   );
 }

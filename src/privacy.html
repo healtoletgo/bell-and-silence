@@ -5,24 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bell &amp; Silence: Privacy</title>
     <meta name="description" content="What Bell &amp; Silence keeps, and where.">
+    <!-- head -->
     <style>
-    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts, so the
+    /* the app's colours (src/styles.css), day and night by the system's setting; the app's faces, so the
      page fetches nothing */
     :root {
-      --bg: #fbf9f4;
-      --ink: #2b3527;
-      --muted: #6d7364;
-      --line: #e2dbcc;
-      --select: #1f6d92;
+      --bg: #edf4f9;
+      --ink: #14252f;
+      --muted: #465a67;
+      --line: #c3d3de;
+      --select: #0d6480;
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d241b;
-        --ink: #f3eee4;
-        --muted: #a9b09d;
-        --line: #36412f;
-        --select: #7cc0dc;
+        --bg: #0b1022;
+        --ink: #eef1f8;
+        --muted: #a9b2cb;
+        --line: #313a5e;
+        --select: #7fd0e6;
       }
     }
     body {
@@ -30,11 +31,15 @@
       background: var(--bg);
       color: var(--ink);
       font:
-        17px / 1.6 "Avenir Next",
+        18px / 1.55 "Alegreya Sans",
         "Segoe UI",
         ui-sans-serif,
-        system-ui,
         sans-serif;
+    }
+    .mark {
+      display: block;
+      width: 46px;
+      margin-bottom: 14px;
     }
     main {
       max-width: 640px;
@@ -43,13 +48,15 @@
     }
     h1 {
       margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 400;
+      font-size: 34px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     h2 {
       margin: 32px 0 4px;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 24px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     p,
     li {
@@ -76,6 +83,7 @@
   </head>
   <body>
     <main>
+      <!-- mark -->
       <h1>Privacy</h1>
       <p class="when">Bell &amp; Silence · December 31, 2026</p>
 
@@ -114,18 +122,20 @@
         back, and keeps nothing.
       </p>
 
-      <h2>Apple Health</h2>
+      <h2>Apple Health and Health Connect</h2>
       <p>
-        On iPhone, if you allow it, the app writes each session to Apple Health as mindful minutes, with the practice's
-        name, your notes and your rating. It reads nothing from Apple Health. Other apps you allow to read mindful
-        minutes can read what it wrote. Nothing from Apple Health goes to your other devices, an export or anywhere
-        else.
+        If you allow it, the app writes each session to Apple Health (iPhone, iPad) or Health Connect (Android) as
+        mindful minutes, with the practice's name and your notes; Apple Health also gets your rating. If you allow
+        reading, it reads the mindfulness sessions other apps saved there and shows them on Time. They are not added to
+        your sessions, your exports or what your devices exchange, and they do not leave the phone. A report or a copy
+        made after a failure says only whether this is allowed, how many sessions there are and from how many apps.
+        Other apps you allow can read what this app wrote. You can turn either off in Health's settings or in Health
+        Connect.
       </p>
 
       <h2>Android</h2>
       <p>
         On Android, a notification shows the practice while it is open, so that it goes on playing with the screen off.
-        The app does not use Health Connect or any other health data on the phone.
       </p>
 
       <h2>Apple Watch</h2>
