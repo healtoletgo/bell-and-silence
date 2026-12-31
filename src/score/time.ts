@@ -1,6 +1,7 @@
 // Time: lengths, ranges and layout. One algorithm for the editor and the player: every object is
 // measured (lay), giving a tree of lengths and offsets relative to its parent; then the tree is
 // placed on the timeline. DESIGN.md, v4, time.
+import { Bug, Said } from '../errors.ts';
 import { KIND } from './kinds.ts';
 import { contents, kindOf, resolve } from './model.ts';
 import type { Choice, Kind, Range, Repeat, Store } from './types.ts';
@@ -287,7 +288,7 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
   let work = 0;
   let closingAt: number | null = null;
   const tick = (): void => {
-    if (++work > MAX_LAYOUT_WORK) throw new Error('it has too many repetitions to lay out');
+    if (++work > MAX_LAYOUT_WORK) throw new Said('it repeats too many times. Use fewer repeats');
   };
   const leaf = (path: number[], id: string, kind: ItemKind, len: number, known: boolean): Item => ({
     path,
@@ -302,7 +303,7 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
 
   function lay(id: string, path: number[], alloc: number | null, iter: boolean, depth: number): Item {
     tick();
-    if (depth > MAX_DEPTH) throw new Error('this score is nested too deeply');
+    if (depth > MAX_DEPTH) throw new Said('its parts are nested too deeply. Put fewer inside one another');
     const kind = kindOf(S, id);
     if (kind === 'score') {
       const rep = repeatOf(S, id);
@@ -312,7 +313,7 @@ export function layout(S: Store, rootId: string, want: Range, opts: LayoutOption
       return runs(id, path, limitOf(rep), alloc, depth);
     }
     if (isFill(S, id)) return leaf(path, id, 'fill', iter || alloc == null ? 0 : alloc, true);
-    if (kind === null) throw new Error(`${id} is not a kind of anything`);
+    if (kind === null) throw new Bug(`${id} is not a kind of anything`);
     const r = leafRange(S, id);
     // timed choices: the length is the chosen one's, so choose first
     if (KIND[kind].timedChoices && draw) {

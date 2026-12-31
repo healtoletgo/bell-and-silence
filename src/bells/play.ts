@@ -1,5 +1,6 @@
 // Rendering in the worker, a cache of finished renders, and voices on the audio clock.
 // Rendering is linear in force, so renders are made at 0 dB and force is applied as gain.
+
 import workerSource from 'virtual:worker';
 import { fail } from '../dom.ts';
 import {
@@ -11,6 +12,7 @@ import {
   type Patch,
   type Plan,
 } from '../engine/index.ts';
+import { Bug } from '../errors.ts';
 import { ensureAudio, roomBuffer, started } from './audio.ts';
 import type { Reply, Request } from './protocol.ts';
 import type { Slot } from './state.ts';
@@ -81,7 +83,7 @@ function onReply(m: Reply): void {
       break;
     case 'error':
       jobs.delete(m.job);
-      j.reject(new Error(m.message));
+      j.reject(Object.assign(new Error(m.message), { name: m.name, stack: m.stack }));
       break;
     case 'cancelled':
       jobs.delete(m.job);
@@ -98,7 +100,9 @@ function post(m: Request): void {
       e.preventDefault();
       worker?.terminate();
       worker = null;
-      const err = new Error(e.message || 'the render worker failed');
+      // a dead worker is a bug: what the event knows of where it died is its stack
+      const err = new Bug(e.message || 'the render worker failed', { cause: e.error ?? undefined });
+      err.stack = `${err.stack ?? ''}\n    in the render worker at ${e.filename}:${e.lineno}:${e.colno}`;
       // its jobs' callers say so; with none running, it is said here
       if (!jobs.size) fail('render the bell', err);
       for (const [id, j] of jobs) {

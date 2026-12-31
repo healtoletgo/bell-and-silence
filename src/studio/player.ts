@@ -1,11 +1,13 @@
 // The player: the scene (scene.ts: an image, or Darkness before any), the words over it
 // (legible.ts), the controls, and the clock that runs the practice.
+
 import { stayAwake } from '../awake.ts';
 import { ClockWatch } from '../bells/clock.ts';
 import * as B from '../bells/index.ts';
 import { $, closest, ctx2d, el, fail, KEY_OWNERS, reducedMotion, setTime, toast } from '../dom.ts';
 import { textFades } from '../ease.ts';
 import type { Patch } from '../engine/index.ts';
+import { Said } from '../errors.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { playing, type Wanted } from '../native.ts';
 import { pill } from '../pill.ts';
@@ -135,7 +137,7 @@ const HUSH = 2;
 export function preview(id: string): void {
   if (K.kindOf(S, id) === 'bell') strike(id);
   // played as the whole: a score gets its own duration (anything else ignores it)
-  else startPlayer(id, durationOf(id), false).catch((err: unknown) => fail('play this', err));
+  else startPlayer(id, durationOf(id), false).catch((err: unknown) => fail(['play', K.displayName(S, id)], err));
 }
 /** Strike a bell, once, as it is now. */
 export const strike = (id: string): void => B.strikeBell(K.patchOf(S, id));
@@ -144,7 +146,7 @@ export const playable = (id: string, L: Layout | null): boolean => !!L?.fits && 
 /** Play a score as the whole, at its own duration: remembered as a session; what cannot be played is not. */
 export function playWhole(id: string): void {
   if (!playable(id, tryLayout(id).L)) return;
-  startPlayer(id, durationOf(id), true).catch((err: unknown) => fail('play this', err));
+  startPlayer(id, durationOf(id), true).catch((err: unknown) => fail(['play', K.displayName(S, id)], err));
 }
 
 // ---------- recording: a play remembered as a session (src/time) ----------
@@ -192,7 +194,7 @@ async function startPlayer(id: string, len: Range, remember: boolean): Promise<v
     // snapshot the bells now: edits made while it plays never reach it
     for (const ev of L.events) if (ev.kind === 'bell' && !patches.has(ev.id)) patches.set(ev.id, K.patchOf(S, ev.id));
   } catch (err) {
-    fail('play this', err);
+    fail(['play', K.displayName(S, id)], err);
     return;
   } finally {
     starting = null;
@@ -205,7 +207,7 @@ async function startPlayer(id: string, len: Range, remember: boolean): Promise<v
 async function openPlayer(from: Left): Promise<void> {
   const { id, L, patches } = from;
   if (!L.fits) {
-    toast(`This ${needsText(L.required)}.`);
+    toast(`Too short to play: this ${needsText(L.required)}.`);
     return;
   }
   stopPlayer(true);
@@ -349,7 +351,11 @@ function scheduleSounds(p: Playing, r: Stretch): void {
     if (typeof choice !== 'object' || !choice) return;
     r.scheduled.add(i);
     mediaUrl(choice)
-      .then((u) => fetch(u))
+      .then((u) =>
+        fetch(u).catch((err: unknown) => {
+          throw new Said('its sound could not be fetched. Check your connection', { cause: err });
+        }),
+      )
       .then((res) => {
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`.trim());
         return res.arrayBuffer();
@@ -619,7 +625,9 @@ function drawPlayer(nowMs: number): void {
     p.toldStuck = true;
     fail(
       'start the sound',
-      new Error(`this browser keeps it ${B.soundState() ?? 'stopped'}; close other apps playing sound, then tap again`),
+      new Said('the sound did not come back. Close other apps that are playing, then tap again', {
+        cause: new Error(`the audio context is ${B.soundState() ?? 'stopped'}`),
+      }),
     );
   }
   const said =
@@ -746,12 +754,12 @@ export function closePlayer(): void {
       remember: p.remember,
     };
     pendingResume = left;
-    toast(`Session stopped at ${K.fmtClock(at)}.`, {
+    toast(`Stopped at ${K.fmtSeconds(Math.round(at))}.`, {
       label: 'Resume',
       run: () => {
         // a session begun since is the open one now: this one is final, and its Resume says so
         if (pendingResume !== left) {
-          toast('A session has begun since: this one has ended.');
+          toast('You have started another session since, so this one cannot go on.');
           return;
         }
         openPlayer(left).catch((err: unknown) => fail('resume this', err));

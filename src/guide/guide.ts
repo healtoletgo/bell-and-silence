@@ -267,7 +267,7 @@ function icons(): void {
       ),
       figure(iconButton('save', 'Save', noop), 'Save as your own · .iconbtn'),
       figure(
-        iconButton('undo', 'Back to how it was built', noop, 'iconbtn restore g-inprop'),
+        iconButton('undo', 'Back to how it came', noop, 'iconbtn restore g-inprop'),
         'Undo a change · .restore · 32 px',
       ),
       figure(

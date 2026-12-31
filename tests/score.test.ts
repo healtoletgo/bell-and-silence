@@ -688,7 +688,7 @@ test('a duration is typed as it is shown: exact, a range, or fill', () => {
     { min: 5400, max: 5400 },
   ] as const)
     assert.deepEqual(K.parseDuration(K.fmtDuration(v)), v);
-  assert.equal(K.durationHint('score'), '20m, 5–10m or fill (a piece)');
+  assert.equal(K.durationHint('score'), '20m, or 5–10m for a range, or ∞');
   assert.ok(K.takesDuration('silence', { min: 5, max: 10 }));
   assert.ok(K.takesDuration('score', { min: 5, max: 10 }));
 });

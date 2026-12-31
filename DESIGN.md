@@ -615,9 +615,21 @@ an issue on GitHub. Never a silent failure, never a spinner that does not end.
 
 - **One form:** `fail(act, err)` (dom.ts) shows "Could not ‹act›" and the reason under it, on a card that stays until it is
   closed; `reason(err)` gives the error's message. A refused edit is not a
-  failure: it says "That would …" (store.ts `mutate`).
+  failure: it says what would not work (store.ts `mutate`). The card names the thing or the file.
+- **Two layers (errors.ts).** An expected failure keeps its own words on the card (`Said` marks words written
+  for the person). A bug (`Bug`, the language's own TypeError, ReferenceError, RangeError or SyntaxError, a
+  native `code: 'internal'`, or anything uncaught that is not `Said`) says "something inside the app broke.
+  Report sends the makers the details." on the card; its own words are in the report and Copy. They are told
+  apart by what the error is, never by its words.
+- **Stacks are whole.** `Error.stackTraceLimit` is 64; every cause is given; what only crosses as words (the
+  render worker, the desktop's bridge) sends its stack as words; the phones send theirs in the error's
+  `data.trace`. Copy gives it all. Report's address has a limit: the error comes before the practice, and
+  what is cut says that Copy the details has the whole of it.
+- **Phone plumbing a person cannot act on** (bar colours, listeners) is a note in the messages log
+  (`noteError`), with no card.
 - **Copy and Report** are on every failure's card (failure.ts, clean.ts): Copy takes its details; Report opens a new issue on GitHub with
-  them filled in, which the person reads and sends. Issues are public, so the details are the error, the build, the browser and, when one was
+  them filled in, which the person reads and sends. Issues are public, so the details are the error, the build, the browser, the kind of
+  app, the screen, the last control used (by its own fixed label, never a name), the viewport and, when one was
   playing, **the practice without its words** (score/outline.ts): its bells and how they are struck, durations, scenes, how it was laid out and where it was. That
   outline writes only fields named in it. Names, notes, texts, what an error quotes, addresses and folders are taken out. An act on
   something named is given with the name apart: `fail(['play', name], err)`. The report is made as the failure happens.
