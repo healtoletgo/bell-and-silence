@@ -57,7 +57,7 @@ const USE: Record<string, string> = {
   '--verdigris': 'A second voice in a bell’s pictures; the check when something is copied.',
   '--card': 'What stands over the page: a message.',
   '--warn': 'Delete, and a score that does not fit.',
-  '--sel-ground': 'Behind whatever is selected or chosen, under its sage ring or edge.',
+  '--sel-ground': 'Behind whatever is selected, under its sage ring or edge.',
   '--hover-ground': 'Behind a hovered control: neutral, neither a choice nor a change.',
 };
 function colours(): void {

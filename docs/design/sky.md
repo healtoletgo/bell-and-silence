@@ -37,6 +37,18 @@ This replaces, for the wallpaper, the native Kotlin sky proposed in `docs/androi
 
 That mapping is one function (`src/studio/outside.ts`). The page carries the app's stylesheet, since scenes read `--accent`.
 
+The page's address says what to draw; the shell (`SkyView.java`) writes it.
+
+| Parameter | Means | Left out |
+|---|---|---|
+| `scene` | the scene's id, as in `sky/scenes.json` | the first, the hills |
+| `thing` | `screensaver` or `wallpaper`: what a failure says could not be drawn | `screensaver` |
+| `fps` | frames a second, over 0 and at most 30 | 10 |
+| `shift` | the picture wanders against burn-in | still |
+| `at` | a time in ms: that one moment is drawn, and no more | the clock, moving |
+| `stills` | nothing is drawn until asked, by `sky.still(ms)`, which returns the picture | it draws itself |
+| `px`, `py` | the picture's size in the screen's pixels | the view's |
+
 ## Drawing the wallpaper
 
 A web view works in a `DreamService`. A wallpaper has only a surface.

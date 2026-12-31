@@ -22,7 +22,8 @@ import java.util.TimeZone;
  * The wallpaper's pictures: one start of a web view, attached to no window, draws the stills for the
  * coming day (SkyTimes.plan) and is destroyed. Kept as files named by their time, in a folder for one
  * scene, size, time zone and install of the app; only those missing are drawn, and old ones go once
- * the new day is whole. In battery saver nothing is drawn.
+ * the new day is whole. In battery saver nothing is drawn, but one still
+ * where there is none. They are kept out of backups.
  */
 final class SkyStills {
 
@@ -41,6 +42,19 @@ final class SkyStills {
     SkyStills(Context context, Runnable drawn) {
         this.context = context;
         this.drawn = drawn;
+        dropBackedUp(context);
+    }
+
+    /** An earlier build kept the stills where they are backed up: they go (and are drawn again). */
+    static void dropBackedUp(Context c) {
+        File old = new File(c.getFilesDir(), "sky/");
+        if (old.exists()) delete(old);
+    }
+
+    private static void delete(File f) {
+        File[] in = f.listFiles();
+        if (in != null) for (File one : in) delete(one);
+        if (!f.delete()) Log.w(SkyView.TAG, "Could not delete the old still " + f);
     }
 
     /** What the folder's stills are of: they are another's when any of it differs. */
@@ -59,7 +73,8 @@ final class SkyStills {
     }
 
     private File folder(int w, int h) {
-        return new File(context.getFilesDir(), "sky/" + scene() + w + "x" + h + era());
+        // not backed up: tens of megabytes, drawn again from nothing
+        return new File(context.getNoBackupFilesDir(), "sky/" + scene() + w + "x" + h + era());
     }
 
     /** The still to show at `now` at this size, or null when there is none at all. */
@@ -80,7 +95,9 @@ final class SkyStills {
     /** Draw what is missing, when less than half a day is kept ahead. */
     void fill(int w, int h) {
         if (web != null || w <= 0 || h <= 0) return;
-        if (context.getSystemService(PowerManager.class).isPowerSaveMode()) return;
+        boolean saver = context.getSystemService(PowerManager.class).isPowerSaveMode();
+        // in battery saver only a wallpaper with nothing to show is drawn for: one still, of this hour
+        if (saver && (at(w, h, 0) != null || at(h, w, 0) != null)) return;
         long now = System.currentTimeMillis();
         File to = folder(w, h);
         List<Long> kept = times(to);
@@ -95,6 +112,7 @@ final class SkyStills {
         wanted.clear();
         for (long t : SkyTimes.plan(now, TimeZone.getDefault())) {
             if (!new File(to, t + ".webp").exists()) wanted.add(t);
+            if (saver) break;
         }
         count = 0;
         began = SystemClock.elapsedRealtime();
