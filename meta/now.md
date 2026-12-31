@@ -9,8 +9,7 @@ public, so no keys and nothing private. Last written 2026-12-31.
   inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
 - **Next:** a visual craftsmanship audit of the whole app by Vesper (`~/.claude/agents/vesper.md`), which changes nothing here.
 - **Waits for Shawn:** which build goes in the App Store draft (it has 575), and sending Google Play's
-  listing for review. Its draft has the eight new phone pictures (saved 2026-12-31), but still the old description: `store/play/full.txt` is
-  the new one, to be put in first.
+  listing for review. Its draft has the eight new phone pictures and the new description (`store/play/full.txt`), saved 2026-12-31.
 
 ## Version 1.0.0 (2026-12-30)
 
