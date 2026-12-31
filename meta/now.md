@@ -24,6 +24,15 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
   (`store/play/full.txt`). Submitting to Apple.
 
+## The ways in and NFC (branch `ways`, 2026-12-31; not merged)
+
+Built (DESIGN.md, “Ways in”): the link, the practices sent to the phones, long press, NFC writing, widget, tile, themed icon,
+Siri, Control Center. Builds and `npm run check` pass. Seen: a link's card in Chrome and on a cold start in the iPhone
+simulator. **No tag, widget, tile, control, shortcut or voice has been tried, and no Android device or emulator at all.**
+Before release: Play's app signing SHA-256 into `CERTIFICATES.play` (scripts/build.ts; Play Console, App integrity, App
+signing), and on the App ID: Associated Domains, NFC Tag Reading, App Groups (`group.com.healtoletgo.bellsilence`, app
+and Session extension), or a device build will not sign. The control needs the mark drawn as a symbol.
+
 ## Version 1.0.0 (2026-12-30)
 
 Shawn decided: free everywhere, and 1.0 is the first release on both platforms. All 500 passages are lines from public-domain

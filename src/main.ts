@@ -4,9 +4,11 @@ import './uncaught.ts';
 import { installInstrument } from './bells/index.ts';
 import { fail } from './dom.ts';
 import { barsFollowPage, installNative } from './native.ts';
+import { installWays } from './native-ways.ts';
 import { installPages } from './pages.ts';
 import { installStudio } from './studio/index.ts';
 import { press } from './studio/player.ts';
+import { openFromAddress, openLink, practicesNow } from './studio/ways.ts';
 import { themeColor } from './theme.ts';
 import { interruptStale, mergeIn } from './time/db.ts';
 
@@ -14,6 +16,8 @@ installInstrument();
 installStudio();
 installPages();
 installNative({ press, keep: mergeIn });
+installWays({ open: openLink, practices: practicesNow });
+openFromAddress();
 // the colour at the top of the window, now the theme is known (the build writes Day's)
 themeColor();
 barsFollowPage();

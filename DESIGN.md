@@ -2788,3 +2788,46 @@ Language check
   zero, the preview's Back, Back re-pushed, two thresholds, the hand's redraw, one name. Not taken:
   Back leaving as Discard when paused (Shawn: no way out but the two words).
 - Holes: a preview has no Done (nothing of it is kept). The watch keeps its own end (Recording) until it is given the same words.
+
+# Ways in (2026-12-31)
+
+Built from docs/design/ways-in.md and nfc.md. A way in only names a practice and starts it.
+
+**One link, one event.** `https://bell.healtoletgo.com/play/#<id>`. Every way in uses it; each shell hands it to the
+page unread as `open { url }` (the `Ways` plugin, src/native-ways.ts, kept until the page takes it), and src/link.ts
+is its one parser. In a browser `/play/` leads to `/#play=<id>`, which the web app plays.
+
+**What it does** (src/studio/ways.ts). It plays the practice as its row on Home does. With something open: the same
+one paused resumes; the same one playing, nothing; one that has ended and waits for Done is kept as Done keeps it;
+another playing or paused is never replaced, and the card says “‹name› is still playing” with **Play “name”**, which
+keeps the open one as Done would. A practice that cannot be played shows its page. "That link doesn't name a
+practice." "That practice was deleted." (a tombstone says so) "That practice isn't on this device." Sound held for
+want of a touch is the player's own stuck sound.
+
+**The site.** scripts/build.ts writes `play/`, `.well-known/apple-app-site-association` and `assetlinks.json`;
+pages.yml stays on upload-pages-artifact v3 (v4 drops dot folders) and fetches both files after a deploy. Only
+`/play/` is claimed. Play's app signing certificate is not in the repo: the build says so until it is.
+
+**What the phones are told** (`practices`, at launch and when the app is put away): every practice on Home, latest
+played first, `{ id, name, duration, played? }`; the watch's catalog is apart. The icon's long press shows four
+(Android dynamic shortcuts, iPhone quick actions). A pinned Android shortcut to a practice gone says "This practice is
+no longer in Bell & Silence." A refusal: "Could not update your phone's shortcuts".
+
+**Tags.** ⋯ on a practice's page has **Write to NFC tag** where the device has NFC (not iPad, not a browser, not a
+part or a piece); a built-in practice too. The tag holds the link alone, is not locked, and has no Android
+Application Record. Bridge: `nfc`, `writeTag`, `cancelTag`, `nfcSettings`; a refusal is a code, and its words are in
+src/link.ts (`tagRefusal`): "Could not write the tag: ‹why›". Cancel is a note. Written: "Written. Tap the tag to
+start “Sit”.", or for one of yours "Starts “Sit” on your devices."
+
+**The widget, tile, control and voice.** Each shows a practice's name and plays it by the link; a small widget is one
+target. Android: a widget whose practice is chosen in a list titled "Practice"; a Quick Settings tile, Play over the
+last practice's name, then Pause or Resume, which press the open session without opening the app; the themed icon; a
+voice declaration (res/xml/shortcuts.xml), shipped and not advertised. No prompt to add the tile. iPhone: a small
+widget (iOS 17 on; none on 16), a Control Center button (iOS 18 on), Siri ("Play Sit in Bell & Silence", "Meditate with
+Bell & Silence"; also "Bell and Silence"), all one intent (Shared/Play.swift), reading the app group. With nothing
+played yet, the tile and Siri use Sit. The widget's words when it has nothing to show: "Open Bell & Silence once",
+"Can't read your practices" (the reason is in the app's messages), "Not in your practices", "Choose a practice".
+The control's glyph is the system's play until the mark is drawn as a symbol.
+
+**Needs the App ID's capabilities** (Apple's portal) before a device build signs: Associated Domains, NFC Tag Reading,
+App Groups (`group.com.healtoletgo.bellsilence`, on the app and on its Session extension).

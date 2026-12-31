@@ -34,6 +34,7 @@ jobs:
       - name: Check (types, lint, tests, build)
         run: npm run check
       - uses: actions/configure-pages@v5
+      # v3, not v4: v4 leaves out dot folders, and with them .well-known (the apps' links)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/site
@@ -42,3 +43,9 @@ jobs:
       - run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v4
+      # the files that let the apps open links: a deploy without them must not pass unseen
+      - name: The app link files are served
+        run: |
+          for f in apple-app-site-association assetlinks.json; do
+            curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "${{ steps.deployment.outputs.page_url }}.well-known/$f"
+          done

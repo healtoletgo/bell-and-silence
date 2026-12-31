@@ -139,6 +139,8 @@ if (saved && saved.version < 4) toDrafts();
 // ---------- what was written, and what was deleted, and when (for merge) ----------
 /** What is deleted: each id, and when. */
 let gone: Tombstone[] = saved?.gone ?? [];
+/** Whether this id was deleted here, or on a device since synced (a tombstone says so). */
+export const wasDeleted = (id: string): boolean => gone.some((t) => t.id === id);
 /** An object as it was last kept, less when: what tells a change from none. */
 const shapeOf = ({ written: _w, ...o }: Obj): string => JSON.stringify(o);
 /** Each object as it was last kept. */
