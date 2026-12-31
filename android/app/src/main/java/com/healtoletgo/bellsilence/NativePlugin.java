@@ -93,6 +93,7 @@ public class NativePlugin extends Plugin {
         JSObject s = call.getObject("state");
         getActivity().runOnUiThread(() -> {
             try {
+                Sit.playing(getContext(), s);
                 if (s == null) SessionService.leave(getContext());
                 else SessionService.show(getContext(), SessionService.Session.of(s));
                 call.resolve();
@@ -377,6 +378,7 @@ public class NativePlugin extends Plugin {
         devices.close();
         letGo();
         SaveActivity.ended = null;
+        Sit.left();
         SessionService.leave(getContext());
         SessionService.listener = null;
     }

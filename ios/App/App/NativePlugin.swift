@@ -158,6 +158,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         // the screen stays awake while a practice plays (the web view's own wake lock is not to be relied on)
         let awake = (state?["state"] as? String) == SessionState.playing.rawValue
         DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = awake }
+        do { try Sit.shared.playing(state) } catch { return call.fail(error) }
         guard #available(iOS 16.2, *) else { return call.resolve() }
         let before = shown
         shown = Task {
