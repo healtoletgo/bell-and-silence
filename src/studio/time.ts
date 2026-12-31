@@ -302,6 +302,8 @@ function renderSheet(): void {
   sheet.classList.toggle('lowered', page.kind === 'catalog' && lowered);
   $('time').classList.add('paneled');
   sheet.textContent = '';
+  // announced by what it shows
+  sheet.setAttribute('aria-label', page.kind === 'catalog' ? 'Practices and bells' : 'A session');
   // turning a page: what was there slides away the way the new page comes from
   sheet.classList.remove('turnin', 'turnback', 'session');
   if (turn) {
