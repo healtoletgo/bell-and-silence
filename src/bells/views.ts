@@ -23,8 +23,9 @@ import { about, fmtHz, fmtS, minus, noteOnly } from './format.ts';
 import { latestVoice, type Pcm } from './play.ts';
 import { audition, changed, onChange, patch, type Sort, setBell, state } from './state.ts';
 
-/** Whether a sheet shows a bell's details (its pictures are drawn only then). */
-export const picturesShown = (): boolean => !$('bellmore').hidden;
+/** Whether a bell's pictures are on the screen, and so have a size to be drawn at: the sheet may still be
+ * open on a page that has been left. */
+export const picturesShown = (): boolean => $('decay').getClientRects().length > 0;
 
 // ---------- facts ----------
 function updateFacts(): void {
