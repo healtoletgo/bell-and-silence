@@ -894,3 +894,10 @@
 .home > #homeSheet.devices > .dqr {
   margin-inline: auto;
 }
+
+/* a line that could not be drawn says so in its place */
+.hline.undrawn {
+  height: auto;
+  color: var(--warn);
+  font-size: var(--t-small);
+}
