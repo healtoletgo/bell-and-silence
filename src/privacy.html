@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bell &amp; Silence: Privacy</title>
     <meta name="description" content="What Bell &amp; Silence keeps, and where.">
+    <!-- head -->
     <style>
-    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts, so the
+    /* the app's colours (src/styles.css), day and night by the system's setting; the app's faces, so the
      page fetches nothing */
     :root {
       --bg: #edf4f9;
@@ -30,11 +31,15 @@
       background: var(--bg);
       color: var(--ink);
       font:
-        17px / 1.6 "Avenir Next",
+        18px / 1.55 "Alegreya Sans",
         "Segoe UI",
         ui-sans-serif,
-        system-ui,
         sans-serif;
+    }
+    .mark {
+      display: block;
+      width: 46px;
+      margin-bottom: 14px;
     }
     main {
       max-width: 640px;
@@ -43,13 +48,15 @@
     }
     h1 {
       margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 400;
+      font-size: 34px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     h2 {
       margin: 32px 0 4px;
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 24px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
     }
     p,
     li {
@@ -76,6 +83,7 @@
   </head>
   <body>
     <main>
+      <!-- mark -->
       <h1>Privacy</h1>
       <p class="when">Bell &amp; Silence · December 31, 2026</p>
 

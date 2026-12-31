@@ -690,7 +690,8 @@ by are in review/sky. **Colours, faces and marks are said here and nowhere else.
 - **The practice page** is its own scene, the arc the sun will cross with its bells on it, the duration, Play, Edit.
 - **The player:** the sun crosses its arc (by night the moon) and sets at the end; words stand on a darker air of their own. The
   volumes are behind the speaker, called Volumes: they stay until the speaker, a tap on the sky, or Escape.
-- **Get the app and To review** wear the same colours, faces and mark (scripts/build.ts `skyPage`).
+- **Privacy, support, Get the app and To review** wear the same colours, faces and mark (scripts/build.ts `skyPage`).
+- **Outside the app** the native places take Sky's colours from one file each (ios/App/Shared/Brand.swift, android values/colors_widget.xml); both phones open on a night sky at night.
 - **The score line** begins at the first event and ends at the last, never beyond.
 
 ## The style guide
@@ -2280,7 +2281,7 @@ and this repository are public, so nothing private goes in it.
 `src/privacy.html`, built as it is to `dist/site/privacy/` (GitHub Pages:
 bell.healtoletgo.com/privacy/), the page Apple asks of a HealthKit app; its own
 colours (a copy of styles.css's day and night inks, kept by hand: the page stands alone and fetches
-nothing, so it takes no stylesheet), system fonts. It says what the code does: everything kept on the device
+nothing, so it takes no stylesheet), Sky's faces carried in it. It says what the code does: everything kept on the device
 (local storage, IndexedDB); no account, analytics, ads or tracking; Export and Import only the file
 you choose; your devices only to each other, on the local network, sealed (Devices); Apple Health written (name, notes, rating),
 never read, readable by apps you allow; the watch given practices and bells over Apple's connection;

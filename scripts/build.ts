@@ -86,7 +86,7 @@ const fonts = (): string =>
 const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${readFileSync(join(ROOT, 'src/apple-touch-icon.png')).toString('base64')}">`;
 
 /**
- * A page of the site that stands alone (Get the app, To review) in Sky's face with Sky's mark: the
+ * A page of the site that stands alone (privacy, support, Get the app, To review) in Sky's face with Sky's mark: the
  * typefaces and the favicon where it says <!-- head -->, the mark (day or night) where <!-- mark -->.
  */
 function skyPage(html: string, name: string): string {
@@ -229,7 +229,7 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   for (const page of ['privacy', 'support', 'app']) {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
     const html = readFileSync(src(`${page}.html`), 'utf8');
-    writeFileSync(join(DIST, 'site', page, 'index.html'), page === 'app' ? skyPage(html, 'app.html') : html);
+    writeFileSync(join(DIST, 'site', page, 'index.html'), skyPage(html, `${page}.html`));
   }
   mkdirSync(join(DIST, 'site', 'review'), { recursive: true });
   writeFileSync(
