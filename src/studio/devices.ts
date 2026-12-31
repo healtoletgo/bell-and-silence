@@ -167,7 +167,7 @@ const here: Here = {
   refused: () => {
     if (refusedSaid) return;
     refusedSaid = true;
-    toast('Could not join: each of these already syncs with other devices.');
+    fail('join', 'each of these already syncs with other devices');
   },
 };
 

@@ -444,7 +444,7 @@ body {
 .toaststage {
   display: grid;
   place-items: center;
-  height: 120px;
+  padding: 24px;
   border-radius: 16px;
   background: var(--surface);
 }
@@ -580,4 +580,13 @@ body {
 .gmain :where(p, li, h1, h2, h3, figcaption, td, th, code) {
   user-select: text;
   -webkit-user-select: text;
+}
+
+/* the two sorts of message, one above the other (in the app they share a place) */
+.toaststage .toast {
+  gap: 24px;
+  width: 100%;
+}
+.toaststage .tcard {
+  grid-area: auto;
 }

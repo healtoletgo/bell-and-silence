@@ -28,6 +28,29 @@
     <aside class="sheet" id="timeSheet" aria-label="A session"></aside>
   </section>
   <section class="practice" id="practice" hidden aria-label="Practice"></section>
+  <section class="about" id="about" hidden aria-label="About">
+    <header class="phead" id="aboutHead">
+      <button type="button" class="iconbtn" id="aboutBack" aria-label="Back" title="Back" data-icon="back"></button>
+    </header>
+    <div class="acol">
+      <div class="ahero">
+        <svg viewBox="0 0 100 72" aria-hidden="true">
+          <circle cx="50" cy="11" r="9.5" fill="var(--gilded)" />
+          <path d="M47 68C22 68 5 50 6 22c24 1 41 18 41 46z" fill="var(--leafL)" />
+          <path d="M53 68c25 0 42-18 41-46-24 1-41 18-41 46z" fill="var(--leafR)" />
+        </svg>
+        <h2 class="wm">BELL <b>&amp;</b> SILENCE</h2>
+        <p>A meditation timer</p>
+      </div>
+      <div class="abuild" id="aboutBuild"></div>
+      <!-- about.html -->
+    </div>
+    <svg class="ahills" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M0 74C160 20 330 24 500 66s330 50 480 4 180-26 220-10v100H0z" />
+      <path d="M0 108c180-46 360-30 560 0s420 30 640-22v74H0z" />
+      <path d="M0 140c260-40 460-22 700-6s360 6 500-14v40H0z" />
+    </svg>
+  </section>
   <section class="editor" id="editor" hidden aria-label="Practice editor">
     <header class="ehead" id="ehead"></header>
     <div class="canvas" id="canvas"><div class="notation" id="notation"></div></div>
@@ -179,4 +202,5 @@
     </div>
   </details>
 </div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast"></div>
+<div class="onlysaid" id="toastSaid" aria-live="polite" aria-atomic="true"></div>

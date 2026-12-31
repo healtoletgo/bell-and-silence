@@ -62,15 +62,18 @@ function open(): void {
     if (process.platform !== 'win32' || !colour) return;
     win.setTitleBarOverlay({ color: colour, symbolColor: light(colour) ? INK_DAY : INK_NIGHT });
   });
-  // links out (a credit, the guide's sources) open in the browser, never in the app's window
+  // links out (a credit, the guide's sources) open in the browser, or a letter to us in the mail app, never in the app's window
+  const out = (url: string): void => {
+    if (/^(https:\/\/|mailto:)/.test(url)) void shell.openExternal(url);
+  };
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) void shell.openExternal(url);
+    out(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('file://')) {
       e.preventDefault();
-      if (url.startsWith('https://')) void shell.openExternal(url);
+      out(url);
     }
   });
   win.once('ready-to-show', () => win.show());

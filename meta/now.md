@@ -1,7 +1,14 @@
 # Where Bell & Silence stands
 
 The handoff for whoever works here next: one file, kept true as the work goes on. This repository is
-public, so no keys and nothing private. Last written 2026-12-30.
+public, so no keys and nothing private. Last written 2026-12-31.
+
+## In hand (2026-12-31)
+
+- **About is a page of the app and messages are cards** with Close, a ring for their time, and on a failure Copy and Report (DESIGN.md, “About,
+  inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
+- **Next:** a visual craftsmanship audit of the whole app by Vesper (`~/.claude/agents/vesper.md`), which changes nothing here.
+- **Waits for Shawn:** which build goes in the App Store draft (it has 575), and Google Play's listing pictures (`store/play/`), not yet uploaded.
 
 ## Version 1.0.0 (2026-12-30)
 

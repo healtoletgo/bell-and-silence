@@ -28,6 +28,9 @@
   --sage-ink: #1d241b;
   --button: #b5c391;
   --verdigris: #8fb3a1;
+  /* what stands over the page: a message's card */
+  --card: #2c3629;
+  --card-shadow: 0 0 0 1px #414e39, 0 12px 36px rgba(0, 0, 0, 0.55);
   --warn: #e49a72;
   --leafL: #f3eee4;
   --leafR: #b5c391;
@@ -66,6 +69,8 @@
   --sage-ink: #fbf9f4;
   --button: #3f533a;
   --verdigris: #2f6f64;
+  --card: #ffffff;
+  --card-shadow: 0 1px 2px rgba(43, 53, 39, 0.08), 0 10px 32px rgba(43, 53, 39, 0.2);
   --warn: #a3451f;
   --leafL: #3f533a;
   --leafR: #7a8f63;
@@ -447,39 +452,132 @@ td.acts {
   border-color: var(--verdigris);
 }
 
+/* messages: a card that rises from the bottom edge and goes back down (dom.ts). `--clear` is what it
+   stands clear of there: Play and Duration, Pause and its time, + */
 .toast {
+  --clear: 18px;
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  background: var(--ink);
-  color: var(--bg);
-  padding: 8px 16px;
-  border-radius: var(--r-s);
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-  max-width: calc(100% - 32px);
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--clear) + env(safe-area-inset-bottom, 0px));
   z-index: 30;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  pointer-events: none;
 }
-:root[data-theme="night"] .toast {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line);
-}
-.toast.show {
-  opacity: 1;
-  /* shown, its action (Undo, Resume) can be pressed; hidden, it never takes a click */
+/* two at once, one going as the next comes: in the same place */
+.tcard {
+  grid-area: 1 / 1;
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  max-width: min(440px, 100%);
+  padding: 4px 4px 4px 18px;
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--card-shadow);
+  font-size: var(--t-body);
+  line-height: 1.45;
+}
+.tcard[inert] {
+  pointer-events: none;
+}
+.tcard p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.twords {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px 8px 0;
+}
+.tact {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--select);
+  font: 500 var(--t-body) var(--f-body);
+  cursor: pointer;
+}
+.tact:hover {
+  background: var(--hover-ground);
+}
+.tcard .iconbtn {
+  position: relative;
+  color: var(--muted);
+}
+.tcard .iconbtn svg {
+  width: 20px;
+  height: 20px;
+}
+.tcard .iconbtn.copied {
+  color: var(--verdigris);
+}
+.tcard .tclose svg {
+  width: 18px;
+  height: 18px;
+}
+/* the time it has left, round the X: full, and it goes */
+.tcard .tclose .ring {
+  position: absolute;
+  inset: 6px;
+  width: 32px;
+  height: 32px;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.75;
+}
+.ring .run {
+  stroke: var(--select);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.tcard.failure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
+  width: 100%;
+}
+.failure .twords {
+  padding: 10px 0 0;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.failure .thead {
+  font-weight: 600;
+  color: var(--warn);
+}
+.tfoot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.onlysaid {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:root:has(#editor:not([hidden])):has(#player[hidden]) .toast {
+  --clear: 76px;
+}
+:root:has(#player:not([hidden])) .toast {
+  --clear: 164px;
 }
 @media (prefers-reduced-motion: reduce) {
   .catalog,
   .sheet,
   .editor,
   .canvas {
-    transition: none;
-  }
-  .toast {
     transition: none;
   }
 }
@@ -1813,11 +1911,6 @@ body.dragging {
   }
 }
 
-.toast .toastaction {
-  color: inherit;
-  text-decoration: underline;
-}
-
 /* ---------- the catalog, as a list (Home and the + sheet) ---------- */
 .clist {
   display: flex;
@@ -2148,6 +2241,7 @@ body.dragging {
 /* a page leaving: still drawn while it slides out (it is already hidden to everything else) */
 #editor.leaving,
 #practice.leaving,
+#about.leaving,
 #time.leaving {
   display: grid !important;
   pointer-events: none;
@@ -2161,12 +2255,14 @@ body.dragging {
 /* of two pages, the one that moves is the upper */
 #editor.sliding,
 #practice.sliding,
+#about.sliding,
 #time.sliding {
   z-index: 1;
 }
 #home.covered,
 #editor.covered,
 #practice.covered,
+#about.covered,
 #time.covered {
   display: grid !important;
   pointer-events: none;
@@ -2225,7 +2321,7 @@ body.dragging {
 }
 /* a message stands over the words here, never over Play or Duration */
 :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
-  bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+  --clear: 196px;
 }
 .pshort {
   color: var(--warn);
@@ -2268,7 +2364,7 @@ body.dragging {
 }
 @media (orientation: landscape) and (max-height: 500px) {
   :root:has(#practice:not([hidden])):has(#player[hidden]) .toast {
-    bottom: 136px;
+    --clear: 136px;
   }
   .pstart {
     padding: 6px 0 max(10px, env(safe-area-inset-bottom, 0px));
@@ -2279,6 +2375,202 @@ body.dragging {
   .pplay > .play {
     width: 52px;
     height: 52px;
+  }
+}
+/* ---------- About: which build this is, and whose words, letters and stars it shows ---------- */
+.about {
+  position: fixed;
+  inset: 0;
+  overflow: hidden auto;
+  background: var(--bg);
+  display: grid;
+  grid-template: auto auto 1fr / minmax(0, 1fr);
+}
+.about > .phead,
+.acol {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 max(24px, env(safe-area-inset-right, 0px), var(--bar-right)) 0
+    max(24px, env(safe-area-inset-left, 0px), var(--bar-left));
+}
+.about > .phead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--head-top) max(10px, env(safe-area-inset-right, 0px), var(--bar-right)) 4px
+    max(10px, env(safe-area-inset-left, 0px), var(--bar-left));
+  background: linear-gradient(var(--bg) 78%, transparent);
+}
+.about > .phead .iconbtn {
+  color: var(--muted);
+}
+.about > .phead .iconbtn svg {
+  width: 22px;
+  height: 22px;
+}
+.ahero {
+  text-align: center;
+  padding: clamp(12px, 5vh, 48px) 0 28px;
+}
+.ahero svg {
+  width: 116px;
+  height: 84px;
+}
+.ahero .wm {
+  margin: 22px 0 0;
+  font: 500 var(--t-title) / 1.3 var(--f-display);
+  /* the spacing after the last letter is taken back, so the word stands in the middle */
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  color: var(--leafL);
+}
+.ahero .wm b {
+  color: var(--gilded);
+  font-weight: 500;
+}
+.ahero > p {
+  margin: 6px 0 0;
+  font: italic 300 var(--t-lead) / 1.5 var(--f-accent);
+  color: var(--muted);
+}
+.abuild {
+  text-align: center;
+  font-size: var(--t-small);
+  color: var(--muted);
+  padding-bottom: 12px;
+}
+.abuild > p {
+  margin: 0;
+}
+.abuild > .aversion {
+  font-size: var(--t-body);
+  color: var(--ink);
+}
+.abuild > .afull {
+  font: 400 var(--t-note) / 1.6 var(--f-mono);
+  margin-top: 6px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.abuild > .anote {
+  max-width: 400px;
+  margin: 16px auto 0;
+  font-size: var(--t-note);
+  text-wrap: balance;
+}
+.acol h3 {
+  margin: 48px 0 14px;
+  text-align: center;
+  font: 500 var(--t-small) / 1.4 var(--f-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+/* each part opens under a gilded dot, the logo's sun */
+.acol h3::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: var(--gilded);
+}
+.acol > p {
+  font: 400 var(--t-lead) / 1.6 var(--f-accent);
+  margin: 0 0 16px;
+}
+.acol a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--gilded);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.acol a:hover {
+  color: var(--select);
+}
+/* the sources, as a book's last pages set them: the work, and under it who and when */
+.acol ul {
+  list-style: none;
+  margin: 24px 0;
+  padding: 0;
+}
+.acol li {
+  margin: 0 0 16px;
+  break-inside: avoid;
+}
+.acol li > a {
+  font: italic 400 var(--t-lead) / 1.4 var(--f-accent);
+}
+.acol li > span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.acol summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.acol pre {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 16px;
+  border-radius: var(--r-m);
+  background: var(--surface);
+  font: 400 var(--t-caption) / 1.6 var(--f-mono);
+}
+.acol > .awrite {
+  margin: 56px 0 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+/* the brand's hills close the page */
+.ahills {
+  align-self: end;
+  width: 100%;
+  height: clamp(110px, 17vw, 200px);
+  display: block;
+}
+.ahills path {
+  fill: var(--leafR);
+}
+.ahills path:nth-child(1) {
+  opacity: 0.28;
+}
+.ahills path:nth-child(2) {
+  opacity: 0.5;
+}
+.ahills path:nth-child(3) {
+  opacity: 0.85;
+}
+/* copied: the check is drawn in one stroke, and stands a moment (dom.ts copyButton) */
+.iconbtn.copied,
+.about > .phead .iconbtn.copied {
+  color: var(--verdigris);
+}
+.copied path {
+  stroke-dasharray: 22;
+  animation: checked 0.35s ease-out both;
+}
+@keyframes checked {
+  from {
+    stroke-dashoffset: 22;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copied path {
+    animation: none;
   }
 }
 /* the editor's head keeps its room for the score: long notes scroll in three lines there */
@@ -2803,13 +3095,9 @@ button.csectitle:hover {
   .btn {
     min-height: 44px;
   }
-  /* a stepper's ends, and a toast's act, a finger's height */
+  /* a stepper's ends, a finger's height */
   .stepper .iconbtn {
     height: 44px;
-  }
-  .toast .toastaction {
-    min-height: 44px;
-    margin: -8px 0;
   }
 }
 /* the ▾ is drawn small beside its value, and reached as a finger's size */

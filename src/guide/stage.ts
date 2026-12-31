@@ -2,10 +2,12 @@
 //   #s=home
 //   #s=editor&id=score:work-rest[&sel=0.1][&panel=sheet|catalog][&q=kind]
 //   #s=player&id=score:sit
+//   #s=about
 import './env.ts';
 import '../uncaught.ts';
 import { installInstrument } from '../bells/index.ts';
 import * as K from '../score/index.ts';
+import { showAbout } from '../studio/about.ts';
 import { openEditor } from '../studio/edit.ts';
 import { installStudio } from '../studio/index.ts';
 import { preview } from '../studio/player.ts';
@@ -29,7 +31,8 @@ if (s === 'editor' && K.get(S, id)) {
   const box = document.getElementById('csearch');
   if (find && box instanceof HTMLInputElement) box.value = find;
   render();
-} else if (s === 'player' && K.get(S, id)) preview(id);
+} else if (s === 'about') showAbout();
+else if (s === 'player' && K.get(S, id)) preview(id);
 else if (s === 'scene') {
   // one drawn scene, the whole frame, as the player draws it a few seconds in (for looking at a sky)
   //   #s=scene&name=space&seed=3[&progress=0.5]

@@ -3,7 +3,7 @@
 // come from the stylesheet at build time (scripts/guide-data.ts).
 import './env.ts';
 import data from 'virtual:guide-data';
-import { el } from '../dom.ts';
+import { copyButton, el } from '../dom.ts';
 import { ICONS, type IconName, iconButton } from '../icons.ts';
 import { createNebulaRenderer, FAMILIES, type Nebula } from '../nebula/index.ts';
 import * as K from '../score/index.ts';
@@ -45,7 +45,7 @@ const USE: Record<string, string> = {
   '--bg': 'The page behind everything.',
   '--surface': 'Sheets, glyph discs, sticky catalog titles in sheets.',
   '--sunk': 'Wells below the surface (a bell’s pictures).',
-  '--ink': 'Text, and the toast’s ground.',
+  '--ink': 'Text.',
   '--muted': 'Secondary text: notes, stamps, section titles, hints.',
   '--line': 'Rules between rows, control borders, slider tracks.',
   '--accent': 'Gilded accent: bell glyphs, the changed dot, hover on names.',
@@ -54,7 +54,8 @@ const USE: Record<string, string> = {
   '--select': 'What is selected: lake blue, its own hue, apart from the green ink and the gold.',
   '--sage-ink': 'Text and icons on the primary buttons.',
   '--button': 'Primary buttons: Play, +, Pause.',
-  '--verdigris': 'A second voice in a bell’s pictures.',
+  '--verdigris': 'A second voice in a bell’s pictures; the check when something is copied.',
+  '--card': 'What stands over the page: a message.',
   '--warn': 'Delete, and a score that does not fit.',
   '--sel-ground': 'Behind whatever is selected or chosen, under its sage ring or edge.',
   '--hover-ground': 'Behind a hovered control: neutral, neither a choice nor a change.',
@@ -260,7 +261,10 @@ function icons(): void {
       prim('plus', 'fab g-flat', 'Add'),
       figure(iconButton('back', 'Back', noop), 'Back · .iconbtn · 44 px'),
       figure(iconButton('close', 'Close', noop), 'Close · .iconbtn · 44 px'),
-      figure(iconButton('copy', 'Duplicate', noop), 'Duplicate · .iconbtn'),
+      figure(
+        copyButton('Copy', async () => 'Bell & Silence'),
+        'Copy, to the clipboard: a check once it is there · copyButton',
+      ),
       figure(iconButton('save', 'Save', noop), 'Save as your own · .iconbtn'),
       figure(
         iconButton('undo', 'Back to how it was built', noop, 'iconbtn restore g-inprop'),
@@ -335,7 +339,9 @@ function components(): void {
   const toast = slot('toast');
   if (toast)
     toast.appendChild(
-      html('<div class="toast show g-static">Moved Earth. <button class="quiet toastaction">Undo</button></div>'),
+      html(
+        `<div class="toast g-static"><div class="tcard"><p class="twords">Moved Earth.</p><button class="tact">Undo</button><button class="iconbtn tclose" aria-label="Close">${ICONS.close}</button></div><div class="tcard failure"><div class="twords"><p class="thead">Could not export everything</p><p>The disk is full.</p></div><button class="iconbtn tclose" aria-label="Close">${ICONS.close}</button><div class="tfoot"><button class="iconbtn" aria-label="Copy the details">${ICONS.copy}</button><button class="tact">Report</button><button class="tact">Undo</button></div></div></div>`,
+      ),
     );
   const cont = slot('continue');
   if (cont)

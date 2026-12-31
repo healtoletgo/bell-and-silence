@@ -1,6 +1,9 @@
 // The page's elements by id, with their tags: one table, so a missing or renamed element is a type
 // error here and a test failure against page.html, never a null at run time.
 
+import { type Failure, withoutPlaces } from './clean.ts';
+import { ICONS, iconButton } from './icons.ts';
+
 export const IDS = {
   // studio
   home: 'section',
@@ -17,6 +20,10 @@ export const IDS = {
   csearch: 'input',
   clist: 'div',
   practice: 'section',
+  about: 'section',
+  aboutHead: 'header',
+  aboutBack: 'button',
+  aboutBuild: 'div',
   editor: 'section',
   ehead: 'header',
   canvas: 'div',
@@ -35,6 +42,7 @@ export const IDS = {
   pSession: 'fieldset',
   pPause: 'button',
   toast: 'div',
+  toastSaid: 'div',
   // a bell's details, shown in its sheet
   bellmore: 'div',
   pictures: 'section',
@@ -185,39 +193,213 @@ export function ctx2d(cv: HTMLCanvasElement, opts?: CanvasRenderingContext2DSett
   return g;
 }
 
-/** A message's one button (Undo). */
+// ---------- messages ----------
+/** A message as it was shown: when, its words, and for a failure what it says of itself. */
+export interface Message {
+  at: number;
+  text: string;
+  /** a failure's own account: its stack, and what caused it */
+  error?: string;
+  /** what its report says, made as it failed: nothing a person wrote (failure.ts) */
+  failure?: Failure;
+}
+/** The last messages of this run, oldest first: what went wrong is in the copied state after its toast has gone. */
+export const messages: Message[] = [];
+function note(m: Omit<Message, 'at'>): Message {
+  const said = { at: Date.now(), ...m };
+  messages.push(said);
+  if (messages.length > 100) messages.shift();
+  return said;
+}
+/** An error whole: its words and its stack, and each cause under it; the words as `clean` leaves them. */
+function account(err: unknown, clean: (s: string) => string = (s) => s): string {
+  const out: string[] = [];
+  for (let e: unknown = err, n = 0; e !== undefined && n < 8; e = e instanceof Error ? e.cause : undefined, n++) {
+    const words = e instanceof Error ? `${e.name}: ${e.message}` : reason(e);
+    // Chrome's stack begins with the words, Safari's leaves them out
+    const stack = e instanceof Error ? (e.stack ?? '').replace(words, '').trim() : '';
+    out.push(`${clean(words)}\n${withoutPlaces(stack)}`.trim());
+  }
+  return out.join('\ncaused by ');
+}
+/** What a failure's Copy and Report give (failure.ts sets it, first of all). */
+export interface Reporter {
+  /** what may be said of it in public, now: its words, its account (which it cleans), and the name in it, if any */
+  failure: (words: string, account: (clean: (s: string) => string) => string, name?: string) => Failure;
+  text: (f: Failure) => string;
+  url: (f: Failure) => string;
+}
+let reporter: Reporter | null = null;
+export const setReporter = (r: Reporter): void => {
+  reporter = r;
+};
+
+/** A message's own act (Undo). */
 interface Action {
   label: string;
   run: () => void;
 }
-let toastTimer = 0;
-function show(msg: string, ms: number, action?: Action): void {
-  const t = $('toast');
-  t.textContent = action ? `${msg} ` : msg;
-  if (action) {
-    const b = el('button', 'quiet toastaction', action.label);
-    b.addEventListener('click', () => {
-      action.run();
-      t.classList.remove('show');
-    });
-    t.appendChild(b);
-  }
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  // long enough to read: at least `ms`, and 60 ms a character
-  toastTimer = window.setTimeout(() => t.classList.remove('show'), Math.max(ms, msg.length * 60));
+/** A toast: its words; how long it stays, or null for a failure, which stays until it is closed. */
+interface Shown {
+  words: string;
+  ms: number | null;
+  action: Action | undefined;
+  failure?: { heading: string; why: string; report: Failure | undefined };
 }
-/** A short message at the bottom of the page; `action` adds a button (Undo). */
+/** The card on the screen: what it says, and the way to send it off. */
+let card: { shown: Shown; leave: () => void } | null = null;
+/** A failure not yet closed that a passing message covers: it comes back when that has gone. */
+let covered: Shown | null = null;
+
+const RING =
+  '<svg class="ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><circle class="run" cx="16" cy="16" r="15" pathLength="100"/></svg>';
+/** A word to press on a toast. */
+function word(label: string, title: string | null, run: () => void): HTMLButtonElement {
+  const b = el('button', 'tact', label);
+  b.type = 'button';
+  if (title) b.title = title;
+  b.addEventListener('click', run);
+  return b;
+}
+/** Up from below the screen's bottom edge, or down past it; under reduced motion, a fade. */
+function moveCard(c: HTMLElement, into: boolean): Animation {
+  const down = window.innerHeight - c.getBoundingClientRect().top + 8;
+  const frames = reducedMotion()
+    ? [{ opacity: 0 }, { opacity: 1 }]
+    : [{ transform: `translateY(${down}px)` }, { transform: 'none' }];
+  return c.animate(into ? frames : frames.reverse(), {
+    duration: reducedMotion() ? 200 : into ? 480 : 340,
+    easing: into ? 'cubic-bezier(0.2, 0.8, 0.25, 1)' : 'cubic-bezier(0.5, 0, 0.8, 0.4)',
+    fill: 'forwards',
+  });
+}
+function show(what: Shown): void {
+  // the same failure again (a page that cannot be drawn, drawn again): the card that says so stays
+  if (card && what.failure && card.shown.words === what.words) {
+    card.shown = what;
+    return;
+  }
+  if (what.failure) covered = null;
+  else if (card?.shown.failure) covered = card.shown;
+  card?.leave();
+  const c = el('div', what.failure ? 'tcard failure' : 'tcard');
+  /** where the keyboard was before it came onto the card */
+  let from: Element | null = null;
+  const me = { shown: what, leave: (): void => {} };
+  let gone = false;
+  me.leave = (): void => {
+    if (gone) return;
+    gone = true;
+    clock?.cancel();
+    if (card === me) {
+      card = null;
+      $('toastSaid').textContent = '';
+    }
+    if (c.contains(document.activeElement) && from instanceof HTMLElement) from.focus();
+    c.inert = true;
+    const off = moveCard(c, false);
+    off.onfinish = () => c.remove();
+    off.oncancel = () => c.remove();
+  };
+  /** Closed, by hand or by its time: what it covered comes back. */
+  const close = (): void => {
+    me.leave();
+    const back = card ? null : covered;
+    if (back) show(back);
+  };
+  const x = iconButton('close', 'Close', close, 'iconbtn tclose');
+  const act = what.action;
+  const acts = act
+    ? [
+        word(act.label, null, () => {
+          // it goes first: what the act says, the same failure again too, comes on a card of its own
+          close();
+          act.run();
+        }),
+      ]
+    : [];
+  let clock: Animation | undefined;
+  if (what.failure) {
+    const { heading, why } = what.failure;
+    const words = el('div', 'twords');
+    words.append(el('p', 'thead', heading), el('p', null, why));
+    const foot = el('div', 'tfoot');
+    if (reporter) {
+      const r = reporter;
+      // read when pressed: the same failure again is a newer report on the same card
+      const report = (): Failure => {
+        const f = me.shown.failure?.report;
+        if (!f) throw new Error('it failed before a report could be made');
+        return f;
+      };
+      foot.append(
+        copyButton('Copy the details', async () => r.text(report())),
+        word('Report', 'Opens a public GitHub issue, filled in for you to send', () => {
+          window.open(r.url(report()), '_blank', 'noopener');
+        }),
+      );
+    }
+    foot.append(...acts);
+    c.append(words, x, foot);
+  } else {
+    c.append(el('p', 'twords', what.words), ...acts, x);
+  }
+  card = me;
+  $('toast').append(c);
+  // the words are said to a screen reader from one place that is always there; a failure at once
+  const said = $('toastSaid');
+  said.setAttribute('aria-live', what.failure ? 'assertive' : 'polite');
+  said.textContent = what.words;
+  c.inert = true;
+  moveCard(c, true).onfinish = () => {
+    if (!gone) c.inert = false;
+  };
+  c.addEventListener('focusin', (e) => {
+    if (!(e.relatedTarget instanceof Node && c.contains(e.relatedTarget))) from = e.relatedTarget as Element | null;
+  });
+  if (what.ms === null) return;
+  // its time is the ring round the X: one clock, which draws the ring and, when it is full, closes the card
+  x.insertAdjacentHTML('beforeend', RING);
+  clock = x
+    .querySelector('.run')
+    ?.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: what.ms, fill: 'forwards' });
+  if (!clock) throw new Error('a toast has no ring');
+  clock.onfinish = close;
+  // it waits while a mouse is over it, a finger is on it, or the keyboard is in it
+  const holds = new Set<string>();
+  const hold = (why: string, on: boolean): void => {
+    if (on) holds.add(why);
+    else holds.delete(why);
+    if (gone) return;
+    if (holds.size) clock?.pause();
+    else clock?.play();
+  };
+  const isMouse = (e: PointerEvent): boolean => e.pointerType === 'mouse';
+  c.addEventListener('pointerenter', (e) => isMouse(e) && hold('mouse', true));
+  c.addEventListener('pointerleave', (e) => isMouse(e) && hold('mouse', false));
+  c.addEventListener('pointerdown', (e) => isMouse(e) || hold('finger', true));
+  c.addEventListener('pointerup', (e) => isMouse(e) || hold('finger', false));
+  c.addEventListener('pointercancel', () => hold('finger', false));
+  c.addEventListener('focusin', () => hold('keys', c.querySelector(':focus-visible') !== null));
+  c.addEventListener('focusout', () => hold('keys', false));
+}
+/** A short message at the bottom of the page; `action` adds a word to press (Undo). It goes by itself. */
 export function toast(msg: string, action?: Action): void {
-  // an offer to act (Undo, Resume) stays long enough to read and reach
-  show(msg, action ? 8000 : 3200, action);
+  note({ text: msg });
+  // an offer to act (Undo, Resume) stays long enough to read and reach; any, at least 60 ms a character
+  show({ words: msg, ms: Math.max(action ? 8000 : 3200, msg.length * 60), action });
 }
 /**
- * Something went wrong: "Could not ‹act›: ‹reason›.", with the error's own words, so it can be
- * reported. Every failure ends here (DESIGN.md, "When something goes wrong"); it stays longer.
+ * Something went wrong: "Could not ‹act›: ‹reason›.", with the error's own words, to be copied or
+ * reported. Every failure ends here (DESIGN.md, "When something goes wrong"); it stays until it is closed.
+ * An act on something named is given with the name apart (`['play', name]`): a report leaves it out.
  */
-export function fail(act: string, err: unknown, action?: Action): void {
-  show(`Could not ${act}: ${reason(err)}.`, 10_000, action);
+export function fail(act: string | [act: string, name: string], err: unknown, action?: Action): void {
+  const heading = `Could not ${typeof act === 'string' ? act : act.join(' ')}`;
+  const words = `${heading}: ${reason(err)}.`;
+  const report = reporter?.failure(words, (clean) => account(err, clean), typeof act === 'string' ? undefined : act[1]);
+  note({ text: words, error: account(err), ...(report ? { failure: report } : {}) });
+  show({ words, ms: null, action, failure: { heading, why: sentence(reason(err)), report } });
 }
 
 /** How long a panel takes to come in (the stylesheet's --calm), and a frame more. */
@@ -256,6 +438,56 @@ export function revealIn(scroller: HTMLElement, target: Element | null, panels: 
   const dx = fits(left, right, t.left, t.right) ? 0 : (t.left + t.right) / 2 - (left + right) / 2;
   const dy = fits(top, bottom, t.top, t.bottom) ? 0 : (t.top + t.bottom) / 2 - (top + bottom) / 2;
   if (dx || dy) scroller.scrollBy({ left: dx, top: dy, behavior: reducedMotion() ? 'auto' : 'smooth' });
+}
+
+// ---------- the clipboard ----------
+/**
+ * Put text on the clipboard, from a press. The text may take a moment to gather: the clipboard is handed the
+ * promise within the press, since Safari takes nothing after it. Where that is refused (some web views),
+ * the older way, a selection copied.
+ */
+async function copyText(gather: () => Promise<string>): Promise<void> {
+  const text = gather();
+  let refused: unknown = new Error('this browser has no clipboard');
+  if (typeof ClipboardItem !== 'undefined' && navigator.clipboard) {
+    try {
+      const blob = text.then((t) => new Blob([t], { type: 'text/plain' }));
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+      return;
+    } catch (err) {
+      refused = err;
+    }
+  }
+  const area = el('textarea');
+  area.value = await text;
+  area.style.cssText = 'position:fixed;top:0;opacity:0';
+  area.readOnly = true;
+  document.body.append(area);
+  area.select();
+  const copied = document.execCommand('copy');
+  area.remove();
+  if (!copied) throw refused;
+  note({ text: 'Copied by a selection: the clipboard refused.', error: account(refused) });
+}
+/** The one way to copy: a copy icon which, once the clipboard has the text, is a check for a moment. */
+export function copyButton(label: string, gather: () => Promise<string>): HTMLButtonElement {
+  let back = 0;
+  const say = (icon: 'copy' | 'check', words: string): void => {
+    b.innerHTML = ICONS[icon];
+    b.title = words;
+    b.setAttribute('aria-label', words);
+    b.classList.toggle('copied', icon === 'check');
+  };
+  const b = iconButton('copy', label, () => {
+    copyText(gather)
+      .then(() => {
+        say('check', 'Copied');
+        clearTimeout(back);
+        back = window.setTimeout(() => say('copy', label), 1600);
+      })
+      .catch((err: unknown) => fail('copy it', err));
+  });
+  return b;
 }
 
 // ---------- files ----------

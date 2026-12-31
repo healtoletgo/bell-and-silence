@@ -1,4 +1,4 @@
-// The About page's lists, written from what the app itself shows (src/passages.ts, src/quotes.ts) and the
+// The About page's words (src/about.html) with its lists, written from what the app itself shows (src/passages.ts, src/quotes.ts) and the
 // typefaces' own licence files, so the page and the app cannot disagree.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,9 +17,9 @@ function entry(s: TextSource): string {
     if (!s[k]) throw new Error(`about: the source “${s.work || s.url}” has no ${k}`);
   if (!s.url.startsWith('https://')) throw new Error(`about: “${s.work}” has the url ${s.url}, not an https one`);
   if (!s.lines.length) throw new Error(`about: “${s.work}” has no lines`);
-  const by = [s.author, s.translator && `translated by ${s.translator}`].filter((x) => x !== undefined);
-  const said = [...by, s.year].map((x) => `, ${asText(x)}`).join('');
-  return `<li><a href="${asText(s.url)}">${asText(s.work)}</a>${said}. ${s.licence === 'CC0 1.0' ? 'CC0 1.0' : 'Public domain'}.</li>`;
+  const by = [s.author, s.translator && `translated by ${s.translator}`, s.year].filter((x) => x !== undefined);
+  const right = s.licence === 'CC0 1.0' ? 'CC0 1.0' : 'Public domain';
+  return `<li><a href="${asText(s.url)}" target="_blank" rel="noopener">${asText(s.work)}</a><span>${asText(by.join(', '))}. ${right}.</span></li>`;
 }
 const list = (sources: readonly TextSource[]): string => `<ul>\n${sources.map(entry).join('\n')}\n</ul>`;
 
@@ -31,7 +31,7 @@ function typefaces(): string {
   const terms = files.map((t) => t.slice(t.indexOf('SIL OPEN FONT LICENSE Version 1.1')).trim());
   if (new Set(terms.map((t) => t.replace(/\s+/g, ' '))).size !== 1)
     throw new Error('about: the typefaces’ licences differ; show each');
-  return `<ul>\n${notices.map((n) => `<li>${asText(n)}</li>`).join('\n')}\n</ul>\n<details><summary>The licence</summary><pre>${asText(terms[0] ?? '')}</pre></details>`;
+  return `<ul>\n${notices.map((n) => `<li><span>${asText(n)}</span></li>`).join('\n')}\n</ul>\n<details><summary>The licence</summary><pre>${asText(terms[0] ?? '')}</pre></details>`;
 }
 
 export function aboutPage(page: string): string {

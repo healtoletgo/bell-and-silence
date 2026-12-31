@@ -1,125 +1,31 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>About Bell &amp; Silence</title>
-    <meta name="description" content="Whose words Bell &amp; Silence shows, and their licences.">
-    <style>
-    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts, so the
-     page fetches nothing */
-    :root {
-      --bg: #fbf9f4;
-      --ink: #2b3527;
-      --muted: #6d7364;
-      --line: #e2dbcc;
-      --select: #1f6d92;
-      color-scheme: light dark;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #1d241b;
-        --ink: #f3eee4;
-        --muted: #a9b09d;
-        --line: #36412f;
-        --select: #7cc0dc;
-      }
-    }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font:
-        17px / 1.6 "Avenir Next",
-        "Segoe UI",
-        ui-sans-serif,
-        system-ui,
-        sans-serif;
-    }
-    main {
-      max-width: 640px;
-      margin: 0 auto;
-      padding: 48px 16px 64px;
-    }
-    h1 {
-      margin: 0 0 4px;
-      font-size: 28px;
-      font-weight: 400;
-    }
-    h2 {
-      margin: 32px 0 4px;
-      font-size: 18px;
-      font-weight: 600;
-    }
-    p,
-    li {
-      margin: 0 0 10px;
-    }
-    ul {
-      padding-left: 20px;
-    }
-    .when {
-      color: var(--muted);
-      font-size: 14px;
-    }
-    a {
-      color: var(--select);
-    }
-    details pre {
-      white-space: pre-wrap;
-      font-size: 13px;
-    }
-    footer {
-      margin-top: 40px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 14px;
-    }
-    </style>
-  </head>
-  <body>
-    <main>
-      <h1>About</h1>
-      <p class="when">Bell &amp; Silence</p>
+<h3>The Buddhist passages</h3>
+<p>
+  <em>Buddhist passages</em> shows one short line a minute, from {{passage-count}}. Each is quoted from one of these
+  translations. All are in the public domain: they were printed before 1931, by translators who died over seventy years
+  ago. Our thanks to every one of them.
+</p>
+{{passages}}
+<p>
+  The words are the translators' own, old spellings included. So that a line can stand alone, we may start it with a
+  capital or end it with a full stop, leave out a translator's brackets and what they explain, set verse as one line,
+  and mark a gap with “…”. Letters misread when an old book was scanned are put right.
+</p>
+<p>These translators have no part in Bell &amp; Silence, and do not endorse it.</p>
 
-      <p>
-        Bell &amp; Silence is a meditation timer. Here is where the words, the typefaces and the stars in it come from,
-        and by what right they are used.
-      </p>
+<h3>Other quotes</h3>
+{{quotes}}
 
-      <h2>The Buddhist passages</h2>
-      <p>
-        <em>Buddhist passages</em> shows one short line a minute, from {{passage-count}}. Each is quoted from one of
-        these translations. All are in the public domain: they were printed before 1931, by translators who died over
-        seventy years ago. Our thanks to every one of them.
-      </p>
-      {{passages}}
-      <p>
-        The words are the translators' own, old spellings included. So that a line can stand alone, we may start it with
-        a capital or end it with a full stop, leave out a translator's brackets and what they explain, set verse as one
-        line, and mark a gap with “…”. Letters misread when an old book was scanned are put right.
-      </p>
-      <p>These translators have no part in Bell &amp; Silence, and do not endorse it.</p>
+<h3>The typefaces</h3>
+<p>Montserrat, Lato and IBM Plex Mono are used under the SIL Open Font License 1.1.</p>
+{{typefaces}}
 
-      <h2>Other quotes</h2>
-      {{quotes}}
+<h3>The stars</h3>
+<p>
+  The night sky is drawn from the
+  <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50" target="_blank" rel="noopener">Bright Star Catalogue</a>, 5th
+  edition, by Dorrit Hoffleit and Wayne H. Warren Jr.
+</p>
 
-      <h2>The typefaces</h2>
-      <p>Montserrat, Lato and IBM Plex Mono are used under the SIL Open Font License 1.1.</p>
-      {{typefaces}}
-
-      <h2>The stars</h2>
-      <p>
-        The night sky is drawn from the
-        <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50">Bright Star Catalogue</a>, 5th edition, by Dorrit
-        Hoffleit and Wayne H. Warren Jr.
-      </p>
-
-      <footer>
-        A mistake, or a right we have missed? Write to
-        <a href="mailto:bell@healtoletgo.com">bell@healtoletgo.com</a>.
-      </footer>
-    </main>
-  </body>
-</html>
+<p class="awrite">
+  A mistake, or a right we have missed? Write to <a href="mailto:bell@healtoletgo.com">bell@healtoletgo.com</a>.
+</p>

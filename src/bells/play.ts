@@ -336,7 +336,7 @@ export function strikeAt(p: Patch, when: number): Voice | null {
   try {
     plan = compile(atUnitForce(p), ctx.sampleRate, emptyAudition());
   } catch (err) {
-    fail(`strike ${p.bell.name}`, err);
+    fail(['strike', p.bell.name], err);
     return null;
   }
   const v = makeVoice(p, plan, { match: null, room: true, slot: null });

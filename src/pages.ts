@@ -3,7 +3,7 @@
 // at once (to every check and key), and only drawn while it slides away. Where one page gives way to
 // another, only the upper one moves: the new one over the old going on, the old one off the new going back.
 
-const PAGES = ['practice', 'editor', 'time', 'player'] as const;
+const PAGES = ['practice', 'about', 'editor', 'time', 'player'] as const;
 const EASE = 'cubic-bezier(0.3, 0.7, 0.2, 1)';
 const MS = 300;
 

@@ -613,9 +613,14 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 Whatever fails reaches the person, with the error's own words, so they can tell support or file
 an issue on GitHub. Never a silent failure, never a spinner that does not end.
 
-- **One form:** `fail(act, err)` (dom.ts) shows "Could not ‹act›: ‹reason›." in the toast, long
-  enough to read and copy; `reason(err)` gives the error's message. A refused edit is not a
+- **One form:** `fail(act, err)` (dom.ts) shows "Could not ‹act›" and the reason under it, on a card that stays until it is
+  closed; `reason(err)` gives the error's message. A refused edit is not a
   failure: it says "That would …" (store.ts `mutate`).
+- **Copy and Report** are on every failure's card (failure.ts, clean.ts): Copy takes its details; Report opens a new issue on GitHub with
+  them filled in, which the person reads and sends. Issues are public, so the details are the error, the build, the browser and, when one was
+  playing, **the practice without its words** (score/outline.ts): its bells and how they are struck, durations, scenes, how it was laid out and where it was. That
+  outline writes only fields named in it. Names, notes, texts, what an error quotes, addresses and folders are taken out. An act on
+  something named is given with the name apart: `fail(['play', name], err)`. The report is made as the failure happens.
 - **The last resort:** src/uncaught.ts, imported first, sends every uncaught error and unhandled
   rejection to `fail`. A render worker that dies fails its jobs, whose callers say so; with no job
   running it is said at once.
@@ -628,6 +633,15 @@ an issue on GitHub. Never a silent failure, never a spinner that does not end.
   keeps the console from being the only report.
 - **Cancelled is not a failure:** a render stopped on purpose rejects with `Cancelled` (play.ts),
   which is never reported.
+
+## Messages (toasts, 2026-12-31)
+
+One card at the bottom, over what is there but clear of Play, Duration, Pause and + (`--clear`). It rises from below the edge and goes
+back down; under reduced motion it fades. Every one has a Close (✕). A passing one goes by itself: the ring round its ✕ is its time, one
+clock for both (dom.ts `show`), which waits under a mouse, a finger or the keyboard. A failure has no ring and stays. A passing message covers a failure not yet
+closed, which comes back after it; a newer failure takes its place; the same one again changes nothing on the screen. Its layout is
+Shawn's choice of three: what failed as the heading, the reason, and along the foot Copy, Report and Undo.
+Words: **Report**, one meaning: send a failure to the makers. Reviewed by orin before it was built.
 
 ## Brand (Bell & Silence identity sheet)
 - **Name:** Bell & Silence, Meditation timer. Home opens on the stacked logo: two leaves and a
@@ -2142,13 +2156,24 @@ lose a translator's brackets and what they explain; verse is set as one line; "�
 `src/passages.ts` and `src/quotes.ts`. The app's choices and the **About** page are both made from them, so they cannot
 disagree. `src/about.html` has the page's own words and four places that `scripts/about.ts` fills when the site is built
 (the passages' count and sources, the quotes, the typefaces' notices with their licence whole); a missing place or field stops the build.
-Home's ⋯ has **About**, last, opening bell.healtoletgo.com/about/ as Privacy does.
 
-Language check: **About** is a new word for a person and has one meaning there; in code `About` stays what is
-said of a session, and the page is `ABOUT_PAGE`. Two items in ⋯, one job each: Privacy is what is kept, About is whose words
-these are. Kernel: none. Reviewed by orin before it was built (approved with changes, all taken: author and translator apart; `TextSource`,
-since `Source` is taken; the quotes in the same form; the quotes' own wording checked, and Emerson, Lao Tzu and Marcus
-Aurelius put into their editions' words; the fonts' licence whole; no Support link).
+## About, inside the app (2026-12-31)
+
+**A page of the app**, not of the site: an old app would show a newer page, with the wrong rights in it (Shawn). It is a view beside
+the others (`{ view: 'about' }`), reached from Home's ⋯, so Back, Esc and the slide are every page's. The build puts its words into
+page.html. The site's /about/ opens the app there (testers' older builds, and Apple's answers, name that address). Privacy and Support stay on the site: the stores ask for them.
+
+**Which build.** `scripts/version.ts` is the one source: Version, Build (the stores' number: the count of commits), the date, and the whole
+string in semver's form, `1.0.0+575.gbe92abf`, as Dharmatiles writes it, with `.dirty` when what the app is made from was not all committed.
+What follows the + is called build metadata. Dharmatiles counts from its last release; here the count is of every commit, so that it is the stores'
+own number. The site's build needs the whole history for it (pages.yml).
+
+**Copy.** A copy icon anywhere is `copyButton` (dom.ts): it puts text on the clipboard, is a check for a moment once the clipboard has it,
+and is a copy icon again. The word for making another of a thing stays Duplicate, which has no icon. About's takes the **state** of the app (studio/state.ts): what
+Export everything carries, without the files' bytes, and `app`: the build, the settings by name, the files' sizes and the last 100 messages. Import takes it.
+It has the person's notes in it, and says so beside the build. Never in it: the devices' key, their names and addresses, a join link's token.
+
+Language check: **Version**, **Build** and **Copy**, one meaning each. No new kind. One way fewer to read About. Reviewed by orin before it was built (nine changes, all taken).
 
 ## The support page (2026-12-29)
 

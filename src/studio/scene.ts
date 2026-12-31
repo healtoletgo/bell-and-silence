@@ -139,7 +139,7 @@ function pictureOf(m: Media): Picture | null {
   // a picture that fails is said once, then left out (it is not fetched again)
   const failed = (err: unknown): void => {
     pictures.set(m.src, 'failed');
-    fail(`show ${m.name}`, err);
+    fail(['show', m.name], err);
   };
   void mediaSource(m).then(({ url, video }) => {
     // a picture from elsewhere is asked for as its thumbnail was (media.ts), which must read its pixels

@@ -4,6 +4,10 @@ declare module 'virtual:worker' {
   const source: string;
   export default source;
 }
+declare module 'virtual:build' {
+  const build: import('../scripts/version.ts').Stamp;
+  export default build;
+}
 declare module 'virtual:guide-data' {
   const data: import('../scripts/guide-data.ts').GuideData;
   export default data;

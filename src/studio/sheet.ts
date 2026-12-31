@@ -1231,7 +1231,7 @@ function choicesEditor(c: Ctx): void {
             try {
               added.push(await read(file));
             } catch (err) {
-              fail(`read ${file.name}`, err);
+              fail(['read', file.name], err);
             }
           }
           if (added.length) setList([...list, ...added]);
@@ -1358,6 +1358,6 @@ function thumb(m: Media): HTMLElement {
     .then(async ({ url, video }) => {
       img.src = video ? await firstFrame(url) : url;
     })
-    .catch((err: unknown) => fail(`show ${m.name}`, err));
+    .catch((err: unknown) => fail(['show', m.name], err));
   return img;
 }

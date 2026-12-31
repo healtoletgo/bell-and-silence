@@ -28,7 +28,11 @@ import { render } from './ui.ts';
 // ---------- out ----------
 const toBase64 = async (b: Blob): Promise<string> => base64Of(new Uint8Array(await b.arrayBuffer()));
 /** A bundle of these things, in id order (the same things are the same text), and these files inside it (base64). */
-async function bundleOf(objects: Kept<Obj>[], sessions: Kept<Session>[], files: Map<string, Blob>): Promise<Bundle> {
+export async function bundleOf(
+  objects: Kept<Obj>[],
+  sessions: Kept<Session>[],
+  files: Map<string, Blob>,
+): Promise<Bundle> {
   const assets: Bundle['assets'] = {};
   for (const [id, b] of [...files].sort(([x], [y]) => (x < y ? -1 : 1)))
     assets[id] = { type: b.type, data: await toBase64(b) };
@@ -118,7 +122,13 @@ async function importText(text: string): Promise<void> {
     return;
   }
   const t = await takeIn(bundleFrom(x));
-  toast(said(t.objects, t.sessions, t.files, t.renames));
+  // a copied state (state.ts) names the files it could not carry
+  const app = x['app'];
+  const left = K.isObj(app) && Array.isArray(app['files']) ? app['files'].length : 0;
+  const without = left
+    ? ` ${left === 1 ? 'One sound or picture was' : `${left} sounds and pictures were`} not in it.`
+    : '';
+  toast(said(t.objects, t.sessions, t.files, t.renames) + without);
 }
 /** A bundle as a file has it (parsed), read as this version keeps one: it throws when it is not one, or is newer. */
 export function bundleFrom(x: Record<string, unknown>): Bundle {

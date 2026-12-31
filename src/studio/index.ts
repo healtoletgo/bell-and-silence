@@ -1,11 +1,13 @@
 // Bell & Silence: Home (the catalog), Time, the score editor, its sheets and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 import * as B from '../bells/index.ts';
-import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide, toast } from '../dom.ts';
+import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
+import { setKnown } from '../failure.ts';
 import { ICONS, moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
 import type { HealthState } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
+import { installAbout, showAbout } from './about.ts';
 import { canSync, installDevices, syncPressed } from './devices.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showOpen } from './edit.ts';
@@ -13,7 +15,7 @@ import { healthChosen, installHealth } from './health.ts';
 import { renderHome, showDevices, showHome } from './home.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
-import { closePlayer, installPlayer, pauseByBack, playerOpen, strike } from './player.ts';
+import { closePlayer, installPlayer, pauseByBack, playerOpen, playingNow, strike } from './player.ts';
 import { renderPractice } from './practice.ts';
 import {
   type MenuItem,
@@ -24,6 +26,7 @@ import {
   renderHeader,
   renderSheet,
 } from './sheet.ts';
+import { namesGiven } from './state.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
 import {
   closeSheet,
@@ -52,6 +55,8 @@ function render(): void {
   $('editor').hidden = ui.view !== 'editor';
   $('time').hidden = ui.view !== 'time';
   $('practice').hidden = ui.view !== 'practice';
+  $('about').hidden = ui.view !== 'about';
+  if (ui.view === 'about') return;
   if (ui.view === 'home') {
     paintUndo($('homeUndo'));
     renderTimeButton();
@@ -157,8 +162,6 @@ function edgeCue(): void {
 }
 /** The privacy page (src/privacy.html, built to the site's privacy/). */
 const PRIVACY_PAGE = 'https://bell.healtoletgo.com/privacy/';
-/** The About page (src/about.html, built to the site's about/): whose words the app shows, and their licences. */
-const ABOUT_PAGE = 'https://bell.healtoletgo.com/about/';
 export function installStudio(): void {
   $('canvas').addEventListener('scroll', edgeCue, { passive: true });
   window.addEventListener('resize', edgeCue);
@@ -236,10 +239,10 @@ export function installStudio(): void {
     });
     items.push({
       label: 'About',
-      title: 'Where the words, letters and stars come from',
+      title: 'Which version this is, and where its words, letters and stars come from',
       can: true,
       icon: ICONS.about,
-      run: () => window.open(ABOUT_PAGE, '_blank', 'noopener'),
+      run: () => go({ view: 'about' }),
     });
     const next = moreMenu(items);
     homeMore.replaceWith(next);
@@ -282,6 +285,8 @@ export function installStudio(): void {
   setRender(render);
   installPlayer();
   installTime();
+  installAbout();
+  setKnown({ practice: playingNow, names: namesGiven });
   // sessions naming a score by its id before version 7 are renamed with it (once; again if cut short)
   renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({
@@ -292,6 +297,7 @@ export function installStudio(): void {
         ui.sel = null;
         ui.panel = 'none';
         if (p.view === 'time') showTime(p.sel);
+        else if (p.view === 'about') showAbout();
         else showHome();
       }
     },
@@ -299,6 +305,11 @@ export function installStudio(): void {
     pausePlayer: pauseByBack,
     playerOpen,
   });
+  // the site's /about/ opens the app here
+  if (location.hash === '#about') {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    if (ui.view !== 'about') go({ view: 'about' });
+  }
   $('plus').addEventListener('click', () => {
     ui.panel = ui.panel === 'catalog' ? 'none' : 'catalog';
     render();
@@ -359,7 +370,7 @@ export function installStudio(): void {
       if (!closeSheet()) back();
       return;
     }
-    if (ui.view === 'practice' && e.key === 'Escape') {
+    if ((ui.view === 'practice' || ui.view === 'about') && e.key === 'Escape') {
       if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
       return back();
     }
@@ -443,7 +454,7 @@ export function installStudio(): void {
   panels.observe($('timeSheet'));
   render();
   const damage = damageNote();
-  if (damage) toast(damage);
+  if (damage) fail('read everything kept here', damage);
 }
 
 /** The score's place in the middle of the screen: the item there, and how far into its stretch of the

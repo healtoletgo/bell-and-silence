@@ -3,7 +3,8 @@
 //   dist/bell-and-silence.html   the page as the claude.ai artifact takes it (the viewer adds the skeleton)
 //   dist/site/index.html         the same page as a whole document, for GitHub Pages
 //   dist/site/privacy/index.html the privacy page (src/privacy.html, as it is), linked from Home's ⋯
-//   dist/site/about/index.html   the About page (src/about.html, its sources written in: about.ts), from Home's ⋯
+//   dist/site/about/index.html   opens the app at About, which is a page of the app (src/about.html, put into
+//                                page.html with its sources written in: about.ts)
 //   dist/site/support/index.html the support page (src/support.html, as it is), the App Store's support link
 // --watch rebuilds on every change under src/.
 import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import { build, type Plugin } from 'esbuild';
 import { CLOUD, markSvg } from '../src/mark.ts';
 import { aboutPage } from './about.ts';
 import { guideData } from './guide-data.ts';
+import { stamp } from './version.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (f: string): string => join(ROOT, 'src', f);
@@ -33,6 +35,18 @@ async function bundle(entry: string, plugins: Plugin[] = []): Promise<string> {
   if (!file) throw new Error(`no output for ${entry}`);
   return file.text;
 }
+
+/** A module the build makes: `virtual:<name>`, whose default export is `value` (src/virtual.d.ts). */
+const virtual = (name: string, value: unknown): Plugin => ({
+  name: `virtual-${name}`,
+  setup(b) {
+    b.onResolve({ filter: new RegExp(`^virtual:${name}$`) }, () => ({ path: name, namespace: `virtual-${name}` }));
+    b.onLoad({ filter: /.*/, namespace: `virtual-${name}` }, () => ({
+      contents: `export default ${JSON.stringify(value)};`,
+      loader: 'js',
+    }));
+  },
+});
 
 /** Inline text in a <script> safely. */
 const scriptSafe = (js: string): string => js.replaceAll('</script', '<\\/script');
@@ -88,21 +102,10 @@ function documentOf(title: string | null, headLines: string[], css: string, body
  * stylesheet, and the stage, the real app put into one named state for the guide's frames. The
  * same two files go to dist/site/guide for GitHub Pages.
  */
-async function buildGuide(headLines: string[], css: string, appBody: string, worker: Plugin): Promise<void> {
-  const data = guideData(css);
-  const virtualData: Plugin = {
-    name: 'virtual-guide-data',
-    setup(b) {
-      b.onResolve({ filter: /^virtual:guide-data$/ }, () => ({ path: 'guide-data', namespace: 'virtual-guide' }));
-      b.onLoad({ filter: /.*/, namespace: 'virtual-guide' }, () => ({
-        contents: `export default ${JSON.stringify(data)};`,
-        loader: 'js',
-      }));
-    },
-  };
+async function buildGuide(headLines: string[], css: string, appBody: string, made: Plugin[]): Promise<void> {
   const [guideJs, stageJs] = await Promise.all([
-    bundle(src('guide/guide.ts'), [virtualData, worker]),
-    bundle(src('guide/stage.ts'), [worker]),
+    bundle(src('guide/guide.ts'), [virtual('guide-data', guideData(css)), ...made]),
+    bundle(src('guide/stage.ts'), made),
   ]);
   const gcss = `${css}\n${readFileSync(src('guide/guide.css'), 'utf8')}`;
   const gbody = readFileSync(src('guide/guide.html'), 'utf8');
@@ -123,18 +126,8 @@ async function buildGuide(headLines: string[], css: string, appBody: string, wor
 
 export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const t0 = performance.now();
-  const worker = await bundle(src('bells/worker.ts'));
-  const virtualWorker: Plugin = {
-    name: 'virtual-worker',
-    setup(b) {
-      b.onResolve({ filter: /^virtual:worker$/ }, () => ({ path: 'worker', namespace: 'virtual' }));
-      b.onLoad({ filter: /.*/, namespace: 'virtual' }, () => ({
-        contents: `export default ${JSON.stringify(worker)};`,
-        loader: 'js',
-      }));
-    },
-  };
-  const [app, chimeJs] = await Promise.all([bundle(src('main.ts'), [virtualWorker]), bundle(src('spike/chime.ts'))]);
+  const made = [virtual('worker', await bundle(src('bells/worker.ts'))), virtual('build', stamp())];
+  const [app, chimeJs] = await Promise.all([bundle(src('main.ts'), made), bundle(src('spike/chime.ts'))]);
   // head.html: the title, metadata and font links; page.html: the markup
   const first = `<script>\n${scriptSafe(await bundle(src('first.ts')))}</script>`;
   const headLines = readFileSync(src('head.html'), 'utf8')
@@ -144,7 +137,10 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   if (!headLines.includes(first)) throw new Error('head.html has no <!-- first.ts --> line');
   if (!headLines.some((l) => l.startsWith('<style>\n@font-face')))
     throw new Error('head.html has no <!-- fonts: --> line');
-  const body = readFileSync(src('page.html'), 'utf8');
+  const ABOUT = '<!-- about.html -->';
+  const markup = readFileSync(src('page.html'), 'utf8');
+  if (markup.split(ABOUT).length !== 2) throw new Error(`page.html should have ${ABOUT} once`);
+  const body = markup.replace(ABOUT, () => aboutPage(readFileSync(src('about.html'), 'utf8')));
   const css = readFileSync(src('styles.css'), 'utf8');
   const fragment = `${headLines.join('\n')}\n<style>\n${css}</style>\n${body}\n<script>\n${scriptSafe(app)}</script>\n`;
   const site = documentOf(null, headLines, css, body, app);
@@ -155,13 +151,14 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   mkdirSync(join(DIST, 'site', 'about'), { recursive: true });
   writeFileSync(
     join(DIST, 'site', 'about', 'index.html'),
-    aboutPage(readFileSync(join(ROOT, 'src/about.html'), 'utf8')),
+    // the address given before About was a page of the app: it opens the app there
+    '<!doctype html>\n<html lang="en"><meta charset="utf-8"><title>About Bell &amp; Silence</title><meta http-equiv="refresh" content="0; url=/#about"><p><a href="/#about">About Bell &amp; Silence</a></p></html>\n',
   );
   for (const page of ['privacy', 'support']) {
     mkdirSync(join(DIST, 'site', page), { recursive: true });
     writeFileSync(join(DIST, 'site', page, 'index.html'), readFileSync(src(`${page}.html`), 'utf8'));
   }
-  await buildGuide(headLines, css, body, virtualWorker);
+  await buildGuide(headLines, css, body, made);
   // spike/chime: a test page for the chime, phone to laptop (src/spike)
   mkdirSync(join(DIST, 'site', 'spike', 'chime'), { recursive: true });
   writeFileSync(

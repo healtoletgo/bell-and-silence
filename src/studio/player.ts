@@ -180,8 +180,11 @@ interface Left {
   remember: boolean;
 }
 
+/** The practice being laid out to play: a failure then is of it, though no player is open yet. */
+let starting: string | null = null;
 /** Play it as the whole, for the duration it is given (a range is drawn here, once). */
 async function startPlayer(id: string, len: Range, remember: boolean): Promise<void> {
+  starting = id;
   let L: Layout;
   const patches = new Map<string, Patch>();
   try {
@@ -191,6 +194,8 @@ async function startPlayer(id: string, len: Range, remember: boolean): Promise<v
   } catch (err) {
     fail('play this', err);
     return;
+  } finally {
+    starting = null;
   }
   pendingResume = null;
   await openPlayer({ id, L, patches, at: 0, seed: newSeed(), want: len, session: null, remember });
@@ -252,9 +257,10 @@ async function openPlayer(from: Left): Promise<void> {
     await Promise.all([...patches.values()].map((x) => B.prepare(x)));
   } catch (err) {
     if (player !== p) return;
+    // said first, while its practice is still open for the report
+    fail('prepare the bell', err);
     // its place is left as any Back leaves it (the player closes on the way)
     leavePlaying();
-    fail('prepare the bell', err);
     return;
   }
   if (player !== p) return;
@@ -361,7 +367,7 @@ function scheduleSounds(p: Playing, r: Stretch): void {
         s.start(start, offset);
         r.sources.push(s);
       })
-      .catch((err) => fail(`play ${choice.name}`, err));
+      .catch((err) => fail(['play', choice.name], err));
   });
 }
 /** End a stretch: its sound files fade like the bells, and anything still loading for it is dropped. */
@@ -765,6 +771,18 @@ export function closePlayer(): void {
 }
 /** How long the player takes to fade out (the stylesheet's --calm-page). */
 const LEAVE_MS = 800;
+/** What is playing (or was just asked for), for a failure's report: its shape, where it is and how it was drawn; no word of it. */
+export function playingNow(): string | undefined {
+  const p = player;
+  if (!p) return starting === null ? undefined : `not begun\n${K.outline(S, starting, null)}`;
+  const now = [
+    `${p.state} at ${Math.round(posOf(p))}s`,
+    p.theme,
+    `seed ${p.seed}`,
+    `sound ${B.soundState() ?? 'none'}`,
+  ];
+  return `${now.join(', ')}\n${K.outline(S, p.id, p.L)}`;
+}
 export const playerOpen = (): boolean => !$('player').hidden && !$('player').classList.contains('leaving');
 
 export function installPlayer(): void {

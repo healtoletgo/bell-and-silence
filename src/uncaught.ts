@@ -1,5 +1,6 @@
 // The last resort: whatever goes wrong and is not caught on its way still reaches the person, with
 // its reason (DESIGN.md, "When something goes wrong"). Imported first, so it hears every module.
+import './failure.ts';
 import { fail } from './dom.ts';
 
 /** quiet: the browser's notice that a ResizeObserver deferred some of its work to the next frame; nothing failed. */
