@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a dialog's ground: Sky's card, rounded as its cards are, off the screen's edges -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
+    <shape>
+        <solid android:color="@color/dialog_card" />
+        <corners android:radius="16dp" />
+    </shape>
+</inset>

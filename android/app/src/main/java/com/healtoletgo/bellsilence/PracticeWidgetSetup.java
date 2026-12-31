@@ -22,7 +22,7 @@ public class PracticeWidgetSetup extends Activity {
             finish();
             return;
         }
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Practice").setOnDismissListener((d) -> finish());
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this, R.style.SkyDialog).setTitle("Practice").setOnDismissListener((d) -> finish());
         List<Practices.Practice> list = null;
         String why = "Open Bell & Silence once";
         try {

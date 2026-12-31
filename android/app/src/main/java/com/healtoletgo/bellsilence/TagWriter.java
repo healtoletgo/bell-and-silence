@@ -43,7 +43,7 @@ final class TagWriter implements NfcAdapter.ReaderCallback {
             call.reject("NFC is off or absent", "off");
             return;
         }
-        dialog = new AlertDialog.Builder(activity)
+        dialog = new AlertDialog.Builder(activity, R.style.SkyDialog)
             .setMessage("Hold the back of your phone to the tag.")
             .setNegativeButton("Cancel", (d, which) -> cancel())
             .setOnCancelListener((d) -> cancel())

@@ -73,7 +73,7 @@ public class SitPlugin extends Plugin {
         }
         getActivity().runOnUiThread(() -> {
             try {
-                new AlertDialog.Builder(getActivity())
+                new AlertDialog.Builder(getActivity(), R.style.SkyDialog)
                     .setMessage(
                         "While a practice plays, Bell & Silence turns on Do Not Disturb. Alarms still ring, and so does anyone you already let through. Android asks you to allow this on the next screen."
                     )

@@ -60,7 +60,7 @@
         <activity
             android:name=".PracticeWidgetSetup"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -104,7 +104,7 @@
         <activity
             android:name=".SkyScene"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- the share sheet's first choice: the file kept where the person says -->
         <activity

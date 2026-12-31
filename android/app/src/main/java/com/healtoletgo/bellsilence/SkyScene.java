@@ -13,7 +13,7 @@ public class SkyScene extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Scene").setOnDismissListener((d) -> finish());
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this, R.style.SkyDialog).setTitle("Scene").setOnDismissListener((d) -> finish());
         try {
             List<String[]> scenes = SkyView.scenes(this);
             String[] names = scenes.stream().map((s) -> s[1]).toArray(String[]::new);

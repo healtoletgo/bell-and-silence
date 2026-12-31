@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own dialogs (not Android's permission ones), in Sky's card, words and rounding
+     (src/styles.css): one theme for them all, by day and night -->
+<resources>
+    <color name="dialog_card">#FFFFFF</color>
+    <color name="dialog_ink">#14252F</color>
+    <color name="dialog_quiet">#465A67</color>
+    <color name="dialog_select">#0D6480</color>
+    <style name="SkyDialog" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_card</item>
+        <item name="android:colorBackground">@color/dialog_card</item>
+        <item name="android:textColorPrimary">@color/dialog_ink</item>
+        <item name="android:textColorSecondary">@color/dialog_quiet</item>
+        <item name="android:textColorAlertDialogListItem">@color/dialog_ink</item>
+        <item name="android:colorAccent">@color/dialog_select</item>
+        <item name="android:colorControlNormal">@color/dialog_quiet</item>
+    </style>
+</resources>
