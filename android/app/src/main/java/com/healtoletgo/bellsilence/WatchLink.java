@@ -11,9 +11,13 @@ import com.google.android.gms.wearable.DataEvent;
 import com.google.android.gms.wearable.DataEventBuffer;
 import com.google.android.gms.wearable.DataItem;
 import com.google.android.gms.wearable.DataItemBuffer;
+import com.google.android.gms.wearable.Node;
+import com.google.android.gms.wearable.NodeClient;
 import com.google.android.gms.wearable.PutDataRequest;
 import com.google.android.gms.wearable.Wearable;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -40,11 +44,13 @@ final class WatchLink implements DataClient.OnDataChangedListener {
     /** the one listening, for a debug build's stand-in for a watch (PretendWatch) */
     static WatchLink live;
 
+    private final Context context;
     private final DataClient data;
     private final Tell tell;
 
     WatchLink(Context context, Tell tell) {
         this.tell = tell;
+        this.context = context;
         data = Wearable.getDataClient(context);
         live = this;
         data.addListener(this).addOnFailureListener(e -> failed("listen for your watch", e));
@@ -60,6 +66,29 @@ final class WatchLink implements DataClient.OnDataChangedListener {
     private void failed(String doing, Exception e) {
         if (absent(e)) tell.note(doing, e);
         else tell.problem(doing, e);
+    }
+
+    interface There {
+        /** this phone's node, and the watches connected to it now */
+        void there(String phone, List<String> watches);
+    }
+
+    /** Asked before anything is made for a watch: a failure (absent too) goes to `done`. */
+    void who(There there, Done done) {
+        NodeClient nodes = Wearable.getNodeClient(context);
+        nodes
+            .getLocalNode()
+            .addOnSuccessListener(phone ->
+                nodes
+                    .getConnectedNodes()
+                    .addOnSuccessListener(found -> {
+                        List<String> watches = new ArrayList<>();
+                        for (Node node : found) watches.add(node.getId());
+                        there.there(phone.getId(), watches);
+                    })
+                    .addOnFailureListener(done::done)
+            )
+            .addOnFailureListener(done::done);
     }
 
     void put(String path, String name, byte[] bytes, Done done) {

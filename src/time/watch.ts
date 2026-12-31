@@ -84,6 +84,13 @@ export function sessionOf(r: WatchRecord, draw: Draw | undefined, name: string):
   };
 }
 
+/** What the shell says of a watch: what holds the bells sent for one (the phone, by an id that a new phone
+ *  does not share), and the watches there are to send to now. */
+export interface WatchThere {
+  phone: string;
+  watches: string[];
+}
+
 /** How many of a practice's draws are kept: what a watch may still hold, though it was away while the practice changed. */
 export const KEPT_DRAWS = 5;
 /**

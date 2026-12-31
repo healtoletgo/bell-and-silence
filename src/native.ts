@@ -8,6 +8,7 @@
 //   the sound: the bells to be felt, whether to be hushed, the lock screen's picture (native-sit.ts)
 // - catalog(c): the practices and bells the watch offers, each practice laid out as Play lays it out, from a
 //   draw kept here (time/watch.ts) so a session played from it is made whole
+// - watch(): whether there is a watch to send to, asked before anything is made for one
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
 // - Apple Health and Health Connect: native-health.ts
@@ -32,7 +33,7 @@ import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, pruned, sessionOf, watchRecordOf } from './time/watch.ts';
+import { chanceFrom, type Draws, drawOf, heard, pruned, sessionOf, type WatchThere, watchRecordOf } from './time/watch.ts';
 import { catalogOf, forWear } from './watch-catalog.ts';
 import { watchWav } from './watch-sound.ts';
 
@@ -56,6 +57,9 @@ export interface NowPlaying {
 }
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
+  /** what holds the bells for a watch (`phone`) and the watches to send to now (none: none paired, or connected);
+   *  rejects with code 'absent' where there can never be one */
+  watch(): Promise<WatchThere>;
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
@@ -114,7 +118,7 @@ export type Wanted = 'playing' | 'paused';
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
 const android = Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null;
 /** The phone's watch, Apple's or Wear OS: the practices and bells go to it, its sessions come back. */
-const watch: Pick<NativePlugin, 'catalog' | 'bell' | 'took' | 'addListener'> | null = plugin ?? android;
+const watch: Pick<NativePlugin, 'watch' | 'catalog' | 'bell' | 'took' | 'addListener'> | null = plugin ?? android;
 /** What both phones' have: a session shown, with its Pause and Resume heard, a file handed to the person, and your devices. */
 type Phone = Pick<
   NativePlugin,
@@ -356,6 +360,8 @@ async function sendCatalog(): Promise<void> {
   if (!watch) return;
   // first, whatever becomes of the sending: what has piled up is cleared
   localStorage.setItem(DRAWS, JSON.stringify(pruned(keptDraws(), (id) => !!K.kindOf(S, id))));
+  // nothing is laid out or rendered before there is a watch to send it to
+  if (!(await watch.watch()).watches.length) return;
   const { catalog, sounds, draws } = catalogNow();
   // kept before it goes (nothing else is written between: a watch session comes in after), so a session of it finds its draw
   localStorage.setItem(DRAWS, JSON.stringify(pruned(draws, (id) => !!K.kindOf(S, id))));
@@ -400,15 +406,19 @@ export function installNative(hooks: {
     })
     .catch((err: unknown) => noteError('listen for the watch', err));
   let busy = false;
+  // a phone with no Data Layer: none for as long as the app runs
+  let none = false;
   const send = (): void => {
-    if (busy) return;
+    if (busy || none) return;
     busy = true;
     sendCatalog()
       .catch((err: unknown) => {
         const doing = 'send your practices to your watch';
         // a phone with no Data Layer: most people have no watch, so a note and no card
-        if ((err as { code?: string }).code === 'absent') noteError(doing, err);
-        else fail(doing, err);
+        if ((err as { code?: string }).code === 'absent') {
+          none = true;
+          noteError(doing, err);
+        } else fail(doing, err);
       })
       .finally(() => {
         busy = false;

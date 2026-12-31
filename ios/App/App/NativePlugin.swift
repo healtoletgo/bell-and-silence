@@ -53,6 +53,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public let jsName = "Native"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "playing", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "watch", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "catalog", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "bell", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mindful", returnType: CAPPluginReturnPromise),
@@ -261,6 +262,25 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
 
     // ---------- the watch ----------
+    /// Whether there is a watch to send to, and what holds the bells for it: an id kept among them, so
+    /// that a phone that does not have them (restored without them) has another.
+    @objc func watch(_ call: CAPPluginCall) {
+        guard WCSession.isSupported() else { return call.reject("this device takes no Apple Watch", "absent") }
+        do {
+            try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
+            let url = bellsDir.appendingPathComponent("holder")
+            if !FileManager.default.fileExists(atPath: url.path) {
+                try Data(UUID().uuidString.utf8).write(to: url, options: .atomic)
+            }
+            let holder = try String(contentsOf: url, encoding: .utf8)
+            // not known until the session is active: asked again at the next send
+            let paired = WCSession.default.activationState == .activated && WCSession.default.isPaired
+            call.resolve(["phone": holder, "watches": paired ? ["watch"] : []])
+        } catch {
+            call.fail(error)
+        }
+    }
+
     @objc func catalog(_ call: CAPPluginCall) {
         guard let json = call.getString("json") else { return call.bug("no catalog") }
         UserDefaults.standard.set(json, forKey: Self.catalogKey)

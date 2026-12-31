@@ -1683,6 +1683,9 @@ The watch does not edit anything and does not start a session on the phone.
   Android: nothing to tell). The catalog also carries the real star chart (`stars.ts`'s `chart()`),
   so the watch draws the same sky. Sent 3 s after launch and whenever the app is put away; bell
   sounds once each (remembered in `bellsilence.watch.bells`): 22.05 kHz mono, trimmed, ≤ 20 s.
+  Nothing is laid out or rendered for a watch until the shell says there is one (`watch()`: paired on
+  iPhone, connected on Android). A phone that can never have one (Android with no Wear OS, an iPad)
+  is asked once a run, with one note in the log.
 - The draws the watch's practices were laid out from are kept (`bellsilence.watch.draws`): the last
   five of each practice, none of a deleted one. A session of an older one is still kept, as one item
   of the length played, or with the draw it carries.

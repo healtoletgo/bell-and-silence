@@ -15,6 +15,7 @@ import android.webkit.MimeTypeMap;
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -155,6 +156,18 @@ public class NativePlugin extends Plugin {
     }
 
     // ---------- your watch (WatchLink) ----------
+    @PluginMethod
+    public void watch(PluginCall call) {
+        watch.who(
+            (phone, watches) -> {
+                JSArray ids = new JSArray();
+                for (String id : watches) ids.put(id);
+                call.resolve(new JSObject().put("phone", phone).put("watches", ids));
+            },
+            done(call)
+        );
+    }
+
     @PluginMethod
     public void catalog(PluginCall call) {
         String json = call.getString("json");
