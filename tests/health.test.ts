@@ -141,3 +141,16 @@ test('a redraw of Time puts back the moment that was noted: one middle for both'
   assert.match(time, /const centre = .*roomAlong\(c, drawnAcross\) \/ 2;/);
   assert.match(time, /const room = roomAlong\(c, across\);/);
 });
+
+test('an app with health data and no launcher icon is still named, not shown by its package', () => {
+  const manifest = readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  const queries = manifest.slice(manifest.indexOf('<queries>'), manifest.indexOf('</queries>'));
+  // what every app with health permissions declares on Android 14 on
+  assert.match(queries, /android\.intent\.action\.VIEW_PERMISSION_USAGE/);
+  assert.match(queries, /android\.intent\.category\.HEALTH_PERMISSIONS/);
+});
+
+test('with no Health, or a Health Connect too old, a kept session owes nothing', () => {
+  assert.equal(onSessionKept('unavailable'), 'nothing');
+  assert.equal(onSessionKept('unsupported'), 'nothing');
+});
