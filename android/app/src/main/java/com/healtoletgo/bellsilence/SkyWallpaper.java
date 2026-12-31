@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,8 +18,9 @@ import android.view.SurfaceHolder;
 import java.io.File;
 
 /**
- * The wallpaper: the still of this hour (SkyStills), on the surface. It paints a kept picture when seen;
- * more are drawn while it is out of sight or the screen goes off, never as the person unlocks.
+ * The wallpaper: the still of this hour (SkyStills), on the surface. It paints a kept picture when seen
+ * (with none for the hour, the one of the same time of day; turned, the other way's, covering); more are
+ * drawn while it is out of sight or the screen goes off, never as the person unlocks.
  */
 public class SkyWallpaper extends WallpaperService {
 
@@ -56,8 +58,8 @@ public class SkyWallpaper extends WallpaperService {
             w = width;
             h = height;
             paint();
-            // a new size or a first start: there is nothing kept to show
-            if (stills.at(w, h, System.currentTimeMillis()) == null) stills.fill(w, h);
+            // only with nothing at all to show (a first start, a new scene) is it drawn while in sight
+            if (kept(System.currentTimeMillis()) == null) stills.fill(w, h);
         }
 
         @Override
@@ -76,10 +78,16 @@ public class SkyWallpaper extends WallpaperService {
             stills.fill(w, h);
         }
 
+        /** The still to show: this way up, or with none yet the other way's. */
+        private File kept(long now) {
+            File file = stills.at(w, h, now);
+            return file != null ? file : stills.at(h, w, now);
+        }
+
         private void paint() {
             clock.removeCallbacks(tick);
             long now = System.currentTimeMillis();
-            File file = w > 0 ? stills.at(w, h, now) : null;
+            File file = w > 0 ? kept(now) : null;
             if (file != null && !file.equals(shown)) {
                 Bitmap next = BitmapFactory.decodeFile(file.getPath());
                 if (next == null) {
@@ -96,8 +104,14 @@ public class SkyWallpaper extends WallpaperService {
                 Canvas canvas = holder.lockCanvas();
                 if (canvas != null) {
                     canvas.drawColor(SkyView.GROUND);
-                    // with no still for this hour the last one stays, never a white ground
-                    if (picture != null) canvas.drawBitmap(picture, 0, 0, null);
+                    // never a white ground
+                    if (picture != null) {
+                        float scale = Math.max((float) w / picture.getWidth(), (float) h / picture.getHeight());
+                        Matrix cover = new Matrix();
+                        cover.setScale(scale, scale);
+                        cover.postTranslate((w - picture.getWidth() * scale) / 2, (h - picture.getHeight() * scale) / 2);
+                        canvas.drawBitmap(picture, cover, null);
+                    }
                     holder.unlockCanvasAndPost(canvas);
                 }
             }

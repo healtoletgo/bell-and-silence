@@ -107,13 +107,13 @@ function frame(now: number): void {
 }
 
 // a wallpaper's web view is attached to no window, where no frame is ever asked for: the shell asks
-// for one picture at a time, as a data URL (WebP at 0.95: lossless is ten times the size, 107 MB a day of Space)
+// for one picture at a time, as a data URL (WebP, lossless at quality 1: lossy bands the dark skies)
 if (q.has('stills')) {
   (window as { sky?: unknown }).sky = {
     still(t: number): string {
       try {
         draw(t, 0, 0);
-        return canvas?.toDataURL('image/webp', 0.95) ?? '';
+        return canvas?.toDataURL('image/webp', 1) ?? '';
       } catch (err) {
         broke(err);
         return '';

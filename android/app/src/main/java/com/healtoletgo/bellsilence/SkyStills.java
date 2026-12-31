@@ -1,8 +1,11 @@
 package com.healtoletgo.bellsilence;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
@@ -13,15 +16,17 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 
 /**
  * The wallpaper's pictures: one start of a web view, attached to no window, draws the stills for the
- * coming day (every 5 minutes for 6 hours, then every 15), and is destroyed. Kept as files named by
- * their time, for one scene at one size; only those missing are drawn.
+ * coming day (SkyTimes.plan) and is destroyed. Kept as files named by their time, in a folder for one
+ * scene, size, time zone and install of the app; only those missing are drawn, and old ones go once
+ * the new day is whole. In battery saver nothing is drawn.
  */
 final class SkyStills {
 
-    private static final long MIN = 60_000, NEAR = 6 * 60 * MIN, FAR = 24 * 60 * MIN;
+    private static final long MIN = SkyTimes.MIN, HOUR = SkyTimes.HOUR;
     private final Context context;
     private final Runnable drawn;
     private final Handler clock = new Handler(Looper.getMainLooper());
@@ -38,15 +43,30 @@ final class SkyStills {
         this.drawn = drawn;
     }
 
-    private File folder(int w, int h) {
-        return new File(context.getFilesDir(), "sky/" + SkyView.scene(context) + "-" + w + "x" + h);
+    /** What the folder's stills are of: they are another's when any of it differs. */
+    private String scene() {
+        return SkyView.scene(context) + "-";
     }
 
-    /** The still for the time `now`, or null when none is near enough to be this hour's. */
+    private String era() {
+        long installed = 0;
+        try {
+            installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            SkyView.problem(context, "draw the wallpaper", e);
+        }
+        return "-" + TimeZone.getDefault().getID().replace('/', '_') + "-" + installed;
+    }
+
+    private File folder(int w, int h) {
+        return new File(context.getFilesDir(), "sky/" + scene() + w + "x" + h + era());
+    }
+
+    /** The still to show at `now` at this size, or null when there is none at all. */
     File at(int w, int h, long now) {
-        long best = -1;
-        for (long t : times(folder(w, h))) if (t <= now && t > best) best = t;
-        return best < 0 || now - best > 20 * MIN ? null : new File(folder(w, h), best + ".webp");
+        File from = folder(w, h);
+        long t = SkyTimes.pick(times(from), now, TimeZone.getDefault());
+        return t < 0 ? null : new File(from, t + ".webp");
     }
 
     private static List<Long> times(File folder) {
@@ -57,25 +77,27 @@ final class SkyStills {
         return all;
     }
 
-    /** Draw what is missing, when the stills do not reach far enough (or there are none). */
+    /** Draw what is missing, when less than half a day is kept ahead. */
     void fill(int w, int h) {
         if (web != null || w <= 0 || h <= 0) return;
+        if (context.getSystemService(PowerManager.class).isPowerSaveMode()) return;
         long now = System.currentTimeMillis();
         File to = folder(w, h);
-        long last = times(to).stream().mapToLong(Long::longValue).max().orElse(0);
-        if (at(w, h, now) != null && last - now > FAR - 6 * 60 * MIN) return;
+        List<Long> kept = times(to);
+        long last = kept.stream().mapToLong(Long::longValue).max().orElse(0);
+        long shown = SkyTimes.pick(kept, now, TimeZone.getDefault());
+        if (shown <= now && now - shown <= SkyTimes.FRESH && shown >= 0 && last - now > 12 * HOUR) return;
         if (!to.isDirectory() && !to.mkdirs()) {
             SkyView.problem(context, "draw the wallpaper", "could not make " + to, "");
             return;
         }
-        forget(to, now);
         folder = to;
         wanted.clear();
-        for (long t = now - now % (5 * MIN); t <= now + FAR; t += t - now < NEAR ? 5 * MIN : 15 * MIN) {
+        for (long t : SkyTimes.plan(now, TimeZone.getDefault())) {
             if (!new File(to, t + ".webp").exists()) wanted.add(t);
         }
         count = 0;
-        began = now;
+        began = SystemClock.elapsedRealtime();
         try {
             web = SkyView.make(context, "scene=" + SkyView.scene(context) + "&stills&px=" + w + "&py=" + h, "wallpaper", new SkyView.Watcher() {
                 @Override
@@ -110,8 +132,9 @@ final class SkyStills {
         if (web == null) return;
         Long t = wanted.poll();
         if (t == null) {
-            Log.i(SkyView.TAG, "sky: " + count + " stills in " + (System.currentTimeMillis() - began) + " ms, in " + folder);
+            Log.i(SkyView.TAG, "sky: " + count + " stills in " + (SystemClock.elapsedRealtime() - began) + " ms, in " + folder);
             stop(null);
+            forget(folder, System.currentTimeMillis());
             drawn.run();
             return;
         }
@@ -124,15 +147,17 @@ final class SkyStills {
                 stop("the page gave no picture");
                 return;
             }
+            // named apart: the picker's preview and the wallpaper itself may draw at once
+            File part = new File(folder, t + "-" + System.identityHashCode(this) + ".part");
             try {
                 byte[] bytes = Base64.decode(value.substring(comma + 1, value.length() - 1).replace("\\/", "/"), Base64.DEFAULT);
-                // named apart: the picker's preview and the wallpaper itself may draw at once
-                File part = new File(folder, t + "-" + System.identityHashCode(this) + ".part");
                 try (FileOutputStream out = new FileOutputStream(part)) {
                     out.write(bytes);
                 }
                 if (!part.renameTo(new File(folder, t + ".webp"))) throw new IOException("could not name " + part);
             } catch (IOException | IllegalArgumentException e) {
+                // a full phone, mostly: what is kept stays, and it is tried again at the next fill
+                if (part.exists() && !part.delete()) Log.w(SkyView.TAG, "Could not delete " + part);
                 SkyView.problem(context, "draw the wallpaper", e);
                 stop(null);
                 return;
@@ -142,22 +167,24 @@ final class SkyStills {
         });
     }
 
-    /** Stills of other scenes and sizes, and of hours gone by. */
+    /** Once a day is whole: the hours gone by, and other scenes' and installs' stills (not the other way up). */
     private void forget(File keep, long now) {
         File[] folders = keep.getParentFile().listFiles();
         if (folders == null) return;
         for (File f : folders) {
             File[] files = f.listFiles();
             if (files == null) continue;
+            boolean mine = f.getName().startsWith(scene()) && f.getName().endsWith(era());
             for (File s : files) {
                 String n = s.getName();
                 // another start's half-written file is left to it for a minute
                 if (n.endsWith(".part") && now - s.lastModified() < MIN) continue;
-                boolean gone = !f.equals(keep) || !n.matches("\\d+\\.webp")
-                    || Long.parseLong(n.substring(0, n.length() - 5)) < now - 20 * MIN;
+                boolean gone = !mine || !n.matches("\\d+\\.webp")
+                    || (f.equals(keep) && Long.parseLong(n.substring(0, n.length() - 5)) < now - SkyTimes.FRESH);
                 if (gone && !s.delete()) Log.w(SkyView.TAG, "Could not delete the old still " + s);
             }
-            if (!f.equals(keep) && !f.delete()) Log.w(SkyView.TAG, "Could not delete the old folder " + f);
+            String[] left = f.list();
+            if (!mine && left != null && left.length == 0 && !f.delete()) Log.w(SkyView.TAG, "Could not delete the old folder " + f);
         }
     }
 

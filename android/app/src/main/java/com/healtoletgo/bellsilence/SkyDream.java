@@ -3,6 +3,7 @@ package com.healtoletgo.bellsilence;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.service.dreams.DreamService;
 import android.view.Gravity;
 import android.webkit.WebView;
@@ -36,6 +37,8 @@ public class SkyDream extends DreamService {
         setContentView(ground);
         try {
             String query = "scene=" + Uri.encode(SkyView.scene(this)) + "&fps=" + FPS + "&shift";
+            // in battery saver: one picture of this moment, and no more
+            if (getSystemService(PowerManager.class).isPowerSaveMode()) query += "&at=" + System.currentTimeMillis();
             web = SkyView.make(this, query, "screensaver", new SkyView.Watcher() {
                 @Override
                 public void ready() {
