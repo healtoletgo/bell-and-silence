@@ -892,7 +892,8 @@ td.acts {
   padding: 7px 10px;
   border-radius: var(--r-m);
   background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line),
+  box-shadow:
+    0 0 0 1px var(--line),
     0 6px 18px rgb(0 0 0 / 0.25);
   color: var(--ink);
   font-family: var(--f-body, inherit);
@@ -902,7 +903,8 @@ td.acts {
   text-align: left;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease,
+  transition:
+    opacity 0.2s ease,
     transform 0.2s ease;
 }
 .moddot[data-tip]:hover::after {
@@ -910,7 +912,8 @@ td.acts {
   transform: translate(-50%, 0);
 }
 .nrow.sel .glyph {
-  box-shadow: 0 0 0 2px var(--bg),
+  box-shadow:
+    0 0 0 2px var(--bg),
     0 0 0 4.5px var(--select);
 }
 .nrow.sel .ann {
@@ -1056,12 +1059,14 @@ td.acts {
 .nrow,
 .scorebox,
 .replabel {
-  transition: background-color 0.15s ease,
+  transition:
+    background-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 .glyph,
 .ann {
-  transition: box-shadow 0.15s ease,
+  transition:
+    box-shadow 0.15s ease,
     color 0.15s ease;
 }
 @media (hover: hover) {
@@ -1157,7 +1162,8 @@ body.dragging {
   transition: transform 0.2s;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 0 0 1.5px var(--ink),
+  box-shadow:
+    0 0 0 1.5px var(--ink),
     0 6px 18px rgba(0, 0, 0, 0.14);
 }
 .trash {
@@ -1190,7 +1196,8 @@ body.dragging {
   position: fixed;
   z-index: 5;
   background: var(--surface);
-  box-shadow: 0 -1px 0 var(--line),
+  box-shadow:
+    0 -1px 0 var(--line),
     0 -10px 30px rgba(0, 0, 0, 0.08);
 }
 /* the open sheet turns to another thing: what it shows slides in from the side that thing lies
@@ -1708,7 +1715,8 @@ body.dragging {
     width: var(--sheet-w, min(400px, 44vw));
     max-height: none;
     border-radius: 0;
-    box-shadow: -1px 0 0 var(--line),
+    box-shadow:
+      -1px 0 0 var(--line),
       -10px 0 30px rgba(0, 0, 0, 0.08);
     /* no padding on top: a sticky top sticks under its container's padding, and rows would show
     through it; the room is inside the sticky header instead */
@@ -1757,7 +1765,8 @@ body.dragging {
 .player .media p,
 .player .pill {
   color: var(--on-scene);
-  text-shadow: 0 1px 3px rgba(8, 14, 20, 0.6),
+  text-shadow:
+    0 1px 3px rgba(8, 14, 20, 0.6),
     0 0 16px rgba(8, 14, 20, 0.55),
     0 0 40px rgba(8, 14, 20, 0.45);
 }
@@ -2202,7 +2211,8 @@ body.dragging {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.4s ease,
+  transition:
+    opacity 0.4s ease,
     visibility 0s linear 0.4s;
 }
 .player .psession[hidden] {
@@ -2211,7 +2221,8 @@ body.dragging {
   /* faded out, and out of reach (keys, screen readers) once it has faded */
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 1s ease,
+  transition:
+    opacity 1s ease,
     visibility 0s linear 1s;
 }
 /* the volumes: the one slider (pill.ts), drawn over the scene in its ink, a veil behind */
@@ -2300,7 +2311,8 @@ body.dragging {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-  font: 500 40px / 1.1 "Alegreya",
+  font:
+    500 40px / 1.1 "Alegreya",
     Georgia,
     serif;
 }
@@ -2400,8 +2412,6 @@ body.dragging {
   .pstart {
     padding: 6px 0 max(10px, env(safe-area-inset-bottom, 0px));
   }
-  .pplay {
-  }
   .pplay > .play {
     width: 52px;
     height: 52px;
@@ -2449,7 +2459,8 @@ body.dragging {
 }
 .ahero .wm {
   margin: 22px 0 0;
-  font: 500 38px / 1.1 "Alegreya",
+  font:
+    500 38px / 1.1 "Alegreya",
     Georgia,
     serif;
   letter-spacing: 0;
@@ -2511,7 +2522,8 @@ body.dragging {
   margin: 48px 0 14px;
   text-align: center;
   color: var(--ink);
-  font: 500 26px / 1.2 "Alegreya",
+  font:
+    500 26px / 1.2 "Alegreya",
     Georgia,
     serif;
   letter-spacing: 0;
@@ -3759,7 +3771,8 @@ body::before {
 }
 .brand .wm {
   white-space: nowrap;
-  font: 500 24px / 1 "Alegreya",
+  font:
+    500 24px / 1 "Alegreya",
     Georgia,
     serif;
   letter-spacing: 0;
@@ -4127,7 +4140,8 @@ html.typing .canvas:not(.sheet *) {
 :is(.pill, .bellmore .ctl:not(:has(select)))::after {
   bottom: calc(1px + var(--p, 0) * 6px);
   background: var(--beadcol, var(--button));
-  box-shadow: 0 0 0 3px var(--beadring, var(--surface)),
+  box-shadow:
+    0 0 0 3px var(--beadring, var(--surface)),
     inset 0 0 0 1.5px rgba(40, 28, 0, 0.35);
 }
 .tsession .tname {
