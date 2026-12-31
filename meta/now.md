@@ -8,7 +8,9 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **About is a page of the app and messages are cards** with Close, a ring for their time, and on a failure Copy and Report (DESIGN.md, “About,
   inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
 - **Next:** a visual craftsmanship audit of the whole app by Vesper (`~/.claude/agents/vesper.md`), which changes nothing here.
-- **Waits for Shawn:** which build goes in the App Store draft (it has 575), and Google Play's listing pictures (`store/play/`), not yet uploaded.
+- **Waits for Shawn:** which build goes in the App Store draft (it has 575), and sending Google Play's
+  listing for review. Its draft has the eight new phone pictures (saved 2026-12-31), but still the old description: `store/play/full.txt` is
+  the new one, to be put in first.
 
 ## Version 1.0.0 (2026-12-30)
 
@@ -32,8 +34,8 @@ Shawn asked to take this up again on 2026-12-29 and has an Android phone at hand
    beside the others outside the repository; it may release to testing tracks only.
 4. **Google published it to the closed test on 2026-12-29** (“Alpha”; Canada, Colombia, United States), hours after it was
    submitted: the store listing, Play's questions and build 563. The words, pictures and answers are in `store/play/`.
-5. **The eight new phone pictures (`store/play/phone-*.png`, 2026-12-31) are not in Play Console yet;** it still shows the seven old
-   ones. Apple's draft has its new ones. **The listing is changed by hand, in Play Console.** The release key's account is refused when it saves the listing, even with
+5. **The eight new phone pictures (`store/play/phone-*.png`) are saved in Play Console's draft (2026-12-31);** the public listing shows the seven old
+   ones until it is sent for review. Apple's draft has its new ones. **The listing is changed by hand, in Play Console.** The release key's account is refused when it saves the listing, even with
    “Manage store presence”; its releases to internal testing work.
 6. **The closed test needs 12 testers; its list has 1.** `npm run release android` sends to internal testing only.
 
