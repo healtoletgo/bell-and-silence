@@ -14,7 +14,7 @@
 //   still there; with
 //   health() (can it be written: 'unavailable', 'ask', 'on', 'off') and connectHealth() (ask once)
 // - file(name, at, data): a file's bytes, a slice at a time, written under its name; share(name):
-//   that file in the share sheet. dom.ts's saveFile hands files here on iOS (setDownloads),
+//   that file in the share sheet. dom.ts's saveFile hands files here on a phone (setDownloads),
 //   where the web view ignores a download link
 // - back: press({ to }): the Live Activity's Pause / Resume was pressed, asking for that state; the
 //   player decides (it does nothing when the session is already so, done, or closed); and
@@ -75,8 +75,9 @@ interface NativePlugin {
   connectHealth(): Promise<{ state: HealthState }>;
   /** bytes of a file (base64), written at `at` (a count of bytes; 0 begins it again) */
   file(o: { name: string; at: number; data: string }): Promise<void>;
-  /** the file written under this name, in the share sheet: rejects with code 'declined' when closed without a choice */
-  share(o: { name: string }): Promise<void>;
+  /** the file written under this name, in the share sheet: rejects with code 'declined' when closed without a choice. Android's says
+   *  whether it was `saved`, or taken by another app, which alone knows what became of it */
+  share(o: { name: string }): Promise<{ saved: boolean } | undefined>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(
     event: 'problem',
@@ -110,8 +111,8 @@ export type Wanted = 'playing' | 'paused';
 
 // the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health, your devices)
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
-/** What of it shows a session and hears its Pause and Resume: Android's has this much. */
-const showing: Pick<NativePlugin, 'playing' | 'addListener'> | null =
+/** What Android's has too: a session shown, with its Pause and Resume heard, and a file handed to the person. */
+const phone: Pick<NativePlugin, 'playing' | 'addListener' | 'file' | 'share'> | null =
   plugin ?? (Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null);
 
 // ---------- your other devices (DESIGN.md, "Devices") ----------
@@ -164,13 +165,13 @@ const SLICE = 512 * 1024;
 /** The files being handed on, one after another. */
 let filing: Promise<unknown> = Promise.resolve();
 /** A file, written by the shell a slice at a time, then shown in the share sheet. */
-async function shareFile(name: string, data: Blob): Promise<void> {
-  if (!plugin) return;
+async function shareFile(name: string, data: Blob): Promise<boolean> {
+  if (!phone) throw new Error('There is no phone here to share a file');
   for (let at = 0; at === 0 || at < data.size; at += SLICE) {
     const bytes = new Uint8Array(await data.slice(at, at + SLICE).arrayBuffer());
-    await plugin.file({ name, at, data: base64Of(bytes) });
+    await phone.file({ name, at, data: base64Of(bytes) });
   }
-  await plugin.share({ name });
+  return (await phone.share({ name }))?.saved ?? true;
 }
 /** The shell's downloads: each file shared after the one before has ended, however it ended (its caller hears how). */
 const shellDownloads: Downloads = {
@@ -222,7 +223,7 @@ export function barsFollowPage(): void {
 
 /** The session changed (or was left: null). */
 export function playing(state: NowPlaying | null): void {
-  showing?.playing({ state }).catch((err: unknown) => fail('show the session on the Lock Screen', err));
+  phone?.playing({ state }).catch((err: unknown) => fail('show the session on the Lock Screen', err));
 }
 
 // ---------- the watch's catalog ----------
@@ -346,18 +347,18 @@ export function installNative(hooks: {
   /** a session the watch played, to keep (merged in, as one from elsewhere is) */
   keep: (s: T.Session) => Promise<unknown>;
 }): void {
-  if (!showing) return;
-  showing
+  if (!phone) return;
+  phone
     .addListener('press', (e) => {
       if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);
     })
     .catch((err: unknown) => fail('listen for the Lock Screen', err));
-  showing
+  phone
     .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
     .catch((err: unknown) => fail("listen for the phone's own failures", err));
-  if (!plugin) return;
-  // on iOS saveFile hands files to the share sheet (the web view ignores a download link)
+  // saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
+  if (!plugin) return;
   plugin
     .addListener('session', (e) => {
       // one after another, in the order they came: a later draw's session lets an older draw go

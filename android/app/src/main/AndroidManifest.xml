@@ -24,6 +24,13 @@
 
         </activity>
 
+        <!-- the share sheet's first choice: the file kept where the person says -->
+        <activity
+            android:name=".SaveActivity"
+            android:label="@string/save_to_files"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:exported="false" />
+
         <!-- a practice goes on with the screen off -->
         <service
             android:name=".SessionService"

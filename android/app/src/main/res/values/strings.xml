@@ -4,4 +4,6 @@
     <string name="title_activity_main">Bell &amp; Silence</string>
     <string name="package_name">com.healtoletgo.bellsilence</string>
     <string name="custom_url_scheme">com.healtoletgo.bellsilence</string>
+    <!-- the share sheet's first choice, in the iPhone's words -->
+    <string name="save_to_files">Save to Files</string>
 </resources>

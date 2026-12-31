@@ -1678,7 +1678,7 @@ Verified: it compiles (app and widget). Not verified: pressing it on a device.
 
 ### On Android (2026-12-29)
 The same two messages, no new word: `playing(state)` in, `press { to }` back (NativePlugin.java, which has
-no more of the iPhone's plugin than that and `problem`). What it draws is Android's own player on the Lock
+no more of the iPhone's plugin than that, `problem`, and `file` and `share`). What it draws is Android's own player on the Lock
 Screen and in the notifications: a media session with the practice's name, how far it is, and Pause or
 Resume. SessionService holds it: a foreground service, without which Android puts the app to sleep with the
 screen. The page then goes on sounding the practice itself. It stands while the practice is open
@@ -1883,14 +1883,16 @@ what the kernel cannot already say.
   to it is lost. (The sync folder, which kept files beside its bundles, was replaced by Devices,
   2026-12-02: a file in a bundle has one form again, inside it.)
 - **A file is handed to the person in one place** (dom.ts `saveFile`): by the artifact viewer's
-  downloads, else a download link; on iOS, iPhone and iPad (whose web view ignores a download link) by the
+  downloads, else a download link; on a phone or iPad (whose web view ignores a download link) by the
   share sheet. The shell is one more `Downloads` (`setDownloads`, from native.ts; it wins over the
   viewer's): two messages, `file(name, at, data)` writes a file's bytes a 512 KiB slice at a time
   (`at` counts bytes; 0 begins the file again), so a 17 MB WAV is never one bridge string, and
   `share(name)` shows it in the share sheet (on iPad a popover centred on the page) and ends when
   it closes; closed without a choice is `declined`, quiet, as the viewer's is. "Saved name." means
-  handed on (the sheet may have sent it to Messages, not to Files). Hole: Android (no plugin
-  there) still has the download link.
+  handed on (the sheet may have sent it to Messages, not to Files). **On Android (2026-12-31)** the same two messages: Android's
+  sheet has no place for the phone itself, so **Save to Files** (the iPhone's words) stands first in it: SaveActivity.java, the system's own
+  window for where, then the file written there. `share` answers whether it was `saved`; a file another app took says nothing (Android
+  doesn't tell what became of it there), and a save that failed is shown. The files wait in the app's cache for an hour, for the app that took them.
 ## Recording
 
 - A session begins when a score is played as the whole (Home's play, the editor's Play) and its

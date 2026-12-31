@@ -492,9 +492,10 @@ export function copyButton(label: string, gather: () => Promise<string>): HTMLBu
 
 // ---------- files ----------
 /** Who takes a file saveFile hands over: the artifact viewer's downloads, or the native shell's share sheet (native.ts).
- * It rejects with code 'declined' when the person says no. */
+ * It rejects with code 'declined' when the person says no; it answers false when another app took the file, which says itself how that
+ * ended. */
 export interface Downloads {
-  save(o: { filename: string; data: Blob }): Promise<void>;
+  save(o: { filename: string; data: Blob }): Promise<boolean | undefined>;
 }
 declare global {
   interface Window {
@@ -520,8 +521,7 @@ export function setDownloads(d: Downloads): void {
 export async function saveFile(filename: string, blob: Blob): Promise<void> {
   if (downloads) {
     try {
-      await downloads.save({ filename, data: blob });
-      toast(`Saved ${filename}.`);
+      if ((await downloads.save({ filename, data: blob })) !== false) toast(`Saved ${filename}.`);
     } catch (e) {
       // quiet when the person said no: declining is not a failure
       const code = typeof e === 'object' && e && 'code' in e ? e.code : null;

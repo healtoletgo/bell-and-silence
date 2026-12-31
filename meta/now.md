@@ -50,7 +50,7 @@ does not need this. Google's pages:
 
 - **Playing with the screen off is built** (`SessionService.java`; DESIGN.md, “On Android”), measured for 40 s in
   forced deep sleep. Shawn has still to try a whole sit, off the charger.
-- It has no watch, health record or share sheet for files, as the iPhone has.
+- It has no watch or health record, as the iPhone has, and meets your other devices only as a browser does (Sync).
 - **The heartbeat was all but silent on the A14's speaker;** at full it could be heard. Phones now sound it 3.5 dB
   louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). In build 561; Shawn is to judge it.
 - Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath
