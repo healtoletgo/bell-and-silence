@@ -580,7 +580,8 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   micropractices. A score's duration says what it is: an exact duration or a range (the time it
   is given when played whole) makes a **practice**; a duration of **fill** makes a **piece**,
   meant to go inside others, taking the time its place gives it. What is made from a practice stays a
-  practice, set to ∞ too. Practices have the brand's
+  practice, set to ∞ too, and so is one of yours made from nothing but the score kind (an import, a
+  link, a sync or an older build can give one): it is on Home. Practices have the brand's
   two-leaf glyph; pieces keep the score glyph. The built-in pieces are Opening bells, Settling in,
   Focus and rest, Slow breaths, A bell, sometime, A micropractice a minute. Retired built-ins
   (Reminders, Random reminders, Guided sit, and the old My practice and My piece) stay defined,

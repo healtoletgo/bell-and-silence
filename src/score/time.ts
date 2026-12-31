@@ -27,10 +27,14 @@ function isFill(S: Store, id: string): boolean {
 /**
  * A piece: a score meant to go inside others (its duration is fill); otherwise a score is a practice.
  * A score made from a practice stays a practice whatever its duration: set to ∞ it is still one.
+ * One of yours (or a draft) made from nothing but the bare kind, which an import, a link, a sync or an
+ * older build can give, is a practice too, so that it is on Home; a built-in such as this is a piece.
  */
 export function isPiece(S: Store, id: string): boolean {
   if (kindOf(S, id) !== 'score' || resolve(S, id, 'duration') !== 'fill') return false;
-  const from = S.user[id]?.proto ?? S.builtin[id]?.proto;
+  const mine = S.user[id];
+  if ((mine?.catalog || mine?.draft) && mine.proto === 'score') return false;
+  const from = mine?.proto ?? S.builtin[id]?.proto;
   // every score's chain ends at the bare kind; only what is made from something more can be from a practice
   const base = from ? (S.user[from] ?? S.builtin[from]) : undefined;
   return !(from && base?.proto && !isPiece(S, from));
