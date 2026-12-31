@@ -39,11 +39,11 @@ enum Practices {
         }
     }
 
-    /// The one played last (the list is latest first), else Sit; an id is always had.
+    /// The one played last (the list is latest first), else Sit, list or no list.
     static func last() -> String {
         let list = listed()
         if let first = list.first, first.played != nil { return first.id }
-        return list.first { $0.id == sit }?.id ?? list.first?.id ?? sit
+        return sit
     }
 }
 

@@ -38,6 +38,15 @@ final class TagWriter: NSObject, NFCNDEFReaderSessionDelegate {
         session?.invalidate(errorMessage: "Not written.")
     }
 
+    /// A tag that was lost says so; every other failure gives its own reason.
+    private func stop(_ error: Error) {
+        let lost: [NFCReaderError.Code] = [.readerTransceiveErrorTagConnectionLost, .readerTransceiveErrorTagNotConnected]
+        if let code = (error as? NFCReaderError)?.code, lost.contains(code) { return stop("moved", "\(error)") }
+        call?.reject(error.localizedDescription, nil, error, ["trace": "\(error)"])
+        call = nil
+        session?.invalidate(errorMessage: "Not written.")
+    }
+
     func readerSession(_ session: NFCNDEFReaderSession, didDetectNDEFs messages: [NFCNDEFMessage]) {}
 
     func readerSession(_ session: NFCNDEFReaderSession, didDetect tags: [NFCNDEFTag]) {
@@ -47,9 +56,9 @@ final class TagWriter: NSObject, NFCNDEFReaderSessionDelegate {
         }
         let message = NFCNDEFMessage(records: [record])
         session.connect(to: tag) { error in
-            if let error { return self.stop("moved", "\(error)") }
+            if let error { return self.stop(error) }
             tag.queryNDEFStatus { status, holds, error in
-                if let error { return self.stop("moved", "\(error)") }
+                if let error { return self.stop(error) }
                 switch status {
                 case .notSupported: return self.stop("format", "not NDEF")
                 case .readOnly: return self.stop("locked", "locked")
@@ -57,7 +66,7 @@ final class TagWriter: NSObject, NFCNDEFReaderSessionDelegate {
                 }
                 if holds < message.length { return self.stop("small", "too small", ["holds": holds, "needs": message.length]) }
                 tag.writeNDEF(message) { error in
-                    if let error { return self.stop("moved", "\(error)") }
+                    if let error { return self.stop(error) }
                     self.call?.resolve()
                     self.call = nil
                     session.alertMessage = "Written."
@@ -73,7 +82,7 @@ final class TagWriter: NSObject, NFCNDEFReaderSessionDelegate {
         case .readerSessionInvalidationErrorSessionTimeout: refuse("none", "no tag found")
         default:
             // after a write or a refusal of ours there is no call left to tell
-            refuse("failed", "\(error.localizedDescription)", ["trace": "\(error)"])
+            refuse("internal", "\(error.localizedDescription)", ["trace": "\(error)"])
         }
     }
 }

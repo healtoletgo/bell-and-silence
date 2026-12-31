@@ -21,3 +21,23 @@ struct PlayPractice: AppIntent {
         return .result()
     }
 }
+
+/// The Control Center button's: the practice chosen for it, and nothing when none is. One since
+/// deleted sends its id, so the page says so.
+struct PlayChosen: AppIntent {
+    static var title: LocalizedStringResource = "Play"
+    static var isDiscoverable = false
+    static var openAppWhenRun = true
+
+    @Parameter(title: "Practice") var practice: PracticeEntity?
+
+    init() {}
+    init(practice: PracticeEntity?) { self.practice = practice }
+
+    @MainActor func perform() async throws -> some IntentResult {
+        guard let id = practice?.id else { return .result() }
+        guard let url = Ways.link(id) else { throw Practices.Unreadable(errorDescription: "no link for \(id)") }
+        Arrived.take(url)
+        return .result()
+    }
+}

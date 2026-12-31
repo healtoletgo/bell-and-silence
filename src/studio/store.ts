@@ -51,6 +51,8 @@ const RETIRED: Readonly<Record<string, string>> = {
   'image:meadow': 'image:hills',
   'image:horizons': 'image:mountains',
 };
+/** The id a thing goes by now: a retired built-in's is the one that took its place. */
+export const currentId = (id: string): string => RETIRED[id] ?? id;
 const isTombstone = (t: unknown): t is Tombstone =>
   K.isObj(t) && typeof t['id'] === 'string' && typeof t['deleted'] === 'number';
 /**

@@ -18,19 +18,26 @@ enum Ways {
     }
 }
 
-/// A link from the app's own native code (a quick action, Siri, the control) on its way to the page:
-/// held until the app's plugin is there to take it.
+/// Why something that arrived could not be a link.
+struct NoLink: LocalizedError {
+    let errorDescription: String?
+}
+
+/// A link from the app's own native code (a quick action, Siri, the control) on its way to the page,
+/// or why there is none: held until the app's plugin is there to take it.
 @MainActor enum Arrived {
-    private static var waiting: URL?
-    static var handler: ((URL) -> Void)? {
+    private static var waiting: Result<URL, NoLink>?
+    static var handler: ((Result<URL, NoLink>) -> Void)? {
         didSet {
-            if let url = waiting, let handler {
+            if let arrived = waiting, let handler {
                 waiting = nil
-                handler(url)
+                handler(arrived)
             }
         }
     }
-    static func take(_ url: URL) {
-        if let handler { handler(url) } else { waiting = url }
+    static func take(_ url: URL) { pass(.success(url)) }
+    static func fail(_ why: String) { pass(.failure(NoLink(errorDescription: why))) }
+    private static func pass(_ arrived: Result<URL, NoLink>) {
+        if let handler { handler(arrived) } else { waiting = arrived }
     }
 }

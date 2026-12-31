@@ -88,9 +88,10 @@ struct ChooseControl: ControlConfigurationIntent {
 struct ControlShown: AppIntentControlValueProvider {
     func previewValue(configuration: ChooseControl) -> PracticeEntity? { configuration.practice }
     func currentValue(configuration: ChooseControl) async throws -> PracticeEntity? {
-        // its name as it is now; none when unchosen or gone
+        // its name as it is now; none when unchosen; gone, its id with no name, so a press still says so
+        guard let chosen = configuration.practice else { return nil }
         let list = try Practices.read() ?? []
-        return list.first { $0.id == configuration.practice?.id }.map { PracticeEntity(id: $0.id, name: $0.name) }
+        return PracticeEntity(id: chosen.id, name: list.first { $0.id == chosen.id }?.name ?? "")
     }
 }
 
@@ -98,9 +99,10 @@ struct ControlShown: AppIntentControlValueProvider {
 struct PlayControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         AppIntentControlConfiguration(kind: "play", provider: ControlShown()) { practice in
-            ControlWidgetButton(action: PlayPractice(practice: practice)) {
+            ControlWidgetButton(action: PlayChosen(practice: practice)) {
                 // the mark needs drawing as a symbol before it can stand here
-                Label(practice.map { "Play \($0.name)" } ?? "Choose a practice", systemImage: "play.fill")
+                let name = practice?.name ?? ""
+                Label(name.isEmpty ? "Choose a practice" : "Play \(name)", systemImage: "play.fill")
             }
         }
         .displayName("Play")

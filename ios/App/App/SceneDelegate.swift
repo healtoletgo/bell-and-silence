@@ -15,7 +15,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// Its practice's link, on to the page; false when the action names none.
     @discardableResult static func take(_ item: UIApplicationShortcutItem) -> Bool {
         guard let id = item.userInfo?["id"] as? String, let url = Ways.link(id) else {
-            NSLog("Bell & Silence: a quick action names no practice: \(item.type)")
+            Task { @MainActor in Arrived.fail("the quick action names no practice") }
             return false
         }
         Task { @MainActor in Arrived.take(url) }

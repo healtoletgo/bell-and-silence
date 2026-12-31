@@ -97,14 +97,6 @@ public class WaysPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void cancelTag(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
-            if (writing != null) writing.cancel();
-            call.resolve();
-        });
-    }
-
-    @PluginMethod
     public void nfcSettings(PluginCall call) {
         try {
             getActivity().startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
@@ -126,7 +118,11 @@ public class WaysPlugin extends Plugin {
         // Android 16 on sends a tag's link as VIEW; before it, as NDEF_DISCOVERED
         if (!Intent.ACTION_VIEW.equals(action) && !"android.nfc.action.NDEF_DISCOVERED".equals(action)) return;
         Uri link = intent.getData();
-        if (link == null || !"https".equals(link.getScheme())) return;
+        if (link == null || !"https".equals(link.getScheme())) {
+            String why = link == null ? "it has no address" : "it is not an https address";
+            notifyListeners("problem", new JSObject().put("doing", "open a link").put("error", why), true);
+            return;
+        }
         notifyListeners("open", new JSObject().put("url", link.toString()), true);
     }
 }

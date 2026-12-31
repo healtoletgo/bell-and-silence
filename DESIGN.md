@@ -2801,12 +2801,12 @@ is its one parser. In a browser `/play/` leads to `/#play=<id>`, which the web a
 one paused resumes; the same one playing, nothing; one that has ended and waits for Done is kept as Done keeps it;
 another playing or paused is never replaced, and the card says “‹name› is still playing” with **Play “name”**, which
 keeps the open one as Done would. A practice that cannot be played shows its page. "That link doesn't name a
-practice." "That practice was deleted." (a tombstone says so) "That practice isn't on this device." Sound held for
+practice." "That practice was deleted." (a tombstone says so) "That practice isn't on this device." Paused: "‹name› is paused". An endless one: "‹name› is a piece, not a practice", over its page. A retired built-in's link goes to the one in its place. Sound held for
 want of a touch is the player's own stuck sound.
 
 **The site.** scripts/build.ts writes `play/`, `.well-known/apple-app-site-association` and `assetlinks.json`;
 pages.yml stays on upload-pages-artifact v3 (v4 drops dot folders) and fetches both files after a deploy. Only
-`/play/` is claimed. Play's app signing certificate is not in the repo: the build says so until it is.
+`/play/` is claimed. assetlinks.json names the upload key's certificate and Play's app signing one; the build fails without either.
 
 **What the phones are told** (`practices`, at launch and when the app is put away): every practice on Home, latest
 played first, `{ id, name, duration, played? }`; the watch's catalog is apart. The icon's long press shows four
@@ -2815,7 +2815,7 @@ no longer in Bell & Silence." A refusal: "Could not update your phone's shortcut
 
 **Tags.** ⋯ on a practice's page has **Write to NFC tag** where the device has NFC (not iPad, not a browser, not a
 part or a piece); a built-in practice too. The tag holds the link alone, is not locked, and has no Android
-Application Record. Bridge: `nfc`, `writeTag`, `cancelTag`, `nfcSettings`; a refusal is a code, and its words are in
+Application Record. Bridge: `nfc`, `writeTag`, `nfcSettings`; a refusal is a code, and its words are in
 src/link.ts (`tagRefusal`): "Could not write the tag: ‹why›". Cancel is a note. Written: "Written. Tap the tag to
 start “Sit”.", or for one of yours "Starts “Sit” on your devices."
 

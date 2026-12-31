@@ -15,7 +15,6 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "practices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nfc", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeTag", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "cancelTag", returnType: CAPPluginReturnPromise),
     ]
 
     override public func load() {
@@ -30,7 +29,12 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
                 retainUntilConsumed: true)
         }
         Task { @MainActor [weak self] in
-            Arrived.handler = { url in self?.open(url) }
+            Arrived.handler = { arrived in
+                switch arrived {
+                case .success(let url): self?.open(url)
+                case .failure(let why): self?.problem(why.localizedDescription)
+                }
+            }
         }
     }
 
@@ -78,22 +82,19 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
             self.writing?.start()
         }
     }
-    @objc func cancelTag(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            self.writing?.cancel()
-            call.resolve()
-        }
-    }
-
     @objc private func linked(_ note: Notification) {
         guard let url = (note.object as? [String: Any])?["url"] as? URL else {
-            return CAPLog.print("Ways: a link arrived with no address")
+            return problem("it has no address")
         }
         open(url)
     }
 
+    private func problem(_ why: String) {
+        notifyListeners("problem", data: ["doing": "open a link", "error": why], retainUntilConsumed: true)
+    }
+
     private func open(_ url: URL) {
-        guard url.scheme == "https" else { return }
+        guard url.scheme == "https" else { return problem("it is not an https address") }
         notifyListeners("open", data: ["url": url.absoluteString], retainUntilConsumed: true)
     }
 }

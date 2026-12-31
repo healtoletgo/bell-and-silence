@@ -13,8 +13,6 @@ export function linkedId(url: string): string | null {
 
 /** An id as a fragment writes it (`:` may arrive as %3A); null when there is none. */
 function idOf(written: string): string | null {
-  // a % not followed by two hex digits makes decodeURIComponent throw: such text names nothing
-  if (/%(?![0-9a-fA-F]{2})/.test(written)) return null;
   const id = written.replaceAll('%3A', ':').replaceAll('%3a', ':');
   return /^[\w.:~-]+$/.test(id) ? id : null;
 }

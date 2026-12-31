@@ -8,7 +8,7 @@ import { changedDraft, lenText, practiceIds } from './catalog.ts';
 import { open as openPage } from './edit.ts';
 import { go } from './nav.ts';
 import { keepAsDone, openSession, playable, playWhole, press } from './player.ts';
-import { baseOf, needsText, S, tryLayout, wasDeleted } from './store.ts';
+import { baseOf, currentId, needsText, S, tryLayout, wasDeleted } from './store.ts';
 import { ui } from './ui.ts';
 
 /** A way in that names nothing: Home (unless something is open over the page), and why. */
@@ -31,9 +31,16 @@ function start(id: string): void {
 
 /** A link arrived, from anywhere. */
 export function openLink(url: string): void {
-  const id = linkedId(url);
-  if (id === null) {
+  const linked = linkedId(url);
+  if (linked === null) {
     refuse("That link doesn't name a practice.");
+    return;
+  }
+  // a built-in taken out names the one in its place: a tag already written still works
+  const id = currentId(linked);
+  if (K.kindOf(S, id) === 'score' && K.isPiece(S, id)) {
+    if (!openSession()) openPage(id);
+    toast(`“${K.displayName(S, id)}” is a piece, not a practice.`);
     return;
   }
   if (!practiceIds().includes(id)) {
@@ -48,7 +55,10 @@ export function openLink(url: string): void {
       press('playing');
       break;
     case 'blocked':
-      toast(`“${now?.name}” is still playing.`, { label: `Play “${K.displayName(S, id)}”`, run: () => start(id) });
+      toast(`“${now?.name}” is ${now?.state === 'paused' ? 'paused' : 'still playing'}.`, {
+        label: `Play “${K.displayName(S, id)}”`,
+        run: () => start(id),
+      });
       break;
     case 'play':
       start(id);

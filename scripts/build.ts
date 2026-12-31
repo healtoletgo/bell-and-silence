@@ -131,9 +131,9 @@ async function buildGuide(headLines: string[], css: string, appBody: string, mad
  * The certificates Android lets open `/play/` links in the app, by their SHA-256: the upload key's (a
  * build sent by hand), and Play's app signing key's, which only Play Console shows. Both are public.
  */
-const CERTIFICATES: Record<'upload' | 'play', string | null> = {
+const CERTIFICATES: Record<'upload' | 'play', string> = {
   upload: '35:B3:F0:53:D1:8B:E9:E9:57:0D:77:5B:16:CB:37:E9:9C:19:E8:C2:BA:AE:60:84:42:3D:69:6A:B8:37:46:F1',
-  play: null,
+  play: 'E1:FF:AB:32:88:3A:36:6F:61:24:FC:47:A4:2E:7B:4D:B6:A1:99:D1:EA:DF:5F:58:1C:79:10:6F:30:1B:80:90',
 };
 /** The link's page, and the two files that let the phones' apps open it (docs/design/ways-in.md). */
 function writeWaysIn(site: string): void {
@@ -150,10 +150,10 @@ function writeWaysIn(site: string): void {
     join(site, '.well-known', 'apple-app-site-association'),
     `${JSON.stringify({ applinks: { details: [{ appIDs: [`6Z2R9MJPUC.${app}`], components: [{ '/': '/play/' }] }] } })}\n`,
   );
-  if (!CERTIFICATES.play)
-    process.stderr.write(
-      'build: assetlinks.json has no Play app signing certificate, so copies from Play will not open links. Copy its SHA-256 from Play Console (Test and release, App integrity, App signing) into CERTIFICATES.play in scripts/build.ts\n',
-    );
+  // without one, the copies it signs would not open links, and nothing would say so
+  for (const [which, sha] of Object.entries(CERTIFICATES))
+    if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(sha))
+      throw new Error(`build: CERTIFICATES.${which} is not a SHA-256 of 32 bytes as AA:BB:…: "${sha}"`);
   writeFileSync(
     join(site, '.well-known', 'assetlinks.json'),
     `${JSON.stringify([
@@ -162,7 +162,7 @@ function writeWaysIn(site: string): void {
         target: {
           namespace: 'android_app',
           package_name: app,
-          sha256_cert_fingerprints: Object.values(CERTIFICATES).filter((c) => c !== null),
+          sha256_cert_fingerprints: Object.values(CERTIFICATES),
         },
       },
     ])}\n`,

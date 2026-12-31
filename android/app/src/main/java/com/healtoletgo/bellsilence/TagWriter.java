@@ -70,6 +70,12 @@ final class TagWriter implements NfcAdapter.ReaderCallback {
         tell.run();
     }
 
+    private static JSObject trace(Exception e) {
+        StringWriter out = new StringWriter();
+        e.printStackTrace(new PrintWriter(out));
+        return new JSObject().put("trace", out.toString());
+    }
+
     /** On the NFC thread. */
     @Override
     public void onTagDiscovered(Tag tag) {
@@ -79,11 +85,10 @@ final class TagWriter implements NfcAdapter.ReaderCallback {
         } catch (TagLostException e) {
             told = () -> call.reject("the tag was lost", "moved", e);
         } catch (IOException e) {
-            told = () -> call.reject(String.valueOf(e), "moved", e);
+            String why = e.getMessage() == null ? String.valueOf(e) : e.getMessage();
+            told = () -> call.reject(why, null, e, trace(e));
         } catch (Exception e) {
-            StringWriter trace = new StringWriter();
-            e.printStackTrace(new PrintWriter(trace));
-            told = () -> call.reject(String.valueOf(e), "internal", e, new JSObject().put("trace", trace.toString()));
+            told = () -> call.reject(String.valueOf(e), "internal", e, trace(e));
         }
         Runnable then = told;
         activity.runOnUiThread(() -> end(then));

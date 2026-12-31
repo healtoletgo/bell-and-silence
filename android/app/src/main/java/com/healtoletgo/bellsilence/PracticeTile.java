@@ -29,10 +29,10 @@ public class PracticeTile extends TileService {
         });
     }
 
-    private Practices.Practice last() {
+    /** The list, or null: none yet, or unreadable, and then Play still means Sit. */
+    private List<Practices.Practice> listed() {
         try {
-            List<Practices.Practice> list = Practices.read(this);
-            return Practices.last(list);
+            return Practices.read(this);
         } catch (IOException | JSONException e) {
             // said in the app's messages when it next opens (WaysPlugin.load)
             Log.e("BellSilence", "Could not read the practices", e);
@@ -56,8 +56,13 @@ public class PracticeTile extends TileService {
         if (tile == null) return;
         SessionService.Session s = SessionService.open();
         String word = s == null ? "Play" : s.is("playing") ? "Pause" : "Resume";
-        Practices.Practice p = s == null ? last() : null;
-        String name = s != null ? s.name : p != null ? p.name : "Bell & Silence";
+        String name;
+        if (s != null) name = s.name;
+        else {
+            List<Practices.Practice> list = listed();
+            Practices.Practice p = Practices.find(list, Practices.lastId(list));
+            name = p != null ? p.name : "Sit";
+        }
         tile.setIcon(Icon.createWithResource(this, R.drawable.ic_mark));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.setLabel(word);
@@ -80,8 +85,7 @@ public class PracticeTile extends TileService {
 
     @SuppressWarnings("deprecation")
     private void play() {
-        Practices.Practice p = last();
-        Intent open = p == null ? new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) : Practices.play(this, p.id);
+        Intent open = Practices.play(this, Practices.lastId(listed()));
         if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(
             PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
         );

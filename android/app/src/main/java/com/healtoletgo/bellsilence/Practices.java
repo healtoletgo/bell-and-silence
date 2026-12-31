@@ -73,13 +73,9 @@ final class Practices {
         return parse(new String(f.readFully(), StandardCharsets.UTF_8));
     }
 
-    /** The one played last, else Sit, else the first; null when there are none. */
-    static Practice last(List<Practice> list) {
-        if (list == null || list.isEmpty()) return null;
-        // latest played first
-        if (list.get(0).played > 0) return list.get(0);
-        Practice sit = find(list, SIT);
-        return sit != null ? sit : list.get(0);
+    /** The id Play means: the one played last (the list is latest first), else Sit, list or no list. */
+    static String lastId(List<Practice> list) {
+        return list != null && !list.isEmpty() && list.get(0).played > 0 ? list.get(0).id : SIT;
     }
 
     static Practice find(List<Practice> list, String id) {
