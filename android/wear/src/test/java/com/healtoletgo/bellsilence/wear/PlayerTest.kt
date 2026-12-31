@@ -63,6 +63,18 @@ class PlayerTest {
             assertEquals(22050, wavOf(File("src/main/assets/bells/$key.wav").readBytes()).first)
     }
 
+    @Test fun `every strike has its feel, and it plays as a waveform as long as the feel`() {
+        val strikes = library.practices.flatMap { it.bells } + library.bells.map { it.strike }
+        for (bell in strikes) {
+            val feel = library.feels.getValue(bell.feelKey)
+            val (timings, amplitudes) = waveform(feel)
+            assertEquals(timings.size, amplitudes.size)
+            assertTrue(timings.all { it > 0 } && amplitudes.all { it in 0..255 })
+            val long = feel.points.last().first * 1000
+            assertTrue(timings.sum() >= long - 1 && timings.sum() <= long + 80)
+        }
+    }
+
     private val sit = Practice("score:x", "X", 600.0, 1, listOf(0.0, 60.0, 120.0, 120.0, 180.0, 600.0).map { Bell(it, "a", 0.0) })
 
     @Test fun `after a gap only the latest missed bell is struck, and the gap is not played`() {

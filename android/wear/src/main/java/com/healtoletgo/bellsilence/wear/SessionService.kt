@@ -43,7 +43,7 @@ class SessionService : Service(), Watch {
 
     override fun onCreate() {
         super.onCreate()
-        sound = Sound(this)
+        sound = Sound(this) { app.library.feels }
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bellsilence:session")
         awake.setReferenceCounted(false)
     }

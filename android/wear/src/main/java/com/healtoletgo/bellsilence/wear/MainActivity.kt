@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sound = Sound(this)
+        sound = Sound(this) { app.library.feels }
         page = savedInstanceState?.getString(PAGE)
         // the player has the rim to itself: no time over its arc
         setContent { MaterialTheme { AppScaffold(timeText = { if (SessionService.now.value == null) TimeText() }) { Screens() } } }

@@ -16,6 +16,8 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /** A mono 16-bit WAV's rate and samples, as watch-sound.ts writes them; throws on anything else. */
 fun wavOf(bytes: ByteArray): Pair<Int, ByteArray> {
@@ -42,7 +44,29 @@ fun wavOf(bytes: ByteArray): Pair<Int, ByteArray> {
     throw IllegalArgumentException("a WAV with no data chunk")
 }
 
-class Sound(private val context: Context) {
+/**
+ * A feel as Android's waveform: each point's strength until the next. A round strike (sharpness low)
+ * swells in over at most 60 ms; a crisp one begins at its strength.
+ */
+fun waveform(feel: Feel): Pair<LongArray, IntArray> {
+    val timings = mutableListOf<Long>()
+    val amplitudes = mutableListOf<Int>()
+    fun add(ms: Long, strength: Double) {
+        if (ms <= 0) return
+        timings.add(ms)
+        amplitudes.add((strength * 255).roundToInt().coerceIn(0, 255))
+    }
+    val first = feel.points.first().second
+    val swell = (60 * (1 - feel.sharp.coerceIn(0.0, 1.0))).toLong()
+    add(swell / 2, first / 3)
+    add(swell - swell / 2, first * 2 / 3)
+    for ((from, to) in feel.points.zipWithNext()) add(((to.first - from.first) * 1000).roundToLong(), from.second)
+    // a feel of one point is a tap
+    if (timings.isEmpty()) add(120, first)
+    return timings.toLongArray() to amplitudes.toIntArray()
+}
+
+class Sound(private val context: Context, private val feels: () -> Map<String, Feel>) {
     private val tracks = HashMap<String, AudioTrack>()
     private val vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
     private val main = Handler(Looper.getMainLooper())
@@ -77,12 +101,14 @@ class Sound(private val context: Context) {
         }
     }
 
+    /** One strike: felt and heard together. */
     fun strike(bell: Bell) {
-        feel()
+        feel(bell)
         prepare(setOf(bell.bell))
         // one that could not be opened has been said
         val track = tracks[bell.bell] ?: return
         try {
+            unheard()?.let { Problems.say("Could not sound a bell: ${it.substringBefore('.').replaceFirstChar(Char::lowercase)}.") }
             // from its start again, if it was struck before
             if (track.playState != AudioTrack.PLAYSTATE_STOPPED) track.stop()
             check(track.reloadStaticData() == AudioTrack.SUCCESS) { "the sound could not be rewound" }
@@ -99,13 +125,18 @@ class Sound(private val context: Context) {
         }
     }
 
-    private fun feel() {
+    /** The bell's own feel (src/bells/feel.ts); one pulse on a motor with no strengths, or for a bell with no feel. */
+    private fun feel(bell: Bell) {
         try {
             check(vibrator.hasVibrator()) { "this watch has no vibrator" }
-            vibrator.vibrate(
-                VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE),
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-            )
+            val feel = feels()[bell.feelKey]
+            val effect = if (feel != null && vibrator.hasAmplitudeControl()) {
+                val (timings, amplitudes) = waveform(feel)
+                VibrationEffect.createWaveform(timings, amplitudes, -1)
+            } else {
+                VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)
+            }
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
         } catch (e: RuntimeException) {
             Problems.add("feel a bell", e)
         }
@@ -123,11 +154,13 @@ class Sound(private val context: Context) {
     }
 
     fun hush() {
+        vibrator.cancel()
         tracks.values.forEach { it.pause() }
     }
 
     fun release() {
         main.removeCallbacksAndMessages(null)
+        vibrator.cancel()
         tracks.values.forEach { it.release() }
         tracks.clear()
     }
