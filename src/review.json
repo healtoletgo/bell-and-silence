@@ -45,6 +45,14 @@
           "what": "Copy gives the entire stack trace, also from the phone's own code and the bell renderer. Report adds the screen, the last thing pressed, the kind of app and the screen's size, still without names or anything written. GitHub's limit can shorten a very long trace in Report, and it says when it has.",
           "look": [],
           "judge": "Cause a failure on each phone and read what Copy gives."
+        },
+        {
+          "name": "Health on both phones",
+          "what": "Android writes sessions to Health Connect. Both phones can show other apps' mindfulness sessions on Time, with the app's name. Built for both phones, and now being tried on a simulator. It has not run on a real phone yet.",
+          "look": [
+            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/health.md"]
+          ],
+          "judge": "Whether other apps' sessions belong on Time as they look there."
         }
       ]
     },
@@ -72,14 +80,6 @@
             ["NFC", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/nfc.md"]
           ],
           "judge": "Write a tag, put it by the cushion, tap it."
-        },
-        {
-          "name": "Health on both phones",
-          "what": "Android writes sessions to Health Connect. Both phones can show other apps' mindfulness sessions on Time, with the app's name.",
-          "look": [
-            ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/health.md"]
-          ],
-          "judge": "Whether other apps' sessions belong on Time as they look there."
         },
         {
           "name": "Wear OS: keeping time",
@@ -163,6 +163,10 @@
     [
       "A real hour on a real watch, from afar",
       "Google rents real watches by the minute for tests. It would tell us more than any simulator. The cost has not been checked."
+    ],
+    [
+      "The privacy words for Health",
+      "A draft is written of what the privacy page and Google's health form would say. It needs your reading before either changes."
     ],
     ["Sending anything to the stores", "Each needs its own yes from you, after you have read the privacy answers."],
     ["Twelve Android testers", "Google wants twelve for two weeks before the app can be public."]
