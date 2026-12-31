@@ -35,6 +35,8 @@ final class Sit {
     }
 
     static List<Strike> strikes = Collections.emptyList();
+    /** whether the phone is to be hushed while it plays */
+    private static boolean quiet;
     /** the lock screen's picture; null: none */
     static Bitmap picture;
     private static final int PICTURE_BYTES = 512 * 1024;
@@ -75,7 +77,9 @@ final class Sit {
             strikes = read;
         }
         if (s.has("picture")) picture(s.isNull("picture") ? null : s.getString("picture"));
+        if (s.has("quiet")) quiet = s.getBoolean("quiet");
         String state = s.getString("state");
+        hush(context, state, s);
         // a bell struck as the practice completes still sounds, and is still felt
         if ("playing".equals(state)) Felt.schedule(
             context,
@@ -90,6 +94,21 @@ final class Sit {
         Felt.silence(context);
         strikes = Collections.emptyList();
         picture = null;
+        quiet = false;
+        Quiet.release(context);
+    }
+
+    private static void hush(Context context, String state, JSObject s) throws JSONException {
+        if (!quiet || "complete".equals(state)) Quiet.release(context);
+        else if ("paused".equals(state)) Quiet.pause(context);
+        else {
+            long ms = -1;
+            if (!s.isNull("length")) {
+                double left = s.getDouble("length") - s.getDouble("at") + (s.has("lead") ? s.getDouble("lead") : 0);
+                ms = Math.round(Math.max(0, left) * 1000) + Quiet.PAST_END_MS;
+            }
+            Quiet.hold(context, ms);
+        }
     }
 
     /** A JPEG in base64; one that is not is said, and there is no picture (never the one before). */

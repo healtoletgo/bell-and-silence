@@ -1,12 +1,12 @@
-// What the phone does beside a practice's sound: Vibration. Its item in Home's ⋯, and what each
-// `playing` says of it. The choice is the page's; the shell only does what it is told.
+// What the phone does beside a practice's sound: Vibration, Do Not Disturb and the lock screen's
+// picture. Their items in Home's ⋯, and what each `playing` says of them. The choice is the page's; the shell only does what it is told.
 
 import { feelFor, feelNow, setVibration, vibrationOn } from '../bells/motor.ts';
-import { fail } from '../dom.ts';
+import { fail, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
-import { ICONS } from '../icons.ts';
+import { ICONS, moonIcon } from '../icons.ts';
 import type { NowPlaying } from '../native.ts';
-import { installSitNative, isAndroid, type Motor, motorKind } from '../native-sit.ts';
+import { type Access, doNotDisturb, installSitNative, isAndroid, type Motor, motorKind } from '../native-sit.ts';
 import type { Layout } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { circleAt, type Theme } from '../theme.ts';
@@ -16,6 +16,11 @@ import type { MenuItem } from './sheet.ts';
 import { S } from './store.ts';
 
 let motor: Motor = 'none';
+let access: Access = 'unavailable';
+/** Do Not Disturb during practice: kept on this phone, not synced. */
+const QUIET_KEY = 'bellsilence.quiet';
+const quietChosen = (): boolean => localStorage.getItem(QUIET_KEY) === 'on';
+const chooseQuiet = (on: boolean): void => localStorage.setItem(QUIET_KEY, on ? 'on' : 'off');
 /** Struck through the motor when Vibration is turned on, so the person knows at once what it does. */
 const TRY = 'bell:earth';
 
@@ -28,6 +33,47 @@ export function installSit(redraw: () => void): void {
       redraw();
     })
     .catch((err: unknown) => fail("ask about the phone's vibration", err));
+  const look = (): void => {
+    doNotDisturb(false)
+      .then((a) => {
+        access = a;
+        redraw();
+      })
+      .catch((err: unknown) => fail('ask about Do Not Disturb', err));
+  };
+  look();
+  // it may have been changed in the phone's settings
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') look();
+  });
+}
+
+/** Ask to be allowed (Android says what it does first); chosen once allowed. */
+function allowQuiet(redraw: () => void): void {
+  doNotDisturb(true)
+    .then((a) => {
+      access = a;
+      if (a === 'on') chooseQuiet(true);
+      // 'ask': Not now, and nothing to say
+      else if (a === 'off') toast('Do Not Disturb stays off, so calls can come through. It wasn’t allowed.');
+      else if (a === 'unavailable') toast('This phone doesn’t let apps use Do Not Disturb, so calls can come through.');
+      redraw();
+    })
+    .catch((err: unknown) => fail('turn on Do Not Disturb', err));
+}
+
+/** As a practice starts with it chosen: said when it is no longer allowed. */
+function checkQuiet(): void {
+  doNotDisturb(false)
+    .then((a) => {
+      access = a;
+      if (a !== 'on')
+        toast('Do Not Disturb isn’t allowed any more, so calls can come through.', {
+          label: 'Allow',
+          run: () => allowQuiet(() => {}),
+        });
+    })
+    .catch((err: unknown) => fail('ask about Do Not Disturb', err));
 }
 
 export function sitItems(redraw: () => void): MenuItem[] {
@@ -42,6 +88,20 @@ export function sitItems(redraw: () => void): MenuItem[] {
       run: () => {
         setVibration(!vibrationOn());
         feelNow(K.patchOf(S, TRY));
+        redraw();
+      },
+    });
+  if (access !== 'unavailable')
+    items.push({
+      label: 'Do Not Disturb during practice',
+      title: 'Alarms still ring, and anyone you already let through',
+      can: true,
+      checked: quietChosen(),
+      icon: moonIcon(0.15),
+      run: () => {
+        if (quietChosen()) chooseQuiet(false);
+        else if (access === 'on') chooseQuiet(true);
+        else return allowQuiet(redraw);
         redraw();
       },
     });
@@ -73,6 +133,8 @@ interface Played {
   theme: Theme;
   moon: number;
   seed: number;
+  /** false: a preview, which hushes nothing */
+  remember: boolean;
   /** its picture has gone to the shell */
   pictured?: boolean;
 }
@@ -87,10 +149,11 @@ export function sitOf(p: Played, lead: number): Partial<NowPlaying> {
       const f = patch ? feelFor(patch) : null;
       if (f) strikes.push({ t: ev.t, ...f });
     }
-  const said: Partial<NowPlaying> = { lead, strikes };
+  const said: Partial<NowPlaying> = { lead, strikes, quiet: quietChosen() && p.remember };
   // the picture changes only with the practice: sent once
   if (isAndroid && !p.pictured) {
     p.pictured = true;
+    if (said.quiet) checkQuiet();
     said.picture = lockPicture(p);
   }
   return said;

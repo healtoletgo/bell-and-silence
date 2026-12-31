@@ -236,6 +236,7 @@ public class SessionService extends Service {
     /** The app swiped away: its page is gone, and the sound with it. */
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        Quiet.release(this);
         stopSelf();
     }
 
@@ -245,6 +246,8 @@ public class SessionService extends Service {
         if (awake.isHeld()) awake.release();
         media.release();
         running = null;
+        // stopped with nothing playing: nothing is left hushed
+        if (open() == null) Quiet.release(this);
         if (listener != null) listener.ended();
         super.onDestroy();
     }
