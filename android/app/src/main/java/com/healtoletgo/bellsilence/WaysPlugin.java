@@ -68,7 +68,7 @@ public class WaysPlugin extends Plugin {
 
     private void show(List<Practices.Practice> list) {
         PracticeWidget.redrawAll(getContext());
-        PracticeTile.refresh(getContext());
+        PracticeTile.refresh();
         Shortcuts.update(getContext(), list);
     }
 

@@ -93,7 +93,7 @@ public class SessionService extends Service {
     /** Show the session as it is now; the service starts with a practice, and only then. */
     static void show(Context context, Session s) {
         now = s;
-        PracticeTile.refresh(context);
+        PracticeTile.refresh();
         if (running != null) running.draw();
         else if (!s.is(COMPLETE) && !starting) {
             context.startForegroundService(new Intent(context, SessionService.class));
@@ -104,7 +104,7 @@ public class SessionService extends Service {
     /** The session was left. */
     static void leave(Context context) {
         now = null;
-        PracticeTile.refresh(context);
+        PracticeTile.refresh();
         // starting: it finds no session, and stops itself
         if (!starting) context.stopService(new Intent(context, SessionService.class));
     }

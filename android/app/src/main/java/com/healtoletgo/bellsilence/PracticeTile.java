@@ -1,11 +1,11 @@
 package com.healtoletgo.bellsilence;
 
 import android.app.PendingIntent;
-import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import android.util.Log;
@@ -19,13 +19,14 @@ import org.json.JSONException;
  */
 public class PracticeTile extends TileService {
 
-    static void refresh(Context c) {
-        try {
-            requestListeningState(c, new ComponentName(c, PracticeTile.class));
-        } catch (IllegalArgumentException e) {
-            // quiet: Android refuses this for a tile nobody has added
-            Log.i("BellSilence", "tile not refreshed", e);
-        }
+    /** The tile while Android shows it: it is drawn again when the session or the list changes. */
+    private static PracticeTile shown;
+
+    /** On the main thread or a plugin's: the drawing is posted to the main one. */
+    static void refresh() {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (shown != null) shown.draw();
+        });
     }
 
     private Practices.Practice last() {
@@ -41,7 +42,13 @@ public class PracticeTile extends TileService {
 
     @Override
     public void onStartListening() {
+        shown = this;
         draw();
+    }
+
+    @Override
+    public void onStopListening() {
+        shown = null;
     }
 
     private void draw() {
