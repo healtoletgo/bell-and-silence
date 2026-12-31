@@ -1,7 +1,10 @@
 package com.healtoletgo.bellsilence;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.nfc.NfcAdapter;
+import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -55,6 +58,54 @@ public class WaysPlugin extends Plugin {
 
     private void show(List<Practices.Practice> list) {
         Shortcuts.update(getContext(), list);
+    }
+
+    // ---------- tags ----------
+    private TagWriter writing;
+
+    @PluginMethod
+    public void nfc(PluginCall call) {
+        NfcAdapter nfc = NfcAdapter.getDefaultAdapter(getContext());
+        call.resolve(new JSObject().put("state", nfc == null ? "none" : nfc.isEnabled() ? "on" : "off"));
+    }
+
+    /** A dialog asks for the tag; it closes when the tag is written, refused, or Cancel is pressed. */
+    @PluginMethod
+    public void writeTag(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null) {
+            call.reject("writeTag: no url", "internal");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            if (writing != null) writing.cancel();
+            writing = new TagWriter(getActivity(), url, call);
+            writing.start();
+        });
+    }
+
+    @PluginMethod
+    public void cancelTag(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (writing != null) writing.cancel();
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void nfcSettings(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("this phone has no NFC settings to open", e);
+        }
+    }
+
+    @Override
+    protected void handleOnPause() {
+        // a tag can't be written from behind: the wait ends
+        if (writing != null) writing.cancel();
     }
 
     private void take(Intent intent) {

@@ -129,8 +129,7 @@ async function buildGuide(headLines: string[], css: string, appBody: string, mad
  * build sent by hand), and Play's app signing key's, which only Play Console shows. Both are public.
  */
 const CERTIFICATES: Record<'upload' | 'play', string | null> = {
-  upload:
-    '35:B3:F0:53:D1:8B:E9:E9:57:0D:77:5B:16:CB:37:E9:9C:19:E8:C2:BA:AE:60:84:42:3D:69:6A:B8:37:46:F1',
+  upload: '35:B3:F0:53:D1:8B:E9:E9:57:0D:77:5B:16:CB:37:E9:9C:19:E8:C2:BA:AE:60:84:42:3D:69:6A:B8:37:46:F1',
   play: null,
 };
 /** The link's page, and the two files that let the phones' apps open it (docs/design/ways-in.md). */
@@ -150,7 +149,7 @@ function writeWaysIn(site: string): void {
   );
   if (!CERTIFICATES.play)
     process.stderr.write(
-      "build: assetlinks.json has no Play app signing certificate, so copies from Play will not open links. Copy its SHA-256 from Play Console (Test and release, App integrity, App signing) into CERTIFICATES.play in scripts/build.ts\n",
+      'build: assetlinks.json has no Play app signing certificate, so copies from Play will not open links. Copy its SHA-256 from Play Console (Test and release, App integrity, App signing) into CERTIFICATES.play in scripts/build.ts\n',
     );
   writeFileSync(
     join(site, '.well-known', 'assetlinks.json'),

@@ -4,15 +4,44 @@
 //   and kept until the page takes it
 // - practices({ json }): every practice on Home (link.ts, Listed), latest played first, for what the
 //   phone shows while the app is closed; sent at launch and whenever the app is put away
+// - nfc() → { state }: 'none' (no NFC here), 'off', 'on'; writeTag({ url }) writes a tag, rejecting with
+//   a code (link.ts, tagRefusal; 'declined': cancelled); cancelTag(); nfcSettings()
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { fail } from './dom.ts';
-import type { Listed } from './link.ts';
+import { fail, noteError, toast } from './dom.ts';
+import { Said } from './errors.ts';
+import { type Listed, PLAY_LINK, tagRefusal } from './link.ts';
 
 interface WaysPlugin {
   practices(o: { json: string }): Promise<void>;
+  nfc(): Promise<{ state: 'none' | 'off' | 'on' }>;
+  writeTag(o: { url: string }): Promise<void>;
+  nfcSettings(): Promise<void>;
   addListener(event: 'open', fn: (e: { url: string }) => void): Promise<{ remove: () => Promise<void> }>;
 }
 const ways = Capacitor.isNativePlatform() ? registerPlugin<WaysPlugin>('Ways') : null;
+
+/** Whether this device can write a tag at all (off counts: writing says so). Known once asked. */
+export let canWriteTags = false;
+
+/** Write a practice's link to a tag, and say how it went. `own`: one of yours, which only your devices have. */
+export async function writeTag(id: string, name: string, own: boolean): Promise<void> {
+  if (!ways) return;
+  try {
+    await ways.writeTag({ url: `${PLAY_LINK}${id}` });
+    toast(own ? `Starts “${name}” on your devices.` : `Written. Tap the tag to start “${name}”.`);
+  } catch (err) {
+    const { code, data } = err as { code?: string; data?: { holds?: number; needs?: number } };
+    if (code === 'declined') return noteError('write the tag', new Error('it was cancelled'));
+    const why = tagRefusal(code, data);
+    const settings = {
+      label: 'Settings',
+      run: () => {
+        ways.nfcSettings().catch((e: unknown) => fail('open the NFC settings', e));
+      },
+    };
+    fail('write the tag', why ? new Said(why, { cause: err }) : err, code === 'off' ? settings : undefined);
+  }
+}
 
 export function installWays(hooks: { open: (url: string) => void; practices: () => Promise<Listed[]> }): void {
   if (!ways) return;
@@ -25,6 +54,12 @@ export function installWays(hooks: { open: (url: string) => void; practices: () 
       .then((list) => ways.practices({ json: JSON.stringify(list) }))
       .catch((err: unknown) => fail("update your phone's shortcuts", err));
   };
+  ways
+    .nfc()
+    .then(({ state }) => {
+      canWriteTags = state !== 'none';
+    })
+    .catch((err: unknown) => noteError('ask the phone about NFC', err));
   // after the first paint, when the app is idle
   setTimeout(send, 3000);
   document.addEventListener('visibilitychange', () => {

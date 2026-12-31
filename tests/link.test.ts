@@ -1,7 +1,7 @@
 // The one link (src/link.ts): read, and what it does while something is open.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { byPlayed, linkedId, linkOfHash, PLAY_LINK, whileOpen } from '../src/link.ts';
+import { byPlayed, linkedId, linkOfHash, PLAY_LINK, tagRefusal, whileOpen } from '../src/link.ts';
 
 test('a link names its practice', () => {
   assert.equal(linkedId(`${PLAY_LINK}score:three-chimes`), 'score:three-chimes');
@@ -39,4 +39,11 @@ test('latest played first, the rest as listed', () => {
     byPlayed([p('a'), p('b', 1), p('c'), p('d', 2)]).map((x) => x.id),
     ['d', 'b', 'a', 'c'],
   );
+});
+
+test('why a tag was not written, in words', () => {
+  assert.match(tagRefusal('small', { holds: 48, needs: 60 }) ?? '', /holds 48 bytes; the link needs 60/);
+  for (const code of ['off', 'locked', 'format', 'moved', 'many', 'none']) assert.ok(tagRefusal(code), code);
+  assert.equal(tagRefusal(undefined), null);
+  assert.equal(tagRefusal('internal'), null);
 });

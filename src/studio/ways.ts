@@ -32,20 +32,26 @@ function start(id: string): void {
 /** A link arrived, from anywhere. */
 export function openLink(url: string): void {
   const id = linkedId(url);
-  if (id === null) return refuse("That link doesn't name a practice.");
-  if (!practiceIds().includes(id))
-    return refuse(wasDeleted(id) ? 'That practice was deleted.' : "That practice isn't on this device.");
+  if (id === null) {
+    refuse("That link doesn't name a practice.");
+    return;
+  }
+  if (!practiceIds().includes(id)) {
+    refuse(wasDeleted(id) ? 'That practice was deleted.' : "That practice isn't on this device.");
+    return;
+  }
   const now = openSession();
   switch (whileOpen(now && { id: baseOf(now.id), state: now.state }, id)) {
     case 'nothing':
-      return;
+      break;
     case 'resume':
-      return press('playing');
+      press('playing');
+      break;
     case 'blocked':
       toast(`“${now?.name}” is still playing.`, { label: `Play “${K.displayName(S, id)}”`, run: () => start(id) });
-      return;
+      break;
     case 'play':
-      return start(id);
+      start(id);
   }
 }
 

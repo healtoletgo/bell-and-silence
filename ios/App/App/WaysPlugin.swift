@@ -2,6 +2,7 @@
 // a quick action, the Control Center button, Siri, another app) goes to the page unread as
 // `open { url }`, kept until the page takes it. The page reads it (src/link.ts).
 import Capacitor
+import CoreNFC
 import Foundation
 import UIKit
 
@@ -10,7 +11,10 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "WaysPlugin"
     public let jsName = "Ways"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "practices", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "practices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "nfc", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "writeTag", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelTag", returnType: CAPPluginReturnPromise),
     ]
 
     override public func load() {
@@ -43,6 +47,29 @@ public class WaysPlugin: CAPPlugin, CAPBridgedPlugin {
             UIApplicationShortcutItem(
                 type: "practice", localizedTitle: $0.name, localizedSubtitle: $0.duration,
                 icon: UIApplicationShortcutIcon(type: .play), userInfo: ["id": $0.id as NSString])
+        }
+    }
+
+    // ---------- tags ----------
+    private var writing: TagWriter?
+
+    @objc func nfc(_ call: CAPPluginCall) {
+        call.resolve(["state": NFCNDEFReaderSession.readingAvailable ? "on" : "none"])
+    }
+    @objc func writeTag(_ call: CAPPluginCall) {
+        guard let url = call.getString("url").flatMap({ URL(string: $0) }) else {
+            return call.reject("writeTag: no url", "internal")
+        }
+        DispatchQueue.main.async {
+            self.writing?.cancel()
+            self.writing = TagWriter(url: url, call: call)
+            self.writing?.start()
+        }
+    }
+    @objc func cancelTag(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.writing?.cancel()
+            call.resolve()
         }
     }
 

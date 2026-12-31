@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B010DEA9E321E5FCB2EB8BC8 /* TagWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC07177D750E034AFE66C54C /* TagWriter.swift */; };
 		DBDD9F8D7492E96F131F44B3 /* Ways.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E70CA1583AA212F26935D4 /* Ways.swift */; };
 		774B04820308FEE6735D42EF /* Ways.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E70CA1583AA212F26935D4 /* Ways.swift */; };
 		DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */; };
@@ -88,6 +89,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		FC07177D750E034AFE66C54C /* TagWriter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TagWriter.swift; sourceTree = "<group>"; };
 		29E70CA1583AA212F26935D4 /* Ways.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Ways.swift; sourceTree = "<group>"; };
 		D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WaysPlugin.swift; sourceTree = "<group>"; };
 		0BCB09676C0929F7F420D4C6 /* SessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionAttributes.swift; sourceTree = "<group>"; };
@@ -208,6 +210,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				FC07177D750E034AFE66C54C /* TagWriter.swift */,
 				D9DF9C49760258D11DE6A6CF /* WaysPlugin.swift */,
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
@@ -396,6 +399,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B010DEA9E321E5FCB2EB8BC8 /* TagWriter.swift in Sources */,
 				774B04820308FEE6735D42EF /* Ways.swift in Sources */,
 				DCC4450FA24B33EA40662B6D /* WaysPlugin.swift in Sources */,
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,

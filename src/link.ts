@@ -47,3 +47,25 @@ export interface Listed {
 /** Latest played first; those never played keep the order they are listed in. */
 export const byPlayed = (list: readonly Listed[]): Listed[] =>
   [...list].sort((a, b) => (b.played ?? 0) - (a.played ?? 0));
+
+/** Why a tag was not written, in the words the card gives under "Could not write the tag"; null: not one of the known reasons. */
+export function tagRefusal(code: string | undefined, sizes: { holds?: number; needs?: number } = {}): string | null {
+  switch (code) {
+    case 'off':
+      return 'NFC is off. Turn it on, then try again';
+    case 'locked':
+      return 'this tag is locked. Use another one';
+    case 'format':
+      return "this tag can't hold a link. Use an NDEF tag, such as NTAG213";
+    case 'small':
+      return `this tag is too small. It holds ${sizes.holds} bytes; the link needs ${sizes.needs}`;
+    case 'moved':
+      return 'the tag moved before it was written. Hold it still and try again';
+    case 'many':
+      return 'more than one tag. Hold just one';
+    case 'none':
+      return 'no tag found';
+    default:
+      return null;
+  }
+}

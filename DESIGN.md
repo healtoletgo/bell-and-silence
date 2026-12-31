@@ -2778,3 +2778,9 @@ pages.yml stays on upload-pages-artifact v3 (v4 drops dot folders) and fetches b
 played first, `{ id, name, duration, played? }`; the watch's catalog is apart. The icon's long press shows four
 (Android dynamic shortcuts, iPhone quick actions). A pinned Android shortcut to a practice gone says "This practice is
 no longer in Bell & Silence." A refusal: "Could not update your phone's shortcuts".
+
+**Tags.** ⋯ on a practice's page has **Write to NFC tag** where the device has NFC (not iPad, not a browser, not a
+part or a piece); a built-in practice too. The tag holds the link alone, is not locked, and has no Android
+Application Record. Bridge: `nfc`, `writeTag`, `cancelTag`, `nfcSettings`; a refusal is a code, and its words are in
+src/link.ts (`tagRefusal`): "Could not write the tag: ‹why›". Cancel is a note. Written: "Written. Tap the tag to
+start “Sit”.", or for one of yours "Starts “Sit” on your devices."
