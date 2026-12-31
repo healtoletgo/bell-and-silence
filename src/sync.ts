@@ -5,6 +5,7 @@
 // side takes in what it is given, as Import does, and merge decides the same way on both, so no
 // exchange loses a change and one repeated changes nothing. What is kept here, and how a body
 // travels (the carrier), are given to it: it knows no page and no network.
+import { Said } from './errors.ts';
 import {
   type Bundle,
   base64Of,
@@ -231,6 +232,16 @@ export function agreed(
 }
 
 // ---------- the caller ----------
+/** Another device's answer, opened: one that cannot be read says so, and why is under it. */
+async function read(key: Uint8Array, body: Uint8Array): Promise<Message> {
+  try {
+    return messageOf(await open(key, body));
+  } catch (err) {
+    throw new Said('what your other device sent could not be read. Join the two again with its QR code', {
+      cause: err,
+    });
+  }
+}
 /**
  * Sync with another device through `carry`: the first request sealed with your devices' key, or,
  * joining with the token from its QR code, with the token's key (the key itself then agreed; refused,
@@ -248,7 +259,7 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     have: await digest({ ...kept, files: kept.files.keys() }),
     ...(joining && own ? { key: base64Of(own) } : {}),
   };
-  const back = messageOf(await open(first, await carry(await seal(first, ask))));
+  const back = await read(first, await carry(await seal(first, ask)));
   let key = own;
   if (joining) {
     key = keyOf(back.key);
@@ -268,7 +279,7 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     devices: here.devices(),
     give: await bundleOf(here, await here.kept(), give),
   };
-  const done = messageOf(await open(key, await carry(await seal(key, then))));
+  const done = await read(key, await carry(await seal(key, then)));
   const now = here.now();
   const them = sender(done, now);
   here.meet([...done.devices, ...(them ? [them] : []), ...self(here, now)]);

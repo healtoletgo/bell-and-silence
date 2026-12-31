@@ -2,8 +2,10 @@
 // everything (Home's ⋯), Export definition (any thing's ⋯: it, and what it uses), and Import (Home's
 // ⋯: any such file, or a bell file of old). A bell exports its sound too (bells/files.ts). Taking a
 // bundle in (takeIn) is shared with sync (devices.ts).
-import { parsePatchFile } from '../bells/files.ts';
+
+import { NEWER, NOT_OURS, parsePatchFile } from '../bells/files.ts';
 import { el, fail, saveFile, toast } from '../dom.ts';
+import { Said } from '../errors.ts';
 import {
   type Bundle,
   base64Of,
@@ -92,7 +94,7 @@ export function importFile(after: () => void = render): void {
         .text()
         .then(importText)
         .then(after)
-        .catch((err: unknown) => fail('import that file', err));
+        .catch((err: unknown) => fail(['import', file.name], err));
   });
   f.click();
 }
@@ -114,7 +116,13 @@ function ratedRight(k: Kept<Session>): Kept<Session> {
   return rest;
 }
 async function importText(text: string): Promise<void> {
-  const x = JSON.parse(text) as Record<string, unknown>;
+  let x: Record<string, unknown>;
+  try {
+    x = JSON.parse(text) as Record<string, unknown>;
+  } catch (err) {
+    throw new Said(NOT_OURS, { cause: err });
+  }
+  if (!K.isObj(x)) throw new Said(NOT_OURS);
   if (x['format'] !== FORMAT) {
     // a bell file, as bells were exported before definitions
     const p = parsePatchFile(text);
@@ -136,7 +144,7 @@ export function bundleFrom(x: Record<string, unknown>): Bundle {
   const version = x['version'];
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
     throw new Error('it does not say which version made it');
-  if (version > VERSION) throw new Error('it was made by a newer Bell & Silence; update to open it');
+  if (version > VERSION) throw new Said(NEWER);
   const list = Array.isArray(x['objects']) ? (x['objects'] as unknown[]) : [];
   const live = readObjects(
     list.filter((k) => !isTombstone(k)),
@@ -192,7 +200,7 @@ export async function takeIn(incoming: Bundle): Promise<TakenIn> {
 }
 /** The names a merge gave way, in words: "Evening became Evening 2." (Import says them, and a sync). */
 export const renamed = (renames: readonly { from: string; to: string }[]): string =>
-  renames.map((r) => `${r.from} became ${r.to}.`).join(' ');
+  renames.map((r) => `You had two called “${r.from}”; one is now “${r.to}”.`).join(' ');
 /** What an Import brought, in words: "Merged 12 sessions and 3 practices. Evening became Evening 2." */
 function said(
   objs: readonly Obj[],

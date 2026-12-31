@@ -23,8 +23,9 @@
 //   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import * as B from './bells/index.ts';
-import { type Downloads, fail, setDownloads } from './dom.ts';
+import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
+import { Bug, Said } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
@@ -64,6 +65,20 @@ interface Catalog {
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
+/** A failure no call waits for: what was being done, its words, the native stack, whether the app itself broke, and what the person can do. */
+interface Problem {
+  doing: string;
+  error: string;
+  trace?: string;
+  internal?: boolean;
+  say?: string;
+}
+/** A problem from the shell as the error a card is made of. */
+const problemError = ({ error, trace, internal, say }: Problem): Error => {
+  const e = new Error(error);
+  Object.assign(e, { data: { trace }, ...(internal ? { code: 'internal' } : {}) });
+  return say ? new Said(say, { cause: e }) : e;
+};
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
@@ -79,10 +94,7 @@ interface NativePlugin {
    *  whether it was `saved`, or taken by another app, which alone knows what became of it */
   share(o: { name: string }): Promise<{ saved: boolean } | undefined>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
-  addListener(
-    event: 'problem',
-    fn: (e: { doing: string; error: string }) => void,
-  ): Promise<{ remove: () => Promise<void> }>;
+  addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
   /** a session the watch played, as it sent it (JSON: a WatchRecord), offered until the page says it took it */
   addListener(event: 'session', fn: (e: { json: string }) => void): Promise<{ remove: () => Promise<void> }>;
   /** a device found on the network (found again, its addresses changed; gone, none) */
@@ -109,6 +121,13 @@ interface NativePlugin {
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
   scan(): Promise<{ text?: string }>;
 }
+/** What kind of app this is, for a report. */
+export const appKind = (): string => {
+  const p = Capacitor.getPlatform();
+  if (p === 'ios') return 'iPhone';
+  if (p === 'android') return 'Android';
+  return typeof window !== 'undefined' && (window as Window & { shell?: unknown }).shell ? 'desktop' : 'web';
+};
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
 
@@ -208,11 +227,31 @@ const inFiles = (p: Phone): Ferry => ({
   answer: async (n, body) => p.answer({ n, name: await writeBody(p, body) }),
   post: async (address, body) => readFile((await p.post({ address, name: await writeBody(p, body) })).file),
 });
+/** The desktop's answer to a call: what it gave, or how it failed, with its stack (only words cross its bridge whole). */
+export type Answered<T> = { value: T } | { failed: { message: string; stack: string } };
+/** The desktop's preload, as the page reads it. */
+export interface DesktopShell {
+  say(o: { id: string; v: number }): Promise<Answered<Pick<Device, 'name' | 'kind' | 'addresses'>>>;
+  find(f: (d: Pick<Device, 'id' | 'addresses'>) => void): Promise<Answered<void>>;
+  serve(answer: (path: '/window' | '/sync', body: Uint8Array) => Promise<Uint8Array>): Promise<Answered<void>>;
+  post(address: string, body: Uint8Array): Promise<Answered<Uint8Array>>;
+}
+/** A desktop call's value, or its failure raised here, carrying the main process's stack. */
+async function answered<T>(call: Promise<Answered<T>>): Promise<T> {
+  const a = await call;
+  if ('value' in a) return a.value;
+  throw Object.assign(new Error(a.failed.message), { data: { trace: a.failed.stack } });
+}
+const desktopShell = (d: DesktopShell): Shell => ({
+  say: (o) => answered(d.say(o)),
+  find: (f) => answered(d.find(f)),
+  serve: (f) => answered(d.serve(f)),
+  post: (address, body) => answered(d.post(address, body)),
+});
 /** The shell's, where there is one: the desktop app's (its preload puts it on the window), the phone and tablet apps' (their plugin); in a browser, none. */
+const desktop = typeof window === 'undefined' ? undefined : (window as Window & { shell?: DesktopShell }).shell;
 export const shell: Shell | null =
-  typeof window === 'undefined'
-    ? null
-    : ((window as Window & { shell?: Shell }).shell ?? (phone ? pluginShell(phone) : null));
+  typeof window === 'undefined' ? null : desktop ? desktopShell(desktop) : phone ? pluginShell(phone) : null;
 /** Scan (the phone and tablet apps): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
 export const scan: (() => Promise<string | null>) | null = phone ? async () => (await phone.scan()).text ?? null : null;
 
@@ -275,7 +314,7 @@ export function barsFollowPage(): void {
     const [r = 0, gr = 0, b = 0] = g.getImageData(0, 0, 1, 1).data;
     const dark = 0.299 * r + 0.587 * gr + 0.114 * b < 128;
     SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch((err: unknown) =>
-      fail("set the colour of the phone's own bars", err),
+      noteError("set the colour of the phone's own bars", err),
     );
   };
   new MutationObserver(follow).observe(meta, { attributes: true, attributeFilter: ['content'] });
@@ -375,7 +414,7 @@ async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): P
     // what cannot be read is let go, and said: offered again, it would never read
     const id = typeof x === 'object' && x && 'id' in x && typeof x.id === 'string' ? x.id : null;
     if (id) await plugin.took({ id });
-    throw new Error('it is not a session');
+    throw new Bug('it is not a session');
   }
   const draws = keptDraws();
   const s = sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
@@ -413,10 +452,10 @@ export function installNative(hooks: {
     .addListener('press', (e) => {
       if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);
     })
-    .catch((err: unknown) => fail('listen for the Lock Screen', err));
+    .catch((err: unknown) => noteError('listen for the Lock Screen', err));
   phone
-    .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
-    .catch((err: unknown) => fail("listen for the phone's own failures", err));
+    .addListener('problem', (e) => fail(e.doing, problemError(e)))
+    .catch((err: unknown) => noteError("listen for the phone's own failures", err));
   // saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
   if (!plugin) return;
@@ -427,7 +466,7 @@ export function installNative(hooks: {
         .then(() => intake(e.json, hooks.keep))
         .catch((err: unknown) => fail('keep a session from your watch', err));
     })
-    .catch((err: unknown) => fail('listen for the watch', err));
+    .catch((err: unknown) => noteError('listen for the watch', err));
   let busy = false;
   const send = (): void => {
     if (busy) return;

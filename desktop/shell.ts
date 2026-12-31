@@ -62,6 +62,18 @@ function bodyOf(rq: IncomingMessage): Promise<Uint8Array> {
   });
 }
 
+/** A call of the page's: answered with its value, or with its failure and stack (native.ts raises it there). */
+function handle<A extends unknown[]>(name: string, run: (...args: A) => unknown): void {
+  ipcMain.handle(name, async (_e, ...args) => {
+    try {
+      return { value: await run(...(args as A)) };
+    } catch (err) {
+      const e = err instanceof Error ? err : new Error(String(err));
+      return { failed: { message: e.message, stack: e.stack ?? '' } };
+    }
+  });
+}
+
 /** Hand the page's Shell its main-process half: `page` is the window whose page answers. Returns how to stop saying it is here. */
 export function installShell(page: () => WebContents | null): () => void {
   let asked = 0;
@@ -124,11 +136,11 @@ export function installShell(page: () => WebContents | null): () => void {
     };
     at(PORT);
   });
-  ipcMain.handle('serve', () => listening);
+  handle('serve', () => listening);
 
   const bonjour = mdns();
   let said: string | null = null;
-  ipcMain.handle('say', async (_e, o: { id: string; v: number }) => {
+  handle('say', async (o: { id: string; v: number }) => {
     await listening;
     const now = `${o.id}:${o.v}:${port}`;
     if (said !== now) {
@@ -146,7 +158,7 @@ export function installShell(page: () => WebContents | null): () => void {
     else found.delete(id);
     page()?.send('found', { id, addresses });
   }
-  ipcMain.handle('find', () => {
+  handle('find', () => {
     if (finding) {
       for (const [id, addresses] of found) page()?.send('found', { id, addresses });
       return;
@@ -154,9 +166,9 @@ export function installShell(page: () => WebContents | null): () => void {
     finding = true;
     bonjour.find(heard);
   });
-  ipcMain.handle(
+  handle(
     'post',
-    (_e, address: string, body: Uint8Array) =>
+    (address: string, body: Uint8Array) =>
       new Promise<Uint8Array>((res, rej) => {
         const m = /^(\d+\.\d+\.\d+\.\d+):(\d+)$/.exec(address);
         if (!m) return rej(new Error('not an address'));

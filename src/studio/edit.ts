@@ -80,7 +80,13 @@ function whereNew(): { scorePath: number[]; index: number } {
 function placeSaid(scorePath: number[], i: number): string {
   const list = K.contents(S, K.at(S, root(), scorePath) ?? root());
   const inside = scorePath.length ? ` in ${nameAt(scorePath)}` : '';
-  if (i > 0) return `after ${nameAt([...scorePath, i - 1])}${inside}`;
+  if (i > 0) {
+    const before = [...scorePath, i - 1];
+    const id = K.at(S, root(), before);
+    // a silence is named by its length, which alone would read as a time: "after 19m 48s"
+    const silence = id && K.kindOf(S, id) === 'silence';
+    return `after ${silence ? `the ${nameAt(before)} silence` : nameAt(before)}${inside}`;
+  }
   if (list.length) return `before ${nameAt([...scorePath, 0])}${inside}`;
   return scorePath.length ? `into ${nameAt(scorePath)}` : 'to the score';
 }
@@ -109,7 +115,7 @@ export function saveAt(path: number[], name: string): void {
 /** Restore the whole of it (the open score, or something in it) to what it is based on, as built. */
 export function restoreAll(path: number[]): void {
   const base = K.obj(S, K.at(S, root(), path) ?? root()).proto;
-  mutate(() => K.restoreAll(S, K.reach(S, root(), path)), `Restored to ${base ? K.displayName(S, base) : 'as built'}.`);
+  mutate(() => K.restoreAll(S, K.reach(S, root(), path)), `Back to how ${base ? K.displayName(S, base) : 'it'} came.`);
 }
 
 /** Delete the open score, one of yours (scores using it keep a copy of it). */

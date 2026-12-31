@@ -1,10 +1,12 @@
 // Bell & Silence: Home (the catalog), Time, the score editor, its sheets and the player.
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
+
 import * as B from '../bells/index.ts';
 import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
 import { setKnown } from '../failure.ts';
 import { ICONS, moonIcon, paintIcons, SUN_ICON, timeIcon } from '../icons.ts';
 import type { HealthState } from '../native.ts';
+import { appKind } from '../native.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme } from '../theme.ts';
 import { installAbout, showAbout } from './about.ts';
@@ -100,7 +102,7 @@ function render(): void {
   } catch (err) {
     // a score kept before a limit existed: say so, and leave the way back open
     $('notation').textContent = '';
-    fail('lay out this score', err, { label: 'Undo', run: doUndo });
+    fail(['work out the times of', K.displayName(S, doc.root)], err, { label: 'Undo', run: doUndo });
   }
   renderCatalog();
   renderSheet();
@@ -286,7 +288,7 @@ export function installStudio(): void {
   installPlayer();
   installTime();
   installAbout();
-  setKnown({ practice: playingNow, names: namesGiven });
+  setKnown({ screen: () => ui.view, app: appKind, practice: playingNow, names: namesGiven });
   // sessions naming a score by its id before version 7 are renamed with it (once; again if cut short)
   renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({

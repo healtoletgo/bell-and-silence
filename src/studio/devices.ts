@@ -8,7 +8,9 @@
 // carrier), which carries the exchange to its own device and back. And Home's Devices page: your
 // devices, this one first, and on a native the QR code that joins another (and on a phone or tablet,
 // Scan: another's QR code, read by the camera, joins it).
+
 import { el, fail, timeEl, toast } from '../dom.ts';
+import { Said } from '../errors.ts';
 import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
 import { scan, shell } from '../native.ts';
@@ -178,7 +180,7 @@ const here: Here = {
   refused: () => {
     if (refusedSaid) return;
     refusedSaid = true;
-    fail('join', 'each of these already syncs with other devices');
+    fail('join', new Said('both devices already sync with others, and two sets of devices cannot be joined'));
   },
   tooLarge: (bytes) => {
     if (tooLargeSaid) return;
@@ -230,6 +232,11 @@ export function joinOf(hash: string): Join | null {
 // ---------- a native: meeting the others ----------
 /** The devices found on the network now (Bonjour), by id: their addresses. */
 const found = new Map<string, string[]>();
+/** One wording for a device that cannot be reached. */
+const UNREACHED =
+  'your other device could not be reached. Open Bell & Silence on it, on the same network, and try again';
+/** And for one that answered no. */
+const REFUSED = 'your other device refused. Open Devices on it, and join again with the code it shows';
 /** Sync with a device at the first of its addresses that answers (`token`: joining it). */
 async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise<void> {
   const s = shell;
@@ -237,7 +244,14 @@ async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise
   let last: unknown = new Error('it has no address');
   for (const a of addresses)
     try {
-      return await sync(here, (body) => s.post(a, body), token);
+      return await sync(
+        here,
+        (body) =>
+          s.post(a, body).catch((err: unknown) => {
+            throw new Said(UNREACHED, { cause: err });
+          }),
+        token,
+      );
     } catch (err) {
       last = err;
     }
@@ -377,6 +391,8 @@ export function installDevices(after: () => void, drawMenu: () => void): void {
 }
 
 // ---------- a browser: the window ----------
+/** How the window says its own device did not answer. */
+const NO_ANSWER = 'no answer';
 /**
  * The window (`/window`, as a native serves it, under a strict CSP): it takes a body only from the
  * official site's page that opened it, carries it to its own device's /sync (the same origin), and
@@ -390,11 +406,11 @@ addEventListener('message', async (e) => {
   if (typeof n !== 'number' || !(e.data.body instanceof Uint8Array)) return;
   try {
     const r = await fetch('/sync', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: e.data.body });
-    if (!r.ok) return opener.postMessage({ n, error: 'your other device refused' }, SITE);
+    if (!r.ok) return opener.postMessage({ n, error: 'refused' }, SITE);
     opener.postMessage({ n, body: new Uint8Array(await r.arrayBuffer()) }, SITE);
   } catch {
     // quiet: its device did not answer, which is all the page is told
-    opener.postMessage({ n, error: 'none of them answered' }, SITE);
+    opener.postMessage({ n, error: '${NO_ANSWER}' }, SITE);
   }
 });
 if (opener) opener.postMessage('ready', SITE);
@@ -437,7 +453,7 @@ async function windowAt(w: Window, addresses: readonly string[]): Promise<string
     if (await ready) return origin;
     if (w.closed) return null;
   }
-  throw new Error('none of them answered');
+  throw new Said(UNREACHED);
 }
 /** The carrier through the window at `origin`: each body posted to it, its answer taken from it alone. */
 function carrierOf(w: Window, origin: string): Carrier {
@@ -455,9 +471,10 @@ function carrierOf(w: Window, origin: string): Carrier {
     );
     w.postMessage({ n: k, body }, origin);
     const a = await back;
-    if (!a) throw new Error('none of them answered');
+    if (!a) throw new Said(UNREACHED);
     if (a.body instanceof Uint8Array) return a.body;
-    throw new Error(typeof a.error === 'string' ? a.error : 'your other device refused');
+    // the window's two words: no answer from its device, or a refusal
+    throw a.error === NO_ANSWER ? new Said(UNREACHED) : new Said(REFUSED, { cause: new Error(String(a.error)) });
   };
 }
 /** The join a #join link brought to this browser, until it is used: its press is Sync. */
@@ -484,7 +501,10 @@ export function syncPressed(): void {
   if (!first) return;
   const w = window.open(`http://${first}/window`, '_blank', 'popup');
   if (!w) {
-    fail('sync with your other devices', new Error('its window was blocked'));
+    fail(
+      'sync with your other devices',
+      new Said('your browser blocked the sync window. Allow pop-ups for this page, then try again'),
+    );
     return;
   }
   pressing = true;
@@ -536,7 +556,7 @@ function scanned(): void {
     // Cancel: nothing to say
     if (text === null) return;
     const join = text.startsWith(`${SITE}#`) ? joinOf(text.slice(SITE.length)) : null;
-    if (!join) throw new Error("it is not another device's QR code");
+    if (!join) throw new Said("it is not another device's QR code");
     await joinAt(join);
   })().catch((err: unknown) => fail('join your other device', err));
 }
@@ -589,7 +609,10 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
     row.appendChild(b);
     sheet.appendChild(row);
   }
-  if (!shell) sheet.appendChild(el('p', 'hint', "Scan the QR code in the app's Devices."));
+  if (!shell)
+    sheet.appendChild(
+      el('p', 'hint', "On a phone or tablet, point its camera at the code in the app's Devices to sync this browser."),
+    );
   else {
     const qr = joinQr();
     if (qr) sheet.appendChild(qr);

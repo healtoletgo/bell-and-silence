@@ -22,13 +22,7 @@
           "what": "The build line has GitHub's mark and opens the exact commit that build was made from. A release is refused until its commit is on GitHub.",
           "look": [["Open About", "https://bell.healtoletgo.com/#about"]],
           "judge": "How quiet the icon is."
-        }
-      ]
-    },
-    {
-      "title": "Built, not out yet",
-      "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
-      "items": [
+        },
         {
           "name": "Clearer messages",
           "what": "The messages Vesper found unclear are rewritten. They name the thing or the file, and say what to do. A fault inside the app now says so plainly.",
@@ -42,10 +36,22 @@
         },
         {
           "name": "Whole error reports",
-          "what": "Copy gives the entire stack trace, also from the phone's own code and the bell renderer. Report adds the screen, the last thing pressed, the kind of app and the screen's size, still without names or anything written. GitHub's limit can shorten a very long trace in Report, and it says when it has.",
+          "what": "Copy gives the entire stack trace, also from the phone's own code and the bell renderer. Report adds the screen, the last thing pressed, the kind of app and the screen's size, still without names or anything written. GitHub's limit can shorten a very long trace in Report, and it says when it has. Tried on the Galaxy: the phone's own trace comes through.",
           "look": [],
           "judge": "Cause a failure on each phone and read what Copy gives."
         },
+        {
+          "name": "Devices sync on Android",
+          "what": "An Android phone finds and syncs with your other devices by itself, as an iPhone does. Tried on the Galaxy over real Wi-Fi with a computer: ordinary syncs are too quick to notice, and a file of 45 MB takes about 45 seconds. A file larger than 45 MB now stays on its own device, on every platform, and the app says so; before, one could hold up everything else.",
+          "look": [],
+          "judge": "Sync the Galaxy with the iPhone, by scanning the code. That has not been tried."
+        }
+      ]
+    },
+    {
+      "title": "Built, not out yet",
+      "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
+      "items": [
         {
           "name": "Health on both phones",
           "what": "Android writes sessions to Health Connect. Both phones can show other apps' mindfulness sessions on Time, with the app's name. Built for both phones, and now being tried on a simulator. It has not run on a real phone yet.",
@@ -53,6 +59,15 @@
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/health.md"]
           ],
           "judge": "Whether other apps' sessions belong on Time as they look there."
+        },
+        {
+          "name": "Start a practice by a link, a tag or a shortcut",
+          "what": "One link starts a practice from an NFC tag, a long press on the icon, a widget, a Quick Settings tile, Siri or Control Center. All of it is written and compiles. The link has been tried on a simulator, the rest not yet.",
+          "look": [
+            ["Ways in", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/ways-in.md"],
+            ["NFC", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/nfc.md"]
+          ],
+          "judge": "Write a tag, put it by the cushion, tap it."
         }
       ]
     },
@@ -65,21 +80,6 @@
           "what": "Vesper is refining the look you picked: landscapes that differ more, a calmer Home, a lighter volume panel.",
           "look": [],
           "judge": "The whole look, when it is ready."
-        },
-        {
-          "name": "Devices sync on Android",
-          "what": "An Android phone finds and syncs with your other devices by itself, as an iPhone does. Normal syncs take 11 to 43 thousandths of a second on the simulator. Very large ones are being fixed, then tried on the Galaxy.",
-          "look": [],
-          "judge": "Sync the Galaxy with the iPhone and the browser."
-        },
-        {
-          "name": "Start a practice by a link, a tag or a shortcut",
-          "what": "One link starts a practice from an NFC tag, a long press on the icon, a widget, a Quick Settings tile, Siri or Control Center.",
-          "look": [
-            ["Ways in", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/ways-in.md"],
-            ["NFC", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/nfc.md"]
-          ],
-          "judge": "Write a tag, put it by the cushion, tap it."
         },
         {
           "name": "Wear OS: keeping time",
@@ -159,6 +159,10 @@
     [
       "iPhone testers from outside",
       "TestFlight needs an outside group, and Apple must review a build before anyone else can install it. That needs your yes."
+    ],
+    [
+      "Three switches in Apple's developer portal, and one fingerprint from Google",
+      "NFC, links that open the app, and the widget need turning on for the app at Apple. Google's signing fingerprint must be copied from Play Console, so that Android trusts our links."
     ],
     [
       "A real hour on a real watch, from afar",

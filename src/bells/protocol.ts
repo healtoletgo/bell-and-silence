@@ -18,4 +18,4 @@ export type Reply =
   | { type: 'chunk'; job: number; offset: number; L: Float32Array<ArrayBuffer>; R: Float32Array<ArrayBuffer> | null }
   | { type: 'done'; job: number }
   | { type: 'cancelled'; job: number }
-  | { type: 'error'; job: number; message: string };
+  | { type: 'error'; job: number; name: string; message: string; stack: string };

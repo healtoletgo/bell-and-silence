@@ -1,5 +1,6 @@
 // Prototype objects and composition. The kernel is resolve, set, restore, rebase and instantiate;
 // a score's list is localized (copied, children and all) on its first edit. DESIGN.md, v4.
+import { Bug, Said } from '../errors.ts';
 import { patternOf, propError } from './kinds.ts';
 import { type Heart, KINDS, type Kind, type Obj, type Own, type PropKey, type Props, type Store } from './types.ts';
 
@@ -26,12 +27,12 @@ export const get = (S: Store, id: string | null | undefined): Obj | null =>
 /** The object, which must exist. */
 export function obj(S: Store, id: string): Obj {
   const o = get(S, id);
-  if (!o) throw new Error(`no object ${id}`);
+  if (!o) throw new Bug(`no object ${id}`);
   return o;
 }
 function writable(S: Store, id: string): Obj {
   const o = S.user[id];
-  if (!o) throw new Error(`cannot change a built-in object: ${id}`);
+  if (!o) throw new Bug(`cannot change a built-in object: ${id}`);
   return o;
 }
 
@@ -39,7 +40,7 @@ function writable(S: Store, id: string): Obj {
 function* walk(S: Store, id: string): Generator<Obj> {
   let o = get(S, id);
   for (let n = 0; o; n++) {
-    if (n === MAX_CHAIN) throw new Error(`the prototype chain of ${id} does not end`);
+    if (n === MAX_CHAIN) throw new Bug(`the prototype chain of ${id} does not end`);
     yield o;
     o = get(S, o.proto);
   }
@@ -57,9 +58,9 @@ export function source(S: Store, id: string, key: PropKey): string | null {
 export function set<K extends PropKey>(S: Store, id: string, key: K, v: Props[K]): void {
   const o = writable(S, id);
   const kind = kindOf(S, id);
-  if (!kind) throw new Error(`${id} is not a kind of anything`);
+  if (!kind) throw new Bug(`${id} is not a kind of anything`);
   const err = propError(kind, key, v);
-  if (err) throw new Error(err);
+  if (err) throw new Bug(err);
   // a name typed is kept as typed (the shown name never falls back to a derived one)
   if (key !== 'name' && o.proto && same(resolve(S, o.proto, key), v)) delete o.own[key];
   else o.own[key] = v;
@@ -88,7 +89,7 @@ export function rebase(S: Store, id: string, protoId: string): void {
   const o = writable(S, id);
   const from = kindOf(S, id);
   const to = kindOf(S, protoId);
-  if (from !== to) throw new Error(`a ${from ?? 'nothing'} cannot be based on a ${to ?? 'nothing'}`);
+  if (from !== to) throw new Bug(`a ${from ?? 'nothing'} cannot be based on a ${to ?? 'nothing'}`);
   o.proto = protoId;
   o.own = ownOnly(o.own);
 }
@@ -168,7 +169,7 @@ export function reach(S: Store, rootId: string, path: readonly number[]): string
   let id = rootId;
   for (const i of path) {
     const next = localize(S, id)[i];
-    if (!next) throw new Error('no object at that path');
+    if (!next) throw new Bug('no object at that path');
     id = next;
   }
   return id;
@@ -199,7 +200,7 @@ export function insert(S: Store, rootId: string, scorePath: readonly number[], i
 }
 /** Take an object out of its score. */
 export function remove(S: Store, rootId: string, path: readonly number[]): At {
-  if (!path.length) throw new Error('the whole score cannot be deleted from itself');
+  if (!path.length) throw new Said('this is the practice itself. Delete it from its … menu');
   const sid = reach(S, rootId, path.slice(0, -1));
   const list = localize(S, sid).slice();
   list.splice(path[path.length - 1] ?? 0, 1);
@@ -208,13 +209,13 @@ export function remove(S: Store, rootId: string, path: readonly number[]): At {
 }
 /** A copy of an object, placed just after it. */
 export function duplicateAt(S: Store, rootId: string, path: readonly number[]): At {
-  if (!path.length) throw new Error('the whole score cannot be duplicated into itself');
+  if (!path.length) throw new Bug('the whole score cannot be duplicated into itself');
   const parent = path.slice(0, -1);
   const i = path[path.length - 1] ?? 0;
   const pid = reach(S, rootId, parent);
   const list = localize(S, pid).slice();
   const src = list[i];
-  if (!src) throw new Error('no object at that path');
+  if (!src) throw new Bug('no object at that path');
   list.splice(i + 1, 0, duplicate(S, src));
   set(S, pid, 'contents', list);
   return { root: rootId, path: [...parent, i + 1] };
@@ -267,9 +268,9 @@ export function nameError(S: Store, kind: Kind, name: string, except?: string): 
 export function saveAt(S: Store, rootId: string, path: readonly number[], name: string): At {
   const target = reach(S, rootId, path);
   const kind = kindOf(S, target);
-  if (!kind) throw new Error('nothing to save');
+  if (!kind) throw new Bug('nothing to save');
   const err = nameError(S, kind, name);
-  if (err) throw new Error(err);
+  if (err) throw new Bug(err);
   if (!path.length) {
     const o = writable(S, target);
     o.own.name = name.trim();
@@ -291,7 +292,7 @@ export function saveAt(S: Store, rootId: string, path: readonly number[], name: 
 /** Duplicate one of yours: a new one of yours, with the first free name. */
 export function duplicateYours(S: Store, id: string): string {
   const kind = kindOf(S, id);
-  if (!kind || !S.user[id]?.catalog) throw new Error('only your own can be duplicated this way');
+  if (!kind || !S.user[id]?.catalog) throw new Bug('only your own can be duplicated this way');
   const nid = duplicate(S, id);
   const o = writable(S, nid);
   o.own.name = freeName(S, kind, resolve(S, id, 'name') ?? '');
@@ -305,7 +306,7 @@ export function move(S: Store, rootId: string, from: readonly number[], toScore:
   const fromParent = from.slice(0, -1);
   const fi = from[from.length - 1] ?? 0;
   // moving into itself or its own descendants is meaningless
-  if (startsWith(toScore, from)) throw new Error('A score cannot go inside itself.');
+  if (startsWith(toScore, from)) throw new Said('A part cannot go inside itself.');
   const id = reach(S, rootId, from);
   const sid = reach(S, rootId, fromParent);
   const list = localize(S, sid).slice();

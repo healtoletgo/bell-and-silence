@@ -26,7 +26,9 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.RandomAccessFile;
+import java.io.StringWriter;
 import java.util.Locale;
 
 /**
@@ -63,7 +65,7 @@ public class NativePlugin extends Plugin {
 
                 @Override
                 public void problem(String doing, Exception e) {
-                    notifyListeners("problem", new JSObject().put("doing", doing).put("error", String.valueOf(e)), true);
+                    notifyListeners("problem", problemOf(doing, e), true);
                 }
             }
         );
@@ -76,7 +78,7 @@ public class NativePlugin extends Plugin {
 
             @Override
             public void problem(String doing, Exception e) {
-                notifyListeners("problem", new JSObject().put("doing", doing).put("error", String.valueOf(e)), true);
+                notifyListeners("problem", problemOf(doing, e).put("say", "keep the screen on until this session ends"), true);
             }
 
             @Override
@@ -95,9 +97,32 @@ public class NativePlugin extends Plugin {
                 else SessionService.show(getContext(), SessionService.Session.of(s));
                 call.resolve();
             } catch (Exception e) {
-                call.reject(String.valueOf(e), e);
+                refuse(call, String.valueOf(e), e);
             }
         });
+    }
+
+    // ---------- failures ----------
+    /** An exception's whole stack, its causes too (Log.getStackTraceString leaves out some). */
+    private static String trace(Throwable e) {
+        StringWriter out = new StringWriter();
+        e.printStackTrace(new PrintWriter(out));
+        return out.toString();
+    }
+
+    /** The app's own failure, not the person's: the page says so on the card, and keeps these words and the stack. */
+    private static void refuse(PluginCall call, String words, Exception e) {
+        call.reject(words, "internal", e, new JSObject().put("trace", trace(e)));
+    }
+
+    /** A failure no call waits for. An IOException's words are written to be read; anything else is the app's own. */
+    private static JSObject problemOf(String doing, Exception e) {
+        boolean said = e instanceof IOException && e.getMessage() != null;
+        return new JSObject()
+            .put("doing", doing)
+            .put("error", said ? e.getMessage() : String.valueOf(e))
+            .put("trace", trace(e))
+            .put("internal", !said);
     }
 
     // ---------- a file, handed to the person ----------
@@ -126,7 +151,7 @@ public class NativePlugin extends Plugin {
             }
             call.resolve();
         } catch (Exception e) {
-            call.reject(String.valueOf(e), e);
+            refuse(call, String.valueOf(e), e);
         }
     }
 
@@ -198,7 +223,7 @@ public class NativePlugin extends Plugin {
             startActivityForResult(call, sheet, "shared");
         } catch (Exception e) {
             letGo();
-            call.reject(String.valueOf(e), e);
+            refuse(call, String.valueOf(e), e);
         }
     }
 
@@ -207,7 +232,7 @@ public class NativePlugin extends Plugin {
     private void shared(PluginCall call, ActivityResult result) {
         letGo();
         if (call == null) return;
-        if (saveError != null) call.reject(String.valueOf(saveError), saveError);
+        if (saveError != null) refuse(call, String.valueOf(saveError), saveError);
         else if (saved || (taken && !saving)) call.resolve(new JSObject().put("saved", saved));
         else call.reject("declined", "declined");
     }
@@ -259,9 +284,9 @@ public class NativePlugin extends Plugin {
             try {
                 call.resolve(d.go());
             } catch (IOException e) {
-                call.reject(e.getMessage() == null ? String.valueOf(e) : e.getMessage(), e);
+                call.reject(e.getMessage() == null ? String.valueOf(e) : e.getMessage(), null, e, new JSObject().put("trace", trace(e)));
             } catch (Exception e) {
-                call.reject(String.valueOf(e), e);
+                refuse(call, String.valueOf(e), e);
             }
         });
     }
@@ -278,7 +303,7 @@ public class NativePlugin extends Plugin {
     public void say(PluginCall call) {
         String id = call.getString("id");
         Integer v = call.getInt("v");
-        if (id == null || v == null) call.reject("say: no id or v");
+        if (id == null || v == null) refuse(call, "say: no id or v", new IllegalArgumentException("say: no id or v"));
         else doing(call, () -> allowed() ? devices.say(id, v) : devices.me(0));
     }
 
@@ -294,7 +319,7 @@ public class NativePlugin extends Plugin {
         Integer n = call.getInt("n");
         String name = call.getString("name");
         if (n == null) {
-            call.reject("answer: no n");
+            refuse(call, "answer: no n", new IllegalArgumentException("answer: no n"));
             return;
         }
         try {
@@ -302,7 +327,7 @@ public class NativePlugin extends Plugin {
             call.resolve();
         } catch (IOException e) {
             devices.answer(n, null);
-            call.reject(String.valueOf(e), e);
+            refuse(call, String.valueOf(e), e);
         }
     }
 
@@ -310,7 +335,7 @@ public class NativePlugin extends Plugin {
     @PluginMethod
     public void post(PluginCall call) {
         String name = call.getString("name");
-        if (name == null) call.reject("post: no name");
+        if (name == null) refuse(call, "post: no name", new IllegalArgumentException("post: no name"));
         else doing(call, () -> {
             File body = file(name);
             try {
