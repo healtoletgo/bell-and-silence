@@ -38,6 +38,34 @@ const json = (path: string, v: unknown): void => {
 
 // each share is of the mark's box, whose bowl fills 84% of it: 0.84 is a mark three quarters of the icon across
 
+/** The screen an app opens on: the mark alone, `across` of the shorter side, on the cloud. */
+function splash(path: string, width: number, height: number, across: number): void {
+  const w = Math.round(Math.min(width, height) * across);
+  const h = Math.round((w * MARK.height) / MARK.width);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'><rect width='${width}' height='${height}' fill='${CLOUD}'/><g transform='translate(${(width - w) / 2} ${(height - h) / 2}) scale(${w / MARK.width})'>${MARK.shapes}</g></svg>`;
+  execFileSync('magick', ['svg:-', '-alpha', 'remove', '-alpha', 'off', '-strip', `PNG24:${join(ROOT, path)}`], {
+    input: svg,
+  });
+}
+// iPhone fills the screen with one square, cutting its sides off: a phone shows the middle half
+for (const name of ['splash-2732x2732', 'splash-2732x2732-1', 'splash-2732x2732-2'])
+  splash(`ios/App/App/Assets.xcassets/Splash.imageset/${name}.png`, 2732, 2732, 0.14);
+// Android before 12 stretches the one for its shape; from 12 it draws the launcher icon on this colour (styles.xml)
+for (const [dir, w, h] of [
+  ['drawable', 480, 320],
+  ['drawable-port-mdpi', 320, 480],
+  ['drawable-port-hdpi', 480, 800],
+  ['drawable-port-xhdpi', 720, 1280],
+  ['drawable-port-xxhdpi', 960, 1600],
+  ['drawable-port-xxxhdpi', 1280, 1920],
+  ['drawable-land-mdpi', 480, 320],
+  ['drawable-land-hdpi', 800, 480],
+  ['drawable-land-xhdpi', 1280, 720],
+  ['drawable-land-xxhdpi', 1600, 960],
+  ['drawable-land-xxxhdpi', 1920, 1280],
+] as const)
+  splash(`android/app/src/main/res/${dir}/splash.png`, w, h, 0.3);
+
 // iPhone: one 1024 square, opaque (iOS rounds it)
 png('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 0.84, { opaque: true });
 
@@ -137,5 +165,5 @@ for (const catalog of [watch, session]) {
 }
 
 process.stdout.write(
-  'icons: made for iPhone, Apple Watch, Android, the desktop and the page; the glyphs for the watch and the Lock Screen\n',
+  'icons: made the icons and opening screens for iPhone, Apple Watch, Android, the desktop and the page; the glyphs for the watch and the Lock Screen\n',
 );
