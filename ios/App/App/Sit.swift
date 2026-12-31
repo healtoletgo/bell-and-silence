@@ -22,6 +22,7 @@ final class Sit {
     func playing(_ state: [String: Any]?) throws {
         guard let state else {
             strikes = []
+            DispatchQueue.main.async { Felt.shared.left() }
             return
         }
         if let all = state["strikes"] {
@@ -29,6 +30,16 @@ final class Sit {
             strikes = try list.enumerated().map { i, o in
                 try Sit.strike("strikes[\(i)]", t: Sit.number(o["t"], "strikes[\(i)].t", 0, 1e7), o)
             }
+        }
+        // a bell struck as the practice completes still sounds, and is still felt
+        switch state["state"] as? String {
+        case "playing":
+            let at = try Sit.number(state["at"], "at", 0, 1e7)
+            let lead = try state["lead"].map { try Sit.number($0, "lead", 0, 5) } ?? 0
+            let all = strikes
+            DispatchQueue.main.async { Felt.shared.schedule(all, at: at, lead: lead) }
+        case "paused": DispatchQueue.main.async { Felt.shared.silence() }
+        default: break
         }
     }
 
