@@ -1,6 +1,7 @@
 package com.healtoletgo.bellsilence;
 
 import android.content.Context;
+import android.util.Log;
 import com.getcapacitor.JSObject;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,11 +32,29 @@ final class Sit {
 
     static List<Strike> strikes = Collections.emptyList();
 
+    /** Where a failure no call waits for, and a note for the messages log, are told (SitPlugin). */
+    interface Tell {
+        void problem(String doing, Exception e);
+        void note(String doing, String error);
+    }
+
+    static Tell tell;
+
     private Sit() {}
+
+    static void problem(String doing, Exception e) {
+        Log.e("Sit", doing, e);
+        if (tell != null) tell.problem(doing, e);
+    }
+
+    static void note(String doing, String error) {
+        Log.w("Sit", doing + ": " + error);
+        if (tell != null) tell.note(doing, error);
+    }
 
     static void playing(Context context, JSObject s) throws JSONException {
         if (s == null) {
-            left();
+            left(context);
             return;
         }
         if (s.has("strikes")) {
@@ -48,9 +67,19 @@ final class Sit {
             }
             strikes = read;
         }
+        String state = s.getString("state");
+        // a bell struck as the practice completes still sounds, and is still felt
+        if ("playing".equals(state)) Felt.schedule(
+            context,
+            strikes,
+            s.getDouble("at"),
+            s.has("lead") ? number(s.opt("lead"), "lead", 0, 5) : 0
+        );
+        else if ("paused".equals(state)) Felt.silence(context);
     }
 
-    static void left() {
+    static void left(Context context) {
+        Felt.silence(context);
         strikes = Collections.emptyList();
     }
 

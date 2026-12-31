@@ -27,8 +27,9 @@ import type { Feel } from './bells/feel.ts';
 import * as B from './bells/index.ts';
 import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
-import { Bug, Said } from './errors.ts';
+import { Bug } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
+import { type Problem, problemError } from './native-problem.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
 import { chart } from './studio/scenes/stars.ts';
@@ -76,20 +77,6 @@ interface Catalog {
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
-/** A failure no call waits for: what was being done, its words, the native stack, whether the app itself broke, and what the person can do. */
-interface Problem {
-  doing: string;
-  error: string;
-  trace?: string;
-  internal?: boolean;
-  say?: string;
-}
-/** A problem from the shell as the error a card is made of. */
-const problemError = ({ error, trace, internal, say }: Problem): Error => {
-  const e = new Error(error);
-  Object.assign(e, { data: { trace }, ...(internal ? { code: 'internal' } : {}) });
-  return say ? new Said(say, { cause: e }) : e;
-};
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
