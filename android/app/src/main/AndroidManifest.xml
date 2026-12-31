@@ -31,6 +31,12 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
 
+        <!-- Devices: another device's QR code, read by the camera -->
+        <activity
+            android:name=".ScanActivity"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:exported="false" />
+
         <!-- a practice goes on with the screen off -->
         <service
             android:name=".SessionService"
@@ -51,6 +57,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Devices: your other devices on this network (Android 17 asks), and their QR code -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- SessionService: a practice goes on with the screen off -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />

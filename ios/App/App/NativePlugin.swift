@@ -25,6 +25,29 @@ import HealthKit
 import UIKit
 import WatchConnectivity
 
+/// A failure's whole account for the report: the error's domain and code, the errors under it, and
+/// the calls that led to where it was raised or caught here.
+private func trace(_ error: Error?) -> String {
+    var lines: [String] = []
+    var next = error.map { $0 as NSError }
+    while let e = next, lines.count < 16 {
+        lines.append("\(e.domain) \(e.code): \(e.localizedDescription)")
+        next = e.userInfo[NSUnderlyingErrorKey] as? NSError
+    }
+    return (lines + Thread.callStackSymbols).joined(separator: "\n")
+}
+
+private extension CAPPluginCall {
+    /// A failure with its own words (the system's, or ours for the person).
+    func fail(_ error: Error) {
+        reject(error.localizedDescription, nil, error, ["trace": trace(error)])
+    }
+    /// The app's own failure: the card says so, and these words go in the report.
+    func bug(_ words: String) {
+        reject(words, "internal", nil, ["trace": trace(nil)])
+    }
+}
+
 @objc(NativePlugin)
 public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     public let identifier = "NativePlugin"
@@ -78,11 +101,11 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
 
     // ---------- your devices ----------
     @objc func say(_ call: CAPPluginCall) {
-        guard let id = call.getString("id"), let v = call.getInt("v") else { return call.reject("say: no id or v") }
+        guard let id = call.getString("id"), let v = call.getInt("v") else { return call.bug("say: no id or v") }
         devices.say(id: id, v: v) { r in
             switch r {
             case .success(let me): call.resolve(me)
-            case .failure(let err): call.reject(err.localizedDescription)
+            case .failure(let err): call.fail(err)
             }
         }
     }
@@ -92,21 +115,21 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
     @objc func serve(_ call: CAPPluginCall) {
         devices.serve { r in
-            if case .failure(let err) = r { call.reject(err.localizedDescription) } else { call.resolve() }
+            if case .failure(let err) = r { call.fail(err) } else { call.resolve() }
         }
     }
     @objc func answer(_ call: CAPPluginCall) {
-        guard let n = call.getInt("n") else { return call.reject("answer: no n") }
+        guard let n = call.getInt("n") else { return call.bug("answer: no n") }
         devices.answer(n, call.getString("body").flatMap { Data(base64Encoded: $0) })
         call.resolve()
     }
     @objc func post(_ call: CAPPluginCall) {
         guard let address = call.getString("address"), let body = call.getString("body").flatMap({ Data(base64Encoded: $0) })
-        else { return call.reject("post: no address or body") }
+        else { return call.bug("post: no address or body") }
         devices.post(address, body) { r in
             switch r {
             case .success(let data): call.resolve(["body": data.base64EncodedString()])
-            case .failure(let err): call.reject(err.localizedDescription)
+            case .failure(let err): call.fail(err)
             }
         }
     }
@@ -118,11 +141,11 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
                 // over whatever is shown; once (a second press while it is open does nothing)
                 var top = self.bridge?.viewController
                 while let shown = top?.presentedViewController { top = shown }
-                guard let top, !(top is ScanController) else { return call.reject("no window to scan in") }
+                guard let top, !(top is ScanController) else { return call.bug("no window to scan in") }
                 top.present(ScanController { r in
                     switch r {
                     case .success(let text): call.resolve(text.map { ["text": $0] } ?? [:])
-                    case .failure(let err): call.reject(err.localizedDescription)
+                    case .failure(let err): call.fail(err)
                     }
                 }, animated: true)
             }
@@ -143,7 +166,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
                 try await self.show(state)
                 call.resolve()
             } catch {
-                call.reject("\(error.localizedDescription)")
+                call.fail(error)
             }
         }
     }
@@ -198,7 +221,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     @objc func connectHealth(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else { return call.resolve(["state": "unavailable"]) }
         healthStore.requestAuthorization(toShare: [mindfulType], read: nil) { _, error in
-            if let error { return call.reject(error.localizedDescription) }
+            if let error { return call.fail(error) }
             call.resolve(["state": self.healthState])
         }
     }
@@ -229,7 +252,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         healthStore.deleteObjects(of: mindfulType, predicate: these(session)) { _, _, _ in
             guard !samples.isEmpty else { return call.resolve() }
             self.healthStore.save(samples) { _, error in
-                if let error { return call.reject(error.localizedDescription) }
+                if let error { return call.fail(error) }
                 call.resolve()
             }
         }
@@ -257,7 +280,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         let query = HKSampleQuery(
             sampleType: mindfulType, predicate: these(session), limit: HKObjectQueryNoLimit, sortDescriptors: nil
         ) { _, found, error in
-            guard let found else { return call.reject(error?.localizedDescription ?? "Apple Health did not answer") }
+            guard let found else { return error.map { call.fail($0) } ?? call.bug("Apple Health did not answer") }
             let again = found.compactMap { s -> HKCategorySample? in
                 guard let id = s.metadata?[HKMetadataKeySyncIdentifier] as? String else { return nil }
                 return self.sample(id, s.startDate, s.endDate, said)
@@ -283,12 +306,12 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     @objc func file(_ call: CAPPluginCall) {
         guard let name = call.getString("name"), let url = fileURL(name), let at = call.getInt("at"), at >= 0,
               let b64 = call.getString("data"), let data = Data(base64Encoded: b64)
-        else { return call.reject("no file") }
+        else { return call.bug("no file") }
         do {
             if at == 0 {
                 try FileManager.default.createDirectory(at: filesDir, withIntermediateDirectories: true)
                 guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
-                    return call.reject("could not begin \(name)")
+                    return call.bug("could not begin \(name)")
                 }
             }
             let h = try FileHandle(forWritingTo: url)
@@ -298,7 +321,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             try h.write(contentsOf: data)
             call.resolve()
         } catch {
-            call.reject("\(error.localizedDescription)")
+            call.fail(error)
         }
     }
 
@@ -306,17 +329,17 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     /// resolved when the sheet closes having handed it on, `declined` when it closes without a
     /// choice. The file goes then.
     @objc func share(_ call: CAPPluginCall) {
-        guard let name = call.getString("name"), let url = fileURL(name) else { return call.reject("no file") }
-        guard FileManager.default.fileExists(atPath: url.path) else { return call.reject("\(name) was not written") }
+        guard let name = call.getString("name"), let url = fileURL(name) else { return call.bug("no file") }
+        guard FileManager.default.fileExists(atPath: url.path) else { return call.bug("\(name) was not written") }
         DispatchQueue.main.async {
-            guard let host = self.bridge?.viewController else { return call.reject("nothing to show the share sheet on") }
+            guard let host = self.bridge?.viewController else { return call.bug("nothing to show the share sheet on") }
             let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
             self.setCenteredPopover(sheet)
             sheet.completionWithItemsHandler = { chosen, done, _, error in
                 // a choice cancelled (Save to Files, then Cancel) leaves the sheet up: not yet ended
                 if !done, error == nil, chosen != nil { return }
                 try? FileManager.default.removeItem(at: url)
-                if let error { return call.reject(error.localizedDescription) }
+                if let error { return call.fail(error) }
                 if done { call.resolve() } else { call.reject("declined", "declined") }
             }
             host.present(sheet, animated: true)
@@ -325,19 +348,19 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
 
     // ---------- the watch ----------
     @objc func catalog(_ call: CAPPluginCall) {
-        guard let json = call.getString("json") else { return call.reject("no catalog") }
+        guard let json = call.getString("json") else { return call.bug("no catalog") }
         UserDefaults.standard.set(json, forKey: Self.catalogKey)
         do {
             try sendCatalog()
             call.resolve()
         } catch {
-            call.reject("\(error.localizedDescription)")
+            call.fail(error)
         }
     }
 
     @objc func bell(_ call: CAPPluginCall) {
         guard let key = call.getString("key"), let b64 = call.getString("wav"), let data = Data(base64Encoded: b64)
-        else { return call.reject("no bell sound") }
+        else { return call.bug("no bell sound") }
         do {
             try FileManager.default.createDirectory(at: bellsDir, withIntermediateDirectories: true)
             let url = bellsDir.appendingPathComponent("\(key).wav")
@@ -345,7 +368,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             DispatchQueue.main.async { if self.wanted.remove(key) != nil { self.send(key) } }
             call.resolve()
         } catch {
-            call.reject("\(error.localizedDescription)")
+            call.fail(error)
         }
     }
 
@@ -416,7 +439,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
     /// The page keeps the watch's session of this id: its file goes.
     @objc func took(_ call: CAPPluginCall) {
-        guard let id = call.getString("id") else { return call.reject("no session") }
+        guard let id = call.getString("id") else { return call.bug("no session") }
         for f in keptFiles() where f.lastPathComponent.hasSuffix("-\(id).json") { try? FileManager.default.removeItem(at: f) }
         call.resolve()
     }
@@ -443,7 +466,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     }
     /// A failure no call is waiting for, told to the page (which shows it).
     private func problem(_ doing: String, _ error: Error) {
-        notifyListeners("problem", data: ["doing": doing, "error": error.localizedDescription])
+        notifyListeners("problem", data: ["doing": doing, "error": error.localizedDescription, "trace": trace(error)])
     }
     public func sessionDidBecomeInactive(_ session: WCSession) {}
     public func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }

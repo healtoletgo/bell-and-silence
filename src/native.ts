@@ -23,8 +23,9 @@
 //   the draw it names and kept; then took({ id }), so the shell forgets it (it offers it until then)
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import * as B from './bells/index.ts';
-import { type Downloads, fail, setDownloads } from './dom.ts';
+import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
+import { Bug, Said } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
 import * as K from './score/index.ts';
 import { sceneOf } from './studio/scene.ts';
@@ -64,6 +65,20 @@ interface Catalog {
   practices: { id: string; name: string; notes: string; length: number; events: WatchEvent[]; drawn: number }[];
   bells: ({ id: string; name: string; notes: string } & Struck)[];
 }
+/** A failure no call waits for: what was being done, its words, the native stack, whether the app itself broke, and what the person can do. */
+interface Problem {
+  doing: string;
+  error: string;
+  trace?: string;
+  internal?: boolean;
+  say?: string;
+}
+/** A problem from the shell as the error a card is made of. */
+const problemError = ({ error, trace, internal, say }: Problem): Error => {
+  const e = new Error(error);
+  Object.assign(e, { data: { trace }, ...(internal ? { code: 'internal' } : {}) });
+  return say ? new Said(say, { cause: e }) : e;
+};
 interface NativePlugin {
   playing(o: { state: NowPlaying | null }): Promise<void>;
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
@@ -79,10 +94,7 @@ interface NativePlugin {
    *  whether it was `saved`, or taken by another app, which alone knows what became of it */
   share(o: { name: string }): Promise<{ saved: boolean } | undefined>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
-  addListener(
-    event: 'problem',
-    fn: (e: { doing: string; error: string }) => void,
-  ): Promise<{ remove: () => Promise<void> }>;
+  addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
   /** a session the watch played, as it sent it (JSON: a WatchRecord), offered until the page says it took it */
   addListener(event: 'session', fn: (e: { json: string }) => void): Promise<{ remove: () => Promise<void> }>;
   /** a device found on the network (found again, its addresses changed; gone, none) */
@@ -90,29 +102,43 @@ interface NativePlugin {
     event: 'found',
     fn: (d: Pick<Device, 'id' | 'addresses'>) => void,
   ): Promise<{ remove: () => Promise<void> }>;
-  /** a request another device made of this one (its body base64), which the page answers (`answer`, by n; no body: refused) */
+  /** a request another device made of this one (its body in base64; Android: in a file), which the page answers (`answer`, by n; neither: refused) */
   addListener(
     event: 'request',
-    fn: (r: { n: number; path: '/window' | '/sync'; body: string }) => void,
+    fn: (r: { n: number; path: '/window' | '/sync'; body?: string; file?: string }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
   /** the watch's session of this id is kept here: the shell forgets it */
   took(o: { id: string }): Promise<void>;
-  // your devices: the Shell below, its bytes in base64 across the bridge
+  // your devices: the Shell below, its bytes across the bridge in base64 (iPhone), or in files (Android:
+  // written a slice at a time with `file`, read at their file addresses, so no bridge string is large)
   say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
   find(): Promise<void>;
   serve(): Promise<void>;
-  answer(o: { n: number; body?: string }): Promise<void>;
-  post(o: { address: string; body: string }): Promise<{ body: string }>;
+  answer(o: { n: number; body?: string; name?: string }): Promise<void>;
+  post(o: { address: string; body?: string; name?: string }): Promise<{ body?: string; file?: string }>;
+  /** Android's alone: whether the local network is allowed (Android 17 on); with `ask`, the person is asked first, when Android lets it */
+  network(o: { ask: boolean }): Promise<{ allowed: boolean }>;
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
   scan(): Promise<{ text?: string }>;
 }
+/** What kind of app this is, for a report. */
+export const appKind = (): string => {
+  const p = Capacitor.getPlatform();
+  if (p === 'ios') return 'iPhone';
+  if (p === 'android') return 'Android';
+  return typeof window !== 'undefined' && (window as Window & { shell?: unknown }).shell ? 'desktop' : 'web';
+};
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
 
-// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health, your devices)
+// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health)
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
-/** What Android's has too: a session shown, with its Pause and Resume heard, and a file handed to the person. */
-const phone: Pick<NativePlugin, 'playing' | 'addListener' | 'file' | 'share'> | null =
+/** What both phones' have: a session shown, with its Pause and Resume heard, a file handed to the person, and your devices. */
+type Phone = Pick<
+  NativePlugin,
+  'playing' | 'addListener' | 'file' | 'share' | 'say' | 'find' | 'serve' | 'answer' | 'post' | 'scan' | 'network'
+>;
+const phone: Phone | null =
   plugin ?? (Capacitor.getPlatform() === 'android' ? registerPlugin<NativePlugin>('Native') : null);
 
 // ---------- your other devices (DESIGN.md, "Devices") ----------
@@ -122,6 +148,8 @@ const phone: Pick<NativePlugin, 'playing' | 'addListener' | 'file' | 'share'> | 
  * POST to theirs, which a page may not make. The exchange itself is the page's (sync.ts).
  */
 export interface Shell {
+  /** whether the person allows the local network (`ask`: ask them first, when the system lets it); absent where nothing here needs to ask: the computer, and iPhone, which asks by itself */
+  network?: (ask: boolean) => Promise<boolean>;
   /** say this device is here (the instance name its id, the TXT record only {v}); it answers what the system calls it, its kind, and where it can be called (IPv4 and port) */
   say(o: { id: string; v: number }): Promise<Pick<Device, 'name' | 'kind' | 'addresses'>>;
   /** hear each device found on the network: found again, its addresses changed; gone, none */
@@ -131,46 +159,118 @@ export interface Shell {
   /** POST a body to another native's /sync (an address: IPv4 and port), and its answer */
   post(address: string, body: Uint8Array): Promise<Uint8Array>;
 }
-/** The iPhone and iPad app's Shell: its plugin's, the bytes in base64 across the bridge. */
-const pluginShell = (p: NativePlugin): Shell => ({
-  say: (o) => p.say(o),
-  find: async (f) => {
-    await p.addListener('found', f);
-    await p.find();
-  },
-  serve: async (answer) => {
-    await p.addListener('request', (r) => {
-      answer(r.path, bytesOf(r.body))
-        .then((b) => p.answer({ n: r.n, body: base64Of(b) }))
-        // quiet: a request refused is answered with no body, and no word of why
-        .catch(() => p.answer({ n: r.n }));
-    });
-    await p.serve();
-  },
-  post: async (address, body) => bytesOf((await p.post({ address, body: base64Of(body) })).body),
+/** The phone and tablet apps' Shell: their plugin's; a body crosses the bridge as `ferry` has it. */
+const pluginShell = (p: Phone): Shell => {
+  const ferry = Capacitor.getPlatform() === 'android' ? inFiles(p) : inBase64(p);
+  return {
+    ...(Capacitor.getPlatform() === 'android'
+      ? { network: async (ask: boolean) => (await p.network({ ask })).allowed }
+      : {}),
+    say: (o) => p.say(o),
+    find: async (f) => {
+      await p.addListener('found', f);
+      await p.find();
+    },
+    serve: async (answer) => {
+      await p.addListener('request', (r) => {
+        ferry
+          .taken(r)
+          .then(
+            (body) =>
+              answer(r.path, body).then(
+                (b) => ferry.answer(r.n, b),
+                // quiet: a request refused is answered with no body, and no word of why
+                () => p.answer({ n: r.n }),
+              ),
+            // what came could not be read here: refused, and said
+            (err: unknown) => {
+              fail('take in what your other device sent', err);
+              return p.answer({ n: r.n });
+            },
+          )
+          .catch((err: unknown) => fail('answer your other device', err));
+      });
+      await p.serve();
+    },
+    post: (address, body) => ferry.post(address, body),
+  };
+};
+/** How the bytes of a request, its answer and a POST cross the bridge. */
+interface Ferry {
+  taken(r: { body?: string; file?: string }): Promise<Uint8Array>;
+  answer(n: number, body: Uint8Array): Promise<void>;
+  post(address: string, body: Uint8Array): Promise<Uint8Array>;
+}
+const given = (s: string | undefined): string => {
+  if (s === undefined) throw new Error('the app gave no body');
+  return s;
+};
+const inBase64 = (p: Phone): Ferry => ({
+  taken: async (r) => bytesOf(given(r.body)),
+  answer: (n, body) => p.answer({ n, body: base64Of(body) }),
+  post: async (address, body) => bytesOf(given((await p.post({ address, body: base64Of(body) })).body)),
 });
-/** The shell's, where there is one: the desktop app's (its preload puts it on the window), the iPhone and iPad app's (its plugin); in a browser, none. */
+/** The bytes of a file the shell wrote, read at its file address: never a string. */
+async function readFile(path: string | undefined): Promise<Uint8Array> {
+  const r = await fetch(Capacitor.convertFileSrc(given(path)));
+  if (!r.ok) throw new Error(`what passed between your devices could not be read (${r.status})`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+/** A body written by the shell for it to send: the name it is under. */
+async function writeBody(p: Phone, body: Uint8Array): Promise<string> {
+  const name = `sync-${crypto.randomUUID()}`;
+  await writeFile(p, name, new Blob([new Uint8Array(body)]));
+  return name;
+}
+const inFiles = (p: Phone): Ferry => ({
+  taken: (r) => readFile(r.file),
+  answer: async (n, body) => p.answer({ n, name: await writeBody(p, body) }),
+  post: async (address, body) => readFile((await p.post({ address, name: await writeBody(p, body) })).file),
+});
+/** The desktop's answer to a call: what it gave, or how it failed, with its stack (only words cross its bridge whole). */
+export type Answered<T> = { value: T } | { failed: { message: string; stack: string } };
+/** The desktop's preload, as the page reads it. */
+export interface DesktopShell {
+  say(o: { id: string; v: number }): Promise<Answered<Pick<Device, 'name' | 'kind' | 'addresses'>>>;
+  find(f: (d: Pick<Device, 'id' | 'addresses'>) => void): Promise<Answered<void>>;
+  serve(answer: (path: '/window' | '/sync', body: Uint8Array) => Promise<Uint8Array>): Promise<Answered<void>>;
+  post(address: string, body: Uint8Array): Promise<Answered<Uint8Array>>;
+}
+/** A desktop call's value, or its failure raised here, carrying the main process's stack. */
+async function answered<T>(call: Promise<Answered<T>>): Promise<T> {
+  const a = await call;
+  if ('value' in a) return a.value;
+  throw Object.assign(new Error(a.failed.message), { data: { trace: a.failed.stack } });
+}
+const desktopShell = (d: DesktopShell): Shell => ({
+  say: (o) => answered(d.say(o)),
+  find: (f) => answered(d.find(f)),
+  serve: (f) => answered(d.serve(f)),
+  post: (address, body) => answered(d.post(address, body)),
+});
+/** The shell's, where there is one: the desktop app's (its preload puts it on the window), the phone and tablet apps' (their plugin); in a browser, none. */
+const desktop = typeof window === 'undefined' ? undefined : (window as Window & { shell?: DesktopShell }).shell;
 export const shell: Shell | null =
-  typeof window === 'undefined'
-    ? null
-    : ((window as Window & { shell?: Shell }).shell ?? (plugin ? pluginShell(plugin) : null));
-/** Scan (the iPhone and iPad app): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
-export const scan: (() => Promise<string | null>) | null = plugin
-  ? async () => (await plugin.scan()).text ?? null
-  : null;
+  typeof window === 'undefined' ? null : desktop ? desktopShell(desktop) : phone ? pluginShell(phone) : null;
+/** Scan (the phone and tablet apps): a QR code read by the camera, its text; null when Cancel was pressed. Elsewhere, none. */
+export const scan: (() => Promise<string | null>) | null = phone ? async () => (await phone.scan()).text ?? null : null;
 
 // ---------- a file, handed to the person ----------
 /** How much of a file goes in one call: no bridge string is ever the whole of a large file (a 17 MB WAV). */
 const SLICE = 512 * 1024;
+/** A file, written by the shell a slice at a time. */
+async function writeFile(p: Phone, name: string, data: Blob): Promise<void> {
+  for (let at = 0; at === 0 || at < data.size; at += SLICE) {
+    const bytes = new Uint8Array(await data.slice(at, at + SLICE).arrayBuffer());
+    await p.file({ name, at, data: base64Of(bytes) });
+  }
+}
 /** The files being handed on, one after another. */
 let filing: Promise<unknown> = Promise.resolve();
 /** A file, written by the shell a slice at a time, then shown in the share sheet. */
 async function shareFile(name: string, data: Blob): Promise<boolean> {
   if (!phone) throw new Error('There is no phone here to share a file');
-  for (let at = 0; at === 0 || at < data.size; at += SLICE) {
-    const bytes = new Uint8Array(await data.slice(at, at + SLICE).arrayBuffer());
-    await phone.file({ name, at, data: base64Of(bytes) });
-  }
+  await writeFile(phone, name, data);
   return (await phone.share({ name }))?.saved ?? true;
 }
 /** The shell's downloads: each file shared after the one before has ended, however it ended (its caller hears how). */
@@ -214,7 +314,7 @@ export function barsFollowPage(): void {
     const [r = 0, gr = 0, b = 0] = g.getImageData(0, 0, 1, 1).data;
     const dark = 0.299 * r + 0.587 * gr + 0.114 * b < 128;
     SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch((err: unknown) =>
-      fail("set the colour of the phone's own bars", err),
+      noteError("set the colour of the phone's own bars", err),
     );
   };
   new MutationObserver(follow).observe(meta, { attributes: true, attributeFilter: ['content'] });
@@ -314,7 +414,7 @@ async function intake(json: string, keep: (s: T.Session) => Promise<unknown>): P
     // what cannot be read is let go, and said: offered again, it would never read
     const id = typeof x === 'object' && x && 'id' in x && typeof x.id === 'string' ? x.id : null;
     if (id) await plugin.took({ id });
-    throw new Error('it is not a session');
+    throw new Bug('it is not a session');
   }
   const draws = keptDraws();
   const s = sessionOf(r, drawOf(draws, r), K.kindOf(S, r.of) ? K.nameParts(S, r.of).base : 'A practice');
@@ -352,10 +452,10 @@ export function installNative(hooks: {
     .addListener('press', (e) => {
       if (e.to === 'playing' || e.to === 'paused') hooks.press(e.to);
     })
-    .catch((err: unknown) => fail('listen for the Lock Screen', err));
+    .catch((err: unknown) => noteError('listen for the Lock Screen', err));
   phone
-    .addListener('problem', (e) => fail(e.doing, new Error(e.error)))
-    .catch((err: unknown) => fail("listen for the phone's own failures", err));
+    .addListener('problem', (e) => fail(e.doing, problemError(e)))
+    .catch((err: unknown) => noteError("listen for the phone's own failures", err));
   // saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
   if (!plugin) return;
@@ -366,7 +466,7 @@ export function installNative(hooks: {
         .then(() => intake(e.json, hooks.keep))
         .catch((err: unknown) => fail('keep a session from your watch', err));
     })
-    .catch((err: unknown) => fail('listen for the watch', err));
+    .catch((err: unknown) => noteError('listen for the watch', err));
   let busy = false;
   const send = (): void => {
     if (busy) return;

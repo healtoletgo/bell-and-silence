@@ -32,6 +32,8 @@ public class SessionService extends Service {
     interface Listener {
         void press(String to);
         void problem(String doing, Exception e);
+        /** nothing is played any more: Android may put the app to sleep */
+        void ended();
     }
 
     /** The session as the page says it (src/native.ts, NowPlaying), and when that was. */
@@ -93,6 +95,11 @@ public class SessionService extends Service {
             context.startForegroundService(new Intent(context, SessionService.class));
             starting = true;
         }
+    }
+
+    /** Whether a practice keeps the app awake. */
+    static boolean running() {
+        return running != null || starting;
     }
 
     /** The session was left. */
@@ -226,6 +233,7 @@ public class SessionService extends Service {
         if (awake.isHeld()) awake.release();
         media.release();
         running = null;
+        if (listener != null) listener.ended();
         super.onDestroy();
     }
 

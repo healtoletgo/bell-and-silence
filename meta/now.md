@@ -7,7 +7,18 @@ public, so no keys and nothing private. Last written 2026-12-31.
 
 - **About is a page of the app and messages are cards** with Close, a ring for their time, and on a failure Copy and Report (DESIGN.md, “About,
   inside the app”, “Messages”). Seen in Chrome and, for About and Copy, in the iPhone simulator; Report and the cards not yet on a phone.
-- **Next:** a visual craftsmanship audit of the whole app by Vesper (`~/.claude/agents/vesper.md`), which changes nothing here.
+- **Vesper's audit is done** (`docs/visual-audit/`: 41 findings; 29 of 75 messages unclear or wrong). None of it is fixed. Shawn asked for bolder:
+  three directions for the whole look are being drawn in the worktree `bellandsilence-identity` (branch `identity`), for Shawn to choose from. The
+  small visual fixes wait for that choice; the unclear messages don't depend on it.
+- **Android's own features are designed, not built** (`docs/android/features.html`), with five decisions for Shawn. Test sync on Android 17 first.
+- **The plan (Shawn, 2026-12-31): one 1.0 with everything, nothing public before it.** The new look; native sync on Android; Health on both phones, reading
+  other apps' mindfulness too; Do Not Disturb; the scene on the lock screen; NFC; vibration; widgets and shortcuts; screensaver and wallpaper; Wear OS, from the
+  simulator. Then a second full review, and both stores once. Android stays in testing until it has 12 testers.
+- **Native sync on Android is built and tested** (branch `android-sync`, not merged; DESIGN.md, "On Android" under Devices): with a stand-in computer
+  (`src/sync.ts` in Node) on the Android 17 emulator and the Galaxy A14 over real Wi-Fi (found by Bonjour, synced both ways, 45 MB both ways), and on
+  the Android 16 emulator (advertised and browsed; one sync). Not yet: a join by scanning a real QR code, a real desktop app or iPhone as the other end,
+  Android 17 on a real phone. Next: merge, then a build for testing.
+- **Android build 583** (the share sheet for Export and WAV) is with Google's internal testers only.
 - **Build 577 is everywhere** (2026-12-31): TestFlight, the App Store draft (with its reviewer notes), Google's internal test; sent to Google's review
   for the closed test, where 563 stays until it passes (Google says up to 7 days).
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
@@ -50,7 +61,7 @@ does not need this. Google's pages:
 
 - **Playing with the screen off is built** (`SessionService.java`; DESIGN.md, “On Android”), measured for 40 s in
   forced deep sleep. Shawn has still to try a whole sit, off the charger.
-- It has no watch or health record, as the iPhone has, and meets your other devices only as a browser does (Sync).
+- It has no watch or health record, as the iPhone has; it meets your other devices itself (on the branch `android-sync`).
 - **The heartbeat was all but silent on the A14's speaker;** at full it could be heard. Phones now sound it 3.5 dB
   louder and start it at −4 dB, not −12 (a volume once moved is kept as it was). In build 561; Shawn is to judge it.
 - Seen working on the phone: Back, the timer, the bars' colours, about 65 frames a second. The bells and breath

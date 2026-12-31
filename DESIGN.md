@@ -615,9 +615,21 @@ an issue on GitHub. Never a silent failure, never a spinner that does not end.
 
 - **One form:** `fail(act, err)` (dom.ts) shows "Could not ‹act›" and the reason under it, on a card that stays until it is
   closed; `reason(err)` gives the error's message. A refused edit is not a
-  failure: it says "That would …" (store.ts `mutate`).
+  failure: it says what would not work (store.ts `mutate`). The card names the thing or the file.
+- **Two layers (errors.ts).** An expected failure keeps its own words on the card (`Said` marks words written
+  for the person). A bug (`Bug`, the language's own TypeError, ReferenceError, RangeError or SyntaxError, a
+  native `code: 'internal'`, or anything uncaught that is not `Said`) says "something inside the app broke.
+  Report sends the makers the details." on the card; its own words are in the report and Copy. They are told
+  apart by what the error is, never by its words.
+- **Stacks are whole.** `Error.stackTraceLimit` is 64; every cause is given; what only crosses as words (the
+  render worker, the desktop's bridge) sends its stack as words; the phones send theirs in the error's
+  `data.trace`. Copy gives it all. Report's address has a limit: the error comes before the practice, and
+  what is cut says that Copy the details has the whole of it.
+- **Phone plumbing a person cannot act on** (bar colours, listeners) is a note in the messages log
+  (`noteError`), with no card.
 - **Copy and Report** are on every failure's card (failure.ts, clean.ts): Copy takes its details; Report opens a new issue on GitHub with
-  them filled in, which the person reads and sends. Issues are public, so the details are the error, the build, the browser and, when one was
+  them filled in, which the person reads and sends. Issues are public, so the details are the error, the build, the browser, the kind of
+  app, the screen, the last control used (by its own fixed label, never a name), the viewport and, when one was
   playing, **the practice without its words** (score/outline.ts): its bells and how they are struck, durations, scenes, how it was laid out and where it was. That
   outline writes only fields named in it. Names, notes, texts, what an error quotes, addresses and folders are taken out. An act on
   something named is given with the name apart: `fail(['play', name], err)`. The report is made as the failure happens.
@@ -1686,6 +1698,13 @@ screen. The page then goes on sounding the practice itself. It stands while the 
 Measured on a Galaxy A14, screen off and deep sleep forced: the sound's clock kept time, heartbeats
 were started within 3 ms, and Pause and Resume reached the page. Hole: not tried for a whole sit, off its charger.
 
+## What Android alone can do (design for review, 2026-12-31)
+The whole design is `docs/android/features.html`: Do Not Disturb during a practice, Health Connect, the scene on the lock screen;
+vibration; shortcuts, widget, tile, NFC tag; screensaver and live wallpaper; Devices; Wear OS; folds, tablets and TV. Three shared parts
+carry it: one event in (`open({ id, play })`), `playing` with its picture and what is to come, and one sky drawn in Kotlin for the
+wallpaper and the watch. Nothing is built, and Orin reviews each step first. **To test before any of it:** the app targets Android 17,
+which refuses the local network until the person allows it, so today's sync on an Android 17 phone may already be refused.
+
 ## The app on the desktop (2026-11-30)
 Electron 45 wraps the site (dist/site) as a desktop app for macOS and Windows: desktop/main.ts
 (type-checked and linted), packaged by scripts/desktop.ts:
@@ -2168,7 +2187,8 @@ page.html. The site's /about/ opens the app there (testers' older builds, and Ap
 **Which build.** `scripts/version.ts` is the one source: Version, Build (the stores' number: the count of commits), the date, and the whole
 string in semver's form, `1.0.0+575.gbe92abf`, as Dharmatiles writes it, with `.dirty` when what the app is made from was not all committed.
 What follows the + is called build metadata. Dharmatiles counts from its last release; here the count is of every commit, so that it is the stores'
-own number. The site's build needs the whole history for it (pages.yml).
+own number. The site's build needs the whole history for it (pages.yml). That string, with GitHub's mark after it, is a link to the very commit
+on GitHub (Shawn); so a release is refused until its commit is pushed (release.ts).
 
 **Copy.** A copy icon anywhere is `copyButton` (dom.ts): it puts text on the clipboard, is a check for a moment once the clipboard has it,
 and is a copy icon again. The word for making another of a thing stays Duplicate, which has no icon. About's takes the **state** of the app (studio/state.ts): what
@@ -2180,8 +2200,27 @@ Language check: **Version**, **Build** and **Copy**, one meaning each. No new ki
 ## The support page (2026-12-29)
 
 `src/support.html`, built as it is to `dist/site/support/`, beside the privacy page and in its manner: the App Store
-asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and an invitation
-to test on Android (to go when the Android app is public). Nothing in the app links to it.
+asks for a page with a way to reach us. It gives the address, what to try when there is no sound, and a link to
+Get the app. Nothing in the app links to it.
+
+## Get the app (Shawn, 2026-12-31)
+
+`src/app.html` and its pictures, `src/app/`, built as they are to `dist/site/app/`, beside Privacy and Support and in their manner: the app is on
+iPhone, iPad, Apple Watch and Android for early testers, what it looks like, and one button, **Ask to be a tester**, an email to
+bell@healtoletgo.com begun for the person. The address is on the page as text too, for whoever has no mail app. The way to it is the last line
+of Home, in a browser only (no `shell`). When the stores are public the same line and page lead to them. Its pictures are the stores' own
+made smaller, but for the Android phone's and the iPad's: made again when those are. Each is in its own device's frame, drawn
+in CSS, all at one scale (`--mm` to a real millimetre) with their middles on one line, and they drift by in a loop without an end (Shawn), held by a
+tap; dragged or thrown, they go on at that speed and ease back into the drift; where motion is unwelcome, a row to scroll. The maker's mark is on a corner: Apple's, as Shawn asked, though Apple's own
+guidelines reserve it; Android's robot, with the credit its licence asks for. The caption names what is shown, never the device.
+Language check: **Get the app**, one meaning, in both places; "tester" as Support had it. No new kind. Reviewed by orin (it proposed an item in ⋯;
+the line at Home's foot is instead of it, so there is one way).
+
+## To review (Shawn, 2026-12-31)
+
+`src/review.json`, made into `dist/site/review/` by scripts/review.ts: what waits for Shawn, what is live, built, being built and next, and what was
+decided for Shawn. Kept true with each piece of work, in the same commit. Nothing links to it and it asks search engines to pass by, but the site
+and this repository are public, so nothing private goes in it.
 
 ## The privacy page (2026-12-01)
 
@@ -2264,7 +2303,8 @@ is simpler.) Hole: a session played on the watch reaches Health only when the ph
 
 **Reading (later):** others' mindful samples into Home's line, outlined by their source, never
 stored or synced (Apple forbids health data in iCloud and restricts its disclosure, so
-health-derived sync is out of scope, not pending). Android Health Connect is a named hole.
+health-derived sync is out of scope, not pending). Android Health Connect is a named hole, designed
+in `docs/android/features.html`.
 
 ## Sync (only if wanted)
 
@@ -2402,7 +2442,10 @@ one changes nothing. `digest` and `lacking(bundle, have) → {give, want}` are p
   the older says once "Another of your devices has a newer Bell & Silence; update this one to sync
   with it."
 - **Size:** files are given up to a budget per exchange (8 MB); the rest stay wanted and come next
-  time, so it still converges.
+  time, so it still converges. A file over 45 MB (`LARGEST`) is not given: inside a body it would
+  pass the carriers' 64 MB, the whole request would be refused each time, and nothing behind it would
+  ever arrive. The device that holds it says so, once; the rest syncs. (A video may be 60 MB, so
+  one of 45 to 60 MB stays on the device it was added to.)
 
 **Devices are kept like everything else.** A device record `{id, name, kind, addresses, met}`:
 `kind` is only its icon (computer, phone, tablet, browser); whether it can be called is whether it
@@ -2454,6 +2497,17 @@ native.ts, the one boundary: the Capacitor plugin implements it, and an Electron
 **Privacy.** Nothing leaves your devices but to your devices, sealed. The key is kept on each
 device (IndexedDB; the system keychain later). The privacy page says so, and drops the folder.
 
+**On Android (2026-12-31).** `Devices.java` and `ScanActivity.java`, the iPhone's carrier in
+Java, with one difference: a body is never a string on the bridge. A request's body is written to a
+file in the app's cache, which the page reads at its file address; the page writes its answer, and
+what it posts, with `file`, a slice at a time; a POST's answer comes back as a file too. (As base64
+strings, as the iPhone still has them, 45 MB hung a phone and 60 MB killed it.) Android 17 asks for
+the local network when Devices is first opened, and the page says why while it asks. Out of sight
+and playing nothing, the app stops answering (Android may freeze it), and answers again in front.
+Measured with a computer on the same Wi-Fi: a Galaxy A14 takes a 45 MB file in 40 s and sends it in
+47 s, most of it the network (2 MB/s). The Android 17 emulator: 3 s and 14 s. Hole: every carrier
+closes a connection after 60 s, so on a network slower than 1 MB/s the largest files never cross.
+
 **Order.** (1) `digest`, `lacking`, seal and open, and the exchange against an injected carrier,
 tested in `node:test` with two bundles; (2) `Shell`, the Electron preload, Devices: desktop ↔
 desktop; (3) the window, hardened, browser ↔ desktop on an iPhone, and in the same commit the
@@ -2489,7 +2543,7 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   natives without a camera between them cannot join (copy the link); the iPhone app and Safari on
   the same iPhone cannot sync (one is always in the background); the window tested only in iOS
   Safari (desktop Chrome's Local Network Access and HTTPS-First, and Firefox's HTTPS-Only, are
-  unverified); the firewall prompt on macOS and Windows; Android's shell later; networks that keep
+  unverified); the firewall prompt on macOS and Windows; networks that keep
   devices apart (they catch up at home); a native in the background is absent. Named in building:
   a #join link made by someone on your own network takes your key and what is kept, on one press
   (only private addresses are called, so no one off your network; closing it takes the device

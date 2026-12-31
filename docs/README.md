@@ -1,12 +1,15 @@
 # Design pages
 
-Every design page, mockup, walkthrough and review of Bell & Silence lives here. Each one is a single self-contained HTML file, and each published version is a commit, so `git log -p -- <file>` shows its whole history. The tag `design-pages-2026-12-04` marks the state of all of them before the consolidation that followed.
+Every design page, mockup, walkthrough and review of Bell & Silence lives here. Each one is a single self-contained HTML file (the visual audit alone is a folder), and each published version is a commit, so `git log -p -- <file>` shows its whole history. The tag `design-pages-2026-12-04` marks the state of all of them before the consolidation that followed.
 
 Each was also published as a private claude.ai page (the link column). The file here is the source; republish from it.
 
 | Page | File | Published | What it is | State |
 |---|---|---|---|---|
 | Bell & Silence, Mocked Up | `app/mockup.html` | https://claude.ai/artifact/2guU21gkRtGU3JT7H5oDSh | The whole app in one page: every page sketched, and every way of connecting devices (and getting the app from a browser) played step by step in ink, each step marked today or not built. Supersedes the walkthrough's flows. | Current |
+| Bell & Silence on Android | `android/features.html` | https://claude.ai/artifact/4deEpV5o1jgMUSqEUPKQCs | The design for every Android feature: Do Not Disturb, Health Connect, the lock screen, vibration, widgets, wallpaper, devices, the watch; their order, risks and decisions. | For review; nothing built |
+| Bell & Silence visual audit | `visual-audit/index.html` | https://claude.ai/artifact/KMXe2Qdex9mZapkefBZFcD | Vesper's audit of 2026-12-31: 41 findings, and all 75 messages. It loads the files beside it, so open it through a web server. `proposals.patch` is her untested draft of the fixes. | Review; its look is being taken further |
+| Messages and About, mocked up | `app/messages.html` | https://claude.ai/artifact/A7CkwRTrb7kC8hrtXtCLVS | The three layouts for a message, by day and by night, and the About page. Layout A was built. | Done |
 | Connecting, Walked Through | `connect/walkthrough.html` | https://claude.ai/artifact/ERjWiWEYaTJsjtG2M7VkKD | Mockup and walkthrough of how devices connect (nearby, QR code, opt-in sound) and of Apple Health, by device kind, with real-user journeys and a five-person test script. | Current; round 5 |
 | Ensō Visual Review | `chime-review/visual.html` | https://claude.ai/artifact/7XHvvaWgJaUmAAMG5bnkmf | The join's visuals: the ensō unrolling, the listener, the curious body. Earlier than the ink guide; partly superseded by it and by the walkthrough. Still says "carrier" in places. | Historic, partly superseded |
 | Chime Tones Review | `chime-review/tones.html` | https://claude.ai/artifact/KZq9G3rfqgc8abjB1Y8f2Z | Review of the join's tones. | Review |

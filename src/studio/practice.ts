@@ -38,7 +38,7 @@ export function renderPractice(): void {
       durationEditor(c);
       if (L && !L.fits) start.append(el('p', 'pshort', `Too short to play: this ${needsText(L.required)}.`));
     } catch (err) {
-      fail('lay out this practice', err, { label: 'Undo', run: doUndo });
+      fail(['work out the times of', name.textContent ?? 'this practice'], err, { label: 'Undo', run: doUndo });
     }
     const edit = el('button', 'pedit', 'Edit');
     edit.type = 'button';

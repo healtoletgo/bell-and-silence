@@ -1,0 +1,145 @@
+diff --git a/src/bells/files.ts b/src/bells/files.ts
+index a151648..f14d964 100644
+--- a/src/bells/files.ts
++++ b/src/bells/files.ts
+@@ -43,7 +43,7 @@ export function parsePatchFile(text: string): Patch {
+   } else if (doc['modes'] && doc['semantics']) {
+     bell = doc;
+     mallet = { ...DEFAULT_MALLET };
+-  } else throw new Error('Not a bell or a patch file');
++  } else throw new Error('It is not a file Bell & Silence wrote. Choose one made with Export');
+   const errs = validateBell(bell);
+   if (errs.length) throw new Error(errs.slice(0, 3).join('; '));
+   const b = bell as Patch['bell'];
+diff --git a/src/dom.ts b/src/dom.ts
+index af723c8..894641d 100644
+--- a/src/dom.ts
++++ b/src/dom.ts
+@@ -399,7 +399,7 @@ export function fail(act: string | [act: string, name: string], err: unknown, ac
+   const words = `${heading}: ${reason(err)}.`;
+   const report = reporter?.failure(words, (clean) => account(err, clean), typeof act === 'string' ? undefined : act[1]);
+   note({ text: words, error: account(err), ...(report ? { failure: report } : {}) });
+-  show({ words, ms: null, action, failure: { heading, why: sentence(reason(err)), report } });
++  show({ words, ms: null, action, failure: { heading, why: act === 'finish that' ? 'Something inside the app broke. Report sends the makers the details.' : sentence(reason(err)), report } });
+ }
+ 
+ /** How long a panel takes to come in (the stylesheet's --calm), and a frame more. */
+diff --git a/src/studio/edit.ts b/src/studio/edit.ts
+index 0656a45..c6c901e 100644
+--- a/src/studio/edit.ts
++++ b/src/studio/edit.ts
+@@ -63,7 +63,8 @@ function editable(id: string): string {
+ /** The name of what is at a path, for a message about it. */
+ const nameAt = (path: number[]): string => {
+   const id = K.at(S, root(), path);
+-  return id ? titleAt(id, path) : 'it';
++  if (!id) return 'it';
++  return K.kindOf(S, id) === 'silence' ? `the ${titleAt(id, path)} silence` : titleAt(id, path);
+ };
+ /**
+  * Where new things go: right after the selection, at its own level (after a selected group, not
+diff --git a/src/studio/player.ts b/src/studio/player.ts
+index 36fa982..c2e37fa 100644
+--- a/src/studio/player.ts
++++ b/src/studio/player.ts
+@@ -250,7 +250,13 @@ async function openPlayer(from: Left): Promise<void> {
+   }
+   $('pSession').hidden = false;
+   document.body.style.overflow = 'hidden';
+-  $('pName').textContent = K.displayName(S, id);
++  {
++    const [name, ...rest] = K.displayName(S, id).split(' · ');
++    const keep = document.createElement('span');
++    keep.className = 'keep';
++    keep.textContent = rest.map((r) => ` · ${r}`).join('');
++    $('pName').replaceChildren(name ?? '', keep);
++  }
+   renderControls();
+   if (!frame) frame = requestAnimationFrame(drawPlayer);
+   try {
+diff --git a/src/studio/sheet.ts b/src/studio/sheet.ts
+index b46fd97..42739a3 100644
+--- a/src/studio/sheet.ts
++++ b/src/studio/sheet.ts
+@@ -25,7 +25,7 @@ import { exportDefinition } from './transfer.ts';
+ import { render, sheetOpen, ui } from './ui.ts';
+ 
+ // ---------- the catalog ----------
+-const ORDER: readonly Kind[] = ['bell', 'silence', 'score', 'text', 'image', 'sound'];
++const ORDER: readonly Kind[] = ['bell', 'silence', 'score', 'text', 'image', 'sound', 'breath', 'heart'];
+ /** Catalog prototypes by kind, built-ins before kept ones. */
+ function catalogIds(): string[][] {
+   const all = Object.values(S.builtin)
+@@ -1117,7 +1117,7 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
+     const v = K.parseDuration(inp.value);
+     if (!v || !K.takesDuration(kind, v) || (v !== 'fill' && v.max <= 0)) {
+       inp.value = asShown;
+-      toast(`${sentence(kind).slice(0, -1)}: try ${hint}.`);
++      toast('Type a length such as 20m, or 5–10m for a range.');
+       return;
+     }
+     set(v);
+diff --git a/src/studio/transfer.ts b/src/studio/transfer.ts
+index c9be792..81f2809 100644
+--- a/src/studio/transfer.ts
++++ b/src/studio/transfer.ts
+@@ -132,7 +132,7 @@ async function importText(text: string): Promise<void> {
+ }
+ /** A bundle as a file has it (parsed), read as this version keeps one: it throws when it is not one, or is newer. */
+ export function bundleFrom(x: Record<string, unknown>): Bundle {
+-  if (x['format'] !== FORMAT) throw new Error('it is not a Bell & Silence file');
++  if (x['format'] !== FORMAT) throw new Error('it is not a file Bell & Silence wrote. Choose one made with Export');
+   const version = x['version'];
+   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
+     throw new Error('it does not say which version made it');
+diff --git a/src/styles.css b/src/styles.css
+index ba4efcf..ed9315f 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -3790,3 +3790,46 @@ html.typing .sheet {
+ html.typing .canvas:not(.sheet *) {
+   visibility: hidden;
+ }
++
++/* ---------- Vesper's proposals (review only, uncommitted) ---------- */
++/* V: Home's icons on one right axis, strike as quiet as play, gold that reads */
++.home > .hhead .emore:last-child > .iconbtn { margin-right: -13px; }
++.home .crow > .iconbtn { color: var(--sage); }
++:root[data-theme="day"] { --accent: #9a7026; }
++@media (max-width: 374px) { .home > .hhead .wm { letter-spacing: 0.14em; } }
++/* V: Devices' head has no inset band */
++.home > #homeSheet.devices > .shead { background: none; }
++/* V: scrolling words fade where they are cut */
++.practice .pwords { padding-bottom: 24px; -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
++.ehead textarea.snotes { -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent); mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
++/* V: one filled disc in the editor: Play; + is its outline */
++.editor .fab { background: var(--card); color: var(--button); border: 1.75px solid var(--button); }
++/* V: the slider's edge is two ticks, so it never crosses a word */
++.pfill, .player .pfill { border-right: 0; }
++.pfill:not(.empty):not(.full)::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2px;
++  background: linear-gradient(var(--sage) 0 9px, transparent 9px calc(100% - 9px), var(--sage) calc(100% - 9px)); }
++.player .pfill:not(.empty):not(.full)::after { background: linear-gradient(var(--on-scene) 0 8px, transparent 8px calc(100% - 8px), var(--on-scene) calc(100% - 8px)); }
++/* V: a sheet's name gets the room its icons leave empty */
++.shead:has(.sname) .iconbtn ~ .iconbtn, .shead:has(.sname) .iconbtn ~ .emore, .shead:has(.sname) .emore ~ .iconbtn { margin-left: -10px; }
++/* V: selection is lake blue, its edge too; a message's act is the button's colour */
++.kchip[aria-pressed="true"] { border-color: var(--select); }
++.stepper .infinity[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--select); }
++/* withdrawn on review: forest text stopped looking pressable, so messages keep lake blue */
++/* V: a unit keeps its case in the player's title */
++.player .pname .keep { text-transform: none; }
++/* V: a short screen: words have their own band, clear of the controls */
++@media (max-height: 500px) {
++  .player .media { inset: 100px 6% 124px; }
++  .player .media p { font-size: 22px; line-height: 1.35; max-width: 38ch; text-wrap: balance; }
++  .player .pcontrols { bottom: 44px; }
++  .player .ptime { bottom: 12px; }
++}
++/* V: upright, Time keeps most of the screen */
++@media (orientation: portrait) { #timeSheet:not(:has(.sfigure)) { max-height: 40vh; overflow: hidden auto; } }
++@media (max-width: 480px) { .shead:has(.sname) .sname { font-size: var(--t-lead); } }
++.pstart::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
++/* V: Continue's columns are the list's, and its word is readable */
++.home > #homeSheet > .crow.continue, .home .clist > .crow.continue { margin-left: calc(var(--hl) - 12px); margin-right: calc(var(--hr) - 12px); }
++.crow.continue .ckicker { color: var(--muted); }
++/* V: words over a bright noon sky: a closer halo, still no scrim */
++.player .media p { text-shadow: 0 0 2px rgba(8, 14, 20, 0.75), 0 1px 4px rgba(8, 14, 20, 0.7), 0 0 10px rgba(8, 14, 20, 0.6), 0 0 28px rgba(8, 14, 20, 0.5); }

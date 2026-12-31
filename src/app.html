@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Get the app: Bell &amp; Silence</title>
+    <meta
+      name="description"
+      content="Bell &amp; Silence, a meditation timer, is on iPhone, iPad, Apple Watch and Android for early testers."
+    >
+    <!-- head -->
+    <style>
+    /* the app's colours (src/styles.css), day and night by the system's setting; system fonts; its pictures are beside it */
+    :root {
+      --bg: #edf4f9;
+      --ink: #14252f;
+      --muted: #465a67;
+      --line: #c3d3de;
+      --select: #0d6480;
+      --button: #ffc24a;
+      --button-ink: #241a02;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1022;
+        --ink: #eef1f8;
+        --muted: #a9b2cb;
+        --line: #313a5e;
+        --select: #7fd0e6;
+        --button: #ffcb5c;
+        --button-ink: #1a1404;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        18px / 1.55 "Alegreya Sans",
+        "Segoe UI",
+        ui-sans-serif,
+        sans-serif;
+    }
+    .mark {
+      display: block;
+      width: 46px;
+      margin-bottom: 14px;
+    }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 48px 16px 64px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 34px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
+    }
+    h2 {
+      margin: 32px 0 4px;
+      font-size: 24px;
+      font-family: "Alegreya", Georgia, serif;
+      font-weight: 500;
+    }
+    p,
+    li {
+      margin: 0 0 10px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    .when {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    a {
+      color: var(--select);
+    }
+    footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 14px;
+    }
+    p {
+      text-wrap: pretty;
+    }
+    /* the devices drift by, a loop without an end (the script below): dragged, they go on as they were thrown and ease back
+     into the drift; a tap holds them, and another lets them go. Each is the size it really is beside the others, --mm to a
+     millimetre, in its own frame; their middles are on one line. Without the script, or when motion is unwelcome, it is a row
+     to scroll by hand */
+    .shots {
+      --mm: min(2.3px, 0.32vh);
+      overflow-x: auto;
+      margin: 36px 0 8px;
+    }
+    /* sideways is a drag; up and down still scrolls the page */
+    .shots.loops {
+      overflow: hidden;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .shots.dragged {
+      cursor: grabbing;
+    }
+    .loops img {
+      pointer-events: none;
+    }
+    .track {
+      display: flex;
+      align-items: center;
+      width: max-content;
+      height: calc(235 * var(--mm) + 72px);
+    }
+    .loops .track {
+      will-change: transform;
+    }
+    .shots figure {
+      position: relative;
+      flex: none;
+      margin: 0 calc(11 * var(--mm));
+    }
+    .device {
+      position: relative;
+      box-sizing: content-box;
+      width: calc(var(--w) * var(--mm));
+      padding: calc(var(--bezel) * var(--mm));
+      border: calc(var(--band) * var(--mm)) solid var(--metal);
+      border-radius: calc((var(--r) + var(--bezel) + var(--band)) * var(--mm));
+      background: #050505;
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.35),
+        inset 0 0 0 1px rgb(255 255 255 / 0.08),
+        0 calc(6 * var(--mm)) calc(14 * var(--mm)) rgb(0 0 0 / 0.28);
+    }
+    .device img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: calc(var(--r) * var(--mm));
+    }
+    /* the buttons on its sides, and the camera */
+    .device::before,
+    .device::after {
+      content: "";
+      position: absolute;
+    }
+    .iphone {
+      --w: 72.9;
+      --r: 10;
+      --bezel: 1.35;
+      --band: 1;
+      --metal: #a9a49b;
+    }
+    .iphone .device::before {
+      right: calc(-1.7 * var(--mm));
+      top: 31%;
+      width: calc(0.8 * var(--mm));
+      height: calc(18 * var(--mm));
+      border-radius: 1px;
+      background: #8b867d;
+    }
+    .iphone .device::after {
+      left: 50%;
+      top: calc(3.7 * var(--mm));
+      width: calc(20.5 * var(--mm));
+      height: calc(6 * var(--mm));
+      border-radius: 99px;
+      background: #000;
+      transform: translateX(-50%);
+    }
+    .android {
+      --w: 65.3;
+      --r: 6;
+      --bezel: 1.6;
+      --band: 0.9;
+      --metal: #55595c;
+    }
+    .android .device::before {
+      right: calc(-1.6 * var(--mm));
+      top: 27%;
+      width: calc(0.8 * var(--mm));
+      height: calc(11 * var(--mm));
+      border-radius: 1px;
+      background: #45494c;
+    }
+    .android .device::after {
+      left: 50%;
+      top: calc(3.6 * var(--mm));
+      width: calc(3.6 * var(--mm));
+      height: calc(3.6 * var(--mm));
+      border-radius: 50%;
+      background: #000;
+      transform: translateX(-50%);
+    }
+    .ipad {
+      --w: 264.8;
+      --r: 4;
+      --bezel: 7.4;
+      --band: 1;
+      --metal: #9da0a3;
+    }
+    .ipad .device::after {
+      left: 50%;
+      top: calc(3 * var(--mm));
+      width: calc(1.6 * var(--mm));
+      height: calc(1.6 * var(--mm));
+      border-radius: 50%;
+      background: #22262b;
+    }
+    .watch {
+      --w: 32.4;
+      --r: 8.5;
+      --bezel: 2;
+      --band: 1.3;
+      --metal: #3a3b3d;
+    }
+    .watch .device::after {
+      right: calc(-3 * var(--mm));
+      top: 24%;
+      width: calc(2 * var(--mm));
+      height: calc(8 * var(--mm));
+      border-radius: calc(0.8 * var(--mm));
+      background: #4a4b4e;
+    }
+    /* its strap, above and below, fading where the arm would be */
+    .watch .device::before {
+      z-index: -1;
+      left: 50%;
+      top: calc(-23 * var(--mm));
+      bottom: calc(-23 * var(--mm));
+      width: calc(27 * var(--mm));
+      background: #2c4b43;
+      transform: translateX(-50%);
+      mask: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+    }
+    .watch {
+      isolation: isolate;
+    }
+    /* whose it is, on a corner */
+    .brand {
+      position: absolute;
+      right: -11px;
+      bottom: -11px;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      color: #111;
+      box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+    }
+    .brand svg {
+      width: 19px;
+      height: 19px;
+    }
+    .android .brand {
+      color: #2a9d5c;
+    }
+    .watch .brand {
+      right: -9px;
+      bottom: -9px;
+      width: 26px;
+      height: 26px;
+    }
+    .watch .brand svg {
+      width: 15px;
+      height: 15px;
+    }
+    /* under its device, which alone is centred */
+    figcaption {
+      position: absolute;
+      top: calc(100% + 16px);
+      left: 50%;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.4;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+    .watch figcaption {
+      top: calc(100% + 24 * var(--mm));
+    }
+    .ask {
+      display: inline-block;
+      margin: 8px 0 14px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      background: var(--button);
+      color: var(--button-ink);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .ask:focus-visible {
+      outline: 3px solid var(--select);
+      outline-offset: 3px;
+    }
+    main.top {
+      padding-bottom: 0;
+    }
+    main.rest {
+      padding-top: 20px;
+    }
+    </style>
+  </head>
+  <body>
+    <main class="top">
+      <!-- mark -->
+      <h1>Get the app</h1>
+      <p class="when">Bell &amp; Silence</p>
+
+      <p>
+        Bell &amp; Silence is now on iPhone, iPad, Apple Watch and Android, for early testers. It is free, and it keeps
+        playing with the screen off.
+      </p>
+      <p>To try it before everyone else, send us an email and we'll add you to the list.</p>
+      <a
+        class="ask"
+        href="mailto:bell@healtoletgo.com?subject=Testing%20Bell%20%26%20Silence&amp;body=Hello%2C%0D%0A%0D%0AI%27d%20like%20to%20try%20Bell%20%26%20Silence.%0D%0A%0D%0AMy%20phone%20%28iPhone%20or%20Android%29%3A%20%0D%0AThe%20email%20address%20of%20my%20Apple%20or%20Google%20account%20on%20it%3A%20%0D%0A"
+        >Ask to be a tester</a
+      >
+      <p>
+        Or write to <a href="mailto:bell@healtoletgo.com">bell@healtoletgo.com</a>. Tell us whether you have an iPhone
+        or an Android phone, and the email address of the Apple or Google account you use on it.
+      </p>
+    </main>
+
+    <section class="shots" id="shots" aria-label="Pictures of the app">
+      <div class="track">
+        <figure class="iphone">
+          <div class="device">
+            <img src="iphone-home.jpg" width="1320" height="2868" alt="iPhone: the list of practices and bells">
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>Home</figcaption>
+        </figure>
+        <figure class="android">
+          <div class="device">
+            <img
+              src="android-practice.jpg"
+              width="1080"
+              height="2400"
+              alt="Android: the page of the Loving-kindness practice, with its duration and Play"
+            >
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  fill-rule="evenodd"
+                  d="M2 18a10 10 0 0 1 20 0zM7.3 15.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2zm9.4 0a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2z"
+                />
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  d="M7.3 9.6L5.3 6.2M16.7 9.6l2-3.4"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>A practice</figcaption>
+        </figure>
+        <figure class="ipad">
+          <div class="device">
+            <img
+              src="ipad-breathe.jpg"
+              width="2752"
+              height="2064"
+              alt="iPad: the sun low at the start of its arc, over the ocean"
+            >
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>Breathe, at sunrise</figcaption>
+        </figure>
+        <figure class="watch">
+          <div class="device">
+            <img src="watch-home.jpg" width="416" height="496" alt="Apple Watch: the practices listed">
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>On your wrist</figcaption>
+        </figure>
+        <figure class="iphone">
+          <div class="device">
+            <img
+              src="iphone-sit.jpg"
+              width="1320"
+              height="2868"
+              alt="iPhone: the sun over green hills, with the time left"
+            >
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>Sit, by day</figcaption>
+        </figure>
+        <figure class="android">
+          <div class="device">
+            <img
+              src="android-home-night.jpg"
+              width="1080"
+              height="2400"
+              alt="Android: the list of practices and bells, on dark green"
+            >
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  fill-rule="evenodd"
+                  d="M2 18a10 10 0 0 1 20 0zM7.3 15.2a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2zm9.4 0a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2z"
+                />
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  d="M7.3 9.6L5.3 6.2M16.7 9.6l2-3.4"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>Home, by night</figcaption>
+        </figure>
+        <figure class="iphone">
+          <div class="device">
+            <img src="iphone-night.jpg" width="1320" height="2868" alt="iPhone: the moon and stars over dark hills">
+            <span class="brand"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                />
+              </svg></span
+            >
+          </div>
+          <figcaption>Sit, by night</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <main class="rest">
+      <h2>What happens next</h2>
+      <ul>
+        <li>We write back with an invitation. A person sends it, so it can take a few days.</li>
+        <li><b>On iPhone and iPad,</b> you install it with TestFlight, Apple's own app for trying apps early.</li>
+        <li>
+          <b>On Android,</b> you install it from Google Play. For now the test is open in Canada, Colombia and the
+          United States. Google asks for at least 12 people testing for two weeks before anyone can download it, so
+          please keep it installed that long if you can.
+        </li>
+        <li>Your address is used only to invite you and to answer you.</li>
+      </ul>
+
+      <h2>What we'd love to hear</h2>
+      <p>
+        Anything that broke, confused you or got in the way of sitting, and anything you wished were there. Things will
+        change, and some will go wrong: that is what testing is for.
+      </p>
+
+      <h2>No need to wait</h2>
+      <p>
+        <a href="/">Bell &amp; Silence also works in your browser</a>, now. <a href="/privacy/">Privacy</a> says what it
+        keeps, and where.
+      </p>
+      <footer>
+        Apple, iPhone, iPad and Apple Watch are trademarks of Apple Inc. Android is a trademark of Google LLC. The
+        Android robot is modified from work created and shared by Google and used according to terms described in the
+        <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons 3.0 Attribution License</a>.
+      </footer>
+    </main>
+    <script>
+    // the row, three times over, so it can go by without an end, either way
+    const shots = document.getElementById('shots');
+    const track = shots.firstElementChild;
+    const row = [...track.children];
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let n = 0; n < 2; n++)
+        for (const f of row) {
+          const again = f.cloneNode(true);
+          again.setAttribute('aria-hidden', 'true');
+          track.append(again);
+        }
+      shots.classList.add('loops');
+      const DRIFT = -20; // px a second, on its own
+      const EASE = 0.7; // seconds, about, for a throw to become the drift again
+      let x = 0;
+      let v = DRIFT;
+      let held = false; // by a tap, until the next
+      let hand = null; // the drag: its pointer, where it was last, how far it has gone, and where it lately was
+      let last = performance.now();
+      const step = (now) => {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (!hand) {
+          const to = held ? 0 : DRIFT;
+          v = to + (v - to) * Math.exp(-dt / EASE);
+          x += v * dt;
+        }
+        // one row's width either way, it looks the same
+        const width = track.offsetWidth / 3;
+        if (width) x = (x % width) - (x > 0 ? width : 0);
+        track.style.transform = `translate3d(${x}px, 0, 0)`;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      shots.addEventListener('pointerdown', (e) => {
+        if (hand || e.button !== 0) return;
+        hand = { id: e.pointerId, at: e.clientX, gone: 0, was: [[e.timeStamp, e.clientX]] };
+        shots.setPointerCapture(e.pointerId);
+        shots.classList.add('dragged');
+      });
+      shots.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== hand?.id) return;
+        x += e.clientX - hand.at;
+        hand.gone += Math.abs(e.clientX - hand.at);
+        hand.at = e.clientX;
+        hand.was.push([e.timeStamp, e.clientX]);
+      });
+      const letGo = (e) => {
+        if (e.pointerId !== hand?.id) return;
+        // its speed over the last tenth of a second; none if it had come to rest under the finger
+        const lately = hand.was.filter(([t]) => e.timeStamp - t < 100);
+        const [t0, x0] = lately[0] ?? [e.timeStamp, hand.at];
+        const speed = e.timeStamp - t0 > 8 ? ((hand.at - x0) / (e.timeStamp - t0)) * 1000 : 0;
+        v = Math.max(-4000, Math.min(4000, speed));
+        if (hand.gone < 6 && e.type === 'pointerup') held = !held;
+        else held = false;
+        hand = null;
+        shots.classList.remove('dragged');
+      };
+      shots.addEventListener('pointerup', letGo);
+      shots.addEventListener('pointercancel', letGo);
+      // a trackpad's sideways scroll, which has a momentum of its own
+      shots.addEventListener(
+        'wheel',
+        (e) => {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          x -= e.deltaX;
+        },
+        { passive: false },
+      );
+    }
+    </script>
+  </body>
+</html>

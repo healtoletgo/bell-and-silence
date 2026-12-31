@@ -4,7 +4,7 @@
 import { exportSound, parsePatchFile } from '../bells/files.ts';
 import { dynamic, fmtS, MALLET_LIST, nearestMallet, noteName } from '../bells/format.ts';
 import * as B from '../bells/index.ts';
-import { $, el, fail, sentence, shown, slide, timeEl, toast } from '../dom.ts';
+import { $, el, fail, shown, slide, timeEl, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
@@ -129,7 +129,7 @@ export function importBell(then: (id: string) => void): void {
     try {
       p = parsePatchFile(await file.text());
     } catch (e) {
-      fail('read that bell file', e);
+      fail(['import', file.name], e);
       return;
     }
     const id = mutate(
@@ -291,8 +291,8 @@ function makeCtx(id: string, kind: Kind, path: number[], into: HTMLElement, edit
     if (S.builtin[c.id] || !keys.some((k) => Object.hasOwn(own(), k))) return null;
     const b = el('button', 'pdot');
     b.type = 'button';
-    b.title = 'Changed. Tap for how it was built';
-    b.setAttribute('aria-label', 'Back to how it was built');
+    b.title = 'Changed. Tap to go back to how it came';
+    b.setAttribute('aria-label', 'Back to how it came');
     b.addEventListener('click', () =>
       c.edit((oid) => {
         for (const k of keys) K.restore(S, oid, k);
@@ -527,11 +527,16 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
   const yours = !!S.user[c.id]?.catalog;
   const modified = K.restorable(S, c.id);
   const base = K.obj(S, c.id).proto;
+  const restorable = draft ? modified : !!base && !S.builtin[c.id] && K.restorable(S, c.id);
   return moreMenu([
     {
       // a draft asks for the name to keep it under; anything else is kept under the name in its field
       label: draft ? 'Save as your own…' : 'Save as your own',
-      title: 'Save it as one of yours, under a name',
+      title: (draft ? modified : !yours)
+        ? 'Save it as one of yours, under a name'
+        : draft
+          ? 'Nothing is changed yet, so there is nothing new to save'
+          : 'It is already one of yours',
       can: draft ? modified : !yours,
       run: () => {
         if (draft) return askName(name, c.path, K.freeName(S, c.kind, shownName(c.id)));
@@ -541,14 +546,23 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
     },
     {
       label: 'Restore',
-      title: base ? `Back to ${K.displayName(S, base)} as built` : 'Back to how it was built',
-      can: draft ? modified : !!base && !S.builtin[c.id] && K.restorable(S, c.id),
+      title: restorable
+        ? `Back to how ${base ? K.displayName(S, base) : 'it'} came`
+        : 'Nothing is changed, so there is nothing to restore',
+      can: restorable,
       run: () => restoreAll(c.path),
     },
-    { label: 'Duplicate', title: 'A copy of it, beside it', can: !draft, run: () => duplicateAt(c.path) },
+    {
+      label: 'Duplicate',
+      title: draft ? 'Save it as your own first, then it can be copied' : 'A copy of it, beside it',
+      can: !draft,
+      run: () => duplicateAt(c.path),
+    },
     {
       label: 'Export definition',
-      title: 'It, and what it uses, as a file to import anywhere',
+      title: S.user[c.id]
+        ? 'It, and what it uses, as a file to import anywhere'
+        : 'It is built in: every Bell & Silence already has it',
       // a built-in is in every Bell & Silence: there is nothing of it to carry
       can: !!S.user[c.id],
       run: () => exportDefinition(c.id),
@@ -565,7 +579,9 @@ export function moreOf(c: Ctx, name: HTMLElement): HTMLElement {
       : []),
     {
       label: 'Delete',
-      title: `Delete ${K.displayName(S, c.id)}`,
+      title: draft
+        ? 'It is built in and cannot be deleted. Restore takes your changes back'
+        : `Delete ${K.displayName(S, c.id)}`,
       can: !draft,
       run: () => deleteAt(c.path),
       danger: true,
@@ -1117,7 +1133,12 @@ function durationPill(kind: Kind, len: Duration, set: (v: Duration) => void, lai
     const v = K.parseDuration(inp.value);
     if (!v || !K.takesDuration(kind, v) || (v !== 'fill' && v.max <= 0)) {
       inp.value = asShown;
-      toast(`${sentence(kind).slice(0, -1)}: try ${hint}.`);
+      toast(`Type a length such as ${hint}.`);
+      return;
+    }
+    if (v !== 'fill' && v.max > K.MAX_TYPED_SECONDS) {
+      inp.value = asShown;
+      toast('That is too long: a length can be at most 24h, a whole day.');
       return;
     }
     set(v);
@@ -1310,7 +1331,7 @@ function repeatEditor(c: Ctx): void {
     const r = K.parseRepeat(value.value);
     if (r === undefined) {
       value.value = count;
-      toast('Times it plays: try 3, or ∞ for as many as fit.');
+      toast('Repeat: type a number such as 3, or choose ∞ for as many as fit.');
       return;
     }
     set(r);

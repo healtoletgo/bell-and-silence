@@ -5,6 +5,7 @@
 // side takes in what it is given, as Import does, and merge decides the same way on both, so no
 // exchange loses a change and one repeated changes nothing. What is kept here, and how a body
 // travels (the carrier), are given to it: it knows no page and no network.
+import { Said } from './errors.ts';
 import {
   type Bundle,
   base64Of,
@@ -69,10 +70,18 @@ export interface Here {
   joined(d: Device): void;
   /** a join was refused: each side already shares another key with other devices (said once) */
   refused(): void;
+  /** a file wanted by another device is over LARGEST (`bytes`), and was not given (said once) */
+  tooLarge(bytes: number): void;
 }
 
 /** How many bytes of files one exchange gives: the rest stay wanted, and come next time. */
 export const BUDGET = 8 * 1024 * 1024;
+/**
+ * The largest file an exchange gives. A carrier takes a body of 64 MB at most, and a file is a third
+ * larger inside one: a larger file given would have the whole body refused, and nothing after it
+ * would ever come. So it stays where it is, and the device that holds it says so.
+ */
+export const LARGEST = 45 * 1024 * 1024;
 
 // ---------- sealing ----------
 const aes = (raw: Uint8Array, use: KeyUsage): Promise<CryptoKey> =>
@@ -172,22 +181,23 @@ function messageOf(x: unknown): Message {
 }
 
 /** A bundle of these ids of what is kept: things, sessions, and files inside it up to the budget (always one, so a large file still goes). */
-async function bundleOf(
-  version: number,
-  kept: Awaited<ReturnType<Here['kept']>>,
-  ids: readonly string[],
-): Promise<Bundle> {
+async function bundleOf(here: Here, kept: Awaited<ReturnType<Here['kept']>>, ids: readonly string[]): Promise<Bundle> {
   const want = new Set(ids);
   const assets: Bundle['assets'] = {};
   let size = 0;
   for (const [id, b] of [...kept.files].sort(([x], [y]) => (x < y ? -1 : 1))) {
-    if (!want.has(id) || (size > 0 && size + b.size > BUDGET)) continue;
+    if (!want.has(id)) continue;
+    if (b.size > LARGEST) {
+      here.tooLarge(b.size);
+      continue;
+    }
+    if (size > 0 && size + b.size > BUDGET) continue;
     size += b.size;
     assets[id] = { type: b.type, data: base64Of(new Uint8Array(await b.arrayBuffer())) };
   }
   return {
     format: FORMAT,
-    version,
+    version: here.version,
     objects: kept.objects.filter((k) => want.has(k.id)),
     sessions: kept.sessions.filter((k) => want.has(k.id)),
     assets,
@@ -222,6 +232,16 @@ export function agreed(
 }
 
 // ---------- the caller ----------
+/** Another device's answer, opened: one that cannot be read says so, and why is under it. */
+async function read(key: Uint8Array, body: Uint8Array): Promise<Message> {
+  try {
+    return messageOf(await open(key, body));
+  } catch (err) {
+    throw new Said('what your other device sent could not be read. Join the two again with its QR code', {
+      cause: err,
+    });
+  }
+}
 /**
  * Sync with another device through `carry`: the first request sealed with your devices' key, or,
  * joining with the token from its QR code, with the token's key (the key itself then agreed; refused,
@@ -239,7 +259,7 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     have: await digest({ ...kept, files: kept.files.keys() }),
     ...(joining && own ? { key: base64Of(own) } : {}),
   };
-  const back = messageOf(await open(first, await carry(await seal(first, ask))));
+  const back = await read(first, await carry(await seal(first, ask)));
   let key = own;
   if (joining) {
     key = keyOf(back.key);
@@ -257,9 +277,9 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
   const then: Message = {
     version: here.version,
     devices: here.devices(),
-    give: await bundleOf(here.version, await here.kept(), give),
+    give: await bundleOf(here, await here.kept(), give),
   };
-  const done = messageOf(await open(key, await carry(await seal(key, then))));
+  const done = await read(key, await carry(await seal(key, then)));
   const now = here.now();
   const them = sender(done, now);
   here.meet([...done.devices, ...(them ? [them] : []), ...self(here, now)]);
@@ -318,7 +338,7 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
     return seal(sealer, {
       version: here.version,
       devices: here.devices(),
-      give: await bundleOf(here.version, kept, m.version < here.version ? [] : give),
+      give: await bundleOf(here, kept, m.version < here.version ? [] : give),
       want: m.version > here.version ? [] : want,
       ...(key ? { key } : {}),
     } satisfies Message);

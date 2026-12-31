@@ -20,6 +20,8 @@ const git = (...args: string[]): string => execFileSync('git', args, { cwd: ROOT
 export interface Stamp extends Version {
   /** the build, whole, as semver writes it: 1.0.0+575.gbe92abf, with .dirty when what it is made from was not all committed */
   full: string;
+  /** the commit it was made from, whole: its page on GitHub */
+  commit: string;
   /** when it was made (ISO) */
   date: string;
 }
@@ -29,9 +31,10 @@ const INPUTS = ['src', 'scripts', 'package.json', 'package-lock.json'];
 
 export function stamp(): Stamp {
   const v = version();
-  const meta = [String(v.build), `g${git('rev-parse', '--short=7', 'HEAD')}`];
+  const commit = git('rev-parse', 'HEAD');
+  const meta = [String(v.build), `g${commit.slice(0, 7)}`];
   if (git('status', '--porcelain', '--', ...INPUTS)) meta.push('dirty');
-  return { ...v, full: `${v.name}+${meta.join('.')}`, date: new Date().toISOString() };
+  return { ...v, full: `${v.name}+${meta.join('.')}`, commit, date: new Date().toISOString() };
 }
 
 export function version(): Version {

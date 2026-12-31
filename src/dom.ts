@@ -2,6 +2,7 @@
 // error here and a test failure against page.html, never a null at run time.
 
 import { type Failure, withoutPlaces } from './clean.ts';
+import { Bug, isInside, nativeTrace, Said } from './errors.ts';
 import { ICONS, iconButton } from './icons.ts';
 
 export const IDS = {
@@ -81,7 +82,7 @@ export function $<K extends Id>(id: K): ElementOf<K> {
   const hit = found.get(id);
   if (hit) return hit as ElementOf<K>;
   const e = document.getElementById(id);
-  if (!e || e.tagName.toLowerCase() !== IDS[id]) throw new Error(`#${id} is missing or is not a <${IDS[id]}>`);
+  if (!e || e.tagName.toLowerCase() !== IDS[id]) throw new Bug(`#${id} is missing or is not a <${IDS[id]}>`);
   found.set(id, e);
   return e as ElementOf<K>;
 }
@@ -211,14 +212,26 @@ function note(m: Omit<Message, 'at'>): Message {
   if (messages.length > 100) messages.shift();
   return said;
 }
-/** An error whole: its words and its stack, and each cause under it; the words as `clean` leaves them. */
-function account(err: unknown, clean: (s: string) => string = (s) => s): string {
+/** An error whole: its words and its stack, a native shell's own stack, and each cause under it; the words as `clean` leaves them. */
+export function account(err: unknown, clean: (s: string) => string = (s) => s): string {
   const out: string[] = [];
-  for (let e: unknown = err, n = 0; e !== undefined && n < 8; e = e instanceof Error ? e.cause : undefined, n++) {
+  const seen = new Set<unknown>();
+  for (let e: unknown = err; e !== undefined && !seen.has(e); e = e instanceof Error ? e.cause : undefined) {
+    seen.add(e);
     const words = e instanceof Error ? `${e.name}: ${e.message}` : reason(e);
     // Chrome's stack begins with the words, Safari's leaves them out
     const stack = e instanceof Error ? (e.stack ?? '').replace(words, '').trim() : '';
-    out.push(`${clean(words)}\n${withoutPlaces(stack)}`.trim());
+    // a native stack says its own words again, line by line: each line is cleaned, to its end after an open quote
+    const native = nativeTrace(e)
+      .split('\n')
+      .map((line) => clean(withoutPlaces(line)).replace(/["“][^"”…]*$/, '…'))
+      .join('\n');
+    out.push(
+      [clean(words), withoutPlaces(stack), native]
+        .join('\n')
+        .replace(/\n{2,}/g, '\n')
+        .trim(),
+    );
   }
   return out.join('\ncaused by ');
 }
@@ -329,7 +342,7 @@ function show(what: Shown): void {
       // read when pressed: the same failure again is a newer report on the same card
       const report = (): Failure => {
         const f = me.shown.failure?.report;
-        if (!f) throw new Error('it failed before a report could be made');
+        if (!f) throw new Bug('it failed before a report could be made');
         return f;
       };
       foot.append(
@@ -363,7 +376,7 @@ function show(what: Shown): void {
   clock = x
     .querySelector('.run')
     ?.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: what.ms, fill: 'forwards' });
-  if (!clock) throw new Error('a toast has no ring');
+  if (!clock) throw new Bug('a toast has no ring');
   clock.onfinish = close;
   // it waits while a mouse is over it, a finger is on it, or the keyboard is in it
   const holds = new Set<string>();
@@ -389,17 +402,36 @@ export function toast(msg: string, action?: Action): void {
   // an offer to act (Undo, Resume) stays long enough to read and reach; any, at least 60 ms a character
   show({ words: msg, ms: Math.max(action ? 8000 : 3200, msg.length * 60), action });
 }
+/** What the card says of a failure inside the app: its own words are in the report and Copy. */
+export const INSIDE = 'something inside the app broke. Report sends the makers the details';
 /**
  * Something went wrong: "Could not ‹act›: ‹reason›.", with the error's own words, to be copied or
  * reported. Every failure ends here (DESIGN.md, "When something goes wrong"); it stays until it is closed.
  * An act on something named is given with the name apart (`['play', name]`): a report leaves it out.
+ * A failure inside the app (errors.ts, isInside) says so instead of its own words, on the card alone.
  */
-export function fail(act: string | [act: string, name: string], err: unknown, action?: Action): void {
+export function fail(act: Act, err: unknown, action?: Action): void {
+  // what was thrown is not always an Error: one is made here, so there is a stack
+  const e = err instanceof Error ? err : new Error(reason(err));
+  failed(act, e, isInside(e), action);
+}
+/** A failure nothing caught: unexpected, whatever it is, unless its words were written for the person. */
+export function broke(act: Act, err: unknown): void {
+  const e = err instanceof Error ? err : new Error(reason(err));
+  failed(act, e, !(e instanceof Said));
+}
+type Act = string | [act: string, name: string];
+function failed(act: Act, err: Error, inside: boolean, action?: Action): void {
   const heading = `Could not ${typeof act === 'string' ? act : act.join(' ')}`;
-  const words = `${heading}: ${reason(err)}.`;
-  const report = reporter?.failure(words, (clean) => account(err, clean), typeof act === 'string' ? undefined : act[1]);
-  note({ text: words, error: account(err), ...(report ? { failure: report } : {}) });
-  show({ words, ms: null, action, failure: { heading, why: sentence(reason(err)), report } });
+  const own = `${heading}: ${reason(err)}.`;
+  const words = inside ? `${heading}: ${INSIDE}.` : own;
+  const report = reporter?.failure(own, (clean) => account(err, clean), typeof act === 'string' ? undefined : act[1]);
+  note({ text: own, error: account(err), ...(report ? { failure: report } : {}) });
+  show({ words, ms: null, action, failure: { heading, why: sentence(inside ? INSIDE : reason(err)), report } });
+}
+/** A failure a person can do nothing about: kept whole in the messages log, with no card. */
+export function noteError(what: string, err: unknown): void {
+  note({ text: `Could not ${what}: ${reason(err)}.`, error: account(err) });
 }
 
 /** How long a panel takes to come in (the stylesheet's --calm), and a frame more. */

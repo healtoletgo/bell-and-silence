@@ -13,7 +13,7 @@ try {
   }
   t = localStorage.getItem('bellsilence.theme');
 } catch (e) {
-  d.dataset['unmoved'] = String(e);
+  d.dataset['unmoved'] = e instanceof Error ? `${e.name}: ${e.message}\n${e.stack ?? ''}` : String(e);
 }
 d.dataset['theme'] =
   t === 'day' || t === 'night' ? t : matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';

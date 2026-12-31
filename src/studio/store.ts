@@ -1,8 +1,10 @@
 // The studio's objects: where they are kept, the working score, and undo. Every change goes
 // through mutate(). Saved objects are read through the property table and migrated once.
+
 import { builtins } from '../catalog.ts';
 import { fail, reason, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
+import { Bug, isInside } from '../errors.ts';
 import { ICONS } from '../icons.ts';
 import { admit, changes, isGone, type Kept, putBack, type Rename } from '../merge.ts';
 import type { Obj, Own } from '../score/index.ts';
@@ -79,7 +81,7 @@ function readSaved(): Saved | null {
   if (!raw) return null;
   try {
     const x = JSON.parse(raw) as unknown;
-    if (!K.isObj(x) || !K.isObj(x['user'])) throw new Error('not a store');
+    if (!K.isObj(x) || !K.isObj(x['user'])) throw new Error('it is not what Bell & Silence writes');
     const version = typeof x['version'] === 'number' ? x['version'] : 1;
     if (version > VERSION) {
       // kept by a newer Bell & Silence: leave it alone rather than misread it
@@ -205,7 +207,7 @@ export const isDraft = (id: string): boolean => !!S.user[id]?.draft;
 export const baseOf = (id: string): string => (S.user[id]?.draft ? (S.user[id]?.proto ?? id) : id);
 /** The working root, which every editor path starts from. */
 export function root(): string {
-  if (!doc.root) throw new Error('no score is open');
+  if (!doc.root) throw new Bug('no score is open');
   return doc.root;
 }
 /** The duration a score is given when it is played as the whole: its own (exact or a range); 0 for a piece. */
@@ -374,11 +376,22 @@ export function mutate<T>(fn: () => T, label?: string): T | undefined {
   try {
     out = fn();
   } catch (err) {
-    return refuse(sentence(reason(err)));
+    if (!isInside(err)) return refuse(sentence(reason(err)));
+    // not the person's mistake: the change is taken back, and it is said as a failure
+    restoreSnap(before);
+    fail('make that change', err);
+    render();
+    return undefined;
   }
-  if (doc.root && K.hasCycle(S, doc.root)) return refuse('That would put a score inside itself.');
+  if (doc.root && K.hasCycle(S, doc.root)) return refuse('A part cannot go inside itself.');
   const unplayable = doc.root && K.kindOf(S, doc.root) === 'score' ? layoutError(doc.root) : null;
-  if (unplayable) return refuse(`That would make a score that cannot be laid out: ${reason(unplayable)}.`);
+  if (unplayable) {
+    if (!isInside(unplayable)) return refuse(`That would not work: ${reason(unplayable)}.`);
+    restoreSnap(before);
+    fail('make that change', unplayable);
+    render();
+    return undefined;
+  }
   if (snap() === before) {
     // nothing changed: nothing to undo
     render();

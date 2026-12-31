@@ -2,6 +2,7 @@
 // advances one chunk in turn, so a new strike starts sounding while earlier ones still render, and
 // no job is ever dropped for another. A cancel stops a job between chunks; a job that has sent its
 // last chunk always ends with done.
+import '../errors.ts';
 import { compile, createRenderer } from '../engine/index.ts';
 import type { Reply, Request } from './protocol.ts';
 
@@ -23,8 +24,11 @@ const active: Active[] = [];
 const cancelled = new Set<number>();
 let running = false;
 
-const fail = (job: number, err: unknown): void =>
-  scope.postMessage({ type: 'error', job, message: err instanceof Error ? err.message : String(err) });
+/** A job's failure, whole: only words cross to the page, so its name and stack go as words too. */
+const fail = (job: number, err: unknown): void => {
+  const e = err instanceof Error ? err : new Error(String(err));
+  scope.postMessage({ type: 'error', job, name: e.name, message: e.message, stack: e.stack ?? '' });
+};
 
 function begin(m: RenderRequest): void {
   try {

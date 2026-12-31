@@ -8,6 +8,10 @@ export const withoutPlaces = (stack: string): string =>
       const path = url.slice(0, url.length - at.length).replace(/[?#].*$/, '');
       return (path.split('/').pop() || 'page') + at;
     })
+    // a phone's folders, spaces and all: the file's name alone stays, and only when it is code
+    .replace(/(?<![\w.])\/(?:data|var|private|storage|sdcard)\/[^\n'"“”]*\/([^/\n'"“”():]*)/g, (_, last: string) =>
+      /\.(?:m?[jt]s|java|swift|kt)$/.test(last) ? last : '‹file›',
+    )
     .replace(/(\/(?:Users|home)\/|[A-Z]:\\Users\\)[^/\\\n]+(?=[/\\])/g, '$1…');
 
 /**
@@ -32,6 +36,11 @@ export interface Failure {
   at: string;
   build: string;
   on: string;
+  /** where the person was, the last control used (its fixed label), the kind of app and the viewport's size */
+  screen?: string;
+  did?: string;
+  app?: string;
+  view?: string;
   /** the practice that was playing, as score/outline.ts writes it */
   practice?: string;
   /** the error's own account: its stack and causes */
@@ -42,33 +51,46 @@ const ROOM = 6800;
 /** Encoded for an address; half of a character cut in two (which would throw) becomes the sign for one unknown. */
 const encode = (s: string): string => encodeURIComponent(s.replace(/\p{Surrogate}/gu, '\ufffd'));
 const encoded = (s: string): number => encode(s).length;
+const CUT = '(cut here to fit: Copy the details has the whole of it)';
 /** As many whole lines as fit in `room` characters, encoded; said when some were left out. */
 function fit(text: string, room: number): string {
   if (encoded(text) <= room) return text;
-  const cut = '(cut here to fit)';
   const out: string[] = [];
-  let left = room - encoded(cut);
+  let left = room - encoded(CUT);
   for (const line of text.split('\n')) {
     left -= encoded(`${line}\n`);
     if (left < 0) break;
     out.push(line);
   }
-  return [...out, cut].join('\n');
+  return [...out, CUT].join('\n');
 }
 /** Fenced as code, so nothing in it (an @, a #) means anything to GitHub. */
 const fenced = (s: string): string => `~~~\n${s.replaceAll('~~~', '~ ~ ~')}\n~~~`;
-/** The report as text: what Copy takes, and the body of the issue (where `room` cuts the longest parts). */
+/** The report as text: what Copy takes, whole, and the body of the issue (where `room` cuts what must be). */
 export function failureText(f: Failure, room = Number.POSITIVE_INFINITY): string {
-  const head = `${fenced(`${fit(f.words, room * 0.3)}\n\nBuild: ${f.build}\nOn: ${f.on}\nAt: ${f.at}`)}\n`;
-  let left = room - encoded(head) - 200;
+  const about = [
+    ['Build', f.build],
+    ['On', f.on],
+    ['App', f.app],
+    ['Screen', f.screen],
+    ['Last action', f.did],
+    ['Viewport', f.view],
+    ['At', f.at],
+  ]
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n');
+  const head = `${fenced(`${fit(f.words, room * 0.3)}\n\n${about}`)}\n`;
+  let left = room - encoded(head) - 300;
   const parts = [head];
-  if (f.practice) {
-    // the practice before the stack, and never all of the room
-    const said = fit(f.practice, left * 0.6);
+  // the error and its stack before the practice: it takes what room it needs, and the practice what is left
+  if (f.error) {
+    const said = fit(f.error, left);
     left -= encoded(said);
-    parts.push(`The practice playing, without its words:\n\n${fenced(said)}\n`);
+    parts.push(`The error:\n\n${fenced(said)}\n`);
   }
-  if (f.error) parts.push(`The error:\n\n${fenced(fit(f.error, left))}\n`);
+  if (f.practice)
+    parts.push(`The practice playing, without its words:\n\n${fenced(fit(f.practice, Math.max(left, 0)))}\n`);
   return parts.join('\n');
 }
 /** The page that opens a new issue, filled in; the person reads it, adds to it and sends it. */

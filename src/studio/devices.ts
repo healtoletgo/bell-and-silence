@@ -1,19 +1,31 @@
 // Devices (DESIGN.md, "Devices"): your copies of Bell & Silence keep in step by meeting on the same
 // network. Here: this device's record and the devices it knows, your devices' key, and the exchange
-// (sync.ts) given what is kept here. On a native (the desktop app; the iPhone and iPad app), through
+// (sync.ts) given what is kept here. On a native (the desktop app; the phone and tablet apps), through
 // the shell (native.ts): it says it is here, finds the others, answers their requests, and syncs
 // with each it finds, by itself: when one appears, when the app comes to the front, a few seconds
 // after something is kept, and each minute while in front. A browser cannot listen, nor call a
 // local address: it syncs on a press (Sync, in Home's ⋯), through a window a native serves (the
 // carrier), which carries the exchange to its own device and back. And Home's Devices page: your
-// devices, this one first, and on a native the QR code that joins another (and on the iPhone and
-// iPad app, Scan: another's QR code, read by the camera, joins it).
+// devices, this one first, and on a native the QR code that joins another (and on a phone or tablet,
+// Scan: another's QR code, read by the camera, joins it).
+
 import { el, fail, timeEl, toast } from '../dom.ts';
+import { Said } from '../errors.ts';
 import { ICONS } from '../icons.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
 import { scan, shell } from '../native.ts';
 import * as K from '../score/index.ts';
-import { answer, type Carrier, type Device, type Here, makeKey, makeToken, mergeDevices, sync } from '../sync.ts';
+import {
+  answer,
+  type Carrier,
+  type Device,
+  type Here,
+  LARGEST,
+  makeKey,
+  makeToken,
+  mergeDevices,
+  sync,
+} from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
 import { keptFiles } from './media.ts';
 import { qrSvg } from './qr.ts';
@@ -130,6 +142,7 @@ let redraw: () => void = () => undefined;
 const devicesShown = (): boolean => !!document.querySelector('#homeSheet.devices');
 let newerSaid = false;
 let refusedSaid = false;
+let tooLargeSaid = false;
 const here: Here = {
   version: VERSION,
   now: () => Date.now(),
@@ -167,7 +180,13 @@ const here: Here = {
   refused: () => {
     if (refusedSaid) return;
     refusedSaid = true;
-    fail('join', 'each of these already syncs with other devices');
+    fail('join', new Said('both devices already sync with others, and two sets of devices cannot be joined'));
+  },
+  tooLarge: (bytes) => {
+    if (tooLargeSaid) return;
+    tooLargeSaid = true;
+    const mb = (n: number): number => Math.ceil(n / 1024 / 1024);
+    toast(`A file of ${mb(bytes)} MB is too large to sync (at most ${mb(LARGEST)} MB). Everything else still syncs.`);
   },
 };
 
@@ -213,6 +232,11 @@ export function joinOf(hash: string): Join | null {
 // ---------- a native: meeting the others ----------
 /** The devices found on the network now (Bonjour), by id: their addresses. */
 const found = new Map<string, string[]>();
+/** One wording for a device that cannot be reached. */
+const UNREACHED =
+  'your other device could not be reached. Open Bell & Silence on it, on the same network, and try again';
+/** And for one that answered no. */
+const REFUSED = 'your other device refused. Open Devices on it, and join again with the code it shows';
 /** Sync with a device at the first of its addresses that answers (`token`: joining it). */
 async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise<void> {
   const s = shell;
@@ -220,7 +244,14 @@ async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise
   let last: unknown = new Error('it has no address');
   for (const a of addresses)
     try {
-      return await sync(here, (body) => s.post(a, body), token);
+      return await sync(
+        here,
+        (body) =>
+          s.post(a, body).catch((err: unknown) => {
+            throw new Said(UNREACHED, { cause: err });
+          }),
+        token,
+      );
     } catch (err) {
       last = err;
     }
@@ -281,6 +312,42 @@ function soon(): void {
 async function say(): Promise<void> {
   if (shell) me = await shell.say({ id: deviceId(), v: VERSION });
 }
+/** Whether the person allows the local network, without which no device can be met (Android 17 on asks them). */
+let allowed = true;
+/** Whether the person is being asked for it now: the page says why. */
+let asking = false;
+/** Whether this device listens and looks for the others: begun once, when the local network is allowed. */
+let meeting = false;
+/** Be here and meet the others, if the local network is allowed (`ask`: the person is asked first); not allowed, only this device's name is known. */
+async function meet(ask = false): Promise<void> {
+  const s = shell;
+  if (!s) return;
+  allowed = s.network ? await s.network(ask) : true;
+  if (ask) asking = false;
+  if (allowed && !meeting) {
+    meeting = true;
+    try {
+      await s.serve((path, body) =>
+        path === '/sync' ? answer(here, body) : Promise.resolve(new TextEncoder().encode(WINDOW)),
+      );
+      await say();
+      await s.find(heard);
+    } catch (err) {
+      // begun again the next time the app is in front
+      meeting = false;
+      throw err;
+    }
+  } else await say();
+  if (devicesShown()) redraw();
+  syncFound();
+}
+/** Home's Devices page is opened: the moment to ask for the local network, where it must be asked for. */
+export function devicesOpened(): void {
+  if (!shell?.network) return;
+  asking = !allowed;
+  if (asking) redraw();
+  meet(true).catch((err: unknown) => fail('meet your other devices', err));
+}
 
 /**
  * At launch: on a native, listen, say this device is here, find the others and sync with each, by
@@ -305,19 +372,12 @@ export function installDevices(after: () => void, drawMenu: () => void): void {
   }
   (async () => {
     await keyRead;
-    await s.serve((path, body) =>
-      path === '/sync' ? answer(here, body) : Promise.resolve(new TextEncoder().encode(WINDOW)),
-    );
-    await say();
-    await s.find(heard);
+    await meet();
     if (join) await joinAt(join).catch((err: unknown) => fail('join your other device', err));
-    syncFound();
   })().catch((err: unknown) => fail('meet your other devices', err));
   // come to the front: shown again, or (a desktop window) chosen again from another app
   const front = (): void => {
-    say()
-      .then(syncFound)
-      .catch((err: unknown) => fail('meet your other devices', err));
+    meet().catch((err: unknown) => fail('meet your other devices', err));
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') front();
@@ -331,6 +391,8 @@ export function installDevices(after: () => void, drawMenu: () => void): void {
 }
 
 // ---------- a browser: the window ----------
+/** How the window says its own device did not answer. */
+const NO_ANSWER = 'no answer';
 /**
  * The window (`/window`, as a native serves it, under a strict CSP): it takes a body only from the
  * official site's page that opened it, carries it to its own device's /sync (the same origin), and
@@ -344,11 +406,11 @@ addEventListener('message', async (e) => {
   if (typeof n !== 'number' || !(e.data.body instanceof Uint8Array)) return;
   try {
     const r = await fetch('/sync', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: e.data.body });
-    if (!r.ok) return opener.postMessage({ n, error: 'your other device refused' }, SITE);
+    if (!r.ok) return opener.postMessage({ n, error: 'refused' }, SITE);
     opener.postMessage({ n, body: new Uint8Array(await r.arrayBuffer()) }, SITE);
   } catch {
     // quiet: its device did not answer, which is all the page is told
-    opener.postMessage({ n, error: 'none of them answered' }, SITE);
+    opener.postMessage({ n, error: '${NO_ANSWER}' }, SITE);
   }
 });
 if (opener) opener.postMessage('ready', SITE);
@@ -391,7 +453,7 @@ async function windowAt(w: Window, addresses: readonly string[]): Promise<string
     if (await ready) return origin;
     if (w.closed) return null;
   }
-  throw new Error('none of them answered');
+  throw new Said(UNREACHED);
 }
 /** The carrier through the window at `origin`: each body posted to it, its answer taken from it alone. */
 function carrierOf(w: Window, origin: string): Carrier {
@@ -409,9 +471,10 @@ function carrierOf(w: Window, origin: string): Carrier {
     );
     w.postMessage({ n: k, body }, origin);
     const a = await back;
-    if (!a) throw new Error('none of them answered');
+    if (!a) throw new Said(UNREACHED);
     if (a.body instanceof Uint8Array) return a.body;
-    throw new Error(typeof a.error === 'string' ? a.error : 'your other device refused');
+    // the window's two words: no answer from its device, or a refusal
+    throw a.error === NO_ANSWER ? new Said(UNREACHED) : new Said(REFUSED, { cause: new Error(String(a.error)) });
   };
 }
 /** The join a #join link brought to this browser, until it is used: its press is Sync. */
@@ -438,7 +501,10 @@ export function syncPressed(): void {
   if (!first) return;
   const w = window.open(`http://${first}/window`, '_blank', 'popup');
   if (!w) {
-    fail('sync with your other devices', new Error('its window was blocked'));
+    fail(
+      'sync with your other devices',
+      new Said('your browser blocked the sync window. Allow pop-ups for this page, then try again'),
+    );
     return;
   }
   pressing = true;
@@ -481,7 +547,7 @@ function joinQr(): HTMLElement | null {
   }
   return qrOf(joinLink(me.addresses, shownToken.token));
 }
-/** Scan, pressed (the iPhone and iPad app): another device's QR code, read by the camera, joins it. */
+/** Scan, pressed (a phone or tablet): another device's QR code, read by the camera, joins it. */
 function scanned(): void {
   const read = scan;
   if (!read) return;
@@ -490,7 +556,7 @@ function scanned(): void {
     // Cancel: nothing to say
     if (text === null) return;
     const join = text.startsWith(`${SITE}#`) ? joinOf(text.slice(SITE.length)) : null;
-    if (!join) throw new Error("it is not another device's QR code");
+    if (!join) throw new Said("it is not another device's QR code");
     await joinAt(join);
   })().catch((err: unknown) => fail('join your other device', err));
 }
@@ -522,7 +588,20 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
     list.appendChild(row);
   }
   sheet.appendChild(list);
-  // the iPhone and iPad app: Scan first (a phone most often joins the computer showing its code)
+  // not allowed: said here, where it matters, with where it is changed (Android asks twice at most)
+  if (!allowed) {
+    sheet.appendChild(
+      el(
+        'p',
+        'hint',
+        asking
+          ? 'Your devices sync with each other over your own network. Nothing goes over the internet.'
+          : 'Bell & Silence is not allowed to use your local network, so it cannot meet your other devices. To allow it, open Settings, Apps, Bell & Silence, Permissions, Nearby devices.',
+      ),
+    );
+    return;
+  }
+  // a phone or tablet: Scan first (a phone most often joins the computer showing its code)
   if (scan) {
     const row = el('div', 'actions');
     const b = el('button', 'quiet strong', 'Scan');
@@ -530,7 +609,10 @@ export function devicesPage(sheet: HTMLElement, close: HTMLElement): void {
     row.appendChild(b);
     sheet.appendChild(row);
   }
-  if (!shell) sheet.appendChild(el('p', 'hint', "Scan the QR code in the app's Devices."));
+  if (!shell)
+    sheet.appendChild(
+      el('p', 'hint', "On a phone or tablet, point its camera at the code in the app's Devices to sync this browser."),
+    );
   else {
     const qr = joinQr();
     if (qr) sheet.appendChild(qr);

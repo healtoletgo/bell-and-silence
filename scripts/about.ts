@@ -9,7 +9,7 @@ import { linesOf, type TextSource } from '../src/sources.ts';
 
 const FONTS = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'fonts');
 
-const asText = (s: string): string =>
+export const asText = (s: string): string =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 function entry(s: TextSource): string {
