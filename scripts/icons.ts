@@ -118,6 +118,11 @@ const pathsOf = (name: 'play' | 'pause'): string[] => {
   if (paths.length === 0) throw new Error(`icons: ${name} has no path or rect to draw`);
   return paths;
 };
+// Android 13's themed icon: the same mark in one colour, within the adaptive icon's safe middle
+writeFileSync(
+  join(ROOT, res, 'drawable/ic_mark_mono.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>\n<!-- the mark in one colour, inside the adaptive icon's safe middle: Android 13's themed icon -->\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="${2 * MARK.width}" android:viewportHeight="${2 * MARK.width}">\n    <group android:translateX="${MARK.width / 2}" android:translateY="${MARK.width - MARK.height / 2}">\n${[BOWL, sun].map((d) => `        <path android:fillColor="#FFFFFF" android:pathData="${d}" />\n`).join('')}    </group>\n</vector>\n`,
+);
 drawable('ic_play', 24, 0, pathsOf('play'));
 drawable('ic_pause', 24, 0, pathsOf('pause'));
 

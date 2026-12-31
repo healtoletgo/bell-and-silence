@@ -24,6 +24,18 @@ public, so no keys and nothing private. Last written 2026-12-31.
 - **Waits for Shawn:** sending Google Play's listing for review: its draft has the eight new phone pictures and the new description
   (`store/play/full.txt`). Submitting to Apple.
 
+## The ways in and NFC (branch `ways`, 2026-12-31; not merged)
+
+Built (DESIGN.md, “Ways in”): the link, the practices sent to the phones, long press, NFC writing, widget, tile, themed icon,
+Siri, Control Center. Builds and `npm run check` pass. Tried on a Galaxy A14 (Android 15): a link from cold, again, another
+while playing and paused, the tile's Pause and Resume, a link while locked (it plays behind the lock screen). On an
+Android 16 emulator: long press, widget (add, choose, play, delete its practice), tile Play and Pause, ended and waiting
+for Done, themed icon. Since Android 15 `am force-stop` stops widget taps until the app is opened: test with `am kill`.
+**Untried: a written tag (needs a hand), the phone's own long press, widget and tile Play, anything on an iPhone but a
+link's card in the simulator, and voice.** The widget's picker preview is only the icon.
+Before release, on the App ID: Associated Domains, NFC Tag Reading, App Groups (`group.com.healtoletgo.bellsilence`, app
+and Session extension), or a device build will not sign. The control needs the mark drawn as a symbol.
+
 ## Version 1.0.0 (2026-12-30)
 
 Shawn decided: free everywhere, and 1.0 is the first release on both platforms. All 500 passages are lines from public-domain

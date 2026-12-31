@@ -5,5 +5,6 @@ import UIKit
 class BridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativePlugin())
+        bridge?.registerPluginInstance(WaysPlugin())
     }
 }

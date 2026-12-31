@@ -63,6 +63,9 @@ function catalogObjects(): string[] {
   return listed(S.user).concat(listed(S.builtin));
 }
 
+/** The practices Home lists, in its order. */
+export const practiceIds = (): string[] => catalogObjects().filter((id) => sectionOf(id) === 'practice');
+
 /** A built-in's draft, when it has changes not saved: the row shows its length, with the dot. */
 export function changedDraft(id: string): string | null {
   const d = draftOf(id);

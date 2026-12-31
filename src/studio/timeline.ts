@@ -8,6 +8,7 @@
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
+import { covered, isOther, nameOf, type OnLine, spans, startedAt } from '../time/other.ts';
 import * as T from '../time/session.ts';
 import { INK } from './notation.ts';
 
@@ -17,7 +18,7 @@ const DAY_MS = 86_400_000;
 export interface Line {
   box: HTMLElement;
   scroller: HTMLElement;
-  sessions: readonly T.Session[];
+  sessions: readonly OnLine[];
   now: number;
   /** the label selected, by one of its sessions' ids: its group is taken from this drawing */
   selHead: string | null;
@@ -52,22 +53,21 @@ export function daySaid(ms: number, now: number): string {
   if (m === midnight(midnight(now) - 1)) return 'Yesterday';
   return dateSaid(ms, now);
 }
-/** What a session played, on the wall: each stretch from its wall instant, as long as it played. */
-export const spans = (s: T.Session): { from: number; to: number }[] =>
-  s.stretches.map((x) => ({ from: x.wall, to: x.wall + Math.max(0, x.to - x.at) * 1000 }));
 /** Sessions said together: the name they share, if they do; how many; and how long they played. */
-export function groupSaid(g: readonly T.Session[]): { name: string; count: string; played: string } {
-  const name = g.every((s) => s.name === g[0]?.name) ? (g[0]?.name ?? '') : '';
+export function groupSaid(g: readonly OnLine[]): { name: string; count: string; played: string } {
+  const first = g[0] ? nameOf(g[0]) : '';
+  const name = g.every((s) => nameOf(s) === first) ? first : '';
   return {
     name,
     count: g.length > 1 ? `${g.length} sessions` : '',
-    played: K.fmtSeconds(g.reduce((a, s) => a + T.timePlayed(s), 0)),
+    // the time covered: what overlaps (theirs beside ours) counts once
+    played: K.fmtSeconds(covered(g.flatMap(spans))),
   };
 }
 
 /** When sessions were, as a person says it: Today, 11:38am; a group, from its first to its last end. */
-export function whenSaid(g: readonly T.Session[], now: number): string {
-  const from = Math.min(...g.map(T.startedAt));
+export function whenSaid(g: readonly OnLine[], now: number): string {
+  const from = Math.min(...g.map(startedAt));
   const day = `${daySaid(from, now)}, ${K.fmtCivil(new Date(from))}`;
   if (g.length < 2) return day;
   const to = Math.max(...g.flatMap((x) => spans(x).map((y) => y.to)));
@@ -78,11 +78,11 @@ export function whenSaid(g: readonly T.Session[], now: number): string {
 /** How far Now's word stands from the line, on the time side. */
 export const NOW_GAP = 26;
 /** Draw the line; returns where Now is along it (pixels from its start), and its labels' groups. */
-export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } {
+export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
   const { box, across, dayPx } = v;
   box.textContent = '';
   // from the day before the first session to the day after Now
-  const first = Math.min(v.now, ...v.sessions.map(T.startedAt));
+  const first = Math.min(v.now, ...v.sessions.map(startedAt));
   const start = v.window?.from ?? midnight(first) - DAY_MS;
   const end = v.window?.to ?? midnight(v.now) + 2 * DAY_MS;
   const at = (ms: number): number => ((ms - start) / DAY_MS) * dayPx;
@@ -136,18 +136,18 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   // the ruler, on the time side: midnight longest, named by its date; then the finest step of the
   // clock that leaves room for its words at this scale, named (6am, 11:40am); between them the
   // finest step that leaves room for a tick. One rule at every scale: zoomed in, minutes are named
-  const startsAt = v.times ? v.sessions.map((x) => at(T.startedAt(x))) : [];
+  const startsAt = v.times ? v.sessions.map((x) => at(startedAt(x))) : [];
   const minPx = dayPx / 1440;
   const STEPS = [1, 5, 10, 15, 30, 60, 180, 360, 720];
   const named = STEPS.find((n) => n * minPx >= (across ? 110 : 70)) ?? 1440;
   const minor = [...STEPS].reverse().find((n) => n < named && named % n === 0 && n * minPx >= 8) ?? named;
   // Now's own word has the place beside it: a ruler word that close gives way (down: its height; across: its width)
   const nearNow = (m: number): boolean => nowAt >= 0 && Math.abs(m - nowAt) < (across ? 56 : 20);
-  const timeWord = (x: T.Session): void => {
-    const n = timeEl('div', 'tstart', K.fmtCivil(new Date(T.startedAt(x))));
+  const timeWord = (x: OnLine): void => {
+    const n = timeEl('div', 'tstart', K.fmtCivil(new Date(startedAt(x))));
     place(
       n,
-      at(T.startedAt(x)),
+      at(startedAt(x)),
       cross - (across ? 20 : 12),
       across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
     );
@@ -208,7 +208,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   const TRACK = BAR + 4;
   const tracks: { from: number; to: number }[][] = [];
   const trackOf = new Map<string, number>();
-  for (const s of [...v.sessions].sort((a, b) => T.timePlayed(b) - T.timePlayed(a))) {
+  for (const s of [...v.sessions].sort((a, b) => covered(spans(b)) - covered(spans(a)))) {
     const mine = spans(s);
     let k = tracks.findIndex((tr) => !tr.some((x) => mine.some((y) => y.from < x.to && x.from < y.to)));
     if (k < 0) k = tracks.push([]) - 1;
@@ -218,10 +218,10 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   // labels, by distance only (across every track): a session begins a new label when it begins
   // clear of the last label's room, else it joins it
   const ROOM = across ? 120 : 60;
-  const groups: T.Session[][] = [];
+  const groups: OnLine[][] = [];
   let groupAt = Number.NEGATIVE_INFINITY;
-  for (const s of [...v.sessions].sort((a, b) => T.startedAt(a) - T.startedAt(b))) {
-    const m = at(T.startedAt(s));
+  for (const s of [...v.sessions].sort((a, b) => startedAt(a) - startedAt(b))) {
+    const m = at(startedAt(s));
     const g = groups.at(-1);
     if (g && m < groupAt + ROOM) g.push(s);
     else {
@@ -245,7 +245,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
   for (const g of groups) {
     const head = g[0];
     if (!head) continue;
-    const m = at(T.startedAt(head));
+    const m = at(startedAt(head));
     const said = groupSaid(g);
     const isSel = g === selGroup;
     const b = el('button', `tsession${isSel ? ' sel' : ''}`) as HTMLButtonElement;
@@ -256,7 +256,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: T.Session[][] } 
     if (said.name && said.count) second.append(`${said.count} `);
     second.appendChild(timeEl('span', 'tplayed', said.played));
     // a session's rating, as that many stars, filled (a group has none: a rating is one session's)
-    const rating = g.length === 1 ? head.rating : undefined;
+    const rating = g.length === 1 && !isOther(head) ? head.rating : undefined;
     if (rating) {
       const stars = el('span', 'trating');
       stars.innerHTML = ICONS.rating.repeat(rating);

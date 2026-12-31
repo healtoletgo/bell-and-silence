@@ -9,10 +9,7 @@
 //   draw kept here (time/watch.ts) so a session played from it is made whole
 // - bell(key, wav): a bell's sound, keyed by its sound (so a practice's own copy of a bell and the
 //   catalog's bell, sounding the same, are one file)
-// - mindful(session, samples, about): a session as Apple Health keeps it, its whole set ([]: gone),
-//   each sample saying its name, notes and rating; mindfulAbout(session, about): those said again on what is
-//   still there; with
-//   health() (can it be written: 'unavailable', 'ask', 'on', 'off') and connectHealth() (ask once)
+// - Apple Health and Health Connect: native-health.ts
 // - file(name, at, data): a file's bytes, a slice at a time, written under its name; share(name):
 //   that file in the share sheet. dom.ts's saveFile hands files here on a phone (setDownloads),
 //   where the web view ignores a download link
@@ -84,10 +81,6 @@ interface NativePlugin {
   /** the catalog as JSON (Catalog): the shell keeps it and passes it on as it is */
   catalog(o: { json: string }): Promise<void>;
   bell(o: { key: string; wav: string }): Promise<void>;
-  mindful(o: { session: string; about?: T.About; samples: T.Mindful[] }): Promise<void>;
-  mindfulAbout(o: { session: string; about: T.About }): Promise<void>;
-  health(): Promise<{ state: HealthState }>;
-  connectHealth(): Promise<{ state: HealthState }>;
   /** bytes of a file (base64), written at `at` (a count of bytes; 0 begins it again) */
   file(o: { name: string; at: number; data: string }): Promise<void>;
   /** the file written under this name, in the share sheet: rejects with code 'declined' when closed without a choice. Android's says
@@ -121,6 +114,9 @@ interface NativePlugin {
   /** a QR code, read by the camera: its text; none when Cancel was pressed */
   scan(): Promise<{ text?: string }>;
 }
+/** The phones' plugin, for a part of the boundary kept in a file of its own (native-health.ts). */
+export const nativePlugin = <P>(): P | null => phone as P | null;
+
 /** What kind of app this is, for a report. */
 export const appKind = (): string => {
   const p = Capacitor.getPlatform();
@@ -131,7 +127,7 @@ export const appKind = (): string => {
 /** The states a press can ask for. */
 export type Wanted = 'playing' | 'paused';
 
-// the shell's plugin, whole on iOS alone (the Live Activity, the watch, Health)
+// the shell's plugin, whole on iOS alone (the Live Activity, the watch)
 const plugin = Capacitor.getPlatform() === 'ios' ? registerPlugin<NativePlugin>('Native') : null;
 /** What both phones' have: a session shown, with its Pause and Resume heard, a file handed to the person, and your devices. */
 type Phone = Pick<
@@ -281,22 +277,6 @@ const shellDownloads: Downloads = {
     filing = done.catch(() => {});
     return done;
   },
-};
-
-// ---------- Apple Health ----------
-/** Whether sessions can be written to Apple Health: not here; not asked yet; allowed; not allowed. */
-export type HealthState = 'unavailable' | 'ask' | 'on' | 'off';
-export const healthState = async (): Promise<HealthState> => (plugin ? (await plugin.health()).state : 'unavailable');
-/** Ask the person, once (Apple Health's own sheet): write mindful sessions, read nothing. */
-export const connectHealth = async (): Promise<HealthState> =>
-  plugin ? (await plugin.connectHealth()).state : 'unavailable';
-/** A session as Apple Health keeps it: its whole set of samples, each saying what it was ([]: it is gone, and says nothing). Done once written. */
-export const mindful = async (session: string, samples: T.Mindful[], about?: T.About): Promise<void> => {
-  await plugin?.mindful(about ? { session, about, samples } : { session, samples });
-};
-/** What a session says, said again on its samples still in Health (one deleted there stays deleted). */
-export const mindfulAbout = async (session: string, about: T.About): Promise<void> => {
-  await plugin?.mindfulAbout({ session, about });
 };
 
 // ---------- Android's own bars ----------

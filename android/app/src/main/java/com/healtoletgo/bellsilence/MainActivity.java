@@ -1,5 +1,6 @@
 package com.healtoletgo.bellsilence;
 
+import android.content.Intent;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -10,6 +11,11 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativePlugin.class);
+        registerPlugin(HealthPlugin.class);
+        registerPlugin(WaysPlugin.class);
+        // a link is played once: not again when Android starts the app over, or reopens it from Recents
+        boolean old = savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (old) setIntent(new Intent(this, MainActivity.class));
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Android's Back is the page's Back (src/studio/nav.ts), which pauses a practice. With no page

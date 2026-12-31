@@ -9,6 +9,7 @@ import { textFades } from '../ease.ts';
 import type { Patch } from '../engine/index.ts';
 import { Said } from '../errors.ts';
 import { ICONS, iconButton } from '../icons.ts';
+import type { Open } from '../link.ts';
 import { playing, type Wanted } from '../native.ts';
 import { pill } from '../pill.ts';
 import type { Layout, Range } from '../score/index.ts';
@@ -430,6 +431,20 @@ export function press(to: Wanted): void {
   const p = player;
   if (!p || !canPause(p) || done(p)) return;
   if ((to === 'paused') === (p.state === 'playing')) togglePause();
+}
+/** What is open in the player, as a link finds it (link.ts); null when nothing is. */
+export function openSession(): (Open & { name: string }) | null {
+  const p = player;
+  if (!p) return null;
+  const state = p.state === 'preparing' ? p.state : done(p) ? 'ended' : p.state;
+  return { id: p.id, name: K.displayName(S, p.id), state };
+}
+/** Keep the open play as Done would, before another takes its place. */
+export function keepAsDone(): void {
+  const p = player;
+  if (!p) return;
+  const ended = closedNow(p, p.state === 'preparing' ? 0 : posOf(p));
+  if (ended) write(p, ended);
 }
 function renderControls(): void {
   const p = player;
