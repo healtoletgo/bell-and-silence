@@ -208,6 +208,8 @@ export async function buildAll(): Promise<{ ms: number; bytes: number }> {
     join(DIST, 'site', 'review', 'index.html'),
     reviewPage(readFileSync(src('review.html'), 'utf8'), src('review.json')),
   );
+  // the look being reviewed, as it was handed over
+  cpSync(join(ROOT, 'review', 'sky'), join(DIST, 'site', 'review', 'sky'), { recursive: true });
   cpSync(src('app'), join(DIST, 'site', 'app'), { recursive: true });
   writeWaysIn(join(DIST, 'site'));
   await buildGuide(headLines, css, body, made);

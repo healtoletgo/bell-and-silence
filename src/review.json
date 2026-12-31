@@ -13,7 +13,7 @@
         },
         {
           "name": "The devices drifting by",
-          "what": "Every picture is in its own device's frame, at its true size beside the others, on one centre line, going slowly by without an end. A tap or a mouse holds it. Each has its maker's mark on a corner. Apple's guidelines reserve its logo for those with a licence, so this is a small risk to know of.",
+          "what": "Every picture is in its own device's frame, at its true size beside the others, on one centre line, going slowly by without an end. Drag or throw it either way and it eases back into its drift; a tap holds it. Each has its maker's mark on a corner. Apple's guidelines reserve its logo for those with a licence, so this is a small risk to know of.",
           "look": [["Open the page", "https://bell.healtoletgo.com/app/"]],
           "judge": "The speed, the choice of pictures, and whether to keep Apple's logo."
         },
@@ -53,6 +53,12 @@
       "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
       "items": [
         {
+          "name": "The new look, Sky",
+          "what": "Vesper has finished it. Each practice on Home is a line as long as it lasts, with its bells where they ring. One sun leads the page, tonight's moon after dark. The volumes stand in dusk that comes up over the land, not in a box. It is being joined with everything else built today.",
+          "look": [["See every screen, and try the volume", "https://bell.healtoletgo.com/review/sky/"]],
+          "judge": "The whole look. Above all Home: the line of notes under each name is gone from it, and is on the practice's own page."
+        },
+        {
           "name": "Health on both phones",
           "what": "Android writes sessions to Health Connect. Both phones can show other apps' mindfulness sessions on Time, with the app's name. Built for both phones, and now being tried on a simulator. It has not run on a real phone yet.",
           "look": [
@@ -62,12 +68,12 @@
         },
         {
           "name": "Start a practice by a link, a tag or a shortcut",
-          "what": "One link starts a practice from an NFC tag, a long press on the icon, a widget, a Quick Settings tile, Siri or Control Center. All of it is written and compiles. The link has been tried on a simulator, the rest not yet.",
+          "what": "One link starts a practice from an NFC tag, a long press on the icon, a widget, a Quick Settings tile, Siri or Control Center. The link works on the Galaxy, also when it is locked; the long press, widget, tile and themed icon on an Android simulator. Nothing on the iPhone has been tried but the link. While another practice plays, the app offers the new one and never puts it in its place.",
           "look": [
             ["Ways in", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/ways-in.md"],
             ["NFC", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/nfc.md"]
           ],
-          "judge": "Write a tag, put it by the cushion, tap it."
+          "judge": "Write a tag: open a practice, ⋯, Write to NFC tag, hold the phone to it. Then go Home and tap the tag."
         }
       ]
     },
@@ -76,23 +82,11 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "The new look, Sky",
-          "what": "Vesper is refining the look you picked: landscapes that differ more, a calmer Home, a lighter volume panel.",
-          "look": [],
-          "judge": "The whole look, when it is ready."
-        },
-        {
-          "name": "Wear OS: keeping time",
-          "what": "The first step: a plain watch app that proves it can keep time for a whole sit with its screen off.",
+          "name": "Wear OS",
+          "what": "The first step is done: in a 20-minute practice with the screen off, all 21 bells rang, the latest 18 thousandths of a second late. That was a simulator, which cannot show how a real watch sleeps. The screens, sound, vibration and the link with the phone are being built now.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
-          "judge": "Nothing yet."
-        }
-      ]
-    },
-    {
-      "title": "Next",
-      "about": "Designed and reviewed, waiting for their turn.",
-      "items": [
+          "judge": "Nothing until it is on a watch."
+        },
         {
           "name": "Bells you can feel",
           "what": "One switch, Vibration. The feel is worked out from each bell's own strike and decay. On iPhone only while the screen is on.",
@@ -108,18 +102,18 @@
             ["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/quiet-sit.md"]
           ],
           "judge": "That calls come back when the sit ends."
-        },
+        }
+      ]
+    },
+    {
+      "title": "Next",
+      "about": "Designed and reviewed, waiting for their turn.",
+      "items": [
         {
           "name": "The sky, on Android",
           "what": "The app's scenes as a screensaver, then as a wallpaper that stays still and changes with the hour.",
           "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/sky.md"]],
           "judge": "The look, and the battery."
-        },
-        {
-          "name": "The rest of Wear OS",
-          "what": "Its screens, sound, vibration, sessions sent to the phone, and reports.",
-          "look": [["The design", "https://github.com/healtoletgo/bell-and-silence/blob/designs/docs/design/wear.md"]],
-          "judge": "Nothing until it is on a watch."
         },
         {
           "name": "A second full review",
@@ -137,6 +131,10 @@
     }
   ],
   "decided": [
+    [
+      "The notes under each name leave Home",
+      "The page is far calmer without them. Vesper kept a sketch with them, on the same page, if you miss them."
+    ],
     [
       "Other apps' mindfulness sessions stay on the phone that read them, for 1.0",
       "Google's rules may forbid passing them to other kinds of device, and a refusal would hold up the whole release. Syncing between devices covers everything you made here."
@@ -161,8 +159,8 @@
       "TestFlight needs an outside group, and Apple must review a build before anyone else can install it. That needs your yes."
     ],
     [
-      "Three switches in Apple's developer portal, and one fingerprint from Google",
-      "NFC, links that open the app, and the widget need turning on for the app at Apple. Google's signing fingerprint must be copied from Play Console, so that Android trusts our links."
+      "Three switches in Apple's developer portal",
+      "Links that open the app, NFC tags and the widget need Associated Domains, NFC Tag Reading and App Groups turned on for the app at Apple. No new iPhone build can go out before that."
     ],
     [
       "A real hour on a real watch, from afar",
