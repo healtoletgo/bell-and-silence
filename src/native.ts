@@ -33,7 +33,7 @@ import { chart } from './studio/scenes/stars.ts';
 import { durationOf, S } from './studio/store.ts';
 import type { Device } from './sync.ts';
 import * as T from './time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, pruned, sessionOf, type WatchThere, watchRecordOf } from './time/watch.ts';
+import { chanceFrom, type Draws, drawOf, heard, pruned, sentTo, sessionOf, type WatchThere, watchRecordOf } from './time/watch.ts';
 import { catalogOf, forWear } from './watch-catalog.ts';
 import { watchWav } from './watch-sound.ts';
 
@@ -325,7 +325,7 @@ function catalogNow(): { catalog: object; sounds: Map<string, Patch>; draws: Dra
   return { catalog: android ? forWear(catalog, feels) : catalog, sounds, draws };
 }
 
-/** The bell sounds already sent (the phone keeps them and passes them on to the watch). */
+/** The bell sounds already sent, and to which watch (time/watch.ts, sentTo). */
 const SENT = 'bellsilence.watch.bells';
 /** A bell's sound for the watch, in base64 (see watch-sound.ts). */
 async function wavOf(p: Patch): Promise<string> {
@@ -361,16 +361,17 @@ async function sendCatalog(): Promise<void> {
   // first, whatever becomes of the sending: what has piled up is cleared
   localStorage.setItem(DRAWS, JSON.stringify(pruned(keptDraws(), (id) => !!K.kindOf(S, id))));
   // nothing is laid out or rendered before there is a watch to send it to
-  if (!(await watch.watch()).watches.length) return;
+  const to = sentTo(localStorage.getItem(SENT), await watch.watch());
+  if (!to) return;
   const { catalog, sounds, draws } = catalogNow();
   // kept before it goes (nothing else is written between: a watch session comes in after), so a session of it finds its draw
   localStorage.setItem(DRAWS, JSON.stringify(pruned(draws, (id) => !!K.kindOf(S, id))));
-  const sent = new Set<string>(JSON.parse(localStorage.getItem(SENT) ?? '[]') as string[]);
+  const sent = new Set(to.keys);
   for (const [key, p] of sounds) {
     if (sent.has(key)) continue;
     await watch.bell({ key, wav: await wavOf(p) });
     sent.add(key);
-    localStorage.setItem(SENT, JSON.stringify([...sent]));
+    localStorage.setItem(SENT, JSON.stringify({ to: to.to, keys: [...sent] }));
   }
   // the catalog after its bells, so it never names a sound the watch does not have
   await watch.catalog({ json: JSON.stringify(catalog) });

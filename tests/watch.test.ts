@@ -7,7 +7,7 @@ import { builtins } from '../src/catalog.ts';
 import { canonical } from '../src/merge.ts';
 import * as K from '../src/score/index.ts';
 import * as T from '../src/time/session.ts';
-import { chanceFrom, type Draws, drawOf, heard, pruned, sessionOf, watchRecordOf } from '../src/time/watch.ts';
+import { chanceFrom, type Draws, drawOf, heard, pruned, sentTo, sessionOf, watchRecordOf } from '../src/time/watch.ts';
 import { catalogOf, durationIn, forWear } from '../src/watch-catalog.ts';
 
 const swift: unknown = JSON.parse(readFileSync(new URL('./fixtures/watch-session.json', import.meta.url), 'utf8'));
@@ -77,6 +77,21 @@ test('draws do not pile up: the last few of each practice, none of a deleted one
     after['score:sit']?.map((x) => x.drawn),
     [8, 9, 10, 11, 12],
   );
+});
+
+test('the bells a watch has are its own: another phone or watch starts anew', () => {
+  const at = { phone: 'p1', watches: ['w1'] };
+  const first = sentTo(null, at);
+  assert.deepEqual(first, { to: 'p1 w1', keys: [] });
+  const kept = JSON.stringify({ to: 'p1 w1', keys: ['a'] });
+  assert.deepEqual(sentTo(kept, at)?.keys, ['a']);
+  assert.deepEqual(sentTo(kept, { phone: 'p1', watches: ['w2'] })?.keys, [], 'another watch');
+  assert.deepEqual(sentTo(kept, { phone: 'p2', watches: ['w1'] })?.keys, [], 'a restored backup on another phone');
+  assert.deepEqual(sentTo('["a"]', at)?.keys, [], 'an earlier build’s list');
+  // out of reach: still this phone’s watch; none ever, or another phone’s, is no watch
+  assert.deepEqual(sentTo(kept, { phone: 'p1', watches: [] })?.keys, ['a']);
+  assert.equal(sentTo(kept, { phone: 'p2', watches: [] }), null);
+  assert.equal(sentTo(null, { phone: 'p1', watches: [] }), null);
 });
 
 test('both watches keep a play by the phone rule: the same 30 s (session.ts KEEP_S)', () => {

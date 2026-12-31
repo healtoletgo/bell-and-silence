@@ -1682,9 +1682,11 @@ The watch does not edit anything and does not start a session on the phone.
 - src/native.ts: three calls (`playing`, `catalog` as JSON, `bell`), iOS only (no plugin on
   Android: nothing to tell). The catalog also carries the real star chart (`stars.ts`'s `chart()`),
   so the watch draws the same sky. Sent 3 s after launch and whenever the app is put away; bell
-  sounds once each (remembered in `bellsilence.watch.bells`): 22.05 kHz mono, trimmed, ≤ 20 s.
+  sounds once each to a watch (remembered in `bellsilence.watch.bells` with the ids of the phone and
+  watch, so a restored backup on another phone, or another watch, gets them all; on iPhone the
+  phone's id is kept beside the bells it holds, and the watch asks for what it lacks): 22.05 kHz mono, trimmed, ≤ 20 s.
   Nothing is laid out or rendered for a watch until the shell says there is one (`watch()`: paired on
-  iPhone, connected on Android). A phone that can never have one (Android with no Wear OS, an iPad)
+  iPhone, connected on Android, or one this phone has sent to before). A phone that can never have one (Android with no Wear OS, an iPad)
   is asked once a run, with one note in the log.
 - The draws the watch's practices were laid out from are kept (`bellsilence.watch.draws`): the last
   five of each practice, none of a deleted one. A session of an older one is still kept, as one item

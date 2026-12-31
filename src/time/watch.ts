@@ -91,6 +91,25 @@ export interface WatchThere {
   watches: string[];
 }
 
+/** The bells already sent for a watch: to which (the phone's id and the watches'), and their keys. */
+export interface Sent {
+  to: string;
+  keys: string[];
+}
+/**
+ * The bells the watch there has, from what was kept (JSON; null when nothing was), or null when there is
+ * no watch to send to. Another phone (one restored from a backup) or another watch has none. A watch out
+ * of reach that this phone has sent to is still one: what is sent waits for it.
+ */
+export function sentTo(kept: string | null, at: WatchThere): Sent | null {
+  const x: unknown = kept === null ? null : JSON.parse(kept);
+  // an earlier build's list of keys names no watch: they are sent anew
+  const old = isObj(x) && typeof x['to'] === 'string' && Array.isArray(x['keys']) ? (x as unknown as Sent) : null;
+  if (!at.watches.length) return old?.to.startsWith(`${at.phone} `) ? old : null;
+  const to = [at.phone, ...[...at.watches].sort()].join(' ');
+  return { to, keys: old?.to === to ? old.keys : [] };
+}
+
 /** How many of a practice's draws are kept: what a watch may still hold, though it was away while the practice changed. */
 export const KEPT_DRAWS = 5;
 /**
