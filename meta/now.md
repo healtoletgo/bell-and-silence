@@ -17,19 +17,18 @@ public, so no keys and nothing private. Last written 2027-01-01.
 
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note on a session is saved at each pause in writing; a reload within half a second of the last letter loses only what came after the last pause.
-- **TestFlight and Google's internal testers both have 756**, with this Time and a mended address check in sync links. The closed test still has 577.
+- **TestFlight and Google's internal testers were sent 793** (2027-01-01): the new look, the safe store, the watch's sessions kept until they arrive; no joining. The closed test still has 577.
 - **Live (2027-01-01): the new look** (`review/look/`): one header, a sky at half speed behind pages of words, List 2 on a paler ground, Sync, + and About laid
   out anew. An opened page's title takes the focus. Not tried on a real phone: the sky under a finger, the swipe back.
 - **Shawn, 2027-01-01, then left: "I accept all recommendations. Please proceed without me."**
-- **Joining is built, gated by Riven and mended, and HELD on branch `nearby`** (`../bellandsilence-nearby`, kept up with `main`). NOTHING WITH JOINING GOES OUT, web or native,
-  before Shawn's yes to `docs/design/privacy-words.md`: native releases are built from `main`, and the new version does not join older ones. On merge: put
-  the words in `src/privacy.html`, run `npm run wrap ios` and `android`, release both, then try real phones.
+- **Joining is out (2027-01-01):** Shawn approved `docs/design/privacy-words.md`, now in `src/privacy.html`; `nearby` is merged. It does not join older
+  versions, so every device needs the new build. NEVER TRIED BETWEEN REAL PHONES on real Wi-Fi: that is Shawn's next look.
 - **Orin's review of all the code is being mended, a step at a time.** Live: shared sounds, no silent bell, no idle frame loop, one wake lock, minified page, the
   watch's sessions kept until they arrive, the native code under the no-silent-catch test.
   Live too: two tabs merge, newer and damaged stores are never written over, Import says what it left out.
   Left: a place to save the copy of a damaged store after a reload, the editor preview's empty catch, unused exports (knip), `native.ts` reaching into
   `studio/`, smaller doubles (the WAV writer, `isTombstone` four times, the ripple loop). Four questions for Shawn are on `/review/`, under Next.
-- **One code for one thing** (Shawn: "let's go"): done but for the underlined words (one `word()`, which is in `nearby`), the last hand-made icon buttons, and raw colours and sizes.
+- **One code for one thing** (Shawn: "let's go"): done but for the underlined words (one `word()`, in `src/studio/sync-parts.ts`), the last hand-made icon buttons, and raw colours and sizes.
 - To be shown moving first: Play as Pause's disc, and the practice's sky passing into the player.
 - **To publish:** commit, then run the full check, push to `main`, and wait for the Pages workflow: a push whose lint fails is refused by the site's own check, so look at it.
 - **Library lengths (2027-01-01):** 5 minutes (Breathe), 12 (the rest), or hours. The store pictures and the site's device pictures still show the old
@@ -43,7 +42,6 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - Nothing for Android's Health form: it was sent for Google's review on 2027-01-01 (up to 7 days). `npm run release android` works
   again since. When a new permission makes Google refuse: a draft by the API, published by hand in Play Console, then the form appears.
 - 12 people who accept the closed test's invitation: none has yet.
-- **The privacy page's words: `docs/design/privacy-words.md`** (joining, NFC tags, Wear OS). Don't publish them before a yes.
 - Apple's form for device names, sent by Shawn, with pictures of the joining screens.
 
 **Before the public**

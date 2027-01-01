@@ -11,11 +11,11 @@
     <main>
       <!-- mark -->
       <h1>Privacy</h1>
-      <p class="when">Bell &amp; Silence · December 31, 2026</p>
+      <p class="when">Bell &amp; Silence · January 1, 2027</p>
 
       <p>
         Bell &amp; Silence keeps what you make and play on your device. It has no accounts, no analytics, no ads and no
-        tracking, and it sends nothing of yours to any server.
+        tracking, and nothing of yours is sent to us.
       </p>
 
       <h2>On your device</h2>
@@ -39,13 +39,33 @@
       <h2>Devices</h2>
       <p>
         Your devices keep in step by meeting on the same network: what they exchange goes through no server and no
-        cloud. The app on a computer, iPhone or iPad says on the local network that it is there (by Bonjour, with only a
-        random id for the device and the app's version) and listens there for your other devices. What they exchange
-        (your practices, sessions and files) is sealed with a key only your devices hold, kept on each of them; a device
-        joins yours by scanning another's QR code (in the iPhone and iPad app, with Scan: the camera, only while Scan is
-        open; nothing it sees is kept), which carries a one-time token that lapses in two minutes. In a browser, a press
-        on Sync opens a small window served by one of your devices on the network, which carries the exchange to it and
-        back, and keeps nothing.
+        cloud. It is your practices, sessions and files, sealed with a key that only your devices hold, kept on each of
+        them.
+      </p>
+      <p>
+        To be found, the app on a phone, tablet or computer says on the local network that it is there, while + is open
+        on the Sync page and, once it syncs with another device, whenever the app is open. Any device on that network
+        can see this: a random id, the app's version, and where to reach it. On an iPhone, iPad or Mac this also carries
+        the system's own network name for the device, which often holds the name you gave it.
+      </p>
+      <p>
+        While + is open, Bell &amp; Silence on other devices there can also ask this device's name, so that you can pick
+        it from a list. You can change that name on the Sync page. They get nothing else of yours.
+      </p>
+      <p>
+        Two devices join only when Yes, or Join, is pressed on both. You compare a number the two show, or scan one's QR
+        code with the other. The code holds the device's name, its address on your network and a one-time token that
+        lapses in two minutes. The camera is on only while you scan, and nothing it sees is kept.
+      </p>
+      <p>
+        In a browser, joining and syncing open a small window served by one of your devices on the network. It carries
+        the exchange to it and back, and keeps nothing.
+      </p>
+
+      <h2>NFC tags</h2>
+      <p>
+        Write to NFC tag puts a link on the tag you hold to the phone. The link holds the practice's id, not its name or
+        what is in it. Anyone who can touch the tag can read the link.
       </p>
 
       <h2>Apple Health and Health Connect</h2>
@@ -69,6 +89,14 @@
         The phone sends your practices and bell sounds to your watch, over Apple's own connection between them, so the
         watch can play them. Each session you play on the watch goes back to the phone the same way, and is kept there
         with your other sessions (and written to Apple Health, if you allowed it).
+      </p>
+
+      <h2>A watch with Wear OS</h2>
+      <p>
+        The app on your phone sends your watch its practices and bells; the watch sends back each session you played
+        there (which practice, when, how long) and any failure (what went wrong, the app's version, the watch's model).
+        This travels through Google's Wear OS Data Layer, part of Google Play services: directly over Bluetooth when the
+        two are near, otherwise it may pass through Google's servers, encrypted. Nothing is sent to us.
       </p>
 
       <h2>What the app does not use</h2>

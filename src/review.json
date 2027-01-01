@@ -6,6 +6,16 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "Joining your devices",
+          "what": "On Sync, + shows Apple Health, your devices on the same Wi-Fi, each with Join, and the code to scan. Both devices show one number, and nothing goes over before both have said yes. A pencil changes this device's name. A browser can't search the network, so the website joins by the code. Walked through with two copies of the app on a made-up network; never yet with real phones. A device with it does not join one with an older version: update them all.",
+          "look": [
+            ["Sync", "https://bell.healtoletgo.com/"],
+            ["The privacy page", "https://bell.healtoletgo.com/privacy/"],
+            ["The drawing", "https://bell.healtoletgo.com/review/join/"]
+          ],
+          "judge": "With your iPhone and another device on the same Wi-Fi: does each find the other, and is it plain what to press?"
+        },
+        {
           "name": "The inside of the app, reviewed whole",
           "what": "Orin read all the code. What could lose something came first. Mended and live: a long practice holds far less sound in memory (Loving-kindness: 37 MB, it was 128), a bell that is not ready is made ready or said instead of staying silent, nothing is drawn while a page rests, and the page to load is a fifth smaller. In the next builds: the Apple Watch keeps a session until the iPhone has it.",
           "look": [],
@@ -54,10 +64,10 @@
           "judge": "With real devices: joining your iPad or Mac, the iPhone's question about the local network, and whether you can tell at a glance what is connected."
         },
         {
-          "name": "Removing a device",
-          "what": "On Sync, a device's row unfolds to Remove, which asks first. A goodbye, not a lock: what it has stays on it, and it stops syncing as each of your other devices hears of it.",
+          "name": "Disconnecting a device",
+          "what": "On Sync, a device's row unfolds to Disconnect, which asks first. A goodbye, not a lock: what it has stays on it, and it stops syncing as each of your other devices hears of it.",
           "look": [],
-          "judge": "With two real devices, as the page says. In the version with joining it is called Disconnect."
+          "judge": "With two real devices, as the page says."
         },
         {
           "name": "The new look, Sky",
@@ -70,7 +80,7 @@
         },
         {
           "name": "The second full review, and its mends",
-          "what": "Vesper went through every screen and message of the new app. The look holds. All she said must be mended is, but for the words on the privacy page, which wait for you, and so are the ten things that should be: a practice set to ∞ stays on Home, messages have room, the sun keeps clear of the words, each sign in the menu means one thing.",
+          "what": "Vesper went through every screen and message of the new app. The look holds. All she said must be mended is, and so are the ten things that should be: a practice set to ∞ stays on Home, messages have room, the sun keeps clear of the words, each sign in the menu means one thing.",
           "look": [["Her review, with pictures", "https://bell.healtoletgo.com/review/audit/"]],
           "judge": "Anything of hers you would do otherwise."
         },
@@ -121,18 +131,6 @@
       "title": "Built, not out yet",
       "about": "Finished in the code and passing its checks. Each goes out once it has been joined with the rest and tried on a phone.",
       "items": [
-        {
-          "name": "Joining your devices",
-          "what": "Every screen of the drawing is built: + with Apple Health, the devices on this Wi-Fi and the code; the question on both; scanning with the website's camera; the pencil for a device's name; Disconnect. Nothing goes over before both have said yes. Walked through with two copies of the app on a made-up network, also with both pressing Join at once; never yet with real phones. It waits for the words on the privacy page, and a device with it does not join one with an older version.",
-          "look": [
-            ["The drawing it was built from", "https://bell.healtoletgo.com/review/join/"],
-            [
-              "The privacy words proposed",
-              "https://github.com/healtoletgo/bell-and-silence/blob/main/docs/design/privacy-words.md"
-            ]
-          ],
-          "judge": "The privacy words first. Then, in the next build, your iPhone and iPad."
-        },
         {
           "name": "Health on both phones",
           "what": "Android writes sessions to Health Connect. Both phones show other apps' mindfulness sessions on Time, with the app's name; a time covered by two is counted once. Works on an iPhone and an Android simulator, whichever permissions are given or refused. On your Galaxy, allowing, writing and taking away the permission work; editing and deleting have not been tried there. You agreed to its privacy words, and they are on the privacy page.",
@@ -187,7 +185,7 @@
       "items": [
         {
           "name": "The last check before 1.0",
-          "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",
+          "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones.",
           "look": [],
           "judge": "Nothing yet."
         }
@@ -219,6 +217,7 @@
     }
   ],
   "decided": [
+    ["The privacy page's new words", "Joining, NFC tags and the Wear OS watch, as proposed."],
     [
       "The notes under each name leave Home",
       "The page is far calmer without them. Vesper kept a sketch with them, on the same page, if you miss them."
@@ -243,14 +242,6 @@
     ["Sky is the app's look", "Agreed, with the notes under each practice kept to its own page."]
   ],
   "waits": [
-    [
-      "Google's question about health",
-      "Play takes no new Android build before you have answered its Health apps form. The answers are ready to paste."
-    ],
-    [
-      "Four changes to the privacy page",
-      "It leaves out the Android watch, whose exchange with the phone may pass through Google's servers; it leaves Android out of the Devices part; and it does not say what writing an NFC tag writes."
-    ],
     [
       "iPhone testers from outside",
       "TestFlight needs an outside group, and Apple must review a build before anyone else can install it. That needs your yes."

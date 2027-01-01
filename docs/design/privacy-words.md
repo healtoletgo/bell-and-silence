@@ -1,8 +1,8 @@
-# The privacy page: words proposed (2027-01-01)
+# The privacy page: words approved (2027-01-01)
 
-Not in force. The page says what the owner approved last. These wait for a yes; joining devices is not published before it.
+In force: the owner approved these on 2027-01-01, and they are in `src/privacy.html`.
 
-## 1. Devices (in place of the section there now)
+## 1. Devices (in place of the section there before)
 
 > **Devices**
 >
