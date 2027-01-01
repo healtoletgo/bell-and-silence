@@ -58,3 +58,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | Find, pinching and sliding in Time, and mends | 532,316 | 74 | 1,472 s | steps 2 and 3 |
 | 2026-12-31 | orin | Opus | Find and pinching as built; joining a nearby device designed | 241,170 | 24 | 424 s | |
 | 2026-12-31 | builder | Sonnet | The exchange by which nearby devices join, without its page | 209,752 | 26 | 602 s | on branch nearby |
+| 2027-01-01 | vesper | Opus | A day as the nearest distance of Time | 156,253 | 30 | 1,119 s | at /review/day/ |

@@ -156,8 +156,14 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
+          "name": "Into a day",
+          "what": "A working drawing. Press a full day in Time and its hours swing from across to down, with the light, and each mark becomes a sit with its name, stars and note. Press a sit and its mark is drawn out into a line with its bells. So ten years to one sit is one picture, and the list in a drawer goes.",
+          "look": [["The drawing", "https://bell.healtoletgo.com/review/day/"]],
+          "judge": "The movement itself: try Slow motion, and the slider. Whether empty hours may close up."
+        },
+        {
           "name": "Joining a device by its name",
-          "what": "A working drawing of two devices side by side, and every case: two apps, an app and the website, one that does not show up, a third, a new phone, one sold or lost. Open Sync on both, press Join on one, same number, Yes on both. What is under it is built; the screens wait for you.",
+          "what": "A working drawing of two devices side by side, and every case: two apps, an app and the website, one that does not show up, a third, a new phone, one sold or lost. Open Sync on both, press Join on one, same number, Yes on both. What is under it is built; the screens wait for you. Being redrawn: Sync stays the list of what you sync with, and every way to add is behind +.",
           "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],
           "judge": "Whether you could follow it with your own two devices, and the five questions at its foot."
         },
