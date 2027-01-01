@@ -69,7 +69,7 @@ test('Sync takes only when each of theirs began, and how many apps they are from
   const uses = text('studio/sync-page.ts').match(/\bsats\(\)\.[^\n]*/g);
   assert.deepEqual(uses, [
     'sats().flatMap((x) => (isOther(x.s) ? [x.s.start] : []));',
-    'sats().flatMap((x) => [...(isOther(x.s) ? [x.s.source.id] : []), ...x.also.map((a) => a.source.id)])).size;',
+    'sats().flatMap((x) => (isOther(x.s) ? [x.s.source.id, ...x.also.map((a) => a.source.id)] : []))).size;',
   ]);
 });
 test('what reads and shows other apps’ sessions keeps none of them', () => {

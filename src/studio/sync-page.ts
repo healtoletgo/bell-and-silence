@@ -288,9 +288,9 @@ function sats(): Sat[] {
 }
 /** The sessions only other apps have: when each began. */
 const theirs = (): number[] => sats().flatMap((x) => (isOther(x.s) ? [x.s.start] : []));
-/** The apps with a record of any session. */
+/** The apps with a record of a session only other apps have. */
 const apps = (): number =>
-  new Set(sats().flatMap((x) => [...(isOther(x.s) ? [x.s.source.id] : []), ...x.also.map((a) => a.source.id)])).size;
+  new Set(sats().flatMap((x) => (isOther(x.s) ? [x.s.source.id, ...x.also.map((a) => a.source.id)] : []))).size;
 const myLine = (lacks: ReadonlySet<string>): LineData['mine'] =>
   mine.map((s) => ({ at: T.startedAt(s), lacks: lacks.has(s.id) }));
 

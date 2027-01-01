@@ -2,18 +2,20 @@
 // and every session is a mark where it happened. Three distances: Days, Year, All. Over it, one sheet
 // at a time: a day's sessions, or a session's page. Intentions (outlined, after today) come later.
 import { $, closest, fail, reducedMotion } from '../dom.ts';
+import { Said } from '../errors.ts';
 import { civil, type Days, type Month, type Sit, workOut } from '../time/days.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
-import { dayAt, type Laid, layOut, SCALE_SAID, SCALES, type Scale, scalesFor, yAt } from '../time/layout.ts';
+import { dayAt, type Laid, layOut, onScreen, SCALE_SAID, SCALES, type Scale, scalesFor, yAt } from '../time/layout.ts';
 import { sameSessions } from '../time/same.ts';
 import type * as T from '../time/session.ts';
 import { countSaid, dayName, listSaid, MONTHS, totalSaid, whenSaid } from '../time/words.ts';
 import { notePlace, type TimePlace } from './nav.ts';
-import { onOthers, others, othersRead, readOthers } from './others.ts';
+import { onOthers, others, othersSettled, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
 import { pushUndo } from './store.ts';
 import { drawHours, drawRows, paint, type Rows, type Shown, sizeCanvas } from './time-draw.ts';
 import { appsOf, dayPage, sessionPage } from './time-sheet.ts';
+import { exportSession } from './transfer.ts';
 import { ui } from './ui.ts';
 import { zones } from './zones.ts';
 
@@ -62,6 +64,12 @@ let rowsFor = '';
 let rows: Rows;
 /** Room under the last row, so that a day can be brought above a sheet. */
 let over = 0;
+/** The person has moved in Time since it was shown: until others are settled, only then is `place.at` theirs. */
+let moved_ = false;
+/** A pointer went down on the list, so the click after it points at a place. */
+let pointed = false;
+/** The sheet was left as it was because a field of it was being typed in. */
+let stale = false;
 /** What the sheet shows now, so that drawing again does not make it again (nor take the typing). */
 let sheetFor = '';
 /** Where the day's list was scrolled, and which was pressed, when a session was opened from it. */
@@ -94,19 +102,23 @@ export function renderTime(): void {
   root.style.setProperty('--k', String(css));
   root.classList.toggle('broad', root.clientWidth >= 700);
   const scales = scalesFor(days.N);
-  if (!scales.includes(place.scale)) place.scale = scales.at(-1) ?? 'days';
+  // until others are settled the place is not changed: they may bring the days it is about
+  const settled = othersSettled();
+  const scale = scales.includes(place.scale) ? place.scale : (scales.at(-1) ?? 'days');
+  if (settled) place.scale = scale;
+  const own = settled || moved_;
   // where one is, before anything moves: the place kept, or what is at the top now
-  const keptAt = v?.laid.tops.length && !atEnd() ? v.days.first + dayAt(v.laid, scroller().scrollTop) : null;
-  const end = v ? atEnd() : place.at === null;
+  const keptAt = own && v?.laid.tops.length && !atEnd() ? v.days.first + dayAt(v.laid, scroller().scrollTop) : null;
+  const end = own && v ? atEnd() : place.at === null;
   const W = field.clientWidth;
   const H = field.clientHeight;
   if (!W || !H) return;
   const G = Math.round(82 * (k > 1 ? 1.25 : 1));
   const R = Math.max(14, Math.round((W - G) / 25));
-  const key = [place.scale, W, H, k, days.first, days.N, over].join();
+  const key = [scale, W, H, k, days.first, days.N, over].join();
   const z = zones();
   const nowH = civil(Date.now(), z.phone, z.phone, z.bad).h;
-  const laid: Laid = v && v.days === days && laidFor === key ? v.laid : layOut(days, place.scale, H, k);
+  const laid: Laid = v && v.days === days && laidFor === key ? v.laid : layOut(days, scale, H, k);
   const moved = !v || v.days !== days || laidFor !== key;
   if (!v || v.W !== W || v.H !== H) dpr = sizeCanvas($('timeCanvas'), W, H);
   laidFor = key;
@@ -169,8 +181,7 @@ function say(s: number): void {
     a = m.d;
     b = m.end;
   } else if (laid.scale === 'year') {
-    a = Math.round(dayAt(laid, s + 1));
-    b = laid.full <= H + 2 ? N : Math.round(dayAt(laid, s + H - 1)) + 1;
+    [a, b] = onScreen(laid, s, H);
     const y = years.find((x) => Math.abs(x.d - a) < 4 && Math.abs(x.end - b) < 5);
     if (y) {
       a = y.d;
@@ -187,9 +198,10 @@ function say(s: number): void {
   for (let d = a; d < b; d++) secs += days.secs[d] ?? 0;
   const any = days.sits.length > 0;
   setText($('timeTitle'), title);
-  setText($('timeSum'), any ? (n ? `${countSaid(n)}, ${totalSaid(secs)}` : 'No sessions') : '');
-  // until theirs are read, none is not a claim
-  setText($('timeNone'), any ? '' : 'Nothing yet. What you play is kept here.');
+  // until theirs are settled, no count and no "none" is a claim
+  const settled = othersSettled();
+  setText($('timeSum'), any && settled ? (n ? `${countSaid(n)}, ${totalSaid(secs)}` : 'No sessions') : '');
+  setText($('timeNone'), any || !settled ? '' : 'Nothing yet. What you play is kept here.');
   $('timeToday').classList.toggle('on', !atEnd());
   sayScales();
 }
@@ -197,7 +209,8 @@ let scalesSaid = '';
 function sayScales(): void {
   if (!v) return;
   const scales = scalesFor(v.days.N);
-  const key = `${scales.length}:${place.scale}`;
+  const shown = v.laid.scale;
+  const key = `${scales.length}:${shown}`;
   if (key === scalesSaid) return;
   scalesSaid = key;
   const box = $('timeScales');
@@ -207,8 +220,8 @@ function sayScales(): void {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(x === place.scale));
-      b.tabIndex = x === place.scale ? 0 : -1;
+      b.setAttribute('aria-checked', String(x === shown));
+      b.tabIndex = x === shown ? 0 : -1;
       b.dataset['scale'] = x;
       b.textContent = SCALE_SAID[x];
       return b;
@@ -221,6 +234,7 @@ function sayScales(): void {
 /** Go to a distance, with day `d` (a row, or part way down one) `at` pixels down. */
 function to(scale: Scale, d: number, at = 0): void {
   if (!v) return;
+  moved_ = true;
   place.scale = scale;
   place.at = v.days.first + d;
   const laid = layOut(v.days, scale, v.H, v.k);
@@ -249,16 +263,19 @@ function near(d: number): void {
   const far = yAt(laid, day) - yAt(laid, m.d) > v.H * 0.75;
   to('days', far ? day : m.d, far ? v.H * 0.4 : 0);
 }
+function focusRow(key: string): void {
+  (rows.pool.get(key)?.querySelector('button') ?? scroller()).focus({ preventScroll: true });
+}
 /** Days, Year or All, by its button or + and -. */
 function toScale(scale: Scale): void {
-  if (!v || scale === place.scale) return;
+  if (!v || scale === v.laid.scale) return;
   const s = scroller().scrollTop;
   if (atEnd() && scale !== 'all') toEnd(scale);
   else if (scale === 'days') {
-    if (place.scale === 'all') toEnd(scale);
+    if (v.laid.scale === 'all') toEnd(scale);
     else near(dayAt(v.laid, s + v.H * 0.4));
   } else if (scale === 'all') to('all', 0);
-  else if (place.scale === 'all') toEnd(scale);
+  else if (v.laid.scale === 'all') toEnd(scale);
   else toYear(s);
 }
 function toYear(s: number): void {
@@ -270,11 +287,12 @@ function toYear(s: number): void {
 export function stepScale(by: 1 | -1): void {
   if (!v) return;
   const scales = scalesFor(v.days.N);
-  const next = scales[scales.indexOf(place.scale) - by];
+  const next = scales[scales.indexOf(v.laid.scale) - by];
   if (next) toScale(next);
 }
 function goToday(): void {
   if (!v) return;
+  moved_ = true;
   const s = scroller();
   if (reducedMotion()) s.scrollTop = v.laid.full;
   else {
@@ -294,14 +312,27 @@ function sitById(id: string): Sit | undefined {
 }
 const sitsOf = (days: Days, d: number): Sit[] => days.sits.slice(days.from[d], days.from[d + 1]);
 
+/** What a session's page was made from. */
+const sheetKey = (s: Sit): string => JSON.stringify([s.s, s.also, s.secs, place.day !== null]);
+/** The id of what the sheet shows, while a field of it has the keyboard. */
+function typingIn(): string | undefined {
+  const at = document.activeElement;
+  return sheet().contains(at) && closest(at, 'input,textarea') ? sheet().dataset['id'] : undefined;
+}
 /** Make the sheet what the place says: a session's page, a day's list, or none. */
 function drawSheet(): void {
   if (!v) return;
   const { days } = v;
   let sit = place.sel ? sitById(place.sel) : undefined;
+  stale = false;
+  // a session gone while it is being written about: left until the field is, so that nothing typed is lost
+  if (place.sel && !sit && typingIn() === place.sel) {
+    stale = true;
+    return;
+  }
   if (place.sel && !sit) {
     // not dropped until both lists are read: a reload has neither at first
-    if (!othersRead()) {
+    if (!othersSettled()) {
       shutSheet();
       return;
     }
@@ -313,20 +344,20 @@ function drawSheet(): void {
   // a day of one session is that session
   if (!sit && list.length === 1) sit = list[0];
   if (!sit && !list.length) {
-    place.day = null;
+    if (othersSettled()) place.day = null;
     shutSheet();
     return;
   }
-  const key = sit
-    ? JSON.stringify([sit.s, sit.also, sit.secs, place.day !== null])
-    : JSON.stringify([d, list.map((x) => [x.s, x.also.length])]);
+  const key = sit ? sheetKey(sit) : JSON.stringify([d, list.map((x) => [x.s, x.also.length])]);
   if (key === sheetFor) {
     raise(false);
     return;
   }
   // not under the typing: it is drawn once the field is left
-  const typing = document.activeElement;
-  if (sheet().contains(typing) && closest(typing, 'input,textarea') && sheet().dataset['id'] === sit?.id) return;
+  if (sit && typingIn() === sit.id) {
+    stale = true;
+    return;
+  }
   const fresh = sheet().dataset['id'] !== (sit?.id ?? `day ${d}`);
   sheetFor = key;
   const box = sheet();
@@ -345,8 +376,9 @@ function drawSheet(): void {
         place.day !== null && dayOf.length > 1
           ? { said: `Back to ${dayName(one.day, today, false)}`, run: backToDay }
           : undefined,
-      say: (f, what, then) => write(one, f, what, then),
+      say: (f, what) => write(one, f, what),
       remove,
+      exportIt: (s) => exportSession(current(s)),
     });
   } else {
     const buttons = dayPage(box, list, days.first + days.today, days.secs[d ?? 0] ?? 0, {
@@ -446,19 +478,25 @@ export function closeSheet(): boolean {
 
 // ---------- writing ----------
 /** Write what Time writes of a session (`f`), over what is kept, and show it so. */
-function write(sit: Sit, f: (k: T.Session) => T.Session, what: string, then?: () => void): void {
+function write(sit: Sit, f: (k: T.Session) => T.Session, what: string): void {
   amend(sit.id, (k) => {
     mine = k ? f(k) : null;
     return mine;
   })
     .then((next) => {
-      if (!next || !ours) return;
+      if (!next) {
+        gone(sit, f, what);
+        return;
+      }
+      if (!ours) return;
+      // a page already behind (changed elsewhere) stays so, and is made again once left
+      const before = daysNow()?.sits.find((x) => x.id === next.id);
+      const current = !!before && sheetFor === sheetKey(before);
       ours = ours.map((x) => (x.id === next.id ? next : x));
       // the page says it already, and may be being typed in: it is not made again for this
       const now = daysNow()?.sits.find((x) => x.id === next.id);
-      if (now) sheetFor = JSON.stringify([now.s, now.also, now.secs, place.day !== null]);
+      if (current && now) sheetFor = sheetKey(now);
       renderTime();
-      then?.();
     })
     .catch((err: unknown) => {
       // not kept: what shows goes back to what is
@@ -467,12 +505,36 @@ function write(sit: Sit, f: (k: T.Session) => T.Session, what: string, then?: ()
       fail(what, err);
     });
 }
+/** Written to a session deleted elsewhere: say so, with the words still to be had. They are not put in the
+ * message, which a report can carry. */
+function gone(sit: Sit, f: (k: T.Session) => T.Session, what: string): void {
+  const was = sit.s as T.Session;
+  const would = f(was);
+  const words = would.notes !== was.notes ? would.notes : would.name !== was.name ? would.name : undefined;
+  void reload();
+  fail(
+    what,
+    new Said('The session was deleted elsewhere'),
+    words
+      ? {
+          label: 'Copy what I wrote',
+          run: () => {
+            navigator.clipboard.writeText(words).catch((err: unknown) => fail('copy what you wrote', err));
+          },
+        }
+      : undefined,
+  );
+}
+/** The session as it is now: the page that asks may have been made before its last change. */
+const current = (s: T.Session): T.Session => ours?.find((x) => x.id === s.id) ?? s;
 /** Delete a session: its tombstone is kept, and Undo keeps it again. */
-function remove(s: T.Session): void {
-  const sit = sitById(s.id);
+function remove(asked: T.Session): void {
+  const sit = sitById(asked.id);
   const also = sit ? appsOf(sit.also) : [];
-  forget(s.id, Date.now())
+  forget(asked.id, Date.now())
     .then(() => {
+      // read here, after any write begun before this one has landed
+      const s = current(asked);
       if (ours) ours = ours.filter((x) => x.id !== s.id);
       place.sel = null;
       // back to the day it came from, while that still lists any
@@ -517,6 +579,8 @@ export function showTime(p: TimePlace): void {
   scalesSaid = '';
   over = 0;
   fromDay = null;
+  moved_ = false;
+  stale = false;
   $('time').classList.remove('opened');
   sheet().classList.remove('on');
   render_();
@@ -547,8 +611,18 @@ export function installTime(draw_: () => void): void {
     box: $('timeRows'),
     pool: new Map(),
     openDay,
-    goMonth: (m) => to('days', m.d),
-    goYear: (y) => to('year', y.d),
+    pointed: () => pointed,
+    // from a key or a screen reader: the keyboard goes with it, to the first row arrived at
+    goMonth: (m) => {
+      to('days', m.d);
+      let d = m.d;
+      while (v && d < m.end && !v.days.form[d]) d++;
+      focusRow(d < m.end ? `d${d}` : 'today');
+    },
+    goYear: (y) => {
+      to('year', y.d);
+      focusRow(`year${y.d}`);
+    },
   };
   // theirs read again, and changed (or read at last: none found is news)
   onOthers(() => {
@@ -568,16 +642,32 @@ export function installTime(draw_: () => void): void {
       // written once settled: a browser allows few rewrites in a while
       clearTimeout(noting);
       noting = window.setTimeout(() => {
-        if (!v || ui.view !== 'time') return;
+        if (!v || ui.view !== 'time' || !(othersSettled() || moved_)) return;
         place.at = atEnd() ? null : v.days.first + dayAt(v.laid, s.scrollTop);
         note();
       }, 400);
     },
     { passive: true },
   );
+  for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown'])
+    s.addEventListener(
+      type,
+      () => {
+        moved_ = true;
+      },
+      { passive: true },
+    );
+  s.addEventListener('pointerdown', () => {
+    pointed = true;
+  });
+  s.addEventListener('pointercancel', () => {
+    pointed = false;
+  });
   // a pointer's press on Year or All is a place: its days
   s.addEventListener('click', (e) => {
-    if (!v || place.scale === 'days' || e.detail === 0) return;
+    const place_ = pointed && e.detail !== 0;
+    pointed = false;
+    if (!v || v.laid.scale === 'days' || !place_) return;
     near(dayAt(v.laid, e.clientY - s.getBoundingClientRect().top + s.scrollTop));
   });
   $('timeScales').addEventListener('click', (e) => {
@@ -596,6 +686,13 @@ export function installTime(draw_: () => void): void {
     next.click();
   });
   $('timeToday').addEventListener('click', goToday);
+  // the page could not be made again while it was typed in: now it can (after the press that left it)
+  sheet().addEventListener('focusout', () => {
+    if (!stale) return;
+    window.setTimeout(() => {
+      if (stale && ui.view === 'time') renderTime();
+    }, 300);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || ui.view !== 'time') return;
     renderTime();
@@ -603,7 +700,13 @@ export function installTime(draw_: () => void): void {
   });
   // turned, resized, or text made larger: laid out again, the same day at the top
   const again = new ResizeObserver(() => {
-    if (ui.view === 'time') renderTime();
+    // gone from view: give the canvas's memory back; shown again, it is drawn afresh
+    if (!$('timeField').clientWidth) {
+      const cv = $('timeCanvas') as HTMLCanvasElement;
+      cv.width = 0;
+      cv.height = 0;
+      v = null;
+    } else if (ui.view === 'time') renderTime();
   });
   again.observe($('timeField'));
   again.observe($('time'));

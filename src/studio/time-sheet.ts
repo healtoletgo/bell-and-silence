@@ -26,7 +26,6 @@ import { go } from './nav.ts';
 import { glyphEl, renderNotation } from './notation.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { S } from './store.ts';
-import { exportSession } from './transfer.ts';
 import { zones } from './zones.ts';
 
 const closeButton = (close: () => void): HTMLButtonElement => iconButton('close', 'Close', close);
@@ -77,8 +76,9 @@ export interface Page {
   /** the way back to the day it was opened from */
   back?: { said: string; run: () => void } | undefined;
   /** what it writes of the session */
-  say: (f: (k: T.Session) => T.Session, what: string, then?: () => void) => void;
+  say: (f: (k: T.Session) => T.Session, what: string) => void;
   remove: (s: T.Session) => void;
+  exportIt: (s: T.Session) => void;
 }
 const backButton = (o: Page): HTMLElement[] => (o.back ? [iconButton('back', o.back.said, o.back.run)] : []);
 
@@ -177,7 +177,7 @@ export function sessionPage(sheet: HTMLElement, sit: Sit, o: Page): void {
         label: 'Export this session',
         title: 'This session, as a file to import anywhere',
         can: true,
-        run: () => exportSession(s),
+        run: () => o.exportIt(s),
       },
       {
         label: 'Delete',

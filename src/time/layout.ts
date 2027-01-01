@@ -68,3 +68,12 @@ export function dayAt(l: Laid, y: number): number {
   const h = (l.tops[a + 1] ?? top) - top;
   return a + Math.min(0.999, Math.max(0, h ? (y - top) / h : 0));
 }
+/** The days on screen at Year, from and to (not including), `s` scrolled: within the days there are, however
+ * far it is rubber-banded or however short the list. */
+export function onScreen(l: Laid, s: number, H: number): [number, number] {
+  const N = l.tops.length - 1;
+  const within = (x: number, least: number): number => Math.min(N, Math.max(least, x));
+  const a = Math.min(N - 1, within(Math.round(dayAt(l, s + 1)), 0));
+  const b = l.full <= H + 2 ? N : within(Math.round(dayAt(l, s + H - 1)) + 1, a + 1);
+  return [a, b];
+}

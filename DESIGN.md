@@ -2097,6 +2097,8 @@ otherwise the longest, ties by start then id. Theirs is compared with each of yo
 and each is compared with the one that stands only, so overlaps never chain. It replaces hiding theirs when both ends
 were within a minute of yours, which left one sit counted two or three times. Deleting yours brings another app's record
 back, grey, and the message says so ("Deleted. Calm still has it."); Undo restores yours.
+Sync says how many sessions only other apps have, and from how many apps: an app that only has a record of one of
+yours is not counted among them.
 
 **Days and hours** (`time/days.ts`). Yours are read by the clock of the zone it was sat in, another app's by the
 phone's. **Hole:** the health bridge sends no zone for theirs, so a sit from a trip is shown at this phone's hour. A

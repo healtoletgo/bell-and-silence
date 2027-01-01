@@ -126,6 +126,8 @@ export interface Rows {
   pool: Map<string, HTMLElement>;
   /** a press by a keyboard or a screen reader, on a day, a month's name or a year's */
   openDay: (d: number) => void;
+  /** whether a pointer went down before this click */
+  pointed: () => boolean;
   goMonth: (m: Month) => void;
   goYear: (y: Days['years'][number]) => void;
 }
@@ -223,9 +225,10 @@ function rowOf(v: Shown, r: Rows, w: Want): HTMLElement {
     const b = el('button', cls);
     b.type = 'button';
     b.setAttribute('aria-label', label);
-    // a press with a pointer is a place, taken by the page (time.ts); this one has no place
+    // a press with a pointer is a place, taken by the page (time.ts); one with none behind it (a key, a
+    // screen reader) means the button pressed
     b.addEventListener('click', (e) => {
-      if (v.laid.scale === 'days' || e.detail === 0) go();
+      if (v.laid.scale === 'days' || e.detail === 0 || !r.pointed()) go();
     });
     box.append(b);
     return b;
@@ -260,9 +263,8 @@ export function drawRows(v: Shown, r: Rows, s: number): void {
   const want = wanted(v, s);
   for (const [key, node] of r.pool) {
     if (want.has(key)) continue;
-    // the keyboard stays where it is, out of sight
-    if (node.contains(document.activeElement)) node.style.visibility = 'hidden';
-    else {
+    // the keyboard stays where it is: kept, off screen (hidden, it would lose the focus)
+    if (!node.contains(document.activeElement)) {
       node.remove();
       r.pool.delete(key);
     }
@@ -276,7 +278,6 @@ export function drawRows(v: Shown, r: Rows, s: number): void {
       if (before) before.after(node);
       else r.box.prepend(node);
     }
-    node.style.visibility = '';
     node.style.transform = `translateY(${w.top}px)`;
     node.style.height = `${w.h}px`;
     if (w.k === 'sit') node.firstElementChild?.classList.toggle('on', w.d === v.day);

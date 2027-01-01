@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Days, workOut } from '../src/time/days.ts';
-import { dayAt, layOut, scalesFor, yAt } from '../src/time/layout.ts';
+import { dayAt, layOut, onScreen, scalesFor, yAt } from '../src/time/layout.ts';
 import type { OtherSession } from '../src/time/other.ts';
 import { sameSessions } from '../src/time/same.ts';
 import type { Session } from '../src/time/session.ts';
@@ -131,6 +131,17 @@ test('rows: their heights, the day at a height, and the distances there is enoug
   assert.deepEqual(scalesFor(46), ['days', 'year']);
   assert.deepEqual(scalesFor(401), ['days', 'year', 'all']);
   assert.ok(layOut(d, 'all', 600, 1).full <= 600);
+});
+
+test('Year counts only days there are: at the bottom of a tall field, and rubber-banded', () => {
+  // dated in June, so no year's end is near to round the span to
+  const d = workedOut([ours('y', [[0, 20]])], [], 'UTC', T0 + 100 * DAY);
+  const l = layOut(d, 'year', 1000, 1);
+  for (const s of [-500, 0, l.full - 1000, l.full, l.full + 500]) {
+    const [a, b] = onScreen(l, s, 1000);
+    assert.ok(a >= 0 && a < b && b <= d.N, `${s}: ${a} to ${b} of ${d.N}`);
+    assert.ok((d.from[b] ?? -1) - (d.from[a] ?? 0) >= 0);
+  }
 });
 
 test('words for one, two and many', () => {

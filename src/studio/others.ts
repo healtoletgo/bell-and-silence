@@ -13,6 +13,9 @@ export const others = (): readonly OtherSession[] => held;
 /** Whether they have been read: until then, none is not a claim. */
 let read_ = false;
 export const othersRead = (): boolean => read_;
+/** Whether a read has ended, well or not (refused, absent, failed): what there is of theirs is known. */
+let settled_ = false;
+export const othersSettled = (): boolean => settled_;
 const hearing = new Set<() => void>();
 export const onOthers = (f: () => void): void => {
   hearing.add(f);
@@ -34,11 +37,8 @@ async function readAll(known?: Health): Promise<boolean> {
     return false;
   }
   const { sessions, bad } = othersOf(await mindfulOthers());
-  const first = !read_;
   read_ = true;
   set(sessions);
-  // none found is news the first time
-  if (first && !sessions.length) for (const f of hearing) f();
   if (bad.length) {
     const why = new TypeError(`${bad.length} unreadable (${bad.slice(0, 5).join('; ')})`);
     if (told) noteError('read some of the other apps’ sessions', why);
@@ -57,6 +57,10 @@ export function readOthers(known?: Health): Promise<boolean> {
     })
     .finally(() => {
       reading = null;
+      if (settled_) return;
+      settled_ = true;
+      // the first end of a read is news, whatever it found
+      for (const f of hearing) f();
     });
   return reading;
 }
