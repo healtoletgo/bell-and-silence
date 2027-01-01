@@ -12,6 +12,12 @@
           "judge": "On your own phone, with your own years: whether the days, the counts and the hours are right, and whether Year and All tell you something."
         },
         {
+          "name": "Finding a session in Time",
+          "what": "The magnifier in Time finds sessions by practice, a word in your notes, rating, length, month or time of day, and lists what there is before you type. Two fingers go between Days, Year and All; on All, a finger slid down the years names the month, and letting go goes to it.",
+          "look": [["The design", "https://bell.healtoletgo.com/review/time/"]],
+          "judge": "On your iPhone: pinching, sliding on All, and the keyboard over Find. None of these could be tried with real fingers here."
+        },
+        {
           "name": "Sync, one page for four",
           "what": "Home's ⋯ has one row, Sync, in place of Export everything, Import, Apple Health and Devices. The page lists this device, your other devices and Apple Health, says when each last synced and what is new here since, and + adds another. Export and Import are at its foot.",
           "look": [["The design", "https://bell.healtoletgo.com/review/sync/"]],
@@ -138,10 +144,10 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "Finding a session in Time",
-          "what": "Find, by practice, a word in your notes, rating, length or time of day. Then pinching between Days, Year and All, and sliding a finger on All to choose a month.",
-          "look": [["The design", "https://bell.healtoletgo.com/review/time/"]],
-          "judge": "Nothing yet: each will be in a test build."
+          "name": "Joining a device by its name",
+          "what": "Open Join a device on both: each shows the other, press Join, check that both show the same number, and say Yes on both. The code is behind \"Not showing up?\". The page is redrawn, one thing to do at a time.",
+          "look": [],
+          "judge": "Nothing yet: it will be in a test build."
         },
         {
           "name": "The last check before 1.0",

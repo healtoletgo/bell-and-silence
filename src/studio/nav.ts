@@ -15,7 +15,7 @@ export type Place =
   | { view: 'practice' | 'editor'; root: string };
 /**
  * Time, and where one is in it: the distance, the day at the top (null: the latest), the day whose
- * list is open, the session open, and what is being found (nothing yet). Days are numbered (time/days.ts).
+ * list is open, the session open, and what is typed in Find (null: closed). Days are numbered (time/days.ts).
  */
 export interface TimePlace {
   view: 'time';

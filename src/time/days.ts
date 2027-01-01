@@ -103,6 +103,8 @@ export interface Days {
   secs: Float64Array;
   months: Month[];
   years: { y: number; d: number; end: number; n: number; secs: number }[];
+  /** only what was found: an empty day takes no room, and a month of none has no head */
+  found?: boolean;
 }
 
 export function workOut(sats: readonly Sat[], phone: string, now: number, bad: BadZone): Days {
@@ -136,7 +138,14 @@ export function workOut(sats: readonly Sat[], phone: string, now: number, bad: B
   const todayAt = civil(now, phone, phone, bad).day;
   const first = Math.min(sits[0]?.day ?? todayAt, todayAt);
   const last = Math.max(sits.at(-1)?.day ?? todayAt, todayAt);
-  const N = last - first + 1;
+  return byDay(sits, first, todayAt - first, last - first + 1);
+}
+/** The same calendar with fewer of its sessions (`keep`, by place in `days.sits`). */
+export function only(days: Days, keep: (s: Sit, i: number) => boolean): Days {
+  return { ...byDay(days.sits.filter(keep), days.first, days.today, days.N), found: true };
+}
+/** Sessions in the order of day then hour, by the day. */
+function byDay(sits: Sit[], first: number, today: number, N: number): Days {
   const from = new Int32Array(N + 1);
   for (const s of sits) from[s.day - first + 1] = (from[s.day - first + 1] ?? 0) + 1;
   for (let d = 0; d < N; d++) from[d + 1] = (from[d + 1] ?? 0) + (from[d] ?? 0);
@@ -167,5 +176,5 @@ export function workOut(sats: readonly Sat[], phone: string, now: number, bad: B
       y.secs += m.secs;
     } else years.push({ y: m.y, d: m.d, end: m.end, n: m.n, secs: m.secs });
   });
-  return { sits, first, N, today: todayAt - first, from, form, secs, months, years };
+  return { sits, first, N, today, from, form, secs, months, years };
 }

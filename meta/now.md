@@ -15,10 +15,11 @@ public, so no keys and nothing private. Last written 2026-12-31.
   before and after are the same. Not yet done on real phones.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
-- **TestFlight has build 727** (2026-12-31): Sky; the new Time's first step; **Sync**, one page for Export, Import,
+- **TestFlight has the latest build** (2026-12-31): Sky; the new Time's first step; **Sync**, one page for Export, Import,
   Health and Devices (`review/sync/`, and DESIGN.md over it); removing a device. Google's testers still have 597.
-- **The new Time** (`review/time/`, which Shawn said yes to): days down, hours across, Days Year All, a day one row. Not yet tried on a real phone.
-  **Being built: Find, then pinching** and sliding on All: branch `time`, worktree `../bellandsilence-sync`. DESIGN.md says how Time is.
+- **The new Time** (`review/time/`, which Shawn said yes to): days down, hours across, Days Year All, a day one row. Not yet tried on a real phone
+  (the keyboard over Find, a real pinch). Find and then pinching, sliding on All, are built on branch `time` (worktree
+  `../bellandsilence-sync`), not merged or published. DESIGN.md says how Time is.
 
 **Waits for Shawn**
 

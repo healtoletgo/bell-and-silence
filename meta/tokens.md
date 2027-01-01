@@ -55,3 +55,5 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | Removing a device | 171,143 | 26 | 342 s | a tombstone that always wins |
 | 2026-12-31 | orin | Opus | The new Time, before building and as built | 254,020 | 34 | 261 s | would have hidden a sit inside a longer one |
 | 2026-12-31 | builder | Sonnet | The new Time, step 1, and its mends | 670,094 | 68 | 1,122 s | Days, Year, All |
+| 2026-12-31 | builder | Sonnet | Find, pinching and sliding in Time, and mends | 532,316 | 74 | 1,472 s | steps 2 and 3 |
+| 2026-12-31 | orin | Opus | Find and pinching as built; joining a nearby device designed | 241,170 | 24 | 424 s | |

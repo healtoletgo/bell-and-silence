@@ -14,8 +14,29 @@ const ROWS = [0, 46, 66, 48] as const;
 const EMPTY = 5;
 const HEAD = 50;
 
+/** A distance as a number, so that between two can be drawn: All 0, Year 1, Days 2. */
+export const distanceOf = (s: Scale): number => SCALES.length - 1 - SCALES.indexOf(s);
+const clamp = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
+/** The distance nearest to `t`. */
+export const scaleAt = (t: number): Scale => SCALES[SCALES.length - 1 - clamp(Math.round(t), 0, 2)] as Scale;
+/** A value for each of All, Year and Days, and between them in proportion. */
+export const between = (t: number, all: number, year: number, days: number): number =>
+  t <= 1 ? all + (year - all) * clamp(t, 0, 1) : year + (days - year) * clamp(t - 1, 0, 1);
+/** How far two fingers spread to `ratio` of where they began go: four times as far apart is one distance. */
+export const pinched = (ratio: number): number => Math.log(ratio) / Math.log(4);
+/** Where letting go at `t` lands, having begun at `from`: a small movement goes back; more goes on, at
+ * least one distance. `count`: how many distances there are. */
+export function settleAt(from: number, t: number, count: number): number {
+  const by = t - from;
+  const to = Math.abs(by) > 0.18 ? Math.round(from) + Math.sign(by) * Math.max(1, Math.round(Math.abs(by))) : from;
+  return clamp(Math.round(to), SCALES.length - count, 2);
+}
+
 export interface Laid {
+  /** the distance it is at, or nearest to */
   scale: Scale;
+  /** the distance itself */
+  t: number;
   /** each day's top, and after them the bottom of the last */
   tops: Float64Array;
   /** the height of it all */
@@ -26,26 +47,33 @@ export interface Laid {
   z: number;
 }
 /** `H`: the height that shows. `k`: how much larger the text is than usual. */
-export function layOut(days: Days, scale: Scale, H: number, k: number): Laid {
-  const { N, form, months, today } = days;
+export function layOut(days: Days, at: Scale | number, H: number, k: number): Laid {
+  const t = typeof at === 'number' ? at : distanceOf(at);
+  const scale = scaleAt(t);
+  // how far from Year to Days: the words' room grows with it
+  const f = clamp(t - 1, 0, 1);
+  const { N, form, months, today, found } = days;
   const year = H / Math.min(366, Math.max(120, N));
-  const z = scale === 'days' ? EMPTY : scale === 'year' ? year : Math.min(H / N, year);
-  const headH = scale === 'days' ? HEAD * k : 0;
+  const all = Math.min(H / N, year);
+  // from All to Year by proportion, so that a pinch is even; from Year to Days by difference
+  const z = t <= 1 ? all * (year / all) ** clamp(t, 0, 1) : year + ((found ? 0 : EMPTY) - year) * f;
+  const headH = HEAD * k * f;
   const tops = new Float64Array(N + 1);
-  let y = 0;
+  // what is found may be in the first month alone, which then needs its head
+  let y = found && months[0]?.n ? headH : 0;
   let m = 1;
   for (let d = 0; d < N; d++) {
     if (months[m]?.d === d) {
-      y += headH;
+      if (!found || months[m]?.n) y += headH;
       m++;
     }
     tops[d] = y;
     // today has a row of its own though nothing was sat yet
-    const rows = d === today ? Math.max(1, form[d] ?? 0) : (form[d] ?? 0);
-    y += z + (scale === 'days' ? (ROWS[rows] ?? 0) * k : 0);
+    const rows = d === today && !found ? Math.max(1, form[d] ?? 0) : (form[d] ?? 0);
+    y += z + (ROWS[rows] ?? 0) * k * f;
   }
   tops[N] = y;
-  return { scale, tops, headH, z, full: y + (scale === 'days' ? 14 : 0) };
+  return { scale, t, tops, headH, z, full: y + 14 * f };
 }
 /** Where a day is: `d` may be part way down one. */
 export function yAt(l: Laid, d: number): number {
