@@ -55,10 +55,6 @@
   font-variant-numeric: lining-nums;
   color-scheme: dark;
 }
-.failure .thead {
-  font-weight: 600;
-  color: var(--warn);
-}
 :root[data-theme="day"] {
   --bg: #edf4f9;
   --surface: #fbfdfe;
@@ -567,6 +563,10 @@ td.acts {
   padding: 10px 0 0;
   max-height: 30vh;
   overflow-y: auto;
+}
+.failure .thead {
+  font-weight: 600;
+  color: var(--warn);
 }
 .tfoot {
   grid-column: 1 / -1;
