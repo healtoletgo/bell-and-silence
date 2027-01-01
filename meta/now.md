@@ -16,7 +16,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
-  A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
+  A note on a session is saved at each pause in writing; a reload within half a second of the last letter loses only what came after the last pause.
 - **TestFlight and Google's internal testers both have 756**, with this Time and a mended address check in sync links. The closed test still has 577.
 - **Live (2027-01-01): the new look** (`review/look/`): one header, a sky at half speed behind pages of words, List 2 on a paler ground, Sync, + and About laid
   out anew. An opened page's title takes the focus. Not tried on a real phone: the sky under a finger, the swipe back.
