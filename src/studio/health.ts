@@ -22,7 +22,7 @@ import {
   openHealth,
 } from '../native-health.ts';
 import { everything, onKept } from '../time/db.ts';
-import { type Owed, onSessionKept, oweInto } from '../time/owed.ts';
+import { type Owed, onSessionKept, oweInto, toSend } from '../time/owed.ts';
 import * as T from '../time/session.ts';
 import { go } from './nav.ts';
 import { others, readOthers } from './others.ts';
@@ -112,14 +112,21 @@ function retry(): Promise<void> {
 async function sendOwed(): Promise<void> {
   if (!owed().size) return;
   const kept = new Map((await everything()).map((k) => [k.id, k]));
-  const m = owed();
+  const { send: due, lost } = toSend(owed(), kept);
+  if (lost.length) {
+    const m = owed();
+    for (const id of lost) m.delete(id);
+    setOwed(m);
+    const n = `${lost.length} session${lost.length === 1 ? ' is' : 's are'}`;
+    noteError(`send to ${healthName()}`, new Error(`${n} no longer kept here, so what Health has was left as it is`));
+  }
   const refused: Error[] = [];
-  left = m.size;
+  left = due.length;
   let drawn = Date.now();
   changed();
   try {
-    for (const [id, what] of m) {
-      const why = await send(kept.get(id) ?? { id, deleted: Date.now() }, what);
+    for (const [k, what] of due) {
+      const why = await send(k, what);
       if (why) refused.push(why);
       left--;
       // the page counts them down, now and then
