@@ -82,6 +82,7 @@ export const nearbyEnded = (outcome: Outcome, name: string): string =>
     busy: `${name} is joining another device. Try again soon.`,
     'too-many': 'Too many tries. Use a code, or open Sync again.',
     'two-sets': 'Not joined: both already sync with others.',
+    old: 'Update Bell & Silence on your other device first, then scan again.',
   })[outcome];
 /** What is said of Nearby now: the line, the number both must show, and what can be pressed; null
  * when there is nothing to say. */

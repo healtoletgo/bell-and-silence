@@ -54,28 +54,48 @@ async function reader(): Promise<Read> {
 export function scanHere(video: HTMLVideoElement, say: (s: Scan) => void): () => void {
   video.muted = true;
   video.playsInline = true;
-  return looking(
-    {
-      open: () => {
-        if (!navigator.mediaDevices?.getUserMedia) return Promise.reject(new Said('this browser cannot open a camera'));
-        return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+  const camera = (): (() => void) =>
+    looking(
+      {
+        open: () => {
+          if (!navigator.mediaDevices?.getUserMedia)
+            return Promise.reject(new Said('this browser cannot open a camera'));
+          return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        },
+        show: async (stream) => {
+          video.srcObject = stream;
+          await video.play();
+          const read = await reader();
+          return () => read(video);
+        },
+        hide: () => {
+          video.srcObject = null;
+        },
+        take: codeRead,
+        wait: (f) => {
+          const t = setTimeout(f, 200);
+          return () => clearTimeout(t);
+        },
+        note: noteError,
       },
-      show: async (stream) => {
-        video.srcObject = stream;
-        await video.play();
-        const read = await reader();
-        return () => read(video);
+      (state) => {
+        if (state !== 'looking' && state !== 'not-ours') document.removeEventListener('visibilitychange', seen);
+        say(state);
       },
-      hide: () => {
-        video.srcObject = null;
-      },
-      take: codeRead,
-      wait: (f) => {
-        const t = setTimeout(f, 200);
-        return () => clearTimeout(t);
-      },
-      note: noteError,
-    },
-    say,
-  );
+    );
+  // the camera is let go while the page is out of sight, and opened again when it is back
+  let stop: (() => void) | null = null;
+  const seen = (): void => {
+    if (document.visibilityState === 'hidden') {
+      stop?.();
+      stop = null;
+    } else stop ??= camera();
+  };
+  document.addEventListener('visibilitychange', seen);
+  stop = camera();
+  return () => {
+    document.removeEventListener('visibilitychange', seen);
+    stop?.();
+    stop = null;
+  };
 }

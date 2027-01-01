@@ -74,7 +74,7 @@ final class Devices {
     private static final int CONNECT_MS = 4000;
     private static final String TYPE = "_bellsilence._tcp";
     private static final String CSP =
-        "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
     private static final Pattern ADDRESS = Pattern.compile("\\d+\\.\\d+\\.\\d+\\.\\d+:\\d+");
 
     private final Context context;

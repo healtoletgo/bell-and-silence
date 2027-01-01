@@ -46,7 +46,7 @@ export interface NearbyHost {
 }
 
 /** How the last attempt ended, when it did not join. */
-export type Outcome = 'no-here' | 'no-there' | 'time' | 'silent' | 'busy' | 'too-many' | 'two-sets';
+export type Outcome = 'no-here' | 'no-there' | 'time' | 'silent' | 'busy' | 'too-many' | 'two-sets' | 'old';
 export interface View {
   attempt: {
     role: 'a' | 'b';

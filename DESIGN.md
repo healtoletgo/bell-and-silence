@@ -2668,9 +2668,9 @@ agrees it by a number. `src/join.ts` (pure; tests/join.test.ts) is the join by c
 share; `devices.ts` gives it the network, the clock and what is kept.
 
 - **The code** is `https://bell.healtoletgo.com/join/#<IPv4s>/<port>/<id>/<token>/<name>`, token and
-  name in base64url, the name at most 64 bytes (cut at a character). At error correction H that is
-  57 modules across with "Shawn's iPhone", 69 to 77 with 64 bytes of name: 2.5 points a module or
-  more at 200 points. The site's `/join/` page leads to `/#join=…`, which is also what an older
+  name in base64url. At correction Q it is never more than 57 modules across (151 bytes): the name
+  is what still fits, cut at a whole character with "…", and the whole name comes with the first
+  answer. The site's `/join/` page leads to `/#join=…`, which is also what an older
   app's code says (no name in it). Both apps claim `/join/` as they do `/play/`.
 - **Making a key waits for a join.** Looking and showing a code make none.
 - **Two Yeses.** Reading a code asks "Join X?" on the device that read it. Its Yes sends a knock,
@@ -2680,18 +2680,19 @@ share; `devices.ts` gives it the network, the clock and what is kept.
   Only after `yes` does `sync(here, carry, token)` run, so nothing of anyone's goes over before.
   The shown device makes its key at Yes.
 - **How it ends**, each a state: `no-here`, `no-there`, `time` (2 minutes), `silent` (10 s without a
-  word: the other went away), `busy`, `two-sets`; by number also `too-many`.
+  word: the other went away), `busy`, `two-sets`, `old`; by number also `too-many`.
 - **One join at a time.** While a number or a question stands, a knock hears `busy` and an ask for a
   number `{busy: true}`. A code read here ends a number attempt without a word.
 - **Done:** the toast says "iPad joined. 9 sessions came from it." on both (none: "iPad joined.").
-- **An older app** cannot read a new code ("it is not another device's QR code"), so nothing is
-  shared; update it. A new app reads an older code and joins as before, with its own Yes only: the
-  older app has no second one to ask. An older build answers a nearby look with 400 and is not
-  listed.
+- **An older app** cannot read a new code ("it is not another device's QR code"). A new app does not
+  join by an older one's code, which has no second Yes: "Update Bell & Silence on your other device
+  first, then scan again." (`old`), and nothing is sent. Devices joined already sync as before. An
+  older build answers a nearby look with 400 and is not listed.
 - **In a browser** the website's own camera page reads the code (`studio/scan.ts`, states
   `looking`, `not-ours`, `read`, `refused`, `no-camera`, `failed`; `scanning.ts`), with
   BarcodeDetector where there is one, else jsQR (Apache 2.0, LICENSES.md), loaded only then
-  (`/join/reader.js`). The camera is always let go. The join's Yes opens the window in the press.
+  (`/join/reader.js`). The camera is always let go, also while the page is out of sight. The join's
+  Yes opens the window in the press; it says what it waits for and what came of it, with Close.
   Two websites cannot join.
 - **What a screen asks** (`devices.ts`): `joinNow()`, `joinYes()`, `joinNo()`, `codeRead(text)`,
   `scanned()`, `joinCode()`, `onJoined(name, came)`; `deviceName()`, `systemName()`,

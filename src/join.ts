@@ -5,7 +5,7 @@
 // each second. Then sync.ts's join runs unchanged. Pure: no page, no network, no storage; the clock,
 // the carrier and what is kept are given to it. One join at a time.
 //
-//   ask     A {knock: {from, name, to}}    B {knock: {from, say: wait|yes|no|busy}}
+//   ask     A {knock: {from, name, to}}    B {knock: {from, name, say: wait|yes|no|busy}}
 //   cancel  A {knock: {from, name, to, no: true}}
 // Both are sealed with the token's key, as the join's first request is.
 import { base64Of, bytesOf } from './merge.ts';
@@ -38,23 +38,31 @@ export const isPrivate = (address: string): boolean => {
   const [a = -1, b = -1] = address.split(/[.:]/).map(Number);
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 };
-/** How many bytes of a name a code carries: more would make it too fine to read at 200 points. */
-const CODE_NAME = 64;
-/** A name as a code carries it: cut at a character. */
-function codeName(name: string): string {
+/** The bytes a code of 57 modules holds at correction Q (version 10, qr.ts): a link is never longer,
+ * so a code is never finer than an ordinary camera reads at a slant, shown 200 points across. */
+const CODE_BYTES = 151;
+const bytes = (s: string): number => new TextEncoder().encode(s).length;
+/** As much of a name as `room` bytes hold: whole, or cut at a whole character with "…". */
+function codeName(name: string, room: number): string {
+  if (bytes(name) <= room) return name;
   let out = '';
-  for (const c of cleanName(name)) {
-    if (new TextEncoder().encode(out + c).length > CODE_NAME) break;
+  for (const c of name) {
+    if (bytes(`${out}${c}…`) > room) break;
     out += c;
   }
-  return out.trim();
+  return `${out.trimEnd()}…`;
 }
-/** The link a QR code shows: /join/#<IPv4s>/<port>/<id>/<token>/<name>. */
+/** The link a QR code shows: /join/#<IPv4s>/<port>/<id>/<token>/<name>. The name is what still fits;
+ * the whole of it comes with the first answer over the network. */
 export function joinLink(addresses: readonly string[], id: string, token: Uint8Array, name: string): string {
   const port = addresses[0]?.split(':')[1] ?? '';
+  const ips = addresses.map((a) => a.split(':')[0]);
+  const head = (): string => `${JOIN_LINK}${ips.join(',')}/${port}/${id}/${url64(token)}/`;
+  // a device on very many networks gives up its last addresses before the name is lost altogether
+  while (ips.length > 1 && head().length + Math.ceil((bytes('…') * 4) / 3) > CODE_BYTES) ips.pop();
+  const room = Math.floor(((CODE_BYTES - head().length) * 3) / 4);
   // never none: a code without a name is an older app's
-  const said = url64(new TextEncoder().encode(codeName(name) || 'A device'));
-  return `${JOIN_LINK}${addresses.map((a) => a.split(':')[0]).join(',')}/${port}/${id}/${url64(token)}/${said}`;
+  return `${head()}${url64(new TextEncoder().encode(codeName(cleanName(name) || 'A device', room)))}`;
 }
 /** A join link read: a code's (`…/join/#…`), an older app's (`…/#join=…`) or a page's own `#join=…`.
  * Null when it is none, or names no private address. */
@@ -97,7 +105,7 @@ export interface CodeView {
   attempt: {
     /** 'scanned': this device read the code ("Join X?"); 'showing': it shows it ("X wants to join") */
     role: 'scanned' | 'showing';
-    /** the other's name ('' when an older app's code named none) */
+    /** the other's name: from a code, what fitted of it, until it answers */
     name: string;
     /** 'ask': a Yes is wanted here; 'waiting': Yes was said here, the other's is awaited; 'joining' */
     stage: 'ask' | 'waiting' | 'joining';
@@ -284,7 +292,7 @@ export function joinerOf(host: JoinerHost): Joiner {
   };
   const nearby = nearbyOf(nearbyHost);
 
-  const knock = (a: Scanned, no: boolean): Promise<string> => {
+  const knock = (a: Scanned, no: boolean): Promise<{ say: string; name: string }> => {
     const { link } = a;
     const me = host.me();
     return tokenKey(link.token).then(async (key) => {
@@ -297,18 +305,18 @@ export function joinerOf(host: JoinerHost): Joiner {
       // `from` stops this device's own message sent back from passing as the other's
       if (k?.['from'] !== link.id || (say !== 'wait' && say !== 'yes' && say !== 'no' && say !== 'busy'))
         throw new Error('it did not answer as a device showing a code does');
-      return say;
+      return { say, name: cleanName(k['name']) };
     });
   };
 
-  /** The scanned side joins: with the other's Yes, or at once for an older app's code. */
+  /** The scanned side joins, once the other has said Yes. */
   async function go(a: Scanned): Promise<void> {
     a.stage = 'joining';
     host.changed();
     try {
       const joined = await call(a.link.id, a.link.addresses, a.link.token);
       if (at !== a) return;
-      end(joined || !callerRefused ? null : 'two-sets');
+      end(joined ? null : callerRefused ? 'two-sets' : 'silent');
       if (joined) done(a.link.id, a.link.name);
     } catch (err) {
       if (at === a) end('silent');
@@ -321,9 +329,14 @@ export function joinerOf(host: JoinerHost): Joiner {
     if (a.sending || a.stage !== 'waiting') return;
     a.sending = true;
     try {
-      const say = await knock(a, false);
+      const { say, name } = await knock(a, false);
       if (at !== a) return;
       a.heard = host.now();
+      // the code held what fitted of the name: this is the whole of it
+      if (name && name !== a.link.name) {
+        a.link = { ...a.link, name };
+        host.changed();
+      }
       if (say === 'no') end('no-there');
       else if (say === 'busy') end('busy');
       else if (say === 'yes') await go(a);
@@ -352,6 +365,13 @@ export function joinerOf(host: JoinerHost): Joiner {
       if ((at && !(at.role === 'scanned' && at.stage === 'ask')) || link.id === host.me().id) return;
       nearby.drop();
       said = null;
+      // an older app's code: it has no Yes of its own, and nobody joins without one. Nothing is sent
+      if (!link.name) {
+        at = null;
+        said = { outcome: 'old', name: '' };
+        host.changed();
+        return;
+      }
       at = { role: 'scanned', link, stage: 'ask', started: host.now(), heard: 0, sending: false };
       host.changed();
     },
@@ -361,11 +381,6 @@ export function joinerOf(host: JoinerHost): Joiner {
         if (a.stage !== 'ask') return;
         nearby.drop();
         a.started = host.now();
-        // an older app's code: it takes the token as it always did, and has no Yes of its own
-        if (!a.link.name) {
-          await go(a);
-          return;
-        }
         a.stage = 'waiting';
         host.changed();
         await pump(a);
@@ -472,7 +487,7 @@ export function joinerOf(host: JoinerHost): Joiner {
       if (typeof from !== 'string' || !ID.test(from) || from === me || to !== me || !name) return null;
       if (!host.onScreen()) return null;
       const say = (what: 'wait' | 'yes' | 'no' | 'busy'): Promise<Uint8Array> =>
-        seal(key, { knock: { from: me, say: what } });
+        seal(key, { knock: { from: me, name: cleanName(host.me().name) || 'A device', say: what } });
       if (turned && now < turned.until && turned.from === from) return say('no');
       const a = at;
       if (a?.role === 'showing') {

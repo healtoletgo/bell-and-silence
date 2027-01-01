@@ -1,7 +1,7 @@
 // A QR code drawn in the brand: rounded square modules and rounded eyes in the bowl's green on
 // Day's surface, and the mark, in full colour, at its heart, in a
-// round clearing that follows the theme (at night, the night sheet and the night mark). The code is made at the highest correction
-// (H, 30%), so the mark may cover its centre; the round clearing is kept to about a fifteenth of its area.
+// round clearing that follows the theme (at night, the night sheet and the night mark). The code is made at correction Q (25%),
+// so the mark may cover its centre and a link still fits in 57 modules (join.ts); the round clearing is kept to about a fifteenth of its area.
 import { encode } from 'uqr';
 import { BOWL, MARK, SUN } from '../mark.ts';
 
@@ -17,7 +17,7 @@ const RING = 0.145;
 /** The QR code of `text` as an SVG document's markup, `size` modules across with its quiet border. */
 export function qrSvg(text: string): string {
   const border = 2;
-  const { data, size } = encode(text, { ecc: 'H', border });
+  const { data, size } = encode(text, { ecc: 'Q', border });
   const eyes = [
     [border, border],
     [size - border - EYE, border],

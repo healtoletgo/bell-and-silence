@@ -23,7 +23,7 @@ final class DevicesShell {
     private static let connectS: TimeInterval = 4
     private static let type = "_bellsilence._tcp"
     private static let csp =
-        "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
     private let queue = DispatchQueue(label: "devices")
     private var listener: NWListener?

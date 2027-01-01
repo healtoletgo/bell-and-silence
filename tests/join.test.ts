@@ -2,6 +2,7 @@
 // real code (join.ts, nearby.ts, sync.ts), carried here by a function, with a clock that is set.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { encode } from 'uqr';
 import { type Joiner, joinerOf, joinLink, joinOf, SITE } from '../src/join.ts';
 import { type Bundle, FORMAT, type Kept, merge } from '../src/merge.ts';
 import { chosenName, cleanName, type Device, makeKey, makeToken, mergeDevices, seal, tokenKey } from '../src/sync.ts';
@@ -257,27 +258,47 @@ test('two sets of devices are not joined, and both say so', async () => {
   assert.deepEqual([...a.done, ...b.done], []);
 });
 
-test('an older app’s code asks no second Yes: it takes the token as it did', async () => {
+test('an older app’s code joins nothing and sends nothing; devices joined already still sync', async () => {
   const { a, b } = await scan();
-  const token = b.token ?? makeToken();
-  const url = `${SITE}#join=10.0.0.2/8742/d-bbb/${Buffer.from(token).toString('base64url')}`;
-  const old = joinOf(url);
+  a.j.no();
+  const token = Buffer.from(b.token ?? makeToken()).toString('base64url');
+  const old = joinOf(`${SITE}#join=10.0.0.2/8742/d-bbb/${token}`);
   assert.equal(old?.name, '');
-  net.clear();
-  // an older app made its key to show its code
-  b.key = makeKey();
-  // the older app's own answer: sync.ts's, which takes a live token at once
-  const { answer } = await import('../src/sync.ts');
-  net.set(b.id, {
-    ...b,
-    j: { ...b.j, answer: (x) => answer({ ...b.j.here, token: () => token, admits: () => true }, x) },
-  });
   assert.ok(old);
   a.j.arrived(old);
   await a.j.yes();
-  await settle();
+  for (let i = 0; i < 3; i++) await second(a, b);
+  assert.equal(stage(a), '- old');
+  assert.equal(b.asked, 0);
+  assert.equal(a.sessions.length, 2);
+  assert.equal(a.key, null);
+
+  // joined before: the exchange with the shared key, as ever
+  a.key = makeKey();
+  b.key = a.key;
+  const { sync } = await import('../src/sync.ts');
+  await sync(a.j.here, (x) => b.j.answer(x));
   assert.equal(a.sessions.length, 3);
-  assert.deepEqual(a.done, ['iPad 1']);
+});
+
+test('a code is never over 57 modules; the whole name comes with the first answer', async () => {
+  const addresses = ['192.168.100.200:8742', '172.16.100.200:8742', '10.100.100.200:8742'];
+  for (const name of ['Robin’s iPhone', 'x'.repeat(64), '漢'.repeat(64), '🌙'.repeat(32)])
+    for (const n of [1, 2, 3]) {
+      const link = joinLink(addresses.slice(0, n), 'd-0123456789', makeToken(), name);
+      assert.ok(encode(link, { ecc: 'Q', border: 0 }).size <= 57, link);
+      const read = joinOf(link)?.name ?? '';
+      assert.ok(read === name || (read.endsWith('…') && name.startsWith(read.slice(0, -1))), read);
+    }
+  const { a, b } = await scan();
+  b.name = 'Robin’s very long name for the iPad in the quiet room upstairs';
+  const link = joinOf(linkOf(b));
+  assert.ok(link?.name.endsWith('…'));
+  assert.ok(link);
+  a.j.arrived(link);
+  await a.j.yes();
+  await settle();
+  assert.equal(a.j.view().attempt?.name, b.name);
 });
 
 test('a name from a code or the network is held to 64 characters with no control characters', async () => {
@@ -286,7 +307,6 @@ test('a name from a code or the network is held to 64 characters with no control
   assert.doesNotMatch(cleanName(long), /[\p{Cc}\u202e]/u);
   assert.equal(cleanName('🌙'.repeat(100)).length, 64);
   assert.equal(chosenName('  ', 'iPhone'), null);
-  assert.equal(joinOf(joinLink(['10.0.0.2:8742'], 'd-bbb', makeToken(), '漢'.repeat(64)))?.name, '漢'.repeat(21));
   assert.equal(chosenName('iPhone', 'iPhone'), null);
   assert.equal(chosenName(' Bell\nroom ', 'iPhone'), 'Bell room');
   const raw = Buffer.from(long).toString('base64url').slice(0, 500);

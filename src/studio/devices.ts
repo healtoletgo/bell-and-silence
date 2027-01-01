@@ -33,7 +33,7 @@ import { keptFiles } from './media.ts';
 import { go } from './nav.ts';
 import { qrSvg } from './qr.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
-import { isAbsent, type LastSync, postFailure, REFUSED, UNREACHED } from './sync-state.ts';
+import { isAbsent, type LastSync, nearbyEnded, postFailure, REFUSED, UNREACHED } from './sync-state.ts';
 import { bundleFrom, renamed, takeIn } from './transfer.ts';
 
 /** The official site's origin: the only one the window takes a body from, or gives an answer to. */
@@ -408,7 +408,7 @@ const onScreen = (): boolean =>
 const joinChanged = (): void => {
   nearbyPage.changed();
   changed();
-  if (popup && !joiner.view().attempt) closeSoon();
+  sayInWindow();
   if (again && !joiner.busy()) syncFound();
 };
 const joiner = joinerOf({
@@ -432,6 +432,7 @@ const joiner = joinerOf({
     const sessions = came ? ` ${came} session${came === 1 ? '' : 's'} came from it.` : '';
     toast(`${other.name} joined.${sessions}`, openSync);
     joinedNow(other.name, came);
+    popup?.say(`${other.name} joined.${sessions}`, true);
     meet().catch((err: unknown) => fail('meet your other devices', err));
   },
   note: noteError,
@@ -487,8 +488,9 @@ export function codeRead(text: string): boolean {
 function asked(join: Join): void {
   codeAddresses = join.addresses;
   joiner.arrived(join);
-  // an iPhone asks for the local network here, where it is about to be needed
-  if (shell) devicesMeet();
+  // an iPhone asks for the local network here, where it is about to be needed (an older app's code
+  // begins nothing)
+  if (shell && joiner.view().attempt) devicesMeet();
 }
 const devicesMeet = (): void => {
   meet(true).catch((err: unknown) => fail('meet your other devices', err));
@@ -683,14 +685,30 @@ export function installDevices(after: () => void): void {
 /** How the window says its own device did not answer. */
 const NO_ANSWER = 'no answer';
 /**
- * The window (`/window`, as a native serves it, under a strict CSP): it takes a body only from the
+ * The window (`/window`, as a native serves it, under a strict CSP): it says what it waits for, takes a body only from the
  * official site's page that opened it, carries it to its own device's /sync (the same origin), and
- * hands the answer back to that page alone. It keeps nothing, and shows nothing.
+ * hands the answer back to that page alone. It keeps nothing.
  */
-const WINDOW = `<!doctype html><meta charset="utf-8"><title>Bell &amp; Silence</title><script>
+const WINDOW = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bell &amp; Silence</title><style>
+:root{color-scheme:light dark}body{margin:0;padding:48px 20px;background:#edf4f9;color:#14252f;font:20px/1.5 "Alegreya Sans",system-ui,sans-serif;text-align:center}button{font:inherit;margin-top:24px;padding:10px 28px;border:1px solid #0d6480;border-radius:999px;background:none;color:#0d6480}
+@media (prefers-color-scheme:dark){body{background:#0b1022;color:#eef1f8}button{color:#7fd0e6;border-color:#7fd0e6}}
+</style><body><p id="say" role="status"></p><button id="close">Close</button><script>
 const SITE = ${JSON.stringify(ORIGIN)};
+const say = document.getElementById('say');
+const join = location.hash === '#join';
+say.textContent = join ? 'Waiting for your other device. Press Yes there.' : 'Syncing…';
+document.getElementById('close').onclick = () => close();
+// never for ever: with no last word, it says so itself
+let late = setTimeout(gaveUp, 150000);
+function gaveUp() { say.textContent = 'Your other device did not answer. Open Sync on it and try again.'; }
 addEventListener('message', async (e) => {
   if (e.origin !== SITE || e.source !== opener) return;
+  if (e.data && typeof e.data.say === 'string') {
+    say.textContent = e.data.say;
+    clearTimeout(late);
+    if (!e.data.done) late = setTimeout(gaveUp, 150000);
+    return;
+  }
   const n = e.data && e.data.n;
   if (typeof n !== 'number' || !(e.data.body instanceof Uint8Array)) return;
   try {
@@ -734,11 +752,11 @@ function heardFrom<T>(
   });
 }
 /** The window at the first of these addresses to say it is ready (opened at the first, in the press; navigated to each next): its origin; null when it was closed. */
-async function windowAt(w: Window, addresses: readonly string[]): Promise<string | null> {
+async function windowAt(w: Window, addresses: readonly string[], mark = ''): Promise<string | null> {
   for (const [i, a] of addresses.entries()) {
     const origin = new URL(`http://${a}`).origin;
     const ready = heardFrom(w, origin, (d) => (d === 'ready' ? true : undefined), READY_MS);
-    if (i > 0) w.location.href = `${origin}/window`;
+    if (i > 0) w.location.href = `${origin}/window${mark}`;
     if (await ready) return origin;
     if (w.closed) return null;
   }
@@ -766,14 +784,21 @@ function carrierOf(w: Window, origin: string): Carrier {
     throw a.error === NO_ANSWER ? new Said(UNREACHED) : new Said(REFUSED, { cause: new Error(String(a.error)) });
   };
 }
-/** The window of a join by code, in a browser: opened in the press, closed once the join is over. */
-let popup: { w: Window; at: Promise<string | null>; busy: number } | null = null;
+/** The window of a join by code, in a browser: opened in the press, it says what is waited for and
+ * what came of it, and stays until its Close is pressed. */
+let popup: {
+  w: Window;
+  at: Promise<string | null>;
+  /** what the window is to read; `done`: nothing more will come */
+  say(words: string, done: boolean): void;
+} | null = null;
 function openWindow(): boolean {
   const a = joiner.view().attempt;
   const addresses = codeAddresses;
   const first = addresses[0];
   if (!a || !first) return false;
-  const w = window.open(`http://${first}/window`, '_blank', 'popup');
+  popup?.w.close();
+  const w = window.open('', '_blank', 'popup');
   if (!w) {
     fail(
       'join your other device',
@@ -781,36 +806,46 @@ function openWindow(): boolean {
     );
     return false;
   }
-  const at = windowAt(w, addresses);
-  // quiet: each call awaits it, and says what failed
-  at.catch(() => undefined);
-  popup = { w, at, busy: 0 };
+  // never blank: this stands until the other device's page has come
+  w.document.title = 'Bell & Silence';
+  w.document.body.textContent = waitingFor(a.name);
+  w.location.href = `http://${first}/window#join`;
+  const at = windowAt(w, addresses, '#join');
+  at.catch((err: unknown) => {
+    // the browser's own error page says nothing of use: closed, and the join's end is said here
+    noteError('open the join window', err);
+    w.close();
+  });
+  popup = {
+    w,
+    at,
+    say: (words, done) => {
+      at.then(
+        (origin) => {
+          if (origin && !w.closed) w.postMessage({ say: words, done }, origin);
+        },
+        // quiet: noted where the window failed to open
+        () => undefined,
+      );
+    },
+  };
   return true;
+}
+const waitingFor = (name: string): string => `Waiting for ${name}. Press Yes there.`;
+/** What the join's window reads, as the join stands (joined is said by `joined`). */
+function sayInWindow(): void {
+  const { attempt, said: ended } = joiner.view();
+  if (attempt) popup?.say(attempt.stage === 'joining' ? 'Joining…' : waitingFor(attempt.name), false);
+  else if (ended) popup?.say(nearbyEnded(ended.outcome, ended.name), true);
 }
 /** One call of a join, carried through its window. */
 async function throughWindow<T>(f: (carry: Carrier) => Promise<T>): Promise<T> {
   const p = popup;
   if (!p) throw new Error('the join has no window to go through');
-  p.busy++;
-  try {
-    await keyRead;
-    const origin = await p.at;
-    if (!origin) throw new Error('the sync window was closed');
-    return await f(carrierOf(p.w, origin));
-  } finally {
-    p.busy--;
-  }
-}
-/** Closed once nothing is going through it: a No is still on its way just after the join ends. */
-function closeSoon(): void {
-  const p = popup;
-  if (!p) return;
-  setTimeout(() => {
-    if (popup !== p || joiner.view().attempt) return;
-    if (p.busy) return closeSoon();
-    popup = null;
-    p.w.close();
-  }, 1500);
+  await keyRead;
+  const origin = await p.at;
+  if (!origin) throw new Error('the sync window was closed');
+  return f(carrierOf(p.w, origin));
 }
 /** The addresses of the native devices this browser knows, the one met most recently first. */
 function remembered(): string[] {
