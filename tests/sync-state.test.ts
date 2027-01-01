@@ -102,12 +102,17 @@ test('the sentence on top, for each state', () => {
   assert.equal(say({}), 'Nothing syncs yet.');
   assert.equal(say({ devices: ipad(met) }), 'Everything here is synced.');
   assert.equal(say({ devices: ipad(met, '6 new sessions here since') }), 'iPad is behind.');
-  assert.equal(say({ devices: ipad(undefined) }), 'Your iPad has not synced with this iPhone yet.');
-  assert.equal(say({ devices: ipad({ ...met, failed: { at: 6, why: 'x' } }) }), 'Your iPad could not sync.');
-  assert.equal(say({ devices: ipad({ at: 5, version: 6 }) }), 'Your iPad had an older version when they last synced.');
+  const three = ['Studio Mac', 'Robin’s iPad', 'Robin’s Pixel'].flatMap((name) =>
+    ipad(met, '1 new session here since').map((d) => ({ ...d, name })),
+  );
+  assert.equal(say({ devices: three.slice(0, 2) }), 'Studio Mac and Robin’s iPad are behind.');
+  assert.equal(say({ devices: three }), 'Studio Mac and 2 others are behind.');
+  assert.equal(say({ devices: ipad(undefined) }), 'iPad has not synced with this iPhone yet.');
+  assert.equal(say({ devices: ipad({ ...met, failed: { at: 6, why: 'x' } }) }), 'iPad could not sync.');
+  assert.equal(say({ devices: ipad({ at: 5, version: 6 }) }), 'iPad had an older version when they last synced.');
   assert.equal(say({ devices: ipad({ at: 5, version: 8 }) }), 'This iPhone needs an update.');
   assert.equal(say({ blocked: true, devices: ipad(met) }), 'This iPhone may not use your network.');
-  assert.equal(say({ devices: ipad(met, '', true) }), 'A file here is too large to sync to your iPad.');
+  assert.equal(say({ devices: ipad(met, '', true) }), 'A file here is too large to sync to iPad.');
   const health = (row: Glance['health']['row'], owed = 0): Partial<Glance> => ({
     health: { name: 'Apple Health', row, owed },
   });

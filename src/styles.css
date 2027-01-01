@@ -96,7 +96,7 @@
   --onland: #f4f7ee;
   --onland2: #c5d5c8;
   --played: #e08a00;
-  --pane: rgba(255, 255, 255, 0.26);
+  --pane: rgba(255, 255, 255, 0.34);
   --between: rgba(20, 37, 47, 0.13);
   /* by day: morning, noon, late light, dusk */
   --sky-top: #9cc4e4;
@@ -3070,8 +3070,8 @@ body.widening {
   gap: 12px;
 }
 /* ---------- catalog sections: the title narrows, its + makes one from nothing ---------- */
-/* a sheet's ground is plain: its list is a shade of the ink */
-.sheet {
+/* a sheet's ground is plain: its list is a shade of the ink (Home's list, a sheet by name, lies on the sky) */
+.editor .sheet {
   --pane: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .csectitle {
