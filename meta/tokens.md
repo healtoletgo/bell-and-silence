@@ -53,3 +53,5 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | vesper | Opus | Time proposed: days down, hours across | 216,535 | 45 | 995 s | at /review/time/ |
 | 2026-12-31 | vesper | Opus | Time: a day is one row, however full | 279,535 | 17 | 621 s | from the owner's retreat question |
 | 2026-12-31 | builder | Sonnet | Removing a device | 171,143 | 26 | 342 s | a tombstone that always wins |
+| 2026-12-31 | orin | Opus | The new Time, before building and as built | 254,020 | 34 | 261 s | would have hidden a sit inside a longer one |
+| 2026-12-31 | builder | Sonnet | The new Time, step 1, and its mends | 670,094 | 68 | 1,122 s | Days, Year, All |
