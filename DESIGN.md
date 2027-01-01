@@ -2108,9 +2108,22 @@ time covered: pauses are not in it and overlaps count once. After a flight west 
 last row is the later of the two. Today turns at midnight, on return to the app and on a change of zone.
 
 **Where one is** is one history entry, rewritten and never pushed: the distance, the day at the top (none: the latest),
-the day open, the session open, and `find` (nothing yet). Older entries get the rest. Back leaves Time; Esc closes a
-session, then its day, then leaves. A selection is found through `also`, and is not dropped until both lists are read.
+the day open, the session open, and `find` (what is typed, written once settled; none: Find is closed). Older entries get the rest. Back leaves Time; Esc closes a
+session, then its day, then Find, then leaves. A selection is found through `also`, and is not dropped until both lists are read.
 Time opened again is where it was left. Only Home's button opens it.
+
+**Find** (`time/find.ts`) is the magnifier in the head; its x closes it, back where one was. Before typing it lists
+what there is, with counts: **Practices** (most first), **Notes and rating** (With notes, 5 stars down), **Time of day**
+(Morning to Night, by the session's own clock) and **Other apps**; pressing a line writes its words. One test finds and
+counts, so a line's number is what it finds: every word typed begins some word of the session's name, note, apps,
+month, day, year, weekday, part of the day, length or rating, and "3 stars" is one word, never "3" (which finds 30m).
+What is found is the same Time with fewer sessions, in Days, Year and All: an empty day takes no room in Days and a
+month of none has no head. The count and hours of all found stand under the field; nothing found says
+"Nothing with “…”.", never while other apps' sessions are unread. A session open stays open when what is written of it
+no longer matches. The words are built when Find first needs them and dropped when sessions change. While the field has
+the keyboard the page ends where the keyboard begins (the visual viewport), and the keyboard's search key puts it away.
+Measured in Chrome slowed four times with 3,000 records: 0.13 s to open, at most 40 ms a keystroke. A reload keeps Find
+but not where one was before it, so closing it then keeps the day at the top. Not measured with a real keyboard.
 
 **Speed.** Sessions and days are worked out once for each pair of lists, zone and today (3,000 records: about 25 ms on
 a Mac); the layout once for each size, text size and distance; one date formatter for each zone; only rows and marks
@@ -2124,10 +2137,11 @@ catalog, one Back away, and it took a strip of every screen for the one thing no
 repeated down the line (`hoursLight`). "4 of 5": a rating's value is "4 stars".
 
 Language check: words new: Days, Year, All, Today; reused: sessions, with notes, Rating, stars. Gone: Now, and
-"Practices and bells" here. Kinds: none added; the group becomes the day. Kernel: one list, and one number, how tall a
+"Practices and bells" here. Find adds no word of the app's own but its lines' heads: Practices, Notes and rating, Time of
+day, Other apps. Kinds: none added; the group becomes the day. Kernel: one list, and one number, how tall a
 day is. Second paths closed: the line down or across, the group's own line, the catalog in two places. Left open: a
 place pressed on All goes to its days, while a year's name pressed with no place goes to that year. **Still to come:**
-Find; then pinching, sliding on All, and the change of distance moving (a cut with reduced motion).
+pinching, sliding on All, and the change of distance moving (a cut with reduced motion).
 
 ## Leaving the player (Shawn, 2026-12-01)
 

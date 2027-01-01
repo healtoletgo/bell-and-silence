@@ -20,6 +20,18 @@
         <h2 id="timeTitle">Time</h2>
         <p id="timeSum"></p>
       </div>
+      <input
+        class="tq"
+        id="timeQ"
+        type="search"
+        aria-label="Find a session"
+        placeholder="Find a session"
+        autocomplete="off"
+        autocapitalize="off"
+        enterkeyhint="search"
+        hidden
+      >
+      <button type="button" class="iconbtn" id="timeFind" aria-label="Find" title="Find" data-icon="find"></button>
     </header>
     <div class="thours" id="timeHours" aria-hidden="true"></div>
     <div class="tfield" id="timeField">
@@ -30,6 +42,7 @@
           <ul class="trows" id="timeRows"></ul>
         </div>
       </div>
+      <div class="task" id="timeAsk" hidden></div>
       <p class="tnone" id="timeNone" role="status"></p>
     </div>
     <div class="tland" id="timeFoot">

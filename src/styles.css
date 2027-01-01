@@ -4884,12 +4884,109 @@ button.stop .sname {
     margin-right: 380px;
   }
 }
+/* Find: its field in the place of the head's words, what there is to find over the page, and what is
+   found with its count under the field */
+.tq {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 calc(20px * var(--k)) / 1 var(--f-body);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.tq[hidden],
+.task[hidden] {
+  display: none;
+}
+.tq::-webkit-search-cancel-button {
+  display: none;
+}
+.time.finding .tplace {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.time.found .timehead {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.time.found .tplace {
+  position: static;
+  order: 9;
+  flex: 1 0 100%;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  padding: 2px 0 0 48px;
+}
+.time.found .tplace h2 {
+  display: none;
+}
+.task {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 20px;
+  background: var(--bg);
+}
+.task h3 {
+  margin: 20px 0 2px;
+  font: 500 calc(16px * var(--k)) / 1.2 var(--f-body);
+  color: var(--muted);
+}
+.task button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  font-size: calc(20px * var(--k));
+  cursor: pointer;
+}
+.task button span:last-child {
+  color: var(--muted);
+  font-size: calc(17px * var(--k));
+}
+.time.asking > .thours,
+.time.asking > .tland {
+  display: none;
+}
+/* typing in the field: the page ends where the keyboard begins */
+html.seeking .time {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  height: var(--vv-h, 100%);
+}
+html.seeking .time > .tland {
+  display: none;
+}
 /* little height (a phone on its side): the words of the foot move up to the head */
 @media (max-height: 480px) {
   .timehead {
     min-height: 52px;
     padding-top: max(2px, env(safe-area-inset-top, 0px), var(--bar-top));
     padding-bottom: 2px;
+    padding-right: 240px;
+  }
+  .time.asking > .timehead,
+  .time.found > .timehead {
     padding-right: 240px;
   }
   .tplace {

@@ -27,21 +27,22 @@ export interface Laid {
 }
 /** `H`: the height that shows. `k`: how much larger the text is than usual. */
 export function layOut(days: Days, scale: Scale, H: number, k: number): Laid {
-  const { N, form, months, today } = days;
+  const { N, form, months, today, found } = days;
   const year = H / Math.min(366, Math.max(120, N));
-  const z = scale === 'days' ? EMPTY : scale === 'year' ? year : Math.min(H / N, year);
+  const z = scale === 'days' ? (found ? 0 : EMPTY) : scale === 'year' ? year : Math.min(H / N, year);
   const headH = scale === 'days' ? HEAD * k : 0;
   const tops = new Float64Array(N + 1);
-  let y = 0;
+  // what is found may be in the first month alone, which then needs its head
+  let y = found && months[0]?.n ? headH : 0;
   let m = 1;
   for (let d = 0; d < N; d++) {
     if (months[m]?.d === d) {
-      y += headH;
+      if (!found || months[m]?.n) y += headH;
       m++;
     }
     tops[d] = y;
     // today has a row of its own though nothing was sat yet
-    const rows = d === today ? Math.max(1, form[d] ?? 0) : (form[d] ?? 0);
+    const rows = d === today && !found ? Math.max(1, form[d] ?? 0) : (form[d] ?? 0);
     y += z + (scale === 'days' ? (ROWS[rows] ?? 0) * k : 0);
   }
   tops[N] = y;

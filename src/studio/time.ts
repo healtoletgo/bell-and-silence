@@ -1,10 +1,12 @@
 // Time: a page of its own, opened from Home's head (DESIGN.md, "Time"). Days go down, hours go across,
 // and every session is a mark where it happened. Three distances: Days, Year, All. Over it, one sheet
 // at a time: a day's sessions, or a session's page. Intentions (outlined, after today) come later.
-import { $, closest, copyText, fail, reducedMotion } from '../dom.ts';
+import { $, closest, copyText, el, fail, reducedMotion } from '../dom.ts';
 import { Said } from '../errors.ts';
-import { civil, type Days, type Month, type Sit, workOut } from '../time/days.ts';
+import { ICONS } from '../icons.ts';
+import { civil, type Days, type Month, only, type Sit, workOut } from '../time/days.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
+import { listsOf, matches, termsOf, wordsOf } from '../time/find.ts';
 import { dayAt, type Laid, layOut, onScreen, SCALE_SAID, SCALES, type Scale, scalesFor, yAt } from '../time/layout.ts';
 import { sameSessions } from '../time/same.ts';
 import type * as T from '../time/session.ts';
@@ -43,6 +45,128 @@ function daysNow(): Days | null {
       days: workOut(sameSessions(ours, theirs), z.phone, now, z.bad),
     };
   return worked.days;
+}
+
+// ---------- Find ----------
+/** The words of every session, built when Find first needs them; other sessions, other words. */
+let index: { days: Days; words: string[] } | null = null;
+/** What is found, for these words of these sessions. */
+let finds: { days: Days; said: string; found: Days } | null = null;
+/** Where one was when Find opened. */
+let wasAt: { scale: Scale; at: number | null } | null = null;
+function wordsNow(days: Days): string[] {
+  if (index?.days !== days) index = { days, words: days.sits.map(wordsOf) };
+  return index.words;
+}
+/** All of it, or only what is found. */
+function shownDays(days: Days): Days {
+  if (place.find === null) index = null;
+  const terms = termsOf(place.find ?? '');
+  if (!terms.length) {
+    finds = null;
+    return days;
+  }
+  const said = terms.join(' ');
+  if (finds?.days !== days || finds.said !== said) {
+    const words = wordsNow(days);
+    finds = { days, said, found: only(days, (_, i) => matches(words[i] ?? '', terms)) };
+  }
+  return finds.found;
+}
+const query = (): HTMLInputElement => $('timeQ');
+/** The list of what there is to find, made for these sessions. */
+let listed: Days | null = null;
+/** The head and the field, as `find` says. */
+function drawFind(days: Days): void {
+  const q = place.find;
+  const root = $('time');
+  const asking = q !== null && !termsOf(q).length;
+  root.classList.toggle('finding', q !== null);
+  root.classList.toggle('asking', asking);
+  root.classList.toggle('found', q !== null && !asking);
+  const button = $('timeFind');
+  const label = q === null ? 'Find' : 'Close Find';
+  if (button.getAttribute('aria-label') !== label) {
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.innerHTML = q === null ? ICONS.find : ICONS.close;
+  }
+  const input = query();
+  input.hidden = q === null;
+  if (q !== null && input.value !== q) input.value = q;
+  const ask = $('timeAsk');
+  ask.hidden = !asking;
+  // made once for these sessions, and kept while hidden: clearing the field is a keystroke too
+  if (asking && listed !== days) {
+    listed = days;
+    ask.replaceChildren(
+      ...listsOf(days.sits, wordsNow(days)).flatMap((list) => [
+        el('h3', null, list.head),
+        ...list.items.map((x) => {
+          const b = el('button');
+          b.type = 'button';
+          b.dataset['q'] = x.said;
+          b.append(el('span', null, x.said), el('span', null, x.n.toLocaleString('en')));
+          return b;
+        }),
+      ]),
+    );
+  }
+}
+/** Made again from the place, nothing kept of where it was scrolled. */
+function afresh(): void {
+  v = null;
+  sheetFor = '';
+  renderTime();
+}
+/** Written once it has settled. */
+function noteSoon(): void {
+  clearTimeout(noting);
+  noting = window.setTimeout(note, 400);
+}
+function openFind(): void {
+  if (!v) return;
+  if (place.sel !== null || place.day !== null) shut(false);
+  if (!v) return;
+  wasAt = { scale: v.laid.scale, at: atEnd() ? null : v.days.first + dayAt(v.laid, scroller().scrollTop) };
+  moved_ = true;
+  place.find = '';
+  renderTime();
+  $('timeAsk').scrollTop = 0;
+  // in the press itself, or a phone raises no keyboard
+  query().focus({ preventScroll: true });
+  noteSoon();
+}
+/** Back to where one was; after a reload there is no "was", and the day at the top stays. */
+function closeFind(): void {
+  if (place.find === null) return;
+  shut(false);
+  place.find = null;
+  if (wasAt) {
+    place.scale = wasAt.scale;
+    place.at = wasAt.at;
+  }
+  wasAt = null;
+  query().value = '';
+  query().blur();
+  moved_ = true;
+  afresh();
+  note();
+  $('timeFind').focus({ preventScroll: true });
+}
+/** What was typed, or a listed line pressed: the latest found, in Days. */
+function find(said: string): void {
+  if (place.find === null || said === place.find) return;
+  const same = termsOf(said).join(' ') === termsOf(place.find).join(' ');
+  if (place.sel !== null || place.day !== null) shut(false);
+  place.find = said;
+  if (!same) {
+    moved_ = true;
+    place.scale = 'days';
+    place.at = null;
+    afresh();
+  }
+  noteSoon();
 }
 
 // ---------- the place ----------
@@ -93,10 +217,12 @@ function textScale(): { k: number; zoom: number } {
 
 /** Lay out, draw, and say where one is. Cheap when nothing changed: layout once per size, text and distance. */
 export function renderTime(): void {
-  const days = daysNow();
+  const all = daysNow();
   const root = $('time');
   const field = $('timeField');
-  if (!days) return;
+  if (!all) return;
+  drawFind(all);
+  const days = shownDays(all);
   const { k: css, zoom } = textScale();
   const k = css * zoom;
   root.style.setProperty('--k', String(css));
@@ -115,7 +241,7 @@ export function renderTime(): void {
   if (!W || !H) return;
   const G = Math.round(82 * (k > 1 ? 1.25 : 1));
   const R = Math.max(14, Math.round((W - G) / 25));
-  const key = [scale, W, H, k, days.first, days.N, over].join();
+  const key = [scale, W, H, k, days.first, days.N, days.found, over].join();
   const z = zones();
   const nowH = civil(Date.now(), z.phone, z.phone, z.bad).h;
   const laid: Laid = v && v.days === days && laidFor === key ? v.laid : layOut(days, scale, H, k);
@@ -123,7 +249,7 @@ export function renderTime(): void {
   if (!v || v.W !== W || v.H !== H) dpr = sizeCanvas($('timeCanvas'), W, H);
   laidFor = key;
   const day = place.day === null ? null : place.day - days.first;
-  v = { days, laid, W, H, G, R, k, nowH, sel: place.sel && standOf(days, place.sel), day };
+  v = { days, laid, W, H, G, R, k, nowH, sel: place.sel && standOf(all, place.sel), day };
   root.style.setProperty('--g', `${G}px`);
   root.style.setProperty('--r', `${R}px`);
   $('timeAll').style.height = `${Math.max(1, laid.full + over)}px`;
@@ -175,7 +301,10 @@ function say(s: number): void {
     const m = monthAt(d);
     return `${(MONTHS[m.m] ?? '').slice(0, 3)} ${m.y}`;
   };
-  if (laid.scale === 'days') {
+  if (days.found) {
+    // not shown: the field is the head then, with the count and hours of all found under it
+    title = 'Found';
+  } else if (laid.scale === 'days') {
     const m = monthAt(Math.floor(dayAt(laid, s + 4)));
     title = `${MONTHS[m.m]} ${m.y}`;
     a = m.d;
@@ -196,12 +325,19 @@ function say(s: number): void {
   const n: number = (days.from[b] ?? 0) - (days.from[a] ?? 0);
   let secs = 0;
   for (let d = a; d < b; d++) secs += days.secs[d] ?? 0;
-  const any = days.sits.length > 0;
+  const any = (daysNow()?.sits.length ?? 0) > 0;
   setText($('timeTitle'), title);
   // until theirs are settled, no count and no "none" is a claim
   const settled = othersSettled();
-  setText($('timeSum'), any && settled ? (n ? `${countSaid(n)}, ${totalSaid(secs)}` : 'No sessions') : '');
-  setText($('timeNone'), any || !settled ? '' : 'Nothing yet. What you play is kept here.');
+  const none = days.found ? '' : 'No sessions';
+  setText($('timeSum'), any && settled ? (n ? `${countSaid(n)}, ${totalSaid(secs)}` : none) : '');
+  const nothing = !any
+    ? 'Nothing yet. What you play is kept here.'
+    : days.found && !days.sits.length
+      ? `Nothing with “${place.find?.trim()}”.`
+      : '';
+  // not over the list of what there is to find
+  setText($('timeNone'), settled && !$('time').classList.contains('asking') ? nothing : '');
   $('timeToday').classList.toggle('on', !atEnd());
   sayScales();
 }
@@ -240,7 +376,7 @@ function to(scale: Scale, d: number, at = 0): void {
   const laid = layOut(v.days, scale, v.H, v.k);
   // set before drawing, which then keeps it
   v = { ...v, laid };
-  laidFor = [scale, v.W, v.H, v.k, v.days.first, v.days.N, over].join();
+  laidFor = [scale, v.W, v.H, v.k, v.days.first, v.days.N, v.days.found, over].join();
   rowsFor = '';
   $('timeAll').style.height = `${Math.max(1, laid.full + over)}px`;
   scroller().scrollTop = yAt(laid, d) - at;
@@ -291,6 +427,7 @@ export function stepScale(by: 1 | -1): void {
   if (next) toScale(next);
 }
 function goToday(): void {
+  closeFind();
   if (!v) return;
   moved_ = true;
   const s = scroller();
@@ -304,8 +441,9 @@ function goToday(): void {
 
 // ---------- the sheet ----------
 const sheet = (): HTMLElement => $('timeSheet');
+/** Of all of them: one open is not lost when what is written of it leaves what is found. */
 function sitById(id: string): Sit | undefined {
-  const days = v?.days;
+  const days = v && daysNow();
   if (!days) return undefined;
   const stand = standOf(days, id);
   return days.sits.find((s) => s.id === stand);
@@ -467,9 +605,13 @@ function openDay(d: number): void {
   raise(true);
   sheet().querySelector<HTMLElement>('h3, button')?.focus({ preventScroll: true });
 }
-/** Esc: a session (back to its day, when it came from there), then the day. Whether there was one. */
+/** Esc: a session (back to its day, when it came from there), then the day, then Find. Whether there was one. */
 export function closeSheet(): boolean {
-  if (!sheet().classList.contains('on')) return false;
+  if (!sheet().classList.contains('on')) {
+    if (place.find === null) return false;
+    closeFind();
+    return true;
+  }
   const d = v && place.day !== null ? place.day - v.days.first : null;
   if (v && place.sel && d !== null && (v.days.form[d] ?? 0) > 1) backToDay();
   else shut(true);
@@ -577,6 +719,8 @@ export function showTime(p: TimePlace): void {
   v = null;
   sheetFor = '';
   scalesSaid = '';
+  listed = null;
+  if (place.find === null) wasAt = null;
   over = 0;
   fromDay = null;
   moved_ = false;
@@ -686,6 +830,18 @@ export function installTime(draw_: () => void): void {
     next.click();
   });
   $('timeToday').addEventListener('click', goToday);
+  $('timeFind').addEventListener('click', () => (place.find === null ? openFind() : closeFind()));
+  query().addEventListener('input', () => find(query().value));
+  // the keyboard's own search key puts it away
+  query().addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') query().blur();
+  });
+  $('timeAsk').addEventListener('click', (e) => {
+    const said = closest(e.target, 'button')?.dataset['q'];
+    if (said === undefined) return;
+    query().blur();
+    find(said);
+  });
   // the page could not be made again while it was typed in: now it can (after the press that left it)
   sheet().addEventListener('focusout', () => {
     if (!stale) return;

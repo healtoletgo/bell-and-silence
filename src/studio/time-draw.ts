@@ -111,7 +111,7 @@ export function paint(cv: HTMLCanvasElement, v: Shown, dpr: number, s: number): 
   g.fillStyle = colour('--select');
   g.fill(picked);
   // now, on today's row
-  if (scale === 'days') g.fillRect(xAt(v, v.nowH) - 1, yOfDay(v, days.today) - 14 * k, 2, 28 * k);
+  if (scale === 'days' && !days.found) g.fillRect(xAt(v, v.nowH) - 1, yOfDay(v, days.today) - 14 * k, 2, 28 * k);
 }
 
 type Want =
@@ -149,14 +149,14 @@ function wanted(v: Shown, s: number): Map<string, Want> {
   }
   for (const m of days.months) {
     const top = (laid.tops[m.d] ?? 0) - laid.headH;
-    if (m.d && top > a && top < b) want.set(`h${m.d}`, { k: 'mhead', top, h: laid.headH, m });
+    if ((days.found ? m.n : m.d) && top > a && top < b) want.set(`h${m.d}`, { k: 'mhead', top, h: laid.headH, m });
   }
   const end = Math.floor(dayAt(laid, b));
   for (let d = Math.floor(dayAt(laid, Math.max(0, a))); d <= end; d++) {
     const top = laid.tops[d] ?? 0;
     const h = (laid.tops[d + 1] ?? top) - top - laid.z;
     if (days.form[d]) want.set(`d${d}`, { k: 'sit', top, h, d });
-    else if (d === days.today) want.set('today', { k: 'empty', top, h });
+    else if (d === days.today && !days.found) want.set('today', { k: 'empty', top, h });
   }
   return want;
 }
