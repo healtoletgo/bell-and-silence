@@ -18,6 +18,10 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
 - **TestFlight and Google's internal testers both have 744**, with this Time. The closed test still has 577.
+- **Library lengths (2027-01-01):** 5 minutes (Breathe), 12 (the rest), or hours. The store pictures and the site's device pictures still show the old
+  ones: for the remake at the end.
+- **Device names:** Android, Mac and Windows say the name their owner gave. An iPhone or iPad says only "iPhone" or "iPad" until Apple grants the entitlement
+  `com.apple.developer.device-information.user-assigned-device-name`, which Shawn must ask for with pictures of the feature. The app's code needs no change then.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
   Shawn, 2027-01-01: Disconnect, not Remove, everywhere; Apple Health can be disconnected on Sync; looking is a bell with rings; nothing stands on the
   ground on +. Still being refined: don't build before Shawn says so.
