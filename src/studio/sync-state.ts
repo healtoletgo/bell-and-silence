@@ -1,0 +1,167 @@
+// What the Sync page says, worked out from what is kept (DESIGN.md, "Sync"): what is new here since a
+// device last synced, the sentence on top, each row's line, Health's row and what + offers. Pure: no
+// page, no network, no storage, so a test can ask it anything.
+import { type Digest, isGone, type Kept, lacking } from '../merge.ts';
+import type { Health } from '../native-health.ts';
+import { LARGEST } from '../sync.ts';
+
+/** What this device alone keeps of one it syncs with: never in the `Device` record, which is merged
+ * and sent (its `met` may be a third device's). */
+export interface Met {
+  /** when the two last synced with each other, directly */
+  at?: number;
+  /** what it then had, as a digest: this device's, less what it wanted and was not given */
+  had?: Digest;
+  /** the version of its Bell & Silence, as it last said */
+  version?: number;
+  /** the last sync that failed since, and why */
+  failed?: { at: number; why: string };
+}
+
+/** What is new here since a sync. */
+export interface NewHere {
+  /** sessions the other does not have (their ids) */
+  sessions: string[];
+  /** anything else it does not have: a session changed or deleted, a practice or bell, a file */
+  changes: boolean;
+  /** the sizes of the files it cannot be given at all */
+  tooLarge: number[];
+}
+export function newHere(
+  mine: Digest,
+  had: Digest,
+  kept: { sessions: readonly Kept<{ id: string }>[]; sizes: ReadonlyMap<string, number> },
+): NewHere {
+  const { give } = lacking(mine, had);
+  const added = new Set(kept.sessions.filter((s) => !isGone(s) && !Object.hasOwn(had.sessions, s.id)).map((s) => s.id));
+  const tooLarge: number[] = [];
+  let changes = false;
+  for (const id of give) {
+    const size = kept.sizes.get(id);
+    if (size !== undefined && size > LARGEST) tooLarge.push(size);
+    else if (!added.has(id)) changes = true;
+  }
+  return { sessions: [...added].sort(), changes, tooLarge };
+}
+
+const count = (n: number): string => `${n} session${n === 1 ? '' : 's'}`;
+/** The words under a row for what is new here, or ''. */
+export const newSaid = (n: NewHere): string =>
+  n.sessions.length
+    ? `${n.sessions.length} new session${n.sessions.length === 1 ? '' : 's'} here since`
+    : n.changes
+      ? 'Changes here since'
+      : '';
+export const tooLargeSaid = (bytes: readonly number[]): string => {
+  const mb = (n: number): number => Math.ceil(n / 1024 / 1024);
+  const most = mb(Math.max(...bytes));
+  return `${bytes.length === 1 ? `A file of ${most} MB is` : `${bytes.length} files are`} too large to sync (at most ${mb(LARGEST)} MB).`;
+};
+
+// ---------- Health ----------
+const chosen = (s: Health['write']): boolean => s === 'on' || s === 'off' || s === 'unknown';
+const here = (s: Health['write']): boolean => s !== 'unavailable' && s !== 'unsupported';
+/** How Health's row stands; null: it is not in the list (not here, or never asked). `wrote`: writing
+ * was on once, so a Health Connect that must be updated still has a row. */
+export type HealthRow = 'sent' | 'owed' | 'showing' | 'off' | 'update';
+export function healthRow(h: Health, owed: number, wrote: boolean): HealthRow | null {
+  if (!here(h.write) && !here(h.read)) return null;
+  if (h.write === 'update') return wrote ? 'update' : null;
+  if (!chosen(h.write) && !chosen(h.read)) return null;
+  if (h.write === 'on') return owed ? 'owed' : 'sent';
+  // Apple never says a read was allowed: asked is chosen. Android says a refusal.
+  return h.read === 'on' || h.read === 'unknown' ? 'showing' : 'off';
+}
+export const healthWhen = (row: HealthRow, owed: number): string =>
+  row === 'sent'
+    ? 'Sent'
+    : row === 'showing'
+      ? 'Showing only'
+      : row === 'off'
+        ? 'Not allowed'
+        : owed
+          ? `${count(owed)} not sent yet`
+          : 'Needs an update';
+
+/** What + offers: a device everywhere; Health where it can still be allowed (or must be installed). */
+export type Add = 'join' | 'allow' | 'update';
+export function adds(h: Health, wrote: boolean): Add[] {
+  const row = healthRow(h, 0, wrote);
+  if (row) return ['join'];
+  if (h.write === 'update') return ['join', 'update'];
+  return h.write === 'ask' || h.read === 'ask' ? ['join', 'allow'] : ['join'];
+}
+/** Health is on the phone but cannot keep sessions: said under +'s list. */
+export const healthCannot = (h: Health): boolean => h.write === 'unsupported';
+
+// ---------- the sentence on top ----------
+export interface Glance {
+  /** "iPhone", "computer", "browser" */
+  here: string;
+  /** this device's version */
+  version: number;
+  blocked: boolean;
+  devices: { name: string; met: Met | undefined; news: string }[];
+  health: { name: string; row: HealthRow | null; owed: number };
+}
+export function sentence(g: Glance): string {
+  const names = (list: { name: string }[]): string =>
+    list.length > 2 ? `${list[0]?.name}, ${list[1]?.name} and others` : list.map((d) => d.name).join(' and your ');
+  if (g.blocked) return `This ${g.here} may not use your network.`;
+  const failed = g.devices.filter((d) => d.met?.failed);
+  if (failed.length) return `Your ${names(failed)} could not sync.`;
+  if (g.devices.some((d) => (d.met?.version ?? 0) > g.version)) return `This ${g.here} needs an update.`;
+  const old = g.devices.filter((d) => d.met?.version !== undefined && d.met.version < g.version);
+  if (old.length) return `Your ${names(old)} needs an update.`;
+  const { row, owed, name } = g.health;
+  if (owed && (row === 'owed' || row === 'update'))
+    return `${count(owed)} ${owed === 1 ? 'is' : 'are'} not sent to ${name} yet.`;
+  const news = g.devices.filter((d) => d.news);
+  if (news.length) return `New here since your ${names(news)} last synced.`;
+  const unmet = g.devices.filter((d) => !d.met?.at);
+  if (unmet.length) return `Your ${names(unmet)} has not synced with this ${g.here} yet.`;
+  if (g.devices.length) return 'Nothing new here since your devices synced.';
+  if (row === 'sent') return `Your sessions are sent to ${name}.`;
+  if (row === 'showing') return `${name} only shows sessions here.`;
+  if (row) return `${name} is not allowed yet.`;
+  return 'Nothing syncs yet.';
+}
+
+// ---------- a row's line ----------
+const YEAR_H = 8766;
+/** How far along a line a moment stands (0: a year ago or more; 1: now): equal steps for a day, a week, a month. */
+export const along = (ms: number, now: number): number =>
+  1 - Math.log1p(Math.min(Math.max(0, now - ms) / 3_600_000, YEAR_H)) / Math.log1p(YEAR_H);
+/** A line, in stretches 0..n-1 from a year ago to now: which hold a session (`dots`), which are
+ * broken (`gaps`: sessions the row does not have), and which hold another app's (`strokes`). Worked
+ * out from counts, so a thousand sessions draw as cheaply as ten. */
+export function stretches(
+  n: number,
+  now: number,
+  mine: Iterable<{ at: number; lacks: boolean }>,
+  others: Iterable<number> = [],
+): { dots: number[]; gaps: number[]; strokes: number[] } {
+  const has = new Uint32Array(n);
+  const lacks = new Uint32Array(n);
+  const theirs = new Uint32Array(n);
+  const at = (ms: number): number => Math.min(n - 1, Math.floor(along(ms, now) * n));
+  const tally = (a: Uint32Array, i: number): void => {
+    a[i] = (a[i] ?? 0) + 1;
+  };
+  for (const s of mine) tally(s.lacks ? lacks : has, at(s.at));
+  for (const ms of others) tally(theirs, at(ms));
+  let last = -1;
+  for (let i = 0; i < n; i++) if (has[i]) last = i;
+  // after the last it has, a line that lacks any newer is broken to its end
+  let first = n;
+  for (let i = n - 1; i > last; i--) if (lacks[i]) first = last + 1;
+  const dots: number[] = [];
+  const gaps: number[] = [];
+  const strokes: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (has[i]) dots.push(i);
+    if (i >= first || (lacks[i] && !has[i])) gaps.push(i);
+    if (theirs[i]) strokes.push(i);
+  }
+  return { dots, gaps, strokes };
+}
