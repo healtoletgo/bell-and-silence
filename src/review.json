@@ -133,9 +133,9 @@
       "items": [
         {
           "name": "One page for export, import, Health and devices",
-          "what": "A proposal, not built, in its second version. The four rows of the menu become one page, Copies: one list of every place that has what you have made and played, your devices, Apple Health and an exported file alike, each with the line of your sessions under its name. Where the line stops is how far that copy goes. One + adds any of them. Other apps' sessions have a mark of their own, there and on Time: thin and quiet, beside the line, where yours are on it.",
-          "look": [["The proposal", "https://bell.healtoletgo.com/review/copies/"]],
-          "judge": "The name: Copies, or Sync. Whether a device can be removed. And whether you can tell other apps' sessions from yours at a glance."
+          "what": "A proposal, not built, in its third version. The four rows of the menu become one page, Sync: a list of what keeps itself up to date (your devices and Apple Health alike), each up to date or behind, and one + to connect another. Export and Import are two plain actions at its foot. Other apps' sessions have a mark of their own, there and on Time.",
+          "look": [["The proposal", "https://bell.healtoletgo.com/review/sync/"]],
+          "judge": "Whether it is plain enough now. Whether a device can be removed. And whether you can tell other apps' sessions from yours at a glance."
         },
         {
           "name": "The stores",

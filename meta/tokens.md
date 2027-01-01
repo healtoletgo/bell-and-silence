@@ -46,3 +46,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | Updating 597 to the new build, with data, on both phones | 222,426 | 142 | 2519 s | nothing lost |
 | 2026-12-31 | vesper | Opus | One page for export, import, Health and devices: a proposal | 243,405 | 36 | 592 s | at /review/copies/ |
 | 2026-12-31 | vesper | Opus | Copies redrawn as one list; a mark for other apps' sessions | 333,610 | 24 | 512 s | at /review/copies/ |
+| 2026-12-31 | vesper | Opus | The page becomes Sync, files out of the list | 118,144 | 18 | 412 s | at /review/sync/ |
