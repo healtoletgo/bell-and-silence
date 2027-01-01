@@ -23,7 +23,8 @@ test('every catch that drops its error says why, as "quiet:"', () => {
     const at = new URL(`../${root}/`, import.meta.url);
     for (const f of readdirSync(at, { recursive: true }) as string[]) {
       const ways = SILENT[f.split('.').pop() ?? ''];
-      if (!ways) continue;
+      // ios/App/App/public is the built site, copied in by `npm run wrap`: src/ is read as itself
+      if (!ways || f.startsWith('public/')) continue;
       const text = readFileSync(new URL(f, at), 'utf8');
       const lines = text.split('\n');
       for (const way of ways) {
