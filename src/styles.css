@@ -3729,21 +3729,25 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     0 0 0 3px var(--beadring, var(--surface)),
     inset 0 0 0 1.5px rgba(40, 28, 0, 0.35);
 }
+/* the hills stand before it */
+.ridge svg:not(.sunup) {
+  position: relative;
+}
 .ridge .sunup {
   position: absolute;
-  left: calc(50% - 38px);
-  top: 4px;
-  width: 76px;
-  height: 76px;
+  left: calc(50% - min(42%, 520px) - 26px);
+  top: 62px;
+  width: 52px;
+  height: 52px;
   color: var(--sun);
   fill: currentColor;
 }
 :root[data-theme="night"] .ridge .sunup {
   /* the moon as it is tonight: its icon's disc is 16 of 24 */
-  left: calc(50% - 57px);
-  top: -14px;
-  width: 114px;
-  height: 114px;
+  left: calc(50% - min(42%, 520px) - 39px);
+  top: 49px;
+  width: 78px;
+  height: 78px;
   color: #e9edf5;
 }
 :root[data-theme="night"] .ridge .sunup circle {

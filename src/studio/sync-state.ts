@@ -146,7 +146,7 @@ export function sentence(g: Glance): string {
   if (unmet.length) return `Your ${names(unmet)} has not synced with this ${g.here} yet.`;
   const large = g.devices.filter((d) => d.tooLarge);
   if (large.length) return `A file here is too large to sync to your ${names(large)}.`;
-  if (g.devices.length) return 'Nothing new here since your devices synced.';
+  if (g.devices.length) return 'Everything here is synced.';
   if (row === 'sent') return `Your sessions are sent to ${name}.`;
   if (row === 'showing') return `${name} only shows sessions here.`;
   if (row) return `${name} is not allowed yet.`;

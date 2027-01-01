@@ -365,7 +365,7 @@ async function joinAt(j: Join): Promise<void> {
   }
   // refused (already said): the code stays
   if (joined) joinedNow();
-  meet().catch((err: unknown) => fail('meet your other devices', err));
+  meet().catch((err: unknown) => fail('reach your other devices', err));
 }
 /** A sync with `id` failed: kept for its row, unless it is only absent. */
 function failedWith(id: string, err: unknown): void {
@@ -455,7 +455,7 @@ async function meet(ask = false): Promise<void> {
       meeting = false;
       // an iPhone says its refusal here (Devices.swift): the page says it where it matters
       if (err instanceof Error && err.message.includes('local network is not allowed')) {
-        noteError('meet your other devices', err);
+        noteError('reach your other devices', err);
         allowed = false;
         changed();
         return;
@@ -473,7 +473,7 @@ export function devicesOpened(joining = false): void {
   if (!shell || (!joining && !yours().length)) return;
   asking = !!shell.network && !meeting;
   if (asking) changed();
-  meet(true).catch((err: unknown) => fail('meet your other devices', err));
+  meet(true).catch((err: unknown) => fail('reach your other devices', err));
 }
 /** Whether the local network is refused, and whether the person is being asked for it now. */
 export const network = (): { allowed: boolean; asking: boolean } => ({ allowed, asking });
@@ -505,10 +505,10 @@ export function installDevices(after: () => void): void {
       go({ view: 'sync', part: null });
       await joinAt(join).catch((err: unknown) => fail('join your other device', err));
     }
-  })().catch((err: unknown) => fail('meet your other devices', err));
+  })().catch((err: unknown) => fail('reach your other devices', err));
   // come to the front: shown again, or (a desktop window) chosen again from another app
   const front = (): void => {
-    meet().catch((err: unknown) => fail('meet your other devices', err));
+    meet().catch((err: unknown) => fail('reach your other devices', err));
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') front();

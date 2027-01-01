@@ -533,6 +533,11 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
 
 # The UI's grammar (consistency pass)
 
+- **One shell for every page** (pages.ts `page`): Home, a practice, the editor, Time and Find, Sync with Add and Join,
+  and About each give it their title, one optional quiet line, Back, their signs and the width of their words; it makes
+  the ground, the column and the head. The title is 28 px in the reading face; the head stays while the page scrolls
+  under it. No page makes or restyles a head of its own (tests/head.test.ts). The player has a name and no head, and
+  sheets keep their own header.
 - **Pages and sheets, one way out each.** A page fills the screen (the practice editor, the
   player): it has **‹ Back** (the player has no word top left: see "Home is the practices; Time is a page", at the end), top left, and slides in from the right
   as it opens and back out as it goes. A sheet comes up over part of a page: it has **× Close**
@@ -554,7 +559,7 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   that repeats has the same arrow, outside every box. No time or duration on the box.
 - **Sheets** are one component: a header (Back or ×, the glyph, the name, its changed dot, More
   (…) and Play), the kin strip, then one line per property. The open score's sheet is the
-  editor's head, drawn by the same code. The catalog is a sheet titled "Add to the practice"; + only
+  editor's head, drawn by the same code. The catalog is a sheet titled "Add"; + only
   opens it. Sheets slide in from their edge and back out. Across
   (landscape) they run the full height at the right, over the header; close one to reach Play.
 - **Dragging in the score starts only from the grip:** six dots beside the selected object (a
@@ -695,7 +700,12 @@ Words: **Report**, one meaning: send a failure to the makers. Reviewed by orin b
 
 ## Sky: the look (2026-12-31)
 
-One look, by day and by night. The app's pages stand in a sky, things are lines on it, and there is one sun. Its one sheet is
+One look, by day and by night. **The sky is the sit:** sky, sun (by night the moon) and land stand only on Home, a
+practice's page and the player. Every other page has the plain ground. The sun is how far through the sit one is: it
+waits at the left, crosses and sets; one plain disc, no rays (the day and night switch in menus keeps its signs), and
+never good news or a clock on a page. The land is where the bells and Play are, and what belongs to them. Outside the
+rule: the light behind the hours on Time, which is data, and the wallpaper and screen saver, which follow the clock.
+Things are lines, and there is one sun. Its one sheet is
 src/styles.css; the drawings that are read from a thing (its line, its arc) are src/studio/look.ts. The pictures it was judged
 by are in review/sky. **Colours, faces and marks are said here and nowhere else.**
 
@@ -720,7 +730,7 @@ by are in review/sky. **Colours, faces and marks are said here and nowhere else.
 - **Faces:** Alegreya Sans for the interface; Alegreya for names, titles, notes and the words over a scene; IBM Plex Mono for a
   bell's numbers. All are carried in the page (src/fonts, SIL Open Font License, said in About).
 - **Home** is a list: each practice and bell is its name with a line under it, over one sky. Between practices and bells the land
-  rises, and over it the sun, or tonight's moon.
+  rises, and half behind the far hill at the left, where the player's sun rises, stands the sun, or tonight's moon (52 px).
 - **A practice's line** is as long as it lasts, 12 px a minute everywhere; past the row's width it fades off, as one with no end
   does; too short for a line, it is a dot. Its bells stand where they ring, hollow when chance decides that bell's time (src/studio/ringing.ts). Its shape is its scene's horizon, level in Space; a breathing practice's waves are texture, not time. **A bell's line**
   is its strike and its sound dying away: lower, longer waves; longer ringing, a longer line. A screen reader hears "4 bells",
@@ -2299,7 +2309,7 @@ own number. The site's build needs the whole history for it (pages.yml). That st
 on GitHub (Shawn); so a release is refused until its commit is pushed (release.ts).
 
 **Copy.** A copy icon anywhere is `copyButton` (dom.ts): it puts text on the clipboard, is a check for a moment once the clipboard has it,
-and is a copy icon again. The word for making another of a thing stays Duplicate, which has no icon. About's takes the **state** of the app (studio/state.ts): what
+and is a copy icon again. The word for making another of a thing stays Duplicate, which has no icon. About's is the words **Copy a report**, and takes the **state** of the app (studio/state.ts): what
 Export everything carries, without the files' bytes, and `app`: the build, the settings by name, the files' sizes and the last 100 messages. Import takes it.
 It has the person's notes in it, and says so beside the build. Never in it: the devices' key, their names and addresses, a join link's token.
 
@@ -2385,7 +2395,7 @@ Home's ⋯ has one row, **Sync**, for what keeps itself up to date and for the t
 (as About is: Back works, also from Time), `studio/sync-page.ts`; what it says is worked out in `studio/sync-state.ts`,
 which is pure and tested. The design it was built from is `review/sync/`.
 
-- **A sentence** on top, with the sun or the moon: "Nothing new here since your devices synced.", "New here since your
+- **A sentence,** the head's quiet line: "Everything here is synced.", "New here since your
   iPad last synced.", "Your iPad could not sync.", "Nothing syncs yet." and the like. Never "up to date" or "behind":
   the other may have changed since, or met a third.
 - **One list:** this device, your other devices (furthest behind last), and Apple Health or Health Connect. Each is a
@@ -2422,7 +2432,7 @@ which is pure and tested. The design it was built from is `review/sync/`.
   in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked.
 - **+** is Add: "Join a device" (its code, and on a phone or tablet Scan) and "Allow Apple Health", or "Install or
   update Health Connect". With one of them left it goes straight there. A kind a platform lacks is absent.
-- **At the foot,** on the land: **Export everything** and **Import**. Export of one practice, session or bell stays on
+- **At the foot,** under a line: **Export everything** and **Import**. Export of one practice, session or bell stays on
   that thing.
 - The local network is asked for on Join, or on opening Sync once a device is known; a device that has met none does
   not listen at launch. An iPhone's refusal, no Wi-Fi address (so no code) and a refused camera are said on the page.

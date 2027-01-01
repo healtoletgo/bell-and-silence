@@ -100,7 +100,7 @@ test('the sentence on top, for each state', () => {
   const met = { at: 5, version: 7 };
   const say = (g: Partial<Glance>): string => sentence({ ...base, ...g });
   assert.equal(say({}), 'Nothing syncs yet.');
-  assert.equal(say({ devices: ipad(met) }), 'Nothing new here since your devices synced.');
+  assert.equal(say({ devices: ipad(met) }), 'Everything here is synced.');
   assert.equal(say({ devices: ipad(met, '6 new sessions here since') }), 'New here since your iPad last synced.');
   assert.equal(say({ devices: ipad(undefined) }), 'Your iPad has not synced with this iPhone yet.');
   assert.equal(say({ devices: ipad({ ...met, failed: { at: 6, why: 'x' } }) }), 'Your iPad could not sync.');
