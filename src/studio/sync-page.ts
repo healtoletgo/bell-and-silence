@@ -3,12 +3,14 @@
 // and Export everything and Import at the foot, under a line. What it says is worked out in sync-state.ts; your
 // devices are devices.ts, Health is health.ts.
 import { $, el, fail, noteError } from '../dom.ts';
-import { ICONS } from '../icons.ts';
+import { ICONS, type IconName } from '../icons.ts';
 import { digest, isGone } from '../merge.ts';
 import { appKind, shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
 import { type Page, page } from '../pages.ts';
+import { list, row } from '../row.ts';
 import * as K from '../score/index.ts';
+import type { Device } from '../sync.ts';
 import { everything, onKept } from '../time/db.ts';
 import { isOther, type OtherSession } from '../time/other.ts';
 import { type Sat, sameSessions } from '../time/same.ts';
@@ -157,6 +159,8 @@ const head = (title: string, line = '', acts: HTMLElement[] = []): Page =>
   page('sync', { title, line, acts, column: '592px' });
 interface Row {
   key: string;
+  /** its sign: what kind of thing it is */
+  lead: IconName;
   name: string;
   when?: string;
   /** under the name, quiet */
@@ -229,42 +233,48 @@ function drawLine(box: HTMLElement): void {
   box.replaceChildren(svg);
 }
 
-function rowOf(r: Row): HTMLElement {
-  const box = el('div', 'splace');
-  const name = el('span', 'sname');
-  name.append(el('b', null, r.name));
-  if (r.when) name.append(el('span', 'swas', r.when));
+/** A Sync row, drawn as every row is (row.ts). */
+function rowOf(r: Row): HTMLLIElement {
   const line = r.line && (r.line.mine.length || r.line.others.length) ? el('span', 'sline') : null;
   if (line && r.line) lines.set(line, r.line);
   const open = unfolded.has(r.key);
-  const top = r.more ? el('button', 'stop') : el('div', 'stop');
-  if (top instanceof HTMLButtonElement) {
-    top.type = 'button';
-    top.setAttribute('aria-expanded', String(open));
-    top.dataset['key'] = r.key;
-    top.addEventListener('click', () => {
-      if (open) unfolded.delete(r.key);
-      else unfolded.add(r.key);
-      asking = null;
-      drawSync();
-    });
-    const chev = el('span', 'schev');
-    chev.innerHTML = ICONS.choose;
-    name.append(chev);
-  }
-  top.append(name);
-  if (line) top.append(line);
-  box.append(top);
-  if (r.note) box.append(r.note);
-  if (r.say) box.append(el('p', `ssay${r.warn ? ' warn' : ''}`, r.say));
-  if (r.acts) box.append(r.acts);
+  const say = r.note ? [r.note] : [];
+  if (r.say) say.push(el('span', `ssay${r.warn ? ' warn' : ''}`, r.say));
+  const more = r.acts ? [r.acts] : [];
   if (r.more && open) {
-    const more = el('div', 'smore');
-    for (const m of r.more) more.append(el('p', null, m));
-    if (r.moreActs) more.append(r.moreActs);
-    box.append(more);
+    const box = el('div', 'smore');
+    for (const m of r.more) box.append(el('p', null, m));
+    if (r.moreActs) box.append(r.moreActs);
+    more.push(box);
   }
-  return box;
+  const li = row({
+    name: r.name,
+    lead: sign(r.lead),
+    ...(line ? { line } : {}),
+    ...(r.when ? { word: r.when } : {}),
+    say,
+    more,
+    ...(r.more
+      ? {
+          expanded: open,
+          tap: () => {
+            if (open) unfolded.delete(r.key);
+            else unfolded.add(r.key);
+            asking = null;
+            drawSync();
+          },
+        }
+      : {}),
+  });
+  const top = li.querySelector<HTMLElement>('button.ropen');
+  if (top) top.dataset['key'] = r.key;
+  return li;
+}
+/** An icon of the app's family, as a row's sign. */
+function sign(name: IconName): HTMLElement {
+  const i = el('span', 'sicon');
+  i.innerHTML = ICONS[name];
+  return i;
 }
 
 /** Sessions as Time counts them: one, however many apps kept it (time/same.ts). */
@@ -287,9 +297,10 @@ const myLine = (lacks: ReadonlySet<string>): LineData['mine'] =>
 interface Seen {
   id: string;
   name: string;
+  kind: Device['kind'];
 }
 const otherDevices = (): Seen[] =>
-  devices().flatMap((d) => (isGone(d) || d.id === deviceId() ? [] : [{ id: d.id, name: d.name }]));
+  devices().flatMap((d) => (isGone(d) || d.id === deviceId() ? [] : [{ id: d.id, name: d.name, kind: d.kind }]));
 
 function deviceRow(d: Seen, first: boolean, now: number): Row {
   const last = lastSync(d.id);
@@ -307,8 +318,9 @@ function deviceRow(d: Seen, first: boolean, now: number): Row {
   else if (said) say = `${said}. ${OPEN_IT}`;
   else if (!last?.at) say = OPEN_IT;
   if (n?.tooLarge.length) say = `${say} ${tooLargeSaid(n.tooLarge)}`.trim();
-  const row: Row = {
+  const out: Row = {
     key: d.id,
+    lead: d.kind,
     name: d.name,
     when: last?.at ? `Synced ${day(last.at, now)}, ${civil(last.at)}` : '',
     say,
@@ -322,12 +334,12 @@ function deviceRow(d: Seen, first: boolean, now: number): Row {
   };
   if (last?.at) {
     const lacks = new Set(n?.sessions ?? []);
-    row.line = { mine: myLine(lacks), others: [] };
+    out.line = { mine: myLine(lacks), others: [] };
   }
-  if (!shell && first) row.acts = word('Sync now', syncPressed);
+  if (!shell && first) out.acts = word('Sync now', syncPressed);
   // a browser can tell the others only on a press, so it offers none
-  if (shell) row.moreActs = removeActs(d, last?.at, now);
-  return row;
+  if (shell) out.moreActs = removeActs(d, last?.at, now);
+  return out;
 }
 
 /** Remove, and once pressed the question, with Remove again under it: that one removes. */
@@ -361,7 +373,7 @@ function removeActs(d: Seen, at: number | undefined, now: number): HTMLElement {
 }
 
 /** Health's row, in each way it stands. */
-function healthRowOf(row: HealthRow): Row {
+function healthRowOf(stands: HealthRow): Row {
   const h = healthNow();
   const H = healthName();
   const owed = new Set(healthOwed());
@@ -369,8 +381,8 @@ function healthRowOf(row: HealthRow): Row {
   const reads = h.read === 'on' || h.read === 'unknown';
   const found = reads ? theirs() : [];
   const from = apps();
-  const writes = row === 'sent' || row === 'owed';
-  const note = el('p', 'ssay dim');
+  const writes = stands === 'sent' || stands === 'owed';
+  const note = el('span', 'ssay');
   if (writes) note.append('Gets your sessions. ');
   if (found.length) {
     const mark = el('i', 'smark');
@@ -395,22 +407,23 @@ function healthRowOf(row: HealthRow): Row {
   more.push(stop);
   const out: Row = {
     key: 'health',
+    lead: 'heart',
     name: H,
-    when: healthWhen(row, owes, healthSending()),
+    when: healthWhen(stands, owes, healthSending()),
     more,
     line: { mine: myLine(writes ? owed : new Set(mine.map((s) => s.id))), others: found },
-    far: row === 'sent' ? 0 : 1,
+    far: stands === 'sent' ? 0 : 1,
   };
   if (note.textContent) out.note = note;
   if (change) out.moreActs = change;
-  if (row === 'showing' || row === 'off') {
-    out.say = `Your sessions do not go there${row === 'off' ? ', and other apps’ are not shown' : ''}.${android() ? '' : ` To allow it: ${WHERE_IOS}.`}`;
+  if (stands === 'showing' || stands === 'off') {
+    out.say = `Your sessions do not go there${stands === 'off' ? ', and other apps’ are not shown' : ''}.${android() ? '' : ` To allow it: ${WHERE_IOS}.`}`;
     if (change) {
       out.acts = word('Open Health Connect', showHealthConnect);
       delete out.moreActs;
     }
-  } else if (row === 'owed') out.say = owedSaid(H, healthSending(), healthFailed());
-  else if (row === 'update') {
+  } else if (stands === 'owed') out.say = owedSaid(H, healthSending(), healthFailed());
+  else if (stands === 'update') {
     out.say = 'Health Connect needs to be installed or updated first.';
     out.acts = word('Install or update Health Connect', allow);
   }
@@ -466,14 +479,20 @@ function mainPage(root: HTMLElement): void {
   const col = el('div', 'acol');
   if (glance.blocked) col.append(el('p', 'ssay', NEARBY()));
 
-  const me: Row = { key: 'here', name: `This ${hereSaid()}`, line: { mine: myLine(new Set()), others: [] }, far: 0 };
+  const me: Row = {
+    key: 'here',
+    lead: isPhone() ? 'phone' : shell ? 'computer' : 'browser',
+    name: `This ${hereSaid()}`,
+    line: { mine: myLine(new Set()), others: [] },
+    far: 0,
+  };
   if (hr && (h.read === 'on' || h.read === 'unknown') && me.line) me.line.others = theirs();
   const rows = yours
     .sort((a, b) => (lastSync(b.id)?.at ?? 0) - (lastSync(a.id)?.at ?? 0))
     .map((d, i) => deviceRow(d, i === 0, now));
   if (hr) rows.push(healthRowOf(hr));
   rows.sort((a, b) => a.far - b.far);
-  for (const r of [me, ...rows]) col.append(rowOf(r));
+  col.append(list([me, ...rows].map(rowOf)));
   if (joinPending()) col.append(word('Sync now', syncPressed));
   else if (!rows.length)
     col.append(
@@ -523,31 +542,31 @@ function foot(): HTMLElement {
 function addPage(root: HTMLElement): void {
   const h = healthNow();
   const H = healthName();
-  const list = el('div', 'acol sadds');
-  const item = (title: string, about: string, run: () => void): void => {
-    const b = el('button');
-    b.type = 'button';
-    b.append(el('b', null, title), el('span', null, about));
-    b.addEventListener('click', run);
-    list.append(b);
+  const items: HTMLLIElement[] = [];
+  const item = (lead: IconName, title: string, about: string, run: () => void): void => {
+    items.push(row({ name: title, lead: sign(lead), say: [el('span', null, about)], tap: run }));
   };
   for (const a of adds(h, healthWrote()))
     if (a === 'join')
-      item('Join a device', 'Each then gets what the other has, over your own network.', () => toJoin(true));
+      item('phone', 'Join a device', 'Each then gets what the other has, over your own network.', () => toJoin(true));
     else if (a === 'allow')
       item(
+        'heart',
         `Allow ${H}`,
         `Your sessions go there, with names${android() ? ' and notes' : ', notes and ratings'}. Apps you allow there can read them. Sessions from other apps are shown here. ${H} asks which of the two you allow.`,
         allow,
       );
     else
       item(
+        'heart',
         'Install or update Health Connect',
         'Needed before your sessions can go there. Google Play opens; then come back.',
         allow,
       );
+  const col = el('div', 'acol');
+  col.append(list(items));
   if (healthCannot(h))
-    list.append(
+    col.append(
       el(
         'p',
         'ssay dim',
@@ -555,7 +574,7 @@ function addPage(root: HTMLElement): void {
       ),
     );
   head('Add');
-  root.append(list);
+  root.append(col);
 }
 
 function joinPage(root: HTMLElement): void {
@@ -598,8 +617,8 @@ function joinPage(root: HTMLElement): void {
         ),
       );
     if (canScan()) {
-      const row = el('p', 'scen');
-      row.append(
+      const scen = el('p', 'scen');
+      scen.append(
         word('Scan its code instead', () => {
           scanFailed = '';
           scanned().catch((err: unknown) => {
@@ -611,7 +630,7 @@ function joinPage(root: HTMLElement): void {
           });
         }),
       );
-      col.append(row);
+      col.append(scen);
     }
     if (scanFailed) col.append(el('p', 'ssay warn scen', `Could not join: ${scanFailed.replace(/\.$/, '')}.`));
     if (code.qr) col.append(el('p', 'scen dim', 'Works once, for two minutes. Then a new one shows.'));

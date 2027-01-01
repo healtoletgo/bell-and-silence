@@ -2679,28 +2679,6 @@ li.led > .rmore {
 .acol a:hover {
   color: var(--select);
 }
-/* the sources, as a book's last pages set them: the work, and under it who and when */
-.acol ul {
-  list-style: none;
-  margin: 24px 0;
-  padding: 0;
-}
-.acol li {
-  margin: 0 0 16px;
-  break-inside: avoid;
-}
-.acol li > a {
-  font: italic 400 var(--t-lead) / 1.4 var(--f-accent);
-}
-.acol li > span {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--t-small);
-  line-height: 1.5;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
 .acol summary {
   min-height: 44px;
   display: flex;
@@ -3971,7 +3949,7 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   align-self: start;
   padding-bottom: 16px;
 }
-.about button:not(.iconbtn) {
+.about button.sword {
   font: inherit;
   color: inherit;
   background: none;
@@ -3984,44 +3962,12 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   margin: 0;
   text-wrap: pretty;
 }
-.splace {
-  padding: 9px 0 11px;
-}
-.sync .stop {
+.sicon,
+.sicon svg {
   display: block;
-  width: 100%;
 }
-.sname {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
-  position: relative;
-}
-button.stop .sname {
-  padding-right: 32px;
-}
-.sname b {
-  flex: 1 1 auto;
-  font: 500 var(--t-title) / 1.3 var(--f-read);
-  overflow-wrap: anywhere;
-}
-.swas {
-  font-size: var(--t-small);
-  white-space: nowrap;
-}
-.schev {
-  position: absolute;
-  right: 0;
-  top: 4px;
-  color: var(--muted);
-}
-.schev svg {
-  width: 20px;
-  height: 20px;
-}
-.stop[aria-expanded="true"] .schev {
-  transform: rotate(180deg);
+.ssay {
+  display: block;
 }
 .sline {
   display: block;
@@ -4064,10 +4010,8 @@ button.stop .sname {
   vertical-align: 0.24em;
   margin-right: 2px;
 }
-.ssay,
 .smore {
   font-size: var(--t-small);
-  margin: 4px 0 0;
 }
 .dim,
 .smore {
@@ -4129,21 +4073,6 @@ button.stop .sname {
     grid-template-columns: 1fr 1fr;
     gap: 36px;
   }
-}
-.sync .sadds button {
-  display: block;
-  width: 100%;
-  padding: 13px 0;
-}
-.sadds b {
-  display: block;
-  font: 500 var(--t-title) / 1.3 var(--f-read);
-}
-.sadds span {
-  display: block;
-  font-size: var(--t-small);
-  color: var(--muted);
-  margin-top: 3px;
 }
 .sync .sjoin p {
   margin-bottom: 14px;

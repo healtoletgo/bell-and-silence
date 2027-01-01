@@ -4,6 +4,7 @@ import build from 'virtual:build';
 import { $, copyButton, el } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { page } from '../pages.ts';
+import { list, row } from '../row.ts';
 import { stateText } from './state.ts';
 import { render, ui } from './ui.ts';
 
@@ -13,7 +14,21 @@ export function showAbout(): void {
   $('about').scrollTop = 0;
 }
 
+/** The build writes each list of sources (scripts/about.ts); here they are drawn as every list is. */
+function drawSources(): void {
+  for (const ul of $('about').querySelectorAll('ul.sources')) {
+    const rows = [...ul.children].map((li) => {
+      const a = li.querySelector('a');
+      const said = li.querySelector('span')?.textContent;
+      if (!a || !said) throw new Error(`about: a source has no link or no words: ${li.textContent}`);
+      return row({ name: a.textContent ?? '', href: a.href, say: [el('span', null, said)] });
+    });
+    ul.replaceWith(list(rows));
+  }
+}
+
 export function installAbout(): void {
+  drawSources();
   page('about', { title: 'About', acts: [], column: '592px' });
   const date = new Date(build.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
   // the build's own line leads to what it was made from: that commit, whatever has changed since
