@@ -1,13 +1,25 @@
 // What the Sync page says, worked out from what is kept (DESIGN.md, "Sync"): what is new here since a
 // device last synced, the sentence on top, each row's line, Health's row and what + offers. Pure: no
 // page, no network, no storage, so a test can ask it anything.
+import { Said } from '../errors.ts';
 import { type Digest, isGone, type Kept, lacking } from '../merge.ts';
 import type { Health } from '../native-health.ts';
 import { LARGEST } from '../sync.ts';
 
+/** One wording for a device that cannot be reached. */
+export const UNREACHED =
+  'your other device could not be reached. Open Bell & Silence on it, on the same network, and try again';
+/** And for one that answered no. */
+export const REFUSED = 'your other device refused';
+/** What a POST's failure was: each shell says "it answered …" when the other refused or failed;
+ * anything else is no answer at all, and a device only absent. */
+export const postFailure = (err: unknown): Said =>
+  new Said(err instanceof Error && /\bit answered\b/.test(err.message) ? REFUSED : UNREACHED, { cause: err });
+export const isAbsent = (err: unknown): boolean => err instanceof Said && err.message === UNREACHED;
+
 /** What this device alone keeps of one it syncs with: never in the `Device` record, which is merged
  * and sent (its `met` may be a third device's). */
-export interface Met {
+export interface LastSync {
   /** when the two last synced with each other, directly */
   at?: number;
   /** what it then had, as a digest: this device's, less what it wanted and was not given */
@@ -64,7 +76,9 @@ const here = (s: Health['write']): boolean => s !== 'unavailable' && s !== 'unsu
 /** How Health's row stands; null: it is not in the list (not here, or never asked). `wrote`: writing
  * was on once, so a Health Connect that must be updated still has a row. */
 export type HealthRow = 'sent' | 'owed' | 'showing' | 'off' | 'update';
-export function healthRow(h: Health, owed: number, wrote: boolean): HealthRow | null {
+export function healthRow(h: Health, owedIds: readonly string[], wrote: boolean): HealthRow | null {
+  // a deletion still to send is owed as a session is
+  const owed = owedIds.length;
   if (!here(h.write) && !here(h.read)) return null;
   if (h.write === 'update') return wrote ? 'update' : null;
   if (!chosen(h.write) && !chosen(h.read)) return null;
@@ -72,21 +86,27 @@ export function healthRow(h: Health, owed: number, wrote: boolean): HealthRow | 
   // Apple never says a read was allowed: asked is chosen. Android says a refusal.
   return h.read === 'on' || h.read === 'unknown' ? 'showing' : 'off';
 }
-export const healthWhen = (row: HealthRow, owed: number): string =>
-  row === 'sent'
-    ? 'Sent'
-    : row === 'showing'
-      ? 'Showing only'
-      : row === 'off'
-        ? 'Not allowed'
-        : owed
-          ? `${count(owed)} not sent yet`
-          : 'Needs an update';
+export const healthWhen = (row: HealthRow, owed: number, sending: number | null): string =>
+  row === 'owed' && sending
+    ? `Sending, ${sending.toLocaleString()} left`
+    : row === 'sent'
+      ? 'Sent'
+      : row === 'showing'
+        ? 'Showing only'
+        : row === 'off'
+          ? 'Not allowed'
+          : owed
+            ? `${count(owed)} not sent yet`
+            : 'Needs an update';
+
+/** Under a row that owes: that Health refused, only when nothing is being sent and a send failed. */
+export const owedSaid = (name: string, sending: number | null, failed: boolean): string =>
+  sending === null && failed ? `${name} refused. It is tried again each time you open the app.` : '';
 
 /** What + offers: a device everywhere; Health where it can still be allowed (or must be installed). */
 export type Add = 'join' | 'allow' | 'update';
 export function adds(h: Health, wrote: boolean): Add[] {
-  const row = healthRow(h, 0, wrote);
+  const row = healthRow(h, [], wrote);
   if (row) return ['join'];
   if (h.write === 'update') return ['join', 'update'];
   return h.write === 'ask' || h.read === 'ask' ? ['join', 'allow'] : ['join'];
@@ -101,25 +121,28 @@ export interface Glance {
   /** this device's version */
   version: number;
   blocked: boolean;
-  devices: { name: string; met: Met | undefined; news: string }[];
+  devices: { name: string; last: LastSync | undefined; news: string; tooLarge: boolean }[];
   health: { name: string; row: HealthRow | null; owed: number };
 }
 export function sentence(g: Glance): string {
   const names = (list: { name: string }[]): string =>
     list.length > 2 ? `${list[0]?.name}, ${list[1]?.name} and others` : list.map((d) => d.name).join(' and your ');
   if (g.blocked) return `This ${g.here} may not use your network.`;
-  const failed = g.devices.filter((d) => d.met?.failed);
+  const failed = g.devices.filter((d) => d.last?.failed);
   if (failed.length) return `Your ${names(failed)} could not sync.`;
-  if (g.devices.some((d) => (d.met?.version ?? 0) > g.version)) return `This ${g.here} needs an update.`;
-  const old = g.devices.filter((d) => d.met?.version !== undefined && d.met.version < g.version);
-  if (old.length) return `Your ${names(old)} needs an update.`;
+  if (g.devices.some((d) => (d.last?.version ?? 0) > g.version)) return `This ${g.here} needs an update.`;
+  // known only from their last sync: it may have been updated since
+  const old = g.devices.filter((d) => d.last?.version !== undefined && d.last.version < g.version);
+  if (old.length) return `Your ${names(old)} had an older version when they last synced.`;
   const { row, owed, name } = g.health;
   if (owed && (row === 'owed' || row === 'update'))
     return `${count(owed)} ${owed === 1 ? 'is' : 'are'} not sent to ${name} yet.`;
   const news = g.devices.filter((d) => d.news);
   if (news.length) return `New here since your ${names(news)} last synced.`;
-  const unmet = g.devices.filter((d) => !d.met?.at);
+  const unmet = g.devices.filter((d) => !d.last?.at);
   if (unmet.length) return `Your ${names(unmet)} has not synced with this ${g.here} yet.`;
+  const large = g.devices.filter((d) => d.tooLarge);
+  if (large.length) return `A file here is too large to sync to your ${names(large)}.`;
   if (g.devices.length) return 'Nothing new here since your devices synced.';
   if (row === 'sent') return `Your sessions are sent to ${name}.`;
   if (row === 'showing') return `${name} only shows sessions here.`;

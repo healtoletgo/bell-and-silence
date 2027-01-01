@@ -10,7 +10,7 @@ import { healthName } from '../native-health.ts';
 import * as K from '../score/index.ts';
 import { theme } from '../theme.ts';
 import { everything, onKept } from '../time/db.ts';
-import { besideOurs } from '../time/other.ts';
+import { besideOurs, type OtherSession } from '../time/other.ts';
 import * as T from '../time/session.ts';
 import {
   canScan,
@@ -20,19 +20,31 @@ import {
   devicesOpened,
   joinCode,
   joinPending,
-  metOf,
+  lastSync,
   myKind,
   network,
   onDevices,
   onJoined,
   scanned,
   syncPressed,
+  syncsRead,
 } from './devices.ts';
-import { allowHealth, healthNow, healthOwed, healthWrote, lookHealth, onHealth, showHealthConnect } from './health.ts';
+import {
+  allowHealth,
+  healthFailed,
+  healthKnown,
+  healthNow,
+  healthOwed,
+  healthSending,
+  healthWrote,
+  lookHealth,
+  onHealth,
+  showHealthConnect,
+} from './health.ts';
 import { keptFiles } from './media.ts';
 import { moonPhase } from './moon.ts';
 import { back, go } from './nav.ts';
-import { onOthers, others } from './others.ts';
+import { onOthers, others, othersRead } from './others.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
 import {
   adds,
@@ -44,6 +56,7 @@ import {
   type NewHere,
   newHere,
   newSaid,
+  owedSaid,
   sentence,
   stretches,
   tooLargeSaid,
@@ -68,11 +81,14 @@ let mine: T.Session[] = [];
 let news = new Map<string, NewHere>();
 let reading = false;
 let again = false;
+/** Whether what is kept, what is new and the last syncs are read: until then the page claims nothing. */
+let keptRead = false;
 async function readKept(): Promise<void> {
+  await syncsRead;
   const sessions = (await everything()).filter((k) => isGone(k) || k.how !== null);
   mine = sessions.filter((k): k is T.Session => !isGone(k));
   const ids = devices()
-    .filter((d) => !isGone(d) && d.id !== deviceId() && metOf(d.id)?.had)
+    .filter((d) => !isGone(d) && d.id !== deviceId() && lastSync(d.id)?.had)
     .map((d) => d.id);
   const next = new Map<string, NewHere>();
   if (ids.length) {
@@ -80,11 +96,12 @@ async function readKept(): Promise<void> {
     const now = await digest({ objects: keptObjects(), sessions, files: files.keys() });
     const sizes = new Map([...files].map(([id, b]) => [id, b.size]));
     for (const id of ids) {
-      const had = metOf(id)?.had;
+      const had = lastSync(id)?.had;
       if (had) next.set(id, newHere(now, had, { sessions, sizes }));
     }
   }
   news = next;
+  keptRead = true;
 }
 /** Read again what is kept, and draw: one reading at a time. */
 function refresh(): void {
@@ -260,7 +277,14 @@ function rowOf(r: Row): HTMLElement {
 }
 
 /** Other apps' sessions, as Time shows them: not their copies of yours. */
-const theirs = (): number[] => besideOurs(others(), mine).map((o) => o.start);
+let beside: { others: readonly OtherSession[]; mine: T.Session[]; list: OtherSession[] } | null = null;
+/** Worked out once until either list changes. */
+function besideMine(): OtherSession[] {
+  const o = others();
+  if (!beside || beside.others !== o || beside.mine !== mine) beside = { others: o, mine, list: besideOurs(o, mine) };
+  return beside.list;
+}
+const theirs = (): number[] => besideMine().map((o) => o.start);
 const myLine = (lacks: ReadonlySet<string>): LineData['mine'] =>
   mine.map((s) => ({ at: T.startedAt(s), lacks: lacks.has(s.id) }));
 
@@ -272,26 +296,25 @@ const otherDevices = (): Seen[] =>
   devices().flatMap((d) => (isGone(d) || d.id === deviceId() ? [] : [{ id: d.id, name: d.name }]));
 
 function deviceRow(d: Seen, first: boolean, now: number): Row {
-  const met = metOf(d.id);
+  const last = lastSync(d.id);
   const n = news.get(d.id);
   const said = n ? newSaid(n) : '';
-  const version = met?.version;
+  const version = last?.version;
   let say = '';
   let warn = false;
-  if (met?.failed) {
-    say = `Could not sync at ${civil(met.failed.at)}: ${met.failed.why.replace(/\.$/, '')}.`;
+  if (last?.failed) {
+    say = `Could not sync at ${civil(last.failed.at)}: ${last.failed.why.replace(/\.$/, '')}.`;
     warn = true;
   } else if (version !== undefined && version > VERSION)
     say = `Update this ${hereSaid()}. Until then it gets nothing new from there.`;
-  else if (version !== undefined && version < VERSION)
-    say = 'Update Bell & Silence on it. Until then it gets nothing new from here.';
+  else if (version !== undefined && version < VERSION) say = 'It had an older version when they last synced.';
   else if (said) say = `${said}. ${OPEN_IT}`;
-  else if (!met?.at) say = OPEN_IT;
+  else if (!last?.at) say = OPEN_IT;
   if (n?.tooLarge.length) say = `${say} ${tooLargeSaid(n.tooLarge)}`.trim();
   const row: Row = {
     key: d.id,
     name: d.name,
-    when: met?.at ? `Synced ${day(met.at, now)}, ${civil(met.at)}` : '',
+    when: last?.at ? `Synced ${day(last.at, now)}, ${civil(last.at)}` : '',
     say,
     warn,
     more: [
@@ -299,9 +322,9 @@ function deviceRow(d: Seen, first: boolean, now: number): Row {
         ? 'Syncs by itself when Bell & Silence is open on both, on the same network.'
         : 'Syncs when you press Sync now, with Bell & Silence open on it, on the same network.',
     ],
-    far: met?.at ? (said || met.failed ? now - met.at : 0) : Number.MAX_SAFE_INTEGER,
+    far: last?.at ? (said || last.failed ? now - last.at : 0) : Number.MAX_SAFE_INTEGER,
   };
-  if (met?.at) {
+  if (last?.at) {
     const lacks = new Set(n?.sessions ?? []);
     row.line = { mine: myLine(lacks), others: [] };
   }
@@ -314,10 +337,10 @@ function healthRowOf(row: HealthRow): Row {
   const h = healthNow();
   const H = healthName();
   const owed = new Set(healthOwed());
-  const owes = mine.filter((s) => owed.has(s.id)).length;
+  const owes = owed.size;
   const reads = h.read === 'on' || h.read === 'unknown';
   const found = reads ? theirs() : [];
-  const apps = new Set(besideOurs(others(), mine).map((o) => o.source.id)).size;
+  const apps = new Set(besideMine().map((o) => o.source.id)).size;
   const writes = row === 'sent' || row === 'owed';
   const note = el('p', 'ssay dim');
   if (writes) note.append('Gets your sessions. ');
@@ -325,7 +348,8 @@ function healthRowOf(row: HealthRow): Row {
     const mark = el('i', 'smark');
     mark.setAttribute('aria-hidden', 'true');
     note.append(mark, ` ${found.length.toLocaleString()} from ${apps} other app${apps === 1 ? '' : 's'}, only shown.`);
-  } else if (writes) note.append(reads ? 'None from other apps found.' : 'Showing other apps’ is not allowed.');
+  } else if (writes && (!reads || othersRead()))
+    note.append(reads ? 'None from other apps found.' : 'Showing other apps’ is not allowed.');
   const change = android() ? word('Open Health Connect', showHealthConnect) : undefined;
   const stop = android() ? 'To stop, open Health Connect.' : `To stop: ${WHERE_IOS}.`;
   const more = writes
@@ -334,7 +358,7 @@ function healthRowOf(row: HealthRow): Row {
   if (reads) more.push('Other apps’ sessions are not kept, and Bell & Silence sends them to no other device.');
   if (reads && android() && h.history !== 'on')
     more.push('You see those from 30 days before you first allowed Health Connect.');
-  if (reads && !found.length)
+  if (reads && othersRead() && !found.length)
     more.push(
       android()
         ? 'If you expect some, look in Health Connect.'
@@ -344,7 +368,7 @@ function healthRowOf(row: HealthRow): Row {
   const out: Row = {
     key: 'health',
     name: H,
-    when: healthWhen(row, owes),
+    when: healthWhen(row, owes, healthSending()),
     more,
     line: { mine: myLine(writes ? owed : new Set(mine.map((s) => s.id))), others: found },
     far: row === 'sent' ? 0 : 1,
@@ -357,7 +381,7 @@ function healthRowOf(row: HealthRow): Row {
       out.acts = word('Open Health Connect', showHealthConnect);
       delete out.moreActs;
     }
-  } else if (row === 'owed') out.say = `${H} refused. It is tried again each time you open the app.`;
+  } else if (row === 'owed') out.say = owedSaid(H, healthSending(), healthFailed());
   else if (row === 'update') {
     out.say = 'Health Connect needs to be installed or updated first.';
     out.acts = word('Install or update Health Connect', allow);
@@ -366,12 +390,10 @@ function healthRowOf(row: HealthRow): Row {
 }
 
 function allow(): void {
-  allowHealth()
-    .then(() => {
-      // from Add: back to the list, where its row now is
-      if (ui.view === 'sync' && part === 'add') back();
-    })
-    .catch((err: unknown) => fail(`connect ${healthName()}`, err));
+  allowHealth(() => {
+    // from Add: back to the list, where its row now is, while sessions are still being sent
+    if (ui.view === 'sync' && part === 'add') back();
+  }).catch((err: unknown) => fail(`connect ${healthName()}`, err));
 }
 const toJoin = (replace = false): void => go({ view: 'sync', part: 'join' }, replace);
 
@@ -381,9 +403,11 @@ function mainPage(root: HTMLElement): void {
   const h = healthNow();
   const net = network();
   const yours = otherDevices();
-  const owed = new Set(healthOwed());
-  const owes = mine.filter((s) => owed.has(s.id)).length;
-  const hr = isPhone() ? healthRow(h, owes, healthWrote()) : null;
+  const owed = healthOwed();
+  const owes = owed.length;
+  const hr = isPhone() ? healthRow(h, owed, healthWrote()) : null;
+  // no claim before what it rests on is read
+  const ready = keptRead && (!isPhone() || healthKnown());
   const can = adds(h, healthWrote());
   const more = can.length > 1 || healthCannot(h);
   const plus = el('button', 'iconbtn splus');
@@ -399,7 +423,7 @@ function mainPage(root: HTMLElement): void {
     blocked: !net.allowed && !net.asking && yours.length > 0,
     devices: yours.map((d) => {
       const n = news.get(d.id);
-      return { name: d.name, met: metOf(d.id), news: n ? newSaid(n) : '' };
+      return { name: d.name, last: lastSync(d.id), news: n ? newSaid(n) : '', tooLarge: !!n?.tooLarge.length };
     }),
     health: { name: healthName(), row: hr, owed: owes },
   };
@@ -410,6 +434,13 @@ function mainPage(root: HTMLElement): void {
   sky.setAttribute('aria-hidden', 'true');
   sky.innerHTML = theme() === 'day' ? SUN_ICON : moonIcon(moonPhase(now));
   top.append(said, sky);
+  if (!ready) {
+    said.textContent = '';
+    const col = el('div', 'acol');
+    col.append(top);
+    root.append(head('Sync', plus), col, foot());
+    return;
+  }
 
   const col = el('div', 'acol');
   col.append(top);
@@ -418,7 +449,7 @@ function mainPage(root: HTMLElement): void {
   const me: Row = { key: 'here', name: `This ${hereSaid()}`, line: { mine: myLine(new Set()), others: [] }, far: 0 };
   if (hr && (h.read === 'on' || h.read === 'unknown') && me.line) me.line.others = theirs();
   const rows = yours
-    .sort((a, b) => (metOf(b.id)?.at ?? 0) - (metOf(a.id)?.at ?? 0))
+    .sort((a, b) => (lastSync(b.id)?.at ?? 0) - (lastSync(a.id)?.at ?? 0))
     .map((d, i) => deviceRow(d, i === 0, now));
   if (hr) rows.push(healthRowOf(hr));
   rows.sort((a, b) => a.far - b.far);
@@ -535,11 +566,8 @@ function joinPage(root: HTMLElement): void {
     const code = joinCode();
     col.append(
       el('p', 'sbig', 'Scan this with your other device.'),
-      el(
-        'p',
-        null,
-        'There: Sync, then + to join a device, then Scan. Or use its camera, for the website. Each then gets what the other has.',
-      ),
+      el('p', null, 'On it: Sync, then +, then Scan.'),
+      el('p', 'dim', 'Or its camera, for the website.'),
     );
     if (code.qr) col.append(code.qr);
     else if (code.noAddress)
@@ -556,6 +584,8 @@ function joinPage(root: HTMLElement): void {
         word('Scan its code instead', () => {
           scanFailed = '';
           scanned().catch((err: unknown) => {
+            // left meanwhile: nowhere on the page to say it
+            if (ui.view !== 'sync' || part !== 'join') return fail('join your other device', err);
             scanFailed = err instanceof Error ? err.message : String(err);
             noteError('scan the code of your other device', err);
             drawSync();
@@ -591,6 +621,7 @@ export function showSync(next: Part): void {
   if (came) {
     imported = null;
     unfolded.clear();
+    keptRead = false;
   }
   if (next !== part) scanFailed = '';
   const turned = came || next !== part;

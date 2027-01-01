@@ -28,7 +28,7 @@ import { keptFiles } from './media.ts';
 import { go } from './nav.ts';
 import { qrSvg } from './qr.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
-import type { Met } from './sync-state.ts';
+import { isAbsent, type LastSync, postFailure, REFUSED, UNREACHED } from './sync-state.ts';
 import { bundleFrom, renamed, takeIn } from './transfer.ts';
 
 /** The site a QR code opens: the official one, where a browser keeps its data. */
@@ -131,17 +131,17 @@ async function keepKey(k: Uint8Array): Promise<void> {
 }
 
 // ---------- what this device alone keeps of each it syncs with ----------
-let mets: Record<string, Met> = {};
-export const metOf = (id: string): Met | undefined => mets[id];
-const metRead = keyStore((s) => s.get('met') as IDBRequest<unknown>)
+let syncs: Record<string, LastSync> = {};
+export const lastSync = (id: string): LastSync | undefined => syncs[id];
+export const syncsRead = keyStore((s) => s.get('synced') as IDBRequest<unknown>)
   .then((m) => {
-    if (typeof m === 'object' && m !== null) mets = { ...(m as Record<string, Met>), ...mets };
+    if (typeof m === 'object' && m !== null) syncs = { ...(m as Record<string, LastSync>), ...syncs };
   })
   .catch((err: unknown) => noteError('read when your devices last synced (shown as never until they sync)', err));
-function noteMet(id: string, m: Met): void {
-  mets[id] = m;
-  metRead
-    .then(() => keyStore((s) => s.put(mets, 'met')))
+function noteSync(id: string, m: LastSync): void {
+  syncs[id] = m;
+  syncsRead
+    .then(() => keyStore((s) => s.put(syncs, 'synced')))
     .catch((err: unknown) => fail('keep when your devices last synced', err));
   changed();
 }
@@ -187,7 +187,7 @@ const here: Here = {
     changed();
   },
   synced: (id, version, had) => {
-    const was = mets[id];
+    const was = syncs[id];
     // news once: when what it says of itself changes
     if (version > VERSION && (was?.version ?? 0) <= VERSION) {
       const name = devices().find((d) => d.id === id && !isGone(d));
@@ -196,7 +196,7 @@ const here: Here = {
         openSync,
       );
     }
-    noteMet(id, { at: Date.now(), version, ...(had ? { had } : {}) });
+    noteSync(id, { at: Date.now(), version, ...(had ? { had } : {}) });
   },
   joined: (d) => {
     toast(`${d.name} joined.`, openSync);
@@ -255,15 +255,10 @@ export function joinOf(hash: string): Join | null {
 // ---------- a native: meeting the others ----------
 /** The devices found on the network now (Bonjour), by id: their addresses. */
 const found = new Map<string, string[]>();
-/** One wording for a device that cannot be reached. */
-const UNREACHED =
-  'your other device could not be reached. Open Bell & Silence on it, on the same network, and try again';
-/** And for one that answered no. */
-const REFUSED = 'your other device refused. Open Sync on it, and join again with the code it shows';
 /** Sync with a device at the first of its addresses that answers (`token`: joining it). */
-async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise<void> {
+async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise<boolean> {
   const s = shell;
-  if (!s) return;
+  if (!s) return false;
   let last: unknown = new Error('it has no address');
   for (const a of addresses)
     try {
@@ -271,12 +266,13 @@ async function syncAt(addresses: readonly string[], token?: Uint8Array): Promise
         here,
         (body) =>
           s.post(a, body).catch((err: unknown) => {
-            throw new Said(UNREACHED, { cause: err });
+            throw postFailure(err);
           }),
         token,
       );
     } catch (err) {
-      last = err;
+      // an answer at one address says more than silence at another
+      if (!(last instanceof Said) || isAbsent(last)) last = err;
     }
   throw last;
 }
@@ -287,21 +283,26 @@ async function joinAt(j: Join): Promise<void> {
   while (running) await running;
   const joining = syncAt(j.addresses, j.token);
   // quiet: the line only waits for the join; its failure is the caller's, through `joining`
-  running = joining.catch(() => undefined);
+  running = joining.then(
+    () => undefined,
+    () => undefined,
+  );
+  let joined = false;
   try {
-    await joining;
+    joined = await joining;
   } finally {
     running = null;
   }
-  joinedNow();
+  // refused (already said): the code stays
+  if (joined) joinedNow();
   meet().catch((err: unknown) => fail('meet your other devices', err));
 }
 /** A sync with `id` failed: kept for its row, unless it is only absent. */
 function failedWith(id: string, err: unknown): void {
   noteError('sync with one of your devices', err);
-  if (err instanceof Said && err.message === UNREACHED) return;
+  if (isAbsent(err)) return;
   const why = err instanceof Error ? err.message : String(err);
-  noteMet(id, { ...mets[id], failed: { at: Date.now(), why } });
+  noteSync(id, { ...syncs[id], failed: { at: Date.now(), why } });
 }
 /** Sync with each device found, one after another; asked while that runs, once more after it (and no more). */
 function syncFound(): void {
@@ -354,6 +355,8 @@ let allowed = true;
 let asking = false;
 /** Whether this device listens and looks for the others: begun once, when the local network is allowed. */
 let meeting = false;
+/** Whether Join is shown: it must meet even with no key. */
+let joinOpen = false;
 /** Whether the shell has said where this device can be called. */
 let said = false;
 /** Be here and meet the others, if the local network is allowed (`ask`: the person is asked first); not allowed, only this device's name is known. */
@@ -362,7 +365,7 @@ async function meet(ask = false): Promise<void> {
   if (!s) return;
   // an iPhone asks for the local network as soon as it listens: not for someone with no device to meet
   await keyRead;
-  if (!ask && !key) return;
+  if (!ask && !key && !joinOpen) return;
   allowed = s.network ? await s.network(ask) : true;
   if (ask) asking = false;
   if (allowed && !meeting) {
@@ -392,8 +395,9 @@ async function meet(ask = false): Promise<void> {
 /** Sync is opened with a device known, or Join: the moment to ask for the local network, where it
  * must be asked for. Never for someone who came to export. */
 export function devicesOpened(joining = false): void {
+  joinOpen = joining;
   if (!shell || (!joining && devices().length < 2)) return;
-  asking = !allowed;
+  asking = !!shell.network && !meeting;
   if (asking) changed();
   meet(true).catch((err: unknown) => fail('meet your other devices', err));
 }
@@ -405,7 +409,7 @@ export const myKind = (): Device['kind'] => me.kind;
 /**
  * At launch: on a native, listen, say this device is here, find the others and sync with each, by
  * itself; a #join link (the QR code's) joins the device it names. In a browser, a #join link waits
- * for its press (Sync). `after` draws Home again when something came in; `drawMenu` its ⋯.
+ * for its press (Sync now). `after` draws the app again when something came in.
  */
 export function installDevices(after: () => void): void {
   redraw = after;
@@ -577,12 +581,8 @@ export function syncPressed(): void {
       changed();
     }
   })().catch((err: unknown) => {
-    const met = devices().find((d) => !isGone(d) && d.addresses.some((a) => addresses.includes(a)));
-    if (met && met.id !== deviceId())
-      noteMet(met.id, {
-        ...mets[met.id],
-        failed: { at: Date.now(), why: err instanceof Error ? err.message : String(err) },
-      });
+    const to = devices().find((d) => !isGone(d) && d.addresses.some((a) => addresses.includes(a)));
+    if (to && to.id !== deviceId()) failedWith(to.id, err);
     fail('sync with your other devices', err);
   });
 }
@@ -624,5 +624,6 @@ export async function scanned(): Promise<void> {
 }
 /** The code is not shown: its token is let go (a new one is made when it shows again). */
 export function devicesLeft(): void {
+  joinOpen = false;
   shownToken = null;
 }

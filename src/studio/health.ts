@@ -91,6 +91,15 @@ async function send(k: T.Kept, what: Owed): Promise<Error | null> {
     return err instanceof Error ? err : new Error(String(err));
   }
 }
+/** How many are left to send while sending (null: nothing is being sent). */
+let left: number | null = null;
+export const healthSending = (): number | null => left;
+/** Whether the last send was refused. */
+let failed = false;
+export const healthFailed = (): boolean => failed;
+/** Whether Health has said how it stands (or could not: a card says so). */
+let known = false;
+export const healthKnown = (): boolean => known;
 /** Send what is owed; a refusal now (the app in front) is said. One at a time. */
 let sending: Promise<void> | null = null;
 function retry(): Promise<void> {
@@ -101,15 +110,29 @@ function retry(): Promise<void> {
   return sending;
 }
 async function sendOwed(): Promise<void> {
-  const m = owed();
-  if (!m.size) return;
+  if (!owed().size) return;
   const kept = new Map((await everything()).map((k) => [k.id, k]));
+  const m = owed();
   const refused: Error[] = [];
-  for (const [id, what] of m) {
-    const why = await send(kept.get(id) ?? { id, deleted: Date.now() }, what);
-    if (why) refused.push(why);
+  left = m.size;
+  let drawn = Date.now();
+  changed();
+  try {
+    for (const [id, what] of m) {
+      const why = await send(kept.get(id) ?? { id, deleted: Date.now() }, what);
+      if (why) refused.push(why);
+      left--;
+      // the page counts them down, now and then
+      if (Date.now() - drawn > 500) {
+        drawn = Date.now();
+        changed();
+      }
+    }
+  } finally {
+    left = null;
   }
   const n = refused.length;
+  failed = n > 0;
   if (n)
     fail(
       `write to ${healthName()}`,
@@ -123,11 +146,14 @@ async function heard(h: Health): Promise<void> {
   last = h;
   if (h.write === 'off' || h.write === 'ask') localStorage.removeItem(WRITING);
   if (h.write === 'on' && !localStorage.getItem(WRITING)) {
+    const sessions = await everything();
+    // read after the wait: what was owed meanwhile stays
     const m = owed();
-    for (const k of await everything()) if (!T.isTombstone(k) && k.how !== null) oweInto(m, k.id, 'set');
+    for (const k of sessions) if (!T.isTombstone(k) && k.how !== null) oweInto(m, k.id, 'set');
     setOwed(m);
     localStorage.setItem(WRITING, '1');
   }
+  known = true;
   changed();
 }
 
@@ -141,7 +167,7 @@ async function write(k: T.Kept, what: Owed): Promise<void> {
     throw err;
   }
   const then = onSessionKept(h.write);
-  if (then === 'send') await send(k, what);
+  if (then === 'send' && (await send(k, what))) failed = true;
   if (then !== 'owe') return;
   owe(k.id, what);
   if (localStorage.getItem(WRITING)) {
@@ -164,7 +190,11 @@ export function lookHealth(): void {
       if (ui.view === 'time' || ui.view === 'sync' || !chosen(h.read)) await readOthers(h);
       return h.write === 'on' ? retry() : undefined;
     })
-    .catch((err: unknown) => fail(`ask ${healthName()}`, err));
+    .catch((err: unknown) => {
+      known = true;
+      changed();
+      fail(`ask ${healthName()}`, err);
+    });
 }
 /** Hear what is kept, and, when the app is back, the state of Health, what is still to send, and theirs again. */
 export function installHealth(): void {
@@ -197,9 +227,10 @@ export function installHealth(): void {
 }
 /** Health's own sheet: writing and reading asked together (either refusable), from Add or its row;
  * where Health Connect must first be installed or updated, Play's page. */
-export async function allowHealth(): Promise<void> {
+export async function allowHealth(answered: () => void): Promise<void> {
   const h = await connectHealth();
   await heard(h);
+  answered();
   await readOthers(h);
   if (h.write === 'on') await retry();
 }

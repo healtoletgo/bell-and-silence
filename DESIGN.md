@@ -2393,12 +2393,12 @@ which is pure and tested. The design it was built from is `review/sync/`.
   many sessions.
 - **A device's row:** "Synced today, 8:52am"; under it only when there is something: "6 new sessions here since" or
   "Changes here since" and "Open Bell & Silence on it, on this network."; "Could not sync at 8:52am: …" with its cause;
-  an older or newer version; a file too large. Kept for this, on this device alone (`Met`, IndexedDB beside the key,
+  an older or newer version; a file too large. Kept for this, on this device alone (`LastSync`, IndexedDB beside the key,
   never in `Device`, which is merged and sent): when the two last synced directly, the last failure, its version, and a
   digest of what it then had (this device's, less what it wanted and was not given). An older one is given nothing, so
   no digest is kept for it. A device only absent (it cannot be reached) has not failed: that goes to the messages log.
   Remove is not built yet.
-- **Health's row:** "Sent", "1 session not sent yet", "Showing only" or "Not allowed"; never "is there" (one deleted
+- **Health’s row:** "Sent", "1 session not sent yet" (a deletion counts), while sending "Sending, 812 left", "Showing only" or "Not allowed"; never "is there" (one deleted
   in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked.
 - **+** is Add: "Join a device" (its code, and on a phone or tablet Scan) and "Allow Apple Health", or "Install or
   update Health Connect". With one of them left it goes straight there. A kind a platform lacks is absent.
@@ -2764,11 +2764,10 @@ code's token is made as Join is drawn, made again when it is used or lapses whil
 `#join=<IPv4s>/<port>/<id>/<token>`, the token in base64url. A native opened at a #join link opens Sync and joins at
 once (no press: no window to open); that is how two desktops were joined and tested (two instances,
 their own user data, CDP): edits reached the other within seconds, at launch, on a device found, and
-a few seconds after something was kept. One sync at a time, a join too. An automatic sync that fails
-is quiet (a device with another key, gone or asleep is simply absent); a join that fails is said.
-Said: "<name> joined."; refused, once: "Could not join: each of these already syncs with other
-devices." What comes in is drawn, but not under the typing (a session's notes): once it is left. Until
-step 3, Devices is a native's only and the folder stays only in a browser that can choose one.
+a few seconds after something was kept. One sync at a time, a join too. A device that
+gives no answer is only absent (the messages log); one that answers no is a failure its row shows. Said: "<name>
+joined."; refused: "Could not join: … two sets of devices cannot be joined", and the code stays. What comes in is
+drawn, but not under the typing (a session's notes): once it is left.
 
 **As built (3), 2026-12-02.** The window is page code (devices.ts `WINDOW`), served by the shell as
 the page answers `/window`: blank, it posts `'ready'` to the official origin on load, takes

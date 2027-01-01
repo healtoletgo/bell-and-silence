@@ -10,8 +10,12 @@ import {
   healthCannot,
   healthRow,
   healthWhen,
+  isAbsent,
   newHere,
   newSaid,
+  owedSaid,
+  postFailure,
+  REFUSED,
   sentence,
   stretches,
   tooLargeSaid,
@@ -54,20 +58,21 @@ test('what the other was not given is not what it has', async () => {
 });
 
 const NO_HEALTH: Health = { write: 'unavailable', read: 'unavailable', history: 'unavailable' };
+const ids = (n: number): string[] => Array.from({ length: n }, (_, i) => `s:${i}`);
 const h = (write: Health['write'], read: Health['read'] = write): Health => ({ write, read, history: read });
 
 test('Health’s row: sent, owed, showing only, not allowed; none until asked', () => {
-  assert.equal(healthRow(NO_HEALTH, 0, false), null);
-  assert.equal(healthRow(h('ask'), 0, false), null);
-  assert.equal(healthRow(h('unsupported'), 0, false), null);
-  assert.equal(healthRow(h('on', 'unknown'), 0, false), 'sent');
-  assert.equal(healthRow(h('on', 'unknown'), 2, false), 'owed');
-  assert.equal(healthRow(h('off', 'unknown'), 3, false), 'showing');
-  assert.equal(healthRow(h('off'), 0, false), 'off');
-  assert.equal(healthRow(h('update'), 1, true), 'update');
-  assert.equal(healthRow(h('update'), 0, false), null, 'never chosen: not told to update');
-  assert.equal(healthWhen('owed', 1), '1 session not sent yet');
-  assert.equal(healthWhen('sent', 0), 'Sent');
+  assert.equal(healthRow(NO_HEALTH, ids(0), false), null);
+  assert.equal(healthRow(h('ask'), ids(0), false), null);
+  assert.equal(healthRow(h('unsupported'), ids(0), false), null);
+  assert.equal(healthRow(h('on', 'unknown'), ids(0), false), 'sent');
+  assert.equal(healthRow(h('on', 'unknown'), ids(2), false), 'owed');
+  assert.equal(healthRow(h('off', 'unknown'), ids(3), false), 'showing');
+  assert.equal(healthRow(h('off'), ids(0), false), 'off');
+  assert.equal(healthRow(h('update'), ids(1), true), 'update');
+  assert.equal(healthRow(h('update'), ids(0), false), null, 'never chosen: not told to update');
+  assert.equal(healthWhen('owed', 1, null), '1 session not sent yet');
+  assert.equal(healthWhen('sent', 0, null), 'Sent');
 });
 
 test('what + offers on each platform', () => {
@@ -88,7 +93,9 @@ test('the sentence on top, for each state', () => {
     devices: [],
     health: { name: 'Apple Health', row: null, owed: 0 },
   };
-  const ipad = (m: Glance['devices'][number]['met'], news = ''): Glance['devices'] => [{ name: 'iPad', met: m, news }];
+  const ipad = (last: Glance['devices'][number]['last'], news = '', tooLarge = false): Glance['devices'] => [
+    { name: 'iPad', last, news, tooLarge },
+  ];
   const met = { at: 5, version: 7 };
   const say = (g: Partial<Glance>): string => sentence({ ...base, ...g });
   assert.equal(say({}), 'Nothing syncs yet.');
@@ -96,9 +103,10 @@ test('the sentence on top, for each state', () => {
   assert.equal(say({ devices: ipad(met, '6 new sessions here since') }), 'New here since your iPad last synced.');
   assert.equal(say({ devices: ipad(undefined) }), 'Your iPad has not synced with this iPhone yet.');
   assert.equal(say({ devices: ipad({ ...met, failed: { at: 6, why: 'x' } }) }), 'Your iPad could not sync.');
-  assert.equal(say({ devices: ipad({ at: 5, version: 6 }) }), 'Your iPad needs an update.');
+  assert.equal(say({ devices: ipad({ at: 5, version: 6 }) }), 'Your iPad had an older version when they last synced.');
   assert.equal(say({ devices: ipad({ at: 5, version: 8 }) }), 'This iPhone needs an update.');
   assert.equal(say({ blocked: true, devices: ipad(met) }), 'This iPhone may not use your network.');
+  assert.equal(say({ devices: ipad(met, '', true) }), 'A file here is too large to sync to your iPad.');
   const health = (row: Glance['health']['row'], owed = 0): Partial<Glance> => ({
     health: { name: 'Apple Health', row, owed },
   });
@@ -126,4 +134,24 @@ test('a line is drawn from counts: thousands of sessions give no more than a dot
   assert.ok(!behind.gaps.includes(behind.dots[0] ?? -1));
   const showing = stretches(10, now, [{ at: now, lacks: true }]);
   assert.equal(showing.gaps.length, 10, 'nothing of yours there: broken all along');
+});
+
+test('no answer is absence; an answer of no is a failure the row shows', () => {
+  for (const said of ['it answered 400', 'it answered HTTP/1.1 400 Bad Request']) {
+    assert.equal(postFailure(new Error(said)).message, REFUSED);
+    assert.equal(isAbsent(postFailure(new Error(said))), false);
+  }
+  for (const said of ['it is not there', 'it did not answer', 'connect ECONNREFUSED'])
+    assert.ok(isAbsent(postFailure(new Error(said))), said);
+});
+
+test('Health is said to have refused only once nothing is being sent and a send failed', () => {
+  assert.equal(owedSaid('Apple Health', 812, true), '');
+  assert.equal(owedSaid('Apple Health', null, false), '');
+  assert.match(owedSaid('Apple Health', null, true), /^Apple Health refused/);
+  assert.equal(healthWhen('owed', 900, 812), 'Sending, 812 left');
+});
+
+test('a deletion still to send is not “Sent”', () => {
+  assert.equal(healthRow(h('on', 'unknown'), ['s:deleted'], true), 'owed');
 });

@@ -286,7 +286,11 @@ test('joining with two different keys, each shared with other devices, is refuse
   newcomer.d.objects = [obj('o:p', 1)];
   shown.d.token = makeToken();
   const keys = [shown.d.key, newcomer.d.key];
-  await sync(newcomer.here, shown.carrier, shown.d.token);
+  assert.equal(
+    await sync(newcomer.here, shown.carrier, shown.d.token),
+    false,
+    'refused: the caller is told it did not join',
+  );
   assert.deepEqual([shown.d.key, newcomer.d.key], keys, 'neither key changed');
   assert.equal(shown.d.objects.length, 0, 'nothing exchanged');
   assert.deepEqual(shown.d.said, ['refused']);

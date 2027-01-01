@@ -36,15 +36,30 @@ export function covered(all: readonly { from: number; to: number }[]): number {
 const SAME_MS = 60_000;
 /** Theirs, less any whose both ends are within a minute of one of ours (a whole session, or one stretch of it: what another app copied, or a watch logged of the same sit). */
 export function besideOurs(others: readonly OtherSession[], ours: readonly T.Session[]): OtherSession[] {
-  const mine = ours.flatMap((s) => {
-    const x = spans(s);
-    const first = x[0];
-    const last = x.at(-1);
-    return first && last ? [...x, { from: first.from, to: last.to }] : [];
+  const mine = ours
+    .flatMap((s) => {
+      const x = spans(s);
+      const first = x[0];
+      const last = x.at(-1);
+      return first && last ? [...x, { from: first.from, to: last.to }] : [];
+    })
+    .sort((a, b) => a.from - b.from);
+  // years of both: each of theirs looks only at ours beginning within a minute of it
+  return others.filter((o) => {
+    let lo = 0;
+    let hi = mine.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((mine[mid]?.from ?? 0) < o.start - SAME_MS) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < mine.length; i++) {
+      const m = mine[i];
+      if (!m || m.from > o.start + SAME_MS) break;
+      if (Math.abs(m.to - o.end) <= SAME_MS) return false;
+    }
+    return true;
   });
-  return others.filter(
-    (o) => !mine.some((m) => Math.abs(m.from - o.start) <= SAME_MS && Math.abs(m.to - o.end) <= SAME_MS),
-  );
 }
 
 /**
@@ -76,11 +91,4 @@ export function othersOf(x: unknown): { sessions: OtherSession[]; bad: string[] 
       });
   });
   return { sessions, bad };
-}
-
-/** "12 sessions from 3 other apps" (Android: "mindfulness sessions"). */
-export function othersSaid(others: readonly OtherSession[], android: boolean): string {
-  const apps = new Set(others.map((x) => x.source.id)).size;
-  const n = others.length;
-  return `${n} ${android ? 'mindfulness ' : ''}session${n === 1 ? '' : 's'} from ${apps} other app${apps === 1 ? '' : 's'}`;
 }
