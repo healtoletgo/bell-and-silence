@@ -4807,7 +4807,7 @@ button.stop .sname {
     transform 0.34s cubic-bezier(0.3, 0, 0.1, 1),
     visibility 0s 0.34s;
 }
-.time > .sheet.on {
+.time > .sheet.open {
   transform: none;
   visibility: visible;
   transition: transform 0.34s cubic-bezier(0.3, 0, 0.1, 1);
@@ -4879,7 +4879,7 @@ button.stop .sname {
     border-radius: 0;
     transform: translateX(105%);
   }
-  .time > .sheet.on {
+  .time > .sheet.open {
     box-shadow: none;
     border-left: 1px solid var(--line);
   }
@@ -5086,7 +5086,7 @@ html.seeking .time > .tland {
 }
 @media (prefers-reduced-motion: reduce) {
   .time > .sheet,
-  .time > .sheet.on {
+  .time > .sheet.open {
     transition: none;
   }
 }

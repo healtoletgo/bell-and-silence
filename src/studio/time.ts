@@ -691,8 +691,8 @@ function raise(fresh: boolean): void {
   if (!v) return;
   const box = sheet();
   const root = $('time');
-  const was = box.classList.contains('on');
-  box.classList.add('on');
+  const was = box.classList.contains('open');
+  box.classList.add('open');
   root.classList.add('opened');
   if (was && !fresh) return;
   const want = root.clientWidth < 700 ? Math.max(0, box.offsetHeight - $('timeFoot').offsetHeight) : 0;
@@ -713,8 +713,8 @@ function raise(fresh: boolean): void {
 function shutSheet(): void {
   sheetFor = '';
   const box = sheet();
-  if (!box.classList.contains('on')) return;
-  box.classList.remove('on');
+  if (!box.classList.contains('open')) return;
+  box.classList.remove('open');
   delete box.dataset['id'];
   $('time').classList.remove('opened');
   if (over) {
@@ -755,7 +755,7 @@ function openDay(d: number): void {
 }
 /** Esc: a session (back to its day, when it came from there), then the day, then Find. Whether there was one. */
 export function closeSheet(): boolean {
-  if (!sheet().classList.contains('on')) {
+  if (!sheet().classList.contains('open')) {
     if (place.find === null) return false;
     closeFind();
     return true;
@@ -875,7 +875,7 @@ export function showTime(p: TimePlace): void {
   moved_ = false;
   stale = false;
   $('time').classList.remove('opened');
-  sheet().classList.remove('on');
+  sheet().classList.remove('open');
   render_();
   void readOthers();
   void reload();

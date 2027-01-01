@@ -1,6 +1,7 @@
 // Time's pure parts: one session however many apps kept it, the days and hours, where rows are, the
 // place kept, and what is said.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { type Days, workOut } from '../src/time/days.ts';
 import {
@@ -228,4 +229,11 @@ test('a pinch: four times as far apart is one distance; letting go goes on or ba
   assert.equal(settleAt(0, 0.3, 3), 1);
   assert.equal(settleAt(2, 0.2, 2), 1, 'no further than there is');
   assert.equal(settleAt(2, 3, 3), 2);
+});
+
+test('Time’s sheet is open as every sheet is, or it would take no taps', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  assert.match(css, /\.sheet:not\(\.open\) \{\s*pointer-events: none;/);
+  assert.doesNotMatch(css, /\.sheet\.on\b/);
+  assert.match(readFileSync('src/studio/time.ts', 'utf8'), /box\.classList\.add\('open'\)/);
 });
