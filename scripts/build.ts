@@ -231,7 +231,7 @@ function writeWaysIn(site: string): void {
 }
 
 /** The folders of dist/site that are the website's alone: the apps go without them (wrap.ts, electron.ts). */
-export const WEBSITE_ONLY = ['review', 'spike'];
+export const WEBSITE_ONLY = ['review', 'spike', 'guide'];
 
 export async function buildAll(): Promise<{ ms: number; bytes: number }> {
   const t0 = performance.now();

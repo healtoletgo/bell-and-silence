@@ -99,3 +99,15 @@ test('two typefaces, each named once: what is read, and what is used', () => {
   const faces = [...css.matchAll(/^ {2}(--f-[\w-]+):/gm)].map((m) => m[1]);
   assert.deepEqual([...new Set(faces)].sort(), ['--f-body', '--f-mono', '--f-read']);
 });
+
+test('what a copied report takes from the browser is what the app keeps there', () => {
+  const state = files.find(([f]) => f === 'studio/state.ts')?.[1] ?? '';
+  const named = [...(/const KEPT = \[([^\]]*)\]/.exec(state)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '');
+  assert.ok(named.length > 5, 'the list was read');
+  const elsewhere = files.filter(([f]) => f !== 'studio/state.ts').map(([, s]) => s);
+  assert.deepEqual(
+    named.filter((k) => !elsewhere.some((s) => s.includes(`'${k.replace('.damaged', '')}'`))),
+    [],
+    'kept nowhere',
+  );
+});

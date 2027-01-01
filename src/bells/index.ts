@@ -27,7 +27,7 @@ export {
   VOLUME_MIN,
   volume,
 } from './audio.ts';
-export { hush, prepare, strikeAt } from './play.ts';
+export { hush, prepare, prepared, strikeAt } from './play.ts';
 
 // ---------- a bell in a sheet ----------
 // The sheet shows one bell: its tone and its pictures (in the Tone fold), its modes and its file, under its

@@ -22,16 +22,28 @@ interface Result {
 }
 function run(name: string, [cmd, ...args]: string[]): Promise<Result> {
   const t0 = performance.now();
+  if (!cmd) throw new Error(`${name} has no command`);
   return new Promise((resolve) => {
-    const p = spawn(cmd ?? 'true', args, { shell: false });
+    // its own group, so that what it started ends with it
+    const p = spawn(cmd, args, { shell: false, detached: true });
     let out = '';
+    const late = setTimeout(() => {
+      out += `\n${name} did not end in ${2 * BUDGET_S} s: stopped.\n`;
+      if (p.pid) process.kill(-p.pid);
+    }, 2000 * BUDGET_S);
     p.stdout.on('data', (d: Buffer) => {
       out += d.toString();
     });
     p.stderr.on('data', (d: Buffer) => {
       out += d.toString();
     });
-    p.on('close', (code) => resolve({ name, ok: code === 0, s: (performance.now() - t0) / 1000, out }));
+    p.on('error', (err) => {
+      out += `${err.message}\n`;
+    });
+    p.on('close', (code) => {
+      clearTimeout(late);
+      resolve({ name, ok: code === 0, s: (performance.now() - t0) / 1000, out });
+    });
   });
 }
 

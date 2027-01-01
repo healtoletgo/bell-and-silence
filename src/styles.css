@@ -2284,7 +2284,6 @@ li.led > .rmore {
 .player .psession {
   border: 0;
   position: absolute;
-  --gap: min(12px, 2vw);
   left: 0;
   right: 0;
   top: auto;
