@@ -133,8 +133,10 @@ class HealthPlugin : Plugin() {
                             .setPackage("com.android.vending")
                     )
                     answering(call) { state() }
+                } else if (waiting != null) {
+                    // refused here, not thrown: the catch lets go of `waiting`, and the first call waits on it
+                    call.reject("Health Connect is already being asked")
                 } else {
-                    if (waiting != null) throw IllegalStateException("Health Connect is already being asked")
                     val c = client()
                     val wanted = mutableSetOf(write, read)
                     if (has(c, HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)) wanted.add(history)
