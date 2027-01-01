@@ -2651,8 +2651,15 @@ li.led > .rmore {
 }
 /* ---------- About: which build this is, and whose words, letters and stars it shows ---------- */
 /* a page of words: its column, its parts (pages.ts part), their words and buttons */
+/* quiet words and warnings are read against a coloured sky: a step stronger than on plain ground */
 .skied {
   --pad: 20px;
+  --muted: #b9c1d7;
+  --warn: #ffb294;
+}
+:root[data-theme="day"] .skied {
+  --muted: #33454f;
+  --warn: #822808;
 }
 .skied > .words > .col {
   width: 100%;
