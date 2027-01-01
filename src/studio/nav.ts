@@ -6,11 +6,11 @@
 import { going } from '../pages.ts';
 import { type Anchor, SCALES, type Scale } from '../time/layout.ts';
 
-/** A page: Home; About; Sync (with Add or Join over it); Time, with where one is in it; the practice page or the editor, on a thing; any with the player over it. */
+/** A page: Home; About; Sync (with Add, a join's question or the website's camera over it); Time, with where one is in it; the practice page or the editor, on a thing; any with the player over it. */
 export type Place =
   | { view: 'home' }
   | { view: 'about' }
-  | { view: 'sync'; part: 'add' | 'join' | null }
+  | { view: 'sync'; part: 'add' | 'ask' | 'scan' | null }
   | TimePlace
   | { view: 'practice' | 'editor'; root: string };
 /**
@@ -62,7 +62,8 @@ const placeOf = (e: Entry): Place =>
     : e.view === 'time'
       ? timeOf(e)
       : e.view === 'sync'
-        ? { view: 'sync', part: e.part ?? null }
+        ? // a question or the camera is not come back to by a reload: Add or Sync stands in its place
+          { view: 'sync', part: e.part === 'add' || e.part === 'ask' || e.part === 'scan' ? e.part : null }
         : { view: e.view === 'about' ? 'about' : 'home' };
 
 /** An entry as kept, read as a place now is (an old Time entry is Home's). */

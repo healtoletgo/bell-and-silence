@@ -51,7 +51,7 @@ async function reader(): Promise<Read> {
 /** Open the camera and read another device's code. `video` is the picture the screen shows (put where
  * it likes); `say` hears each state. 'read' comes after codeRead() has taken the code, so joinNow()
  * is already asking. Answers what stops it (Cancel, leaving): the camera is let go. */
-export function scanHere(video: HTMLVideoElement, say: (s: Scan) => void): () => void {
+export function scanHere(video: HTMLVideoElement, say: (s: Scan, why?: unknown) => void): () => void {
   video.muted = true;
   video.playsInline = true;
   const camera = (): (() => void) =>
@@ -78,9 +78,9 @@ export function scanHere(video: HTMLVideoElement, say: (s: Scan) => void): () =>
         },
         note: noteError,
       },
-      (state) => {
+      (state, why) => {
         if (state !== 'looking' && state !== 'not-ours') document.removeEventListener('visibilitychange', seen);
-        say(state);
+        say(state, why);
       },
     );
   // the camera is let go while the page is out of sight, and opened again when it is back

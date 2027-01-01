@@ -26,6 +26,10 @@ export const ICONS = {
   find: line('<path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 21 21"/>'),
   close: line('<path d="M6 6l12 12M18 6L6 18"/>'),
   plus: line('<path d="M12 5v14M5 12h14"/>'),
+  pen: line('<path d="M14.5 5.5l4 4L8 20H4v-4zM12.5 7.5l4 4"/>'),
+  scan: line(
+    '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M7.5 12h9"/>',
+  ),
   more: solid('<circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>'),
   check: line('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   choose: line('<path d="M7 10l5 5 5-5"/>'),

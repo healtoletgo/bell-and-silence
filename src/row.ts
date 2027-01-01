@@ -1,7 +1,8 @@
 // The one row: every list in the app (Home, the + sheet, Sync, Add, Time's gone practice, About) is
 // drawn here, and no other code makes a row. A list is a pale ground with its rows on it. A row is
-// [act][open][more]: its sound (Play, Strike) comes first, what a tap opens is one button or link (or
-// nothing), and what it has unfolded, or has to offer, stands under both. No button is inside a button.
+// [act][open][tail][more]: its sound (Play, Strike) comes first, what a tap opens is one button or link
+// (or nothing), then what it offers (Join, the pencil); what it has unfolded, or has to say more, stands
+// under them. No button is inside a button.
 
 import { el } from './dom.ts';
 import { ICONS } from './icons.ts';
@@ -18,6 +19,8 @@ export interface RowSpec {
   say?: readonly Node[];
   /** the act that sits before what opens (Play, Strike) */
   act?: HTMLElement;
+  /** an act at the row's end, beside what opens (the pencil, Join, Connect) */
+  tail?: HTMLElement;
   /** what a tap on the row does */
   tap?: () => void;
   /** where the row leads, when it is a link out */
@@ -75,6 +78,10 @@ export function row(spec: RowSpec): HTMLLIElement {
     top.append(spec.act);
   }
   top.append(open);
+  if (spec.tail) {
+    spec.tail.classList.add('rtail');
+    top.append(spec.tail);
+  }
   if (spec.act || spec.lead) li.classList.add('led');
   li.append(top);
   if (spec.more?.length) {

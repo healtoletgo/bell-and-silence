@@ -872,21 +872,12 @@ function remembered(): string[] {
   const natives = devices().filter((d): d is Device => !isGone(d) && d.kind !== 'browser' && d.addresses.length > 0);
   return [...new Set(natives.sort((a, b) => b.met - a.met).flatMap((d) => d.addresses))].filter(isPrivate);
 }
-/** Whether this browser waits for a press to join. */
-export const joinPending = (): boolean => {
-  const a = joiner.view().attempt;
-  return !shell && a?.role === 'scanned' && a.stage === 'ask';
-};
 /**
  * Sync, pressed in a browser: the window opened at once (before any await, or it is refused), at
  * the address met most recently; the exchange carried through it; the window closed after.
  */
 let pressing = false;
-export function syncPressed(): void {
-  if (joinPending()) {
-    joinYes();
-    return;
-  }
+export function syncNow(): void {
   if (pressing) return;
   const addresses = remembered();
   const first = addresses[0];

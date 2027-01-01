@@ -151,7 +151,7 @@ test('disconnected, Health has no row and + offers it again; what is not there s
   const on = { write: 'on', read: 'unknown', history: 'off' } as const;
   assert.deepEqual(unasked(on), { write: 'ask', read: 'ask', history: 'ask' });
   assert.equal(healthRow(unasked(on), [], true), null);
-  assert.deepEqual(adds(unasked(on), true), ['join', 'allow']);
+  assert.deepEqual(adds(unasked(on), true), ['allow']);
   const none = { write: 'unavailable', read: 'unavailable', history: 'unavailable' } as const;
   assert.deepEqual(unasked(none), none);
 });

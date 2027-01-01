@@ -6,6 +6,7 @@ import { type Digest, digest, type Kept, less } from '../src/merge.ts';
 import type { Health } from '../src/native-health.ts';
 import {
   adds,
+  disconnectAsked,
   type Glance,
   healthCannot,
   healthRow,
@@ -16,7 +17,6 @@ import {
   owedSaid,
   postFailure,
   REFUSED,
-  removeAsked,
   sentence,
   stretches,
   tooLargeSaid,
@@ -77,12 +77,12 @@ test('Health’s row: sent, owed, showing only, not allowed; none until asked', 
 });
 
 test('what + offers on each platform', () => {
-  assert.deepEqual(adds(NO_HEALTH, false), ['join'], 'a computer, a browser');
-  assert.deepEqual(adds(h('ask'), false), ['join', 'allow']);
-  assert.deepEqual(adds(h('update'), false), ['join', 'update']);
-  assert.deepEqual(adds(h('on', 'unknown'), false), ['join'], 'Health is in the list already');
-  assert.deepEqual(adds(h('off'), false), ['join']);
-  assert.deepEqual(adds(h('unsupported'), false), ['join']);
+  assert.deepEqual(adds(NO_HEALTH, false), [], 'a computer, a browser');
+  assert.deepEqual(adds(h('ask'), false), ['allow']);
+  assert.deepEqual(adds(h('update'), false), ['update']);
+  assert.deepEqual(adds(h('on', 'unknown'), false), [], 'Health is in the list already');
+  assert.deepEqual(adds(h('off'), false), []);
+  assert.deepEqual(adds(h('unsupported'), false), []);
   assert.equal(healthCannot(h('unsupported')), true);
 });
 
@@ -166,12 +166,12 @@ test('what is asked before a device is removed, and what the removed one says', 
   const now = new Date(2026, 11, 31).getTime();
   const at = new Date(2026, 11, 22).getTime();
   assert.equal(
-    removeAsked('iPad', at, true, 'iPhone', now),
-    'Remove iPad, last synced 22 December? Your other devices stop syncing with it as each hears. What it has stays on it. If you are giving it away, delete the app there.',
+    disconnectAsked('iPad', at, true, 'iPhone', now),
+    'Disconnect iPad, last synced 22 December? Your other devices stop syncing with it as each hears. Both keep what they have. If you are giving it away, delete the app there.',
   );
   assert.equal(
-    removeAsked('iPad', undefined, false, 'iPhone', now),
-    'Remove iPad? This iPhone stops syncing with it. What it has stays on it. If you are giving it away, delete the app there.',
+    disconnectAsked('iPad', undefined, false, 'iPhone', now),
+    'Disconnect iPad? This iPhone stops syncing with it. Both keep what they have. If you are giving it away, delete the app there.',
   );
   const removed = 'This iPad was removed from your devices. Everything here stays. To sync again, join again.';
   const g = {

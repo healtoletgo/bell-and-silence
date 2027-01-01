@@ -28,7 +28,7 @@ const FAILS = 25;
 
 export function looking<S extends { getTracks(): { stop(): void }[] }>(
   camera: Camera<S>,
-  say: (s: Scan) => void,
+  say: (s: Scan, why?: unknown) => void,
 ): () => void {
   let over = false;
   let stream: S | null = null;
@@ -44,7 +44,7 @@ export function looking<S extends { getTracks(): { stop(): void }[] }>(
     camera.note('read a code with the camera', err);
     if (over) return;
     end();
-    say(NAMES[(err as { name?: string }).name ?? ''] ?? 'failed');
+    say(NAMES[(err as { name?: string }).name ?? ''] ?? 'failed', err);
   };
   const run = async (): Promise<void> => {
     const opened = await camera.open();

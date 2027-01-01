@@ -2425,35 +2425,46 @@ which is pure and tested. The design it was built from is `review/sync/`.
   never in `Device`, which is merged and sent): when the two last synced directly, the last failure, its version, and a
   digest of what it then had (this device's, less what it wanted and was not given). An older one is given nothing, so
   no digest is kept for it. A device only absent (it cannot be reached) has not failed: that goes to the messages log.
-- **Remove** (in a device's unfolded row, red; not on this device's own, Health's, or anywhere in a browser, which could
-  tell the others only on a press) is a goodbye, not a lock: no new key. Pressed, the question is asked in its place,
-  "Remove iPad, last synced 22 December? Your other devices stop syncing with it as each hears. What it has stays on
-  it. If you are giving it away, delete the app there." (never synced: no date; no other devices: "This iPhone stops
-  syncing with it."), with **Remove** under it; folding the row or leaving puts it back. Then "iPad removed.", and no
-  Undo.
+- **Disconnect** (in a device's unfolded row, calm, never red, as nothing is lost; not on this device's own, or
+  anywhere in a browser, which could tell the others only on a press) is a goodbye, not a lock: no new key. Pressed, the
+  question is asked in its place, "Disconnect iPad, last synced 22 December? Your other devices stop syncing with it as
+  each hears. Both keep what they have. If you are giving it away, delete the app there." (never synced: no date; no
+  other devices: "This iPhone stops syncing with it."), with **Disconnect** under it; folding the row or leaving puts it
+  back. Then "iPad disconnected.", and no Undo.
   - What is left is the device's tombstone `{id, deleted}` in the device list, and **it always wins**
-    (`mergeDevices`): however late a `met`, it stays removed. Device records are in no bundle, so a tombstone reaches no
+    (`mergeDevices`): however late a `met`, it stays disconnected. Device records are in no bundle, so a tombstone reaches no
     practice or session, no export and no import.
   - At once the removed device is told (`tell`: one request with the device list, if it can be called now) and the
     others are synced with as usual; one out of reach hears later, and that is only logged. It is not called again.
-  - A removed device that calls is answered with the device list only: nothing else given or taken (a join's code
+  - A disconnected device that calls is answered with the device list only: nothing else given or taken (a join's code
     stays unused).
   - A device that reads its own tombstone, before it takes anything in or says a join is refused, drops its key, its
     device list and what it kept of last syncs, and takes a new id (`Here.left`). All its practices, bells and sessions
-    stay. Its page says "This iPad was removed from your devices. Everything here stays. To sync again, join again."
+    stay. Its page says "This iPad was disconnected from your devices. Everything here stays. To sync again, join again."
     until it has met a device again; it joins again with a QR code, under the new id.
   - Accepted: one that has not heard still syncs with the removed one, and may relay, until it hears. An older build is
     refused by updated devices and never told (it lists itself as met again, which changes nothing on them).
 - **Health’s row:** "Sent", "1 session not sent yet" (a deletion counts), while sending "Sending, 812 left", "Showing only" or "Not allowed"; never "is there" (one deleted
-  in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked.
-- **+** is Add: "Join a device" (its code, and on a phone or tablet Scan) and "Allow Apple Health", or "Install or
-  update Health Connect". With one of them left it goes straight there. A kind a platform lacks is absent.
+  in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked,
+  and unfolds to **Disconnect**, asked in its place: "Disconnect Apple Health? Your sessions stop going there, and other
+  apps’ leave Time. What is already there stays." (an iPhone adds where its permission is taken back; Android's is given
+  back by the app). Then the row goes and + offers **Connect** again.
+- **This device** has a pencil by its name: changed in its own place (Enter, the check or leaving keeps it; Escape puts
+  it back; 64 at most, said; emptied, it is the system's again and follows that).
+- **+** is Add, in this order: Apple Health or Health Connect with **Connect** (gone once allowed); "On this Wi-Fi", the
+  devices found, each with **Join**, and what to do under them (looking: the mark with rings going out; after 20 s
+  "Nothing found yet."; both names the same: "Rename this one"); "Not in the list?", the code and **Scan its code**.
+  A website has **Scan its code** alone, whose camera opens in the page (with no camera, it says it cannot join).
+- **A join's question** is a page, "Join X?": one sentence, the number if there is one, the two devices, Yes or No. It
+  is a place on the history, so Back, Escape and a swipe answer No. What ended it without a join is said on the page it
+  returns to. The words are `question()` and `onWifi()` (`sync-state.ts`); the screens `studio/join-page.ts`.
 - **A copy in one file:** **Export** (everything) and **Import**, side by side. Pressing Import shows what it does
   and **Choose a file**, and then what came of it. Export of one practice, session or bell stays on that thing.
-- The local network is asked for on Join, or on opening Sync once a device is known; a device that has met none does
+- The local network is asked for on Add, or on opening Sync once a device is known; a device that has met none does
   not listen at launch. An iPhone's refusal, no Wi-Fi address (so no code) and a refused camera are said on the page.
 - **Ways in:** the ⋯ row; "Open Sync" on the messages that a device joined, is newer, or a session waits for Health
   Connect; "through Apple Health" on another app's session on Time; a join code's link.
+- A message (toast) stands under the page's words, never over a button or the code.
 
 ## Health
 
@@ -2766,9 +2777,9 @@ share; `devices.ts` gives it the network, the clock and what is kept.
 - **One line of posts.** Nearby's and sync's go one at a time (Android lets go of the last answer at
   the next POST), and no sync of the found devices starts during an attempt.
 - **Looking.** Every 5 s, each found device that is not yours and not removed is asked its name; no
-  answer, no row. With a key, opening Sync is enough to listen; without one, Join. While Join is
+  answer, no row. With a key, opening Sync is enough to listen; without one, Add. While Add is
   shown and the network refused, it is asked for again every 2 s, so allowing it is taken up there.
-- **What a page asks** (`devices.ts`): `nearbyOn({shown, changed})`; `nearbyNow()` gives `rows`
+- **What a page asks** (`devices.ts`): `nearbyOn({shown, adding, changed})`; `nearbyNow()` gives `rows`
   (`{id, name}`), `attempt` (`role` a or b, `name`, `number`, `yes`, `joining`) and `said` (`outcome`
   `no-here`, `no-there`, `time`, `silent`, `busy`, `too-many` or `two-sets`, and `name`); `nearbyPress(id)`,
   `nearbyYes()`, `nearbyNo()` (No, and Back within Sync). The words are `nearbySaid` and
@@ -2785,8 +2796,8 @@ page takes answers only from the window it opened (`event.source`); the window k
 page opens it synchronously in the press, before any await. `/sync` sends no CORS headers and
 refuses a body over a cap (64 MB) before opening it.
 
-**Devices** are rows on Sync (above). Join a device shows the QR code on a native, with **Scan** on a phone or tablet;
-a browser is told how (scan a native device's code).
+**Devices** are rows on Sync (above). Add shows the QR code on a native, with **Scan its code** on a phone or tablet;
+a browser scans a native device's code with its own camera.
 
 **Where it lives.** All of it (digest, exchange, sealing, joining, Devices) is page code
 (`src/studio/devices.ts`, replacing `sync.ts`), the same on every device; the window is its

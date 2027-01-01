@@ -32,7 +32,7 @@ import {
 import { installSit, sitItems } from './sit.ts';
 import { namesGiven } from './state.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
-import { drawSync, installSync, showSync } from './sync-page.ts';
+import { drawSync, installSync, leftSync, showSync } from './sync-page.ts';
 import { escTime, installTime, redrawTime, renderTime, showTime, stepScale, timePlace } from './time.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
@@ -269,6 +269,7 @@ export function installStudio(): void {
   renameSessions().catch((err: unknown) => fail('rename the sessions', err));
   installNav({
     show: (p) => {
+      if (p.view !== 'sync') leftSync();
       // a score gone since is left by the drawing (render)
       if (p.view === 'editor' || p.view === 'practice') showOpen(p.view, p.root);
       else {

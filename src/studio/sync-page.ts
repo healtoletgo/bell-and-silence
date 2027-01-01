@@ -2,8 +2,9 @@
 // Health Connect, each a name, how it stands and a line of your sessions; + to add one (Add, Join);
 // and Export everything and Import at the foot, under a line. What it says is worked out in sync-state.ts; your
 // devices are devices.ts, Health is health.ts.
-import { $, el, fail, noteError } from '../dom.ts';
+import { $, el, fail, noteError, toast } from '../dom.ts';
 import { ICONS, type IconName } from '../icons.ts';
+import type { CodeView } from '../join.ts';
 import { digest, isGone } from '../merge.ts';
 import { appKind, shell } from '../native.ts';
 import { healthName } from '../native-health.ts';
@@ -17,27 +18,30 @@ import { type Sat, sameSessions } from '../time/same.ts';
 import * as T from '../time/session.ts';
 import { daySaid } from '../time/words.ts';
 import {
-  canScan,
   deviceId,
+  deviceName,
   devices,
   devicesLeft,
   devicesOpened,
   hereSaid,
-  joinCode,
-  joinPending,
+  joinNo,
+  joinNow,
   lastSync,
+  nearbyNo,
+  nearbyNow,
+  nearbyOn,
   network,
   onDevices,
   onJoined,
   removeDevice,
   removedSaid,
-  scanned,
-  syncPressed,
+  syncNow,
   syncsRead,
   wasRemoved,
 } from './devices.ts';
 import {
   allowHealth,
+  disconnectHealth,
   healthFailed,
   healthKnown,
   healthNow,
@@ -48,22 +52,41 @@ import {
   onHealth,
   showHealthConnect,
 } from './health.ts';
+import { addWords, type CameraPage, cameraPage, questionWords } from './join-page.ts';
 import { keptFiles } from './media.ts';
 import { back, go } from './nav.ts';
 import { onOthers, others, othersRead } from './others.ts';
 import { keptObjects, onKeptObjects, VERSION } from './store.ts';
 import {
-  adds,
+  announce,
+  buttons,
+  howToAllow,
+  leaveRename,
+  nameField,
+  nameSaid,
+  onRename,
+  penButton,
+  quiet,
+  renaming,
+  sign,
+  startRename,
+  whileDrawing,
+  word,
+} from './sync-parts.ts';
+import {
+  disconnectAsked,
   type Glance,
   type HealthRow,
-  healthCannot,
+  healthAsked,
   healthRow,
   healthWhen,
   type NewHere,
+  nearbyEnded,
   newHere,
   newSaid,
   owedSaid,
-  removeAsked,
+  type Question,
+  question,
   sentence,
   stretches,
   tooLargeSaid,
@@ -72,7 +95,7 @@ import { exportEverything, type Imported, importFile } from './transfer.ts';
 import { render, ui } from './ui.ts';
 import { zones } from './zones.ts';
 
-type Part = 'add' | 'join' | null;
+type Part = 'add' | 'ask' | 'scan' | null;
 let part: Part = null;
 /** Whether Import was pressed: its words and the file's button show, until the page is left. */
 let importing = false;
@@ -82,7 +105,7 @@ let imported: Imported | null = null;
 const unfolded = new Set<string>();
 /** The device whose removal is asked, by its id; put back by folding its row or leaving. */
 let asking: string | null = null;
-/** Why Scan could not, on Join. */
+/** Why Scan could not, on Add. */
 let scanFailed = '';
 
 // ---------- what is kept, read when it changes ----------
@@ -142,32 +165,16 @@ const day = (ms: number, now: number): string =>
 const civil = (ms: number): string => K.fmtCivil(new Date(ms));
 const OPEN_IT = 'Open Bell & Silence on it, on this network.';
 const WHERE_IOS = 'Settings › Health › Data Access & Devices';
-const NEARBY = (): string =>
-  android()
-    ? 'To allow it: Settings › Apps › Bell & Silence › Permissions › Nearby devices.'
-    : 'To allow it: Settings › Privacy & Security › Local Network › Bell & Silence.';
 
 // ---------- the parts ----------
-/** A button of words, in a pill. */
-function word(text: string, run: () => void, icon?: IconName): HTMLButtonElement {
-  const b = el('button', 'sword');
-  b.type = 'button';
-  if (icon) b.insertAdjacentHTML('afterbegin', ICONS[icon]);
-  b.append(el('span', null, text));
-  b.addEventListener('click', run);
-  return b;
-}
-/** Buttons side by side, and a quiet line of words. */
-const buttons = (...b: HTMLElement[]): HTMLElement => {
-  const d = el('div', 'btns');
-  d.append(...b);
-  return d;
-};
-const quiet = (text: string, cls = 'plede'): HTMLElement => el('p', cls, text);
 /** The page's head, and its shell (pages.ts); where its words go. */
 const head = (title: string, line = '', acts: HTMLElement[] = [], column = '592px'): Page =>
   page('sync', { title, line, acts, column, sky: true });
 interface Row {
+  /** an act at the row's end */
+  tail?: HTMLElement;
+  /** in place of the name */
+  field?: Node;
   key: string;
   /** its sign: what kind of thing it is */
   lead: IconName;
@@ -258,7 +265,8 @@ function rowOf(r: Row): HTMLLIElement {
     more.push(box);
   }
   const li = row({
-    name: r.name,
+    name: r.field ?? r.name,
+    ...(r.tail ? { tail: r.tail } : {}),
     lead: sign(r.lead),
     ...(line ? { line } : {}),
     ...(r.when ? { word: r.when } : {}),
@@ -280,13 +288,6 @@ function rowOf(r: Row): HTMLLIElement {
   if (top) top.dataset['key'] = r.key;
   return li;
 }
-/** An icon of the app's family, as a row's sign. */
-function sign(name: IconName): HTMLElement {
-  const i = el('span', 'sicon');
-  i.innerHTML = ICONS[name];
-  return i;
-}
-
 /** Sessions as Time counts them: one, however many apps kept it (time/same.ts). */
 let counted: { others: readonly OtherSession[]; mine: T.Session[]; list: Sat[] } | null = null;
 /** Worked out once until either list changes. */
@@ -346,39 +347,73 @@ function deviceRow(d: Seen, first: boolean, now: number): Row {
     const lacks = new Set(n?.sessions ?? []);
     out.line = { mine: myLine(lacks), others: [] };
   }
-  if (!shell && first) out.acts = word('Sync now', syncPressed);
+  if (!shell && first) out.acts = word('Sync now', syncNow);
   // a browser can tell the others only on a press, so it offers none
-  if (shell) out.moreActs = removeActs(d, last?.at, now);
+  if (shell) out.moreActs = disconnectActs(d, last?.at, now);
   return out;
 }
 
-/** Remove, and once pressed the question, with Remove again under it: that one removes. */
-function removeActs(d: Seen, at: number | undefined, now: number): HTMLElement {
+/** Disconnect, and once pressed the question, with Disconnect again under it: that one does it. */
+function disconnectActs(d: Seen, at: number | undefined, now: number): HTMLElement {
   const box = el('div', 'sremove');
   const asked = asking === d.id;
   if (asked) {
-    const q = el('p', 'sask', removeAsked(d.name, at, otherDevices().length > 1, hereSaid(), now));
+    const q = el('p', 'sask', disconnectAsked(d.name, at, otherDevices().length > 1, hereSaid(), now));
     q.setAttribute('role', 'alert');
     box.append(q);
   }
-  const b = word('Remove', () => {
-    if (!asked) {
-      asking = d.id;
+  const b = word(
+    'Disconnect',
+    () => {
+      if (!asked) {
+        asking = d.id;
+        drawSync();
+        return;
+      }
+      asking = null;
+      unfolded.delete(d.id);
+      try {
+        removeDevice(d.id);
+      } catch (err) {
+        fail(['disconnect', d.name], err);
+      }
       drawSync();
-      return;
-    }
-    asking = null;
-    unfolded.delete(d.id);
-    try {
-      removeDevice(d.id);
-    } catch (err) {
-      fail(['remove', d.name], err);
-    }
-    drawSync();
-  });
-  b.classList.add('danger');
-  b.dataset['key'] = `remove:${d.id}`;
+    },
+    { key: `disconnect:${d.id}`, label: `Disconnect ${d.name}` },
+  );
   box.append(b);
+  return box;
+}
+
+/** Health's Disconnect, asked in its place as a device's is. */
+function healthActs(H: string): HTMLElement {
+  const box = el('div', 'sremove');
+  const asked = asking === 'health';
+  if (asked) {
+    const words = healthAsked(H, !android());
+    const q = el('p', 'sask', words.ask);
+    q.setAttribute('role', 'alert');
+    box.append(q);
+    if (words.also) box.append(el('p', null, words.also));
+  }
+  box.append(
+    word(
+      'Disconnect',
+      () => {
+        if (!asked) {
+          asking = 'health';
+          drawSync();
+          return;
+        }
+        asking = null;
+        unfolded.delete('health');
+        disconnectHealth()
+          .then(() => toast(`${H} disconnected.`))
+          .catch((err: unknown) => fail(`disconnect ${H}`, err));
+      },
+      { key: 'disconnect:health', label: `Disconnect ${H}` },
+    ),
+  );
   return box;
 }
 
@@ -401,7 +436,6 @@ function healthRowOf(stands: HealthRow): Row {
   } else if (writes && (!reads || othersRead()))
     note.append(reads ? 'None from other apps found.' : 'Showing other apps’ is not allowed.');
   const change = android() ? word('Open Health Connect', showHealthConnect) : undefined;
-  const stop = android() ? 'To stop, open Health Connect.' : `To stop: ${WHERE_IOS}.`;
   const more = writes
     ? [`${android() ? 'Names and notes' : 'Names, notes and ratings'} go with them. Practices and bells do not.`]
     : [];
@@ -414,7 +448,6 @@ function healthRowOf(stands: HealthRow): Row {
         ? 'If you expect some, look in Health Connect.'
         : `If you expect some, look in ${WHERE_IOS} › Bell & Silence.`,
     );
-  more.push(stop);
   const out: Row = {
     key: 'health',
     lead: 'heart',
@@ -425,12 +458,14 @@ function healthRowOf(stands: HealthRow): Row {
     far: stands === 'sent' ? 0 : 1,
   };
   if (note.textContent) out.note = note;
-  if (change) out.moreActs = change;
+  const acts = el('div', 'smoreacts');
+  acts.append(...(change ? [change] : []), healthActs(H));
+  out.moreActs = acts;
   if (stands === 'showing' || stands === 'off') {
     out.say = `Your sessions do not go there${stands === 'off' ? ', and other apps’ are not shown' : ''}.${android() ? '' : ` To allow it: ${WHERE_IOS}.`}`;
     if (change) {
       out.acts = word('Open Health Connect', showHealthConnect);
-      delete out.moreActs;
+      out.moreActs = healthActs(H);
     }
   } else if (stands === 'owed') out.say = owedSaid(H, healthSending(), healthFailed());
   else if (stands === 'update') {
@@ -446,7 +481,12 @@ function allow(): void {
     if (ui.view === 'sync' && part === 'add') back();
   }).catch((err: unknown) => fail(`connect ${healthName()}`, err));
 }
-const toJoin = (replace = false): void => go({ view: 'sync', part: 'join' }, replace);
+const toAdd = (): void => {
+  // what ended before is not said again on a new visit
+  heard = lastSaid();
+  scanFailed = '';
+  go({ view: 'sync', part: 'add' });
+};
 
 // ---------- the page ----------
 /** Put the page's words in, in place of those it had. */
@@ -463,14 +503,13 @@ function mainPage(): void {
   const owes = owed.length;
   const hr = isPhone() ? healthRow(h, owed, healthWrote()) : null;
   const ready = keptRead && (!isPhone() || healthKnown());
-  const can = adds(h, healthWrote());
-  const more = can.length > 1 || healthCannot(h);
   const plus = el('button', 'iconbtn splus');
   plus.type = 'button';
   plus.innerHTML = ICONS.plus;
-  plus.title = more ? 'Add' : 'Join a device';
+  plus.title = 'Add';
   plus.setAttribute('aria-label', plus.title);
-  plus.addEventListener('click', () => (more ? go({ view: 'sync', part: 'add' }) : toJoin()));
+  plus.dataset['key'] = 'plus';
+  plus.addEventListener('click', toAdd);
 
   const glance: Glance = {
     here: hereSaid(),
@@ -493,42 +532,44 @@ function mainPage(): void {
   }
 
   const words: HTMLElement[] = [];
-  if (glance.blocked) words.push(quiet(NEARBY(), 'plede warn'));
+  const ended = saidNow();
+  if (ended) words.push(el('p', 'stell snote', ended));
+  announce(ended ?? '');
+  if (glance.blocked) words.push(quiet(howToAllow(), 'plede warn'));
 
-  // on a native this device has a name of its own, and its kind stands beside it (or at its end)
+  // this device: its name, which the pencil changes, and what kind it is
   const here = `This ${hereSaid()}`;
-  const own = shell ? devices()[0] : undefined;
-  const named = own && !isGone(own) && own.kind !== 'browser' ? own.name : '';
+  const said_ = el('span', 'ssay', nameSaid());
+  said_.setAttribute('role', 'status');
+  const name = el('span', null, deviceName());
+  name.addEventListener('click', startRename);
   const me: Row = {
     key: 'here',
     lead: isPhone() ? 'phone' : shell ? 'computer' : 'browser',
-    name: named || here,
-    ...(named ? { when: here } : {}),
+    name: deviceName(),
+    field: renaming ? nameField(said_) : name,
+    when: here,
+    tail: penButton(),
     line: { mine: myLine(new Set()), others: [] },
     far: 0,
   };
+  if (renaming) me.note = said_;
   if (hr && (h.read === 'on' || h.read === 'unknown') && me.line) me.line.others = theirs();
   const rows = yours
     .sort((a, b) => (lastSync(b.id)?.at ?? 0) - (lastSync(a.id)?.at ?? 0))
     .map((d, i) => deviceRow(d, i === 0, now));
   if (hr) rows.push(healthRowOf(hr));
   rows.sort((a, b) => a.far - b.far);
-  const here_ = section(named ? here : '', [list([rowOf(me)])], true);
-  here_.classList.add('here');
-  words.push(here_);
+  const mine_ = section('', [list([rowOf(me)])], true);
+  mine_.classList.add('here');
+  words.push(mine_);
 
-  const pending = joinPending() ? [buttons(word('Sync now', syncPressed))] : [];
-  if (rows.length) words.push(section('Syncs with', [list(rows.map(rowOf)), ...pending]));
+  if (rows.length) words.push(section('Syncs with', [list(rows.map(rowOf))]));
   else {
-    const add = more
-      ? word(`Add a device or ${healthName()}`, () => go({ view: 'sync', part: 'add' }))
-      : word('Join a device', () => toJoin());
+    const add = word('Add a device', toAdd, { icon: 'plus' });
     add.classList.add('go');
     words.push(
-      section('Your other devices', [
-        quiet('Each gets what the others have, over your own network. Nothing goes over the internet.'),
-        buttons(...(pending.length ? [word('Sync now', syncPressed)] : [add])),
-      ]),
+      section('Your other devices', [quiet('Each gets what the others have, over your own Wi-Fi.'), buttons(add)]),
     );
   }
   fill(made, ...words, copyPart());
@@ -536,7 +577,10 @@ function mainPage(): void {
 
 /** A copy of everything in one file: out, and back in. */
 function copyPart(): HTMLElement {
-  const out = word('Export', exportEverything, 'out');
+  return section('A copy in one file', copyWords(quiet('Everything of yours. Anyone who has the file can read it.')));
+}
+function copyWords(about?: HTMLElement): HTMLElement[] {
+  const out = word('Export', exportEverything, { icon: 'out' });
   out.title = 'Export everything';
   const into = word(
     'Import',
@@ -544,12 +588,12 @@ function copyPart(): HTMLElement {
       importing = !importing;
       if (!importing && !imported?.busy) imported = null;
       drawSync();
+      camera?.box.querySelector<HTMLElement>('[data-key="Import"]')?.setAttribute('aria-expanded', String(importing));
     },
-    'into',
+    { icon: 'into' },
   );
   into.setAttribute('aria-expanded', String(importing));
-  into.dataset['key'] = 'import';
-  const words: HTMLElement[] = [quiet('Everything of yours. Anyone who has the file can read it.'), buttons(out, into)];
+  const words: HTMLElement[] = [...(about ? [about] : []), buttons(out, into)];
   if (importing || imported) {
     const run = word('Choose a file', () =>
       importFile(
@@ -574,141 +618,211 @@ function copyPart(): HTMLElement {
     done.setAttribute('role', 'status');
     words.push(done);
   }
-  return section('A copy in one file', words);
+  return words;
 }
 
+// ---------- which stands ----------
+/** How the last join ended, by number or by code. */
+const lastSaid = (): CodeView['said'] => joinNow().said ?? nearbyNow().said;
+/** One already gone from the screen: + was pressed after it. */
+let heard: CodeView['said'] = null;
+function saidNow(): string | null {
+  if (scanFailed) return `Could not join: ${scanFailed.replace(/\.$/, '')}.`;
+  const s = lastSaid();
+  return s && s !== heard ? nearbyEnded(s.outcome, s.name) : null;
+}
+const asked = (): Question | null => question(joinNow(), nearbyNow(), !shell);
+
+/** Since when Add has looked and found nothing; 20 s, and it says so. */
+let lookingSince = 0;
+let longTimer = 0;
+const LONG_MS = 20_000;
 function addPage(): void {
-  const h = healthNow();
-  const H = healthName();
-  const items: HTMLLIElement[] = [];
-  const item = (lead: IconName, title: string, about: string, run: () => void): void => {
-    items.push(row({ name: title, lead: sign(lead), say: [el('span', null, about)], tap: run }));
-  };
-  for (const a of adds(h, healthWrote()))
-    if (a === 'join')
-      item('phone', 'Join a device', 'Each then gets what the other has, over your own network.', () => toJoin(true));
-    else if (a === 'allow')
-      item(
-        'heart',
-        `Allow ${H}`,
-        `Your sessions go there, with names${android() ? ' and notes' : ', notes and ratings'}. Apps you allow there can read them. Sessions from other apps are shown here. ${H} asks which of the two you allow.`,
-        allow,
-      );
-    else
-      item(
-        'heart',
-        'Install or update Health Connect',
-        'Needed before your sessions can go there. Google Play opens; then come back.',
-        allow,
-      );
-  const words: HTMLElement[] = [section('', [list(items)])];
-  if (healthCannot(h))
-    words.push(quiet('This phone’s Health Connect cannot keep meditation sessions yet. A system update may add it.'));
-  fill(head('Add'), ...words);
-}
-
-function joinPage(): void {
-  const col = el('div', 'sjoin');
-  const here = hereSaid();
-  const net = network();
-  if (!shell)
-    col.append(
-      el('p', 'sbig', 'On your phone or tablet, scan the code your other device shows.'),
-      el('p', null, 'There: Sync, then + to join a device. Point the camera here at its code, and open the link.'),
-      el('p', null, 'A computer’s browser cannot scan. Use the desktop app.'),
-    );
-  else if (net.asking)
-    col.append(
-      el('p', 'sbig', 'Your devices sync with each other over your own network. Nothing goes over the internet.'),
-    );
-  else if (!net.allowed)
-    col.append(
-      el(
-        'p',
-        'sbig',
-        `Bell & Silence is not allowed to use your local network, so this ${here} cannot reach your other devices.`,
-      ),
-      el('p', null, NEARBY()),
-    );
-  else {
-    const code = joinCode();
-    col.append(
-      el('p', 'sbig', 'Scan this with your other device.'),
-      el('p', null, 'On it: Sync, then +, then Scan.'),
-      el('p', 'dim', 'Or its camera, for the website.'),
-    );
-    if (code.qr) col.append(code.qr);
-    else if (code.noAddress)
-      col.append(
-        el(
-          'p',
-          'ssay warn',
-          `There is no code: this ${here} has no address on a Wi-Fi network. Join one, then come back.`,
-        ),
-      );
-    if (canScan()) {
-      const scen = el('p', 'scen');
-      scen.append(
-        word('Scan its code instead', () => {
-          scanFailed = '';
-          scanned().catch((err: unknown) => {
-            // left meanwhile: nowhere on the page to say it
-            if (ui.view !== 'sync' || part !== 'join') return fail('join your other device', err);
-            scanFailed = err instanceof Error ? err.message : String(err);
-            noteError('scan the code of your other device', err);
-            drawSync();
-          });
-        }),
-      );
-      col.append(scen);
-    }
-    if (scanFailed) col.append(el('p', 'ssay warn scen', `Could not join: ${scanFailed.replace(/\.$/, '')}.`));
-    if (code.qr) col.append(el('p', 'scen dim', 'Works once, for two minutes. Then a new one shows.'));
+  const found = nearbyNow().rows.length;
+  if (found) lookingSince = 0;
+  else if (!lookingSince) {
+    lookingSince = Date.now();
+    clearTimeout(longTimer);
+    longTimer = window.setTimeout(drawSync, LONG_MS + 100);
   }
-  fill(head('Join a device'), col);
+  fill(
+    head('Add'),
+    ...addWords({
+      allow,
+      said: saidNow(),
+      long: !!lookingSince && Date.now() - lookingSince >= LONG_MS,
+      camera: hasCamera,
+      scanPage: () => go({ view: 'sync', part: 'scan' }),
+      scanFailed: (err) => {
+        // left meanwhile: nowhere on the page to say it
+        if (ui.view !== 'sync' || part !== 'add') return fail('join your other device', err);
+        scanFailed = err instanceof Error ? err.message : String(err);
+        noteError('scan the code of your other device', err);
+        drawSync();
+      },
+      files: () => copyWords(),
+    }),
+  );
 }
 
-/** Draw the page as it is now (nothing, when it is not shown), keeping its place and focus. */
+/** A website: whether there is a camera to scan with, asked once on Add. */
+let hasCamera: boolean | null = null;
+function lookForCamera(): void {
+  if (shell || hasCamera !== null || !navigator.mediaDevices?.enumerateDevices) return;
+  navigator.mediaDevices
+    .enumerateDevices()
+    .then((all) => {
+      hasCamera = all.some((d) => d.kind === 'videoinput');
+      drawSync();
+    })
+    .catch((err: unknown) => noteError('ask whether there is a camera (Scan is offered)', err));
+}
+
+/** The website's camera page, while it stands. */
+let camera: CameraPage | null = null;
+function scanPage(): void {
+  if (camera) return;
+  head('Add');
+  camera = cameraPage({
+    read: () => {
+      // a question takes this page's place (drawSync); an older app's code is said on Add
+      if (!asked()) leave();
+    },
+    back,
+    failed: (err) => {
+      fail('read a code with the camera', err);
+      leave();
+    },
+    files: () => copyWords(),
+  });
+  $('sync').append(camera.box);
+  camera.box.querySelector<HTMLElement>('.cc')?.focus({ preventScroll: true });
+}
+function closeCamera(): void {
+  camera?.close();
+  camera = null;
+}
+
+/** Back, once, however often the page is drawn before it lands. */
+let leaving = false;
+/** A join has just ended well: back to Sync itself. */
+let toMain = false;
+function leave(): void {
+  if (leaving) return;
+  leaving = true;
+  back();
+}
+
+/** Draw the page as it is now (nothing, when it is not shown), keeping its place and the keyboard. */
 export function drawSync(): void {
   if (ui.view !== 'sync') return;
+  const q = asked();
+  // a question takes a page of its own, so that Back, Escape and a swipe answer No
+  if (q && part !== 'ask' && !leaving) {
+    go({ view: 'sync', part: 'ask' }, part === 'scan');
+    return;
+  }
+  if (!q && part === 'ask') {
+    leave();
+    return;
+  }
   const root = $('sync');
-  const at = root.querySelector('.words')?.scrollTop ?? 0;
-  const focus = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['key'] : undefined;
-  if (part === 'add') addPage();
-  else if (part === 'join') joinPage();
-  else mainPage();
+  const words = (): HTMLElement | null => root.querySelector('.words');
+  const at = words()?.scrollTop ?? 0;
+  const now = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const held = now && root.contains(now) ? now : null;
+  const key = held?.dataset['key'];
+  const caret = held instanceof HTMLInputElement ? [held.selectionStart, held.selectionEnd] : null;
+  whileDrawing(() => {
+    if (part === 'scan') scanPage();
+    else if (part === 'ask') {
+      if (q) fill(head(q.title), questionWords(q));
+    } else if (part === 'add') addPage();
+    else mainPage();
+  });
   for (const box of root.querySelectorAll<HTMLElement>('.sline')) drawLine(box);
-  const words = root.querySelector('.words');
-  if (words) words.scrollTop = at;
-  if (focus) root.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
+  const scroller = words();
+  if (scroller) scroller.scrollTop = at;
+  if (!held) return;
+  const to =
+    (key ? root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) : null) ??
+    // what was held is gone: Back, which answers nothing by a stray press
+    (held.isConnected ? held : root.querySelector<HTMLElement>('header.head button'));
+  to?.focus({ preventScroll: true });
+  if (caret && to instanceof HTMLInputElement) to.setSelectionRange(caret[0] ?? null, caret[1] ?? null);
 }
 
 export function showSync(next: Part): void {
   const came = ui.view !== 'sync';
+  const was = came ? null : part;
+  leaving = false;
   if (came) {
     imported = null;
     importing = false;
     unfolded.clear();
     asking = null;
     keptRead = false;
+    scanFailed = '';
+    lookingSince = 0;
+    announce('');
   }
-  if (next !== part) scanFailed = '';
   const turned = came || next !== part;
+  if (turned) {
+    leaveRename();
+    closeCamera();
+    asking = null;
+  }
   ui.view = 'sync';
   part = next;
-  if (next !== 'join') devicesLeft();
+  // Back from a question answers No (once the new part is set: No draws the page)
+  if (was === 'ask' && next !== 'ask') {
+    if (joinNow().attempt) joinNo();
+    else if (nearbyNow().attempt) nearbyNo();
+  }
+  if (next !== 'add') devicesLeft();
+  if (next !== 'add') lookingSince = 0;
+  if (toMain) {
+    if (next === null) toMain = false;
+    else {
+      leave();
+      return;
+    }
+  }
   render();
   const words = $('sync').querySelector('.words');
   if (turned && words) words.scrollTop = 0;
-  devicesOpened(next === 'join');
+  devicesOpened(next === 'add');
+  if (next === 'add') lookForCamera();
   lookHealth();
   refresh();
 }
 
+/** Another page is shown: the camera is let go, the code's token with it. */
+export function leftSync(): void {
+  leaveRename();
+  closeCamera();
+  devicesLeft();
+  lookingSince = 0;
+  leaving = false;
+  toMain = false;
+}
+
 export function installSync(): void {
+  const live = el('p', 'vh');
+  live.id = 'syncLive';
+  live.setAttribute('aria-live', 'polite');
+  $('sync').append(live);
+  nearbyOn({
+    shown: () => ui.view === 'sync',
+    adding: () => ui.view === 'sync' && part === 'add' && !asked(),
+    changed: drawSync,
+  });
+  onRename(drawSync);
   onDevices(refresh);
   onJoined(() => {
-    if (ui.view === 'sync' && part === 'join') back();
+    if (ui.view !== 'sync' || part === null) return;
+    toMain = true;
+    leave();
   });
   onHealth(drawSync);
   onOthers(drawSync);
@@ -717,4 +831,9 @@ export function installSync(): void {
   new ResizeObserver(() => {
     for (const box of $('sync').querySelectorAll<HTMLElement>('.sline')) drawLine(box);
   }).observe($('sync'));
+  // a message stands under the page's words, never over a button or the code
+  new ResizeObserver(([e]) => {
+    const h = e?.borderBoxSize[0]?.blockSize ?? 0;
+    $('sync').style.setProperty('--said', h ? `${Math.ceil(h) + 26}px` : '0px');
+  }).observe($('toast'));
 }

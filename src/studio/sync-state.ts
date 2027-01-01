@@ -2,6 +2,7 @@
 // device last synced, the sentence on top, each row's line, Health's row and what + offers. Pure: no
 // page, no network, no storage, so a test can ask it anything.
 import { Said } from '../errors.ts';
+import type { CodeView } from '../join.ts';
 import { type Digest, isGone, type Kept, lacking } from '../merge.ts';
 import type { Health } from '../native-health.ts';
 import type { Outcome, View } from '../nearby.ts';
@@ -131,13 +132,13 @@ export const healthWhen = (row: HealthRow, owed: number, sending: number | null)
 export const owedSaid = (name: string, sending: number | null, failed: boolean): string =>
   sending === null && failed ? `${name} refused. It is tried again each time you open the app.` : '';
 
-/** What + offers: a device everywhere; Health where it can still be allowed (or must be installed). */
-export type Add = 'join' | 'allow' | 'update';
+/** What + offers of Health: where it can still be connected, or must be installed. Devices are there everywhere. */
+export type Add = 'allow' | 'update';
 export function adds(h: Health, wrote: boolean): Add[] {
   const row = healthRow(h, [], wrote);
-  if (row) return ['join'];
-  if (h.write === 'update') return ['join', 'update'];
-  return h.write === 'ask' || h.read === 'ask' ? ['join', 'allow'] : ['join'];
+  if (row) return [];
+  if (h.write === 'update') return ['update'];
+  return h.write === 'ask' || h.read === 'ask' ? ['allow'] : [];
 }
 /** Health is on the phone but cannot keep sessions: said under +'s list. */
 export const healthCannot = (h: Health): boolean => h.write === 'unsupported';
@@ -182,7 +183,7 @@ export function sentence(g: Glance): string {
   return 'Nothing syncs yet.';
 }
 
-// ---------- removing ----------
+// ---------- disconnecting ----------
 /** The day a sync was, as the question says it: "22 December" (with its year, when not this one). */
 const onDay = (ms: number, now: number): string =>
   new Date(ms).toLocaleDateString('en-GB', {
@@ -190,17 +191,17 @@ const onDay = (ms: number, now: number): string =>
     month: 'long',
     ...(new Date(ms).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
   });
-/** What is asked before a device is removed (`at`: when the two last synced; `others`: you have more). */
-export const removeAsked = (
+/** What is asked before a device is disconnected (`at`: when the two last synced; `others`: you have more). */
+export const disconnectAsked = (
   name: string,
   at: number | undefined,
   others: boolean,
   device: string,
   now: number,
 ): string =>
-  `Remove ${name}${at ? `, last synced ${onDay(at, now)}` : ''}? ${
+  `Disconnect ${name}${at ? `, last synced ${onDay(at, now)}` : ''}? ${
     others ? 'Your other devices stop syncing with it as each hears.' : `This ${device} stops syncing with it.`
-  } What it has stays on it. If you are giving it away, delete the app there.`;
+  } Both keep what they have. If you are giving it away, delete the app there.`;
 
 // ---------- a row's line ----------
 const YEAR_H = 8766;
@@ -239,4 +240,115 @@ export function stretches(
     if (theirs[i]) strokes.push(i);
   }
   return { dots, gaps, strokes };
+}
+/** The same for Apple Health or Health Connect (`iPhone`: the system's permission stays until Settings). */
+export const healthAsked = (name: string, iPhone: boolean): { ask: string; also: string } => ({
+  ask: `Disconnect ${name}? Your sessions stop going there, and other apps’ leave Time. What is already there stays.`,
+  also: iPhone ? 'To take back the permission too: Settings › Health › Data Access & Devices.' : '',
+});
+
+// ---------- joining, as its screens say it ----------
+/** Before either Yes. */
+export const ONLY = 'Only join your own devices. Their histories become one, and this can’t be undone.';
+export const WAY = 'On the other device open Bell & Silence, press ⋯, Sync, then +.';
+export const NOT_OURS = { big: 'That is not a Bell & Silence code.', say: 'Look for the one on its + page.' };
+/** A question on its own page: one sentence, the number if there is one, what can be pressed. */
+export interface Question {
+  name: string;
+  title: string;
+  line: string;
+  number: string | null;
+  /** whether this device has said yes, and the other, as far as this one knows */
+  mine: boolean;
+  theirs: boolean;
+  yes: { text: string; label: string } | null;
+  no: string | null;
+  foot: string;
+}
+/** The question now, by a code or by a number; null: there is none to ask (yet). `web`: a browser,
+ * whose join goes through a window. */
+export function question(code: CodeView, near: View, web: boolean): Question | null {
+  const c = code.attempt;
+  if (c) {
+    const name = c.name;
+    const base = { name, title: `Join ${name}?`, number: null, yes: null, no: null, foot: '' };
+    if (c.stage === 'joining') return { ...base, line: 'Joining…', mine: true, theirs: true };
+    if (c.stage === 'waiting')
+      return { ...base, line: `Now press Yes on ${name}.`, mine: true, theirs: false, no: 'Cancel' };
+    if (c.role === 'showing')
+      return {
+        ...base,
+        line: `${name} wants to join. Each gets everything the other has.`,
+        mine: false,
+        theirs: true,
+        yes: { text: 'Yes', label: 'Yes' },
+        no: 'No',
+        foot: ONLY,
+      };
+    return {
+      ...base,
+      line: 'Each gets everything the other has.',
+      mine: false,
+      theirs: false,
+      yes: { text: 'Join', label: `Join ${name}` },
+      no: 'No',
+      foot: web ? `${ONLY} A small window opens.` : ONLY,
+    };
+  }
+  const a = near.attempt;
+  const said = nearbySaid(near);
+  // the one asked is shown nothing until there is a number
+  if (!a || !said || (!a.number && a.role !== 'a')) return null;
+  const yes = said.press.includes('yes');
+  return {
+    name: a.name,
+    title: `Join ${a.name}?`,
+    line: said.line,
+    number: said.number,
+    mine: a.yes || a.joining,
+    theirs: a.joining,
+    yes: yes ? { text: 'Yes', label: 'Yes' } : null,
+    // while only asking there is nothing to answer, and the asker may still stop
+    no: a.joining ? null : yes ? 'No' : 'Cancel',
+    foot: yes ? ONLY : '',
+  };
+}
+
+/** What "On this Wi-Fi" says on Add. `blocked`: why nothing can be found, and what stands where the
+ * code will. */
+export type OnWifi =
+  | { kind: 'blocked'; tell: string; more: string; foot: string }
+  | { kind: 'look'; looking: string; hint: string; seen: string; twin: boolean };
+export function onWifi(x: {
+  here: string;
+  wifi: boolean;
+  asking: boolean;
+  allowed: boolean;
+  /** how to allow the network, where it is refused */
+  how: string;
+  me: string;
+  found: readonly string[];
+  /** nothing has been found for 20 s */
+  long: boolean;
+}): OnWifi {
+  const blocked = (tell: string, more: string, until: string): OnWifi => ({
+    kind: 'blocked',
+    tell,
+    more,
+    foot: `Your QR code shows here once ${until}.`,
+  });
+  if (x.asking) return blocked('Press Allow, to find your other device.', '', 'you press Allow');
+  if (!x.allowed)
+    return blocked(`This ${x.here} may not use your network, so it finds nothing.`, x.how, 'your network is allowed');
+  if (!x.wifi)
+    return blocked(`This ${x.here} is not on Wi-Fi.`, 'Join the one your other device is on.', 'you are on Wi-Fi');
+  const any = x.found.length > 0;
+  const twin = x.found.includes(x.me);
+  return {
+    kind: 'look',
+    looking: any ? '' : x.long ? 'Nothing found yet.' : 'Looking for your other device…',
+    hint: !any ? `${WAY} Both must be on the same Wi-Fi.` : twin ? `Both are ${x.me}.` : 'Press Join on one of them.',
+    seen: any && !twin ? `Others see this as ${x.me}.` : '',
+    twin,
+  };
 }
