@@ -10,6 +10,7 @@ import {
   BUDGET,
   type Device,
   type Here,
+  isPrivate,
   LARGEST,
   makeKey,
   makeToken,
@@ -541,4 +542,23 @@ test('an older build that relays the removed one as live does not bring it back'
   await sync(c.here, a.carrier);
   await sync(a.here, c.carrier);
   assert.ok(gone(a, old) && gone(c, old));
+});
+
+test('only a private address, as a URL reads it, is one of your devices’', () => {
+  for (const a of ['10.0.0.1', '10.8.8.8:52345', '172.16.0.1', '172.31.255.255:1', '192.168.1.20:80'])
+    assert.ok(isPrivate(a), a);
+  const others = ['8.8.8.8', '172.32.0.1', '192.169.1.1', '010.8.8.8', '010.8.8.8:80', '0172.16.1.1', '10.08.1.1'];
+  for (const a of [
+    ...others,
+    '10.1.2',
+    '10.256.1.1',
+    '0xa.1.1.1',
+    '10.1.1.1.evil.example',
+    '10.1.1.1@8.8.8.8',
+    '10',
+    '',
+  ])
+    assert.ok(!isPrivate(a), a);
+  // what passes is called where it says
+  for (const a of ['10.8.8.8', '172.16.0.1', '192.168.1.20']) assert.equal(new URL(`http://${a}:80/`).hostname, a);
 });

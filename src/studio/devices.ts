@@ -17,6 +17,7 @@ import {
   type Carrier,
   type Device,
   type Here,
+  isPrivate,
   isRemoved,
   LARGEST,
   makeKey,
@@ -295,14 +296,6 @@ const url64 = (b: Uint8Array): string => base64Of(b).replaceAll('+', '-').replac
 const joinLink = (addresses: readonly string[], token: Uint8Array): string => {
   const port = addresses[0]?.split(':')[1] ?? '';
   return `${SITE}#join=${addresses.map((a) => a.split(':')[0]).join(',')}/${port}/${deviceId()}/${url64(token)}`;
-};
-/**
- * Whether an address is on a private network (10/8, 172.16/12, 192.168/16): the only places your
- * devices are called, so a link made elsewhere cannot carry what is kept off your network.
- */
-const isPrivate = (address: string): boolean => {
-  const [a = -1, b = -1] = address.split(/[.:]/).map(Number);
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 };
 /** A link's #join, read; null when it is not one (or names no private address). */
 export function joinOf(hash: string): Join | null {

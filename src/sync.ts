@@ -448,3 +448,18 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
   }
   return seal(sealer, { version: here.version, devices: here.devices() } satisfies Message);
 }
+
+/**
+ * Whether an address (IPv4, with or without a port) is on a private network (10/8, 172.16/12,
+ * 192.168/16): the only places your devices are called, so a link made elsewhere cannot carry what is
+ * kept off your network. Only as a URL reads it: four whole numbers, none written with a zero before it
+ * (010 is read as 8 there).
+ */
+export function isPrivate(address: string): boolean {
+  const n = '(0|[1-9]\\d{0,2})';
+  const m = new RegExp(`^${n}\\.${n}\\.${n}\\.${n}(?::\\d{1,5})?$`).exec(address);
+  if (!m) return false;
+  const [a = -1, b = -1, c = -1, d = -1] = m.slice(1).map(Number);
+  if ([a, b, c, d].some((x) => x > 255)) return false;
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
