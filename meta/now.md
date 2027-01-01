@@ -34,7 +34,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
   Shawn, 2027-01-01: Disconnect, not Remove, everywhere; Apple Health can be disconnected on Sync; looking is a bell with rings; nothing stands on the
   ground on +. Still being refined: don't build before Shawn says so.
-  Open: whether the device that shows the code asks as well, and the other recommendations on that page.
+  Decided: the device that shows the code asks Yes too, and nothing goes over before it. Open: the other recommendations on that page.
 - **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
   privacy page needs a line for it, which waits for Shawn.
 

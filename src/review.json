@@ -159,6 +159,12 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
+          "name": "A sky that scrolls, and lists that are lists",
+          "what": "Working drawings of Home, Sync, + and About. Every page of words has a sky behind it that moves at half the speed of the words. Two designs for a list, and Sync, + and About laid out anew. The pages marked After can be scrolled and pressed.",
+          "look": [["The drawing", "https://bell.healtoletgo.com/review/look/"]],
+          "judge": "List 1 or List 2, how much the sky should move, and whether Sync now looks designed."
+        },
+        {
           "name": "The whole look: headers, sky, sun and ground",
           "what": "An adversarial review of every page beside the others. It finds that the sky belongs to sitting, and proposes one header for all pages, a plain ground for Sync, + and Time, and a sun on Home that waits where the player's rises. Before and after on real screens, and a second direction that was drawn and turned down.",
           "look": [["The review", "https://bell.healtoletgo.com/review/whole/"]],
