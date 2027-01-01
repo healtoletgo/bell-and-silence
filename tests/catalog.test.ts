@@ -114,7 +114,7 @@ test('hearts: a rate of 0 is no heartbeat, a heart takes no time, and Breathe ha
   assert.equal(K.propError('heart', 'rate', 20), 'that is not a rate', 'between none and 40 is not a rate');
   assert.equal(K.propError('heart', 'rate', 0), null);
   assert.equal(K.propError('breath', 'rate', 60), 'a breath has no rate');
-  const L = K.layout(S, 'score:breathe', { min: 600, max: 600 }, K.BY_CHANCE);
+  const L = K.layout(S, 'score:breathe', { min: 300, max: 300 }, K.BY_CHANCE);
   const heart = L.events.find((e) => e.kind === 'heart');
   const breath = L.events.find((e) => e.kind === 'breath');
   assert.ok(heart && breath && heart.t === breath.t, 'the heart comes in with the breath, taking no time');
@@ -147,10 +147,10 @@ test('every scene is met in the library, each practice opening on its own; a new
 
 test('Turning words: a word a minute, by chance, and the closing bell on time', () => {
   const S = K.createStore(builtins);
-  const total = 20 * 60;
+  const total = 12 * 60;
   const L = K.layout(S, 'score:turning-words', { min: total, max: total }, K.BY_CHANCE);
   const said = L.events.filter((e) => e.kind === 'text');
-  assert.equal(said.length, 20);
+  assert.equal(said.length, 12);
   for (const m of said) assert.ok(TURNING_WORDS.includes(String(m.choice)), String(m.choice));
   assert.equal(new Set(TURNING_WORDS).size, TURNING_WORDS.length);
   assert.equal(L.events.filter((e) => e.kind === 'bell').at(-1)?.t, total);
@@ -183,11 +183,14 @@ test('the library is seven practices, in order', () => {
 
 test('Loving-kindness: every line comes with a bell, at any length', () => {
   const S = K.createStore(builtins);
-  for (const min of [0.5, 1, 5, 15, 40]) {
+  for (const min of [0.5, 1, 5, 12, 40]) {
     const L = K.layout(S, 'score:loving-kindness', { min: min * 60, max: min * 60 }, K.BY_CHANCE);
     const bells = L.events.filter((e) => e.kind === 'bell').map((e) => e.t);
     const lines = L.events.filter((e) => e.kind === 'text').map((e) => e.t);
     assert.equal(lines.length, 6);
+    // the five wishes, each from its line to the next bell, have the same time
+    const shares = lines.slice(1).map((t) => (bells.find((b) => b > t) ?? 0) - t);
+    assert.ok(Math.max(...shares) - Math.min(...shares) < 1e-6, `at ${min} min the wishes have ${shares.join(', ')} s`);
     for (const t of lines) assert.ok(bells.includes(t), `a bell at ${t} s`);
     assert.ok(Math.abs((bells.at(-1) ?? 0) - min * 60) < 1e-6);
   }
@@ -210,4 +213,26 @@ test('the first line of notes: trimmed, and empty when there are none', () => {
   assert.equal(K.firstLine(S, id), 'Mine.');
   K.set(S, id, 'notes', '');
   assert.equal(K.firstLine(S, id), '');
+});
+
+test('a practice of the library is quick (5 min), normal (12 min) or long (an hour or more)', () => {
+  const S = K.createStore(builtins);
+  for (const o of builtins.filter((x) => x.catalog && K.kindOf(S, x.id) === 'score' && !K.isPiece(S, x.id))) {
+    const d = K.resolve(S, o.id, 'duration');
+    if (typeof d !== 'object' || d === null) continue;
+    assert.ok(d.min === d.max && (d.min === 5 * 60 || d.min === 12 * 60 || d.min >= 60 * 60), `${o.id}: ${d.min} s`);
+  }
+});
+
+test('the practices with a line a minute: a bell and a line each minute, and the closing bell at the end', () => {
+  const S = K.createStore(builtins);
+  for (const id of ['score:passages', 'score:turning-words', 'score:micropractices']) {
+    const want = K.resolve(S, id, 'duration');
+    assert.deepEqual(want, { min: 720, max: 720 }, id);
+    const L = K.layout(S, id, exactly(720), K.BY_CHANCE);
+    const at = (kind: string): number[] => L.events.filter((e) => e.kind === kind).map((e) => e.t);
+    const minutes = Array.from({ length: 12 }, (_, i) => i * 60);
+    assert.deepEqual(at('text'), minutes, id);
+    assert.deepEqual(at('bell'), [...minutes, 720], id);
+  }
 });

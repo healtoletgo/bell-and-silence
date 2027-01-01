@@ -304,7 +304,7 @@ once, in code, beside its root.
 - **In the practice editor**, timestamps that depend on an undrawn value are not shown. The tail's
   timestamps, measured back from the end, always are.
 - **Length when played alone:** a score uses its length property (inherited, so a practice can
-  default to 20 min). Inside another score, the parent's allocation decides instead.
+  default to 12 min). Inside another score, the parent's allocation decides instead.
   - The header edits the working root's length, and appears only if the score is elastic.
   - Any other object played alone takes its max if finite, otherwise its min.
 
@@ -781,7 +781,7 @@ A practice, a piece or a bell is one of three things.
   next free name), **Restore** (back to what it was saved from) and **Delete**. A draft has
   **Save** and **Restore** (its changes go). A built-in has nothing to restore or delete.
 - **+ on the Practices title** (Home, and the + sheet) starts a draft of "My practice": a bell, a
-  silence that fills, a bell, 20 min; **+ on Pieces** an empty "My piece" (both unlisted
+  silence that fills, a bell, 12 min; **+ on Pieces** an empty "My piece" (both unlisted
   built-ins). Texts, images and sounds start from a template ("Your own text", "Your own image");
   a bell from a file (+ on Bells), or from any bell, changed in its sheet and saved.
 - **Home** marks a built-in with a draft by the dot; Continue opens the draft last open.
@@ -2215,6 +2215,11 @@ it has asked to close; it may return with a voice). They are retired, not remove
 
 Language check: no new kind, property or rule; `retire` is what other built-ins left by.
 
+**Lengths (2027-01-01, the owner).** The library has three: quick, 5 minutes (Breathe); normal, 12 minutes (the others); and
+long, an hour or more, which is special (Mindfulness bell, 2 hours). Before, there were 10, 12, 15 and 20: fewer lengths are
+fewer to choose among. `catalog.ts` names the quick and the normal one, a new practice takes the normal one, and any length
+can still be set. A person's copy that keeps the built-in's length follows it.
+
 ## The practice page (Shawn approved the mockup, 2026-12-30)
 
 A practice in the list opened its editor: Duration, Repeat and the whole notation, before a person knew what the practice was. Now a
@@ -2247,7 +2252,7 @@ Reviewed by orin before it was built (approved with changes, taken) and after (a
 
 ## Turning words (2026-12-30)
 
-A library practice of twenty minutes from Shawn's “There. 500 turning words” (`src/turning-words.ts`): a soft bell each minute with one
+A library practice of twelve minutes (twenty until 2027-01-01) from Shawn's “There. 500 turning words” (`src/turning-words.ts`): a soft bell each minute with one
 line at random, as the micropractices and passages are, on the Earth. The text's last section, “There”, is a piece of its own: twenty short lines
 in order, twelve seconds each, the last left for thirty. It ended Turning words at first; Shawn took it out
 (2026-12-30: the ending had no point, and a short practice was nothing but it), and it stays as a piece. A line that

@@ -44,6 +44,9 @@ const score = (
     ...more,
   });
 const S = (sec: number): Range => ({ min: sec, max: sec });
+// the library's lengths: a quick practice and a normal one; only a long one (an hour or more) is another
+const QUICK = S(5 * 60);
+const NORMAL = S(12 * 60);
 
 // ---------- roots: one per kind, from the kind table ----------
 for (const k of KINDS) add({ id: k, proto: null, own: structuredClone(KIND[k].defaults) });
@@ -226,14 +229,14 @@ score(
 );
 
 score('score:sit', 'Sit', ['image:hills', 'score:three-chimes', 'silence:fill', 'bell:earth'], {
-  duration: S(20 * 60),
+  duration: NORMAL,
 });
 score(
   'score:breathe',
   'Breathe',
   ['image:ocean', soft('bell:breath'), 'breath:gentle', 'heart:calm', 'silence:fill', 'bell:breath'],
   {
-    duration: S(10 * 60),
+    duration: QUICK,
   },
 );
 score('score:reset', 'Short reset', ['image:mountains', soft('bell:breath'), 'silence:fill', 'bell:breath'], {
@@ -352,19 +355,19 @@ score(
   'Buddhist passages',
   // as the micropractices: a soft bell each minute, and a line to sit with
   ['image:mountains', ['score:passage-minute', { repeat: 'fill' }], 'silence:fill', 'bell:earth'],
-  { duration: S(15 * 60) },
+  { duration: NORMAL },
 );
 score(
   'score:micropractices',
   'Micropractices',
   // no opening bell: the first minute's soft bell begins it
   ['image:hills', ['score:micropractice-minute', { repeat: 'fill' }], 'silence:fill', 'bell:earth'],
-  { duration: S(12 * 60) },
+  { duration: NORMAL },
 );
 
 // where a new practice and a new piece start, not listed (Home's New rows open them): a practice
 // as a bell, a silence that fills, a bell; a piece empty
-score('score:new-practice', 'My practice', ['bell:earth', 'silence:fill', 'bell:earth'], { duration: S(20 * 60) });
+score('score:new-practice', 'My practice', ['bell:earth', 'silence:fill', 'bell:earth'], { duration: NORMAL });
 score('score:new-piece', 'My piece', [], { duration: 'fill' });
 retire('score:new-practice');
 retire('score:new-piece');
@@ -398,7 +401,7 @@ score(
   'Turning words',
   // as the passages: a soft bell each minute, and a line to look into
   ['image:space', ['score:turning-word-minute', { repeat: 'fill' }], 'silence:fill', 'score:there', 'bell:earth'],
-  { duration: S(20 * 60) },
+  { duration: NORMAL },
 );
 // it ended with There until 2026-12-30; that child is made still, so that no later child's id moves
 {
@@ -433,7 +436,7 @@ score(
     ).flatMap(([name, line]): Kid[] => [soft('bell:sanctuary'), say(name, line), 'silence:fill']),
     'bell:sanctuary',
   ],
-  { duration: S(15 * 60) },
+  { duration: NORMAL },
 );
 
 // left out of the library (2026-12-30): Sit at another length or with one thing more, a work timer, and guidance
