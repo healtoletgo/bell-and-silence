@@ -17,7 +17,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
 
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
-- **Google's internal testers have 740** (before this Time). The closed test still has 577.
+- **TestFlight and Google's internal testers both have 744**, with this Time. The closed test still has 577.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
   Open: whether the device that shows the code asks as well, and the other recommendations on that page.
 - **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
@@ -25,8 +25,8 @@ public, so no keys and nothing private. Last written 2027-01-01.
 
 **Waits for Shawn**
 
-- Nothing for Android's Health form: it was sent for Google's review on 2027-01-01 (up to 7 days). If `npm run release android` is refused ("health
-  features"), upload a draft by the API and publish it by hand in Play Console, Internal testing: that is how 740 went out.
+- Nothing for Android's Health form: it was sent for Google's review on 2027-01-01 (up to 7 days). `npm run release android` works
+  again since. When a new permission makes Google refuse: a draft by the API, published by hand in Play Console, then the form appears.
 - 12 people who accept the closed test's invitation: none has yet.
 - The privacy page's words: Wear OS (a draft is in `docs/design/wear.md`; its first paragraph says nothing goes to any server, which the Data Layer
   makes untrue), Android under Devices, and what an NFC tag is given. Don't publish them before a yes.
