@@ -19,6 +19,8 @@ public, so no keys and nothing private. Last written 2027-01-01.
   A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
 - **TestFlight and Google's internal testers both have 744**, with this Time. The closed test still has 577.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
+  Shawn, 2027-01-01: Disconnect, not Remove, everywhere; Apple Health can be disconnected on Sync; looking is a bell with rings; nothing stands on the
+  ground on +. Still being refined: don't build before Shawn says so.
   Open: whether the device that shows the code asks as well, and the other recommendations on that page.
 - **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
   privacy page needs a line for it, which waits for Shawn.
