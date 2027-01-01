@@ -72,3 +72,5 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | builder | Sonnet | library lengths: 5, 12, or hours | 109,528 | 17 | 198 s | right the first time |
 | 2027-01-01 | vesper | Opus | joining: device names and the pencil | 283,897 total | 13 | 671 s | at /review/join/ |
 | 2027-01-01 | vesper | Opus | the whole look, reviewed | 280,423 | 71 | 2,288 s | at /review/whole/ |
+| 2027-01-01 | vesper | Opus | joining, redrawn to the whole look | 331,426 total | 16 | 942 s | at /review/join/ |
+| 2027-01-01 | orin | Opus | one header, and what else is drawn twice | 179,053 | 26 | 180 s | ten steps |

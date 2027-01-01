@@ -21,6 +21,9 @@ public, so no keys and nothing private. Last written 2027-01-01.
 - **The whole look** (`review/whole/`): Shawn approved its rule (the sky is for sitting: Home, a practice, the player), one header, Home's small sun and the
   words; not yet Play's new disc, nor recommendations 9 and 10; Time keeps its name. Being built on branch `one-header`, worktree `../bellandsilence-head`:
   one function makes every page's header, and a test holds it. The joining drawing is being redrawn to match; joining is built after Shawn approves that.
+- **Then, one code for one thing, a step at a time (Shawn, 2027-01-01: "let's go"):** dates and numbers in words (one form, "Dec 22"); renaming (blank always
+  brings the default back); underlined words; pills over a scene; one stylesheet for Privacy, Support and Get the app, and one mark; hand-made icon buttons;
+  the words of an empty search ("Nothing matches 'x'."); raw colours and sizes. Each with a test that keeps it one.
 - **After this round (Shawn):** Orin reviews all the code: simple, normal, elegant, robust, fast; things done twice; swallowed errors; what can be deleted.
   The skill is `lean-and-loud`. Then the mends, a step at a time.
 - **Library lengths (2027-01-01):** 5 minutes (Breathe), 12 (the rest), or hours. The store pictures and the site's device pictures still show the old
