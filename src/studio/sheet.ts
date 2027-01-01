@@ -9,7 +9,7 @@ import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { canWriteTags, writeTag } from '../native-ways.ts';
-import { nameField, page, type Rename } from '../pages.ts';
+import { focusTitle, nameField, page, type Rename } from '../pages.ts';
 import { pill } from '../pill.ts';
 import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -383,8 +383,11 @@ export function redrawPage(host: HTMLElement, again: () => void, draw: () => voi
   const was = document.activeElement;
   const pressed =
     was instanceof HTMLButtonElement && host.contains(was) ? (was.getAttribute('aria-label') ?? was.textContent) : null;
+  // its title keeps it too, and takes it when the page is first drawn (pages.ts looked for it before there was one)
+  const titled = !pressed && (!host.querySelector('.head') || (host.contains(was) && !!was?.closest('.head h2')));
   host.replaceChildren();
   draw();
+  if (titled) focusTitle(host);
   if (pressed)
     [...host.querySelectorAll<HTMLButtonElement>('button')]
       .find((b) => (b.getAttribute('aria-label') ?? b.textContent) === pressed)

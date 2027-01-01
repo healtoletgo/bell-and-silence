@@ -1,10 +1,16 @@
 {
-  "updated": "2026-12-31",
+  "updated": "2027-01-01",
   "parts": [
     {
       "title": "Live now",
       "about": "On the website, and in the next builds of the apps.",
       "items": [
+        {
+          "name": "A sky behind every page",
+          "what": "Sync, + and About stand on the sky, which moves at half the speed of their words, from blue through cream to rose, and by night from black to violet. Lists are rows on a pale sheet, quieter than in the drawing you chose. Every page's header is now made by one piece of code, and a test keeps it so. Sync's first line names one device, and counts the others.",
+          "look": [["Open About, and scroll", "https://bell.healtoletgo.com/#about"], ["The drawing", "https://bell.healtoletgo.com/review/look/"]],
+          "judge": "How pale the lists are, by day and by night, and how the sky moves under your finger on the iPhone: it could not be tried on a real one here."
+        },
         {
           "name": "Time at five distances",
           "what": "All, Year, Month, Day and Session are named at the foot. Press one, a day, or a session, and the picture goes there through what lies between: a day's hours swing from across to down, and a sit is drawn out into a line with its bells. Every distance scrolls, a day into the next day and a session into the next session. Name, rating, notes, Export and Delete are at Session; both drawers are gone.",

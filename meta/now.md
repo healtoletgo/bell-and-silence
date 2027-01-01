@@ -17,15 +17,13 @@ public, so no keys and nothing private. Last written 2027-01-01.
 
 - **Live on the site (2027-01-01): Time at five distances** (All, Year, Month, Day, Session; `review/day/` is the drawing). Not yet tried on a real phone.
   A note typed and then reloaded without leaving the field is lost; that was so before, and waits.
-- **TestFlight and Google's internal testers both have 744**, with this Time. The closed test still has 577.
-- **Shawn, 2027-01-01, then left: "list 2, slightly paler … Make it so, do the current sync design. I accept all recommendations. Please proceed without me."**
-  So these are being BUILT: the look of `review/look/` (a sky at half speed on every page of words; List 2, its ground more subtle; Sync, + and About laid out
-  anew), on `one-header`; then joining as in `review/join/` with its ten recommendations (underneath: branch `nearby`). Then one code for one thing, then
-  Orin's review of all the code. Still needs Shawn's own yes: the privacy page's words (no native build with joining goes out before it), Apple's form for
-  device names, any store submission. To be shown moving first: Play as Pause's disc, and the practice's sky passing into the player.
-- **The whole look** (`review/whole/`): Shawn approved its rule (the sky is for sitting: Home, a practice, the player), one header, Home's small sun and the
-  words; not yet Play's new disc, nor recommendations 9 and 10; Time keeps its name. Being built on branch `one-header`, worktree `../bellandsilence-head`:
-  one function makes every page's header, and a test holds it. The joining drawing is being redrawn to match; joining is built after Shawn approves that.
+- **TestFlight and Google's internal testers both have 756**, with this Time and a mended address check in sync links. The closed test still has 577.
+- **Live (2027-01-01): the new look** (`review/look/`): one header, a sky at half speed behind pages of words, List 2 on a paler ground, Sync, + and About laid
+  out anew. An opened page's title takes the focus. Not tried on a real phone: the sky under a finger, the swipe back.
+- **Shawn, 2027-01-01, then left: "I accept all recommendations. Please proceed without me."** Next: joining (`review/join/` and its ten recommendations), its
+  screens being BUILT on branch `nearby`; then one code for one thing; then Orin's review of all the code. Still needs Shawn's own yes: the privacy page's
+  words (NO NATIVE BUILD WITH JOINING goes out before it: release the look first, merge `nearby` after), Apple's form for device names, any store
+  submission. To be shown moving first: Play as Pause's disc, and the practice's sky passing into the player. Recommendations 9 and 10 of `review/whole/` are not accepted yet.
 - **Then, one code for one thing, a step at a time (Shawn, 2027-01-01: "let's go"):** dates and numbers in words (one form, "Dec 22"); renaming (blank always
   brings the default back); underlined words; pills over a scene; one stylesheet for Privacy, Support and Get the app, and one mark; hand-made icon buttons;
   the words of an empty search ("Nothing matches 'x'."); raw colours and sizes. Each with a test that keeps it one.
@@ -37,9 +35,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
   `com.apple.developer.device-information.user-assigned-device-name`, which Shawn must ask for with pictures of the feature. The app's code needs no change then.
   Decided: design as if it is granted, ask when the screens are built. Every device's name can also be changed in the app, by a pencil on Sync, whatever the system says.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
-  Shawn, 2027-01-01: Disconnect, not Remove, everywhere; Apple Health can be disconnected on Sync; looking is a bell with rings; nothing stands on the
-  ground on +. Accepted, and being built.
-  Decided: the device that shows the code asks Yes too, and nothing goes over before it. Open: the other recommendations on that page.
+  Disconnect, not Remove, everywhere. Decided: the device that shows the code asks Yes too, and nothing goes over before it; an older app is never joined.
 - **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
   privacy page needs a line for it, which waits for Shawn.
 
