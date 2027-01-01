@@ -459,10 +459,10 @@ export function drawProps(id: string, path: number[], into: HTMLElement, edit: C
 /** Rename it (yours) or name it here (a part). */
 function renameOf(c: Ctx, yours: boolean): Rename {
   return {
-    value: K.obj(S, c.id).own.name ?? '',
-    placeholder: titleAt(c.id, c.path),
+    kept: K.obj(S, c.id).own.name ?? '',
+    byDefault: titleAt(c.id, c.path),
     hint: yours ? 'Its name: type to rename it' : 'Its name here: type to name it',
-    set: (v) =>
+    keep: (v) =>
       c.edit((oid) => {
         if (yours) {
           const err = K.nameError(S, c.kind, v, oid);

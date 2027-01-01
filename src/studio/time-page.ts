@@ -2,6 +2,7 @@
 import { builtins } from '../catalog.ts';
 import { el, fail, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
+import { type Naming, renames } from '../rename.ts';
 import { list, row } from '../row.ts';
 import type { Item, Layout, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -115,8 +116,8 @@ function ratingControl(now: T.Rating | null, chose: (r: T.Rating | null) => void
   return group;
 }
 
-/** Its name, changed where it stands; left empty, it stays as it was. */
-function nameField(h: HTMLElement, name: string, keep: (v: string) => void): void {
+/** Its name, changed where it stands: words that can be typed in, as a long one takes two lines. */
+function nameField(h: HTMLElement, o: Naming): void {
   h.setAttribute('contenteditable', 'plaintext-only');
   // a browser that has no plaintext-only takes plain "true"; what is kept is its text alone either way
   if (!h.isContentEditable) h.setAttribute('contenteditable', 'true');
@@ -125,27 +126,7 @@ function nameField(h: HTMLElement, name: string, keep: (v: string) => void): voi
   h.setAttribute('aria-label', 'Name');
   h.setAttribute('enterkeyhint', 'done');
   h.title = 'Its name: type to rename it';
-  let was = name;
-  h.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      h.blur();
-    }
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      h.textContent = was;
-      h.blur();
-    }
-  });
-  h.addEventListener('blur', () => {
-    const now = (h.textContent ?? '').replace(/\s+/g, ' ').trim();
-    if (now && now !== was) {
-      was = now;
-      keep(now);
-    }
-    h.textContent = was;
-    h.scrollLeft = 0;
-  });
+  renames(h, o);
 }
 
 export function sessionPage(sit: Sit, today: number, o: Page): HTMLElement {
@@ -161,7 +142,13 @@ export function sessionPage(sit: Sit, today: number, o: Page): HTMLElement {
     box.append(fromSaid(listSaid(appsOf([s, ...sit.also]))));
     return box;
   }
-  nameField(name, s.name, (v) => o.say(sit, (k) => T.withName(k, v, Date.now()), 'keep this name'));
+  // left empty, it is called what its practice is (or was, when that is gone)
+  const practice = K.displayName(K.get(S, s.of) ? S : storeOf(s), s.of) || s.name;
+  nameField(name, {
+    kept: s.name,
+    byDefault: practice,
+    keep: (v) => o.say(sit, (k) => T.withName(k, v || practice, Date.now()), 'keep this name'),
+  });
   // its ask and ending only when it did not end as asked
   if (s.how === 'stopped' || s.how === 'interrupted') {
     const asked = Number.isFinite(s.want.max)
