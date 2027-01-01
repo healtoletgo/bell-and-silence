@@ -537,7 +537,8 @@ export function copyButton(label: string, gather: () => Promise<string>, words =
   const say = (icon: 'copy' | 'check', said: string): void => {
     b.classList.toggle('copied', icon === 'check');
     if (words) {
-      b.replaceChildren(el('span', null, said));
+      b.innerHTML = ICONS[icon];
+      b.append(el('span', null, said));
       return;
     }
     b.innerHTML = ICONS[icon];

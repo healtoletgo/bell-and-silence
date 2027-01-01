@@ -14,7 +14,7 @@ export interface RowSpec {
   line?: Node;
   /** at the name's end: how long, when */
   word?: Node | string;
-  /** under the line, quiet words */
+  /** under the name, quiet words */
   say?: readonly Node[];
   /** the act that sits before what opens (Play, Strike) */
   act?: HTMLElement;
@@ -60,8 +60,8 @@ export function row(spec: RowSpec): HTMLLIElement {
   const head = part('rtop', part('rname', spec.name));
   if (spec.word) head.append(part('rword', spec.word));
   const body = part('rbody', head);
-  if (spec.line) body.append(part('rline', spec.line));
   for (const s of spec.say ?? []) body.append(part('rsay', s));
+  if (spec.line) body.append(part('rline', spec.line));
   if (spec.lead) open.append(part('rlead', spec.lead));
   open.append(body);
   if (spec.expanded !== undefined) {
