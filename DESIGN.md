@@ -2638,6 +2638,50 @@ newcomer at once ("Safari on iPhone joined"), so a stranger who joined is seen.
 - The iPhone or iPad app joins with its own **Scan** (in Devices).
 - A browser whose storage was cleared, or whose remembered addresses all fail, scans again.
 
+**Nearby (2026-12-31; the exchange is built, no page shows it yet).** Two native devices join by a
+press and a number, with no camera: one join, by a token, reached two ways. The QR code carries the
+token; Nearby agrees it. No key and no token is sent: both derive the token, and the join is then
+`sync(here, carry, token)`, unchanged. `src/nearby.ts` (pure; tests/nearby.test.ts) is the exchange,
+`devices.ts` what gives it the network, the clock and your key.
+
+- **Only while Sync is on screen** (the page or its Join, no player over it, never during a sit): a
+  found device is asked, and an ask answered. Nothing is added to what is broadcast. Until a page
+  calls `nearbyOn`, neither happens.
+- **Bodies** go over `/sync`, JSON with binary in base64, under 4 KB. A presses, B is asked:
+
+  | | A sends | B answers |
+  |---|---|---|
+  | look | `{look: B's id}` | `{name}` |
+  | ask | `{ask: {id, name, to, commit}}` | `{public}` or `{busy: true}` |
+  | reveal | `{public: A's}` | `{}` once its hash is `commit` |
+  | match, every second | sealed `{from, match: true, false or null}` | the same form |
+
+  `commit` is SHA-256 of A's raw public key; keys are fresh P-256 each attempt. HKDF-SHA-256 of the
+  ECDH secret, its info "bell-and-silence nearby" and the SHA-256 of the JSON
+  `[commit, A's id, A's name, B's id, B's public, A's public]`, gives 56 bytes: token 16, sealing key
+  32, number 8 (mod 1,000,000, shown "042 917"). One in the middle gets a different number on each
+  side. `from` stops a message sent back from passing as the other's. Ids, names (at most 64
+  characters, no control or direction characters) and key lengths are checked; anything else goes to
+  `answer()`, which refuses it, as an older build does (it is then not listed; the code joins it).
+- **Yes on both, or nothing.** B's `token()` gives the token only when Yes was pressed on B and A's
+  `true` has come; A joins only on B's `true`, having sent its own. `used()` clears it. It is never
+  drawn as a code. Whose key is kept: `agreed()`, B as the one shown; B makes a key before its Yes
+  if it has none.
+- **Limits.** One attempt at a time (another is told busy). Unrevealed ends at 10 s, silence for 10 s
+  ends it, nothing outlives 2 minutes. Five asks are answered each time Sync is opened; a sixth is
+  not, and B says so. Both pressing: the lower id's ask stands. No, Back, leaving Sync, hiding the
+  app or opening the player says No.
+- **One line of posts.** Nearby's and sync's go one at a time (Android lets go of the last answer at
+  the next POST), and no sync of the found devices starts during an attempt.
+- **Looking.** Every 5 s, each found device that is not yours and not removed is asked its name; no
+  answer, no row. With a key, opening Sync is enough to listen; without one, Join. While Join is
+  shown and the network refused, it is asked for again every 2 s, so allowing it is taken up there.
+- **What a page asks** (`devices.ts`): `nearbyOn({shown, changed})`; `nearbyNow()` gives `rows`
+  (`{id, name}`), `attempt` (`role` a or b, `name`, `number`, `yes`, `joining`) and `said` (`outcome`
+  `no-here`, `no-there`, `silent`, `busy` or `too-many`, and `name`); `nearbyPress(id)`,
+  `nearbyYes()`, `nearbyNo()` (No, and Back within Sync). The words are `nearbySaid` and
+  `nearbyEnded` (sync-state.ts). In a browser there is no Nearby.
+
 **Addresses.** Natives find each other by Bonjour each time. A native listens on one named port
 (8742; the next free one only if it is taken), so a browser's remembered addresses survive a
 restart. A browser opens the window at the address met most recently; if it has not answered in
@@ -2700,7 +2744,7 @@ folder deleted: `deviceFile`, `isBundleName`, `isFileId`, `blobOf`'s, `bundleOf`
   shape): `'ready'`, then `{n, body}` each way, or `{n, error}`.
 - Kernel: none new: sync is Import over a connection; `merge`, `mergeKept`, `takeIn` and the gate
   unchanged; `digest` and `lacking` are pure beside them.
-- Second paths: one exchange for both; one way to join (the QR code); one `Shell` boundary for both
+- Second paths: one exchange for both; one join, by a token: the code carries it, Nearby agrees it; one `Shell` boundary for both
   shells; Sync in one place (⋯; as built, a #join link's toast offers the same press, once, as the
   join's one press).
 - Holes: closed: sync on iOS and in Safari and Firefox (the folder's holes). Named: a browser syncs
