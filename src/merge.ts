@@ -162,21 +162,60 @@ export function lacking(mine: Digest, have: Digest): { give: string[]; want: str
 }
 
 // ---------- Undo, over what a merge brought ----------
-/** What an edit changed of a store's objects: each, as it was before (undefined: it was not there). */
+/** An object an edit changed: as it was, and as the edit left it (undefined: it was not there). */
+export interface Change {
+  was: Obj | undefined;
+  left: Obj | undefined;
+}
+/** What an edit changed of a store's objects. */
 export function changes(
   before: Readonly<Record<string, Obj>>,
   after: Readonly<Record<string, Obj>>,
-): Map<string, Obj | undefined> {
-  const out = new Map<string, Obj | undefined>();
+): Map<string, Change> {
+  const out = new Map<string, Change>();
   for (const id of new Set([...Object.keys(before), ...Object.keys(after)]))
-    if (JSON.stringify(before[id]) !== JSON.stringify(after[id])) out.set(id, before[id]);
+    if (JSON.stringify(before[id]) !== JSON.stringify(after[id]))
+      out.set(id, structuredClone({ was: before[id], left: after[id] }));
   return out;
 }
-/** Put back what an edit changed, over the objects as they are now: anything else (what a merge brought since) stays. */
-export function putBack(user: Record<string, Obj>, was: ReadonlyMap<string, Obj | undefined>): void {
-  for (const [id, o] of was)
-    if (o) user[id] = structuredClone(o);
+const same = (a: unknown, b: unknown): boolean => canonical([a]) === canonical([b]);
+type Values = Record<string, unknown>;
+/** Put back, in `now`, each value that differs between `left` and `was`; how many have been changed by another since, and stay. */
+function valuesBack(now: object, was: object, left: object): number {
+  const [n, w, l] = [now, was, left] as [Values, Values, Values];
+  let kept = 0;
+  for (const key of new Set([...Object.keys(w), ...Object.keys(l)])) {
+    if (key === 'own' || key === 'written' || same(w[key], l[key])) continue;
+    if (!same(n[key], l[key])) kept++;
+    else if (key in w) n[key] = structuredClone(w[key]);
+    else delete n[key];
+  }
+  return kept;
+}
+/**
+ * Undo an edit over the objects as they are now: each value it changed goes back, and everything else (what
+ * a merge brought since, in the same object too) stays. Returns how many values another has changed since,
+ * or things it has deleted: those are left as they are.
+ */
+export function putBack(user: Record<string, Obj>, edit: ReadonlyMap<string, Change>): number {
+  let kept = 0;
+  const made: string[] = [];
+  for (const [id, { was, left }] of edit) {
+    const now = user[id];
+    if (!was) made.push(id);
+    else if (!left) user[id] ??= structuredClone(was);
+    else if (!now) kept++;
+    else kept += valuesBack(now, was, left) + valuesBack(now.own, was.own, left.own);
+  }
+  // what it made goes, unless another has put it in something since
+  for (const id of made) {
+    const held = Object.values(user).some(
+      (o) => !made.includes(o.id) && (o.proto === id || o.own.contents?.includes(id)),
+    );
+    if (held) kept++;
     else delete user[id];
+  }
+  return kept;
 }
 
 // ---------- the one gate: what a store must be, after reading it and after a merge ----------

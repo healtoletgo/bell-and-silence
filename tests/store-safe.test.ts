@@ -51,7 +51,17 @@ function fakeDb(): FakeDb {
     },
   };
 }
+/** What the tabs do when another writes; a browser tells every tab but the writer, who here finds its own words. */
+const hearing: ((e: unknown) => void)[] = [];
+const heard = async (): Promise<void> => {
+  const before = kept.get('bellsilence.objects.v2');
+  for (const f of hearing) f({ key: 'bellsilence.objects.v2' });
+  assert.equal(kept.get('bellsilence.objects.v2'), before, 'hearing what another tab wrote writes nothing back');
+  // the next write is later than this one
+  await new Promise((r) => setTimeout(r, 2));
+};
 Object.assign(globalThis, {
+  addEventListener: (type: string, f: (e: unknown) => void) => type === 'storage' && hearing.push(f),
   localStorage: {
     getItem: (k: string) => kept.get(k) ?? null,
     setItem: (k: string, v: string) => {
@@ -122,6 +132,7 @@ const stored = (): string[] =>
 const copies = (): string[] => [...kept].filter(([k]) => k.startsWith(`${KEY}.damaged`)).map(([, v]) => v);
 const reset = (raw?: string): void => {
   kept.clear();
+  hearing.length = 0;
   full = false;
   if (raw !== undefined) kept.set(KEY, raw);
 };
@@ -143,6 +154,56 @@ test('A1: a tab never writes over what another kept, and Undo undoes its own cha
   b.mutate(() => delete b.S.user['o:Theirs']);
   make(a, 'Third');
   assert.deepEqual(stored(), ['Mine', 'Third']);
+});
+
+test('A1: Undo leaves what another tab wrote in the same practice, and says so when it is the same words', async () => {
+  reset();
+  const a = await tab();
+  const b = await tab();
+  make(a, 'Mine');
+  await heard();
+  const own = (s: Store) => (s.S.user['o:Mine']?.own ?? {}) as { name?: string; notes?: string };
+  make(b, 'Theirs');
+  await heard();
+  a.mutate(() => {
+    own(a).name = 'Renamed';
+  });
+  await heard();
+  b.mutate(() => {
+    own(b).notes = 'kept';
+  });
+  await heard();
+  a.doUndo();
+  await heard();
+  assert.equal(own(a).name, 'Mine');
+  assert.match(kept.get(KEY) ?? '', /"notes":"kept"/);
+  a.mutate(() => {
+    own(a).name = 'Again';
+  });
+  await heard();
+  b.mutate(() => {
+    own(b).name = 'Later';
+  });
+  await heard();
+  a.doUndo();
+  await heard();
+  assert.deepEqual(stored(), ['Later', 'Theirs']);
+});
+
+test('A1: a built-in opened in two tabs is written by each once, and not for ever', async () => {
+  reset();
+  const a = await tab();
+  const b = await tab();
+  for (const [s, id] of [
+    [a, 'o:draft-a'],
+    [b, 'o:draft-b'],
+  ] as const) {
+    s.S.user[id] = { id, proto: 'score:new-practice', own: {}, draft: true };
+    s.doc.root = id;
+    s.persist();
+    await heard();
+  }
+  await heard();
 });
 
 test('A2: a newer store is never written over', async () => {

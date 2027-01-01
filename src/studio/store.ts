@@ -6,7 +6,18 @@ import { fail, noteError, reason, saveFile, sentence, toast } from '../dom.ts';
 import type { Patch } from '../engine/index.ts';
 import { Bug, isInside, Said } from '../errors.ts';
 import { ICONS } from '../icons.ts';
-import { admit, canonical, changes, isGone, type Kept, mergeKept, putBack, type Rename, written } from '../merge.ts';
+import {
+  admit,
+  type Change,
+  canonical,
+  changes,
+  isGone,
+  type Kept,
+  mergeKept,
+  putBack,
+  type Rename,
+  written,
+} from '../merge.ts';
 import type { Obj, Own } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import { amend, sessions } from '../time/db.ts';
@@ -156,7 +167,9 @@ function gate(deleted: readonly Tombstone[]): { renames: Rename[]; dropped: numb
     const list = o.own.contents;
     const left = list?.filter((c) => S.user[c] || !deleted.some((t) => t.id === c));
     if (!list || !left || left.length === list.length) continue;
-    noteError(`keep everything in ${o.own.name ?? 'a score'}`, new Error('it held something deleted elsewhere'));
+    const name = o.own.name ?? 'A practice';
+    noteError(`keep everything in ${name}`, new Error('it held something deleted elsewhere'));
+    toast(`${name} lost a part: it was deleted in another tab or on another device.`);
     o.own.contents = left;
   }
   const before = new Map(Object.values(S.user).map((o) => [o.id, JSON.stringify(o)]));
@@ -323,9 +336,13 @@ function stamp(): void {
   gone = [...gone.filter((t) => !S.user[t.id] && !left.includes(t.id)), ...left.map((id) => ({ id, deleted: now }))];
   noteKept();
 }
+/** A built-in only opened, nothing in it changed: the open tab's alone. Kept for another tab it would become a
+ * practice there, and the two tabs would answer each other for ever. */
+const untouched = (k: Kept<Obj>): boolean => !isGone(k) && !!k.draft && Object.keys(k.own).length === 0;
+const thingsOf = (kept: Saved): Kept<Obj>[] =>
+  [...Object.values(kept.user), ...(kept.gone ?? [])].filter((k) => !untouched(k));
 const mergeStored = (theirs: Saved): void => {
-  const stored = [...Object.values(theirs.user), ...(theirs.gone ?? [])];
-  apply(mergeKept(keptObjects(), stored, written));
+  apply(mergeKept(keptObjects(), thingsOf(theirs), written));
 };
 /** Another tab kept something: taken in, and written back only when this tab has what it has not.
  * No word on it: it is what syncing devices do. */
@@ -338,7 +355,7 @@ function takeStored(): void {
   mergeStored(theirs);
   lastText = raw;
   const sorted = (k: readonly Kept<Obj>[]): string => canonical(mergeKept(k, [], written));
-  if (sorted(keptObjects()) !== sorted([...Object.values(theirs.user), ...(theirs.gone ?? [])])) persist();
+  if (sorted(keptObjects().filter((k) => !untouched(k))) !== sorted(thingsOf(theirs))) persist();
   if (ui.sel && !validPath(ui.sel)) ui.sel = null;
   render();
 }
@@ -388,9 +405,9 @@ function apply(objects: readonly Kept<Obj>[]): { renames: Rename[]; dropped: num
  * Each change undoable, wherever it was made: what it was ("Deleted Evening sit."), when it was said,
  * and how to undo it. An edit's puts back the objects it changed; a session's Delete keeps it again.
  */
-const undo: { label: string | null; undo: () => void }[] = [];
+const undo: { label: string | null; undo: () => unknown }[] = [];
 /** A change made outside the store (a session deleted) joins the one stack, and is offered at once. */
-function push(label: string | null, undoIt: () => void): void {
+function push(label: string | null, undoIt: () => unknown): void {
   undo.push({ label, undo: undoIt });
   if (undo.length > UNDO_DEPTH) undo.shift();
 }
@@ -428,10 +445,12 @@ export function paintUndo(b: HTMLButtonElement): void {
 export function doUndo(): void {
   const last = undo.pop();
   if (!last) return;
-  last.undo();
+  // false: something of it was changed since in another tab or on another device
+  const whole = last.undo() !== false;
   if (ui.sel && !validPath(ui.sel)) ui.sel = null;
   render();
-  toast(last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.');
+  const said = last.label ? `Undone: ${last.label.replace(/\.$/, '')}.` : 'Undone.';
+  toast(whole ? said : 'Not all of it was undone: some had been changed since, in another tab or on another device.');
 }
 /** A score laid out at its own duration, as it is drawn and played; or why it cannot be. */
 export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null; error: string } {
@@ -443,21 +462,22 @@ export function tryLayout(id: string): { L: K.Layout; error: null } | { L: null;
 }
 /** Why a score cannot be laid out, or null when it can. */
 export const layoutError = (id: string): string | null => tryLayout(id).error;
-/** What an edit changed: its objects as they were before it (merge.ts `changes`), and the open score. */
+/** What an edit changed (merge.ts `changes`), and the score open before it. */
 interface Before {
-  objects: Map<string, Obj | undefined>;
+  objects: Map<string, Change>;
   root: string | null;
 }
 /**
- * Undo an edit: only the objects it changed go back as they were (what a merge brought since stays),
+ * Undo an edit: only the values it changed go back as they were (what a merge brought since stays, and is said),
  * then the one gate (a merge may have made a name or a place clash with what comes back), and they
  * are kept as written now: an Undo is a write, and wins as one.
  */
-function undoEdit(was: Before): void {
-  putBack(S.user, was.objects);
+function undoEdit(was: Before): boolean {
+  const kept = putBack(S.user, was.objects);
   doc.root = was.root && K.get(S, was.root) ? was.root : null;
   gate(gone);
   persist();
+  return kept === 0;
 }
 /** Try an edit, let `draw` show the result, then put everything back: the drop preview. False when refused. */
 export function preview(fn: () => K.At, draw: (at: K.At) => void): boolean {
