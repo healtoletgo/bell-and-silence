@@ -32,6 +32,14 @@
                 <data android:scheme="https" android:host="bell.healtoletgo.com" android:path="/play/" />
             </intent-filter>
 
+            <!-- another device's code, read by the phone's own camera: it opens "Join X?" -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="bell.healtoletgo.com" android:path="/join/" />
+            </intent-filter>
+
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
         </activity>

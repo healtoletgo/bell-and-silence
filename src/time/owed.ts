@@ -1,6 +1,6 @@
 // What the phone's health store is still owed (DESIGN.md, "Health"): a session not written yet, to
 // send again. The rules only: studio/health.ts keeps the list and sends it.
-import type { HealthState } from '../native-health.ts';
+import type { Health, HealthState } from '../native-health.ts';
 
 /** What of a session is owed: its whole set of samples, or only what it says. */
 export type Owed = 'set' | 'about';
@@ -12,3 +12,9 @@ export const oweInto = (m: Map<string, Owed>, id: string, what: Owed): Map<strin
  * every session). A refusal is sent, so that it is owed with its reason. */
 export const onSessionKept = (write: HealthState): 'send' | 'owe' | 'nothing' =>
   write === 'on' || write === 'off' ? 'send' : write === 'update' ? 'owe' : 'nothing';
+/** How Health stands once disconnected: what the phone still allows is not used, so it is as never
+ * asked, and + offers it. */
+export function unasked(h: Health): Health {
+  const not = (s: HealthState): HealthState => (s === 'on' || s === 'off' || s === 'unknown' ? 'ask' : s);
+  return { write: not(h.write), read: not(h.read), history: not(h.history) };
+}

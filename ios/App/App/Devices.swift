@@ -418,6 +418,23 @@ final class ScanController: UIViewController, AVCaptureMetadataOutputObjectsDele
             cancel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             cancel.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24),
         ])
+        // what to point it at, over the picture
+        let words = UILabel()
+        words.text = "On your other device, open Bell & Silence, press ⋯, then Sync, then +. Point this at the code there."
+        words.numberOfLines = 0
+        words.textAlignment = .center
+        words.textColor = .white
+        words.font = .preferredFont(forTextStyle: .body)
+        words.adjustsFontForContentSizeCategory = true
+        words.shadowColor = .black
+        words.shadowOffset = CGSize(width: 0, height: 1)
+        words.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(words)
+        NSLayoutConstraint.activate([
+            words.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
+            words.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            words.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+        ])
         cameraQueue.async { self.capture.startRunning() }
     }
     override func viewDidLayoutSubviews() {

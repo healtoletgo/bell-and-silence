@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { adds, healthRow } from '../src/studio/sync-state.ts';
 import { covered, type OtherSession, othersOf, spans } from '../src/time/other.ts';
-import { type Owed, onSessionKept, oweInto } from '../src/time/owed.ts';
+import { type Owed, onSessionKept, oweInto, unasked } from '../src/time/owed.ts';
 import type { Session } from '../src/time/session.ts';
 
 const T0 = Date.UTC(2026, 0, 1, 12);
@@ -144,4 +145,13 @@ test('an app with health data and no launcher icon is still named, not shown by 
 test('with no Health, or a Health Connect too old, a kept session owes nothing', () => {
   assert.equal(onSessionKept('unavailable'), 'nothing');
   assert.equal(onSessionKept('unsupported'), 'nothing');
+});
+
+test('disconnected, Health has no row and + offers it again; what is not there stays so', () => {
+  const on = { write: 'on', read: 'unknown', history: 'off' } as const;
+  assert.deepEqual(unasked(on), { write: 'ask', read: 'ask', history: 'ask' });
+  assert.equal(healthRow(unasked(on), [], true), null);
+  assert.deepEqual(adds(unasked(on), true), ['join', 'allow']);
+  const none = { write: 'unavailable', read: 'unavailable', history: 'unavailable' } as const;
+  assert.deepEqual(unasked(none), none);
 });

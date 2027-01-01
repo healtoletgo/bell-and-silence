@@ -11,8 +11,10 @@ import { fail, noteError, toast } from '../dom.ts';
 import { appKind } from '../native.ts';
 import {
   connectHealth,
+  forgetHealth,
   type Health,
   type HealthState,
+  healthDisconnected,
   healthName,
   healthState,
   mindful,
@@ -30,7 +32,7 @@ import { ui } from './ui.ts';
 
 const android = (): boolean => appKind() === 'Android';
 
-export { healthName };
+export { healthDisconnected, healthName };
 
 /** Whether a direction is chosen (Apple never says a read was allowed: asked is chosen). */
 const chosen = (s: HealthState): boolean => s === 'on' || s === 'unknown';
@@ -40,7 +42,7 @@ const chosen = (s: HealthState): boolean => s === 'on' || s === 'unknown';
 let last: Health = NO_HEALTH;
 export const healthNow = (): Health => last;
 /** The ids of the sessions not sent yet. */
-export const healthOwed = (): string[] => [...owed().keys()];
+export const healthOwed = (): string[] => (healthDisconnected() ? [] : [...owed().keys()]);
 /** Whether writing was on when last heard (a Health Connect to be updated still has its row). */
 export const healthWrote = (): boolean => !!localStorage.getItem(WRITING);
 const hearing = new Set<() => void>();
@@ -166,7 +168,8 @@ async function write(k: T.Kept, what: Owed): Promise<void> {
     owe(k.id, what);
     throw err;
   }
-  const then = onSessionKept(h.write);
+  // disconnected, a deletion is still noted: Connect again, and its minutes go too
+  const then = healthDisconnected() ? (T.isTombstone(k) ? 'owe' : 'nothing') : onSessionKept(h.write);
   if (then === 'send' && (await send(k, what))) failed = true;
   if (then !== 'owe') return;
   owe(k.id, what);
@@ -233,6 +236,20 @@ export async function allowHealth(answered: () => void): Promise<void> {
   answered();
   await readOthers(h);
   if (h.write === 'on') await retry();
+}
+/** Disconnect, from its row on Sync: the app writes and reads nothing from now, other apps' sessions
+ * leave Time, what was sent stays there, and + offers it again (allowHealth connects it again). */
+export async function disconnectHealth(): Promise<void> {
+  try {
+    await forgetHealth();
+  } catch (err) {
+    // the app has stopped all the same: only the phone's permission is still given
+    fail(`give ${healthName()}’s permissions back`, err);
+  }
+  failed = false;
+  localStorage.removeItem(WRITING);
+  lookHealth();
+  await readOthers();
 }
 /** Health Connect itself, where what is allowed is changed. */
 export function showHealthConnect(): void {

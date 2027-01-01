@@ -164,26 +164,30 @@ const CERTIFICATES: Record<'upload' | 'play', string> = {
   upload: '35:B3:F0:53:D1:8B:E9:E9:57:0D:77:5B:16:CB:37:E9:9C:19:E8:C2:BA:AE:60:84:42:3D:69:6A:B8:37:46:F1',
   play: 'E1:FF:AB:32:88:3A:36:6F:61:24:FC:47:A4:2E:7B:4D:B6:A1:99:D1:EA:DF:5F:58:1C:79:10:6F:30:1B:80:90',
 };
-/** The link's page, and the two files that let the phones' apps open it (docs/design/ways-in.md). */
+/** The links' pages (a practice's, a join's), and the two files that let the phones' apps open them (docs/design/ways-in.md). */
 function writeWaysIn(site: string): void {
-  for (const dir of ['play', '.well-known']) mkdirSync(join(site, dir), { recursive: true });
-  writeFileSync(
-    join(site, 'play', 'index.html'),
-    // a browser goes on to the web app, which plays it
-    skyPage(
-      `<!doctype html>
+  for (const dir of ['play', 'join', '.well-known']) mkdirSync(join(site, dir), { recursive: true });
+  // a browser goes on to the web app, which plays the practice, or asks "Join X?"
+  for (const [dir, to] of [
+    ['play', 'play'],
+    ['join', 'join'],
+  ] as const)
+    writeFileSync(
+      join(site, dir, 'index.html'),
+      skyPage(
+        `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bell &amp; Silence</title><!-- head --><style>
 :root{color-scheme:light dark}body{margin:0;padding:48px 16px;background:#edf4f9;color:#14252f;font:18px/1.55 "Alegreya Sans",sans-serif;text-align:center}a{color:#0d6480}.mark{width:46px}
 @media (prefers-color-scheme:dark){body{background:#0b1022;color:#eef1f8}a{color:#7fd0e6}}
-</style><!-- mark --><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#play=' + location.hash.slice(1));</script></html>
+</style><!-- mark --><p><a href="/">Open Bell &amp; Silence</a></p><script>location.replace('/#${to}=' + location.hash.slice(1));</script></html>
 `,
-      'play',
-    ),
-  );
+        dir,
+      ),
+    );
   const app = 'com.healtoletgo.bellsilence';
   writeFileSync(
     join(site, '.well-known', 'apple-app-site-association'),
-    `${JSON.stringify({ applinks: { details: [{ appIDs: [`6Z2R9MJPUC.${app}`], components: [{ '/': '/play/' }] }] } })}\n`,
+    `${JSON.stringify({ applinks: { details: [{ appIDs: [`6Z2R9MJPUC.${app}`], components: [{ '/': '/play/' }, { '/': '/join/' }] }] } })}\n`,
   );
   // without one, the copies it signs would not open links, and nothing would say so
   for (const [which, sha] of Object.entries(CERTIFICATES))

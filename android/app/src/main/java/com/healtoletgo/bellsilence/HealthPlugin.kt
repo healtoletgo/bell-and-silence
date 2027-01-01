@@ -148,6 +148,14 @@ class HealthPlugin : Plugin() {
         }
     }
 
+    /** Disconnect: this app's permissions given back (Android 14 on takes them away when the app next closes). */
+    @PluginMethod
+    fun revokeHealth(call: PluginCall) = answering(call) {
+        if (status() == HealthConnectClient.SDK_AVAILABLE) client().permissionController.revokeAllPermissions()
+        kept.edit().remove(ASKED).apply()
+        null
+    }
+
     @PluginMethod
     fun openHealth(call: PluginCall) {
         activity.runOnUiThread {
