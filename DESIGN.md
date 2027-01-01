@@ -2871,6 +2871,10 @@ get out or cancel … after the final bell, get out or cancel or record."
 is More's first item, saying what a tap does), then Continue, Practices (+), Bells (+: a bell from a file, as in the editor's catalog), as the catalog sheet has them now. No line, no sheet
 over it, no Close for the catalog.
 
+**Years of sessions** (2026-12-31, after a phone with 1,045 of them from five apps stood still): the line is set out once for a list
+(`time/line.ts`), and only the days within two screens of what shows are drawn, drawn and taken away as it is scrolled. A day's length is the page's height,
+whatever a sheet takes of it, so opening one moves nothing. A group's sheet fits its room, each session under a label of its own.
+
 **Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left,
 Esc and the browser's Back close it). It is the line as it is now, whole: opens at Now, Go to Now,
 the ruler; its sheet is again Home's old one ("One sheet beside it", under "Home is the line"):

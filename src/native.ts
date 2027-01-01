@@ -24,7 +24,7 @@
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import type { Feel } from './bells/feel.ts';
 import * as B from './bells/index.ts';
-import { type Downloads, fail, noteError, setDownloads } from './dom.ts';
+import { type Downloads, fail, noteError, setClipboard, setDownloads } from './dom.ts';
 import type { Patch } from './engine/index.ts';
 import { Bug, Said } from './errors.ts';
 import { base64Of, bytesOf, canonical } from './merge.ts';
@@ -83,6 +83,8 @@ interface NativePlugin {
   /** the file written under this name, in the share sheet: rejects with code 'declined' when closed without a choice. Android's says
    *  whether it was `saved`, or taken by another app, which alone knows what became of it */
   share(o: { name: string }): Promise<{ saved: boolean } | undefined>;
+  /** text, on the phone's clipboard */
+  copy(o: { text: string }): Promise<void>;
   addListener(event: 'press', fn: (e: { to: Wanted }) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'problem', fn: (e: Problem) => void): Promise<{ remove: () => Promise<void> }>;
   /** a session the watch played, as it sent it (JSON: a WatchRecord), offered until the page says it took it */
@@ -140,7 +142,18 @@ const watch: Pick<NativePlugin, 'watch' | 'catalog' | 'bell' | 'took' | 'addList
 /** What both phones' have: a session shown, with its Pause and Resume heard, a file handed to the person, and your devices. */
 type Phone = Pick<
   NativePlugin,
-  'playing' | 'addListener' | 'file' | 'share' | 'say' | 'find' | 'serve' | 'answer' | 'post' | 'scan' | 'network'
+  | 'playing'
+  | 'addListener'
+  | 'file'
+  | 'share'
+  | 'say'
+  | 'find'
+  | 'serve'
+  | 'answer'
+  | 'post'
+  | 'scan'
+  | 'network'
+  | 'copy'
 >;
 const phone: Phone | null = plugin ?? android;
 
@@ -448,6 +461,8 @@ export function installNative(hooks: {
     .catch((err: unknown) => noteError('listen for the phone’s own failures', err));
   // saveFile hands files to the share sheet (the web view ignores a download link)
   setDownloads(shellDownloads);
+  // and text to the phone's own clipboard
+  setClipboard((text) => phone.copy({ text }));
   if (!watch) return;
   watch
     .addListener('note', (e) => noteError(e.doing, new Error(e.error)))

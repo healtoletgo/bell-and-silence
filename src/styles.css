@@ -3405,6 +3405,11 @@ body::before {
   white-space: nowrap;
   pointer-events: none;
 }
+/* the line itself, and Now's mark on it */
+.tbar {
+  position: absolute;
+  pointer-events: none;
+}
 /* the hours are the ruler's quieter words: the date is what places a day */
 .thour {
   opacity: 1;

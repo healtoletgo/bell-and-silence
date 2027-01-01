@@ -63,6 +63,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
         CAPPluginMethod(name: "mindfulOthers", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "file", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "copy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "took", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "say", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "find", returnType: CAPPluginReturnPromise),
@@ -97,6 +98,15 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
                     self?.notifyListeners("press", data: ["to": to], retainUntilConsumed: true)
                 }
             }
+        }
+    }
+
+    /// Text, on the phone's clipboard.
+    @objc func copy(_ call: CAPPluginCall) {
+        guard let text = call.getString("text") else { return call.bug("no text to copy") }
+        DispatchQueue.main.async {
+            UIPasteboard.general.string = text
+            call.resolve()
         }
     }
 

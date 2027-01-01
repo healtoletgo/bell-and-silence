@@ -8,6 +8,7 @@
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import * as K from '../score/index.ts';
+import { firstFrom, type Mark, planOf } from '../time/line.ts';
 import { covered, isOther, nameOf, type OnLine, spans, startedAt } from '../time/other.ts';
 import * as T from '../time/session.ts';
 import { INK } from './notation.ts';
@@ -29,7 +30,8 @@ export interface Line {
   /** only this stretch of time (a group's, zoomed in its sheet); else from the day before the first
    * session to the day after Now */
   window?: { from: number; to: number };
-  /** each session's start said on the time side, at its mark (zoomed in, where it can be read) */
+  /** zoomed in (down): each session has its own label, one below another where they began together, and its start
+   * said on the time side, at its mark */
   times?: boolean;
   /** a label picked, by its first session's id */
   pick: (head: string) => void;
@@ -77,13 +79,33 @@ export function whenSaid(g: readonly OnLine[], now: number): string {
 
 /** How far Now's word stands from the line, on the time side. */
 export const NOW_GAP = 26;
-/** Draw the line; returns where Now is along it (pixels from its start), and its labels' groups. */
-export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
+/** The thickness of a session's mark, and how far apart the tracks are. */
+const BAR = 14;
+const TRACK = BAR + 4;
+/** A label's own room down the line, where labels stand one below another. */
+export const LABEL = 56;
+
+export interface Drawn {
+  /** where Now is along the line (pixels from its start) */
+  nowAt: number;
+  /** the label of a session, by its id: its sessions, as grouped here (null: it is not on the line) */
+  groupOf(id: string): OnLine[] | null;
+  /** where a session begins along the line, drawn yet or not */
+  placeOf(id: string): number | null;
+  /** how far along the line its last label stands (zoomed in, they may run past the line) */
+  reach: number;
+  /** Draw the days near what the scroller shows now, and take away those far from it: after each
+   * scroll. Years of days drawn at once are more than a phone can hold. */
+  show(): void;
+}
+/** Draw the line, as much of it as shows (Drawn.show draws the rest as it is reached; a `window` is drawn whole). */
+export function drawTimeline(v: Line): Drawn {
   const { box, across, dayPx } = v;
   box.textContent = '';
+  const ROOM = across ? 120 : 60;
+  const plan = planOf(v.sessions, v.times ? 0 : (ROOM / dayPx) * DAY_MS);
   // from the day before the first session to the day after Now
-  const first = Math.min(v.now, ...v.sessions.map(startedAt));
-  const start = v.window?.from ?? midnight(first) - DAY_MS;
+  const start = v.window?.from ?? midnight(Math.min(v.now, plan.marks[0]?.from ?? v.now)) - DAY_MS;
   const end = v.window?.to ?? midnight(v.now) + 2 * DAY_MS;
   const at = (ms: number): number => ((ms - start) / DAY_MS) * dayPx;
   const length = at(end);
@@ -93,85 +115,126 @@ export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
   box.style.position = 'relative';
   box.style.width = `${across ? length : v.scroller.clientWidth}px`;
   box.style.height = `${across ? v.scroller.clientHeight : length}px`;
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('class', 'ink');
-  svg.setAttribute('width', box.style.width);
-  svg.setAttribute('height', box.style.height);
-  svg.setAttribute('aria-hidden', 'true');
-  box.appendChild(svg);
-  const segment = (a: { x: number; y: number }, b: { x: number; y: number }, width: number, colour: string) => {
-    const l = document.createElementNS(SVG, 'line');
-    l.setAttribute('x1', String(a.x));
-    l.setAttribute('y1', String(a.y));
-    l.setAttribute('x2', String(b.x));
-    l.setAttribute('y2', String(b.y));
-    l.setAttribute('stroke-width', String(width));
-    l.style.stroke = colour;
-    svg.appendChild(l);
-    return l;
-  };
-  /** Along the line, at `c` across it. */
-  const stroke = (m1: number, m2: number, c: number, width: number, colour: string, opacity = 1): void => {
-    const l = segment(P(m1, c), P(m2, c), width, colour);
-    l.setAttribute('stroke-linecap', 'round');
-    l.style.opacity = String(opacity);
-  };
-  /** A mark across the line at m, `len` long, all on the time side but for its crossing. */
-  const tick = (m: number, len: number, colour: string, width = 1.5): void => {
-    segment(P(m, cross - len + 3), P(m, cross + 3), width, colour);
-  };
-  const place = (n: HTMLElement, m: number, c: number, anchor: string): void => {
+  const put = (into: HTMLElement, n: HTMLElement, m: number, c: number, anchor: string): void => {
     const p = P(m, c);
     n.style.left = `${p.x}px`;
     n.style.top = `${p.y}px`;
     n.style.transform = anchor;
+    into.appendChild(n);
+  };
+  /** A plain bar: from m1 to m2 along the line, from c1 to c2 across it. */
+  const bar = (m1: number, m2: number, c1: number, c2: number, colour: string, opacity = 1): void => {
+    const n = el('div', 'tbar');
+    const a = P(m1, c1);
+    const b = P(m2, c2);
+    Object.assign(n.style, {
+      left: `${a.x}px`,
+      top: `${a.y}px`,
+      width: `${b.x - a.x}px`,
+      height: `${b.y - a.y}px`,
+      background: colour,
+      opacity: String(opacity),
+    });
+    n.setAttribute('aria-hidden', 'true');
     box.appendChild(n);
   };
   const nowAt = at(v.now);
   const nowOn = Math.min(Math.max(nowAt, 0), length);
   // the line: what has been, in ink; what is still to come, faint (potential, never disabled)
-  stroke(0, nowOn, cross, 2, INK);
-  if (nowOn < length) stroke(nowOn, length, cross, 2, INK, 0.35);
+  bar(0, nowOn, cross - 1, cross + 1, INK);
+  if (nowOn < length) bar(nowOn, length, cross - 1, cross + 1, INK, 0.35);
+  // Now: a mark of its own, where it is on this stretch of the line
+  if (nowAt >= 0 && nowAt <= length) {
+    bar(nowAt - 1.25, nowAt + 1.25, cross - 13, cross + 13, 'var(--select)');
+    put(
+      box,
+      el('div', 'tnow', 'Now'),
+      nowAt,
+      cross - NOW_GAP,
+      across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
+    );
+  }
 
   // the ruler, on the time side: midnight longest, named by its date; then the finest step of the
   // clock that leaves room for its words at this scale, named (6am, 11:40am); between them the
   // finest step that leaves room for a tick. One rule at every scale: zoomed in, minutes are named
-  const startsAt = v.times ? v.sessions.map((x) => at(startedAt(x))) : [];
+  const startsAt = v.times ? plan.marks.map((x) => at(x.from)) : [];
   const minPx = dayPx / 1440;
   const STEPS = [1, 5, 10, 15, 30, 60, 180, 360, 720];
   const named = STEPS.find((n) => n * minPx >= (across ? 110 : 70)) ?? 1440;
   const minor = [...STEPS].reverse().find((n) => n < named && named % n === 0 && n * minPx >= 8) ?? named;
   // Now's own word has the place beside it: a ruler word that close gives way (down: its height; across: its width)
   const nearNow = (m: number): boolean => nowAt >= 0 && Math.abs(m - nowAt) < (across ? 56 : 20);
-  const timeWord = (x: OnLine): void => {
-    const n = timeEl('div', 'tstart', K.fmtCivil(new Date(startedAt(x))));
-    place(
-      n,
-      at(startedAt(x)),
-      cross - (across ? 20 : 12),
-      across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
-    );
-  };
-  const word = (text: string, m: number, cls: string): void =>
-    place(
-      el('div', cls, text),
-      m,
-      cross - (across ? 20 : 12),
-      // across: above the line, centred on its tick (a date starts at it); down: left of the line
-      across ? (cls === 'tday' ? 'translate(4px, -100%)' : 'translate(-50%, -100%)') : 'translate(-100%, -50%)',
-    );
-  // a stretch of the line that begins after a midnight names its date where it begins, so the
-  // date is on the line however far it is zoomed
-  if (v.window && at(midnight(start) + DAY_MS) > 40)
-    place(
-      el('div', 'tday', dateSaid(start, v.now)),
-      0,
-      cross - (across ? 20 : 12),
-      across ? 'translate(4px, -100%)' : 'translate(-100%, 0)',
-    );
-  for (let day = midnight(start); day < end; day = midnight(day + DAY_MS + DAY_MS / 2)) {
+
+  const selected = new Set((plan.groups.find((g) => g.some((x) => x.s.id === v.selHead)) ?? []).map((x) => x.s.id));
+  const out = cross + 18 + (plan.tracks - 1) * TRACK;
+
+  // each label where its first session began; zoomed in, clear of the one before it, and the start of a
+  // session too near the last said is said with its name
+  let reach = Number.NEGATIVE_INFINITY;
+  let saidAt = Number.NEGATIVE_INFINITY;
+  const heads = plan.groups.map((g) => {
+    const from = g[0]?.from ?? 0;
+    const m = at(from);
+    reach = v.times ? Math.max(m, reach + LABEL) : m;
+    const beside = m - saidAt >= 20;
+    if (beside) saidAt = m;
+    return { from, g, m: reach, beside };
+  });
+
+  /** One day of the line: its ruler, and the sessions and labels that begin in it. */
+  const drawDay = (day: number): HTMLElement => {
+    const into = el('div', 'tdaypart');
+    const next = midnight(day + DAY_MS + DAY_MS / 2);
+    const from = Math.max(day, start);
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'ink');
+    svg.setAttribute('aria-hidden', 'true');
+    // its own small drawing, where its day begins: one as long as the line is too large to paint
+    const origin = at(from);
+    const corner = P(origin, 0);
+    const size = P(Math.max(1, at(Math.min(next, end)) - origin), cross + 1);
+    svg.setAttribute('width', String(size.x));
+    svg.setAttribute('height', String(size.y));
+    Object.assign(svg.style, { inset: 'auto', left: `${corner.x}px`, top: `${corner.y}px` });
+    into.appendChild(svg);
+    const segment = (m1: number, c1: number, m2: number, c2: number, width: number, colour: string, round = false) => {
+      const a = P(m1 - origin, c1);
+      const b = P(m2 - origin, c2);
+      const l = document.createElementNS(SVG, 'line');
+      l.setAttribute('x1', String(a.x));
+      l.setAttribute('y1', String(a.y));
+      l.setAttribute('x2', String(b.x));
+      l.setAttribute('y2', String(b.y));
+      l.setAttribute('stroke-width', String(width));
+      if (round) l.setAttribute('stroke-linecap', 'round');
+      l.style.stroke = colour;
+      svg.appendChild(l);
+    };
+    /** A mark across the line at m, `len` long, all on the time side but for its crossing. */
+    const tick = (m: number, len: number, width: number): void => segment(m, cross - len + 3, m, cross + 3, width, INK);
+    const side = cross - (across ? 20 : 12);
+    const word = (text: string, m: number, cls: string): void =>
+      put(
+        into,
+        el('div', cls, text),
+        m,
+        side,
+        // across: above the line, centred on its tick (a date starts at it); down: left of the line
+        across ? (cls === 'tday' ? 'translate(4px, -100%)' : 'translate(-50%, -100%)') : 'translate(-100%, -50%)',
+      );
+    // a stretch of the line that begins after a midnight names its date where it begins, so the
+    // date is on the line however far it is zoomed
+    if (v.window && day < start && at(next) > 40)
+      put(
+        into,
+        el('div', 'tday', dateSaid(start, v.now)),
+        0,
+        side,
+        across ? 'translate(4px, -100%)' : 'translate(-100%, 0)',
+      );
     if (day >= start) {
-      tick(at(day), 16, INK);
+      tick(at(day), 16, 1.5);
       word(dateSaid(day, v.now), at(day), 'tday');
     }
     // by the clock, so a day of 23 or 25 hours is drawn as it was
@@ -183,76 +246,57 @@ export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
       if (ms > end) break;
       const m = at(ms);
       if (mm % named === 0) {
-        tick(m, 9, INK, 1.25);
+        tick(m, 9, 1.25);
         // a session's own time there says more: the ruler's gives way to it
         if (!startsAt.some((x) => Math.abs(x - m) < (across ? 70 : 34)) && !nearNow(m)) word(K.fmtCivil(t), m, 'thour');
-      } else tick(m, 5, INK, 1);
+      } else tick(m, 5, 1);
     }
-  }
-  // the sessions' own times, where they began, in the ruler's place
-  for (const x of v.times ? v.sessions : []) timeWord(x);
-  // Now: a mark of its own, where it is on this stretch of the line
-  if (nowAt >= 0 && nowAt <= length) {
-    segment(P(nowAt, cross - 13), P(nowAt, cross + 13), 2.5, 'var(--select)');
-    place(
-      el('div', 'tnow', 'Now'),
-      nowAt,
-      cross - NOW_GAP,
-      across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
-    );
-  }
-
-  // tracks, by overlap in time only: longest first, each on the nearest track where it overlaps
-  // nothing; the line is track 0, the others beside it on the descriptive side
-  const BAR = 14;
-  const TRACK = BAR + 4;
-  const tracks: { from: number; to: number }[][] = [];
-  const trackOf = new Map<string, number>();
-  for (const s of [...v.sessions].sort((a, b) => covered(spans(b)) - covered(spans(a)))) {
-    const mine = spans(s);
-    let k = tracks.findIndex((tr) => !tr.some((x) => mine.some((y) => y.from < x.to && x.from < y.to)));
-    if (k < 0) k = tracks.push([]) - 1;
-    tracks[k]?.push(...mine);
-    trackOf.set(s.id, k);
-  }
-  // labels, by distance only (across every track): a session begins a new label when it begins
-  // clear of the last label's room, else it joins it
-  const ROOM = across ? 120 : 60;
-  const groups: OnLine[][] = [];
-  let groupAt = Number.NEGATIVE_INFINITY;
-  for (const s of [...v.sessions].sort((a, b) => startedAt(a) - startedAt(b))) {
-    const m = at(startedAt(s));
-    const g = groups.at(-1);
-    if (g && m < groupAt + ROOM) g.push(s);
-    else {
-      groups.push([s]);
-      groupAt = m;
+    // the marks: each stretch a thicker stroke, as long as it played, never too short to see
+    for (let i = firstFrom(plan.marks, from); i < plan.marks.length; i++) {
+      const k = plan.marks[i];
+      if (!k || k.from >= next) break;
+      const c = cross + k.track * TRACK;
+      for (const x of k.spans) {
+        const m = at(x.from);
+        segment(
+          m,
+          c,
+          Math.max(m + 3, at(x.to)),
+          c,
+          BAR,
+          selected.has(k.s.id) ? 'var(--select)' : 'var(--played)',
+          true,
+        );
+      }
     }
-  }
-  const selGroup = groups.find((g) => g.some((x) => x.id === v.selHead));
-  // the label stays selected while one of its sessions is open in the sheet: that is inside it
-  const selected = new Set((selGroup ?? []).map((x) => x.id));
-  // the marks: each stretch a thicker stroke, as long as it played, never too short to see
-  for (const s of v.sessions) {
-    const c = cross + (trackOf.get(s.id) ?? 0) * TRACK;
-    const colour = selected.has(s.id) ? 'var(--select)' : INK;
-    for (const x of spans(s)) {
-      const m = at(x.from);
-      stroke(m, Math.max(m + 3, at(x.to)), c, BAR, selected.has(s.id) ? colour : 'var(--played)');
+    for (let i = firstFrom(heads, from); i < heads.length; i++) {
+      const h = heads[i];
+      if (!h || h.from >= next) break;
+      // zoomed in, each its own time, where it began, in the ruler's place
+      if (v.times && h.beside)
+        put(
+          into,
+          timeEl('div', 'tstart', K.fmtCivil(new Date(h.from))),
+          at(h.from),
+          side,
+          across ? 'translate(-50%, -100%)' : 'translate(-100%, -50%)',
+        );
+      drawLabel(into, h.g, h.m, v.times === true && !h.beside);
     }
-  }
-  const out = cross + 18 + (tracks.length - 1) * TRACK;
-  for (const g of groups) {
+    return into;
+  };
+  const drawLabel = (into: HTMLElement, marks: readonly Mark[], m: number, sayStart: boolean): void => {
+    const g = marks.map((x) => x.s);
     const head = g[0];
-    if (!head) continue;
-    const m = at(startedAt(head));
+    if (!head) return;
     const said = groupSaid(g);
-    const isSel = g === selGroup;
+    const isSel = selected.has(head.id);
     const b = el('button', `tsession${isSel ? ' sel' : ''}`) as HTMLButtonElement;
     b.type = 'button';
     // the name in name type when they share one; the count and the time played in time type
     // (Sit / 20s; Sit / 12 sessions 6m; 5 sessions / 14m)
     const second = el('span', 'ttime');
+    if (sayStart) second.append(`${K.fmtCivil(new Date(startedAt(head)))}, `);
     if (said.name && said.count) second.append(`${said.count} `);
     second.appendChild(timeEl('span', 'tplayed', said.played));
     // a session's rating, as that many stars, filled (a group has none: a rating is one session's)
@@ -262,9 +306,7 @@ export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
       stars.innerHTML = ICONS.rating.repeat(rating);
       second.appendChild(stars);
     }
-    // zoomed in on a group (its sheet), what still cannot be labelled apart is named one by one
-    const names = v.times && g.length > 1 ? g.map((x) => groupSaid([x]).name) : [said.name || said.count];
-    b.append(...names.map((n) => el('span', 'tname', n)), second);
+    b.append(el('span', 'tname', said.name || said.count), second);
     b.setAttribute(
       'aria-label',
       `${said.count ? `${said.count}${said.name ? ` of ${said.name}` : ''}` : said.name}, ${said.played}${rating ? `, ${rating} of ${T.RATING_MAX}` : ''}, ${whenSaid(g, v.now)}`,
@@ -272,14 +314,14 @@ export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
     b.dataset['head'] = head.id;
     b.addEventListener('click', () => v.pick(head.id));
     // on the descriptive side, past the tracks: below the line across, right of it down
-    place(b, m, out, across ? 'translate(-12px, 0)' : 'translate(0, -50%)');
-    // its marks are it too: the stretch of line they cover (across every track, a finger wide at
+    put(into, b, m, out, across ? 'translate(-12px, 0)' : 'translate(0, -50%)');
+    // its marks are it too: the stretch of line they cover (across its own tracks, a finger wide at
     // least) is pressed and hovered as its label is, and hovering either shows both
-    const m1 = Math.min(...g.flatMap((x) => spans(x).map((y) => at(y.from))));
-    const m2 = Math.max(...g.flatMap((x) => spans(x).map((y) => at(y.to))), m1 + 3);
+    const m1 = Math.min(...marks.flatMap((x) => x.spans.map((y) => at(y.from))));
+    const m2 = Math.max(...marks.flatMap((x) => x.spans.map((y) => at(y.to))), m1 + 3);
     const grow = Math.max(0, (28 - (m2 - m1)) / 2);
     const lo = P(m1 - grow - 4, cross - 14);
-    const hi = P(m2 + grow + 4, cross + 14 + (tracks.length - 1) * TRACK);
+    const hi = P(m2 + grow + 4, cross + 14 + Math.max(...marks.map((x) => x.track)) * TRACK);
     const hit = el('div', `thit${isSel ? ' sel' : ''}`);
     hit.setAttribute('aria-hidden', 'true');
     Object.assign(hit.style, {
@@ -299,7 +341,53 @@ export function drawTimeline(v: Line): { nowAt: number; groups: OnLine[][] } {
         b.classList.remove('hover');
       });
     }
-    box.appendChild(hit);
-  }
-  return { nowAt, groups };
+    into.appendChild(hit);
+  };
+
+  /** The days drawn now, by their midnight. */
+  const drawn = new Map<number, HTMLElement>();
+  const show = (): void => {
+    let from = start;
+    let to = end;
+    if (!v.window) {
+      const c = v.scroller;
+      const pos = across ? c.scrollLeft : c.scrollTop;
+      // two screens either way: a flick's next frames are drawn before they come
+      const view = Math.max(across ? c.clientWidth : c.clientHeight, 400);
+      from = Math.max(start, start + ((pos - 2 * view) / dayPx) * DAY_MS);
+      to = Math.min(end, start + ((pos + 3 * view) / dayPx) * DAY_MS);
+    }
+    const want = new Set<number>();
+    for (let day = midnight(from); day < to; day = midnight(day + DAY_MS + DAY_MS / 2)) want.add(day);
+    // and the day of any session begun before and still going on here: its mark is drawn from its start
+    for (let i = firstFrom(plan.marks, from - plan.longest); i < plan.marks.length; i++) {
+      const k = plan.marks[i];
+      if (!k || k.from >= from) break;
+      if (k.to > from) want.add(midnight(k.from));
+    }
+    for (const [day, part] of drawn)
+      if (!want.has(day)) {
+        part.remove();
+        drawn.delete(day);
+      }
+    for (const day of want)
+      if (!drawn.has(day)) {
+        const part = drawDay(day);
+        drawn.set(day, part);
+        // in the order of time, so a keyboard and a screen reader go along the line
+        const after = [...drawn.keys()].filter((d) => d > day).sort((a, b) => a - b)[0];
+        box.insertBefore(part, after === undefined ? null : (drawn.get(after) ?? null));
+      }
+  };
+  show();
+  return {
+    nowAt,
+    reach,
+    groupOf: (id) => plan.groups.find((g) => g.some((x) => x.s.id === id))?.map((x) => x.s) ?? null,
+    placeOf: (id) => {
+      const k = plan.marks.find((x) => x.s.id === id);
+      return k ? at(k.from) : null;
+    },
+    show,
+  };
 }

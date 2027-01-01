@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -156,6 +157,18 @@ public class NativePlugin extends Plugin {
     }
 
     // ---------- your watch (WatchLink) ----------
+    /** Text, on the phone's clipboard. */
+    @PluginMethod
+    public void copy(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null) {
+            call.reject("no text to copy", "internal");
+            return;
+        }
+        getContext().getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Bell & Silence", text));
+        call.resolve();
+    }
+
     @PluginMethod
     public void watch(PluginCall call) {
         watch.who(

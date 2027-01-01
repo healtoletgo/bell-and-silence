@@ -70,6 +70,7 @@ const SHOWS = new Set([
   'studio/timeline.ts',
   'studio/health.ts',
   'time/other.ts',
+  'time/line.ts',
 ]);
 
 test('nothing that exports, syncs, keeps or reports can take another app’s session', () => {

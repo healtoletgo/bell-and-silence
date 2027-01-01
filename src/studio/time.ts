@@ -20,7 +20,7 @@ import { onOthers, others, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
 import { moreMenu, notesField } from './sheet.ts';
 import { pushUndo, S } from './store.ts';
-import { drawTimeline, groupSaid, NOW_GAP, whenSaid } from './timeline.ts';
+import { type Drawn, drawTimeline, groupSaid, LABEL, NOW_GAP, whenSaid } from './timeline.ts';
 import { exportSession } from './transfer.ts';
 
 const DAY_MS = 86_400_000;
@@ -33,6 +33,16 @@ export const timeAcross = window.matchMedia('(orientation: landscape) and (max-h
 
 /** Ours, read from the store when Time opens and after a change (theirs: others.ts). */
 let shownSessions: T.Session[] = [];
+/** All on the line, one list until either part changes: the line is set out once for each list (timeline.ts). */
+let together: { ours: T.Session[]; theirs: readonly OtherSession[]; all: readonly OnLine[] } | null = null;
+function onLine(): readonly OnLine[] {
+  const theirs = others();
+  if (together?.ours !== shownSessions || together.theirs !== theirs)
+    together = { ours: shownSessions, theirs, all: [...shownSessions, ...besideOurs(theirs, shownSessions)] };
+  return together.all;
+}
+/** The line as last drawn. */
+let drawn: Drawn | null = null;
 /**
  * What Time's one sheet shows: the catalog, where it rests (its floor), or a label of the line, by one
  * of its sessions' ids (its group is taken from each drawing, so a turn that draws the labels
@@ -112,6 +122,7 @@ export function noteTimeScroll(): void {
   const c = $('timeCanvas');
   const centre = (drawnAcross ? c.scrollLeft : c.scrollTop) + roomAlong(c, drawnAcross) / 2;
   middle = (centre - nowAt) / drawnDayPx;
+  drawn?.show();
   placeToNow();
 }
 /** Now's mark on the line, as last drawn. */
@@ -255,7 +266,16 @@ function revealLabel(): void {
   window.setTimeout(() => {
     const h = label()?.head;
     if (!h) return;
-    revealIn($('timeCanvas'), document.querySelector(`#timeNotation [data-head="${CSS.escape(h)}"]`), [$('timeSheet')]);
+    const c = $('timeCanvas');
+    const find = (): Element | null => document.querySelector(`#timeNotation [data-head="${CSS.escape(h)}"]`);
+    // far from what shows it is not drawn: go there first
+    const place = find() ? null : (drawn?.placeOf(h) ?? null);
+    if (place != null) {
+      const to = place - roomAlong(c, drawnAcross) / 2;
+      c.scrollTo(drawnAcross ? { left: to } : { top: to });
+      noteTimeScroll();
+    }
+    revealIn(c, find(), [$('timeSheet')]);
   }, CALM_MS);
 }
 /** Draw Time: its line, and its sheet. */
@@ -264,11 +284,13 @@ export function renderTime(): void {
   const across = timeAcross.matches;
   drawnAcross = across;
   $('time').classList.toggle('across', across);
-  drawnDayPx = Math.max(600, across ? scroller.clientWidth : scroller.clientHeight);
-  const drawn = drawTimeline({
+  // the page's own height, whatever a sheet takes of it: a day that grew and shrank with the sheet moved
+  // everything on a line of years
+  drawnDayPx = Math.max(600, across ? scroller.clientWidth : $('time').clientHeight - scroller.offsetTop);
+  drawn = drawTimeline({
     box: $('timeNotation'),
     scroller,
-    sessions: [...shownSessions, ...besideOurs(others(), shownSessions)],
+    sessions: onLine(),
     now: Date.now(),
     selHead: label()?.head ?? null,
     across,
@@ -291,7 +313,7 @@ export function renderTime(): void {
   Object.assign($('timeNotation').style, hoursLight(drawnDayPx, midnightAt, across));
   // the label is the group its session is in, named by its first; narrowed to one no longer in it, not
   const l = label();
-  shown = l ? (drawn.groups.find((g) => g.some((x) => x.id === l.head)) ?? null) : null;
+  shown = l ? drawn.groupOf(l.head) : null;
   if (l && !shown) page = CATALOG;
   else if (l && shown) {
     l.head = shown[0]?.id ?? l.head;
@@ -526,23 +548,14 @@ function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, 
     sheet.appendChild(notes);
   }
   if (!s) {
-    // the group's own stretch of time, zoomed until its sessions are labelled apart, down the
-    // sheet: the same line, ruler and labels (Time's line is one renderer); a label narrows the sheet
+    // the group's own stretch of time, zoomed to the room the sheet has (taller when its labels need it: the
+    // sheet scrolls), down the sheet: the same line, ruler and labels (Time's line is one renderer), but each
+    // session labelled apart; a label narrows the sheet
     const from = Math.min(...g.map(startedAt));
     const to = Math.max(...g.flatMap((x) => spans(x).map((y) => y.to)));
-    const starts = g.map(startedAt).sort((a, b) => a - b);
-    const gap = Math.min(
-      ...starts
-        .slice(1)
-        .map((x, k) => x - (starts[k] ?? x))
-        .filter((x) => x > 0),
-      to - from,
-    );
     const span = Math.max(to - from, 60_000);
-    // as tall as the room the sheet has, or taller (the sheet scrolls) until the closest two clear a
-    // label; a little line before and after, the ruler's words' room
-    const room = Math.max(260, sheet.clientHeight - 200);
-    const perMs = Math.min(Math.max((room - 120) / span, 56 / Math.max(gap, 1)), 6000 / span);
+    const room = Math.max(260, sheet.clientHeight - 200, g.length * LABEL + 60);
+    const perMs = (room - 120) / span;
     const pad = 60 / perMs;
     const px = span * perMs + 120;
     const canvas = el('div', 'canvas zoom');
@@ -551,7 +564,7 @@ function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, 
     if (made) sheet.appendChild(made);
     sheet.appendChild(canvas);
     canvas.style.height = `${px}px`;
-    drawTimeline({
+    const zoomed = drawTimeline({
       box,
       scroller: canvas,
       sessions: g,
@@ -568,6 +581,7 @@ function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, 
         revealLabel();
       },
     });
+    canvas.style.height = `${Math.max(px, zoomed.reach + LABEL)}px`;
   } else {
     // what played, down the sheet, as it happened (repeats unrolled, lengths as they were), each
     // moment at its clock time: solid where it played, outlined where it did not

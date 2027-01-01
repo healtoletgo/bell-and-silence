@@ -488,12 +488,19 @@ export function revealIn(scroller: HTMLElement, target: Element | null, panels: 
 }
 
 // ---------- the clipboard ----------
+/** Who puts text on the clipboard, when not the browser: the native shell (native.ts). A web view's own clipboard
+ * refuses what does not come within the instant of the press. */
+let clipboard: ((text: string) => Promise<void>) | null = null;
+export function setClipboard(f: (text: string) => Promise<void>): void {
+  clipboard = f;
+}
 /**
- * Put text on the clipboard, from a press. The text may take a moment to gather: the clipboard is handed the
+ * Put text on the clipboard, from a press: the shell's, where there is one. The text may take a moment to gather: the clipboard is handed the
  * promise within the press, since Safari takes nothing after it. Where that is refused (some web views),
  * the older way, a selection copied.
  */
 async function copyText(gather: () => Promise<string>): Promise<void> {
+  if (clipboard) return clipboard(await gather());
   const text = gather();
   let refused: unknown = new Error('this browser has no clipboard');
   if (typeof ClipboardItem !== 'undefined' && navigator.clipboard) {
