@@ -2276,6 +2276,7 @@ body.dragging {
 #editor.leaving,
 #practice.leaving,
 #about.leaving,
+#sync.leaving,
 #time.leaving {
   display: grid !important;
   pointer-events: none;
@@ -2289,6 +2290,7 @@ body.dragging {
 #editor.sliding,
 #practice.sliding,
 #about.sliding,
+#sync.sliding,
 #time.sliding {
   z-index: 1;
 }
@@ -2296,6 +2298,7 @@ body.dragging {
 #editor.covered,
 #practice.covered,
 #about.covered,
+#sync.covered,
 #time.covered {
   display: grid !important;
   pointer-events: none;
@@ -3338,33 +3341,6 @@ body::before {
 .sheet.session .sof:disabled {
   cursor: default;
 }
-/* Devices (Home's ⋯): your devices as the catalog's rows are drawn (its glyph, its name, when it was
-   last met where a row's length goes), but nothing to press; on a native the QR code that joins
-   another, dark on light in either theme, as a camera reads it best */
-.sheet.devices .citem {
-  cursor: default;
-}
-.sheet.devices .citem:hover .cname {
-  color: inherit;
-}
-.sheet.devices .dqr {
-  width: min(240px, 72%);
-  margin: 32px auto 8px;
-  border-radius: 12px;
-  background: #fbfdfe;
-}
-.sheet.devices .dqr svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.sheet.devices .actions {
-  justify-content: center;
-  margin-top: 24px;
-}
-.sheet.devices .hint {
-  margin: 20px 2px;
-}
 /* the two forms: solid (it happened), outlined (it may); outlined is ink, never sage */
 /* the two forms of what is drawn as it happened: solid, it happened (a disc of ink, its sign in the
    ground's colour), unmistakably not the editor's pale potential; outlined, it did not (a ring) */
@@ -4402,21 +4378,11 @@ html.typing .canvas:not(.sheet *) {
 .player :is(.pname, .ptime) {
   text-shadow: none !important;
 }
-/* Devices, in Home's place: its head stands in the sky, as Home's own does */
-.home > #homeSheet.devices {
-  mask-image: none;
-}
-.home > #homeSheet.devices > .shead {
-  background: none;
-}
 .home .continue {
   margin-top: 10px;
 }
 .practice.dark .pstart .ph {
   color: var(--ink);
-}
-.home > #homeSheet.devices > .dqr {
-  margin-inline: auto;
 }
 /* a line that could not be drawn says so in its place */
 .hline.undrawn {
@@ -4452,4 +4418,273 @@ html.typing .canvas:not(.sheet *) {
   display: block;
   margin-top: 0.3em;
   font-size: 0.8em;
+}
+
+/* ---------- Sync: this device, your devices, Health; Export and Import on the land (studio/sync-page.ts) ---------- */
+.about.sync {
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  background: linear-gradient(#9cc4e4 0, #c9dfec 24%, #e4eff4 50%, #f6ead6 80%, #ffe3bd 100%);
+}
+:root:not([data-theme="day"]) .about.sync {
+  background: linear-gradient(#070b1c 0, #121832 45%, #2a3058 100%);
+}
+.about.sync > .phead {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto;
+  background: linear-gradient(#9cc4e4 78%, transparent);
+}
+:root:not([data-theme="day"]) .about.sync > .phead {
+  background: linear-gradient(#070b1c 78%, transparent);
+}
+.sync > .phead h2 {
+  font-size: var(--t-title);
+  font-weight: 500;
+}
+.sync > .phead .splus {
+  margin-left: auto;
+}
+.sync > .acol {
+  align-self: start;
+  padding-bottom: 16px;
+}
+.sync button:not(.iconbtn) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.sync p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.sglance {
+  display: grid;
+  grid-template-columns: 1fr 52px;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 0 18px;
+  min-height: 104px;
+}
+.sglance > p {
+  font: 500 var(--t-title) / 1.25 var(--f-read);
+  max-width: 17em;
+}
+.sbody svg {
+  display: block;
+  width: 52px;
+  height: 52px;
+  color: var(--sun);
+}
+:root[data-theme="day"] .sbody svg {
+  fill: var(--sun);
+}
+.splace {
+  padding: 9px 0 11px;
+}
+.sync .stop {
+  display: block;
+  width: 100%;
+}
+.sname {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  position: relative;
+}
+button.stop .sname {
+  padding-right: 32px;
+}
+.sname b {
+  flex: 1 1 auto;
+  font: 500 var(--t-title) / 1.3 var(--f-read);
+  overflow-wrap: anywhere;
+}
+.swas {
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.schev {
+  position: absolute;
+  right: 0;
+  top: 4px;
+  color: var(--muted);
+}
+.schev svg {
+  width: 20px;
+  height: 20px;
+}
+.stop[aria-expanded="true"] .schev {
+  transform: rotate(180deg);
+}
+.sline {
+  display: block;
+  height: 33px;
+}
+.sline svg {
+  display: block;
+  width: 100%;
+  height: 33px;
+  overflow: visible;
+}
+.sline path {
+  fill: none;
+  stroke-linecap: round;
+}
+.sline .lsolid {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0.72;
+}
+.sline .lgap {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 0.1 7;
+}
+.sline .ldots {
+  fill: var(--played);
+}
+/* theirs: a thin quiet stroke beside yours, as on Time */
+.sline .loth {
+  stroke: var(--muted);
+  stroke-width: 2.6;
+}
+.smark {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--muted);
+  vertical-align: 0.24em;
+  margin-right: 2px;
+}
+.ssay,
+.smore {
+  font-size: var(--t-small);
+  margin: 4px 0 0;
+}
+.dim,
+.smore {
+  color: var(--muted);
+}
+.sync .warn {
+  color: var(--warn);
+}
+.smore p {
+  margin-bottom: 8px;
+}
+.sync .sword {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 28px;
+}
+.sword > span {
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 2px;
+  font-weight: 500;
+}
+.sword:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sland {
+  background: linear-gradient(transparent 111px, var(--land) 111px);
+  color: var(--onland);
+  --ink: var(--onland);
+  --muted: var(--onland2);
+  --accent: var(--gilded);
+  --warn: #ffb799;
+  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+.sland > svg {
+  display: block;
+  width: 100%;
+  height: 112px;
+}
+.sland .h2 {
+  fill: #6f9374;
+}
+:root:not([data-theme="day"]) .sland .h2 {
+  fill: #161d3b;
+}
+.sland .h3 {
+  fill: var(--land);
+}
+.sacts {
+  display: grid;
+  gap: 14px;
+}
+.sacts p {
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.sacts .sout {
+  color: var(--ink);
+  margin-top: 8px;
+}
+.sync .sacts .sout.warn {
+  color: var(--warn);
+}
+@media (min-width: 600px) {
+  .sacts {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+  }
+}
+.sync .sadds button {
+  display: block;
+  width: 100%;
+  padding: 13px 0;
+}
+.sadds b {
+  display: block;
+  font: 500 var(--t-title) / 1.3 var(--f-read);
+}
+.sadds span {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--muted);
+  margin-top: 3px;
+}
+.sync .sjoin p {
+  margin-bottom: 14px;
+  font-size: var(--t-body);
+  font-family: var(--f-body);
+  line-height: 1.4;
+}
+.sync .sjoin p.sbig {
+  font: 500 var(--t-lead) / 1.3 var(--f-read);
+}
+.scen {
+  text-align: center;
+}
+.sjoin .dqr {
+  width: min(232px, 72%);
+  margin: 8px auto 12px;
+  border-radius: var(--r-l);
+  background: #fbfdfe;
+  padding: 8px;
+}
+.sjoin .dqr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.through {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 4px;
 }

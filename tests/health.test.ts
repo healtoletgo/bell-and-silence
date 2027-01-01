@@ -69,6 +69,8 @@ const SHOWS = new Set([
   'studio/time.ts',
   'studio/timeline.ts',
   'studio/health.ts',
+  // Sync draws and counts them: a line's strokes and a number, taken from their start times alone
+  'studio/sync-page.ts',
   'time/other.ts',
   'time/line.ts',
 ]);
@@ -76,6 +78,10 @@ const SHOWS = new Set([
 test('nothing that exports, syncs, keeps or reports can take another app’s session', () => {
   for (const f of sources.filter((x) => !SHOWS.has(x)))
     assert.doesNotMatch(text(f), /from '[^']*\/others?\.ts'/, `src/${f} reads other apps’ sessions`);
+});
+test('Sync takes only when each of theirs began, and how many apps they are from', () => {
+  const uses = text('studio/sync-page.ts').match(/\bothers\(\)[^\n]*/g);
+  assert.deepEqual(uses, ['others(), mine).map((o) => o.start);', 'others(), mine).map((o) => o.source.id)).size;']);
 });
 test('what reads and shows other apps’ sessions keeps none of them', () => {
   for (const f of ['studio/others.ts', 'time/other.ts'])

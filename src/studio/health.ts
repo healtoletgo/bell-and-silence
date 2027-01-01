@@ -6,6 +6,7 @@
 // Health refuses (the phone locked, as when a session ends in a pocket) is kept to send again when
 // the app is back.
 // Other apps' sessions are read by others.ts and shown on Time. DESIGN.md, "Health".
+// Whenever writing turns on (here or in the phone's settings), every session is owed and sent.
 import { fail, noteError, toast } from '../dom.ts';
 import { appKind } from '../native.ts';
 import {
@@ -21,9 +22,9 @@ import {
   openHealth,
 } from '../native-health.ts';
 import { everything, onKept } from '../time/db.ts';
-import { besideOurs, othersSaid } from '../time/other.ts';
 import { type Owed, onSessionKept, oweInto } from '../time/owed.ts';
 import * as T from '../time/session.ts';
+import { go } from './nav.ts';
 import { others, readOthers } from './others.ts';
 import { ui } from './ui.ts';
 
@@ -33,10 +34,23 @@ export { healthName };
 
 /** Whether a direction is chosen (Apple never says a read was allowed: asked is chosen). */
 const chosen = (s: HealthState): boolean => s === 'on' || s === 'unknown';
-export const healthChecked = (h: Health): boolean => h.write === 'on' || chosen(h.read);
 
-/** As last asked, for what a report and Copy say: states and counts only, never an app, a title or a time. */
+/** As last asked, for the page, and for what a report and Copy say: states and counts only, never an
+ * app, a title or a time. */
 let last: Health = NO_HEALTH;
+export const healthNow = (): Health => last;
+/** The ids of the sessions not sent yet. */
+export const healthOwed = (): string[] => [...owed().keys()];
+/** Whether writing was on when last heard (a Health Connect to be updated still has its row). */
+export const healthWrote = (): boolean => !!localStorage.getItem(WRITING);
+const hearing = new Set<() => void>();
+/** Hear when Health's state, or what is owed it, changes. */
+export const onHealth = (f: () => void): void => {
+  hearing.add(f);
+};
+const changed = (): void => {
+  for (const f of hearing) f();
+};
 export function healthSaid(): string {
   if (last.write === 'unavailable' && last.read === 'unavailable') return '';
   const o = others();
@@ -53,7 +67,8 @@ const setOwed = (m: Map<string, Owed>): void => {
   else localStorage.removeItem(PENDING);
 };
 const owe = (id: string, what: Owed): void => setOwed(oweInto(owed(), id, what));
-/** That writing was ever allowed: someone who never chose Health is not told it needs updating. */
+/** That writing is on, and every session has been owed since it turned on: someone who never chose
+ * Health is not told it needs updating. */
 const WRITING = 'bellsilence.health.writing';
 
 /** Send what a kept session is to Health (`what`: its whole set, or what it says); one still owed
@@ -76,8 +91,16 @@ async function send(k: T.Kept, what: Owed): Promise<Error | null> {
     return err instanceof Error ? err : new Error(String(err));
   }
 }
-/** Send again what Health refused before; a refusal now (the app in front) is said. */
-async function retry(): Promise<void> {
+/** Send what is owed; a refusal now (the app in front) is said. One at a time. */
+let sending: Promise<void> | null = null;
+function retry(): Promise<void> {
+  sending ??= sendOwed().finally(() => {
+    sending = null;
+    changed();
+  });
+  return sending;
+}
+async function sendOwed(): Promise<void> {
   const m = owed();
   if (!m.size) return;
   const kept = new Map((await everything()).map((k) => [k.id, k]));
@@ -94,19 +117,18 @@ async function retry(): Promise<void> {
     );
 }
 
-/** That reading was allowed (Android says only what is granted), so a later no is told, once. */
-const READING = 'bellsilence.health.reading';
-/** The state of Health as just asked, taken in: kept for a report, the ⋯ item drawn, and what was
- * allowed remembered. */
-function heard(h: Health, changed: (h: Health) => void): void {
+/** The state of Health as just asked, taken in: kept, said to the page, and every session owed it
+ * when writing has turned on. */
+async function heard(h: Health): Promise<void> {
   last = h;
-  changed(h);
-  if (h.write === 'on') localStorage.setItem(WRITING, '1');
-  if (h.read === 'on') localStorage.setItem(READING, '1');
-  else if (h.read === 'off' && localStorage.getItem(READING)) {
-    localStorage.removeItem(READING);
-    toast('Bell & Silence can no longer read from Health Connect.');
+  if (h.write === 'off' || h.write === 'ask') localStorage.removeItem(WRITING);
+  if (h.write === 'on' && !localStorage.getItem(WRITING)) {
+    const m = owed();
+    for (const k of await everything()) if (!T.isTombstone(k) && k.how !== null) oweInto(m, k.id, 'set');
+    setOwed(m);
+    localStorage.setItem(WRITING, '1');
   }
+  changed();
 }
 
 /** What a kept session owes Health, sent or kept to send, by how writing stands. */
@@ -125,12 +147,27 @@ async function write(k: T.Kept, what: Owed): Promise<void> {
   if (localStorage.getItem(WRITING)) {
     const why = new Error('Health Connect needs to be installed or updated first');
     noteError(`write a session to ${healthName()} yet (kept, to send again)`, why);
-    toast('This session isn’t in Health Connect yet. Update Health Connect and it will be sent.');
+    toast('This session isn’t in Health Connect yet. Update Health Connect and it will be sent.', {
+      label: 'Open Sync',
+      run: () => go({ view: 'sync', part: null }),
+    });
   }
 }
 
-/** Hear what is kept, and, when the app is back, the state of Health (`changed`), what is still to send, and theirs again. */
-export function installHealth(changed: (h: Health) => void): void {
+/** Ask Health how it stands now; send what it is owed, and read theirs where they show. */
+export function lookHealth(): void {
+  healthState()
+    .then(async (h) => {
+      await heard(h);
+      if (android() && (h.read === 'unsupported' || h.read === 'unavailable'))
+        noteError('use Health Connect on this phone', new Error(`it is ${h.read} here`));
+      if (ui.view === 'time' || ui.view === 'sync' || !chosen(h.read)) await readOthers(h);
+      return h.write === 'on' ? retry() : undefined;
+    })
+    .catch((err: unknown) => fail(`ask ${healthName()}`, err));
+}
+/** Hear what is kept, and, when the app is back, the state of Health, what is still to send, and theirs again. */
+export function installHealth(): void {
   onHealthNote((doing, err) => noteError(doing, err)).catch((err: unknown) =>
     fail(`hear ${healthName()}’s notes`, err),
   );
@@ -149,95 +186,24 @@ export function installHealth(changed: (h: Health) => void): void {
       before.how !== null &&
       !T.sameAbout(T.aboutOf(before), T.aboutOf(k));
     if (!deleted && !grew && !resaid) return;
-    write(k, deleted || grew ? 'set' : 'about').catch((err: unknown) => fail(`write to ${healthName()}`, err));
+    write(k, deleted || grew ? 'set' : 'about')
+      .then(changed)
+      .catch((err: unknown) => fail(`write to ${healthName()}`, err));
   });
-  const look = (): void => {
-    healthState()
-      .then(async (h) => {
-        heard(h, changed);
-        if (android() && (h.read === 'unsupported' || h.read === 'unavailable'))
-          noteError('use Health Connect on this phone', new Error(`it is ${h.read} here`));
-        if (ui.view === 'time' || !chosen(h.read)) await readOthers(h);
-        return h.write === 'on' ? retry() : undefined;
-      })
-      .catch((err: unknown) => fail(`ask ${healthName()}`, err));
-  };
-  look();
+  lookHealth();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') look();
+    if (document.visibilityState === 'visible') lookHealth();
   });
 }
-/** Where a choice made is changed, said when there is nothing left to ask. */
-const WHERE = (): string =>
-  android() ? 'To change what is allowed, open Health Connect.' : 'To stop, Settings › Health › Data Access & Devices.';
-/** What reading found, as a sentence: what Time shows, so not their copies of ours. */
-async function found(): Promise<string> {
-  const ours = (await everything()).filter((k): k is T.Session => !T.isTombstone(k) && k.how !== null);
-  const o = besideOurs(others(), ours);
-  // without Health Connect's history permission, others' older records are not given
-  const limit =
-    android() && last.history !== 'on' ? ' Showing sessions from 30 days before you first allowed Health Connect.' : '';
-  if (o.length) return `Showing ${othersSaid(o, android())}.${limit}`;
-  return android()
-    ? `No mindfulness sessions from other apps found. If you expect some, look in Health Connect.${limit}`
-    : 'No sessions from other apps found. If you expect some, look in Settings › Health › Data Access & Devices › Bell & Silence.';
+/** Health's own sheet: writing and reading asked together (either refusable), from Add or its row;
+ * where Health Connect must first be installed or updated, Play's page. */
+export async function allowHealth(): Promise<void> {
+  const h = await connectHealth();
+  await heard(h);
+  await readOthers(h);
+  if (h.write === 'on') await retry();
 }
-/** Write every session already played, once. */
-async function writeAll(): Promise<string> {
-  const all = (await everything()).filter((k): k is T.Session => !T.isTombstone(k) && k.how !== null);
-  const written = await Promise.all(all.map((x) => send(x, 'set')));
-  const refused = written.filter((w) => w !== null).length;
-  return refused
-    ? `${refused} session${refused === 1 ? ' is' : 's are'} not in ${healthName()} yet. ${refused === 1 ? 'It' : 'They'} will be sent when it allows.`
-    : `Your sessions are in ${healthName()} as mindful minutes.`;
-}
-/** Android's Health Connect can be opened from a card that says it did not allow. */
-const openCard = {
-  label: 'Open Health Connect',
-  run: (): void => {
-    openHealth().catch((err: unknown) => fail('open Health Connect', err));
-  },
-};
-/**
- * Apple Health or Health Connect, from Home's ⋯, as it is now (asked again: it may have been changed
- * in Settings): anything not asked yet is asked (writing and reading on one sheet, either refusable),
- * then every session already played is written, once, and theirs are read; nothing left to ask, it
- * says where the choice is changed.
- */
-export function healthChosen(changed: (h: Health) => void): void {
-  (async () => {
-    let h = await healthState();
-    heard(h, changed);
-    if (h.write === 'unsupported') {
-      toast('This phone’s Health Connect can’t keep mindfulness sessions yet. A system update may add it.');
-      return;
-    }
-    if (h.write === 'update') {
-      toast('Health Connect needs to be installed or updated first.');
-      await connectHealth();
-      return;
-    }
-    const was = h;
-    const ask = h.write === 'ask' || h.read === 'ask';
-    if (ask) {
-      h = await connectHealth();
-      heard(h, changed);
-    }
-    // only Android says a read was refused
-    if (h.write === 'off' && h.read === 'off') {
-      toast('Health Connect didn’t allow it.', openCard);
-      return;
-    }
-    const said: string[] = [];
-    if (ask && was.write !== 'on' && h.write === 'on') said.push(await writeAll());
-    if (chosen(h.read) && (await readOthers(h))) said.push(await found());
-    if (!ask) said.push(WHERE());
-    if (h.write === 'off')
-      said.push(
-        android()
-          ? 'Health Connect didn’t allow writing.'
-          : 'To write your sessions, allow it in Settings › Health › Data Access & Devices.',
-      );
-    if (said.length) toast(said.join(' '), android() && (h.write === 'off' || !ask) ? openCard : undefined);
-  })().catch((err: unknown) => fail(`connect ${healthName()}`, err));
+/** Health Connect itself, where what is allowed is changed. */
+export function showHealthConnect(): void {
+  openHealth().catch((err: unknown) => fail('open Health Connect', err));
 }

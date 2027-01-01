@@ -6,15 +6,14 @@ import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } fr
 import { setKnown } from '../failure.ts';
 import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import { appKind } from '../native.ts';
-import { type Health, NO_HEALTH } from '../native-health.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme, themeColor } from '../theme.ts';
 import { installAbout, showAbout } from './about.ts';
-import { canSync, installDevices, syncPressed } from './devices.ts';
+import { installDevices } from './devices.ts';
 import { bindPointer } from './drag.ts';
 import { deleteAt, showOpen } from './edit.ts';
-import { healthChecked, healthChosen, healthName, healthSaid, installHealth } from './health.ts';
-import { renderHome, showDevices, showHome } from './home.ts';
+import { healthSaid, installHealth } from './health.ts';
+import { renderHome, showHome } from './home.ts';
 import { hourIcon } from './look.ts';
 import { back, go, installNav, leaveGone } from './nav.ts';
 import { editorView, landscape, pathOf, renderNotation } from './notation.ts';
@@ -32,6 +31,7 @@ import {
 import { installSit, sitItems } from './sit.ts';
 import { namesGiven } from './state.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
+import { drawSync, installSync, showSync } from './sync-page.ts';
 import {
   closeSheet,
   goToNow,
@@ -42,7 +42,6 @@ import {
   showTime,
   timeAcross,
 } from './time.ts';
-import { exportEverything, importFile } from './transfer.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 /** The bell shown in the editor, if any: the open page's, or the open sheet's. */
@@ -60,9 +59,14 @@ function render(): void {
   $('time').hidden = ui.view !== 'time';
   $('practice').hidden = ui.view !== 'practice';
   $('about').hidden = ui.view !== 'about';
+  $('sync').hidden = ui.view !== 'sync';
   // a page without a sky says its own colour again
   themeColor();
   if (ui.view === 'about') return;
+  if (ui.view === 'sync') {
+    drawSync();
+    return;
+  }
   if (ui.view === 'home') {
     paintUndo($('homeUndo'));
     renderTimeButton();
@@ -182,11 +186,8 @@ export function installStudio(): void {
   $('timeBtn').addEventListener('click', () => go({ view: 'time', sel: null }));
   $('timeBack').addEventListener('click', back);
   $('homeUndo').addEventListener('click', doUndo);
-  // what is kept, carried out and in: everything, as one file; any such file (or a bell file), merged
-  // in; and, where there is Apple Health, the sessions written there (health.ts)
   let homeMore = moreMenu([]);
   $('timeBtn').after(homeMore);
-  let health: Health = NO_HEALTH;
   const homeMenu = (): void => {
     const toNight = theme() === 'day';
     const items: MenuItem[] = [
@@ -197,47 +198,15 @@ export function installStudio(): void {
         icon: toNight ? moonIcon(0.15) : SUN_ICON,
         run: () => setTheme(toNight ? 'night' : 'day'),
       },
-      {
-        label: 'Export everything',
-        title: 'Your things, your sessions and the files they use, as one file',
-        can: true,
-        icon: ICONS.export,
-        run: exportEverything,
-      },
-      {
-        label: 'Import',
-        title: 'A Bell & Silence file, merged in; or a bell file',
-        can: true,
-        icon: ICONS.import,
-        run: () => importFile(() => (ui.view === 'time' ? redrawTime() : render())),
-      },
     ];
-    if (health.write !== 'unavailable' || health.read !== 'unavailable')
-      items.push({
-        label: healthName(),
-        title: 'Your sessions written there, and other apps’ shown on Time',
-        can: true,
-        checked: healthChecked(health),
-        icon: ICONS.heart,
-        run: () => healthChosen(healthChanged),
-      });
     items.push(...sitItems(homeMenu));
-    // your devices, kept in step when they meet; a browser syncs on a press, once it knows a native device
     items.push({
-      label: 'Devices',
-      title: 'Your copies of Bell & Silence, kept in step when they meet',
+      label: 'Sync',
+      title: 'Your devices, and Export and Import',
       can: true,
-      icon: ICONS.devices,
-      run: showDevices,
+      icon: ICONS.sync,
+      run: () => go({ view: 'sync', part: null }),
     });
-    if (canSync())
-      items.push({
-        label: 'Sync',
-        title: 'Everything kept in step with your other devices',
-        can: true,
-        icon: ICONS.sync,
-        run: syncPressed,
-      });
     // what the app keeps, and where: the site's page, opened outside the app (the shells open an
     // https window in the system's browser)
     items.push({
@@ -258,12 +227,9 @@ export function installStudio(): void {
     homeMore.replaceWith(next);
     homeMore = next;
   };
-  const healthChanged = (s: Health): void => {
-    health = s;
-    homeMenu();
-  };
   homeMenu();
-  installHealth(healthChanged);
+  installHealth();
+  installSync();
   installSit(homeMenu);
   // what came in from your other devices, drawn; not under the typing (a session's notes): once it is left
   let waiting = false;
@@ -286,7 +252,7 @@ export function installStudio(): void {
     render();
     if (ui.view === 'time') redrawTime();
   };
-  installDevices(drawn, homeMenu);
+  installDevices(drawn);
   $('toNow').addEventListener('click', goToNow);
   // what is drawn in the theme follows it: the switch, and scene pictures in a sheet
   onTheme(() => {
@@ -314,6 +280,7 @@ export function installStudio(): void {
         ui.panel = 'none';
         if (p.view === 'time') showTime(p.sel);
         else if (p.view === 'about') showAbout();
+        else if (p.view === 'sync') showSync(p.part);
         else showHome();
       }
     },
@@ -386,7 +353,7 @@ export function installStudio(): void {
       if (!closeSheet()) back();
       return;
     }
-    if ((ui.view === 'practice' || ui.view === 'about') && e.key === 'Escape') {
+    if ((ui.view === 'practice' || ui.view === 'about' || ui.view === 'sync') && e.key === 'Escape') {
       if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
       return back();
     }

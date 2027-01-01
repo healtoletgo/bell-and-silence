@@ -10,14 +10,14 @@ import { type OtherSession, othersOf } from '../time/other.ts';
 let held: OtherSession[] = [];
 /** As last read; none until then. */
 export const others = (): readonly OtherSession[] => held;
-let changed = (): void => {};
+const hearing = new Set<() => void>();
 export const onOthers = (f: () => void): void => {
-  changed = f;
+  hearing.add(f);
 };
 const set = (next: OtherSession[]): void => {
   if (JSON.stringify(next) === JSON.stringify(held)) return;
   held = next;
-  changed();
+  for (const f of hearing) f();
 };
 
 let reading: Promise<boolean> | null = null;
