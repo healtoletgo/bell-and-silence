@@ -5,6 +5,7 @@ import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import { list, row } from '../row.ts';
 import * as K from '../score/index.ts';
+import { nothingMatches } from '../time/words.ts';
 import { bellLine, practiceLine } from './look.ts';
 import { glyphEl } from './notation.ts';
 import { soundButton } from './player.ts';
@@ -117,8 +118,7 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     into.appendChild(heading(sec, o, plus));
     if (rows.length) into.appendChild(list(rows.map((id) => catalogRow(id, o))));
   }
-  if (!any)
-    box.appendChild(el('p', 'hint cnone', q ? `Nothing matches ‘${o.query?.trim() ?? ''}’.` : 'Nothing here yet.'));
+  if (!any) box.appendChild(el('p', 'hint cnone', q ? nothingMatches(o.query ?? '') : 'Nothing here yet.'));
 }
 
 /** A section's sticky title: tap it to show only it; its + makes a new one from nothing. */

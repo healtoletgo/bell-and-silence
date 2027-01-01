@@ -1,20 +1,13 @@
 // Time's drawing at All, Year and Month (DESIGN.md, "Time"): one canvas painter for the marks, and one
 // row maker for the words, which are text and buttons. Only what is near the screen is drawn. Nearer is
 // time-closer.ts.
+
 import { el, fail, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
+import { MONTHS } from '../score/names.ts';
 import type { Days, Month, Sit } from '../time/days.ts';
 import { between, dayAt, type Laid, yAt } from '../time/layout.ts';
-import {
-  clockSaid,
-  countSaid,
-  dayName,
-  daySpoken,
-  lengthSaid,
-  MONTHS,
-  spokenLength,
-  totalSaid,
-} from '../time/words.ts';
+import { clockSaid, countSaid, dayName, daySpoken, lengthSaid, spokenLength, totalSaid } from '../time/words.ts';
 
 /** The page as it stands, for both. */
 export interface Shown {

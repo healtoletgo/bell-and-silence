@@ -100,14 +100,40 @@ const TOUCH_ICON = `<link rel="apple-touch-icon" href="data:image/png;base64,${r
 
 /**
  * A page of the site that stands alone (privacy, support, Get the app, To review) in Sky's face with Sky's mark: the
- * typefaces and the favicon where it says <!-- head -->, the mark (day or night) where <!-- mark -->.
+ * typefaces, the favicon, the app's own colours and what the pages share (src/site.css) where it says <!-- head -->, the
+ * mark (day or night) where <!-- mark -->.
  */
+const SITE_COLOURS = ['--bg', '--ink', '--muted', '--line', '--select', '--button', '--sage-ink'] as const;
+/** The app's colours for those pages, read from its stylesheet: night is its first block, day its second. */
+function siteColours(): string {
+  const css = readFileSync(src('styles.css'), 'utf8');
+  const block = (head: string): string => {
+    const at = css.indexOf(`\n${head} {\n`);
+    if (at < 0) throw new Error(`styles.css has no block "${head}" to take the site's colours from`);
+    return css.slice(at, css.indexOf('\n}', at));
+  };
+  const night = block(':root');
+  const day = block(':root[data-theme="day"]');
+  const read = (from: string, name: string): string => {
+    const said =
+      new RegExp(`\\n  ${name}: ([^;]+);`).exec(from)?.[1] ?? new RegExp(`\\n  ${name}: ([^;]+);`).exec(night)?.[1];
+    if (!said) throw new Error(`styles.css gives no ${name}, which the site's pages need`);
+    const of = /^var\((--[\w-]+)\)$/.exec(said)?.[1];
+    return of ? read(from, of) : said;
+  };
+  const list = (from: string): string => SITE_COLOURS.map((c) => `${c}:${read(from, c)}`).join(';');
+  return `:root{${list(day)};color-scheme:light dark}\n@media (prefers-color-scheme:dark){:root{${list(night)}}}`;
+}
 function skyPage(html: string, name: string): string {
   for (const place of ['<!-- head -->', '<!-- mark -->'])
     if (html.split(place).length !== 2) throw new Error(`${name} should have ${place} once`);
   const night = encodeURIComponent(markNightSvg());
   return html
-    .replace('<!-- head -->', () => `<link rel="icon" href="data:image/svg+xml,${ICON}">\n${fonts()}`)
+    .replace(
+      '<!-- head -->',
+      () =>
+        `<link rel="icon" href="data:image/svg+xml,${ICON}">\n${fonts()}\n<style>\n${siteColours()}\n${readFileSync(src('site.css'), 'utf8')}</style>`,
+    )
     .replace(
       '<!-- mark -->',
       () =>

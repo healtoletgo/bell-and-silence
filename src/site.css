@@ -1,0 +1,55 @@
+/* The site's pages that stand alone: Privacy, Support, Get the app, To review. Their colours are the app's own, day and night by the
+   system's setting, put before this by scripts/build.ts; the app's faces are in the page, so it fetches nothing. */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    18px / 1.55 "Alegreya Sans",
+    "Segoe UI",
+    ui-sans-serif,
+    sans-serif;
+}
+.mark {
+  display: block;
+  width: 46px;
+  margin-bottom: 14px;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 16px 64px;
+}
+h1 {
+  margin: 0 0 4px;
+  font-size: 34px;
+  font-family: "Alegreya", Georgia, serif;
+  font-weight: 500;
+}
+h2 {
+  margin: 32px 0 4px;
+  font-size: 24px;
+  font-family: "Alegreya", Georgia, serif;
+  font-weight: 500;
+}
+p,
+li {
+  margin: 0 0 10px;
+}
+ul {
+  padding-left: 20px;
+}
+.when {
+  color: var(--muted);
+  font-size: 14px;
+}
+a {
+  color: var(--select);
+}
+footer {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}

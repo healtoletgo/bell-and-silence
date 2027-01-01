@@ -5,6 +5,7 @@ import { $, closest, copyText, el, fail, reducedMotion } from '../dom.ts';
 import { Bug, Said } from '../errors.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { page, type Page as Shell } from '../pages.ts';
+import { MONTHS } from '../score/names.ts';
 import { civil, type Days, type Month, only, type Sit, workOut } from '../time/days.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import { listsOf, matches, termsOf, wordsOf } from '../time/find.ts';
@@ -34,7 +35,16 @@ import {
 } from '../time/layout.ts';
 import { sameSessions } from '../time/same.ts';
 import type * as T from '../time/session.ts';
-import { clockSaid, countSaid, listSaid, MONTHS, totalSaid, WEEKDAYS, whenSaid } from '../time/words.ts';
+import {
+  clockSaid,
+  countSaid,
+  listSaid,
+  nothingMatches,
+  numberSaid,
+  totalSaid,
+  WEEKDAYS,
+  whenSaid,
+} from '../time/words.ts';
 import { notePlace, type TimePlace } from './nav.ts';
 import { onOthers, others, othersSettled, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
@@ -157,7 +167,7 @@ function drawFind(days: Days): void {
           const b = el('button');
           b.type = 'button';
           b.dataset['q'] = x.said;
-          b.append(el('span', null, x.said), el('span', null, settled ? x.n.toLocaleString('en') : ''));
+          b.append(el('span', null, x.said), el('span', null, settled ? numberSaid(x.n) : ''));
           return b;
         }),
       ]),
@@ -537,7 +547,7 @@ function say(s: number, t: number): void {
   const nothing = !any
     ? 'Nothing yet. What you play is kept here.'
     : days.found && !days.sits.length
-      ? `Nothing with “${place.find?.trim()}”.`
+      ? nothingMatches(place.find ?? '')
       : '';
   // not over the list of what there is to find
   setText($('timeNone'), settled && !$('time').classList.contains('asking') ? nothing : '');

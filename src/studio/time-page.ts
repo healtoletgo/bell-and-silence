@@ -174,8 +174,11 @@ export function sessionPage(sit: Sit, today: number, o: Page): HTMLElement {
   box.append(
     ratingControl(s.rating ?? null, (r) => o.say(sit, (k) => T.withRating(k, r, Date.now()), 'keep this rating')),
   );
-  const notes = notesField(s.notes ?? '', 'What you would say about it', (v) =>
-    o.say(sit, (k) => T.withNotes(k, v, Date.now()), 'keep these notes'),
+  const notes = notesField(
+    s.notes ?? '',
+    'What you would say about it',
+    (v) => o.say(sit, (k) => T.withNotes(k, v, Date.now()), 'keep these notes'),
+    true,
   );
   box.append(notes);
   if (sit.also.length) box.append(el('p', 'tfrom', `Also in ${listSaid(appsOf(sit.also))}.`));

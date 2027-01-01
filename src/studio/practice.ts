@@ -43,7 +43,7 @@ export function renderPractice(): void {
     } catch (err) {
       fail(['work out the times of', shownName(id)], err, { label: 'Undo', run: doUndo });
     }
-    const edit = el('button', 'pedit', 'Edit');
+    const edit = el('button', 'scenepill pedit', 'Edit');
     edit.type = 'button';
     edit.title = 'Change its name, notes, and what is in it';
     edit.addEventListener('click', () => openEditor(root()));

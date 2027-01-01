@@ -4,6 +4,7 @@
 // Marks and light are the canvas's; words are the page's. Only what is near the screen is made.
 import { el, fail, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
+import { MONTHS } from '../score/names.ts';
 import type { Days, Month, Sit } from '../time/days.ts';
 import {
   type Block,
@@ -16,7 +17,7 @@ import {
   ROWS,
   type Slot,
 } from '../time/layout.ts';
-import { clockSaid, countSaid, dayName, lengthSaid, MONTHS, sitLabel, timeSaid, totalSaid } from '../time/words.ts';
+import { clockSaid, countSaid, dayName, lengthSaid, sitLabel, timeSaid, totalSaid } from '../time/words.ts';
 import { zones } from './zones.ts';
 
 const DAY = 86_400_000;

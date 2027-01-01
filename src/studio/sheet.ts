@@ -896,16 +896,28 @@ function notesLine(c: Ctx): void {
   c.into.appendChild(d);
 }
 
-// the page closing while notes are being written: left, so they are saved as when a field is left
-window.addEventListener('pagehide', () => {
+// the page closing, or the app left, while notes are being written: they are saved as when a field is left
+const leaving = (): void => {
   const a = document.activeElement;
-  if (a instanceof HTMLTextAreaElement && a.classList.contains('snotes')) a.blur();
+  if (a instanceof HTMLTextAreaElement && a.classList.contains('snotes')) a.dispatchEvent(new Event('change'));
+};
+window.addEventListener('pagehide', leaving);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') leaving();
 });
+/** How long a pause in writing is, before notes kept `asWritten` are saved. */
+const PAUSE_MS = 500;
 /**
  * Notes, as a field: words about a thing, written where it is shown. It wraps and grows as it is
- * written (nothing scrolls off the side), and Enter is a new line. Saved (trimmed) when it is left.
+ * written (nothing scrolls off the side), and Enter is a new line. Saved (trimmed) when it is left. With
+ * `asWritten`, at each pause too: for a store too slow to trust to a page that is closing (a session's).
  */
-export function notesField(value: string, title: string, save: (v: string) => void): HTMLTextAreaElement {
+export function notesField(
+  value: string,
+  title: string,
+  save: (v: string) => void,
+  asWritten = false,
+): HTMLTextAreaElement {
   const inp = el('textarea', 'snotes');
   inp.rows = 1;
   const grow = (): void => {
@@ -932,7 +944,21 @@ export function notesField(value: string, title: string, save: (v: string) => vo
   inp.placeholder = 'Notes';
   inp.setAttribute('aria-label', 'Notes');
   inp.title = title;
-  inp.addEventListener('change', () => save(inp.value.trim()));
+  let kept = value.trim();
+  let pause = 0;
+  const keep = (): void => {
+    clearTimeout(pause);
+    const now = inp.value.trim();
+    if (now === kept) return;
+    kept = now;
+    save(now);
+  };
+  inp.addEventListener('change', keep);
+  if (asWritten)
+    inp.addEventListener('input', () => {
+      clearTimeout(pause);
+      pause = window.setTimeout(keep, PAUSE_MS);
+    });
   return inp;
 }
 /** The sheet's inner edge, across: drag it to make the sheet wider or narrower; a double-click toggles wide. */

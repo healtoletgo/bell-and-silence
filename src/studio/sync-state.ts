@@ -6,7 +6,9 @@ import type { CodeView } from '../join.ts';
 import { type Digest, isGone, type Kept, lacking } from '../merge.ts';
 import type { Health } from '../native-health.ts';
 import type { Outcome, View } from '../nearby.ts';
+import { fmtDate } from '../score/names.ts';
 import { LARGEST } from '../sync.ts';
+import { numberSaid } from '../time/words.ts';
 
 /** One wording for a device that cannot be reached. */
 export const UNREACHED =
@@ -117,7 +119,7 @@ export function healthRow(h: Health, owedIds: readonly string[], wrote: boolean)
 }
 export const healthWhen = (row: HealthRow, owed: number, sending: number | null): string =>
   row === 'owed' && sending
-    ? `Sending, ${sending.toLocaleString()} left`
+    ? `Sending, ${numberSaid(sending)} left`
     : row === 'sent'
       ? 'Sent'
       : row === 'showing'
@@ -184,13 +186,8 @@ export function sentence(g: Glance): string {
 }
 
 // ---------- disconnecting ----------
-/** The day a sync was, as the question says it: "22 December" (with its year, when not this one). */
-const onDay = (ms: number, now: number): string =>
-  new Date(ms).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    ...(new Date(ms).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
-  });
+/** The day a sync was, as the question says it: "Dec 22" (with its year, when not this one). */
+const onDay = (ms: number, now: number): string => fmtDate(new Date(ms), new Date(now).getFullYear());
 /** What is asked before a device is disconnected (`at`: when the two last synced; `others`: you have more). */
 export const disconnectAsked = (
   name: string,
