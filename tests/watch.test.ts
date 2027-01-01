@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { builtins } from '../src/catalog.ts';
-import { canonical } from '../src/merge.ts';
+import { canonical, mergeKept, written } from '../src/merge.ts';
 import * as K from '../src/score/index.ts';
 import * as T from '../src/time/session.ts';
 import {
@@ -160,4 +160,22 @@ test('the Wear OS catalog leaves out what its watch does not draw, and keeps the
   assert.ok(wear.practices.every((p) => p.events.every((e) => (e.kind as string) !== 'image')));
   assert.ok(wear.practices[0]?.events.some((e) => e.kind === 'bell'));
   assert.deepEqual(wear.feels, made.feels);
+});
+
+// the Apple Watch keeps a session until its transfer has arrived, and sends it again when it did not
+test('a session the watch sends again is the same one', () => {
+  const r = watchRecordOf(swift);
+  assert.ok(r);
+  const whole = sessionOf(r, drawOfSit(r.drawn), 'unused');
+  const again = sessionOf(r, drawOfSit(r.drawn), 'unused');
+  assert.deepEqual(mergeKept([whole], [again], written), [whole]);
+  // after its draw was let go: the whole one stays, in either order
+  const bare = sessionOf(r, undefined, 'Sit');
+  assert.deepEqual(mergeKept([whole], [bare], written), [whole]);
+  assert.deepEqual(mergeKept([bare], [whole], written), [whole]);
+  // what was written here since, and a deletion, stay too
+  const noted = T.withNotes(whole, 'still', r.written + 1000);
+  assert.deepEqual(mergeKept([noted], [again], written), [noted]);
+  const gone = { id: whole.id, deleted: r.written + 2000 };
+  assert.deepEqual(mergeKept([gone], [again], written), [gone]);
 });

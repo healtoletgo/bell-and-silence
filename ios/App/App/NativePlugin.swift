@@ -189,12 +189,16 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
     @available(iOS 16.2, *)
     private func show(_ state: JSObject?) async throws {
         let running = Activity<SessionAttributes>.activities
-        guard let s = state, let id = s["id"] as? String, let name = s["name"] as? String,
-              let st = (s["state"] as? String).flatMap(SessionState.init(rawValue:)), let at = s["at"] as? Double
-        else {
+        guard let s = state else {
             // left: gone at once
             for a in running { await a.end(nil, dismissalPolicy: .immediate) }
             return
+        }
+        guard let id = s["id"] as? String, let name = s["name"] as? String,
+              let st = (s["state"] as? String).flatMap(SessionState.init(rawValue:)), let at = s["at"] as? Double
+        else {
+            // the session shown stays: what cannot be read does not end it
+            throw NSError(domain: "BellSilence", code: 1, userInfo: [NSLocalizedDescriptionKey: "the session to show could not be read"])
         }
         // none (null): it has no end
         let length = s["length"] as? Double
@@ -240,6 +244,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
                 }
             }
             let h = try FileHandle(forWritingTo: url)
+            // quiet: what was written is written; a failure to close the handle loses none of it
             defer { try? h.close() }
             // what lay past here goes (a slice written again); at 0 the file is new and empty already
             if at > 0 { try h.truncate(atOffset: UInt64(at)) }
@@ -263,6 +268,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, WCSessionDelegate {
             sheet.completionWithItemsHandler = { chosen, done, _, error in
                 // a choice cancelled (Save to Files, then Cancel) leaves the sheet up: not yet ended
                 if !done, error == nil, chosen != nil { return }
+                // quiet: a temporary file, written over at its next use and cleared by the system
                 try? FileManager.default.removeItem(at: url)
                 if let error { return call.fail(error) }
                 if done { call.resolve() } else { call.reject("declined", "declined") }

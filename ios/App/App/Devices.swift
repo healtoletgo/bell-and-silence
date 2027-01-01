@@ -69,6 +69,7 @@ final class DevicesShell {
         let params = NWParameters.tcp
         if let ip = params.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options { ip.version = .v4 }
         params.allowLocalEndpointReuse = true
+        // quiet: the error's words add nothing; it is said as "this device cannot listen"
         guard let port = NWEndpoint.Port(rawValue: p), let l = try? NWListener(using: params, on: port) else {
             return settle(.failure(DevicesError("this device cannot listen")))
         }
@@ -395,6 +396,7 @@ final class ScanController: UIViewController, AVCaptureMetadataOutputObjectsDele
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
+        // quiet: a camera that cannot be opened is said as no camera
         guard let camera = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: camera),
               capture.canAddInput(input) else { return noCamera() }
         capture.addInput(input)
