@@ -122,8 +122,9 @@ test('what is found is the same calendar: empty days take no room, months of non
       [2025, 0, 1],
     ],
   );
-  const laid = layOut(some, 'days', 600, 1);
-  // two heads, two rows of one session, and the foot
-  assert.equal(laid.full, 2 * 50 + 2 * 46 + 14);
-  assert.equal(layOut(some, 'all', 600, 1).full, layOut(days, 'all', 600, 1).full);
+  const M = { H: 300, k: 1 };
+  const laid = layOut(some, 2, M);
+  // the hours, two heads, two rows of one session, and the foot
+  assert.equal(laid.full, Math.max(300, 24 + 2 * 50 + 2 * 46 + 14));
+  assert.equal(layOut(some, 0, M).full, layOut(days, 0, M).full);
 });

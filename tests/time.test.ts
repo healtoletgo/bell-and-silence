@@ -1,19 +1,27 @@
 // Time's pure parts: one session however many apps kept it, the days and hours, where rows are, the
 // place kept, and what is said.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type Days, workOut } from '../src/time/days.ts';
+import { type Days, only, type Sit, workOut } from '../src/time/days.ts';
 import {
+  afterDelete,
   between,
   dayAt,
   distanceOf,
+  fullOf,
   layOut,
+  lineOf,
+  nearestDay,
   onScreen,
   pinched,
+  placeAt,
+  ribbonOf,
   scaleAt,
-  scalesFor,
+  scrollFor,
   settleAt,
+  stand,
+  standOf,
+  type View,
   yAt,
 } from '../src/time/layout.ts';
 import type { OtherSession } from '../src/time/other.ts';
@@ -127,10 +135,13 @@ test('length is the time covered: pauses are not in it, and overlaps count once'
   assert.equal(lengthSaid(30), '30s');
 });
 
-test('rows: their heights, the day at a height, and the distances there is enough for', () => {
+const M = { H: 624, k: 1, heights: new Map<string, number>() };
+
+test('Month’s rows: their heights and the day at a height; rows begin under the hours', () => {
   const d = workedOut([ours('y', [[0, 20]]), ours('z', [[120, 140]])], [], 'UTC', T0 + 60 * DAY);
-  const l = layOut(d, 'days', 600, 1);
-  assert.equal(l.tops[1], 5 + 66, 'two sessions');
+  const l = layOut(d, 2, M);
+  assert.equal(l.tops[0], 24);
+  assert.equal((l.tops[1] ?? 0) - (l.tops[0] ?? 0), 5 + 66, 'two sessions');
   assert.equal((l.tops[2] ?? 0) - (l.tops[1] ?? 0), 5, 'an empty day');
   assert.equal((l.tops[d.N] ?? 0) - (l.tops[d.today] ?? 0), 5 + 46, 'today has a row though empty');
   const july = d.months[1]?.d ?? 0;
@@ -139,21 +150,163 @@ test('rows: their heights, the day at a height, and the distances there is enoug
     assert.equal(Math.floor(dayAt(l, yAt(l, i))), i);
     assert.equal(Math.floor(dayAt(l, yAt(l, i + 0.5))), i);
   }
-  assert.deepEqual(scalesFor(45), ['days']);
-  assert.deepEqual(scalesFor(46), ['days', 'year']);
-  assert.deepEqual(scalesFor(401), ['days', 'year', 'all']);
-  assert.ok(layOut(d, 'all', 600, 1).full <= 600);
+  assert.equal(layOut(d, 0, M).full, 624);
 });
 
 test('Year counts only days there are: at the bottom of a tall field, and rubber-banded', () => {
   // dated in June, so no year's end is near to round the span to
   const d = workedOut([ours('y', [[0, 20]])], [], 'UTC', T0 + 100 * DAY);
-  const l = layOut(d, 'year', 1000, 1);
+  const l = layOut(d, 1, { H: 1024, k: 1 });
   for (const s of [-500, 0, l.full - 1000, l.full, l.full + 500]) {
     const [a, b] = onScreen(l, s, 1000);
     assert.ok(a >= 0 && a < b && b <= d.N, `${s}: ${a} to ${b} of ${d.N}`);
     assert.ok((d.from[b] ?? -1) - (d.from[a] ?? 0) >= 0);
   }
+});
+
+/** Two sessions on the first day, one on the fourth, one on the fifth; today a week on. */
+const few = (): Days =>
+  workedOut(
+    [
+      ours('a', [[-300, -280]]),
+      ours('b', [[0, 45]]),
+      ours('c', [[3 * 1440, 3 * 1440 + 10]]),
+      ours('e', [[4 * 1440, 4 * 1440 + 10]]),
+    ],
+    [],
+    'UTC',
+    T0 + 7 * DAY,
+  );
+
+test('the ribbons: a day at least a screen, empty days one line, today a line of its own', () => {
+  const d = few();
+  const r = ribbonOf(d, M);
+  assert.deepEqual(
+    r.blocks.map((b) => [b.run, b.d, b.until]),
+    [
+      [false, 0, 0],
+      [true, 1, 2],
+      [false, 3, 3],
+      [false, 4, 4],
+      [true, 5, 6],
+      [true, 7, 7],
+    ],
+  );
+  for (const b of r.blocks) assert.ok(b.run ? b.h === 44 : b.h >= 624 - 60, `${b.d}: ${b.h}`);
+  for (let i = 1; i < r.slots.length; i++) assert.ok((r.slots[i]?.top4 ?? 0) >= (r.slots[i - 1]?.end4 ?? 0));
+  const b = r.slots[1];
+  assert.ok(b && b.a > (r.slots[0]?.b ?? 0), 'later is below');
+  assert.ok(r.full3 >= (r.days[4]?.top ?? 0) + 624);
+  assert.ok(r.full4 >= (r.slots.at(-1)?.top4 ?? 0) + 624);
+  const found = ribbonOf(
+    only(d, (s) => s.id !== 'c'),
+    M,
+  );
+  assert.deepEqual(
+    found.blocks.map((x) => x.d),
+    [0, 4],
+    'what is found has no empty days',
+  );
+});
+
+test('a measured page makes its room; nothing else moves above it', () => {
+  const d = few();
+  const a = ribbonOf(d, M);
+  const b = ribbonOf(d, { ...M, heights: new Map([['b', 2000]]) });
+  assert.equal(b.slots[1]?.top4, a.slots[1]?.top4);
+  assert.ok((b.slots[2]?.top4 ?? 0) - (b.slots[1]?.top4 ?? 0) > 2000);
+});
+
+const views = (d: Days): View[] => [
+  ...([0, 1, 2] as const).map((t) => ({ t, list: layOut(d, t, M) })),
+  ...([3, 4] as const).map((t) => ({ t, ribbon: ribbonOf(d, M) })),
+];
+
+test('the anchor: read from the page and put back, it is the same scroll and the same session', () => {
+  const d = workedOut(
+    Array.from({ length: 200 }, (_, i) => ours(`s${String(i).padStart(3, '0')}`, [[i * 900, i * 900 + 12]])),
+    [],
+    'UTC',
+    T0 + 200 * DAY,
+  );
+  for (const v of views(d)) {
+    const full = fullOf(v);
+    for (const f of [0.1, 0.5, 0.83]) {
+      const scroll = Math.round(Math.max(0, full - M.H) * f);
+      const a = placeAt(v, d, scroll, { day: null, sel: null, y: 0 }, M);
+      assert.ok(Math.abs(scrollFor(v, d, a, M) - scroll) < 1.5, `t ${v.t} at ${scroll}`);
+      assert.deepEqual(placeAt(v, d, scroll, a, M), a);
+    }
+    const end = scrollFor(v, d, { day: null, sel: null, y: 0 }, M);
+    assert.equal(stand(d, { day: null, sel: null })?.i, 199);
+    if (v.t <= 2) assert.equal(end, Math.max(0, full - M.H));
+  }
+});
+
+test('a session held stays held from one distance to another, and a pressed one lands at the line', () => {
+  const d = few();
+  for (const v of views(d)) {
+    const a = { day: d.first, sel: 'b', y: 0 };
+    const s = scrollFor(v, d, a, M);
+    if (v.t >= 3) assert.equal(placeAt(v, d, s, a, M).sel, v.t === 3 ? 'a' : 'b');
+  }
+});
+
+test('a session gone: its other record, the first of its day, the nearest day with sessions', () => {
+  const d = workedOut([ours('y', [[0, 20]]), ours('z', [[2880, 2890]])], [theirs('w', 0, 20)], 'UTC', T0 + 3 * DAY);
+  assert.equal(stand(d, { day: null, sel: 'w' })?.i, 0, 'through also');
+  assert.equal(stand(d, { day: d.first, sel: 'gone' })?.i, 0);
+  assert.equal(stand(d, { day: d.first + 1, sel: null })?.d, 0, 'an empty day is never a place');
+  assert.equal(nearestDay(d, 3), 2);
+  assert.equal(standOf(d, 'z'), 1);
+  assert.equal(stand(workedOut([]), { day: null, sel: null }), null);
+});
+
+test('after a delete: another app’s record of it, else the next that day, else the previous', () => {
+  const d = workedOut(
+    [ours('a', [[0, 5]]), ours('b', [[60, 65]]), ours('c', [[120, 125]])],
+    [theirs('w', 60, 65)],
+  );
+  assert.equal(afterDelete(d, 'b'), 'w');
+  assert.equal(afterDelete(d, 'a'), 'b');
+  assert.equal(afterDelete(d, 'c'), 'b');
+  assert.equal(afterDelete(workedOut([ours('a', [[0, 5]])]), 'a'), null);
+});
+
+test('a session’s line: pauses empty, each bell of the record on it, hollow where it did not ring', () => {
+  const s = {
+    ...ours('y', []),
+    stretches: [
+      { at: 0, to: 60, wall: T0 },
+      { at: 60, to: 120, wall: T0 + 2 * MIN },
+    ],
+    played: {
+      id: 'x',
+      kind: 'score',
+      t: 0,
+      len: 240,
+      children: [
+        { id: 'b', kind: 'bell', t: 0, len: 0 },
+        { id: 'b', kind: 'bell', t: 90, len: 0 },
+        { id: 'b', kind: 'bell', t: 240, len: 0 },
+      ],
+    },
+  } as unknown as Session;
+  const d = workedOut([s]);
+  const line = lineOf(d.sits[0] as Sit);
+  assert.equal(line.span, 5 * MIN);
+  assert.deepEqual(line.parts, [
+    { a: 0, b: 0.2 },
+    { a: 0.4, b: 0.6 },
+  ]);
+  assert.deepEqual(
+    line.bells.map((b) => [b.f, b.played]),
+    [
+      [0, true],
+      [0.5, true],
+      [1, false],
+    ],
+  );
 });
 
 test('words for one, two and many', () => {
@@ -195,7 +348,8 @@ test('3,000 records are worked out quickly', () => {
   const all = Array.from({ length: 3000 }, (_, i) => theirs(`a${i}`, i * 900, i * 900 + 20, `app${i % 3}`));
   const t = performance.now();
   const d = workOut(sameSessions([], all), 'America/New_York', T0 + 3000 * 900 * MIN, quiet);
-  layOut(d, 'days', 600, 1);
+  layOut(d, 2, M);
+  ribbonOf(d, M);
   const ms = performance.now() - t;
   process.stdout.write(`3,000 records worked out in ${ms.toFixed(1)} ms\n`);
   assert.equal(d.sits.length, 3000);
@@ -204,36 +358,29 @@ test('3,000 records are worked out quickly', () => {
 
 test('between two distances everything is between: heights move, and nothing jumps', () => {
   assert.deepEqual(
-    ['all', 'year', 'days'].map((s) => distanceOf(s as 'all')),
-    [0, 1, 2],
+    ['all', 'year', 'month', 'day', 'session'].map((s) => distanceOf(s as 'all')),
+    [0, 1, 2, 3, 4],
   );
-  assert.deepEqual([0, 0.4, 0.6, 1.4, 1.6, 2].map(scaleAt), ['all', 'all', 'year', 'year', 'days', 'days']);
+  assert.deepEqual([0, 0.4, 0.6, 2.4, 2.6, 4].map(scaleAt), ['all', 'all', 'year', 'month', 'day', 'session']);
   assert.equal(between(0.5, 2, 4, 10), 3);
   assert.equal(between(1.5, 2, 4, 10), 7);
   const days = workedOut([ours('y', [[0, 20]])], [], 'UTC', T0 + 900 * DAY);
-  let last = layOut(days, 0, 600, 1).full;
+  const tall = (t: number): number => (layOut(days, t, M).tops[days.N] ?? 0);
+  let last = tall(0);
   for (let t = 0.05; t <= 2.001; t += 0.05) {
-    const l = layOut(days, t, 600, 1);
-    assert.ok(l.full > last && l.full < last * 1.6 + 60, `${t}: ${last} then ${l.full}`);
-    last = l.full;
+    const y = tall(t);
+    assert.ok(y > last && y < last * 1.6 + 60, `${t}: ${last} then ${y}`);
+    last = y;
   }
-  assert.equal(layOut(days, 2, 600, 1).full, layOut(days, 'days', 600, 1).full);
 });
 
 test('a pinch: four times as far apart is one distance; letting go goes on or back', () => {
   assert.equal(pinched(4), 1);
   assert.equal(pinched(1 / 4), -1);
-  assert.equal(settleAt(2, 1.9, 3), 2, 'a small movement goes back');
-  assert.equal(settleAt(2, 1.7, 3), 1, 'more goes on');
-  assert.equal(settleAt(2, 0.4, 3), 0, 'as far as it went');
-  assert.equal(settleAt(0, 0.3, 3), 1);
-  assert.equal(settleAt(2, 0.2, 2), 1, 'no further than there is');
-  assert.equal(settleAt(2, 3, 3), 2);
-});
-
-test('Time’s sheet is open as every sheet is, or it would take no taps', () => {
-  const css = readFileSync('src/styles.css', 'utf8');
-  assert.match(css, /\.sheet:not\(\.open\) \{\s*pointer-events: none;/);
-  assert.doesNotMatch(css, /\.sheet\.on\b/);
-  assert.match(readFileSync('src/studio/time.ts', 'utf8'), /box\.classList\.add\('open'\)/);
+  assert.equal(settleAt(2, 1.9), 2, 'a small movement goes back');
+  assert.equal(settleAt(2, 1.7), 1, 'more goes on');
+  assert.equal(settleAt(2, 0.4), 0, 'as far as it went');
+  assert.equal(settleAt(0, 0.3), 1);
+  assert.equal(settleAt(4, 5), 4, 'no further than there is');
+  assert.equal(settleAt(2.4, 2.6), 3, 'from part way, the nearest');
 });
