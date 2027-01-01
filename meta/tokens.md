@@ -60,3 +60,6 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | The exchange by which nearby devices join, without its page | 209,752 | 26 | 602 s | on branch nearby |
 | 2027-01-01 | vesper | Opus | A day as the nearest distance of Time | 156,253 | 30 | 1,119 s | at /review/day/ |
 | 2027-01-01 | vesper | Opus | Joining, case by case; every way behind + | 290,401 | 38 | 1,711 s | at /review/join/ |
+| 2027-01-01 | orin | Opus | Joining: words, steps and code, adversarial | 103,723 | 17 | 96 s | 10 findings |
+| 2027-01-01 | general-purpose | Opus | Joining as ten newcomers, adversarial | 113,780 | 22 | 552 s | 10 findings |
+| 2027-01-01 | vesper | Opus | Time at five distances, all scrolling (so far) | 321,379 | 31 | 1,697 s | at /review/day/ |

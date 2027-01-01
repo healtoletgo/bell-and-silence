@@ -2,62 +2,93 @@
 <html lang="en" data-theme="day"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Time: into a day</title><link rel="stylesheet" href="time.css"><link rel="stylesheet" href="page.css"></head><body>
 <div class="pw top"><span>Bell &amp; Silence, a proposal</span><button class="chip" id="theme">Night</button></div>
-<div class="pw trywrap"><div class="try"><div class="phone"><div class="time" id="time" role="region" aria-label="The proposed Time, working"></div></div>
-<div class="side"><h1 class="t">Into a day</h1><p class="lead">Come nearer to a day and its hours swing down. Every session then has room for its words.</p>
-<label class="far"><span id="where">Days</span><input type="range" id="t" min="0" max="4" step="0.005" value="2" list="stops"><span class="ticks" aria-hidden="true"><i>All</i><i>Year</i><i>Days</i><i>A day</i><i>A session</i></span></label>
+<div class="pw trywrap"><div class="try"><div class="phone"><div class="time" id="time" role="region" aria-label="The proposed Time, working"></div><div id="left" hidden><p>You left Time.</p><button class="chip">Open Time</button></div></div>
+<div class="side"><h1 class="t">Into a day</h1><p class="lead">Come nearer to a day and its hours swing down. Each distance has its name at the foot, and every one scrolls.</p>
+<label class="far"><span id="where">Month</span><input type="range" id="t" min="0" max="4" step="0.005" value="2" list="stops"><span class="ticks" aria-hidden="true"><i>All</i><i>Year</i><i>Month</i><i>Day</i><i>Session</i></span></label>
 <div class="chips"><button class="chip" id="slow" aria-pressed="false">Slow motion</button><button class="chip" id="large" aria-pressed="false">Large text</button><button class="chip" id="only">Fill the screen</button></div>
 <div class="chips" id="data" role="group" aria-label="Whose history"></div>
-<p class="q">Press a day, then a session; or pinch. The back arrow goes one step out. Stop the slider anywhere to look at the middle. A working drawing, not the app: every session is made up.</p></div></div></div>
+<p class="q">Press a word at the foot, a day or a session; or pinch. Stop the slider anywhere to look at the middle. A working drawing, not the app: every session is made up.</p></div></div></div>
 <main class="pw">
+<section class="s"><h2>Five distances, one picture</h2>
+<table><thead><tr><th>At the foot</th><th>What a screen holds</th><th>Scrolling goes</th></tr></thead><tbody>
+<tr><th>All</th><td>Everything, each session a fine mark</td><td data-l="Scrolling goes">Nowhere: it is all there</td></tr>
+<tr><th>Year</th><td>Twelve months</td><td data-l="Scrolling goes">Through the years</td></tr>
+<tr><th>Month</th><td>A row for each day, under the month’s name</td><td data-l="Scrolling goes">Through the days and months</td></tr>
+<tr><th>Day</th><td>One day, its hours going down, and the name of the next</td><td data-l="Scrolling goes">Through the night into the next day</td></tr>
+<tr><th>Session</th><td>One session as a line with its bells, and the start of the next</td><td data-l="Scrolling goes">Into the next session, and on into the next day</td></tr></tbody></table>
+<p>At all five, earlier is above and later is below. Month is a little loose, as a screen holds about two weeks of it, but the rows do stand under their month, and the head names it.</p></section>
+
 <section class="s"><h2>Halfway there</h2>
 <div class="pics five" id="mid"></div>
 <div class="pics five" id="mid2"></div>
-<p>The day’s midnight is a hinge, and its hours turn about it, a quarter turn. Nothing is swapped for something else: the same marks turn and grow longer, the light turns with the hours, and the other days are pushed away.</p>
-<p>The next step is the same again. A session’s mark is drawn out to the height of the page and thins to a line, and its bells are left on it.</p></section>
+<p>Each day’s midnight is a hinge, and its hours turn about it, a quarter turn. All the days in view turn together and make one ribbon. Then each session’s mark is drawn out and thins to a line, its bells left on it, and those make a ribbon too.</p></section>
+
+<section class="s"><h2>Where a press takes you</h2>
+<ul><li><b>To the same place.</b> The day you were last at is in heavier type in Month. As long as you can still see it, Day and Session go there, and coming back out returns you to where you were.</li>
+<li><b>If you have scrolled it away,</b> the day at the middle of the screen takes its place, and its first session.</li>
+<li><b>In Day and Session</b> it is the one you are reading, a third of the way down, which is also the one in the head. Scroll three days on, go out to Month, and that is the day you are at.</li>
+<li><b>It opens on today,</b> at the last session. So Session, pressed first, is where you write about the one just done.</li>
+<li><b>One step takes half a second, all four under one.</b> Another press turns it round from where it is. A finger stops it, and can move it; let go, and it goes to the nearest distance. With reduced motion it cuts.</li></ul></section>
+
+<section class="s"><h2>What scrolling needed</h2>
+<div class="pics" id="cases"></div>
+<ul><li><b>Days with nothing in them close up</b> to one line with their names, “Sat 2 to Mon 4”, as the empty hours do. A quiet half year is one line too.</li>
+<li><b>The days at the top and the foot of a day</b> are no longer buttons. They are the names of the days themselves, and scroll.</li>
+<li><b>The next one shows.</b> A day leaves room for the next day’s name, and a session for the next one’s time and name.</li>
+<li><b>Between sessions</b> it says “14m later”. When the next is on another day, that day’s name stands there, and the light goes through the night.</li>
+<li><b>A session’s line is as long as it was,</b> up to 45 minutes, which is a screen. Anything longer is also a screen.</li>
+<li><b>Empty hours close up too.</b> So heights between sessions are not true to the clock. The times beside them are.</li>
+<li><b>Nothing catches or snaps.</b> It is the page’s own scrolling.</li></ul></section>
 
 <section class="s"><h2>The two not chosen</h2>
 <div class="sk big"><div class="o" data-k="wide"><canvas></canvas><div class="ctl"><button class="chip">Play</button><input type="range" min="0" max="1" step="0.005" value="0" aria-label="How far into the day"></div><h3>The hours widen</h3><p>Nothing turns: the truest zoom, and the simplest to explain. But a phone is narrow. About four of twelve sits show at once, names and notes are cut short, and you have to slide sideways to answer “what have I sat today?”.</p></div>
 <div class="o" data-k="stairs"><canvas></canvas><div class="ctl"><button class="chip">Play</button><input type="range" min="0" max="1" step="0.005" value="0" aria-label="How far into the day"></div><h3>The row comes apart</h3><p>Each mark keeps its hour and drops to a line of its own. The calmest, and the least to build. But it is a staircase: notes have no room, words change sides at midday, and the next step, into one session, would still have to turn.</p></div></div></section>
 
-<section class="s"><h2>What it has to do</h2>
-<div class="pics" id="cases"></div>
-<ul><li><b>Empty hours close up.</b> Every session gets a line you can press, and the empty hours share what is left of the screen. One sit is a whole day’s sky; twelve fill the page. So heights between sessions are not true to the clock. The times written beside them are, and a longer session is still a longer mark.</li><li><b>What have I sat today?</b> Press Today. The line across marks now, and the last sit is the nearest to your thumb.</li><li><b>Write about it.</b> Two presses from opening Time: Today, then the sit.</li><li><b>The days either side</b> are at the top and the foot of the day. Press one to go on to it.</li></ul></section>
-
-<section class="s"><h2>What becomes of the sheet</h2>
-<p>It goes, for a day and for a session, on a phone and on a computer. Both are places in the same picture. What the session’s sheet had is beside the line: name, length, stars, notes, what played, and the way to open the practice. Export and Delete stay under ⋯ in the head, which is not drawn here.</p></section>
-
-<section class="s"><h2>Words</h2>
-<p>No new ones. The foot keeps Days, Year and All. “Day” beside “Days” would be one letter between two meanings, and a day is a place you go to, as a session is, and not a fourth amount to show. Inside a day none of the three is underlined, and pressing Days goes back.</p>
-<table><thead><tr><th>What</th><th>It says</th></tr></thead><tbody><tr><th>Head, in a day</th><td>Tuesday December 29<br>12 sessions, 9h 45m</td></tr><tr><th>Head, in a session</th><td>Tuesday December 29<br>9:17am to 10:02am</td></tr><tr><th>The back arrow, to a screen reader</th><td>Back to Days; Back to Tuesday December 29</td></tr><tr><th>The days either side</th><td>Mon 28; Yesterday; Today</td></tr><tr><th>An empty note</th><td>Notes</td></tr><tr><th>Another app’s session</th><td>From Calm, through Apple Health. Change or delete it there.</td></tr></tbody></table></section>
+<section class="s"><h2>The head and the foot</h2>
+<ul><li><b>The foot always has all five words,</b> however little history there is. With three sessions, All and Year look the same: a few marks at the foot of the screen. That is steadier than words that come and go.</li>
+<li><b>The back arrow leaves Time.</b> Only that, from any distance. The foot is the way out to Month.</li>
+<li><b>Today</b> is now in the head, and only when you are not there. It keeps the distance: in Session it goes to the latest session.</li>
+<li><b>Find</b> has its own close. Pressing what was found closes Find and goes to it.</li></ul></section>
 
 <section class="s"><h2>The language check</h2>
-<ul><li><b>One meaning, one form.</b> Nearer and further is now one number from All to a session, where there were three distances, a list and a sheet.</li><li><b>One gesture, one job.</b> A pinch and a press do the same everywhere. The back arrow goes one step out everywhere.</li><li><b>One exception.</b> Days go down and hours go across, until one day fills the page; then its hours go down. The turn is shown so that it need not be explained.</li><li><b>Taken away:</b> the day’s list, the session’s sheet, and the side panel on wide screens.</li></ul></section>
+<ul><li><b>One number</b> from All to Session, where there were three distances, a list and a sheet. Every picture between is drawn from it.</li>
+<li><b>One word for each, all of one kind.</b> “Days” is now Month, so that no two words differ by a letter.</li>
+<li><b>One press, one job.</b> A word changes how near you are. Scrolling changes where. The arrow leaves.</li>
+<li><b>One exception.</b> Hours go across until Day, then down. The turn is shown, so it need not be explained.</li></ul></section>
 
 <section class="s"><h2>What it costs to draw</h2>
-<p>Nothing is drawn that was not drawn before: a day is at most a few dozen marks, one gradient and its words. On a Mac slowed four times, with a day of eleven or twelve, no frame was late going in or out, in a retreat’s history or in ten years of it. A frame’s drawing took about 1 ms, and 4 ms at most. A phone has not been measured.</p></section>
+<p>Only what is on the screen, and a screen either side when it is still, is ever drawn or in the page, so ten years cost what a week does. Frames have not been timed yet for this version, and never on a phone.</p></section>
 
 <section class="s"><h2>Building it on what is built</h2>
-<ol><li><b>src/time/layout.ts:</b> the distance goes on to 4. Add where an hour is down a day, and its test: every session at least 46 px, in order, the whole day at least a screen.</li><li><b>time-draw.ts:</b> the marks of one day about its hinge, the light along the same line, and how far the other days are pushed.</li><li><b>time-gesture.ts:</b> a pinch goes on past Days, into the day under the fingers, then the session.</li><li><b>time.ts:</b> one call draws any distance. The day and session open are already in the place that Back uses; only what draws them changes.</li><li><b>time-sheet.ts:</b> the day’s page goes. The session’s parts move beside the line, which the page already draws for what played.</li><li>Reduced motion cuts to the end. Focus goes to the head on the way in, and to the row or session it came from on the way out.</li></ol></section>
+<ol><li><b>src/time/layout.ts:</b> the distance goes to 4. Add the two ribbons, where each day and each session stands, worked out once; and the rule for where a press lands. Both can be tested without a screen.</li>
+<li><b>time-draw.ts:</b> the marks and the light of the days in view, about their hinges.</li>
+<li><b>time-gesture.ts:</b> a pinch goes the whole way. A finger stops a movement.</li>
+<li><b>time.ts:</b> one call draws any distance; only words on or near the screen are in the page. The place that Back uses keeps the distance, day and session.</li>
+<li><b>time-sheet.ts:</b> goes. The session’s parts move beside its line. Export, Delete and a name that can be edited need a place there: they are not drawn here.</li></ol></section>
 
 <section class="s"><h2>Not sure of</h2>
-<ul><li><b>The place under the fingers.</b> The day stays; the hour does not, once it turns.</li><li><b>Long practices.</b> Here a session has two or three bells. One with many steps needs a longer line that scrolls, and its words beside it must not run into the stars and notes.</li><li><b>A computer’s width.</b> A day down the left of a wide screen leaves much of it to the sky. I think that is right here; the side panel used it better.</li><li><b>A real phone and VoiceOver.</b> Neither has been tried. The touches here were made by a program.</li></ul></section>
+<ul><li><b>Long practices.</b> Here a session has two or three bells. One with many steps has words of its own beside the line, where the stars and notes now are.</li>
+<li><b>A computer’s width.</b> Day and Session keep to the left and leave the rest to the sky.</li>
+<li><b>A real phone and VoiceOver.</b> Neither has been tried. The touches here were made by a program.</li></ul>
+<h3>To decide</h3>
+<ul><li><b>May the back arrow always leave Time?</b> It is one meaning, but someone who pressed a session may expect it to go back to the day.</li><li><b>Is Month the right word</b> for the rows of days?</li></ul></section>
 </main><footer><div class="pw">A design, not a change to the app. Pictures are of this drawing. Type: Alegreya, under the <a style="color:inherit" href="fonts/OFL-alegreya.txt">Open Font License</a>.</div></footer>
 <script src="time.js"></script><script src="closer.js"></script><script src="others.js"></script><script>
 'use strict';
-const $ = (id) => document.getElementById(id), P = new URLSearchParams(location.search), root = document.documentElement, NAMES = ['All', 'Year', 'Days', 'A day', 'A session'];
+const $ = (id) => document.getElementById(id), P = new URLSearchParams(location.search), root = document.documentElement, NAMES = ['All', 'Year', 'Month', 'Day', 'Session'];
 const T = new Time($('time')); T.installCloser();
 const KINDS = [['retreat', 'On retreat'], ['ten', 'Ten years'], ['mine', 'Ten years, all here'], ['odd', 'Unusual days'], ['three', 'Three sessions']];
 const fig = (n, alt, cap) => `<figure><img data-n="${n}" alt="${alt}" width="590" height="1140" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
-$('mid').innerHTML = [['2', 'Days'], ['2q', 'A quarter'], ['2h', 'Half'], ['2t', 'Three quarters'], ['3', 'The day']].map(([n, c]) => fig('s' + n, `Into a day of twelve: ${c}`, c)).join('');
-$('mid2').innerHTML = [['3b', 'The day'], ['3q', 'A quarter'], ['3h', 'Half'], ['3t', 'Three quarters'], ['4', 'The session']].map(([n, c]) => fig('s' + n, `Into one session: ${c}`, c)).join('');
-$('cases').innerHTML = [['one', 'One sit, in the evening.'], ['fifteen', 'Fifteen of two minutes. It scrolls.'], ['mixed', 'Yours, and other apps’: thinner, grey, with lighter names.'], ['today', 'On retreat, today half done.']].map(([n, c]) => fig(n, c, c)).join('');
+$('mid').innerHTML = [['2', 'Month'], ['2q', 'A quarter'], ['2h', 'Half'], ['2t', 'Three quarters'], ['3', 'Day']].map(([n, c]) => fig('s' + n, `From Month to Day: ${c}`, c)).join('');
+$('mid2').innerHTML = [['3b', 'Day'], ['3q', 'A quarter'], ['3h', 'Half'], ['3t', 'Three quarters'], ['4', 'Session']].map(([n, c]) => fig('s' + n, `From Day to Session: ${c}`, c)).join('');
+$('cases').innerHTML = [['night', 'Scrolling from one day into the next.'], ['gap', 'Days with nothing in them, closed up.'], ['short', 'Sessions of two minutes: two to a screen.'], ['mixed', 'Yours, and other apps’: thinner, grey, with lighter names.']].map(([n, c]) => fig(n, c, c)).join('');
 const others = [...document.querySelectorAll('.o')].map((el) => new Other(el, el.dataset.k)), redraw = () => { if (!document.body.classList.contains('only')) others.forEach((o) => o.draw()); };
-const theme = (x) => { root.dataset.theme = x; for (const i of document.querySelectorAll('[data-n]')) i.src = `${i.dataset.n}${x === 'night' ? '-night' : ''}.webp`; $('theme').textContent = x === 'night' ? 'Day' : 'Night'; if (T.list) { const t = Math.round(T.t); if (t > 2) { T.stale = true; T.set(t); } else T.draw(true); } redraw(); };
+const theme = (x) => { root.dataset.theme = x; for (const i of document.querySelectorAll('[data-n]')) i.src = `${i.dataset.n}${x === 'night' ? '-night' : ''}.webp`; $('theme').textContent = x === 'night' ? 'Day' : 'Night'; if (T.list) { const t = Math.round(T.t); if (t > 2 && T.stops_) { T.hold(t); T.far(); T.plan(); T.open(); T.rest(t); } else T.draw(true); } redraw(); };
 const data = (k) => { T.load(k); for (const b of $('data').children) b.setAttribute('aria-pressed', b.dataset.k === k); told(); };
 // the slider and the picture say the same distance, whichever of them moved
-let held = false; const told = () => { if (!held) $('t').value = T.t; $('t').min = T.least; const n = Math.round(T.t); $('where').textContent = Math.abs(T.t - n) < 0.01 ? NAMES[n] : `${NAMES[Math.floor(T.t)]} to ${NAMES[Math.ceil(T.t)].replace(/^A/, (a) => (T.t > 2 ? 'a' : a))}`; $('t').setAttribute('aria-valuetext', $('where').textContent); };
+let held = false; const told = () => { if (!held) $('t').value = T.t; const n = Math.round(T.t); $('where').textContent = Math.abs(T.t - n) < 0.01 ? NAMES[n] : `${NAMES[Math.floor(T.t)]} to ${NAMES[Math.ceil(T.t)]}`; $('t').setAttribute('aria-valuetext', $('where').textContent); };
 const say = T.say; T.say = function (...a) { say.apply(this, a); told(); };
-$('t').oninput = () => { held = true; let t = +$('t').value; for (const n of [0, 1, 2, 3, 4]) if (Math.abs(t - n) < 0.03) t = n; if (T.t <= 2 && T.D !== null && T.list && T.t === Math.round(T.t)) { const y = T.y(T.D) - T.scroll.scrollTop; if (y < 0 || y > T.H - 40) T.D = T.under(T.dayAt(T.scroll.scrollTop + T.H * 0.5)); } T.hold(t); held = false; told(); };
+$('t').oninput = () => { held = true; let t = +$('t').value; for (const n of [0, 1, 2, 3, 4]) if (Math.abs(t - n) < 0.03) t = n; T.hold(t); held = false; told(); };
 $('data').innerHTML = KINDS.map(([k, n]) => `<button class="chip" data-k="${k}">${n}</button>`).join('');
 $('data').onclick = (e) => { const b = e.target.closest('button'); if (b) data(b.dataset.k); };
 $('theme').onclick = () => theme(root.dataset.theme === 'night' ? 'day' : 'night');
@@ -66,7 +97,9 @@ const large = (on) => { T.el.classList.toggle('large', on); $('large').setAttrib
 $('large').onclick = () => large(!T.el.classList.contains('large'));
 $('only').onclick = () => { location.search = `?only=1&data=${T.kind}&theme=${root.dataset.theme}`; };
 if (P.get('only')) document.body.classList.add('only');
-T.el.addEventListener('click', (e) => { if (P.get('only') && e.target.closest('.back') && T.t === 2 && T.q.hidden) location.search = ''; }, true);
+// the arrow leaves Time: here, for a stand-in for the page before it
+T.leave = () => { if (P.get('only')) { location.search = ''; return; } $('left').hidden = false; $('left').lastElementChild.focus(); };
+$('left').lastElementChild.onclick = () => { $('left').hidden = true; data(T.kind); };
 addEventListener('resize', redraw);
 document.fonts.ready.then(() => { data(KINDS.some((x) => x[0] === P.get('data')) ? P.get('data') : 'retreat'); if (P.get('large')) large(true); theme(P.get('theme') ?? (matchMedia('(prefers-color-scheme:dark)').matches ? 'night' : 'day')); });
 </script></body></html>

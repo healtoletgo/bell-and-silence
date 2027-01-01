@@ -156,16 +156,16 @@
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
         {
-          "name": "Into a day",
-          "what": "A working drawing. Press a full day in Time and its hours swing from across to down, with the light, and each mark becomes a sit with its name, stars and note. Press a sit and its mark is drawn out into a line with its bells. So ten years to one sit is one picture, and the list in a drawer goes.",
+          "name": "Time at five distances",
+          "what": "A working drawing. All, Year, Month, Day and Session are named at the foot; press any one and the picture goes there through what lies between, a day's hours swinging from across to down. Every distance scrolls: a day into the next day, a session into the next session.",
           "look": [["The drawing", "https://bell.healtoletgo.com/review/day/"]],
-          "judge": "The movement itself: try Slow motion, and the slider. Whether empty hours may close up."
+          "judge": "Whether Month is the right word for what was Days, and whether the back arrow may always leave Time."
         },
         {
           "name": "Joining a device by its name",
-          "what": "A working drawing of two devices side by side, and every case. Sync stays the list of what you sync with; + holds every way to add: a device on this Wi-Fi by name, a code, Apple Health. Press + on both, Join on one, same number, Yes on both. What is under it is built; the screens wait for you.",
+          "what": "A working drawing of two devices side by side, and every case. + holds Apple Health, the devices on this Wi-Fi, and the code itself, with a way to scan the other's. Under the cases, ten recommendations from two adversarial reviews, each with what speaks for and against it.",
           "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],
-          "judge": "Whether you could follow it with your own two devices."
+          "judge": "The ten recommendations, the first two above all."
         },
         {
           "name": "The stores",

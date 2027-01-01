@@ -1,207 +1,328 @@
-// Nearer than Days: a day, and one session of it. Distance goes on past Days (2): a day is 3, a session 4, and every
-// picture between is drawn from that one number, so a pinch, a press, a slider and a held middle are the same thing.
-//   2 to 3: the day's hours swing from across to down about its midnight, as a hand does. Other days are pushed off.
-//   3 to 4: the session's mark is drawn out to the height of the page, thins to a line, and its bells are left on it.
+// One number says how near: All 0, Year 1, Month 2, Day 3, Session 4, and every picture between is drawn from it, so a
+// press, a pinch, a slider and a held middle are the same thing. At every distance earlier is above and later below.
+//   2 to 3: each day's hours swing from across to down about its midnight, as a hand does, and the days make a ribbon.
+//   3 to 4: each session's mark is drawn out to a line, its bells left on it, and the sessions make a ribbon.
+// Only what is on the screen, and a screen either side when it is at rest, is ever laid out in the page or drawn.
 'use strict';
 const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
 const part = (u, a, b) => clamp((u - a) / (b - a), 0, 1);
 const LIGHT = [[0, '--c0'], [0.17, '--c1'], [0.26, '--c2'], [0.38, '--c3'], [0.5, '--c4'], [0.66, '--c3'], [0.76, '--c5'], [0.86, '--c6'], [1, '--c0']];
+const HOURS = [3, 4.08, 6, 6.24, 9, 9.12, 12, 15, 15.84, 18, 18.24, 20.64, 21];
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.trim().slice(i, i + 2), 16));
+const ruler = document.createElement('canvas').getContext('2d'), widths = new Map();
+/** How wide some words are, without asking the page to lay itself out. */
+const wide = (words, size, weight = 400, face = '"Alegreya Sans"') => { const key = `${weight}|${size}|${face}|${words}`; let w = widths.get(key); if (w === undefined) { ruler.font = `${weight} ${size}px ${face}`; w = ruler.measureText(words).width; widths.set(key, w); } return w; };
 
 Object.assign(Time.prototype, {
+  /* ---- which day, which session ---- */
   latest() { for (let d = this.N - 1; d >= 0; d--) if (this.n[d]) return d; return null; },
-  /** The day with a session in it nearest to a place in the list. */
-  under(d) { d = Math.floor(d); for (let i = 0; i < 40; i++) for (const x of [d - i, d + i]) if (this.n[x]) return x; return null; },
-  beside(d, by) { for (let x = d + by; x >= 0 && x < this.N; x += by) if (this.n[x]) return x; return null; },
-  sitAt(y) { const L = this.dl, c = y + 24 * this.k + this.closeup.scrollTop; let best = 0; L.sits.forEach((m, i) => { if (Math.abs(m.mid - c) < Math.abs(L.sits[best].mid - c)) best = i; }); return this.from[this.D] + best; },
-
-  /* ---- a day down the page: every session has room to be read, and the empty hours share what is left ---- */
-  layDay() {
-    const k = this.k, all = this.of(this.D), before = this.beside(this.D, -1), after = this.beside(this.D, 1), top = (before === null ? 22 : 48) * k, foot = (after === null ? 26 : 62) * k;
-    const pv = 44 * k, rows = all.map((s) => Math.max(46 * k, (s.len / 60) * pv + 8 * k));
-    let busy = 0, until = 0; for (const s of all) { const b = s.h + s.len / 60; busy += Math.max(0, b - Math.max(until, s.h)); until = Math.max(until, b); }
-    const end = Math.max(24, until), empty = Math.max(0.1, end - busy), hour = Math.max(6 * k, (this.Vh - top - foot - rows.reduce((a, b) => a + b, 0)) / empty);
-    const knots = [[0, 0]]; let y = 0; until = 0;
-    const ph = (this.W - this.G - this.R) / 24;
-    const sits = all.map((s, i) => {
-      y += Math.max(0, s.h - until) * hour; until = Math.max(until, s.h + s.len / 60);
-      const len = Math.max(4, (s.len / 60) * pv), a = y + (rows[i] - len) / 2, b = a + len; y += rows[i];
-      if (s.h > knots.at(-1)[0]) knots.push([s.h, a]); if (s.h + s.len / 60 > knots.at(-1)[0]) knots.push([s.h + s.len / 60, b]);
-      const x = Math.min(this.x(s.h), this.W - 5), w = this.wide(s, all[i + 1] && { ...all[i + 1], d: s.d }, x, 4, ph);
-      return { s, i, a, b, a0: x - this.G, b0: x - this.G + w, th: (s.src ? 8 : 16) * k, mid: top + (a + b) / 2, row: rows[i] };
-    });
-    knots.push([end, y + Math.max(0, end - until) * hour]);
-    const total = knots.at(-1)[1];
-    this.dl = { D: this.D, top, foot, knots, sits, before, after, total, full: Math.max(this.Vh, top + total + foot), X: this.G + 14 * k, ph };
-    this.dl.room = Math.max(0, this.dl.full - this.Vh);
+  /** The day with a session in it nearest to a day. */
+  under(d) { d = Math.floor(d); for (let i = 0; i < this.N; i++) for (const x of [d - i, d + i]) if (this.n[x]) return x; return null; },
+  /** The day and session one goes to. A day already held keeps its session; another day begins with its first. */
+  choose(d, s) { d = this.under(d); if (d === null) return; if (s !== undefined) { this.D = d; this.S = s; } else if (d !== this.D) { this.D = d; this.S = this.from[d]; } },
+  /** At rest: the day held stays held while it can be seen; then it is the one at the middle. */
+  hold_() { if (this.query || this.D === null) return; const s = this.scroll.scrollTop, y = this.y(this.D) - s; if (y < -12 || y > this.H - (this.t === 2 ? 24 : 0)) { const was = this.D; this.choose(this.dayAt(s + this.H * 0.45)); if (was !== this.D) this.kept = []; } },
+  /** The same at rest in the two ribbons: the day, or the session, a third of the way down. */
+  held_(sc) {
+    const N = this.ribbon(), y = sc + this.Vh * 0.35;
+    if (this.t === 3) { const d = this.dayIn(y); if (d !== this.D) { this.D = d; this.S = -1; } const L = N.days[d], on = (m) => { const p = L.hinge + m.mid - sc; return p > 20 && p < this.Vh - 30; }, mine = L.sits[this.S - this.from[d]]; if (!mine || !on(mine)) { let best = L.sits[0]; for (const m of L.sits) if (Math.abs(L.hinge + m.mid - y) < Math.abs(L.hinge + best.mid - y)) best = m; this.S = best.j; } }
+    else { this.S = this.sitIn(y); this.D = this.list[this.S].d; }
   },
-  /** How far down the day an hour is. */
-  down(h) { const K = this.dl.knots; let i = 1; while (i < K.length - 1 && K[i][0] < h) i++; const [h0, y0] = K[i - 1], [h1, y1] = K[i]; return y0 + ((y1 - y0) * (h - h0)) / (h1 - h0 || 1); },
 
-  /* ---- the words, made once for a day ---- */
-  makeDay() {
-    const L = this.dl, k = this.k; this.words.textContent = this.hits.textContent = '';
-    for (const m of L.sits) {
-      const s = m.s, el = document.createElement('div'); el.className = `lab${s.src ? ' o' : ''}`;
-      const st = s.rating ? `<i class="st">${STAR.repeat(s.rating)}</i>` : '';
-      el.innerHTML = `<b><span>${esc(s.name)}</span><em>${long(s.len)}</em></b>${st || s.notes ? `<small>${st}<span>${esc(s.notes ?? '')}</span></small>` : ''}`;
-      const clk = document.createElement('div'); clk.className = 'clk'; clk.textContent = clock(s.h);
-      this.words.append(el, clk); m.el = el; m.clk = clk; m.A = el.firstChild; m.B = el.children[1];
-      m.Aw = m.A.offsetWidth; m.Bw = m.B?.offsetWidth ?? 0;
-      const b = document.createElement('button'); b.className = 'go'; b.setAttribute('aria-label', this.sitSaid(s)); b.style.top = `${m.mid - m.row / 2}px`; b.style.height = `${m.row}px`;
-      b.onclick = () => { if (!this.ate) this.into(this.D, this.from[this.D] + m.i); }; const li = document.createElement('div'); li.setAttribute('role', 'listitem'); li.append(b); this.hits.append(li); m.hit = b;
+  /* ---- where everything is in the two ribbons ---- */
+  ribbon() {
+    if (this.near_) return this.near_;
+    const k = this.k, { Vh } = this, HEAD = 44 * k, TAIL = 12 * k, ph = (this.W - this.G - this.R) / 24, pv = 44 * k, N = { days: new Map(), list: [], runs: [], HEAD, TAIL, ph, X: this.G + 14 * k, LAB: 44 * k, sits: new Array(this.list.length) };
+    const days = (N.days = new Array(this.N)), full = Math.max(150 * k, Vh - 84 * k - N.LAB - 24 * k); let y3 = 0, y4 = 0, run = null;
+    for (let d = 0; d < this.N; d++) {
+      if (!this.n[d]) { if (!run || d === this.N - 1) { run = { run: true, a: d, b: d, top: y3, h: 44 * k, top4: y4 }; N.runs.push(run); N.list.push(run); y3 += run.h; y4 += run.h; } run.b = d; days[d] = run; continue; }
+      run = null;
+      const all = this.of(d), rows = all.map((s) => Math.max(46 * k, (s.len / 60) * pv + 8 * k)), L = { d, top: y3, hinge: y3 + HEAD, top4: y4, sits: [], segs: [] };
+      let busy = 0, until = 0; for (const s of all) { const b = s.h + s.len / 60; busy += Math.max(0, b - Math.max(until, s.h)); until = Math.max(until, b); }
+      // every session has room to be read and pressed; the empty hours share what is left of a screen
+      const end = Math.max(24, until), hour = Math.max(6 * k, (Vh - 56 * k - HEAD - TAIL - rows.reduce((a, b) => a + b, 0)) / Math.max(0.1, end - busy));
+      let y = 0, h0 = 0, p0 = 0, q0 = y4; until = 0;
+      all.forEach((s, i) => {
+        y += Math.max(0, s.h - until) * hour; until = Math.max(until, s.h + s.len / 60);
+        const len = Math.max(4, (s.len / 60) * pv), a = y + (rows[i] - len) / 2, b = a + len; y += rows[i];
+        const x = Math.min(this.x(s.h), this.W - 5), w = this.wide(s, this.list[this.from[d] + i + 1], x, 4, ph), h1 = s.h + s.len / 60;
+        // as long as it was, up to three quarters of an hour, which is a screen
+        const long4 = Math.max(90 * k, Math.min(1, s.len / 45) * full), says = (s.src ? 130 * k : 160 * k + 125) + (s.also.length ? 34 * k : 0), A = y4 + N.LAB, B = A + long4;
+        const m = { s, j: this.from[d] + i, d, a, b, a0: x - this.G, b0: x - this.G + w, th: (s.src ? 8 : 16) * k, mid: (a + b) / 2, row: rows[i], top4: y4, A, B, two: !!(s.rating || s.notes) };
+        y4 += N.LAB + Math.max(long4, says) + 24 * k; m.end4 = y4; L.sits.push(m); N.sits[m.j] = m;
+        L.segs.push({ h0, h1: s.h, p0, p1: a, q0, q1: A }, { h0: s.h, h1, p0: a, p1: b, q0: A, q1: B }); h0 = h1; p0 = b; q0 = B;
+      });
+      L.total = y + Math.max(0, end - until) * hour; L.segs.push({ h0, h1: end, p0, p1: L.total, q0, q1: y4 });
+      L.h = HEAD + L.total + TAIL; L.end4 = y4; y3 += L.h; days[d] = L; N.list.push(L);
     }
-    L.hrs = [6, 12, 18].map((h) => { const el = document.createElement('div'); el.className = 'hr'; el.textContent = clock(h); this.words.append(el); const y = this.down(h); return { el, h, clear: L.sits.every((m) => Math.abs(m.mid - L.top - y) > 26 * k) }; });
-    L.end = document.createElement('div'); L.end.className = 'clk'; this.words.append(L.end);
-    for (const [d, where] of [[L.before, 0], [L.after, 1]]) if (d !== null) {
-      const b = document.createElement('button'), day = this.first + d * DAY; b.className = 'by'; b.innerHTML = `${icon('down')}<span>${this.dayName(day, 1)}</span>`; if (!where) b.firstChild.style.transform = 'rotate(180deg)';
-      b.setAttribute('aria-label', `${where ? 'Later' : 'Earlier'}: ${this.daySaid(d)}`); b.style.height = `${44 * k}px`; b.style.top = `${where ? L.full - (16 + 44) * k : 0}px`; b.onclick = () => this.beyond(d, where ? 1 : -1); where ? this.hits.append(b) : this.hits.prepend(b); (L.by ??= []).push(b);
+    N.list.forEach((x, i) => { x.i = i; });
+    const last = N.sits.at(-1), D = days[this.latest()];
+    N.full3 = D ? Math.max(y3, D.top + Vh) : Vh; N.full4 = last ? Math.max(y4, last.top4 + Vh) : Vh;
+    return (this.near_ = N);
+  },
+  dayIn(y) { const l = this.ribbon().list; let a = 0, b = l.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (l[c].top <= y) a = c; else b = c - 1; } for (let i = 0; i < l.length; i++) for (const x of [l[a - i], l[a + i]]) if (x && !x.run) return x.d; return null; },
+  sitIn(y) { const l = this.ribbon().sits; let a = 0, b = l.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (l[c].top4 <= y) a = c; else b = c - 1; } return a; },
+  /** How far down its day an hour is, from that midnight. */
+  down(L, h, key = 'p') { const g = L.segs.find((g) => h <= g.h1 && g.h1 > g.h0) ?? L.segs.at(-1); return lerp(g[key + 0], g[key + 1], clamp((h - g.h0) / (g.h1 - g.h0 || 1), 0, 1)); },
+
+  /* ---- where each distance comes to rest for the day and session held ---- */
+  at_(t, f) { const was = this.t; if (was === t) return f(); this.asking_ = true; this.t = t; this.lay(); const r = f(); this.t = was; this.lay(); this.asking_ = false; return r; }, // asked only: the page is not touched
+  land(l) {
+    const { D, S, H, Vh } = this, kept = this.kept[l];
+    if (l <= 2) return this.at_(l, () => {
+      const most = Math.max(0, this.full - H), y = this.y(D);
+      if (kept !== undefined && y - kept > -4 && y - kept < H - 30) return clamp(kept, 0, most);
+      if (l === 0) return 0;
+      if (l === 1) return y > this.full - H && D >= this.N - 1 - 366 ? most : clamp(this.y(this.years.findLast((x) => x.d <= D).d), 0, most);
+      const m = this.months.findLast((m) => m.d <= D), top = this.y(m.d); return clamp(y - top > H * 0.75 ? y - H * 0.4 : top, 0, most);
+    });
+    const N = this.ribbon(), L = N.days[D], m = N.sits[S];
+    if (l === 4) return clamp(m.top4, 0, N.full4 - Vh);
+    const seen = (sc) => { const y = L.hinge + m.mid - sc; return y > 40 * this.k && y < Vh - 50 * this.k; };
+    if (kept !== undefined && seen(kept)) return clamp(kept, 0, N.full3 - Vh);
+    return clamp(seen(L.top) ? L.top : L.hinge + m.mid - Vh * 0.6, 0, N.full3 - Vh);
+  },
+  /** Before a movement: where each distance will rest. The one being left stays as it is, and is kept to come back to. */
+  plan() {
+    const l = this.t, sc = l > 2 ? this.closeup.scrollTop : this.scroll.scrollTop; this.stops_ = [];
+    if (Number.isInteger(l) && this.near_open !== undefined) { this.kept[l] = sc; }
+    for (const x of [0, 1, 2, 3, 4]) this.stops_[x] = x === l ? sc : this.land(x);
+  },
+  /** Where on the screen the day held is, at a whole distance up to 2. */
+  yAt(l) { return this.at_(l, () => this.y(this.D) - this.stops_[l]); },
+
+  /* ---- one picture, at any distance ---- */
+  frame(t, y) {
+    if (t <= 2) {
+      if (!this.closeup.hidden) this.far();
+      this.t = t; this.moving = true; this.lay(); this.scroll.scrollTop = this.y(this.D) - y; this.draw(); return;
     }
-    this.nc.width = this.W * this.dpr; this.nc.height = Math.ceil(L.full * this.dpr); this.nc.style.width = `${this.W}px`; this.nc.style.height = `${L.full}px`;
-    this.sky.width = Math.ceil(this.W); this.sky.height = Math.ceil(this.Vh); this.sky.style.width = `${this.W}px`; this.sky.style.height = `${this.Vh}px`;
+    if (this.t <= 2 || this.closeup.hidden) { this.t = 2; this.lay(); this.scroll.scrollTop = this.stops_[2]; this.open(); }
+    this.t = t; this.moving = true; this.picture(); this.say(this.stops_[2]);
+  },
+  open() {
+    this.closeup.hidden = false; this.el.classList.add('closer'); this.ribbon();
+    if (this.nc.width !== Math.round(this.W * this.dpr) || this.ncH !== this.Vh) { this.ncH = this.Vh; this.nc.width = Math.round(this.W * this.dpr); this.nc.height = Math.round(this.Vh * 3 * this.dpr); this.nc.style.width = `${this.W}px`; this.nc.style.height = `${this.Vh * 3}px`; }
     const cs = getComputedStyle(this.el); this.ink = { mine: cs.getPropertyValue('--mine'), theirs: cs.getPropertyValue('--theirs'), sel: cs.getPropertyValue('--select'), light: LIGHT.map(([f, v]) => [f * 24, rgb(cs.getPropertyValue(v))]) };
   },
-  /** The page of one session: the same words, larger, and what is written of it. */
-  makePage() {
-    const s = this.list[this.S], L = this.dl, pg = this.page, k = this.k, list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
-    pg.innerHTML = `<h2 class="${s.src ? 'o' : ''}" tabindex="-1">${esc(s.name)}</h2><p class="len">${long(s.len)}</p>` + (s.src ? `<p class="from">From ${esc(list([s.src, ...s.also]))}, through Apple Health. Change or delete it there.</p>` : `<div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" aria-label="${n} star${n > 1 ? 's' : ''}" aria-checked="${s.rating === n}" class="${n <= (s.rating ?? 0) ? 'on' : ''}">${STAR}</button>`).join('')}</div><textarea aria-label="Notes" placeholder="Notes" rows="4">${esc(s.notes ?? '')}</textarea>${s.also.length ? `<p class="from">Also in ${esc(list(s.also))}.</p>` : ''}<button class="openit">Open ${esc(s.name)} ${icon('go')}</button>`);
-    const stars = [...pg.querySelectorAll('.stars button')];
-    stars.forEach((b, i) => { b.onclick = () => { s.rating = s.rating === i + 1 ? undefined : i + 1; stars.forEach((c, j) => { c.className = j < (s.rating ?? 0) ? 'on' : ''; c.setAttribute('aria-checked', s.rating === j + 1); }); this.wrote(s); }; });
-    const ta = pg.querySelector('textarea'); if (ta) ta.oninput = () => { s.notes = ta.value || undefined; this.wrote(s); };
-    const X = L.X + 20 * k; pg.style.left = `${X}px`; pg.style.top = `${34 * k - 15 * k}px`; pg.style.width = `${Math.min(560, this.W - X - 16)}px`;
-    this.P = { S: this.S, X, top: 19 * k, kids: [...pg.children].map((el) => ({ el, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })), stars, full: 19 * k + pg.offsetHeight + 24 * k };
+  /** At rest at a whole distance: the page's own scroll takes over, and what can be pressed is there to press. */
+  rest(l) {
+    this.goal = null; this.raf = 0; this.t = l;
+    if (l <= 2) { this.far(); this.lay(); this.scroll.scrollTop = this.stops_[l]; this.moving = false; this.el.classList.remove('going'); this.draw(true); return; }
+    if (this.closeup.hidden) this.open();
+    this.moving = false; this.el.classList.remove('going'); this.in.style.height = `${l === 3 ? this.near_.full3 : this.near_.full4}px`; this.closeup.classList.remove('between'); this.closeup.scrollTop = this.stops_[l];
+    this.picture(); this.hours.style.translate = `0 ${-26 * this.k}px`; this.say(0);
   },
-  wrote(s) { s.words = wordsOf(s); this.pool.get('d' + s.d)?.remove(); this.pool.delete('d' + s.d); this.stale = true; },
+  scrolled() {
+    if (this.moving || this.t < 3 || this.closeup.hidden || this.t % 1) return; const sc = this.closeup.scrollTop;
+    this.held_(sc); if (Math.abs(sc - this.drawn) > this.Vh * 0.6) this.picture(); this.say(0);
+  },
 
-  /* ---- one picture, at any distance from 2 to 4 ---- */
-  set(t, moving = false) {
-    if (this.D === null || this.D === undefined) this.D = this.latest();
-    if (this.D === null) return;
-    const new_ = !this.dl || this.dl.D !== this.D || this.closeup.hidden || this.stale || this.dl.H !== this.Vh;
-    if (new_) { this.stale = false; this.closeup.hidden = false; this.el.classList.add('closer'); this.layDay(); this.dl.H = this.Vh; this.makeDay(); this.P = null; this.y0 = 24 * this.k + this.tops[this.D] - this.scroll.scrollTop + (this.form[this.D] === 1 ? 23 : 14) * this.k; if (this.sig === null || this.sig === undefined) this.sig = this.D === this.N - 1 ? this.dl.room : 0; }
-    if (this.t === 3 && !this.moving) this.sig = this.closeup.scrollTop;
-    this.t = t; this.moving = moving;
-    const u = clamp(t - 2, 0, 1), w = clamp(t - 3, 0, 1);
-    if (w > 0 && (this.S === null || this.S < this.from[this.D] || this.S >= this.from[this.D + 1])) { const top = this.sig + 30 * this.k, seen = this.dl.sits.filter((m) => m.mid > top && m.mid < this.sig + this.Vh - 50 * this.k); this.S = this.from[this.D] + (seen.at(-1)?.i ?? 0); }
-    if (w > 0 && this.P?.S !== this.S) this.makePage();
-    const rest = t === 3 && !moving; this.closeup.classList.toggle('between', !rest && !(t === 4 && this.P.full > this.Vh));
-    this.in.style.height = `${rest ? this.dl.full : t === 4 ? Math.max(this.Vh, this.P.full) : this.Vh}px`;
-    this.hits.style.display = rest ? '' : 'none'; this.words.style.display = '';
-    this.closeup.scrollTop = rest ? this.sig : t === 4 && !moving ? this.closeup.scrollTop : 0;
-    this.off = rest ? 0 : this.sig * u;
-    this.picture(u, w); this.say(this.scroll.scrollTop);
-  },
-  picture(u, w) {
-    const t0 = performance.now(), L = this.dl, k = this.k, th = (u * Math.PI) / 2, c = Math.cos(th), n = Math.sin(th), dpr = this.dpr, { off } = this;
-    const px = lerp(this.G, L.X, u), py = lerp(this.y0, L.top, 1 - (1 - u) ** 1.6) - off, along = (a, b) => lerp(a, b, (1 - c) ** 1.5); // the hand grows to the day's length as it comes down, never past the page's side
-    // one session drawn out: what is above it goes up, what is below goes down
-    const S = w > 0 ? L.sits[this.S - this.from[this.D]] : null, Y0 = 34 * k, Y1 = this.Vh - 40 * k, clear = this.clear = S ? 48 * k * w + Math.max(0, this.P.full - Y1) * part(w, 0, 0.5) : 0; // what is below goes clear of the line and of what is written by it
-    const sa = S && py + S.a, sb = S && py + S.b, out = (y) => { if (!S) return y; if (y <= sa) return y + (lerp(sa, Y0, w) - sa) - 44 * k * w; if (y >= sb) return y + (lerp(sb, Y1, w) - sb) + clear; return lerp(lerp(sa, Y0, w), lerp(sb, Y1, w), (y - sa) / (sb - sa)); };
-    const at = (s) => [px + s * c, out(py + s * n)];
-    // the days above go up with its midnight; those below are pushed by its last session
-    const last = L.sits.reduce((m, x) => Math.max(m, along(x.b0, x.b)), 0), edge = this.y0 - (this.form[this.D] === 1 ? 23 : 14) * k, under = edge + this.rows_[this.form[this.D]];
-    this.part = u > 0 ? { up: this.y0 - py + (L.top + 20 * k) * u, down: Math.max(0, py + last * n + 38 * k * Math.min(1, u * 4) - under, this.form[this.D] === 2 ? py + along(L.sits[1].a0 + L.sits[1].b0, L.sits[1].a + L.sits[1].b) / 2 * n + 34 * k * Math.sqrt(Math.sin(Math.PI * u)) + 40.3 * k * (1 - u) + 14 * k - under : 0, (this.Vh - under + 20) * u) } : null;
-    if (u < 1) { this.paint(this.scroll.scrollTop); this.label(this.scroll.scrollTop); this.field.style.visibility = ''; } else this.field.style.visibility = 'hidden';
+  tone(h) { const a = this.ink.light; let i = 1; while (a[i][0] < h && i < a.length - 1) i++; const f = clamp((h - a[i - 1][0]) / (a[i][0] - a[i - 1][0]), 0, 1); return `rgb(${a[i][1].map((x, j) => Math.round(lerp(a[i - 1][1][j], x, f))).join()})`; },
+  picture() {
+    const t0 = performance.now(), N = this.ribbon(), { k, t, Vh, D, dpr } = this, u = clamp(t - 2, 0, 1), w = clamp(t - 3, 0, 1), still_ = !this.moving, th = (u * Math.PI) / 2, c = u === 1 ? 0 : Math.cos(th), n = Math.sin(th), grow = (1 - c) ** 1.5;
+    const sc = still_ ? this.closeup.scrollTop : 0, lo = still_ ? -Vh : 0, hi = still_ ? 2 * Vh : Vh; this.drawn = sc;
+    if (!still_) { this.in.style.height = `${Vh}px`; this.closeup.classList.add('between'); this.closeup.scrollTop = 0; }
+    const R3 = still_ && t === 3 ? sc : this.stops_[3], R4 = still_ && t === 4 ? sc : this.stops_[4];
+    const px = lerp(this.G, N.X, u), along = (a, b) => lerp(a, b, grow);
+    // the days that can be seen, and where each one's midnight is
+    const seen = [], row = (d) => this.rows_[d === this.N - 1 ? Math.max(1, this.form[d]) : this.form[d]], mid = (d) => (this.form[d] > 1 ? 14 : 23) * k, heads = [];
+    if (u === 1) {
+      const top = (x) => lerp(x.top - R3, x.top4 - R4, w), end = (x) => (N.list[x.i + 1] ? top(N.list[x.i + 1]) : 1e9);
+      let i = N.days[D].i; while (i > 0 && top(N.list[i]) > lo) i--; while (end(N.list[i]) < lo) i++;
+      for (; i < N.list.length && top(N.list[i]) < hi; i++) seen.push({ L: N.list[i], y: top(N.list[i]), e: end(N.list[i]) });
+    } else {
+      const tall = (d) => { const L = N.days[d]; if (L.run) return lerp(this.z + (d === this.N - 1 ? row(d) : 0), L.h / (L.b - L.a + 1), u); return lerp(mid(d), N.HEAD, u) + along(24 * N.ph, L.total) * n + lerp(row(d) + this.z - mid(d), N.TAIL, u); };
+      const month = new Map(this.months.map((m) => [m.d, m])), head = (d) => (d && month.has(d) ? this.headH * (1 - u) : 0);
+      const y0 = lerp(this.tops[D] - this.stops_[2] + 24 * k, N.days[D].top - R3, 1 - (1 - u) ** 1.6); let y = y0, d = D;
+      while (d > 0 && y > lo - 20) { if (head(d)) { y -= head(d); heads.push([month.get(d), y, head(d)]); } d--; y -= tall(d); }
+      const before = y; if (head(d) && !heads.some((x) => x[0].d === d)) heads.push([month.get(d), y - head(d), head(d)]);
+      for (y = before; d < this.N && y < hi; d++) { if (d > D && head(d)) { heads.push([month.get(d), y, head(d)]); y += head(d); } const h = tall(d), L = N.days[d], was = seen.at(-1); if (L.run && was?.L === L) was.e = y + h; else seen.push({ L, y, e: y + h }); y += h; if (d < D && head(d + 1)) y += head(d + 1); }
+    }
+    for (const x of seen) if (!x.L.run) x.hinge = x.y + lerp(mid(x.L.d), N.HEAD, u);
     this.hours.style.translate = `0 ${-26 * k * part(u, 0, 0.6)}px`;
-    // the light goes with the hours
-    const q = this.sky.getContext('2d'), sy = this.closeup.classList.contains('between') || w ? 0 : this.closeup.scrollTop, marks = [...new Set([...this.ink.light.map((x) => x[0]), ...L.knots.map((x) => x[0]), 3, 9, 15, 21])].filter((h) => h <= 24).sort((a, b) => a - b);
-    const far = w ? 0 : along(24 * L.ph, L.total), tone = (h) => { const a = this.ink.light; let i = 1; while (a[i][0] < h && i < a.length - 1) i++; const f = (h - a[i - 1][0]) / (a[i][0] - a[i - 1][0]); return `rgb(${a[i][1].map((x, j) => Math.round(lerp(a[i - 1][1][j], x, f))).join()})`; };
-    let g;
-    if (w) { const ys = marks.map((h) => out(py + this.down(h))), a = ys[0], z = ys.at(-1); g = q.createLinearGradient(0, a, 0, z); marks.forEach((h, i) => g.addColorStop(clamp((ys[i] - a) / (z - a), 0, 1), tone(h))); }
-    else { g = q.createLinearGradient(px, py - sy, px + far * c, py - sy + far * n); for (const h of marks) g.addColorStop(clamp(along(h * L.ph, this.down(h)) / far, 0, 1), tone(h)); }
-    q.fillStyle = g; q.fillRect(0, 0, this.W, this.Vh);
-    // the marks: each turns with the hand, and grows or shrinks to its length there
-    const G = this.nc.getContext('2d'); G.setTransform(dpr, 0, 0, dpr, 0, 0); G.clearRect(0, 0, this.W, L.full);
-    for (const m of L.sits) {
-      const a = along(m.a0, m.a), b = along(m.b0, m.b), mine = m === S; m.len = b - a; const [x, y] = at((a + b) / 2); m.x = x; m.y = y;
-      G.fillStyle = m.s.src ? this.ink.theirs : this.ink.mine;
-      if (mine) {
-        const top = lerp(sa, Y0, w), foot = lerp(sb, Y1, w), W = m.s.src ? m.th : lerp(m.th, 2.5, ease(part(w, 0.1, 0.9))), r = Math.min(7 * k, lerp(Math.min((sb - sa) / 2, 7 * k), 7 * k, part(w, 0, 0.5)));
-        G.beginPath(); G.roundRect(x - W / 2, top, W, foot - top, Math.min(W / 2, 4)); G.fill(); m.top = top; m.foot = foot;
-        if (!m.s.src) { G.beginPath(); const bells = m.s.name === 'Breathe' ? [0, 1] : [0, 0.5, 1]; for (const f of bells) { const Y = lerp(top + r * (1 - w), foot - r * (1 - w), f); G.moveTo(x + r, Y); G.arc(x, Y, r, 0, 7); } G.fill(); }
-        continue;
-      }
-      if (y < -60 || y > L.full + 60) continue;
-      G.save(); G.translate(x, y); G.rotate(th); G.beginPath(); G.roundRect(-m.len / 2, -m.th / 2, m.len, m.th, Math.min(m.len / 2, m.th / 2, 4)); G.fill(); G.restore();
+
+    // the light goes with the hours: one light along the day held, and the days before and after it come up to its midnights
+    const g = this.nc.getContext('2d'), oy = still_ ? Math.max(0, sc - Vh) : 0; this.nc.style.transform = `translateY(${oy}px)`; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const base = still_ ? sc - oy : 0, H0 = still_ ? Vh * 3 : Vh; // what is at y on the screen is at y + base on the canvas
+    const stops = [];
+    if (w || still_) {
+      for (const x of seen) { if (x.L.run) { stops.push([x.y, 0], [Math.min(x.e, x.y + 44 * k), 0]); continue; } for (const s of x.L.segs) { const a = lerp(x.L.hinge - R3 + s.p0, s.q0 - R4, w), b = lerp(x.L.hinge - R3 + s.p1, s.q1 - R4, w); stops.push([a, s.h0]); if (s.h1 > s.h0) for (const h of HOURS) if (h > s.h0 && h < s.h1) stops.push([lerp(a, b, (h - s.h0) / (s.h1 - s.h0)), h]); stops.push([b, s.h1]); } }
+    } else {
+      const L0 = N.days[D]; for (const x of seen) { const L = x.L; if (L.run) continue; const off = L === L0 ? 0 : L.hinge - L0.hinge + Math.sign(L.d - D) * (1 - u) * 5000, at = (h) => off + along(h * N.ph, this.down(L, h)); for (const h of [0, ...[...HOURS, ...L.sits.flatMap((m) => [m.s.h, m.s.h + m.s.len / 60])].filter((h) => h < 24).sort((a, b) => a - b), 24]) stops.push([at(h), h]); }
     }
-    if (this.D === this.N - 1 && !this.query) { const [x, y] = at(along(this.hour * L.ph, this.down(this.hour))); G.save(); G.translate(x, y); G.rotate(th); G.fillStyle = this.ink.sel; G.fillRect(-1, -14 * k, 2, 28 * k); G.restore(); }
-    this.say_(u, w, c, n, S);
-    this.stats.near = performance.now() - t0;
-  },
-  /** The words: each has as much room as there is between its mark and the next, and grows with it. */
-  say_(u, w, c, n, S) {
-    const L = this.dl, k = this.k, form = this.form[this.D], lift = 34 * k * Math.sqrt(Math.sin(Math.PI * u)), X1 = L.X + 20 * k, edge = this.W - 14;
-    const place = (el, x, y, s, right) => { s = s < 0.36 ? 0 : s; el.style.visibility = s && y > -40 && y < L.full + 40 ? '' : 'hidden'; el.style.transform = `translate(${x}px,${y}px) translate(${right ? '-100%' : '0'},-50%) scale(${s})`; };
-    // one size for all of them, the largest at which no line meets another or a neighbour's mark
-    let even = 1; if (form === 3) L.sits.forEach((m, i) => { const o = L.sits[i + 1]; if (!o) return; const gap = Math.abs(o.y - m.y), tall = (q) => (q.B ? 41 : 21) * k, reach = (q) => (q.len / 2) * n + (q.th / 2) * c; even = Math.min(even, gap / ((tall(m) + tall(o)) / 2), (2 * (gap - reach(o))) / tall(m), (2 * (gap - reach(m))) / tall(o)); });
-    even = Math.max(0, even) * part(u, 0.3, 0.9);
-    L.sits.forEach((m, i) => {
-      const ex = (m.len / 2) * c + (m.th / 2) * n, two = !!m.B; let x = m.x + ex + 12 * k * n + 12 * (1 - n), y = m.y, sc = 1, clk = part(u, 0.55, 1), A = [0, two ? -8.6 * k : 0, 1], B = [0, 10.9 * k];
-      if (form === 3) {
-        sc = Math.min(even, Math.max(0.1, (edge - x) / m.Aw)); if (sc < 0.36) sc = 0; clk = sc;
-      } else if (form === 1 && m.s.h + m.s.len / 120 > 12) { // words that stood left of the mark: it passes under them
-        const Bw = m.Bw, bw = Math.max(m.Aw, Bw); x = lerp(this.G + m.a0 - 12 - bw, x, u); y = m.y - lift; A[0] = (bw - m.Aw) * (1 - u); B[0] = (bw - Bw) * (1 - u);
-      } else if (form === 2) { // the two lines under the marks go ahead of them
-        x = lerp(this.G, x, u); y = m.y + (i ? 40.3 : 20.8) * k * (1 - u) + lift; A = [0, lerp(0, two ? -8.6 * k : 0, u), lerp(0.9, 1, u)]; B = [(m.Aw * lerp(0.9, 1, u) + 8) * (1 - ease(part(u, 0.3, 0.9))), 10.9 * k * part(u, 0, 0.35)]; if (two) A[1] = -8.6 * k * part(u, 0, 0.35);
+    if (stops.length) {
+      let prev = -1e9; for (const s of stops) { s[0] = Math.max(prev, s[0]); prev = s[0]; } const a = stops[0][0], z = Math.max(a + 1, stops.at(-1)[0]), hx = seen.find((x) => x.L.d === D && !x.L.run);
+      const l = w || still_ ? g.createLinearGradient(0, a + base, 0, z + base) : g.createLinearGradient(px + a * c, hx.hinge + a * n, px + z * c, hx.hinge + z * n);
+      for (const [y, h] of stops) l.addColorStop(clamp((y - a) / (z - a), 0, 1), this.tone(h % 24)); g.fillStyle = l;
+    } else g.fillStyle = this.tone(0);
+    g.fillRect(0, 0, this.W, H0);
+
+    /* the marks and the words of each */
+    this.turn = (this.turn ?? 0) + 1; this.base = sc; const X1 = N.X + 20 * k, edge = this.W - 14, span = [lo - 60 * k, hi + 60 * k], marks = { o: new Path2D(), m: new Path2D() }, r7 = 7 * k;
+    for (const [m, y, h] of heads) { const q = 1 - u * 2.2; if (q > 0.3) this.word('M' + m.d, 'mh', () => `<h3>${MON[m.m]} ${m.y}</h3><span>${m.sum.n ? `${many(m.sum.n)}, ${long(m.sum.min)}` : ''}</span>`, 0, y + this.headH - (this.headH - h) - h / 2, q); }
+    for (const x of seen) {
+      const L = x.L;
+      if (L.run) { // days with nothing in them close up to one line, as the empty hours do
+        const today = L.b === this.N - 1 && L.a === L.b, s = today ? 1 : part(u, 0.55, 1); if (s > 0.3) this.word('R' + L.a, 'run' + (today ? ' today_' : ''), () => this.runName(L), 16, today ? lerp(x.y + 23 * k, x.y + 22 * k, u) : x.y + (u === 1 ? 22 * k : (x.e - x.y) / 2), s);
+        if (today) this.now(g, lerp(this.x(this.hour), N.X, u), x.y + lerp(23, 22, u) * k + base, th, w); continue;
       }
-      const show = m === S ? 0 : sc;
-      m.el.style.visibility = show > 0.02 && y > -50 && y < L.full + 50 ? '' : 'hidden'; m.el.style.transform = `translate(${x}px,${y}px) scale(${Math.max(show, 0.001)})`;
-      m.A.style.transform = `translate(${A[0]}px,${A[1]}px) translateY(-50%) scale(${A[2]})`; m.A.style.maxWidth = form === 3 && u < 1 ? '' : `${Math.max(40, (edge - x - A[0]) / A[2])}px`;
-      if (two) { m.B.style.transform = `translate(${B[0]}px,${B[1]}px) translateY(-50%)`; m.B.style.maxWidth = `${Math.max(0, (edge - x - B[0]) / (form === 3 && u < 1 ? sc || 1 : 1))}px`; }
-      const cy = m === S ? m.top + ((m.b - m.a) / 2) * (1 - w) : m.y; place(m.clk, m.x - ex - 8 * k, cy, clk, true);
-      if (m === S) { m.el.style.visibility = 'hidden'; this.flip(m, w, X1); }
+      const d = L.d, form = this.form[d]; this.word('D' + d, 'day', () => this.dayName(this.first + d * DAY, 1), 16, x.y + lerp(mid(d), 22 * k, u), 1).classList.toggle('here', d === D && u < 0.5);
+      if (form === 3 && u < 0.4) this.word('S' + d, 'sum', () => { const all = this.of(d), notes = all.filter((s) => s.notes).length; return `<b class="${all.every((s) => s.src) ? 'o' : ''}">${many(all.length)}</b><em>${long(this.sum(d, d + 1).min)}</em>${notes ? `<small>${notes} with notes</small>` : ''}`; }, this.G, x.e - lerp(row(d) + this.z, N.TAIL, u) + 35.2 * k * (1 - u), 1 - part(u, 0.05, 0.45));
+      const from = [];
+      for (const m of L.sits) {
+        if (u < 1) { const a = along(m.a0, m.a), b = along(m.b0, m.b), s = (a + b) / 2; m.len = b - a; m.x = px + s * c; m.y = x.hinge + s * n; }
+        else { m.ya = lerp(L.hinge + m.a - R3, m.A - R4, w); m.yb = lerp(L.hinge + m.b - R3, m.B - R4, w); m.len = m.yb - m.ya; m.x = N.X; m.y = (m.ya + m.yb) / 2; }
+        from.push(m);
+      }
+      // one size for all of a day's words, the largest at which no line meets another or a neighbour's mark
+      let even = 1; if (form === 3 && u < 1) { from.forEach((m, i) => { const o = from[i + 1]; if (!o) return; const gap = o.y - m.y, tall = (q) => (q.two ? 41 : 21) * k, reach = (q) => (q.len / 2) * n + (q.th / 2) * c; even = Math.min(even, gap / ((tall(m) + tall(o)) / 2), (2 * (gap - reach(o))) / tall(m), (2 * (gap - reach(m))) / tall(o)); }); even = Math.max(0, even) * part(u, 0.3, 0.9); }
+      const lift = 34 * k * Math.sin(Math.PI * u) ** 0.35;
+      for (const m of from) {
+        const top = m.y - m.len / 2, bot = m.y + m.len / 2; if (bot < span[0] || top > span[1]) { if (w === 0 || m.end4 - R4 < span[0] || m.top4 - R4 > span[1]) continue; }
+        const P = m.s.src ? marks.o : marks.m, s = m.s, i = m.j - this.from[d];
+        if (w > 0) {
+          const W = s.src ? m.th : lerp(m.th, 2.5, ease(part(w, 0.1, 0.9))), r = Math.min(r7, lerp(Math.min(m.len / 2, r7), r7, part(w, 0, 0.5)));
+          P.roundRect(m.x - W / 2, m.ya + base, W, m.len, Math.min(W / 2, 4));
+          if (!s.src) for (const f of s.name === 'Breathe' ? [0, 1] : [0, 0.5, 1]) { const Y = lerp(m.ya + r * (1 - w), m.yb - r * (1 - w), f) + base; P.moveTo(m.x + r, Y); P.arc(m.x, Y, r, 0, 7); }
+        } else { const q = new Path2D(); q.roundRect(-m.len / 2, -m.th / 2, m.len, m.th, Math.min(m.len / 2, m.th / 2, 4)); P.addPath(q, new DOMMatrix([c, n, -n, c, m.x, m.y + base])); }
+        // its words: beside the mark, and with as much room as there is
+        const ex = (m.len / 2) * c + (m.th / 2) * n, bold = wide(s.name, 19 * k, s.src ? 400 : 500), Aw = bold + 5 + wide(long(s.len), 17 * k); let X = m.x + ex + 12 * k * n + 12 * (1 - n), y = m.y, q = 1, clk = part(u, 0.55, 1), A = [0, m.two ? -8.6 * k : 0, 1], B = [0, 10.9 * k];
+        if (form === 3 && u < 1) { q = Math.min(even, Math.max(0.1, (edge - X) / Aw)); if (q < 0.36) q = 0; clk = q; }
+        else if (form === 1 && s.h + s.len / 120 > 12 && u < 1) { const Bw = m.two ? (s.rating ? s.rating * 12 * k + 6 : 0) + wide(s.notes ?? '', 15 * k) : 0, room = m.x - ex - 12 - this.G, bw = Math.min(room, Math.max(Aw, Bw)); X = lerp(m.x - ex - 12 - bw, X, u); y = m.y - lift * part(u, 0, 0.1); A[0] = (bw - Math.min(bw, Aw)) * (1 - u); B[0] = (bw - Math.min(bw, Bw)) * (1 - u); m.cap = lerp(bw, edge - X, u); }
+        else if (form === 2 && u < 1) { X = lerp(this.G, X, u); y = m.y + (i ? 40.3 : 20.8) * k * (1 - u) + lift * part(u, 0, 0.1); A = [0, m.two ? -8.6 * k * part(u, 0, 0.35) : 0, lerp(0.9, 1, u)]; B = [(Aw * lerp(0.9, 1, u) + 8) * (1 - ease(part(u, 0.3, 0.9))), 10.9 * k * part(u, 0, 0.35)]; }
+        if (w < 0.02 && q > 0) {
+          const el = this.word('L' + m.j, `lab${s.src ? ' o' : ''}`, () => { const st = s.rating ? `<i class="st">${STAR.repeat(s.rating)}</i>` : ''; return `<b><span>${esc(s.name)}</span><em>${long(s.len)}</em></b>${m.two ? `<small>${st}<span>${esc(s.notes ?? '')}</span></small>` : ''}`; }, X, y, q, 'free');
+          const most = form === 1 && m.cap && u < 1 ? m.cap : edge - X, [p1, p2] = el.children; p1.style.transform = `translate(${A[0]}px,${A[1]}px) translateY(-50%) scale(${A[2]})`; p1.style.maxWidth = form === 3 && u < 1 ? '' : `${Math.max(40, (most - A[0]) / A[2])}px`;
+          if (p2) { p2.style.transform = `translate(${B[0]}px,${B[1]}px) translateY(-50%)`; p2.style.maxWidth = `${Math.max(0, (most - B[0]) / (form === 3 && u < 1 ? q : 1))}px`; }
+        }
+        if (clk > 0.36) this.word('C' + m.j, 'clk', () => clock(s.h), m.x - ex - 8 * k, w ? m.ya + ((m.b - m.a) / 2) * (1 - w) : m.y, clk, 'right');
+        if (w > 0) {
+          const q = part(w, 0.4, 1); if (q > 0.36) this.word('E' + m.j, 'clk', () => clock(s.h + s.len / 60), N.X - 16 * k, m.yb, q, 'right');
+          if (i && q > 0.36) this.word('G' + m.j, 'gap', () => { const a = L.sits[i - 1].s, gap = Math.round((s.h - a.h) * 60 - a.len); return gap < 0 ? 'Overlapping' : gap ? `${long(gap)} later` : 'Straight after'; }, N.X - 2 + 22 * k, m.ya - 27 * k, q);
+          if (w >= 0.02) this.sheet(m, w, X1, m.y, bold);
+        } else if (still_) { const b = this.hit(m, i); b.style.top = `${sc + m.y - m.row / 2}px`; b.style.height = `${m.row}px`; }
+      }
+      const q = part(u, 0.82, 1) * (1 - w * 2.5); if (q > 0.36) for (const h of [6, 12, 18]) { const y = this.down(L, h); if (L.sits.every((m) => Math.abs(m.mid - y) > 26 * k)) { const s = along(h * N.ph, y); this.word(`H${d}|${h}`, 'hr', () => clock(h), N.X - 16 * k + s * c, x.hinge + s * n, q, 'right'); } }
+      if (d === this.N - 1) { const s = along(this.hour * N.ph, this.down(L, this.hour)); this.now(g, px + s * c, w ? lerp(L.hinge + this.down(L, this.hour) - R3, this.down(L, this.hour, 'q') - R4, w) + base : x.hinge + s * n + base, th, w); }
+    }
+    g.fillStyle = this.ink.theirs; g.fill(marks.o); g.fillStyle = this.ink.mine; g.fill(marks.m);
+    this.tidy(still_); this.stats.near = performance.now() - t0;
+  },
+  now(g, x, y, th, w) { if (w > 0.95) return; this.after = () => { g.save(); g.translate(x, y); g.rotate(th); g.fillStyle = this.ink.sel; g.fillRect(-1, -14 * this.k * (1 - w), 2, 28 * this.k * (1 - w)); g.restore(); }; },
+
+  /* ---- words in the page: made when first seen, moved after ---- */
+  word(key, kind, says, x, y, q, how) {
+    let el = this.said_.get(key); if (!el) { el = document.createElement('div'); el.className = kind; el.innerHTML = says(); this.said_.set(key, el); this.words.append(el); }
+    el.turn = this.turn; if (el.off) { el.off = false; el.style.visibility = ''; }
+    el.style.transform = `translate(${x}px,${y + this.base}px) ${how === 'free' ? '' : `translate(${how === 'right' ? '-100%' : '0'},-50%) `}scale(${q})`; return el;
+  },
+  hit(m, i) {
+    const key = 'B' + m.j; let b = this.said_.get(key);
+    if (!b) { const li = document.createElement('div'); li.setAttribute('role', 'listitem'); li.j = m.j; b = document.createElement('button'); b.className = 'go'; b.setAttribute('aria-label', (i ? '' : `${this.dayName(m.s.day)}. `) + this.sitSaid(m.s)); li.append(b); this.sorted(this.hits, li); this.said_.set(key, b); b.onclick = () => { if (this.ate) return; this.choose(m.d, m.j); this.glide(4, { focus: true }); }; }
+    b.turn = this.turn; if (b.off) { b.off = false; b.style.visibility = ''; } return b;
+  },
+  sorted(box, el) { let at = box.lastElementChild; while (at && at.j > el.j) at = at.previousElementSibling; if (at) at.after(el); else box.prepend(el); },
+  tidy(rest) {
+    this.after?.(); this.after = null; this.hits.style.visibility = rest && this.t === 3 ? '' : 'hidden'; this.pages.inert = !(rest && this.t === 4);
+    for (const [key, el] of this.said_) if (el.turn !== this.turn) { if (rest && !el.contains(document.activeElement) && !this.touched?.some((x) => el.contains(x))) { (key[0] === 'B' ? el.parentElement : el).remove(); this.said_.delete(key); } else if (!el.off) { el.off = true; el.style.visibility = 'hidden'; } }
+  },
+  runName(L) {
+    if (L.a === L.b) return this.dayName(this.first + L.a * DAY, 1);
+    const [a, b] = [L.a, L.b].map((d) => new Date(this.first + d * DAY)), at = (x, y) => `${MON[x.getUTCMonth()].slice(0, 3)} ${x.getUTCDate()}${y ? ' ' + x.getUTCFullYear() : ''}`, year = a.getUTCFullYear() !== b.getUTCFullYear();
+    return a.getUTCMonth() === b.getUTCMonth() && !year ? `${this.dayName(+a, 1)} to ${this.dayName(+b, 1)}` : `${at(a, year)} to ${at(b, year)}`;
+  },
+
+  /** What is written of a session, beside its line. On the way its words are the row's own, moved and made larger: they
+   * ride with the name; the note goes first, then the stars, and the length slips into the room they leave. */
+  sheet(m, w, X1, y, nameW) {
+    const key = 'P' + m.j, k = this.k, s = m.s, list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1)); let el = this.said_.get(key);
+    if (!el) {
+      el = document.createElement('section'); el.className = 'page'; el.j = m.j; el.setAttribute('aria-label', `${this.dayTitle(s.day)}, ${clock(s.h)}`);
+      el.innerHTML = `<h2 class="${s.src ? 'o' : ''}" tabindex="-1">${esc(s.name)}</h2><p class="len">${long(s.len)}</p>` + (s.src ? `<p class="from">From ${esc(list([s.src, ...s.also]))}, through Apple Health. Change or delete it there.</p>` : `<div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" aria-label="${n} star${n > 1 ? 's' : ''}" aria-checked="${s.rating === n}" class="${n <= (s.rating ?? 0) ? 'on' : ''}">${STAR}</button>`).join('')}</div><textarea aria-label="Notes" placeholder="Notes" rows="3">${esc(s.notes ?? '')}</textarea>${s.also.length ? `<p class="from">Also in ${esc(list(s.also))}.</p>` : ''}<button class="openit">Open ${esc(s.name)} ${icon('go')}</button>`);
+      el.style.width = `${Math.min(560, this.W - X1 - 16)}px`; const stars = (el.stars = [...el.querySelectorAll('.stars button')]), wrote = () => { s.words = wordsOf(s); this.pool.get('d' + s.d)?.remove(); this.pool.delete('d' + s.d); for (const a of 'LB') { const q = this.said_.get(a + m.j); (a === 'B' ? q?.parentElement : q)?.remove(); this.said_.delete(a + m.j); } m.two = !!(s.rating || s.notes); };
+      stars.forEach((b, i) => { b.onclick = () => { s.rating = s.rating === i + 1 ? undefined : i + 1; stars.forEach((c, j) => { c.className = j < (s.rating ?? 0) ? 'on' : ''; c.setAttribute('aria-checked', s.rating === j + 1); }); wrote(); }; });
+      const ta = el.querySelector('textarea'); if (ta) ta.oninput = () => { s.notes = ta.value || undefined; wrote(); };
+      this.sorted(this.pages, el); this.said_.set(key, el); el.was = {};
+    }
+    // every page of a kind has its parts at the same places: measured once
+    const kind = `${s.src ? 'o' : 'm'}${s.also.length ? 1 : 0}|${k}|${this.W}`; const at = (this.parts[kind] ??= [...el.children].map((c) => ({ x: c.offsetLeft, y: c.offsetTop, h: c.offsetHeight })));
+    el.turn = this.turn; if (el.off) { el.off = false; el.style.visibility = ''; }
+    const e = ease(w), a = y + (m.two ? -8.6 * k : 0), b = y + 10.9 * k, end = at[0].h / 2; // the name's middle, in its page
+    const name = lerp(m.y + (m.two ? -8.6 * k : 0), m.ya + 2 * k, 1 - (1 - w) ** 1), top = name - end; el.style.transform = `translate(${X1}px,${top + this.base}px)`;
+    const rel = (from, kid, v) => end + lerp(from - a, kid.y - end, v), r = s.rating ?? 0, late = part(w, 0.45, 1), pop = late < 0.36 ? 0 : late;
+    [...el.children].forEach((c, i) => {
+      const kid = at[i]; if (w === 1) { if (!c.plain) { c.style.transform = c.style.clipPath = c.style.color = ''; c.plain = true; } return; } c.plain = false;
+      const put = (x, cy, q, vx, v) => { c.style.transform = `translate(${lerp(x, kid.x, vx) - kid.x}px,${rel(cy, kid, v) - kid.y}px) scale(${lerp(q, 1, e)})`; };
+      if (!i) { const q = lerp(19 / 27, 1, e); c.style.transform = `translate(0,${end - (kid.h * q) / 2}px) scale(${q})`; }
+      else if (c.className === 'len') put(nameW * lerp(1, 27 / 19, e) + 5, a + 0.6 * k - (kid.h * 17) / 72, 17 / 36, ease(part(e, 0.72, 1)), part(e, 0.45, 0.95));
+      else if (c.className === 'stars') { put(0, b - kid.h / 2, 1, e, part(e, 0.18, 0.65)); }
+      else if (c.tagName === 'TEXTAREA' && s.notes) { const q = 15 / 17, lh = 23 * k; put(r ? r * 12 * k + 6 : 0, b - (9 + lh / 2) * q, q, e, part(e, 0, 0.5)); c.style.color = `color-mix(in srgb,var(--ink) ${e * 100}%,var(--muted))`; c.style.clipPath = `inset(${9 * (1 - e)}px 0 ${(kid.h - 9 - lh) * (1 - e)}px 0)`; }
+      else c.style.transform = `translate(0,${(end - kid.y) * (1 - e)}px) scale(${pop})`;
     });
-    for (const h of L.hrs) place(h.el, L.X - 16 * k + lerp(h.h * L.ph, this.down(h.h), (1 - c) ** 1.5) * c, S ? this.hrY(h.h, S, w) : lerp(this.y0, L.top, 1 - (1 - u) ** 1.6) - this.off + lerp(h.h * L.ph, this.down(h.h), (1 - c) ** 1.5) * n, h.clear && !S ? part(u, 0.82, 1) : h.clear ? 1 : 0, true);
-    if (S) { L.end.textContent = clock(S.s.h + S.s.len / 60); place(L.end, L.X - 16 * k, S.foot, part(w, 0.4, 1), true); } else L.end.style.visibility = 'hidden';
-    if (!S) this.page.classList.remove('on');
-  },
-  hrY(h, S, w) { const y = this.dl.top + this.down(h) - this.off; if (!S) return y; const a = this.dl.top + S.a - this.off, b = this.dl.top + S.b - this.off; return y <= a ? y + S.top - a - 44 * this.k * w : y >= b ? y + S.foot - b + this.clear : y; },
-  /** A session's words on their way from its row to its page: the same words, moved and made larger. They ride with
-   * the name; the note goes first, then the stars, and the length slips into the room they leave. */
-  flip(m, w, X1) {
-    const k = this.k, P = this.P, y = this.dl.top + (m.a + m.b) / 2 - this.off, two = !!m.B, a = y + (two ? -8.6 * k : 0), b = y + 10.9 * k, e = ease(w), nameW = m.A.firstChild.offsetWidth; this.page.classList.add('on');
-    const h2 = P.kids[0], end = P.top + h2.y + h2.h / 2, name = lerp(a, end, w);
-    // from `x`, `top` at scale `s` in the row; `vx`, `vy`: how far it has gone across, and down from the name
-    const put = (kid, x, top, s, vx, vy) => { const Y = name + lerp(top - a, P.top + kid.y - end, vy), X = lerp(x, P.X + kid.x, vx); kid.el.style.transform = w === 1 ? '' : `translate(${X - P.X - kid.x}px,${Y - P.top - kid.y}px) scale(${lerp(s, 1, e)})`; };
-    for (const kid of P.kids) {
-      const el = kid.el, mid = (cy, s) => cy - (kid.h * s) / 2;
-      if (el === h2.el) { const s = 19 / 27; el.style.transform = w === 1 ? '' : `translate(${(X1 - P.X) * (1 - e)}px,${name - (kid.h * lerp(s, 1, e)) / 2 - P.top - kid.y}px) scale(${lerp(s, 1, e)})`; }
-      else if (el.className === 'len') put(kid, X1 + nameW * lerp(1, 27 / 19, e) + 5, mid(a + 0.6 * k, 17 / 36), 17 / 36, ease(part(e, 0.72, 1)), part(e, 0.45, 0.95));
-      else if (el.className === 'stars') {
-        put(kid, X1, mid(b, 1), 1, e, part(e, 0.18, 0.65)); const r = m.s.rating ?? 0, late = part(w, 0.45, 1);
-        P.stars.forEach((star, i) => { const has = i < r; star.style.transform = w === 1 ? '' : `translateX(${has ? (i * 12 * k + 6 * k - 22 - i * 44) * (1 - e) : 0}px) scale(${has ? lerp((12 * k) / 26, 1, e) : late < 0.28 ? 0 : late})`; });
-      } else if (el.tagName === 'TEXTAREA' && m.s.notes) {
-        const s = 15 / 17, lh = 23 * k, left = X1 + (m.s.rating ? m.s.rating * 12 * k + 6 : 0); put(kid, left, b - (9 + lh / 2) * s, s, e, part(e, 0, 0.5));
-        el.style.color = w === 1 ? '' : `color-mix(in srgb,var(--ink) ${e * 100}%,var(--muted))`; el.style.clipPath = w === 1 ? '' : `inset(${9 * (1 - e)}px 0 ${(kid.h - 9 - lh) * (1 - e)}px 0)`;
-      } else { const g = part(w, 0.45, 1), s = g < 0.28 ? 0 : g; el.style.transform = w === 1 ? '' : `translate(0px,${name - end}px) scale(${s})`; }
-    }
+    el.stars.forEach((star, i) => { const has = i < r; star.style.transform = w === 1 ? '' : `translateX(${has ? (i * 12 * k + 6 * k - 22 - i * 44) * (1 - e) : 0}px) scale(${has ? lerp((12 * k) / 26, 1, e) : pop})`; });
   },
 
   /* ---- going ---- */
-  /** To `t`, by time; with reduced motion, at once. */
-  glide(t, then) {
-    cancelAnimationFrame(this.raf); const from = this.t, d = this.D, s0 = performance.now(), T = (300 + 420 * Math.abs(t - from)) * (this.slow ?? 1); let last = s0; this.worst = 0; this.late = 0;
-    const done = () => { if (t <= 2) { this.far(); this.t = 2; this.moving = false; this.lay(); this.draw(true); if (!this.pin) this.pool.get('d' + d)?.firstChild?.focus({ preventScroll: true }); } else { this.set(t); (t === 3 && this.S !== null && from > 3 ? this.dl.sits[this.S - this.from[this.D]]?.hit : this.place.firstElementChild)?.focus({ preventScroll: true }); } then?.(); };
-    if (still() || from === t) return done();
-    const step = (x) => { if (x - last > 20) this.late++; this.worst = Math.max(this.worst, x - last); last = x; const f = clamp((x - s0) / T, 0, 1); if (f >= 1) return done(); const at = lerp(from, t, ease(f)); this.set(at, true); this.raf = requestAnimationFrame(step); };
+  /** To a distance, through whatever lies between; stopped by the next press, by a finger, or by a pinch. */
+  glide(to, o = {}) {
+    if (this.query || this.D === null) return;
+    const on = o.on || (this.moving && this.stops_); if (!on) { if (to === this.t) return; this.plan(); }
+    cancelAnimationFrame(this.raf); this.raf = 0; const t0 = this.t, y0 = t0 < 2 ? this.y(this.D) - this.scroll.scrollTop : 0, y2 = this.yAt(2), y1 = to < 2 ? (o.y ?? this.yAt(to)) : y2, R = [...this.stops_], most = (l) => (l === 3 ? this.ribbon().full3 - this.Vh : this.ribbon().full4 - this.Vh);
+    const ends = R.map((r, l) => (l > 2 ? clamp(r, 0, most(l)) : r)), done = () => { this.stops_ = ends; if (o.y !== undefined) this.stops_[to] = this.at_(to, () => this.y(this.D) - o.y); this.rest(to); if (o.focus) this.focus_(to); };
+    this.goal = to; if (still() || Math.abs(to - t0) < 0.0005) return done();
+    this.moving = true; this.el.classList.add('going'); this.say(0);
+    const yAt = (t) => (t0 < 2 ? (to < 2 ? lerp(y0, y1, (t - t0) / (to - t0)) : lerp(y0, y2, (t - t0) / (2 - t0))) : lerp(y2, y1, (2 - t) / (2 - to)));
+    const T = (o.quick ? 200 : 340 + 140 * Math.abs(to - t0)) * (this.slow ?? 1), s0 = performance.now(); let last = s0; this.worst = this.late = 0;
+    const step = (x) => { if (x - last > 20) this.late++; this.worst = Math.max(this.worst, x - last); last = x; const f = clamp((x - s0) / T, 0, 1); if (f >= 1) return done(); const e = ease(f), t = lerp(t0, to, e); for (const l of [3, 4]) this.stops_[l] = lerp(R[l], ends[l], e); this.frame(t, t <= 2 ? yAt(t) : 0); this.raf = requestAnimationFrame(step); };
     this.raf = requestAnimationFrame(step);
   },
-  /** Into a day, or into one session of the day one is in. */
-  into(d, s) { if (this.moving && this.raf && this.t !== Math.round(this.t) && !this.held_) return; this.held_ = false; if (s !== undefined) { this.S = s; return this.glide(4); } this.D = d; this.S = null; this.sig = null; this.glide(3); },
-  out() { this.held_ = false; this.glide(this.t > 3 ? 3 : 2); },
-  /** The next day there is: this one goes on past its midnight, and that one comes out of the same night. */
-  beyond(d, way) {
-    const go = (from, to, then) => { const s0 = performance.now(), T = 300 * (this.slow ?? 1); if (still()) return then(); const step = (x) => { const f = clamp((x - s0) / T, 0, 1), y = lerp(from, to, from ? 1 - (1 - f) ** 2 : f * f) * this.Vh; this.in.style.translate = `0 ${y}px`; this.sky.style.translate = `0 ${y}px`; f < 1 ? requestAnimationFrame(step) : then(); }; requestAnimationFrame(step); };
-    this.moving = true; this.view.style.background = `rgb(${this.ink.light[0][1].join()})`;
-    go(0, -way, () => { this.far(); this.t = 2; this.moving = false; this.lay(); this.D = d; this.S = null; this.sig = way > 0 ? 0 : 1e9; this.scroll.scrollTop = this.y(d) - this.H * 0.4; this.draw(true); this.layDay(); this.sig = Math.min(this.sig, this.dl.room); this.set(3); if (!still()) { this.in.style.translate = this.sky.style.translate = `0 ${way * this.Vh}px`; } go(way, 0, () => { this.in.style.translate = this.sky.style.translate = ''; this.place.firstElementChild.focus({ preventScroll: true }); }); });
+  focus_(t) { (t === 4 ? this.said_.get('P' + this.S)?.firstElementChild : t === 3 ? this.said_.get('B' + this.S) : this.pool.get('d' + this.D)?.firstChild)?.focus({ preventScroll: true }); },
+  /** A press on a day goes into it. What was found is left for the day it was in. */
+  into(d) {
+    if (this.query) { const s = this.list[this.from[d]], one = this.n[d] === 1; this.seen = s; this.closeSearch(); this.choose(s.d, this.list.indexOf(s)); return this.glide(one ? 4 : 3, { focus: true }); }
+    this.choose(d); this.glide(3, { focus: true });
   },
-  /** Everything of the day put away: the days are as they were. */
-  far() { cancelAnimationFrame(this.raf); this.closeup.hidden = true; this.el.classList.remove('closer'); this.part = null; this.dl = null; this.P = null; this.field.style.visibility = ''; this.hours.style.translate = ''; this.page.classList.remove('on'); for (const el of this.pool.values()) el.style.translate = ''; },
-  /** Held anywhere from All (0) to a session (4): what the slider does. */
+  /** The whole picture, up or down under a hand while it is part way. */
+  shift(dy) { this.stops_ = this.stops_.map((r) => r - dy); if (this.t <= 2) { this.scroll.scrollTop -= dy; this.draw(); } else this.frame(this.t, 0); },
+  grab(y, g) {
+    const going = this.moving && this.stops_; cancelAnimationFrame(this.raf); this.raf = 0; this.goal = null;
+    if (!going) {
+      if (this.D === null) return;
+      if (this.t <= 2) this.choose(this.dayAt(y + this.scroll.scrollTop)); else { const c = this.closeup.scrollTop + y + 24 * this.k; if (this.t === 4) { const j = this.sitIn(c); this.choose(this.list[j].d, j); } else { const d = this.dayIn(c), L = this.ribbon().days[d]; let best = L.sits[0]; for (const m of L.sits) if (Math.abs(L.hinge + m.mid - c) < Math.abs(L.hinge + best.mid - c)) best = m; this.choose(d, best.j); } }
+      this.plan(); if (this.t < 2) this.stops_[2] = this.at_(2, () => clamp(this.y(this.D) - y, 0, Math.max(0, this.full - this.H)));
+    }
+    this.pin = { g, t: this.t, sum: 0, y, at: this.t <= 2 ? this.y(this.D) - this.scroll.scrollTop - y : null }; this.moving = true;
+  },
+  pinch(by, y) {
+    const p = this.pin; if (!p) return; const t = clamp(p.t + by, 0, 4); p.to = t; if (still()) return; p.y = y; // with reduced motion nothing follows the fingers: letting go cuts
+    if (t > 2) { if (this.t <= 2 && p.at !== null) { const top = p.at + y; this.stops_[2] = this.at_(2, () => clamp(this.y(this.D) - top, 0, Math.max(0, this.full - this.H))); } p.at = null; return this.frame(t, 0); }
+    p.at ??= this.yAt(2) - y; this.frame(t, p.at + y); // up to Month, the day stays under the fingers
+  },
+  settle() {
+    const p = this.pin; this.pin = null; this.held = this.touched = null; if (!p) return; const t = p.to ?? p.t, by = t - p.t;
+    const to = Number.isInteger(p.t) ? (Math.abs(by) > 0.18 ? p.t + Math.sign(by) * Math.max(1, Math.round(Math.abs(by))) : p.t) : Math.round(t); this.glide(clamp(to, 0, 4), { on: true, quick: Math.abs(to - this.t) < 0.5, y: to < 2 && this.t <= 2 && !still() ? this.y(this.D) - this.scroll.scrollTop : undefined });
+  },
+  /** Everything nearer than Month put away. */
+  far() { this.closeup.hidden = true; this.el.classList.remove('closer'); this.hours.style.translate = ''; for (const [key, el] of this.said_) (key[0] === 'B' ? el.parentElement : el).remove(); this.said_.clear(); },
+  /** Held anywhere: what the slider does. */
   hold(t) {
-    cancelAnimationFrame(this.raf); t = clamp(t, this.least, 4); this.held_ = true; this.D ??= this.latest(); if (this.D === null) return;
-    if (t > 2) { if (this.t <= 2) { this.moving = true; this.t = 2; this.lay(); this.scroll.scrollTop = this.y(this.D) - this.H * 0.55; this.sig = null; } return this.set(t, t !== 3 && t !== 4); }
-    if (this.t > 2) this.far(); this.t = t; this.moving = t !== Math.round(t); this.lay(); this.scroll.scrollTop = this.y(this.D) - this.H * 0.55; this.draw(true);
+    if (this.query || this.D === null) return; cancelAnimationFrame(this.raf); this.raf = 0; this.goal = null; t = clamp(t, 0, 4);
+    if (!this.moving || !this.stops_) this.plan(); if (Number.isInteger(t)) return this.rest(t);
+    const l = Math.floor(t); this.frame(t, t < 2 ? lerp(this.yAt(l), this.yAt(l + 1), t - l) : 0);
+  },
+  toToday() {
+    if (this.query) return; const d = this.latest(); if (d === null) return; const far = this.t > 2, box = far ? this.closeup : this.scroll; if (this.moving) return;
+    if (far) { this.kept = []; this.choose(d, this.list.length - 1); } const to = far ? this.land(this.t) : Math.max(0, this.full - this.H), room = (far ? this.Vh : this.H) * 1.6;
+    if (still()) { box.scrollTop = to; return; } if (to - box.scrollTop > room) box.scrollTop = to - room; else if (box.scrollTop - to > room) box.scrollTop = to + room; box.scrollTo({ top: to, behavior: 'smooth' });
+  },
+
+  /* ---- the day in the head, as long as there is room for the longest ---- */
+  fits(words) { return wide(words, 25 * this.k, 500, 'Alegreya') <= this.place.clientWidth - 4; },
+  dayTitle(day) {
+    const d = new Date(day), ago = Math.round((TODAY - day) / DAY), y = d.getUTCFullYear(), old = y !== now.getFullYear(); if (ago < 2) return ago ? 'Yesterday' : 'Today';
+    const say = (w, m) => `${w ? WD[d.getUTCDay()].slice(0, w) + ' ' : ''}${MON[d.getUTCMonth()].slice(0, m)} ${d.getUTCDate()}${old ? ' ' + y : ''}`, end = old ? ' 30 2026' : ' 30';
+    return this.fits('Wednesday September' + end) ? say(9, 9) : this.fits('Wed September' + end) ? say(3, 9) : this.fits('Wed Sep' + end) ? say(3, 3) : say(0, 3);
   },
 });
-Time.prototype.installCloser = function () { this.closeup.addEventListener('scroll', () => { if (this.t === 3 && !this.moving) this.picture(1, 0); }, { passive: true }); };
+Time.prototype.installCloser = function () { this.said_ = new Map(); this.parts = {}; this.kept = []; this.near_open = true; this.closeup.addEventListener('scroll', () => this.scrolled(), { passive: true }); };
