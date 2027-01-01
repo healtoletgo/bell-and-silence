@@ -78,8 +78,10 @@ export const nearbyEnded = (outcome: Outcome, name: string): string =>
     'no-here': 'Not joined. Nothing was shared.',
     'no-there': `${name} did not join. Nothing was shared.`,
     silent: `${name} did not answer. Open Sync on it and try again.`,
+    time: `${name} did not answer. Open Sync on it and try again.`,
     busy: `${name} is joining another device. Try again soon.`,
     'too-many': 'Too many tries. Use a code, or open Sync again.',
+    'two-sets': 'Not joined: both already sync with others.',
   })[outcome];
 /** What is said of Nearby now: the line, the number both must show, and what can be pressed; null
  * when there is nothing to say. */

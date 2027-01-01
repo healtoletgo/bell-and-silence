@@ -22,6 +22,33 @@ import {
 import type { Obj } from './score/index.ts';
 import type { Session } from './time/session.ts';
 
+/** A name a device goes by, at most, in characters. */
+export const NAME = 64;
+/** Characters a name may not carry: controls, line breaks, and what turns text about. */
+export const CONTROL = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+/** A name as it is kept and shown, whoever wrote it: control characters taken out, trimmed, at most
+ * NAME long (never half a character). Empty when nothing is left, or it is no text. */
+export function cleanName(x: unknown): string {
+  if (typeof x !== 'string') return '';
+  const plain = x
+    .slice(0, 8 * NAME)
+    .replace(new RegExp(CONTROL, 'gu'), ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  let out = '';
+  for (const c of plain) {
+    if (out.length + c.length > NAME) break;
+    out += c;
+  }
+  return out.trim();
+}
+/** What to keep of a name typed for this device: null where it is the system's (blank too), which is
+ * then followed. */
+export function chosenName(typed: string, system: string | null): string | null {
+  const name = cleanName(typed);
+  return name === '' || name === system ? null : name;
+}
+
 /** What a device is, as its icon draws it. */
 export const KINDS = ['computer', 'phone', 'tablet', 'browser'] as const;
 /**
@@ -70,8 +97,11 @@ export interface Here {
   devices(): Kept<Device>[];
   /** everything kept here: things and sessions (tombstones too), and the files by id */
   kept(): Promise<{ objects: Kept<Obj>[]; sessions: Kept<Session>[]; files: Map<string, Blob> }>;
-  /** a bundle given, taken in as Import takes one in (it throws when it is not one) */
-  takeIn(b: unknown): Promise<void>;
+  /** a bundle given by the device `from`, taken in as Import takes one in (it throws when it is not
+   * one); where known, how many sessions came that were not here */
+  takeIn(b: unknown, from?: string): Promise<unknown>;
+  /** whether the token may be used by this device (none: by any that has it) */
+  admits?(id: string): boolean;
   /** device records to keep, merged with those kept (mergeDevices) */
   meet(ds: Kept<Device>[]): void;
   /** this device was removed from your devices: its key, its devices and what it kept of syncs go,
@@ -191,7 +221,10 @@ function messageOf(x: unknown): Message {
   const { have, give, want, key } = x;
   return {
     version: x['version'],
-    devices: x['devices'].filter(isDevice),
+    // a name from elsewhere is held to what a name may be
+    devices: x['devices']
+      .filter(isDevice)
+      .map((d) => (isGone(d) ? d : { ...d, name: cleanName(d.name) || 'A device' })),
     ...(isDigest(have) ? { have } : {}),
     ...(isRecord(give) ? { give: give as unknown as Bundle } : {}),
     ...(strings(want) ? { want } : {}),
@@ -313,7 +346,7 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
   // this one may have been removed while it waited (another exchange said so)
   if (myId(here) !== me) return false;
   // the newer takes from the older (it can read it) and gives nothing; the older takes nothing
-  if (back.version <= here.version && back.give) await here.takeIn(back.give);
+  if (back.version <= here.version && back.give) await here.takeIn(back.give, back.devices[0]?.id);
   const give = back.version < here.version ? [] : (back.want ?? []);
   const after = await here.kept();
   const given = await bundleOf(here, after, give);
@@ -381,7 +414,7 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
     sealer = await tokenKey(token);
     m = messageOf(await open(sealer, body));
     // the token opens only a join's first request: anything else sealed with it is refused
-    if (!m.have) throw new Error('it did not open');
+    if (!m.have || (here.admits && !here.admits(m.devices[0]?.id ?? ''))) throw new Error('it did not open');
     joining = true;
   }
   if (!sealer) throw new Error('it did not open');
@@ -428,7 +461,7 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
       ...(key ? { key } : {}),
     } satisfies Message);
   }
-  if (m.give && m.version <= here.version) await here.takeIn(m.give);
+  if (m.give && m.version <= here.version) await here.takeIn(m.give, them?.id);
   // removed while it took in: nothing of that exchange is kept of devices
   if (myId(here) !== me) return seal(sealer, { version: here.version, devices: [] } satisfies Message);
   here.meet([...m.devices, ...(them ? [them] : []), ...self(here, now)]);

@@ -1,10 +1,12 @@
 // The ways in (docs/design/ways-in.md): a link opens a practice and plays it, and the phones are
 // told what there is to name. Every way in ends in openLink.
 import { toast } from '../dom.ts';
+import { JOIN_LINK } from '../join.ts';
 import { byPlayed, type Listed, linkedId, linkOfHash, whileOpen } from '../link.ts';
 import * as K from '../score/index.ts';
 import { sessions } from '../time/db.ts';
 import { changedDraft, lenText, practiceIds } from './catalog.ts';
+import { joinLinkOpened } from './devices.ts';
 import { open as openPage } from './edit.ts';
 import { go } from './nav.ts';
 import { keepAsDone, openSession, playable, playWhole, press } from './player.ts';
@@ -31,6 +33,11 @@ function start(id: string): void {
 
 /** A link arrived, from anywhere. */
 export function openLink(url: string): void {
+  // another device's code, opened by the phone's own camera
+  if (url.startsWith(JOIN_LINK)) {
+    if (!joinLinkOpened(url)) toast('That link isn’t another device’s code.');
+    return;
+  }
   const linked = linkedId(url);
   if (linked === null) {
     refuse('That link doesn’t name a practice.');

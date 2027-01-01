@@ -9,12 +9,10 @@
 //   reveal  A {public}                           B {} once the hash matches
 //   match   A, every second: sealed {from, match: true|false|null}             B the same form
 import { base64Of, bytesOf } from './merge.ts';
-import { open, seal } from './sync.ts';
+import { CONTROL, cleanName, NAME, open, seal } from './sync.ts';
 
 /** Nearby's own messages are all smaller than this; anything as large is a sync's. */
 const LARGEST_BODY = 4096;
-/** A name as a message carries it, at most. */
-const NAME = 64;
 /** An ask whose key is not revealed ends; so does an attempt that hears nothing. */
 const UNREVEALED_MS = 10_000;
 const SILENT_MS = 10_000;
@@ -25,8 +23,6 @@ export const ASKS = 5;
 
 const LABEL = 'bell-and-silence nearby';
 const ID = /^d-[a-z0-9]{1,40}$/;
-/** Characters a name may not carry: controls, line breaks, and what turns text about. */
-const CONTROL = /[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
 
 export interface NearbyHost {
   /** this device, as it says itself */
@@ -41,6 +37,8 @@ export interface NearbyHost {
   post(peer: string, body: Uint8Array, start: () => boolean): Promise<Uint8Array>;
   /** join the device `peer` with the token agreed (A's side; sync.ts); what fails is said there */
   join(peer: string, token: Uint8Array): Promise<void>;
+  /** whether a join by a code is under way here: then no number is begun, and an ask hears busy */
+  engaged?(): boolean;
   /** have your devices' key before saying Yes (B's side), made if there is none */
   ensureKey(): Promise<void>;
   /** a failure that is not shown: a device merely absent, or a message refused */
@@ -48,7 +46,7 @@ export interface NearbyHost {
 }
 
 /** How the last attempt ended, when it did not join. */
-export type Outcome = 'no-here' | 'no-there' | 'silent' | 'busy' | 'too-many';
+export type Outcome = 'no-here' | 'no-there' | 'time' | 'silent' | 'busy' | 'too-many' | 'two-sets';
 export interface View {
   attempt: {
     role: 'a' | 'b';
@@ -157,8 +155,7 @@ function plain(body: Uint8Array): Record<string, unknown> | null {
 }
 const json = (x: unknown): Uint8Array => utf8.encode(JSON.stringify(x));
 /** This device's name as it may be sent. */
-const named = (name: string): string =>
-  name.replace(new RegExp(CONTROL, 'gu'), ' ').slice(0, NAME).trim() || 'A device';
+const named = (name: string): string => cleanName(name) || 'A device';
 
 export interface Nearby {
   view(): View;
@@ -171,6 +168,10 @@ export interface Nearby {
   yes(): Promise<void>;
   /** No, Back, leaving Sync, hiding the app or opening the player */
   cancel(): void;
+  /** ended without a word: a join by a code takes its place */
+  drop(): void;
+  /** the join was refused, each side syncing with others already */
+  refused(name: string): void;
   /** Sync opened anew: asks are counted from none, and what was said goes */
   opened(): void;
   /** about once a second: what has lapsed ends, and A asks how it stands */
@@ -258,7 +259,7 @@ export function nearbyOf(host: NearbyHost): Nearby {
   }
 
   async function press(peer: Attempt['peer']): Promise<void> {
-    if (at) return;
+    if (at || host.engaged?.()) return;
     const a = attempt('a', peer);
     at = a;
     said = null;
@@ -308,6 +309,7 @@ export function nearbyOf(host: NearbyHost): Nearby {
     if (!isRecord(x)) return null;
     const { id, name, to, commit } = x;
     if (!isId(id) || id === me.id || !isName(name) || to !== me.id || !isBytes(commit, 32)) return null;
+    if (host.engaged?.()) return json({ busy: true });
     // both pressed: the lower id's ask stands, and the other drops its own
     if (at && !(at.role === 'a' && !at.agreed && at.peer.id === id && id < me.id)) return json({ busy: true });
     if (asks >= ASKS) {
@@ -403,6 +405,14 @@ export function nearbyOf(host: NearbyHost): Nearby {
       }
     },
     press,
+    drop: () => {
+      cancel();
+      said = null;
+    },
+    refused: (name) => {
+      said = { outcome: 'two-sets', name };
+      host.changed();
+    },
     yes: async () => {
       const a = at;
       if (!a?.agreed || a.yes) return;
@@ -427,7 +437,8 @@ export function nearbyOf(host: NearbyHost): Nearby {
           host.note('join a device that asked', new Error('it never showed its key'));
           end(null);
         }
-      } else if (now - a.started > ATTEMPT_MS || (a.heard && now - a.heard > SILENT_MS)) end('silent');
+      } else if (now - a.started > ATTEMPT_MS) end('time');
+      else if (a.heard && now - a.heard > SILENT_MS) end('silent');
       else if (a.role === 'a' && a.agreed)
         pump(a).catch((err: unknown) => host.note('ask the other device how the join stands', err));
     },
