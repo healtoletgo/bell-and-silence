@@ -74,3 +74,7 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | vesper | Opus | the whole look, reviewed | 280,423 | 71 | 2,288 s | at /review/whole/ |
 | 2027-01-01 | builder | Sonnet | one shell and one header for every page; plain ground | 269,858 | 68 | 1,118 s | -52 lines |
 | 2027-01-01 | riven | Opus | one header, before merging | 116,370 | 33 | 770 s | 2 blockers, mended |
+| 2027-01-01 | vesper | Opus | joining, redrawn to the whole look | 331,426 total | 16 | 942 s | at /review/join/ |
+| 2027-01-01 | orin | Opus | one header, and what else is drawn twice | 179,053 | 26 | 180 s | ten steps |
+| 2027-01-01 | vesper | Opus | sky that scrolls, rows, text pages | 255,981 | 43 | 995 s | at /review/look/ |
+| 2027-01-01 | orin | Opus | the sky and the row, before building | 110,083 | 14 | 70 s | 15 rulings |

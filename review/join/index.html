@@ -166,8 +166,6 @@ h1{font-size:clamp(38px,6vw,64px)}
 .case:not(.win):not(.web) .app{--safe:12px}
 .out{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:52px;margin-top:10px;font-size:16px;color:var(--muted)}
 .out button{min-height:44px;font-size:16px;padding:0 14px}
-.app .glance{padding-top:4px;padding-bottom:12px;min-height:84px;grid-template-columns:1fr 44px}
-.app .glance .body,.app .glance .body svg{width:44px;height:44px}
 .app .pill{background:var(--button);color:#14252f;border-radius:999px;min-height:44px;min-width:92px;padding:0 22px;font-weight:500;text-align:center;display:inline-grid;place-items:center}
 .found{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 10px}
 .found b{font:500 calc(21px*var(--k))/1.2 var(--read)}
@@ -239,7 +237,7 @@ h1{font-size:clamp(38px,6vw,64px)}
 @keyframes ring{from{stroke-dashoffset:0}to{stroke-dashoffset:100}}
 .app .more .tiny{font-size:calc(16px*var(--k))}
 :root{--bowl:#1f4a43;--sunmark:#e39a10}:root[data-theme=night]{--bowl:#eef1f8;--sunmark:#ffc24a}
-.app .low .land{min-height:8px;padding:0}.app .low .hills{height:46px}.app .part.last{padding:10px 0 4px}
+.app .part.last{padding:10px 0 4px}
 .part .found{min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0}
 .part .seek{justify-content:flex-start;gap:12px;font:500 calc(19px*var(--k))/1.2 var(--sans)}.seek svg{width:48px;height:48px;flex:none;margin-left:-4px}
 .rg{fill:none;stroke:var(--bowl);stroke-width:2;transform-origin:24px 24px;animation:ring-out 3s linear infinite}
@@ -247,10 +245,9 @@ h1{font-size:clamp(38px,6vw,64px)}
 @media (prefers-reduced-motion:reduce){.rg{animation:none}.r0{transform:scale(.5);opacity:.9}.r1{transform:scale(.73);opacity:.6}.r2{opacity:.35}}
 .app .hint{margin:2px 0 0;min-height:2.7em;line-height:1.35;font-size:calc(17px*var(--k));color:var(--ink)}.large .hint{min-height:2.7em}.large .part .found{min-height:62px}.app .more .word{color:var(--ink)}
 .app .pill.wide{display:inline-flex;align-items:center;gap:10px;min-height:52px;margin-top:12px;font-size:calc(19px*var(--k))}.pill.wide svg{width:24px;height:24px}
-.app .acts.sky{margin-top:12px;padding:12px 0 0;border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent);display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.app .acts.sky p{color:var(--muted);font-size:calc(16px*var(--k));margin:0}
 li .chip{margin-left:6px}
-.app .nm b{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app .found b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app .found .pill{flex:none}
-.app .glance p,.app .more p,.app .tcard p,.app .mm,.app .dimm{overflow-wrap:anywhere;min-width:0}.app .chead h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .nm b{max-width:100%;min-width:0;overflow-wrap:anywhere}.app .found b{min-width:0;overflow-wrap:anywhere}.app .found .pill{flex:none}
+.app .glance p,.app .more p,.app .tcard p,.app .mm,.app .dimm{overflow-wrap:anywhere;min-width:0}
 .app .me .nm{flex-wrap:nowrap;align-items:center;gap:0;padding-right:0}.app .me .nm b{flex:0 1 auto;cursor:text}
 .app .me .pen{position:relative;z-index:1;flex:none;width:44px;height:44px;margin:-9px 0;display:grid;place-items:center;color:var(--muted)}.pen svg{width:19px;height:19px}
 .app .what{display:block;color:var(--muted);font-size:calc(16px*var(--k));line-height:1.3;margin:0 0 2px}
@@ -258,7 +255,21 @@ li .chip{margin-left:6px}
 .app .me .ren{margin:-9px 0 -1px -12px}
 .app .seen{display:block;color:var(--muted);font-size:calc(16px*var(--k));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .twin{display:flex;align-items:center;justify-content:space-between;gap:10px}.app .twin>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app .twin .word{flex:none;margin:0}
-.part .ren{margin-top:2px;min-height:0;height:calc(17px*var(--k)*2.7)}.app .twin{align-items:baseline}
+.part .ren{margin-top:2px;min-height:0;height:calc(17px*var(--k)*2.7)}.app .twin{align-items:center}.app .twin>span{padding-bottom:7px}
+/* ---- the one look: plain ground, one header ---- */
+.app .plain{background:var(--bg);padding-bottom:20px}
+.head{position:sticky;top:0;z-index:4;flex:none;background:var(--bg)}
+.app .chead{height:auto;min-height:52px;align-items:flex-start;gap:4px}.app .chead>button{flex:none;height:52px;color:var(--ink)}
+.app .chead h3{font:500 calc(28px*(.5 + .5*var(--k)))/1.15 var(--read);padding:10px 0 6px;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.app .head .quiet{margin:-6px 0 0 36px;color:var(--muted);font-size:calc(16px*var(--k));line-height:1.3;overflow-wrap:anywhere}
+.plain>.col{padding-top:10px}.head+.col>.place:first-child{padding-top:8px}.large .plain>.col{padding-top:2px}
+.app .noc{margin:0;padding:14px 0 0;color:var(--muted)}
+.app .note{padding:4px 0 14px}.app .note p{margin:0}.app .note .g{font-weight:500;font-size:calc(19px*var(--k));line-height:1.3;overflow-wrap:anywhere}.app .note .dimm{margin-top:3px}
+.app .ask1{font-size:calc(19px*var(--k));line-height:1.35;margin:0 0 12px;text-wrap:pretty}.app .num{margin:0 0 16px}
+.app .plain .acts{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-top:16px;padding:14px 0 0;border-top:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}.app .plain .acts p{color:var(--muted);font-size:calc(16px*var(--k));margin:0}.app.large .plain .acts{grid-template-columns:1fr;gap:10px}
+.app .hint{font-size:calc(16px*var(--k))}
+.hz{position:relative;margin-top:auto;flex:none}.hz .body{position:absolute;left:30px;top:-5px;width:52px;height:52px}.hz .hills{position:relative;margin:0 0 -1px}.hz .land{position:relative}
+.mk{width:32px!important;height:23px!important;margin:16px 6px 0 2px;flex:none}
 </style></head><body>
 <header class="top"><div class="w bar"><span>Bell &amp; Silence<span class="full">, a proposal</span></span><span class="tog"><button id="big" aria-pressed="false">Large text</button><button id="theme">Night</button></span></div>
 <div class="w hero"><h1>Joining two devices</h1>
@@ -275,7 +286,6 @@ li .chip{margin-left:6px}
 <section class="s"><h2>Every case</h2><p class="r" style="margin:0">Press one to set the two devices to it.</p><ul class="cases" id="cases"></ul></section>
 <section class="s"><h2>To decide</h2><ol class="dec b">
 <li><b>Should the website go on joining?</b> Without it, the code would matter only where a Wi-Fi hides devices, or to someone who starts with the camera. <b>Advice: keep it, and name the app first.</b> That needs a page to send people to for the computer’s app.</li>
-<li><b>Should Export and Import leave the land as well?</b> In a browser they sit at the window’s foot, far from the list. <b>Advice: yes, right under the list, so one rule holds everywhere.</b> <button class="chip" data-sky aria-pressed="false">Show me</button></li>
 <li><b>Should two sets become one by themselves?</b> Today one has to be taken apart. <b>Advice: later.</b></li></ol></section>
 <section class="s"><h2>What changed from today</h2><p class="r" style="margin-top:0"><b>Sync stays as it is:</b> the list of what this device syncs with. Everything new is behind +.</p>
 <div class="tw"><table><thead><tr><th>Today</th><th>Here</th></tr></thead><tbody>
@@ -285,21 +295,23 @@ li .chip{margin-left:6px}
 <tr><td data-l="Today">Each device has its own instructions.</td><td data-l="Here">Both do the same: Sync, then +. Both show the same number, and the one that is asked says who wants to join.</td></tr>
 <tr><td data-l="Today">A phone’s own camera opens the website, even beside the app.</td><td data-l="Here">It opens the app, which asks “Join Robin’s iPhone?”. Only a phone without the app gets the website. The link needs a path of its own, and new versions in the stores.</td></tr>
 <tr><td data-l="Today">“Open Sync and press +.”</td><td data-l="Here">The whole way, from wherever the other device is: open Bell &amp; Silence, ⋯, Sync, +.</td></tr>
-<tr><td data-l="Today">After joining, Sync says “Nothing new here since your devices synced.”</td><td data-l="Here">A message on both says who joined and how many sessions came. Sync says “Everything here is synced.”</td></tr>
+<tr><td data-l="Today">After joining, Sync says “Nothing new here since your devices synced.”</td><td data-l="Here">A message on both says who joined and how many sessions came. Sync’s quiet line says “Everything here is synced”. The message takes its own room and covers no button. The header stays as the page scrolls, except where that would leave only a slit to read in.</td></tr>
 <tr><td data-l="Today">A refused network or camera is a path through Settings, in words.</td><td data-l="Here">Open Settings goes there.</td></tr>
 <tr><td data-l="Today">A website joins only through the phone’s own camera. On a computer it cannot join.</td><td data-l="Here">It scans the code itself, in the page, on a phone or a computer with a camera.</td></tr>
-<tr><td data-l="Today">Once allowed, Apple Health’s row only says where in Settings to stop.</td><td data-l="Here">It opens like a device’s and has Disconnect. The app itself then stops, at once. iPhone’s own permission can only be taken back in Settings, so the question says where. On Android the app gives its permission back by itself.</td></tr>
+<tr><td data-l="Today">Once connected, Apple Health’s row only says where in Settings to stop.</td><td data-l="Here">It opens like a device’s and has Disconnect. The app itself then stops, at once. iPhone’s own permission can only be taken back in Settings, so the question says where. On Android the app gives its permission back by itself.</td></tr>
 <tr><td data-l="Today">Remove, in red.</td><td data-l="Here">Disconnect, in ordinary ink: nothing is lost. The question says what stops and what stays.</td></tr>
-<tr><td data-l="Today">A device is called what it is: “iPhone”.</td><td data-l="Here">It has its own name, “Robin’s iPhone”, and a pencil to change it. The change is kept on that device and shown on the others when they next sync. The phone’s own name stays.</td></tr>
-<tr><td data-l="Today">Nothing says why a device is missing.</td><td data-l="Here">After ten seconds + asks the three likely things (sooner in this drawing).</td></tr>
+<tr><td data-l="Today">A device is called what it is: “iPhone”.</td><td data-l="Here">It has its own name, “Robin’s iPhone”, and a pencil to change it. A long one is shown in full, on two lines or more, so two that start alike can be told apart. The change is kept on that device and shown on the others when they next sync. The phone’s own name stays.</td></tr>
+<tr><td data-l="Today">Nothing says why a device is missing.</td><td data-l="Here">+ says what to do there, and that both must be on the same Wi-Fi. After ten seconds it says “Nothing found yet.” (sooner in this drawing).</td></tr>
+<tr><td data-l="Today">Sky, sun and land behind Sync and joining.</td><td data-l="Here">Plain ground, and the one header every page has. Sync’s state is the quiet line under its title. Export and Import stand under a line, right after the list.</td></tr>
+<tr><td data-l="Today">Allow, for Apple Health.</td><td data-l="Here">Connect, the other half of Disconnect.</td></tr>
 <tr><td data-l="Today">A code of 53 squares across, with the strongest correction.</td><td data-l="Here">41 across, with medium correction, so each square is a quarter larger. 200 points wide on a phone, about 31 mm.</td></tr>
 <tr><td data-l="Today">With one way left, + skips its page.</td><td data-l="Here">+ always opens Add, so the instruction is the same everywhere.</td></tr>
 <tr><td data-l="Today">The iPhone asks about your network at Join, or at Sync once a device is known.</td><td data-l="Here">It asks at +.</td></tr></tbody></table></div>
 <h3 class="h" style="margin-top:34px">How + is made one design</h3><p class="r" style="margin-top:0">It has two things to add: Apple Health, in one small row, and a device. A device comes from the list, or from the code directly under it. A name at the left, and what to press at the right.</p>
 <p class="r"><b>Looking is the bell, sounding.</b> Rings go out from it, in the very place where the device will stand. When it is found it takes that place, and nothing below moves, so a code being scanned stays still.</p>
-<p class="r"><b>Nothing on + stands on the land.</b> All of it is one column in the sky, each thing to press right under its words. The land is scenery.</p>
-<p class="r"><b>Apple Health leaves + once it is allowed.</b> It is then in the list on Sync, with Disconnect, and + holds only what can still be added. Disconnected, it is on + again. Allow connects it, and iPhone may then ask nothing. On a Mac or a Windows PC + starts with the devices.</p>
-<p class="r"><b>“Not in the list?”</b> leads to the code, and its line says “on the same Wi-Fi”, since the code does not help on another. With no network there is no code; its place says what brings it.</p>
+<p class="r"><b>The sky is the sit.</b> So Sync, + and the questions stand on plain ground, by day and by night. Sky, sun and land stay on Home, a practice and the player. Everything on + is one column, each thing to press right by its words. One thing on a page is yellow to press: the one that matters.</p>
+<p class="r"><b>Apple Health leaves + once it is connected.</b> It is then in the list on Sync, with Disconnect, and + holds only what can still be added. Disconnected, it is on + again. Connect brings it back, and iPhone may then ask nothing. On a Mac or a Windows PC + starts with the devices.</p>
+<p class="r"><b>“Not in the list?”</b> leads to the code. It needs the same Wi-Fi too, which is said just above it. With no network there is no code; its place says what brings it.</p>
 <p class="r"><b>+ says the name others see,</b> once a device is found: that is when someone is looking for it in the other list. It takes the empty line under Join, so nothing moves. It has no pencil, except when both have the same name. Then the line says so, and Rename this one opens the field there.</p>
 <p class="r"><b>No message after a change of name.</b> The new name stands where you wrote it. Your other device changes too.</p>
 <p class="r"><b>Found only while + is open,</b> on both, every time. Being found on Sync as well would save a press, but only for some, and the instruction would need an “unless”.</p>
@@ -328,11 +340,11 @@ li .chip{margin-left:6px}
 <dl><dt>For</dt><dd>It can be followed without knowing the app. The camera page needs the same sentence.</dd><dt>Against</dt><dd>A longer line, at the place where you want the fewest words.</dd></dl>
 <button class="chip" data-case="two">Show me</button></li>
 <li><h3>Don’t let the waiting go on for ever</h3>
-<p>If only one device has + open, it looks for ever. After 20 seconds, say what is usually wrong: “Nothing yet. Both devices must show this page, on the same Wi-Fi.”</p>
+<p>If only one device has + open, it looks for ever. After 20 seconds, say so: “Nothing found yet.”, beside what to do there. <b>Already drawn above.</b></p>
 <dl><dt>For</dt><dd>It answers the two commonest causes at the moment of doubt.</dd><dt>Against</dt><dd>Someone slow sees a hint while they are still doing it right.</dd></dl>
 <button class="chip" data-case="shut">Show me</button></li>
 <li><h3>Make the code honest about Wi-Fi</h3>
-<p>The code looks like the way round when a device isn’t found, but it needs the same Wi-Fi too. On guest Wi-Fi or mobile data both fail. Say “Both need the same Wi-Fi”, and where no code can be made, say why in its place.</p>
+<p>The code looks like the way round when a device isn’t found, but it needs the same Wi-Fi too. On guest Wi-Fi or mobile data both fail. Say “Both need the same Wi-Fi”, and where no code can be made, say why in its place. <b>Already drawn above.</b></p>
 <dl><dt>For</dt><dd>Nobody tries a second way that can’t work either.</dd><dt>Against</dt><dd>It admits a dead end. The way out is another network, or Export and Import.</dd></dl>
 <button class="chip" data-case="net">Show me</button></li>
 <li><h3>A way back from Don’t Allow</h3>
@@ -376,7 +388,7 @@ const peer=(i)=>esc(S.joined?S.d[i].saw:plain(S.d[1-i]));
 const word=(t,a)=>`<button class="word" data-act="${a}"><span>${t}</span></button>`, pill=(t,a,l)=>`<button class="pill" data-act="${a}"${l?` aria-label="${l}"`:''}>${t}</button>`;
 const SES=[[.04,.09,.17,.22,.31,.4,.52,.61,.8],[.07,.13,.27,.36,.46,.57,.7]];
 const mk=(kind,i,o={})=>({kind,view:'home',menu:0,perm:KIND[kind].asks?'ask':'yes',cam:'ask',wifi:'Home',old:0,open:1,others:[],ses:SES[i].map(x=>({x,i})),msg:null,asking:null,allowed:0,...o});
-let S, C, timers=[], SKY=false;
+let S, C, timers=[];
 const other=(i)=>S.d[1-i];
 const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
 const app=(d)=>KIND[d.kind].app;
@@ -434,8 +446,8 @@ const ACT={
  camno:(d)=>{d.asking=0;d.cam='no'},
  oldjoin:(d)=>{d.view='oldjoin'},
  nolink:(d)=>{d.view='add';d.msg={big:'Not joined. Nothing was shared.'}},
- weblink:(d,i)=>{if(!hasCode(other(i))||!meets()){d.msg={big:'Your other device could not be reached.',say:'On it, open Sync and press +, on the same Wi-Fi.',bad:1};return}join()},
- syncnow:(d,i)=>{const o=other(i);if(!o.open||!meets()){d.msg={big:`${peer(i)} could not be reached.`,say:'Open Bell & Silence on it, on the same Wi-Fi.',bad:1};return}merge();d.msg=null},
+ weblink:(d,i)=>{if(!hasCode(other(i))||!meets()){d.msg={big:`Could not reach ${name(other(i))}.`,say:'On it, open Sync and press +, on the same Wi-Fi.',bad:1};return}join()},
+ syncnow:(d,i)=>{const o=other(i);if(!o.open||!meets()){d.msg={big:`Could not reach ${peer(i)}.`,say:'Open Bell & Silence on it, on the same Wi-Fi.',bad:1};return}merge();d.msg=null},
  fold:(d)=>unfold(d,'dev'),
  foldx:(d)=>unfold(d,'x'),
  foldh:(d)=>unfold(d,'health'),
@@ -463,14 +475,17 @@ const path=(W)=>'M'+Array.from({length:Math.ceil(W/3)+1},(_,k)=>`${k*3} ${wave(k
 const LW=()=>Math.max(220,document.getElementById("c0").clientWidth-78);
 const mline=(d,o)=>{const W=LW(),has=o?d.ses.filter(s=>o.ses.some(t=>t.x===s.x&&t.i===s.i)):d.ses,end=o&&has.length<d.ses.length?Math.max(0,...has.map(s=>s.x))*W:W;
  return `<span class="sl" aria-hidden="true"><svg viewBox="0 0 ${W} 24" preserveAspectRatio="xMinYMid meet"><path d="${path(end)}"/>${end<W?`<path class="gp" d="M${Array.from({length:Math.ceil((W-end)/3)},(_,k)=>`${(end+k*3).toFixed(1)} ${wave(end+k*3).toFixed(1)}`).join('L')}"/>`:''}${has.map(s=>`<circle class="${s.i>1?'new':''}" cx="${(s.x*W).toFixed(1)}" cy="${wave(s.x*W).toFixed(1)}" r="3"/>`).join('')}</svg></span>`};
-const looking=(long)=>`<div class="found seek"><svg viewBox="0 0 48 48" aria-hidden="true">${[0,1,2].map(k=>`<circle class="rg r${k}" cx="24" cy="24" r="23" style="animation-delay:${-(Date.now()%3000)-k*1000}ms"/>`).join('')}<g transform="translate(14 16.5) scale(.2)"><circle cx="50" cy="13" r="12" fill="var(--sunmark)"/><path d="M8 34H92A42 38 0 0 1 8 34Z" fill="var(--bowl)"/></g></svg><span${long?'':' class="g"'}>Looking for your other device…</span></div>`;
+const looking=(long)=>`<div class="found seek"><svg viewBox="0 0 48 48" aria-hidden="true">${[0,1,2].map(k=>`<circle class="rg r${k}" cx="24" cy="24" r="23" style="animation-delay:${-(Date.now()%3000)-k*1000}ms"/>`).join('')}<g transform="translate(14 16.5) scale(.2)"><circle cx="50" cy="13" r="12" fill="var(--sunmark)"/><path d="M8 34H92A42 38 0 0 1 8 34Z" fill="var(--bowl)"/></g></svg><span class="g">${long?'Nothing found yet.':'Looking for your other device…'}</span></div>`;
 const sun=()=>document.documentElement.dataset.theme==='night'?'<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="#3b4265"/><path d="M26 1a25 25 0 0 0 0 50Z" fill="#e4e9f2"/></svg>':'<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="#ffc24a"/></svg>';
-const head=(t,plus='')=>`<div class="safe"></div><div class="col"><div class="chead"><button class="back" aria-label="Back" data-act="back">${svg(ic.back)}</button><h3>${t}</h3>${plus}</div></div>`;
-const glance=(big,say='',bad)=>`<div class="glance"><p class="g"${bad?' style="color:var(--warn)"':''}>${big}</p><span class="body" aria-hidden="true">${sun()}</span></div>${say?`<p>${say}</p>`:''}`;
-const hills=(x)=>`<svg class="hills" viewBox="0 0 390 112" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 46C70 22 130 54 210 50S330 18 390 36V112H0Z"/><path class="b" d="M0 74C80 90 150 64 230 70S340 90 390 72V112H0Z"/></svg><div class="land">${x}</div>`;
-const filesEl=`<div class="col acts"><div>${word('Export everything','file')}<p>Saves all that is yours in one file. Anyone who has it can read it.</p></div><div>${word('Import','file')}<p>Adds what is in a file. Where both have the same thing, the later change or deletion stays.</p></div></div>`;
+/* the one header: its title, one quiet line if there is something to say, Back at the left. The page scrolls under it */
+const head=(t,plus='',quiet='')=>`<div class="head"><div class="safe"></div><div class="col"><div class="chead"><button class="back" aria-label="Back" data-act="back">${svg(ic.back)}</button><h3>${t}</h3>${plus}</div>${quiet?`<p class="quiet g">${quiet}</p>`:''}</div></div>`;
+/* something happened: it stands first on the page */
+const note=(m)=>m?`<div class="note"><p class="g"${m.bad?' style="color:var(--warn)"':''}>${m.big}</p>${m.say?`<p class="dimm">${m.say}</p>`:''}</div>`:'';
+/* Home only: the sun waits behind the far hill, where the player's rises */
+const hills=(x)=>`<div class="hz"><span class="body" aria-hidden="true">${sun()}</span><svg class="hills" viewBox="0 0 390 112" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 46C70 22 130 54 210 50S330 18 390 36V112H0Z"/><path class="b" d="M0 74C80 90 150 64 230 70S340 90 390 72V112H0Z"/></svg><div class="land">${x}</div></div>`;
+const filesEl=`<div class="acts"><div>${word('Export everything','file')}<p>Saves all that is yours in one file. Anyone who has it can read it.</p></div><div>${word('Import','file')}<p>Adds what is in a file. Where both have the same thing, the later change or deletion stays.</p></div></div>`;
 const row=(n,when,ln='',more='')=>`<div class="place"><div class="nm"><b>${n}</b>${when?`<time>${when}</time>`:''}</div>${ln}${more}</div>`;
-const WAY='On your other device, open Bell &amp; Silence, press&nbsp;<span role="img" aria-label="More">⋯</span>, then Sync, then&nbsp;+.';
+const WAY='On the other device open Bell &amp; Silence, press&nbsp;<span role="img" aria-label="More">⋯</span>, Sync, then&nbsp;+.';
 const PLUS='<button class="plus" aria-label="Add" title="Add" data-act="add">'+svg(ic.plus)+'</button>';
 /* its name, a field in its own place. Enter, Done or leaving keeps it; Escape puts it back; emptied, it is the system's again */
 const field=(d)=>`<div class="ren"><input type="text" maxlength="64" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Name of this ${here(d)}" placeholder="${esc(dflt(d))}" value="${esc(d.edit.v)}">${word('Done','keepname')}</div>`;
@@ -482,44 +497,44 @@ const moreOf=(d,n,others,rm,byself=1)=>`<div class="more"><p>${byself?'Syncs by 
 /* Apple Health unfolds as a device does, and is disconnected in the same way. An iPhone app cannot take back its own permission; an Android app can */
 const healthMore=(d,H)=>`<div class="more"><p>Gets your sessions. Other apps’ sessions show in Time.</p>${d.rm?`<p role="alert">Disconnect ${H}? Your sessions stop going there, and other apps’ leave Time. What is already there stays.</p>${d.kind==='android'?'':'<p class="tiny">To take back the permission too: Settings › Health › Data Access &amp; Devices.</p>'}`:''}<button class="word" data-act="rmh" aria-label="Disconnect ${H}"><span>Disconnect</span></button></div>`;
 function syncView(i){const d=S.d[i],o=other(i),n=peer(i),H=KIND[d.kind].health,some=S.joined||d.others.length,nw=S.joined?fresh(i):0;
- const m=d.link?{big:'Opening the code.'}:d.msg,g=m?glance(m.big,m.say||'',m.bad):glance(nw?`New here since ${n} last synced.`:some?'Everything here is synced.':d.allowed?`Your sessions are sent to ${H}.`:'Nothing syncs yet.');
+ const m=d.link?null:d.msg,quiet=d.link?'Opening the code':m?'':nw?`New here since ${n} last synced`:some?'Everything here is synced':d.allowed?`Your sessions are sent to ${H}`:'Nothing syncs yet';
  let rows=meRow(d);
  if(S.joined)rows+=app(d)?devRow(n,o.lost&&!o.open?'Synced 22 December':nw?'Synced earlier':'Synced just now',d,nw?o:undefined,'fold',d.fold==='dev'?moreOf(d,n,d.others.length,d.rm?'rmyes':'rm',app(o)):'',nw?`<p class="say">${nw} new ${nw>1?'sessions':'session'} here since. Open Bell &amp; Silence on it, on this network.</p>`:''):row(n,nw?'Synced earlier':'Synced just now',mline(d,nw?o:undefined),word('Sync now','syncnow'));
  d.others.forEach((x,k)=>{const met=!S.joined||S.was[i].includes(x);rows+=k?row(x,met?'Synced today':''):devRow(x,met?'Synced today':'',d,met?undefined:null,'foldx',d.fold==='x'?moreOf(d,x,S.joined||d.others.length>1,'rmx'):'',met?'':'<p class="say">Open Bell &amp; Silence on it, on this network.</p>')});
  if(d.allowed)rows+=devRow(H,'Sent',d,undefined,'foldh',d.fold==='health'?healthMore(d,H):'');
  if(!some&&!d.allowed)rows+=word(H&&app(d)&&!d.old?`Add a device or ${H}`:'Add a device','add');
- return SKY?page('Sync',g+rows+filesEl.replace('col acts','acts sky'),'',PLUS):page('Sync',g+rows,filesEl,PLUS)}
+ return page('Sync',note(m)+rows+filesEl,PLUS,quiet)}
 /* Add: Health first, small, until it is allowed (then it is on Sync, and leaves +). Then devices: the list, and under it, on the land, the code */
 const part=(t,act,x='')=>`<section class="part"><div class="ph"><h4>${t}</h4>${act}</div>${x}</section>`;
 const scanBtn='<button class="scanb" data-act="scan">'+svg(ic.cam)+'<span>Scan its code</span></button>';
 const tile=(i)=>`<span class="tile" role="img" aria-label="This device’s QR code">${CODES[i]}</span>`;
-const blank=(t)=>`<span class="tile none"><span>${t}</span></span>`;
-const last=(line,obj,act='')=>`<section class="part last">${line?`<h4>Not in the list?</h4><p>${line}</p>`:''}<div class="ob">${obj}${act}</div></section>`;
+const blank=(t)=>`<p class="noc">${t}</p>`;
+const last=(line,obj,act='')=>`<section class="part last">${line?`<h4>Not in the list?</h4><p>${line}</p>`:''}${line?`<div class="ob">${obj}${act}</div>`:obj}</section>`;
 const instead=(d)=>`<p>Use the app on this ${here(d)}. Or move things once: export here, and import on the other device.</p><div class="words">${word('Export everything','file')}${word('Import','file')}</div>`;
 function addView(i){const d=S.d[i],o=other(i),n=name(o),K=KIND[d.kind],H=K.health,m=d.msg,W='On this Wi-Fi';let x='',foot='';
  const said=m?`<p class="g mm"${m.bad?' style="color:var(--warn)"':''}>${m.big}</p>${m.say?`<p class="dimm">${m.say}</p>`:''}`:'';
  if(!app(d))return d.nocam?page('Add',`<p class="big g" style="margin-top:4px">This computer has no camera, so this website cannot join.</p>${instead(d)}`)
   :page('Add',`${said}<p class="big${m?'':' g'}" style="margin-top:4px">Join the app on your other device.</p><p>It shows a code, and this website scans it. Another website has no code to show.</p><button class="pill wide" data-act="scan">${svg(ic.cam)}Scan its code</button>`);
- const H1=H&&!d.allowed?part(H,word('Allow','health').replace('data-act','aria-label="Allow '+H+'" data-act'),'<p class="dimm">Gets your sessions. Other apps’ show here.</p>'):'';
+ const H1=H&&!d.allowed?part(H,word('Connect','health').replace('data-act','aria-label="Connect '+H+'" data-act'),'<p class="dimm">Gets your sessions. Other apps’ show here.</p>'):'';
  if(d.wifi==='none'){x=part(W,'',`<p class="g">This ${here(d)} is not on Wi-Fi.</p><p class="dimm">Join the one your other device is on.</p>`);foot=last('',blank('Your QR code shows here once you are on Wi-Fi.'))}
  else if(d.perm==='ask'){x=part(W,'','<p class="g">Press Allow, to find your other device.</p>');foot=last('',blank('Your QR code shows here once you press Allow.'))}
  else if(d.perm==='no'){x=part(W,'',`<p class="g">This ${here(d)} may not use your network, so it finds nothing.</p><p class="dimm">Turn on Local Network, then come back.</p>${word('Open Settings','openset')}`);foot=last('',blank('Your QR code shows here once your network is allowed.'))}
- else{const hint=d.edit?field(d):m?said:!S.link?`<p class="hint${d.long?' g':''}">${d.long?'Nothing yet. Is it on + too, on the same Wi-Fi, and up to date?':WAY}</p>`:plain(d)===plain(o)?`<div class="hint twin"><span>Both are ${n}.</span><button class="word" aria-label="Rename this ${here(d)}" data-act="rename"><span>Rename this one</span></button></div>`:`<p class="hint">Press Join on one of them.<span class="seen">Others see this as ${name(d)}.</span></p>`;
-  x=part(W,'',(S.link?`<div class="found"><b>${n}</b>${pill('Join','join',`Join ${n}`)}</div>`:looking(d.long||m))+hint);
-  foot=last(K.cam?'Scan this with your other device, on the same Wi-Fi.':'Scan this from your phone or tablet, on the same Wi-Fi.',tile(i),K.cam?scanBtn:'')}
+ else{const hint=d.edit?field(d):m?said:!S.link?`<p class="hint">${WAY} Both must be on the same Wi-Fi.</p>`:plain(d)===plain(o)?`<div class="hint twin"><span>Both are ${n}.</span><button class="word" aria-label="Rename this ${here(d)}" data-act="rename"><span>Rename this one</span></button></div>`:`<p class="hint">Press Join on one of them.<span class="seen">Others see this as ${name(d)}.</span></p>`;
+  x=part(W,'',(S.link?`<div class="found"><b>${n}</b>${pill('Join','join',`Join ${n}`)}</div>`:looking(d.long))+hint);
+  foot=last(K.cam?'Scan this with your other device.':'Scan this from your phone or tablet.',tile(i),K.cam?scanBtn:'')}
  return page('Add',H1+x+foot)}
 function scanView(i){const d=S.d[i],m=d.msg;
  return `<div class="cam"><div class="safe"></div>${d.cam==='no'&&!app(d)?
  `<p class="big g">This website may not use the camera.</p><p>Allow it in the browser’s settings for this website, then come back.</p>${instead(d)}<div style="flex:1"></div>`:d.cam==='no'?
  `<p class="big g">This ${here(d)} may not use the camera.</p><p>Turn on Camera, then come back.</p>${word('Open Settings','openset')}<p>Or go back, and scan this one’s code with the other device.</p><div style="flex:1"></div>`:
  `<p class="big g">${WAY}</p><p>${d.kind==='webcomputer'?'Hold the code there up to this computer’s camera.':'Point this at the code there.'}</p><div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="cm" role="status">${m?`<b>${m.big}</b> ${m.say}`:''}</p>`}<button class="word cc" data-act="back"><span>${d.cam==='no'?'Back':'Cancel'}</span></button></div>`}
-function page(t,x,land='',plus=''){return `<div class="scroll">${head(t,plus)}<div class="col">${x}</div><div style="height:16px;flex:none"></div>${hills(land)}</div>`.replace('class="scroll"',land?'class="scroll"':'class="scroll low"')}
-function numView(i){const o=other(i),n=name(o),a=S.att,y=a.yes[i];
- return page(`Join ${n}`,`${glance(y?`Now press Yes on ${n}.`:a.by===i?`Does ${n} show this number too?`:`${n} wants to join. Does it show this number?`)}<p class="num" aria-label="${a.num[i].split('').join(' ')}">${a.num[i]}</p><div class="yn">${y?word('Cancel','no'):`${pill('Yes','yes')}${word('No','no')}`}</div>${y?'':`<p class="dimm" style="margin-top:20px">After Yes on both, each gets what the other has.</p>`}`)}
+function page(t,x,plus='',quiet=''){return `<div class="scroll plain">${head(t,plus,quiet)}<div class="col">${x}</div></div>`}
+function numView(i){const d1=S.d[i],o=other(i),n=name(o),a=S.att,y=a.yes[i];
+ return page(`Join ${n}?`,`<p class="ask1 g">${y?'Now press Yes there too.':a.by===i?'Does it show this number too?':`It wants to join this ${here(d1)}. Does it show this number?`}</p><p class="num" aria-label="${a.num[i].split('').join(' ')}">${a.num[i]}</p><div class="yn">${y?word('Cancel','no'):`${pill('Yes','yes')}${word('No','no')}`}</div>${y?'':`<p class="dimm" style="margin-top:20px">After Yes on both, each gets what the other has.</p>`}`)}
 const oldView=(i)=>page('Join a device',`<p class="big" style="margin-top:4px">Scan this with your other device.</p>${tile(i)}<p class="dimm">This is the older version’s page.</p>`);
 /* after every scan, by any kind of device, on the one that scanned */
-const linkView=(i)=>{const d=S.d[i],n=name(other(i));return page('Add',d.msg?glance(d.msg.big,d.msg.say,d.msg.bad):`${glance(`Join ${n}?`)}<div class="yn">${pill('Join','weblink',`Join ${n}`)}${word('No','nolink')}</div><p class="dimm" style="margin-top:20px">Each gets what the other has.${app(d)?'':' A small window opens, and closes by itself.'}</p>`)};
-const homeView=(d)=>`<div class="scroll"><div class="safe"></div><div class="col"><div class="chead" style="margin-left:0"><h3 style="font-size:21px">Bell &amp; Silence</h3><button style="margin-left:auto" aria-label="More" aria-expanded="${!!d.menu}" data-act="dots">${svg(ic.dots)}</button></div>${['Sit','Breathe','Loving-kindness'].map(x=>`<div class="prow"><b>${x}</b></div>`).join('')}<div style="height:30px"></div><span class="body" aria-hidden="true" style="display:block;margin:auto">${sun()}</span></div>${hills('<div style="height:40px"></div>')}</div>${d.menu?`<div class="pmenu"><span class="off">Night</span><button data-act="sync">Sync</button><span class="off">Privacy</span><span class="off">About</span></div>`:''}`;
+const linkView=(i)=>{const d=S.d[i],n=name(other(i));return page(`Join ${n}?`,d.msg?note(d.msg):`<p class="ask1 g">Each gets what the other has.</p><div class="yn">${pill('Join','weblink',`Join ${n}`)}${word('No','nolink')}</div>${app(d)?'':'<p class="dimm" style="margin-top:18px">A small window opens, and closes by itself.</p>'}`)};
+const homeView=(d)=>`<div class="scroll"><div class="safe"></div><div class="col"><div class="chead" style="margin-left:0"><svg class="mk" viewBox="0 0 100 72" aria-hidden="true"><circle cx="50" cy="13" r="12" fill="var(--sunmark)"/><path d="M8 34H92A42 38 0 0 1 8 34Z" fill="var(--bowl)"/></svg><h3>Bell &amp; Silence</h3><button style="margin-left:auto" aria-label="More" aria-expanded="${!!d.menu}" data-act="dots">${svg(ic.dots)}</button></div>${['Sit','Breathe','Loving-kindness'].map(x=>`<div class="prow"><b>${x}</b></div>`).join('')}</div>${hills('<div style="height:40px"></div>')}</div>${d.menu?`<div class="pmenu"><span class="off">Night</span><button data-act="sync">Sync</button><span class="off">Privacy</span><span class="off">About</span></div>`:''}`;
 function view(i){const d=S.d[i];
  if(d.lost&&!d.open)return '<div class="off2"><b>Lost, or sold.</b><span>It is somewhere else.</span></div>';
  if(!d.open)return '<div class="off2"><b>Bell &amp; Silence is closed.</b><span>A closed app syncs nothing.</span></div>';
@@ -545,14 +560,17 @@ function paint(){
   const f=c.contains(document.activeElement)?document.activeElement.dataset.act:null,sc=c.querySelector('.scroll')?.scrollTop||0,was0=c.querySelector('.ren input'),sel=was0&&document.activeElement===was0?[was0.selectionStart,was0.selectionEnd]:null,was=c.dataset.v;
   c.className='case'+(web?' web':k.win?' win':'');
   c.innerHTML=(web?'<div class="bar2"><span>bell.healtoletgo.com</span></div>':k.win?'<div class="bar2"><i></i><i></i><i></i></div>':'')+`<div class="app${large?' large':''}" role="group" aria-label="${k.opt}">${view(i)}</div>`;
-  c.dataset.v=d.view+d.open;if(was===c.dataset.v&&c.querySelector('.scroll'))c.querySelector('.scroll').scrollTop=sc;
+  c.dataset.v=d.view+d.open;const keepAt=was===c.dataset.v?sc:0;if(keepAt)c.querySelector('.scroll').scrollTop=sc;
   if(d.reveal){d.reveal=0;const q=c.querySelector('.scroll'),m=c.querySelector('.more');if(q&&m){const over=m.getBoundingClientRect().bottom+12-q.getBoundingClientRect().bottom;if(over>0)q.scrollTop+=over}}
+  {const T=c.querySelector('.tcard'),q=c.querySelector('.scroll');if(T&&q){q.style.bottom=T.offsetHeight+28+'px';q.style.maskImage='linear-gradient(#000 calc(100% - 22px),#0000)'}
+   /* the header stays, unless that would leave only a slit under it */
+   const H=c.querySelector('.head');if(H&&q){const tight=q.clientHeight-H.offsetHeight<150;if(tight)H.style.position='static';q.style.scrollPaddingTop=tight?0:H.offsetHeight+'px'}}
   document.getElementById('o'+i).innerHTML=outside(i);document.getElementById('k'+i).value=d.kind;
   const inp=c.querySelector('.ren input');
   if(inp&&d.edit.fresh){d.edit.fresh=0;inp.focus({preventScroll:true});inp.select()}else if(inp&&sel){inp.focus({preventScroll:true});inp.setSelectionRange(...sel)}
   else if(d.back){d.back=0;(c.querySelector('.pen')||c.querySelector('.pill,.back'))?.focus({preventScroll:true})}
   else if(f)(c.querySelector(`[data-act="${f}"]`)||c.querySelector('.pill,.back,button'))?.focus({preventScroll:true});
-  const g=(c.querySelector('.tcard p')||c.querySelector('.g,.big'))?.textContent||'';if(g!==said[i]){said[i]=g;if(g)document.getElementById('live').textContent=`${plain(d)}: ${g}`}}
+  const say=c.querySelector('.tcard p')||c.querySelector('.mm')||c.querySelector('.g,.big')||c.querySelector('.found b'),g=say?(say.matches('.ask1')?c.querySelector('h3').textContent+' ':'')+say.textContent:'';if(g!==said[i]){said[i]=g;if(g)document.getElementById('live').textContent=`${plain(d)}: ${g}`}}
 }
 function press(i,a){if(!ACT[a])throw new Error('no such press: '+a);ACT[a](S.d[i],i);draw()}
 for(const i of [0,1])document.getElementById('d'+i).addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(e.isTrusted)halt();press(i,b.dataset.act)});
@@ -583,8 +601,8 @@ const CASES=[
  {id:'third',t:'I have a third device.',a:'The same again, with any one of yours. It then knows them all.',s:'Easy',k:['iphone','ipad'],o:[{...KNOWN,others:['Studio Mac']},{}],p:[...OPEN,...OPEN2,'1allow','1join',...YES]},
  {id:'sets',t:'Both already sync with other devices.',a:'Two sets cannot be joined. Disconnect the others from one, in its list. Join it, then join them again.',s:'Still bad',k:['iphone','ipad'],o:[{...KNOWN,others:['Studio Mac']},{...KNOWN,others:['Desk PC']}],p:[...OPEN,...OPEN2,'0join',...YES,'wait','1back','1foldx','1rmx','1rmx','wait','1add','0join',...YES]}]],
 ['It does not show up',[
- {id:'shut',t:'I pressed +, and nothing happened.',a:'The other one needs Sync open, with + pressed, too. That is the first thing the page says.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],p:[...OPEN,'wait',...OPEN2]},
- {id:'net',t:'One is on another Wi-Fi.',a:'Put both on the same one. Neither can tell, so after ten seconds + asks you. The code does not help here: it needs the same Wi-Fi too.',s:'Longer',k:['iphone','mac'],o:[KNOWN,{wifi:'Guest'}],p:[...OPEN,...OPEN2,'wait','wait','1x_wifi']},
+ {id:'shut',t:'I pressed +, and nothing happened.',a:'The other one needs Sync open, with + pressed, too. + says so from the start, and after ten seconds says that nothing is found yet (sooner in this drawing).',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],p:[...OPEN,'wait',...OPEN2]},
+ {id:'net',t:'One is on another Wi-Fi.',a:'Put both on the same one. Neither can tell, but + says from the start that both must be. The code does not help here: it needs the same Wi-Fi too.',s:'Longer',k:['iphone','mac'],o:[KNOWN,{wifi:'Guest'}],p:[...OPEN,...OPEN2,'wait','wait','1x_wifi']},
  {id:'no',t:'I pressed Don’t Allow.',a:'That iPhone says so, and Open Settings takes you there. It has no code until then. The other one cannot know.',s:'Longer',k:['iphone','ipad'],o:[{},KNOWN],p:[...OPEN,'0deny',...OPEN2,'wait','0openset','0seton']},
  {id:'old',t:'One has an older Bell & Silence.',a:'Update it. Until then it is not found, though scanning its code still joins it.',s:'Longer',k:['iphone','ipad'],o:[KNOWN,{...KNOWN,old:1}],p:[...OPEN,...OPEN2,'wait','wait','1x_update','1add']},
  {id:'cam',t:'Neither has a camera.',a:'None is needed. But if the Wi-Fi keeps two computers apart, there is no other way: only Export and Import.',s:'Easy',k:['mac','windows'],p:[...nat('mac','windows'),'0join',...YES]}]],
@@ -609,7 +627,7 @@ const CASES=[
  {id:'rename',t:'I want to change what this device is called.',a:'Press the pencil by its name on Sync, and write another. Your other devices show it when they next sync. The phone’s own name stays as it is.',s:'Easy',k:['iphone','ipad'],o:[{...KNOWN,view:'sync'},{...KNOWN,view:'sync'}],joined:1,p:['0rename','wait','0type=Bedside iPhone','0keepname','wait']},
  {id:'twins',t:'Both of my phones are called iPhone.',a:'+ says so, and lets you rename this one there. The other shows the new name at once. The number still tells you it is the right one.',s:'Longer',k:['iphone','iphone'],o:[{...KNOWN,sys:''},{...KNOWN,sys:''}],p:[...OPEN,...OPEN2,'wait','0rename','wait','0type=Old iPhone','0keepname','wait','1join',...YES]}]],
 ['Apple Health',[
- {id:'health',t:'I want to stop using Apple Health.',a:'Once allowed, it is in the list on Sync. Open it there and press Disconnect. It stops at once, and is on + again if you want it back.',s:'Easy',k:['iphone','android'],o:[KNOWN,KNOWN],p:['0dots','0sync','0add','0health','wait','0foldh','wait','0rmh','wait','wait','0rmh','wait','0add']}]],
+ {id:'health',t:'I want to stop using Apple Health.',a:'Once connected, it is in the list on Sync. Open it there and press Disconnect. It stops at once, and is on + again if you want it back.',s:'Easy',k:['iphone','android'],o:[{...KNOWN,allowed:1,view:'sync'},KNOWN],p:['wait','0foldh','wait','0rmh','wait','wait','0rmh','wait','0add']}]],
 ['After joining',[
  {id:'after',t:'What happens by itself?',a:'A sit on one reaches the other in seconds, while both are open on the same Wi-Fi (on a phone: on screen). If not, it waits until they are. Never over the internet, and never files over 45 MB.',s:'Easy',k:['iphone','mac'],o:[{...KNOWN,view:'sync'},{view:'sync'}],joined:1,p:['0x_sit','wait','1x_close','0x_sit','wait','1x_open']}]]];
 const all=CASES.flatMap(c=>c[1]);
@@ -641,7 +659,7 @@ for(const i of [0,1]){const s=document.getElementById('k'+i);s.innerHTML=Object.
 document.getElementById('show').addEventListener('click',()=>{document.getElementById('err').textContent='';show()});
 document.getElementById('again').addEventListener('click',()=>set(C));
 document.getElementById('next').addEventListener('click',()=>{document.getElementById('err').textContent='';set(all[(all.findIndex(c=>c.id===C.id)+1)%all.length])});
-document.addEventListener('click',e=>{const k=e.target.closest('[data-sky]');if(k){SKY=!SKY;k.setAttribute('aria-pressed',SKY);k.textContent=SKY?'Put them back on the land':'Show me';set(all.find(c=>c.id==='after'));document.getElementById('try').scrollIntoView({behavior:'smooth'});return}const b=e.target.closest('[data-case]');if(!b)return;const c=all.find(c=>c.id===b.dataset.case),err=document.getElementById('err');err.textContent=c?'':`There is no case “${b.dataset.case}”.`;if(c)set(c);document.getElementById('try').scrollIntoView({behavior:'smooth'})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-case]');if(!b)return;const c=all.find(c=>c.id===b.dataset.case),err=document.getElementById('err');err.textContent=c?'':`There is no case “${b.dataset.case}”.`;if(c)set(c);document.getElementById('try').scrollIntoView({behavior:'smooth'})});
 addEventListener('resize',()=>draw());
 const th=document.getElementById('theme'),setTh=(t)=>{document.documentElement.dataset.theme=t;th.textContent=t==='day'?'Night':'Day';if(S)draw()};
 th.addEventListener('click',()=>setTh(document.documentElement.dataset.theme==='day'?'night':'day'));
