@@ -163,9 +163,9 @@
         },
         {
           "name": "Joining a device by its name",
-          "what": "A working drawing of two devices side by side, and every case: two apps, an app and the website, one that does not show up, a third, a new phone, one sold or lost. Open Sync on both, press Join on one, same number, Yes on both. What is under it is built; the screens wait for you. Being redrawn: Sync stays the list of what you sync with, and every way to add is behind +.",
+          "what": "A working drawing of two devices side by side, and every case. Sync stays the list of what you sync with; + holds every way to add: a device on this Wi-Fi by name, a code, Apple Health. Press + on both, Join on one, same number, Yes on both. What is under it is built; the screens wait for you.",
           "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],
-          "judge": "Whether you could follow it with your own two devices, and the five questions at its foot."
+          "judge": "Whether you could follow it with your own two devices."
         },
         {
           "name": "The stores",
