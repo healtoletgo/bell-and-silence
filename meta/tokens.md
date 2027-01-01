@@ -63,3 +63,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | orin | Opus | Joining: words, steps and code, adversarial | 103,723 | 17 | 96 s | 10 findings |
 | 2027-01-01 | general-purpose | Opus | Joining as ten newcomers, adversarial | 113,780 | 22 | 552 s | 10 findings |
 | 2027-01-01 | vesper | Opus | Time at five distances, all scrolling (so far) | 321,379 | 31 | 1,697 s | at /review/day/ |
+| 2027-01-01 | vesper | Opus | Joining: the code on +, websites scan, one question after every scan | 192,644 | 56 | 2,856 s | at /review/join/ |

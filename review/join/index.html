@@ -216,7 +216,7 @@ h1{font-size:clamp(38px,6vw,64px)}
 .tile{display:block;flex:none;width:200px;height:200px}.tile svg{display:block;width:100%;height:100%}
 .tile.none{display:grid;place-items:center;text-align:center;border:1.5px dashed var(--onland2);border-radius:12px;padding:16px;color:var(--onland);font-size:calc(17px*var(--k));line-height:1.3}
 .app .scanb{flex:1;min-width:84px;min-height:84px;display:grid;justify-items:center;align-content:center;gap:8px;font-weight:500;text-align:center;line-height:1.25}.scanb svg{width:40px;height:40px;stroke-width:1.4}.scanb span{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:5px}
-.large .ob{flex-wrap:wrap}.large .scanb{flex:none;min-height:60px;grid-auto-flow:column;align-items:center}
+.large .last{display:flex;flex-direction:column}.large .last>p{order:3;margin-top:10px}.large .ob{margin-top:6px}.large .scroll:has(.last) .hills{height:28px}.large .part{padding:2px 0 8px}.large .part p{line-height:1.25}.app .ob>.scanb:only-child{flex:none;min-height:96px;padding:0 6px}
 @container (min-width:600px){.tile{width:240px;height:240px}}
 .cam{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;background:#11161b;color:#f4f7ee;--accent:#ffc24a;--select:#9fe0f0;padding:20px var(--pad) 12px;display:flex;flex-direction:column}
 .cam .safe{flex:none}.cam p{margin:0 0 6px}.cam .big{font-size:calc(23px*var(--k))}.app .cc{align-self:center;margin:auto 0 0}
@@ -261,11 +261,13 @@ h1{font-size:clamp(38px,6vw,64px)}
 <div class="tw"><table><thead><tr><th>Today</th><th>Here</th></tr></thead><tbody>
 <tr><td data-l="Today">+ lists what you can add. Join a device opens a code.</td><td data-l="Here">+ is already looking. A device on this Wi-Fi shows by its name, with Join.</td></tr>
 <tr><td data-l="Today">One page shows a code, scans one and explains the website.</td><td data-l="Here">The code stands on + itself, under the list, with Scan its code beside it. The camera page says what to do on the other device.</td></tr>
+<tr><td data-l="Today">A scanned code joins at once. Only a website asks first.</td><td data-l="Here">Every scan ends on one screen, “Join iPhone?”, with Join and No, on the device that scanned: by the app, a website or the phone’s own camera.</td></tr>
 <tr><td data-l="Today">Each device has its own instructions.</td><td data-l="Here">Both do the same: Sync, then +. Both show the same number, and the one that is asked says who wants to join.</td></tr>
-<tr><td data-l="Today">A phone’s own camera opens the website, even beside the app.</td><td data-l="Here">It opens the app and joins. Only a phone without the app gets the website. The link needs a path of its own, and new versions in the stores.</td></tr>
+<tr><td data-l="Today">A phone’s own camera opens the website, even beside the app.</td><td data-l="Here">It opens the app, which asks “Join iPhone?”. Only a phone without the app gets the website. The link needs a path of its own, and new versions in the stores.</td></tr>
 <tr><td data-l="Today">“Open Sync and press +.”</td><td data-l="Here">The whole way, from wherever the other device is: open Bell &amp; Silence, ⋯, Sync, +.</td></tr>
 <tr><td data-l="Today">After joining, Sync says “Nothing new here since your devices synced.”</td><td data-l="Here">A message on both says who joined and how many sessions came. Sync says “Everything here is synced.”</td></tr>
 <tr><td data-l="Today">A refused network or camera is a path through Settings, in words.</td><td data-l="Here">Open Settings goes there.</td></tr>
+<tr><td data-l="Today">A website joins only through the phone’s own camera. On a computer it cannot join.</td><td data-l="Here">It scans the code itself, in the page, on a phone or a computer with a camera.</td></tr>
 <tr><td data-l="Today">Nothing says why a device is missing.</td><td data-l="Here">After ten seconds + asks the three likely things (sooner in this drawing).</td></tr>
 <tr><td data-l="Today">A code of 53 squares across, with the strongest correction.</td><td data-l="Here">41 across, with medium correction, so each square is a quarter larger. 200 points wide on a phone, about 31 mm.</td></tr>
 <tr><td data-l="Today">With one way left, + skips its page.</td><td data-l="Here">+ always opens Add, so the instruction is the same everywhere.</td></tr>
@@ -275,19 +277,19 @@ h1{font-size:clamp(38px,6vw,64px)}
 <p class="r"><b>“Not in the list?”</b> leads to the code, and its line says “on the same Wi-Fi”, since the code does not help on another. With no network there is no code; its place says what brings it.</p>
 <p class="r"><b>Found only while + is open,</b> on both, every time. Being found on Sync as well would save a press, but only for some, and the instruction would need an “unless”.</p>
 <p class="r"><b>Why two Yeses?</b> If a stranger’s device stood between yours, the two numbers would differ. Each of yours has to hear from you that they do not.</p>
-<h3 class="h">Not known yet</h3><ul class="r"><li>Whether the code reads across a table on real phones.</li><li>Whether a Mac or Windows asks a question of its own the first time.</li><li>A new phone set up from the old one’s backup. It probably counts as the same device: joined already, but the two never find each other.</li><li>No one who has never seen these screens has tried them.</li></ul></section>
+<h3 class="h">Not known yet</h3><ul class="r"><li>Whether a website reads the code well. Safari needs a reader built into the page, and a computer’s camera has to be tried with a phone held up to it.</li><li>“Join iPhone?” needs the device’s name in the code, since it is asked before the two have met. It is not there today.</li><li>Whether the code reads across a table on real phones.</li><li>Whether a Mac or Windows asks a question of its own the first time.</li><li>A new phone set up from the old one’s backup. It probably counts as the same device: joined already, but the two never find each other.</li><li>No one who has never seen these screens has tried them.</li></ul></section>
 <section class="s" id="review"><h2>Ten recommendations</h2>
 <p class="r" style="margin:0">Two reviewers went through the whole flow apart from each other: one as ten different newcomers, one word by word and against the code. These are the ten changes worth making, the most important first.</p>
-<ol><li><h3>Ask for a Yes when a code is scanned</h3>
-<p>The code now stands on + the whole time. Whoever scans it on the same network gets your whole history, and your device never asks. Ask there: “iPhone wants to join. Each gets everything the other has. Yes / No”.</p>
-<dl><dt>For</dt><dd>Nobody joins without you, and both ways of joining end in a Yes.</dd><dt>Against</dt><dd>One more press, and a change to how devices talk. Every device must have the new version first.</dd></dl>
+<ol><li><h3>Ask the device that shows the code, too</h3>
+<p>The one that scans now confirms: “Join iPhone?”. The one that shows the code is still not asked. Its code stands on + the whole time, so someone else on the same network can scan it, press Join, and get your whole history. Ask there as well: “iPhone wants to join. Each gets everything the other has. Yes / No”.</p>
+<dl><dt>For</dt><dd>It guards the person who did not scan. Nobody joins without a Yes on both.</dd><dt>Against</dt><dd>A second press, on the other device. And a change to how devices talk: every device must have the new version first.</dd></dl>
 <button class="chip" data-case="scan">Show me</button></li>
 <li><h3>Say what joining does before the Yes</h3>
 <p>Two people at home can both have + open, see the same number and press Yes. Their histories become one, and removing the device afterwards does not part them. Say so beside the number: “Only join your own devices. Their histories become one, and this can’t be undone.”</p>
 <dl><dt>For</dt><dd>It is the one mistake here that can’t be put right.</dd><dt>Against</dt><dd>A colder sentence at a friendly moment, read by many who never needed it.</dd></dl>
 <button class="chip" data-case="who">Show me</button></li>
 <li><h3>Say that it worked</h3>
-<p>After Yes, the new iPad says “Nothing new here since your devices synced.” To a newcomer that reads as a failure. The app’s own toast already says “iPhone joined.”: let it say what came too, “iPhone joined. 9 sessions came from it.”</p>
+<p>After Yes, the new iPad says “Nothing new here since your devices synced.” To a newcomer that reads as a failure. The app’s own toast already says “iPhone joined.”: let it say what came too, “iPhone joined. 9 sessions came from it.” <b>Already drawn above.</b></p>
 <dl><dt>For</dt><dd>The moment they came for is told in numbers they can check.</dd><dt>Against</dt><dd>The toast goes after a few seconds, so the top line of Sync must not read like a failure either.</dd></dl>
 <button class="chip" data-case="after">Show me</button></li>
 <li><h3>Let the phone’s own camera open the app</h3>
@@ -295,7 +297,7 @@ h1{font-size:clamp(38px,6vw,64px)}
 <dl><dt>For</dt><dd>The commonest slip becomes the right way in. Nobody has to find Scan.</dd><dt>Against</dt><dd>Work on iPhone, Android and the site, proven on real phones. Versions from before the change can’t read the new code.</dd></dl>
 <button class="chip" data-case="camera">Show me</button></li>
 <li><h3>Give the whole way there on the other device</h3>
-<p>“Open Sync and press +” means nothing to someone who has never heard the word Sync, and Home shows only ⋯. Say: “On your other device, open Bell & Silence, press ⋯, then Sync, then +.”</p>
+<p>“Open Sync and press +” means nothing to someone who has never heard the word Sync, and Home shows only ⋯. Say: “On your other device, open Bell & Silence, press ⋯, then Sync, then +.” <b>Already drawn above.</b></p>
 <dl><dt>For</dt><dd>It can be followed without knowing the app. The camera page needs the same sentence.</dd><dt>Against</dt><dd>A longer line, at the place where you want the fewest words.</dd></dl>
 <button class="chip" data-case="two">Show me</button></li>
 <li><h3>Don’t let the waiting go on for ever</h3>
@@ -307,18 +309,17 @@ h1{font-size:clamp(38px,6vw,64px)}
 <dl><dt>For</dt><dd>Nobody tries a second way that can’t work either.</dd><dt>Against</dt><dd>It admits a dead end. The way out is another network, or Export and Import.</dd></dl>
 <button class="chip" data-case="net">Show me</button></li>
 <li><h3>A way back from Don’t Allow</h3>
-<p>Many press Don’t Allow without reading. Today they get directions through Settings. Give a button, “Open Settings”, with one line: “Turn on Local Network, then come back.”</p>
+<p>Many press Don’t Allow without reading. Today they get directions through Settings. Give a button, “Open Settings”, with one line: “Turn on Local Network, then come back.” <b>Already drawn above.</b></p>
 <dl><dt>For</dt><dd>Two presses instead of a hunt.</dd><dt>Against</dt><dd>iPhone doesn’t say plainly that it was refused. We have to work it out from silence, so it may show late.</dd></dl>
 <button class="chip" data-case="no">Show me</button></li>
 <li><h3>Each kind of device says only what it can do</h3>
-<p>A Mac can show a code but not scan one: it says “On your phone, press Scan.” A website on a computer can’t join at all: it says so first, and offers the app, or Export and Import.</p>
-<dl><dt>For</dt><dd>No one meets a button, or advice, that can’t work where they are.</dd><dt>Against</dt><dd>Three forms of one page to keep true.</dd></dl>
-<button class="chip" data-case="pc">Show me</button></li>
+<p>The Mac app can show a code but not scan one: it says “Scan this from your phone or tablet.” A website can scan one but not show one: it offers Scan its code. With no camera it says so first, and offers the app, or Export and Import.</p>
+<dl><dt>For</dt><dd>No one meets a button, or advice, that can’t work where they are.</dd><dt>Against</dt><dd>Three forms of one page to keep true. The website needs a code reader of its own, proven in Safari and on a real computer.</dd></dl>
+<button class="chip" data-case="webpc">Show me</button></li>
 <li><h3>One join at a time</h3>
 <p>While a number is on the screen, the code should stop working. Today a third device could join by the code in the middle, and the other would then read “did not join”. And only looking at + should not set up syncing: that should wait for the first join.</p>
 <dl><dt>For</dt><dd>What the screens say stays true, and opening + for Apple Health changes nothing else.</dd><dt>Against</dt><dd>Nothing you can see. Some work, and tests.</dd></dl></li>
-</ol><p class="r"><b>To mend without asking:</b> VoiceOver says nothing when a device appears; the device that is asked doesn’t say who asks; camera refused, and a code that isn’t ours, had no screens.</p><p class="r"><b>Looked at, and not recommended:</b> using only the code, or only the number (computers can’t scan, and websites can’t be found); dropping + on both devices (pressing it is how a device agrees to be seen); a first button, “Find my devices”, before iPhone asks about the network (one more press for everyone); asking Yes or No in a toast (it goes by itself and has one button, and this question must wait for an answer).</p></section>
-
+</ol><p class="r"><b>To mend without asking:</b> VoiceOver says nothing when a device appears; the device that is asked doesn’t say who asks; camera refused, and a code that isn’t ours, had no screens.</p><p class="r"><b>Looked at, and not recommended:</b> using only the code, or only the number (the Mac and Windows apps can’t scan, and websites can’t be found); dropping + on both devices (pressing it is how a device agrees to be seen); a first button, “Find my devices”, before iPhone asks about the network (one more press for everyone); asking Yes or No in a toast (it goes by itself and has one button, and this question must wait for an answer).</p></section>
 </main>
 <footer><div class="w">A proposal for Bell &amp; Silence, 1 January 2027. This page changes nothing in the app.</div></footer>
 
@@ -362,8 +363,8 @@ function settle(){
  if(!sees())S.link=0;
  for(const i of [0,1]){const d=S.d[i],o=other(i);
   if(d.view==='add'&&app(d)&&d.perm==='yes'&&d.wifi!=='none'&&!S.link){if(!d.wait&&!d.long)d.wait=later(()=>{d.wait=0;if(d.view==='add'&&!S.link&&!S.joined){d.long=1;draw()}},4500)}else d.long=0;
-  if(d.view==='scan'&&d.cam==='yes'&&!d.read&&hasCode(o)&&!S.joined){d.read=1;later(()=>{d.read=0;if(d.view!=='scan'||!hasCode(o)||S.joined)return;if(meets())join();else if(!d.msg?.far)d.msg={far:1,big:`Could not reach ${name(o)}.`,say:'Put both on the same Wi-Fi.'};draw()},d.msg?.far?3000:1900)}
-  if(d.link&&d.perm==='yes'&&!d.read){d.read=1;later(()=>{d.read=d.link=0;if(S.joined)return;if(hasCode(o)&&meets())join();else{d.view='add';d.msg={big:`Could not reach ${name(o)}.`,say:'Keep its + page open, on the same Wi-Fi.',bad:1}}draw()},1500)}}
+  if(d.view==='scan'&&d.cam==='yes'&&!d.read&&hasCode(o)&&!S.joined){d.read=1;later(()=>{d.read=0;if(d.view!=='scan'||!hasCode(o)||S.joined)return;d.view='link';d.msg=null;draw()},1900)}
+  if(d.link&&d.perm==='yes'&&!d.read){d.read=1;later(()=>{d.read=d.link=0;if(S.joined)return;d.view='link';d.msg=null;draw()},1000)}}
  const [a,b]=S.d;
  if(S.joined&&app(a)&&app(b)&&a.open&&b.open&&meets()&&!S.syncing&&(fresh(0)||fresh(1))){S.syncing=1;later(()=>{S.syncing=0;if(a.open&&b.open&&meets()&&S.joined)merge();draw()},1300)}
 }
@@ -384,7 +385,7 @@ const ACT={
  add:(d)=>{d.msg=null;d.view=d.old?'oldjoin':'add';if(app(d)&&!d.old&&d.perm==='ask')d.asking='net'},
  allow:(d)=>{d.asking=0;d.perm='yes'},
  deny:(d)=>{d.asking=0;d.perm='no';if(d.link){d.link=0;d.view='add'}},
- back:(d,i)=>{d.msg=null;if(d.view==='num')return ACT.no(d,i);d.view={scan:'add',add:'sync',oldjoin:'sync'}[d.view]||'home'},
+ back:(d,i)=>{d.msg=null;if(d.view==='num')return ACT.no(d,i);if(d.view==='link')return ACT.nolink(d,i);d.view={scan:'add',link:'add',add:'sync',oldjoin:'sync'}[d.view]||'home'},
  join:(d,i)=>begin(i),
  yes:(d,i)=>{S.att.yes[i]=1;if(S.att.yes[0]&&S.att.yes[1])later(()=>{if(S.att){join();draw()}},500)},
  no:(d,i)=>stop(i,{big:'Not joined. Nothing was shared.'},{big:`${name(d)} did not join. Nothing was shared.`}),
@@ -392,6 +393,7 @@ const ACT={
  camok:(d)=>{d.asking=0;d.cam='yes'},
  camno:(d)=>{d.asking=0;d.cam='no'},
  oldjoin:(d)=>{d.view='oldjoin'},
+ nolink:(d)=>{d.view='add';d.msg={big:'Not joined. Nothing was shared.'}},
  weblink:(d,i)=>{if(!hasCode(other(i))||!meets()){d.msg={big:'Your other device could not be reached.',say:'On it, open Sync and press +, on the same Wi-Fi.',bad:1};return}join()},
  syncnow:(d,i)=>{const o=other(i);if(!o.open||!meets()){d.msg={big:`${name(o)} could not be reached.`,say:'Open Bell & Silence on it, on the same Wi-Fi.',bad:1};return}merge();d.msg=null},
  fold:(d)=>{d.fold=d.fold?null:'dev';d.rm=0},
@@ -406,6 +408,7 @@ const ACT={
  x_close:(d,i)=>{d.open=0;d.menu=0;d.msg=null;d.view='home';if(S.att){const y=other(i);later(()=>{if(S.att){S.att=null;y.view='add';y.msg={big:`${name(d)} did not answer. Nothing was shared.`,say:'On it, open Sync and press +.'};draw()}},2200)}},
  x_wifi:(d,i)=>{d.wifi=other(i).wifi},
  x_join:(d)=>{d.wifi='Home'},
+ x_cam1:(d)=>{d.cam='yes';d.msg=null},
  x_wrong:(d)=>{d.msg={big:'That is not a Bell & Silence code.',say:'Look for the one on its + page.'}},
  x_update:(d)=>{d.old=0;if(d.view==='oldjoin')d.view='sync'},
  x_cam:(d)=>{d.msg=null;d.menu=0;if(KIND[d.kind].web){d.view='link';return}d.view='sync';d.link=1;if(d.perm==='ask')d.asking='net'},
@@ -431,7 +434,7 @@ const PLUS='<button class="plus" aria-label="Add" title="Add" data-act="add">'+s
 function devRow(n,when,d,o,act,more,extra=''){return `<div class="place"><button data-act="${act}" aria-expanded="${!!more}"><span class="nm"><b>${n}</b><time>${when}</time><span class="chev" style="right:-14px">${svg(ic.chev)}</span></span>${o===null?'':mline(d,o)}</button>${extra}${more||''}</div>`}
 const moreOf=(d,n,others,rm,byself=1)=>`<div class="more"><p>${byself?'Syncs by itself when Bell &amp; Silence is open on both, on the same network.':'Syncs when Sync now is pressed there, with Bell &amp; Silence open here, on the same network.'}</p>${d.rm?`<p role="alert">Remove ${n}? ${others?'Your other devices stop syncing with it as each hears.':`This ${here(d)} stops syncing with it.`} What it has stays on it. If you are giving it away, delete the app there.</p>`:''}<button class="word" data-act="${rm}" style="color:var(--warn)"><span>Remove</span></button></div>`;
 function syncView(i){const d=S.d[i],o=other(i),n=name(o),H=KIND[d.kind].health,some=S.joined||d.others.length,nw=S.joined?fresh(i):0;
- const m=d.link?{big:'Joining your other device.'}:d.msg,g=m?glance(m.big,m.say||'',m.bad):glance(nw?`New here since your ${n} last synced.`:some?'Everything here is synced.':d.allowed?`Your sessions are sent to ${H}.`:'Nothing syncs yet.');
+ const m=d.link?{big:'Opening the code.'}:d.msg,g=m?glance(m.big,m.say||'',m.bad):glance(nw?`New here since your ${n} last synced.`:some?'Everything here is synced.':d.allowed?`Your sessions are sent to ${H}.`:'Nothing syncs yet.');
  let rows=row(`This ${here(d)}`,'',mline(d));
  if(S.joined)rows+=app(d)?devRow(n,o.lost&&!o.open?'Synced 22 December':nw?'Synced earlier':'Synced just now',d,nw?o:undefined,'fold',d.fold==='dev'?moreOf(d,n,d.others.length,d.rm?'rmyes':'rm',app(o)):'',nw?`<p class="say">${nw} new ${nw>1?'sessions':'session'} here since. Open Bell &amp; Silence on it, on this network.</p>`:''):row(n,nw?'Synced earlier':'Synced just now',mline(d,nw?o:undefined),word('Sync now','syncnow'));
  d.others.forEach((x,k)=>{const met=!S.joined||S.was[i].includes(x);rows+=k?row(x,met?'Synced today':''):devRow(x,met?'Synced today':'',d,met?undefined:null,'foldx',d.fold==='x'?moreOf(d,x,S.joined||d.others.length>1,'rmx'):'',met?'':'<p class="say">Open Bell &amp; Silence on it, on this network.</p>')});
@@ -444,10 +447,11 @@ const scanBtn='<button class="scanb" data-act="scan">'+svg(ic.cam)+'<span>Scan i
 const tile=(i)=>`<span class="tile" role="img" aria-label="This device’s QR code">${CODES[i]}</span>`;
 const blank=(t)=>`<span class="tile none"><span>${t}</span></span>`;
 const last=(line,obj,act='')=>`<section class="col last">${line?`<h4>Not in the list?</h4><p>${line}</p>`:''}<div class="ob">${obj}${act}</div></section>`;
+const instead=(d)=>`<p>Use the app on this ${here(d)}. Or move things once: export here, and import on the other device.</p><div class="words">${word('Export everything','file')}${word('Import','file')}</div>`;
 function addView(i){const d=S.d[i],o=other(i),n=name(o),K=KIND[d.kind],H=K.health,m=d.msg,W='On this Wi-Fi';let x='',foot='';
  const said=m?`<p class="g mm"${m.bad?' style="color:var(--warn)"':''}>${m.big}</p>${m.say?`<p class="dimm">${m.say}</p>`:''}`:'';
- if(!app(d))return K.cam?page('Add',`<p class="big g" style="margin-top:4px">Join the app on your other device.</p><ol><li>On that device, in the app, press&nbsp;<span role="img" aria-label="More">⋯</span>, then Sync, then&nbsp;+.</li><li>Point this iPhone’s camera at the code there.</li><li>Open the link it shows.</li></ol>`)
-  :page('Add',`<p class="big g" style="margin-top:4px">This website cannot join on a computer.</p><p>To move things once, export here and import on the other device.</p><div class="words">${word('Export everything','file')}${word('Import','file')}</div>`);
+ if(!app(d))return d.nocam?page('Add',`<p class="big g" style="margin-top:4px">This computer has no camera, so this website cannot join.</p>${instead(d)}`)
+  :page('Add',`${said}<p class="big${m?'':' g'}" style="margin-top:4px">Join the app on your other device.</p><p>It shows a code, and this website scans it. Another website has no code to show.</p>`,`<section class="col last"><div class="ob">${scanBtn}</div></section>`);
  const H1=H&&!d.allowed?part(H,word('Allow','health').replace('data-act','aria-label="Allow '+H+'" data-act'),'<p class="dimm">Gets your sessions. Other apps’ show here.</p>'):'';
  if(d.wifi==='none'){x=part(W,'',`<p class="g">This ${here(d)} is not on Wi-Fi.</p><p class="dimm">Join the one your other device is on.</p>`);foot=last('',blank('Your QR code shows here once you are on Wi-Fi.'))}
  else if(d.perm==='ask'){x=part(W,'','<p class="g">Press Allow, to find your other device.</p>');foot=last('',blank('Your QR code shows here once you press Allow.'))}
@@ -456,26 +460,29 @@ function addView(i){const d=S.d[i],o=other(i),n=name(o),K=KIND[d.kind],H=K.healt
   foot=last(K.cam?'Scan this with your other device, on the same Wi-Fi.':'Scan this from your phone or tablet, on the same Wi-Fi.',tile(i),K.cam?scanBtn:'')}
  return page('Add',H1+x,foot)}
 function scanView(i){const d=S.d[i],m=d.msg;
- return `<div class="cam"><div class="safe"></div>${d.cam==='no'?
+ return `<div class="cam"><div class="safe"></div>${d.cam==='no'&&!app(d)?
+ `<p class="big g">This website may not use the camera.</p><p>Allow it in the browser’s settings for this website, then come back.</p>${instead(d)}<div style="flex:1"></div>`:d.cam==='no'?
  `<p class="big g">This ${here(d)} may not use the camera.</p><p>Turn on Camera, then come back.</p>${word('Open Settings','openset')}<p>Or go back, and scan this one’s code with the other device.</p><div style="flex:1"></div>`:
- `<p class="big g">${WAY}</p><p>Point this at the code there.</p><div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="cm" role="status">${m?`<b>${m.big}</b> ${m.say}`:''}</p>`}<button class="word cc" data-act="back"><span>${d.cam==='no'?'Back':'Cancel'}</span></button></div>`}
+ `<p class="big g">${WAY}</p><p>${d.kind==='webcomputer'?'Hold the code there up to this computer’s camera.':'Point this at the code there.'}</p><div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="cm" role="status">${m?`<b>${m.big}</b> ${m.say}`:''}</p>`}<button class="word cc" data-act="back"><span>${d.cam==='no'?'Back':'Cancel'}</span></button></div>`}
 function page(t,x,land='',plus=''){return `<div class="scroll">${head(t,plus)}<div class="col">${x}</div><div style="height:16px;flex:none"></div>${hills(land)}</div>`}
 function numView(i){const o=other(i),n=name(o),a=S.att,y=a.yes[i];
  return page(`Join ${n}`,`${glance(y?`Now press Yes on ${n}.`:a.by===i?`Does ${n} show this number too?`:`${n} wants to join. Does it show this number?`)}<p class="num" aria-label="${a.num[i].split('').join(' ')}">${a.num[i]}</p><div class="yn">${y?word('Cancel','no'):`${pill('Yes','yes')}${word('No','no')}`}</div>${y?'':`<p class="dimm" style="margin-top:20px">After Yes on both, each gets what the other has.</p>`}`)}
 const oldView=(i)=>page('Join a device',`<p class="big" style="margin-top:4px">Scan this with your other device.</p>${tile(i)}<p class="dimm">This is the older version’s page.</p>`);
-const linkView=(i)=>{const d=S.d[i];if(d.msg)return page('Join',glance(d.msg.big,d.msg.say,d.msg.bad));return page('Join',`${glance('Join your other device to this website?')}${pill('Join','weblink')}<p class="dimm" style="margin-top:14px">A small window opens, and closes by itself.</p>`)};
+/* after every scan, by any kind of device, on the one that scanned */
+const linkView=(i)=>{const d=S.d[i],n=name(other(i));return page('Add',d.msg?glance(d.msg.big,d.msg.say,d.msg.bad):`${glance(`Join ${n}?`)}<div class="yn">${pill('Join','weblink',`Join ${n}`)}${word('No','nolink')}</div><p class="dimm" style="margin-top:20px">Each gets what the other has.${app(d)?'':' A small window opens, and closes by itself.'}</p>`)};
 const homeView=(d)=>`<div class="scroll"><div class="safe"></div><div class="col"><div class="chead" style="margin-left:0"><h3 style="font-size:21px">Bell &amp; Silence</h3><button style="margin-left:auto" aria-label="More" aria-expanded="${!!d.menu}" data-act="dots">${svg(ic.dots)}</button></div>${['Sit','Breathe','Loving-kindness'].map(x=>`<div class="prow"><b>${x}</b></div>`).join('')}<div style="height:30px"></div><span class="body" aria-hidden="true" style="display:block;margin:auto">${sun()}</span></div>${hills('<div style="height:40px"></div>')}</div>${d.menu?`<div class="pmenu"><span class="off">Night</span><button data-act="sync">Sync</button><span class="off">Privacy</span><span class="off">About</span></div>`:''}`;
 function view(i){const d=S.d[i];
  if(d.lost&&!d.open)return '<div class="off2"><b>Lost, or sold.</b><span>It is somewhere else.</span></div>';
  if(!d.open)return '<div class="off2"><b>Bell &amp; Silence is closed.</b><span>A closed app syncs nothing.</span></div>';
  const v=d.view==='home'?homeView(d):d.view==='num'&&S.att?numView(i):d.view==='add'?addView(i):d.view==='oldjoin'?oldView(i):d.view==='link'&&!S.joined?linkView(i):d.view==='scan'?scanView(i):syncView(i);
  const T=d.toast,tc=T&&d.open?`<div class="tcard"><p>${T.t}</p><button class="tclose" aria-label="Close" data-act="tclose"><svg class="ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><circle class="run" cx="16" cy="16" r="15" pathLength="100" style="animation-delay:${T.at-Date.now()}ms"/></svg>${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>`:'';
- return v+tc+(d.asking?`<div class="ask"><div role="alertdialog" aria-label="The ${here(d)} asks">${d.asking==='set'?`<p><b>Settings</b></p><p>The ${here(d)}’s own page for Bell &amp; Silence.</p><button data-act="seton">Turn on ${d.view==='scan'?'Camera':'Local Network'}, and come back</button>`:d.asking==='cam'?'<p><b>“Bell &amp; Silence” would like to access the camera.</b></p><p>Bell &amp; Silence reads the QR code your other device shows in Sync, to join it.</p><button data-act="camno">Don’t Allow</button><button data-act="camok">Allow</button>':'<p><b>“Bell &amp; Silence” would like to find and connect to devices on your local network.</b></p><p>Bell &amp; Silence keeps your devices in step when they meet on this network.</p><button data-act="deny">Don’t Allow</button><button data-act="allow">Allow</button>'}</div></div>`:'')}
+ return v+tc+(d.asking?`<div class="ask"><div role="alertdialog" aria-label="The ${here(d)} asks">${d.asking==='set'?`<p><b>Settings</b></p><p>The ${here(d)}’s own page for Bell &amp; Silence.</p><button data-act="seton">Turn on ${d.view==='scan'?'Camera':'Local Network'}, and come back</button>`:d.asking==='cam'&&!app(d)?'<p><b>bell.healtoletgo.com wants to use your camera.</b></p><p>The browser asks this.</p><button data-act="camno">Don’t Allow</button><button data-act="camok">Allow</button>':d.asking==='cam'?'<p><b>“Bell &amp; Silence” would like to access the camera.</b></p><p>Bell &amp; Silence reads the QR code your other device shows in Sync, to join it.</p><button data-act="camno">Don’t Allow</button><button data-act="camok">Allow</button>':'<p><b>“Bell &amp; Silence” would like to find and connect to devices on your local network.</b></p><p>Bell &amp; Silence keeps your devices in step when they meet on this network.</p><button data-act="deny">Don’t Allow</button><button data-act="allow">Allow</button>'}</div></div>`:'')}
 function outside(i){const d=S.d[i],o=other(i),l=[];
  if(!d.open)l.push([d.lost?'It is found, and opened':'Open the app again','x_open']);
  else{
   if(d.wifi==='none')l.push(['Join your Wi-Fi','x_join']);else if(d.wifi!==o.wifi&&o.wifi!=='none'&&d.wifi!=='Home')l.push([`Move it to the ${o.wifi} Wi-Fi`,'x_wifi']);
   if(d.view==='scan'&&d.cam==='yes'&&S.stray)l.push(['Point it at some other code','x_wrong']);
+  if(!app(d)&&d.view==='scan'&&d.cam==='no')l.push(['Allow it in the browser','x_cam1']);
   if(d.old)l.push(['Update the app on it','x_update']);
   if(KIND[d.kind].cam&&hasCode(o)&&!d.link&&!d.asking&&d.view!=='link'&&d.view!=='scan'&&!S.joined)l.push(['Use its camera app','x_cam']);
   if(S.joined)l.push(['Sit for 10 minutes','x_sit']);
@@ -504,9 +511,11 @@ const CASES=[
  {id:'two',t:'I have two devices, with the app on both.',a:'On both, open Sync and press +. Press Join on one. The same number? Yes on both.',s:'Easy',k:['iphone','ipad'],p:[...nat('iphone','ipad'),'0join',...YES]},
  {id:'pc',t:'I have a phone and a computer.',a:'The same. A computer needs no camera.',s:'Easy',k:['iphone','mac'],p:[...nat('iphone','mac'),'1join',...YES]}]],
 ['The website',[
- {id:'web',t:'I use the website on my phone.',a:'The app there is easier. A website cannot look for devices. It joins by the code on the app’s + page, and syncs only when you press Sync now.',s:'Longer',k:['mac','webphone'],p:[...OPEN,...OPEN2,'1x_cam','1weblink']},
- {id:'webpc',t:'I use the website on my computer.',a:'It cannot join, and says so at once. Use the app on the computer, or move everything once: export on one, import on the other.',s:'Cannot',k:['iphone','webcomputer'],p:[...OPEN,'0allow',...OPEN2]},
- {id:'webs',t:'I use the website on both.',a:'Two websites cannot meet. Put the app on one. A phone’s website can then join it.',s:'Cannot',k:['webphone','webcomputer'],p:[...OPEN,...OPEN2]}]],
+ {id:'web',t:'I use the website on my phone.',a:'The app there is easier. A website cannot look for devices, so it scans the code on the app’s + page. It syncs only when you press Sync now.',s:'Longer',k:['mac','webphone'],p:[...OPEN,...OPEN2,'1scan','1camok','wait','wait','1weblink']},
+ {id:'webpc',t:'I use the website on my computer.',a:'The same: hold the phone’s code up to the computer’s camera. To be proven on a real computer.',s:'Longer',k:['iphone','webcomputer'],p:[...OPEN,'0allow',...OPEN2,'1scan','1camok','wait','wait','1weblink']},
+ {id:'webno',t:'I did not let the website use the camera.',a:'It says so, and offers the app, or Export and Import. The browser’s settings can allow it again.',s:'Longer',k:['iphone','webcomputer'],o:[KNOWN,{}],p:[...OPEN,...OPEN2,'1scan','1camno','wait','1x_cam1','wait','wait','1weblink']},
+ {id:'webnone',t:'My computer has no camera.',a:'Then its website cannot join, and says so at once. Use the app on it, or Export and Import.',s:'Cannot',k:['iphone','webcomputer'],o:[KNOWN,{nocam:1}],p:[...OPEN,...OPEN2]},
+ {id:'webs',t:'I use the website on both.',a:'Two websites cannot meet: neither can show a code. Put the app on one, and the other’s website can join it.',s:'Cannot',k:['webphone','webcomputer'],p:[...OPEN,...OPEN2]}]],
 ['More than two',[
  {id:'third',t:'I have a third device.',a:'The same again, with any one of yours. It then knows them all.',s:'Easy',k:['iphone','ipad'],o:[{...KNOWN,others:['Mac']},{}],p:[...OPEN,...OPEN2,'1allow','1join',...YES]},
  {id:'sets',t:'Both already sync with other devices.',a:'Two sets cannot be joined. Remove the others from one, in its list. Join it, then join them again.',s:'Still bad',k:['iphone','ipad'],o:[{...KNOWN,others:['Mac']},{...KNOWN,others:['Windows PC']}],p:[...OPEN,...OPEN2,'0join',...YES,'wait','1back','1foldx','1rmx','1rmx','wait','1add','0join',...YES]}]],
@@ -517,11 +526,13 @@ const CASES=[
  {id:'old',t:'One has an older Bell & Silence.',a:'Update it. Until then it is not found, though scanning its code still joins it.',s:'Longer',k:['iphone','ipad'],o:[KNOWN,{...KNOWN,old:1}],p:[...OPEN,...OPEN2,'wait','wait','1x_update','1add']},
  {id:'cam',t:'Neither has a camera.',a:'None is needed. But if the Wi-Fi keeps two computers apart, there is no other way: only Export and Import.',s:'Easy',k:['mac','windows'],p:[...nat('mac','windows'),'0join',...YES]}]],
 ['By the QR code',[
- {id:'scan',t:'It is not in the list, though all is right.',a:'Some Wi-Fi hides devices from each other. Press Scan its code on one, and point it at the code on the other. No number: seeing the code is the proof.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],hidden:1,p:[...OPEN,...OPEN2,'wait','0scan','0camok']},
- {id:'camera',t:'I pointed my phone’s own camera at the code.',a:'With the app on that phone, the link opens it and joins. Without the app, it opens the website.',s:'Easy',k:['mac','iphone'],p:[...OPEN,'1x_cam','1allow']},
- {id:'camno',t:'I did not allow the camera.',a:'It says so, and Open Settings takes you there. Or scan the other way round.',s:'Longer',k:['iphone','android'],o:[KNOWN,KNOWN],hidden:1,p:[...OPEN,...OPEN2,'0scan','0camno','wait','0back','1scan','1camok']},
- {id:'twice',t:'I pressed Scan its code on both.',a:'Then neither shows a code. The camera page sends the other one back to +.',s:'Longer',k:['iphone','ipad'],o:[{...KNOWN,cam:'yes'},{...KNOWN,cam:'yes'}],hidden:1,p:[...OPEN,...OPEN2,'0scan','1scan','wait','1back']},
- {id:'stray',t:'I scanned some other code.',a:'It says so, and goes on looking.',s:'Easy',k:['iphone','mac'],o:[{...KNOWN,cam:'yes'},KNOWN],hidden:1,stray:1,p:[...OPEN,'0scan','0x_wrong','wait',...OPEN2]},
+ {id:'scan',t:'It is not in the list, though all is right.',a:'Some Wi-Fi hides devices from each other. Press Scan its code on one, and point it at the code on the other. Then press Join. No number: seeing the code is the proof.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],hidden:1,p:[...OPEN,...OPEN2,'wait','0scan','0camok','wait','wait','0weblink']},
+ {id:'camera',t:'I pointed my phone’s own camera at the code.',a:'With the app on that phone, the link opens it, and it asks “Join Mac?”. Without the app, it opens the website.',s:'Easy',k:['mac','iphone'],p:[...OPEN,'1x_cam','1allow','wait','wait','1weblink']},
+ {id:'camweb',t:'I did that on a phone without the app.',a:'The website opens, and asks the same: “Join Mac?”.',s:'Easy',k:['mac','webphone'],p:[...OPEN,'1x_cam','1weblink']},
+ {id:'camno',t:'I did not allow the camera.',a:'It says so, and Open Settings takes you there. Or scan the other way round.',s:'Longer',k:['iphone','android'],o:[KNOWN,KNOWN],hidden:1,p:[...OPEN,...OPEN2,'0scan','0camno','wait','0back','1scan','1camok','wait','wait','1weblink']},
+ {id:'scanno',t:'I scanned a device that is not mine.',a:'Every scan ends with “Join iPad?”. Press No, and nothing is shared.',s:'Easy',k:['iphone','ipad'],o:[{...KNOWN,cam:'yes'},KNOWN],hidden:1,p:[...OPEN,...OPEN2,'0scan','wait','wait','0nolink']},
+ {id:'twice',t:'I pressed Scan its code on both.',a:'Then neither shows a code. The camera page sends the other one back to +.',s:'Longer',k:['iphone','ipad'],o:[{...KNOWN,cam:'yes'},{...KNOWN,cam:'yes'}],hidden:1,p:[...OPEN,...OPEN2,'0scan','1scan','wait','1back','wait','wait','0weblink']},
+ {id:'stray',t:'I scanned some other code.',a:'It says so, and goes on looking.',s:'Easy',k:['iphone','mac'],o:[{...KNOWN,cam:'yes'},KNOWN],hidden:1,stray:1,p:[...OPEN,'0scan','0x_wrong','wait',...OPEN2,'wait','wait','0weblink']},
  {id:'nonet',t:'One is on no Wi-Fi.',a:'Then there is nothing to find, and no code. + says so.',s:'Longer',k:['iphone','ipad'],o:[{...KNOWN,wifi:'none'},KNOWN],p:[...OPEN,...OPEN2,'wait','0x_join']}]],
 ['At the number',[
  {id:'differ',t:'The numbers are not the same.',a:'Press No on either. Something else answered in between.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],differ:1,p:[...OPEN,...OPEN2,'0join','wait','1no']},
@@ -555,7 +566,7 @@ for(const i of [0,1]){const s=document.getElementById('k'+i);s.innerHTML=Object.
  s.addEventListener('change',()=>{const k=[0,1].map(j=>document.getElementById('k'+j).value),w=k.map(x=>!!KIND[x].web);
   const pcw=k.includes('webcomputer'),c=all.find(c=>c.id===(w[0]&&w[1]?'webs':pcw?'webpc':w[0]||w[1]?'web':k.some(x=>KIND[x].win)?k.every(x=>KIND[x].win)?'cam':'pc':'two'));
   const as=(i)=>KIND[k[i]].asks?[`${i}allow`]:[];let pl=[...OPEN,...as(0),...OPEN2,...as(1)];
-  if(!w[0]&&!w[1])pl.push('0join',...YES);else if(c.id==='web'){const a=w[0]?1:0;pl.push((1-a)+'x_cam',(1-a)+'weblink')}
+  if(!w[0]&&!w[1])pl.push('0join',...YES);else if(c.id!=='webs'){const a=w[0]?0:1;pl.push(a+'scan',a+'camok','wait','wait',a+'weblink')}
   set({...c,k,o:null,differ:0,hidden:0,stray:0,joined:0,p:pl})})}
 document.getElementById('show').addEventListener('click',()=>{document.getElementById('err').textContent='';show()});
 document.getElementById('again').addEventListener('click',()=>set(C));
