@@ -311,7 +311,7 @@ test('the words for each state', () => {
   const at = { role: 'a' as const, name: 'iPad', number: '042 917', yes: false, joining: false };
   const say = (a: Partial<NonNullable<View['attempt']>>) => nearbySaid({ attempt: { ...at, ...a }, said: null });
   assert.equal(say({ number: null })?.line, 'Asking iPad…');
-  assert.deepEqual(say({}), { line: 'Does your iPad show this number?', number: '042 917', press: ['yes', 'no'] });
+  assert.deepEqual(say({}), { line: 'Does iPad show this number?', number: '042 917', press: ['yes', 'no'] });
   assert.equal(say({ role: 'b', name: 'iPhone' })?.line, 'iPhone wants to join. Does it show this number?');
   assert.deepEqual(say({ yes: true }), { line: 'Now press Yes on iPad.', number: '042 917', press: ['no'] });
   assert.deepEqual(say({ yes: true, joining: true })?.press, []);

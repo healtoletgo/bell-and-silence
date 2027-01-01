@@ -95,7 +95,7 @@ export function nearbySaid(v: View): { line: string; number: string | null; pres
   if (a.joining) return { line: 'Joining…', number: a.number, press: [] };
   if (a.yes) return { line: `Now press Yes on ${a.name}.`, number: a.number, press: ['no'] };
   const line =
-    a.role === 'a' ? `Does your ${a.name} show this number?` : `${a.name} wants to join. Does it show this number?`;
+    a.role === 'a' ? `Does ${a.name} show this number?` : `${a.name} wants to join. Does it show this number?`;
   return { line, number: a.number, press: ['yes', 'no'] };
 }
 
