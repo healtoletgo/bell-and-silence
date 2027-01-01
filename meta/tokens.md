@@ -70,3 +70,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2027-01-01 | riven | Opus | Time at five distances, before merging | 131,409 | 29 | 305 s | 2 blockers, mended |
 | 2027-01-01 | vesper | Opus | joining: Disconnect, looking, off the ground | 226,310 total | 13 | 659 s | at /review/join/ |
 | 2027-01-01 | builder | Sonnet | library lengths: 5, 12, or hours | 109,528 | 17 | 198 s | right the first time |
+| 2027-01-01 | vesper | Opus | joining: device names and the pencil | 283,897 total | 13 | 671 s | at /review/join/ |

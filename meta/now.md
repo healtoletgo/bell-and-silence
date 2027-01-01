@@ -22,6 +22,7 @@ public, so no keys and nothing private. Last written 2027-01-01.
   ones: for the remake at the end.
 - **Device names:** Android, Mac and Windows say the name their owner gave. An iPhone or iPad says only "iPhone" or "iPad" until Apple grants the entitlement
   `com.apple.developer.device-information.user-assigned-device-name`, which Shawn must ask for with pictures of the feature. The app's code needs no change then.
+  Decided: design as if it is granted, ask when the screens are built. Every device's name can also be changed in the app, by a pencil on Sync, whatever the system says.
 - **In design:** joining a device (`review/join/`): + holds Health, this Wi-Fi, and the code; websites scan too; every scan ends in "Join iPhone?".
   Shawn, 2027-01-01: Disconnect, not Remove, everywhere; Apple Health can be disconnected on Sync; looking is a bell with rings; nothing stands on the
   ground on +. Still being refined: don't build before Shawn says so.
