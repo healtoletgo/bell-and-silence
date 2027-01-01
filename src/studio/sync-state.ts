@@ -4,6 +4,7 @@
 import { Said } from '../errors.ts';
 import { type Digest, isGone, type Kept, lacking } from '../merge.ts';
 import type { Health } from '../native-health.ts';
+import type { Outcome, View } from '../nearby.ts';
 import { LARGEST } from '../sync.ts';
 
 /** One wording for a device that cannot be reached. */
@@ -69,6 +70,30 @@ export const tooLargeSaid = (bytes: readonly number[]): string => {
   const most = mb(Math.max(...bytes));
   return `${bytes.length === 1 ? `A file of ${most} MB is` : `${bytes.length} files are`} too large to sync (at most ${mb(LARGEST)} MB).`;
 };
+
+// ---------- joining a device nearby ----------
+/** How an attempt that did not join is said (`name`: the other device's). */
+export const nearbyEnded = (outcome: Outcome, name: string): string =>
+  ({
+    'no-here': 'Not joined. Nothing was shared.',
+    'no-there': `${name} did not join. Nothing was shared.`,
+    silent: `${name} did not answer. Open Sync on it and try again.`,
+    busy: `${name} is joining another device. Try again soon.`,
+    'too-many': 'Too many tries. Use a code, or open Sync again.',
+  })[outcome];
+/** What is said of Nearby now: the line, the number both must show, and what can be pressed; null
+ * when there is nothing to say. */
+export function nearbySaid(v: View): { line: string; number: string | null; press: ('yes' | 'no')[] } | null {
+  const a = v.attempt;
+  if (!a) return v.said ? { line: nearbyEnded(v.said.outcome, v.said.name), number: null, press: [] } : null;
+  // asked, and nothing to show yet: the one asked is shown nothing
+  if (!a.number) return a.role === 'a' ? { line: `Asking ${a.name}…`, number: null, press: [] } : null;
+  if (a.joining) return { line: 'Joining…', number: a.number, press: [] };
+  if (a.yes) return { line: `Now press Yes on ${a.name}.`, number: a.number, press: ['no'] };
+  const line =
+    a.role === 'a' ? `Does your ${a.name} show this number?` : `${a.name} wants to join. Does it show this number?`;
+  return { line, number: a.number, press: ['yes', 'no'] };
+}
 
 // ---------- Health ----------
 const chosen = (s: Health['write']): boolean => s === 'on' || s === 'off' || s === 'unknown';
