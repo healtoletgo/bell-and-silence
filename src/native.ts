@@ -178,17 +178,21 @@ export interface Shell {
 /** The phone and tablet apps' Shell: their plugin's; a body crosses the bridge as `ferry` has it. */
 const pluginShell = (p: Phone): Shell => {
   const ferry = Capacitor.getPlatform() === 'android' ? inFiles(p) : inBase64(p);
+  // each listened to once: asked again after a refusal, a second listener would answer twice
+  let finding: Promise<unknown> | null = null;
+  let serving: Promise<unknown> | null = null;
   return {
     ...(Capacitor.getPlatform() === 'android'
       ? { network: async (ask: boolean) => (await p.network({ ask })).allowed }
       : {}),
     say: (o) => p.say(o),
     find: async (f) => {
-      await p.addListener('found', f);
+      finding ??= p.addListener('found', f);
+      await finding;
       await p.find();
     },
     serve: async (answer) => {
-      await p.addListener('request', (r) => {
+      serving ??= p.addListener('request', (r) => {
         ferry
           .taken(r)
           .then(
@@ -206,6 +210,7 @@ const pluginShell = (p: Phone): Shell => {
           )
           .catch((err: unknown) => fail('answer your other device', err));
       });
+      await serving;
       await p.serve();
     },
     post: (address, body) => ferry.post(address, body),

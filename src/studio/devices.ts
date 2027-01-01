@@ -6,12 +6,14 @@
 // after something is kept, and each minute while in front. A browser cannot listen, nor call a
 // local address: it syncs on a press (Sync now, on the Sync page), through a window a native serves
 // (the carrier), which carries the exchange to its own device and back. What the page shows of each
-// device, and the QR code and Scan that join another, are here; the page is sync-page.ts.
+// device, the QR code and Scan that join another, and joining one nearby by its name (nearby.ts),
+// are here; the page is sync-page.ts.
 
-import { el, fail, noteError, toast } from '../dom.ts';
+import { $, el, fail, noteError, toast } from '../dom.ts';
 import { Said } from '../errors.ts';
 import { base64Of, bytesOf, isGone, type Kept } from '../merge.ts';
 import { appKind, scan, shell } from '../native.ts';
+import { nearbyOf, type View } from '../nearby.ts';
 import {
   answer,
   type Carrier,
@@ -170,7 +172,7 @@ const here: Here = {
   version: VERSION,
   now: () => Date.now(),
   key: () => key,
-  token: () => (shownToken && Date.now() < shownToken.until ? shownToken.token : null),
+  token: () => nearby.token() ?? (shownToken && Date.now() < shownToken.until ? shownToken.token : null),
   devices,
   // only closed sessions (and tombstones) leave this device: an open one may yet be discarded
   kept: async () => ({
@@ -199,6 +201,7 @@ const here: Here = {
   keepKey,
   used: () => {
     shownToken = null;
+    nearby.used();
     changed();
   },
   synced: (id, version, had) => {
@@ -346,23 +349,30 @@ async function reach<T>(addresses: readonly string[], f: (carry: Carrier) => Pro
 /** Sync with a device (`token`: joining it). */
 const syncAt = (addresses: readonly string[], token?: Uint8Array): Promise<boolean> =>
   reach(addresses, (carry) => sync(here, carry, token));
+/** What is being posted now: one at a time, as Android lets go of the last answer at the next POST. */
 let running: Promise<void> | null = null;
 let again = false;
-/** Join the device a QR code names, once no sync runs (one at a time). */
-async function joinAt(j: Join): Promise<void> {
+/** Do `f` when its turn comes. */
+async function inLine<T>(f: () => Promise<T>): Promise<T> {
   while (running) await running;
-  const joining = syncAt(j.addresses, j.token);
-  // quiet: the line only waits for the join; its failure is the caller's, through `joining`
-  running = joining.then(
+  const doing = f();
+  // quiet: the line only waits; a failure is the caller's, through `doing`
+  const turn = doing.then(
     () => undefined,
     () => undefined,
   );
-  let joined = false;
+  running = turn;
   try {
-    joined = await joining;
+    return await doing;
   } finally {
-    running = null;
+    if (running === turn) running = null;
+    // asked to sync while this had the line
+    if (!running && again && !nearby.busy()) syncFound();
   }
+}
+/** Join the device a code or a press names, when its turn comes. */
+async function joinAt(j: Join): Promise<void> {
+  const joined = await inLine(() => syncAt(j.addresses, j.token));
   // refused (already said): the code stays
   if (joined) joinedNow();
   meet().catch((err: unknown) => fail('meet your other devices', err));
@@ -374,18 +384,25 @@ function failedWith(id: string, err: unknown): void {
   const why = err instanceof Error ? err.message : String(err);
   noteSync(id, { ...syncs[id], failed: { at: Date.now(), why } });
 }
-/** Sync with each device found, one after another; asked while that runs, once more after it (and no more). */
+/** Sync with each device found, one after another; asked while that runs, or while a device nearby
+ * is being joined, once more after it (and no more). */
 function syncFound(): void {
   if (!shell || !key) return;
-  if (running) {
+  if (running || nearby.busy()) {
     again = true;
     return;
   }
+  again = false;
   running = (async () => {
     // another's device (not one of yours) is only logged; the next time tries again
     for (const [id, addresses] of [...found]) {
       // removed itself meanwhile, it has no key; a removed device is not called
       if (!key) break;
+      // a press takes the line: the rest are synced with after it
+      if (nearby.busy()) {
+        again = true;
+        break;
+      }
       if (isRemoved(devices(), id)) continue;
       await syncAt(addresses).catch((err: unknown) => {
         if (yours().some((d) => d.id === id)) failedWith(id, err);
@@ -394,10 +411,7 @@ function syncFound(): void {
     }
   })().finally(() => {
     running = null;
-    if (again) {
-      again = false;
-      syncFound();
-    }
+    if (again && !nearby.busy()) syncFound();
   });
 }
 /** A device found on the network (or found again): synced with soon, if it is new or its addresses changed. */
@@ -417,6 +431,110 @@ function soon(): void {
   clearTimeout(soonTimer);
   soonTimer = window.setTimeout(syncFound, 4000);
 }
+// ---------- joining one nearby, by its name (nearby.ts) ----------
+/** The page that shows Nearby, as it says: whether it is the page in front, and what to draw again.
+ * Until one does, nothing is looked for and no ask is answered. */
+let nearbyPage: { shown(): boolean; changed(): void } = { shown: () => false, changed: () => undefined };
+export const nearbyOn = (page: typeof nearbyPage): void => {
+  nearbyPage = page;
+};
+/** In front of the person: its page, on screen, with no player over it. */
+const onScreen = (): boolean => document.visibilityState === 'visible' && $('player').hidden && nearbyPage.shown();
+const nearby = nearbyOf({
+  me: () => ({ id: deviceId(), name: me.name }),
+  now: () => Date.now(),
+  onScreen,
+  changed: () => {
+    nearbyPage.changed();
+    if (again && !nearby.busy()) syncFound();
+  },
+  post: (peer, body, start) =>
+    inLine(() =>
+      start()
+        ? reach(found.get(peer) ?? [], (carry) => carry(body))
+        : Promise.reject(new Error('it is no longer wanted')),
+    ),
+  join: (peer, token) =>
+    joinAt({ id: peer, addresses: found.get(peer) ?? [], token }).catch((err: unknown) =>
+      fail('join your other device', err),
+    ),
+  ensureKey: async () => {
+    await keyRead;
+    if (!key) await keepKey(makeKey());
+  },
+  note: noteError,
+});
+/** What each device found calls itself, as it last answered: one that does not is not listed. */
+const names = new Map<string, string>();
+/** Whether a found device is one to offer: not this one, not yours, not removed. */
+const stranger = (id: string): boolean =>
+  id !== deviceId() && !isRemoved(devices(), id) && !yours().some((d) => d.id === id);
+/** What Nearby shows now: the devices to offer, the attempt under way, and how the last one ended. */
+export function nearbyNow(): View & { rows: { id: string; name: string }[] } {
+  const rows = [...names].filter(([id]) => found.has(id) && stranger(id)).map(([id, name]) => ({ id, name }));
+  return { ...nearby.view(), rows };
+}
+/** A device's name, pressed. */
+export function nearbyPress(id: string): void {
+  const name = names.get(id);
+  if (name === undefined) noteError('join a device nearby', new Error('it is no longer found'));
+  else nearby.press({ id, name }).catch((err: unknown) => fail('join your other device', err));
+}
+/** Yes: both show the number. */
+export function nearbyYes(): void {
+  nearby.yes().catch((err: unknown) => fail('join your other device', err));
+}
+/** No, and Back within Sync. */
+export const nearbyNo = (): void => nearby.cancel();
+
+/** How often a found device is asked its name, while Nearby shows. */
+const LOOK_MS = 5000;
+let looking = false;
+let lookedAt = 0;
+let wasShown = false;
+async function look(): Promise<void> {
+  const before = JSON.stringify([...names]);
+  const ids = [...found.keys()].filter(stranger);
+  for (const id of names.keys()) if (!ids.includes(id)) names.delete(id);
+  for (const id of ids) {
+    if (!onScreen() || nearby.busy()) break;
+    const name = await nearby.look(id);
+    if (name === null) names.delete(id);
+    else names.set(id, name);
+  }
+  if (JSON.stringify([...names]) !== before) nearbyPage.changed();
+}
+/** Once a second: the attempt's clock, the looking, and Join asking again for a refused network. */
+function tick(): void {
+  const shown = onScreen();
+  if (shown && !wasShown) {
+    nearby.opened();
+    names.clear();
+    lookedAt = 0;
+  }
+  wasShown = shown;
+  nearby.tick();
+  if (shown && !looking && !nearby.busy() && Date.now() - lookedAt >= LOOK_MS) {
+    looking = true;
+    lookedAt = Date.now();
+    look()
+      .catch((err: unknown) => fail('look for devices nearby', err))
+      .finally(() => {
+        looking = false;
+      });
+  }
+  // allowed in Settings while Join stayed: taken up without leaving it
+  if (joinOpen && !allowed && !retrying && document.visibilityState === 'visible' && Date.now() % 2000 < 1000) {
+    retrying = true;
+    meet()
+      .catch((err: unknown) => fail('meet your other devices', err))
+      .finally(() => {
+        retrying = false;
+      });
+  }
+}
+let retrying = false;
+
 /** Say this device is here, and hear what it is called and where (the network may have changed). */
 async function say(): Promise<void> {
   if (!shell) return;
@@ -440,14 +558,16 @@ async function meet(ask = false): Promise<void> {
   // an iPhone asks for the local network as soon as it listens: not for someone with no device to meet
   await keyRead;
   if (!ask && !key && !joinOpen) return;
-  allowed = s.network ? await s.network(ask) : true;
+  const may = s.network ? await s.network(ask) : true;
   if (ask) asking = false;
-  if (allowed && !meeting) {
+  if (!may) {
+    refusedNetwork(ask);
+    return;
+  }
+  if (!meeting) {
     meeting = true;
     try {
-      await s.serve((path, body) =>
-        path === '/sync' ? answer(here, body) : Promise.resolve(new TextEncoder().encode(WINDOW)),
-      );
+      await s.serve((path, body) => (path === '/sync' ? answerSync(body) : Promise.resolve(windowPage())));
       await say();
       await s.find(heard);
     } catch (err) {
@@ -455,25 +575,50 @@ async function meet(ask = false): Promise<void> {
       meeting = false;
       // an iPhone says its refusal here (Devices.swift): the page says it where it matters
       if (err instanceof Error && err.message.includes('local network is not allowed')) {
-        noteError('meet your other devices', err);
-        allowed = false;
-        changed();
+        if (allowed || ask) noteError('meet your other devices', err);
+        refusedNetwork(ask);
         return;
       }
       throw err;
     }
-  } else await say();
+    allowed = true;
+  } else {
+    allowed = true;
+    await say();
+  }
   changed();
   syncFound();
 }
-/** Sync is opened with a device known, or Join: the moment to ask for the local network, where it
- * must be asked for. Never for someone who came to export. */
+/** The network is refused: drawn when that is news (asked again every 2 s on Join, it is not). */
+function refusedNetwork(ask: boolean): void {
+  const news = allowed || ask;
+  allowed = false;
+  if (news) changed();
+}
+const windowPage = (): Uint8Array => new TextEncoder().encode(WINDOW);
+/** A request to /sync: a device nearby asking to join, or else a sync's. */
+async function answerSync(body: Uint8Array): Promise<Uint8Array> {
+  const near = await nearby.answer(body).catch((err: unknown) => {
+    // refused as every request that cannot be answered is; why is kept here
+    noteError('answer a device nearby', err);
+    throw err;
+  });
+  return near ?? answer(here, body);
+}
+/** Sync is opened on a device that has your key, or Join: the moment to ask for the local network,
+ * where it must be asked for. Never for someone who came to export. */
 export function devicesOpened(joining = false): void {
   joinOpen = joining;
-  if (!shell || (!joining && !yours().length)) return;
-  asking = !!shell.network && !meeting;
-  if (asking) changed();
-  meet(true).catch((err: unknown) => fail('meet your other devices', err));
+  const s = shell;
+  if (!s) return;
+  const open = (): void => {
+    if (!joining && !key) return;
+    asking = !!s.network && !meeting;
+    if (asking) changed();
+    meet(true).catch((err: unknown) => fail('meet your other devices', err));
+  };
+  if (joining || keyKnown) open();
+  else keyRead.then(open).catch((err: unknown) => fail('meet your other devices', err));
 }
 /** Whether the local network is refused, and whether the person is being asked for it now. */
 export const network = (): { allowed: boolean; asking: boolean } => ({ allowed, asking });
@@ -517,6 +662,11 @@ export function installDevices(after: () => void): void {
   setInterval(() => {
     if (document.visibilityState === 'visible') syncFound();
   }, 60_000);
+  setInterval(tick, 1000);
+  // hidden: No is sent at once, before the app is held still
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') nearby.cancel();
+  });
   onKeptObjects(soon);
   onKept(soon);
 }
