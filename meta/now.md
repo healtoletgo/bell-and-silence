@@ -15,11 +15,12 @@ public, so no keys and nothing private. Last written 2026-12-31.
   before and after are the same. Not yet done on real phones.
 - **`src/review.json` is the page Shawn reviews from** (`/review/`): keep it true with each piece.
 
-- **TestFlight has the latest build** (2026-12-31): Sky; the new Time's first step; **Sync**, one page for Export, Import,
-  Health and Devices (`review/sync/`, and DESIGN.md over it); removing a device. Google's testers still have 597.
-- **The new Time** (`review/time/`, which Shawn said yes to): days down, hours across, Days Year All, a day one row. Not yet tried on a real phone
-  (the keyboard over Find, a real pinch). Find and then pinching, sliding on All, are built on branch `time` (worktree
-  `../bellandsilence-sync`), not merged or published. DESIGN.md says how Time is.
+- **TestFlight has build 733** (2026-12-31): Sky; **the new Time** (`review/time/`) with Find, pinching and sliding on All; **Sync**, one page for Export,
+  Import, Health and Devices; removing a device. Not yet tried on a real iPhone. Google's testers still have 597.
+- **In design, for Shawn to see first:** joining a device, case by case (`review/join/`; they could not follow the Join page of 727), and a full day as
+  the nearest distance of Time in place of a list (`review/day/`).
+- **Being built:** the exchange by which two nearby devices join by name, without its page: branch `nearby`, worktree `../bellandsilence-nearby`. The
+  privacy page needs a line for it, which waits for Shawn.
 
 **Waits for Shawn**
 
