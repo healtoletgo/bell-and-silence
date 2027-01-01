@@ -32,7 +32,7 @@ import { installSit, sitItems } from './sit.ts';
 import { namesGiven } from './state.ts';
 import { damageNote, doc, doUndo, paintUndo, renameSessions, S } from './store.ts';
 import { drawSync, installSync, showSync } from './sync-page.ts';
-import { closeSheet, installTime, redrawTime, renderTime, showTime, stepScale, timePlace } from './time.ts';
+import { escTime, installTime, redrawTime, renderTime, showTime, stepScale, timePlace } from './time.ts';
 import { selectable, setRender, sheetOpen, ui } from './ui.ts';
 
 /** The bell shown in the editor, if any: the open page's, or the open sheet's. */
@@ -336,17 +336,18 @@ export function installStudio(): void {
         // an input method's Esc is its own
         if (e.isComposing) return;
         e.preventDefault();
-        closeSheet();
+        escTime();
         return;
       }
-      if (closest(e.target, 'input,select,textarea')) return blurTarget(e);
-      // Esc undoes one level: a session, its day, then Time itself (Back)
-      if (!closeSheet()) back();
+      if (closest(e.target, 'input,select,textarea,[contenteditable]')) return blurTarget(e);
+      // Esc closes Find first, then leaves Time (Back)
+      if (!escTime()) back();
       return;
     }
     if (ui.view === 'time' && (e.key === '+' || e.key === '=' || e.key === '-')) {
       // never from a field, and not the browser's own zoom
       if (e.metaKey || e.ctrlKey || closest(e.target, 'input,select,textarea,[contenteditable]')) return;
+      e.preventDefault();
       stepScale(e.key === '-' ? -1 : 1);
       return;
     }
@@ -471,7 +472,11 @@ function installTyping(): void {
     root.style.setProperty('--vv-h', `${vv?.height ?? window.innerHeight}px`);
   };
   const typingIn = (t: EventTarget | null): boolean => !!closest(t, '.sheet input,.sheet textarea');
-  const seekingIn = (t: EventTarget | null): boolean => !!closest(t, '#timeQ');
+  // a session's fields in Time are as Find's: the page ends where the keyboard begins
+  // (only where typing raises a keyboard: elsewhere the foot stays)
+  const raised = window.matchMedia('(pointer: coarse)');
+  const seekingIn = (t: EventTarget | null): boolean =>
+    !!closest(t, '#timeQ') || (raised.matches && !!closest(t, '#timePages textarea,#timePages [contenteditable]'));
   document.addEventListener('focusin', (e) => {
     const into = typingIn(e.target) ? 'typing' : seekingIn(e.target) ? 'seeking' : null;
     if (!into) return;

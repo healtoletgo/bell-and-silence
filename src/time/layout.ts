@@ -441,6 +441,7 @@ export function placeAt(v: View, days: Days, scroll: number, was: Anchor, m: Pic
     if (!x) return was;
     return { day: days.first + x.block.d, sel: idOf(x.slot.i), y: (x.block.top - scroll) / H };
   }
+  if (!('list' in v)) return was;
   const { list } = v;
   let held = stand(days, was);
   const y = held ? yAt(list, held.d) - scroll : Number.NaN;
@@ -455,7 +456,7 @@ export function placeAt(v: View, days: Days, scroll: number, was: Anchor, m: Pic
 }
 /** The scroll that puts what the anchor holds where it says. */
 export function scrollFor(v: View, days: Days, a: Anchor, m: Pick<Metrics, 'H' | 'k'>): number {
-  const { H, k } = m;
+  const { H } = m;
   const most = Math.max(0, fullOf(v) - H);
   const latest = a.day === null && a.sel === null;
   const held = stand(days, a);

@@ -1,5 +1,6 @@
-// Time's drawing (DESIGN.md, "Time"): one canvas painter for the marks at every distance, and one
-// row maker for the words, which are text and buttons. Only what is near the screen is drawn.
+// Time's drawing at All, Year and Month (DESIGN.md, "Time"): one canvas painter for the marks, and one
+// row maker for the words, which are text and buttons. Only what is near the screen is drawn. Nearer is
+// time-closer.ts.
 import { el, fail, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
 import type { Days, Month, Sit } from '../time/days.ts';
@@ -28,9 +29,8 @@ export interface Shown {
   k: number;
   /** the hour it is */
   nowH: number;
-  /** the session open, and the day its sheet is of (a row index) */
-  sel: string | null;
-  day: number | null;
+  /** the day held (a row index) */
+  here: number;
 }
 export const xAt = (v: Shown, h: number): number => v.G + ((v.W - v.G - v.R) * h) / 24;
 
@@ -78,7 +78,6 @@ export function paint(cv: HTMLCanvasElement, v: Shown, dpr: number, s: number): 
   const last = Math.floor(dayAt(laid, s + 2 * H));
   const mine = new Path2D();
   const theirs = new Path2D();
-  const picked = new Path2D();
   for (let d = first; d <= last; d++) {
     const a = days.from[d] ?? 0;
     const b = days.from[d + 1] ?? 0;
@@ -99,7 +98,7 @@ export function paint(cv: HTMLCanvasElement, v: Shown, dpr: number, s: number): 
       const next = marks[i + 1];
       if (next && next.h >= m.h + m.len - 0.01) w = Math.min(w, Math.max(2, xAt(v, next.h) - x - 1.5));
       w = Math.min(w, edge - x);
-      const path = m.sit.id === v.sel ? picked : m.sit.mine ? mine : theirs;
+      const path = m.sit.mine ? mine : theirs;
       path.roundRect(x, y - tall / 2, w, tall, Math.min(tall / 2, w / 2, 4));
     });
   }
@@ -109,7 +108,6 @@ export function paint(cv: HTMLCanvasElement, v: Shown, dpr: number, s: number): 
   g.fillStyle = colour('--mine');
   g.fill(mine);
   g.fillStyle = colour('--select');
-  g.fill(picked);
   // now, on today's row
   const tall = 28 * k * Math.max(0, t - 1);
   if (tall && !days.found) g.fillRect(xAt(v, v.nowH) - 1, yOfDay(v, days.today) - tall / 2, 2, tall);
@@ -144,7 +142,7 @@ function wanted(v: Shown, s: number): Map<string, Want> {
     const near = (d: number, until: number, make: (top: number, h: number) => Want): void => {
       const top = yAt(laid, d);
       const h = yAt(laid, until) - top;
-      if (top + h > a && top < b) want.set(`${laid.scale}${d}`, make(top, h));
+      if (top + h > a && top < b) want.set(`${laid.t < 0.5 ? 'year' : 'month'}${d}`, make(top, h));
     };
     if (laid.t < 0.5) for (const y of days.years) near(y.d, y.end, (top, h) => ({ k: 'year', top, h, y }));
     else for (const m of days.months) near(m.d, m.end, (top, h) => ({ k: 'month', top, h, m }));
@@ -233,7 +231,7 @@ function rowOf(v: Shown, r: Rows, w: Want): HTMLElement {
     // a press with a pointer is a place, taken by the page (time.ts); one with none behind it (a key, a
     // screen reader) means the button pressed
     b.addEventListener('click', (e) => {
-      if (v.laid.scale === 'days' || e.detail === 0 || !r.pointed()) go();
+      if (v.laid.t > 1.5 || e.detail === 0 || !r.pointed()) go();
     });
     box.append(b);
     return b;
@@ -289,7 +287,7 @@ export function drawRows(v: Shown, r: Rows, s: number): void {
     node.style.visibility = '';
     node.style.transform = `translateY(${w.top}px)`;
     node.style.height = `${w.h}px`;
-    if (w.k === 'sit') node.firstElementChild?.classList.toggle('on', w.d === v.day);
+    if (w.k === 'sit') node.firstElementChild?.classList.toggle('here', w.d === v.here && !v.days.found);
     if (w.k === 'month') node.classList.toggle('tight', w.h < 17 * v.k);
     before = node;
   }

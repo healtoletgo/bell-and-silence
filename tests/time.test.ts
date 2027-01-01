@@ -182,7 +182,7 @@ test('the ribbons: a day at least a screen, empty days one line, today a line of
   const d = few();
   const r = ribbonOf(d, M);
   assert.deepEqual(
-    r.blocks.map((b) => [b.run, b.d, b.until]),
+    r.blocks.map((x) => [x.run, x.d, x.until]),
     [
       [false, 0, 0],
       [true, 1, 2],
@@ -263,10 +263,7 @@ test('a session gone: its other record, the first of its day, the nearest day wi
 });
 
 test('after a delete: another app’s record of it, else the next that day, else the previous', () => {
-  const d = workedOut(
-    [ours('a', [[0, 5]]), ours('b', [[60, 65]]), ours('c', [[120, 125]])],
-    [theirs('w', 60, 65)],
-  );
+  const d = workedOut([ours('a', [[0, 5]]), ours('b', [[60, 65]]), ours('c', [[120, 125]])], [theirs('w', 60, 65)]);
   assert.equal(afterDelete(d, 'b'), 'w');
   assert.equal(afterDelete(d, 'a'), 'b');
   assert.equal(afterDelete(d, 'c'), 'b');
@@ -365,7 +362,7 @@ test('between two distances everything is between: heights move, and nothing jum
   assert.equal(between(0.5, 2, 4, 10), 3);
   assert.equal(between(1.5, 2, 4, 10), 7);
   const days = workedOut([ours('y', [[0, 20]])], [], 'UTC', T0 + 900 * DAY);
-  const tall = (t: number): number => (layOut(days, t, M).tops[days.N] ?? 0);
+  const tall = (t: number): number => layOut(days, t, M).tops[days.N] ?? 0;
   let last = tall(0);
   for (let t = 0.05; t <= 2.001; t += 0.05) {
     const y = tall(t);
