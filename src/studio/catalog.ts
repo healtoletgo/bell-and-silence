@@ -3,6 +3,7 @@
 // in which sections they show and in what a tap does (open, or add).
 import { el, timeEl } from '../dom.ts';
 import { ICONS } from '../icons.ts';
+import { list, row } from '../row.ts';
 import * as K from '../score/index.ts';
 import { bellLine, practiceLine } from './look.ts';
 import { glyphEl } from './notation.ts';
@@ -114,7 +115,7 @@ export function renderList(box: HTMLElement, o: ListOptions): void {
     any = true;
     const into = box.appendChild(el('section', `cpart c-${sec}`));
     into.appendChild(heading(sec, o, plus));
-    for (const id of rows) into.appendChild(row(id, o));
+    if (rows.length) into.appendChild(list(rows.map((id) => catalogRow(id, o))));
   }
   if (!any)
     box.appendChild(el('p', 'hint cnone', q ? `Nothing matches ‘${o.query?.trim() ?? ''}’.` : 'Nothing here yet.'));
@@ -142,38 +143,35 @@ function heading(sec: Section, o: ListOptions, plus: { title: string; tap: () =>
   return h;
 }
 
-/** One row of the list: its glyph, name, a line of its notes, its length; with `sound`, its Play or Strike. */
-export function row(id: string, o: Omit<ListOptions, 'sections'>): HTMLElement {
-  const b = el('button', 'citem');
-  b.type = 'button';
-  if (o.draggable) {
-    b.dataset['proto'] = id;
-    b.title = `Add ${K.displayName(S, id)}: tap to put it after the selection, or drag it into place`;
-  }
-  const text = el('span', 'ctext');
-  const name = el('span', 'cname', K.displayName(S, id));
+/** A catalog object's row: its name, its line (a practice, a bell) or its glyph, a line of its notes, its
+ * length; with `sound`, its Play or Strike. `as`: the name it is shown by, where not its own. */
+export function catalogRow(id: string, o: Omit<ListOptions, 'sections'>, as?: string): HTMLLIElement {
+  const name = el('span', 'cname', as ?? K.displayName(S, id));
   const changed = o.changed?.(id) ?? null;
   if (changed) {
     const dot = el('span', 'dirty');
     dot.title = 'Changes not saved yet';
     name.appendChild(dot);
   }
-  text.appendChild(name);
   const kind = K.kindOf(S, id);
-  // a practice and a bell are each a line, under the name; the rest, a glyph beside it
-  if (kind === 'score') text.appendChild(practiceLine(changed ?? id));
-  else if (kind === 'bell') text.appendChild(bellLine(id));
-  else b.append(glyphEl(id));
-  b.append(text);
   const notes = K.firstLine(S, id);
-  if (notes && !o.brief) text.appendChild(el('span', 'cnotes', notes));
-  else if (notes) b.title = notes;
   const len = lenText(changed ?? id);
-  if (len) b.appendChild(timeEl('span', 'clen', len));
-  b.addEventListener('click', () => o.tap(id));
-  if (!o.sound) return b;
-  // the row and its sound side by side: two buttons, neither inside the other
-  const r = el('div', 'crow');
-  r.append(b, soundButton(changed ?? id));
-  return r;
+  // a practice and a bell are each a line, under the name; the rest, a glyph beside it
+  const line = kind === 'score' ? practiceLine(changed ?? id) : kind === 'bell' ? bellLine(id) : undefined;
+  const li = row({
+    name,
+    ...(line ? { line } : { lead: glyphEl(id) }),
+    ...(len ? { word: timeEl('span', 'clen', len) } : {}),
+    ...(notes && !o.brief ? { say: [el('span', 'cnotes', notes)] } : {}),
+    // the row and its sound side by side: two buttons, neither inside the other
+    ...(o.sound ? { act: soundButton(changed ?? id) } : {}),
+    tap: () => o.tap(id),
+  });
+  const open = li.querySelector<HTMLElement>('.ropen');
+  if (!open) throw new Error(`the row of ${id} has nothing to open`);
+  if (o.draggable) {
+    open.dataset['proto'] = id;
+    open.title = `Add ${K.displayName(S, id)}: tap to put it after the selection, or drag it into place`;
+  } else if (notes && o.brief) open.title = notes;
+  return li;
 }

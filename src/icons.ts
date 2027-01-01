@@ -35,6 +35,8 @@ export const ICONS = {
   restart: line('<path d="M19.39 13.3A7.5 7.5 0 1 1 15.75 5.5"/><path d="M14.7 1.64l1.05 3.86-3.86 1.04"/>'),
   pause: solid('<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>'),
   copy: line('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V7a2 2 0 0 1 2-2h8"/>'),
+  // to a file (Export): an arrow up out of a tray
+  out: line('<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 13v6.5h14V13"/>'),
   save: line('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>'),
   undo: line('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
   // a bell (the score's glyph for one): Strike
@@ -52,6 +54,8 @@ export const ICONS = {
   phone: line('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
   tablet: line('<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M11 18.5h2"/>'),
   heart: line('<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'),
+  // a file from here (Import): an arrow down into a tray
+  into: line('<path d="M12 3.5V15M7.5 10.5L12 15l4.5-4.5M5 13v6.5h14V13"/>'),
   sync: line(
     '<path d="M19 10a7 7 0 0 0-12.6-3.4M5 14a7 7 0 0 0 12.6 3.4"/><path d="M6 3.5v3.3h3.3M18 20.5v-3.3h-3.3"/>',
   ),

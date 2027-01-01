@@ -7,6 +7,7 @@ import { barsFollowPage, installNative } from './native.ts';
 import { installWays } from './native-ways.ts';
 import { installPages } from './pages.ts';
 import { installStudio } from './studio/index.ts';
+import { back } from './studio/nav.ts';
 import { press } from './studio/player.ts';
 import { openFromAddress, openLink, practicesNow } from './studio/ways.ts';
 import { themeColor } from './theme.ts';
@@ -14,7 +15,7 @@ import { interruptStale, mergeIn } from './time/db.ts';
 
 installInstrument();
 installStudio();
-installPages();
+installPages(back);
 installNative({ press, keep: mergeIn });
 installWays({ open: openLink, practices: practicesNow });
 openFromAddress();

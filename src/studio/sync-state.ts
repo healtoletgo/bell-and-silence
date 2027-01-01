@@ -156,25 +156,26 @@ export interface Glance {
 }
 export function sentence(g: Glance): string {
   if (g.removed && !g.devices.length) return g.removed;
+  // by their own names ("Robin's iPad"), and never more than one line of them
   const names = (list: { name: string }[]): string =>
-    list.length > 2 ? `${list[0]?.name}, ${list[1]?.name} and others` : list.map((d) => d.name).join(' and your ');
+    list.length > 2 ? `${list[0]?.name} and ${list.length - 1} others` : list.map((d) => d.name).join(' and ');
   if (g.blocked) return `This ${g.here} may not use your network.`;
   const failed = g.devices.filter((d) => d.last?.failed);
-  if (failed.length) return `Your ${names(failed)} could not sync.`;
+  if (failed.length) return `${names(failed)} could not sync.`;
   if (g.devices.some((d) => (d.last?.version ?? 0) > g.version)) return `This ${g.here} needs an update.`;
   // known only from their last sync: it may have been updated since
   const old = g.devices.filter((d) => d.last?.version !== undefined && d.last.version < g.version);
-  if (old.length) return `Your ${names(old)} had an older version when they last synced.`;
+  if (old.length) return `${names(old)} had an older version when they last synced.`;
   const { row, owed, name } = g.health;
   if (owed && (row === 'owed' || row === 'update'))
     return `${count(owed)} ${owed === 1 ? 'is' : 'are'} not sent to ${name} yet.`;
   const news = g.devices.filter((d) => d.news);
-  if (news.length) return `New here since your ${names(news)} last synced.`;
+  if (news.length) return `${names(news)} ${news.length > 1 ? 'are' : 'is'} behind.`;
   const unmet = g.devices.filter((d) => !d.last?.at);
-  if (unmet.length) return `Your ${names(unmet)} has not synced with this ${g.here} yet.`;
+  if (unmet.length) return `${names(unmet)} ${unmet.length > 1 ? 'have' : 'has'} not synced with this ${g.here} yet.`;
   const large = g.devices.filter((d) => d.tooLarge);
-  if (large.length) return `A file here is too large to sync to your ${names(large)}.`;
-  if (g.devices.length) return 'Nothing new here since your devices synced.';
+  if (large.length) return `A file here is too large to sync to ${names(large)}.`;
+  if (g.devices.length) return 'Everything here is synced.';
   if (row === 'sent') return `Your sessions are sent to ${name}.`;
   if (row === 'showing') return `${name} only shows sessions here.`;
   if (row) return `${name} is not allowed yet.`;

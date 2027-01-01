@@ -40,7 +40,7 @@
   --t-body: 18px;
   --t-lead: 20px;
   --t-title: 24px;
-  --t-head: 30px;
+  --t-head: 28px;
   --t-display: 40px;
   /* radii: small parts; fields and images; cards and sheets. Circles are 50%, pills 999px */
   --r-s: 4px;
@@ -52,6 +52,24 @@
   --onland: #eef1f8;
   --onland2: #a9b2cb;
   --played: var(--gilded);
+  /* a list's own ground, and the line between two of its rows: felt more than seen, yet a list */
+  --pane: rgba(190, 205, 255, 0.05);
+  --between: rgba(214, 224, 255, 0.13);
+  /* the sky of a page of words, from its top to the foot of a long one: deep night, the sky before
+  dawn, first light */
+  --sky-top: #070b1c;
+  --tape: linear-gradient(
+    to bottom,
+    var(--sky-top) 0,
+    #0d132b 300px,
+    #171e41 600px,
+    #242a52 960px,
+    #2c2f5a 1300px,
+    #3a345f 1640px,
+    #4b3a5e 1980px,
+    #583c54 2300px,
+    #64414e 2640px
+  );
   font-variant-numeric: lining-nums;
   color-scheme: dark;
 }
@@ -78,6 +96,23 @@
   --onland: #f4f7ee;
   --onland2: #c5d5c8;
   --played: #e08a00;
+  --pane: rgba(255, 255, 255, 0.34);
+  --between: rgba(20, 37, 47, 0.13);
+  /* by day: morning, noon, late light, dusk */
+  --sky-top: #9cc4e4;
+  --tape: linear-gradient(
+    to bottom,
+    var(--sky-top) 0,
+    #c4dcea 250px,
+    #e2edf1 480px,
+    #f4ebd9 720px,
+    #ffe3bd 960px,
+    #ffd5b0 1240px,
+    #f8c8b6 1560px,
+    #e9c2c6 1880px,
+    #d2c2dc 2200px,
+    #bcc3e3 2640px
+  );
   color-scheme: light;
 }
 * {
@@ -126,7 +161,7 @@ body {
   line-height: 1.4;
 }
 body,
-:root :is(button, input, .ptime, .clen, .durshow, .ptitle, .stamp) {
+:root :is(button, input, .ptime, .clen, .durshow, .head h2, .stamp, .ropen) {
   font-variant-numeric: lining-nums;
 }
 h1,
@@ -648,42 +683,23 @@ td.acts {
   }
 }
 .editor {
-  position: fixed;
-  inset: 0;
   display: grid;
   grid-template-rows: auto 1fr;
   /* one column, never wider than the window: a long line in it (the kin strip) scrolls itself */
   grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
   /* it gives its room to an opening panel as the panel slides in, on the panel's own timing */
   transition: right var(--calm);
 }
-/* the page's head: the open score's own sheet (sheet.ts renderPage), drawn in the page: the header
-   line, then its properties in one wrapping row, and its notes, set in from the edge under its name */
-/* in the band its right keeps the window's controls' 20px on the left (desktop/main.ts trafficLightPosition) */
+/* the editor's head, and under it the open score's properties and notes (sheet.ts renderPage), starting
+   where its name does */
 .ehead {
-  /* where the name's text begins (Back, the glyph and their gaps): the properties and notes start there too */
-  --indent: 100px;
+  --indent: 36px;
   min-width: 0;
-  padding: var(--head-top)
-    max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), calc(20 * var(--in-band))) 4px
-    max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
+  padding-bottom: 4px;
 }
-.ehead > .shead {
-  position: static;
-  background: none;
-  padding: 0;
-  gap: 8px;
-  /* a row of buttons: its height theirs, not the name's line, so it centres where they do */
-  height: 44px;
-}
-.ehead > .shead .glyph {
-  margin: 0 4px 0 0;
-}
-.ehead > .shead h3,
-.ehead > .shead .sname {
-  flex: 0 1 auto;
-  font-size: clamp(24px, 5vw, var(--t-head));
+.ehead > :not(header) {
+  margin-left: max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left));
+  margin-right: max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), calc(20 * var(--in-band)));
 }
 .ehead > .sprops {
   display: flex;
@@ -715,13 +731,6 @@ td.acts {
   .ehead {
     --indent: 0px;
   }
-  /* Back's arrow, not its target, is on that edge */
-  .ehead > .shead > .iconbtn:first-child {
-    margin-left: -10px;
-  }
-  .ehead > .shead > .iconbtn:first-child svg {
-    margin-left: -7px;
-  }
 }
 /* the narrowest phones: the names give up their spare room, so each control stays beside its own */
 @media (max-width: 385px) {
@@ -734,7 +743,9 @@ td.acts {
 @media (orientation: landscape) and (max-height: 500px) {
   .ehead {
     --indent: 0px;
-    padding-top: max(6px, var(--bar-row));
+  }
+  .editor {
+    --head-top: max(6px, var(--bar-row));
   }
   .ehead > .sprops {
     gap: 0 20px;
@@ -1396,7 +1407,8 @@ body.dragging {
   cursor: ew-resize;
 }
 /* the header's name: a field that looks like a title until it is typed in */
-.shead .sname {
+.shead .sname,
+.head input.sname {
   /* as wide as the name, up to the room there is: cut short only when there is no more */
   flex: 0 1 auto;
   field-sizing: content;
@@ -1415,15 +1427,15 @@ body.dragging {
   font-family: var(--f-read);
   font-weight: 500;
 }
-.shead .sname::placeholder {
+:is(.shead, .head) .sname::placeholder {
   color: var(--ink);
   opacity: 1;
 }
 /* only a name that can be changed is underlined when hovered */
-.shead input.sname:hover {
+:is(.shead, .head) input.sname:hover {
   border-bottom-color: var(--line);
 }
-.shead .sname:focus {
+:is(.shead, .head) .sname:focus {
   outline: none;
   border-bottom-color: var(--sage);
 }
@@ -1937,7 +1949,7 @@ body.dragging {
   margin: 0;
   top: var(--csec-top, 0);
   z-index: 1;
-  font-family: var(--f-display);
+  font-family: var(--f-read);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1948,74 +1960,152 @@ body.dragging {
   position: static;
   color: var(--ink);
   letter-spacing: 0;
-  font-size: 17px;
+  font-size: var(--t-title);
   font-weight: 500;
 }
-.citem {
+/* ---------- the one row (row.ts): every list is a pale ground with its rows on it ---------- */
+.rows {
+  list-style: none;
+  margin: 8px var(--bleed, -12px) 0;
+  padding: 4px 0;
+  background: var(--pane);
+  border-radius: 18px;
+}
+.ritem {
+  position: relative;
   display: flex;
-  /* a length with no room beside its name goes under it */
-  flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+}
+li:not(.led) > .ritem {
+  padding-left: 12px;
+}
+/* the line between two rows, from the names' edge to the ground's */
+.rows > li:not(:last-child)::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 0 14px 0 12px;
+  background: var(--between);
+}
+.rows > li.led:not(:last-child)::after {
+  margin-left: 60px;
+}
+.ritem > .ract {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.ropen {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 9px;
   background: none;
   border: 0;
-  cursor: pointer;
   text-align: left;
+  text-decoration: none;
   color: var(--ink);
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  min-height: 62px;
-  padding: 6px 0;
-  gap: 14px;
 }
-.citem .glyph {
+button.ropen,
+a.ropen {
+  cursor: pointer;
+}
+button.ropen:disabled {
+  cursor: default;
+}
+.rlead {
   flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.rlead svg {
+  width: 25px;
+  height: 25px;
+}
+.rlead .glyph {
   width: 40px;
   height: 40px;
 }
-.ctext {
-  /* never narrower than its longest word, so the length goes under before a word is cut */
-  flex: 1 1 0;
-  min-width: auto;
-  max-width: 100%;
+.rbody {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
-/* only the name says how wide the row's words must be: its drawn line and notes take what there is */
-.ctext > :not(.cname) {
-  contain: inline-size;
+/* the name, and at its end how long or when: under it where there is no room */
+.rtop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 10px;
 }
-.cname {
-  /* a name of one long word breaks rather than run over its length */
-  overflow-wrap: break-word;
+.rname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 21px / 1.2 var(--f-read);
   hyphens: auto;
-  font-size: 21px;
-  font-weight: 500;
-  line-height: 1.2;
+}
+.rword {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+/* the line and the words under it take the row's width and never widen it */
+.rline,
+.rsay {
+  display: block;
+  contain: inline-size;
+  min-width: 0;
+}
+.rsay {
+  font-size: var(--t-small);
+  line-height: 1.3;
+  color: var(--muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.rchev {
+  flex: none;
+  color: var(--muted);
+}
+.rchev svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.ropen[aria-expanded="true"] .rchev {
+  transform: rotate(180deg);
+}
+.rmore {
+  padding: 0 20px 12px 12px;
+}
+li.led > .rmore {
+  padding-left: 60px;
 }
 .cnotes {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-style: normal;
-  color: var(--muted);
-  font-family: var(--f-body);
-  font-size: 16px;
-  line-height: 1.25;
-  text-wrap: pretty;
 }
 .clen {
-  flex: none;
-  margin-left: auto;
-  font-size: 18px;
   color: var(--ink);
 }
 /* only where there is a pointer: a finger leaves its hover behind, and the name stayed gold */
 @media (hover: hover) {
-  .citem:hover .cname {
-    color: var(--accent);
+  button.ropen:enabled:hover .rname,
+  a.ropen:hover .rname {
+    color: var(--select);
   }
 }
 .cnone {
@@ -2046,24 +2136,6 @@ body.dragging {
   font-size: var(--t-body);
   color: var(--ink);
 }
-/* the draft last open: a row as the others are, on its own ground */
-.crow.continue .ckicker {
-  display: block;
-  font-family: var(--f-display);
-  font-size: var(--t-caption);
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gilded);
-  margin-bottom: 2px;
-}
-.crow.continue {
-  margin: 0 -12px 12px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--r-l);
-  background: color-mix(in srgb, var(--leaf) 22%, var(--bg));
-}
 /* the grip: the selected object's handle; the one place a drag in the score starts */
 .grip {
   position: absolute;
@@ -2091,7 +2163,7 @@ body.dragging {
   }
 }
 /* a changed score: a dot after its name, a little apart from it */
-.shead .dirty {
+:is(.shead, .head) .dirty {
   flex: none;
   margin-left: 2px;
 }
@@ -2307,43 +2379,176 @@ body.dragging {
   display: grid !important;
   pointer-events: none;
 }
-/* ---------- the practice page: what it is, how long, Play ---------- */
-/* the practice page: its own scene, before it begins */
-.practice {
+/* ---------- every page (pages.ts): its ground, its column, its head ---------- */
+.page {
+  --pad: 24px;
   position: fixed;
   inset: 0;
   background: var(--bg);
-  grid-template: auto 1fr auto / minmax(0, 640px);
-  justify-content: center;
-  display: block;
+}
+/* these two keep the app's own edge, as their rows do */
+.home,
+.editor {
+  --pad: var(--edge);
+}
+.home {
+  --head-layer: 8;
+}
+.home,
+.practice {
+  --head-ground: none;
+}
+.head {
+  position: sticky;
+  top: 0;
+  z-index: var(--head-layer, 3);
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--head-min, auto);
+  flex-wrap: var(--head-wrap, nowrap);
+  row-gap: 0;
+  /* the signs' glyphs, not their targets, on the words' edges */
+  padding: var(--head-top)
+    max(
+      calc(var(--pad) - 10px),
+      env(safe-area-inset-right, 0px),
+      var(--bar-right),
+      calc(20 * var(--in-band)),
+      var(--head-room, 0px),
+      calc((100% - var(--words)) / 2 - 10px)
+    )
+    4px
+    max(
+      calc(var(--pad) - 10px),
+      env(safe-area-inset-left, 0px),
+      var(--bar-left),
+      calc((100% - var(--words)) / 2 - 10px)
+    );
+  background: var(--head-ground, linear-gradient(var(--bg) 78%, transparent));
+}
+.htitle {
+  flex: 1;
+  min-width: 0;
+  /* the title's middle on the signs' middle, whether or not a line is under it */
+  padding-top: max(0px, calc(22px - var(--t-head) * var(--k, 1) * 0.575));
+}
+.htitle:first-child {
+  padding-left: 10px;
+}
+.htitle:last-child {
+  padding-right: 10px;
+}
+.head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+  font: 500 calc(var(--t-head) * var(--k, 1)) / 1.15 var(--f-read);
+  color: var(--ink);
+}
+.head h2:focus {
+  outline: 0;
+}
+.head h2 > svg {
+  flex: none;
+  width: 38px;
+  height: 28px;
+}
+.hname {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.head input.sname {
+  font: inherit;
+}
+/* the editor keeps a long name to one line */
+.editor .hname {
   overflow: hidden;
-  padding: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.head p {
+  margin: 1px 0 0;
+  font-size: calc(var(--t-small) * var(--k, 1));
+  line-height: 1.2;
+  color: var(--muted);
+}
+.head p:empty {
+  display: none;
+}
+/* ---------- a page of words: the sky behind it, moved at half the speed of its words ---------- */
+.skied {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  timeline-scope: --scroll;
+  --head-ground: none;
+}
+.skied > .words {
+  position: relative;
+  overflow: hidden auto;
+  scroll-timeline: --scroll;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 18px);
+}
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(100% + var(--reach));
+  background: var(--tape);
+  will-change: transform;
+  /* half a pixel of sky for each of words, and no further than its reach (pages.ts) */
+  --reach: 1800px;
+  animation: sky linear both;
+  animation-timeline: --scroll;
+  animation-range: 0 3600px;
+}
+@keyframes sky {
+  to {
+    transform: translateY(-1800px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky {
+    animation: none;
+  }
+}
+.sky svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 900px;
+  fill: var(--white);
+}
+.sky .lit {
+  top: 0;
+}
+.sky .first {
+  bottom: 0;
+}
+:root[data-theme="day"] .sky .lit,
+:root:not([data-theme="day"]) .sky .first {
+  display: none;
+}
+/* ---------- the practice page: what it is, how long, Play ---------- */
+/* the practice page: its own scene, before it begins */
+.practice {
+  display: flex;
+  flex-direction: column;
+  /* the words end where Duration and Play begin */
+  padding-bottom: calc(100vh - var(--foot, 70vh) + 172px);
+  overflow: hidden;
   --foot-was: 70vh;
   --col: min(100vw, 560px);
 }
-.phead {
-  display: flex;
-  justify-content: space-between;
-  /* the arrow and the dots, not their targets, on the text's edges */
-  margin: 0 -14px;
-}
-.pnameline {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.ptitle {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font:
-    500 40px / 1.1 "Alegreya",
-    Georgia,
-    serif;
-}
-.pnameline .namefield {
+.head .namefield {
   max-width: calc(100% - 56px);
 }
 .pwords > p {
@@ -2445,207 +2650,231 @@ body.dragging {
   }
 }
 /* ---------- About: which build this is, and whose words, letters and stars it shows ---------- */
-.about {
-  position: fixed;
-  inset: 0;
-  overflow: hidden auto;
-  background: var(--bg);
-  display: grid;
-  grid-template: auto auto 1fr / minmax(0, 1fr);
+/* a page of words: its column, its parts (pages.ts part), their words and buttons */
+/* quiet words and warnings are read against a coloured sky: a step stronger than on plain ground */
+.skied {
+  --pad: 20px;
+  --muted: #b9c1d7;
+  --warn: #ffb294;
 }
-.about > .phead,
-.acol {
+:root[data-theme="day"] .skied {
+  --muted: #33454f;
+  --warn: #822808;
+}
+.skied > .words > .col {
   width: 100%;
-  max-width: 640px;
+  max-width: calc(var(--words) + 2 * var(--pad));
   margin: 0 auto;
-  padding: 0 max(24px, env(safe-area-inset-right, 0px), var(--bar-right)) 0
-    max(24px, env(safe-area-inset-left, 0px), var(--bar-left));
+  padding: 6px max(var(--pad), env(safe-area-inset-right, 0px), var(--bar-right))
+    calc(56px + env(safe-area-inset-bottom, 0px)) max(var(--pad), env(safe-area-inset-left, 0px), var(--bar-left));
 }
-.about > .phead {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: var(--head-top) max(10px, env(safe-area-inset-right, 0px), var(--bar-right)) 4px
-    max(10px, env(safe-area-inset-left, 0px), var(--bar-left));
-  background: linear-gradient(var(--bg) 78%, transparent);
+.part {
+  padding-top: 30px;
 }
-.about > .phead .iconbtn {
-  color: var(--muted);
+.part:first-child,
+.part.here {
+  padding-top: 4px;
 }
-.about > .phead .iconbtn svg {
-  width: 22px;
-  height: 22px;
-}
-.ahero {
-  text-align: center;
-  padding: clamp(12px, 5vh, 48px) 0 28px;
-}
-.ahero svg {
-  width: 116px;
-  height: 84px;
-}
-.ahero .wm {
-  margin: 22px 0 0;
-  font:
-    500 38px / 1.1 "Alegreya",
-    Georgia,
-    serif;
-  letter-spacing: 0;
-  text-indent: 0;
+.part > h3 {
+  margin: 0;
+  font: 500 var(--t-title) / 1.2 var(--f-read);
   color: var(--ink);
 }
-.ahero .wm b {
-  color: var(--gilded);
-  font-weight: 500;
-}
-.ahero > p {
+.plede,
+.sout {
   margin: 6px 0 0;
-  font: italic 300 var(--t-lead) / 1.5 var(--f-accent);
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.sout {
+  color: var(--ink);
+}
+.btns + .plede,
+.btns + .sout {
+  margin-top: 12px;
+}
+.plede.warn,
+.sout.warn {
+  color: var(--warn);
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.skied .sword {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 19px;
+  border: 1px solid color-mix(in srgb, var(--ink) 34%, transparent);
+  border-radius: 22px;
+  background: var(--pane);
+  font: 500 var(--t-body) var(--f-body);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.skied .sword.go {
+  border-color: transparent;
+  background: var(--button);
+  color: #14252f;
+}
+.skied .sword.danger {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.skied .sword:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sword > svg {
+  width: 20px;
+  height: 20px;
+}
+@media (min-width: 900px) {
+  .part:has(> h3) {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    column-gap: 30px;
+    padding-top: 44px;
+  }
+  .part:has(> h3):first-child,
+  .part.here:has(> h3) {
+    padding-top: 20px;
+  }
+  .part > * {
+    grid-column: 2;
+  }
+  .part > h3 {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    align-self: start;
+  }
+  .part > h3 + .rows {
+    margin-top: -8px;
+  }
+  .part.here .rword {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .part > .wideonly {
+    display: none;
+  }
+}
+/* About: a title page, then its parts */
+.atitle {
+  text-align: center;
+  padding: 14px 0 8px;
+}
+.atitle > svg {
+  display: block;
+  width: 112px;
+  height: 81px;
+  margin: 0 auto 14px;
+}
+.atitle .wm {
+  margin: 0;
+  font: 500 var(--t-display) / 1.1 var(--f-read);
+  color: var(--ink);
+}
+.atag {
+  margin: 4px 0 0;
+  font: italic 400 var(--t-lead) / 1.3 var(--f-read);
   color: var(--muted);
 }
-.abuild {
-  text-align: center;
+#aboutBuild p {
+  margin: 0;
   font-size: var(--t-small);
   color: var(--muted);
-  padding-bottom: 12px;
 }
-.abuild > p {
-  margin: 0;
-}
-.abuild > .aversion {
+#aboutBuild .aversion {
+  margin-top: 18px;
   font-size: var(--t-body);
   color: var(--ink);
 }
-.abuild > .afull {
+#aboutBuild .afull {
   font: 400 var(--t-note) / 1.6 var(--f-mono);
+  overflow-wrap: anywhere;
   user-select: text;
   -webkit-user-select: text;
 }
-/* the build leads to its source: quiet, as the line is, in a target a finger can find */
-.afull > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
+#aboutBuild .btns,
+.aend .btns {
+  justify-content: center;
 }
-.afull > a > svg {
-  width: 16px;
-  height: 16px;
-}
-@media (hover: hover) {
-  .afull > a:hover {
-    color: var(--ink);
-  }
-}
-.abuild > .anote {
-  max-width: 400px;
-  margin: 6px auto 0;
-  font-size: var(--t-note);
+#aboutBuild .anote {
+  max-width: 20em;
+  margin: 10px auto 0;
   text-wrap: balance;
 }
-.acol h3 {
-  margin: 48px 0 14px;
-  text-align: center;
-  color: var(--ink);
-  font:
-    500 26px / 1.2 "Alegreya",
-    Georgia,
-    serif;
-  letter-spacing: 0;
-  text-transform: none;
+.prose p,
+.aend > p {
+  margin: 8px 0 0;
+  max-width: 33em;
+  font: 400 19px / 1.5 var(--f-read);
+  text-wrap: pretty;
+  /* a typeface's notice holds a long address */
+  overflow-wrap: anywhere;
 }
-/* each part opens under a gilded dot, the logo's sun */
-.acol h3::before {
-  content: "";
-  display: block;
-  width: 6px;
-  height: 6px;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  background: var(--gilded);
-}
-.acol > p {
-  font: 400 var(--t-lead) / 1.6 var(--f-accent);
-  margin: 0 0 16px;
-}
-.acol a {
+.skied .prose a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--gilded);
-  text-decoration-thickness: 1px;
+  text-decoration-color: var(--accent);
   text-underline-offset: 3px;
 }
-.acol a:hover {
-  color: var(--select);
-}
-/* the sources, as a book's last pages set them: the work, and under it who and when */
-.acol ul {
-  list-style: none;
-  margin: 24px 0;
-  padding: 0;
-}
-.acol li {
-  margin: 0 0 16px;
-  break-inside: avoid;
-}
-.acol li > a {
-  font: italic 400 var(--t-lead) / 1.4 var(--f-accent);
-}
-.acol li > span {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--t-small);
-  line-height: 1.5;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-.acol summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: var(--t-small);
-  color: var(--muted);
-}
-.acol pre {
-  white-space: pre-wrap;
-  margin: 0;
-  padding: 16px;
-  border-radius: var(--r-m);
-  background: var(--surface);
-  font: 400 var(--t-caption) / 1.6 var(--f-mono);
-}
-.acol > .awrite {
-  margin: 56px 0 24px;
+.aend {
+  padding-top: 56px;
   text-align: center;
+}
+.aend > p {
+  margin: 0 auto;
   text-wrap: balance;
 }
-/* the brand's hills close the page */
-.ahills {
-  align-self: end;
-  width: 100%;
-  height: clamp(110px, 17vw, 200px);
-  display: block;
+.skied details {
+  margin-top: 12px;
 }
-.ahills path {
-  fill: var(--mark);
+.skied summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  font-weight: 500;
+  cursor: pointer;
 }
-.ahills path:nth-child(1) {
-  opacity: 0.28;
+.skied summary::-webkit-details-marker {
+  display: none;
 }
-.ahills path:nth-child(2) {
-  opacity: 0.5;
+.skied summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1.75px 1.75px 0;
+  translate: 0 -2px;
+  rotate: 45deg;
 }
-.ahills path:nth-child(3) {
-  opacity: 0.85;
+.skied details[open] > summary::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+.skied pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 400 var(--t-caption) / 1.5 var(--f-mono);
+  color: var(--muted);
 }
 /* copied: the check is drawn in one stroke, and stands a moment (dom.ts copyButton) */
 .iconbtn.copied,
-.about > .phead .iconbtn.copied {
+.skied .sword.copied {
   color: var(--verdigris);
 }
 .copied path {
@@ -2841,6 +3070,10 @@ body.widening {
   gap: 12px;
 }
 /* ---------- catalog sections: the title narrows, its + makes one from nothing ---------- */
+/* a sheet's ground is plain: its list is a shade of the ink (Home's list, a sheet by name, lies on the sky) */
+.editor .sheet {
+  --pane: color-mix(in srgb, var(--ink) 4%, transparent);
+}
 .csectitle {
   font: inherit;
   letter-spacing: inherit;
@@ -2943,7 +3176,7 @@ button.csectitle:hover {
 }
 /* day and night: the switch on Home, and the fade from one to the other (src/theme.ts) */
 /* an action that cannot be done now (Undo with nothing to undo) is greyed, as menu items are */
-.hhead .iconbtn:disabled,
+.head .iconbtn:disabled,
 .shead .iconbtn:disabled {
   opacity: 0.35;
   cursor: default;
@@ -3112,7 +3345,7 @@ button.csectitle:hover {
   color: var(--bg);
   opacity: 1;
 }
-.crow > .play.short:disabled {
+.ritem > .play.short:disabled {
   background: none;
   color: var(--warn);
 }
@@ -3152,13 +3385,13 @@ button.csectitle:hover {
   opacity: 0.7;
 }
 /* a row that adds says so where it is pointed at: a + at its end */
-.citem[data-proto] {
+.ropen[data-proto] {
   position: relative;
 }
-.citem[data-proto]::after {
+.ropen[data-proto]::after {
   content: "+";
   position: absolute;
-  right: 10px;
+  right: 0;
   top: 50%;
   translate: 0 -50%;
   width: 26px;
@@ -3174,16 +3407,16 @@ button.csectitle:hover {
   transition: opacity 0.15s;
   pointer-events: none;
 }
-.citem[data-proto]:hover::after,
-.citem[data-proto]:focus-visible::after {
+.ropen[data-proto]:hover::after,
+.ropen[data-proto]:focus-visible::after {
   opacity: 1;
 }
-.citem[data-proto]:hover .clen,
-.citem[data-proto]:focus-visible .clen {
+.ropen[data-proto]:hover .rword,
+.ropen[data-proto]:focus-visible .rword {
   visibility: hidden;
 }
 /* a name that can be typed in keeps room to type in, however short */
-.shead input.sname {
+:is(.shead, .head) input.sname {
   min-width: 4ch;
 }
 /* a header with no spacer (the catalog's): its title takes the free room, so its ✕ sits at the end */
@@ -3213,12 +3446,6 @@ button.csectitle:hover {
   content: "";
   position: absolute;
   inset: -8px -4px;
-}
-/* on a phone the editor's header gives its glyph's room to the name */
-@media (max-width: 600px) {
-  .ehead > .shead .glyph {
-    display: none;
-  }
 }
 /* a fold's title: one look wherever there is one, as Home's section titles are: its name, quiet,
    and a chevron at the right that turns down when it is open */
@@ -3304,36 +3531,13 @@ body::before {
   box-shadow: inset 0 0 0 1.5px var(--ink);
   color: var(--ink);
 }
-/* a row of the list with its sound at its right (a practice's Play, a bell's Strike): the row is the
-   row's own button, the sound a button beside it */
-.crow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.crow,
-.citem {
-  border-bottom: 0;
-}
-.crow > .citem {
-  flex: 1;
-  min-width: 0;
-  border-bottom: 0;
-}
-.crow > button:last-child,
-.crow > button:nth-child(2) {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-right: -11px;
-}
 /* a row's Play is a secondary act, as its Strike is: the icon alone, no disc (a screen's one filled
    disc is its main act) */
-.crow > .play {
+.ritem > .play {
   background: none;
   color: var(--ink);
 }
-.crow > .play:hover {
+.ritem > .play:hover {
   background: var(--hover-ground);
 }
 /* anything but a score opened (a bell) is its page alone: its head and body, scrolled; no notation,
@@ -3348,12 +3552,9 @@ body::before {
 }
 /* ---------- Home: the practices, the whole page (studio/home.ts) ---------- */
 .home {
-  position: fixed;
-  inset: 0;
   display: grid;
   grid-template-rows: auto 1fr;
   grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
 }
 /* the catalog is the page: no sheet over anything; its contents stay a readable width, in the middle */
 .home > #homeSheet {
@@ -3378,35 +3579,8 @@ body::before {
   --hl: max(var(--edge), env(safe-area-inset-left, 0px), var(--bar-left), calc((100% - 640px) / 2));
   --hr: max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right), calc((100% - 640px) / 2));
 }
-.home > .hhead {
-  width: 100%;
-  box-sizing: border-box;
-  padding-left: var(--hl);
-  padding-right: var(--hr);
-  /* small icons in their 44 px targets, as + is */
-  padding-bottom: 4px;
-  z-index: 8;
-}
-.home > .hhead,
 .home > #homeSheet {
   position: relative;
-}
-.home > .hhead .brand {
-  min-width: 0;
-}
-.home > .hhead .wm {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.home > .hhead .iconbtn svg {
-  width: 22px;
-  height: 22px;
-}
-/* the ensō carries Home's head: it has the weight of the rows' Play, not of a small action */
-.home > .hhead #timeBtn svg {
-  width: 30px;
-  height: 30px;
 }
 .home > #homeSheet > * {
   margin-left: var(--hl);
@@ -3428,12 +3602,6 @@ body::before {
 .csecplus {
   margin: 0 -13px 0 0;
 }
-.home > .hhead > .iconbtn:last-child {
-  margin-right: -13px;
-}
-.home .crow > button:last-child {
-  margin-right: -11px;
-}
 /* the last line, in a browser: there is an app */
 #homeSheet > .getapp {
   /* on the land's ground, to the edges and the foot of the page */
@@ -3449,56 +3617,6 @@ body::before {
 #homeSheet > .getapp a {
   color: var(--onland);
   white-space: nowrap;
-}
-#homeSheet > .continue {
-  margin-top: 4px;
-  margin-bottom: 12px;
-}
-/* its head: the brand, small; Undo, and day or night */
-.hhead {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: var(--head-top) max(var(--edge), env(safe-area-inset-right, 0px), var(--bar-right)) 12px
-    max(calc(var(--edge) + 8px), env(safe-area-inset-left, 0px), var(--bar-left));
-}
-.hhead > .spacer {
-  flex: 1;
-}
-.hhead .iconbtn,
-.emore > .iconbtn {
-  color: var(--ink);
-}
-.hhead .iconbtn:hover:not(:disabled) {
-  color: var(--ink);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-weight: 400;
-}
-.brand svg {
-  flex: none;
-  width: 38px;
-  height: 28px;
-}
-.brand .wm {
-  white-space: nowrap;
-  font:
-    500 24px / 1 "Alegreya",
-    Georgia,
-    serif;
-  letter-spacing: 0;
-  color: var(--ink) !important;
-}
-.brand .wm b {
-  color: var(--gilded);
-  font-weight: 500;
-}
-:root[data-theme="night"] .brand .wm {
-  color: var(--sand);
 }
 /* typing in a sheet: the keyboard leaves little room, so the sheet takes all that is left of the
    screen and what is under it is hidden (see installTyping); the layout stays as it was */
@@ -3525,18 +3643,6 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   margin: 0;
   padding-left: var(--hl);
   padding-right: var(--hr);
-}
-.home .csec ~ .crow {
-  margin: 0;
-}
-.home > .hhead .emore {
-  margin-right: -13px;
-}
-.ckicker {
-  color: var(--muted) !important;
-  letter-spacing: 0 !important;
-  text-transform: none !important;
-  font-size: var(--t-small) !important;
 }
 .pill::before,
 .bellmore .ctl:not(:has(select))::before {
@@ -3657,6 +3763,8 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   --muted: var(--onland2);
   --accent: var(--gilded);
   --hover-ground: rgba(255, 255, 255, 0.08);
+  --pane: rgba(255, 255, 255, 0.08);
+  --between: rgba(255, 255, 255, 0.16);
   color: var(--ink);
   background: var(--land);
   padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
@@ -3687,6 +3795,11 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   --warn: #ff9f7a;
   --leaf: #5a6ca0;
   --played: var(--gilded);
+  --pane: rgba(190, 205, 255, 0.05);
+  --between: rgba(214, 224, 255, 0.13);
+  /* a practice has its own sky: these are only night's, were a page of words ever to stand in it */
+  --sky-top: #070b1c;
+  --tape: none;
   --ink: #f3f5fb;
   --muted: #c3cbdf;
   --line: rgba(255, 255, 255, 0.42);
@@ -3696,21 +3809,14 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   --hover-ground: rgba(255, 255, 255, 0.1);
   color: var(--ink);
 }
-.practice > .phead {
-  position: absolute;
-  z-index: 3;
-  top: var(--head-top);
-  left: max(10px, env(safe-area-inset-left, 0px), var(--bar-left));
-  right: max(10px, env(safe-area-inset-right, 0px), var(--bar-right));
-  margin: 0;
-}
 .practice > .pwords {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  top: calc(var(--head-top) + 52px);
-  left: calc((100vw - var(--col)) / 2 + 24px);
+  align-self: center;
+  flex: 0 1 auto;
+  min-height: 0;
   width: calc(var(--col) - 48px);
-  max-height: calc(var(--foot) - 172px - var(--head-top) - 52px);
+  margin-top: 8px;
   overflow-y: auto;
   scrollbar-width: none;
   padding-bottom: 24px;
@@ -3809,21 +3915,25 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     0 0 0 3px var(--beadring, var(--surface)),
     inset 0 0 0 1.5px rgba(40, 28, 0, 0.35);
 }
+/* the hills stand before it */
+.ridge svg:not(.sunup) {
+  position: relative;
+}
 .ridge .sunup {
   position: absolute;
-  left: calc(50% - 38px);
-  top: 4px;
-  width: 76px;
-  height: 76px;
+  left: calc(50% - min(42%, 520px) - 26px);
+  top: 62px;
+  width: 52px;
+  height: 52px;
   color: var(--sun);
   fill: currentColor;
 }
 :root[data-theme="night"] .ridge .sunup {
   /* the moon as it is tonight: its icon's disc is 16 of 24 */
-  left: calc(50% - 57px);
-  top: -14px;
-  width: 114px;
-  height: 114px;
+  left: calc(50% - min(42%, 520px) - 39px);
+  top: 49px;
+  width: 78px;
+  height: 78px;
   color: #e9edf5;
 }
 :root[data-theme="night"] .ridge .sunup circle {
@@ -3858,9 +3968,6 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   width: 38px;
   height: 38px;
 }
-:root[data-theme="night"] .ahills path {
-  fill: #33406f;
-}
 :is(details.bfold, details.sec, details.more) > summary {
   letter-spacing: 0;
   color: var(--ink);
@@ -3882,11 +3989,14 @@ html.typing .canvas:not(.sheet *, .tpage *) {
 }
 /* a phone on its side: the words at the left, the arc, its length and Play at the right */
 @media (orientation: landscape) and (max-height: 500px) {
+  .practice {
+    padding-bottom: 12px;
+  }
   .practice > .pwords {
-    left: max(24px, env(safe-area-inset-left, 0px));
+    align-self: flex-start;
+    margin-left: max(24px, env(safe-area-inset-left, 0px), var(--bar-left));
     width: calc(50vw - 40px);
-    top: calc(var(--head-top) + 44px);
-    max-height: calc(100vh - var(--head-top) - 56px);
+    margin-top: 0;
   }
   .practice > .pstart {
     left: 50vw;
@@ -3898,9 +4008,6 @@ html.typing .canvas:not(.sheet *, .tpage *) {
     width: 72px;
     height: 72px;
     margin-left: -36px;
-  }
-  .ptitle {
-    font-size: 34px;
   }
   .player .media {
     inset: 44px 90px calc(100vh - var(--crown, 41vh) + 16px);
@@ -3963,30 +4070,11 @@ html.typing .canvas:not(.sheet *, .tpage *) {
   mask-image: linear-gradient(to right, #000 78%, transparent);
 }
 /* a practice and a bell: the name leads, its line is under it, and there is air before the next */
-.ctext:has(> .hline) {
-  overflow: visible;
-}
-.ctext:has(> .hline) > .cname {
-  font: 500 23px / 1.15 var(--f-read);
-}
-.citem:has(.hline) {
-  min-height: 66px;
-  padding: 4px 0 10px;
-  overflow: visible;
-}
-.crow > .play svg {
-  width: 18px;
-  height: 18px;
-  opacity: 0.75;
-}
 .player :is(.pcontrols, .ptime) {
   z-index: 4;
 }
 .player :is(.pname, .ptime) {
   text-shadow: none !important;
-}
-.home .continue {
-  margin-top: 10px;
 }
 .practice.dark .pstart .ph {
   color: var(--ink);
@@ -4028,110 +4116,16 @@ html.typing .canvas:not(.sheet *, .tpage *) {
 }
 
 /* ---------- Sync: this device, your devices, Health; Export and Import on the land (studio/sync-page.ts) ---------- */
-.about.sync {
-  grid-template: auto 1fr auto / minmax(0, 1fr);
-  background: linear-gradient(#9cc4e4 0, #c9dfec 24%, #e4eff4 50%, #f6ead6 80%, #ffe3bd 100%);
-}
-:root:not([data-theme="day"]) .about.sync {
-  background: linear-gradient(#070b1c 0, #121832 45%, #2a3058 100%);
-}
-.about.sync > .phead {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 4px;
-  margin: 0 auto;
-  /* as wide as the sky behind it, not as its words: painted past its sides, which makes nothing scroll */
-  background: none;
-  border-image: linear-gradient(#9cc4e4 78%, transparent) fill 0 / 0 / 0 100vw;
-}
-:root:not([data-theme="day"]) .about.sync > .phead {
-  background: none;
-  border-image: linear-gradient(#070b1c 78%, transparent) fill 0 / 0 / 0 100vw;
-}
-.sync > .phead h2 {
-  font-size: var(--t-title);
-  font-weight: 500;
-}
-.sync > .phead .splus {
-  margin-left: auto;
-}
-.sync > .acol {
-  align-self: start;
-  padding-bottom: 16px;
-}
-.sync button:not(.iconbtn) {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-}
 .sync p {
   margin: 0;
   text-wrap: pretty;
 }
-.sglance {
-  display: grid;
-  grid-template-columns: 1fr 52px;
-  gap: 16px;
-  align-items: center;
-  padding: 8px 0 18px;
-  min-height: 104px;
-}
-.sglance > p {
-  font: 500 var(--t-title) / 1.25 var(--f-read);
-  max-width: 17em;
-}
-.sbody svg {
+.sicon,
+.sicon svg {
   display: block;
-  width: 52px;
-  height: 52px;
-  color: var(--sun);
 }
-:root[data-theme="day"] .sbody svg {
-  fill: var(--sun);
-}
-.splace {
-  padding: 9px 0 11px;
-}
-.sync .stop {
+.ssay {
   display: block;
-  width: 100%;
-}
-.sname {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
-  position: relative;
-}
-button.stop .sname {
-  padding-right: 32px;
-}
-.sname b {
-  flex: 1 1 auto;
-  font: 500 var(--t-title) / 1.3 var(--f-read);
-  overflow-wrap: anywhere;
-}
-.swas {
-  font-size: var(--t-small);
-  white-space: nowrap;
-}
-.schev {
-  position: absolute;
-  right: 0;
-  top: 4px;
-  color: var(--muted);
-}
-.schev svg {
-  width: 20px;
-  height: 20px;
-}
-.stop[aria-expanded="true"] .schev {
-  transform: rotate(180deg);
 }
 .sline {
   display: block;
@@ -4174,10 +4168,8 @@ button.stop .sname {
   vertical-align: 0.24em;
   margin-right: 2px;
 }
-.ssay,
 .smore {
   font-size: var(--t-small);
-  margin: 4px 0 0;
 }
 .dim,
 .smore {
@@ -4189,88 +4181,8 @@ button.stop .sname {
 .smore p {
   margin-bottom: 8px;
 }
-.sync .sword {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-right: 28px;
-}
-.sword > span {
-  border-bottom: 1px solid var(--accent);
-  padding-bottom: 2px;
-  font-weight: 500;
-}
-.sync .sword.danger {
-  color: var(--warn);
-}
-.sync .sword.danger > span {
-  border-color: var(--warn);
-}
 .smore .sask {
   color: var(--ink);
-}
-.sword:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.sland {
-  background: linear-gradient(transparent 111px, var(--land) 111px);
-  color: var(--onland);
-  --ink: var(--onland);
-  --muted: var(--onland2);
-  --accent: var(--gilded);
-  --warn: #ffb799;
-  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
-}
-.sland > svg {
-  display: block;
-  width: 100%;
-  height: 112px;
-}
-.sland .h2 {
-  fill: #6f9374;
-}
-:root:not([data-theme="day"]) .sland .h2 {
-  fill: #161d3b;
-}
-.sland .h3 {
-  fill: var(--land);
-}
-.sacts {
-  display: grid;
-  gap: 14px;
-}
-.sacts p {
-  font-size: var(--t-small);
-  color: var(--muted);
-}
-.sacts .sout {
-  color: var(--ink);
-  margin-top: 8px;
-}
-.sync .sacts .sout.warn {
-  color: var(--warn);
-}
-@media (min-width: 600px) {
-  .sacts {
-    grid-template-columns: 1fr 1fr;
-    gap: 36px;
-  }
-}
-.sync .sadds button {
-  display: block;
-  width: 100%;
-  padding: 13px 0;
-}
-.sadds b {
-  display: block;
-  font: 500 var(--t-title) / 1.3 var(--f-read);
-}
-.sadds span {
-  display: block;
-  font-size: var(--t-small);
-  color: var(--muted);
-  margin-top: 3px;
 }
 .sync .sjoin p {
   margin-bottom: 14px;
@@ -4314,8 +4226,6 @@ button.stop .sname {
   --mine: #ffcb5c;
   --theirs: #93a0c0;
   --star: #f6c65e;
-  --hill: #1a2244;
-  --land: #080c1b;
   --c0: #080c1d;
   --c1: #0c1226;
   --c2: #3a2c3c;
@@ -4323,12 +4233,9 @@ button.stop .sname {
   --c4: #1e3a5a;
   --c5: #3c2b39;
   --c6: #12172e;
-  position: fixed;
-  inset: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
   color: var(--ink);
   font: 400 calc(18px * var(--k)) / 1.3 var(--f-body);
   /* two fingers here go nearer and further in it: the page is never zoomed */
@@ -4338,8 +4245,6 @@ button.stop .sname {
   --mine: #b06600;
   --theirs: #5d7383;
   --star: #a86400;
-  --hill: #6f9374;
-  --land: #2c4b43;
   --c0: #cdd6ea;
   --c1: #d3d9ec;
   --c2: #fae6d4;
@@ -4365,32 +4270,18 @@ button.stop .sname {
 .tscroll:focus {
   outline: 0;
 }
-.timehead {
-  display: flex;
-  /* the arrow where every page's is: at the top of the head, as far down as theirs */
-  align-items: flex-start;
-  gap: 4px;
-  flex: none;
-  min-height: calc(var(--head-top) + 54px * var(--k));
-  padding: var(--head-top) max(10px, env(safe-area-inset-right, 0px), var(--bar-right)) 4px
-    max(10px, env(safe-area-inset-left, 0px), var(--bar-left));
+.time {
+  --head-min: calc(var(--head-top) + 54px * var(--k));
 }
-.tplace {
-  flex: 1;
-  min-width: 0;
-}
-.tplace h2 {
-  font: 500 calc(25px * var(--k)) / 1.15 var(--f-read);
+.time .htitle h2 {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tplace p {
-  margin: 1px 0 0;
+.time .htitle p {
+  display: block;
   min-height: 1.2em;
-  font-size: calc(16px * var(--k));
-  line-height: 1.2;
-  color: var(--muted);
 }
 .thours {
   position: absolute;
@@ -4660,27 +4551,11 @@ button.stop .sname {
   text-wrap: balance;
   pointer-events: none;
 }
-/* the land at the foot */
+/* the five distances, on a plain bar */
 .tland {
   position: relative;
   flex: none;
-  background: var(--land);
-  color: var(--onland);
-}
-.time .tridge {
-  position: absolute;
-  left: 0;
-  bottom: 100%;
-  width: 100%;
-  height: 16px;
-  margin-bottom: -1px;
-  pointer-events: none;
-}
-.tridge .a {
-  fill: var(--hill);
-}
-.tridge .b {
-  fill: var(--land);
+  border-top: 1px solid var(--line);
 }
 .tlandbar {
   display: flex;
@@ -4705,17 +4580,14 @@ button.stop .sname {
   border: 0;
   background: none;
   font-size: calc(19px * var(--k));
-  color: var(--onland2);
+  color: var(--muted);
   cursor: pointer;
 }
 .tscales button[aria-checked="true"] {
-  color: var(--onland);
+  color: var(--ink);
   font-weight: 500;
-  text-decoration: underline #ffc24a 2px;
+  text-decoration: underline var(--accent) 2px;
   text-underline-offset: 7px;
-}
-.tland :focus-visible {
-  outline-color: #9fe0f0;
 }
 .ttoday {
   flex: none;
@@ -4970,25 +4842,15 @@ button.stop .sname {
   text-wrap: pretty;
 }
 .tpage > .sof {
-  box-sizing: border-box;
+  --bleed: 0;
   width: 100%;
   min-width: 0;
-  margin-top: 10px;
-  border-bottom: 0;
-}
-.tpage > .sof > .citem,
-.tpage > .sof.citem {
-  border-bottom: 0;
 }
 .tpage .sof .clen {
-  flex: 0 1 auto;
-  min-width: 0;
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.tpage > .sof:disabled {
-  cursor: default;
 }
 .tpage > .canvas.played {
   overflow: visible;
@@ -5064,7 +4926,7 @@ button.stop .sname {
 .tq::-webkit-search-cancel-button {
   display: none;
 }
-.time.finding .tplace {
+.time.finding .htitle {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -5072,21 +4934,24 @@ button.stop .sname {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.time.found .timehead {
-  flex-wrap: wrap;
-  row-gap: 0;
+.time.found {
+  --head-wrap: wrap;
 }
-.time.found .tplace {
+.time.found .htitle {
   position: static;
   order: 9;
   flex: 1 0 100%;
   width: auto;
   height: auto;
   clip-path: none;
-  padding: 2px 0 0 48px;
+  padding: 2px 0 0 46px;
 }
-.time.found .tplace h2 {
+.time.found .htitle h2 {
   display: none;
+}
+/* the head says Today: the day's own row keeps its room and says nothing */
+.time.headtoday .tnear :is(.day, .run).today {
+  visibility: hidden;
 }
 .task {
   position: absolute;
@@ -5140,39 +5005,33 @@ html.seeking .time > .tland {
 }
 /* little height (a phone on its side): the words of the foot move up to the head */
 @media (max-height: 480px) {
-  .timehead {
-    min-height: 52px;
-    padding-top: max(2px, env(safe-area-inset-top, 0px), var(--bar-top));
-    padding-bottom: 2px;
-    padding-right: 308px;
+  .time {
+    --head-min: 52px;
+    --head-top: max(2px, env(safe-area-inset-top, 0px), var(--bar-top));
+    --head-room: 308px;
   }
-  .time.asking > .timehead,
-  .time.found > .timehead {
-    padding-right: 10px;
+  .time.asking,
+  .time.found {
+    --head-room: 0px;
   }
-  .tplace {
+  .time .htitle {
     display: flex;
     align-items: baseline;
     gap: 12px;
     overflow: hidden;
     white-space: nowrap;
   }
-  .tplace h2 {
-    font-size: 22px;
+  .time .htitle h2 {
     flex: none;
   }
   .tland {
     position: absolute;
     right: max(8px, env(safe-area-inset-right, 0px));
     top: max(2px, env(safe-area-inset-top, 0px), var(--bar-top));
-    background: none;
-    color: var(--ink);
+    border: 0;
     z-index: 4;
   }
   .time.found > .tland {
-    display: none;
-  }
-  .time .tridge {
     display: none;
   }
   .tlandbar {
@@ -5184,10 +5043,5 @@ html.seeking .time > .tland {
   }
   .tscales button {
     font-size: 17px;
-    color: var(--muted);
-  }
-  .tscales button[aria-checked="true"] {
-    color: var(--ink);
-    text-decoration-color: var(--accent);
   }
 }

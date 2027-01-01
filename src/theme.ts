@@ -29,8 +29,11 @@ export function themeColor(): void {
   if (meta && c && meta.content !== c) meta.content = c;
 }
 
-/** The colour at the top of the sky that Home or a practice's page shows; null on a page with none. */
+/** The colour at the top of the sky that Home, a practice's page or a page of words shows; null on a
+ * page with none. */
 function skyTop(): string | null {
+  if (document.querySelector('.skied:not([hidden])'))
+    return getComputedStyle(document.documentElement).getPropertyValue('--sky-top').trim();
   const sky = document.querySelector<HTMLCanvasElement>(
     '#home:not([hidden]) > canvas.hsky, #practice:not([hidden]) > canvas.pscene',
   );

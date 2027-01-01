@@ -2,8 +2,9 @@
 // Year, Month, Day, Session. At every distance earlier is above and later below. This file alone holds
 // where one is (`place`), and the number between two distances lives only while it moves.
 import { $, closest, copyText, el, fail, reducedMotion } from '../dom.ts';
-import { Said } from '../errors.ts';
-import { ICONS } from '../icons.ts';
+import { Bug, Said } from '../errors.ts';
+import { ICONS, iconButton } from '../icons.ts';
+import { page, type Page as Shell } from '../pages.ts';
 import { civil, type Days, type Month, only, type Sit, workOut } from '../time/days.ts';
 import { amend, forget, keep, onKept, sessions } from '../time/db.ts';
 import { listsOf, matches, termsOf, wordsOf } from '../time/find.ts';
@@ -90,7 +91,29 @@ function shownDays(days: Days): Days {
   }
   return finds.found;
 }
-const query = (): HTMLInputElement => $('timeQ');
+/** Time's head: Find's field, Today and Find are its own. Made once, when first asked for. */
+let headMade: (Shell & { today: HTMLButtonElement; findButton: HTMLButtonElement }) | undefined;
+function head(): NonNullable<typeof headMade> {
+  if (headMade) return headMade;
+  const today = el('button', 'ttoday', 'Today');
+  today.type = 'button';
+  today.hidden = true;
+  const findButton = iconButton('find', 'Find', () => (place.find === null ? openFind() : closeFind()));
+  const made = page('time', {
+    title: 'Time',
+    find: { label: 'Find a session' },
+    acts: [today, findButton],
+    column: '100%',
+  });
+  today.addEventListener('click', goToday);
+  headMade = { ...made, today, findButton };
+  return headMade;
+}
+function query(): HTMLInputElement {
+  const q = head().find;
+  if (!q) throw new Bug('Time’s head has no field to find with');
+  return q;
+}
 /** The list of what there is to find, made for these sessions. */
 let listed: Days | null = null;
 /** Made before other apps had answered: its lines have no numbers yet. */
@@ -105,7 +128,7 @@ function drawFind(days: Days): void {
   root.classList.toggle('finding', q !== null);
   root.classList.toggle('asking', asking);
   root.classList.toggle('found', q !== null && !asking);
-  const button = $('timeFind');
+  const button = head().findButton;
   const label = q === null ? 'Find' : 'Close Find';
   if (button.getAttribute('aria-label') !== label) {
     button.setAttribute('aria-label', label);
@@ -118,7 +141,7 @@ function drawFind(days: Days): void {
   const ask = $('timeAsk');
   ask.hidden = !asking;
   // the number found is said as it changes, while Find is open
-  $('timeSum').setAttribute('aria-live', q === null ? 'off' : 'polite');
+  head().line.setAttribute('aria-live', q === null ? 'off' : 'polite');
   // made once for these sessions, and kept while hidden: clearing the field is a keystroke too
   const settled = othersSettled();
   if (asking && (listed !== days || unsure === settled) && !(onList && listed)) {
@@ -169,7 +192,7 @@ function closeFind(): void {
   moved = true;
   renderTime();
   note();
-  $('timeFind').focus({ preventScroll: true });
+  head().findButton.focus({ preventScroll: true });
 }
 /** What was typed, or a listed line pressed: the latest found, at the distance one is at. Nothing found
  * leaves where one is. */
@@ -208,7 +231,7 @@ function noteSoon(): void {
 /** The head, said to a screen reader once the day or session it names has changed and settled. */
 function sayHead(): void {
   const said =
-    `${$('timeTitle').textContent} ${place.scale === 'session' || place.scale === 'day' ? $('timeSum').textContent : ''}`.trim();
+    `${head().name.textContent} ${place.scale === 'session' || place.scale === 'day' ? head().line.textContent : ''}`.trim();
   const box = $('timeSaid');
   if (box.textContent !== said) box.textContent = said;
 }
@@ -423,6 +446,17 @@ const setText = (n: HTMLElement, t: string): void => {
   if (n.textContent !== t) n.textContent = t;
 };
 let ruler: CanvasRenderingContext2D | null = null;
+/** Whether these words have room as the head's title, as it is written now. */
+function fits(words: string): boolean {
+  const h = head().name;
+  ruler ??= document.createElement('canvas').getContext('2d');
+  if (!ruler) return true;
+  // from its parts: the whole `font` of a computed style is empty where a font-variant is set, and an empty one
+  // is not taken, so that the words were measured at the canvas's own 10 px
+  const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(h);
+  ruler.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
+  return ruler.measureText(words).width <= (h.parentElement?.clientWidth ?? 0) - 4;
+}
 /** A day as the head writes it, as long as there is room for the longest. */
 function dayTitle(day: number): string {
   if (!v) return '';
@@ -431,18 +465,12 @@ function dayTitle(day: number): string {
   if (day === today - 1) return 'Yesterday';
   const d = new Date(day * DAY_MS);
   const old = d.getUTCFullYear() !== new Date(today * DAY_MS).getUTCFullYear();
-  const h = $('timeTitle');
-  ruler ??= document.createElement('canvas').getContext('2d');
-  const fits = (words: string): boolean => {
-    if (!ruler) return true;
-    ruler.font = getComputedStyle(h).font;
-    return ruler.measureText(words + (old ? ' 30 2026' : ' 30')).width <= (h.parentElement?.clientWidth ?? 0) - 4;
-  };
+  const after = old ? ' 30 2026' : ' 30';
   const written = (w: number, m: number): string =>
     `${w ? `${(WEEKDAYS[d.getUTCDay()] ?? '').slice(0, w)} ` : ''}${(MONTHS[d.getUTCMonth()] ?? '').slice(0, m)} ${d.getUTCDate()}${old ? ` ${d.getUTCFullYear()}` : ''}`;
-  if (fits('Wednesday September')) return written(9, 9);
-  if (fits('Wed September')) return written(3, 9);
-  return fits('Wed Sep') ? written(3, 3) : written(0, 3);
+  if (fits(`Wednesday September${after}`)) return written(9, 9);
+  if (fits(`Wed September${after}`)) return written(3, 9);
+  return fits(`Wed Sep${after}`) ? written(3, 3) : written(0, 3);
 }
 /** The head: where one is, and how many and how long there. */
 function say(s: number, t: number): void {
@@ -461,6 +489,9 @@ function say(s: number, t: number): void {
   const held = stand(days, place);
   const sit = held ? days.sits[held.i] : undefined;
   const level = Math.round(t);
+  // Today stands in the head when one is elsewhere; first, as it takes its room from the title
+  const away = level >= 3 ? !!held && held.i !== days.sits.length - 1 : !atEnd();
+  head().today.hidden = place.find !== null || !away;
   if (days.found) {
     // no title: the field is the head then, with the count and hours of all found under it
   } else if (level >= 3) {
@@ -476,7 +507,7 @@ function say(s: number, t: number): void {
     const laid = layOut(days, t, v);
     if (level === 2) {
       const m = monthAt(Math.floor(dayAt(laid, s + hoursTall(v.k) + 4)));
-      title = `${MONTHS[m.m]} ${m.y}`;
+      title = fits(`September ${m.y}`) ? `${MONTHS[m.m]} ${m.y}` : short(m.d);
       a = m.d;
       b = m.end;
     } else if (level === 1) {
@@ -497,11 +528,12 @@ function say(s: number, t: number): void {
   let secs = 0;
   for (let d = a; d < b; d++) secs += days.secs[d] ?? 0;
   const any = (daysNow()?.sits.length ?? 0) > 0;
-  setText($('timeTitle'), title);
   // until theirs are settled, no count and no "none" is a claim
   const settled = othersSettled();
   const none = days.found ? '' : 'No sessions';
-  setText($('timeSum'), any && settled ? (sub ?? (n ? `${countSaid(n)}, ${totalSaid(secs)}` : none)) : '');
+  head().say(title, any && settled ? (sub ?? (n ? `${countSaid(n)}, ${totalSaid(secs)}` : none)) : '');
+  // said once: the day's own row leaves the word to the head
+  $('time').classList.toggle('headtoday', title === 'Today');
   const nothing = !any
     ? 'Nothing yet. What you play is kept here.'
     : days.found && !days.sits.length
@@ -509,9 +541,6 @@ function say(s: number, t: number): void {
       : '';
   // not over the list of what there is to find
   setText($('timeNone'), settled && !$('time').classList.contains('asking') ? nothing : '');
-  // Today stands in the head when one is elsewhere
-  const away = level >= 3 ? !!held && held.i !== days.sits.length - 1 : !atEnd();
-  $('timeToday').hidden = place.find !== null || !away;
   sayScales(motion?.goal ?? distanceOf(place.scale));
 }
 function sayScales(on: number): void {
@@ -1250,8 +1279,6 @@ export function installTime(draw_: () => void): void {
     next.focus();
     next.click();
   });
-  $('timeToday').addEventListener('click', goToday);
-  $('timeFind').addEventListener('click', () => (place.find === null ? openFind() : closeFind()));
   query().addEventListener('input', () => find(query().value));
   // the keyboard's own search key puts it away
   query().addEventListener('keydown', (e) => {

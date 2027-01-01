@@ -2,13 +2,14 @@
 import { builtins } from '../catalog.ts';
 import { el, fail, timeEl } from '../dom.ts';
 import { iconButton } from '../icons.ts';
+import { list, row } from '../row.ts';
 import type { Item, Layout, Store } from '../score/index.ts';
 import * as K from '../score/index.ts';
 import type { Sit } from '../time/days.ts';
 import { isOther, type OtherSession, startedAt } from '../time/other.ts';
 import * as T from '../time/session.ts';
 import { clockSaid, dayName, lengthSaid, listSaid, starsSaid, timeSaid } from '../time/words.ts';
-import { row } from './catalog.ts';
+import { catalogRow } from './catalog.ts';
 import { open } from './edit.ts';
 import { healthName } from './health.ts';
 import { go } from './nav.ts';
@@ -68,15 +69,13 @@ const clockAt = (s: T.Session, t: number): string => {
   return x ? timeSaid(x.wall + (t - x.at) * 1000, zones(), s.tz) : '';
 };
 /** The practice a session was made from, once gone: its row as it was played (its name and glyph then), nothing to open. */
-function goneRow(s: T.Session): HTMLElement {
+function goneRow(s: T.Session): HTMLLIElement {
   const st = storeOf(s);
-  const b = el('button', 'citem');
-  b.type = 'button';
-  b.disabled = true;
-  const text = el('span', 'ctext');
-  text.appendChild(el('span', 'cname', K.displayName(st, s.of) || s.name));
-  b.append(glyphEl(s.of, false, st), text);
-  return b;
+  return row({
+    name: el('span', 'cname', K.displayName(st, s.of) || s.name),
+    lead: glyphEl(s.of, false, st),
+    disabled: true,
+  });
 }
 /** Another app's session: where it is from, and the way to what is connected. */
 function fromSaid(apps: string): HTMLElement {
@@ -181,7 +180,7 @@ export function sessionPage(sit: Sit, today: number, o: Page): HTMLElement {
   box.append(notes);
   if (sit.also.length) box.append(el('p', 'tfrom', `Also in ${listSaid(appsOf(sit.also))}.`));
   // the practice it was made from, as the catalog draws a row: tap to open it (while it is there)
-  const made = K.get(S, s.of) ? row(s.of, { tap: open }) : goneRow(s);
+  const made = list([K.get(S, s.of) ? catalogRow(s.of, { tap: open }) : goneRow(s)]);
   made.classList.add('sof');
   box.append(made);
   // more than bells and silence played: the whole of it, down the page, as it happened

@@ -452,6 +452,7 @@ export class Closer {
         1,
       );
       day.classList.toggle('here', d === D && u < 0.5);
+      day.classList.toggle('today', d === days.today);
       const all = sitsOf(d);
       if (form === 3 && u < 0.4) {
         const notes = all.filter((s) => s.notes).length;

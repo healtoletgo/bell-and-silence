@@ -8,12 +8,7 @@ import { ICONS, iconButton } from './icons.ts';
 export const IDS = {
   // studio
   home: 'section',
-  homeUndo: 'button',
-  timeBtn: 'button',
   time: 'section',
-  timeBack: 'button',
-  timeTitle: 'h2',
-  timeSum: 'p',
   timeHours: 'div',
   timeField: 'div',
   timeScroll: 'div',
@@ -26,25 +21,20 @@ export const IDS = {
   timePages: 'div',
   timeSaid: 'p',
   timeNone: 'p',
-  timeQ: 'input',
-  timeFind: 'button',
   timeAsk: 'div',
   timeAt: 'div',
   timeFoot: 'div',
   timeScales: 'div',
-  timeToday: 'button',
   homeSheet: 'aside',
   ctop: 'div',
   csearch: 'input',
   clist: 'div',
   practice: 'section',
   about: 'section',
-  aboutHead: 'header',
-  aboutBack: 'button',
   aboutBuild: 'div',
   sync: 'section',
   editor: 'section',
-  ehead: 'header',
+  ehead: 'div',
   canvas: 'div',
   notation: 'div',
   catalog: 'aside',
@@ -542,15 +532,20 @@ export async function copyText(gather: () => Promise<string>): Promise<void> {
   note({ text: 'Copied by a selection: the clipboard refused.', error: account(refused) });
 }
 /** The one way to copy: a copy icon which, once the clipboard has the text, is a check for a moment. */
-export function copyButton(label: string, gather: () => Promise<string>): HTMLButtonElement {
+export function copyButton(label: string, gather: () => Promise<string>, words = false): HTMLButtonElement {
   let back = 0;
-  const say = (icon: 'copy' | 'check', words: string): void => {
-    b.innerHTML = ICONS[icon];
-    b.title = words;
-    b.setAttribute('aria-label', words);
+  const say = (icon: 'copy' | 'check', said: string): void => {
     b.classList.toggle('copied', icon === 'check');
+    if (words) {
+      b.innerHTML = ICONS[icon];
+      b.append(el('span', null, said));
+      return;
+    }
+    b.innerHTML = ICONS[icon];
+    b.title = said;
+    b.setAttribute('aria-label', said);
   };
-  const b = iconButton('copy', label, () => {
+  const run = (): void => {
     copyText(gather)
       .then(() => {
         say('check', 'Copied');
@@ -558,7 +553,13 @@ export function copyButton(label: string, gather: () => Promise<string>): HTMLBu
         back = window.setTimeout(() => say('copy', label), 1600);
       })
       .catch((err: unknown) => fail('copy it', err));
-  });
+  };
+  const b = words ? el('button', 'sword') : iconButton('copy', label, run);
+  if (words) {
+    b.type = 'button';
+    b.addEventListener('click', run);
+    say('copy', label);
+  }
   return b;
 }
 

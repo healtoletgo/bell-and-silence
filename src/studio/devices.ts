@@ -440,7 +440,7 @@ const joiner = joinerOf({
     toast(`${other.name} joined.${sessions}`, openSync);
     joinedNow(other.name, came);
     popup?.say(`${other.name} joined.${sessions}`, true);
-    meet().catch((err: unknown) => fail('meet your other devices', err));
+    meet().catch((err: unknown) => fail('reach your other devices', err));
   },
   note: noteError,
   fail,
@@ -500,7 +500,7 @@ function asked(join: Join): void {
   if (shell && joiner.view().attempt) devicesMeet();
 }
 const devicesMeet = (): void => {
-  meet(true).catch((err: unknown) => fail('meet your other devices', err));
+  meet(true).catch((err: unknown) => fail('reach your other devices', err));
 };
 /** A join link opened (the phone's own camera, or a link): Sync, which asks. False: not one. */
 export function joinLinkOpened(url: string): boolean {
@@ -556,7 +556,7 @@ function tick(): void {
   if (joinOpen && !allowed && !retrying && document.visibilityState === 'visible' && Date.now() % 2000 < 1000) {
     retrying = true;
     meet()
-      .catch((err: unknown) => fail('meet your other devices', err))
+      .catch((err: unknown) => fail('reach your other devices', err))
       .finally(() => {
         retrying = false;
       });
@@ -615,7 +615,7 @@ async function meet(ask = false): Promise<void> {
       meeting = false;
       // an iPhone says its refusal here (Devices.swift): the page says it where it matters
       if (err instanceof Error && err.message.includes('local network is not allowed')) {
-        if (allowed || ask) noteError('meet your other devices', err);
+        if (allowed || ask) noteError('reach your other devices', err);
         refusedNetwork(ask);
         return;
       }
@@ -648,10 +648,10 @@ export function devicesOpened(joining = false): void {
     if (!joining && !key) return;
     asking = !!s.network && !meeting;
     if (asking) changed();
-    meet(true).catch((err: unknown) => fail('meet your other devices', err));
+    meet(true).catch((err: unknown) => fail('reach your other devices', err));
   };
   if (joining || keyKnown) open();
-  else keyRead.then(open).catch((err: unknown) => fail('meet your other devices', err));
+  else keyRead.then(open).catch((err: unknown) => fail('reach your other devices', err));
 }
 /** Whether the local network is refused, and whether the person is being asked for it now. */
 export const network = (): { allowed: boolean; asking: boolean } => ({ allowed, asking });
@@ -680,10 +680,10 @@ export function installDevices(after: () => void): void {
   (async () => {
     await keyRead;
     await meet(!!join);
-  })().catch((err: unknown) => fail('meet your other devices', err));
+  })().catch((err: unknown) => fail('reach your other devices', err));
   // come to the front: shown again, or (a desktop window) chosen again from another app
   const front = (): void => {
-    meet().catch((err: unknown) => fail('meet your other devices', err));
+    meet().catch((err: unknown) => fail('reach your other devices', err));
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') front();

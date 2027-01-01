@@ -2,10 +2,11 @@
 // The model is src/score; the bells are src/bells. DESIGN.md, v5.
 
 import * as B from '../bells/index.ts';
-import { $, blurTarget, CALM_MS, closest, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
+import { $, blurTarget, CALM_MS, closest, el, fail, KEY_OWNERS, revealIn, slide } from '../dom.ts';
 import { setKnown } from '../failure.ts';
-import { ICONS, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
+import { ICONS, iconButton, moonIcon, paintIcons, SUN_ICON } from '../icons.ts';
 import { appKind } from '../native.ts';
+import { page } from '../pages.ts';
 import * as K from '../score/index.ts';
 import { onTheme, setTheme, theme, themeColor } from '../theme.ts';
 import { installAbout, showAbout } from './about.ts';
@@ -59,7 +60,7 @@ function render(): void {
     return;
   }
   if (ui.view === 'home') {
-    paintUndo($('homeUndo'));
+    paintUndo(homeUndo);
     renderTimeButton();
     renderHome();
     return;
@@ -138,9 +139,13 @@ function clearSel(): void {
   render();
 }
 
+// Home's two signs, made with its head
+let homeUndo: HTMLButtonElement;
+let timeBtn: HTMLButtonElement;
+
 /** Home's Time button: an ensō with one gold hand at the hour, drawn again every 15 minutes and whenever Home shows. */
 function renderTimeButton(): void {
-  const b = $('timeBtn');
+  const b = timeBtn;
   b.innerHTML = hourIcon(new Date());
   b.title = 'Time';
   b.setAttribute('aria-label', 'Time');
@@ -163,15 +168,23 @@ export function installStudio(): void {
     if (ui.view === 'home' || ui.view === 'practice') render();
   });
   paintIcons();
+  homeUndo = iconButton('undo', 'Undo', doUndo);
+  timeBtn = el('button', 'iconbtn');
+  timeBtn.type = 'button';
+  timeBtn.addEventListener('click', () => go(timePlace()));
+  let homeMore = moreMenu([]);
+  page('home', {
+    title: 'Bell & Silence',
+    label: 'Home',
+    mark: true,
+    back: false,
+    acts: [homeUndo, timeBtn, homeMore],
+    column: '640px',
+  });
   renderTimeButton();
   window.setInterval(() => {
     if (ui.view === 'home') renderTimeButton();
   }, 15 * 60_000);
-  $('timeBtn').addEventListener('click', () => go(timePlace()));
-  $('timeBack').addEventListener('click', back);
-  $('homeUndo').addEventListener('click', doUndo);
-  let homeMore = moreMenu([]);
-  $('timeBtn').after(homeMore);
   const homeMenu = (): void => {
     const toNight = theme() === 'day';
     const items: MenuItem[] = [

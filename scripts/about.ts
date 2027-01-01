@@ -21,7 +21,9 @@ function entry(s: TextSource): string {
   const right = s.licence === 'CC0 1.0' ? 'CC0 1.0' : 'Public domain';
   return `<li><a href="${asText(s.url)}" target="_blank" rel="noopener">${asText(s.work)}</a><span>${asText(by.join(', '))}. ${right}.</span></li>`;
 }
-const list = (sources: readonly TextSource[]): string => `<ul>\n${sources.map(entry).join('\n')}\n</ul>`;
+// about.ts (studio) draws these as rows of the app's one list
+const list = (sources: readonly TextSource[]): string =>
+  `<ul class="sources">\n${sources.map(entry).join('\n')}\n</ul>`;
 
 /** Each typeface's notice, then the one licence they share, whole (its terms ask that it goes with the fonts). */
 function typefaces(): string {
@@ -33,7 +35,7 @@ function typefaces(): string {
   const terms = files.map((t) => t.slice(t.indexOf('SIL OPEN FONT LICENSE Version 1.1')).trim());
   if (new Set(terms.map((t) => t.replace(/\s+/g, ' '))).size !== 1)
     throw new Error('about: the typefaces’ licences differ; show each');
-  return `<ul>\n${notices.map((n) => `<li><span>${asText(n)}</span></li>`).join('\n')}\n</ul>\n<details><summary>The licence</summary><pre>${asText(terms[0] ?? '')}</pre></details>`;
+  return `<div class="prose">\n${notices.map((n) => `<p>${asText(n)}</p>`).join('\n')}\n</div>\n<details><summary>The licence</summary><pre>${asText(terms[0] ?? '')}</pre></details>`;
 }
 
 export function aboutPage(page: string): string {

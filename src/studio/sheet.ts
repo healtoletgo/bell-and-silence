@@ -9,6 +9,7 @@ import type { Patch } from '../engine/index.ts';
 import { measure } from '../engine/index.ts';
 import { ICONS, iconButton } from '../icons.ts';
 import { canWriteTags, writeTag } from '../native-ways.ts';
+import { nameField, page, type Rename } from '../pages.ts';
 import { pill } from '../pill.ts';
 import type { Choice, Duration, Kind, Media, PropKey } from '../score/index.ts';
 import * as K from '../score/index.ts';
@@ -17,7 +18,6 @@ import { practiceIds, renderList, type Section, sectionTitle } from './catalog.t
 import { addFromCatalog, deleteAt, duplicateAt, open, restoreAll, saveAt } from './edit.ts';
 import { firstFrame, imageMedia, mediaSource, soundMedia } from './media.ts';
 import { moonPhase } from './moon.ts';
-import { back } from './nav.ts';
 import { glyphEl, laidOut, layOut, runsFit, titleAt } from './notation.ts';
 import { previewButton, soundButton } from './player.ts';
 import { drawScene, isDrawn, QUIET, sceneOf } from './scene.ts';
@@ -57,7 +57,7 @@ export function renderCatalog(): void {
   }
   const top = $('ctop');
   top.querySelector('.shead')?.remove();
-  top.prepend(sheetHead(null, 'Add to the practice'));
+  top.prepend(sheetHead(null, 'Add'));
   renderCatalogList();
   // section titles stick just under the title and search, whatever their height
   cat.style.setProperty('--csec-top', `${top.offsetHeight}px`);
@@ -319,7 +319,7 @@ function renderPage(): void {
   redrawPage(host, renderPage, () => {
     const kind = K.kindOf(S, root()) ?? 'score';
     const c = pageCtx(host);
-    host.replaceChildren(header(c, 'page'));
+    host.replaceChildren(pageTop(c));
     // what it is, right under its name
     notesLine(c);
     kinStrip(c);
@@ -423,7 +423,7 @@ export function renderSheet(): void {
   }
   const c = makeCtx(id, kind, path, sh, editAt(path));
   // the header is its identity: glyph, name, and what it can do; under it, its kin
-  sh.appendChild(header(c, 'panel'));
+  sh.appendChild(sheetTop(c));
   // what it is, right under its name; then its kin, and its properties one line each
   notesLine(c);
   kinStrip(c);
@@ -453,73 +453,73 @@ export function drawProps(id: string, path: number[], into: HTMLElement, edit: C
   for (const key of K.KIND[kind].sheet) EDITORS[key]?.(c);
 }
 
-/** Its name, as a field: type to rename it (yours) or to name it here (a part). */
-function nameInput(c: Ctx, yours: boolean): HTMLInputElement {
-  const inp = el('input', 'sname');
-  inp.type = 'text';
-  inp.value = K.obj(S, c.id).own.name ?? '';
-  inp.placeholder = titleAt(c.id, c.path);
-  inp.setAttribute('aria-label', 'Name');
-  inp.title = yours ? 'Its name: type to rename it' : 'Its name here: type to name it';
-  inp.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') inp.blur();
-  });
-  inp.addEventListener('change', () =>
-    c.edit((oid) => {
-      const v = inp.value.trim();
-      if (yours) {
-        const err = K.nameError(S, c.kind, v, oid);
-        if (err) throw new Error(err);
-      }
-      if (v) K.set(S, oid, 'name', v);
-      else K.restore(S, oid, 'name');
-    }),
-  );
-  return inp;
+/** Rename it (yours) or name it here (a part). */
+function renameOf(c: Ctx, yours: boolean): Rename {
+  return {
+    value: K.obj(S, c.id).own.name ?? '',
+    placeholder: titleAt(c.id, c.path),
+    hint: yours ? 'Its name: type to rename it' : 'Its name here: type to name it',
+    set: (v) =>
+      c.edit((oid) => {
+        if (yours) {
+          const err = K.nameError(S, c.kind, v, oid);
+          if (err) throw new Error(err);
+        }
+        if (v) K.set(S, oid, 'name', v);
+        else K.restore(S, oid, 'name');
+      }),
+  };
 }
 
-/** Where a sheet is drawn: the page's head (the open score) or the side panel (a part). */
-type Place = 'page' | 'panel';
+/**
+ * The open score's head, the page's: Back, its name (a field that renames it; a draft's is the name of what
+ * it is a draft of), its changed dot, then Undo, More (…) and Play.
+ */
+function pageTop(c: Ctx): HTMLElement {
+  // Undo, always at hand on the page: what it would undo in its title, greyed when nothing
+  const undo = iconButton('undo', 'Undo', doUndo);
+  paintUndo(undo);
+  const top = page('editor', {
+    title: shownName(c.id),
+    label: 'Practice editor',
+    ...(isDraft(c.id) ? {} : { rename: renameOf(c, !!S.user[c.id]?.catalog) }),
+    changed: changedSaid(c.id),
+    acts: [undo],
+    column: '100%',
+  });
+  const sound = soundButton(c.id);
+  if (c.kind === 'bell') sound.title = sound.ariaLabel = `${sound.title} (Space)`;
+  top.head.append(moreOf(c, top.name), sound);
+  return top.head;
+}
 
 /**
- * The header: Back (on the page), its glyph, its name (a field that renames it; a draft's is the
- * name of what it is a draft of), its changed dot, then More (…) and Play, and Close (in a panel).
+ * A part's sheet's header: its glyph, its name, its changed dot, then More (…), Play and Close.
  */
-function header(c: Ctx, place: Place): HTMLElement {
+function sheetTop(c: Ctx): HTMLElement {
   const head = el('div', 'shead');
-  if (place === 'page') head.appendChild(iconButton('back', 'Back', back));
   head.appendChild(glyphEl(c.id));
   const draft = isDraft(c.id);
   const yours = !!S.user[c.id]?.catalog;
-  const baseName = shownName(c.id);
-  const name = draft ? el('h3', 'sname', baseName) : nameInput(c, yours);
+  const r = renameOf(c, yours);
+  const name = draft ? el('h3', 'sname', shownName(c.id)) : nameField(r);
   head.appendChild(name);
   const dot = nameDot(c.id);
   if (dot) head.appendChild(dot);
   head.appendChild(el('span', 'spacer'));
-  // Undo, always at hand on the page: what it would undo in its title, greyed when nothing
-  if (place === 'page') {
-    const undo = iconButton('undo', 'Undo', doUndo);
-    paintUndo(undo);
-    head.appendChild(undo);
-  }
   head.appendChild(moreOf(c, name));
-  // the page's score plays as the whole (a session); a part, as a preview
-  // the page's thing sounds as itself (a score played as the whole); a part's, previewed; a bell
-  // is struck either way, and Space strikes it here
-  const sound = place === 'panel' && c.kind !== 'bell' ? previewButton(c.id) : soundButton(c.id);
+  // a part's sound is previewed; a bell is struck, and Space strikes it here
+  const sound = c.kind !== 'bell' ? previewButton(c.id) : soundButton(c.id);
   if (c.kind === 'bell') sound.title = sound.ariaLabel = `${sound.title} (Space)`;
   head.appendChild(sound);
-  if (place === 'panel') {
-    head.append(
-      iconButton('close', 'Close', () => {
-        // closed, nothing is left looking chosen
-        ui.panel = 'none';
-        ui.sel = null;
-        render();
-      }),
-    );
-  }
+  head.append(
+    iconButton('close', 'Close', () => {
+      // closed, nothing is left looking chosen
+      ui.panel = 'none';
+      ui.sel = null;
+      render();
+    }),
+  );
   return head;
 }
 /** More (…) for a thing: what else can be done to it now. `name` is where its name is shown (a draft asks there for the name to keep it under). */
@@ -614,13 +614,18 @@ export const shownName = (id: string): string => K.resolve(S, baseOf(id), 'name'
  * The dot by an open score's name: changed from what it is based on (Restore undoes it), as on its
  * properties. A name you gave it is not a change; one of yours is its own base, so it has none.
  */
-export function nameDot(id: string): HTMLElement | null {
+export function changedSaid(id: string): string | null {
   const draft = isDraft(id);
   if (!K.restorable(S, id) || !(draft || (!S.builtin[id] && !S.user[id]?.catalog))) return null;
-  const dot = el('span', 'dirty');
-  dot.title = draft
+  return draft
     ? `Changed from ${shownName(id)}; not saved yet`
     : `Changed from ${K.displayName(S, K.basedOn(S, id) ?? id)}`;
+}
+function nameDot(id: string): HTMLElement | null {
+  const said = changedSaid(id);
+  if (said === null) return null;
+  const dot = el('span', 'dirty');
+  dot.title = said;
   return dot;
 }
 /** A menu item: what it says, what it does, and whether it can be done now. */
