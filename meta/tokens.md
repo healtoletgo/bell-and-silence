@@ -57,3 +57,4 @@ Continued runs (SendMessage) get their own row, recording the increase over the 
 | 2026-12-31 | builder | Sonnet | The new Time, step 1, and its mends | 670,094 | 68 | 1,122 s | Days, Year, All |
 | 2026-12-31 | builder | Sonnet | Find, pinching and sliding in Time, and mends | 532,316 | 74 | 1,472 s | steps 2 and 3 |
 | 2026-12-31 | orin | Opus | Find and pinching as built; joining a nearby device designed | 241,170 | 24 | 424 s | |
+| 2026-12-31 | builder | Sonnet | The exchange by which nearby devices join, without its page | 209,752 | 26 | 602 s | on branch nearby |

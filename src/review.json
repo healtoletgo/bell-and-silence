@@ -144,12 +144,6 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "Joining a device by its name",
-          "what": "Open Join a device on both: each shows the other, press Join, check that both show the same number, and say Yes on both. The code is behind \"Not showing up?\". The page is redrawn, one thing to do at a time.",
-          "look": [],
-          "judge": "Nothing yet: it will be in a test build."
-        },
-        {
           "name": "The last check before 1.0",
           "what": "Riven went over everything together, and what was found in the app is mended. The new version was put over the testers' version, with practices, sessions and files in it, on a simulated iPhone and Android phone: nothing was lost. Still to come: the same on real phones, and the words on the privacy page.",
           "look": [],
@@ -161,6 +155,12 @@
       "title": "Next",
       "about": "Designed and reviewed, waiting for their turn.",
       "items": [
+        {
+          "name": "Joining a device by its name",
+          "what": "A working drawing of two devices side by side, and every case: two apps, an app and the website, one that does not show up, a third, a new phone, one sold or lost. Open Sync on both, press Join on one, same number, Yes on both. What is under it is built; the screens wait for you.",
+          "look": [["The cases", "https://bell.healtoletgo.com/review/join/"]],
+          "judge": "Whether you could follow it with your own two devices, and the five questions at its foot."
+        },
         {
           "name": "The stores",
           "what": "New descriptions and pictures, and the privacy page. Apple's privacy manifest is done.",

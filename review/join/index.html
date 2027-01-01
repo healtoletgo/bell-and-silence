@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joining two devices, case by case</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#edf4f9;--surface:#fbfdfe;--ink:#14252f;--muted:#465a67;--line:#c3d3de;--accent:#a86400;--sage:#2f6c96;--other:#3d5260;--select:#0d6480;--button:#ffc24a;--land:#2c4b43;--hill:#6f9374;--onland:#f4f7ee;--onland2:#c5d5c8;--played:#a86400;--warn:#a83a17;--sun:#ffc24a;--track:#5b7485;--trackland:#9fb8a8;
+--sky:linear-gradient(#9cc4e4 0,#c9dfec 24%,#e4eff4 50%,#f6ead6 80%,#ffe3bd 100%);--card:#fff;--shadow:0 1px 2px rgba(20,37,47,.1),0 10px 32px rgba(20,37,47,.22);color-scheme:light;
+--read:"Alegreya",Georgia,serif;--sans:"Alegreya Sans","Gill Sans","Segoe UI",sans-serif}
+:root[data-theme=night]{--bg:#0b1022;--surface:#151b34;--ink:#eef1f8;--muted:#a9b2cb;--line:#313a5e;--accent:#f6c65e;--sage:#9db4e0;--other:#b9c2da;--select:#7fd0e6;--button:#ffcb5c;--land:#0b1022;--hill:#161d3b;--onland:#eef1f8;--onland2:#a9b2cb;--played:#ffcb5c;--warn:#ff9f7a;--sun:#e4e9f2;--track:#77809f;--trackland:#77809f;
+--sky:radial-gradient(1px 1px at 12% 9%,#fff9,#0000 2px),radial-gradient(1px 1px at 33% 21%,#fff7,#0000 2px),radial-gradient(1.4px 1.4px at 61% 5%,#fff9,#0000 2px),radial-gradient(1px 1px at 47% 38%,#fff6,#0000 2px),radial-gradient(1px 1px at 84% 44%,#fff7,#0000 2px),radial-gradient(1px 1px at 8% 57%,#fff5,#0000 2px),linear-gradient(#070b1c 0,#121832 45%,#2a3058 100%);--card:#1e2646;--shadow:0 0 0 1px #3a4470,0 12px 36px rgba(0,0,0,.55);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+/* ---- the page itself, as the app would draw it ---- */
+.app{--k:1;--pad:16px;--axis:26px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:400 calc(18px*var(--k))/1.35 var(--sans);container-type:inline-size;-webkit-tap-highlight-color:transparent}
+.app.large{--k:1.4}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--sky);display:flex;flex-direction:column}
+.app button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.app :focus-visible{outline:2px solid var(--select);outline-offset:2px;border-radius:4px}
+.col{width:100%;max-width:640px;margin:0 auto;padding:0 var(--pad)}
+.chead{display:flex;align-items:center;gap:4px;height:56px;margin-left:-12px;padding-top:0}
+.safe{height:var(--safe,0px);flex:none}
+.chead button{width:44px;height:44px;display:grid;place-items:center}
+.chead svg,.ic svg{width:24px;height:24px}
+.chead h3{font:500 calc(24px*var(--k))/1.2 var(--sans);margin:0}
+.glance{display:grid;grid-template-columns:1fr 52px;gap:16px;align-items:center;padding-top:10px;padding-bottom:22px;min-height:104px}
+.glance p{font:500 calc(25px*var(--k))/1.22 var(--read);margin:0;text-wrap:pretty}
+.body{width:52px;height:52px;justify-self:end}
+.body svg{width:52px;height:52px;display:block}
+.sec{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-weight:500;margin-top:10px}
+.sec h4{font:500 calc(17px*var(--k))/1.2 var(--sans);margin:0}
+.sec button{width:52px;height:44px;display:grid;place-items:center}
+.sec svg{width:24px;height:24px}
+.place{padding:7px 0 9px}
+.place>button:not(.word),.place>.top{display:block;width:100%}
+.nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding-right:64px;position:relative}
+.nm b{font:500 calc(22px*var(--k))/1.25 var(--read);flex:1 1 auto}
+.nm time{font-size:calc(17px*var(--k));white-space:nowrap}
+.nm .chev{position:absolute;right:0;top:calc(14px*var(--k) - 11px);width:52px;height:22px;display:grid;place-items:center;color:var(--muted);transition:transform .25s}
+.nm .chev svg{width:20px;height:20px}
+.place>button[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ln{display:block;margin-right:26px;height:24px;overflow:visible}
+.ln svg{display:block;width:100%;height:24px;overflow:visible}
+.ln path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;opacity:.72}
+.ln .gap{stroke:var(--track);stroke-dasharray:.1 7;stroke-width:2;opacity:1}
+.ln circle{fill:var(--played)}.ln .oth{fill:var(--other)}
+.ln .grow{transition:stroke-dashoffset 1.6s cubic-bezier(.45,0,.25,1)}
+.scale{display:block;position:relative;height:calc(19px*var(--k));margin-right:26px;font-size:calc(14px*var(--k));color:var(--muted)}
+.scale i{position:absolute;font-style:normal;transform:translateX(-50%);white-space:nowrap}.scale i:first-child{transform:none}
+.app.large .scale i:nth-child(3){display:none}
+.say{margin:4px 0 0;padding-right:52px;font-size:calc(17px*var(--k));line-height:1.35;text-wrap:pretty}
+.say.dim{color:var(--muted)}.say.bad{color:var(--warn)}
+.more{padding:6px 52px 6px 0;color:var(--muted);font-size:calc(17px*var(--k));line-height:1.38}
+.more p{margin:0 0 8px;text-wrap:pretty}
+.word{display:inline-flex!important;align-items:center;min-height:44px}
+.word>span{border-bottom:1px solid var(--accent);padding-bottom:2px;font-weight:500}
+.word{margin-right:28px}.words{display:flex;flex-wrap:wrap}
+.word[disabled]{opacity:.6;cursor:default}
+.hills{display:block;width:100%;height:112px;margin:auto 0 -1px;flex:none;padding-top:0}
+.hills .a{fill:var(--hill)}.hills .b{fill:var(--land)}
+.land{background:var(--land);color:var(--onland);--muted:var(--onland2);--accent:#ffc24a;--played:#ffc24a;--track:var(--trackland);--warn:#ffb799;--select:#9fe0f0;padding-bottom:36px;flex:none}
+.acts{display:grid;gap:14px}
+.acts p{margin:6px 0 0;color:var(--onland2);font-size:calc(17px*var(--k));line-height:1.38;text-wrap:pretty;max-width:36em}
+@container (min-width:600px){.acts{grid-template-columns:1fr 1fr;gap:36px}.glance p{font-size:calc(29px*var(--k));max-width:17em}.say,.more{max-width:36em}}
+@container (max-width:380px){.app .nm b{font-size:calc(21px*var(--k))}}
+.over{position:absolute;inset:0;background:var(--sky);overflow:auto;transform:translateY(100%);visibility:hidden;transition:transform .5s cubic-bezier(.45,0,.25,1),visibility 0s .5s;z-index:3}
+.over.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.45,0,.25,1)}
+.over p{margin:0 0 14px;text-wrap:pretty;max-width:34em}
+.over .big{font:500 calc(22px*var(--k))/1.28 var(--read);margin:4px 0 12px}
+.app button.qr{display:block!important;width:232px;margin:4px auto 10px!important;background:#fff;border-radius:16px;padding:16px}
+.qr svg{display:block;width:100%}
+.cen{text-align:center;margin-left:auto!important;margin-right:auto!important}
+.toast{position:absolute;left:12px;right:12px;bottom:calc(14px + var(--safe,0px)*.4);max-width:520px;margin:auto;background:var(--card);color:var(--ink);box-shadow:var(--shadow);border-radius:16px;padding:13px 50px 13px 16px;z-index:5;transform:translateY(140%);visibility:hidden;transition:transform .45s cubic-bezier(.45,0,.25,1),visibility 0s .45s;font-size:calc(17px*var(--k));line-height:1.35}
+.toast.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.45,0,.25,1)}
+.toast button{position:absolute;right:4px;top:3px;width:44px;height:44px;display:grid;place-items:center}.toast svg{width:20px}
+.ask{position:absolute;inset:0;background:rgba(5,10,20,.45);z-index:6;display:grid;align-items:end;padding:12px}
+.ask>div{background:var(--surface);color:var(--ink);border-radius:16px;padding:16px;max-width:460px;margin:0 auto;width:100%}
+.ask small{display:block;color:var(--muted);font-size:15px;margin-bottom:6px}.ask p{margin:0 0 8px}
+.ask button{display:block;width:100%;min-height:46px;border-top:1px solid var(--line);font-weight:500;color:var(--sage)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.chead .plus{margin-left:auto;width:52px}
+.place{padding:9px 0 11px}.body{margin-bottom:0}
+.land{min-height:44px;padding:0}
+.prop{font-size:calc(15px*var(--k));color:var(--muted);border:1px dashed var(--muted);border-radius:999px;padding:1px 9px;margin-right:4px;white-space:nowrap}
+.adds{display:grid;padding-bottom:10px}.adds button{padding:13px 0;min-height:44px}.adds b{display:block;font:500 calc(23px*var(--k))/1.25 var(--read)}.adds span{display:block;color:var(--muted);font-size:calc(17px*var(--k));line-height:1.36;margin-top:3px;text-wrap:pretty;max-width:36em}
+.over.add{z-index:3}.over.join{z-index:4}
+.om{display:inline-block;width:12px;height:4px;border-radius:2px;background:var(--other);vertical-align:.24em;margin:0 3px}
+/* Time, drawn at its own size */
+.times{display:flex;flex-wrap:wrap;gap:28px 30px}.times figure{margin:0;flex:0 1 auto;max-width:100%}.times figcaption{font-size:16px;color:var(--muted);margin-top:8px;max-width:262px}
+.tv{position:relative;width:262px;overflow:hidden;border-radius:12px;font-family:var(--sans);color:var(--ink);background:linear-gradient(#c5cfe6,#cfd6ea 18%,#fbe0c8 26%,#eaf2f8 36%,#eef6fb 50%,#e6eff7 66%,#fbd9c2 76%,#d5d4e8 86%,#c5cfe6)}
+:root[data-theme=night] .tv{background:linear-gradient(#070b19,#0a1022 18%,#40303f 26%,#1b3350 36%,#1f3d60 50%,#1a3454 66%,#432f3d 76%,#11162c 86%,#070b19)}
+.tv.flat,:root[data-theme=night] .tv.flat{background:none;overflow:visible}
+.tv svg{position:absolute;inset:0;overflow:visible}.tv .y{stroke:var(--tplay)}.tv .o{stroke:var(--other)}.tv .s{stroke:var(--select)}.tv .l{stroke:var(--tline)}
+.tv .h{position:absolute;right:calc(100% - 72px);transform:translateY(-50%);font-size:16px;white-space:nowrap}
+.tv .g{position:absolute;transform:translateY(-50%);padding:6px 10px;border-radius:8px;white-space:nowrap;line-height:1.25}.tv .g b{display:block;font-weight:500;font-size:20px}.tv .g span{font-size:15px}.tv .g.sel{background:color-mix(in srgb,var(--select) 18%,transparent)}.tv .g.sel b{color:var(--select)}
+.tv .hit{position:absolute;border-radius:999px;background:color-mix(in srgb,var(--select) 10%,transparent)}
+:root{--tplay:#e08a00;--tline:#5b8fb5}:root[data-theme=night]{--tplay:#ffcb5c;--tline:#7d9fd0}
+.ln.two{height:33px}
+.land{padding:0 0 30px}.land:empty{padding:0}.acts p{margin:0}.acts .out{color:var(--onland);margin-top:8px}.acts .out.bad{color:var(--warn)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.5 var(--sans)}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{background:var(--sky);padding-bottom:0;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:72px;font-weight:500}
+.bar button,.chip,select{font:500 17px/1.2 var(--sans);color:var(--ink);background:color-mix(in srgb,var(--surface) 78%,transparent);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--select);color:var(--select);background:color-mix(in srgb,var(--select) 16%,transparent)}
+:focus-visible{outline:2px solid var(--select);outline-offset:2px}
+h1,h2,h3.h{font-family:var(--read);font-weight:500;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,8vw,84px);line-height:1}
+h2{font-size:clamp(29px,4vw,40px);line-height:1.15;margin:0 0 14px}
+h3.h{font-size:24px;line-height:1.25;margin:30px 0 6px}
+p{text-wrap:pretty}.r{max-width:36em}.q{color:var(--muted)}
+section.s{padding:60px 0 0}
+.hero{display:grid;gap:8px 56px;padding:26px 20px 34px}
+.hero .lead{font:500 clamp(23px,3vw,30px)/1.3 var(--read);margin:14px 0 0;max-width:25em}
+.hl{display:block;position:relative;margin-top:22px}
+.hl .ln{margin-right:0}.hl .lab{display:flex;justify-content:space-between;font-size:17px;font-weight:500;margin-top:14px}
+.hl .lab span:last-child{font-weight:400}
+.ridgep{display:block;width:100%;height:90px;margin-bottom:-1px}.ridgep .a{fill:var(--hill)}.ridgep .b{fill:var(--bg)}
+.try{display:grid;gap:28px}
+.phone{position:relative;width:100%;height:min(760px,88vh)}
+.phone .app{height:100%;border-radius:16px;box-shadow:var(--shadow)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.ctls{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.ctls label{font-size:16px;color:var(--muted);display:block}.ctls select{width:100%;margin-top:4px;border-radius:8px;padding:0 10px}
+@media (min-width:900px){body{font-size:20px}.try{grid-template-columns:393px 1fr;gap:64px;align-items:start}.phone{height:852px;position:sticky;top:20px}.phone .app{border-radius:44px;--safe:30px;border:7px solid #0e1318}.hero{padding-top:48px}section.s{padding-top:92px}}
+table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.4}th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--line)}th{font-weight:500}thead th{color:var(--muted);font-size:16px}
+.tw{overflow-x:auto}
+td b{font-weight:500}
+.states{display:grid;gap:26px 48px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));margin:12px 0 0}
+.st>small{display:block;color:var(--muted);font-size:16px;border-top:1px solid var(--line);padding-top:8px}
+.st .app{background:none;overflow:visible}
+.ground{background:var(--land);border-radius:16px;padding:18px 20px 24px}.ground .st>small{color:var(--onland2);border-color:#fff3}
+.menus{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.menus figure{margin:0}.menus figcaption,.pics figcaption{font-size:16px;color:var(--muted);margin-top:8px;max-width:26em}
+.menu{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;width:290px;box-shadow:var(--shadow);list-style:none;margin:0}
+.menu li{display:flex;gap:12px;align-items:center;padding:9px 14px;font-size:18px;line-height:1.3}.menu svg{width:20px;height:20px;flex:none}.menu i{margin-left:auto;font-style:normal}.menu li small{display:block;color:var(--muted);font-size:15px}.menu .go{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.pics{display:grid;gap:28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.pics figure{margin:0}.pics img{width:100%;display:block;border-radius:12px;height:auto}.pics .wide{grid-column:1/-1}
+dl.names{margin:0}dl.names dt{font:500 25px/1.25 var(--read);margin-top:20px}dl.names dd{margin:2px 0 0;max-width:36em}
+pre{white-space:pre-wrap;font:400 17px/1.5 var(--sans);margin:0;max-width:44em}pre b{font-weight:500}
+ol.b li{margin:0 0 10px;max-width:38em}
+footer{margin-top:80px;background:var(--land);color:var(--onland);padding:34px 0;font-size:17px}
+body.only .rest{display:none}body.only .phone{height:100vh;position:fixed;inset:0}body.only .app{border:0!important;border-radius:0!important;height:100%!important;--safe:0px!important}
+.ground .app{color:var(--onland)}
+@media (max-width:700px){.ctls{grid-template-columns:1fr}table{min-width:0!important}thead{display:none}tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}tbody th,td{display:block;border:0;padding:2px 0;width:auto}td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}}
+/* ---- this page ---- */
+body{font-size:19px}
+header.top .hero{padding:10px 20px 30px;display:block}
+h1{font-size:clamp(38px,6vw,64px)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 28px;margin:26px 0 0;padding:0;list-style:none;max-width:900px}
+.three svg{display:block;width:100%;height:auto;overflow:visible}
+.three b{display:block;font:500 clamp(17px,2.2vw,25px)/1.2 var(--read);margin-top:10px;text-wrap:balance}
+.now{margin:20px 0 0;max-width:36em;font-size:17px}
+#case{font:500 clamp(25px,3.4vw,36px)/1.15 var(--read);margin:0}
+#ans{margin:6px 0 0;max-width:38em}
+.run{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.go{background:var(--button)!important;color:#14252f!important;border-color:transparent!important}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;max-width:820px}
+.dev label{display:block;font-size:16px;color:var(--muted);margin-bottom:8px}
+.dev select{display:block;width:100%;padding:0 12px;margin-top:3px;border-radius:8px}
+.case{position:relative;height:650px;background:#0e1318;padding:7px;box-shadow:var(--shadow);border-radius:38px;transition:opacity .3s}
+.case .app{height:100%;border-radius:31px;--pad:18px;font-size:18px}
+.case.win{border-radius:12px;padding:0 1px 1px;background:var(--line)}.case.win .app{border-radius:0 0 11px 11px;height:calc(100% - 34px)}
+.case.web{padding:0 1px 1px;border-radius:16px;background:var(--line)}.case.web .app{border-radius:0 0 15px 15px;height:calc(100% - 40px)}
+.bar2{height:34px;display:flex;align-items:center;gap:7px;padding:0 13px;font:500 14px/1 var(--sans);color:var(--ink)}
+.bar2 i{width:11px;height:11px;border-radius:50%;background:var(--muted);opacity:.5}
+.case.web .bar2{height:40px}.bar2 span{flex:1;text-align:center;background:var(--surface);border-radius:8px;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case:not(.win):not(.web) .app{--safe:12px}
+.out{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:52px;margin-top:10px;font-size:16px;color:var(--muted)}
+.out button{min-height:44px;font-size:16px;padding:0 14px}
+.app .glance{padding-top:4px;padding-bottom:12px;min-height:84px;grid-template-columns:1fr 44px}
+.app .glance .body,.app .glance .body svg{width:44px;height:44px}
+.app .pill{background:var(--button);color:#14252f;border-radius:999px;min-height:44px;min-width:92px;padding:0 22px;font-weight:500;text-align:center;display:inline-grid;place-items:center}
+.found{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 10px}
+.found b{font:500 23px/1.2 var(--read)}
+.num{font:500 64px/1 var(--sans);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.01em;margin:10px 0 20px;white-space:nowrap}
+.yn{display:flex;align-items:center;gap:26px}.yn .pill{min-width:120px}
+.app p{text-wrap:pretty}.app .col>p{margin:0 0 12px}.dimm{color:var(--muted);font-size:17px}
+.big{font:500 25px/1.22 var(--read)}
+.app ol{margin:0 0 8px;padding-left:1.3em}.app ol li{margin:0 0 9px;padding-left:3px;text-wrap:pretty}.app h4{font:500 21px/1.25 var(--read);margin:16px 0 2px}
+.look{display:block;height:24px;margin:2px 26px 2px 0}.look svg{width:100%;height:24px;overflow:visible;display:block}
+.look path{fill:none;stroke:var(--track);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:.1 9;animation:go 1.1s linear infinite}
+@keyframes go{to{stroke-dashoffset:-9.1}}
+@media (prefers-reduced-motion:reduce){.look path{animation:none}}
+.sl{display:block;height:24px;margin-right:26px}.sl svg{width:100%;height:24px;overflow:visible;display:block}.sl path{fill:none;stroke:currentColor;stroke-width:1.5;opacity:.72}.sl circle{fill:var(--played)}.sl .new{fill:var(--select)}
+.place .nm{padding-right:26px}.place .nm time{font-size:16px}
+.land .acts{gap:0 20px;padding-top:0;grid-template-columns:1fr 1fr;padding-bottom:10px}
+.hills{height:70px}
+.pmenu{position:absolute;right:12px;top:58px;z-index:4;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:6px;width:210px}
+.pmenu button{display:block;width:100%;min-height:44px;padding:0 14px;border-radius:10px}.pmenu .off{color:var(--muted);display:block;padding:8px 14px}
+.prow{padding:7px 0}.prow b{font:500 22px/1.25 var(--read)}
+.cam{position:absolute;inset:0;background:#11161b;color:#f4f7ee;display:grid;place-content:center;text-align:center;padding:24px;gap:18px;justify-items:center}
+.cam i{width:190px;height:190px;border:3px solid #ffc24a;border-radius:24px;display:block}
+.off2{position:absolute;inset:0;background:#10151a;color:#c5d0d8;display:grid;place-content:center;text-align:center;padding:26px;gap:8px}
+.app button.qr{width:212px;cursor:default}
+.press{outline:3px solid var(--select)!important;outline-offset:4px;box-shadow:0 0 0 9px color-mix(in srgb,var(--select) 30%,transparent)}
+.app .back{width:44px;height:44px;display:grid;place-items:center}
+.cases{list-style:none;margin:0;padding:0;max-width:820px}
+.cases h3{font:500 19px/1.3 var(--sans);margin:26px 0 2px;color:var(--muted)}
+.cases button{display:grid;grid-template-columns:1fr auto;gap:2px 20px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 0;min-height:52px;cursor:pointer}
+.cases button b{font:500 22px/1.25 var(--read)}
+.cases button small{font-size:16px;color:var(--muted);white-space:nowrap;padding-top:4px}
+.cases button small.bad{color:var(--warn);font-weight:500}
+.cases button[aria-current=true] b{color:var(--select);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.cases button:hover b{color:var(--select)}
+.dec li{margin-bottom:16px;max-width:38em}.dec b{font-weight:500}
+@media (max-width:699px){.pair{gap:8px 10px}.dev{display:contents}.dev label{order:1;margin:0;min-width:0}.case,.out{grid-column:1/-1}#c0{order:2}#o0{order:3}#c1{order:4}#o1{order:5}.case{height:clamp(318px,calc((100svh - 300px)/2 + 70px),440px)}.case:not(.win):not(.web) .app{--safe:0px}.out{min-height:0;margin:0}.out:empty{display:none}.out .chip{min-height:44px}.run{margin:10px 0 12px}.run .chip{padding:0 14px}#try{padding-top:10px!important}.three{gap:12px}.three b{margin-top:6px;font-size:17px}.num{font-size:58px}.cases button{grid-template-columns:1fr}.cases button small{padding:0}}
+@media (min-width:900px){section.s{padding-top:72px}}
+.app .word{min-width:44px}.place>button{min-height:44px}
+</style></head><body>
+<header class="top"><div class="w bar"><span>Bell &amp; Silence, a proposal</span><button id="theme">Night</button></div>
+<div class="w hero"><h1>Joining two devices</h1>
+<ol class="three">
+<li><svg viewBox="0 0 168 106" role="img" aria-label="Two devices, both showing Sync"><g transform="translate(0 0)"><rect x="1" y="1" width="64" height="104" rx="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><g transform="translate(16.0 36) scale(1.4)" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"><path d="M19 10a7 7 0 0 0-12.6-3.4M5 14a7 7 0 0 0 12.6 3.4"/><path d="M6 3.5v3.3h3.3M18 20.5v-3.3h-3.3"/></g></g><g transform="translate(80 0)"><rect x="1" y="1" width="86" height="104" rx="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><g transform="translate(27.0 36) scale(1.4)" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"><path d="M19 10a7 7 0 0 0-12.6-3.4M5 14a7 7 0 0 0 12.6 3.4"/><path d="M6 3.5v3.3h3.3M18 20.5v-3.3h-3.3"/></g></g></svg><b>Open Sync on both.</b></li><li><svg viewBox="0 0 168 106" role="img" aria-label="One shows iPad with a Join button, the other shows iPhone"><g transform="translate(0 0)"><rect x="1" y="1" width="64" height="104" rx="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="33.0" y="42" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="15" fill="var(--ink)">iPad</text><rect x="10.0" y="54" width="46" height="24" rx="12" fill="var(--button)"/><text x="33.0" y="71" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="14" fill="#14252f">Join</text></g><g transform="translate(80 0)"><rect x="1" y="1" width="86" height="104" rx="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="44.0" y="58" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="15" fill="var(--ink)">iPhone</text></g></svg><b>Press Join on one.</b></li><li><svg viewBox="0 0 168 106" role="img" aria-label="Both show 042 917 and a Yes button"><g transform="translate(0 0)"><rect x="1" y="1" width="64" height="104" rx="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="33.0" y="43" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="16" fill="var(--ink)" style="font-variant-numeric:lining-nums">042 917</text><rect x="12.0" y="55" width="42" height="24" rx="12" fill="var(--button)"/><text x="33.0" y="72" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="14" fill="#14252f">Yes</text></g><g transform="translate(80 0)"><rect x="1" y="1" width="86" height="104" rx="13" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/><text x="44.0" y="43" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="16" fill="var(--ink)" style="font-variant-numeric:lining-nums">042 917</text><rect x="23.0" y="55" width="42" height="24" rx="12" fill="var(--button)"/><text x="44.0" y="72" font-family="Alegreya Sans,sans-serif" font-weight="500" text-anchor="middle" font-size="14" fill="#14252f">Yes</text></g></svg><b>Same number? Yes on both.</b></li></ol>
+<p class="now">After that they sync by themselves. Today the app can only join by a code; finding each other is new.</p></div>
+<svg class="ridgep" viewBox="0 0 390 90" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 36C70 12 130 44 210 40S330 8 390 26V90H0Z"/><path class="b" d="M0 64C80 80 150 54 230 60S340 80 390 62V90H0Z"/></svg></header>
+<main class="w"><section id="try" style="padding-top:18px"><h2 id="case"></h2><p id="ans"></p>
+<div class="run"><button class="chip go" id="show">Show me</button><button class="chip" id="again">Start again</button><button class="chip" id="next">Next case</button></div><p id="err" role="alert" style="color:var(--warn);margin:0"></p>
+<div class="pair"><div class="dev" id="d0"><label>One device<select id="k0"></select></label><div class="case" id="c0"></div><div class="out" id="o0"></div></div>
+<div class="dev" id="d1"><label>The other<select id="k1"></select></label><div class="case" id="c1"></div><div class="out" id="o1"></div></div></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<p class="q" style="font-size:17px;max-width:38em">Press on either device, and watch the other. Buttons under a device are things you do outside Bell &amp; Silence. This is a drawing: the numbers, sessions and code are made up.</p></section>
+<section class="s"><h2>Every case</h2><p class="r" style="margin:0">Press one to set the two devices to it.</p><ul class="cases" id="cases"></ul></section>
+<section class="s"><h2>To decide</h2><ol class="dec b">
+<li><b>May opening Sync bring the iPhone’s question at once?</b> Then “open Sync on both” is all there is to know. The cost: someone who came only to export meets it once. If not, each device needs one more press first, and a person who misses it on one sees nothing on the other. <b>Advice: yes.</b></li>
+<li><b>May + go from Sync?</b> It hid the one thing people came for. Devices show by themselves, and Apple Health becomes a row with Allow. <b>Advice: yes.</b></li>
+<li><b>Should the camera open the app, where it is installed?</b> It always opens the website now, even beside the app. It needs new versions in the stores. <b>Advice: yes, next.</b></li>
+<li><b>Should the website go on joining?</b> It is the only reason most people would meet the code. <b>Advice: keep it, and name the app first.</b> That needs a page to send people to for the computer’s app.</li>
+<li><b>Should two sets become one by themselves?</b> Today one has to be taken apart. <b>Advice: later.</b></li></ol></section>
+<section class="s"><h2>What changed from today</h2><div class="tw"><table><thead><tr><th>Today</th><th>Here</th></tr></thead><tbody>
+<tr><td data-l="Today">Sync, then +, then Add, then Join a device.</td><td data-l="Here">Sync. The other device is there, with Join beside it.</td></tr>
+<tr><td data-l="Today">A code first, and three ways to use it.</td><td data-l="Here">No code, unless nothing shows up or you use the website. Showing and scanning are two pages.</td></tr>
+<tr><td data-l="Today">Each device has its own instructions.</td><td data-l="Here">Both show the same question and the same number.</td></tr>
+<tr><td data-l="Today">“Or its camera, for the website.”</td><td data-l="Here">The website says it is the website, and points to the app.</td></tr>
+<tr><td data-l="Today">Nothing says why a device is missing.</td><td data-l="Here">“Not showing up?” has four things to check.</td></tr></tbody></table></div>
+<p class="r" style="margin-top:22px">“Join a device”, “Nearby” and “Use a code” are gone as names. Left: <b>Sync</b>, <b>Join</b>, <b>Not showing up?</b>, <b>Show a code</b>, <b>Scan a code</b>.</p>
+<p class="r"><b>Why two Yeses?</b> If a stranger’s device stood between yours, the two numbers would differ. Each of yours has to hear from you that they do not.</p>
+<h3 class="h">Not known yet</h3><ul class="r"><li>Whether a Mac or Windows asks a question of its own the first time.</li><li>A new phone set up from the old one’s backup. It probably counts as the same device: joined already, but the two never find each other.</li><li>No one who has never seen these screens has tried them.</li></ul></section></main>
+<footer><div class="w">A proposal for Bell &amp; Silence, 31 December 2026. Nothing here is built.</div></footer>
+
+<script>
+function fakeQr(){let n=77,o='';const N=33,f=(x,y)=>(x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9)||Math.hypot(x-16,y-16)<5.6;for(let y=0;y<N;y++)for(let x=0;x<N;x++){n=(n*16807)%2147483647;if(!f(x,y)&&n%100<47)o+=`<circle cx="${x+.5}" cy="${y+.5}" r=".43"/>`}
+ const e=(x,y)=>`<rect x="${x+.5}" y="${y+.5}" width="6" height="6" rx="1.8" fill="none" stroke="#1f4a43"/><rect x="${x+2}" y="${y+2}" width="3" height="3" rx=".9"/>`;
+ return `<svg viewBox="0 0 33 33" fill="#1f4a43" aria-hidden="true">${o}${e(0,0)}${e(26,0)}${e(0,26)}<g transform="translate(12 13.4) scale(.09)"><circle cx="50" cy="13" r="12" fill="#ffc24a"/><path d="M8 34H92A42 38 0 0 1 8 34Z"/></g></svg>`}
+
+/* Two devices that answer each other, as proposed. A drawing: nothing here touches a network. */
+const ic={back:'<path d="M15 5l-7 7 7 7"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'};
+const svg=(d)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const KIND={
+ iphone:{opt:'iPhone, the app',n:'iPhone',app:1,cam:1,asks:1,health:'Apple Health'},
+ ipad:{opt:'iPad, the app',n:'iPad',app:1,cam:1,asks:1,health:'Apple Health'},
+ android:{opt:'Android phone, the app',n:'Android phone',app:1,cam:1,health:'Health Connect'},
+ mac:{opt:'Mac, the app',n:'Mac',app:1,win:1},
+ windows:{opt:'Windows PC, the app',n:'Windows PC',app:1,win:1},
+ webphone:{opt:'iPhone, the website',n:'Safari on iPhone',cam:1,web:1,here:'iPhone'},
+ webcomputer:{opt:'Computer, the website',n:'Chrome on Mac',web:1,here:'computer'}};
+const here=(d)=>KIND[d.kind].here||KIND[d.kind].n, name=(d)=>d.trap?'Safari on iPhone':KIND[d.kind].n;
+const word=(t,a)=>`<button class="word" data-act="${a}"><span>${t}</span></button>`, pill=(t,a,l)=>`<button class="pill" data-act="${a}"${l?` aria-label="${l}"`:''}>${t}</button>`;
+const SES=[[.04,.09,.17,.22,.31,.4,.52,.61,.8],[.07,.13,.27,.36,.46,.57,.7]];
+const mk=(kind,i,o={})=>({kind,view:'home',menu:0,perm:KIND[kind].asks?'ask':'yes',wifi:'Home',old:0,open:1,others:[],ses:SES[i].map(x=>({x,i})),msg:null,asking:null,allowed:0,...o});
+let S, C, timers=[];
+const other=(i)=>S.d[1-i];
+const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+const app=(d)=>KIND[d.kind].app&&!d.trap;
+const inSync=(d)=>['sync','num','help','code','scan'].includes(d.view);
+const listens=(d)=>app(d)&&!d.old&&d.open&&inSync(d)&&d.perm==='yes'&&d.wifi!=='none';
+const meets=()=>S.d[0].wifi===S.d[1].wifi&&S.d[0].wifi!=='none';
+const sees=()=>listens(S.d[0])&&listens(S.d[1])&&meets()&&!S.joined;
+const fresh=(i)=>S.d[i].ses.filter(s=>!other(i).ses.some(t=>t.x===s.x&&t.i===s.i)).length;
+const number=()=>String(Math.floor(Math.random()*1e6)).padStart(6,'0').replace(/(...)/,'$1 ');
+
+/* ---- what happens between them ---- */
+function settle(){
+ if(sees()&&!S.link&&!S.finding){S.finding=1;later(()=>{S.finding=0;if(sees()){S.link=1;draw()}},900)}
+ if(!sees())S.link=0;
+ const [a,b]=S.d;
+ if(S.joined&&app(a)&&app(b)&&a.open&&b.open&&meets()&&!S.syncing&&(fresh(0)||fresh(1))){S.syncing=1;later(()=>{S.syncing=0;if(a.open&&b.open&&meets()&&S.joined)merge();draw()},1300)}
+}
+function merge(){const all=[...S.d[0].ses];for(const s of S.d[1].ses)if(!all.some(t=>t.x===s.x&&t.i===s.i))all.push(s);S.d[0].ses=[...all];S.d[1].ses=[...all];S.met=1}
+function begin(i){if(S.att){return}const n=number();S.att={num:[n,S.differ?number():n],yes:[0,0]};for(const d of S.d){d.view='num';d.msg=null}}
+function stop(i,mine,theirs){S.att=null;S.d[i].msg=mine;other(i).msg=theirs;for(const d of S.d)if(d.view==='num')d.view='sync'}
+function join(){S.att=null;const [a,b]=S.d;
+ if(a.others.length&&b.others.length){for(const i of [0,1]){const d=S.d[i],o=other(i);d.view='sync';d.msg={big:'Not joined: both already sync with others.',say:`To join them, remove ${d.others[0]} here, or ${o.others[0]} on ${name(o)}. Then join again, and the removed one after.`,act:[`Remove ${d.others[0]}`,'rmother'],bad:1}}return}
+ S.joined=1;S.link=0;const all=[...new Set([...a.others,...b.others])];a.others=all;b.others=[...all];merge();
+ for(const i of [0,1]){const d=S.d[i],o=other(i);d.view='sync';const byself=app(d)&&app(o);
+  d.msg={big:'Joined.',say:byself?'From now on they sync by themselves, when Bell & Silence is open on both, on the same Wi-Fi.':app(d)?`${name(o)} syncs when Sync now is pressed there.`:d.trap?'This is the website. The app on this iPhone is still not joined: open Sync in it.':'Press Sync now when you want them to sync, with the app open on the other, on the same Wi-Fi.'}}}
+const ACT={
+ dots:(d)=>{d.menu=!d.menu},
+ sync:(d)=>{d.menu=0;d.view='sync';if(app(d)&&!d.old&&d.perm==='ask')d.asking=1},
+ allow:(d)=>{d.asking=0;d.perm='yes'},
+ deny:(d)=>{d.asking=0;d.perm='no'},
+ back:(d,i)=>{d.msg=null;if(d.view==='num')return ACT.no(d,i);d.view={code:'help',scan:'help',help:'sync',oldjoin:'sync'}[d.view]||'home'},
+ join:(d,i)=>begin(i),
+ yes:(d,i)=>{S.att.yes[i]=1;if(S.att.yes[0]&&S.att.yes[1])later(()=>{if(S.att){join();draw()}},500)},
+ no:(d,i)=>stop(i,{big:'Not joined. Nothing was shared.'},{big:`${name(d)} did not join. Nothing was shared.`}),
+ help:(d)=>{d.view='help';d.msg=null},
+ code:(d)=>{d.view='code'},
+ scan:(d,i)=>{d.view='scan';later(()=>{if(d.view==='scan'&&['code','oldjoin'].includes(other(i).view)){join();draw()}},1500)},
+ oldjoin:(d)=>{d.view='oldjoin'},
+ weblink:(d,i)=>{if(other(i).view!=='code'||!meets()){d.msg={big:'Your other device could not be reached.',say:'Show a code on it again, on the same Wi-Fi.',bad:1};return}join()},
+ syncnow:(d,i)=>{const o=other(i);if(!o.open||!meets()){d.msg={big:`${name(o)} could not be reached.`,say:'Open Bell & Silence on it, on the same Wi-Fi.',bad:1};return}merge();d.msg={big:'Synced.'}},
+ rmother:(d,i)=>{const gone=d.others.shift();other(i).msg=null;d.msg={big:`${gone} removed.`,say:`Now press Join. Then open Sync on ${gone}, and join it too.`}},
+ fold:(d)=>{d.fold=!d.fold;d.rm=0},
+ rm:(d)=>{d.rm=1},
+ rmyes:(d,i)=>{const o=other(i),near=o.open&&meets();S.joined=0;S.link=0;d.fold=0;d.rm=0;d.msg={big:`${name(o)} removed.`};S.gone=1;S.goneBy=i;if(near)hear(i)},
+ health:(d)=>{d.allowed=1},
+ get:(d)=>{d.msg={big:'The app for this device opens here.',say:'This needs a page to send people to.'}},
+ file:()=>{},
+ /* outside the app */
+ x_open:(d,i)=>{d.open=1;if(S.gone&&S.goneBy===1-i&&meets())hear(1-i);if(d.view==='num')d.view='home'},
+ x_close:(d,i)=>{d.open=0;d.menu=0;d.msg=null;d.view='home';if(S.att){const y=other(i);later(()=>{if(S.att){S.att=null;y.view='sync';y.msg={big:`${name(d)} did not answer. Nothing was shared.`,say:'Open Sync on it, and press Join again.'};draw()}},2200)}},
+ x_wifi:(d,i)=>{d.wifi=other(i).wifi},
+ x_set:(d)=>{d.perm='yes'},
+ x_update:(d)=>{d.old=0;if(d.view==='oldjoin')d.view='sync'},
+ x_cam:(d)=>{if(!KIND[d.kind].web)d.trap=1;d.view='link';d.msg=null},
+ x_app:(d)=>{d.trap=0;d.msg=null;d.view='home'},
+ x_sit:(d,i)=>{d.ses=[...d.ses,{x:Math.min(.985,.86+.03*d.ses.filter(s=>s.x>.85).length+.012*i),i:i+2}]}};
+function hear(by){const o=S.d[1-by];S.gone=0;o.others=[];o.view='sync';o.msg={big:`This ${here(o)} was removed from your devices.`,say:'Everything here stays. To sync again, join again.'}}
+
+/* ---- the screens ---- */
+const wave=(x)=>20-(5+4*Math.sin(x/31+.6)+2*Math.sin(x/13));
+const path=(W)=>'M'+Array.from({length:Math.ceil(W/3)+1},(_,k)=>`${k*3} ${wave(k*3).toFixed(1)}`).join('L');
+const LW=()=>Math.max(220,document.getElementById("c0").clientWidth-78);
+const mline=(d)=>`<span class="sl" aria-hidden="true"><svg viewBox="0 0 ${LW()} 24"><path d="${path(LW())}"/>${d.ses.map(s=>`<circle class="${s.i>1?'new':''}" cx="${(s.x*LW()).toFixed(1)}" cy="${wave(s.x*LW()).toFixed(1)}" r="3"/>`).join('')}</svg></span>`;
+const looking=()=>`<span class="look" aria-hidden="true"><svg viewBox="0 0 ${LW()} 24"><path d="${path(LW())}"/></svg></span>`;
+const sun=()=>document.documentElement.dataset.theme==='night'?'<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="#3b4265"/><path d="M26 1a25 25 0 0 0 0 50Z" fill="#e4e9f2"/></svg>':'<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="#ffc24a"/></svg>';
+const head=(t)=>`<div class="safe"></div><div class="col"><div class="chead"><button class="back" aria-label="Back" data-act="back">${svg(ic.back)}</button><h3>${t}</h3></div></div>`;
+const glance=(big,say='',bad)=>`<div class="glance"><p class="g"${bad?' style="color:var(--warn)"':''}>${big}</p><span class="body" aria-hidden="true">${sun()}</span></div>${say?`<p>${say}</p>`:''}`;
+const hills=(x)=>`<svg class="hills" viewBox="0 0 390 112" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 46C70 22 130 54 210 50S330 18 390 36V112H0Z"/><path class="b" d="M0 74C80 90 150 64 230 70S340 90 390 72V112H0Z"/></svg><div class="land">${x}</div>`;
+const filesEl=`<div class="col acts">${word('Export everything','file')}${word('Import','file')}</div>`;
+const row=(n,when,ln='',more='')=>`<div class="place"><div class="nm"><b>${n}</b>${when?`<time>${when}</time>`:''}</div>${ln}${more}</div>`;
+const SET='Settings › Privacy &amp; Security › Local Network › Bell &amp; Silence';
+function found(i){const n=name(other(i));return `<div class="found"><b>${n}</b>${pill('Join','join',`Join ${n}`)}</div>`}
+function healthRow(d){const H=KIND[d.kind].health;if(!H||d.trap)return '';return row(H,d.allowed?'Sent':'',d.allowed?mline(d):'',d.allowed?'':`<p class="say dim">Your sessions can go there.</p>${word('Allow','health')}`)}
+function syncView(i){const d=S.d[i],o=other(i),n=name(o);
+ if(d.old)return page('Sync',`${glance('Nothing syncs yet.')}${word('Join a device','oldjoin')}<p class="dimm">This is the older version.</p>`,filesEl);
+ if(!app(d)&&!S.joined){
+  if(d.msg)return page('Sync',glance(d.msg.big,d.msg.say,d.msg.bad),filesEl);
+  if(d.kind==='webcomputer')return page('Sync',`${glance('A website on a computer cannot join.','Joining a website takes a camera.')}<p>Get the app for this computer. It finds your other devices by itself.</p>${word('Get the app','get')}<p class="dimm" style="margin-top:8px">Or once, by file: Export everything here, then Import there.</p>`,filesEl);
+  return page('Sync',`${glance('Get the app. It finds your other devices by itself.')}${word('Get the app','get')}<h4>Or join this website to an app</h4><ol><li>In the app on your other device, open Sync.</li><li>Press “Not showing up?”, then “Show a code”.</li><li>Point this iPhone’s camera at it, and open the link.</li></ol>`,filesEl)}
+ const m=d.msg,have=S.joined||d.others.length||(S.gone&&S.goneBy===1-i);let g='',rows='';
+ if(app(d)&&d.perm!=='yes'&&!S.joined)return page('Sync',d.perm==='ask'?glance('Press Allow, to find your other device.'):`${glance(`This ${here(d)} may not use your network, so it finds nothing.`)}<p>Turn it on: ${SET}.</p>${row(`This ${here(d)}`,'',mline(d))}`,filesEl);
+ if(m)g=glance(m.big,m.say||'',m.bad)+(m.act?word(...m.act):'');
+ else if(S.link&&!have)g=glance(`Found ${n}.`);
+ else if(!have)g=glance('Open Sync on your other device too.');
+ else if(S.joined&&fresh(i))g=glance(`New here since ${n} last synced.`);
+ else if(S.link)g=glance(`Found ${n}.`);
+ else g=glance(S.joined||d.others.length?'Nothing new here since your devices synced.':'Nothing syncs yet.');
+ if(S.link&&!(m&&m.act))rows+=found(i);
+ else if(!have&&!m){rows+=`${looking()}<p class="dimm" style="margin:2px 0 4px">Looking on this Wi-Fi.</p>${word('Not showing up?','help')}`}
+ rows+=row(`This ${here(d)}`,'',mline(d));
+ if(S.joined||(S.gone&&S.goneBy===1-i)){const nw=fresh(i);const gone=!S.joined;
+  rows+=`<div class="place"><button data-act="fold" aria-expanded="${!!d.fold}" style="display:block;width:100%"><span class="nm"><b>${n}</b><time>${S.syncing&&!nw?'Syncing':nw?'Synced earlier':'Synced now'}</time><span class="chev" style="right:-14px">${svg('<path d="M7 10l5 5 5-5"/>')}</span></span></button>${nw?`<p class="say">${nw} new ${nw>1?'sessions':'session'} here since.${app(d)?' Open Bell &amp; Silence on it, on this network.':''}</p>`:''}${app(d)?'':word('Sync now','syncnow')}${d.fold&&app(d)?`<div class="more">${d.rm?`<p role="alert">Remove ${n}? ${d.others.length?'Your other devices stop syncing with it as each hears.':`This ${here(d)} stops syncing with it.`} What it has stays on it. If you are giving it away, delete the app there.</p>`:''}<button class="word" data-act="${d.rm?'rmyes':'rm'}" style="color:var(--warn)"><span>Remove</span></button></div>`:''}</div>`}
+ for(const x of d.others)rows+=row(x,S.joined&&!S.was?.[i]?.includes(x)?'Not met yet':'Synced today','',S.joined&&!S.was?.[i]?.includes(x)?'<p class="say dim">They sync when both are open.</p>':'');
+ rows+=healthRow(d);
+ if((have||m)&&app(d)&&!S.link)rows+=`<p class="dimm" style="margin:10px 0 0">Another device? Open Sync on it too.</p>${word('Not showing up?','help')}`;
+ return page('Sync',g+rows,filesEl)}
+function page(t,x,land=''){return `<div class="scroll">${head(t)}<div class="col">${x}</div><div style="height:16px;flex:none"></div>${hills(land)}</div>`}
+function numView(i){const o=other(i),n=name(o),a=S.att,y=a.yes[i];
+ return page(`Join ${n}`,`${glance(y?`Now press Yes on ${n}.`:`Does ${n} show this number too?`)}<p class="num" aria-label="${a.num[i].split('').join(' ')}">${a.num[i]}</p><div class="yn">${y?word('Cancel','no'):`${pill('Yes','yes')}${word('No','no')}`}</div>${y?'':`<p class="dimm" style="margin-top:20px">After Yes on both, each gets what the other has.</p>`}`)}
+function helpView(i){const d=S.d[i];
+ return page('Not showing up?',`${S.link?found(i):''}<p class="big" style="margin-top:4px">Check these on both.</p><ol><li>Sync is open, and stays open.</li><li>The same Wi-Fi. A guest Wi-Fi may keep devices apart.</li><li>The newest Bell &amp; Silence.</li><li>On an iPhone or iPad: ${SET} is on.</li></ol><h4>Or join by a code</h4><p class="dimm">For the website too. It also needs the same Wi-Fi.</p>${word('Show a code','code')}${KIND[d.kind].cam?word('Scan a code','scan'):''}`)}
+const codeView=()=>page('Show a code',`<p class="big" style="margin-top:4px">Point your other device’s camera here.</p><div><button class="qr" tabindex="-1" aria-label="A drawing of a QR code">${fakeQr()}</button></div><p class="dimm">That opens the website there. To join its app, scan from the app: Sync, “Not showing up?”, “Scan a code”.</p>`);
+const oldView=()=>page('Join a device',`<p class="big" style="margin-top:4px">Scan this with your other device.</p><div><button class="qr" tabindex="-1" aria-label="A drawing of a QR code">${fakeQr()}</button></div><p class="dimm">This is the older version’s page.</p>`);
+const linkView=(i)=>{const d=S.d[i];if(d.msg)return page('Sync',glance(d.msg.big,d.msg.say,d.msg.bad)+(S.joined?word('Sync now','syncnow'):''));return page('Sync',`${glance('Join your other device to this website?')}${pill('Join','weblink')}<p class="dimm" style="margin-top:14px">A small window opens, and closes by itself.</p><h4>Have the app on this iPhone?</h4><p>Close this. Open the app, and open Sync there.</p>`)};
+const homeView=(d)=>`<div class="scroll"><div class="safe"></div><div class="col"><div class="chead" style="margin-left:0"><h3 style="font-size:21px">Bell &amp; Silence</h3><button style="margin-left:auto" aria-label="More" aria-expanded="${!!d.menu}" data-act="dots">${svg(ic.dots)}</button></div>${['Sit','Breathe','Loving-kindness'].map(x=>`<div class="prow"><b>${x}</b></div>`).join('')}<div style="height:30px"></div><span class="body" aria-hidden="true" style="display:block;margin:auto">${sun()}</span></div>${hills('<div style="height:40px"></div>')}</div>${d.menu?`<div class="pmenu"><span class="off">Night</span><button data-act="sync">Sync</button><span class="off">Privacy</span><span class="off">About</span></div>`:''}`;
+function view(i){const d=S.d[i];
+ if(d.lost&&!d.open)return '<div class="off2"><b>Lost, or sold.</b><span>It is somewhere else.</span></div>';
+ if(!d.open)return '<div class="off2"><b>Bell &amp; Silence is closed.</b><span>A closed app syncs nothing.</span></div>';
+ const v=d.view==='home'?homeView(d):d.view==='num'&&S.att?numView(i):d.view==='help'?helpView(i):d.view==='code'?codeView():d.view==='oldjoin'?oldView():d.view==='link'&&!S.joined?linkView(i):d.view==='scan'?`<div class="cam"><i></i><p>Point it at the code on your other device.</p><button class="pill" data-act="back">Cancel</button></div>`:syncView(i);
+ return v+(d.asking?`<div class="ask"><div role="alertdialog" aria-label="The ${here(d)} asks"><p><b>“Bell &amp; Silence” would like to find and connect to devices on your local network.</b></p><p style="font-size:16px">Bell &amp; Silence keeps your devices in step when they meet on this network.</p><button data-act="deny">Don’t Allow</button><button data-act="allow">Allow</button></div></div>`:'')}
+function outside(i){const d=S.d[i],o=other(i),l=[];
+ if(!d.open)l.push([d.lost?'It is found, and opened':'Open the app again','x_open']);
+ else{
+  if(d.wifi!==o.wifi)l.push([`Move it to the ${o.wifi} Wi-Fi`,'x_wifi']);
+  if(d.perm==='no')l.push(['Turn it on in Settings','x_set']);
+  if(d.old)l.push(['Update the app on it','x_update']);
+  if(KIND[d.kind].cam&&o.view==='code'&&d.view!=='link'&&d.view!=='scan'&&!S.joined)l.push(['Use its camera app','x_cam']);
+  if(d.trap)l.push(['Go to the app','x_app']);
+  if(S.joined&&!d.trap)l.push(['Sit for 10 minutes','x_sit']);
+  if(app(d)&&(S.att||S.joined))l.push(['Close the app','x_close'])}
+ return (d.wifi!==o.wifi?`<span>On ${d.wifi} Wi-Fi.</span>`:'')+l.map(([t,a])=>`<button class="chip" data-act="${a}">${t}</button>`).join('')}
+let said=['',''];
+function draw(){settle();
+ for(const i of [0,1]){const d=S.d[i],k=KIND[d.kind],c=document.getElementById('c'+i),web=k.web||d.trap;
+  const f=c.contains(document.activeElement)?document.activeElement.dataset.act:null,sc=c.querySelector('.scroll')?.scrollTop||0,was=c.dataset.v;
+  c.className='case'+(web?' web':k.win?' win':'');
+  c.innerHTML=(web?'<div class="bar2"><span>bell.healtoletgo.com</span></div>':k.win?'<div class="bar2"><i></i><i></i><i></i></div>':'')+`<div class="app" role="group" aria-label="${k.opt}">${view(i)}</div>`;
+  c.dataset.v=d.view+d.open;if(was===c.dataset.v&&c.querySelector('.scroll'))c.querySelector('.scroll').scrollTop=sc;
+  document.getElementById('o'+i).innerHTML=outside(i);document.getElementById('k'+i).value=d.kind;
+  if(f)(c.querySelector(`[data-act="${f}"]`)||c.querySelector('.pill,.back,button'))?.focus({preventScroll:true});
+  const g=c.querySelector('.g,.big')?.textContent||'';if(g!==said[i]){said[i]=g;if(g)document.getElementById('live').textContent=`${name(d)}: ${g}`}}
+}
+function press(i,a){if(!ACT[a])throw new Error('no such press: '+a);ACT[a](S.d[i],i);draw()}
+for(const i of [0,1])document.getElementById('d'+i).addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(e.isTrusted)halt();press(i,b.dataset.act)});
+
+/* ---- the cases ---- */
+const OPEN=['0dots','0sync'],OPEN2=['1dots','1sync'],YES=['0yes','1yes'];
+const nat=(a,b)=>[...OPEN,...(KIND[a].asks?['0allow']:[]),...OPEN2,...(KIND[b].asks?['1allow']:[])];
+const KNOWN={perm:'yes'};
+const CASES=[
+['Two apps',[
+ {id:'two',t:'I have two devices, with the app on both.',a:'Open Sync on both. Press Join on one. The same number on both? Press Yes on both.',s:'Easy',k:['iphone','ipad'],p:[...nat('iphone','ipad'),'0join',...YES]},
+ {id:'pc',t:'I have a phone and a computer.',a:'The same. A computer needs no camera.',s:'Easy',k:['iphone','mac'],p:[...nat('iphone','mac'),'1join',...YES]}]],
+['The website',[
+ {id:'web',t:'I use the website on my phone.',a:'The app there is easier. A website cannot look for devices, so it joins by a code, and syncs only when you press Sync now.',s:'Longer',k:['mac','webphone'],p:[...OPEN,...OPEN2,'0help','0code','1x_cam','1weblink']},
+ {id:'webpc',t:'I use the website on my computer.',a:'It cannot join. Get the app for the computer, or move everything once: Export there, Import here.',s:'Cannot',k:['iphone','webcomputer'],p:[...OPEN,'0allow',...OPEN2]},
+ {id:'webs',t:'I use the website on both.',a:'Two websites cannot meet. Put the app on one. A phone’s website can then join it.',s:'Cannot',k:['webphone','webcomputer'],p:[...OPEN,...OPEN2]},
+ {id:'trap',t:'I have the app, but my camera opened the website.',a:'The camera always opens the website. The website now says so first, and sends you to the app.',s:'Still bad',k:['mac','iphone'],o:[{view:'code'},{...KNOWN}],p:['1x_cam','wait','1x_app','0back','0back',...OPEN2,'1join',...YES]}]],
+['More than two',[
+ {id:'third',t:'I have a third device.',a:'The same again, with any one of yours. It then knows them all.',s:'Easy',k:['iphone','ipad'],o:[{...KNOWN,others:['Mac']},{}],p:[...OPEN,...OPEN2,'1allow','1join',...YES]},
+ {id:'sets',t:'Both already sync with other devices.',a:'Two sets cannot be joined. Remove the others from one, join it, then join the others again.',s:'Still bad',k:['iphone','ipad'],o:[{...KNOWN,others:['Mac']},{...KNOWN,others:['Windows PC']}],p:[...OPEN,...OPEN2,'0join',...YES,'wait','1rmother','wait','0join',...YES]}]],
+['It does not show up',[
+ {id:'shut',t:'I opened Sync, and nothing happened.',a:'Sync has to be open on the other one too. That is the first thing the page says.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],p:[...OPEN,'wait',...OPEN2]},
+ {id:'net',t:'One is on another Wi-Fi.',a:'Put both on the same one. Neither device can tell which it is, so “Not showing up?” says what to check.',s:'Longer',k:['iphone','mac'],o:[KNOWN,{wifi:'Guest'}],p:[...OPEN,...OPEN2,'0help','wait','1x_wifi']},
+ {id:'no',t:'I pressed Don’t Allow.',a:'That iPhone says so, and where to turn it on. The other one cannot know.',s:'Longer',k:['iphone','ipad'],o:[{},KNOWN],p:[...OPEN,'0deny',...OPEN2,'wait','0x_set']},
+ {id:'old',t:'One has an older Bell & Silence.',a:'Update it. Until then it is not found, though Scan a code still joins it.',s:'Longer',k:['iphone','ipad'],o:[KNOWN,{...KNOWN,old:1}],p:[...OPEN,...OPEN2,'0help','wait','1x_update']},
+ {id:'cam',t:'Neither has a camera.',a:'None is needed. But if the Wi-Fi keeps two computers apart, there is no other way: only Export and Import.',s:'Easy',k:['mac','windows'],p:[...nat('mac','windows'),'0join',...YES]}]],
+['At the number',[
+ {id:'differ',t:'The numbers are not the same.',a:'Press No on either. Something else answered in between.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],differ:1,p:[...OPEN,...OPEN2,'0join','wait','1no']},
+ {id:'who',t:'It asks, and I did not ask for it.',a:'Press No. Nobody can ask unless your Sync is open.',s:'Easy',k:['android','iphone'],o:[KNOWN,KNOWN],p:[...OPEN,...OPEN2,'0join','wait','1no']},
+ {id:'away',t:'The other one went away.',a:'After ten seconds this one says so (sooner in this drawing). Nothing was shared.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],p:[...OPEN,...OPEN2,'0join','0yes','1x_close']},
+ {id:'both',t:'I pressed Join on both.',a:'It makes no difference. Both show one number.',s:'Easy',k:['iphone','ipad'],o:[KNOWN,KNOWN],p:[...OPEN,...OPEN2,'0join',...YES]}]],
+['A new, sold or lost one',[
+ {id:'new',t:'I have a new phone in place of an old one.',a:'Join the new one while you still have the old. Then remove the old one. Both are called iPhone, which does not help.',s:'Longer',k:['iphone','iphone'],o:[KNOWN,{}],p:[...OPEN,...OPEN2,'1allow','1join',...YES,'wait','1fold','1rm','1rmyes']},
+ {id:'lost',t:'One is sold or lost.',a:'Remove it here. It still has what it had: this is a goodbye, not a lock.',s:'Still bad',k:['mac','iphone'],o:[{view:'sync'},{...KNOWN,open:0,lost:1}],joined:1,p:['0fold','0rm','0rmyes']}]],
+['After joining',[
+ {id:'after',t:'What happens by itself?',a:'A sit on one reaches the other in seconds, while both are open on the same Wi-Fi. If not, it waits until they are. Never over the internet, and never files over 45 MB.',s:'Easy',k:['iphone','mac'],o:[{...KNOWN,view:'sync'},{view:'sync'}],joined:1,p:['0x_sit','wait','1x_close','0x_sit','wait','1x_open']}]]];
+const all=CASES.flatMap(c=>c[1]);
+const stopAll=()=>{for(const t of timers)clearTimeout(t);timers=[]};
+let run=0;
+function halt(){run++;document.getElementById('show').textContent='Show me';document.querySelectorAll('.press').forEach(e=>e.classList.remove('press'))}
+function set(c,kinds){halt();stopAll();C=c;const k=kinds||c.k;S={d:[0,1].map(i=>mk(k[i],i,structuredClone(c.o?.[i]||{}))),differ:c.differ,joined:0,link:0};
+ if(c.joined){S.joined=1;merge()}S.was=S.d.map(d=>[...d.others]);
+ document.getElementById('case').textContent=c.t;document.getElementById('ans').textContent=c.a;
+ document.querySelectorAll('.cases button').forEach(b=>b.setAttribute('aria-current',b.dataset.c===c.id));draw()}
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+async function show(){if(document.getElementById('show').textContent==='Stop')return halt();set(C,C.any?S.d.map(d=>d.kind):C.k);const me=++run;const b0=document.getElementById('show');if(innerWidth<700)document.getElementById('try').scrollIntoView({behavior:'smooth'});b0.textContent='Stop';const q=window.FAST?.2:1;
+ for(const p of C.p){if(p==='wait'){await sleep(1900*q);if(run!==me)return;continue}
+  const i=+p[0],a=p.slice(1);let b=null;for(let n=0;n<50&&!b;n++){b=document.querySelector(`#d${i} [data-act="${a}"]`);if(!b)await sleep(100);if(run!==me)return}
+  if(!b){halt();document.getElementById('err').textContent=`Show me stopped: “${a}” was not on the ${name(S.d[i])}.`;return}
+  await sleep(450*q);if(run!==me)return;b=document.querySelector(`#d${i} [data-act="${a}"]`);if(!b)continue;b.scrollIntoView({block:'nearest'});b.classList.add('press');await sleep(750*q);if(run!==me)return;press(i,a)}
+ halt()}
+const list=document.getElementById('cases');
+list.innerHTML=CASES.map(([h,cs])=>`<li><h3>${h}</h3>${cs.map(c=>`<button data-c="${c.id}"><b>${c.t}</b><small class="${/bad|Cannot/.test(c.s)?'bad':''}">${c.s}</small></button>`).join('')}</li>`).join('');
+list.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;document.getElementById('err').textContent='';set(all.find(c=>c.id===b.dataset.c));document.getElementById('try').scrollIntoView({behavior:'smooth'});});
+for(const i of [0,1]){const s=document.getElementById('k'+i);s.innerHTML=Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v.opt}</option>`).join('');
+ s.addEventListener('change',()=>{const k=[0,1].map(j=>document.getElementById('k'+j).value),w=k.map(x=>!!KIND[x].web);
+  const pcw=k.includes('webcomputer'),c=all.find(c=>c.id===(w[0]&&w[1]?'webs':pcw?'webpc':w[0]||w[1]?'web':k.some(x=>KIND[x].win)?k.every(x=>KIND[x].win)?'cam':'pc':'two'));
+  const as=(i)=>KIND[k[i]].asks?[`${i}allow`]:[];let pl=[...OPEN,...as(0),...OPEN2,...as(1)];
+  if(!w[0]&&!w[1])pl.push('0join',...YES);else if(c.id==='web'){const a=w[0]?1:0;pl.push(a+'help',a+'code',(1-a)+'x_cam',(1-a)+'weblink')}
+  set({...c,k,o:null,differ:0,joined:0,p:pl})})}
+document.getElementById('show').addEventListener('click',()=>{document.getElementById('err').textContent='';show()});
+document.getElementById('again').addEventListener('click',()=>set(C));
+document.getElementById('next').addEventListener('click',()=>{document.getElementById('err').textContent='';set(all[(all.findIndex(c=>c.id===C.id)+1)%all.length])});
+addEventListener('resize',()=>draw());
+const th=document.getElementById('theme'),setTh=(t)=>{document.documentElement.dataset.theme=t;th.textContent=t==='day'?'Night':'Day';if(S)draw()};
+th.addEventListener('click',()=>setTh(document.documentElement.dataset.theme==='day'?'night':'day'));
+const Q=new URLSearchParams(location.search);setTh(Q.get('theme')==='night'?'night':'day');
+set(all.find(c=>c.id===Q.get('case'))||all[0]);
+</script></body></html>
