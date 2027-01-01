@@ -783,6 +783,8 @@ export function drawSync(): void {
 export function showSync(next: Part): void {
   const came = ui.view !== 'sync';
   const was = came ? null : part;
+  // the page went back by itself, its question over: nobody said No to one that has come since
+  const byItself = leaving;
   leaving = false;
   if (came) {
     imported = null;
@@ -803,7 +805,7 @@ export function showSync(next: Part): void {
   ui.view = 'sync';
   part = next;
   // Back from a question answers No (once the new part is set: No draws the page)
-  if (was === 'ask' && next !== 'ask') {
+  if (was === 'ask' && next !== 'ask' && !byItself) {
     if (joinNow().attempt) joinNo();
     else if (nearbyNow().attempt) nearbyNo();
   }
