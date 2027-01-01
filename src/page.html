@@ -14,17 +14,37 @@
     <aside class="sheet" id="homeSheet" aria-label="Practices and bells"></aside>
   </section>
   <section class="time" id="time" hidden aria-label="Time">
-    <header class="hhead thead">
+    <header class="timehead">
       <button type="button" class="iconbtn" id="timeBack" aria-label="Back" title="Back" data-icon="back"></button>
-      <h2 class="ttitle">Time</h2>
+      <div class="tplace">
+        <h2 id="timeTitle">Time</h2>
+        <p id="timeSum"></p>
+      </div>
     </header>
-    <div class="canvas" id="timeCanvas">
-      <div class="notation" id="timeNotation"></div>
+    <div class="thours" id="timeHours" aria-hidden="true"></div>
+    <div class="tfield" id="timeField">
+      <div class="tlight" aria-hidden="true"></div>
+      <div class="tscroll" id="timeScroll" tabindex="-1">
+        <div class="tall" id="timeAll">
+          <canvas id="timeCanvas" aria-hidden="true"></canvas>
+          <ul class="trows" id="timeRows"></ul>
+        </div>
+      </div>
+      <p class="tnone" id="timeNone" role="status"></p>
     </div>
-    <button type="button" class="tonow" id="toNow" hidden title="Go to Now" aria-label="Go to Now">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5" /></svg><span>Now</span>
-    </button>
-    <aside class="sheet" id="timeSheet" aria-label="Practices and bells"></aside>
+    <div class="tland" id="timeFoot">
+      <svg class="tridge" viewBox="0 0 390 30" preserveAspectRatio="none" aria-hidden="true">
+        <path class="a" d="M0 12C70 2 130 15 210 12S330 1 390 8V30H0Z" />
+        <path class="b" d="M0 20C80 27 150 16 230 18S340 27 390 20V30H0Z" />
+      </svg>
+      <div class="tlandbar">
+        <div class="tscales" id="timeScales" role="radiogroup" aria-label="How much to show"></div>
+        <button type="button" class="ttoday" id="timeToday">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>Today
+        </button>
+      </div>
+    </div>
+    <aside class="sheet" id="timeSheet" role="dialog" aria-label="Session"></aside>
   </section>
   <section class="practice" id="practice" hidden aria-label="Practice"></section>
   <section class="about sync" id="sync" hidden aria-label="Sync"></section>

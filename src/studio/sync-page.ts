@@ -10,8 +10,10 @@ import { healthName } from '../native-health.ts';
 import * as K from '../score/index.ts';
 import { theme } from '../theme.ts';
 import { everything, onKept } from '../time/db.ts';
-import { besideOurs, type OtherSession } from '../time/other.ts';
+import { isOther, type OtherSession } from '../time/other.ts';
+import { type Sat, sameSessions } from '../time/same.ts';
 import * as T from '../time/session.ts';
+import { daySaid } from '../time/words.ts';
 import {
   canScan,
   deviceId,
@@ -65,9 +67,9 @@ import {
   stretches,
   tooLargeSaid,
 } from './sync-state.ts';
-import { daySaid } from './timeline.ts';
 import { exportEverything, type Imported, importFile } from './transfer.ts';
 import { render, ui } from './ui.ts';
+import { zones } from './zones.ts';
 
 type Part = 'add' | 'join' | null;
 let part: Part = null;
@@ -133,7 +135,7 @@ function refresh(): void {
 const android = (): boolean => appKind() === 'Android';
 const isPhone = (): boolean => android() || appKind() === 'iPhone';
 const day = (ms: number, now: number): string =>
-  daySaid(ms, now).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase());
+  daySaid(ms, now, zones()).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase());
 const civil = (ms: number): string => K.fmtCivil(new Date(ms));
 const OPEN_IT = 'Open Bell & Silence on it, on this network.';
 const WHERE_IOS = 'Settings › Health › Data Access & Devices';
@@ -275,15 +277,20 @@ function rowOf(r: Row): HTMLElement {
   return box;
 }
 
-/** Other apps' sessions, as Time shows them: not their copies of yours. */
-let beside: { others: readonly OtherSession[]; mine: T.Session[]; list: OtherSession[] } | null = null;
+/** Sessions as Time counts them: one, however many apps kept it (time/same.ts). */
+let counted: { others: readonly OtherSession[]; mine: T.Session[]; list: Sat[] } | null = null;
 /** Worked out once until either list changes. */
-function besideMine(): OtherSession[] {
+function sats(): Sat[] {
   const o = others();
-  if (!beside || beside.others !== o || beside.mine !== mine) beside = { others: o, mine, list: besideOurs(o, mine) };
-  return beside.list;
+  if (!counted || counted.others !== o || counted.mine !== mine)
+    counted = { others: o, mine, list: sameSessions(mine, o) };
+  return counted.list;
 }
-const theirs = (): number[] => besideMine().map((o) => o.start);
+/** The sessions only other apps have: when each began. */
+const theirs = (): number[] => sats().flatMap((x) => (isOther(x.s) ? [x.s.start] : []));
+/** The apps with a record of any session. */
+const apps = (): number =>
+  new Set(sats().flatMap((x) => [...(isOther(x.s) ? [x.s.source.id] : []), ...x.also.map((a) => a.source.id)])).size;
 const myLine = (lacks: ReadonlySet<string>): LineData['mine'] =>
   mine.map((s) => ({ at: T.startedAt(s), lacks: lacks.has(s.id) }));
 
@@ -371,14 +378,14 @@ function healthRowOf(row: HealthRow): Row {
   const owes = owed.size;
   const reads = h.read === 'on' || h.read === 'unknown';
   const found = reads ? theirs() : [];
-  const apps = new Set(besideMine().map((o) => o.source.id)).size;
+  const from = apps();
   const writes = row === 'sent' || row === 'owed';
   const note = el('p', 'ssay dim');
   if (writes) note.append('Gets your sessions. ');
   if (found.length) {
     const mark = el('i', 'smark');
     mark.setAttribute('aria-hidden', 'true');
-    note.append(mark, ` ${found.length.toLocaleString()} from ${apps} other app${apps === 1 ? '' : 's'}, only shown.`);
+    note.append(mark, ` ${found.length.toLocaleString()} from ${from} other app${from === 1 ? '' : 's'}, only shown.`);
   } else if (writes && (!reads || othersRead()))
     note.append(reads ? 'None from other apps found.' : 'Showing other apps’ is not allowed.');
   const change = android() ? word('Open Health Connect', showHealthConnect) : undefined;

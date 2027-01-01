@@ -9,7 +9,7 @@ export interface OtherSession {
   start: number;
   end: number;
 }
-/** What is on Time's line: ours, or theirs. */
+/** What Time shows: ours, or theirs. */
 export type OnLine = T.Session | OtherSession;
 export const isOther = (x: OnLine): x is OtherSession => 'source' in x;
 
@@ -19,7 +19,7 @@ export const spans = (s: OnLine): { from: number; to: number }[] =>
     ? [{ from: s.start, to: s.end }]
     : s.stretches.map((x) => ({ from: x.wall, to: x.wall + Math.max(0, x.to - x.at) * 1000 }));
 export const startedAt = (s: OnLine): number => (isOther(s) ? s.start : T.startedAt(s));
-/** Its name on the line: theirs, the app's. */
+/** Its name in Time: theirs, the app's. */
 export const nameOf = (s: OnLine): string => (isOther(s) ? s.source.name : s.name);
 /** The time covered (seconds): overlaps count once. */
 export function covered(all: readonly { from: number; to: number }[]): number {
@@ -30,36 +30,6 @@ export function covered(all: readonly { from: number; to: number }[]): number {
     until = Math.max(until, x.to);
   }
   return ms / 1000;
-}
-
-/** How near both ends of theirs must be to one of ours (ms) for it to be the same sit. */
-const SAME_MS = 60_000;
-/** Theirs, less any whose both ends are within a minute of one of ours (a whole session, or one stretch of it: what another app copied, or a watch logged of the same sit). */
-export function besideOurs(others: readonly OtherSession[], ours: readonly T.Session[]): OtherSession[] {
-  const mine = ours
-    .flatMap((s) => {
-      const x = spans(s);
-      const first = x[0];
-      const last = x.at(-1);
-      return first && last ? [...x, { from: first.from, to: last.to }] : [];
-    })
-    .sort((a, b) => a.from - b.from);
-  // years of both: each of theirs looks only at ours beginning within a minute of it
-  return others.filter((o) => {
-    let lo = 0;
-    let hi = mine.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if ((mine[mid]?.from ?? 0) < o.start - SAME_MS) lo = mid + 1;
-      else hi = mid;
-    }
-    for (let i = lo; i < mine.length; i++) {
-      const m = mine[i];
-      if (!m || m.from > o.start + SAME_MS) break;
-      if (Math.abs(m.to - o.end) <= SAME_MS) return false;
-    }
-    return true;
-  });
 }
 
 /**

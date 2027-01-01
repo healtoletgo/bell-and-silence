@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { besideOurs, covered, type OtherSession, othersOf, spans } from '../src/time/other.ts';
+import { covered, type OtherSession, othersOf, spans } from '../src/time/other.ts';
 import { type Owed, onSessionKept, oweInto } from '../src/time/owed.ts';
 import type { Session } from '../src/time/session.ts';
 
@@ -25,45 +25,6 @@ test('time covered counts overlaps once', () => {
   assert.equal(covered([...spans(ours([0, 10])), ...spans(theirs(5, 15))]), 15 * 60);
   assert.equal(covered([...spans(theirs(0, 10)), ...spans(theirs(2, 3)), ...spans(theirs(20, 21))]), 11 * 60);
   assert.equal(covered([]), 0);
-});
-
-test('theirs is hidden only when both ends are within a minute of one of ours', () => {
-  const mine = [ours([0, 10], [12, 20])];
-  const hidden = (o: OtherSession): boolean => besideOurs([o], mine).length === 0;
-  assert.equal(hidden(theirs(0.9, 9.1)), true, 'a stretch of ours');
-  assert.equal(hidden(theirs(0, 20)), true, 'our whole session (a watch logging the same sit)');
-  assert.equal(hidden(theirs(0, 15)), false, 'one end only');
-  assert.equal(hidden(theirs(2, 8)), false, 'within ours, but shorter');
-  assert.equal(hidden(theirs(30, 40)), false);
-});
-
-test('the quick way of hiding copies answers as comparing each with each did', () => {
-  let r = 7;
-  const rnd = (n: number): number => {
-    r = (r * 16807) % 2147483647;
-    return r % n;
-  };
-  for (let round = 0; round < 50; round++) {
-    // halves of a minute, so ends fall on and around the limit
-    const mine = Array.from({ length: 40 }, () => {
-      const a = rnd(400) / 2;
-      const b = a + 1 + rnd(20) / 2;
-      const c = b + rnd(4) / 2;
-      return rnd(2) ? ours([a, b]) : ours([a, b], [c, c + 1 + rnd(8) / 2]);
-    });
-    const list = Array.from({ length: 80 }, () => {
-      const a = rnd(400) / 2;
-      return theirs(a, a + 1 + rnd(30) / 2);
-    });
-    const each = mine.flatMap((s) => {
-      const x = spans(s);
-      return [...x, { from: x[0]?.from ?? 0, to: x.at(-1)?.to ?? 0 }];
-    });
-    assert.deepEqual(
-      besideOurs(list, mine),
-      list.filter((o) => !each.some((m) => Math.abs(m.from - o.start) <= min && Math.abs(m.to - o.end) <= min)),
-    );
-  }
 });
 
 test('a bad entry is told, by its place and field, never by an app, a title or a time', () => {
@@ -89,12 +50,15 @@ const text = (f: string): string => readFileSync(new URL(f, SRC), 'utf8');
 const SHOWS = new Set([
   'studio/others.ts',
   'studio/time.ts',
-  'studio/timeline.ts',
+  'studio/time-draw.ts',
+  'studio/time-sheet.ts',
   'studio/health.ts',
   // Sync draws and counts them: a line's strokes and a number, taken from their start times alone
   'studio/sync-page.ts',
   'time/other.ts',
-  'time/line.ts',
+  'time/same.ts',
+  'time/days.ts',
+  'time/words.ts',
 ]);
 
 test('nothing that exports, syncs, keeps or reports can take another app’s session', () => {
@@ -102,8 +66,11 @@ test('nothing that exports, syncs, keeps or reports can take another app’s ses
     assert.doesNotMatch(text(f), /from '[^']*\/others?\.ts'/, `src/${f} reads other apps’ sessions`);
 });
 test('Sync takes only when each of theirs began, and how many apps they are from', () => {
-  const uses = text('studio/sync-page.ts').match(/\bbesideMine\(\)\.[^\n]*/g);
-  assert.deepEqual(uses, ['besideMine().map((o) => o.start);', 'besideMine().map((o) => o.source.id)).size;']);
+  const uses = text('studio/sync-page.ts').match(/\bsats\(\)\.[^\n]*/g);
+  assert.deepEqual(uses, [
+    'sats().flatMap((x) => (isOther(x.s) ? [x.s.start] : []));',
+    'sats().flatMap((x) => [...(isOther(x.s) ? [x.s.source.id] : []), ...x.also.map((a) => a.source.id)])).size;',
+  ]);
 });
 test('what reads and shows other apps’ sessions keeps none of them', () => {
   for (const f of ['studio/others.ts', 'time/other.ts'])
@@ -162,13 +129,6 @@ test('both phones’ bridges answer the same calls', () => {
   }
   // Android alone: Apple documents no address for its Health app, and the page never asks it to open
   assert.match(kotlin, /fun openHealth\(call: PluginCall\)/);
-});
-
-test('a redraw of Time puts back the moment that was noted: one middle for both', () => {
-  // theirs arriving redraws Time just after it opens: with two middles the line jumped past Now
-  const time = source('src/studio/time.ts');
-  assert.match(time, /const centre = .*roomAlong\(c, drawnAcross\) \/ 2;/);
-  assert.match(time, /const room = roomAlong\(c, across\);/);
 });
 
 test('an app with health data and no launcher icon is still named, not shown by its package', () => {
