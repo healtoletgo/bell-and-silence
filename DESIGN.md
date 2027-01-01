@@ -1992,10 +1992,12 @@ what the kernel cannot already say.
   apart: "Sit 2"); a name is one thing in its kind (the oldest keeps it, "Evening 2").
 - **A bundle** is a file's worth of what is kept: `{format: 'bellsilence', version, objects,
   sessions, assets}`; its objects are read through the store's own migrations, and one from a newer
-  version is refused. **Export everything** (Home's ⋯) carries all of it; **Export this practice** (any
+  version is refused. **Export everything** (on Sync) carries all of it; **Export this practice** (any
   thing's ⋯, a session's too) carries one thing and what it reaches (its bases, its contents, the
-  files they name; a session is whole in itself, drawn without the store); a bell has **Export sound** too (WAV; a score's sound later). **Import** (Home's ⋯)
-  takes any bundle, or a bell file of old, and says what came in and any name given way.
+  files they name; a session is whole in itself, drawn without the store); a bell has **Export sound** too (WAV; a score's sound later). **Import** (on Sync)
+  takes any bundle, or a bell file of old, and says under itself what came in ("Imported …", "Deletions in it were
+  applied.", "Nothing new in it.") or why it could not, and any name given way; "Nothing here was changed" only for a
+  wrong or newer file, refused before anything is taken in (`takeIn` is not atomic).
 - **Undo puts back only what its edit changed** (so a merge no longer forgets Undo): each Undo entry
   keeps the objects its edit changed, as they were before it (or absent), and the open score; undone,
   those go back over the store as it is now (what a merge brought since stays), the gate runs (what
@@ -2375,6 +2377,38 @@ before into a score of that duration (Unwrap undoes it). No Placement mode, no a
 score root's default becomes fill, with a migration so user scores that rely on the inherited 20m
 keep it; a layout snapshot test proves the built-ins unchanged.
 
+## Sync
+
+Home's ⋯ has one row, **Sync**, for what keeps itself up to date and for the two things done once. It is a view
+(as About is: Back works, also from Time), `studio/sync-page.ts`; what it says is worked out in `studio/sync-state.ts`,
+which is pure and tested. The design it was built from is `review/sync/`.
+
+- **A sentence** on top, with the sun or the moon: "Nothing new here since your devices synced.", "New here since your
+  iPad last synced.", "Your iPad could not sync.", "Nothing syncs yet." and the like. Never "up to date" or "behind":
+  the other may have changed since, or met a third.
+- **One list:** this device, your other devices (furthest behind last), and Apple Health or Health Connect. Each is a
+  name, how it stands, and a line of your sessions from a year ago to now (equal steps for a day, a week, a month):
+  dots where it has them, broken where it lacks them, other apps' as a thin quiet stroke beside it (this device's and
+  Health's lines only). A line is drawn from counts per stretch, one path each for line, gaps, dots and strokes, however
+  many sessions.
+- **A device's row:** "Synced today, 8:52am"; under it only when there is something: "6 new sessions here since" or
+  "Changes here since" and "Open Bell & Silence on it, on this network."; "Could not sync at 8:52am: …" with its cause;
+  an older or newer version; a file too large. Kept for this, on this device alone (`LastSync`, IndexedDB beside the key,
+  never in `Device`, which is merged and sent): when the two last synced directly, the last failure, its version, and a
+  digest of what it then had (this device's, less what it wanted and was not given). An older one is given nothing, so
+  no digest is kept for it. A device only absent (it cannot be reached) has not failed: that goes to the messages log.
+  Remove is not built yet.
+- **Health’s row:** "Sent", "1 session not sent yet" (a deletion counts), while sending "Sending, 812 left", "Showing only" or "Not allowed"; never "is there" (one deleted
+  in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked.
+- **+** is Add: "Join a device" (its code, and on a phone or tablet Scan) and "Allow Apple Health", or "Install or
+  update Health Connect". With one of them left it goes straight there. A kind a platform lacks is absent.
+- **At the foot,** on the land: **Export everything** and **Import**. Export of one practice, session or bell stays on
+  that thing.
+- The local network is asked for on Join, or on opening Sync once a device is known; a device that has met none does
+  not listen at launch. An iPhone's refusal, no Wi-Fi address (so no code) and a refused camera are said on the page.
+- **Ways in:** the ⋯ row; "Open Sync" on the messages that a device joined, is newer, or a session waits for Health
+  Connect; "through Apple Health" on another app's session on Time; a join code's link.
+
 ## Health
 
 The app's records are the authority for its own sessions; Apple Health and Health Connect are a
@@ -2395,17 +2429,14 @@ reinstall. (Hole: on Android 13 and older without history, records older than 30
 first allowance are not read, so not found.) That Health Connect was asked is in no backup or device
 transfer. The sheet asks write, read and
 history together; history refused, others' older than 30 days before are not given, and it is said.
-Missing or old Health Connect (Android 9 to 13 need the Play app): choosing says so and opens Play.
-Without the mindfulness feature: choosing says the phone can't keep them yet. Android 8 and work
-profiles: no item, and the log says why. Revoked: the sessions leave Time and it is said once.
+Missing or old Health Connect (Android 9 to 13 need the Play app): Add offers to install or update it, which opens Play.
+Without the mindfulness feature: Add says the phone can't keep them yet. Android 8 and work
+profiles: nothing of Health on Sync, and the log says why. Revoked: the sessions leave Time, and Sync says how it stands.
 Health Connect's "why" opens the privacy page (`HealthRationaleActivity`).
 
-**One item:** Home's ⋯ has **Apple Health** (Android: **Health Connect**) where there is one; checked
-when writing is allowed or reading is chosen. Chosen with anything not asked, the system's one sheet
-asks to write and to read together, and either can be refused; every session already played is then
-written, once, and others' are read ("Showing 12 sessions from 3 other apps."). With nothing left to
-ask, it says where the choice is changed, since the app cannot change it. Someone who already writes
-chooses it again to read.
+**On Sync** (above). Allow asks to write and to read on the system's one sheet, either refusable. Whenever writing
+turns on, here or in the phone's settings, every session is owed to Health and sent (`health.ts` `heard`), so those
+kept while it was not yet asked go too; one already deleted there is written again only when writing has been off.
 
 **Writing:** A session is
 written once it is final: one mindful sample per stretch of a second or more (what played, without
@@ -2425,8 +2456,8 @@ Health cannot be asked, or while Health Connect needs installing or updating, is
 (`time/owed.ts`), and the latter is said to someone who had allowed writing. The shell resolves a call
 only when it was done: Health not allowing it, a sample it cannot read, a delete or a save that
 fails is rejected. What a session says is changed by saving its samples again at a later sync
-version, with nothing deleted first. The item's state is asked again then
-and on each choosing (it can change in Settings). Sessions merged in by Import are written too.
+version, with nothing deleted first. Health's state is asked again when the app is back
+and when Sync opens (it can change in Settings). Sessions merged in by Import are written too.
 The shell names each thing a session's About says `BellSilence` and its key capitalized
 (BellSilenceName, BellSilenceNotes, BellSilenceRating, a number), from the About itself: a new field
 of About needs no change there, nor in health.ts (`sameAbout` decides "changed").
@@ -2622,9 +2653,8 @@ page takes answers only from the window it opened (`event.source`); the window k
 page opens it synchronously in the press, before any await. `/sync` sends no CORS headers and
 refuses a body over a cap (64 MB) before opening it.
 
-**Devices** (Home's ⋯, where Sync folder was): your devices, this one first, each with its icon,
-name, and when it was last met (drawn, as Home draws time). On a native: the QR code to scan, and on
-the iPhone and iPad app **Scan**. On a browser: how to add one (scan a native device's QR code).
+**Devices** are rows on Sync (above). Join a device shows the QR code on a native, with **Scan** on a phone or tablet;
+a browser is told how (scan a native device's code).
 
 **Where it lives.** All of it (digest, exchange, sealing, joining, Devices) is page code
 (`src/studio/devices.ts`, replacing `sync.ts`), the same on every device; the window is its
@@ -2644,7 +2674,7 @@ Java, with one difference: a body is never a string on the bridge. A request's b
 file in the app's cache, which the page reads at its file address; the page writes its answer, and
 what it posts, with `file`, a slice at a time; a POST's answer comes back as a file too. (As base64
 strings, as the iPhone still has them, 45 MB hung a phone and 60 MB killed it.) Android 17 asks for
-the local network when Devices is first opened, and the page says why while it asks. Out of sight
+the local network on Join (or on Sync, once a device is known), and the page says why while it asks. Out of sight
 and playing nothing, the app stops answering (Android may freeze it), and answers again in front.
 Measured with a computer on the same Wi-Fi: a Galaxy A14 takes a 45 MB file in 40 s and sends it in
 47 s, most of it the network (2 MB/s). The Android 17 emulator: 3 s and 14 s. Hole: every carrier
@@ -2729,18 +2759,15 @@ needs a preflight no CORS answers; another device has four seconds to take a con
 answer. devices.ts gives the exchange what is kept here (`Here`) and keeps the devices known
 (localStorage `bellsilence.devices`) and the key (IndexedDB `bellsilence-key`; none is made before
 the one kept is read). Objects kept are heard (`onKeptObjects`, beside the sessions' `onKept`) to
-sync a few seconds after; the front is a page shown again or a desktop window focused again. Devices
-is a page of Home's one sheet (Close returns to the catalog), its rows the catalog's rows with nothing
-to press, when last met where a row's length goes. Its QR code's token is made as it is drawn, made
-again when it is used or lapses while shown, and let go when the page is left. The link is
-`#join=<IPv4s>/<port>/<id>/<token>`, the token in base64url. A native opened at a #join link joins at
+sync a few seconds after; the front is a page shown again or a desktop window focused again. A device's
+code's token is made as Join is drawn, made again when it is used or lapses while shown, and let go when Join is left. The link is
+`#join=<IPv4s>/<port>/<id>/<token>`, the token in base64url. A native opened at a #join link opens Sync and joins at
 once (no press: no window to open); that is how two desktops were joined and tested (two instances,
 their own user data, CDP): edits reached the other within seconds, at launch, on a device found, and
-a few seconds after something was kept. One sync at a time, a join too. An automatic sync that fails
-is quiet (a device with another key, gone or asleep is simply absent); a join that fails is said.
-Said: "<name> joined."; refused, once: "Could not join: each of these already syncs with other
-devices." What comes in is drawn, but not under the typing (a session's notes): once it is left. Until
-step 3, Devices is a native's only and the folder stays only in a browser that can choose one.
+a few seconds after something was kept. One sync at a time, a join too. A device that
+gives no answer is only absent (the messages log); one that answers no is a failure its row shows. Said: "<name>
+joined."; refused: "Could not join: … two sets of devices cannot be joined", and the code stays. What comes in is
+drawn, but not under the typing (a session's notes): once it is left.
 
 **As built (3), 2026-12-02.** The window is page code (devices.ts `WINDOW`), served by the shell as
 the page answers `/window`: blank, it posts `'ready'` to the official origin on load, takes
@@ -2749,9 +2776,9 @@ back `{n, body}` or `{n, error}`. The page opens it in the press (`window.open`,
 browser has them), waits four seconds for `'ready'` from that window at that origin, else navigates
 it to the next address (a join's addresses, or those of the native devices it knows, the one met
 most recently first), then carries the exchange through it (`carrierOf`), each answer taken only
-from that window, and closes it. **Sync** is in Home's ⋯ in a browser once it knows a native device
-or holds a join; Devices is in ⋯ everywhere. A #join link in a browser is held until its press: "Join
-your other device." with Sync on the toast (and Sync in ⋯). A failure is said ("Could not sync with
+from that window, and closes it. In a browser the press is **Sync now**, on Sync, on the
+device met most recently. A #join link in a browser opens Sync and is held until its press: "Join
+your other device." with Sync now on the toast (and under the list). A failure is said ("Could not sync with
 your other devices: …": "none of them answered", "your other device refused", "its window was
 blocked"); the window closed by the person is quiet. One press at a time; the key kept here is read
 before the exchange. Only private IPv4 addresses (10/8, 172.16/12, 192.168/16) are joined or

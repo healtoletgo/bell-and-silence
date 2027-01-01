@@ -38,7 +38,7 @@
 		<string>_bellsilence._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Bell &amp; Silence reads the QR code your other device shows in Devices, to join it.</string>
+	<string>Bell &amp; Silence reads the QR code your other device shows in Sync, to join it.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Bell &amp; Silence shows the mindfulness sessions other apps saved on your Time line, and finds its own to keep their notes up to date.</string>
 	<key>NSHealthUpdateUsageDescription</key>

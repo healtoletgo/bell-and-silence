@@ -16,6 +16,7 @@ import {
   isGone,
   type Kept,
   lacking,
+  less,
   mergeKept,
 } from './merge.ts';
 import type { Obj } from './score/index.ts';
@@ -64,13 +65,14 @@ export interface Here {
   keepKey(k: Uint8Array): Promise<void>;
   /** the token was used: it is let go */
   used(): void;
-  /** the other device has a newer Bell & Silence (said once) */
-  newer(): void;
+  /** an exchange with this device finished: its version, and what it now has (none: not known, it is
+   * older and was given nothing) */
+  synced(id: string, version: number, had: Digest | undefined): void;
   /** a newcomer joined through this device's QR code */
   joined(d: Device): void;
-  /** a join was refused: each side already shares another key with other devices (said once) */
+  /** a join was refused: each side already shares another key with other devices */
   refused(): void;
-  /** a file wanted by another device is over LARGEST (`bytes`), and was not given (said once) */
+  /** a file wanted by another device is over LARGEST (`bytes`), and was not given */
   tooLarge(bytes: number): void;
 }
 
@@ -203,6 +205,16 @@ async function bundleOf(here: Here, kept: Awaited<ReturnType<Here['kept']>>, ids
     assets,
   };
 }
+/** Whether a bundle brought nothing: what was kept, and its digest, still stand. */
+const empty = (b: Bundle | undefined): boolean =>
+  !b || (!b.objects.length && !b.sessions.length && !Object.keys(b.assets).length);
+/** The ids of `wanted` that `given` does not carry. */
+const missing = (wanted: readonly string[], given: Bundle): string[] => {
+  const sent = new Set([...given.objects, ...given.sessions].map((k) => k.id).concat(Object.keys(given.assets)));
+  return wanted.filter((id) => !sent.has(id));
+};
+/** An exchange answered and not yet ended, by the caller's id: what it was not given, and the digest then. */
+const answered = new WeakMap<Here, Map<string, { missed: string[]; have: Digest }>>();
 /** The device that sent a message, as it said itself (its first), met now. */
 const sender = (m: Message, now: number): Device | null => {
   const d = m.devices[0];
@@ -247,16 +259,17 @@ async function read(key: Uint8Array, body: Uint8Array): Promise<Message> {
  * joining with the token from its QR code, with the token's key (the key itself then agreed; refused,
  * `here` is told and nothing is exchanged). It throws when a body does not open or does not come.
  */
-export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Promise<void> {
+export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Promise<boolean> {
   const kept = await here.kept();
   const joining = token ? await tokenKey(token) : null;
   const first = joining ?? here.key();
   if (!first) throw new Error('this device has not joined your others');
   const own = here.key();
+  const before = await digest({ ...kept, files: kept.files.keys() });
   const ask: Message = {
     version: here.version,
     devices: here.devices(),
-    have: await digest({ ...kept, files: kept.files.keys() }),
+    have: before,
     ...(joining && own ? { key: base64Of(own) } : {}),
   };
   const back = await read(first, await carry(await seal(first, ask)));
@@ -265,24 +278,33 @@ export async function sync(here: Here, carry: Carrier, token?: Uint8Array): Prom
     key = keyOf(back.key);
     if (!key) {
       here.refused();
-      return;
+      return false;
     }
     if (!same(key, own)) await here.keepKey(key);
   }
   if (!key) throw new Error('this device has not joined your others');
-  // the newer takes from the older (it can read it) and gives nothing; the older says so, once
-  if (back.version > here.version) here.newer();
-  else if (back.give) await here.takeIn(back.give);
+  // the newer takes from the older (it can read it) and gives nothing; the older takes nothing
+  if (back.version <= here.version && back.give) await here.takeIn(back.give);
   const give = back.version < here.version ? [] : (back.want ?? []);
-  const then: Message = {
-    version: here.version,
-    devices: here.devices(),
-    give: await bundleOf(here, await here.kept(), give),
-  };
+  const after = await here.kept();
+  const given = await bundleOf(here, after, give);
+  const then: Message = { version: here.version, devices: here.devices(), give: given };
   const done = await read(key, await carry(await seal(key, then)));
   const now = here.now();
   const them = sender(done, now);
   here.meet([...done.devices, ...(them ? [them] : []), ...self(here, now)]);
+  // an older one was given nothing: what it has is not known
+  if (them) {
+    // worked out again only when something came in
+    const holds =
+      back.version > here.version || empty(back.give) ? before : await digest({ ...after, files: after.files.keys() });
+    here.synced(
+      them.id,
+      back.version,
+      back.version < here.version ? undefined : less(holds, missing(back.want ?? [], given)),
+    );
+  }
+  return true;
 }
 
 // ---------- the callee ----------
@@ -317,8 +339,7 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
   const now = here.now();
   const them = sender(m, now);
   if (m.have) {
-    // the older side says so; the newer gives nothing, and takes what it is given
-    if (m.version > here.version) here.newer();
+    // the newer of the two gives nothing, and takes what it is given
     let key: string | undefined;
     if (joining) {
       const k = agreed({ key: own, alone: alone(here.devices()) }, { key: keyOf(m.key), alone: alone(m.devices) });
@@ -334,16 +355,36 @@ export async function answer(here: Here, body: Uint8Array): Promise<Uint8Array> 
       }
     }
     const kept = await here.kept();
-    const { give, want } = lacking(await digest({ ...kept, files: kept.files.keys() }), m.have);
+    const have = await digest({ ...kept, files: kept.files.keys() });
+    const { give, want } = lacking(have, m.have);
+    const given = await bundleOf(here, kept, m.version < here.version ? [] : give);
+    if (them) {
+      const of = answered.get(here) ?? new Map<string, { missed: string[]; have: Digest }>();
+      answered.set(here, of.set(them.id, { missed: missing(give, given), have }));
+    }
     return seal(sealer, {
       version: here.version,
       devices: here.devices(),
-      give: await bundleOf(here, kept, m.version < here.version ? [] : give),
+      give: given,
       want: m.version > here.version ? [] : want,
       ...(key ? { key } : {}),
     } satisfies Message);
   }
   if (m.give && m.version <= here.version) await here.takeIn(m.give);
   here.meet([...m.devices, ...(them ? [them] : []), ...self(here, now)]);
+  if (them) {
+    const was = answered.get(here)?.get(them.id);
+    // an older caller took nothing from this one: what it has is not known
+    let had: Digest | undefined;
+    if (m.version >= here.version) {
+      let holds = was && empty(m.give) ? was.have : undefined;
+      if (!holds) {
+        const kept = await here.kept();
+        holds = await digest({ ...kept, files: kept.files.keys() });
+      }
+      had = less(holds, was?.missed ?? []);
+    }
+    here.synced(them.id, m.version, had);
+  }
   return seal(sealer, { version: here.version, devices: here.devices() } satisfies Message);
 }

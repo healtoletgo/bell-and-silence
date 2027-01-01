@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { besideOurs, covered, type OtherSession, othersOf, othersSaid, spans } from '../src/time/other.ts';
+import { besideOurs, covered, type OtherSession, othersOf, spans } from '../src/time/other.ts';
 import { type Owed, onSessionKept, oweInto } from '../src/time/owed.ts';
 import type { Session } from '../src/time/session.ts';
 
@@ -37,6 +37,35 @@ test('theirs is hidden only when both ends are within a minute of one of ours', 
   assert.equal(hidden(theirs(30, 40)), false);
 });
 
+test('the quick way of hiding copies answers as comparing each with each did', () => {
+  let r = 7;
+  const rnd = (n: number): number => {
+    r = (r * 16807) % 2147483647;
+    return r % n;
+  };
+  for (let round = 0; round < 50; round++) {
+    // halves of a minute, so ends fall on and around the limit
+    const mine = Array.from({ length: 40 }, () => {
+      const a = rnd(400) / 2;
+      const b = a + 1 + rnd(20) / 2;
+      const c = b + rnd(4) / 2;
+      return rnd(2) ? ours([a, b]) : ours([a, b], [c, c + 1 + rnd(8) / 2]);
+    });
+    const list = Array.from({ length: 80 }, () => {
+      const a = rnd(400) / 2;
+      return theirs(a, a + 1 + rnd(30) / 2);
+    });
+    const each = mine.flatMap((s) => {
+      const x = spans(s);
+      return [...x, { from: x[0]?.from ?? 0, to: x.at(-1)?.to ?? 0 }];
+    });
+    assert.deepEqual(
+      besideOurs(list, mine),
+      list.filter((o) => !each.some((m) => Math.abs(m.from - o.start) <= min && Math.abs(m.to - o.end) <= min)),
+    );
+  }
+});
+
 test('a bad entry is told, by its place and field, never by an app, a title or a time', () => {
   const good = { id: 'a', app: 'com.example.calm', appName: 'Secret App Name', start: 1000, end: 2000 };
   const { sessions, bad } = othersOf({
@@ -52,13 +81,6 @@ test('a bad entry is told, by its place and field, never by an app, a title or a
   assert.throws(() => othersOf({ nope: 1 }), /no list of sessions/);
 });
 
-test('what is said of them: counts only', () => {
-  const o = [theirs(0, 1), theirs(2, 3), theirs(4, 5, 'com.example.other')];
-  assert.equal(othersSaid(o, false), '3 sessions from 2 other apps');
-  assert.equal(othersSaid(o.slice(0, 1), true), '1 mindfulness session from 1 other app');
-  assert.doesNotMatch(othersSaid(o, false), /Secret/);
-});
-
 // Export, sync, delete, Copy and Report take what is kept, and these are never kept. Held by the
 // source: only what shows them may name them, and what reads them writes nowhere.
 const SRC = new URL('../src/', import.meta.url);
@@ -69,6 +91,8 @@ const SHOWS = new Set([
   'studio/time.ts',
   'studio/timeline.ts',
   'studio/health.ts',
+  // Sync draws and counts them: a line's strokes and a number, taken from their start times alone
+  'studio/sync-page.ts',
   'time/other.ts',
   'time/line.ts',
 ]);
@@ -76,6 +100,10 @@ const SHOWS = new Set([
 test('nothing that exports, syncs, keeps or reports can take another app’s session', () => {
   for (const f of sources.filter((x) => !SHOWS.has(x)))
     assert.doesNotMatch(text(f), /from '[^']*\/others?\.ts'/, `src/${f} reads other apps’ sessions`);
+});
+test('Sync takes only when each of theirs began, and how many apps they are from', () => {
+  const uses = text('studio/sync-page.ts').match(/\bbesideMine\(\)\.[^\n]*/g);
+  assert.deepEqual(uses, ['besideMine().map((o) => o.start);', 'besideMine().map((o) => o.source.id)).size;']);
 });
 test('what reads and shows other apps’ sessions keeps none of them', () => {
   for (const f of ['studio/others.ts', 'time/other.ts'])

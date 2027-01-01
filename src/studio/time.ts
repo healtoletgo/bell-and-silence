@@ -14,7 +14,7 @@ import { open } from './edit.ts';
 import { healthName } from './health.ts';
 import { catalogPage } from './home.ts';
 import { hoursLight } from './look.ts';
-import { notePlace } from './nav.ts';
+import { go, notePlace } from './nav.ts';
 import { glyphEl, landscape, renderNotation } from './notation.ts';
 import { onOthers, others, readOthers } from './others.ts';
 import { playerOpen } from './player.ts';
@@ -402,12 +402,16 @@ function otherPage(
   head.append(el('h3', '', s.source.name), el('span', 'spacer'), closeButton());
   const figure = el('div', 'sfigure');
   figure.appendChild(timeEl('span', 'played', groupSaid([s]).played));
-  sheet.append(
-    head,
-    timeEl('p', 'swhen', whenSaid([s], Date.now())),
-    figure,
-    el('p', 'swhen', `From ${s.source.name}, through ${healthName()}. Change or delete it there.`),
-  );
+  sheet.append(head, timeEl('p', 'swhen', whenSaid([s], Date.now())), figure, fromSaid(s.source.name));
+}
+/** Where another app's session is from, and the way to what is connected. */
+function fromSaid(app: string): HTMLElement {
+  const p = el('p', 'swhen', `From ${app}, `);
+  const through = el('button', 'through', `through ${healthName()}`);
+  through.type = 'button';
+  through.addEventListener('click', () => go({ view: 'sync', part: null }));
+  p.append(through, '. Change or delete it there.');
+  return p;
 }
 function sessionPage(sheet: HTMLElement, g: readonly OnLine[], l: Extract<Page, { kind: 'label' }>): void {
   const one = l.one ?? (g.length === 1 ? g[0] : undefined);

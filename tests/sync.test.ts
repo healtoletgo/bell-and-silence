@@ -42,6 +42,7 @@ function device(id: string, version = 7, migrate: (o: Obj) => Obj = (o) => o) {
     token: null as Uint8Array | null,
     known: [] as Kept<Device>[],
     said: [] as string[],
+    synced: new Map<string, { version: number; had: Digest | undefined }>(),
   };
   const me: Device = { id, name: `Device ${id}`, kind: 'computer', addresses: [`10.0.0.${id.length}:8742`], met: 0 };
   const here: Here = {
@@ -79,7 +80,10 @@ function device(id: string, version = 7, migrate: (o: Obj) => Obj = (o) => o) {
     used: () => {
       d.token = null;
     },
-    newer: () => d.said.push('newer'),
+    synced: (peer, v, had) => {
+      if (v > version) d.said.push('newer');
+      d.synced.set(peer, { version: v, had });
+    },
     joined: (x) => d.said.push(`${x.name} joined`),
     refused: () => d.said.push('refused'),
     tooLarge: (bytes) => d.said.push(`too large: ${bytes}`),
@@ -282,7 +286,11 @@ test('joining with two different keys, each shared with other devices, is refuse
   newcomer.d.objects = [obj('o:p', 1)];
   shown.d.token = makeToken();
   const keys = [shown.d.key, newcomer.d.key];
-  await sync(newcomer.here, shown.carrier, shown.d.token);
+  assert.equal(
+    await sync(newcomer.here, shown.carrier, shown.d.token),
+    false,
+    'refused: the caller is told it did not join',
+  );
   assert.deepEqual([shown.d.key, newcomer.d.key], keys, 'neither key changed');
   assert.equal(shown.d.objects.length, 0, 'nothing exchanged');
   assert.deepEqual(shown.d.said, ['refused']);

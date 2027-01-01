@@ -129,6 +129,17 @@ export async function digest(kept: {
     Object.fromEntries(await Promise.all(list.map(async (k) => [k.id, await hashOf(k)] as const)));
   return { objects: await of(kept.objects), sessions: await of(kept.sessions), files: [...kept.files].sort() };
 }
+/** What `mine` held, less `missing` (ids the other wanted and was not given). */
+export function less(mine: Digest, missing: Iterable<string>): Digest {
+  const out = { objects: { ...mine.objects }, sessions: { ...mine.sessions }, files: [...mine.files] };
+  for (const id of missing) {
+    delete out.objects[id];
+    delete out.sessions[id];
+    out.files = out.files.filter((f) => f !== id);
+  }
+  return out;
+}
+
 /**
  * Of two digests, what each side should send: `give`, the ids `mine` holds that `have` lacks or holds
  * differently; `want`, the ids `have` holds that `mine` lacks or holds differently. A thing held

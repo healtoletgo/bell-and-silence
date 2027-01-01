@@ -1,34 +1,21 @@
 // Home: the practices and the bells, to start things from: the catalog as the whole page, with its
-// head (the brand, Time, Undo, day or night). Devices (from ⋯) takes the page's place and Close
-// returns. The day's sessions are Time's (time.ts). DESIGN.md, "Home is the practices".
+// head (the brand, Time, Undo, day or night). The day's sessions are Time's (time.ts). DESIGN.md, "Home is the practices".
 
 import { $, el } from '../dom.ts';
-import { iconButton } from '../icons.ts';
 import { shell } from '../native.ts';
 import * as K from '../score/index.ts';
 import { themeColor } from '../theme.ts';
 import { changedDraft, renderList, row } from './catalog.ts';
-import { devicesLeft, devicesOpened, devicesPage } from './devices.ts';
 import { open, openNew } from './edit.ts';
 import { paintSky, ridge } from './look.ts';
 import { importBell } from './sheet.ts';
 import { baseOf, doc, isDraft, S } from './store.ts';
 import { render, ui } from './ui.ts';
 
-/** What Home shows: the catalog, or Devices (devices.ts), from ⋯. */
-let devices = false;
-
 /** Show Home. */
 export function showHome(): void {
   ui.view = 'home';
-  devices = false;
   render();
-}
-/** Devices, from Home's ⋯: the page shows your devices. */
-export function showDevices(): void {
-  devices = true;
-  render();
-  devicesOpened();
 }
 /** In a browser: that there is an app, under everything else, and the page that says how to have it (src/app.html). */
 function getTheApp(): HTMLElement {
@@ -40,25 +27,13 @@ function getTheApp(): HTMLElement {
   p.append(a);
   return p;
 }
-/** Draw Home: the catalog, or Devices. */
+/** Draw Home: the catalog. */
 export function renderHome(): void {
   const sheet = $('homeSheet');
   sheet.classList.add('open');
   sheet.textContent = '';
-  sheet.classList.remove('devices');
-  if (!devices) devicesLeft();
-  if (devices)
-    devicesPage(
-      sheet,
-      iconButton('close', 'Close', () => {
-        devices = false;
-        render();
-      }),
-    );
-  else {
-    catalogPage(sheet);
-    if (!shell) sheet.appendChild(getTheApp());
-  }
+  catalogPage(sheet);
+  if (!shell) sheet.appendChild(getTheApp());
   land(sheet);
 }
 /** The sky behind the list, and the land under it, where the bells are. */

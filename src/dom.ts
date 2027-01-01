@@ -25,6 +25,7 @@ export const IDS = {
   aboutHead: 'header',
   aboutBack: 'button',
   aboutBuild: 'div',
+  sync: 'section',
   editor: 'section',
   ehead: 'header',
   canvas: 'div',

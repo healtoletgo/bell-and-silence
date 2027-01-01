@@ -5,10 +5,11 @@
 // Within a page (a selection, a sheet) nothing is pushed: the place is rewritten as it changes.
 import { going } from '../pages.ts';
 
-/** A page: Home; About; Time, with its selection (a session's id); the practice page or the editor, on a thing; any with the player over it. */
+/** A page: Home; About; Sync (with Add or Join over it); Time, with its selection (a session's id); the practice page or the editor, on a thing; any with the player over it. */
 export type Place =
   | { view: 'home' }
   | { view: 'about' }
+  | { view: 'sync'; part: 'add' | 'join' | null }
   | { view: 'time'; sel: string | null }
   | { view: 'practice' | 'editor'; root: string };
 /** A place as history keeps it: how many places are beneath it (Android's Back reads it: MainActivity.java), and whether the player is over it. */
@@ -36,7 +37,9 @@ const placeOf = (e: Entry): Place =>
     ? { view: e.view, root: e.root }
     : e.view === 'time'
       ? { view: 'time', sel: e.sel ?? null }
-      : { view: e.view === 'about' ? 'about' : 'home' };
+      : e.view === 'sync'
+        ? { view: 'sync', part: e.part ?? null }
+        : { view: e.view === 'about' ? 'about' : 'home' };
 
 /** An entry as kept, read as a place now is (an old Time entry is Home's). */
 const entry = (e: Entry): Entry => ({ ...placeOf(e), i: e.i, ...(e.playing ? { playing: true } : {}) });

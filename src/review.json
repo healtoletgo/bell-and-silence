@@ -6,6 +6,12 @@
       "about": "On the website, and in the next builds of the apps.",
       "items": [
         {
+          "name": "Sync, one page for four",
+          "what": "Home's ⋯ has one row, Sync, in place of Export everything, Import, Apple Health and Devices. The page lists this device, your other devices and Apple Health, says when each last synced and what is new here since, and + adds another. Export and Import are at its foot.",
+          "look": [["The design", "https://bell.healtoletgo.com/review/sync/"]],
+          "judge": "With real devices: joining your iPad or Mac, the iPhone's question about the local network, and whether you can tell at a glance what is connected."
+        },
+        {
           "name": "The new look, Sky",
           "what": "The website has it, every screen by day and by night, with new icons, and new pictures on Get the app. The testers get it with the next build. The widgets have its colours, but not yet the drawn scene in the design.",
           "look": [
@@ -126,9 +132,9 @@
       "about": "Someone is working on these now.",
       "items": [
         {
-          "name": "One page for export, import, Health and devices",
-          "what": "You said yes to it, and it is being built. The four rows of the menu become one page, Sync: a list of what keeps itself up to date (your devices and Apple Health alike), each up to date or behind, and one + to connect another. Export and Import are two plain actions at its foot. Other apps' sessions have a mark of their own, there as on Time. Removing a device comes after it.",
-          "look": [["The proposal", "https://bell.healtoletgo.com/review/sync/"]],
+          "name": "Removing a device",
+          "what": "A row for a device can take it off the list. A goodbye, not a lock: it keeps what it has and stops syncing as each of your other devices hears of it.",
+          "look": [],
           "judge": "Nothing yet: it will be in a test build."
         },
         {
@@ -145,7 +151,7 @@
       "items": [
         {
           "name": "A Time you can find things in",
-          "what": "A proposal, not built. Days go down and hours go across, and every session is a mark where it happened. Days, Year and All show more or less of the same picture, and Find looks for a practice, a word in your notes, stars, or a time of day. It is a working drawing: press it.",
+          "what": "A proposal, not built. Days go down and hours go across, and every session is a mark where it happened. Days, Year and All show more or less of the same picture, and Find looks for a practice, a word in your notes, stars, or a time of day. It is a working drawing: press it. Being redrawn so that a day with many sits, as on retreat, is still one row.",
           "look": [["The proposal", "https://bell.healtoletgo.com/review/time/"]],
           "judge": "Whether you can find a session you remember, and whether the page tells you something about your practice without explaining itself."
         },

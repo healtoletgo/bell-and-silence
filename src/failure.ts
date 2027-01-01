@@ -31,8 +31,8 @@ export const setKnown = (k: Known): void => {
  */
 const FIXED = new Set(
   (
-    'About|Add mode|Another seed|Apple Health|Back|Back to how it came|Back to the group|Brightness|Close|' +
-    'Copy the details|Delete|Devices|Discard|Done|Drag to move|Duplicate|Duration|Edit|Export this practice|Export this piece|Export this session|Export this bell|Export this silence|Export this text|Export this image|Export this sound|Export this breath|Export this heart|' +
+    'About|Add|Add mode|Join a device|Sync now|Open Sync|Scan its code instead|Allow Apple Health|Allow Health Connect|Install or update Health Connect|Another seed|Apple Health|Back|Back to how it came|Back to the group|Brightness|Close|' +
+    'Copy the details|Delete|Discard|Done|Drag to move|Duplicate|Duration|Edit|Export this practice|Export this piece|Export this session|Export this bell|Export this silence|Export this text|Export this image|Export this sound|Export this breath|Export this heart|' +
     'Export everything|Export sound|Go to Now|Group|Health Connect|Home|Import|Make a related bell|Name|Notes|Pause|Play|Privacy|' +
     'Rating|Report|Restore|Resume|Save|Save as your own|Save as your own…|Save it under this name|Scan|Show everything|' +
     'Open Health Connect|Sync|Time|Times it plays|Undo|Volumes|Fewer times|More times|As many as fit'

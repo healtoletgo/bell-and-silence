@@ -1,10 +1,10 @@
 // Export and Import: what is kept, carried out as one file and merged back in (merge.ts). Export
-// everything (Home's ⋯), Export definition (any thing's ⋯: it, and what it uses), and Import (Home's
-// ⋯: any such file, or a bell file of old). A bell exports its sound too (bells/files.ts). Taking a
+// everything and Import (the Sync page; any such file, or a bell file of old), and Export definition
+// (any thing's ⋯: it, and what it uses). A bell exports its sound too (bells/files.ts). Taking a
 // bundle in (takeIn) is shared with sync (devices.ts).
 
 import { NEWER, NOT_OURS, parsePatchFile } from '../bells/files.ts';
-import { el, fail, saveFile, toast } from '../dom.ts';
+import { el, fail, noteError, saveFile } from '../dom.ts';
 import { Said } from '../errors.ts';
 import {
   type Bundle,
@@ -82,19 +82,41 @@ export function exportSession(s: Session): void {
 }
 
 // ---------- in ----------
-/** Import: a file chosen, merged in (a Bell & Silence file), or a bell file of old kept as a bell; then `after` (Home reads its sessions again). */
-export function importFile(after: () => void = render): void {
+/** How an Import stands, for the page to say under its word. */
+export interface Imported {
+  words: string;
+  bad?: boolean;
+  /** still reading it */
+  busy?: boolean;
+}
+/** Import: a file chosen, merged in (a Bell & Silence file), or a bell file of old kept as a bell.
+ * `told` hears what came of it, as it goes; `after` draws what came in. */
+export function importFile(told: (i: Imported) => void, after: () => void = render): void {
   const f = el('input');
   f.type = 'file';
   f.accept = '.json,application/json';
   f.addEventListener('change', () => {
     const file = f.files?.[0];
-    if (file)
-      file
-        .text()
-        .then(importText)
-        .then(after)
-        .catch((err: unknown) => fail(['import', file.name], err));
+    if (!file) return;
+    told({ words: `Importing ${file.name}…`, busy: true });
+    file
+      .text()
+      .then(importText)
+      .then((words) => {
+        told({ words });
+        after();
+      })
+      .catch((err: unknown) => {
+        // a wrong or a newer file, refused before anything was taken in: said where it was chosen
+        const wrong = err instanceof Said && (err.message === NOT_OURS || err.message === NEWER);
+        if (wrong) noteError(`import ${file.name}`, err);
+        else fail(['import', file.name], err);
+        const why = err instanceof Error ? err.message : String(err);
+        told({
+          words: `Could not import ${file.name}: ${why.replace(/\.$/, '')}.${wrong ? ' Nothing here was changed.' : ''}`,
+          bad: true,
+        });
+      });
   });
   f.click();
 }
@@ -115,7 +137,7 @@ function ratedRight(k: Kept<Session>): Kept<Session> {
   const { rating: _not, ...rest } = k;
   return rest;
 }
-async function importText(text: string): Promise<void> {
+async function importText(text: string): Promise<string> {
   let x: Record<string, unknown>;
   try {
     x = JSON.parse(text) as Record<string, unknown>;
@@ -127,7 +149,7 @@ async function importText(text: string): Promise<void> {
     // a bell file, as bells were exported before definitions
     const p = parsePatchFile(text);
     mutate(() => keepBell(p, K.freeName(S, 'bell', p.bell.name || 'Bell')), `Imported ${p.bell.name || 'the bell'}.`);
-    return;
+    return `Imported ${p.bell.name || 'the bell'}.`;
   }
   const t = await takeIn(bundleFrom(x));
   // a copied state (state.ts) names the files it could not carry
@@ -136,7 +158,7 @@ async function importText(text: string): Promise<void> {
   const without = left
     ? ` ${left === 1 ? 'One sound or picture was' : `${left} sounds and pictures were`} not in it.`
     : '';
-  toast(said(t.objects, t.sessions, t.files, t.renames) + without);
+  return said(t.objects, t.sessions, t.files, t.renames, t.changed) + without;
 }
 /** A bundle as a file has it (parsed), read as this version keeps one: it throws when it is not one, or is newer. */
 export function bundleFrom(x: Record<string, unknown>): Bundle {
@@ -201,12 +223,13 @@ export async function takeIn(incoming: Bundle): Promise<TakenIn> {
 /** The names a merge gave way, in words: "Evening became Evening 2." (Import says them, and a sync). */
 export const renamed = (renames: readonly { from: string; to: string }[]): string =>
   renames.map((r) => `You had two called “${r.from}”; one is now “${r.to}”.`).join(' ');
-/** What an Import brought, in words: "Merged 12 sessions and 3 practices. Evening became Evening 2." */
+/** What an Import brought, in words: "Imported 12 sessions and 3 practices. Evening became Evening 2." */
 function said(
   objs: readonly Obj[],
   sessions: number,
   files: number,
   renames: readonly { from: string; to: string }[],
+  changed: boolean,
 ): string {
   const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
   const kinds = new Map<string, number>();
@@ -223,7 +246,9 @@ function said(
     ...(files ? [count(files, 'file', 'files')] : []),
   ];
   const what = parts.length
-    ? `Merged ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`
-    : 'Nothing new in it.';
+    ? `Imported ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`
+    : changed
+      ? 'Deletions in it were applied.'
+      : 'Nothing new in it.';
   return renames.length ? `${what} ${renamed(renames)}` : what;
 }
