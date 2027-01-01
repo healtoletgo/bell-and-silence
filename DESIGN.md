@@ -538,6 +538,17 @@ Repeat with no maximum ("Up to…" starts at the number of times it fits now), O
   the ground, the column and the head. The title is 28 px in the reading face; the head stays while the page scrolls
   under it. No page makes or restyles a head of its own (tests/head.test.ts). The player has a name and no head, and
   sheets keep their own header.
+- **One row for every list** (row.ts): Home's practices and bells, the + sheet, Sync's devices, Add, About's sources
+  and Time's row of the practice a session came from. A list is a pale ground, felt more than seen (`--pane`), with a
+  line between its rows; a row is [act][open][more]: Play or Strike first, then the one button or link that a tap
+  opens (its sign, name, line and fold arrow all inside), then what it unfolded. A part's heading is larger than the
+  names under it. No other code makes a row (tests/row.test.ts).
+- **The sky behind a page of words** (Sync with Add and Join, About; `page()` with `sky`): morning to dusk by day, deep
+  night to first light by night, moving at half the speed of the words, and still where motion is reduced. The words
+  scroll in their own box under the head. Home and a practice keep their painted skies; Time, the editor and sheets are
+  plain. Quiet words and warnings on it are a step stronger, so that they read on every colour of it.
+- **Parts** (`part()`): a page of words is parts, each a heading and what is under it; on a wide window the heading
+  stands beside, in a column of its own.
 - **Pages and sheets, one way out each.** A page fills the screen (the practice editor, the
   player): it has **‹ Back** (the player has no word top left: see "Home is the practices; Time is a page", at the end), top left, and slides in from the right
   as it opens and back out as it goes. A sheet comes up over part of a page: it has **× Close**
@@ -2298,6 +2309,10 @@ disagree. `src/about.html` has the page's own words and four places that `script
 
 ## About, inside the app (2026-12-31)
 
+**Its shape:** a title page (the mark, the name, the version and build, **Copy a report** and **Its source**), then
+parts: the passages and their sources as rows (how they are quoted, folded), other quotes, the typefaces (the licence
+folded), the stars, and where to write.
+
 **A page of the app**, not of the site: an old app would show a newer page, with the wrong rights in it (Shawn). It is a view beside
 the others (`{ view: 'about' }`), reached from Home's ⋯, so Back, Esc and the slide are every page's. The build puts its words into
 page.html. The site's /about/ opens the app there (testers' older builds, and Apple's answers, name that address). Privacy and Support stay on the site: the stores ask for them.
@@ -2395,10 +2410,11 @@ Home's ⋯ has one row, **Sync**, for what keeps itself up to date and for the t
 (as About is: Back works, also from Time), `studio/sync-page.ts`; what it says is worked out in `studio/sync-state.ts`,
 which is pure and tested. The design it was built from is `review/sync/`.
 
-- **A sentence,** the head's quiet line: "Everything here is synced.", "New here since your
-  iPad last synced.", "Your iPad could not sync.", "Nothing syncs yet." and the like. Never "up to date" or "behind":
-  the other may have changed since, or met a third.
-- **One list:** this device, your other devices (furthest behind last), and Apple Health or Health Connect. Each is a
+- **A sentence,** the head's quiet line, leads with what matters: "Everything here is synced.", "Studio Mac is
+  behind." (it lacks what is new here), "Your iPad could not sync.", "Nothing syncs yet." and the like.
+- **Parts:** this device (its own name, and "This iPhone" at its end, or beside it on a wide window); "Syncs with",
+  your other devices (furthest behind last) and Apple Health or Health Connect (with none, "Your other devices", what
+  joining does, and the button); "A copy in one file". Each row has a sign for what it is. Each is a
   name, how it stands, and a line of your sessions from a year ago to now (equal steps for a day, a week, a month):
   dots where it has them, broken where it lacks them, other apps' as a thin quiet stroke beside it (this device's and
   Health's lines only). A line is drawn from counts per stretch, one path each for line, gaps, dots and strokes, however
@@ -2432,8 +2448,8 @@ which is pure and tested. The design it was built from is `review/sync/`.
   in Health stays deleted). "Bell & Silence sends them to no other device." It is in the list once Health was asked.
 - **+** is Add: "Join a device" (its code, and on a phone or tablet Scan) and "Allow Apple Health", or "Install or
   update Health Connect". With one of them left it goes straight there. A kind a platform lacks is absent.
-- **At the foot,** under a line: **Export everything** and **Import**. Export of one practice, session or bell stays on
-  that thing.
+- **A copy in one file:** **Export** (everything) and **Import**, side by side. Pressing Import shows what it does
+  and **Choose a file**, and then what came of it. Export of one practice, session or bell stays on that thing.
 - The local network is asked for on Join, or on opening Sync once a device is known; a device that has met none does
   not listen at launch. An iPhone's refusal, no Wi-Fi address (so no code) and a refused camera are said on the page.
 - **Ways in:** the ⋯ row; "Open Sync" on the messages that a device joined, is newer, or a session waits for Health
@@ -2924,7 +2940,7 @@ practice, the only thing you should be able to do is pause. Once you're paused y
 get out or cancel … after the final bell, get out or cancel or record."
 
 **Home** is the catalog, the whole page: its head (the brand, small; then, in one group at the right, Undo, **Time**, More; day or night
-is More's first item, saying what a tap does), then Continue, Practices (+), Bells (+: a bell from a file, as in the editor's catalog), as the catalog sheet has them now. No line, no sheet
+is More's first item, saying what a tap does), then Continue (a part with one row), Practices (+), Bells (+: a bell from a file, as in the editor's catalog), as the catalog sheet has them now. No line, no sheet
 over it, no Close for the catalog.
 
 **Time** is a page (as the editor and player are: it slides in from the right, ‹ Back top left, Esc and the browser's
