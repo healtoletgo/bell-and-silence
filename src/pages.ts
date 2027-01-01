@@ -163,15 +163,25 @@ export function page(view: View, o: PageOpts): Page {
   }
   head.append(...[backButton, words, find].filter((x) => x !== null), ...o.acts);
   const old = section.querySelector('header.head');
+  const held = !!old?.contains(document.activeElement);
   if (old) old.replaceWith(head);
   else if (body) section.querySelector(':scope > .words')?.before(head);
   else section.prepend(head);
+  // a head made again keeps the keyboard's place
+  if (held) focusTitle(section);
   const say = (title: string, said: string): void => {
     // written only when it changes: a live region says it again otherwise
     if (name.textContent !== title) name.textContent = title;
     if (line.textContent !== said) line.textContent = said;
   };
   return { section, head, back: backButton, name, line, find, body, say };
+}
+
+/** The focus to a page's title, where a person who uses the keyboard or hears the page begins. */
+export function focusTitle(section: HTMLElement): void {
+  const title = section.querySelector<HTMLElement>('.head h2');
+  if (title) title.tabIndex = -1;
+  title?.focus({ preventScroll: true });
 }
 
 /** Back, as the app does it (nav.ts, which also says which way was gone: so it is handed in, not imported). */
@@ -245,6 +255,9 @@ export function installPages(goingBack: () => void): void {
         if (node.hidden) keepUnder(node);
       } else slide(node, !node.hidden);
     }
+    // what was pressed went with its page: the one shown takes the focus, at its title, unless something in it has it
+    const shown = moved.find((p) => !p.hidden);
+    if (shown && !shown.contains(document.activeElement)) focusTitle(shown);
   });
   for (const id of [...PAGES, 'home']) {
     const node = document.getElementById(id);

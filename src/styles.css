@@ -2545,7 +2545,6 @@ li.led > .rmore {
   /* the words end where Duration and Play begin */
   padding-bottom: calc(100vh - var(--foot, 70vh) + 172px);
   overflow: hidden;
-  --foot-was: 70vh;
   --col: min(100vw, 560px);
 }
 .head .namefield {
@@ -3501,6 +3500,18 @@ details.bfold > summary:hover {
 /* a control with nothing to do just now: not shown, its place kept so what is beside it stays put */
 .vacant {
   visibility: hidden;
+}
+/* on the narrowest phones the title needs that place more */
+@media (max-width: 359px) {
+  .head > .vacant {
+    display: none;
+  }
+  .head h2 > svg {
+    width: 30px;
+  }
+  .head h2 {
+    gap: 6px;
+  }
 }
 /* The title bar's band, where an app draws its own (the desktop app): one strip that moves the
    window, under everything; what can be pressed or typed in stays pressed or typed in. Nothing on
